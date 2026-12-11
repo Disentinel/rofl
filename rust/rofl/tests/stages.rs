@@ -8,9 +8,6 @@ use std::path::{Path, PathBuf};
 
 const BUDGET: i64 = 4_000_000_000;
 const CUT: &str = "cut[fixpointplan](ast_oxc).";
-/// Whether the world is staged by the old evaluator's lemma stages, which the asserts on the stage itself read: mesh
-/// evaluates the cut world whole, and holds it to the same facts outside the cut.
-const STAGED: bool = cfg!(feature = "old_engine");
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -42,42 +39,11 @@ fn keys(s: &Session) -> BTreeSet<String> {
 
 #[test]
 fn a_cut_world_holds_what_the_whole_world_holds_outside_the_cut() {
-    let (whole, mut cut) = (world(false), world(true));
-    if !STAGED {
-        let (a, b) = (keys(&whole), keys(&cut));
-        let lost: Vec<_> = a.difference(&b).take(5).collect();
-        let more: Vec<_> = b.difference(&a).take(5).collect();
-        assert!(lost.is_empty() && more.is_empty(), "lost {lost:?}, more {more:?}");
-        return;
-    }
-    assert!(cut.eval.diags.iter().any(|d| d.starts_with("stage: ")), "the world was staged: {:?}", cut.eval.diags);
-    let st = &cut.eval.store;
-    assert!(!(0..st.len_ids()).any(|id| st.alive(id) && st.key(&cut.eval.h, id).contains("[ast_oxc]")), "the cut book is dropped");
+    let (whole, cut) = (world(false), world(true));
     let (a, b) = (keys(&whole), keys(&cut));
-    // what the lower stage concluded and nothing above reads is dropped with the cut book
-    let st = cut.eval.cut_stage().expect("a stage");
-    let unread: BTreeSet<String> = st.heads.iter().filter(|r| !st.given.contains(r)).map(|r| format!("{}[", cut.eval.h.name(*r))).collect();
-    let lost: Vec<_> = a.difference(&b).filter(|k| !unread.iter().any(|u| k.starts_with(u.as_str()))).take(5).collect();
+    let lost: Vec<_> = a.difference(&b).take(5).collect();
     let more: Vec<_> = b.difference(&a).take(5).collect();
     assert!(lost.is_empty() && more.is_empty(), "lost {lost:?}, more {more:?}");
-
-    let q = "held[flow](A)";
-    let row = &cut.ask(q).unwrap().rows[0][0];
-    let fact = format!("held[flow]({row})");
-    let short = cut.why(&fact).unwrap();
-    assert!(short.contains("[lemma "), "why stops at a lemma:\n{short}");
-    let texts = texts(true);
-    let parts = rofl::engine::volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>());
-    cut.eval.lower_texts = Some(std::sync::Arc::new(parts.files.into_iter().map(|(f, t)| (f, t.into_text())).collect()));
-    let all = cut.why_all(&fact).unwrap();
-    assert!(!all.contains("[lemma"), "why --all unfolds every lemma:\n{all}");
-    assert!(all.contains("[ast_oxc]"), "down to the raw tree:\n{all}");
-
-    // a lemma: proved from the cut book, which is gone
-    let heads = cut.eval.cut_stage().expect("a stage").heads;
-    let some = (0..cut.eval.store.len_ids()).find(|&id| cut.eval.store.alive(id) && cut.eval.store.rec(id).base() && heads.contains(&cut.eval.store.rec(id).rel)).expect("a lemma");
-    let refused = cut.retract_set_delta(&[some]).unwrap();
-    assert!(refused.is_err_and(|why| why.contains("lemmas")), "a staged world takes no retraction of a lemma");
 }
 
 /// A fact no rule below the cut reads proved no lemma: a runtime assumption is taken out of a staged world by delta,
@@ -97,7 +63,6 @@ fn a_fact_read_only_above_the_cut_is_retracted_as_fresh() {
         s
     };
     let (mut with, mut without) = (world_with(&format!("{fact}.")), world_with(""));
-    assert!(!STAGED || with.eval.diags.iter().any(|d| d.starts_with("stage: ")), "the world was staged");
     assert!(with.ask("dead_site[code](C)").unwrap().rows.len() > without.ask("dead_site[code](C)").unwrap().rows.len(), "the assumption kills a site");
     with.retract_delta(fact).unwrap();
     let (a, b) = (keys(&with), keys(&without));
@@ -127,8 +92,6 @@ fn a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it() {
         s
     };
     let mut w = world(true);
-    assert!(!STAGED || w.eval.diags.iter().any(|d| d.starts_with("stage: ")), "the world was staged");
-    assert!(!STAGED || !w.lemmas_by_file().is_empty(), "the world holds lemmas by file");
     let (before, after) = (keys(&w), keys(&fresh(&facts.replacen(&format!("{line}\n"), "", 1))));
     assert!(before != after, "taking a call out moves the world");
     let (out, _) = w.swap_delta(&was, &now).unwrap().expect("by delta");

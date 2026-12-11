@@ -35,15 +35,6 @@ impl RelAlgebra {
         }
     }
 
-    /// Is a key of `n` terms a whole cell key?
-    pub fn is_cell_key(&self, n: usize) -> bool {
-        match self.cell {
-            Some((_, AggOp::Dominance)) => self.sub.as_ref().unwrap().keylen == n,
-            Some((a, _)) => a == n + 1,
-            None => false,
-        }
-    }
-
     pub fn word(&self) -> &'static str {
         if self.sub.is_some() { "subsumptive relation" } else { "lattice" }
     }

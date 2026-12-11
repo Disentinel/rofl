@@ -63,10 +63,9 @@ export const PROFILE = process.env.ROFL_PROFILE || 'release';
 const RUST = path.join(ROOT, 'rust/target', PROFILE, 'rofl');
 /** THE RUST ENGINE IS MESH (2.0): `rofl mesh --state` prints the rows of the world and no bookkeeping of the old engine (witness
  *  lines, ticks, supports), so its answer is judged by the rows of the model's relations, the census `ours` keeps, and a
- *  world its wall cut is not compared further (walls may move). `ROFL_OLD_ENGINE=1` asks the old engine, judged as before. */
-const MESH = !process.env.ROFL_OLD_ENGINE;
+ *  world its wall cut is not compared further (walls may move). */
 /** one thread a world: the pool runs ROFL_JOBS of them at once, and a wall counted on one thread falls where it falls */
-const LOAD = MESH ? ['mesh', '-w', '1', '--world', '--state'] : ['load'];
+const LOAD = ['mesh', '-w', '1', '--world', '--state'];
 const ours = (rel: string): boolean => /^[a-z_]+\[[a-z]+\]$/.test(rel);
 /** What moved in the model's relations between the golden census and the mesh engine's; none where its wall cut it. */
 function meshMoved(g: Map<string, number>, a: Answer): string[] {
@@ -425,11 +424,11 @@ function rowProblems(files: string[], state: string, cut = false): string[] {
   for (const f of files) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/^-- expect-(no-)?row: (.+)$/gm)) {
       // the mesh engine prints the row alone: the old engine's tick, support and witness lines are its bookkeeping
-      const want = MESH ? m[2].trim().replace(/ (tick|timeless)( .*)?$/, '') : m[2].trim();
+      const want = m[2].trim().replace(/ (tick|timeless)( .*)?$/, '');
       // and its rows of the model's relations, and of shrug and hole, which mesh writes as the old engine did; the
       // kernel's other books (derived_by, explained, cells) are the old engine's records, which the TypeScript engine
       // still checks
-      if (MESH && !/^([a-z_]+\[[a-z]+\]|shrug\[\$kernel\]|hole\[\$kernel\])\(/.test(want)) continue;
+      if (!/^([a-z_]+\[[a-z]+\]|shrug\[\$kernel\]|hole\[\$kernel\])\(/.test(want)) continue;
       const has = lines.some((l) => l.startsWith(want));
       if (!m[1] && !has && judge) {
         const p = judge(want);
@@ -697,37 +696,6 @@ export function closureVerdict(tree0: string, stored0: string): string | null {
   const i = a.findIndex((l, k) => l !== b[k]);
   return `answered from its tree the state differs from the world with the closure stored, line ${i + 1}: ${JSON.stringify(a[i])} against ${JSON.stringify(b[i])}`;
 }
-function storedClosureProblems(w: World, keep: string[], args: string[], state: string, snap: string | null): string[] {
-  if (!snap || MESH) return [];
-  const p = spawnSync(RUST, ['load', ...args], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, env: { ...process.env, ROFL_NO_VCLOSURE: '1' } });
-  if (p.status !== 0) return [`the world with its closure stored does not evaluate (${p.status})`];
-  const v = closureVerdict(state, p.stdout);
-  return [...(v === null ? [] : [v]), ...snapshotProblems(snap, state)];
-}
-
-/** Where a world that declares a tree has the run that prints its state save its snapshot too, so that it is not
- *  evaluated a third time only to be saved; `null` for any other world. The caller removes it (`dropSnapshot`). */
-function snapshotPath(keep: string[]): string | null {
-  return MESH ? null : treeDeclared(keep) ? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rofl-closure-snap-')), 'world.seed.json') : null;
-}
-const saveTo = (snap: string | null): string[] => (snap ? ['--save', snap] : []);
-const dropSnapshot = (snap: string | null): void => { if (snap) fs.rmSync(path.dirname(snap), { recursive: true, force: true }); };
-
-/** A SNAPSHOT OF THAT WORLD, OPENED AND NOT EVALUATED, holds what the world held: the closure's rows were never stored, so a
- *  snapshot that did not carry the closure (or whose reopened engine did not read it off its tree) answered `ask` with nothing
- *  and listed none of the rows, though the readers held. rofl serve opens what rofl load --save wrote; its state is the world's. */
-function snapshotProblems(snap: string, state: string): string[] {
-  if (!fs.existsSync(snap)) return ['the world does not save a snapshot'];
-  const serve = spawnSync(RUST, ['serve'], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024,
-    input: `${JSON.stringify({ op: 'open', seedPath: snap })}\n${JSON.stringify({ op: 'state', session: 1 })}\n` });
-  const reopened = (JSON.parse((serve.stdout ?? '').split('\n')[1] || '{}') as { state?: string }).state;
-  if (reopened === undefined) return ['a snapshot of the world is not opened by rofl serve'];
-  if (reopened === state.replace(/\n$/, '')) return [];
-  const a = reopened.split('\n'), b = state.replace(/\n$/, '').split('\n');
-  const i = a.findIndex((l, k) => l !== b[k]);
-  return [`a snapshot opened and not evaluated holds another state than the world, line ${i + 1}: ${JSON.stringify(a[i])} against ${JSON.stringify(b[i])}`];
-}
-
 export function answerRust(w0: World): Answer | null {
   if (!fs.existsSync(RUST)) return null;
   const w = placed(w0);
@@ -775,13 +743,10 @@ function answerRustBoth(w: World): Answer {
   }
   const args = [boot, ...(w.ticks ? ['--ticks', String(w.ticks)] : []),
     ...(w.budget ?? w.cap ? ['--budget', String(w.budget ?? w.cap)] : []), '--space', String(rowsOf(w)), ...(w.strata ? ['--strata'] : []), ...keep];
-  const snap = snapshotPath(keep);
-  try {
-    const state = run([...args, ...saveTo(snap)]);
-    const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
-    return { state: full, hash: digest(full), facts: 0, census: census(full), dropped: [], alarms: raised(alarmRels(state), state), cost, walled: WALL_HOLE.test(state),
-             problems: [...problems, ...rowProblems(keep, state, MESH && WALL_HOLE.test(state)), ...storedClosureProblems(w, keep, args, state, snap)] };
-  } finally { dropSnapshot(snap); }
+  const state = run(args);
+  const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
+  return { state: full, hash: digest(full), facts: 0, census: census(full), dropped: [], alarms: raised(alarmRels(state), state), cost, walled: WALL_HOLE.test(state),
+           problems: [...problems, ...rowProblems(keep, state, WALL_HOLE.test(state))] };
 }
 
 /** A WORLD ONLY THE RUST ENGINE ANSWERS: the hash, the census AND THE ALARMS
@@ -819,8 +784,7 @@ function answerRustOnly(w: World): Answer {
     else if (!p.stderr.includes(want)) problems.push(`${base} refused, but not for '${want}': ${said(p.stderr)}`);
   }
   const runArgs = [boot, ...opts, ...(w.explain ? ['--explain'] : []), ...belowArgs(keep), ...keep];
-  const snap = snapshotPath(keep);
-  const p = spawnSync(RUST, [...LOAD, ...runArgs, ...saveTo(snap)], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+  const p = spawnSync(RUST, [...LOAD, ...runArgs], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
   if (p.status !== 0) {
     problems.push(`the world does not evaluate (${p.status}): ${said(p.stderr)}`);
   }
@@ -830,13 +794,11 @@ function answerRustOnly(w: World): Answer {
   // its alarms cannot say after the cut, its files say as rows the cut state
   // must hold and must not (`-- expect-row:`, `-- expect-no-row:`).
   if ((!w.budget && !w.space || w.cap) && WALL_HOLE.test(state)) problems.push('the world was cut by the budget');
-  problems.push(...rowProblems(keep, state, MESH && WALL_HOLE.test(state)));
+  problems.push(...rowProblems(keep, state, WALL_HOLE.test(state)));
   const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
-  const facts = state.split('\n').filter((l) => MESH ? /^[a-z_$]/.test(l) : / support=\d+$/.test(l)).length;
-  const closure = p.status === 0 ? storedClosureProblems(w, keep, runArgs, state, snap) : [];
-  dropSnapshot(snap);
+  const facts = state.split('\n').filter((l) => /^[a-z_$]/.test(l)).length;
   return { state: full, hash: digest(full), facts, census: census(full), dropped, alarms: raised(alarmRels(state), state),
-           cost: costOf(p.stderr), walled: WALL_HOLE.test(state), problems: [...problems, ...closure] };
+           cost: costOf(p.stderr), walled: WALL_HOLE.test(state), problems };
 }
 
 /** THE TYPESCRIPT ENGINE'S SHRUG SURFACES (docs/aggregates.md, "Shrugs, as
@@ -926,24 +888,12 @@ export function aggregateDoors(): string[] {
       const viaText = stateOf((r) => r.assert(prog));
       if (viaText !== viaLoad) out.push(`assert ${what}: a state other than load's`);
       if (!fs.existsSync(RUST)) continue;
-      const src = path.join(dir, 'door.rofl'), snap = path.join(dir, 'door.json');
+      const src = path.join(dir, 'door.rofl');
       fs.writeFileSync(src, `${base}\n${prog}\n`);
-      if (MESH) {
-        // mesh answers by the rows of the model's relations, and saves no snapshot of the old engine's store
-        const rows = (s: string): string => s.split('\n').map((l) => l.replace(/ (tick|timeless)( .*)?$/, '')).filter((l) => /^[a-z_]+\[[a-z]+\]\(/.test(l)).sort().join('\n');
-        const rust = execFileSync(RUST, [...LOAD, path.join(ROOT, 'boot.rofl'), src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-        if (rows(rust) !== rows(viaLoad)) out.push(`${what}: the TypeScript engine's rows are not the Rust engine's`);
-        continue;
-      }
-      const rust = execFileSync(RUST, ['load', path.join(ROOT, 'boot.rofl'), '--save', snap, src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-      if (normalise(rust) !== normalise(viaLoad)) out.push(`${what}: the TypeScript engine's state is not the Rust engine's`);
-      try {
-        const r = Rofl.fromSnapshot(fs.readFileSync(snap, 'utf8'));
-        if (normalise(r.store.canonicalState()) !== normalise(rust)) out.push(`${what}: a Rust snapshot reopened to another state`);
-        r.store.dirty = true;
-        r.evaluate();
-        if (normalise(r.store.canonicalState()) !== normalise(rust)) out.push(`${what}: a Rust snapshot evaluated again to another state`);
-      } catch (e) { out.push(`${what}: a Rust snapshot refused: ${(e as Error).message}`); }
+      // mesh answers by the rows of the model's relations, and saves no snapshot of the old engine's store
+      const rows = (s: string): string => s.split('\n').map((l) => l.replace(/ (tick|timeless)( .*)?$/, '')).filter((l) => /^[a-z_]+\[[a-z]+\]\(/.test(l)).sort().join('\n');
+      const rust = execFileSync(RUST, [...LOAD, path.join(ROOT, 'boot.rofl'), src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      if (rows(rust) !== rows(viaLoad)) out.push(`${what}: the TypeScript engine's rows are not the Rust engine's`);
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   return out;
@@ -1180,7 +1130,7 @@ export function checkWorld(w: World, g: { hash: string; census: Map<string, numb
   const gone = absent(w);
   if (gone) return gone;
   let v = judgeWorld(w, g, rustMissing, engine);
-  const owes = MESH && engine !== 'ts' ? meshOwes().get(w.name) : undefined;
+  const owes = engine !== 'ts' ? meshOwes().get(w.name) : undefined;
   if (owes !== undefined) {
     if (v === null) return `${w.name.padEnd(28)} mesh_owes("${w.name}", ...) and the mesh engine answers it: take the fact out of facts/checks.rofl`;
     const tsToo = engine !== 'rust' && w.oneEngine !== 'rust' && /(^ |\|  )(ts: |ALARM (?!rust))/.test(v.slice(28));
@@ -1224,51 +1174,31 @@ function judgeWorld(w: World, g: { hash: string; census: Map<string, number>; co
   if (blessed) for (const d of undeclared(w, blessed, refusalsOk ??= expectedRefusals())) bad.push(`REFUSED ${d}`);
   if (w.oneEngine === 'rust') {
     if (!rs) return `${w.name.padEnd(28)} rust-only world and no Rust binary`;
-    if (MESH) {
-      const moved = meshMoved(g.census, rs);
-      if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
-    } else if (rs.hash !== g.hash) {
-      const moved = [...new Set([...g.census.keys(), ...rs.census.keys()])]
-        .filter((k) => (g.census.get(k) ?? 0) !== (rs.census.get(k) ?? 0))
-        .map((k) => `${k} ${g.census.get(k) ?? 0}->${rs.census.get(k) ?? 0}`);
-      bad.push(`rust: ${moved.length ? moved.slice(0, 3).join(', ') : 'same census, different state'}`);
-    }
+    const moved = meshMoved(g.census, rs);
+    if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
     for (const p of rs.problems) bad.push(p);
     for (const a of rs.alarms) bad.push(`ALARM ${a}`);
     return bad.length === 0 ? null : `${w.name.padEnd(28)} ${bad.join('  |  ')}`;
   }
   if (engine === 'rust') {
     if (!rs) return `${w.name.padEnd(28)} no Rust binary`;
-    const sealsProv = w.files.some((f) => f.endsWith('.rofl') && fs.readFileSync(path.isAbsolute(f) ? f : path.join(ROOT, f), 'utf8').includes('sealed(provenance)'));
-    if (MESH) {
-      const moved = meshMoved(g.census, rs);
-      if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
-    } else if (rs.hash !== g.hash) {
-      const skip = sealsProv ? '@wit' : '';
-      const moved = [...new Set([...g.census.keys(), ...rs.census.keys()])]
-        .filter((k) => k !== skip && (g.census.get(k) ?? 0) !== (rs.census.get(k) ?? 0))
-        .map((k) => `${k} ${g.census.get(k) ?? 0}->${rs.census.get(k) ?? 0}`);
-      if (!skip || moved.length) bad.push(`rust: ${moved.length ? moved.slice(0, 3).join(', ') : 'same census, different state'}`);
-    }
+    const moved = meshMoved(g.census, rs);
+    if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
     for (const p of rs.problems) bad.push(`rust: ${p}`);
     for (const a of rs.alarms) bad.push(`ALARM rust: ${a}`);
     return bad.length === 0 ? null : `${w.name.padEnd(28)} ${bad.join('  |  ')}`;
   }
   if (!ts) return `${w.name.padEnd(28)} no TypeScript answer`;
-  // under sealed(provenance) the Rust engine records no witness, so its witness count is not compared
-  const sealsProvenance = w.files.some((f) => f.endsWith('.rofl') && fs.readFileSync(path.isAbsolute(f) ? f : path.join(ROOT, f), 'utf8').includes('sealed(provenance)'));
   for (const [who, a] of [['ts', ts], ['rust', rs]] as [string, Answer | null][]) {
-    if (who === 'rust' && a && MESH) {
+    if (who === 'rust' && a) {
       const moved = meshMoved(g.census, a);
       if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
       continue;
     }
     if (!a || a.hash === g.hash) continue;
-    const skip = who === 'rust' && sealsProvenance ? '@wit' : '';
     const moved = [...new Set([...g.census.keys(), ...a.census.keys()])]
-      .filter((k) => k !== skip && (g.census.get(k) ?? 0) !== (a.census.get(k) ?? 0))
+      .filter((k) => (g.census.get(k) ?? 0) !== (a.census.get(k) ?? 0))
       .map((k) => `${k} ${g.census.get(k) ?? 0}->${a.census.get(k) ?? 0}`);
-    if (skip && moved.length === 0) continue;
     bad.push(`${who}: ${moved.length ? moved.slice(0, 3).join(', ') : 'same census, different state'}`);
   }
   // AN ALARM IS RED WHATEVER THE GOLDEN SAYS. Blessing records a number;

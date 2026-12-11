@@ -261,16 +261,6 @@ fn whole(path: &str, r: &VolR, seen: Option<&Path>) -> bool {
     holds_sum(path, r.id(), || r.sum_holds(), seen)
 }
 
-/// Whether the file at `path` whose bytes end in `bytes` sums to its last eight bytes, as `whole`.
-pub fn ends_in_its_sum(path: &str, bytes: &[u8], seen: Option<&Path>) -> bool {
-    let Some(end) = bytes.len().checked_sub(8) else { return false };
-    holds_sum(path, crate::arena::file_id(bytes).unwrap_or(0), || {
-        let mut s = crate::arena::Sum::default();
-        s.add(&bytes[..end]);
-        s.value().to_le_bytes() == bytes[end..]
-    }, seen)
-}
-
 fn holds_sum(path: &str, id: u64, sum_holds: impl FnOnce() -> bool, seen: Option<&Path>) -> bool {
     let line = seen.and_then(|d| seen_line(path, id, d));
     if line.as_ref().is_some_and(|(m, l, _)| std::fs::read_to_string(m).is_ok_and(|x| x == *l)) {

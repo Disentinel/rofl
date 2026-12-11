@@ -59,21 +59,6 @@ impl Books {
         }
     }
 
-    /// The node a fact of `rel` in book `persp` belongs to.
-    pub fn fact(&self, rel: Sym, persp: Sym) -> Sym {
-        self.node.get(&(rel, persp)).copied().unwrap_or(rel)
-    }
-
-    /// The node a rule's level is read from: its head's book, or for a variable book the relation, ranked with its
-    /// last book.
-    pub fn head(&self, l: &Lit) -> Sym {
-        l.persp.as_atom().map_or(l.rel, |b| self.fact(l.rel, b))
-    }
-
-    pub fn is_node(&self, s: Sym) -> bool {
-        self.rel_of.contains_key(&s)
-    }
-
     /// The round table by relation: each node's round, and a split relation's its last book's.
     pub fn rounds(&self, round: &HashMap<Sym, i64>) -> HashMap<Sym, u32> {
         let mut out: HashMap<Sym, u32> = round.iter().map(|(k, v)| (*k, *v as u32)).collect();

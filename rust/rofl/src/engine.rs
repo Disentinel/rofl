@@ -10,19 +10,18 @@ use crate::store::{Heights, Prem};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc as Rc;
 
-use crate::cell::{key_atoms, rank_cmp, KeyAtom, Algebra, iv_bounds, mk_iv, narrow_iv, INT_MAX, INT_MIN, quorum, set_contains, set_elems, widen_iv, AggOp, Class, IvFault, IvFn, KeyCache, Sorted, Step, TagAlg, TagFault, Val, NINF, PINF};
+use crate::cell::{key_atoms, rank_cmp, KeyAtom, Algebra, iv_bounds, mk_iv, INT_MAX, INT_MIN, quorum, set_contains, set_elems, AggOp, Class, IvFault, IvFn, KeyCache, Sorted, Step, TagAlg, TagFault, Val, NINF, PINF};
 use crate::dense::dense_clauses;
 use crate::reflect::*;
 use crate::store::{
     Member,
-    fact_key, resolved_lit_key, tuple_text, write_arg_list, write_fact_key, CellId, CellOwner, CellValue, Dominators, FactId, FactRec, FxMap, FxSet, LatReg, NewCell,
-    NewMember, PremRef, Seal, StagedHead, Store, WitView, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
+    fact_key, resolved_lit_key, tuple_text, write_arg_list, write_fact_key, CellId, CellOwner, CellValue, FactId, FxMap, FxSet, LatReg, NewCell,
+    NewMember, PremRef, Seal, Store, Witness, F_BASE, F_FROZEN, F_TICK, LAZY,
 };
 use crate::term::*;
 use crate::wn::{wn_shown, WnKind, WnLine, WnMark};
 
 mod datastrat;
-mod pages;
 mod idset;
 pub use idset::IdSet;
 pub mod dist;
@@ -51,14 +50,14 @@ pub mod volumes;
 pub use books::Books;
 pub use algebra::RelAlgebra;
 pub use latkept::Tok;
-pub use cost::{CostState, Hot, PremCost, PremSaid, RuleCost};
-use resume::{Cut, CutAt, InFlight, Tail};
+pub use cost::{PremSaid, RuleCost};
+pub use cost::{CostState, Hot, PremCost};
+use resume::Cut;
 pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
 pub use par::Split;
 
 pub(crate) const MAX_DEPTH: usize = 512;
-const MAX_ALTERNATIONS: usize = 256;
 /// No row wall: the memory the process may use is the wall (f_the_memory_is_the_wall_and_a_wall_says_where_to_narrow).
 /// The build of planted faults keeps the rows they were written against (scripts/agg_breaks.ts): a fault that runs away
 /// is cut there in a second, not at the memory in an hour.
@@ -67,8 +66,6 @@ const BREAK_ROWS: i64 = if cfg!(feature = "breaks") { 500_000 } else { i64::MAX 
 /// which a question verb leaves free (tests/disk.rs).
 pub const CUT_ROOM: i64 = 8;
 const POLICY_BUDGET: i64 = 20_000_000;
-/// the most descending passes narrowing makes after a widening
-const NARROW_PASSES: usize = 4;
 /// What stands in a correlation's key for a group variable nothing bound (datastrat.rs).
 fn ds_any_name() -> &'static str {
     DS_ANY
@@ -174,15 +171,6 @@ struct DoneTable {
     answers: Vec<(Vec<Term>, PremRef)>,
     by: HashMap<usize, (HashMap<Term, Vec<usize>>, Vec<usize>)>,
     rows: i64,
-}
-
-/// The rules a pass fires, by the lower stage's (`engine/stages.rs`).
-#[derive(Clone, Default)]
-pub(crate) enum StagePass {
-    #[default]
-    Whole,
-    Lower(Rc<FxSet<Sym>>),
-    Upper(Rc<FxSet<Sym>>),
 }
 
 pub struct ERule {
@@ -306,29 +294,6 @@ fn find_closures(rules: &[Rc<ERule>], refused: &HashSet<Sym>) -> Vec<Closure> {
     out
 }
 
-/// The rules grouped by the strongly connected components of their head
-/// relations over the positive premises among them, a component after
-/// everything it reads: the order in which each closes before its readers fire.
-fn components(rules: &[Rc<ERule>]) -> Vec<Vec<Rc<ERule>>> {
-    let heads: HashSet<Sym> = rules.iter().map(|r| r.clause.head.rel).collect();
-    let mut dep: HashMap<Sym, Vec<Sym>> = HashMap::new();
-    for r in rules {
-        let e = dep.entry(r.clause.head.rel).or_default();
-        for p in &r.pos_rels {
-            if heads.contains(p) && !e.contains(p) {
-                e.push(*p);
-            }
-        }
-    }
-    let (comp, n_comp) = rel_scc(&dep);
-    let mut out: Vec<Vec<Rc<ERule>>> = vec![Vec::new(); n_comp];
-    for r in rules {
-        out[comp[&r.clause.head.rel]].push(r.clone());
-    }
-    out.retain(|c| !c.is_empty());
-    out
-}
-
 /// One scan a world loaded: the request's kind and path (as written back, and the path's text), the command that
 /// ran (none: no scanner for the kind), the paths the scanner named as read (none when it named nothing), and the
 /// program text it brought, its `scan_done` or `scan_failed` row last.
@@ -407,8 +372,6 @@ type ThrVerdict = (Subst, HashSet<Vec<Term>>, Option<usize>, usize);
 #[derive(Clone)]
 struct Narrowing {
     frozen: HashMap<LatKey, Term>,
-    fresh: HashMap<LatKey, Term>,
-    left: HashSet<Sym>,
     /// relations of `frozen` whose recursion met a fault: what a rule would
     /// have contributed past it is unknown, so `fresh` is no enclosure there
     faulted: HashSet<Sym>,
@@ -421,11 +384,6 @@ struct Narrowing {
 /// `rule` the rule hole it writes.
 #[derive(Clone)]
 struct LatFault {
-    close: Sym,
-    what: Option<Unknown>,
-    rule: Option<Sym>,
-    reason: Sym,
-    facts: Vec<FactId>,
 }
 
 /// What a hole leaves unknown in a lattice's recursion: a cell's value, every
@@ -458,80 +416,6 @@ enum Node {
     Hole(Term),
 }
 
-/// `Eval::root_sets`: every node's component, and each component's roots.
-/// The relations on a negative cycle below each relation, memoised
-/// (`Eval::negative_cycles`).
-struct NegCycles {
-    idx: HashMap<Sym, usize>,
-    rels: Vec<Sym>,
-    succ: Vec<Vec<usize>>,
-    comp: Vec<usize>,
-    neg: HashSet<usize>,
-    memo: HashMap<Sym, Vec<Sym>>,
-}
-
-impl NegCycles {
-    /// The relations `rel` rests on that lie on a negative cycle, sorted.
-    fn of(&mut self, h: &Heap, rel: Sym) -> Vec<Sym> {
-        if let Some(v) = self.memo.get(&rel) {
-            return v.clone();
-        }
-        let mut out: Vec<Sym> = Vec::new();
-        if let Some(&start) = self.idx.get(&rel) {
-            let mut seen = vec![false; self.rels.len()];
-            seen[start] = true;
-            let mut todo = vec![start];
-            while let Some(x) = todo.pop() {
-                if self.neg.contains(&self.comp[x]) {
-                    out.push(self.rels[x]);
-                }
-                for &y in &self.succ[x] {
-                    if !seen[y] {
-                        seen[y] = true;
-                        todo.push(y);
-                    }
-                }
-            }
-        }
-        out.sort_by(|a, b| cmp_js(h.name(*a), h.name(*b)));
-        self.memo.insert(rel, out.clone());
-        out
-    }
-}
-
-struct RootSets {
-    index: HashMap<Node, usize>,
-    nodes: Vec<Node>,
-    parents: Vec<Vec<usize>>,
-    comp: Vec<usize>,
-    sets: Vec<Vec<usize>>,
-    text: HashMap<usize, String>,
-}
-
-impl RootSets {
-    fn has_parents(&self, n: &Node) -> bool {
-        self.index.get(n).is_some_and(|&i| !self.parents[i].is_empty())
-    }
-
-    /// The root targets `n` rests on, sorted: its parents' roots.
-    fn of(&self, n: &Node) -> Vec<Term> {
-        let Some(&i) = self.index.get(n) else { return Vec::new() };
-        let mut rs: Vec<usize> = self.parents[i].iter().flat_map(|&p| self.sets[self.comp[p]].iter().copied()).collect();
-        rs.sort_unstable();
-        rs.dedup();
-        let mut keyed: Vec<(&str, Term)> = rs
-            .into_iter()
-            .filter_map(|r| match &self.nodes[r] {
-                Node::Hole(t) => Some((self.text[&r].as_str(), *t)),
-                Node::Unk(_) => None,
-            })
-            .collect();
-        keyed.sort_by(|a, b| cmp_js(a.0, b.0));
-        keyed.dedup_by(|a, b| a.0 == b.0);
-        keyed.into_iter().map(|x| x.1).collect()
-    }
-}
-
 /// A rank over a tuple: each key's direction and the subject asked, or the
 /// fault reading it was.
 struct RankKey {
@@ -550,7 +434,6 @@ enum HolShared {
 
 #[derive(Default, Clone)]
 struct Assumption {
-    recs: HashMap<FKey, FactId>,
     by_rel: HashMap<Sym, Vec<FactId>>,
 }
 
@@ -667,15 +550,8 @@ pub struct StagedFact {
 /// A staged fact with the alternative premises each other rule gave it.
 pub type StagedAlts = (StagedFact, Vec<(Sym, Vec<PremRef>)>);
 
-/// The strata of a program, each level's number with its rules.
-type Levels = Vec<(i64, Vec<Rc<ERule>>)>;
-
 /// An aggregate's groups, each key with its cell and its sorted members or the reason it has none.
 type SortedGroup = (Box<[Term]>, CellId, Result<Sorted, Sym>);
-
-/// A frozen-layer retention policy, owned. `store::KeepFrozen` is the borrowed
-/// form the store is handed.
-type Retention = Box<dyn Fn(&FactRec, &[Term]) -> bool>;
 
 /// `Rofl.tickAdvance`'s answer (src/api.ts:1038).
 pub struct TickOutcome {
@@ -869,9 +745,6 @@ pub struct Eval {
     /// Delta-first join plans (`joinplan.rs`), per rule and news position, and
     /// the premise statistics their estimates read.
     plan_trial: bool,
-    /// The store's next id when each rule fired whole in `fire_all`: a fact older than that was joined by that firing,
-    /// and is not news for the rule in the rounds after (`news_since`).
-    seen_at: FxMap<Sym, FactId>,
     /// SEMI-NAIVE EXCLUSION while a rule fires on the news at one plan position: at each earlier plan position whose
     /// relation is news too, the rows that are this round's news there, which that position's own firing reads (a
     /// solution with news at two places is found once, from the first). None at a position: nothing excluded.
@@ -913,9 +786,6 @@ pub struct Eval {
     /// The other firings that staged a fact, kept while a lattice could
     /// still withdraw what the first one read (`settle_staged`).
     staged_alts: HashMap<FKey, Vec<(Sym, Vec<PremRef>)>>,
-    /// While a retraction fires the rules that stage again: whether a second firing reached a staged key
-    /// (the evaluation kept the first one, by its schedule).
-    staged_watch: Option<bool>,
     /// WHAT A HOLE LEFT UNSTAGED: a conclusion `@next` an unknown reached,
     /// as the unknown it is in the tick it would arrive in, and whether only
     /// plain holes reached it. The boundary writes each as a hole
@@ -963,8 +833,6 @@ pub struct Eval {
     shrug_readers: HashSet<Sym>,
     /// What the last whole evaluation held, for the next full pass to keep (`engine/layer.rs`).
     whole: Option<Rc<layer::Whole>>,
-    /// What the last whole evaluation left unknown, for the full pass under way to carry on from what it keeps.
-    kept_carry: Option<Rc<layer::Carried>>,
     /// the world mesh evaluated, kept for the questions asked of it (`why`, `whynot`), until the next evaluation
     pub held: Option<std::sync::Arc<crate::mesh::held::Held>>,
     /// the ticks mesh is asked to run the world for, and the tick it reached (a tick that stages nothing stops)
@@ -979,53 +847,12 @@ pub struct Eval {
     pub mesh_kept: Result<std::sync::Arc<crate::mesh::held::Kept>, &'static str>,
     /// how the last evaluation was taken: by delta from what mesh kept (Ok), whole and why (Err), or whole as asked
     pub mesh_taken: Option<Result<String, String>>,
-    /// Which rules the pass under way fires, where the plan cuts a book (`engine/stages.rs`).
-    stage_pass: StagePass,
-    /// The component of relations a pages pass is in, and the one a resumed pass starts from.
-    pages_at: usize,
-    /// The news of the pages round in flight, as every fact from this id on: a resumed component meets it again
-    /// instead of firing whole; None while the component fires whole.
-    pages_mark: Option<FactId>,
-    pages_mark_from: Option<FactId>,
-    pages_from: usize,
-    /// What the last staged evaluation took away: the cut books, and the relations concluded below that nothing above reads.
-    pub staged_away: Option<(Vec<Sym>, FxSet<Sym>)>,
-    /// the pages core handed this pass back: it is evaluated again from the start by the levels
-    pages_declined: bool,
     /// what the pages of the pass being evaluated hold (`mem_parts`)
     pages_bytes: usize,
-    /// the widest read of the firing the pages core is in, and the body element that read it
-    /// what a pages firing read at each premise: the rows, the widest read and the binding there, the partial rows
-    /// that asked and those a row met
-    pages_reads: Vec<(u64, usize, Option<Subst>, u64, u64)>,
-    /// ON SEVERAL NODES: the node and round whose news the firing being solved meets
-    news_tag: dist::Tag,
-    /// with `news_tag` MULTI, the nodes and rounds whose news the firing was begun for
-    news_pending: Vec<dist::Tag>,
-    /// the news the firing being solved reads, sent with it from the node that met them
-    news_ship: Option<std::sync::Arc<FxMap<u64, Vec<FactId>>>>,
-    news_sieves: pages::Sieves,
-    /// a firing sent to every node at a step (`pages::HERE`): that step, read here
-    news_here: Option<u16>,
-    /// ON SEVERAL NODES: the slots of the firings the others sent, which this round goes on with (`dist::Carry`)
-    carry_slots: Vec<Option<Term>>,
     /// The relations of the lower stage, for `why` to say a lemma by (`Eval::is_lemma`), with what they were read for.
     lemma_heads: Option<((usize, Vec<Sym>), Rc<FxSet<Sym>>)>,
-    /// The texts of the files by the node prefix they name, where a `why` that unfolds its lemmas may be asked
-    /// (`Session::why_all`): a lemma's proof is found again by evaluating its file's lower stage.
-    pub lower_texts: Option<Rc<HashMap<String, String>>>,
-    /// The files those texts are cut from when one is first needed: each a path, or the text it was read into.
-    pub lower_sources: Option<Rc<Vec<(String, Option<String>)>>>,
-    /// a delta takes out lemmas of files whose lower stage it proved again (`Session::as_staged`)
-    pub retaking: bool,
-    /// A file thawed (`Eval::thaw`): it holds the books of its file, which the world it was forked from cut; the
-    /// records before it read the file.
-    thawed: Option<FactId>,
     /// The heads of the whole program's lower stage, where asks prunes it (`Eval::lemma_stage`).
     lower_full: Option<HashSet<(Sym, Option<Sym>)>>,
-    /// What a delta under way leaves to the full pass after it: the relations a hole or a shrug may move that the
-    /// change reaches (`Eval::hole_world`). No rule concluding one is read by the delta.
-    aside: HashSet<Sym>,
     /// Inside `fire_rule`:a builtin that fails for an error there holes the
     /// lattice cell the rule concludes into.
     firing: bool,
@@ -1039,9 +866,6 @@ pub struct Eval {
     /// Each failure of a whynot's rule, and how many premises follow the one it failed at.
     wn_left: HashMap<String, usize>,
     last_fault: Option<Sym>,
-    /// The back-index of the retraction path: fact -> the cells a member of
-    /// which cites it (`delta.rs`). None until a retraction asks.
-    support_ix: Option<HashMap<FactId, Vec<CellId>>>,
     thr: ThrState,
     memo: DerivedMemo,
     shrug: ShrugRun,
@@ -1074,12 +898,6 @@ pub struct Eval {
     /// reference would have used. Set by `prepare`.
     pub plain: bool,
     cur_front: Front,
-    /// WHERE A WALL CAN FALL, for what it leaves unsettled: the rules of the
-    /// batch `activate` is firing and how many have fired, and the relations
-    /// of the front `propagate` is working through.
-    batch: Rc<[Rc<ERule>]>,
-    batch_at: usize,
-    live_front: Vec<Sym>,
     assume: Option<Rc<Assumption>>,
     bootstrap: bool,
     answer: RuleAnswer,
@@ -1095,15 +913,11 @@ pub struct Eval {
     /// reads it, so that the kernel's program is judged by the same hypotheses as the world's (docs/cli.md, *The
     /// profile of an evaluation*). Written in the one branch that evaluates safety.rofl; a memo or a kept image
     /// carries none, and the profile then says nothing of the kernel.
-    /// The kernel's last whole evaluation, for its profile when a rule asks (`kernel_profile_text`), shared with
-    /// `safety_kept` when it settled.
+    /// The kernel's last whole evaluation, for its profile when a rule asks (`kernel_profile_text`),.
     kernel_eval: Option<Rc<(Vec<Vec<Term>>, Eval)>>,
     /// The kernel's policy as it was handed to another engine, before it evaluated it (its heap lent, as the
     /// kernel's is): what that engine evaluates again, profiled, when the profile is asked.
     kernel_unrun: Option<Rc<Eval>>,
-    /// The evaluated safety.rofl world of the last judgement and the rows it was judged over (its heap is this
-    /// world's): a program that only adds rows is judged by adding them to it.
-    safety_kept: Option<Rc<(Vec<Vec<Term>>, Eval)>>,
     pub prov: ProvState,
     /// The base facts whose `asserted_by` row is not written yet: the fact, who, the tick (prov.rs).
     pub(crate) pending_assert: prov::Notes,
@@ -1117,18 +931,12 @@ pub struct Eval {
     /// made into THIS store. Once set the door is shut for the life of the
     /// store, and a second claim is refused rather than ignored.
     pub kernel_claimed: bool,
-
 }
 
 /// The well-founded negation and the carry of unknowns across strata: what an alternation left undefined, and what a carry works from. Held by `Eval`.
 #[derive(Clone, Default)]
 pub struct WfsState {
     carry_more: Vec<Node>,
-    /// Under well-founded semantics: whether this alternation leaves out the
-    /// rules that read `unknown`, and the undefined atoms of the level below,
-    /// fixed as `unknown` rows for the level above.
-    skip_cone: bool,
-    fixed: Vec<(Sym, Term)>,
     /// Inside a threshold's inner body: a negation that could read what a
     /// hole left out does not admit a member (`thr_verdicts`).
     strict_neg: bool,
@@ -1141,24 +949,8 @@ pub struct WfsState {
     /// The atoms the alternation left undefined, by relation, while
     /// `paradox_edges` solves over them as over the unknowns.
     undef_atoms: Option<HashMap<Sym, Vec<Unknown>>>,
-    /// The `unknown` rows this evaluation's alternating fixpoint wrote: a
-    /// paradox each. Any other `unknown` row is a book's own word (`given`).
-    written: HashSet<FactId>,
     carry_steps: i64,
     carry_rows: i64,
-    carry_broken: bool,
-
-}
-
-impl WfsState {
-    /// The lower level's undefined atoms, fixed in the store for the upper
-    /// level's rounds (`wfs.fixed`).
-    fn refix_unknowns(&mut self, h: &Heap, store: &mut Store, v: &Vocab) {
-        for (p, at) in self.fixed.clone() {
-            store.add(h, v.unknown, p, &[at], F_TICK);
-            self.written.extend(store.get(v.unknown, p, &[at]));
-        }
-    }
 }
 
 /// What an evaluation knows of the cells it sealed and the heights it found: gone with the derived layer (`forget_cells`). Held by `Eval`.
@@ -1194,15 +986,8 @@ struct DerivedMemo {
 /// What the shrug model has noted in one evaluation: set empty when the evaluation begins (`shrug_reset`). Held by `Eval`.
 #[derive(Clone, Default)]
 struct ShrugRun {
-    unknown_strict: Vec<Lit>,
     meta_queue: Vec<(Unknown, Unknown)>,
-    meta_late: Option<String>,
-    shrug_snap: Option<HashSet<[Term; 3]>>,
     carry_src: Option<Node>,
-    /// The cells of each improving cycle a cut holed, in the order they
-    /// were holed: a `divergence` shrug's meta.
-    cycle_groups: Vec<Vec<Term>>,
-    cycle_of: HashMap<Term, usize>,
     /// Each unknown and each inherited hole target with a parent it was
     /// reached from; `carry_src` the parent the carry is working from, for a
     /// hole it writes; `holes_now` the hole rows this evaluation met.
@@ -1223,7 +1008,6 @@ pub struct CellState {
     /// explain requests with its aggregate evaluator in every world
     /// (src/api.ts `explainRequests`), so `Session::explain_requests` does too.
     pub agg_forced: bool,
-
 }
 
 /// The transitive closures the kernel answers as one walk over their base: the rows and runs they stand for. Held by `Eval`.
@@ -1260,10 +1044,6 @@ impl ClosureState {
 pub struct WallState {
     /// Where the last step wall fell, if the evaluation can go on from it (`resume.rs`).
     cut: Option<Box<Cut>>,
-    cutting: Option<Box<Cut>>,
-    cut_tail: Option<Tail>,
-    resume_at: Option<Box<Cut>>,
-    round_resume: Option<(Front, usize, usize, Front, Option<InFlight>)>,
     /// What the wall that fell measured: the count, what it counted, and the
     /// limit it passed (a `budget` shrug's `spent(Kind, Spent, Limit)`).
     spent: Spent,
@@ -1315,15 +1095,6 @@ pub struct VClosureState {
     /// Forests built, and rows read from them, by this engine.
     pub builds: u64,
     pub rows_read: u64,
-    /// A delta moved a nearest's rows the way it cannot follow: an addition took one out, a retraction put one in.
-    near_moved: bool,
-    /// the forests of each nearest a retraction touched, as it found them, and the nodes it touched there
-    near_was: HashMap<usize, (Rc<[(Sym, Rc<crate::forest::Forest>)]>, Vec<Term>)>,
-    /// the rows of a nearest a delta took out whose citers went with them, and those it put in each reader was fired on
-    near_out: crate::store::FxSet<(usize, u64, u64)>,
-    near_in: HashMap<(Sym, usize), crate::store::FxSet<(u64, u64)>>,
-    /// the rows a reader met taken out in the middle of a level: followed when the level ends, or the delta is given up
-    near_owed: crate::store::FxSet<(usize, u64, u64)>,
     /// the forests of a nearest each reader last fired over: what its news are counted against
     reader_forest: HashMap<(Sym, usize), Rc<[(Sym, Rc<crate::forest::Forest>)]>>,
     /// the closures a rule reads under a negation, and each one's forests as a delta found them (None: not built)
@@ -1331,8 +1102,6 @@ pub struct VClosureState {
     base: HashMap<usize, Option<Rc<[(Sym, Rc<crate::forest::Forest>)]>>>,
     /// the forests of each nearest and each closure a negation reads as the last evaluation or delta left them
     settled: HashMap<usize, Rc<[(Sym, Rc<crate::forest::Forest>)]>>,
-    /// a delta met a closure read under a negation with no forest from before it to count the change against
-    unbased: bool,
 }
 
 /// The declared functions and trees, their promises, and the data-stratified components. Held by `Eval`.
@@ -1360,10 +1129,6 @@ pub struct DsState {
     elems: HashSet<(Sym, u32)>,
     released: HashSet<datastrat::AggKey>,
     done: HashSet<(Sym, u32)>,
-    /// A firing a layer of a data-stratified component makes again, that concludes nothing new, is a step (`fire_keys`).
-    charge: bool,
-    /// The final firing of a data-stratified component concludes nothing the layers did not (`run_data_level`).
-    check: bool,
     /// The correlations a layer released, and the element `fire_keys` is firing: an instance two of them release
     /// is fired by the first alone (`ds_gate`).
     layer: HashSet<datastrat::AggKey>,
@@ -1451,36 +1216,10 @@ impl DsState {
 /// The state of an addition or a retraction: what it made new, what it keeps, and its delta join plans. Held by `Eval`.
 #[derive(Clone, Default)]
 pub struct AddState {
-    /// An addition is solving: a builtin may be planned after the premises written before it (it holds no hole,
-    /// or the world is evaluated again).
-    adding: bool,
     /// The facts an addition made new (`fresh` in the fine path), where it knows them: a promise is checked on them.
     fresh: Option<Vec<FactId>>,
-    /// The facts an addition gave a firing while they stood: their heights, and those above them, may be lower now.
-    refired: Vec<FactId>,
-    /// The relations under an aggregate an addition may ask again by key, through every rule into them: only where one
-    /// of their facts stands lower may a cell's heights move, so only theirs are noted in `refired`.
-    heights: HashSet<Sym>,
-    /// The first id an addition's facts take: a fact below it stood before.
-    mark: FactId,
-    /// What the overdeletion took out though a firing of it over a cell or a row was not judged (`overdelete`): only
-    /// these, and a base fact that lost its firings, are derived again by their rules; the rest comes back by the news.
-    retry: crate::store::FxSet<FactId>,
-    /// The facts a rule taken out fired (`retract_rules`): each lost a firing, and is judged with what rests on it.
-    lost: Vec<FactId>,
     pub delta_ns: u64,
-    delta_plans: HashMap<(Sym, usize), joinplan::Slot>,
     delta_stats: HashMap<Vec<u64>, (usize, usize, usize)>,
-    /// `Store::probe_groups` by premise shape (relation, book, constant positions, bound positions), with the stamp
-    /// it was counted at and the constants missed since: a second miss of a shape counts all its constants.
-    delta_groups: HashMap<(Sym, Option<Sym>, Vec<usize>, Vec<usize>), DeltaGroups>,
-}
-
-#[derive(Clone, Default)]
-struct DeltaGroups {
-    stamp: (usize, u64, usize),
-    misses: usize,
-    counts: Option<crate::store::FxMap<(u64, u64), (usize, usize)>>,
 }
 
 /// The threshold cells of one evaluation: reached, still open, and the round their news came in. Held by `Eval`.
@@ -1491,7 +1230,6 @@ struct ThrState {
     round: u64,
     /// Set while a rule fires on news read inside its thresholds.
     focus: Option<Rc<HashMap<(Sym, u32), ThrFocus>>>,
-
 }
 
 /// How provenance is written (eager, lazy or none) and the notes not yet written. Held by `Eval`.
@@ -1509,35 +1247,6 @@ pub struct ProvState {
     /// `sealed(provenance)`: no witnesses either, where nothing withdraws. A
     /// firing on a fact already there is then no news, and a step is a new fact.
     pub no_witness: bool,
-}
-
-impl ProvState {
-    /// Retire a derived fact and the `derived_by` rows its firings wrote.
-    fn retire_fact(&self, h: &mut Heap, store: &mut Store, v: &Vocab, id: FactId) {
-        if !self.no_provenance {
-            let mut rules: Vec<Sym> = store.firing_rules(id);
-            rules.sort();
-            rules.dedup();
-            for r in rules {
-                self.retire_derived_by(h, store, v, id, r);
-            }
-        }
-        store.retire(id);
-    }
-
-    fn retire_derived_by(&self, h: &mut Heap, store: &mut Store, v: &Vocab, id: FactId, rule: Sym) {
-        if self.no_provenance {
-            return;
-        }
-        let rec = store.rec(id);
-        let (rel, persp) = (rec.rel, rec.persp);
-        let args = store.args(id).to_vec();
-        let ft = fact_term(&mut *h, v, rel, persp, &args);
-        let db = [ft, Term::atom(rule), Term::int(store.tick as i64)];
-        if let Some(d) = store.get(v.derived_by, v.kernel_persp, &db) {
-            store.retire(d);
-        }
-    }
 }
 
 pub(crate) fn plural(n: usize) -> &'static str {
@@ -1573,9 +1282,6 @@ pub struct LatticePass {
     /// holds included (it was dominated when it came): what a retraction asks
     /// which values of a cell rested on a fact.
     sub_prems: HashMap<SubVal, Vec<Vec<PremRef>>>,
-    /// Every dominance question an insert asked, by the places of the two
-    /// values in their cell's `sub_seen`: the close asks none twice.
-    sub_memo: HashMap<LatKey, HashMap<(u32, u32), DomV>>,
     /// Facts withdrawn as a dominated value's consequences: known not to hold.
     sub_gone: HashSet<FactId>,
     /// `sub_by` by the member that dominates: the values each dominates.
@@ -1593,15 +1299,6 @@ pub struct LatticePass {
     join_keys: KeyCache,
     /// the sets already known canonical: what a cell holds, or a join made (`join_canon_of`)
     join_canonical: HashSet<Term>,
-    /// Contributions read from a value since widened that the monotonicity
-    /// check has already found answered.
-    join_checked: HashSet<FactId>,
-    /// Relations holed whole this tick.
-    holed_rel: HashSet<Sym>,
-    /// Retired since the last settle: facts a better value replaced, and
-    /// facts withdrawn for a hole.
-    improved: Vec<FactId>,
-    dropped: Vec<FactId>,
     /// Values a better one replaced. Each is dead and keeps its firings: it is
     /// how the cell reached the value that replaced it, and a firing that read
     /// it read a bound the cell still meets (a monotone read). By cell, for a
@@ -1617,12 +1314,10 @@ pub struct LatticePass {
     /// Faults found while a lattice is evaluated, decided when it closes
     /// (`LatFault`).
     pending: Vec<LatFault>,
-    widened: HashMap<LatKey, Vec<[Term; 4]>>,
     /// Each widened cell with the value its widening closed on, before any
     /// narrowing.
     widened_x: HashMap<LatKey, Term>,
     conflict_marks: HashMap<Term, Vec<Term>>,
-    steps: HashMap<LatKey, u64>,
     /// The hole of each widened cell, with the value it closed on (the
     /// enclosure a `widened` shrug's meta names) and its widenings.
     widened_marks: HashMap<Term, (Term, Vec<[Term; 4]>, Vec<[Term; 3]>)>,
@@ -1637,9 +1332,6 @@ struct UnknownCarry {
     /// reached from and by which rule (none for a hole's own cell): whynot's
     /// path from a withdrawn cell to the fault behind it.
     unknown: HashMap<Unknown, Option<(Unknown, Sym)>>,
-    /// Facts the cascade withdrew since the poison last read them, with the
-    /// rules that concluded them.
-    withdrawn: Vec<(FactId, Vec<Sym>, Option<(FactId, Sym)>)>,
     /// The unknowns already carried to what reads them, and every unknown by
     /// relation, for the premises that can match one.
     spread: HashSet<Unknown>,
@@ -1681,10 +1373,6 @@ pub struct LatticeState {
     algebras: HashMap<Sym, RelAlgebra>,
     plain: RelAlgebra,
     cells: bool,
-    /// What narrowing found for the widened cells of this evaluation: the
-    /// value they closed on, the value narrowed to, and each step
-    /// `(before, the join of what the rules contribute from it, after)`.
-    narrow_out: HashMap<LatKey, (Term, Term, Vec<[Term; 3]>)>,
     /// `lattice_decl` rows and the idempotent tags', safety.rofl's input.
     lattice_rows: Vec<(Sym, usize, Sym)>,
     /// Every relation a dominance rule names, subsumptive or refused.
@@ -1698,7 +1386,6 @@ pub struct LatticeState {
     /// A DESCENDING PASS in progress (`narrow_descend`): the widened cells
     /// held at the values given, and what the rules contribute from them.
     narrowing: Option<Narrowing>,
-
 }
 
 impl LatticeState {
@@ -1737,135 +1424,9 @@ impl LatticeState {
         }
     }
 
-    /// THE DECLARED WIDENING of a cell improving from `old` to `joined` by
-    /// the contribution `c`: its first N improvements are the join; from
-    /// then on each end the join moved goes to its infinity (`widen_iv`), so
-    /// a cell improves at most twice more, whatever its rules compute. A cell
-    /// widened is an over-approximation of its least value: its hole
-    /// (`widening_forced`, a `widened` shrug naming the value it closed on)
-    /// is decided when its lattice closes, once its recursion has settled on
-    /// the widened values.
-    fn widened(&mut self, hp: &mut Heap, vo: &Vocab, ck: &LatKey, rid: Sym, old: Term, c: Term, joined: Term) -> Result<Term, Halt> {
-        let Some(n) = self.algebra(ck.0).widen else { return Ok(joined) };
-        // a contribution from outside the cell's recursion is one of finitely
-        // many: it is joined, and counts toward nothing
-        if !self.widen_rec.contains(&rid) {
-            return Ok(joined);
-        }
-        let steps = self.pass.steps.entry(ck.clone()).or_default();
-        let due = brk!("widen_late" => *steps > n; *steps >= n);
-        *steps += 1;
-        if !due {
-            return Ok(joined);
-        }
-        let (Some(o), Some(j)) = (iv_bounds(&*hp, vo, old), iv_bounds(&*hp, vo, joined)) else {
-            return Err(off_carrier(AggOp::Hull));
-        };
-        let w = widen_iv(o, j, self.widen_th.get(&ck.0).map_or(&[][..], |v| &v[..]));
-        let wt = mk_iv(&mut *hp, vo, w.0, w.1);
-        if wt == joined {
-            return Ok(joined);
-        }
-        let first = !self.pass.widened.contains_key(ck);
-        self.pass.widened.entry(ck.clone()).or_default().push([old, c, joined, wt]);
-        if first {
-            self.pass.pending.push(LatFault { close: ck.0, what: Some(Unknown::Cell(ck.clone())), rule: None, reason: vo.widened_reason, facts: Vec::new() });
-        }
-        Ok(wt)
-    }
-
-    /// Did a rule that fired `x` fault on firing again, from facts that all
-    /// stand, with a conclusion in x's relation?
-    fn faulted_refire(&self, store: &Store, x: FactId) -> bool {
-        let rel = store.rec(x).rel;
-        let rules: Vec<Sym> = store.firings(x).into_iter().map(|(r, _, _)| r).collect();
-        self.pass.pending.iter().any(|f| {
-            f.rule.is_some_and(|r| rules.contains(&r))
-                && f.what.as_ref().is_some_and(|u| u.rel() == rel)
-                && f.facts.iter().all(|g| store.alive(*g))
-        })
-    }
-
-    /// Is a fault of `rule` pending on the cell `ck` (or on every cell of its
-    /// relation), from a firing every fact of which still stands?
-    fn fault_stands(&self, store: &Store, rule: Sym, ck: &LatKey) -> bool {
-        self.pass.pending.iter().any(|x| {
-            x.rule == Some(rule)
-                && match &x.what {
-                    Some(Unknown::Cell(c)) => c == ck,
-                    Some(Unknown::Rel(p)) => *p == ck.0,
-                    _ => false,
-                }
-                && x.facts.iter().all(|f| store.alive(*f))
-        })
-    }
-
-    /// The contributions of a join cell that still stand.
-    fn join_contributions(&self, store: &Store, ck: &LatKey) -> Vec<FactId> {
-        self.pass.join_contribs.get(ck).map_or(Vec::new(), |v| v.iter().copied().filter(|f| store.alive(*f)).collect())
-    }
-
-    /// A CONFLICT: the cell's dominance is no strict partial order over the
-    /// values it was given (a value dominates itself, two dominate each other,
-    /// or a value is dominated by one no member of the front dominates), so
-    /// which values are its front is not decided. The cell is a hole when its
-    /// relation closes, `conflict`, its meta the parties.
-    fn sub_conflict(&mut self, h: &mut Heap, ck: &LatKey, cause: &str, parties: Vec<Term>) {
-        let reason = h.intern(cause);
-        let known = self.pass.sub_parties.contains_key(ck);
-        let ps = self.pass.sub_parties.entry(ck.clone()).or_default();
-        for p in parties {
-            if !ps.contains(&p) {
-                ps.push(p);
-            }
-        }
-        if !known {
-            self.pass.pending.push(LatFault { close: ck.0, what: Some(Unknown::Cell(ck.clone())), rule: None, reason, facts: Vec::new() });
-        }
-    }
-
-    /// Note a value given to a cell: its place in `sub_seen`, and whether it
-    /// is new.
-    fn sub_given(&mut self, ck: &LatKey, vals: &[Term]) -> (u32, bool) {
-        let sv: SubVal = (ck.clone(), vals.into());
-        if let Some(i) = self.pass.sub_seen_set.get(&sv) {
-            return (*i, false);
-        }
-        let seen = self.pass.sub_seen.entry(ck.clone()).or_default();
-        let i = seen.len() as u32;
-        seen.push(sv.1.clone());
-        self.pass.sub_seen_set.insert(sv, i);
-        (i, true)
-    }
-
-    /// A cell with no value has no history either: a bound it once met says
-    /// nothing about a value that is not known.
-    fn withdraw_history(&mut self, store: &mut Store, ck: &LatKey) {
-        for f in self.pass.history.remove(ck).unwrap_or_default() {
-            if self.pass.superseded.remove(&f) {
-                store.drop_firings(f);
-                self.pass.dropped.push(f);
-            }
-        }
-    }
-
     /// Does the store hold dominance rules for `rel`?
     fn dominance_rel(&self, rel: Sym) -> bool {
         self.dom_rels.contains(&rel)
-    }
-
-    /// A fact as the unknown it is once withdrawn: its lattice cell, or its tuple.
-    fn unknown_of(&self, store: &Store, f: FactId) -> Unknown {
-        let rec = store.rec(f);
-        let args = store.args(f);
-        if let Some(l) = self.algebra(rec.rel).join_of {
-            return Unknown::Cell((l, rec.persp, args[..args.len() - 1].into()));
-        }
-        if let Some(k) = self.algebra(rec.rel).keylen(args.len()) {
-            Unknown::Cell((rec.rel, rec.persp, args[..k].into()))
-        } else {
-            Unknown::Tuple(rec.rel, rec.persp, args.into())
-        }
     }
 
     /// `join_canon` of a value, a set remembered: a join is canonical, and a set read from a cell is one a join or
@@ -1961,6 +1522,11 @@ pub struct DemandState {
 }
 
 impl DemandState {
+    /// Whether a relation of the program is answered on demand, a fact made for each call.
+    pub fn answers_on_demand(&self) -> bool {
+        !self.rels.is_empty()
+    }
+
     /// How `rel` is answered on demand; all false for a relation that is not.
     pub fn of(&self, rel: Sym) -> OnDemand {
         self.by_rel.get(&rel).copied().unwrap_or_default()
@@ -2175,11 +1741,6 @@ impl DemandState {
         (closed, need)
     }
 
-    /// Whether a relation of the program is answered on demand, a fact made for each call.
-    pub fn answers_on_demand(&self) -> bool {
-        !self.rels.is_empty()
-    }
-
     /// WHETHER A CALL THAT READ THE OPEN CALL AT `low` IS KEPT FOR ITS SET: not under a
     /// call iterating one by one, and only while no unknown was recorded since
     /// that call was made (the set would fall back to one by one, its passes lost).
@@ -2212,7 +1773,6 @@ pub struct UnknownState {
     /// (`meta_queue`, carried with A); `meta_late` names one that arrived after
     /// a strict reader of it could have fired.
     reads_unknown: bool,
-
 }
 
 impl UnknownState {
@@ -2508,7 +2068,6 @@ impl Eval {
             scans: Vec::new(),
             add: AddState::default(),
             plan_trial: false,
-            seen_at: FxMap::default(),
             sn: None,
             sn_perm: None,
             ds: DsState::default(),
@@ -2538,7 +2097,6 @@ impl Eval {
             active: Vec::new(),
             staged: HashMap::new(),
             staged_alts: HashMap::new(),
-            staged_watch: None,
             staged_unknown: HashMap::new(),
             why: WhyState::default(),
             added_steps: 0,
@@ -2563,7 +2121,6 @@ impl Eval {
             wfs: WfsState { carry_wall: (budget, BREAK_ROWS), ..Default::default() },
             shrug_readers: HashSet::new(),
             whole: None,
-            kept_carry: None,
             held: None,
             mesh_ticks: 0,
             mesh_tick_at: 0,
@@ -2571,28 +2128,9 @@ impl Eval {
             mesh_world: false,
             mesh_kept: Err("it was not evaluated"),
             mesh_taken: None,
-            stage_pass: StagePass::Whole,
-            pages_at: 0,
-            pages_mark: None,
-            pages_mark_from: None,
-            pages_from: 0,
-            staged_away: None,
-            pages_declined: false,
             pages_bytes: 0,
-            pages_reads: Vec::new(),
-            news_tag: dist::Tag::default(),
-            news_pending: Vec::new(),
-            news_ship: None,
-            news_sieves: Vec::new(),
-            news_here: None,
-            carry_slots: Vec::new(),
             lemma_heads: None,
-            lower_texts: None,
-            lower_sources: None,
-            retaking: false,
-            thawed: None,
             lower_full: None,
-            aside: HashSet::new(),
             firing: false,
             fault_count: 0,
             wn_vols: None,
@@ -2600,7 +2138,6 @@ impl Eval {
             wn_unwalked: HashMap::new(),
             wn_left: HashMap::new(),
             last_fault: None,
-            support_ix: None,
             thr: ThrState::default(),
             memo: DerivedMemo::default(),
             shrug: ShrugRun::default(),
@@ -2614,16 +2151,12 @@ impl Eval {
             rename_counter: 0,
             plain: false,
             cur_front: Front::default(),
-            batch: Rc::from(Vec::new()),
-            batch_at: 0,
-            live_front: Vec::new(),
             assume: None,
             bootstrap,
             answer: RuleAnswer::default(),
             known_answer: known,
             safety_memo: None,
             peeled: None,
-            safety_kept: None,
             kernel_eval: None,
             kernel_unrun: None,
             prov: ProvState::default(),
@@ -2634,14 +2167,6 @@ impl Eval {
         };
         e.prepare();
         e
-    }
-
-    fn fkey(&self, rel: Sym, persp: Sym, args: &[Term]) -> FKey {
-        (rel, persp, args.into())
-    }
-    fn fkey_of(&self, id: FactId) -> FKey {
-        let r = self.store.rec(id);
-        (r.rel, r.persp, self.store.args(id).into())
     }
 
     // ------------------------------------------------------------- prepare
@@ -3029,7 +2554,6 @@ impl Eval {
         self.lat.lattice_rows.extend(self.tags.as_lattices(&self.v));
         self.lat.read_algebras(&self.v, &self.tags);
         // an order planned for a rule holds the rule's body as it was built then: a view's copy is named by its place
-        self.add.delta_plans.clear();
         self.peeled = None;
         let rules = self.view_unfold(rules);
         let rules = self.alias_lower(rules);
@@ -3415,47 +2939,20 @@ impl Eval {
             self.h = h;
             return answer.clone();
         }
-        let kept = match self.safety_kept.take() {
-            Some(k) => Self::safety_added(k, &judged, h),
-            None => Err(h),
-        };
-        let (mut sub, res) = match kept {
-            Ok(sub) => (sub, Ok(false)),
-            Err(h) => {
-                let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
-                match policy_eval() {
-                    Some(f) => {
-                        let h = std::mem::take(&mut sub.h);
-                        self.kernel_unrun = Some(Rc::new(sub.clone()));
-                        // (without the old evaluator the refusal of the policy's world is the program's, said as a
-                        // diagnostic: the caller is a library's, not a process mesh may end)
-                        #[cfg(not(feature = "old_engine"))]
-                        {
-                            sub.h = h.clone();
-                            match handed(f, sub) {
-                                Ok(e) => (e, Ok(false)),
-                                Err(halt) => (Eval::new(h, Store::default(), POLICY_BUDGET, Mode::Strata, true), Err(halt)),
-                            }
-                        }
-                        #[cfg(feature = "old_engine")]
-                        {
-                            sub.h = h;
-                            (f(sub), Ok(false))
-                        }
-                    }
-                    None => {
-                        let res = sub.run().map(|o| o.partial);
-                        (sub, res)
-                    }
-                }
-            }
+        let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
+        let h = std::mem::take(&mut sub.h);
+        self.kernel_unrun = Some(Rc::new(sub.clone()));
+        // (the refusal of the policy's world is the program's, said as a diagnostic: the caller is a library's, not a
+        // process mesh may end)
+        sub.h = h.clone();
+        let (mut sub, res) = match handed(sub) {
+            Ok(e) => (e, Ok(())),
+            Err(halt) => (Eval::new(h, Store::default(), POLICY_BUDGET, Mode::Strata, true), Err(halt)),
         };
         let mut h = std::mem::take(&mut sub.h);
         let pol = &mut sub.store;
         let err = match res {
-            Ok(false) => None,
-            Ok(true) => Some(format!("safety.rofl did not settle: its budget of {POLICY_BUDGET} steps ran out")),
-            #[cfg(not(feature = "old_engine"))]
+            Ok(()) => None,
             Err(Halt::Strat(m, _)) => Some(m),
             Err(e) => Some(format!("safety.rofl did not settle: {e:?}")),
         };
@@ -3466,9 +2963,6 @@ impl Eval {
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());
-        if err.is_none() && policy_eval().is_none() {
-            self.safety_kept = Some(sub);
-        }
         self.safety_memo = Some(Rc::new((judged, answer.clone(), err)));
         answer
     }
@@ -3793,54 +3287,6 @@ impl Eval {
         (agg_refused, lattice_refused)
     }
 
-    /// The kept safety.rofl world brought to `judged` by adding the rows it lacks, where it lacks only rows and the
-    /// addition is a delta; else the heap back, for a judgement from the start.
-    // the Ok, an Eval, is the larger variant: a boxed heap would shrink nothing
-    #[allow(clippy::result_large_err)]
-    fn safety_added(kept: Rc<(Vec<Vec<Term>>, Eval)>, judged: &[Vec<Term>], h: Heap) -> Result<Eval, Heap> {
-        let (was, _) = &*kept;
-        // the last row is the refusals `tag::lower` made, which no row adds to
-        let (Some((wt, wrows)), Some((jt, jrows))) = (was.split_last(), judged.split_last()) else { return Err(h) };
-        if wt != jt {
-            return Err(h);
-        }
-        let mut added: Vec<&Vec<Term>> = Vec::new();
-        let mut i = 0;
-        for row in jrows {
-            match wrows.get(i) {
-                Some(w) if w == row => i += 1,
-                Some(w) if w < row => return Err(h),
-                _ => added.push(row),
-            }
-        }
-        if i < wrows.len() {
-            return Err(h);
-        }
-        let (_, mut sub) = Rc::try_unwrap(kept).unwrap_or_else(|k| (*k).clone());
-        sub.h = h;
-        let mark = sub.prep_mark();
-        let mut ids = Vec::new();
-        for row in added {
-            let (Some(rel), Some(persp)) = (row[0].as_atom(), row[1].as_atom()) else { return Err(std::mem::take(&mut sub.h)) };
-            let (id, new) = sub.store.put(&sub.h, rel, persp, &row[2..], F_BASE);
-            if new {
-                ids.push(id);
-            }
-        }
-        // a row the preparation reads (a lattice declared) moves the program, as a load does
-        if !sub.reprepare_keeping_trees() {
-            return Err(std::mem::take(&mut sub.h));
-        }
-        let (rules, called, moves) = sub.prep_moves(&mark);
-        if !rules.is_empty() || !moves.is_empty() {
-            return Err(std::mem::take(&mut sub.h));
-        }
-        match sub.add_delta(&ids, &[], &called) {
-            Ok(_) => Ok(sub),
-            Err(_) => Err(std::mem::take(&mut sub.h)),
-        }
-    }
-
     /// `premise_var` and `slot_arity` rows for one slot, as `safety_answer`
     /// seeds every other slot.
     fn seed_slot(&self, h: &mut Heap, pol: &mut Store, rid: Term, k: i64, name: Term, ts: &[Term]) {
@@ -3885,257 +3331,36 @@ impl Eval {
     /// descending pass that narrows them (`narrow_descend`) and the
     /// evaluation again with what it found.
     pub fn run(&mut self) -> Result<Outcome, Halt> {
-        // (without the old evaluator a world is evaluated on mesh, as the kernel's policy is, where the binary set it)
-        #[cfg(not(feature = "old_engine"))]
-        if let Some(f) = policy_eval() {
-            // (what mesh handed back before is its answer, not the world's facts: the world is given again without it)
-            let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
-            self.store.remove_many(&derived);
-            // (a world refused stays as it was given, dirty; one mesh kept takes the change on by delta, and one it
-            // declines so is evaluated whole)
-            let mut given = self.clone();
-            given.mesh_world = true;
-            let out = match handed(f, given) {
-                Err(Halt::Strat(m, _)) if m.starts_with("then: not by delta") => {
-                    let mut given = self.clone();
-                    (given.mesh_world, given.mesh_kept) = (true, Err("the change was declined"));
-                    let why = m.trim_start_matches("then: not by delta").trim_start_matches(": ").to_string();
-                    handed(f, given).map(|mut e| {
-                        e.mesh_taken = Some(Err(why));
-                        e
-                    })
-                }
-                r => r,
-            };
-            match out {
-                Ok(e) => *self = e,
-                Err(h) => {
-                    self.store.dirty = true;
-                    return Err(h);
-                }
+        // (a world is evaluated on mesh, as the kernel's policy is; what mesh handed back before is its answer, not the world's facts: the world is given again without it)
+        let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
+        self.store.remove_many(&derived);
+        // (a world refused stays as it was given, dirty; one mesh kept takes the change on by delta, and one it
+        // declines so is evaluated whole)
+        let mut given = self.clone();
+        given.mesh_world = true;
+        let out = match handed(given) {
+            Err(Halt::Strat(m, _)) if m.starts_with("then: not by delta") => {
+                let mut given = self.clone();
+                (given.mesh_world, given.mesh_kept) = (true, Err("the change was declined"));
+                let why = m.trim_start_matches("then: not by delta").trim_start_matches(": ").to_string();
+                handed(given).map(|mut e| {
+                    e.mesh_taken = Some(Err(why));
+                    e
+                })
             }
-            self.store.dirty = false;
-            // (the budget the tick was given and what mesh spent of it travel with the world, as a replay needs them)
-            self.store.note_eval(self.budget, self.steps, self.store.partial_eval);
-            return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
-        }
-        let (kept, again) = self.finished_layer();
-        self.kept_carry = self.whole.take().and_then(|w| w.carry.clone());
-        self.again = again;
-        self.store.kept_layer = kept;
-        self.stage_pass = StagePass::Whole;
-        self.staged_away = None;
-        let out = match self.cut_stage() {
-            Some(st) => self.run_staged(st),
-            None => self.run_whole(),
+            r => r,
         };
-        if !self.store.kept_rules.is_empty() {
-            let rules = std::mem::take(&mut self.store.kept_rules);
-            self.restore_cells_of(Some(&rules));
-        }
-        self.store.kept_layer.clear();
-        self.store.kept_rows.clear();
-        self.store.kept_rules.clear();
-        self.kept_carry = None;
-        if out.as_ref().is_ok_and(|o| !o.partial) {
-            self.note_whole();
-        }
-        out
-    }
-
-    fn run_whole(&mut self) -> Result<Outcome, Halt> {
-        self.check_wants()?;
-        self.drop_stale_holes();
-        self.lat.narrow_out.clear();
-        let out = self.run_pass()?;
-        if out.partial || self.well_founded || self.lat.pass.widened_x.is_empty() {
-            return Ok(out);
-        }
-        // THE WIDENED RESULT IS AN ANSWER, narrowing only a tighter one: a descent that fails
-        // or an evaluation that closes a cell on another value leaves the first pass standing
-        match self.run_narrowed() {
-            Ok(out) => Ok(out),
-            Err(_e) => {
-                self.lat.narrowing = None;
-                self.lat.narrow_out.clear();
-                self.run_pass()
-            },
-        }
-    }
-
-    fn run_narrowed(&mut self) -> Result<Outcome, Halt> {
-        self.narrow_descend()?;
-        let out = self.run_pass()?;
-        if out.partial {
-            return Err(Halt::Budget("budget_exhausted", None));
-        }
-        for (ck, (x, _, _)) in &self.lat.narrow_out {
-            if self.lat.pass.widened_x.get(ck) != Some(x) {
-                return Err(Halt::Bug(format!("the widened cell {} closed on another value when evaluated again", self.h.name(ck.0))));
+        match out {
+            Ok(e) => *self = e,
+            Err(h) => {
+                self.store.dirty = true;
+                return Err(h);
             }
         }
-        Ok(out)
-    }
-
-    fn run_pass(&mut self) -> Result<Outcome, Halt> {
-        #[cfg(not(feature = "old_engine"))]
-        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
-        // (a file's lower stage proved again in a fork of the world: no rule below the cut reads what the world derived
-        // above it, and below it the world holds only lemmas, which are given; nothing is cleared, the world's size)
-        if !(self.thawed.is_some() && matches!(self.stage_pass, StagePass::Lower(_))) {
-            self.clear_derived();
-        }
-        self.store.vlisted = false;
-        self.vclosure_engage();
-        self.clo.closures_engage(&self.store);
-        self.shrug_reset();
-        self.active.clear();
-        self.staged.clear();
-        self.staged_alts.clear();
-        self.staged_unknown.clear();
-        self.steps = 0;
-        self.rows = 0;
-        self.peak_rows = 0;
-        self.disk_hit = false;
-        self.memory_hit = false;
-        self.disk_held = 0;
-        self.demand.done.clear();
-        self.demand.done_rows = 0;
-        self.wfs.carry_wall = (self.budget, self.space);
-        (self.wfs.carry_steps, self.wfs.carry_rows, self.wfs.carry_broken) = (0, 0, false);
-        self.wall.cut = None;
-        if self.well_founded {
-            let partial = match self.run_well_founded() {
-                Ok(()) => false,
-                Err(Halt::Budget(reason, _)) => {
-                    self.wall_hole(reason)?;
-                    true
-                }
-                Err(e) => return Err(e),
-            };
-            self.write_shrugs(partial)?;
-            self.ds.check_promises(&self.h, &self.store, self.par.threads)?;
-            self.store.dirty = false;
-            self.store.partial_eval = partial;
-            self.store.note_eval(self.budget, self.steps, partial);
-            return Ok(Outcome {
-                partial,
-                staged: if partial { 0 } else { self.staged.len() },
-            });
-        }
-        self.forget_cells();
-        self.support_ix = None;
-        self.fault = None;
-        self.derived_rels = self
-            .rules
-            .iter()
-            .filter(|r| r.clause.head.temporal != Temporal::Next)
-            .map(|r| r.clause.head.rel)
-            .collect();
-        self.refuse_tags()?;
-        self.refuse_lattices()?;
-        self.refuse_aggregates()?;
-        // A CELL CARRIED ACROSS A BOUNDARY is read as data in the tick it
-        // arrived in, under its own name: a conclusion staged from it cites
-        // it there, and its value, seals and members are what that cites.
-        if brk!("carried_cells_unreflected" => false; true) {
-            let now = self.store.tick;
-            for c in 0..self.store.cell_count() as CellId {
-                if self.store.cell(c).tick < now {
-                    self.reflect_cell(c)?;
-                }
-            }
-            self.cur_front = Front::default();
-        }
-        // (a pass that keeps a relation keeps its firings, which an index begun empty here would not list: it is built
-        // over what stands, and kept by every firing of the pass)
-        self.store.track_citers(self.lat.has_cells());
-        if self.lat.has_cells() && !self.store.kept_layer.is_empty() {
-            self.store.index_citers();
-        }
-        let steps = HashMap::new();
-        self.lat.pass = LatticePass { steps, plain_pending: self.carried_unknowns(self.store.tick), ..Default::default() };
-        self.lat.carry = UnknownCarry::default();
-        let carried = self.kept_carry.clone();
-        self.carry_kept(carried);
-        self.cells.agg_opened.clear();
-        self.ds.comps.clear();
-        self.ds.elems.clear();
-        self.ds.released.clear();
-        self.ds.done.clear();
-        self.seed_narrowing()?;
-        self.run_pass_from()
-    }
-
-    /// The pass after its preparation: from the start, or from `resume_at`.
-    fn run_pass_from(&mut self) -> Result<Outcome, Halt> {
-        self.wall.cutting = Some(Box::default());
-        let from = self.wall.resume_at.as_ref().and_then(|c| c.phase);
-        let safe_rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| r.safe && !self.store.kept_layer.contains(&r.clause.head.rel) && self.stage_fires(r)).cloned().collect();
-        let readers = self.shrug_readers.clone();
-        // a rule into a subsumptive relation whose dominance reads a relation
-        // fires once that relation is closed, at its level
-        let compared: HashSet<Sym> = self.lat.subs().filter(|(_, x)| !x.reads.is_empty()).map(|(p, _)| p).collect();
-        let stratified = |r: &Rc<ERule>| {
-            readers.contains(&r.id) || (compared.contains(&r.clause.head.rel) && r.clause.head.temporal != Temporal::Next) || r.has_neg || r.has_agg || !r.lattice_outer.is_empty() || r.demand_strict
-        };
-        let mono: Vec<Rc<ERule>> = safe_rules.iter().filter(|r| !stratified(r)).cloned().collect();
-        let strat_rules: Vec<Rc<ERule>> = safe_rules.iter().filter(|r| stratified(r)).cloned().collect();
-
-        if from.is_none() && !self.pages_declined {
-            if let Some(out) = self.run_pages(&safe_rules, &mono, &strat_rules)? {
-                return self.end_pass(out);
-            }
-            if self.pages_declined {
-                let out = self.run_pass();
-                self.pages_declined = false;
-                return out;
-            }
-        }
-        let outcome = (|| -> Result<(), Halt> {
-            // THE ROUNDS ARE PEELED BEFORE ANYTHING FIRES; THE STOCK
-            // EVALUATOR'S TABLE IS READ AFTER PHASE A, which derives it. Read
-            // before, it was the table the last evaluation left and
-            // `clear_derived` had just emptied, so every negation and every
-            // aggregate ran in one final pass (src/engine.ts reads it after
-            // the two waves; f_the_rust_stock_evaluator_read_its_table_before_deriving_it).
-            let peeled = match self.mode {
-                Mode::Rounds => Some(self.peel_levels(&mono, &strat_rules)?),
-                Mode::Strata => None,
-            };
-            let lifted: HashSet<Sym> = peeled.as_ref().map(|p| p.0.clone()).unwrap_or_default();
-            let peeled = peeled.map(|p| p.1);
-            // Phase A, in the stock evaluator's two waves. Nothing is
-            // consulted between them any more, but keeping the split keeps the
-            // firing order and with it the canonical witness of every fact —
-            // which is exactly what the oracle compares (src/rounds.ts).
-            let late = self.answer.late.clone();
-            let first: Vec<Rc<ERule>> = mono
-                .iter()
-                .filter(|r| !late.contains(&r.id) && !lifted.contains(&r.id))
-                .cloned()
-                .collect();
-            let second: Vec<Rc<ERule>> = mono
-                .iter()
-                .filter(|r| late.contains(&r.id) && !lifted.contains(&r.id))
-                .cloned()
-                .collect();
-            if from.is_none_or(|p| p == 0) {
-                self.activate_phase(&first, 0)?;
-            }
-            if self.mode == Mode::Strata && !strat_rules.is_empty() {
-                self.check_unstratified()?;
-            }
-            if from.is_none_or(|p| p <= 1) {
-                self.activate_phase(&second, 1)?;
-            }
-            let levels = match peeled {
-                Some(l) => l,
-                None => self.strata_levels(&mono, &strat_rules)?,
-            };
-            self.run_levels(levels, 2, from)
-        })();
-        self.end_pass(outcome)
+        self.store.dirty = false;
+        // (the budget the tick was given and what mesh spent of it travel with the world, as a replay needs them)
+        self.store.note_eval(self.budget, self.steps, self.store.partial_eval);
+        Ok(Outcome { partial: self.store.partial_eval, staged: 0 })
     }
 
     /// Each relation's round as the rules alone rank it, by name: the round a why says an aggregate's reads sealed at
@@ -4165,216 +3390,6 @@ impl Eval {
         }
         self.peeled = Some(Rc::new((self.books.clone(), self.books.rounds(&peel.round))));
         None
-    }
-
-    /// The rounds of the program peeled: the monotone rules a round above the first that are lifted to their level,
-    /// and the levels of the rules that wait for their body to close. A stall is the program's rejection.
-    fn peel_levels(&mut self, mono: &[Rc<ERule>], strat_rules: &[Rc<ERule>]) -> Result<(HashSet<Sym>, Levels), Halt> {
-        match self.peel_ahead() {
-            // A COMPONENT WHOSE ONLY STRICT EDGES ARE AGGREGATES' may be
-            // stratified by its data (`datastrat.rs`): ranked as one round
-            Some((peel, lats, dom_edges)) => {
-                let Some(peel) = self.take_data_components(&peel, &lats, &dom_edges) else { return Err(self.stall_error(&peel)) };
-                if peel.stalled {
-                    return Err(self.stall_error(&peel));
-                }
-                self.round_of = self.books.rounds(&peel.round);
-            }
-            None => {
-                let p = self.peeled.clone().expect("the rounds peeled");
-                (self.books, self.round_of) = (p.0.clone(), p.1.clone());
-            }
-        }
-        let lifted: Vec<Rc<ERule>> = if self.by_component() {
-            mono.iter().filter(|r| r.clause.head.temporal != Temporal::Next && self.round_of.get(&self.books.head(&r.clause.head)).is_some_and(|k| *k > 0)).cloned().collect()
-        } else {
-            Vec::new()
-        };
-        let at_level: Vec<Rc<ERule>> = strat_rules.iter().chain(&lifted).cloned().collect();
-        let lifted: HashSet<Sym> = lifted.iter().map(|r| r.id).collect();
-        let levels = level_split(&at_level, |r| {
-            if r.clause.head.temporal == Temporal::Next {
-                i64::MAX
-            } else {
-                self.round_of.get(&self.books.head(&r.clause.head)).map_or(i64::MAX, |k| *k as i64)
-            }
-        });
-        Ok((lifted, levels))
-    }
-
-    /// The program's rejection when the rounds stall, named for what it is: an aggregate or a dominance through its
-    /// own conclusion, else the cycle or the relations left.
-    fn stall_error(&self, peel: &Peel) -> Halt {
-        // AN AGGREGATE THROUGH ITS OWN CONCLUSION is named for
-        // what it is, before the generic stall.
-        let deps = self.rel_deps();
-        for (rid, head, inner) in &peel.agg_edges {
-            if peel.stuck.contains(head) && peel.stuck.contains(inner) && reaches_in(&deps, *inner, *head) && brk!("agg_recursion_admitted" => false; true) {
-                let op = self
-                    .rules
-                    .iter()
-                    .find(|r| r.id == *rid)
-                    .and_then(|r| r.clause.body.iter().find_map(|b| match b {
-                        BodyElem::Agg(a) if b.lits_deep().iter().any(|l| self.books.lit(l).contains(inner)) => Some(a.op.name()),
-                        _ => None,
-                    }))
-                    .unwrap_or("an aggregate");
-                return Halt::reject(format!("{op} in rule {} reads {}, which depends on the rule's own conclusion {}: \
-                         an aggregate reads a closed relation; a recursive min/max is a lattice declaration (docs/aggregates.md)",
-                        self.h.name(*rid),
-                        self.h.name(*inner),
-                        self.h.name(*head)
-                    ));
-            }
-        }
-        // A DOMINANCE THROUGH ITS OWN RELATION, named for what it is
-        let mut subs: Vec<(Sym, Rc<Sub>)> = self.lat.subs().map(|(p, x)| (p, x.clone())).collect();
-        subs.sort_by(|a, b| cmp_js(self.h.name(a.0), self.h.name(b.0)));
-        for (p, x) in subs {
-            if let Some(b) = x.reads.iter().find(|b| peel.stuck.contains(&p) && peel.stuck.contains(*b) && reaches_in(&deps, **b, p)) {
-                return Halt::reject(format!("the dominance of {} reads {}, which depends on {} itself: which of two values \
-                         dominates is decided from relations closed below it (docs/aggregates.md, \"Subsumption, as built\")",
-                        self.h.name(p),
-                        self.h.name(*b),
-                        self.h.name(p)
-                    ));
-            }
-        }
-        let names: Vec<&str> = peel.stuck.iter().map(|s| self.h.name(*s)).collect();
-        Halt::reject(match stall_cycle(peel, |s| self.h.name(s)) {
-            Some(c) => format!(
-                "nothing on the cycle {c} can be settled first: it reads its own \
-                 conclusion under a negation (-/->) or an aggregate (-agg->)"
-            ),
-            None => format!("round {} settled nothing while {} remained", peel.rounds + 1, names.join(", ")),
-        })
-    }
-
-    /// The levels of the stock evaluator's strata, ranked from the table phase A derived, after the checks that
-    /// refuse a program the ranking cannot order.
-    fn strata_levels(&mut self, mono: &[Rc<ERule>], strat_rules: &[Rc<ERule>]) -> Result<Levels, Halt> {
-        let mut strat = self.read_strata();
-        self.rank_counting(&mut strat);
-        let table = strat.clone();
-        self.rank_unknown_cone(&mut strat);
-        self.check_agg_strata(&strat, strat_rules)?;
-        self.check_lattice_strata(&strat, strat_rules)?;
-        self.check_unranked_negation(&table, strat_rules, mono)?;
-        self.round_of = strat.iter().map(|(k, v)| (*k, (*v).max(0) as u32)).collect();
-        Ok(level_split(strat_rules, |r| {
-            if r.clause.head.temporal == Temporal::Next {
-                i64::MAX
-            } else {
-                strat.get(&r.clause.head.rel).copied().unwrap_or(i64::MAX)
-            }
-        }))
-    }
-
-    #[cfg_attr(not(feature = "breaks"), allow(unused_variables))]
-    fn end_pass(&mut self, outcome: Result<(), Halt>) -> Result<Outcome, Halt> {
-        let mut partial = false;
-        self.ds.elems.clear();
-        self.ds.done.clear();
-        match outcome {
-            Ok(()) => {}
-            Err(Halt::Budget(reason, _)) => {
-                // EITHER WALL CUTS THE WHOLE WORLD, and says so as the budget
-                // always did: a world hole with the wall's reason, and the
-                // evaluation partial, whatever else the cut left.
-                partial = true;
-                if reason != "budget_exhausted" {
-                    self.wall.cutting = None;
-                }
-                if partial {
-                    let n = self.store.eval_holes.len();
-                    self.wall_hole(reason)?;
-                    if let Some(c) = self.wall.cutting.as_mut() {
-                        c.hole = self.store.eval_holes.get(n).copied();
-                    }
-                }
-                let why = if reason == "budget_exhausted" { self.v.budget_reason } else { self.v.space_reason };
-                self.lattice_cut(why)?;
-                // A QUORUM REACHED BEFORE THE CUT STANDS (its members exist),
-                // and is closed over what was derived: canonical, with its
-                // heights. The walls are the evaluation's, spent.
-                self.with_walls_lifted(|e| e.close_thresholds_below(i64::MAX, false))?;
-            }
-            Err(e) => return Err(e),
-        }
-        self.settle_staged();
-        self.write_shrugs(partial)?;
-        self.vc.vpublish(&mut self.store);
-        self.vsettle_forests();
-        // a thawed file's fork held its promises before it read the file and took nothing in since but the file
-        match self.thawed.map(|from| (from..self.store.len_ids()).collect::<Vec<_>>()) {
-            Some(new) if !cfg!(feature = "breaks") && self.promises_hold_at(&new) => self.ds.promise_broken = None,
-            _ => self.ds.check_promises(&self.h, &self.store, self.par.threads)?,
-        }
-        self.store.dirty = false;
-        self.store.partial_eval = partial;
-        // EVERY EXIT NOTES, including this one, because the record is what a
-        // replay of THIS tick needs and a tick that finished is as replayable
-        // as one that did not.
-        self.store.note_eval(self.budget, self.steps, partial);
-        if partial {
-            if let Some(c) = self.wall.cutting.as_mut() {
-                (c.facts, c.tick) = (self.store.len_ids() as usize, self.store.tick);
-            }
-            self.keep_cut();
-        }
-        self.wall.cutting = None;
-        Ok(Outcome {
-            partial,
-            staged: self.staged.len(),
-        })
-    }
-
-    /// The levels from phase `ph0` on, each closing what is below it.
-    fn run_levels(&mut self, levels: Levels, ph0: usize, from: Option<usize>) -> Result<(), Halt> {
-        for (n, (lv, rs)) in levels.iter().cloned().enumerate() {
-            let ph = n + ph0;
-            if from.is_some_and(|p| p > ph) {
-                continue;
-            }
-            self.vopen_below(lv)?;
-            if from != Some(ph) {
-                self.close_plain_rules(lv)?;
-                self.plain_flush(lv)?;
-                self.close_thresholds_below(lv, true)?;
-                self.close_lattices_below(lv)?;
-            }
-            // the rules that own an element a stratification by data took run
-            // last at their level, a layer at a time (`datastrat.rs`)
-            let (ds, rs): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rs.into_iter().partition(|r| self.ds.ds_owner(r));
-            if self.shrug.shrug_snap.is_none() && rs.iter().any(|r| self.shrug_readers.contains(&r.id)) {
-                // what reads shrug fires after the rest of its level (a
-                // rule concluding `@next` shares the last one) and the rows
-                let (late, early): (Vec<Rc<ERule>>, Vec<Rc<ERule>>) = rs.iter().cloned().partition(|r| self.shrug_readers.contains(&r.id));
-                self.activate(&early)?;
-                self.poison_readers(&early)?;
-                self.shrug_snapshot()?;
-                self.activate(&late)?;
-                self.poison_readers(&late)?;
-                self.run_data_levels(lv, &ds)?;
-                continue;
-            }
-            self.activate_phase(&rs, ph)?;
-            self.poison_readers(&rs)?;
-            self.run_data_levels(lv, &ds)?;
-        }
-        self.vopen_below(i64::MAX)?;
-        self.close_plain_rules(i64::MAX)?;
-        self.plain_flush(i64::MAX)?;
-        // what a lattice's close writes can reach a threshold, and the
-        // reverse: the last closes run until neither has work
-        loop {
-            self.close_thresholds_below(i64::MAX, true)?;
-            self.close_lattices_below(i64::MAX)?;
-            if self.memo.thr_open.is_empty() {
-                break;
-            }
-        }
-        Ok(())
     }
 
     /// The promises checked after an addition: on the facts it made new where it knows them (a key a new row shares
@@ -4460,66 +3475,6 @@ impl Eval {
         Some(rows.into_iter().filter(|&o| self.store.alive(o) && self.store.arity(o) == n && pos.iter().zip(vals).all(|(i, v)| self.store.args(o)[*i] == *v)).collect())
     }
 
-    /// THE SHRUG MODEL, set up for one evaluation (docs/aggregates.md,
-    /// "Shrugs, as built"). A literal holds, is unentailed, or is a shrug. What
-    /// a hole leaves out is a shrug, and so is `unknown(A)` read of it: the
-    /// relations that read `unknown` sit above every other (`peel_rounds`), so
-    /// each such A is known when they fire, and `unknown(A)` is carried with
-    /// it as a shrug of its own (`meta_of`). This replaces the refusal of a
-    /// program that read `unknown` in a world a hole reached
-    /// (f_unknown_is_read_as_complete_beside_a_hole).
-    fn shrug_reset(&mut self) {
-        self.wall.spent.set(None);
-        // the rows describe one evaluation: none is read before it writes them
-        let old = self.store.rel_all(&self.h, self.v.shrug);
-        self.store.remove_many(&old);
-        self.shrug = ShrugRun::default();
-        self.wfs.written.clear();
-        let un = self.v.unknown;
-        let sh = self.v.shrug;
-        // a relation answered on demand whose rules read shrug, directly or
-        // through another, unfolds that read into each rule that reads it
-        let mut via: HashSet<Sym> = HashSet::from([sh]);
-        via = readers_cone(via, self.demand.rels.iter().flat_map(|(_, rs)| rs), reads_any);
-        self.shrug_readers = self
-            .rules
-            .iter()
-            .filter(|r| r.clause.body.iter().flat_map(|b| b.lits_deep()).any(|l| via.contains(&l.rel)))
-            .map(|r| r.id)
-            .collect();
-        let mut cone: HashSet<Sym> = HashSet::new();
-        for r in &self.rules {
-            if self.shrug_readers.contains(&r.id) {
-                cone.insert(r.clause.head.rel);
-            }
-            for b in &r.clause.body {
-                let strict = match b {
-                    BodyElem::Neg(_) => true,
-                    BodyElem::Agg(a) => a.op != AggOp::AtLeast,
-                    _ => false,
-                };
-                for l in b.lits_deep() {
-                    if l.rel == un {
-                        cone.insert(r.clause.head.rel);
-                        if strict {
-                            self.shrug.unknown_strict.push(l.clone());
-                        }
-                    }
-                }
-            }
-        }
-        self.unk.reads_unknown = self.rules.iter().any(|r| r.clause.body.iter().flat_map(|b| b.lits_deep()).any(|l| l.rel == un));
-        if !self.shrug_readers.is_empty() && self.store.add(&self.h, self.v.edb, self.v.main, &[Term::atom(sh)], F_BASE) {
-            self.rows += 1;
-        }
-        // the kernel writes `unknown` under either semantics: its rows, or the
-        // shrugs `unknown(A)` read of what a hole left out
-        if self.unk.reads_unknown && self.store.add(&self.h, self.v.edb, self.v.main, &[Term::atom(un)], F_BASE) {
-            self.rows += 1;
-        }
-        self.unknown_cone = readers_cone(cone, self.rules.iter(), reads_any);
-    }
-
     /// `unknown(A)` for an unknown A: the atom as a term, in its own book, a
     /// lattice cell's value and a position not known standing for the unknown
     /// value; every row of `unknown` when A's book is not known.
@@ -4537,28 +3492,6 @@ impl Eval {
                 Unknown::Tuple(self.v.unknown, *p, vec![at].into())
             }
             Unknown::Rel(_) => Unknown::Rel(self.v.unknown),
-        }
-    }
-
-    /// The `unknown(A)` shrugs of what was noted since the last call, noted
-    /// and spread as plain unknowns, each reached from its A. One that a strict
-    /// reader of `unknown` could read, of a relation that reads `unknown`
-    /// itself, arrived after that reader fired: `meta_late`.
-    fn take_metas(&mut self, level: &mut Vec<Unknown>) {
-        for (m, from) in std::mem::take(&mut self.shrug.meta_queue) {
-            if self.shrug.meta_late.is_none() && self.unknown_cone.contains(&from.rel()) {
-                let strict = self.shrug.unknown_strict.clone();
-                if strict.iter().any(|l| self.unknown_binds(l, &m, &Subst::new()).is_some()) {
-                    self.shrug.meta_late = Some(self.unknown_text(&from));
-                }
-            }
-            self.shrug.unk_edges.push((Node::Unk(m.clone()), Node::Unk(from)));
-            if self.note_unknown(m.clone(), None) && !self.unknown_holds(&m) {
-                self.lat.carry.plain.insert(m.clone());
-                if self.lat.carry.spread.insert(m.clone()) {
-                    level.push(m);
-                }
-            }
         }
     }
 
@@ -4600,166 +3533,6 @@ impl Eval {
         fresh
     }
 
-    /// THE SHRUG ROWS, `shrug(Target, Reason, Meta)` in `[$kernel]`, written
-    /// after every evaluation from what it met (shrug.rofl declares the
-    /// reasons and their meta): each hole target, with its cause's reason;
-    /// each atom a hole left out, and each `unknown(A)` read of one,
-    /// `inherited` from the root targets it was reached from; each atom the
-    /// alternating fixpoint left undefined, a `paradox` over the relations
-    /// of its negative cycle. `cut`: a wall fell, so the rows are not final
-    /// and what moved since the readers fired is the wall's, which its hole
-    /// already says; no reader is refused over it.
-    fn write_shrugs(&mut self, cut: bool) -> Result<(), Halt> {
-        if let Some(what) = self.shrug.meta_late.take() {
-            return Err(Halt::Strat(
-                format!("program rejected: unknown is read under not or in an aggregate of {what}, which itself reads unknown"),
-                "a shrug of a relation that reads unknown arrives after its readers fired; read it positively, or from a world above"
-                    .to_string(),
-            ));
-        }
-        let rows = self.shrug_rows()?;
-        let snap = self.shrug.shrug_snap.take().filter(|_| !cut);
-        if let Some(snap) = snap {
-            let readers: Vec<Rc<ERule>> = self.rules.iter().filter(|r| self.shrug_readers.contains(&r.id)).cloned().collect();
-            // a row added since the readers fired, and one withdrawn since
-            // (a reader's conclusion made its target hold): either way what
-            // a reader read is not the final state
-            let now: HashSet<[Term; 3]> = rows.iter().copied().collect();
-            let mut moved: Vec<[Term; 3]> = rows.iter().filter(|r| !snap.contains(*r)).copied().collect();
-            let mut gone: Vec<[Term; 3]> = snap.iter().filter(|r| !now.contains(*r)).copied().collect();
-            gone.sort_by_cached_key(|r| {
-                let mut k = String::new();
-                for t in r {
-                    self.h.canon_term(*t, &mut k);
-                    k.push('\0');
-                }
-                k
-            });
-            moved.extend(gone);
-            for row in &moved {
-                // a reader could read it: its literal takes the row, and the
-                // rest of its body has a solution over the facts and the unknowns
-                let mut readable = false;
-                for r in &readers {
-                    for (i, b) in r.plan.iter().enumerate() {
-                        let (BodyElem::Pos(l) | BodyElem::Neg(l)) = b else { continue };
-                        if l.rel != self.v.shrug || l.args.len() != 3 {
-                            continue;
-                        }
-                        let mut s0 = Some(Subst::new());
-                        for (a, t) in l.args.iter().zip(row.iter()) {
-                            s0 = s0.and_then(|s| unify(&self.h, *a, *t, &s));
-                        }
-                        if let Some(s0) = s0 {
-                            if !self.poison_solve(r, i, s0)?.is_empty() {
-                                readable = true;
-                            }
-                        }
-                    }
-                }
-                if readable {
-                    let k = self.h.canon(row[0]);
-                    let what = if now.contains(row) { "leaves without an answer" } else { "answers after it read the shrug" };
-                    return Err(Halt::Strat(
-                        format!("program rejected: shrug is read of {k}, which a rule that reads shrug {what}"),
-                        "a rule reading shrug fires once the rest is settled; what it changes has no row it could have read"
-                            .to_string(),
-                    ));
-                }
-            }
-        }
-        self.put_shrugs(rows);
-        Ok(())
-    }
-
-    /// The rows as they stand, written for the rules that read them.
-    fn shrug_snapshot(&mut self) -> Result<(), Halt> {
-        let rows = self.shrug_rows()?;
-        self.shrug.shrug_snap = Some(rows.iter().copied().collect());
-        self.put_shrugs(rows);
-        Ok(())
-    }
-
-    fn put_shrugs(&mut self, rows: Vec<[Term; 3]>) {
-        let sh = self.v.shrug;
-        let old = self.store.rel_all(&self.h, sh);
-        self.store.remove_many(&old);
-        if brk!("shrug_rows_off" => true; false) {
-            return;
-        }
-        for args in rows {
-            self.store.add(&self.h, sh, self.v.kernel_persp, &args, F_BASE | F_TICK);
-        }
-    }
-
-    /// A PARADOX IS A ROOT TOO. Under well-founded semantics what a hole left
-    /// out can rest on an atom the alternation left undefined as well
-    /// (`mix() :- p(), not h(z).`, p a paradox and h(z) a fault's): each
-    /// derivation of it over the facts, the unknowns carried and the
-    /// undefined atoms names the undefined atoms it reads, an edge from it
-    /// to the paradox's target. The carry's walls were paid for the carry;
-    /// this reads it once more and is not charged to them.
-    fn paradox_edges(&mut self) -> Result<(), Halt> {
-        if self.lat.carry.unknown.is_empty() {
-            return Ok(());
-        }
-        let mut target_of: HashMap<Unknown, Term> = HashMap::new();
-        let mut by_rel: HashMap<Sym, Vec<Unknown>> = HashMap::new();
-        for id in self.store.rel_all(&self.h, self.v.unknown) {
-            let a = self.store.args(id).to_vec();
-            if a.len() != 1 || !self.store.alive(id) {
-                continue;
-            }
-            let (rel, args): (Sym, Vec<Term>) = match a[0].kind() {
-                TermK::Func(i) => (self.h.fname(i), self.h.fargs(i).to_vec()),
-                TermK::Atom(r) => (r, Vec::new()),
-                _ => continue,
-            };
-            let persp = self.store.rec(id).persp;
-            let target = if persp == self.v.main { a[0] } else {
-                let f = self.h.intern("in");
-                self.h.mkf(f, &[Term::atom(persp), a[0]])
-            };
-            let u = Unknown::Tuple(rel, persp, args.into());
-            by_rel.entry(rel).or_default().push(u.clone());
-            target_of.insert(u, target);
-        }
-        if target_of.is_empty() {
-            return Ok(());
-        }
-        let mut carried: Vec<(String, Unknown)> = self
-            .lat.carry.unknown
-            .keys()
-            .filter(|u| matches!(u, Unknown::Tuple(..)) && u.rel() != self.v.unknown && !self.unknown_holds(u))
-            .map(|u| (self.unknown_text(u), u.clone()))
-            .collect();
-        carried.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        let saved = (self.wfs.carry_steps, self.wfs.carry_rows, self.wfs.carry_wall);
-        self.wfs.carry_wall = (i64::MAX, i64::MAX);
-        self.wfs.undef_atoms = Some(by_rel);
-        let rules = self.rules.clone();
-        let r = (|| -> Result<(), Halt> {
-            for (_, u) in carried {
-                for r in rules.iter().filter(|r| r.safe && r.clause.head.rel == u.rel() && r.clause.head.temporal != Temporal::Next) {
-                    let Some(s0) = self.unknown_binds(&r.clause.head, &u, &Subst::new()) else { continue };
-                    for sol in self.poison_solve(r, usize::MAX, s0)? {
-                        for b in &r.plan {
-                            let (BodyElem::Pos(l) | BodyElem::Neg(l)) = b else { continue };
-                            let lu = self.lit_unknown(l, &sol);
-                            if let Some(t) = target_of.get(&lu) {
-                                self.shrug.unk_edges.push((Node::Unk(u.clone()), Node::Hole(*t)));
-                            }
-                        }
-                    }
-                }
-            }
-            Ok(())
-        })();
-        self.wfs.undef_atoms = None;
-        (self.wfs.carry_steps, self.wfs.carry_rows, self.wfs.carry_wall) = saved;
-        r
-    }
-
     /// Does `l` under `s` read an atom the alternation left undefined, while
     /// `paradox_edges` solves over them?
     fn reads_undefined(&mut self, l: &Lit, s: &Subst) -> bool {
@@ -4768,362 +3541,6 @@ impl Eval {
         }
         let lu = self.lit_unknown(l, s);
         self.wfs.undef_atoms.as_ref().is_some_and(|m| m[&l.rel].contains(&lu))
-    }
-
-    /// The shrug rows of what this evaluation met so far.
-    fn shrug_rows(&mut self) -> Result<Vec<[Term; 3]>, Halt> {
-        let edges0 = self.shrug.unk_edges.len();
-        let r = self.paradox_edges();
-        let rs = self.root_sets();
-        self.shrug.unk_edges.truncate(edges0);
-        r?;
-        let mut rows: Vec<[Term; 3]> = Vec::new();
-        let inherited = self.h.atom("inherited");
-        let mut seen_holes: HashSet<(Term, Sym)> = HashSet::new();
-        let mut holes: Vec<(Term, Sym)> = self.shrug.holes_now.iter().copied().filter(|x| seen_holes.insert(*x)).collect();
-        // what lives elsewhere is a shrug for as long as its hole stands: a
-        // volume cooled to disk is no evaluation's, and every one's
-        for f in self.store.rel_persp(&self.h, self.v.hole, self.v.kernel_persp) {
-            let a = self.store.args(f);
-            let Some(c) = a[1].as_atom() else { continue };
-            if crate::shrug::reason_of(self.h.name(c)) == Some("federation") && seen_holes.insert((a[0], c)) {
-                holes.push((a[0], c));
-            }
-        }
-        for (target, cause) in holes {
-            let cname = self.h.name(cause).to_string();
-            let Some(reason) = crate::shrug::reason_of(&cname) else {
-                return Err(Halt::Bug(format!("the hole cause {cname} is not declared in shrug.rofl")));
-            };
-            let meta = self.hole_meta(&rs, target, cause, reason, &cname)?;
-            let r = self.h.atom(reason);
-            rows.push([target, r, meta]);
-        }
-        let mut unks: Vec<(String, Unknown)> = self
-            .lat.carry.unknown
-            .keys()
-            .filter(|u| !self.unknown_holds(u))
-            .map(|u| (self.unknown_text(u), u.clone()))
-            .collect();
-        unks.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        for (_, u) in unks {
-            let target = self.shrug_target(&u);
-            let meta = self.roots_meta(&rs, &Node::Unk(u));
-            rows.push([target, inherited, meta]);
-        }
-        self.undefined_atom_rows(&mut rows);
-        // an atom the world below left undefined is a paradox here, and one a
-        // book states is not known is the book's: neither is something a
-        // hole left out
-        let (paradox, given) = (self.h.atom("paradox"), self.h.atom("given"));
-        let undefined: HashSet<Term> = rows.iter().filter(|r| r[1] == paradox || r[1] == given).map(|r| r[0]).collect();
-        let mut seen: HashSet<[Term; 3]> = HashSet::new();
-        rows.retain(|r| seen.insert(*r) && !(r[1] == inherited && undefined.contains(&r[0])));
-        Ok(rows)
-    }
-
-    /// The targets a node rests on: every hole target it reaches back to that nothing reached (`root_sets`).
-    fn roots_meta(&mut self, rs: &RootSets, n: &Node) -> Term {
-        let ts: Vec<Term> = rs.of(n);
-        let l = self.h.list(&ts);
-        let f = self.h.intern("from");
-        self.h.mkf(f, &[l])
-    }
-
-    /// What a hole of `reason` (its cause the atom `cname`) says of why: the third column of its shrug row.
-    fn hole_meta(&mut self, rs: &RootSets, target: Term, cause: Sym, reason: &str, cname: &str) -> Result<Term, Halt> {
-        Ok(match reason {
-            "inherited" => {
-                let node = Node::Hole(target);
-                let (next, below) = (self.h.intern("$next"), self.h.intern("$below"));
-                match target.kind() {
-                    TermK::Func(i) if self.h.fname(i) == next && !rs.has_parents(&node) => {
-                        let t = self.h.fargs(i)[2].as_int().unwrap_or(0);
-                        let f = self.h.intern("earlier");
-                        self.h.mkf(f, &[Term::int(t - 1)])
-                    }
-                    TermK::Func(i) if self.h.fname(i) == below => self.h.atom("below"),
-                    _ => self.roots_meta(rs, &node),
-                }
-            }
-            "cut" => self.h.atom(cname),
-            "budget" if cname == "regions_capped" => {
-                let n = self.memo.regions_capped.get(&target).copied().unwrap_or(0);
-                let (f, k) = (self.h.intern("spent"), self.h.atom("regions"));
-                self.h.mkf(f, &[k, Term::int(n), Term::int(labeled::LABEL_REGIONS)])
-            }
-            "budget" => {
-                let (kind, spent, limit) = self.wall.spent.get().unwrap_or(if cname == "space_exhausted" {
-                    ("rows", self.space.saturating_add(1), self.space)
-                } else if cname == "disk_exhausted" {
-                    ("bytes", self.disk.saturating_add(1), self.disk)
-                } else {
-                    ("steps", self.budget.saturating_add(1), self.budget)
-                });
-                let (f, k) = (self.h.intern("spent"), self.h.atom(kind));
-                self.h.mkf(f, &[k, Term::int(spent), Term::int(limit.min(i64::MAX >> 4))])
-            }
-            "divergence" => {
-                // the cells of its own improving cycle
-                let same: Vec<Term> = match self.shrug.cycle_of.get(&target) {
-                    Some(&g) => self.shrug.cycle_groups[g].clone(),
-                    None => vec![target],
-                };
-                let l = self.h.list(&same);
-                let f = self.h.intern("cycle");
-                self.h.mkf(f, &[l])
-            }
-            "widened" => {
-                // the value the cell closed on: its least value lies within it
-                let val = match self.lat.pass.widened_marks.get(&target) {
-                    Some((v, _, _)) => *v,
-                    None => return Err(Halt::Bug(format!("the widened hole {} kept no value", self.shown(target)))),
-                };
-                let f = self.h.intern("within");
-                self.h.mkf(f, &[val])
-            }
-            "conflict" => {
-                // the values whose dominance is no order, in canonical order
-                let Some(mut ps) = self.lat.pass.conflict_marks.get(&target).cloned() else {
-                    return Err(Halt::Bug(format!("the conflict hole {} kept no parties", self.shown(target))));
-                };
-                ps.sort_by_key(|t| self.shown(*t));
-                ps.dedup();
-                let l = self.h.list(&ps);
-                let f = self.h.intern("parties");
-                self.h.mkf(f, &[l])
-            }
-            "federation" => {
-                let arg = match target.kind() {
-                    TermK::Func(i) if !self.h.fargs(i).is_empty() => self.h.fargs(i)[0],
-                    _ => target,
-                };
-                let f = self.h.intern("at");
-                self.h.mkf(f, &[arg])
-            }
-            _ => Term::atom(cause),
-        })
-    }
-
-    /// The alternating fixpoint's undefined atoms: a paradox over the relations its negative cycle runs through, or
-    /// the word of the book that states or concludes the atom.
-    fn undefined_atom_rows(&mut self, rows: &mut Vec<[Term; 3]>) {
-        let un = self.v.unknown;
-        let undefined = self.store.rel_all(&self.h, un);
-        if !undefined.is_empty() {
-            let mut neg_cycles: Option<NegCycles> = None;
-            let mut fed_below: Option<HashSet<Term>> = None;
-            let paradox = self.h.atom("paradox");
-            for id in undefined {
-                let a = self.store.args(id).to_vec();
-                if a.len() != 1 || !self.store.alive(id) {
-                    continue;
-                }
-                let persp = self.store.rec(id).persp;
-                let rel = match a[0].kind() {
-                    TermK::Func(i) => self.h.fname(i),
-                    TermK::Atom(r) => r,
-                    _ => continue,
-                };
-                let target = if persp == self.v.main { a[0] } else {
-                    let f = self.h.intern("in");
-                    self.h.mkf(f, &[Term::atom(persp), a[0]])
-                };
-                // fed from a world below, it rests on that world's cycles,
-                // which its own rows name: `below`
-                let fed = self.store.rec(id).base() && {
-                    let ft = crate::reflect::fact_term(&mut self.h, &self.v, un, persp, &a);
-                    fed_below.get_or_insert_with(|| self.asserted_below()).contains(&ft)
-                };
-                // asserted or concluded by a book of its own, and no
-                // alternation left it undefined: the book's word, not a paradox
-                let wfs = self.wfs.written.contains(&id);
-                if !fed && !wfs && brk!("shrug_given_off" => false; true) {
-                    let how = if self.store.rec(id).base() { "stated" } else { "concluded" };
-                    let (given, how) = (self.h.atom("given"), self.h.atom(how));
-                    rows.push([target, given, how]);
-                    continue;
-                }
-                let meta = if fed {
-                    self.h.atom("below")
-                } else {
-                    let cyc: Vec<Term> = neg_cycles.get_or_insert_with(|| self.negative_cycles()).of(&self.h, rel).into_iter().map(Term::atom).collect();
-                    let l = self.h.list(&cyc);
-                    let f = self.h.intern("cycle");
-                    self.h.mkf(f, &[l])
-                };
-                rows.push([target, paradox, meta]);
-            }
-        }
-    }
-
-    /// THE ROOTS OF EVERY NODE AT ONCE: the carry's edges, child to parent,
-    /// condensed into their strongly connected components (a recursion over
-    /// unknowns is a cycle), each component's roots the union of its
-    /// parents' outside it, a hole target nothing reached its own. Linear in
-    /// the edges and the roots, where a walk per node was quadratic in a
-    /// carry wider than its facts.
-    fn root_sets(&self) -> RootSets {
-        let mut index: HashMap<Node, usize> = HashMap::new();
-        let mut nodes: Vec<Node> = Vec::new();
-        let mut parents: Vec<Vec<usize>> = Vec::new();
-        let mut id = |n: &Node, nodes: &mut Vec<Node>, parents: &mut Vec<Vec<usize>>| -> usize {
-            *index.entry(n.clone()).or_insert_with(|| {
-                nodes.push(n.clone());
-                parents.push(Vec::new());
-                nodes.len() - 1
-            })
-        };
-        for (c, p) in &self.shrug.unk_edges {
-            let (ci, pi) = (id(c, &mut nodes, &mut parents), id(p, &mut nodes, &mut parents));
-            parents[ci].push(pi);
-        }
-        // a component is emitted after every one it reaches (`tarjan`), so a
-        // parent's roots are known before its children's
-        let comp = tarjan(&parents);
-        let ncomp = comp.iter().copied().max().map_or(0, |c| c + 1);
-        let begun: HashSet<Term> = self.shrug.holes_now.iter().filter(|(_, c)| self.h.name(*c) != "support_withdrawn").map(|(t, _)| *t).collect();
-        let mut members: Vec<Vec<usize>> = vec![Vec::new(); ncomp];
-        for (v, c) in comp.iter().enumerate() {
-            members[*c].push(v);
-        }
-        let mut sets: Vec<Vec<usize>> = Vec::with_capacity(ncomp);
-        for (c, ms) in members.iter().enumerate() {
-            let mut roots: Vec<usize> = Vec::new();
-            if ms.len() == 1 && parents[ms[0]].is_empty() {
-                if matches!(nodes[ms[0]], Node::Hole(_)) {
-                    roots.push(ms[0]);
-                }
-            } else {
-                for &m in ms {
-                    for &q in &parents[m] {
-                        if comp[q] != c {
-                            roots.extend(sets[comp[q]].iter().copied());
-                        }
-                    }
-                }
-                roots.sort_unstable();
-                roots.dedup();
-                // a cycle nothing outside reached is self-supporting: its roots are the holes that
-                // began it (a fault), or failing those every hole it holds
-                if roots.is_empty() {
-                    let holes: Vec<usize> = ms.iter().copied().filter(|&m| matches!(nodes[m], Node::Hole(_))).collect();
-                    let began: Vec<usize> = holes.iter().copied().filter(|&m| matches!(&nodes[m], Node::Hole(t) if begun.contains(t))).collect();
-                    roots = if began.is_empty() { holes } else { began };
-                }
-            }
-            sets.push(roots);
-        }
-        let text: HashMap<usize, String> = sets
-            .iter()
-            .flatten()
-            .map(|&r| {
-                let mut k = String::new();
-                if let Node::Hole(t) = &nodes[r] {
-                    self.h.canon_term(*t, &mut k);
-                }
-                (r, k)
-            })
-            .collect();
-        RootSets { index, nodes, parents, comp, sets, text }
-    }
-
-    /// An unknown as the target of its shrug row: the atom, in `in(Book,
-    /// Atom)` when its book is not main, `every(Rel)` for every tuple of a
-    /// relation; a position not known holds the unknown value.
-    fn shrug_target(&mut self, u: &Unknown) -> Term {
-        let (rel, p, args): (Sym, Sym, Vec<Term>) = match u {
-            Unknown::Tuple(rel, p, args) => (*rel, *p, args.to_vec()),
-            Unknown::Cell((rel, p, key)) => {
-                // every value after the key is the one not known
-                let n = self.lat.algebra(*rel).cell.map_or(key.len() + 1, |x| x.0);
-                let mut a = key.to_vec();
-                a.resize(n.max(key.len() + 1), self.unk.unknown_value);
-                (*rel, *p, a)
-            }
-            Unknown::Rel(rel) => {
-                let f = self.h.intern("every");
-                return self.h.mkf(f, &[Term::atom(*rel)]);
-            }
-        };
-        let at = atom_term(&mut self.h, rel, &args);
-        if p == self.v.main {
-            at
-        } else {
-            let f = self.h.intern("in");
-            self.h.mkf(f, &[Term::atom(p), at])
-        }
-    }
-
-    /// The facts the world below fed this one (`Session::feed_below`), as
-    /// `asserted_by` names them.
-    fn asserted_below(&mut self) -> HashSet<Term> {
-        let below = self.h.atom("below");
-        let mut out: HashSet<Term> = self
-            .store
-            .rel_persp(&self.h, self.v.asserted_by, self.v.kernel_persp)
-            .into_iter()
-            .map(|f| self.store.args(f))
-            .filter(|a| a.len() == 3 && a[1] == below)
-            .map(|a| a[0])
-            .collect();
-        let noted: Vec<FactId> = self.pending_assert.iter().filter(|n| Term::atom(n.1) == below && self.store.alive(n.0)).map(|n| n.0).collect();
-        for id in noted {
-            let (rec, args) = (self.store.rec(id), self.store.args(id).to_vec());
-            out.insert(fact_term(&mut self.h, &self.v, rec.rel, rec.persp, &args));
-        }
-        out
-    }
-
-    /// THE NEGATIVE CYCLES of the rules' dependency graph, once per
-    /// evaluation's rows: the graph condensed (`tarjan`), and the components
-    /// with a negative edge inside them (a negation, or an aggregate's body
-    /// read strictly), the only cycles an undefined atom can rest on.
-    fn negative_cycles(&self) -> NegCycles {
-        let mut idx: HashMap<Sym, usize> = HashMap::new();
-        let mut rels: Vec<Sym> = Vec::new();
-        let mut succ: Vec<Vec<usize>> = Vec::new();
-        let mut neg: Vec<(usize, usize)> = Vec::new();
-        let mut id = |r: Sym, rels: &mut Vec<Sym>, succ: &mut Vec<Vec<usize>>| -> usize {
-            *idx.entry(r).or_insert_with(|| {
-                rels.push(r);
-                succ.push(Vec::new());
-                rels.len() - 1
-            })
-        };
-        for r in &self.rules {
-            let h = id(r.clause.head.rel, &mut rels, &mut succ);
-            for b in &r.clause.body {
-                let (lits, strict): (Vec<(&Lit, bool)>, bool) = match b {
-                    BodyElem::Pos(l) => (vec![(l, false)], false),
-                    BodyElem::Neg(l) => (vec![(l, true)], true),
-                    BodyElem::Bi { .. } => continue,
-                    BodyElem::Agg(a) => {
-                        let strict = a.op != AggOp::AtLeast;
-                        let ls = a.body.iter().flat_map(|e| {
-                            let n = matches!(e, BodyElem::Neg(_));
-                            e.lits_deep().into_iter().map(move |l| (l, n))
-                        });
-                        (ls.collect(), strict)
-                    }
-                };
-                for (l, n) in lits {
-                    let t = id(l.rel, &mut rels, &mut succ);
-                    succ[h].push(t);
-                    if n || strict {
-                        neg.push((h, t));
-                    }
-                }
-            }
-        }
-        let comp = tarjan(&succ);
-        let mut negc: HashSet<usize> = HashSet::new();
-        for (h, t) in neg {
-            if comp[h] == comp[t] {
-                negc.insert(comp[h]);
-            }
-        }
-        NegCycles { idx, rels, succ, comp, neg: negc, memo: HashMap::new() }
     }
 
     /// The world hole a wall writes: `hole($adhoc, budget_exhausted)`, or
@@ -5254,275 +3671,6 @@ impl Eval {
         v
     }
 
-    fn clear_derived(&mut self) {
-        self.store.kept_rows = self.kept_rows();
-        let kept = &self.store.kept_layer;
-        let notes: Vec<(FactId, Sym, u32)> = self.prov.pending.take().into_iter().filter(|n| !kept.is_empty() && self.store.alive(n.0) && kept.contains(&self.store.rec(n.0).rel)).collect();
-        for n in notes {
-            self.prov.pending.push(n);
-        }
-        let (h, v) = (&self.h, &self.v);
-        self.store.clear_derived(Some(&|r: &FactRec, a: &[Term]| provenance_row(h, v, r, a)));
-    }
-
-    /// `Rofl.frozenRetention` (src/api.ts:1024). The predicate `advance_tick`
-    /// prunes the frozen layer with, or none when nothing is to be dropped.
-    ///
-    /// TWO GATES, AND BOTH MUST OPEN: `retain_ticks` unset keeps everything,
-    /// and a program whose rules READ `derived_by` keeps everything regardless
-    /// of the setting — it can observe its own completed-tick provenance from
-    /// inside, so pruning would change a derivable fact rather than evict a
-    /// cache. The predicate deciding the second gate is the evaluator's own,
-    /// the same one that turns derived-relation reuse off.
-    ///
-    /// The clock is read HERE, before `advance_tick` increments it, so keeping
-    /// the last n completed ticks is `T >= tick + 1 - n`.
-    ///
-    /// A THIRD GATE, PER ROW: a `derived_by` row of a fact read in a past tick
-    /// by something that crosses this boundary is kept whatever its age —
-    /// a member of a cell a surviving firing cites, sealed at T, or a premise
-    /// of a carried lattice value, staged at T (`cited_past`). `why` names a
-    /// past premise by those rows (`render_past`), so pruning one would leave
-    /// a live cell citing a fact nothing says anything about.
-    fn frozen_retention(&mut self, staged: &[(String, StagedFact)]) -> Option<Retention> {
-        let n = self.retain_ticks?;
-        if self.answer.reads_provenance {
-            return None;
-        }
-        let oldest = self.store.tick as i64 + 1 - n as i64;
-        let db = self.v.derived_by;
-        let cited = self.cited_past(staged);
-        Some(Box::new(move |rec: &FactRec, args: &[Term]| {
-            if rec.rel != db {
-                return true;
-            }
-            match args.get(2).and_then(|t| t.as_int()) {
-                Some(t) => t >= oldest || cited.contains(&(args[0], t)),
-                None => true,
-            }
-        }))
-    }
-
-    /// The facts, each with the tick it was read in, that something crossing
-    /// the boundary being made cites from a past tick: every firing that
-    /// survives it (a staged fact's own, a record that is not tick-scoped;
-    /// a fact staged again keeps none of its old ones) is read for the cells
-    /// it cites, each cell once, and, on a carried lattice value, for the
-    /// facts it read.
-    fn cited_past(&mut self, staged: &[(String, StagedFact)]) -> HashSet<(Term, i64)> {
-        let now = self.store.tick;
-        let mut firings: Vec<(Sym, Sym, u32, Vec<PremRef>)> = staged.iter().map(|(_, f)| (f.rel, f.rule, now + 1, f.prems.clone())).collect();
-        let owners: Vec<FactId> = self.store.all_facts().into_iter().filter(|&id| self.store.alive(id) && !self.store.rec(id).tick_scope()).collect();
-        for id in owners {
-            let rel = self.store.rec(id).rel;
-            firings.extend(self.store.firings(id).into_iter().map(|(r, t, p)| (rel, r, t, p)));
-        }
-        let mut read: HashSet<(FactId, u32)> = HashSet::new();
-        // a row of a closure answered from its tree, read in a past tick, is named by its key
-        let mut vread: HashSet<(Sym, u32)> = HashSet::new();
-        let mut walked: HashSet<CellId> = HashSet::new();
-        self.why.past_walks = 0;
-        for (rel, rule, t, prems) in firings {
-            let staged = self.staged_firing(rel, rule, t, &prems);
-            for p in prems {
-                match p.kind() {
-                    Prem::Cell(c) if walked.insert(c) => {
-                        let tick = self.store.cell(c).tick;
-                        for m in self.store.cell_members(c) {
-                            self.why.past_walks += 1;
-                            for q in self.store.member_derivs(m).take(usize::MAX).flatten() {
-                                match q.kind() {
-                                    Prem::Fact(f) => {
-                                        read.insert((f, tick));
-                                    }
-                                    Prem::VRow(k) => {
-                                        vread.insert((k, tick));
-                                    }
-                                    _ => {}
-                                }
-                            }
-                        }
-                    }
-                    Prem::Fact(f) if staged => {
-                        read.insert((f, t.saturating_sub(1)));
-                    }
-                    Prem::VRow(k) if staged => {
-                        vread.insert((k, t.saturating_sub(1)));
-                    }
-                    _ => {}
-                }
-            }
-        }
-        let mut out = HashSet::new();
-        for (f, t) in read {
-            let r = self.store.rec(f);
-            let args = self.store.args(f).to_vec();
-            out.insert((fact_term(&mut self.h, &self.v, r.rel, r.persp, &args), t as i64));
-        }
-        for (k, t) in vread {
-            if let Some((ci, book, a, d)) = self.vrow_entry(k) {
-                let rel = self.vc.vclosures[ci].rel;
-                out.insert((fact_term(&mut self.h, &self.v, rel, book, &[a, d]), t as i64));
-            }
-        }
-        out
-    }
-
-    /// QUIESCENCE IS A COMPARISON OF SETS — does the next tick hold exactly
-    /// what this one holds (`sameKeySet`, src/api.ts:113).
-    ///
-    /// It is a named predicate here for the reason the reference gave it a
-    /// name: the JS version sorts BOTH sides or neither, because it was a
-    /// defect this month that it sorted one, and reversing an unrelated sort
-    /// then made `examples/tm` stop being detected as quiescent, run to its
-    /// 100-tick cap and grow 1391 -> 3509 facts — a terminating program that
-    /// stopped terminating, with no error and no hole. An equality that is
-    /// only true under an ordering its callers do not guarantee is a
-    /// coincidence wearing a comparison.
-    ///
-    /// So neither side is given an order to borrow: both are sets of
-    /// `(rel, persp, args)`, which is the same question `sameKeySet` asks
-    /// because `factKey` is injective. Elements are distinct on both sides —
-    /// a store holds one record per key and `staged` is a map keyed by one —
-    /// so equal length plus containment IS set equality.
-    fn quiescent(&self, staged: &[(String, StagedFact)]) -> bool {
-        let cur: HashSet<FKey> = self
-            .store
-            .all_facts()
-            .into_iter()
-            .filter(|&id| {
-                let r = self.store.rec(id);
-                r.base() && r.tick_scope()
-            })
-            .map(|id| self.fkey_of(id))
-            .collect();
-        cur.len() == staged.len()
-            && staged
-                .iter()
-                .all(|(_, f)| cur.contains(&self.fkey(f.rel, f.persp, &f.args)))
-    }
-
-    /// Does the next tick carry exactly the unknowns this one was carried?
-    fn quiescent_unknown(&mut self, next: &[(Unknown, bool)]) -> bool {
-        let now: HashSet<(Unknown, bool)> = self.carried_unknowns(self.store.tick).into_iter().collect();
-        now.len() == next.len() && next.iter().all(|x| now.contains(x))
-    }
-
-    /// `Rofl.tickAdvance` (src/api.ts:1038): run the current tick to fixpoint,
-    /// then advance if not quiescent.
-    pub fn tick_advance(&mut self) -> Result<TickOutcome, Halt> {
-        #[cfg(not(feature = "old_engine"))]
-        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
-        if self.ensure()? {
-            return Ok(TickOutcome {
-                advanced: false,
-                quiescent: false,
-                partial: true,
-            });
-        }
-        self.settle_provenance();
-        let staged = self.staged_sorted();
-        // a tuple staged for certain is no unknown of the next tick, whatever else reached it
-        let certain: HashSet<(Sym, Sym, &[Term])> = staged.iter().map(|(_, f)| (f.rel, f.persp, &f.args[..])).collect();
-        let mut unknown: Vec<(Unknown, bool)> = self
-            .staged_unknown
-            .iter()
-            .filter(|(u, _)| !matches!(u, Unknown::Tuple(rel, p, args) if certain.contains(&(*rel, *p, &args[..]))))
-            .map(|(u, p)| (u.clone(), *p))
-            .collect();
-        if self.quiescent(&staged) && self.quiescent_unknown(&unknown) {
-            return Ok(TickOutcome {
-                advanced: false,
-                quiescent: true,
-                partial: false,
-            });
-        }
-        let heads: Vec<StagedHead<'_>> = staged
-            .iter()
-            .map(|(_, f)| StagedHead {
-                rel: f.rel,
-                persp: f.persp,
-                args: &f.args,
-            })
-            .collect();
-        let keep = self.frozen_retention(&staged);
-        self.store.advance_tick(&self.h, &heads, keep.as_deref());
-        let t = self.store.tick;
-        let mut line = format!("tick {t}: ");
-        if staged.is_empty() {
-            line.push_str("(empty)");
-        } else {
-            for (i, (k, _)) in staged.iter().enumerate() {
-                if i > 0 {
-                    line.push(' ');
-                }
-                line.push_str(k);
-            }
-        }
-        self.store.tick_log.push(line);
-        unknown.sort_by_cached_key(|(u, _)| self.unknown_text(u));
-        for (u, plain) in &unknown {
-            let row = self.next_hole(u, *plain, t);
-            self.store.add(&self.h, self.v.hole, self.v.kernel_persp, &row, F_BASE | F_FROZEN);
-        }
-        self.staged_unknown.clear();
-        // A FACT STAGED AGAIN holds at T+1 for what staged it at T, and for
-        // nothing it was staged by before: its firings are the new tick's.
-        // A plain program keeps the reference's (src/store.ts advanceTick).
-        for (_, f) in &staged {
-            let id = self.store.get(f.rel, f.persp, &f.args).unwrap();
-            self.store.drop_firings(id);
-            self.store.support(
-                id,
-                Witness {
-                    rule: f.rule,
-                    tick: t,
-                    prems: f.prems.clone(),
-                },
-            );
-            // WRITTEN UNCONDITIONALLY, unlike the in-tick path. `tickAdvance`
-            // has no `noProvenance` guard (src/api.ts:1063) where
-            // `deriveOne` does (src/engine.ts:1300), so a program that seals
-            // provenance still gets a `derived_by` row for every fact that
-            // CROSSES a boundary. Reproduced rather than tidied: the oracle is
-            // the reference, not the reference's symmetry.
-            let ft = fact_term(&mut self.h, &self.v, f.rel, f.persp, &f.args);
-            let db_args = [ft, Term::atom(f.rule), Term::int(t as i64)];
-            self.store.add(
-                &self.h,
-                self.v.derived_by,
-                self.v.kernel_persp,
-                &db_args,
-                F_FROZEN,
-            );
-        }
-        self.staged.clear();
-        self.staged_alts.clear();
-        // The ended tick's cells that no firing carried across are gone with
-        // its layer, as `clear_derived` drops them within a tick.
-        self.store.gc_cells();
-        Ok(TickOutcome {
-            advanced: true,
-            quiescent: false,
-            partial: false,
-        })
-    }
-
-    /// `checkUnstratified` (src/engine.ts): under the stock evaluator a program
-    /// whose table a rule pack says cannot be ordered is refused, not run.
-    fn check_unstratified(&mut self) -> Result<(), Halt> {
-        let mut keys: Vec<String> = self
-            .store
-            .rel_all(&self.h, self.v.unstratified)
-            .into_iter()
-            .map(|f| self.store.key(&self.h, f))
-            .collect();
-        if keys.is_empty() {
-            return Ok(());
-        }
-        keys.sort_by(|a, b| cmp_js(a, b));
-        Err(Halt::reject(keys.join(", ")))
-    }
 
     /// THE STOCK EVALUATOR SEALS AN AGGREGATE ONLY WHERE ITS TABLE SAYS WHEN.
     /// A head the table does not rank runs in the final pass with every other
@@ -5645,736 +3793,13 @@ impl Eval {
         }
     }
 
-    fn read_strata(&mut self) -> HashMap<Sym, i64> {
-        let mut out: HashMap<Sym, i64> = HashMap::new();
-        for f in self.store.rel_all(&self.h, self.v.stratum) {
-            let args = self.store.args(f);
-            if args.len() != 2 {
-                continue;
-            }
-            let (Some(rel), Some(n)) = (args[0].as_atom(), args[1].as_int()) else {
-                continue;
-            };
-            let e = out.entry(rel).or_insert(n);
-            if n > *e {
-                *e = n;
-            }
-        }
-        out
-    }
-
     // --------------------------------------------------------- the fixpoint
-
-    /// A phase of the pass activated; a step wall in it names the phase.
-    fn activate_phase(&mut self, rules: &[Rc<ERule>], ph: usize) -> Result<(), Halt> {
-        let r = self.activate(rules);
-        if let (Err(Halt::Budget(..)), Some(c)) = (&r, self.wall.cutting.as_mut()) {
-            c.phase.get_or_insert(ph);
-        }
-        r
-    }
-
-    /// THE ORDER RULES FIRE IN IS UNOBSERVABLE (`Store::unordered`) where nothing withdraws, no fact is staged twice
-    /// and no call stores what it unfolded: rules are then activated by component, each after the components it reads,
-    /// and a monotone rule at the level of its conclusion, so a rule that is not recursive fires once over what it
-    /// reads, complete, instead of on every round of a recursion below it.
-    fn by_component(&self) -> bool {
-        !self.lat.has_cells() && (self.prov.no_witness || self.store.unordered && self.demand.rels.is_empty())
-    }
-
-    fn activate(&mut self, rules: &[Rc<ERule>]) -> Result<(), Halt> {
-        if rules.is_empty() {
-            return Ok(());
-        }
-        if rules.len() > 1 && self.by_component() {
-            let from = self.wall.resume_at.as_ref().map_or(0, |c| c.comp);
-            for (c, component) in components(rules).into_iter().enumerate().skip(from) {
-                let r = self.activate_batch(&component);
-                if let (Err(Halt::Budget(..)), Some(cut)) = (&r, self.wall.cutting.as_mut()) {
-                    if cut.phase.is_none() {
-                        cut.comp = c;
-                    }
-                }
-                r?;
-            }
-            return Ok(());
-        }
-        self.activate_batch(rules)
-    }
-
-    fn activate_batch(&mut self, rules: &[Rc<ERule>]) -> Result<(), Halt> {
-        let mut sorted: Vec<Rc<ERule>> = rules.to_vec();
-        sorted.sort_by(|a, b| cmp_js(&a.canon, &b.canon));
-        // a batch resumed in is active already
-        if self.wall.resume_at.is_none() {
-            // (each put after its equals, as a stable sort of the two lists puts it)
-            for r in &sorted {
-                let at = self.active.partition_point(|a| cmp_js(&a.canon, &r.canon) != std::cmp::Ordering::Greater);
-                self.active.insert(at, r.clone());
-            }
-        }
-        self.fire_all(sorted)
-    }
-
-    /// `rules` fired once, whole, in canonical order, and the news propagated.
-    fn fire_all(&mut self, mut sorted: Vec<Rc<ERule>>) -> Result<(), Halt> {
-        sorted.sort_by(|a, b| cmp_js(&a.canon, &b.canon));
-        let mut front = Front::default();
-        std::mem::swap(&mut self.cur_front, &mut front);
-        self.cur_front = Front::default();
-        let batch: Rc<[Rc<ERule>]> = Rc::from(sorted);
-        let outer = (std::mem::replace(&mut self.batch, batch.clone()), self.batch_at);
-        let (mut sum, mut mx) = (0u64, 0u64);
-        let (from, mut round) = match self.wall.resume_at.take() {
-            None => (0, None),
-            Some(mut c) => match c.at.take() {
-                Some(CutAt::Whole { i, front }) => {
-                    self.cur_front = front;
-                    (i, c.fl.take())
-                }
-                Some(CutAt::Round { cur, j, pos, front }) => {
-                    self.wall.round_resume = Some((cur, j, pos, front, c.fl.take()));
-                    (batch.len(), None)
-                }
-                None => (0, None),
-            },
-        };
-        for (i, r) in batch.iter().enumerate().skip(from) {
-            self.batch_at = i;
-            let n = self.cost.activation_by_rule.len() as u64 + 1;
-            self.cost.activation_by_rule.entry(r.id).or_insert(n);
-            if round.is_none() {
-                self.seen_at.entry(r.id).or_insert(self.store.len_ids());
-            }
-            let t = std::time::Instant::now();
-            let fresh0 = self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0);
-            let f = match round.take() {
-                Some(fl) => self.finish(r, fl, |e| e.fire_rule(r, None)),
-                None => self.fire_rule(r, None),
-            };
-            if round.is_none() {
-                let fresh1 = self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0);
-                self.cost.fresh_whole_by_rule.entry(r.id).or_insert(fresh1 - fresh0);
-            }
-            let f = match f {
-                Ok(f) => f,
-                Err(e) => {
-                    if let (Halt::Budget(..), Some(c)) = (&e, self.wall.cutting.as_mut()) {
-                        if c.at.is_none() {
-                            c.at = Some(CutAt::Whole { i, front: std::mem::take(&mut self.cur_front) });
-                        }
-                    }
-                    return Err(e);
-                }
-            };
-            merge_front(&mut self.cur_front, f);
-            let d = t.elapsed().as_nanos() as u64;
-            *self.cost.ns_by_rule.entry(r.id).or_insert(0) += d;
-            sum += d;
-            mx = mx.max(d);
-        }
-        self.rounds.push((sum, mx));
-        (self.batch, self.batch_at) = outer;
-        self.propagate_settled()
-    }
-
-    /// The news in `cur_front` propagated and the lattices settled; what the settle wrote (a withdrawn cell's hole) is news too.
-    fn propagate_settled(&mut self) -> Result<(), Halt> {
-        let front = std::mem::take(&mut self.cur_front);
-        self.propagate(front)?;
-        self.lattice_settle(false)?;
-        let more = std::mem::take(&mut self.cur_front);
-        if !more.keys.is_empty() {
-            self.propagate(more)?;
-            self.lattice_settle(false)?;
-        }
-        Ok(())
-    }
-
-    fn propagate(&mut self, mut front: Front) -> Result<(), Halt> {
-        let outer = std::mem::take(&mut self.live_front);
-        let mut resume = self.wall.round_resume.take();
-        if let Some(r) = resume.as_mut() {
-            front = std::mem::take(&mut r.0);
-        }
-        loop {
-            // A lattice fact improved on since it entered the front is not
-            // news any more; its successor is.
-            if self.lat.has_cells() {
-                front.keys.retain(|f| self.store.alive(*f));
-                for ids in front.by_rel.values_mut() {
-                    ids.retain(|f| self.store.alive(*f));
-                }
-                front.by_rel.retain(|_, ids| !ids.is_empty());
-            }
-            if front.keys.is_empty() {
-                break;
-            }
-            let cur = front;
-            self.live_front = cur.by_rel.keys().copied().collect();
-            let (j0, mut at) = match resume.take() {
-                Some((_, j, pos, made, fl)) => {
-                    self.cur_front = made;
-                    (j, Some((pos, fl)))
-                }
-                None => {
-                    self.cur_front = Front::default();
-                    self.thr.round += 1;
-                    self.memo.thr_fresh.clear();
-                    (0, None)
-                }
-            };
-            let active = self.active.clone();
-            let (mut sum, mut mx) = (0u64, 0u64);
-            for (j, r) in active.iter().enumerate().skip(j0) {
-                let t = std::time::Instant::now();
-                let done = match at.take() {
-                    Some((pos, fl)) => self.fire_in_round_from(r, &cur, pos, fl),
-                    None => self.fire_in_round(r, &cur),
-                };
-                let d = t.elapsed().as_nanos() as u64;
-                *self.cost.ns_by_rule.entry(r.id).or_insert(0) += d;
-                sum += d;
-                mx = mx.max(d);
-                if let Err(e) = done {
-                    if let (Halt::Budget(..), Some(c)) = (&e, self.wall.cutting.as_mut()) {
-                        if let (None, Some(pos)) = (&c.at, c.pos) {
-                            c.at = Some(CutAt::Round { cur, j, pos, front: std::mem::take(&mut self.cur_front) });
-                        }
-                    }
-                    return Err(e);
-                }
-            }
-            self.rounds.push((sum, mx));
-            front = std::mem::take(&mut self.cur_front);
-        }
-        self.live_front = outer;
-        Ok(())
-    }
-
-    fn fire_in_round(&mut self, r: &Rc<ERule>, cur: &Front) -> Result<(), Halt> {
-        self.fire_in_round_from(r, cur, 0, None)
-    }
-
-    /// `r` fired on the round's news from step `at0` (0 a reader of a closure fired whole, `i + 1` body position
-    /// `i`), the firing there finished from `fl` when a step wall stopped it.
-    fn fire_in_round_from(&mut self, r: &Rc<ERule>, cur: &Front, at0: usize, mut fl: Option<InFlight>) -> Result<(), Halt> {
-        {
-            {
-                if self.naive {
-                    let f = self.fire_rule(r, None)?;
-                    merge_front(&mut self.cur_front, f);
-                    return Ok(());
-                }
-                if self.vc.any {
-                    if self.vc.skip.get(&r.id).is_some_and(|&ci| self.vc.vclosures[ci].active) {
-                        return Ok(());
-                    }
-                    // a closure answered from its tree has no news of its own: news of its edges fires a reader whole
-                    if at0 == 0 && (fl.is_some() || self.vc.vreader_due(&self.store, r, cur)) {
-                        // (an addition fires it on the rows the new edges make)
-                        let f = if fl.is_none() && self.add.adding && !r.has_agg && !r.has_thr && r.lattice_outer.is_empty() && !r.demand_strict {
-                            let f = self.vfire_news(r, cur)?;
-                            self.vc.vreader_fired(&self.store, r);
-                            f
-                        } else {
-                            self.fire_at(r, 0, fl.take(), |e| e.fire_rule(r, None))?
-                        };
-                        merge_front(&mut self.cur_front, f);
-                    }
-                }
-                if !r
-                    .trigger_rels
-                    .iter()
-                    .any(|rel| cur.by_rel.contains_key(rel))
-                {
-                    return Ok(());
-                }
-                if r.has_demand_prem {
-                    let f = self.fire_at(r, 1, fl.take(), |e| e.fire_rule(r, None))?;
-                    merge_front(&mut self.cur_front, f);
-                    return Ok(());
-                }
-                // a firing whose premises are news at two places is found once from each
-                let twice = r.plan.iter().filter(|b| matches!(b, BodyElem::Pos(l) if cur.by_rel.contains_key(&l.rel))).count() > 1;
-                let window = twice && self.store.open_dup_window();
-                let fired = (|| -> Result<(), Halt> {
-                    for (i, b) in r.plan.iter().enumerate().skip(at0.saturating_sub(1)) {
-                        let BodyElem::Pos(l) = b else { continue };
-                        let Some(keys) = cur.by_rel.get(&l.rel) else {
-                            continue;
-                        };
-                        let Some(news) = self.news_since(r, l.rel, keys) else { continue };
-                        let keys = &*news;
-                        if twice {
-                            let mut excl: Vec<Option<Rc<IdSet>>> = vec![None; i];
-                            for (j, e) in excl.iter_mut().enumerate() {
-                                let BodyElem::Pos(lj) = &r.plan[j] else { continue };
-                                let Some(kj) = cur.by_rel.get(&lj.rel) else { continue };
-                                *e = self.news_since(r, lj.rel, kj).map(|k| Rc::new(k.into_owned()));
-                            }
-                            self.sn = excl.iter().any(Option::is_some).then(|| Rc::new(excl));
-                        }
-                        let fire = |e: &mut Eval| match e.delta_pick(r, Some(i), keys.len()) {
-                            Some(p) => e.fire_planned(r, &p, Some(keys)),
-                            None => e.fire_rule(r, Some((i, keys))),
-                        };
-                        let f = self.fire_at(r, i + 1, fl.take(), fire);
-                        self.sn = None;
-                        merge_front(&mut self.cur_front, f?);
-                    }
-                    Ok(())
-                })();
-                if window {
-                    self.store.close_dup_window();
-                }
-                fired?;
-                // NEWS READ INSIDE A THRESHOLD: the rule fires again, and its
-                // thresholds solve only the groups the news reaches.
-                if r.thr_rels.iter().any(|rel| cur.by_rel.contains_key(rel)) {
-                    let focus = self.thr_focus_of(r, cur)?;
-                    self.thr.focus = Some(Rc::new(focus));
-                    let f = self.fire_rule(r, None);
-                    self.thr.focus = None;
-                    merge_front(&mut self.cur_front, f?);
-                }
-            }
-        }
-        Ok(())
-    }
 
     /// The rows excluded at body position `i` of the body solving now (`sn`), by its plan position.
     pub(super) fn sn_except(&self, i: usize) -> Option<Rc<IdSet>> {
         let sn = self.sn.as_ref()?;
         let at = self.sn_perm.as_ref().map_or(i, |p| p[i]);
         sn.get(at)?.clone()
-    }
-
-    /// THE NEWS OF A ROUND THAT ARE NEWS FOR `r`: the facts the rule's whole firing in `fire_all` did not see, those
-    /// with an id from the store's length at that firing. The first round carries every conclusion of the whole
-    /// firings, and a rule activated after its producers joined them already: fired again on them in written order it
-    /// read the whole body once more per premise (`ref` at 250 files of vscode: five firings of 372 062 for one). A
-    /// relation with a revived fact (an id older than the firing, alive again) keeps every key. None: nothing is news.
-    fn news_since<'a>(&self, r: &ERule, rel: Sym, keys: &'a IdSet) -> Option<std::borrow::Cow<'a, IdSet>> {
-        let Some(&w) = self.seen_at.get(&r.id) else { return Some(std::borrow::Cow::Borrowed(keys)) };
-        if self.store.revived.contains_key(&rel) || keys.iter().all(|k| k >= w) {
-            return Some(std::borrow::Cow::Borrowed(keys));
-        }
-        let fresh: IdSet = keys.iter().filter(|&k| k >= w).collect();
-        if fresh.is_empty() { None } else { Some(std::borrow::Cow::Owned(fresh)) }
-    }
-
-    fn fire_rule(
-        &mut self,
-        r: &Rc<ERule>,
-        front_at: Option<(usize, &IdSet)>,
-    ) -> Result<Front, Halt> {
-        // the rules a declared closure lowers to are not fired where the closure is answered from its tree
-        if self.vc.any {
-            if self.vc.skip.get(&r.id).is_some_and(|&ci| self.vc.vclosures[ci].active) {
-                return Ok(Front::default());
-            }
-            if front_at.is_none() {
-                self.vc.vreader_fired(&self.store, r);
-            }
-        }
-        if !self.lat.has_cells() {
-            if let Some(&(ci, is_base)) = self.clo.closure_of.get(&r.id) {
-                return if is_base { self.fire_closure(ci) } else { Ok(Front::default()) };
-            }
-        }
-        let fired = match front_at.is_none().then(|| self.delta_pick(r, None, 1)).flatten() {
-            Some(p) => self.fire_planned(r, &p, None),
-            None => self.fire_rule_from(r, Subst::new(), front_at),
-        };
-        self.note_heap();
-        fired
-    }
-
-    /// `r` fired over the instances that extend `s0`.
-    fn fire_rule_from(
-        &mut self,
-        r: &Rc<ERule>,
-        s0: Subst,
-        front_at: Option<(usize, &IdSet)>,
-    ) -> Result<Front, Halt> {
-        *self.cost.fires_by_rule.entry(r.id).or_insert(0) += 1;
-        let outer = self.cur_rule.replace(r.id);
-        let was_firing = std::mem::replace(&mut self.firing, true);
-        let before = self.steps;
-        let mark = self.cost.steps_mark(self.spent_steps());
-        let sols = self.solve_body(&r.plan, s0, 0, front_at, Some(r.id));
-        self.firing = was_firing;
-        self.cur_rule = outer;
-        let out = self.solved(r, sols, before).and_then(|sols| {
-            *self.cost.sols_by_rule.entry(r.id).or_insert(0) += sols.len() as u64;
-            self.conclude_all(r, sols, Front::default(), true)
-        });
-        self.cost.steps_note(r.id, mark, self.spent_steps());
-        out
-    }
-
-    /// Every path through E, as rows of R: a breadth-first walk from each node
-    /// over the edges as they stand. Rows already there are not news.
-    fn fire_closure(&mut self, ci: usize) -> Result<Front, Halt> {
-        let c = self.clo.closures[ci].clone();
-        if !c.by_book {
-            return self.fire_closure_book(c);
-        }
-        // a book a variable ranges over: each book the edges have, in the order of its name
-        let mut books: Vec<Sym> = Vec::new();
-        self.store.each_row(c.edge, |p, _| {
-            if !books.contains(&p) {
-                books.push(p);
-            }
-        });
-        books.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        let mut out = Front::default();
-        for b in books {
-            if is_kernel_ledger(&self.h, b) {
-                continue;
-            }
-            let f = self.fire_closure_book(Closure { persp: b, edge_persp: b, ..c.clone() })?;
-            merge_front(&mut out, f);
-        }
-        Ok(out)
-    }
-
-    fn fire_closure_book(&mut self, c: Closure) -> Result<Front, Halt> {
-        let mut index: HashMap<Term, u32> = HashMap::new();
-        let mut nodes: Vec<Term> = Vec::new();
-        let mut edges: Vec<(u32, u32, FactId)> = Vec::new();
-        for id in self.store.rel_persp(&self.h, c.edge, c.edge_persp) {
-            let a = self.store.args(id);
-            if a.len() != 2 {
-                continue;
-            }
-            let (x, y) = if c.edge_fwd { (a[0], a[1]) } else { (a[1], a[0]) };
-            let mut dense = |t: Term| *index.entry(t).or_insert_with(|| { nodes.push(t); nodes.len() as u32 - 1 });
-            let e = (dense(x), dense(y), id);
-            edges.push(e);
-        }
-        let n = nodes.len();
-        // the edges by start, and by end: (other node, edge fact)
-        fn csr(n: usize, edges: &[(u32, u32, FactId)], rev: bool) -> (Vec<u32>, Vec<(u32, FactId)>) {
-            let key = |e: &(u32, u32, FactId)| if rev { e.1 } else { e.0 };
-            let mut start = vec![0u32; n + 1];
-            for e in edges {
-                start[key(e) as usize + 1] += 1;
-            }
-            for i in 0..n {
-                start[i + 1] += start[i];
-            }
-            let mut adj = vec![(0u32, 0 as FactId); edges.len()];
-            let mut fill = start.clone();
-            for e in edges {
-                let k = key(e) as usize;
-                adj[fill[k] as usize] = (if rev { e.0 } else { e.1 }, e.2);
-                fill[k] += 1;
-            }
-            (start, adj)
-        }
-        let keep = !self.prov.no_witness;
-        let (start, adj) = csr(n, &edges, false);
-        let (pstart, pred) = if keep { csr(n, &edges, true) } else { (Vec::new(), Vec::new()) };
-        let span = |st: &[u32], v: u32| st[v as usize] as usize..st[v as usize + 1] as usize;
-        let mut mark = vec![u32::MAX; n];
-        let mut queue: Vec<u32> = Vec::new();
-        let mut rows: Vec<(u32, u32)> = Vec::new();
-        let mut out = Front::default();
-        for s in 0..n as u32 {
-            queue.clear();
-            queue.extend(adj[span(&start, s)].iter().map(|&(v, _)| v));
-            let mut i = 0;
-            while i < queue.len() {
-                let v = queue[i];
-                i += 1;
-                if mark[v as usize] == s {
-                    continue;
-                }
-                mark[v as usize] = s;
-                queue.extend(adj[span(&start, v)].iter().map(|&(w, _)| w));
-                rows.push((s, v));
-                let args = [nodes[s as usize], nodes[v as usize]];
-                let (id, new) = self.store.put(&self.h, c.rel, c.persp, &args, F_TICK);
-                if new {
-                    out.note(c.rel, id);
-                    self.clo.closure_rows += 1;
-                    if !keep {
-                        self.bump_steps()?;
-                        self.charge_row(Some(c.step), true)?;
-                    }
-                }
-            }
-        }
-        if keep {
-            // the firings the two rules would have made, over the closure now
-            // complete: the base rule on the edge; the step rule on every
-            // predecessor u of the end with R(start, u), or, right-linear, on
-            // every successor u of the start with R(u, end)
-            let tick = self.store.tick;
-            for &(s, v) in &rows {
-                let args = [nodes[s as usize], nodes[v as usize]];
-                let id = self.store.get(c.rel, c.persp, &args).unwrap();
-                let mut firings: Vec<(Sym, Vec<PremRef>)> = Vec::new();
-                for &(x, eid) in &adj[span(&start, s)] {
-                    if x == v {
-                        firings.push((c.base, vec![PremRef::Fact(eid)]));
-                    }
-                }
-                let through: Vec<(u32, FactId, [Term; 2])> = if c.right {
-                    adj[span(&start, s)].iter().map(|&(u, eid)| (u, eid, [nodes[u as usize], nodes[v as usize]])).collect()
-                } else {
-                    pred[span(&pstart, v)].iter().map(|&(u, eid)| (u, eid, [nodes[s as usize], nodes[u as usize]])).collect()
-                };
-                for (_, eid, rargs) in through {
-                    if let Some(rid) = self.store.get(c.rel, c.persp, &rargs) {
-                        let (r, e) = (PremRef::Fact(rid), PremRef::Fact(eid));
-                        firings.push((c.step, if c.r_first { vec![r, e] } else { vec![e, r] }));
-                    }
-                }
-                // (a row that stood before an addition, given a firing, may stand lower now)
-                let stood = self.add.adding && id < self.add.mark && !self.store.rec(id).base() && self.add.heights.contains(&c.rel);
-                for (rule, prems) in firings {
-                    if self.store.support(id, Witness { rule, tick, prems }) {
-                        if stood {
-                            self.add.refired.push(id);
-                        }
-                        self.bump_steps()?;
-                        self.charge_row(Some(rule), true)?;
-                        if self.defers(c.rel) {
-                            self.prov.defer_derived_by(&self.store, id, rule);
-                        } else {
-                            let ft = fact_term(&mut self.h, &self.v, c.rel, c.persp, &args);
-                            let db_args = [ft, Term::atom(rule), Term::int(tick as i64)];
-                            let (dbid, dbnew) = self.store.put(&self.h, self.v.derived_by, self.v.kernel_persp, &db_args, 0);
-                            if dbnew {
-                                out.note(self.v.derived_by, dbid);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        self.clo.closure_runs += 1;
-        Ok(out)
-    }
-
-    fn conclude(&mut self, r: &Rc<ERule>, sol: Sol, out: &mut Front) -> Result<(), Halt> {
-        self.conclude_put(r, sol, out, None)
-    }
-
-    /// `conclude`, the fact put already where `put` says what `Store::put` gave.
-    fn conclude_put(&mut self, r: &Rc<ERule>, mut sol: Sol, out: &mut Front, put: Option<(FactId, bool)>) -> Result<(), Halt> {
-        self.settle_negs(r, &mut sol.prems, &sol.s);
-        let head = &r.clause.head;
-        let persp_t = walk(&self.h, head.persp, &sol.s);
-        let args: Vec<Term> = if persp_t.is_atom() {
-            head.args
-                .iter()
-                .map(|a| resolve(&mut self.h, *a, &sol.s))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        if !persp_t.is_atom() || !args.iter().all(|a| self.h.is_ground(*a)) {
-            if !self.demand.on(head.rel) {
-                let msg = format!(
-                    "rule {}: non-ground or open conclusion skipped ({})",
-                    self.h.name(r.id),
-                    self.h.name(head.rel)
-                );
-                self.diag_once(msg);
-            }
-            return Ok(());
-        }
-        let persp = persp_t.as_atom().unwrap();
-        if is_kernel_ledger(&self.h, persp) {
-            let msg = format!(
-                "rule {}: conclusion into kernel ledger [{}] refused ({})",
-                self.h.name(r.id),
-                self.h.name(persp),
-                self.h.name(head.rel)
-            );
-            self.diag_once(msg);
-            return Ok(());
-        }
-        if head.temporal == Temporal::Next {
-            return self.stage(r.id, head.rel, persp, args, &sol.prems);
-        }
-        if let Some((n, op)) = self.lat.algebra(head.rel).cell.filter(|(n, op)| op.is_join() && args.len() == *n) {
-            let _ = n;
-            return self.conclude_join(r.id, head.rel, persp, args, op, sol.prems, out);
-        }
-        let cell = match self.lat.algebra(head.rel).cell {
-            Some((n, AggOp::Dominance)) if args.len() == n => {
-                let k = self.lat.sub(head.rel).keylen;
-                let given = self.lat.pass.sub_prems.entry(((head.rel, persp, args[..k].into()), args[k..].into())).or_default();
-                if !given.contains(&sol.prems) {
-                    given.push(sol.prems.clone());
-                }
-                match self.sub_admit(head.rel, persp, &args, r.id)? {
-                    Some(ck) => Some(ck),
-                    None => return Ok(()),
-                }
-            }
-            Some((n, op)) if args.len() == n => match self.lattice_admit(head.rel, persp, &args, op, &sol.prems)? {
-                Some(ck) => Some(ck),
-                None => return Ok(()),
-            },
-            _ => None,
-        };
-        let (id, is_new) = put.unwrap_or_else(|| self.store.put(&self.h, head.rel, persp, &args, F_TICK));
-        self.concluded(r, persp, cell, sol.prems, id, is_new, out)
-    }
-
-    /// What follows a conclusion's fact found or put: its firing kept, the walls, the counts and the news.
-    #[allow(clippy::too_many_arguments)]
-    fn concluded(&mut self, r: &ERule, persp: Sym, cell: Option<LatKey>, prems: Vec<PremRef>, id: FactId, is_new: bool, out: &mut Front) -> Result<(), Halt> {
-        let head = &r.clause.head;
-        if is_new {
-            *self.cost.new_by_rule.entry(r.id).or_insert(0) += 1;
-        }
-        if let Some(ck) = cell {
-            if self.lat.algebra(head.rel).sub.is_some() {
-                let front = self.lat.pass.sub_cur.entry(ck).or_default();
-                if !front.contains(&id) {
-                    front.push(id);
-                }
-            } else {
-                self.lat.pass.cur.insert(ck, id);
-            }
-        }
-        // a fact that stood before an addition, given a firing that may lower it: found lower or not, as a closure's
-        // row is, since its old height is a walk of all it rests on
-        let stood = self.add.adding && !is_new && id < self.add.mark && !self.store.rec(id).base() && self.add.heights.contains(&head.rel);
-        let tick = self.store.tick;
-        let new_firing = if self.prov.no_witness && !self.lat.has_cells() {
-            is_new
-        } else {
-            self.store.support(
-                id,
-                Witness {
-                    rule: r.id,
-                    tick,
-                    prems,
-                },
-            )
-        };
-        if new_firing {
-            if stood {
-                self.add.refired.push(id);
-            }
-            if self.ds.check {
-                return Err(Halt::Bug(format!(
-                    "the layers of a component stratified by its data missed an instance of rule {}: it concludes {} again, new",
-                    self.h.name(r.id),
-                    self.h.name(head.rel)
-                )));
-            }
-            if let Err(e) = self.bump_steps() {
-                self.wall.cut_tail = Some(Tail::Fact { rule: r.id, rel: head.rel, persp, args: self.store.args(id).to_vec(), id, is_new });
-                return Err(e);
-            }
-            self.charge_row(Some(r.id), true)?;
-            if !self.defers(head.rel) {
-                let args = self.store.args(id).to_vec();
-                self.write_derived_by(r.id, head.rel, persp, &args, id, out);
-            } else {
-                self.prov.defer_derived_by(&self.store, id, r.id);
-            }
-        } else {
-            *self.cost.again_by_rule.entry(r.id).or_insert(0) += 1;
-            if self.ds.charge {
-                self.bump_steps()?;
-            }
-        }
-        if is_new {
-            out.note(head.rel, id);
-        }
-        Ok(())
-    }
-
-    fn diag_once(&mut self, msg: String) {
-        if !self.diags.contains(&msg) {
-            self.diags.push(msg);
-        }
-    }
-
-    /// A `next` conclusion staged for the coming tick: the first firing to stage a fact is its staged one, others are
-    /// alternatives a lattice may fall back on.
-    fn stage(&mut self, rid: Sym, rel0: Sym, persp: Sym, args: Vec<Term>, prems: &[PremRef]) -> Result<(), Halt> {
-        let rel = self.carried.iter().find(|(_, l)| **l == rel0).map_or(rel0, |(c, _)| *c);
-        let k = self.fkey(rel, persp, &args);
-        let staged_key = k.clone();
-        match self.staged.entry(k) {
-            std::collections::hash_map::Entry::Vacant(slot) => {
-                slot.insert(StagedFact {
-                    rel,
-                    persp,
-                    args,
-                    rule: rid,
-                    prems: prems.to_vec(),
-                });
-                if let Err(e) = self.bump_steps() {
-                    self.wall.cut_tail = Some(Tail::Staged(rid));
-                    return Err(e);
-                }
-                self.charge_row(Some(rid), true)?;
-            }
-            std::collections::hash_map::Entry::Occupied(slot) => {
-                if let Some(many) = self.staged_watch.as_mut() {
-                    *many |= slot.get().rule != rid || slot.get().prems != prems;
-                }
-                // a lattice can withdraw what a firing read; another may stand
-                if self.lat.has_cells() {
-                    let alts = self.staged_alts.entry(slot.key().clone()).or_default();
-                    let given = alts.iter().any(|(ar, ap)| *ar == rid && *ap == prems) || (slot.get().rule == rid && slot.get().prems == prems);
-                    if !given {
-                        alts.push((rid, prems.to_vec()));
-                        self.bump_steps()?;
-                    }
-                }
-            }
-        }
-        // in the engine's own order the first firing to stage is the
-        // order's; the staged firing is then the least signature instead
-        if self.store.unordered {
-            let tick = self.store.tick;
-            let (cur_rule, cur_prems) = {
-                let st = &self.staged[&staged_key];
-                (st.rule, st.prems.clone())
-            };
-            if cur_rule != rid || cur_prems != prems {
-                let (mut a, mut b) = (String::new(), String::new());
-                self.store.write_sig(&self.h, &WitView { rule: cur_rule, tick, prems: &cur_prems, src: &self.store }, &mut a);
-                self.store.write_sig(&self.h, &WitView { rule: rid, tick, prems, src: &self.store }, &mut b);
-                if cmp_js(&b, &a) == std::cmp::Ordering::Less {
-                    let st = self.staged.get_mut(&staged_key).unwrap();
-                    st.rule = rid;
-                    st.prems = prems.to_vec();
-                }
-            }
-        }
-        Ok(())
-    }
-
-    fn write_derived_by(&mut self, rule: Sym, rel: Sym, persp: Sym, args: &[Term], id: FactId, out: &mut Front) {
-        if self.defers(rel) {
-            self.prov.defer_derived_by(&self.store, id, rule);
-        } else if !self.prov.no_provenance {
-            let ft = fact_term(&mut self.h, &self.v, rel, persp, args);
-            let db_args = [ft, Term::atom(rule), Term::int(self.store.tick as i64)];
-            if self.store.add(&self.h, self.v.derived_by, self.v.kernel_persp, &db_args, 0) {
-                let dbid = self.store.get(self.v.derived_by, self.v.kernel_persp, &db_args).unwrap();
-                out.note(self.v.derived_by, dbid);
-            }
-        }
-    }
-
-    /// What the wall that fell last measured: the count, what it counted, the limit it passed.
-    pub fn wall_spent(&self) -> Option<(&'static str, i64, i64)> {
-        self.wall.spent.get()
     }
 
     /// The rules the last evaluation holed, each with why (`hole($rule(R), Reason)`): where a carry of what is not
@@ -6393,11 +3818,6 @@ impl Eval {
     /// The steps the last evaluation spent carrying what a hole left unknown to what reads it.
     pub fn carried_steps(&self) -> i64 {
         self.wfs.carry_steps
-    }
-
-    /// The steps both walls of steps have counted: the evaluation's, and the carry's of what is not yet known.
-    pub(super) fn spent_steps(&self) -> i64 {
-        self.steps + self.wfs.carry_steps
     }
 
     fn halted(&self) -> bool {
@@ -7177,48 +4597,6 @@ impl Eval {
         Ok(c)
     }
 
-    /// What the round's news touched inside `r`'s thresholds: for each inner
-    /// positive literal with news, the news joined with the body's other
-    /// positive literals, which is every solution the news can take part in
-    /// and more; the shared values each one binds.
-    fn thr_focus_of(&mut self, r: &Rc<ERule>, cur: &Front) -> Result<HashMap<(Sym, u32), ThrFocus>, Halt> {
-        let mut out = HashMap::new();
-        for b in &r.plan {
-            let BodyElem::Agg(a) = b else { continue };
-            if a.op != AggOp::AtLeast {
-                continue;
-            }
-            let plan = self.agg_plans.get(&(r.id, a.at)).cloned().ok_or_else(|| Halt::Bug("a threshold with no plan".into()))?;
-            let mut f = ThrFocus { news: Vec::new(), by_corr: HashMap::new(), wild: false };
-            for (k, i) in plan.inner_order.iter().enumerate() {
-                let BodyElem::Pos(l) = &a.body[*i] else { continue };
-                let Some(keys) = cur.by_rel.get(&l.rel) else { continue };
-                f.news.push((k, keys.clone()));
-                let mut probe = vec![BodyElem::Pos(l.clone())];
-                probe.extend(plan.inner_order.iter().filter(|j| *j != i).filter_map(|j| match &a.body[*j] {
-                    BodyElem::Pos(m) => Some(BodyElem::Pos(m.clone())),
-                    _ => None,
-                }));
-                for sol in self.solve_body(&probe, Subst::new(), 1, Some((0, keys)), None)? {
-                    self.bump_steps()?;
-                    let mut val = |ix: &[usize]| -> Option<Vec<Term>> {
-                        let ts: Vec<Term> = ix.iter().map(|x| resolve(&mut self.h, Term::var(a.shared[*x]), &sol.s)).collect();
-                        ts.iter().all(|t| self.h.is_ground(*t)).then_some(ts)
-                    };
-                    let (corr, group) = (val(&plan.corr), val(&plan.group));
-                    match corr {
-                        Some(c) => f.by_corr.entry(c).or_default().push(group),
-                        None => f.wild = true,
-                    }
-                }
-            }
-            if !f.news.is_empty() {
-                out.insert((r.id, a.at), f);
-            }
-        }
-        Ok(out)
-    }
-
     /// N under `s`, and N as written there: an integer, at most 0 being
     /// reached by no member at all. Anything else is `agg_type_error`, a hole
     /// on the cell of the correlation at that N.
@@ -7330,12 +4708,6 @@ impl Eval {
             .collect())
     }
 
-    /// Is the threshold decided short under `s`, whatever the unknowns are?
-    fn thr_short(&mut self, rid: Sym, a: &Agg, s: &Subst) -> Result<bool, Halt> {
-        let vs = self.thr_verdicts(rid, a, s)?;
-        Ok(!vs.is_empty() && vs.iter().all(|(_, known, upper, n)| known.len() < *n && upper.is_some_and(|u| u < *n)))
-    }
-
     /// The groups under `s` a negation's unknown leaves neither reached nor
     /// short, each with every unknown the negations of its members that are
     /// not certain read: any of them could decide it.
@@ -7352,31 +4724,6 @@ impl Eval {
             out.extend(us.into_iter().map(|u| (sg.clone(), u)));
         }
         Ok(out)
-    }
-
-    /// Every unknown the threshold's groups under `s` that are neither
-    /// reached nor short rest on: what the members not certain read.
-    fn thr_open_unknowns(&mut self, rid: Sym, a: &Agg, s: &Subst) -> Result<Vec<Unknown>, Halt> {
-        let mut out: Vec<Unknown> = Vec::new();
-        for (sg, known, upper, n) in self.thr_verdicts(rid, a, s)? {
-            if known.len() >= n || upper.is_some_and(|u| u < n) {
-                continue;
-            }
-            for u in self.thr_member_unknowns(rid, a, &sg, &known, false)? {
-                if !out.contains(&u) {
-                    out.push(u);
-                }
-            }
-        }
-        Ok(out)
-    }
-
-    fn closed_lattice_halt(&self, rel: Sym) -> Halt {
-        let msg = format!("the lattice {} received a contribution after it closed", self.h.name(rel));
-        match self.mode {
-            Mode::Strata => Halt::reject(format!("{msg}: the stratum table ranks it below a relation it reads")),
-            Mode::Rounds => Halt::Bug(msg),
-        }
     }
 
     /// The unknowns the possible members of the group `sg` that are not
@@ -7537,96 +4884,6 @@ impl Eval {
         Ok((groups, fault))
     }
 
-    /// CLOSE THE QUORUMS whose conclusion and input are closed before level
-    /// `lv` (every one at `i64::MAX`). Each is asked again over the closed
-    /// relations for all its members; the members' facts and the quorums are
-    /// given heights together (`Store::quorum_heights`), since a member may
-    /// rest on a conclusion another quorum supports; the Quorum is the first
-    /// N by height, then projection (`cell::quorum`); then it is reflected.
-    fn close_thresholds_below(&mut self, lv: i64, then_propagate: bool) -> Result<(), Halt> {
-        if self.memo.thr_open.is_empty() {
-            return Ok(());
-        }
-        let closed = |e: &Eval, rel: Sym| match e.round_of.get(&rel) {
-            Some(r) => (*r as i64) < lv,
-            None => !e.derived_rels.contains(&rel),
-        };
-        let mut due: Vec<(CellId, usize)> = Vec::new();
-        let mut rest: Vec<(CellId, usize)> = Vec::new();
-        // Kept open until each is resealed: a wall that falls in between
-        // leaves them to the cut, which closes them.
-        for (c, need) in self.memo.thr_open.clone() {
-            let CellOwner::Body { rule, at } = self.store.cell(c).owner;
-            let plan = self.agg_plans.get(&(rule, at)).cloned().ok_or_else(|| Halt::Bug("a quorum with no plan".into()))?;
-            let head = self.rule_of(rule).map(|r| r.clause.head.rel);
-            let ok = lv == i64::MAX || (head.is_some_and(|h| closed(self, h)) && plan.rels.iter().all(|r| closed(self, *r)));
-            if ok {
-                due.push((c, need));
-            } else {
-                rest.push((c, need));
-            }
-        }
-        if due.is_empty() {
-            return Ok(());
-        }
-        let mut all: Vec<Vec<ThrMember>> = Vec::with_capacity(due.len());
-        for (c, _) in &due {
-            let r = self.store.cell(*c).clone();
-            let CellOwner::Body { rule, at } = r.owner;
-            let er = self.rule_of(rule).ok_or_else(|| Halt::Bug("a quorum's rule is gone".into()))?;
-            let Some(BodyElem::Agg(a)) = er.clause.body.get(at as usize - 1) else {
-                return Err(Halt::Bug("a quorum's owner is no threshold".into()));
-            };
-            let plan = self.agg_plans[&(rule, at)].clone();
-            let mut sub = Subst::new();
-            for (i, v) in a.shared.iter().enumerate() {
-                sub = unify(&self.h, Term::var(*v), r.key[i], &sub).ok_or_else(|| Halt::Bug("a quorum's key does not bind".into()))?;
-            }
-            let (groups, _) = self.thr_groups(rule, a, &plan, &sub, 0, true, None)?;
-            all.push(groups.into_iter().next().map(|g| g.1).unwrap_or_default());
-        }
-        let forbidden: HashSet<CellId> = rest.iter().map(|x| x.0).collect();
-        let prems: Vec<Vec<Vec<Vec<PremRef>>>> =
-            all.iter().map(|ms| ms.iter().map(|m| m.derivs.iter().map(|d| d.1.clone()).collect()).collect()).collect();
-        self.memo.height_memo.clear();
-        let hs = match self.store.quorum_heights(&due, &prems, &forbidden, &mut self.memo.height_memo) {
-            Ok(hs) => hs,
-            Err(f) => {
-                return Err(Halt::Bug(format!("{} rests on a quorum that is not closing with it", self.store.key(&self.h, f))))
-            }
-        };
-        for (i, (c, need)) in due.iter().enumerate() {
-            let found: Vec<(usize, u32, usize)> =
-                (0..all[i].len()).filter_map(|j| hs[i][j].map(|(h, k)| (j, h, k))).collect();
-            let ranked: Vec<(u32, String)> = found.iter().map(|(j, h, _)| (*h, all[i][*j].text.clone())).collect();
-            let Some(pick) = quorum(&ranked, *need) else {
-                let d = self.store.cell(*c).desc;
-                return Err(Halt::Bug(format!("{} was reached and has fewer than {need} founded members when it closes", self.h.name(d))));
-            };
-            let members: Vec<NewMember> = pick
-                .iter()
-                .map(|k| {
-                    // the least derivation at the member's least height
-                    let (j, h, d) = found[*k];
-                    let m = &all[i][j];
-                    let others = m.derivs.iter().enumerate().filter(|(e, _)| *e != d).map(|(_, x)| x.1.clone()).collect();
-                    NewMember { proj: m.proj.clone().into_boxed_slice(), value: Term::int(1), height: h, prems: m.derivs[d].1.clone(), others }
-                })
-                .collect();
-            let height = members.iter().map(|m| m.height).max().unwrap_or(0);
-            self.store.reseal_cell(*c, members, height);
-            self.reflect_cell(*c)?;
-        }
-        self.memo.thr_open = rest;
-        if then_propagate {
-            let front = std::mem::take(&mut self.cur_front);
-            if !front.keys.is_empty() {
-                self.propagate(front)?;
-                self.lattice_settle(false)?;
-            }
-        }
-        Ok(())
-    }
     /// Solve the inner body, bucket the solutions into groups and members,
     /// fold each group, and seal a cell per group.
     #[allow(clippy::too_many_arguments)]
@@ -8164,82 +5421,6 @@ impl Eval {
     // from a Cover, the canonical irredundant set of contributions whose join
     // it is (`join_covers`).
 
-    /// A CONTRIBUTION TO A JOIN CELL: stored as a fact of `L@join` with its
-    /// firing, then folded into the cell. A value outside the carrier is a
-    /// fault the close decides, as an order lattice's is.
-    fn conclude_join(&mut self, rid: Sym, rel: Sym, persp: Sym, mut args: Vec<Term>, op: AggOp, prems: Vec<PremRef>, out: &mut Front) -> Result<(), Halt> {
-        let n = args.len();
-        let ck: LatKey = (rel, persp, args[..n - 1].into());
-        if self.lat.pass.closed.contains(&rel) {
-            return Err(self.closed_lattice_halt(rel));
-        }
-        let c = match self.lat.join_canon_of(&mut self.h, &self.v, op, args[n - 1]) {
-            Ok(c) => c,
-            Err(reason) => {
-                let facts = fact_prems(&prems);
-                self.lat.pass.pending.push(LatFault { close: rel, what: Some(Unknown::Cell(ck)), rule: None, reason, facts });
-                return Ok(());
-            }
-        };
-        args[n - 1] = c;
-        if self.lat.narrowing.as_ref().is_some_and(|nr| nr.frozen.contains_key(&ck)) {
-            let held = self.lat.narrowing.as_ref().and_then(|nr| nr.fresh.get(&ck)).copied();
-            let f = match held {
-                None => c,
-                Some(f) => op.join(&mut self.h, &self.v, &mut self.lat.pass.join_keys, f, c).map_err(|_| off_carrier(op))?,
-            };
-            if let Some(nr) = self.lat.narrowing.as_mut() {
-                nr.fresh.insert(ck, f);
-            }
-            return Ok(());
-        }
-        let crel = self.lat.algebra(rel).join.unwrap();
-        let (cid, fresh) = self.store.put(&self.h, crel, persp, &args, F_TICK);
-        self.record_firing(cid, rid, rid, prems, out)?;
-        if !fresh {
-            return Ok(());
-        }
-        self.lat.pass.join_contribs.entry(ck.clone()).or_default().push(cid);
-        self.join_fold(ck, cid, c, op, rid, out)
-    }
-
-    /// ⊔ a new contribution into its cell: the first makes the cell's fact;
-    /// one below the value changes nothing; any other supersedes the value
-    /// with the join, concluded from the value it replaced and the
-    /// contribution (or from the contribution alone, when it is the join).
-    fn join_fold(&mut self, ck: LatKey, cid: FactId, c: Term, op: AggOp, rid: Sym, out: &mut Front) -> Result<(), Halt> {
-        let crel = self.lat.algebra(ck.0).join.unwrap();
-        let (rel, persp) = (ck.0, ck.1);
-        let (new, prems) = match self.lat.pass.cur.get(&ck).copied().filter(|f| self.store.alive(*f)) {
-            None => (c, vec![PremRef::Fact(cid)]),
-            Some(old) => {
-                let v = *self.store.args(old).last().unwrap();
-                if self.join_leq(op, c, v)? {
-                    return Ok(());
-                }
-                let joined = op.join(&mut self.h, &self.v, &mut self.lat.pass.join_keys, v, c).map_err(|_| off_carrier(op))?;
-                if op == AggOp::Union {
-                    self.lat.pass.join_canonical.insert(joined);
-                }
-                let new = self.lat.widened(&mut self.h, &self.v, &ck, rid, v, c, joined)?;
-                let prems = if new == c { vec![PremRef::Fact(cid)] } else { vec![PremRef::Fact(old), PremRef::Fact(cid)] };
-                self.supersede(old, &ck);
-                self.lat.pass.improved.push(old);
-                self.lat.pass.improvements += 1;
-                (new, prems)
-            }
-        };
-        let mut args: Vec<Term> = ck.2.to_vec();
-        args.push(new);
-        let (id, is_new) = self.store.put(&self.h, rel, persp, &args, F_TICK);
-        self.lat.pass.cur.insert(ck, id);
-        self.record_firing(id, crel, rid, prems, out)?;
-        if is_new {
-            out.note(rel, id);
-        }
-        Ok(())
-    }
-
     /// THE BACK EDGES OF A WIDENING: the rules concluding into a relation
     /// declared `widen N` that read a relation of its own recursion (one
     /// from which the widened relation is reached again within a tick). Only
@@ -8303,463 +5484,9 @@ impl Eval {
         out
     }
 
-    /// THE DESCENDING PASS (docs/aggregates.md, "Widening, as built"). The
-    /// widening settled each widened cell on a post-fixpoint x. Each pass
-    /// evaluates the world again with those cells held at their values and
-    /// taking no contribution, so what every rule contributes to them is
-    /// computed from x alone (`seed_narrowing`, `conclude_join`), and stops
-    /// when their lattices come to close (`narrow_gathered`). An end the
-    /// widening raised comes down to the join of those contributions where
-    /// that is inside it (`narrow_iv`), never below it; the others stay. The
-    /// result is still a post-fixpoint, so still an enclosure of the least
-    /// value. Passes repeat until nothing moves, at most `NARROW_PASSES`.
-    fn narrow_descend(&mut self) -> Result<(), Halt> {
-        struct Cell {
-            ck: LatKey,
-            x: Term,
-            cur: (i64, i64),
-            raised: (bool, bool),
-            steps: Vec<[Term; 3]>,
-        }
-        brk!("narrow_off" => return Ok(()); ());
-        let mut cells: Vec<Cell> = Vec::new();
-        for (ck, &x) in &self.lat.pass.widened_x {
-            let Some(cur) = iv_bounds(&self.h, &self.v, x) else { continue };
-            let mut raised = (false, false);
-            for [_, _, joined, wide] in self.lat.pass.widened.get(ck).into_iter().flatten() {
-                if let (Some(j), Some(w)) = (iv_bounds(&self.h, &self.v, *joined), iv_bounds(&self.h, &self.v, *wide)) {
-                    raised = (raised.0 || w.0 != j.0, raised.1 || w.1 != j.1);
-                }
-            }
-            cells.push(Cell { ck: ck.clone(), x, cur, raised, steps: Vec::new() });
-        }
-        for _ in 0..NARROW_PASSES {
-            let frozen: HashMap<LatKey, Term> = cells.iter().map(|c| (c.ck.clone(), mk_iv(&mut self.h, &self.v, c.cur.0, c.cur.1))).collect();
-            let left: HashSet<Sym> = cells.iter().map(|c| c.ck.0).collect();
-            self.lat.narrowing = Some(Narrowing { frozen, fresh: HashMap::new(), left, faulted: HashSet::new() });
-            let ran = self.run_pass();
-            let pass = self.lat.narrowing.take();
-            match (ran, pass) {
-                (Err(Halt::Narrowed), Some(pass)) => {
-                    let mut moved = false;
-                    for c in cells.iter_mut() {
-                        let Some(f) = pass.fresh.get(&c.ck).copied().filter(|_| !pass.faulted.contains(&c.ck.0)) else { continue };
-                        let Some(fresh) = iv_bounds(&self.h, &self.v, f) else { continue };
-                        let next = narrow_iv(c.cur, fresh, c.raised);
-                        if next != c.cur {
-                            let (before, after) = (mk_iv(&mut self.h, &self.v, c.cur.0, c.cur.1), mk_iv(&mut self.h, &self.v, next.0, next.1));
-                            c.steps.push([before, f, after]);
-                            c.cur = next;
-                            moved = true;
-                        }
-                    }
-                    if !moved {
-                        break;
-                    }
-                }
-                (Err(e), _) => return Err(e),
-                // a wall cut the pass: what was narrowed so far stands
-                (Ok(_), _) => break,
-            }
-        }
-        for c in cells {
-            if !c.steps.is_empty() {
-                let to = mk_iv(&mut self.h, &self.v, c.cur.0, c.cur.1);
-                self.lat.narrow_out.insert(c.ck, (c.x, to, c.steps));
-            }
-        }
-        Ok(())
-    }
-
-    /// The widened cells of a descending pass stand in the store at their
-    /// values, as the cells of a lattice do, so that the rules read them.
-    fn seed_narrowing(&mut self) -> Result<(), Halt> {
-        let Some(nr) = self.lat.narrowing.take() else { return Ok(()) };
-        let mut front = Front::default();
-        for (ck, x) in &nr.frozen {
-            let mut args: Vec<Term> = ck.2.to_vec();
-            args.push(*x);
-            let (id, _) = self.store.put(&self.h, ck.0, ck.1, &args, F_TICK);
-            self.lat.pass.cur.insert(ck.clone(), id);
-            let crel = self.lat.algebra(ck.0).join.unwrap();
-            self.record_firing(id, crel, crel, Vec::new(), &mut front)?;
-        }
-        self.lat.narrowing = Some(nr);
-        Ok(())
-    }
-
-    /// A descending pass has what it came for when every relation it holds a
-    /// cell of is about to close: the contributions to them are all made. A
-    /// rule that faulted on the way (`E in I` over a widened `[0,inf)`)
-    /// contributed nothing, and what it would have is unknown: the cells of
-    /// every relation in its recursion are left as they were.
-    fn narrow_gathered(&mut self, due: &[Sym]) -> Result<(), Halt> {
-        let Some(nr) = self.lat.narrowing.as_mut() else { return Ok(()) };
-        for p in due {
-            nr.left.remove(p);
-        }
-        if !nr.left.is_empty() {
-            return Ok(());
-        }
-        let met: Vec<Sym> = self.lat.pass.pending.iter().filter(|x| x.reason != self.v.widened_reason).map(|x| x.close).collect();
-        if !met.is_empty() {
-            let frozen: HashSet<Sym> = nr.frozen.keys().map(|k| k.0).collect();
-            let nr_cells: Vec<Sym> = frozen.iter().copied().collect();
-            let deps = self.rel_deps();
-            let faulted: Vec<Sym> = frozen
-                .into_iter()
-                .filter(|&p| met.iter().any(|&c| c == p || reaches_in(&deps, p, c)))
-                .collect();
-            // A FAULT THAT FEEDS A WIDENED CELL FROM OUTSIDE ITS RECURSION never meets a descent: the first pass
-            // left the cell a hole (what a hole's rule reads is unknown, so the cell inherits it) and it is not
-            // widened to narrow, and a descent fires on the inputs the first pass ended with. The cell is left as
-            // it was all the same, and the case is asserted away in a debug build.
-            debug_assert!(
-                !met.iter().any(|&c| nr_cells.iter().any(|&p| c != p && reaches_in(&deps, p, c) && !reaches_in(&deps, c, p))),
-                "a fault outside the recursion of a widened cell reached it in a descent, which the first pass left a hole"
-            );
-            if let Some(nr) = self.lat.narrowing.as_mut() {
-                nr.faulted.extend(faulted);
-            }
-        }
-        Err(Halt::Narrowed)
-    }
-
-    /// One firing of `id` by `rule`, with its step, its row (charged to the
-    /// rule `charge`, whose hole a space wall writes) and its `derived_by`.
-    fn record_firing(&mut self, id: FactId, rule: Sym, charge: Sym, prems: Vec<PremRef>, out: &mut Front) -> Result<(), Halt> {
-        let tick = self.store.tick;
-        if !self.store.support(id, Witness { rule, tick, prems }) {
-            return Ok(());
-        }
-        self.bump_steps()?;
-        self.charge_row(Some(charge), true)?;
-        self.note_derived_by(id, rule, out);
-        Ok(())
-    }
-
-    /// The `derived_by` row of a firing of `id` by `rule` at this tick.
-    fn note_derived_by(&mut self, id: FactId, rule: Sym, out: &mut Front) {
-        if self.prov.no_provenance {
-            return;
-        }
-        if self.defers(self.store.rec(id).rel) {
-            return self.prov.defer_derived_by(&self.store, id, rule);
-        }
-        let rec = self.store.rec(id);
-        let args = self.store.args(id).to_vec();
-        let ft = fact_term(&mut self.h, &self.v, rec.rel, rec.persp, &args);
-        let db_args = [ft, Term::atom(rule), Term::int(self.store.tick as i64)];
-        let (dbid, new) = self.store.put(&self.h, self.v.derived_by, self.v.kernel_persp, &db_args, 0);
-        if new {
-            out.note(self.v.derived_by, dbid);
-        }
-    }
-
-    /// Did every rule that contributed `x` from a superseded value contribute
-    /// at least as much at the same key from values that stand? Once found
-    /// so, a contribution is not asked again.
-    fn join_refired(&mut self, l: Sym, x: FactId) -> Result<bool, Halt> {
-        if self.lat.pass.join_checked.contains(&x) {
-            return Ok(true);
-        }
-        let rec = self.store.rec(x);
-        let args = self.store.args(x).to_vec();
-        let n = args.len();
-        let (op, cx) = (self.lat.algebra(l).cell.unwrap().1, args[n - 1]);
-        let ck: LatKey = (l, rec.persp, args[..n - 1].into());
-        let mut rules: Vec<Sym> = self.store.firings(x).into_iter().map(|(r, _, _)| r).collect();
-        rules.sort_unstable();
-        rules.dedup();
-        // Every rule of x must have a standing firing, by the same rule, of a
-        // contribution at least as large. Searched newest first and stopped
-        // once every rule has one: the contribution that answers is almost
-        // always the latest, and walking the whole history per stale
-        // contribution was cubic in a cell's history (facts/findings.rofl,
-        // join scale).
-        let mut open: Vec<Sym> = rules;
-        for y in self.lat.join_contributions(&self.store, &ck).into_iter().rev() {
-            if open.is_empty() {
-                break;
-            }
-            if y == x {
-                continue;
-            }
-            let cy = *self.store.args(y).last().unwrap();
-            for (ry, _, ps) in self.store.firings(y) {
-                let Some(k) = open.iter().position(|r| *r == ry) else { continue };
-                if !ps.iter().any(|p| matches!(p.kind(), Prem::Fact(f) if self.lat.pass.superseded.contains(&f)))
-                    && self.join_leq(op, cx, cy)?
-                {
-                    open.swap_remove(k);
-                }
-            }
-        }
-        let ok = open.is_empty();
-        if ok {
-            self.lat.pass.join_checked.insert(x);
-            return Ok(true);
-        }
-        // A rule whose firing on the value that replaced x's faulted (an
-        // `arith_overflow`, an `unbounded_members`: `lattice_fault`) made no
-        // contribution to compare: what it would have contributed is
-        // unknown, and the close holes the cell for it. Not cached: the fault
-        // answers only while every fact its firing read still stands.
-        open.retain(|r| !self.lat.fault_stands(&self.store, *r, &ck));
-        Ok(open.is_empty())
-    }
-
     /// `a ⊑ b` in a join lattice; a side outside the carrier is a defect.
     fn join_leq(&self, op: AggOp, a: Term, b: Term) -> Result<bool, Halt> {
         op.join_leq(&self.h, &self.v, a, b).map_err(|_| off_carrier(op))
-    }
-
-    /// What a Cover counts, of a contribution `c` to a cell holding `v`: a
-    /// set's elements, a bitset's bits, and of an interval the two ends of
-    /// `v` it reaches (0 the low, 1 the high). A set of contributions joins
-    /// to `v` exactly when together they count every one of `v`'s own, each
-    /// of them below `v`.
-    fn cover_atoms(&self, op: AggOp, c: Term, v: Term) -> Vec<Term> {
-        match op {
-            AggOp::Union => set_elems(&self.h, &self.v, c).map_or(Vec::new(), |xs| xs.to_vec()),
-            AggOp::BitOr => {
-                let n = c.as_int().unwrap_or(0);
-                (0..60).filter(|b| n >> b & 1 == 1).map(Term::int).collect()
-            }
-            _ => {
-                let ((l1, h1), (l2, h2)) = (iv_bounds(&self.h, &self.v, c).unwrap_or((1, 0)), iv_bounds(&self.h, &self.v, v).unwrap_or((0, 0)));
-                let mut out = Vec::new();
-                if l1 == l2 {
-                    out.push(Term::int(0));
-                }
-                if h1 == h2 {
-                    out.push(Term::int(1));
-                }
-                out
-            }
-        }
-    }
-
-    /// THE COVER OF EACH CELL of the closing join lattices `due`: of the
-    /// contributions lower than the cell's fact, taken in the canonical order
-    /// — height, then the contribution's text — each that counts something
-    /// the ones before it did not, and then, in the same order, none that the
-    /// rest already count in full: canonical, irredundant, and joining to the
-    /// value, which the cell's fact is then concluded from, by its one firing.
-    ///
-    /// WELL-FOUNDED BY HEIGHT. The heights are taken once, before any cell's
-    /// firing is replaced: the contributions a value was reached by are all
-    /// lower than it and together count all of it, so a Cover of lower ones
-    /// always exists, and a member is explained only by its lowest firings
-    /// (one reading a fact no lower than itself is dropped, and with it any
-    /// that rests on the cell). Those heights then rank every fact of the new
-    /// graph strictly, so no derivation of a cell reads the cell.
-    fn join_covers(&mut self, due: &[Sym]) -> Result<(), Halt> {
-        let mut joins: Vec<Sym> = due.iter().copied().filter(|p| self.lat.algebra(*p).join.is_some()).collect();
-        if joins.is_empty() {
-            return Ok(());
-        }
-        joins.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        // Ordered by key without spelling one: a key holds the whole value,
-        // and spelling every cell's and every contribution's was quadratic
-        // text on a large set (facts/findings.rofl, join scale).
-        let mut cells: Vec<(Sym, FactId)> = Vec::new();
-        for p in &joins {
-            cells.extend(self.store.rel_all(&self.h, *p).into_iter().map(|f| (*p, f)));
-        }
-        cells.sort_by(|a, b| self.store.cmp_key(&self.h, a.1, b.1));
-        let mut roots: Vec<FactId> = cells.iter().map(|c| c.1).collect();
-        for (ck, cs) in &self.lat.pass.join_contribs {
-            if joins.contains(&ck.0) {
-                roots.extend(cs.iter().copied().filter(|f| self.store.alive(*f)));
-            }
-        }
-        let mut memo: Heights = Heights::default();
-        let _ = self.store.heights(&roots, &mut memo);
-        let mut plan: Vec<(FactId, Sym, Vec<FactId>)> = Vec::new();
-        for (p, f) in cells {
-            let a = self.lat.algebra(p);
-            let (op, crel) = (a.cell.unwrap().1, a.join.unwrap());
-            let rec = self.store.rec(f);
-            let args = self.store.args(f).to_vec();
-            let n = args.len();
-            let v = args[n - 1];
-            let ck: LatKey = (p, rec.persp, args[..n - 1].into());
-            let Some(&hf) = memo.get(&f) else {
-                return Err(Halt::Bug(format!("{} has no well-founded height", self.store.key(&self.h, f))));
-            };
-            let mut order: Vec<(u32, FactId)> = self.lat.join_contributions(&self.store, &ck)
-                .into_iter()
-                .filter(|c| memo.get(c).is_some_and(|h| *h < hf))
-                .map(|c| (memo[&c], c))
-                .collect();
-            let (st, hp) = (&self.store, &self.h);
-            order.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| st.cmp_key(hp, a.1, b.1)));
-            let want = self.cover_atoms(op, v, v);
-            let mut count: HashMap<Term, usize> = HashMap::new();
-            let mut chosen: Vec<(FactId, Vec<Term>)> = Vec::new();
-            // a value with nothing to count (the empty bitset) is the
-            // least contribution alone
-            if want.is_empty() {
-                chosen.extend(order.first().map(|x| (x.1, Vec::new())));
-            }
-            for (_, c) in order {
-                let cv = *self.store.args(c).last().unwrap();
-                if !self.join_leq(op, cv, v)? {
-                    return Err(Halt::Bug(format!("{} is not below its cell {}", self.store.key(&self.h, c), self.store.key(&self.h, f))));
-                }
-                let atoms = self.cover_atoms(op, cv, v);
-                if !want.is_empty() && atoms.iter().any(|a| !count.contains_key(a)) {
-                    for a in &atoms {
-                        *count.entry(*a).or_default() += 1;
-                    }
-                    chosen.push((c, atoms));
-                }
-            }
-            if want.iter().any(|a| !count.contains_key(a)) || chosen.is_empty() {
-                return Err(Halt::Bug(format!("{}: the contributions below it do not join to it", self.store.key(&self.h, f))));
-            }
-            let mut i = 0;
-            while i < chosen.len() && !want.is_empty() {
-                if chosen[i].1.iter().all(|a| count[a] >= 2) {
-                    for a in &chosen[i].1 {
-                        *count.get_mut(a).unwrap() -= 1;
-                    }
-                    chosen.remove(i);
-                } else {
-                    i += 1;
-                }
-            }
-            plan.push((f, crel, chosen.into_iter().map(|(c, _)| c).collect()));
-        }
-        for (f, crel, cover) in plan {
-            for &c in &cover {
-                let hc = memo[&c];
-                for (rule, _, prems) in self.store.firings(c) {
-                    let high = prems.iter().any(|p| match p.kind() {
-                        Prem::Fact(q) => memo.get(&q).is_none_or(|h| *h >= hc),
-                        Prem::Cell(x) => self.store.cell(x).height >= hc,
-                        Prem::Neg(_) | Prem::Bi(_) | Prem::VRow(_) => false,
-                    });
-                    if high {
-                        self.store.remove_firing(c, rule, &prems);
-                        if !self.store.fired_by(c, rule) {
-                            self.prov.retire_derived_by(&mut self.h, &mut self.store, &self.v, c, rule);
-                        }
-                    }
-                }
-            }
-            for (rule, _, prems) in self.store.firings(f) {
-                self.store.remove_firing(f, rule, &prems);
-            }
-            let prems: Vec<PremRef> = cover.into_iter().map(PremRef::Fact).collect();
-            self.store.support(f, Witness { rule: crel, tick: self.store.tick, prems });
-            let mut front = Front::default();
-            self.note_derived_by(f, crel, &mut front);
-            merge_front(&mut self.cur_front, front);
-            self.memo.height_memo.remove(&f);
-        }
-        Ok(())
-    }
-
-    /// AFTER THE COVERS, what no cover and no standing fact reaches is
-    /// dropped: a contribution of a closing join lattice, and a value it
-    /// replaced, that nothing kept rests on.
-    fn join_gc(&mut self, due: &[Sym]) {
-        let joins: Vec<Sym> = due.iter().copied().filter(|p| self.lat.algebra(*p).join.is_some()).collect();
-        if joins.is_empty() {
-            return;
-        }
-        let crels: HashSet<Sym> = joins.iter().map(|p| self.lat.algebra(*p).join.unwrap()).collect();
-        let mut nodes: HashSet<FactId> = HashSet::new();
-        for (ck, cs) in &self.lat.pass.join_contribs {
-            if joins.contains(&ck.0) {
-                nodes.extend(cs.iter().copied().filter(|f| self.store.alive(*f)));
-            }
-        }
-        nodes.extend(self.lat.pass.superseded.iter().copied().filter(|f| joins.contains(&self.store.rec(*f).rel)));
-        let mut marked: HashSet<FactId> = HashSet::new();
-        let mut stack: Vec<FactId> = Vec::new();
-        for x in self.store.citers_of(&nodes) {
-            let kept = (self.store.alive(x) && !crels.contains(&self.store.rec(x).rel)) || (self.lat.pass.superseded.contains(&x) && !nodes.contains(&x));
-            if kept {
-                stack.extend(self.store.fact_premises(x).into_iter().filter(|g| nodes.contains(g)));
-            }
-        }
-        while let Some(g) = stack.pop() {
-            if marked.insert(g) {
-                stack.extend(self.store.fact_premises(g).into_iter().filter(|q| nodes.contains(q)));
-            }
-        }
-        let mut drop: Vec<FactId> = nodes.difference(&marked).copied().collect();
-        drop.sort_unstable();
-        for g in drop {
-            if self.lat.pass.superseded.remove(&g) {
-                self.store.drop_firings(g);
-            } else {
-                self.prov.retire_fact(&mut self.h, &mut self.store, &self.v, g);
-            }
-        }
-        let live = &self.lat.pass.superseded;
-        self.lat.pass.history.retain(|_, v| {
-            v.retain(|f| live.contains(f));
-            !v.is_empty()
-        });
-        let store = &self.store;
-        self.lat.pass.join_contribs.retain(|_, v| {
-            v.retain(|f| store.alive(*f));
-            !v.is_empty()
-        });
-    }
-
-    /// A contribution to a lattice cell: `Some(cell)` to store it (a new
-    /// cell, a tie, or a better value, whose old fact is superseded first),
-    /// `None` to drop it (dominated, or outside the carrier: that is a fault
-    /// the close decides).
-    fn lattice_admit(&mut self, rel: Sym, persp: Sym, args: &[Term], op: AggOp, prems: &[PremRef]) -> Result<Option<LatKey>, Halt> {
-        let n = args.len();
-        let ck: LatKey = (rel, persp, args[..n - 1].into());
-        if self.lat.pass.closed.contains(&rel) {
-            // Only a table that ranks the lattice below what it reads can do
-            // this; the peel cannot.
-            return Err(self.closed_lattice_halt(rel));
-        }
-        let x = match op.lift(&self.v, args[n - 1]) {
-            Ok(x) => x,
-            Err(reason) => {
-                let facts = fact_prems(prems);
-                self.lat.pass.pending.push(LatFault { close: rel, what: Some(Unknown::Cell(ck)), rule: None, reason, facts });
-                return Ok(None);
-            }
-        };
-        let Some(old) = self.lat.pass.cur.get(&ck).copied().filter(|f| self.store.alive(*f)) else {
-            return Ok(Some(ck));
-        };
-        let ov = op
-            .lift(&self.v, self.store.args(old)[n - 1])
-            .map_err(|_| Halt::Bug("a lattice cell holds a value outside its carrier".into()))?;
-        match op.insert(&self.v, Some(ov), x) {
-            Ok(Step::Unchanged) => brk!("lattice_keep_dominated" => Ok(Some(ck)); Ok(None)),
-            Ok(Step::Tied) => Ok(Some(ck)),
-            Ok(Step::Improved(_)) => {
-                brk!("lattice_max_stuck" => if op == AggOp::Max { return Ok(None) }; ());
-                brk!("lattice_no_retire" => (); self.supersede(old, &ck));
-                self.lat.pass.improved.push(old);
-                self.lat.pass.improvements += 1;
-                Ok(Some(ck))
-            }
-            Err(_) => Err(Halt::Bug("a lattice value in its carrier did not compare".into())),
-        }
-    }
-
-    /// IS `lo` DOMINATED BY `hi`? Both are argument lists of `rel`, one key.
-    /// Each dominance rule is asked in canonical order, its body solved with
-    /// the two facts' variables bound; one solution is a yes. A body that
-    /// could read, under not, something a hole left unknown decides nothing;
-    /// one that failed for a builtin's error, or could read an unknown
-    /// positively, and found no solution, is not known either.
-    fn dominated(&mut self, rel: Sym, lo: &[Term], hi: &[Term]) -> Result<DomV, Halt> {
-        self.dominated_as(rel, lo, hi, true)
     }
 
     /// `dominated`, charged against the budget (an evaluation) or not (a
@@ -8805,230 +5532,11 @@ impl Eval {
         Ok(undecided.unwrap_or(DomV::No))
     }
 
-    /// A fact term of `rel` in `persp` with these arguments.
-    fn sub_fact(&mut self, rel: Sym, persp: Sym, args: &[Term]) -> Term {
-        fact_term(&mut self.h, &self.v, rel, persp, args)
-    }
-
     /// The arguments of a value of the cell `ck`.
     fn sub_args(ck: &LatKey, vals: &[Term]) -> Vec<Term> {
         let mut a = ck.2.to_vec();
         a.extend_from_slice(vals);
         a
-    }
-
-    /// A dominance question not answered: the cell is a hole when its
-    /// relation closes, with the fault's reason (and the dominance rule's
-    /// hole), or inherited from the unknown its body could read.
-    fn sub_undecided(&mut self, ck: &LatKey, v: DomV) {
-        match v {
-            DomV::Fault(reason, rule) => {
-                self.lat.pass.pending.push(LatFault { close: ck.0, what: Some(Unknown::Cell(ck.clone())), rule: Some(rule), reason, facts: Vec::new() });
-            }
-            DomV::Unknown(u, rule) => {
-                let withdrawn = self.h.intern("support_withdrawn");
-                self.shrug.unk_edges.push((Node::Unk(Unknown::Cell(ck.clone())), Node::Unk(u.clone())));
-                self.lat.carry.unknown.entry(Unknown::Cell(ck.clone())).or_insert(Some((u, rule)));
-                self.lat.pass.pending.push(LatFault { close: ck.0, what: Some(Unknown::Cell(ck.clone())), rule: None, reason: withdrawn, facts: Vec::new() });
-            }
-            DomV::No | DomV::Yes(_) => {}
-        }
-    }
-
-    /// THE INSERT OF A SUBSUMPTIVE CELL (docs/aggregates.md, "Subsumption,
-    /// as built"). A value already standing is a tie, another firing; one
-    /// dominated this evaluation stays dominated; a value that dominates
-    /// itself is a conflict. Otherwise it is compared with every value
-    /// standing at its key: dominated by one, it is dropped (a conflict too
-    /// when it dominates that one back); else every value it dominates is
-    /// superseded — no answer, its firings kept as the cell's history and its
-    /// consequences withdrawn at the settle, as an improved lattice value's
-    /// are — and it joins the front. A comparison not answered (a fault, an
-    /// unknown) is read as no dominance here; the close judges the front
-    /// against every value given, and holes the cell then (`sub_check`).
-    fn sub_admit(&mut self, rel: Sym, persp: Sym, args: &[Term], rid: Sym) -> Result<Option<LatKey>, Halt> {
-        let k = self.lat.sub(rel).keylen;
-        let ck: LatKey = (rel, persp, args[..k].into());
-        if self.lat.pass.closed.contains(&rel) {
-            let msg = format!("the subsumptive relation {} received a value after it closed", self.h.name(rel));
-            return Err(match self.mode {
-                Mode::Strata => Halt::reject(format!("{msg}: the stratum table ranks it below a relation it reads")),
-                Mode::Rounds => Halt::Bug(msg),
-            });
-        }
-        let vals: Box<[Term]> = args[k..].into();
-        let me = self.lat.sub_given(&ck, &vals);
-        if me.1 {
-            self.charge_row(Some(rid), true)?;
-        }
-        let me = me.0;
-        if let Some(id) = self.store.get_any(rel, persp, args) {
-            if self.store.alive(id) {
-                return Ok(Some(ck));
-            }
-            if self.lat.pass.superseded.contains(&id) {
-                return Ok(None);
-            }
-        }
-        match self.sub_dom(&ck, (me, args), (me, args))? {
-            DomV::Yes(_) => {
-                let f = self.sub_fact(rel, persp, args);
-                self.lat.sub_conflict(&mut self.h, &ck, "dominance_cycle", vec![f]);
-                return Ok(None);
-            }
-            v => self.sub_undecided(&ck, v),
-        }
-        let standing: Vec<FactId> = self.lat.pass.sub_cur.get(&ck).map(|v| v.iter().copied().filter(|f| self.store.alive(*f)).collect()).unwrap_or_default();
-        let standing: Vec<(FactId, u32, Vec<Term>)> = standing
-            .into_iter()
-            .map(|s| {
-                let sargs = self.store.args(s).to_vec();
-                (s, self.lat.pass.sub_seen_set[&(ck.clone(), sargs[k..].into())], sargs)
-            })
-            .collect();
-        for (_, si, sargs) in &standing {
-            let (si, sargs) = (*si, sargs.clone());
-            if brk!("dominance_keep_dominated" => false; matches!(self.sub_dom(&ck, (me, args), (si, &sargs))?, DomV::Yes(_))) {
-                self.lat.pass.sub_beaten.entry((ck.clone(), vals.clone())).or_insert_with(|| sargs[k..].into());
-                return Ok(None);
-            }
-        }
-        for (s, si, sargs) in standing {
-            if matches!(self.sub_dom(&ck, (si, &sargs), (me, args))?, DomV::Yes(_)) {
-                self.lat.pass.sub_beaten.entry((ck.clone(), sargs[k..].into())).or_insert_with(|| vals.clone());
-                brk!("dominance_no_retire" => (); self.supersede(s, &ck));
-                self.lat.pass.improved.push(s);
-                self.lat.pass.improvements += 1;
-            }
-        }
-        let store = &self.store;
-        if let Some(front) = self.lat.pass.sub_cur.get_mut(&ck) {
-            front.retain(|f| store.alive(*f));
-        }
-        Ok(Some(ck))
-    }
-
-    /// `dominated` over two values of one cell, each with its place in
-    /// `sub_seen`: asked once an evaluation, the answer kept for the close.
-    fn sub_dom(&mut self, ck: &LatKey, lo: (u32, &[Term]), hi: (u32, &[Term])) -> Result<DomV, Halt> {
-        if let Some(v) = self.lat.pass.sub_memo.get(ck).and_then(|m| m.get(&(lo.0, hi.0))) {
-            return Ok(v.clone());
-        }
-        let v = self.dominated(ck.0, lo.1, hi.1)?;
-        match self.lat.pass.sub_memo.get_mut(ck) {
-            Some(m) => {
-                m.insert((lo.0, hi.0), v.clone());
-            }
-            None => {
-                self.lat.pass.sub_memo.insert(ck.clone(), HashMap::from([((lo.0, hi.0), v.clone())]));
-            }
-        }
-        Ok(v)
-    }
-
-    /// A value a better one replaced: no answer and no `derived_by` row, its
-    /// firings kept as the cell's history (`lat.pass.superseded`).
-    fn supersede(&mut self, old: FactId, ck: &LatKey) {
-        if !self.prov.no_provenance {
-            let mut rules: Vec<Sym> = self.store.firing_rules(old);
-            rules.sort();
-            rules.dedup();
-            for r in rules {
-                self.prov.retire_derived_by(&mut self.h, &mut self.store, &self.v, old, r);
-            }
-        }
-        self.store.retire_keeping_firings(old);
-        self.lat.pass.superseded.insert(old);
-        self.lat.pass.history.entry(ck.clone()).or_default().push(old);
-    }
-
-    fn drop_live(&mut self, f: FactId) {
-        self.prov.retire_fact(&mut self.h, &mut self.store, &self.v, f);
-        self.lat.pass.dropped.push(f);
-    }
-
-    /// NO VALUE FOR THIS CELL THIS TICK: its fact is withdrawn, with the
-    /// values it held before, and `hole($lattice(Rel, Persp, Tick, Key),
-    /// Reason)` says why. Its lattice is closing or cut, so nothing
-    /// contributes to it again.
-    fn hole_lattice_cell(&mut self, ck: LatKey, reason: Sym) -> Term {
-        let (rel, persp, key) = ck.clone();
-        let value = self.lat.pass.cur.get(&ck).copied().filter(|f| self.store.alive(*f)).map(|f| *self.store.args(f).last().unwrap());
-        if let Some(f) = self.lat.pass.cur.remove(&ck) {
-            if self.store.alive(f) {
-                self.drop_live(f);
-            }
-        }
-        // a subsumptive cell with no known front has none of its values
-        for f in self.lat.pass.sub_cur.remove(&ck).unwrap_or_default() {
-            if self.store.alive(f) {
-                self.drop_live(f);
-            }
-        }
-        self.lat.withdraw_history(&mut self.store, &ck);
-        self.withdraw_contributions(&ck);
-        let kl = self.h.list(&key);
-        let tick = Term::int(self.store.tick as i64);
-        let marker = self.h.mkf(self.v.s_lattice, &[Term::atom(rel), Term::atom(persp), tick, kl]);
-        if reason == self.v.widened_reason {
-            if let Some(val) = value {
-                let steps = self.lat.pass.widened.get(&ck).cloned().unwrap_or_default();
-                self.lat.pass.widened_x.insert(ck.clone(), val);
-                let (shown, narrowed) = match self.lat.narrow_out.get(&ck) {
-                    Some((_, to, ns)) => ((*to), ns.clone()),
-                    None => (val, Vec::new()),
-                };
-                self.lat.pass.widened_marks.insert(marker, (shown, steps, narrowed));
-            }
-        }
-        if let Some(ps) = self.lat.pass.sub_parties.remove(&ck) {
-            self.lat.pass.conflict_marks.insert(marker, ps);
-        }
-        self.cell_hole(marker, reason);
-        self.lattice_hole_edges(Node::Unk(Unknown::Cell(ck)), marker, reason);
-        marker
-    }
-
-    /// A join cell with no value has no Cover: its contributions go with it.
-    fn withdraw_contributions(&mut self, ck: &LatKey) {
-        for c in self.lat.pass.join_contribs.remove(ck).unwrap_or_default() {
-            if self.store.alive(c) {
-                self.prov.retire_fact(&mut self.h, &mut self.store, &self.v, c);
-            }
-        }
-    }
-
-    /// Every cell of a relation at once, when the key a failure belongs to
-    /// is not known: `hole($lattice(Rel), Reason)`.
-    fn hole_lattice_rel(&mut self, rel: Sym, reason: Sym) {
-        if self.lat.pass.holed_rel.insert(rel) {
-            for f in self.store.rel_all(&self.h, rel) {
-                self.drop_live(f);
-            }
-            self.lat.pass.cur.retain(|k, _| k.0 != rel);
-            self.lat.pass.sub_cur.retain(|k, _| k.0 != rel);
-            let cells: Vec<LatKey> = self.lat.pass.history.keys().filter(|k| k.0 == rel).cloned().collect();
-            for ck in cells {
-                self.lat.withdraw_history(&mut self.store, &ck);
-            }
-            let cells: Vec<LatKey> = self.lat.pass.join_contribs.keys().filter(|k| k.0 == rel).cloned().collect();
-            for ck in cells {
-                self.withdraw_contributions(&ck);
-            }
-        }
-        let marker = self.h.mkf(self.v.s_lattice, &[Term::atom(rel)]);
-        self.cell_hole(marker, reason);
-        self.lattice_hole_edges(Node::Unk(Unknown::Rel(rel)), marker, reason);
-    }
-
-    /// A lattice's hole and what it leaves unknown rest on each other: a
-    /// fault is the unknown's root, and a withdrawal rests on whatever
-    /// reached the cell.
-    fn lattice_hole_edges(&mut self, u: Node, marker: Term, reason: Sym) {
-        self.shrug.unk_edges.push((u.clone(), Node::Hole(marker)));
-        if self.h.name(reason) == "support_withdrawn" {
-            self.shrug.unk_edges.push((Node::Hole(marker), u));
-        }
     }
 
     /// A builtin failed for an error in a rule a lattice decides
@@ -9041,10 +5549,7 @@ impl Eval {
     fn lattice_fault(&mut self, rule_id: Option<Sym>, s: &Subst, prems: &[PremRef]) -> Result<(), Halt> {
         let Some(rid) = rule_id else { return Ok(()) };
         let Some(r) = self.rule_of(rid) else { return Ok(()) };
-        let Some(close) = r.lat_close else { return Ok(()) };
-        let reason = self.last_fault.unwrap_or(self.v.arith_type_reason);
-        let what = self.conclusion_unknown(&r, s);
-        self.lat.pass.pending.push(LatFault { close, what, rule: Some(rid), reason, facts: fact_prems(prems) });
+        let _ = (r, s, prems);
         Ok(())
     }
 
@@ -9095,471 +5600,6 @@ impl Eval {
         })
     }
 
-    /// AFTER A FIXPOINT. A fact that read a value since improved on must also
-    /// fire from the value that replaced it — a consumer monotone in it fired
-    /// again on it — or the program was not monotone: a defect, unless the
-    /// budget cut the evaluation first (`cut`). The firing that read the old
-    /// value stays until the close decides it (`settle_stale`).
-    ///
-    /// Then every withdrawal (a hole) is carried to what rested on it: a
-    /// firing that cites a withdrawn fact is removed, and a fact left with no
-    /// firing, or with none that is well-founded, is withdrawn in turn; a
-    /// lattice cell so withdrawn is a hole, `support_withdrawn`.
-    fn lattice_settle(&mut self, cut: bool) -> Result<(), Halt> {
-        if self.lat.pass.improved.is_empty() && self.lat.pass.dropped.is_empty() {
-            self.store.sweep();
-            return Ok(());
-        }
-        let improved: HashSet<FactId> = std::mem::take(&mut self.lat.pass.improved).into_iter().collect();
-        if !cut {
-            self.sub_withdraw(&improved)?;
-        }
-        for x in self.store.citers_of(&improved) {
-            if !self.store.alive(x) || self.store.rec(x).base() {
-                continue;
-            }
-            let xrel = self.store.rec(x).rel;
-            // a join cell's fact cites the value it replaced: its history,
-            // which its Cover replaces at the close
-            if self.lat.algebra(xrel).join.is_some() {
-                continue;
-            }
-            // A CONTRIBUTION READ FROM A VALUE SINCE WIDENED is history: the
-            // rule, monotone in it, fired again on the value that replaced
-            // it and contributed at least as much at the same key.
-            if let Some(l) = self.lat.algebra(xrel).join_of {
-                if !cut && !self.store.fired_without(x, &self.lat.pass.superseded) && !self.join_refired(l, x)? {
-                    if let Some(msg) = self.sub_nonmonotone(x) {
-                        return Err(Halt::Strat(msg, String::new()));
-                    }
-                    return Err(Halt::Bug(format!(
-                        "{} was contributed from a value since widened, and nothing at least as large was contributed from the value that replaced it: a consumer was not monotone",
-                        self.store.key(&self.h, x)
-                    )));
-                }
-                self.lat.pass.stale.insert(x);
-                continue;
-            }
-            // unless the rule's firing on the value that replaced it faulted,
-            // from facts that stand: what it would conclude there is unknown,
-            // and the close carries that unknown to x's relation (`poison`)
-            if !cut && !self.store.fired_without(x, &self.lat.pass.superseded) && !self.lat.faulted_refire(&self.store, x) {
-                if let Some(msg) = self.sub_nonmonotone(x) {
-                    return Err(Halt::Strat(msg, String::new()));
-                }
-                return Err(Halt::Bug(format!(
-                    "{} lost every firing when a lattice cell improved: a consumer was not monotone",
-                    self.store.key(&self.h, x)
-                )));
-            }
-            self.lat.pass.stale.insert(x);
-        }
-        let withdrawn = self.h.intern("support_withdrawn");
-        let mut dropped: HashSet<FactId> = std::mem::take(&mut self.lat.pass.dropped).into_iter().collect();
-        while !dropped.is_empty() {
-            let mut left: Vec<FactId> = Vec::new();
-            let mut gone: Vec<FactId> = Vec::new();
-            let mut lost: HashMap<FactId, (Vec<Sym>, FactId)> = HashMap::new();
-            for (f, rules, any, cited) in self.store.drop_firings_citing(&dropped) {
-                self.forget_rules(f, &rules);
-                if any {
-                    left.push(f);
-                } else {
-                    gone.push(f);
-                }
-                lost.insert(f, (rules, cited));
-            }
-            let roots: Vec<FactId> = left
-                .into_iter()
-                .filter(|f| (self.store.alive(*f) || self.lat.pass.superseded.contains(f)) && !self.store.rec(*f).base())
-                .collect();
-            if !roots.is_empty() {
-                let mut memo: Heights = Heights::default();
-                let _ = self.store.heights(&roots, &mut memo);
-                gone.extend(roots.into_iter().filter(|f| !memo.contains_key(f)));
-            }
-            gone.sort_unstable();
-            for f in gone {
-                let mut src = None;
-                if self.store.alive(f) && !self.store.rec(f).base() {
-                    let (mut rules, cited) = lost.remove(&f).unwrap_or((Vec::new(), FactId::MAX));
-                    let via = (cited != FactId::MAX && !rules.is_empty()).then(|| (cited, rules[0]));
-                    src = via.map(|(g, _)| Node::Unk(self.lat.unknown_of(&self.store, g)));
-                    rules.extend(self.store.firing_rules(f));
-                    self.lat.carry.withdrawn.push((f, rules, via));
-                }
-                // the hole a withdrawn cell becomes rests on what it cited, not
-                // on whatever the carry last worked from
-                let saved = (std::mem::replace(&mut self.shrug.carry_src, src), std::mem::take(&mut self.wfs.carry_more));
-                self.withdraw(f, withdrawn);
-                (self.shrug.carry_src, self.wfs.carry_more) = saved;
-            }
-            dropped = std::mem::take(&mut self.lat.pass.dropped).into_iter().collect();
-        }
-        self.store.sweep();
-        Ok(())
-    }
-
-    /// THE CONSEQUENCES OF A DOMINATED VALUE ARE WITHDRAWN (docs/aggregates.md,
-    /// "Subsumption, as built"). A value its cell's front dominates is no
-    /// answer, and neither is what was concluded from it alone: every fact
-    /// of a relation that is no cell, inside the recursion (a read from
-    /// outside it fires only once the cell is closed), that no derivation
-    /// founds without a dominated value, is retired, and so, in turn, is what
-    /// rested on it alone. Each is known not to hold: the values it read are
-    /// known to be no answers, so this is no hole and no shrug. The firings
-    /// that cited it go. A cell's value that rested on it alone is a consumer
-    /// not monotone in the dominance: refused, as `sub_nonmonotone` refuses
-    /// one that read the dominated value itself.
-    fn sub_withdraw(&mut self, improved: &HashSet<FactId>) -> Result<(), Halt> {
-        let dominated: HashSet<FactId> = improved.iter().copied().filter(|f| self.lat.algebra(self.store.rec(*f).rel).sub.is_some()).collect();
-        if dominated.is_empty() {
-            return Ok(());
-        }
-        // what rests on them, through every relation of the recursion
-        let mut region: Vec<FactId> = Vec::new();
-        let mut in_region: HashSet<FactId> = HashSet::new();
-        let mut frontier = dominated;
-        while !frontier.is_empty() {
-            let mut next: HashSet<FactId> = HashSet::new();
-            for y in self.store.citers_of(&frontier) {
-                if !self.store.alive(y) || self.store.rec(y).base() {
-                    continue;
-                }
-                if in_region.insert(y) {
-                    region.push(y);
-                    next.insert(y);
-                }
-            }
-            frontier = next;
-        }
-        if region.is_empty() {
-            return Ok(());
-        }
-        region.sort_unstable();
-        // FOUNDED: a cell's value by any firing, a dominated value it was
-        // reached through being its history, as a lattice's is; a fact of no
-        // cell by a firing that cites no dominated value, or whose rule
-        // concluded it again with a value that dominates each dominated one
-        // in its place: a consumer monotone in the dominance, so that value
-        // is its history too, as a cell's own is
-        let stale: HashSet<FactId> = self.lat.pass.superseded.iter().copied().filter(|f| self.lat.algebra(self.store.rec(*f).rel).sub.is_some()).collect();
-        let cells: HashSet<Sym> = self.lat.algebras.iter().filter(|(_, a)| a.cell.is_some() || a.join_of.is_some()).map(|(r, _)| *r).collect();
-        let mut ups: HashMap<FactId, HashSet<FactId>> = HashMap::new();
-        for &y in &region {
-            for (_, _, ps) in self.store.firings(y) {
-                for p in ps {
-                    if let Prem::Fact(g) = p.kind() {
-                        if stale.contains(&g) && !ups.contains_key(&g) {
-                            let d = self.sub_dominators(g);
-                            ups.insert(g, d);
-                        }
-                    }
-                }
-            }
-        }
-        let store = &self.store;
-        let refired = |head: FactId, rule: Sym, ps: &[PremRef]| {
-            store.firings(head).iter().any(|(r, _, qs)| {
-                *r == rule
-                    && qs.len() == ps.len()
-                    && ps.iter().zip(qs).all(|(p, q)| match (p.kind(), q.kind()) {
-                        (Prem::Fact(g), Prem::Fact(h)) if stale.contains(&g) => ups.get(&g).is_some_and(|u| u.contains(&h)),
-                        _ => true,
-                    })
-            })
-        };
-        let mut memo: Heights = Heights::default();
-        let _ = store.heights_where_head(&region, &mut memo, &|head, rule, ps| {
-            !cells.contains(&store.rec(head).rel)
-                && ps.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if stale.contains(&g)))
-                && !refired(head, rule, ps)
-        });
-        let unfounded: Vec<FactId> = region.iter().copied().filter(|f| !memo.contains_key(f)).collect();
-        if unfounded.is_empty() {
-            return Ok(());
-        }
-        if let Some(y) = unfounded.iter().copied().find(|f| cells.contains(&self.store.rec(*f).rel)) {
-            return Err(Halt::reject(format!("{} rests only on what a dominated value concluded: a consumer inside the recursion is not \
-                     monotone in the dominance (docs/aggregates.md, \"Subsumption, as built\")",
-                    self.store.key(&self.h, y)
-                )));
-        }
-        let gone: HashSet<FactId> = unfounded.iter().copied().collect();
-        for x in &unfounded {
-            self.prov.retire_fact(&mut self.h, &mut self.store, &self.v, *x);
-        }
-        self.lat.pass.sub_gone.extend(gone.iter().copied());
-        for y in self.store.citers_of(&gone) {
-            if gone.contains(&y) || self.store.rec(y).base() {
-                continue;
-            }
-            let rules = self.store.drop_firings_of_citing(y, &gone);
-            if self.store.alive(y) {
-                self.forget_rules(y, &rules);
-            }
-        }
-        Ok(())
-    }
-
-    /// The values that dominated `g`, a value of a subsumptive cell: what
-    /// beat it, what beat that, and so on.
-    fn sub_dominators(&self, g: FactId) -> HashSet<FactId> {
-        let rec = self.store.rec(g);
-        let args = self.store.args(g);
-        let k = self.lat.sub(rec.rel).keylen;
-        let ck: LatKey = (rec.rel, rec.persp, args[..k].into());
-        let mut v: Box<[Term]> = args[k..].into();
-        let mut seen: HashSet<Box<[Term]>> = HashSet::from([v.clone()]);
-        let mut out = HashSet::new();
-        while let Some(w) = self.lat.pass.sub_beaten.get(&(ck.clone(), v)) {
-            if !seen.insert(w.clone()) {
-                break;
-            }
-            if let Some(h) = self.store.get_any(rec.rel, rec.persp, &Self::sub_args(&ck, w)) {
-                out.insert(h);
-            }
-            v = w.clone();
-        }
-        out
-    }
-
-    /// A CONSUMER NOT MONOTONE IN A DOMINANCE: `x` was concluded only from
-    /// values since dominated, and its rules concluded nothing as good from
-    /// what dominated them. The dominance is the program's own, so this is
-    /// the program's defect, found on its data: refused, naming the rule,
-    /// what it read and what dominated it. None when no dominated value is
-    /// what `x` read.
-    fn sub_nonmonotone(&mut self, x: FactId) -> Option<String> {
-        for (rule, _, prems) in self.store.firings(x) {
-            for p in prems {
-                let Prem::Fact(g) = p.kind() else { continue };
-                let rec = self.store.rec(g);
-                if !self.lat.pass.superseded.contains(&g) || self.lat.algebra(rec.rel).sub.is_none() {
-                    continue;
-                }
-                let args = self.store.args(g).to_vec();
-                let k = self.lat.sub(rec.rel).keylen;
-                let ck: LatKey = (rec.rel, rec.persp, args[..k].into());
-                let by = self.lat.pass.sub_beaten.get(&(ck.clone(), args[k..].into())).map(|v| fact_key(&self.h, rec.rel, rec.persp, &Self::sub_args(&ck, v)));
-                return Some(format!(
-                    "program rejected: rule {} is not monotone in the dominance of {}: it concluded {} from {}, which {} dominates, \
-                     and nothing its rules concluded from what dominates it is {} or dominates it (docs/aggregates.md, \"Subsumption, as built\")",
-                    self.h.name(rule),
-                    self.h.name(rec.rel),
-                    self.store.key(&self.h, x),
-                    self.store.key(&self.h, g),
-                    by.unwrap_or_else(|| "a value given later".to_string()),
-                    self.store.key(&self.h, x),
-                ));
-            }
-        }
-        None
-    }
-
-    /// Withdraw a fact whose support is gone: a live one is retired (a
-    /// lattice cell's is a hole), a superseded value leaves the history.
-    fn withdraw(&mut self, f: FactId, reason: Sym) {
-        if self.lat.pass.superseded.remove(&f) {
-            self.store.drop_firings(f);
-            self.lat.pass.dropped.push(f);
-            return;
-        }
-        if !self.store.alive(f) || self.store.rec(f).base() {
-            return;
-        }
-        let rec = self.store.rec(f);
-        let args = self.store.args(f).to_vec();
-        if let Some(k) = self.lat.algebra(rec.rel).keylen(args.len()) {
-            let ck: LatKey = (rec.rel, rec.persp, args[..k].into());
-            // a member of an antichain withdrawn: what it dominated may be the
-            // front, so the whole cell is not known
-            if self.lat.pass.cur.get(&ck) == Some(&f) || self.lat.pass.sub_cur.get(&ck).is_some_and(|v| v.contains(&f)) {
-                self.hole_lattice_cell(ck, reason);
-                return;
-            }
-        }
-        self.drop_live(f);
-    }
-
-    /// The `derived_by` rows of the rules that no longer fire `f`.
-    fn forget_rules(&mut self, f: FactId, rules: &[Sym]) {
-        let mut seen: Vec<Sym> = Vec::new();
-        for r in rules {
-            if seen.contains(r) {
-                continue;
-            }
-            seen.push(*r);
-            if !self.store.fired_by(f, *r) {
-                self.prov.retire_derived_by(&mut self.h, &mut self.store, &self.v, f, *r);
-            }
-        }
-    }
-
-    /// Close every lattice relation settled below level `lv`: its faults are
-    /// decided, the firings that read superseded values settled, its Best
-    /// pruned of self-support and, when a rule reads them, its members
-    /// written as facts and propagated.
-    fn close_lattices_below(&mut self, lv: i64) -> Result<(), Halt> {
-        if !self.lat.has_cells() {
-            return Ok(());
-        }
-        let mut due: Vec<Sym> = self
-            .lat.cell_rels()
-            .filter(|p| !self.lat.pass.closed.contains(p))
-            .filter(|p| match self.round_of.get(p) {
-                Some(r) => (*r as i64) < lv,
-                None => lv == i64::MAX,
-            })
-            .collect();
-        if due.is_empty() {
-            return Ok(());
-        }
-        due.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        self.narrow_gathered(&due)?;
-        self.sub_check(&due)?;
-        self.apply_lattice_holes(&due)?;
-        self.join_covers(&due)?;
-        self.settle_stale(&due);
-        self.join_gc(&due);
-        let mut front = Front::default();
-        for p in due {
-            self.lat.pass.closed.insert(p);
-            self.close_lattice(p, &mut front)?;
-        }
-        merge_front(&mut front, std::mem::take(&mut self.cur_front));
-        if !front.keys.is_empty() {
-            self.propagate(front)?;
-            self.lattice_settle(false)?;
-        }
-        self.poison_readers(&[])
-    }
-
-    /// THE FAULTS OF A CLOSING LATTICE. Each is applied where every fact the
-    /// failed derivation read still stands — a failure on a value since
-    /// improved on says nothing about the cell — and all of them are judged
-    /// against the lattice as it closed, before any is applied, so which
-    /// arrived first decides nothing. A cell holed is withdrawn, and so, in
-    /// turn, is whatever rested on it alone (`lattice_settle`). What the cell
-    /// would have contributed further is absent, as a holed body cell's row
-    /// is; the hole says where.
-    fn apply_lattice_holes(&mut self, rels: &[Sym]) -> Result<(), Halt> {
-        self.apply_lattice_holes_at(rels, false)
-    }
-
-    /// `apply_lattice_holes`, at a wall (`cut`) or at a close.
-    fn apply_lattice_holes_at(&mut self, rels: &[Sym], cut: bool) -> Result<(), Halt> {
-        let pending = std::mem::take(&mut self.lat.pass.pending);
-        let (mine, rest): (Vec<_>, Vec<_>) = pending.into_iter().partition(|x| rels.contains(&x.close));
-        self.lat.pass.pending = rest;
-        let seeds = {
-            let standing: Vec<LatFault> = mine.into_iter().filter(|x| x.facts.iter().all(|f| self.store.alive(*f))).collect();
-            self.apply_faults(standing)
-        };
-        self.poison(seeds, rels, cut)
-    }
-
-    /// Apply faults: the cells they hole are withdrawn, the rule holes
-    /// written. Returns what they left unknown, for `poison`.
-    fn apply_faults(&mut self, faults: Vec<LatFault>) -> Vec<Unknown> {
-        // A cell a fault holes has no value to enclose: the fault is its
-        // reason, and a widening of it is no hole of its own.
-        let widened = self.v.widened_reason;
-        let faulted: Vec<Unknown> = faults.iter().filter(|x| x.reason != widened).filter_map(|x| x.what.clone()).collect();
-        let faults: Vec<LatFault> = faults.into_iter().filter(|x| {
-                x.reason != widened
-                    || !faulted.iter().any(|u| match (u, &x.what) {
-                        (Unknown::Cell(a), Some(Unknown::Cell(b))) => a == b,
-                        (Unknown::Rel(p), Some(w)) => *p == w.rel(),
-                        _ => false,
-                    })
-            }).collect();
-        let mut seeds = Vec::new();
-        for x in faults {
-            match &x.what {
-                Some(Unknown::Cell(ck)) => {
-                    self.hole_lattice_cell(ck.clone(), x.reason);
-                }
-                Some(Unknown::Rel(p)) if self.lat.is_cell(*p) => self.hole_lattice_rel(*p, x.reason),
-                _ => {}
-            }
-            if let Some(r) = x.rule {
-                self.arith_hole(r, x.reason);
-            }
-            seeds.extend(x.what);
-        }
-        seeds
-    }
-
-    /// WHAT A HOLE REACHES IS UNKNOWN TOO (docs/aggregates.md, "Holes"). From
-    /// each thing a fault left unknown, every active rule that reads it is
-    /// solved with it in place — an unknown cell's value decides no
-    /// comparison and no sum, so each passes — and what the rule concludes
-    /// is unknown in turn: a cell of a closing lattice is withdrawn as
-    /// `support_withdrawn`, a cell of a lattice that closes later waits for
-    /// its close as a fault, and a tuple of another relation that does not
-    /// hold otherwise is absent, with its rule holed. So is what a negation
-    /// or a body aggregate could not decide (`lat.carry.undecided`). The
-    /// withdrawals are carried to what rested on them (`lattice_settle`) and
-    /// what that withdraws is unknown in turn, until nothing moves. It is a
-    /// closure over sets, so the order anything arrived in decides nothing.
-    fn poison(&mut self, seeds: Vec<Unknown>, closing: &[Sym], cut: bool) -> Result<(), Halt> {
-        self.poison_with(seeds, &[], closing, cut)
-    }
-
-    /// RULES FIRED AFTER A HOLE (`readers`, a stratum just activated: a rule
-    /// reading a lattice from outside its recursion, or what a hole left
-    /// unknown in a lower stratum) are solved against every unknown already
-    /// carried, as a rule inside the recursion is at the close; and what
-    /// their negations and aggregates could not decide is carried on.
-    fn poison_readers(&mut self, readers: &[Rc<ERule>]) -> Result<(), Halt> {
-        if self.lat.carry.undecided.is_empty() && (readers.is_empty() || self.lat.carry.spread.is_empty()) {
-            return Ok(());
-        }
-        self.carrying(|e| {
-            e.poison_with(Vec::new(), readers, &[], false)?;
-            e.drain_poison()
-        })
-    }
-
-    /// The holes a carry wrote are news; what a firing on them cannot decide
-    /// is carried on.
-    fn drain_poison(&mut self) -> Result<(), Halt> {
-        loop {
-            let more = std::mem::take(&mut self.cur_front);
-            if !more.keys.is_empty() {
-                self.propagate(more)?;
-                self.lattice_settle(false)?;
-            }
-            if self.lat.carry.undecided.is_empty() {
-                return Ok(());
-            }
-            self.poison_with(Vec::new(), &[], &[], false)?;
-        }
-    }
-
-    fn poison_with(&mut self, seeds: Vec<Unknown>, readers: &[Rc<ERule>], closing: &[Sym], cut: bool) -> Result<(), Halt> {
-        brk!("lattice_poison_off" => return self.lattice_settle(cut); ());
-        self.carrying(|e| {
-            e.with_walls_lifted(|e| {
-                let faults = (e.fault, e.fault_count, e.last_fault);
-                let r = e.poison_walk(seeds, readers, closing, cut);
-                (e.fault, e.fault_count, e.last_fault) = faults;
-                r
-            })
-        })
-    }
-
-    /// `f`, a carry of unknowns: a wall that falls inside it leaves what it
-    /// would have reached not known (`carry_broken`).
-    fn carrying<T>(&mut self, f: impl FnOnce(&mut Eval) -> Result<T, Halt>) -> Result<T, Halt> {
-        let r = f(self);
-        if r.is_err() {
-            self.wfs.carry_broken = true;
-        }
-        r
-    }
-
     /// One solution the carry extends, `width` more it holds: charged against
     /// the evaluation's walls, which the closes do not lift for it.
     fn carry_charge(&mut self, width: usize) -> Result<(), Halt> {
@@ -9579,16 +5619,6 @@ impl Eval {
             return Err(Halt::Budget("space_exhausted", None));
         }
         Ok(())
-    }
-
-    /// `f` with the walls lifted: what the closes and a wall's cut do once
-    /// the evaluation is decided must finish.
-    fn with_walls_lifted<T>(&mut self, f: impl FnOnce(&mut Eval) -> T) -> T {
-        let walls = (self.budget, self.space);
-        (self.budget, self.space) = (i64::MAX, i64::MAX);
-        let r = f(self);
-        (self.budget, self.space) = walls;
-        r
     }
 
     fn note_unknown(&mut self, u: Unknown, via: Option<(Unknown, Sym)>) -> bool {
@@ -9628,116 +5658,9 @@ impl Eval {
         true
     }
 
-    fn poison_walk(&mut self, seeds: Vec<Unknown>, readers: &[Rc<ERule>], closing: &[Sym], cut: bool) -> Result<(), Halt> {
-        let withdrawn = self.h.intern("support_withdrawn");
-        let mut level: Vec<Unknown> = Vec::new();
-        for u in seeds {
-            self.note_unknown(u.clone(), None);
-            if self.lat.carry.spread.insert(u.clone()) {
-                level.push(u);
-            }
-        }
-        self.take_metas(&mut level);
-        let mut reached: Vec<(Unknown, Unknown, Sym)> = Vec::new();
-        if !readers.is_empty() {
-            let mut old: Vec<(String, Unknown)> =
-                self.lat.carry.spread.iter().filter(|u| !level.contains(u)).map(|u| (self.unknown_text(u), u.clone())).collect();
-            old.sort_by(|a, b| cmp_js(&a.0, &b.0));
-            for (_, u) in old {
-                self.shrug.carry_src = Some(Node::Unk(u.clone()));
-                for (v, rule, from) in self.reached_from(&u, Some(readers))? {
-                    reached.push((v, from, rule));
-                }
-            }
-        }
-        for (rid, i, s, us) in std::mem::take(&mut self.lat.carry.undecided) {
-            let Some(r) = self.rule_of(rid) else { continue };
-            // the rest of the body once, for every unknown that leaves it undecided
-            self.shrug.carry_src = Some(Node::Unk(us[0].clone()));
-            let sols = self.poison_solve(&r, i, s)?;
-            for u in us.iter() {
-                self.shrug.carry_src = Some(Node::Unk(u.clone()));
-                let plain = self.lat.carry.plain.contains(u);
-                // A NEGATION A PLAIN HOLE LEFT UNDECIDED holes its rule wherever
-                // what it would conclude does not hold another way: it is where
-                // what the hole left out would have decided an answer.
-                let neg = plain && matches!(r.plan[i], BodyElem::Neg(_));
-                for s2 in &sols {
-                    if let Some(v) = self.reached_conclusion(&r, s2, plain) {
-                        if neg && !self.unknown_holds(&v) {
-                            self.arith_hole(rid, withdrawn);
-                        }
-                        reached.push((v, u.clone(), rid));
-                    }
-                }
-            }
-        }
-        for (v, u, rule) in reached {
-            self.shrug.carry_src = Some(Node::Unk(u.clone()));
-            if self.carry(&v, &u, rule, withdrawn, closing) {
-                level.push(v);
-            }
-        }
-        self.take_metas(&mut level);
-        loop {
-            while !level.is_empty() {
-                let mut keyed: Vec<(String, Unknown)> = level.drain(..).map(|u| (self.unknown_text(&u), u)).collect();
-                keyed.sort_by(|a, b| cmp_js(&a.0, &b.0));
-                for (_, u) in keyed {
-                    self.shrug.carry_src = Some(Node::Unk(u.clone()));
-                    for (v, rule, from) in self.reached_from(&u, None)? {
-                        self.shrug.carry_src = Some(Node::Unk(from.clone()));
-                        if self.carry(&v, &from, rule, withdrawn, closing) {
-                            level.push(v);
-                        }
-                    }
-                    self.shrug.carry_src = Some(Node::Unk(u.clone()));
-                }
-                self.take_metas(&mut level);
-            }
-            self.lattice_settle(cut)?;
-            let mut gone = std::mem::take(&mut self.lat.carry.withdrawn);
-            gone.sort_unstable_by_key(|g| g.0);
-            for (f, rules, cited) in gone {
-                let u = self.lat.unknown_of(&self.store, f);
-                let via = cited.map(|(g, r)| (self.lat.unknown_of(&self.store, g), r));
-                if let Some((g, _)) = &via {
-                    self.shrug.unk_edges.push((Node::Unk(u.clone()), Node::Unk(g.clone())));
-                    self.shrug.carry_src = Some(Node::Unk(g.clone()));
-                } else {
-                    self.shrug.carry_src = None;
-                }
-                self.note_unknown(u.clone(), via);
-                if matches!(u, Unknown::Tuple(..)) {
-                    let rule = match self.lat.carry.unknown.get(&u) {
-                        Some(Some((_, r))) => Some(*r),
-                        _ => rules.first().copied(),
-                    };
-                    if let Some(r) = rule {
-                        self.arith_hole(r, withdrawn);
-                    }
-                }
-                let deplained = self.lat.carry.plain.remove(&u);
-                if self.lat.carry.spread.insert(u.clone()) || deplained {
-                    level.push(u);
-                }
-            }
-            self.take_metas(&mut level);
-            if level.is_empty() {
-                self.shrug.carry_src = None;
-                return Ok(());
-            }
-        }
-    }
-
     /// The rule with id `id`.
     fn rule_of(&self, id: Sym) -> Option<Rc<ERule>> {
         self.rule_at.get(&id).map(|i| self.rules[*i].clone())
-    }
-
-    /// Does the tuple `u` names hold for certain, as a fact that stands?
-    fn unknown_holds(&self, u: &Unknown) -> bool {
-        matches!(u, Unknown::Tuple(rel, persp, args) if self.store.get(*rel, *persp, args).is_some_and(|f| self.store.alive(f)) || self.vrow_holds(*rel, *persp, args))
     }
 
     /// The level a relation is complete after: the round (or stratum) its
@@ -9748,198 +5671,6 @@ impl Eval {
         let whole = |rel: Sym| self.lat.is_cell(rel) || self.lat.algebra(rel).sub.is_some() || self.lat.subs().any(|(_, x)| x.reads.contains(&rel));
         let books = Books::of(&self.rules, &mut self.h, &self.v, &whole);
         self.books = books;
-    }
-
-    /// The level a fact is complete after: its relation's in its book.
-    pub fn fact_level(&self, rel: Sym, persp: Sym) -> i64 {
-        self.rel_level(self.books.fact(rel, persp))
-    }
-
-    pub fn rel_level(&self, rel: Sym) -> i64 {
-        match self.round_of.get(&rel) {
-            Some(r) => *r as i64,
-            None if self.derived_rels.contains(&rel) => i64::MAX,
-            None => 0,
-        }
-    }
-
-    /// The level after which every solution of `r` is known: its head's, or
-    /// the end of the evaluation for a conclusion `@next`.
-    fn rule_level(&self, r: &ERule) -> i64 {
-        if r.clause.head.temporal == Temporal::Next {
-            i64::MAX
-        } else {
-            self.rel_level(self.books.head(&r.clause.head))
-        }
-    }
-
-    /// RULES CLOSE, AND ONLY THEN DOES A PLAIN UNKNOWN REACH THEM. Before
-    /// level `lv` fires, every rule of a lower level has all its solutions,
-    /// so each one closing now is solved against every unknown carried so
-    /// far, and a plain unknown carried later reaches it at once. A rule
-    /// still open could yet conclude, another way, the tuple an unknown would
-    /// reach through it; solved only once it has closed, what a plain hole
-    /// leaves unknown is a function of the program, not of the order the
-    /// rules fired in, and the TypeScript engine computes the same set.
-    fn close_plain_rules(&mut self, lv: i64) -> Result<(), Halt> {
-        let fresh: Vec<Rc<ERule>> = self
-            .rules
-            .iter()
-            .filter(|r| r.safe && !self.lat.carry.plain_closed.contains(&r.id) && (lv == i64::MAX || self.rule_level(r) < lv))
-            .cloned()
-            .collect();
-        for r in &fresh {
-            self.lat.carry.plain_closed.insert(r.id);
-        }
-        self.poison_readers(&fresh)
-    }
-
-    /// Record what an unknown conclusion withdraws; true if it is to be
-    /// carried further now.
-    fn mark_unknown(&mut self, u: &Unknown, rule: Sym, reason: Sym, closing: &[Sym]) -> bool {
-        match u {
-            Unknown::Cell(ck) if closing.contains(&ck.0) => {
-                self.hole_lattice_cell(ck.clone(), reason);
-                true
-            }
-            Unknown::Rel(p) if closing.contains(p) => {
-                self.hole_lattice_rel(*p, reason);
-                true
-            }
-            Unknown::Cell(_) | Unknown::Rel(_) if self.lat.is_cell(u.rel()) => {
-                // a lattice still evaluating: its close applies it, and carries it on
-                self.lat.pass.pending.push(LatFault { close: u.rel(), what: Some(u.clone()), rule: None, reason, facts: Vec::new() });
-                false
-            }
-            Unknown::Tuple(..) if self.unknown_holds(u) => false,
-            _ => {
-                self.arith_hole(rule, reason);
-                true
-            }
-        }
-    }
-
-    /// Every conclusion a rule draws with `u` in place of one of its
-    /// premises, and the rule: the rules `only`, or every active one. A
-    /// threshold reading `u` is such a premise too (it is monotone: a
-    /// quorum reached without `u` stands). A negation or a body aggregate is
-    /// not: it fires once what it reads is closed, and what a hole leaves
-    /// unknown is known by then, so its firing does not decide it
-    /// (`lat.carry.undecided`). An active one reading `u` is a stratum this
-    /// evaluation got wrong.
-    fn reached_from(&mut self, u: &Unknown, only: Option<&[Rc<ERule>]>) -> Result<Vec<(Unknown, Sym, Unknown)>, Halt> {
-        self.carry_check(0)?;
-        let rel = u.rel();
-        let plain = self.lat.carry.plain.contains(u);
-        let rules: Vec<Rc<ERule>> = only.map(|rs| rs.to_vec()).unwrap_or_else(|| self.active.clone());
-        let mut out = Vec::new();
-        for r in rules {
-            if plain && only.is_none() && !self.lat.carry.plain_closed.contains(&r.id) {
-                continue;
-            }
-            self.reached_through(&r, u, only.is_none(), &mut out)?;
-        }
-        // A RULE ANSWERED ON DEMAND fires at no level: an unknown reaches its
-        // head through a positive premise as through a bottom-up rule's, and its
-        // readers from there (a negation in it reads holes at each call)
-        if only.is_none() {
-            let open: Vec<Rc<ERule>> = self.demand.rels.iter()
-                .filter(|(rel, _)| self.demand.answers_open(*rel))
-                .flat_map(|(_, rs)| rs.iter().filter(|r| r.plan.iter().any(|b| matches!(b, BodyElem::Pos(l) if l.rel == rel))).cloned())
-                .collect();
-            for r in open {
-                let pos: Vec<usize> = (0..r.plan.len()).filter(|&i| matches!(&r.plan[i], BodyElem::Pos(l) if l.rel == rel)).collect();
-                for i in pos {
-                    let BodyElem::Pos(l) = &r.plan[i] else { continue };
-                    let Some(s0) = self.unknown_binds(l, u, &Subst::new()) else { continue };
-                    for s in self.poison_solve(&r, i, s0)? {
-                        if let Some(v) = self.reached_conclusion(&r, &s, plain) {
-                            out.push((v, r.id, u.clone()));
-                        }
-                    }
-                }
-            }
-        }
-        Ok(out)
-    }
-
-    /// `reached_from` over one rule `r`; `all`, the walk of every active rule.
-    fn reached_through(&mut self, r: &Rc<ERule>, u: &Unknown, all: bool, out: &mut Vec<(Unknown, Sym, Unknown)>) -> Result<(), Halt> {
-        let rel = u.rel();
-        let plain = self.lat.carry.plain.contains(u);
-        let only: Option<()> = (!all).then_some(());
-        {
-            for i in 0..r.plan.len() {
-                let s0 = match &r.plan[i] {
-                    BodyElem::Pos(l) if l.rel == rel => self.unknown_binds(l, u, &Subst::new()),
-                    BodyElem::Agg(a) if a.op == AggOp::AtLeast => {
-                        let lits: Vec<Lit> = a.body.iter().filter_map(|b| match b {
-                            BodyElem::Pos(l) if l.rel == rel => Some(l.clone()),
-                            _ => None,
-                        }).collect();
-                        let mut found = Vec::new();
-                        for l in lits {
-                            if let Some(s0) = self.unknown_binds(&l, u, &Subst::new()) {
-                                found.push(s0);
-                            }
-                        }
-                        let BodyElem::Agg(ag) = &r.plan[i] else { continue };
-                        let ag = ag.clone();
-                        for s0 in found {
-                            for s in self.poison_solve(r, i, s0)? {
-                                if brk!("shrug_thr_bound_off" => false; true) && self.thr_short(r.id, &ag, &s)? {
-                                    continue;
-                                }
-                                if let Some(v) = self.reached_conclusion(r, &s, plain) {
-                                    // an open group rests on every member not
-                                    // certain, whichever unknown arrived last
-                                    let also = self.thr_open_unknowns(r.id, &ag, &s)?;
-                                    for w in also.into_iter().filter(|w| w != u) {
-                                        out.push((v.clone(), r.id, w));
-                                    }
-                                    out.push((v, r.id, u.clone()));
-                                }
-                            }
-                        }
-                        continue;
-                    }
-                    BodyElem::Neg(_) if self.lat.carry.plain.contains(u) => None,
-                    // a late `unknown(A)` a strict reader could read is `meta_late`
-                    BodyElem::Neg(_) | BodyElem::Agg(_) if rel == self.v.unknown => None,
-                    // its correlations seal in the order of the data, after the carry of each layer
-                    BodyElem::Agg(a) if self.ds.elems.contains(&(r.id, a.at)) => None,
-                    b @ (BodyElem::Neg(_) | BodyElem::Agg(_)) if only.is_none() && b.lits_deep().iter().any(|l| l.rel == rel) => {
-                        return Err(Halt::Bug(format!(
-                            "rule {} fired before {} was closed: a negation or an aggregate read it while a hole could still reach it",
-                            self.h.name(r.id),
-                            self.unknown_text(u)
-                        )));
-                    }
-                    _ => None,
-                };
-                let Some(s0) = s0 else { continue };
-                for s in self.poison_solve(r, i, s0)? {
-                    if let Some(v) = self.reached_conclusion(r, &s, plain) {
-                        out.push((v, r.id, u.clone()));
-                    }
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// What `r` concludes under `s`, reached from something unknown (`plain`
-    /// when only plain holes reached it). A conclusion for the next tick is
-    /// no unknown of this one: it is not staged, its rule is holed, and it is
-    /// an unknown of the next (`stage_unknown`).
-    fn reached_conclusion(&mut self, r: &ERule, s: &Subst, plain: bool) -> Option<Unknown> {
-        if r.clause.head.temporal == Temporal::Next {
-            let withdrawn = self.h.intern("support_withdrawn");
-            self.arith_hole(r.id, withdrawn);
-            self.stage_unknown(r, s, plain);
-            return None;
-        }
-        self.conclusion_unknown(r, s)
     }
 
     /// A HOLE AT T REACHES T+1. What an unknown kept from being staged is
@@ -9956,116 +5687,6 @@ impl Eval {
             let p = self.staged_unknown.entry(u).or_insert(plain);
             *p &= plain;
         }
-    }
-
-    /// A CONCLUSION STAGED FROM WHAT WAS WITHDRAWN SINCE. A fact a lattice
-    /// withdrew after a rule `@next` read it is no support at T+1: the fact
-    /// stands on another firing that read only what stands, or it is gone
-    /// when what it read is known not to hold (a dominated value, or what one
-    /// alone concluded), or it is an unknown of T+1 as it would be had the
-    /// hole reached it before it was staged (`stage_unknown`).
-    fn settle_staged(&mut self) {
-        if !self.lat.has_cells() {
-            return;
-        }
-        let store = &self.store;
-        let dead = |ps: &[PremRef]| ps.iter().any(|p| matches!(p.kind(), Prem::Fact(f) if !store.alive(f)));
-        let mut keys: Vec<FKey> = self.staged.iter().filter(|(_, f)| dead(&f.prems)).map(|(k, _)| k.clone()).collect();
-        if keys.is_empty() {
-            return;
-        }
-        keys.sort_by_cached_key(|k| fact_key(&self.h, k.0, k.1, &k.2));
-        let withdrawn = self.h.intern("support_withdrawn");
-        for k in keys {
-            let alts = self.staged_alts.remove(&k).unwrap_or_default();
-            let store = &self.store;
-            let dead = |ps: &[PremRef]| ps.iter().any(|p| matches!(p.kind(), Prem::Fact(f) if !store.alive(f)));
-            let known_false = |ps: &[PremRef]| {
-                ps.iter().any(|p| {
-                    matches!(p.kind(), Prem::Fact(f) if self.lat.pass.sub_gone.contains(&f)
-                        || self.lat.pass.superseded.contains(&f) && self.lat.algebra(store.rec(f).rel).sub.is_some())
-                })
-            };
-            let f = &self.staged[&k];
-            let unknown = !known_false(&f.prems) || alts.iter().any(|(_, ps)| dead(ps) && !known_false(ps));
-            if let Some((rule, prems)) = alts.into_iter().find(|(_, ps)| !dead(ps)) {
-                let f = self.staged.get_mut(&k).unwrap();
-                (f.rule, f.prems) = (rule, prems);
-                continue;
-            }
-            let f = self.staged.remove(&k).unwrap();
-            if unknown {
-                self.arith_hole(f.rule, withdrawn);
-                let l = self.carried.get(&f.rel).copied().unwrap_or(f.rel);
-                let u = match self.lat.algebra(l).keylen(f.args.len()) {
-                    Some(n) => Unknown::Cell((l, f.persp, f.args[..n].into())),
-                    None => Unknown::Tuple(f.rel, f.persp, f.args.into()),
-                };
-                *self.staged_unknown.entry(u).or_insert(false) &= false;
-            }
-        }
-    }
-
-    /// The row a boundary writes for an unknown staged into tick `tick`:
-    /// `hole($next(Rel, Persp, Tick, Args), Reason)`, `$any` where the
-    /// perspective or the arguments are not known, `Args` a lattice cell's
-    /// key or a tuple's arguments; `support_withdrawn`, or `fault_left_out`
-    /// when only plain holes reached it.
-    fn next_hole(&mut self, u: &Unknown, plain: bool, tick: u32) -> [Term; 2] {
-        let any = self.h.atom("$any");
-        let (rel, persp, args) = match u {
-            Unknown::Cell((rel, p, key)) => (*rel, Term::atom(*p), self.h.list(key)),
-            Unknown::Tuple(rel, p, args) => (*rel, Term::atom(*p), self.h.list(args)),
-            Unknown::Rel(rel) => (*rel, any, any),
-        };
-        let f = self.h.intern("$next");
-        let id = self.h.mkf(f, &[Term::atom(rel), persp, Term::int(tick as i64), args]);
-        let reason = self.h.atom(if plain { "fault_left_out" } else { "support_withdrawn" });
-        [id, reason]
-    }
-
-    /// The unknowns a boundary carried into `tick`, read back from its
-    /// `$next` holes, so a snapshot reopened carries them as the evaluation
-    /// that wrote them did.
-    fn carried_unknowns(&mut self, tick: u32) -> Vec<(Unknown, bool)> {
-        let holes = self.store.rel_all(&self.h, self.v.hole);
-        if holes.is_empty() {
-            return Vec::new();
-        }
-        let next = self.h.intern("$next");
-        let below = self.h.intern("$below");
-        let any = self.h.atom("$any");
-        let plain = self.h.atom("fault_left_out");
-        let mut out = Vec::new();
-        for id in holes {
-            let a = self.store.args(id).to_vec();
-            let (TermK::Func(i), reason) = (a[0].kind(), a[1]) else { continue };
-            let fa = self.h.fargs(i).to_vec();
-            // `$below(Rel, Book, Args)`: what the world below had no answer for
-            let (rel, p, args) = if self.h.fname(i) == below && fa.len() == 3 {
-                (fa[0].as_atom(), fa[1], fa[2])
-            } else if self.h.fname(i) == next && fa.len() == 4 && fa[2].as_int() == Some(tick as i64) {
-                (fa[0].as_atom(), fa[1], fa[3])
-            } else {
-                continue;
-            };
-            let Some(rel) = rel else { continue };
-            let u = if p == any {
-                Unknown::Rel(rel)
-            } else {
-                let Some(p) = p.as_atom() else { continue };
-                let args = self.h.unlist(args);
-                if self.lat.algebra(rel).is_cell_key(args.len()) {
-                    Unknown::Cell((rel, p, args.into()))
-                } else {
-                    Unknown::Tuple(rel, p, args.into())
-                }
-            };
-            self.shrug.unk_edges.push((Node::Unk(u.clone()), Node::Hole(a[0])));
-            self.shrug.holes_now.push((a[0], reason.as_atom().unwrap_or(self.v.hole)));
-            out.push((u, reason == plain));
-        }
-        out
     }
 
     /// Something unknown a literal could read under `s`, of those carried;
@@ -10811,91 +6432,6 @@ impl Eval {
         Ok(())
     }
 
-    /// CARRY WHAT PLAIN HOLES LEFT UNKNOWN before the rules of level `lv`
-    /// fire: every conclusion of a relation closed below `lv` (one still
-    /// growing might yet hold). A conclusion that holds another way is known.
-    fn plain_flush(&mut self, lv: i64) -> Result<(), Halt> {
-        if self.lat.pass.plain_pending.is_empty() && self.lat.pass.plain_undecided.is_empty() {
-            return Ok(());
-        }
-        self.carrying(|e| e.plain_flush_at(lv))
-    }
-
-    fn plain_flush_at(&mut self, lv: i64) -> Result<(), Halt> {
-        let closed = |e: &Eval, rel: Sym| lv == i64::MAX || e.rel_level(rel) < lv;
-        let mut seeds: Vec<(Unknown, bool)> = Vec::new();
-        let mut keep: Vec<(Sym, usize, Subst, Term)> = Vec::new();
-        for (rid, i, s, marker) in std::mem::take(&mut self.lat.pass.plain_undecided) {
-            let Some(r) = self.rule_of(rid) else { continue };
-            if !closed(self, r.clause.head.rel) {
-                keep.push((rid, i, s, marker));
-                continue;
-            }
-            self.shrug.carry_src = Some(Node::Hole(marker));
-            for s2 in self.poison_solve(&r, i, s)? {
-                if let Some(v) = self.reached_conclusion(&r, &s2, true) {
-                    self.shrug.unk_edges.push((Node::Unk(v.clone()), Node::Hole(marker)));
-                    seeds.push((v, true));
-                }
-            }
-            self.shrug.carry_src = None;
-        }
-        self.lat.pass.plain_undecided = keep;
-        let (now, later): (Vec<(Unknown, bool)>, Vec<(Unknown, bool)>) =
-            std::mem::take(&mut self.lat.pass.plain_pending).into_iter().partition(|(u, _)| closed(self, u.rel()));
-        self.lat.pass.plain_pending = later;
-        seeds.extend(now);
-        let mut fresh: Vec<Unknown> = Vec::new();
-        for (u, plain) in seeds {
-            if self.lat.carry.unknown.contains_key(&u) {
-                continue;
-            }
-            match &u {
-                Unknown::Tuple(..) if self.unknown_holds(&u) => continue,
-                Unknown::Cell(_) | Unknown::Rel(_) if self.lat.is_cell(u.rel()) => {
-                    self.note_unknown(u.clone(), None);
-                    let withdrawn = self.h.intern("support_withdrawn");
-                    self.lat.pass.pending.push(LatFault { close: u.rel(), what: Some(u), rule: None, reason: withdrawn, facts: Vec::new() });
-                }
-                _ => {
-                    if plain {
-                        self.lat.carry.plain.insert(u.clone());
-                    }
-                    fresh.push(u);
-                }
-            }
-        }
-        if fresh.is_empty() {
-            return Ok(());
-        }
-        self.poison_with(fresh, &[], &[], false)?;
-        self.drain_poison()
-    }
-
-    /// `v`, reached from `from` by `rule`, noted as unknown; true if it is to
-    /// be carried further now. What only plain unknowns reach is plain: a
-    /// tuple so reached is absent with no hole on its rule. A plain one then
-    /// reached from what is not plain is marked as that is, and carried again.
-    fn carry(&mut self, v: &Unknown, from: &Unknown, rule: Sym, reason: Sym, closing: &[Sym]) -> bool {
-        brk!("shrug_edges_off" => (); self.shrug.unk_edges.push((Node::Unk(v.clone()), Node::Unk(from.clone()))));
-        let plain = self.lat.carry.plain.contains(from);
-        if !self.note_unknown(v.clone(), Some((from.clone(), rule))) {
-            if !plain && self.lat.carry.plain.remove(v) {
-                self.lat.carry.unknown.insert(v.clone(), Some((from.clone(), rule)));
-                return self.mark_unknown(v, rule, reason, closing);
-            }
-            return false;
-        }
-        if plain && matches!(v, Unknown::Tuple(..) | Unknown::Rel(_)) && !self.lat.is_cell(v.rel()) {
-            if self.unknown_holds(v) {
-                return false;
-            }
-            self.lat.carry.plain.insert(v.clone());
-            return self.lat.carry.spread.insert(v.clone());
-        }
-        self.mark_unknown(v, rule, reason, closing) && self.lat.carry.spread.insert(v.clone())
-    }
-
     /// A literal read over an unknown: its key bound to the unknown's, every
     /// variable of its value standing for the unknown value.
     fn unknown_binds(&mut self, l: &Lit, u: &Unknown, s: &Subst) -> Option<Subst> {
@@ -11065,21 +6601,6 @@ impl Eval {
         let p = walk(&self.h, l.persp, s).as_atom()?;
         let key: Vec<Term> = l.args[..k].iter().map(|a| resolve(&mut self.h, *a, s)).collect();
         key.iter().all(|k| self.h.is_ground(*k)).then(|| (l.rel, p, key.into()))
-    }
-
-    /// The body of `r` but its premise `skip`, over the facts that stand and
-    /// the unknowns: a lattice premise matches a cell that is not unknown by
-    /// its fact and an unknown one by its key; another premise matches a
-    /// fact, or a tuple that is unknown. A builtin or negation that reads an
-    /// unknown, or a variable nothing bound, is undecided and passes, what
-    /// it binds unknown; so does a builtin that fails for an error (the
-    /// derivation would fault). A body aggregate is not solved: what it binds
-    /// is unknown.
-    fn poison_solve(&mut self, r: &ERule, skip: usize, s0: Subst) -> Result<Vec<Subst>, Halt> {
-        let mark = self.cost.steps_mark(self.spent_steps());
-        let out = self.poison_solve_plan(&r.plan, &r.lattice_outer, skip, s0);
-        self.cost.steps_note(r.id, mark, self.spent_steps());
-        out
     }
 
     /// `poison_solve` over a body, `outer` the lattices it reads from outside
@@ -11259,56 +6780,6 @@ impl Eval {
         k
     }
 
-    /// THE FIRINGS THAT READ A VALUE SINCE IMPROVED ON, decided when their
-    /// lattice closes. Where the final values alone found the fact, they are
-    /// removed, and its members read final values only. Where they did not —
-    /// a value reached only through the cell's own earlier values, as a
-    /// saturating or threshold recursion reaches it — they stay, with the
-    /// superseded values they read and the firings those were reached by:
-    /// the fact is well-founded through its history. The rest of the
-    /// history of the closing relations is dropped.
-    fn settle_stale(&mut self, due: &[Sym]) {
-        let mut cand: Vec<FactId> = self.lat.pass.stale.drain().filter(|f| self.store.alive(*f)).collect();
-        cand.sort_unstable();
-        let sup = std::mem::take(&mut self.lat.pass.superseded);
-        let mut memo: Heights = Heights::default();
-        let _ = self.store.heights_where(&cand, &mut memo, &|ps: &[PremRef]| {
-            ps.iter().any(|p| matches!(p.kind(), Prem::Fact(g) if sup.contains(&g)))
-        });
-        let mut keep: Vec<FactId> = Vec::new();
-        for f in cand {
-            if memo.contains_key(&f) {
-                let rules = self.store.drop_firings_of_citing(f, &sup);
-                self.forget_rules(f, &rules);
-            } else {
-                keep.push(f);
-            }
-        }
-        let mut reach: HashSet<FactId> = HashSet::new();
-        let mut stack: Vec<FactId> = keep.iter().flat_map(|f| self.store.fact_premises(*f)).collect();
-        while let Some(g) = stack.pop() {
-            if sup.contains(&g) && reach.insert(g) {
-                stack.extend(self.store.fact_premises(g));
-            }
-        }
-        // A FACT THAT READ A VALUE SINCE IMPROVED ON AND HAS NO OTHER FIRING keeps that value's history for every
-        // lattice closing after this one too: drained here, it read nothing when its own lattice closed, and the
-        // history its why walks was dropped (f_a_dominated_value_lost_its_history_when_another_lattice_closed_first)
-        self.lat.pass.stale.extend(keep.iter().copied());
-        for f in sup {
-            if reach.contains(&f) || !due.contains(&self.store.rec(f).rel) {
-                self.lat.pass.superseded.insert(f);
-            } else {
-                self.store.drop_firings(f);
-            }
-        }
-        let live = &self.lat.pass.superseded;
-        self.lat.pass.history.retain(|_, v| {
-            v.retain(|f| live.contains(f));
-            !v.is_empty()
-        });
-    }
-
     /// A firing's height: 1 + its highest premise (a cell's height, a
     /// negation and a builtin 0). Every fact premise is in `height_memo`.
     fn firing_height(&self, prems: &[PremRef]) -> u32 {
@@ -11343,522 +6814,6 @@ impl Eval {
                 (h, r, t, p)
             })
             .collect())
-    }
-
-    /// The dominators of the derivation graph of `p`'s recursion: the facts
-    /// of every relation in it (those `p` depends on that depend on `p`)
-    /// that the facts of `p` rest on, superseded values included. None when
-    /// a firing reads two of them (`Store::dominators`); `founded_without`
-    /// then searches fact by fact.
-    fn recursion_dominators(&self, p: Sym, facts: &[FactId]) -> Option<Dominators> {
-        let mut deps: HashMap<Sym, HashSet<Sym>> = HashMap::new();
-        for r in &self.rules {
-            if r.clause.head.temporal == Temporal::Next {
-                continue;
-            }
-            deps.entry(r.clause.head.rel).or_default().extend(r.pos_rels.iter().copied());
-        }
-        let closure = |from: Sym| -> HashSet<Sym> {
-            let mut seen: HashSet<Sym> = HashSet::new();
-            let mut stack = vec![from];
-            while let Some(x) = stack.pop() {
-                if seen.insert(x) {
-                    if let Some(ds) = deps.get(&x) {
-                        stack.extend(ds.iter().copied());
-                    }
-                }
-            }
-            seen
-        };
-        let below = closure(p);
-        let scc: HashSet<Sym> = below.iter().copied().filter(|r| *r == p || closure(*r).contains(&p)).collect();
-        let mut nodes: Vec<FactId> = Vec::new();
-        let mut seen: HashSet<FactId> = HashSet::new();
-        let mut stack: Vec<FactId> = facts.to_vec();
-        while let Some(g) = stack.pop() {
-            if !self.memo.height_memo.contains_key(&g) || !scc.contains(&self.store.rec(g).rel) || !seen.insert(g) {
-                continue;
-            }
-            nodes.push(g);
-            stack.extend(self.store.fact_premises(g));
-        }
-        nodes.sort_unstable();
-        self.store.dominators(&nodes, &self.memo.height_memo)
-    }
-
-    fn close_lattice(&mut self, p: Sym, front: &mut Front) -> Result<(), Halt> {
-        let facts = self.store.rel_all(&self.h, p);
-        if let Err(g) = self.store.heights(&facts, &mut self.memo.height_memo) {
-            return Err(Halt::Bug(format!("{} has no well-founded height", self.store.key(&self.h, g))));
-        }
-        let mut keyed: Vec<(String, FactId)> = facts.iter().map(|f| (self.store.key(&self.h, *f), *f)).collect();
-        keyed.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        let doms = self.recursion_dominators(p, &facts);
-        for (_, f) in keyed {
-            let hf = self.memo.height_memo[&f];
-            let members = self.best_members(f)?;
-            // WELL-FOUNDED: a firing that cites the fact itself, or a premise
-            // every derivation of which uses the fact, is self-support and no
-            // member. Only a premise higher than the fact can be one.
-            if members.len() > 1 {
-                let hm = |q: &FactId| self.memo.height_memo.get(q).copied().unwrap_or(u32::MAX);
-                let mut high: Vec<FactId> = members
-                    .iter()
-                    .flat_map(|m| m.3.iter())
-                    .filter_map(|q| match q.kind() {
-                        Prem::Fact(q) if q != f && hm(&q) > hf => Some(q),
-                        _ => None,
-                    })
-                    .collect();
-                high.sort_unstable();
-                high.dedup();
-                let founded: HashSet<FactId> = match &doms {
-                    Some(d) => high.iter().copied().filter(|q| if d.covers(*q) { d.founded_without(f, *q) } else { self.memo.height_memo.contains_key(q) }).collect(),
-                    None => self.store.founded_without(f, &high, &self.memo.height_memo),
-                };
-                let selfish: Vec<bool> = members
-                    .iter()
-                    .map(|m| {
-                        m.3.iter().any(|q| match q.kind() {
-                            Prem::Fact(q) => q == f || (hm(&q) > hf && !founded.contains(&q)),
-                            _ => false,
-                        })
-                    })
-                    .collect();
-                for ((_, rule, _, prems), selfish) in members.iter().zip(selfish) {
-                    if selfish {
-                        self.store.remove_firing(f, *rule, prems);
-                        if !self.store.fired_by(f, *rule) {
-                            self.prov.retire_derived_by(&mut self.h, &mut self.store, &self.v, f, *rule);
-                        }
-                    }
-                }
-            }
-            if self.answer.reads_lattice_members && !self.prov.no_provenance {
-                let rec = self.store.rec(f);
-                let args = self.store.args(f).to_vec();
-                let ft = fact_term(&mut self.h, &self.v, rec.rel, rec.persp, &args);
-                let mut rows: Vec<(Sym, Vec<Term>)> = Vec::new();
-                for (i, (hgt, rule, _, prems)) in self.best_members(f)?.into_iter().enumerate() {
-                    let n = Term::int(i as i64 + 1);
-                    rows.push((self.v.lattice_member, vec![ft, n, Term::int(hgt as i64), Term::atom(rule)]));
-                    for q in prems {
-                        let t = self.prem_term(q);
-                        rows.push((self.v.lattice_member_prem, vec![ft, n, t]));
-                    }
-                }
-                for (rel, args) in rows {
-                    let (id, new) = self.store.put(&self.h, rel, self.v.kernel_persp, &args, F_TICK);
-                    if new {
-                        self.charge_row(None, false)?;
-                        front.note(rel, id);
-                    }
-                }
-            }
-        }
-        // THE ANTICHAIN'S OTHER HALF: every value the cell was given and does
-        // not hold, with the member of the front that dominates it
-        if self.lat.algebra(p).sub.is_some() && self.answer.reads_dominated && !self.prov.no_provenance {
-            let mut rows: Vec<(String, [Term; 3])> = Vec::new();
-            let by: Vec<(SubVal, (FactId, Sym))> = self.lat.pass.sub_by.iter().filter(|((ck, _), (f, _))| ck.0 == p && self.store.alive(*f)).map(|(k, v)| (k.clone(), *v)).collect();
-            for ((ck, d), (f, rule)) in by {
-                let args = Self::sub_args(&ck, &d);
-                let dt = self.sub_fact(p, ck.1, &args);
-                let rec = self.store.rec(f);
-                let fargs = self.store.args(f).to_vec();
-                let ft = self.sub_fact(rec.rel, rec.persp, &fargs);
-                let key = self.h.canon(dt);
-                rows.push((key, [dt, ft, Term::atom(rule)]));
-            }
-            rows.sort_by(|a, b| cmp_js(&a.0, &b.0));
-            for (_, args) in rows {
-                let rel = self.v.dominated_by;
-                let (id, new) = self.store.put(&self.h, rel, self.v.kernel_persp, &args, F_TICK);
-                if new {
-                    self.charge_row(None, false)?;
-                    front.note(rel, id);
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// THE ANTICHAIN, CHECKED AT THE CLOSE (docs/aggregates.md, "Subsumption,
-    /// as built"). Every value a cell of a closing subsumptive relation was
-    /// given is either a member of its front or dominated by one, and no
-    /// member is dominated by any value given: then the front is exactly the
-    /// values nothing given dominates, whatever order they came in. A value
-    /// dominated by no member (the dominance is not transitive over them), or
-    /// a member dominated by a value given, is a conflict; a comparison not
-    /// answered is the cell's fault or its inherited unknown. Each value
-    /// dominated keeps the first member, in canonical order, that dominates
-    /// it, and the rule that says so (`sub_by`).
-    fn sub_check(&mut self, due: &[Sym]) -> Result<(), Halt> {
-        if self.lat.subs().next().is_none() {
-            return Ok(());
-        }
-        let mut cells: Vec<(String, LatKey)> = self
-            .lat.pass.sub_seen
-            .keys()
-            .filter(|k| due.contains(&k.0) && !self.lat.pass.holed_rel.contains(&k.0))
-            .map(|k| {
-                let t = fact_key(&self.h, k.0, k.1, &k.2);
-                (t, k.clone())
-            })
-            .collect();
-        cells.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        'cells: for (_, ck) in cells {
-            if self.lat.pass.sub_parties.contains_key(&ck) {
-                continue;
-            }
-            let rel = ck.0;
-            let k = ck.2.len();
-            let mut front: Vec<(String, FactId)> = self
-                .lat.pass.sub_cur
-                .get(&ck)
-                .cloned()
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|f| self.store.alive(*f))
-                .map(|f| (self.store.key(&self.h, f), f))
-                .collect();
-            front.sort_by(|a, b| cmp_js(&a.0, &b.0));
-            let front: Vec<(FactId, u32, Vec<Term>)> = front
-                .into_iter()
-                .map(|(_, f)| {
-                    let a = self.store.args(f).to_vec();
-                    (f, self.lat.pass.sub_seen_set[&(ck.clone(), a[k..].into())], a)
-                })
-                .collect();
-            let seen = self.lat.pass.sub_seen.get(&ck).cloned().unwrap_or_default();
-            // every conflict of the cell, so its parties are those of the
-            // values given and not of the order they came in
-            let mut parties: Vec<Term> = Vec::new();
-            let mut by: Vec<(Box<[Term]>, FactId, Sym)> = Vec::new();
-            for (di, d) in seen.iter().enumerate() {
-                let di = di as u32;
-                if front.iter().any(|(_, _, a)| a[k..] == **d) {
-                    continue;
-                }
-                let dargs = Self::sub_args(&ck, d);
-                let mut found = false;
-                for (f, ai, aargs) in &front {
-                    match self.sub_dom(&ck, (di, &dargs), (*ai, aargs))? {
-                        DomV::Yes(r) => {
-                            by.push((d.clone(), *f, r));
-                            found = true;
-                            break;
-                        }
-                        DomV::No => {}
-                        v => {
-                            self.sub_undecided(&ck, v);
-                            continue 'cells;
-                        }
-                    }
-                }
-                if !found {
-                    // dominated when given, by no member: every value given
-                    // that dominates it is a party
-                    parties.push(self.sub_fact(rel, ck.1, &dargs));
-                    for (xi, x) in seen.iter().enumerate() {
-                        let xargs = Self::sub_args(&ck, x);
-                        match self.sub_dom(&ck, (di, &dargs), (xi as u32, &xargs))? {
-                            DomV::Yes(_) => parties.push(self.sub_fact(rel, ck.1, &xargs)),
-                            DomV::No => {}
-                            v => {
-                                self.sub_undecided(&ck, v);
-                                continue 'cells;
-                            }
-                        }
-                    }
-                }
-            }
-            for (_, ai, aargs) in &front {
-                for (di, d) in seen.iter().enumerate() {
-                    if aargs[k..] == **d {
-                        continue;
-                    }
-                    let dargs = Self::sub_args(&ck, d);
-                    match self.sub_dom(&ck, (*ai, aargs), (di as u32, &dargs))? {
-                        DomV::No => {}
-                        DomV::Yes(_) => {
-                            parties.push(self.sub_fact(rel, ck.1, aargs));
-                            parties.push(self.sub_fact(rel, ck.1, &dargs));
-                        }
-                        v => {
-                            self.sub_undecided(&ck, v);
-                            continue 'cells;
-                        }
-                    }
-                }
-            }
-            if !parties.is_empty() {
-                self.lat.sub_conflict(&mut self.h, &ck, "dominance_intransitive", parties);
-                continue;
-            }
-            for (d, f, r) in by {
-                self.lat.pass.sub_by_of.entry(f).or_default().push(d.clone());
-                self.lat.pass.sub_by.insert((ck.clone(), d), (f, r));
-            }
-        }
-        Ok(())
-    }
-
-    /// A WALL — the budget or the space — leaves values that are not final:
-    /// every lattice not yet closed is `hole($lattice(Rel), Reason)` with the
-    /// wall's reason, and keeps the values it reached, each a bound the
-    /// cell's value meets. Its standing faults are applied and carried on
-    /// (`poison`); so is every cell on an improving cycle
-    /// (`improving_cycles`), `improving_cycle`: a value reached from an
-    /// earlier value of its own is no bound of anything.
-    ///
-    /// The cut's own carry is charged afresh against the same walls. When it
-    /// too runs out, every lattice not closed is holed whole, with no value.
-    fn lattice_cut(&mut self, reason: Sym) -> Result<(), Halt> {
-        if !self.lat.has_cells() {
-            return Ok(());
-        }
-        (self.wfs.carry_steps, self.wfs.carry_rows) = (0, 0);
-        let cut = self.with_walls_lifted(|e| {
-            e.close_settled()?;
-            e.lattice_cut_open(reason)
-        });
-        match cut {
-            Err(Halt::Budget(..)) => self.with_walls_lifted(|e| {
-                let mut open: Vec<Sym> = e.lat.cell_rels().filter(|p| !e.lat.pass.closed.contains(p)).collect();
-                open.sort_by(|a, b| cmp_js(e.h.name(*a), e.h.name(*b)));
-                for p in open {
-                    e.hole_lattice_rel(p, reason);
-                }
-                e.lattice_settle(true)
-            }),
-            r => r,
-        }
-    }
-
-    /// A LATTICE THE WALL DID NOT REACH closes as it would have: one whose
-    /// every rule, and every rule of everything it reads, had fired on every
-    /// fact there was when the wall fell. The wall stops the evaluation in
-    /// some rule or some front; what depends on neither is final.
-    ///
-    /// What a plain hole left unknown and no carry has reached yet
-    /// (`plain_pending`, `plain_undecided`, `lat.carry.undecided`) may reach a
-    /// lattice still: what reads it is not settled. After a carry the wall
-    /// broke into, nothing is.
-    fn close_settled(&mut self) -> Result<(), Halt> {
-        if self.wfs.carry_broken {
-            return Ok(());
-        }
-        let mut unsettled: HashSet<Sym> = self.live_front.iter().copied().collect();
-        unsettled.extend(self.cur_front.by_rel.keys().copied());
-        for r in self.batch.iter().skip(self.batch_at) {
-            unsettled.insert(r.clause.head.rel);
-        }
-        unsettled.extend(self.lat.pass.plain_pending.iter().map(|(u, _)| u.rel()));
-        let undecided: Vec<Sym> = self.lat.pass.plain_undecided.iter().map(|x| x.0).chain(self.lat.carry.undecided.iter().map(|x| x.0)).collect();
-        for r in self.rules.iter().filter(|r| undecided.contains(&r.id)) {
-            unsettled.insert(r.clause.head.rel);
-        }
-        let active: HashSet<Sym> = self.active.iter().map(|r| r.id).collect();
-        let mut reads: HashMap<Sym, Vec<Sym>> = HashMap::new();
-        for r in self.rules.iter().filter(|r| r.safe) {
-            if r.clause.head.temporal == Temporal::Next {
-                continue;
-            }
-            if !active.contains(&r.id) {
-                unsettled.insert(r.clause.head.rel);
-            }
-            let e = reads.entry(r.clause.head.rel).or_default();
-            for b in &r.plan {
-                e.extend(b.lits_deep().iter().map(|l| l.rel));
-            }
-        }
-        let mut settled: Vec<Sym> = Vec::new();
-        for p in self.lat.cell_rels().filter(|p| !self.lat.pass.closed.contains(p)) {
-            let (mut seen, mut todo) = (HashSet::from([p]), vec![p]);
-            let mut ok = true;
-            while let Some(q) = todo.pop() {
-                if unsettled.contains(&q) {
-                    ok = false;
-                    break;
-                }
-                for x in reads.get(&q).into_iter().flatten() {
-                    if seen.insert(*x) {
-                        todo.push(*x);
-                    }
-                }
-            }
-            if ok {
-                settled.push(p);
-            }
-        }
-        if settled.is_empty() {
-            return Ok(());
-        }
-        settled.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        self.sub_check(&settled)?;
-        self.apply_lattice_holes_at(&settled, true)?;
-        self.join_covers(&settled)?;
-        self.settle_stale(&settled);
-        self.join_gc(&settled);
-        let mut front = Front::default();
-        for p in settled {
-            self.lat.pass.closed.insert(p);
-            self.close_lattice(p, &mut front)?;
-        }
-        Ok(())
-    }
-
-    fn lattice_cut_open(&mut self, reason: Sym) -> Result<(), Halt> {
-        let mut open: Vec<Sym> = self.lat.cell_rels().filter(|p| !self.lat.pass.closed.contains(p)).collect();
-        open.sort_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)));
-        let pending = std::mem::take(&mut self.lat.pass.pending);
-        // A cell widened before the wall encloses its least value only once
-        // its recursion has settled on the widened values, which a wall
-        // stopped first: it has no value to give, and the wall is its reason
-        // (no `within(V)` that was never checked to enclose anything).
-        let widened = self.v.widened_reason;
-        let standing: Vec<LatFault> = pending
-            .into_iter()
-            .filter(|x| x.facts.iter().all(|f| self.store.alive(*f)))
-            .map(|mut x| {
-                if x.reason == widened {
-                    x.reason = reason;
-                }
-                x
-            })
-            .collect();
-        let mut seeds = self.apply_faults(standing);
-        self.lattice_settle(true)?;
-        let cycling = self.improving_cycles(&open);
-        let improving = self.h.intern("improving_cycle");
-        // a divergence names the cells of its own cycle: one component of
-        // the graph of first firings
-        let mut groups: HashMap<usize, usize> = HashMap::new();
-        for (ck, c) in cycling {
-            let marker = self.hole_lattice_cell(ck.clone(), improving);
-            let g = c;
-            let gi = *groups.entry(g).or_insert_with(|| {
-                self.shrug.cycle_groups.push(Vec::new());
-                self.shrug.cycle_groups.len() - 1
-            });
-            self.shrug.cycle_groups[gi].push(marker);
-            self.shrug.cycle_of.insert(marker, gi);
-            seeds.push(Unknown::Cell(ck));
-        }
-        self.poison(seeds, &open, true)?;
-        // a join value the wall left is a bound, and the join of what was
-        // contributed to it: its Cover says of what
-        self.join_covers(&open)?;
-        for p in open {
-            let marker = self.h.mkf(self.v.s_lattice, &[Term::atom(p)]);
-            self.cell_hole(marker, reason);
-        }
-        Ok(())
-    }
-
-    /// THE CELLS ON AN IMPROVING CYCLE of the open lattices `open`: cells
-    /// some value of which was first concluded, through first firings, from
-    /// an earlier value of the same cell (`reached_from_own`). A min over a
-    /// negative cycle, or a max over a positive one, is such a cycle, and
-    /// improves until a wall stops it; a tie (a zero-weight cycle) is no
-    /// first conclusion, and cells that improved through one another along
-    /// paths no value of which came from its own cell's are none either,
-    /// whatever order their values arrived in. Tarjan over the graph of
-    /// first firings, a cell's values one node, narrows the cells to ask:
-    /// a value reached from its own cell is on a cycle of that graph.
-    fn improving_cycles(&mut self, open: &[Sym]) -> Vec<(LatKey, usize)> {
-        let mut roots: Vec<FactId> = Vec::new();
-        for p in open {
-            roots.extend(self.store.rel_all(&self.h, *p));
-        }
-        roots.extend(self.lat.pass.superseded.iter().copied().filter(|f| open.contains(&self.store.rec(*f).rel)));
-        roots.sort_unstable();
-        let mut ids: HashMap<Unknown, usize> = HashMap::new();
-        let mut names: Vec<Unknown> = Vec::new();
-        let mut succ: Vec<Vec<usize>> = Vec::new();
-        let mut node = |u: Unknown, names: &mut Vec<Unknown>, succ: &mut Vec<Vec<usize>>| -> usize {
-            *ids.entry(u.clone()).or_insert_with(|| {
-                names.push(u);
-                succ.push(Vec::new());
-                names.len() - 1
-            })
-        };
-        let mut seen: HashSet<FactId> = HashSet::new();
-        let mut stack = roots;
-        while let Some(f) = stack.pop() {
-            if !seen.insert(f) || self.store.rec(f).base() {
-                continue;
-            }
-            let Some(prems) = self.cycle_prems(f) else { continue };
-            let t = node(self.lat.unknown_of(&self.store, f), &mut names, &mut succ);
-            for q in prems {
-                if self.store.rec(q).base() {
-                    continue;
-                }
-                let fq = node(self.lat.unknown_of(&self.store, q), &mut names, &mut succ);
-                succ[fq].push(t);
-                stack.push(q);
-            }
-        }
-        let comp = tarjan(&succ);
-        let mut size: HashMap<usize, usize> = HashMap::new();
-        for c in &comp {
-            *size.entry(*c).or_default() += 1;
-        }
-        let mut out: Vec<(String, LatKey, usize)> = Vec::new();
-        for (i, n) in names.iter().enumerate() {
-            let Unknown::Cell(ck) = n else { continue };
-            if !open.contains(&ck.0) || !self.lat.pass.history.contains_key(ck) {
-                continue;
-            }
-            // a join value comes from its own earlier value by construction:
-            // each step is a contribution, and a step's size is bounded by
-            // what exists to contribute, so none of it is a divergence
-            if self.lat.algebra(ck.0).join.is_some() {
-                continue;
-            }
-            if (size[&comp[i]] > 1 || succ[i].contains(&i))
-                && self.reached_from_own(ck)
-            {
-                out.push((self.unknown_text(n), ck.clone(), comp[i]));
-            }
-        }
-        out.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        out.into_iter().map(|x| (x.1, x.2)).collect()
-    }
-
-    /// The fact premises of the firing `f` was first concluded by: each held
-    /// before `f`, so the graph they make has no cycle.
-    fn cycle_prems(&self, f: FactId) -> Option<Vec<FactId>> {
-        self.store.first_firing(f).map(|ps| fact_prems(&ps))
-    }
-
-    /// Was some value of the cell first concluded from an earlier value of
-    /// its own? Backwards from all its values at once, through first firings:
-    /// a premise that is a value of the cell is one (every firing's premises
-    /// held before it, so it is an earlier one).
-    fn reached_from_own(&self, ck: &LatKey) -> bool {
-        let own = Unknown::Cell(ck.clone());
-        let mut stack: Vec<FactId> = self.lat.pass.history.get(ck).cloned().unwrap_or_default();
-        stack.extend(self.lat.pass.cur.get(ck).copied());
-        stack.extend(self.lat.pass.sub_cur.get(ck).cloned().unwrap_or_default());
-        let mut seen: HashSet<FactId> = HashSet::new();
-        while let Some(f) = stack.pop() {
-            if !seen.insert(f) || self.store.rec(f).base() {
-                continue;
-            }
-            for q in self.cycle_prems(f).unwrap_or_default() {
-                if self.store.rec(q).base() {
-                    continue;
-                }
-                if self.lat.unknown_of(&self.store, q) == own {
-                    return true;
-                }
-                stack.push(q);
-            }
-        }
-        false
     }
 
     /// WHAT A LATTICE PROGRAM MAY NOT BE, each refused with its reason.
@@ -13455,456 +8410,6 @@ impl Eval {
     }
 
     // ----------------------------------------------- the alternating fixpoint
-
-    fn assumption_of(&self) -> Assumption {
-        let mut a = Assumption::default();
-        for id in self.store.all_facts() {
-            let r = self.store.rec(id);
-            a.recs.insert(self.fkey_of(id), id);
-            a.by_rel.entry(r.rel).or_default().push(id);
-        }
-        a
-    }
-
-    fn round_rules(&self) -> Vec<Rc<ERule>> {
-        self.rules
-            .iter()
-            .filter(|r| r.safe && r.clause.head.rel != self.v.stratum && !self.store.kept_layer.contains(&r.clause.head.rel) && self.stage_fires(r))
-            .filter(|r| !(self.wfs.skip_cone && self.unknown_cone.contains(&r.clause.head.rel)))
-            .cloned()
-            .collect()
-    }
-
-    /// What an evaluation knows of the cells it sealed: gone with the
-    /// derived layer, which `clear_derived` drops with the cells it frees.
-    /// A threshold a full pass keeps (`Eval::finished_layer`) is reached where its cells stand.
-    fn forget_cells(&mut self) {
-        self.memo = DerivedMemo::default();
-        if self.store.kept_rules.is_empty() {
-            return;
-        }
-        for c in self.store.live_cells() {
-            let r = self.store.cell(c);
-            let CellOwner::Body { rule, at } = r.owner;
-            if r.op == AggOp::AtLeast && self.store.kept_rules.contains(&rule) {
-                self.memo.thr_cells.insert((rule, at, r.key.clone()), c);
-            }
-        }
-    }
-
-    fn wfs_round(&mut self, assume: Rc<Assumption>) -> Result<(), Halt> {
-        self.assume = Some(assume);
-        self.clear_derived();
-        self.wfs.refix_unknowns(&self.h, &mut self.store, &self.v);
-        self.forget_cells();
-        self.rows = 0;
-        self.demand.done.clear();
-        self.demand.done_rows = 0;
-        self.active.clear();
-        self.staged.clear();
-        self.staged_alts.clear();
-        let rs = self.round_rules();
-        self.activate(&rs)
-    }
-
-    /// WHAT A HOLE LEAVES OUT, UNDER THE ALTERNATING FIXPOINT, is a shrug:
-    /// carried through the model a round just derived (negations judged
-    /// against `assume`, the round's), and through each negation the round
-    /// could not decide for it, it grows with the alternation and is never
-    /// withdrawn by it, so a negation over it is neither true nor undefined
-    /// in any round after (docs/aggregates.md, "Shrugs, as built").
-    fn wfs_unknowns(&mut self, assume: Rc<Assumption>) -> Result<(), Halt> {
-        let seeds: Vec<Unknown> =
-            std::mem::take(&mut self.lat.pass.plain_pending).into_iter().map(|(u, _)| u).filter(|u| !self.unknown_holds(u)).collect();
-        if seeds.is_empty() && self.lat.carry.undecided.is_empty() {
-            return Ok(());
-        }
-        for u in &seeds {
-            self.lat.carry.plain.insert(u.clone());
-        }
-        let before = self.assume.replace(assume);
-        let r = self.poison_with(seeds, &[], &[], false);
-        self.assume = before;
-        self.lat.carry.undecided.clear();
-        r
-    }
-
-    /// A fresh carry for an alternation: nothing noted, every rule closed.
-    fn wfs_carry_reset(&mut self) {
-        self.lat.carry = UnknownCarry { plain_closed: self.rules.iter().filter(|r| r.safe).map(|r| r.id).collect(), ..Default::default() };
-    }
-
-    fn run_well_founded(&mut self) -> Result<(), Halt> {
-        if let Some(refusal) = self.wfs_refusal() {
-            return Err(refusal);
-        }
-        // a rule reading no derived relation writes the table as data (boot.rofl's own ranks), and is not computing it
-        let concluded: HashSet<Sym> = self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next).map(|r| r.clause.head.rel).collect();
-        if self.rules.iter().any(|r| {
-            r.clause.head.rel == self.v.stratum
-                && r.clause.body.iter().flat_map(|b| b.lits_deep()).any(|l| concluded.contains(&l.rel))
-        }) {
-            self.diag_once("stratum/2 is not computed under well_founded semantics".to_string());
-        }
-        let ut = Term::atom(self.v.unknown);
-        if self
-            .store
-            .add(&self.h, self.v.edb, self.v.main, &[ut], F_BASE)
-        {
-            self.rows += 1;
-        }
-        // WHAT READS `unknown` IS A LEVEL ABOVE THE REST (docs/aggregates.md,
-        // "Shrugs, as built"): the alternation runs first without it, its
-        // undefined atoms are written, and it runs again with them fixed, so a
-        // negation of `unknown` is judged where its rows exist
-        // (f_a_negation_of_unknown_was_judged_before_unknown_was_written).
-        let two_levels = !self.unknown_cone.is_empty();
-        self.wfs.skip_cone = two_levels;
-        self.wfs.fixed.clear();
-        let (g1, w1, m1) = self.alternate(None)?;
-        let mut gap = self.wfs_gap(&g1, &m1);
-        let mut wits = w1;
-        if two_levels {
-            self.wfs_upper_level(&mut gap, &mut wits, m1)?;
-        }
-        self.write_undefined_rows(&gap, &wits)
-    }
-
-    /// Why the program is not evaluated under well_founded semantics, if it is not.
-    fn wfs_refusal(&self) -> Option<Halt> {
-        // NO CELL UNDER THE ALTERNATING FIXPOINT (docs/aggregates.md, "Well-
-        // founded worlds and ticks, as built"). Every round re-derives under an
-        // assumption, so a cell sealed or improved in one counts facts that may
-        // not hold, and an undefined member leaves the value an interval. The
-        // well-founded world is evaluated below and its true and unknown rows
-        // fed to a stratified world that aggregates them (`Session::feed_below`).
-        const COMPOSE: &str = "evaluate the well-founded world below and feed its true and unknown rows \
-                               to a stratified world that aggregates them (rofl load --below)";
-        let cell_refusal = |what: String, reason: &str| Some(Halt::reject(format!("{what} is not evaluated under well_founded semantics: {reason}; {COMPOSE}")));
-        if let Some((p, (_, alg))) = brk!("wfs_admits_tag" => None; self.lat.tags().min_by(|a, b| cmp_js(self.h.name(a.0), self.h.name(b.0)))) {
-            return cell_refusal(
-                format!("tag {} ({})", self.h.name(p), alg.name()),
-                "a tag is a cell, and a cell merged under an assumption holds a value no model may have",
-            );
-        }
-        if let Some(p) = self.lat.subs().map(|(p, _)| p).filter(|_| brk!("wfs_admits_subsumption" => false; true)).min_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b))) {
-            return cell_refusal(
-                format!("subsumption {}", self.h.name(p)),
-                "a value dominated under an assumption is dropped for a fact no model may have",
-            );
-        }
-        if let Some(p) = brk!("wfs_admits_lattice" => None; self.lat.cell_rels().filter(|p| self.lat.algebra(*p).sub.is_none()).min_by(|a, b| cmp_js(self.h.name(*a), self.h.name(*b)))) {
-            return cell_refusal(
-                format!("lattice {}", self.h.name(p)),
-                "a cell improved under an assumption holds a value no model may have",
-            );
-        }
-        let admitted = |op: AggOp| match op {
-            AggOp::AtLeast => brk!("wfs_admits_threshold" => true; false),
-            _ => brk!("wfs_admits_body_aggregate" => true; false),
-        };
-        let found = self.rules.iter().find_map(|r| {
-            r.clause.body.iter().find_map(|b| match b {
-                BodyElem::Agg(a) if !admitted(a.op) => Some((r.id, a.op)),
-                _ => None,
-            })
-        });
-        if let Some((rid, op)) = found {
-            return Some(Halt::reject(format!("{} is not evaluated under well_founded semantics (rule {}): a cell sealed \
-                     under an assumption counts facts that may not hold; {COMPOSE}",
-                    op.name(),
-                    self.h.name(rid)
-                )));
-        }
-        if !self.demand.rels.is_empty() {
-            let names: Vec<&str> = self.demand.rels.iter().map(|(r, _)| self.h.name(*r)).collect();
-            return Some(Halt::reject(format!("the alternating fixpoint cannot assume a demand-backed relation ({})", names.join(", "))));
-        }
-        None
-    }
-
-    /// The upper level of a program that reads `unknown`: the alternation run again with the lower level's undefined
-    /// atoms fixed, its new undefined atoms and their witnesses added to `gap` and `wits`.
-    fn wfs_upper_level(&mut self, gap: &mut Vec<(String, FKey, FactId)>, wits: &mut HashMap<FKey, Witness>, m1: Rc<Assumption>) -> Result<(), Halt> {
-        for (_, k, id) in gap.iter() {
-            let args = self.store.args(*id).to_vec();
-            let at = atom_term(&mut self.h, k.0, &args);
-            let persp = self.store.rec(*id).persp;
-            self.wfs.fixed.push((persp, at));
-        }
-        if !self.shrug_readers.is_empty() {
-            self.wfs.refix_unknowns(&self.h, &mut self.store, &self.v);
-            self.shrug_snapshot()?;
-        }
-        self.wfs.skip_cone = false;
-        // nothing below the level reads it, so the lower level's
-        // under-estimate is one of this level's: it starts there
-        let (g2, w2, m2) = self.alternate(Some(m1))?;
-        let known: HashSet<FKey> = gap.iter().map(|x| x.1.clone()).collect();
-        let more: Vec<(String, FKey, FactId)> = self
-            .wfs_gap(&g2, &m2)
-            .into_iter()
-            .filter(|x| !known.contains(&x.1) && x.1 .0 != self.v.unknown)
-            .collect();
-        // an atom the upper level leaves undefined is read by `unknown`
-        // only after that level: refused where a reader could read it
-        for (_, k, id) in &more {
-            let args = self.store.args(*id).to_vec();
-            let at = atom_term(&mut self.h, k.0, &args);
-            let u = Unknown::Tuple(self.v.unknown, self.store.rec(*id).persp, vec![at].into());
-            let lits: Vec<Lit> = self.rules.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep()).cloned().collect::<Vec<_>>()).filter(|l| l.rel == self.v.unknown).collect();
-            if lits.iter().any(|l| self.unknown_binds(l, &u, &Subst::new()).is_some()) {
-                self.wfs.fixed.clear();
-                return Err(Halt::Strat(
-                    format!("program rejected: unknown is read of {}, which the level that reads unknown leaves undefined", self.store.key(&self.h, *id)),
-                    "unknown(A) of an atom whose rule reads unknown is not written until that rule is settled".to_string(),
-                ));
-            }
-        }
-        for (_, k, _) in &more {
-            if let Some(w) = w2.get(k) {
-                wits.insert(k.clone(), w.clone());
-            }
-        }
-        gap.extend(more);
-        gap.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        self.wfs.fixed.clear();
-    
-        Ok(())
-    }
-
-    /// The undefined atoms of the gap written as `unknown` rows, each supported by the generous model's witness of the
-    /// atom, its premises renamed to those rows.
-    fn write_undefined_rows(&mut self, gap: &[(String, FKey, FactId)], generous_wits: &HashMap<FKey, Witness>) -> Result<(), Halt> {
-        let mut undef: HashMap<FKey, FKey> = HashMap::new();
-        for (_, k, id) in gap {
-            let args = self.store.args(*id).to_vec();
-            let at = atom_term(&mut self.h, k.0, &args);
-            let persp = self.store.rec(*id).persp;
-            undef.insert(k.clone(), (self.v.unknown, persp, vec![at].into()));
-        }
-        if self.rows + gap.len() as i64 > self.space {
-            let blame = gap
-                .first()
-                .and_then(|(_, k, _)| generous_wits.get(k))
-                .map(|w| w.rule);
-            self.wall.spent.set(Some(("rows", self.rows + gap.len() as i64, self.space)));
-            if let Some(b) = blame {
-                self.arith_hole(b, self.v.space_reason);
-            }
-            return Err(Halt::Budget("space_exhausted", blame));
-        }
-        // TWO PASSES, and the reason is the numeric identity. The JS kernel
-        // rewrites a premise to the unknown row's KEY, which needs no such row
-        // to exist yet; a `FactId` does. Every unknown row is therefore written
-        // before any support that may point at one. Nothing else moves: the
-        // rows and the supports are independent, and the row charge does not
-        // enforce here.
-        let mut uids: Vec<Option<FactId>> = Vec::with_capacity(gap.len());
-        for (_, k, id) in gap {
-            self.rows += 1;
-            let persp = self.store.rec(*id).persp;
-            let args = self.store.args(*id).to_vec();
-            let at = atom_term(&mut self.h, k.0, &args);
-            self.store
-                .add(&self.h, self.v.unknown, persp, &[at], F_TICK);
-            let uid = self.store.get(self.v.unknown, persp, &[at]);
-            self.wfs.written.extend(uid);
-            uids.push(uid);
-        }
-        for (n, (_, k, _)) in gap.iter().enumerate() {
-            let uid = uids[n];
-            let Some(w) = generous_wits.get(k).cloned() else {
-                continue;
-            };
-            let prems: Vec<PremRef> = w
-                .prems
-                .iter()
-                .map(|pr| match pr.kind() {
-                    Prem::Fact(f) => {
-                        let fk = self.fkey_of(f);
-                        match undef.get(&fk) {
-                            Some(u) => match self.store.get(u.0, u.1, &u.2) {
-                                Some(x) => PremRef::Fact(x),
-                                None => *pr,
-                            },
-                            None => *pr,
-                        }
-                    }
-                    _ => *pr,
-                })
-                .collect();
-            if let Some(u) = uid {
-                let tick = self.store.tick;
-                self.store.support(
-                    u,
-                    Witness {
-                        rule: w.rule,
-                        tick,
-                        prems,
-                    },
-                );
-            }
-        }
-        Ok(())
-    }
-
-    /// The alternating fixpoint over `round_rules`, to its close: the
-    /// generous model, its firings, and the mean one.
-    ///
-    /// THE CARRY GROWS WITH THE ALTERNATION, so a fault met only under an
-    /// over-estimate the alternation has since left behind would stay in it:
-    /// `f(z) :- not w(z), <overflow>` faults in the first round, where w(z)
-    /// is not yet known, and w(z) holds. So once it settles with anything
-    /// carried, it runs again from the under-estimate it settled on, with
-    /// what the last run met forgotten (its carry, its roots and the holes it
-    /// wrote), until a run settles where it started: then every fault
-    /// carried was met under the final estimates, and nothing else is.
-    /// `from`: an under-estimate to start from, the store's facts when none.
-    #[allow(clippy::type_complexity)]
-    fn alternate(&mut self, from: Option<Rc<Assumption>>) -> Result<(Rc<Assumption>, HashMap<FKey, Witness>, Rc<Assumption>), Halt> {
-        let carried = self.carried_unknowns(self.store.tick);
-        let holes0: HashSet<FactId> = self.store.rel_persp(&self.h, self.v.hole, self.v.kernel_persp).into_iter().collect();
-        let (edges0, now0) = (self.shrug.unk_edges.len(), self.shrug.holes_now.len());
-        let mut start: Option<Rc<Assumption>> = from;
-        let mut restarted = false;
-        let mut total = 0usize;
-        loop {
-            let (generous, wits, mean, n) = self.alternate_from(start.clone(), &carried, total)?;
-            total += n;
-            let moved = !restarted || start.as_ref().is_none_or(|s| !same_recs(s, &mean));
-            if self.lat.carry.unknown.is_empty() || !moved {
-                self.diags.push(format!("well-founded fixpoint settled after {total} alternation(s)"));
-                return Ok((generous, wits, mean));
-            }
-            let met: Vec<FactId> = self.store.rel_persp(&self.h, self.v.hole, self.v.kernel_persp).into_iter().filter(|f| !holes0.contains(f)).collect();
-            self.store.remove_many(&met);
-            self.shrug.unk_edges.truncate(edges0);
-            self.shrug.holes_now.truncate(now0);
-            self.shrug.holes_met = self.shrug.holes_now.iter().copied().collect();
-            start = Some(mean);
-            restarted = true;
-        }
-    }
-
-    /// One alternation from `start` (the store's facts when none), after
-    /// `done` alternations: the two limits, the generous one's firings, and
-    /// how many alternations it took.
-    #[allow(clippy::type_complexity)]
-    fn alternate_from(
-        &mut self,
-        start: Option<Rc<Assumption>>,
-        carried: &[(Unknown, bool)],
-        done: usize,
-    ) -> Result<(Rc<Assumption>, HashMap<FKey, Witness>, Rc<Assumption>, usize), Halt> {
-        self.clear_derived();
-        self.wfs.refix_unknowns(&self.h, &mut self.store, &self.v);
-        let mut mean = match start {
-            Some(s) => s,
-            None => Rc::new(self.assumption_of()),
-        };
-        self.wfs_carry_reset();
-        let mut i = 0usize;
-        loop {
-            self.lat.pass.plain_pending = carried.to_vec();
-            let noted = self.lat.carry.unknown.len();
-            self.wfs_round(mean.clone())?;
-            let generous = Rc::new(self.assumption_of());
-            let generous_wits = self.all_witnesses();
-            self.wfs_unknowns(mean.clone())?;
-            self.wfs_round(generous.clone())?;
-            self.wfs_unknowns(generous.clone())?;
-            let next = Rc::new(self.assumption_of());
-            let settled = same_recs(&next, &mean) && self.lat.carry.unknown.len() == noted;
-            mean = next;
-            if settled {
-                return Ok((generous, generous_wits, mean, i + 1));
-            }
-            i += 1;
-            if done + i >= MAX_ALTERNATIONS {
-                self.wall.spent.set(Some(("alternations", (done + i) as i64, MAX_ALTERNATIONS as i64)));
-                return Err(Halt::Budget("budget_exhausted", None));
-            }
-        }
-    }
-
-    /// The gap: what the two limits disagree about, sorted. Kernel
-    /// bookkeeping is not part of the answer. What a hole left out is in
-    /// neither limit: the carry holds it in every round after the first
-    /// (`wfs_unknowns`), so it is a shrug and not undefined.
-    fn wfs_gap(&self, generous: &Assumption, mean: &Assumption) -> Vec<(String, FKey, FactId)> {
-        let mut gap: Vec<(String, FKey, FactId)> = Vec::new();
-        for (k, id) in &generous.recs {
-            if mean.recs.contains_key(k) || self.v.is_reserved(k.0) {
-                continue;
-            }
-            gap.push((self.store.key(&self.h, *id), k.clone(), *id));
-        }
-        gap.sort_by(|a, b| cmp_js(&a.0, &b.0));
-        gap
-    }
-
-    fn all_witnesses(&self) -> HashMap<FKey, Witness> {
-        let mut out = HashMap::new();
-        let mut memo = Heights::default();
-        for id in self.store.firing_keys() {
-            if let Some(w) = self.store.witness_of(&self.h, id, &mut memo) {
-                out.insert(
-                    self.fkey_of(id),
-                    Witness {
-                        rule: w.rule,
-                        tick: w.tick,
-                        prems: w.prems.to_vec(),
-                    },
-                );
-            }
-        }
-        out
-    }
-}
-
-/// Two assumptions over the same facts, by key.
-fn same_recs(a: &Assumption, b: &Assumption) -> bool {
-    a.recs.len() == b.recs.len() && a.recs.keys().all(|k| b.recs.contains_key(k))
-}
-
-fn merge_front(into: &mut Front, from: Front) {
-    for (rel, ks) in from.by_rel {
-        let e = into.by_rel.entry(rel).or_default();
-        for k in ks {
-            e.insert(k);
-        }
-    }
-    for k in from.keys {
-        into.keys.insert(k);
-    }
-}
-
-fn level_split<F: Fn(&Rc<ERule>) -> i64>(
-    rules: &[Rc<ERule>],
-    level_of: F,
-) -> Levels {
-    let mut levels: Vec<i64> = Vec::new();
-    for r in rules {
-        let l = level_of(r);
-        if !levels.contains(&l) {
-            levels.push(l);
-        }
-    }
-    levels.sort();
-    levels
-        .into_iter()
-        .map(|lv| {
-            (
-                lv,
-                rules
-                    .iter()
-                    .filter(|r| level_of(r) == lv)
-                    .cloned()
-                    .collect::<Vec<_>>(),
-            )
-        })
-        .collect()
 }
 
 fn rename_term(h: &mut Heap, t: Term, n: u64) -> Term {
@@ -13952,69 +8457,6 @@ pub(crate) fn rename_body(h: &mut Heap, body: &mut [BodyElem], n: u64) {
             }
         }
     }
-}
-
-/// The strongly connected component of every node, iteratively (Tarjan).
-fn tarjan(succ: &[Vec<usize>]) -> Vec<usize> {
-    let n = succ.len();
-    const NONE: usize = usize::MAX;
-    let (mut index, mut low, mut comp) = (vec![NONE; n], vec![0usize; n], vec![NONE; n]);
-    let (mut on, mut st, mut next, mut ncomp) = (vec![false; n], Vec::new(), 0usize, 0usize);
-    for root in 0..n {
-        if index[root] != NONE {
-            continue;
-        }
-        let mut call: Vec<(usize, usize)> = vec![(root, 0)];
-        index[root] = next;
-        low[root] = next;
-        next += 1;
-        st.push(root);
-        on[root] = true;
-        while let Some(&mut (v, ref mut i)) = call.last_mut() {
-            if *i < succ[v].len() {
-                let w = succ[v][*i];
-                *i += 1;
-                if index[w] == NONE {
-                    index[w] = next;
-                    low[w] = next;
-                    next += 1;
-                    st.push(w);
-                    on[w] = true;
-                    call.push((w, 0));
-                } else if on[w] {
-                    low[v] = low[v].min(index[w]);
-                }
-            } else {
-                call.pop();
-                if let Some(&(u, _)) = call.last() {
-                    low[u] = low[u].min(low[v]);
-                }
-                if low[v] == index[v] {
-                    while let Some(w) = st.pop() {
-                        on[w] = false;
-                        comp[w] = ncomp;
-                        if w == v {
-                            break;
-                        }
-                    }
-                    ncomp += 1;
-                }
-            }
-        }
-    }
-    comp
-}
-
-/// The strongly connected component of every relation `deps` names, numbered by `tarjan` over the relations in
-/// ascending order, and how many there are.
-fn rel_scc(deps: &HashMap<Sym, Vec<Sym>>) -> (HashMap<Sym, usize>, usize) {
-    let mut syms: Vec<Sym> = deps.iter().flat_map(|(k, v)| std::iter::once(*k).chain(v.iter().copied())).collect();
-    syms.sort_unstable();
-    syms.dedup();
-    let at: HashMap<Sym, usize> = syms.iter().enumerate().map(|(i, s)| (*s, i)).collect();
-    let succ: Vec<Vec<usize>> = syms.iter().map(|s| deps.get(s).into_iter().flatten().map(|w| at[w]).collect()).collect();
-    let comp = tarjan(&succ);
-    (syms.iter().zip(&comp).map(|(s, c)| (*s, *c)).collect(), comp.iter().max().map_or(0, |c| c + 1))
 }
 
 fn reads_any(r: &ERule, set: &HashSet<Sym>) -> bool {
@@ -14802,36 +9244,6 @@ impl PeelGraph {
     }
 }
 
-/// THE COMPONENTS A DATA-LEVEL STRATIFICATION MAY TAKE, from a peel that
-/// stalled: a strongly connected component of the relations it left with an
-/// aggregate's edge in it (`soft`) and no relation `barred` names. The answer is
-/// the aggregate edges inside such a component, `(head, inner)`; `peel_rounds`
-/// run again with them demoted ranks the component as one round, unless another
-/// strict edge of it (a negation, a dominance) keeps it stalled, and then the
-/// program is refused as it was. The components come with it, as sets of relations.
-pub fn data_demotable(p: &Peel, barred: &dyn Fn(Sym) -> bool) -> (HashSet<(Sym, Sym)>, Vec<HashSet<Sym>>) {
-    let at: HashMap<Sym, usize> = p.stuck.iter().enumerate().map(|(i, r)| (*r, i)).collect();
-    let mut succ: Vec<Vec<usize>> = vec![Vec::new(); p.stuck.len()];
-    for (h, i) in &at {
-        for set in [p.pos.get(h), p.neg.get(h)].into_iter().flatten() {
-            succ[*i].extend(set.iter().filter_map(|x| at.get(x).copied()));
-        }
-    }
-    let comp = tarjan(&succ);
-    let unclean: HashSet<usize> = p.stuck.iter().filter(|r| barred(**r)).map(|r| comp[at[r]]).collect();
-    let inside = |(a, b): &(Sym, Sym)| at.get(a).zip(at.get(b)).filter(|(x, y)| comp[**x] == comp[**y]).map(|(x, _)| comp[*x]);
-    let mut out: HashSet<(Sym, Sym)> = HashSet::new();
-    let mut comps: std::collections::BTreeMap<usize, HashSet<Sym>> = std::collections::BTreeMap::new();
-    for e in &p.soft {
-        if let Some(c) = inside(e).filter(|c| !unclean.contains(c)) {
-            out.insert(*e);
-            let members = comps.entry(c).or_default();
-            members.extend(p.stuck.iter().filter(|r| comp[at[*r]] == c).copied());
-        }
-    }
-    (out, comps.into_values().collect())
-}
-
 /// The shape of an `is` right-hand side that safety.rofl reads for a lattice:
 /// `A Op B` with each operand a variable or an integer, or a lone variable or
 /// integer (`Op` "is", B = A). Anything else has no shape and no row.
@@ -14977,23 +9389,9 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
 
 // ---------------------------------------------------------------- policy store
 
-/// A scratch store holding one of the kernel's own programs and nothing else.
-/// Another engine that evaluates the kernel's policy (safety.rofl): given its store, prepared and not evaluated, it
-/// hands it back holding what the policy derives. Unset, this engine evaluates it.
-pub type PolicyEval = fn(Eval) -> Eval;
-pub static POLICY_EVAL: std::sync::OnceLock<PolicyEval> = std::sync::OnceLock::new();
-
-/// What a path of the old engine's evaluator says in a build without it (cargo feature `old_engine`).
-pub const OLD_ENGINE_ABSENT: &str = "the old engine's evaluator is not in this build (cargo feature old_engine): this path is to evaluate on mesh";
-/// That engine's profile of the policy, evaluated again: the profile's facts, censused under the book `safety`, and
-/// the store handed back.
-pub type PolicyProfile = fn(Eval) -> (Eval, String);
-pub static POLICY_PROFILE: std::sync::OnceLock<PolicyProfile> = std::sync::OnceLock::new();
-
-/// `e` evaluated by `f` (mesh): a world it refuses is the refusal, as the run of a process of its own says it.
-#[cfg(not(feature = "old_engine"))]
-fn handed(f: PolicyEval, e: Eval) -> Result<Eval, Halt> {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(e))) {
+/// `e` evaluated by mesh: a world it refuses is the refusal, as the run of a process of its own says it.
+fn handed(e: Eval) -> Result<Eval, Halt> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::mesh::policy(e))) {
         Ok(e) => Ok(e),
         Err(p) => match p.downcast::<crate::mesh::Quit>() {
             Ok(q) if q.0 == 70 => Err(Halt::Bug(q.1)),
@@ -15001,21 +9399,6 @@ fn handed(f: PolicyEval, e: Eval) -> Result<Eval, Halt> {
             Err(p) => std::panic::resume_unwind(p),
         },
     }
-}
-
-/// The engine that evaluates: mesh, unless the old evaluator is built in and the binary did not hand mesh over.
-pub fn policy_eval() -> Option<PolicyEval> {
-    #[cfg(not(feature = "old_engine"))]
-    return Some(crate::mesh::policy);
-    #[cfg(feature = "old_engine")]
-    POLICY_EVAL.get().copied()
-}
-
-pub fn policy_profile() -> Option<PolicyProfile> {
-    #[cfg(not(feature = "old_engine"))]
-    return Some(crate::mesh::policy_profile);
-    #[cfg(feature = "old_engine")]
-    POLICY_PROFILE.get().copied()
 }
 
 pub fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {
@@ -15391,38 +9774,6 @@ fn is_ident(s: &str) -> bool {
 mod tests {
     use super::*;
 
-    fn seed(name: &str) -> String {
-        std::fs::read_to_string(crate::corpus::dir().join(format!("{name}.seed.json"))).unwrap()
-    }
-
-    /// n ticks of one corpus world under one retention setting: the canonical
-    /// state, and how many `derived_by` rows are left standing.
-    fn ticked(name: &str, ticks: u32, retain: Option<u32>) -> (String, usize, Vec<i64>) {
-        let mut l = crate::load(&seed(name), 1_000_000).unwrap();
-        l.eval.retain_ticks = retain;
-        for _ in 0..ticks {
-            l.eval.tick_advance().unwrap();
-        }
-        let db = l.eval.v.derived_by;
-        let rows: Vec<FactId> = l
-            .eval
-            .store
-            .all_facts()
-            .into_iter()
-            .filter(|&id| l.eval.store.rec(id).rel == db)
-            .collect();
-        // WHICH TICKS the survivors are dated to, and not merely how many.
-        // `T >= tick + 1 - n` and `T >= tick - n` both prune and both shrink
-        // the count; only the surviving SET tells them apart.
-        let mut ts: Vec<i64> = rows
-            .iter()
-            .filter_map(|&id| l.eval.store.args(id).get(2).and_then(|t| t.as_int()))
-            .collect();
-        ts.sort_unstable();
-        ts.dedup();
-        (l.eval.canonical_state(), rows.len(), ts)
-    }
-
     /// SAFETY.ROFL SCHEDULES ITSELF BY A TABLE, and the table must be its own
     /// peel. The kernel runs it under the stock evaluator, which reads the
     /// `stratum` facts; a clause added without its row runs its negation in
@@ -15516,183 +9867,9 @@ mod tests {
         assert!(m.contains("reads q, which depends on the rule's own conclusion p"), "{m}");
     }
 
-    /// THE ONE CHECK THAT CAN SEE `retain_ticks`. The port corpus cannot: the
-    /// generator runs `new Rofl()` with default options, so `retainTicks` is
-    /// unset in every one of the 34 expected files and the pruning branch is
-    /// invisible to the oracle BY CONSTRUCTION (CLAUDE.md, "an opt-in feature
-    /// is invisible to every check here"). So the flag is exercised here, on a
-    /// real ticked world, or it is not exercised at all.
-    #[test]
-    fn retention_drops_completed_ticks_and_keeps_the_present_one() {
-        let (all, n_all, t_all) = ticked("counter", 3, None);
-        let (one, n_one, t_one) = ticked("counter", 3, Some(1));
-        let (none, n_none, t_none) = ticked("counter", 3, Some(0));
-        assert_eq!(t_all, vec![0, 1, 2, 3], "unset keeps every completed tick");
-        // Three boundaries crossed, so the tick just ENDED is 2 and the tick
-        // just ENTERED is 3. n counts history, not the present: n = 0 keeps no
-        // completed tick but the rows a firing crossing the boundary cites
-        // (a staged firing read tick 2), and 3 is still there because it wrote
-        // AFTER the boundary and was never a candidate.
-        assert_eq!(t_none, vec![2, 3], "n=0 keeps what crosses the boundary");
-        assert_eq!(t_one, vec![2, 3], "n=1 keeps the tick just ended");
-        assert!(n_none < n_one && n_one < n_all, "{n_none} {n_one} {n_all}");
-        assert_ne!(all, one);
-        assert_ne!(one, none);
-        // and of tick 2 only those: each row n = 0 kept of it is of a fact a
-        // staged firing read
-        let mut l = crate::load(&seed("counter"), 1_000_000).unwrap();
-        l.eval.retain_ticks = Some(0);
-        for _ in 0..3 {
-            l.eval.tick_advance().unwrap();
-        }
-        let mut read: HashSet<Term> = HashSet::new();
-        for id in l.eval.store.all_facts() {
-            for (_, t, prems) in l.eval.store.firings(id) {
-                if t != 3 {
-                    continue;
-                }
-                for p in prems {
-                    if let Prem::Fact(f) = p.kind() {
-                        let r = l.eval.store.rec(f);
-                        let args = l.eval.store.args(f).to_vec();
-                        read.insert(fact_term(&mut l.eval.h, &l.eval.v, r.rel, r.persp, &args));
-                    }
-                }
-            }
-        }
-        let db = l.eval.v.derived_by;
-        for id in l.eval.store.all_facts() {
-            let a = l.eval.store.args(id);
-            if l.eval.store.rec(id).rel == db && a[2].as_int() == Some(2) {
-                assert!(read.contains(&a[0]), "n=0 kept a row of tick 2 nothing crossing the boundary read");
-            }
-        }
-    }
 
-    /// TWO GATES, AND BOTH MUST OPEN (src/api.ts:1006). `examples/cram` reads
-    /// `derived_by` in four rule bodies (examples/cram/flight_log.rofl:30), so
-    /// its provenance is derivable data rather than a cache and the setting
-    /// must be ignored. `counter` in the same test is the positive control: an
-    /// assertion that a setting changes nothing is worth nothing without one.
-    #[test]
-    fn a_program_that_reads_provenance_keeps_it_whatever_the_setting_says() {
-        let (cram_all, cram_n, _) = ticked("cram", 3, None);
-        let (cram_pruned, cram_pn, _) = ticked("cram", 3, Some(0));
-        assert_eq!(
-            cram_all, cram_pruned,
-            "cram reads derived_by; the gate stays shut"
-        );
-        assert_eq!(cram_n, cram_pn);
-        let (ctr_all, _, _) = ticked("counter", 3, None);
-        let (ctr_pruned, _, _) = ticked("counter", 3, Some(0));
-        assert_ne!(
-            ctr_all, ctr_pruned,
-            "positive control: the setting does bite where the gate opens"
-        );
-    }
 
-    /// THE BOUNDARY CARRIES A STAGED FACT'S PROVENANCE ACROSS IT
-    /// (src/store.ts:658). Removal takes the witness with the fact, so the
-    /// firings of a fact that is dropped and immediately re-installed as a
-    /// next-tick base fact have to be read out before the drop and put back
-    /// after it — and the number that survives is asserted, not merely that
-    /// something did.
-    #[test]
-    fn a_staged_facts_witnesses_survive_the_drop() {
-        // Measured, one advancing tick each. The plain corpus case is the
-        // control: it is the same world at tick 0, where the witness table is
-        // an order of magnitude larger, so a zero here would be the boundary
-        // eating provenance rather than the world having none.
-        // THE TICK-0 COLUMN IS A PROPERTY OF boot.rofl AND MOVES WITH IT.
-        // Re-measured 2026-09-09 after the corpus was regenerated against the
-        // current kernel: 66/56/135 became 70/60/139, +4 in all three worlds,
-        // which is exactly the four rules boot.rofl had gained (`exports`,
-        // `exported`, `exported_to`, `gathered`) and is why a uniform delta
-        // across three unrelated worlds is the reassuring shape rather than
-        // the alarming one. The CARRIED column did not move at all, because
-        // none of the four stages anything here.
-        //
-        // Re-measured again the same day, after `in_perspective` was removed
-        // and the trail-reading audits moved to rules/self-audit.rofl:
-        // 70/60/139 became 63/54/129. MINUS SEVEN, SIX AND TEN — and this time
-        // the UNEVENNESS is the expected shape, where last time evenness was.
-        // Four new rules add the same four firings to every world; removing a
-        // relation emitted once per asserted fact, and audits that read it,
-        // removes an amount proportional to what each world asserts. The
-        // CARRIED column did not move at all either time.
-        //
-        // Re-measured 2026-09-29 after boot.rofl gained the four aggregate
-        // rules (an `undefined_premise` over `premise_agg`, two `agg_tail`
-        // and a `negated_under`): 63/54/129 became 67/58/133, +4 in all
-        // three worlds — the even shape again, because each new rule adds one
-        // `rule_known` firing to every world and none of them stages
-        // anything. The CARRIED column did not move.
-        //
-        // Re-measured 2026-10-04 after boot.rofl gained its stratification canon
-        // (ten `boot_rank` facts, carried by one `@next` rule, and a copy rule into
-        // `stratum`): +12 at tick 0 and +10 carried in all three worlds, the even
-        // shape: ten copy firings and two new rules' reflection, and the ten ranks
-        // carried across every boundary.
-        //
-        // If this goes red after a change to boot.rofl, re-measure — do not
-        // adjust one number until it passes. What the test exists to show is
-        // the SHAPE of the change: whether it matches the change made.
-        for (name, at_tick_0, carried) in [("tm", 79, 20), ("counter", 70, 14), ("oops", 145, 59)] {
-            let mut l = crate::load(&seed(name), 1_000_000).unwrap();
-            let before = l.eval.store.firing_keys().len();
-            assert_eq!(before, 0, "{name}: a restored seed carries no live firing");
-            l.eval.ensure().unwrap();
-            assert_eq!(
-                l.eval.store.firing_keys().len(),
-                at_tick_0,
-                "{name} at tick 0"
-            );
-            l.eval.tick_advance().unwrap();
-            assert_eq!(
-                l.eval.store.firing_keys().len(),
-                carried,
-                "{name}: firings carried across the boundary"
-            );
-            assert_eq!(l.eval.store.tick, 1);
-            assert_eq!(l.eval.store.tick_log.len(), 1);
-            assert!(l.eval.store.tick_log[0].starts_with("tick 1: "));
-        }
-    }
 
-    /// WHAT A TICKED CASE DOES NOT COVER, asserted so the number cannot drift
-    /// silently. `scripts/port_corpus.ts` reads `canonicalState` immediately
-    /// after the last `tickAdvance`, and a boundary leaves the store DIRTY —
-    /// so the entered tick has never been evaluated and the witness table is
-    /// down to the handful of firings the boundary itself carried across. Over
-    /// the seven ticked cases that is 4 of 647 facts (counter.t3) up to 142 of
-    /// 2180 (cram.t3), and ZERO facts with more than one firing anywhere.
-    /// M2 — the canonical witness pick — is therefore killed by all 27 plain
-    /// cases and by NONE of the 7 ticked ones.
-    #[test]
-    fn a_ticked_case_is_read_before_the_entered_tick_is_evaluated() {
-        let mut l = crate::load(&seed("counter"), 1_000_000).unwrap();
-        for _ in 0..3 {
-            l.eval.tick_advance().unwrap();
-        }
-        assert!(l.eval.store.dirty, "a boundary leaves the store dirty");
-        let multi = l
-            .eval
-            .store
-            .firing_keys()
-            .into_iter()
-            .filter(|&id| l.eval.store.support_count(id) > 1)
-            .count();
-        assert_eq!(multi, 0, "no ticked case holds a multiply-derived fact");
-        assert_eq!(l.eval.store.firing_keys().len(), 14, "the boundary carries boot's ten ranks besides the counter's four");
-        // And one evaluation of the entered tick brings the table back, which
-        // is what the corpus would gain from asking for it.
-        l.eval.ensure().unwrap();
-        let after = l.eval.store.firing_keys().len();
-        assert!(
-            after > 50,
-            "one evaluate restores the witness table: {after}"
-        );
-    }
 }
 
 // ------------------------------------------------------------------ explain
@@ -15794,7 +9971,6 @@ enum WnTask {
     Unpath(String),
 }
 
-
 /// A by-file walk (`whynot_files`): the files by key prefix, each file's
 /// failures, and the premise the walk first parted at.
 #[derive(Clone)]
@@ -15818,20 +9994,6 @@ pub struct WhynotFile {
     pub text: String,
 }
 
-/// A term of `src` named in `dst`, by its spelling: a variable, an atom and a string by their names.
-fn port_term(t: Term, src: &Heap, dst: &mut Heap) -> Term {
-    match t.kind() {
-        TermK::Var(s) => Term::var(dst.intern(src.name(s))),
-        TermK::Atom(s) => Term::atom(dst.intern(src.name(s))),
-        TermK::Str(s) => Term::str(dst.intern(src.name(s))),
-        TermK::Int(_) => t,
-        TermK::Func(i) => {
-            let name = dst.intern(src.name(src.fname(i)));
-            let args: Vec<Term> = src.fargs(i).iter().map(|a| port_term(*a, src, dst)).collect();
-            dst.mkf(name, &args)
-        }
-    }
-}
 
 /// The rows of each kind an answer by file shows: the files that hold most, and the first that hold none.
 const BY_FILE_SHOWN: usize = 12;
@@ -15847,14 +10009,11 @@ struct WnCtx {
     done: HashMap<String, HashSet<usize>>,
     /// Every failure the walk met, or only the nearest (`wn_nearest`).
     all: bool,
-    /// The lower stage of a world that cut a book (found once), and the files the walk thawed, by their prefix.
-    stage: Option<Option<Rc<stages::Stage>>>,
-    thawed: HashMap<String, Eval>,
 }
 
 impl WnCtx {
     fn new(b: &WhynotBounds, path: HashSet<String>) -> WnCtx {
-        WnCtx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path, done: HashMap::new(), all: b.all, stage: None, thawed: HashMap::new() }
+        WnCtx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path, done: HashMap::new(), all: b.all }
     }
 }
 
@@ -16858,7 +11017,6 @@ impl Eval {
                 self.h.fargs(i).iter().map(|a| self.shown(*a)).collect::<Vec<_>>().join(", ")
             ),
             _ => {
-                
                 self.h.canon(t)
             }
         }
@@ -17509,10 +11667,6 @@ impl Eval {
     /// premise instances, each followed in turn (`explain_rule`).
     fn explain_failure(&mut self, lit: &Lit, level: usize, ctx: &mut WnCtx, next: &mut Vec<WnTask>) -> Result<(), Halt> {
         let pad = "  ".repeat(2 * level - 1);
-        if let Some(lines) = self.explain_thawed(lit, level, ctx)? {
-            next.extend(lines.into_iter().map(|(x, m)| WnTask::Line(x, m)));
-            return Ok(());
-        }
         ctx.nodes += 1;
         let rules: Vec<Rc<ERule>> = self
             .rules
@@ -17535,129 +11689,13 @@ impl Eval {
         Ok(())
     }
 
-    /// A FAILURE BELOW THE CUT IS WALKED IN ITS FILE, THAWED. A world that cut a book holds the lemmas of its lower
-    /// stage and not what they were proved from, so a walk of that stage's rules over it would name a premise that
-    /// held. The literal names its file by a node; the file's text is read again, its lower stage evaluated in a
-    /// fork over the core alone (`thaw`), and the walk goes on there: the lower stage reads no other file. One that
-    /// names no file, or whose text this world was not given, is said, not walked.
-    fn explain_thawed(&mut self, lit: &Lit, level: usize, ctx: &mut WnCtx) -> Result<Option<Vec<WnLine>>, Halt> {
-        if self.thawed.is_some() {
-            return Ok(None);
-        }
-        if ctx.stage.is_none() {
-            ctx.stage = Some(self.cut_stage().map(Rc::new));
-        }
-        let Some(st) = ctx.stage.clone().flatten() else { return Ok(None) };
-        if !st.heads.contains(&lit.rel) {
-            return Ok(None);
-        }
-        let key = self.lit_key(lit, &Subst::default());
-        let file = volumes::file_of(&key).map(str::to_string);
-        if let Some(f) = &file {
-            if !ctx.thawed.contains_key(f) {
-                if let Some(text) = self.lower_text(f) {
-                    let low = self.thaw(&text, &st)?;
-                    ctx.thawed.insert(f.clone(), low);
-                }
-            }
-        }
-        let Some((f, mut low)) = file.as_ref().and_then(|f| ctx.thawed.remove_entry(f)) else {
-            // (a rule that reads no file is fired above the stage too: what it reads is here)
-            let below = self.rules.iter().any(|r| r.clause.head.rel == lit.rel && st.rules.contains(&r.id));
-            if !below {
-                return Ok(None);
-            }
-            // (no text to thaw: a literal whose rules read no cut book is walked here, over the lemmas this world kept)
-            let cut = |l: &Lit| l.persp.as_atom().is_some_and(|b| st.cut.contains(&b));
-            let reads_cut = cut(lit) || self.rules.iter().filter(|r| r.clause.head.rel == lit.rel).any(|r| r.clause.body.iter().flat_map(BodyElem::lits_deep).any(cut));
-            if file.is_some() && !reads_cut {
-                return Ok(None);
-            }
-            ctx.nodes += 1;
-            let pad = "  ".repeat(2 * level - 1);
-            let books: Vec<String> = st.cut.iter().map(|b| format!("[{}]", self.h.name(*b))).collect();
-            let why = if file.is_some() { "the text of its file was not given" } else { "it names no one file: ask it of a node of a file" };
-            return Ok(Some(vec![(format!("{pad}{key} is proved in a file from {}, which this world cut; {why}", books.join(", ")), Some((WnKind::Cut, level, 0)))]));
-        };
-        let there = Lit { rel: lit.rel, persp: port_term(lit.persp, &self.h, &mut low.h), persp_explicit: lit.persp_explicit, args: lit.args.iter().map(|a| port_term(*a, &self.h, &mut low.h)).collect(), temporal: lit.temporal };
-        low.rename_counter = self.rename_counter;
-        let lines = low.questioned(|e| e.explain_from(vec![WnTask::Failure(there, level)], ctx));
-        self.rename_counter = low.rename_counter;
-        ctx.thawed.insert(f, low);
-        lines.map(Some)
-    }
 
-    /// A source this world was loaded from, for a thaw to read again: its path, or its text where it has no path.
-    pub fn lower_source(&mut self, path: String, text: Option<String>) {
-        let mut all = self.lower_sources.take().map(|a| (*a).clone()).unwrap_or_default();
-        all.push((path, text));
-        self.lower_sources = Some(Rc::new(all));
-        self.lower_texts = None;
-    }
 
-    /// The text of the file a node prefix names, where this world was given its files' (`lower_texts`), or what they
-    /// are cut from (`lower_sources`, read once).
-    fn lower_text(&mut self, file: &str) -> Option<String> {
-        self.lower_texts()?.get(file).cloned()
-    }
 
-    /// The texts of the files by the node prefix they name: given, or cut from `lower_sources` once.
-    pub fn lower_texts(&mut self) -> Option<Rc<HashMap<String, String>>> {
-        if self.lower_texts.is_none() {
-            let sources = self.lower_sources.clone()?;
-            let texts: Vec<String> = sources.iter().filter_map(|(f, t)| t.clone().or_else(|| std::fs::read_to_string(f).ok())).collect();
-            let cut = volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>());
-            self.lower_texts = Some(Rc::new(cut.files.into_iter().map(|(f, t)| (f, t.into_text())).collect()));
-        }
-        self.lower_texts.clone()
-    }
 
-    /// A FILE THAWED: a fork of this world over the core alone that reads the file's `text` again and evaluates its
-    /// lower stage whole, keeping the books the world cut. What `why --all` unfolds a lemma in and a `whynot` walks
-    /// below the cut in.
-    pub fn thaw(&self, text: &str, st: &stages::Stage) -> Result<Eval, Halt> {
-        Ok(self.thawed(text, st, None)?.0)
-    }
 
-    /// The lemmas the lower stage of a file's `text` proves (`thaw`), named in this world; `held`, the lemmas it gave
-    /// before, are taken out of the fork first.
-    pub fn lemmas_of(&mut self, text: &str, st: &stages::Stage, held: &[FactId]) -> Result<Vec<(Sym, Sym, Vec<Term>)>, Halt> {
-        let (low, stood) = self.thawed(text, st, Some(held))?;
-        Ok(self.lemmas_in(&low, &stood, st))
-    }
 
-    /// The lemmas `low`, a fork of this world, proved beyond the records that `stood`, named in this world.
-    pub fn lemmas_in(&mut self, low: &Eval, stood: &[bool], st: &stages::Stage) -> Vec<(Sym, Sym, Vec<Term>)> {
-        let ids: Vec<FactId> = (0..low.store.len_ids())
-            .filter(|&id| !stood.get(id as usize).copied().unwrap_or(false) && low.store.alive(id) && st.given.contains(&low.store.rec(id).rel) && !st.cut.contains(&low.store.rec(id).persp))
-            .collect();
-        ids.into_iter()
-            .map(|id| {
-                let r = low.store.rec(id);
-                let args = low.store.args(id).iter().map(|a| port_term(*a, &low.h, &mut self.h)).collect();
-                (self.h.intern(low.h.name(r.rel)), self.h.intern(low.h.name(r.persp)), args)
-            })
-            .collect()
-    }
 
-    /// `thaw`, with the lemmas the world held (or of them, `held`) taken out of the fork before it reads the file,
-    /// and which records stood then: what else the fork holds it proved anew.
-    fn thawed(&self, text: &str, st: &stages::Stage, held: Option<&[FactId]>) -> Result<(Eval, Vec<bool>), Halt> {
-        let mut low = self.fork();
-        low.lower_texts = None;
-        low.lower_sources = None;
-        low.thawed = Some(low.store.len_ids());
-        let held: Vec<FactId> = match held {
-            Some(h) => h.to_vec(),
-            None => low.store.all_facts().into_iter().filter(|&id| { let r = low.store.rec(id); r.base() && st.heads.contains(&r.rel) && !st.cut.contains(&r.persp) }).collect(),
-        };
-        low.store.remove_many(&held);
-        let stood: Vec<bool> = (0..low.store.len_ids()).map(|id| low.store.alive(id)).collect();
-        volumes::load_text(&mut low, text)?;
-        low.lower_stage(st)?;
-        low.demand.asking = true;
-        Ok((low, stood))
-    }
 
     /// One rule that could conclude `lit`: its failing premise instances, each
     /// followed one level deeper.
@@ -17769,14 +11807,7 @@ impl Eval {
     pub fn whynot_files(&mut self, lit: &Lit, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, Halt> {
         let saved = std::mem::replace(&mut self.rename_counter, 0);
         let asking = std::mem::replace(&mut self.demand.asking, true);
-        let r = match self.thawed_for(lit, vols) {
-            Ok(Some((mut low, there))) => {
-                low.wn_only = self.wn_only.clone();
-                low.whynot_files(&there, b, vols)
-            }
-            Ok(None) => self.questioned(|e| e.whynot_files_at(lit, b, vols)),
-            Err(h) => Err(h),
-        };
+        let r = self.questioned(|e| e.whynot_files_at(lit, b, vols));
         self.wn_vols = None;
         self.demand.asking = asking;
         self.demand.asked.clear();
@@ -17795,21 +11826,6 @@ impl Eval {
         r.map(|mut rows| rows.remove(0))
     }
 
-    /// A question of one file whose rules are of the lower stage a world cut: the file thawed, and the question there.
-    fn thawed_for(&mut self, lit: &Lit, vols: &[(String, String)]) -> Result<Option<(Eval, Lit)>, Halt> {
-        let [(prefix, _)] = vols else { return Ok(None) };
-        if self.thawed.is_some() {
-            return Ok(None);
-        }
-        let Some(st) = self.cut_stage() else { return Ok(None) };
-        if !st.heads.contains(&lit.rel) {
-            return Ok(None);
-        }
-        let Some(text) = self.lower_text(prefix.trim_start_matches('n')) else { return Ok(None) };
-        let mut low = self.thaw(&text, &st)?;
-        let there = Lit { rel: lit.rel, persp: port_term(lit.persp, &self.h, &mut low.h), persp_explicit: lit.persp_explicit, args: lit.args.iter().map(|a| port_term(*a, &self.h, &mut low.h)).collect(), temporal: lit.temporal };
-        Ok(Some((low, there)))
-    }
 
     fn whynot_files_at(&mut self, lit: &Lit, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, Halt> {
         let names: HashMap<String, String> = vols.iter().cloned().collect();
@@ -18055,7 +12071,6 @@ impl Eval {
                             fact_key(&self.h, rel, persp, &args)
                         }
                         _ => {
-                            
                             self.lit_key(l, &s2)
                         }
                     };
@@ -18300,68 +12315,6 @@ impl Eval {
     }
 }
 
-/// Whether `to` is reached from `from` over `deps`.
-/// THE CYCLE A STALL TURNS ON (`stallCycle`, src/aggeval.ts): the shortest
-/// through a strict edge among the stuck relations, first by name on a tie,
-/// written the way facts flow: `a -> b` is b reading a.
-fn stall_cycle<'a>(peel: &Peel, name: impl Fn(Sym) -> &'a str) -> Option<String> {
-    let stuck: HashSet<Sym> = peel.stuck.iter().copied().collect();
-    let by_name = |xs: &mut Vec<Sym>| xs.sort_by(|a, b| cmp_js(name(*a), name(*b)));
-    let reads = |x: Sym| {
-        let mut out: Vec<Sym> = peel.pos.get(&x).into_iter().flatten().chain(peel.neg.get(&x).into_iter().flatten()).copied().filter(|y| stuck.contains(y)).collect();
-        by_name(&mut out);
-        out.dedup();
-        out
-    };
-    let mut heads = peel.stuck.clone();
-    by_name(&mut heads);
-    let mut best: Option<Vec<Sym>> = None;
-    for hd in heads {
-        let mut strict: Vec<Sym> = peel.neg.get(&hd).into_iter().flatten().copied().filter(|b| stuck.contains(b)).collect();
-        by_name(&mut strict);
-        for b in strict {
-            let (mut prev, mut seen, mut queue) = (HashMap::new(), HashSet::from([b]), std::collections::VecDeque::from([b]));
-            while let Some(x) = queue.pop_front() {
-                if x == hd {
-                    break;
-                }
-                for y in reads(x) {
-                    if seen.insert(y) {
-                        prev.insert(y, x);
-                        queue.push_back(y);
-                    }
-                }
-            }
-            if !seen.contains(&hd) {
-                continue;
-            }
-            let mut path = vec![hd];
-            while *path.last().unwrap() != b {
-                path.push(prev[path.last().unwrap()]);
-            }
-            if best.as_ref().is_none_or(|p| path.len() < p.len()) {
-                best = Some(path);
-            }
-        }
-    }
-    let path = best?;
-    let mut out = String::new();
-    for (i, x) in path.iter().enumerate() {
-        let reader = path[(i + 1) % path.len()];
-        let edge = if !peel.neg.get(&reader).is_some_and(|n| n.contains(x)) {
-            " -> "
-        } else if peel.soft.contains(&(reader, *x)) {
-            " -agg-> "
-        } else {
-            " -/-> "
-        };
-        out += name(*x);
-        out += edge;
-    }
-    out += name(path[0]);
-    Some(out)
-}
-
 fn reaches_in(deps: &HashMap<Sym, HashSet<Sym>>, from: Sym, to: Sym) -> bool {
     let (mut seen, mut stack) = (HashSet::new(), vec![from]);
     while let Some(x) = stack.pop() {
@@ -18374,7 +12327,6 @@ fn reaches_in(deps: &HashMap<Sym, HashSet<Sym>>, from: Sym, to: Sym) -> bool {
     }
     false
 }
-
 
 #[allow(dead_code)]
 fn eval_is_send() {

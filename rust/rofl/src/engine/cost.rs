@@ -63,7 +63,6 @@ pub struct CostState {
     /// The steps of the budget each rule's firings took, its own (a firing inside it keeps its own), and the steps
     /// given to a rule so far: what a wall's steps went to.
     pub steps_by_rule: FxMap<Sym, u64>,
-    pub(super) steps_given: i64,
     /// Firings solved delta-first.
     pub delta_by_rule: FxMap<Sym, u64>,
     /// The place of each rule's firing over the whole store in the run's sequence of them, from 1: a relation a
@@ -91,65 +90,9 @@ impl Default for CostState {
             prem_cost: FxMap::default(), prem_cost_at: FxMap::default(), read_rows: 0, widest: Widest::default(), wide_floor: 0,
             read_by_rule: FxMap::default(), hot_read: 1, hot_given: false, top_read: 0, on_hot: None, hot_said: Vec::new(),
             argm_by_rule: FxMap::default(), ns_by_rule: FxMap::default(), fires_by_rule: FxMap::default(),
-            sols_by_rule: FxMap::default(), new_by_rule: FxMap::default(), fresh_whole_by_rule: FxMap::default(), again_by_rule: FxMap::default(), steps_by_rule: FxMap::default(), steps_given: 0, delta_by_rule: FxMap::default(), activation_by_rule: FxMap::default(),
+            sols_by_rule: FxMap::default(), new_by_rule: FxMap::default(), fresh_whole_by_rule: FxMap::default(), again_by_rule: FxMap::default(), steps_by_rule: FxMap::default(), delta_by_rule: FxMap::default(), activation_by_rule: FxMap::default(),
             mem: MemPeak::default(),
         }
-    }
-}
-
-impl CostState {
-    /// A fresh count that says hot rules as this one does: what a unit settled apart spends, from nothing.
-    pub fn anew(&self) -> CostState {
-        CostState { hot_read: self.hot_read, hot_given: self.hot_given, on_hot: self.on_hot, ..CostState::default() }
-    }
-
-    /// WHAT A WORLD SETTLED BY LEVELS SPENT IS THE SUM OF ITS UNITS: `o`, one unit's count, added to this one.
-    pub fn absorb(&mut self, o: &CostState) {
-        fn add(to: &mut FxMap<Sym, u64>, from: &FxMap<Sym, u64>) {
-            for (k, v) in from {
-                *to.entry(*k).or_default() += v;
-            }
-        }
-        fn prem(to: &mut PremCost, c: &PremCost) {
-            (to.rows_in, to.read, to.rows_out) = (to.rows_in + c.rows_in, to.read + c.read, to.rows_out + c.rows_out);
-            if c.widest.n > to.widest.n {
-                to.widest = c.widest.clone();
-            }
-        }
-        for (k, c) in &o.prem_cost {
-            prem(self.prem_cost.entry(*k).or_default(), c);
-        }
-        for (k, c) in &o.prem_cost_at {
-            prem(self.prem_cost_at.entry(*k).or_default(), c);
-        }
-        self.read_rows += o.read_rows;
-        if o.widest.n > self.widest.n {
-            self.widest = o.widest.clone();
-        }
-        for (r, (n, _)) in &o.read_by_rule {
-            let e = self.read_by_rule.entry(*r).or_insert((0, 0));
-            e.0 += n;
-            self.top_read = self.top_read.max(e.0);
-        }
-        for (m, from) in [
-            (&mut self.argm_by_rule, &o.argm_by_rule),
-            (&mut self.ns_by_rule, &o.ns_by_rule),
-            (&mut self.fires_by_rule, &o.fires_by_rule),
-            (&mut self.sols_by_rule, &o.sols_by_rule),
-            (&mut self.new_by_rule, &o.new_by_rule),
-            (&mut self.fresh_whole_by_rule, &o.fresh_whole_by_rule),
-            (&mut self.again_by_rule, &o.again_by_rule),
-            (&mut self.delta_by_rule, &o.delta_by_rule),
-        ] {
-            add(m, from);
-        }
-        for (r, i) in &o.activation_by_rule {
-            self.activation_by_rule.entry(*r).or_insert(*i);
-        }
-        if o.mem.live > self.mem.live {
-            self.mem = o.mem.clone();
-        }
-        self.hot_said.extend(o.hot_said.iter().cloned());
     }
 }
 
@@ -172,6 +115,23 @@ pub struct Hot {
     pub cost: PremCost,
     /// The variables of the premise bound at its widest read, and their values.
     pub bound: String,
+}
+
+impl Hot {
+    pub fn sentence(&self) -> String {
+        let c = &self.cost;
+        let mut s = format!(
+            "rule {} ({}) read {} rows for {} new facts; {} of them at premise {}, {}, solved from {} partial rows into {}",
+            self.rule, self.head, self.read, self.new, c.read, self.at + 1, self.prem, c.rows_in, c.rows_out
+        );
+        if c.widest.n > 1 {
+            s += &format!("; its widest read was {} rows", c.widest.n);
+            if !self.bound.is_empty() {
+                s += &format!(" at {}", self.bound);
+            }
+        }
+        s
+    }
 }
 
 /// What one rule cost: its steps, the facts it made new, its firings, and each premise it was solved through.
@@ -197,23 +157,6 @@ pub struct PremSaid {
     pub met: u64,
     pub widest: usize,
     pub bound: String,
-}
-
-impl Hot {
-    pub fn sentence(&self) -> String {
-        let c = &self.cost;
-        let mut s = format!(
-            "rule {} ({}) read {} rows for {} new facts; {} of them at premise {}, {}, solved from {} partial rows into {}",
-            self.rule, self.head, self.read, self.new, c.read, self.at + 1, self.prem, c.rows_in, c.rows_out
-        );
-        if c.widest.n > 1 {
-            s += &format!("; its widest read was {} rows", c.widest.n);
-            if !self.bound.is_empty() {
-                s += &format!(" at {}", self.bound);
-            }
-        }
-        s
-    }
 }
 
 pub(super) fn prem_key(b: &BodyElem) -> Option<u64> {
@@ -297,7 +240,6 @@ impl Eval {
         }
         self.cost.hot_said.push(said);
     }
-
 
     fn bound_text(&self, l: &Lit, at: &[Term]) -> String {
         let mut bound: Vec<String> = Vec::new();
@@ -417,12 +359,6 @@ impl Eval {
         out.sort_by(|a, b| b.work.cmp(&a.work).then_with(|| self.h.name(a.rule).cmp(self.h.name(b.rule))));
         out
     }
-
-    /// The rules that read so much of all that is read that the author should hear of them.
-    pub fn too_hot(&self) -> Vec<Hot> {
-        let at = self.hot_first();
-        self.hot_rules(1).into_iter().filter(|h| h.read >= at).collect()
-    }
 }
 
 /// The relations the profile writes, all in the book `profile`; a rule that reads one of them asks for the profile.
@@ -487,7 +423,6 @@ impl Eval {
             }
         }
     }
-
 
     pub fn profile_wanted(&mut self) -> bool {
         let p = self.h.intern("profile");
@@ -590,26 +525,6 @@ impl Eval {
                     let _ = writeln!(out, "width_at[profile]({id}, {at}, {}, {}).", i + 1, c.rows_in);
                 }
             }
-        }
-        // the orders the planner solved in, by rule and news position, in written positions: from a plan fact or greedy
-        let mut orders: Vec<(String, usize, Vec<usize>, bool)> = Vec::new();
-        for (&(rid, at), slot) in self.add.delta_plans.iter() {
-            let super::joinplan::Slot::Plan(p) = slot else { continue };
-            let Some(r) = self.rules.iter().find(|r| r.id == rid) else { continue };
-            let at = match at {
-                a if a == usize::MAX >> 1 => Some(0),
-                a if a & (1 << 62) != 0 => None,
-                a => self.written_pos(r, a),
-            };
-            let ks: Option<Vec<usize>> = p.perm.iter().map(|&j| self.written_pos(r, j)).collect();
-            if let (Some(at), Some(ks)) = (at, ks) {
-                orders.push((self.h.name(rid).to_string(), at, ks, p.given));
-            }
-        }
-        orders.sort_by(|a, b| cmp_js(&a.0, &b.0).then(a.1.cmp(&b.1)));
-        for (id, at, ks, given) in orders {
-            let list = ks.iter().rev().fold("$nil".to_string(), |t, k| format!("$cons({k}, {t})"));
-            let _ = writeln!(out, "order[profile]({id}, {at}, {list}, {}).", if given { "plan" } else { "greedy" });
         }
         let mut census: Vec<(String, String, Sym, Sym, usize, usize, usize)> = self
             .store
@@ -748,15 +663,15 @@ impl Eval {
     /// are not censused; safety.rofl's own are, under the book `safety`.
     pub fn kernel_profile_text(&mut self, unrun: Option<Rc<Eval>>) -> String {
         use std::fmt::Write;
-        let mut out = match (policy_profile(), unrun) {
-            (Some(f), Some(u)) => {
+        let mut out = match unrun {
+            Some(u) => {
                 let mut sub = (*u).clone();
                 sub.h = std::mem::take(&mut self.h);
-                let (mut sub, text) = f(sub);
+                let (mut sub, text) = crate::mesh::policy_profile(sub);
                 self.h = std::mem::take(&mut sub.h);
                 text
             }
-            _ => self.profile_text_in(Some("safety")),
+            None => self.profile_text_in(Some("safety")),
         };
         let mut rules: Vec<Rc<ERule>> = self.rules.clone();
         rules.sort_by(|a, b| cmp_js(self.h.name(a.id), self.h.name(b.id)));
@@ -783,21 +698,6 @@ impl Eval {
 }
 
 impl CostState {
-    /// The steps `now` and those given so far, where a firing begins.
-    pub(super) fn steps_mark(&self, now: i64) -> (i64, i64) {
-        (now, self.steps_given)
-    }
-
-    /// The firing of `rule` begun at `m` ends at `now`: what it spent less what the firings inside it were given.
-    pub(super) fn steps_note(&mut self, rule: Sym, m: (i64, i64), now: i64) {
-        let spent = (now - m.0).max(0);
-        let own = spent - (self.steps_given - m.1);
-        if own > 0 {
-            *self.steps_by_rule.entry(rule).or_insert(0) += own as u64;
-        }
-        self.steps_given = m.1 + spent;
-    }
-
     /// Premise `b` of rule `rid` about to be solved: what its cost is measured from.
     #[inline(never)]
     pub(super) fn cost_mark(&mut self, rid: Option<Sym>, at: Option<u64>, b: &BodyElem) -> Option<Mark> {
@@ -886,38 +786,5 @@ pub fn resident_peak() -> Option<i64> {
     }
     #[cfg(not(unix))]
     None
-}
-
-#[cfg(all(test, feature = "old_engine"))]
-mod tests {
-    use crate::session::Session;
-
-    /// The shape that cost a piece of vscode 55 s: a name joined to every
-    /// binder of the name, the planner pricing the average name.
-    #[test]
-    fn a_join_by_a_common_name_is_named_with_the_name() {
-        let mut src = String::new();
-        for i in 0..300 {
-            src += &format!("use(u{i}, e). bind(b{i}, e). use(v{i}, n{i}). bind(c{i}, n{i}).\n");
-        }
-        for i in 0..5000 {
-            src += &format!("inside(x{i}, y{i}).\n");
-        }
-        src += "inside(b1, u1).\nsees(U, B) :- use(U, N), bind(B, N), inside(B, U).\nother(U) :- use(U, _).\n";
-        let mut s = Session::fresh(100_000_000);
-        (s.eval.cost.hot_read, s.eval.cost.hot_given) = (10_000, true);
-        s.eval.cost.on_hot = Some(|t| eprintln!("hot: {t}"));
-        s.load(&src, None).unwrap();
-        s.evaluate().unwrap();
-        assert!(s.holds("sees(u1, b1)").unwrap());
-        let said = s.eval.cost.hot_said.join("\n");
-        let top: Vec<String> = s.eval.hot_rules(3).iter().map(|h| h.sentence()).collect();
-        assert!(said.contains("(sees)") && said.contains("= e"), "said: {said}\ntop: {top:#?}");
-        let top = &s.eval.hot_rules(1)[0];
-        assert_eq!(top.head, "sees");
-        assert!(top.cost.widest.n >= 300, "{}", top.sentence());
-        assert!(top.sentence().contains("?N = e"), "{}", top.sentence());
-        assert_eq!(s.eval.too_hot().len(), 1);
-    }
 }
 

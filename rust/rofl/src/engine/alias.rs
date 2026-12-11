@@ -219,11 +219,4 @@ impl Eval {
         let drs = std::mem::take(&mut self.alias_drules);
         self.alias_rules = drs.into_iter().map(|r| Rc::new(self.classify(r))).collect();
     }
-
-    /// The declared aliases and whether each is read from its source.
-    pub fn alias_info(&self) -> Vec<(String, bool)> {
-        let mut out: Vec<(String, bool)> = self.store.aliases.iter().map(|a| (self.h.name(a.rel).to_string(), true)).collect();
-        out.extend(self.alias_reason.iter().map(|r| (r.split(':').next().unwrap_or("").to_string(), false)));
-        out
-    }
 }

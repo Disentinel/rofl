@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use crate::cell::AggOp;
-use crate::store::{FactId, FactRec, ProvRow, Store, F_BASE};
+use crate::store::{FactId, Store, F_BASE};
 use crate::term::{cmp_js, fnv1a, Heap, Sym, Term, TermK};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -914,7 +914,6 @@ fn encode_premises(
     }
 }
 
-
 /// `encodeRule` (src/reflect.ts). All rows land in the kernel's book here,
 /// because every relation it writes is in `KERNEL_BOOK`.
 pub fn encode_rule(h: &mut Heap, v: &Vocab, c0: &Clause) -> (String, Vec<EncFact>) {
@@ -1311,26 +1310,6 @@ pub fn sealed_bodies(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<Sym> {
         }
     }
     out
-}
-
-/// A `derived_by` record read back as the firing it records (the reader
-/// `Store::clear_derived` is given).
-pub fn provenance_row(h: &Heap, v: &Vocab, r: &FactRec, args: &[Term]) -> Option<ProvRow> {
-    if r.rel != v.derived_by || r.persp != v.kernel_persp || args.len() != 3 {
-        return None;
-    }
-    let TermK::Func(i) = args[0].kind() else { return None };
-    let f = h.fargs(i);
-    if h.fname(i) != v.s_fact || f.len() != 3 {
-        return None;
-    }
-    Some(ProvRow {
-        rel: f[0].as_atom()?,
-        persp: f[1].as_atom()?,
-        args: h.unlist(f[2]),
-        rule: args[1].as_atom()?,
-        tick: u32::try_from(args[2].as_int()?).ok()?,
-    })
 }
 
 /// Convenience for readers that want a relation's rows as `(FactId, args)`.

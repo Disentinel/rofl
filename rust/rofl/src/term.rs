@@ -53,6 +53,10 @@ pub struct Interner {
 }
 
 impl Interner {
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
     pub fn intern(&mut self, s: &str) -> Sym {
         let h = name_hash(s.as_bytes());
         if self.n0 > 0 {
@@ -103,9 +107,6 @@ impl Interner {
     /// How many names are this heap's own: the base's and those above it, the dictionary's apart.
     pub fn len(&self) -> usize {
         self.n0 as usize + self.top.len()
-    }
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
     }
     pub fn bytes(&self) -> usize {
         self.base.bytes() + self.top.bytes()
@@ -548,11 +549,6 @@ impl Funcs {
 }
 
 impl Heap {
-    /// Whether names and functors are held above the mark.
-    #[cfg(test)]
-    pub(crate) fn layered(&self) -> (bool, bool) {
-        (!self.syms.top.is_empty(), !self.top.funcs.is_empty())
-    }
     /// The names and functors as a volume holds them (`crate::volume`): the base `freeze` would leave, the top
     /// written after a base streamed from its file and put in its tables, so keeping copies no mapped table.
     pub fn write_volume(&self, w: &mut VolW) {
@@ -691,9 +687,6 @@ impl Heap {
         self.syms.dict = Some(d.clone());
         d
     }
-    pub fn dict(&self) -> Option<&Rc<Dict>> {
-        self.syms.dict.as_ref()
-    }
     pub fn atom(&mut self, s: &str) -> Term {
         Term::atom(self.syms.intern(s))
     }
@@ -717,19 +710,6 @@ impl Heap {
             Some(d) => Term::func(SHARED0 + self.seen.mkf(d, name, args, h)),
             None => Term::func(self.f0 + self.top.mkf(name, args, h)),
         }
-    }
-    /// The functor already built of `name` over `args`, without building it.
-    pub fn find_f(&self, name: Sym, args: &[Term]) -> Option<Term> {
-        let h = cons_hash(name, args);
-        if self.f0 > 0 {
-            if let Some(i) = self.base.find(name, args, h) {
-                return Some(Term::func(i));
-            }
-        }
-        if let Some(k) = self.syms.dict.as_ref().and_then(|d| self.seen.find_f(d, name, args, h).or_else(|| d.find_f(name, args, h))) {
-            return Some(Term::func(SHARED0 + k));
-        }
-        self.top.find(name, args, h).map(|i| Term::func(self.f0 + i))
     }
     /// Move every name and functor under the mark, so that a clone shares
     /// them; `Store::freeze` is the other half of a fork.

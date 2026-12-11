@@ -59,12 +59,6 @@ impl Record {
     }
 }
 
-/// The note `note` with the bytes its world was cut at (`Record::cut`) set to `cut`.
-pub fn recut(note: &str, cut: Option<u64>) -> String {
-    let mut v: Value = serde_json::from_str(note).unwrap_or_default();
-    v["cut"] = json!(cut);
-    v.to_string()
-}
 
 /// Whether `p` holds what was stamped `s`.
 pub fn holds(p: &str, s: &str) -> bool {

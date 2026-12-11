@@ -83,4 +83,4 @@ export function tallied(file: string): string {
 }
 
 /** A planted fault switched on: nothing is kept or read back while one is, so a harness that plants it sees it. */
-export const planted = (): boolean => ['ROFL_BREAK', 'ROFL_KERNEL_OVERRIDE', 'ROFL_BOOT', 'ROFL_READER', 'ROFL_OLD_ENGINE'].some((k) => process.env[k]);
+export const planted = (): boolean => ['ROFL_BREAK', 'ROFL_KERNEL_OVERRIDE', 'ROFL_BOOT', 'ROFL_READER'].some((k) => process.env[k]);

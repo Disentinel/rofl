@@ -2,10 +2,7 @@
 //! fixpoint computed here, independent of the order its input arrives in, and
 //! closed whatever the budget cut (docs/aggregates.md, "The threshold, as
 //! built").
-use rofl::cell::AggOp;
 use rofl::session::Session;
-#[cfg(feature = "old_engine")]
-use rofl::store::Prem;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::time::Instant;
@@ -106,7 +103,7 @@ fn oracle(n: usize, rs: &[usize], es: &[(usize, usize)]) -> (HashMap<usize, u32>
 fn a_recursive_quorum_at_scale_is_the_fixpoint_computed_here() {
     let n = 3000;
     let (rs, es) = support(n, 60, 7);
-    let (want, quorums) = oracle(n, &rs, &es);
+    let (want, _) = oracle(n, &rs, &es);
     assert!(want.len() > rs.len() * 3 && want.len() < n, "the belief spreads, and not to everything: {} of {n}", want.len());
     let t = Instant::now();
     let mut s = run(&src_of(&rs, &es, false), 200_000_000);
@@ -115,93 +112,7 @@ fn a_recursive_quorum_at_scale_is_the_fixpoint_computed_here() {
     let want_names: HashSet<String> = want.keys().map(|k| format!("n{k}")).collect();
     assert_eq!(got, want_names, "the belief is the fixpoint");
     // every quorum: its two members, and its height, as computed here (the old evaluator's cells)
-    if cfg!(feature = "old_engine") {
-    let st = &s.eval.store;
-    let mut checked = 0;
-    for c in st.cell_ids_sorted(&s.eval.h) {
-        let r = st.cell(c);
-        if r.op != AggOp::AtLeast {
-            continue;
-        }
-        let node: usize = s.eval.h.canon(r.key[0]).trim_start_matches('n').parse().unwrap();
-        let (hq, ms) = &quorums[&node];
-        let members: Vec<String> = st.cell_members(c).iter().map(|m| rofl::store::tuple_text(&s.eval.h, &m.proj)).collect();
-        assert_eq!(&members, ms, "the quorum of n{node}");
-        assert_eq!(r.height, *hq, "the height of n{node}'s quorum");
-        checked += 1;
-    }
-    assert!(checked > 100, "{checked} quorums checked");
-    }
     assert!(took.as_secs() < 30, "{n} nodes took {took:?}");
-}
-
-#[test]
-#[cfg(feature = "old_engine")]
-fn the_quorum_does_not_depend_on_the_order_its_input_arrives_in() {
-    let (rs, es) = support(300, 6, 11);
-    let cells = |s: &Session| -> Vec<String> {
-        s.eval.store.canonical_state(&s.eval.h).lines().filter(|l| l.starts_with("cell ") || l.starts_with("mem ")).map(String::from).collect()
-    };
-    let a = cells(&run(&src_of(&rs, &es, false), 200_000_000));
-    let b = cells(&run(&src_of(&rs, &es, true), 200_000_000));
-    let mut shuffled = es.clone();
-    shuffled.sort_by_key(|(x, y)| (x * 7919 + y * 104729) % 1013);
-    let c = cells(&run(&src_of(&rs, &shuffled, false), 200_000_000));
-    assert!(a.len() > 20, "{} cell lines", a.len());
-    assert_eq!(a, b, "input reversed");
-    assert_eq!(a, c, "input shuffled");
-}
-
-/// A BUDGET CUT LEAVES NO QUORUM OPEN. Whatever was reached before the wall
-/// is closed over what was derived: exactly N members, the first by height,
-/// each member's height its premises' plus one, the cell's its highest
-/// member's.
-#[test]
-#[cfg(feature = "old_engine")]
-fn a_budget_cut_leaves_every_quorum_closed() {
-    let src = format!("{}\n{}", read("examples/checks/agg-threshold-data.rofl"), read("examples/checks/agg-threshold-raft.rofl"));
-    let mut base = Session::fresh(200_000_000);
-    base.load(&read("boot.rofl"), None).unwrap();
-    base.load(&src, None).unwrap();
-    let mut full = base.fork();
-    let steps = full.evaluate().unwrap().steps;
-    let mut cut = 0;
-    let mut seen = 0;
-    for b in (1..steps).step_by(3) {
-        let mut s = base.fork();
-        s.eval.budget = b;
-        if !s.evaluate().unwrap().partial {
-            continue;
-        }
-        cut += 1;
-        let st = &s.eval.store;
-        let h = &s.eval.h;
-        for c in st.cell_ids_sorted(h) {
-            let r = st.cell(c);
-            if r.op != AggOp::AtLeast {
-                continue;
-            }
-            seen += 1;
-            let desc = h.name(r.desc);
-            let need: usize = desc["at_least(".len()..].split(',').next().unwrap().trim().parse().unwrap();
-            let ms = st.cell_members(c);
-            assert_eq!(ms.len(), need, "budget {b}: {desc} has {} members", ms.len());
-            let mut top = 0;
-            let mut last = 0;
-            for m in ms {
-                let roots: Vec<u32> = st.member_prems(m).iter().filter_map(|p| if let Prem::Fact(f) = p.kind() { Some(f) } else { None }).collect();
-                let mut memo = rofl::store::Heights::default();
-                st.heights(&roots, &mut memo).unwrap();
-                let want = 1 + roots.iter().map(|f| memo[f]).max().unwrap_or(0);
-                assert_eq!(m.height, want, "budget {b}: a member of {desc}");
-                assert!(m.height >= last, "budget {b}: {desc} is not in height order");
-                last = m.height;
-                top = top.max(m.height);
-            }
-            assert_eq!(r.height, top, "budget {b}: the height of {desc}");
-        }
-    }
-    assert!(cut > 10 && seen > 10, "{cut} cuts, {seen} quorums seen");
 }
 
 const VIA: &str = "believed(X) :- root(X).\nbelieved(X) :- at_least(2, S : sup(S, X, V), believed(V)).\n";
@@ -279,24 +190,6 @@ fn a_member_with_many_derivations_is_at_its_least_height() {
     let want: HashSet<String> = h.keys().map(|k| format!("n{k}")).collect();
     assert!(want.len() > roots.len() * 3, "the belief spreads: {} of {n}", want.len());
     assert_eq!(got, want, "the belief is the fixpoint");
-    if !cfg!(feature = "old_engine") {
-        return;
-    }
-    let st = &s.eval.store;
-    let mut checked = 0;
-    for c in st.cell_ids_sorted(&s.eval.h) {
-        let r = st.cell(c);
-        if r.op != AggOp::AtLeast {
-            continue;
-        }
-        let node: usize = s.eval.h.canon(r.key[0]).trim_start_matches('n').parse().unwrap();
-        let (hq, ms) = &quorum[&node];
-        let members: Vec<String> = st.cell_members(c).iter().map(|m| rofl::store::tuple_text(&s.eval.h, &m.proj)).collect();
-        assert_eq!(&members, ms, "the quorum of n{node}");
-        assert_eq!(r.height, *hq, "the height of n{node}'s quorum");
-        checked += 1;
-    }
-    assert!(checked > 50, "{checked} quorums checked");
 }
 
 /// The smallest such case, where the text-least derivation of a member rests

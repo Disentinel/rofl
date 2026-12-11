@@ -12,6 +12,11 @@ pub struct IdSet {
 }
 
 impl IdSet {
+
+    pub fn is_empty(&self) -> bool {
+        self.n == 0
+    }
+
     pub fn insert(&mut self, id: FactId) -> bool {
         let p = self.pages.entry(id >> BITS).or_insert_with(|| Box::new([0; WORDS]));
         let (w, b) = ((id as usize & ((1 << BITS) - 1)) >> 6, 1u64 << (id & 63));
@@ -27,10 +32,6 @@ impl IdSet {
 
     pub fn len(&self) -> usize {
         self.n
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.n == 0
     }
 
     /// The ids in their order.
@@ -50,25 +51,6 @@ impl IdSet {
                 })
             })
         })
-    }
-
-    pub fn retain(&mut self, mut f: impl FnMut(&FactId) -> bool) {
-        let gone: Vec<FactId> = self.iter().filter(|id| !f(id)).collect();
-        for id in gone {
-            self.remove(id);
-        }
-    }
-
-    pub fn remove(&mut self, id: FactId) -> bool {
-        let Some(p) = self.pages.get_mut(&(id >> BITS)) else { return false };
-        let (w, b) = ((id as usize & ((1 << BITS) - 1)) >> 6, 1u64 << (id & 63));
-        let was = p[w] & b != 0;
-        p[w] &= !b;
-        self.n -= was as usize;
-        if was && p.iter().all(|x| *x == 0) {
-            self.pages.remove(&(id >> BITS));
-        }
-        was
     }
 }
 
@@ -107,23 +89,5 @@ impl FromIterator<FactId> for IdSet {
         let mut s = IdSet::default();
         s.extend(ids);
         s
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ids_come_back_in_order_once() {
-        let mut s = IdSet::default();
-        for id in [70_000, 3, 64, 3, 16_383, 16_384, 0] {
-            s.insert(id);
-        }
-        assert_eq!(s.len(), 6);
-        assert_eq!(s.iter().collect::<Vec<_>>(), vec![0, 3, 64, 16_383, 16_384, 70_000]);
-        assert!(s.contains(&64) && !s.contains(&65));
-        s.retain(|&id| id % 2 == 0);
-        assert_eq!(s.iter().collect::<Vec<_>>(), vec![0, 64, 16_384, 70_000]);
     }
 }

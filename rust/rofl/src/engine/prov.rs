@@ -71,7 +71,6 @@ impl Eval {
         self.settle_provenance();
         self.store.canonical_state(&self.h)
     }
-
 }
 
 /// Rows noted and not written: those a volume held, read where they lie, and those noted since. A batch notes
@@ -96,9 +95,6 @@ impl Notes {
     pub(crate) fn last(&self) -> Option<(FactId, Sym, u32)> {
         let x = self.own.last().copied().or_else(|| self.kept.chunks_exact(4).last().map(|x| [x[0], x[1], x[2], x[3]]))?;
         Some((x[0] + x[1] - 1, x[2], x[3]))
-    }
-    pub(crate) fn len(&self) -> usize {
-        self.runs().map(|x| x[1] as usize).sum()
     }
     pub(crate) fn is_empty(&self) -> bool {
         self.kept.is_empty() && self.own.is_empty()
@@ -176,10 +172,5 @@ impl ProvState {
         if self.pending.last() != Some(n) {
             self.pending.push(n);
         }
-    }
-
-    /// Firings whose row is not written yet (notes, before the dedup).
-    pub fn unsettled_provenance(&self) -> usize {
-        self.pending.len()
     }
 }

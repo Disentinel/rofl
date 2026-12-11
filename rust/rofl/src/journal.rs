@@ -100,6 +100,13 @@ fn now_ms() -> u64 {
 }
 
 impl Journal {
+    /// `tick_at(T, Time)`: when the world entered tick `t`, in milliseconds since the epoch.
+    pub fn tick_at(&self, t: u32) -> Option<u64> {
+        let k = self.kept_at.len();
+        let t = t as usize;
+        if t < k { Some(self.kept_at[t]) } else { self.own_at.get(t - k).copied() }
+    }
+
     fn push(&mut self, words: &[u32]) {
         if self.kept_at.is_empty() && self.own_at.is_empty() {
             Rc::make_mut(&mut self.own_at).push(now_ms());
@@ -224,18 +231,6 @@ impl Journal {
         String::from_utf8_lossy(b).into_owned()
     }
 
-    /// `tick_at(T, Time)`: when the world entered tick `t`, in milliseconds since the epoch.
-    pub fn tick_at(&self, t: u32) -> Option<u64> {
-        let k = self.kept_at.len();
-        let t = t as usize;
-        if t < k { Some(self.kept_at[t]) } else { self.own_at.get(t - k).copied() }
-    }
-
-    /// What the journal holds, in bytes.
-    pub fn bytes(&self) -> usize {
-        4 * (self.kept.len() + self.own.len()) + self.kept_text.len() + self.own_text.len() + 8 * (self.kept_at.len() + self.own_at.len())
-    }
-
     /// What `write` puts in a volume, from the lengths it holds (`Eval::disk_bytes`).
     pub fn kept_bytes(&self) -> usize {
         (self.kept.len() + self.own.len()) * 4 + self.kept_text.len() + self.own_text.len() + (self.kept_at.len() + self.own_at.len()) * 8
@@ -250,40 +245,5 @@ impl Journal {
 
     pub fn read(r: &mut VolR) -> Result<Journal, String> {
         Ok(Journal { kept: r.arena()?, own: Rc::default(), kept_text: r.arena()?, own_text: Rc::default(), kept_at: r.arena()?, own_at: Rc::default(), who: r.u32()?, late: Vec::new(), depth: 0 })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_entry_reads_back_as_written() {
-        let mut j = Journal::default();
-        j.loaded(7, Some(3));
-        j.loaded(8, Some(3));
-        j.put(1 << 31);
-        j.tick(1);
-        let m = j.mark();
-        j.loaded(9, Some(5));
-        j.text(m, "p(X) :- q(X).", None);
-        j.gone(7);
-        j.gone(u32::MAX);
-        assert_eq!(
-            j.entries(),
-            vec![
-                Entry::Who(Some(3)),
-                Entry::Loaded(7),
-                Entry::Loaded(8),
-                Entry::Put(1 << 31),
-                Entry::Tick(1),
-                Entry::Who(None),
-                Entry::Text(0, 13),
-                Entry::Gone(7),
-                Entry::Gone(u32::MAX),
-            ]
-        );
-        assert_eq!(j.text_of(0, 13), "p(X) :- q(X).");
-        assert!(j.tick_at(1).is_some() && j.tick_at(2).is_none());
     }
 }

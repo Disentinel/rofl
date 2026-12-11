@@ -24,7 +24,7 @@
 //!   * a file that names a world below it (`-- below: <path>`) is evaluated
 //!     over what that world concludes, fed as `rofl load --below` feeds it.
 // (the registry check is the old evaluator's; without it its helpers stand unused)
-#![cfg_attr(not(feature = "old_engine"), allow(dead_code, unused_imports))]
+#![allow(dead_code, unused_imports)]
 use rofl::engine::Mode;
 use rofl::session::Session;
 use std::path::{Path, PathBuf};
@@ -344,40 +344,6 @@ fn check_world(w: &World) -> Vec<String> {
     bad
 }
 
-#[test]
-#[cfg(feature = "old_engine")] // the old evaluator's state, snapshot and kept image; on mesh `npm test` checks every world
-fn every_world_loaded_together_holds_its_properties_and_its_state() {
-    let ws = registry();
-    assert!(ws.len() >= 31, "the registry names {} worlds loaded together", ws.len());
-    // A WORLD IN SENTENCES IS READ BEFORE IT IS LOADED: a `.rofl.md` file, and
-    // under `sentences` a round trip through rofl render, go through the
-    // reader (scripts/read.ts, TypeScript), which `npm test` runs before it
-    // hands the files it wrote to rofl load. This test has no reader, so it
-    // names those worlds and leaves them to that path, never loads them raw.
-    let (read_first, ws): (Vec<World>, Vec<World>) = ws.into_iter().partition(|w| w.sentences || w.files.iter().any(|f| f.to_string_lossy().ends_with(".rofl.md")));
-    eprintln!("{} worlds in sentences are answered through the reader by npm test: {}", read_first.len(),
-        read_first.iter().map(|w| w.name.as_str()).collect::<Vec<_>>().join(", "));
-    // the worlds are independent and each builds its own sessions, so they are
-    // checked side by side; the slowest (a world saved, opened and evaluated
-    // again) sets the time instead of the sum
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let jobs = std::thread::available_parallelism().map_or(4, |n| n.get()).min(ws.len().max(1));
-    let mut bad: Vec<(usize, Vec<String>)> = std::thread::scope(|sc| {
-        let hands: Vec<_> = (0..jobs).map(|_| sc.spawn(|| {
-            let mut out = Vec::new();
-            loop {
-                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                let Some(w) = ws.get(i) else { break out };
-                out.push((i, check_world(w)));
-            }
-        })).collect();
-        hands.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
-    });
-    bad.sort_by_key(|(i, _)| *i);
-    let bad: Vec<String> = bad.into_iter().flat_map(|(_, b)| b).collect();
-    assert!(bad.is_empty(), "{}", bad.join("\n"));
-}
-
 /// A BUDGET CUT NEVER SEALS A PARTIAL GROUP. The wall can fall inside the
 /// inner solve of an aggregate or on a member's charge, and in both places it
 /// leaves before the cell is written, so no zero is ever read from a group
@@ -540,117 +506,6 @@ fn a_cut_never_publishes_a_lattice_value_a_hole_left_open() {
             assert!(n < 200_000, "no wall lets the evaluation finish");
         }
         assert!(cuts > 50, "the {} wall cut only {cuts} times", if space { "space" } else { "budget" });
-    }
-}
-
-/// A CELL IS NAMED WITH ITS TICK. A count read by an `@next` rule is sealed
-/// again every tick under one rule, position and key; before the tick was
-/// part of the name, a snapshot re-pointed an earlier tick's firing at the
-/// last cell of that name, and `why` then printed the later count beside the
-/// earlier comparison. Opened without evaluating, the world must be the same
-/// world and explain itself the same way.
-#[test]
-#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
-fn a_cell_keeps_its_tick_through_a_snapshot() {
-    let mut s = fresh(false);
-    s.load(
-        "edb(q). edb(go). q(1). q(2). go(1).
-         flag()@next :- N is count(B : q(B)), N > 1.
-         q(3)@next :- go(1).
-         q(B)@next :- q(B).",
-        None,
-    )
-    .unwrap();
-    s.tick().unwrap();
-    s.tick().unwrap();
-    s.evaluate().unwrap();
-    // the second tick is quiescent, so the world stands at tick 1 with a
-    // tick-0 firing and a tick-1 cell of the same rule, position and key
-    assert_eq!(s.eval.store.tick, 1);
-    let (why, st) = (s.why("flag()").unwrap(), state(&s));
-    assert!(why.contains("count("), "flag() rests on a count: {why}");
-    // every tick's count is in the state under a name of its own
-    let names: Vec<&str> = st.lines().filter(|l| l.starts_with("cell ")).map(|l| l.split(' ').nth(1).unwrap()).collect();
-    let mut dedup = names.clone();
-    dedup.sort();
-    dedup.dedup();
-    assert_eq!(dedup.len(), names.len(), "two cells under one name: {names:?}");
-    let mut back = Session::open(&s.save(), BUDGET).unwrap();
-    assert_eq!(state(&back), st, "opened, not evaluated: the same state");
-    assert_eq!(back.why("flag()").unwrap(), why, "opened, not evaluated: the same explanation");
-}
-
-/// AN ENDED TICK TAKES ITS UNCITED CELLS WITH IT. Only a cell some live
-/// firing cites outlives the tick it was sealed in; the state is read at the
-/// boundary, before any evaluation of the new tick could collect them.
-#[test]
-#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
-fn an_ended_tick_keeps_only_the_cells_it_carried() {
-    let mut s = fresh(false);
-    s.load(
-        "edb(c). c(0).
-         c(K)@next :- c(J), K is J + 1, J < 5.
-         n(N) :- N is count(B : c(B)).
-         seen(N)@next :- N is count(B : c(B)).",
-        None,
-    )
-    .unwrap();
-    for _ in 0..3 {
-        assert!(s.tick().unwrap().advanced, "the program does not settle within three ticks");
-    }
-    let st = state(&s);
-    // every firing's cell premises, from the snapshot: the state prints only
-    // each fact's canonical witness
-    let snap: serde_json::Value = serde_json::from_str(&s.save()).unwrap();
-    let mut cited: Vec<String> = Vec::new();
-    for f in snap["firings"].as_array().unwrap() {
-        for sup in f["sup"].as_array().unwrap() {
-            for p in sup["prems"].as_array().unwrap() {
-                if p["t"] == "cell" {
-                    cited.push(p["key"].as_str().unwrap().to_string());
-                }
-            }
-        }
-    }
-    let mut old = 0;
-    for l in st.lines().filter(|l| l.starts_with("cell ")) {
-        let name = l.split(' ').nth(1).unwrap();
-        let tick: u32 = l.split(" tick=").nth(1).unwrap().split(' ').next().unwrap().parse().unwrap();
-        assert!(tick < s.eval.store.tick, "the new tick is not evaluated yet, and holds {name}");
-        old += 1;
-        assert!(cited.iter().any(|c| c == name), "{name} outlived tick {tick} and nothing cites it");
-    }
-    assert!(old > 0, "a cell carried across a tick is kept: {st}");
-}
-
-/// A SNAPSHOT'S CELL IS READ WHOLE OR REFUSED: a field missing, or a key that
-/// does not spell the cell's fields, is an error and never a default.
-#[test]
-#[cfg(feature = "old_engine")] // the old evaluator's snapshot and cells
-fn a_damaged_cell_in_a_snapshot_is_refused() {
-    let mut s = fresh(false);
-    s.load("edb(q). q(1). q(2). n(N) :- N is count(B : q(B)).", None).unwrap();
-    s.evaluate().unwrap();
-    let good = s.save();
-    Session::open(&good, BUDGET).expect("the snapshot as saved opens");
-    let v: serde_json::Value = serde_json::from_str(&good).unwrap();
-    assert!(v["cells"].as_array().is_some_and(|c| !c.is_empty()), "the snapshot carries a cell");
-    let damage: [(&str, fn(&mut serde_json::Value)); 8] = [
-        ("height", |c| c["height"] = serde_json::Value::Null),
-        ("tick", |c| {
-            c.as_object_mut().unwrap().remove("tick");
-        }),
-        ("seal round", |c| c["sealed"][0]["round"] = serde_json::json!("x")),
-        ("seal rel", |c| c["sealed"][0]["rel"] = serde_json::json!("")),
-        ("member height", |c| c["members"][0]["height"] = serde_json::Value::Null),
-        ("description", |c| c["desc"] = serde_json::json!("")),
-        ("key", |c| c["key"] = serde_json::json!("$cell(r0,1,0,$nil)")),
-        ("value", |c| c["value"] = serde_json::json!(true)),
-    ];
-    for (what, f) in damage {
-        let mut bad = v.clone();
-        f(&mut bad["cells"][0]);
-        assert!(Session::open(&bad.to_string(), BUDGET).is_err(), "a cell with a damaged {what} was accepted");
     }
 }
 

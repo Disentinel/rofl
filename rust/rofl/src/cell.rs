@@ -270,15 +270,6 @@ impl AggOp {
         Algebra(bits)
     }
 
-    /// The inverse of `insert` for the invertible class: what a retraction
-    /// does. The idempotent orders have none, which is why they keep a Best.
-    pub fn subtract(self, acc: Val, x: Val) -> Option<Val> {
-        match (self.class(), acc, x) {
-            (Class::Invertible, Val::Int(a), Val::Int(b)) => a.checked_sub(b).map(Val::Int),
-            _ => None,
-        }
-    }
-
     /// The accumulator as a value: a total past the term range is
     /// `agg_overflow`, never a wrapped value. Whatever the order the members
     /// were inserted in, the total is the same, and so is this verdict.
@@ -456,7 +447,6 @@ impl Sorted {
         }
     }
 }
-
 
 /// THE JOIN CARRIERS. Every function here reads and returns canonical terms
 /// (`join_canon`); `join` and `join_leq` assume both sides are canonical.
@@ -722,14 +712,6 @@ impl IvFn {
             _ => return None,
         })
     }
-    pub fn name(self) -> &'static str {
-        match self {
-            IvFn::Add => "ivadd",
-            IvFn::Sub => "ivsub",
-            IvFn::Mul => "ivmul",
-            IvFn::Meet => "ivmeet",
-        }
-    }
 
     /// The function over two intervals given as their bounds. `Ok(None)` is
     /// the empty interval, which only `ivmeet` makes: no value, and no fault.
@@ -773,33 +755,6 @@ impl IvFn {
             }
         }))
     }
-}
-
-/// THE DECLARED WIDENING of an interval (`lattice p(K, hull I) widen N.`):
-/// each end the join moved past the old value's goes to the next of the
-/// thresholds `th` beyond it (the integers the widened relation's recursion
-/// is written with, ascending) or else to its infinity; the others stay.
-/// Above both `old` and `joined`, and an end only ever moves to a further
-/// threshold or its infinity, so a cell improves at most `th.len() + 1`
-/// times per end after its widening starts: the termination argument,
-/// whatever its contributions compute.
-pub fn widen_iv(old: (i64, i64), joined: (i64, i64), th: &[i64]) -> (i64, i64) {
-    let up = |x: i64| th.iter().copied().find(|&t| t >= x).unwrap_or(PINF);
-    let down = |x: i64| th.iter().rev().copied().find(|&t| t <= x).unwrap_or(NINF);
-    brk!("widen_both_ends" => (NINF, PINF);
-        (if joined.0 < old.0 { down(joined.0) } else { old.0 }, if joined.1 > old.1 { up(joined.1) } else { old.1 }))
-}
-
-/// THE NARROWING of a widened interval `x` by the join `fresh` of what its
-/// rules contribute from `x` (docs/aggregates.md, "Widening, as built"): an
-/// end the widening raised (`raised` = low, high) comes down to the fresh
-/// join's end where that is inside it, and every other end stays. Never
-/// below `fresh`, so `x` being a post-fixpoint (`fresh` inside `x`) the
-/// result is one too, and an enclosure of the least value still.
-pub fn narrow_iv(x: (i64, i64), fresh: (i64, i64), raised: (bool, bool)) -> (i64, i64) {
-    let lo = if raised.0 && fresh.0 > x.0 { fresh.0 } else { x.0 };
-    let hi = if raised.1 && fresh.1 < x.1 { brk!("narrow_overshoot" => fresh.1.saturating_sub(1); fresh.1) } else { x.1 };
-    (lo, hi)
 }
 
 /// A SEMIRING TAG (docs/aggregates.md, "Tags, as built"): `tag p(K..., alg
@@ -1088,32 +1043,6 @@ mod laws {
     }
 
     #[test]
-    fn count_and_sum_are_invertible_with_identity_zero() {
-        let v = vocab();
-        let mut r = Rng(11);
-        for op in [AggOp::Count, AggOp::Sum] {
-            assert_eq!(op.class(), Class::Invertible);
-            assert_eq!(op.witness(), WitnessKind::Group);
-            assert!(op.dedup_by_projection());
-            assert_eq!(op.identity(), Some(Val::Int(0)));
-            let xs = sample(op, &mut r, 60);
-            let mut acc = op.identity();
-            for x in &xs {
-                let before = acc.unwrap();
-                acc = match op.insert(&v, acc, *x).unwrap() {
-                    Step::Improved(n) => Some(n),
-                    _ => acc,
-                };
-                assert_eq!(op.subtract(acc.unwrap(), *x), Some(before), "{op:?}: insert then subtract");
-            }
-            assert_eq!(fold(op, &v, &[]).unwrap(), None, "an empty fold has no value; the identity is the caller's");
-        }
-        for op in [AggOp::Min, AggOp::Max, AggOp::Or, AggOp::And] {
-            assert_eq!(op.identity(), None, "{op:?}: an empty group has no row");
-        }
-    }
-
-    #[test]
     fn the_orders_pick_the_extreme() {
         let v = vocab();
         let ints = [Val::Int(5), Val::Int(-3), Val::Int(9), Val::Int(-3)];
@@ -1286,124 +1215,6 @@ mod laws {
             assert_eq!(op.join_leq(&h, &v, bad, good), Err(OffCarrier), "{op:?} {}", h.canon(bad));
         }
         assert_eq!(AggOp::Min.join_leq(&h, &v, one, one), Err(OffCarrier), "no join, no order");
-    }
-
-    /// THE INTERVAL FUNCTIONS AND THE WIDENING, over random intervals with
-    /// finite and infinite ends: each function is sound (every point sum,
-    /// difference, product or common point of two members is a member of the
-    /// result) and monotone in its interval operands (a wider operand gives a
-    /// result that holds the narrower one's); a finite end past the term range
-    /// is an overflow, never a clamped value; the widening is above both the
-    /// old value and the join and moves only the ends the join moved; and a
-    /// cell widened on every improvement changes at most twice.
-    #[test]
-    fn the_interval_functions_are_sound_and_monotone_and_the_widening_stops() {
-        let mut h = Heap::default();
-        let v = Vocab::new(&mut h);
-        let mut r = Rng(0x3c6e_f372_fe94_f82b);
-        let leq = |a: (i64, i64), b: (i64, i64)| b.0 <= a.0 && a.1 <= b.1;
-        let has = |a: (i64, i64), x: i64| a.0 <= x && x <= a.1;
-        let iv = |r: &mut Rng| -> (i64, i64) {
-            let lo = if r.next().is_multiple_of(5) { NINF } else { r.int(20) };
-            let hi = if r.next().is_multiple_of(5) { PINF } else { lo.max(-20).saturating_add((r.next() % 12) as i64) };
-            (lo, hi.max(lo))
-        };
-        let pick = |r: &mut Rng, a: (i64, i64)| -> i64 {
-            let (lo, hi) = (if a.0 == NINF { a.1.min(0) - 30 } else { a.0 }, if a.1 == PINF { a.0.max(0) + 30 } else { a.1 });
-            lo + (r.next() % ((hi - lo + 1) as u64)) as i64
-        };
-        for f in [IvFn::Add, IvFn::Sub, IvFn::Mul, IvFn::Meet] {
-            assert_eq!(IvFn::from_name(f.name()), Some(f));
-        }
-        for _ in 0..3000 {
-            let (a, b) = (iv(&mut r), iv(&mut r));
-            let k = r.int(4);
-            let wide = (
-                if r.next().is_multiple_of(2) || a.0 == NINF { NINF } else { a.0 - (r.next() % 3) as i64 },
-                if r.next().is_multiple_of(2) || a.1 == PINF { PINF } else { a.1 + (r.next() % 3) as i64 },
-            );
-            for f in [IvFn::Add, IvFn::Sub, IvFn::Mul, IvFn::Meet] {
-                let b = if f == IvFn::Mul { (k, k) } else { b };
-                let got = f.apply(a, b).unwrap();
-                let (x, y) = (pick(&mut r, a), pick(&mut r, b));
-                let point = match f {
-                    IvFn::Add => Some(x + y),
-                    IvFn::Sub => Some(x - y),
-                    IvFn::Mul => Some(x * k),
-                    IvFn::Meet => (x == y || has(b, x)).then_some(x),
-                };
-                if let Some(p) = point {
-                    if f != IvFn::Meet || has(b, p) {
-                        let g = got.unwrap_or_else(|| panic!("{f:?} {a:?} {b:?}: empty, yet {p} is a point of both"));
-                        assert!(has(g, p), "{f:?} {a:?} {b:?} = {g:?} lacks the point {p}");
-                    }
-                }
-                if let Some(g) = got {
-                    let gw = f.apply(wide, b).unwrap().expect("a wider operand's meet is not empty");
-                    assert!(leq(g, gw), "{f:?} is monotone: {a:?} within {wide:?}, yet {g:?} is not within {gw:?}");
-                    let t = mk_iv(&mut h, &v, g.0, g.1);
-                    assert_eq!(iv_bounds(&h, &v, t), Some(g), "an interval is one term, ends and all");
-                    assert_eq!(AggOp::Hull.join_canon(&mut h, &v, &mut KeyCache::new(), t), Ok(t), "{} is a hull value", h.canon(t));
-                }
-            }
-            let j = (a.0.min(b.0), a.1.max(b.1));
-            // no thresholds, and a few drawn from the same range
-            let mut th: Vec<i64> = (0..r.next() % 4).map(|_| r.int(30)).collect();
-            th.sort();
-            th.dedup();
-            for th in [&[][..], &th[..]] {
-                let w = widen_iv(a, j, th);
-                assert!(leq(a, w) && leq(j, w), "the widening of {a:?} by {j:?} is above both: {w:?}");
-                assert_eq!(w.0 == a.0, j.0 == a.0, "the low end moves only where the join moved it");
-                assert_eq!(w.1 == a.1, j.1 == a.1, "the high end moves only where the join moved it");
-                assert!(w.0 == a.0 || w.0 == NINF || th.contains(&w.0), "a low end moves to a threshold or its infinity");
-                assert!(w.1 == a.1 || w.1 == PINF || th.contains(&w.1), "a high end moves to a threshold or its infinity");
-                // widened on every improvement, whatever comes next
-                let (mut cur, mut changes) = (a, 0);
-                for _ in 0..12 {
-                    let c = iv(&mut r);
-                    let joined = (cur.0.min(c.0), cur.1.max(c.1));
-                    if joined != cur {
-                        cur = widen_iv(cur, joined, th);
-                        changes += 1;
-                    }
-                }
-                assert!(changes <= 2 * (th.len() + 1), "a widened cell changed {changes} times over {} thresholds", th.len());
-            }
-        }
-        // narrowing: inside the value, never below the fresh join, only raised ends move
-        for _ in 0..3000 {
-            let x = iv(&mut r);
-            let inner = (
-                if x.0 == NINF { r.int(6) } else { x.0 + (r.next() % 3) as i64 },
-                if x.1 == PINF { r.int(6) + 8 } else { x.1 - (r.next() % 3) as i64 },
-            );
-            if inner.0 > inner.1 || !leq(inner, x) {
-                continue;
-            }
-            for raised in [(false, false), (true, false), (false, true), (true, true)] {
-                let n = narrow_iv(x, inner, raised);
-                assert!(leq(n, x) && leq(inner, n), "narrowing {x:?} by {inner:?} stays between them: {n:?}");
-                assert!(n.0 == x.0 || raised.0, "the low end moves only where it was raised");
-                assert!(n.1 == x.1 || raised.1, "the high end moves only where it was raised");
-                assert_eq!(narrow_iv(n, inner, raised), n, "narrowing by the same join again changes nothing");
-            }
-        }
-        let big = INT_MAX - 1;
-        assert_eq!(IvFn::Add.apply((0, big), (0, 5)), Err(IvFault::Overflow), "past the range is no value");
-        assert_eq!(IvFn::Add.apply((0, PINF), (0, 5)), Ok(Some((0, PINF))), "an infinite end stays infinite");
-        assert_eq!(IvFn::Sub.apply((NINF, 3), (1, PINF)), Ok(Some((NINF, 2))));
-        assert_eq!(IvFn::Mul.apply((NINF, 3), (-2, -2)), Ok(Some((-6, PINF))));
-        assert_eq!(IvFn::Mul.apply((0, 3), (1, 2)), Err(IvFault::Type), "ivmul multiplies by an integer");
-        assert_eq!(IvFn::Meet.apply((0, 3), (5, PINF)), Ok(None), "an empty meet is no value");
-        assert_eq!(IvFn::Meet.apply((0, PINF), (NINF, 9)), Ok(Some((0, 9))));
-        let top = mk_iv(&mut h, &v, NINF, PINF);
-        assert_eq!(h.canon(top), "iv(ninf,inf)");
-        let (a_inf, a_ninf) = (Term::atom(v.a_inf), Term::atom(v.a_ninf));
-        for bad in [[a_inf, Term::int(3)], [Term::int(3), a_ninf], [a_inf, a_inf], [a_ninf, a_ninf]] {
-            let t = h.mkf(v.f_iv, &bad);
-            assert_eq!(AggOp::Hull.join_canon(&mut h, &v, &mut KeyCache::new(), t), Err(v.agg_type_reason), "{} is no interval", h.canon(t));
-        }
     }
 
     /// Every spelling of a ground set a program writes is one term, the value
@@ -1591,80 +1402,5 @@ mod laws {
         let (dname, aname) = (h.intern("desc"), h.intern("asc"));
         let (ds, dw) = (h.mkf(dname, &[Term::int(3)]), h.mkf(aname, &[Term::int(3)]));
         assert_eq!((key_dir(&h, ds), key_dir(&h, dw), key_dir(&h, Term::int(3))), ((true, true), (false, true), (false, false)));
-    }
-
-    /// THE TAG BATTERY, grafema's derive/tag.rs in this carrier: the markers
-    /// (idempotent: every tag but counting, the recursion gate's flag;
-    /// invertible: counting), ⊕ commutative, associative and idempotent where
-    /// marked, ⊗ commutative with `one` its identity, associative (viterbi to
-    /// within one unit, since it rounds down), monotone in each operand on the
-    /// carrier and distributive over ⊕ — the laws the fixpoint rests on — and
-    /// a value off the carrier or past the term range a fault, never a value.
-    #[test]
-    fn the_tags_are_semirings_and_their_flags_are_their_laws() {
-        let mut r = Rng(0x7a95_11fe_e0d5_3a2b);
-        let mut h = Heap::default();
-        let v = Vocab::new(&mut h);
-        let plus = |a: TagAlg, p: i64, q: i64| fold(a.plus(), &v, &[Val::Int(p as i128), Val::Int(q as i128)]).map(|x| match x {
-            Some(Val::Int(n)) => n as i64,
-            other => panic!("{a:?} ⊕ gave {other:?}"),
-        });
-        for a in TagAlg::ALL {
-            assert_eq!(TagAlg::from_name(a.name()), Some(a));
-            assert_eq!(TagAlg::from_times_name(a.times_name()), Some(a));
-            assert_eq!(a.idempotent(), a != TagAlg::Counting, "{a:?}: the recursion gate's flag");
-            assert_eq!(a.plus().class() == Class::Invertible, a == TagAlg::Counting, "{a:?}: invertible");
-            assert_eq!(a.order().is_some(), a.idempotent());
-            assert!(a.in_carrier(a.one()));
-        }
-        assert_eq!(TagAlg::Tropical.order(), Some(AggOp::Min));
-        assert_eq!(TagAlg::Viterbi.order(), Some(AggOp::Max));
-        assert_eq!(TagAlg::Trust.order(), Some(AggOp::Max));
-        let sample = |a: TagAlg, r: &mut Rng| -> i64 {
-            match a {
-                TagAlg::Tropical => r.int(1_000_000),
-                TagAlg::Viterbi | TagAlg::Trust => (r.next() % (TAG_UNIT as u64 + 1)) as i64,
-                TagAlg::Counting => 1 + (r.next() % 1000) as i64,
-            }
-        };
-        for a in TagAlg::ALL {
-            for _ in 0..4000 {
-                let (x, y, z) = (sample(a, &mut r), sample(a, &mut r), sample(a, &mut r));
-                let t = |p: i64, q: i64| a.times(p, q).unwrap();
-                let p = |p: i64, q: i64| plus(a, p, q).unwrap();
-                assert_eq!(p(x, y), p(y, x), "{a:?} ⊕ commutes");
-                assert_eq!(p(p(x, y), z), p(x, p(y, z)), "{a:?} ⊕ associates");
-                assert_eq!(t(x, y), t(y, x), "{a:?} ⊗ commutes");
-                assert_eq!(t(x, a.one()), x, "{a:?}: one is ⊗'s identity");
-                let (l, rr) = (t(t(x, y), z), t(x, t(y, z)));
-                if a == TagAlg::Viterbi {
-                    assert!((l - rr).abs() <= 1, "viterbi ⊗ associates to within a unit: {x} {y} {z}");
-                } else {
-                    assert_eq!(l, rr, "{a:?} ⊗ associates");
-                }
-                assert_eq!(t(x, p(y, z)), p(t(x, y), t(x, z)), "{a:?} ⊗ distributes over ⊕: {x} {y} {z}");
-                if a.idempotent() {
-                    assert_eq!(p(x, x), x, "{a:?} ⊕ is idempotent");
-                    // monotone in the lattice's order: a better operand, a result no worse
-                    let better = |u: i64, w: i64| if a.order() == Some(AggOp::Min) { u <= w } else { u >= w };
-                    let (lo, hi) = if better(y, z) { (y, z) } else { (z, y) };
-                    assert!(better(t(x, lo), t(x, hi)), "{a:?} ⊗ is monotone: {x} {lo} {hi}");
-                } else {
-                    assert_ne!(p(x, x), x, "counting ⊕ is not idempotent");
-                    assert_eq!(a.plus().subtract(Val::Int(p(x, y) as i128), Val::Int(y as i128)), Some(Val::Int(x as i128)), "counting is invertible");
-                    assert!(t(x, y) >= x.max(y), "counting ⊗ grows");
-                }
-            }
-        }
-        // off the carrier, and past the range: faults
-        assert_eq!(TagAlg::Viterbi.times(TAG_UNIT + 1, 1), Err(TagFault::Carrier));
-        assert_eq!(TagAlg::Trust.times(-1, 1), Err(TagFault::Carrier));
-        assert_eq!(TagAlg::Counting.times(0, 5), Err(TagFault::Carrier));
-        assert_eq!(TagAlg::Tropical.times(INT_MAX, 1), Err(TagFault::Overflow));
-        assert_eq!(TagAlg::Counting.times(1 << 40, 1 << 40), Err(TagFault::Overflow));
-        assert_eq!(plus(TagAlg::Counting, INT_MAX, 1), Err(v.agg_overflow_reason));
-        assert_eq!(TagAlg::Viterbi.times(500_000, 500_000), Ok(250_000));
-        assert_eq!(TagAlg::Viterbi.times(1, 1), Ok(0), "rounds down");
-        assert_eq!(TagAlg::Tropical.plus().subtract(Val::Int(3), Val::Int(1)), None);
     }
 }

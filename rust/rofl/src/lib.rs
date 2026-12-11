@@ -1,4 +1,3 @@
-#![cfg_attr(not(feature = "old_engine"), allow(unreachable_code, unused_variables, dead_code))]
 //! A Rust implementation of the ROFL evaluator.
 //!
 //! The contract is three lines long and mechanically checkable:

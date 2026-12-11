@@ -207,13 +207,6 @@ fn wall(most: u64) -> i64 {
     m - m / (rofl::engine::CUT_ROOM + 1)
 }
 
-/// A world that stopped at the disk wall and could not be kept there (what its cut held did not fit): its answers
-/// are not left partial for a world nobody keeps, it goes on to its end, `said` first.
-fn to_the_end(s: &mut Session, budget: i64, json: bool, said: &str) {
-    eprintln!("{said}; it was evaluated to its end, and is not kept");
-    s.eval.disk = i64::MAX;
-    if let Err(e) = s.resume(budget - s.eval.steps) { refuse(s, json, rofl::describe(&e)); }
-}
 
 /// The words of a kept world's record as a reader of a message knows them.
 fn said(args: &[String]) -> String {
@@ -410,7 +403,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             opened = Some(open_kept(&o, &world, k, pre.take()));
         }
     }
-    if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose && std::env::var_os("ROFL_OLD_ENGINE").is_none() && std::env::var_os("ROFL_NODE").is_none() {
+    if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose && std::env::var_os("ROFL_NODE").is_none() {
         state_on_mesh(&o);
     }
     let node = crate::remote::node().map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
@@ -451,7 +444,6 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     let from_disk = opened.is_some();
     let mut s = opened.unwrap_or_else(|| Session::fresh(o.budget));
     set_walls(&o, &mut s);
-    if let (Some(cut), Some(p)) = (found.cut, &slot) { resume_disk_wall(&o, &world, &mut s, p, cut); }
     s.eval.dist = node.map(|mut d| { d.answer = question_rels(&o); d });
     let grew = from_disk && grow_cone(&o, &mut s);
     match (&by_delta, &slot) {
@@ -577,31 +569,6 @@ fn keep_taken(o: &Opts, world: &[String], s: &mut Session, p: &str, t: &Taken) {
     if behind { eprintln!("{}; kept again behind the answer)", t.said); }
 }
 
-/// A world that stopped at the disk wall goes on from where it stopped when its cache now gives it more (w_disk_wall).
-fn resume_disk_wall(o: &Opts, world: &[String], s: &mut Session, p: &str, cut: (u64, String, crate::kept::Record)) {
-    let (cut, note, r) = cut;
-    match crate::kept::most(p) {
-        Ok(most) if most > cut => {
-            let t0 = std::time::Instant::now();
-            s.eval.disk = wall(most);
-            let more = o.budget - s.eval.steps;
-            let on = match s.resume(more) { Ok((_, on)) => on, Err(e) => refuse(s, o.json, rofl::describe(&e)) };
-            let now = s.eval.disk_cut().then_some(most);
-            let read: Vec<String> = r.read.iter().map(|x| x.0.clone()).collect();
-            let note = crate::kept::record(world, &r.files, &r.units, &read, &scan_units(s), now).unwrap_or_else(|_| crate::kept::recut(&note, now));
-            s.eval.index_for_retraction();
-            let kept = crate::kept::keep_capped(s, p, &note);
-            if let (Err(e), Some(_)) = (&kept, now) {
-                to_the_end(s, o.budget, o.json, &format!("the kept world went on from where it stopped to the disk cap of its cache, {}, and was not kept there: {e}", crate::kept::said_size(most)));
-            } else { eprintln!("the kept world had stopped at {} and the cache now gives {}: {} in {} ms{}; {}",
-                crate::kept::said_size(cut), crate::kept::said_size(most),
-                if on { "it went on from where it stopped" } else { "where it stopped could not be gone on from, so it was evaluated again" }, t0.elapsed().as_millis(),
-                if now.is_some() { " and stopped again" } else { " to its end" },
-                kept.map_or_else(|e| format!("not kept: {e}"), |n| format!("kept again, {n} bytes"))); }
-        }
-        _ => eprintln!("the kept world stopped at the disk cap of its cache, {} (ROFL_CACHE_GB): its answers are partial; a larger cap goes on from where it stopped", crate::kept::said_size(cut)),
-    }
-}
 
 /// The walls every world of a run is evaluated under.
 fn set_walls(o: &Opts, s: &mut Session) {
@@ -628,16 +595,8 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
         Some(m) => *s = m,
         None => evaluate_world(o, s),
     }
-    let least = cool_and_go_on(o, s);
+    said_columns_moved();
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
-    // (a world known larger than the cache gives is refused before its files' facts are read again: a cooled world
-    // reads them from its volume on disk, minutes)
-    if let (None, Some(p), false) = (&o.kept, slot, s.eval.memory_hit()) {
-        if let Err(e) = crate::kept::fits(p, least) {
-            eprintln!("the world is not kept: {e}");
-            return;
-        }
-    }
     let read: Vec<String> = sources.iter().map(|(f, _)| f.clone()).chain(o.below.iter().cloned()).collect();
     if let (Some(k), true) = (&o.kept, on_mesh(o)) {
         if KEPT_AS_IS.load(std::sync::atomic::Ordering::Relaxed) { return; }
@@ -717,24 +676,11 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image) -> bool {
 /// A kept world opened that the questions of this run evaluate again: it stays as it was kept.
 static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// A world at the memory wall cooled to disk and gone on with (`Session::cool_and_go_on`), said on stderr.
-/// The bytes of its last cooling, the least the world takes on disk.
-fn cool_and_go_on(o: &Opts, s: &mut Session) -> u64 {
+/// A world whose columns mesh put on disk at the memory wall, said on stderr.
+fn said_columns_moved() {
     let moved = rofl::engine::LARGE_MOVED.swap(0, std::sync::atomic::Ordering::Relaxed);
     if moved > 0 {
         eprintln!("the world met the memory wall, put its columns on disk ({}) and went on; from there on every column lies on disk, its pages read where they are needed", gb(moved as i64));
-    }
-    if o.ticks > 0 || !o.retracts.is_empty() || !s.eval.memory_cut() { return 0; }
-    let t = std::time::Instant::now();
-    match s.cool_and_go_on(&std::env::temp_dir()) {
-        Ok((n, b)) => {
-            eprintln!("the world met the memory wall, was cooled to disk {n} time{} and went on, in {} ms in all{}", if n == 1 { "" } else { "s" }, t.elapsed().as_millis(), if s.eval.memory_cut() { "; it met the wall again sooner than before, and stopped there" } else { "" });
-            b
-        }
-        Err(e) => {
-            eprintln!("{e}");
-            0
-        }
     }
 }
 
@@ -792,8 +738,7 @@ fn asked(s: &mut Session) -> Vec<String> {
 }
 
 /// A kept world asked for less than the question needs grows its cone over what it holds, by delta; one that asks
-/// nothing holds every rule already. Where the world dropped what is below the plan's cut, the lemmas the new cone
-/// needs are proved again from its files, by their lower stage alone, and come in with the asks.
+/// nothing holds every rule already.
 /// The cone of a kept world grown to the question's relations by delta; whether it grew.
 fn grow_cone(o: &Opts, s: &mut Session) -> bool {
     let Some(rels) = question_rels(o) else { return false };
@@ -801,11 +746,7 @@ fn grow_cone(o: &Opts, s: &mut Session) -> bool {
     let more: Vec<String> = rels.into_iter().filter(|r| !had.contains(r)).collect();
     if had.is_empty() || more.is_empty() { return false; }
     let asks = asks_text(&more);
-    let sources = load_sources(o);
-    let texts: Vec<String> = sources.iter().map(|(f, t)| t.clone().unwrap_or_else(|| read(o.json, f))).collect();
-    let lemmas = s.lower_lemmas(&texts.iter().map(String::as_str).collect::<Vec<_>>(), &asks).unwrap_or_else(|e| refuse(s, o.json, e));
-    if !lemmas.is_empty() { eprintln!("the kept world grew its cone below the plan's cut: {} lemmas proved again from its files", lemmas.lines().count()); }
-    if let Err(e) = s.assert_delta(&format!("{asks}{lemmas}")) { fail(o.json, USAGE, &e); }
+    if let Err(e) = s.assert_delta(&asks) { fail(o.json, USAGE, &e); }
     if s.eval.store.dirty {
         if let Err(e) = s.evaluate() { refuse(s, o.json, rofl::describe(&e)); }
     }
@@ -902,7 +843,7 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 /// The world evaluated, retracted and explained as the flags ask; with `--ticks`, its ticks run instead.
 /// The world evaluated on mesh, its facts and derivations held by the session the questions are answered from and
 /// the world kept in; `None` for what the old engine still evaluates (ticks, retractions, explanations, a world
-/// below, a snapshot saved, a world mesh evaluates again in a child) or with ROFL_OLD_ENGINE set.
+/// below, a snapshot saved, a world mesh evaluates again in a child).
 /// The state of the world, as mesh prints it: its facts, a line each (owner, 2026-12-06: no supports, no
 /// derivations), with the ticks, retractions and worlds below mesh evaluates. Never returns.
 fn state_on_mesh(o: &Opts) -> ! {
@@ -930,7 +871,7 @@ fn workers(o: &Opts) -> String {
 }
 
 fn on_mesh(o: &Opts) -> bool {
-    !(o.explain || o.save.is_some() || std::env::var_os("ROFL_OLD_ENGINE").is_some())
+    !(o.explain || o.save.is_some())
 }
 
 /// Whether the world of a question verb is kept as mesh's rows (mesh/image.rs): its questions are ones mesh answers.
@@ -1216,7 +1157,7 @@ fn evaluate_world(o: &Opts, s: &mut Session) {
 }
 
 /// Each file loaded, with what it asserted and the files of the nodes it names: a delta takes a file's facts out by
-/// this (delta.rs), and the lemmas of those files once the world is evaluated (`with_lemmas`).
+/// this (delta.rs).
 fn units_of(loaded: Vec<(String, String, rofl::program::Loaded)>) -> Vec<crate::kept::Unit> {
     loaded
         .into_iter()
@@ -1224,23 +1165,11 @@ fn units_of(loaded: Vec<(String, String, rofl::program::Loaded)>) -> Vec<crate::
         .collect()
 }
 
-/// Of a world that cut a book, each file's lemmas among the facts it gave.
-fn with_lemmas(s: &mut Session, mut units: Vec<crate::kept::Unit>) -> Vec<crate::kept::Unit> {
-    let mut lemmas = s.lemmas_by_file();
-    for u in &mut units {
-        for p in &mut u.parts {
-            p.lemmas = lemmas.remove(&p.file).unwrap_or_default();
-            u.facts.extend(&p.lemmas);
-        }
-    }
-    units
-}
-
 /// The world kept: at the kept file, else under the question's slot, where a world that cannot be kept is answered all the same.
 fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<crate::kept::Unit>>, read: &[String], slot: &Option<String>, disk: Option<u64>) {
     // each file's facts and lemmas, made only where the world is kept (behind the answer, where it is kept so)
     let units = |s: &mut Session| {
-        let mut units = units.map(|u| with_lemmas(s, u)).unwrap_or_default();
+        let mut units = units.unwrap_or_default();
         // read before the evaluation: what a retraction took out since is no longer the file's
         for u in &mut units {
             u.facts.retain(|&f| s.eval.store.alive(f) && s.eval.store.rec(f).base());
@@ -1288,7 +1217,7 @@ fn keep_loaded(o: &Opts, world: &[String], s: &mut Session, units: Option<Vec<cr
             (Ok(_), Some(m)) => eprintln!("the world reached the disk cap of its cache, {} (ROFL_CACHE_GB), and stopped there: its answers are partial; a larger cap goes on from where it stopped", crate::kept::said_size(m)),
             (Ok(_), None) => {}
             (Err(e), None) => eprintln!("the world is not kept: {e}"),
-            (Err(e), Some(m)) => to_the_end(s, o.budget, o.json, &format!("the world reached the disk cap of its cache, {}, and was not kept where it stopped: {e}", crate::kept::said_size(m))),
+            (Err(e), Some(m)) => eprintln!("the world reached the disk cap of its cache, {}, and is not kept: {e}", crate::kept::said_size(m)),
         }
     }
 }
@@ -1313,24 +1242,6 @@ fn print_state(o: &Opts, s: &mut Session, cut: bool) {
     if o.json { println!("{}", serde_json::json!({ "ok": true, "state": s.eval.canonical_state(), "partial": cut })) } else { print!("{}", s.eval.canonical_state()) }
 }
 
-/// Where a `why --all` is asked of a world that cut a book, the texts of its files by the node prefix they name: what
-/// unfolds a lemma (`Session::why_all`).
-fn lower_texts(o: &Opts, s: &mut Session) {
-    if s.eval.lower_texts.is_some() || s.eval.cut_stage().is_none() {
-        return;
-    }
-    // (a whynot reads them when its walk first goes below the cut, and an ask when it places a node, and not before)
-    if !o.qs.iter().any(|q| matches!(q, Q::WhyAll(_))) {
-        if o.qs.iter().any(|q| matches!(q, Q::Whynot(_) | Q::WhynotAll(_) | Q::Ask(_))) {
-            s.eval.lower_sources = Some(std::sync::Arc::new(load_sources(o)));
-        }
-        return;
-    }
-    let sources = load_sources(o);
-    let texts: Vec<String> = sources.iter().filter_map(|(f, t)| t.clone().or_else(|| std::fs::read_to_string(f).ok())).collect();
-    let cut = rofl::engine::volumes::cut(&texts.iter().map(String::as_str).collect::<Vec<_>>());
-    s.eval.lower_texts = Some(std::sync::Arc::new(cut.files.into_iter().map(|(f, t)| (f, t.into_text())).collect()));
-}
 
 /// Every question answered in order. Returns whether one was refused and whether the answers are partial.
 fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool, bool) {
@@ -1341,7 +1252,6 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     for f in &failed { eprintln!("a scan failed, so the answers may be short of what it would have brought: {f}"); }
     partial |= !failed.is_empty();
     let mut refused = false;
-    lower_texts(o, s);
     let mut sources = None;
     // (the files the world's scans read: this run's, and a kept world's as its record says)
     let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
@@ -1439,24 +1349,7 @@ fn read(json: bool, f: &str) -> String {
 /// `rofl explain`: the world of the files and walls given, evaluated fresh with its meters, and its files' texts; with
 /// what stopped it, where a wall did.
 pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
-    let o = parse(json, args, true);
-    if std::env::var_os("ROFL_OLD_ENGINE").is_none() {
-        return explain_on_mesh(&o);
-    }
-    let mut s = Session::fresh(o.budget);
-    set_walls(&o, &mut s);
-    let sources = load_sources(&o);
-    let texts: Vec<(String, String)> = load_files(&o, &mut s, &sources).into_iter().map(|(f, t, _)| (f, t)).collect();
-    if let Some(rels) = question_rels(&o) {
-        if let Err(e) = s.assert(&asks_text(&rels)) { fail(json, USAGE, &e); }
-    }
-    let stopped = match s.evaluate() {
-        Err(e) => Some(rofl::describe(&e)),
-        Ok(_) if s.eval.memory_hit() => Some("the memory wall".to_string()),
-        Ok(_) if s.eval.store.partial_eval => Some(format!("the budget of {} steps or the space of the run", o.budget)),
-        Ok(_) => None,
-    };
-    (s, texts, stopped, None)
+    explain_on_mesh(&parse(json, args, true))
 }
 
 /// The world `rofl explain` reads evaluated on mesh, profiled: the session holds its rules, the profile what each

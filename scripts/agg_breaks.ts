@@ -5862,8 +5862,8 @@ export const TESTS: Record<string, string> = {
   want_shows_read: 'want what_shows_answers_is_read_by_no_rule',
 };
 
-/** The faults are planted in the engine as it answers: the binary and the cargo tests are mesh's, without the old
- *  evaluator (cargo feature old_engine); a test that runs the binary runs this one, built after them in the same place. */
+/** The faults are planted in the engine as it answers: the binary and the cargo tests are mesh's; a test that runs the
+ *  binary runs this one, built after them in the same place. */
 const FEATURES = '--no-default-features --features sql,net,breaks';
 
 /** The test binaries of rust/rofl, built once by `cargo test --no-run` and then run directly, so that the pool runs them

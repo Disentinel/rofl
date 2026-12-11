@@ -3,7 +3,6 @@
 //! and one world, the reader, reads them all and answers.
 
 use super::*;
-use crate::dict::SHARED0;
 
 /// The file a node's name is of: its prefix, `n` and 16 hex digits before `_`.
 pub fn node_file(name: &str) -> Option<&str> {
@@ -68,7 +67,6 @@ fn facts_alone(text: &str) -> bool {
     }
     any
 }
-
 
 /// A file's facts as text, as the cut left them: held, or written to the cut's spill on disk, its pieces in order,
 /// and read back by the leaf that settles it.
@@ -233,8 +231,6 @@ pub fn cut(texts: &[&str]) -> Cut {
     cut_by(texts, false, None).unwrap_or_else(|_| unreachable!("a cut on the heap writes no file"))
 }
 
-
-
 fn cut_by(texts: &[&str], apart: bool, spill: Option<&std::path::Path>) -> std::io::Result<Cut> {
     let mut core = String::new();
     let mut files = Files::new(spill)?;
@@ -277,7 +273,6 @@ fn cut_by(texts: &[&str], apart: bool, spill: Option<&std::path::Path>) -> std::
     Ok(Cut { core, files: files.done()?, over })
 }
 
-
 /// A term of a column table (`a NAME`, `i N`, `s TEXT`) as text writes it.
 fn column_term(e: &str) -> String {
     match e.split_at(2) {
@@ -296,39 +291,6 @@ fn column_term(e: &str) -> String {
             o
         }
     }
-}
-
-/// The facts of a file's text, one a line, of the relations `rel` takes and, where `names` is not empty, that hold
-/// one of these names: text as it lies, the column form written out row by row.
-pub fn fact_lines(text: &str, rel: impl Fn(&str) -> bool, names: &[&str]) -> Vec<String> {
-    let starts = |l: &str| { let l = l.trim_start(); l.find(['[', '(']).is_some_and(|i| rel(&l[..i])) };
-    // a name is found as a whole word of the line, each word read once
-    let set: FxSet<&str> = names.iter().copied().collect();
-    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    let named = |l: &str| set.is_empty() || l.split(|c: char| !word(c)).any(|w| set.contains(w));
-    if !crate::rofl_parse::is_columns(text) {
-        return text.lines().filter(|l| starts(l) && named(l)).map(str::to_string).collect();
-    }
-    let (mut out, mut table, mut held, mut lines) = (Vec::new(), Vec::new(), FxSet::default(), text.lines());
-    while let Some(l) = lines.next() {
-        if let Some(n) = l.strip_prefix("T ") {
-            table = (0..n.parse().unwrap_or(0)).map_while(|_| lines.next()).map(column_term).collect();
-            held = table.iter().enumerate().filter(|(_, t)| names.contains(&t.as_str())).map(|(i, _)| i).collect();
-        } else if let Some(head) = l.strip_prefix("R ") {
-            let w: Vec<&str> = head.split(' ').collect();
-            let (arity, rows) = (w.get(2).and_then(|x| x.parse().ok()).unwrap_or(0), w.get(3).and_then(|x| x.parse().ok()).unwrap_or(0));
-            let cols: Vec<Vec<usize>> = (0..arity).map(|_| lines.next().unwrap_or("").split(' ').filter_map(|x| usize::from_str_radix(x, 36).ok()).collect()).collect();
-            if !rel(w[0]) { continue; }
-            let book = if w.get(1) == Some(&"-") { String::new() } else { format!("[{}]", w[1]) };
-            for r in (0..rows).filter(|&r| names.is_empty() || cols.iter().any(|c| c.get(r).is_some_and(|k| held.contains(k)))) {
-                let args: Vec<&str> = cols.iter().map(|c| c.get(r).and_then(|&k| table.get(k)).map_or("", String::as_str)).collect();
-                out.push(format!("{}{book}({}).", w[0], args.join(", ")));
-            }
-        } else if starts(l) && named(l) {
-            out.push(l.to_string());
-        }
-    }
-    out
 }
 
 /// The column form cut as `cut` cuts text: each row to the one file its nodes name, a file's rows a column text of its
@@ -440,44 +402,4 @@ fn radix36(out: &mut String, mut n: usize) {
     out.push_str(std::str::from_utf8(&s[i..]).unwrap());
 }
 
-/// A term of `src` named again in `dst`: what the two share below `syms` and `funcs` is the core's and the same in
-/// both, and so is what they name in one dictionary (`crate::dict`); only a heap's own goes by its spelling.
-pub fn copy_term(t: Term, src: &Heap, dst: &mut Heap, syms: Sym, funcs: u32) -> Term {
-    let own = |s: Sym| (syms..SHARED0).contains(&s);
-    match t.kind() {
-        TermK::Atom(s) if own(s) => Term::atom(dst.intern(src.name(s))),
-        TermK::Str(s) if own(s) => Term::str(dst.intern(src.name(s))),
-        TermK::Func(i) if (funcs..SHARED0).contains(&i) => {
-            let name = src.fname(i);
-            let name = if own(name) { dst.intern(src.name(name)) } else { name };
-            let args: Vec<Term> = src.fargs(i).iter().map(|a| copy_term(*a, src, dst, syms, funcs)).collect();
-            dst.mkf(name, &args)
-        }
-        _ => t,
-    }
-}
-
-
-/// What the evaluation by volumes measured, said on stderr by the caller.
-#[derive(Default, Debug)]
-pub struct VolStats {
-    pub files: usize,
-    pub ms: u128,
-    /// the facts the units hold above the core
-    pub facts: usize,
-    /// the times the units done were cooled to disk, the process past a quarter of the memory it may use, the units
-    /// written so and their bytes
-    pub cooled: usize,
-    pub cool_files: usize,
-    pub cool_bytes: u64,
-}
-
-pub(super) fn load_text(e: &mut Eval, text: &str) -> Result<(), Halt> {
-    let r = crate::program::load_program(e, text, None);
-    if r.ok {
-        Ok(())
-    } else {
-        Err(Halt::Strat(r.diagnostics.join("\n"), String::new()))
-    }
-}
 

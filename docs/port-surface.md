@@ -6,7 +6,7 @@ is that a surface designed without them will hide exactly the things a caller
 needs to see.
 
 **IMPLEMENTED 2026-09-09** in `rust/rofl/src/session.rs`, gated by
-`rust/rofl/tests/session.rs` (6 tests, green). What the gate found on its first
+rust/rofl/tests/session.rs (deleted with the old evaluator, 2.0) (6 tests, green). What the gate found on its first
 run is the reason it exists: the design above says "`ask(query)`" without ever
 writing a query down, and the first implementation invented `rel@book(args)`
 for a language whose book is `rel[book](args)` and whose `@` is the TENSE. A
