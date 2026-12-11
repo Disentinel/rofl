@@ -10,6 +10,7 @@ mod join;
 mod dscycle;
 mod label;
 mod live;
+pub use live::facts_alone;
 pub mod held;
 mod plan;
 mod resume;
@@ -1924,13 +1925,6 @@ pub fn main(args: Vec<String>) {
         declined("a live world on several processes is not built yet");
     }
     let res = live::Resident::new(workers);
-    // each file read alone beside the first evaluation, so that an edit reads only its own
-    let vols = if resident && retract.is_empty() {
-        let files = files.clone();
-        live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
-    } else {
-        live::Reading::No("a fact retracted is no file's".into())
-    };
     if resident {
         // a worker that dies leaves the others waiting for it: the live world ends with it
         let said = std::panic::take_hook();
@@ -2401,9 +2395,17 @@ pub fn main(args: Vec<String>) {
     };
     if resident {
         res.wait(1);
+        // each file read alone once the first evaluation is done (a file of rules read alone evaluates the kernel's
+        // policy, which puts aside what an evaluation keeps process-wide), so that an edit reads only its own
+        let vols = if retract.is_empty() {
+            let files = files.clone();
+            live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
+        } else {
+            live::Reading::No("a fact retracted is no file's".into())
+        };
         ds_cycle();
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
-        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), broken: false };
+        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         live.serve(socket.as_deref(), idle);
         quit(0, String::new());
     }
