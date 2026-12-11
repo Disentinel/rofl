@@ -2379,7 +2379,7 @@ pub fn main(args: Vec<String>) {
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
-    if let (true, Some(h)) = (hand && cut_by_wall(&prog), prog.hole) {
+    if let (true, Some(h)) = (cut_by_wall(&prog), prog.hole) {
         let d = val::dict();
         let row = [d.atom("$adhoc"), d.atom(wall_name(&prog))];
         let mut sets = kept_sets.lock().unwrap();
@@ -2393,6 +2393,16 @@ pub fn main(args: Vec<String>) {
             e.0 += 1;
             e.1 = e.1.wrapping_add(val::hash_row(7, &row));
             e.2.extend_from_slice(&row);
+        }
+        // where the shrugs were written before the evaluation, for the rules that read them, the wall's comes after it
+        if let (false, Some(&r)) = (shrug_after, prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3))) {
+            let row = [row[0], d.atom("budget"), shrug::spent(&prog, wall_name(&prog))];
+            let e = &mut results[r];
+            if !e.2.chunks(3).any(|x| x == row) {
+                e.0 += 1;
+                e.1 = e.1.wrapping_add(val::hash_row(7, &row));
+                e.2.extend_from_slice(&row);
+            }
         }
     }
     if shrug_after {
@@ -2873,7 +2883,10 @@ pub fn main(args: Vec<String>) {
         }
         // `rofl load` prints the state the wall cut, and the hole that says so
         if state {
-            println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
+            // where the world has no hole book, the line alone; else the row is among the state's rows
+            if prog.hole.is_none() {
+                println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
+            }
         } else {
             code = 3;
         }

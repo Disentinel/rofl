@@ -102,6 +102,25 @@ export const BREAKS: Break[] = [
   }
  },
  {
+  "id": "wall_spares_folds",
+  "what": "mesh: past the budget's wall an aggregate's cell, and what a rule concludes from it, is still taken: an answer over what arrived before the cut",
+  "expect": {
+   "agg_count_budget": "agg-count-budget.rofl: the state holds the row abb_n[main](",
+   "agg_empty_budget": "agg-empty-budget.rofl: the state holds the row abe_n[main](",
+   "agg_sum_budget": "agg-sum-budget.rofl: the state holds the row abb_s[main](",
+   "agg_lattice_cut_fallback": "agg-lattice-cut-fallback.rofl: the cut settled the lattice's cell cc_d[main]("
+  }
+ },
+ {
+  "id": "agg_seals_early",
+  "what": "mesh: the planner puts an aggregate's cells below the relation it folds, so a count is sealed before its members arrive",
+  "expect": {
+   "agg_empty_strata": "ae_zero_but_ballot",
+   "agg_empty_eval": "ae_row_missing",
+   "agg_count_eval": "ac_count_wrong"
+  }
+ },
+ {
   "id": "wall_unsaid",
   "what": "mesh: a world its wall cut is not said cut: no hole, not partial",
   "expect": {
@@ -114,7 +133,21 @@ export const BREAKS: Break[] = [
    "agg_lattice_wall": "agg-lattice-wall-data.rofl: the state lacks the row awn[main](q,r,1)",
    "agg_sub_budget": "agg-sub-budget.rofl: the state lacks the row asb_f[main](p,q,1,5)",
    "agg_sub_shrug_wall": "agg-sub-budget.rofl: the state lacks the row asb_f[main](p,q,1,5)",
-   "agg_widen_budget": "agg-widen-budget.rofl: the state lacks the row awb_plain[main](i,iv(0,"
+   "agg_widen_budget": "agg-widen-budget.rofl: the state lacks the row awb_plain[main](i,iv(0,",
+   "agg_carry_budget": "agg-carry-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_carry_plain_budget": "agg-carry-plain-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_carry_space": "agg-carry-space.rofl: the state lacks the row hole[$kernel]($adhoc,space_exhausted)",
+   "agg_cell_shrug_given_cut": "agg-shrug-given-cut.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_cell_shrug_given_cut_agg": "agg-shrug-given-cut-count.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_count_budget": "agg-count-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_empty_budget": "agg-empty-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_holistic_budget": "agg-holistic-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_minmax_budget": "agg-minmax-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_sum_budget": "agg-sum-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_cut_fallback": "agg-lattice-cut-fallback.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_carry_cut": "agg-lattice-carry-cut.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_plain_budget": "agg-lattice-plain-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_plain_space": "agg-lattice-plain-space.rofl: the state lacks the row hole[$kernel]($adhoc,space_exhausted)"
   }
  },
  {
@@ -1242,7 +1275,8 @@ export const BREAKS: Break[] = [
    "agg_empty_ticks": "tem_hole_read",
    "agg_lattice_ticks": "tlk_hole_read",
    "agg_cell_holes_ticks": "ht_bad",
-   "agg_join_ticks": "tjk_hole_read"
+   "agg_join_ticks": "tjk_hole_read",
+   "agg_widen_ticks": "hole[$kernel]($lattice(tw_w,main,1,$cons(head,$nil)),support_withdrawn)"
   }
  },
  {
@@ -1405,7 +1439,10 @@ export const BREAKS: Break[] = [
    "agg_join_shrug": "sj_untyped",
    "agg_sub_shrug": "asgs_missing",
    "agg_threshold_shrug": "agg-shrug-oracle.rofl: the state lacks the row so_agree[main](ok4)",
-   "agg_widen_shrug": "awg_nonneg_wrong"
+   "agg_widen_shrug": "awg_nonneg_wrong",
+   "agg_cell_shrug_given_cut": "shrug[$kernel](in(sgx_b,sgx_k(0)),given,concluded)",
+   "agg_cell_shrug_given_cut_agg": "shrug[$kernel](in(sgy_b,sgy_k(0)),given,concluded)",
+   "agg_widen_ticks": "shrug[$kernel]($next(tw_w,main,1,$cons(head,$nil)),inherited,earlier(0))"
   }
  },
  {
@@ -1678,7 +1715,8 @@ export const BREAKS: Break[] = [
   "what": "the hull of two intervals keeps the first one's high end",
   "expect": {
    "agg_join_eval": "aj_extra",
-   "agg_join_witness": "ajw_above"
+   "agg_join_witness": "ajw_above",
+   "agg_widen_ticks": "the state lacks the row tw_c[main](head,iv(0,4))"
   }
  },
  {

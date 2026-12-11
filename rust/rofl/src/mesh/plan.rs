@@ -1360,7 +1360,8 @@ impl Program {
             }
         }
         for a in &self.aggs {
-            edges.push((a.into, a.of, brk!("no_agg_edge" => 0; 1)));
+            let (into, of) = brk!("agg_seals_early" => (a.of, a.into); (a.into, a.of));
+            edges.push((into, of, brk!("no_agg_edge" => 0; 1)));
         }
         for t in &self.trees {
             edges.push((t.rel, t.of, 1));

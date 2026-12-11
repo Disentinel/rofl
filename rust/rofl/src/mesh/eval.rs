@@ -2211,6 +2211,9 @@ impl Cx {
         if prog.budget == 0 || prog.wall != "budget_exhausted" || prog.unspaced.get(rel).copied().unwrap_or(false) {
             return false;
         }
+        if brk!("wall_spares_folds" => prog.aggs.iter().any(|a| a.into == rel) || prog.rules.iter().any(|r| r.head.rel == rel && r.body.iter().any(|b| matches!(b, crate::mesh::plan::B::Agg(..)))); false) {
+            return false;
+        }
         use std::sync::atomic::Ordering::Relaxed;
         self.stats.charged += 1;
         if self.stats.charged == 64 {
