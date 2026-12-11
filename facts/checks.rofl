@@ -1489,6 +1489,8 @@ check_file("agg_lattice_cut_fallback", "examples/checks/agg-lattice-cut-fallback
 check_opt("agg_lattice_cut_fallback", together, 1).
 check_opt("agg_lattice_cut_fallback", budget, 100000).
 proves("agg_lattice_cut_fallback", agg, order_lattice, holes).
+-- the old engine's carry ran out where mesh carries no unknowns past a wall: the engines stop in different places
+check_opt("agg_lattice_cut_fallback", one_engine, rust).
 
 check_world("agg_carry_budget").
 check_file("agg_carry_budget", "examples/checks/agg-carry-data.rofl").
@@ -1754,6 +1756,8 @@ check_file("agg_widen_cut", "examples/checks/agg-widen-cut.rofl").
 check_opt("agg_widen_cut", together, 1).
 check_opt("agg_widen_cut", budget, 129).
 proves("agg_widen_cut", agg, widening, holes).
+-- the old engine walled between widening and settling, mesh does both in one round: the engines stop in different places
+check_opt("agg_widen_cut", one_engine, rust).
 
 check_world("agg_widen_shrug").
 check_file("agg_widen_shrug", "examples/checks/agg-widen-data.rofl").
@@ -4610,8 +4614,6 @@ check_opt("graph_php", one_engine, rust).
 -- OWED SINCE 2026-12-11 (w_mesh20_walled_owes): worlds a wall cuts on mesh whose files say what mesh's cut does not,
 -- hidden while mesh's judge read nothing of a walled world (w_mesh20_blind_proofs made it read the rows that hold
 -- wherever the wall falls).
-mesh_owes("agg_widen_cut", "mesh widens a recursion and settles it in one round, so no wall falls between the widening and the settling: the wall cuts before the widening and the cell holds the value it reached, iv(0,0), a bound under the relation's hole, where the files expect the widened cell withdrawn").
-mesh_owes("agg_lattice_cut_fallback", "mesh carries no unknowns through the recursion past a wall: the cells on the improving cycle it found (x) are withdrawn and what y reached stands as bounds under the relation's hole, where the files expect every cc_d row withdrawn by the old engine's carry running out").
 -- PAID (w_mesh20_owes, 2026-12-08). The engine now answers agg_lattice_carry_cut (the budget charges a carried
 -- unknown), agg_cell_shrug_ticks (a staged hole roots what it left unknown, earlier(T)), agg_lattice_witness and
 -- agg_lattice_why (members that cited each other round: the first of the round by its text is said by its lowest
