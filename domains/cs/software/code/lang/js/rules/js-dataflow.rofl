@@ -489,9 +489,14 @@ member_value[flow](C, Key, V) :- host_on[flow](C, from_entries, A), elem_any[flo
 pair_key[flow](Pair, K) :- array_elem[flow](Pair, 0, KE), lit_of[flow](KE, K).
 pair_kv[flow](Pair, K, V) :- pair_key[flow](Pair, K), array_elem[flow](Pair, 1, V).
 -- `Object.defineProperty(o, k, { value: v })` puts v at k
-member_value[flow](O, Key, V) :- host_call_on[flow](C, "Object", "defineProperty", R), node_of[flow](R, O),
-                                 arg_at[flow](C, 1, K), lit_of[flow](K, Key), arg_at[flow](C, 2, D),
-                                 node_of[flow](D, DO), member_plain[flow](DO, "value", V).
+-- (the few calls' arguments first, each its own relation: a node_of read after them is a lookup by a key of a few,
+-- where one read first walked back from every new node_of row to find no call; vscode/src/vs/base 100 M steps)
+define_on_arg[flow](R, C) :- host_call_on[flow](C, "Object", "defineProperty", R).
+define_desc_arg[flow](D, C) :- host_call_on[flow](C, "Object", "defineProperty", _), arg_at[flow](C, 2, D).
+define_on[flow](C, O) :- define_on_arg[flow](R, C), node_of[flow](R, O).
+define_desc[flow](C, DO) :- define_desc_arg[flow](D, C), node_of[flow](D, DO).
+member_value[flow](O, Key, V) :- define_on[flow](C, O), arg_at[flow](C, 1, K), lit_of[flow](K, Key),
+                                 define_desc[flow](C, DO), member_plain[flow](DO, "value", V).
 -- what a host member puts into its receiver (`xs.push(x)`, `s.add(x)`), and what `new Set(xs)` is made with
 elem_somewhere[flow](A, X) :- puts_on[flow](C, A), arg_at[flow](C, _, X).
 puts_on[flow](C, A) :- host_call_on[flow](C, O, Key, R), host_puts(O, Key), node_of[flow](R, A).
@@ -817,8 +822,10 @@ merge_call[flow](C) :- merge_fn[flow](X), node_of[flow](G, X), callee[value](C, 
 
 may_be[flow](C, node, O) :- merge_call[flow](C), arg_at[flow](C, 0, T), own_node[flow](T, O).
 may_be[flow](C, input, S) :- merge_call[flow](C), arg_at[flow](C, 0, T), may_be[flow](T, input, S).
-merge_src[flow](O, Src) :- merge_call[flow](C), arg_at[flow](C, 0, T), node_of[flow](T, O),
-                           arg_at[flow](C, I, S), I > 0, node_of[flow](S, Src).
+merge_to_arg[flow](T, C) :- merge_call[flow](C), arg_at[flow](C, 0, T).
+merge_from_arg[flow](S, C) :- merge_call[flow](C), arg_at[flow](C, I, S), I > 0.
+merge_to[flow](C, O) :- merge_to_arg[flow](T, C), node_of[flow](T, O).
+merge_src[flow](O, Src) :- merge_to[flow](C, O), merge_from_arg[flow](S, C), node_of[flow](S, Src).
 sx_mwrite[flow](O, Key, V) :- merge_src[flow](O, Src), member_value[flow](Src, Key, V).
 
 -- =========================================================================
@@ -847,8 +854,9 @@ sx_kput[flow](X, K, V) :- keyed_on[flow](C, X, P, Put), keyed_store(P, Put, _), 
                              lit_of[flow](A, K), arg_at[flow](C, 1, V).
 keyed_put[flow](X, K, V) :- sx_kput[flow](X, K, V).
 -- `new Map([[k, v], ...])` puts each pair it is made with
-keyed_put[flow](X, K, V) :- keyed_obj[flow](X, _), arg_at[flow](X, 0, A), node_of[flow](A, Arr), elem_any[flow](Arr, E),
-                            node_of[flow](E, Pair), pair_kv[flow](Pair, K, V).
+keyed_made_arg[flow](A, X) :- keyed_obj[flow](X, _), arg_at[flow](X, 0, A).
+keyed_made_elem[flow](E, X) :- keyed_made_arg[flow](A, X), node_of[flow](A, Arr), elem_any[flow](Arr, E).
+keyed_put[flow](X, K, V) :- keyed_made_elem[flow](E, X), node_of[flow](E, Pair), pair_kv[flow](Pair, K, V).
 keyed_get[flow](C, X, K) :- keyed_on[flow](C, X, P, Get), keyed_store(P, _, Get), arg_at[flow](C, 0, A),
                             lit_of[flow](A, K), not argument_at[code](C, 1, _).
 may_be[flow](C, lit, undefined) :- keyed_on[flow](C, _, P, Get), keyed_store(P, _, Get).
