@@ -70,6 +70,14 @@ pub type Excised = (String, Option<(Vec<String>, Vec<String>)>);
 pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new(Vec::new());
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
 /// The relations a world's asks reach (by name, no book), where it asks: the session's cone.
+/// A tick a session reached: the facts the tick before staged and the cells and holes it carried, read as files.
+pub struct Staged {
+    pub staged: Vec<u8>,
+    pub carried: Vec<u8>,
+    pub at: u32,
+}
+/// the last tick a held world handed on to in this process, for a session to go on from
+static HANDED_TICK: std::sync::Mutex<Option<Staged>> = std::sync::Mutex::new(None);
 pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -581,6 +589,17 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let from = e.mesh_kept.clone().ok().filter(|_| keep);
     let from = from.as_deref().map(|k| k.0.as_path());
     let ticks = e.mesh_ticks;
+    // (the tick the world is at: a session's, or one opened again from a volume whose staged facts are its base)
+    let tick_at = e.store.tick;
+    let went_on = e.mesh_from.clone();
+    let on = went_on.as_ref().map(|st| {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let f = std::env::temp_dir().join(format!("rofl-tick-{}-{n}.rofl", std::process::id()));
+        let cf = std::env::temp_dir().join(format!("rofl-tick-{}-{n}.carried", std::process::id()));
+        std::fs::write(&f, &st.staged).and_then(|_| std::fs::write(&cf, &st.carried)).expect("the tick a session reached written for mesh");
+        (f, cf, st.at)
+    });
     // (a world's walls and mode, as `rofl serve` gives them: one worker below the serve default, so a wall falls alike)
     let mut walls: Vec<String> = Vec::new();
     if e.mesh_world {
@@ -610,6 +629,16 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         if ticks > 0 {
             args.extend(["--ticks".to_string(), ticks.to_string()]);
         }
+        // (a session's tick is evaluated: what it is asked reads the rules' conclusions there)
+        if ticks > 0 || on.is_some() {
+            args.push("--last-evaluated".into());
+        }
+        match &on {
+            // (what it staged is base in the session's store, as a volume keeps it; what it carried is mesh's own)
+            Some((_, cf, at)) => args.extend(["--tick-at".to_string(), at.to_string(), "--carried".into(), cf.to_string_lossy().into_owned()]),
+            None => args.extend(["--tick-at".to_string(), tick_at.to_string()]),
+        }
+        HANDED_TICK.lock().unwrap().take();
         if keep {
             args.push("--keep-state".into());
         }
@@ -624,6 +653,11 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         let state = (HANDED_RESUME.lock().unwrap().take(), from.and_then(|_| RESUMED.lock().unwrap().take()));
         (s, HELD.lock().unwrap().take(), HANDED_ROWS.lock().unwrap().take(), eval::TICK.load(std::sync::atomic::Ordering::Relaxed), state, HANDED_CONE.lock().unwrap().take())
     });
+    if let Some((f, cf, _)) = &on {
+        let _ = std::fs::remove_file(f);
+        let _ = std::fs::remove_file(cf);
+    }
+    let reached = HANDED_TICK.lock().unwrap().take().map(Arc::new);
     let rows = rows.or_else(|| held.as_mut().and_then(|h| h.rows.take()));
     // (a world a wall cut keeps no rows of its own: the store mesh filled is what it holds)
     let (Some(mut s), true) = (s, rows.is_some() || hold) else { panic!("the kernel's policy was handed to mesh and not evaluated there") };
@@ -647,6 +681,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     }
     s.eval.h = h;
     (s.eval.mesh_ticks, s.eval.mesh_tick_at) = (ticks, at as u32);
+    s.eval.mesh_from = reached.or(went_on);
     s.eval.held = held.map(|mut h| {
         h.rows = rows;
         Arc::new(h)
@@ -1538,7 +1573,20 @@ pub fn main(args: Vec<String>) {
             let st = resume::decode(&prog, workers, &img.state)?;
             // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
             // stands on a tree there is no more)
-            let gone = |w: &[u64]| w[1..].iter().any(|&x| x != eval::NONE && x & eval::PAIR != 0 && (x & 0xffff_ffff) as usize >= prog.trees.len());
+            let gone = |w: &[u64]| {
+                let mut j = 1;
+                while j < w.len() {
+                    if w[j] != eval::NONE && w[j] & eval::PAIR != 0 {
+                        if (w[j] & 0xffff_ffff) as usize >= prog.trees.len() {
+                            return true;
+                        }
+                        j += 3;
+                    } else {
+                        j += 1;
+                    }
+                }
+                false
+            };
             if st.sets.iter().flatten().any(|s| (0..s.n).any(|i| !s.dead(i) && s.witnesses(i).iter().any(|w| gone(w)))) {
                 return Err("a tree it walked is not walked now".into());
             }
@@ -3137,6 +3185,12 @@ pub fn main(args: Vec<String>) {
             // (in this process: the last tick's world is the one handed back)
             args.extend(next);
             main(args);
+            // (a held world's last tick is where a session goes on from)
+            if HOLD.load(std::sync::atomic::Ordering::Relaxed) && ticks == 1 {
+                if let (Ok(staged), Ok(carried)) = (std::fs::read(&f), std::fs::read(&cf)) {
+                    *HANDED_TICK.lock().unwrap() = Some(Staged { staged, carried, at: at as u32 + 1 });
+                }
+            }
             let _ = std::fs::remove_file(&cf);
             let _ = std::fs::remove_file(&f);
             return;

@@ -970,6 +970,8 @@ pub struct Eval {
     /// the ticks mesh is asked to run the world for, and the tick it reached (a tick that stages nothing stops)
     pub mesh_ticks: u32,
     pub mesh_tick_at: u32,
+    /// the tick mesh reached, as it goes on from: what the tick before staged and carried into it, and its number
+    pub mesh_from: Option<std::sync::Arc<crate::mesh::Staged>>,
     /// handed to mesh as a world of its own (not the kernel's policy): its walls and mode go with it
     pub mesh_world: bool,
     /// the image and workers' state mesh kept of this world's last evaluation, which the next takes a change on from;
@@ -2565,6 +2567,7 @@ impl Eval {
             held: None,
             mesh_ticks: 0,
             mesh_tick_at: 0,
+            mesh_from: None,
             mesh_world: false,
             mesh_kept: Err("it was not evaluated"),
             mesh_taken: None,
