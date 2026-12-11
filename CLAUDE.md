@@ -210,7 +210,7 @@ Decided by the owner; each is a finding, read it before arguing with it.
   than one heap*, for the parts that exist and how to run them, and say which
   one the run uses.
 
-What changed for an agent, and the known gaps, are in docs/releases/1.9.md
+What changed for an agent, and the known gaps, are in docs/releases/2.0.md (mesh, the only engine; in progress until tagged) and 1.9.md
 (and 1.8.md, 1.7.md, 1.6.md, 1.5.md, 1.4.md, 1.3.md, 1.2.md, 1.1.md before it).
 
 ## Where an agent finds a feature

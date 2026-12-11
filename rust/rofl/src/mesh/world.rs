@@ -305,7 +305,7 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
                     by.entry(("edb[main]".to_string(), 1)).or_default().push(d.atom(rel));
                 }
                 // past the memory wall, met as the world is read, its rows go to disk as they are read
-                super::eval::mem_walled();
+                super::eval::walled();
                 if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
                     super::spill::dictionary();
                 }
