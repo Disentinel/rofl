@@ -53,7 +53,13 @@ measure(m_goldens, proof, "worlds of npm test equal to their golden, in percent"
 measure(m_first_eval_s, first_eval, "seconds of the first evaluation, 11 100 files, M4 Pro").  target(m_first_eval_s, at_most, 300).
 observed(m_first_eval_s, 1200, 20261021, owner).
 measure(m_repeat_ms, repeat, "milliseconds of a repeated question, kept world, at the reference").  target(m_repeat_ms, at_most, 1000).
-measure(m_edit_ratio, edit, "seconds of a one-file edit over seconds of the first evaluation, in per mille").
+-- owner 2026-12-11 17:22: the size of an edit is neither its seconds nor a share of the world; it is what changed. The
+-- size counts every fact that appears or goes on every layer (source, middle, conclusions): one renamed function is one
+-- source fact and a thousand call conclusions, and the middle layers are what the model says moved
+measure(m_edit_work, edit, "steps an edit takes per fact it changes on any layer, over the steps per fact of the world's first evaluation, in percent").
+target(m_edit_work, at_most, 200).
+measure(m_edit_waste, edit, "facts an edit overdeletes or derives again for each fact it changes, in percent").
+measure(m_edit_overhead_ms, repeat, "milliseconds an edit costs before any fact moves: opening, reading, syncing the kept world").
 measure(m_spill_x, walls, "the largest world finished over the memory it was given, times").  target(m_spill_x, at_least, 8).
 observed(m_spill_x, 4, 20261206, "vs_platform 6.85 GB in a 1.7 GB cgroup, thread mesh 2.0").
 measure(m_two_oh_tag, two_oh, "tags rofl-nb-2.* published").                               target(m_two_oh_tag, at_least, 1).
