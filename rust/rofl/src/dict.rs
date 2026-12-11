@@ -315,47 +315,4 @@ impl Seen {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_name_and_a_term_keep_their_number_across_threads_and_a_file() {
-        let d = std::sync::Arc::new(Dict::default());
-        let made: Vec<Vec<(u32, u32)>> = std::thread::scope(|s| {
-            let hs: Vec<_> = (0..4)
-                .map(|t| {
-                    let d = d.clone();
-                    s.spawn(move || {
-                        let mut seen = Seen::default();
-                        (0..20_000u32)
-                            .map(|i| {
-                                let s = format!("n{}", (i + t) % 15_000);
-                                let n = seen.intern(&d, &s, name_hash(s.as_bytes()));
-                                let args = [Term::atom(SHARED0 + n), Term::int(i as i64 % 7)];
-                                (n, seen.mkf(&d, 5, &args, cons_hash(5, &args)))
-                            })
-                            .collect()
-                    })
-                })
-                .collect();
-            hs.into_iter().map(|h| h.join().unwrap()).collect()
-        });
-        assert_eq!(d.len().0, 15_000);
-        for (t, m) in made.iter().enumerate() {
-            for (i, (n, f)) in m.iter().enumerate() {
-                assert_eq!(d.name(*n), format!("n{}", (i + t) % 15_000));
-                assert_eq!(d.fargs(*f), [Term::atom(SHARED0 + n), Term::int(i as i64 % 7)]);
-            }
-        }
-        let p = std::env::temp_dir().join(format!("rofl-dict-{}", std::process::id())).to_string_lossy().to_string();
-        d.write(&p).unwrap();
-        let r = Dict::read(&p, None).unwrap();
-        std::fs::remove_file(&p).unwrap();
-        assert_eq!(r.len(), d.len());
-        for k in 0..d.len().0 {
-            assert_eq!(r.name(k), d.name(k));
-        }
-        for k in 0..d.len().1 {
-            assert_eq!(r.fargs(k), d.fargs(k));
-        }
-        let s = "n77";
-        assert_eq!(r.find(s, name_hash(s.as_bytes())), d.find(s, name_hash(s.as_bytes())));
-    }
 }

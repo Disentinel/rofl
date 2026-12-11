@@ -627,11 +627,6 @@ impl VClosureState {
         Ok(())
     }
 
-    /// The declared closures and whether each is answered from its tree.
-    pub fn vclosure_info(&self, h: &Heap) -> Vec<(String, bool)> {
-        self.vclosures.iter().map(|c| (h.name(c.rel).to_string(), c.active)).collect()
-    }
-
     /// The closure answered from a tree for this relation, if it is.
     pub(super) fn vclosure_for(&self, rel: Sym) -> Option<usize> {
         if !self.any {
@@ -792,23 +787,6 @@ impl VClosureState {
         Some(vec![(book, f)])
     }
 
-    /// Every tree built again when next read, of the edges as they stand.
-    pub(super) fn vforget_trees(&mut self) {
-        self.foreign.clear();
-        for c in &mut self.vclosures {
-            c.built = None;
-        }
-        self.reader_seen.clear();
-        self.reader_forest.clear();
-    }
-
-    /// Whether closure `ci` may be held in parts on several nodes: a tree's, its edges read as they lie, no witnesses
-    /// read.
-    pub(super) fn vparts(&self, ci: usize) -> bool {
-        let c = &self.vclosures[ci];
-        !c.graph && c.view.is_none() && !c.prov_read
-    }
-
     /// The edge a fact of the closure's edge relation is, its parent and child; an alias's from the row of its source.
     fn vedge(&self, store: &Store, ci: usize, id: FactId) -> Option<(Term, Term)> {
         if self.foreign.contains(&id) {
@@ -868,26 +846,6 @@ impl VClosureState {
         Some(forests)
     }
 
-    /// The closures `vretract_edges` built again, told the edge relation as it now stands: no rebuild follows.
-    pub(super) fn vretract_done(&mut self, store: &Store, touched: &[usize]) {
-        for &ci in touched {
-            let n = self.vseen(store, ci);
-            let forests = store.virtuals[ci].forests.clone();
-            let src = self.vclosures[ci].src;
-            let (deaths, revived) = (store.deaths.get(&src).copied().unwrap_or(0), store.revived.get(&src).map_or(0, Vec::len));
-            let c = &mut self.vclosures[ci];
-            c.built = Some(n);
-            (c.deaths, c.revived) = (deaths, revived);
-            c.pairs = forests.iter().map(|f| f.1.pairs).sum();
-            c.deep = forests.iter().map(|f| f.1.deep as u64).sum();
-            c.internal = forests.iter().map(|f| f.1.internal as u64).sum();
-        }
-        // the trees changed: the rows' provenance is written again when next it is read (`vsettle`)
-        if !touched.is_empty() {
-            self.builds += 1;
-        }
-    }
-
     /// The forests of every active closure, built as the edges stand: the planner's estimates read them.
     pub(super) fn vrefresh(&mut self, store: &mut Store) {
         if !self.any {
@@ -907,11 +865,6 @@ impl VClosureState {
         out
     }
 
-
-    /// The pairs of a closure: its size to the planner.
-    pub(super) fn vlen(&self, ci: usize) -> usize {
-        self.vclosures[ci].pairs as usize
-    }
 
     /// THE CENSUS OF THE CLOSURES, for the profile: each active closure in each book its edges have, with its pairs
     /// (its rows), the ancestors with a descendant (the distinct values of its first column) and the descendants (of
@@ -937,57 +890,6 @@ impl VClosureState {
         store.vlisted = self.any;
     }
 
-    /// A rule that reads a closure is fired whole when news of the closure's edges reaches it, unless it has already fired since they last changed.
-    pub(super) fn vreader_due(&self, store: &Store, r: &Rc<ERule>, cur: &Front) -> bool {
-        let Some(cis) = self.readers.get(&r.id) else { return false };
-        let mut due = false;
-        for &ci in cis.clone().iter() {
-            let c = &self.vclosures[ci];
-            let cond = store.virtuals[ci].near.map(|n| n.cond);
-            if !c.active || !(cur.by_rel.contains_key(&c.src) || cond.is_some_and(|x| cur.by_rel.contains_key(&x))) {
-                continue;
-            }
-            let rows = self.vseen(store, ci);
-            if self.reader_seen.get(&(r.id, ci)) != Some(&rows) {
-                due = true;
-            }
-        }
-        due
-    }
-
-    /// THE NEWS OF A CLOSURE, in an addition: an edge `(p, c)` new in a book makes the rows from `p` and each of its
-    /// ancestors to `c` and each of its descendants (a child had no parent before it, or the tree is broken and the
-    /// world refused). Every row into a node whose own edge is new is news: such a node is given as an end, its rows
-    /// read from the tree; the rest each as a row, once.
-    fn vnews(&mut self, store: &mut Store, ci: usize, cur: &Front) -> (Vec<(Sym, Term)>, Vec<(Sym, Term, Term)>) {
-        let forests = self.vforests(store, ci);
-        let mut edges: Vec<(Sym, Term, Term)> = cur.by_rel.get(&self.vclosures[ci].src).into_iter().flatten().filter_map(|e| self.vedge(store, ci, e).map(|(p, c)| (store.rec(e).persp, p, c))).collect();
-        edges.sort_unstable_by_key(|(b, p, c)| (*b, p.bits(), c.bits()));
-        edges.dedup_by_key(|(b, p, c)| (*b, p.bits(), c.bits()));
-        let ends: FxSet<(Sym, u64)> = edges.iter().map(|(b, _, c)| (*b, c.bits())).collect();
-        let mut rows: Vec<(Sym, Term, Term)> = Vec::new();
-        let mut seen: FxSet<(Sym, u64, u64)> = FxSet::default();
-        for &(book, p, c) in &edges {
-            let Some((_, f)) = forests.iter().find(|(b, _)| *b == book) else { continue };
-            let mut down = Vec::new();
-            f.descendants(c, &mut down);
-            down.retain(|d| !ends.contains(&(book, d.bits())));
-            if down.is_empty() {
-                continue;
-            }
-            let mut up = vec![p];
-            f.ancestors(p, &mut up);
-            for &a in &up {
-                for &d in &down {
-                    if seen.insert((book, a.bits(), d.bits())) {
-                        rows.push((book, a, d));
-                    }
-                }
-            }
-        }
-        (edges.into_iter().map(|(b, _, c)| (b, c)).collect(), rows)
-    }
-
     /// What a reader of the closure saw: the rows of its edges, and of a nearest's condition.
     fn vseen(&self, store: &Store, ci: usize) -> usize {
         let near = store.virtuals[ci].near;
@@ -995,20 +897,6 @@ impl VClosureState {
         let deaths = |r: Sym| store.deaths.get(&r).map_or(0, |d| *d as usize);
         let seen = |r: Sym| store.rel_len_est(r, None).wrapping_add(deaths(r).wrapping_mul(7_919));
         seen(self.vclosures[ci].src).wrapping_add(near.map_or(0, |s| seen(s.cond).wrapping_mul(1_000_003)))
-    }
-
-    /// A whole firing of a rule that reads a closure notes the rows its edges had.
-    pub(super) fn vreader_fired(&mut self, store: &Store, r: &Rc<ERule>) {
-        let Some(cis) = self.readers.get(&r.id) else { return };
-        for &ci in cis.clone().iter() {
-            if self.vclosures[ci].active {
-                let rows = self.vseen(store, ci);
-                self.reader_seen.insert((r.id, ci), rows);
-                if store.virtuals[ci].near.is_some() {
-                    self.reader_forest.insert((r.id, ci), store.virtuals[ci].forests.clone());
-                }
-            }
-        }
     }
 
     /// The premise of a match of a closure answered from its tree, spelled as the key of the row it is: what a firing records

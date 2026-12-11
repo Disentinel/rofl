@@ -241,49 +241,6 @@ impl Eval {
         }
     }
 
-    /// The reasons a delta or an addition is not worked out that hold of the world alone, whatever the change.
-    pub(super) fn world_refusals(&self) -> Vec<&'static str> {
-        let mut out = Vec::new();
-        if self.well_founded {
-            out.push("the world is evaluated well-founded");
-        }
-        if self.store.dirty {
-            out.push("the world is not evaluated");
-        }
-        if self.store.partial_eval {
-            out.push("a wall cut the evaluation");
-        }
-        if self.store.tick != 0 {
-            out.push("a later tick");
-        }
-        out
-    }
-
-    /// WHY AN ADDITION IS NOT WORKED OUT for this world: every reason that holds, in a fixed order (empty where it is).
-    fn addition_refusals(&mut self) -> Vec<&'static str> {
-        let mut out = self.world_refusals();
-        if self.holes_beyond_faults() > 0 {
-            out.push("the world holds a hole or reads a shrug");
-        }
-        if !self.demand.rels.is_empty() && self.lat.has_cells() {
-            out.push("a world with a lattice holds a relation answered on demand");
-        }
-        let ledgers = [
-            self.v.agg_cell,
-            self.v.agg_member,
-            self.v.agg_member_prem,
-            self.v.agg_sealed,
-            self.v.lattice_member,
-            self.v.lattice_member_prem,
-            self.v.dominated_by,
-        ];
-        let ledger: HashSet<Sym> = ledgers.into_iter().collect();
-        if self.rules.iter().any(|r| reads(r, &ledger).0) {
-            out.push("a rule reads the ledger of cells, provenance or assertions");
-        }
-        out
-    }
-
     /// Add to an evaluated world the base facts `added` (already in the store) and the rules `new_rules` (already
     /// prepared), and bring it to the state a fresh evaluation would hold. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub(crate) fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
@@ -311,19 +268,6 @@ impl Eval {
             Some(Err(why)) => Err(why),
             None => Err(format!("mesh kept no state of the world to take the change on from: {}", unkept.unwrap_or("none was asked"))),
         }
-    }
-
-    /// `added`, and the kernel's `edb(shrug)` and `edb(unknown)` where a rule added is the first to read either: a
-    /// pass declares them so (`shrug_reset`), and what reads `edb` reads the row as a fact come.
-    fn kernel_declared(&mut self, added: &[FactId], fresh: &HashSet<Sym>) -> Vec<FactId> {
-        let mut out = added.to_vec();
-        for rel in [self.v.shrug, self.v.unknown] {
-            let read = self.rules.iter().filter(|r| fresh.contains(&r.id)).any(|r| r.clause.body.iter().flat_map(|b| b.lits_deep()).any(|l| l.rel == rel));
-            if read && self.store.add(&self.h, self.v.edb, self.v.main, &[Term::atom(rel)], F_BASE) {
-                out.extend(self.store.get(self.v.edb, self.v.main, &[Term::atom(rel)]));
-            }
-        }
-        out
     }
 
     /// The indexes a retraction reads (`retract_set`): what cites each fact, and each row of a tree. Built once, kept
@@ -369,35 +313,6 @@ impl Eval {
         self.mesh_change()
     }
 
-    /// Whether each of `gone` not among the rules run (`rules`) is outside the cone of asks and made nothing: taking it
-    /// out is taking its rows out.
-    fn never_ran(&mut self, gone: &[Sym], rules: &[Rc<ERule>]) -> bool {
-        let unrun: Vec<Sym> = gone.iter().copied().filter(|id| !rules.iter().any(|r| r.id == *id)).collect();
-        let (stored, _) = crate::reflect::decode_rules(&mut self.h, &self.v, &mut self.store);
-        unrun.iter().all(|id| {
-            stored.iter().find(|d| d.id == *id).is_some_and(|d| {
-                let head = d.clause.head.rel;
-                self.pruned.contains(&head) && self.store.rel_all(&self.h, head).into_iter().all(|f| !self.store.alive(f) || !self.store.fired_by(f, *id))
-            })
-        })
-    }
-
-
-    /// `plan` solved as rule `r` solves its body, from each of `seeds`, the solutions in the order of the seeds.
-    pub(super) fn solve_seeds_as(&mut self, r: &ERule, plan: &[BodyElem], seeds: Vec<Subst>) -> Result<Vec<Sol>, Halt> {
-        let outer = self.cur_rule.replace(r.id);
-        let was = std::mem::replace(&mut self.firing, true);
-        let sols = self.solve_body_seeds(plan, seeds, 0, None, Some(r.id));
-        self.firing = was;
-        self.cur_rule = outer;
-        sols
-    }
-
-    /// The relations `rules` read, at any depth, and what every rule into one of them reads, through each other.
-    fn rels_below<'a>(&self, rules: impl Iterator<Item = &'a Rc<ERule>>) -> HashSet<Sym> {
-        let first: Vec<Sym> = rules.flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep()).map(|l| l.rel)).collect();
-        reachable(first, |rel| self.rules.iter().filter(move |r| r.clause.head.rel == rel).flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep()).map(|l| l.rel)).collect::<Vec<_>>())
-    }
 
 
 
@@ -428,25 +343,6 @@ impl Eval {
     }
 
 
-    fn meter_rel(&self, x: FactId, c: Count) {
-        if meter::on() {
-            meter::rel(self.h.name(self.store.rec(x).rel), c);
-        }
-    }
-
-    fn meter_seeds(&self, cause: &'static str, seeds: &[FactId]) {
-        if meter::on() {
-            for x in seeds {
-                meter::seed(cause, self.h.name(self.store.rec(*x).rel));
-            }
-        }
-    }
-
-    fn meter_rule(&self, how: &'static str, r: &ERule) {
-        if meter::on() {
-            meter::rule(how, self.h.name(r.id), self.h.name(r.clause.head.rel));
-        }
-    }
 
 
 
@@ -466,145 +362,9 @@ impl Eval {
 
 
 
-    /// The facts below `r` that rest on `from`, through each other: where one of `from` stands lower, only these may.
-    fn resting_on(&mut self, r: &ERule, from: Vec<FactId>) -> HashSet<FactId> {
-        if !self.store.has_citers() {
-            self.store.index_citers();
-        }
-        let below = self.rels_below(self.rules.iter().filter(|x| x.id == r.id));
-        let mut seen: HashSet<FactId> = HashSet::new();
-        let mut todo = from;
-        while let Some(f) = todo.pop() {
-            if seen.insert(f) {
-                todo.extend(self.store.citers_one(f).into_iter().filter(|c| self.store.alive(*c) && below.contains(&self.store.rec(*c).rel)));
-            }
-        }
-        seen
-    }
-
-
-    /// The holes that name no relation a rule concludes (a rule's fault, a cell's or a lattice's names one:
-    /// `hole_cone`), but for the one a seal of provenance writes, which says only that derived_by is sealed and which no
-    /// change moves.
-    pub(super) fn holes_beyond_faults(&mut self) -> usize {
-        let sealed = self.h.atom("reflection_sealed");
-        let heads: HashSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
-        self.store.rel_all(&self.h, self.v.hole).into_iter().filter(|id| {
-            let a = self.store.args(*id);
-            a.get(1) != Some(&sealed) && (!self.named_by(&[*id]).iter().any(|r| heads.contains(r)))
-        }).count()
-    }
-
-    /// WHAT A HOLE OR A SHRUG MAY MOVE: the relations a hole names (a faulted rule's head, a cell's, a lattice's), the shrugs and unknowns the kernel
-    /// writes of them, and every relation that reads one, through each other. An addition that reaches none of them
-    /// meets no fault it did not meet and leaves every shrug standing.
-    pub(super) fn hole_cone(&mut self) -> HashSet<Sym> {
-        let sealed = self.h.atom("reflection_sealed");
-        let heads: HashSet<Sym> = self.rules.iter().map(|r| r.clause.head.rel).collect();
-        let holes: Vec<FactId> = self.store.rel_all(&self.h, self.v.hole).into_iter().filter(|id| self.store.args(*id).get(1) != Some(&sealed)).collect();
-        let mut from: HashSet<Sym> = self.named_by(&holes).into_iter().filter(|r| heads.contains(r)).collect();
-        if from.is_empty() && self.shrug_readers.is_empty() && !self.unk.reads_unknown {
-            return from;
-        }
-        from.extend([self.v.shrug, self.v.unknown, self.v.hole]);
-        self.grow(&from, &HashSet::new())
-    }
-
-    /// The relations that may grow: those added to, and the heads of every rule that reads one, through each other.
-    pub(super) fn grow(&self, from: &HashSet<Sym>, fresh: &HashSet<Sym>) -> HashSet<Sym> {
-        readers_cone(from.clone(), self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next), |r, seen| fresh.contains(&r.id) || reads(r, seen).0)
-    }
 
 
 
-
-    /// AN ORDER LATTICE A RETRACTION DOES NOT REACH BY ITS FACTS: no fact of it, standing or kept as the history of a
-    /// superseded value, rests on what the facts taken out hold up (through every firing that cites one, at any depth),
-    /// and no rule reaches it from them under a negation or an aggregate, which could put a value into it that rests
-    /// on nothing taken out. Its values stand as they are, so it is no relation the retraction grows: `grown` less it,
-    /// and less what is reached only through it.
-    fn lattices_untouched(&mut self, facts: &[FactId], from: &HashSet<Sym>, grown: HashSet<Sym>) -> HashSet<Sym> {
-        // (an order lattice alone: a subsumptive relation remembers what it was given beside its facts, a join, a
-        // widening and a counting tag read their history, none of which a firing of a fact cites)
-        let order = |a: &super::algebra::RelAlgebra| a.tag.is_none() && a.sub.is_none() && a.join.is_none() && a.join_of.is_none() && a.widen.is_none() && a.count_of.is_none() && a.count.is_none() && a.cell.is_some_and(|(_, op)| matches!(op.class(), Class::IdempotentOrder | Class::PartialOrder));
-        let lats: HashSet<Sym> = grown.iter().copied().filter(|r| self.lat.is_cell(*r) && order(self.lat.algebra(*r))).collect();
-        if lats.is_empty() {
-            return grown;
-        }
-        // what a negation or an aggregate over what changed concludes, and what reads that
-        let inner: HashSet<Sym> = self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next && reads(r, &grown).1).map(|r| r.clause.head.rel).collect();
-        let inner = self.grow(&inner, &HashSet::new());
-        if !self.store.has_citers() {
-            self.store.index_citers();
-        }
-        let mut seen: crate::store::FxSet<FactId> = facts.iter().copied().collect();
-        let mut stack: Vec<FactId> = facts.to_vec();
-        let mut touched: HashSet<Sym> = HashSet::new();
-        while let Some(x) = stack.pop() {
-            for y in self.store.citers_one(x) {
-                if self.store.cites(y, PremRef::Fact(x)) && seen.insert(y) {
-                    touched.insert(self.store.rec(y).rel);
-                    stack.push(y);
-                }
-            }
-        }
-        let cut: HashSet<Sym> = lats.into_iter().filter(|l| !touched.contains(l) && !inner.contains(l)).collect();
-        if cut.is_empty() {
-            return grown;
-        }
-        readers_cone(from.clone(), self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next && !cut.contains(&r.clause.head.rel)), |r, seen| reads(r, seen).0)
-    }
-
-    /// The order lattices the change reaches, and the joins among them. A lattice the change reaches is derived again
-    /// whole, as the retraction path derives its cone again: an improved value withdraws what read the old one, and the
-    /// history of a schedule is no delta's. What cannot be derived so refuses.
-    fn lattices_reached(&self, grown: &HashSet<Sym>) -> Result<(HashSet<Sym>, HashSet<Sym>), &'static str> {
-        let lats: HashSet<Sym> = grown.iter().copied().filter(|r| self.lat.is_cell(*r)).collect();
-        for l in &lats {
-            let a = self.lat.algebra(*l);
-            let op = a.cell.unwrap().1;
-            // (a dominance is derived again whole by key as an order is, where its rules compare by the values alone)
-            let dom = op == AggOp::Dominance && a.sub.as_ref().is_none_or(|x| !x.reads.is_empty());
-            let join = op.class() == Class::IdempotentJoin;
-            if !(matches!(op.class(), Class::IdempotentOrder | Class::PartialOrder) || join) || dom || a.count_of.is_some() || a.widen.is_some() {
-                return Err("a join, a widening, a counting tag or a dominance is reached by what changed");
-            }
-        }
-        // a join's history is what its retraction reads, and a join derived again whole writes its own
-        let joins: HashSet<Sym> = lats.iter().copied().filter(|l| self.lat.algebra(*l).cell.unwrap().1.class() == Class::IdempotentJoin).collect();
-        if !lats.is_empty() && self.store.firing_keys().into_iter().any(|g| !self.store.alive(g) && lats.contains(&self.store.rec(g).rel) && !joins.contains(&self.store.rec(g).rel)) {
-            return Err("a lattice keeps the history of a superseded value");
-        }
-        Ok((lats, joins))
-    }
-
-    /// The relations answered on demand that the addition makes or unmakes calls of. A call made before and not now (or
-    /// the reverse) holds what calls made, so it goes whole with what rests on it.
-    fn call_relations(&self, called: &[Sym], fresh: &HashSet<Sym>, grown: &HashSet<Sym>) -> HashSet<Sym> {
-        // (one the change reaches neither through its own rules nor through a rule that calls it holds the same calls,
-        // answered the same, and stays)
-        called
-            .iter()
-            .copied()
-            .chain(self.demand.rels.iter().map(|(d, _)| *d).filter(|d| {
-                let one = HashSet::from([*d]);
-                grown.contains(d) || fresh.iter().any(|f| self.rule_of(*f).is_some_and(|r| reads(&r, &one).0)) || self.rules.iter().any(|r| reads(r, &one).0 && reads(r, grown).0)
-            }))
-            .collect()
-    }
-
-
-    /// A rule that reads `derived_by` reads a row of every firing, which any change makes or withdraws: it is reset, and
-    /// its head is derived again after the rest, as a lattice is. Returns those heads.
-    fn ledger_readers(&self, reset: &mut HashSet<Sym>) -> HashSet<Sym> {
-        let ledger = HashSet::from([self.v.derived_by]);
-        let mut heads: HashSet<Sym> = HashSet::new();
-        for r in self.rules.iter().filter(|r| r.clause.head.temporal != Temporal::Next && r.safe && reads(r, &ledger).0) {
-            reset.insert(r.id);
-            heads.insert(r.clause.head.rel);
-        }
-        heads
-    }
 
 
 

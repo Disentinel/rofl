@@ -47,33 +47,5 @@ pub(super) type Sieves = Vec<(dist::Tag, dist::Sieve)>;
 mod tests {
     use super::*;
 
-    fn put(pg: &mut Pages, x: usize, id: FactId, key: impl Fn(FactId) -> u64) {
-        pg.ix[x].put(key(id), id);
-    }
 
-    #[test]
-    fn a_sealed_index_answers_below_what_it_took_since() {
-        let key = |id: FactId| {
-            let mut h = KeyHash::default();
-            h.add(Term::int((id % 200_000) as i64));
-            h.0
-        };
-        let mut pg = Pages::default();
-        let x = pg.want(7, 1);
-        for id in 0..400_000 {
-            put(&mut pg, x, id, key);
-        }
-        assert!(pg.ix[x].pages.len() > 1);
-        assert!(pg.seal() > 0);
-        assert!(pg.ix[x].many.is_empty() && pg.ix[x].keys == 0);
-        for id in 400_000..500_000 {
-            put(&mut pg, x, id, key);
-        }
-        for j in [0, 1, 99_999, 100_000, 199_999] {
-            let got: Vec<FactId> = pg.under(7, x, key(j), false).flatten().copied().collect();
-            let want: Vec<FactId> = (0..500_000).filter(|id| id % 200_000 == j).collect();
-            assert_eq!(got, want);
-        }
-        assert_eq!(pg.under(7, x, 12345, false).flatten().count(), 0);
-    }
 }

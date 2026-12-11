@@ -2382,11 +2382,6 @@ impl Store {
     pub fn get(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
         self.find(rel, persp, args)
     }
-    /// The record of a key, live or dead: a subsumptive value dominated this
-    /// evaluation stays dominated when it is concluded again.
-    pub(crate) fn get_any(&self, rel: Sym, persp: Sym, args: &[Term]) -> Option<FactId> {
-        self.find_rec(rel, persp, args)
-    }
     pub fn has(&self, rel: Sym, persp: Sym, args: &[Term]) -> bool {
         self.find(rel, persp, args).is_some()
     }
@@ -3006,11 +3001,6 @@ impl Store {
     }
 
 
-    /// What `probe_groups` counted is still so: the rows of `rel` neither grew, nor died, nor came back.
-    pub(crate) fn rows_stamp(&self, rel: Sym, persp: Option<Sym>) -> (usize, u64, usize) {
-        (self.rel_len_est(rel, persp), self.deaths.get(&rel).copied().unwrap_or(0), self.revived.get(&rel).map_or(0, Vec::len))
-    }
-
     /// Every (relation, book) holding a live row, with its live rows and widest arity, in no order: the
     /// census a profile reports (`Eval::profile_text`).
     pub(crate) fn live_census(&self) -> Vec<(Sym, Sym, usize, usize, usize)> {
@@ -3431,13 +3421,6 @@ impl Store {
     // ------------------------------------------------------------ removals
 
 
-    /// A derived fact made a lemma: given to what reads it, its proof in a world cut away.
-    pub(crate) fn make_lemma(&mut self, id: FactId) {
-        let r = self.facts.rec(id);
-        self.base_moved.insert(r.rel);
-        self.facts.add_flags(id, F_BASE);
-    }
-
     pub fn remove_many(&mut self, ids: &[FactId]) {
         if ids.is_empty() {
             return;
@@ -3511,11 +3494,6 @@ impl Store {
         let k = self.chain(id).count();
         self.wits_live -= k;
         self.wit_head[id as usize] = EMPTY;
-    }
-
-    /// Start (or restart, empty) the premise -> citing facts index.
-    pub(crate) fn track_citers(&mut self, on: bool) {
-        self.citers = on.then(Rc::default);
     }
 
     /// The premise -> citing facts index, built from the firings the store holds.
@@ -3832,77 +3810,8 @@ impl Store {
         true
     }
 
-    /// Open the window of `support`; false if one is open already.
-    pub(crate) fn open_dup_window(&mut self) -> bool {
-        self.dup_window.is_none() && {
-            self.dup_window = Some(DupWindow::default());
-            true
-        }
-    }
-
-    pub(crate) fn close_dup_window(&mut self) {
-        self.dup_window = None;
-    }
-
-    /// Put the chain of `id` in the window, opened if a change of a chain closed it, so that a firing of it found
-    /// again is told by its hash, not by a walk of the chain: a fact derived again with many firings would walk it
-    /// once for each.
-    pub(crate) fn window_chain(&mut self, id: FactId) {
-        let mut c = self.head(id);
-        let d = self.dup_window.get_or_insert_with(DupWindow::default);
-        if d.begun.contains(&id) {
-            return;
-        }
-        let mut whole = true;
-        while c != EMPTY {
-            let n = self.wits[c as usize];
-            let h = firing_hash(id, n.rule, &self.prem_arena[n.prems_at as usize..(n.prems_at + n.prems_len) as usize]);
-            if let Some((f, _)) = d.nodes.insert(h, (id, c)) {
-                d.begun.remove(&f);
-                whole = false;
-            }
-            c = n.next;
-        }
-        if whole {
-            d.begun.insert(id);
-        }
-    }
-
     fn chains_cut(&mut self) {
         self.dup_window = None;
-    }
-
-    /// Remove every firing that cites one of `gone`, on a live fact or on a
-    /// superseded lattice value's history. Returns each fact that lost one,
-    /// with the removed firings' rules, whether any firing is left, and the
-    /// least of `gone` a removed firing cited. With the citer index
-    /// (`track_citers`) only the citing facts are visited.
-    pub(crate) fn drop_firings_citing(&mut self, gone: &HashSet<FactId>) -> Vec<(FactId, Vec<Sym>, bool, FactId)> {
-        self.chains_cut();
-        let ids: Vec<FactId> = match &self.citers {
-            Some(ix) => {
-                let mut v: Vec<FactId> = gone.iter().flat_map(|g| ix.of(*g)).copied().collect();
-                v.sort_unstable();
-                v.dedup();
-                v
-            }
-            None => self.ids_here().collect(),
-        };
-        let mut out = Vec::new();
-        for id in ids {
-            let removed = self.unlink_where(id, |s, n| {
-                s.prems_of(n).iter().any(|p| matches!(p.kind(), Prem::Fact(f) if gone.contains(&f)))
-            });
-            if removed.is_empty() {
-                continue;
-            }
-            let cited = removed.iter().flat_map(|n| self.prems_of(n)).filter_map(|p| match p.kind() {
-                Prem::Fact(f) if gone.contains(&f) => Some(f),
-                _ => None,
-            }).min().unwrap_or(FactId::MAX);
-            out.push((id, removed.iter().map(|n| n.rule).collect(), self.wit_head[id as usize] != EMPTY, cited));
-        }
-        out
     }
 
     /// Is the citer index kept (`track_citers`, `index_citers`)?
@@ -3910,43 +3819,9 @@ impl Store {
         self.citers.is_some()
     }
 
-    /// The facts the citer index says cite `of`: a superset (a firing withdrawn since stays listed).
-    pub(crate) fn citers_one(&self, of: FactId) -> Vec<FactId> {
-        self.citers.as_ref().map(|ix| ix.of(of).copied().collect()).unwrap_or_default()
-    }
-
     /// Does a firing of `id` cite `p`? Walked in place: a fact with a long chain is asked once for each premise gone.
     pub fn cites(&self, id: FactId, p: PremRef) -> bool {
         self.chain(id).any(|n| self.prems_of(&n).contains(&p))
-    }
-
-    /// The facts with a firing that cites one of `of`, from the citer index.
-    pub(crate) fn citers_of(&self, of: &HashSet<FactId>) -> Vec<FactId> {
-        let Some(ix) = &self.citers else { return Vec::new() };
-        let mut v: Vec<FactId> = of.iter().flat_map(|g| ix.of(*g)).copied().collect();
-        v.sort_unstable();
-        v.dedup();
-        v
-    }
-
-    /// Does some firing of `id` cite none of `stale`?
-    pub(crate) fn fired_without(&self, id: FactId, stale: &HashSet<FactId>) -> bool {
-        self.chain(id).any(|n| !self.prems_of(&n).iter().any(|p| matches!(p.kind(), Prem::Fact(f) if stale.contains(&f))))
-    }
-
-    /// Drop the firings of `id` that cite one of `stale`; their rules.
-    pub(crate) fn drop_firings_of_citing(&mut self, id: FactId, stale: &HashSet<FactId>) -> Vec<Sym> {
-        self.chains_cut();
-        self.unlink_where(id, |s, n| s.prems_of(n).iter().any(|p| matches!(p.kind(), Prem::Fact(f) if stale.contains(&f))))
-            .into_iter()
-            .map(|n| n.rule)
-            .collect()
-    }
-
-    /// The premises of the oldest firing of a record still held: the one it
-    /// was first concluded by, unless that one was removed.
-    pub(crate) fn first_firing(&self, id: FactId) -> Option<Vec<PremRef>> {
-        self.chain(id).last().map(|n| self.prems_of(&n).to_vec())
     }
 
     /// Every firing of `id`: its tick and its premises.
@@ -3960,23 +3835,6 @@ impl Store {
             WitView { rule: n.rule, tick: n.tick, prems: s.prems_of(&n), src: s }
         }
         self.chain(id).map(|n| view(self, n)).collect()
-    }
-
-    /// Remove one firing, named by its rule and premises. True if it was there.
-    pub(crate) fn remove_firing(&mut self, id: FactId, rule: Sym, prems: &[PremRef]) -> bool {
-        self.chains_cut();
-        let mut hit = false;
-        let removed = self.unlink_where(id, |s, n| {
-            let m = !hit && n.rule == rule && s.prems_of(n) == prems;
-            hit |= m;
-            m
-        });
-        !removed.is_empty()
-    }
-
-    /// The rule of every firing of `id`, one per firing.
-    pub(crate) fn firing_rules(&self, id: FactId) -> Vec<Sym> {
-        self.chain(id).map(|n| n.rule).collect()
     }
 
     /// Does any firing of `id` come from `rule`?
@@ -4801,21 +4659,6 @@ impl Store {
     pub(crate) fn member_prems(&self, m: &Member) -> &[PremRef] {
         &self.cells.prems[m.prems.0 as usize..(m.prems.0 + m.prems.1) as usize]
     }
-    /// Withdraw a cell: it leaves `by_key` and every listing, and the next seal
-    /// of its key is a new record. Its members stay in the arena.
-    pub(crate) fn kill_cell(&mut self, c: CellId) {
-        let cells = Rc::make_mut(&mut self.cells);
-        let r = &mut cells.recs[c as usize];
-        r.dead = true;
-        let k = (r.owner, r.key.clone(), r.tick);
-        if cells.by_key.get(&k) == Some(&c) {
-            cells.by_key.remove(&k);
-        }
-    }
-
-    pub(crate) fn cell_dead(&self, c: CellId) -> bool {
-        self.cells.recs[c as usize].dead
-    }
 
     /// Every live cell's id, in the order they were sealed.
     pub(crate) fn live_cells(&self) -> Vec<CellId> {
@@ -5256,21 +5099,6 @@ impl Store {
     }
 
 
-
-    /// Replace an open quorum's members and height with the closed ones: the
-    /// record keeps its id, which the firings that used it cite.
-    pub(crate) fn reseal_cell(&mut self, id: CellId, members: Vec<NewMember>, height: u32) {
-        let cells = Rc::make_mut(&mut self.cells);
-        let m_at = cells.members.len() as u32;
-        for m in members {
-            let member = cells.member_of(m);
-            cells.members.push(member);
-        }
-        let n = cells.members.len() as u32 - m_at;
-        let r = &mut cells.recs[id as usize];
-        r.members = (m_at, n);
-        r.height = height;
-    }
 
     /// The fact premises of every firing of `id`.
     pub(crate) fn fact_premises(&self, id: FactId) -> Vec<FactId> {

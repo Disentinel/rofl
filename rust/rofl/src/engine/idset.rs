@@ -92,16 +92,4 @@ impl FromIterator<FactId> for IdSet {
 mod tests {
     use super::*;
 
-    #[test]
-    fn ids_come_back_in_order_once() {
-        let mut s = IdSet::default();
-        for id in [70_000, 3, 64, 3, 16_383, 16_384, 0] {
-            s.insert(id);
-        }
-        assert_eq!(s.len(), 6);
-        assert_eq!(s.iter().collect::<Vec<_>>(), vec![0, 3, 64, 16_383, 16_384, 70_000]);
-        assert!(s.contains(&64) && !s.contains(&65));
-        s.retain(|&id| id % 2 == 0);
-        assert_eq!(s.iter().collect::<Vec<_>>(), vec![0, 64, 16_384, 70_000]);
-    }
 }

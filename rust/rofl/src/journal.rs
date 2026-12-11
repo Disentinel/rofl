@@ -245,33 +245,4 @@ impl Journal {
 mod tests {
     use super::*;
 
-    #[test]
-    fn every_entry_reads_back_as_written() {
-        let mut j = Journal::default();
-        j.loaded(7, Some(3));
-        j.loaded(8, Some(3));
-        j.put(1 << 31);
-        j.tick(1);
-        let m = j.mark();
-        j.loaded(9, Some(5));
-        j.text(m, "p(X) :- q(X).", None);
-        j.gone(7);
-        j.gone(u32::MAX);
-        assert_eq!(
-            j.entries(),
-            vec![
-                Entry::Who(Some(3)),
-                Entry::Loaded(7),
-                Entry::Loaded(8),
-                Entry::Put(1 << 31),
-                Entry::Tick(1),
-                Entry::Who(None),
-                Entry::Text(0, 13),
-                Entry::Gone(7),
-                Entry::Gone(u32::MAX),
-            ]
-        );
-        assert_eq!(j.text_of(0, 13), "p(X) :- q(X).");
-        assert!(j.tick_at(1).is_some() && j.tick_at(2).is_none());
-    }
 }

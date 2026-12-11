@@ -4,6 +4,13 @@
 //! built").
 use rofl::cell::AggOp;
 use rofl::session::Session;
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+use std::time::Instant;
+
+fn read(p: &str) -> String {
+    std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(p)).unwrap()
+}
 
 fn run(src: &str, budget: i64) -> Session {
     let mut s = Session::fresh(budget);

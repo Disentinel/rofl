@@ -86,21 +86,6 @@ pub(super) enum Slot {
 impl Eval {
 
 
-    /// Rows a premise's relation holds, for the planner: a closure answered from its tree holds its pairs.
-    fn len_est(&self, rel: Sym, persp: Option<Sym>) -> usize {
-        match self.vc.vclosure_for(rel) {
-            Some(ci) => match self.store.tree_sizes.as_ref().and_then(|z| z.get(&ci)) {
-                Some(z) if self.vc.vlen(ci) == 0 => z[0] as usize,
-                _ => self.vc.vlen(ci),
-            },
-            None => self.store.rel_len_est(rel, persp),
-        }
-    }
-
-    fn delta_eligible(&self, r: &Rc<ERule>) -> bool {
-        self.written_order_reason(r).is_none()
-    }
-
     /// A rule that concludes into a lattice cell or reads one, under a negation or an aggregate too, or a cell carried
     /// across a tick: a cell improves in the order its candidates arrive and withdraws what a firing read.
     fn touches_lattice(&self, r: &ERule) -> bool {
@@ -146,48 +131,6 @@ impl Eval {
         None
     }
 
-    /// The variable sets a builtin can run from: one fully bound among them, it holds or binds the rest (`is` and `in`
-    /// read their right side, `=` either side, a comparison both).
-    fn bi_needs(&self, b: &BodyElem) -> Vec<Vec<Sym>> {
-        let BodyElem::Bi { op, l, r } = b else { return Vec::new() };
-        let (mut lv, mut rv) = (Vec::new(), Vec::new());
-        self.h.vars_of(*l, &mut lv);
-        self.h.vars_of(*r, &mut rv);
-        if *op == self.v.op_eq {
-            vec![lv, rv]
-        } else if *op == self.v.op_is || *op == self.v.op_in {
-            vec![rv]
-        } else {
-            lv.extend(rv);
-            vec![lv]
-        }
-    }
-
-
-    /// `Store::probe_stats`, read off one pass over all the constants of a premise's shape once a second constant of
-    /// it is asked while its rows stand as they were counted.
-    fn probe_counted(&mut self, rel: Sym, persp: Option<Sym>, cpos: &[usize], cvals: &[Term], vpos: &[usize]) -> (usize, usize) {
-        if !(1..=2).contains(&cpos.len()) {
-            return self.store.probe_stats(&self.h, rel, persp, cpos, cvals, vpos);
-        }
-        let at = (cvals[0].bits(), cvals.get(1).map_or(0, |t| t.bits()));
-        let stamp = self.store.rows_stamp(rel, persp);
-        let g = self.add.delta_groups.entry((rel, persp, cpos.to_vec(), vpos.to_vec())).or_default();
-        if g.stamp != stamp {
-            *g = super::DeltaGroups { stamp, ..Default::default() };
-        }
-        if let Some(counts) = &g.counts {
-            return counts.get(&at).copied().unwrap_or((0, 1));
-        }
-        g.misses += 1;
-        if g.misses < 2 {
-            return self.store.probe_stats(&self.h, rel, persp, cpos, cvals, vpos);
-        }
-        let counts = self.store.probe_groups(&self.h, rel, persp, cpos, vpos);
-        let got = counts.get(&at).copied().unwrap_or((0, 1));
-        g.counts = Some(counts);
-        got
-    }
 
 
 
@@ -197,114 +140,7 @@ impl Eval {
         r.clause.body.iter().position(|b| prem_key(b) == Some(key)).map(|k| k + 1)
     }
 
-    fn plan_pos(&self, r: &ERule, k: usize) -> Option<usize> {
-        let key = prem_key(r.clause.body.get(k.checked_sub(1)?)?)?;
-        r.plan.iter().position(|b| prem_key(b) == Some(key))
-    }
 
-    /// THE ORDER A PLAN FACT GIVES: `plan[fixpointplan](R, At, Order)`, At the written position of the news premise (0 the
-    /// firing over the whole store) and Order the written positions of every premise, from 1 (docs/cli.md, *The plan as
-    /// facts*). The engine takes the order as it is, whatever its own estimate says, once it holds up (whether to fire
-    /// from the news in that order or in the written one stays its choice, `order_unit`): every premise once, the
-    /// news first, a negation after what binds the variables it shares, a builtin after one of the sets that run it and
-    /// where the written order has it (a builtin is a wall, so the holes it makes stay the written order's). A fact that
-    /// does not hold up is left alone and the greedy order is built; a rule kept in written order reads none.
-    pub(super) fn planned_order(&mut self, r: &Rc<ERule>, at: Option<usize>) -> Option<Vec<usize>> {
-        let (rel, book) = (self.h.intern("plan"), self.h.intern("fixpointplan"));
-        let want_at = match at {
-            Some(i) => self.written_pos(r, i)? as i64,
-            None => 0,
-        };
-        let mut order: Option<Vec<usize>> = None;
-        for f in self.store.rel_persp(&self.h, rel, book) {
-            let args = self.store.args(f).to_vec();
-            if args.len() != 3 || args[0].as_atom() != Some(r.id) || args[1].as_int() != Some(want_at) {
-                continue;
-            }
-            let (mut ks, mut t) = (Vec::new(), args[2]);
-            loop {
-                match t.kind() {
-                    TermK::Func(i) if self.h.name(self.h.fname(i)) == "$cons" => {
-                        ks.push(usize::try_from(self.h.fargs(i)[0].as_int()?).ok()?);
-                        t = self.h.fargs(i)[1];
-                    }
-                    TermK::Atom(a) if self.h.name(a) == "$nil" => break,
-                    _ => return None,
-                }
-            }
-            order = ks.iter().map(|&k| self.plan_pos(r, k)).collect();
-            break;
-        }
-        let order = order?;
-        let plan = &r.plan;
-        let mut seen = vec![false; plan.len()];
-        for &j in &order {
-            if seen[j] {
-                return None;
-            }
-            seen[j] = true;
-        }
-        if seen.iter().any(|s| !s) || at.is_some_and(|i| order.first() != Some(&i)) {
-            return None;
-        }
-        let vars_of = |h: &Heap, b: &BodyElem| {
-            let mut v = Vec::new();
-            b.vars(h, &mut v);
-            v
-        };
-        let mut head_vars = Vec::new();
-        for a in &r.clause.head.args {
-            self.h.vars_of(*a, &mut head_vars);
-        }
-        let all_vars: Vec<Vec<Sym>> = plan.iter().map(|b| vars_of(&self.h, b)).collect();
-        let mut bound: Vec<Sym> = Vec::new();
-        for (n, &j) in order.iter().enumerate() {
-            match &plan[j] {
-                BodyElem::Neg(_) => {
-                    let local = |v: &Sym| !head_vars.contains(v) && all_vars.iter().enumerate().all(|(k, vs)| k == j || !vs.contains(v));
-                    if !all_vars[j].iter().all(|v| bound.contains(v) || local(v)) {
-                        return None;
-                    }
-                }
-                BodyElem::Bi { .. } => {
-                    if !self.bi_needs(&plan[j]).iter().any(|ns| ns.iter().all(|v| bound.contains(v))) {
-                        return None;
-                    }
-                    if order[..n].iter().any(|&k| k > j) || order[n + 1..].iter().any(|&k| k < j) {
-                        return None;
-                    }
-                }
-                BodyElem::Pos(_) | BodyElem::Agg(_) => {}
-            }
-            for v in &all_vars[j] {
-                if !bound.contains(v) {
-                    bound.push(*v);
-                }
-            }
-        }
-        Some(order)
-    }
-
-
-
-    /// `r`'s premises at `keep` solved from each of `seeds`: in `order` (`bound_order`), else as written; each solution's premises
-    /// put back in the order of `keep`, as the written order would have found them.
-    pub(super) fn solve_bound(&mut self, r: &Rc<ERule>, keep: &[usize], order: Option<&[usize]>, seeds: Vec<Subst>) -> Result<Vec<Sol>, Halt> {
-        let Some(o) = order else {
-            let plan: Vec<BodyElem> = keep.iter().map(|&j| r.plan[j].clone()).collect();
-            return self.solve_seeds_as(r, &plan, seeds);
-        };
-        let body: Vec<BodyElem> = o.iter().map(|&j| r.plan[j].clone()).collect();
-        let mut sols = self.solve_seeds_as(r, &body, seeds)?;
-        for sol in &mut sols {
-            let mut prems = sol.prems.clone();
-            for (k, j) in o.iter().enumerate() {
-                prems[keep.binary_search(j).unwrap()] = sol.prems[k];
-            }
-            sol.prems = prems;
-        }
-        Ok(sols)
-    }
 
 }
 
