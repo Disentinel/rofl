@@ -854,6 +854,12 @@ pub fn main(args: Vec<String>) {
             "--hand-state" => hand_state = true,
             // `--propose MIN`: the detection report over the rows, relations of at least MIN rows
             "--propose" => propose = args.next().and_then(|n| n.parse().ok()),
+            // a file refused ends the run (exit 2), as `rofl load` says it; `--door-json` says it as a JSON line too
+            "--door" => world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed),
+            "--door-json" => {
+                world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
+                world::JSON.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
             "--state" => {
                 state = true;
                 world::DOOR.store(true, std::sync::atomic::Ordering::Relaxed);
