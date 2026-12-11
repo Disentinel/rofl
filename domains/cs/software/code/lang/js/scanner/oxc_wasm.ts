@@ -27,7 +27,10 @@ if (node) {
   const here = path.dirname(new URL(import.meta.url).pathname), root = path.resolve(here, '../../../../../../..');
   const built = path.join(root, WASM), beside = path.join(root, 'oxc_scan.wasm');
   const manifest = path.join(root, 'domains/cs/software/code/lang/js/scanner/oxc_scan/Cargo.toml');
-  if (!fs.existsSync(built) && !fs.existsSync(beside) && fs.existsSync(manifest))
+  // the build needs the wasm32 target; without it the native scanner (oxc_bin.ts) is the one, and nothing is tried
+  const sysroot = cp.spawnSync('rustc', ['--print', 'sysroot'], { encoding: 'utf8' }).stdout?.trim();
+  const canBuild = !!sysroot && fs.existsSync(path.join(sysroot, 'lib/rustlib/wasm32-unknown-unknown'));
+  if (canBuild && !fs.existsSync(built) && !fs.existsSync(beside) && fs.existsSync(manifest))
     cp.spawnSync('cargo', ['build', '--release', '-q', '--lib', '--target', 'wasm32-unknown-unknown', '--manifest-path', manifest], { stdio: ['ignore', 2, 2] });
   const file = [built, beside].find((f) => fs.existsSync(f));
   if (file) useWasm(fs.readFileSync(file));
