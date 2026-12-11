@@ -24,6 +24,9 @@ pub struct Rows<'a> {
     /// The rows of a relation by what a literal binds of them (`Spec`): (their key's hash, worker and row) sorted,
     /// a column: on disk past the memory wall.
     ix: HashMap<(usize, Vec<u64>), Vec<[u64; 2]>>,
+    /// The facts a past tick staged, by the relation they came into (`p@next[book]`): what this tick stages into the
+    /// same relation is the next tick's, not a fact here.
+    staged: Option<&'a std::collections::BTreeMap<String, Vec<u64>>>,
 }
 
 impl<'a> Rows<'a> {
@@ -40,7 +43,13 @@ impl<'a> Rows<'a> {
                 }
             }
         }
-        Rows { e, prog, sets, open, unknown, rels, holed, ix: HashMap::default() }
+        Rows { e, prog, sets, open, unknown, rels, holed, ix: HashMap::default(), staged: None }
+    }
+
+    /// The walk of a tick: a `p@next` fact is one a past tick staged.
+    pub fn staged(mut self, staged: &'a std::collections::BTreeMap<String, Vec<u64>>) -> Rows<'a> {
+        self.staged = Some(staged);
+        self
     }
 
     /// The rows whose key under `spec` may be `key` (by its hash). `spec` per place: 0 nothing, 1 the value, else
@@ -195,6 +204,36 @@ impl Facts for Rows<'_> {
                     bykey.extend(fa.iter().enumerate().filter(|(c, _)| mask >> c & 1 == 1).map(|(_, x)| val_of(h, *x)));
                 }
             }
+        }
+        // a tick's `p@next` facts are those a past tick staged, given to this one as facts of `p`
+        if let Some(st) = self.staged.filter(|_| name.contains("@next[")) {
+            let given = st.get(&name.replacen("@next[", "[", 1)).map_or(&[][..], Vec::as_slice);
+            let pats: Vec<Pat> = args.iter().map(|a| pat(&self.e.h, *a)).collect();
+            let d = val::dict();
+            let mut out: Vec<(String, &[Val])> = Vec::new();
+            for row in given.chunks(args.len().max(1)).filter(|r| r.len() == args.len()) {
+                let mut bound: Vec<(Sym, Val)> = Vec::new();
+                if !pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
+                    continue;
+                }
+                let mut k = format!("{name}(");
+                for (j, v) in row.iter().enumerate() {
+                    if j > 0 {
+                        k.push(',');
+                    }
+                    d.canon(*v, &mut k);
+                }
+                k.push(')');
+                out.push((k, row));
+            }
+            out.sort_by(|x, y| cmp_js(&x.0, &y.0));
+            let n = out.len();
+            let h = &mut self.e.h;
+            let first = out.into_iter().take(limit).filter_map(|(k, row)| {
+                let row: Vec<Term> = row.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect();
+                unify_all(h, &args, &row, s).map(|s2| (s2, k))
+            }).collect();
+            return Ok((n, first));
         }
         let indexed = spec.iter().any(|&x| x != 0);
         let found = if indexed { self.rows(rel, &spec, &bykey) } else { Vec::new() };

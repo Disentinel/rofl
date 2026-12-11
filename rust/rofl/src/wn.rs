@@ -170,7 +170,7 @@ impl<F: Facts> Walk<'_, F> {
                     return Ok(Some(lines));
                 }
             };
-            if !below {
+            if brk!("join_whynot_below" => !below; below) {
                 lines.push(format!("  {ws} is not its value: {} joins every contribution, and they join to {hs}", op.name()));
             } else {
                 lines.push(format!("  {ws} would widen it, and no contribution reaches it: {} contribution{}, joined {hs}", contribs.len(), plural(contribs.len())));
@@ -642,7 +642,7 @@ impl<F: Facts> Walk<'_, F> {
         if self.f.written(rid).is_some() {
             return Err(Beyond("an aggregate of a rule that reads an alias".into()));
         }
-        let Some(at) = rn.body.iter().position(|b| matches!(b, BodyElem::Agg(x) if x.result == a.result && x.op == a.op)) else {
+        let Some(at) = rn.body.iter().position(|b| matches!(b, BodyElem::Agg(x) if x.at == a.at)) else {
             return Err(Beyond("an aggregate not found in its rule".into()));
         };
         let v = self.f.v().clone();

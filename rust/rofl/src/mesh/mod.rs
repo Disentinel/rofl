@@ -2931,7 +2931,7 @@ pub fn main(args: Vec<String>) {
             let open = !prog.conflicts.lock().unwrap().is_empty();
             let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
             unknown.extend(wn::shrugged(&prog, &sets));
-            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown);
+            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown).staged(&staged_in);
             for (i, (f, all)) in whynots.iter().enumerate() {
                 let Some(lit) = &lits[i] else { continue };
                 let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
@@ -3256,7 +3256,18 @@ pub fn main(args: Vec<String>) {
                     "whynot" => match session.as_mut() {
                         Some(s) => {
                             let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
-                            (whynot::ask(s, &q, b.all, b.max_depth).0, true)
+                            // walked over the rows, as a run's whynot is; the current engine's store where the walk cannot read it
+                            let walked = s.eval.parse_lit(&q).ok().and_then(|lit| {
+                                let open = !prog.conflicts.lock().unwrap().is_empty();
+                                let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
+                                unknown.extend(wn::shrugged(&prog, &sets));
+                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown).staged(&staged_in);
+                                crate::wn::whynot(&mut rows, &lit, &b, Some(q.trim())).ok()
+                            });
+                            match walked {
+                                Some((_, text)) => (format!("{text}\n\n"), true),
+                                None => (whynot::ask(s, &q, b.all, b.max_depth).0, true),
+                            }
                         }
                         None => ("a whynot needs --world".to_string(), false),
                     },
