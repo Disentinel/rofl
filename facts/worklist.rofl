@@ -4251,7 +4251,7 @@ work_spawned(w_au_answers_name_places, f_a_fresh_agent_answers_the_side_effect_q
 
 work(w_au_why_for_a_reviewer,
   "rofl why is correct but unreadable for a reviewer: 141, 177 and 883 lines, about 90% import resolution and expanded negations with ids; the readable notebook form (the steps the value took, one per line) cannot be had over code here because the notebook host needs oxc_scan.wasm. A summary form of why from the CLI: the source lines the proof touches in order, file:line and text, negations counted.").
-work_state(w_au_why_for_a_reviewer, open).
+work_state(w_au_why_for_a_reviewer, done).
 work_spawned(w_au_why_for_a_reviewer, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_whynot_picks_the_missing_fact,

@@ -235,6 +235,8 @@ struct Opts {
     nodes: Option<i64>,
     /// `--in NODE`: a whynot is asked in the file of this node, by its prefix
     within: Option<String>,
+    /// `rofl why --summary`: a proof said as the source lines it touches
+    summary: bool,
     kept: Option<String>,
     anew: bool,
     world_given: bool,
@@ -275,6 +277,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
     let mut min_rows = 2usize;
     let (mut depth, mut nodes): (Option<i64>, Option<i64>) = (None, None);
     let mut within: Option<String> = None;
+    let mut summary = false;
     let (mut kept, mut anew, mut world_given) = (None::<String>, false, false);
     let mut i = 0;
     while i < args.len() {
@@ -296,6 +299,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
             }
             "--strata" => strata = true,
             "--explain" => explain = true,
+            "--summary" => summary = true,
             "--save" => save = Some(value(&mut i)),
             "--below" => below.push(value(&mut i)),
             "--retain" => retain = Some(number("--retain", value(&mut i), "a count of ticks")),
@@ -322,7 +326,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
         }
         i += 1;
     }
-    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, state, propose, min_rows, depth, nodes, within, kept, anew, world_given }
+    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, state, propose, min_rows, depth, nodes, within, summary, kept, anew, world_given }
 }
 
 /// The walls and files of a world, canonical: what a kept world is kept from.
@@ -1268,10 +1272,32 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
         }));
         refused |= bad;
         partial |= part;
+        let text = if o.summary && !bad && matches!(q, Q::Why(_) | Q::WhyAll(_)) { summary(&text, sources.get_or_insert_with(|| crate::place::Sources::of(&o.files, &scanned))) } else { text };
         if o.json { println!("{js}") } else { println!("{text}\n") }
     }
     if partial && failed.is_empty() { say_narrowing(o); }
     (refused, partial)
+}
+
+/// A proof said for a reviewer: its fact, then the source lines it touches in the order the proof meets them, each
+/// `File:Line  text`, and the negations that hold counted, not written.
+fn summary(proof: &str, src: &mut crate::place::Sources) -> String {
+    let mut out = String::new();
+    let mut seen = std::collections::HashSet::new();
+    let (mut lines, mut negations) = (Vec::new(), 0usize);
+    for (k, l) in proof.lines().enumerate() {
+        if k == 0 { out.push_str(l.split("  <=").next().unwrap_or(l)); out.push('\n'); }
+        if l.contains("[finite failure]") { negations += 1; }
+        let Some(at) = l.split("[lemma ").nth(1).and_then(|r| r.split(']').next()) else { continue };
+        let Some((f, n)) = at.rsplit_once(':') else { continue };
+        if !seen.insert(at.to_string()) { continue; }
+        let place = crate::place::Place { at: vec![f.to_string(), n.to_string()], text: None };
+        let text = src.placed(vec![(String::new(), place.at.clone())]).into_values().next().and_then(|p| p.text);
+        lines.push(crate::place::said(&crate::place::Place { at: place.at, text }));
+    }
+    out.push_str(&format!("touches {} source line{}, {} negation{} that hold counted:\n", lines.len(), if lines.len() == 1 { "" } else { "s" }, negations, if negations == 1 { "" } else { "s" }));
+    for l in lines { out.push_str("  "); out.push_str(&l); out.push('\n'); }
+    out.trim_end().to_string()
 }
 
 /// One question answered: its text, its `rofl serve` answer, whether it was refused, and whether it is partial.
