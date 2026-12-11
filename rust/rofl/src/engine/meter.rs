@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 
 #[derive(Clone, Copy)]
-pub(crate) enum Count {
+pub enum Count {
     Out,
     Kept,
     Back,

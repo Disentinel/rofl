@@ -47,7 +47,7 @@ impl Default for Options {
     }
 }
 
-pub(crate) struct Proposal {
+pub struct Proposal {
     pub kind: &'static str,
     pub decl: String,
     pub notes: Vec<String>,

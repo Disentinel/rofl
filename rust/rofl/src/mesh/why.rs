@@ -180,13 +180,13 @@ pub fn text(prog: &Program, rel: usize, row: &[val::Val]) -> String {
 
 /// The asked fact in that text: spaces gone, `[main]` where it names no book.
 /// The why of each fact a past tick staged, as that tick said it: read where it is asked again.
-pub(crate) static PAST: crate::mesh::Slot<HashMap<String, String>> = crate::mesh::Slot::new();
+pub static PAST: crate::mesh::Slot<HashMap<String, String>> = crate::mesh::Slot::new();
 
 /// The relations a tag's order lattice holds, by their semiring: a why names the tag.
 pub static TAGS: std::sync::Mutex<std::collections::BTreeMap<String, String>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 /// The key of a past why: the fact, and whether every derivation was asked.
-pub(crate) fn past_key(fact: &str, all: bool) -> String {
+pub fn past_key(fact: &str, all: bool) -> String {
     if all { format!("all {fact}") } else { fact.to_string() }
 }
 
@@ -844,7 +844,7 @@ impl<'a> Why<'a> {
 
     /// THE LATTICES' MEMBERS AS FACTS: `lattice_member` (fact, n, height, rule) for each derivation that gives a
     /// lattice fact its value, lowest first, and `lattice_member_prem` (fact, n, premise).
-    pub(crate) fn lattice_members(&mut self) -> [Vec<val::Val>; 2] {
+    pub fn lattice_members(&mut self) -> [Vec<val::Val>; 2] {
         if !self.whole {
             self.settle_heights();
         }
@@ -2854,7 +2854,7 @@ fn list_of(mut l: val::Val) -> Vec<val::Val> {
 }
 
 /// A term as `rofl why` writes it: a list in brackets.
-pub(crate) fn pretty(v: val::Val) -> String {
+pub fn pretty(v: val::Val) -> String {
     let d = val::dict();
     match d.get(v) {
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$cons") && a.len() == 2 => {

@@ -231,7 +231,7 @@ fn unknown_rows(gap: &[(String, Vec<Val>)]) -> Rows {
 
 /// The well-founded model's facts to add to the world: the assumption that gives it, its undefined atoms as
 /// `unknown` rows, and `edb(unknown)`.
-pub(crate) fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String, usize, Vec<Val>)]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+pub fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String, usize, Vec<Val>)]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     let mut base = Rows::new();
     for (n, a, rows) in facts {
         if w.negated.contains_key(n) {
@@ -303,7 +303,7 @@ pub(crate) fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String
 /// A world below: boot and `f` evaluated by this binary, and what its own rules conclude (not the rules this world
 /// holds too) and what it leaves undefined, as base facts of this one.
 /// What a world below the walls cut writes in place of its rows: the relations it feeds.
-pub(crate) const BELOW_CUT: &str = "$below_cut";
+pub const BELOW_CUT: &str = "$below_cut";
 
 pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     let dir = std::env::temp_dir();
@@ -380,7 +380,7 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
 /// An aggregate stratified by its data: each round is given the cells (`$aggv`, read as `$dsv`) the last one sealed
 /// and seals them again over what that gave, until they settle. Cells the data layers settle a layer a round; a cell
 /// that reads itself in the data never does, and is refused in the program's own words.
-pub(crate) fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+pub fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     let mut fed: Rows = pairs.iter().flat_map(|(_, d, a)| [(d.clone(), (*a, BTreeSet::new())), (format!("?{d}"), (*a, BTreeSet::new()))]).collect();
     // cells the data layers settle within one round more than there are cells; past that one reads itself
     let mut most = 0;
@@ -407,20 +407,20 @@ pub(crate) fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Resu
 }
 
 /// The shrug rows of the world, written by an evaluation of it for the one whose rules read them.
-pub(crate) fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+pub fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     // an evaluation that is refused or walled writes none: the world itself says why
     Ok(round_by("--shrug-round", false, &Rows::new(), 0).map(|r| facts_of(&r)).unwrap_or_default())
 }
 
 /// The cells as facts (why::Why::cells), from an evaluation of the world before them: this tick's, and apart, the
 /// `@next` rules' cells the next tick reads.
-pub(crate) fn cells_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
+pub fn cells_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     round_by("--cells-round", false, &Rows::new(), 0).map(|r| facts_of(&r))
 }
 
 /// The names the cells are written under: this tick's, the lattices' members, then the next tick's cells.
-pub(crate) const NOW: usize = 6;
-pub(crate) const CELLS: [(&str, usize); 10] = [
+pub const NOW: usize = 6;
+pub const CELLS: [(&str, usize); 10] = [
     ("agg_cell[$kernel]", 3),
     ("agg_sealed[$kernel]", 3),
     ("agg_member[$kernel]", 4),
@@ -449,7 +449,7 @@ fn key_of(v: Val) -> Vec<Val> {
 
 /// What a widening round writes: the cells it widened, with their values and the ends raised, and in a descent the
 /// join of what the rules gave each held cell.
-pub(crate) fn widen_write(out: &str, prog: &crate::mesh::plan::Program, widened: &[(usize, Vec<Val>, Val, u64)], fresh: &[(usize, Vec<Val>, Val, u64)], faults: &[Val], steps: &[(usize, Vec<Val>, Vec<[Val; 4]>)]) {
+pub fn widen_write(out: &str, prog: &crate::mesh::plan::Program, widened: &[(usize, Vec<Val>, Val, u64)], fresh: &[(usize, Vec<Val>, Val, u64)], faults: &[Val], steps: &[(usize, Vec<Val>, Vec<[Val; 4]>)]) {
     let d = val::dict();
     let w: Vec<Val> = widened.iter().flat_map(|(r, k, v, f)| [d.atom(&prog.rels[*r].name), key_val(k), *v, val::int(*f as i64)]).collect();
     let f: Vec<Val> = fresh.iter().flat_map(|(r, k, v, _)| [d.atom(&prog.rels[*r].name), key_val(k), *v]).collect();
@@ -459,7 +459,7 @@ pub(crate) fn widen_write(out: &str, prog: &crate::mesh::plan::Program, widened:
 }
 
 /// The cells a widening round is given to hold, and whether it is a descent.
-pub(crate) fn widen_given(f: &str) -> (Vec<(String, Vec<Val>, Val)>, bool) {
+pub fn widen_given(f: &str) -> (Vec<(String, Vec<Val>, Val)>, bool) {
     let rows = rows_of(&std::fs::read_to_string(f).unwrap_or_default());
     let d = val::dict();
     let cells = rows.get("$frozen").into_iter().flat_map(|x| x.1.iter()).filter_map(|r| Some((d.text(r[0])?, key_of(r[1]), r[2]))).collect();
@@ -470,10 +470,10 @@ pub(crate) fn widen_given(f: &str) -> (Vec<(String, Vec<Val>, Val)>, bool) {
 /// improvements along its recursion; then descents, each a round holding the widened cells at their values, bring
 /// an end the widening raised down to what the rules give from them, until nothing moves. The cells and the
 /// values they closed on, which the world then holds unknown.
-pub(crate) type Marks = Vec<(String, Vec<Val>, (Vec<[Val; 4]>, Vec<[Val; 3]>))>;
-pub(crate) type Widened = (Vec<(String, Vec<Val>, Val)>, Vec<Val>, Marks);
+pub type Marks = Vec<(String, Vec<Val>, (Vec<[Val; 4]>, Vec<[Val; 3]>))>;
+pub type Widened = (Vec<(String, Vec<Val>, Val)>, Vec<Val>, Marks);
 
-pub(crate) fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String> {
+pub fn widen_drive(fed: &[(String, usize, Vec<Val>)]) -> Result<Widened, String> {
     use crate::mesh::join::{interval, iv, narrow_iv};
     let d = val::dict();
     let below = rows_from(fed);

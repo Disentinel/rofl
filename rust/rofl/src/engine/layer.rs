@@ -30,7 +30,7 @@ pub struct Whole {
 
 /// What the unknowns of a whole evaluation were, for a later full pass to carry those of the relations it keeps.
 #[derive(Clone, Default)]
-pub(crate) struct Carried {
+pub struct Carried {
     carry: UnknownCarry,
     edges: Vec<(Node, Node)>,
     holes: Vec<(Term, Sym)>,

@@ -20,7 +20,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
 
 /// A watched relation: its name and its book, or every book.
-pub(crate) type Sel = (String, Option<String>);
+pub type Sel = (String, Option<String>);
 
 fn resolve(s: &mut Session, sel: &[Sel]) -> Vec<(Sym, Option<Sym>)> {
     sel.iter().map(|(r, b)| (s.eval.h.intern(r), b.as_ref().map(|b| s.eval.h.intern(b)))).collect()
@@ -44,7 +44,7 @@ pub fn leave(s: &Session) -> Option<(Vec<(String, Option<String>)>, Box<Tap>)> {
 }
 
 /// The notes `leave` wrote, set in the store the world went to.
-pub(crate) fn arrive(s: &mut Session, left: Option<(Vec<(String, Option<String>)>, Box<Tap>)>) {
+pub fn arrive(s: &mut Session, left: Option<(Vec<(String, Option<String>)>, Box<Tap>)>) {
     if let Some((sel, mut t)) = left {
         t.sel = resolve(s, &sel);
         s.eval.store.tap = TapSlot(Some(t));

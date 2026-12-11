@@ -239,7 +239,7 @@ impl Fired {
 }
 
 impl Store {
-    pub(crate) fn write_volume(&mut self, w: &mut VolW) {
+    pub fn write_volume(&mut self, w: &mut VolW) {
         self.sweep();
         self.idx.freeze();
         for x in [self.unordered as u64, self.tick as u64, self.dirty as u64, self.partial_eval as u64, self.version, self.wits_live as u64, self.n_live as u64] {
@@ -335,7 +335,7 @@ impl Store {
     }
 
     /// The store a volume holds, its columns mapped.
-    pub(crate) fn read_volume(r: &mut VolR) -> Result<Store, String> {
+    pub fn read_volume(r: &mut VolR) -> Result<Store, String> {
         let mut s = Store::new();
         let [unordered, tick, dirty, partial, version, wits_live, n_live] = [(); 7].map(|_| r.u64());
         (s.unordered, s.tick, s.dirty, s.partial_eval, s.version) = (unordered? == 1, tick? as u32, dirty? == 1, partial? == 1, version?);

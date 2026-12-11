@@ -57,7 +57,7 @@ pub fn tick() -> i64 {
 }
 
 /// The value a hole left unknown: where a tuple's argument was not bound, or a group's value could not be had.
-pub(crate) fn unk() -> Val {
+pub fn unk() -> Val {
     static U: std::sync::OnceLock<Val> = std::sync::OnceLock::new();
     *U.get_or_init(|| val::dict().atom("$unknown_value"))
 }
@@ -106,12 +106,12 @@ fn matches_unk(m: &M, v: Val, slots: &mut [Val]) -> bool {
 }
 
 /// Marks a relation of the facts given whose rows are unknown.
-pub(crate) const UNKNOWN_FACT: usize = 1 << 40;
+pub const UNKNOWN_FACT: usize = 1 << 40;
 /// An unknown fact a tick before staged: a lattice's cell it falls in is a hole of this tick.
-pub(crate) const STAGED_UNKNOWN: usize = 1 << 41;
+pub const STAGED_UNKNOWN: usize = 1 << 41;
 
 /// The store of a relation's unknowns: after every arrangement, one per relation, all of it with one worker.
-pub(crate) fn ustore(prog: &Program, rel: usize) -> usize {
+pub fn ustore(prog: &Program, rel: usize) -> usize {
     prog.stores.len() + rel
 }
 
@@ -119,10 +119,10 @@ pub(crate) fn ustore(prog: &Program, rel: usize) -> usize {
 /// the world goes on with its columns on disk. Only where the spill cannot (the disk full too, or `ROFL_SPILL=0`)
 /// is no fact derived after it, and the world ends as at a step wall, its answers partial, with the hole
 /// `memory_exhausted`.
-pub(crate) static MEM_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static MEM_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[inline]
-pub(crate) fn mem_walled() -> bool {
+pub fn mem_walled() -> bool {
     use std::sync::atomic::Ordering::Relaxed;
     if MEM_WALL.load(Relaxed) {
         return true;
@@ -150,7 +150,7 @@ pub fn trace() -> bool {
     *T.get_or_init(|| std::env::var("MESH_TRACE").is_ok())
 }
 
-pub(crate) fn trace_start() -> &'static std::time::Instant {
+pub fn trace_start() -> &'static std::time::Instant {
     static T: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
     T.get_or_init(std::time::Instant::now)
 }
@@ -158,22 +158,22 @@ pub(crate) fn trace_start() -> &'static std::time::Instant {
 pub fn time(s: u64, r: u64, h: u64) -> u64 {
     (s << 40) | (r << 8) | h
 }
-pub(crate) fn round_of(t: u64) -> u64 {
+pub fn round_of(t: u64) -> u64 {
     t & !0xff
 }
-pub(crate) fn stratum_of(t: u64) -> u64 {
+pub fn stratum_of(t: u64) -> u64 {
     (t >> 40) & 0xffff
 }
 /// A change given after the fixpoint: its time is above every layer's.
-pub(crate) fn epoch_of(t: u64) -> u64 {
+pub fn epoch_of(t: u64) -> u64 {
     t >> 56
 }
 /// A change goes each layer four times: what may go (OVER), what of it is held after all (HELD), what goes leaves
 /// (KILL), what comes (ADD). Before the first change every time is ADD.
 pub const OVER: u64 = 0;
 pub const HELD: u64 = 1;
-pub(crate) const KILL: u64 = 2;
-pub(crate) const ADD: u64 = 3;
+pub const KILL: u64 = 2;
+pub const ADD: u64 = 3;
 pub fn phase(t: u64) -> u64 {
     if epoch_of(t) > 0 {
         stratum_of(t) % 4
@@ -182,7 +182,7 @@ pub fn phase(t: u64) -> u64 {
     }
 }
 /// The layer of rules time `t` is in.
-pub(crate) fn rule_layer(t: u64) -> u64 {
+pub fn rule_layer(t: u64) -> u64 {
     if epoch_of(t) > 0 {
         stratum_of(t) / 4
     } else {
@@ -190,7 +190,7 @@ pub(crate) fn rule_layer(t: u64) -> u64 {
     }
 }
 /// A derivation of fact `f` a negation broke, by the fact and the derivation.
-pub(crate) fn broken_key(f: u64, w: &[u64]) -> u64 {
+pub fn broken_key(f: u64, w: &[u64]) -> u64 {
     val::hash_row(11, w).rotate_left(17) ^ f
 }
 
@@ -216,7 +216,7 @@ fn next_round(t: u64) -> u64 {
 
 /// Where a layer's first pass is: the plan, the row known and the row unknown it reads next, and how many rows
 /// each relation had when the layer started.
-pub(crate) struct Pass {
+pub struct Pass {
     s: u64,
     at: usize,
     i: usize,
@@ -250,7 +250,7 @@ pub struct Stats {
 /// read; per plan the solutions concluded; per rule the rows new and the solutions that added nothing; the rounds
 /// each rule fired in, and whether over the whole store.
 #[derive(Default, Clone)]
-pub(crate) struct Prof {
+pub struct Prof {
     pub steps: Vec<Vec<[u64; 3]>>,
     pub conc: Vec<u64>,
     pub fresh: Vec<u64>,
@@ -273,7 +273,7 @@ impl Prof {
     }
 }
 
-pub(crate) struct Cx {
+pub struct Cx {
     /// Per worker, how much of the values this process made it was told of.
     pub told: Vec<usize>,
     /// The workers of this process: `me` and its neighbours read one another's arrangements; any other is reached
@@ -415,7 +415,7 @@ pub(crate) struct Cx {
     dom_wait: Vec<(usize, Vec<Val>, u64, Vec<u64>)>,
 }
 
-pub(crate) type DomRows = crate::mesh::HashMap<String, crate::mesh::HashSet<Vec<Val>>>;
+pub type DomRows = crate::mesh::HashMap<String, crate::mesh::HashSet<Vec<Val>>>;
 
 /// A premise of a solution: a row read (in the order of store `st`, or of its relation for `u32::MAX`) or a pair
 /// of tree `t`'s closure.
@@ -468,19 +468,19 @@ fn probe(prog: &Program, cx: &mut Cx, p: usize, k: usize, slots: &[Val], o: usiz
 
 /// The id of a fact in a witness: its hash, the top bit clear for the marks below.
 #[inline]
-pub(crate) fn fid(rel: usize, row: &[Val]) -> u64 {
+pub fn fid(rel: usize, row: &[Val]) -> u64 {
     val::hash_row((rel as u64) << 32 | 7, row) >> 1
 }
 
 /// The rule of a fact that was given, and of one an aggregate folded.
-pub(crate) const AXIOM: u64 = u32::MAX as u64;
-pub(crate) const FOLDED: u64 = u32::MAX as u64 - 1;
+pub const AXIOM: u64 = u32::MAX as u64;
+pub const FOLDED: u64 = u32::MAX as u64 - 1;
 /// The rule of a derivation by a rule gone since the world was kept: it no longer stands.
-pub(crate) const REMOVED: u64 = u32::MAX as u64 - 2;
+pub const REMOVED: u64 = u32::MAX as u64 - 2;
 /// In a witness, a pair of tree `t`'s closure: `PAIR | t`, then the ancestor and the descendant.
-pub(crate) const PAIR: u64 = 1 << 63;
+pub const PAIR: u64 = 1 << 63;
 /// In a witness, a premise of no fact: an aggregate's empty group.
-pub(crate) const NONE: u64 = PAIR | 0xffff_ffff;
+pub const NONE: u64 = PAIR | 0xffff_ffff;
 
 /// Whether `rel` is a fold's value: an aggregate's or a threshold's count.
 fn folded(prog: &Program, rel: usize) -> bool {
@@ -533,10 +533,10 @@ fn known_in(prog: &Program, arrs: &[&Vec<Arrangement>], peers: usize, rel: usize
 
 /// The arrangements of every worker of this process, by worker: each writes its own between rounds, and all
 /// read all of them during a round.
-pub(crate) type Shards = Arc<Vec<RwLock<Vec<Arrangement>>>>;
+pub type Shards = Arc<Vec<RwLock<Vec<Arrangement>>>>;
 
 /// A worker's sets before any row: one a relation, a lattice's ordered by its operation.
-pub(crate) fn fresh_sets(prog: &Program) -> Vec<Set> {
+pub fn fresh_sets(prog: &Program) -> Vec<Set> {
     prog.rels
         .iter()
         .map(|r| match r.lat.as_deref() {
@@ -553,7 +553,7 @@ pub(crate) fn fresh_sets(prog: &Program) -> Vec<Set> {
 /// The arrangements of one process made again from the rows its workers' sets hold (a world kept and taken on,
 /// mesh/resume.rs): each row in every store of its relation, at the worker its key is kept by, sealed as the
 /// fixpoint's.
-pub(crate) fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards) {
+pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards) {
     let peers = shards.len();
     let mut g: Vec<_> = shards.iter().map(|l| l.write().unwrap()).collect();
     let mut row = Vec::new();
@@ -579,7 +579,7 @@ pub(crate) fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards) {
     }
 }
 
-pub(crate) struct Worker {
+pub struct Worker {
     pub prog: Arc<Program>,
     pub shards: Shards,
     pub cx: Cx,
@@ -639,7 +639,7 @@ impl Starts {
     }
 }
 
-pub(crate) fn shards(prog: &Program, peers: usize) -> Shards {
+pub fn shards(prog: &Program, peers: usize) -> Shards {
     Arc::new((0..peers).map(|_| RwLock::new(prog.stores.iter().map(|s| Arrangement::new(prog.rels[s.rel].arity, s.ks.clone())).chain(prog.rels.iter().map(|r| Arrangement::new(r.arity, vec![0]))).collect())).collect())
 }
 
@@ -685,7 +685,7 @@ fn far_key(st: usize, key: &[Val]) -> u64 {
 }
 
 /// The processes of the world: a value with a home is placed in its home's process.
-pub(crate) static PROCS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
+pub static PROCS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
 
 /// The process of each home, as `place_homes` dealt them: read on every placement, written once before a run.
 static HOME_PROC: [std::sync::atomic::AtomicU16; 1 << 16] = [const { std::sync::atomic::AtomicU16::new(0) }; 1 << 16];
@@ -696,7 +696,7 @@ static HOME_PROC: [std::sync::atomic::AtomicU16; 1 << 16] = [const { std::sync::
 /// half again what another does (vs/platform on 3: 1.95 M nodes against 1.37 M). Every process reads the same
 /// world, so every process deals the same; a home the world does not give is dealt by its hash. Returns a
 /// fingerprint of the deal, for the processes to see they agree.
-pub(crate) fn place_homes(weight: &[u64], procs: usize) -> u64 {
+pub fn place_homes(weight: &[u64], procs: usize) -> u64 {
     use std::sync::atomic::Ordering::Relaxed;
     let procs = procs.max(1);
     for (m, p) in HOME_PROC.iter().enumerate() {
@@ -750,11 +750,11 @@ fn placed(h: u64, first: Option<Val>, peers: usize) -> usize {
 }
 #[inline]
 /// The worker that holds fact `row` of `rel`, and the one that folds group `key` of aggregate value `rel`.
-pub(crate) fn fact_owner(prog: &Program, rel: usize, row: &[Val], peers: usize) -> usize {
+pub fn fact_owner(prog: &Program, rel: usize, row: &[Val], peers: usize) -> usize {
     owner_fact(rel, &row[..prog.rels[rel].own.unwrap_or(row.len())], peers)
 }
 
-pub(crate) fn group_owner(prog: &Program, rel: usize, key: &[Val], peers: usize) -> Option<usize> {
+pub fn group_owner(prog: &Program, rel: usize, key: &[Val], peers: usize) -> Option<usize> {
     let a = prog.aggs.iter().find(|a| a.into == rel)?;
     let st = prog.arrs[a.arr].store;
     let srow: Vec<Val> = prog.stores[st].perm.iter().map(|&c| key.get(c).copied().unwrap_or(0)).collect();
@@ -1092,7 +1092,7 @@ fn tag_times(alg: &str, a: Val, b: Val) -> Result<Val, &'static str> {
     if (-(1i128 << 60)..(1i128 << 60)).contains(&r) { Ok(val::int(r as i64)) } else { Err("arith_overflow") }
 }
 
-pub(crate) fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
+pub fn is_value(t: &T, slots: &[Val]) -> Option<Val> {
     if let Some(r) = iv_value(t, slots) {
         return r.ok().flatten();
     }
@@ -1120,7 +1120,7 @@ pub fn dominated(doms: &[crate::mesh::plan::Dom], rows: &DomRows, x: &[Val], y: 
 }
 
 /// The dominance rule by which `y` dominates `x`.
-pub(crate) fn dominator<'a>(doms: &'a [crate::mesh::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> Option<&'a str> {
+pub fn dominator<'a>(doms: &'a [crate::mesh::plan::Dom], rows: &DomRows, x: &[Val], y: &[Val]) -> Option<&'a str> {
     'rule: for d in doms {
         let mut slots = vec![0u64; d.nvars.max(1)];
         let mut bound = vec![false; d.nvars.max(1)];
@@ -1241,7 +1241,7 @@ fn unify(args: &[T], row: &[Val], slots: &mut [u64], bound: &mut [bool]) -> bool
 /// A rank key's element: an integer before an atom before a string, integers by value, the others by their text
 /// in UTF-16 order.
 #[derive(Clone, PartialEq, Eq)]
-pub(crate) struct RankKey(u8, i64, Vec<u16>);
+pub struct RankKey(u8, i64, Vec<u16>);
 
 fn rank_key(vs: &[Val]) -> Option<Vec<RankKey>> {
     let d = val::dict();
@@ -1309,7 +1309,7 @@ fn sorted(ns: &[i64]) -> Val {
 
 /// The value at subject or percent `p` of a group its cells share (`sorted`): a rank by the distinct values, a
 /// quantile by the nearest rank; None where the subject is no member.
-pub(crate) fn shared_value(op: &str, group: Val, p: i64) -> Option<i64> {
+pub fn shared_value(op: &str, group: Val, p: i64) -> Option<i64> {
     static SEEN: std::sync::LazyLock<std::sync::Mutex<crate::mesh::HashMap<Val, Arc<(Vec<i64>, Vec<i64>)>>>> = std::sync::LazyLock::new(Default::default);
     let got = SEEN.lock().unwrap().get(&group).cloned();
     let ns = match got {
@@ -1517,7 +1517,7 @@ impl Cx {
     }
 
     /// The words waiting in the outboxes.
-    pub(crate) fn out_words(&self) -> usize {
+    pub fn out_words(&self) -> usize {
         self.out_hop.iter().chain(&self.out_round).map(|b| b.len()).sum()
     }
 
@@ -1825,7 +1825,7 @@ impl Cx {
 
     /// At the end of a change, a row held after all keeps only the derivations that stand: one a change broke is no
     /// support for the next (a fact of no recursion goes when its last standing derivation breaks).
-    pub(crate) fn prune_witnesses(&mut self, prog: &Program) {
+    pub fn prune_witnesses(&mut self, prog: &Program) {
         for (rel, i) in std::mem::take(&mut self.touched) {
             let (rel, i) = (rel as usize, i as usize);
             // (an earlier value of a lattice cell too: what stands for it is explained)
@@ -1842,7 +1842,7 @@ impl Cx {
     }
 
     /// What of layer `s` may go and is not held goes, from its set and (sealed in the next round) its arrangements.
-    pub(crate) fn kill_gone(&mut self, prog: &Program, s: u32, cur: u64) {
+    pub fn kill_gone(&mut self, prog: &Program, s: u32, cur: u64) {
         let r = next_round(cur);
         let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.over_rows).into_iter().partition(|&(rel, _)| prog.rels[rel as usize].stratum == s);
         self.over_rows = later;
@@ -2440,13 +2440,13 @@ impl Cx {
 
 /// A declared function's key with two values among the rows the workers let go: the world is then evaluated again
 /// with every such row kept, for the refusal to name them.
-pub(crate) static PROMISE_BROKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static PROMISE_BROKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 type Seen = crate::mesh::HashMap<usize, (usize, crate::mesh::HashMap<u64, u64>)>;
 static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None);
 
 /// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
 /// by its hash, across the workers; the hashes are dropped once every worker gave its rows.
-pub(crate) fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
+pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
     let Some(ps) = crate::mesh::world::PROMISES.get() else { return };
     let Some(p) = ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str())) else { return };
     let mut g = PROMISE_SEEN.lock().unwrap();
@@ -3016,12 +3016,12 @@ fn cell_hole(prog: &Program, cx: &mut Cx, ag: &AggDef, cell: Val, why: &str, cur
 /// `$cell(Id, At, 0, Key)`: an aggregate's group as a hole names it.
 /// `$lattice(Rel, Book, Tick, Key)`: a lattice's cell, as a hole names it.
 /// Every cell of a lattice, as a hole names it.
-pub(crate) fn lattice_whole(rel: &str) -> Val {
+pub fn lattice_whole(rel: &str) -> Val {
     let d = val::dict();
     d.func(d.atom("$lattice"), &[d.atom(rel.split('[').next().unwrap_or(rel))])
 }
 
-pub(crate) fn lattice_term(rel: &str, key: &[Val]) -> Val {
+pub fn lattice_term(rel: &str, key: &[Val]) -> Val {
     let d = val::dict();
     let (name, book) = rel.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((rel, "main"));
     let list = key.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
@@ -3029,9 +3029,9 @@ pub(crate) fn lattice_term(rel: &str, key: &[Val]) -> Val {
 }
 
 /// The end of a cell's key past its group, by rule: a counting tag's book.
-pub(crate) static CELL_TAILS: std::sync::LazyLock<std::sync::Mutex<crate::mesh::HashMap<Val, Val>>> = std::sync::LazyLock::new(Default::default);
+pub static CELL_TAILS: std::sync::LazyLock<std::sync::Mutex<crate::mesh::HashMap<Val, Val>>> = std::sync::LazyLock::new(Default::default);
 
-pub(crate) fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
+pub fn cell_term((rid, at, key): &(Val, i64, Vec<usize>), row: &[Val]) -> Val {
     let d = val::dict();
     let tail = CELL_TAILS.lock().unwrap().get(rid).copied().unwrap_or_else(|| d.atom("$nil"));
     let list = key.iter().rev().fold(tail, |l, &i| d.func(d.atom("$cons"), &[row[i], l]));
@@ -3566,7 +3566,7 @@ impl Worker {
     /// The world's facts given in their order, a piece at a time: each relation's rows let go once sent, and the
     /// outboxes sent whenever they hold `OUT_CAP` words, so the facts are never held twice over; `at` is where the
     /// next piece starts (a relation, a word of its rows). True while some are left.
-    pub(crate) fn load_some(&mut self, facts: &mut [(usize, Vec<Val>)], at: &mut (usize, usize)) -> bool {
+    pub fn load_some(&mut self, facts: &mut [(usize, Vec<Val>)], at: &mut (usize, usize)) -> bool {
         while let Some((rel, rows)) = facts.get_mut(at.0) {
             let rel = *rel;
             let w = if rel & UNKNOWN_FACT != 0 { 0 } else { self.prog.rels[rel].arity };
@@ -3622,7 +3622,7 @@ impl Worker {
     }
 
     /// The facts given after the fixpoint, as change `e`: fired in its layer 0 as a world's first facts are.
-    pub(crate) fn load_epoch(&mut self, e: u64, facts: &[(usize, Vec<Val>)]) {
+    pub fn load_epoch(&mut self, e: u64, facts: &[(usize, Vec<Val>)]) {
         let prog = Arc::clone(&self.prog);
         self.enter_epoch(e);
         // a derivation by a rule gone is broken as one by a fact taken out
@@ -3660,7 +3660,7 @@ impl Worker {
 
     /// Layer `t` of a change starts: every row the change brought to the layers below, and given to this one, runs
     /// the plans of this layer it starts; true when it is not done.
-    pub(crate) fn epoch_pass(&mut self, t: u64, adds: &mut Option<Vec<(usize, Vec<Val>)>>) -> bool {
+    pub fn epoch_pass(&mut self, t: u64, adds: &mut Option<Vec<(usize, Vec<Val>)>>) -> bool {
         if self.cx.epoch_at != t {
             self.cx.epoch_at = t;
             if trace() && self.cx.me == 0 && !self.cx.stats.by_plan.is_empty() {
@@ -3969,7 +3969,7 @@ impl Worker {
     }
 
     /// Put every row bound for round `r` or earlier into its arrangement.
-    pub(crate) fn seal_upto(&mut self, r: u64) {
+    pub fn seal_upto(&mut self, r: u64) {
         while let Some((&t, _)) = self.cx.inserts.first_key_value() {
             if t > r {
                 break;
@@ -4204,7 +4204,7 @@ impl Worker {
 
     /// The withdrawn supports whose conclusions' layers are below `below` (all for None): each a hole where its
     /// conclusion did not hold another way. Returns the holes it could no longer say as facts.
-    pub(crate) fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Val> {
+    pub fn settle_wd(&mut self, below: Option<u64>, t: u64) -> Vec<Val> {
         let prog = Arc::clone(&self.prog);
         let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.cx.pending_wd).into_iter().partition(|(_, r, _)| below.is_none_or(|s| (prog.rels[*r].stratum as u64) < s));
         self.cx.pending_wd = later;
@@ -5132,7 +5132,7 @@ impl Worker {
     }
 
     /// Insert records that arrived for round `r`.
-    pub(crate) fn take_inserts(&mut self, r: u64, data: &[u64]) {
+    pub fn take_inserts(&mut self, r: u64, data: &[u64]) {
         // a round's inserts are held until it is sealed: past the wall, on disk
         crate::arena::appended(|| self.cx.inserts.entry(r).or_default().extend_from_slice(data));
     }
@@ -5160,16 +5160,16 @@ impl Worker {
         Some(out)
     }
 
-    pub(crate) fn is_told(data: &[u64]) -> bool {
+    pub fn is_told(data: &[u64]) -> bool {
         data.first().is_some_and(|h| h & KIND == DCT)
     }
 
     /// The process a message of values came from.
-    pub(crate) fn told_by(data: &[u64]) -> u32 {
+    pub fn told_by(data: &[u64]) -> u32 {
         (data[0] & !KIND) as u32
     }
 
-    pub(crate) fn is_inserts(data: &[u64]) -> bool {
+    pub fn is_inserts(data: &[u64]) -> bool {
         data.first().is_some_and(|h| h & KIND == INS || h & KIND == FAR || h & KIND == KIL)
     }
 }

@@ -15,7 +15,7 @@ use std::sync::Arc as Rc;
 
 /// What the walk cannot read on this world's facts.
 #[derive(Debug)]
-pub(crate) struct Beyond(pub String);
+pub struct Beyond(pub String);
 
 /// A world the walk reads: its rules as written and the facts that match a literal.
 pub trait Facts {
@@ -47,7 +47,7 @@ pub trait Facts {
 }
 
 /// An aggregate's cells (`Facts::agg_cells`).
-pub(crate) struct AggCells {
+pub struct AggCells {
     pub rows: Vec<(Vec<Term>, Term)>,
     pub empty: Option<Term>,
 }

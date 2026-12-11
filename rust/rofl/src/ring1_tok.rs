@@ -28,7 +28,7 @@ pub enum Test {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum Step {
+pub enum Step {
     Test(usize, Test),
     Consume(&'static str),
     Search(Test),
@@ -36,7 +36,7 @@ pub(crate) enum Step {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) enum Prod {
+pub enum Prod {
     Chain { steps: &'static [Step], end_off: Option<i64> },
     While { step: &'static [Test] },
 }

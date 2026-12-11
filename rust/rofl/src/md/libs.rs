@@ -91,7 +91,7 @@ impl Req {
 
 /// A library found in a tree.
 #[derive(Clone, Debug)]
-pub(crate) struct Lib {
+pub struct Lib {
     pub name: String,
     pub version: Ver,
     /// its path under `domains/`, or `models/lang/NAME` in the old place
@@ -112,7 +112,7 @@ fn fact_args(h: &Heap, args: &[crate::term::Term]) -> Vec<String> {
 }
 
 /// The manifest at `dir/library.rofl`, its domain said by the caller.
-pub(crate) fn read_manifest(dir: &Path, domain: &str) -> Result<Lib, String> {
+pub fn read_manifest(dir: &Path, domain: &str) -> Result<Lib, String> {
     let path = dir.join("library.rofl");
     let text = super::read_file(&path)?;
     let mut h = Heap::default();

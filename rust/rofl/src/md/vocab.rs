@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 pub const NOUN_WORDS: [&str; 4] = ["this", "scope", "this-binder", "effect label"];
 
 #[derive(Default)]
-pub(crate) struct Vocabulary {
+pub struct Vocabulary {
     pub templates: Vec<T>,
     pub funs: Vec<T>,
     kind_noun: HashMap<String, String>,
@@ -32,7 +32,7 @@ impl Vocabulary {
     fn noun(&mut self, n: &str) { if !self.nouns.iter().any(|x| x == n) { self.nouns.push(n.to_string()); } }
 
     /// Every `sig`, `phrase`, `fun_phrase`, `kind_noun`, `kind_set`, `noun_guard` fact in a text.
-    pub(crate) fn add_text(&mut self, text: &str) {
+    pub fn add_text(&mut self, text: &str) {
         for (k, n) in facts("kind_noun", text) { self.noun(&n); self.kind_noun.insert(k, n); }
         for m in rx::each(r"(?m)^kind_set\((\w+)\)", text) { self.kind_set.insert(g(&m, 1).into()); }
         for (k, n) in facts("noun_guard", text) { self.noun(&n); self.noun_guard.insert(k, n); }
@@ -50,7 +50,7 @@ impl Vocabulary {
     }
 
     /// Every ground literal inside a text (a `why` tree, a `whynot` demonstration), each read as its sentence.
-    pub(crate) fn say_all(&self, text: &str) -> String {
+    pub fn say_all(&self, text: &str) -> String {
         let re = rx::re(r"([a-z_]\w*)(\[[\w$]+\])?\(");
         let (mut out, mut i) = (String::new(), 0);
         while i < text.len() {
@@ -143,7 +143,7 @@ fn fix_ok(f: &Fix, arg: &str) -> bool {
 }
 
 /// Split `a, f(b, c), "d, e"` at the commas of the top level.
-pub(crate) fn split_top(s: &str) -> Vec<String> {
+pub fn split_top(s: &str) -> Vec<String> {
     let (mut out, mut depth, mut q, mut cur): (Vec<String>, i32, Option<char>, String) = (Vec::new(), 0, None, String::new());
     for c in s.chars() {
         if let Some(open) = q { cur.push(c); if c == open { q = None; } continue; }

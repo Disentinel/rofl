@@ -6,14 +6,14 @@ use super::*;
 use crate::dict::SHARED0;
 
 /// The file a node's name is of: its prefix, `n` and 16 hex digits before `_`.
-pub(crate) fn node_file(name: &str) -> Option<&str> {
+pub fn node_file(name: &str) -> Option<&str> {
     let b = name.as_bytes();
     (b.len() >= 18 && b[0] == b'n' && b[17] == b'_' && b[1..17].iter().all(u8::is_ascii_hexdigit)).then(|| &name[1..17])
 }
 
 /// The file a fact's line names: the one file of the nodes it holds, each an atom or a whole string. None for a line
 /// that names no file or more than one: the core, which every unit reads.
-pub(crate) fn file_of(line: &str) -> Option<&str> {
+pub fn file_of(line: &str) -> Option<&str> {
     let b = line.as_bytes();
     let mut found: Option<&str> = None;
     let mut i = 0;
@@ -49,7 +49,7 @@ pub fn first_file(text: &str) -> Option<&str> {
 
 /// A text cut by the file each of its facts names: the core lines (rules, and facts naming no one file) and, in the
 /// order first met, each file's lines.
-pub(crate) struct Cut {
+pub struct Cut {
     pub core: String,
     pub files: Vec<(String, FileText)>,
     /// the texts of facts alone, none naming a file: laid over the files' units where the rules let them be
@@ -300,7 +300,7 @@ fn column_term(e: &str) -> String {
 
 /// The facts of a file's text, one a line, of the relations `rel` takes and, where `names` is not empty, that hold
 /// one of these names: text as it lies, the column form written out row by row.
-pub(crate) fn fact_lines(text: &str, rel: impl Fn(&str) -> bool, names: &[&str]) -> Vec<String> {
+pub fn fact_lines(text: &str, rel: impl Fn(&str) -> bool, names: &[&str]) -> Vec<String> {
     let starts = |l: &str| { let l = l.trim_start(); l.find(['[', '(']).is_some_and(|i| rel(&l[..i])) };
     // a name is found as a whole word of the line, each word read once
     let set: FxSet<&str> = names.iter().copied().collect();

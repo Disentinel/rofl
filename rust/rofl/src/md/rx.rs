@@ -93,7 +93,7 @@ pub fn all(js: &str, s: &str) -> Vec<String> { re(js).find_iter(s).map(|m| m.as_
 pub fn each(js: &str, s: &str) -> Vec<Vec<Option<String>>> { re(js).captures_iter(s).map(|c| groups(&c)).collect() }
 
 /// Every regex special character escaped, as the reader's `esc` does.
-pub(crate) fn esc(s: &str) -> String {
+pub fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         if ".*+?^${}()|[]\\".contains(c) { out.push('\\'); }

@@ -4,7 +4,7 @@
 use crate::mesh::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-pub(crate) type Val = u64;
+pub type Val = u64;
 
 const ATOM: u64 = 1;
 const STR: u64 = 2;
@@ -12,14 +12,14 @@ const FUNC: u64 = 3;
 const INT: u64 = 4;
 
 #[inline]
-pub(crate) fn mix(h: u64, v: u64) -> u64 {
+pub fn mix(h: u64, v: u64) -> u64 {
     // the shift carries the high bits a multiply leaves alone down, so the next word cannot cancel them
     let x = (h.rotate_left(5) ^ v).wrapping_mul(0x517c_c1b7_2722_0a95);
     x ^ (x >> 29)
 }
 
 #[inline]
-pub(crate) fn fin(mut h: u64) -> u64 {
+pub fn fin(mut h: u64) -> u64 {
     h ^= h >> 33;
     h = h.wrapping_mul(0xff51_afd7_ed55_8ccd);
     h ^= h >> 33;
@@ -27,7 +27,7 @@ pub(crate) fn fin(mut h: u64) -> u64 {
     h ^ (h >> 33)
 }
 
-pub(crate) fn hash_row(seed: u64, row: &[Val]) -> u64 {
+pub fn hash_row(seed: u64, row: &[Val]) -> u64 {
     fin(row.iter().fold(seed, |h, v| mix(h, *v)))
 }
 
@@ -77,8 +77,8 @@ const SHARDS: usize = 64;
 
 /// While on, each value this process comes to know is noted, for the processes of the world that may not know it:
 /// with the process it came from, or `OWN` for one made here.
-pub(crate) static LOGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-pub(crate) static LOG: Mutex<Vec<(Val, u32)>> = Mutex::new(Vec::new());
+pub static LOGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static LOG: Mutex<Vec<(Val, u32)>> = Mutex::new(Vec::new());
 /// A value made here, as the log has it.
 pub const OWN: u32 = u32::MAX;
 /// A value defined that no process is to be told of: what a process gathers at the end, an image read.
@@ -87,11 +87,11 @@ thread_local! {
     static FROM: std::cell::Cell<u32> = const { std::cell::Cell::new(OWN) };
 }
 
-pub(crate) struct Dict(Vec<Mutex<Shard>>);
+pub struct Dict(Vec<Mutex<Shard>>);
 
 /// A shard of the dictionary: the values in the heap, and those the spill moved to disk (mesh/spill.rs).
 #[derive(Default)]
-pub(crate) struct Shard {
+pub struct Shard {
     hot: HashMap<Val, Entry>,
     /// THE DICTIONARY SPILLED: each value moved is written to `words` (a column, on disk) as `encode` writes it
     /// without the value, and found by halving runs of [value, place in `words`], sorted, merged as they grow.
@@ -189,7 +189,7 @@ impl Shard {
     }
 }
 
-pub(crate) fn dict() -> &'static Dict {
+pub fn dict() -> &'static Dict {
     static D: OnceLock<Dict> = OnceLock::new();
     D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(Shard::default())).collect()))
 }
@@ -206,7 +206,7 @@ fn label_names() -> &'static [Val; 2] {
 
 /// Whether `v` may be a term named as a label is: false surely means not.
 #[inline]
-pub(crate) fn maybe_label(v: Val) -> bool {
+pub fn maybe_label(v: Val) -> bool {
     let b = (fin(v) >> 20) as usize & 0xffff;
     LABELS[b / 64].load(std::sync::atomic::Ordering::Relaxed) >> (b % 64) & 1 == 1
 }
@@ -267,7 +267,7 @@ impl Dict {
 
     /// The values process `from` told this one of, as `encode` wrote them. Those new here are noted as from it: a
     /// row naming one may go on to a third process, which `from` never told, and this process tells it then.
-    pub(crate) fn define_from(&self, words: &[u64], from: u32) {
+    pub fn define_from(&self, words: &[u64], from: u32) {
         FROM.with(|q| q.set(from));
         let mut i = 0;
         while i + 1 < words.len() {
@@ -321,7 +321,7 @@ impl Dict {
         self.put((hash_bytes(STR, s) << 3) | STR, Entry::Str(s.to_string()))
     }
 
-    pub(crate) fn func(&self, name: Val, args: &[Val]) -> Val {
+    pub fn func(&self, name: Val, args: &[Val]) -> Val {
         let h = fin(args.iter().fold(mix(FUNC, name), |h, v| mix(h, *v)));
         let v = (homed(h, args.first().and_then(|a| home(*a))) << 3) | FUNC;
         // a term made before is found without making its entry again
@@ -341,7 +341,7 @@ impl Dict {
 
     /// The name of term `v` and how many arguments it has, its arguments written to the front of `out`; None if
     /// `v` is no term held or has more arguments than `out` holds.
-    pub(crate) fn func_into(&self, v: Val, out: &mut [Val]) -> Option<(Val, usize)> {
+    pub fn func_into(&self, v: Val, out: &mut [Val]) -> Option<(Val, usize)> {
         self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| match e {
             Entry::Func(n, a) if a.len() <= out.len() => {
                 out[..a.len()].copy_from_slice(a);
@@ -391,12 +391,12 @@ impl Dict {
     }
 }
 
-pub(crate) fn is_func(v: Val) -> bool {
+pub fn is_func(v: Val) -> bool {
     v & 7 == FUNC
 }
-pub(crate) fn is_str(v: Val) -> bool {
+pub fn is_str(v: Val) -> bool {
     v & 7 == STR
 }
-pub(crate) fn is_atom(v: Val) -> bool {
+pub fn is_atom(v: Val) -> bool {
     v & 7 == ATOM
 }

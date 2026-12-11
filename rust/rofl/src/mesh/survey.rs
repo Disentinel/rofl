@@ -4,7 +4,7 @@ use crate::reflect::{BodyElem, Lit};
 use crate::term::TermK;
 use std::collections::BTreeMap;
 
-pub(crate) fn survey(files: &[String]) {
+pub fn survey(files: &[String]) {
     let mut s = crate::session::Session::fresh(i64::MAX);
     let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();

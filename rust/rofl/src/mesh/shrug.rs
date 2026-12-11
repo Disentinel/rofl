@@ -92,7 +92,7 @@ fn negative_cycles(rules: &[RRule]) -> BTreeMap<String, BTreeSet<String>> {
 }
 
 /// The holes of the ticks before this one: no shrug of this tick roots in them.
-pub(crate) static PAST_HOLES: crate::mesh::Slot<HashSet<(Val, Val)>> = crate::mesh::Slot::new();
+pub static PAST_HOLES: crate::mesh::Slot<HashSet<(Val, Val)>> = crate::mesh::Slot::new();
 
 pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)], unk: &[(usize, Vec<u64>)], undefined: &HashSet<(String, u64)>, stated: &HashSet<(String, u64)>) -> Vec<Val> {
     let d = val::dict();

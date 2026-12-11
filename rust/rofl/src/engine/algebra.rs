@@ -6,7 +6,7 @@ use super::*;
 /// lattice L names `L@join`, the relation its contributions go to, and a counting tag p names `p@count`, the relation
 /// of its derivations; each names its owner back (`join_of`, `count_of`).
 #[derive(Clone, Default)]
-pub(crate) struct RelAlgebra {
+pub struct RelAlgebra {
     /// Its facts are cells of this arity under this operation; `Dominance` for a subsumptive relation (`sub`).
     pub cell: Option<(usize, AggOp)>,
     pub sub: Option<Rc<Sub>>,
@@ -21,13 +21,13 @@ pub(crate) struct RelAlgebra {
 
 impl RelAlgebra {
     /// Is a literal of `arity` one of its cells? (A relation of another arity with the same name is not.)
-    pub(crate) fn is_cell_lit(&self, arity: usize) -> bool {
+    pub fn is_cell_lit(&self, arity: usize) -> bool {
         self.cell.is_some_and(|(n, _)| n == arity)
     }
 
     /// The length of the key of a cell at `arity`: a lattice's head prefix less its value, a subsumptive
     /// relation's declared key.
-    pub(crate) fn keylen(&self, arity: usize) -> Option<usize> {
+    pub fn keylen(&self, arity: usize) -> Option<usize> {
         match self.cell {
             Some((n, AggOp::Dominance)) if n == arity => Some(self.sub.as_ref().unwrap().keylen),
             Some((n, _)) if n == arity => Some(n - 1),
@@ -45,7 +45,7 @@ impl LatticeState {
         self.algebras.get(&rel).unwrap_or(&self.plain)
     }
 
-    pub(crate) fn is_cell(&self, rel: Sym) -> bool {
+    pub fn is_cell(&self, rel: Sym) -> bool {
         self.algebra(rel).cell.is_some()
     }
 
@@ -54,11 +54,11 @@ impl LatticeState {
     }
 
     /// Does any relation keep cells?
-    pub(crate) fn has_cells(&self) -> bool {
+    pub fn has_cells(&self) -> bool {
         self.cells
     }
 
-    pub(crate) fn cell_rels(&self) -> impl Iterator<Item = Sym> + '_ {
+    pub fn cell_rels(&self) -> impl Iterator<Item = Sym> + '_ {
         self.algebras.iter().filter(|(_, a)| a.cell.is_some()).map(|(r, _)| *r)
     }
 

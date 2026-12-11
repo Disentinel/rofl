@@ -66,7 +66,7 @@ pub fn cells(prog: &Program, sets: &[Vec<Set>], open: &[usize]) -> Vec<(usize, V
 /// The cells `cyc` withdrawn with everything that rests on them: a fact of the open lattices' strata stands by a
 /// derivation whose premises all stand, a lattice cell whose value now does not stand goes whole. Taken out of the
 /// sets and the results; the cells that went with them, beside `cyc`, are returned.
-pub(crate) fn withdraw(prog: &Program, sets: &mut [Vec<Set>], results: &mut [(usize, u64, Vec<u64>)], open: &[usize], cyc: &[(usize, Vec<u64>)]) -> Vec<(usize, Vec<u64>)> {
+pub fn withdraw(prog: &Program, sets: &mut [Vec<Set>], results: &mut [(usize, u64, Vec<u64>)], open: &[usize], cyc: &[(usize, Vec<u64>)]) -> Vec<(usize, Vec<u64>)> {
     use crate::mesh::eval::prems;
     let low = open.iter().map(|&r| prog.rels[r].stratum).min().unwrap_or(0);
     let cyc: HashSet<(usize, Vec<u64>)> = cyc.iter().cloned().collect();

@@ -5,7 +5,7 @@ use super::rx;
 pub struct Item { pub text: String, pub sub: Vec<String> }
 
 #[derive(Clone, Debug, PartialEq, Eq, Copy, Default)]
-pub(crate) enum Ty { #[default] P, Front, H, Q, Code, Ul, Ol, Table }
+pub enum Ty { #[default] P, Front, H, Q, Code, Ul, Ol, Table }
 
 #[derive(Clone, Debug, Default)]
 pub struct Block {
@@ -19,7 +19,7 @@ pub struct Block {
     pub end: Option<usize>,
 }
 
-pub(crate) fn parse_md(md: &str) -> Vec<Block> {
+pub fn parse_md(md: &str) -> Vec<Block> {
     let off = md.len() - md.trim_start_matches('\n').len();
     let lines: Vec<&str> = md[off..].split('\n').collect();
     let mut blocks: Vec<Block> = Vec::new();

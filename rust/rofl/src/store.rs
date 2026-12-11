@@ -66,15 +66,15 @@ use std::sync::Arc as Rc;
 mod volume;
 
 pub type FactId = u32;
-pub(crate) type CellId = u32;
+pub type CellId = u32;
 
 pub const F_BASE: u8 = 1;
 pub const F_FROZEN: u8 = 2;
-pub(crate) const F_TICK: u8 = 4;
-pub(crate) const F_DEAD: u8 = 8;
+pub const F_TICK: u8 = 4;
+pub const F_DEAD: u8 = 8;
 
 /// Dominance over one recursion's derivation graph (`Store::dominators`).
-pub(crate) struct Dominators {
+pub struct Dominators {
     at: HashMap<FactId, usize>,
     tin: Vec<u32>,
     tout: Vec<u32>,
@@ -91,7 +91,7 @@ impl Dominators {
 /// see the module note.
 #[derive(Clone, Copy)]
 #[repr(C)]
-pub(crate) struct FactRec {
+pub struct FactRec {
     pub rel: Sym,
     pub persp: Sym,
     packed: u32,
@@ -110,7 +110,7 @@ impl FactRec {
         }
     }
     #[inline]
-    pub(crate) fn tup(&self) -> TupId {
+    pub fn tup(&self) -> TupId {
         self.packed & TUP_MASK
     }
     #[inline]
@@ -131,7 +131,7 @@ impl FactRec {
         self.flags() & F_FROZEN != 0
     }
     #[inline]
-    pub(crate) fn tick_scope(&self) -> bool {
+    pub fn tick_scope(&self) -> bool {
         self.flags() & F_TICK != 0
     }
     #[inline]
@@ -152,7 +152,7 @@ pub struct EvalRecord {
 
 /// What a witness's premise is, read out of the four bytes it is kept in (`PremRef::kind`).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum Prem {
+pub enum Prem {
     /// A fact that was matched: the identity, not the spelling.
     Fact(FactId),
     /// The canonical key of an ABSENT pattern, which is not a fact and can
@@ -179,7 +179,7 @@ const PREM_SHIFT: u32 = 29;
 const PREM_LOW: u32 = (1 << PREM_SHIFT) - 1;
 /// The name of a negated or builtin premise no key spells: the rule's element at its position, said again from the
 /// facts the rule's positive premises matched (`Lazy`).
-pub(crate) const LAZY: Sym = PREM_LOW;
+pub const LAZY: Sym = PREM_LOW;
 
 #[allow(non_snake_case)]
 impl PremRef {
@@ -196,13 +196,13 @@ impl PremRef {
     pub fn Neg(s: Sym) -> PremRef {
         PremRef::other(0, s)
     }
-    pub(crate) fn Bi(s: Sym) -> PremRef {
+    pub fn Bi(s: Sym) -> PremRef {
         PremRef::other(1, s)
     }
     pub fn Cell(c: CellId) -> PremRef {
         PremRef::other(2, c)
     }
-    pub(crate) fn VRow(s: Sym) -> PremRef {
+    pub fn VRow(s: Sym) -> PremRef {
         PremRef::other(3, s)
     }
     #[inline]
@@ -246,13 +246,13 @@ impl std::fmt::Debug for PremRef {
 // version, so `PremRef::Cell(id)` names the value a conclusion used.
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub(crate) enum CellOwner {
+pub enum CellOwner {
     /// The aggregate element at premise `at` (1-based) of `rule`.
     Body { rule: Sym, at: u32 },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum CellValue {
+pub enum CellValue {
     Value(Term),
     /// Sealed with no value: an empty group of an operation with no identity.
     Empty,
@@ -262,7 +262,7 @@ pub(crate) enum CellValue {
 }
 
 #[derive(Clone)]
-pub(crate) struct CellRec {
+pub struct CellRec {
     pub owner: CellOwner,
     pub op: AggOp,
     /// The values of the aggregate's shared variables, in their order.
@@ -289,7 +289,7 @@ pub(crate) struct CellRec {
 /// premises of every other derivation of the same tuple, in signature order
 /// (`Store::member_derivs`).
 #[derive(Clone)]
-pub(crate) struct Member {
+pub struct Member {
     pub proj: Box<[Term]>,
     pub value: Term,
     pub height: u32,
@@ -299,13 +299,13 @@ pub(crate) struct Member {
 
 /// A relation the cell read, and the round it was closed in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct Seal {
+pub struct Seal {
     pub rel: Sym,
     pub round: u32,
 }
 
 /// A cell as the evaluator hands it over.
-pub(crate) struct NewCell {
+pub struct NewCell {
     pub owner: CellOwner,
     pub op: AggOp,
     pub key: Box<[Term]>,
@@ -317,7 +317,7 @@ pub(crate) struct NewCell {
     pub seals: Vec<Seal>,
 }
 
-pub(crate) struct NewMember {
+pub struct NewMember {
     pub proj: Box<[Term]>,
     pub value: Term,
     pub height: u32,
@@ -368,7 +368,7 @@ fn vkey(src: &Store, k: Sym) -> VKey {
 /// Derivation heights by fact id, 4 bytes a fact: a walk of the firings below an aggregate's members reaches most
 /// of a world, where a map paid about 30 bytes an entry.
 #[derive(Clone, Default, Debug)]
-pub(crate) struct Heights {
+pub struct Heights {
     v: Vec<u32>,
     n: usize,
 }
@@ -415,7 +415,7 @@ impl Heights {
     pub fn raw(&self) -> &[u32] {
         &self.v
     }
-    pub(crate) fn from_raw(v: Vec<u32>) -> Heights {
+    pub fn from_raw(v: Vec<u32>) -> Heights {
         let n = v.iter().filter(|h| **h != Self::NONE).count();
         Heights { v, n }
     }
@@ -690,7 +690,7 @@ const MIN_INDEXED: usize = 16;
 const IDX_PER_FACT: usize = 40;
 const MAX_PATTERNS: usize = 8;
 
-pub(crate) type TupId = u32;
+pub type TupId = u32;
 
 const TUP_EMPTY: u32 = u32::MAX;
 
@@ -1017,7 +1017,7 @@ impl TupSeg {
 /// A tuple is in exactly one of the two, so a tuple id means one tuple in the
 /// base and in every layer over it.
 #[derive(Default, Clone)]
-pub(crate) struct Tuples {
+pub struct Tuples {
     t0: TupId,
     base: Rc<TupSeg>,
     top: TupSeg,
@@ -1381,7 +1381,7 @@ impl Facts {
     /// `(relation, perspective)` group where the whole prefix is shared. Tuples
     /// are hash-consed, so the same tuple is the same rendering and the
     /// comparison is over before it starts.
-    pub(crate) fn cmp_args(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
+    pub fn cmp_args(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
         let ((sa, ia), (sb, ib)) = (self.tup_of(a), self.tup_of(b));
         if std::ptr::eq(sa, sb) && ia == ib {
             return Ordering::Equal;
@@ -1398,14 +1398,14 @@ impl Facts {
 /// widened one, a semiring tag, a subsumptive relation, the derivations of a
 /// counting tag): its operation as a name and its algebra as flags.
 #[derive(Clone, Debug)]
-pub(crate) struct LatReg {
+pub struct LatReg {
     pub rel: Sym,
     pub op: String,
     pub alg: Algebra,
 }
 
 /// FNV-1a (64 bit) over the UTF-8 of `text`, as 16 hex digits.
-pub(crate) fn fnv64(text: &str) -> String {
+pub fn fnv64(text: &str) -> String {
     let mut x: u64 = 0xcbf2_9ce4_8422_2325;
     for b in text.as_bytes() {
         x ^= *b as u64;
@@ -1420,7 +1420,7 @@ pub(crate) fn fnv64(text: &str) -> String {
 /// are kept the witness of each: the first lowered rule over the edge when the parent is the ancestor, else the
 /// second over the row of the parent and the edge into the descendant.
 #[derive(Clone)]
-pub(crate) struct VirtualRel {
+pub struct VirtualRel {
     pub rel: Sym,
     pub edge: Sym,
     pub base_rule: Sym,
@@ -1431,7 +1431,7 @@ pub(crate) struct VirtualRel {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-pub(crate) struct NearSpec {
+pub struct NearSpec {
     pub rbook: Sym,
     pub ebook: Sym,
     pub cond: Sym,
@@ -1439,7 +1439,7 @@ pub(crate) struct NearSpec {
 }
 
 /// A premise of a row's firing: a fact, the row above it, a negation.
-pub(crate) enum VPrem {
+pub enum VPrem {
     Fact(Sym, Sym, Vec<Term>),
     Row(Term, Term),
     Neg(Sym, Sym, Term),
@@ -1449,13 +1449,13 @@ impl VirtualRel {
     /// The firing of the row `(a, d)` of `book`, its premises in the order of the lowered rule's body
     /// (src/structure.ts): a closure's edge into `d`, after the row above in a step; a nearest's edge and what its
     /// ancestor is, or in a step the row above, the parent's not being it, and the edge.
-    pub(crate) fn firing_prems(&self, book: Sym, a: Term, d: Term) -> Option<(Sym, Vec<VPrem>)> {
+    pub fn firing_prems(&self, book: Sym, a: Term, d: Term) -> Option<(Sym, Vec<VPrem>)> {
         let (rule, p, step) = self.firing(book, a, d)?;
         Some((rule, self.prems_of(book, a, p, d, step)))
     }
 
     /// Every firing of the row `(a, d)` of `book`, as `firing_prems` writes one.
-    pub(crate) fn all_firing_prems(&self, book: Sym, a: Term, d: Term) -> Vec<(Sym, Vec<VPrem>)> {
+    pub fn all_firing_prems(&self, book: Sym, a: Term, d: Term) -> Vec<(Sym, Vec<VPrem>)> {
         let Some(f) = self.forests.iter().find(|(b, f)| *b == book && f.is_ancestor(a, d)).map(|x| &x.1) else { return Vec::new() };
         f.firing_parents(a, d)
             .into_iter()
@@ -1479,7 +1479,7 @@ impl VirtualRel {
 
     /// The firings down the chain of the row `(a, d)`: `firing_prems` of `(a, d)`, then of the row above, up to the
     /// one an edge out of `a` makes.
-    pub(crate) fn chain_prems(&self, forests: &[(Sym, Rc<crate::forest::Forest>)], book: Sym, a: Term, d: Term) -> Option<Vec<Vec<VPrem>>> {
+    pub fn chain_prems(&self, forests: &[(Sym, Rc<crate::forest::Forest>)], book: Sym, a: Term, d: Term) -> Option<Vec<Vec<VPrem>>> {
         let f = &forests.iter().find(|(b, f)| *b == book && f.is_ancestor(a, d))?.1;
         let (ebook, near) = match self.near {
             Some(n) => (n.ebook, Some(n)),
@@ -1499,7 +1499,7 @@ impl VirtualRel {
     }
 
     /// A premise as a witness spells it.
-    pub(crate) fn prem_key(&self, h: &Heap, book: Sym, p: &VPrem) -> String {
+    pub fn prem_key(&self, h: &Heap, book: Sym, p: &VPrem) -> String {
         let mut k = String::new();
         match p {
             VPrem::Fact(r, b, args) => {
@@ -1528,7 +1528,7 @@ impl VirtualRel {
 
 /// One argument of the literal an alias reads: the alias's own argument at a position, a constant, or `_`.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum SrcArg {
+pub enum SrcArg {
     Head(usize),
     Const(Term),
     Anon,
@@ -1537,7 +1537,7 @@ pub(crate) enum SrcArg {
 /// A RELATION THAT IS ANOTHER READ AGAIN (`alias ast_in(P, C) is ast_child(P, _, _, C)`, engine/alias.rs): no row of it is
 /// stored where no witness is kept; each is the row of the source it reads, projected, once however many source rows make it.
 #[derive(Clone, Debug)]
-pub(crate) struct AliasView {
+pub struct AliasView {
     pub rel: Sym,
     pub arity: usize,
     pub src: Sym,
@@ -1546,7 +1546,7 @@ pub(crate) struct AliasView {
 
 impl AliasView {
     /// The alias's row a source row makes, if it makes one: its constants and repeated columns hold.
-    pub(crate) fn project(&self, args: &[Term]) -> Option<Vec<Term>> {
+    pub fn project(&self, args: &[Term]) -> Option<Vec<Term>> {
         if args.len() != self.pat.len() {
             return None;
         }
@@ -1739,7 +1739,7 @@ pub struct Store {
 /// `Store::vciters`: rows `[descendant low, high, fact, row]` in order, as a volume maps them, and the citers put
 /// since by descendant, so neither opening nor keeping a world walks the rows.
 #[derive(Clone, Default)]
-pub(crate) struct VCiters {
+pub struct VCiters {
     pub rows: Arena<u32>,
     pub(crate) more: FxMap<u64, Vec<(FactId, Sym)>>,
     /// where the rows put since were read from: what a volume writes them as a change of
@@ -1989,7 +1989,7 @@ struct WitNode {
 
 /// A provenance row read back as the firing it records: `rel[persp](args)`
 /// concluded by `rule` at `tick`.
-pub(crate) struct ProvRow {
+pub struct ProvRow {
     pub rel: Sym,
     pub persp: Sym,
     pub args: Vec<Term>,
@@ -1999,19 +1999,19 @@ pub(crate) struct ProvRow {
 
 /// Reads a record as a provenance row, or none. The caller's, because the
 /// store does not know which relation provenance is.
-pub(crate) type RowOf<'a> = &'a dyn Fn(&FactRec, &[Term]) -> Option<ProvRow>;
+pub type RowOf<'a> = &'a dyn Fn(&FactRec, &[Term]) -> Option<ProvRow>;
 
 /// A firing as the readers see it: no allocation, and the premises are the
 /// arena's own slice.
 /// A rule's negations and builtins said from its positive premises: for the element at a position, the positions of
 /// the positive premises that bind its variables, and each as the rule writes it.
 #[derive(Default)]
-pub(crate) struct Lazy {
+pub struct Lazy {
     pub rules: FxMap<Sym, LazyRule>,
 }
 
 #[derive(Default)]
-pub(crate) struct LazyRule {
+pub struct LazyRule {
     /// (position, book, arguments) of each positive premise a negation reads its values from
     pub pos: Vec<(usize, Term, Box<[Term]>)>,
     /// (position, the element, the `pos` entries that bind it)
@@ -2027,14 +2027,14 @@ pub enum Said {
 
 impl Lazy {
     /// The element at `i` of a firing of `rule` with these premises can be said from them alone.
-    pub(crate) fn sayable(&self, rule: Sym, prems: &[PremRef], i: usize) -> bool {
+    pub fn sayable(&self, rule: Sym, prems: &[PremRef], i: usize) -> bool {
         let Some(r) = self.rules.get(&rule) else { return false };
         let Some(n) = r.said.iter().find(|n| n.0 == i) else { return false };
         n.2.iter().all(|&k| prems.get(r.pos[k].0).is_some_and(|p| matches!(p.kind(), Prem::Fact(_)) || matches!(p.kind(), Prem::VRow(x) if x != 0)))
     }
 }
 
-pub(crate) struct WitView<'a> {
+pub struct WitView<'a> {
     pub rule: Sym,
     pub tick: u32,
     pub prems: &'a [PremRef],
@@ -2043,7 +2043,7 @@ pub(crate) struct WitView<'a> {
 }
 
 /// A tree row a `PremRef::VRow` names: the closure's number, the book and the two ends.
-pub(crate) type VRow = (usize, Sym, Term, Term);
+pub type VRow = (usize, Sym, Term, Term);
 
 /// A row's place in `VRows`: what a snapshot named only by its text, read from the text when it is asked.
 const TEXT: u64 = u64::MAX;
@@ -2054,7 +2054,7 @@ const NO_CLOSURE: u32 = u32::MAX;
 /// the book, the ends): those the volume a world was opened from held, then those named since. A firing that
 /// matches a row names it by its number, not by its text.
 #[derive(Clone, Default)]
-pub(crate) struct VRows {
+pub struct VRows {
     pub(crate) kept: Arena<u64>,
     own: Vec<u64>,
     /// the numbers of the rows, found by their words, made when a row is named
@@ -2096,7 +2096,7 @@ impl VRows {
         self.at(*k).filter(|w| w[0] != TEXT && w[0] as u32 != NO_CLOSURE).map(|w| (w[0] as u32 as usize, w[1] as Sym, Term::from_bits(w[2]), Term::from_bits(w[3])))
     }
     /// Each row to the number its closure has in a program read again (`ci_of` its relation's), or to none.
-    pub(crate) fn renumber(&mut self, ci_of: impl Fn(Sym) -> Option<usize>) {
+    pub fn renumber(&mut self, ci_of: impl Fn(Sym) -> Option<usize>) {
         let to = |w: u64| (w & !0xffff_ffff) | ci_of((w >> 32) as Sym).map_or(NO_CLOSURE, |c| c as u32) as u64;
         let moved = |ws: &[u64]| ws.chunks_exact(4).any(|w| w[0] != TEXT && to(w[0]) != w[0]);
         if !moved(&self.kept) && !moved(&self.own) {
@@ -2146,7 +2146,7 @@ impl VRows {
         self.push([ci as u64 | (rel as u64) << 32, book as u64, a.bits(), d.bits()])
     }
     /// The number of a row a snapshot names by its text `t`.
-    pub(crate) fn named_by(&mut self, t: Sym) -> Sym {
+    pub fn named_by(&mut self, t: Sym) -> Sym {
         self.push([TEXT, t as u64, 0, 0])
     }
     /// Row `k` of the closure of `rel`, named by its text, read from it.
@@ -2180,7 +2180,7 @@ impl VRows {
         }
     }
     /// Whether every row named is one a snapshot named by its text, not read yet: none came from a volume.
-    pub(crate) fn only_texts(&self) -> bool {
+    pub fn only_texts(&self) -> bool {
         [&self.kept[..], &self.own[..]].iter().all(|ws| ws.chunks_exact(4).all(|w| w[0] == TEXT))
     }
     /// How many rows are named.
@@ -2260,7 +2260,7 @@ impl Store {
     /// What a volume of this store takes, from the lengths of what it holds rather than from what it has
     /// allocated: so the same world measures the same however it was reached, cut and kept and opened or not.
     /// The indexes are taken at what they cost a fact (`IDX_PER_FACT`), not walked.
-    pub(crate) fn kept_bytes(&self) -> u64 {
+    pub fn kept_bytes(&self) -> u64 {
         let t = &self.facts.tups;
         let tup_args = t.base.args.len() + t.top.args.len();
         let fired = self.fired.base.n + self.fired.own.len();
@@ -2297,7 +2297,7 @@ impl Store {
 
     /// `put` for a fact the caller knows is new: a kept image holds each key once, so nothing looks the key up, and
     /// the caller bumps the version once, after the load.
-    pub(crate) fn put_kept(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8, ground: bool) -> FactId {
+    pub fn put_kept(&mut self, h: &Heap, rel: Sym, persp: Sym, args: &[Term], flags: u8, ground: bool) -> FactId {
         let tup = self.facts.tups.intern(h, args, !self.unordered);
         let id = self.facts.len() as FactId;
         self.facts.push(FactRec::new(rel, persp, tup, flags));
@@ -2520,7 +2520,7 @@ impl Store {
     /// `put` of many facts of `rel`, each its book and then `arity` arguments in `heads`, in order: the tuples and
     /// their facts looked up and told apart on threads, the new records made in order, the new tuples placed on
     /// threads. A key found dead is put alone, as `put` revives it.
-    pub(crate) fn put_many(&mut self, h: &Heap, threads: usize, rel: Sym, heads: &[Term], arity: usize, flags: u8) -> Vec<(FactId, bool)> {
+    pub fn put_many(&mut self, h: &Heap, threads: usize, rel: Sym, heads: &[Term], arity: usize, flags: u8) -> Vec<(FactId, bool)> {
         use crate::engine::par;
         const PIECE: usize = 1 << 10;
         let n = heads.len() / (arity + 1);
@@ -2786,7 +2786,7 @@ impl Store {
     /// The order the JS kernel's key strings compare in, computed rather than
     /// stored. Facts here are always from the same `(rel, persp)` group when
     /// this is used as a run comparator; the group-level part is `cmp_group`.
-    pub(crate) fn cmp_args(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
+    pub fn cmp_args(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
         if self.unordered {
             return self.facts.recs[a as usize].tup().cmp(&self.facts.recs[b as usize].tup());
         }
@@ -2876,7 +2876,7 @@ impl Store {
 
     /// Whether a live fact of `rel` stands in the book `persp`, here or in a stretch read here: `rel_persp` not empty,
     /// without the rows of the stretches gathered and sorted.
-    pub(crate) fn any_in(&mut self, h: &Heap, rel: Sym, persp: Sym) -> bool {
+    pub fn any_in(&mut self, h: &Heap, rel: Sym, persp: Sym) -> bool {
         self.absorb(h, rel, persp);
         self.run(rel, persp).is_some_and(|r| r.canon.iter().any(|&i| self.alive(i)))
     }
@@ -2887,7 +2887,7 @@ impl Store {
     /// Whether a base fact other than `but` stands in the book `persp`, of any relation.
     /// Whether a live base fact of `rel` (in the book `persp`, or any) stands outside `but`, found without listing the
     /// relation: the first such fact ends the walk.
-    pub(crate) fn base_outside(&self, rel: Sym, persp: Option<Sym>, but: &HashSet<FactId>) -> bool {
+    pub fn base_outside(&self, rel: Sym, persp: Option<Sym>, but: &HashSet<FactId>) -> bool {
         self.idx.get(&rel).is_some_and(|v| {
             v.iter().filter(|(p, _)| persp.is_none_or(|q| q == *p)).any(|(_, r)| {
                 r.canon.iter().chain(r.arrived.iter()).any(|&i| self.alive(i) && self.rec(i).base() && !but.contains(&i))
@@ -2900,19 +2900,19 @@ impl Store {
     }
 
     /// Whether the book `persp` holds a live base fact outside `but`, of any relation.
-    pub(crate) fn book_base_outside(&self, persp: Sym, but: &HashSet<FactId>) -> bool {
+    pub fn book_base_outside(&self, persp: Sym, but: &HashSet<FactId>) -> bool {
         let rels = self.book_rels(persp);
         rels.into_iter().any(|r| self.base_outside(r, Some(persp), but))
     }
 
-    pub(crate) fn book_holds_base(&mut self, h: &Heap, persp: Sym, but: FactId) -> bool {
+    pub fn book_holds_base(&mut self, h: &Heap, persp: Sym, but: FactId) -> bool {
         let mut rels = self.book_rels(persp);
         rels.sort_unstable();
         rels.dedup();
         rels.into_iter().any(|r| self.rel_persp(h, r, persp).into_iter().any(|f| f != but && self.rec(f).base()))
     }
 
-    pub(crate) fn perspectives_of(&self, h: &Heap, rel: Sym) -> Vec<Sym> { self.persps_sorted(h, rel) }
+    pub fn perspectives_of(&self, h: &Heap, rel: Sym) -> Vec<Sym> { self.persps_sorted(h, rel) }
 
     fn persps_sorted(&self, h: &Heap, rel: Sym) -> Vec<Sym> {
         let mut ps: Vec<Sym> = self
@@ -2936,7 +2936,7 @@ impl Store {
 
     /// Rows held for `rel` (in one book, or all), dead ones included: the size
     /// the join planner watches to know its estimates have gone stale.
-    pub(crate) fn rel_len_est(&self, rel: Sym, persp: Option<Sym>) -> usize {
+    pub fn rel_len_est(&self, rel: Sym, persp: Option<Sym>) -> usize {
         self.idx.get(&rel).map_or(0, |v| {
             v.iter().filter(|(p, _)| persp.is_none_or(|q| q == *p)).map(|(_, r)| r.canon.len() + r.arrived.len()).sum()
         })
@@ -2949,7 +2949,7 @@ impl Store {
     /// pattern is a scarce slot). A sample's distinct count is not to be
     /// trusted for a column of many values, and an estimate off by a factor
     /// of ten here costs a join order ten times worse.
-    pub(crate) fn probe_stats(&self, h: &Heap, rel: Sym, persp: Option<Sym>, cpos: &[usize], cvals: &[Term], vpos: &[usize]) -> (usize, usize) {
+    pub fn probe_stats(&self, h: &Heap, rel: Sym, persp: Option<Sym>, cpos: &[usize], cvals: &[Term], vpos: &[usize]) -> (usize, usize) {
         if cpos.len() > 2 {
             let mut rows = 0usize;
             let mut seen: FxSet<u64> = FxSet::default();
@@ -2976,7 +2976,7 @@ impl Store {
     /// bits: one pass where a plan asks the same premise under many constants (`node(N, "CallExpression")`). A
     /// unit counts the stretches of the layers below it too, which it reads by key though a whole read of it does
     /// not: a planner blind to them reads them by a key that holds every file's rows (f_a_unit_planned_blind_to_its_children).
-    pub(crate) fn probe_groups(&self, h: &Heap, rel: Sym, persp: Option<Sym>, cpos: &[usize], vpos: &[usize]) -> FxMap<(u64, u64), (usize, usize)> {
+    pub fn probe_groups(&self, h: &Heap, rel: Sym, persp: Option<Sym>, cpos: &[usize], vpos: &[usize]) -> FxMap<(u64, u64), (usize, usize)> {
         let mut rows = count_groups(h, |f| self.each_own(rel, f), persp, cpos, vpos);
         for v in rows.values_mut() {
             v.1 = v.1.clamp(1, v.0.max(1));
@@ -3003,7 +3003,7 @@ impl Store {
 
     /// Every (relation, book) holding a live row, with its live rows and widest arity, in no order: the
     /// census a profile reports (`Eval::profile_text`).
-    pub(crate) fn live_census(&self) -> Vec<(Sym, Sym, usize, usize, usize)> {
+    pub fn live_census(&self) -> Vec<(Sym, Sym, usize, usize, usize)> {
         let mut out = Vec::new();
         for (rel, groups) in self.idx.iter() {
             for (p, r) in groups {
@@ -3025,7 +3025,7 @@ impl Store {
 
     /// Every live row of `rel`, with its book, in no order: a scan that sorts
     /// nothing and allocates nothing (`structure::check_functions`).
-    pub(crate) fn each_row(&self, rel: Sym, mut f: impl FnMut(Sym, FactId)) {
+    pub fn each_row(&self, rel: Sym, mut f: impl FnMut(Sym, FactId)) {
         let Some(groups) = self.idx.get(&rel) else { return };
         for (p, r) in groups {
             for &k in r.canon.iter().chain(r.arrived.iter()) {
@@ -3037,13 +3037,13 @@ impl Store {
     }
 
     /// The alias `rel` is, where its rows are read from its source.
-    pub(crate) fn alias_view(&self, rel: Sym) -> Option<&AliasView> {
+    pub fn alias_view(&self, rel: Sym) -> Option<&AliasView> {
         self.aliases.iter().find(|a| a.rel == rel)
     }
 
     /// THE ROWS OF AN ALIAS, each once, with its book: the live rows of its source that make one, outside the kernel's books
     /// (a book variable does not range over them), in the order the source holds them.
-    pub(crate) fn alias_rows(&self, h: &Heap, a: &AliasView) -> Vec<(Sym, Vec<Term>)> {
+    pub fn alias_rows(&self, h: &Heap, a: &AliasView) -> Vec<(Sym, Vec<Term>)> {
         let mut seen: FxSet<(Sym, Vec<u64>)> = FxSet::default();
         let mut out = Vec::new();
         self.each_row(a.src, |p, id| {
@@ -3060,7 +3060,7 @@ impl Store {
     }
 
     /// Every live row of `rel` as its book and arguments, an alias's read from its source.
-    pub(crate) fn each_args(&self, h: &Heap, rel: Sym, mut f: impl FnMut(Sym, &[Term])) {
+    pub fn each_args(&self, h: &Heap, rel: Sym, mut f: impl FnMut(Sym, &[Term])) {
         match self.alias_view(rel) {
             Some(a) => {
                 for (p, row) in self.alias_rows(h, a) {
@@ -3115,7 +3115,7 @@ impl Store {
     }
 
     /// Every group of `rel` (`persp` None) or the one, merged, as a read of it would merge it.
-    pub(crate) fn absorb_for_read(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>) {
+    pub fn absorb_for_read(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>) {
         let ps = match persp {
             Some(p) => vec![p],
             None => self.persps_sorted(h, rel),
@@ -3126,7 +3126,7 @@ impl Store {
     }
 
     /// `rel_persp` from a store that is not written: None when the group must be merged first.
-    pub(crate) fn rel_persp_ro(&self, rel: Sym, persp: Sym) -> Option<Vec<FactId>> {
+    pub fn rel_persp_ro(&self, rel: Sym, persp: Sym) -> Option<Vec<FactId>> {
         if self.unabsorbed(rel, persp) {
             return None;
         }
@@ -3135,18 +3135,18 @@ impl Store {
 
     /// The run of one group as `rel_persp` reads it, dead rows included, without copying it: None when it must be
     /// merged first.
-    pub(crate) fn run_ro(&self, rel: Sym, persp: Sym) -> Option<&[FactId]> {
+    pub fn run_ro(&self, rel: Sym, persp: Sym) -> Option<&[FactId]> {
         if self.unabsorbed(rel, persp) {
             return None;
         }
         Some(self.run(rel, persp).map_or(&[][..], |r| &r.canon[..]))
     }
 
-    pub(crate) fn books_of(&self, h: &Heap, rel: Sym) -> Vec<Sym> {
+    pub fn books_of(&self, h: &Heap, rel: Sym) -> Vec<Sym> {
         self.persps_sorted(h, rel)
     }
 
-    pub(crate) fn rel_all_ro(&self, h: &Heap, rel: Sym) -> Option<Vec<FactId>> {
+    pub fn rel_all_ro(&self, h: &Heap, rel: Sym) -> Option<Vec<FactId>> {
         let mut out = Vec::new();
         for p in self.persps_sorted(h, rel) {
             out.extend(self.rel_persp_ro(rel, p)?);
@@ -3156,7 +3156,7 @@ impl Store {
 
     /// `arg_matches` from a store that is not written: the outer None when it would merge a group or build an index.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn arg_matches_ro(&self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Option<Vec<FactId>>> {
+    pub fn arg_matches_ro(&self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Option<Vec<FactId>>> {
         self.own_matches_ro(h, rel, persp, arity, pos, vals, limit)
     }
 
@@ -3225,7 +3225,7 @@ impl Store {
     /// `arg_matches` where it answers with at most `limit` facts; None where it would answer more, without
     /// listing them.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn arg_matches_upto(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Vec<FactId>> {
+    pub fn arg_matches_upto(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Vec<FactId>> {
         self.own_matches_upto(h, rel, persp, arity, pos, vals, limit)
     }
 
@@ -3332,7 +3332,7 @@ impl Store {
     /// question pays for the rows it reads, not for putting a whole relation
     /// in key order. An index of a narrower pattern serves a wider one; a
     /// group no index can serve is read whole.
-    pub(crate) fn question_matches(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term]) -> Vec<FactId> {
+    pub fn question_matches(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term]) -> Vec<FactId> {
         let Some(groups) = self.idx.get(&rel) else { return Vec::new() };
         let ps: Vec<Sym> = match persp {
             Some(p) => vec![p],
@@ -3434,7 +3434,7 @@ impl Store {
     /// Mark one record dead and drop its firings, leaving its id in the runs
     /// until `sweep`: every reader already skips a dead id, and a lattice cell
     /// that improves retires its old fact many times a round.
-    pub(crate) fn retire(&mut self, id: FactId) {
+    pub fn retire(&mut self, id: FactId) {
         self.chains_cut();
         let r = self.facts.rec(id);
         if r.dead() {
@@ -3462,7 +3462,7 @@ impl Store {
     /// Mark one record dead and KEEP its firings: a lattice value another one
     /// improved on is no answer, and it is how the value that replaced it was
     /// reached (docs/aggregates.md, "The order lattice, as built").
-    pub(crate) fn retire_keeping_firings(&mut self, id: FactId) {
+    pub fn retire_keeping_firings(&mut self, id: FactId) {
         let r = self.facts.rec(id);
         if r.dead() {
             return;
@@ -3489,7 +3489,7 @@ impl Store {
     }
 
     /// Drop every firing of a record, live or dead.
-    pub(crate) fn drop_firings(&mut self, id: FactId) {
+    pub fn drop_firings(&mut self, id: FactId) {
         self.chains_cut();
         let k = self.chain(id).count();
         self.wits_live -= k;
@@ -3497,7 +3497,7 @@ impl Store {
     }
 
     /// The premise -> citing facts index, built from the firings the store holds.
-    pub(crate) fn index_citers(&mut self) {
+    pub fn index_citers(&mut self) {
         use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
         let keys = self.firing_keys();
         crate::engine::meter::walk("citer_index", keys.len());
@@ -3556,7 +3556,7 @@ impl Store {
 
     /// Every firing's premise that names a row of a closure by its number, with the fact it supports, in the order of
     /// the facts; walked on threads.
-    pub(crate) fn cited_rows(&self) -> Vec<(FactId, u32)> {
+    pub fn cited_rows(&self) -> Vec<(FactId, u32)> {
         const PIECE: usize = 1 << 14;
         let keys = self.firing_keys();
         let read = crate::engine::par::Read(self);
@@ -3731,7 +3731,7 @@ impl Store {
     }
 
 
-    pub(crate) fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
+    pub fn support_of(&mut self, id: FactId, rule: Sym, tick: u32, prems: &[PremRef]) -> bool {
         // (the firing's hash only where a chain is met: a fact's first firing needs none)
         let h = || firing_hash(id, rule, prems);
         let head = self.head(id);
@@ -3815,7 +3815,7 @@ impl Store {
     }
 
     /// Is the citer index kept (`track_citers`, `index_citers`)?
-    pub(crate) fn has_citers(&self) -> bool {
+    pub fn has_citers(&self) -> bool {
         self.citers.is_some()
     }
 
@@ -3838,11 +3838,11 @@ impl Store {
     }
 
     /// Does any firing of `id` come from `rule`?
-    pub(crate) fn fired_by(&self, id: FactId, rule: Sym) -> bool {
+    pub fn fired_by(&self, id: FactId, rule: Sym) -> bool {
         self.chain(id).any(|n| n.rule == rule)
     }
 
-    pub(crate) fn support_count(&self, id: FactId) -> usize {
+    pub fn support_count(&self, id: FactId) -> usize {
         self.chain(id).count()
     }
 
@@ -3853,7 +3853,7 @@ impl Store {
     /// Record what the evaluation standing at the current tick ran under. A
     /// later evaluation of the same tick REPLACES it: the last one is the one
     /// that produced the state a replay has to reproduce.
-    pub(crate) fn note_eval(&mut self, budget: i64, steps: i64, partial: bool) {
+    pub fn note_eval(&mut self, budget: i64, steps: i64, partial: bool) {
         self.eval_log.insert(self.tick, EvalRecord { budget, steps, partial });
     }
 
@@ -3861,7 +3861,7 @@ impl Store {
         self.eval_log.get(&tick).copied()
     }
 
-    pub(crate) fn dead_ids(&self) -> Vec<FactId> {
+    pub fn dead_ids(&self) -> Vec<FactId> {
         self.ids_here()
             .filter(|id| !self.alive(*id) && self.wit_head.get(*id as usize).is_some())
             .collect()
@@ -3874,7 +3874,7 @@ impl Store {
         self.ids_here().filter(|id| self.alive(*id)).collect()
     }
 
-    pub(crate) fn firing_keys(&self) -> Vec<FactId> {
+    pub fn firing_keys(&self) -> Vec<FactId> {
         self.ids_here()
             .filter(|&i| self.wit_head[i as usize] != EMPTY)
             .collect()
@@ -3943,7 +3943,7 @@ impl Store {
     /// higher than a direct one and the shown proof is acyclic and shortest.
     /// `memo` carries the heights between calls: a caller that asks for many
     /// facts shares one.
-    pub(crate) fn witness_of(&self, h: &Heap, id: FactId, memo: &mut Heights) -> Option<WitView<'_>> {
+    pub fn witness_of(&self, h: &Heap, id: FactId, memo: &mut Heights) -> Option<WitView<'_>> {
         // (a fact of a stretch is shown as its unit proved it)
         if !self.here(id) {
             let mut vs = self.views(id);
@@ -4006,7 +4006,7 @@ impl Store {
 
     /// Every firing of `id` in the order `witness_of` ranks them, the one it
     /// returns first.
-    pub(crate) fn firings_ranked(&self, h: &Heap, id: FactId, memo: &mut Heights) -> Vec<(Sym, u32, Vec<PremRef>)> {
+    pub fn firings_ranked(&self, h: &Heap, id: FactId, memo: &mut Heights) -> Vec<(Sym, u32, Vec<PremRef>)> {
         if !self.here(id) {
             // (read where they were written: a firing's rows are named by its store's keys)
             let fs = self.views(id).into_iter().map(|v| ((v.rule, v.tick, v.prems.to_vec()), v.src)).collect();
@@ -4026,7 +4026,7 @@ impl Store {
 
     /// Firings found by the caller (not held here) in the order `witness_of`
     /// ranks the held ones: least height, then signature.
-    pub(crate) fn rank_firings(&self, h: &Heap, fs: Vec<(Sym, u32, Vec<PremRef>)>, memo: &mut Heights) -> Vec<(Sym, u32, Vec<PremRef>)> {
+    pub fn rank_firings(&self, h: &Heap, fs: Vec<(Sym, u32, Vec<PremRef>)>, memo: &mut Heights) -> Vec<(Sym, u32, Vec<PremRef>)> {
         self.rank(h, fs.into_iter().map(|f| (f, self)).collect(), memo)
     }
 
@@ -4058,7 +4058,7 @@ impl Store {
         self.nodes_from(self.wit_head.get(id as usize).copied().unwrap_or(EMPTY)).map(|n| self.view_of(&n)).collect()
     }
 
-    pub(crate) fn supports_of(&self, h: &Heap, id: FactId) -> Vec<(String, Sym, u32, Vec<PremRef>)> {
+    pub fn supports_of(&self, h: &Heap, id: FactId) -> Vec<(String, Sym, u32, Vec<PremRef>)> {
         let mut out = Vec::new();
         let Some(&head) = self.wit_head.get(id as usize) else { return out };
         for n in self.nodes_from(head) {
@@ -4072,7 +4072,7 @@ impl Store {
 
     /// The name of the premise at `i` of a firing of `rule`: a lazy one's said from the facts its rule matched, as
     /// the firing would have spelled it (`rel[book](args)`, `l op r`).
-    pub(crate) fn write_prem_name(&self, h: &Heap, rule: Sym, prems: &[PremRef], i: usize, out: &mut String) {
+    pub fn write_prem_name(&self, h: &Heap, rule: Sym, prems: &[PremRef], i: usize, out: &mut String) {
         let k = match prems[i].kind() {
             Prem::Neg(k) | Prem::Bi(k) | Prem::VRow(k) => k,
             _ => unreachable!("a premise with a name"),
@@ -4128,13 +4128,13 @@ impl Store {
         }
     }
 
-    pub(crate) fn prem_name(&self, h: &Heap, rule: Sym, prems: &[PremRef], i: usize) -> String {
+    pub fn prem_name(&self, h: &Heap, rule: Sym, prems: &[PremRef], i: usize) -> String {
         let mut o = String::new();
         self.write_prem_name(h, rule, prems, i, &mut o);
         o
     }
 
-    pub(crate) fn write_sig(&self, h: &Heap, w: &WitView<'_>, out: &mut String) {
+    pub fn write_sig(&self, h: &Heap, w: &WitView<'_>, out: &mut String) {
         out.push_str(h.name(w.rule));
         for (i, p) in w.prems.iter().enumerate() {
             out.push('|');
@@ -4169,14 +4169,14 @@ impl Store {
     }
 
     /// A firing's premises of `rule` spelled and sorted.
-    pub(crate) fn sorted_firing_prems(&self, h: &Heap, rule: Sym, ps: &[PremRef]) -> Vec<String> {
+    pub fn sorted_firing_prems(&self, h: &Heap, rule: Sym, ps: &[PremRef]) -> Vec<String> {
         let mut t: Vec<String> = (0..ps.len()).map(|i| self.firing_prem_text(h, rule, ps, i)).collect();
         t.sort_by(|a, b| cmp_js(a, b));
         t
     }
 
     /// A premise of a firing of `rule` as `canonical_state` spells it in a witness line.
-    pub(crate) fn firing_prem_text(&self, h: &Heap, rule: Sym, ps: &[PremRef], i: usize) -> String {
+    pub fn firing_prem_text(&self, h: &Heap, rule: Sym, ps: &[PremRef], i: usize) -> String {
         match ps[i].kind() {
             Prem::Neg(LAZY) => format!("neg:{}", self.prem_name(h, rule, ps, i)),
             Prem::Bi(LAZY) => format!("bi:{}", self.prem_name(h, rule, ps, i)),
@@ -4185,7 +4185,7 @@ impl Store {
     }
 
     /// A premise as `canonical_state` spells it in a witness line.
-    pub(crate) fn prem_text(&self, h: &Heap, p: PremRef) -> String {
+    pub fn prem_text(&self, h: &Heap, p: PremRef) -> String {
         match p.kind() {
             Prem::Fact(f) => format!("fact:{}", self.key(h, f)),
             Prem::Neg(s) => format!("neg:{}", h.name(s)),
@@ -4200,7 +4200,7 @@ impl Store {
     }
 
     /// `factKey` (src/store.ts:47), written into a buffer the caller owns.
-    pub(crate) fn write_key(&self, h: &Heap, id: FactId, out: &mut String) {
+    pub fn write_key(&self, h: &Heap, id: FactId, out: &mut String) {
         let r = &self.facts.rec(id);
         write_fact_key(h, r.rel, r.persp, self.args(id), out);
     }
@@ -4209,7 +4209,7 @@ impl Store {
     /// ordered by their prefixes `rel[persp](` alone (none is a prefix of
     /// another -- module note), and inside a group by `cmp_args`, which stops
     /// at the first differing byte.
-    pub(crate) fn cmp_key(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
+    pub fn cmp_key(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
         let (ra, rb) = (&self.facts.rec(a), &self.facts.rec(b));
         if (ra.rel, ra.persp) == (rb.rel, rb.persp) {
             return self.cmp_args(h, a, b);
@@ -4230,7 +4230,7 @@ impl Store {
     /// THE HEIGHT OF A ROW ANSWERED FROM A TREE, as the stored row's would be: its one firing is 1 + the higher of the
     /// edge into the descendant and the row of the parent, so down the chain from the ancestor each row is 1 + the
     /// higher of the row above and its edge. A row that does not hold (cited in a past tick) is 0, as a fact gone is.
-    pub(crate) fn vrow_height(&self, k: Sym, memo: &mut Heights) -> u32 {
+    pub fn vrow_height(&self, k: Sym, memo: &mut Heights) -> u32 {
         self.vrow_height_in(self, k, memo)
     }
 
@@ -4270,7 +4270,7 @@ impl Store {
     }
 
     /// The rows a structure answers, as `(relation, book, ancestor, descendant)`; with `rel`, that relation's alone.
-    pub(crate) fn virtual_pairs(&self, rel: Option<Sym>) -> Vec<(Sym, Sym, Term, Term)> {
+    pub fn virtual_pairs(&self, rel: Option<Sym>) -> Vec<(Sym, Sym, Term, Term)> {
         let mut out = Vec::new();
         for v in self.listed().filter(|v| rel.is_none_or(|r| r == v.rel)) {
             for (book, f) in v.forests.iter() {
@@ -4296,7 +4296,7 @@ impl Store {
     }
 
     /// The keys of those rows, and of the rows of the aliases.
-    pub(crate) fn virtual_keys(&self, h: &Heap) -> Vec<String> {
+    pub fn virtual_keys(&self, h: &Heap) -> Vec<String> {
         self.virtual_facts(h, None).into_iter().map(|(r, b, args)| {
             let mut k = String::new();
             write_fact_key(h, r, b, &args, &mut k);
@@ -4586,11 +4586,11 @@ impl Store {
     // --------------------------------------------------------------- cells
 
     /// The cell sealed for this owner and key at this tick, if there is one.
-    pub(crate) fn find_cell(&self, owner: CellOwner, key: &[Term], tick: u32) -> Option<CellId> {
+    pub fn find_cell(&self, owner: CellOwner, key: &[Term], tick: u32) -> Option<CellId> {
         self.cells.by_key.get(&(owner, key.into(), tick)).copied()
     }
 
-    pub(crate) fn add_cell(&mut self, c: NewCell) -> CellId {
+    pub fn add_cell(&mut self, c: NewCell) -> CellId {
         let cells = Rc::make_mut(&mut self.cells);
         let id = cells.recs.len() as CellId;
         cells.by_key.insert((c.owner, c.key.clone(), c.tick), id);
@@ -4620,7 +4620,7 @@ impl Store {
 
     /// A cell whose members are another's, stored once: a holistic group
     /// read under many percents or subjects (`c.members` is ignored).
-    pub(crate) fn add_cell_sharing(&mut self, c: NewCell, like: CellId) -> CellId {
+    pub fn add_cell_sharing(&mut self, c: NewCell, like: CellId) -> CellId {
         let members = self.cells.recs[like as usize].members;
         let id = self.add_cell(NewCell { members: Vec::new(), ..c });
         Rc::make_mut(&mut self.cells).recs[id as usize].members = members;
@@ -4629,7 +4629,7 @@ impl Store {
 
     /// The algebra of a cell: its operation's flags, and `tag` where its rule
     /// is a counting tag's.
-    pub(crate) fn cell_alg(&self, c: CellId) -> Algebra {
+    pub fn cell_alg(&self, c: CellId) -> Algebra {
         let r = &self.cells.recs[c as usize];
         let CellOwner::Body { rule, .. } = r.owner;
         if self.tag_rules.contains(&rule) {
@@ -4642,26 +4642,26 @@ impl Store {
     pub fn cell(&self, c: CellId) -> &CellRec {
         &self.cells.recs[c as usize]
     }
-    pub(crate) fn cell_count(&self) -> usize {
+    pub fn cell_count(&self) -> usize {
         self.cells.recs.len()
     }
-    pub(crate) fn cell_members(&self, c: CellId) -> &[Member] {
+    pub fn cell_members(&self, c: CellId) -> &[Member] {
         let (a, n) = self.cells.recs[c as usize].members;
         &self.cells.members[a as usize..(a + n) as usize]
     }
     /// EVERY DERIVATION OF A MEMBER, the canonical one first, then the rest in
     /// signature order.
-    pub(crate) fn member_derivs<'a>(&'a self, m: &'a Member) -> impl Iterator<Item = &'a [PremRef]> {
+    pub fn member_derivs<'a>(&'a self, m: &'a Member) -> impl Iterator<Item = &'a [PremRef]> {
         let alts = &self.cells.alts[m.others.0 as usize..(m.others.0 + m.others.1) as usize];
         std::iter::once(self.member_prems(m)).chain(alts.iter().map(|(a, n)| &self.cells.prems[*a as usize..(a + n) as usize]))
     }
 
-    pub(crate) fn member_prems(&self, m: &Member) -> &[PremRef] {
+    pub fn member_prems(&self, m: &Member) -> &[PremRef] {
         &self.cells.prems[m.prems.0 as usize..(m.prems.0 + m.prems.1) as usize]
     }
 
     /// Every live cell's id, in the order they were sealed.
-    pub(crate) fn live_cells(&self) -> Vec<CellId> {
+    pub fn live_cells(&self) -> Vec<CellId> {
         (0..self.cells.recs.len() as CellId).filter(|c| !self.cells.recs[*c as usize].dead).collect()
     }
 
@@ -4682,7 +4682,7 @@ impl Store {
     /// same contribution is the same id in every seal of its cell, in a later
     /// tick and in the other engine (FNV-1a over the UTF-8 of
     /// `rule@at|key|identity`; src/store.ts `memberId`).
-    pub(crate) fn member_id(&self, h: &Heap, c: CellId, m: &Member) -> String {
+    pub fn member_id(&self, h: &Heap, c: CellId, m: &Member) -> String {
         let r = &self.cells.recs[c as usize];
         let CellOwner::Body { rule, at } = r.owner;
         let key: Vec<String> = r.key.iter().map(|k| h.canon(*k)).collect();
@@ -4696,7 +4696,7 @@ impl Store {
     /// schedule decides: the rule, the tick, and the premises it was bound to,
     /// sorted (FNV-1a over `rule@tick|prem; prem`; src/store.ts `firingId`).
     /// A firing a superseded value keeps has one too.
-    pub(crate) fn firing_id(&self, h: &Heap, rule: Sym, tick: u32, prems: &[PremRef]) -> String {
+    pub fn firing_id(&self, h: &Heap, rule: Sym, tick: u32, prems: &[PremRef]) -> String {
         let ps = self.sorted_firing_prems(h, rule, prems);
         let text = format!("{}@{}|{}", h.name(rule), tick, ps.join("; "));
         fnv64(&text)
@@ -4733,7 +4733,7 @@ impl Store {
         }
     }
 
-    pub(crate) fn cell_seals(&self, c: CellId) -> &[Seal] {
+    pub fn cell_seals(&self, c: CellId) -> &[Seal] {
         let (a, n) = self.cells.recs[c as usize].seals;
         &self.cells.seals[a as usize..(a + n) as usize]
     }
@@ -4743,7 +4743,7 @@ impl Store {
     /// ticks' cells under one name made a witness, a snapshot and a hole
     /// marker point at whichever came last
     /// (f_a_cell_named_without_its_tick_was_two_cells_under_one_name).
-    pub(crate) fn cell_key_term(&self, h: &mut Heap, c: CellId) -> Term {
+    pub fn cell_key_term(&self, h: &mut Heap, c: CellId) -> Term {
         let r = &self.cells.recs[c as usize];
         let CellOwner::Body { rule, at } = r.owner;
         let key = r.key.clone();
@@ -4776,7 +4776,7 @@ impl Store {
         out.push(')');
     }
 
-    pub(crate) fn cell_value_text(&self, h: &Heap, c: CellId) -> String {
+    pub fn cell_value_text(&self, h: &Heap, c: CellId) -> String {
         match self.cells.recs[c as usize].value {
             CellValue::Value(t) => h.canon(t),
             CellValue::Empty => "none".to_string(),
@@ -4785,7 +4785,7 @@ impl Store {
     }
 
     /// Every cell, in key order; the key names the tick it was sealed at.
-    pub(crate) fn cell_ids_sorted(&self, h: &Heap) -> Vec<CellId> {
+    pub fn cell_ids_sorted(&self, h: &Heap) -> Vec<CellId> {
         let mut v: Vec<(String, u32, CellId)> = (0..self.cells.recs.len() as CellId)
             .filter(|c| !self.cells.recs[*c as usize].dead)
             .map(|c| {
@@ -4825,7 +4825,7 @@ impl Store {
         0..self.wit_head.len()
     }
 
-    pub(crate) fn gc_cells(&mut self) {
+    pub fn gc_cells(&mut self) {
         if self.cells.recs.is_empty() {
             return;
         }
@@ -4926,12 +4926,12 @@ impl Store {
     /// so one pass in the order of the ids answers nearly all); passes until one answers none. Not the least heights
     /// of `heights`, but each is one of a firing over premises recorded lower, which is what a retraction reads; a
     /// firing over a cell or a tree's row gives none.
-    pub(crate) fn heights_by_id(&self, memo: &mut Heights) {
+    pub fn heights_by_id(&self, memo: &mut Heights) {
         self.heights_of_ids(0..self.len_ids(), memo);
     }
 
     /// `heights_by_id` over the facts `ids`, in ascending order.
-    pub(crate) fn heights_of_ids(&self, ids: impl Iterator<Item = FactId> + Clone, memo: &mut Heights) {
+    pub fn heights_of_ids(&self, ids: impl Iterator<Item = FactId> + Clone, memo: &mut Heights) {
         loop {
             let mut more = false;
             for id in ids.clone() {
@@ -4969,7 +4969,7 @@ impl Store {
     }
 
     /// `heights` over the firings `skip` does not name.
-    pub(crate) fn heights_where(&self, roots: &[FactId], memo: &mut Heights, skip: &dyn Fn(&[PremRef]) -> bool) -> Result<(), FactId> {
+    pub fn heights_where(&self, roots: &[FactId], memo: &mut Heights, skip: &dyn Fn(&[PremRef]) -> bool) -> Result<(), FactId> {
         self.heights_where_head(roots, memo, &|_, _, ps| skip(ps))
     }
 
@@ -5025,7 +5025,7 @@ impl Store {
     }
 
     /// `heights_where`, `skip` told whose firing it is and by which rule.
-    pub(crate) fn heights_where_head(&self, roots: &[FactId], memo: &mut Heights, skip: &dyn Fn(FactId, Sym, &[PremRef]) -> bool) -> Result<(), FactId> {
+    pub fn heights_where_head(&self, roots: &[FactId], memo: &mut Heights, skip: &dyn Fn(FactId, Sym, &[PremRef]) -> bool) -> Result<(), FactId> {
         let order = self.region_below(roots.to_vec(), memo, |f, rule, ps| Ok(skip(f, rule, ps)))?;
         if order.is_empty() {
             return Ok(());
@@ -5101,7 +5101,7 @@ impl Store {
 
 
     /// The fact premises of every firing of `id`.
-    pub(crate) fn fact_premises(&self, id: FactId) -> Vec<FactId> {
+    pub fn fact_premises(&self, id: FactId) -> Vec<FactId> {
         let mut out = Vec::new();
         for n in self.chain(id) {
             for p in self.prems_of(&n) {
@@ -5461,7 +5461,7 @@ fn hits(facts: &Facts, loose: &[FactId], by_val: &PatIndex, vals: &[Term], limit
 /// SipHash's resistance buys nothing on the hot tables; the final rotation
 /// brings the well-mixed high bits down to where the table takes its index.
 #[derive(Default, Clone, Copy)]
-pub(crate) struct Fx(u64);
+pub struct Fx(u64);
 
 impl Hasher for Fx {
     fn finish(&self) -> u64 {
@@ -5488,7 +5488,7 @@ impl Hasher for Fx {
 /// bijection (`find_rec`), so a fact taken out and derived again is touched twice under one id and holds as it held:
 /// no change. What it costs is the facts of the watched relations an operation touched, not the relations.
 #[derive(Default)]
-pub(crate) struct Tap {
+pub struct Tap {
     /// the watched relations, each in one book or (`None`) in all
     pub sel: Vec<(Sym, Option<Sym>)>,
     /// each fact touched: whether it held before
@@ -5502,7 +5502,7 @@ pub(crate) struct Tap {
 
 /// The slot of a store's `Tap`: a fork, a scratch world or a thawed file starts with none.
 #[derive(Default)]
-pub(crate) struct TapSlot(pub Option<Box<Tap>>);
+pub struct TapSlot(pub Option<Box<Tap>>);
 
 impl Clone for TapSlot {
     fn clone(&self) -> Self {
@@ -5521,8 +5521,8 @@ impl TapSlot {
     }
 }
 
-pub(crate) type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<Fx>>;
-pub(crate) type FxSet<K> = HashSet<K, BuildHasherDefault<Fx>>;
+pub type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<Fx>>;
+pub type FxSet<K> = HashSet<K, BuildHasherDefault<Fx>>;
 
 /// `factKey` (src/store.ts:47) for a head that may not be a record yet.
 ///
@@ -5548,7 +5548,7 @@ pub fn fact_key(h: &Heap, rel: Sym, persp: Sym, args: &[Term]) -> String {
 }
 
 /// `h.canon_term(resolve(t, s))`, written without building the term.
-pub(crate) fn canon_under(h: &Heap, t: Term, s: &Subst, out: &mut String) {
+pub fn canon_under(h: &Heap, t: Term, s: &Subst, out: &mut String) {
     let t = crate::term::walk(h, t, s);
     match t.kind() {
         TermK::Func(i) => {
@@ -5566,7 +5566,7 @@ pub(crate) fn canon_under(h: &Heap, t: Term, s: &Subst, out: &mut String) {
     }
 }
 
-pub(crate) fn write_arg_list(h: &Heap, args: &[Term], out: &mut String) {
+pub fn write_arg_list(h: &Heap, args: &[Term], out: &mut String) {
     for (i, a) in args.iter().enumerate() {
         if i > 0 {
             out.push(',');
@@ -5601,7 +5601,7 @@ fn write_args(h: &Heap, args: &[Term], out: &mut String) {
 /// order is JavaScript's UTF-16 order whenever the differing bytes are ASCII;
 /// otherwise the two differing characters are compared by their UTF-16
 /// encodings, which is exact because everything before them is equal.
-pub(crate) fn cmp_args_rendered(h: &Heap, a: &[Term], b: &[Term]) -> Ordering {
+pub fn cmp_args_rendered(h: &Heap, a: &[Term], b: &[Term]) -> Ordering {
     let mut x = Render::new(h, a);
     let mut y = Render::new(h, b);
     loop {
@@ -5827,7 +5827,7 @@ fn args_sortkey(h: &Heap, args: &[Term]) -> u64 {
 
 /// A goal literal's key with its free variables left as they stand
 /// (`resolvedLitKey`, src/engine.ts:240).
-pub(crate) fn resolved_lit_key(
+pub fn resolved_lit_key(
     h: &mut Heap,
     rel: Sym,
     persp: Term,
@@ -5854,7 +5854,7 @@ pub(crate) fn resolved_lit_key(
 }
 
 /// A projection tuple as `canonical_state` spells it: `(a,b)`.
-pub(crate) fn tuple_text(h: &Heap, ts: &[Term]) -> String {
+pub fn tuple_text(h: &Heap, ts: &[Term]) -> String {
     let mut o = String::from("(");
     for (i, t) in ts.iter().enumerate() {
         if i > 0 {

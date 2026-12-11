@@ -35,7 +35,7 @@ pub struct World {
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
 /// the negation, from its assumed rows (`wfs_name`), which the driver feeds each round.
 #[derive(Default)]
-pub(crate) struct Wfs {
+pub struct Wfs {
     /// Each by its arity.
     pub negated: BTreeMap<String, usize>,
     /// The relations rules conclude.
@@ -45,7 +45,7 @@ pub(crate) struct Wfs {
 }
 
 /// A declared function (its key and value places) or tree (parent, child): a promise the evaluation must keep.
-pub(crate) struct Promise {
+pub struct Promise {
     pub rel: String,
     pub key: Vec<usize>,
     pub to: Vec<usize>,
@@ -55,8 +55,8 @@ pub(crate) struct Promise {
 /// a file of the world was refused and left out: `rofl load` exits 2 for it
 pub static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// `rofl load`: a file refused stops the load, exit 2, as its door says
-pub(crate) static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-pub(crate) static PROMISES: crate::mesh::Slot<Vec<Promise>> = crate::mesh::Slot::new();
+pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static PROMISES: crate::mesh::Slot<Vec<Promise>> = crate::mesh::Slot::new();
 
 /// THE PROMISES BROKEN, as the current engine words the first (`crate::structure`): a function's key with two values,
 /// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
@@ -175,7 +175,7 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
     None
 }
 
-pub(crate) fn wfs_name(rel: &str) -> String {
+pub fn wfs_name(rel: &str) -> String {
     rel.replacen('[', "$wfs[", 1)
 }
 
@@ -269,7 +269,7 @@ impl Conv<'_> {
 /// Whether the old engine's session must hold the base facts too: a question walks it (why, whynot, explain, a
 /// world that asks the outside). Else the column form's rows are read straight into rows and the session holds
 /// only what is written as text: the world is never held twice while it is read.
-pub(crate) static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A text of the column form (`rofl_parse::COLUMNS`) read into rows by relation, and what of it is text (its
 /// comments and lines of clauses) for the session.
@@ -479,7 +479,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
 
 /// A world of a session loaded and not evaluated: its rules and base facts as mesh evaluates them. `by` holds the
 /// rows read in column form, `again` the requests to evaluate again it says in the kernel's book.
-pub(crate) fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
+pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usize), Vec<Val>>, again: Vec<[crate::term::Term; 2]>, tick: Option<bool>) -> Result<World, String> {
     if let Some(m) = s.eval.judged_refusal() {
         return Err(m);
     }

@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 macro_rules! words { () => { r"[a-z][\w-]*(?: [a-z][\w-]*){0,2}" }; }
 /// What may stand in a hole of a sentence: a noun phrase, a variable, a string, a number, an atom in backticks; `TERM` adds a call.
 macro_rules! ask_term { () => { concat!(r"[Aa]n? ", words!(), r"(?: [A-Z][A-Za-z0-9]*)?|some ", words!(), r#"|something|it|[A-Z][A-Za-z0-9]*|"[^"]*"|-?\d+|`[^`]+`"#) }; }
-pub(crate) const TERM: &str = concat!("(?:", ask_term!(), r#"|\$?[a-z_]\w*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"#, ")");
+pub const TERM: &str = concat!("(?:", ask_term!(), r#"|\$?[a-z_]\w*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"#, ")");
 const TAKES: &str = r#"\((?:[^()"`]|"[^"]*"|`[^`]*`)*\)|TERM"#;
 /// A pattern with `TERM` and `TAKES` in it, compiled once.
 fn tm(p: &str) -> &'static Regex {
@@ -39,15 +39,15 @@ fn be(t: &str) -> Option<Vec<String>> {
 pub const LATTICE_WORD: [(&str, &str); 12] = [("least", "min"), ("greatest", "max"), ("disjunction", "or"), ("conjunction", "and"), ("union", "union"), ("hull", "hull"),
     ("bitwise or", "bitor"), ("sum", "sum"), ("count", "count"), ("median", "median"), ("quantile", "quantile"), ("rank", "rank")];
 const NAME: &str = "(?:_|[A-Z][A-Za-z0-9_]*)";
-pub(crate) const TREE_DECL: &str = r"^Each child of `(\w+)` has one parent and no node is its own ancestor(?:, and `(\w+)` holds of each node and every ancestor of it)?\.$";
+pub const TREE_DECL: &str = r"^Each child of `(\w+)` has one parent and no node is its own ancestor(?:, and `(\w+)` holds of each node and every ancestor of it)?\.$";
 const NEAREST_DECL: &str = r"^`(\w+)`(?: in the `(\$?\w+)`)? of ([A-Z]\w*) and ([A-Z]\w*) holds where [A-Z]\w* is the nearest ancestor of [A-Z]\w* along `(\w+)`(?: in the `(\$?\w+)`)? that `(\w+)`(?: in the `(\$?\w+)`)? holds of\.$";
 const GRAPH_DECL: &str = r"^`(\w+)` holds of each node and every node a path of `(\w+)` leads to\.$";
 const VIEW_DECL: &str = r"^`(\w+)`(?: of (.+?))? is read through its rules and never stored\.$";
 const ALIAS_DECL: &str = r#"^(?:<a id="\w+"><\/a>)?`(\w+)`(?: of (.+?))? is another name for `(\w+)`(?: of (.+?))?\.$"#;
-pub(crate) const TAG_DECL: &str = r"^Each `(\w+)` fact(?: of (.+?))? carries an? (tropical|viterbi|trust|counting) tag (_|[A-Z][A-Za-z0-9_]*)\.$";
+pub const TAG_DECL: &str = r"^Each `(\w+)` fact(?: of (.+?))? carries an? (tropical|viterbi|trust|counting) tag (_|[A-Z][A-Za-z0-9_]*)\.$";
 
 // ------------------------------------------------------------------ helpers
-pub(crate) fn lower1(s: &str) -> String {
+pub fn lower1(s: &str) -> String {
     let mut c = s.chars();
     match c.next() { Some(f) => f.to_lowercase().collect::<String>() + c.as_str(), None => String::new() }
 }
@@ -62,7 +62,7 @@ fn art(n: &str) -> &'static str { if rx::test("^[aeiou]", n) { "an" } else { "a"
 fn cap_art(n: &str) -> String { rx::sub("^a", art(n), false, "A") }
 
 /// A noun's plural, `thing` -> `things`, `person` -> `people`: the head word, the one before `of` if there is one.
-pub(crate) fn plural(n: &str) -> String {
+pub fn plural(n: &str) -> String {
     let mut w: Vec<String> = n.split(' ').map(str::to_string).collect();
     let of = w.iter().position(|x| x == "of");
     let i = match of { Some(k) if k > 0 => k - 1, _ => w.len() - 1 };
@@ -96,7 +96,7 @@ fn js_num(s: &str) -> String {
     match e.split_once('e') { Some((m, x)) if !x.starts_with('-') => format!("{m}e+{x}"), _ => e }
 }
 
-pub(crate) fn split_top(text: &str) -> Vec<String> {
+pub fn split_top(text: &str) -> Vec<String> {
     let (mut out, mut depth, mut q, mut cur) = (Vec::new(), 0i32, None::<char>, String::new());
     for c in text.chars() {
         if let Some(qc) = q { cur.push(c); if c == qc { q = None; } continue; }
@@ -138,7 +138,7 @@ fn closer(text: &str, at: usize) -> Option<usize> {
 pub fn clean(s: &str) -> String { rx::sub(r#"<a id="[^"]+"><\/a>"#, &rx::replace(r"\[([^\][\n]+)\]\([^)\n]*\)", s, true, |c| c[1].to_string()), true, "") }
 
 /// A sentence's relation named from its words, `A call C is unawaited` -> `unawaited`.
-pub(crate) fn slug(head: &str) -> String {
+pub fn slug(head: &str) -> String {
     let s = rx::sub(concat!(r"\b(?:[Aa]n?|[Tt]he) ", words!(), r" [A-Z][A-Za-z0-9]*\b"), head, true, " ");
     let s = rx::sub(r#"`[^`]*`|"[^"]*"|\b[A-Z][A-Za-z0-9]*\b"#, &s, true, " ").to_lowercase();
     let s = rx::sub(r"\b(a|an|the|is|are)\b", &s, true, " ");
@@ -441,13 +441,13 @@ fn canon(c: &Clause) -> String {
 
 // ------------------------------------------------------------- the reader
 #[derive(Clone, Debug)]
-pub(crate) struct Reading { t: T, pub said: String, pub lit: String, holes: Vec<(String, String)>, odd: Option<(String, String)>, note: Option<String> }
+pub struct Reading { t: T, pub said: String, pub lit: String, holes: Vec<(String, String)>, odd: Option<(String, String)>, note: Option<String> }
 #[derive(Clone, Debug)]
 struct Cand { s: String, np: Option<String>, past: bool }
 /// An English asking line, as what it asks; `rules` when it says more than one sentence.
 /// `count`: How many, the blank it counts. `blank`: a why with a blank in it. `also`: a second line the same English asks.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Question { pub kind: String, pub line: String, pub lit: String, pub noun: Option<String>, pub yesno: bool, pub count: Option<String>, pub note: Option<String>,
+pub struct Question { pub kind: String, pub line: String, pub lit: String, pub noun: Option<String>, pub yesno: bool, pub count: Option<String>, pub note: Option<String>,
     pub blank: Option<Blank>, pub rules: Option<Vec<String>>, pub phrase: Option<String>, pub also: Vec<(String, String)> }
 
 pub struct R {
@@ -2510,7 +2510,7 @@ fn far(x: &str, y: &str) -> usize {
 
 /// A why with a blank in it, which the host answers with the names that fill it.
 #[derive(Clone, Debug)]
-pub(crate) struct Blank { pub lit: String, pub v: String, said: String, why: String, raw: String, pat: String }
+pub struct Blank { pub lit: String, pub v: String, said: String, why: String, raw: String, pat: String }
 impl Blank {
     pub fn say(&self, names: &[String]) -> String {
         if names.is_empty() { return format!("{} \"{}\" has no answer, so there is nothing to explain", self.why, self.said); }

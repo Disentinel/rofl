@@ -38,7 +38,7 @@ unsafe impl Pod for u8 {}
 unsafe impl Pod for u32 {}
 unsafe impl Pod for u64 {}
 
-pub(crate) enum Arena<T: Pod> {
+pub enum Arena<T: Pod> {
     Heap(Vec<T>),
     Mapped { map: Rc<Region>, off: usize, len: usize },
     /// a mapped arena copied into the heap to be written, and what it was made from in volume files: what an overlay
@@ -58,7 +58,7 @@ pub struct Span {
 
 /// Memory an arena lies in that is not the heap's: a volume mapped, or one span of a base volume mapped privately
 /// with the bytes an overlay wrote after it and over it (`VolR` reading a reference). Read-only.
-pub(crate) struct Region {
+pub struct Region {
     ptr: *const u8,
     len: usize,
     hold: Hold,
@@ -235,7 +235,7 @@ fn compose(s: &Span, sz: usize) -> Option<Vec<u8>> {
 }
 
 /// What a volume is written from: values, and, when they were copied from a mapped volume, where.
-pub(crate) trait Src<T: Pod> {
+pub trait Src<T: Pod> {
     fn vals(&self) -> &[T];
     fn copied(&self) -> Option<Span> {
         None
@@ -328,7 +328,7 @@ impl<T: Pod> Deref for Arena<T> {
 impl<T: Pod> Arena<T> {
     /// The vector to write to; a mapped arena is copied into the heap first.
     #[inline]
-    pub(crate) fn to_mut(&mut self) -> &mut Vec<T> {
+    pub fn to_mut(&mut self) -> &mut Vec<T> {
         if let Arena::Mapped { .. } = self {
             let v = self.to_vec();
             crate::engine::meter::walk("mapped_copied", std::mem::size_of_val(v.as_slice()));
@@ -343,7 +343,7 @@ impl<T: Pod> Arena<T> {
         }
     }
     /// Where this arena's values lie in a volume file, or were copied from.
-    pub(crate) fn origin(&self) -> Option<Span> {
+    pub fn origin(&self) -> Option<Span> {
         match self {
             Arena::Mapped { .. } => span_of(bytes_of(self)),
             Arena::Copied { from, .. } => Some(from.clone()),
@@ -370,7 +370,7 @@ impl<T: Pod> Arena<T> {
             Arena::Mapped { .. } => 0,
         }
     }
-    pub(crate) fn is_mapped(&self) -> bool {
+    pub fn is_mapped(&self) -> bool {
         matches!(self, Arena::Mapped { .. })
     }
     /// `len` values of T at byte `off` of `map`, or None when they do not lie in it aligned.
@@ -417,7 +417,7 @@ pub fn table<T: Pod + PartialEq>(cap: usize, free: T, entries: impl IntoIterator
 }
 
 /// The bytes of values, as written to a file.
-pub(crate) fn bytes_of<T: Pod>(a: &[T]) -> &[u8] {
+pub fn bytes_of<T: Pod>(a: &[T]) -> &[u8] {
     // SAFETY: T is Pod, so its bytes are initialized and padding-free.
     unsafe { std::slice::from_raw_parts(a.as_ptr() as *const u8, std::mem::size_of_val(a)) }
 }
@@ -482,7 +482,7 @@ impl Sum {
 
 /// A volume as it is written: numbers in sequence, each arena at an eight-byte boundary after its length, streamed
 /// to the file, and last the sum of every byte before it.
-pub(crate) struct VolW {
+pub struct VolW {
     out: std::io::BufWriter<std::fs::File>,
     at: usize,
     /// the bytes up to here are on disk
@@ -557,7 +557,7 @@ impl VolW {
         self.arena_parts(a, &[]);
     }
     /// One arena of `first` and the parts after it, as their concatenation is written.
-    pub(crate) fn arena_parts<T: Pod>(&mut self, first: &(impl Src<T> + ?Sized), rest: &[&[T]]) {
+    pub fn arena_parts<T: Pod>(&mut self, first: &(impl Src<T> + ?Sized), rest: &[&[T]]) {
         if !self.layered(first, rest, &[]) {
             let mut parts = vec![first.vals()];
             parts.extend_from_slice(rest);
@@ -565,11 +565,11 @@ impl VolW {
         }
     }
     /// Whether `a` was made from the volumes this one is kept over.
-    pub(crate) fn in_base<T: Pod>(&self, a: &(impl Src<T> + ?Sized)) -> bool {
+    pub fn in_base<T: Pod>(&self, a: &(impl Src<T> + ?Sized)) -> bool {
         self.made_of(a).is_some()
     }
     /// Whether this volume is an overlay over a base.
-    pub(crate) fn is_over(&self) -> bool {
+    pub fn is_over(&self) -> bool {
         !self.chain.is_empty()
     }
     fn inline<T: Pod>(&mut self, parts: &[&[T]]) {
@@ -677,7 +677,7 @@ impl VolW {
     }
     /// `base` with the values of `put` (ascending) written over it, then `tail`: a table or a column as the values
     /// put in it leave it.
-    pub(crate) fn arena_placed<T: Pod>(&mut self, base: &(impl Src<T> + ?Sized), put: &[(usize, T)], tail: &[T]) {
+    pub fn arena_placed<T: Pod>(&mut self, base: &(impl Src<T> + ?Sized), put: &[(usize, T)], tail: &[T]) {
         if self.layered(base, &[tail], put) {
             return;
         }
@@ -766,7 +766,7 @@ fn splice(old: &[u8], new: &[u8], sz: usize) -> Option<(Vec<u64>, Vec<u8>)> {
 
 /// A volume as it is read, in the order it was written, up to the sum that ends it. Every read is checked against
 /// that end.
-pub(crate) struct VolR {
+pub struct VolR {
     map: Rc<Region>,
     i: usize,
     end: usize,
@@ -779,7 +779,7 @@ pub(crate) struct VolR {
 }
 
 /// A volume an overlay is kept over, mapped, and its file, which a stitched span maps again.
-pub(crate) struct Base {
+pub struct Base {
     pub region: Rc<Region>,
     #[allow(dead_code)]
     file: std::fs::File,
@@ -787,14 +787,14 @@ pub(crate) struct Base {
 }
 
 /// The volume at `path`, mapped: what an overlay over it is read with.
-pub(crate) fn map_base(path: &str) -> std::io::Result<Rc<Base>> {
+pub fn map_base(path: &str) -> std::io::Result<Rc<Base>> {
     let region = map_file(path)?;
     let id = file_id(&region).ok_or_else(|| std::io::Error::other("not a volume"))?;
     Ok(Rc::new(Base { region, file: std::fs::File::open(path)?, id }))
 }
 
 /// What names a volume file: the sum that ends it.
-pub(crate) fn file_id(b: &[u8]) -> Option<u64> {
+pub fn file_id(b: &[u8]) -> Option<u64> {
     Some(u64::from_le_bytes(b.get(b.len().checked_sub(8)?..)?.try_into().ok()?))
 }
 
@@ -804,7 +804,7 @@ impl VolR {
         VolR { map, i: from, end, chain: Vec::new(), vouched: 0, summed: false }
     }
     /// An overlay's reader: what it names read from `chain`.
-    pub(crate) fn with_chain(mut self, chain: Vec<Rc<Base>>) -> VolR {
+    pub fn with_chain(mut self, chain: Vec<Rc<Base>>) -> VolR {
         self.chain = chain;
         self
     }
@@ -821,11 +821,11 @@ impl VolR {
     pub fn id(&self) -> u64 {
         file_id(&self.map).unwrap_or(0)
     }
-    pub(crate) fn at_end(&self) -> bool {
+    pub fn at_end(&self) -> bool {
         self.i == self.end
     }
     /// Whether the sum that ends the volume is the sum of the bytes before it: a read of the whole file.
-    pub(crate) fn sum_holds(&self) -> bool {
+    pub fn sum_holds(&self) -> bool {
         let Some(kept) = self.map.get(self.end..) else { return false };
         let mut s = Sum::default();
         s.add(&self.map[..self.end]);
@@ -851,13 +851,13 @@ impl VolR {
         self.arena_checked(|_| true)
     }
     /// An arena and how many of its leading bytes are its volume's, unchanged: what that volume's sum vouches for.
-    pub(crate) fn arena_vouched<T: Pod>(&mut self) -> Result<(Arena<T>, usize), String> {
+    pub fn arena_vouched<T: Pod>(&mut self) -> Result<(Arena<T>, usize), String> {
         let a = self.arena()?;
         let v = if self.summed { std::mem::size_of_val::<[T]>(&a) } else { self.vouched };
         Ok((a, v))
     }
     /// An arena of T, after `ok` approved its words: for a T not every bit pattern of which is a value.
-    pub(crate) fn arena_checked<T: Pod>(&mut self, ok: impl Fn(&[u32]) -> bool) -> Result<Arena<T>, String> {
+    pub fn arena_checked<T: Pod>(&mut self, ok: impl Fn(&[u32]) -> bool) -> Result<Arena<T>, String> {
         self.vouched = 0;
         let len = self.u64()?;
         // of an arena made from other volumes only the values the deltas write are checked: the span is its volume's
@@ -1047,7 +1047,7 @@ pub fn spill<T: Pod>(v: &[T]) -> Option<Arena<T>> {
 }
 
 
-pub(crate) fn map_file(path: &str) -> std::io::Result<Rc<Region>> {
+pub fn map_file(path: &str) -> std::io::Result<Rc<Region>> {
     let f = std::fs::File::open(path)?;
     // SAFETY: the volume is written whole before it is opened and never written again (`volume::keep`).
     let m = unsafe { memmap2::Mmap::map(&f)? };

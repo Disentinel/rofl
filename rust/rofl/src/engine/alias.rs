@@ -156,7 +156,7 @@ impl Eval {
 
     /// THE ROWS OF AN ALIAS THAT MATCH A QUESTION's constants, in the book given or in every one: the source asked with the
     /// constants where the alias's columns are, each row it makes once. None where `rel` is no alias read from its source.
-    pub(crate) fn alias_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Vec<Term>)>> {
+    pub fn alias_query(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Option<Vec<(Sym, Vec<Term>)>> {
         let v = self.store.alias_view(rel)?.clone();
         let (mut pos, mut vals) = (Vec::new(), Vec::new());
         for (j, p) in v.pat.iter().enumerate() {

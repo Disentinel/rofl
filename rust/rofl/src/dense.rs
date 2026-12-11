@@ -10,7 +10,7 @@ use crate::reflect::{BodyElem, Clause, Lit, Temporal};
 use crate::term::{Heap, Term, TermK};
 
 #[derive(Debug)]
-pub(crate) struct DenseError(pub String);
+pub struct DenseError(pub String);
 
 struct Tok {
     t: u8, // b'i' ident, b'n' int, b's' str, or the punctuation byte
@@ -207,12 +207,12 @@ impl P<'_> {
     }
 }
 
-pub(crate) struct DenseRow {
+pub struct DenseRow {
     pub rel: String,
     pub args: Vec<Term>,
 }
 
-pub(crate) fn dense_facts(h: &mut Heap, src: &str) -> Result<Vec<DenseRow>, DenseError> {
+pub fn dense_facts(h: &mut Heap, src: &str) -> Result<Vec<DenseRow>, DenseError> {
     let mut p = P {
         t: tokens(src)?,
         p: 0,
@@ -302,7 +302,7 @@ fn dense_elem(h: &mut Heap, t: Term) -> Result<BodyElem, DenseError> {
 
 /// `denseClauses` (src/dense.ts): an `r/3` row is a rule, everything else a
 /// fact, and a fact's arguments go through the same decoding as a rule's.
-pub(crate) fn dense_clauses(h: &mut Heap, src: &str) -> Result<Vec<Clause>, DenseError> {
+pub fn dense_clauses(h: &mut Heap, src: &str) -> Result<Vec<Clause>, DenseError> {
     let rows = dense_facts(h, src)?;
     let mut out = Vec::new();
     for row in rows {

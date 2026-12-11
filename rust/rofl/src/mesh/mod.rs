@@ -61,7 +61,7 @@ pub static HANDED_WHY: std::sync::Mutex<Vec<((String, bool), (String, bool))>> =
 pub static HANDED_KEYS: std::sync::Mutex<Option<std::collections::BTreeSet<String>>> = std::sync::Mutex::new(None);
 /// The questions asked of a world handed that mesh answered from its rows: the question, its answer and where its
 /// values are placed.
-pub(crate) type Told = (String, crate::session::Answer, Vec<(String, Vec<String>)>);
+pub type Told = (String, crate::session::Answer, Vec<(String, Vec<String>)>);
 pub static HANDED_ASK: std::sync::Mutex<Vec<Told>> = std::sync::Mutex::new(Vec::new());
 /// The rows of the world handed, for the caller to keep (image.rs).
 /// The excises asked of a world handed, taken by delta where mesh's witnesses say what goes: the fact, and the
@@ -71,14 +71,14 @@ pub static HANDED_EXCISE: std::sync::Mutex<Vec<Excised>> = std::sync::Mutex::new
 pub static HANDED_ROWS: std::sync::Mutex<Option<image::Image>> = std::sync::Mutex::new(None);
 /// The relations a world's asks reach (by name, no book), where it asks: the session's cone.
 /// A tick a session reached: the facts the tick before staged and the cells and holes it carried, read as files.
-pub(crate) struct Staged {
+pub struct Staged {
     pub staged: Vec<u8>,
     pub carried: Vec<u8>,
     pub at: u32,
 }
 /// the last tick a held world handed on to in this process, for a session to go on from
 static HANDED_TICK: std::sync::Mutex<Option<Staged>> = std::sync::Mutex::new(None);
-pub(crate) static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
+pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
@@ -579,7 +579,7 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
 
 /// THE KERNEL'S POLICY (safety.rofl) evaluated on mesh: the policy's store, its rules prepared, evaluated as a world
 /// of its own inside the one being loaded, and handed back holding what it derives.
-pub(crate) fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
+pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
     // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
     let hold = true;
@@ -707,7 +707,7 @@ pub static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(No
 
 /// The kernel's policy evaluated again on mesh and profiled: its profile's facts, the relations of its own book
 /// censused under the book `safety` (engine/cost.rs, `kernel_profile_text`).
-pub(crate) fn policy_profile(e: crate::engine::Eval) -> (crate::engine::Eval, String) {
+pub fn policy_profile(e: crate::engine::Eval) -> (crate::engine::Eval, String) {
     let _one = alone();
     let (s, text) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);

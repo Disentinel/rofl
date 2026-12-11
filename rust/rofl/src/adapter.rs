@@ -35,7 +35,7 @@ use crate::session::Session;
 use crate::term::{Term, TermK};
 
 /// The wants of one capability an evaluation sends when its book declares no `max_wants(Cap, N)`.
-pub(crate) const MAX_WANTS: i64 = 1000;
+pub const MAX_WANTS: i64 = 1000;
 
 /// One batch: the capability, its adapter, the program, the wants by key text.
 #[cfg_attr(not(feature = "sql"), allow(dead_code))]

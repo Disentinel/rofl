@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap};
 use super::{ERule, Temporal};
 
 #[derive(Default, Clone)]
-pub(crate) struct Books {
+pub struct Books {
     node: HashMap<(Sym, Sym), Sym>,
     nodes: HashMap<Sym, Vec<Sym>>,
     rel_of: HashMap<Sym, Sym>,

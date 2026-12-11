@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 
 #[derive(Clone, Debug)]
-pub(crate) struct OMap<V> { idx: HashMap<String, usize>, items: Vec<(String, V)> }
+pub struct OMap<V> { idx: HashMap<String, usize>, items: Vec<(String, V)> }
 
 impl<V> Default for OMap<V> { fn default() -> Self { OMap { idx: HashMap::new(), items: Vec::new() } } }
 

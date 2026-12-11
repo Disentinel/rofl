@@ -55,7 +55,7 @@ use crate::rofl_parse::{self, Book, Tense};
 use crate::store::{F_BASE, F_FROZEN, F_TICK};
 use crate::term::{Heap, Sym, Term, TermK};
 
-pub(crate) const KERNEL_CLAIM: &str = "$kernel_authority";
+pub const KERNEL_CLAIM: &str = "$kernel_authority";
 
 /// `LoadResult` (src/api.ts). A refusal is a LIST of diagnostics, not one
 /// message: a program with three bad clauses should hear about all three.
@@ -87,7 +87,7 @@ pub struct Loaded {
 /// different from a book that is `main` — and `reflect::Clause` is what the
 /// engine runs. Collapsing them would put the parser inside the evaluator's
 /// type and make a syntax change an evaluator change.
-pub(crate) fn to_clause(h: &mut Heap, v: &Vocab, c: &rofl_parse::Clause) -> Result<Clause, String> {
+pub fn to_clause(h: &mut Heap, v: &Vocab, c: &rofl_parse::Clause) -> Result<Clause, String> {
     if c.lattice.is_some() {
         return Err(format!("{} is a lattice declaration, not a clause", rofl_parse::decl_text(h, c)));
     }
@@ -129,7 +129,7 @@ fn to_body(h: &mut Heap, v: &Vocab, es: &[rofl_parse::Elem]) -> Result<Vec<BodyE
 }
 
 /// A term as the program means it: every ground set its canonical value.
-pub(crate) fn canon_sets(h: &mut Heap, v: &Vocab, t: Term) -> Term {
+pub fn canon_sets(h: &mut Heap, v: &Vocab, t: Term) -> Term {
     crate::cell::canon_set_literals(h, v, &mut Default::default(), t)
 }
 
@@ -423,7 +423,7 @@ fn body_open_set(h: &Heap, v: &Vocab, body: &[BodyElem]) -> Option<Term> {
 
 /// A question or a request is one literal and no place the kernel builds a
 /// set: a set in it with a variable is refused wherever it stands.
-pub(crate) fn check_query_sets(h: &Heap, v: &Vocab, args: &[Term]) -> Result<(), String> {
+pub fn check_query_sets(h: &Heap, v: &Vocab, args: &[Term]) -> Result<(), String> {
     match args.iter().find_map(|a| crate::cell::open_set(h, v, *a)) {
         Some(t) if !brk!("set_pattern_admitted" => true; false) => Err(set_pattern_reason(&h.canon(t))),
         _ => Ok(()),
@@ -431,11 +431,11 @@ pub(crate) fn check_query_sets(h: &Heap, v: &Vocab, args: &[Term]) -> Result<(),
 }
 
 /// The refusal of a set written with a variable, in both engines' words.
-pub(crate) fn set_pattern_message(h: &Heap, what: &str, t: Term) -> String {
+pub fn set_pattern_message(h: &Heap, what: &str, t: Term) -> String {
     format!("rule {what}: {}", set_pattern_reason(&h.canon(t)))
 }
 
-pub(crate) fn set_pattern_reason(set: &str) -> String {
+pub fn set_pattern_reason(set: &str) -> String {
     format!(
         "{set} is a set written with a variable, so which spelling it has depends on what the variable is bound to, \
          and it would match or be stored only in the order it is written: a set with a variable stands only as a join \
@@ -1101,7 +1101,7 @@ fn bootstrap_rows() -> usize {
 
 /// `Rofl.load` (src/api.ts:268). Parse, check the kernel claim, admit every
 /// clause, and evaluate — or restore the store and return every diagnostic.
-pub(crate) fn load_program(e: &mut Eval, text: &str, who: Option<&str>) -> Loaded {
+pub fn load_program(e: &mut Eval, text: &str, who: Option<&str>) -> Loaded {
     // A LARGE TEXT IS READ A PIECE AT A TIME: the parser holds four bytes a character and forty a token, ten times
     // the text, so a pack is cut between clauses and each piece parsed and checked before the next. A piece the
     // parser refuses is refused as the whole text is, with the whole text's line.

@@ -29,7 +29,7 @@ pub struct Kept {
 /// The volumes a world was opened from: the whole one first, then the overlays kept over it in order, the one it was
 /// opened from last. Held mapped while the world may be kept over them.
 #[derive(Clone, Default)]
-pub(crate) struct Chain {
+pub struct Chain {
     pub files: Vec<Kept>,
     held: Vec<std::sync::Arc<Region>>,
 }
@@ -38,7 +38,7 @@ fn build_id() -> String {
     format!("{} {} {:x}", env!("CARGO_PKG_VERSION"), crate::kernel::KERNEL_HASH, 0x0102_0304u32)
 }
 
-pub(crate) type Staged = Vec<crate::engine::StagedAlts>;
+pub type Staged = Vec<crate::engine::StagedAlts>;
 
 /// The world `e` evaluated, frozen, what its evaluation staged and where a step wall cut it, as a volume at
 /// `path` with `note`; its size. With a `bound` the file never grows past it: the volume fails instead
@@ -53,7 +53,7 @@ pub fn keep(path: &str, e: &mut Eval, note: &str, bound: Option<usize>) -> std::
 
 /// `keep` as an overlay over `chain`, the volumes the world was opened from: every arena made from them is named
 /// there with what changed in it since, not written. Read back while they are where they were.
-pub(crate) fn keep_over(path: &str, e: &mut Eval, note: &str, bound: Option<usize>, chain: &[Kept]) -> std::io::Result<usize> {
+pub fn keep_over(path: &str, e: &mut Eval, note: &str, bound: Option<usize>, chain: &[Kept]) -> std::io::Result<usize> {
     let mut w = VolW::over(path, bound, chain.iter().map(|k| k.id).collect())?;
     w.bytes(OVER);
     w.text(&build_id());
