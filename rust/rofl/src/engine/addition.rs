@@ -429,12 +429,17 @@ impl Eval {
     /// Add to an evaluated world the base facts `added` (already in the store) and the rules `new_rules` (already
     /// prepared), and bring it to the state a fresh evaluation would hold. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
-        // (on mesh the world is evaluated again; what refuses the addition still refuses it, and says so)
+        // (on mesh the world is evaluated again, by delta from what mesh kept of it; what refuses the addition still
+        // refuses it, and says so)
         #[cfg(not(feature = "old_engine"))]
-        return Err(match self.check_wants() {
-            Err(h) => crate::describe(&h),
-            Ok(_) => crate::engine::OLD_ENGINE_ABSENT.into(),
-        });
+        {
+            let _ = (added, new_rules, called);
+            if let Err(h) = self.check_wants() {
+                self.store.dirty = true;
+                return Err(crate::describe(&h));
+            }
+            return self.mesh_change();
+        }
         let fresh: HashSet<Sym> = new_rules.iter().copied().collect();
         let added = &self.kernel_declared(added, &fresh);
         let mut from: HashSet<Sym> = added.iter().map(|f| self.store.rec(*f).rel).collect();
@@ -478,6 +483,24 @@ impl Eval {
         Ok(d)
     }
 
+    /// ON MESH, A CHANGE THE STORE ALREADY HOLDS: the world evaluated again, taken on by delta from what mesh kept of
+    /// its last evaluation. `Err(why)` where mesh evaluated it whole instead (the world is settled all the same), or
+    /// refused it (the world is left dirty, and evaluating it says the refusal again).
+    #[cfg(not(feature = "old_engine"))]
+    fn mesh_change(&mut self) -> Result<AddDelta, String> {
+        let unkept = self.mesh_kept.as_ref().err().copied();
+        self.store.dirty = true;
+        if let Err(h) = self.run() {
+            self.store.dirty = true;
+            return Err(crate::describe(&h));
+        }
+        match self.mesh_taken.take() {
+            Some(Ok(_)) => Ok(AddDelta::default()),
+            Some(Err(why)) => Err(why),
+            None => Err(format!("mesh kept no state of the world to take the change on from: {}", unkept.unwrap_or("none was asked"))),
+        }
+    }
+
     /// `added`, and the kernel's `edb(shrug)` and `edb(unknown)` where a rule added is the first to read either: a
     /// pass declares them so (`shrug_reset`), and what reads `edb` reads the row as a fact come.
     fn kernel_declared(&mut self, added: &[FactId], fresh: &HashSet<Sym>) -> Vec<FactId> {
@@ -510,7 +533,18 @@ impl Eval {
     /// the change does not reach. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn retract_set(&mut self, facts: &[FactId], doomed: &[FactId]) -> Result<AddDelta, String> {
         #[cfg(not(feature = "old_engine"))]
-        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
+        {
+            if facts.is_empty() {
+                return Ok(AddDelta::default());
+            }
+            if facts.iter().any(|f| !self.store.alive(*f) || !self.store.rec(*f).base()) {
+                return Err("not a base fact".into());
+            }
+            let mut all: Vec<FactId> = facts.to_vec();
+            all.extend(doomed.iter().copied().filter(|g| !facts.contains(g)));
+            self.store.remove_many(&all);
+            return self.mesh_change();
+        }
         if facts.is_empty() {
             return Ok(AddDelta::default());
         }
@@ -587,7 +621,12 @@ impl Eval {
     /// `Err(reason)` leaves the store dirty, and the caller evaluates again.
     pub fn retract_rules(&mut self, gone: &[Sym], rows: &[FactId]) -> Result<AddDelta, String> {
         #[cfg(not(feature = "old_engine"))]
-        return Err(crate::engine::OLD_ENGINE_ABSENT.into());
+        {
+            let _ = gone;
+            self.store.remove_many(rows);
+            self.reprepare();
+            return self.mesh_change();
+        }
         let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| gone.contains(&r.id)).cloned().collect();
         let mut why = self.addition_refusals();
         if self.prov.no_witness {

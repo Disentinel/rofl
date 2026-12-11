@@ -848,7 +848,8 @@ impl Session {
 
     fn retract_set_delta_unjournaled(&mut self, ids: &[FactId]) -> Result<Result<crate::engine::AddDelta, String>, String> {
         let r = self.retract_set_inner(ids)?;
-        if r.is_err() {
+        // (on mesh a change not taken by delta was evaluated whole, or left the world dirty itself)
+        if r.is_err() && cfg!(feature = "old_engine") {
             self.eval.store.dirty = true;
         }
         Ok(r)
@@ -940,8 +941,10 @@ impl Session {
         if r.is_err() {
             if self.eval.store.alive(id) {
                 self.eval.store.remove_many(doomed);
+                self.eval.store.dirty = true;
+            } else if cfg!(feature = "old_engine") {
+                self.eval.store.dirty = true;
             }
-            self.eval.store.dirty = true;
         }
         Ok(r)
     }
@@ -966,7 +969,9 @@ impl Session {
                 Addition::Delta(d)
             }
             Err(why) => {
-                self.eval.store.dirty = true;
+                if cfg!(feature = "old_engine") {
+                    self.eval.store.dirty = true;
+                }
                 Addition::Full(why)
             }
         }

@@ -526,16 +526,34 @@ impl<'a> Why<'a> {
         }
         // in the order the cell lists them: height, then the projection, each key of a rank its own way
         let proj = |w: &Self, f: u64| w.row(f).map(|r| r[ag.group + ag.params..].to_vec()).unwrap_or_default();
+        // (members alike in all that, by their text and what their derivation read: where each sits among the
+        // workers, and the order a change brought them in, is no order)
+        let said: HashMap<(u64, usize), String> = members
+            .iter()
+            .map(|m| {
+                let mut t = me.show(m.2);
+                if let Some((mw, mr, mi)) = me.at.get(m.2) {
+                    let wt = me.sets[mw as usize][mr as usize].witnesses(mi as usize).get(m.3).map(|x| x.to_vec()).unwrap_or_default();
+                    if !wt.is_empty() && (wt[0] & 0xffff_ffff) < FOLDED {
+                        for p in Self::prems(&wt) {
+                            t.push('|');
+                            t.push_str(&me.show(p));
+                        }
+                    }
+                }
+                ((m.2, m.3), t)
+            })
+            .collect();
         members.sort_by(|a, b| {
             if ag.desc.is_empty() {
-                return (a.0, &a.1, ties.get(&(a.2, a.3)), a.3).cmp(&(b.0, &b.1, ties.get(&(b.2, b.3)), b.3));
+                return (a.0, &a.1, ties.get(&(a.2, a.3)), &said[&(a.2, a.3)], a.3).cmp(&(b.0, &b.1, ties.get(&(b.2, b.3)), &said[&(b.2, b.3)], b.3));
             }
             let (pa, pb) = (proj(me, a.2), proj(me, b.2));
             let keys = pa.iter().zip(&pb).enumerate().map(|(i, (&x, &y))| {
                 let c = term_key(x).cmp(&term_key(y));
                 if ag.desc.get(i) == Some(&true) { c.reverse() } else { c }
             });
-            a.0.cmp(&b.0).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(a.3.cmp(&b.3))
+            a.0.cmp(&b.0).then(keys.fold(std::cmp::Ordering::Equal, |o, c| o.then(c))).then(said[&(a.2, a.3)].cmp(&said[&(b.2, b.3)])).then(a.3.cmp(&b.3))
         });
         let mut vs = String::new();
         val::dict().show(v, &mut vs);
@@ -1793,7 +1811,13 @@ impl<'a> Why<'a> {
     /// the answer's derivations.
     fn wits(&self, f: u64) -> Vec<Vec<u64>> {
         let Some((w, rel, i)) = self.at.get(f) else { return Vec::new() };
-        let mut wits: Vec<Vec<u64>> = self.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+        let mut wits: Vec<Vec<u64>> = Vec::new();
+        // (the same derivation found twice is one: a change that took it out and found it again keeps both)
+        for wt in self.sets[w as usize][rel as usize].witnesses(i as usize) {
+            if !wits.iter().any(|x| x == wt) {
+                wits.push(wt.to_vec());
+            }
+        }
         if self.prog.rels[rel as usize].open && wits.iter().any(|wt| wt[0] & 0xffff_ffff == AXIOM) {
             let row = self.row(f).unwrap_or_default();
             let any = crate::mesh::eval::any();
