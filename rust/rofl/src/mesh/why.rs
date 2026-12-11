@@ -1408,7 +1408,19 @@ impl<'a> Why<'a> {
             s.push(')');
             me.line(depth + 1, &format!("#{} {s} h={h}", k + 1));
             if let Some((w, rel, i)) = me.at.get(f) {
-                let wit = me.sets[w as usize][rel as usize].witnesses(i as usize).first().map(|x| x.to_vec()).unwrap_or_default();
+                // (the member's lowest derivation, by what it reads: whichever came first is the world's history)
+                let wits: Vec<Vec<u64>> = me.sets[w as usize][rel as usize].witnesses(i as usize).into_iter().map(|x| x.to_vec()).collect();
+                let wit = match wits.iter().all(|wt| !wt.is_empty() && (wt[0] & 0xffff_ffff) < FOLDED) {
+                    true => {
+                        let keys: Vec<(u32, Vec<String>)> = wits.iter().map(|wt| {
+                            let m = me.member(wt);
+                            (m.0, m.1)
+                        }).collect();
+                        (0..wits.len()).min_by(|&a, &b| keys[a].cmp(&keys[b])).map(|k| wits[k].clone())
+                    }
+                    false => wits.into_iter().next(),
+                }
+                .unwrap_or_default();
                 if !wit.is_empty() && (wit[0] & 0xffff_ffff) < FOLDED {
                     call!(me, wp, Why::body(wp, 0, wit.to_vec(), depth + 2, all));
                 }
