@@ -982,6 +982,24 @@ engine's. The TypeScript engine took 12.4 s for the world and the five; the
 Rust release build 1.5 s for the world and the five in one `rofl load` run,
 and as much for each `rofl why` run alone, since each builds the world.
 
+### The side-effect question: which value reaches a call that changes the world
+
+`examples/vscode/side-effects.rofl` asks, over the JS model, which value may reach the first argument of each call that
+starts a process, changes the file system, listens on a port, makes a request or speaks on an IPC channel, through a
+package directly or through a function of the corpus that hands its parameter on. Its answer relations are
+`side_effect_value(Site, Family, Value)`, `side_effect_site(Site, Family)`, `side_effect_env(Value, Key)`,
+`side_effect_form(Site, Family, Form)` and `side_effect_count(Family, Sites, Valued)`. Two commands:
+
+```sh
+npm run scan -- path/to/src --out code.rofl
+rofl ask 'side_effect_value(S, Family, V)' @js examples/vscode/side-effects.rofl code.rofl
+```
+
+`rofl why` and `rofl whynot` take the same arguments for the reason of a row or of its absence;
+`examples/vscode/side-effects.rofl.md` (`npm run nb -- examples/vscode/side-effects.rofl.md`) asks it with the reasons
+over a small corpus. For N files on M GB there is one path, the command above: the world is evaluated whole, mesh spills
+to disk past the memory it may use and goes on slower, and a repeated question is answered from the kept world.
+
 ### The roles layer (w_l2_roles), which the model reads
 
 `domains/cs/software/code/lang/js/` is the next layer under the JS model: `roles.rofl` is one
