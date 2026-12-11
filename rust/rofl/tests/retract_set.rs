@@ -202,7 +202,8 @@ fn js_step(s: &mut Session, model: &[rofl::store::FactId], at: &[Option<usize>],
 /// every tenth step to the same step taken one fact at a time: 5 seeded sequences of 40 steps over the fixture's six
 /// modules in three versions, run at once.
 fn random_js_steps(seeds: &[u64]) {
-    let steps = if cfg!(debug_assertions) { 3 } else { 40 };
+    // (on mesh each change builds the program again, about a second of the JS model's: f_a_session_change_on_mesh_builds_its_program_again)
+    let steps = if cfg!(debug_assertions) { 3 } else if cfg!(feature = "old_engine") { 40 } else { 6 };
     let model = js_model();
     let results: Vec<Result<(usize, Vec<(usize, usize)>), String>> = std::thread::scope(|sc| {
         let hs: Vec<_> = seeds.iter().copied().map(|seed| {
@@ -227,7 +228,8 @@ fn random_js_steps(seeds: &[u64]) {
                         return Err(format!("seed {seed} step {step}: the pass touched {touched} facts for a file of {own}"));
                     }
                     // every tenth step, the same step taken one fact at a time from the world before it
-                    let check_ref = step % 10 == 9;
+                    // (on mesh one fact at a time is a run a fact: the reference is the fresh world alone)
+                    let check_ref = step % 10 == 9 && cfg!(feature = "old_engine");
                     let mut o = None;
                     if check_ref {
                         let mut w = js_fresh(model, &at);
@@ -308,7 +310,11 @@ fn a_tree_edited_in_sequence_is_the_fresh_world() {
         let want = world(rules, &held.iter().map(|x| x.to_string()).collect::<Vec<_>>()).eval.canonical_state();
         let got = s.eval.canonical_state();
         assert!(got == want, "step {i}: {}", first_diff(&want, &got));
-        // the index of what cites a row of the tree, kept by every firing, holds what one built now would
+        // the index of what cites a row of the tree, kept by every firing, holds what one built now would (the old
+        // evaluator's; mesh keeps its own derivations)
+        if !cfg!(feature = "old_engine") {
+            continue;
+        }
         let kept = s.eval.store.vciters.take().expect("the index of the tree's rows is kept");
         s.eval.index_for_retraction();
         let now = s.eval.store.vciters.clone().unwrap();

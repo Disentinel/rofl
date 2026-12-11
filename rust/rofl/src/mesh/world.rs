@@ -269,6 +269,8 @@ impl Conv<'_> {
 /// Whether the old engine's session must hold the base facts too: a question walks it (why, whynot, explain, a
 /// world that asks the outside). Else the column form's rows are read straight into rows and the session holds
 /// only what is written as text: the world is never held twice while it is read.
+/// A world taken on from a kept state walks a tree no fact is in yet, as the world kept had it.
+pub static WALK_EMPTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A text of the column form (`rofl_parse::COLUMNS`) read into rows by relation, and what of it is text (its
@@ -575,7 +577,42 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
         })
         .collect();
     PROMISES.set(promises);
-    let walked: BTreeMap<String, String> = kernel("structure_closure[").filter(|r| trees_of.contains(&text(&r[0]))).map(|r| (text(&r[1]), text(&r[0]))).collect();
+    // (a closure whose edges a rule concludes from the closure, in the same book, is its rules' to evaluate: no tree is
+    // walked first)
+    let book_of = |l: &Lit| match l.persp.kind() {
+        TermK::Atom(b) => h.name(b),
+        _ => "*",
+    };
+    let mut reads: BTreeMap<(&str, &str), BTreeSet<(&str, &str)>> = BTreeMap::new();
+    for r in e.rules.iter().chain(e.alias_rules()) {
+        let mut ls = Vec::new();
+        lits(&r.clause.body, &mut ls);
+        reads.entry((h.name(r.clause.head.rel), book_of(&r.clause.head))).or_default().extend(ls.iter().map(|l| (h.name(l.rel), book_of(l))));
+    }
+    let meets = |a: &str, b: &str| a == b || a == "*" || b == "*";
+    let rests_on = |from: (&str, &str), on: (&str, &str)| {
+        let (mut seen, mut todo) = (BTreeSet::new(), vec![from]);
+        while let Some((x, xb)) = todo.pop() {
+            for (&(hn, hb), ys) in reads.range((x, "")..).take_while(|((n, _), _)| *n == x) {
+                if hn != x || !meets(hb, xb) {
+                    continue;
+                }
+                for &(y, yb) in ys {
+                    if y == on.0 && meets(yb, on.1) {
+                        return true;
+                    }
+                    if seen.insert((y, yb)) {
+                        todo.push((y, yb));
+                    }
+                }
+            }
+        }
+        false
+    };
+    let walked: BTreeMap<String, String> = kernel("structure_closure[")
+        .filter(|r| trees_of.contains(&text(&r[0])) && !books.get(&text(&r[1])).into_iter().flatten().any(|b| rests_on((&text(&r[0]), b), (&text(&r[1]), b))))
+        .map(|r| (text(&r[1]), text(&r[0])))
+        .collect();
     // the closure's two rules by their ids, which a why names: the edge and the step
     let mut ids: BTreeMap<&str, (String, String)> = BTreeMap::new();
     for r in &e.rules {
@@ -588,7 +625,10 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     let mut trees = Vec::new();
     for (c, t) in &walked {
         let (edge, step) = ids.get(c.as_str()).cloned().unwrap_or_default();
-        for b in books.get(c).into_iter().flatten() {
+        // (a world taken on from a kept one walks a tree whose last edge a change took out, empty, as it was kept)
+        let main = BTreeSet::from(["main".to_string()]);
+        let empty = WALK_EMPTY.load(std::sync::atomic::Ordering::Relaxed).then_some(&main);
+        for b in books.get(c).filter(|bs| !bs.is_empty()).or(empty).into_iter().flatten() {
             trees.push((rel_name(c, b), rel_name(t, b), edge.clone(), step.clone()));
         }
     }
