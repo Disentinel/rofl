@@ -81,6 +81,8 @@ static HANDED_TICK: std::sync::Mutex<Option<Staged>> = std::sync::Mutex::new(Non
 pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The world is evaluated again to say a why of a world that keeps no derivations (`sealed(provenance)`): this run keeps them.
+pub static WITNESS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
 /// A hand whose caller makes the rounds of what the world asks of the outside (a library's `Session::evaluate`, which
 /// sends wants by its own post and limits and shares the budget across them): mesh evaluates the world once.
@@ -1392,7 +1394,7 @@ pub fn main(args: Vec<String>) {
                 || shrug::judged(&rules);
             // a lattice a wall may cut is judged for improving cycles by its first derivations
             let walled_lattice = p.budget > 0 && p.rels.iter().any(|r| r.lat.is_some());
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();

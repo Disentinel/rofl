@@ -1796,7 +1796,18 @@ impl Session {
     /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
     /// A fact that does not hold is refused with what to ask instead; a shrug is the answer.
     fn held_why(&mut self, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
-        let h = self.eval.held.clone()?;
+        let mut h = self.eval.held.clone()?;
+        if !h.witnessed() {
+            // a world that keeps no derivations is evaluated again keeping them, once, to say a why
+            let mut f = self.fork();
+            f.eval.mesh_kept = Err("evaluated again to keep its derivations");
+            crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
+            let r = f.eval.run();
+            crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
+            r.ok()?;
+            h = f.eval.held.clone().filter(|w| w.witnessed())?;
+            self.eval.held = Some(h.clone());
+        }
         let (t, holds) = h.why(self, query, all)?;
         if holds {
             return Some(Ok(t));

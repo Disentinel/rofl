@@ -35,6 +35,11 @@ impl Held {
     }
 
     /// The why of `f` as mesh tells it, and whether it holds; None where the world kept no derivation.
+    /// Whether the world kept its derivations, which a why reads.
+    pub fn witnessed(&self) -> bool {
+        self.prog.wit
+    }
+
     pub fn why(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(String, bool)> {
         if !self.prog.wit {
             return None;
