@@ -666,9 +666,12 @@ premise how often it was asked, how many rows it read, how many of them matched,
 there. A rule that spends more steps on a new fact than the world does on its average one, with three premises or more,
 comes with a rewrite: the premise it spent the most on joined first with the premise it shares the most unbound
 variables with, as a relation of its own keeping only the variables the rest of the rule reads, so the rows the join
-threw away at every firing are made once, by a key. `--ask L` evaluates only the cone of the question, as `rofl ask`
+threw away at every firing are made once, by a key. A rule that reads a view (`view node_of(E, N).`) is unfolded by the engine into a copy for each way its
+views unfold, and is named once, where it is written, its steps the sum of its copies, `copies` how many, and the
+premises of its dearest copy (vscode/src/vs/base: `keyed_put` 396 M steps in 9 copies, no copy dear enough alone to be
+named). `--ask L` evaluates only the cone of the question, as `rofl ask`
 does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
-`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `budget`, `premises` and `hint`.
+`steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`.
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
 asks a premise or a row a premise reads, as mesh counted them, and a rule's new facts are the facts it concluded.
