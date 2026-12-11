@@ -1352,7 +1352,7 @@ golden_cost("agg_widen_budget", 363, 664).
 golden_cost("agg_widen_cut", 127, 583).
 golden_cost("agg_widen_eval", 286, 1310).
 golden_cost("agg_widen_holes", 416, 1443).
-golden_cost("agg_widen_phrase", 229, 1141).
+golden_cost("agg_widen_phrase", 229, 1137).
 golden_cost("agg_widen_reflect", 247, 1087).
 golden_cost("agg_widen_safety", 171, 826).
 golden_cost("agg_widen_shrug", 240, 1109).

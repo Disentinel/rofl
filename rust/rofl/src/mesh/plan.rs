@@ -1215,6 +1215,16 @@ impl Program {
         for r in 0..p.rules.len() {
             p.plan_rule(r)?;
         }
+        // a conclusion a negation may withdraw and another rule may hold is looked up whole when its layer is done,
+        // to tell whether it holds another way (a hole otherwise)
+        if p.hole.is_some() {
+            let heads: Vec<usize> = p.rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, B::Neg(_)))).map(|r| r.head.rel).collect();
+            for rel in heads {
+                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && p.rules.iter().filter(|r| r.head.rel == rel).count() > 1 {
+                    p.arr(rel, (0..p.rels[rel].arity).collect());
+                }
+            }
+        }
         p.make_stores();
         p.plans.clear();
         p.naive.iter_mut().for_each(Vec::clear);
