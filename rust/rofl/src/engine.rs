@@ -57,7 +57,7 @@ pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
 pub use par::Split;
 
-const MAX_DEPTH: usize = 512;
+pub(crate) const MAX_DEPTH: usize = 512;
 const MAX_ALTERNATIONS: usize = 256;
 /// No row wall: the memory the process may use is the wall (f_the_memory_is_the_wall_and_a_wall_says_where_to_narrow).
 /// The build of planted faults keeps the rows they were written against (scripts/agg_breaks.ts): a fault that runs away
@@ -3912,6 +3912,8 @@ impl Eval {
                 }
             }
             self.store.dirty = false;
+            // (the budget the tick was given and what mesh spent of it travel with the world, as a replay needs them)
+            self.store.note_eval(self.budget, self.steps, self.store.partial_eval);
             return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
         }
         let (kept, again) = self.finished_layer();

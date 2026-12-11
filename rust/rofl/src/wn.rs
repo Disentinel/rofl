@@ -207,6 +207,10 @@ impl<F: Facts> Walk<'_, F> {
         if self.calls.contains(&call) {
             return Err(Beyond("a call met again inside its own unfolding".into()));
         }
+        // (a descent that does not end meets the demand depth wall, the evaluator's: its whynot is the wall's)
+        if self.calls.len() >= crate::engine::MAX_DEPTH {
+            return Err(Beyond("a call chain past the demand depth wall".into()));
+        }
         self.calls.push(call);
         let mut out: Vec<(String, Subst)> = Vec::new();
         for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {

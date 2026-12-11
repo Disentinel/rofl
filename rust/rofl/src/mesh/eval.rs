@@ -806,10 +806,20 @@ pub fn build(t: &T, slots: &[Val]) -> Val {
     }
 }
 
+/// A builtin's expression written with constants alone (`N is 1 + 1`), which the plan wrote as one ground value: the
+/// expression again, to compute.
+fn opened(t: &T) -> Option<T> {
+    let T::Const(c) = t else { return None };
+    match val::dict().get(*c) {
+        Some(val::Entry::Func(f, args)) => Some(T::Func(f, args.iter().map(|a| T::Const(*a)).collect())),
+        _ => None,
+    }
+}
+
 fn arith(t: &T, slots: &[Val]) -> Option<i64> {
     match t {
         T::Var(v) => val::as_int(slots[*v as usize]),
-        T::Const(c) => val::as_int(*c),
+        T::Const(c) => val::as_int(*c).or_else(|| arith(&opened(t)?, slots)),
         T::Func(name, args) if args.len() == 2 => {
             let o = ops();
             let l = arith(&args[0], slots)?;
@@ -963,6 +973,9 @@ fn int_of(t: &T, slots: &[Val]) -> Option<i64> {
 
 /// The string functions of `is`, as the current engine reads them (engine.rs, `eval_str_op`).
 fn strop(t: &T, slots: &[Val]) -> Str {
+    if let Some(o) = opened(t) {
+        return strop(&o, slots);
+    }
     let T::Func(name, args) = t else { return Str::NotOne };
     let d = val::dict();
     let Some(n) = d.text(*name) else { return Str::NotOne };

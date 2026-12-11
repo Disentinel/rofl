@@ -15936,3 +15936,17 @@ addressed_by(f_mesh_delta_takes_no_wall, "rust/rofl/src/session.rs").
 finding(f_mesh_takes_no_plan_as_facts, engine).
 recorded(f_mesh_takes_no_plan_as_facts, "2026-12-11").
 finding_note(f_mesh_takes_no_plan_as_facts, "The plan as facts (docs/cli.md; `plan[fixpointplan](R, At, Order)`, models/engine/plan.rofl, npm run refine) is the old evaluator's: mesh orders a rule's premises by its own planner and reads no plan fact, and the widths the pack plans from (width_sum, solved) are the old evaluator's join profile. tests/plan.rs and tests/plan_dp.rs run only with old_engine. When the old evaluator goes (w_mesh20_release) the refine loop has nothing to plan for; the owner's line is no runtime join-order planner and a generic diagnostic for the rule author (`rofl explain`), so the loop is to be retired with it or pointed at what mesh measures. Open.").
+
+finding(f_mesh_why_of_an_unknown_is_an_axiom, engine).
+recorded(f_mesh_why_of_an_unknown_is_an_axiom, "2026-12-11").
+finding_note(f_mesh_why_of_an_unknown_is_an_axiom, "Under semantics(well_founded) mesh answers `why unknown[main](stuck(d))` with `[axiom]`: the wfs round hands the undefined rows back as facts of the world, and its why does not walk the rule and the undefined negation that left them unknown, nor name the unfounded set, as the old explainer did (tests/explain.rs an_undefined_premise_is_walked_and_its_unfounded_set_named, ignored without old_engine). Open.").
+
+finding(f_mesh_ground_expression_shrugged, engine).
+recorded(f_mesh_ground_expression_shrugged, "2026-12-11").
+finding_note(f_mesh_ground_expression_shrugged, "Mesh shrugged `N is 1 + 1` (an expression of constants alone) as arith_type_error: the plan writes a ground term as one value (plan.rs term) and the builtin found no expression to compute. The builtins now open such a value again (mesh/eval.rs opened, in arith and strop). Found by tests/explain.rs a_builtin_premise_keeps_its_own_spelling without old_engine.").
+addressed_by(f_mesh_ground_expression_shrugged, "rust/rofl/src/mesh/eval.rs").
+
+finding(f_mesh_whynot_descended_past_the_depth_wall, engine).
+recorded(f_mesh_whynot_descended_past_the_depth_wall, "2026-12-11").
+finding_note(f_mesh_whynot_descended_past_the_depth_wall, "Mesh's whynot unfolded a call answered on demand by recursion with no bound: `up(X) :- Y is X + 1, up(Y)` overflowed the stack (`rofl load --whynot`) or the memory (a library session). The walker (wn.rs find) now stops at the evaluator's demand depth wall (MAX_DEPTH, 512 calls) and the fill path answers `wall: budget_exhausted`. A library session's tick also notes its budget and steps (Eval::run on mesh, store.note_eval), and a tick that holds facts of its own and stages nothing goes on to an empty tick, as Eval::quiescent judged it.").
+addressed_by(f_mesh_whynot_descended_past_the_depth_wall, "rust/rofl/src/wn.rs").

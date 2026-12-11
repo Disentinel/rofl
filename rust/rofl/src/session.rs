@@ -1245,6 +1245,19 @@ impl Session {
             self.eval.mesh_ticks = 0;
             let e = e?;
             let mut advanced = self.eval.mesh_tick_at > at;
+            // (a tick that stages nothing while it holds facts of its own goes on to an empty tick, as
+            // Eval::quiescent judged it: the empty tick is the one that stays)
+            if !advanced && !now.is_empty() && !e.partial {
+                self.eval.settle_assertions();
+                let st = &mut self.eval.store;
+                let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
+                st.remove_many(&ended);
+                (self.eval.mesh_tick_at, self.eval.mesh_from) = (at + 1, None);
+                self.eval.store.tick = at + 1;
+                self.eval.store.journal.tick(at + 1);
+                self.eval.store.dirty = true;
+                return Ok(TickOutcome { advanced: true, quiescent: false, partial: false });
+            }
             if advanced {
                 // what the tick staged: the base facts of the one it reached
                 let text = self.eval.mesh_from.as_ref().map(|st| String::from_utf8_lossy(&st.staged).into_owned()).unwrap_or_default();
