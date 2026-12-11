@@ -231,6 +231,7 @@ check[checks]("rust/rofl/tests/scan.rs", "what_a_scan_brings_in_asks_for_the_nex
 check[checks]("rust/rofl/tests/scan.rs", "a_request_no_scanner_answers_is_a_fact_and_not_a_halt", test).
 check[checks]("rust/rofl/tests/scan.rs", "a_scanners_rules_are_loaded_like_its_facts", test).
 check[checks]("rust/rofl/tests/scan.rs", "a_scan_that_names_what_it_read_is_kept_until_that_changes", test).
+check[checks]("rust/rofl/tests/serve_limit.rs", "a_runaway_stops_at_the_callers_clock_and_says_so", test).
 check[checks]("rust/rofl/tests/served.rs", "a_world_another_process_serves_answers_its_wants", test).
 check[checks]("rust/rofl/tests/served.rs", "a_served_world_that_cannot_start_fails_its_wants", test).
 check[checks]("rust/rofl/tests/slow_rule.rs", "the_rule_that_spends_most_is_named_where_written_with_its_rewrite", test).
@@ -1109,6 +1110,7 @@ test_file[checks]("rust/rofl/tests/ring1_agg.rs").
 test_file[checks]("rust/rofl/tests/roflenox.rs").
 test_file[checks]("rust/rofl/tests/rule_edit.rs").
 test_file[checks]("rust/rofl/tests/scan.rs").
+test_file[checks]("rust/rofl/tests/serve_limit.rs").
 test_file[checks]("rust/rofl/tests/served.rs").
 test_file[checks]("rust/rofl/tests/slow_rule.rs").
 test_file[checks]("rust/rofl/tests/sql.rs").

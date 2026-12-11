@@ -4,6 +4,7 @@ pub mod ask;
 mod cycle;
 mod delta;
 mod eval;
+pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
 mod join;
 mod dscycle;
@@ -154,6 +155,10 @@ struct Scope {
     live: bool,
     tick: i64,
     mem_wall: bool,
+    clock_wall: bool,
+    deadline: u64,
+    bytes: u64,
+    walled: bool,
     profile: bool,
     procs: usize,
     promise_broke: bool,
@@ -202,6 +207,10 @@ impl Scope {
             x.live = plan::LIVE.swap(x.live, Relaxed);
             x.tick = eval::TICK.swap(x.tick, Relaxed);
             x.mem_wall = eval::MEM_WALL.swap(x.mem_wall, Relaxed);
+            x.clock_wall = eval::CLOCK_WALL.swap(x.clock_wall, Relaxed);
+            x.deadline = eval::DEADLINE.swap(x.deadline, Relaxed);
+            x.bytes = eval::BYTES.swap(x.bytes, Relaxed);
+            x.walled = eval::WALLED.swap(x.walled, Relaxed);
             x.profile = eval::PROFILE.swap(x.profile, Relaxed);
             x.procs = eval::PROCS.swap(x.procs, Relaxed);
             x.promise_broke = eval::PROMISE_BROKE.swap(x.promise_broke, Relaxed);
@@ -524,11 +533,17 @@ fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
 
 /// Whether a wall cut the world: the step or row budget spent, or the memory wall met.
 fn cut_by_wall(prog: &plan::Program) -> bool {
-    brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
+    brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
 }
 
 fn wall_name(prog: &plan::Program) -> &'static str {
-    if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) { "memory_exhausted" } else { prog.wall }
+    if eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+        "memory_exhausted"
+    } else if eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) {
+        "budget_exhausted"
+    } else {
+        prog.wall
+    }
 }
 
 /// Says on stderr, by what bars them, the facts a `--hold` or `--drop` leaves in the world because a delta could not
