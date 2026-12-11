@@ -931,6 +931,13 @@ of values (the module a value came out of, a name an import takes from it, a run
 `rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. `call_effect[effect]`, `effect_of[effect]`,
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
 `graph_effects`'s TypeScript.
+What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
+method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
+`domains/cs/software/code/lang/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
+program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, `Atomics.wait`, `Intl` and `toLocale*`
+(the host's locale); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
+lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
+checked by `npm test` as `js_es_effects`, one function per surface.
 
 ## JS code, through the Rust engine
 

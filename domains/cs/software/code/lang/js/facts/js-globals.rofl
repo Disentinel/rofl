@@ -34,6 +34,15 @@ edb(lib_global_form).
 edb(lib_static).
 edb(lib_static_shape).
 edb(lib_global_prototype).
+-- `lib_function(Name, Release)` — a global declared `declare function` (`parseInt`, `encodeURIComponent`, `eval`):
+-- a value and no binding of a type, so none of the four forms.
+-- `lib_instance_member(Global, Key)` — a member of the value a constructor global makes (`new Date().getTime`,
+-- `new Uint8Array(n).subarray`): its interface of the same name and every interface it extends, own names only.
+-- `lib_static_returns(Global, Member, Made)` — a static whose some overload returns an instance of the global
+-- Made (`Object.keys` an Array, `Promise.all` a Promise, `String.fromCharCode` a String).
+edb(lib_function).
+edb(lib_instance_member).
+edb(lib_static_returns).
 
 -- the four forms, so a rule can range over them by name rather than
 -- spelling one and silently missing the other three.
@@ -564,3 +573,822 @@ lib_static_shape("WeakSet", "prototype", data).
 -- over all 226 of them. `lib_deprecated` has seventeen rows on the
 -- prototypes; the static surface has none. No relation is declared
 -- for a set that is empty in the SOURCE rather than empty here.
+
+lib_function("decodeURI", es5).
+lib_function("decodeURIComponent", es5).
+lib_function("encodeURI", es5).
+lib_function("encodeURIComponent", es5).
+lib_function("escape", es5).
+lib_function("eval", es5).
+lib_function("isFinite", es5).
+lib_function("isNaN", es5).
+lib_function("parseFloat", es5).
+lib_function("parseInt", es5).
+lib_function("unescape", es5).
+
+lib_instance_member("AggregateError", "cause").
+lib_instance_member("AggregateError", "errors").
+lib_instance_member("AggregateError", "message").
+lib_instance_member("AggregateError", "name").
+lib_instance_member("AggregateError", "stack").
+lib_instance_member("Array", "at").
+lib_instance_member("Array", "concat").
+lib_instance_member("Array", "copyWithin").
+lib_instance_member("Array", "entries").
+lib_instance_member("Array", "every").
+lib_instance_member("Array", "fill").
+lib_instance_member("Array", "filter").
+lib_instance_member("Array", "find").
+lib_instance_member("Array", "findIndex").
+lib_instance_member("Array", "findLast").
+lib_instance_member("Array", "findLastIndex").
+lib_instance_member("Array", "flat").
+lib_instance_member("Array", "flatMap").
+lib_instance_member("Array", "forEach").
+lib_instance_member("Array", "includes").
+lib_instance_member("Array", "indexOf").
+lib_instance_member("Array", "join").
+lib_instance_member("Array", "keys").
+lib_instance_member("Array", "lastIndexOf").
+lib_instance_member("Array", "length").
+lib_instance_member("Array", "map").
+lib_instance_member("Array", "pop").
+lib_instance_member("Array", "push").
+lib_instance_member("Array", "reduce").
+lib_instance_member("Array", "reduceRight").
+lib_instance_member("Array", "reverse").
+lib_instance_member("Array", "shift").
+lib_instance_member("Array", "slice").
+lib_instance_member("Array", "some").
+lib_instance_member("Array", "sort").
+lib_instance_member("Array", "splice").
+lib_instance_member("Array", "toLocaleString").
+lib_instance_member("Array", "toReversed").
+lib_instance_member("Array", "toSorted").
+lib_instance_member("Array", "toSpliced").
+lib_instance_member("Array", "toString").
+lib_instance_member("Array", "unshift").
+lib_instance_member("Array", "values").
+lib_instance_member("Array", "with").
+lib_instance_member("ArrayBuffer", "byteLength").
+lib_instance_member("ArrayBuffer", "detached").
+lib_instance_member("ArrayBuffer", "maxByteLength").
+lib_instance_member("ArrayBuffer", "resizable").
+lib_instance_member("ArrayBuffer", "resize").
+lib_instance_member("ArrayBuffer", "slice").
+lib_instance_member("ArrayBuffer", "transfer").
+lib_instance_member("ArrayBuffer", "transferToFixedLength").
+lib_instance_member("BigInt", "toLocaleString").
+lib_instance_member("BigInt", "toString").
+lib_instance_member("BigInt", "valueOf").
+lib_instance_member("BigInt64Array", "BYTES_PER_ELEMENT").
+lib_instance_member("BigInt64Array", "at").
+lib_instance_member("BigInt64Array", "buffer").
+lib_instance_member("BigInt64Array", "byteLength").
+lib_instance_member("BigInt64Array", "byteOffset").
+lib_instance_member("BigInt64Array", "copyWithin").
+lib_instance_member("BigInt64Array", "entries").
+lib_instance_member("BigInt64Array", "every").
+lib_instance_member("BigInt64Array", "fill").
+lib_instance_member("BigInt64Array", "filter").
+lib_instance_member("BigInt64Array", "find").
+lib_instance_member("BigInt64Array", "findIndex").
+lib_instance_member("BigInt64Array", "findLast").
+lib_instance_member("BigInt64Array", "findLastIndex").
+lib_instance_member("BigInt64Array", "forEach").
+lib_instance_member("BigInt64Array", "includes").
+lib_instance_member("BigInt64Array", "indexOf").
+lib_instance_member("BigInt64Array", "join").
+lib_instance_member("BigInt64Array", "keys").
+lib_instance_member("BigInt64Array", "lastIndexOf").
+lib_instance_member("BigInt64Array", "length").
+lib_instance_member("BigInt64Array", "map").
+lib_instance_member("BigInt64Array", "reduce").
+lib_instance_member("BigInt64Array", "reduceRight").
+lib_instance_member("BigInt64Array", "reverse").
+lib_instance_member("BigInt64Array", "set").
+lib_instance_member("BigInt64Array", "slice").
+lib_instance_member("BigInt64Array", "some").
+lib_instance_member("BigInt64Array", "sort").
+lib_instance_member("BigInt64Array", "subarray").
+lib_instance_member("BigInt64Array", "toLocaleString").
+lib_instance_member("BigInt64Array", "toReversed").
+lib_instance_member("BigInt64Array", "toSorted").
+lib_instance_member("BigInt64Array", "toString").
+lib_instance_member("BigInt64Array", "valueOf").
+lib_instance_member("BigInt64Array", "values").
+lib_instance_member("BigInt64Array", "with").
+lib_instance_member("BigUint64Array", "BYTES_PER_ELEMENT").
+lib_instance_member("BigUint64Array", "at").
+lib_instance_member("BigUint64Array", "buffer").
+lib_instance_member("BigUint64Array", "byteLength").
+lib_instance_member("BigUint64Array", "byteOffset").
+lib_instance_member("BigUint64Array", "copyWithin").
+lib_instance_member("BigUint64Array", "entries").
+lib_instance_member("BigUint64Array", "every").
+lib_instance_member("BigUint64Array", "fill").
+lib_instance_member("BigUint64Array", "filter").
+lib_instance_member("BigUint64Array", "find").
+lib_instance_member("BigUint64Array", "findIndex").
+lib_instance_member("BigUint64Array", "findLast").
+lib_instance_member("BigUint64Array", "findLastIndex").
+lib_instance_member("BigUint64Array", "forEach").
+lib_instance_member("BigUint64Array", "includes").
+lib_instance_member("BigUint64Array", "indexOf").
+lib_instance_member("BigUint64Array", "join").
+lib_instance_member("BigUint64Array", "keys").
+lib_instance_member("BigUint64Array", "lastIndexOf").
+lib_instance_member("BigUint64Array", "length").
+lib_instance_member("BigUint64Array", "map").
+lib_instance_member("BigUint64Array", "reduce").
+lib_instance_member("BigUint64Array", "reduceRight").
+lib_instance_member("BigUint64Array", "reverse").
+lib_instance_member("BigUint64Array", "set").
+lib_instance_member("BigUint64Array", "slice").
+lib_instance_member("BigUint64Array", "some").
+lib_instance_member("BigUint64Array", "sort").
+lib_instance_member("BigUint64Array", "subarray").
+lib_instance_member("BigUint64Array", "toLocaleString").
+lib_instance_member("BigUint64Array", "toReversed").
+lib_instance_member("BigUint64Array", "toSorted").
+lib_instance_member("BigUint64Array", "toString").
+lib_instance_member("BigUint64Array", "valueOf").
+lib_instance_member("BigUint64Array", "values").
+lib_instance_member("BigUint64Array", "with").
+lib_instance_member("Boolean", "valueOf").
+lib_instance_member("DataView", "buffer").
+lib_instance_member("DataView", "byteLength").
+lib_instance_member("DataView", "byteOffset").
+lib_instance_member("DataView", "getBigInt64").
+lib_instance_member("DataView", "getBigUint64").
+lib_instance_member("DataView", "getFloat32").
+lib_instance_member("DataView", "getFloat64").
+lib_instance_member("DataView", "getInt16").
+lib_instance_member("DataView", "getInt32").
+lib_instance_member("DataView", "getInt8").
+lib_instance_member("DataView", "getUint16").
+lib_instance_member("DataView", "getUint32").
+lib_instance_member("DataView", "getUint8").
+lib_instance_member("DataView", "setBigInt64").
+lib_instance_member("DataView", "setBigUint64").
+lib_instance_member("DataView", "setFloat32").
+lib_instance_member("DataView", "setFloat64").
+lib_instance_member("DataView", "setInt16").
+lib_instance_member("DataView", "setInt32").
+lib_instance_member("DataView", "setInt8").
+lib_instance_member("DataView", "setUint16").
+lib_instance_member("DataView", "setUint32").
+lib_instance_member("DataView", "setUint8").
+lib_instance_member("Date", "getDate").
+lib_instance_member("Date", "getDay").
+lib_instance_member("Date", "getFullYear").
+lib_instance_member("Date", "getHours").
+lib_instance_member("Date", "getMilliseconds").
+lib_instance_member("Date", "getMinutes").
+lib_instance_member("Date", "getMonth").
+lib_instance_member("Date", "getSeconds").
+lib_instance_member("Date", "getTime").
+lib_instance_member("Date", "getTimezoneOffset").
+lib_instance_member("Date", "getUTCDate").
+lib_instance_member("Date", "getUTCDay").
+lib_instance_member("Date", "getUTCFullYear").
+lib_instance_member("Date", "getUTCHours").
+lib_instance_member("Date", "getUTCMilliseconds").
+lib_instance_member("Date", "getUTCMinutes").
+lib_instance_member("Date", "getUTCMonth").
+lib_instance_member("Date", "getUTCSeconds").
+lib_instance_member("Date", "setDate").
+lib_instance_member("Date", "setFullYear").
+lib_instance_member("Date", "setHours").
+lib_instance_member("Date", "setMilliseconds").
+lib_instance_member("Date", "setMinutes").
+lib_instance_member("Date", "setMonth").
+lib_instance_member("Date", "setSeconds").
+lib_instance_member("Date", "setTime").
+lib_instance_member("Date", "setUTCDate").
+lib_instance_member("Date", "setUTCFullYear").
+lib_instance_member("Date", "setUTCHours").
+lib_instance_member("Date", "setUTCMilliseconds").
+lib_instance_member("Date", "setUTCMinutes").
+lib_instance_member("Date", "setUTCMonth").
+lib_instance_member("Date", "setUTCSeconds").
+lib_instance_member("Date", "toDateString").
+lib_instance_member("Date", "toISOString").
+lib_instance_member("Date", "toJSON").
+lib_instance_member("Date", "toLocaleDateString").
+lib_instance_member("Date", "toLocaleString").
+lib_instance_member("Date", "toLocaleTimeString").
+lib_instance_member("Date", "toString").
+lib_instance_member("Date", "toTimeString").
+lib_instance_member("Date", "toUTCString").
+lib_instance_member("Date", "valueOf").
+lib_instance_member("Error", "cause").
+lib_instance_member("Error", "message").
+lib_instance_member("Error", "name").
+lib_instance_member("Error", "stack").
+lib_instance_member("EvalError", "cause").
+lib_instance_member("EvalError", "message").
+lib_instance_member("EvalError", "name").
+lib_instance_member("EvalError", "stack").
+lib_instance_member("FinalizationRegistry", "register").
+lib_instance_member("FinalizationRegistry", "unregister").
+lib_instance_member("Float32Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Float32Array", "at").
+lib_instance_member("Float32Array", "buffer").
+lib_instance_member("Float32Array", "byteLength").
+lib_instance_member("Float32Array", "byteOffset").
+lib_instance_member("Float32Array", "copyWithin").
+lib_instance_member("Float32Array", "entries").
+lib_instance_member("Float32Array", "every").
+lib_instance_member("Float32Array", "fill").
+lib_instance_member("Float32Array", "filter").
+lib_instance_member("Float32Array", "find").
+lib_instance_member("Float32Array", "findIndex").
+lib_instance_member("Float32Array", "findLast").
+lib_instance_member("Float32Array", "findLastIndex").
+lib_instance_member("Float32Array", "forEach").
+lib_instance_member("Float32Array", "includes").
+lib_instance_member("Float32Array", "indexOf").
+lib_instance_member("Float32Array", "join").
+lib_instance_member("Float32Array", "keys").
+lib_instance_member("Float32Array", "lastIndexOf").
+lib_instance_member("Float32Array", "length").
+lib_instance_member("Float32Array", "map").
+lib_instance_member("Float32Array", "reduce").
+lib_instance_member("Float32Array", "reduceRight").
+lib_instance_member("Float32Array", "reverse").
+lib_instance_member("Float32Array", "set").
+lib_instance_member("Float32Array", "slice").
+lib_instance_member("Float32Array", "some").
+lib_instance_member("Float32Array", "sort").
+lib_instance_member("Float32Array", "subarray").
+lib_instance_member("Float32Array", "toLocaleString").
+lib_instance_member("Float32Array", "toReversed").
+lib_instance_member("Float32Array", "toSorted").
+lib_instance_member("Float32Array", "toString").
+lib_instance_member("Float32Array", "valueOf").
+lib_instance_member("Float32Array", "values").
+lib_instance_member("Float32Array", "with").
+lib_instance_member("Float64Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Float64Array", "at").
+lib_instance_member("Float64Array", "buffer").
+lib_instance_member("Float64Array", "byteLength").
+lib_instance_member("Float64Array", "byteOffset").
+lib_instance_member("Float64Array", "copyWithin").
+lib_instance_member("Float64Array", "entries").
+lib_instance_member("Float64Array", "every").
+lib_instance_member("Float64Array", "fill").
+lib_instance_member("Float64Array", "filter").
+lib_instance_member("Float64Array", "find").
+lib_instance_member("Float64Array", "findIndex").
+lib_instance_member("Float64Array", "findLast").
+lib_instance_member("Float64Array", "findLastIndex").
+lib_instance_member("Float64Array", "forEach").
+lib_instance_member("Float64Array", "includes").
+lib_instance_member("Float64Array", "indexOf").
+lib_instance_member("Float64Array", "join").
+lib_instance_member("Float64Array", "keys").
+lib_instance_member("Float64Array", "lastIndexOf").
+lib_instance_member("Float64Array", "length").
+lib_instance_member("Float64Array", "map").
+lib_instance_member("Float64Array", "reduce").
+lib_instance_member("Float64Array", "reduceRight").
+lib_instance_member("Float64Array", "reverse").
+lib_instance_member("Float64Array", "set").
+lib_instance_member("Float64Array", "slice").
+lib_instance_member("Float64Array", "some").
+lib_instance_member("Float64Array", "sort").
+lib_instance_member("Float64Array", "subarray").
+lib_instance_member("Float64Array", "toLocaleString").
+lib_instance_member("Float64Array", "toReversed").
+lib_instance_member("Float64Array", "toSorted").
+lib_instance_member("Float64Array", "toString").
+lib_instance_member("Float64Array", "valueOf").
+lib_instance_member("Float64Array", "values").
+lib_instance_member("Float64Array", "with").
+lib_instance_member("Function", "apply").
+lib_instance_member("Function", "arguments").
+lib_instance_member("Function", "bind").
+lib_instance_member("Function", "call").
+lib_instance_member("Function", "caller").
+lib_instance_member("Function", "length").
+lib_instance_member("Function", "name").
+lib_instance_member("Function", "prototype").
+lib_instance_member("Function", "toString").
+lib_instance_member("Int16Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Int16Array", "at").
+lib_instance_member("Int16Array", "buffer").
+lib_instance_member("Int16Array", "byteLength").
+lib_instance_member("Int16Array", "byteOffset").
+lib_instance_member("Int16Array", "copyWithin").
+lib_instance_member("Int16Array", "entries").
+lib_instance_member("Int16Array", "every").
+lib_instance_member("Int16Array", "fill").
+lib_instance_member("Int16Array", "filter").
+lib_instance_member("Int16Array", "find").
+lib_instance_member("Int16Array", "findIndex").
+lib_instance_member("Int16Array", "findLast").
+lib_instance_member("Int16Array", "findLastIndex").
+lib_instance_member("Int16Array", "forEach").
+lib_instance_member("Int16Array", "includes").
+lib_instance_member("Int16Array", "indexOf").
+lib_instance_member("Int16Array", "join").
+lib_instance_member("Int16Array", "keys").
+lib_instance_member("Int16Array", "lastIndexOf").
+lib_instance_member("Int16Array", "length").
+lib_instance_member("Int16Array", "map").
+lib_instance_member("Int16Array", "reduce").
+lib_instance_member("Int16Array", "reduceRight").
+lib_instance_member("Int16Array", "reverse").
+lib_instance_member("Int16Array", "set").
+lib_instance_member("Int16Array", "slice").
+lib_instance_member("Int16Array", "some").
+lib_instance_member("Int16Array", "sort").
+lib_instance_member("Int16Array", "subarray").
+lib_instance_member("Int16Array", "toLocaleString").
+lib_instance_member("Int16Array", "toReversed").
+lib_instance_member("Int16Array", "toSorted").
+lib_instance_member("Int16Array", "toString").
+lib_instance_member("Int16Array", "valueOf").
+lib_instance_member("Int16Array", "values").
+lib_instance_member("Int16Array", "with").
+lib_instance_member("Int32Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Int32Array", "at").
+lib_instance_member("Int32Array", "buffer").
+lib_instance_member("Int32Array", "byteLength").
+lib_instance_member("Int32Array", "byteOffset").
+lib_instance_member("Int32Array", "copyWithin").
+lib_instance_member("Int32Array", "entries").
+lib_instance_member("Int32Array", "every").
+lib_instance_member("Int32Array", "fill").
+lib_instance_member("Int32Array", "filter").
+lib_instance_member("Int32Array", "find").
+lib_instance_member("Int32Array", "findIndex").
+lib_instance_member("Int32Array", "findLast").
+lib_instance_member("Int32Array", "findLastIndex").
+lib_instance_member("Int32Array", "forEach").
+lib_instance_member("Int32Array", "includes").
+lib_instance_member("Int32Array", "indexOf").
+lib_instance_member("Int32Array", "join").
+lib_instance_member("Int32Array", "keys").
+lib_instance_member("Int32Array", "lastIndexOf").
+lib_instance_member("Int32Array", "length").
+lib_instance_member("Int32Array", "map").
+lib_instance_member("Int32Array", "reduce").
+lib_instance_member("Int32Array", "reduceRight").
+lib_instance_member("Int32Array", "reverse").
+lib_instance_member("Int32Array", "set").
+lib_instance_member("Int32Array", "slice").
+lib_instance_member("Int32Array", "some").
+lib_instance_member("Int32Array", "sort").
+lib_instance_member("Int32Array", "subarray").
+lib_instance_member("Int32Array", "toLocaleString").
+lib_instance_member("Int32Array", "toReversed").
+lib_instance_member("Int32Array", "toSorted").
+lib_instance_member("Int32Array", "toString").
+lib_instance_member("Int32Array", "valueOf").
+lib_instance_member("Int32Array", "values").
+lib_instance_member("Int32Array", "with").
+lib_instance_member("Int8Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Int8Array", "at").
+lib_instance_member("Int8Array", "buffer").
+lib_instance_member("Int8Array", "byteLength").
+lib_instance_member("Int8Array", "byteOffset").
+lib_instance_member("Int8Array", "copyWithin").
+lib_instance_member("Int8Array", "entries").
+lib_instance_member("Int8Array", "every").
+lib_instance_member("Int8Array", "fill").
+lib_instance_member("Int8Array", "filter").
+lib_instance_member("Int8Array", "find").
+lib_instance_member("Int8Array", "findIndex").
+lib_instance_member("Int8Array", "findLast").
+lib_instance_member("Int8Array", "findLastIndex").
+lib_instance_member("Int8Array", "forEach").
+lib_instance_member("Int8Array", "includes").
+lib_instance_member("Int8Array", "indexOf").
+lib_instance_member("Int8Array", "join").
+lib_instance_member("Int8Array", "keys").
+lib_instance_member("Int8Array", "lastIndexOf").
+lib_instance_member("Int8Array", "length").
+lib_instance_member("Int8Array", "map").
+lib_instance_member("Int8Array", "reduce").
+lib_instance_member("Int8Array", "reduceRight").
+lib_instance_member("Int8Array", "reverse").
+lib_instance_member("Int8Array", "set").
+lib_instance_member("Int8Array", "slice").
+lib_instance_member("Int8Array", "some").
+lib_instance_member("Int8Array", "sort").
+lib_instance_member("Int8Array", "subarray").
+lib_instance_member("Int8Array", "toLocaleString").
+lib_instance_member("Int8Array", "toReversed").
+lib_instance_member("Int8Array", "toSorted").
+lib_instance_member("Int8Array", "toString").
+lib_instance_member("Int8Array", "valueOf").
+lib_instance_member("Int8Array", "values").
+lib_instance_member("Int8Array", "with").
+lib_instance_member("Map", "clear").
+lib_instance_member("Map", "delete").
+lib_instance_member("Map", "entries").
+lib_instance_member("Map", "forEach").
+lib_instance_member("Map", "get").
+lib_instance_member("Map", "has").
+lib_instance_member("Map", "keys").
+lib_instance_member("Map", "set").
+lib_instance_member("Map", "size").
+lib_instance_member("Map", "values").
+lib_instance_member("Number", "toExponential").
+lib_instance_member("Number", "toFixed").
+lib_instance_member("Number", "toLocaleString").
+lib_instance_member("Number", "toPrecision").
+lib_instance_member("Number", "toString").
+lib_instance_member("Number", "valueOf").
+lib_instance_member("Object", "constructor").
+lib_instance_member("Object", "hasOwnProperty").
+lib_instance_member("Object", "isPrototypeOf").
+lib_instance_member("Object", "propertyIsEnumerable").
+lib_instance_member("Object", "toLocaleString").
+lib_instance_member("Object", "toString").
+lib_instance_member("Object", "valueOf").
+lib_instance_member("Promise", "catch").
+lib_instance_member("Promise", "finally").
+lib_instance_member("Promise", "then").
+lib_instance_member("RangeError", "cause").
+lib_instance_member("RangeError", "message").
+lib_instance_member("RangeError", "name").
+lib_instance_member("RangeError", "stack").
+lib_instance_member("ReferenceError", "cause").
+lib_instance_member("ReferenceError", "message").
+lib_instance_member("ReferenceError", "name").
+lib_instance_member("ReferenceError", "stack").
+lib_instance_member("RegExp", "compile").
+lib_instance_member("RegExp", "dotAll").
+lib_instance_member("RegExp", "exec").
+lib_instance_member("RegExp", "flags").
+lib_instance_member("RegExp", "global").
+lib_instance_member("RegExp", "hasIndices").
+lib_instance_member("RegExp", "ignoreCase").
+lib_instance_member("RegExp", "lastIndex").
+lib_instance_member("RegExp", "multiline").
+lib_instance_member("RegExp", "source").
+lib_instance_member("RegExp", "sticky").
+lib_instance_member("RegExp", "test").
+lib_instance_member("RegExp", "unicode").
+lib_instance_member("RegExp", "unicodeSets").
+lib_instance_member("Set", "add").
+lib_instance_member("Set", "clear").
+lib_instance_member("Set", "delete").
+lib_instance_member("Set", "entries").
+lib_instance_member("Set", "forEach").
+lib_instance_member("Set", "has").
+lib_instance_member("Set", "keys").
+lib_instance_member("Set", "size").
+lib_instance_member("Set", "values").
+lib_instance_member("SharedArrayBuffer", "byteLength").
+lib_instance_member("SharedArrayBuffer", "grow").
+lib_instance_member("SharedArrayBuffer", "growable").
+lib_instance_member("SharedArrayBuffer", "maxByteLength").
+lib_instance_member("SharedArrayBuffer", "slice").
+lib_instance_member("String", "anchor").
+lib_instance_member("String", "at").
+lib_instance_member("String", "big").
+lib_instance_member("String", "blink").
+lib_instance_member("String", "bold").
+lib_instance_member("String", "charAt").
+lib_instance_member("String", "charCodeAt").
+lib_instance_member("String", "codePointAt").
+lib_instance_member("String", "concat").
+lib_instance_member("String", "endsWith").
+lib_instance_member("String", "fixed").
+lib_instance_member("String", "fontcolor").
+lib_instance_member("String", "fontsize").
+lib_instance_member("String", "includes").
+lib_instance_member("String", "indexOf").
+lib_instance_member("String", "isWellFormed").
+lib_instance_member("String", "italics").
+lib_instance_member("String", "lastIndexOf").
+lib_instance_member("String", "length").
+lib_instance_member("String", "link").
+lib_instance_member("String", "localeCompare").
+lib_instance_member("String", "match").
+lib_instance_member("String", "matchAll").
+lib_instance_member("String", "normalize").
+lib_instance_member("String", "padEnd").
+lib_instance_member("String", "padStart").
+lib_instance_member("String", "repeat").
+lib_instance_member("String", "replace").
+lib_instance_member("String", "replaceAll").
+lib_instance_member("String", "search").
+lib_instance_member("String", "slice").
+lib_instance_member("String", "small").
+lib_instance_member("String", "split").
+lib_instance_member("String", "startsWith").
+lib_instance_member("String", "strike").
+lib_instance_member("String", "sub").
+lib_instance_member("String", "substr").
+lib_instance_member("String", "substring").
+lib_instance_member("String", "sup").
+lib_instance_member("String", "toLocaleLowerCase").
+lib_instance_member("String", "toLocaleUpperCase").
+lib_instance_member("String", "toLowerCase").
+lib_instance_member("String", "toString").
+lib_instance_member("String", "toUpperCase").
+lib_instance_member("String", "toWellFormed").
+lib_instance_member("String", "trim").
+lib_instance_member("String", "trimEnd").
+lib_instance_member("String", "trimLeft").
+lib_instance_member("String", "trimRight").
+lib_instance_member("String", "trimStart").
+lib_instance_member("String", "valueOf").
+lib_instance_member("Symbol", "description").
+lib_instance_member("Symbol", "toString").
+lib_instance_member("Symbol", "valueOf").
+lib_instance_member("SyntaxError", "cause").
+lib_instance_member("SyntaxError", "message").
+lib_instance_member("SyntaxError", "name").
+lib_instance_member("SyntaxError", "stack").
+lib_instance_member("TypeError", "cause").
+lib_instance_member("TypeError", "message").
+lib_instance_member("TypeError", "name").
+lib_instance_member("TypeError", "stack").
+lib_instance_member("URIError", "cause").
+lib_instance_member("URIError", "message").
+lib_instance_member("URIError", "name").
+lib_instance_member("URIError", "stack").
+lib_instance_member("Uint16Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Uint16Array", "at").
+lib_instance_member("Uint16Array", "buffer").
+lib_instance_member("Uint16Array", "byteLength").
+lib_instance_member("Uint16Array", "byteOffset").
+lib_instance_member("Uint16Array", "copyWithin").
+lib_instance_member("Uint16Array", "entries").
+lib_instance_member("Uint16Array", "every").
+lib_instance_member("Uint16Array", "fill").
+lib_instance_member("Uint16Array", "filter").
+lib_instance_member("Uint16Array", "find").
+lib_instance_member("Uint16Array", "findIndex").
+lib_instance_member("Uint16Array", "findLast").
+lib_instance_member("Uint16Array", "findLastIndex").
+lib_instance_member("Uint16Array", "forEach").
+lib_instance_member("Uint16Array", "includes").
+lib_instance_member("Uint16Array", "indexOf").
+lib_instance_member("Uint16Array", "join").
+lib_instance_member("Uint16Array", "keys").
+lib_instance_member("Uint16Array", "lastIndexOf").
+lib_instance_member("Uint16Array", "length").
+lib_instance_member("Uint16Array", "map").
+lib_instance_member("Uint16Array", "reduce").
+lib_instance_member("Uint16Array", "reduceRight").
+lib_instance_member("Uint16Array", "reverse").
+lib_instance_member("Uint16Array", "set").
+lib_instance_member("Uint16Array", "slice").
+lib_instance_member("Uint16Array", "some").
+lib_instance_member("Uint16Array", "sort").
+lib_instance_member("Uint16Array", "subarray").
+lib_instance_member("Uint16Array", "toLocaleString").
+lib_instance_member("Uint16Array", "toReversed").
+lib_instance_member("Uint16Array", "toSorted").
+lib_instance_member("Uint16Array", "toString").
+lib_instance_member("Uint16Array", "valueOf").
+lib_instance_member("Uint16Array", "values").
+lib_instance_member("Uint16Array", "with").
+lib_instance_member("Uint32Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Uint32Array", "at").
+lib_instance_member("Uint32Array", "buffer").
+lib_instance_member("Uint32Array", "byteLength").
+lib_instance_member("Uint32Array", "byteOffset").
+lib_instance_member("Uint32Array", "copyWithin").
+lib_instance_member("Uint32Array", "entries").
+lib_instance_member("Uint32Array", "every").
+lib_instance_member("Uint32Array", "fill").
+lib_instance_member("Uint32Array", "filter").
+lib_instance_member("Uint32Array", "find").
+lib_instance_member("Uint32Array", "findIndex").
+lib_instance_member("Uint32Array", "findLast").
+lib_instance_member("Uint32Array", "findLastIndex").
+lib_instance_member("Uint32Array", "forEach").
+lib_instance_member("Uint32Array", "includes").
+lib_instance_member("Uint32Array", "indexOf").
+lib_instance_member("Uint32Array", "join").
+lib_instance_member("Uint32Array", "keys").
+lib_instance_member("Uint32Array", "lastIndexOf").
+lib_instance_member("Uint32Array", "length").
+lib_instance_member("Uint32Array", "map").
+lib_instance_member("Uint32Array", "reduce").
+lib_instance_member("Uint32Array", "reduceRight").
+lib_instance_member("Uint32Array", "reverse").
+lib_instance_member("Uint32Array", "set").
+lib_instance_member("Uint32Array", "slice").
+lib_instance_member("Uint32Array", "some").
+lib_instance_member("Uint32Array", "sort").
+lib_instance_member("Uint32Array", "subarray").
+lib_instance_member("Uint32Array", "toLocaleString").
+lib_instance_member("Uint32Array", "toReversed").
+lib_instance_member("Uint32Array", "toSorted").
+lib_instance_member("Uint32Array", "toString").
+lib_instance_member("Uint32Array", "valueOf").
+lib_instance_member("Uint32Array", "values").
+lib_instance_member("Uint32Array", "with").
+lib_instance_member("Uint8Array", "BYTES_PER_ELEMENT").
+lib_instance_member("Uint8Array", "at").
+lib_instance_member("Uint8Array", "buffer").
+lib_instance_member("Uint8Array", "byteLength").
+lib_instance_member("Uint8Array", "byteOffset").
+lib_instance_member("Uint8Array", "copyWithin").
+lib_instance_member("Uint8Array", "entries").
+lib_instance_member("Uint8Array", "every").
+lib_instance_member("Uint8Array", "fill").
+lib_instance_member("Uint8Array", "filter").
+lib_instance_member("Uint8Array", "find").
+lib_instance_member("Uint8Array", "findIndex").
+lib_instance_member("Uint8Array", "findLast").
+lib_instance_member("Uint8Array", "findLastIndex").
+lib_instance_member("Uint8Array", "forEach").
+lib_instance_member("Uint8Array", "includes").
+lib_instance_member("Uint8Array", "indexOf").
+lib_instance_member("Uint8Array", "join").
+lib_instance_member("Uint8Array", "keys").
+lib_instance_member("Uint8Array", "lastIndexOf").
+lib_instance_member("Uint8Array", "length").
+lib_instance_member("Uint8Array", "map").
+lib_instance_member("Uint8Array", "reduce").
+lib_instance_member("Uint8Array", "reduceRight").
+lib_instance_member("Uint8Array", "reverse").
+lib_instance_member("Uint8Array", "set").
+lib_instance_member("Uint8Array", "slice").
+lib_instance_member("Uint8Array", "some").
+lib_instance_member("Uint8Array", "sort").
+lib_instance_member("Uint8Array", "subarray").
+lib_instance_member("Uint8Array", "toLocaleString").
+lib_instance_member("Uint8Array", "toReversed").
+lib_instance_member("Uint8Array", "toSorted").
+lib_instance_member("Uint8Array", "toString").
+lib_instance_member("Uint8Array", "valueOf").
+lib_instance_member("Uint8Array", "values").
+lib_instance_member("Uint8Array", "with").
+lib_instance_member("Uint8ClampedArray", "BYTES_PER_ELEMENT").
+lib_instance_member("Uint8ClampedArray", "at").
+lib_instance_member("Uint8ClampedArray", "buffer").
+lib_instance_member("Uint8ClampedArray", "byteLength").
+lib_instance_member("Uint8ClampedArray", "byteOffset").
+lib_instance_member("Uint8ClampedArray", "copyWithin").
+lib_instance_member("Uint8ClampedArray", "entries").
+lib_instance_member("Uint8ClampedArray", "every").
+lib_instance_member("Uint8ClampedArray", "fill").
+lib_instance_member("Uint8ClampedArray", "filter").
+lib_instance_member("Uint8ClampedArray", "find").
+lib_instance_member("Uint8ClampedArray", "findIndex").
+lib_instance_member("Uint8ClampedArray", "findLast").
+lib_instance_member("Uint8ClampedArray", "findLastIndex").
+lib_instance_member("Uint8ClampedArray", "forEach").
+lib_instance_member("Uint8ClampedArray", "includes").
+lib_instance_member("Uint8ClampedArray", "indexOf").
+lib_instance_member("Uint8ClampedArray", "join").
+lib_instance_member("Uint8ClampedArray", "keys").
+lib_instance_member("Uint8ClampedArray", "lastIndexOf").
+lib_instance_member("Uint8ClampedArray", "length").
+lib_instance_member("Uint8ClampedArray", "map").
+lib_instance_member("Uint8ClampedArray", "reduce").
+lib_instance_member("Uint8ClampedArray", "reduceRight").
+lib_instance_member("Uint8ClampedArray", "reverse").
+lib_instance_member("Uint8ClampedArray", "set").
+lib_instance_member("Uint8ClampedArray", "slice").
+lib_instance_member("Uint8ClampedArray", "some").
+lib_instance_member("Uint8ClampedArray", "sort").
+lib_instance_member("Uint8ClampedArray", "subarray").
+lib_instance_member("Uint8ClampedArray", "toLocaleString").
+lib_instance_member("Uint8ClampedArray", "toReversed").
+lib_instance_member("Uint8ClampedArray", "toSorted").
+lib_instance_member("Uint8ClampedArray", "toString").
+lib_instance_member("Uint8ClampedArray", "valueOf").
+lib_instance_member("Uint8ClampedArray", "values").
+lib_instance_member("Uint8ClampedArray", "with").
+lib_instance_member("WeakMap", "delete").
+lib_instance_member("WeakMap", "get").
+lib_instance_member("WeakMap", "has").
+lib_instance_member("WeakMap", "set").
+lib_instance_member("WeakRef", "deref").
+lib_instance_member("WeakSet", "add").
+lib_instance_member("WeakSet", "delete").
+lib_instance_member("WeakSet", "has").
+
+lib_static_returns("Array", "from", "Array").
+lib_static_returns("Array", "of", "Array").
+lib_static_returns("Atomics", "add", "BigInt").
+lib_static_returns("Atomics", "add", "Number").
+lib_static_returns("Atomics", "and", "BigInt").
+lib_static_returns("Atomics", "and", "Number").
+lib_static_returns("Atomics", "compareExchange", "BigInt").
+lib_static_returns("Atomics", "compareExchange", "Number").
+lib_static_returns("Atomics", "exchange", "BigInt").
+lib_static_returns("Atomics", "exchange", "Number").
+lib_static_returns("Atomics", "isLockFree", "Boolean").
+lib_static_returns("Atomics", "load", "BigInt").
+lib_static_returns("Atomics", "load", "Number").
+lib_static_returns("Atomics", "notify", "Number").
+lib_static_returns("Atomics", "or", "BigInt").
+lib_static_returns("Atomics", "or", "Number").
+lib_static_returns("Atomics", "store", "BigInt").
+lib_static_returns("Atomics", "store", "Number").
+lib_static_returns("Atomics", "sub", "BigInt").
+lib_static_returns("Atomics", "sub", "Number").
+lib_static_returns("Atomics", "xor", "BigInt").
+lib_static_returns("Atomics", "xor", "Number").
+lib_static_returns("BigInt", "asIntN", "BigInt").
+lib_static_returns("BigInt", "asUintN", "BigInt").
+lib_static_returns("BigInt64Array", "from", "BigInt64Array").
+lib_static_returns("BigInt64Array", "of", "BigInt64Array").
+lib_static_returns("BigUint64Array", "from", "BigUint64Array").
+lib_static_returns("BigUint64Array", "of", "BigUint64Array").
+lib_static_returns("Date", "UTC", "Number").
+lib_static_returns("Date", "now", "Number").
+lib_static_returns("Date", "parse", "Number").
+lib_static_returns("Float32Array", "from", "Float32Array").
+lib_static_returns("Float32Array", "of", "Float32Array").
+lib_static_returns("Float64Array", "from", "Float64Array").
+lib_static_returns("Float64Array", "of", "Float64Array").
+lib_static_returns("Int16Array", "from", "Int16Array").
+lib_static_returns("Int16Array", "of", "Int16Array").
+lib_static_returns("Int32Array", "from", "Int32Array").
+lib_static_returns("Int32Array", "of", "Int32Array").
+lib_static_returns("Int8Array", "from", "Int8Array").
+lib_static_returns("Int8Array", "of", "Int8Array").
+lib_static_returns("Intl", "getCanonicalLocales", "Array").
+lib_static_returns("Intl", "supportedValuesOf", "Array").
+lib_static_returns("JSON", "stringify", "String").
+lib_static_returns("Map", "groupBy", "Map").
+lib_static_returns("Math", "abs", "Number").
+lib_static_returns("Math", "acos", "Number").
+lib_static_returns("Math", "acosh", "Number").
+lib_static_returns("Math", "asin", "Number").
+lib_static_returns("Math", "asinh", "Number").
+lib_static_returns("Math", "atan", "Number").
+lib_static_returns("Math", "atan2", "Number").
+lib_static_returns("Math", "atanh", "Number").
+lib_static_returns("Math", "cbrt", "Number").
+lib_static_returns("Math", "ceil", "Number").
+lib_static_returns("Math", "clz32", "Number").
+lib_static_returns("Math", "cos", "Number").
+lib_static_returns("Math", "cosh", "Number").
+lib_static_returns("Math", "exp", "Number").
+lib_static_returns("Math", "expm1", "Number").
+lib_static_returns("Math", "floor", "Number").
+lib_static_returns("Math", "fround", "Number").
+lib_static_returns("Math", "hypot", "Number").
+lib_static_returns("Math", "imul", "Number").
+lib_static_returns("Math", "log", "Number").
+lib_static_returns("Math", "log10", "Number").
+lib_static_returns("Math", "log1p", "Number").
+lib_static_returns("Math", "log2", "Number").
+lib_static_returns("Math", "max", "Number").
+lib_static_returns("Math", "min", "Number").
+lib_static_returns("Math", "pow", "Number").
+lib_static_returns("Math", "random", "Number").
+lib_static_returns("Math", "round", "Number").
+lib_static_returns("Math", "sign", "Number").
+lib_static_returns("Math", "sin", "Number").
+lib_static_returns("Math", "sinh", "Number").
+lib_static_returns("Math", "sqrt", "Number").
+lib_static_returns("Math", "tan", "Number").
+lib_static_returns("Math", "tanh", "Number").
+lib_static_returns("Math", "trunc", "Number").
+lib_static_returns("Number", "isFinite", "Boolean").
+lib_static_returns("Number", "isInteger", "Boolean").
+lib_static_returns("Number", "isNaN", "Boolean").
+lib_static_returns("Number", "isSafeInteger", "Boolean").
+lib_static_returns("Number", "parseFloat", "Number").
+lib_static_returns("Number", "parseInt", "Number").
+lib_static_returns("Object", "entries", "Array").
+lib_static_returns("Object", "getOwnPropertyNames", "Array").
+lib_static_returns("Object", "getOwnPropertySymbols", "Array").
+lib_static_returns("Object", "hasOwn", "Boolean").
+lib_static_returns("Object", "is", "Boolean").
+lib_static_returns("Object", "isExtensible", "Boolean").
+lib_static_returns("Object", "isFrozen", "Boolean").
+lib_static_returns("Object", "isSealed", "Boolean").
+lib_static_returns("Object", "keys", "Array").
+lib_static_returns("Object", "values", "Array").
+lib_static_returns("Promise", "all", "Promise").
+lib_static_returns("Promise", "allSettled", "Promise").
+lib_static_returns("Promise", "any", "Promise").
+lib_static_returns("Promise", "race", "Promise").
+lib_static_returns("Promise", "reject", "Promise").
+lib_static_returns("Promise", "resolve", "Promise").
+lib_static_returns("Reflect", "defineProperty", "Boolean").
+lib_static_returns("Reflect", "deleteProperty", "Boolean").
+lib_static_returns("Reflect", "has", "Boolean").
+lib_static_returns("Reflect", "isExtensible", "Boolean").
+lib_static_returns("Reflect", "ownKeys", "Array").
+lib_static_returns("Reflect", "preventExtensions", "Boolean").
+lib_static_returns("Reflect", "set", "Boolean").
+lib_static_returns("Reflect", "setPrototypeOf", "Boolean").
+lib_static_returns("String", "fromCharCode", "String").
+lib_static_returns("String", "fromCodePoint", "String").
+lib_static_returns("String", "raw", "String").
+lib_static_returns("Uint16Array", "from", "Uint16Array").
+lib_static_returns("Uint16Array", "of", "Uint16Array").
+lib_static_returns("Uint32Array", "from", "Uint32Array").
+lib_static_returns("Uint32Array", "of", "Uint32Array").
+lib_static_returns("Uint8Array", "from", "Uint8Array").
+lib_static_returns("Uint8Array", "of", "Uint8Array").
+lib_static_returns("Uint8ClampedArray", "from", "Uint8ClampedArray").
+lib_static_returns("Uint8ClampedArray", "of", "Uint8ClampedArray").

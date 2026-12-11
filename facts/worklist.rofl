@@ -3058,8 +3058,16 @@ work_state(w_prototype_of_a_constructed_value, done).
 -- The founding finding is confirmed rather than worked around: `Math.max` and
 -- `Math.random` are the same MethodSignature in every declaration file there
 -- is, and no scan will separate `total` from `ndet`.
-work(w_ambient_es_intrinsic_effects, "nine ECMAScript surfaces reach a call site and no table says what any of their members do; the surface half is generated and the map is not, and the data/method split is the one part of it that is derivable").
-work_state(w_ambient_es_intrinsic_effects, open).
+-- DONE 2026-12-11 IN THE WORDS AGENTS ASK ON REAL CODE, [effect] (net, disk, os, time, random, io): there the map IS
+-- derivable, because an ECMAScript member works on the program's own memory and the few that reach outside are a
+-- closed list. domains/cs/software/code/lang/js/rules/js-es-effects.rofl says `api_none` for every static, global
+-- function, constructor and instance member lib.es*.d.ts names (scanner/ts_lib.ts now emits `lib_function`,
+-- `lib_instance_member`, `lib_static_returns`), minus what is typed: Math.random, Date.now, Date() with no argument,
+-- Atomics.wait, Intl and toLocale* (os_info), and eval/Function/WeakRef/FinalizationRegistry left unknown. Measured,
+-- `api_unknown[effect]`: axios/lib 126 -> 90, vscode src/vs/base/common 135 -> 45; world js_es_effects. The lattice
+-- half (`total` against `alloc`/`exn`, a callback inside `join`) is not derivable and is w_ambient_lattice_members.
+work(w_ambient_es_intrinsic_effects, "DONE 2026-12-11: what the ECMAScript globals do outside the program is derived from lib.es*.d.ts, only the members that reach outside typed (js-es-effects.rofl); the lattice half is w_ambient_lattice_members").
+work_state(w_ambient_es_intrinsic_effects, done).
 work_needs(w_ambient_es_intrinsic_effects, w_effect_ambient_call).
 
 -- 71 - THE BUILTIN PROTOTYPES, and this is the row `w_effect_layer` measured
@@ -3148,8 +3156,14 @@ work_needs(w_ambient_es_intrinsic_effects, w_effect_ambient_call).
 -- `array/toSorted`, `regexp/test` and `string/substr` are still owed and the
 -- three prototypes are still in `ambient_owed[flow]`. The item`s QUESTION is
 -- answered and its residue is three rows.
-work(w_ambient_prototype_effects, "a call on a builtin prototype has a surface and an operation derived from the receiver`s kind and no map into the lattice; the array mutators are a closed list and whether it can be READ rather than typed is the question").
-work_state(w_ambient_prototype_effects, open).
+-- DONE 2026-12-11 in [effect]: a method of a value a global made (`new Map().get`, `new Uint8Array(n).subarray`,
+-- `Object.keys(o).sort`, `Promise.all(ps).then`) is `api_none` by `lib_instance_member` of the global and
+-- `lib_static_returns` of the static that made it, read from the interfaces of lib.es*.d.ts with what they extend, for
+-- every constructor global (684 members; Date and the typed arrays had none before). A mutator writes the program's own
+-- memory, which is no effect in that vocabulary; its `wr_local` row in the lattice stands. The three rows still owed in
+-- the lattice (`array/toSorted`, `regexp/test`, `string/substr`) are w_ambient_lattice_members.
+work(w_ambient_prototype_effects, "DONE 2026-12-11: a method of a value a language global made is said from the interface lib.es*.d.ts declares for it; the lattice's non-mutating half is w_ambient_lattice_members").
+work_state(w_ambient_prototype_effects, done).
 work_needs(w_ambient_prototype_effects, w_effect_ambient_call).
 
 -- 72 - THE GLOBAL MEMBERS THE SCANNER STOPS ONE CALL SHORT OF, recorded as
@@ -3171,8 +3185,22 @@ work_needs(w_ambient_prototype_effects, w_effect_ambient_call).
 -- regenerates facts/js-host-surface.rofl, which test/js-host.test.ts
 -- regenerates and compares — so the change is a scanner change with a pinned
 -- generated file under it, which is that owner`s ground.
-work(w_ambient_global_members, "the host surface enumerates a MODULE`s members through the checker and stops at the NAMES of the globals; the same call one level down would give console`s members and nothing asks for it").
-work_state(w_ambient_global_members, open).
+-- DONE 2026-12-11: scanner/host_lib.ts asks the checker one level below each node global (`host_global_member`, 401
+-- rows: console 23, process 84, Buffer 12, ...; a global whose type is a string, `__dirname`, has none). The lattice
+-- takes a node global's members from it whatever a corpus selects (`ambient_unenumerated[flow]` 22 -> 8 in every JS
+-- world, the rest the browser's), and `api_host_unsaid[effect]` is the table's own work list: 332 members of node's
+-- globals no row of effects/typescript.rofl says (`console.profile`, `process.chdir`, ...).
+work(w_ambient_global_members, "DONE 2026-12-11: node's globals are enumerated member by member (host_global_member); the lattice reads them corpus-independently and api_host_unsaid[effect] lists the members no effect row says").
+work_state(w_ambient_global_members, done).
+
+-- THE LATTICE HALF OF THE BUILTINS, left by the three above. In [flow]'s lattice a member is `total`, `alloc`, `exn`,
+-- `ndet`, a write or `io`, and the declaration files cannot separate them: `Math.max` and `Math.random` are one
+-- MethodSignature, `JSON.stringify` calls `toJSON` and getters of the program, `join` calls each element's `toString`.
+-- What a rule CAN read is in the tables now (`lib_instance_member`, `lib_static_returns`, `host_global_member`, and
+-- [effect]'s api_none/api_effect for the outside half); what it cannot is a per-member decision of the effect layer.
+work(w_ambient_lattice_members, "the lattice effect of a builtin member (total, alloc, exn, a callback into the program) is not in any declaration file; [effect] says the outside half and the lattice still owes JSON, Math, Object, Promise, Reflect, Symbol, BigInt and the non-mutating prototype members").
+work_state(w_ambient_lattice_members, open).
+work_needs(w_ambient_lattice_members, w_ambient_es_intrinsic_effects).
 work_spawned(w_ambient_global_members, f_the_surface_enumerates_a_modules_members_and_not_a_globals).
 
 -- 73 - THE SHAPE AXIS ON THE EFFECT LAYER, AND ITS CONDITION IS NOW MET.
