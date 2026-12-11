@@ -126,7 +126,7 @@ export const BREAKS: Break[] = [
   "expect": {
    "agg_join_budget": "agg-join-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
    "agg_join_shrug_wall": "agg-join-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
-   "agg_join_span_budget": "agg-join-span-budget.rofl: the state holds the row ajc_n[main](",
+   "agg_join_span_budget": "agg-join-span-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
    "agg_lattice_budget": "agg-lattice-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
    "agg_lattice_shrug_wall": "agg-lattice-wall-budget.rofl: the state lacks the row hole[$kernel]($lattice(awt),budget_exhausted)",
    "agg_lattice_space": "agg-lattice-wall-data.rofl: the state holds the row awn[main](x,",

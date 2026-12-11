@@ -234,7 +234,7 @@ golden_state("rules_stage-plan", "4ea7dbc095e24e89", 954).
 golden_state("rules_strata", "f434c33b241d1c3f", 1903).
 golden_state("rules_swarm", "f5d428a93521a712", 772).
 golden_state("rules_untyped", "13b0f271b37fa618", 1035).
-golden_state("rules_worklist", "3848f029c3dd5440", 4864).
+golden_state("rules_worklist", "44d9928c6314c421", 4864).
 golden_state("rules_worlds", "5654ed34fb3ba264", 1329).
 golden_state("rules_net_net-access", "f198e335eda3c3d0", 934).
 golden_state("rules_net_net-addr", "42373cf39274e1fb", 2647).
@@ -457,7 +457,7 @@ golden_state("agg_narrow_why", "38bf85382f1a010f", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
 golden_state("agg_precise_oracle", "bb814b2930d0ef9b", 85879).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
-golden_state("agg_proofs", "c5640e600bee2751", 43098).
+golden_state("agg_proofs", "450432e2e8d321da", 43098).
 golden_state("agg_prose", "ddaa6b9dfec3f454", 1148).
 golden_state("agg_quorum_demo", "1bbe4c1a2b86f4e0", 3434).
 golden_state("agg_rank_tuple_eval", "30552a674ce9ad6b", 1750).
@@ -735,7 +735,7 @@ golden_state("parity_rs_strings", "ff00a38fd333b036", 27969).
 golden_state("plan_dp", "1d17b56627b27f50", 32725).
 golden_state("plan_given", "060bc0325cb227c6", 6781).
 golden_state("premise_arity", "091aab29a3c3cbd5", 664).
-golden_state("product_rofl", "7de025820e63f82d", 8317).
+golden_state("product_rofl", "f8e741603a022aeb", 8317).
 golden_state("profile_model", "73494505e0b074e1", 16130).
 golden_state("prov_lazy", "0ff021adef07afec", 966).
 golden_state("prov_lazy_lattice", "00908e78806bb9ea", 709).
@@ -745,7 +745,7 @@ golden_state("prov_lazy_retract", "99ff478f9143b4ed", 783).
 golden_state("provenance_relational", "95407d918ddb7124", 868).
 golden_state("readiness_atlas", "1309005100b386dc", 1995).
 golden_state("readiness_rofl", "ffd5b05d9b78d008", 2352).
-golden_state("refactoring_queue", "7cd7b94a49d682e9", 4936).
+golden_state("refactoring_queue", "dd18f89ef0b568ae", 4936).
 golden_state("refused", "a6b0fb000465ef2b", 664).
 golden_state("retract_again", "1dcf62b77bcbb9ef", 532).
 golden_state("retract_last", "ab9799b26928c8c0", 683).
@@ -22801,7 +22801,7 @@ golden_rel("agg_proofs", "blocks[main]", 11).
 golden_rel("agg_proofs", "boot_rank[main]", 10).
 golden_rel("agg_proofs", "cell[audit]", 476).
 golden_rel("agg_proofs", "check_file[main]", 2418).
-golden_rel("agg_proofs", "check_opt[main]", 767).
+golden_rel("agg_proofs", "check_opt[main]", 768).
 golden_rel("agg_proofs", "check_refuses[main]", 9).
 golden_rel("agg_proofs", "check_world[main]", 511).
 golden_rel("agg_proofs", "claim[main]", 444).
@@ -22833,7 +22833,7 @@ golden_rel("agg_proofs", "ignored[main]", 16).
 golden_rel("agg_proofs", "imports[main]", 4).
 golden_rel("agg_proofs", "ledger_file[main]", 3).
 golden_rel("agg_proofs", "lowered_obligation[main]", 6).
-golden_rel("agg_proofs", "mesh_owes[main]", 4).
+golden_rel("agg_proofs", "mesh_owes[main]", 3).
 golden_rel("agg_proofs", "mode[main]", 19).
 golden_rel("agg_proofs", "modelled[audit]", 222).
 golden_rel("agg_proofs", "needs_work_proof[main]", 16).

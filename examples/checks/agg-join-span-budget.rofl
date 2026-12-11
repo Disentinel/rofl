@@ -1,11 +1,13 @@
 -- examples/checks/agg-join-span-budget.rofl — agg_join_span_budget: the
 -- members of an interval are enumerated one step each against the budget,
--- so a wide one meets the wall and is a hole on the world; nothing it
--- would have enumerated is an answer (a budget cut is a hole, never a
--- prefix taken as the whole), and nothing is capped in silence.
+-- so a wide one meets the wall and the world is a hole: the members
+-- enumerated before the wall are true and stand, the hole says the
+-- enumeration is not whole (walls may move: how many stand is the engine's),
+-- and nothing is capped in silence.
 -- expect-row: hole[$kernel]($adhoc,budget_exhausted)
 -- expect-row: ajc_r[main](k,iv(0,100000))
--- expect-no-row: ajc_n[main](
+-- expect-row: ajc_n[main](0)
+-- expect-no-row: ajc_n[main](100000)
 edb(ajc_k).
 ajc_k(k).
 lattice ajc_r(K, hull I).
