@@ -81,3 +81,8 @@ bet(t_agg_holes, "asks cone aggregate holes").   aims_at(t_agg_holes, proof).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
+
+-- owner, 2026-12-11 15:09: «100 постоянных пользователей?» — the target is his; how a user is counted is not yet
+decided(d_users, vadim, 20261211, "100 постоянных пользователей").
+intent(users, "100 постоянных пользователей").  settles(d_users, users).
+measure(m_regulars, users, "people who used ROFL in each of the last 4 weeks; how they are counted is open").  target(m_regulars, at_least, 100).
