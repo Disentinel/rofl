@@ -582,7 +582,7 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
 pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
     // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
-    let hold = cfg!(not(feature = "old_engine"));
+    let hold = true;
     // a world of its own keeps its workers' state, and takes a change on from the state kept before by delta (one
     // mesh declines so is the caller's to evaluate whole)
     let keep = hold && e.mesh_world && e.mesh_ticks == 0;
@@ -2963,9 +2963,7 @@ pub fn main(args: Vec<String>) {
             }
             // evaluated: its questions are answered from what mesh derived, never by evaluating it again
             s.eval.store.dirty = false;
-            if cfg!(not(feature = "old_engine")) {
-                s.eval.steps = fired;
-            }
+            s.eval.steps = fired;
             // and whatever the session evaluates after holds the same walls
             if prog.budget > 0 {
                 s.eval.budget = prog.budget as i64;

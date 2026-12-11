@@ -1095,15 +1095,11 @@ pub struct Eval {
     /// reads it, so that the kernel's program is judged by the same hypotheses as the world's (docs/cli.md, *The
     /// profile of an evaluation*). Written in the one branch that evaluates safety.rofl; a memo or a kept image
     /// carries none, and the profile then says nothing of the kernel.
-    /// The kernel's last whole evaluation, for its profile when a rule asks (`kernel_profile_text`), shared with
-    /// `safety_kept` when it settled.
+    /// The kernel's last whole evaluation, for its profile when a rule asks (`kernel_profile_text`),.
     kernel_eval: Option<Rc<(Vec<Vec<Term>>, Eval)>>,
     /// The kernel's policy as it was handed to another engine, before it evaluated it (its heap lent, as the
     /// kernel's is): what that engine evaluates again, profiled, when the profile is asked.
     kernel_unrun: Option<Rc<Eval>>,
-    /// The evaluated safety.rofl world of the last judgement and the rows it was judged over (its heap is this
-    /// world's): a program that only adds rows is judged by adding them to it.
-    safety_kept: Option<Rc<(Vec<Vec<Term>>, Eval)>>,
     pub prov: ProvState,
     /// The base facts whose `asserted_by` row is not written yet: the fact, who, the tick (prov.rs).
     pub(crate) pending_assert: prov::Notes,
@@ -2623,7 +2619,6 @@ impl Eval {
             known_answer: known,
             safety_memo: None,
             peeled: None,
-            safety_kept: None,
             kernel_eval: None,
             kernel_unrun: None,
             prov: ProvState::default(),
@@ -3415,47 +3410,20 @@ impl Eval {
             self.h = h;
             return answer.clone();
         }
-        let kept = match self.safety_kept.take() {
-            Some(k) => Self::safety_added(k, &judged, h),
-            None => Err(h),
-        };
-        let (mut sub, res) = match kept {
-            Ok(sub) => (sub, Ok(false)),
-            Err(h) => {
-                let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
-                match policy_eval() {
-                    Some(f) => {
-                        let h = std::mem::take(&mut sub.h);
-                        self.kernel_unrun = Some(Rc::new(sub.clone()));
-                        // (without the old evaluator the refusal of the policy's world is the program's, said as a
-                        // diagnostic: the caller is a library's, not a process mesh may end)
-                        #[cfg(not(feature = "old_engine"))]
-                        {
-                            sub.h = h.clone();
-                            match handed(f, sub) {
-                                Ok(e) => (e, Ok(false)),
-                                Err(halt) => (Eval::new(h, Store::default(), POLICY_BUDGET, Mode::Strata, true), Err(halt)),
-                            }
-                        }
-                        #[cfg(feature = "old_engine")]
-                        {
-                            sub.h = h;
-                            (f(sub), Ok(false))
-                        }
-                    }
-                    None => {
-                        let res = sub.run().map(|o| o.partial);
-                        (sub, res)
-                    }
-                }
-            }
+        let mut sub = Eval::new(h, pol, POLICY_BUDGET, Mode::Strata, true);
+        let h = std::mem::take(&mut sub.h);
+        self.kernel_unrun = Some(Rc::new(sub.clone()));
+        // (the refusal of the policy's world is the program's, said as a diagnostic: the caller is a library's, not a
+        // process mesh may end)
+        sub.h = h.clone();
+        let (mut sub, res) = match handed(sub) {
+            Ok(e) => (e, Ok(())),
+            Err(halt) => (Eval::new(h, Store::default(), POLICY_BUDGET, Mode::Strata, true), Err(halt)),
         };
         let mut h = std::mem::take(&mut sub.h);
         let pol = &mut sub.store;
         let err = match res {
-            Ok(false) => None,
-            Ok(true) => Some(format!("safety.rofl did not settle: its budget of {POLICY_BUDGET} steps ran out")),
-            #[cfg(not(feature = "old_engine"))]
+            Ok(()) => None,
             Err(Halt::Strat(m, _)) => Some(m),
             Err(e) => Some(format!("safety.rofl did not settle: {e:?}")),
         };
@@ -3466,9 +3434,6 @@ impl Eval {
         self.h = h;
         let sub = Rc::new((judged.clone(), sub));
         self.kernel_eval = Some(sub.clone());
-        if err.is_none() && policy_eval().is_none() {
-            self.safety_kept = Some(sub);
-        }
         self.safety_memo = Some(Rc::new((judged, answer.clone(), err)));
         answer
     }
@@ -3793,53 +3758,6 @@ impl Eval {
         (agg_refused, lattice_refused)
     }
 
-    /// The kept safety.rofl world brought to `judged` by adding the rows it lacks, where it lacks only rows and the
-    /// addition is a delta; else the heap back, for a judgement from the start.
-    // the Ok, an Eval, is the larger variant: a boxed heap would shrink nothing
-    #[allow(clippy::result_large_err)]
-    fn safety_added(kept: Rc<(Vec<Vec<Term>>, Eval)>, judged: &[Vec<Term>], h: Heap) -> Result<Eval, Heap> {
-        let (was, _) = &*kept;
-        // the last row is the refusals `tag::lower` made, which no row adds to
-        let (Some((wt, wrows)), Some((jt, jrows))) = (was.split_last(), judged.split_last()) else { return Err(h) };
-        if wt != jt {
-            return Err(h);
-        }
-        let mut added: Vec<&Vec<Term>> = Vec::new();
-        let mut i = 0;
-        for row in jrows {
-            match wrows.get(i) {
-                Some(w) if w == row => i += 1,
-                Some(w) if w < row => return Err(h),
-                _ => added.push(row),
-            }
-        }
-        if i < wrows.len() {
-            return Err(h);
-        }
-        let (_, mut sub) = Rc::try_unwrap(kept).unwrap_or_else(|k| (*k).clone());
-        sub.h = h;
-        let mark = sub.prep_mark();
-        let mut ids = Vec::new();
-        for row in added {
-            let (Some(rel), Some(persp)) = (row[0].as_atom(), row[1].as_atom()) else { return Err(std::mem::take(&mut sub.h)) };
-            let (id, new) = sub.store.put(&sub.h, rel, persp, &row[2..], F_BASE);
-            if new {
-                ids.push(id);
-            }
-        }
-        // a row the preparation reads (a lattice declared) moves the program, as a load does
-        if !sub.reprepare_keeping_trees() {
-            return Err(std::mem::take(&mut sub.h));
-        }
-        let (rules, called, moves) = sub.prep_moves(&mark);
-        if !rules.is_empty() || !moves.is_empty() {
-            return Err(std::mem::take(&mut sub.h));
-        }
-        match sub.add_delta(&ids, &[], &called) {
-            Ok(_) => Ok(sub),
-            Err(_) => Err(std::mem::take(&mut sub.h)),
-        }
-    }
 
     /// `premise_var` and `slot_arity` rows for one slot, as `safety_answer`
     /// seeds every other slot.
@@ -3885,62 +3803,36 @@ impl Eval {
     /// descending pass that narrows them (`narrow_descend`) and the
     /// evaluation again with what it found.
     pub fn run(&mut self) -> Result<Outcome, Halt> {
-        // (without the old evaluator a world is evaluated on mesh, as the kernel's policy is, where the binary set it)
-        #[cfg(not(feature = "old_engine"))]
-        if let Some(f) = policy_eval() {
-            // (what mesh handed back before is its answer, not the world's facts: the world is given again without it)
-            let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
-            self.store.remove_many(&derived);
-            // (a world refused stays as it was given, dirty; one mesh kept takes the change on by delta, and one it
-            // declines so is evaluated whole)
-            let mut given = self.clone();
-            given.mesh_world = true;
-            let out = match handed(f, given) {
-                Err(Halt::Strat(m, _)) if m.starts_with("then: not by delta") => {
-                    let mut given = self.clone();
-                    (given.mesh_world, given.mesh_kept) = (true, Err("the change was declined"));
-                    let why = m.trim_start_matches("then: not by delta").trim_start_matches(": ").to_string();
-                    handed(f, given).map(|mut e| {
-                        e.mesh_taken = Some(Err(why));
-                        e
-                    })
-                }
-                r => r,
-            };
-            match out {
-                Ok(e) => *self = e,
-                Err(h) => {
-                    self.store.dirty = true;
-                    return Err(h);
-                }
+        // (a world is evaluated on mesh, as the kernel's policy is; what mesh handed back before is its answer, not the world's facts: the world is given again without it)
+        let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
+        self.store.remove_many(&derived);
+        // (a world refused stays as it was given, dirty; one mesh kept takes the change on by delta, and one it
+        // declines so is evaluated whole)
+        let mut given = self.clone();
+        given.mesh_world = true;
+        let out = match handed(given) {
+            Err(Halt::Strat(m, _)) if m.starts_with("then: not by delta") => {
+                let mut given = self.clone();
+                (given.mesh_world, given.mesh_kept) = (true, Err("the change was declined"));
+                let why = m.trim_start_matches("then: not by delta").trim_start_matches(": ").to_string();
+                handed(given).map(|mut e| {
+                    e.mesh_taken = Some(Err(why));
+                    e
+                })
             }
-            self.store.dirty = false;
-            // (the budget the tick was given and what mesh spent of it travel with the world, as a replay needs them)
-            self.store.note_eval(self.budget, self.steps, self.store.partial_eval);
-            return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
-        }
-        let (kept, again) = self.finished_layer();
-        self.kept_carry = self.whole.take().and_then(|w| w.carry.clone());
-        self.again = again;
-        self.store.kept_layer = kept;
-        self.stage_pass = StagePass::Whole;
-        self.staged_away = None;
-        let out = match self.cut_stage() {
-            Some(st) => self.run_staged(st),
-            None => self.run_whole(),
+            r => r,
         };
-        if !self.store.kept_rules.is_empty() {
-            let rules = std::mem::take(&mut self.store.kept_rules);
-            self.restore_cells_of(Some(&rules));
+        match out {
+            Ok(e) => *self = e,
+            Err(h) => {
+                self.store.dirty = true;
+                return Err(h);
+            }
         }
-        self.store.kept_layer.clear();
-        self.store.kept_rows.clear();
-        self.store.kept_rules.clear();
-        self.kept_carry = None;
-        if out.as_ref().is_ok_and(|o| !o.partial) {
-            self.note_whole();
-        }
-        out
+        self.store.dirty = false;
+        // (the budget the tick was given and what mesh spent of it travel with the world, as a replay needs them)
+        self.store.note_eval(self.budget, self.steps, self.store.partial_eval);
+        Ok(Outcome { partial: self.store.partial_eval, staged: 0 })
     }
 
     fn run_whole(&mut self) -> Result<Outcome, Halt> {
@@ -3977,95 +3869,6 @@ impl Eval {
         Ok(out)
     }
 
-    fn run_pass(&mut self) -> Result<Outcome, Halt> {
-        #[cfg(not(feature = "old_engine"))]
-        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
-        // (a file's lower stage proved again in a fork of the world: no rule below the cut reads what the world derived
-        // above it, and below it the world holds only lemmas, which are given; nothing is cleared, the world's size)
-        if !(self.thawed.is_some() && matches!(self.stage_pass, StagePass::Lower(_))) {
-            self.clear_derived();
-        }
-        self.store.vlisted = false;
-        self.vclosure_engage();
-        self.clo.closures_engage(&self.store);
-        self.shrug_reset();
-        self.active.clear();
-        self.staged.clear();
-        self.staged_alts.clear();
-        self.staged_unknown.clear();
-        self.steps = 0;
-        self.rows = 0;
-        self.peak_rows = 0;
-        self.disk_hit = false;
-        self.memory_hit = false;
-        self.disk_held = 0;
-        self.demand.done.clear();
-        self.demand.done_rows = 0;
-        self.wfs.carry_wall = (self.budget, self.space);
-        (self.wfs.carry_steps, self.wfs.carry_rows, self.wfs.carry_broken) = (0, 0, false);
-        self.wall.cut = None;
-        if self.well_founded {
-            let partial = match self.run_well_founded() {
-                Ok(()) => false,
-                Err(Halt::Budget(reason, _)) => {
-                    self.wall_hole(reason)?;
-                    true
-                }
-                Err(e) => return Err(e),
-            };
-            self.write_shrugs(partial)?;
-            self.ds.check_promises(&self.h, &self.store, self.par.threads)?;
-            self.store.dirty = false;
-            self.store.partial_eval = partial;
-            self.store.note_eval(self.budget, self.steps, partial);
-            return Ok(Outcome {
-                partial,
-                staged: if partial { 0 } else { self.staged.len() },
-            });
-        }
-        self.forget_cells();
-        self.support_ix = None;
-        self.fault = None;
-        self.derived_rels = self
-            .rules
-            .iter()
-            .filter(|r| r.clause.head.temporal != Temporal::Next)
-            .map(|r| r.clause.head.rel)
-            .collect();
-        self.refuse_tags()?;
-        self.refuse_lattices()?;
-        self.refuse_aggregates()?;
-        // A CELL CARRIED ACROSS A BOUNDARY is read as data in the tick it
-        // arrived in, under its own name: a conclusion staged from it cites
-        // it there, and its value, seals and members are what that cites.
-        if brk!("carried_cells_unreflected" => false; true) {
-            let now = self.store.tick;
-            for c in 0..self.store.cell_count() as CellId {
-                if self.store.cell(c).tick < now {
-                    self.reflect_cell(c)?;
-                }
-            }
-            self.cur_front = Front::default();
-        }
-        // (a pass that keeps a relation keeps its firings, which an index begun empty here would not list: it is built
-        // over what stands, and kept by every firing of the pass)
-        self.store.track_citers(self.lat.has_cells());
-        if self.lat.has_cells() && !self.store.kept_layer.is_empty() {
-            self.store.index_citers();
-        }
-        let steps = HashMap::new();
-        self.lat.pass = LatticePass { steps, plain_pending: self.carried_unknowns(self.store.tick), ..Default::default() };
-        self.lat.carry = UnknownCarry::default();
-        let carried = self.kept_carry.clone();
-        self.carry_kept(carried);
-        self.cells.agg_opened.clear();
-        self.ds.comps.clear();
-        self.ds.elems.clear();
-        self.ds.released.clear();
-        self.ds.done.clear();
-        self.seed_narrowing()?;
-        self.run_pass_from()
-    }
 
     /// The pass after its preparation: from the start, or from `resume_at`.
     fn run_pass_from(&mut self) -> Result<Outcome, Halt> {
@@ -5411,101 +5214,7 @@ impl Eval {
     /// `Rofl.tickAdvance` (src/api.ts:1038): run the current tick to fixpoint,
     /// then advance if not quiescent.
     pub fn tick_advance(&mut self) -> Result<TickOutcome, Halt> {
-        #[cfg(not(feature = "old_engine"))]
-        return Err(Halt::Bug(OLD_ENGINE_ABSENT.into()));
-        if self.ensure()? {
-            return Ok(TickOutcome {
-                advanced: false,
-                quiescent: false,
-                partial: true,
-            });
-        }
-        self.settle_provenance();
-        let staged = self.staged_sorted();
-        // a tuple staged for certain is no unknown of the next tick, whatever else reached it
-        let certain: HashSet<(Sym, Sym, &[Term])> = staged.iter().map(|(_, f)| (f.rel, f.persp, &f.args[..])).collect();
-        let mut unknown: Vec<(Unknown, bool)> = self
-            .staged_unknown
-            .iter()
-            .filter(|(u, _)| !matches!(u, Unknown::Tuple(rel, p, args) if certain.contains(&(*rel, *p, &args[..]))))
-            .map(|(u, p)| (u.clone(), *p))
-            .collect();
-        if self.quiescent(&staged) && self.quiescent_unknown(&unknown) {
-            return Ok(TickOutcome {
-                advanced: false,
-                quiescent: true,
-                partial: false,
-            });
-        }
-        let heads: Vec<StagedHead<'_>> = staged
-            .iter()
-            .map(|(_, f)| StagedHead {
-                rel: f.rel,
-                persp: f.persp,
-                args: &f.args,
-            })
-            .collect();
-        let keep = self.frozen_retention(&staged);
-        self.store.advance_tick(&self.h, &heads, keep.as_deref());
-        let t = self.store.tick;
-        let mut line = format!("tick {t}: ");
-        if staged.is_empty() {
-            line.push_str("(empty)");
-        } else {
-            for (i, (k, _)) in staged.iter().enumerate() {
-                if i > 0 {
-                    line.push(' ');
-                }
-                line.push_str(k);
-            }
-        }
-        self.store.tick_log.push(line);
-        unknown.sort_by_cached_key(|(u, _)| self.unknown_text(u));
-        for (u, plain) in &unknown {
-            let row = self.next_hole(u, *plain, t);
-            self.store.add(&self.h, self.v.hole, self.v.kernel_persp, &row, F_BASE | F_FROZEN);
-        }
-        self.staged_unknown.clear();
-        // A FACT STAGED AGAIN holds at T+1 for what staged it at T, and for
-        // nothing it was staged by before: its firings are the new tick's.
-        // A plain program keeps the reference's (src/store.ts advanceTick).
-        for (_, f) in &staged {
-            let id = self.store.get(f.rel, f.persp, &f.args).unwrap();
-            self.store.drop_firings(id);
-            self.store.support(
-                id,
-                Witness {
-                    rule: f.rule,
-                    tick: t,
-                    prems: f.prems.clone(),
-                },
-            );
-            // WRITTEN UNCONDITIONALLY, unlike the in-tick path. `tickAdvance`
-            // has no `noProvenance` guard (src/api.ts:1063) where
-            // `deriveOne` does (src/engine.ts:1300), so a program that seals
-            // provenance still gets a `derived_by` row for every fact that
-            // CROSSES a boundary. Reproduced rather than tidied: the oracle is
-            // the reference, not the reference's symmetry.
-            let ft = fact_term(&mut self.h, &self.v, f.rel, f.persp, &f.args);
-            let db_args = [ft, Term::atom(f.rule), Term::int(t as i64)];
-            self.store.add(
-                &self.h,
-                self.v.derived_by,
-                self.v.kernel_persp,
-                &db_args,
-                F_FROZEN,
-            );
-        }
-        self.staged.clear();
-        self.staged_alts.clear();
-        // The ended tick's cells that no firing carried across are gone with
-        // its layer, as `clear_derived` drops them within a tick.
-        self.store.gc_cells();
-        Ok(TickOutcome {
-            advanced: true,
-            quiescent: false,
-            partial: false,
-        })
+        Err(Halt::Bug(OLD_ENGINE_ABSENT.into()))
     }
 
     /// `checkUnstratified` (src/engine.ts): under the stock evaluator a program
@@ -14978,22 +14687,12 @@ pub fn decl_rows(h: &mut Heap, store: &mut Store, rel: Sym, persp: Sym, refused:
 // ---------------------------------------------------------------- policy store
 
 /// A scratch store holding one of the kernel's own programs and nothing else.
-/// Another engine that evaluates the kernel's policy (safety.rofl): given its store, prepared and not evaluated, it
-/// hands it back holding what the policy derives. Unset, this engine evaluates it.
-pub type PolicyEval = fn(Eval) -> Eval;
-pub static POLICY_EVAL: std::sync::OnceLock<PolicyEval> = std::sync::OnceLock::new();
+/// What a path of the deleted evaluator says, where mesh does not take it yet.
+pub const OLD_ENGINE_ABSENT: &str = "the evaluator of the engine before mesh was deleted in 2.0: this path is to evaluate on mesh";
 
-/// What a path of the old engine's evaluator says in a build without it (cargo feature `old_engine`).
-pub const OLD_ENGINE_ABSENT: &str = "the old engine's evaluator is not in this build (cargo feature old_engine): this path is to evaluate on mesh";
-/// That engine's profile of the policy, evaluated again: the profile's facts, censused under the book `safety`, and
-/// the store handed back.
-pub type PolicyProfile = fn(Eval) -> (Eval, String);
-pub static POLICY_PROFILE: std::sync::OnceLock<PolicyProfile> = std::sync::OnceLock::new();
-
-/// `e` evaluated by `f` (mesh): a world it refuses is the refusal, as the run of a process of its own says it.
-#[cfg(not(feature = "old_engine"))]
-fn handed(f: PolicyEval, e: Eval) -> Result<Eval, Halt> {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(e))) {
+/// `e` evaluated by mesh: a world it refuses is the refusal, as the run of a process of its own says it.
+fn handed(e: Eval) -> Result<Eval, Halt> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::mesh::policy(e))) {
         Ok(e) => Ok(e),
         Err(p) => match p.downcast::<crate::mesh::Quit>() {
             Ok(q) if q.0 == 70 => Err(Halt::Bug(q.1)),
@@ -15001,21 +14700,6 @@ fn handed(f: PolicyEval, e: Eval) -> Result<Eval, Halt> {
             Err(p) => std::panic::resume_unwind(p),
         },
     }
-}
-
-/// The engine that evaluates: mesh, unless the old evaluator is built in and the binary did not hand mesh over.
-pub fn policy_eval() -> Option<PolicyEval> {
-    #[cfg(not(feature = "old_engine"))]
-    return Some(crate::mesh::policy);
-    #[cfg(feature = "old_engine")]
-    POLICY_EVAL.get().copied()
-}
-
-pub fn policy_profile() -> Option<PolicyProfile> {
-    #[cfg(not(feature = "old_engine"))]
-    return Some(crate::mesh::policy_profile);
-    #[cfg(feature = "old_engine")]
-    POLICY_PROFILE.get().copied()
 }
 
 pub fn policy_store(h: &mut Heap, v: &Vocab, src: &str) -> Store {

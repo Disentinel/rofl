@@ -748,15 +748,15 @@ impl Eval {
     /// are not censused; safety.rofl's own are, under the book `safety`.
     pub fn kernel_profile_text(&mut self, unrun: Option<Rc<Eval>>) -> String {
         use std::fmt::Write;
-        let mut out = match (policy_profile(), unrun) {
-            (Some(f), Some(u)) => {
+        let mut out = match unrun {
+            Some(u) => {
                 let mut sub = (*u).clone();
                 sub.h = std::mem::take(&mut self.h);
-                let (mut sub, text) = f(sub);
+                let (mut sub, text) = crate::mesh::policy_profile(sub);
                 self.h = std::mem::take(&mut sub.h);
                 text
             }
-            _ => self.profile_text_in(Some("safety")),
+            None => self.profile_text_in(Some("safety")),
         };
         let mut rules: Vec<Rc<ERule>> = self.rules.clone();
         rules.sort_by(|a, b| cmp_js(self.h.name(a.id), self.h.name(b.id)));
@@ -888,36 +888,4 @@ pub fn resident_peak() -> Option<i64> {
     None
 }
 
-#[cfg(all(test, feature = "old_engine"))]
-mod tests {
-    use crate::session::Session;
-
-    /// The shape that cost a piece of vscode 55 s: a name joined to every
-    /// binder of the name, the planner pricing the average name.
-    #[test]
-    fn a_join_by_a_common_name_is_named_with_the_name() {
-        let mut src = String::new();
-        for i in 0..300 {
-            src += &format!("use(u{i}, e). bind(b{i}, e). use(v{i}, n{i}). bind(c{i}, n{i}).\n");
-        }
-        for i in 0..5000 {
-            src += &format!("inside(x{i}, y{i}).\n");
-        }
-        src += "inside(b1, u1).\nsees(U, B) :- use(U, N), bind(B, N), inside(B, U).\nother(U) :- use(U, _).\n";
-        let mut s = Session::fresh(100_000_000);
-        (s.eval.cost.hot_read, s.eval.cost.hot_given) = (10_000, true);
-        s.eval.cost.on_hot = Some(|t| eprintln!("hot: {t}"));
-        s.load(&src, None).unwrap();
-        s.evaluate().unwrap();
-        assert!(s.holds("sees(u1, b1)").unwrap());
-        let said = s.eval.cost.hot_said.join("\n");
-        let top: Vec<String> = s.eval.hot_rules(3).iter().map(|h| h.sentence()).collect();
-        assert!(said.contains("(sees)") && said.contains("= e"), "said: {said}\ntop: {top:#?}");
-        let top = &s.eval.hot_rules(1)[0];
-        assert_eq!(top.head, "sees");
-        assert!(top.cost.widest.n >= 300, "{}", top.sentence());
-        assert!(top.sentence().contains("?N = e"), "{}", top.sentence());
-        assert_eq!(s.eval.too_hot().len(), 1);
-    }
-}
 

@@ -465,7 +465,7 @@ fn every_derived_relation_asked_answers_as_the_whole_world_or_refuses() {
                     match run_walled(&format!("{src}\nasks({h}).\n"), wall) {
                         Ok(a) if a.s.eval.diags.iter().any(|d| d.starts_with("asks: the promises of")) => {}
                         // on mesh a refusal is met in the data, by rules that run: one outside the cone refuses nothing asked
-                        Ok(a) if !cfg!(feature = "old_engine") && cone_names(&a).is_some_and(|c| !c.iter().any(|r| e.contains(&format!("{r}(")) || e.contains(&format!("{r}[")))) => {}
+                        Ok(a) if cone_names(&a).is_some_and(|c| !c.iter().any(|r| e.contains(&format!("{r}(")) || e.contains(&format!("{r}[")))) => {}
                         Ok(_) => failures.push(format!("{w}: refused without asks ({e}), answered with asks({h})")),
                         Err(a) if a != e => failures.push(format!("{w}: refused without asks ({e}), with asks({h}) for another reason ({a})")),
                         Err(_) => {}

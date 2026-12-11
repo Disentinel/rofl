@@ -295,7 +295,7 @@ fn run_reports_partial_rather_than_pretending_to_have_finished() {
     assert!(!s.fact_keys(Some("hole")).is_empty(), "the world records why it stopped");
 
     // (mesh charges the facts a tick derives, the kernel's too: its wall falls elsewhere, walls move)
-    let mut enough = Session::fresh(if cfg!(feature = "old_engine") { 3 } else { 200 });
+    let mut enough = Session::fresh(200);
     enough.load(COUNTER, None).expect("load");
     assert_eq!(enough.run(100).unwrap(), (5, true, false), "control: the wall is the budget");
 }
@@ -393,9 +393,6 @@ fn re_evaluating_a_tick_replaces_its_record() {
     assert_eq!(evals_of(&s).len(), 1, "one record per tick, not one per evaluation");
     // the record is the last evaluation's (mesh takes the fact by delta, for fewer steps than the first)
     assert_ne!(second, first, "the second evaluation left the first's record");
-    if cfg!(feature = "old_engine") {
-        assert!(second.steps > first.steps, "{first:?} -> {second:?}");
-    }
 }
 
 /// EXCISE IS COUNTERFACTUAL AND NOT A WALK OVER STORED WITNESSES, which
@@ -602,7 +599,7 @@ fn a_cross_product_premise_is_solved_last_and_cited_last() {
     let mut s = Session::fresh(1_000_000);
     s.load(&format!("{W}far(X, Y) :- calls(X, B), down(Y), calls(B, Z).\n"), None).expect("load");
     // (mesh cites a rule's premises in the order they are written)
-    let cited = if cfg!(feature = "old_engine") { ["calls[main](a,b)", "calls[main](b,c)", "down[main](c)"] } else { ["calls[main](a,b)", "down[main](c)", "calls[main](b,c)"] };
+    let cited = ["calls[main](a,b)", "down[main](c)", "calls[main](b,c)"];
     assert_eq!(s.why("far(a, c)").unwrap(), format!("far[main](a,c)  <= r6b33dfaa @tick 0\n  {} [axiom]\n  {} [axiom]\n  {} [axiom]", cited[0], cited[1], cited[2]));
 }
 
@@ -624,7 +621,7 @@ fn a_kernel_emitted_premise_is_an_axiom() {
 /// fail, it never settled: `why` walks into the atom's own row, and a `why`
 /// of an undefined atom names the set it rests on.
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_mesh_why_of_an_unknown_is_an_axiom")]
+#[ignore = "f_mesh_why_of_an_unknown_is_an_axiom"]
 fn an_undefined_premise_is_walked_and_its_unfounded_set_named() {
     let mut s = Session::fresh(1_000_000);
     s.load("semantics(well_founded).\nmove(a, b).\nmove(b, a).\nmove(b, c).\nmove(d, d).\n\
@@ -741,7 +738,7 @@ fn walled_whynot() {
     const DEMAND: &str = "up(X) :- Y is X + 1, up(Y).\nq(a).\nq(b).\nr(X) :- q(X), up(1).\ns(X) :- q(X).\n";
     for extra in ["", "nq(N) :- N is count(X : s(X)).\n"] {
         // (mesh has no demand depth wall: the endless descent meets the budget, so the budget is the wall's size)
-        let mut s = Session::fresh(if cfg!(feature = "old_engine") { 200_000_000 } else { 20_000 });
+        let mut s = Session::fresh(20_000);
         s.load(&format!("{DEMAND}{extra}"), None).expect("load");
         assert_eq!(s.eval.plain, extra.is_empty());
         assert_eq!(

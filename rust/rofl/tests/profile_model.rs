@@ -60,40 +60,6 @@ fn sized(n: usize) -> String {
 }
 
 #[test]
-#[cfg(feature = "old_engine")]
-fn the_hub_world_shows_every_planted_verdict_and_forecast() {
-    let mut s = world(&file("examples/checks/profile-hub.rofl"));
-    let depth = rule_of(&mut s, "depth");
-    let two = rule_of(&mut s, "two");
-    // forecasts: exact where the shape is the whole story, loose where a join forecast cannot see a projection
-    let mut fc = rows(&mut s, "forecast[profile](Rel, N, Kind)");
-    fc.sort();
-    let want: Vec<Vec<String>> = [("depth", "10", "join"), ("pair", "144", "join"), ("path", "36", "closure"), ("reach", "45", "chain"), ("two", "54", "join")]
-        .iter()
-        .map(|(a, b, c)| vec![a.to_string(), b.to_string(), c.to_string()])
-        .collect();
-    assert_eq!(fc, want);
-    assert!(rows(&mut s, "forecast_off[profile](Rel, Kind, N, Actual)").is_empty());
-    assert_eq!(rows(&mut s, "forecast_loose[profile](Rel, Kind, N, Actual)"), vec![vec!["two".to_string(), "join".into(), "54".into(), "9".into()]]);
-    // verdicts
-    assert_eq!(rows(&mut s, "w_rederives(R, Conc, Fresh)"), vec![vec![two.clone(), "27".to_string(), "9".to_string()]]);
-    assert_eq!(rows(&mut s, "w_rescan(R, K, Rel)"), vec![vec![depth.clone(), "1".to_string(), "nxt".to_string()]]);
-    assert_eq!(rows(&mut s, "w_scan_why(R, K, Why)"), vec![vec![depth.clone(), "1".to_string(), "small_relation".to_string()]]);
-    assert!(rows(&mut s, "w_barren(R, Read)").is_empty());
-    // the growth classes: depth news first, the two closures the kernel's
-    assert_eq!(rows(&mut s, "w_growth(R, per_row)"), vec![vec![depth.clone()]]);
-    assert_eq!(rows(&mut s, "w_growth(R, kernel)").len(), 2);
-    assert!(rows(&mut s, "w_growth(R, per_round)").is_empty());
-    // the pack's own rules are profiled and left out of what it says
-    assert!(rows(&mut s, "pf_own[profile](R)").len() > 20);
-    for v in ["scan[profile](R, K, Rel, Read, Out)", "hot[profile](R, Pct)", "rederives[profile](R, C, F)"] {
-        for r in rows(&mut s, v) {
-            assert!(!s.holds(&format!("pf_own[profile]({})", r[0])).unwrap(), "{v}: {r:?}");
-        }
-    }
-}
-
-#[test]
 fn two_sizes_judge_the_forecasts_and_the_growth_class() {
     let (a, b) = (100usize, 200usize);
     let mut reads = Vec::new();

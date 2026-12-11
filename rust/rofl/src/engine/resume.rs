@@ -174,47 +174,7 @@ impl Eval {
     /// steps; a world with no cut to go on from is evaluated again whole
     /// under the steps spent and `more`. True when it went on.
     pub fn resume(&mut self, more: i64) -> Result<(Outcome, bool), Halt> {
-        #[cfg(not(feature = "old_engine"))]
-        return Err(Halt::Bug(crate::engine::OLD_ENGINE_ABSENT.into()));
-        let cut = self.wall.cut.take().filter(|c| {
-            !self.store.dirty && self.store.partial_eval && c.facts == self.store.len_ids() as usize && c.tick == self.store.tick
-        });
-        let Some(cut) = cut else {
-            self.budget = self.steps + more;
-            return Ok((self.run()?, false));
-        };
-        if let Some(id) = cut.hole {
-            let why = self.store.args(id).get(1).and_then(|t| t.as_atom()).unwrap_or(self.v.budget_reason);
-            let target = self.hole_id;
-            self.shrug.holes_met.remove(&(target, why));
-            if let Some(i) = self.shrug.holes_now.iter().rposition(|x| *x == (target, why)) {
-                self.shrug.holes_now.remove(i);
-            }
-            self.store.eval_holes.retain(|x| *x != id);
-            self.store.remove_many(&[id]);
-            self.rows -= 1;
-        }
-        let shrugs = self.store.rel_all(&self.h, self.v.shrug);
-        self.store.remove_many(&shrugs);
-        self.wall.spent.set(None);
-        self.store.vlisted = false;
-        self.budget = self.steps + more;
-        self.disk_held = 0;
-        let pages = cut.pages;
-        if let (true, Some(InFlight::Rest { tail: Some(Tail::Fact { rule, rel, persp, args, id, .. }), .. })) = (pages, &cut.fl) {
-            // the fact the wall fell on stands; its firing is written whole before the pass fires again
-            let (rule, rel, persp, args, id) = (*rule, *rel, *persp, args.clone(), *id);
-            self.charge_row(Some(rule), true)?;
-            self.write_derived_by(rule, rel, persp, &args, id, &mut Front::default());
-        }
-        if pages {
-            self.pages_from = cut.comp;
-            self.pages_mark_from = cut.news_from;
-        }
-        self.wall.resume_at = (!pages).then_some(cut);
-        let out = self.run_pass_from();
-        self.wall.resume_at = None;
-        Ok((out?, true))
+        Err(Halt::Bug(crate::engine::OLD_ENGINE_ABSENT.into()))
     }
 }
 

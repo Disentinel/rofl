@@ -203,7 +203,7 @@ fn js_step(s: &mut Session, model: &[rofl::store::FactId], at: &[Option<usize>],
 /// modules in three versions, run at once.
 fn random_js_steps(seeds: &[u64]) {
     // (on mesh each change builds the program again, about a second of the JS model's: f_a_session_change_on_mesh_builds_its_program_again)
-    let steps = if cfg!(debug_assertions) { 3 } else if cfg!(feature = "old_engine") { 40 } else { 6 };
+    let steps = if cfg!(debug_assertions) { 3 } else if false { 40 } else { 6 };
     let model = js_model();
     let results: Vec<Result<(usize, Vec<(usize, usize)>), String>> = std::thread::scope(|sc| {
         let hs: Vec<_> = seeds.iter().copied().map(|seed| {
@@ -229,7 +229,7 @@ fn random_js_steps(seeds: &[u64]) {
                     }
                     // every tenth step, the same step taken one fact at a time from the world before it
                     // (on mesh one fact at a time is a run a fact: the reference is the fresh world alone)
-                    let check_ref = step % 10 == 9 && cfg!(feature = "old_engine");
+                    let check_ref = step % 10 == 9 && false;
                     let mut o = None;
                     if check_ref {
                         let mut w = js_fresh(model, &at);
@@ -301,7 +301,7 @@ fn a_tree_edited_in_sequence_is_the_fresh_world() {
         match s.retract_set_delta(&ids).unwrap() {
             Ok(_) => {}
             // (mesh evaluates the world whole where it declines a delta)
-            Err(why) if cfg!(feature = "old_engine") => panic!("step {i}: refused: {why}"),
+            Err(why) if false => panic!("step {i}: refused: {why}"),
             Err(_) => {}
         }
         if !came.is_empty() {
@@ -312,18 +312,6 @@ fn a_tree_edited_in_sequence_is_the_fresh_world() {
         let want = world(rules, &held.iter().map(|x| x.to_string()).collect::<Vec<_>>()).eval.canonical_state();
         let got = s.eval.canonical_state();
         assert!(got == want, "step {i}: {}", first_diff(&want, &got));
-        // the index of what cites a row of the tree, kept by every firing, holds what one built now would (the old
-        // evaluator's; mesh keeps its own derivations)
-        if !cfg!(feature = "old_engine") {
-            continue;
-        }
-        let kept = s.eval.store.vciters.take().expect("the index of the tree's rows is kept");
-        s.eval.index_for_retraction();
-        let now = s.eval.store.vciters.clone().unwrap();
-        for r in now.rows.chunks_exact(4) {
-            let (d, c) = (r[0] as u64 | (r[1] as u64) << 32, (r[2], r[3]));
-            assert!(kept.of(d).contains(&c), "step {i}: the kept index lacks {c:?}");
-        }
     }
 }
 

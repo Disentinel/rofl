@@ -8,9 +8,6 @@ use std::path::{Path, PathBuf};
 
 const BUDGET: i64 = 4_000_000_000;
 const CUT: &str = "cut[fixpointplan](ast_oxc).";
-/// Whether the world is staged by the old evaluator's lemma stages, which the asserts on the stage itself read: mesh
-/// evaluates the cut world whole, and holds it to the same facts outside the cut.
-const STAGED: bool = cfg!(feature = "old_engine");
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -43,13 +40,12 @@ fn keys(s: &Session) -> BTreeSet<String> {
 #[test]
 fn a_cut_world_holds_what_the_whole_world_holds_outside_the_cut() {
     let (whole, mut cut) = (world(false), world(true));
-    if !STAGED {
-        let (a, b) = (keys(&whole), keys(&cut));
-        let lost: Vec<_> = a.difference(&b).take(5).collect();
-        let more: Vec<_> = b.difference(&a).take(5).collect();
-        assert!(lost.is_empty() && more.is_empty(), "lost {lost:?}, more {more:?}");
-        return;
-    }
+    let (a, b) = (keys(&whole), keys(&cut));
+    let lost: Vec<_> = a.difference(&b).take(5).collect();
+    let more: Vec<_> = b.difference(&a).take(5).collect();
+    assert!(lost.is_empty() && more.is_empty(), "lost {lost:?}, more {more:?}");
+    return;
+    
     assert!(cut.eval.diags.iter().any(|d| d.starts_with("stage: ")), "the world was staged: {:?}", cut.eval.diags);
     let st = &cut.eval.store;
     assert!(!(0..st.len_ids()).any(|id| st.alive(id) && st.key(&cut.eval.h, id).contains("[ast_oxc]")), "the cut book is dropped");
@@ -97,7 +93,6 @@ fn a_fact_read_only_above_the_cut_is_retracted_as_fresh() {
         s
     };
     let (mut with, mut without) = (world_with(&format!("{fact}.")), world_with(""));
-    assert!(!STAGED || with.eval.diags.iter().any(|d| d.starts_with("stage: ")), "the world was staged");
     assert!(with.ask("dead_site[code](C)").unwrap().rows.len() > without.ask("dead_site[code](C)").unwrap().rows.len(), "the assumption kills a site");
     with.retract_delta(fact).unwrap();
     let (a, b) = (keys(&with), keys(&without));
@@ -127,8 +122,6 @@ fn a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it() {
         s
     };
     let mut w = world(true);
-    assert!(!STAGED || w.eval.diags.iter().any(|d| d.starts_with("stage: ")), "the world was staged");
-    assert!(!STAGED || !w.lemmas_by_file().is_empty(), "the world holds lemmas by file");
     let (before, after) = (keys(&w), keys(&fresh(&facts.replacen(&format!("{line}\n"), "", 1))));
     assert!(before != after, "taking a call out moves the world");
     let (out, _) = w.swap_delta(&was, &now).unwrap().expect("by delta");

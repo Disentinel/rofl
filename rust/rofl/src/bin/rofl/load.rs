@@ -410,7 +410,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             opened = Some(open_kept(&o, &world, k, pre.take()));
         }
     }
-    if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose && std::env::var_os("ROFL_OLD_ENGINE").is_none() && std::env::var_os("ROFL_NODE").is_none() {
+    if o.qs.is_empty() && !json && o.kept.is_none() && o.save.is_none() && !o.propose && std::env::var_os("ROFL_NODE").is_none() {
         state_on_mesh(&o);
     }
     let node = crate::remote::node().map(|r| r.unwrap_or_else(|e| fail(json, USAGE, &e)));
@@ -902,7 +902,7 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 /// The world evaluated, retracted and explained as the flags ask; with `--ticks`, its ticks run instead.
 /// The world evaluated on mesh, its facts and derivations held by the session the questions are answered from and
 /// the world kept in; `None` for what the old engine still evaluates (ticks, retractions, explanations, a world
-/// below, a snapshot saved, a world mesh evaluates again in a child) or with ROFL_OLD_ENGINE set.
+/// below, a snapshot saved, a world mesh evaluates again in a child).
 /// The state of the world, as mesh prints it: its facts, a line each (owner, 2026-12-06: no supports, no
 /// derivations), with the ticks, retractions and worlds below mesh evaluates. Never returns.
 fn state_on_mesh(o: &Opts) -> ! {
@@ -930,7 +930,7 @@ fn workers(o: &Opts) -> String {
 }
 
 fn on_mesh(o: &Opts) -> bool {
-    !(o.explain || o.save.is_some() || std::env::var_os("ROFL_OLD_ENGINE").is_some())
+    !(o.explain || o.save.is_some())
 }
 
 /// Whether the world of a question verb is kept as mesh's rows (mesh/image.rs): its questions are ones mesh answers.
@@ -1439,24 +1439,7 @@ fn read(json: bool, f: &str) -> String {
 /// `rofl explain`: the world of the files and walls given, evaluated fresh with its meters, and its files' texts; with
 /// what stopped it, where a wall did.
 pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
-    let o = parse(json, args, true);
-    if std::env::var_os("ROFL_OLD_ENGINE").is_none() {
-        return explain_on_mesh(&o);
-    }
-    let mut s = Session::fresh(o.budget);
-    set_walls(&o, &mut s);
-    let sources = load_sources(&o);
-    let texts: Vec<(String, String)> = load_files(&o, &mut s, &sources).into_iter().map(|(f, t, _)| (f, t)).collect();
-    if let Some(rels) = question_rels(&o) {
-        if let Err(e) = s.assert(&asks_text(&rels)) { fail(json, USAGE, &e); }
-    }
-    let stopped = match s.evaluate() {
-        Err(e) => Some(rofl::describe(&e)),
-        Ok(_) if s.eval.memory_hit() => Some("the memory wall".to_string()),
-        Ok(_) if s.eval.store.partial_eval => Some(format!("the budget of {} steps or the space of the run", o.budget)),
-        Ok(_) => None,
-    };
-    (s, texts, stopped, None)
+    explain_on_mesh(&parse(json, args, true))
 }
 
 /// The world `rofl explain` reads evaluated on mesh, profiled: the session holds its rules, the profile what each

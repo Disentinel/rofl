@@ -431,62 +431,16 @@ impl Eval {
     pub fn add_delta(&mut self, added: &[FactId], new_rules: &[Sym], called: &[Sym]) -> Result<AddDelta, String> {
         // (on mesh the world is evaluated again, by delta from what mesh kept of it; what refuses the addition still
         // refuses it, and says so)
-        #[cfg(not(feature = "old_engine"))]
-        {
-            let _ = (added, new_rules, called);
-            if let Err(h) = self.check_wants() {
-                self.store.dirty = true;
-                return Err(crate::describe(&h));
-            }
-            return self.mesh_change();
-        }
-        let fresh: HashSet<Sym> = new_rules.iter().copied().collect();
-        let added = &self.kernel_declared(added, &fresh);
-        let mut from: HashSet<Sym> = added.iter().map(|f| self.store.rec(*f).rel).collect();
-        from.extend(self.rules.iter().filter(|r| fresh.contains(&r.id) && r.clause.head.temporal != Temporal::Next).map(|r| r.clause.head.rel));
-        let grown = self.grow(&from, &fresh);
-        let why = self.addition_refusals();
-        if !why.is_empty() {
-            return Err(why.join("; "));
-        }
         if let Err(h) = self.check_wants() {
             self.store.dirty = true;
             return Err(crate::describe(&h));
         }
-        // a base fact of a closure walked whole: the two rules fire as written from now on, over the rows it walked
-        if added.iter().any(|f| self.clo.closures.iter().any(|c| c.rel == self.store.rec(*f).rel)) {
-            self.clo.closures_engage(&self.store);
-        }
-        if new_rules.is_empty() && called.is_empty() && self.pages_edits(&grown) {
-            return self.pages_delta(added, &[]);
-        }
-        let moved = if new_rules.is_empty() { HashSet::new() } else { self.rerank()? };
-        self.vc.near_moved = false;
-        self.vc.near_out.clear();
-        self.vc.near_in.clear();
-        self.vc.near_owed.clear();
-        self.vsnapshot();
-        let d = self.worked_out_beside_holes(added, &[], &fresh, &grown, &moved, called)?;
-        if self.vc.near_moved {
-            self.store.dirty = true;
-            return Err("the addition took a row out of a nearest".into());
-        }
-        if self.vc.unbased {
-            self.store.dirty = true;
-            return Err(UNBASED.into());
-        }
-        // a closure declared by the addition lists its rows from now on
-        if self.vc.any && !self.store.vlisted {
-            self.vc.vpublish(&mut self.store);
-        }
-        self.vsettle_forests();
-        Ok(d)
+        self.mesh_change()
     }
 
     /// ON MESH, A CHANGE THE STORE ALREADY HOLDS: the world evaluated again, taken on by delta from what mesh kept of
     /// its last evaluation. `Err(why)` where mesh evaluated it whole instead (the world is settled all the same), or
     /// refused it (the world is left dirty, and evaluating it says the refusal again).
-    #[cfg(not(feature = "old_engine"))]
     fn mesh_change(&mut self) -> Result<AddDelta, String> {
         let unkept = self.mesh_kept.as_ref().err().copied();
         self.store.dirty = true;
@@ -532,85 +486,16 @@ impl Eval {
     /// negation over it hold; a cell a member of which went is asked again at its key. Nothing is fired whole that
     /// the change does not reach. `Err(reason)` leaves the store dirty or untouched; the caller evaluates again.
     pub fn retract_set(&mut self, facts: &[FactId], doomed: &[FactId]) -> Result<AddDelta, String> {
-        #[cfg(not(feature = "old_engine"))]
-        {
-            if facts.is_empty() {
-                return Ok(AddDelta::default());
-            }
-            if facts.iter().any(|f| !self.store.alive(*f) || !self.store.rec(*f).base()) {
-                return Err("not a base fact".into());
-            }
-            let mut all: Vec<FactId> = facts.to_vec();
-            all.extend(doomed.iter().copied().filter(|g| !facts.contains(g)));
-            self.store.remove_many(&all);
-            return self.mesh_change();
-        }
         if facts.is_empty() {
             return Ok(AddDelta::default());
         }
-        let mut why = self.addition_refusals();
         if facts.iter().any(|f| !self.store.alive(*f) || !self.store.rec(*f).base()) {
-            why.push("not a base fact");
-        }
-        let from: HashSet<Sym> = facts.iter().map(|f| self.store.rec(*f).rel).collect();
-        // an edge of a tree that goes is taken out of the tree at its level (`vretract_edges`)
-        if from.iter().any(|r| self.demand.on(*r)) {
-            why.push("read on demand");
-        }
-        // (where no witness is kept, the pages find what loses its support by firing the rules again; a base fact a rule
-        // concludes too would have to be found derived again where it was taken out)
-        let grown = self.grow(&from, &HashSet::new());
-        let paged = self.prov.no_witness && self.pages_edits(&grown);
-        if self.prov.no_witness && (!paged || from.iter().any(|r| self.rules.iter().any(|x| x.clause.head.rel == *r))) {
-            why.push("the world keeps no witness, so nothing says which facts lose their last support");
-        }
-        if !why.is_empty() {
-            why.dedup();
-            return Err(why.join("; "));
-        }
-        let grown = self.lattices_untouched(facts, &from, grown);
-        // A REFUSAL TOUCHES NOTHING: the delta is decided before a fact is taken out
-        if let Some(why) = self.delta_refused(&HashSet::new(), &grown, &HashSet::new(), &[], paged) {
-            return Err(why);
+            return Err("not a base fact".into());
         }
         let mut all: Vec<FactId> = facts.to_vec();
         all.extend(doomed.iter().copied().filter(|g| !facts.contains(g)));
-        if !self.store.has_citers() {
-            self.store.index_citers();
-        }
-        if self.vc.any && self.store.vciters.is_none() {
-            self.vindex_citers();
-        }
-        // a base fact a rule concludes too loses its firings with it, and their rows (it is derived again at its level
-        // where a rule still makes it)
-        self.vsnapshot();
-        let fired: Vec<FactId> = facts.iter().copied().filter(|f| !self.store.firings(*f).is_empty()).collect();
-        if fired.is_empty() && self.pages_edits(&grown) {
-            self.store.remove_many(&all);
-            return self.pages_delta(&[], &all);
-        }
-        self.withdraw_unswept(&fired, |_, _| true);
         self.store.remove_many(&all);
-        self.vc.near_moved = false;
-        self.vc.near_out.clear();
-        self.vc.near_in.clear();
-        self.vc.near_owed.clear();
-        self.vc.near_was.clear();
-        let d = self.worked_out_beside_holes(&[], facts, &HashSet::new(), &grown, &HashSet::new(), &[])?;
-        if self.vnear_put_in() {
-            self.store.dirty = true;
-            return Err("the retraction put a row into a nearest".into());
-        }
-        if self.vc.near_moved {
-            self.store.dirty = true;
-            return Err("the retraction made news that took a row out of a nearest".into());
-        }
-        if self.vc.unbased {
-            self.store.dirty = true;
-            return Err(UNBASED.into());
-        }
-        self.vsettle_forests();
-        Ok(d)
+        self.mesh_change()
     }
 
     /// TAKE OUT OF AN EVALUATED WORLD the rules `gone`, `rows` the rows of them a load wrote (base facts of the kernel's
@@ -620,107 +505,10 @@ impl Eval {
     /// the program is prepared again before the levels run, so nothing fires the rules again. The rows always go;
     /// `Err(reason)` leaves the store dirty, and the caller evaluates again.
     pub fn retract_rules(&mut self, gone: &[Sym], rows: &[FactId]) -> Result<AddDelta, String> {
-        #[cfg(not(feature = "old_engine"))]
-        {
-            let _ = gone;
-            self.store.remove_many(rows);
-            self.reprepare();
-            return self.mesh_change();
-        }
-        let rules: Vec<Rc<ERule>> = self.rules.iter().filter(|r| gone.contains(&r.id)).cloned().collect();
-        let mut why = self.addition_refusals();
-        if self.prov.no_witness {
-            why.push("the world keeps no witness, so nothing says which facts lose their last support");
-        }
-        if rules.len() != gone.len() && !self.never_ran(gone, &rules) {
-            why.push("a rule taken out is not run as written (lowered by a declaration, or outside the cone of asks)");
-        }
-        for r in &rules {
-            let head = r.clause.head.rel;
-            if r.clause.head.temporal == Temporal::Next {
-                why.push("a rule taken out stages @next");
-            }
-            if r.has_agg || r.has_thr {
-                why.push("a rule taken out aggregates");
-            }
-            if self.lat.is_cell(head) || self.demand.on(head) || self.clo.closures.iter().any(|c| c.rel == head) || self.vc.vclosures.iter().any(|c| c.rel == head) {
-                why.push("a rule taken out concludes a lattice, a relation answered on demand or a closure");
-            }
-        }
-        let mut mark = self.prep_mark();
-        mark.rules.retain(|id, _| !gone.contains(id));
-        if !why.is_empty() {
-            self.store.remove_many(rows);
-            self.store.dirty = true;
-            self.reprepare();
-            why.dedup();
-            return Err(why.join("; "));
-        }
-        self.index_for_retraction();
-        self.vsnapshot();
-        let mut lost: Vec<FactId> = Vec::new();
-        for r in &rules {
-            let fired = self.store.rel_all(&self.h, r.clause.head.rel).into_iter().filter(|f| self.store.alive(*f) && self.store.fired_by(*f, r.id));
-            lost.extend(fired);
-        }
-        lost.sort_unstable();
-        lost.dedup();
-        self.withdraw_unswept(&lost, |r, _| gone.contains(&r));
-        let before = self.rules.clone();
+        let _ = gone;
         self.store.remove_many(rows);
-        if !self.reprepare_keeping_trees() {
-            self.store.dirty = true;
-            return Err("a closure answered from its tree is declared, dropped or answered another way".into());
-        }
-        // a rule the cone of asks no longer reaches goes as a rule taken out goes: a fresh evaluation runs it not
-        let left: Vec<Rc<ERule>> = before.into_iter().filter(|r| mark.rules.contains_key(&r.id) && !self.rule_at.contains_key(&r.id) && self.pruned.contains(&r.clause.head.rel)).collect();
-        if !left.is_empty() {
-            let ids: HashSet<Sym> = left.iter().map(|r| r.id).collect();
-            let mut more: Vec<FactId> = Vec::new();
-            for r in &left {
-                let fired = self.store.rel_all(&self.h, r.clause.head.rel).into_iter().filter(|f| self.store.alive(*f) && self.store.fired_by(*f, r.id));
-                more.extend(fired);
-            }
-            more.sort_unstable();
-            more.dedup();
-            self.withdraw_unswept(&more, |r, _| ids.contains(&r));
-            lost.extend(more);
-            lost.sort_unstable();
-            lost.dedup();
-            mark.rules.retain(|id, _| !ids.contains(id));
-        }
-        let (added, called, moves) = self.prep_moves(&mark);
-        let mut why: Vec<String> = moves.into_iter().map(String::from).collect();
-        if !added.is_empty() || !called.is_empty() {
-            why.push("taking the rule out moved how another rule is run".into());
-        }
-        // (a cell sealed over a relation whose round moved is sealed again, as an addition seals it)
-        let moved = self.rerank().unwrap_or_else(|w| {
-            why.push(w.into());
-            HashSet::new()
-        });
-        if !why.is_empty() {
-            self.store.dirty = true;
-            return Err(why.join("; "));
-        }
-        let mut from: HashSet<Sym> = rows.iter().map(|f| self.store.rec(*f).rel).collect();
-        from.extend(rules.iter().chain(&left).map(|r| r.clause.head.rel));
-        let grown = self.grow(&from, &HashSet::new());
-        self.add.lost = lost;
-        self.vc.near_moved = false;
-        self.vc.near_out.clear();
-        self.vc.near_in.clear();
-        self.vc.near_owed.clear();
-        self.vc.near_was.clear();
-        let r = self.worked_out_beside_holes(&[], rows, &HashSet::new(), &grown, &moved, &[]);
-        self.add.lost.clear();
-        let d = r?;
-        if self.vnear_put_in() || self.vc.near_moved || self.vc.unbased {
-            self.store.dirty = true;
-            return Err("taking the rule out moved a nearest or a tree's rows".into());
-        }
-        self.vsettle_forests();
-        Ok(d)
+        self.reprepare();
+        self.mesh_change()
     }
 
     /// Whether each of `gone` not among the rules run (`rules`) is outside the cone of asks and made nothing: taking it
