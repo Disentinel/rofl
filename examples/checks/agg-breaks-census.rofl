@@ -26,6 +26,15 @@ brk("wfs_admits_threshold"). brk_kind("wfs_admits_threshold", switch).
 brk_expects("wfs_admits_threshold", "agg_threshold_wfs").
 brk("tropical_times_max"). brk_kind("tropical_times_max", switch).
 brk_expects("tropical_times_max", "agg_tag_bounded").
+brk("wall_spares_folds"). brk_kind("wall_spares_folds", switch).
+brk_expects("wall_spares_folds", "agg_count_budget").
+brk_expects("wall_spares_folds", "agg_empty_budget").
+brk_expects("wall_spares_folds", "agg_sum_budget").
+brk_expects("wall_spares_folds", "agg_lattice_cut_fallback").
+brk("agg_seals_early"). brk_kind("agg_seals_early", switch).
+brk_expects("agg_seals_early", "agg_empty_strata").
+brk_expects("agg_seals_early", "agg_empty_eval").
+brk_expects("agg_seals_early", "agg_count_eval").
 brk("wall_unsaid"). brk_kind("wall_unsaid", switch).
 brk_expects("wall_unsaid", "agg_join_budget").
 brk_expects("wall_unsaid", "agg_join_shrug_wall").
@@ -37,6 +46,20 @@ brk_expects("wall_unsaid", "agg_lattice_wall").
 brk_expects("wall_unsaid", "agg_sub_budget").
 brk_expects("wall_unsaid", "agg_sub_shrug_wall").
 brk_expects("wall_unsaid", "agg_widen_budget").
+brk_expects("wall_unsaid", "agg_carry_budget").
+brk_expects("wall_unsaid", "agg_carry_plain_budget").
+brk_expects("wall_unsaid", "agg_carry_space").
+brk_expects("wall_unsaid", "agg_cell_shrug_given_cut").
+brk_expects("wall_unsaid", "agg_cell_shrug_given_cut_agg").
+brk_expects("wall_unsaid", "agg_count_budget").
+brk_expects("wall_unsaid", "agg_empty_budget").
+brk_expects("wall_unsaid", "agg_holistic_budget").
+brk_expects("wall_unsaid", "agg_minmax_budget").
+brk_expects("wall_unsaid", "agg_sum_budget").
+brk_expects("wall_unsaid", "agg_lattice_cut_fallback").
+brk_expects("wall_unsaid", "agg_lattice_carry_cut").
+brk_expects("wall_unsaid", "agg_lattice_plain_budget").
+brk_expects("wall_unsaid", "agg_lattice_plain_space").
 brk("retract_ignored"). brk_kind("retract_ignored", switch).
 brk_expects("retract_ignored", "agg_incr_holistic").
 brk_expects("retract_ignored", "agg_incr_join").
@@ -363,6 +386,7 @@ brk_expects("carry_drops_hole", "agg_empty_ticks").
 brk_expects("carry_drops_hole", "agg_lattice_ticks").
 brk_expects("carry_drops_hole", "agg_cell_holes_ticks").
 brk_expects("carry_drops_hole", "agg_join_ticks").
+brk_expects("carry_drops_hole", "agg_widen_ticks").
 brk("plain_neg_decides"). brk_kind("plain_neg_decides", switch).
 brk_expects("plain_neg_decides", "agg_sugar_holes").
 brk_expects("plain_neg_decides", "agg_cell_holes").
@@ -419,6 +443,9 @@ brk_expects("shrug_rows_off", "agg_join_shrug").
 brk_expects("shrug_rows_off", "agg_sub_shrug").
 brk_expects("shrug_rows_off", "agg_threshold_shrug").
 brk_expects("shrug_rows_off", "agg_widen_shrug").
+brk_expects("shrug_rows_off", "agg_cell_shrug_given_cut").
+brk_expects("shrug_rows_off", "agg_cell_shrug_given_cut_agg").
+brk_expects("shrug_rows_off", "agg_widen_ticks").
 brk("shrug_thr_bound_off"). brk_kind("shrug_thr_bound_off", switch).
 brk_expects("shrug_thr_bound_off", "agg_threshold_shrug").
 brk_expects("shrug_thr_bound_off", "agg_threshold_holes").
@@ -472,6 +499,7 @@ brk_expects("union_left", "agg_join_witness").
 brk("hull_low_only"). brk_kind("hull_low_only", switch).
 brk_expects("hull_low_only", "agg_join_eval").
 brk_expects("hull_low_only", "agg_join_witness").
+brk_expects("hull_low_only", "agg_widen_ticks").
 brk("bitor_and"). brk_kind("bitor_and", switch).
 brk_expects("bitor_and", "agg_join_eval").
 brk("in_iv_open_high"). brk_kind("in_iv_open_high", switch).
@@ -1282,6 +1310,7 @@ switch_site("agg_reach_sum_zero", "rust/rofl/src/engine.rs").
 switch_site("agg_reach_sum_zero", "rust/rofl/src/mesh/eval.rs").
 switch_site("agg_recursion_admitted", "rust/rofl/src/engine.rs").
 switch_site("agg_recursion_admitted", "rust/rofl/src/mesh/plan.rs").
+switch_site("agg_seals_early", "rust/rofl/src/mesh/plan.rs").
 switch_site("args_are_expressions", "rust/rofl/src/rofl_parse.rs").
 switch_site("arith_wraps", "rust/rofl/src/engine.rs").
 switch_site("arith_wraps", "rust/rofl/src/mesh/eval.rs").
@@ -1556,6 +1585,7 @@ switch_site("union_left", "rust/rofl/src/cell.rs").
 switch_site("union_left", "rust/rofl/src/mesh/join.rs").
 switch_site("viterbi_rounds_up", "rust/rofl/src/cell.rs").
 switch_site("viterbi_rounds_up", "rust/rofl/src/mesh/eval.rs").
+switch_site("wall_spares_folds", "rust/rofl/src/mesh/eval.rs").
 switch_site("wall_unsaid", "rust/rofl/src/mesh/mod.rs").
 switch_site("want_answer_concluded", "rust/rofl/src/engine/want.rs").
 switch_site("want_arity_off_by_one", "rust/rofl/src/engine/want.rs").
@@ -1819,19 +1849,3 @@ proof_world("agg_widen_ticks").
 proof_world("agg_widen_wfs").
 proof_world("agg_widen_why").
 proof_world("agg_widen_witness").
-proof_world_blind("agg_carry_budget").
-proof_world_blind("agg_carry_plain_budget").
-proof_world_blind("agg_carry_space").
-proof_world_blind("agg_cell_shrug_given_cut").
-proof_world_blind("agg_cell_shrug_given_cut_agg").
-proof_world_blind("agg_count_budget").
-proof_world_blind("agg_empty_budget").
-proof_world_blind("agg_empty_strata").
-proof_world_blind("agg_holistic_budget").
-proof_world_blind("agg_lattice_carry_cut").
-proof_world_blind("agg_lattice_cut_fallback").
-proof_world_blind("agg_lattice_plain_budget").
-proof_world_blind("agg_lattice_plain_space").
-proof_world_blind("agg_minmax_budget").
-proof_world_blind("agg_sum_budget").
-proof_world_blind("agg_widen_ticks").
