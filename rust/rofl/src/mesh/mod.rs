@@ -2929,9 +2929,7 @@ pub fn main(args: Vec<String>) {
             let lits: Vec<Option<crate::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
             let sets = kept_sets.lock().unwrap();
             let open = !prog.conflicts.lock().unwrap().is_empty();
-            let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
-            unknown.extend(wn::shrugged(&prog, &sets));
-            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown).staged(&staged_in);
+            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
             for (i, (f, all)) in whynots.iter().enumerate() {
                 let Some(lit) = &lits[i] else { continue };
                 let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
@@ -3259,9 +3257,7 @@ pub fn main(args: Vec<String>) {
                             // walked over the rows, as a run's whynot is; the current engine's store where the walk cannot read it
                             let walked = s.eval.parse_lit(&q).ok().and_then(|lit| {
                                 let open = !prog.conflicts.lock().unwrap().is_empty();
-                                let mut unknown: crate::mesh::HashSet<String> = unk_rows.lock().unwrap().iter().map(|(i, _)| prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
-                                unknown.extend(wn::shrugged(&prog, &sets));
-                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, unknown).staged(&staged_in);
+                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
                                 crate::wn::whynot(&mut rows, &lit, &b, Some(q.trim())).ok()
                             });
                             match walked {

@@ -50,6 +50,8 @@ pub trait Facts {
 pub struct AggCells {
     pub rows: Vec<(Vec<Term>, Term)>,
     pub empty: Option<Term>,
+    /// The keys of the cells that are holes, each its values' texts sorted: the walk does not say those.
+    pub holes: Vec<Vec<String>>,
 }
 
 /// A lattice's cell: one value a key, the best by `op`; a tag's is named by the tag.
@@ -648,6 +650,16 @@ impl<F: Facts> Walk<'_, F> {
         let v = self.f.v().clone();
         let (by, grouped) = agg_by(self.f.h(), &v, &rn, at);
         let cells = self.f.agg_cells(rid, at)?;
+        if !cells.holes.is_empty() {
+            let h = self.f.h();
+            let mut key: Option<Vec<String>> = by.iter().map(|x| { let t = resolve(h, Term::var(*x), s); h.is_ground(t).then(|| h.canon(t)) }).collect();
+            if let Some(k) = key.as_mut() {
+                k.sort();
+            }
+            if key.is_none_or(|k| cells.holes.iter().any(|x| x.len() >= k.len() && x[..].iter().filter(|v| k.contains(v)).count() == k.len())) {
+                return Err(Beyond("an aggregate's cell with a hole".into()));
+            }
+        }
         let desc = self.agg_desc(a, s);
         let h = self.f.h();
         let mut mine: Vec<(String, Subst, Term)> = Vec::new();
@@ -664,6 +676,9 @@ impl<F: Facts> Walk<'_, F> {
             if let Some(e) = cells.empty {
                 mine.push((String::new(), s.clone(), e));
             }
+        }
+        if mine.is_empty() && !cells.holes.is_empty() {
+            return Err(Beyond("an aggregate's cell with a hole".into()));
         }
         mine.sort_by(|x, y| cmp_js(&x.0, &y.0));
         let fits: Vec<Subst> = mine.iter().filter_map(|(_, s2, value)| unify(h, a.result, *value, s2)).collect();

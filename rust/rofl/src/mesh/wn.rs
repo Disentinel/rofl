@@ -16,8 +16,10 @@ pub struct Rows<'a> {
     pub sets: &'a [Vec<Set>],
     /// The world holds what the walk does not say: a lattice's marks.
     pub open: bool,
-    /// The relations that hold what a hole left unknown, or that a shrug names: the walk does not say those.
-    pub unknown: crate::mesh::HashSet<String>,
+    /// The tuples a hole left unknown, by relation, and the targets shrugs name (a relation alone: every tuple of
+    /// it): the walk does not say those, nor what reads them.
+    unknown: HashMap<usize, Vec<u64>>,
+    shrugs: Vec<(String, Option<Vec<Val>>)>,
     rels: HashMap<String, usize>,
     /// The lattices a hole names a cell or the whole of.
     holed: crate::mesh::HashSet<String>,
@@ -30,7 +32,23 @@ pub struct Rows<'a> {
 }
 
 impl<'a> Rows<'a> {
-    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unknown: crate::mesh::HashSet<String>) -> Rows<'a> {
+    /// Whether a literal, `args` its places bound, may read a tuple a hole left unknown, in any book its own may be.
+    fn unknown_reads(&self, l: &Lit, args: &[Option<Val>]) -> bool {
+        let h = &self.e.h;
+        let name = h.name(l.rel);
+        let book = h.is_ground(l.persp).then(|| l.persp.as_atom().map(|b| h.name(b).to_string())).flatten();
+        self.unknown.iter().any(|(&rel, rows)| {
+            let r = &self.prog.rels[rel];
+            let Some((n, b)) = r.name.split_once('[') else { return false };
+            n == name && book.as_deref().is_none_or(|x| b.trim_end_matches(']') == x) && (r.arity == 0 && args.is_empty() || r.arity == args.len() && rows.chunks(r.arity.max(1)).any(|row| args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| a == *v))))
+        })
+    }
+
+    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
+        let mut unknown: HashMap<usize, Vec<u64>> = HashMap::default();
+        for (i, rows) in unk {
+            unknown.entry(i & !(3 << 40)).or_default().extend_from_slice(rows);
+        }
         let rels = prog.rels.iter().enumerate().map(|(i, r)| (r.name.clone(), i)).collect();
         let d = val::dict();
         let mut holed = crate::mesh::HashSet::default();
@@ -43,7 +61,8 @@ impl<'a> Rows<'a> {
                 }
             }
         }
-        Rows { e, prog, sets, open, unknown, rels, holed, ix: HashMap::default(), staged: None }
+        let shrugs = shrugged(prog, sets);
+        Rows { e, prog, sets, open, unknown, shrugs, rels, holed, ix: HashMap::default(), staged: None }
     }
 
     /// The walk of a tick: a `p@next` fact is one a past tick staged.
@@ -177,6 +196,16 @@ impl Facts for Rows<'_> {
         // a lattice is read as its closed values, one a key, as a rule outside its recursion reads it
         let rel = self.prog.rels[rel].fin.unwrap_or(rel);
         let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, s)).collect();
+        // a tuple a hole left unknown is not known to hold or not: told otherwise
+        if !self.unknown.is_empty() {
+            let bound: Vec<Option<Val>> = args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
+            let mut at = l.clone();
+            at.persp = Term::atom(persp);
+            if self.unknown_reads(&at, &bound) {
+                return Err(Beyond("unknowns or shrugs".into()));
+            }
+        }
+        let h = &mut self.e.h;
         let mut places = 0u64;
         let mut key = Vec::new();
         let mut vars: Vec<Sym> = Vec::new();
@@ -298,7 +327,14 @@ impl Facts for Rows<'_> {
 
     fn special(&mut self, l: &Lit) -> Option<Beyond> {
         let h = &self.e.h;
-        if self.open || self.unknown.contains(h.name(l.rel)) {
+        if self.open {
+            return Some(Beyond("unknowns or shrugs".into()));
+        }
+        let name = h.name(l.rel).to_string();
+        let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
+        let any = crate::mesh::eval::any();
+        let fits = |row: &[Val]| row.len() == args.len() && args.iter().zip(row).all(|(a, v)| *v == any || a.is_none_or(|a| a == *v));
+        if self.shrugs.iter().any(|(r, t)| *r == name && t.as_deref().is_none_or(fits)) || self.unknown_reads(l, &args) {
             return Some(Beyond("unknowns or shrugs".into()));
         }
         None
@@ -334,12 +370,25 @@ impl Facts for Rows<'_> {
         let Some(ag) = self.prog.aggs.iter().find(|a| a.cell.as_ref().is_some_and(|c| c.0 == id && c.1 == k as i64 + 1)) else {
             return Err(Beyond("an aggregate mesh keeps no cells of".into()));
         };
-        // a cell of it that is a hole is told otherwise
+        // a cell of it that is a hole is told otherwise: its key's values, by their text
+        let mut holes = Vec::new();
         for (h, sh) in self.prog.hole.iter().flat_map(|&h| self.sets.iter().map(move |sh| (h, sh))) {
             for r in sh[h].held() {
                 if let Some(val::Entry::Func(f, a)) = r.first().and_then(|v| d.get(*v)) {
-                    if d.text(f).as_deref() == Some("$cell") && a.first() == Some(&id) {
-                        return Err(Beyond("an aggregate's cell with a hole".into()));
+                    if d.text(f).as_deref() == Some("$cell") && a.first() == Some(&id) && a.get(1).and_then(|x| val::as_int(*x)) == Some(k as i64 + 1) {
+                        let mut key = Vec::new();
+                        let mut l = a.get(3).copied();
+                        while let Some(Some(val::Entry::Func(c, xs))) = l.map(|x| d.get(x)) {
+                            if d.text(c).as_deref() != Some("$cons") || xs.len() != 2 {
+                                break;
+                            }
+                            let mut t = String::new();
+                            d.canon(xs[0], &mut t);
+                            key.push(t);
+                            l = Some(xs[1]);
+                        }
+                        key.sort();
+                        holes.push(key);
                     }
                 }
             }
@@ -353,7 +402,7 @@ impl Facts for Rows<'_> {
             }
         }
         let empty = ag.empty.map(|v| crate::mesh::whynot::term_in(h, v));
-        Ok(crate::wn::AggCells { rows, empty })
+        Ok(crate::wn::AggCells { rows, empty, holes })
     }
 
     fn unloaded(&mut self, rel: Sym) -> String {
@@ -385,11 +434,20 @@ impl Facts for Rows<'_> {
 }
 
 /// The relations a shrug names: `R(..)`, `R`, `every(R)`, each maybe `in(Book, ..)`.
-pub fn shrugged(prog: &Program, sets: &[Vec<Set>]) -> Vec<String> {
+/// Whether a value is one a hole left unknown, or holds one: a shrug's target there names every value.
+fn unknown_in(v: Val) -> bool {
+    let d = val::dict();
+    match d.get(v) {
+        Some(val::Entry::Atom(s)) => s == "$unknown_value",
+        Some(val::Entry::Func(n, a)) => matches!(d.text(n).as_deref(), Some("$unk" | "$lbl")) || a.iter().any(|x| unknown_in(*x)),
+        _ => false,
+    }
+}
+
+pub fn shrugged(prog: &Program, sets: &[Vec<Set>]) -> Vec<(String, Option<Vec<Val>>)> {
     let d = val::dict();
     let mut out = Vec::new();
-    for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("shrug[")) {
-        let _ = r;
+    for (i, _) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("shrug[")) {
         for sh in sets {
             for row in sh[i].held() {
                 let Some(&t) = row.first() else { continue };
@@ -398,9 +456,9 @@ pub fn shrugged(prog: &Program, sets: &[Vec<Set>]) -> Vec<String> {
                     _ => t,
                 };
                 match d.get(at) {
-                    Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("every") => out.extend(a.first().and_then(|x| d.text(*x))),
-                    Some(val::Entry::Func(n, _)) => out.extend(d.text(n)),
-                    _ => out.extend(d.text(at)),
+                    Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("every") => out.extend(a.first().and_then(|x| d.text(*x)).map(|r| (r, None))),
+                    Some(val::Entry::Func(n, a)) => out.extend(d.text(n).map(|r| (r, Some(a.iter().map(|x| if unknown_in(*x) { crate::mesh::eval::any() } else { *x }).collect())))),
+                    _ => out.extend(d.text(at).map(|r| (r, Some(Vec::new())))),
                 }
             }
         }

@@ -50,9 +50,7 @@ impl Held {
         let lit = s.eval.parse_lit(f).ok()?;
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
-        let mut unknown: crate::mesh::HashSet<String> = self.unk.iter().map(|(i, _)| self.prog.rels[i & !(3 << 40)].name.split('[').next().unwrap_or("").to_string()).collect();
-        unknown.extend(wn::shrugged(&self.prog, &sets));
-        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, unknown);
+        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, &self.unk);
         let b = crate::engine::WhynotBounds { all, ..Default::default() };
         let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, &b, Some(f.trim()))).ok()?;
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
