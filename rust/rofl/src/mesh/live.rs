@@ -385,6 +385,9 @@ impl Live {
         if let Some(&i) = gone.iter().find(|&&i| v.by_file[i].1 != FACTS_ALONE) {
             return no(format!("{} says more than facts: not by delta", self.files[i]));
         }
+        if away == 0 {
+            return serde_json::json!({ "ok": true, "out": 0, "added": 0, "ms": t0.elapsed().as_millis() as u64 });
+        }
         let mut news = Vec::new();
         for f in &come {
             match alone(f) {
