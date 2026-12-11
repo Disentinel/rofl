@@ -4,7 +4,7 @@ pub mod ask;
 mod cycle;
 mod delta;
 mod eval;
-pub use eval::{trace_start, CLOCK_MS, CLOCK_STOPPED, DEADLINE};
+pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
 mod join;
 mod dscycle;
@@ -156,6 +156,8 @@ struct Scope {
     mem_wall: bool,
     clock_wall: bool,
     deadline: u64,
+    bytes: u64,
+    walled: bool,
     profile: bool,
     procs: usize,
     promise_broke: bool,
@@ -206,6 +208,8 @@ impl Scope {
             x.mem_wall = eval::MEM_WALL.swap(x.mem_wall, Relaxed);
             x.clock_wall = eval::CLOCK_WALL.swap(x.clock_wall, Relaxed);
             x.deadline = eval::DEADLINE.swap(x.deadline, Relaxed);
+            x.bytes = eval::BYTES.swap(x.bytes, Relaxed);
+            x.walled = eval::WALLED.swap(x.walled, Relaxed);
             x.profile = eval::PROFILE.swap(x.profile, Relaxed);
             x.procs = eval::PROCS.swap(x.procs, Relaxed);
             x.promise_broke = eval::PROMISE_BROKE.swap(x.promise_broke, Relaxed);

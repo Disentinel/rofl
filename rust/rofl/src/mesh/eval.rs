@@ -128,6 +128,12 @@ pub static DEADLINE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64
 /// The caller's limit in milliseconds, said by the wall's shrug.
 pub static CLOCK_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 pub static CLOCK_WALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// A caller's `limit.bytes` (rofl serve): past this many bytes the process holds, the world stops at the memory
+/// wall; 0, none. The run's own, as `DEADLINE`.
+pub static BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// A scoped run that meets the memory wall of the machine as a run of its own does (rofl serve's world); the kernel's
+/// policy, scoped inside it, does not.
+pub static WALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The clock wall was met since the caller last took this (rofl serve says `"stopped":"clock"`).
 pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -144,8 +150,15 @@ pub fn walled() -> bool {
         CLOCK_STOPPED.store(true, Relaxed);
         return true;
     }
-    // the kernel's policy (scoped) is small and the world's load needs all of it: the world's own run meets the wall
-    if crate::mesh::INNER.load(Relaxed) > 0 {
+    let b = BYTES.load(Relaxed);
+    if b > 0 && crate::engine::MEMORY_OWN.load(Relaxed).max(crate::engine::HEAP_LIVE.load(Relaxed) as i64) >= b as i64 {
+        MEM_WALL.store(true, Relaxed);
+        crate::engine::MEMORY_STOPPED.store(true, Relaxed);
+        return true;
+    }
+    // the kernel's policy (scoped) is small and the world's load needs all of it: the world's own run meets the wall,
+    // a run scoped in another process's server too where it says so (WALLED)
+    if crate::mesh::INNER.load(Relaxed) > 0 && !WALLED.load(Relaxed) {
         return false;
     }
     if crate::engine::MEMORY_FULL.load(Relaxed) {

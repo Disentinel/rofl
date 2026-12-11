@@ -407,6 +407,11 @@ pub fn spent(prog: &Program, wall: &str) -> Val {
     let d = val::dict();
     if wall == "memory_exhausted" {
         use std::sync::atomic::Ordering::Relaxed;
+        let b = crate::mesh::eval::BYTES.load(Relaxed) as i64;
+        if b > 0 {
+            let own = crate::engine::MEMORY_OWN.load(Relaxed).max(crate::engine::HEAP_LIVE.load(Relaxed) as i64);
+            return d.func(d.atom("spent"), &[d.atom("bytes"), val::int(own), val::int(b)]);
+        }
         return d.func(d.atom("spent"), &[d.atom("bytes"), val::int(crate::engine::MEMORY_USED.load(Relaxed)), val::int(crate::engine::MEMORY_LIMIT.load(Relaxed))]);
     }
     if crate::mesh::eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) {

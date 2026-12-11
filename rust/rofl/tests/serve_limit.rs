@@ -1,6 +1,7 @@
-//! A CALLER'S CLOCK (`rofl serve`, any op's `"limit":{"ms":n}`): a rule that climbs for ever stops past n
+//! A CALLER'S CLOCK AND HEAP (`rofl serve`, any op's `"limit":{"ms":n,"bytes":n}`): a rule that climbs for ever stops past n
 //! milliseconds as at the step budget, the answer says `"stopped":"clock"` and partial, the world's hole is
-//! `budget_exhausted` with what it spent in ms, and the next request without a limit runs unbounded again.
+//! `budget_exhausted` with what it spent in ms; past n bytes held it stops at the memory wall, `"stopped":"heap"`,
+//! `memory_exhausted`; and the next request without a limit runs unbounded again.
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
@@ -27,6 +28,14 @@ fn a_runaway_stops_at_the_callers_clock_and_says_so() {
     let hole = send(json!({ "op": "ask", "session": climb, "query": "hole(X, budget_exhausted)" }));
     assert!(hole["rows"].to_string().contains("$adhoc"), "{hole}");
     assert!(hole["shrugs"].to_string().contains("spent(ms, 301, 300)"), "{hole}");
+
+    let heavy = send(json!({ "op": "fresh" }))["session"].clone();
+    send(json!({ "op": "load", "session": heavy, "rofl": "n(0).\nn(Y) :- n(X), Y is X + 1.\n" }));
+    let v = send(json!({ "op": "evaluate", "session": heavy, "limit": { "bytes": 1 } }));
+    assert_eq!(v["stopped"], json!("heap"), "{v}");
+    assert_eq!(v["partial"], json!(true), "{v}");
+    let hole = send(json!({ "op": "ask", "session": heavy, "query": "hole(X, memory_exhausted)" }));
+    assert!(hole["rows"].to_string().contains("$adhoc"), "{hole}");
 
     let calm = send(json!({ "op": "fresh" }))["session"].clone();
     send(json!({ "op": "load", "session": calm, "rofl": "p(a).\nq(X) :- p(X).\n" }));
