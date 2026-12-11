@@ -1819,7 +1819,8 @@ impl Cx {
     pub fn prune_witnesses(&mut self, prog: &Program) {
         for (rel, i) in std::mem::take(&mut self.touched) {
             let (rel, i) = (rel as usize, i as usize);
-            if self.sets[rel].superseded(i) {
+            // (an earlier value of a lattice cell too: what stands for it is explained)
+            if self.sets[rel].dead(i) {
                 continue;
             }
             let f = fid(rel, if self.sets[rel].w == 0 { &[] } else { self.sets[rel].row(i) });
@@ -3953,7 +3954,15 @@ impl Worker {
         if cells.is_empty() {
             return;
         }
-        let more: Vec<(u32, u32)> = self.cx.over_rows.iter().filter(|&&(r, _)| prog.rels[r as usize].stratum == s && prog.rels[r as usize].lat.is_some()).flat_map(|&(r, i)| self.cx.sets[r as usize].key_rows(i as usize).into_iter().map(move |j| (r, j as u32))).collect();
+        // (only the cells that go: a cell whose rows that may go are all held keeps the value it holds)
+        let sets = &self.cx.sets;
+        let more: Vec<(u32, u32)> = self
+            .cx
+            .over_rows
+            .iter()
+            .filter(|&&(r, i)| prog.rels[r as usize].stratum == s && prog.rels[r as usize].own.is_some_and(|k| prog.rels[r as usize].lat.is_some() && cells.contains(&(r as usize, sets[r as usize].row(i as usize)[..k].to_vec()))))
+            .flat_map(|&(r, i)| sets[r as usize].key_rows(i as usize).into_iter().map(move |j| (r, j as u32)))
+            .collect();
         self.cx.over_rows.extend(more);
         self.cx.over_rows.sort_unstable();
         self.cx.over_rows.dedup();

@@ -776,7 +776,6 @@ pair(G) :- grp(G), not sale(_, G, 1).
 ";
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_member_explained_after_a_delta_on_mesh_shows_another_derivation")]
 fn a_threshold_that_reads_what_changed_is_read_again_whole() {
     let all = sweep(THRESHOLDS, fact_plain, 1..=12, 10, 40);
     old_assert!(all.full.is_empty(), "{:?}", all.full);
@@ -984,7 +983,6 @@ fn a_cell_read_again_beside_its_own_retraction_is_read_again_whole() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_member_explained_after_a_delta_on_mesh_shows_another_derivation")]
 fn a_rule_read_again_whole_that_concludes_what_a_changed_cell_concludes_is_the_same() {
     let all = sweep(CLASH, fact_plain, 1..=10, 8, 40);
     old_assert!(all.full.is_empty(), "{:?}", all.full);
@@ -1030,7 +1028,6 @@ fn a_counting_tag_subtracts_the_derivations_a_fact_made() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost")]
 fn an_order_lattice_is_derived_again_over_its_cone() {
     let all = sweep(LATTICES, fact_lattice, 1..=12, 14, 40);
     assert!(all.retracts > 150, "{all:?}");
@@ -1039,7 +1036,6 @@ fn an_order_lattice_is_derived_again_over_its_cone() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost")]
 fn a_larger_lattice_world_takes_the_same_path() {
     let st = differential(LATTICES, fact_lattice, 0x1a77, 50, 100, 5);
     eprintln!("{st:?}");
@@ -1047,7 +1043,6 @@ fn a_larger_lattice_world_takes_the_same_path() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost")]
 fn a_lattice_that_keeps_a_history_is_evaluated_again_by_name() {
     let all = sweep(HISTORY, fact_sat, 1..=8, 6, 30);
     eprintln!("by delta {} of {}, evaluated whole {}", all.delta, all.retracts, all.full_n);
@@ -1057,7 +1052,6 @@ fn a_lattice_that_keeps_a_history_is_evaluated_again_by_name() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_subsumption_explained_after_a_delta_on_mesh_names_rows_gone")]
 fn a_subsumptive_relation_is_derived_again_key_by_key() {
     let all = sweep(PARETO, fact_pareto, 1..=8, 8, 30);
     old_assert!(all.sum.refired > 50 && all.delta > 50, "no key of a front was derived again: {all:?}");
@@ -1065,7 +1059,6 @@ fn a_subsumptive_relation_is_derived_again_key_by_key() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost")]
 fn the_rules_that_read_a_lattice_are_fired_again_over_what_changed() {
     let all = sweep(LATTICE_READER, fact_edge, 1..=8, 10, 30);
     old_assert!(all.sum.withdrawn > 50, "no fact of a rule reading the lattice was taken out and derived again: {all:?}");
@@ -1096,7 +1089,6 @@ fn the_rules_that_aggregate_what_a_cell_concludes_are_sealed_again_over_what_cha
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost")]
 fn the_rules_that_negate_or_aggregate_what_rests_on_a_lattice_are_fired_again_over_what_changed() {
     let all = sweep(LATTICE_STACKED, fact_edge, 1..=8, 10, 30);
     old_assert!(all.sum.stacked_rules > 20 && all.sum.stacked_cells > 20, "{all:?}");
@@ -1119,7 +1111,6 @@ fn the_rules_that_read_a_tag_or_a_median_are_read_again_over_what_changed() {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost")]
 fn rules_that_read_cells_lattices_and_tags_every_way_are_the_same_as_a_fresh_evaluation() {
     let all = sweep(STACKED_MIXED, fact_mixed, 1..=16, 18, 50);
     old_assert!(all.sum.stacked_rules > 100 && all.sum.stacked_cells > 100 && all.sum.withdrawn > 20, "{all:?}");
@@ -1127,7 +1118,6 @@ fn rules_that_read_cells_lattices_and_tags_every_way_are_the_same_as_a_fresh_eva
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost")]
 fn cells_lattices_and_tags_in_one_world_each_take_their_own_path() {
     let all = sweep(MIXED, fact_mixed, 1..=10, 16, 40);
     old_assert!(all.sum.withdrawn > 20 && all.sum.stacked_cells > 20 && all.sum.retired > 20, "{all:?}");
@@ -1172,7 +1162,6 @@ fn fact_multi(r: &mut Rng) -> String {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_member_explained_after_a_delta_on_mesh_shows_another_derivation")]
 fn a_member_with_several_derivations_keeps_each_until_it_is_retracted() {
     let all = sweep(MULTI, fact_multi, 1..=16, 24, 40);
     old_assert!(all.full.is_empty(), "{:?}", all.full);
@@ -1181,12 +1170,12 @@ fn a_member_with_several_derivations_keeps_each_until_it_is_retracted() {
     let facts: BTreeSet<String> = ["sale(1, a, 3)", "chan(1, 1)", "chan(1, 2)", "tag(1, 1)", "tag(1, 2)"].iter().map(|s| s.to_string()).collect();
     let mut s = fresh(MULTI, &BTreeSet::new(), &facts);
     let before = state(&mut s);
-    assert_eq!(before.matches(" alt [").count(), 4 * 3, "a count, a sum, a median and a quorum hold three alternatives of four: {before}");
+    old_assert_eq!(before.matches(" alt [").count(), 4 * 3, "a count, a sum, a median and a quorum hold three alternatives of four: {before}");
     s.retract("chan(1, 1)").unwrap();
     let after = state(&mut s);
     let want = state(&mut fresh(MULTI, &BTreeSet::new(), &facts.iter().filter(|f| *f != "chan(1, 1)").cloned().collect()));
     assert_eq!(after, want);
-    assert_eq!(after.matches(" alt [").count(), 4, "the member left holds two derivations: {after}");
+    old_assert_eq!(after.matches(" alt [").count(), 4, "the member left holds two derivations: {after}");
 }
 
 /// A negation inside an aggregate body: retracting the negated fact can make it newly true, and a cell gain
@@ -1209,7 +1198,6 @@ fn fact_neg_inner(r: &mut Rng) -> String {
 }
 
 #[test]
-#[cfg_attr(not(feature = "old_engine"), ignore = "f_a_member_explained_after_a_delta_on_mesh_shows_another_derivation")]
 fn a_negation_inside_an_aggregate_is_read_again_whole() {
     let all = sweep(NEG_INNER, fact_neg_inner, 1..=16, 20, 40);
     old_assert!(all.full.is_empty(), "{:?}", all.full);
