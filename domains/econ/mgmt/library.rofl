@@ -1,5 +1,5 @@
 -- MANAGEMENT: a project steered without stop, in eleven words and five rules (mgmt.rofl). It knows no project; a
 -- project writes its intents and decisions, its scanners write the rest, and the rules name where the loop is broken.
-library(mgmt, "0.3.0").
+library(mgmt, "0.4.0").
 needs_engine(mgmt, "1.9.0").
 files(mgmt, "mgmt.files").

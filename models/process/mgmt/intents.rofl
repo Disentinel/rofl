@@ -170,3 +170,13 @@ settles(d_measures_pass, m_domains_covered).
 settles(d_measures_pass, m_fkts_latest).
 observed(m_non_rofl_loc, 186246, 20261211, git).
 observed(m_domains_covered, 1, 20261211, "domains/: every library at 1.0 is under cs; econ/mgmt at 0.3").
+
+-- owner 2026-12-11 20:37: «repeat тоже ок»; the measures with no number to reach start at 1% better than their bar
+-- («начать с 1% улучшения как цели»): the bar is the first observation until one is written, raised each time it is met
+decided(d_one_percent, vadim, 20261211, "repeat as proposed; a measure with no number to reach: 1% better than its bar").
+settles(d_one_percent, m_edit_overhead_ms).
+improve(m_fresh_agent_stumbles, down, 1).  improve(m_docs_live, up, 1).  improve(m_npm_day, up, 1).
+improve(m_vadim_answers, up, 1).  improve(m_non_rofl_loc, down, 1).  improve(m_eval_cover, up, 1).
+improve(m_eval_pass, up, 1).  improve(m_forks, up, 1).  improve(m_watchers, up, 1).
+improve(m_edit_overhead_ms, down, 1).  improve(m_stars, up, 1).  improve(m_activity_libs, up, 1).
+improve(m_domains_covered, up, 1).
