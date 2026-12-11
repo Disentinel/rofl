@@ -109,6 +109,12 @@ pub fn arrangements(arrs: &mut [Arrangement]) {
     }
 }
 
+/// Rows read before the wall was met, moved to disk.
+#[cfg(unix)]
+pub fn rows(v: &mut Vec<u64>) {
+    moved(v);
+}
+
 /// A worker's relations, their rows and derivations moved to disk.
 #[cfg(unix)]
 pub fn sets(sets: &mut [Set]) {
@@ -137,6 +143,8 @@ pub static DICT_MOVED: AtomicU64 = AtomicU64::new(0);
 pub fn arrangements(_: &mut [Arrangement]) {}
 #[cfg(not(unix))]
 pub fn sets(_: &mut [Set]) {}
+#[cfg(not(unix))]
+pub fn rows(_: &mut Vec<u64>) {}
 
 /// Whether a batch made now keeps its rows on disk, read without an index.
 #[inline]

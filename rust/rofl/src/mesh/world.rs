@@ -304,9 +304,14 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
                 if rows > 0 {
                     by.entry(("edb[main]".to_string(), 1)).or_default().push(d.atom(rel));
                 }
+                // past the memory wall, met as the world is read, its rows go to disk as they are read
+                super::eval::mem_walled();
+                if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
+                    super::spill::dictionary();
+                }
                 let ent = by.entry((rel_name(rel, if book == "-" { "main" } else { book }), arity)).or_default();
                 let at = ent.len();
-                ent.resize(at + rows * arity, 0);
+                super::spill::column(|| ent.resize(at + rows * arity, 0));
                 for j in 0..arity {
                     let (n, col) = lines.next().ok_or_else(|| bad(n, "the block ends early"))?;
                     let xs = crate::rofl_parse::base36(col, rows).ok_or_else(|| bad(n, "a column holds numbers in base 36"))?;
@@ -388,7 +393,12 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
                 let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|e| at(&e))?;
                 let src = std::str::from_utf8(&map).map_err(|e| at(&e))?;
                 if crate::rofl_parse::is_columns(src) {
-                    return columns(src, &mut by).map_err(|e| at(&e));
+                    let text = columns(src, &mut by).map_err(|e| at(&e))?;
+                    // (what was read before the wall was met goes after it)
+                    if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
+                        by.values_mut().for_each(super::spill::rows);
+                    }
+                    return Ok(text);
                 }
                 return Ok(src.to_string());
             }
