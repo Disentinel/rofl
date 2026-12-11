@@ -1183,7 +1183,8 @@ impl Program {
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
-    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String]) -> Result<Program, String> {
+    /// `reads_holes`: a rule the front end's cone left out reads `hole`, as the whole world's do.
+    pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String], reads_holes: bool) -> Result<Program, String> {
         let mut p = Program::default();
         for (name, ar) in facts {
             p.rel(name, *ar);
@@ -1197,7 +1198,7 @@ impl Program {
         let hole = rel_name("hole", "$kernel");
         // a fault is a hole whether or not a rule reads it
         p.rel(&hole, 2);
-        p.reads_holes = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel == hole)));
+        p.reads_holes = reads_holes || rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel == hole)));
         let mut refused = Vec::new();
         for r in rules {
             if let Err(e) = p.add_rule(r) {
