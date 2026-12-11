@@ -61,6 +61,10 @@ measure(m_repeat_ms, repeat, "milliseconds of a repeated question, kept world, a
 measure(m_edit_work, edit, "steps an edit takes per fact it changes, each rule against its own first-evaluation steps per fact, weighted by the facts each changed, median of a series of edits, in percent").
 target(m_edit_work, at_most, 200).
 measure(m_edit_waste, edit, "facts an edit overdeletes or derives again for each fact it changes, in percent").
+target(m_edit_waste, at_most, 100).
+-- owner 2026-12-11 20:21 («вариант A можно принимать после поправок»): both settled, edit_work per rule
+decided(d_edit_measures, vadim, 20261211, "edit_work at most 200% per rule, edit_waste at most 100%").
+settles(d_edit_measures, m_edit_work).  settles(d_edit_measures, m_edit_waste).
 measure(m_edit_overhead_ms, repeat, "milliseconds an edit costs before any fact moves: opening, reading, syncing the kept world").
 measure(m_spill_x, walls, "the largest world finished over the memory it was given, times").  target(m_spill_x, at_least, 8).
 observed(m_spill_x, 4, 20261206, "vs_platform 6.85 GB in a 1.7 GB cgroup, thread mesh 2.0").
