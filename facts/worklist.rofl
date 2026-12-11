@@ -3198,8 +3198,19 @@ work_state(w_ambient_global_members, done).
 -- MethodSignature, `JSON.stringify` calls `toJSON` and getters of the program, `join` calls each element's `toString`.
 -- What a rule CAN read is in the tables now (`lib_instance_member`, `lib_static_returns`, `host_global_member`, and
 -- [effect]'s api_none/api_effect for the outside half); what it cannot is a per-member decision of the effect layer.
-work(w_ambient_lattice_members, "the lattice effect of a builtin member (total, alloc, exn, a callback into the program) is not in any declaration file; [effect] says the outside half and the lattice still owes JSON, Math, Object, Promise, Reflect, Symbol, BigInt and the non-mutating prototype members").
-work_state(w_ambient_lattice_members, open).
+-- DONE 2026-12-11, the same day (owner: «Допиливай»). One `ambient_effect` row PER LABEL, so a member that allocates
+-- and throws gives both labels and the landmark between them is the function's question, not the member's. DERIVED
+-- from the declarations (scanner/ts_lib.ts: lib_instance_returns, lib_global_callable/newable, lib_call_returns,
+-- lib_static_callback, lib_instance_callback): alloc by a non-primitive return and by every construction; exn for a
+-- global with no call signature called or none to construct (`Map()`, `new Symbol()`); ndet where [effect] says the
+-- clock, randomness or the locale; the callbacks as `host_calls_back` rows (at once, but a Promise's later and its
+-- executor's caught). TYPED, with reasons in js-es-effects.rofl: what throws on a value of the declared type (JSON.parse,
+-- Reflect.*, toFixed, ...), what writes an argument (Object.assign, ...) and the receivers with no readonly twin
+-- (WeakMap.set, RegExp.exec's lastIndex). Over js_es_effects `amb_owed_op[flow]` is empty. LEFT: a conversion an
+-- operand runs (`join` calling `toString`, `Math.max(o)` calling `valueOf`) is w_effect_implicit_coercion's; a node
+-- global's member is still its surface's default `io`.
+work(w_ambient_lattice_members, "DONE 2026-12-11: every ECMAScript member has a lattice row per label, derived from the declarations where they say it and typed with a reason where they cannot; callbacks are calls_back edges read from the parameters").
+work_state(w_ambient_lattice_members, done).
 work_needs(w_ambient_lattice_members, w_ambient_es_intrinsic_effects).
 work_spawned(w_ambient_global_members, f_the_surface_enumerates_a_modules_members_and_not_a_globals).
 

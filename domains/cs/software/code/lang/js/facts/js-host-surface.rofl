@@ -1917,7 +1917,7 @@ host_module_member(node, "node:perf_hooks", "constants").
 host_module_member(node, "node:perf_hooks", "createHistogram").
 host_module_member(node, "node:perf_hooks", "monitorEventLoopDelay").
 host_module_member(node, "node:perf_hooks", "performance").
-host_module_member(node, "node:process", "__@captureRejectionSymbol@753").
+host_module_member(node, "node:process", "__@captureRejectionSymbol@1072").
 host_module_member(node, "node:process", "abort").
 host_module_member(node, "node:process", "addListener").
 host_module_member(node, "node:process", "allowedNodeEnvironmentFlags").
@@ -2376,7 +2376,9 @@ host_module_member(node, "node:zlib", "zstdDecompressSync").
 
 -- THE MEMBERS OF A GLOBAL, by the same checker call one level below `globalThis`: what `console`, `process`
 -- and `Buffer` carry, so a global is enumerated as a module is and its effects can be said member by member.
+-- `host_global_const` is a member whose declared type is one literal: a constant (`WebSocket.OPEN`).
 edb(host_global_member).
+edb(host_global_const).
 
 host_global_member(node, "AbortController", "prototype").
 host_global_member(node, "AbortSignal", "abort").
@@ -2779,6 +2781,35 @@ host_global_member(node, "sessionStorage", "removeItem").
 host_global_member(node, "sessionStorage", "setItem").
 host_global_member(node, "setImmediate", "__promisify__").
 host_global_member(node, "setTimeout", "__promisify__").
+
+host_global_const(node, "DOMException", "ABORT_ERR").
+host_global_const(node, "DOMException", "DATA_CLONE_ERR").
+host_global_const(node, "DOMException", "DOMSTRING_SIZE_ERR").
+host_global_const(node, "DOMException", "HIERARCHY_REQUEST_ERR").
+host_global_const(node, "DOMException", "INDEX_SIZE_ERR").
+host_global_const(node, "DOMException", "INUSE_ATTRIBUTE_ERR").
+host_global_const(node, "DOMException", "INVALID_ACCESS_ERR").
+host_global_const(node, "DOMException", "INVALID_CHARACTER_ERR").
+host_global_const(node, "DOMException", "INVALID_MODIFICATION_ERR").
+host_global_const(node, "DOMException", "INVALID_NODE_TYPE_ERR").
+host_global_const(node, "DOMException", "INVALID_STATE_ERR").
+host_global_const(node, "DOMException", "NAMESPACE_ERR").
+host_global_const(node, "DOMException", "NETWORK_ERR").
+host_global_const(node, "DOMException", "NOT_FOUND_ERR").
+host_global_const(node, "DOMException", "NOT_SUPPORTED_ERR").
+host_global_const(node, "DOMException", "NO_DATA_ALLOWED_ERR").
+host_global_const(node, "DOMException", "NO_MODIFICATION_ALLOWED_ERR").
+host_global_const(node, "DOMException", "QUOTA_EXCEEDED_ERR").
+host_global_const(node, "DOMException", "SECURITY_ERR").
+host_global_const(node, "DOMException", "SYNTAX_ERR").
+host_global_const(node, "DOMException", "TIMEOUT_ERR").
+host_global_const(node, "DOMException", "TYPE_MISMATCH_ERR").
+host_global_const(node, "DOMException", "URL_MISMATCH_ERR").
+host_global_const(node, "DOMException", "VALIDATION_ERR").
+host_global_const(node, "DOMException", "WRONG_DOCUMENT_ERR").
+host_global_const(node, "EventSource", "CLOSED").
+host_global_const(node, "EventSource", "CONNECTING").
+host_global_const(node, "EventSource", "OPEN").
 
 host_member_since(node, "node:assert", "CallTracker", "14.2.0", 14002000).
 host_member_since(node, "node:assert", "deepEqual", "0.1.21", 1021).

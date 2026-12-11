@@ -23,13 +23,22 @@ Reads:
 
 - from domains/cs/software/code/lang/js/facts/js-globals.rofl:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global`)
+  - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype`)
   - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static`)
+- from js-ambient: [amb_not_constructible](js-ambient.rofl.md#amb_not_constructible), [eff_of_label](js-ambient.rofl.md#eff_of_label), [lib_mutator](js-ambient.rofl.md#lib_mutator)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from outside these files:
+  - <a id="host_global_const"></a>`host_global_const`
   - <a id="host_global_member"></a>`host_global_member`
+  - <a id="lib_call_returns"></a>`lib_call_returns`
   - <a id="lib_function"></a>`lib_function`
+  - <a id="lib_global_callable"></a>`lib_global_callable`
+  - <a id="lib_global_newable"></a>`lib_global_newable`
+  - <a id="lib_instance_callback"></a>`lib_instance_callback`
   - <a id="lib_instance_member"></a>`lib_instance_member`
+  - <a id="lib_instance_returns"></a>`lib_instance_returns`
+  - <a id="lib_static_callback"></a>`lib_static_callback`
   - <a id="lib_static_returns"></a>`lib_static_returns`
 
 <a id="es_key"></a>`es_key`(R, K) either:
@@ -119,4 +128,317 @@ In the effect:
   - unless [`api_effect`](#api_effect)(`javascript`, R, "*", something);
   - unless [`api_none`](#api_none)(`javascript`, R, K);
   - unless [`api_argc`](#api_argc)(`javascript`, R, K, something, something).
+
+> what needs no row: a global's `prototype` and a member declared as one literal (`DOMException.ABORT_ERR`) are data;
+> `global` and `globalThis` are the global object, so `global.setTimeout` is `setTimeout`
+
+In the main:
+
+<a id="host_data"></a>`host_data`(R, K) either:
+
+1. if [`host_global_member`](#host_global_member)(`node`, R, K) and K is "prototype";
+2. if [`host_global_const`](#host_global_const)(`node`, R, K).
+
+`api_none`(`javascript`, R, K) if [`host_data`](#host_data)(R, K), unless [`api_effect`](#api_effect)(`javascript`, R, K, something).
+
+`global_alias` includes "global", "globalThis".
+
+`api_effect`(`javascript`, X, K, E) if all of:
+  - [`global_alias`](#global_alias)(X);
+  - [`host_global_member`](#host_global_member)(`node`, X, K);
+  - [`api_effect`](#api_effect)(`javascript`, K, "", E).
+
+`api_none`(N, X, K) either:
+
+1. if all of:
+   - [`global_alias`](#global_alias)(X);
+   - [`host_global_member`](#host_global_member)(`node`, X, K);
+   - [`api_none`](#api_none)(`javascript`, K, "");
+   - N is `javascript`;
+2. if all of:
+   - [`global_alias`](#global_alias)(X);
+   - [`host_global_member`](#host_global_member)(`node`, X, K);
+   - [`es_key`](#es_key)(K, something);
+   - N is `javascript`;
+   - unless [`es_unsaid`](#es_unsaid)(K);
+   - unless [`api_effect`](#api_effect)(`javascript`, K, "", something);
+   - unless [`api_argc`](#api_argc)(`javascript`, K, "", something, something).
+
+`api_argc`(`javascript`, X, K, N, E) if all of:
+  - [`global_alias`](#global_alias)(X);
+  - [`host_global_member`](#host_global_member)(`node`, X, K);
+  - [`api_argc`](#api_argc)(`javascript`, K, "", N, E).
+
+Declared as facts:
+
+- <a id="global_alias"></a>`global_alias` — rows in this file
+
+## THE LATTICE ([flow], domains/cs/software/code/lang/js/rules/js-ambient.rofl): a member's own effect, one
+
+> `ambient_effect` row per label, so `JSON.parse` is `alloc` and `exn` at once and the function that calls it gets
+> both labels. What the declarations say is derived; what they cannot say is typed below with its reason. A callback
+> a member calls (`forEach(fn)`) is not the member's own effect: it is a `calls_back` edge (js-callgraph.rofl),
+> derived here from the parameters lib.es*.d.ts declares as functions. What an operand's conversion runs
+> (`Math.max(o)` calling `o.valueOf`) is the coercion layer's (w_effect_implicit_coercion).
+> 
+> the (surface, operation) of a member in [flow]'s words: a static by its global, `itself` and `construct` for the
+> global called and constructed, an instance member by the prototype atom its global bridges to
+
+<a id="amb_es"></a>`amb_es`(G, K, N, E) either:
+
+1. if a name G [has the static](#lib_static) K since some release, N is G, and E is K;
+2. if [`lib_function`](#lib_function)(G, something), K is "", N is G, and E is `itself`;
+3. if all of:
+   - a name G [is a global](#lib_global) since some release with `constructor_binding`;
+   - K is "";
+   - N is G;
+   - E is `itself`;
+4. if all of:
+   - a name G [is a global](#lib_global) since some release with `constructor_binding`;
+   - K is "";
+   - N is G;
+   - E is `construct`.
+
+<a id="amb_es_inst"></a>`amb_es_inst`(G, K, P, K) if a name G [has the prototype](#lib_global_prototype) P and [`lib_instance_member`](#lib_instance_member)(G, K).
+
+`es_primitive` includes "String", "Number", "Boolean", "BigInt", "Symbol".
+
+Declared as facts:
+
+- <a id="es_primitive"></a>`es_primitive` — rows in this file
+
+> alloc: what it returns is an object (by the declared return), and every construction
+
+<a id="amb_es_label"></a>`amb_es_label`(S, Op, N) either:
+
+1. if all of:
+   - [`amb_es`](#amb_es)(G, K, S, Op);
+   - [`lib_static_returns`](#lib_static_returns)(G, K, M);
+   - N is `alloc`;
+   - unless [`es_primitive`](#es_primitive)(M);
+2. if [`lib_global_newable`](#lib_global_newable)(S), Op is `construct`, and N is `alloc`;
+3. if all of:
+   - [`lib_global_callable`](#lib_global_callable)(S);
+   - Op is `itself`;
+   - N is `alloc`;
+   - unless [`es_call_primitive`](#es_call_primitive)(S).
+
+<a id="es_call_primitive"></a>`es_call_primitive`(S) if [`lib_call_returns`](#lib_call_returns)(S, M) and [`es_primitive`](#es_primitive)(M).
+
+`amb_es_label`(P, K, `alloc`) if all of:
+  - [`amb_es_inst`](#amb_es_inst)(G, K, P, K);
+  - [`lib_instance_returns`](#lib_instance_returns)(G, K, M);
+  - unless [`es_primitive`](#es_primitive)(M);
+  - unless a prototype P [has the mutator](js-ambient.rofl.md#lib_mutator) K.
+
+> exn: a global with no call signature called, or none to construct (`Map()`, `new Symbol()`), is a TypeError
+
+`amb_es_label`(S, N, E) either:
+
+1. if all of:
+   - a name S [is a global](#lib_global) since some release with `constructor_binding`;
+   - N is `itself`;
+   - E is `exn`;
+   - unless [`lib_global_callable`](#lib_global_callable)(S);
+2. if all of:
+   - a name S [is a global](#lib_global) since some release with `constructor_binding`;
+   - N is `construct`;
+   - E is `exn`;
+   - unless [`lib_global_newable`](#lib_global_newable)(S).
+
+> ndet: what [effect] says reaches the clock, randomness or the host's locale
+
+`es_ndet_effect` includes `random`, `clock`, `os_info`.
+
+`amb_es_label`(S, Op, N) either:
+
+1. if all of:
+   - [`amb_es`](#amb_es)(G, K, S, Op);
+   - [`api_effect`](#api_effect)(`javascript`, G, K, E);
+   - [`es_ndet_effect`](#es_ndet_effect)(E);
+   - N is `ndet`;
+2. if all of:
+   - [`amb_es`](#amb_es)(G, K, S, Op);
+   - [`api_argc`](#api_argc)(`javascript`, G, K, something, E);
+   - [`es_ndet_effect`](#es_ndet_effect)(E);
+   - N is `ndet`;
+3. if all of:
+   - [`amb_es_inst`](#amb_es_inst)(G, Op, S, Op);
+   - [`api_effect`](#api_effect)(`javascript`, G, Op, E);
+   - [`es_ndet_effect`](#es_ndet_effect)(E);
+   - N is `ndet`.
+
+Declared as facts:
+
+- <a id="es_ndet_effect"></a>`es_ndet_effect` — rows in this file
+
+> TYPED, what the declarations cannot say. Throws on a value of the declared type (ECMA-262): a bad text or a cycle,
+> a code point or radix or index out of range, a target that is not an object, an invalid date, an empty reduce.
+
+`es_throws` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "JSON" | "parse" |
+| "JSON" | "stringify" |
+| "Symbol" | "keyFor" |
+| "String" | "fromCodePoint" |
+| "BigInt" | "asIntN" |
+| "BigInt" | "asUintN" |
+| "BigInt" | `itself` |
+| "Object" | "defineProperty" |
+| "Object" | "defineProperties" |
+| "Object" | "setPrototypeOf" |
+| "Object" | "create" |
+| "Object" | "assign" |
+| "Object" | "fromEntries" |
+| "decodeURI" | `itself` |
+| "decodeURIComponent" | `itself` |
+| "encodeURI" | `itself` |
+| "encodeURIComponent" | `itself` |
+| "Array" | `construct` |
+| "Array" | `itself` |
+| "RegExp" | `construct` |
+| "RegExp" | `itself` |
+| "ArrayBuffer" | `construct` |
+| "SharedArrayBuffer" | `construct` |
+| "DataView" | `construct` |
+| "Proxy" | `construct` |
+| "WeakRef" | `construct` |
+| `number` | "toFixed" |
+| `number` | "toPrecision" |
+| `number` | "toExponential" |
+| `number` | "toString" |
+| `bigint` | "toString" |
+| `string` | "repeat" |
+| `string` | "normalize" |
+| `string` | "matchAll" |
+| `string` | "replaceAll" |
+| `array` | "reduce" |
+| `array` | "reduceRight" |
+| `array` | "with" |
+
+`es_throws`(N, K) either:
+
+1. if "Reflect" [has the static](#lib_static) K since some release and N is "Reflect";
+2. if "Atomics" [has the static](#lib_static) K since some release and N is "Atomics".
+
+`amb_es_label`(S, Op, `exn`) if [`es_throws`](#es_throws)(S, Op).
+
+Declared as facts:
+
+- <a id="es_throws"></a>`es_throws` — rows in this file
+
+> writes an argument (`Object.assign(target, ...)`): the target may be this program's or not, so both heaps
+
+`es_writes_arg` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "Object" | "assign" |
+| "Object" | "defineProperty" |
+| "Object" | "defineProperties" |
+| "Object" | "setPrototypeOf" |
+| "Object" | "freeze" |
+| "Object" | "seal" |
+| "Object" | "preventExtensions" |
+| "Reflect" | "set" |
+| "Reflect" | "defineProperty" |
+| "Reflect" | "deleteProperty" |
+| "Reflect" | "setPrototypeOf" |
+| "Reflect" | "preventExtensions" |
+
+`es_writes_arg`("Atomics", K) if all of:
+  - "Atomics" [has the static](#lib_static) K since some release;
+  - [`lib_static_returns`](#lib_static_returns)("Atomics", K, "Number");
+  - K differs from "load";
+  - K differs from "notify";
+  - K differs from "isLockFree";
+  - K differs from "wait".
+
+Declared as facts:
+
+- <a id="es_writes_arg"></a>`es_writes_arg` — rows in this file
+
+> writes its receiver, a value of the program, where no readonly twin says so: WeakMap/WeakSet, and a RegExp's lastIndex
+
+`es_writes_recv` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `weakmap` | "set" |
+| `weakmap` | "delete" |
+| `weakset` | "add" |
+| `weakset` | "delete" |
+| `regexp` | "exec" |
+| `regexp` | "test" |
+
+<a id="amb_es_row"></a>`amb_es_row`(S, Op, E) either:
+
+1. if [`amb_es_label`](#amb_es_label)(S, Op, L) and [the effect](js-ambient.rofl.md#eff_of_label) of an effect label L at `none` is an effect E;
+2. if all of:
+   - [`es_writes_arg`](#es_writes_arg)(S, Op);
+   - [`amb_heap_both`](#amb_heap_both)(H);
+   - [the effect](js-ambient.rofl.md#eff_of_label) of `write` at a host H is an effect E;
+3. if [`es_writes_recv`](#es_writes_recv)(S, Op) and [the effect](js-ambient.rofl.md#eff_of_label) of `write` at `local` is an effect E.
+
+`amb_heap_both` includes `local`, `global`.
+
+A spec has the ambient effect E at Op if [`amb_es_row`](#amb_es_row)(it, Op, E).
+
+Declared as facts:
+
+- <a id="es_writes_recv"></a>`es_writes_recv` — rows in this file
+- <a id="amb_heap_both"></a>`amb_heap_both` — rows in this file
+
+> a member with nothing above does nothing a lattice can see: `total`, attributed and not owed
+
+<a id="amb_es_any"></a>`amb_es_any`(S, Op) either:
+
+1. if [`amb_es_row`](#amb_es_row)(S, Op, something);
+2. if S [has the mutator](js-ambient.rofl.md#lib_mutator) Op;
+3. if S [is not constructible](js-ambient.rofl.md#amb_not_constructible) and Op is `construct`.
+
+A spec S has the ambient effect N at Op either:
+
+1. if all of:
+   - [`amb_es`](#amb_es)(something, something, S, Op);
+   - N is `total`;
+   - unless [`amb_es_any`](#amb_es_any)(S, Op);
+   - unless [`es_unsaid`](#es_unsaid)(S);
+2. if all of:
+   - [`amb_es_inst`](#amb_es_inst)(something, Op, S, Op);
+   - N is `total`;
+   - unless [`amb_es_any`](#amb_es_any)(S, Op).
+
+> the callbacks, derived: a parameter lib.es*.d.ts declares as a function is called at once, but a Promise's
+> (`then`, later), its executor's (at once, its throw caught) and a FinalizationRegistry's (later, by the collector)
+
+An origin
+
+- <a id="host_calls_back"></a>calls back its argument K and I and When if all of:
+  - [`lib_static_callback`](#lib_static_callback)(it, K, I);
+  - K differs from "";
+  - [`es_cb_when`](#es_cb_when)(it, K, When).
+- calls back its argument `itself` and I and When if [`lib_static_callback`](#lib_static_callback)(it, "", I) and [`es_cb_when`](#es_cb_when)(it, "", When).
+- calls back its argument K and I and When if all of:
+  - a name G [has the prototype](#lib_global_prototype) it;
+  - [`lib_instance_callback`](#lib_instance_callback)(G, K, I);
+  - [`es_cb_when`](#es_cb_when)(G, K, When).
+
+<a id="es_cb_when"></a>`es_cb_when`(G, K, N) either:
+
+1. if all of:
+   - [`es_cb`](#es_cb)(G, K);
+   - G differs from "Promise";
+   - G differs from "FinalizationRegistry";
+   - N is `at_once`;
+2. if [`es_cb`](#es_cb)("Promise", K), K differs from "", G is "Promise", and N is `later`;
+3. if [`es_cb`](#es_cb)("Promise", ""), G is "Promise", K is "", and N is `at_once_caught`;
+4. if [`es_cb`](#es_cb)("FinalizationRegistry", K), G is "FinalizationRegistry", and N is `later`.
+
+<a id="es_cb"></a>`es_cb`(G, K) either:
+
+1. if [`lib_static_callback`](#lib_static_callback)(G, K, something);
+2. if [`lib_instance_callback`](#lib_instance_callback)(G, K, something).
 

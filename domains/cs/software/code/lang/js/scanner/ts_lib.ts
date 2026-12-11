@@ -550,7 +550,7 @@ export function scanInstances(sources: { src: ts.SourceFile }[], globals: LibGlo
 }
 
 /** the global whose instance a static returns (`Object.keys` an Array, `Promise.all` a Promise), every overload */
-export function scanReturns(sources: { src: ts.SourceFile }[], globals: LibGlobal[]): [string, string, string][] {
+export function scanReturns(sources: { src: ts.SourceFile }[], globals: LibGlobal[], instances = false): [string, string, string][] {
   const ctor = new Set(globals.filter((g) => g.form === 'constructor_binding').map((g) => g.name));
   const owner = new Map<string, string>();
   for (const g of globals) if (g.members) owner.set(g.members, g.name);
@@ -575,21 +575,97 @@ export function scanReturns(sources: { src: ts.SourceFile }[], globals: LibGloba
   };
   for (const { src } of sources) {
     for (const st of src.statements) {
-      if (ts.isInterfaceDeclaration(st) && owner.has(st.name.text)) {
+      if (!instances && ts.isInterfaceDeclaration(st) && owner.has(st.name.text)) {
         for (const m of st.members) if (ts.isMethodSignature(m) && m.name && ts.isIdentifier(m.name)) add(owner.get(st.name.text)!, m.name.text, m.type);
       }
-      if (ts.isModuleDeclaration(st) && ts.isIdentifier(st.name) && st.body && ts.isModuleBlock(st.body) && owner.has(st.name.text)) {
+      if (!instances && ts.isModuleDeclaration(st) && ts.isIdentifier(st.name) && st.body && ts.isModuleBlock(st.body) && owner.has(st.name.text)) {
         for (const m of st.body.statements) if (ts.isFunctionDeclaration(m) && m.name) add(st.name.text, m.name.text, m.type);
+      }
+      if (instances && ts.isInterfaceDeclaration(st) && ctor.has(st.name.text)) {
+        for (const m of st.members) if (ts.isMethodSignature(m) && m.name && ts.isIdentifier(m.name)) add(st.name.text, m.name.text, m.type);
       }
     }
   }
   return [...out].map((r) => JSON.parse(r) as [string, string, string]).sort((a, b) => (a.join('.') < b.join('.') ? -1 : 1));
 }
 
+/** a parameter that takes a function, by index: a callback the member calls into the program (`forEach(fn)`,
+ *  `then(onfulfilled)`, `new Promise(executor)`, `JSON.parse(text, reviver)`), statics and the construct signature
+ *  (key "") of a global, and instance members by the global's own interface */
+export function scanCallbacks(sources: { src: ts.SourceFile }[], globals: LibGlobal[]): { statics: [string, string, number][]; instances: [string, string, number][] } {
+  const owner = new Map<string, string>();
+  for (const g of globals) if (g.members) owner.set(g.members, g.name);
+  const ctor = new Set(globals.filter((g) => g.form === 'constructor_binding').map((g) => g.name));
+  const isFn = (t: ts.TypeNode | undefined): boolean => {
+    if (!t) return false;
+    if (ts.isFunctionTypeNode(t)) return true;
+    if (ts.isParenthesizedTypeNode(t)) return isFn(t.type);
+    if (ts.isUnionTypeNode(t)) return t.types.some(isFn);
+    return ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName) && t.typeName.text === 'Function';
+  };
+  const st = new Set<string>(); const inst = new Set<string>();
+  const sig = (into: Set<string>, g: string, k: string, ps: ts.NodeArray<ts.ParameterDeclaration>) =>
+    ps.forEach((p, i) => { if (isFn(p.type)) into.add(JSON.stringify([g, k, i])); });
+  for (const { src } of sources) {
+    for (const d of src.statements) {
+      if (ts.isInterfaceDeclaration(d) && owner.has(d.name.text)) {
+        const g = owner.get(d.name.text)!;
+        for (const m of d.members) {
+          if (ts.isMethodSignature(m) && m.name && ts.isIdentifier(m.name)) sig(st, g, m.name.text, m.parameters);
+          if (ts.isConstructSignatureDeclaration(m)) sig(st, g, '', m.parameters);
+        }
+      }
+      if (ts.isInterfaceDeclaration(d) && ctor.has(d.name.text)) {
+        for (const m of d.members) if (ts.isMethodSignature(m) && m.name && ts.isIdentifier(m.name)) sig(inst, d.name.text, m.name.text, m.parameters);
+      }
+      if (ts.isModuleDeclaration(d) && ts.isIdentifier(d.name) && d.body && ts.isModuleBlock(d.body) && owner.has(d.name.text)) {
+        for (const m of d.body.statements) if (ts.isFunctionDeclaration(m) && m.name) sig(st, d.name.text, m.name.text, m.parameters);
+      }
+    }
+  }
+  const rows = (x: Set<string>) => [...x].map((r) => JSON.parse(r) as [string, string, number]).sort((a, b) => (a.join('.') < b.join('.') ? -1 : 1));
+  return { statics: rows(st), instances: rows(inst) };
+}
+
+/** the signatures of a constructor global's own interface: whether it can be called (`String(x)`; `Map()` throws) and
+ *  constructed (`new Map()`; `new Symbol()` throws), and what a call returns (`Array(n)` an Array, `String(x)` a String) */
+export function scanSignatures(sources: { src: ts.SourceFile }[], globals: LibGlobal[]): { callable: string[]; newable: string[]; callReturns: [string, string][] } {
+  const owner = new Map<string, string>();
+  for (const g of globals) if (g.form === 'constructor_binding' && g.members) owner.set(g.members, g.name);
+  const ctor = new Set(globals.filter((g) => g.form === 'constructor_binding').map((g) => g.name));
+  const kw: Partial<Record<ts.SyntaxKind, string>> = {
+    [ts.SyntaxKind.StringKeyword]: 'String', [ts.SyntaxKind.NumberKeyword]: 'Number',
+    [ts.SyntaxKind.BooleanKeyword]: 'Boolean', [ts.SyntaxKind.BigIntKeyword]: 'BigInt', [ts.SyntaxKind.SymbolKeyword]: 'Symbol',
+  };
+  const made = (t: ts.TypeNode | undefined): string | null => {
+    if (!t) return null;
+    if (ts.isArrayTypeNode(t)) return 'Array';
+    if (kw[t.kind]) return kw[t.kind]!;
+    if (ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName)) return ctor.has(t.typeName.text) ? t.typeName.text : null;
+    return null;
+  };
+  const callable = new Set<string>(); const newable = new Set<string>(); const rets = new Set<string>();
+  for (const { src } of sources) {
+    for (const d of src.statements) {
+      if (!ts.isInterfaceDeclaration(d) || !owner.has(d.name.text)) continue;
+      const g = owner.get(d.name.text)!;
+      for (const m of d.members) {
+        if (ts.isCallSignatureDeclaration(m)) { callable.add(g); const r = made(m.type); if (r) rets.add(JSON.stringify([g, r])); }
+        if (ts.isConstructSignatureDeclaration(m)) newable.add(g);
+      }
+    }
+  }
+  return { callable: [...callable].sort(), newable: [...newable].sort(),
+    callReturns: [...rets].map((r) => JSON.parse(r) as [string, string]).sort((a, b) => (a.join('.') < b.join('.') ? -1 : 1)) };
+}
+
 /** the globals pack, as text. Deterministic: sorted, and generated from the
  *  same files and the same composition as domains/cs/software/code/lang/js/facts/js-lib-surface.rofl. */
 export function emitGlobals(globals: LibGlobal[], statics: LibStatic[], functions: { name: string; since: string }[] = [],
-                            instances: [string, string][] = [], returns: [string, string, string][] = []): string {
+                            instances: [string, string][] = [], returns: [string, string, string][] = [],
+                            callbacks: { statics: [string, string, number][]; instances: [string, string, number][] } = { statics: [], instances: [] },
+                            iReturns: [string, string, string][] = [],
+                            sigs: { callable: string[]; newable: string[]; callReturns: [string, string][] } = { callable: [], newable: [], callReturns: [] }): string {
   const forms = [...new Set(globals.map((g) => g.form))].sort();
   const head = [
     '-- js-globals.rofl — GENERATED by domains/cs/software/code/lang/js/scanner/ts_lib.ts. Do not hand-edit;',
@@ -634,6 +710,15 @@ export function emitGlobals(globals: LibGlobal[], statics: LibStatic[], function
     '-- `new Uint8Array(n).subarray`): its interface of the same name and every interface it extends, own names only.',
     '-- `lib_static_returns(Global, Member, Made)` — a static whose some overload returns an instance of the global',
     '-- Made (`Object.keys` an Array, `Promise.all` a Promise, `String.fromCharCode` a String).',
+    '-- `lib_static_callback(Global, Member, I)` and `lib_instance_callback(Global, Member, I)` — the I-th parameter takes',
+    '-- a function (`Array.from(xs, fn)`, `new Promise(executor)` with Member "", `xs.forEach(fn)`): the member calls it.',
+    '-- `lib_instance_returns(Global, Member, Made)` — the same for a member of the value a constructor global makes.',
+    'edb(lib_instance_returns).',
+    '-- `lib_global_callable(G)`, `lib_global_newable(G)` — the constructor interface has a call, a construct signature',
+    '-- (`Map()` and `new Symbol()` are TypeErrors); `lib_call_returns(G, Made)` — what calling it returns.',
+    'edb(lib_global_callable).', 'edb(lib_global_newable).', 'edb(lib_call_returns).',
+    'edb(lib_static_callback).',
+    'edb(lib_instance_callback).',
     'edb(lib_function).',
     'edb(lib_instance_member).',
     'edb(lib_static_returns).',
@@ -673,7 +758,13 @@ export function emitGlobals(globals: LibGlobal[], statics: LibStatic[], function
   const more = ['',
     ...functions.map((f) => `lib_function(${q(f.name)}, ${f.since}).`), '',
     ...instances.map(([g, k]) => `lib_instance_member(${q(g)}, ${q(k)}).`), '',
-    ...returns.map(([g, k, r]) => `lib_static_returns(${q(g)}, ${q(k)}, ${q(r)}).`)];
+    ...returns.map(([g, k, r]) => `lib_static_returns(${q(g)}, ${q(k)}, ${q(r)}).`), '',
+    ...callbacks.statics.map(([g, k, i]) => `lib_static_callback(${q(g)}, ${q(k)}, ${i}).`), '',
+    ...callbacks.instances.map(([g, k, i]) => `lib_instance_callback(${q(g)}, ${q(k)}, ${i}).`), '',
+    ...iReturns.map(([g, k, r]) => `lib_instance_returns(${q(g)}, ${q(k)}, ${q(r)}).`), '',
+    ...sigs.callable.map((g) => `lib_global_callable(${q(g)}).`), '',
+    ...sigs.newable.map((g) => `lib_global_newable(${q(g)}).`), '',
+    ...sigs.callReturns.map(([g, r]) => `lib_call_returns(${q(g)}, ${q(r)}).`)];
   return head.concat(rows).concat(bridge).concat(sts).concat(shapes).concat(depBlock).concat(more).join('\n') + '\n';
 }
 
@@ -688,7 +779,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const globals = scanGlobals(lib, sources);
   const statics = scanStatics(lib, sources, globals);
   const gout = emitGlobals(globals, statics, scanFunctions(lib, sources), scanInstances(sources, globals),
-                           scanReturns(sources, globals));
+                           scanReturns(sources, globals), scanCallbacks(sources, globals),
+                           scanReturns(sources, globals, true), scanSignatures(sources, globals));
   const gdest = path.join(root, 'domains/cs/software/code/lang/js/facts', 'js-globals.rofl');
   fs.writeFileSync(gdest, gout);
   console.log(`${gdest}: ${globals.length} globals, ${statics.length} statics`);

@@ -304,7 +304,7 @@ export function domTypes(root: string): DomSurface {
 export interface Surface {
   dom: DomSurface;
   globals: Global[];
-  globalMembers: [string, string][];
+  globalMembers: [string, string, boolean][];
   members: Member[];
   specs: string[];
   tsVersion: string;
@@ -312,21 +312,24 @@ export interface Surface {
 }
 
 /** the members of node's globals, one level below their names: `console.log`, `process.cwd`, `Buffer.from` */
-export function nodeGlobalMembers(root: string, names: string[]): [string, string][] {
+export function nodeGlobalMembers(root: string, names: string[]): [string, string, boolean][] {
   const ok = names.filter((n) => /^[A-Za-z_$][\w$]*$/.test(n));
   const body = ok.map((n, i) => `export const u${i} = globalThis.${n};`).join('\n') + '\n';
   return withEntry(root, 'gmembers', body, { lib: ['lib.esnext.d.ts'], types: ['node'] }, (_p, src, checker) => {
-    const out: [string, string][] = [];
+    const out: [string, string, boolean][] = [];
     src.statements.forEach((st, i) => {
       if (!ts.isVariableStatement(st)) return;
       const t = checker.getTypeAtLocation(st.declarationList.declarations[0].initializer!);
       // a string or a number is no surface: `__dirname` would carry String.prototype
       if (t.flags & (ts.TypeFlags.StringLike | ts.TypeFlags.NumberLike | ts.TypeFlags.BooleanLike)) return;
       for (const s of t.getProperties()) {
-        if (/^[A-Za-z_$][\w$]*$/.test(s.name)) out.push([ok[i], s.name]);
+        if (!/^[A-Za-z_$][\w$]*$/.test(s.name)) continue;
+        // a member whose type is one literal (`DOMException.ABORT_ERR: 20`, `WebSocket.OPEN: 1`) is a constant
+        const lit = !!(checker.getTypeOfSymbol(s).flags & ts.TypeFlags.Literal);
+        out.push([ok[i], s.name, lit]);
       }
     });
-    return [...new Map(out.map((r) => [r.join('.'), r])).values()]
+    return [...new Map(out.map((r) => [`${r[0]}.${r[1]}`, r])).values()]
       .sort((a, b) => (a[0] === b[0] ? (a[1] < b[1] ? -1 : 1) : (a[0] < b[0] ? -1 : 1)));
   });
 }
@@ -408,8 +411,11 @@ edb(host_member_since).
   rows.push('',
     '-- THE MEMBERS OF A GLOBAL, by the same checker call one level below `globalThis`: what `console`, `process`',
     '-- and `Buffer` carry, so a global is enumerated as a module is and its effects can be said member by member.',
-    'edb(host_global_member).', '');
+    '-- `host_global_const` is a member whose declared type is one literal: a constant (`WebSocket.OPEN`).',
+    'edb(host_global_member).', 'edb(host_global_const).', '');
   for (const [g, k] of s.globalMembers) rows.push(`host_global_member(node, ${q(g)}, ${q(k)}).`);
+  rows.push('');
+  for (const [g, k, c] of s.globalMembers) if (c) rows.push(`host_global_const(node, ${q(g)}, ${q(k)}).`);
   rows.push('');
   for (const m of s.members) if (m.since) rows.push(`host_member_since(${m.host}, ${q(m.spec)}, ${q(m.key)}, ${vrow(m.since)}).`);
   rows.push('',
