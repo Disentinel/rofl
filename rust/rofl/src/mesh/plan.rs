@@ -295,6 +295,8 @@ pub struct Program {
     pub spent: std::sync::atomic::AtomicU64,
     /// The lowest stratum the wall stopped a fact in, kept as `u32::MAX - stratum` (0: none): a lattice from it up is open.
     pub cut_from: std::sync::atomic::AtomicU64,
+    /// The relations the wall stopped a fact of.
+    pub cut_rels: std::sync::Mutex<std::collections::BTreeSet<usize>>,
     pub wall: &'static str,
     /// Relations whose rows the space does not count.
     pub unspaced: Vec<bool>,
@@ -630,13 +632,37 @@ impl Program {
     /// The wall refused a fact of `rel`: its stratum and every one above it are cut.
     pub fn cut(&self, rel: usize) {
         self.cut_from.fetch_max(u64::from(u32::MAX - self.rels[rel].stratum), std::sync::atomic::Ordering::Relaxed);
+        self.cut_rels.lock().unwrap().insert(rel);
     }
 
-    /// The lattices the wall left open: of a stratum it cut, or every one where it named none (the memory wall).
+    /// The lattices the wall left open: of a stratum above the one it cut, or of that stratum and reading what it
+    /// stopped (a lattice beside the cut that settled before it is closed), or every one where it named none (the
+    /// memory wall).
     pub fn open_lattices(&self) -> Vec<&str> {
         let c = self.cut_from.load(std::sync::atomic::Ordering::Relaxed);
         let from = if c == 0 { 0 } else { u32::MAX - c as u32 };
-        let mut v: Vec<&str> = self.rels.iter().filter(|r| r.lat.is_some() && r.stratum >= from).map(|r| r.name.split('[').next().unwrap_or(&r.name)).collect();
+        // what the wall stopped, and every relation of its stratum that reads it
+        let mut hit = vec![false; self.rels.len()];
+        for &r in self.cut_rels.lock().unwrap().iter() {
+            hit[r] = true;
+        }
+        let mut grew = true;
+        while grew {
+            grew = false;
+            for r in &self.rules {
+                let reads = r.body.iter().any(|b| match b {
+                    B::Pos(a) | B::Neg(a) => hit[a.rel],
+                    B::Agg(i, _) => hit[self.aggs[*i].read] || hit[self.aggs[*i].of],
+                    B::Op(..) => false,
+                });
+                if reads && !hit[r.head.rel] {
+                    hit[r.head.rel] = true;
+                    grew = true;
+                }
+            }
+        }
+        let open = |(i, r): &(usize, &Rel)| c == 0 || r.stratum > from || r.stratum == from && (hit[*i] || r.fin.is_some_and(|f| hit[f]));
+        let mut v: Vec<&str> = self.rels.iter().enumerate().filter(|x| x.1.lat.is_some() && open(x)).map(|(_, r)| r.name.split('[').next().unwrap_or(&r.name)).collect();
         v.sort_unstable();
         v.dedup();
         v
@@ -1380,7 +1406,8 @@ impl Program {
             }
         }
         for a in &self.aggs {
-            edges.push((a.into, a.of, brk!("no_agg_edge" => 0; 1)));
+            let (into, of) = brk!("agg_seals_early" => (a.of, a.into); (a.into, a.of));
+            edges.push((into, of, brk!("no_agg_edge" => 0; 1)));
         }
         for t in &self.trees {
             edges.push((t.rel, t.of, 1));

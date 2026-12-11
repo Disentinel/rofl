@@ -74,6 +74,24 @@ pub static HANDED_CONE: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex
 /// A hand that keeps the world mesh evaluated, for questions asked of it after (`rofl serve`): set by its caller.
 pub static HOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HELD: std::sync::Mutex<Option<held::Held>> = std::sync::Mutex::new(None);
+/// A hand whose caller makes the rounds of what the world asks of the outside (a library's `Session::evaluate`, which
+/// sends wants by its own post and limits and shares the budget across them): mesh evaluates the world once.
+static ROUNDS_BY_CALLER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+struct ByCaller;
+
+impl ByCaller {
+    fn set() -> ByCaller {
+        ROUNDS_BY_CALLER.store(true, std::sync::atomic::Ordering::Relaxed);
+        ByCaller
+    }
+}
+
+impl Drop for ByCaller {
+    fn drop(&mut self) {
+        ROUNDS_BY_CALLER.store(false, std::sync::atomic::Ordering::Relaxed);
+    }
+}
 
 /// A value one evaluation sets once and reads many times, taken out while another is evaluated inside it (`scoped`).
 pub(crate) struct Slot<T>(std::sync::RwLock<Option<std::sync::Arc<T>>>);
@@ -577,6 +595,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let (s, mut held, rows, at, cone) = scoped(|| {
         *world::GIVEN.lock().unwrap() = Some(e);
         HOLD.store(hold, std::sync::atomic::Ordering::Relaxed);
+        let _rounds = ByCaller::set();
         let mut args = walls;
         args.push("--world".into());
         if hold {
@@ -1296,7 +1315,9 @@ pub fn main(args: Vec<String>) {
                 || keep_state
                 || resume_from.is_some()
                 || shrug::judged(&rules);
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
+            // a lattice a wall may cut is judged for improving cycles by its first derivations
+            let walled_lattice = p.budget > 0 && p.rels.iter().any(|r| r.lat.is_some());
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -2378,7 +2399,7 @@ pub fn main(args: Vec<String>) {
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
     // (and every lattice it left open, each value it reached a bound, none final)
-    if let (true, Some(h)) = (hand && cut_by_wall(&prog), prog.hole) {
+    if let (true, Some(h)) = (cut_by_wall(&prog), prog.hole) {
         let d = val::dict();
         let wall = d.atom(wall_name(&prog));
         let mut rows = vec![[d.atom("$adhoc"), wall]];
@@ -2393,6 +2414,16 @@ pub fn main(args: Vec<String>) {
             }
             let e = &mut results[h];
             if !e.2.chunks(2).any(|x| x == row) {
+                e.0 += 1;
+                e.1 = e.1.wrapping_add(val::hash_row(7, &row));
+                e.2.extend_from_slice(&row);
+            }
+        }
+        // where the shrugs were written before the evaluation, for the rules that read them, the wall's comes after it
+        if let (false, Some(&r)) = (shrug_after, prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3))) {
+            let row = [d.atom("$adhoc"), d.atom("budget"), shrug::spent(&prog, wall_name(&prog))];
+            let e = &mut results[r];
+            if !e.2.chunks(3).any(|x| x == row) {
                 e.0 += 1;
                 e.1 = e.1.wrapping_add(val::hash_row(7, &row));
                 e.2.extend_from_slice(&row);
@@ -2476,11 +2507,16 @@ pub fn main(args: Vec<String>) {
         if let Some(h) = prog.hole {
             let open: Vec<usize> = (0..prog.rels.len()).filter(|&r| prog.rels[r].lat.is_some() && prog.open_lattices().contains(&prog.rels[r].name.split('[').next().unwrap_or_default())).collect();
             let mut sets = kept_sets.lock().unwrap();
-            let cyc = cycle::cells(&prog, &sets, &open);
-            if !cyc.is_empty() {
+            // a join grows by what it is given: only an order lattice improves round a cycle
+            let order: Vec<usize> = open.iter().copied().filter(|&r| matches!(prog.rels[r].lat.as_deref(), Some("min" | "max" | "dom"))).collect();
+            let cyc = cycle::cells(&prog, &sets, &order);
+            // a cell widened before the wall encloses no least value: its recursion never settled on it
+            let wide: Vec<(usize, Vec<u64>)> = prog.frozen.keys().filter(|(r, _)| open.contains(r)).cloned().collect();
+            if !cyc.is_empty() || !wide.is_empty() {
                 let d = val::dict();
-                let gone = cycle::withdraw(&prog, &mut sets, &mut results, &open, &cyc);
-                let rows: Vec<[u64; 2]> = cyc.iter().map(|(r, k)| (r, k, "improving_cycle")).chain(gone.iter().map(|(r, k)| (r, k, "support_withdrawn"))).map(|(r, k, why)| [eval::lattice_term(&prog.rels[*r].name, k), d.atom(why)]).collect();
+                let cells: Vec<(usize, Vec<u64>)> = cyc.iter().chain(&wide).cloned().collect();
+                let gone = cycle::withdraw(&prog, &mut sets, &mut results, &open, &cells);
+                let rows: Vec<[u64; 2]> = cyc.iter().map(|(r, k)| (r, k, "improving_cycle")).chain(wide.iter().map(|(r, k)| (r, k, wall_name(&prog)))).chain(gone.iter().map(|(r, k)| (r, k, "support_withdrawn"))).map(|(r, k, why)| [eval::lattice_term(&prog.rels[*r].name, k), d.atom(why)]).collect();
                 let e = &mut results[h];
                 let mut have: HashSet<Vec<u64>> = e.2.chunks(2).map(<[u64]>::to_vec).collect();
                 for row in rows {
@@ -2642,7 +2678,7 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
-    if asks_out && ticks == 0 {
+    if asks_out && ticks == 0 && !ROUNDS_BY_CALLER.load(std::sync::atomic::Ordering::Relaxed) {
         let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0).max(REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed));
         if let (Some(s), true) = (session.as_mut(), round < 32) {
             for (i, r) in prog.rels.iter().enumerate() {
@@ -2905,9 +2941,12 @@ pub fn main(args: Vec<String>) {
         }
         // `rofl load` prints the state the wall cut, and the hole that says so
         if state {
-            println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
-            for l in prog.open_lattices() {
-                println!("hole[$kernel]($lattice({l}),{})", wall_name(&prog));
+            // where the world has no hole book, the lines alone; else the rows are among the state's rows
+            if prog.hole.is_none() {
+                println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
+                for l in prog.open_lattices() {
+                    println!("hole[$kernel]($lattice({l}),{})", wall_name(&prog));
+                }
             }
         } else {
             code = 3;

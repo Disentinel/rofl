@@ -416,8 +416,9 @@ function alarmRels(state: string): string[] {
  *  (`-- expect-row:`, `-- expect-no-row:`), read against either engine's
  *  state: an alarm `not answer` goes undecided and silent over a hole beside
  *  it (f_a_missing_row_check_goes_quiet_over_a_hole), and a row does not. */
-function rowProblems(files: string[], state: string): string[] {
+function rowProblems(files: string[], state: string, cut = false): string[] {
   const out: string[] = [], lines = state.split('\n');
+  const judge = cut ? cutJudge(lines) : null;
   // no byte of control reaches the state: a mark the engine keeps for itself (a group no rule bound) prints as `_`
   const ctl = /[\x00-\x08\x0b-\x1f]/.exec(state);
   if (ctl) out.push(`a control byte 0x${ctl[0].charCodeAt(0).toString(16).padStart(2, '0')} reached the state: ${JSON.stringify(state.slice(Math.max(0, ctl.index - 40), ctl.index + 20))}`);
@@ -430,11 +431,72 @@ function rowProblems(files: string[], state: string): string[] {
       // still checks
       if (MESH && !/^([a-z_]+\[[a-z]+\]|shrug\[\$kernel\]|hole\[\$kernel\])\(/.test(want)) continue;
       const has = lines.some((l) => l.startsWith(want));
+      if (!m[1] && !has && judge) {
+        const p = judge(want);
+        if (p) out.push(`${path.basename(f)}: ${p}`);
+        continue;
+      }
       if (!m[1] && !has) out.push(`${path.basename(f)}: the state lacks the row ${want}`);
       if (m[1] && has) out.push(`${path.basename(f)}: the state holds the row ${want}`);
     }
   }
   return out;
+}
+
+/** A WORLD ITS WALL CUT, ON MESH, is judged by the rows that hold wherever the wall falls (walls move): the wall's own hole and
+ *  shrug, every row it must not hold, and every row it holds. A row the files expect and the state lacks is a cell past the cut,
+ *  which has no row, unless the cut wrote that cell otherwise: a row of the same relation and the same key with another value.
+ *  A lattice the files expect holed or shrugged at the cut (`hole[$kernel]($lattice(R)`) holds no row whose cell has no hole: past the cut
+ *  a lattice is never settled; one the wall left open whole (`hole[$kernel]($lattice(R),wall)`) holds each value it reached as a
+ *  bound, which moves with the wall. The verdict on a row the state lacks, or null where it may lack it. */
+function cutJudge(lines: string[]): (want: string) => string | null {
+  const split = (s: string): string[] => {
+    const out: string[] = [];
+    let depth = 0, at = 0, quoted = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '"' && s[i - 1] !== '\\') quoted = !quoted;
+      else if (quoted) continue;
+      else if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === ',' && depth === 0) { out.push(s.slice(at, i)); at = i + 1; }
+    }
+    return [...out, s.slice(at)];
+  };
+  const row = (l: string): [string, string[]] | null => {
+    const m = /^([a-z_][a-z0-9_]*\[[a-z$]+\])\((.*)\)$/.exec(l);
+    return m ? [m[1], split(m[2])] : null;
+  };
+  const list = (t: string): string => {
+    const keys: string[] = [];
+    for (let x = t; x.startsWith('$cons('); ) { const [h, rest] = split(x.slice(6, -1)); keys.push(h); x = rest; }
+    return keys.join(',');
+  };
+  const holed = new Set<string>(), whole = new Set<string>();
+  for (const l of lines) {
+    const m = /^hole\[\$kernel\]\(\$lattice\((.*)\),[a-z_]+\)$/.exec(l);
+    const a = m ? split(m[1]) : [];
+    if (a.length === 4) holed.add(`${a[0]}[${a[1]}](${list(a[3])})`);
+    // a lattice the wall left open is holed whole: every value it reached is a bound
+    if (a.length === 1) whole.add(a[0]);
+  }
+  return (want) => {
+    const lat = /^(?:hole|shrug)\[\$kernel\]\(\$lattice\(([a-z_][a-z0-9_]*)[,)]/.exec(want);
+    if (lat) {
+      for (const l of lines) {
+        const r = row(l);
+        if (r && r[0].startsWith(`${lat[1]}[`) && !whole.has(lat[1]) && !holed.has(`${r[0]}(${r[1].slice(0, -1).join(',')})`)) return `the cut settled the lattice's cell ${l}, which has no hole`;
+      }
+      return null;
+    }
+    const w = row(want);
+    if (!w) return /^(hole|shrug)\[\$kernel\]/.test(want) ? `the state lacks the row ${want}` : null;
+    // a lattice holed whole holds its values as bounds, which move with the wall
+    if (whole.has(w[0].slice(0, w[0].indexOf('[')))) return null;
+    const key = w[1].slice(0, -1).join(',');
+    const other = lines.find((l) => { const r = row(l); return r !== null && r[0] === w[0] && r[1].length === w[1].length && r[1].slice(0, -1).join(',') === key; });
+    return other ? `the cut wrote ${other} where the files expect ${want}` : null;
+  };
 }
 
 /** The TypeScript engine's answer; `Engine` is another build of `Rofl`, which
@@ -717,8 +779,8 @@ function answerRustBoth(w: World): Answer {
   try {
     const state = run([...args, ...saveTo(snap)]);
     const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
-    return { state: full, hash: digest(full), facts: 0, census: census(full), dropped: [], alarms: MESH && WALL_HOLE.test(state) ? [] : raised(alarmRels(state), state), cost, walled: WALL_HOLE.test(state),
-             problems: [...problems, ...(MESH && WALL_HOLE.test(state) ? [] : rowProblems(keep, state)), ...storedClosureProblems(w, keep, args, state, snap)] };
+    return { state: full, hash: digest(full), facts: 0, census: census(full), dropped: [], alarms: raised(alarmRels(state), state), cost, walled: WALL_HOLE.test(state),
+             problems: [...problems, ...rowProblems(keep, state, MESH && WALL_HOLE.test(state)), ...storedClosureProblems(w, keep, args, state, snap)] };
   } finally { dropSnapshot(snap); }
 }
 
@@ -768,12 +830,12 @@ function answerRustOnly(w: World): Answer {
   // its alarms cannot say after the cut, its files say as rows the cut state
   // must hold and must not (`-- expect-row:`, `-- expect-no-row:`).
   if ((!w.budget && !w.space || w.cap) && WALL_HOLE.test(state)) problems.push('the world was cut by the budget');
-  if (!(MESH && WALL_HOLE.test(state))) problems.push(...rowProblems(keep, state));
+  problems.push(...rowProblems(keep, state, MESH && WALL_HOLE.test(state)));
   const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
   const facts = state.split('\n').filter((l) => MESH ? /^[a-z_$]/.test(l) : / support=\d+$/.test(l)).length;
   const closure = p.status === 0 ? storedClosureProblems(w, keep, runArgs, state, snap) : [];
   dropSnapshot(snap);
-  return { state: full, hash: digest(full), facts, census: census(full), dropped, alarms: MESH && WALL_HOLE.test(state) ? [] : raised(alarmRels(state), state),
+  return { state: full, hash: digest(full), facts, census: census(full), dropped, alarms: raised(alarmRels(state), state),
            cost: costOf(p.stderr), walled: WALL_HOLE.test(state), problems: [...problems, ...closure] };
 }
 

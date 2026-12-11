@@ -617,7 +617,12 @@ eval_rust at a wall beside `agg_lattice_eval`. A wall stops the rules of its
 own world, so those two are checked by the rows their cut state must and
 must not hold, lines of their files (`-- expect-row: ...`, `-- expect-no-row:
 ...`, read by scripts/goldens.ts; `check_opt(W, space, N)` sets the space
-wall, `rofl load --space N`). `agg_lattice_strata_stock` is coverage of the
+wall, `rofl load --space N`). On mesh, where walls move, a cut world is held
+to the lines that hold wherever the wall falls (scripts/goldens.ts `cutJudge`):
+the wall's own hole and shrug and every `expect-no-row` must hold; an
+`expect-row` the cut lacks is a cell past the cut, red only where the cut
+wrote that cell with another value; a lattice expected holed at the cut must
+have no cell written without its hole. `agg_lattice_strata_stock` is coverage of the
 stock evaluator. Their dataset,
 `examples/checks/agg-lattice-data.rofl`: shortest paths with a positive and a
 zero-weight cycle, a tie and a value improved on, widest paths, a critical
