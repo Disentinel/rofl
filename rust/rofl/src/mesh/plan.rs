@@ -293,6 +293,8 @@ pub struct Program {
     /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
     pub budget: u64,
     pub spent: std::sync::atomic::AtomicU64,
+    /// The lowest stratum the wall stopped a fact in, kept as `u32::MAX - stratum` (0: none): a lattice from it up is open.
+    pub cut_from: std::sync::atomic::AtomicU64,
     pub wall: &'static str,
     /// Relations whose rows the space does not count.
     pub unspaced: Vec<bool>,
@@ -625,6 +627,21 @@ fn ints(t: &T, out: &mut std::collections::BTreeSet<i64>) {
 }
 
 impl Program {
+    /// The wall refused a fact of `rel`: its stratum and every one above it are cut.
+    pub fn cut(&self, rel: usize) {
+        self.cut_from.fetch_max(u64::from(u32::MAX - self.rels[rel].stratum), std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The lattices the wall left open: of a stratum it cut, or every one where it named none (the memory wall).
+    pub fn open_lattices(&self) -> Vec<&str> {
+        let c = self.cut_from.load(std::sync::atomic::Ordering::Relaxed);
+        let from = if c == 0 { 0 } else { u32::MAX - c as u32 };
+        let mut v: Vec<&str> = self.rels.iter().filter(|r| r.lat.is_some() && r.stratum >= from).map(|r| r.name.split('[').next().unwrap_or(&r.name)).collect();
+        v.sort_unstable();
+        v.dedup();
+        v
+    }
+
     /// The widenings: each hull's N, its thresholds and the rules that count toward it.
     pub fn set_widen(&mut self, widens: &[(String, u64)]) {
         if widens.is_empty() {

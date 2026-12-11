@@ -2029,6 +2029,7 @@ impl Cx {
         };
         // past the wall a fact is held but starts nothing
         if prog.budget > 0 && prog.wall == "space_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
+            prog.cut(rel);
             return;
         }
         let r = next_round(cur);
@@ -2184,6 +2185,7 @@ impl Cx {
         }
         // an unknown row is held as a fact is: past the wall it starts nothing
         if prog.budget > 0 && prog.wall == "space_exhausted" && !prog.unspaced.get(rel).copied().unwrap_or(false) && prog.spent.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= prog.budget {
+            prog.cut(rel);
             return;
         }
         let r = next_round(cur);
@@ -2219,6 +2221,7 @@ impl Cx {
         }
         if prog.spent.load(Relaxed) >= prog.budget {
             prog.spent.fetch_max(prog.budget + 1, Relaxed);
+            prog.cut(rel);
             return true;
         }
         false

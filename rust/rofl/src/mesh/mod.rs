@@ -1,6 +1,7 @@
 //! `rofl-mesh [-w N] [--print REL]... FILE...`: the world of the files, evaluated by N workers.
 
 pub mod ask;
+mod cycle;
 mod delta;
 mod eval;
 pub mod image;
@@ -1257,7 +1258,7 @@ pub fn main(args: Vec<String>) {
                 if let Some(f) = files.iter().find(|f| std::path::Path::new(f).file_name().is_some_and(|n| n == "boot.rofl")) {
                     KERNEL_HEADS.set(kernel_heads(f, &rules));
                 }
-                p.unspaced = p.rels.iter().map(|r| r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
+                p.unspaced = p.rels.iter().enumerate().map(|(i, r)| p.rels.iter().any(|l| l.fin == Some(i)) || r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
             }
             if space > 0 && (budget == 0 || space < budget) {
                 (p.budget, p.wall) = (space, "space_exhausted");
@@ -1730,7 +1731,7 @@ pub fn main(args: Vec<String>) {
     let asked: Arc<Mutex<crate::mesh::HashSet<(usize, Vec<u64>, bool)>>> = Arc::new(Mutex::new(Default::default()));
     let asked2 = Arc::clone(&asked);
     let shrug_writes = shrug_child.is_some() || judge_shrug || shrug_after;
-    let keep_sets = resident || hand || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
+    let keep_sets = resident || hand || prog.budget > 0 && prog.rels.iter().any(|r| r.lat.is_some()) || !whys.is_empty() || !whynots.is_empty() || explain || cells_child.is_some() || (prog.wit && !prog.doms.is_empty());
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
@@ -2360,20 +2361,26 @@ pub fn main(args: Vec<String>) {
         }
     }
     // a world the wall cut holds the hole that says so, as the current engine writes it at its wall
+    // (and every lattice it left open, each value it reached a bound, none final)
     if let (true, Some(h)) = (hand && cut_by_wall(&prog), prog.hole) {
         let d = val::dict();
-        let row = [d.atom("$adhoc"), d.atom(wall_name(&prog))];
+        let wall = d.atom(wall_name(&prog));
+        let mut rows = vec![[d.atom("$adhoc"), wall]];
+        rows.extend(prog.open_lattices().into_iter().map(|l| [d.func(d.atom("$lattice"), &[d.atom(l)]), wall]));
         let mut sets = kept_sets.lock().unwrap();
-        if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(h)).filter(|set| !set.contains(&row)) {
-            set.insert(&row);
-            let i = set.n - 1;
-            set.witness(i, &[eval::AXIOM]);
-        }
-        let e = &mut results[h];
-        if !e.2.chunks(2).any(|x| x == row) {
-            e.0 += 1;
-            e.1 = e.1.wrapping_add(val::hash_row(7, &row));
-            e.2.extend_from_slice(&row);
+
+        for row in rows {
+            if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(h)).filter(|set| !set.contains(&row)) {
+                set.insert(&row);
+                let i = set.n - 1;
+                set.witness(i, &[eval::AXIOM]);
+            }
+            let e = &mut results[h];
+            if !e.2.chunks(2).any(|x| x == row) {
+                e.0 += 1;
+                e.1 = e.1.wrapping_add(val::hash_row(7, &row));
+                e.2.extend_from_slice(&row);
+            }
         }
     }
     if shrug_after {
@@ -2445,6 +2452,32 @@ pub fn main(args: Vec<String>) {
             let st = me("holes").args(&args).arg("--holed").arg(&f).env("MESH_HOLED_ROUND", (round + 1).to_string()).status();
             let _ = std::fs::remove_file(&f);
             std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
+        }
+    }
+    // a cell a wall left on an improving cycle never settles: withdrawn, with every fact and cell that rested on it
+    if cut_by_wall(&prog) && keep_sets {
+        if let Some(h) = prog.hole {
+            let open: Vec<usize> = (0..prog.rels.len()).filter(|&r| prog.rels[r].lat.is_some() && prog.open_lattices().contains(&prog.rels[r].name.split('[').next().unwrap_or_default())).collect();
+            let mut sets = kept_sets.lock().unwrap();
+            let cyc = cycle::cells(&prog, &sets, &open);
+            if !cyc.is_empty() {
+                let d = val::dict();
+                let gone = cycle::withdraw(&prog, &mut sets, &mut results, &open, &cyc);
+                let rows: Vec<[u64; 2]> = cyc.iter().map(|(r, k)| (r, k, "improving_cycle")).chain(gone.iter().map(|(r, k)| (r, k, "support_withdrawn"))).map(|(r, k, why)| [eval::lattice_term(&prog.rels[*r].name, k), d.atom(why)]).collect();
+                let e = &mut results[h];
+                for row in rows {
+                    if !e.2.chunks(2).any(|x| x == row) {
+                        e.0 += 1;
+                        e.1 = e.1.wrapping_add(val::hash_row(7, &row));
+                        e.2.extend_from_slice(&row);
+                    }
+                    if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(h)).filter(|set| !set.contains(&row)) {
+                        set.insert(&row);
+                        let i = set.n - 1;
+                        set.witness(i, &[eval::AXIOM]);
+                    }
+                }
+            }
         }
     }
     // an open answer holds for every value at its open places: it is no fact, the instances its readers took are
@@ -2855,6 +2888,9 @@ pub fn main(args: Vec<String>) {
         // `rofl load` prints the state the wall cut, and the hole that says so
         if state {
             println!("hole[$kernel]($adhoc,{})", wall_name(&prog));
+            for l in prog.open_lattices() {
+                println!("hole[$kernel]($lattice({l}),{})", wall_name(&prog));
+            }
         } else {
             code = 3;
         }
@@ -3357,7 +3393,8 @@ fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> cr
     let d = val::dict();
     for row in results[h].2.chunks(2) {
         let Some(val::Entry::Func(f, a)) = d.get(row[0]) else { continue };
-        if d.text(f).as_deref() == Some("$lattice") && a.len() == 1 {
+        // (a lattice a wall left open is a bound, not a hole to evaluate again with)
+        if d.text(f).as_deref() == Some("$lattice") && a.len() == 1 && !matches!(d.text(row[1]).as_deref(), Some("budget_exhausted" | "space_exhausted" | "memory_exhausted")) {
             let n = d.text(a[0]).unwrap_or_default();
             if let Some(i) = prog.rels.iter().position(|r| r.lat.is_some() && r.name.split('[').next() == Some(n.as_str())) {
                 out.insert((i, Vec::new()));
