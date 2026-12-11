@@ -1144,12 +1144,19 @@ impl Session {
         let budget = self.eval.budget;
         let mut spent = self.eval.steps;
         while !e.partial {
-            self.eval.budget = crate::brk!("rounds_budget_each" => budget; budget.saturating_sub(spent).max(0));
+            // (what a round took by delta past the budget meets the wall here: a delta is not walled on its own)
+            let left = crate::brk!("rounds_budget_each" => budget; budget.saturating_sub(spent));
+            if left <= 0 {
+                self.eval.store.partial_eval = true;
+                e.partial = true;
+                break;
+            }
+            self.eval.budget = left;
             (self.eval.steps, self.eval.added_steps) = (0, 0);
             let n = self.scan_requests().and_then(|n| Ok(n + self.adapter_wants()? + self.profile_wants()?));
             spent = spent.saturating_add(self.eval.steps).saturating_add(self.eval.added_steps);
             if n.as_ref().is_ok_and(|n| *n > 0) && self.eval.store.dirty {
-                self.eval.budget = budget.saturating_sub(spent).max(0);
+                self.eval.budget = budget.saturating_sub(spent).max(1);
                 let r = self.eval.run();
                 e = self.evaluated(r)?;
                 spent = spent.saturating_add(self.eval.steps);
@@ -1228,13 +1235,55 @@ impl Session {
             if self.eval.store.dirty || self.eval.held.is_none() {
                 self.evaluate()?;
             }
-            let at = self.eval.mesh_tick_at;
-            self.eval.mesh_ticks += 1;
+            // (a tick goes on from the one reached, with what was told since: one tick more of mesh's)
+            let st = &self.eval.store;
+            let now: std::collections::BTreeSet<String> = st.all_facts().into_iter().filter(|&id| st.alive(id) && st.rec(id).base() && st.rec(id).tick_scope()).map(|id| st.key(&self.eval.h, id)).collect();
+            let (at, from) = (self.eval.mesh_tick_at, self.eval.mesh_from.clone());
+            self.eval.mesh_ticks = 1;
             self.eval.store.dirty = true;
-            let e = self.evaluate()?;
-            let advanced = self.eval.mesh_tick_at > at;
-            if !advanced {
-                self.eval.mesh_ticks -= 1;
+            let e = self.evaluate();
+            self.eval.mesh_ticks = 0;
+            let e = e?;
+            let mut advanced = self.eval.mesh_tick_at > at;
+            // (a tick that stages nothing while it holds facts of its own goes on to an empty tick, as
+            // Eval::quiescent judged it: the empty tick is the one that stays)
+            if !advanced && !now.is_empty() && !e.partial {
+                self.eval.settle_assertions();
+                let st = &mut self.eval.store;
+                let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
+                st.remove_many(&ended);
+                (self.eval.mesh_tick_at, self.eval.mesh_from) = (at + 1, None);
+                self.eval.store.tick = at + 1;
+                self.eval.store.journal.tick(at + 1);
+                self.eval.store.dirty = true;
+                return Ok(TickOutcome { advanced: true, quiescent: false, partial: false });
+            }
+            if advanced {
+                // what the tick staged: the base facts of the one it reached
+                let text = self.eval.mesh_from.as_ref().map(|st| String::from_utf8_lossy(&st.staged).into_owned()).unwrap_or_default();
+                let mut staged = Vec::new();
+                for line in text.lines().filter(|l| !l.contains("__staged_count") && !l.contains("staged__firing(")) {
+                    let lit = self.one_lit(line.trim_end_matches('.')).map_err(Halt::Bug)?;
+                    let p = self.eval.why_ground(&lit).map_err(Halt::Bug)?;
+                    staged.push((lit.rel, p, lit.args));
+                }
+                // (a tick that stages what it began with is quiescent: the world stays at it)
+                if staged.iter().map(|(r, p, a)| fact_key(&self.eval.h, *r, *p, a)).collect::<std::collections::BTreeSet<_>>() == now {
+                    advanced = false;
+                    (self.eval.mesh_tick_at, self.eval.mesh_from) = (at, from);
+                    self.eval.store.dirty = true;
+                } else {
+                    // (the facts told for the tick that ended end with it; who told them stays)
+                    self.eval.settle_assertions();
+                    let st = &mut self.eval.store;
+                    let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
+                    st.remove_many(&ended);
+                    for (r, p, a) in &staged {
+                        self.eval.store.put(&self.eval.h, *r, *p, a, F_BASE | F_TICK);
+                    }
+                    self.eval.store.tick = self.eval.mesh_tick_at;
+                    self.eval.store.journal.tick(self.eval.mesh_tick_at);
+                }
             }
             self.eval.store.tick = self.eval.mesh_tick_at;
             return Ok(TickOutcome { advanced, quiescent: !advanced, partial: e.partial });

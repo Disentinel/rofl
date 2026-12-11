@@ -298,6 +298,10 @@ pub struct Program {
     /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
     pub budget: u64,
     pub spent: std::sync::atomic::AtomicU64,
+    /// The lowest stratum the wall stopped a fact in, kept as `u32::MAX - stratum` (0: none): a lattice from it up is open.
+    pub cut_from: std::sync::atomic::AtomicU64,
+    /// The relations the wall stopped a fact of.
+    pub cut_rels: std::sync::Mutex<std::collections::BTreeSet<usize>>,
     pub wall: &'static str,
     /// Relations whose rows the space does not count.
     pub unspaced: Vec<bool>,
@@ -632,6 +636,45 @@ fn ints(t: &T, out: &mut std::collections::BTreeSet<i64>) {
 }
 
 impl Program {
+    /// The wall refused a fact of `rel`: its stratum and every one above it are cut.
+    pub fn cut(&self, rel: usize) {
+        self.cut_from.fetch_max(u64::from(u32::MAX - self.rels[rel].stratum), std::sync::atomic::Ordering::Relaxed);
+        self.cut_rels.lock().unwrap().insert(rel);
+    }
+
+    /// The lattices the wall left open: of a stratum above the one it cut, or of that stratum and reading what it
+    /// stopped (a lattice beside the cut that settled before it is closed), or every one where it named none (the
+    /// memory wall).
+    pub fn open_lattices(&self) -> Vec<&str> {
+        let c = self.cut_from.load(std::sync::atomic::Ordering::Relaxed);
+        let from = if c == 0 { 0 } else { u32::MAX - c as u32 };
+        // what the wall stopped, and every relation of its stratum that reads it
+        let mut hit = vec![false; self.rels.len()];
+        for &r in self.cut_rels.lock().unwrap().iter() {
+            hit[r] = true;
+        }
+        let mut grew = true;
+        while grew {
+            grew = false;
+            for r in &self.rules {
+                let reads = r.body.iter().any(|b| match b {
+                    B::Pos(a) | B::Neg(a) => hit[a.rel],
+                    B::Agg(i, _) => hit[self.aggs[*i].read] || hit[self.aggs[*i].of],
+                    B::Op(..) => false,
+                });
+                if reads && !hit[r.head.rel] {
+                    hit[r.head.rel] = true;
+                    grew = true;
+                }
+            }
+        }
+        let open = |(i, r): &(usize, &Rel)| c == 0 || r.stratum > from || r.stratum == from && (hit[*i] || r.fin.is_some_and(|f| hit[f]));
+        let mut v: Vec<&str> = self.rels.iter().enumerate().filter(|x| x.1.lat.is_some() && open(x)).map(|(_, r)| r.name.split('[').next().unwrap_or(&r.name)).collect();
+        v.sort_unstable();
+        v.dedup();
+        v
+    }
+
     /// The widenings: each hull's N, its thresholds and the rules that count toward it.
     pub fn set_widen(&mut self, widens: &[(String, u64)]) {
         if widens.is_empty() {
@@ -912,7 +955,10 @@ impl Program {
                     if a.op == "atleast" {
                         // a threshold: its members by group, each group's count raised by each new one, read as
                         // `count >= N`; monotone, so it may recurse
-                        let tk = self.thrs.len();
+                        // (named by its rule and place, not by its count among the thresholds: a cone that drops a rule names
+                        // the others alike)
+                        let rid = format!("{}x{k}", val::dict().text(rule_id(&r.text)).unwrap_or_default());
+                        let tk = (0..).map(|n| if n == 0 { rid.clone() } else { format!("{rid}n{n}") }).find(|t| !self.rel_ix.keys().any(|(x, _)| *x == format!("$thr{t}"))).unwrap_or(rid);
                         let of_name = format!("$thr{tk}");
                         let mut of_args = by.clone();
                         of_args.extend(a.vals.iter().cloned());
@@ -1035,6 +1081,8 @@ impl Program {
         let mut need = vec![false; self.rels.len()];
         let mut extra: crate::mesh::HashSet<usize> = Default::default();
         let mut todo: Vec<usize> = ask.to_vec();
+        // what the world asks of the outside is answered in a round of its own, whose answers the asked rules may read
+        todo.extend(self.rels.iter().enumerate().filter(|(_, r)| ["want_key", "want_of", "want_arg"].contains(&r.name.split('[').next().unwrap_or(""))).map(|(i, _)| i));
         while let Some(r) = todo.pop() {
             if std::mem::replace(&mut need[r], true) {
                 continue;
@@ -1065,6 +1113,14 @@ impl Program {
             }
             if let Some(t) = self.rels[r].tree {
                 todo.push(self.trees[t].of);
+            }
+            // what the tick before staged is part of the relation
+            if let Some((n, b)) = self.rels[r].name.split_once('[') {
+                todo.extend(self.rels.iter().position(|x| x.name == format!("{n}@next[{b}")));
+            }
+            // a negation the alternating fixpoint decides (`p$wfs`) is decided over `p`'s own rules
+            if let Some(of) = self.rels[r].name.split_once("$wfs[").map(|(a, b)| format!("{a}[{b}")) {
+                todo.extend(self.rels.iter().position(|x| x.name == of));
             }
             todo.extend(self.dom_reads.iter().filter(|d| d.0 == r).map(|d| d.1));
             for t in &self.thrs {
@@ -1173,6 +1229,18 @@ impl Program {
         // once to learn the keys every rule reads by, then again over the stores made for them
         for r in 0..p.rules.len() {
             p.plan_rule(r)?;
+        }
+        // a conclusion a negation may withdraw and another rule may hold is looked up whole when its layer is done,
+        // to tell whether it holds another way (a hole otherwise), with or without a rule that reads either
+        if let Some(h) = p.hole {
+            // and the holes by what they hole: a cell a member's fault named is not named again
+            p.arr(h, vec![0]);
+            let heads: Vec<usize> = p.rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, B::Neg(_)))).map(|r| r.head.rel).collect();
+            for rel in heads {
+                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && p.rules.iter().filter(|r| r.head.rel == rel).count() > 1 {
+                    p.arr(rel, (0..p.rels[rel].arity).collect());
+                }
+            }
         }
         p.make_stores();
         p.plans.clear();

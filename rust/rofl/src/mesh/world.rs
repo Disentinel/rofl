@@ -894,7 +894,6 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
 /// from those premises; the rule, with the call as its first premise, answers it. A call that leaves a head variable
 /// unbound cannot be answered so, and the rule is left out for it. Returns how many rules were left out.
 fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -> usize {
-    use crate::mesh::plan::pos_binds;
     if unsafe_rules.is_empty() {
         return 0;
     }
@@ -943,11 +942,15 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
     }
     // the calls each rule makes, given what is bound as it starts: a call waits for the premises written after it that
     // bind a position it needs
-    let calls_of = |r: &RRule, bound0: &[u16], pre: Option<RB>| -> Vec<RRule> {
-        let mut out = Vec::new();
-        let mut bound: Vec<u16> = bound0.to_vec();
-        let mut before: Vec<RB> = pre.into_iter().collect();
-        for (k, b) in r.body.iter().enumerate() {
+    // (an aggregate's body calls as the rule's own does, with what the rule bound before it: a count of what is on
+    // demand asks it, though no other premise of the rule does)
+    #[allow(clippy::too_many_arguments)]
+    fn walk(body: &[RB], mut bound: Vec<u16>, mut before: Vec<RB>, r: &RRule, on_demand: &BTreeSet<String>, needed: &BTreeMap<String, u64>, call_name: &dyn Fn(&str, u64, &[(usize, usize)]) -> String, out: &mut Vec<RRule>) {
+        use crate::mesh::plan::pos_binds;
+        for (k, b) in body.iter().enumerate() {
+            if let RB::Agg(a) = b {
+                walk(&a.body, bound.clone(), before.clone(), r, on_demand, needed, call_name, out);
+            }
             if let RB::Pos(l) | RB::Neg(l) = b {
                 if on_demand.contains(&l.rel) {
                     let mut bound = bound.clone();
@@ -960,7 +963,7 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
                             if bound.contains(&v) {
                                 continue;
                             }
-                            if let Some(c) = r.body[k + 1..].iter().find(|c| matches!(c, RB::Pos(m) if !on_demand.contains(&m.rel) && m.args.iter().any(|t| { let mut ws = Vec::new(); t.vars(&mut ws); ws.contains(&v) }))) {
+                            if let Some(c) = body[k + 1..].iter().find(|c| matches!(c, RB::Pos(m) if !on_demand.contains(&m.rel) && m.args.iter().any(|t| { let mut ws = Vec::new(); t.vars(&mut ws); ws.contains(&v) }))) {
                                 pos_binds(c, &mut bound);
                                 before.push(c.clone());
                             }
@@ -990,6 +993,10 @@ fn demand(rules: &mut Vec<RRule>, unsafe_rules: Vec<RRule>, walked: &[String]) -
                 before.push(b.clone());
             }
         }
+    }
+    let calls_of = |r: &RRule, bound0: &[u16], pre: Option<RB>| -> Vec<RRule> {
+        let mut out = Vec::new();
+        walk(&r.body, bound0.to_vec(), pre.into_iter().collect(), r, &on_demand, &needed, &call_name, &mut out);
         out
     };
     let mut todo: Vec<RRule> = rules.iter().flat_map(|r| calls_of(r, &[], None)).collect();

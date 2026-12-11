@@ -57,7 +57,7 @@ pub use addition::{AddDelta, PrepMark};
 pub use delta::Delta;
 pub use par::Split;
 
-const MAX_DEPTH: usize = 512;
+pub(crate) const MAX_DEPTH: usize = 512;
 const MAX_ALTERNATIONS: usize = 256;
 /// No row wall: the memory the process may use is the wall (f_the_memory_is_the_wall_and_a_wall_says_where_to_narrow).
 /// The build of planted faults keeps the rows they were written against (scripts/agg_breaks.ts): a fault that runs away
@@ -970,6 +970,8 @@ pub struct Eval {
     /// the ticks mesh is asked to run the world for, and the tick it reached (a tick that stages nothing stops)
     pub mesh_ticks: u32,
     pub mesh_tick_at: u32,
+    /// the tick mesh reached, as it goes on from: what the tick before staged and carried into it, and its number
+    pub mesh_from: Option<std::sync::Arc<crate::mesh::Staged>>,
     /// handed to mesh as a world of its own (not the kernel's policy): its walls and mode go with it
     pub mesh_world: bool,
     /// the image and workers' state mesh kept of this world's last evaluation, which the next takes a change on from;
@@ -2565,6 +2567,7 @@ impl Eval {
             held: None,
             mesh_ticks: 0,
             mesh_tick_at: 0,
+            mesh_from: None,
             mesh_world: false,
             mesh_kept: Err("it was not evaluated"),
             mesh_taken: None,
@@ -2702,7 +2705,10 @@ impl Eval {
         let k = sub.keylen.min(args.len());
         let ck: LatKey = (rel, persp, args[..k].into());
         let d: Box<[Term]> = args[k..].into();
-        self.lat.pass.sub_by_of.entry(by).or_default().push(d.clone());
+        let of = self.lat.pass.sub_by_of.entry(by).or_default();
+        if !of.contains(&d) {
+            of.push(d.clone());
+        }
         self.lat.pass.sub_by.insert((ck, d), (by, rule));
     }
 
@@ -2934,7 +2940,8 @@ impl Eval {
             return Vec::new();
         }
         let v = &self.v;
-        let mut out = vec![v.unknown, v.shrug, v.explain_request];
+        // (and what the world asks of the outside: a round answers it, and the asked rules may read the answers)
+        let mut out = vec![v.unknown, v.shrug, v.explain_request, v.want, v.want_of, v.want_arg];
         if self.well_founded {
             out.push(v.stratum);
         }
@@ -3908,6 +3915,8 @@ impl Eval {
                 }
             }
             self.store.dirty = false;
+            // (the budget the tick was given and what mesh spent of it travel with the world, as a replay needs them)
+            self.store.note_eval(self.budget, self.steps, self.store.partial_eval);
             return Ok(Outcome { partial: self.store.partial_eval, staged: 0 });
         }
         let (kept, again) = self.finished_layer();

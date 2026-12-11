@@ -447,7 +447,8 @@ function rowProblems(files: string[], state: string, cut = false): string[] {
  *  shrug, every row it must not hold, and every row it holds. A row the files expect and the state lacks is a cell past the cut,
  *  which has no row, unless the cut wrote that cell otherwise: a row of the same relation and the same key with another value.
  *  A lattice the files expect holed or shrugged at the cut (`hole[$kernel]($lattice(R)`) holds no row whose cell has no hole: past the cut
- *  a lattice is never settled. The verdict on a row the state lacks, or null where it may lack it. */
+ *  a lattice is never settled; one the wall left open whole (`hole[$kernel]($lattice(R),wall)`) holds each value it reached as a
+ *  bound, which moves with the wall. The verdict on a row the state lacks, or null where it may lack it. */
 function cutJudge(lines: string[]): (want: string) => string | null {
   const split = (s: string): string[] => {
     const out: string[] = [];
@@ -471,23 +472,27 @@ function cutJudge(lines: string[]): (want: string) => string | null {
     for (let x = t; x.startsWith('$cons('); ) { const [h, rest] = split(x.slice(6, -1)); keys.push(h); x = rest; }
     return keys.join(',');
   };
-  const holed = new Set<string>();
+  const holed = new Set<string>(), whole = new Set<string>();
   for (const l of lines) {
     const m = /^hole\[\$kernel\]\(\$lattice\((.*)\),[a-z_]+\)$/.exec(l);
     const a = m ? split(m[1]) : [];
     if (a.length === 4) holed.add(`${a[0]}[${a[1]}](${list(a[3])})`);
+    // a lattice the wall left open is holed whole: every value it reached is a bound
+    if (a.length === 1) whole.add(a[0]);
   }
   return (want) => {
     const lat = /^(?:hole|shrug)\[\$kernel\]\(\$lattice\(([a-z_][a-z0-9_]*)[,)]/.exec(want);
     if (lat) {
       for (const l of lines) {
         const r = row(l);
-        if (r && r[0].startsWith(`${lat[1]}[`) && !holed.has(`${r[0]}(${r[1].slice(0, -1).join(',')})`)) return `the cut settled the lattice's cell ${l}, which has no hole`;
+        if (r && r[0].startsWith(`${lat[1]}[`) && !whole.has(lat[1]) && !holed.has(`${r[0]}(${r[1].slice(0, -1).join(',')})`)) return `the cut settled the lattice's cell ${l}, which has no hole`;
       }
       return null;
     }
     const w = row(want);
     if (!w) return /^(hole|shrug)\[\$kernel\]/.test(want) ? `the state lacks the row ${want}` : null;
+    // a lattice holed whole holds its values as bounds, which move with the wall
+    if (whole.has(w[0].slice(0, w[0].indexOf('[')))) return null;
     const key = w[1].slice(0, -1).join(',');
     const other = lines.find((l) => { const r = row(l); return r !== null && r[0] === w[0] && r[1].length === w[1].length && r[1].slice(0, -1).join(',') === key; });
     return other ? `the cut wrote ${other} where the files expect ${want}` : null;
@@ -923,6 +928,13 @@ export function aggregateDoors(): string[] {
       if (!fs.existsSync(RUST)) continue;
       const src = path.join(dir, 'door.rofl'), snap = path.join(dir, 'door.json');
       fs.writeFileSync(src, `${base}\n${prog}\n`);
+      if (MESH) {
+        // mesh answers by the rows of the model's relations, and saves no snapshot of the old engine's store
+        const rows = (s: string): string => s.split('\n').map((l) => l.replace(/ (tick|timeless)( .*)?$/, '')).filter((l) => /^[a-z_]+\[[a-z]+\]\(/.test(l)).sort().join('\n');
+        const rust = execFileSync(RUST, [...LOAD, path.join(ROOT, 'boot.rofl'), src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        if (rows(rust) !== rows(viaLoad)) out.push(`${what}: the TypeScript engine's rows are not the Rust engine's`);
+        continue;
+      }
       const rust = execFileSync(RUST, ['load', path.join(ROOT, 'boot.rofl'), '--save', snap, src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       if (normalise(rust) !== normalise(viaLoad)) out.push(`${what}: the TypeScript engine's state is not the Rust engine's`);
       try {

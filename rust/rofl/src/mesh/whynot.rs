@@ -335,25 +335,79 @@ pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
 
 type U = (bool, usize, Vec<u64>);
 
+/// The strongly connected components of the graph of the ways the unknowns were reached, by Tarjan's algorithm
+/// without recursion: each node to its component's number, a node on no cycle to one of its own.
+fn components(all: &HashMap<U, Vec<(U, u64)>>) -> HashMap<U, usize> {
+    let mut ix: HashMap<U, usize> = HashMap::default();
+    let mut nodes: Vec<U> = Vec::new();
+    for (to, ways) in all {
+        for u in std::iter::once(to).chain(ways.iter().map(|w| &w.0)) {
+            if !ix.contains_key(u) {
+                ix.insert(u.clone(), nodes.len());
+                nodes.push(u.clone());
+            }
+        }
+    }
+    let next: Vec<Vec<usize>> = nodes.iter().map(|u| all.get(u).into_iter().flatten().map(|w| ix[&w.0]).collect()).collect();
+    const NO: usize = usize::MAX;
+    let n = nodes.len();
+    let (mut index, mut low, mut comp) = (vec![NO; n], vec![0; n], vec![NO; n]);
+    let mut on = vec![false; n];
+    let (mut stack, mut t, mut c) = (Vec::new(), 0, 0);
+    for root in 0..n {
+        if index[root] != NO {
+            continue;
+        }
+        let mut call: Vec<(usize, usize)> = vec![(root, 0)];
+        index[root] = t;
+        low[root] = t;
+        t += 1;
+        stack.push(root);
+        on[root] = true;
+        while let Some(&mut (v, ref mut k)) = call.last_mut() {
+            if *k < next[v].len() {
+                let w = next[v][*k];
+                *k += 1;
+                if index[w] == NO {
+                    index[w] = t;
+                    low[w] = t;
+                    t += 1;
+                    stack.push(w);
+                    on[w] = true;
+                    call.push((w, 0));
+                } else if on[w] {
+                    low[v] = low[v].min(index[w]);
+                }
+                continue;
+            }
+            call.pop();
+            if let Some(&(p, _)) = call.last() {
+                low[p] = low[p].min(low[v]);
+            }
+            if low[v] == index[v] {
+                while let Some(w) = stack.pop() {
+                    on[w] = false;
+                    comp[w] = c;
+                    if w == v {
+                        break;
+                    }
+                }
+                c += 1;
+            }
+        }
+    }
+    nodes.into_iter().zip(comp).collect()
+}
+
 /// Where each unknown outside the engine's own relations was reached from: of the ways it was reached, the first
 /// that does not come back to it, followed through the engine's own relations (a fold's group to its members) to
 /// what they read.
 fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
     let all: HashMap<U, Vec<(U, u64)>> = prog.unk_via.lock().unwrap().clone();
     let inner = |u: &U| prog.rels[u.1].name.starts_with('$') || prog.rels[u.1].name.contains("[$");
-    let reaches = |from: &U, to: &U| {
-        let mut seen = crate::mesh::HashSet::default();
-        let mut todo = vec![from.clone()];
-        while let Some(u) = todo.pop() {
-            if u == *to {
-                return true;
-            }
-            if seen.insert(u.clone()) {
-                todo.extend(all.get(&u).into_iter().flatten().map(|x| x.0.clone()));
-            }
-        }
-        false
-    };
+    // a way comes back to the unknown it reached where both lie on one cycle: one component, met once
+    let comp = components(&all);
+    let reaches = |from: &U, to: &U| from == to || comp.get(from).is_some_and(|c| comp.get(to) == Some(c));
     let mut chosen: HashMap<U, (U, u64)> = HashMap::default();
     for (to, ways) in &all {
         if let Some(w) = ways.iter().find(|w| !reaches(&w.0, to)).or(ways.first()) {

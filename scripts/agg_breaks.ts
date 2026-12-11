@@ -124,16 +124,16 @@ export const BREAKS: Break[] = [
   "id": "wall_unsaid",
   "what": "mesh: a world its wall cut is not said cut: no hole, not partial",
   "expect": {
-   "agg_join_budget": "agg-join-budget.rofl: the state lacks the row ajb_comp[main](p,set(p,q))",
-   "agg_join_shrug_wall": "agg-join-budget.rofl: the state lacks the row ajb_comp[main](p,set(p,q))",
+   "agg_join_budget": "agg-join-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_join_shrug_wall": "agg-join-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
    "agg_join_span_budget": "agg-join-span-budget.rofl: the state holds the row ajc_n[main](",
-   "agg_lattice_budget": "agg-lattice-budget.rofl: the state lacks the row albs[main](a,c,3)",
-   "agg_lattice_shrug_wall": "agg-lattice-wall-data.rofl: the state lacks the row awn[main](q,r,1)",
+   "agg_lattice_budget": "agg-lattice-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_shrug_wall": "agg-lattice-wall-budget.rofl: the state lacks the row hole[$kernel]($lattice(awt),budget_exhausted)",
    "agg_lattice_space": "agg-lattice-wall-data.rofl: the state holds the row awn[main](x,",
-   "agg_lattice_wall": "agg-lattice-wall-data.rofl: the state lacks the row awn[main](q,r,1)",
-   "agg_sub_budget": "agg-sub-budget.rofl: the state lacks the row asb_f[main](p,q,1,5)",
-   "agg_sub_shrug_wall": "agg-sub-budget.rofl: the state lacks the row asb_f[main](p,q,1,5)",
-   "agg_widen_budget": "agg-widen-budget.rofl: the state lacks the row awb_plain[main](i,iv(0,",
+   "agg_lattice_wall": "agg-lattice-wall-budget.rofl: the state lacks the row hole[$kernel]($lattice(awt),budget_exhausted)",
+   "agg_sub_budget": "agg-sub-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_sub_shrug_wall": "agg-sub-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_widen_budget": "agg-widen-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
    "agg_carry_budget": "agg-carry-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
    "agg_carry_plain_budget": "agg-carry-plain-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
    "agg_carry_space": "agg-carry-space.rofl: the state lacks the row hole[$kernel]($adhoc,space_exhausted)",
@@ -5863,7 +5863,7 @@ export const TESTS: Record<string, string> = {
 };
 
 /** The faults are planted in the engine as it answers: the binary is mesh's without the old evaluator (cargo feature
- *  old_engine). The cargo tests are built as `cargo test` builds them, with the crate's default features: the library's
+ *  old_engine). The cargo tests are built with old_engine (no longer a default feature): the library's
  *  in-process paths (adapters, dispatch, the journal) still evaluate on the old evaluator until w_mesh20_breaks_cargo_tests; a
  *  test that runs the binary runs this one, built after them in the same place. */
 const FEATURES = '--no-default-features --features sql,net,breaks';
@@ -5871,7 +5871,7 @@ const FEATURES = '--no-default-features --features sql,net,breaks';
 /** The test binaries of rust/rofl, built once by `cargo test --no-run` and then run directly, so that the pool runs them
  *  side by side: cargo holds its build lock while the tests of one `cargo test` run. */
 function testBins(profile: string): Map<string, string> {
-  const out = execSync(`cd rust && cargo test --profile ${profile} --features breaks -p rofl --tests --no-run --message-format=json`,
+  const out = execSync(`cd rust && cargo test --profile ${profile} --features breaks,old_engine -p rofl --tests --no-run --message-format=json`,
     { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
   const bins = new Map<string, string>();
   for (const l of out.split('\n')) {

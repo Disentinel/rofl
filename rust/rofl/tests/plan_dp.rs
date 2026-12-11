@@ -3,6 +3,9 @@
 //! 208, below the 211 of the hand-given order and the 1001 of the greedy one; the world run under the plans it found
 //! measures 210, a row from the forecast. Over the hub world a recursive rule is planned news first at each news
 //! position, and the packs' own rules are never planned.
+// (the widths the pack plans from are the old evaluator's join profile, and mesh does not take a plan as a fact:
+// the plan as facts goes with the old evaluator, as tests/plan.rs does)
+#![cfg(feature = "old_engine")]
 use rofl::session::Session;
 use std::path::Path;
 
