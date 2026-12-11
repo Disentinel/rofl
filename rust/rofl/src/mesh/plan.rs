@@ -274,6 +274,11 @@ pub struct Program {
     pub ds: Vec<(usize, usize)>,
     /// What the program would be refused with were its data to close a cycle.
     pub ds_refusal: String,
+    /// The cells of `ds` are given in the layer of the recursion that reads them, a layer of the data at a time
+    /// (dscycle::Layers), not by rounds of the whole world.
+    pub ds_linear: bool,
+    /// The layers of the data, by the stratum they are given in, once its first layer has settled.
+    pub ds_layers: std::sync::Mutex<HashMap<u32, std::sync::Arc<Result<crate::mesh::dscycle::Layers, String>>>>,
     pub rels: Vec<Rel>,
     /// Relations by name and arity: one name may stand for several.
     pub rel_ix: HashMap<(String, usize), usize>,
@@ -300,6 +305,8 @@ pub struct Program {
     pub wall: &'static str,
     /// Relations whose rows the space does not count.
     pub unspaced: Vec<bool>,
+    /// The members of a cell a layer of the data gives, and the cell: the layer's fold, no step.
+    pub members: Vec<bool>,
     /// Each derived fact keeps how it was derived; off where the world says `sealed(provenance)`.
     pub wit: bool,
     /// `hole[$kernel]`, where a rule reads it: what a builtin or an aggregate could not compute.
@@ -1248,6 +1255,11 @@ impl Program {
         if p.arrs.iter().any(|a| a.store == usize::MAX) {
             return Err("a rule read by a key the first planning did not".into());
         }
+        p.members = vec![false; p.rels.len()];
+        for a in p.aggs.iter().filter(|a| a.read != a.into) {
+            p.members[a.of] = true;
+            p.members[a.read] = true;
+        }
         p.rec = vec![false; p.rels.len()];
         for r in &p.rules {
             if r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if p.rels[a.rel].stratum == r.stratum) || matches!(b, B::Agg(ai, _) if p.rels[p.aggs[*ai].read].stratum == r.stratum)) {
@@ -1258,6 +1270,11 @@ impl Program {
             a.open = p.rels[a.rel].open;
         }
         Ok(p)
+    }
+
+    /// Whether stratum `s` is given cells a layer of the data at a time.
+    pub fn ds_at(&self, s: u64) -> bool {
+        self.ds_linear && self.ds.iter().any(|&(_, d)| self.rels[d].stratum as u64 == s)
     }
 
     /// The walk of tree `t`, built on first use from every shard's edges.
@@ -1401,15 +1418,22 @@ impl Program {
             return Err(e);
         }
         self.ds_refusal = format!("{e}; in the data a cell reads itself");
-        for (ri, bi, i) in cut {
+        for &(_, _, i) in &cut {
             let into = self.aggs[i].into;
             let dsv = self.rel(&format!("$dsv{i}"), self.rels[into].arity);
             if !self.ds.contains(&(into, dsv)) {
                 self.ds.push((into, dsv));
             }
-            let _ = (ri, bi);
             self.aggs[i].read = dsv;
         }
+        // the cells given in the recursion's own layer, a layer of the data at a time; where that layer cannot hold
+        // them (a negation of the recursion in a cell's members), rounds of the whole world give them
+        let plain = |a: &AggDef| matches!(a.op.as_str(), "count" | "sum" | "min" | "max" | "or" | "and") && a.desc.is_empty() && a.share.is_none() && a.pct.is_none();
+        self.ds_linear = std::env::var("ROFL_NODE").is_err() && cut.iter().all(|&(_, _, i)| plain(&self.aggs[i]));
+        if self.ds_linear && self.stratify().is_ok() {
+            return Ok(());
+        }
+        self.ds_linear = false;
         self.stratify().map_err(|_| e)
     }
 
@@ -1422,9 +1446,15 @@ impl Program {
                 match b {
                     B::Pos(a) => edges.push((r.head.rel, a.rel, 0)),
                     B::Neg(a) => edges.push((r.head.rel, a.rel, 1)),
-                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].read, brk!("no_agg_edge" => 0; 1))),
+                    B::Agg(i, _) => edges.push((r.head.rel, self.aggs[*i].read, if self.ds_linear && self.aggs[*i].read != self.aggs[*i].into { 0 } else { brk!("no_agg_edge" => 0; 1) })),
                     B::Op(..) => {}
                 }
+            }
+        }
+        // a cell given a layer of the data at a time is in the layer of the recursion that reads it
+        if self.ds_linear {
+            for a in self.aggs.iter().filter(|a| a.read != a.into) {
+                edges.push((a.read, a.of, 0));
             }
         }
         for a in &self.aggs {
@@ -1747,9 +1777,12 @@ impl Program {
                 self.rels[a.rel].deltas.push(k);
             }
         }
-        if LIVE.load(std::sync::atomic::Ordering::Relaxed) {
-            // a change of an aggregate's value fires the rule that reads it (a world's first evaluation reads it in place)
-            for i in (0..body.len()).filter(|&i| matches!(body[i], B::Agg(..))) {
+        let live = LIVE.load(std::sync::atomic::Ordering::Relaxed);
+        {
+            // a change of an aggregate's value fires the rule that reads it (a world's first evaluation reads it in place),
+            // and so does a cell given in the rule's own layer
+            let at: Vec<usize> = (0..body.len()).filter(|&i| matches!(&body[i], B::Agg(ai, _) if live || self.rels[self.aggs[*ai].read].stratum == stratum)).collect();
+            for i in at {
                 let B::Agg(ai, _) = &body[i] else { unreachable!() };
                 let read = self.aggs[*ai].read;
                 let plan = self.plan(r, Some(i), Some(i))?;
@@ -1757,6 +1790,8 @@ impl Program {
                 let k = self.plans.len() - 1;
                 self.rels[read].deltas.push(k);
             }
+        }
+        if live {
             for i in (0..body.len()).filter(|&i| matches!(body[i], B::Neg(_))) {
                 let B::Neg(a) = &body[i] else { unreachable!() };
                 // every other premise read as it stood before the change
@@ -1908,7 +1943,8 @@ impl Program {
                     }
                     B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) && self.aggs[*i].share.as_ref().is_none_or(|(t, _)| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];
-                        let (into, group, empty) = (ag.read, ag.group, ag.empty);
+                        // (a cell given a layer of the data at a time is given empty where it is: absent, it is not yet)
+                        let (into, group, empty) = (ag.read, ag.group, ag.empty.filter(|_| ag.read == ag.into || !self.ds_linear));
                         let arr = self.arr(into, (0..group).collect());
                         let key = self.perm(arr)[..group].iter().map(|&c| args[c].clone()).collect();
                         let result = Self::matches(args, &[group], &mut bound).pop().unwrap();
