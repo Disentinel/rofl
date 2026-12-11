@@ -12,6 +12,8 @@ pub struct Held {
     pub(super) unk: Vec<(usize, Vec<u64>)>,
     /// the rows, where no wall cut them
     pub(super) rows: Option<image::Image>,
+    /// the tags its program declared, which its explanations name
+    pub(super) tags: std::collections::BTreeMap<String, String>,
 }
 
 impl Held {
@@ -38,7 +40,7 @@ impl Held {
             return None;
         }
         let sets = self.sets.lock().unwrap();
-        let (text, holds) = why::Why::with(&self.prog, &sets, why::At::of(&sets), Some(s)).ask(f, all);
+        let (text, holds) = self.tagged(|| why::Why::with(&self.prog, &sets, why::At::of(&sets), Some(s)).ask(f, all));
         Some((text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(&text).to_string(), holds))
     }
 
@@ -52,8 +54,19 @@ impl Held {
         unknown.extend(wn::shrugged(&self.prog, &sets));
         let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, unknown);
         let b = crate::engine::WhynotBounds { all, ..Default::default() };
-        let (holds, text) = crate::wn::whynot(&mut rows, &lit, &b, Some(f.trim())).ok()?;
+        let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, &b, Some(f.trim()))).ok()?;
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
+    }
+}
+
+impl Held {
+    /// `f` run with this world's tags the ones its explanations read, one run at a time in the process.
+    fn tagged<R>(&self, f: impl FnOnce() -> R) -> R {
+        let _one = super::alone();
+        let was = std::mem::replace(&mut *why::TAGS.lock().unwrap(), self.tags.clone());
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+        *why::TAGS.lock().unwrap() = was;
+        r.unwrap_or_else(|p| std::panic::resume_unwind(p))
     }
 }
 

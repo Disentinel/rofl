@@ -198,6 +198,18 @@ impl Gate {
         None
     }
 
+    /// The relations facts of `rels` reach, given or taken out.
+    pub fn reach(&self, rels: &[usize]) -> Vec<bool> {
+        let mut seen = vec![false; self.next.len()];
+        let mut todo = rels.to_vec();
+        while let Some(r) = todo.pop() {
+            if !std::mem::replace(&mut seen[r], true) {
+                todo.extend(self.next[r].iter().map(|&(h, _)| h));
+            }
+        }
+        seen
+    }
+
     /// Whether facts of `adds` given and of `outs` taken out take anything out: a fact taken out, or one an added
     /// fact moves through a negation or a fold.
     pub fn takes_out(&self, adds: &[usize], outs: &[usize]) -> bool {
@@ -247,4 +259,14 @@ pub fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)
         })
         .max()
         .map(|(_, _, std::cmp::Reverse(j), at)| (j, at))
+}
+
+/// Whether a change of `rels` reaches an order lattice a rule of its own recursion reads, in a world that keeps its
+/// derivations: what reads such a cell reads the values it held on the way to its value now, and a cell's height is
+/// told by them; a world evaluated afresh makes that history in its own order and a delta in the order of its
+/// changes, so what is explained through it would differ. (Its `$lat` rows, read after it, hold the values now.)
+pub fn history_read(prog: &Program, gate: &Gate, rels: &[usize]) -> bool {
+    let reached = gate.reach(rels);
+    let read = |r: usize| gate.next[r].iter().any(|&(h, _)| !prog.rels[h].name.starts_with("$lat"));
+    prog.wit && (0..prog.rels.len()).any(|r| reached[r] && read(r) && matches!(prog.rels[r].lat.as_deref(), Some(op) if op != "dom" && crate::mesh::join::Join::of(op).is_none()))
 }
