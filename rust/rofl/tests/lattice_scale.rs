@@ -82,6 +82,7 @@ fn single_source_shortest_paths_are_dijkstras_with_one_fact_per_node() {
         "{}edb(src).\nsrc(n0).\nlattice sd(X, min D).\nsd(X, 0) :- src(X).\nsd(Y, D) :- sd(X, D1), e(X, Y, W), D is D1 + W.\n",
         edges_src(&es)
     );
+    let _run = rofl::mesh::alone();
     let t = Instant::now();
     let (mut s, ev) = run(&src, 50_000_000);
     let took = t.elapsed();
@@ -127,6 +128,7 @@ fn all_pairs_shortest_and_widest_paths_are_floyds() {
          wide(A, C, W) :- wide(A, B, W1), e(B, C, W2), W is min(W1, W2).\n",
         edges_src(&es)
     );
+    let _run = rofl::mesh::alone();
     let t = Instant::now();
     let (mut s, ev) = run(&src, 50_000_000);
     let took = t.elapsed();
@@ -184,6 +186,7 @@ fn deep_zero_weight_ties_close_in_near_linear_time() {
     }
     src.push_str("lattice sd(X, min D).\nsd(X, 0) :- src(X).\nsd(Y, D) :- sd(X, D1), e(X, Y, W), D is D1 + W.\n");
     src.push_str("second(F) :- lattice_member[$kernel](F, 2, _, _).\n");
+    let _run = rofl::mesh::alone();
     let t = Instant::now();
     let (mut s, ev) = run(&src, 50_000_000);
     let took = t.elapsed();
@@ -206,6 +209,7 @@ fn a_hole_withdraws_a_long_chain_in_linear_time() {
     }
     src.push_str("lattice sd(X, min D).\nsd(X, 0) :- src(X).\nsd(Y, D) :- sd(X, D1), e(X, Y, W), D is D1 + W.\n");
     src.push_str("gone(M) :- hole[$kernel](M, support_withdrawn).\n");
+    let _run = rofl::mesh::alone();
     let t = Instant::now();
     let (mut s, ev) = run(&src, 50_000_000);
     let took = t.elapsed();
@@ -457,6 +461,7 @@ fn a_hole_reaches_what_reads_it_and_nothing_else() {
     let mut rev_es = es.clone();
     rev_es.reverse();
     let rev = format!("{bad}{}{prog}", edges_src(&rev_es));
+    let _run = rofl::mesh::alone();
     let t = Instant::now();
     let (mut s, ev) = run(&fwd, 200_000_000);
     let took = t.elapsed();
@@ -501,6 +506,7 @@ fn a_wall_holes_an_improving_cycle_and_what_it_reaches() {
         }
         s.load(&boot(), None).expect("boot");
         s.load(src, None).unwrap();
+        let _run = rofl::mesh::alone();
         let t = Instant::now();
         let ev = s.evaluate().unwrap();
         let took = t.elapsed();

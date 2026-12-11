@@ -251,8 +251,9 @@ pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
 }
 
 /// One evaluation handed to mesh at a time in this process (threads of a library caller, tests): what a run keeps
-/// process-wide is one run's. A run inside one under way is that run's own and does not wait.
-fn alone() -> Option<Alone> {
+/// process-wide is one run's. A run inside one under way is that run's own and does not wait. A caller that times a
+/// run holds it first, so the time is the run's and not the wait for another's.
+pub fn alone() -> Option<Alone> {
     static RUN: std::sync::Mutex<()> = std::sync::Mutex::new(());
     if HOLDS.get() {
         return None;
@@ -267,7 +268,7 @@ thread_local! {
     static HOLDS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-struct Alone(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
+pub struct Alone(#[allow(dead_code)] std::sync::MutexGuard<'static, ()>);
 
 impl Drop for Alone {
     fn drop(&mut self) {
@@ -2404,13 +2405,14 @@ pub fn main(args: Vec<String>) {
         if let (Some(&r), false) = (prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)), rows.is_empty()) {
             let mut sets = kept_sets.lock().unwrap();
             let e = &mut results[r];
+            let mut have: HashSet<Vec<u64>> = e.2.chunks(3).map(<[u64]>::to_vec).collect();
             for row in rows.chunks(3) {
                 if let Some(set) = sets.first_mut().and_then(|sh| sh.get_mut(r)).filter(|set| !set.contains(row)) {
                     set.insert(row);
                     let i = set.n - 1;
                     set.witness(i, &[eval::AXIOM]);
                 }
-                if !e.2.chunks(3).any(|x| x == row) {
+                if have.insert(row.to_vec()) {
                     e.0 += 1;
                     e.1 = e.1.wrapping_add(val::hash_row(7, row));
                     e.2.extend_from_slice(row);
@@ -2480,8 +2482,9 @@ pub fn main(args: Vec<String>) {
                 let gone = cycle::withdraw(&prog, &mut sets, &mut results, &open, &cyc);
                 let rows: Vec<[u64; 2]> = cyc.iter().map(|(r, k)| (r, k, "improving_cycle")).chain(gone.iter().map(|(r, k)| (r, k, "support_withdrawn"))).map(|(r, k, why)| [eval::lattice_term(&prog.rels[*r].name, k), d.atom(why)]).collect();
                 let e = &mut results[h];
+                let mut have: HashSet<Vec<u64>> = e.2.chunks(2).map(<[u64]>::to_vec).collect();
                 for row in rows {
-                    if !e.2.chunks(2).any(|x| x == row) {
+                    if have.insert(row.to_vec()) {
                         e.0 += 1;
                         e.1 = e.1.wrapping_add(val::hash_row(7, &row));
                         e.2.extend_from_slice(&row);
@@ -3310,24 +3313,38 @@ fn withdraw(prog: &plan::Program, sets: &[Vec<store::Set>], results: &mut [(usiz
     }
     drop(beaten);
     let mut gone = prog.withdrawn.lock().unwrap();
+    // the rows each relation prints, and those to take out of them, met once: a long chain withdrawn is no
+    // search of the printed rows per fact
+    let mut printed: HashMap<usize, HashSet<Vec<u64>>> = HashMap::default();
+    let mut out: HashMap<usize, HashMap<Vec<u64>, usize>> = HashMap::default();
     for f in reach.into_iter().filter(|f| !stands.contains(f)) {
         let (w, r, i) = at[&f];
         let row = sets[w][r].row(i).to_vec();
         for rel in std::iter::once(r).chain(prog.rels[r].fin) {
             let a = prog.rels[rel].arity.max(1);
             let e = &mut results[rel];
-            if rel != r && !e.2.chunks(a).any(|x| x == row.as_slice()) && !sets.iter().any(|sh| sh[rel].contains(&row)) {
+            if rel != r && !printed.entry(rel).or_insert_with(|| e.2.chunks(a).map(<[u64]>::to_vec).collect()).contains(&row) && !sets.iter().any(|sh| sh[rel].contains(&row)) {
                 continue;
             }
             e.0 = e.0.saturating_sub(1);
             e.1 = e.1.wrapping_sub(val::hash_row(7, &row));
             if shown[rel] {
-                if let Some(k) = e.2.chunks(a).position(|x| x == row.as_slice()) {
-                    e.2.drain(k * a..(k + 1) * a);
-                }
+                *out.entry(rel).or_default().entry(row.clone()).or_default() += 1;
             }
         }
         gone.insert(f);
+    }
+    for (rel, mut rows) in out {
+        let a = prog.rels[rel].arity.max(1);
+        let e = &mut results[rel];
+        let kept: Vec<u64> = e.2.chunks(a).filter(|x| match rows.get_mut(*x) {
+            Some(n) if *n > 0 => {
+                *n -= 1;
+                false
+            }
+            _ => true,
+        }).flatten().copied().collect();
+        e.2 = kept;
     }
     None
 }

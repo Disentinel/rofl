@@ -204,6 +204,89 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             _ => None,
         }
     };
+    // what a walk back from a node stops at when it meets `x`: a root, an undefined atom, a node no edge leaves
+    let stop = |x: Val| -> Option<Vec<Val>> {
+        if roots.contains(&x) || paradox.contains(&x) {
+            return Some(vec![x]);
+        }
+        if let Some(a) = unwfs(x).filter(|a| paradox.contains(a)) {
+            return Some(vec![a]);
+        }
+        if by.contains_key(&x) || cell_of.contains_key(&x) {
+            return None;
+        }
+        Some(match internal(x) {
+            // a row of a relation the engine made for itself is no root of its own: the faults of the rules it rests on are
+            Some(i) => rests_on(&i),
+            None => vec![staged_of.get(&x).or(below_of.get(&x)).copied().unwrap_or(x)],
+        })
+    };
+    let next_of = |x: Val| -> Vec<Val> { by.get(&x).cloned().or_else(|| cell_of.get(&x).map(|c| vec![*c])).unwrap_or_default() };
+    let walk = |n: Val| -> Vec<Val> {
+        let mut seen = HashSet::from_iter([n]);
+        let mut todo = vec![n];
+        let mut sinks = Vec::new();
+        while let Some(x) = todo.pop() {
+            if x != n {
+                if let Some(s) = stop(x) {
+                    sinks.extend(s);
+                    continue;
+                }
+            } else if let Some(a) = unwfs(x).filter(|a| paradox.contains(a)) {
+                sinks.push(a);
+                continue;
+            }
+            for y in next_of(x) {
+                if seen.insert(y) {
+                    todo.push(y);
+                }
+            }
+        }
+        sinks
+    };
+    // the sinks below each node a walk finished, kept: a chain of holes is walked once, not once per hole. `None`
+    // where the walk met a cycle, whose nodes' sinks are the plain walk's
+    let memo: std::cell::RefCell<crate::mesh::HashMap<Val, Vec<Val>>> = Default::default();
+    let below = |n: Val| -> Option<Vec<Val>> {
+        if let Some(a) = unwfs(n).filter(|a| paradox.contains(a)) {
+            return Some(vec![a]);
+        }
+        let mut memo = memo.borrow_mut();
+        if let Some(s) = memo.get(&n) {
+            return Some(s.clone());
+        }
+        let mut on: HashSet<Val> = HashSet::from_iter([n]);
+        let mut stack: Vec<(Val, Vec<Val>, usize, Vec<Val>)> = vec![(n, next_of(n), 0, Vec::new())];
+        let mut cyclic = false;
+        loop {
+            let top = stack.last_mut().unwrap();
+            if top.2 < top.1.len() {
+                let y = top.1[top.2];
+                top.2 += 1;
+                if on.contains(&y) {
+                    cyclic = true;
+                } else if let Some(s) = stop(y).or_else(|| memo.get(&y).cloned()) {
+                    top.3.extend(s);
+                } else {
+                    on.insert(y);
+                    let nx = next_of(y);
+                    stack.push((y, nx, 0, Vec::new()));
+                }
+                continue;
+            }
+            let (x, _, _, mut s) = stack.pop().unwrap();
+            on.remove(&x);
+            s.sort_unstable();
+            s.dedup();
+            if !cyclic {
+                memo.insert(x, s.clone());
+            }
+            match stack.last_mut() {
+                Some(p) => p.3.extend(s),
+                None => return (!cyclic).then_some(s),
+            }
+        }
+    };
     // the roots of a node: every target it reaches back to that nothing reached
     let from_of = |n: Val| -> Val {
         if brk!("shrug_edges_off" => true; false) {
@@ -218,34 +301,7 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             let near = name.map(|x| rests_on(&x)).unwrap_or_default();
             return if near.is_empty() { from_all } else { d.func(d.atom("from"), &[list(&sorted(near))]) };
         }
-        let mut seen = HashSet::from_iter([n]);
-        let mut todo = vec![n];
-        let mut sinks = Vec::new();
-        while let Some(x) = todo.pop() {
-            // a hole of a reason of its own is a root, whatever it rests on in turn
-            if x != n && (roots.contains(&x) || paradox.contains(&x)) {
-                sinks.push(x);
-                continue;
-            }
-            // what a negation read of an undefined atom: the atom
-            if let Some(a) = unwfs(x).filter(|a| paradox.contains(a)) {
-                sinks.push(a);
-                continue;
-            }
-            match by.get(&x).map(Vec::as_slice).or_else(|| cell_of.get(&x).map(std::slice::from_ref)) {
-                Some(next) => {
-                    for y in next {
-                        if seen.insert(*y) {
-                            todo.push(*y);
-                        }
-                    }
-                }
-                // a row of a relation the engine made for itself is no root of its own: the faults of the rules
-                // it rests on are
-                None if internal(x).is_some() => sinks.extend(rests_on(&internal(x).unwrap())),
-                None => sinks.push(staged_of.get(&x).or(below_of.get(&x)).copied().unwrap_or(x)),
-            }
-        }
+        let sinks = below(n).unwrap_or_else(|| walk(n));
         if sinks.is_empty() {
             return from_all;
         }
