@@ -1135,7 +1135,7 @@ impl<'a> Why<'a> {
         }).collect();
         let mut wits: Vec<Vec<Vec<u64>>> = Vec::new();
         while let Some(g) = stack.pop() {
-            if at.contains_key(&g) || !self.live(g) || !self.at.get(g).is_some_and(|(_, r, _)| self.prog.rels[r as usize].stratum == stratum) {
+            if at.contains_key(&g) || !self.live(g) || self.at.get(g).is_none_or(|(_, r, _)| self.prog.rels[r as usize].stratum != stratum) {
                 continue;
             }
             at.insert(g, nodes.len() + 1);
