@@ -95,6 +95,7 @@ bet(t_eval_harness, "Eval's harness out").       aims_at(t_eval_harness, less). 
 bet(t_stumbles, "agents trip less").  aims_at(t_stumbles, agents_love).  forecast(t_stumbles, m_fresh_agent_stumbles, down).
 -- t_builtins is t_builtins_aim below, now aimed at stdlib
 bet(t_agg_holes, "asks cone aggregate holes").   aims_at(t_agg_holes, proof).
+bet(t_less_code, "delete code nothing runs, found by models/process/mgmt/unreached.rofl").  aims_at(t_less_code, less).  forecast(t_less_code, m_non_rofl_loc, down).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -184,4 +185,4 @@ improve(m_domains_covered, up, 1).
 -- ======================================================================= WHAT RUNS EACH BET
 -- A bet is finished when its pull request lands (landed(P, Day) comes from the scan of Git on the node).
 runs(pr_390, t_spill).  runs(pr_391, t_edit_cheap).  runs(pr_389, t_speed5).  runs(pr_387, t_eval_harness).
-runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_aim).
+runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_aim).  runs(pr_404, t_less_code).
