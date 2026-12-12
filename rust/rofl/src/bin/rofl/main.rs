@@ -19,7 +19,7 @@
 //! `@NAME` is the model library NAME (`@js`, domains/cs/software/code/js/library.rofl: its files, refused by an engine older than it needs);
 //! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/js/js.files`);
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
-//! `roflenox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/roflenox.rs).
+//! `enox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/enox.rs).
 mod delta;
 mod explain;
 mod kept;
@@ -50,7 +50,7 @@ fn listed(args: Vec<String>) -> Vec<String> {
     // a file two lists or libraries name is read once, where it first stood
     let mut seen = std::collections::HashSet::<std::path::PathBuf>::new();
     args.into_iter().flat_map(|a| match a.strip_prefix('@') {
-        None if a.starts_with("roflenox://") => match rofl::roflenox::fetch(&a) {
+        None if a.starts_with("enox://") => match rofl::enox::fetch(&a) {
             Ok((file, note)) => {
                 note.into_iter().for_each(|n| eprintln!("{n}"));
                 vec![file.to_string_lossy().into_owned()]

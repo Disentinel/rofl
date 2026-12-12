@@ -78,8 +78,8 @@ brk_expects("plain_tuple_unspread", "agg_join_holes").
 brk_expects("plain_tuple_unspread", "agg_minmax_holes").
 brk("journal_closed_late"). brk_kind("journal_closed_late", switch).
 brk_expects("journal_closed_late", "journal_replay").
-brk("roflenox_unsigned"). brk_kind("roflenox_unsigned", switch).
-brk_expects("roflenox_unsigned", "roflenox_stranger").
+brk("enox_unsigned"). brk_kind("enox_unsigned", switch).
+brk_expects("enox_unsigned", "roflenox_stranger").
 brk("rule_row_out_alone"). brk_kind("rule_row_out_alone", switch).
 brk_expects("rule_row_out_alone", "rule_row_out").
 brk("rule_named_as_written_only"). brk_kind("rule_named_as_written_only", switch).
@@ -1512,7 +1512,7 @@ switch_site("rank_tuple_insertion", "rust/rofl/src/mesh/eval.rs").
 switch_site("refl_neg", "rust/rofl/src/reflect.rs").
 switch_site("retract_ignored", "rust/rofl/src/mesh/world.rs").
 switch_site("retract_keeps_edb", "rust/rofl/src/session.rs").
-switch_site("roflenox_unsigned", "rust/rofl/src/roflenox.rs").
+switch_site("enox_unsigned", "rust/rofl/src/enox.rs").
 switch_site("rounds_budget_each", "rust/rofl/src/session.rs").
 switch_site("rule_named_as_written_only", "rust/rofl/src/program.rs").
 switch_site("rule_out_unprepared", "rust/rofl/src/bin/rofl/serve.rs").

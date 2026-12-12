@@ -546,7 +546,7 @@ path_exists("rust/rofl/src/program.rs").
 path_exists("rust/rofl/src/reflect.rs").
 path_exists("rust/rofl/src/rofl_lex.rs").
 path_exists("rust/rofl/src/rofl_parse.rs").
-path_exists("rust/rofl/src/roflenox.rs").
+path_exists("rust/rofl/src/enox.rs").
 path_exists("rust/rofl/src/seed.rs").
 path_exists("rust/rofl/src/session.rs").
 path_exists("rust/rofl/src/shrug.rs").

@@ -146,9 +146,9 @@ tree above the path the binary was called by (the npm package calls it by a
 path inside itself), else the one above the binary. So `@js` works from any
 directory, and a `.rofl.md`'s vocabulary is found the same way.
 
-**`roflenox://HOST/IDENTITY/BOOK`** stands for the book BOOK as IDENTITY signed
-it on that Roflenox node, every batch of the chain checked (guide/ADAPTERS.md,
-*A book on Roflenox*). A book that fails a check is refused, exit 2.
+**`enox://HOST/IDENTITY/BOOK`** stands for the book BOOK as IDENTITY signed
+it on that Enox node, every batch of the chain checked (guide/ADAPTERS.md,
+*A book on an Enox node*). A book that fails a check is refused, exit 2.
 
 ## A world kept on disk
 
@@ -1127,6 +1127,17 @@ the next, 4.6 s after one file was edited, of which the scan of the whole folder
 what it read (`-- reads: PATH`), or the world is not kept. `uses(NAME)` is `@NAME`, and `uses(NAME, "^1")` is
 `@NAME@^1` (*Model libraries*). The folder is one scan request, so an
 edit scans it whole again; a request a file is to come.
+
+**The packages a program uses.** `packages(npm, "package-lock.json", "enox://rofl.enox.dev/packages.rofl.enox.dev")`
+in a world file reads the lockfile and loads, from that Enox node, the book of each package and version it holds
+(the directory npm/debug/4.4.3 of Disentinel/rofl-packages is the book `npm.debug.4.4.3`): the `api_effect` /
+`api_none` rows @js reads for calls into it, its advisories from OSV (`advisory`, `advisory_range`), and how far the
+model read it (`pkg_derived`, `pkg_open`). The identity's chain is fetched and checked once for all its books
+(*A book on an Enox node*), and `pkg_in_lock(npm, Name, Version)` says what the lockfile holds, so a package the node
+has no book of is known as such. The books are written by `scanners/npm_kb.py` (`top`, `osv`, `derive`: the JS model
+over each package's own code, `domains/cs/software/code/js/packages/derive.rofl`, dependencies first), and
+`domains/cs/software/code/js/packages/work.rofl` over them says what to derive or which standard-library row to write
+next (`derive_next`, `stdlib_next`, `blocker`).
 
 ## A world that asks for its own input
 
