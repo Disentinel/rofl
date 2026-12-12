@@ -331,6 +331,27 @@ api_effect(javascript, "performance", "mark", clock). api_effect(typescript, "pe
 api_effect(javascript, "performance", "measure", clock). api_effect(typescript, "performance", "measure", clock).
 api_effect(javascript, "setTimeout", "", sleep). api_effect(typescript, "setTimeout", "", sleep).
 api_effect(javascript, "setInterval", "", sleep). api_effect(typescript, "setInterval", "", sleep).
+-- node's Timeout, the value setTimeout makes: ref/unref only say whether it keeps the process alive, refresh arms it again
+api_none(javascript, "setTimeout", "ref"). api_none(typescript, "setTimeout", "ref").
+api_none(javascript, "setTimeout", "unref"). api_none(typescript, "setTimeout", "unref").
+api_none(javascript, "setTimeout", "hasRef"). api_none(typescript, "setTimeout", "hasRef").
+api_none(javascript, "setTimeout", "close"). api_none(typescript, "setTimeout", "close").
+api_effect(javascript, "setTimeout", "refresh", sleep). api_effect(typescript, "setTimeout", "refresh", sleep).
+api_none(javascript, "setInterval", "ref"). api_none(typescript, "setInterval", "ref").
+api_none(javascript, "setInterval", "unref"). api_none(typescript, "setInterval", "unref").
+api_none(javascript, "setInterval", "hasRef"). api_none(typescript, "setInterval", "hasRef").
+api_none(javascript, "setInterval", "close"). api_none(typescript, "setInterval", "close").
+api_effect(javascript, "setInterval", "refresh", sleep). api_effect(typescript, "setInterval", "refresh", sleep).
+api_none(javascript, "timers.setTimeout", "ref"). api_none(typescript, "timers.setTimeout", "ref").
+api_none(javascript, "timers.setTimeout", "unref"). api_none(typescript, "timers.setTimeout", "unref").
+api_none(javascript, "timers.setTimeout", "hasRef"). api_none(typescript, "timers.setTimeout", "hasRef").
+api_none(javascript, "timers.setTimeout", "close"). api_none(typescript, "timers.setTimeout", "close").
+api_effect(javascript, "timers.setTimeout", "refresh", sleep). api_effect(typescript, "timers.setTimeout", "refresh", sleep).
+api_none(javascript, "timers.setInterval", "ref"). api_none(typescript, "timers.setInterval", "ref").
+api_none(javascript, "timers.setInterval", "unref"). api_none(typescript, "timers.setInterval", "unref").
+api_none(javascript, "timers.setInterval", "hasRef"). api_none(typescript, "timers.setInterval", "hasRef").
+api_none(javascript, "timers.setInterval", "close"). api_none(typescript, "timers.setInterval", "close").
+api_effect(javascript, "timers.setInterval", "refresh", sleep). api_effect(typescript, "timers.setInterval", "refresh", sleep).
 api_effect(javascript, "Atomics", "wait", sleep). api_effect(typescript, "Atomics", "wait", sleep).
 api_effect(javascript, "Atomics", "waitAsync", sleep). api_effect(typescript, "Atomics", "waitAsync", sleep).
 api_effect(javascript, "Math", "random", random). api_effect(typescript, "Math", "random", random).
