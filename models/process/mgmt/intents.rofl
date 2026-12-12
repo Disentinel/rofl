@@ -122,6 +122,10 @@ result(t_spill, m_spill_x, 4, 4).
 learned(f_the_memory_budget_did_not_count_swap, t_spill).
 -- #396 (6d766197): the OSS files 1 -> 5 and the written-off words 27 -> 0, as forecast
 runs(pr_396, t_oss_files).   result(t_oss_files, m_oss_files, 1, 5).
+-- #420 (87c2a807): @python is the second language at 1.0: CPython 3.14 builtins and 492 stdlib modules from
+-- typeshed's stubs, oracle 18 pass, 3 unknown, 0 wrong of 21; a language's surface comes from its typed stubs, not by hand
+result(t_lang_2, m_lang_ready, 1, 2).
+learned(k_a_language_surface_comes_from_its_typed_stubs, t_lang_2).
 runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
