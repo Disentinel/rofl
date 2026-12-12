@@ -69,7 +69,6 @@ Reads:
 - from outside these files, in the type:
   - <a id="access"></a>`access`
   - <a id="binary"></a>`binary`
-  - <a id="extends"></a>`extends`
   - <a id="frozen"></a>`frozen`
 - from outside these files, in the value:
   - <a id="ambient"></a>`ambient`
@@ -88,6 +87,7 @@ Reads:
   - <a id="enumerates"></a>`enumerates`
   - <a id="executes_if"></a>`executes_if`
   - <a id="exits"></a>`exits`
+  - <a id="extends"></a>`extends`
   - <a id="finalizes"></a>`finalizes`
   - <a id="generator"></a>`generator`
   - <a id="getter"></a>`getter`
@@ -5493,6 +5493,22 @@ In the flow:
   - [`value`](#value)(M, V);
   - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, Val).
 
+> ...and what the class's own code writes to it (`this.#map = new Map()` in the constructor)
+
+In the code:
+
+<a id="private_written"></a>`private_written`(M, R) if all of:
+  - [`assign`](#assign)(X, L, R);
+  - [`gives`](#gives)(X, R);
+  - L [binds privately to](#private_binds) a node M.
+
+In the flow:
+
+`may_be`(N, VK, Val) if all of:
+  - N [binds privately to](#private_binds) a node M;
+  - [`private_written`](#private_written)(M, R);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(R, VK, Val).
+
 A class has the method M if [`class_slot`](#class_slot)(it, M) and [`private_method`](#private_method)(M).
 
 <a id="class_field_this"></a>A class CD has the field site P either:
@@ -6194,7 +6210,7 @@ The member Key of a node N holds a node X either:
 
 <a id="super_of"></a>The super of a class CD is a class SD if all of:
   - CD [is a class](#class_like);
-  - [`extends`](#extends)(CD, SC) in the value;
+  - [`extends`](#extends)(CD, SC);
   - [`node_of`](#node_of)(SC, SD);
   - some node [stands for an instance of](#inst_of) SD.
 

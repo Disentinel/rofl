@@ -55,7 +55,6 @@ Reads:
   - <a id="program"></a>`program`
 - from outside these files, in the type:
   - <a id="binary"></a>`binary`
-  - <a id="extends"></a>`extends`
   - <a id="keyed_by"></a>`keyed_by`
 - from outside these files, in the value:
   - <a id="ambient"></a>`ambient`
@@ -74,6 +73,7 @@ Reads:
   - <a id="discards"></a>`discards`
   - <a id="enumerates"></a>`enumerates`
   - <a id="executes_if"></a>`executes_if`
+  - <a id="extends"></a>`extends`
   - <a id="gives"></a>`gives`
   - <a id="has"></a>`has`
   - <a id="hoisted"></a>`hoisted`
@@ -1604,7 +1604,7 @@ Declared as facts:
    - [`declared`](#declared)(Z, U) in the type;
    - [`union_part`](#union_part)(U, X);
    - unless [`union_parts`](#union_parts)(U);
-5. if [`extends`](#extends)(something, Z) and X is Z.
+5. if [`extends`](#extends)(something, Z) in the type and X is Z.
 
 > a name in type position: a type reference, with or without arguments
 
@@ -1708,7 +1708,7 @@ In the flow:
 
 <a id="type_base"></a>`type_base`(T, B) either:
 
-1. if [`extends`](#extends)(T, H) and [`names_type`](#names_type)(H, B);
+1. if [`extends`](#extends)(T, H) in the type and [`names_type`](#names_type)(H, B);
 2. if [the super](js-dataflow.rofl.md#super_of) of T is B.
 
 `type_member`(T, Key) if [`type_base`](#type_base)(T, B) and [`type_member`](#type_member)(B, Key).
@@ -1719,10 +1719,10 @@ In the flow:
    - [`type_decl`](#type_decl)(T, something, something);
    - [`has`](#has)(T, S) in the type;
    - [`keyed_by`](#keyed_by)(S, something);
-2. if [`extends`](#extends)(T, H), unless [`names_type`](#names_type)(H, something);
+2. if [`extends`](#extends)(T, H) in the type, unless [`names_type`](#names_type)(H, something);
 3. if all of:
    - T [is a class](js-dataflow.rofl.md#class_like);
-   - [`extends`](#extends)(T, something) in the value;
+   - [`extends`](#extends)(T, something);
    - unless [the super](js-dataflow.rofl.md#super_of) of T is some class;
 4. if [`type_base`](#type_base)(T, B) and [`type_open`](#type_open)(B).
 

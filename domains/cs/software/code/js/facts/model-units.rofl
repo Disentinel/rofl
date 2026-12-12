@@ -638,6 +638,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", private_ref
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", private_inner).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", private_binds).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", private_method).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", private_written).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", class_field_this).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", static_block_of).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", imports_name).
@@ -1555,6 +1556,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_via)
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", ext_site).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_call).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_table_root).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_class).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", made_as).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_mcall).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", may_be).
@@ -1563,6 +1565,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", call_eff
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", effect_of).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", area_of).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_said).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_typed).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_type_has).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_unknown).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_key).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_made).
@@ -1582,6 +1586,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", global_al
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_quiet).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_mod_quiet).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_mod_key).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_returns_string).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", amb_es).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", amb_es_inst).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_primitive).
