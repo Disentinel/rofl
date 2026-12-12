@@ -707,6 +707,10 @@ api_none(javascript, "axios.AxiosHeaders", "getAcceptEncoding").  api_none(types
 api_none(javascript, "axios", "source").  api_none(typescript, "axios", "source").  api_none(javascript, "axios", "eject").
 api_none(typescript, "axios", "eject").  api_none(javascript, "URLSearchParams", "").  api_none(typescript, "URLSearchParams", "").
 api_none(javascript, "stream", "Writable").  api_none(typescript, "stream", "Writable").  api_none(javascript, "ArrayBuffer", "").
+-- the stream classes made with `new` and a web stream's tee (node:stream/web's ReadableStreamTee, undici reads it if it is there): objects in memory; process.getReport reads the machine
+api_none(javascript, "stream", "Readable"). api_none(typescript, "stream", "Readable"). api_none(javascript, "stream", "Duplex"). api_none(typescript, "stream", "Duplex"). api_none(javascript, "stream", "Transform"). api_none(typescript, "stream", "Transform").
+api_none(javascript, "stream/web", "ReadableStreamTee"). api_none(typescript, "stream/web", "ReadableStreamTee").
+api_effect(javascript, "process", "getReport", os_info). api_effect(typescript, "process", "getReport", os_info).
 api_none(typescript, "ArrayBuffer", "").  api_none(javascript, "form-data", "append").  api_none(typescript, "form-data", "append").
 api_none(javascript, "axios.source", "cancel").  api_none(typescript, "axios.source", "cancel").
 api_none(javascript, "axios", "toFormData").  api_none(typescript, "axios", "toFormData").  api_none(javascript, "TextEncoder", "encode").
