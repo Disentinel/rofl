@@ -1,0 +1,10 @@
+-- PYTHON, ITS RUNTIME'S STANDARD LIBRARY: what `@python` names (docs/cli.md, *Model libraries*). @graph reads Python's
+-- code (tree-sitter) and its effects (graph/effects.rofl, the table graph/effects/python.rofl); this library adds what
+-- CPython 3.14's own modules and builtins do, read from typeshed's stubs (facts/stdlib-surface.rofl,
+-- scanner/typeshed.ts), and the oracle it is checked against (examples/python/oracle).
+library(python, "1.0.0").
+needs_engine(python, "1.8.1").
+needs(python, "cs/software/code/graph", "^1.0").
+files(python, "python.files").
+-- what turns a directory of Python into the facts the model reads: @graph's scanner
+scanner(python, "ts_tree", text).
