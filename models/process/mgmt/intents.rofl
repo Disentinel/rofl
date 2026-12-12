@@ -135,6 +135,7 @@ bet(t_lang_2, "the second language of the stdlib: @python, CPython 3.14's module
 runs(pr_420, t_lang_2).
 -- owner, 2026-12-12 19:51: «почему не rust? его хотя бы догфудить можно» — the third language is the one ROFL is written in
 bet(t_lang_3, "the third language of the stdlib: @rust_std, std/core/alloc of Rust 1.100 read from rust-src by ROFL rules, an oracle of 21 functions").  aims_at(t_lang_3, stdlib).  forecast(t_lang_3, m_lang_ready, up).
+runs(pr_422, t_lang_3).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
