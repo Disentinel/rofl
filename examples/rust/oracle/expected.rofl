@@ -1,0 +1,22 @@
+-- expected.rofl — THE ORACLE OF @rust's STANDARD LIBRARY, written before the model was asked: what each function of
+-- src/ does outside the program, by its name in the crate. expect(Fn, E) is an effect it has; quiet(Fn) says it has none.
+-- A function the oracle names gets exactly the effects it expects (domains/cs/software/code/rust/std/oracle.rofl).
+-- A HashMap's seed is read from the OS but changes only the order of its iteration: quiet, as the effect model says.
+edb(expect). edb(quiet).
+crate_name("lib.rs", "oracle").   -- the crate the fixture is: its root file and the name its paths start with
+quiet("oracle::text::slugify").  quiet("oracle::text::word_counts").  quiet("oracle::text::checksum").  quiet("oracle::text::parse_kv").
+quiet("oracle::text::sorted_unique").  quiet("oracle::text::format_size").  quiet("oracle::text::max_len").
+expect("oracle::sys::read_config", disk_read).
+expect("oracle::sys::write_report", disk_write).
+expect("oracle::sys::home_dir", env_read).
+expect("oracle::sys::remove_stale", disk_meta).  expect("oracle::sys::remove_stale", disk_delete).
+expect("oracle::sys::git_head", proc_spawn).
+expect("oracle::sys::elapsed_ms", clock).
+expect("oracle::sys::warn", stderr).
+expect("oracle::sys::banner", stdout).
+expect("oracle::sys::connect", net_connect).
+expect("oracle::sys::spawn_worker", thread_start).
+expect("oracle::sys::quit", proc_exit).
+expect("oracle::sys::load_all", disk_read).
+expect("oracle::sys::read_line", stdin).
+expect("oracle::sys::sleep_a_bit", sleep).

@@ -1151,8 +1151,15 @@ impl Session {
             // answered over the rows mesh derived, the relation unfolded at the call; where an unknown or a wall
             // stands in the way, by the evaluator
             let el = self.one_lit(question.query)?;
-            match self.eval.held.clone().and_then(|h| h.answers(&mut self.eval, &el)) {
-                Some(sols) => self.found_of(&question, &sols),
+            match self.held().and_then(|h| h.answers(&mut self.eval, &el)) {
+                Some(got) => {
+                    if let Some(wall) = got.wall {
+                        self.wall_hole(wall);
+                        partial = true;
+                    }
+                    partial |= self.eval.unknown_answers_named(&el, &got.unknown);
+                    self.found_of(&question, &got.subs)
+                }
                 None => {
                     let (found, unnamed) = self.answer_demanded(&question)?;
                     partial |= unnamed;
@@ -1164,6 +1171,18 @@ impl Session {
         };
         let shrugs = self.shrugs_for(&question)?;
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
+    }
+
+    /// The world mesh evaluated and holds; a world opened from an image or a volume, which holds none, is evaluated
+    /// again on mesh once, as it was kept.
+    fn held(&mut self) -> Option<std::sync::Arc<crate::mesh::held::Held>> {
+        if self.eval.held.is_none() && !self.eval.store.dirty {
+            let mut f = self.fork();
+            f.eval.mesh_kept = Err("evaluated again to answer on demand");
+            f.eval.run().ok()?;
+            self.eval.held = f.eval.held.clone();
+        }
+        self.eval.held.clone()
     }
 
     /// A question over a sealed body: a hole named for it, and a partial answer with no rows.
@@ -1183,16 +1202,20 @@ impl Session {
         let (sols, unnamed) = match self.eval.answer_on_demand(&el) {
             Ok(got) => got,
             Err(Halt::Budget(wall, _)) => {
-                let q = self.eval.h.intern("$q");
-                let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
-                // the hole says which wall fell: steps or rows
-                let reason = Term::atom(self.eval.h.intern(wall));
-                self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], crate::store::F_BASE | crate::store::F_FROZEN);
+                self.wall_hole(wall);
                 (Vec::new(), true)
             }
             Err(h) => return Err(describe(&h)),
         };
         Ok((self.found_of(question, &sols), unnamed))
+    }
+
+    /// A WALL MET ANSWERING is a hole named for the question, which says which wall fell: steps or rows.
+    fn wall_hole(&mut self, wall: &str) {
+        let q = self.eval.h.intern("$q");
+        let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
+        let reason = Term::atom(self.eval.h.intern(wall));
+        self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], crate::store::F_BASE | crate::store::F_FROZEN);
     }
 
     /// A question of a view answered over the rows mesh derived: each of its rules' bodies solved there.
@@ -1798,7 +1821,7 @@ impl Session {
     }
 
     /// The literal a `why` is asked of, once it may be explained.
-    fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
+    pub fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         let lit = self.one_lit(query)?;
         self.ground_lit(&lit)?;
         self.explaining()?;
@@ -1832,14 +1855,40 @@ impl Session {
             h = f.eval.held.clone().filter(|w| w.witnessed())?;
             self.eval.held = Some(h.clone());
         }
-        let (t, holds) = h.why(self, query, all)?;
+        self.why_by(&h, lit, query, all)
+    }
+
+    /// The why `h`, a world mesh evaluated, tells of `lit` asked as `query`, the refusals in the session's words;
+    /// None where it does not tell it.
+    pub fn why_by(&mut self, h: &crate::mesh::held::Held, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
+        let asked = without_comment(query);
+        let (t, holds) = h.why(self, asked, all)?;
         if holds {
             return Some(Ok(t));
         }
-        if self.eval.plain || self.eval.demand.answers_open(lit.rel) {
-            return None;
+        let called = self.eval.demand.answers_open(lit.rel);
+        if called {
+            // a relation answered on demand holds what its call unfolds to, which no row keeps
+            if let Some(t) = h.why_called(self, lit, all, 0) {
+                return Some(Ok(t));
+            }
+            // and a call that read what a hole left unknown is a shrug, each unknown it read with its path
+            let (_, w) = h.whynot(self, asked, &WhynotBounds::default())?;
+            let mut lines = w.lines();
+            if let Some(k) = lines.next().and_then(|l| l.strip_prefix("whynot ")).filter(|l| l.ends_with(": no answer, a shrug")) {
+                let read: Vec<&str> = lines.take_while(|l| !l.starts_with("  rule ")).collect();
+                return Some(Err(std::iter::once(k).chain(read).collect::<Vec<_>>().join("\n")));
+            }
         }
-        Some(if t.contains(" does not hold; try: whynot ") { Err(t) } else { Ok(t) })
+        if !t.contains(" does not hold; try: whynot ") {
+            return Some(Ok(t));
+        }
+        // the plain explainer's refusal names the question as it was asked
+        if self.eval.plain || called {
+            let k = t.split(" does not hold; try: whynot ").next().unwrap_or_default();
+            return Some(Err(format!("{k} does not hold; try: whynot {query}")));
+        }
+        Some(Err(t))
     }
 
     /// `why`, with every member of every aggregate cell it passes through,
@@ -2333,4 +2382,18 @@ fn joins(q: &str) -> bool {
         }
     }
     false
+}
+
+/// A question with the comment after it cut off, as the parser reads it.
+fn without_comment(q: &str) -> &str {
+    let mut quoted = false;
+    let b = q.as_bytes();
+    for i in 0..b.len() {
+        match b[i] {
+            b'"' => quoted = !quoted,
+            b'-' if !quoted && b.get(i + 1) == Some(&b'-') => return q[..i].trim_end(),
+            _ => {}
+        }
+    }
+    q
 }

@@ -3149,7 +3149,7 @@ pub fn widened_lines(prog: &Program, target: val::Val, pad: &str) -> String {
 
 /// The single-step whynot a why inlines under a negation that held, walked over the rows, its variables numbered on
 /// from the engine's.
-fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Vec<Set>]) -> Option<String> {
+pub(crate) fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Vec<Set>]) -> Option<String> {
     let lit = e.parse_lit(key).ok()?;
     let b = crate::engine::WhynotBounds { max_depth: 1, max_nodes: 64, all: true };
     let mut counter = e.rename_counter;
