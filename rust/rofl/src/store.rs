@@ -349,8 +349,7 @@ impl Cells {
     }
 }
 
-/// A tree row as a firing cites it: by its key in the store that wrote the firing, for a unit's keys are not its
-/// readers' (`engine/levels.rs`).
+/// A tree row as a firing cites it: by its key in the store that wrote the firing.
 type VKey = (usize, Sym);
 
 fn vkey(src: &Store, k: Sym) -> VKey {
@@ -1688,9 +1687,6 @@ pub struct Store {
     /// strings per firing on the JS side.
     wit_head: Col<u32>,
     /// The head of the chain of firings this store holds for a fact of a stretch it reads.
-    /// in the reader of a world by levels asked `why`: the rules a file settles alone, whose firings are not
-    /// shown, so that what they conclude is a lemma as in the world whole
-    pub lemma_cut: Option<Rc<FxSet<Sym>>>,
     far_heads: FxMap<FactId, u32>,
     wits: Col<WitNode>,
     /// How each rule's negations are said again from its premises, set by the engine with its rules.

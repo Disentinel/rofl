@@ -599,7 +599,7 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
 /// of its own inside the one being loaded, and handed back holding what it derives.
 pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
-    // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
+    // (the world is held, so that a session's why and whynot are mesh's)
     let hold = true;
     // a world of its own keeps its workers' state, and takes a change on from the state kept before by delta (one
     // mesh declines so is the caller's to evaluate whole)

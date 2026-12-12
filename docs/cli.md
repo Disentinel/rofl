@@ -264,9 +264,6 @@ stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fa
 vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
 for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
 
-(The pages core sealed its indexes into layers at the wall, 2026-11-29; it was deleted in 2.0 with the engine
-before mesh.)
-
 **No row wall by default; the memory is the wall.** A world holds as many rows
 as the memory this process may use holds (above): `--space N` sets a wall of N
 rows only where a caller asks for one, a check harness whose world's meaning is
@@ -1197,7 +1194,6 @@ rules whose own cone pulls most into the lower stage (a rule of the upper model 
 cone down with it, and the cut comes late: read the raw tree through a lemma instead, as `in_place[flow]` does).
 
 Every verb stages the world in place: the lower stage over every file, then `[B]` dropped.
-`own[fixpointplan](Rel, I)`, which widened the per-file worlds of the levels path, is no longer read (2026-11-27).
 
 `why` stops at a lemma: `mark[value](n…,class) [lemma roles/types.ts:6]`, the site read off the plan's
 `site[fixpointplan](Rel, Book)` (`at[tree](N, File, Line)` for the JS model: the first fact whose first argument is
@@ -1213,17 +1209,11 @@ stage is the plan's mark.
 
 ## A corpus larger than one heap
 
-**One path: the whole world, on pages** (2026-11-27). `rofl ask`, `rofl why`, `rofl whynot`, `excise` and
-`rofl load` evaluate every corpus whole, on one heap. The levels, units and nodes of the earlier design are gone
-(`engine/levels.rs`, `store/wire.rs`, and the knobs `ROFL_VOLUMES`, `ROFL_FAN`, `ROFL_LEAF`, `ROFL_HELD`,
-`ROFL_FAR`). A pass whose rules read and conclude plain relations is evaluated by the pages core
-(`engine/pages.rs`): each fact is filed under every key a premise asks it by, the components of relations settle
-lowest first, each by its news, and a rule's partial instance meets only the facts under its own key. A pass the
-pages core does not take (ticks, lattices, thresholds, demand, aliases, a world that reads provenance) is evaluated
-by the rounds, with the same answers. A step or disk wall that falls in a pages pass goes on from there when
-resumed: the facts it made stand, and the pass fires again over them. The sources are mapped, not read onto the
-heap. Past the memory this process may use, mesh spills to disk and goes on (above); the owner's design (2026-10-25: a file a volume, cooled to disk) is
-built so far as the whole world spilled, not a volume a file.
+**One path: the whole world, on mesh.** `rofl ask`, `rofl why`, `rofl whynot`, `excise` and `rofl load` evaluate
+every corpus whole, on mesh's workers (and on several engines with `ROFL_NODE`, below). The sources are mapped, not
+read onto the heap. Past the memory this process may use, mesh spills to disk and goes on (above); the owner's
+design (2026-10-25: a file a volume, cooled to disk) is built so far as the whole world spilled, not a volume a
+file.
 What crosses files is no book (owner, 2026-11-07, f_surface_is_replaced_by_lemmas_by_keys). The harnesses that
 drive the other parts, each over `rofl serve`:
 

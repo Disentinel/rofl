@@ -23,7 +23,7 @@
 //!     after the wall to say so;
 //!   * a file that names a world below it (`-- below: <path>`) is evaluated
 //!     over what that world concludes, fed as `rofl load --below` feeds it.
-// (the registry check is the old evaluator's; without it its helpers stand unused)
+
 #![allow(dead_code, unused_imports)]
 use rofl::engine::Mode;
 use rofl::session::Session;

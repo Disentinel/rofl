@@ -173,8 +173,8 @@ any answer whose last argument a premise relates to something) prints first
 the steps the value took, origin first, one line each: the file and line, the
 code, and what the step is (the literal, reads `x`, the parameter `p`,
 argument 0 of `f()`, exported, imported from a file); a line whose file is
-not the one above it begins `across files:`. A step through a [surface]
-relation (`sx_*`) is written as the hop it stands for. Under the steps is the
+not the one above it begins `across files:`. A step through a relation
+of what a file offers (`sx_*`, js-surface.rofl) is written as the hop it stands for. Under the steps is the
 proof, with node ids written as the code and its place, and the premises that
 hold because nothing says otherwise (`not ... (nothing says so)`) counted on
 one line per step, `+ N side conditions hold`, and a last line says

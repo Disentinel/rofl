@@ -1849,7 +1849,6 @@ impl Session {
         if let Some(t) = self.held_why(&lit, query, true) {
             return t;
         }
-        self.eval.store.lemma_cut = None;
         let text = self.eval.why_text_with(&lit, &WhyOpts { members: usize::MAX, query: String::new() }, Some(query))?;
         Ok(text)
     }
