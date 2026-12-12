@@ -1,11 +1,11 @@
-//! AN ADAPTER'S BOOK ON ROFLENOX (src/roflenox.rs): an identity signs its documents and a chain of batches as a
-//! Roflenox node does, and the book read from them is the clauses its last assertions keep. A batch changed after it
+//! AN ADAPTER'S BOOK ON AN ENOX NODE (src/enox.rs): an identity signs its documents and a chain of batches as a
+//! Enox node does, and the book read from them is the clauses its last assertions keep. A batch changed after it
 //! was signed, signed by another key, out of its chain, or an identity whose first document is not the one met first
 //! refuses the book.
-//! Planted: `roflenox_unsigned` takes every signature as good, and a batch signed by a stranger is read.
+//! Planted: `enox_unsigned` takes every signature as good, and a batch signed by a stranger is read.
 #![cfg(feature = "net")]
 use ring::signature::{Ed25519KeyPair, KeyPair};
-use rofl::roflenox::{book_text, canonical, check, Checked};
+use rofl::enox::{book_text, canonical, check, Checked};
 use serde_json::{json, Value};
 
 fn b64(bytes: &[u8]) -> String {
@@ -47,7 +47,7 @@ fn identity(name: &str, s: &Signer) -> Vec<Value> {
     let doc = json!({"identity": name, "seq": 0, "prev": null, "issued_at": "2026-10-01T00:00:00.000Z",
         "keys": [{"key_id": s.id, "alg": "Ed25519", "public_key": s.public, "valid_from": "2026-10-01T00:00:00.000Z"}],
         "recovery": {"key_id": r.id, "public_key": r.public}, "enc": {"public_key": "x"}});
-    vec![json!({"key_id": s.id, "sig": sign(s, "roflenox-identity-v1\n", &doc), "doc": doc})]
+    vec![json!({"key_id": s.id, "sig": sign(s, "enox-identity-v1\n", &doc), "doc": doc})]
 }
 
 /// A chain of batches, each a list of (book, clause, confidence), signed by `s` as `name`.
@@ -61,7 +61,7 @@ fn chain(name: &str, s: &Signer, batches: &[&[(&str, &str, f64)]]) -> Vec<Value>
         let unsigned = json!({"identity": name, "key_id": s.id, "prev": prev, "claimed_at": format!("2026-10-02T00:00:0{i}.000Z"),
             "count": facts.len(), "digest": sha(&[&salt, jsonl.as_bytes()])});
         let mut m = unsigned.clone();
-        m["sig"] = json!(sign(s, "roflenox-batch-v1\n", &unsigned));
+        m["sig"] = json!(sign(s, "enox-batch-v1\n", &unsigned));
         prev = m["digest"].clone();
         json!({"manifest": m, "jsonl": jsonl, "salt": b64(&salt)})
     }).collect()
@@ -84,8 +84,8 @@ fn a_book_is_the_clauses_its_last_assertions_keep() {
     let (docs, batches) = feed();
     let mut seen = Checked::default();
     check(NAME, &docs, &batches, &mut seen).unwrap();
-    let text = book_text("roflenox://node/books.example/deps", "deps", &seen);
-    assert!(text.starts_with("-- roflenox://node/books.example/deps: 3 clauses, every batch checked to "), "{text}");
+    let text = book_text("enox://node/books.example/deps", "deps", &seen);
+    assert!(text.starts_with("-- enox://node/books.example/deps: 3 clauses, every batch checked to "), "{text}");
     let clauses: Vec<&str> = text.lines().skip(1).collect();
     assert_eq!(clauses, ["adapter(deps, exec, \"node deps.cjs\").", "arg(imports_of, 1, file, text).", "capability(imports_of, deps, reads)."]);
 }

@@ -657,7 +657,7 @@ pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
 /// world file.
 pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     let text = read_file(path)?;
-    if !["uses(", "loads(", "scan_root("].iter().any(|w| text.contains(w)) { return Ok(None); }
+    if !["uses(", "loads(", "scan_root(", "packages("].iter().any(|w| text.contains(w)) { return Ok(None); }
     let mut h = crate::term::Heap::default();
     let Ok(clauses) = crate::rofl_parse::parse(&mut h, &text) else { return Ok(None) };
     let facts = |rel: &str| -> Vec<Vec<String>> {
@@ -665,8 +665,8 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
             c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
         }).collect()
     };
-    let (uses, loads, roots) = (facts("uses"), facts("loads"), facts("scan_root"));
-    if uses.is_empty() && loads.is_empty() && roots.is_empty() { return Ok(None); }
+    let (uses, loads, roots, packages) = (facts("uses"), facts("loads"), facts("scan_root"), facts("packages"));
+    if uses.is_empty() && loads.is_empty() && roots.is_empty() && packages.is_empty() { return Ok(None); }
     let dir = absolute(path.parent().unwrap_or(Path::new("")));
     let mut out = Vec::new();
     let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
@@ -679,6 +679,7 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         }
     }
     out.extend(loads.iter().map(|l| normal(&dir.join(&l[0]))));
+    for p in &packages { out.extend(package_books(path, &dir, p)?); }
     out.push(absolute(path));
     if !roots.is_empty() {
         let mut req = String::from("-- the scans of a world file, written by the engine\n");
@@ -695,6 +696,44 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         out.push(at);
     }
     Ok(Some(out))
+}
+
+/// `packages(npm, "package-lock.json", "enox://HOST/IDENTITY")`: the book of each package and version the lockfile
+/// holds, read from the node (npm/debug/4.4.3 of Disentinel/rofl-packages is the book npm.debug.4.4.3), and a file of
+/// `pkg_in_lock(npm, Name, Version)` facts, so a package the node holds no book of is said, not silently unknown.
+fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>, String> {
+    let [eco, lock, node] = p else { return Err(format!("{}: packages(Ecosystem, Lockfile, \"enox://HOST/IDENTITY\")", world.display())) };
+    if eco != "npm" { return Err(format!("{}: packages({eco}, ..): only npm lockfiles are read", world.display())); }
+    let lock = normal(&dir.join(lock));
+    let v: serde_json::Value = serde_json::from_str(&read_file(&lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    let mut held = std::collections::BTreeSet::new();
+    if let Some(pk) = v["packages"].as_object() {
+        for (k, e) in pk {
+            let Some(name) = k.rsplit_once("node_modules/").map(|(_, n)| n) else { continue };
+            if let Some(ver) = e["version"].as_str().filter(|_| e["link"].as_bool() != Some(true)) { held.insert((name.to_string(), ver.to_string())); }
+        }
+    } else {
+        fn walk(d: &serde_json::Value, held: &mut std::collections::BTreeSet<(String, String)>) {
+            for (n, e) in d.as_object().into_iter().flatten() {
+                if let Some(ver) = e["version"].as_str() { held.insert((n.clone(), ver.to_string())); }
+                walk(&e["dependencies"], held);
+            }
+        }
+        walk(&v["dependencies"], &mut held);
+    }
+    let parts: Vec<&str> = node.strip_prefix("enox://").unwrap_or("").split('/').collect();
+    let [host, identity] = parts[..] else { return Err(format!("{}: packages(.., .., {node:?}): the node is enox://HOST/IDENTITY", world.display())) };
+    let names: Vec<String> = held.iter().map(|(n, ver)| format!("npm.{}.{ver}", n.replace('/', "."))).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (mut files, note) = crate::enox::books(host, identity, &refs)?;
+    if let Some(n) = note { eprintln!("{n}"); }
+    let mut facts = format!("-- the packages {} holds, written by the engine\n", lock.display());
+    for (n, ver) in &held { facts += &format!("pkg_in_lock(npm, {n:?}, {ver:?}).\n"); }
+    let at = cache_home().join("rofl/worlds").join(format!("{}.lock.rofl", crate::store::fnv64(&format!("{}", lock.display()))));
+    std::fs::create_dir_all(at.parent().unwrap_or(Path::new("."))).map_err(|e| format!("{}: {e}", at.display()))?;
+    if std::fs::read_to_string(&at).ok().as_deref() != Some(facts.as_str()) { std::fs::write(&at, &facts).map_err(|e| format!("{}: {e}", at.display()))?; }
+    files.push(at);
+    Ok(files)
 }
 
 fn cache_home() -> PathBuf {

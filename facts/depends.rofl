@@ -1977,7 +1977,7 @@ artifact[dep]("rust/rofl/src/ring1_tables.rs", rs).
 artifact[dep]("rust/rofl/src/ring1_tok.rs", rs).
 artifact[dep]("rust/rofl/src/rofl_lex.rs", rs).
 artifact[dep]("rust/rofl/src/rofl_parse.rs", rs).
-artifact[dep]("rust/rofl/src/roflenox.rs", rs).
+artifact[dep]("rust/rofl/src/enox.rs", rs).
 artifact[dep]("rust/rofl/src/seed.rs", rs).
 artifact[dep]("rust/rofl/src/session.rs", rs).
 artifact[dep]("rust/rofl/src/shrug.rs", rs).
@@ -2047,7 +2047,7 @@ artifact[dep]("rust/rofl/tests/resume.rs", rs).
 artifact[dep]("rust/rofl/tests/retract_refuse.rs", rs).
 artifact[dep]("rust/rofl/tests/retract_set.rs", rs).
 artifact[dep]("rust/rofl/tests/ring1_agg.rs", rs).
-artifact[dep]("rust/rofl/tests/roflenox.rs", rs).
+artifact[dep]("rust/rofl/tests/enox_book.rs", rs).
 artifact[dep]("rust/rofl/tests/rule_edit.rs", rs).
 artifact[dep]("rust/rofl/tests/scan.rs", rs).
 artifact[dep]("rust/rofl/tests/served.rs", rs).
@@ -2915,7 +2915,7 @@ edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/openapi.rs", 
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/program.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/reflect.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/rofl_parse.rs", doc_ref).
-edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/roflenox.rs", doc_ref).
+edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/enox.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/seed.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/session.rs", doc_ref).
 edge[dep]("examples/checks/agg-breaks-census.rofl", "rust/rofl/src/store.rs", doc_ref).
@@ -3757,7 +3757,7 @@ edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/program.rs", doc
 edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/reflect.rs", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/rofl_lex.rs", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/rofl_parse.rs", doc_ref).
-edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/roflenox.rs", doc_ref).
+edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/enox.rs", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/seed.rs", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/session.rs", doc_ref).
 edge[dep]("examples/notebook/ledger_facts.rofl", "rust/rofl/src/shrug.rs", doc_ref).
@@ -6074,7 +6074,7 @@ edge[dep]("facts/findings.rofl", "rust/rofl/src/program.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/reflect.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/rofl_lex.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/rofl_parse.rs", ledger_ref).
-edge[dep]("facts/findings.rofl", "rust/rofl/src/roflenox.rs", ledger_ref).
+edge[dep]("facts/findings.rofl", "rust/rofl/src/enox.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/seed.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/session.rs", ledger_ref).
 edge[dep]("facts/findings.rofl", "rust/rofl/src/shrug.rs", ledger_ref).
@@ -6390,7 +6390,7 @@ edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/resume.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/retract_refuse.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/retract_set.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/ring1_agg.rs", doc_ref).
-edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/roflenox.rs", doc_ref).
+edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/enox_book.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/rule_edit.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/scan.rs", doc_ref).
 edge[dep]("facts/spec-census.rofl", "rust/rofl/tests/served.rs", doc_ref).

@@ -115,6 +115,9 @@ learned(k_lang_ready_moves_with_a_language_not_with_depth, t_builtins_aim).
 -- #390: vs_all now reads past the wall and runs layers, but no larger world finished: still 4x (vs_platform, 12-06)
 result(t_spill, m_spill_x, 4, 4).
 learned(f_the_memory_budget_did_not_count_swap, t_spill).
+-- #396 (6d766197): the OSS files 1 -> 5 and the written-off words 27 -> 0, as forecast
+runs(pr_396, t_oss_files).   result(t_oss_files, m_oss_files, 1, 5).
+runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
 
@@ -142,10 +145,12 @@ measure(m_lang_ready, stdlib, "of the most used languages at the release date (a
 observed(m_lang_ready, 1, 20261211, "@js: ES builtins and node globals typed (PR #386 open); @rust and the 20 of @graph without an LTS runtime table or an oracle").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
+observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
+bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
 -- owner, 2026-12-11 15:15: «10 языков, топ 100 пакетов каждого»; the ontologies are to stand on a classifier
 decided(d_stdlib_targets, vadim, 20261211, "10 languages, the top 100 packages of each").
