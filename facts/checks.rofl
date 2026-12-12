@@ -5157,3 +5157,7 @@ check_opt("graph_effects", one_engine, rust).
 check_world("delta_declines").
 check_file("delta_declines", "models/engine/delta-declines.rofl").
 check_file("delta_declines", "models/engine/found-2026-12-08/delta-sweep.rofl").
+
+-- the terrain's lattices over a 41 839-fact grid took the TypeScript engine past the CI cap (models/process/ci/cost.rofl,
+-- ts_heavy; red on main since 2026-12-11): the reference is not asked to run worlds large enough to be slow
+check_opt("visual_terrain-island", one_engine, rust).
