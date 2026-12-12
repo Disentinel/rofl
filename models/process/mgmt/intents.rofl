@@ -82,6 +82,7 @@ measure(m_non_rofl_loc, less, "lines of code in the repository that are not ROFL
 measure(m_vadim_answers, explore, "questions of Vadim's work answered by ROFL in a week").
 measure(m_npm_day, explore, "downloads of @grafema/rofl a day, release days left out").
 observed(m_npm_day, 5, 20261210, npm).
+bar(m_npm_day, 21, 20261212).
 measure(m_fkts_latest, teams, "FKTS runs on the latest release of ROFL (0/1)").                target(m_fkts_latest, at_least, 1).
 observed(m_fkts_latest, 0, 20261211, "enox spec/enox-rofl pins @grafema/rofl 1.8.1; the latest release is 1.9.0").
 measure(m_contradicting, lean, "files that speak of a deleted mechanism as current").        target(m_contradicting, at_most, 0).
