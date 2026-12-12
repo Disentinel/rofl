@@ -55,8 +55,6 @@ unplaced_call(F, C) :- nearest_fn[code](F, C), unresolved_call[code](C, _), not 
                        not host_member_call(C).
 -- `xs.push(x)` on a value the model knows is the language's (an array, a Map): the host's member, not the package's push
 host_member_call(C) :- host_call_on[flow](C, _, _, _).
--- ...and a method of what an operator gives (`(line + 1).toString()`): always a primitive, never the package's object
-host_member_call(C) :- callee[value](C, F), member[value](F, X, _), binary[value](X, _, _, _).
 reach_unplaced(F, C) :- unplaced_call(F, C).
 reach_unplaced(F, C) :- calls[code](F, G), reach_unplaced(G, C).
 pkg_unplaced(K, C) :- pkg_fn(K, F), reach_unplaced(F, C), not pkg_has(K).
