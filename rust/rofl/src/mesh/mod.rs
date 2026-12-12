@@ -14,7 +14,7 @@ pub use live::facts_alone;
 pub mod held;
 mod plan;
 mod resume;
-mod checkpoint;
+pub mod checkpoint;
 mod prof;
 mod shrug;
 mod spill;

@@ -114,6 +114,21 @@ fn run(args: Vec<String>) {
         }
         "explain" => explain::main(args),
         "mesh" => rofl::mesh::main(args),
+        "checkpoint" if args.len() > 1 && args[0] == "drop" => {
+            let mut refused = false;
+            for f in &args[1..] {
+                match rofl::mesh::checkpoint::take_out(f) {
+                    Ok(n) => eprintln!("{f}: taken out, {:.1} MB freed", n as f64 / 1e6),
+                    Err(e) => {
+                        eprintln!("rofl checkpoint drop: {e}");
+                        refused = true;
+                    }
+                }
+            }
+            if refused {
+                std::process::exit(load::FILE_REFUSED);
+            }
+        }
         "serve" => serve::main(args),
         "render" => render::main(args),
         "nb" => nb::main(args),
