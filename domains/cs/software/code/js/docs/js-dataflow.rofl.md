@@ -3807,7 +3807,8 @@ In the flow:
 `key_param`(N, kx(P)) if all of:
   - [`computed_key`](#computed_key)(N, P);
   - unless [`literal`](#literal)(P, something);
-  - unless [`key_by_param`](#key_by_param)(N, P, something).
+  - unless [`key_by_param`](#key_by_param)(N, P, something);
+  - unless [`symbol_key`](#symbol_key)(P, something).
 
 <a id="keylit"></a>`keylit`(KV, K) if [`key_by_param`](#key_by_param)(something, something, KV) and [`input_lit`](#input_lit)(KV, K).
 
@@ -4417,6 +4418,25 @@ N selects Key either:
 4. if [`lit_of`](#lit_of)(P, float(Key) or bigint(Key)) and [`computed_key`](#computed_key)(N, P);
 5. if a node P [is the well known symbol](#symbol_ref) Key and [`computed_key`](#computed_key)(N, P).
 
+> a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
+> same value wherever it flows and no other key
+
+In the code:
+
+<a id="own_symbol"></a>`own_symbol`(S) if all of:
+  - [`call`](#call)(S);
+  - [`callee`](#callee)(S, G);
+  - a node G [refers to the free](#free_global) "Symbol" in some file.
+
+<a id="symbol_key"></a>`symbol_key`(P, S) if all of:
+  - a node P [sees](#sees_binder) D;
+  - [`assign`](#assign)(D, something, S);
+  - [`own_symbol`](#own_symbol)(S).
+
+In the flow:
+
+N selects S if [`computed_key`](#computed_key)(N, P) and [`symbol_key`](#symbol_key)(P, S).
+
 > WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
 > shows every key it is made with. Read at a key it was not made with and
 > `Object.prototype` lacks, through whatever reaches it (a `const`, an alias, a
@@ -4826,12 +4846,21 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 
 In the code:
 
-<a id="this_read"></a>`this_read`(N, M, Key) if all of:
-  - a node M [hosts](#this_host) T;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, T);
-  - [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
-  - [`method_fn`](#method_fn)(M);
-  - unless [`static`](#static)(M).
+<a id="this_read"></a>`this_read`(N, M, Key) either:
+
+1. if all of:
+   - a node M [hosts](#this_host) T;
+   - [`object_of`](js-structure.rofl.md#object_of)(N, T);
+   - [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
+   - [`method_fn`](#method_fn)(M);
+   - unless [`static`](#static)(M);
+2. if all of:
+   - a node M [hosts](#this_host) T;
+   - [`object_of`](js-structure.rofl.md#object_of)(N, T);
+   - [`computed_key`](#computed_key)(N, P);
+   - [`symbol_key`](#symbol_key)(P, Key);
+   - [`method_fn`](#method_fn)(M);
+   - unless [`static`](#static)(M).
 
 <a id="this_reads"></a>`this_reads`(N) if [`this_read`](#this_read)(N, something, something).
 
