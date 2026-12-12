@@ -571,7 +571,7 @@ asserts something about a relation's WHOLE extension, so a relation that is
 negated anywhere cannot be answered from a part of the corpus.
 
 - `rust/rofl/` — the engine. `session.rs` is the surface `docs/port-surface.md`
-  designs, gated by rust/rofl/tests/session.rs (deleted with the old evaluator, 2.0). What that gate found on its
+  designs. What its gate found on its
   first run is why it exists: the design says "`ask(query)`" without ever
   writing a query down, and the first implementation invented `rel@book(args)`
   for a language whose book is `rel[book](args)` and whose `@` is the TENSE.
