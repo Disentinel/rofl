@@ -101,6 +101,8 @@ fn an_ask_with_many_answers_is_linear() {
     }
     src.push_str("t_o(X, Y) :- t_s(X).\nt_p(X, Y) :- t_o(X, Y).\nt_k(X) :- t_s(X), X < 3, t_p(X, 7).\n");
     let mut s = small(200_000_000, &src);
+    // (the ask walks mesh's rows: the clock starts once no other test's run holds them)
+    let _one = rofl::mesh::alone();
     let t = std::time::Instant::now();
     let a = s.ask("t_p(X, Y)").unwrap();
     let secs = t.elapsed().as_secs_f64();
