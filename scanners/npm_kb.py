@@ -119,6 +119,13 @@ def entry(dest):
                 return p
     return None
 
+def subpaths(dest):
+    """node's subpath imports (`#name` in package.json `imports`), each to the file it means"""
+    for k, v in (json.load(open(os.path.join(dest, 'package.json'))).get('imports') or {}).items():
+        t = pick(v)
+        if k.startswith('#') and '*' not in k and t and os.path.isfile(os.path.join(dest, t)):
+            yield k, os.path.normpath(t[2:] if t.startswith('./') else t)
+
 def ask(query, files, cache):
     # a cache of its own per package: the first question evaluates, the rest are answered from the kept world
     r = subprocess.run(['rofl', 'ask', '--json', query, '@js', DERIVE] + files, capture_output=True, text=True,
@@ -158,7 +165,7 @@ def derive(kb, work, names):
             code = os.path.join(work, name.replace('/', '__') + '.code.rofl')
             ent = os.path.join(work, name.replace('/', '__') + '.entry.rofl')
             subprocess.run(['node', '--experimental-strip-types', SCAN, dest, '--out', code], capture_output=True, timeout=300)
-            open(ent, 'w').write(f'pkg_entry({q(e)}).\n')
+            open(ent, 'w').write(f'pkg_entry({q(e)}).\n' + ''.join(f'pkg_subpath({q(k)}, {q(t)}).\n' for k, t in subpaths(dest)))
             try:
                 for k, query in (('effect', 'pkg_effect(K, E)'), ('none', 'pkg_none(K)'), ('open', 'pkg_open(K, R, P)'),
                                  ('unplaced', 'pkg_unplaced_at(K, F, L)'), ('load', 'pkg_load(E)')):
