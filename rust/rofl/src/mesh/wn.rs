@@ -39,6 +39,24 @@ pub struct Rows<'a> {
 
 impl<'a> Rows<'a> {
     /// Whether a literal, `args` its places bound, may read a tuple a hole left unknown, in any book its own may be.
+    /// The ground literal's subsumption cell is in conflict: the cell's mark, the relation and the key.
+    fn conflict(&self, l: &Lit) -> Option<(Val, usize, Vec<Val>)> {
+        if !self.open {
+            return None;
+        }
+        let h = &self.e.h;
+        let sub = self.e.lat.algebra(l.rel).sub.as_ref()?;
+        let persp = l.persp.as_atom()?;
+        let full = format!("{}[{}]", h.name(l.rel), h.name(persp));
+        let rel = *self.rels.get(&full)?;
+        if l.args.len() < sub.keylen || !l.args[..sub.keylen].iter().all(|a| h.is_ground(*a)) {
+            return None;
+        }
+        let key: Vec<Val> = l.args[..sub.keylen].iter().map(|a| val_of(h, *a)).collect();
+        let m = crate::mesh::eval::lattice_term(&full, &key);
+        self.prog.conflicts.lock().unwrap().contains_key(&m).then_some((m, rel, key))
+    }
+
     fn unknown_reads(&self, l: &Lit, args: &[Option<Val>]) -> bool {
         let h = &self.e.h;
         let name = h.name(l.rel);
@@ -451,10 +469,12 @@ impl Facts for Rows<'_> {
     }
 
     fn special(&mut self, l: &Lit) -> Option<Beyond> {
-        let h = &self.e.h;
-        if self.open {
+        // (a world with conflicts is said only of a cell in conflict: its hole and the values its dominance is no
+        // order over)
+        if self.open && self.conflict(l).is_none() {
             return Some(Beyond("a world with conflicts".into()));
         }
+        let h = &self.e.h;
         let name = h.name(l.rel).to_string();
         if self.shrugs.iter().any(|(r, t)| *r == name && t.is_none()) {
             return Some(Beyond("a shrug of a whole relation".into()));
@@ -467,6 +487,17 @@ impl Facts for Rows<'_> {
     }
 
     fn lattice_hole(&mut self, l: &Lit) -> Option<Vec<String>> {
+        if let Some((m, rel, key)) = self.conflict(l) {
+            let why = self.hole_reason(m)?;
+            let mut lines = vec![format!("  {} has no value: hole({why}) [subsumption]", self.unknown_shown(&(false, rel, key.clone())))];
+            let mut ps: Vec<String> = self.prog.conflicts.lock().unwrap().get(&m).into_iter().flatten().map(|p| crate::mesh::why::pretty(*p)).collect();
+            if !ps.is_empty() {
+                ps.sort();
+                lines.push(format!("  its dominance is no order over {}", ps.join(", ")));
+            }
+            crate::brk!("lattice_whynot_no_path" => (); lines.extend(self.path((true, rel, key))));
+            return Some(lines);
+        }
         let h = &self.e.h;
         let persp = l.persp.as_atom()?;
         let full = format!("{}[{}]", h.name(l.rel), h.name(persp));
