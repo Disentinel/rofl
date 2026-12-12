@@ -4,9 +4,14 @@ observed(m_outside_issues, 0, 20261212, "gh").
 observed(m_npm_day, 21, 20261212, "npm").
 observed(m_watchers, 0, 20261212, "gh").
 observed(m_forks, 0, 20261212, "gh").
-observed(m_clean_install, 1, 20261212, "ci.yml run 49023969935, job node, step npm packages: success").
+observed(m_clean_install, 1, 20261212, "ci.yml run 49034522322, job node, step npm packages: success").
 observed(m_docs_contradict, 0, 20261212, "scanners/tree_says.py + models/process/mgmt/tree.rofl: a written-off word in guide/ or docs/").
 observed(m_docs_live, 6, 20261212, "guide/*.md: 6 of 9 chapters with output hold no output outside a scripts/guide.ts block").
 observed(m_ci_waste_min, 746, 20261211, "models/process/ci/cost.rofl over scanners/gh_runs.py --day 2026-12-11 (runs read by scanners/gh_runs.py from Disentinel/rofl, created 2026-12-11 UTC: 452 runs, the jobs of 220; 23 requests landed): runner minutes by kind: attempt 153, cancelled 564, no_job 0, startup_failure 0, train_landed_nothing 28").
 observed(m_ci_red_noise, 89, 20261211, "models/process/ci/cost.rofl over scanners/gh_runs.py --day 2026-12-11: red runs with no failed job").
 observed(m_pr_to_main_min, 49, 20261211, "models/process/ci/cost.rofl over scanners/gh_runs.py --day 2026-12-11: lower median, queue label to landing").
+observed(m_repeat_ms, 35, 20261212, "the second `rofl ask oracle_score` over the 31 files of world python_oracle, kept world, wall ms (a small world, not the reference)").
+observed(m_edit_overhead_ms, 57, 20261212, "median of 3 `rofl ask` after a comment appended to examples/python/oracle/expected.rofl, wall ms, world python_oracle (the first edit, 1465 ms, starts the live world)").
+observed(m_eval_pass, 93, 20261212, "oracle_score of python_oracle 18 pass, 3 unknown, 0 wrong of 21, rust_oracle 21 pass, 0 unknown, 0 wrong of 21").
+observed(m_eval_cover, 67, 20261212, "2 of 3 stdlib libraries hold an oracle.rofl: python, rust/std").
+observed(m_threads_no_gap, 0, 20261212, "on_no_gap of domains/econ/mgmt/mgmt.rofl over models/process/mgmt/intents.rofl and 50 landed pull requests of git log: none").
