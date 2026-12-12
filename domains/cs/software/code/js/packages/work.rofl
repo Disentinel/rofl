@@ -31,7 +31,9 @@ stdlib_next(R, Key, N) :- stdlib_key(R, Key), N is count(P, K : pkg_open(npm, P,
 blocker_kind(Kind, N) :- kind(Kind), N is count(P, K : blocker(P, K, Kind, _)).
 kind(package). kind(stdlib). kind(model). kind(other). kind(wall).
 rederive(P) :- blocker(P, _, package, Q), derived(Q), not pkg_derived_with_name(P, Q).
-pkg_derived_with_name(P, Q) :- pkg_derived_with(npm, P, _, F), Q2 is str_pre(F, "/"), Q2 = Q.
+-- the rows P was derived with name Q's version by path, "Q/V/effects.rofl" (a scoped Q holds a slash of its own)
+pkg_derived_with_name(P, Q) :- blocker(P, _, package, Q), pkg_derived(npm, Q, V, _, _, _, _), pkg_derived_with(npm, P, _, F),
+                               A is concat(Q, "/"), B is concat(A, V), F2 is concat(B, "/effects.rofl"), F = F2.
 
 kb_package(P) :- top_package(npm, _, P, _, _), pkg_derived(npm, P, _, _, _, _, _), osv_checked(npm, P, _, _, _).
 kb_count(N) :- N is count(P : kb_package(P)).
@@ -39,3 +41,15 @@ closed_share(P, C, M) :- top_package(npm, _, P, _, _), pkg_derived(npm, P, _, _,
 -- an entry the model read no member of (`__exportStar` of compiled TypeScript, an object built in a loop): a model gap
 blocker(P, "", model, "no export read") :- pkg_derived(npm, P, _, E, 0, _, _), E != "".
 blocker(P, "", wall, W) :- pkg_wall(npm, P, _, W).
+
+-- THE LEVERS, one table for the work loop (npm_kb.py work writes the largest as wake facts the node turns into intents):
+--   lever(Kind, What, N)   doing What of Kind closes or reopens N members; a lever the KB parks (KB/work/parked.rofl,
+--                          `parked(Kind, What, Why)`: the model says unknown there and is right to) is left out
+edb(parked).
+lever(K, W, N)       :- any_lever(K, W, N), not parked(K, W, _).
+any_lever(derive, Q, N)  :- derive_next(Q, N).
+any_lever(stdlib, R, N)  :- stdlib_lever(R, N).
+stdlib_lever(T, N)       :- stdlib_next(R, K, N), A is concat(R, "."), T is concat(A, K).
+any_lever(again, P, N)   :- rederive(P), N is count(K : blocker(P, K, package, _)).
+any_lever(model, W, N)   :- model_at(P, F, W), N is count(K : blocker(P, K, model, F)).
+model_at(P, F, W)        :- blocker(P, _, model, F), F != "no export read", A is concat(P, " "), W is concat(A, F).

@@ -111,9 +111,10 @@ impl Eval {
         out
     }
 
-    /// The names of the views, which no store holds.
+    /// The names of the relations no store holds whole: the views, and those answered on demand at a call.
     pub fn view_names(&self) -> std::collections::HashSet<String> {
-        self.view_rels.iter().map(|r| self.h.name(*r).to_string()).collect()
+        let open = self.demand.by_rel.keys().filter(|r| self.demand.answers_open(**r));
+        self.view_rels.iter().chain(open).map(|r| self.h.name(*r).to_string()).collect()
     }
 
     pub fn is_view(&self, rel: Sym) -> bool {
