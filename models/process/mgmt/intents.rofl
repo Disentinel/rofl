@@ -133,6 +133,8 @@ bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's ol
 bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
 bet(t_lang_2, "the second language of the stdlib: @python, CPython 3.14's modules and builtins from typeshed's stubs, an oracle of 21 functions").  aims_at(t_lang_2, stdlib).  forecast(t_lang_2, m_lang_ready, up).
 runs(pr_420, t_lang_2).
+-- owner, 2026-12-12 19:51: «почему не rust? его хотя бы догфудить можно» — the third language is the one ROFL is written in
+bet(t_lang_3, "the third language of the stdlib: @rust_std, std/core/alloc of Rust 1.100 read from rust-src by ROFL rules, an oracle of 21 functions").  aims_at(t_lang_3, stdlib).  forecast(t_lang_3, m_lang_ready, up).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -152,6 +154,7 @@ settles(d_stdlib, stdlib).
 measure(m_lang_ready, stdlib, "of the most used languages at the release date (a dated public ranking), how many have a library at 1.0 with its LTS runtime's builtins in effect tables, checked against an oracle").
 observed(m_lang_ready, 1, 20261211, "@js: ES builtins and node globals typed (PR #386 open); @rust and the 20 of @graph without an LTS runtime table or an oracle").
 observed(m_lang_ready, 2, 20261212, "@js and @python (Octoverse 2025 #2; CPython 3.14 builtins and 492 stdlib modules from typeshed in effect tables; oracle python_oracle 18 pass, 3 unknown, 0 wrong of 21)").
+observed(m_lang_ready, 3, 20261212, "@js, @python and @rust_std (Rust 1.100, no LTS line: the current stable; core and alloc quiet by derivation, std's 23 552 surface rows from rust-src; oracle rust_oracle 21 pass, 0 unknown, 0 wrong of 21)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
