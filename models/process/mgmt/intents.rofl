@@ -252,6 +252,7 @@ measure(m_ux_hits, useful, "good turns of a talk with the owner run by the table
 observed(m_ux_hits, 65, 20261212, "models/process/ux/talk-1212.rofl: 15 of 23, run without the table").
 forecast(t_ux_model, m_ux_hits, up).
 improve(m_ux_hits, up, 1).
+decided(d_measures_1212, vadim, 20261212, "m_ux_hits and m_ci_red_noise as proposed, ok").  settles(d_measures_1212, m_ux_hits).  settles(d_measures_1212, m_ci_red_noise).
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
