@@ -1,0 +1,259 @@
+-- std-effects.rofl — WHAT A RUST FUNCTION DOES OUTSIDE ITS PROGRAM THROUGH THE STANDARD LIBRARY, in the words every
+-- model of effects writes ([effect]: call_effect, effect_of, effect_open, effect_free, effect_named, api_unknown), read
+-- from @rust's roles and from std's own surface (facts/std-surface.rofl, what std.rofl read from rust-src).
+--
+-- THE ABSTRACTION. core and alloc cannot reach the operating system (they build without it), so every function, method
+-- and macro they define does nothing outside: that is derived, not listed. std's own modules that work on memory alone
+-- (rs_quiet) say the same of what they define. What touches the world is a short table, keyed as a program writes it:
+-- a module's function by the module's public path ("std::fs", "read_to_string"), a type's function or method by the
+-- type's name ("File", "create"), a macro by its name with `!` (Root ""). The io traits give the rest: every method
+-- of Read, Write or BufRead (std_trait_fn) on a File reads or writes the disk, on a TcpStream the network, on the
+-- standard streams the terminal (rs_io). A call none of these says is open, and api_unknown counts it.
+--
+-- A method call is typed from what made its receiver: the type a std function returns (std_ret, through Result,
+-- Option, Box and references), a parameter's or a field's declared type, a local's value, `?`; a method the type does
+-- not have is its holder's (`unwrap`, `ok`) and keeps the type. A receiver of no known type is said by the method's
+-- name: quiet when every std type and trait that has the name defines it in a quiet module, open otherwise.
+
+edb(rs_quiet).   -- rs_quiet(M): a module of std (with what is under it) that works on memory alone
+rs_quiet("std::collections"). rs_quiet("std::sync"). rs_quiet("std::ffi"). rs_quiet("std::hash"). rs_quiet("std::error").
+rs_quiet("std::path"). rs_quiet("std::f32"). rs_quiet("std::f64"). rs_quiet("std::alloc"). rs_quiet("std::panic").
+rs_quiet("std::ascii"). rs_quiet("std::time"). rs_quiet("std::io::cursor"). rs_quiet("std::io::error").
+rs_quiet("std::io::impls"). rs_quiet("std::io::util"). rs_quiet("std::net::ip_addr"). rs_quiet("std::net::socket_addr").
+rs_quiet("std::num"). rs_quiet("std::backtrace"). rs_quiet("std::macros"). rs_quiet("std::prelude"). rs_quiet("std::thread::local").
+
+-- THE TABLE ------------------------------------------------------------------------------------------------------------
+api_effect(rust, "std::fs", "read_to_string", disk_read). api_effect(rust, "std::fs", "read", disk_read).
+api_effect(rust, "std::fs", "read_dir", disk_read).       api_effect(rust, "std::fs", "read_link", disk_meta).
+api_effect(rust, "std::fs", "metadata", disk_meta).       api_effect(rust, "std::fs", "symlink_metadata", disk_meta).
+api_effect(rust, "std::fs", "canonicalize", disk_meta).   api_effect(rust, "std::fs", "exists", disk_meta).
+api_effect(rust, "std::fs", "write", disk_write).         api_effect(rust, "std::fs", "create_dir", disk_write).
+api_effect(rust, "std::fs", "create_dir_all", disk_write). api_effect(rust, "std::fs", "copy", disk_read).
+api_effect(rust, "std::fs", "copy", disk_write).          api_effect(rust, "std::fs", "rename", disk_write).
+api_effect(rust, "std::fs", "hard_link", disk_write).     api_effect(rust, "std::fs", "soft_link", disk_write).
+api_effect(rust, "std::fs", "set_permissions", disk_write).
+api_effect(rust, "std::fs", "remove_file", disk_delete).  api_effect(rust, "std::fs", "remove_dir", disk_delete).
+api_effect(rust, "std::fs", "remove_dir_all", disk_delete).
+api_effect(rust, "File", "open", disk_read).        api_effect(rust, "File", "create", disk_write).
+api_effect(rust, "File", "create_new", disk_write). api_effect(rust, "File", "metadata", disk_meta).
+api_effect(rust, "File", "set_len", disk_write).    api_effect(rust, "File", "sync_all", disk_write).
+api_effect(rust, "File", "sync_data", disk_write).  api_effect(rust, "File", "set_permissions", disk_write).
+api_effect(rust, "File", "set_modified", disk_write). api_effect(rust, "File", "set_times", disk_write).
+api_effect(rust, "DirEntry", "metadata", disk_meta). api_effect(rust, "DirEntry", "file_type", disk_meta).
+api_effect(rust, "ReadDir", "next", disk_read).
+api_effect(rust, "Path", "exists", disk_meta).      api_effect(rust, "Path", "try_exists", disk_meta).
+api_effect(rust, "Path", "is_file", disk_meta).     api_effect(rust, "Path", "is_dir", disk_meta).
+api_effect(rust, "Path", "is_symlink", disk_meta).  api_effect(rust, "Path", "metadata", disk_meta).
+api_effect(rust, "Path", "symlink_metadata", disk_meta). api_effect(rust, "Path", "canonicalize", disk_meta).
+api_effect(rust, "Path", "read_link", disk_meta).   api_effect(rust, "Path", "read_dir", disk_read).
+api_effect(rust, "std::env", "var", env_read).      api_effect(rust, "std::env", "var_os", env_read).
+api_effect(rust, "std::env", "vars", env_read).     api_effect(rust, "std::env", "vars_os", env_read).
+api_effect(rust, "std::env", "args", env_read).     api_effect(rust, "std::env", "args_os", env_read).
+api_effect(rust, "std::env", "current_dir", env_read). api_effect(rust, "std::env", "current_exe", env_read).
+api_effect(rust, "std::env", "home_dir", env_read). api_effect(rust, "std::env", "temp_dir", env_read).
+api_effect(rust, "std::env", "set_var", env_write). api_effect(rust, "std::env", "remove_var", env_write).
+api_effect(rust, "std::env", "set_current_dir", proc_state).
+api_effect(rust, "std::process", "exit", proc_exit). api_effect(rust, "std::process", "abort", proc_exit).
+api_effect(rust, "std::process", "id", os_info).
+api_effect(rust, "Command", "output", proc_spawn).  api_effect(rust, "Command", "spawn", proc_spawn).
+api_effect(rust, "Command", "status", proc_spawn).  api_effect(rust, "Child", "kill", proc_signal).
+api_effect(rust, "TcpStream", "connect", net_connect). api_effect(rust, "TcpStream", "connect_timeout", net_connect).
+api_effect(rust, "TcpListener", "bind", net_listen). api_effect(rust, "TcpListener", "accept", net_listen).
+api_effect(rust, "TcpListener", "incoming", net_listen). api_effect(rust, "UdpSocket", "bind", net_listen).
+api_effect(rust, "UdpSocket", "send_to", net_request). api_effect(rust, "UdpSocket", "recv_from", net_request).
+api_effect(rust, "UdpSocket", "send", net_request). api_effect(rust, "UdpSocket", "recv", net_request).
+api_effect(rust, "UdpSocket", "connect", net_connect). api_effect(rust, "ToSocketAddrs", "to_socket_addrs", dns).
+api_effect(rust, "std::thread", "spawn", thread_start). api_effect(rust, "std::thread", "scope", thread_start).
+api_effect(rust, "std::thread", "sleep", sleep).    api_effect(rust, "std::thread", "available_parallelism", os_info).
+api_effect(rust, "Builder", "spawn", thread_start). api_effect(rust, "Builder", "spawn_scoped", thread_start).
+api_effect(rust, "Scope", "spawn", thread_start).
+api_effect(rust, "Instant", "now", clock).          api_effect(rust, "Instant", "elapsed", clock).
+api_effect(rust, "SystemTime", "now", clock).       api_effect(rust, "SystemTime", "elapsed", clock).
+api_effect(rust, "Stdin", "read_line", stdin).      api_effect(rust, "Stdin", "lines", stdin).
+api_effect(rust, "", "println!", stdout). api_effect(rust, "", "print!", stdout).
+api_effect(rust, "", "eprintln!", stderr). api_effect(rust, "", "eprint!", stderr). api_effect(rust, "", "dbg!", stderr).
+-- said to do nothing outside: a handle taken, a builder filled, a thread waited for
+api_none(rust, "std::io", "stdin"). api_none(rust, "std::io", "stdout"). api_none(rust, "std::io", "stderr").
+api_none(rust, "Stdin", "lock"). api_none(rust, "Stdout", "lock"). api_none(rust, "Stderr", "lock").
+api_none(rust, "Command", "new"). api_none(rust, "Command", "arg"). api_none(rust, "Command", "args").
+api_none(rust, "Command", "env"). api_none(rust, "Command", "envs"). api_none(rust, "Command", "env_remove").
+api_none(rust, "Command", "env_clear"). api_none(rust, "Command", "current_dir"). api_none(rust, "Command", "stdin").
+api_none(rust, "Command", "stdout"). api_none(rust, "Command", "stderr").
+api_none(rust, "OpenOptions", "new"). api_none(rust, "OpenOptions", "read"). api_none(rust, "OpenOptions", "write").
+api_none(rust, "OpenOptions", "append"). api_none(rust, "OpenOptions", "truncate"). api_none(rust, "OpenOptions", "create").
+api_none(rust, "OpenOptions", "create_new"). api_none(rust, "File", "options").
+api_none(rust, "JoinHandle", "join"). api_none(rust, "JoinHandle", "is_finished"). api_none(rust, "JoinHandle", "thread").
+api_none(rust, "ScopedJoinHandle", "join"). api_none(rust, "std::thread", "current"). api_none(rust, "std::thread", "yield_now").
+api_none(rust, "std::thread", "panicking"). api_none(rust, "Builder", "new"). api_none(rust, "Builder", "name").
+api_none(rust, "Builder", "stack_size"). api_none(rust, "Child", "wait"). api_none(rust, "Child", "wait_with_output").
+api_none(rust, "Child", "id"). api_none(rust, "Output", "status"). api_none(rust, "ExitStatus", "success").
+api_none(rust, "ExitStatus", "code"). api_none(rust, "TcpStream", "peer_addr"). api_none(rust, "TcpStream", "local_addr").
+api_none(rust, "TcpStream", "set_nodelay"). api_none(rust, "TcpStream", "set_read_timeout").
+api_none(rust, "TcpStream", "set_write_timeout"). api_none(rust, "TcpListener", "local_addr").
+api_none(rust, "DirEntry", "path"). api_none(rust, "DirEntry", "file_name").
+-- types of those modules whose methods work on what was already read: the call that made the value did the reading
+edb(rs_quiet_type).
+rs_quiet_type("Args"). rs_quiet_type("ArgsOs"). rs_quiet_type("Vars"). rs_quiet_type("VarsOs").
+rs_quiet_type("SplitPaths"). rs_quiet_type("VarError"). rs_quiet_type("JoinPathsError"). rs_quiet_type("Metadata").
+rs_quiet_type("Permissions"). rs_quiet_type("FileType"). rs_quiet_type("FileTimes"). rs_quiet_type("Output").
+rs_quiet_type("ExitStatus"). rs_quiet_type("ExitCode"). rs_quiet_type("Thread"). rs_quiet_type("ThreadId").
+rs_quiet_type("CommandArgs"). rs_quiet_type("CommandEnvs").
+-- the io traits: what each of their methods does on a value of the type
+edb(rs_io).
+rs_io("File", "Read", disk_read). rs_io("File", "Write", disk_write). rs_io("File", "Seek", disk_meta).
+rs_io("TcpStream", "Read", net_request). rs_io("TcpStream", "Write", net_request).
+rs_io("UnixStream", "Read", net_request). rs_io("UnixStream", "Write", net_request).
+rs_io("Stdin", "Read", stdin). rs_io("StdinLock", "Read", stdin). rs_io("StdinLock", "BufRead", stdin).
+rs_io("Stdout", "Write", stdout). rs_io("StdoutLock", "Write", stdout).
+rs_io("Stderr", "Write", stderr). rs_io("StderrLock", "Write", stderr).
+rs_io("ChildStdout", "Read", proc_spawn). rs_io("ChildStderr", "Read", proc_spawn). rs_io("ChildStdin", "Write", proc_spawn).
+rs_io_trait("Read"). rs_io_trait("Write"). rs_io_trait("BufRead"). rs_io_trait("Seek").
+edb(rs_io_trait).
+
+-- WHAT IS QUIET, from the surface ---------------------------------------------------------------------------------------
+-- the first segments of a module path: "std::io::stdio" is under "std", "std::io" and itself
+rs_mod(M) :- std_fn(M, _).
+rs_mod(M) :- std_type(M, _).
+rs_mod(M) :- std_method(M, _, _).
+rs_mod(M) :- std_macro(M, _).
+rs_mod(M) :- std_trait_fn(M, _, _).
+rs_under(M, P) :- rs_mod(M), P is str_seg(M, "::", 0).
+rs_under(M, P) :- rs_mod(M), N is str_segs(M, "::"), N > 1, A is str_seg(M, "::", 0), B is str_seg(M, "::", 1),
+                  P is concat(A, concat("::", B)).
+rs_under(M, P) :- rs_mod(M), N is str_segs(M, "::"), N > 2, A is str_seg(M, "::", 0), B is str_seg(M, "::", 1),
+                  C is str_seg(M, "::", 2), P is concat(A, concat("::", concat(B, concat("::", C)))).
+rs_under(M, P) :- rs_mod(M), N is str_segs(M, "::"), N > 3, A is str_seg(M, "::", 0), B is str_seg(M, "::", 1),
+                  C is str_seg(M, "::", 2), D is str_seg(M, "::", 3),
+                  P is concat(A, concat("::", concat(B, concat("::", concat(C, concat("::", D)))))).
+quiet_mod(M) :- rs_under(M, "core").
+quiet_mod(M) :- rs_under(M, "alloc").
+quiet_mod(M) :- rs_under(M, Q), rs_quiet(Q).
+-- a type is loud when std defines it in a module that is not quiet; a method is loud where some impl of it is
+loud_type(T) :- std_type(M, T), not quiet_mod(M), not rs_quiet_type(T).
+-- (a quiet type's method written in a loud module is a platform's extension, `OsStrExt::as_bytes`: still quiet)
+quiet_owner(T) :- std_method(M, T, _), quiet_mod(M), not loud_type(T).
+quiet_owner(Tr) :- std_trait_fn(M, Tr, _), quiet_mod(M), not loud_type(Tr).
+loud_method(T, N) :- std_method(M, T, N), not quiet_mod(M), not rs_quiet_type(T), not quiet_owner(T).
+loud_method(Tr, N) :- std_trait_fn(M, Tr, N), not quiet_mod(M).
+rs_has(T, N) :- std_method(_, T, N).
+rs_has(Tr, N) :- std_trait_fn(_, Tr, N).
+rs_has(T, N) :- std_impl(_, T, Tr), std_trait_fn(_, Tr, N).
+-- a module's function: written at its public path or under it ("std::io" stdin is defined in std::io::stdio)
+pub_fn(P, N, M) :- std_fn(M, N), rs_under(M, P).
+loud_fn(P, N) :- pub_fn(P, N, M), not quiet_mod(M).
+quiet_fn(P, N) :- pub_fn(P, N, M), quiet_mod(M), not loud_fn(P, N).
+quiet_macro(N) :- std_macro(M, Name), quiet_mod(M), N is concat(Name, "!").
+-- the type a std function or method gives
+ret_fn(P, N, T) :- pub_fn(P, N, M), std_ret(M, "", N, T).
+ret_m(O, N, T) :- std_ret(_, O, N, T), O != "".
+holder("Result"). holder("Option"). holder("Box"). holder("Rc"). holder("Arc").
+edb(holder).
+
+-- WHERE A CALL GOES ------------------------------------------------------------------------------------------------------
+-- a call of the crate's own (runs), of a constructor the crate or the prelude has, or of a closure, is not the library's
+own_call(C) :- runs[rust](C, _).
+own_call(C) :- callee[value](C, F), denoted[rust](F).
+own_call(C) :- calls[rust](C, _, local).
+prelude_ctor("Some"). prelude_ctor("Ok"). prelude_ctor("Err"). prelude_ctor("None").
+edb(prelude_ctor).
+-- `Root::key(..)` and `module::key(..)`: Root the type its path ends in, or the module path itself
+path_call(C, Q, K) :- callee[value](C, F), member[value](F, P, K), path_text[rust](P, Q), not own_call(C).
+-- `key(..)` after `use std::fs::read_to_string`
+path_call(C, Q, K) :- callee[value](C, F), ref[value](F, K), in_scope[rust](S, F), found[rust](S, K, B), import_leaf[rust](B),
+                      path_text[rust](B, T), not own_call(C), N is str_segs(T, "::"), N > 1, I is N - 1, K2 is str_seg(T, "::", I), K2 = K,
+                      L is str_len(T), KL is str_len(K), H is L - KL - 2, Q is str_sub(T, 0, H).
+last_seg(Q, T) :- path_call(_, Q, _), N is str_segs(Q, "::"), I is N - 1, T is str_seg(Q, "::", I).
+std_owner(T) :- std_type(_, T).
+std_owner(T) :- std_method(_, T, _).
+-- the root a call is read under: the type, else the module
+call_at(C, T, K) :- path_call(C, Q, K), last_seg(Q, T), std_owner(T), not foreign_call(C).
+call_at(C, Q, K) :- path_call(C, Q, K), pub_fn(Q, K, _).
+call_at(C, Q, K) :- path_call(C, Q, K), api_effect(rust, Q, K, _).
+call_at(C, "", N) :- callee[value](C, F), ref[value](F, N), N2 is str_len(N), I is N2 - 1, Bang is str_sub(N, I, 1), Bang = "!", not own_call(C).
+-- a method call `x.name(..)` that the crate does not answer
+mcall(C, Recv, N) :- callee[value](C, M), member[value](M, Recv, N), not path_text[rust](Recv, _), not own_call(C).
+
+-- WHAT TYPE A RECEIVER HAS ----------------------------------------------------------------------------------------------
+-- what a std call gives
+rt(C, T) :- call_at(C, O, K), ret_m(O, K, T).
+rt(C, T) :- call_at(C, Q, K), ret_fn(Q, K, T).
+rt(C, T) :- mcall(C, R, N), rt(R, O), ret_m(O, N, T).
+-- a method the type does not have is its holder's, and keeps the type (`File::open(p).unwrap()`)
+rt(C, T) :- mcall(C, R, N), rt(R, T), not rs_has(T, N).
+-- through `?`, `&`, `*`, a local, a parameter or a field of declared type
+rt(N, T) :- passes[value](N, X), rt(X, T).
+rt(N, T) :- unary[value](N, _, X), rt(X, T).
+rt(N, T) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), rt(V, T).
+rt(N, T) :- ref[value](N, _), denotes[rust](N, B), declared[value](B, Ty), ty_name(Ty, T).
+rt(N, T) :- member[value](N, O, Key), holds[rust](O, D), field_type[rust](D, Key, Ty), ty_name(Ty, T).
+ty_name(Ty, T) :- type_word[rust](Ty, T), std_owner(T).
+ty_name(Ty, "[]") :- mark[type](Ty, array).
+ty_name(Ty, T) :- unary[type](Ty, _, X), ty_name(X, T).
+ty_name(Ty, T) :- callee[type](Ty, H), type_word[rust](H, W), holder(W), nth[tree](Ty, 0, A), type_word[rust](A, T), std_owner(T).
+
+-- WHAT A CALL DOES ------------------------------------------------------------------------------------------------------
+call_effect[effect](C, E) :- call_at(C, R, K), api_effect(rust, R, K, E).
+call_effect[effect](C, E) :- mcall(C, Recv, N), rt(Recv, T), api_effect(rust, T, N, E).
+call_effect[effect](C, E) :- mcall(C, Recv, N), rt(Recv, T), rs_io(T, Tr, E), std_trait_fn(_, Tr, N).
+-- `write!(w, ..)` writes to w: a File, a stream, a socket
+call_effect[effect](C, E) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W), rt(W, T), rs_io(T, "Write", E).
+writes_macro("write!"). writes_macro("writeln!").
+edb(writes_macro).
+-- said: a row, quiet by derivation, a constructor, a holder's method
+said(C) :- call_effect[effect](C, _).
+said(C) :- call_at(C, R, K), api_none(rust, R, K).
+said(C) :- call_at(C, T, K), quiet_owner(T), not loud_method(T, K), not api_effect(rust, T, K, _).
+said(C) :- call_at(C, Q, K), quiet_fn(Q, K), not api_effect(rust, Q, K, _).
+said(C) :- call_at(C, "", N), quiet_macro(N), not writes_macro(N).
+said(C) :- call_at(C, "", N), writes_macro(N), nth[tree](C, 0, W), rt(W, T), not rs_io(T, "Write", _).
+said(C) :- callee[value](C, F), ref[value](F, N), prelude_ctor(N).
+said(C) :- mcall(C, Recv, N), rt(Recv, T), api_none(rust, T, N).
+said(C) :- mcall(C, Recv, N), rt(Recv, T), rs_has(T, N), not loud_method(T, N), not api_effect(rust, T, N, _), not io_said(T, N).
+io_said(T, N) :- rs_io(T, Tr, _), std_trait_fn(_, Tr, N).
+-- a receiver whose type does not answer the name (none known, or a holder's method, or str's on a String), by the
+-- method's name: every std owner of the name defines it quietly. Not on a value a library outside std made.
+typed_has(C) :- mcall(C, Recv, N), rt(Recv, T), rs_has(T, N).
+named_loud(N) :- loud_method(T, N), not api_none(rust, T, N).
+named_loud(N) :- api_effect(rust, _, N, _).
+named(N) :- rs_has(_, N).
+named(N) :- std_macro_fn(M, N), quiet_mod(M).
+said(C) :- mcall(C, Recv, N), not typed_has(C), named(N), not named_loud(N), not foreign(Recv).
+-- A VALUE A LIBRARY OUTSIDE STD MADE: by a call of a path outside std, or a method of such a value, or of a type
+-- declared that neither std nor the crate has
+std_seg("std"). std_seg("core"). std_seg("alloc").
+edb(std_seg).
+std_path(C) :- path_call(C, Q, _), S is str_seg(Q, "::", 0), std_seg(S).
+foreign_call(C) :- path_call(C, Q, _), N is str_segs(Q, "::"), N > 1, S is str_seg(Q, "::", 0), not std_seg(S), not std_path(C).
+foreign(X) :- foreign_call(X).
+foreign(X) :- mcall(X, R, _), foreign(R).
+foreign(N) :- passes[value](N, X), foreign(X).
+foreign(N) :- unary[value](N, _, X), foreign(X).
+foreign(N) :- ref[value](N, _), denotes[rust](N, B), assign[value](_, B, V), foreign(V).
+foreign(N) :- ref[value](N, _), denotes[rust](N, B), declared[value](B, Ty), foreign_ty(Ty).
+foreign_ty(Ty) :- type_word[rust](Ty, W), not std_owner(W), not own_word(W), not generic_word(Ty).
+own_word(W) :- own_type[rust](D), target[type](D, X), binds[type](X, W).
+generic_word(Ty) :- denotes[rust](Ty, P), decl[type](P, param).
+-- a call nothing says: the library's, and open
+open_site(C) :- mark[value](C, call), not own_call(C), not said(C).
+
+-- WHAT A FUNCTION DOES ---------------------------------------------------------------------------------------------------
+effect_of[effect](F, E) :- call_effect[effect](C, E), fn_around[rust](F, C).
+effect_of[effect](F, E) :- runs[rust](C, G), effect_of[effect](G, E), fn_around[rust](F, C).
+effect_open[effect](F) :- open_site(C), fn_around[rust](F, C).
+effect_open[effect](F) :- runs[rust](C, G), effect_open[effect](G), fn_around[rust](F, C).
+has_effect(F) :- effect_of[effect](F, _).
+effect_free[effect](F) :- fn_item[rust](F), not has_effect(F), not effect_open[effect](F).
+effect_named[effect](Q, E) :- effect_of[effect](F, E), fn_q[rust](F, Q).
+-- the open calls by the name they are called by, for the next row to cover
+open_key(C, R, K) :- open_site(C), call_at(C, R, K).
+open_key(C, "?", K) :- open_site(C), mcall(C, _, K).
+open_key(C, "?", K) :- open_site(C), callee[value](C, F), ref[value](F, K), not call_at(C, _, _).
+api_unknown[effect](rust, R, K, N) :- open_key(C, R, K), N is count(C2 : open_key(C2, R, K)).
+-- THE WORK LIST: what std defines in a loud module that no row says, whatever a program calls (Owner "" for a function)
+fn_said(M, N) :- pub_fn(P, N, M), api_effect(rust, P, N, _).
+fn_said(M, N) :- pub_fn(P, N, M), api_none(rust, P, N).
+m_said(T, N) :- api_effect(rust, T, N, _).
+m_said(T, N) :- api_none(rust, T, N).
+m_said(T, N) :- io_said(T, N).
+rs_unsaid[effect](M, "", N) :- std_fn(M, N), not quiet_mod(M), not fn_said(M, N).
+rs_unsaid[effect](M, T, N) :- std_method(M, T, N), loud_method(T, N), not m_said(T, N).
