@@ -201,6 +201,7 @@ settles(d_measures_pass, m_stars).
 settles(d_measures_pass, m_domains_covered).
 settles(d_measures_pass, m_fkts_latest).
 observed(m_non_rofl_loc, 186246, 20261211, git).
+observed(m_non_rofl_loc, 181462, 20261212, git).
 observed(m_domains_covered, 1, 20261211, "domains/: every library at 1.0 is under cs; econ/mgmt at 0.3").
 
 -- owner 2026-12-11 20:37: «repeat тоже ок»; the measures with no number to reach start at 1% better than their bar
