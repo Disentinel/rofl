@@ -25,6 +25,13 @@ api_root[effect](O, R, "") :- node_of[flow](O, S), lib_spec[effect](S, R).
 api_root[effect](O, R, K)  :- node_of[flow](O, Sp), external_import[code](Sp, _, S, _), spec_imported[code](Sp, K),
                               lib_spec[effect](S, R).
 api_root[effect](O, Name, "") :- free_global[code](O, Name, _).
+-- ...and a value that may be the global the table says, from where it was taken (`module.exports = typeof URL ===
+-- "function" ? URL : require("url").URL`, then `new (require("./url"))(s)` in another file)
+api_root[effect](O, Name, "") :- node_of[flow](O, C), require_site[code](C), module_target[code](C, T),
+                                 exported_global[effect](T, Name), api_table_root(Name).
+exported_global[effect](F, Name) :- cjs_module_exports[code](L, F), assign[value](_, L, R), gives_global[effect](R, Name).
+gives_global[effect](V, Name) :- may_be[flow](V, global, Name).
+gives_global[effect](V, Name) :- gives[value](V, X), gives_global[effect](X, Name).
 -- a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
 api_root[effect](E, R, Key) :- pat_local[code](D, Local, T, File), pattern_prop[value](P, Key, T), api_root[effect](P, R, ""),
                                binder_read[code](D, Local, File, E).
