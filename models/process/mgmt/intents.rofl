@@ -144,10 +144,12 @@ measure(m_lang_ready, stdlib, "of the most used languages at the release date (a
 observed(m_lang_ready, 1, 20261211, "@js: ES builtins and node globals typed (PR #386 open); @rust and the 20 of @graph without an LTS runtime table or an oracle").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
+observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
+bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
 -- owner, 2026-12-11 15:15: «10 языков, топ 100 пакетов каждого»; the ontologies are to stand on a classifier
 decided(d_stdlib_targets, vadim, 20261211, "10 languages, the top 100 packages of each").

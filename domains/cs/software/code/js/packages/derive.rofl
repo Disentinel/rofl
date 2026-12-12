@@ -1,0 +1,59 @@
+-- derive.rofl — WHAT A PACKAGE'S MEMBERS DO OUTSIDE THE PROGRAM, read by the JS model from the package's own code.
+-- Run over one package (packages/derive.sh: its files scanned, `pkg_entry` the file its package.json names), beside @js.
+-- A member is what the entry exports under a name ("" for the module itself, called or constructed); its function is
+-- what the export may be by the flow of values. The member then has the effects of that function (effect_of[effect]),
+-- and is open where the function reaches an outside call no row of the table says (api_unknown's calls): an open
+-- member gets no row, so a world calling it still says it does not know. A member with no effect and none open does
+-- nothing outside (api_none). The rows come out as
+--   pkg_effect(Key, E)    the member Key has the effect E
+--   pkg_none(Key)         the member Key does nothing outside
+--   pkg_open(Key, R, K)   the member Key reaches K of R, which no row says
+--   pkg_unplaced(K, C)    the member Key has no effect found, but reaches the call C the model could not place
+--   pkg_load(E)           loading the entry has the effect E (code at the top of a file it loads)
+-- A class the entry exports under K: `new` of it runs its constructor (the member K), and a method M of an instance is
+-- the member "K.M" (the table's root for a value an outside call made, js-api-effects.rofl: `made_as`).
+-- A default-exported object's members are members of the module itself (`styles.red`, js-api-effects.rofl `api_via`).
+
+uses(js).
+
+pkg_val(K, V)  :- pkg_entry(File), exports_value[code](V, K, File).
+pkg_val(K, V)  :- pkg_entry(File), cjs_exports[flow](File, M), member_value[flow](M, K, V).
+pkg_val("", V) :- pkg_entry(File), cjs_exports[flow](File, V).
+pkg_val("", V) :- pkg_entry(File), exports_default[code](V, File).
+pkg_val(K, V)  :- pkg_entry(File), exports_name[code](V, K, File).
+pkg_val(K, V)  :- pkg_obj(O), member_value[flow](O, K, V).
+pkg_obj(O)     :- pkg_entry(File), default_declaration[code](E, X), at[tree](E, File, _), node_of[flow](X, O).
+pkg_cls(K, D)  :- pkg_val(K, D), class_or_namespace[code](D).
+pkg_cls(K, D)  :- pkg_val(K, V), may_be[flow](V, node, D), class_or_namespace[code](D).
+pkg_fn(K, M)   :- pkg_cls(K, D), class_method_of[flow](D, M), ctor_method[code](M).
+pkg_fn(T, M)   :- pkg_cls(K, D), class_method_of[flow](D, M), not ctor_method[code](M), key_name[code](M, N),
+                  T is concat(K, concat(".", N)).
+pkg_ctor(K)    :- pkg_cls(K, D), class_method_of[flow](D, M), ctor_method[code](M).
+pkg_none(K)    :- pkg_cls(K, D), decl[value](D, class), not pkg_ctor(K).
+pkg_fn(K, F)   :- pkg_val(K, F), fn_node[code](F).
+pkg_fn(K, F)   :- pkg_val(K, V), may_be[flow](V, node, F), fn_node[code](F).
+
+open_call(F, R, K)  :- nearest_fn[code](F, C), api_at[effect](C, R, K), not api_said[effect](C).
+reach_open(F, R, K) :- open_call(F, R, K).
+reach_open(F, R, K) :- calls[code](F, G), reach_open(G, R, K).
+
+pkg_effect(K, E) :- pkg_fn(K, F), effect_of[effect](F, E).
+pkg_open(K, R, P) :- pkg_fn(K, F), reach_open(F, R, P).
+-- none only where no call the member reaches may be a function of the package the model could not place: a call it
+-- left unresolved (unresolved_call[code]) by a name some function of the package bears (`createDebug[key] = env[key]`
+-- then `createDebug.save()`, and `save` is a function of debug) may run that function, so the member stays unsaid
+-- (pkg_unplaced). A call by a name no function of the package bears is a method of a value the package did not make
+-- here (`str.toLowerCase()`, `re.exec(s)`, a caller's object): its outside effects, if any, come from where that value
+-- was made, which api_at says where it is an outside API.
+own_name(N) :- fn_name[code](_, N).
+call_name(C, N) :- callee[value](C, X), member[value](X, _, N).
+call_name(C, N) :- callee[value](C, X), ref[value](X, N).
+unplaced_call(F, C) :- nearest_fn[code](F, C), unresolved_call[code](C, _), not api_said[effect](C), call_name(C, N), own_name(N).
+reach_unplaced(F, C) :- unplaced_call(F, C).
+reach_unplaced(F, C) :- calls[code](F, G), reach_unplaced(G, C).
+pkg_unplaced(K, C) :- pkg_fn(K, F), reach_unplaced(F, C), not pkg_has(K).
+pkg_none(K) :- pkg_fn(K, _), not pkg_has(K), not pkg_unplaced(K, _).
+pkg_has(K) :- pkg_effect(K, _).
+pkg_has(K) :- pkg_open(K, _, _).
+pkg_load(E) :- pkg_entry(File), effect_of[effect](File, E).
+pkg_unplaced_at(K, File, Line) :- pkg_unplaced(K, C), at[tree](C, File, Line).

@@ -9,7 +9,7 @@ MCP-сервер, HTTP API, другой мир ROFL, экран. Мир пиш�
 ## Книга
 
 Адаптер — это книга фактов. Мир пользуется ею, импортируя её. Книга —
-это файл или книга, подписанная на узле Roflenox (ниже).
+это файл или книга, подписанная на узле Enox (FKTS) (ниже).
 
     imports(main, deps).                          -- мир читает книгу deps
     adapter(deps, exec, "node deps.cjs").         -- имя, вид, адрес
@@ -171,15 +171,15 @@ for (const w of batch.wants) {
 В командной строке ключ задаётся как `HOW[:NAME]=ENV`:
 `rofl adapter mcp URL bearer=TRACKER_TOKEN`.
 
-## Книга на Roflenox
+## Книга на узле Enox
 
-Книга может жить не в файле, а на узле Roflenox. Там она подписана: видно,
+Книга может жить не в файле, а на узле Enox (FKTS). Там она подписана: видно,
 кто её написал, и что по дороге её никто не изменил. Её называют там, где
 стоял бы файл:
 
-    rofl ask 'imports_of[deps](W, F)' main.rofl roflenox://rofl.enox.dev/vadim.enox.dev/deps
+    rofl ask 'imports_of[deps](W, F)' main.rofl enox://rofl.enox.dev/vadim.enox.dev/deps
 
-Адрес выглядит как `roflenox://HOST/IDENTITY/BOOK`. Каждое предложение книги —
+Адрес выглядит как `enox://HOST/IDENTITY/BOOK`. Каждое предложение книги —
 это один факт в книге этой личности на узле:
 
     {source: "deps", relation: "rofl:book", target: "capability(imports_of, deps, reads).", perspective: "rofl", confidence: 1}
@@ -188,7 +188,7 @@ for (const w of batch.wants) {
 раз с уверенностью 0. Читателю без ключа узел показывает ленту только после
 того, как личность один раз опубликует свои книги:
 
-    {source: "rofl:book", relation: "roflenox:export", target: "public", perspective: "rofl", confidence: 1}
+    {source: "rofl:book", relation: "fkts:export", target: "public", perspective: "rofl", confidence: 1}
 
 Кладите факты книги в отдельные партии. Узел скрывает партию целиком, если в
 ней есть хоть один факт, который он не публикует.
@@ -200,7 +200,7 @@ for (const w of batch.wants) {
 прошла, книга отвергается (exit 2). Скрытая партия считается и называется в
 первой строке книги; что в ней, неизвестно.
 
-Проверенное хранится в `~/.cache/rofl/roflenox`. Следующая загрузка
+Проверенное хранится в `~/.cache/rofl/enox`. Следующая загрузка
 запрашивает только партии после него. Если узел недоступен, ответ берётся
 оттуда, и stderr об этом говорит.
 

@@ -184,10 +184,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "roflenox_unsigned",
-  "what": "every signature of a book on Roflenox taken as good, so a batch a stranger signed is read as the identity's",
+  "id": "enox_unsigned",
+  "what": "every signature of a book on an Enox node taken as good, so a batch a stranger signed is read as the identity's",
   "expect": {
-   "roflenox_stranger": "a stranger's batch read"
+   "enox_stranger": "a stranger's batch read"
   }
  },
  {
@@ -5834,7 +5834,7 @@ export const TESTS: Record<string, string> = {
   openapi_token: 'openapi client_credentials_get_a_token_once_and_again_when_it_is_refused',
   adapter_endless: 'adapter a_recursion_through_an_adapter_that_never_ends_stops_at_the_budget',
   adapter_capped: 'adapter a_capability_sends_no_more_wants_than_its_book_allows',
-  roflenox_stranger: 'roflenox a_batch_signed_by_a_stranger_is_refused',
+  enox_stranger: 'enox_book a_batch_signed_by_a_stranger_is_refused',
   served_world: 'served a_world_another_process_serves_answers_its_wants',
   watch_told: 'watch a_watch_is_told_what_came_and_went',
   watch_rederived: 'watch a_row_derived_again_is_no_change',

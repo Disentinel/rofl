@@ -1,0 +1,41 @@
+-- work.rofl — WHAT TO DERIVE NEXT, said from what the package knowledge base already holds (Disentinel/rofl-packages,
+-- npm/*/*/kb.rofl, written by scanners/npm_kb.py derive). A member of a package is open where it reaches an outside
+-- call no row says; what closes it depends on what that call is:
+--   blocker(P, K, package, Q)   a call into the package Q that P depends on: derive Q first, then P again
+--   blocker(P, K, stdlib, R)    a call into node's own module or global R: a row of the standard library's table
+--   blocker(P, K, model, Where) a call the JS model could not place (File:Line): a gap of the model's rules
+--   blocker(P, K, other, R)     a call into anything else (a package P does not declare, a value the model misnamed)
+-- Read with js-host.rofl and js-host-surface.rofl of @js (node's modules and globals) and every kb.rofl and top.rofl.
+--   derive_next(Q, N)        Q is not derived and closing it would reopen N members of packages that are
+--   stdlib_next(R, Key, N)   the row R.Key of node's library would close N members
+--   rederive(P)              P was derived before a package it is blocked on was: derive it again
+--   kb_package(P)            a package of the top list with effect facts and OSV checked: the measure m_pkg_kb
+
+builtin_root(R) :- host_module(node, C), L is str_len(C), N is L - 5, R is str_sub(C, 5, N).
+builtin_root(R) :- host_global_effect(node, R, _).
+open_root(R) :- pkg_open(npm, _, _, _, R, _).
+package_root(R, R) :- open_root(R), pkg_depends(npm, _, _, R).
+package_root(R, Q) :- open_root(R), Q is str_pre(R, "."), pkg_depends(npm, _, _, Q).
+
+blocker(P, K, package, Q) :- pkg_open(npm, P, V, K, R, _), package_root(R, Q), pkg_depends(npm, P, V, Q).
+blocker(P, K, stdlib, R)  :- pkg_open(npm, P, _, K, R, _), builtin_root(R).
+blocker(P, K, model, F)   :- pkg_unplaced(npm, P, _, K, F, _).
+blocker(P, K, other, R)   :- pkg_open(npm, P, V, K, R, _), not builtin_root(R), not blocked_by_dep(P, V, R).
+blocked_by_dep(P, V, R)   :- package_root(R, Q), pkg_depends(npm, P, V, Q).
+
+derived(Q) :- pkg_derived(npm, Q, _, _, _, _, _).
+want_pkg(Q) :- blocker(_, _, package, Q), not derived(Q).
+derive_next(Q, N) :- want_pkg(Q), N is count(P, K : blocker(P, K, package, Q)).
+stdlib_key(R, Key) :- pkg_open(npm, _, _, _, R, Key), builtin_root(R).
+stdlib_next(R, Key, N) :- stdlib_key(R, Key), N is count(P, K : pkg_open(npm, P, _, K, R, Key)).
+blocker_kind(Kind, N) :- kind(Kind), N is count(P, K : blocker(P, K, Kind, _)).
+kind(package). kind(stdlib). kind(model). kind(other). kind(wall).
+rederive(P) :- blocker(P, _, package, Q), derived(Q), not pkg_derived_with_name(P, Q).
+pkg_derived_with_name(P, Q) :- pkg_derived_with(npm, P, _, F), Q2 is str_pre(F, "/"), Q2 = Q.
+
+kb_package(P) :- top_package(npm, _, P, _, _), pkg_derived(npm, P, _, _, _, _, _), osv_checked(npm, P, _, _, _).
+kb_count(N) :- N is count(P : kb_package(P)).
+closed_share(P, C, M) :- top_package(npm, _, P, _, _), pkg_derived(npm, P, _, _, M, C, _).
+-- an entry the model read no member of (`__exportStar` of compiled TypeScript, an object built in a loop): a model gap
+blocker(P, "", model, "no export read") :- pkg_derived(npm, P, _, E, 0, _, _), E != "".
+blocker(P, "", wall, W) :- pkg_wall(npm, P, _, W).

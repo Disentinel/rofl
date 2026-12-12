@@ -1,5 +1,5 @@
-//! AN ADAPTER'S BOOK ON ROFLENOX (docs/intents.md, open question 4; guide/ADAPTERS.md): `roflenox://HOST/IDENTITY/BOOK`
-//! in place of a file is the book BOOK as IDENTITY signed it on the Roflenox node HOST. Each clause of the book is one
+//! AN ADAPTER'S BOOK ON AN ENOX NODE (docs/intents.md, open question 4; guide/ADAPTERS.md): `enox://HOST/IDENTITY/BOOK`
+//! in place of a file is the book BOOK as IDENTITY signed it on the Enox node HOST (FKTS serves it). Each clause of the book is one
 //! fact of the identity's own book there, `{source: BOOK, relation: "rofl:book", target: CLAUSE}`; the last assertion
 //! of a clause decides it, and one at confidence 0 takes it out.
 //!
@@ -9,14 +9,14 @@
 //! the signed digest. One that fails refuses the book. A batch the node withholds from this reader is a link of the
 //! chain without content: it is counted and said, never guessed.
 //!
-//! What was checked is kept under `$XDG_CACHE_HOME/rofl/roflenox` (else `~/.cache/rofl/roflenox`): the next load
+//! What was checked is kept under `$XDG_CACHE_HOME/rofl/enox` (else `~/.cache/rofl/enox`): the next load
 //! asks only for the batches after the head it checked, and a node out of reach answers from there, said on stderr.
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-const BATCH_CONTEXT: &str = "roflenox-batch-v1\n";
-const IDENTITY_CONTEXT: &str = "roflenox-identity-v1\n";
+const BATCH_CONTEXT: &str = "enox-batch-v1\n";
+const IDENTITY_CONTEXT: &str = "enox-identity-v1\n";
 const RELATION: &str = "rofl:book";
 
 /// What a reader has checked of one identity's chain.
@@ -100,7 +100,7 @@ fn sha256(parts: &[&[u8]]) -> String {
 fn signed(context: &str, body: &Value, sig: &str, public_key: &str) -> bool {
     let msg = format!("{context}{}", canonical(body));
     match (b64url(public_key), b64url(sig)) {
-        (Ok(k), Ok(s)) => crate::brk!("roflenox_unsigned" => true; ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, k).verify(msg.as_bytes(), &s).is_ok()),
+        (Ok(k), Ok(s)) => crate::brk!("enox_unsigned" => true; ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, k).verify(msg.as_bytes(), &s).is_ok()),
         _ => false,
     }
 }
@@ -242,7 +242,7 @@ pub fn book_text(addr: &str, book: &str, seen: &Checked) -> String {
 
 fn kept_dir() -> Option<PathBuf> {
     let home = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))?;
-    Some(home.join("rofl/roflenox"))
+    Some(home.join("rofl/enox"))
 }
 
 fn get(url: &str) -> Result<Value, String> {
@@ -254,12 +254,19 @@ fn get(url: &str) -> Result<Value, String> {
     Ok(v)
 }
 
-/// `roflenox://HOST/IDENTITY/BOOK` as a file of the book, checked; and what to say on stderr.
+/// `enox://HOST/IDENTITY/BOOK` as a file of the book, checked; and what to say on stderr.
 pub fn fetch(addr: &str) -> Result<(PathBuf, Option<String>), String> {
-    let parts: Vec<&str> = addr.strip_prefix("roflenox://").unwrap_or("").split('/').collect();
+    let parts: Vec<&str> = addr.strip_prefix("enox://").unwrap_or("").split('/').collect();
     let [host, identity, book] = parts[..] else {
-        return Err(format!("{addr}: a book on Roflenox is roflenox://HOST/IDENTITY/BOOK"));
+        return Err(format!("{addr}: a book on an Enox node is enox://HOST/IDENTITY/BOOK"));
     };
+    let (mut files, note) = books(host, identity, &[book])?;
+    Ok((files.remove(0), note))
+}
+
+/// Several books of one identity as files, its chain fetched and checked once.
+pub fn books(host: &str, identity: &str, names: &[&str]) -> Result<(Vec<PathBuf>, Option<String>), String> {
+    let addr = format!("enox://{host}/{identity}");
     let dir = kept_dir().ok_or("no HOME to keep what was checked in")?.join(host).join(identity);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let state = dir.join("checked.json");
@@ -274,14 +281,18 @@ pub fn fetch(addr: &str) -> Result<(PathBuf, Option<String>), String> {
             std::fs::write(&state, seen.to_json().to_string()).map_err(|e| format!("{}: {e}", state.display()))?;
             None
         }
-        Err(e) if seen.head.is_some() => Some(format!("{addr}: {e}; the book as last checked")),
-        Err(e) if e.contains(" 404 ") => return Err(format!("{addr}: {e}; a node shows an identity's feed to a reader without a key only once the identity publishes its books: {{source: \"{RELATION}\", relation: \"roflenox:export\", target: \"public\"}}")),
+        Err(e) if seen.head.is_some() => Some(format!("{addr}: {e}; the books as last checked")),
+        Err(e) if e.contains(" 404 ") => return Err(format!("{addr}: {e}; a node shows an identity's feed to a reader without a key only once the identity publishes its books: {{source: \"{RELATION}\", relation: \"fkts:export\", target: \"public\"}}")),
         Err(e) => return Err(format!("{addr}: {e}")),
     };
-    let file = dir.join(format!("{book}.rofl"));
-    let text = book_text(addr, book, &seen);
-    if std::fs::read_to_string(&file).ok().as_deref() != Some(&text) {
-        std::fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+    let mut files = Vec::new();
+    for book in names {
+        let file = dir.join(format!("{book}.rofl"));
+        let text = book_text(&format!("{addr}/{book}"), book, &seen);
+        if std::fs::read_to_string(&file).ok().as_deref() != Some(&text) {
+            std::fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+        }
+        files.push(file);
     }
-    Ok((file, note))
+    Ok((files, note))
 }

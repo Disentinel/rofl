@@ -65,7 +65,7 @@ pub mod adapter;
 pub mod mcp;
 pub mod net;
 pub mod openapi;
-pub mod roflenox;
+pub mod enox;
 #[cfg(feature = "net")]
 pub mod login;
 pub mod shrug;
