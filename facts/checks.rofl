@@ -5161,3 +5161,8 @@ check_opt("graph_effects", one_engine, rust).
 check_world("delta_declines").
 check_file("delta_declines", "models/engine/delta-declines.rofl").
 check_file("delta_declines", "models/engine/found-2026-12-08/delta-sweep.rofl").
+
+-- @mgmt: a bet whose pull request waits for the owner's decision holds no slot and is owed by the owner
+check_world("mgmt_awaits").
+check_file("mgmt_awaits", "domains/econ/mgmt/mgmt.rofl").
+check_file("mgmt_awaits", "examples/checks/mgmt-awaits-check.rofl").

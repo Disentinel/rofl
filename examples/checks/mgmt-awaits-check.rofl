@@ -1,0 +1,25 @@
+-- examples/checks/mgmt-awaits-check.rofl — mgmt_awaits: a bet whose pull request waits for the owner's decision
+-- (awaits) is not active: it spends no slot of its resource, its working thread holds no slot, and the owner owes it.
+-- The same bet without awaits is active and counted; a landed one with a stale awaits is finished, not waiting.
+capacity(threads, 4).
+bet(b_wait, "a pull request open, green and mergeable").   runs(pr_901, b_wait).  awaits(pr_901, 20261212).  spends(b_wait, threads).
+bet(b_work, "a pull request still being written").         runs(pr_902, b_work).  spends(b_work, threads).
+bet(b_done, "a pull request landed, its awaits not yet cleared").  runs(pr_903, b_done).  landed(pr_903, 20261211).  awaits(pr_903, 20261210).  spends(b_done, threads).
+thread(t_wait, working).  runs(t_wait, b_wait).
+thread(t_work, working).  runs(t_work, b_work).
+
+mgmt_awaits_wrong(not_waiting)     :- not waiting_bet(b_wait).
+mgmt_awaits_wrong(waiting_active)  :- active_bet(b_wait).
+mgmt_awaits_wrong(working_dropped) :- not active_bet(b_work).
+mgmt_awaits_wrong(working_waits)   :- waiting_bet(b_work).
+mgmt_awaits_wrong(landed_waits)    :- waiting_bet(b_done).
+mgmt_awaits_wrong(landed_active)   :- active_bet(b_done).
+mgmt_awaits_wrong(load)            :- not load(threads, 1).
+mgmt_awaits_wrong(load_two)        :- load(threads, N), N != 1.
+mgmt_awaits_wrong(not_owed)        :- not owes(owner, awaiting, b_wait).
+mgmt_awaits_wrong(working_owed)    :- owes(owner, awaiting, b_work).
+mgmt_awaits_wrong(no_todo)         :- not todo(owner, awaiting, b_wait, "merge the pull request or say what to change").
+mgmt_awaits_wrong(thread_active)   :- active(t_wait).
+mgmt_awaits_wrong(thread_dropped)  :- not active(t_work).
+mgmt_awaits_wrong(slots)           :- not slots(4, 1, 3).
+alarm(mgmt_awaits_wrong).

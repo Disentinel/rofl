@@ -5,7 +5,7 @@
 --   ? moved(M, A, B)  improved(M)  gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
 --   ? entropy(A)  undecided(I)  overspent(R, N, Cap)  root(I)  below(I, P)  gap_below(P)
 --   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)  ready(Who, Rule, X)  priority(Who, Rule, X, P)  next_intent(Who, Do, Rule, X)
---   ? active(T)  slots(Cap, Active, Free)  free_slot(F)
+--   ? active(T)  slots(Cap, Active, Free)  free_slot(F)  waiting_bet(B)  active_bet(B)
 --   ? pushing(Who, I)  pushed(Who, I, Words)  agents_push(I, N)  on_focus(I)  off_focus(B)  aligned(Side, N)
 
 -- ======================================================================= WHAT IS WRITTEN
@@ -31,8 +31,9 @@ edb(forecast).    -- (bet, measure, up | down): what the bet says will move, bef
 edb(spends).      -- (bet, resource)
 edb(runs).        -- (execution, bet): a thread or a pull request doing it
 edb(finished).    -- (bet)
-edb(thread).      -- (thread, working | waiting | done): waiting = on a decision, a review or a machine; only working is active
+edb(thread).      -- (thread, working | waiting | done): waiting = on a decision, a review or a machine; only working is active, and not while its bet awaits
 edb(landed).      -- (pull request, yyyymmdd): it landed on the main branch (the scan of Git says so)
+edb(awaits).      -- (pull request, yyyymmdd since): open, not a draft, its checks passed and it can merge: it waits for the owner's decision (the scan of GitHub says so)
 edb(result).      -- (bet, measure, before, after): the measure around the bet, after it finished
 edb(made).        -- (execution, artifact)
 edb(artifact).    -- (artifact)
@@ -83,7 +84,10 @@ is_history(A)       :- history(A).
 
 finished(B)         :- runs(P, B), landed(P, _).      -- a bet whose pull request landed is done
 running(B)          :- runs(_, B), not finished(B).
-load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), running(B)).
+-- a bet whose pull request waits for the owner's decision is not active: it holds no slot, and the owner owes it
+waiting_bet(B)      :- runs(P, B), awaits(P, _), not finished(B).
+active_bet(B)       :- running(B), not waiting_bet(B).
+load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), active_bet(B)).
 
 -- ======================================================================= THE TREE OF INTENTS
 -- what an intent is for is the intent it is a part of; a root is wanted for itself
@@ -139,7 +143,8 @@ undecided(I)        :- intent(I, _), not settled_intent(I).
 -- and a resource is not spent past what the owner gave it
 overspent(R, N, Cap) :- capacity(R, Cap), load(R, N), N > Cap.
 -- the slots of threads: a thread that waits for a decision, a review or a machine holds no slot; an empty slot is a debt
-active(T)           :- thread(T, working).
+active(T)           :- thread(T, working), not thread_awaits(T).
+thread_awaits(T)    :- thread(T, working), runs(T, B), waiting_bet(B).     -- its bet's pull request waits for the owner
 slots(Cap, N, F)    :- capacity(threads, Cap), thread(_, _), N is count(T : active(T)), F is Cap - N.
 free_slot(F)        :- slots(_, _, F), F > 0.
 
@@ -155,6 +160,7 @@ wake(M)             :- unattended(_, M).
 owes(owner, undecided, I)         :- undecided(I).
 owes(owner, proposed, M)          :- proposed(_, M).
 owes(owner, untargeted, M)        :- untargeted(_, M), settled_measure(M).
+owes(owner, awaiting, B)          :- waiting_bet(B).
 owes(agent, raise_bar, M)         :- improved(M).
 owes(agent, unmeasured, I)        :- unmeasured(I).
 owes(agent, open_question, M)     :- open_question(_, M).
@@ -174,6 +180,7 @@ does(raise_bar, "the measure is better than its bar by the percent: write its no
 does(undecided, "settle the intent by a decision, or retire it").
 does(proposed, "settle the measure with its target, or strike it and say how it is seen instead").
 does(untargeted, "set the measure's target: at_most or at_least, a value").
+does(awaiting, "merge the pull request or say what to change").
 does(unmeasured, "propose a measure: how one sees the intent came true").
 does(open_question, "build the scanner that observes it, or the owner writes it by hand once").
 does(unattended, "start one bet on the gap within the cap, or ask the owner to retire the intent").
