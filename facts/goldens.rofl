@@ -6,7 +6,7 @@
 -- this replaced regenerated its expectation before every run, so no change
 -- to any `.rofl` could turn it red.
 --
--- 767 worlds.
+-- 768 worlds.
 
 edb(golden_state).
 edb(golden_rel).
@@ -722,6 +722,7 @@ golden_state("lifecycle_clean", "8476d61c52c80c92", 111675).
 golden_state("lifecycle_forgetful", "d5630368d3a4af20", 110538).
 golden_state("lifecycle_leaky", "1379c6ea0c9c6c2f", 109962).
 golden_state("lifecycle_overwrites", "832118323183b581", 106572).
+golden_state("mgmt_awaits", "2c69b156143c9e19", 3067).
 golden_state("net", "df3da8cf77bdaefe", 8675).
 golden_state("not_as_a_name", "dc54f02505688a1e", 664).
 golden_state("operators", "0a4483979ddbea49", 757).
@@ -1510,6 +1511,7 @@ golden_cost("lifecycle_clean", 51276, 112255).
 golden_cost("lifecycle_forgetful", 50183, 111153).
 golden_cost("lifecycle_leaky", 49408, 110442).
 golden_cost("lifecycle_overwrites", 45762, 106896).
+golden_cost("mgmt_awaits", 558, 2678).
 golden_cost("net", 3583, 8688).
 golden_cost("not_as_a_name", 126, 586).
 golden_cost("operators", 141, 663).
@@ -45907,6 +45909,71 @@ golden_rel("lifecycle_overwrites", "whole_expr[flow]", 7).
 golden_rel("lifecycle_overwrites", "world[main]", 3).
 golden_rel("lifecycle_overwrites", "writes_to[$kernel]", 3515).
 golden_rel("lifecycle_overwrites", "written_target[code]", 5).
+golden_rel("mgmt_awaits", "@cell", 12).
+golden_rel("mgmt_awaits", "@mem", 20).
+golden_rel("mgmt_awaits", "@other", 1).
+golden_rel("mgmt_awaits", "@wit", 313).
+golden_rel("mgmt_awaits", "active[main]", 1).
+golden_rel("mgmt_awaits", "active_bet[main]", 1).
+golden_rel("mgmt_awaits", "acts[main]", 4).
+golden_rel("mgmt_awaits", "agg_cell[$kernel]", 12).
+golden_rel("mgmt_awaits", "agg_sealed[$kernel]", 13).
+golden_rel("mgmt_awaits", "agg_tail[main]", 18).
+golden_rel("mgmt_awaits", "aimless[main]", 3).
+golden_rel("mgmt_awaits", "alarm[main]", 1).
+golden_rel("mgmt_awaits", "asserted_by[$kernel]", 85).
+golden_rel("mgmt_awaits", "authority[main]", 5).
+golden_rel("mgmt_awaits", "awaits[main]", 3).
+golden_rel("mgmt_awaits", "best[main]", 2).
+golden_rel("mgmt_awaits", "bet[main]", 3).
+golden_rel("mgmt_awaits", "boot_rank[main]", 10).
+golden_rel("mgmt_awaits", "capacity[main]", 1).
+golden_rel("mgmt_awaits", "concludes[$kernel]", 168).
+golden_rel("mgmt_awaits", "conclusion_lit[$kernel]", 168).
+golden_rel("mgmt_awaits", "conclusion_tense[$kernel]", 168).
+golden_rel("mgmt_awaits", "derived_by[$kernel]", 320).
+golden_rel("mgmt_awaits", "does[main]", 17).
+golden_rel("mgmt_awaits", "edb[main]", 72).
+golden_rel("mgmt_awaits", "finished[main]", 1).
+golden_rel("mgmt_awaits", "flow[main]", 4).
+golden_rel("mgmt_awaits", "flows_to[main]", 4).
+golden_rel("mgmt_awaits", "free_slot[main]", 1).
+golden_rel("mgmt_awaits", "has_conclusion[$kernel]", 168).
+golden_rel("mgmt_awaits", "has_premise[$kernel]", 320).
+golden_rel("mgmt_awaits", "imports[main]", 3).
+golden_rel("mgmt_awaits", "landed[main]", 1).
+golden_rel("mgmt_awaits", "lifts[main]", 6).
+golden_rel("mgmt_awaits", "load[main]", 1).
+golden_rel("mgmt_awaits", "mode[main]", 19).
+golden_rel("mgmt_awaits", "negated_under[main]", 39).
+golden_rel("mgmt_awaits", "next[main]", 6).
+golden_rel("mgmt_awaits", "next_intent[main]", 6).
+golden_rel("mgmt_awaits", "open_bet[main]", 2).
+golden_rel("mgmt_awaits", "owed[main]", 2).
+golden_rel("mgmt_awaits", "owes[main]", 6).
+golden_rel("mgmt_awaits", "perspective[main]", 3).
+golden_rel("mgmt_awaits", "premise_agg[$kernel]", 17).
+golden_rel("mgmt_awaits", "premise_lit[$kernel]", 320).
+golden_rel("mgmt_awaits", "premise_neg[$kernel]", 48).
+golden_rel("mgmt_awaits", "premise_pos[$kernel]", 233).
+golden_rel("mgmt_awaits", "priority[main]", 6).
+golden_rel("mgmt_awaits", "reads_from[$kernel]", 173).
+golden_rel("mgmt_awaits", "ready[main]", 6).
+golden_rel("mgmt_awaits", "reserved[main]", 37).
+golden_rel("mgmt_awaits", "rule[$kernel]", 168).
+golden_rel("mgmt_awaits", "rule_known[main]", 168).
+golden_rel("mgmt_awaits", "running[main]", 2).
+golden_rel("mgmt_awaits", "runs[main]", 5).
+golden_rel("mgmt_awaits", "sees[main]", 6).
+golden_rel("mgmt_awaits", "slots[main]", 1).
+golden_rel("mgmt_awaits", "spends[main]", 3).
+golden_rel("mgmt_awaits", "stratum[main]", 10).
+golden_rel("mgmt_awaits", "thread[main]", 2).
+golden_rel("mgmt_awaits", "thread_awaits[main]", 1).
+golden_rel("mgmt_awaits", "todo[main]", 6).
+golden_rel("mgmt_awaits", "uses_builtin[$kernel]", 19).
+golden_rel("mgmt_awaits", "waiting_bet[main]", 1).
+golden_rel("mgmt_awaits", "writes_to[$kernel]", 168).
 golden_rel("net", "@other", 385).
 golden_rel("net", "acc_blocked[main]", 2).
 golden_rel("net", "acc_bound[main]", 13).

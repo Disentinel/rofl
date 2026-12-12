@@ -5,6 +5,8 @@
 --   ? moved(M, A, B)  improved(M)  gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
 --   ? entropy(A)  undecided(I)  overspent(R, N, Cap)  root(I)  below(I, P)  gap_below(P)
 --   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)  ready(Who, Rule, X)  priority(Who, Rule, X, P)  next_intent(Who, Do, Rule, X)
+--   ? active(T)  slots(Cap, Active, Free)  free_slot(F)  waiting_bet(B)  active_bet(B)
+--   ? pushing(Who, I)  pushed(Who, I, Words)  agents_push(I, N)  on_focus(I)  off_focus(B)  aligned(Side, N)
 
 -- ======================================================================= WHAT IS WRITTEN
 -- by the owner (a decision each)
@@ -20,6 +22,7 @@ edb(improve).     -- (measure, up | down, percent): no number to reach, but bett
 edb(bar).         -- (measure, value, when): the bar an `improve` is judged against, raised when it is met
 edb(capacity).    -- (resource, how many bets may run on it at once)
 edb(history).     -- (artifact): kept as the record of what was, not as what is
+edb(pushes).      -- (who, intent, yyyymmdd): what a person pushes now; their latest day stands
 -- by the scanners (what is there)
 edb(observed).    -- (measure, value, when, source): an observation, with where it came from and its time
 edb(bet).         -- (bet, the work)
@@ -28,7 +31,9 @@ edb(forecast).    -- (bet, measure, up | down): what the bet says will move, bef
 edb(spends).      -- (bet, resource)
 edb(runs).        -- (execution, bet): a thread or a pull request doing it
 edb(finished).    -- (bet)
+edb(thread).      -- (thread, working | waiting | done): waiting = on a decision, a review or a machine; only working is active, and not while its bet awaits
 edb(landed).      -- (pull request, yyyymmdd): it landed on the main branch (the scan of Git says so)
+edb(awaits).      -- (pull request, yyyymmdd since): open, not a draft, its checks passed and it can merge: it waits for the owner's decision (the scan of GitHub says so)
 edb(result).      -- (bet, measure, before, after): the measure around the bet, after it finished
 edb(made).        -- (execution, artifact)
 edb(artifact).    -- (artifact)
@@ -79,7 +84,10 @@ is_history(A)       :- history(A).
 
 finished(B)         :- runs(P, B), landed(P, _).      -- a bet whose pull request landed is done
 running(B)          :- runs(_, B), not finished(B).
-load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), running(B)).
+-- a bet whose pull request waits for the owner's decision is not active: it holds no slot, and the owner owes it
+waiting_bet(B)      :- runs(P, B), awaits(P, _), not finished(B).
+active_bet(B)       :- running(B), not waiting_bet(B).
+load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), active_bet(B)).
 
 -- ======================================================================= THE TREE OF INTENTS
 -- what an intent is for is the intent it is a part of; a root is wanted for itself
@@ -88,6 +96,23 @@ root(I)             :- live(I), not has_whole(I).
 below(I, P)         :- part_of(I, P).
 below(I, P)         :- part_of(I, Q), below(Q, P).
 gap_below(P)        :- below(I, P), has_gap(I).
+
+-- ======================================================================= WHAT IS PUSHED
+-- the owner says in one sentence what he pushes now; the work under it is on focus, an open bet elsewhere is not
+push_day(Who, D)    :- pushes(Who, _, _), D is max(T : pushes(Who, _, T)).
+pushing(Who, I)     :- push_day(Who, D), pushes(Who, I, D).
+pushed(Who, I, W)   :- pushing(Who, I), intent(I, W).
+focus(I)            :- pushing(_, I).
+on_focus(I)         :- focus(I).
+on_focus(I)         :- focus(F), below(I, F).
+open_bet(B)         :- bet(B, _), not finished(B).
+aims_on_focus(B)    :- aims_at(B, I), on_focus(I).
+agents_push(I, N)   :- aims_at(B, I), open_bet(B), N is count(C : aims_at(C, I), open_bet(C)).
+off_focus(B)        :- focus(_), open_bet(B), not aims_on_focus(B).
+aligned(on, N)      :- focus(_), N is count(B : open_bet(B), aims_on_focus(B)).
+aligned(off, N)     :- focus(_), N is count(B : off_focus(B)).
+bet_on_focus(F)     :- focus(F), aims_on_focus(B), open_bet(B).
+unpushed(F)         :- focus(F), not bet_on_focus(F).
 
 -- ======================================================================= THE FIVE RULES (each empty when it holds)
 -- 1. every intent has a measure: without one there is no gap, and without a gap no work
@@ -117,6 +142,11 @@ settled_intent(I)   :- settles(D, I), decided_by_owner(D).
 undecided(I)        :- intent(I, _), not settled_intent(I).
 -- and a resource is not spent past what the owner gave it
 overspent(R, N, Cap) :- capacity(R, Cap), load(R, N), N > Cap.
+-- the slots of threads: a thread that waits for a decision, a review or a machine holds no slot; an empty slot is a debt
+active(T)           :- thread(T, working), not thread_awaits(T).
+thread_awaits(T)    :- thread(T, working), runs(T, B), waiting_bet(B).     -- its bet's pull request waits for the owner
+slots(Cap, N, F)    :- capacity(threads, Cap), thread(_, _), N is count(T : active(T)), F is Cap - N.
+free_slot(F)        :- slots(_, _, F), F > 0.
 
 -- ======================================================================= WHAT WAKES THE STEERING AGENT
 -- what the agent that steers the project is woken for at once, not at its next round: a finished bet to set against
@@ -130,6 +160,7 @@ wake(M)             :- unattended(_, M).
 owes(owner, undecided, I)         :- undecided(I).
 owes(owner, proposed, M)          :- proposed(_, M).
 owes(owner, untargeted, M)        :- untargeted(_, M), settled_measure(M).
+owes(owner, awaiting, P)          :- awaits(P, _), not landed(P, _).     -- per pull request, from the scan alone
 owes(agent, raise_bar, M)         :- improved(M).
 owes(agent, unmeasured, I)        :- unmeasured(I).
 owes(agent, open_question, M)     :- open_question(_, M).
@@ -138,6 +169,8 @@ owes(coordinator, aimless, B)     :- aimless(B).
 owes(coordinator, on_no_gap, B)   :- on_no_gap(B, _).
 owes(coordinator, overspent, R)   :- overspent(R, _, _).
 owes(coordinator, entropy, A)     :- entropy(A).
+owes(coordinator, unpushed, F)    :- unpushed(F).
+owes(coordinator, free_slot, F)   :- free_slot(F).
 owes(thread, blind, B)            :- blind(B).
 owes(thread, unjudged, B)         :- unjudged(B, _).
 owes(thread, owes_knowledge, B)   :- owes_knowledge(B, _).
@@ -147,6 +180,7 @@ does(raise_bar, "the measure is better than its bar by the percent: write its no
 does(undecided, "settle the intent by a decision, or retire it").
 does(proposed, "settle the measure with its target, or strike it and say how it is seen instead").
 does(untargeted, "set the measure's target: at_most or at_least, a value").
+does(awaiting, "merge the pull request or say what to change").
 does(unmeasured, "propose a measure: how one sees the intent came true").
 does(open_question, "build the scanner that observes it, or the owner writes it by hand once").
 does(unattended, "start one bet on the gap within the cap, or ask the owner to retire the intent").
@@ -154,6 +188,8 @@ does(aimless, "aim the thread at a live intent, or stop it").
 does(on_no_gap, "stop the thread: its intent has no gap to close").
 does(overspent, "pause the newest bet on the resource").
 does(entropy, "delete it, mark it history, or say which intent it serves").
+does(free_slot, "an empty slot is a debt: start a bet from the owner's focus, then from the agent's queue, within the cap").
+does(unpushed, "start one bet on what the owner pushes now, within the cap: stop an off-focus one first if the cap is full").
 does(blind, "write the forecast: which measure moves, up or down").
 does(unjudged, "measure after the bet and write its result").
 does(owes_knowledge, "write a finding: why the forecast missed").
@@ -177,7 +213,16 @@ lifts(W, R, X, W, R, X)    :- ready(W, R, X).
 lifts(W, R, X, W2, R2, X2) :- ready(W, R, X), rests_on(W2, R2, X2, W, R, X).
 priority(W, R, X, P)  :- ready(W, R, X), P is count(W2, R2, X2 : lifts(W, R, X, W2, R2, X2)).
 best(W, P)            :- ready(W, _, _), P is max(Q : priority(W, _, _, Q)).
-next(W, R, X)         :- best(W, P), priority(W, R, X, P).
+-- what is on the owner's focus goes first: a role with a ready item on focus takes the top of those
+item_on(X, I)         :- measure(X, I, _).
+item_on(X, I)         :- aims_at(X, I).
+item_on(X, X)         :- intent(X, _).
+focused(W, R, X)      :- ready(W, R, X), item_on(X, I), on_focus(I).
+has_focused(W)        :- focused(W, _, _).
+fpriority(W, R, X, P) :- focused(W, R, X), priority(W, R, X, P).
+fbest(W, P)           :- has_focused(W), P is max(Q : fpriority(W, _, _, Q)).
+next(W, R, X)         :- fbest(W, P), fpriority(W, R, X, P).
+next(W, R, X)         :- best(W, P), priority(W, R, X, P), not has_focused(W).
 
 -- what each role does with its next item
 acts(owner, "explain the context of the decision and offer options").
