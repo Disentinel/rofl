@@ -16061,3 +16061,21 @@ finding(f_the_memory_budget_did_not_count_swap, defect).
 recorded(f_the_memory_budget_did_not_count_swap, "2026-12-12").
 addressed_by(f_the_memory_budget_did_not_count_swap, "rust/rofl/src/bin/rofl/memory.rs").
 finding_note(f_the_memory_budget_did_not_count_swap, "vs_all on a 7.8 GB laptop (WSL 6 GB + 24 GB swap) under ROFL_MEMORY=4G ran 12 h without dying, spilled up to 37 GB, and never finished layer 51 (flow: pair_kv, lit_of, may_be): round 21 ran past 6 h. The process measured itself at 1.0 to 1.3 GB while WSL's swap held 5 GB, and nothing else ran there. The budget read RssAnon + RssShmem, and a page swapped out leaves RssAnon: so the heap stood near 6 GB against a 4 GB budget, the wall never pressed again, the relations' dedup tables (540 MB in worker 0's heap at layer 51) were never frozen to disk, and the run went on at swap speed. The process's own memory now counts VmSwap too. Measured before: run 4 above. After: to be measured on the same laptop. A trial on the way, keeping an arrangement's hash index on disk instead of halving its spilled rows, was 2x slower on vs_platform under 400 MB (layer 28 at 109 s against layer 51 at 81 s) and is not taken.").
+
+finding(f_code_no_entry_reaches_is_found_by_a_model_of_the_tree, measure).
+recorded(f_code_no_entry_reaches_is_found_by_a_model_of_the_tree, "2026-12-12").
+addressed_by(f_code_no_entry_reaches_is_found_by_a_model_of_the_tree, "models/process/mgmt/unreached.rofl").
+addressed_by(f_code_no_entry_reaches_is_found_by_a_model_of_the_tree, "scanners/repo_map.ts").
+finding_note(f_code_no_entry_reaches_is_found_by_a_model_of_the_tree,
+  "m_non_rofl_loc 186 187 -> 180 791 (-2.9%, the bar 184 325). models/process/mgmt/unreached.rofl over scanners/repo_map.ts (which now writes uses(F, G, names) for a path written in code or configuration): an entry is package.json, a workflow, a Cargo.toml, what cargo builds by place; a file reaches what it imports, its module tree and what it names. 220 files, 21 149 lines no entry reaches; most are scanned corpora and the demos test:hosts finds by directory, not dead. Deleted, each read by hand: rust/storebench and rust/colbench (benches of the old store, outside the workspace), scripts/js_lab (the 2026-10-03 lab on the TypeScript engine's cost), adapters/ (a SQLite FactStore nothing constructs), runtime/fork_pool.ts and fork_worker.ts, scripts/mesh_goldens.ts (the comparator of mesh against the goldens before mesh was the engine), scripts/product_view.py. Left, named for a next pass: test/*.test.ts (green, 30 tests, run by nothing), the staged-evaluation harnesses docs/cli.md still lists (stage_plan.ts, vscode_pieces.ts, addcheck.ts), scripts/witness_check.ts, scanners/volume_locality.ts, scanners/profile_shape.ts.").
+removed_in("adapters/sqlite-store.ts", "1bccb59").
+removed_in("runtime/fork_pool.ts", "1bccb59").
+removed_in("rust/storebench", "1bccb59").
+removed_in("rust/storebench/src/column.rs", "1bccb59").
+removed_in("rust/storebench/src/colfile.rs", "1bccb59").
+removed_in("rust/storebench/src/scale.rs", "1bccb59").
+removed_in("rust/colbench", "1bccb59").
+removed_in("scripts/js_lab/stats.ts", "1bccb59").
+removed_in("scripts/js_lab/magic.ts", "1bccb59").
+removed_in("scripts/js_lab/sccexp.ts", "1bccb59").
+removed_in("scripts/js_lab/optloop.ts", "1bccb59").
