@@ -5161,3 +5161,15 @@ check_opt("graph_effects", one_engine, rust).
 check_world("delta_declines").
 check_file("delta_declines", "models/engine/delta-declines.rofl").
 check_file("delta_declines", "models/engine/found-2026-12-08/delta-sweep.rofl").
+
+-- THE UX MODEL (domains/cs/hci/ux over domains/eng/control): a talk run by the table and a concern closed only by the
+-- person's yes (ux_talk); the first one, the owner's concern of 2026-12-12 and the talk the table was drawn from (ux_vadim)
+check_world("ux_talk").
+check_file("ux_talk", "domains/eng/control/rules/control.rofl").
+check_file("ux_talk", "domains/cs/hci/ux/ux.rofl").
+check_file("ux_talk", "examples/checks/ux-talk.rofl").
+check_world("ux_vadim").
+check_file("ux_vadim", "domains/eng/control/rules/control.rofl").
+check_file("ux_vadim", "domains/cs/hci/ux/ux.rofl").
+check_file("ux_vadim", "models/process/ux/talk-1212.rofl").
+check_file("ux_vadim", "models/process/ux/vadim.rofl").
