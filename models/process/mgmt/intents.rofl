@@ -264,3 +264,8 @@ measure(m_ci_waste_min, maintenance, "runner minutes a day of CI runs that land 
 improve(m_ci_waste_min, down, 1).
 measure(m_pr_to_main_min, maintenance, "median minutes from a pull request's queue label to its landing, over the day's landed requests").
 improve(m_pr_to_main_min, down, 1).
+-- PROPOSED by the thread that counts the waste (2026-12-12), for Vadim to settle: a red run that names no fault teaches
+-- to ignore red. On 2026-12-11, 89 such runs: 45 the train's label trigger never started, 42 runs of a request that
+-- conflicted with main and so ran no job (two workflows each), 2 red from cancelled jobs, none failed
+measure(m_ci_red_noise, maintenance, "red CI runs a day with no failed job: never started (startup_failure), failed before any job ran, or red from cancelled jobs alone (models/process/ci/cost.rofl)").
+improve(m_ci_red_noise, down, 1).
