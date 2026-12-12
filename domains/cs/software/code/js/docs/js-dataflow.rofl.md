@@ -1080,9 +1080,21 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
    - [`node_of`](#node_of)(E, Pair);
    - [`pair_kv`](#pair_kv)(Pair, Key, V).
 
-> `[k, v]` with a literal k: the pair an entries list holds
+> `[k, v]` with a literal k: the pair an entries list holds. Only an array an entries list holds is asked:
+> any array's first element times its second is keys times values (`path.join(...paths)` over vscode, 2 M rows)
 
-<a id="pair_key"></a>`pair_key`(Pair, K) if [`array_elem`](#array_elem)(Pair, 0, KE) and [`lit_of`](#lit_of)(KE, K).
+<a id="entry_pair"></a>`entry_pair`(Pair) either:
+
+1. if all of:
+   - [`host_on`](#host_on)(something, `from_entries`, X);
+   - [`elem_any`](#elem_any)(X, E);
+   - [`node_of`](#node_of)(E, Pair);
+2. if [`keyed_made_elem`](#keyed_made_elem)(E, something) and [`node_of`](#node_of)(E, Pair).
+
+<a id="pair_key"></a>`pair_key`(Pair, K) if all of:
+  - [`entry_pair`](#entry_pair)(Pair);
+  - [`array_elem`](#array_elem)(Pair, 0, KE);
+  - [`lit_of`](#lit_of)(KE, K).
 
 <a id="pair_kv"></a>`pair_kv`(Pair, K, V) if [`pair_key`](#pair_key)(Pair, K) and [`array_elem`](#array_elem)(Pair, 1, V).
 
