@@ -114,6 +114,9 @@ learned(k_lang_ready_moves_with_a_language_not_with_depth, t_builtins_aim).
 -- #390: vs_all now reads past the wall and runs layers, but no larger world finished: still 4x (vs_platform, 12-06)
 result(t_spill, m_spill_x, 4, 4).
 learned(f_the_memory_budget_did_not_count_swap, t_spill).
+-- #396 (6d766197): the OSS files 1 -> 5 and the written-off words 27 -> 0, as forecast
+runs(pr_396, t_oss_files).   result(t_oss_files, m_oss_files, 1, 5).
+runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
 
