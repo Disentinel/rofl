@@ -533,6 +533,28 @@ impl Facts for Rows<'_> {
         self.not_known_at(l).flatten()
     }
 
+    fn unknown_read(&mut self, l: &Lit) -> Option<(String, Vec<String>)> {
+        let h = &self.e.h;
+        let persp = l.persp.as_atom()?;
+        let rel = *self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp)))?;
+        let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
+        let n = args.len().max(1);
+        let row = self.unknown.get(&rel)?.chunks(n).find(|row| row.len() == args.len() && args.iter().zip(*row).all(|(a, v)| a.is_none_or(|a| a == *v || unknown_in(*v))))?.to_vec();
+        let d = val::dict();
+        let shown: Vec<String> = row.iter().map(|v| if unknown_in(*v) { crate::mesh::why::pretty(*v) } else { let mut t = String::new(); d.canon(*v, &mut t); t }).collect();
+        let shown = format!("{}[{}]({})", h.name(l.rel), h.name(persp), shown.join(","));
+        Some((shown, self.path((false, rel, row))))
+    }
+
+    fn noted(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
+        let h = &mut self.e.h;
+        let Some(persp) = walk(h, l.persp, s).as_atom() else { return false };
+        let Some(&rel) = self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp))) else { return false };
+        let args: Vec<Option<Val>> = l.args.iter().map(|a| { let t = resolve(h, *a, s); h.is_ground(t).then(|| val_of(h, t)) }).collect();
+        let n = args.len().max(1);
+        self.noted.get(&rel).is_some_and(|rows| rows.chunks(n).any(|row| row.len() == args.len() && !(positive && row.iter().any(|v| unknown_in(*v))) && args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| a == *v || unknown_in(*v)))))
+    }
+
     fn shrug(&mut self, key: &str) -> Option<String> {
         crate::mesh::why::shrug_text(self.prog, self.sets, key)
     }
