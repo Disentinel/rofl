@@ -1,0 +1,31 @@
+-- Code nothing runs: the measure m_non_rofl_loc (intents.rofl) goes down by the files that no entry reaches.
+-- Over the facts of scanners/repo_map.ts (file, uses):
+--   node --experimental-strip-types scanners/repo_map.ts --out /tmp/map.rofl
+--   rofl ask 'unreached(F, N)' models/process/mgmt/unreached.rofl /tmp/map.rofl
+-- An entry is a configuration that runs things (package.json, a workflow, a Cargo.toml: language data) and what
+-- cargo builds by its place (lib.rs, main.rs, build.rs, tests/, benches/, examples/ of a crate). A file reaches
+-- what it imports, what its module tree holds, and what it names by path when it is code or configuration; a
+-- path named in a model or a note is said, not run (said_only).
+
+code(L) :- L = ts.  code(L) :- L = rust.  code(L) :- L = python.  code(L) :- L = shell.
+runs_from(L) :- code(L).  runs_from(L) :- L = data.
+
+ends(P, S) :- file(P, _, _, rust, _), cargo_name(S), N is str_len(S), L is str_len(P), L >= N,
+              B is L - N, T is str_sub(P, B, N), T = S.
+has_dir(P, D) :- file(P, _, _, rust, _), cargo_dir(D), K is str_segs(P, D), K > 1.
+cargo_name("/lib.rs").  cargo_name("/main.rs").  cargo_name("/build.rs").
+cargo_dir("/tests/").  cargo_dir("/benches/").  cargo_dir("/examples/").
+
+entry(P) :- file(P, _, _, data, _).
+entry(P) :- ends(P, _).
+entry(P) :- has_dir(P, _).
+
+step(F, G) :- uses(F, G, H), H != names.
+step(F, G) :- runs_from(L), file(F, _, _, L, _), uses(F, G, names).
+
+reached(P) :- entry(P).
+reached(G) :- reached(F), step(F, G).
+
+unreached(P, N) :- file(P, R, _, L, N), code(L), R != "domains", not reached(P).
+said_only(P, F) :- unreached(P, _), uses(F, P, names).
+unreached_lines(S) :- S is sum(N ; P : unreached(P, N)).
