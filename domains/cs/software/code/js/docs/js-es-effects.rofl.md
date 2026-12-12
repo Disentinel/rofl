@@ -25,6 +25,11 @@ Reads:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
   - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static(Name, Key, Rel)`)
+- from domains/cs/software/code/js/facts/js-host-surface.rofl:
+  - <a id="host_module_member"></a>A host H exposes a key Key of a spec Spec (`host_module_member(H, Spec, Key)`)
+- from domains/cs/software/code/js/facts/js-host.rofl:
+  - <a id="host_member_effect"></a>A host H attributes the member Key of a spec Spec to an effect E (`host_member_effect(H, Spec, Key, E)`)
+  - <a id="host_module_effect"></a>A host H attributes the module Spec to an effect E (`host_module_effect(H, Spec, E)`)
 - from js-ambient: [amb_not_constructible](js-ambient.rofl.md#amb_not_constructible), [eff_of_label](js-ambient.rofl.md#eff_of_label), [lib_mutator](js-ambient.rofl.md#lib_mutator)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -172,6 +177,35 @@ In the main:
 Declared as facts:
 
 - <a id="global_alias"></a>`global_alias` — rows in this file
+
+> NODE'S MODULES, read the same way: a module js-host.rofl classes as working on memory (`total`, `alloc`: node:path,
+> node:util, node:url, node:querystring, node:string_decoder, node:buffer) does nothing outside in any member
+> scanner/host_lib.ts read of it, unless its own row there (`path.resolve` is io) or effects/typescript.rofl says it does
+
+<a id="host_quiet"></a>`host_quiet` includes `total`, `alloc`.
+
+<a id="host_mod_quiet"></a>`host_mod_quiet`(S, K) either:
+
+1. if all of:
+   - `node` [exposes](#host_module_member) K of a spec S;
+   - `node` [attributes the member](#host_member_effect) K of S to an effect E;
+   - [`host_quiet`](#host_quiet)(E);
+2. if all of:
+   - `node` [exposes](#host_module_member) K of a spec S;
+   - `node` [attributes the module](#host_module_effect) S to an effect E;
+   - [`host_quiet`](#host_quiet)(E);
+   - unless `node` [attributes the member](#host_member_effect) K of S to some effect.
+
+<a id="host_mod_key"></a>`host_mod_key`(M, K) if all of:
+  - [`host_mod_quiet`](#host_mod_quiet)(S, K);
+  - L is the length of S;
+  - N is L - 5;
+  - M is the substring of S from 5 of length N.
+
+`api_none`(`javascript`, M, K) if all of:
+  - [`host_mod_key`](#host_mod_key)(M, K);
+  - unless [`api_effect`](#api_effect)(`javascript`, M, K, something);
+  - unless [`api_argc`](#api_argc)(`javascript`, M, K, something, something).
 
 ## THE LATTICE ([flow], domains/cs/software/code/js/rules/js-ambient.rofl): a member's own effect, one
 

@@ -64,7 +64,71 @@ api_effect(javascript, "watchpack", "watch", disk_meta). api_effect(typescript, 
 api_effect(javascript, "sane", "watch", disk_meta). api_effect(typescript, "sane", "watch", disk_meta). api_effect(javascript, "sane", "watch", disk_read). api_effect(typescript, "sane", "watch", disk_read). api_effect(javascript, "sane", "", disk_meta). api_effect(typescript, "sane", "", disk_meta). api_effect(javascript, "sane", "", disk_read). api_effect(typescript, "sane", "", disk_read).
 -- dotenv: reads a file, writes the environment
 api_effect(javascript, "dotenv", "config", disk_read). api_effect(typescript, "dotenv", "config", disk_read). api_effect(javascript, "dotenv", "config", env_write). api_effect(typescript, "dotenv", "config", env_write). api_effect(javascript, "dotenv", "populate", env_write). api_effect(typescript, "dotenv", "populate", env_write).
--- node path/url/stream/zlib/util: pure, no rows
+-- node path/url/util/querystring/string_decoder/buffer: every member does nothing outside (js-es-effects.rofl reads
+-- node's own declarations and js-host.rofl's class of each module), but these: the ones that read the current directory,
+-- the environment or the terminal
+-- V8's Error.captureStackTrace writes `stack` on the object it is given; atob and btoa of the browser's window
+api_none(javascript, "Error", "captureStackTrace"). api_none(typescript, "Error", "captureStackTrace"). api_none(javascript, "window", "atob"). api_none(typescript, "window", "atob").
+api_none(javascript, "window", "btoa"). api_none(typescript, "window", "btoa"). api_none(javascript, "globalThis", "atob"). api_none(typescript, "globalThis", "atob"). api_none(javascript, "globalThis", "btoa"). api_none(typescript, "globalThis", "btoa").
+-- node stream, zlib, net, crypto, worker_threads: the members that work on memory; `process.stdout.write` is write of
+-- "process.stdout" (js-api-effects.rofl, a member of a member the table has rows for); the values URL, TextDecoder made
+api_effect(javascript, "path", "resolve", os_info). api_effect(typescript, "path", "resolve", os_info). api_effect(javascript, "path", "resolve", disk_meta). api_effect(typescript, "path", "resolve", disk_meta).
+api_effect(javascript, "path", "relative", os_info). api_effect(typescript, "path", "relative", os_info). api_effect(javascript, "path", "relative", disk_meta). api_effect(typescript, "path", "relative", disk_meta).
+api_effect(javascript, "url", "pathToFileURL", os_info). api_effect(typescript, "url", "pathToFileURL", os_info). api_effect(javascript, "url", "pathToFileURL", disk_meta). api_effect(typescript, "url", "pathToFileURL", disk_meta).
+api_effect(javascript, "util", "parseArgs", os_info). api_effect(typescript, "util", "parseArgs", os_info). api_effect(javascript, "util", "styleText", env_read). api_effect(typescript, "util", "styleText", env_read).
+api_effect(javascript, "util", "styleText", os_info). api_effect(typescript, "util", "styleText", os_info). api_effect(javascript, "util", "setTraceSigInt", proc_signal). api_effect(typescript, "util", "setTraceSigInt", proc_signal).
+api_effect(javascript, "util", "log", stdout). api_effect(typescript, "util", "log", stdout). api_effect(javascript, "util", "debuglog", env_read). api_effect(typescript, "util", "debuglog", env_read).
+api_effect(javascript, "util", "debug", env_read). api_effect(typescript, "util", "debug", env_read). api_effect(javascript, "tty", "isatty", os_info). api_effect(typescript, "tty", "isatty", os_info).
+api_effect(javascript, "process.stdout", "write", stdout). api_effect(typescript, "process.stdout", "write", stdout). api_effect(javascript, "process.stdout", "end", stdout). api_effect(typescript, "process.stdout", "end", stdout).
+api_effect(javascript, "process.stdout", "cursorTo", stdout). api_effect(typescript, "process.stdout", "cursorTo", stdout). api_effect(javascript, "process.stdout", "moveCursor", stdout). api_effect(typescript, "process.stdout", "moveCursor", stdout).
+api_effect(javascript, "process.stdout", "clearLine", stdout). api_effect(typescript, "process.stdout", "clearLine", stdout). api_effect(javascript, "process.stdout", "clearScreenDown", stdout). api_effect(typescript, "process.stdout", "clearScreenDown", stdout).
+api_effect(javascript, "process.stdout", "hasColors", os_info). api_effect(typescript, "process.stdout", "hasColors", os_info). api_effect(javascript, "process.stdout", "getColorDepth", os_info). api_effect(typescript, "process.stdout", "getColorDepth", os_info).
+api_effect(javascript, "process.stdout", "getWindowSize", os_info). api_effect(typescript, "process.stdout", "getWindowSize", os_info). api_effect(javascript, "process.stderr", "write", stderr). api_effect(typescript, "process.stderr", "write", stderr).
+api_effect(javascript, "process.stderr", "end", stderr). api_effect(typescript, "process.stderr", "end", stderr). api_effect(javascript, "process.stderr", "cursorTo", stderr). api_effect(typescript, "process.stderr", "cursorTo", stderr).
+api_effect(javascript, "process.stderr", "moveCursor", stderr). api_effect(typescript, "process.stderr", "moveCursor", stderr). api_effect(javascript, "process.stderr", "clearLine", stderr). api_effect(typescript, "process.stderr", "clearLine", stderr).
+api_effect(javascript, "process.stderr", "clearScreenDown", stderr). api_effect(typescript, "process.stderr", "clearScreenDown", stderr). api_effect(javascript, "process.stderr", "hasColors", os_info). api_effect(typescript, "process.stderr", "hasColors", os_info).
+api_effect(javascript, "process.stderr", "getColorDepth", os_info). api_effect(typescript, "process.stderr", "getColorDepth", os_info). api_effect(javascript, "process.stderr", "getWindowSize", os_info). api_effect(typescript, "process.stderr", "getWindowSize", os_info).
+api_none(javascript, "util", "isTypedArray"). api_none(typescript, "util", "isTypedArray"). api_none(javascript, "util", "isUint8Array"). api_none(typescript, "util", "isUint8Array").
+api_none(javascript, "util", "isAnyArrayBuffer"). api_none(typescript, "util", "isAnyArrayBuffer"). api_none(javascript, "util", "isArrayBuffer"). api_none(typescript, "util", "isArrayBuffer").
+api_none(javascript, "util", "isArrayBufferView"). api_none(typescript, "util", "isArrayBufferView"). api_none(javascript, "util", "isAsyncFunction"). api_none(typescript, "util", "isAsyncFunction").
+api_none(javascript, "util", "isBoxedPrimitive"). api_none(typescript, "util", "isBoxedPrimitive"). api_none(javascript, "util", "isDate"). api_none(typescript, "util", "isDate").
+api_none(javascript, "util", "isGeneratorFunction"). api_none(typescript, "util", "isGeneratorFunction"). api_none(javascript, "util", "isGeneratorObject"). api_none(typescript, "util", "isGeneratorObject").
+api_none(javascript, "util", "isMap"). api_none(typescript, "util", "isMap"). api_none(javascript, "util", "isSet"). api_none(typescript, "util", "isSet").
+api_none(javascript, "util", "isNativeError"). api_none(typescript, "util", "isNativeError"). api_none(javascript, "util", "isPromise"). api_none(typescript, "util", "isPromise").
+api_none(javascript, "util", "isProxy"). api_none(typescript, "util", "isProxy"). api_none(javascript, "util", "isRegExp"). api_none(typescript, "util", "isRegExp").
+api_none(javascript, "util", "isWeakMap"). api_none(typescript, "util", "isWeakMap"). api_none(javascript, "util", "isWeakSet"). api_none(typescript, "util", "isWeakSet").
+api_none(javascript, "util", "isKeyObject"). api_none(typescript, "util", "isKeyObject"). api_none(javascript, "util", "isCryptoKey"). api_none(typescript, "util", "isCryptoKey").
+api_none(javascript, "stream", "isDisturbed"). api_none(typescript, "stream", "isDisturbed"). api_none(javascript, "stream", "isDestroyed"). api_none(typescript, "stream", "isDestroyed").
+api_none(javascript, "stream", "isErrored"). api_none(typescript, "stream", "isErrored"). api_none(javascript, "stream", "isReadable"). api_none(typescript, "stream", "isReadable").
+api_none(javascript, "stream", "isWritable"). api_none(typescript, "stream", "isWritable"). api_none(javascript, "net", "isIP"). api_none(typescript, "net", "isIP").
+api_none(javascript, "net", "isIPv4"). api_none(typescript, "net", "isIPv4"). api_none(javascript, "net", "isIPv6"). api_none(typescript, "net", "isIPv6").
+api_none(javascript, "crypto", "hash"). api_none(typescript, "crypto", "hash"). api_none(javascript, "crypto", "createHash"). api_none(typescript, "crypto", "createHash").
+api_none(javascript, "crypto", "createHmac"). api_none(typescript, "crypto", "createHmac"). api_none(javascript, "crypto", "timingSafeEqual"). api_none(typescript, "crypto", "timingSafeEqual").
+api_none(javascript, "crypto", "getHashes"). api_none(typescript, "crypto", "getHashes"). api_none(javascript, "crypto", "getCiphers"). api_none(typescript, "crypto", "getCiphers").
+api_none(javascript, "crypto", "getCurves"). api_none(typescript, "crypto", "getCurves"). api_none(javascript, "zlib", "createDeflate"). api_none(typescript, "zlib", "createDeflate").
+api_none(javascript, "zlib", "createDeflateRaw"). api_none(typescript, "zlib", "createDeflateRaw"). api_none(javascript, "zlib", "createInflate"). api_none(typescript, "zlib", "createInflate").
+api_none(javascript, "zlib", "createInflateRaw"). api_none(typescript, "zlib", "createInflateRaw"). api_none(javascript, "zlib", "createGzip"). api_none(typescript, "zlib", "createGzip").
+api_none(javascript, "zlib", "createGunzip"). api_none(typescript, "zlib", "createGunzip"). api_none(javascript, "zlib", "createUnzip"). api_none(typescript, "zlib", "createUnzip").
+api_none(javascript, "zlib", "createBrotliCompress"). api_none(typescript, "zlib", "createBrotliCompress"). api_none(javascript, "zlib", "createBrotliDecompress"). api_none(typescript, "zlib", "createBrotliDecompress").
+api_none(javascript, "zlib", "deflate"). api_none(typescript, "zlib", "deflate"). api_none(javascript, "zlib", "deflateSync"). api_none(typescript, "zlib", "deflateSync").
+api_none(javascript, "zlib", "deflateRaw"). api_none(typescript, "zlib", "deflateRaw"). api_none(javascript, "zlib", "deflateRawSync"). api_none(typescript, "zlib", "deflateRawSync").
+api_none(javascript, "zlib", "inflate"). api_none(typescript, "zlib", "inflate"). api_none(javascript, "zlib", "inflateSync"). api_none(typescript, "zlib", "inflateSync").
+api_none(javascript, "zlib", "inflateRaw"). api_none(typescript, "zlib", "inflateRaw"). api_none(javascript, "zlib", "inflateRawSync"). api_none(typescript, "zlib", "inflateRawSync").
+api_none(javascript, "zlib", "gzip"). api_none(typescript, "zlib", "gzip"). api_none(javascript, "zlib", "gzipSync"). api_none(typescript, "zlib", "gzipSync").
+api_none(javascript, "zlib", "gunzip"). api_none(typescript, "zlib", "gunzip"). api_none(javascript, "zlib", "gunzipSync"). api_none(typescript, "zlib", "gunzipSync").
+api_none(javascript, "zlib", "unzip"). api_none(typescript, "zlib", "unzip"). api_none(javascript, "zlib", "unzipSync"). api_none(typescript, "zlib", "unzipSync").
+api_none(javascript, "zlib", "brotliCompress"). api_none(typescript, "zlib", "brotliCompress"). api_none(javascript, "zlib", "brotliCompressSync"). api_none(typescript, "zlib", "brotliCompressSync").
+api_none(javascript, "zlib", "brotliDecompress"). api_none(typescript, "zlib", "brotliDecompress"). api_none(javascript, "zlib", "brotliDecompressSync"). api_none(typescript, "zlib", "brotliDecompressSync").
+api_none(javascript, "zlib", "crc32"). api_none(typescript, "zlib", "crc32"). api_none(javascript, "worker_threads", "MessageChannel"). api_none(typescript, "worker_threads", "MessageChannel").
+api_none(javascript, "assert", ""). api_none(typescript, "assert", ""). api_none(javascript, "URL", "toString"). api_none(typescript, "URL", "toString").
+api_none(javascript, "URL", "toJSON"). api_none(typescript, "URL", "toJSON"). api_none(javascript, "URLSearchParams", "toString"). api_none(typescript, "URLSearchParams", "toString").
+api_none(javascript, "URLSearchParams", "entries"). api_none(typescript, "URLSearchParams", "entries"). api_none(javascript, "URLSearchParams", "keys"). api_none(typescript, "URLSearchParams", "keys").
+api_none(javascript, "URLSearchParams", "values"). api_none(typescript, "URLSearchParams", "values"). api_none(javascript, "URLSearchParams", "get"). api_none(typescript, "URLSearchParams", "get").
+api_none(javascript, "URLSearchParams", "getAll"). api_none(typescript, "URLSearchParams", "getAll"). api_none(javascript, "URLSearchParams", "has"). api_none(typescript, "URLSearchParams", "has").
+api_none(javascript, "URLSearchParams", "append"). api_none(typescript, "URLSearchParams", "append"). api_none(javascript, "URLSearchParams", "set"). api_none(typescript, "URLSearchParams", "set").
+api_none(javascript, "URLSearchParams", "delete"). api_none(typescript, "URLSearchParams", "delete"). api_none(javascript, "URLSearchParams", "sort"). api_none(typescript, "URLSearchParams", "sort").
+api_none(javascript, "URLSearchParams", "forEach"). api_none(typescript, "URLSearchParams", "forEach"). api_none(javascript, "TextDecoder", "decode"). api_none(typescript, "TextDecoder", "decode").
+api_none(javascript, "TextEncoder", "encode"). api_none(typescript, "TextEncoder", "encode"). api_none(javascript, "TextEncoder", "encodeInto"). api_none(typescript, "TextEncoder", "encodeInto").
 -- node http, https, http2
 api_effect(javascript, "http", "request", net_request). api_effect(typescript, "http", "request", net_request). api_effect(javascript, "http", "get", net_request). api_effect(typescript, "http", "get", net_request).
 api_effect(javascript, "https", "request", net_request). api_effect(typescript, "https", "request", net_request). api_effect(javascript, "https", "get", net_request). api_effect(typescript, "https", "get", net_request).
