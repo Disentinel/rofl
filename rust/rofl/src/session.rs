@@ -1809,7 +1809,7 @@ impl Session {
     }
 
     /// The literal a `why` is asked of, once it may be explained.
-    fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
+    pub fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         let lit = self.one_lit(query)?;
         self.ground_lit(&lit)?;
         self.explaining()?;
@@ -1843,6 +1843,12 @@ impl Session {
             h = f.eval.held.clone().filter(|w| w.witnessed())?;
             self.eval.held = Some(h.clone());
         }
+        self.why_by(&h, lit, query, all)
+    }
+
+    /// The why `h`, a world mesh evaluated, tells of `lit` asked as `query`, the refusals in the session's words;
+    /// None where it does not tell it.
+    pub fn why_by(&mut self, h: &crate::mesh::held::Held, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
         let asked = without_comment(query);
         let (t, holds) = h.why(self, asked, all)?;
         if holds {

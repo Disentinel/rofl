@@ -173,8 +173,15 @@ pub struct Answers {
 
 /// `whynot L`: whether it holds, and the text.
 pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
-    whynot_from(f, lit, b, shown, &mut 0)
+    match whynot_from(f, lit, b, shown, &mut 0) {
+        // (a wall met demonstrating is the answer, the evaluator's words: its depth wall is a budget's)
+        Err(Beyond(w)) if w == DEPTH_WALL => Ok((false, "wall: budget_exhausted".into())),
+        r => r,
+    }
 }
+
+/// A descent of calls answered on demand that does not end meets the depth wall (`engine::MAX_DEPTH`).
+const DEPTH_WALL: &str = "a call chain past the demand depth wall";
 
 /// `whynot`, its variables numbered on from `counter`, which it leaves where it stopped.
 pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>, counter: &mut u64) -> Result<(bool, String), Beyond> {
@@ -193,7 +200,11 @@ pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Answers, Beyond> {
     let mut held = 0usize;
     loop {
         w.again = false;
-        out = w.find(lit, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect();
+        out = match w.find(lit, &Subst::default(), usize::MAX) {
+            Ok((_, found)) => found.into_iter().map(|x| x.0).collect(),
+            Err(Beyond(m)) if m == DEPTH_WALL => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: Some("budget_exhausted") }),
+            Err(b) => return Err(b),
+        };
         let now: usize = w.table.as_ref().map_or(0, |t| t.values().map(Vec::len).sum());
         if !w.again || now == held {
             break;
@@ -419,7 +430,7 @@ impl<F: Facts> Walk<'_, F> {
         }
         // (a descent that does not end meets the demand depth wall, the evaluator's: its whynot is the wall's)
         if self.calls.len() >= crate::engine::MAX_DEPTH {
-            return Err(Beyond("a call chain past the demand depth wall".into()));
+            return Err(Beyond(DEPTH_WALL.into()));
         }
         self.calls.push(call.clone());
         let mut out: Vec<(String, Subst)> = Vec::new();

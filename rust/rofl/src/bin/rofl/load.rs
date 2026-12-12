@@ -1020,6 +1020,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     }
     if o.propose { asked.extend(["--propose".into(), o.min_rows.to_string()]); } else if o.state || o.qs.is_empty() { asked.push("--hand-state".into()); }
     asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
+    let b = WhynotBounds::clamped(o.depth, o.nodes);
+    asked.extend(["--whynot-bounds".to_string(), b.max_depth.to_string(), b.max_nodes.to_string()]);
     for q in &o.qs {
         match q {
             Q::Ask(l) => asked.extend(["--question".to_string(), l.clone()]),
@@ -1043,10 +1045,9 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     s
 }
 
-/// A whynot mesh walks over its own rows: one asked with the reference's bounds, not in one file.
+/// A whynot mesh walks over its own rows: one not asked in one file.
 fn walked(o: &Opts) -> bool {
-    let (b, d) = (WhynotBounds::clamped(o.depth, o.nodes), WhynotBounds::default());
-    o.within.is_none() && b.max_depth == d.max_depth && b.max_nodes == d.max_nodes
+    o.within.is_none()
 }
 
 /// The arguments mesh evaluated this run's world with, its questions left out: an excise evaluates it again without
