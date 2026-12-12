@@ -1,0 +1,17 @@
+-- The owner's concerns about the project, in the words of @ux: the first UX model. A concern is closed by his own yes
+-- and by nothing else. Read with @mgmt and models/process/mgmt/intents.rofl, whose `pushed`, `agents_push` and
+-- `aligned` say what he pushes and what the agents push:
+--   rofl ask 'line(Who, Words, On, Off)' @ux @mgmt models/process/mgmt/intents.rofl models/process/ux/vadim.rofl
+--   rofl ask 'remedy(C, O)' @ux models/process/ux/vadim.rofl          error(concern, C)   task(Who, concern, C, Do)
+person(vadim).
+
+-- 2026-12-12 16:58Z, his words; no place in the project to point at, so it reads as "what am I looking at"
+concern(c_no_goal_line, vadim, unclear, nowhere, "Работа не привязана к цели, нет саммари в одно предложение что Я сейчас считаю приоритетным (что толкаю) и что ты считаешь приоритетным").
+in_state(c_no_goal_line, no_frame).
+
+-- what is to close it: one line a day. His words are the push (17:18Z); the numbers are the open bets on it and off it
+answers(c_no_goal_line, line).
+line(Who, Words, On, Off)  :- pushed(Who, _, Words), aligned(on, On), aligned(off, Off).
+beside(I, N)               :- agents_push(I, N).           -- what the agents push, by intent: laid beside, not summed up
+edb(shown).    -- (concern, yyyymmdd): the line was put before him that day
+shown(c_no_goal_line, 20261212).

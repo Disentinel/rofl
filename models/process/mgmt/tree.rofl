@@ -2,8 +2,9 @@
 -- source project is expected to have) and m_contradicting (files that speak of a deleted mechanism as current).
 -- scanners/tree_says.py reads the words and paths below and writes what the tree has:
 --   python3 scanners/tree_says.py > /tmp/says.rofl
---   rofl ask 'observed_now(M, N)' models/process/mgmt/tree.rofl /tmp/says.rofl
---   rofl ask 'contradicts(F, W, By)' models/process/mgmt/tree.rofl /tmp/says.rofl
+--   rofl ask 'observed_now(M, N)' @control models/process/mgmt/tree.rofl /tmp/says.rofl
+--   rofl ask 'contradicts(F, W, By)' @control models/process/mgmt/tree.rofl /tmp/says.rofl
+-- Both are loops of @control: what is wanted, what is sensed, and the error is the library's.
 edb(says).     -- (file, word): a tracked file holds the word, case aside
 edb(tracked).  -- (path): a path of oss_file/2 is tracked
 
@@ -32,10 +33,18 @@ edb(in_dir).   -- (file, dir): the directory of a file that says a word
 
 past(F)        :- history(F).
 past(F)        :- in_dir(F, D), history_dir(D).
-contradicts(F, W, By) :- says(F, W), write_off(W, _, By), not past(F).
+loop(present_tense, "a file that says a written-off word tells the history").
+wanted(present_tense, F) :- says(F, W), write_off(W, _, _).
+sensed(present_tense, F) :- past(F).
+closes(present_tense, agent, "say what replaced it, or move the mention into the history").
+contradicts(F, W, By) :- error(present_tense, F), says(F, W), write_off(W, _, By).
 
-has(What)      :- oss_file(What, P), tracked(P).
-lacks(What)    :- oss_file(What, _), not has(What).
+loop(oss_files, "the files an open source project is expected to have are tracked").
+wanted(oss_files, What) :- oss_file(What, _).
+sensed(oss_files, What) :- oss_file(What, P), tracked(P).
+closes(oss_files, agent, "write the file").
+has(What)      :- held(oss_files, What).
+lacks(What)    :- error(oss_files, What).
 
 observed_now(m_oss_files, N)     :- N is count(W : has(W)).
 observed_now(m_contradicting, N) :- N is count(F : contradicts(F, _, _)).

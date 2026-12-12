@@ -1,0 +1,105 @@
+-- ux.rofl — the vocabulary of a UX model and the table a talk is run by.
+--   ? error(concern, C)  remedy(C, O)  step(T, O)  left_to_person(T, O)  score(T, Good, All)
+--   ? backed(S, O)  shaky(S, O)  unbacked(S, O)  off_table(T, N, S, O)  warned(T, N, O, Out)  error(table, S)
+
+-- ======================================================================= WHAT IS WRITTEN
+edb(concern).   -- (concern, whose, kind, where, the person's own words); where is a place or `nowhere`
+edb(closed).    -- (concern, what closed it, yyyymmdd): written only on the person's own yes
+edb(in_state).  -- (concern, state): the state the concern leaves the person in, while it is open
+edb(turn).      -- (talk, n, state): the state the person's nth message was read as; the agent's guess
+edb(used).      -- (talk, n, operation): what the agent answered with
+edb(got).       -- (talk, n, outcome): what came back next
+
+-- the kinds of a concern, the owner's: it cannot be read, it reads but is not so, nobody knows
+kind(unclear).  kind(wrong).  kind(unknown).
+
+-- ======================================================================= THE PERSON'S STATES
+state(asking, "an open question").
+state(groping, "feels for it: a piece remembered, a pain named, an example given").
+state(leading, "leads the talk: brings a word, a name, a next question").
+state(fitting, "tries a frame on").
+state(objecting, "it is not so").
+state(overloaded, "too much at once").
+state(lost, "fell out of the context").
+state(grounding, "looks for something known to stand on").
+state(insight, "saw it: the exception in the flow").
+state(ordering, "asks for a thing to be made").
+state(no_frame, "does not know what they look at").          -- unclear, nowhere
+state(no_entry, "does not know where to look").              -- unclear, nowhere
+state(no_picture, "the words read, the picture does not form").
+
+-- ======================================================================= THE OPERATIONS, one word each
+-- the catalog of the thinking algebra (the owner's), by what an operation does to the set looked at; `handing` is how
+-- the turn goes back to the person, and is not of the catalog
+operation(filter, fewer).      operation(localize, fewer).    operation(decompose, fewer).
+operation(contradict, fewer).  operation(segregate, fewer).   operation(ideal, fewer).
+operation(translate, same).    operation(invert, same).
+operation(unfold, more).       operation(amplify, more).      operation(contrast, more).
+operation(compose, joined).    operation(symmetrize, joined). operation(analogy, joined).  operation(metaphor, joined).
+operation(freeze, retyped).    operation(unfreeze, retyped).
+operation(create, made).
+operation(steelman, across).   operation(invariant, across).
+operation(recall, handing).    operation(continue, handing).  operation(abstract, handing).
+operation(complete, handing).  operation(record, handing).
+
+-- whose it is: the way up (what is common, what holds for all, what is ideal) is the person's; the agent lays the
+-- pieces side by side
+persons(compose).  persons(symmetrize).  persons(ideal).  persons(invariant).  persons(create).
+whose(O, person) :- persons(O).
+whose(O, agent)  :- operation(O, _), not persons(O).
+-- what did not work in any state: an abstract closing question, a list to complete, an offer to record, more of the same
+avoid(abstract).  avoid(complete).  avoid(record).  avoid(continue).
+
+-- ======================================================================= THE TABLE: in this state, this operation
+moves(asking, contrast).
+moves(groping, localize).   moves(groping, contrast).   moves(groping, decompose).  moves(groping, invert).
+moves(leading, unfold).     moves(leading, analogy).    moves(leading, contrast).
+moves(fitting, analogy).    moves(fitting, localize).
+moves(objecting, contradict).  moves(objecting, steelman).  moves(objecting, segregate).  moves(objecting, contrast).
+moves(overloaded, filter).  moves(overloaded, localize).
+moves(lost, freeze).
+moves(grounding, contrast).
+moves(insight, unfreeze).   moves(insight, unfold).     moves(insight, freeze).
+moves(ordering, localize).
+moves(no_frame, freeze).    moves(no_entry, localize).
+moves(no_picture, analogy). moves(no_picture, metaphor).  moves(no_picture, translate).
+
+-- ======================================================================= WHAT CAME BACK
+outcome(aha, good).       outcome(chose, good).    outcome(own_word, good).  outcome(answered, good).  outcome(led_on, good).
+outcome(not_that, bad).   outcome(too_hard, bad).  outcome(fell_out, bad).   outcome(flat, bad).
+outcome(poked, bad).      outcome(aside, bad).
+
+-- ======================================================================= THE RUN
+latest(T, N)         :- turn(T, _, _), N is max(K : turn(T, K, _)).
+state_now(T, S)      :- latest(T, N), turn(T, N, S).
+suggest(S, O)        :- moves(S, O), not avoid(O).
+step(T, O)           :- state_now(T, S), suggest(S, O), whose(O, agent).
+left_to_person(T, O) :- state_now(T, S), suggest(S, O), whose(O, person).
+
+remedy(C, O)         :- error(concern, C), in_state(C, S), suggest(S, O), whose(O, agent).
+
+good_turn(T, N)      :- got(T, N, Out), outcome(Out, good).
+judged_turn(T, N)    :- got(T, N, Out), outcome(Out, _).
+talk(T)              :- turn(T, _, _).
+good_turns(T, G)     :- talk(T), G is count(N : good_turn(T, N)).
+judged_turns(T, A)   :- talk(T), A is count(N : judged_turn(T, N)).
+score(T, Good, All)  :- good_turns(T, Good), judged_turns(T, All).
+
+-- ======================================================================= THE TABLE AGAINST THE TALKS
+did(T, N, S, O)      :- turn(T, N, S), used(T, N, O).
+backed(S, O)         :- moves(S, O), did(T, N, S, O), good_turn(T, N).
+failed(S, O)         :- moves(S, O), did(T, N, S, O), got(T, N, Out), outcome(Out, bad).
+unbacked(S, O)       :- moves(S, O), not backed(S, O), not failed(S, O).   -- no talk tried the row: not known
+shaky(S, O)          :- failed(S, O), not backed(S, O).                    -- the talks only missed with it
+warned(T, N, O, Out) :- avoid(O), used(T, N, O), got(T, N, Out).           -- done although the table says do not
+off_table(T, N, S, O) :- did(T, N, S, O), not moves(S, O), not avoid(O).   -- done where the table has no row
+
+-- ======================================================================= THE LOOPS (@control)
+loop(concern, "a person has no open concern").
+wanted(concern, C)   :- concern(C, _, _, _, _).
+sensed(concern, C)   :- closed(C, _, _).
+closes(concern, agent, "one operation of the table for the person's state, then read what came back; only their yes closes it").
+loop(table, "every state has an operation").
+wanted(table, S)     :- state(S, _).
+sensed(table, S)     :- moves(S, _).
+closes(table, agent, "try an operation on the state in a talk and write the row that worked").
