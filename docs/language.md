@@ -322,19 +322,6 @@ negated anywhere cannot be answered from a part of the corpus.
 
 The engine is checked with `cargo test` under `rust/`, and CI runs it with clippy on every push.
 
-## Storage adapters
-
-`adapters/` puts a `FactStore` behind an interface and ships a SQLite adapter
-over `node:sqlite` (a Node builtin, so the zero-dependency claim is unchanged).
-The conformance oracle is a byte-identical `canonicalState()` against the
-in-memory reference, and **what it does NOT see is measured rather than
-assumed** (CLAUDE.md, *one mutant is liveness, a set is coverage*): of five
-mutants it killed unsorted keys and dropped witnesses, and slept through
-reversed read order, sorted-instead-of-arrival order, and a dropped
-variable-holding fact — because `matchPremise` sorts before returning,
-`negHolds` reads for existence, and no program here holds a fact with a
-variable in it.
-
 ## The JS model
 
 `domains/cs/software/code/js/rules/js-*.rofl` is a model OF JAVASCRIPT — structure, modules, resolution,

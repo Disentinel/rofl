@@ -20,7 +20,7 @@ every growth (7.6 evaluations a file). Volumes, `cool`/`reheat` and `fork` are k
    (program, that file).
 2. **Kept facts are mapped, not parsed.** Reading a fact back from ROFL text costs about a third of deriving it
    (28 MB/s parse, ~200 B a fact, against ~20 µs to derive); a mapped columnar file costs a probe
-   (`rust/storebench/src/colfile.rs`: 0.165 µs mapped against 0.180 µs in heap,
+   (storebench's colfile, removed 2026-12-12: 0.165 µs mapped against 0.180 µs in heap,
    `f_columnar_is_the_answer_and_the_measurement_that_says_so_is_density_not_speed`).
 3. **The evaluation is a plan of stages that each fit.** A stage is a range of strata over a group of volumes: it
    reads the finished relations of the stages below (mapped), runs its own rules only, writes its result to its own

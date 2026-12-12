@@ -515,7 +515,7 @@ the fork-parallelism session (page deleted with docs/dogfood/, 2026-09-10); the 
   configuration is invisible; and a differential cannot see a common-mode fault
   in the task module both arms share.
 - **No change to `src/`.** Worker orchestration is a host concern and lives in
-  `runtime/fork_pool.ts` and `runtime/fork_worker.ts`.
+  a fork pool of the runtime (removed 2026-12-12: nothing ran it).
 
 ## Correction, 2026-09-07: tier 2 is 1.02–1.13×, and the estimate above was taken on the synthetic fact
 
