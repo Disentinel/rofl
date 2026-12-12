@@ -28,6 +28,7 @@ edb(forecast).    -- (bet, measure, up | down): what the bet says will move, bef
 edb(spends).      -- (bet, resource)
 edb(runs).        -- (execution, bet): a thread or a pull request doing it
 edb(finished).    -- (bet)
+edb(landed).      -- (pull request, yyyymmdd): it landed on the main branch (the scan of Git says so)
 edb(result).      -- (bet, measure, before, after): the measure around the bet, after it finished
 edb(made).        -- (execution, artifact)
 edb(artifact).    -- (artifact)
@@ -76,6 +77,7 @@ taught(B)           :- learned(_, B).
 serves_live(A)      :- serves(A, I), live(I).
 is_history(A)       :- history(A).
 
+finished(B)         :- runs(P, B), landed(P, _).      -- a bet whose pull request landed is done
 running(B)          :- runs(_, B), not finished(B).
 load(R, N)          :- capacity(R, _), N is count(B : spends(B, R), running(B)).
 
@@ -115,6 +117,12 @@ settled_intent(I)   :- settles(D, I), decided_by_owner(D).
 undecided(I)        :- intent(I, _), not settled_intent(I).
 -- and a resource is not spent past what the owner gave it
 overspent(R, N, Cap) :- capacity(R, Cap), load(R, N), N > Cap.
+
+-- ======================================================================= WHAT WAKES THE STEERING AGENT
+-- what the agent that steers the project is woken for at once, not at its next round: a finished bet to set against
+-- its forecast, a gap no running bet aims at (FKTS: library.ts sync --wake NAME makes each an intent for NAME)
+wake(B)             :- unjudged(B, _).
+wake(M)             :- unattended(_, M).
 
 -- ======================================================================= A BREACH OWES AN ACTION
 -- each rule above, broken, is one item for whoever can close it: the owner decides, the coordinator starts and stops

@@ -184,3 +184,8 @@ improve(m_vadim_answers, up, 1).  improve(m_non_rofl_loc, down, 1).  improve(m_e
 improve(m_eval_pass, up, 1).  improve(m_forks, up, 1).  improve(m_watchers, up, 1).
 improve(m_edit_overhead_ms, down, 1).  improve(m_stars, up, 1).  improve(m_activity_libs, up, 1).
 improve(m_domains_covered, up, 1).
+
+-- ======================================================================= WHAT RUNS EACH BET
+-- A bet is finished when its pull request lands (landed(P, Day) comes from the scan of Git on the node).
+runs(pr_390, t_spill).  runs(pr_391, t_edit_cheap).  runs(pr_389, t_speed5).  runs(pr_387, t_eval_harness).
+runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_aim).

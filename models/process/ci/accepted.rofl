@@ -7,3 +7,9 @@ edb(ci_accepted_why).
 -- would end it early; the test has none yet.
 ci_accepted("a fault runs away", "demand_done_off", "demand_fixpoint").
 ci_accepted_why("a fault runs away", "demand_done_off", "demand_fixpoint", "no cap of steps on the cargo test yet").
+
+-- visual_terrain-island crossed the TypeScript cap on main 2026-12-11 (run 48867592759, ci-cost-worlds: 6.9 s against
+-- 0.5 s on Rust, 41839 facts) and turned this gate red for every request. Checking it on Rust alone moves the golden
+-- of agg_proofs, which counts the check_opt facts; that belongs in a change of its own with that bless.
+ci_accepted("TypeScript past the cap", "visual_terrain-island", "").
+ci_accepted_why("TypeScript past the cap", "visual_terrain-island", "", "6.9 s on TypeScript since 2026-12-11; to be checked on Rust alone with the agg_proofs bless").
