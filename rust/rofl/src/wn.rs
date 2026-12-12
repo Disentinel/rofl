@@ -67,9 +67,13 @@ pub trait Facts {
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<AggCells, Beyond>;
     /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all kept.
     fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>>;
-    /// The most answers a question may find before it is past the world's wall.
-    fn budget(&self) -> usize {
-        usize::MAX
+    /// The most answers a question may find before it is past the world's walls: its steps, its rows.
+    fn walls(&self) -> (usize, usize) {
+        (usize::MAX, usize::MAX)
+    }
+    /// `special`, a tuple a hole left unknown aside: a question asked over one answers what is known.
+    fn special_known(&mut self, l: &Lit) -> Option<Beyond> {
+        self.special(l)
     }
     /// The answers of a relation answered on demand that the world's own calls stored.
     fn called(&mut self, _l: &Lit) -> Result<Vec<Subst>, Beyond> {
@@ -140,6 +144,18 @@ pub struct Walk<'f, F: Facts> {
     again: bool,
     /// negations being decided: a call met again under one cannot read a table not yet whole
     negs: usize,
+    /// ANSWERING, the question asked: an unknown read below it leaves it unknown under the solution then at hand
+    top: Option<Lit>,
+    /// the question's answers left unknown, each as far as it is known
+    unknowns: Vec<Lit>,
+}
+
+/// The answers of a question (`answers`): those known, those left unknown as far as each is known, and the wall
+/// met, where one was.
+pub struct Answers {
+    pub subs: Vec<Subst>,
+    pub unknown: Vec<Lit>,
+    pub wall: Option<&'static str>,
 }
 
 /// `whynot L`: whether it holds, and the text.
@@ -149,7 +165,7 @@ pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&s
 
 /// `whynot`, its variables numbered on from `counter`, which it leaves where it stopped.
 pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>, counter: &mut u64) -> Result<(bool, String), Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0 };
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new() };
     let r = w.at(lit, b, shown);
     *counter = w.counter;
     r
@@ -157,9 +173,9 @@ pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Opti
 
 /// THE ANSWERS OF ONE LITERAL over the world's facts, a relation answered on demand unfolded at the call: each
 /// answer's substitution, in the order of its fact's text.
-pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: Some(HashMap::new()), again: false, negs: 0 };
-    let budget = w.f.budget();
+pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Answers, Beyond> {
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: Some(HashMap::new()), again: false, negs: 0, top: Some(lit.clone()), unknowns: Vec::new() };
+    let (steps, space) = w.f.walls();
     let mut out: Vec<Subst>;
     let mut held = 0usize;
     loop {
@@ -170,8 +186,9 @@ pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
             break;
         }
         // (a recursion whose answers do not end meets the world's wall, which the evaluator says)
-        if now > budget {
-            return Err(Beyond("a recursion past the wall".into()));
+        let wall = if now > space { Some("space_exhausted") } else if now > steps { Some("budget_exhausted") } else { None };
+        if wall.is_some() {
+            return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall });
         }
         held = now;
     }
@@ -179,12 +196,12 @@ pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
     if w.f.on_demand(lit.rel).is_some() {
         out.extend(w.f.called(lit)?);
     }
-    Ok(out)
+    Ok(Answers { subs: out, unknown: w.unknowns, wall: None })
 }
 
 /// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
 pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst>, Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0 };
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new() };
     let plan = plan_body(w.f.h(), c).0;
     let mut out = Vec::new();
     w.solve(&plan, 0, s0, &mut Vec::new(), &mut out)?;
@@ -300,8 +317,9 @@ impl<F: Facts> Walk<'_, F> {
     /// the call's arguments, the answers in the order of their keys.
     fn find(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
         let Some(drs) = self.f.on_demand(l.rel) else { return self.f.matches(l, s, limit) };
-        // a call that reads what a hole left unknown is not known: told otherwise
-        if let Some(b) = drs.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep())).find_map(|x| self.f.special(x)) {
+        // a call that reads what a hole left unknown is not known: told otherwise; a question answers what is known
+        let asking = self.top.is_some();
+        if let Some(b) = drs.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep())).find_map(|x| if asking { self.f.special_known(x) } else { self.f.special(x) }) {
             return Err(b);
         }
         let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
@@ -565,6 +583,9 @@ impl<F: Facts> Walk<'_, F> {
         }
         match &body[k] {
             BodyElem::Pos(l) => {
+                if self.read_unknown(l, &s) && self.negs > 0 {
+                    return Err(Beyond("an unknown read under a negation".into()));
+                }
                 for (s2, key) in self.find(l, &s, usize::MAX)?.1 {
                     prems.push(key);
                     self.solve(body, k + 1, s2, prems, out)?;
@@ -572,6 +593,10 @@ impl<F: Facts> Walk<'_, F> {
                 }
             }
             BodyElem::Neg(l) => {
+                // (a negation of what a hole left unknown is unknown: the question's answer under `s` with it)
+                if self.read_unknown(l, &s) {
+                    return Ok(());
+                }
                 self.negs += 1;
                 let found = self.find(l, &s, 1);
                 self.negs -= 1;
@@ -594,6 +619,17 @@ impl<F: Facts> Walk<'_, F> {
             BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
         }
         Ok(())
+    }
+
+    /// ANSWERING, `l` under `s` is a tuple a hole left unknown: the question is noted unknown under `s`.
+    fn read_unknown(&mut self, l: &Lit, s: &Subst) -> bool {
+        let Some(top) = self.top.clone() else { return false };
+        if self.f.on_demand(l.rel).is_some() || !self.f.unknown(l, s) {
+            return false;
+        }
+        let u = self.instantiate(&top, s);
+        self.unknowns.push(u);
+        true
     }
 
     fn tree(&mut self, lit: &Lit, ctx: &mut Ctx) -> Result<Vec<String>, Beyond> {

@@ -1152,7 +1152,14 @@ impl Session {
             // stands in the way, by the evaluator
             let el = self.one_lit(question.query)?;
             match self.eval.held.clone().and_then(|h| h.answers(&mut self.eval, &el)) {
-                Some(sols) => self.found_of(&question, &sols),
+                Some(got) => {
+                    if let Some(wall) = got.wall {
+                        self.wall_hole(wall);
+                        partial = true;
+                    }
+                    partial |= self.eval.unknown_answers_named(&el, &got.unknown);
+                    self.found_of(&question, &got.subs)
+                }
                 None => {
                     let (found, unnamed) = self.answer_demanded(&question)?;
                     partial |= unnamed;
@@ -1183,16 +1190,20 @@ impl Session {
         let (sols, unnamed) = match self.eval.answer_on_demand(&el) {
             Ok(got) => got,
             Err(Halt::Budget(wall, _)) => {
-                let q = self.eval.h.intern("$q");
-                let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
-                // the hole says which wall fell: steps or rows
-                let reason = Term::atom(self.eval.h.intern(wall));
-                self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], crate::store::F_BASE | crate::store::F_FROZEN);
+                self.wall_hole(wall);
                 (Vec::new(), true)
             }
             Err(h) => return Err(describe(&h)),
         };
         Ok((self.found_of(question, &sols), unnamed))
+    }
+
+    /// A WALL MET ANSWERING is a hole named for the question, which says which wall fell: steps or rows.
+    fn wall_hole(&mut self, wall: &str) {
+        let q = self.eval.h.intern("$q");
+        let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
+        let reason = Term::atom(self.eval.h.intern(wall));
+        self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], crate::store::F_BASE | crate::store::F_FROZEN);
     }
 
     /// A question of a view answered over the rows mesh derived: each of its rules' bodies solved there.

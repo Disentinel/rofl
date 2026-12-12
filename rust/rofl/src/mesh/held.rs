@@ -67,8 +67,8 @@ impl Held {
 
 impl Held {
     /// The answers of one literal over the rows, a relation answered on demand unfolded at the call; None where the
-    /// rows cannot say them (an unknown, a call past the depth wall).
-    pub fn answers(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit) -> Option<Vec<crate::term::Subst>> {
+    /// rows cannot say them (a call past the depth wall, a world with conflicts).
+    pub fn answers(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit) -> Option<crate::wn::Answers> {
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);

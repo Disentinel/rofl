@@ -431,8 +431,15 @@ impl Facts for Rows<'_> {
         self.stored(l, s, limit)
     }
 
-    fn budget(&self) -> usize {
-        usize::try_from(self.e.budget).unwrap_or(usize::MAX).min(usize::try_from(self.e.space).unwrap_or(usize::MAX))
+    fn walls(&self) -> (usize, usize) {
+        (usize::try_from(self.e.budget).unwrap_or(usize::MAX), usize::try_from(self.e.space).unwrap_or(usize::MAX))
+    }
+
+    fn special_known(&mut self, l: &Lit) -> Option<Beyond> {
+        match self.special(l) {
+            Some(Beyond(r)) if r == "an unknown tuple" => None,
+            b => b,
+        }
     }
 
     fn called(&mut self, l: &Lit) -> Result<Vec<Subst>, Beyond> {
