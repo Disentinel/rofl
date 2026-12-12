@@ -61,10 +61,10 @@ fn cgroup() -> Option<(String, i64, bool)> {
     best.map(|(d, l)| (d, l, v2))
 }
 
-/// This process's anonymous and shared resident memory, what a cgroup counts of it (Linux).
+/// This process's anonymous and shared memory, resident or swapped out (Linux).
 fn own() -> i64 {
     let Some(text) = read("/proc/self/status") else { return 0 };
-    ["RssAnon:", "RssShmem:"].iter().filter_map(|k| text.lines().find_map(|l| l.strip_prefix(k)?.trim().strip_suffix("kB")?.trim().parse::<i64>().ok())).sum::<i64>() << 10
+    ["RssAnon:", "RssShmem:", "VmSwap:"].iter().filter_map(|k| text.lines().find_map(|l| l.strip_prefix(k)?.trim().strip_suffix("kB")?.trim().parse::<i64>().ok())).sum::<i64>() << 10
 }
 
 fn meminfo(key: &str) -> Option<i64> {
@@ -97,7 +97,7 @@ fn footprint() -> Option<i64> {
 }
 
 /// What this process alone holds that the system counts against it: its physical footprint (macOS), its anonymous
-/// and shared resident memory (Linux). A page of a file mapped shared, a spilled column's, is neither.
+/// and shared memory (Linux), resident or swapped out. A page of a file mapped shared, a spilled column's, is neither.
 fn own_footprint() -> Option<i64> {
     footprint().or_else(|| Some(own()).filter(|&b| b > 0))
 }
