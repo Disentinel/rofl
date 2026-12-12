@@ -65,6 +65,10 @@ check_opt("budget_wall", budget, 50).
 -- contract and not something to patch under a green bar.
 check_opt("budget_wall", one_engine, ts).
 
+-- the terrain picture lays its land out by two lattices over every cell: 41 839 facts, past the TypeScript cap of
+-- models/process/ci/cost.rofl since the domains moved (#392); the reference does not have to run it.
+check_opt("visual_terrain-island", one_engine, rust).
+
 -- ================================================ DEMOS THAT ARE NOT GOLDENS
 -- `npm run test:hosts` hashes each demo's output, because 21 of 23 demos call
 -- `why`, `whynot`, `excise`, `retract`, `fromSnapshot` or `tickAdvance` — the

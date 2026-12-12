@@ -190,7 +190,7 @@ golden_state("visual_spat-thursday", "2f04a08c1ec1f19e", 11931).
 golden_state("visual_spat-week", "a2dfdbaf84fcb694", 12401).
 golden_state("visual_stage-code-to-scheme", "26baf0c7b30aaa06", 2519).
 golden_state("visual_suite-chart", "78beee1121f40808", 802).
-golden_state("visual_terrain-island", "c1d75003fe99e619", 41839).
+golden_state("visual_terrain-island", "75f165eee5731886", 21350).
 golden_state("visual_tour-flowchart", "91b80bab647491ea", 1075).
 golden_state("visual_wardley", "7be8053897f5c00c", 938).
 golden_state("visual_what-to-do-first", "347f280dc6f16d0d", 1052).
@@ -9739,16 +9739,12 @@ golden_rel("visual_suite-chart", "took[main]", 4).
 golden_rel("visual_suite-chart", "uses_builtin[$kernel]", 5).
 golden_rel("visual_suite-chart", "value[main]", 4).
 golden_rel("visual_suite-chart", "writes_to[$kernel]", 37).
-golden_rel("visual_terrain-island", "@other", 6035).
-golden_rel("visual_terrain-island", "@wit", 20377).
-golden_rel("visual_terrain-island", "asserted_by[$kernel]", 105).
 golden_rel("visual_terrain-island", "authority[main]", 5).
 golden_rel("visual_terrain-island", "boot_rank[main]", 10).
 golden_rel("visual_terrain-island", "called[main]", 6).
 golden_rel("visual_terrain-island", "concludes[$kernel]", 58).
 golden_rel("visual_terrain-island", "conclusion_lit[$kernel]", 58).
 golden_rel("visual_terrain-island", "conclusion_tense[$kernel]", 58).
-golden_rel("visual_terrain-island", "derived_by[$kernel]", 20384).
 golden_rel("visual_terrain-island", "edb[main]", 75).
 golden_rel("visual_terrain-island", "flow[main]", 4).
 golden_rel("visual_terrain-island", "flows_to[main]", 4).
