@@ -1843,14 +1843,34 @@ impl Session {
             h = f.eval.held.clone().filter(|w| w.witnessed())?;
             self.eval.held = Some(h.clone());
         }
-        let (t, holds) = h.why(self, query, all)?;
+        let asked = without_comment(query);
+        let (t, holds) = h.why(self, asked, all)?;
         if holds {
             return Some(Ok(t));
         }
-        if self.eval.plain || self.eval.demand.answers_open(lit.rel) {
-            return None;
+        let called = self.eval.demand.answers_open(lit.rel);
+        if called {
+            // a relation answered on demand holds what its call unfolds to, which no row keeps
+            if let Some(t) = h.why_called(self, lit, all, 0) {
+                return Some(Ok(t));
+            }
+            // and a call that read what a hole left unknown is a shrug, each unknown it read with its path
+            let (_, w) = h.whynot(self, asked, &WhynotBounds::default())?;
+            let mut lines = w.lines();
+            if let Some(k) = lines.next().and_then(|l| l.strip_prefix("whynot ")).filter(|l| l.ends_with(": no answer, a shrug")) {
+                let read: Vec<&str> = lines.take_while(|l| !l.starts_with("  rule ")).collect();
+                return Some(Err(std::iter::once(k).chain(read).collect::<Vec<_>>().join("\n")));
+            }
         }
-        Some(if t.contains(" does not hold; try: whynot ") { Err(t) } else { Ok(t) })
+        if !t.contains(" does not hold; try: whynot ") {
+            return Some(Ok(t));
+        }
+        // the plain explainer's refusal names the question as it was asked
+        if self.eval.plain || called {
+            let k = t.split(" does not hold; try: whynot ").next().unwrap_or_default();
+            return Some(Err(format!("{k} does not hold; try: whynot {query}")));
+        }
+        Some(Err(t))
     }
 
     /// `why`, with every member of every aggregate cell it passes through,
@@ -2344,4 +2364,18 @@ fn joins(q: &str) -> bool {
         }
     }
     false
+}
+
+/// A question with the comment after it cut off, as the parser reads it.
+fn without_comment(q: &str) -> &str {
+    let mut quoted = false;
+    let b = q.as_bytes();
+    for i in 0..b.len() {
+        match b[i] {
+            b'"' => quoted = !quoted,
+            b'-' if !quoted && b.get(i + 1) == Some(&b'-') => return q[..i].trim_end(),
+            _ => {}
+        }
+    }
+    q
 }

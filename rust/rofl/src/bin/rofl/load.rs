@@ -1376,7 +1376,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_))).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             Ok(t) => (t.clone(), serde_json::json!({ "ok": true, "text": t })),
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
             Err(e) if s.eval.store.partial_eval && e.contains(" does not hold") => { partial = true; (e.clone(), serde_json::json!({ "ok": false, "error": e, "partial": true })) }
@@ -1422,11 +1422,16 @@ fn told_whynot(l: &str, all: bool) -> Option<(bool, String)> {
 }
 
 /// A why mesh told of the world it evaluated in this run, of a fact that holds.
-fn told(l: &str, all: bool) -> Option<Result<String, String>> {
+fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
     let w = rofl::mesh::HANDED_WHY.lock().unwrap();
     let (text, holds) = &w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1;
-    // (a fact that does not hold is refused by the session, in the words of the question as it was typed)
-    holds.then(|| Ok(text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text).to_string()))
+    let text = text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text);
+    if *holds {
+        return Some(Ok(text.to_string()));
+    }
+    // a fact that does not hold is refused; a world without aggregates names the question as it was typed
+    let (k, _) = text.split_once(" does not hold; try: whynot ")?;
+    Some(Err(if plain { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
 }
 
 /// The text of a file that was read, or the run ends.

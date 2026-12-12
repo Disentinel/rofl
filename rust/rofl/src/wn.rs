@@ -212,6 +212,50 @@ pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Answers, Beyond> {
     Ok(Answers { subs: out, unknown: w.unknowns, wall: None })
 }
 
+/// THE PROOF OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, its call unfolded: the first of its rules that
+/// answers it, and that rule's body in the order written, resolved under its first solution. None where it does
+/// not hold. Its variables are numbered on from `counter`, which it leaves where it stopped.
+pub fn proof<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Option<(Sym, Vec<BodyElem>)>, Beyond> {
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new(), table: Some(HashMap::new()), again: false, negs: 0, top: Some(lit.clone()), unknowns: Vec::new(), read: Vec::new() };
+    let Some(drs) = w.f.on_demand(lit.rel) else { return Ok(None) };
+    for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
+        let k = w.counter;
+        w.counter += 1;
+        let h = w.f.h();
+        let mut rn = r.clause.clone();
+        rename_lit(h, &mut rn.head, k);
+        rename_body(h, &mut rn.body, k);
+        if rn.head.args.len() != lit.args.len() {
+            continue;
+        }
+        let mut s0 = unify(h, rn.head.persp, lit.persp, &Subst::default());
+        for (a, b) in rn.head.args.iter().zip(&lit.args) {
+            let Some(cur) = s0.take() else { break };
+            s0 = unify(h, *a, *b, &cur);
+        }
+        let Some(s0) = s0 else { continue };
+        let plan = plan_body(h, &rn).0;
+        let mut sols = Vec::new();
+        w.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
+        let Some((s2, _)) = sols.into_iter().next() else { continue };
+        *counter = w.counter;
+        let mut body = Vec::new();
+        for b in &rn.body {
+            body.push(match b {
+                BodyElem::Pos(l) => BodyElem::Pos(w.instantiate(l, &s2)),
+                BodyElem::Neg(l) => BodyElem::Neg(w.instantiate(l, &s2)),
+                BodyElem::Bi { op, l, r } => {
+                    let h = w.f.h();
+                    BodyElem::Bi { op: *op, l: resolve(h, *l, &s2), r: resolve(h, *r, &s2) }
+                }
+                BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
+            });
+        }
+        return Ok(Some((r.id, body)));
+    }
+    Ok(None)
+}
+
 /// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
 pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst>, Beyond> {
     let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new() };
