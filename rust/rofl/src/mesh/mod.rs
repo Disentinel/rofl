@@ -851,6 +851,7 @@ pub fn main(args: Vec<String>) {
     let mut strata = false;
     let mut asks_out = false;
     let mut whynots: Vec<(String, bool)> = Vec::new();
+    let mut bounds = crate::engine::WhynotBounds::default();
     // `explain_request(Kind, Atom)` answered after the evaluation and read by a second one, as `rofl load --explain`
     let mut explain = false;
     let mut retract: Vec<String> = Vec::new();
@@ -957,6 +958,10 @@ pub fn main(args: Vec<String>) {
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
             "--whynot" => whynots.push((args.next().expect("--whynot FACT"), false)),
             "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
+            "--whynot-bounds" => {
+                let mut n = || args.next().and_then(|n| n.parse().ok()).expect("--whynot-bounds DEPTH NODES");
+                (bounds.max_depth, bounds.max_nodes) = (n(), n());
+            }
             "--explain" => explain = true,
             "--retract" => retract.push(args.next().expect("--retract FACT")),
             "--excise" => excises.push(args.next().expect("--excise FACT")),
@@ -3043,7 +3048,7 @@ pub fn main(args: Vec<String>) {
                     native[i] = Some((format!("{t}\n\n"), false));
                     continue;
                 }
-                let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
+                let b = crate::engine::WhynotBounds { all: *all, ..bounds };
                 let r = crate::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
                 if let Ok((holds, text)) = r {
                     native[i] = Some((format!("{text}\n\n"), holds));
@@ -3226,7 +3231,7 @@ pub fn main(args: Vec<String>) {
             quit(4, "refused: a whynot needs --world".into());
         };
         for (i, (f, all)) in whynots.iter().enumerate() {
-            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, crate::engine::WhynotBounds::default().max_depth));
+            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, bounds.max_depth));
             print!("{text}");
             if holds {
                 code = 4;

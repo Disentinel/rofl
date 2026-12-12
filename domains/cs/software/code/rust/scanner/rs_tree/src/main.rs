@@ -150,7 +150,8 @@ impl Scan<'_> {
 
     /// `base` is where `src` starts in the file: 0 for the file itself, the place of a macro's arguments for them
     fn node(&mut self, n: Node, src: &str, base: isize, id: &str) {
-        let kind = n.kind();
+        // a part the grammar could not read is the atom `error`: `ERROR` would read as a variable and refuse the file
+        let kind = if n.is_error() { "error" } else { n.kind() };
         let (a, b) = ((n.start_byte() as isize + base) as usize, (n.end_byte() as isize + base) as usize);
         let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
         self.fact("node", &[&q(id), kind, &q(self.file)]);
