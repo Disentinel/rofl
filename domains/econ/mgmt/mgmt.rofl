@@ -5,6 +5,7 @@
 --   ? moved(M, A, B)  improved(M)  gap(I, M)  open_question(I, M)  unmeasured(I)  proposed(I, M)  untargeted(I, M)  aimless(B)  blind(B)  unattended(I, M)  unjudged(B, M)  owes_knowledge(B, M)
 --   ? entropy(A)  undecided(I)  overspent(R, N, Cap)  root(I)  below(I, P)  gap_below(P)
 --   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)  ready(Who, Rule, X)  priority(Who, Rule, X, P)  next_intent(Who, Do, Rule, X)
+--   ? active(T)  slots(Cap, Active, Free)  free_slot(F)
 --   ? pushing(Who, I)  pushed(Who, I, Words)  agents_push(I, N)  on_focus(I)  off_focus(B)  aligned(Side, N)
 
 -- ======================================================================= WHAT IS WRITTEN
@@ -30,6 +31,7 @@ edb(forecast).    -- (bet, measure, up | down): what the bet says will move, bef
 edb(spends).      -- (bet, resource)
 edb(runs).        -- (execution, bet): a thread or a pull request doing it
 edb(finished).    -- (bet)
+edb(thread).      -- (thread, working | waiting | done): waiting = on a decision, a review or a machine; only working is active
 edb(landed).      -- (pull request, yyyymmdd): it landed on the main branch (the scan of Git says so)
 edb(result).      -- (bet, measure, before, after): the measure around the bet, after it finished
 edb(made).        -- (execution, artifact)
@@ -136,6 +138,10 @@ settled_intent(I)   :- settles(D, I), decided_by_owner(D).
 undecided(I)        :- intent(I, _), not settled_intent(I).
 -- and a resource is not spent past what the owner gave it
 overspent(R, N, Cap) :- capacity(R, Cap), load(R, N), N > Cap.
+-- the slots of threads: a thread that waits for a decision, a review or a machine holds no slot; an empty slot is a debt
+active(T)           :- thread(T, working).
+slots(Cap, N, F)    :- capacity(threads, Cap), thread(_, _), N is count(T : active(T)), F is Cap - N.
+free_slot(F)        :- slots(_, _, F), F > 0.
 
 -- ======================================================================= WHAT WAKES THE STEERING AGENT
 -- what the agent that steers the project is woken for at once, not at its next round: a finished bet to set against
@@ -158,6 +164,7 @@ owes(coordinator, on_no_gap, B)   :- on_no_gap(B, _).
 owes(coordinator, overspent, R)   :- overspent(R, _, _).
 owes(coordinator, entropy, A)     :- entropy(A).
 owes(coordinator, unpushed, F)    :- unpushed(F).
+owes(coordinator, free_slot, F)   :- free_slot(F).
 owes(thread, blind, B)            :- blind(B).
 owes(thread, unjudged, B)         :- unjudged(B, _).
 owes(thread, owes_knowledge, B)   :- owes_knowledge(B, _).
@@ -174,6 +181,7 @@ does(aimless, "aim the thread at a live intent, or stop it").
 does(on_no_gap, "stop the thread: its intent has no gap to close").
 does(overspent, "pause the newest bet on the resource").
 does(entropy, "delete it, mark it history, or say which intent it serves").
+does(free_slot, "an empty slot is a debt: start a bet from the owner's focus, then from the agent's queue, within the cap").
 does(unpushed, "start one bet on what the owner pushes now, within the cap: stop an off-focus one first if the cap is full").
 does(blind, "write the forecast: which measure moves, up or down").
 does(unjudged, "measure after the bet and write its result").

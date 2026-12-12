@@ -237,3 +237,7 @@ bet(t_ux_model, "the first UX model: the controller as one library, @ux, used fi
 measure(m_ux_hits, useful, "good turns of a talk with the owner run by the table of @ux, in percent").
 observed(m_ux_hits, 65, 20261212, "models/process/ux/talk-1212.rofl: 15 of 23, run without the table").
 forecast(t_ux_model, m_ux_hits, up).
+
+-- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
+decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
+capacity(threads, 4).  settles(d_slots, threads).
