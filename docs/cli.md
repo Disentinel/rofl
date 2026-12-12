@@ -960,7 +960,8 @@ What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, 
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
 program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, `Atomics.wait`, `Intl` and `toLocale*`
-(the host's locale); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
+(the host's locale), and what `Date` computes in local time (`getHours`, `getTimezoneOffset`, `toString`, `Date.parse`,
+`new Date(y, m, d)`: the host's time zone, `os_info` as the locale is); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
 lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
 checked by `npm test` as `js_es_effects`, one function per surface.
 
