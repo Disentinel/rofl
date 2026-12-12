@@ -69,7 +69,7 @@ facts/port-corpus, which is not in the tree.
 | `--bytes` | live bytes per table and the per-rule time and probe tables on stderr | `rust/bytes_table.sh`, `rust/run_corpus.sh`, `docs/optimising-a-world.md`, `docs/data-structures.md` | KEEP | |
 | `--derivations` | print `derivations` instead of the state | `rust/run_corpus.sh`, `docs/demand-cones.md` | KEEP | |
 | `--no-provenance` | `Eval::seal_provenance` | none: the definition and documents. It is the same as declaring `sealed(provenance)` since 2026-10-04 (`f_no_provenance_flag_is_not_the_seal`) | MERGE into `sealed(provenance)` | done (`seal_provenance` went with it) |
-| `--eager-provenance` | write every `derived_by` row as its firing happens | none: documents only; the baseline of a finished measurement. The engine field stays, rust/rofl/tests/prov_lazy.rs (deleted with the old evaluator, 2.0) sets it | REMOVE | done (flag) |
+| `--eager-provenance` | write every `derived_by` row as its firing happens | none: documents only; the baseline of a finished measurement. The engine field stays | REMOVE | done (flag) |
 | `--unsettled` | print the state before pending `derived_by` rows are written | none: documents only; a measurement, says on stderr it is not the canonical state | REMOVE | done |
 | `--propose-structures`, `--structures-min-rows N` | the detection report | none: `rofl load` has the same flags and every script uses it | MERGE into `rofl load` | done |
 | `ROFL_PROF_ALL` | one `prof` line per rule on stderr | none: a document | REMOVE | done |

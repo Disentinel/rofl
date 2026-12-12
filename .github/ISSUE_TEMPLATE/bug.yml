@@ -1,0 +1,22 @@
+name: Bug
+description: Something answers wrong, refuses, crashes or is slower than it should be
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest world and the command, e.g. `rofl ask 'q(X)' world.rofl`, with its output and exit code.
+      render: shell
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`rofl --version`, or the commit of `main`; and the OS"
+    validations: { required: true }
