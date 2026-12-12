@@ -1,0 +1,20 @@
+-- control.rofl — the controller, once. A project names a loop and fills its three roles by a rule each:
+--   wanted(L, X)  :- ...   the setpoint: X is to be so
+--   sensed(L, X)  :- ...   the sensor: X is so
+--   closes(L, Who, Do).    the drive: who closes an error of L, and by what
+-- and reads the rest. The loop itself is the engine's: a fact changes, the errors are derived again.
+--   ? error(L, X)  held(L, X)  task(Who, L, X, Do)  errors(L, N)  quiet(L)
+edb(loop).     -- (loop, what it holds, in words)
+edb(wanted).   -- (loop, x)
+edb(sensed).   -- (loop, x)
+edb(closes).   -- (loop, who, what they do)
+
+error(L, X)         :- wanted(L, X), not sensed(L, X).
+held(L, X)          :- wanted(L, X), sensed(L, X).
+task(Who, L, X, Do) :- error(L, X), closes(L, Who, Do).
+broken(L)           :- error(L, _).
+errors(L, N)        :- broken(L), N is count(X : error(L, X)).
+quiet(L)            :- loop(L, _), not broken(L).
+-- a loop nobody closes only complains
+driven(L)           :- closes(L, _, _).
+undriven(L)         :- loop(L, _), not driven(L).

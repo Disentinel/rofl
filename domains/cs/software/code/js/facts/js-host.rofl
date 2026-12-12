@@ -351,6 +351,7 @@ host_returns(array, "toSorted", elements). host_returns(array, "toReversed", ele
 host_returns(array, "sort", elements).
 host_returns("Array", "from", elements). host_returns("Array", "of", elements).
 host_returns("Object", "values", values). host_returns("Object", "keys", keys). host_returns("Object", "entries", entries).
+host_returns("Object", "defineProperty", same). host_returns("Object", "defineProperties", same).
 host_returns("Object", "freeze", same). host_returns("Object", "seal", same). host_returns("Object", "preventExtensions", same).
 host_returns("Object", "create", inherits). host_returns("Object", "fromEntries", from_entries).
 host_returns("Promise", "all", elements). host_returns("Promise", "allSettled", outcomes).

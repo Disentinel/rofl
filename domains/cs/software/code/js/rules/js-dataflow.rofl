@@ -485,8 +485,11 @@ may_be[flow](C, VK, V) :- host_src[flow](C, result, _), host_result[flow](C, E),
 member_value[flow](C, Key, V) :- host_on[flow](C, inherits, P), member_value[flow](P, Key, V).
 member_value[flow](C, Key, V) :- host_on[flow](C, from_entries, A), elem_any[flow](A, E),
                                  node_of[flow](E, Pair), pair_kv[flow](Pair, Key, V).
--- `[k, v]` with a literal k: the pair an entries list holds
-pair_key[flow](Pair, K) :- array_elem[flow](Pair, 0, KE), lit_of[flow](KE, K).
+-- `[k, v]` with a literal k: the pair an entries list holds. Only an array an entries list holds is asked:
+-- any array's first element times its second is keys times values (`path.join(...paths)` over vscode, 2 M rows)
+entry_pair[flow](Pair) :- host_on[flow](_, from_entries, A), elem_any[flow](A, E), node_of[flow](E, Pair).
+entry_pair[flow](Pair) :- keyed_made_elem[flow](E, _), node_of[flow](E, Pair).
+pair_key[flow](Pair, K) :- entry_pair[flow](Pair), array_elem[flow](Pair, 0, KE), lit_of[flow](KE, K).
 pair_kv[flow](Pair, K, V) :- pair_key[flow](Pair, K), array_elem[flow](Pair, 1, V).
 -- `Object.defineProperty(o, k, { value: v })` puts v at k
 -- (the few calls' arguments first, each its own relation: a node_of read after them is a lookup by a key of a few,
