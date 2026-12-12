@@ -25,6 +25,9 @@ api_root[effect](O, R, "") :- node_of[flow](O, S), lib_spec[effect](S, R).
 api_root[effect](O, R, K)  :- node_of[flow](O, Sp), external_import[code](Sp, _, S, _), spec_imported[code](Sp, K),
                               lib_spec[effect](S, R).
 api_root[effect](O, Name, "") :- free_global[code](O, Name, _).
+-- a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
+api_root[effect](E, R, Key) :- pat_local[code](D, Local, T, File), pattern_prop[value](P, Key, T), api_root[effect](P, R, ""),
+                               binder_read[code](D, Local, File, E).
 -- a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
 api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
@@ -60,5 +63,8 @@ area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
 
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).
+-- Object.prototype's own members (`toString`, `valueOf`, `hasOwnProperty`) of a value an outside call made
+-- (`pathToFileURL(p).toString()`, `readFileSync(f).toString()`): the host's objects keep them to memory
+api_said[effect](C) :- api_mcall[effect](C, T, K), lib_instance_member("Object", K), not api_effect(javascript, T, K, _).
 api_unknown[effect](javascript, R, K, N) :- api_at[effect](C, R, K), not api_said[effect](C),
                                             N is count(C2 : api_at[effect](C2, R, K)).

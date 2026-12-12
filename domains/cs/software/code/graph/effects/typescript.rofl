@@ -67,6 +67,8 @@ api_effect(javascript, "dotenv", "config", disk_read). api_effect(typescript, "d
 -- node path/url/util/querystring/string_decoder/buffer: every member does nothing outside (js-es-effects.rofl reads
 -- node's own declarations and js-host.rofl's class of each module), but these: the ones that read the current directory,
 -- the environment or the terminal
+-- node's http.websocketMask and websocketUnmask (undeclared, read by ws when present): XOR of buffers in memory
+api_none(javascript, "http", "websocketMask"). api_none(typescript, "http", "websocketMask"). api_none(javascript, "http", "websocketUnmask"). api_none(typescript, "http", "websocketUnmask").
 -- V8's Error.captureStackTrace writes `stack` on the object it is given; atob and btoa of the browser's window
 api_none(javascript, "Error", "captureStackTrace"). api_none(typescript, "Error", "captureStackTrace"). api_none(javascript, "window", "atob"). api_none(typescript, "window", "atob").
 api_none(javascript, "window", "btoa"). api_none(typescript, "window", "btoa"). api_none(javascript, "globalThis", "atob"). api_none(typescript, "globalThis", "atob"). api_none(javascript, "globalThis", "btoa"). api_none(typescript, "globalThis", "btoa").
