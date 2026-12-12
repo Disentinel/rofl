@@ -62,6 +62,16 @@ api_none(javascript, A, K)      :- global_alias(A), host_global_member(node, A, 
                                    not api_effect(javascript, K, "", _), not api_argc(javascript, K, "", _, _).
 api_argc(javascript, A, K, N, E) :- global_alias(A), host_global_member(node, A, K), api_argc(javascript, K, "", N, E).
 
+-- NODE'S MODULES, read the same way: a module js-host.rofl classes as working on memory (`total`, `alloc`: node:path,
+-- node:util, node:url, node:querystring, node:string_decoder, node:buffer) does nothing outside in any member
+-- scanner/host_lib.ts read of it, unless its own row there (`path.resolve` is io) or effects/typescript.rofl says it does
+host_quiet(total). host_quiet(alloc).
+host_mod_quiet(S, K) :- host_module_member(node, S, K), host_member_effect(node, S, K, E), host_quiet(E).
+host_mod_quiet(S, K) :- host_module_member(node, S, K), host_module_effect(node, S, E), host_quiet(E),
+                        not host_member_effect(node, S, K, _).
+host_mod_key(M, K)   :- host_mod_quiet(S, K), L is str_len(S), N is L - 5, M is str_sub(S, 5, N).
+api_none(javascript, M, K) :- host_mod_key(M, K), not api_effect(javascript, M, K, _), not api_argc(javascript, M, K, _, _).
+
 -- =========================================================================
 -- THE LATTICE ([flow], domains/cs/software/code/js/rules/js-ambient.rofl): a member's own effect, one
 -- `ambient_effect` row per label, so `JSON.parse` is `alloc` and `exn` at once and the function that calls it gets
