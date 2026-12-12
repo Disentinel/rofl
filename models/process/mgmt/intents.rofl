@@ -249,3 +249,15 @@ improve(m_ux_hits, up, 1).
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
 capacity(threads, 4).  settles(d_slots, threads).
+
+-- ======================================================================= MAINTENANCE, A STANDING TRACK (2026-12-12)
+-- Vadim 19:55Z, after the day's CI numbers (PR CI 12 min held by the `node` job; a train pass ~45 min, about 2 requests
+-- an hour; 39 startup failures of the train's label trigger): «в maintenance постоянный трек надо добавить и добить ci
+-- cost чтобы waste считался»
+decided(d_maint, vadim, 20261212, "a standing maintenance track; ci cost counts the waste").
+intent(maintenance, "постоянный трек maintenance: CI и поезд быстрые, потери CI посчитаны").  settles(d_maint, maintenance).
+part_of(maintenance, showable).
+measure(m_ci_waste_min, maintenance, "runner minutes a day of CI runs that land nothing: cancelled, failed before a job ran, the train's startup failures, a train pass whose request moved, a commit run twice (models/process/ci/cost.rofl)").  settles(d_maint, m_ci_waste_min).
+improve(m_ci_waste_min, down, 1).
+measure(m_pr_to_main_min, maintenance, "median minutes from a pull request's queue label to its landing, over the day's landed requests").
+improve(m_pr_to_main_min, down, 1).
