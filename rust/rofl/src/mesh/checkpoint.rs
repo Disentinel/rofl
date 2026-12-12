@@ -66,7 +66,9 @@ impl Ckpt {
     /// At the start of layer `s`, before the worker starts it: every worker meets here, and writes its part where the
     /// layer is written.
     pub fn layer(&self, s: u64, cx: &mut Cx, prog: &Program, strata: u64) {
-        let can = cx.can_checkpoint();
+        // (a world a wall of the machine stopped holds less than its layers: what was written stays)
+        let walled = super::eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || super::eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed);
+        let can = cx.can_checkpoint() && !walled;
         if !can {
             *self.all_can.lock().unwrap() = false;
         }
