@@ -35,6 +35,12 @@ api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
                                api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+-- ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
+-- is also write of "process.stderr", which the table tells from `process.stdout.write`
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), member[value](X, Y, K1),
+                               api_root[effect](Y, R, ""), T is concat(R, concat(".", K1)), api_table_root(T).
+api_table_root(T) :- api_effect(javascript, T, _, _).
+api_table_root(T) :- api_none(javascript, T, _).
 -- a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
 made_as[effect](C, R) :- api_call[effect](C, R, K), K = "".
 made_as[effect](C, T) :- api_call[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
