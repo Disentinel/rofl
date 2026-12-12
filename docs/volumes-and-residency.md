@@ -89,10 +89,9 @@ vscode, 0.56% of derived facts have a witness that names two files), so the
 statements above about 193 same-file `resolves` describe the model of
 2026-09-09. What crosses was measured, not guessed: it is more than exports
 (a node that leaves a file takes its elements, members and values with it), and
-a negation over what another file offers makes ingest order matter. The
-`[surface]` book that first carried it, and its driver, are gone: the engine
-finds what crosses from the rules' keys, settles the files by levels and reads
-another file's fact as a lemma (f_surface_is_replaced_by_lemmas_by_keys).
+a negation over what another file offers makes ingest order matter. The engine
+finds what crosses from the rules' keys and reads another file's fact as a lemma
+(f_surface_is_replaced_by_lemmas_by_keys).
 
 ## The size of what must stay hot
 
@@ -236,8 +235,7 @@ X whose volume is gone gives a WRONG answer, not a missing one. This is not
 hypothetical: the planted defect above invented 622 facts by exactly this
 mechanism. Safe only while no cross-volume rule negates over a discarded
 relation, and that is statically checkable by the same classifier that found
-the three scans. It is now checked: the surface lint's `volatile_direct` and
-`volatile_head` name every head that reads a negation over `[surface]`.
+the three scans.
 
 **3. Provenance is 52 per cent of the world, and it is the half being thrown
 away.** Keep only the aggregate and `why` for a cross-volume conclusion bottoms

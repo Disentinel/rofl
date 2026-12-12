@@ -21,7 +21,7 @@ fn by_delta(i: usize, said: &str) -> bool {
 }
 
 fn rofl(dir: &Path, cache: &Path, args: &[&str]) -> (String, String) {
-    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("XDG_CACHE_HOME", cache).env_remove("ROFL_OLD_ENGINE").output().unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("XDG_CACHE_HOME", cache).output().unwrap();
     assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
     (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
 }
