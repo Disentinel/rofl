@@ -65,6 +65,14 @@ api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[v
 -- `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
 may_be[flow](X, node, X) :- construct[value](X), callee[value](X, N), free_global[code](N, Name, _), not lib_global(Name, _, _).
 
+-- a string, number or boolean property of such a value (`new URL(s).pathname`) is a value of the language: its methods
+-- are the language's String, Number or Boolean members (lib_instance_member) and do nothing outside
+prim_read[effect](X, T2) :- member[value](X, Y, K), node_of[flow](Y, V), made_as[effect](V, T), host_prim_root(T, K, T2).
+host_prim_root(T, K, T2) :- host_type_prim(_, T, K, _), T2 is concat(T, concat(".", K)).
+prim_root_type(T2, G) :- host_type_prim(_, T, K, G), host_prim_root(T, K, T2).
+api_said[effect](C) :- api_mcall[effect](C, T, K), prim_root_type(T, G), lib_instance_member(G, K), not api_effect(javascript, T, K, _).
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), prim_read[effect](X, T),
+                              not api_call[effect](C, _, _).
 api_at[effect](C, R, K) :- api_call[effect](C, R, K).
 api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E).
