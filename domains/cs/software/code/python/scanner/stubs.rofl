@@ -1,0 +1,114 @@
+-- stubs.rofl — WHAT PYTHON'S STANDARD LIBRARY DECLARES, read from typeshed's stubs (stdlib/*.pyi) as ts_tree writes
+-- their trees ([ast_ts]): each module, what it declares at its top (functions, classes, values), the members of each
+-- class, the class a function returns and the classes a class extends. scanner/typeshed.ts asks these over the stubs
+-- and writes facts/stdlib-surface.rofl; the model reads that file, never the stubs.
+--
+--   stub_member(Spec, Name, Kind)           Kind function | class | value, at the top of the module Spec ("os/path")
+--   stub_method(Spec, Cls, Name)            a member of the class Cls of Spec (a method, a property, a value)
+--   stub_returns(Spec, Fn, At, Type)        the function Fn of Spec is declared, in the module At, to return the type
+--                                           named Type (At is Spec, or the module Spec takes Fn from)
+--   stub_base(Spec, Cls, Base)              Cls of Spec extends the class named Base
+--   stub_import(Spec, Name, From, Orig)     Spec takes Orig of the module From under the name Name
+--
+-- A declaration under `if sys.version_info` stands as it does for the runtime the facts are for (py_runtime_minor:
+-- 3.14): `>= (3, 15)` and `< (3, 14)` hold their body out, and their `else` holds it in; any other test (the platform)
+-- holds both branches in, a member of some platform.
+imports(main, ast_ts).
+
+edb(py_runtime_minor). edb(py_num).
+py_runtime_minor(14).
+py_num("0", 0). py_num("1", 1). py_num("2", 2). py_num("3", 3). py_num("4", 4). py_num("5", 5). py_num("6", 6).
+py_num("7", 7). py_num("8", 8). py_num("9", 9). py_num("10", 10). py_num("11", 11). py_num("12", 12). py_num("13", 13).
+py_num("14", 14). py_num("15", 15). py_num("16", 16). py_num("17", 17). py_num("18", 18). py_num("19", 19). py_num("20", 20).
+
+-- the module of a stub: its path without `.pyi`, and a package's `__init__` is the package
+stub_path(R, P) :- file[ast_ts](R, F, python), N is str_len(F), K is N - 4, P is str_sub(F, 0, K).
+stub_spec(R, P) :- stub_path(R, P), N is str_segs(P, "/__init__"), N = 1, P != "__init__".
+stub_spec(R, S) :- stub_path(R, P), N is str_segs(P, "/__init__"), N > 1, S is str_pre(P, "/__init__").
+
+-- `sys.version_info OP (3, N)`: what it says of the runtime
+vtest(I, Op, N) :- child[ast_ts](I, condition, _, X), attr[ast_ts](X, operators, Op), child[ast_ts](X, c, 0, A),
+                   child[ast_ts](A, attribute, _, V), attr[ast_ts](V, text, "version_info"),
+                   child[ast_ts](X, c, 1, T), child[ast_ts](T, c, 0, M), attr[ast_ts](M, text, "3"),
+                   child[ast_ts](T, c, 1, Y), attr[ast_ts](Y, text, S), py_num(S, N).
+guard_true(I)  :- vtest(I, ">=", N), py_runtime_minor(R), N <= R.
+guard_true(I)  :- vtest(I, "<", N), py_runtime_minor(R), N > R.
+guard_false(I) :- vtest(I, ">=", N), py_runtime_minor(R), N > R.
+guard_false(I) :- vtest(I, "<", N), py_runtime_minor(R), N <= R.
+
+-- holds(P, B): the statements of the block B declare in the scope P (a module, a class's body)
+scope(R) :- stub_spec(R, _).
+scope(B) :- decl(_, C, class_definition), child[ast_ts](C, body, _, B).
+holds(P, P) :- scope(P).
+holds(P, B) :- holds(P, X), child[ast_ts](X, c, _, I), node[ast_ts](I, python, if_statement, _),
+               child[ast_ts](I, consequence, _, B), not guard_false(I).
+holds(P, B) :- holds(P, X), child[ast_ts](X, c, _, I), node[ast_ts](I, python, if_statement, _), not guard_true(I),
+               child[ast_ts](I, alternative, _, E), node[ast_ts](E, python, else_clause, _), child[ast_ts](E, body, _, B).
+holds(P, B) :- holds(P, X), child[ast_ts](X, c, _, I), node[ast_ts](I, python, if_statement, _), not guard_true(I),
+               child[ast_ts](I, alternative, _, E), node[ast_ts](E, python, elif_clause, _), not guard_false(E),
+               child[ast_ts](E, consequence, _, B).
+-- a declaration D of the scope P, decorated or not
+stmt(P, S) :- holds(P, B), child[ast_ts](B, c, _, S).
+stmt_node(P, S, K) :- stmt(P, S), node[ast_ts](S, python, K, _).
+decl(P, S, K) :- stmt_node(P, S, K), def_kind(K).
+decl(P, D, K) :- stmt(P, S), node[ast_ts](S, python, decorated_definition, _), child[ast_ts](S, definition, _, D),
+                 node[ast_ts](D, python, K, _), def_kind(K).
+def_kind(function_definition). def_kind(class_definition).
+decl_name(P, D, Name, function) :- decl(P, D, function_definition), child[ast_ts](D, name, _, X), attr[ast_ts](X, text, Name).
+decl_name(P, D, Name, class)    :- decl(P, D, class_definition), child[ast_ts](D, name, _, X), attr[ast_ts](X, text, Name).
+-- `NAME: T` and `NAME = v` at the top of a scope: a value
+decl_name(P, A, Name, value) :- stmt(P, S), node[ast_ts](S, python, expression_statement, _), child[ast_ts](S, c, 0, A),
+                                node[ast_ts](A, python, assignment, _), child[ast_ts](A, left, _, X),
+                                node[ast_ts](X, python, identifier, _), attr[ast_ts](X, text, Name).
+
+stub_member(Spec, Name, K) :- stub_spec(R, Spec), decl_name(R, _, Name, K).
+cls_of(B, Spec, Cls) :- stub_spec(R, Spec), decl_name(R, C, Cls, class), child[ast_ts](C, body, _, B).
+stub_method(Spec, Cls, Name) :- cls_of(B, Spec, Cls), decl_name(B, _, Name, _).
+
+-- the type a function returns, by the name it is written with: `-> Pattern[str]` is Pattern, `-> "C"` is C
+ret_type(D, T) :- child[ast_ts](D, return_type, _, Y), child[ast_ts](Y, c, 0, X), type_name(X, T).
+type_name(X, T) :- node[ast_ts](X, python, identifier, _), attr[ast_ts](X, text, T).
+type_name(X, T) :- node[ast_ts](X, python, generic_type, _), child[ast_ts](X, c, 0, Y), node[ast_ts](Y, python, identifier, _),
+                   attr[ast_ts](Y, text, T).
+type_name(X, T) :- node[ast_ts](X, python, string, _), child[ast_ts](X, c, 1, Y), attr[ast_ts](Y, text, T).
+stub_returns(Spec, Fn, Spec, T) :- stub_spec(R, Spec), decl_name(R, D, Fn, function), ret_type(D, T).
+-- the classes a class extends, by name (`class OrderedDict(dict[_KT, _VT])` extends dict)
+stub_base(Spec, Cls, Base) :- stub_spec(R, Spec), decl_name(R, C, Cls, class), child[ast_ts](C, superclasses, _, L),
+                              child[ast_ts](L, c, _, X), type_name(X, Base).
+stub_base(Spec, Cls, Base) :- stub_spec(R, Spec), decl_name(R, C, Cls, class), child[ast_ts](C, superclasses, _, L),
+                              child[ast_ts](L, c, _, X), node[ast_ts](X, python, subscript, _), child[ast_ts](X, value, _, Y),
+                              type_name(Y, Base).
+
+-- `from a.b import X` and `from a.b import X as Y`, at the top of the module (a relative `from . import x` is left out)
+imp_from(R, I, From) :- stub_spec(R, _), stmt(R, I), node[ast_ts](I, python, import_from_statement, _),
+                        child[ast_ts](I, module_name, _, M), node[ast_ts](M, python, dotted_name, _), dotted(M, From).
+stub_import(Spec, Name, From, Name) :- imp_from(R, I, From), stub_spec(R, Spec), child[ast_ts](I, name, _, N),
+                                       node[ast_ts](N, python, dotted_name, _), dotted(N, Name).
+stub_import(Spec, Name, From, Orig) :- imp_from(R, I, From), stub_spec(R, Spec), child[ast_ts](I, name, _, N),
+                                       node[ast_ts](N, python, aliased_import, _), child[ast_ts](N, name, _, O), dotted(O, Orig),
+                                       child[ast_ts](N, alias, _, A), attr[ast_ts](A, text, Name).
+-- a dotted name as a module spec: `urllib.request` is "urllib/request"
+dotted(M, S) :- node[ast_ts](M, python, dotted_name, _), child[ast_ts](M, c, 0, X), attr[ast_ts](X, text, S), not child[ast_ts](M, c, 1, _).
+dotted(M, S) :- node[ast_ts](M, python, dotted_name, _), child[ast_ts](M, c, 0, X), attr[ast_ts](X, text, A), child[ast_ts](M, c, 1, Y), attr[ast_ts](Y, text, B),
+                not child[ast_ts](M, c, 2, _), S is concat(A, concat("/", B)).
+dotted(M, S) :- node[ast_ts](M, python, dotted_name, _), child[ast_ts](M, c, 0, X), attr[ast_ts](X, text, A), child[ast_ts](M, c, 1, Y), attr[ast_ts](Y, text, B),
+                child[ast_ts](M, c, 2, Z), attr[ast_ts](Z, text, C), not child[ast_ts](M, c, 3, _),
+                S is concat(A, concat("/", concat(B, concat("/", C)))).
+
+-- WHAT A MODULE TAKES FROM ANOTHER AS ITS OWN: typeshed writes a re-export `from _socket import gethostbyname as
+-- gethostbyname`, and `from posixpath import *` takes every public name (os.path is posixpath's, socket's functions
+-- are _socket's)
+-- (and under a name of its own, `from _hashlib import openssl_sha256 as sha256`: typeshed writes a name it does not
+-- export with a leading `_`)
+reexport(Spec, Name, From, Orig) :- imp_from(R, I, From), stub_spec(R, Spec), child[ast_ts](I, name, _, N),
+                                    node[ast_ts](N, python, aliased_import, _), child[ast_ts](N, name, _, O), dotted(O, Orig),
+                                    child[ast_ts](N, alias, _, A), attr[ast_ts](A, text, Name), C is str_sub(Name, 0, 1), C != "_".
+star(Spec, From) :- imp_from(R, I, From), stub_spec(R, Spec), child[ast_ts](I, c, _, W),
+                    node[ast_ts](W, python, wildcard_import, _).
+stub_member(Spec, Name, K) :- reexport(Spec, Name, From, Orig), stub_member(From, Orig, K).
+stub_member(Spec, Name, K) :- star(Spec, From), stub_member(From, Name, K), C is str_sub(Name, 0, 1), C != "_".
+-- a class taken so keeps its members and what it extends, under the module that takes it
+stub_method(Spec, Cls, Name) :- reexport(Spec, Cls, From, Orig), stub_method(From, Orig, Name).
+stub_method(Spec, Cls, Name) :- star(Spec, From), stub_method(From, Cls, Name), C is str_sub(Cls, 0, 1), C != "_".
+stub_returns(Spec, Fn, At, T) :- reexport(Spec, Fn, From, Orig), stub_returns(From, Orig, At, T).
+stub_returns(Spec, Fn, At, T) :- star(Spec, From), stub_returns(From, Fn, At, T).

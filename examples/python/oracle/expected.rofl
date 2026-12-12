@@ -1,0 +1,22 @@
+-- expected.rofl — THE ORACLE OF @python, written before the model was asked: what each function of src/ does outside
+-- the program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function
+-- the oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/python/oracle.rofl).
+edb(expect). edb(quiet).
+-- textutil.py: text, digests, encodings, URLs and containers, memory only
+quiet("textutil.py:slugify").  quiet("textutil.py:word_counts").  quiet("textutil.py:digest").
+quiet("textutil.py:encode_token").  quiet("textutil.py:build_url").  quiet("textutil.py:wrap").
+quiet("textutil.py:ordered").  quiet("textutil.py:pattern_names").
+-- sysutil.py: each reaches the disk, the environment, a process, the clock, the network or a stream
+expect("sysutil.py:read_config", disk_read).
+expect("sysutil.py:write_lines", disk_write).
+expect("sysutil.py:home_cache", env_read).
+expect("sysutil.py:rotate", disk_meta).  expect("sysutil.py:rotate", disk_read).  expect("sysutil.py:rotate", disk_write).
+expect("sysutil.py:git_head", proc_spawn).
+expect("sysutil.py:elapsed", clock).
+expect("sysutil.py:warn", stderr).
+expect("sysutil.py:scratch", disk_write).
+expect("sysutil.py:resolve", dns).
+expect("sysutil.py:ask_name", stdin).
+expect("sysutil.py:banner", stdout).
+expect("sysutil.py:quit_with", proc_exit).
+expect("sysutil.py:load_all", disk_read).
