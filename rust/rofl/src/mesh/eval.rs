@@ -599,12 +599,12 @@ pub fn fresh_sets(prog: &Program) -> Vec<Set> {
 /// The arrangements of one process made again from the rows its workers' sets hold (a world kept and taken on,
 /// mesh/resume.rs): each row in every store of its relation, at the worker its key is kept by, sealed as the
 /// fixpoint's.
-pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards) {
+pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards, tag: u64, gone: &[bool]) {
     let peers = shards.len();
     let mut g: Vec<_> = shards.iter().map(|l| l.write().unwrap()).collect();
     let mut row = Vec::new();
     for sh in sets {
-        for (rel, set) in sh.iter().enumerate() {
+        for (rel, set) in sh.iter().enumerate().filter(|(r, _)| !gone.get(*r).copied().unwrap_or(false)) {
             for r in set.held() {
                 for &st in &prog.rels[rel].stores {
                     row.clear();
@@ -619,7 +619,6 @@ pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards) {
             }
         }
     }
-    let tag = time(prog.strata as u64, 0, 0);
     for a in g.iter_mut().flat_map(|x| x.iter_mut()) {
         a.seal(tag);
     }
@@ -1570,6 +1569,33 @@ fn matches(m: &M, v: Val, slots: &mut [Val]) -> bool {
 }
 
 impl Cx {
+    /// Whether all this worker holds as a layer starts is its sets and what mesh/resume.rs keeps beside them: no
+    /// unknown, nothing a later layer settles, no change under way (mesh/checkpoint.rs).
+    pub fn can_checkpoint(&self) -> bool {
+        self.epoch == 0
+            && self.pass.is_none()
+            && self.usets.iter().all(|u| u.n == 0)
+            && self.next_holes.is_empty()
+            && self.asked.is_empty()
+            && self.pending_wd.is_empty()
+            && self.pending_meta.is_empty()
+            && self.pending_thr.is_empty()
+            && self.dom_wait.is_empty()
+            && self.fronts.is_empty()
+            && self.dom_seen.is_empty()
+            && self.wsteps.is_empty()
+            && self.widened.is_empty()
+            && self.faulted.is_empty()
+            && self.fault.is_none()
+            && self.ucounts.is_empty()
+            && self.umembers.is_empty()
+            && self.thr_moved.is_empty()
+            && self.reseed.is_empty()
+            && self.refold.is_empty()
+            && self.ulat.is_empty()
+            && self.uread.is_empty()
+    }
+
     /// The worker whose arrangements answer a read of `key` owned by `o`: a key with no home is kept in every
     /// process, and read in this one.
     #[inline]

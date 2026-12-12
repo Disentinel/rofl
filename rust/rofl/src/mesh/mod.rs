@@ -14,6 +14,7 @@ pub use live::facts_alone;
 pub mod held;
 mod plan;
 mod resume;
+mod checkpoint;
 mod prof;
 mod shrug;
 mod spill;
@@ -269,6 +270,9 @@ pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::
 pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
+/// Where the world `rofl load --kept F` evaluates writes its layers (mesh/checkpoint.rs): taken by the first world
+/// evaluated.
+pub static CHECKPOINT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
 /// and back after.
@@ -660,6 +664,10 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         if keep {
             args.push("--keep-state".into());
         }
+        // (a world kept by `--kept F` and evaluated anew writes its layers beside F, and a run of it stopped is taken up)
+        if let Some(c) = CHECKPOINT.lock().unwrap().take().filter(|_| from.is_none()) {
+            args.extend(["--checkpoint".to_string(), c]);
+        }
         if let Some(f) = from {
             args.extend(["--resume".to_string(), f.to_string_lossy().into_owned()]);
         }
@@ -799,6 +807,7 @@ pub fn main(args: Vec<String>) {
     let mut then: Option<String> = None;
     let mut resume_from: Option<String> = None;
     let mut keep_state = false;
+    let mut checkpoint: Option<String> = None;
     let mut beside = false;
     let mut resumed: Option<resume::State> = None;
     let mut then_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
@@ -896,6 +905,9 @@ pub fn main(args: Vec<String>) {
             }
             // the workers' state handed back, for the world kept to hold
             "--keep-state" => keep_state = true,
+            // `--checkpoint F`: each layer's state written to F where it costs no more than the time since the last,
+            // and a run stopped taken up from it (mesh/checkpoint.rs)
+            "--checkpoint" => checkpoint = Some(args.next().expect("--checkpoint F")),
             "--live" => {
                 resident = true;
                 use_world = true;
@@ -1703,6 +1715,7 @@ pub fn main(args: Vec<String>) {
             side.retain(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| gate.blocked(&[r], &[r]).is_none()));
         }
     }
+    let ckpt_of = checkpoint.as_ref().map(|_| checkpoint::hash_of(&prog, &facts));
     // the homes are dealt to the processes by what the world gives of each, the same in every process
     let deal = node.as_ref().map(|n| {
         let mut weight = vec![0u64; 1 << 16];
@@ -1895,8 +1908,41 @@ pub fn main(args: Vec<String>) {
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
+    // a run that writes its layers, and takes up the last one written where there is one
+    let mut resume_at = prog.strata as u64;
+    let ckpt = checkpoint.and_then(|f| {
+        let why = if resident || live || ticks > 0 || staged.is_some() || budget > 0 || space > 0 || prog.budget > 0 || node.is_some() || resume_from.is_some() {
+            Some("the run has ticks, walls, a change or several processes")
+        } else if wfs_child.is_some() || shrug_child.is_some() || cells_child.is_some() || ds_child.is_some() || widen_child.is_some() || profile_child.is_some() || below_of.is_some() || INNER.load(std::sync::atomic::Ordering::SeqCst) > 1 {
+            Some("it is a round of another evaluation")
+        } else if !prog.widen.is_empty() || !prog.ds.is_empty() || !prog.doms.is_empty() || prog.derived_by.is_some() || prog.dominated_by.is_some() {
+            Some("it widens, says what it does not know, holds a dominance or reads its derivations")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            eprintln!("checkpoint: none written: {why}");
+            return None;
+        }
+        let of = ckpt_of.unwrap_or_default();
+        match checkpoint::read(&f, &prog, of, workers) {
+            Ok(Some((s, mut parts))) => {
+                eprintln!("checkpoint: taken up at layer {s} of {}", prog.strata);
+                resume_at = s;
+                let gone: Vec<bool> = (0..prog.rels.len()).map(|r| parts.iter().any(|p| p.gone[r].is_some())).collect();
+                let sets: Vec<Vec<store::Set>> = parts.iter_mut().map(|p| std::mem::take(&mut p.sets)).collect();
+                eval::rebuild(&prog, &sets, &shards2, checkpoint::tag(s), &gone);
+                resumed = Some(resume::State { base: Vec::new(), sets, held: parts.into_iter().map(|p| resume::Held { gone: p.gone, ..p.held }).collect(), rules: (0, 0) });
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("checkpoint: not taken up, evaluated from the start: {e}"),
+        }
+        Some(Arc::new(checkpoint::Ckpt::new(f, of, workers, if resumed.is_some() { resume_at } else { 0 })))
+    });
     let resumed = resumed.map(|st| {
-        eval::rebuild(&prog, &st.sets, &shards2);
+        if resume_at == prog.strata as u64 {
+            eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
+        }
         st.sets.into_iter().zip(st.held).map(Mutex::new).collect::<Vec<_>>()
     });
     let resumed2 = Arc::new(resumed);
@@ -1981,6 +2027,7 @@ pub fn main(args: Vec<String>) {
             quit(3, format!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs()));
         });
     }
+    let ckpt_end = ckpt.clone();
     let guards = timely::execute(config, move |w| {
         CONNECTED.store(true, std::sync::atomic::Ordering::Relaxed);
         let me = w.index();
@@ -2008,6 +2055,7 @@ pub fn main(args: Vec<String>) {
         let debug = Arc::clone(&debug2);
         let resid = Arc::clone(&res2);
         let resumed = Arc::clone(&resumed2);
+        let ckpt = ckpt.clone();
         let kept_founded = Arc::clone(&kept_founded2);
         w.dataflow::<u64, _, _>(move |scope| {
             let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
@@ -2033,9 +2081,12 @@ pub fn main(args: Vec<String>) {
                         wk.cx.counts = held.counts;
                         wk.cx.removed = held.removed;
                         wk.cx.fresh_plans = held.fresh;
+                        if !held.gone.is_empty() {
+                            wk.cx.gone = held.gone;
+                        }
                         facts = None;
                         if let Some(c) = layer.as_mut() {
-                            c.downgrade(&time(wk.prog.strata as u64, 0, 0));
+                            c.downgrade(&time(resume_at, 0, 0));
                         }
                     }
                     let mut held: BTreeMap<u64, (Capability<u64>, std::collections::VecDeque<(Vec<u64>, usize)>)> = BTreeMap::new();
@@ -2353,6 +2404,10 @@ pub fn main(args: Vec<String>) {
                                         continue;
                                     }
                                     if wk.cx.pass.is_none() {
+                                        if let Some(k) = ckpt.as_deref() {
+                                            let p = Arc::clone(&wk.prog);
+                                            k.layer(s, &mut wk.cx, &p, p.strata as u64);
+                                        }
                                         wk.start(s, if live { &keep_all } else { &shown });
                                     }
                                     let more = wk.pass();
@@ -2410,6 +2465,10 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     drop(guards);
+    // (a run that reached its end is not taken up again)
+    if let Some(k) = ckpt_end {
+        k.done();
+    }
     ds_cycle();
     #[cfg(unix)]
     if let Some(kept) = stdout_kept {

@@ -307,6 +307,15 @@ rofl whynot 'reaches(c, a)' --kept world.vol boot.rofl world.rofl  # the same, t
 rofl ask 'reaches(a, X)' --kept world.vol --anew                 # evaluated again from its files and kept over it
 ```
 
+**A run of `--kept F` stopped is taken up where it stopped.** While it evaluates, the world writes its state as a
+layer starts to `F.layers` (and `F.layers.wN`, one per worker): every worker's sets and what it holds beside them,
+written again at a later layer once the time since the last write passed what that write took. A run killed, or
+stopped by the machine, and started again with the same files, rules and workers goes on from that layer and says
+`checkpoint: taken up at layer K of N` on stderr; its answers are those of a run whole (`npm run check:checkpoint`,
+over every world it may take). A run that ends takes the state out. Not written: a layer that holds an unknown, a
+world under a wall or ticks, a change taken by delta, a world on several processes, one that widens or reads its
+derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry.
+
 F holds mesh's rows (2.0; mesh/image.rs): the record of what the world was
 kept from, every value its rows name, each relation's rows, and the sum of all
 of it. An `ask` is answered from the rows without evaluating; `why`, `whynot`,
