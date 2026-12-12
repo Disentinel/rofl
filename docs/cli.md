@@ -744,6 +744,7 @@ of its own and a manifest, `library.rofl`:
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
 | `python` | `domains/cs/software/code/python/` | `graph`: what CPython 3.14's own modules and builtins do outside the program, read from typeshed's stubs (*Python's standard library*, below) |
+| `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -982,6 +983,22 @@ neither quiet nor said, whatever a program calls; `py_typed_off_surface[effect](
 the stubs do not declare (`time.clock`, gone in 3.8). Checked by `npm test` as `python_oracle`: the functions of
 `examples/python/oracle/src` with their effects written beforehand (`expected.rofl`), `oracle.rofl` saying
 `oracle_score(Pass, Unknown, Wrong, N)` (18, 3, 0 of 21; the three unknown call a method of a value of no known type).
+
+**Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
+`rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
+a crate's `src` and crate.rofl names its root, `crate_name("lib.rs", "mycrate")`; `effect_free[effect](F)` and
+`effect_open[effect](F)` (with `rofl why` naming the call) say the rest, `api_unknown[effect](rust, Root, Key, N)` counts
+the calls left open. What std declares is read from its own source, not listed:
+`scanner/std_src.ts TOOLCHAIN` (a rustup toolchain with `rust-src`, 1.100 today) scans library/std, core and alloc with
+rs_tree and asks `scanner/std.rofl` for each module's functions, types, methods, trait impls, trait functions, macros and
+return types, writing `domains/cs/software/code/rust/std/facts/std-surface.rofl`. `std-effects.rofl` says from it: whatever core and alloc define does
+nothing outside (they build without an operating system), nor does what std defines in a module that works on memory
+(`rs_quiet`) or on a type that holds what was already read (`rs_quiet_type`); a table keys what does (`"std::fs"`
+`read_to_string`, `File` `create`, `println!`), and every Read, Write, BufRead or Seek method on a File, a TcpStream or a
+standard stream has the effect `rs_io` gives. A method call is typed from what made its receiver (a std call's return
+type, `?`, a local, a parameter's or a field's declared type), else said by its name only when no std owner of the name
+is loud and no library outside std made the value. `rs_unsaid[effect](Mod, Owner, Name)` is the work list. Checked by
+`npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 0 wrong of 21.
 
 ## JS code, through the Rust engine
 

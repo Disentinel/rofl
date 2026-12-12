@@ -1,0 +1,73 @@
+use std::env;
+use std::fs::{self, File};
+use std::io::{self, Write};
+use std::net::TcpStream;
+use std::path::{Path, PathBuf};
+use std::process::{self, Command};
+use std::thread;
+use std::time::{Duration, Instant};
+
+pub fn read_config(path: &Path) -> io::Result<String> {
+    fs::read_to_string(path)
+}
+
+pub fn write_report(path: &Path, body: &str) -> io::Result<()> {
+    let mut f = File::create(path)?;
+    f.write_all(body.as_bytes())
+}
+
+pub fn home_dir() -> Option<String> {
+    env::var("HOME").ok()
+}
+
+pub fn remove_stale(path: &Path) -> io::Result<()> {
+    if path.exists() {
+        fs::remove_file(path)?;
+    }
+    Ok(())
+}
+
+pub fn git_head() -> io::Result<String> {
+    let out = Command::new("git").args(["rev-parse", "HEAD"]).output()?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+pub fn elapsed_ms<F: FnOnce()>(f: F) -> u128 {
+    let t = Instant::now();
+    f();
+    t.elapsed().as_millis()
+}
+
+pub fn warn(msg: &str) {
+    eprintln!("{msg}");
+}
+
+pub fn banner(title: &str) {
+    println!("== {title} ==");
+}
+
+pub fn connect(addr: &str) -> io::Result<TcpStream> {
+    TcpStream::connect(addr)
+}
+
+pub fn spawn_worker() -> thread::JoinHandle<()> {
+    thread::spawn(|| {})
+}
+
+pub fn quit(code: i32) -> ! {
+    process::exit(code)
+}
+
+pub fn load_all(paths: &[PathBuf]) -> Vec<String> {
+    paths.iter().filter_map(|p| read_config(p).ok()).collect()
+}
+
+pub fn read_line() -> String {
+    let mut s = String::new();
+    io::stdin().read_line(&mut s).unwrap();
+    s
+}
+
+pub fn sleep_a_bit() {
+    thread::sleep(Duration::from_millis(10))
+}

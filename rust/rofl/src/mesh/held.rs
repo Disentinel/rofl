@@ -66,9 +66,62 @@ impl Held {
 }
 
 impl Held {
+    /// THE WHY OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, which no row keeps: the rule its call unfolded to,
+    /// and each premise of that rule's body told as a why tells it, a call unfolded again. None where the rows
+    /// cannot say it or it does not hold.
+    pub fn why_called(&self, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool, depth: usize) -> Option<String> {
+        use crate::reflect::BodyElem;
+        let (rid, body) = {
+            let sets = self.sets.lock().unwrap();
+            let open = !self.prog.conflicts.lock().unwrap().is_empty();
+            let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, &self.unk);
+            let mut counter = rows.e.rename_counter;
+            let p = self.tagged(|| crate::wn::proof(&mut rows, lit, &mut counter)).ok()??;
+            rows.e.rename_counter = counter;
+            p
+        };
+        let key = |e: &mut crate::engine::Eval, l: &crate::reflect::Lit| {
+            let mut k = String::new();
+            crate::store::resolved_lit_key(&mut e.h, l.rel, l.persp, &l.args, &crate::term::Subst::default(), &mut k);
+            k
+        };
+        let pad = "  ".repeat(depth);
+        let mut out = vec![format!("{pad}{}  <= {} @tick 0", key(&mut s.eval, lit), s.eval.h.name(rid))];
+        for b in body {
+            match b {
+                BodyElem::Pos(l) if s.eval.demand.answers_open(l.rel) => out.push(self.why_called(s, &l, all, depth + 1)?),
+                BodyElem::Pos(l) => {
+                    let k = key(&mut s.eval, &l);
+                    let counter = s.eval.rename_counter;
+                    let (t, holds) = self.why(s, &k, all)?;
+                    s.eval.rename_counter = counter;
+                    if !holds {
+                        return None;
+                    }
+                    out.extend(t.lines().map(|x| format!("{pad}  {x}")));
+                }
+                BodyElem::Neg(l) => {
+                    let k = key(&mut s.eval, &l);
+                    out.push(format!("{pad}  not {k} [finite failure]"));
+                    let t = {
+                        let sets = self.sets.lock().unwrap();
+                        self.tagged(|| why::neg_demo(&mut s.eval, &k, &self.prog, &sets)).unwrap_or_default()
+                    };
+                    out.extend(t.lines().filter(|x| !x.is_empty()).map(|x| format!("{pad}    {x}")));
+                }
+                BodyElem::Bi { op, l, r } => {
+                    let h = &mut s.eval.h;
+                    out.push(format!("{pad}  {} {} {} [builtin]", h.canon(l), h.name(op), h.canon(r)));
+                }
+                BodyElem::Agg(_) => return None,
+            }
+        }
+        Some(out.join("\n"))
+    }
+
     /// The answers of one literal over the rows, a relation answered on demand unfolded at the call; None where the
-    /// rows cannot say them (an unknown, a call past the depth wall).
-    pub fn answers(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit) -> Option<Vec<crate::term::Subst>> {
+    /// rows cannot say them (a call past the depth wall, a world with conflicts).
+    pub fn answers(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit) -> Option<crate::wn::Answers> {
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
         let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);
