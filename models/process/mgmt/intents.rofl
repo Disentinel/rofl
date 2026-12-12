@@ -233,3 +233,7 @@ intent(useful, "Пробую что реально полезного можно
 part_of(useful, usable).
 pushes(vadim, useful, 20261212).
 bet(t_ux_model, "the first UX model: the controller as one library, @ux, used first on Vadim's concern that work is not tied to a goal").  aims_at(t_ux_model, useful).
+-- proposed by the thread «Собрать первую UX model» for Vadim to settle: how `useful` is seen first
+measure(m_ux_hits, useful, "good turns of a talk with the owner run by the table of @ux, in percent").
+observed(m_ux_hits, 65, 20261212, "models/process/ux/talk-1212.rofl: 15 of 23, run without the table").
+forecast(t_ux_model, m_ux_hits, up).
