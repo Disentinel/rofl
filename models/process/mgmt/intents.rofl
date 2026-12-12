@@ -130,6 +130,7 @@ runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
+bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
