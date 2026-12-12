@@ -556,6 +556,7 @@ check[checks]("facts/goldens.rofl", "rules_web_service", world).
 check[checks]("facts/goldens.rofl", "rules_js_express", world).
 check[checks]("facts/goldens.rofl", "rules_js_fetch", world).
 check[checks]("facts/goldens.rofl", "rules_rust_axum-reqwest", world).
+check[checks]("facts/goldens.rofl", "rules_control_control", world).
 check[checks]("facts/goldens.rofl", "boot_only", world).
 check[checks]("facts/goldens.rofl", "agg_breaks_census", world).
 check[checks]("facts/goldens.rofl", "agg_carry_budget", world).
@@ -1060,6 +1061,8 @@ check[checks]("facts/goldens.rofl", "strata_unranked_negation", world).
 check[checks]("facts/goldens.rofl", "sub_history_beside_lattice", world).
 check[checks]("facts/goldens.rofl", "unify_occurs", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
+check[checks]("facts/goldens.rofl", "ux_talk", world).
+check[checks]("facts/goldens.rofl", "ux_vadim", world).
 check[checks]("facts/goldens.rofl", "vscode_side_effects", world).
 check[checks]("facts/goldens.rofl", "vscode_surface_split", world).
 check[checks]("facts/goldens.rofl", "want_checks", world).
