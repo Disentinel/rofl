@@ -1,0 +1,11 @@
+-- the fixture of rules/control.rofl: a pantry. Two loops, one broken and driven, one quiet and undriven.
+loop(pantry, "every staple is on the shelf").
+loop(lights, "every room that is used is lit").
+staple(salt).  staple(rice).  staple(tea).
+on_shelf(salt).  on_shelf(tea).  on_shelf(jam).
+wanted(pantry, X) :- staple(X).
+sensed(pantry, X) :- on_shelf(X).
+closes(pantry, cook, "buy it").
+used_room(kitchen).  lit(kitchen).
+wanted(lights, R) :- used_room(R).
+sensed(lights, R) :- lit(R).

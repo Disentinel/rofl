@@ -741,6 +741,8 @@ of its own and a manifest, `library.rofl`:
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
 | `web_rust` | `domains/cs/software/web/rust/` | `rust`, `web`: axum and reqwest |
+| `control` | `domains/eng/control/` | the controller, once: a loop is `wanted(L, X)`, `sensed(L, X)` and `closes(L, Who, Do)`, filled by a rule each; `error(L, X)`, `task(Who, L, X, Do)`, `quiet(L)` are the library's (models/process/mgmt/tree.rofl and unreached.rofl are loops of it) |
+| `ux` | `domains/cs/hci/ux/` | `control`: a UX model, an interface said by what the person goes through: `concern(C, Whose, Kind, Where, Words)` closed only by their yes, a talk as `turn`, `used`, `got`, the table `moves(State, Operation)`; `step(T, O)` is the next operation, `score(T, Good, All)` the talk's count, `backed`, `shaky`, `unbacked` the table against the talks (models/process/ux/: the first one) |
 
 The JS model's folder holds its rules (`rules/`), their tables (`facts/`), its
 converter (`oxc-roles.rofl`), its scanner (`scanner/`: oxc_scan and the host
