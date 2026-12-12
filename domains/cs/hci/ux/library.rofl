@@ -1,0 +1,8 @@
+-- UX MODEL: an interface described by what the person goes through (rules/ux.rofl). The unit is a concern: whose, of
+-- which kind, where, what closes it. A talk is a program run on the person: read their state, make one operation, read
+-- what came back. By class a controller (@control): the setpoint is "no open concern", the sensor is the person's
+-- reaction, the error is the concern, the drive is the operation. The idea is the owner's, Executable Experience.
+library(ux, "0.1.0").
+needs_engine(ux, "1.9.0").
+needs(ux, control, "^0.1").
+files(ux, "ux.files").

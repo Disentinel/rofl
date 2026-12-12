@@ -1,7 +1,7 @@
 -- Code nothing runs: the measure m_non_rofl_loc (intents.rofl) goes down by the files that no entry reaches.
 -- Over the facts of scanners/repo_map.ts (file, uses):
 --   node --experimental-strip-types scanners/repo_map.ts --out /tmp/map.rofl
---   rofl ask 'unreached(F, N)' models/process/mgmt/unreached.rofl /tmp/map.rofl
+--   rofl ask 'unreached(F, N)' @control models/process/mgmt/unreached.rofl /tmp/map.rofl
 -- An entry is a configuration that runs things (package.json, a workflow, a Cargo.toml: language data) and what
 -- cargo builds by its place (lib.rs, main.rs, build.rs, tests/, benches/, examples/ of a crate). A file reaches
 -- what it imports, what its module tree holds, and what it names by path when it is code or configuration; a
@@ -26,6 +26,11 @@ step(F, G) :- runs_from(L), file(F, _, _, L, _), uses(F, G, names).
 reached(P) :- entry(P).
 reached(G) :- reached(F), step(F, G).
 
-unreached(P, N) :- file(P, R, _, L, N), code(L), R != "domains", not reached(P).
+-- the loop of @control: every file of code outside domains/ is wanted reached
+loop(reach, "an entry reaches every file of code").
+wanted(reach, P) :- file(P, R, _, L, _), code(L), R != "domains".
+sensed(reach, P) :- reached(P).
+closes(reach, agent, "delete it, or name the entry that runs it").
+unreached(P, N) :- error(reach, P), file(P, _, _, _, N).
 said_only(P, F) :- unreached(P, _), uses(F, P, names).
 unreached_lines(S) :- S is sum(N ; P : unreached(P, N)).
