@@ -160,7 +160,7 @@ wake(M)             :- unattended(_, M).
 owes(owner, undecided, I)         :- undecided(I).
 owes(owner, proposed, M)          :- proposed(_, M).
 owes(owner, untargeted, M)        :- untargeted(_, M), settled_measure(M).
-owes(owner, awaiting, B)          :- waiting_bet(B).
+owes(owner, awaiting, P)          :- awaits(P, _), not landed(P, _).     -- per pull request, from the scan alone
 owes(agent, raise_bar, M)         :- improved(M).
 owes(agent, unmeasured, I)        :- unmeasured(I).
 owes(agent, open_question, M)     :- open_question(_, M).
