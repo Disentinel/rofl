@@ -1151,7 +1151,7 @@ impl Session {
             // answered over the rows mesh derived, the relation unfolded at the call; where an unknown or a wall
             // stands in the way, by the evaluator
             let el = self.one_lit(question.query)?;
-            match self.eval.held.clone().and_then(|h| h.answers(&mut self.eval, &el)) {
+            match self.held().and_then(|h| h.answers(&mut self.eval, &el)) {
                 Some(got) => {
                     if let Some(wall) = got.wall {
                         self.wall_hole(wall);
@@ -1171,6 +1171,18 @@ impl Session {
         };
         let shrugs = self.shrugs_for(&question)?;
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
+    }
+
+    /// The world mesh evaluated and holds; a world opened from an image or a volume, which holds none, is evaluated
+    /// again on mesh once, as it was kept.
+    fn held(&mut self) -> Option<std::sync::Arc<crate::mesh::held::Held>> {
+        if self.eval.held.is_none() && !self.eval.store.dirty {
+            let mut f = self.fork();
+            f.eval.mesh_kept = Err("evaluated again to answer on demand");
+            f.eval.run().ok()?;
+            self.eval.held = f.eval.held.clone();
+        }
+        self.eval.held.clone()
     }
 
     /// A question over a sealed body: a hole named for it, and a partial answer with no rows.
