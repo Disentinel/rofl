@@ -36,3 +36,53 @@ function closure () {
   return fs.readFileSync(p)
 }
 module.exports = { locationOf, second, loop, closure }
+
+// `+=` makes a new value of the old one: the old literal is gone
+function grow () {
+  let p = 'a.txt'
+  p += '.bak'
+  return fs.readFileSync(p)
+}
+
+// the block and the handler of a try both write: the first value is gone
+function tried (load) {
+  let p = 'a.txt'
+  try { p = load() } catch (e) { p = 'c.txt' }
+  return fs.readFileSync(p)
+}
+
+// the handler is entered only after the block's first write
+function caught (risky) {
+  let p = 'a.txt'
+  try {
+    p = 'b.txt'
+    risky()
+  } catch (e) {
+    return fs.readFileSync(p)
+  }
+}
+
+// every case of a switch with a default writes: no undefined
+function cases (k) {
+  let p
+  switch (k) {
+    case 1: p = 'a.txt'; break
+    default: p = 'd.txt'
+  }
+  return fs.readFileSync(p)
+}
+
+// a declared function called before the read writes it
+function helper () {
+  let p = 'a.txt'
+  function reset () { p = 'r.txt' }
+  reset()
+  return fs.readFileSync(p)
+}
+
+// `||` after a value that is always truthy: the default is never taken
+function always () {
+  const o = { path: 'o.txt' }
+  const p = o || 'x.txt'
+  return fs.readFileSync(p)
+}
