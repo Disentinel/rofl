@@ -384,6 +384,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
                 again.extend(r.args.iter().cloned());
                 return run(json, again, None, implicit);
             }
+            // (the world evaluated writes its layers beside F: a run stopped is taken up where its last whole layer left it)
+            *rofl::mesh::CHECKPOINT.lock().unwrap() = Some(format!("{k}.layers"));
             if exists && !o.anew {
                 let img = open_image(&o, &world, k);
                 if ask_image(&o, &img) {

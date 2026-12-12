@@ -23,6 +23,9 @@ pub struct Held {
     /// and a plan of each rule come (eval::Cx::removed, eval::Cx::fresh). Never kept.
     pub removed: Vec<(u32, u32)>,
     pub fresh: Vec<usize>,
+    /// Of each relation no layer reads any more, its rows counted and hashed (eval::Cx::gone): a run taken up from a
+    /// layer (mesh/checkpoint.rs). Never kept.
+    pub gone: Vec<Option<(usize, u64)>>,
 }
 
 pub struct State {
@@ -34,7 +37,7 @@ pub struct State {
 }
 
 /// The program a state was kept by: its relations and its rules, as words.
-fn shape(prog: &Program, out: &mut Vec<u64>) {
+pub fn shape(prog: &Program, out: &mut Vec<u64>) {
     out.push(prog.rels.len() as u64);
     for r in &prog.rels {
         text(out, &r.name);
@@ -66,7 +69,7 @@ pub fn refused(prog: &Program) -> Option<&'static str> {
     None
 }
 
-fn text(out: &mut Vec<u64>, s: &str) {
+pub fn text(out: &mut Vec<u64>, s: &str) {
     out.push(s.len() as u64);
     out.extend(s.as_bytes().chunks(8).map(|c| {
         let mut w = [0u8; 8];
@@ -77,51 +80,68 @@ fn text(out: &mut Vec<u64>, s: &str) {
 
 /// The state's words: every value its rows name, the facts given, each worker's sets.
 pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) -> Vec<u64> {
-    let mut out = vec![MAGIC, sets.len() as u64];
-    shape(prog, &mut out);
+    let mut out = Vec::new();
+    let sets: Vec<&[Set]> = sets.iter().map(|s| s.as_slice()).collect();
+    put(prog, base, &sets, &held.iter().collect::<Vec<_>>(), &mut |w| out.extend_from_slice(w));
+    out
+}
+
+/// The words of `encode`, each piece handed to `out` as it comes: a state larger than the heap is written as it is
+/// read.
+pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64])) {
+    let mut head = vec![MAGIC, sets.len() as u64];
+    shape(prog, &mut head);
+    out(&head);
     let d = val::dict();
     let mut seen: crate::mesh::HashSet<u64> = Default::default();
     let mut vals = Vec::new();
-    let mut todo: Vec<u64> = base.iter().flat_map(|f| f.2.iter().copied()).chain(sets.iter().flatten().flat_map(|s| s.rows.iter().copied())).filter(|v| val::as_int(*v).is_none()).collect();
-    while let Some(v) = todo.pop() {
-        if !seen.insert(v) {
+    let mut todo = Vec::new();
+    let named = base.iter().flat_map(|f| f.2.iter()).chain(sets.iter().flat_map(|s| s.iter()).flat_map(|s| s.rows.iter()));
+    let groups = held.iter().flat_map(|h| h.folded.iter().flat_map(|((_, k), v)| k.iter().chain(v)).chain(h.counts.keys().flat_map(|(_, k)| k)));
+    for &v in named.chain(groups) {
+        if val::as_int(v).is_some() || !seen.insert(v) {
             continue;
         }
-        if let Some(val::Entry::Func(n, args)) = d.get(v) {
-            todo.push(n);
-            todo.extend(args);
+        todo.push(v);
+        while let Some(v) = todo.pop() {
+            if let Some(val::Entry::Func(n, args)) = d.get(v) {
+                todo.extend([n].into_iter().chain(args).filter(|&a| val::as_int(a).is_none() && seen.insert(a)));
+            }
+            d.encode(v, &mut vals);
         }
-        d.encode(v, &mut vals);
     }
-    out.push(vals.len() as u64);
-    out.extend(vals);
-    out.push(base.len() as u64);
+    out(&[vals.len() as u64]);
+    out(&vals);
+    drop(vals);
+    out(&[base.len() as u64]);
     for (n, a, rows) in base {
-        text(&mut out, n);
-        out.extend([*a as u64, rows.len() as u64]);
-        out.extend_from_slice(rows);
+        let mut w = Vec::new();
+        text(&mut w, n);
+        w.extend([*a as u64, rows.len() as u64]);
+        out(&w);
+        out(rows);
     }
     for (sh, h) in sets.iter().zip(held) {
-        for s in sh {
-            s.words(&mut out);
+        for s in sh.iter() {
+            s.put_words(out);
         }
-        out.push(h.founded.len() as u64);
-        out.extend(h.founded.iter().flat_map(|(k, v)| [*k, *v]));
-        out.push(h.folded.len() as u64);
+        let mut w = vec![h.founded.len() as u64];
+        w.extend(h.founded.iter().flat_map(|(k, v)| [*k, *v]));
+        w.push(h.folded.len() as u64);
         for ((rel, key), v) in &h.folded {
-            out.extend([*rel as u64, key.len() as u64]);
-            out.extend_from_slice(key);
-            out.push(v.len() as u64);
-            out.extend_from_slice(v);
+            w.extend([*rel as u64, key.len() as u64]);
+            w.extend_from_slice(key);
+            w.push(v.len() as u64);
+            w.extend_from_slice(v);
         }
-        out.push(h.counts.len() as u64);
+        w.push(h.counts.len() as u64);
         for ((rel, key), n) in &h.counts {
-            out.extend([*rel as u64, key.len() as u64]);
-            out.extend_from_slice(key);
-            out.push(*n as u64);
+            w.extend([*rel as u64, key.len() as u64]);
+            w.extend_from_slice(key);
+            w.push(*n as u64);
         }
+        out(&w);
     }
-    out
 }
 
 /// The state in `ws`, its values defined again, its sets and what its workers held placed as this run's
