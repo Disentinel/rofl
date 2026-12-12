@@ -44,6 +44,12 @@ api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[
                                api_root[effect](Y, R, ""), T is concat(R, concat(".", K1)), api_table_root(T).
 api_table_root(T) :- api_effect(javascript, T, _, _).
 api_table_root(T) :- api_none(javascript, T, _).
+-- `super.emit(e)` in a class that extends an outside class (`class M extends EventEmitter`) is that class's member
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, S, Key), super[value](S),
+                               inside[tree](M, S), class_method_of[flow](CD, M), extends[value](CD, H), api_class[effect](H, T).
+api_class[effect](H, R) :- api_root[effect](H, R, "").
+api_class[effect](H, T) :- api_root[effect](H, R, K), K != "", T is concat(R, concat(".", K)).
+api_class[effect](H, T) :- member[value](H, X, K), api_root[effect](X, R, ""), T is concat(R, concat(".", K)).
 -- a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
 made_as[effect](C, R) :- api_call[effect](C, R, K), K = "".
 made_as[effect](C, T) :- api_call[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
