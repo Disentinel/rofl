@@ -72,5 +72,12 @@ api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).
 -- Object.prototype's own members (`toString`, `valueOf`, `hasOwnProperty`) of a value an outside call made
 -- (`pathToFileURL(p).toString()`, `readFileSync(f).toString()`): the host's objects keep them to memory
 api_said[effect](C) :- api_mcall[effect](C, T, K), lib_instance_member("Object", K), not api_effect(javascript, T, K, _).
+-- a method the host's type of the value does not have (`loc.includes(x)` where loc may also be a `new URL(...)`): on
+-- that value the call throws before it does anything, so that value adds no effect to it
+api_said[effect](C) :- api_mcall[effect](C, T, K), host_typed(T), not host_type_has(T, K), not api_effect(javascript, T, K, _),
+                       not lib_instance_member("Object", K).
+host_typed(T) :- host_type_member(_, T, _).
+host_type_has(T, K) :- host_type_member(_, T, K).
+host_type_has(T, K) :- host_type_extends(_, T, S), host_type_has(S, K).
 api_unknown[effect](javascript, R, K, N) :- api_at[effect](C, R, K), not api_said[effect](C),
                                             N is count(C2 : api_at[effect](C2, R, K)).

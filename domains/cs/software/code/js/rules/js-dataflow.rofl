@@ -2177,6 +2177,9 @@ private_method[code](M)  :- fn_node[code](M), private[value](M).
 may_be[flow](M, node, M) :- private_method[code](M).
 may_be[flow](N, node, M) :- private_binds[code](N, M), private_method[code](M).
 may_be[flow](N, VK, Val) :- private_binds[code](N, M), value[value](M, V), may_be[flow](V, VK, Val).
+-- ...and what the class's own code writes to it (`this.#map = new Map()` in the constructor)
+private_written[code](M, R) :- assign[value](A, L, R), gives[value](A, R), private_binds[code](L, M).
+may_be[flow](N, VK, Val) :- private_binds[code](N, M), private_written[code](M, R), may_be[flow](R, VK, Val).
 
 class_method_of[flow](CD, M) :- class_slot[code](CD, M), private_method[code](M).
 
