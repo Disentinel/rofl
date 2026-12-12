@@ -1,0 +1,115 @@
+-- stdlib-effects.rofl — WHAT PYTHON'S OWN STANDARD LIBRARY DOES OUTSIDE THE PROGRAM, read from typeshed's stubs
+-- (facts/stdlib-surface.rofl, written by scanner/typeshed.ts) instead of typed member by member, as the JS model reads
+-- lib.es*.d.ts (js-es-effects.rofl). The stubs say what exists and what each function returns; what it does outside
+-- is said once per module or once per member:
+--   quiet modules (below)        compute on the program's memory: every member they declare, and every method of a
+--                                class they declare, does nothing outside, unless a row of the table says it does
+--   builtins                     the same, but the few the table types (print, input, open) or leaves unsaid (code
+--                                from a string: exec, eval, compile; the debugger and the help pager)
+--   graph/effects/python.rofl    the rows: what a member of a module that reaches the disk, the network, the clock
+--                                or the process does
+-- A callback a member is given (`sorted(xs, key=f)`) is a function of the program and says its own effects.
+-- What is left is a work list, read from the stubs, not from what a corpus called: py_unsaid[effect](Spec, Name).
+
+edb(py_quiet). -- py_quiet(Spec): a module of the runtime that works on memory alone
+-- text and its forms
+py_quiet("string"). py_quiet("re"). py_quiet("textwrap"). py_quiet("difflib"). py_quiet("unicodedata").
+py_quiet("stringprep"). py_quiet("html"). py_quiet("html/entities"). py_quiet("html/parser"). py_quiet("shlex").
+py_quiet("fnmatch"). py_quiet("keyword"). py_quiet("reprlib"). py_quiet("string/templatelib").
+-- data forms: a dump or load takes a file the program opened; the opening is the effect, said where it happens
+py_quiet("json"). py_quiet("json/decoder"). py_quiet("json/encoder"). py_quiet("struct"). py_quiet("base64").
+py_quiet("binascii"). py_quiet("quopri"). py_quiet("zlib"). py_quiet("pickle"). py_quiet("copyreg").
+py_quiet("email/utils"). py_quiet("email/header"). py_quiet("email/message"). py_quiet("email/parser").
+py_quiet("email/mime/text"). py_quiet("email/mime/multipart"). py_quiet("email/mime/base"). py_quiet("csv").
+py_quiet("plistlib"). py_quiet("tomllib"). py_quiet("xml/sax/saxutils"). py_quiet("xml/dom/minidom").
+py_quiet("urllib/parse"). py_quiet("http"). py_quiet("ipaddress"). py_quiet("mimetypes").
+-- numbers
+py_quiet("math"). py_quiet("cmath"). py_quiet("decimal"). py_quiet("fractions"). py_quiet("numbers").
+py_quiet("statistics"). py_quiet("colorsys"). py_quiet("operator").
+-- digests: hashlib and hmac hash what they are given
+py_quiet("hashlib"). py_quiet("hmac"). py_quiet("_hashlib"). py_quiet("_blake2").
+-- containers and functions over them
+py_quiet("collections"). py_quiet("collections/abc"). py_quiet("itertools"). py_quiet("functools"). py_quiet("heapq").
+py_quiet("bisect"). py_quiet("array"). py_quiet("copy"). py_quiet("graphlib"). py_quiet("weakref"). py_quiet("queue").
+-- the language's own forms: types, classes, enums, syntax trees
+py_quiet("enum"). py_quiet("dataclasses"). py_quiet("typing"). py_quiet("typing_extensions"). py_quiet("types").
+py_quiet("abc"). py_quiet("ast"). py_quiet("dis"). py_quiet("token"). py_quiet("annotationlib").
+-- os.path's names compute on the path text, but those the table says (exists, getsize, realpath, abspath, ...)
+py_quiet("os/path"). py_quiet("posixpath"). py_quiet("ntpath"). py_quiet("pathlib/types").
+-- threads' locks and events coordinate the program's own threads; starting one is the table's (thread_start)
+py_quiet("threading").
+
+-- builtins: functions and classes the language names without an import
+edb(py_builtin_unsaid).
+py_builtin_unsaid("exec"). py_builtin_unsaid("eval"). py_builtin_unsaid("compile"). py_builtin_unsaid("breakpoint").
+py_builtin_unsaid("help"). py_builtin_unsaid("exit"). py_builtin_unsaid("quit").
+py_quiet("builtins").
+
+-- what the table says of a root and a key: a row, a count of arguments, a mode or a stream
+py_said(R, K) :- api_effect(python, R, K, _).
+py_said(R, K) :- api_argc(python, R, K, _, _).
+py_said(R, K) :- api_mode(python, R, K, _, _, _).
+py_said(R, K) :- api_stream(python, R, K, _, _).
+py_said(R, K) :- api_label(python, R, K, _, _).
+py_said(R, K) :- api_arg_map(python, R, K, _).
+py_said(R, K) :- api_arg_lit(python, R, K, _, _, _).
+py_said(R, K) :- api_seed(python, R, K, _).
+
+-- 1. A member of a quiet module, at the module (`json.dumps`, `from re import compile`), and at the package above it
+-- where the package declares no member of that name itself (`os.path.join` is join of "os")
+py_quiet_key(S, K) :- py_quiet(S), py_member(S, K, _), S != "builtins".
+api_none(python, S, K) :- py_quiet_key(S, K), not py_said(S, K).
+py_top(S, T) :- py_quiet(S), N is str_segs(S, "/"), N > 1, T is str_pre(S, "/").
+api_none(python, T, K) :- py_top(S, T), py_member(S, K, _), not py_member(T, K, _), not py_said(T, K).
+
+-- 2. The classes of the runtime and their members, with those of the classes they extend: a base is named as the stub
+-- names it, a class of the same module, one it imports, or a builtin
+py_class(S, C) :- py_member(S, C, class).
+py_base_of(S, C, S, B)   :- py_base(S, C, B), py_class(S, B).
+py_base_of(S, C, S2, B2) :- py_base(S, C, B), not py_class(S, B), py_import(S, B, S2, B2), py_class(S2, B2).
+py_base_of(S, C, "builtins", B) :- py_base(S, C, B), not py_class(S, B), not py_import(S, B, _, _), py_class("builtins", B).
+py_ancestor(S, C, S, C) :- py_class(S, C).
+py_ancestor(S, C, S3, C3) :- py_ancestor(S, C, S2, C2), py_base_of(S2, C2, S3, C3).
+-- a member of a class from a quiet module, by itself or by an ancestor from a quiet module
+py_quiet_has(S, C, M) :- py_quiet(S), py_method(S, C, M).
+py_quiet_method(S, C, M) :- py_ancestor(S, C, S2, C2), py_quiet_has(S2, C2, M).
+-- a value one of them made: the class constructed (`collections.OrderedDict()`, rooted "collections.OrderedDict"), or a
+-- function of a quiet module that returns one (`re.compile(p)`, rooted "re.compile", returns re's Pattern)
+py_made(T, S, C) :- py_class(S, C), py_quiet(S), S != "builtins", T is concat(S, concat(".", C)).
+py_made(T, S2, C2) :- py_quiet(S), py_returns(S, F, A, Ty), py_type(A, Ty, S2, C2), S != "builtins",
+                      T is concat(S, concat(".", F)).
+-- and at the package above it, as section 1 roots it (`os.path.join(a, b).count(c)` is count of "os.join", a str)
+py_made(T, S2, C2) :- py_top(S, Top), py_returns(S, F, A, Ty), py_type(A, Ty, S2, C2), not py_member(Top, F, _),
+                      T is concat(Top, concat(".", F)).
+py_type(A, Ty, A, Ty)  :- py_returns(_, _, A, Ty), py_class(A, Ty).
+py_type(A, Ty, S2, C2) :- py_returns(_, _, A, Ty), not py_class(A, Ty), py_import(A, Ty, S2, C2), py_class(S2, C2).
+py_type(A, Ty, "builtins", Ty) :- py_returns(_, _, A, Ty), not py_class(A, Ty), not py_import(A, Ty, _, _), py_class("builtins", Ty).
+api_none(python, T, M) :- py_made(T, S, C), py_quiet_method(S, C, M), not py_said(T, M).
+
+-- 3. builtins: a function or a class called by its name (`len(x)`, `dict(kw)`), a method of a value a builtin class
+-- made (`str(x).split()`, `dict(a).get(k)`), but the few the table says or leaves unsaid
+py_builtin(N) :- py_member("builtins", N, K), K != value.
+api_none(python, N, "") :- py_builtin(N), not py_builtin_unsaid(N), not py_said(N, "").
+api_none(python, C, M)  :- py_class("builtins", C), py_quiet_method("builtins", C, M), not py_said(C, M).
+
+-- 4. A file open() and io.open() give: its methods by their names, as io's stubs declare them on the class open is
+-- declared to return (TextIOWrapper, BufferedReader, ...): read* reads the disk, write*, flush and truncate write it,
+-- the rest (seek, tell, close, readable) say nothing outside. The mode decides the open call itself (api_mode).
+py_file_root("open", "builtins", "open"). py_file_root("io.open", "io", "open").
+edb(py_file_root). edb(py_file_verb).
+py_file_verb("read", disk_read). py_file_verb("write", disk_write). py_file_verb("flush", disk_write).
+py_file_verb("truncate", disk_write).
+py_file_method(T, M) :- py_file_root(T, S, F), py_returns(S, F, A, Ty), py_type(A, Ty, S2, C2), py_ancestor(S2, C2, S3, C3),
+                        py_method(S3, C3, M).
+py_file_effect(T, M, E) :- py_file_method(T, M), py_file_verb(V, E), N is str_len(V), L is str_len(M), L >= N,
+                            P is str_sub(M, 0, N), P = V.
+api_effect(python, T, M, E) :- py_file_effect(T, M, E).
+api_none(python, T, M) :- py_file_method(T, M), not py_file_effect(T, M, _), not py_said(T, M).
+
+-- THE WORK LIST: a member of a module the runtime has that is neither quiet nor said by the table, whatever a program
+-- calls; and a row of the table naming a member the stubs do not declare (a misspelling, or a member of another runtime)
+py_unsaid[effect](S, K) :- py_member(S, K, function), not py_quiet(S), not py_said(S, K), not api_none(python, S, K),
+                           not api_effect(python, S, "*", _).
+py_typed_off_surface[effect](S, K) :- api_effect(python, S, K, _), py_module(S), K != "", K != "*", K != "[]", K != "[]=",
+                                      not py_member(S, K, _), not py_sub_member(S, K), not py_method(S, _, K).
+py_sub_member(T, K) :- py_member(S, K, _), N is str_segs(S, "/"), N > 1, T is str_pre(S, "/").

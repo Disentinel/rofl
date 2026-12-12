@@ -131,6 +131,8 @@ bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_a
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
 bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
+bet(t_lang_2, "the second language of the stdlib: @python, CPython 3.14's modules and builtins from typeshed's stubs, an oracle of 21 functions").  aims_at(t_lang_2, stdlib).  forecast(t_lang_2, m_lang_ready, up).
+runs(pr_420, t_lang_2).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -149,6 +151,7 @@ intent(stdlib, "язык предоставляет production-ready станд�
 settles(d_stdlib, stdlib).
 measure(m_lang_ready, stdlib, "of the most used languages at the release date (a dated public ranking), how many have a library at 1.0 with its LTS runtime's builtins in effect tables, checked against an oracle").
 observed(m_lang_ready, 1, 20261211, "@js: ES builtins and node globals typed (PR #386 open); @rust and the 20 of @graph without an LTS runtime table or an oracle").
+observed(m_lang_ready, 2, 20261212, "@js and @python (Octoverse 2025 #2; CPython 3.14 builtins and 492 stdlib modules from typeshed in effect tables; oracle python_oracle 18 pass, 3 unknown, 0 wrong of 21)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
@@ -229,7 +232,14 @@ runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_a
 -- his own sentence, thread «Понять, почему я пришёл к логическому программированию», 17:18Z, «Давай делать» 18:07Z;
 -- set under `usable` by the steering thread (a place in the tree, his to move)
 decided(d_push_1212, vadim, 20261212, "what I push now, in my words").
-intent(useful, "Пробую что реально полезного можно написать на ROFL и готовлю к реальной графеме").  settles(d_push_1212, useful).
+intent(useful, "Пробую что реально полезного можно написать на ROFL").  settles(d_push_1212, useful).
+-- the second half of the sentence; Vadim chose «Обе половины» (thread «Собрать первую UX model», 18:36Z): the steps to
+-- Grafema are on focus too, by his earlier table: package KB, mesh 2.0, the engine holding real codebases; open source
+-- and less code prepare the base
+intent(grafema, "готовлю к реальной графеме").  settles(d_push_1212, grafema).
+part_of(grafema, users).
+part_of(stdlib, grafema).  part_of(two_oh, grafema).  part_of(walls, grafema).  part_of(oss_ready, grafema).  part_of(less, grafema).
+pushes(vadim, grafema, 20261212).
 part_of(useful, usable).
 pushes(vadim, useful, 20261212).
 bet(t_ux_model, "the first UX model: the controller as one library, @ux, used first on Vadim's concern that work is not tied to a goal").  aims_at(t_ux_model, useful).
@@ -237,7 +247,20 @@ bet(t_ux_model, "the first UX model: the controller as one library, @ux, used fi
 measure(m_ux_hits, useful, "good turns of a talk with the owner run by the table of @ux, in percent").
 observed(m_ux_hits, 65, 20261212, "models/process/ux/talk-1212.rofl: 15 of 23, run without the table").
 forecast(t_ux_model, m_ux_hits, up).
+improve(m_ux_hits, up, 1).
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
 capacity(threads, 4).  settles(d_slots, threads).
+
+-- ======================================================================= MAINTENANCE, A STANDING TRACK (2026-12-12)
+-- Vadim 19:55Z, after the day's CI numbers (PR CI 12 min held by the `node` job; a train pass ~45 min, about 2 requests
+-- an hour; 39 startup failures of the train's label trigger): «в maintenance постоянный трек надо добавить и добить ci
+-- cost чтобы waste считался»
+decided(d_maint, vadim, 20261212, "a standing maintenance track; ci cost counts the waste").
+intent(maintenance, "постоянный трек maintenance: CI и поезд быстрые, потери CI посчитаны").  settles(d_maint, maintenance).
+part_of(maintenance, showable).
+measure(m_ci_waste_min, maintenance, "runner minutes a day of CI runs that land nothing: cancelled, failed before a job ran, the train's startup failures, a train pass whose request moved, a commit run twice (models/process/ci/cost.rofl)").  settles(d_maint, m_ci_waste_min).
+improve(m_ci_waste_min, down, 1).
+measure(m_pr_to_main_min, maintenance, "median minutes from a pull request's queue label to its landing, over the day's landed requests").
+improve(m_pr_to_main_min, down, 1).

@@ -1,0 +1,5 @@
+-- CONTROL: a loop that holds what is to what is wanted (rules/control.rofl). A model says what is; a controller says
+-- what is missing. A loop is three roles a project fills: wanted, sensed, closes. It knows no project.
+library(control, "0.1.0").
+needs_engine(control, "1.9.0").
+files(control, "control.files").
