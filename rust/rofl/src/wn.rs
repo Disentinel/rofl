@@ -978,9 +978,7 @@ impl<F: Facts> Walk<'_, F> {
                 mine.push((String::new(), s.clone(), e));
             }
         }
-        if mine.is_empty() && holed {
-            return Err(Beyond("an aggregate's cell with a hole".into()));
-        }
+        // (a group whose key no hole names and that has no cell is empty, however other groups are holed)
         mine.sort_by(|x, y| cmp_js(&x.0, &y.0));
         let fits: Vec<Subst> = mine.iter().filter_map(|(_, s2, value)| unify(h, a.result, *value, s2)).collect();
         if !fits.is_empty() {
@@ -993,6 +991,18 @@ impl<F: Facts> Walk<'_, F> {
             let want = resolve(h, a.result, s);
             let (g, w) = (h.canon(*got), h.canon(want));
             self.put(out, format!("{desc} = {g}, not {w} [aggregate]"), None, left);
+        } else if let Some(n) = crate::brk!("whynot_unranked_empty" => None; self.unranked(a, s)?) {
+            // a rank whose subject is none of the group's values: the group has members, and the subject is not among them
+            let h = self.f.h();
+            let mut st = String::new();
+            for (i, t) in a.vals[..a.params()].iter().enumerate() {
+                if i > 0 {
+                    st.push_str(", ");
+                }
+                let subject = resolve(h, *t, s);
+                h.canon_term(subject, &mut st);
+            }
+            self.put(out, format!("{desc} has no value: {st} is not one of its {n} distinct values [aggregate]"), None, left);
         } else {
             let sub = match a.body.as_slice() {
                 [BodyElem::Pos(l)] => Some(self.instantiate(l, s)),
@@ -1001,6 +1011,19 @@ impl<F: Facts> Walk<'_, F> {
             self.put(out, format!("{desc} has no value: empty group [aggregate]"), sub, left);
         }
         Ok(())
+    }
+
+    /// A rank's group under `s`: how many distinct values its members have, where it has any.
+    fn unranked(&mut self, a: &Agg, s: &Subst) -> Result<Option<usize>, Beyond> {
+        if a.op != AggOp::Rank {
+            return Ok(None);
+        }
+        let mut sols = Vec::new();
+        self.solve(&a.body, 0, s.clone(), &mut Vec::new(), &mut sols)?;
+        let ranked: &[Term] = if a.rank_tuple() { &a.keys } else { &a.vals[a.params()..] };
+        let h = self.f.h();
+        let distinct: HashSet<String> = sols.iter().map(|(s2, _)| ranked.iter().map(|t| { let r = resolve(h, *t, s2); h.canon(r) }).collect::<Vec<_>>().join(",")).collect();
+        Ok((!distinct.is_empty()).then_some(distinct.len()))
     }
 
     /// An aggregate premise as the reference says it: `count(?B : r(?B, c1))`, what is bound written in.

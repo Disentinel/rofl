@@ -1596,6 +1596,7 @@ switch_site("whynot_far_plan", "rust/rofl/src/wn.rs").
 switch_site("whynot_hole_empty", "rust/rofl/src/engine.rs").
 switch_site("whynot_hole_empty", "rust/rofl/src/wn.rs").
 switch_site("whynot_unranked_empty", "rust/rofl/src/engine.rs").
+switch_site("whynot_unranked_empty", "rust/rofl/src/wn.rs").
 switch_site("whynot_unwalked_silent", "rust/rofl/src/engine.rs").
 switch_site("whynot_unwalked_silent", "rust/rofl/src/wn.rs").
 switch_site("widen_both_ends", "rust/rofl/src/mesh/join.rs").
