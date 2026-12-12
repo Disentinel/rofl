@@ -82,16 +82,25 @@ pub fn text(out: &mut Vec<u64>, s: &str) {
 pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) -> Vec<u64> {
     let mut out = Vec::new();
     let sets: Vec<&[Set]> = sets.iter().map(|s| s.as_slice()).collect();
-    put(prog, base, &sets, &held.iter().collect::<Vec<_>>(), &mut |w| out.extend_from_slice(w));
+    put(prog, base, &sets, &held.iter().collect::<Vec<_>>(), true, &mut |w| out.extend_from_slice(w));
     out
 }
 
 /// The words of `encode`, each piece handed to `out` as it comes: a state larger than the heap is written as it is
-/// read.
-pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64])) {
+/// read. Without `values` the values its rows name are left out, for a reader that has them from elsewhere.
+pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values: bool, out: &mut dyn FnMut(&[u64])) {
     let mut head = vec![MAGIC, sets.len() as u64];
     shape(prog, &mut head);
     out(&head);
+    if !values {
+        out(&[0]);
+    } else {
+        put_values(base, sets, held, out);
+    }
+    put_rest(base, sets, held, out);
+}
+
+fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64])) {
     let d = val::dict();
     let mut seen: crate::mesh::HashSet<u64> = Default::default();
     let mut vals = Vec::new();
@@ -112,7 +121,9 @@ pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], out: &
     }
     out(&[vals.len() as u64]);
     out(&vals);
-    drop(vals);
+}
+
+fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64])) {
     out(&[base.len() as u64]);
     for (n, a, rows) in base {
         let mut w = Vec::new();
@@ -140,7 +151,7 @@ pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], out: &
             w.extend_from_slice(key);
             w.push(*n as u64);
         }
-        out(&w);
+            out(&w);
     }
 }
 

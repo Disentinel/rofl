@@ -1,7 +1,7 @@
 //! A RUN STOPPED IS TAKEN UP WHERE ITS LAST WHOLE LAYER LEFT IT. With `--checkpoint F`, as a layer starts every
 //! worker of the process waits for the others; then, where writing the state costs no more than the time gone since
 //! the last was written, each writes its sets and what it holds beside them to `F.wN` and F names the layer, the
-//! workers and the facts and rules it was evaluated from. A later run over the same files and rules with the same F
+//! workers and the facts and rules it was evaluated from, `F.dict` the values the rows name, written once. A later run over the same files and rules with the same F
 //! makes the arrangements again from the sets and goes on from that layer.
 
 use super::eval::{time, Cx};
@@ -12,8 +12,8 @@ use std::io::{Read, Write};
 use std::sync::{Barrier, Mutex};
 use std::time::{Duration, Instant};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshckp1");
-const PART: u64 = u64::from_le_bytes(*b"meshckw1");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshckp2");
+const PART: u64 = u64::from_le_bytes(*b"meshckw2");
 
 pub type Gone = Vec<Option<(usize, u64)>>;
 
@@ -127,18 +127,30 @@ impl Ckpt {
         }
         put(&head);
         let held = Held { founded: std::mem::take(&mut cx.founded), folded: std::mem::take(&mut cx.folded), counts: std::mem::take(&mut cx.counts), ..Default::default() };
-        resume::put(prog, &Vec::new(), &[cx.sets.as_slice()], &[&held], &mut put);
+        resume::put(prog, &Vec::new(), &[cx.sets.as_slice()], &[&held], false, &mut put);
         (cx.founded, cx.folded, cx.counts) = (held.founded, held.folded, held.counts);
         err?;
-        f.into_inner().map_err(|e| e.into_error())?.sync_all()
+        f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+        // (the values the rows name, once for all the workers: each naming its own held nearly all of them)
+        if cx.me == 0 {
+            let mut f = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(format!("{}.dict.tmp", self.path))?);
+            let mut err = Ok(());
+            super::val::dict().put_all(&mut |ws| {
+                if err.is_ok() {
+                    err = ws.iter().try_for_each(|w| f.write_all(&w.to_le_bytes()));
+                }
+            });
+            err?;
+            f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
+        }
+        Ok(())
     }
 
     /// The parts written made the state of layer `s`: the one before is taken out first, so that a run stopped
     /// between finds no state rather than one of two layers.
     fn seal(&self, s: u64) -> std::io::Result<()> {
         let _ = std::fs::remove_file(&self.path);
-        for me in 0..self.workers {
-            let p = part_path(&self.path, me);
+        for p in (0..self.workers).map(|me| part_path(&self.path, me)).chain([format!("{}.dict", self.path)]) {
             std::fs::rename(format!("{p}.tmp"), p)?;
         }
         let tmp = format!("{}.tmp", self.path);
@@ -155,6 +167,7 @@ impl Ckpt {
     /// The run reached its end: its state is taken out.
     pub fn done(&self) {
         let _ = std::fs::remove_file(&self.path);
+        let _ = std::fs::remove_file(format!("{}.dict", self.path));
         for me in 0..self.workers {
             let _ = std::fs::remove_file(part_path(&self.path, me));
         }
@@ -176,6 +189,9 @@ pub fn read(path: &str, prog: &Program, of: u64, workers: usize) -> Result<Optio
     if n as usize != workers {
         return Err(format!("it was written by {n} workers, this run has {workers}"));
     }
+    let values = words(&format!("{path}.dict")).map_err(|e| format!("its values: {e}"))?;
+    super::val::dict().define(&values);
+    drop(values);
     let mut parts = Vec::with_capacity(workers);
     for me in 0..workers {
         let ws = words(&part_path(path, me)).map_err(|e| format!("worker {me}'s part: {e}"))?;
