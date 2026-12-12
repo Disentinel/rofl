@@ -99,6 +99,7 @@ bet(t_eval_harness, "Eval's harness out").       aims_at(t_eval_harness, less). 
 bet(t_stumbles, "agents trip less").  aims_at(t_stumbles, agents_love).  forecast(t_stumbles, m_fresh_agent_stumbles, down).
 -- t_builtins is t_builtins_aim below, now aimed at stdlib
 bet(t_agg_holes, "asks cone aggregate holes").   aims_at(t_agg_holes, proof).
+bet(t_less_code, "delete code nothing runs, found by models/process/mgmt/unreached.rofl").  aims_at(t_less_code, less).  forecast(t_less_code, m_non_rofl_loc, down).
 
 -- ======================================================================= RESULTS: the bets whose pull requests landed (2026-12-12)
 -- the node woke the steering thread for each (wake(X)); a result is the measure before and after, read again, not guessed
@@ -215,4 +216,4 @@ improve(m_domains_covered, up, 1).
 -- ======================================================================= WHAT RUNS EACH BET
 -- A bet is finished when its pull request lands (landed(P, Day) comes from the scan of Git on the node).
 runs(pr_390, t_spill).  runs(pr_391, t_edit_cheap).  runs(pr_389, t_speed5).  runs(pr_387, t_eval_harness).
-runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_aim).
+runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_aim).  runs(pr_404, t_less_code).

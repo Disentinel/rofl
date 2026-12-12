@@ -101,7 +101,7 @@ on the way is in the ledger, `facts/findings.rofl` (`npm run findings`); the ope
 | `facts/` | the ledger (`findings.rofl`), the worklist, the goldens every world is checked against, the commands |
 | `scanners/` `scripts/` | what turns code, CI and the tree into facts, and the harnesses (`goldens.ts` is `npm test`) |
 | `guide/` `docs/` | the book for people, the design decisions and the engine's manual |
-| `runtime/` `adapters/` | the report renderer and the agent loop of the inquiry kernel; the storage port with a SQLite adapter |
+| `runtime/` | the report renderer and the agent loop of the inquiry kernel |
 
 ## Develop
 
