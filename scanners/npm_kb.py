@@ -5,6 +5,8 @@ usage: scanners/npm_kb.py top KB [N]       the N (100) most downloaded packages 
        scanners/npm_kb.py derive KB WORK [NAME...]   each package's latest tarball unpacked under WORK, its own code read
                                            by the JS model (domains/cs/software/code/js/packages/derive.rofl), leaves of
                                            the dependency graph first -> KB/npm/<name>/<version>/{effects,kb}.rofl
+       scanners/npm_kb.py work KB          the largest levers of packages/work.rofl -> KB/work/wake.rofl, the wakes
+                                           the node (library.ts watch, prefix pkgwork) turns into intents to the agent
 The ranking: npm-high-impact's `npmTopDownloads` (its 300 first) ranked by api.npmjs.org's downloads over MONTH.
 Security is read from api.osv.dev, never guessed. A package's effects are derived with the rows of the packages it
 depends on that the KB already holds, so a dependency derived first closes members of its dependents."""
@@ -119,6 +121,13 @@ def entry(dest):
                 return p
     return None
 
+def subpaths(dest):
+    """node's subpath imports (`#name` in package.json `imports`), each to the file it means"""
+    for k, v in (json.load(open(os.path.join(dest, 'package.json'))).get('imports') or {}).items():
+        t = pick(v)
+        if k.startswith('#') and '*' not in k and t and os.path.isfile(os.path.join(dest, t)):
+            yield k, os.path.normpath(t[2:] if t.startswith('./') else t)
+
 def ask(query, files, cache):
     # a cache of its own per package: the first question evaluates, the rest are answered from the kept world
     r = subprocess.run(['rofl', 'ask', '--json', query, '@js', DERIVE] + files, capture_output=True, text=True,
@@ -158,7 +167,7 @@ def derive(kb, work, names):
             code = os.path.join(work, name.replace('/', '__') + '.code.rofl')
             ent = os.path.join(work, name.replace('/', '__') + '.entry.rofl')
             subprocess.run(['node', '--experimental-strip-types', SCAN, dest, '--out', code], capture_output=True, timeout=300)
-            open(ent, 'w').write(f'pkg_entry({q(e)}).\n')
+            open(ent, 'w').write(f'pkg_entry({q(e)}).\n' + ''.join(f'pkg_subpath({q(k)}, {q(t)}).\n' for k, t in subpaths(dest)))
             try:
                 for k, query in (('effect', 'pkg_effect(K, E)'), ('none', 'pkg_none(K)'), ('open', 'pkg_open(K, R, P)'),
                                  ('unplaced', 'pkg_unplaced_at(K, F, L)'), ('load', 'pkg_load(E)')):
@@ -207,9 +216,33 @@ def emit(kb, name, ver, e, r, used, deps):
           '-- member open; pkg_unplaced(npm, Name, Version, Member, File, Line): a call the model could not place;\n'
           '-- pkg_load_effect: what loading the entry does; pkg_no_entry: no JS entry (types or a binary only).\n', kbl)
 
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+WORK = os.path.join(ROOT, 'domains/cs/software/code/js/packages/work.rofl')
+SAYS = {'derive': 'derive the npm package {w}: it holds {n} members of others open',
+        'again': 'derive {w} again with the rows of its dependencies now held ({n} members)',
+        'stdlib': "say what node's {w} does in effects/typescript.rofl: {n} package members wait on it",
+        'model': 'the JS model cannot place calls in {w}: {n} package members wait on it'}
+
+def work(kb, n=3):
+    """the N largest levers of work.rofl, written to KB/work/wake.rofl: each a wake the node sends to the agent"""
+    js = os.path.join(ROOT, 'domains/cs/software/code/js/facts')
+    files = [WORK, os.path.join(js, 'js-host.rofl'), os.path.join(js, 'js-host-surface.rofl'), os.path.join(kb, 'npm/top/top.rofl')]
+    files += [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(kb, 'npm')) for f in fs if f in ('kb.rofl', 'osv.rofl')]
+    parked = os.path.join(kb, 'work', 'parked.rofl')
+    files += [parked] if os.path.isfile(parked) else []
+    r = subprocess.run(['rofl', 'ask', '--json', 'lever(K, W, N)'] + files, capture_output=True, text=True, timeout=120,
+                       env={**os.environ, 'ROFL_CACHE_GB': '0'})
+    rows = [[json.loads(c) if c.startswith('"') else c for c in row] for row in json.loads(r.stdout)['rows']]
+    rows = sorted(rows, key=lambda r: -int(r[2]))[:n]
+    lines = [f'wake({q("npm package KB (Disentinel/rofl-packages, rofl scanners/npm_kb.py): " + SAYS[k].format(w=w, n=c))}).' for k, w, c in rows]
+    write(os.path.join(kb, 'work', 'wake.rofl'), '-- written by rofl/scanners/npm_kb.py work; do not edit. The largest levers of\n'
+          '-- domains/cs/software/code/js/packages/work.rofl over this KB; the node sends each as a wake to the agent.\n', lines)
+    return lines
+
 if __name__ == '__main__':
     cmd, rest = sys.argv[1], sys.argv[2:]
     if cmd == 'top': top(rest[0], int(rest[1]) if len(rest) > 1 else 100)
     elif cmd == 'osv': osv(rest[0], rest[1:] or listed(rest[0]))
     elif cmd == 'derive': derive(rest[0], rest[1], [n for n in rest[2:] if n != '--again'] or listed(rest[0]))
+    elif cmd == 'work': print('\n'.join(work(rest[0])))
     else: sys.exit(__doc__)
