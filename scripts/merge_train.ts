@@ -232,15 +232,15 @@ async function land(): Promise<void> {
     git('fetch', '-q', 'origin', main);
     const m = git('commit-tree', tree, '-p', p.head, '-p', main, '-m', `The merge train: main and the train before #${p.number} merged in`);
     // each later request's tree holds this one's change: a request that does not land stops the landing there
-    const stop = async (why: string): Promise<void> => {
-      await returnPr(p, why);
+    const stop = async (why: string, keep = false): Promise<void> => {
+      if (keep) await say(p.number, why); else await returnPr(p, why);
       for (const q of s.stacked.slice(landed + 1)) await unlabel(q.number, RED);
       console.log(`#${p.number} not landed: ${why} The rest wait for the next train.`);
     };
     // what the request is now, not what it was when the train took it: an hour of gates lies between
     const now = await gh<{ head: { sha: string }; labels: { name: string }[] }>('GET', `/pulls/${p.number}`);
     if (!now.labels.some((l) => l.name === QUEUE)) { await stop('the label `queue` was taken off while the train ran, so it does not land; label it again to send it.'); break; }
-    if (now.head.sha !== p.head) { await stop(`its branch moved to ${now.head.sha.slice(0, 7)} since the train took ${p.head.slice(0, 7)}; the next train takes the new head.`); break; }
+    if (now.head.sha !== p.head) { await stop(`its branch moved to ${now.head.sha.slice(0, 7)} since the train took ${p.head.slice(0, 7)}; the next train takes the new head.`, true); break; }
     if (!gitOk('push', '-q', 'origin', `${m}:refs/heads/${p.ref}`)) { await stop('its branch moved since the train took it; label it `queue` again.'); break; }
     const sha = await squash(p, m);
     if (!sha) { await stop('GitHub would not squash it after the train merged main into its branch; label it `queue` again.'); break; }
