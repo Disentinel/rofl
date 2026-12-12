@@ -223,3 +223,12 @@ improve(m_domains_covered, up, 1).
 -- A bet is finished when its pull request lands (landed(P, Day) comes from the scan of Git on the node).
 runs(pr_390, t_spill).  runs(pr_391, t_edit_cheap).  runs(pr_389, t_speed5).  runs(pr_387, t_eval_harness).
 runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_aim).  runs(pr_404, t_less_code).
+
+-- ======================================================================= WHAT VADIM PUSHES NOW (2026-12-12)
+-- his own sentence, thread «Понять, почему я пришёл к логическому программированию», 17:18Z, «Давай делать» 18:07Z;
+-- set under `usable` by the steering thread (a place in the tree, his to move)
+decided(d_push_1212, vadim, 20261212, "what I push now, in my words").
+intent(useful, "Пробую что реально полезного можно написать на ROFL и готовлю к реальной графеме").  settles(d_push_1212, useful).
+part_of(useful, usable).
+pushes(vadim, useful, 20261212).
+bet(t_ux_model, "the first UX model: the controller as one library, @ux, used first on Vadim's concern that work is not tied to a goal").  aims_at(t_ux_model, useful).
