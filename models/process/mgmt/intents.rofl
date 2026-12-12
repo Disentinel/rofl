@@ -113,6 +113,11 @@ learned(k_a_bet_on_less_code_names_its_deletions, t_eval_harness).
 result(t_builtins_aim, m_lang_ready, 1, 1).
 learned(k_lang_ready_moves_with_a_language_not_with_depth, t_builtins_aim).
 -- #390: vs_all now reads past the wall and runs layers, but no larger world finished: still 4x (vs_platform, 12-06)
+-- #404 (3b98f137): non-ROFL lines 186 858 before (main after #401), 181 462 after: 5 396 lines no entry reaches,
+-- found by models/process/mgmt/unreached.rofl; the bar moves to the new count (ratchet)
+result(t_less_code, m_non_rofl_loc, 186858, 181462).
+learned(k_dead_code_is_found_by_reach_from_entries, t_less_code).
+bar(m_non_rofl_loc, 181462, 20261212).
 result(t_spill, m_spill_x, 4, 4).
 learned(f_the_memory_budget_did_not_count_swap, t_spill).
 -- #396 (6d766197): the OSS files 1 -> 5 and the written-off words 27 -> 0, as forecast

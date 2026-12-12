@@ -67,6 +67,10 @@ pub trait Facts {
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<AggCells, Beyond>;
     /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all kept.
     fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>>;
+    /// The most answers a question may find before it is past the world's wall.
+    fn budget(&self) -> usize {
+        usize::MAX
+    }
     /// The answers of a relation answered on demand that the world's own calls stored.
     fn called(&mut self, _l: &Lit) -> Result<Vec<Subst>, Beyond> {
         Ok(Vec::new())
@@ -129,6 +133,13 @@ pub struct Walk<'f, F: Facts> {
     counter: u64,
     unwalked: HashMap<String, usize>,
     left: HashMap<String, usize>,
+    /// ANSWERING, the answers found so far of each call answered on demand, by its key: a call met again inside its
+    /// own unfolding reads them, and the question is unfolded again until no table grows
+    table: Option<HashMap<String, Vec<Lit>>>,
+    /// a call met again read its table
+    again: bool,
+    /// negations being decided: a call met again under one cannot read a table not yet whole
+    negs: usize,
 }
 
 /// `whynot L`: whether it holds, and the text.
@@ -138,7 +149,7 @@ pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&s
 
 /// `whynot`, its variables numbered on from `counter`, which it leaves where it stopped.
 pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>, counter: &mut u64) -> Result<(bool, String), Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new() };
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0 };
     let r = w.at(lit, b, shown);
     *counter = w.counter;
     r
@@ -147,8 +158,23 @@ pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Opti
 /// THE ANSWERS OF ONE LITERAL over the world's facts, a relation answered on demand unfolded at the call: each
 /// answer's substitution, in the order of its fact's text.
 pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
-    let mut out: Vec<Subst> = w.find(lit, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect();
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: Some(HashMap::new()), again: false, negs: 0 };
+    let budget = w.f.budget();
+    let mut out: Vec<Subst>;
+    let mut held = 0usize;
+    loop {
+        w.again = false;
+        out = w.find(lit, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect();
+        let now: usize = w.table.as_ref().map_or(0, |t| t.values().map(Vec::len).sum());
+        if !w.again || now == held {
+            break;
+        }
+        // (a recursion whose answers do not end meets the world's wall, which the evaluator says)
+        if now > budget {
+            return Err(Beyond("a recursion past the wall".into()));
+        }
+        held = now;
+    }
     // (what the world's own calls stored of it are answers too)
     if w.f.on_demand(lit.rel).is_some() {
         out.extend(w.f.called(lit)?);
@@ -158,7 +184,7 @@ pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
 
 /// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
 pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst>, Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new() };
+    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0 };
     let plan = plan_body(w.f.h(), c).0;
     let mut out = Vec::new();
     w.solve(&plan, 0, s0, &mut Vec::new(), &mut out)?;
@@ -280,13 +306,38 @@ impl<F: Facts> Walk<'_, F> {
         }
         let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
         if self.calls.contains(&call) {
-            return Err(Beyond("a call met again inside its own unfolding".into()));
+            if self.table.is_none() || self.negs > 0 {
+                return Err(Beyond("a call met again inside its own unfolding".into()));
+            }
+            self.again = true;
+            let known = self.table.as_ref().and_then(|t| t.get(&call)).cloned().unwrap_or_default();
+            let mut out: Vec<(String, Subst)> = Vec::new();
+            for mut a in known {
+                let k = self.counter;
+                self.counter += 1;
+                let h = self.f.h();
+                rename_lit(h, &mut a, k);
+                let mut s2 = unify(h, l.persp, a.persp, s);
+                // (a place the answer leaves open holds for any value: the call's own term stands there)
+                for (x, y) in a.args.iter().zip(&l.args).filter(|(x, _)| !matches!(x.kind(), TermK::Var(_))) {
+                    let Some(cur) = s2.take() else { break };
+                    s2 = unify(h, *y, *x, &cur);
+                }
+                if let Some(s2) = s2 {
+                    let key = { let c = self.instantiate(l, &s2); self.anon_key(&c) };
+                    out.push((key, s2));
+                }
+            }
+            out.sort_by(|a, b| cmp_js(&a.0, &b.0));
+            out.dedup_by(|a, b| a.0 == b.0);
+            let n = out.len();
+            return Ok((n, out.into_iter().take(limit).map(|(k, s)| (s, k)).collect()));
         }
         // (a descent that does not end meets the demand depth wall, the evaluator's: its whynot is the wall's)
         if self.calls.len() >= crate::engine::MAX_DEPTH {
             return Err(Beyond("a call chain past the demand depth wall".into()));
         }
-        self.calls.push(call);
+        self.calls.push(call.clone());
         let mut out: Vec<(String, Subst)> = Vec::new();
         let mut seen: HashSet<String> = HashSet::new();
         for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
@@ -320,6 +371,13 @@ impl<F: Facts> Walk<'_, F> {
         }
         self.calls.pop();
         out.sort_by(|a, b| cmp_js(&a.0, &b.0));
+        if self.table.is_some() {
+            let found: Vec<Lit> = out.iter().map(|(_, s2)| self.instantiate(l, s2)).collect();
+            let t = self.table.as_mut().unwrap().entry(call).or_default();
+            if t.len() < found.len() {
+                *t = found;
+            }
+        }
         let n = out.len();
         Ok((n, out.into_iter().take(limit).map(|(k, s)| (s, k)).collect()))
     }
@@ -514,7 +572,10 @@ impl<F: Facts> Walk<'_, F> {
                 }
             }
             BodyElem::Neg(l) => {
-                if self.find(l, &s, 1)?.1.is_empty() {
+                self.negs += 1;
+                let found = self.find(l, &s, 1);
+                self.negs -= 1;
+                if found?.1.is_empty() {
                     prems.push(format!("not {}", self.lit_key(l, &s)));
                     self.solve(body, k + 1, s, prems, out)?;
                     prems.pop();
