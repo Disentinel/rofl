@@ -199,6 +199,16 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_bind
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_param).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_dead).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_decided).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", home_of).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", reassigned).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", own_read).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", in_field_init).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", own_write).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", write_misses).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", loop_holds).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", same_home).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", overwrites).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", write_between).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_unscoped).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_reaches_unscoped).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", kind_proto).

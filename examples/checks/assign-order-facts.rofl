@@ -1,0 +1,608 @@
+-- the scan of domains/cs/software/code/js/fixtures/assign-order/ (oxc_scan --no-start), for the world js_assign_order
+node[ast_oxc](ndc5985b2a377c4ea_root, program, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_root, 1).
+node[ast_oxc](ndc5985b2a377c4ea_0ptqdi0qloth8, comment, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_0ptqdi0qloth8, 5).
+attr[ast_oxc](ndc5985b2a377c4ea_0ptqdi0qloth8, kind, "Line").
+child[ast_oxc](ndc5985b2a377c4ea_root, comments, 0, ndc5985b2a377c4ea_0ptqdi0qloth8).
+node[ast_oxc](ndc5985b2a377c4ea_qgm8fhvdjn2sa, comment, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_qgm8fhvdjn2sa, 14).
+attr[ast_oxc](ndc5985b2a377c4ea_qgm8fhvdjn2sa, kind, "Line").
+child[ast_oxc](ndc5985b2a377c4ea_root, comments, 1, ndc5985b2a377c4ea_qgm8fhvdjn2sa).
+node[ast_oxc](ndc5985b2a377c4ea_9l6h7t646gam2, comment, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_9l6h7t646gam2, 21).
+attr[ast_oxc](ndc5985b2a377c4ea_9l6h7t646gam2, kind, "Line").
+child[ast_oxc](ndc5985b2a377c4ea_root, comments, 2, ndc5985b2a377c4ea_9l6h7t646gam2).
+node[ast_oxc](ndc5985b2a377c4ea_i2acv0ru43apa, comment, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_i2acv0ru43apa, 30).
+attr[ast_oxc](ndc5985b2a377c4ea_i2acv0ru43apa, kind, "Line").
+child[ast_oxc](ndc5985b2a377c4ea_root, comments, 3, ndc5985b2a377c4ea_i2acv0ru43apa).
+node[ast_oxc](ndc5985b2a377c4ea_hq22e05107f71, variable_declaration, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_hq22e05107f71, 1).
+attr[ast_oxc](ndc5985b2a377c4ea_hq22e05107f71, kind, "Const").
+attr[ast_oxc](ndc5985b2a377c4ea_hq22e05107f71, declare, false).
+node[ast_oxc](ndc5985b2a377c4ea_63i1oi95aqhma, variable_declarator, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_63i1oi95aqhma, 1).
+node[ast_oxc](ndc5985b2a377c4ea_hhptver5fnm92, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_hhptver5fnm92, 1).
+attr[ast_oxc](ndc5985b2a377c4ea_hhptver5fnm92, name, "fs").
+child[ast_oxc](ndc5985b2a377c4ea_63i1oi95aqhma, id, 0, ndc5985b2a377c4ea_hhptver5fnm92).
+node[ast_oxc](ndc5985b2a377c4ea_nm9nml16oupe9, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_nm9nml16oupe9, 1).
+attr[ast_oxc](ndc5985b2a377c4ea_nm9nml16oupe9, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_qv1vpo88t7d5a, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_qv1vpo88t7d5a, 1).
+attr[ast_oxc](ndc5985b2a377c4ea_qv1vpo88t7d5a, name, "require").
+child[ast_oxc](ndc5985b2a377c4ea_nm9nml16oupe9, callee, 0, ndc5985b2a377c4ea_qv1vpo88t7d5a).
+node[ast_oxc](ndc5985b2a377c4ea_cptc1dg4m0v64, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_cptc1dg4m0v64, 1).
+attr[ast_oxc](ndc5985b2a377c4ea_cptc1dg4m0v64, value, "fs").
+child[ast_oxc](ndc5985b2a377c4ea_nm9nml16oupe9, arguments, 0, ndc5985b2a377c4ea_cptc1dg4m0v64).
+child[ast_oxc](ndc5985b2a377c4ea_63i1oi95aqhma, init, 0, ndc5985b2a377c4ea_nm9nml16oupe9).
+child[ast_oxc](ndc5985b2a377c4ea_hq22e05107f71, declarations, 0, ndc5985b2a377c4ea_63i1oi95aqhma).
+child[ast_oxc](ndc5985b2a377c4ea_root, body, 0, ndc5985b2a377c4ea_hq22e05107f71).
+node[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, function, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, 3).
+node[ast_oxc](ndc5985b2a377c4ea_71vccdpuddnv9, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_71vccdpuddnv9, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_71vccdpuddnv9, name, "isValid").
+child[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, id, 0, ndc5985b2a377c4ea_71vccdpuddnv9).
+node[ast_oxc](ndc5985b2a377c4ea_84n41t90leu6f, formal_parameters, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_84n41t90leu6f, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_84n41t90leu6f, kind, "FormalParameter").
+node[ast_oxc](ndc5985b2a377c4ea_dudb1gu104s8d, formal_parameter, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_dudb1gu104s8d, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_dudb1gu104s8d, optional, false).
+attr[ast_oxc](ndc5985b2a377c4ea_dudb1gu104s8d, readonly, false).
+node[ast_oxc](ndc5985b2a377c4ea_dskevjn9tb92, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_dskevjn9tb92, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_dskevjn9tb92, name, "v").
+child[ast_oxc](ndc5985b2a377c4ea_dudb1gu104s8d, pattern, 0, ndc5985b2a377c4ea_dskevjn9tb92).
+child[ast_oxc](ndc5985b2a377c4ea_84n41t90leu6f, items, 0, ndc5985b2a377c4ea_dudb1gu104s8d).
+child[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, params, 0, ndc5985b2a377c4ea_84n41t90leu6f).
+node[ast_oxc](ndc5985b2a377c4ea_15f6shvmt59b, function_body, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_15f6shvmt59b, 3).
+node[ast_oxc](ndc5985b2a377c4ea_fqto3kgu3p758, return_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_fqto3kgu3p758, 3).
+node[ast_oxc](ndc5985b2a377c4ea_m48fr3gco20ge, unary_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_m48fr3gco20ge, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_m48fr3gco20ge, operator, "LogicalNot").
+node[ast_oxc](ndc5985b2a377c4ea_0rkrgk3l456ub, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_0rkrgk3l456ub, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_0rkrgk3l456ub, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_aknq87i4s3fd, static_member_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_aknq87i4s3fd, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_aknq87i4s3fd, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_hp0dltrd3mgfa, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_hp0dltrd3mgfa, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_hp0dltrd3mgfa, name, "v").
+child[ast_oxc](ndc5985b2a377c4ea_aknq87i4s3fd, object, 0, ndc5985b2a377c4ea_hp0dltrd3mgfa).
+node[ast_oxc](ndc5985b2a377c4ea_uurfh6iptbj67, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_uurfh6iptbj67, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_uurfh6iptbj67, name, "includes").
+child[ast_oxc](ndc5985b2a377c4ea_aknq87i4s3fd, property, 0, ndc5985b2a377c4ea_uurfh6iptbj67).
+child[ast_oxc](ndc5985b2a377c4ea_0rkrgk3l456ub, callee, 0, ndc5985b2a377c4ea_aknq87i4s3fd).
+node[ast_oxc](ndc5985b2a377c4ea_7po5uf44mfoqb, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_7po5uf44mfoqb, 3).
+attr[ast_oxc](ndc5985b2a377c4ea_7po5uf44mfoqb, value, "
+").
+child[ast_oxc](ndc5985b2a377c4ea_0rkrgk3l456ub, arguments, 0, ndc5985b2a377c4ea_7po5uf44mfoqb).
+child[ast_oxc](ndc5985b2a377c4ea_m48fr3gco20ge, argument, 0, ndc5985b2a377c4ea_0rkrgk3l456ub).
+child[ast_oxc](ndc5985b2a377c4ea_fqto3kgu3p758, argument, 0, ndc5985b2a377c4ea_m48fr3gco20ge).
+child[ast_oxc](ndc5985b2a377c4ea_15f6shvmt59b, statements, 0, ndc5985b2a377c4ea_fqto3kgu3p758).
+child[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, body, 0, ndc5985b2a377c4ea_15f6shvmt59b).
+attr[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, type, "FunctionDeclaration").
+attr[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, generator, false).
+attr[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, async, false).
+attr[ast_oxc](ndc5985b2a377c4ea_j5ibkfjjcqjl4, declare, false).
+child[ast_oxc](ndc5985b2a377c4ea_root, body, 1, ndc5985b2a377c4ea_j5ibkfjjcqjl4).
+node[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, function, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, 6).
+node[ast_oxc](ndc5985b2a377c4ea_ddg8m0rr2vapf, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_ddg8m0rr2vapf, 6).
+attr[ast_oxc](ndc5985b2a377c4ea_ddg8m0rr2vapf, name, "locationOf").
+child[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, id, 0, ndc5985b2a377c4ea_ddg8m0rr2vapf).
+node[ast_oxc](ndc5985b2a377c4ea_liqv539rim84b, formal_parameters, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_liqv539rim84b, 6).
+attr[ast_oxc](ndc5985b2a377c4ea_liqv539rim84b, kind, "FormalParameter").
+node[ast_oxc](ndc5985b2a377c4ea_i7vu20pllageb, formal_parameter, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_i7vu20pllageb, 6).
+attr[ast_oxc](ndc5985b2a377c4ea_i7vu20pllageb, optional, false).
+attr[ast_oxc](ndc5985b2a377c4ea_i7vu20pllageb, readonly, false).
+node[ast_oxc](ndc5985b2a377c4ea_484ctf3sls7jc, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_484ctf3sls7jc, 6).
+attr[ast_oxc](ndc5985b2a377c4ea_484ctf3sls7jc, name, "headers").
+child[ast_oxc](ndc5985b2a377c4ea_i7vu20pllageb, pattern, 0, ndc5985b2a377c4ea_484ctf3sls7jc).
+child[ast_oxc](ndc5985b2a377c4ea_liqv539rim84b, items, 0, ndc5985b2a377c4ea_i7vu20pllageb).
+node[ast_oxc](ndc5985b2a377c4ea_jgtfap1e23ai6, formal_parameter, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_jgtfap1e23ai6, 6).
+attr[ast_oxc](ndc5985b2a377c4ea_jgtfap1e23ai6, optional, false).
+attr[ast_oxc](ndc5985b2a377c4ea_jgtfap1e23ai6, readonly, false).
+node[ast_oxc](ndc5985b2a377c4ea_tca3vkfr7ka2c, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_tca3vkfr7ka2c, 6).
+attr[ast_oxc](ndc5985b2a377c4ea_tca3vkfr7ka2c, name, "base").
+child[ast_oxc](ndc5985b2a377c4ea_jgtfap1e23ai6, pattern, 0, ndc5985b2a377c4ea_tca3vkfr7ka2c).
+child[ast_oxc](ndc5985b2a377c4ea_liqv539rim84b, items, 1, ndc5985b2a377c4ea_jgtfap1e23ai6).
+child[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, params, 0, ndc5985b2a377c4ea_liqv539rim84b).
+node[ast_oxc](ndc5985b2a377c4ea_re9i0oafu5n88, function_body, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_re9i0oafu5n88, 6).
+node[ast_oxc](ndc5985b2a377c4ea_q1jbbq2smpnf6, variable_declaration, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_q1jbbq2smpnf6, 7).
+attr[ast_oxc](ndc5985b2a377c4ea_q1jbbq2smpnf6, kind, "Let").
+attr[ast_oxc](ndc5985b2a377c4ea_q1jbbq2smpnf6, declare, false).
+node[ast_oxc](ndc5985b2a377c4ea_flitor0p51mk5, variable_declarator, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_flitor0p51mk5, 7).
+node[ast_oxc](ndc5985b2a377c4ea_37siisc738pb8, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_37siisc738pb8, 7).
+attr[ast_oxc](ndc5985b2a377c4ea_37siisc738pb8, name, "location").
+child[ast_oxc](ndc5985b2a377c4ea_flitor0p51mk5, id, 0, ndc5985b2a377c4ea_37siisc738pb8).
+node[ast_oxc](ndc5985b2a377c4ea_c4ngvmqsdkse5, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_c4ngvmqsdkse5, 7).
+attr[ast_oxc](ndc5985b2a377c4ea_c4ngvmqsdkse5, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_5t27ukpa4bv75, static_member_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_5t27ukpa4bv75, 7).
+attr[ast_oxc](ndc5985b2a377c4ea_5t27ukpa4bv75, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_6q2r9r6lt7dm4, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_6q2r9r6lt7dm4, 7).
+attr[ast_oxc](ndc5985b2a377c4ea_6q2r9r6lt7dm4, name, "headers").
+child[ast_oxc](ndc5985b2a377c4ea_5t27ukpa4bv75, object, 0, ndc5985b2a377c4ea_6q2r9r6lt7dm4).
+node[ast_oxc](ndc5985b2a377c4ea_0p4ep1o195jnc, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_0p4ep1o195jnc, 7).
+attr[ast_oxc](ndc5985b2a377c4ea_0p4ep1o195jnc, name, "get").
+child[ast_oxc](ndc5985b2a377c4ea_5t27ukpa4bv75, property, 0, ndc5985b2a377c4ea_0p4ep1o195jnc).
+child[ast_oxc](ndc5985b2a377c4ea_c4ngvmqsdkse5, callee, 0, ndc5985b2a377c4ea_5t27ukpa4bv75).
+node[ast_oxc](ndc5985b2a377c4ea_5p5b4m0fbn7gf, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_5p5b4m0fbn7gf, 7).
+attr[ast_oxc](ndc5985b2a377c4ea_5p5b4m0fbn7gf, value, "location").
+child[ast_oxc](ndc5985b2a377c4ea_c4ngvmqsdkse5, arguments, 0, ndc5985b2a377c4ea_5p5b4m0fbn7gf).
+child[ast_oxc](ndc5985b2a377c4ea_flitor0p51mk5, init, 0, ndc5985b2a377c4ea_c4ngvmqsdkse5).
+child[ast_oxc](ndc5985b2a377c4ea_q1jbbq2smpnf6, declarations, 0, ndc5985b2a377c4ea_flitor0p51mk5).
+child[ast_oxc](ndc5985b2a377c4ea_re9i0oafu5n88, statements, 0, ndc5985b2a377c4ea_q1jbbq2smpnf6).
+node[ast_oxc](ndc5985b2a377c4ea_c4pu778looobf, if_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_c4pu778looobf, 8).
+node[ast_oxc](ndc5985b2a377c4ea_8pqutnncvkm5c, logical_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_8pqutnncvkm5c, 8).
+attr[ast_oxc](ndc5985b2a377c4ea_8pqutnncvkm5c, operator, "And").
+node[ast_oxc](ndc5985b2a377c4ea_o5vnr6onoc9ff, binary_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_o5vnr6onoc9ff, 8).
+attr[ast_oxc](ndc5985b2a377c4ea_o5vnr6onoc9ff, operator, "StrictInequality").
+node[ast_oxc](ndc5985b2a377c4ea_o6hc007nuj80d, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_o6hc007nuj80d, 8).
+attr[ast_oxc](ndc5985b2a377c4ea_o6hc007nuj80d, name, "location").
+child[ast_oxc](ndc5985b2a377c4ea_o5vnr6onoc9ff, left, 0, ndc5985b2a377c4ea_o6hc007nuj80d).
+node[ast_oxc](ndc5985b2a377c4ea_0vrrre84cegdc, null_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_0vrrre84cegdc, 8).
+child[ast_oxc](ndc5985b2a377c4ea_o5vnr6onoc9ff, right, 0, ndc5985b2a377c4ea_0vrrre84cegdc).
+child[ast_oxc](ndc5985b2a377c4ea_8pqutnncvkm5c, left, 0, ndc5985b2a377c4ea_o5vnr6onoc9ff).
+node[ast_oxc](ndc5985b2a377c4ea_sgjhfk97cjk9d, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_sgjhfk97cjk9d, 8).
+attr[ast_oxc](ndc5985b2a377c4ea_sgjhfk97cjk9d, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_b55qoau3p7cfe, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_b55qoau3p7cfe, 8).
+attr[ast_oxc](ndc5985b2a377c4ea_b55qoau3p7cfe, name, "isValid").
+child[ast_oxc](ndc5985b2a377c4ea_sgjhfk97cjk9d, callee, 0, ndc5985b2a377c4ea_b55qoau3p7cfe).
+node[ast_oxc](ndc5985b2a377c4ea_t4361jkiloe07, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_t4361jkiloe07, 8).
+attr[ast_oxc](ndc5985b2a377c4ea_t4361jkiloe07, name, "location").
+child[ast_oxc](ndc5985b2a377c4ea_sgjhfk97cjk9d, arguments, 0, ndc5985b2a377c4ea_t4361jkiloe07).
+child[ast_oxc](ndc5985b2a377c4ea_8pqutnncvkm5c, right, 0, ndc5985b2a377c4ea_sgjhfk97cjk9d).
+child[ast_oxc](ndc5985b2a377c4ea_c4pu778looobf, test, 0, ndc5985b2a377c4ea_8pqutnncvkm5c).
+node[ast_oxc](ndc5985b2a377c4ea_599nk70gqhcm1, block_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_599nk70gqhcm1, 8).
+node[ast_oxc](ndc5985b2a377c4ea_h0msm7suajrk5, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_h0msm7suajrk5, 9).
+node[ast_oxc](ndc5985b2a377c4ea_3hgbh9ot57b94, assignment_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_3hgbh9ot57b94, 9).
+attr[ast_oxc](ndc5985b2a377c4ea_3hgbh9ot57b94, operator, "Assign").
+node[ast_oxc](ndc5985b2a377c4ea_uustr0lh0om9c, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_uustr0lh0om9c, 9).
+attr[ast_oxc](ndc5985b2a377c4ea_uustr0lh0om9c, name, "location").
+child[ast_oxc](ndc5985b2a377c4ea_3hgbh9ot57b94, left, 0, ndc5985b2a377c4ea_uustr0lh0om9c).
+node[ast_oxc](ndc5985b2a377c4ea_38beh1vt2m1ie, new_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_38beh1vt2m1ie, 9).
+node[ast_oxc](ndc5985b2a377c4ea_df5vftvufbv6d, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_df5vftvufbv6d, 9).
+attr[ast_oxc](ndc5985b2a377c4ea_df5vftvufbv6d, name, "URL").
+child[ast_oxc](ndc5985b2a377c4ea_38beh1vt2m1ie, callee, 0, ndc5985b2a377c4ea_df5vftvufbv6d).
+node[ast_oxc](ndc5985b2a377c4ea_g79augu9ge882, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_g79augu9ge882, 9).
+attr[ast_oxc](ndc5985b2a377c4ea_g79augu9ge882, name, "location").
+child[ast_oxc](ndc5985b2a377c4ea_38beh1vt2m1ie, arguments, 0, ndc5985b2a377c4ea_g79augu9ge882).
+node[ast_oxc](ndc5985b2a377c4ea_0qj6o9or1h3p4, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_0qj6o9or1h3p4, 9).
+attr[ast_oxc](ndc5985b2a377c4ea_0qj6o9or1h3p4, name, "base").
+child[ast_oxc](ndc5985b2a377c4ea_38beh1vt2m1ie, arguments, 1, ndc5985b2a377c4ea_0qj6o9or1h3p4).
+child[ast_oxc](ndc5985b2a377c4ea_3hgbh9ot57b94, right, 0, ndc5985b2a377c4ea_38beh1vt2m1ie).
+child[ast_oxc](ndc5985b2a377c4ea_h0msm7suajrk5, expression, 0, ndc5985b2a377c4ea_3hgbh9ot57b94).
+child[ast_oxc](ndc5985b2a377c4ea_599nk70gqhcm1, body, 0, ndc5985b2a377c4ea_h0msm7suajrk5).
+child[ast_oxc](ndc5985b2a377c4ea_c4pu778looobf, consequent, 0, ndc5985b2a377c4ea_599nk70gqhcm1).
+child[ast_oxc](ndc5985b2a377c4ea_re9i0oafu5n88, statements, 1, ndc5985b2a377c4ea_c4pu778looobf).
+node[ast_oxc](ndc5985b2a377c4ea_du41ffg23quv3, return_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_du41ffg23quv3, 11).
+node[ast_oxc](ndc5985b2a377c4ea_881fg2bvann83, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_881fg2bvann83, 11).
+attr[ast_oxc](ndc5985b2a377c4ea_881fg2bvann83, name, "location").
+child[ast_oxc](ndc5985b2a377c4ea_du41ffg23quv3, argument, 0, ndc5985b2a377c4ea_881fg2bvann83).
+child[ast_oxc](ndc5985b2a377c4ea_re9i0oafu5n88, statements, 2, ndc5985b2a377c4ea_du41ffg23quv3).
+child[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, body, 0, ndc5985b2a377c4ea_re9i0oafu5n88).
+attr[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, type, "FunctionDeclaration").
+attr[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, generator, false).
+attr[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, async, false).
+attr[ast_oxc](ndc5985b2a377c4ea_8qbsvi7o1b4cb, declare, false).
+child[ast_oxc](ndc5985b2a377c4ea_root, body, 2, ndc5985b2a377c4ea_8qbsvi7o1b4cb).
+node[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, function, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, 15).
+node[ast_oxc](ndc5985b2a377c4ea_rtqosu0g92nn, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_rtqosu0g92nn, 15).
+attr[ast_oxc](ndc5985b2a377c4ea_rtqosu0g92nn, name, "second").
+child[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, id, 0, ndc5985b2a377c4ea_rtqosu0g92nn).
+node[ast_oxc](ndc5985b2a377c4ea_cqtdthm850918, formal_parameters, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_cqtdthm850918, 15).
+attr[ast_oxc](ndc5985b2a377c4ea_cqtdthm850918, kind, "FormalParameter").
+child[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, params, 0, ndc5985b2a377c4ea_cqtdthm850918).
+node[ast_oxc](ndc5985b2a377c4ea_hv2f4khkarbb8, function_body, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_hv2f4khkarbb8, 15).
+node[ast_oxc](ndc5985b2a377c4ea_3hgnmo39o7fg6, variable_declaration, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_3hgnmo39o7fg6, 16).
+attr[ast_oxc](ndc5985b2a377c4ea_3hgnmo39o7fg6, kind, "Let").
+attr[ast_oxc](ndc5985b2a377c4ea_3hgnmo39o7fg6, declare, false).
+node[ast_oxc](ndc5985b2a377c4ea_6amdlr7ieeig8, variable_declarator, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_6amdlr7ieeig8, 16).
+node[ast_oxc](ndc5985b2a377c4ea_dkb778luoht3c, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_dkb778luoht3c, 16).
+attr[ast_oxc](ndc5985b2a377c4ea_dkb778luoht3c, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_6amdlr7ieeig8, id, 0, ndc5985b2a377c4ea_dkb778luoht3c).
+node[ast_oxc](ndc5985b2a377c4ea_dpdakhmta7js9, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_dpdakhmta7js9, 16).
+attr[ast_oxc](ndc5985b2a377c4ea_dpdakhmta7js9, value, "a.txt").
+child[ast_oxc](ndc5985b2a377c4ea_6amdlr7ieeig8, init, 0, ndc5985b2a377c4ea_dpdakhmta7js9).
+child[ast_oxc](ndc5985b2a377c4ea_3hgnmo39o7fg6, declarations, 0, ndc5985b2a377c4ea_6amdlr7ieeig8).
+child[ast_oxc](ndc5985b2a377c4ea_hv2f4khkarbb8, statements, 0, ndc5985b2a377c4ea_3hgnmo39o7fg6).
+node[ast_oxc](ndc5985b2a377c4ea_e8jk1k5sn8de4, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_e8jk1k5sn8de4, 17).
+node[ast_oxc](ndc5985b2a377c4ea_6i5jveirfpv3, assignment_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_6i5jveirfpv3, 17).
+attr[ast_oxc](ndc5985b2a377c4ea_6i5jveirfpv3, operator, "Assign").
+node[ast_oxc](ndc5985b2a377c4ea_islf7fu0ht2a9, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_islf7fu0ht2a9, 17).
+attr[ast_oxc](ndc5985b2a377c4ea_islf7fu0ht2a9, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_6i5jveirfpv3, left, 0, ndc5985b2a377c4ea_islf7fu0ht2a9).
+node[ast_oxc](ndc5985b2a377c4ea_urclt85ibahcc, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_urclt85ibahcc, 17).
+attr[ast_oxc](ndc5985b2a377c4ea_urclt85ibahcc, value, "b.txt").
+child[ast_oxc](ndc5985b2a377c4ea_6i5jveirfpv3, right, 0, ndc5985b2a377c4ea_urclt85ibahcc).
+child[ast_oxc](ndc5985b2a377c4ea_e8jk1k5sn8de4, expression, 0, ndc5985b2a377c4ea_6i5jveirfpv3).
+child[ast_oxc](ndc5985b2a377c4ea_hv2f4khkarbb8, statements, 1, ndc5985b2a377c4ea_e8jk1k5sn8de4).
+node[ast_oxc](ndc5985b2a377c4ea_51d0du1vpkfn7, return_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_51d0du1vpkfn7, 18).
+node[ast_oxc](ndc5985b2a377c4ea_8o5rm5325uj38, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_8o5rm5325uj38, 18).
+attr[ast_oxc](ndc5985b2a377c4ea_8o5rm5325uj38, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_l7eu1e2p3v1m5, static_member_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_l7eu1e2p3v1m5, 18).
+attr[ast_oxc](ndc5985b2a377c4ea_l7eu1e2p3v1m5, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_vskfq4046f5t, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_vskfq4046f5t, 18).
+attr[ast_oxc](ndc5985b2a377c4ea_vskfq4046f5t, name, "fs").
+child[ast_oxc](ndc5985b2a377c4ea_l7eu1e2p3v1m5, object, 0, ndc5985b2a377c4ea_vskfq4046f5t).
+node[ast_oxc](ndc5985b2a377c4ea_87dho6bsnqeo2, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_87dho6bsnqeo2, 18).
+attr[ast_oxc](ndc5985b2a377c4ea_87dho6bsnqeo2, name, "readFileSync").
+child[ast_oxc](ndc5985b2a377c4ea_l7eu1e2p3v1m5, property, 0, ndc5985b2a377c4ea_87dho6bsnqeo2).
+child[ast_oxc](ndc5985b2a377c4ea_8o5rm5325uj38, callee, 0, ndc5985b2a377c4ea_l7eu1e2p3v1m5).
+node[ast_oxc](ndc5985b2a377c4ea_f4j5p34bmf3ge, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_f4j5p34bmf3ge, 18).
+attr[ast_oxc](ndc5985b2a377c4ea_f4j5p34bmf3ge, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_8o5rm5325uj38, arguments, 0, ndc5985b2a377c4ea_f4j5p34bmf3ge).
+child[ast_oxc](ndc5985b2a377c4ea_51d0du1vpkfn7, argument, 0, ndc5985b2a377c4ea_8o5rm5325uj38).
+child[ast_oxc](ndc5985b2a377c4ea_hv2f4khkarbb8, statements, 2, ndc5985b2a377c4ea_51d0du1vpkfn7).
+child[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, body, 0, ndc5985b2a377c4ea_hv2f4khkarbb8).
+attr[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, type, "FunctionDeclaration").
+attr[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, generator, false).
+attr[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, async, false).
+attr[ast_oxc](ndc5985b2a377c4ea_k6ml72sa9lc21, declare, false).
+child[ast_oxc](ndc5985b2a377c4ea_root, body, 3, ndc5985b2a377c4ea_k6ml72sa9lc21).
+node[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, function, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, 22).
+node[ast_oxc](ndc5985b2a377c4ea_aiv09qs50hm7a, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_aiv09qs50hm7a, 22).
+attr[ast_oxc](ndc5985b2a377c4ea_aiv09qs50hm7a, name, "loop").
+child[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, id, 0, ndc5985b2a377c4ea_aiv09qs50hm7a).
+node[ast_oxc](ndc5985b2a377c4ea_kqijjhdbndd23, formal_parameters, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_kqijjhdbndd23, 22).
+attr[ast_oxc](ndc5985b2a377c4ea_kqijjhdbndd23, kind, "FormalParameter").
+node[ast_oxc](ndc5985b2a377c4ea_88svu4gfrmvqa, formal_parameter, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_88svu4gfrmvqa, 22).
+attr[ast_oxc](ndc5985b2a377c4ea_88svu4gfrmvqa, optional, false).
+attr[ast_oxc](ndc5985b2a377c4ea_88svu4gfrmvqa, readonly, false).
+node[ast_oxc](ndc5985b2a377c4ea_19jjrb9u4q9ea, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_19jjrb9u4q9ea, 22).
+attr[ast_oxc](ndc5985b2a377c4ea_19jjrb9u4q9ea, name, "xs").
+child[ast_oxc](ndc5985b2a377c4ea_88svu4gfrmvqa, pattern, 0, ndc5985b2a377c4ea_19jjrb9u4q9ea).
+child[ast_oxc](ndc5985b2a377c4ea_kqijjhdbndd23, items, 0, ndc5985b2a377c4ea_88svu4gfrmvqa).
+child[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, params, 0, ndc5985b2a377c4ea_kqijjhdbndd23).
+node[ast_oxc](ndc5985b2a377c4ea_ch0ikhdfviqd9, function_body, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_ch0ikhdfviqd9, 22).
+node[ast_oxc](ndc5985b2a377c4ea_aujap7voiul9, variable_declaration, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_aujap7voiul9, 23).
+attr[ast_oxc](ndc5985b2a377c4ea_aujap7voiul9, kind, "Let").
+attr[ast_oxc](ndc5985b2a377c4ea_aujap7voiul9, declare, false).
+node[ast_oxc](ndc5985b2a377c4ea_9563kns8j93mc, variable_declarator, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_9563kns8j93mc, 23).
+node[ast_oxc](ndc5985b2a377c4ea_cmo9i00ge80k3, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_cmo9i00ge80k3, 23).
+attr[ast_oxc](ndc5985b2a377c4ea_cmo9i00ge80k3, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_9563kns8j93mc, id, 0, ndc5985b2a377c4ea_cmo9i00ge80k3).
+node[ast_oxc](ndc5985b2a377c4ea_9nsnp9h5bd9q9, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_9nsnp9h5bd9q9, 23).
+attr[ast_oxc](ndc5985b2a377c4ea_9nsnp9h5bd9q9, value, "a.txt").
+child[ast_oxc](ndc5985b2a377c4ea_9563kns8j93mc, init, 0, ndc5985b2a377c4ea_9nsnp9h5bd9q9).
+child[ast_oxc](ndc5985b2a377c4ea_aujap7voiul9, declarations, 0, ndc5985b2a377c4ea_9563kns8j93mc).
+child[ast_oxc](ndc5985b2a377c4ea_ch0ikhdfviqd9, statements, 0, ndc5985b2a377c4ea_aujap7voiul9).
+node[ast_oxc](ndc5985b2a377c4ea_haa77ahmgjia1, for_of_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_haa77ahmgjia1, 24).
+node[ast_oxc](ndc5985b2a377c4ea_aqtvu8b6mlat1, variable_declaration, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_aqtvu8b6mlat1, 24).
+attr[ast_oxc](ndc5985b2a377c4ea_aqtvu8b6mlat1, kind, "Const").
+attr[ast_oxc](ndc5985b2a377c4ea_aqtvu8b6mlat1, declare, false).
+node[ast_oxc](ndc5985b2a377c4ea_uosgmu4baqktf, variable_declarator, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_uosgmu4baqktf, 24).
+node[ast_oxc](ndc5985b2a377c4ea_eangimoolr1c1, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_eangimoolr1c1, 24).
+attr[ast_oxc](ndc5985b2a377c4ea_eangimoolr1c1, name, "x").
+child[ast_oxc](ndc5985b2a377c4ea_uosgmu4baqktf, id, 0, ndc5985b2a377c4ea_eangimoolr1c1).
+child[ast_oxc](ndc5985b2a377c4ea_aqtvu8b6mlat1, declarations, 0, ndc5985b2a377c4ea_uosgmu4baqktf).
+child[ast_oxc](ndc5985b2a377c4ea_haa77ahmgjia1, left, 0, ndc5985b2a377c4ea_aqtvu8b6mlat1).
+node[ast_oxc](ndc5985b2a377c4ea_d1hioa17j500e, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_d1hioa17j500e, 24).
+attr[ast_oxc](ndc5985b2a377c4ea_d1hioa17j500e, name, "xs").
+child[ast_oxc](ndc5985b2a377c4ea_haa77ahmgjia1, right, 0, ndc5985b2a377c4ea_d1hioa17j500e).
+node[ast_oxc](ndc5985b2a377c4ea_8an8tlnihfgte, block_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_8an8tlnihfgte, 24).
+node[ast_oxc](ndc5985b2a377c4ea_87aggelajl3f9, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_87aggelajl3f9, 25).
+node[ast_oxc](ndc5985b2a377c4ea_l6ikkhptptbme, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_l6ikkhptptbme, 25).
+attr[ast_oxc](ndc5985b2a377c4ea_l6ikkhptptbme, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_5rbno9ctvju3c, static_member_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_5rbno9ctvju3c, 25).
+attr[ast_oxc](ndc5985b2a377c4ea_5rbno9ctvju3c, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_m4317j7pp3ko5, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_m4317j7pp3ko5, 25).
+attr[ast_oxc](ndc5985b2a377c4ea_m4317j7pp3ko5, name, "fs").
+child[ast_oxc](ndc5985b2a377c4ea_5rbno9ctvju3c, object, 0, ndc5985b2a377c4ea_m4317j7pp3ko5).
+node[ast_oxc](ndc5985b2a377c4ea_66esntj09kk63, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_66esntj09kk63, 25).
+attr[ast_oxc](ndc5985b2a377c4ea_66esntj09kk63, name, "readFileSync").
+child[ast_oxc](ndc5985b2a377c4ea_5rbno9ctvju3c, property, 0, ndc5985b2a377c4ea_66esntj09kk63).
+child[ast_oxc](ndc5985b2a377c4ea_l6ikkhptptbme, callee, 0, ndc5985b2a377c4ea_5rbno9ctvju3c).
+node[ast_oxc](ndc5985b2a377c4ea_7trj1qpk5su51, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_7trj1qpk5su51, 25).
+attr[ast_oxc](ndc5985b2a377c4ea_7trj1qpk5su51, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_l6ikkhptptbme, arguments, 0, ndc5985b2a377c4ea_7trj1qpk5su51).
+child[ast_oxc](ndc5985b2a377c4ea_87aggelajl3f9, expression, 0, ndc5985b2a377c4ea_l6ikkhptptbme).
+child[ast_oxc](ndc5985b2a377c4ea_8an8tlnihfgte, body, 0, ndc5985b2a377c4ea_87aggelajl3f9).
+node[ast_oxc](ndc5985b2a377c4ea_9cdoq93h0gjce, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_9cdoq93h0gjce, 26).
+node[ast_oxc](ndc5985b2a377c4ea_i3tgj22jfp0b9, assignment_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_i3tgj22jfp0b9, 26).
+attr[ast_oxc](ndc5985b2a377c4ea_i3tgj22jfp0b9, operator, "Assign").
+node[ast_oxc](ndc5985b2a377c4ea_f29lh87kudi5b, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_f29lh87kudi5b, 26).
+attr[ast_oxc](ndc5985b2a377c4ea_f29lh87kudi5b, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_i3tgj22jfp0b9, left, 0, ndc5985b2a377c4ea_f29lh87kudi5b).
+node[ast_oxc](ndc5985b2a377c4ea_ellksknlvst12, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_ellksknlvst12, 26).
+attr[ast_oxc](ndc5985b2a377c4ea_ellksknlvst12, name, "x").
+child[ast_oxc](ndc5985b2a377c4ea_i3tgj22jfp0b9, right, 0, ndc5985b2a377c4ea_ellksknlvst12).
+child[ast_oxc](ndc5985b2a377c4ea_9cdoq93h0gjce, expression, 0, ndc5985b2a377c4ea_i3tgj22jfp0b9).
+child[ast_oxc](ndc5985b2a377c4ea_8an8tlnihfgte, body, 1, ndc5985b2a377c4ea_9cdoq93h0gjce).
+child[ast_oxc](ndc5985b2a377c4ea_haa77ahmgjia1, body, 0, ndc5985b2a377c4ea_8an8tlnihfgte).
+attr[ast_oxc](ndc5985b2a377c4ea_haa77ahmgjia1, await, false).
+child[ast_oxc](ndc5985b2a377c4ea_ch0ikhdfviqd9, statements, 1, ndc5985b2a377c4ea_haa77ahmgjia1).
+child[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, body, 0, ndc5985b2a377c4ea_ch0ikhdfviqd9).
+attr[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, type, "FunctionDeclaration").
+attr[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, generator, false).
+attr[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, async, false).
+attr[ast_oxc](ndc5985b2a377c4ea_7rv6r6h09h4qf, declare, false).
+child[ast_oxc](ndc5985b2a377c4ea_root, body, 4, ndc5985b2a377c4ea_7rv6r6h09h4qf).
+node[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, function, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, 31).
+node[ast_oxc](ndc5985b2a377c4ea_sa271va42u9ge, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_sa271va42u9ge, 31).
+attr[ast_oxc](ndc5985b2a377c4ea_sa271va42u9ge, name, "closure").
+child[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, id, 0, ndc5985b2a377c4ea_sa271va42u9ge).
+node[ast_oxc](ndc5985b2a377c4ea_c24bvd5vdfb4f, formal_parameters, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_c24bvd5vdfb4f, 31).
+attr[ast_oxc](ndc5985b2a377c4ea_c24bvd5vdfb4f, kind, "FormalParameter").
+child[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, params, 0, ndc5985b2a377c4ea_c24bvd5vdfb4f).
+node[ast_oxc](ndc5985b2a377c4ea_vdfjmnli8bfuf, function_body, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_vdfjmnli8bfuf, 31).
+node[ast_oxc](ndc5985b2a377c4ea_dvb80i864ghu4, variable_declaration, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_dvb80i864ghu4, 32).
+attr[ast_oxc](ndc5985b2a377c4ea_dvb80i864ghu4, kind, "Let").
+attr[ast_oxc](ndc5985b2a377c4ea_dvb80i864ghu4, declare, false).
+node[ast_oxc](ndc5985b2a377c4ea_eu1rints30lt3, variable_declarator, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_eu1rints30lt3, 32).
+node[ast_oxc](ndc5985b2a377c4ea_fk9toovh6hh0f, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_fk9toovh6hh0f, 32).
+attr[ast_oxc](ndc5985b2a377c4ea_fk9toovh6hh0f, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_eu1rints30lt3, id, 0, ndc5985b2a377c4ea_fk9toovh6hh0f).
+node[ast_oxc](ndc5985b2a377c4ea_jb55bgqg0bqeb, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_jb55bgqg0bqeb, 32).
+attr[ast_oxc](ndc5985b2a377c4ea_jb55bgqg0bqeb, value, "a.txt").
+child[ast_oxc](ndc5985b2a377c4ea_eu1rints30lt3, init, 0, ndc5985b2a377c4ea_jb55bgqg0bqeb).
+child[ast_oxc](ndc5985b2a377c4ea_dvb80i864ghu4, declarations, 0, ndc5985b2a377c4ea_eu1rints30lt3).
+child[ast_oxc](ndc5985b2a377c4ea_vdfjmnli8bfuf, statements, 0, ndc5985b2a377c4ea_dvb80i864ghu4).
+node[ast_oxc](ndc5985b2a377c4ea_fbv56mo9cefu4, variable_declaration, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_fbv56mo9cefu4, 33).
+attr[ast_oxc](ndc5985b2a377c4ea_fbv56mo9cefu4, kind, "Const").
+attr[ast_oxc](ndc5985b2a377c4ea_fbv56mo9cefu4, declare, false).
+node[ast_oxc](ndc5985b2a377c4ea_k2cel0jmqoog1, variable_declarator, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_k2cel0jmqoog1, 33).
+node[ast_oxc](ndc5985b2a377c4ea_mqmnquub13a54, binding_identifier, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_mqmnquub13a54, 33).
+attr[ast_oxc](ndc5985b2a377c4ea_mqmnquub13a54, name, "set").
+child[ast_oxc](ndc5985b2a377c4ea_k2cel0jmqoog1, id, 0, ndc5985b2a377c4ea_mqmnquub13a54).
+node[ast_oxc](ndc5985b2a377c4ea_cq5age36nekc7, arrow_function_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_cq5age36nekc7, 33).
+node[ast_oxc](ndc5985b2a377c4ea_gprec32md1708, formal_parameters, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_gprec32md1708, 33).
+attr[ast_oxc](ndc5985b2a377c4ea_gprec32md1708, kind, "ArrowFormalParameters").
+child[ast_oxc](ndc5985b2a377c4ea_cq5age36nekc7, params, 0, ndc5985b2a377c4ea_gprec32md1708).
+node[ast_oxc](ndc5985b2a377c4ea_22vsfuqjpbue, function_body, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_22vsfuqjpbue, 33).
+node[ast_oxc](ndc5985b2a377c4ea_i96b4v4t85276, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_i96b4v4t85276, 33).
+node[ast_oxc](ndc5985b2a377c4ea_okpg210ud5vl6, assignment_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_okpg210ud5vl6, 33).
+attr[ast_oxc](ndc5985b2a377c4ea_okpg210ud5vl6, operator, "Assign").
+node[ast_oxc](ndc5985b2a377c4ea_agar3t2g40d37, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_agar3t2g40d37, 33).
+attr[ast_oxc](ndc5985b2a377c4ea_agar3t2g40d37, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_okpg210ud5vl6, left, 0, ndc5985b2a377c4ea_agar3t2g40d37).
+node[ast_oxc](ndc5985b2a377c4ea_8mpkcg4i00vu3, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_8mpkcg4i00vu3, 33).
+attr[ast_oxc](ndc5985b2a377c4ea_8mpkcg4i00vu3, value, "c.txt").
+child[ast_oxc](ndc5985b2a377c4ea_okpg210ud5vl6, right, 0, ndc5985b2a377c4ea_8mpkcg4i00vu3).
+child[ast_oxc](ndc5985b2a377c4ea_i96b4v4t85276, expression, 0, ndc5985b2a377c4ea_okpg210ud5vl6).
+child[ast_oxc](ndc5985b2a377c4ea_22vsfuqjpbue, statements, 0, ndc5985b2a377c4ea_i96b4v4t85276).
+child[ast_oxc](ndc5985b2a377c4ea_cq5age36nekc7, body, 0, ndc5985b2a377c4ea_22vsfuqjpbue).
+attr[ast_oxc](ndc5985b2a377c4ea_cq5age36nekc7, async, false).
+child[ast_oxc](ndc5985b2a377c4ea_k2cel0jmqoog1, init, 0, ndc5985b2a377c4ea_cq5age36nekc7).
+child[ast_oxc](ndc5985b2a377c4ea_fbv56mo9cefu4, declarations, 0, ndc5985b2a377c4ea_k2cel0jmqoog1).
+child[ast_oxc](ndc5985b2a377c4ea_vdfjmnli8bfuf, statements, 1, ndc5985b2a377c4ea_fbv56mo9cefu4).
+node[ast_oxc](ndc5985b2a377c4ea_kd40lrrjef016, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_kd40lrrjef016, 34).
+node[ast_oxc](ndc5985b2a377c4ea_hlk77okhj2el5, assignment_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_hlk77okhj2el5, 34).
+attr[ast_oxc](ndc5985b2a377c4ea_hlk77okhj2el5, operator, "Assign").
+node[ast_oxc](ndc5985b2a377c4ea_jc0fhrib5cfda, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_jc0fhrib5cfda, 34).
+attr[ast_oxc](ndc5985b2a377c4ea_jc0fhrib5cfda, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_hlk77okhj2el5, left, 0, ndc5985b2a377c4ea_jc0fhrib5cfda).
+node[ast_oxc](ndc5985b2a377c4ea_k431qnednd84f, string_literal, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_k431qnednd84f, 34).
+attr[ast_oxc](ndc5985b2a377c4ea_k431qnednd84f, value, "b.txt").
+child[ast_oxc](ndc5985b2a377c4ea_hlk77okhj2el5, right, 0, ndc5985b2a377c4ea_k431qnednd84f).
+child[ast_oxc](ndc5985b2a377c4ea_kd40lrrjef016, expression, 0, ndc5985b2a377c4ea_hlk77okhj2el5).
+child[ast_oxc](ndc5985b2a377c4ea_vdfjmnli8bfuf, statements, 2, ndc5985b2a377c4ea_kd40lrrjef016).
+node[ast_oxc](ndc5985b2a377c4ea_6mcihag0n4dh1, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_6mcihag0n4dh1, 35).
+node[ast_oxc](ndc5985b2a377c4ea_olqh8as3ov3l, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_olqh8as3ov3l, 35).
+attr[ast_oxc](ndc5985b2a377c4ea_olqh8as3ov3l, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_c1a1umpgvhi25, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_c1a1umpgvhi25, 35).
+attr[ast_oxc](ndc5985b2a377c4ea_c1a1umpgvhi25, name, "set").
+child[ast_oxc](ndc5985b2a377c4ea_olqh8as3ov3l, callee, 0, ndc5985b2a377c4ea_c1a1umpgvhi25).
+child[ast_oxc](ndc5985b2a377c4ea_6mcihag0n4dh1, expression, 0, ndc5985b2a377c4ea_olqh8as3ov3l).
+child[ast_oxc](ndc5985b2a377c4ea_vdfjmnli8bfuf, statements, 3, ndc5985b2a377c4ea_6mcihag0n4dh1).
+node[ast_oxc](ndc5985b2a377c4ea_0svmtdp05a122, return_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_0svmtdp05a122, 36).
+node[ast_oxc](ndc5985b2a377c4ea_ru7ju8edlk41c, call_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_ru7ju8edlk41c, 36).
+attr[ast_oxc](ndc5985b2a377c4ea_ru7ju8edlk41c, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_bcpt7or2q1i3f, static_member_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_bcpt7or2q1i3f, 36).
+attr[ast_oxc](ndc5985b2a377c4ea_bcpt7or2q1i3f, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_onqhvpcsarc34, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_onqhvpcsarc34, 36).
+attr[ast_oxc](ndc5985b2a377c4ea_onqhvpcsarc34, name, "fs").
+child[ast_oxc](ndc5985b2a377c4ea_bcpt7or2q1i3f, object, 0, ndc5985b2a377c4ea_onqhvpcsarc34).
+node[ast_oxc](ndc5985b2a377c4ea_lrg0vevs8lp2c, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_lrg0vevs8lp2c, 36).
+attr[ast_oxc](ndc5985b2a377c4ea_lrg0vevs8lp2c, name, "readFileSync").
+child[ast_oxc](ndc5985b2a377c4ea_bcpt7or2q1i3f, property, 0, ndc5985b2a377c4ea_lrg0vevs8lp2c).
+child[ast_oxc](ndc5985b2a377c4ea_ru7ju8edlk41c, callee, 0, ndc5985b2a377c4ea_bcpt7or2q1i3f).
+node[ast_oxc](ndc5985b2a377c4ea_276m00pt91i3, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_276m00pt91i3, 36).
+attr[ast_oxc](ndc5985b2a377c4ea_276m00pt91i3, name, "p").
+child[ast_oxc](ndc5985b2a377c4ea_ru7ju8edlk41c, arguments, 0, ndc5985b2a377c4ea_276m00pt91i3).
+child[ast_oxc](ndc5985b2a377c4ea_0svmtdp05a122, argument, 0, ndc5985b2a377c4ea_ru7ju8edlk41c).
+child[ast_oxc](ndc5985b2a377c4ea_vdfjmnli8bfuf, statements, 4, ndc5985b2a377c4ea_0svmtdp05a122).
+child[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, body, 0, ndc5985b2a377c4ea_vdfjmnli8bfuf).
+attr[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, type, "FunctionDeclaration").
+attr[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, generator, false).
+attr[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, async, false).
+attr[ast_oxc](ndc5985b2a377c4ea_8js31p1jleqa7, declare, false).
+child[ast_oxc](ndc5985b2a377c4ea_root, body, 5, ndc5985b2a377c4ea_8js31p1jleqa7).
+node[ast_oxc](ndc5985b2a377c4ea_a2g8pdb5rfr4c, expression_statement, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_a2g8pdb5rfr4c, 38).
+node[ast_oxc](ndc5985b2a377c4ea_4cdbbnk42edj7, assignment_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_4cdbbnk42edj7, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_4cdbbnk42edj7, operator, "Assign").
+node[ast_oxc](ndc5985b2a377c4ea_kqkctj5cpt0bb, static_member_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_kqkctj5cpt0bb, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_kqkctj5cpt0bb, optional, false).
+node[ast_oxc](ndc5985b2a377c4ea_olun16j46pjv5, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_olun16j46pjv5, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_olun16j46pjv5, name, "module").
+child[ast_oxc](ndc5985b2a377c4ea_kqkctj5cpt0bb, object, 0, ndc5985b2a377c4ea_olun16j46pjv5).
+node[ast_oxc](ndc5985b2a377c4ea_khlp91ijfevt9, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_khlp91ijfevt9, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_khlp91ijfevt9, name, "exports").
+child[ast_oxc](ndc5985b2a377c4ea_kqkctj5cpt0bb, property, 0, ndc5985b2a377c4ea_khlp91ijfevt9).
+child[ast_oxc](ndc5985b2a377c4ea_4cdbbnk42edj7, left, 0, ndc5985b2a377c4ea_kqkctj5cpt0bb).
+node[ast_oxc](ndc5985b2a377c4ea_s0gfhn3hdgb2d, object_expression, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_s0gfhn3hdgb2d, 38).
+node[ast_oxc](ndc5985b2a377c4ea_jt6fnvr5ttdi3, object_property, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_jt6fnvr5ttdi3, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_jt6fnvr5ttdi3, kind, "Init").
+attr[ast_oxc](ndc5985b2a377c4ea_jt6fnvr5ttdi3, method, false).
+attr[ast_oxc](ndc5985b2a377c4ea_jt6fnvr5ttdi3, computed, false).
+node[ast_oxc](ndc5985b2a377c4ea_j9s2d3k7plu07, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_j9s2d3k7plu07, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_j9s2d3k7plu07, name, "locationOf").
+child[ast_oxc](ndc5985b2a377c4ea_jt6fnvr5ttdi3, key, 0, ndc5985b2a377c4ea_j9s2d3k7plu07).
+node[ast_oxc](ndc5985b2a377c4ea_1uc6lidfle799, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_1uc6lidfle799, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_1uc6lidfle799, name, "locationOf").
+child[ast_oxc](ndc5985b2a377c4ea_jt6fnvr5ttdi3, value, 0, ndc5985b2a377c4ea_1uc6lidfle799).
+child[ast_oxc](ndc5985b2a377c4ea_s0gfhn3hdgb2d, properties, 0, ndc5985b2a377c4ea_jt6fnvr5ttdi3).
+node[ast_oxc](ndc5985b2a377c4ea_lvdue8fektdl6, object_property, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_lvdue8fektdl6, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_lvdue8fektdl6, kind, "Init").
+attr[ast_oxc](ndc5985b2a377c4ea_lvdue8fektdl6, method, false).
+attr[ast_oxc](ndc5985b2a377c4ea_lvdue8fektdl6, computed, false).
+node[ast_oxc](ndc5985b2a377c4ea_hro62apkbr5k4, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_hro62apkbr5k4, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_hro62apkbr5k4, name, "second").
+child[ast_oxc](ndc5985b2a377c4ea_lvdue8fektdl6, key, 0, ndc5985b2a377c4ea_hro62apkbr5k4).
+node[ast_oxc](ndc5985b2a377c4ea_jf6scab1s6i6d, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_jf6scab1s6i6d, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_jf6scab1s6i6d, name, "second").
+child[ast_oxc](ndc5985b2a377c4ea_lvdue8fektdl6, value, 0, ndc5985b2a377c4ea_jf6scab1s6i6d).
+child[ast_oxc](ndc5985b2a377c4ea_s0gfhn3hdgb2d, properties, 1, ndc5985b2a377c4ea_lvdue8fektdl6).
+node[ast_oxc](ndc5985b2a377c4ea_nthqp0711qo69, object_property, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_nthqp0711qo69, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_nthqp0711qo69, kind, "Init").
+attr[ast_oxc](ndc5985b2a377c4ea_nthqp0711qo69, method, false).
+attr[ast_oxc](ndc5985b2a377c4ea_nthqp0711qo69, computed, false).
+node[ast_oxc](ndc5985b2a377c4ea_4q4pt2uve28tc, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_4q4pt2uve28tc, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_4q4pt2uve28tc, name, "loop").
+child[ast_oxc](ndc5985b2a377c4ea_nthqp0711qo69, key, 0, ndc5985b2a377c4ea_4q4pt2uve28tc).
+node[ast_oxc](ndc5985b2a377c4ea_1oidpl8g06btb, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_1oidpl8g06btb, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_1oidpl8g06btb, name, "loop").
+child[ast_oxc](ndc5985b2a377c4ea_nthqp0711qo69, value, 0, ndc5985b2a377c4ea_1oidpl8g06btb).
+child[ast_oxc](ndc5985b2a377c4ea_s0gfhn3hdgb2d, properties, 2, ndc5985b2a377c4ea_nthqp0711qo69).
+node[ast_oxc](ndc5985b2a377c4ea_vgol0fndo9k56, object_property, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_vgol0fndo9k56, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_vgol0fndo9k56, kind, "Init").
+attr[ast_oxc](ndc5985b2a377c4ea_vgol0fndo9k56, method, false).
+attr[ast_oxc](ndc5985b2a377c4ea_vgol0fndo9k56, computed, false).
+node[ast_oxc](ndc5985b2a377c4ea_0bdftgukcnlbf, identifier_name, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_0bdftgukcnlbf, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_0bdftgukcnlbf, name, "closure").
+child[ast_oxc](ndc5985b2a377c4ea_vgol0fndo9k56, key, 0, ndc5985b2a377c4ea_0bdftgukcnlbf).
+node[ast_oxc](ndc5985b2a377c4ea_79lthn1jbii47, identifier_reference, "a.js").
+line[ast_oxc](ndc5985b2a377c4ea_79lthn1jbii47, 38).
+attr[ast_oxc](ndc5985b2a377c4ea_79lthn1jbii47, name, "closure").
+child[ast_oxc](ndc5985b2a377c4ea_vgol0fndo9k56, value, 0, ndc5985b2a377c4ea_79lthn1jbii47).
+child[ast_oxc](ndc5985b2a377c4ea_s0gfhn3hdgb2d, properties, 3, ndc5985b2a377c4ea_vgol0fndo9k56).
+child[ast_oxc](ndc5985b2a377c4ea_4cdbbnk42edj7, right, 0, ndc5985b2a377c4ea_s0gfhn3hdgb2d).
+child[ast_oxc](ndc5985b2a377c4ea_a2g8pdb5rfr4c, expression, 0, ndc5985b2a377c4ea_4cdbbnk42edj7).
+child[ast_oxc](ndc5985b2a377c4ea_root, body, 6, ndc5985b2a377c4ea_a2g8pdb5rfr4c).
+file[ast_oxc](ndc5985b2a377c4ea_root, "a.js").

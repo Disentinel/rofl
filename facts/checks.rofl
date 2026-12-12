@@ -4415,6 +4415,36 @@ check_opt("lifecycle_clean", one_engine, rust).
 check_opt("lifecycle_forgetful", one_engine, rust).
 check_opt("lifecycle_leaky", one_engine, rust).
 check_opt("lifecycle_overwrites", one_engine, rust).
+
+-- the reads of a reassigned binding see the writes in the order they run (js-dataflow.rofl, ORDER)
+check_world("js_assign_order").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/model-units.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_assign_order", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_assign_order", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_assign_order", "examples/checks/assign-order-facts.rofl").
+check_file("js_assign_order", "examples/checks/assign-order-check.rofl").
+check_opt("js_assign_order", one_engine, rust).
 check_opt("oxc_roles", one_engine, rust).
 check_opt("roles_oxc", one_engine, rust).
 check_opt("services", one_engine, rust).

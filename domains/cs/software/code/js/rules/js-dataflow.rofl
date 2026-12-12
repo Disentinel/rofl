@@ -255,13 +255,13 @@ tdz_deferred[code](E, D) :- tdz_cand[code](E, D), binder_region[code](D, R),
 tdz_at[code](E, D)       :- tdz_cand[code](E, D), not tdz_deferred[code](E, D).
 
 may_be[flow](E, VK, V) :- may_be[flow](Init, VK, V), binder[code](D, Name, Init, File),
-                       binder_read[code](D, Name, File, E).
+                       binder_read[code](D, Name, File, E), not write_misses[flow](D, E).
 
 -- =========================================================================
--- 4. ASSIGNMENT, FLOW-INSENSITIVELY: `x = "a"` makes the BINDING `x` names
--- may-be "a" wherever that binding is read. This layer has no before and
--- after, but it has scope: an assignment reaches the readers of the binding its
--- target names, found with the machinery section 3 states for a declarator.
+-- 4. ASSIGNMENT: `x = "a"` makes the BINDING `x` names may-be "a" where that
+-- binding is read: an assignment reaches the readers of the binding its target
+-- names, found with the machinery section 3 states for a declarator, less the
+-- reads ORDER below says it cannot reach.
 --
 -- Only an operator whose result IS the right-hand side counts: `=` and the
 -- three logical ones (`x ||= v` is x or v, a superset of v). `x += v` is a sum
@@ -285,9 +285,47 @@ assign_decided[flow](A)   :- assign_dead[code](A).
 
 may_be[flow](E, VK, V) :- assign_binder[code](A, D), assigned[code](A, _, Name, Src, File),
                        may_be[flow](Src, VK, V),
-                       binder_read[code](D, Name, File, E).
+                       binder_read[code](D, Name, File, E), not write_misses[flow](A, E).
 may_be[flow](U, VK, V) :- assign_param[flow](A, F), assigned[code](A, _, Name, Src, _),
                        may_be[flow](Src, VK, V), param_use[flow](F, Name, U).
+
+-- ORDER, where the binding lives in the function that reads it. A write W of the binding D does not reach a read E
+-- when (a) E runs before W and nothing runs W again before E: W is on a later line than E (or E is in W's own right
+-- side) and no loop of that function holds both; or (b) another write A of D, a plain `=` standing as a step of a
+-- list, comes before the step that holds E, and W is in none of the steps from A's to E's: a list is entered at its
+-- first step only, so every way from W to E goes through A. A write in another function (a closure, a callee) is
+-- never cut: it may run between any two steps. The binding is the function's own (a call of the same function makes
+-- a binding of its own), so another run of the function writes another binding. The declared name itself is no read:
+-- it stands for the binding whatever is written to it later.
+home_of[flow](N, F)   :- nearest_v[flow](F, N).
+reassigned[flow](D)   :- assign_binder[code](_, D).
+own_read[flow](D, E)  :- reassigned[flow](D), binder_read[code](D, _, _, E), home_of[flow](D, F), home_of[flow](E, F),
+                         not declarator_id[code](D, E), not in_field_init[flow](E).
+own_read[flow](D, E)  :- reassigned[flow](D), binder_read[code](D, _, _, E), not home_of[flow](D, _), not home_of[flow](E, _),
+                         not declarator_id[code](D, E), not in_field_init[flow](E).
+in_field_init[flow](E) :- field_init[code](_, V), inside[tree](V, E).
+own_write[flow](D, D) :- reassigned[flow](D), binder[code](D, _, _, _).
+own_write[flow](D, A) :- assign_binder[code](A, D), home_of[flow](D, F), home_of[flow](A, F).
+own_write[flow](D, A) :- assign_binder[code](A, D), not home_of[flow](D, _), not home_of[flow](A, _).
+
+-- (a) a write later in the text than the read, with no loop of the function around both
+write_misses[flow](W, E) :- own_read[flow](D, E), own_write[flow](D, W), W != D, at[tree](W, _, LW), at[tree](E, _, LE), LW > LE,
+                            not loop_holds[flow](W, E).
+write_misses[flow](W, E) :- own_read[flow](D, E), own_write[flow](D, W), W != D, inside[tree](W, E), not loop_holds[flow](W, E).
+loop_holds[flow](W, E)   :- own_read[flow](D, E), own_write[flow](D, W), inside[tree](L, E), repeats[value](L, _),
+                            inside[tree](L, W), same_home[flow](L, E).
+same_home[flow](L, E)    :- repeats[value](L, _), home_of[flow](L, F), home_of[flow](E, F).
+same_home[flow](L, E)    :- repeats[value](L, _), inside[tree](L, E), not home_of[flow](L, _), not home_of[flow](E, _).
+
+-- (b) a plain write standing as step I of a list, the read in a later step J
+overwrites[flow](A, E, B, I, J) :- own_read[flow](D, E), own_write[flow](D, A), A != D, gives[value](A, _), nth[tree](B, I, A),
+                                   strict[tree](B), seq_at[code](B, J, S), I < J, step_in[code](S, E).
+write_misses[flow](W, E) :- overwrites[flow](A, E, _, _, _), assign_binder[code](A, D), own_write[flow](D, W), W != A,
+                            not write_between[flow](W, A, E).
+write_between[flow](W, A, E) :- overwrites[flow](A, E, B, I, J), assign_binder[code](A, D), own_write[flow](D, W),
+                                step_in[code](S, W), seq_at[code](B, K, S), I < K, K <= J.
+write_between[flow](W, A, E) :- overwrites[flow](A, E, B, I, J), assign_binder[code](A, D), own_write[flow](D, W),
+                                seq_at[code](B, K, W), I < K, K <= J.
 
 -- A TARGET NO DECLARATOR OR PARAMETER OWNS — a function or class name, a
 -- catch parameter, an import, an implicit global — is still a name found by

@@ -1,0 +1,23 @@
+-- assign-order-check.rofl — the values a read of a reassigned binding may be, in the order the writes run
+-- (domains/cs/software/code/js/fixtures/assign-order/a.js; the rules: js-dataflow.rofl, ORDER). ao_missing and
+-- ao_extra are empty when the reads see exactly the expected values.
+imports(audit, code). imports(audit, flow). imports(audit, tree). imports(audit, value).
+
+edb(ao_expect).
+ao_read[audit](E, Name, Line) :- ident_in[code](E, Name, _), at[tree](E, _, Line), may_be[flow](E, _, _),
+                                 not declarator_id[code](_, E), not assigned[code](_, E, _, _, _).
+ao_answer[audit](lit(N, L, V))  :- ao_read[audit](E, N, L), may_be[flow](E, lit, V), N != "fs".
+ao_answer[audit](made(N, L))    :- ao_read[audit](E, N, L), may_be[flow](E, node, X), construct[value](X).
+
+-- a string checked, THEN made a URL: the check reads the string alone
+ao_expect(made("location", 11)).
+-- written before the read: the second value alone
+ao_expect(lit("p", 18, "b.txt")).
+-- a loop carries the later write back: the first value and the element
+ao_expect(lit("p", 25, "a.txt")).
+-- a closure may write between: the last plain write and the closure's
+ao_expect(lit("p", 36, "b.txt")).
+ao_expect(lit("p", 36, "c.txt")).
+
+ao_missing[audit](A) :- ao_expect(A), not ao_answer[audit](A).
+ao_extra[audit](A)   :- ao_answer[audit](A), not ao_expect(A).
