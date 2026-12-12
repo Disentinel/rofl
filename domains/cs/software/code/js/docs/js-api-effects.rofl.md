@@ -122,7 +122,28 @@ Reads:
   - [`member`](#member)(F, X, Key);
   - [`api_via`](#api_via)(X, R).
 
+> ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
+> is also write of "process.stderr", which the table tells from `process.stdout.write`
+
+`api_call`(C, T, Key) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, X, Key);
+  - [`member`](#member)(X, Y, K1);
+  - [`api_root`](#api_root)(Y, R, "");
+  - T is concat(R, concat(".", K1));
+  - [`api_table_root`](#api_table_root)(T).
+
+In the main:
+
+<a id="api_table_root"></a>`api_table_root`(T) either:
+
+1. if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, something, something);
+2. if [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, T, something).
+
 > a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
+
+In the effect:
 
 <a id="made_as"></a>`made_as`(C, R) if [`api_call`](#api_call)(C, R, K) and K is "".
 

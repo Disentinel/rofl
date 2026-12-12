@@ -1543,10 +1543,10 @@ unit_concludes("domains/cs/software/code/graph/effects/vocabulary.rofl", effect)
 unit_concludes("domains/cs/software/code/graph/effects/vocabulary.rofl", api_lower).
 unit_concludes("domains/cs/software/code/graph/effects/vocabulary.rofl", mode_letter).
 unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_effect).
+unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_none).
 unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_spec_mark).
 unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_whole_key).
 unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_argc).
-unit_concludes("domains/cs/software/code/graph/effects/typescript.rofl", api_none).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", imports).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", lib_spec).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", spec_once).
@@ -1554,6 +1554,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_root
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_via).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", ext_site).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_call).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_table_root).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", made_as).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_mcall).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", may_be).
@@ -1578,6 +1579,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_typed_
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", api_host_unsaid).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_data).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", global_alias).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_quiet).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_mod_quiet).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", host_mod_key).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", amb_es).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", amb_es_inst).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_primitive).
