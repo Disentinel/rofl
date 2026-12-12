@@ -1052,8 +1052,11 @@ impl Server {
         let w = self.world(r)?;
         w.settle()?;
         let s = w.seen.as_mut().unwrap();
-        if let Some((text, true)) = w.held.as_ref().and_then(|h| h.why(s, &q, all)) {
-            return Ok(json!({ "text": text }));
+        if let Some(h) = w.held.as_ref() {
+            let lit = s.why_lit(&q)?;
+            if let Some(t) = s.why_by(h, &lit, &q, all) {
+                return Ok(json!({ "text": t? }));
+            }
         }
         Ok(json!({ "text": if all { s.why_all(&q)? } else { s.why(&q)? } }))
     }

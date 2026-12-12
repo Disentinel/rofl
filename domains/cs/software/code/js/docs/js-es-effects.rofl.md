@@ -207,6 +207,24 @@ Declared as facts:
   - unless [`api_effect`](#api_effect)(`javascript`, M, K, something);
   - unless [`api_argc`](#api_argc)(`javascript`, M, K, something, something).
 
+> what a string-returning member of those modules returns is a string (`path.dirname(p).replace(...)` at "path.dirname"):
+> its methods are String's
+
+`host_returns_string` includes "path", "path/posix", "path/win32", "querystring".
+
+`es_made`(T, "String") if all of:
+  - [`host_mod_key`](#host_mod_key)(M, K);
+  - [`host_returns_string`](#host_returns_string)(M);
+  - K differs from "parse";
+  - K differs from "posix";
+  - K differs from "win32";
+  - X is concat(M, ".");
+  - T is concat(X, K).
+
+Declared as facts:
+
+- <a id="host_returns_string"></a>`host_returns_string` — rows in this file
+
 ## THE LATTICE ([flow], domains/cs/software/code/js/rules/js-ambient.rofl): a member's own effect, one
 
 > `ambient_effect` row per label, so `JSON.parse` is `alloc` and `exn` at once and the function that calls it gets

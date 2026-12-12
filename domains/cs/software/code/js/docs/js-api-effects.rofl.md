@@ -1,6 +1,6 @@
 ---
 world: js-api-effects
-books: code, effect, flow, main, value
+books: code, effect, flow, main, tree, value
 default: effect
 ---
 
@@ -24,17 +24,25 @@ Reads:
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
 - from js-callgraph, in the code: [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
-- from js-dataflow, in the code: [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global)
-- from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of)
+- from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
+- from js-dataflow, in the flow: [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
 - from js-modules, in the code: [spec_imported](js-modules.rofl.md#spec_imported)
 - from outside these files, in the main:
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
+  - <a id="host_type_extends"></a>`host_type_extends`
+  - <a id="host_type_member"></a>`host_type_member`
+  - <a id="lib_instance_member"></a>`lib_instance_member`
+- from outside these files, in the tree:
+  - <a id="inside"></a>`inside`
 - from outside these files, in the value:
   - <a id="callee"></a>`callee`
   - <a id="construct"></a>`construct`
+  - <a id="extends"></a>`extends`
   - <a id="member"></a>`member`
+  - <a id="pattern_prop"></a>`pattern_prop`
+  - <a id="super"></a>`super`
 
 `imports` lists:
 
@@ -91,6 +99,14 @@ Reads:
    - [`lib_spec`](#lib_spec)(S, R);
 3. if O [refers to the free](js-dataflow.rofl.md#free_global) R in some file and N is "".
 
+> a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
+
+`api_root`(E, R, Key) if all of:
+  - [`pat_local`](js-dataflow.rofl.md#pat_local)(D, Local, T, File);
+  - [`pattern_prop`](#pattern_prop)(P, Key, T);
+  - [`api_root`](#api_root)(P, R, "");
+  - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Local, File, E).
+
 > a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
 
 <a id="api_via"></a>`api_via`(O, R) either:
@@ -141,9 +157,30 @@ In the main:
 1. if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, something, something);
 2. if [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, T, something).
 
-> a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
+> `super.emit(e)` in a class that extends an outside class (`class M extends EventEmitter`) is that class's member
 
 In the effect:
+
+`api_call`(C, T, Key) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, S, Key);
+  - [`super`](#super)(S);
+  - [`inside`](#inside)(M, S);
+  - a class CD [has the method](js-dataflow.rofl.md#class_method_of) M;
+  - [`extends`](#extends)(CD, H);
+  - [`api_class`](#api_class)(H, T).
+
+<a id="api_class"></a>`api_class`(H, R) if [`api_root`](#api_root)(H, R, "").
+
+`api_class`(H, T) if [`api_root`](#api_root)(H, R, K), K differs from "", and T is concat(R, concat(".", K)).
+
+`api_class`(H, T) if all of:
+  - [`member`](#member)(H, X, K);
+  - [`api_root`](#api_root)(X, R, "");
+  - T is concat(R, concat(".", K)).
+
+> a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
 
 <a id="made_as"></a>`made_as`(C, R) if [`api_call`](#api_call)(C, R, K) and K is "".
 
@@ -191,6 +228,35 @@ In the effect:
 
 1. if [`call_effect`](#call_effect)(C, something);
 2. if [`api_at`](#api_at)(C, R, K) and [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K).
+
+> Object.prototype's own members (`toString`, `valueOf`, `hasOwnProperty`) of a value an outside call made
+> (`pathToFileURL(p).toString()`, `readFileSync(f).toString()`): the host's objects keep them to memory
+
+`api_said`(C) if all of:
+  - [`api_mcall`](#api_mcall)(C, T, K);
+  - [`lib_instance_member`](#lib_instance_member)("Object", K);
+  - unless [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, K, something).
+
+> a method the host's type of the value does not have (`loc.includes(x)` where loc may also be a `new URL(...)`): on
+> that value the call throws before it does anything, so that value adds no effect to it
+
+`api_said`(C) if all of:
+  - [`api_mcall`](#api_mcall)(C, T, K);
+  - [`host_typed`](#host_typed)(T);
+  - unless [`host_type_has`](#host_type_has)(T, K);
+  - unless [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, K, something);
+  - unless [`lib_instance_member`](#lib_instance_member)("Object", K).
+
+In the main:
+
+<a id="host_typed"></a>`host_typed`(T) if [`host_type_member`](#host_type_member)(something, T, something).
+
+<a id="host_type_has"></a>`host_type_has`(T, K) either:
+
+1. if [`host_type_member`](#host_type_member)(something, T, K);
+2. if [`host_type_extends`](#host_type_extends)(something, T, S) and [`host_type_has`](#host_type_has)(S, K).
+
+In the effect:
 
 <a id="api_unknown"></a>`api_unknown`(`javascript`, R, K, N) if all of:
   - [`api_at`](#api_at)(C, R, K);

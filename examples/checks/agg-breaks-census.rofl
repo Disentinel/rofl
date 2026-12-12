@@ -1360,6 +1360,7 @@ switch_site("dominance_unread", "rust/rofl/src/rofl_parse.rs").
 switch_site("dominance_whynot_plain", "rust/rofl/src/engine.rs").
 switch_site("dominance_whynot_plain", "rust/rofl/src/wn.rs").
 switch_site("dominance_whynot_unasked", "rust/rofl/src/engine.rs").
+switch_site("dominance_whynot_unasked", "rust/rofl/src/wn.rs").
 switch_site("ds_barred_ignored", "rust/rofl/src/mesh/plan.rs").
 switch_site("ds_cycle_unseen", "rust/rofl/src/mesh/dscycle.rs").
 switch_site("edit_last_kept", "rust/rofl/src/bin/rofl/serve.rs").
@@ -1596,6 +1597,7 @@ switch_site("whynot_far_plan", "rust/rofl/src/wn.rs").
 switch_site("whynot_hole_empty", "rust/rofl/src/engine.rs").
 switch_site("whynot_hole_empty", "rust/rofl/src/wn.rs").
 switch_site("whynot_unranked_empty", "rust/rofl/src/engine.rs").
+switch_site("whynot_unranked_empty", "rust/rofl/src/wn.rs").
 switch_site("whynot_unwalked_silent", "rust/rofl/src/engine.rs").
 switch_site("whynot_unwalked_silent", "rust/rofl/src/wn.rs").
 switch_site("widen_both_ends", "rust/rofl/src/mesh/join.rs").
