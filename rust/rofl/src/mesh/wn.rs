@@ -431,8 +431,16 @@ impl Facts for Rows<'_> {
         self.stored(l, s, limit)
     }
 
+    fn budget(&self) -> usize {
+        usize::try_from(self.e.budget).unwrap_or(usize::MAX).min(usize::try_from(self.e.space).unwrap_or(usize::MAX))
+    }
+
     fn called(&mut self, l: &Lit) -> Result<Vec<Subst>, Beyond> {
-        Ok(self.stored(l, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect())
+        let rows = self.stored(l, &Subst::default(), usize::MAX)?.1;
+        // (a place a call's answer leaves open holds for any value: the question's variable stays free there)
+        let h = &self.e.h;
+        let open = |t: &Term| t.as_atom().is_some_and(|a| h.name(a) == "$any_value");
+        Ok(rows.into_iter().map(|(s, _)| s.into_iter().filter(|(_, t)| !open(t)).collect()).collect())
     }
 
     fn special(&mut self, l: &Lit) -> Option<Beyond> {

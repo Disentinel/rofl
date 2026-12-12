@@ -22,6 +22,9 @@ pkg_val("", V) :- pkg_entry(File), cjs_exports[flow](File, V).
 pkg_val("", V) :- pkg_entry(File), exports_default[code](V, File).
 pkg_val(K, V)  :- pkg_entry(File), exports_name[code](V, K, File).
 pkg_val(K, V)  :- pkg_obj(O), member_value[flow](O, K, V).
+-- `import ... from '#name'`: node's subpath import, the file the package's own `imports` names (npm_kb.py writes it)
+edb(pkg_subpath).
+module_target[code](I, T) :- site_source[code](I, S), pkg_subpath(S, T).
 pkg_obj(O)     :- pkg_entry(File), default_declaration[code](E, X), at[tree](E, File, _), node_of[flow](X, O).
 pkg_cls(K, D)  :- pkg_val(K, D), class_or_namespace[code](D).
 pkg_cls(K, D)  :- pkg_val(K, V), may_be[flow](V, node, D), class_or_namespace[code](D).
@@ -48,7 +51,10 @@ pkg_open(K, R, P) :- pkg_fn(K, F), reach_open(F, R, P).
 own_name(N) :- fn_name[code](_, N).
 call_name(C, N) :- callee[value](C, X), member[value](X, _, N).
 call_name(C, N) :- callee[value](C, X), ref[value](X, N).
-unplaced_call(F, C) :- nearest_fn[code](F, C), unresolved_call[code](C, _), not api_said[effect](C), call_name(C, N), own_name(N).
+unplaced_call(F, C) :- nearest_fn[code](F, C), unresolved_call[code](C, _), not api_said[effect](C), call_name(C, N), own_name(N),
+                       not host_member_call(C).
+-- `xs.push(x)` on a value the model knows is the language's (an array, a Map): the host's member, not the package's push
+host_member_call(C) :- host_call_on[flow](C, _, _, _).
 reach_unplaced(F, C) :- unplaced_call(F, C).
 reach_unplaced(F, C) :- calls[code](F, G), reach_unplaced(G, C).
 pkg_unplaced(K, C) :- pkg_fn(K, F), reach_unplaced(F, C), not pkg_has(K).
