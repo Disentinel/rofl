@@ -42,7 +42,7 @@ const PUNCT = [':-', '<=', '>=', '!=', '--', '(', ')', '[', ']', ',', '.', '@', 
  *  `\\uNNNN`, and no `\\0`. What it does read is what the renderer writes
  *  (`JSON.stringify`, Rust `json_string`): `\\b`, `\\f`, and a control character
  *  as `\\u0000`..`\\u001f`, or a fact rendered from a scanned string that held
- *  one could not be read back (a cooled volume, a published [surface] fact). */
+ *  one could not be read back (a cooled volume). */
 const ESCAPES: ReadonlyMap<string, string> = new Map([
   ['n', '\n'], ['t', '\t'], ['r', '\r'], ['\\', '\\'], ['"', '"'], ['b', '\b'], ['f', '\f'],
 ]);

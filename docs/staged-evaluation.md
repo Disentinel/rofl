@@ -8,7 +8,7 @@ hypothesis below names the measurement that can refute it.
 
 ## What is set aside
 
-The `[surface]` driver was not the road and is deleted (2026-11-22): at 500 files it took 140 times the whole world,
+Publishing what crosses files in a book of its own was not the road (f_surface_is_replaced_by_lemmas_by_keys): at 500 files it took 140 times the whole world,
 because the values every escaping node holds were published across files and each file was evaluated again on
 every growth (7.6 evaluations a file). Volumes, `cool`/`reheat` and `fork` are kept as the working tools.
 
@@ -65,8 +65,8 @@ every growth (7.6 evaluations a file). Volumes, `cool`/`reheat` and `fork` are k
   ρ is 5.2, or about 2.6 without the `derived_by` reflection; `ast_within` alone is a third of what is derived.
 - **H3 is refuted as stated.** The files read one another in one cycle: 48 of 125 files, holding 70 % of the facts.
   But only about 15 000 witnesses cross a file inside it. So a stage is not a file. The cycle is iterated over the
-  thin crossing delta, with every file's local facts kept. That is the difference from the `[surface]` driver,
-  which evaluated each volume again.
+  thin crossing delta, with every file's local facts kept. That is the difference from publishing what crosses
+  in a book, which evaluated each volume again.
 - **H4 holds.** Deriving costs about 5 µs a fact. A mapped fact costs a probe, the same as a heap fact, and nothing
   at open.
 

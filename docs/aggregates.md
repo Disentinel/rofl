@@ -3727,7 +3727,7 @@ negation or an aggregate withdraws is found through the firings; and a program
 whose preparation moves more than the rules it adds (a declaration, a lattice,
 a closure answered from its tree, the rules fired late).
 
-Proof: rust/rofl/tests/addition.rs (deleted with the old evaluator, 2.0) (random programs split into rules and
+Proof: random programs split into rules and
 facts added later, each step byte for byte against a fresh evaluation, `why
 all`, `whynot`, `excise` and a snapshot included; lattice, tree, demand, asks,
 sealed and negation sweeps), `scripts/addcheck.ts` (every world `npm test`
@@ -4040,7 +4040,7 @@ The prose that says there is no aggregation is `contradiction_site(Item, Path,
 What)` in `facts/agg.rofl`, and an item that owns any is done only with a proof
 world. `w_agg_reconcile_docs` owns `LIMITS.md` (`l_no_aggregation`),
 `START.md` section 8, `docs/roadmap.md` 1.1, `facts/spec.rofl`
-(`s8_out_of_scope`), `facts/deviations.rofl` (rendered into `README.md`) and
+(`s8_out_of_scope`), `facts/deviations.rofl` (rendered into `docs/language.md`) and
 `rules/worklist.rofl`. `w_agg_retire_workarounds` owns the prose beside each
 workaround in `examples/`, which goes when the workaround goes.
 
