@@ -31,7 +31,9 @@ stdlib_next(R, Key, N) :- stdlib_key(R, Key), N is count(P, K : pkg_open(npm, P,
 blocker_kind(Kind, N) :- kind(Kind), N is count(P, K : blocker(P, K, Kind, _)).
 kind(package). kind(stdlib). kind(model). kind(other). kind(wall).
 rederive(P) :- blocker(P, _, package, Q), derived(Q), not pkg_derived_with_name(P, Q).
-pkg_derived_with_name(P, Q) :- pkg_derived_with(npm, P, _, F), Q2 is str_pre(F, "/"), Q2 = Q.
+-- the rows P was derived with name Q's version by path, "Q/V/effects.rofl" (a scoped Q holds a slash of its own)
+pkg_derived_with_name(P, Q) :- blocker(P, _, package, Q), pkg_derived(npm, Q, V, _, _, _, _), pkg_derived_with(npm, P, _, F),
+                               A is concat(Q, "/"), B is concat(A, V), F2 is concat(B, "/effects.rofl"), F = F2.
 
 kb_package(P) :- top_package(npm, _, P, _, _), pkg_derived(npm, P, _, _, _, _, _), osv_checked(npm, P, _, _, _).
 kb_count(N) :- N is count(P : kb_package(P)).
