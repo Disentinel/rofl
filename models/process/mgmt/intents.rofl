@@ -45,6 +45,8 @@ measure(m_stars, resume, "GitHub stars of Disentinel/rofl").
 observed(m_stars, 6, 20261211, gh).
 measure(m_oss_files, oss_ready, "of LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates: how many exist").  target(m_oss_files, at_least, 5).
 observed(m_oss_files, 1, 20261211, git).
+observed(m_oss_files, 5, 20261212, "scanners/tree_says.py + models/process/mgmt/tree.rofl").
+bet(t_oss_files, "CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue templates").  aims_at(t_oss_files, oss_ready).  forecast(t_oss_files, m_oss_files, up).
 measure(m_clean_install, oss_ready, "npm run test:npm green on main: install from tarballs alone works (0/1)").  target(m_clean_install, at_least, 1).
 measure(m_launch_list, launch, "items of a launch list held: one-line install, 60-second demo, live site, no broken link, a real user's story").  target(m_launch_list, at_least, 5).
 
@@ -84,6 +86,8 @@ measure(m_fkts_latest, teams, "FKTS runs on the latest release of ROFL (0/1)"). 
 observed(m_fkts_latest, 0, 20261211, "enox spec/enox-rofl pins @grafema/rofl 1.8.1; the latest release is 1.9.0").
 measure(m_contradicting, lean, "files that speak of a deleted mechanism as current").        target(m_contradicting, at_most, 0).
 observed(m_contradicting, 27, 20261211, "gov_scan says + write_off").
+observed(m_contradicting, 0, 20261212, "scanners/tree_says.py + models/process/mgmt/tree.rofl: a written-off word outside the history").
+bet(t_lean_words, "the written-off words out of the present tree").  aims_at(t_lean_words, lean).  forecast(t_lean_words, m_contradicting, down).
 measure(m_threads_no_gap, focus, "working threads whose bet aims at no gap").               target(m_threads_no_gap, at_most, 0).
 
 -- ======================================================================= BETS: the threads working on 2026-12-11
@@ -95,6 +99,28 @@ bet(t_eval_harness, "Eval's harness out").       aims_at(t_eval_harness, less). 
 bet(t_stumbles, "agents trip less").  aims_at(t_stumbles, agents_love).  forecast(t_stumbles, m_fresh_agent_stumbles, down).
 -- t_builtins is t_builtins_aim below, now aimed at stdlib
 bet(t_agg_holes, "asks cone aggregate holes").   aims_at(t_agg_holes, proof).
+
+-- ======================================================================= RESULTS: the bets whose pull requests landed (2026-12-12)
+-- the node woke the steering thread for each (wake(X)); a result is the measure before and after, read again, not guessed
+-- #387 (41f175e4): non-ROFL lines 184 699 before, 185 546 after (git ls-tree, .ts .js .rs .py .sh outside domains/,
+-- no build output): moving the front end out of eval removed no harness, it added the code that walks mesh's rows;
+-- a bet on less code names the files it deletes beforehand
+result(t_eval_harness, m_non_rofl_loc, 184699, 185546).
+learned(k_a_bet_on_less_code_names_its_deletions, t_eval_harness).
+-- #386: m_lang_ready counts languages whose library has its runtime's builtins and an oracle; @js already counted 1, so
+-- depth of @js cannot move it (it shows in api_unknown: axios 126 -> 87, vscode base 135 -> 38); the next language does
+result(t_builtins_aim, m_lang_ready, 1, 1).
+learned(k_lang_ready_moves_with_a_language_not_with_depth, t_builtins_aim).
+-- #390: vs_all now reads past the wall and runs layers, but no larger world finished: still 4x (vs_platform, 12-06)
+result(t_spill, m_spill_x, 4, 4).
+learned(f_the_memory_budget_did_not_count_swap, t_spill).
+-- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
+-- fresh-agent run yet) stay unjudged until their measure is read
+
+-- ======================================================================= BETS started 2026-12-12 (the steering thread)
+bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
+bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
+bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -180,3 +206,8 @@ improve(m_vadim_answers, up, 1).  improve(m_non_rofl_loc, down, 1).  improve(m_e
 improve(m_eval_pass, up, 1).  improve(m_forks, up, 1).  improve(m_watchers, up, 1).
 improve(m_edit_overhead_ms, down, 1).  improve(m_stars, up, 1).  improve(m_activity_libs, up, 1).
 improve(m_domains_covered, up, 1).
+
+-- ======================================================================= WHAT RUNS EACH BET
+-- A bet is finished when its pull request lands (landed(P, Day) comes from the scan of Git on the node).
+runs(pr_390, t_spill).  runs(pr_391, t_edit_cheap).  runs(pr_389, t_speed5).  runs(pr_387, t_eval_harness).
+runs(pr_382, t_stumbles).  runs(pr_384, t_agg_holes).  runs(pr_386, t_builtins_aim).
