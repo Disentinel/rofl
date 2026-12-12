@@ -313,6 +313,12 @@ over every world it may take). A run that ends takes the state out. Not written:
 world under a wall or ticks, a change taken by delta, a world on several processes, one that widens or reads its
 derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry.
 
+**A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
+`1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
+relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
+F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
+a look at the world, another hour. A layer longer than the time is begun again from its start.
+
 F holds mesh's rows (2.0; mesh/image.rs): the record of what the world was
 kept from, every value its rows name, each relation's rows, and the sum of all
 of it. An `ask` is answered from the rows without evaluating; `why`, `whynot`,
@@ -737,10 +743,13 @@ of its own and a manifest, `library.rofl`:
 | `js` | `domains/cs/software/code/js/` | `roles` |
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
+| `python` | `domains/cs/software/code/python/` | `graph`: what CPython 3.14's own modules and builtins do outside the program, read from typeshed's stubs (*Python's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
 | `web_rust` | `domains/cs/software/web/rust/` | `rust`, `web`: axum and reqwest |
+| `control` | `domains/eng/control/` | the controller, once: a loop is `wanted(L, X)`, `sensed(L, X)` and `closes(L, Who, Do)`, filled by a rule each; `error(L, X)`, `task(Who, L, X, Do)`, `quiet(L)` are the library's (models/process/mgmt/tree.rofl and unreached.rofl are loops of it) |
+| `ux` | `domains/cs/hci/ux/` | `control`: a UX model, an interface said by what the person goes through: `concern(C, Whose, Kind, Where, Words)` closed only by their yes, a talk as `turn`, `used`, `got`, the table `moves(State, Operation)`; `step(T, O)` is the next operation, `score(T, Good, All)` the talk's count, `backed`, `shaky`, `unbacked` the table against the talks (models/process/ux/: the first one) |
 
 The JS model's folder holds its rules (`rules/`), their tables (`facts/`), its
 converter (`oxc-roles.rofl`), its scanner (`scanner/`: oxc_scan and the host
@@ -954,6 +963,25 @@ program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, 
 (the host's locale); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
 lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
 checked by `npm test` as `js_es_effects`, one function per surface.
+
+**Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
+Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
+`ts_tree DIR` wrote. What CPython 3.14's modules declare is read from typeshed's stubs, not typed member by member:
+`scanner/typeshed.ts TYPESHED` scans `stdlib/*.pyi` with ts_tree and asks `scanner/stubs.rofl` for each module's
+functions, classes, their members, the class a function returns, the classes a class extends and its re-exports
+(`from _socket import gethostbyname as gethostbyname`, `from posixpath import *`), keeping the modules
+`stdlib/VERSIONS` gives 3.14 and the branches `if sys.version_info` takes on it; it writes
+`domains/cs/software/code/python/facts/stdlib-surface.rofl` (`py_module`, `py_member`, `py_method`, `py_returns`, `py_base`, `py_import`).
+`stdlib-effects.rofl` says from it: every member of a module that works on memory alone (`re`, `json`, `hashlib`,
+`collections`, `os.path`'s names, ... `py_quiet(Spec)`) and every method of a value one of them made (`re.compile(p).match`,
+`hashlib.sha256(b).hexdigest`, `os.path.join(a, b).count`) does nothing outside, unless a row of the table says it does;
+so do builtins (`len`, `str(x).split`, `dict(a).get`) but `print`, `input`, `open` (typed) and `exec`, `eval`,
+`compile`, `breakpoint`, `help` (left unsaid); a file `open()` gives reads the disk by its `read*` methods and writes it
+by `write*`, `flush`, `truncate`. `py_unsaid[effect](Spec, Name)` is the work list, a function of a module that is
+neither quiet nor said, whatever a program calls; `py_typed_off_surface[effect](Spec, Name)` a row naming a member
+the stubs do not declare (`time.clock`, gone in 3.8). Checked by `npm test` as `python_oracle`: the functions of
+`examples/python/oracle/src` with their effects written beforehand (`expected.rofl`), `oracle.rofl` saying
+`oracle_score(Pass, Unknown, Wrong, N)` (18, 3, 0 of 21; the three unknown call a method of a value of no known type).
 
 ## JS code, through the Rust engine
 

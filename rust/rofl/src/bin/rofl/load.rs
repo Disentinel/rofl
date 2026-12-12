@@ -290,7 +290,13 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
             "--kept" => kept = Some(value(&mut i)),
             "--anew" => anew = true,
             "--ticks" => ticks = number("--ticks", value(&mut i), "a count of ticks"),
-            "--budget" => { budget = number("--budget", value(&mut i), "an integer") }
+            "--budget" => {
+                // (`1h`, `30m`, `90s`: the clock wall of the world evaluated, on mesh)
+                match rofl::mesh::clock_ms(&value(&mut i)) {
+                    Ok(ms) => rofl::mesh::CLOCK.store(ms, std::sync::atomic::Ordering::Relaxed),
+                    Err(n) => budget = n as i64,
+                }
+            }
             "--space" => {
                 let v = value(&mut i);
                 let n: i64 = number("--space", v.clone(), "a positive number of rows");

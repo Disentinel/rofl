@@ -1,0 +1,9 @@
+-- observed(M, Value, yyyymmdd, "source"): the measures no one types, written by scanners/observe.py, a day each, the days before kept
+observed(m_stars, 6, 20261212, "gh").
+observed(m_outside_issues, 0, 20261212, "gh").
+observed(m_npm_day, 21, 20261212, "npm").
+observed(m_watchers, 0, 20261212, "gh").
+observed(m_forks, 0, 20261212, "gh").
+observed(m_clean_install, 1, 20261212, "ci.yml run 49004771441, job node, step npm packages: success").
+observed(m_docs_contradict, 0, 20261212, "scanners/tree_says.py + models/process/mgmt/tree.rofl: a written-off word in guide/ or docs/").
+observed(m_docs_live, 6, 20261212, "guide/*.md: 6 of 9 chapters with output hold no output outside a scripts/guide.ts block").

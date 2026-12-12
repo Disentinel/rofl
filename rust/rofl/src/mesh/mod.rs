@@ -270,6 +270,20 @@ pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::
 pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
+/// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
+pub fn clock_ms(v: &str) -> Result<u64, u64> {
+    let unit = match v.chars().last() {
+        Some('s') => 1_000,
+        Some('m') => 60_000,
+        Some('h') => 3_600_000,
+        _ => return Err(v.parse().unwrap_or_else(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))),
+    };
+    v[..v.len() - 1].parse::<u64>().map(|n| n * unit).map_err(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))
+}
+
+/// `rofl load --budget 1h`: the clock wall of the first world evaluated, in milliseconds.
+pub static CLOCK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Where the world `rofl load --kept F` evaluates writes its layers (mesh/checkpoint.rs): taken by the first world
 /// evaluated.
 pub static CHECKPOINT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
@@ -665,6 +679,10 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
             args.push("--keep-state".into());
         }
         // (a world kept by `--kept F` and evaluated anew writes its layers beside F, and a run of it stopped is taken up)
+        let clock = CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+        if clock > 0 {
+            args.extend(["--budget".to_string(), format!("{}s", clock.div_ceil(1000))]);
+        }
         if let Some(c) = CHECKPOINT.lock().unwrap().take().filter(|_| from.is_none()) {
             args.extend(["--checkpoint".to_string(), c]);
         }
@@ -928,7 +946,12 @@ pub fn main(args: Vec<String>) {
             }
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
             "--strata" => strata = true,
-            "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
+            // `--budget 1h` (s, m, h): the clock wall, the world stopped there as at the step wall, what it derived printed
+            "--budget" => match args.next().as_deref().map(clock_ms) {
+                Some(Ok(ms)) => eval::DEADLINE.store(ms, std::sync::atomic::Ordering::Relaxed),
+                Some(Err(n)) => budget = n,
+                None => panic!("--budget N"),
+            },
             "--space" => space = args.next().and_then(|n| n.parse().ok()).expect("--space N"),
             "--why" => whys.push((args.next().expect("--why FACT"), false)),
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
@@ -2465,8 +2488,8 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     drop(guards);
-    // (a run that reached its end is not taken up again)
-    if let Some(k) = ckpt_end {
+    // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
+    if let Some(k) = ckpt_end.filter(|_| !eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed)) {
         k.done();
     }
     ds_cycle();

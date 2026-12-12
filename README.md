@@ -92,7 +92,7 @@ on the way is in the ledger, `facts/findings.rofl` (`npm run findings`); the ope
 | `rust/` | the engine: one binary, `rofl` (`ask`, `why`, `whynot`, `excise`, `load`, `serve`, `explain`, `render`, `nb`; the npm wrapper adds `rofl scan`), its sources in `rust/rofl/src/` (`mesh/` the evaluator, `md/` the notebook reader) |
 | `src/` | the reference engine in TypeScript: parser, store, evaluator, REPL, the library's API; no runtime dependencies |
 | `boot.rofl` `policy.rofl` `safety.rofl` `shrug.rofl` | the semantics as data: what a rule is, the audits, the kernel's own two programs, the closed vocabulary of an unknown answer |
-| `domains/` | the libraries a world reads as `@NAME`, laid out by field: `cs/software/code/js/` the JS model (`@js`, with its scanner), `cs/software/code/rust/`, `cs/software/code/graph/`, `cs/net/`, `cs/hci/visual/` the picture vocabularies, `econ/mgmt/` |
+| `domains/` | the libraries a world reads as `@NAME`, laid out by field: `cs/software/code/js/` the JS model (`@js`, with its scanner), `cs/software/code/rust/`, `cs/software/code/graph/`, `cs/net/`, `cs/hci/visual/` the picture vocabularies, `cs/hci/ux/` the UX model (`@ux`), `eng/control/` the controller (`@control`), `econ/mgmt/` |
 | `rules/` | the inquiry kernel and decision packs, and the models of this repository itself (ledger, layering, costs) |
 | `models/` | models of the engine (`engine/`), the product (`product/`) and the process around it (`process/`: CI, the merge train, the project's intents) |
 | `notebook/` `vscode/` `lsp/` | the notebook (`rofl-nb`), the VS Code extension, the language server |

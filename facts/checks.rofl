@@ -5155,9 +5155,57 @@ check_file("graph_effects", "examples/graph/effects/lua/facts.rofl").
 check_file("graph_effects", "examples/graph/effects/zig/facts.rofl").
 check_opt("graph_effects", one_engine, rust).
 
+-- @python against its oracle: functions of examples/python/oracle/src whose effects were written beforehand
+-- (expected.rofl); oracle_score(P, U, W, N) says how many pass, are left unknown, are wrong
+check_world("python_oracle").
+check_file("python_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("python_oracle", "domains/cs/software/code/graph/effects/python.rofl").
+check_file("python_oracle", "domains/cs/software/code/python/facts/stdlib-surface.rofl").
+check_file("python_oracle", "domains/cs/software/code/python/stdlib-effects.rofl").
+check_file("python_oracle", "domains/cs/software/code/python/oracle.rofl").
+check_file("python_oracle", "examples/python/oracle/expected.rofl").
+check_file("python_oracle", "examples/python/oracle/facts.rofl").
+check_opt("python_oracle", one_engine, rust).
+
 -- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
 -- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered
 -- there, right or owed, or taken.
 check_world("delta_declines").
 check_file("delta_declines", "models/engine/delta-declines.rofl").
 check_file("delta_declines", "models/engine/found-2026-12-08/delta-sweep.rofl").
+
+-- THE UX MODEL (domains/cs/hci/ux over domains/eng/control): a talk run by the table and a concern closed only by the
+-- person's yes (ux_talk); the first one, the owner's concern of 2026-12-12 and the talk the table was drawn from (ux_vadim)
+check_world("ux_talk").
+check_file("ux_talk", "domains/eng/control/rules/control.rofl").
+check_file("ux_talk", "domains/cs/hci/ux/ux.rofl").
+check_file("ux_talk", "examples/checks/ux-talk.rofl").
+check_world("ux_vadim").
+check_file("ux_vadim", "domains/eng/control/rules/control.rofl").
+check_file("ux_vadim", "domains/cs/hci/ux/ux.rofl").
+check_file("ux_vadim", "models/process/ux/talk-1212.rofl").
+check_file("ux_vadim", "models/process/ux/vadim.rofl").
