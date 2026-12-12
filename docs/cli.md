@@ -313,6 +313,12 @@ over every world it may take). A run that ends takes the state out. Not written:
 world under a wall or ticks, a change taken by delta, a world on several processes, one that widens or reads its
 derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry.
 
+**A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
+`1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
+relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
+F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
+a look at the world, another hour. A layer longer than the time is begun again from its start.
+
 F holds mesh's rows (2.0; mesh/image.rs): the record of what the world was
 kept from, every value its rows name, each relation's rows, and the sum of all
 of it. An `ask` is answered from the rows without evaluating; `why`, `whynot`,

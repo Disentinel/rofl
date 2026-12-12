@@ -46,5 +46,10 @@ closes(oss_files, agent, "write the file").
 has(What)      :- held(oss_files, What).
 lacks(What)    :- error(oss_files, What).
 
+-- docs_dir(dir): the pages a reader is taught from, m_docs_contradict's share of m_contradicting
+docs_dir("guide").  docs_dir("guide/ru").  docs_dir("guide/examples").  docs_dir("docs").  docs_dir("docs/rings").
+contradicts_doc(F) :- contradicts(F, _, _), in_dir(F, D), docs_dir(D).
+
 observed_now(m_oss_files, N)     :- N is count(W : has(W)).
 observed_now(m_contradicting, N) :- N is count(F : contradicts(F, _, _)).
+observed_now(m_docs_contradict, N) :- N is count(F : contradicts_doc(F)).
