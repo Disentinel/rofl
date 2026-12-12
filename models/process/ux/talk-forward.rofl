@@ -1,0 +1,5 @@
+-- The forward run: the talks with the owner after 2026-12-12 run by the table of @ux, a turn written as it happens.
+-- The acceptance of the first UX model: 20 turns here score better than 15 of 23 (talk-1212.rofl).
+--   rofl ask 'score(fwd, Good, All)' @ux models/process/ux/talk-forward.rofl     rofl ask 'step(fwd, O)' ...
+edb(heard).
+turn(fwd, 1, ordering).  heard(fwd, 1, "Давай делать").  used(fwd, 1, localize).  used(fwd, 1, contrast).  got(fwd, 1, chose).
