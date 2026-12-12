@@ -458,7 +458,7 @@ golden_state("agg_narrow_why", "38bf85382f1a010f", 1581).
 golden_state("agg_precise_holes", "7b8fdc15bb2a25b3", 2704).
 golden_state("agg_precise_oracle", "bb814b2930d0ef9b", 85879).
 golden_state("agg_precise_scale", "e2e58c1129bf32c9", 3172).
-golden_state("agg_proofs", "9070376044d69af8", 43307).
+golden_state("agg_proofs", "07b0298bb723a82f", 43309).
 golden_state("agg_prose", "2e79faa4da3f5d2f", 1148).
 golden_state("agg_quorum_demo", "1bbe4c1a2b86f4e0", 3434).
 golden_state("agg_rank_tuple_eval", "30552a674ce9ad6b", 1750).
@@ -1247,7 +1247,7 @@ golden_cost("agg_narrow_why", 279, 1340).
 golden_cost("agg_precise_holes", 814, 2178).
 golden_cost("agg_precise_oracle", 380096, 310348).
 golden_cost("agg_precise_scale", 2145, 1475).
-golden_cost("agg_proofs", 7102, 22621).
+golden_cost("agg_proofs", 7102, 22622).
 golden_cost("agg_prose", 261, 883).
 golden_cost("agg_quorum_demo", 879, 2951).
 golden_cost("agg_rank_tuple_eval", 641, 1691).
@@ -22838,14 +22838,14 @@ golden_rel("agg_proofs", "algebra_known[main]", 9).
 golden_rel("agg_proofs", "algebra_note[main]", 9).
 golden_rel("agg_proofs", "algebra_permits_recursion[main]", 6).
 golden_rel("agg_proofs", "artifact_removed[main]", 392).
-golden_rel("agg_proofs", "asserted_by[$kernel]", 16946).
+golden_rel("agg_proofs", "asserted_by[$kernel]", 16947).
 golden_rel("agg_proofs", "authority[main]", 5).
 golden_rel("agg_proofs", "blocker_kind[main]", 2).
 golden_rel("agg_proofs", "blocks[main]", 11).
 golden_rel("agg_proofs", "boot_rank[main]", 10).
 golden_rel("agg_proofs", "cell[audit]", 476).
 golden_rel("agg_proofs", "check_file[main]", 2448).
-golden_rel("agg_proofs", "check_opt[main]", 771).
+golden_rel("agg_proofs", "check_opt[main]", 772).
 golden_rel("agg_proofs", "check_refuses[main]", 9).
 golden_rel("agg_proofs", "check_world[main]", 512).
 golden_rel("agg_proofs", "claim[main]", 444).
