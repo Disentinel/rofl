@@ -118,6 +118,12 @@ undecided(I)        :- intent(I, _), not settled_intent(I).
 -- and a resource is not spent past what the owner gave it
 overspent(R, N, Cap) :- capacity(R, Cap), load(R, N), N > Cap.
 
+-- ======================================================================= WHAT WAKES THE STEERING AGENT
+-- what the agent that steers the project is woken for at once, not at its next round: a finished bet to set against
+-- its forecast, a gap no running bet aims at (FKTS: library.ts sync --wake NAME makes each an intent for NAME)
+wake(B)             :- unjudged(B, _).
+wake(M)             :- unattended(_, M).
+
 -- ======================================================================= A BREACH OWES AN ACTION
 -- each rule above, broken, is one item for whoever can close it: the owner decides, the coordinator starts and stops
 -- threads, the thread of a bet measures and writes down, an agent builds what observes. X is what the item is about.
