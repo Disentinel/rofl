@@ -1,0 +1,10 @@
+-- C, ITS STANDARD LIBRARY: what `@c` names (docs/cli.md, *Model libraries*). @graph reads C code (tree-sitter) and its
+-- effects (graph/effects.rofl, the table graph/effects/c.rofl); this library adds what musl 1.2.6 does, read from its own
+-- sources (facts/musl-surface.rofl, scanner/musl.ts over scanner/musl.rofl: what include/ declares and what each body
+-- calls, down to the system calls), and the oracle it is checked against (examples/c/oracle).
+library(c, "1.0.0").
+needs_engine(c, "1.8.1").
+needs(c, "cs/software/code/graph", "^1.0").
+files(c, "c.files").
+-- what turns a directory of C into the facts the model reads: @graph's scanner
+scanner(c, "ts_tree", text).
