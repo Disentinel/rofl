@@ -44,7 +44,13 @@ api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_roo
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_root[effect](X, R, "").
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
                                api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
-api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R),
+                               not fn_invoker(Key).
+-- `EE.prototype.on.call(body, ...)`: call/apply run the method they are read from
+api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), fn_invoker(M),
+                               member[value](X, Y, K), api_via[effect](Y, R).
+api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), fn_invoker(M),
+                               member[value](X, Y, K), api_root[effect](Y, R, "").
 -- ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
 -- is also write of "process.stderr", which the table tells from `process.stdout.write`
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), member[value](X, Y, K1),

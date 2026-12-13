@@ -342,6 +342,11 @@ api_none(javascript, "setImmediate", "hasRef"). api_none(typescript, "setImmedia
 api_none(javascript, "stream", "finished"). api_none(typescript, "stream", "finished").
 api_none(javascript, "stream/promises", "finished"). api_none(typescript, "stream/promises", "finished").
 api_none(javascript, "worker_threads", "receiveMessageOnPort"). api_none(typescript, "worker_threads", "receiveMessageOnPort").
+-- closing a descriptor ends the file's writes, as every other language's table says; a new net.Socket connects nothing
+-- until its connect
+api_effect(javascript, "fs", "close", disk_write). api_effect(typescript, "fs", "close", disk_write).
+api_effect(javascript, "fs", "closeSync", disk_write). api_effect(typescript, "fs", "closeSync", disk_write).
+api_none(javascript, "net", "Socket"). api_none(typescript, "net", "Socket").
 -- node's Timeout, the value setTimeout makes: ref/unref only say whether it keeps the process alive, refresh arms it again
 api_none(javascript, "setTimeout", "ref"). api_none(typescript, "setTimeout", "ref").
 api_none(javascript, "setTimeout", "unref"). api_none(typescript, "setTimeout", "unref").
