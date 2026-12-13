@@ -42,7 +42,8 @@ Reads:
 - from js-globals, in the code: [es_global_construct](js-globals.rofl.md#es_global_construct), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [builtin_canonical](js-modules.rofl.md#builtin_canonical), [default_declaration](js-modules.rofl.md#default_declaration), [export_spec](js-modules.rofl.md#export_spec), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [require_site](js-modules.rofl.md#require_site), [site_file](js-modules.rofl.md#site_file), [site_shape](js-modules.rofl.md#site_shape), [site_source](js-modules.rofl.md#site_source), [spec_imported](js-modules.rofl.md#spec_imported), [spec_local](js-modules.rofl.md#spec_local), [str_char0](js-modules.rofl.md#str_char0), [str_seg](js-modules.rofl.md#str_seg), [type_only_site](js-modules.rofl.md#type_only_site), [value_binding](js-modules.rofl.md#value_binding)
-- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
+- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
+- from js-structure, in the main: [key_word](js-structure.rofl.md#key_word)
 - from js-surface: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [ret_plain](js-surface.rofl.md#ret_plain), [store_sym](js-surface.rofl.md#store_sym), [sx_arg_lit](js-surface.rofl.md#sx_arg_lit), [sx_arg_node](js-surface.rofl.md#sx_arg_node), [sx_called](js-surface.rofl.md#sx_called), [sx_cb](js-surface.rofl.md#sx_cb), [sx_esc](js-surface.rofl.md#sx_esc), [sx_export_lit](js-surface.rofl.md#sx_export_lit), [sx_gen_ret](js-surface.rofl.md#sx_gen_ret), [sx_gen_rlit](js-surface.rofl.md#sx_gen_rlit), [sx_module](js-surface.rofl.md#sx_module), [sx_ret_field](js-surface.rofl.md#sx_ret_field), [sx_ret_hop](js-surface.rofl.md#sx_ret_hop), [sx_ret_input](js-surface.rofl.md#sx_ret_input), [sx_ret_inst](js-surface.rofl.md#sx_ret_inst), [sx_ret_lit](js-surface.rofl.md#sx_ret_lit), [sx_ret_own](js-surface.rofl.md#sx_ret_own), [sx_ret_param](js-surface.rofl.md#sx_ret_param), [sx_ret_pfield](js-surface.rofl.md#sx_ret_pfield), [sx_ret_self](js-surface.rofl.md#sx_ret_self), [sx_ret_this](js-surface.rofl.md#sx_ret_this)
 - from outside these files, in the code:
   - <a id="dreach"></a>`dreach`
@@ -1288,7 +1289,25 @@ In the code:
 <a id="mx_key"></a>`mx_key`(N, Key) either:
 
 1. if [`object_of`](js-structure.rofl.md#object_of)(N, something) and [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
-2. if [`computed_key`](#computed_key)(N, P) and [`literal`](#literal)(P, Key).
+2. if [`computed_key`](#computed_key)(N, P), [`literal`](#literal)(P, Key), and `int` is type_of(Key);
+3. if all of:
+   - [`computed_key`](#computed_key)(N, P);
+   - [`literal`](#literal)(P, Key);
+   - `string` is type_of(Key);
+   - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
+4. if all of:
+   - [`computed_key`](#computed_key)(N, P);
+   - [`literal`](#literal)(P, S);
+   - [`key_index`](js-structure.rofl.md#key_index)(S, Key);
+5. if all of:
+   - [`computed_key`](#computed_key)(N, P);
+   - [`literal`](#literal)(P, X);
+   - [`key_word`](js-structure.rofl.md#key_word)(X, Key);
+6. if [`computed_key`](#computed_key)(N, P) and [`neg_key`](#neg_key)(P, Key).
+
+> `o[-1]` is the key -1, and `o[-0]` the key 0
+
+<a id="neg_key"></a>`neg_key`(P, V) if [`unary`](#unary)(P, "-", X), [`literal`](#literal)(X, U), `int` is type_of(U), and V is 0 - U.
 
 <a id="mx_held"></a>`mx_held`(D, Obj) either:
 
@@ -1389,20 +1408,17 @@ In the flow:
   - I < J;
   - [`step_in`](js-structure.rofl.md#step_in)(S, N).
 
-> a plain write at a key named as written, or `delete o.k`; after a write the member is set
+> a plain write at a key named as written (`o.k`, `o['1']`), or its `delete`; after a write the member is set
 
 <a id="mx_sure"></a>`mx_sure`(X, D, Key) either:
 
-1. if all of:
-   - [`mx_write`](#mx_write)(X, D, Key, something);
-   - [`assign`](#assign)(X, L, something);
-   - unless [`computed_key`](#computed_key)(L, something);
+1. if [`mx_write`](#mx_write)(X, D, Key, something);
 2. if all of:
    - [`un_op`](#un_op)(X, "delete", L);
    - [`object_of`](js-structure.rofl.md#object_of)(L, O);
    - [`binder_read`](#binder_read)(D, something, something, O);
    - [`mx_held`](#mx_held)(D, something);
-   - [`prop_name`](js-structure.rofl.md#prop_name)(L, something, Key);
+   - [`mx_key`](#mx_key)(L, Key);
    - [`bhome_any`](#bhome_any)(D, F);
    - [`home_of`](#home_of)(X, F).
 
@@ -1423,6 +1439,7 @@ In the flow:
    - [`array`](#array)(Obj);
    - [`nth`](#nth)(Obj, Key, V);
    - [`parent`](#parent)(Obj, V);
+   - unless [`spread_elems`](#spread_elems)(Obj, something, something);
 3. if all of:
    - [`mx_over`](#mx_over)(D, Key, X, N, B, I, J);
    - [`mx_write`](#mx_write)(W, D, Key, V);
@@ -4849,7 +4866,7 @@ In the flow:
 
 <a id="kxlit"></a>`kxlit`(P, K) if all of:
   - [`computed_key`](#computed_key)(something, P);
-  - [`lit_of`](#lit_of)(P, K);
+  - [`lit_key`](#lit_key)(P, K);
   - unless [`literal`](#literal)(P, something).
 
 <a id="kxkey"></a>`kxkey`(kx(P), K) if [`kxlit`](#kxlit)(P, K).
@@ -5441,17 +5458,55 @@ In the code:
 
 `computed_key`(T, E) if [`pat_in`](#pat_in)(something, P, T) and [`pat_computed`](#pat_computed)(P, T, E).
 
-> a number that is not an integer, and a bigint, select the property their text names
+In the flow:
+
+N selects Key if [`computed_key`](#computed_key)(N, P) and [`lit_key`](#lit_key)(P, Key).
+
+> the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
+> `null` their names, a number that is not an integer and a bigint the property their text names
+
+<a id="lit_key"></a>`lit_key`(P, Key) either:
+
+1. if all of:
+   - [`lit_of`](#lit_of)(P, Key);
+   - [`computed_key`](#computed_key)(something, P);
+   - `int` is type_of(Key);
+2. if all of:
+   - [`lit_of`](#lit_of)(P, Key);
+   - [`computed_key`](#computed_key)(something, P);
+   - `string` is type_of(Key);
+   - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
+3. if all of:
+   - [`lit_of`](#lit_of)(P, S);
+   - [`computed_key`](#computed_key)(something, P);
+   - [`key_index`](js-structure.rofl.md#key_index)(S, Key);
+4. if all of:
+   - [`lit_of`](#lit_of)(P, X);
+   - [`computed_key`](#computed_key)(something, P);
+   - [`key_word`](js-structure.rofl.md#key_word)(X, Key);
+5. if all of:
+   - [`lit_of`](#lit_of)(P, Key);
+   - [`computed_key`](#computed_key)(something, P);
+   - `atom` is type_of(Key);
+   - unless [`key_word`](js-structure.rofl.md#key_word)(Key, something);
+6. if [`lit_of`](#lit_of)(P, float(Key)) and [`computed_key`](#computed_key)(something, P);
+7. if [`neg_key`](#neg_key)(P, Key) and [`computed_key`](#computed_key)(something, P);
+8. if all of:
+   - [`lit_of`](#lit_of)(P, bigint(Key));
+   - [`computed_key`](#computed_key)(something, P);
+   - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
+9. if all of:
+   - [`lit_of`](#lit_of)(P, B);
+   - [`computed_key`](#computed_key)(something, P);
+   - [`big_index`](#big_index)(B, Key).
+
+In the code:
+
+<a id="big_index"></a>`big_index`(B, I) if [`key_index`](js-structure.rofl.md#key_index)(S, I) and B is bigint(S).
 
 In the flow:
 
-N selects Key either:
-
-1. if [`lit_of`](#lit_of)(P, Key), [`computed_key`](#computed_key)(N, P), and `string` is type_of(Key);
-2. if [`lit_of`](#lit_of)(P, Key), [`computed_key`](#computed_key)(N, P), and `int` is type_of(Key);
-3. if [`lit_of`](#lit_of)(P, Key), [`computed_key`](#computed_key)(N, P), and `atom` is type_of(Key);
-4. if [`lit_of`](#lit_of)(P, float(Key) or bigint(Key)) and [`computed_key`](#computed_key)(N, P);
-5. if a node P [is the well known symbol](#symbol_ref) Key and [`computed_key`](#computed_key)(N, P).
+N selects Key if a node P [is the well known symbol](#symbol_ref) Key and [`computed_key`](#computed_key)(N, P).
 
 > a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
 > same value wherever it flows and no other key

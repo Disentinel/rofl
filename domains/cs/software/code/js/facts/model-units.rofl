@@ -125,6 +125,11 @@ unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", step_in).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", ast_in).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", ast_name).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_name).
+unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_digit).
+unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_word).
+unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_text).
+unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_digits).
+unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", key_index).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", ast_value).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", assign_op).
 unit_concludes("domains/cs/software/code/js/rules/js-structure.rofl", value_write).
@@ -247,6 +252,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", tried).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", ret_reach).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", lkeeps).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", mx_key).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", neg_key).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", mx_held).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", mx_loose).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", mx_read).
@@ -613,6 +619,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", own_key).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_node_v).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", selects).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", computed_key).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", lit_key).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", big_index).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", own_symbol).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", symbol_key).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", obj_open_own).
