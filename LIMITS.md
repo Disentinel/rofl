@@ -28,8 +28,7 @@ the rest are v0 implementation boundaries.
   subtracted or sealed again, negations withdraw the firings they block, and a
   world or a change a delta is not worked out for is evaluated again with the
   reason named. Each path is held equal to a fresh evaluation byte for byte
-  (rust/rofl/tests/incremental.rs, rust/rofl/tests/addition.rs,
-  scripts/addcheck.ts). `excise` is unchanged: a fresh evaluation of a
+  (rust/rofl/tests/incremental.rs, rust/rofl/tests/addition.rs). `excise` is unchanged: a fresh evaluation of a
   scratch copy plus a diff.
 - **The derived layer is reused per relation, under an exact fingerprint.**
   What an evaluation *skips* is a relation whose dependency cone — the rules
