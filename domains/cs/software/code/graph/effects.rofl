@@ -122,6 +122,10 @@ read_used[effect](O) :- assign[value](_, B, O), found[graph](N, D, _), target[va
 read_used[effect](O) :- arg_node[code](_, _, O), said_map[effect](O).
 read_used[effect](O) :- kw_arg[code](_, _, O), said_map[effect](O).
 said_map[effect](O) :- said_root[effect](O, T), lang_of_read[effect](O, L), api_effect(L, T, "[]=", _).
+-- a standard stream passed whole to a call (`bufio.NewReader(os.Stdin)`, `new Scanner(System.in)`) is read or written
+-- through what it is given to
+read_used[effect](O) :- arg_node[code](_, _, O), said_stream[effect](O).
+said_stream[effect](O) :- root_read[effect](O, R, K), lang_of_read[effect](O, L), api_effect(L, R, K, E), effect(E, io).
 obj_read[effect](N) :- member[value](_, N, _).
 obj_read[effect](N) :- member_expr[value](_, N, _).
 read_used[effect](O) :- api_read[effect](O, _, K), K = "[]".
@@ -298,6 +302,8 @@ api_none_clash[audit](L, R, K, E) :- api_none(L, R, K), api_effect(L, R, K, E).
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- decided[effect](C).
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_none(L, R, K).
+-- a construction of a value of the language's own (Go's map and slice literals) calls nothing
+api_said[effect](C) :- value_lit[code](C).
 -- a call of a function a corpus module fills at load time is the corpus's (open_mod_call), not a library call unknown
 api_said[effect](C) :- open_mod_call[effect](C, _).
 -- a call whose number of arguments the table tells, and none of its numbers: said to do nothing (`Date(t)`)
