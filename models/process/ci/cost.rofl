@@ -1,10 +1,12 @@
 -- models/process/ci/cost.rofl — where the time of CI goes. The cost of a gate is forecast from its form (which
 -- proofs each break runs, on which engine, in a pool or one after another) and the time of each proof alone;
 -- what the runs took judges the forecast. Facts: scanners/gh_actions.py (the workflows), scanners/gh_runs.py
--- (the runs), scanners/ci_cost.ts (the worlds, the breaks and their times).
+-- (the runs), scanners/ci_cost.ts (the worlds, the breaks and their times). scanners/observe.py asks
+-- `observed_now(M, N)` of this over `scanners/gh_runs.py --day`: the waste, the red noise and the queue of a day.
 
 edb(ci_on). edb(ci_concurrency). edb(ci_advisory). edb(ci_job). edb(ci_job_name).
 edb(run). edb(run_time). edb(run_head). edb(job_run). edb(job_time). edb(step_time).
+edb(run_end). edb(job_end). edb(step_end). edb(run_attempt). edb(job_attempt). edb(pr_landed). edb(pr_queued).
 edb(world_ms). edb(world_in_tree). edb(world_facts). edb(world_rust_only). edb(break_reads). edb(break_kind). edb(proof_test). edb(control_ms). edb(break_ms). edb(break_capped).
 
 -- ROFL_JOBS of the node and breaks jobs (.github/workflows/ci.yml)
@@ -26,10 +28,51 @@ gate_end(R, E) :- job_run(J, R, _), job_time(J, _, E), not advisory_job(J).
 run_secs(R, D) :- run_time(R, S, E), E >= 0, D is E - S.
 gate_secs(R, D) :- gate_end(R, E), run_time(R, S, _), D is E - S.
 held_open(R, D) :- run_secs(R, W), gate_secs(R, G), D is W - G, D > 0.
-job_secs(J, N, D) :- job_run(J, _, N), job_time(J, S, E), E >= 0, D is E - S.
+-- a job that never started has Start -1 (scanners/gh_runs.py), which read as a second more than its end
+job_secs(J, N, D) :- job_run(J, _, N), job_time(J, S, E), S >= 0, E >= S, D is E - S.
 lattice slowest_job(R, max D).
 slowest_job(R, D) :- job_run(J, R, _), job_secs(J, _, D).
 slowest(R, N, D) :- slowest_job(R, D), job_run(J, R, N), job_secs(J, N, D).
+
+-- WHAT LANDS NOTHING (m_ci_waste_min, models/process/mgmt/intents.rofl). Runner time is each job's own time summed, every
+-- attempt's: two jobs side by side hold two runners, which a run's wall (twice_secs) counts once. A run lands nothing
+-- when it was cancelled, failed before any job ran, never started (startup_failure: the train's label trigger fires on
+-- every label and fails to start), is the second run of one commit, or is a pass of the train whose gates went green and
+-- that landed no request (one moved, or main did, while it ran: scripts/merge_train.ts land). A run run again
+-- (Re-run, or the train's rerun job) wasted the attempts before its last. Each run is counted once in the total.
+runner_secs(R, D) :- run(R, _, _, _), D is sum(X ; J : job_run(J, R, _), job_secs(J, _, X)).
+job_ran(R) :- job_run(J, R, _), job_time(J, S, _), S >= 0, job_end(J, C), C != "skipped".
+land_step(J, S, E) :- step_time(J, I, "Run node --experimental-strip-types scripts/merge_train.ts land", S, E), step_end(J, I, "success").
+landed_in(R) :- land_step(J, S, E), job_run(J, R, _), pr_landed(_, T), T >= S, T <= E.
+waste(R, cancelled) :- run_end(R, "cancelled").
+waste(R, no_job) :- run_end(R, "failure"), not job_ran(R).
+waste(R, startup_failure) :- run_end(R, "startup_failure").
+waste(R, twice) :- twice(_, _, _, R).
+train_pass(R) :- land_step(J, _, _), job_run(J, R, _).
+waste(R, train_landed_nothing) :- train_pass(R), run_end(R, "success"), not landed_in(R).
+wasted(R) :- waste(R, _).
+lost_job(J, R) :- run_attempt(R, N), N > 1, job_run(J, R, _), job_attempt(J, A), A < N.
+waste_of(K, R, D) :- waste(R, K), runner_secs(R, D).
+waste_of(attempt, R, D) :- run_attempt(R, N), N > 1, not wasted(R), D is sum(X ; J : lost_job(J, R), job_secs(J, _, X)).
+waste_secs(R, D) :- waste_of(_, R, D).
+waste_total(T) :- T is sum(D ; R : waste_secs(R, D)).
+waste_by(K, T) :- T is sum(D ; R : waste_of(K, R, D)).
+waste_count(K, N) :- N is count(R : waste(R, K)).
+
+-- RED THAT SAYS NOTHING (m_ci_red_noise): a red run with no failed job, so no fault of the change it ran
+red(R) :- run_end(R, "failure").  red(R) :- run_end(R, "startup_failure").  red(R) :- run_end(R, "timed_out").
+failed_job(R) :- job_run(J, R, _), job_end(J, "failure").
+failed_job(R) :- job_run(J, R, _), job_end(J, "timed_out").
+red_noise(R) :- red(R), not failed_job(R).
+
+-- THE QUEUE TO MAIN (m_pr_to_main_min): from a request's last `queue` label before it landed to its landing, the lower
+-- median over the day's landed requests that carried one, in whole minutes
+pr_wait(P, M) :- pr_queued(P, Q), pr_landed(P, L), M is (L - Q) / 60.
+
+-- the day's numbers, as scanners/observe.py writes them into models/process/mgmt/observed.rofl
+observed_now(m_ci_waste_min, M) :- waste_total(T), M is T / 60.
+observed_now(m_ci_red_noise, N) :- N is count(R : red_noise(R)).
+observed_now(m_pr_to_main_min, M) :- M is median(V ; P : pr_wait(P, V)).
 
 -- THE GOLDENS. Every world by both engines over the pool. A world whose TypeScript answer takes over 5 s pooled, or
 -- holds over 100 000 facts, is past the scale the reference engine is asked to run (facts/checks.rofl, RUST ONLY).
