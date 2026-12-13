@@ -279,7 +279,7 @@ target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
 decided(d_analysis_matrix, vadim, 20261213, "split analysis past effects into features, a matrix by language, a measure by cell, raked gradually").
 settles(d_analysis_matrix, m_analysis_cells).
 bet(t_analysis_matrix, "the matrix of analysis features by language as a ROFL model, its measure and the next cell per feature").  aims_at(t_analysis_matrix, stdlib).  forecast(t_analysis_matrix, m_analysis_cells, up).
-bet(t_cell_vflow_py, "value flow in Python: assignment and tuples, arguments into parameters by position, keyword, *args and **kwargs, results, attributes, names across modules (python/flow.rofl, world python_flow)").  aims_at(t_cell_vflow_py, stdlib).  forecast(t_cell_vflow_py, m_analysis_cells, up).
+bet(t_cell_vflow_py, "value flow in Python: assignment and tuples, arguments into parameters by position, keyword, *args and **kwargs, results, attributes, names across modules (python/flow.rofl, world python_flow)").  aims_at(t_cell_vflow_py, stdlib).  forecast(t_cell_vflow_py, m_analysis_cells, up).  runs(pr_464, t_cell_vflow_py).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
