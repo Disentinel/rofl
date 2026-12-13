@@ -1,0 +1,51 @@
+-- expected.rofl — THE ORACLE OF @go, written before the model was asked: what each function of src/ does outside the
+-- program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/go/oracle.rofl).
+-- Go 1.27 on linux/amd64, built without cgo, as its sources say: strings.ToLower and unicode are Unicode tables, no
+-- locale; fmt reads no host; a time formatted in UTC reads no zone, one of time.Now() is in the host's zone (os_info:
+-- TZ and /etc/localtime, read once); a generator made with a seed (rand.New(rand.NewPCG(1, 2))) repeats itself;
+-- mime.TypeByExtension loads the system's mime.types files on first use; user.Current reads the uid, /etc/passwd and
+-- $USER; a bufio.Reader over os.Stdin reads standard input.
+edb(expect). edb(quiet).
+-- textutil.go: text, digests, numbers, dates given, collections and encodings, memory only
+quiet("textutil.go:Slugify").  quiet("textutil.go:WordCounts").  quiet("textutil.go:Digest").  quiet("textutil.go:Average").
+quiet("textutil.go:ParsePort").  quiet("textutil.go:SortedKeys").  quiet("textutil.go:JoinUpper").  quiet("textutil.go:Title").
+quiet("textutil.go:PadLeft").  quiet("textutil.go:Money").  quiet("textutil.go:RoundTrip").  quiet("textutil.go:Encode").
+quiet("textutil.go:Lines").  quiet("textutil.go:Wrap").  quiet("textutil.go:HostOf").  quiet("textutil.go:SplitAddr").
+quiet("textutil.go:Within").  quiet("textutil.go:Timeout").  quiet("textutil.go:IsoDay").  quiet("textutil.go:SortedCopy").
+quiet("textutil.go:Seeded").  quiet("textutil.go:Expand").
+-- sysutil.go: each reaches the disk, the environment, a process, the clock, the network, a stream or the host
+expect("sysutil.go:ReadConfig", disk_read).
+expect("sysutil.go:WriteLines", disk_write).
+expect("sysutil.go:HomeCache", env_read).
+expect("sysutil.go:GitHead", proc_spawn).
+expect("sysutil.go:Elapsed", clock).
+expect("sysutil.go:Stamp", clock).
+expect("sysutil.go:Today", clock).
+expect("sysutil.go:Today", os_info).
+expect("sysutil.go:ThisYear", clock).
+expect("sysutil.go:ThisYear", os_info).
+expect("sysutil.go:Banner", stdout).
+expect("sysutil.go:Warn", stderr).
+expect("sysutil.go:Resolve", dns).
+expect("sysutil.go:Fetch", net_request).
+expect("sysutil.go:Post", net_request).
+expect("sysutil.go:Token", random).
+expect("sysutil.go:Dice", random).
+expect("sysutil.go:Shuffled", random).
+expect("sysutil.go:HashSeed", random).
+expect("sysutil.go:HostName", os_info).
+expect("sysutil.go:Pid", os_info).
+expect("sysutil.go:QuitWith", proc_exit).
+expect("sysutil.go:RemoveTemp", disk_delete).
+expect("sysutil.go:Exists", disk_meta).
+expect("sysutil.go:Pause", sleep).
+expect("sysutil.go:ListDir", disk_read).
+expect("sysutil.go:Absolute", disk_meta).
+expect("sysutil.go:ReadLine", stdin).
+expect("sysutil.go:MimeOf", disk_read).
+expect("sysutil.go:WhoAmI", os_info).
+expect("sysutil.go:WhoAmI", disk_read).
+expect("sysutil.go:WhoAmI", env_read).
+expect("sysutil.go:Groups", os_info).
+expect("sysutil.go:Workdir", disk_meta).

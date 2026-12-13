@@ -179,6 +179,8 @@ result(t_lang_5, m_lang_ready, 4, 5).
 learned(k_an_effect_can_hang_on_an_argument_value, t_lang_5).
 bet(t_lang_6, "the sixth language of the stdlib: @php, PHP 8.6's functions and classes read from php-src, its stubs and the C beneath them, effects derived up the C call graph, an oracle of 34 methods").  aims_at(t_lang_6, stdlib).  forecast(t_lang_6, m_lang_ready, up).
 runs(pr_441, t_lang_6).
+bet(t_lang_8, "the eighth language of the stdlib: @go, Go 1.27's standard library read from GOROOT/src by ROFL rules, effects derived through its call graph from the system calls and the runtime's entry points, an oracle of 52 functions").  aims_at(t_lang_8, stdlib).  forecast(t_lang_8, m_lang_ready, up).
+runs(pr_445, t_lang_8).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
@@ -210,6 +212,7 @@ observed(m_lang_ready, 4, 20261213, "@js, @python, @rust_std and @java (Octovers
 observed(m_lang_ready, 5, 20261213, "@js, @python, @rust_std, @java and @csharp (Octoverse 2025 #5; .NET 10 LTS, dotnet/runtime v10.0.9: 10 libraries of the base class library, 441 752 surface rows from its sources; oracle csharp_oracle 22 pass, 2 unknown, 2 wrong of 26)").
 observed(m_lang_ready, 6, 20261213, "@js, @python, @rust_std, @java, @csharp (#438) and @php (Octoverse 2025 #6; PHP 8.6.0, no LTS line: the current release; 1 485 functions, 1 762 methods of 307 classes from its stubs over 14 736 C functions; oracle php_oracle 32 pass, 0 unknown, 2 wrong of 34)").
 observed(m_lang_ready, 7, 20261213, "@js, @python, @rust_std, @java, @csharp (#438), @php (#441) and @cpp (Octoverse 2025 #8; GCC 16.2.0, no LTS line: the current release; libstdc++ 534 files, 160k surface rows from its sources; oracle cpp_oracle 45 pass, 1 unknown, 4 wrong of 50)").
+observed(m_lang_ready, 8, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp (#444) and @go (Octoverse 2025 #10, Shell and HCL passed; Go 1.27.5, no LTS line: the newest of the two supported; 367 packages, 18 163 functions and methods, 141 831 surface rows from GOROOT/src; oracle go_oracle 51 pass, 0 unknown, 1 wrong of 52)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
