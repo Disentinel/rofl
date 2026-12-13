@@ -125,6 +125,7 @@ learned(k_lang_ready_moves_with_a_language_not_with_depth, t_builtins_aim).
 result(t_less_code, m_non_rofl_loc, 186858, 181462).
 learned(k_dead_code_is_found_by_reach_from_entries, t_less_code).
 bar(m_non_rofl_loc, 181462, 20261212).
+bar(m_non_rofl_loc, 173011, 20261213).
 result(t_spill, m_spill_x, 4, 4).
 learned(f_the_memory_budget_did_not_count_swap, t_spill).
 -- #396 (6d766197): the OSS files 1 -> 5 and the written-off words 27 -> 0, as forecast
@@ -143,6 +144,10 @@ bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after 
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
 bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
 runs(pr_435, t_front_end_out).
+-- #435 (4b0d16f4): non-ROFL lines 183 116 before, 173 011 after (git ls-tree, as for #404): the old explainer and solver
+-- deleted by rustc's reach, more than the 7.8k forecast; the bar moves to the new count (ratchet)
+result(t_front_end_out, m_non_rofl_loc, 183116, 173011).
+learned(k_dead_code_is_found_by_the_compilers_reach, t_front_end_out).
 bet(t_lang_2, "the second language of the stdlib: @python, CPython 3.14's modules and builtins from typeshed's stubs, an oracle of 21 functions").  aims_at(t_lang_2, stdlib).  forecast(t_lang_2, m_lang_ready, up).
 runs(pr_420, t_lang_2).
 -- owner, 2026-12-12 19:51: «почему не rust? его хотя бы догфудить можно» — the third language is the one ROFL is written in
@@ -155,6 +160,10 @@ learned(k_a_language_without_an_os_layer_is_quiet_by_derivation, t_lang_3).
 -- the fourth: Java, #4 of GitHub Octoverse 2025 (TypeScript #1 rides on @js, Python #2, JavaScript #3), JDK 25 LTS
 bet(t_lang_4, "the fourth language of the stdlib: @java, the public classes of JDK 25 LTS read from its own sources by ROFL rules, effects derived from their bodies, an oracle of 23 methods").  aims_at(t_lang_4, stdlib).  forecast(t_lang_4, m_lang_ready, up).
 runs(pr_434, t_lang_4).
+-- #434 (6998c6d9): @java is the fourth language: JDK 25 sources read by ROFL rules, effects derived through the JDK's own call
+-- graph, oracle 22/1/0 of 23
+result(t_lang_4, m_lang_ready, 3, 4).
+learned(k_effects_follow_the_library_call_graph, t_lang_4).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
