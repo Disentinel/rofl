@@ -138,7 +138,9 @@ Reads:
 1. if [`member`](#member)(O, X, something) and [`api_root`](#api_root)(X, R, something);
 2. if [`member`](#member)(O, X, something) and [`api_via`](#api_via)(X, R).
 
-<a id="ext_site"></a>`ext_site`(C) if [`callee`](#callee)(C, something), unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function.
+> a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
+
+<a id="ext_site"></a>`ext_site`(C) if [`callee`](#callee)(C, something), unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function or C [means the file](js-modules.rofl.md#module_target) some file.
 
 <a id="api_call"></a>`api_call`(C, R, K) if [`ext_site`](#ext_site)(C), [`callee`](#callee)(C, F), and [`api_root`](#api_root)(F, R, K).
 
