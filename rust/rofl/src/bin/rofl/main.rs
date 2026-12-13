@@ -181,6 +181,10 @@ fn main() {
     #[cfg(unix)]
     seed::init_spill();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--help" || a == "-h") || args.first().is_some_and(|a| a == "help") {
+        println!("{USAGE}\n\nEvery verb and flag, kept worlds, exit codes and `rofl serve`: docs/cli.md (CLI.md in the npm package).");
+        std::process::exit(0);
+    }
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));
     if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }

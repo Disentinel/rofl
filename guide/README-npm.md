@@ -29,12 +29,15 @@ The engine comes in a package of its own for each platform
     rofl scan src --out code.rofl                                     # a directory of JS/TS in, facts out
     rofl ask 'depends[code](F, G)' @js code.rofl         # the rows, one a line; --json for one JSON line
     rofl why 'flows[code]("api/server.js", "api/users.js")' @js code.rofl
+    rofl ask 'call_effect[effect](C, E)' @js code.rofl   # what each call does outside: disk_write, proc_spawn, net_listen, ...
 
 `@js` is the JS model this package carries, from any directory.
 A world is kept under `~/.cache/rofl/worlds`: the same files asked again
 are answered from it without evaluating. Exit 0 whole, 2 a file refused,
 3 the world, 4 the question, 5 partial, 70 a defect; 127 when the engine for
 this platform is not installed (the message says which package to install).
+Every verb and flag, kept worlds, long runs, `rofl serve`: [CLI.md](CLI.md).
+`rofl <verb> --help` says where; ASKING.md has the questions most asked.
 
 ## The notebook
 

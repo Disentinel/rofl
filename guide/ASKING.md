@@ -92,6 +92,22 @@ name stays in the row, so the next question can use it as it is; `--json`
 gives the places as `places`, from each name to its `file`, `line` and
 `text`.
 
+## What the code does outside
+
+The question asked first of a code model has relations of its own, in the
+book `[effect]` (their full list is the head of
+`domains/cs/software/code/js/rules/js-api-effects.rofl` in this package):
+
+    rofl ask 'call_effect[effect](C, E)' @js code.rofl   # each call and what it does: disk_write, disk_read,
+                                                         # proc_spawn, net_listen, net_connect, net_request, os_info, ...
+    rofl ask 'effect_of[effect](F, E)' @js code.rofl     # each function, by its own calls and its callees'
+    rofl ask 'area_of[effect](F, A)' @js code.rofl       # the same by area: net, disk, os, time, random, io
+    rofl ask 'api_unknown[effect](javascript, R, K, N)' @js code.rofl   # outside calls no row says yet
+
+A relation is always named with its book, `call_effect[effect]`; a name
+without one is the book `[main]` of your own files, and a book nobody writes
+answers nothing.
+
 ## Why
 
 <!-- BEGIN run guide/examples/first: rofl why 'risky("checkout")' @js shop.rofl | head -23 -->
