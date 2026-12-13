@@ -1010,6 +1010,13 @@ the stubs do not declare (`time.clock`, gone in 3.8). Checked by `npm test` as `
 `examples/python/oracle/src` with their effects written beforehand (`expected.rofl`), `oracle.rofl` saying
 `oracle_score(Pass, Unknown, Wrong, N)` (18, 3, 0 of 21; the three unknown call a method of a value of no known type).
 
+**Where a value of Python goes**: `flows[py](X, Y)` of `@python` (`domains/cs/software/code/python/flow.rofl`), the value at X
+may be the value at Y unchanged: a name read, an assignment and a tuple unpacked, an argument into its parameter by position,
+keyword, `*args` and `**kwargs`, a result into its call, an attribute written and read through `self` or an instance, a name
+of another module. A place with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`; a walk from a
+value is the closure of `flows[py]` from its node. Checked by `npm test` as `python_flow` (`examples/python/flow`, its
+`expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 31, 0, 0 of 31).
+
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
 a crate's `src` and crate.rofl names its root, `crate_name("lib.rs", "mycrate")`; `effect_free[effect](F)` and
@@ -1060,14 +1067,18 @@ what each argument is (a literal, `null`, an enum member, a parameter, a typed l
 `domains/cs/software/code/csharp/facts/bcl-surface.rofl`. `bcl-effects.rofl` resolves each call to the members it can
 mean (the receiver's type, its bases, extension methods; an overload whose parameter does not fit the argument's type is
 ruled out) and carries effects up from a few natives (`Interop.Sys.*`: the clock, environment, files, processes, DNS,
-randomness) and seeds (`CultureInfo.CurrentCulture`, `TimeZoneInfo.Local`), the table's rows standing for their bodies.
+randomness, and the bytes read and written on a file or a socket already open) and seeds (`CultureInfo.CurrentCulture`,
+`TimeZoneInfo.Local`), the table's rows standing for their bodies. A call of an abstract or virtual member may do what
+any override at or below the receiver's type does (`fs.Flush(true)` is `_strategy.Flush` of FileStream's strategies:
+disk_write); one on `this` is dispatched on the type the outer call was made on, so `FileStream.CopyTo` is FileStream's
+`Read`, not every stream's. An interface's member is not followed.
 An effect a body reaches only when an argument is `null` (`p ?? CultureInfo.CurrentCulture`) is said as `api_if_null`,
 and one reached only for an enum member (`new FileStream(p, m, FileAccess.Write)`) as `api_if_value`; @graph reads both
 against the call's arguments, so `int.Parse(s)` reads the host's culture and `int.Parse(s, CultureInfo.InvariantCulture)`
 does not. A property's effect is `api_read_effect` (`DateTime.Now`). Checked by `npm test` as `csharp_oracle`
-(`examples/csharp/oracle`, `oracle.rofl`): 22 pass, 2 unknown, 2 wrong of 26; the wrong two are a branch taken by a
-value the model does not follow (a format string's letters in `DateOnly.ToString("yyyy-MM-dd", ...)`, a generic
-`string.Join` overload for a LINQ result of no known type), both said as reading the host's culture.
+(`examples/csharp/oracle`, `oracle.rofl`): 30 pass, 3 unknown, 1 wrong of 34; the wrong one is a branch taken by a
+value the model does not follow (a format string's letters in `DateOnly.ToString("yyyy-MM-dd", ...)`), said as reading
+the host's culture.
 **PHP's standard library** is the library `@php` (`domains/cs/software/code/php/`), over `@graph`'s PHP and its effect
 table: `rofl ask 'effect_named[effect](Fn, E)' @php code.rofl`, where code.rofl is what `ts_tree DIR` wrote. What PHP
 8.6's functions and classes are, and what they do, is read from php-src at its release tag, not listed:

@@ -4953,10 +4953,12 @@ In the flow:
 1. if [`recv_call`](#recv_call)(C, R);
 2. if C [reads through the accessor](js-controlflow.rofl.md#accessor_read) some node and [`object_of`](js-structure.rofl.md#object_of)(C, R).
 
-<a id="key_wanted"></a>`key_wanted`(R, Key) if all of:
+<a id="key_call"></a>`key_call`(C, R, Key) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
   - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(F, Key);
   - [`recv_of`](#recv_of)(C, R).
+
+<a id="key_wanted"></a>`key_wanted`(R, Key) if [`key_call`](#key_call)(something, R, Key).
 
 > the call of a function that hands out a Key of its parameter: the Key read off this call's argument
 
@@ -4993,11 +4995,7 @@ In the flow:
 `may_be`(C, VK, X) either:
 
 1. if [`ret_key_at`](#ret_key_at)(C, something, Y, K) and [`key_on`](#key_on)(Y, K, VK, X);
-2. if all of:
-   - C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(F, Key);
-   - [`recv_of`](#recv_of)(C, R);
-   - [`key_on`](#key_on)(R, Key, VK, X).
+2. if [`key_call`](#key_call)(C, R, Key) and [`key_on`](#key_on)(R, Key, VK, X).
 
 In the code:
 

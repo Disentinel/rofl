@@ -135,6 +135,9 @@ said_read[effect](O) :- root_read[effect](O, R, K), file_of[code](O, P), file_la
 read_effect[effect](O, E) :- api_read[effect](O, R, K), read_used[effect](O), lang_of_read[effect](O, L), api_effect(L, R, K, E).
 -- a property read whose effect a library derives (api_read_effect): `DateTime.Now`, read anywhere, reads the clock
 read_effect[effect](O, E) :- root_read[effect](O, R, K), lang_of_read[effect](O, L), api_read_effect(L, R, K, E).
+-- and read of a value of a type the table names (api_tyobj): `info.Exists` with `var info = new FileInfo(p)`
+read_effect[effect](O, E) :- member[value](O, X, K), not callee[value](_, O), api_tyobj[effect](X, Ty), file_of[code](O, P),
+                             file_lang[effect](P, L), api_read_effect(L, Ty, K, E).
 
 -- A FIELD READ BY ITS BARE NAME in a method of its class, in a language where a method reads its fields so (implicit_this[code]:
 -- C++, Java, C#), is of the type the field is declared with (`env_->RemoveFile(p)` with `Env* env_;`): no global of that name,

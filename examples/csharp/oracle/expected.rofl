@@ -28,3 +28,14 @@ expect("SysUtil.cs:SysUtil.QuitWith", proc_exit).
 expect("SysUtil.cs:SysUtil.Lower", os_info).
 expect("SysUtil.cs:SysUtil.ParseCount", os_info).
 expect("SysUtil.cs:SysUtil.Money", os_info).
+-- StreamUtil.cs: streams already open, as a library is handed them. What is written, flushed or read is the effect,
+-- wherever the stream was opened; `fs.Read` may write too: a FileStream buffers, and flushes what it holds before it
+-- reads. `new StringWriter()` takes the host's culture to format with
+expect("StreamUtil.cs:StreamUtil.Append", disk_write).
+expect("StreamUtil.cs:StreamUtil.FlushToDisk", disk_write).
+expect("StreamUtil.cs:StreamUtil.ReadHeader", disk_read).  expect("StreamUtil.cs:StreamUtil.ReadHeader", disk_write).
+expect("StreamUtil.cs:StreamUtil.Size", disk_meta).
+expect("StreamUtil.cs:StreamUtil.Render", os_info).
+expect("StreamUtil.cs:StreamUtil.Send", net_request).
+expect("StreamUtil.cs:StreamUtil.Receive", net_request).
+quiet("StreamUtil.cs:StreamUtil.InMemory").
