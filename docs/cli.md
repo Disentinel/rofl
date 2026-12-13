@@ -756,6 +756,7 @@ of its own and a manifest, `library.rofl`:
 | `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
 | `c` | `domains/cs/software/code/c/` | `graph`: what musl 1.2.6's C library does outside the program, read from its own sources down to the system calls (*C's standard library*, below) |
 | `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
+| `shell` | `domains/cs/software/code/shell/` | `graph`: what Bash 5.3's builtins and the GNU userland (coreutils, findutils, sed, grep, gzip, tar, diffutils) do outside the script, read from their C sources over `@c`, the flags given deciding (*Shell's standard library*, below) |
 | `html` | `domains/cs/software/code/html/` | what an HTML page makes the browser do (a request, a navigation, a script run; as it loads, as an element comes into view, on a click), read from the WHATWG HTML standard's own algorithms (*HTML, whose runtime is the browser*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
@@ -1199,6 +1200,38 @@ kotlin.random `Random(seed)` is XorWowRandom, a seeded generator (api_seed). Che
 (`examples/kotlin/oracle`, `oracle.rofl`): 25 pass, 18 unknown, 3 wrong of 46 (the table alone 16 / 23 / 7). WRONG:
 `thread { }` and `Uuid.random()` stay open (the Thread and the SecureRandom are held in an object's property the scan does
 not type), and `s.lowercase(Locale.getDefault())` misses the host's locale (@graph reads no call in that argument).
+
+**Shell's standard library** is the library `@shell` (`domains/cs/software/code/shell/`), over `@graph`'s Bash and its
+effect table: `rofl ask 'effect_named[effect](Fn, E)' @shell code.rofl`, where code.rofl is what `ts_tree DIR` wrote. A
+shell's runtime is two things: the interpreter a script's shebang names (bash, dash, zsh, busybox sh) and the userland
+its commands run (GNU, BusyBox, BSD). The default is GNU/Linux: Bash 5.3 and coreutils 9.12, findutils 4.11.0, sed 4.10,
+grep 3.12, gzip 1.15, tar 1.35, diffutils 3.12; another interpreter or userland is another version of the library. A
+command outside the userland (git, curl, docker, npm) is a package, for the package knowledge base. `scanner/userland.ts
+SRC` takes the release tarballs unpacked in SRC, keeps what each package builds into which command (coreutils'
+src/local.mk, the program directories of the others, bash's top level and builtins/*.def), says the preprocessor's forms
+plainly for Linux (the first branch of a conditional, a function-like `#define` a function calling what its text calls),
+reads them with ts_tree in units of about 400 KB and asks `scanner/userland.rofl` per unit (what each body defines,
+calls, names, under which condition, with which `open` mode; the option loop of `getopt`, `getopt_long` or argp: which
+letter or long option sets which variable on or off), then `scanner/link.rofl` over all of them and over `@c`, which writes
+`domains/cs/software/code/shell/facts/userland-surface.rofl`: 179 commands (65 builtins) and what each does as
+`sh_eff(N, E)`, `sh_eff_if(N, E, Opt)` (only with that option: `sed -i` writes the file it edits, `ls -l` reads the
+clock), `sh_eff_unless(N, E, Opt)` (without it), the long options (`sh_long`), the short option string (`sh_optstr`: which
+letters take an argument), the environment variables it reads (`sh_env`) and through which function an effect comes
+(`sh_via`, for `why`). The link is the linker's: a function of the command's own file first, then of its package, then
+of its library (gnulib), then musl through `@c`; a gnulib replacement named as a libc function is not linked to libc. Not
+followed: a utility's start-up (locale, POSIXLY_CORRECT) and its failure reports (`error`, `die`, `usage`), a fork (an
+exec is a process started), and in bash the code it runs anew (`parse_and_execute`, `execute_command`, expansion). A
+switch on a character that is no option loop guards by that character in an argument (`printf '%(..)T'` reads the clock).
+`shell-effects.rofl` says it where a script meets it: a command is said by the flags written at that call (letters
+bundled, `--long` and `--long=value`), a stream piped, captured or redirected is no stdout or stdin of the script, a
+command reading its standard input with no file operand reads no file, `>&2` writes stderr; and what the shell itself does:
+a redirection to a file writes or reads the disk, `$RANDOM`, `$SECONDS`, `$UID`, a variable read and never set (the
+environment), `export`, the file tests of `[[ ]]`. A row of graph/effects/bash.rofl wins only where no derived command
+answers. Checked by `npm test` as `shell_oracle` (`examples/shell/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 24 wrong
+of 45 (the table alone 12 / 1 / 32). WRONG: mostly over-approximation, an effect a command may have on a path the call
+does not take (gzip on standard input, tar's remote archive, `sort`'s threads and temporary files, `rm`'s prompt by an
+enum, sed's `e` and `w` read as struct fields, find's `-exec` is no getopt option and is missed); `cp` and `mv`
+read SIMPLE_BACKUP_SUFFIX at every call (set_simple_backup_suffix), which the oracle did not expect.
 
 **HTML, whose runtime is the browser**, is the library `@html` (`domains/cs/software/code/html/`): `rofl ask
 'effect_of[html](N, E, W)' @html page.rofl`, where page.rofl is what `ts_tree DIR` wrote of the .html files (ts_tree reads
