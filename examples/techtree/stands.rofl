@@ -38,6 +38,7 @@ on(F, I, runs_on) :- runs_on(F, I, _).
 on(I, J, links_with) :- links_with(I, J, _, 9999, _).
 on(X, I, provided_by) :- provides(I, X).
 on(I, X, calls_into) :- calls_into(I, X, _).
+on(I, D, reads_data) :- reads_data(I, D, _).
 
 rests_on(L, X) :- tech(L, language, _), on(L, X, _).
 rests_on(L, Y) :- rests_on(L, X), on(X, Y, _).

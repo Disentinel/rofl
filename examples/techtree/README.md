@@ -37,3 +37,13 @@ libc, @csharp at the `System.Native` shim, @java at the JDK's native methods. Wa
 - @html could stand on @js (Blink calls V8);
 - @c and @go stop at the same edge, the Linux system calls, with nothing modelled below: one table of it could serve
   both (`shares_edge`).
+
+## The person in Nebraska (`nebraska.rofl`, xkcd 2347)
+
+One year of each piece's repository (`repo_stat`: commits, authors, how few authors wrote half of them, who pushed
+them) and which piece each repository keeps. `nebraska(X, Who, W)`: most of the modelled languages rest on X, nobody can
+swap X for another, and one person writes half of its commits or pushes all of them.
+
+    rofl ask 'nebraska(X, Who, W)'    # tzdata, Paul Eggert (82% of 235 commits), all 12
+    rofl ask 'thin(X, Who, W)'        # and musl (Rich Felker pushes every commit; glibc replaces it), Bash (Chet Ramey; only Shell rests on it)
+    rofl whynot 'nebraska(musl, W, N)'

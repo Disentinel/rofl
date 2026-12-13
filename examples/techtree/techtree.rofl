@@ -10,8 +10,9 @@
 --   links_with(I, J, From, To, S)   I calls into library J at run time (linked or loaded)
 --   provides(I, X)                  I is one provider of the interface X (musl and glibc provide libc)
 --   calls_into(I, X, S)             I goes straight to the interface X (a system call without a libc)
+--   reads_data(I, D, S)             I reads the data D at run time (the time zones), shipped with it or from the host
 edb(tech). edb(implements). edb(written_in). edb(compiles_to). edb(runs_on). edb(links_with). edb(provides).
-edb(calls_into). edb(src). edb(unsure).
+edb(calls_into). edb(reads_data). edb(src). edb(unsure).
 
 -- THE SOURCES
 src(s_go15, "https://go.dev/doc/go1.5").
@@ -44,6 +45,15 @@ src(s_node, "https://github.com/nodejs/node").
 src(s_libuv, "https://libuv.org/").
 src(s_blink, "https://www.chromium.org/blink/").
 src(s_rustc, "https://github.com/rust-lang/rust").
+src(s_tz, "https://www.iana.org/time-zones").
+src(s_musl_tz, "https://git.musl-libc.org/cgit/musl/tree/src/time/__tz.c").
+src(s_glibc_tz, "https://www.gnu.org/software/libc/manual/html_node/TZ-Variable.html").
+src(s_go_tz, "https://pkg.go.dev/time#LoadLocation").
+src(s_java_tz, "https://www.oracle.com/java/technologies/tzdata-versions.html").
+src(s_php_tz, "https://pecl.php.net/package/timezonedb").
+src(s_py_tz, "https://docs.python.org/3/library/zoneinfo.html").
+src(s_dotnet_tz, "https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo").
+src(s_icu_tz, "https://unicode-org.github.io/icu/userguide/datetime/timezone/").
 
 -- THE PIECES: tech(Id, Kind, Label)
 tech(c, language, "C"). tech(cpp, language, "C++"). tech(python, language, "Python"). tech(java, language, "Java").
@@ -68,6 +78,7 @@ tech(tsc, compiler, "tsc"). tech(v8, engine, "V8"). tech(nodejs, runtime, "Node.
 tech(blink, engine, "Blink").
 tech(jvm_bytecode, format, "JVM bytecode"). tech(cil, format, "CIL"). tech(native_code, format, "machine code").
 tech(cpu, machine, "CPU").
+tech(tzdata, data, "IANA tz database").
 
 -- WHO MAKES EACH LANGUAGE RUN
 implements(gcc, c, compiler). implements(clang, c, compiler). implements(musl, c, stdlib). implements(glibc, c, stdlib).
@@ -137,6 +148,12 @@ provides(musl, libc). provides(glibc, libc). provides(linux, syscalls).
 calls_into(musl, syscalls, s_musl). calls_into(glibc, syscalls, s_glibc).
 -- Go on Linux makes its own system calls; on macOS its runtime goes through libSystem since Go 1.11 (2018)
 calls_into(go_runtime, syscalls, s_go111).
+
+-- WHAT IT READS AT RUN TIME: every libc and runtime here says local time from the IANA tz database, read from the
+-- host's /usr/share/zoneinfo or shipped inside (the JDK's tzdb.dat, PHP's timezonedb, ICU's data in V8)
+reads_data(musl, tzdata, s_musl_tz). reads_data(glibc, tzdata, s_glibc_tz). reads_data(go_runtime, tzdata, s_go_tz).
+reads_data(jdk_classlib, tzdata, s_java_tz). reads_data(php_src, tzdata, s_php_tz). reads_data(cpython, tzdata, s_py_tz).
+reads_data(dotnet_bcl, tzdata, s_dotnet_tz). reads_data(v8, tzdata, s_icu_tz).
 
 -- WHAT THE SOURCES DO NOT SETTLE
 unsure(javac, c, "a pre-1.0 javac in C is told by posters on the OpenJDK list, no primary Sun record; 1994 is a guess").

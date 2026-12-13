@@ -1,0 +1,62 @@
+-- examples/techtree/nebraska.rofl — THE PERSON IN NEBRASKA (xkcd 2347): a piece most of the languages rest on, that
+-- nobody can swap for another, kept by one person.
+--
+--   repo_stat(R, Commits, Authors, Half, Committers, Top, TopPct)   one year of R's history (2025-12-13..2026-12-13,
+--        git log of the repository maintained_in names; bots and merge robots left out): commits, their authors, how
+--        few authors wrote half of the commits, who pushed them (0 where a web merge pushes, so unknown), the top author
+--        and the share of commits that are theirs
+--   one_person(X, Who)     half of X's commits are one person's, or one person pushes every commit
+--   replaceable(X)         another piece provides what X provides (glibc for musl)
+--   thin(X, Who, W)        X is kept by one person and W of the modelled languages rest on it
+--   nebraska(X, Who, W)    the same where W is most of them and X has no replacement
+edb(repo_stat). edb(maintained_in). edb(repo_src).
+
+repo_src(tz, "https://github.com/eggert/tz"). repo_src(musl_repo, "https://git.musl-libc.org/cgit/musl").
+repo_src(glibc_repo, "https://sourceware.org/git/glibc.git"). repo_src(bash_repo, "https://git.savannah.gnu.org/git/bash.git").
+repo_src(coreutils_repo, "https://git.savannah.gnu.org/git/coreutils.git"). repo_src(libuv_repo, "https://github.com/libuv/libuv").
+repo_src(cpython_repo, "https://github.com/python/cpython"). repo_src(node, "https://github.com/nodejs/node").
+repo_src(v8_repo, "https://chromium.googlesource.com/v8/v8"). repo_src(go_repo, "https://go.googlesource.com/go").
+repo_src(rust_repo, "https://github.com/rust-lang/rust"). repo_src(kotlin_repo, "https://github.com/JetBrains/kotlin").
+repo_src(tsgo, "https://github.com/microsoft/typescript-go"). repo_src(dotnet, "https://github.com/dotnet/runtime").
+repo_src(roslyn, "https://github.com/dotnet/roslyn"). repo_src(php_repo, "https://github.com/php/php-src").
+repo_src(jdk, "https://github.com/openjdk/jdk"). repo_src(gcc_repo, "https://github.com/gcc-mirror/gcc").
+repo_src(llvm_repo, "https://github.com/llvm/llvm-project"). repo_src(linux_repo, "https://github.com/torvalds/linux").
+
+repo_stat(tz, 235, 10, 1, 2, "Paul Eggert", 82).
+repo_stat(musl_repo, 86, 17, 2, 1, "Rich Felker", 40).
+repo_stat(glibc_repo, 1162, 149, 6, 30, "Adhemerval Zanella", 28).
+repo_stat(bash_repo, 11, 1, 1, 1, "Chet Ramey", 100).
+repo_stat(coreutils_repo, 1188, 39, 2, 3, "Pádraig Brady", 47).
+repo_stat(libuv_repo, 228, 103, 8, 6, "Ben Noordhuis", 20).
+repo_stat(cpython_repo, 5226, 845, 20, 2, "Serhiy Storchaka", 12).
+repo_stat(node, 3929, 487, 11, 34, "Filip Skokan", 11).
+repo_stat(v8_repo, 8576, 275, 14, 9, "Clemens Backes", 6).
+repo_stat(go_repo, 4474, 401, 14, 62, "Austin Clements", 8).
+repo_stat(rust_repo, 33904, 1485, 17, 1317, "Jonathan Brouwer", 15).
+repo_stat(kotlin_repo, 16281, 262, 15, 53, "Dmitrii Gridin", 9).
+repo_stat(tsgo, 881, 69, 3, 0, "Jake Bailey", 29).
+repo_stat(dotnet, 5584, 359, 16, 5, "Andy Ayers", 6).
+repo_stat(roslyn, 4826, 130, 2, 45, "David Wengier", 39).
+repo_stat(php_repo, 7539, 236, 6, 44, "Ilia Alshanetsky", 11).
+repo_stat(jdk, 4618, 346, 35, 203, "Thomas Schatzl", 4).
+repo_stat(gcc_repo, 9964, 505, 28, 201, "Jakub Jelinek", 6).
+repo_stat(llvm_repo, 51252, 3188, 98, 87, "Matt Arsenault", 4).
+repo_stat(linux_repo, 97183, 7465, 257, 383, "Linus Torvalds", 3).
+
+maintained_in(tzdata, tz). maintained_in(musl, musl_repo). maintained_in(glibc, glibc_repo).
+maintained_in(bash_sh, bash_repo). maintained_in(coreutils, coreutils_repo). maintained_in(libuv, libuv_repo).
+maintained_in(cpython, cpython_repo). maintained_in(nodejs, node). maintained_in(v8, v8_repo).
+maintained_in(gc, go_repo). maintained_in(go_runtime, go_repo). maintained_in(rustc, rust_repo).
+maintained_in(rust_std, rust_repo). maintained_in(kotlinc, kotlin_repo). maintained_in(kotlin_stdlib, kotlin_repo).
+maintained_in(tsc, tsgo). maintained_in(coreclr, dotnet). maintained_in(dotnet_bcl, dotnet).
+maintained_in(system_native, dotnet). maintained_in(csc, roslyn). maintained_in(php_src, php_repo).
+maintained_in(hotspot, jdk). maintained_in(jdk_classlib, jdk). maintained_in(jdk_native, jdk). maintained_in(javac, jdk).
+maintained_in(gcc, gcc_repo). maintained_in(libstdcxx, gcc_repo). maintained_in(llvm, llvm_repo).
+maintained_in(clang, llvm_repo). maintained_in(linux, linux_repo).
+
+one_person(X, Who) :- maintained_in(X, R), repo_stat(R, _, _, 1, _, Who, _).
+one_person(X, Who) :- maintained_in(X, R), repo_stat(R, _, _, _, 1, Who, _).
+replaceable(X) :- provides(X, I), provides(Y, I), Y != X.
+modelled_count(M) :- M is count(L : modelled(L)).
+thin(X, Who, W) :- one_person(X, Who), weight(X, W).
+nebraska(X, Who, W) :- thin(X, Who, W), modelled_count(M), W2 is W * 2, W2 > M, not replaceable(X).
