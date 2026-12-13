@@ -14,6 +14,9 @@
 --                          the history file written another way is still the disk; a move, not a loss (the owner,
 --                          2026-12-13: a different history file is no incompatibility, it asks a migration)
 --   cover_moved(Y, X, K, M), stands_in_moved(Y, X)   the same, a migrating function counted as standing in
+--   otherwise(Y, X, Fn, Lost, Got)   the comparison, function by function: Y offers Fn and does it otherwise than X, Lost
+--                          what X's does and Y's does not, Got the reverse (an effect, or none)
+--   solves_otherwise(Y, X) Y offers every function of X, and some of them it does otherwise: a comparison, not a swap
 --   releases(X, N)         X's repository tagged N releases in the window: how often X has to change
 --   blast(X, Who, W, Rt, Rel, Repl)  a piece kept by one person (thin): W languages and Rt runtimes rest on it, Rel
 --                          releases a year, Repl yes where something stands in for it (or provides what it provides)
@@ -46,6 +49,11 @@ moved_fn(Y, X, Fn) :- same_fn(Y, X, Fn).
 moved_fn(Y, X, Fn) :- migrates(Y, X, Fn).
 cover_moved(Y, X, K, M) :- rival(X, Y, _), M is count(F : offers(X, F)), M > 0, K is count(G : moved_fn(Y, X, G)).
 stands_in_moved(Y, X) :- cover_moved(Y, X, M, M).
+otherwise(Y, X, Fn, E, none) :- loses(Y, X, Fn, E).
+otherwise(Y, X, Fn, none, E) :- adds(Y, X, Fn, E), offers(Y, Fn).
+lacks_any(Y, X) :- lacks(Y, X, _).
+some_otherwise(Y, X) :- otherwise(Y, X, _, _, _).
+solves_otherwise(Y, X) :- rival(X, Y, _), cover(Y, X, _, M), M > 0, not lacks_any(Y, X), some_otherwise(Y, X).
 replaceable(X) :- stands_in(_, X).
 
 -- THE BLAST RADIUS of one person stopping
