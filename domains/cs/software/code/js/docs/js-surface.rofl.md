@@ -219,7 +219,24 @@ In the flow:
   - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
   - [`fn_value`](#fn_value)(F).
 
-`array_elem`(R, K, X) if [`sx_rest_elem`](#sx_rest_elem)(R, K, X).
+> An element of a rest array is the function's INPUT, as a parameter is (domains/cs/software/code/js/rules/js-dataflow.rofl):
+> what the callers hand it is said once, at `rest_in(R, K)`, not copied into every read of it in the body
+> (`path.join(...paths)` over vscode held every literal of every call at each of 3000 reads)
+
+`array_elem`(R, K, rest_in(R, K)) if [`sx_rest_elem`](#sx_rest_elem)(R, K, something).
+
+`may_be`(rest_in(R, K), `input`, rest_in(R, K)) if [`sx_rest_elem`](#sx_rest_elem)(R, K, something).
+
+`input_lit`(rest_in(R, K), V) if [`sx_rest_elem`](#sx_rest_elem)(R, K, X) and [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V).
+
+`input_node`(rest_in(R, K), N) if [`sx_rest_elem`](#sx_rest_elem)(R, K, X) and [`node_of`](js-dataflow.rofl.md#node_of)(X, N).
+
+`may_be`(rest_in(R, K), VK, X) if all of:
+  - [`sx_rest_elem`](#sx_rest_elem)(R, K, Y);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(Y, VK, X);
+  - VK differs from `lit`;
+  - VK differs from `node`;
+  - VK differs from `input`.
 
 > ---------------------------------------------------------------- what a call gets back
 > A return that is the function's own parameter, read as nothing else: a plain identifier parameter, never assigned,
@@ -283,10 +300,17 @@ In the flow:
    - [`input_lit`](js-dataflow.rofl.md#input_lit)(S, N);
    - X is `lit`.
 
-<a id="sx_ret_input"></a>`sx_ret_input`(F, I) if all of:
-  - F [returns to its call](#call_returns) E;
-  - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
-  - [`input_param`](js-dataflow.rofl.md#input_param)(S, F, I).
+<a id="sx_ret_input"></a>`sx_ret_input`(F, I) either:
+
+1. if all of:
+   - F [returns to its call](#call_returns) E;
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_param`](js-dataflow.rofl.md#input_param)(S, F, I);
+2. if all of:
+   - F [returns to its call](#call_returns) E;
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, rest_in(R, K));
+   - F [has the rest parameter](js-dataflow.rofl.md#param_rest) at an index J a node R and some name;
+   - I is J + K.
 
 <a id="sx_ret_field"></a>`sx_ret_field`(F, Key) if F [returns to its call](#call_returns) E and [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, field(F, Key)).
 
