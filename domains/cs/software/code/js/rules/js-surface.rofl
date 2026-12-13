@@ -71,7 +71,8 @@ arg_count[code](C, N)  :- argument_at[code](C, I, _), N is I + 1, not argument_a
                           not call_spreads[code](C).
 sx_arg_short[flow](F, N) :- resolves[code](C, F), arg_count[code](C, N).
 may_be[flow](U, lit, undefined) :- sx_arg_short[flow](F, N), param_of[flow](F, I, Name), I >= N,
-                                   param_use[flow](F, Name, U).
+                                   param_use[flow](F, Name, U), not entry_misses[flow](F, Name, U),
+                                   not param_wrap[code](F, I, _, _).
 sx_reached[flow](F)        :- resolves[code](C, F), not guarded[code](C).
 sx_reach[flow](F)          :- resolves[code](C, F), not guarded[code](C), not in_fn[code](C).
 sx_reach[flow](F)          :- reachable[code](G), nearest_v[flow](G, C), resolves[code](C, F), not guarded[code](C).

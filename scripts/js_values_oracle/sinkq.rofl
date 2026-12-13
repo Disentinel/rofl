@@ -1,0 +1,4 @@
+sink_arg(File, L, A) :- callee[value](C, N), ref[value](N, "sink"), argument_at[code](C, 0, A), at[tree](C, File, L).
+snk_lit(File, L, V) :- sink_arg(File, L, A), may_be[flow](A, lit, V).
+snk_other(File, L, K) :- sink_arg(File, L, A), may_be[flow](A, K, _), K != lit.
+snk_site(File, L) :- sink_arg(File, L, _).
