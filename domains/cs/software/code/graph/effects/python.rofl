@@ -762,3 +762,13 @@ api_none(python, "abs", "").  api_none(python, "bin", "").  api_none(python, "ca
 api_none(python, "format", "").  api_none(python, "hash", "").  api_none(python, "hex", "").  api_none(python, "max", "").  api_none(python, "min", "").
 api_none(python, "oct", "").  api_none(python, "ord", "").  api_none(python, "pow", "").  api_none(python, "reversed", "").  api_none(python, "round", "").
 api_none(python, "slice", "").  api_none(python, "sum", "").
+-- `C(x)` of a class of the corpus runs C.__init__ (graph/effects.rofl, ctor_call)
+api_ctor_name(python, "__init__").
+-- warnings.warn shows the warning on stderr (the default filters and showwarning); sys.getrefcount reads the program's
+-- memory; object's own attribute methods set and read a field (`object.__setattr__(self, k, v)` in a frozen class)
+api_effect(python, "warnings", "warn", stderr).  api_effect(python, "warnings", "warn_explicit", stderr).
+api_none(python, "sys", "getrefcount").
+api_none(python, "object", "__setattr__").  api_none(python, "object", "__getattribute__").  api_none(python, "object", "__delattr__").
+api_none(python, "object", "__new__").  api_none(python, "object", "__init__").
+-- pathlib.Path(p) makes a path value, reading nothing (its methods say what they touch); glob.has_magic looks at the text
+api_none(python, "pathlib", "Path").  api_none(python, "glob", "has_magic").
