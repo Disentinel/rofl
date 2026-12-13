@@ -979,6 +979,19 @@ program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, 
 `new Date(y, m, d)`: the host's time zone, `os_info` as the locale is); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
 lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
 checked by `npm test` as `js_es_effects`, one function per surface.
+**Taint** (an outside input that reaches a sink) is `domains/cs/software/code/js/rules/js-taint.rofl`, part of `@js`:
+`rofl ask 'tainted[taint](Sink, Source, Kind)' @js code.rofl`, and
+`rofl why 'tainted[taint](S, Src, K)' ...` is the path. Both ends are the effect tables: a call that reads from outside
+(`env_read`, `disk_read`, `stdin`, `net_request`; `process.env`, `process.argv`; the parameters of a function handed to
+one, or to a server) is an input; the argument that says what a call does outside is a sink, `Kind` `command`
+(`proc_spawn`, every argument), `path` (`disk_*`), `request` (a URL, an SQL string: `net_request`, `net_connect`) or
+`code` (`eval`, `Function`). The value goes where the value layer reads it go, and through `+`, a template, a member
+or a method of it, an object or array that holds it, and an outside function with no effect (`path.join`); a number
+(`Number`, `parseInt`, `Math`, `.length`, `a - b`) cuts it. `carries[taint](E, L)`: E carries `src(S)` or the parameter
+`arg(F, I)`; `sinks_arg[taint](F, I, Sink, Kind)`: the function F hands its parameter I to a sink, the summary a call
+in another file applies. Not followed: `this` and the fields of instances, an outside library with no row. It costs
++2 % steps and +0.5 % memory over `@js` without it (webpack/lib, 450 files: 37 s, 4.7 GB on the fast build). Checked by `npm test`
+as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what

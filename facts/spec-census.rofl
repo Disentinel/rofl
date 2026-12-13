@@ -555,6 +555,7 @@ check[checks]("facts/goldens.rofl", "rules_js-modules", world).
 check[checks]("facts/goldens.rofl", "rules_js-resolve", world).
 check[checks]("facts/goldens.rofl", "rules_js-structure", world).
 check[checks]("facts/goldens.rofl", "rules_js-surface", world).
+check[checks]("facts/goldens.rofl", "rules_js-taint", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
 check[checks]("facts/goldens.rofl", "rules_web_service", world).
 check[checks]("facts/goldens.rofl", "rules_js_express", world).
@@ -1020,6 +1021,7 @@ check[checks]("facts/goldens.rofl", "js_api_effects", world).
 check[checks]("facts/goldens.rofl", "js_default_export", world).
 check[checks]("facts/goldens.rofl", "js_es_effects", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
+check[checks]("facts/goldens.rofl", "js_taint", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
 check[checks]("facts/goldens.rofl", "kotlin_oracle", world).
 check[checks]("facts/goldens.rofl", "lifecycle_clean", world).
