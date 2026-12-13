@@ -143,6 +143,11 @@ runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 -- 100 projects in about 7.5 minutes under 8 GB; a second ecosystem costs a lockfile reader and the language's model, no rows
 result(t_pkg_kb_pypi, m_pkg_kb, 100, 200).
 learned(f_a_pypi_project_says_its_effects_from_its_own_wheel, t_pkg_kb_pypi).
+-- #452 (2ced85f): crates.io's top 100 joins npm's and PyPI's: effects derived by @rust with @rust_std from each crate's
+-- own source, OSV read (121 advisories, none on a latest version); 8 931 of 16 991 members closed, libc, windows-sys and
+-- linux-raw-sys walled, 100 crates in about 6 minutes under 2.4 GB; @rust's holes found on the way closed (use a::a, dir/mod.rs, cfg_if!)
+result(t_pkg_kb_crates, m_pkg_kb, 200, 300).
+learned(f_a_crate_says_its_effects_from_its_own_source, t_pkg_kb_crates).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
 
