@@ -1,0 +1,50 @@
+-- expected.rofl — THE ORACLE OF @cpp, written before the model was asked: what each method of src/ does outside the
+-- program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A method the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/cpp/oracle.rofl).
+-- C++ as GCC 16.2's libstdc++ does it: the locale is the process's own, "C" until the program sets one, so std::stoi,
+-- std::to_string, std::regex and a string stream read no host; `std::locale("")` reads the LC_* and LANG variables and the
+-- host's locale (os_info, as in @js and @java); std::filesystem asks the file's status before it acts (create_directories
+-- and copy_file stat, temp_directory_path reads TMPDIR and stats the directory); `std::filesystem::current_path(p)`
+-- changes the process's directory and `current_path()` reads it.
+edb(expect). edb(quiet).
+-- TextUtil.cpp: text, numbers, dates, containers, algorithms and paths, memory only
+quiet("TextUtil.cpp:TextUtil.slugify").  quiet("TextUtil.cpp:TextUtil.wordCounts").  quiet("TextUtil.cpp:TextUtil.average").
+quiet("TextUtil.cpp:TextUtil.isoDay").  quiet("TextUtil.cpp:TextUtil.sortedKeys").  quiet("TextUtil.cpp:TextUtil.joinUpper").
+quiet("TextUtil.cpp:TextUtil.parsePort").  quiet("TextUtil.cpp:TextUtil.padLeft").  quiet("TextUtil.cpp:TextUtil.roundTrip").
+quiet("TextUtil.cpp:TextUtil.title").  quiet("TextUtil.cpp:TextUtil.shuffledSeeded").  quiet("TextUtil.cpp:TextUtil.isWord").
+quiet("TextUtil.cpp:TextUtil.joinPath").  quiet("TextUtil.cpp:TextUtil.daysBetween").  quiet("TextUtil.cpp:TextUtil.withoutValue").
+quiet("TextUtil.cpp:TextUtil.described").  quiet("TextUtil.cpp:TextUtil.counted").  quiet("TextUtil.cpp:TextUtil.orZero").
+-- SysUtil.cpp: each reaches the disk, the environment, a process, the clock, a stream, the host or the network
+expect("SysUtil.cpp:SysUtil.readConfig", disk_read).
+expect("SysUtil.cpp:SysUtil.writeLines", disk_write).
+expect("SysUtil.cpp:SysUtil.homeDir", env_read).
+expect("SysUtil.cpp:SysUtil.gitHead", proc_spawn).
+expect("SysUtil.cpp:SysUtil.nowMs", clock).
+expect("SysUtil.cpp:SysUtil.steadyNs", clock).
+expect("SysUtil.cpp:SysUtil.today", clock).
+expect("SysUtil.cpp:SysUtil.cpuTicks", clock).
+expect("SysUtil.cpp:SysUtil.warn", stderr).
+expect("SysUtil.cpp:SysUtil.banner", stdout).
+expect("SysUtil.cpp:SysUtil.complain", stderr).
+expect("SysUtil.cpp:SysUtil.shout", stdout).
+expect("SysUtil.cpp:SysUtil.resolve", dns).
+expect("SysUtil.cpp:SysUtil.token", random).
+expect("SysUtil.cpp:SysUtil.libcDice", random).
+expect("SysUtil.cpp:SysUtil.cores", os_info).
+expect("SysUtil.cpp:SysUtil.pid", os_info).
+expect("SysUtil.cpp:SysUtil.quitWith", proc_exit).
+expect("SysUtil.cpp:SysUtil.removeTemp", disk_delete).
+expect("SysUtil.cpp:SysUtil.exists", disk_meta).
+expect("SysUtil.cpp:SysUtil.sizeOf", disk_meta).
+expect("SysUtil.cpp:SysUtil.pause", sleep).
+expect("SysUtil.cpp:SysUtil.listDir", disk_meta).
+expect("SysUtil.cpp:SysUtil.tempDir", env_read).  expect("SysUtil.cpp:SysUtil.tempDir", disk_meta).
+expect("SysUtil.cpp:SysUtil.cwd", disk_meta).
+expect("SysUtil.cpp:SysUtil.chdirTo", proc_state).
+expect("SysUtil.cpp:SysUtil.absoluteOf", disk_meta).
+expect("SysUtil.cpp:SysUtil.makeDirs", disk_write).  expect("SysUtil.cpp:SysUtil.makeDirs", disk_meta).
+expect("SysUtil.cpp:SysUtil.copyTo", disk_read).  expect("SysUtil.cpp:SysUtil.copyTo", disk_write).
+expect("SysUtil.cpp:SysUtil.copyTo", disk_meta).
+expect("SysUtil.cpp:SysUtil.spawnWorker", thread_start).
+expect("SysUtil.cpp:SysUtil.asyncAnswer", thread_start).
+expect("SysUtil.cpp:SysUtil.localeName", env_read).  expect("SysUtil.cpp:SysUtil.localeName", os_info).
