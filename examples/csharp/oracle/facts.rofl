@@ -1,6 +1,929 @@
+-- reads: /home/user/rofl/examples/csharp/oracle/src/StreamUtil.cs
 -- reads: /home/user/rofl/examples/csharp/oracle/src/SysUtil.cs
 -- reads: /home/user/rofl/examples/csharp/oracle/src/TextUtil.cs
 -- reads: /home/user/rofl/examples/csharp/oracle/src/
+file[ast_ts]("ne0a4cff0e306ad04_root", "StreamUtil.cs", csharp).
+node[ast_ts]("ne0a4cff0e306ad04_root", csharp, compilation_unit, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_root", 1).
+last[ast_ts]("ne0a4cff0e306ad04_root", 53).
+child[ast_ts]("ne0a4cff0e306ad04_root", c, 0, "ne0a4cff0e306ad04_b17e88986b36").
+node[ast_ts]("ne0a4cff0e306ad04_b17e88986b36", csharp, using_directive, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b17e88986b36", 3).
+child[ast_ts]("ne0a4cff0e306ad04_b17e88986b36", c, 0, "ne0a4cff0e306ad04_593104f56c18").
+node[ast_ts]("ne0a4cff0e306ad04_593104f56c18", csharp, qualified_name, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_593104f56c18", 3).
+child[ast_ts]("ne0a4cff0e306ad04_593104f56c18", qualifier, 0, "ne0a4cff0e306ad04_2a2dfcaabcd2").
+node[ast_ts]("ne0a4cff0e306ad04_2a2dfcaabcd2", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2a2dfcaabcd2", 3).
+attr[ast_ts]("ne0a4cff0e306ad04_2a2dfcaabcd2", text, "System").
+child[ast_ts]("ne0a4cff0e306ad04_593104f56c18", name, 0, "ne0a4cff0e306ad04_ebfd625abe23").
+node[ast_ts]("ne0a4cff0e306ad04_ebfd625abe23", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_ebfd625abe23", 3).
+attr[ast_ts]("ne0a4cff0e306ad04_ebfd625abe23", text, "IO").
+child[ast_ts]("ne0a4cff0e306ad04_root", c, 1, "ne0a4cff0e306ad04_bccbb1581a6f").
+node[ast_ts]("ne0a4cff0e306ad04_bccbb1581a6f", csharp, using_directive, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_bccbb1581a6f", 4).
+child[ast_ts]("ne0a4cff0e306ad04_bccbb1581a6f", c, 0, "ne0a4cff0e306ad04_d2c118b3c4c9").
+node[ast_ts]("ne0a4cff0e306ad04_d2c118b3c4c9", csharp, qualified_name, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d2c118b3c4c9", 4).
+child[ast_ts]("ne0a4cff0e306ad04_d2c118b3c4c9", qualifier, 0, "ne0a4cff0e306ad04_e7d4178f9a8c").
+node[ast_ts]("ne0a4cff0e306ad04_e7d4178f9a8c", csharp, qualified_name, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e7d4178f9a8c", 4).
+child[ast_ts]("ne0a4cff0e306ad04_e7d4178f9a8c", qualifier, 0, "ne0a4cff0e306ad04_fb6a31b9da62").
+node[ast_ts]("ne0a4cff0e306ad04_fb6a31b9da62", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_fb6a31b9da62", 4).
+attr[ast_ts]("ne0a4cff0e306ad04_fb6a31b9da62", text, "System").
+child[ast_ts]("ne0a4cff0e306ad04_e7d4178f9a8c", name, 0, "ne0a4cff0e306ad04_64249ab1e9bd").
+node[ast_ts]("ne0a4cff0e306ad04_64249ab1e9bd", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_64249ab1e9bd", 4).
+attr[ast_ts]("ne0a4cff0e306ad04_64249ab1e9bd", text, "Net").
+child[ast_ts]("ne0a4cff0e306ad04_d2c118b3c4c9", name, 0, "ne0a4cff0e306ad04_54f7777e9c18").
+node[ast_ts]("ne0a4cff0e306ad04_54f7777e9c18", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_54f7777e9c18", 4).
+attr[ast_ts]("ne0a4cff0e306ad04_54f7777e9c18", text, "Sockets").
+child[ast_ts]("ne0a4cff0e306ad04_root", c, 2, "ne0a4cff0e306ad04_393df0ba44d1").
+node[ast_ts]("ne0a4cff0e306ad04_393df0ba44d1", csharp, using_directive, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_393df0ba44d1", 5).
+child[ast_ts]("ne0a4cff0e306ad04_393df0ba44d1", c, 0, "ne0a4cff0e306ad04_6f880f64f73b").
+node[ast_ts]("ne0a4cff0e306ad04_6f880f64f73b", csharp, qualified_name, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6f880f64f73b", 5).
+child[ast_ts]("ne0a4cff0e306ad04_6f880f64f73b", qualifier, 0, "ne0a4cff0e306ad04_30be16a23d87").
+node[ast_ts]("ne0a4cff0e306ad04_30be16a23d87", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_30be16a23d87", 5).
+attr[ast_ts]("ne0a4cff0e306ad04_30be16a23d87", text, "System").
+child[ast_ts]("ne0a4cff0e306ad04_6f880f64f73b", name, 0, "ne0a4cff0e306ad04_aa5cc05fd08c").
+node[ast_ts]("ne0a4cff0e306ad04_aa5cc05fd08c", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_aa5cc05fd08c", 5).
+attr[ast_ts]("ne0a4cff0e306ad04_aa5cc05fd08c", text, "Text").
+child[ast_ts]("ne0a4cff0e306ad04_root", c, 3, "ne0a4cff0e306ad04_2baad53c3322").
+node[ast_ts]("ne0a4cff0e306ad04_2baad53c3322", csharp, class_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2baad53c3322", 7).
+last[ast_ts]("ne0a4cff0e306ad04_2baad53c3322", 53).
+child[ast_ts]("ne0a4cff0e306ad04_2baad53c3322", c, 0, "ne0a4cff0e306ad04_4d9e58cd1760").
+node[ast_ts]("ne0a4cff0e306ad04_4d9e58cd1760", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_4d9e58cd1760", 7).
+attr[ast_ts]("ne0a4cff0e306ad04_4d9e58cd1760", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_4d9e58cd1760", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_2baad53c3322", c, 1, "ne0a4cff0e306ad04_46ea0c419849").
+node[ast_ts]("ne0a4cff0e306ad04_46ea0c419849", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_46ea0c419849", 7).
+attr[ast_ts]("ne0a4cff0e306ad04_46ea0c419849", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_46ea0c419849", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_2baad53c3322", name, 0, "ne0a4cff0e306ad04_348a160714de").
+node[ast_ts]("ne0a4cff0e306ad04_348a160714de", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_348a160714de", 7).
+attr[ast_ts]("ne0a4cff0e306ad04_348a160714de", text, "StreamUtil").
+child[ast_ts]("ne0a4cff0e306ad04_2baad53c3322", body, 0, "ne0a4cff0e306ad04_46cf37715633").
+node[ast_ts]("ne0a4cff0e306ad04_46cf37715633", csharp, declaration_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_46cf37715633", 8).
+last[ast_ts]("ne0a4cff0e306ad04_46cf37715633", 53).
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 0, "ne0a4cff0e306ad04_a2f5538f62f5").
+node[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", 9).
+last[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", 12).
+child[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", c, 0, "ne0a4cff0e306ad04_09ff50a800ac").
+node[ast_ts]("ne0a4cff0e306ad04_09ff50a800ac", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_09ff50a800ac", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_09ff50a800ac", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_09ff50a800ac", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", c, 1, "ne0a4cff0e306ad04_4f631872658d").
+node[ast_ts]("ne0a4cff0e306ad04_4f631872658d", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_4f631872658d", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_4f631872658d", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_4f631872658d", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", returns, 0, "ne0a4cff0e306ad04_94f9a94a6255").
+node[ast_ts]("ne0a4cff0e306ad04_94f9a94a6255", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_94f9a94a6255", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_94f9a94a6255", text, "void").
+child[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", name, 0, "ne0a4cff0e306ad04_7a1900823404").
+node[ast_ts]("ne0a4cff0e306ad04_7a1900823404", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_7a1900823404", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_7a1900823404", text, "Append").
+child[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", parameters, 0, "ne0a4cff0e306ad04_909df7ade519").
+node[ast_ts]("ne0a4cff0e306ad04_909df7ade519", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_909df7ade519", 9).
+child[ast_ts]("ne0a4cff0e306ad04_909df7ade519", c, 0, "ne0a4cff0e306ad04_a9624a4b2d79").
+node[ast_ts]("ne0a4cff0e306ad04_a9624a4b2d79", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a9624a4b2d79", 9).
+child[ast_ts]("ne0a4cff0e306ad04_a9624a4b2d79", type, 0, "ne0a4cff0e306ad04_9bb5c46af1cb").
+node[ast_ts]("ne0a4cff0e306ad04_9bb5c46af1cb", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9bb5c46af1cb", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_9bb5c46af1cb", text, "FileStream").
+child[ast_ts]("ne0a4cff0e306ad04_a9624a4b2d79", name, 0, "ne0a4cff0e306ad04_63183bd463e2").
+node[ast_ts]("ne0a4cff0e306ad04_63183bd463e2", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_63183bd463e2", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_63183bd463e2", text, "fs").
+child[ast_ts]("ne0a4cff0e306ad04_909df7ade519", c, 1, "ne0a4cff0e306ad04_d92f1de12014").
+node[ast_ts]("ne0a4cff0e306ad04_d92f1de12014", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d92f1de12014", 9).
+child[ast_ts]("ne0a4cff0e306ad04_d92f1de12014", type, 0, "ne0a4cff0e306ad04_1ce7b3ee1747").
+node[ast_ts]("ne0a4cff0e306ad04_1ce7b3ee1747", csharp, array_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_1ce7b3ee1747", 9).
+child[ast_ts]("ne0a4cff0e306ad04_1ce7b3ee1747", type, 0, "ne0a4cff0e306ad04_6a4fba2d74a6").
+node[ast_ts]("ne0a4cff0e306ad04_6a4fba2d74a6", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6a4fba2d74a6", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_6a4fba2d74a6", text, "byte").
+child[ast_ts]("ne0a4cff0e306ad04_1ce7b3ee1747", rank, 0, "ne0a4cff0e306ad04_ab84f50557ca").
+node[ast_ts]("ne0a4cff0e306ad04_ab84f50557ca", csharp, array_rank_specifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_ab84f50557ca", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_ab84f50557ca", text, "[]").
+child[ast_ts]("ne0a4cff0e306ad04_d92f1de12014", name, 0, "ne0a4cff0e306ad04_043d7aeb7d06").
+node[ast_ts]("ne0a4cff0e306ad04_043d7aeb7d06", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_043d7aeb7d06", 9).
+attr[ast_ts]("ne0a4cff0e306ad04_043d7aeb7d06", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_a2f5538f62f5", body, 0, "ne0a4cff0e306ad04_516e37e6db11").
+node[ast_ts]("ne0a4cff0e306ad04_516e37e6db11", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_516e37e6db11", 10).
+last[ast_ts]("ne0a4cff0e306ad04_516e37e6db11", 12).
+child[ast_ts]("ne0a4cff0e306ad04_516e37e6db11", c, 0, "ne0a4cff0e306ad04_6e2aec42fb04").
+node[ast_ts]("ne0a4cff0e306ad04_6e2aec42fb04", csharp, expression_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6e2aec42fb04", 11).
+child[ast_ts]("ne0a4cff0e306ad04_6e2aec42fb04", c, 0, "ne0a4cff0e306ad04_e6b7c3d31dff").
+node[ast_ts]("ne0a4cff0e306ad04_e6b7c3d31dff", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e6b7c3d31dff", 11).
+child[ast_ts]("ne0a4cff0e306ad04_e6b7c3d31dff", function, 0, "ne0a4cff0e306ad04_77b396fc945f").
+node[ast_ts]("ne0a4cff0e306ad04_77b396fc945f", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_77b396fc945f", 11).
+child[ast_ts]("ne0a4cff0e306ad04_77b396fc945f", expression, 0, "ne0a4cff0e306ad04_cc2f9b55f8b3").
+node[ast_ts]("ne0a4cff0e306ad04_cc2f9b55f8b3", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_cc2f9b55f8b3", 11).
+attr[ast_ts]("ne0a4cff0e306ad04_cc2f9b55f8b3", text, "fs").
+child[ast_ts]("ne0a4cff0e306ad04_77b396fc945f", name, 0, "ne0a4cff0e306ad04_cf7f317b9572").
+node[ast_ts]("ne0a4cff0e306ad04_cf7f317b9572", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_cf7f317b9572", 11).
+attr[ast_ts]("ne0a4cff0e306ad04_cf7f317b9572", text, "Write").
+child[ast_ts]("ne0a4cff0e306ad04_e6b7c3d31dff", arguments, 0, "ne0a4cff0e306ad04_f44a3533cd68").
+node[ast_ts]("ne0a4cff0e306ad04_f44a3533cd68", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f44a3533cd68", 11).
+child[ast_ts]("ne0a4cff0e306ad04_f44a3533cd68", c, 0, "ne0a4cff0e306ad04_a16ac034dcff").
+node[ast_ts]("ne0a4cff0e306ad04_a16ac034dcff", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a16ac034dcff", 11).
+child[ast_ts]("ne0a4cff0e306ad04_a16ac034dcff", c, 0, "ne0a4cff0e306ad04_72cacfb6d7f3").
+node[ast_ts]("ne0a4cff0e306ad04_72cacfb6d7f3", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_72cacfb6d7f3", 11).
+attr[ast_ts]("ne0a4cff0e306ad04_72cacfb6d7f3", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_f44a3533cd68", c, 1, "ne0a4cff0e306ad04_b4415986264f").
+node[ast_ts]("ne0a4cff0e306ad04_b4415986264f", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b4415986264f", 11).
+child[ast_ts]("ne0a4cff0e306ad04_b4415986264f", c, 0, "ne0a4cff0e306ad04_c7cb64d97461").
+node[ast_ts]("ne0a4cff0e306ad04_c7cb64d97461", csharp, integer_literal, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c7cb64d97461", 11).
+attr[ast_ts]("ne0a4cff0e306ad04_c7cb64d97461", text, "0").
+child[ast_ts]("ne0a4cff0e306ad04_f44a3533cd68", c, 2, "ne0a4cff0e306ad04_148e37867e94").
+node[ast_ts]("ne0a4cff0e306ad04_148e37867e94", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_148e37867e94", 11).
+child[ast_ts]("ne0a4cff0e306ad04_148e37867e94", c, 0, "ne0a4cff0e306ad04_3a41db9b926e").
+node[ast_ts]("ne0a4cff0e306ad04_3a41db9b926e", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_3a41db9b926e", 11).
+child[ast_ts]("ne0a4cff0e306ad04_3a41db9b926e", expression, 0, "ne0a4cff0e306ad04_28e8456c8b32").
+node[ast_ts]("ne0a4cff0e306ad04_28e8456c8b32", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_28e8456c8b32", 11).
+attr[ast_ts]("ne0a4cff0e306ad04_28e8456c8b32", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_3a41db9b926e", name, 0, "ne0a4cff0e306ad04_e07a5680435d").
+node[ast_ts]("ne0a4cff0e306ad04_e07a5680435d", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e07a5680435d", 11).
+attr[ast_ts]("ne0a4cff0e306ad04_e07a5680435d", text, "Length").
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 1, "ne0a4cff0e306ad04_c59729acf1c7").
+node[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", 14).
+last[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", 17).
+child[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", c, 0, "ne0a4cff0e306ad04_4ccaf40c58cd").
+node[ast_ts]("ne0a4cff0e306ad04_4ccaf40c58cd", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_4ccaf40c58cd", 14).
+attr[ast_ts]("ne0a4cff0e306ad04_4ccaf40c58cd", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_4ccaf40c58cd", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", c, 1, "ne0a4cff0e306ad04_a53916ed2298").
+node[ast_ts]("ne0a4cff0e306ad04_a53916ed2298", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a53916ed2298", 14).
+attr[ast_ts]("ne0a4cff0e306ad04_a53916ed2298", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_a53916ed2298", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", returns, 0, "ne0a4cff0e306ad04_0ec68a7098d6").
+node[ast_ts]("ne0a4cff0e306ad04_0ec68a7098d6", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0ec68a7098d6", 14).
+attr[ast_ts]("ne0a4cff0e306ad04_0ec68a7098d6", text, "void").
+child[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", name, 0, "ne0a4cff0e306ad04_9cd7bfcf651f").
+node[ast_ts]("ne0a4cff0e306ad04_9cd7bfcf651f", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9cd7bfcf651f", 14).
+attr[ast_ts]("ne0a4cff0e306ad04_9cd7bfcf651f", text, "FlushToDisk").
+child[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", parameters, 0, "ne0a4cff0e306ad04_0a39d1d93c31").
+node[ast_ts]("ne0a4cff0e306ad04_0a39d1d93c31", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0a39d1d93c31", 14).
+child[ast_ts]("ne0a4cff0e306ad04_0a39d1d93c31", c, 0, "ne0a4cff0e306ad04_d0598470b106").
+node[ast_ts]("ne0a4cff0e306ad04_d0598470b106", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d0598470b106", 14).
+child[ast_ts]("ne0a4cff0e306ad04_d0598470b106", type, 0, "ne0a4cff0e306ad04_a2a0eecff7b4").
+node[ast_ts]("ne0a4cff0e306ad04_a2a0eecff7b4", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a2a0eecff7b4", 14).
+attr[ast_ts]("ne0a4cff0e306ad04_a2a0eecff7b4", text, "FileStream").
+child[ast_ts]("ne0a4cff0e306ad04_d0598470b106", name, 0, "ne0a4cff0e306ad04_311351b59049").
+node[ast_ts]("ne0a4cff0e306ad04_311351b59049", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_311351b59049", 14).
+attr[ast_ts]("ne0a4cff0e306ad04_311351b59049", text, "fs").
+child[ast_ts]("ne0a4cff0e306ad04_c59729acf1c7", body, 0, "ne0a4cff0e306ad04_cd93b8790fe2").
+node[ast_ts]("ne0a4cff0e306ad04_cd93b8790fe2", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_cd93b8790fe2", 15).
+last[ast_ts]("ne0a4cff0e306ad04_cd93b8790fe2", 17).
+child[ast_ts]("ne0a4cff0e306ad04_cd93b8790fe2", c, 0, "ne0a4cff0e306ad04_62dd2caebb01").
+node[ast_ts]("ne0a4cff0e306ad04_62dd2caebb01", csharp, expression_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_62dd2caebb01", 16).
+child[ast_ts]("ne0a4cff0e306ad04_62dd2caebb01", c, 0, "ne0a4cff0e306ad04_c2aa44ce9121").
+node[ast_ts]("ne0a4cff0e306ad04_c2aa44ce9121", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c2aa44ce9121", 16).
+child[ast_ts]("ne0a4cff0e306ad04_c2aa44ce9121", function, 0, "ne0a4cff0e306ad04_20f670c867ae").
+node[ast_ts]("ne0a4cff0e306ad04_20f670c867ae", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_20f670c867ae", 16).
+child[ast_ts]("ne0a4cff0e306ad04_20f670c867ae", expression, 0, "ne0a4cff0e306ad04_1c133a30e21f").
+node[ast_ts]("ne0a4cff0e306ad04_1c133a30e21f", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_1c133a30e21f", 16).
+attr[ast_ts]("ne0a4cff0e306ad04_1c133a30e21f", text, "fs").
+child[ast_ts]("ne0a4cff0e306ad04_20f670c867ae", name, 0, "ne0a4cff0e306ad04_fb9dd6c86884").
+node[ast_ts]("ne0a4cff0e306ad04_fb9dd6c86884", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_fb9dd6c86884", 16).
+attr[ast_ts]("ne0a4cff0e306ad04_fb9dd6c86884", text, "Flush").
+child[ast_ts]("ne0a4cff0e306ad04_c2aa44ce9121", arguments, 0, "ne0a4cff0e306ad04_2dab7b56348c").
+node[ast_ts]("ne0a4cff0e306ad04_2dab7b56348c", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2dab7b56348c", 16).
+child[ast_ts]("ne0a4cff0e306ad04_2dab7b56348c", c, 0, "ne0a4cff0e306ad04_cb41c4602a60").
+node[ast_ts]("ne0a4cff0e306ad04_cb41c4602a60", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_cb41c4602a60", 16).
+child[ast_ts]("ne0a4cff0e306ad04_cb41c4602a60", c, 0, "ne0a4cff0e306ad04_76bcb3c10076").
+node[ast_ts]("ne0a4cff0e306ad04_76bcb3c10076", csharp, boolean_literal, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_76bcb3c10076", 16).
+attr[ast_ts]("ne0a4cff0e306ad04_76bcb3c10076", text, "true").
+attr[ast_ts]("ne0a4cff0e306ad04_76bcb3c10076", token, "true").
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 2, "ne0a4cff0e306ad04_90a6a7f15a9a").
+node[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", 19).
+last[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", 22).
+child[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", c, 0, "ne0a4cff0e306ad04_d78ac714704a").
+node[ast_ts]("ne0a4cff0e306ad04_d78ac714704a", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d78ac714704a", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_d78ac714704a", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_d78ac714704a", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", c, 1, "ne0a4cff0e306ad04_84f0644aeabb").
+node[ast_ts]("ne0a4cff0e306ad04_84f0644aeabb", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_84f0644aeabb", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_84f0644aeabb", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_84f0644aeabb", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", returns, 0, "ne0a4cff0e306ad04_f09270053af6").
+node[ast_ts]("ne0a4cff0e306ad04_f09270053af6", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f09270053af6", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_f09270053af6", text, "int").
+child[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", name, 0, "ne0a4cff0e306ad04_5925b2c9ae52").
+node[ast_ts]("ne0a4cff0e306ad04_5925b2c9ae52", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_5925b2c9ae52", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_5925b2c9ae52", text, "ReadHeader").
+child[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", parameters, 0, "ne0a4cff0e306ad04_67b1f8771402").
+node[ast_ts]("ne0a4cff0e306ad04_67b1f8771402", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_67b1f8771402", 19).
+child[ast_ts]("ne0a4cff0e306ad04_67b1f8771402", c, 0, "ne0a4cff0e306ad04_b1845a2a10a2").
+node[ast_ts]("ne0a4cff0e306ad04_b1845a2a10a2", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b1845a2a10a2", 19).
+child[ast_ts]("ne0a4cff0e306ad04_b1845a2a10a2", type, 0, "ne0a4cff0e306ad04_a909855c30fe").
+node[ast_ts]("ne0a4cff0e306ad04_a909855c30fe", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a909855c30fe", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_a909855c30fe", text, "FileStream").
+child[ast_ts]("ne0a4cff0e306ad04_b1845a2a10a2", name, 0, "ne0a4cff0e306ad04_1e80e99a40ff").
+node[ast_ts]("ne0a4cff0e306ad04_1e80e99a40ff", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_1e80e99a40ff", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_1e80e99a40ff", text, "fs").
+child[ast_ts]("ne0a4cff0e306ad04_67b1f8771402", c, 1, "ne0a4cff0e306ad04_c1341cabb0fd").
+node[ast_ts]("ne0a4cff0e306ad04_c1341cabb0fd", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c1341cabb0fd", 19).
+child[ast_ts]("ne0a4cff0e306ad04_c1341cabb0fd", type, 0, "ne0a4cff0e306ad04_0b90d517e0a0").
+node[ast_ts]("ne0a4cff0e306ad04_0b90d517e0a0", csharp, array_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0b90d517e0a0", 19).
+child[ast_ts]("ne0a4cff0e306ad04_0b90d517e0a0", type, 0, "ne0a4cff0e306ad04_de71f68e0c36").
+node[ast_ts]("ne0a4cff0e306ad04_de71f68e0c36", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_de71f68e0c36", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_de71f68e0c36", text, "byte").
+child[ast_ts]("ne0a4cff0e306ad04_0b90d517e0a0", rank, 0, "ne0a4cff0e306ad04_07111f75261a").
+node[ast_ts]("ne0a4cff0e306ad04_07111f75261a", csharp, array_rank_specifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_07111f75261a", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_07111f75261a", text, "[]").
+child[ast_ts]("ne0a4cff0e306ad04_c1341cabb0fd", name, 0, "ne0a4cff0e306ad04_5aebd1ef592a").
+node[ast_ts]("ne0a4cff0e306ad04_5aebd1ef592a", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_5aebd1ef592a", 19).
+attr[ast_ts]("ne0a4cff0e306ad04_5aebd1ef592a", text, "buffer").
+child[ast_ts]("ne0a4cff0e306ad04_90a6a7f15a9a", body, 0, "ne0a4cff0e306ad04_b14c9c0bed27").
+node[ast_ts]("ne0a4cff0e306ad04_b14c9c0bed27", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b14c9c0bed27", 20).
+last[ast_ts]("ne0a4cff0e306ad04_b14c9c0bed27", 22).
+child[ast_ts]("ne0a4cff0e306ad04_b14c9c0bed27", c, 0, "ne0a4cff0e306ad04_f84c1e328eec").
+node[ast_ts]("ne0a4cff0e306ad04_f84c1e328eec", csharp, return_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f84c1e328eec", 21).
+child[ast_ts]("ne0a4cff0e306ad04_f84c1e328eec", c, 0, "ne0a4cff0e306ad04_62ea228c34f6").
+node[ast_ts]("ne0a4cff0e306ad04_62ea228c34f6", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_62ea228c34f6", 21).
+child[ast_ts]("ne0a4cff0e306ad04_62ea228c34f6", function, 0, "ne0a4cff0e306ad04_489c6cc5dff6").
+node[ast_ts]("ne0a4cff0e306ad04_489c6cc5dff6", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_489c6cc5dff6", 21).
+child[ast_ts]("ne0a4cff0e306ad04_489c6cc5dff6", expression, 0, "ne0a4cff0e306ad04_1b298c42d2a9").
+node[ast_ts]("ne0a4cff0e306ad04_1b298c42d2a9", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_1b298c42d2a9", 21).
+attr[ast_ts]("ne0a4cff0e306ad04_1b298c42d2a9", text, "fs").
+child[ast_ts]("ne0a4cff0e306ad04_489c6cc5dff6", name, 0, "ne0a4cff0e306ad04_64eccca26b99").
+node[ast_ts]("ne0a4cff0e306ad04_64eccca26b99", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_64eccca26b99", 21).
+attr[ast_ts]("ne0a4cff0e306ad04_64eccca26b99", text, "Read").
+child[ast_ts]("ne0a4cff0e306ad04_62ea228c34f6", arguments, 0, "ne0a4cff0e306ad04_21dee513e721").
+node[ast_ts]("ne0a4cff0e306ad04_21dee513e721", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_21dee513e721", 21).
+child[ast_ts]("ne0a4cff0e306ad04_21dee513e721", c, 0, "ne0a4cff0e306ad04_70387a37fe61").
+node[ast_ts]("ne0a4cff0e306ad04_70387a37fe61", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_70387a37fe61", 21).
+child[ast_ts]("ne0a4cff0e306ad04_70387a37fe61", c, 0, "ne0a4cff0e306ad04_41e0815d8680").
+node[ast_ts]("ne0a4cff0e306ad04_41e0815d8680", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_41e0815d8680", 21).
+attr[ast_ts]("ne0a4cff0e306ad04_41e0815d8680", text, "buffer").
+child[ast_ts]("ne0a4cff0e306ad04_21dee513e721", c, 1, "ne0a4cff0e306ad04_8b0ae3fa39a0").
+node[ast_ts]("ne0a4cff0e306ad04_8b0ae3fa39a0", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_8b0ae3fa39a0", 21).
+child[ast_ts]("ne0a4cff0e306ad04_8b0ae3fa39a0", c, 0, "ne0a4cff0e306ad04_8be21a7c4aef").
+node[ast_ts]("ne0a4cff0e306ad04_8be21a7c4aef", csharp, integer_literal, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_8be21a7c4aef", 21).
+attr[ast_ts]("ne0a4cff0e306ad04_8be21a7c4aef", text, "0").
+child[ast_ts]("ne0a4cff0e306ad04_21dee513e721", c, 2, "ne0a4cff0e306ad04_6f280319f129").
+node[ast_ts]("ne0a4cff0e306ad04_6f280319f129", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6f280319f129", 21).
+child[ast_ts]("ne0a4cff0e306ad04_6f280319f129", c, 0, "ne0a4cff0e306ad04_5958ae5547a8").
+node[ast_ts]("ne0a4cff0e306ad04_5958ae5547a8", csharp, integer_literal, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_5958ae5547a8", 21).
+attr[ast_ts]("ne0a4cff0e306ad04_5958ae5547a8", text, "16").
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 3, "ne0a4cff0e306ad04_9cbc4741d67a").
+node[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", 24).
+last[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", 28).
+child[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", c, 0, "ne0a4cff0e306ad04_789384d5ce46").
+node[ast_ts]("ne0a4cff0e306ad04_789384d5ce46", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_789384d5ce46", 24).
+attr[ast_ts]("ne0a4cff0e306ad04_789384d5ce46", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_789384d5ce46", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", c, 1, "ne0a4cff0e306ad04_a893320461ff").
+node[ast_ts]("ne0a4cff0e306ad04_a893320461ff", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a893320461ff", 24).
+attr[ast_ts]("ne0a4cff0e306ad04_a893320461ff", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_a893320461ff", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", returns, 0, "ne0a4cff0e306ad04_1cb8bb94d816").
+node[ast_ts]("ne0a4cff0e306ad04_1cb8bb94d816", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_1cb8bb94d816", 24).
+attr[ast_ts]("ne0a4cff0e306ad04_1cb8bb94d816", text, "long").
+child[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", name, 0, "ne0a4cff0e306ad04_a69fbc8d980e").
+node[ast_ts]("ne0a4cff0e306ad04_a69fbc8d980e", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a69fbc8d980e", 24).
+attr[ast_ts]("ne0a4cff0e306ad04_a69fbc8d980e", text, "Size").
+child[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", parameters, 0, "ne0a4cff0e306ad04_2a5fb476a388").
+node[ast_ts]("ne0a4cff0e306ad04_2a5fb476a388", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2a5fb476a388", 24).
+child[ast_ts]("ne0a4cff0e306ad04_2a5fb476a388", c, 0, "ne0a4cff0e306ad04_6b08b29038b2").
+node[ast_ts]("ne0a4cff0e306ad04_6b08b29038b2", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6b08b29038b2", 24).
+child[ast_ts]("ne0a4cff0e306ad04_6b08b29038b2", type, 0, "ne0a4cff0e306ad04_bfdc88f1a969").
+node[ast_ts]("ne0a4cff0e306ad04_bfdc88f1a969", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_bfdc88f1a969", 24).
+attr[ast_ts]("ne0a4cff0e306ad04_bfdc88f1a969", text, "string").
+child[ast_ts]("ne0a4cff0e306ad04_6b08b29038b2", name, 0, "ne0a4cff0e306ad04_c187b758fad5").
+node[ast_ts]("ne0a4cff0e306ad04_c187b758fad5", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c187b758fad5", 24).
+attr[ast_ts]("ne0a4cff0e306ad04_c187b758fad5", text, "path").
+child[ast_ts]("ne0a4cff0e306ad04_9cbc4741d67a", body, 0, "ne0a4cff0e306ad04_a4047c26c7a3").
+node[ast_ts]("ne0a4cff0e306ad04_a4047c26c7a3", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a4047c26c7a3", 25).
+last[ast_ts]("ne0a4cff0e306ad04_a4047c26c7a3", 28).
+child[ast_ts]("ne0a4cff0e306ad04_a4047c26c7a3", c, 0, "ne0a4cff0e306ad04_223686b94972").
+node[ast_ts]("ne0a4cff0e306ad04_223686b94972", csharp, local_declaration_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_223686b94972", 26).
+child[ast_ts]("ne0a4cff0e306ad04_223686b94972", c, 0, "ne0a4cff0e306ad04_be4ad32c23ce").
+node[ast_ts]("ne0a4cff0e306ad04_be4ad32c23ce", csharp, variable_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_be4ad32c23ce", 26).
+child[ast_ts]("ne0a4cff0e306ad04_be4ad32c23ce", type, 0, "ne0a4cff0e306ad04_f779802ddea6").
+node[ast_ts]("ne0a4cff0e306ad04_f779802ddea6", csharp, implicit_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f779802ddea6", 26).
+attr[ast_ts]("ne0a4cff0e306ad04_f779802ddea6", text, "var").
+attr[ast_ts]("ne0a4cff0e306ad04_f779802ddea6", token, "var").
+child[ast_ts]("ne0a4cff0e306ad04_be4ad32c23ce", c, 0, "ne0a4cff0e306ad04_56da4d701bd8").
+node[ast_ts]("ne0a4cff0e306ad04_56da4d701bd8", csharp, variable_declarator, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_56da4d701bd8", 26).
+child[ast_ts]("ne0a4cff0e306ad04_56da4d701bd8", name, 0, "ne0a4cff0e306ad04_2e4cb829b1ff").
+node[ast_ts]("ne0a4cff0e306ad04_2e4cb829b1ff", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2e4cb829b1ff", 26).
+attr[ast_ts]("ne0a4cff0e306ad04_2e4cb829b1ff", text, "info").
+attr[ast_ts]("ne0a4cff0e306ad04_56da4d701bd8", token, "=").
+child[ast_ts]("ne0a4cff0e306ad04_56da4d701bd8", c, 0, "ne0a4cff0e306ad04_c0f689ee0086").
+node[ast_ts]("ne0a4cff0e306ad04_c0f689ee0086", csharp, object_creation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c0f689ee0086", 26).
+attr[ast_ts]("ne0a4cff0e306ad04_c0f689ee0086", token, "new").
+child[ast_ts]("ne0a4cff0e306ad04_c0f689ee0086", type, 0, "ne0a4cff0e306ad04_7dad69a52751").
+node[ast_ts]("ne0a4cff0e306ad04_7dad69a52751", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_7dad69a52751", 26).
+attr[ast_ts]("ne0a4cff0e306ad04_7dad69a52751", text, "FileInfo").
+child[ast_ts]("ne0a4cff0e306ad04_c0f689ee0086", arguments, 0, "ne0a4cff0e306ad04_99e054925bbc").
+node[ast_ts]("ne0a4cff0e306ad04_99e054925bbc", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_99e054925bbc", 26).
+child[ast_ts]("ne0a4cff0e306ad04_99e054925bbc", c, 0, "ne0a4cff0e306ad04_e35a134f56cc").
+node[ast_ts]("ne0a4cff0e306ad04_e35a134f56cc", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e35a134f56cc", 26).
+child[ast_ts]("ne0a4cff0e306ad04_e35a134f56cc", c, 0, "ne0a4cff0e306ad04_8af84e5c1bec").
+node[ast_ts]("ne0a4cff0e306ad04_8af84e5c1bec", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_8af84e5c1bec", 26).
+attr[ast_ts]("ne0a4cff0e306ad04_8af84e5c1bec", text, "path").
+child[ast_ts]("ne0a4cff0e306ad04_a4047c26c7a3", c, 1, "ne0a4cff0e306ad04_4f5ef3fa5979").
+node[ast_ts]("ne0a4cff0e306ad04_4f5ef3fa5979", csharp, return_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_4f5ef3fa5979", 27).
+child[ast_ts]("ne0a4cff0e306ad04_4f5ef3fa5979", c, 0, "ne0a4cff0e306ad04_7861d56d896f").
+node[ast_ts]("ne0a4cff0e306ad04_7861d56d896f", csharp, conditional_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_7861d56d896f", 27).
+child[ast_ts]("ne0a4cff0e306ad04_7861d56d896f", condition, 0, "ne0a4cff0e306ad04_c0701cb36c6f").
+node[ast_ts]("ne0a4cff0e306ad04_c0701cb36c6f", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c0701cb36c6f", 27).
+child[ast_ts]("ne0a4cff0e306ad04_c0701cb36c6f", expression, 0, "ne0a4cff0e306ad04_eda3846198fc").
+node[ast_ts]("ne0a4cff0e306ad04_eda3846198fc", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_eda3846198fc", 27).
+attr[ast_ts]("ne0a4cff0e306ad04_eda3846198fc", text, "info").
+child[ast_ts]("ne0a4cff0e306ad04_c0701cb36c6f", name, 0, "ne0a4cff0e306ad04_11f2d9a0d896").
+node[ast_ts]("ne0a4cff0e306ad04_11f2d9a0d896", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_11f2d9a0d896", 27).
+attr[ast_ts]("ne0a4cff0e306ad04_11f2d9a0d896", text, "Exists").
+attr[ast_ts]("ne0a4cff0e306ad04_7861d56d896f", token, "?").
+child[ast_ts]("ne0a4cff0e306ad04_7861d56d896f", consequence, 0, "ne0a4cff0e306ad04_4990d105c94b").
+node[ast_ts]("ne0a4cff0e306ad04_4990d105c94b", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_4990d105c94b", 27).
+child[ast_ts]("ne0a4cff0e306ad04_4990d105c94b", expression, 0, "ne0a4cff0e306ad04_01b9c21ba638").
+node[ast_ts]("ne0a4cff0e306ad04_01b9c21ba638", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_01b9c21ba638", 27).
+attr[ast_ts]("ne0a4cff0e306ad04_01b9c21ba638", text, "info").
+child[ast_ts]("ne0a4cff0e306ad04_4990d105c94b", name, 0, "ne0a4cff0e306ad04_e71e124ff955").
+node[ast_ts]("ne0a4cff0e306ad04_e71e124ff955", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e71e124ff955", 27).
+attr[ast_ts]("ne0a4cff0e306ad04_e71e124ff955", text, "Length").
+child[ast_ts]("ne0a4cff0e306ad04_7861d56d896f", alternative, 0, "ne0a4cff0e306ad04_6587274bff26").
+node[ast_ts]("ne0a4cff0e306ad04_6587274bff26", csharp, integer_literal, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6587274bff26", 27).
+attr[ast_ts]("ne0a4cff0e306ad04_6587274bff26", text, "0").
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 4, "ne0a4cff0e306ad04_083034bd6e75").
+node[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", 30).
+last[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", 35).
+child[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", c, 0, "ne0a4cff0e306ad04_f1e2c0f89b16").
+node[ast_ts]("ne0a4cff0e306ad04_f1e2c0f89b16", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f1e2c0f89b16", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_f1e2c0f89b16", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_f1e2c0f89b16", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", c, 1, "ne0a4cff0e306ad04_a24696166b0f").
+node[ast_ts]("ne0a4cff0e306ad04_a24696166b0f", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a24696166b0f", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_a24696166b0f", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_a24696166b0f", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", returns, 0, "ne0a4cff0e306ad04_dd1b8d674c0a").
+node[ast_ts]("ne0a4cff0e306ad04_dd1b8d674c0a", csharp, array_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_dd1b8d674c0a", 30).
+child[ast_ts]("ne0a4cff0e306ad04_dd1b8d674c0a", type, 0, "ne0a4cff0e306ad04_fe3633c7e230").
+node[ast_ts]("ne0a4cff0e306ad04_fe3633c7e230", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_fe3633c7e230", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_fe3633c7e230", text, "byte").
+child[ast_ts]("ne0a4cff0e306ad04_dd1b8d674c0a", rank, 0, "ne0a4cff0e306ad04_b38a8d5726b4").
+node[ast_ts]("ne0a4cff0e306ad04_b38a8d5726b4", csharp, array_rank_specifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b38a8d5726b4", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_b38a8d5726b4", text, "[]").
+child[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", name, 0, "ne0a4cff0e306ad04_05af7aeea54c").
+node[ast_ts]("ne0a4cff0e306ad04_05af7aeea54c", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_05af7aeea54c", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_05af7aeea54c", text, "InMemory").
+child[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", parameters, 0, "ne0a4cff0e306ad04_66e1c9b28c34").
+node[ast_ts]("ne0a4cff0e306ad04_66e1c9b28c34", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_66e1c9b28c34", 30).
+child[ast_ts]("ne0a4cff0e306ad04_66e1c9b28c34", c, 0, "ne0a4cff0e306ad04_2a4bd589ac16").
+node[ast_ts]("ne0a4cff0e306ad04_2a4bd589ac16", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2a4bd589ac16", 30).
+child[ast_ts]("ne0a4cff0e306ad04_2a4bd589ac16", type, 0, "ne0a4cff0e306ad04_9cc86d4d24b0").
+node[ast_ts]("ne0a4cff0e306ad04_9cc86d4d24b0", csharp, array_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9cc86d4d24b0", 30).
+child[ast_ts]("ne0a4cff0e306ad04_9cc86d4d24b0", type, 0, "ne0a4cff0e306ad04_7d60c112d9d1").
+node[ast_ts]("ne0a4cff0e306ad04_7d60c112d9d1", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_7d60c112d9d1", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_7d60c112d9d1", text, "byte").
+child[ast_ts]("ne0a4cff0e306ad04_9cc86d4d24b0", rank, 0, "ne0a4cff0e306ad04_955d0c0d9d43").
+node[ast_ts]("ne0a4cff0e306ad04_955d0c0d9d43", csharp, array_rank_specifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_955d0c0d9d43", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_955d0c0d9d43", text, "[]").
+child[ast_ts]("ne0a4cff0e306ad04_2a4bd589ac16", name, 0, "ne0a4cff0e306ad04_506f7074d695").
+node[ast_ts]("ne0a4cff0e306ad04_506f7074d695", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_506f7074d695", 30).
+attr[ast_ts]("ne0a4cff0e306ad04_506f7074d695", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_083034bd6e75", body, 0, "ne0a4cff0e306ad04_77a9545adbb3").
+node[ast_ts]("ne0a4cff0e306ad04_77a9545adbb3", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_77a9545adbb3", 31).
+last[ast_ts]("ne0a4cff0e306ad04_77a9545adbb3", 35).
+child[ast_ts]("ne0a4cff0e306ad04_77a9545adbb3", c, 0, "ne0a4cff0e306ad04_8eb1d7fc3172").
+node[ast_ts]("ne0a4cff0e306ad04_8eb1d7fc3172", csharp, local_declaration_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_8eb1d7fc3172", 32).
+child[ast_ts]("ne0a4cff0e306ad04_8eb1d7fc3172", c, 0, "ne0a4cff0e306ad04_5b52145d514c").
+node[ast_ts]("ne0a4cff0e306ad04_5b52145d514c", csharp, variable_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_5b52145d514c", 32).
+child[ast_ts]("ne0a4cff0e306ad04_5b52145d514c", type, 0, "ne0a4cff0e306ad04_02eba02bf5b6").
+node[ast_ts]("ne0a4cff0e306ad04_02eba02bf5b6", csharp, implicit_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_02eba02bf5b6", 32).
+attr[ast_ts]("ne0a4cff0e306ad04_02eba02bf5b6", text, "var").
+attr[ast_ts]("ne0a4cff0e306ad04_02eba02bf5b6", token, "var").
+child[ast_ts]("ne0a4cff0e306ad04_5b52145d514c", c, 0, "ne0a4cff0e306ad04_07a2fe1e8b1c").
+node[ast_ts]("ne0a4cff0e306ad04_07a2fe1e8b1c", csharp, variable_declarator, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_07a2fe1e8b1c", 32).
+child[ast_ts]("ne0a4cff0e306ad04_07a2fe1e8b1c", name, 0, "ne0a4cff0e306ad04_2ab0c5c8d210").
+node[ast_ts]("ne0a4cff0e306ad04_2ab0c5c8d210", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2ab0c5c8d210", 32).
+attr[ast_ts]("ne0a4cff0e306ad04_2ab0c5c8d210", text, "ms").
+attr[ast_ts]("ne0a4cff0e306ad04_07a2fe1e8b1c", token, "=").
+child[ast_ts]("ne0a4cff0e306ad04_07a2fe1e8b1c", c, 0, "ne0a4cff0e306ad04_0b7ba5b3e62c").
+node[ast_ts]("ne0a4cff0e306ad04_0b7ba5b3e62c", csharp, object_creation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0b7ba5b3e62c", 32).
+attr[ast_ts]("ne0a4cff0e306ad04_0b7ba5b3e62c", token, "new").
+child[ast_ts]("ne0a4cff0e306ad04_0b7ba5b3e62c", type, 0, "ne0a4cff0e306ad04_e9dfcab8a103").
+node[ast_ts]("ne0a4cff0e306ad04_e9dfcab8a103", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e9dfcab8a103", 32).
+attr[ast_ts]("ne0a4cff0e306ad04_e9dfcab8a103", text, "MemoryStream").
+child[ast_ts]("ne0a4cff0e306ad04_0b7ba5b3e62c", arguments, 0, "ne0a4cff0e306ad04_b3e8f86eb7be").
+node[ast_ts]("ne0a4cff0e306ad04_b3e8f86eb7be", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b3e8f86eb7be", 32).
+attr[ast_ts]("ne0a4cff0e306ad04_b3e8f86eb7be", text, "()").
+child[ast_ts]("ne0a4cff0e306ad04_77a9545adbb3", c, 1, "ne0a4cff0e306ad04_7e1ed988eb7f").
+node[ast_ts]("ne0a4cff0e306ad04_7e1ed988eb7f", csharp, expression_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_7e1ed988eb7f", 33).
+child[ast_ts]("ne0a4cff0e306ad04_7e1ed988eb7f", c, 0, "ne0a4cff0e306ad04_6a7a99740585").
+node[ast_ts]("ne0a4cff0e306ad04_6a7a99740585", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6a7a99740585", 33).
+child[ast_ts]("ne0a4cff0e306ad04_6a7a99740585", function, 0, "ne0a4cff0e306ad04_c5093717e865").
+node[ast_ts]("ne0a4cff0e306ad04_c5093717e865", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c5093717e865", 33).
+child[ast_ts]("ne0a4cff0e306ad04_c5093717e865", expression, 0, "ne0a4cff0e306ad04_84a702f8e6c3").
+node[ast_ts]("ne0a4cff0e306ad04_84a702f8e6c3", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_84a702f8e6c3", 33).
+attr[ast_ts]("ne0a4cff0e306ad04_84a702f8e6c3", text, "ms").
+child[ast_ts]("ne0a4cff0e306ad04_c5093717e865", name, 0, "ne0a4cff0e306ad04_a65efd335f70").
+node[ast_ts]("ne0a4cff0e306ad04_a65efd335f70", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a65efd335f70", 33).
+attr[ast_ts]("ne0a4cff0e306ad04_a65efd335f70", text, "Write").
+child[ast_ts]("ne0a4cff0e306ad04_6a7a99740585", arguments, 0, "ne0a4cff0e306ad04_2be9791a9c76").
+node[ast_ts]("ne0a4cff0e306ad04_2be9791a9c76", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2be9791a9c76", 33).
+child[ast_ts]("ne0a4cff0e306ad04_2be9791a9c76", c, 0, "ne0a4cff0e306ad04_4c2b54ff7e06").
+node[ast_ts]("ne0a4cff0e306ad04_4c2b54ff7e06", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_4c2b54ff7e06", 33).
+child[ast_ts]("ne0a4cff0e306ad04_4c2b54ff7e06", c, 0, "ne0a4cff0e306ad04_2a0d4ee5360f").
+node[ast_ts]("ne0a4cff0e306ad04_2a0d4ee5360f", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2a0d4ee5360f", 33).
+attr[ast_ts]("ne0a4cff0e306ad04_2a0d4ee5360f", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_2be9791a9c76", c, 1, "ne0a4cff0e306ad04_32f700c43528").
+node[ast_ts]("ne0a4cff0e306ad04_32f700c43528", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_32f700c43528", 33).
+child[ast_ts]("ne0a4cff0e306ad04_32f700c43528", c, 0, "ne0a4cff0e306ad04_7810e86193e1").
+node[ast_ts]("ne0a4cff0e306ad04_7810e86193e1", csharp, integer_literal, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_7810e86193e1", 33).
+attr[ast_ts]("ne0a4cff0e306ad04_7810e86193e1", text, "0").
+child[ast_ts]("ne0a4cff0e306ad04_2be9791a9c76", c, 2, "ne0a4cff0e306ad04_54e8c2938d1d").
+node[ast_ts]("ne0a4cff0e306ad04_54e8c2938d1d", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_54e8c2938d1d", 33).
+child[ast_ts]("ne0a4cff0e306ad04_54e8c2938d1d", c, 0, "ne0a4cff0e306ad04_06bac2f9f997").
+node[ast_ts]("ne0a4cff0e306ad04_06bac2f9f997", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_06bac2f9f997", 33).
+child[ast_ts]("ne0a4cff0e306ad04_06bac2f9f997", expression, 0, "ne0a4cff0e306ad04_f1da8519b054").
+node[ast_ts]("ne0a4cff0e306ad04_f1da8519b054", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f1da8519b054", 33).
+attr[ast_ts]("ne0a4cff0e306ad04_f1da8519b054", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_06bac2f9f997", name, 0, "ne0a4cff0e306ad04_1d3290730bc3").
+node[ast_ts]("ne0a4cff0e306ad04_1d3290730bc3", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_1d3290730bc3", 33).
+attr[ast_ts]("ne0a4cff0e306ad04_1d3290730bc3", text, "Length").
+child[ast_ts]("ne0a4cff0e306ad04_77a9545adbb3", c, 2, "ne0a4cff0e306ad04_4f73e26a5afd").
+node[ast_ts]("ne0a4cff0e306ad04_4f73e26a5afd", csharp, return_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_4f73e26a5afd", 34).
+child[ast_ts]("ne0a4cff0e306ad04_4f73e26a5afd", c, 0, "ne0a4cff0e306ad04_3d8800b0674d").
+node[ast_ts]("ne0a4cff0e306ad04_3d8800b0674d", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_3d8800b0674d", 34).
+child[ast_ts]("ne0a4cff0e306ad04_3d8800b0674d", function, 0, "ne0a4cff0e306ad04_66ff629cafb4").
+node[ast_ts]("ne0a4cff0e306ad04_66ff629cafb4", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_66ff629cafb4", 34).
+child[ast_ts]("ne0a4cff0e306ad04_66ff629cafb4", expression, 0, "ne0a4cff0e306ad04_b4e7e693c1ef").
+node[ast_ts]("ne0a4cff0e306ad04_b4e7e693c1ef", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b4e7e693c1ef", 34).
+attr[ast_ts]("ne0a4cff0e306ad04_b4e7e693c1ef", text, "ms").
+child[ast_ts]("ne0a4cff0e306ad04_66ff629cafb4", name, 0, "ne0a4cff0e306ad04_5f5ddc778654").
+node[ast_ts]("ne0a4cff0e306ad04_5f5ddc778654", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_5f5ddc778654", 34).
+attr[ast_ts]("ne0a4cff0e306ad04_5f5ddc778654", text, "ToArray").
+child[ast_ts]("ne0a4cff0e306ad04_3d8800b0674d", arguments, 0, "ne0a4cff0e306ad04_fc00e452f346").
+node[ast_ts]("ne0a4cff0e306ad04_fc00e452f346", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_fc00e452f346", 34).
+attr[ast_ts]("ne0a4cff0e306ad04_fc00e452f346", text, "()").
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 5, "ne0a4cff0e306ad04_2f3151751ded").
+node[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", 37).
+last[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", 42).
+child[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", c, 0, "ne0a4cff0e306ad04_14bd9f840e51").
+node[ast_ts]("ne0a4cff0e306ad04_14bd9f840e51", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_14bd9f840e51", 37).
+attr[ast_ts]("ne0a4cff0e306ad04_14bd9f840e51", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_14bd9f840e51", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", c, 1, "ne0a4cff0e306ad04_94a5863f50b4").
+node[ast_ts]("ne0a4cff0e306ad04_94a5863f50b4", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_94a5863f50b4", 37).
+attr[ast_ts]("ne0a4cff0e306ad04_94a5863f50b4", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_94a5863f50b4", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", returns, 0, "ne0a4cff0e306ad04_d645c5d4b36c").
+node[ast_ts]("ne0a4cff0e306ad04_d645c5d4b36c", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d645c5d4b36c", 37).
+attr[ast_ts]("ne0a4cff0e306ad04_d645c5d4b36c", text, "string").
+child[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", name, 0, "ne0a4cff0e306ad04_5ba8d9ce8676").
+node[ast_ts]("ne0a4cff0e306ad04_5ba8d9ce8676", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_5ba8d9ce8676", 37).
+attr[ast_ts]("ne0a4cff0e306ad04_5ba8d9ce8676", text, "Render").
+child[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", parameters, 0, "ne0a4cff0e306ad04_cc75912ce2a4").
+node[ast_ts]("ne0a4cff0e306ad04_cc75912ce2a4", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_cc75912ce2a4", 37).
+child[ast_ts]("ne0a4cff0e306ad04_cc75912ce2a4", c, 0, "ne0a4cff0e306ad04_fb6b9578f636").
+node[ast_ts]("ne0a4cff0e306ad04_fb6b9578f636", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_fb6b9578f636", 37).
+child[ast_ts]("ne0a4cff0e306ad04_fb6b9578f636", type, 0, "ne0a4cff0e306ad04_cf947fe02463").
+node[ast_ts]("ne0a4cff0e306ad04_cf947fe02463", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_cf947fe02463", 37).
+attr[ast_ts]("ne0a4cff0e306ad04_cf947fe02463", text, "string").
+child[ast_ts]("ne0a4cff0e306ad04_fb6b9578f636", name, 0, "ne0a4cff0e306ad04_28147b5d4b32").
+node[ast_ts]("ne0a4cff0e306ad04_28147b5d4b32", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_28147b5d4b32", 37).
+attr[ast_ts]("ne0a4cff0e306ad04_28147b5d4b32", text, "name").
+child[ast_ts]("ne0a4cff0e306ad04_2f3151751ded", body, 0, "ne0a4cff0e306ad04_40a570c894f6").
+node[ast_ts]("ne0a4cff0e306ad04_40a570c894f6", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_40a570c894f6", 38).
+last[ast_ts]("ne0a4cff0e306ad04_40a570c894f6", 42).
+child[ast_ts]("ne0a4cff0e306ad04_40a570c894f6", c, 0, "ne0a4cff0e306ad04_35e14cf35870").
+node[ast_ts]("ne0a4cff0e306ad04_35e14cf35870", csharp, local_declaration_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_35e14cf35870", 39).
+child[ast_ts]("ne0a4cff0e306ad04_35e14cf35870", c, 0, "ne0a4cff0e306ad04_73f363b9703b").
+node[ast_ts]("ne0a4cff0e306ad04_73f363b9703b", csharp, variable_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_73f363b9703b", 39).
+child[ast_ts]("ne0a4cff0e306ad04_73f363b9703b", type, 0, "ne0a4cff0e306ad04_a9776c57daa0").
+node[ast_ts]("ne0a4cff0e306ad04_a9776c57daa0", csharp, implicit_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a9776c57daa0", 39).
+attr[ast_ts]("ne0a4cff0e306ad04_a9776c57daa0", text, "var").
+attr[ast_ts]("ne0a4cff0e306ad04_a9776c57daa0", token, "var").
+child[ast_ts]("ne0a4cff0e306ad04_73f363b9703b", c, 0, "ne0a4cff0e306ad04_f0d7067b6457").
+node[ast_ts]("ne0a4cff0e306ad04_f0d7067b6457", csharp, variable_declarator, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f0d7067b6457", 39).
+child[ast_ts]("ne0a4cff0e306ad04_f0d7067b6457", name, 0, "ne0a4cff0e306ad04_9bc95e28f8c7").
+node[ast_ts]("ne0a4cff0e306ad04_9bc95e28f8c7", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9bc95e28f8c7", 39).
+attr[ast_ts]("ne0a4cff0e306ad04_9bc95e28f8c7", text, "w").
+attr[ast_ts]("ne0a4cff0e306ad04_f0d7067b6457", token, "=").
+child[ast_ts]("ne0a4cff0e306ad04_f0d7067b6457", c, 0, "ne0a4cff0e306ad04_875137d92823").
+node[ast_ts]("ne0a4cff0e306ad04_875137d92823", csharp, object_creation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_875137d92823", 39).
+attr[ast_ts]("ne0a4cff0e306ad04_875137d92823", token, "new").
+child[ast_ts]("ne0a4cff0e306ad04_875137d92823", type, 0, "ne0a4cff0e306ad04_c5a30db903d5").
+node[ast_ts]("ne0a4cff0e306ad04_c5a30db903d5", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c5a30db903d5", 39).
+attr[ast_ts]("ne0a4cff0e306ad04_c5a30db903d5", text, "StringWriter").
+child[ast_ts]("ne0a4cff0e306ad04_875137d92823", arguments, 0, "ne0a4cff0e306ad04_c583232ed625").
+node[ast_ts]("ne0a4cff0e306ad04_c583232ed625", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c583232ed625", 39).
+attr[ast_ts]("ne0a4cff0e306ad04_c583232ed625", text, "()").
+child[ast_ts]("ne0a4cff0e306ad04_40a570c894f6", c, 1, "ne0a4cff0e306ad04_d667b0f26caf").
+node[ast_ts]("ne0a4cff0e306ad04_d667b0f26caf", csharp, expression_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d667b0f26caf", 40).
+child[ast_ts]("ne0a4cff0e306ad04_d667b0f26caf", c, 0, "ne0a4cff0e306ad04_cc67122fcc29").
+node[ast_ts]("ne0a4cff0e306ad04_cc67122fcc29", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_cc67122fcc29", 40).
+child[ast_ts]("ne0a4cff0e306ad04_cc67122fcc29", function, 0, "ne0a4cff0e306ad04_d12fac527f6e").
+node[ast_ts]("ne0a4cff0e306ad04_d12fac527f6e", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d12fac527f6e", 40).
+child[ast_ts]("ne0a4cff0e306ad04_d12fac527f6e", expression, 0, "ne0a4cff0e306ad04_54f92f61e658").
+node[ast_ts]("ne0a4cff0e306ad04_54f92f61e658", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_54f92f61e658", 40).
+attr[ast_ts]("ne0a4cff0e306ad04_54f92f61e658", text, "w").
+child[ast_ts]("ne0a4cff0e306ad04_d12fac527f6e", name, 0, "ne0a4cff0e306ad04_bcf26415aa89").
+node[ast_ts]("ne0a4cff0e306ad04_bcf26415aa89", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_bcf26415aa89", 40).
+attr[ast_ts]("ne0a4cff0e306ad04_bcf26415aa89", text, "Write").
+child[ast_ts]("ne0a4cff0e306ad04_cc67122fcc29", arguments, 0, "ne0a4cff0e306ad04_7f020afda875").
+node[ast_ts]("ne0a4cff0e306ad04_7f020afda875", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_7f020afda875", 40).
+child[ast_ts]("ne0a4cff0e306ad04_7f020afda875", c, 0, "ne0a4cff0e306ad04_22c13e2a43e3").
+node[ast_ts]("ne0a4cff0e306ad04_22c13e2a43e3", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_22c13e2a43e3", 40).
+child[ast_ts]("ne0a4cff0e306ad04_22c13e2a43e3", c, 0, "ne0a4cff0e306ad04_9ea444866082").
+node[ast_ts]("ne0a4cff0e306ad04_9ea444866082", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9ea444866082", 40).
+attr[ast_ts]("ne0a4cff0e306ad04_9ea444866082", text, "name").
+child[ast_ts]("ne0a4cff0e306ad04_40a570c894f6", c, 2, "ne0a4cff0e306ad04_892c96cc2b69").
+node[ast_ts]("ne0a4cff0e306ad04_892c96cc2b69", csharp, return_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_892c96cc2b69", 41).
+child[ast_ts]("ne0a4cff0e306ad04_892c96cc2b69", c, 0, "ne0a4cff0e306ad04_c67647944763").
+node[ast_ts]("ne0a4cff0e306ad04_c67647944763", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c67647944763", 41).
+child[ast_ts]("ne0a4cff0e306ad04_c67647944763", function, 0, "ne0a4cff0e306ad04_9148ca916440").
+node[ast_ts]("ne0a4cff0e306ad04_9148ca916440", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9148ca916440", 41).
+child[ast_ts]("ne0a4cff0e306ad04_9148ca916440", expression, 0, "ne0a4cff0e306ad04_b363960d6162").
+node[ast_ts]("ne0a4cff0e306ad04_b363960d6162", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b363960d6162", 41).
+attr[ast_ts]("ne0a4cff0e306ad04_b363960d6162", text, "w").
+child[ast_ts]("ne0a4cff0e306ad04_9148ca916440", name, 0, "ne0a4cff0e306ad04_05a0cfaa12ac").
+node[ast_ts]("ne0a4cff0e306ad04_05a0cfaa12ac", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_05a0cfaa12ac", 41).
+attr[ast_ts]("ne0a4cff0e306ad04_05a0cfaa12ac", text, "ToString").
+child[ast_ts]("ne0a4cff0e306ad04_c67647944763", arguments, 0, "ne0a4cff0e306ad04_97e142d6365a").
+node[ast_ts]("ne0a4cff0e306ad04_97e142d6365a", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_97e142d6365a", 41).
+attr[ast_ts]("ne0a4cff0e306ad04_97e142d6365a", text, "()").
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 6, "ne0a4cff0e306ad04_d121c8cea753").
+node[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", 44).
+last[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", 47).
+child[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", c, 0, "ne0a4cff0e306ad04_d0331d5e6c54").
+node[ast_ts]("ne0a4cff0e306ad04_d0331d5e6c54", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d0331d5e6c54", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_d0331d5e6c54", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_d0331d5e6c54", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", c, 1, "ne0a4cff0e306ad04_0d13bc9baaa5").
+node[ast_ts]("ne0a4cff0e306ad04_0d13bc9baaa5", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0d13bc9baaa5", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_0d13bc9baaa5", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_0d13bc9baaa5", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", returns, 0, "ne0a4cff0e306ad04_faaffcff3db0").
+node[ast_ts]("ne0a4cff0e306ad04_faaffcff3db0", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_faaffcff3db0", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_faaffcff3db0", text, "int").
+child[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", name, 0, "ne0a4cff0e306ad04_061dac8e9959").
+node[ast_ts]("ne0a4cff0e306ad04_061dac8e9959", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_061dac8e9959", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_061dac8e9959", text, "Send").
+child[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", parameters, 0, "ne0a4cff0e306ad04_150a07c76a36").
+node[ast_ts]("ne0a4cff0e306ad04_150a07c76a36", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_150a07c76a36", 44).
+child[ast_ts]("ne0a4cff0e306ad04_150a07c76a36", c, 0, "ne0a4cff0e306ad04_58dfdca51f13").
+node[ast_ts]("ne0a4cff0e306ad04_58dfdca51f13", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_58dfdca51f13", 44).
+child[ast_ts]("ne0a4cff0e306ad04_58dfdca51f13", type, 0, "ne0a4cff0e306ad04_635a5a561525").
+node[ast_ts]("ne0a4cff0e306ad04_635a5a561525", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_635a5a561525", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_635a5a561525", text, "Socket").
+child[ast_ts]("ne0a4cff0e306ad04_58dfdca51f13", name, 0, "ne0a4cff0e306ad04_d81b6e7fb468").
+node[ast_ts]("ne0a4cff0e306ad04_d81b6e7fb468", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d81b6e7fb468", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_d81b6e7fb468", text, "socket").
+child[ast_ts]("ne0a4cff0e306ad04_150a07c76a36", c, 1, "ne0a4cff0e306ad04_52eaee8d23d0").
+node[ast_ts]("ne0a4cff0e306ad04_52eaee8d23d0", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_52eaee8d23d0", 44).
+child[ast_ts]("ne0a4cff0e306ad04_52eaee8d23d0", type, 0, "ne0a4cff0e306ad04_a0e32944d994").
+node[ast_ts]("ne0a4cff0e306ad04_a0e32944d994", csharp, array_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a0e32944d994", 44).
+child[ast_ts]("ne0a4cff0e306ad04_a0e32944d994", type, 0, "ne0a4cff0e306ad04_9ea398619218").
+node[ast_ts]("ne0a4cff0e306ad04_9ea398619218", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_9ea398619218", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_9ea398619218", text, "byte").
+child[ast_ts]("ne0a4cff0e306ad04_a0e32944d994", rank, 0, "ne0a4cff0e306ad04_62e60531da2c").
+node[ast_ts]("ne0a4cff0e306ad04_62e60531da2c", csharp, array_rank_specifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_62e60531da2c", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_62e60531da2c", text, "[]").
+child[ast_ts]("ne0a4cff0e306ad04_52eaee8d23d0", name, 0, "ne0a4cff0e306ad04_d0a95ff77b49").
+node[ast_ts]("ne0a4cff0e306ad04_d0a95ff77b49", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d0a95ff77b49", 44).
+attr[ast_ts]("ne0a4cff0e306ad04_d0a95ff77b49", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_d121c8cea753", body, 0, "ne0a4cff0e306ad04_6897b8ee6b89").
+node[ast_ts]("ne0a4cff0e306ad04_6897b8ee6b89", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_6897b8ee6b89", 45).
+last[ast_ts]("ne0a4cff0e306ad04_6897b8ee6b89", 47).
+child[ast_ts]("ne0a4cff0e306ad04_6897b8ee6b89", c, 0, "ne0a4cff0e306ad04_37de7d28bacb").
+node[ast_ts]("ne0a4cff0e306ad04_37de7d28bacb", csharp, return_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_37de7d28bacb", 46).
+child[ast_ts]("ne0a4cff0e306ad04_37de7d28bacb", c, 0, "ne0a4cff0e306ad04_0726bf63920f").
+node[ast_ts]("ne0a4cff0e306ad04_0726bf63920f", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0726bf63920f", 46).
+child[ast_ts]("ne0a4cff0e306ad04_0726bf63920f", function, 0, "ne0a4cff0e306ad04_91c987ccd1a7").
+node[ast_ts]("ne0a4cff0e306ad04_91c987ccd1a7", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_91c987ccd1a7", 46).
+child[ast_ts]("ne0a4cff0e306ad04_91c987ccd1a7", expression, 0, "ne0a4cff0e306ad04_e15768a536a6").
+node[ast_ts]("ne0a4cff0e306ad04_e15768a536a6", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e15768a536a6", 46).
+attr[ast_ts]("ne0a4cff0e306ad04_e15768a536a6", text, "socket").
+child[ast_ts]("ne0a4cff0e306ad04_91c987ccd1a7", name, 0, "ne0a4cff0e306ad04_f3a1d4b8cdba").
+node[ast_ts]("ne0a4cff0e306ad04_f3a1d4b8cdba", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f3a1d4b8cdba", 46).
+attr[ast_ts]("ne0a4cff0e306ad04_f3a1d4b8cdba", text, "Send").
+child[ast_ts]("ne0a4cff0e306ad04_0726bf63920f", arguments, 0, "ne0a4cff0e306ad04_3378b819b5f8").
+node[ast_ts]("ne0a4cff0e306ad04_3378b819b5f8", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_3378b819b5f8", 46).
+child[ast_ts]("ne0a4cff0e306ad04_3378b819b5f8", c, 0, "ne0a4cff0e306ad04_57a2332d8bef").
+node[ast_ts]("ne0a4cff0e306ad04_57a2332d8bef", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_57a2332d8bef", 46).
+child[ast_ts]("ne0a4cff0e306ad04_57a2332d8bef", c, 0, "ne0a4cff0e306ad04_a76bb69b17f7").
+node[ast_ts]("ne0a4cff0e306ad04_a76bb69b17f7", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a76bb69b17f7", 46).
+attr[ast_ts]("ne0a4cff0e306ad04_a76bb69b17f7", text, "data").
+child[ast_ts]("ne0a4cff0e306ad04_46cf37715633", c, 7, "ne0a4cff0e306ad04_d62906ceae76").
+node[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", csharp, method_declaration, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", 49).
+last[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", 52).
+child[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", c, 0, "ne0a4cff0e306ad04_427410f23489").
+node[ast_ts]("ne0a4cff0e306ad04_427410f23489", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_427410f23489", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_427410f23489", text, "public").
+attr[ast_ts]("ne0a4cff0e306ad04_427410f23489", token, "public").
+child[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", c, 1, "ne0a4cff0e306ad04_0daea2f14c5c").
+node[ast_ts]("ne0a4cff0e306ad04_0daea2f14c5c", csharp, modifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0daea2f14c5c", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_0daea2f14c5c", text, "static").
+attr[ast_ts]("ne0a4cff0e306ad04_0daea2f14c5c", token, "static").
+child[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", returns, 0, "ne0a4cff0e306ad04_73549210d02b").
+node[ast_ts]("ne0a4cff0e306ad04_73549210d02b", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_73549210d02b", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_73549210d02b", text, "int").
+child[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", name, 0, "ne0a4cff0e306ad04_367fb5e4939e").
+node[ast_ts]("ne0a4cff0e306ad04_367fb5e4939e", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_367fb5e4939e", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_367fb5e4939e", text, "Receive").
+child[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", parameters, 0, "ne0a4cff0e306ad04_e4a9e366b0f2").
+node[ast_ts]("ne0a4cff0e306ad04_e4a9e366b0f2", csharp, parameter_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e4a9e366b0f2", 49).
+child[ast_ts]("ne0a4cff0e306ad04_e4a9e366b0f2", c, 0, "ne0a4cff0e306ad04_84ca17fcf07f").
+node[ast_ts]("ne0a4cff0e306ad04_84ca17fcf07f", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_84ca17fcf07f", 49).
+child[ast_ts]("ne0a4cff0e306ad04_84ca17fcf07f", type, 0, "ne0a4cff0e306ad04_1082a560cba0").
+node[ast_ts]("ne0a4cff0e306ad04_1082a560cba0", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_1082a560cba0", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_1082a560cba0", text, "NetworkStream").
+child[ast_ts]("ne0a4cff0e306ad04_84ca17fcf07f", name, 0, "ne0a4cff0e306ad04_2ef2918bb506").
+node[ast_ts]("ne0a4cff0e306ad04_2ef2918bb506", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_2ef2918bb506", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_2ef2918bb506", text, "stream").
+child[ast_ts]("ne0a4cff0e306ad04_e4a9e366b0f2", c, 1, "ne0a4cff0e306ad04_3d38c5407729").
+node[ast_ts]("ne0a4cff0e306ad04_3d38c5407729", csharp, parameter, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_3d38c5407729", 49).
+child[ast_ts]("ne0a4cff0e306ad04_3d38c5407729", type, 0, "ne0a4cff0e306ad04_b88af6f363ff").
+node[ast_ts]("ne0a4cff0e306ad04_b88af6f363ff", csharp, array_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_b88af6f363ff", 49).
+child[ast_ts]("ne0a4cff0e306ad04_b88af6f363ff", type, 0, "ne0a4cff0e306ad04_46425f39f5c5").
+node[ast_ts]("ne0a4cff0e306ad04_46425f39f5c5", csharp, predefined_type, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_46425f39f5c5", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_46425f39f5c5", text, "byte").
+child[ast_ts]("ne0a4cff0e306ad04_b88af6f363ff", rank, 0, "ne0a4cff0e306ad04_c36d8ab05b17").
+node[ast_ts]("ne0a4cff0e306ad04_c36d8ab05b17", csharp, array_rank_specifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_c36d8ab05b17", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_c36d8ab05b17", text, "[]").
+child[ast_ts]("ne0a4cff0e306ad04_3d38c5407729", name, 0, "ne0a4cff0e306ad04_3d37174f7f11").
+node[ast_ts]("ne0a4cff0e306ad04_3d37174f7f11", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_3d37174f7f11", 49).
+attr[ast_ts]("ne0a4cff0e306ad04_3d37174f7f11", text, "buffer").
+child[ast_ts]("ne0a4cff0e306ad04_d62906ceae76", body, 0, "ne0a4cff0e306ad04_a21988cb129e").
+node[ast_ts]("ne0a4cff0e306ad04_a21988cb129e", csharp, block, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_a21988cb129e", 50).
+last[ast_ts]("ne0a4cff0e306ad04_a21988cb129e", 52).
+child[ast_ts]("ne0a4cff0e306ad04_a21988cb129e", c, 0, "ne0a4cff0e306ad04_35ce76a59239").
+node[ast_ts]("ne0a4cff0e306ad04_35ce76a59239", csharp, return_statement, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_35ce76a59239", 51).
+child[ast_ts]("ne0a4cff0e306ad04_35ce76a59239", c, 0, "ne0a4cff0e306ad04_53611cd4d1cc").
+node[ast_ts]("ne0a4cff0e306ad04_53611cd4d1cc", csharp, invocation_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_53611cd4d1cc", 51).
+child[ast_ts]("ne0a4cff0e306ad04_53611cd4d1cc", function, 0, "ne0a4cff0e306ad04_f04388d0bcae").
+node[ast_ts]("ne0a4cff0e306ad04_f04388d0bcae", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_f04388d0bcae", 51).
+child[ast_ts]("ne0a4cff0e306ad04_f04388d0bcae", expression, 0, "ne0a4cff0e306ad04_e6b684ba134f").
+node[ast_ts]("ne0a4cff0e306ad04_e6b684ba134f", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_e6b684ba134f", 51).
+attr[ast_ts]("ne0a4cff0e306ad04_e6b684ba134f", text, "stream").
+child[ast_ts]("ne0a4cff0e306ad04_f04388d0bcae", name, 0, "ne0a4cff0e306ad04_af5b079e6bae").
+node[ast_ts]("ne0a4cff0e306ad04_af5b079e6bae", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_af5b079e6bae", 51).
+attr[ast_ts]("ne0a4cff0e306ad04_af5b079e6bae", text, "Read").
+child[ast_ts]("ne0a4cff0e306ad04_53611cd4d1cc", arguments, 0, "ne0a4cff0e306ad04_0d3df140fe1c").
+node[ast_ts]("ne0a4cff0e306ad04_0d3df140fe1c", csharp, argument_list, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0d3df140fe1c", 51).
+child[ast_ts]("ne0a4cff0e306ad04_0d3df140fe1c", c, 0, "ne0a4cff0e306ad04_31cb25e3290b").
+node[ast_ts]("ne0a4cff0e306ad04_31cb25e3290b", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_31cb25e3290b", 51).
+child[ast_ts]("ne0a4cff0e306ad04_31cb25e3290b", c, 0, "ne0a4cff0e306ad04_17402c7653ff").
+node[ast_ts]("ne0a4cff0e306ad04_17402c7653ff", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_17402c7653ff", 51).
+attr[ast_ts]("ne0a4cff0e306ad04_17402c7653ff", text, "buffer").
+child[ast_ts]("ne0a4cff0e306ad04_0d3df140fe1c", c, 1, "ne0a4cff0e306ad04_14604eef4896").
+node[ast_ts]("ne0a4cff0e306ad04_14604eef4896", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_14604eef4896", 51).
+child[ast_ts]("ne0a4cff0e306ad04_14604eef4896", c, 0, "ne0a4cff0e306ad04_51ea06ac4b3c").
+node[ast_ts]("ne0a4cff0e306ad04_51ea06ac4b3c", csharp, integer_literal, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_51ea06ac4b3c", 51).
+attr[ast_ts]("ne0a4cff0e306ad04_51ea06ac4b3c", text, "0").
+child[ast_ts]("ne0a4cff0e306ad04_0d3df140fe1c", c, 2, "ne0a4cff0e306ad04_dfe9f2ab4dbe").
+node[ast_ts]("ne0a4cff0e306ad04_dfe9f2ab4dbe", csharp, argument, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_dfe9f2ab4dbe", 51).
+child[ast_ts]("ne0a4cff0e306ad04_dfe9f2ab4dbe", c, 0, "ne0a4cff0e306ad04_517ef264b821").
+node[ast_ts]("ne0a4cff0e306ad04_517ef264b821", csharp, member_access_expression, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_517ef264b821", 51).
+child[ast_ts]("ne0a4cff0e306ad04_517ef264b821", expression, 0, "ne0a4cff0e306ad04_0ef219a2c21a").
+node[ast_ts]("ne0a4cff0e306ad04_0ef219a2c21a", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_0ef219a2c21a", 51).
+attr[ast_ts]("ne0a4cff0e306ad04_0ef219a2c21a", text, "buffer").
+child[ast_ts]("ne0a4cff0e306ad04_517ef264b821", name, 0, "ne0a4cff0e306ad04_92b9bd03b376").
+node[ast_ts]("ne0a4cff0e306ad04_92b9bd03b376", csharp, identifier, "StreamUtil.cs").
+line[ast_ts]("ne0a4cff0e306ad04_92b9bd03b376", 51).
+attr[ast_ts]("ne0a4cff0e306ad04_92b9bd03b376", text, "Length").
 file[ast_ts]("n0e94c928abe44fe7_root", "SysUtil.cs", csharp).
 node[ast_ts]("n0e94c928abe44fe7_root", csharp, compilation_unit, "SysUtil.cs").
 line[ast_ts]("n0e94c928abe44fe7_root", 1).

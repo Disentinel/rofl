@@ -1046,14 +1046,18 @@ what each argument is (a literal, `null`, an enum member, a parameter, a typed l
 `domains/cs/software/code/csharp/facts/bcl-surface.rofl`. `bcl-effects.rofl` resolves each call to the members it can
 mean (the receiver's type, its bases, extension methods; an overload whose parameter does not fit the argument's type is
 ruled out) and carries effects up from a few natives (`Interop.Sys.*`: the clock, environment, files, processes, DNS,
-randomness) and seeds (`CultureInfo.CurrentCulture`, `TimeZoneInfo.Local`), the table's rows standing for their bodies.
+randomness, and the bytes read and written on a file or a socket already open) and seeds (`CultureInfo.CurrentCulture`,
+`TimeZoneInfo.Local`), the table's rows standing for their bodies. A call of an abstract or virtual member may do what
+any override at or below the receiver's type does (`fs.Flush(true)` is `_strategy.Flush` of FileStream's strategies:
+disk_write); one on `this` is dispatched on the type the outer call was made on, so `FileStream.CopyTo` is FileStream's
+`Read`, not every stream's. An interface's member is not followed.
 An effect a body reaches only when an argument is `null` (`p ?? CultureInfo.CurrentCulture`) is said as `api_if_null`,
 and one reached only for an enum member (`new FileStream(p, m, FileAccess.Write)`) as `api_if_value`; @graph reads both
 against the call's arguments, so `int.Parse(s)` reads the host's culture and `int.Parse(s, CultureInfo.InvariantCulture)`
 does not. A property's effect is `api_read_effect` (`DateTime.Now`). Checked by `npm test` as `csharp_oracle`
-(`examples/csharp/oracle`, `oracle.rofl`): 22 pass, 2 unknown, 2 wrong of 26; the wrong two are a branch taken by a
-value the model does not follow (a format string's letters in `DateOnly.ToString("yyyy-MM-dd", ...)`, a generic
-`string.Join` overload for a LINQ result of no known type), both said as reading the host's culture.
+(`examples/csharp/oracle`, `oracle.rofl`): 30 pass, 3 unknown, 1 wrong of 34; the wrong one is a branch taken by a
+value the model does not follow (a format string's letters in `DateOnly.ToString("yyyy-MM-dd", ...)`), said as reading
+the host's culture.
 **PHP's standard library** is the library `@php` (`domains/cs/software/code/php/`), over `@graph`'s PHP and its effect
 table: `rofl ask 'effect_named[effect](Fn, E)' @php code.rofl`, where code.rofl is what `ts_tree DIR` wrote. What PHP
 8.6's functions and classes are, and what they do, is read from php-src at its release tag, not listed:
