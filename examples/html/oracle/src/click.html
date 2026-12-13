@@ -1,0 +1,19 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>What a page makes the browser do when its user acts</title></head>
+<body>
+<a id="follow" href="/r/follow/a.html">follow</a>
+<a id="fragment" href="#here">a fragment</a>
+<a id="pinged" href="/r/pinged/a.html" ping="/r/pinged/ping">with a ping</a>
+<a id="download" href="/r/download/a.txt" download>download</a>
+<a id="noref" href="">no reference</a>
+<span id="here">here</span>
+<form id="getform" action="/r/getform/a" method="get"><input name="q" value="x"><button id="getsubmit" type="submit">get</button></form>
+<form id="postform" action="/r/postform/a" method="post"><button id="postsubmit" type="submit">post</button></form>
+<form id="dialogform" method="dialog"><button id="dialogsubmit" type="submit">close</button></form>
+<form id="other" action="/r/other/a"><button id="formaction" type="submit" formaction="/r/formaction/a">elsewhere</button><button id="plainbutton" type="button">nothing</button></form>
+<map name="m"><area id="area" shape="rect" coords="0,0,50,50" href="/r/area/a.html" alt="area"></map>
+<img id="mapimg" usemap="#m" src="/r/mapimg/a.png" width="50" height="50" alt="">
+<div id="div">a div clicked</div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>What a page makes the browser fetch as it loads</title>
+<link id="css" rel="stylesheet" href="/r/css/a.css">
+<link id="preload" rel="preload" as="image" href="/r/preload/a.png">
+<link id="prefetch" rel="prefetch" href="/r/prefetch/a.txt">
+<link id="alternate" rel="alternate" type="application/rss+xml" href="/r/alternate/feed.xml">
+<link id="canonical" rel="canonical" href="/r/canonical/page.html">
+<link id="dnsprefetch" rel="dns-prefetch" href="//dns.example">
+<link id="cssdisabled" rel="stylesheet" href="/r/cssdisabled/a.css" media="not all">
+<script id="classic" src="/r/classic/a.js"></script>
+<script id="module" type="module" src="/r/module/a.js"></script>
+<script id="nomodule" nomodule src="/r/nomodule/a.js"></script>
+<script id="plain" type="text/plain" src="/r/plain/a.txt"></script>
+<script id="defer" defer src="/r/defer/a.js"></script>
+<base id="base" href="/">
+</head>
+<body>
+<img id="img" src="/r/img/a.png" alt="">
+<img id="srcset" srcset="/r/srcset/a.png 1x" alt="">
+<picture id="picture"><source id="source" srcset="/r/source/a.png"><img id="pictureimg" src="/r/pictureimg/a.png" alt=""></picture>
+<img id="nosrc" alt="none">
+<iframe id="iframe" src="/r/iframe/a.html"></iframe>
+<iframe id="srcdoc" srcdoc="<p>inline</p>"></iframe>
+<video id="poster" poster="/r/poster/a.png" preload="none"></video>
+<video id="video" src="/r/video/a.webm" preload="auto"></video>
+<audio id="audio" src="/r/audio/a.ogg" preload="auto"></audio>
+<object id="object" data="/r/object/a.png" type="image/png"></object>
+<embed id="embed" src="/r/embed/a.png" type="image/png">
+<input id="inputimage" type="image" src="/r/inputimage/a.png" alt="go">
+<input id="inputtext" type="text" value="/r/inputtext/a.png">
+<a id="link" href="/r/link/a.html">a link, not followed</a>
+<a id="ping" href="#here" ping="/r/ping/ping">a ping, not clicked</a>
+<form id="form" action="/r/form/a" method="get"><button id="button" type="submit">send</button></form>
+<div id="div" title="/r/div/a.png">nothing</div>
+<div style="height: 5000px"></div>
+<img id="lazy" loading="lazy" src="/r/lazy/a.png" alt="">
+<iframe id="lazyframe" loading="lazy" src="/r/lazyframe/a.html"></iframe>
+</body>
+</html>
