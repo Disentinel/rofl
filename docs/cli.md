@@ -1033,6 +1033,14 @@ has (varargs into its elements), a result into its call, a constructor's argumen
 written and read through `this`, an instance, the class or a bare name, a lambda run by the call of its interface. A place
 with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by `npm test` as `java_flow`
 (`examples/java/flow`, its `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 47, 0, 0 of 47).
+**Whether Python code runs**: `control.rofl` of `@python` (`domains/cs/software/code/python/control.rofl`), in the words of
+js-controlflow: `guarded[py](X)` a call or statement may not run when its def runs (an arm of if/elif/else, a case, a loop's body,
+a handler, the right of and/or, `?:`, a comprehension, a lambda, a step after one that may leave), `dead[py](X)` it never runs
+(after a return, raise, `sys.exit` or a call of a function that never returns; in a handler nothing reaches; in a def nothing
+runs), `never_returns[py](F)`, `f_raises[py](F, Class)`, `reached[py](F)` (runs on every run from a module's top or its
+`__main__` block), `unreached[py](F)` (private and named nowhere). Checked by `npm test` as `python_control`
+(`examples/python/control`, its `expected.rofl` written before the rules and checked by `python3 trace.py`;
+`cf_score(Right, Loose, Wrong, N)` 54, 0, 0 of 54, `fn_score` 24, 0, 0 of 24).
 **Where a value of C# goes**: `flows[csharp](X, Y)` of `@csharp` (`domains/cs/software/code/csharp/flow.rofl`), the value
 at X may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity
 the call has, by position or by name, a default where the call leaves one out, a `ref` or `out` parameter back into the
