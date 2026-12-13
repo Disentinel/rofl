@@ -285,7 +285,6 @@ impl Session {
         }
     }
 
-
     /// The world a volume holds, its facts, names and witnesses read from the file where they lie.
     pub fn open_volume(path: &str, budget: i64) -> Result<Session, String> {
         Session::open_volume_in(path, budget, None)
@@ -400,7 +399,6 @@ impl Session {
         }
         Ok(out)
     }
-
 
     /// The facts in, as base: how many were new, whether one is an ask, and the facts the world now holds otherwise
     /// than before: the new ones and those that were derived and are base now (their height is a base fact's).
@@ -537,7 +535,6 @@ impl Session {
         self.added(&ids, &rules, &called)
     }
 
-
     /// A TEXT SWAPPED FOR ANOTHER, BY DELTA (a file edited): the base facts `was` gives that `now` does not, out in one
     /// pass, then `now` in (mesh keeps a cut book whole, so its lines are facts like any). Returns the facts out and in; `Ok(Err(why))` where the engine works no delta out and the world, holding `now`,
     /// is left dirty to be evaluated whole.
@@ -553,12 +550,10 @@ impl Session {
         }
     }
 
-
     /// The facts of `lemmas` this world holds as given.
     pub fn lemma_ids(&self, lemmas: &[(Sym, Sym, Vec<Term>)]) -> Vec<FactId> {
         lemmas.iter().filter_map(|(rel, persp, args)| self.eval.store.get(*rel, *persp, args)).filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()).collect()
     }
-
 
     pub fn facts_of(&mut self, src: &str) -> Result<(Vec<FactId>, String, String), String> {
         let (mut ids, mut rules, mut absent, mut seen) = (Vec::new(), String::new(), String::new(), HashSet::new());
@@ -606,13 +601,6 @@ impl Session {
         let r = self.told(crate::journal::Verb::RetractSet, |s| s.retract_set_delta_unjournaled(ids));
         self.journal_gone(&before);
         r
-    }
-
-    /// `retract_set_delta` of the base facts `queries` name, each a ground literal. Refused whole, the world untouched,
-    /// when one names no fact or a derived one.
-    pub fn retract_queries_delta(&mut self, queries: &[&str]) -> Result<Result<crate::engine::AddDelta, String>, String> {
-        let ids = queries.iter().map(|q| self.base_fact(q)).collect::<Result<Vec<_>, _>>()?;
-        self.retract_set_delta(&ids)
     }
 
     /// THE RULES `text` NAMES TAKEN OUT, each written as in the program (a rule is a fact of the kernel's book: the
@@ -1023,7 +1011,6 @@ impl Session {
             space: self.eval.space,
         })
     }
-
 
     /// The boundary. Staged `@next` facts are installed here, and here is the
     /// only place a volume may be lifted (measurement 3).
@@ -1870,7 +1857,6 @@ impl Session {
         }
         Err(format!("{query}: a why mesh's rows cannot tell"))
     }
-
 
     /// THE EXPLAIN BRIDGE, and why it exists: `why` and `whynot` are host
     /// verbs, and a `.rofl` world cannot call one, so a property of their text

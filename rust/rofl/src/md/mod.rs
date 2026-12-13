@@ -644,11 +644,6 @@ fn tree_roots() -> Vec<PathBuf> {
     roots
 }
 
-/// One library alone: `libraries(&[name])`.
-pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
-    libraries(&[name.to_string()])
-}
-
 /// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
 /// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder, and `scan_root(NAME,
 /// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by

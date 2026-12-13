@@ -15,12 +15,6 @@ pub fn safety() -> &'static str {
     SAFETY_DENSE
 }
 
-#[cfg(not(feature = "breaks"))]
-#[inline(always)]
-pub fn hash() -> &'static str {
-    KERNEL_HASH
-}
-
 #[cfg(feature = "breaks")]
 mod text {
     include!("kernel_text.rs");

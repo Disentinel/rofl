@@ -60,21 +60,4 @@ pub(super) struct DsComp {
 pub(super) type AggKey = (Sym, u32, Box<[Term]>);
 
 impl DsState {
-    /// Whether the correlation `mk` of a data-stratified element may be read
-    /// now: it has been released.
-    pub(super) fn ds_gate(&self, h: &Heap, mk: &AggKey) -> Result<bool, Halt> {
-        if self.firing.is_some_and(|(r, at)| mk.0 == r && mk.1 < at) && self.layer.contains(mk) {
-            return Ok(false);
-        }
-        if !self.released.contains(mk) {
-            if self.done.contains(&(mk.0, mk.1)) {
-                return Err(Halt::Bug(format!(
-                    "a correlation of {} was met that the data walk never reached",
-                    h.name(mk.0)
-                )));
-            }
-            return Ok(false);
-        }
-        Ok(true)
-    }
 }
