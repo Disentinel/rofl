@@ -756,6 +756,7 @@ of its own and a manifest, `library.rofl`:
 | `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
 | `c` | `domains/cs/software/code/c/` | `graph`: what musl 1.2.6's C library does outside the program, read from its own sources down to the system calls (*C's standard library*, below) |
 | `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
+| `html` | `domains/cs/software/code/html/` | what an HTML page makes the browser do (a request, a navigation, a script run; as it loads, as an element comes into view, on a click), read from the WHATWG HTML standard's own algorithms (*HTML, whose runtime is the browser*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1187,6 +1188,23 @@ kotlin.random `Random(seed)` is XorWowRandom, a seeded generator (api_seed). Che
 (`examples/kotlin/oracle`, `oracle.rofl`): 25 pass, 18 unknown, 3 wrong of 46 (the table alone 16 / 23 / 7). WRONG:
 `thread { }` and `Uuid.random()` stay open (the Thread and the SecureRandom are held in an object's property the scan does
 not type), and `s.lowercase(Locale.getDefault())` misses the host's locale (@graph reads no call in that argument).
+
+**HTML, whose runtime is the browser**, is the library `@html` (`domains/cs/software/code/html/`): `rofl ask
+'effect_of[html](N, E, W)' @html page.rofl`, where page.rofl is what `ts_tree DIR` wrote of the .html files (ts_tree reads
+HTML and CSS with tree-sitter-html and tree-sitter-css); `element_key[html](N, K)` names the element as `file#id`. E is
+net_request, navigate, run_script (dns and net_connect where a step names them), W is `load` (the page loads or its tree
+changes), `view` (a lazy element comes into view) or `user` (a click: activation behavior). The runtime is the browser,
+and its program is the standard: `scanner/whatwg.py SOURCE` reads whatwg/html's `source` (commit 3ef9c3c, 2026-12-13)
+into `domains/cs/software/code/html/facts/whatwg-surface.rofl`, each `<div algorithm>` a block, the term its first paragraph defines the algorithm's
+name, each link in a step a call, each `data-x="attr-..."` an attribute a step reads, and `html-effects.rofl` walks the
+call graph down to what HTML imports from other standards (Fetch's fetch, ECMAScript's evaluation) and to navigate. A URL
+attribute is one a step parses as a URL; a step guarded by an attribute, an "Otherwise", a value section (`rel=stylesheet`)
+are read from the steps; `loading=lazy` moves load to view, a `#fragment` URL makes no request. Checked by `npm test` as
+`html_oracle` (`examples/html/oracle`: 53 elements of two pages, what Chromium did with each recorded first by
+`scanner/chromium.ts`): 42 right, 11 wrong. WRONG: a value's guard the standard says in prose (`script nomodule`, `type=text/plain`
+still said to run), a button's `formaction` over its form's `action`, `ping` (hyperlink auditing), `embed`, `object` and
+`input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
+web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
 
 ## JS code, through the Rust engine
 

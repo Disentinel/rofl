@@ -201,6 +201,9 @@ runs(pr_450, t_lang_10).
 -- of 5 272 functions stay open). m_lang_ready meets the owner's target of 10 (d_stdlib_targets)
 result(t_lang_10, m_lang_ready, 9, 10).
 learned(k_a_library_in_its_own_language_is_read_by_the_generic_graph, t_lang_10).
+-- a language whose runtime is the browser (owner 2026-12-13: «HTML/CSS это ведь тоже языки и у них есть свои эффекты.
+-- Просто их рантайм это браузеры»): HTML, the browser's program for it read from the WHATWG standard's own algorithms
+bet(t_lang_html, "HTML as a language of the stdlib: @html, what a page makes the browser do, derived from the WHATWG HTML standard's algorithms read as a call graph, an oracle of 53 elements recorded in Chromium").  aims_at(t_lang_html, stdlib).  forecast(t_lang_html, m_lang_ready, up).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
