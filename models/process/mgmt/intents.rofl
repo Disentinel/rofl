@@ -280,8 +280,8 @@ target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
 -- language, taken a cell at a time (models/process/analysis/matrix.rofl, next_cell)
 decided(d_analysis_matrix, vadim, 20261213, "split analysis past effects into features, a matrix by language, a measure by cell, raked gradually").
 settles(d_analysis_matrix, m_analysis_cells).
--- owner, 2026-12-13 13:13Z, card: no number to reach, the ratchet like the other measures (d_one_percent)
-improve(m_analysis_cells, up, 1).
+-- owner, 2026-12-13 13:13Z: the ratchet with no number to reach, but «не 1% в день, побольше, т.к. ячеек много»: 10% over the bar (89 -> ~9 cells a day, 252 in about 11 days)
+improve(m_analysis_cells, up, 10).
 bet(t_analysis_matrix, "the matrix of analysis features by language as a ROFL model, its measure and the next cell per feature").  aims_at(t_analysis_matrix, stdlib).  forecast(t_analysis_matrix, m_analysis_cells, up).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
