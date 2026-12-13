@@ -143,6 +143,7 @@ bet(t_lang_3, "the third language of the stdlib: @rust_std, std/core/alloc of Ru
 runs(pr_422, t_lang_3).
 -- the fourth: Java, #4 of GitHub Octoverse 2025 (TypeScript #1 rides on @js, Python #2, JavaScript #3), JDK 25 LTS
 bet(t_lang_4, "the fourth language of the stdlib: @java, the public classes of JDK 25 LTS read from its own sources by ROFL rules, effects derived from their bodies, an oracle of 23 methods").  aims_at(t_lang_4, stdlib).  forecast(t_lang_4, m_lang_ready, up).
+runs(pr_434, t_lang_4).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
