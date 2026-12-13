@@ -1,0 +1,161 @@
+-- written by domains/cs/software/repo/scanner/git_scan.py from the scan_intent of the world it was given;
+-- do not edit: run it again
+git_history(ada_repo, 186, 31, 2, 1, "Yagiz Nizipli", 49).
+git_history(bash_repo, 11, 1, 1, 1, "Chet Ramey", 100).
+git_history(brotli_repo, 158, 24, 2, 19, "Copybara-Service", 28).
+git_history(c_ares_repo, 168, 59, 3, 0, "Brad House", 33).
+git_history(coreutils_repo, 1188, 39, 2, 3, "Pádraig Brady", 47).
+git_history(cpython_repo, 5227, 846, 20, 2, "Serhiy Storchaka", 12).
+git_history(dotnet, 5798, 360, 16, 5, "Andy Ayers", 6).
+git_history(expat_repo, 1239, 59, 1, 44, "Sebastian Pipping", 82).
+git_history(freetype_repo, 273, 39, 2, 9, "Alexei Podtelezhnikov", 38).
+git_history(gcc_repo, 10238, 506, 28, 202, "Jakub Jelinek", 6).
+git_history(giflib_repo, 47, 2, 1, 1, "Eric S. Raymond", 96).
+git_history(glibc_repo, 1162, 149, 6, 30, "Adhemerval Zanella", 28).
+git_history(go_repo, 4474, 401, 14, 62, "Austin Clements", 8).
+git_history(hacl_repo, 46, 5, 2, 4, "Jonathan Protzenko", 43).
+git_history(harfbuzz_repo, 3072, 70, 1, 9, "Behdad Esfahbod", 87).
+git_history(icu_repo, 498, 51, 4, 17, "Mihai Nita", 26).
+git_history(jdk, 4618, 346, 35, 203, "Thomas Schatzl", 4).
+git_history(kotlin_repo, 16313, 263, 15, 52, "Dmitrii Gridin", 9).
+git_history(lcms2_repo, 157, 14, 1, 11, "Marti Maria", 83).
+git_history(lexbor_repo, 317, 24, 1, 3, "Alexander Borisov", 83).
+git_history(libffi_repo, 558, 36, 1, 24, "Anthony Green", 86).
+git_history(libpng_repo, 111, 18, 1, 2, "Cosmin Truta", 70).
+git_history(libunwind_repo, 448, 27, 1, 3, "Matt Turner", 72).
+git_history(libuv_repo, 228, 103, 8, 6, "Ben Noordhuis", 20).
+git_history(libxml2_repo, 112, 36, 2, 21, "Daniel Garcia Moreno", 44).
+git_history(linux_repo, 97268, 7474, 258, 384, "Linus Torvalds", 3).
+git_history(llhttp_repo, 46, 14, 1, 2, "Paolo Insogna", 52).
+git_history(llvm_repo, 51254, 3189, 98, 87, "Matt Arsenault", 4).
+git_history(musl_repo, 86, 17, 2, 1, "Rich Felker", 40).
+git_history(nghttp2_repo, 876, 7, 1, 7, "Tatsuhiro Tsujikawa", 99).
+git_history(ngtcp2_repo, 916, 9, 1, 8, "Tatsuhiro Tsujikawa", 99).
+git_history(node, 3933, 487, 11, 35, "Filip Skokan", 11).
+git_history(openssl_repo, 3369, 356, 11, 23, "Bob Beck", 10).
+git_history(pcre2_repo, 290, 40, 2, 1, "Nicholas Wilson", 48).
+git_history(php_repo, 7537, 236, 6, 44, "Ilia Alshanetsky", 11).
+git_history(rapidjson_repo, 1, 1, 1, 1, "Milo Yip", 100).
+git_history(readline_repo, 3, 1, 1, 1, "Chet Ramey", 100).
+git_history(roslyn, 4826, 130, 2, 45, "David Wengier", 39).
+git_history(rust_repo, 34400, 1492, 18, 1324, "Jonathan Brouwer", 15).
+git_history(simdjson_repo, 437, 59, 1, 2, "Daniel Lemire", 65).
+git_history(sqlite_repo, 2573, 6, 1, 6, "drh", 63).
+git_history(tsgo, 881, 69, 3, 0, "Jake Bailey", 29).
+git_history(tz, 235, 10, 1, 2, "Paul Eggert", 82).
+git_history(uvwasi_repo, 6, 3, 1, 1, "Volodymyr Shymanskyy", 67).
+git_history(v8_repo, 8576, 275, 14, 9, "Clemens Backes", 6).
+git_history(xz_repo, 229, 16, 1, 1, "Lasse Collin", 89).
+git_history(zlib_ng_repo, 748, 48, 3, 1, "Nathan Moinvaziri", 24).
+git_history(zlib_repo, 406, 63, 2, 1, "Mark Adler", 42).
+git_history(zstd_repo, 412, 68, 1, 16, "Yann Collet", 51).
+path_found(bash_repo, readline, "lib/readline").
+path_found(cpython_repo, bzip2, "Modules/_bz2module.c").
+path_found(cpython_repo, expat, "Modules/expat").
+path_found(cpython_repo, hacl, "Modules/_hacl").
+path_found(cpython_repo, libffi, "Modules/_ctypes").
+path_found(cpython_repo, openssl, "Modules/_ssl").
+path_found(cpython_repo, readline, "Modules/readline.c").
+path_found(cpython_repo, sqlite, "Lib/sqlite3").
+path_found(cpython_repo, xz, "Modules/_lzmamodule.c").
+path_found(cpython_repo, zlib, "Modules/zlibmodule.c").
+path_found(cpython_repo, zstd, "Modules/_zstd").
+path_found(dotnet, brotli, "src/native/external/brotli").
+path_found(dotnet, libunwind, "src/native/external/libunwind").
+path_found(dotnet, rapidjson, "src/native/external/rapidjson").
+path_found(dotnet, zlib_ng, "src/native/external/zlib-ng").
+path_found(dotnet, zstd, "src/native/external/zstd").
+path_found(go_repo, bzip2, "src/compress/bzip2").
+path_found(go_repo, zlib, "src/compress/zlib").
+path_found(go_repo, zstd, "src/internal/zstd").
+path_found(jdk, freetype, "src/java.desktop/share/native/libfreetype").
+path_found(jdk, giflib, "src/java.desktop/share/native/libsplashscreen/giflib").
+path_found(jdk, harfbuzz, "src/java.desktop/share/native/libharfbuzz").
+path_found(jdk, icu, "src/java.base/share/classes/jdk/internal/icu").
+path_found(jdk, lcms2, "src/java.desktop/share/native/liblcms").
+path_found(jdk, libjpeg, "src/java.desktop/share/native/libjavajpeg").
+path_found(jdk, libpng, "src/java.desktop/share/native/libsplashscreen/libpng").
+path_found(jdk, zlib, "src/java.base/share/native/libzip/zlib").
+path_found(node, ada_url, "deps/ada").
+path_found(node, brotli, "deps/brotli").
+path_found(node, c_ares, "deps/cares").
+path_found(node, icu, "tools/icu").
+path_found(node, libffi, "deps/libffi").
+path_found(node, llhttp, "deps/llhttp").
+path_found(node, nghttp2, "deps/nghttp2").
+path_found(node, ngtcp2, "deps/ngtcp2").
+path_found(node, openssl, "deps/ncrypto").
+path_found(node, readline, "lib/readline").
+path_found(node, simdjson, "deps/simdjson").
+path_found(node, sqlite, "deps/sqlite").
+path_found(node, uvwasi, "deps/uvwasi").
+path_found(node, zlib, "lib/zlib").
+path_found(node, zstd, "deps/zstd").
+path_found(php_repo, bzip2, "ext/bz2").
+path_found(php_repo, icu, "ext/intl").
+path_found(php_repo, lexbor, "ext/lexbor").
+path_found(php_repo, libffi, "ext/ffi").
+path_found(php_repo, libxml2, "ext/libxml").
+path_found(php_repo, openssl, "ext/openssl").
+path_found(php_repo, pcre2, "ext/pcre/pcre2lib").
+path_found(php_repo, readline, "ext/readline").
+path_found(php_repo, sqlite, "ext/sqlite3").
+path_found(php_repo, zlib, "ext/zlib").
+scanned(history, ada_repo).
+scanned(history, bash_repo).
+scanned(history, brotli_repo).
+scanned(history, bzip2_repo).
+scanned(history, c_ares_repo).
+scanned(history, coreutils_repo).
+scanned(history, cpython_repo).
+scanned(history, dotnet).
+scanned(history, expat_repo).
+scanned(history, freetype_repo).
+scanned(history, gcc_repo).
+scanned(history, giflib_repo).
+scanned(history, glibc_repo).
+scanned(history, go_repo).
+scanned(history, hacl_repo).
+scanned(history, harfbuzz_repo).
+scanned(history, icu_repo).
+scanned(history, jdk).
+scanned(history, kotlin_repo).
+scanned(history, lcms2_repo).
+scanned(history, lexbor_repo).
+scanned(history, libffi_repo).
+scanned(history, libpng_repo).
+scanned(history, libunwind_repo).
+scanned(history, libuv_repo).
+scanned(history, libxml2_repo).
+scanned(history, linux_repo).
+scanned(history, llhttp_repo).
+scanned(history, llvm_repo).
+scanned(history, musl_repo).
+scanned(history, nghttp2_repo).
+scanned(history, ngtcp2_repo).
+scanned(history, node).
+scanned(history, openssl_repo).
+scanned(history, pcre2_repo).
+scanned(history, php_repo).
+scanned(history, rapidjson_repo).
+scanned(history, readline_repo).
+scanned(history, roslyn).
+scanned(history, rust_repo).
+scanned(history, simdjson_repo).
+scanned(history, sqlite_repo).
+scanned(history, tsgo).
+scanned(history, tz).
+scanned(history, uvwasi_repo).
+scanned(history, v8_repo).
+scanned(history, xz_repo).
+scanned(history, zlib_ng_repo).
+scanned(history, zlib_repo).
+scanned(history, zstd_repo).
+scanned(paths, bash_repo).
+scanned(paths, cpython_repo).
+scanned(paths, dotnet).
+scanned(paths, go_repo).
+scanned(paths, jdk).
+scanned(paths, node).
+scanned(paths, php_repo).
+scanned(paths, v8_repo).

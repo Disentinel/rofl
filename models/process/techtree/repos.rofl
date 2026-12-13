@@ -1,0 +1,97 @@
+-- models/process/techtree/repos.rofl — WHERE EACH PIECE IS DEVELOPED, and the C libraries a runtime may carry inside.
+--
+--   maintained_in(X, R)   piece X is developed in repository R
+--   repo_src(R, Url)      R's git URL (the URL is its own source)
+--   lib_token(X, Tok)     a directory or file a runtime's tree names X by (deps/zlib, ext/pcre/pcre2lib, Modules/_ssl.c)
+-- A library with no repository here is said so by gap/2 of nebraska.rofl; what is written here is what the scanner
+-- cannot find by itself (which name a library goes by, where it lives).
+edb(maintained_in). edb(repo_src). edb(lib_token).
+
+repo_src(tz, "https://github.com/eggert/tz"). repo_src(musl_repo, "https://github.com/ifduyue/musl"). -- a mirror: git.musl-libc.org is not reached from here; it keeps who pushed
+repo_src(glibc_repo, "https://sourceware.org/git/glibc.git"). repo_src(bash_repo, "https://git.savannah.gnu.org/git/bash.git").
+repo_src(coreutils_repo, "https://git.savannah.gnu.org/git/coreutils.git"). repo_src(libuv_repo, "https://github.com/libuv/libuv").
+repo_src(cpython_repo, "https://github.com/python/cpython"). repo_src(node, "https://github.com/nodejs/node").
+repo_src(v8_repo, "https://chromium.googlesource.com/v8/v8"). repo_src(go_repo, "https://go.googlesource.com/go").
+repo_src(rust_repo, "https://github.com/rust-lang/rust"). repo_src(kotlin_repo, "https://github.com/JetBrains/kotlin").
+repo_src(tsgo, "https://github.com/microsoft/typescript-go"). repo_src(dotnet, "https://github.com/dotnet/runtime").
+repo_src(roslyn, "https://github.com/dotnet/roslyn"). repo_src(php_repo, "https://github.com/php/php-src").
+repo_src(jdk, "https://github.com/openjdk/jdk"). repo_src(gcc_repo, "https://github.com/gcc-mirror/gcc").
+repo_src(llvm_repo, "https://github.com/llvm/llvm-project"). repo_src(linux_repo, "https://github.com/torvalds/linux").
+
+maintained_in(tzdata, tz). maintained_in(musl, musl_repo). maintained_in(glibc, glibc_repo).
+maintained_in(bash_sh, bash_repo). maintained_in(coreutils, coreutils_repo). maintained_in(libuv, libuv_repo).
+maintained_in(cpython, cpython_repo). maintained_in(nodejs, node). maintained_in(v8, v8_repo).
+maintained_in(gc, go_repo). maintained_in(go_runtime, go_repo). maintained_in(rustc, rust_repo).
+maintained_in(rust_std, rust_repo). maintained_in(kotlinc, kotlin_repo). maintained_in(kotlin_stdlib, kotlin_repo).
+maintained_in(tsc, tsgo). maintained_in(coreclr, dotnet). maintained_in(dotnet_bcl, dotnet).
+maintained_in(system_native, dotnet). maintained_in(csc, roslyn). maintained_in(php_src, php_repo).
+maintained_in(hotspot, jdk). maintained_in(jdk_classlib, jdk). maintained_in(jdk_native, jdk). maintained_in(javac, jdk).
+maintained_in(gcc, gcc_repo). maintained_in(libstdcxx, gcc_repo). maintained_in(llvm, llvm_repo).
+maintained_in(clang, llvm_repo). maintained_in(linux, linux_repo).
+
+-- THE C LIBRARIES A RUNTIME MAY CARRY OR WRAP: by the names its tree gives them, and where each is developed
+tech(zlib, library, "zlib"). lib_token(zlib, "zlib"). lib_token(zlib, "zlibmodule.c"). maintained_in(zlib, zlib_repo).
+repo_src(zlib_repo, "https://github.com/madler/zlib").
+tech(zlib_ng, library, "zlib-ng"). lib_token(zlib_ng, "zlib-ng"). maintained_in(zlib_ng, zlib_ng_repo).
+repo_src(zlib_ng_repo, "https://github.com/zlib-ng/zlib-ng").
+tech(expat, library, "Expat"). lib_token(expat, "expat"). maintained_in(expat, expat_repo).
+repo_src(expat_repo, "https://github.com/libexpat/libexpat").
+tech(sqlite, library, "SQLite"). lib_token(sqlite, "sqlite"). lib_token(sqlite, "sqlite3"). lib_token(sqlite, "_sqlite").
+lib_token(sqlite, "pdo_sqlite"). maintained_in(sqlite, sqlite_repo). repo_src(sqlite_repo, "https://github.com/sqlite/sqlite").
+tech(libffi, library, "libffi"). lib_token(libffi, "libffi"). lib_token(libffi, "_ctypes"). lib_token(libffi, "ext/ffi").
+maintained_in(libffi, libffi_repo). repo_src(libffi_repo, "https://github.com/libffi/libffi").
+tech(pcre2, library, "PCRE2"). lib_token(pcre2, "pcre2lib"). lib_token(pcre2, "pcre2"). maintained_in(pcre2, pcre2_repo).
+repo_src(pcre2_repo, "https://github.com/PCRE2Project/pcre2").
+tech(openssl, library, "OpenSSL"). lib_token(openssl, "openssl"). lib_token(openssl, "_ssl"). lib_token(openssl, "ncrypto").
+maintained_in(openssl, openssl_repo). repo_src(openssl_repo, "https://github.com/openssl/openssl").
+tech(icu, library, "ICU"). lib_token(icu, "icu"). lib_token(icu, "icu-small"). lib_token(icu, "ext/intl").
+maintained_in(icu, icu_repo). repo_src(icu_repo, "https://github.com/unicode-org/icu").
+tech(readline, library, "GNU Readline"). lib_token(readline, "readline"). lib_token(readline, "readline.c").
+maintained_in(readline, readline_repo). repo_src(readline_repo, "https://git.savannah.gnu.org/git/readline.git").
+tech(libxml2, library, "libxml2"). lib_token(libxml2, "libxml"). lib_token(libxml2, "libxml2").
+maintained_in(libxml2, libxml2_repo). repo_src(libxml2_repo, "https://gitlab.gnome.org/GNOME/libxml2.git").
+tech(bzip2, library, "bzip2"). lib_token(bzip2, "bz2"). lib_token(bzip2, "bzip2"). lib_token(bzip2, "_bz2module.c").
+maintained_in(bzip2, bzip2_repo). repo_src(bzip2_repo, "https://gitlab.com/bzip2/bzip2.git").
+tech(xz, library, "XZ Utils (liblzma)"). lib_token(xz, "liblzma"). lib_token(xz, "_lzmamodule.c"). lib_token(xz, "xz").
+maintained_in(xz, xz_repo). repo_src(xz_repo, "https://github.com/tukaani-project/xz").
+tech(zstd, library, "Zstandard"). lib_token(zstd, "zstd"). lib_token(zstd, "_zstd"). maintained_in(zstd, zstd_repo).
+repo_src(zstd_repo, "https://github.com/facebook/zstd").
+tech(brotli, library, "Brotli"). lib_token(brotli, "brotli"). maintained_in(brotli, brotli_repo).
+repo_src(brotli_repo, "https://github.com/google/brotli").
+tech(nghttp2, library, "nghttp2"). lib_token(nghttp2, "nghttp2"). maintained_in(nghttp2, nghttp2_repo).
+repo_src(nghttp2_repo, "https://github.com/nghttp2/nghttp2").
+tech(ngtcp2, library, "ngtcp2"). lib_token(ngtcp2, "ngtcp2"). maintained_in(ngtcp2, ngtcp2_repo).
+repo_src(ngtcp2_repo, "https://github.com/ngtcp2/ngtcp2").
+tech(c_ares, library, "c-ares"). lib_token(c_ares, "cares"). lib_token(c_ares, "c-ares"). maintained_in(c_ares, c_ares_repo).
+repo_src(c_ares_repo, "https://github.com/c-ares/c-ares").
+tech(llhttp, library, "llhttp"). lib_token(llhttp, "llhttp"). maintained_in(llhttp, llhttp_repo).
+repo_src(llhttp_repo, "https://github.com/nodejs/llhttp").
+tech(simdjson, library, "simdjson"). lib_token(simdjson, "simdjson"). maintained_in(simdjson, simdjson_repo).
+repo_src(simdjson_repo, "https://github.com/simdjson/simdjson").
+tech(ada_url, library, "Ada (URL parser)"). lib_token(ada_url, "ada"). maintained_in(ada_url, ada_repo).
+repo_src(ada_repo, "https://github.com/ada-url/ada").
+tech(libunwind, library, "libunwind"). lib_token(libunwind, "libunwind"). maintained_in(libunwind, libunwind_repo).
+repo_src(libunwind_repo, "https://github.com/libunwind/libunwind").
+tech(rapidjson, library, "RapidJSON"). lib_token(rapidjson, "rapidjson"). maintained_in(rapidjson, rapidjson_repo).
+repo_src(rapidjson_repo, "https://github.com/Tencent/rapidjson").
+tech(freetype, library, "FreeType"). lib_token(freetype, "libfreetype"). lib_token(freetype, "freetype").
+maintained_in(freetype, freetype_repo). repo_src(freetype_repo, "https://gitlab.freedesktop.org/freetype/freetype.git").
+tech(harfbuzz, library, "HarfBuzz"). lib_token(harfbuzz, "libharfbuzz"). lib_token(harfbuzz, "harfbuzz").
+maintained_in(harfbuzz, harfbuzz_repo). repo_src(harfbuzz_repo, "https://github.com/harfbuzz/harfbuzz").
+tech(libpng, library, "libpng"). lib_token(libpng, "libpng"). maintained_in(libpng, libpng_repo).
+repo_src(libpng_repo, "https://github.com/pnggroup/libpng").
+tech(giflib, library, "GIFLIB"). lib_token(giflib, "giflib"). maintained_in(giflib, giflib_repo).
+repo_src(giflib_repo, "https://git.code.sf.net/p/giflib/code").
+tech(lcms2, library, "Little CMS"). lib_token(lcms2, "liblcms"). lib_token(lcms2, "lcms2"). maintained_in(lcms2, lcms2_repo).
+repo_src(lcms2_repo, "https://github.com/mm2/Little-CMS").
+tech(hacl, library, "HACL*"). lib_token(hacl, "_hacl"). maintained_in(hacl, hacl_repo).
+repo_src(hacl_repo, "https://github.com/hacl-star/hacl-star").
+tech(lexbor, library, "Lexbor"). lib_token(lexbor, "lexbor"). maintained_in(lexbor, lexbor_repo).
+repo_src(lexbor_repo, "https://github.com/lexbor/lexbor").
+tech(uvwasi, library, "uvwasi"). lib_token(uvwasi, "uvwasi"). maintained_in(uvwasi, uvwasi_repo).
+repo_src(uvwasi_repo, "https://github.com/nodejs/uvwasi").
+tech(oniguruma, library, "Oniguruma"). lib_token(oniguruma, "oniguruma"). lib_token(oniguruma, "onig").
+maintained_in(oniguruma, oniguruma_repo). repo_src(oniguruma_repo, "https://github.com/kkos/oniguruma").
+-- named here, developed where no repository is written: the program says so (gap)
+tech(mpdecimal, library, "mpdecimal"). lib_token(mpdecimal, "libmpdec").
+tech(libjpeg, library, "IJG libjpeg"). lib_token(libjpeg, "libjavajpeg").

@@ -1,0 +1,5 @@
+-- REPOSITORIES, AS A PROGRAM ASKS ABOUT THEM: what a model wants scanned from a git repository and what the scanner
+-- (domains/cs/software/repo/scanner/git_scan.py) found. A model says want_scan(Kind, Id, Url); scan.rofl leaves out
+-- what is already scanned, and what is left, scan_intent(Kind, Id, Url), is the scanner's whole work list.
+library(repo, "1.0.0").
+needs_engine(repo, "1.8.1").

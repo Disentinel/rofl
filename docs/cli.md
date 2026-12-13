@@ -757,6 +757,7 @@ of its own and a manifest, `library.rofl`:
 | `c` | `domains/cs/software/code/c/` | `graph`: what musl 1.2.6's C library does outside the program, read from its own sources down to the system calls (*C's standard library*, below) |
 | `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
 | `html` | `domains/cs/software/code/html/` | what an HTML page makes the browser do (a request, a navigation, a script run; as it loads, as an element comes into view, on a click), read from the WHATWG HTML standard's own algorithms (*HTML, whose runtime is the browser*, below) |
+| `repo` | `domains/cs/software/repo/` | what a model wants from git repositories and what came back: the model writes `want_scan(history\|paths, Id, Url)` for what it is missing, `scan_intent` is what is not yet scanned, and `python3 domains/cs/software/repo/scanner/git_scan.py --out F FILES...` scans only that (a window of history: commits, authors, how few write half, who pushes; names in a tree) and asks again until nothing is wanted; first client models/process/techtree (who keeps alone a piece many runtimes rest on) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |

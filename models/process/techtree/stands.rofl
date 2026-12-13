@@ -1,4 +1,4 @@
--- examples/techtree/stands.rofl — WHAT A LANGUAGE STANDS ON, and what that says to ROFL's own standard-library models.
+-- models/process/techtree/stands.rofl — WHAT A LANGUAGE STANDS ON, and what that says to ROFL's own standard-library models.
 --
 --   on(A, B, How)            today (a row with no end): A stands on B, How is the relation
 --   rests_on(L, X)           language L reaches X by any chain of them

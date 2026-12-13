@@ -20,7 +20,7 @@ Rows the sources do not settle say so in `unsure/3` (the pre-1.0 javac in C, the
 
 ## The questions (`stands.rofl`)
 
-    rofl ask 'weight(X, N)'           boot.rofl examples/techtree/*.rofl   # how many of the 12 modelled languages rest on X
+    rofl ask 'weight(X, N)'           boot.rofl models/process/techtree/*.rofl   # how many of the 12 modelled languages rest on X
     rofl ask 'not_on_c(L)'            ...   # Go: the only one that reaches C only through the kernel
     rofl ask 'bootstrap(I, L, P, Y)'  ...   # javac C->Java 1995, rustc OCaml->Rust 2011, GCC's C++ C->C++ 2013,
                                             # Go C->Go 2015, csc C++->C# 2015, kotlinc Java->Kotlin ~2013
@@ -38,12 +38,21 @@ libc, @csharp at the `System.Native` shim, @java at the JDK's native methods. Wa
 - @c and @go stop at the same edge, the Linux system calls, with nothing modelled below: one table of it could serve
   both (`shares_edge`).
 
-## The person in Nebraska (`nebraska.rofl`, xkcd 2347)
+## The person in Nebraska (`nebraska.rofl`, xkcd 2347), and how its facts come
 
-One year of each piece's repository (`repo_stat`: commits, authors, how few authors wrote half of them, who pushed
-them) and which piece each repository keeps. `nebraska(X, Who, W)`: most of the modelled languages rest on X, nobody can
-swap X for another, and one person writes half of its commits or pushes all of them.
+The program says what it is missing and @repo's scanner (domains/cs/software/repo) brings only that:
 
-    rofl ask 'nebraska(X, Who, W)'    # tzdata, Paul Eggert (82% of 235 commits), all 12
-    rofl ask 'thin(X, Who, W)'        # and musl (Rich Felker pushes every commit; glibc replaces it), Bash (Chet Ramey; only Shell rests on it)
-    rofl whynot 'nebraska(musl, W, N)'
+    python3 domains/cs/software/repo/scanner/git_scan.py --out models/process/techtree/scanned.rofl \
+      boot.rofl models/process/techtree/{techtree,stands,repos,nebraska}.rofl domains/cs/software/repo/scan.rofl
+
+1. `want_scan(paths, R, U)`: the tree of every piece that runs a language; a C library a runtime carries or wraps is
+   found by the names `repos.rofl` gives it (`lib_token`) and becomes `embeds(I, X)`, a new edge of the tree;
+2. `want_scan(history, R, U)`: one year of every repository some modelled language now rests on, the libraries just
+   found among them; the scanner runs until `scan_intent` is empty (three rounds);
+3. `gap(X, Why)`: what no scanner gives (a library no repository is written for, pushers a web merge hides) and
+   `own_implementation`, a name a tree uses for its own code (Go's compress/zlib), read once by hand.
+
+    rofl ask 'nebraska(X, Who, W)'      # tzdata, Paul Eggert: all 12 languages, nothing replaces it
+    rofl ask 'person_runtimes(Who, N)'  # Mark Adler (zlib) under 4 runtimes; libffi, readline, zstd, SQLite under 3
+    rofl ask 'dormant(X)'               # bzip2: no commit in the year
+    rofl ask 'gap(X, Why)'

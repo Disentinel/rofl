@@ -1,0 +1,20 @@
+-- scan.rofl — WHAT A PROGRAM WANTS FROM A GIT REPOSITORY, AND WHAT THE SCANNER BROUGHT. The program writes what it is
+-- missing; the scanner (scanner/git_scan.py) does only that, writes its facts and asks again, until nothing is wanted.
+--
+-- A program says:
+--   want_scan(history, Id, Url)        one window of Id's history: who writes and who pushes its commits
+--   want_scan(paths, Id, Url)          which of the names asked (scan_token) Id's tree holds, as a directory or a file
+--   scan_token(Key, Tok)               a name to look for in a tree, and what the program calls it
+--   scan_window(From, To)              the window of history (dates, YYYY-MM-DD)
+-- The scanner writes:
+--   git_history(Id, Commits, Authors, Half, Pushers, Top, TopPct)   commits in the window, their authors (bots and merge
+--        robots left out), how few authors wrote half of the commits, who pushed them (0 where a web merge pushes:
+--        unknown), the top author and the share of commits that are theirs
+--   path_found(Id, Key, Path)          the shortest path of Id's tree that names Key by one of its tokens: a token is a
+--                                      directory or file name anywhere, or, written with a slash, a path from the root
+--   scanned(Kind, Id)                  the scan was made, whatever it found
+-- What is left:
+--   scan_intent(Kind, Id, Url)         wanted and not scanned: the scanner's work list
+edb(git_history). edb(path_found). edb(scanned).
+
+scan_intent(K, I, U) :- want_scan(K, I, U), not scanned(K, I).

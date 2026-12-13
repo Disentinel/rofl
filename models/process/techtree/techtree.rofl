@@ -1,4 +1,4 @@
--- examples/techtree/techtree.rofl — WHAT STANDS ON WHAT: the languages ROFL's standard-library models read, the
+-- models/process/techtree/techtree.rofl — WHAT STANDS ON WHAT: the languages ROFL's standard-library models read, the
 -- programs that make each language run, and what those programs are written in, linked with and run on, by year.
 -- Every row names its source (src/2). A year is the first public release the source gives; 9999 is "to this day".
 -- Where the sources are second-hand the row says so (unsure/3) instead of being left out or made firmer than it is.
