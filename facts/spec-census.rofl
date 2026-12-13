@@ -870,6 +870,7 @@ check[checks]("facts/goldens.rofl", "agg_widen_ticks", world).
 check[checks]("facts/goldens.rofl", "agg_widen_wfs", world).
 check[checks]("facts/goldens.rofl", "agg_widen_why", world).
 check[checks]("facts/goldens.rofl", "agg_widen_witness", world).
+check[checks]("facts/goldens.rofl", "analysis_matrix", world).
 check[checks]("facts/goldens.rofl", "args_are_terms", world).
 check[checks]("facts/goldens.rofl", "asks", world).
 check[checks]("facts/goldens.rofl", "asks_asked_cells", world).
@@ -1030,6 +1031,7 @@ check[checks]("facts/goldens.rofl", "not_as_a_name", world).
 check[checks]("facts/goldens.rofl", "nuget_derive", world).
 check[checks]("facts/goldens.rofl", "operators", world).
 check[checks]("facts/goldens.rofl", "oxc_roles", world).
+check[checks]("facts/goldens.rofl", "packagist_derive", world).
 check[checks]("facts/goldens.rofl", "parity_matrix", world).
 check[checks]("facts/goldens.rofl", "parity_polyglot", world).
 check[checks]("facts/goldens.rofl", "parity_rs_calls", world).

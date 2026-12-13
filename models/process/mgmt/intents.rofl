@@ -143,6 +143,11 @@ runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 -- 100 projects in about 7.5 minutes under 8 GB; a second ecosystem costs a lockfile reader and the language's model, no rows
 result(t_pkg_kb_pypi, m_pkg_kb, 100, 200).
 learned(f_a_pypi_project_says_its_effects_from_its_own_wheel, t_pkg_kb_pypi).
+-- #452 (2ced85f): crates.io's top 100 joins npm's and PyPI's: effects derived by @rust with @rust_std from each crate's
+-- own source, OSV read (121 advisories, none on a latest version); 8 931 of 16 991 members closed, libc, windows-sys and
+-- linux-raw-sys walled, 100 crates in about 6 minutes under 2.4 GB; @rust's holes found on the way closed (use a::a, dir/mod.rs, cfg_if!)
+result(t_pkg_kb_crates, m_pkg_kb, 200, 300).
+learned(f_a_crate_says_its_effects_from_its_own_source, t_pkg_kb_crates).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
 
@@ -154,6 +159,8 @@ runs(pr_442, t_pkg_kb_pypi).
 -- the third: crates.io's 100 crates of the most recent downloads, the same design over @rust with @rust_std
 bet(t_pkg_kb_crates, "crates.io top 100: effects derived by @rust with @rust_std from each crate's own .crate + OSV, books per crate and version in Disentinel/rofl-packages, packages(crates, Cargo.lock, NODE)").  aims_at(t_pkg_kb_crates, stdlib).  forecast(t_pkg_kb_crates, m_pkg_kb, up).
 runs(pr_452, t_pkg_kb_crates).
+-- the fourth ecosystem: Packagist's 100 most downloaded packages over @php
+bet(t_pkg_kb_packagist, "Packagist top 100: effects derived by @php from the PHP each package's composer.json autoloads + OSV, books per package and version in Disentinel/rofl-packages, packages(packagist, composer.lock, NODE)").  aims_at(t_pkg_kb_packagist, stdlib).  forecast(t_pkg_kb_packagist, m_pkg_kb, up).
 -- the fifth ecosystem (crates.io and Packagist in their own threads): NuGet's 100 most downloaded packages over @csharp
 bet(t_pkg_kb_nuget, "NuGet top 100: effects derived by @csharp from each package's source at the commit its nuspec names + OSV, books per package and version in Disentinel/rofl-packages, packages(nuget, packages.lock.json, NODE)").  aims_at(t_pkg_kb_nuget, stdlib).  forecast(t_pkg_kb_nuget, m_pkg_kb, up).
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
@@ -198,6 +205,11 @@ learned(k_a_runtime_in_its_own_language_is_read_down_to_its_syscalls, t_lang_8).
 -- the tenth: Kotlin, #15 of the Stack Overflow Developer Survey 2025 (10.8%; past HTML/CSS, SQL, Bash/Shell and PowerShell, which are no general languages with a library of their own, it is the first not yet in), kotlin-stdlib 2.5.0 over the JDK
 bet(t_lang_10, "the tenth language of the stdlib: @kotlin, kotlin-stdlib 2.5 read from its own sources by @graph and ROFL rules over the JDK of @java, effects derived through its call graph, an oracle of 46 functions").  aims_at(t_lang_10, stdlib).  forecast(t_lang_10, m_lang_ready, up).
 runs(pr_450, t_lang_10).
+-- #450 (034931b4): @kotlin is the tenth language (Stack Overflow 2025 #15, the first general one not yet in): kotlin-stdlib
+-- 2.5.0's sources read by @graph over @java, derived to a fixpoint; oracle 25/18/3 of 46, the weakest of the ten (1 373
+-- of 5 272 functions stay open). m_lang_ready meets the owner's target of 10 (d_stdlib_targets)
+result(t_lang_10, m_lang_ready, 9, 10).
+learned(k_a_library_in_its_own_language_is_read_by_the_generic_graph, t_lang_10).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
@@ -247,10 +259,13 @@ observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
 observed(m_pkg_kb, 200, 20261213, "npm top 100 and PyPI top 100 (30 days to 2026-12-01): PyPI's effects derived by @python from each project's wheel, OSV read (813 advisories, none on a latest version); 78 347 of 207 434 members closed").
 observed(m_pkg_kb, 300, 20261213, "npm, PyPI and crates.io top 100 (crates.io: 90 days to 2026-12-13): effects derived by @rust with @rust_std from each crate's own source, OSV read (121 advisories, none on a latest version); 8 931 of 16 991 members closed, libc, windows-sys, linux-raw-sys walled").
-observed(m_pkg_kb, 400, 20261213, "npm, PyPI, crates.io and NuGet top 100 (NuGet: total downloads to 2026-12-13, less .NET's own and packages with no assembly): NuGet's effects derived by @csharp from each package's source at its nuspec's commit, OSV read (50 advisories, none on a latest version); 91 of 100 with source, 15 052 of 40 193 members closed").
+observed(m_pkg_kb, 400, 20261213, "npm, PyPI, crates.io and Packagist top 100 (Packagist: popular.json, 30 days to 2026-12-13): effects derived by @php from each package's dist, OSV read (146 advisories, none on a latest version); 45 293 of 68 570 members closed").
+observed(m_pkg_kb, 500, 20261213, "npm, PyPI, crates.io, Packagist and NuGet top 100 (NuGet: total downloads to 2026-12-13, less .NET's own and packages with no assembly): NuGet's effects derived by @csharp from each package's source at its nuspec's commit, OSV read (50 advisories, none on a latest version); 91 of 100 with source, 15 052 of 40 193 members closed").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
+measure(m_analysis_cells, stdlib, "cells of models/process/analysis/matrix.rofl (a feature of analysis in a language: imports, calls, effects, stdlib, types, guards, value flow, summaries, taint, control flow, errors, concurrency) that a world of npm test proves, of 12 x 21").
+observed(m_analysis_cells, 88, 20261213, "88 done, 54 partial of 252: imports, calls and effects in all 21; stdlib 10; types 5; guards 5; value flow and control flow in @js and @rust only; summaries @js; taint, errors, concurrency none").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
@@ -258,6 +273,11 @@ bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on 
 decided(d_stdlib_targets, vadim, 20261211, "10 languages, the top 100 packages of each").
 target(m_lang_ready, at_least, 10).   settles(d_stdlib_targets, m_lang_ready).
 target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
+-- owner, 2026-12-13 10:52: past effects (taint, control flow, ...) a matrix by language, a measure of one feature x one
+-- language, taken a cell at a time (models/process/analysis/matrix.rofl, next_cell)
+decided(d_analysis_matrix, vadim, 20261213, "split analysis past effects into features, a matrix by language, a measure by cell, raked gradually").
+settles(d_analysis_matrix, m_analysis_cells).
+bet(t_analysis_matrix, "the matrix of analysis features by language as a ROFL model, its measure and the next cell per feature").  aims_at(t_analysis_matrix, stdlib).  forecast(t_analysis_matrix, m_analysis_cells, up).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
