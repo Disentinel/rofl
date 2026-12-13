@@ -680,3 +680,5 @@ api_none(php, "PHPUnit/Framework.Assert", "assertTrue").  api_none(php, "PHPStan
 api_none(php, "PHPStan/Type", "IntegerType").  api_none(php, "PHPStan/Type", "ArrayType").  api_none(php, "Exception", "getLine").
 api_none(php, "Exception", "getFile").  api_none(php, "DateTimeImmutable", "modify").  api_none(php, "ConstraintInterface", "getLowerBound").
 api_none(php, "BadMethodCallException", "").
+-- `new C(..)` of a class of the corpus runs C::__construct (graph/effects.rofl, ctor_call)
+api_ctor_name(php, "__construct").
