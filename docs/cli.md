@@ -752,6 +752,7 @@ of its own and a manifest, `library.rofl`:
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
+| `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1072,6 +1073,33 @@ it says quiet is joined by what the sources show. `php_unsaid[effect](Owner, Nam
 method whose C the sources read do not show. Checked by `npm test` as `php_oracle` (`examples/php/oracle`,
 `oracle.rofl`): 32 pass, 0 unknown, 2 wrong of 34 (curl_setopt may read or write a file by the option it is given;
 `exit($code)` is a statement to @graph's PHP, not a call).
+**Go's standard library** is the library `@go` (`domains/cs/software/code/go/`), over `@graph`'s Go and its effect table:
+`rofl ask 'effect_named[effect](Fn, E)' @go code.rofl`, where code.rofl is what `ts_tree DIR` wrote. Go's library is
+written in Go down to the system call, so what it does is read from its sources, not listed: `scanner/go_src.ts GOROOT`
+takes a release's source tree (go.dev/dl, `go1.27.5.src.tar.gz`), keeps the files a linux/amd64 build without cgo
+compiles (their `_linux`/`_amd64`/`_test` names and `//go:build` lines), reads each of its 367 packages with ts_tree and
+asks `scanner/go_src.rofl`, which writes `domains/cs/software/code/go/facts/go-surface.rofl`: every function and
+method (`go_func`, with its parameters counted and whether it has a body), its results, the structs, their fields and
+what they embed, and the calls each body makes as far as the scan can name them: of a package's function, of a method
+of a variable whose type a declaration, a parameter, a value made, a function's result, a field or a method's result
+says (`go_lcall` with `go_vtype`, `go_vcalled`, `go_vfield`, `go_vmcalled`), of a field's method (`go_fcall`), a
+function handed on to be called (`go_ref`: `localOnce.Do(initLocal)`), a package variable set to a function
+(`go_fnvar`), and the system calls a body names (`go_sys`: `Syscall(SYS_OPENAT, ...)`). A branch the build's constants
+close (`if runtime.GOOS == "windows"`, `if !supportsCreateWithStickyBit`) is not read. `go-effects.rofl` says the
+effect at two places, the system call (`go_sys_effect`: openat reads the disk, unlinkat deletes, connect, getpid...; a
+call on a descriptor already open is none, the open was the effect) and the runtime's entry points a package declares
+without a body or a call the sources cannot follow (`go_seed`: `time.now` the clock, `syscall.runtime_envs` and
+`copyenv` the environment, `runtime_rand` random, `time.initLocal` the host's zone, `http.Client.Do` through its
+transport, the resolver's lookups dns), and derives the rest through the call graph; a method called through an
+interface is the value's, said where the value was made. What a program meets: a function of a public package is
+`api_none` where it reaches nothing (4 491 functions and methods), `api_argc` by every count of arguments where it does
+(483); a method is read under "path.Type" (`time.Time`, `strings.Builder`, `net/http.Client`), with `api_returns` for
+the type each returns (1 112), and @graph's Go now knows the type of a value declared, made (`&http.Client{}`,
+`new(strings.Builder)`) or returned. A row `graph/effects/go.rofl` says (`api_effect`) wins. `go_unsaid[effect](Root,
+F)` is the work list: an exported function no row says and the derivation finds loud. Checked by `npm test` as
+`go_oracle` (`examples/go/oracle`, `oracle.rofl`): 51 pass, 0 unknown, 1 wrong of 52 (a time made in UTC and formatted
+is said to read the host's zone, as one of `time.Now()` does: the model does not follow which `*Location` a value
+holds).
 
 ## JS code, through the Rust engine
 
