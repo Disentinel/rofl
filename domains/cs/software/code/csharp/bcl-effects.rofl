@@ -29,6 +29,7 @@ bcl_named(P, C, T) :- bcl_member(P, C, _, _, _, M, _, _), bcl_returns(M, T).
 bcl_named(P, C, T) :- bcl_member(P, C, _, _, _, M, _, _), bcl_call(M, X, _, _, _), bcl_arg(X, _, T).
 bcl_named(P, C, T) :- bcl_member(P, C, _, _, _, M, _, _), bcl_call(M, X, _, _, _), bcl_recv_type(X, T).
 bcl_named(P, C, T) :- bcl_base(P, C, T).
+bcl_named(P, C, T) :- bcl_field(P, C, _, T).
 bcl_spelt(N, N) :- bcl_named(_, _, N).
 bcl_spelt(N, T) :- bcl_named(_, _, N), bcl_kw(N, T).
 bcl_inner(P, C, N, Q) :- bcl_named(P, C, N), Q is concat(C, concat(".", N)), bcl_cls(P, Q).
@@ -52,6 +53,12 @@ bcl_on_type(X, P2, C2) :- bcl_call(M, X, R, _, _), bcl_owner(M, P, C), bcl_sees(
 bcl_on_type(X, P2, C2) :- bcl_recv_type(X, T), bcl_call(M, X, _, _, _), bcl_owner(M, P, C), bcl_sees(P, C, T, P2, C2).
 bcl_on_type(X, P, C) :- bcl_on(X, Y), bcl_val(Y, P, C).
 bcl_on_type(X, P, C) :- bcl_recv_from(X, Y), bcl_val(Y, P, C).
+-- a field, of its own type or one above it: `_strategy.Flush()`, `this._stream.Write(..)`
+bcl_field_at(P, C, F, P2, C2) :- bcl_field(P, C, F, T), bcl_sees(P, C, T, P2, C2).
+bcl_field_use(M, F) :- bcl_recv_field(X, F), bcl_call(M, X, _, _, _).
+bcl_field_use(M, F) :- bcl_call(M, _, "", F, -1).
+bcl_field_in(M, F, P2, C2) :- bcl_field_use(M, F), bcl_owner(M, P, C), bcl_anc(P, C, Pa, Ca), bcl_field_at(Pa, Ca, F, P2, C2).
+bcl_on_type(X, P, C) :- bcl_recv_field(X, F), bcl_call(M, X, _, _, _), bcl_field_in(M, F, P, C).
 bcl_sig(Y, K) :- bcl_call(_, _, _, Y, K).
 bcl_fits(Y, K, Mi) :- bcl_sig(Y, K), K >= 0, bcl_member(_, _, Y, N, Min, Mi, _, _), K >= Min, K <= N, not bcl_prop(Mi).
 bcl_fits(Y, -1, Mi) :- bcl_sig(Y, -1), bcl_member(_, _, Y, _, _, Mi, _, _), bcl_prop(Mi).
@@ -111,6 +118,7 @@ bcl_callee(X, Mi) :- bcl_cand(X, Mi), not bcl_misfit(X, Mi), not bcl_dead(Mi).
 -- the value a call or a read makes: of the type its member returns, or the type `new` makes
 bcl_val(Y, P2, C2) :- bcl_callee(Y, Mi), bcl_returns(Mi, T), bcl_owner(Mi, P, C), bcl_sees(P, C, T, P2, C2).
 bcl_val(Y, P, C) :- bcl_call(_, Y, _, "<init>", _), bcl_on_type(Y, P, C).
+bcl_val(Y, P, C) :- bcl_call(M, Y, "", F, -1), bcl_field_in(M, F, P, C).
 -- once the values are known, an argument made by a call or a read is of the type that call makes: a member whose
 -- parameter that type does not fit is not what the call means (`n.ToString(CultureInfo.InvariantCulture)` is
 -- ToString(IFormatProvider), not ToString(string)); only what a body reaches reads this, not the values themselves
@@ -142,6 +150,33 @@ bcl_native("Interop.Sys", "Unlink", disk_delete). bcl_native("Interop.Sys", "RmD
 bcl_native("Interop.Sys", "ForkAndExecProcess", proc_spawn). bcl_native("Interop.Sys", "Kill", proc_signal).
 bcl_native("Interop.Sys", "GetHostEntryForName", dns). bcl_native("Interop.Sys", "GetNameInfo", dns).
 bcl_native("Interop.Sys", "ReadStdin", stdin).
+-- what a descriptor already open is used for: the bytes read and written, the file flushed, cut, grown or stamped, the
+-- socket that connects, listens, sends and receives. Opening a file by name reads the disk at least
+bcl_native("Interop.Sys", "Open", disk_read). bcl_native("Interop.Sys", "PRead", disk_read). bcl_native("Interop.Sys", "PReadV", disk_read).
+bcl_native("Interop.Sys", "PWrite", disk_write). bcl_native("Interop.Sys", "PWriteV", disk_write). bcl_native("Interop.Sys", "FSync", disk_write).
+bcl_native("Interop.Sys", "FTruncate", disk_write). bcl_native("Interop.Sys", "FAllocate", disk_write).
+bcl_native("Interop.Sys", "FUTimens", disk_write). bcl_native("Interop.Sys", "FChMod", disk_write).
+bcl_native("Interop.Sys", "FChflags", disk_write). bcl_native("Interop.Sys", "LChflags", disk_write).
+bcl_native("Interop.Sys", "FStat", disk_meta). bcl_native("Interop.Sys", "GetCwd", disk_meta).
+bcl_native("Interop.Sys", "ChDir", proc_state). bcl_native("Interop.Sys", "SetPriority", proc_state).
+bcl_native("Interop.Sys", "SetRLimit", proc_state). bcl_native("Interop.Sys", "SchedSetAffinity", proc_state).
+bcl_native("Interop.Sys", "GetRLimit", os_info). bcl_native("Interop.Sys", "GetPriority", os_info).
+bcl_native("Interop.Sys", "SchedGetAffinity", os_info). bcl_native("Interop.Sys", "GetCpuUtilization", os_info).
+bcl_native("Interop.Sys", "GetTimeZoneData", os_info). bcl_native("Interop.Sys", "GetUserNameFromPasswd", os_info).
+bcl_native("Interop.Sys", "Connect", net_connect). bcl_native("Interop.Sys", "Connectx", net_connect).
+bcl_native("Interop.Sys", "Bind", net_listen). bcl_native("Interop.Sys", "Listen", net_listen). bcl_native("Interop.Sys", "Accept", net_listen).
+bcl_native("Interop.Sys", "Send", net_request). bcl_native("Interop.Sys", "SendMessage", net_request).
+bcl_native("Interop.Sys", "SendFile", net_request). bcl_native("Interop.Sys", "Receive", net_request).
+bcl_native("Interop.Sys", "ReceiveMessage", net_request).
+-- a plain read or write of a descriptor is what the type that makes it uses it for: a file, the console, a socket
+edb(bcl_native_in).
+bcl_native_in("System/IO", "RandomAccess", "Interop.Sys", "Read", disk_read).
+bcl_native_in("System/IO", "RandomAccess", "Interop.Sys", "Write", disk_write).
+bcl_native_in("System", "ConsolePal", "Interop.Sys", "Read", stdin).
+bcl_native_in("System", "ConsolePal", "Interop.Sys", "Write", stdout). bcl_native_in("System", "ConsolePal", "Interop.Sys", "Write", stderr).
+bcl_native_in("System/Diagnostics", "DebugProvider", "Interop.Sys", "Write", stderr).
+bcl_native_in("System/Net/Sockets", "SocketPal", "Interop.Sys", "Read", net_request).
+bcl_native_in("System/Net/Sockets", "SocketPal", "Interop.Sys", "Write", net_request).
 bcl_native("Interop", "GetRandomBytes", random). bcl_native("Interop", "GetCryptographicallySecureRandomBytes", random).
 bcl_native("Interop.Sys", "GetNonCryptographicallySecureRandomBytes", random).
 bcl_native("Interop.Sys", "GetCryptographicallySecureRandomBytes", random).
@@ -155,12 +190,18 @@ bcl_seeded(Mi) :- bcl_seed(P, C, N, _), bcl_member(P, C, N, _, _, Mi, _, _).
 edb(bcl_config).
 bcl_config("System", "AppContext"). bcl_config("System", "AppContextConfigHelper").
 bcl_seeded(Mi) :- bcl_config(P, C), bcl_member(P, C, _, _, _, Mi, _, _).
+-- and its own tracing: an event source writes only to a listener the host attached, not for the program
+bcl_seeded(Mi) :- bcl_owner(Mi, P, C), bcl_anc(P, C, "System/Diagnostics/Tracing", "EventSource").
+bcl_seeded(Mi) :- bcl_owner(Mi, "System/Diagnostics/Tracing", _).
 -- a member that reaches the clock or the host only for a format the program rarely gives: the offset of a local time
 -- formatted with `z`, `K` or `o`, a time made universal for `U` (`d.ToString("yyyy-MM-dd")` reads neither)
 edb(bcl_quiet_member).
 bcl_quiet_member("System", "DateTimeFormat", "FormatCustomizedTimeZone").
 bcl_quiet_member("System", "DateTimeFormat", "FormatCustomizedRoundripTimeZone").
 bcl_quiet_member("System", "DateTimeFormat", "TryFormatO"). bcl_quiet_member("System", "DateTimeFormat", "PrepareFormatU").
+-- and the cache of patterns Regex keeps, which drops an entry picked at random when it is full: which one is nothing the
+-- program sees
+bcl_quiet_member("System/Text/RegularExpressions", "RegexCache", "Add").
 bcl_seeded(Mi) :- bcl_quiet_member(P, C, N), bcl_member(P, C, N, _, _, Mi, _, _).
 bcl_eff(Mi, E) :- bcl_seed(P, C, N, E), bcl_member(P, C, N, _, _, Mi, _, _).
 bcl_key(X, C, Y) :- bcl_call(_, X, _, Y, _), Y != "<init>", bcl_on_type(X, _, C).
@@ -174,8 +215,11 @@ bcl_decide("FileStream", "", "FileAccess", "ReadWrite", disk_read). bcl_decide("
 bcl_decided(X, E) :- bcl_key(X, C, Y), bcl_decide(C, Y, T, V, E), bcl_arg_enum(X, _, T, V).
 bcl_decides(X) :- bcl_decided(X, _).
 bcl_said(X, E) :- bcl_decided(X, E).
-bcl_said(X, E) :- bcl_key(X, C, Y), bcl_call(_, X, _, _, K), K >= 0, not bcl_decides(X), api_effect(csharp, C, Y, E).
+bcl_said(X, E) :- bcl_key(X, C, Y), bcl_call(_, X, _, _, K), K >= 0, not bcl_decides(X), not bcl_failing(C, Y), api_effect(csharp, C, Y, E).
+-- a call that reports the runtime's own failure, as a [DoesNotReturn] helper does, reaches nothing
+edb(bcl_failing). bcl_failing("Environment", "FailFast").
 bcl_said(X, E) :- bcl_call(_, X, R, Y, _), bcl_native(R, Y, E).
+bcl_said(X, E) :- bcl_call(M, X, R, Y, _), bcl_owner(M, P, C), bcl_native_in(P, C, R, Y, E).
 
 -- WHAT A BODY REACHES: at a call, what the table says, what its member reaches, and what its member reaches when a
 -- parameter is null, where the call gives that parameter no value it can say is not null (none, `null`, or a value it
@@ -203,6 +247,31 @@ bcl_at(X, E) :- bcl_calls(X, Mi), not bcl_edge(X), bcl_eff_enum(Mi, J, V, E), bc
 bcl_at(X, E) :- bcl_calls(X, Mi), not bcl_edge(X), bcl_eff_enum(Mi, J, _, E), not bcl_enum_given(X, J).
 bcl_eff_null(M, J, E) :- bcl_call(M, X, _, _, _), bcl_calls(X, Mi), not bcl_edge(X), bcl_eff_null(Mi, J2, E), bcl_arg_param(X, J2, J),
                          not bcl_sure(X, J2), not bcl_seeded(M).
+-- a call of an abstract or a virtual member runs the member of the value's own type: it may do what any override does
+-- in a type at or below the one the call is made on (`FileStream.Flush()` is `_strategy.Flush()` on the abstract
+-- FileStreamStrategy: what its strategies' Flush do, not every stream's). A call on `this` is made on the type of the
+-- value the member was called on, so it is dispatched there, not in the body: Stream's `Write(span)` calls
+-- `this.Write(array, ..)`, which on a FileStream is FileStream's and on a MemoryStream is MemoryStream's (bcl_thisv:
+-- the virtual members a member calls on `this`, itself or through the members it so calls). An interface's member is
+-- not followed: a call on IEnumerable would take the effects of every enumerator
+bcl_over(Mo, Mi) :- bcl_virt(Mo), bcl_member(P2, C2, Y, N, _, Mo, _, _), bcl_anc(P2, C2, P, C), bcl_member(P, C, Y, N, _, Mi, _, _),
+                    bcl_virt(Mi), Mo != Mi, not bcl_seeded(Mi).
+bcl_below(Mo, P, C) :- bcl_virt(Mo), bcl_owner(Mo, Po, Co), bcl_anc(Po, Co, P, C).
+bcl_thisv(M, Mv) :- bcl_call(M, X, "", _, _), bcl_calls(X, Mv), bcl_virt(Mv).
+bcl_thisv(M, Mv) :- bcl_call(M, X, "", _, _), bcl_calls(X, M2), bcl_thisv(M2, Mv).
+bcl_thisv(M, Mv) :- bcl_thisv(M, M2), bcl_over(Mo, M2), bcl_thisv(Mo, Mv).
+-- what a member called on a value of the type P.C may do: its overrides there, and theirs of what it calls on `this`
+bcl_disp_m(Mi) :- bcl_over(_, Mi).
+bcl_disp_m(Mi) :- bcl_thisv(Mi, _).
+bcl_ctx(X, Mi, P, C) :- bcl_calls(X, Mi), bcl_disp_m(Mi), bcl_call(_, X, R, _, _), R != "", bcl_on_type(X, P, C).
+bcl_need_ctx(Mi, P, C) :- bcl_ctx(_, Mi, P, C).
+bcl_need_ctx(Mi, P, C) :- bcl_argn(T, _, _, Mi), bcl_disp_m(Mi), bcl_root(P, C, T).
+bcl_need_ctx(Mi, P, C) :- bcl_prop_at(T, _, Mi), bcl_disp_m(Mi), bcl_root(P, C, T).
+bcl_in_ctx(Mi, P, C, Mo) :- bcl_need_ctx(Mi, P, C), bcl_over(Mo, Mi), bcl_below(Mo, P, C).
+bcl_in_ctx(Mi, P, C, Mo) :- bcl_need_ctx(Mi, P, C), bcl_thisv(Mi, Mv), bcl_over(Mo, Mv), bcl_below(Mo, P, C).
+bcl_disp(X, Mo) :- bcl_ctx(X, Mi, P, C), bcl_in_ctx(Mi, P, C, Mo).
+bcl_at(X, E) :- bcl_disp(X, Mo), not bcl_edge(X), bcl_eff(Mo, E).
+bcl_at(X, E) :- bcl_disp(X, Mo), not bcl_edge(X), bcl_eff_null(Mo, J, E), not bcl_given(X, J).
 
 -- WHERE A PROGRAM'S CALL MEETS THEM: a public member of a public type, by the type's simple name (`File`, `String`) or
 -- its keyword (`string`), with the number of arguments the call gives; a property read by its name; an extension
@@ -225,15 +294,20 @@ bcl_api(T, "", N, Min, Mi) :- bcl_root(P, C, T), bcl_member(P, C, "<init>", N, M
 bcl_argn(T, Y, K, Mi) :- bcl_api(T, Y, N, Min, Mi), bcl_count(K), K >= Min, K <= N.
 edb(bcl_count). bcl_count(0). bcl_count(1). bcl_count(2). bcl_count(3). bcl_count(4). bcl_count(5). bcl_count(6). bcl_count(7). bcl_count(8).
 -- what one member given K arguments has, whatever it is given: its effects, and those of a parameter it leaves to its default
-bcl_m_loud(Mi, K, E) :- bcl_argn(_, _, K, Mi), bcl_eff(Mi, E).
+-- (a [Conditional] member, `Contract.Assert`, is gone from the program's build as from the runtime's)
+bcl_m_loud(Mi, K, E) :- bcl_argn(_, _, K, Mi), bcl_eff(Mi, E), not bcl_debug(Mi).
 bcl_m_loud(Mi, K, E) :- bcl_argn(_, _, K, Mi), bcl_eff_null(Mi, J, E), J >= K.
 bcl_m_loud(Mi, K, E) :- bcl_argn(_, _, K, Mi), bcl_eff_enum(Mi, J, _, E), J >= K.
 -- a call the overloads of its number of arguments all agree on has their effect; where they do not (`string.Join(",", xs)`
 -- formats numbers with the host's culture and strings without), the call is left unknown: it is not said quiet either.
 -- A static member and an instance one are told apart by how they are called (`Regex.Replace(s, p, r)`, `re.Replace(s, f, n)`)
 bcl_st(Mi, S) :- bcl_member(_, _, _, _, _, Mi, _, S).
-bcl_some(T, Y, K, S, E) :- bcl_argn(T, Y, K, Mi), bcl_m_loud(Mi, K, E), bcl_st(Mi, S).
-bcl_lacks(T, Y, K, S, E) :- bcl_some(T, Y, K, S, E), bcl_argn(T, Y, K, Mi), bcl_st(Mi, S), not bcl_m_loud(Mi, K, E), not bcl_m_cond(Mi, K, E).
+-- and, called on T, what an override at or below T does
+bcl_t_disp(T, Mi, Mo) :- bcl_argn(T, _, _, Mi), bcl_root(P, C, T), bcl_in_ctx(Mi, P, C, Mo).
+bcl_t_loud(T, Mi, K, E) :- bcl_argn(T, _, K, Mi), bcl_m_loud(Mi, K, E).
+bcl_t_loud(T, Mi, K, E) :- bcl_argn(T, _, K, Mi), bcl_t_disp(T, Mi, Mo), bcl_eff(Mo, E), not bcl_debug(Mi).
+bcl_some(T, Y, K, S, E) :- bcl_argn(T, Y, K, Mi), bcl_t_loud(T, Mi, K, E), bcl_st(Mi, S).
+bcl_lacks(T, Y, K, S, E) :- bcl_some(T, Y, K, S, E), bcl_argn(T, Y, K, Mi), bcl_st(Mi, S), not bcl_t_loud(T, Mi, K, E), not bcl_m_cond(Mi, K, E).
 bcl_m_cond(Mi, K, E) :- bcl_argn(_, _, K, Mi), bcl_eff_null(Mi, J, E), J < K.
 bcl_m_cond(Mi, K, E) :- bcl_argn(_, _, K, Mi), bcl_eff_enum(Mi, J, _, E), J < K.
 bcl_loud(T, Y, K, E) :- bcl_some(T, Y, K, S, E), not bcl_lacks(T, Y, K, S, E).
@@ -248,9 +322,14 @@ api_none(csharp, T, Y) :- bcl_api(T, Y, _, _, _), not bcl_noisy(T, Y), not bcl_s
 -- a property: read, it has the effects its getter reaches (`DateTime.Now` the clock and the time zone)
 bcl_prop_at(T, Y, Mi) :- bcl_root(P, C, T), bcl_anc(P, C, P2, C2), bcl_member(P2, C2, Y, _, _, Mi, public, _), bcl_prop(Mi).
 api_read_effect(csharp, T, Y, E) :- bcl_prop_at(T, Y, Mi), bcl_eff(Mi, E), not bcl_tsaid(T, Y).
+api_read_effect(csharp, T, Y, E) :- bcl_prop_at(T, Y, Mi), bcl_root(P, C, T), bcl_in_ctx(Mi, P, C, Mo), bcl_eff(Mo, E),
+                                    not bcl_tsaid(T, Y).
 -- the value a member makes is of the type it returns, its members read under that type (graph/effects.rofl, api_returns):
 -- `Regex.Replace(s, p, r).Trim('-')` is Trim of String
 bcl_api_ret(T, Y, Mi) :- bcl_api(T, Y, _, _, Mi), Y != "".
 bcl_api_ret(T, Y, Mi) :- bcl_prop_at(T, Y, Mi).
+-- and `new T(..)` makes a T: `new FileInfo(p).Exists` reads the disk
+bcl_new(T) :- bcl_api(T, "", _, _, _).
+api_returns(csharp, T, "", T) :- bcl_new(T).
 api_returns(csharp, T, Y, Ty) :- bcl_api_ret(T, Y, Mi), bcl_returns(Mi, R), bcl_owner(Mi, P, C), bcl_sees(P, C, R, P2, Ty),
                                  bcl_type(P2, Ty, _, public).
