@@ -302,6 +302,22 @@ impl Scan<'_> {
                 }
             }
         }
+        // `cfg_if! { if #[cfg(unix)] { mod unix; pub use unix::*; } else { .. } }`: each braced group of items, every branch
+        if !pat && (inner.contains(';') || inner.contains("fn ")) {
+            let mut any = false;
+            for (a, b) in groups(inner) {
+                let t = &inner[a..b];
+                if t.contains(';') || t.contains("fn ") {
+                    if let Some(tree) = self.parse(t) {
+                        self.give(tree.root_node(), t, at + a as isize, id, i);
+                        any = true;
+                    }
+                }
+            }
+            if any {
+                return true;
+            }
+        }
         let pieces = pieces(inner);
         if pieces.len() == 1 && !pat {
             let (a, b) = pieces[0];
@@ -374,6 +390,39 @@ fn find<'t>(root: Node<'t>, kind: &str) -> Option<Node<'t>> {
         stack.extend(ch);
     }
     None
+}
+
+/// the insides of the top `{ }` groups of `s`, strings kept whole
+fn groups(s: &str) -> Vec<(usize, usize)> {
+    let b = s.as_bytes();
+    let (mut out, mut depth, mut from, mut i) = (Vec::new(), 0i32, 0, 0);
+    while i < b.len() {
+        match b[i] {
+            b'"' => {
+                i += 1;
+                while i < b.len() && b[i] != b'"' {
+                    i += if b[i] == b'\\' { 2 } else { 1 };
+                }
+            }
+            b'{' => {
+                if depth == 0 {
+                    from = i + 1;
+                }
+                depth += 1;
+            }
+            b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    out.push((from, i));
+                }
+            }
+            b'(' | b'[' => depth += 1,
+            b')' | b']' => depth -= 1,
+            _ => {}
+        }
+        i += 1;
+    }
+    out
 }
 
 /// the spans of `s` between its top `,` `;` `=>` and `:` (not `::`), brackets and strings kept whole

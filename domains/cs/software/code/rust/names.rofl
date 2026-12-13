@@ -84,6 +84,9 @@ rs_mod_split(Root, "", Name) :- program[tree](Root, File), S is str_segs(File, "
 rs_mod_split(Root, Home, Name) :- program[tree](Root, File), rs_file_last(File, "mod.rs"), A is str_len(File), D is A - 7,
                                   Dir is str_sub(File, 0, D), N is str_segs(Dir, "/"), N > 1, I is N - 1,
                                   Name is str_seg(Dir, "/", I), B is str_len(Name), H is D - B - 1, Home is str_sub(Dir, 0, H).
+-- `dfa/mod.rs` of a crate scanned from its own directory: the module dfa of its root
+rs_mod_split(Root, "", Name) :- program[tree](Root, File), rs_file_last(File, "mod.rs"), S is str_segs(File, "/"), S = 2,
+                                Name is str_seg(File, "/", 0).
 mod_file[rust](M, Root) :- module_ref[value](M, Name), in_module[rust](P, M), mod_home[rust](P, Home),
                            rs_mod_split(Root, Home, Name).
 mod_parent[rust](C, P) :- mod_file[rust](M, C), in_module[rust](P, M).

@@ -5231,6 +5231,26 @@ check_file("pypi_derive", "domains/cs/software/code/python/packages/derive.rofl"
 check_file("pypi_derive", "examples/python/package/modules.rofl").
 check_file("pypi_derive", "examples/python/package/facts.rofl").
 check_opt("pypi_derive", one_engine, rust).
+-- a crate's public functions read by @rust with @rust_std (rust/packages/derive.rofl, scanners/crates_kb.py derive) over a
+-- fixture: re-exports one by one and by `*`, a type's methods, a trait impl's, a dependency's row, an extern function
+check_world("crates_derive").
+check_file("crates_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/names.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/calls.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/flow.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/qname.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/values.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/effects.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/strings.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/guards.rofl").
+check_file("crates_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/packages/derive.rofl").
+check_file("crates_derive", "examples/rust/package/crate.rofl").
+check_file("crates_derive", "examples/rust/package/facts.rofl").
+check_opt("crates_derive", one_engine, rust).
 check_world("rust_oracle").
 check_file("rust_oracle", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/rs-roles.rofl").
