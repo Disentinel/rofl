@@ -331,6 +331,12 @@ api_effect(javascript, "performance", "mark", clock). api_effect(typescript, "pe
 api_effect(javascript, "performance", "measure", clock). api_effect(typescript, "performance", "measure", clock).
 api_effect(javascript, "setTimeout", "", sleep). api_effect(typescript, "setTimeout", "", sleep).
 api_effect(javascript, "setInterval", "", sleep). api_effect(typescript, "setInterval", "", sleep).
+-- setImmediate runs its callback after the I/O of this turn of the loop: a wait, as setTimeout's; its Immediate's ref/unref
+-- only say whether it keeps the process alive
+api_effect(javascript, "setImmediate", "", sleep). api_effect(typescript, "setImmediate", "", sleep).
+api_none(javascript, "setImmediate", "ref"). api_none(typescript, "setImmediate", "ref").
+api_none(javascript, "setImmediate", "unref"). api_none(typescript, "setImmediate", "unref").
+api_none(javascript, "setImmediate", "hasRef"). api_none(typescript, "setImmediate", "hasRef").
 -- node's Timeout, the value setTimeout makes: ref/unref only say whether it keeps the process alive, refresh arms it again
 api_none(javascript, "setTimeout", "ref"). api_none(typescript, "setTimeout", "ref").
 api_none(javascript, "setTimeout", "unref"). api_none(typescript, "setTimeout", "unref").
