@@ -5836,6 +5836,7 @@ check_file("swift_oracle", "domains/cs/software/code/swift/oracle.rofl").
 check_file("swift_oracle", "examples/swift/oracle/expected.rofl").
 check_file("swift_oracle", "examples/swift/oracle/facts.rofl").
 check_opt("swift_oracle", one_engine, rust).
+check_opt("swift_oracle", space, 2000000).
 
 -- HTML, ITS RUNTIME THE BROWSER (@html): the 53 elements with an id of examples/html/oracle's two pages, what Chromium did
 -- for each said before the model was asked; the WHATWG HTML standard's own algorithms read as a call graph (html-effects.rofl)
