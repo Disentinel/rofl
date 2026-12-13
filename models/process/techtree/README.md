@@ -62,10 +62,10 @@ The program says what it is missing and @repo's scanner (domains/cs/software/rep
 A C library is the functions it offers, each with what a call of it can do outside the program: `want_scan(api, R,
 U)` checks the library out and domains/cs/software/code/c/scanner/clib.ts reads it (declared in a header, not static,
 not hidden) and follows each function down to the C library over @c (`lib_api`, `lib_eff`). `rival(X, Y, Src)` is a
-hypothesis written by hand; Y stands in for X where it offers every function X offers with just X's effects, no fewer
-(behaviour lost) and no more (a new risk). `want_scan(tags, R, U)` counts the releases of the year.
+hypothesis written by hand; Y stands in for X where it offers every function X offers with at least X's effects: more is
+allowed, less (behaviour lost) is not. `want_scan(tags, R, U)` counts the releases of the year.
 
-    rofl ask 'cover(Y, X, K, M)'        # zlib-ng (ZLIB_COMPAT) 87 of zlib's 87; editline 4 of readline's 333
+    rofl ask 'cover(Y, X, K, M)'        # zlib-ng (ZLIB_COMPAT) 87 of zlib's 87; editline 10 of readline's 333
     rofl ask 'loses(editline, readline, F, E)'   # what readline does that editline does not (~/.inputrc, $INPUTRC)
     rofl ask 'blast(X, Who, W, Rt, Rel, Repl)'   # per piece one person keeps: languages, runtimes, releases, stand-in
 
