@@ -1,0 +1,113 @@
+-- expected.rofl — THE ORACLE OF @shell, written before the model was asked: what each function of src/ does outside the
+-- script, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/shell/oracle.rofl).
+-- Bash 5.3 with GNU's userland (coreutils 9.12, findutils, sed, grep, gzip, tar) on Linux. What the words mean here:
+--   a stream is the script's own: a command's stdout piped to the next command, captured by `$( )`, or sent to a file or
+--   to /dev/null is not stdout (the file is disk_write); a command fed by a pipe, a here-string or `< f` reads no stdin
+--   a utility is the library's function: starting it is not proc_spawn, its exit is not the script's proc_exit, and its
+--   own working directory is not the script's proc_state; proc_spawn is another program it runs (`find -exec`, the
+--   compressor `tar` runs for a compressed archive); a copy of itself it forks for its own work is not one
+--   what every utility does to start (its locale and message catalog from LANG and LC_*, POSIXLY_CORRECT for its
+--   options) and the message it prints when it fails are not said; a variable the utility reads for its work is
+--   (`date` reads TZ and the zone file it names, `gzip` reads GZIP, `tar` TAR_OPTIONS, `sort` TMPDIR)
+--   reading a directory is disk_meta, as in C's oracle; a temporary file is disk_write, and removing it disk_delete
+--   flags decide: `sed` reads and writes stdout, `sed -i` writes the file and no stdout; `gzip` removes the original,
+--   `gzip -k` keeps it; `date` reads the zone, `date -u` does not
+edb(expect). edb(quiet).
+-- text.sh: in the shell's memory, or on the streams it is given
+quiet("text.sh:trim").
+quiet("text.sh:is_num").
+quiet("text.sh:upper_var").
+quiet("text.sh:lower_var").
+quiet("text.sh:matches").
+quiet("text.sh:quiet_list").
+quiet("text.sh:repeat").
+quiet("text.sh:len").
+expect("text.sh:first_field", stdout).
+expect("text.sh:count_words", stdout).
+expect("text.sh:sum", stdout).
+expect("text.sh:join_by", stdout).
+expect("text.sh:log_err", stderr).
+-- sort: it reads TMPDIR, sizes its buffer by the host's memory and its threads by its CPUs, and spills a large input to
+-- temporary files it removes
+expect("text.sh:sorted_lines", stdin).
+expect("text.sh:sorted_lines", stdout).
+expect("text.sh:sorted_lines", env_read).
+expect("text.sh:sorted_lines", os_info).
+expect("text.sh:sorted_lines", disk_write).
+expect("text.sh:sorted_lines", disk_delete).
+expect("text.sh:unique_count", stdin).
+expect("text.sh:unique_count", stdout).
+expect("text.sh:unique_count", env_read).
+expect("text.sh:unique_count", os_info).
+expect("text.sh:unique_count", disk_write).
+expect("text.sh:unique_count", disk_delete).
+-- sys.sh
+expect("sys.sh:read_conf", disk_read).
+expect("sys.sh:read_conf", stdout).
+expect("sys.sh:show_conf", disk_read).
+expect("sys.sh:show_conf", stdout).
+expect("sys.sh:edit_conf", disk_read).
+expect("sys.sh:edit_conf", disk_write).
+expect("sys.sh:backup", disk_read).
+expect("sys.sh:backup", disk_write).
+expect("sys.sh:backup", disk_meta).
+expect("sys.sh:clean", disk_delete).
+expect("sys.sh:clean", disk_meta).
+expect("sys.sh:remove", disk_delete).
+expect("sys.sh:remove", disk_meta).
+expect("sys.sh:mkout", disk_write).
+expect("sys.sh:mkout", disk_meta).
+expect("sys.sh:exists", disk_meta).
+expect("sys.sh:go_to", proc_state).
+expect("sys.sh:go_to", disk_meta).
+expect("sys.sh:save", disk_write).
+expect("sys.sh:append_log", disk_write).
+expect("sys.sh:load_env", disk_read).
+expect("sys.sh:home", env_read).
+expect("sys.sh:home", stdout).
+expect("sys.sh:set_path", env_read).
+expect("sys.sh:set_path", env_write).
+expect("sys.sh:list_files", disk_meta).
+expect("sys.sh:list_files", stdout).
+expect("sys.sh:run_all", disk_meta).
+expect("sys.sh:run_all", proc_spawn).
+expect("sys.sh:quit", stdout).
+expect("sys.sh:quit", proc_exit).
+expect("sys.sh:kill_it", proc_signal).
+expect("sys.sh:roll", random).
+expect("sys.sh:roll", stdout).
+expect("sys.sh:ask", stdin).
+expect("sys.sh:ask", stderr).
+expect("sys.sh:ask", stdout).
+expect("sys.sh:nap", sleep).
+expect("sys.sh:stamp", clock).
+expect("sys.sh:stamp", env_read).
+expect("sys.sh:stamp", disk_read).
+expect("sys.sh:stamp", stdout).
+expect("sys.sh:utc_stamp", clock).
+expect("sys.sh:utc_stamp", stdout).
+expect("sys.sh:host_name", os_info).
+expect("sys.sh:host_name", stdout).
+expect("sys.sh:checksum", disk_read).
+expect("sys.sh:checksum", stdout).
+expect("sys.sh:squash", disk_read).
+expect("sys.sh:squash", disk_write).
+expect("sys.sh:squash", disk_delete).
+expect("sys.sh:squash", disk_meta).
+expect("sys.sh:squash", env_read).
+expect("sys.sh:squash_keep", disk_read).
+expect("sys.sh:squash_keep", disk_write).
+expect("sys.sh:squash_keep", disk_meta).
+expect("sys.sh:squash_keep", env_read).
+-- tar reads TAR_OPTIONS, and runs the decompressor of an archive it finds compressed
+expect("sys.sh:listing", disk_read).
+expect("sys.sh:listing", stdout).
+expect("sys.sh:listing", env_read).
+expect("sys.sh:listing", proc_spawn).
+-- mv renames; across file systems it copies and removes the original
+expect("sys.sh:move", disk_write).
+expect("sys.sh:move", disk_meta).
+expect("sys.sh:move", disk_read).
+expect("sys.sh:move", disk_delete).
+expect("sys.sh:touch_it", disk_write).

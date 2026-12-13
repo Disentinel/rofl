@@ -1,0 +1,227 @@
+-- reads: /home/user/rofl/examples/shell/inline/src/count_errors.sh
+-- reads: /home/user/rofl/examples/shell/inline/src/edit_conf.sh
+-- reads: /home/user/rofl/examples/shell/inline/src/find_logs.sh
+-- reads: /home/user/rofl/examples/shell/inline/src/list.sh
+-- reads: /home/user/rofl/examples/shell/inline/src/save_listing.sh
+-- reads: /home/user/rofl/examples/shell/inline/src/todos.sh
+-- reads: /home/user/rofl/examples/shell/inline/src/
+file[ast_ts]("nfd7f45f89ee02658_root", "count_errors.sh", bash).
+node[ast_ts]("nfd7f45f89ee02658_root", bash, program, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_root", 1).
+child[ast_ts]("nfd7f45f89ee02658_root", c, 0, "nfd7f45f89ee02658_e6fa0636711b").
+node[ast_ts]("nfd7f45f89ee02658_e6fa0636711b", bash, pipeline, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_e6fa0636711b", 1).
+child[ast_ts]("nfd7f45f89ee02658_e6fa0636711b", c, 0, "nfd7f45f89ee02658_72dc841050f6").
+node[ast_ts]("nfd7f45f89ee02658_72dc841050f6", bash, command, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_72dc841050f6", 1).
+child[ast_ts]("nfd7f45f89ee02658_72dc841050f6", name, 0, "nfd7f45f89ee02658_e9bd485bb95c").
+node[ast_ts]("nfd7f45f89ee02658_e9bd485bb95c", bash, command_name, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_e9bd485bb95c", 1).
+child[ast_ts]("nfd7f45f89ee02658_e9bd485bb95c", c, 0, "nfd7f45f89ee02658_5666ab4b95c7").
+node[ast_ts]("nfd7f45f89ee02658_5666ab4b95c7", bash, word, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_5666ab4b95c7", 1).
+attr[ast_ts]("nfd7f45f89ee02658_5666ab4b95c7", text, "sed").
+child[ast_ts]("nfd7f45f89ee02658_72dc841050f6", argument, 0, "nfd7f45f89ee02658_6e0344be5cc5").
+node[ast_ts]("nfd7f45f89ee02658_6e0344be5cc5", bash, word, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_6e0344be5cc5", 1).
+attr[ast_ts]("nfd7f45f89ee02658_6e0344be5cc5", text, "-n").
+child[ast_ts]("nfd7f45f89ee02658_72dc841050f6", argument, 1, "nfd7f45f89ee02658_3d2c276007e4").
+node[ast_ts]("nfd7f45f89ee02658_3d2c276007e4", bash, raw_string, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_3d2c276007e4", 1).
+attr[ast_ts]("nfd7f45f89ee02658_3d2c276007e4", text, "'/ERROR/p'").
+child[ast_ts]("nfd7f45f89ee02658_72dc841050f6", argument, 2, "nfd7f45f89ee02658_1316ea1f1f5a").
+node[ast_ts]("nfd7f45f89ee02658_1316ea1f1f5a", bash, word, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_1316ea1f1f5a", 1).
+attr[ast_ts]("nfd7f45f89ee02658_1316ea1f1f5a", text, "app.log").
+attr[ast_ts]("nfd7f45f89ee02658_e6fa0636711b", token, "|").
+child[ast_ts]("nfd7f45f89ee02658_e6fa0636711b", c, 1, "nfd7f45f89ee02658_a7e6ecba9ca0").
+node[ast_ts]("nfd7f45f89ee02658_a7e6ecba9ca0", bash, command, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_a7e6ecba9ca0", 1).
+child[ast_ts]("nfd7f45f89ee02658_a7e6ecba9ca0", name, 0, "nfd7f45f89ee02658_2565f4c66a8b").
+node[ast_ts]("nfd7f45f89ee02658_2565f4c66a8b", bash, command_name, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_2565f4c66a8b", 1).
+child[ast_ts]("nfd7f45f89ee02658_2565f4c66a8b", c, 0, "nfd7f45f89ee02658_628745645d65").
+node[ast_ts]("nfd7f45f89ee02658_628745645d65", bash, word, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_628745645d65", 1).
+attr[ast_ts]("nfd7f45f89ee02658_628745645d65", text, "sort").
+attr[ast_ts]("nfd7f45f89ee02658_e6fa0636711b", token, "|").
+child[ast_ts]("nfd7f45f89ee02658_e6fa0636711b", c, 2, "nfd7f45f89ee02658_b2e836d9abac").
+node[ast_ts]("nfd7f45f89ee02658_b2e836d9abac", bash, command, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_b2e836d9abac", 1).
+child[ast_ts]("nfd7f45f89ee02658_b2e836d9abac", name, 0, "nfd7f45f89ee02658_bb9f5b21d743").
+node[ast_ts]("nfd7f45f89ee02658_bb9f5b21d743", bash, command_name, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_bb9f5b21d743", 1).
+child[ast_ts]("nfd7f45f89ee02658_bb9f5b21d743", c, 0, "nfd7f45f89ee02658_75f076c102f9").
+node[ast_ts]("nfd7f45f89ee02658_75f076c102f9", bash, word, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_75f076c102f9", 1).
+attr[ast_ts]("nfd7f45f89ee02658_75f076c102f9", text, "uniq").
+child[ast_ts]("nfd7f45f89ee02658_b2e836d9abac", argument, 0, "nfd7f45f89ee02658_56244d4e5ce0").
+node[ast_ts]("nfd7f45f89ee02658_56244d4e5ce0", bash, word, "count_errors.sh").
+line[ast_ts]("nfd7f45f89ee02658_56244d4e5ce0", 1).
+attr[ast_ts]("nfd7f45f89ee02658_56244d4e5ce0", text, "-c").
+file[ast_ts]("n793e0b8dba3ba102_root", "edit_conf.sh", bash).
+node[ast_ts]("n793e0b8dba3ba102_root", bash, program, "edit_conf.sh").
+line[ast_ts]("n793e0b8dba3ba102_root", 1).
+child[ast_ts]("n793e0b8dba3ba102_root", c, 0, "n793e0b8dba3ba102_372efdc793d3").
+node[ast_ts]("n793e0b8dba3ba102_372efdc793d3", bash, command, "edit_conf.sh").
+line[ast_ts]("n793e0b8dba3ba102_372efdc793d3", 1).
+child[ast_ts]("n793e0b8dba3ba102_372efdc793d3", name, 0, "n793e0b8dba3ba102_dfa142012838").
+node[ast_ts]("n793e0b8dba3ba102_dfa142012838", bash, command_name, "edit_conf.sh").
+line[ast_ts]("n793e0b8dba3ba102_dfa142012838", 1).
+child[ast_ts]("n793e0b8dba3ba102_dfa142012838", c, 0, "n793e0b8dba3ba102_f46cd19a9a7f").
+node[ast_ts]("n793e0b8dba3ba102_f46cd19a9a7f", bash, word, "edit_conf.sh").
+line[ast_ts]("n793e0b8dba3ba102_f46cd19a9a7f", 1).
+attr[ast_ts]("n793e0b8dba3ba102_f46cd19a9a7f", text, "sed").
+child[ast_ts]("n793e0b8dba3ba102_372efdc793d3", argument, 0, "n793e0b8dba3ba102_02e7f08541a4").
+node[ast_ts]("n793e0b8dba3ba102_02e7f08541a4", bash, word, "edit_conf.sh").
+line[ast_ts]("n793e0b8dba3ba102_02e7f08541a4", 1).
+attr[ast_ts]("n793e0b8dba3ba102_02e7f08541a4", text, "-i").
+child[ast_ts]("n793e0b8dba3ba102_372efdc793d3", argument, 1, "n793e0b8dba3ba102_34839a4f8995").
+node[ast_ts]("n793e0b8dba3ba102_34839a4f8995", bash, raw_string, "edit_conf.sh").
+line[ast_ts]("n793e0b8dba3ba102_34839a4f8995", 1).
+attr[ast_ts]("n793e0b8dba3ba102_34839a4f8995", text, "'s/debug/info/'").
+child[ast_ts]("n793e0b8dba3ba102_372efdc793d3", argument, 2, "n793e0b8dba3ba102_26276eca1289").
+node[ast_ts]("n793e0b8dba3ba102_26276eca1289", bash, word, "edit_conf.sh").
+line[ast_ts]("n793e0b8dba3ba102_26276eca1289", 1).
+attr[ast_ts]("n793e0b8dba3ba102_26276eca1289", text, "app.conf").
+file[ast_ts]("n431a106a6f294c06_root", "find_logs.sh", bash).
+node[ast_ts]("n431a106a6f294c06_root", bash, program, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_root", 1).
+child[ast_ts]("n431a106a6f294c06_root", c, 0, "n431a106a6f294c06_9fdc0db90b17").
+node[ast_ts]("n431a106a6f294c06_9fdc0db90b17", bash, redirected_statement, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_9fdc0db90b17", 1).
+child[ast_ts]("n431a106a6f294c06_9fdc0db90b17", body, 0, "n431a106a6f294c06_43939e2bc261").
+node[ast_ts]("n431a106a6f294c06_43939e2bc261", bash, command, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_43939e2bc261", 1).
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", name, 0, "n431a106a6f294c06_ac950b58e563").
+node[ast_ts]("n431a106a6f294c06_ac950b58e563", bash, command_name, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_ac950b58e563", 1).
+child[ast_ts]("n431a106a6f294c06_ac950b58e563", c, 0, "n431a106a6f294c06_b7f9b7600607").
+node[ast_ts]("n431a106a6f294c06_b7f9b7600607", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_b7f9b7600607", 1).
+attr[ast_ts]("n431a106a6f294c06_b7f9b7600607", text, "find").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 0, "n431a106a6f294c06_339e12b2e304").
+node[ast_ts]("n431a106a6f294c06_339e12b2e304", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_339e12b2e304", 1).
+attr[ast_ts]("n431a106a6f294c06_339e12b2e304", text, ".").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 1, "n431a106a6f294c06_da9f8ff1419a").
+node[ast_ts]("n431a106a6f294c06_da9f8ff1419a", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_da9f8ff1419a", 1).
+attr[ast_ts]("n431a106a6f294c06_da9f8ff1419a", text, "-name").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 2, "n431a106a6f294c06_29c5b59bc280").
+node[ast_ts]("n431a106a6f294c06_29c5b59bc280", bash, raw_string, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_29c5b59bc280", 1).
+attr[ast_ts]("n431a106a6f294c06_29c5b59bc280", text, "'*.log'").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 3, "n431a106a6f294c06_80f353e4f1eb").
+node[ast_ts]("n431a106a6f294c06_80f353e4f1eb", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_80f353e4f1eb", 1).
+attr[ast_ts]("n431a106a6f294c06_80f353e4f1eb", text, "-mtime").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 4, "n431a106a6f294c06_cff6892478ce").
+node[ast_ts]("n431a106a6f294c06_cff6892478ce", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_cff6892478ce", 1).
+attr[ast_ts]("n431a106a6f294c06_cff6892478ce", text, "+7").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 5, "n431a106a6f294c06_6b81e81d0257").
+node[ast_ts]("n431a106a6f294c06_6b81e81d0257", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_6b81e81d0257", 1).
+attr[ast_ts]("n431a106a6f294c06_6b81e81d0257", text, "-exec").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 6, "n431a106a6f294c06_e38d71030612").
+node[ast_ts]("n431a106a6f294c06_e38d71030612", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_e38d71030612", 1).
+attr[ast_ts]("n431a106a6f294c06_e38d71030612", text, "rm").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 7, "n431a106a6f294c06_cf9af3ba6757").
+node[ast_ts]("n431a106a6f294c06_cf9af3ba6757", bash, concatenation, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_cf9af3ba6757", 1).
+child[ast_ts]("n431a106a6f294c06_cf9af3ba6757", c, 0, "n431a106a6f294c06_67ef46eb2078").
+node[ast_ts]("n431a106a6f294c06_67ef46eb2078", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_67ef46eb2078", 1).
+attr[ast_ts]("n431a106a6f294c06_67ef46eb2078", text, "{").
+child[ast_ts]("n431a106a6f294c06_cf9af3ba6757", c, 1, "n431a106a6f294c06_543e9a12874c").
+node[ast_ts]("n431a106a6f294c06_543e9a12874c", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_543e9a12874c", 1).
+attr[ast_ts]("n431a106a6f294c06_543e9a12874c", text, "}").
+child[ast_ts]("n431a106a6f294c06_43939e2bc261", argument, 8, "n431a106a6f294c06_9b59662633f4").
+node[ast_ts]("n431a106a6f294c06_9b59662633f4", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_9b59662633f4", 1).
+attr[ast_ts]("n431a106a6f294c06_9b59662633f4", text, "\\;").
+child[ast_ts]("n431a106a6f294c06_9fdc0db90b17", redirect, 0, "n431a106a6f294c06_96f44ea73de6").
+node[ast_ts]("n431a106a6f294c06_96f44ea73de6", bash, file_redirect, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_96f44ea73de6", 1).
+attr[ast_ts]("n431a106a6f294c06_96f44ea73de6", token, ">").
+child[ast_ts]("n431a106a6f294c06_96f44ea73de6", destination, 0, "n431a106a6f294c06_7d1786450c17").
+node[ast_ts]("n431a106a6f294c06_7d1786450c17", bash, word, "find_logs.sh").
+line[ast_ts]("n431a106a6f294c06_7d1786450c17", 1).
+attr[ast_ts]("n431a106a6f294c06_7d1786450c17", text, "/dev/null").
+file[ast_ts]("n35e93bbdec4175fb_root", "list.sh", bash).
+node[ast_ts]("n35e93bbdec4175fb_root", bash, program, "list.sh").
+line[ast_ts]("n35e93bbdec4175fb_root", 1).
+child[ast_ts]("n35e93bbdec4175fb_root", c, 0, "n35e93bbdec4175fb_e11d906ec88f").
+node[ast_ts]("n35e93bbdec4175fb_e11d906ec88f", bash, command, "list.sh").
+line[ast_ts]("n35e93bbdec4175fb_e11d906ec88f", 1).
+child[ast_ts]("n35e93bbdec4175fb_e11d906ec88f", name, 0, "n35e93bbdec4175fb_cda2892680c8").
+node[ast_ts]("n35e93bbdec4175fb_cda2892680c8", bash, command_name, "list.sh").
+line[ast_ts]("n35e93bbdec4175fb_cda2892680c8", 1).
+child[ast_ts]("n35e93bbdec4175fb_cda2892680c8", c, 0, "n35e93bbdec4175fb_0b1187aa190b").
+node[ast_ts]("n35e93bbdec4175fb_0b1187aa190b", bash, word, "list.sh").
+line[ast_ts]("n35e93bbdec4175fb_0b1187aa190b", 1).
+attr[ast_ts]("n35e93bbdec4175fb_0b1187aa190b", text, "ls").
+child[ast_ts]("n35e93bbdec4175fb_e11d906ec88f", argument, 0, "n35e93bbdec4175fb_c6f9fda38e9d").
+node[ast_ts]("n35e93bbdec4175fb_c6f9fda38e9d", bash, word, "list.sh").
+line[ast_ts]("n35e93bbdec4175fb_c6f9fda38e9d", 1).
+attr[ast_ts]("n35e93bbdec4175fb_c6f9fda38e9d", text, "-la").
+file[ast_ts]("n45fa6978aefb0ba5_root", "save_listing.sh", bash).
+node[ast_ts]("n45fa6978aefb0ba5_root", bash, program, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_root", 1).
+child[ast_ts]("n45fa6978aefb0ba5_root", c, 0, "n45fa6978aefb0ba5_05c5e93a8020").
+node[ast_ts]("n45fa6978aefb0ba5_05c5e93a8020", bash, redirected_statement, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_05c5e93a8020", 1).
+child[ast_ts]("n45fa6978aefb0ba5_05c5e93a8020", body, 0, "n45fa6978aefb0ba5_132fdf2b5d2a").
+node[ast_ts]("n45fa6978aefb0ba5_132fdf2b5d2a", bash, command, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_132fdf2b5d2a", 1).
+child[ast_ts]("n45fa6978aefb0ba5_132fdf2b5d2a", name, 0, "n45fa6978aefb0ba5_bb4b20f42928").
+node[ast_ts]("n45fa6978aefb0ba5_bb4b20f42928", bash, command_name, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_bb4b20f42928", 1).
+child[ast_ts]("n45fa6978aefb0ba5_bb4b20f42928", c, 0, "n45fa6978aefb0ba5_ce6740678e64").
+node[ast_ts]("n45fa6978aefb0ba5_ce6740678e64", bash, word, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_ce6740678e64", 1).
+attr[ast_ts]("n45fa6978aefb0ba5_ce6740678e64", text, "ls").
+child[ast_ts]("n45fa6978aefb0ba5_132fdf2b5d2a", argument, 0, "n45fa6978aefb0ba5_f9539614863d").
+node[ast_ts]("n45fa6978aefb0ba5_f9539614863d", bash, word, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_f9539614863d", 1).
+attr[ast_ts]("n45fa6978aefb0ba5_f9539614863d", text, "-la").
+child[ast_ts]("n45fa6978aefb0ba5_132fdf2b5d2a", argument, 1, "n45fa6978aefb0ba5_47815633bd71").
+node[ast_ts]("n45fa6978aefb0ba5_47815633bd71", bash, word, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_47815633bd71", 1).
+attr[ast_ts]("n45fa6978aefb0ba5_47815633bd71", text, "/etc").
+child[ast_ts]("n45fa6978aefb0ba5_05c5e93a8020", redirect, 0, "n45fa6978aefb0ba5_1093ab430812").
+node[ast_ts]("n45fa6978aefb0ba5_1093ab430812", bash, file_redirect, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_1093ab430812", 1).
+attr[ast_ts]("n45fa6978aefb0ba5_1093ab430812", token, ">").
+child[ast_ts]("n45fa6978aefb0ba5_1093ab430812", destination, 0, "n45fa6978aefb0ba5_36548a249f1b").
+node[ast_ts]("n45fa6978aefb0ba5_36548a249f1b", bash, word, "save_listing.sh").
+line[ast_ts]("n45fa6978aefb0ba5_36548a249f1b", 1).
+attr[ast_ts]("n45fa6978aefb0ba5_36548a249f1b", text, "listing.txt").
+file[ast_ts]("n9ebc3e7789497120_root", "todos.sh", bash).
+node[ast_ts]("n9ebc3e7789497120_root", bash, program, "todos.sh").
+line[ast_ts]("n9ebc3e7789497120_root", 1).
+child[ast_ts]("n9ebc3e7789497120_root", c, 0, "n9ebc3e7789497120_09e4c8f73d33").
+node[ast_ts]("n9ebc3e7789497120_09e4c8f73d33", bash, command, "todos.sh").
+line[ast_ts]("n9ebc3e7789497120_09e4c8f73d33", 1).
+child[ast_ts]("n9ebc3e7789497120_09e4c8f73d33", name, 0, "n9ebc3e7789497120_c08810b228cc").
+node[ast_ts]("n9ebc3e7789497120_c08810b228cc", bash, command_name, "todos.sh").
+line[ast_ts]("n9ebc3e7789497120_c08810b228cc", 1).
+child[ast_ts]("n9ebc3e7789497120_c08810b228cc", c, 0, "n9ebc3e7789497120_441a8a61edde").
+node[ast_ts]("n9ebc3e7789497120_441a8a61edde", bash, word, "todos.sh").
+line[ast_ts]("n9ebc3e7789497120_441a8a61edde", 1).
+attr[ast_ts]("n9ebc3e7789497120_441a8a61edde", text, "grep").
+child[ast_ts]("n9ebc3e7789497120_09e4c8f73d33", argument, 0, "n9ebc3e7789497120_1c8b08c860a4").
+node[ast_ts]("n9ebc3e7789497120_1c8b08c860a4", bash, word, "todos.sh").
+line[ast_ts]("n9ebc3e7789497120_1c8b08c860a4", 1).
+attr[ast_ts]("n9ebc3e7789497120_1c8b08c860a4", text, "-r").
+child[ast_ts]("n9ebc3e7789497120_09e4c8f73d33", argument, 1, "n9ebc3e7789497120_1c4ca62bf3a6").
+node[ast_ts]("n9ebc3e7789497120_1c4ca62bf3a6", bash, word, "todos.sh").
+line[ast_ts]("n9ebc3e7789497120_1c4ca62bf3a6", 1).
+attr[ast_ts]("n9ebc3e7789497120_1c4ca62bf3a6", text, "TODO").
+child[ast_ts]("n9ebc3e7789497120_09e4c8f73d33", argument, 2, "n9ebc3e7789497120_35dad0d3b8c9").
+node[ast_ts]("n9ebc3e7789497120_35dad0d3b8c9", bash, word, "todos.sh").
+line[ast_ts]("n9ebc3e7789497120_35dad0d3b8c9", 1).
+attr[ast_ts]("n9ebc3e7789497120_35dad0d3b8c9", text, "src").
