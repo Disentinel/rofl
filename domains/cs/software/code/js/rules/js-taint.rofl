@@ -1,0 +1,108 @@
+-- js-taint.rofl — AN OUTSIDE INPUT THAT REACHES A SINK. What came in from outside the program (the environment, a
+-- file, the network, the command line, stdin) and where it goes out again as a command, code, a path or a request
+-- (a URL, an SQL string). Both ends are said by the effects a call has (js-api-effects.rofl over graph/effects): a
+-- call that reads from outside is an input, a call that acts outside is a sink at the argument that says what it
+-- does. Between them the value is carried along the same ways the value layer reads (js-dataflow.rofl), and also
+-- through what computes a new value from it: `+`, a template, a member read off it, a method called on it, a
+-- library function that does nothing outside (`path.join`, `String`). A function says once what it does with its
+-- parameters (the summary): which of them its result carries, which of them reach a sink; a call applies that to
+-- its own arguments, in this file or another.
+--
+--   carries[taint](E, L)       E's value may be or be made from L: `src(S)`, the input at site S, or `arg(F, I)`,
+--                              the parameter I of the function F E is in
+--   tainted[taint](S, Src, K)  the sink call S is handed what the input Src gave; K what kind of sink
+--   sinks_arg[taint](F, I, S, K)  the function F hands its parameter I to the sink S (through what it calls too)
+--
+-- `rofl why 'tainted(S, Src, K)'` is the path. A value that becomes a number (`Number(x)`, `parseInt`, `x.length`,
+-- `a - b`) carries nothing: those cut the path. An outside library with no row in the tables carries nothing either,
+-- and nor do `this` and the fields of instances: what the model does not follow it does not claim.
+
+imports(taint, value). imports(taint, code). imports(taint, flow). imports(taint, tree). imports(taint, effect).
+imports(taint, main). imports(main, taint).
+
+-- WHAT COMES IN AND WHAT GOES OUT, by the effects of the vocabulary
+edb(taint_source). edb(taint_sink). edb(taint_input_member). edb(taint_code_global). edb(taint_cut). edb(taint_cut_root). edb(taint_number_key).
+taint_source(env_read, env). taint_source(disk_read, file). taint_source(stdin, stdin). taint_source(net_request, network).
+taint_sink(proc_spawn, command). taint_sink(disk_write, path). taint_sink(disk_read, path). taint_sink(disk_delete, path).
+taint_sink(net_request, request). taint_sink(net_connect, request).
+-- the command line, which the effect tables say as os_info with the platform and the pid
+taint_input_member("process", "argv", argv). taint_input_member("process", "execArgv", argv).
+-- what runs a string as code; the tables say it unknown
+taint_code_global("eval"). taint_code_global("Function").
+-- what makes a number of anything
+taint_cut("Number", ""). taint_cut("parseInt", ""). taint_cut("parseFloat", ""). taint_cut("Boolean", "").
+taint_cut("isNaN", ""). taint_cut("isFinite", ""). taint_cut_root("Math").
+taint_cut("Number", "parseInt"). taint_cut("Number", "parseFloat").
+taint_number_key("length").
+
+-- THE INPUTS: a call that reads from outside is its result; a member read that does (`process.env`, `process.argv`)
+source_call[taint](C, K) :- call_effect[effect](C, E), taint_source(E, K).
+source_read[taint](M, K) :- member[value](M, O, Key), api_root[effect](O, R, ""), api_effect(javascript, R, Key, E),
+                            taint_source(E, K), not callee[value](_, M).
+source_read[taint](M, K) :- member[value](M, O, Key), api_root[effect](O, R, ""), taint_input_member(R, Key, K).
+source[taint](S, K) :- source_call[taint](S, K).
+source[taint](S, K) :- source_read[taint](S, K).
+carries[taint](S, src(S)) :- source[taint](S, _).
+
+-- a function handed to a call that reads from outside, or to a server (an API the tables say listens), is called
+-- with what came in: its parameters are the input at that call
+hands_fn[taint](C, F) :- arg_at[flow](C, _, A), node_of[flow](A, F), fn_node[code](F).
+server_api[taint](T) :- api_effect(javascript, T, _, net_listen).
+input_call[taint](C, K) :- source_call[taint](C, K).
+input_call[taint](C, network) :- made_as[effect](C, T), server_api[taint](T).
+input_call[taint](C, network) :- api_mcall[effect](C, T, _), server_api[taint](T).
+source[taint](C, K) :- input_call[taint](C, K), hands_fn[taint](C, _).
+carries[taint](U, src(C)) :- input_call[taint](C, _), hands_fn[taint](C, F), param_use[flow](F, _, U).
+-- a method called on a value that carries an input (`process.stdin.on('data', f)`) hands f what the value holds
+carries[taint](U, L) :- carries[taint](O, L), object_of[code](M, O), callee[value](C, M), hands_fn[taint](C, F),
+                        param_use[flow](F, _, U).
+
+-- A PARAMETER IS ITS FUNCTION'S OWN LABEL: what the body does with it is said once (the summary)
+carries[taint](U, arg(F, I)) :- param_of[flow](F, I, Name), param_use[flow](F, Name, U).
+
+-- WHERE A VALUE GOES, as the value layer reads it: a name, an assignment, a parenthesis, an arm, an await, a pattern
+carries[taint](E, L) :- carries[taint](Init, L), binder[code](D, Name, Init, File), binder_read[code](D, Name, File, E).
+carries[taint](E, L) :- carries[taint](Src, L), assigned[code](A, _, Name, Src, File), assign_binder[code](A, D),
+                        binder_read[code](D, Name, File, E).
+carries[taint](U, L) :- carries[taint](Src, L), assigned[code](A, _, Name, Src, _), assign_param[flow](A, F),
+                        param_use[flow](F, Name, U).
+carries[taint](E, L) :- carries[taint](Src, L), assign_reaches_unscoped[flow](E, Src).
+carries[taint](E, L) :- carries[taint](X, L), passes[value](E, X).
+carries[taint](E, L) :- carries[taint](X, L), gives[value](E, X).
+carries[taint](E, L) :- carries[taint](X, L), awaits[value](E, X).
+carries[taint](U, L) :- carries[taint](X, L), decl_value[flow](D, X), bare_binder[code](D, Name, File),
+                        binder_read[code](D, Name, File, U).
+carries[taint](T, L) :- carries[taint](X, L), pat_src[flow](R, X), pat_in[code](R, _, T).
+carries[taint](E, L) :- carries[taint](T, L), pat_local[code](D, Local, T, File), binder_read[code](D, Local, File, E).
+
+-- WHAT IS MADE FROM IT: a sum (a string joined), a template, a member read off it and a method called on it, what
+-- holds it (an object or an array literal), what an outside function with no effect makes of it
+carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", X, _).
+carries[taint](E, L) :- carries[taint](X, L), bin_op[code](E, "+", _, X).
+carries[taint](E, L) :- carries[taint](X, L), template_part[value](E, _, X).
+carries[taint](M, L) :- carries[taint](O, L), object_of[code](M, O), not number_read[taint](M).
+carries[taint](C, L) :- carries[taint](M, L), callee[value](C, M).
+carries[taint](O, L) :- carries[taint](X, L), obj_prop[code](O, _, X).
+carries[taint](A, L) :- carries[taint](X, L), array_elem[flow](A, _, X).
+carries[taint](C, L) :- carries[taint](A, L), arg_at[flow](C, _, A), api_at[effect](C, R, K), not call_effect[effect](C, _),
+                        not taint_cut(R, K), not taint_cut_root(R).
+number_read[taint](M) :- selects[flow](M, Key), taint_number_key(Key).
+
+-- ACROSS A CALL OF THE CORPUS, by the callee's summary: the parameters its result carries, and the inputs it returns
+ret_arg[taint](F, I) :- returns[flow](F, E), carries[taint](E, arg(F, I)).
+carries[taint](C, L) :- resolves[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A), carries[taint](A, L).
+carries[taint](C, src(S)) :- resolves[code](C, F), returns[flow](F, E), carries[taint](E, src(S)).
+
+-- THE SINKS: the argument that says what a call does outside (every argument of a process started), and what runs
+-- as code
+sink_arg[taint](C, A, K) :- call_effect[effect](C, E), taint_sink(E, K), arg_at[flow](C, 0, A).
+sink_arg[taint](C, A, command) :- call_effect[effect](C, proc_spawn), arg_at[flow](C, _, A).
+sink_arg[taint](C, A, code) :- callee[value](C, N), free_global[code](N, G, _), taint_code_global(G), arg_at[flow](C, _, A).
+hit[taint](S, L, K) :- sink_arg[taint](S, A, K), carries[taint](A, L).
+
+tainted[taint](S, Src, K) :- hit[taint](S, src(Src), K).
+sinks_arg[taint](F, I, S, K) :- hit[taint](S, arg(F, I), K).
+sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), resolves[code](C, F), arg_at[flow](C, I, A),
+                                carries[taint](A, arg(G, J)).
+tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), resolves[code](C, F), arg_at[flow](C, I, A),
+                             carries[taint](A, src(Src)).
