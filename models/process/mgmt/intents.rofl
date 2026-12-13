@@ -198,6 +198,10 @@ result(t_lang_7, m_lang_ready, 6, 7).
 learned(k_an_effect_can_travel_through_a_stored_function_pointer, t_lang_7).
 bet(t_lang_9, "the ninth language of the stdlib: @c, musl 1.2.6 read from its own sources by ROFL rules, effects derived through its call graph down to the system calls, an oracle of 61 functions").  aims_at(t_lang_9, stdlib).  forecast(t_lang_9, m_lang_ready, up).
 runs(pr_448, t_lang_9).
+-- #448 (73356aa9): @c is the ninth language: musl 1.2.6 read from its own sources, effects derived through its call
+-- graph down to SYS_*, the standard streams and __environ, oracle 58/0/3 of 61 (the @graph table alone 33/20/8)
+result(t_lang_9, m_lang_ready, 8, 9).
+learned(k_a_language_without_a_runtime_takes_its_libc, t_lang_9).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
