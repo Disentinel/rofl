@@ -1030,7 +1030,9 @@ keyed_open[code](E) :- keyed_src[code](E, S), keyed_open[code](S).
 -- a source that reaches itself builds its value in a loop
 graph keyed_src(E, S) closure keyed_upstream.
 keyed_open[code](E) :- keyed_upstream[code](E, E).
-keyed_lits[code](A) :- keyed_want[code](A), N is count(L : lit_of[flow](A, L)), N > 1.
+-- (counted over the wanted keys' own literals: a count over `lit_of` itself made the view store every row of it)
+keyed_lit[code](A, L) :- keyed_want[code](A), lit_of[flow](A, L).
+keyed_lits[code](A) :- keyed_want[code](A), N is count(L : keyed_lit[code](A, L)), N > 1.
 keyed_key[code](C, Key) :- keyed_key_arg[code](C, A), keyed_want[code](A), lit_of[flow](A, Key),
                            not keyed_lits[code](A), not keyed_open[code](A).
 keyed_const_name[code](C, Dk) :- keyed_key_arg[code](C, A), ref[value](A, _), sees_binder[code](A, Dk),
@@ -1554,7 +1556,8 @@ key_by_param[code](N, P, KV) :- computed_key[code](N, P), param_use[flow](F, Nam
                                 input_param[flow](KV, F, I).
 key_param[flow](N, KV)    :- key_by_param[code](N, _, KV).
 -- any other key the code computes is any key it may be (`kx(P)`), one value for the read and not one for each key
-key_param[flow](N, kx(P)) :- computed_key[code](N, P), not literal[value](P, _), not key_by_param[code](N, P, _).
+key_param[flow](N, kx(P)) :- computed_key[code](N, P), not literal[value](P, _), not key_by_param[code](N, P, _),
+                              not symbol_key[code](P, _).
 keylit[flow](KV, K)       :- key_by_param[code](_, _, KV), input_lit[flow](KV, K).
 kxlit[flow](P, K)         :- computed_key[code](_, P), not literal[value](P, _), lit_of[flow](P, K).
 kxkey[flow](kx(P), K)     :- kxlit[flow](P, K).
@@ -1775,6 +1778,11 @@ selects[flow](N, Key)       :- lit_of[flow](P, Key), computed_key[code](N, P), a
 selects[flow](N, Key)       :- lit_of[flow](P, float(Key)), computed_key[code](N, P).
 selects[flow](N, Key)       :- lit_of[flow](P, bigint(Key)), computed_key[code](N, P).
 selects[flow](N, Key)       :- symbol_ref[code](P, Key), computed_key[code](N, P).
+-- a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
+-- same value wherever it flows and no other key
+own_symbol[code](S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
+symbol_key[code](P, S) :- sees_binder[code](P, D), assign[value](D, _, S), own_symbol[code](S).
+selects[flow](N, S)         :- computed_key[code](N, P), symbol_key[code](P, S).
 
 -- WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
 -- shows every key it is made with. Read at a key it was not made with and
@@ -1938,6 +1946,8 @@ may_be[flow](N, VK, X)              :- pread[flow](N, S, Key), pval[flow](S, Key
 -- by its form, `this.key`; a computed key or `this` under another name is read as before.
 this_read[code](N, M, Key)              :- this_host[flow](M, T), object_of[code](N, T), prop_name[code](N, _, Key),
                                            method_fn[flow](M), not static[value](M).
+this_read[code](N, M, S)                :- this_host[flow](M, T), object_of[code](N, T), computed_key[code](N, P),
+                                           symbol_key[code](P, S), method_fn[flow](M), not static[value](M).
 this_reads[code](N)                     :- this_read[code](N, _, _).
 may_be[flow](N, input, field(M, Key))   :- this_read[code](N, M, Key).
 input_of[flow](field(M, Key), M)        :- this_read[code](_, M, Key).
@@ -2180,6 +2190,9 @@ private_method[code](M)  :- fn_node[code](M), private[value](M).
 may_be[flow](M, node, M) :- private_method[code](M).
 may_be[flow](N, node, M) :- private_binds[code](N, M), private_method[code](M).
 may_be[flow](N, VK, Val) :- private_binds[code](N, M), value[value](M, V), may_be[flow](V, VK, Val).
+-- ...and what the class's own code writes to it (`this.#map = new Map()` in the constructor)
+private_written[code](M, R) :- assign[value](A, L, R), gives[value](A, R), private_binds[code](L, M).
+may_be[flow](N, VK, Val) :- private_binds[code](N, M), private_written[code](M, R), may_be[flow](R, VK, Val).
 
 class_method_of[flow](CD, M) :- class_slot[code](CD, M), private_method[code](M).
 

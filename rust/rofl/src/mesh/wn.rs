@@ -39,6 +39,24 @@ pub struct Rows<'a> {
 
 impl<'a> Rows<'a> {
     /// Whether a literal, `args` its places bound, may read a tuple a hole left unknown, in any book its own may be.
+    /// The ground literal's subsumption cell is in conflict: the cell's mark, the relation and the key.
+    fn conflict(&self, l: &Lit) -> Option<(Val, usize, Vec<Val>)> {
+        if !self.open {
+            return None;
+        }
+        let h = &self.e.h;
+        let sub = self.e.lat.algebra(l.rel).sub.as_ref()?;
+        let persp = l.persp.as_atom()?;
+        let full = format!("{}[{}]", h.name(l.rel), h.name(persp));
+        let rel = *self.rels.get(&full)?;
+        if l.args.len() < sub.keylen || !l.args[..sub.keylen].iter().all(|a| h.is_ground(*a)) {
+            return None;
+        }
+        let key: Vec<Val> = l.args[..sub.keylen].iter().map(|a| val_of(h, *a)).collect();
+        let m = crate::mesh::eval::lattice_term(&full, &key);
+        self.prog.conflicts.lock().unwrap().contains_key(&m).then_some((m, rel, key))
+    }
+
     fn unknown_reads(&self, l: &Lit, args: &[Option<Val>]) -> bool {
         let h = &self.e.h;
         let name = h.name(l.rel);
@@ -431,8 +449,15 @@ impl Facts for Rows<'_> {
         self.stored(l, s, limit)
     }
 
-    fn budget(&self) -> usize {
-        usize::try_from(self.e.budget).unwrap_or(usize::MAX).min(usize::try_from(self.e.space).unwrap_or(usize::MAX))
+    fn walls(&self) -> (usize, usize) {
+        (usize::try_from(self.e.budget).unwrap_or(usize::MAX), usize::try_from(self.e.space).unwrap_or(usize::MAX))
+    }
+
+    fn special_known(&mut self, l: &Lit) -> Option<Beyond> {
+        match self.special(l) {
+            Some(Beyond(r)) if r == "an unknown tuple" => None,
+            b => b,
+        }
     }
 
     fn called(&mut self, l: &Lit) -> Result<Vec<Subst>, Beyond> {
@@ -444,10 +469,12 @@ impl Facts for Rows<'_> {
     }
 
     fn special(&mut self, l: &Lit) -> Option<Beyond> {
-        let h = &self.e.h;
-        if self.open {
+        // (a world with conflicts is said only of a cell in conflict: its hole and the values its dominance is no
+        // order over)
+        if self.open && self.conflict(l).is_none() {
             return Some(Beyond("a world with conflicts".into()));
         }
+        let h = &self.e.h;
         let name = h.name(l.rel).to_string();
         if self.shrugs.iter().any(|(r, t)| *r == name && t.is_none()) {
             return Some(Beyond("a shrug of a whole relation".into()));
@@ -460,6 +487,17 @@ impl Facts for Rows<'_> {
     }
 
     fn lattice_hole(&mut self, l: &Lit) -> Option<Vec<String>> {
+        if let Some((m, rel, key)) = self.conflict(l) {
+            let why = self.hole_reason(m)?;
+            let mut lines = vec![format!("  {} has no value: hole({why}) [subsumption]", self.unknown_shown(&(false, rel, key.clone())))];
+            let mut ps: Vec<String> = self.prog.conflicts.lock().unwrap().get(&m).into_iter().flatten().map(|p| crate::mesh::why::pretty(*p)).collect();
+            if !ps.is_empty() {
+                ps.sort();
+                lines.push(format!("  its dominance is no order over {}", ps.join(", ")));
+            }
+            crate::brk!("lattice_whynot_no_path" => (); lines.extend(self.path((true, rel, key))));
+            return Some(lines);
+        }
         let h = &self.e.h;
         let persp = l.persp.as_atom()?;
         let full = format!("{}[{}]", h.name(l.rel), h.name(persp));
@@ -524,6 +562,28 @@ impl Facts for Rows<'_> {
 
     fn not_known(&mut self, l: &Lit) -> Option<Vec<String>> {
         self.not_known_at(l).flatten()
+    }
+
+    fn unknown_read(&mut self, l: &Lit) -> Option<(String, Vec<String>)> {
+        let h = &self.e.h;
+        let persp = l.persp.as_atom()?;
+        let rel = *self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp)))?;
+        let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
+        let n = args.len().max(1);
+        let row = self.unknown.get(&rel)?.chunks(n).find(|row| row.len() == args.len() && args.iter().zip(*row).all(|(a, v)| a.is_none_or(|a| a == *v || unknown_in(*v))))?.to_vec();
+        let d = val::dict();
+        let shown: Vec<String> = row.iter().map(|v| if unknown_in(*v) { crate::mesh::why::pretty(*v) } else { let mut t = String::new(); d.canon(*v, &mut t); t }).collect();
+        let shown = format!("{}[{}]({})", h.name(l.rel), h.name(persp), shown.join(","));
+        Some((shown, self.path((false, rel, row))))
+    }
+
+    fn noted(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
+        let h = &mut self.e.h;
+        let Some(persp) = walk(h, l.persp, s).as_atom() else { return false };
+        let Some(&rel) = self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp))) else { return false };
+        let args: Vec<Option<Val>> = l.args.iter().map(|a| { let t = resolve(h, *a, s); h.is_ground(t).then(|| val_of(h, t)) }).collect();
+        let n = args.len().max(1);
+        self.noted.get(&rel).is_some_and(|rows| rows.chunks(n).any(|row| row.len() == args.len() && !(positive && row.iter().any(|v| unknown_in(*v))) && args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| a == *v || unknown_in(*v)))))
     }
 
     fn shrug(&mut self, key: &str) -> Option<String> {
