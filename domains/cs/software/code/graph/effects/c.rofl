@@ -3,8 +3,9 @@
 -- A name the corpus declares anywhere (a function, a struct tag, a parameter) is no longer read as the library's: a program that
 -- defines its own `stat`, `send` or `write`, or has a `struct stat`, hides that call. Rows are written for c and objc (objc files call libc).
 -- The arguments that decide (api_mode, api_stream at the end): fopen's mode literal says read or write, the stream of fprintf, fputs
--- and fwrite says stdout or stderr when it is stdout or stderr; a stream or a mode the model cannot name keeps the rows (fprintf to a
--- file is said as stdout, fopen as disk_read). Not told apart: fgets/fgetc/fscanf (a file or stdin, no row), read/write (any
+-- and fwrite says stdout or stderr when it is stdout or stderr, that of fgets, fgetc, fread and fscanf stdin when it is stdin; a
+-- stream or a mode the model cannot name keeps the rows (fprintf to a file is said as stdout, fopen as disk_read; @c says what
+-- musl's own functions do). Not told apart: read/write (any
 -- descriptor, said as disk), open (its flags are not read: disk_read only; creat and mkstemp create). fflush, fclose, close, fseek, ftell, socket, setsockopt, srand and the string and memory functions have no row.
 
 -- network
@@ -396,8 +397,8 @@ api_effect(c, "putchar", "", stdout).
 api_effect(objc, "putchar", "", stdout).
 api_effect(c, "putchar_unlocked", "", stdout).
 api_effect(objc, "putchar_unlocked", "", stdout).
-api_effect(c, "perror", "", stdout).
-api_effect(objc, "perror", "", stdout).
+api_effect(c, "perror", "", stderr).
+api_effect(objc, "perror", "", stderr).
 api_effect(c, "fprintf", "", stdout).
 api_effect(objc, "fprintf", "", stdout).
 api_effect(c, "vfprintf", "", stdout).
@@ -415,11 +416,13 @@ api_effect(objc, "gets", "", stdin).
 
 
 -- what effects.rofl reads besides rows: the mode of fopen decides read or write, the stream of fprintf and fputs decides stdout or
--- stderr (a stream the model cannot name keeps the rows above), a thread is started by pthread_create
+-- stderr, that of fgets, fread and fscanf stdin (a stream the model cannot name keeps the rows above), a thread is started by pthread_create
 api_mode(c, "fopen", "", 1, "", "").  api_mode(c, "fopen64", "", 1, "", "").  api_mode(c, "freopen", "", 1, "", "").  api_mode(c, "fdopen", "", 1, "", "").
 api_stream(c, "fprintf", "", 0, "").  api_stream(c, "vfprintf", "", 0, "").  api_stream(c, "fputs", "", 1, "").  api_stream(c, "fputc", "", 1, "").
 api_stream(c, "putc", "", 1, "").  api_stream(c, "fwrite", "", 3, "").
-api_effect(c, "stderr", "", stderr).  api_effect(c, "stdout", "", stdout).
+api_stream(c, "fgets", "", 2, "").  api_stream(c, "fgetc", "", 0, "").  api_stream(c, "getc", "", 0, "").  api_stream(c, "fread", "", 3, "").
+api_stream(c, "fscanf", "", 0, "").  api_stream(c, "vfscanf", "", 0, "").  api_stream(c, "getline", "", 2, "").  api_stream(c, "getdelim", "", 3, "").
+api_effect(c, "stderr", "", stderr).  api_effect(c, "stdout", "", stdout).  api_effect(c, "stdin", "", stdin).
 api_effect(c, "pthread_create", "", thread_start).  api_effect(c, "thrd_create", "", thread_start).
 
 -- calls that do nothing outside the program (api_none, effects.rofl)

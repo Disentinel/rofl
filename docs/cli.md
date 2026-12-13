@@ -754,6 +754,7 @@ of its own and a manifest, `library.rofl`:
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
 | `cpp` | `domains/cs/software/code/cpp/` | `graph`: what GCC 16.2's libstdc++ does outside the program, read from its own sources (*C++'s standard library*, below) |
 | `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
+| `c` | `domains/cs/software/code/c/` | `graph`: what musl 1.2.6's C library does outside the program, read from its own sources down to the system calls (*C's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1125,6 +1126,35 @@ is the work list, a public member whose body the sources do not show. Checked by
 placed by @graph on the program's own `exists`, `current_path(p)` and `current_path(ec)` of one count, `std::locale("")`
 missing the host's locale files (newlocale is reached only for a named locale), and `rd()` said to also read the disk
 (the /dev/urandom fallback).
+
+**C's standard library** is the library `@c` (`domains/cs/software/code/c/`), over `@graph`'s C and its effect table:
+`rofl ask 'effect_named[effect](Fn, E)' @c code.rofl`, where code.rofl is what `ts_tree DIR` wrote. The runtime is musl
+1.2.6 (C has no runtime of its own and no LTS line; musl is the libc of Alpine and of static Linux builds, and unlike
+glibc it is plain C down to the system call): `scanner/musl.ts MUSL_SRC` takes a checkout at the release tag, keeps what
+musl builds for x86_64 (src/D/N.c unless src/D/x86_64 holds N of its own, mallocng, the headers of src/ and
+arch/x86_64, include/ for what a program can call), says the preprocessor's forms plainly (a function-like macro is a
+function calling what its text calls and naming the `SYS_` calls it names; `__SYSCALL_DISP` and `socketcall(connect,
+..)` paste names, so they are written out; `weak_alias(a, b)` is b calling a), reads each directory with ts_tree and
+asks `scanner/musl.rofl`, which writes `domains/cs/software/code/c/facts/musl-surface.rofl`: every function with a body
+(`c_def`, static or global, its argument counts), what each body calls (`c_call`), hands on to be called
+(`c_fnarg`: `__clone(child, ..)`), and names (`c_names`: a system call, `stdout`, `stderr`, `stdin`, `__environ`;
+`c_sets` where it assigns it), the prototypes of include/ (`c_decl`), what each file includes (`c_include`), and the
+assembly functions of x86_64 that make no system call themselves. `c-effects.rofl` joins calls as the linker does (a
+function of the caller's own file first, the weak stand-in a file keeps for a part only some programs link included;
+then one a header it includes defines, a header's own before one of a header it includes; else any file's), says the
+effect at the system call (`c_sys_effect`: open and openat open the disk, connect, getpid, clock_gettime...; a call on a
+descriptor already open is none) and at the streams and the environment a body names, and derives the rest. One act is
+one seed (`c_seed`: a name looked up, a process started); a call that only reports a failure (`__assert_fail`,
+`a_crash`, `__cancel`) and a wait for another thread (`__timedwait`) are not followed. What a program meets: a name the
+table types by hand keeps its rows; any other function or function-like macro of include/ is `api_none` where it reaches
+nothing (1 370) and `api_argc` by its counts of arguments where it does (185: `localtime`, `mktime` and `setlocale` read
+the environment and the zone or locale file, `getpwnam` reads /etc/passwd and asks nscd over its socket, `syslog`
+connects, `tmpnam` reads the clock). `c_unsaid[effect](N)` is the work list: a function include/ declares that musl does
+not define (`getcontext`, `alloca`). The table learned on the way: `perror` writes stderr, not stdout, and `stdin`
+given to fgets, fgetc, getc, fread, fscanf, getline or getdelim is standard input. Checked by `npm test` as `c_oracle`
+(`examples/c/oracle`, `oracle.rofl`): 58 pass, 0 unknown, 3 wrong of 61 (getpwuid keeps the table's row and misses
+/etc/passwd and nscd; strftime may name the zone (`%Z`), so it is said to read it whatever the format; fprintf to a
+stream fmemopen made is said as stdout, the table's row for a stream the model cannot name).
 
 ## JS code, through the Rust engine
 
