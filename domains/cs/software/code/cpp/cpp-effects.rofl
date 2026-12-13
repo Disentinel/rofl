@@ -119,7 +119,7 @@ cxx_edge_eff(N, E) :- api_effect(cpp, N, "", E), not cxx_mode_name(N).
 cxx_edge_eff(N, disk_open) :- cxx_mode_name(N).
 cxx_edge_eff(N, E) :- cxx_seed(N, E).
 cxx_eff(F, L, E) :- cxx_free(F, L, _, N, _), cxx_edge_eff(N, E).
-cxx_eff(F, L, E) :- cxx_free(F, L, _, N, A), cxx_table_argc(N, ""), api_argc(cpp, N, "", A, E).
+cxx_eff(F, L, E) :- cxx_free(F, L, _, N, A), cxx_table_argc(N, "", A, E).
 cxx_eff(F, L, E) :- cxx_edge(F, L, F2, L2), cxx_eff(F2, L2, E).
 -- A FAILURE REPORTED: a call that throws, rethrows or ends the process because something failed (`__throw_length_error`,
 -- `rethrow_exception`, `terminate`, the runtime's `__cxa_*`) is the report of the failure, not what the function does;
@@ -145,7 +145,7 @@ cxx_pname(P, C) :- cxx_alias("", P, T), cxx_pub_name(P), cxx_ty(T, C), cxx_class
 -- (R, K, Lo, Hi, C, N): the row R, K stands for the bodies of N in C taking Lo to Hi arguments
 cxx_row(N, "", Lo, Hi, K, N) :- cxx_decl("", N, Lo, Hi, _, pub), cxx_pub_name(N), cxx_free_in(K, N), cxx_pub_ns(K).
 cxx_row(N, "", Lo, Hi, "", N) :- cxx_decl("", N, Lo, Hi, _, pub), cxx_pub_name(N), not cxx_free_in(_, N).
-cxx_pub_ns(K) :- cxx_free_in(K, _), H is str_sub(K, 0, 3), H != "::_".
+cxx_pub_ns(K) :- cxx_free_in(K, _), LK is str_len(K), LK >= 3, H is str_sub(K, 0, 3), H != "::_".
 cxx_row(N, "", Lo, Hi, C, N) :- cxx_decl(C, N, Lo, Hi, static, pub), cxx_class(C, pub), cxx_pub_name(N).
 cxx_row(P, N, Lo, Hi, A, N) :- cxx_pname(P, C), cxx_anc(C, A), cxx_decl(A, N, Lo, Hi, _, _), cxx_pub_name(N), N != A.
 cxx_row(P, "", Lo, Hi, C, C) :- cxx_pname(P, C), cxx_decl(C, C, Lo, Hi, _, _).
@@ -170,18 +170,20 @@ cxx_row_n(P, "", A, C, C) :- cxx_pname(P, C), not cxx_ctor_said(C), cxx_count(A)
 -- body reaches an edge and quiet where none does
 cxx_typed(R, K) :- api_effect(cpp, R, K, _).
 cxx_mode(E) :- E = disk_open.
-api_argc(cpp, R, K, A, E) :- cxx_row_eff(R, K, A, E), not cxx_mode(E), not cxx_table_argc(R, K), not api_effect(cpp, R, K, E),
+api_argc(cpp, R, K, A, E) :- cxx_row_eff(R, K, A, E), not cxx_mode(E), not cxx_by_argc(R, K), not api_effect(cpp, R, K, E),
                              not cxx_way_said(R, K, E).
 -- where the table says which way a name moves a file (`std::ifstream` reads), the other way its body can reach (closing
 -- flushes what was written) is not the name's
 edb(cxx_way). cxx_way(disk_read, disk_write). cxx_way(disk_write, disk_read).
 cxx_way_said(R, K, E) :- api_effect(cpp, R, K, E0), cxx_way(E0, E), not api_effect(cpp, R, K, E).
-api_argc(cpp, R, K, A, disk_read) :- cxx_row_eff(R, K, A, disk_open), not cxx_typed(R, K), not cxx_table_argc(R, K).
-api_argc(cpp, R, K, A, disk_write) :- cxx_row_eff(R, K, A, disk_open), not cxx_typed(R, K), not cxx_table_argc(R, K).
+api_argc(cpp, R, K, A, disk_read) :- cxx_row_eff(R, K, A, disk_open), not cxx_typed(R, K), not cxx_by_argc(R, K).
+api_argc(cpp, R, K, A, disk_write) :- cxx_row_eff(R, K, A, disk_open), not cxx_typed(R, K), not cxx_by_argc(R, K).
 cxx_loud(R, K) :- cxx_row_eff(R, K, _, _).
-api_none(cpp, R, K) :- cxx_row_n(R, K, _, _, _), not cxx_loud(R, K), not cxx_typed(R, K), not cxx_table_argc(R, K).
+api_none(cpp, R, K) :- cxx_row_n(R, K, _, _, _), not cxx_loud(R, K), not cxx_typed(R, K), not cxx_by_argc(R, K).
 -- the rows @graph's C++ table writes by count of arguments (`remove`: one or two delete a file, three is the algorithm)
-edb(cxx_table_argc). cxx_table_argc("remove", "").
+-- (its rows restated here: read from api_argc, which these rules write, the library would hang on what a program asks)
+edb(cxx_table_argc). cxx_table_argc("remove", "", 1, disk_delete). cxx_table_argc("remove", "", 2, disk_delete).
+cxx_by_argc(R, K) :- cxx_table_argc(R, K, _, _).
 -- what a call returns, for the calls on it: `std::filesystem::absolute(p).string()`, `std::async(f).get()`
 cxx_row_ret(R, K, T0) :- cxx_row(R, K, _, _, C, N), cxx_ret(C, N, T0).
 cxx_row_ret(R, "", T0) :- cxx_row(R, "", _, _, K, N), cxx_free_row(K), cxx_ret(O, N, T0), not cxx_ty(O, _).

@@ -167,6 +167,8 @@ learned(k_effects_follow_the_library_call_graph, t_lang_4).
 -- the fifth: C#, #5 of GitHub Octoverse 2025, .NET 10 LTS (dotnet/runtime v10.0.9)
 bet(t_lang_5, "the fifth language of the stdlib: @csharp, .NET 10 LTS's base class library read from dotnet/runtime's own sources by ROFL rules, effects derived through its bodies, an oracle of 26 methods").  aims_at(t_lang_5, stdlib).  forecast(t_lang_5, m_lang_ready, up).
 runs(pr_438, t_lang_5).
+-- the seventh: C++, #8 of GitHub Octoverse 2025 (Shell, #7, has no standard library of its own), GCC 16.2's libstdc++
+bet(t_lang_7, "the seventh language of the stdlib: @cpp, GCC 16.2's libstdc++ read from its own sources by ROFL rules, effects derived through its call graph down to the C library, an oracle of 50 functions").  aims_at(t_lang_7, stdlib).  forecast(t_lang_7, m_lang_ready, up).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -189,6 +191,7 @@ observed(m_lang_ready, 2, 20261212, "@js and @python (Octoverse 2025 #2; CPython
 observed(m_lang_ready, 3, 20261212, "@js, @python and @rust_std (Rust 1.100, no LTS line: the current stable; core and alloc quiet by derivation, std's 23 552 surface rows from rust-src; oracle rust_oracle 21 pass, 0 unknown, 0 wrong of 21)").
 observed(m_lang_ready, 4, 20261213, "@js, @python, @rust_std and @java (Octoverse 2025 #4; JDK 25.0.5.1 LTS, java.base and java.net.http: 1 477 public types, 18 243 members, 96 476 surface rows from src.zip; oracle java_oracle 22 pass, 1 unknown, 0 wrong of 23)").
 observed(m_lang_ready, 5, 20261213, "@js, @python, @rust_std, @java and @csharp (Octoverse 2025 #5; .NET 10 LTS, dotnet/runtime v10.0.9: 10 libraries of the base class library, 441 752 surface rows from its sources; oracle csharp_oracle 22 pass, 2 unknown, 2 wrong of 26)").
+observed(m_lang_ready, 7, 20261213, "@js, @python, @rust_std, @java, @csharp (#438), @php (#441) and @cpp (Octoverse 2025 #8; GCC 16.2.0, no LTS line: the current release; libstdc++ 534 files, 160k surface rows from its sources; oracle cpp_oracle 45 pass, 1 unknown, 4 wrong of 50)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
