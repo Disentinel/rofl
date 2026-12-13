@@ -353,6 +353,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_ret_k
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_ret_open).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_open).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_fn_need).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_lit).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_lits).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_key).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_const_name).
