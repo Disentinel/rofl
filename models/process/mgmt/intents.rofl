@@ -287,8 +287,14 @@ target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
 -- language, taken a cell at a time (models/process/analysis/matrix.rofl, next_cell)
 decided(d_analysis_matrix, vadim, 20261213, "split analysis past effects into features, a matrix by language, a measure by cell, raked gradually").
 settles(d_analysis_matrix, m_analysis_cells).
+-- owner, 2026-12-13 13:13Z: the ratchet with no number to reach, but «не 1% в день, побольше, т.к. ячеек много»: 10% over the bar (89 -> ~9 cells a day, 252 in about 11 days)
+improve(m_analysis_cells, up, 10).
 bet(t_analysis_matrix, "the matrix of analysis features by language as a ROFL model, its measure and the next cell per feature").  aims_at(t_analysis_matrix, stdlib).  forecast(t_analysis_matrix, m_analysis_cells, up).
 bet(t_cell_vflow_py, "value flow in Python: assignment and tuples, arguments into parameters by position, keyword, *args and **kwargs, results, attributes, names across modules (python/flow.rofl, world python_flow)").  aims_at(t_cell_vflow_py, stdlib).  forecast(t_cell_vflow_py, m_analysis_cells, up).  runs(pr_464, t_cell_vflow_py).
+-- #464: value flow in Python, flows[py] over @graph's roles (world python_flow 31/31, 0 wrong, 11 extra for want of
+-- call contexts; Django 1 000 files 14.2 s / 2.57 GB, 328k flows); summaries in Python is the next cell it opens
+result(t_cell_vflow_py, m_analysis_cells, 88, 89).
+learned(k_value_flow_rides_the_generic_roles, t_cell_vflow_py).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
