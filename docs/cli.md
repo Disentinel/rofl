@@ -1336,8 +1336,6 @@ drive the other parts, each over `rofl serve`:
 
 | what | how to run it | measured | status |
 |---|---|---|---|
-| stages that fit a memory limit, each a process over the last volume (a TypeScript driver, to give way to the plan's stages, *Lemma stages*) | `node --experimental-strip-types scripts/stage_plan.ts FACTS LIMIT_MB [--files N] [--run] [--check]` | 100 vscode files in 4 stages equal the whole; a ring of files importing one another is one stage (vscode 223 files) | built (staged-evaluation.md, item 4) |
-| an evaluation in pieces of a fixed time, each a process resuming the last volume | `node --experimental-strip-types scripts/vscode_pieces.ts FACTS N MS [--state FILE]` | the same state as one run | built (item 3) |
 | a question added above an evaluated lower stage | `node --experimental-strip-types scripts/stage_by_asks.ts FACTS N LOWER,... [kept\|volume]` | 0.38 s against 5.2 s whole at 20 files | built |
 | files added to an evaluated world one by one | `node --experimental-strip-types scripts/ingest_by_delta.ts FACTS N` | byte for byte the whole world; ~3x a file's share at 20 files | built |
 | a corpus of files by place, an edit of them by delta | `rofl serve`: `{"op":"volumes","session":P,"path":F}` evaluates the corpus F whole over the program of session P (forked); `{"op":"volumes_edit","session":W,"files":[{"at":I,"rofl":TEXT}]}` takes the files at places I by delta | | built |
