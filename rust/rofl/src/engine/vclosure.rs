@@ -333,53 +333,6 @@ impl Eval {
         Some(self.vc.vrows(&mut self.store, ci, book, a, d))
     }
 
-    /// A premise that reads the closure, answered from its tree: a solution for each row that unifies.
-    pub(super) fn vmatch(&mut self, ci: usize, l: &Lit, s: &Subst) -> Vec<(Subst, PremRef)> {
-        if l.args.len() != 2 || (l.temporal == Temporal::Init && self.store.tick != 0) {
-            return Vec::new();
-        }
-        let persp_t = walk(&self.h, l.persp, s);
-        let persp = persp_t.as_atom();
-        let (ta, td) = (resolve(&mut self.h, l.args[0], s), resolve(&mut self.h, l.args[1], s));
-        let a = self.h.is_ground(ta).then_some(ta);
-        let d = self.h.is_ground(td).then_some(td);
-        // the rows in the order a stored closure's are read: by key, unless a firing's order is unobservable
-        let sorted = !(self.store.unordered && self.firing);
-        let mut out: Vec<(String, Subst, PremRef)> = Vec::new();
-        for (book, x, y) in self.vc.vrows(&mut self.store, ci, persp, a, d) {
-            if persp.is_none() && is_kernel_ledger(&self.h, book) {
-                continue;
-            }
-            let s2 = match persp {
-                Some(_) => Some(s.clone()),
-                None => unify(&self.h, persp_t, Term::atom(book), s),
-            };
-            let Some(s2) = s2 else { continue };
-            if let Some(s3) = unify_all(&self.h, &l.args, &[x, y], &s2) {
-                let key = if sorted { fact_key(&self.h, self.vc.vclosures[ci].rel, book, &[x, y]) } else { String::new() };
-                out.push((key, s3, PremRef::VRow(0)));
-            }
-        }
-        if sorted {
-            out.sort_by(|p, q| cmp_js(&p.0, &q.0));
-        }
-        out.into_iter().map(|(_, s, p)| (s, p)).collect()
-    }
-
-    /// Does a row of the closure hold the ends given: the answer to a negation.
-    pub(super) fn vexists(&mut self, ci: usize, l: &Lit, s: &Subst) -> bool {
-        if l.args.len() != 2 || (l.temporal == Temporal::Init && self.store.tick != 0) {
-            return false;
-        }
-        let persp = walk(&self.h, l.persp, s).as_atom();
-        let (ta, td) = (resolve(&mut self.h, l.args[0], s), resolve(&mut self.h, l.args[1], s));
-        if let (Some(p), true, true) = (persp, self.h.is_ground(ta), self.h.is_ground(td)) {
-            let forests = self.vc.vforests(&mut self.store, ci);
-            return forests.iter().any(|(b, f)| *b == p && f.is_ancestor(ta, td));
-        }
-        !self.vmatch(ci, l, s).is_empty()
-    }
-
     /// PROVENANCE ON DEMAND OF A CLOSURE ANSWERED FROM ITS TREE, where witnesses are kept: the `derived_by` row of each
     /// row of the closure, its one firing at the tick evaluated, written when something observes the rows
     /// (`settle_provenance`) as the noted firings' are, and taken out again when the trees have changed since.
@@ -447,85 +400,6 @@ impl Eval {
         let [a, d] = lit.args[..] else { return None };
         self.store.vrow_of.read(k, lit.rel, (ci, book, a, d));
         Some((ci, book, a, d))
-    }
-
-    /// The key of the row a question names, when the relation is a closure answered from its tree and the row holds.
-    pub(super) fn vrow_held(&mut self, rel: Sym, book: Sym, args: &[Term]) -> Option<Sym> {
-        let ci = self.vc.vclosure_for(rel)?;
-        let [a, d] = args else { return None };
-        if self.vc.vrows(&mut self.store, ci, Some(book), Some(*a), Some(*d)).is_empty() {
-            return None;
-        }
-        Some(self.vc.vrow_key(&mut self.store, ci, book, *a, *d))
-    }
-
-    /// WHAT THE LOWERED RULES FIRE FOR A ROW, rebuilt from the tree: the edge from the parent of the descendant is the
-    /// row when the parent is the ancestor (the first rule), and else the row of the parent with that edge (the second).
-    /// A forest gives a row one parent, so one firing.
-    fn vderive(&mut self, k: Sym) -> Option<(Sym, Vec<PremRef>)> {
-        let (ci, book, a, d) = self.vrow_entry(k)?;
-        self.vc.vforests(&mut self.store, ci);
-        let (rule, ps) = self.store.virtuals[ci].firing_prems(book, a, d)?;
-        Some((rule, self.vprems(ci, book, ps)?))
-    }
-
-    /// The other firings of a row, where its closure is a graph: each edge into the descendant from a node the
-    /// ancestor reaches, ranked as stored firings are.
-    fn vderive_rest(&mut self, k: Sym, shown: &(Sym, Vec<PremRef>)) -> Vec<(Sym, u32, Vec<PremRef>)> {
-        let Some((ci, book, a, d)) = self.vrow_entry(k) else { return Vec::new() };
-        let mut out = Vec::new();
-        for (rule, ps) in self.store.virtuals[ci].all_firing_prems(book, a, d) {
-            if let Some(ps) = self.vprems(ci, book, ps).filter(|ps| (rule, ps) != (shown.0, &shown.1)) {
-                out.push((rule, self.store.tick, ps));
-            }
-        }
-        self.store.rank_firings(&self.h, out, &mut self.why.heights)
-    }
-
-    fn vprems(&mut self, ci: usize, book: Sym, ps: Vec<crate::store::VPrem>) -> Option<Vec<PremRef>> {
-        let mut out = Vec::with_capacity(ps.len());
-        for p in ps {
-            out.push(match p {
-                crate::store::VPrem::Fact(r, b, args) => match self.store.get(r, b, &args) {
-                    Some(e) => PremRef::Fact(e),
-                    None => PremRef::Fact(self.alias_fact(r, b, &args)?),
-                },
-                crate::store::VPrem::Row(a, p) => PremRef::VRow(self.vc.vrow_key(&mut self.store, ci, book, a, p)),
-                crate::store::VPrem::Neg(r, b, x) => {
-                    let k = fact_key(&self.h, r, b, &[x]);
-                    PremRef::Neg(self.h.key(&k))
-                }
-            });
-        }
-        Some(out)
-    }
-
-    /// A row answered from the tree, as `why` writes a fact: its firing, and below it the premises, a row written out once
-    /// and referred to after. The asked row says its other firings as a stored fact does.
-    pub(super) fn render_vrow(&mut self, k: Sym, indent: usize, o: &WhyOpts, next: &mut Vec<WhyTask>) {
-        let (key, pad) = (self.store.vrow_of.spelled(&self.h, k), "  ".repeat(indent));
-        if indent == 0 {
-            self.vc.asked_row = Some(k);
-        } else if self.vc.asked_row == Some(k) {
-            return next.line(format!("{pad}{key} [cycle]"));
-        }
-        if !self.vc.row_done.insert(k) {
-            return next.line(format!("{pad}{key} [above]"));
-        }
-        let Some((rule, prems)) = self.vderive(k) else { return next.line(format!("{pad}{key} [past tick]")) };
-        let tick = self.store.tick;
-        next.line(format!("{pad}{key}  <= {} @tick {tick}", self.h.name(rule)));
-        let rest = if indent == 0 { self.vderive_rest(k, &(rule, prems.clone())) } else { Vec::new() };
-        next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 1)));
-        if o.members == usize::MAX {
-            for (n, (rule, tick, prems)) in rest.into_iter().enumerate() {
-                next.line(format!("{pad}  #{} <= {} @tick {tick} [another derivation]", n + 2, self.h.name(rule)));
-                next.extend(prems.into_iter().map(|p| WhyTask::Prem(p, indent + 2)));
-            }
-        } else if !rest.is_empty() {
-            let n = rest.len();
-            next.line(format!("{pad}  [{n} more derivation{}: why all {}]", plural(n), o.query));
-        }
     }
 }
 
@@ -879,18 +753,6 @@ impl VClosureState {
         let deaths = |r: Sym| store.deaths.get(&r).map_or(0, |d| *d as usize);
         let seen = |r: Sym| store.rel_len_est(r, None).wrapping_add(deaths(r).wrapping_mul(7_919));
         seen(self.vclosures[ci].src).wrapping_add(near.map_or(0, |s| seen(s.cond).wrapping_mul(1_000_003)))
-    }
-
-    /// The premise of a match of a closure answered from its tree, spelled as the key of the row it is: what a firing records
-    /// where it keeps its premises, and what a cell keeps of a member.
-    pub(super) fn vrow_ref(&self, h: &mut Heap, store: &mut Store, l: &Lit, s: &Subst) -> PremRef {
-        let (Some(book), Some(&ci)) = (walk(&*h, l.persp, s).as_atom(), self.vclosure_of.get(&l.rel)) else { return PremRef::VRow(0) };
-        let (a, d) = (resolve(&mut *h, l.args[0], s), resolve(&mut *h, l.args[1], s));
-        PremRef::VRow(self.vrow_key(store, ci, book, a, d))
-    }
-
-    fn vrow_key(&self, store: &mut Store, ci: usize, book: Sym, a: Term, d: Term) -> Sym {
-        store.vrow_of.name(self.vclosures[ci].rel, (ci, book, a, d))
     }
 }
 

@@ -4,8 +4,9 @@
 -- says. So every member the declaration files name is `api_none`, and the typed part is only what is not:
 --   effects/typescript.rofl   Math.random, Date.now, Atomics.wait and waitAsync (api_effect)
 --   here                      Date called with no argument reads the clock; Intl and toLocale* read the host's
---                             locale; eval, Function, WeakRef and FinalizationRegistry are left unsaid (code from a
---                             string, the collector's timing)
+--                             locale, and what Date computes in local time reads the host's time zone; eval,
+--                             Function, WeakRef and FinalizationRegistry are left unsaid (code from a string, the
+--                             collector's timing)
 -- A callback a member is given (`arr.forEach(f)`) is a function of the program and says its own effects.
 
 -- 1. A static (`Math.max`, `Object.keys`, `Intl.NumberFormat`), a global function (`parseInt`), the global called or
@@ -29,6 +30,19 @@ api_argc(javascript, "Date", "", 0, clock). api_argc(typescript, "Date", "", 0, 
 es_reads_locale(R, K) :- es_key(R, K), R = "Intl".
 es_reads_locale(R, K) :- es_key(R, K), N is str_len(K), N > 8, H is str_sub(K, 0, 8), H = "toLocale".
 api_effect(javascript, R, K, os_info) :- es_reads_locale(R, K).
+-- the host's time zone is the host's as its locale is (owner, 2026-12-12): the members ECMA-262 computes through
+-- LocalTime(t) or UTC(t), a text parsed (one with no offset is read in the zone), and a Date given the fields of a
+-- local time (two arguments or more). Seconds and milliseconds are left out: an offset in use is whole minutes.
+edb(es_local_time).
+es_local_time("getDate"). es_local_time("getDay"). es_local_time("getFullYear"). es_local_time("getHours").
+es_local_time("getMinutes"). es_local_time("getMonth"). es_local_time("getTimezoneOffset").
+es_local_time("setDate"). es_local_time("setFullYear"). es_local_time("setHours"). es_local_time("setMinutes").
+es_local_time("setMonth"). es_local_time("toDateString"). es_local_time("toString"). es_local_time("toTimeString").
+api_effect(javascript, "Date", K, os_info) :- es_local_time(K), lib_instance_member("Date", K).
+api_effect(javascript, "Date", "parse", os_info).
+edb(es_date_fields).
+es_date_fields(2). es_date_fields(3). es_date_fields(4). es_date_fields(5). es_date_fields(6). es_date_fields(7).
+api_argc(javascript, "Date", "", N, os_info) :- es_date_fields(N).
 
 es_said(R, K) :- api_effect(javascript, R, K, _).
 es_said(R, K) :- api_argc(javascript, R, K, _, _).
@@ -71,6 +85,12 @@ host_mod_quiet(S, K) :- host_module_member(node, S, K), host_module_effect(node,
                         not host_member_effect(node, S, K, _).
 host_mod_key(M, K)   :- host_mod_quiet(S, K), L is str_len(S), N is L - 5, M is str_sub(S, 5, N).
 api_none(javascript, M, K) :- host_mod_key(M, K), not api_effect(javascript, M, K, _), not api_argc(javascript, M, K, _, _).
+-- what a string-returning member of those modules returns is a string (`path.dirname(p).replace(...)` at "path.dirname"):
+-- its methods are String's
+edb(host_returns_string).
+host_returns_string("path"). host_returns_string("path/posix"). host_returns_string("path/win32"). host_returns_string("querystring").
+es_made(T, "String") :- host_mod_key(M, K), host_returns_string(M), K != "parse", K != "posix", K != "win32",
+                        A is concat(M, "."), T is concat(A, K).
 
 -- =========================================================================
 -- THE LATTICE ([flow], domains/cs/software/code/js/rules/js-ambient.rofl): a member's own effect, one

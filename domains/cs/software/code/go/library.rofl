@@ -1,0 +1,11 @@
+-- GO, ITS RUNTIME'S STANDARD LIBRARY: what `@go` names (docs/cli.md, *Model libraries*). @graph reads Go's code
+-- (tree-sitter) and its effects (graph/effects.rofl, the table graph/effects/go.rofl); this library adds what Go 1.27's
+-- own packages do, read from GOROOT/src (facts/go-surface.rofl, scanner/go_src.ts over scanner/go_src.rofl: what each
+-- package declares and what each body calls, down to the system calls), and the oracle it is checked against
+-- (examples/go/oracle).
+library(go, "1.0.0").
+needs_engine(go, "1.8.1").
+needs(go, "cs/software/code/graph", "^1.0").
+files(go, "go.files").
+-- what turns a directory of Go into the facts the model reads: @graph's scanner
+scanner(go, "ts_tree", text).

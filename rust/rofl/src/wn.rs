@@ -39,6 +39,12 @@ pub trait Facts {
     fn unknown(&mut self, _l: &Lit, _s: &Subst) -> bool {
         false
     }
+    /// The literal under `s` matches a tuple a hole left unknown that the evaluation noted as its own: a premise
+    /// a whynot says is not known. Read positively, only a tuple whose every value is known: one with a value not
+    /// known is a call's answer, unfolded.
+    fn noted(&mut self, l: &Lit, s: &Subst, _positive: bool) -> bool {
+        self.unknown(l, s)
+    }
     /// The literal's lattice cell is a hole: why, how it was widened, and each step back to the fault.
     fn lattice_hole(&mut self, _l: &Lit) -> Option<Vec<String>> {
         None
@@ -47,6 +53,11 @@ pub trait Facts {
     /// each its height and its values, lowest first. Beyond where the world keeps no such groups, or one is a hole.
     fn thr_groups(&mut self, _rid: Sym, _k: usize) -> Result<Vec<ThrGroup>, Beyond> {
         Err(Beyond("a threshold premise".into()))
+    }
+    /// The tuple a hole left unknown that `l` reads (its open places any value): as whynot names it, and each step
+    /// back to the fault.
+    fn unknown_read(&mut self, _l: &Lit) -> Option<(String, Vec<String>)> {
+        None
     }
     /// The literal's counting tag holds another count: its derivations, each the count it adds and its rule.
     fn counting(&mut self, _l: &Lit) -> Option<Vec<String>> {
@@ -67,15 +78,24 @@ pub trait Facts {
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<AggCells, Beyond>;
     /// The rules that answer a call of `rel`, where it is answered on demand and its answers are not all kept.
     fn on_demand(&self, rel: Sym) -> Option<Vec<Rc<ERule>>>;
-    /// The most answers a question may find before it is past the world's wall.
-    fn budget(&self) -> usize {
-        usize::MAX
+    /// The most answers a question may find before it is past the world's walls: its steps, its rows.
+    fn walls(&self) -> (usize, usize) {
+        (usize::MAX, usize::MAX)
+    }
+    /// `special`, a tuple a hole left unknown aside: a question asked over one answers what is known.
+    fn special_known(&mut self, l: &Lit) -> Option<Beyond> {
+        self.special(l)
     }
     /// The answers of a relation answered on demand that the world's own calls stored.
     fn called(&mut self, _l: &Lit) -> Result<Vec<Subst>, Beyond> {
         Ok(Vec::new())
     }
     /// The relation's dominance rules, where it is subsumptive in this book. Beyond for a cell with a hole.
+    /// The value at subject `p` of a group its cells share (`$sorted(..)`, a rank's or a quantile's), None where
+    /// the subject is no member; None outside where the value is no shared group.
+    fn shared(&mut self, _op: AggOp, _group: Term, _p: i64) -> Option<Option<Term>> {
+        None
+    }
     fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<Rc<crate::engine::Sub>>, Beyond>;
 }
 
@@ -103,6 +123,7 @@ enum Dom {
     No,
     Yes(Sym),
     Fault(Sym, Sym),
+    Unknown(Lit, Sym),
 }
 
 enum Task {
@@ -140,38 +161,183 @@ pub struct Walk<'f, F: Facts> {
     again: bool,
     /// negations being decided: a call met again under one cannot read a table not yet whole
     negs: usize,
+    /// ANSWERING, the question asked: an unknown read below it leaves it unknown under the solution then at hand
+    top: Option<Lit>,
+    /// the question's answers left unknown, each as far as it is known
+    unknowns: Vec<Lit>,
+    /// the tuples a hole left unknown that the unfolding read, each under the solution then at hand
+    read: Vec<Lit>,
+    /// a dominance asked: any tuple a hole left unknown is read as one
+    any_unknown: bool,
+    /// WHYNOT BY FILE, the files and what each file's candidates met
+    vols: Option<Vols>,
+    /// the walk below the premise it parted at by file
+    parted: bool,
+}
+
+/// A by-file walk: the files by key prefix, what each file's candidates met, and the premise the walk first parted
+/// at.
+struct Vols {
+    names: HashMap<String, String>,
+    lens: Vec<usize>,
+    outs: HashMap<String, HashMap<String, Option<Lit>>>,
+    split: Option<String>,
+    /// the one file asked of a corpus (`whynot_in`): every node the scanner minted names its file, and the
+    /// candidates of the other files are not walked
+    only: Option<String>,
+}
+
+/// The answers of a question (`answers`): those known, those left unknown as far as each is known, and the wall
+/// met, where one was.
+pub struct Answers {
+    pub subs: Vec<Subst>,
+    pub unknown: Vec<Lit>,
+    pub wall: Option<&'static str>,
 }
 
 /// `whynot L`: whether it holds, and the text.
 pub fn whynot<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
-    whynot_from(f, lit, b, shown, &mut 0)
+    match whynot_from(f, lit, b, shown, &mut 0) {
+        // (a wall met demonstrating is the answer, the evaluator's words: its depth wall is a budget's)
+        Err(Beyond(w)) if w == DEPTH_WALL => Ok((false, "wall: budget_exhausted".into())),
+        r => r,
+    }
 }
+
+/// A descent of calls answered on demand that does not end meets the depth wall (`engine::MAX_DEPTH`).
+const DEPTH_WALL: &str = "a call chain past the demand depth wall";
 
 /// `whynot`, its variables numbered on from `counter`, which it leaves where it stopped.
 pub fn whynot_from<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, shown: Option<&str>, counter: &mut u64) -> Result<(bool, String), Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: *counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0 };
+    let mut w = Walk::new(f, *counter);
     let r = w.at(lit, b, shown);
     *counter = w.counter;
     r
 }
 
+/// WHYNOT BY FILE: for each file of `vols` (a key prefix and the file's name), how many answers it holds and,
+/// where it holds none, where each rule stopped in it. One walk keeps each file's candidates apart, 16 a premise and
+/// 2000 steps each; below the premises a file stops at, its demonstration is the plain one. With `only` (a node
+/// prefix, `whynot_in`) every node the scanner minted names its file and only that file's candidates are walked.
+pub fn whynot_files<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, vols: &[(String, String)], only: Option<&str>) -> Result<Vec<crate::engine::WhynotFile>, Beyond> {
+    match by_file(f, lit, b, vols, only) {
+        // (a wall met demonstrating is no table)
+        Err(Beyond(w)) if w == DEPTH_WALL => Ok(Vec::new()),
+        r => r,
+    }
+}
+
+fn by_file<F: Facts>(f: &mut F, lit: &Lit, b: &WhynotBounds, vols: &[(String, String)], only: Option<&str>) -> Result<Vec<crate::engine::WhynotFile>, Beyond> {
+    let mut lens: Vec<usize> = vols.iter().map(|(p, _)| p.len()).collect();
+    lens.sort_unstable();
+    lens.dedup();
+    let mut w = Walk::new(f, 0);
+    w.vols = Some(Vols { names: vols.iter().cloned().collect(), lens, outs: HashMap::new(), split: None, only: only.map(str::to_string) });
+    let none = Subst::default();
+    let mut found: HashMap<String, usize> = HashMap::new();
+    for (s, _) in w.find(lit, &none, usize::MAX)?.1 {
+        if let Some(v) = w.vol_of_lit(lit, &s) {
+            *found.entry(v).or_default() += 1;
+        }
+    }
+    let head = w.vol_of_lit(lit, &none);
+    type Outs = HashMap<String, HashMap<String, Option<Lit>>>;
+    let mut walks: Vec<(Rc<ERule>, Outs, Option<String>)> = Vec::new();
+    for r in w.f.rules_of(lit.rel) {
+        let (rn, s0) = w.unify_written_head(&r, lit);
+        let Some(s0) = s0 else { continue };
+        let body = w.plan(&rn, &s0);
+        w.cur = Some((r.id, rn));
+        let vs = w.vols.as_mut().unwrap();
+        vs.outs.clear();
+        vs.split = None;
+        let mut out = HashMap::new();
+        let mut nodes = 0usize;
+        w.parted = head.is_some();
+        let e = w.explore(&body, 0, &s0, &mut out, &mut nodes);
+        w.parted = false;
+        e?;
+        let vs = w.vols.as_mut().unwrap();
+        let mut outs = std::mem::take(&mut vs.outs);
+        outs.insert(head.clone().unwrap_or_default(), out);
+        walks.push((r, outs, vs.split.take()));
+    }
+    w.vols = None;
+    let k = w.lit_key(lit, &none);
+    let mut files: Vec<String> = vols.iter().map(|(_, n)| n.clone()).collect();
+    files.sort_by(|a, b| cmp_js(a, b));
+    files.dedup();
+    let mut rows = Vec::with_capacity(files.len());
+    for name in files {
+        let mut tasks = Vec::new();
+        let mut stops = Vec::new();
+        for (r, outs, split) in &walks {
+            let none_here: HashMap<String, Option<Lit>>;
+            let own = match (outs.get(&name), split) {
+                (Some(o), _) => o,
+                (None, Some(sp)) => {
+                    none_here = HashMap::from([(format!("{sp} -- none in this file"), None)]);
+                    &none_here
+                }
+                (None, None) => match outs.get("") {
+                    Some(o) => o,
+                    None => continue,
+                },
+            };
+            let mut keys: Vec<String> = own.keys().cloned().collect();
+            keys.sort_by(|a, b| cmp_js(a, b));
+            keys.truncate(12);
+            if keys.is_empty() {
+                continue;
+            }
+            let id = w.f.h().name(r.id).to_string();
+            tasks.push(Task::Line(format!("  rule {id}: {}", r.canon), Some((WnKind::Rule, 1, 0))));
+            for p in &keys {
+                let left = w.left.get(p).copied().unwrap_or(0);
+                tasks.push(Task::Line(format!("    failed premise: {p}"), Some((WnKind::Premise, 1, left))));
+                if let Some(Some(sub)) = own.get(p) {
+                    tasks.push(Task::Deeper(sub.clone(), 2));
+                }
+            }
+            stops.extend(keys);
+        }
+        let mut ctx = Ctx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path: HashSet::from([w.cycle_key(lit)]), done: HashMap::new(), all: b.all };
+        let mut text = vec![format!("whynot {k} in {name}:")];
+        let lines = w.run(tasks, &mut ctx)?;
+        text.extend(wn_shown(lines, b.all));
+        rows.push(crate::engine::WhynotFile { found: found.get(&name).copied().unwrap_or(0), file: name, stops, text: text.join("\n") });
+    }
+    Ok(rows)
+}
+
 /// THE ANSWERS OF ONE LITERAL over the world's facts, a relation answered on demand unfolded at the call: each
 /// answer's substitution, in the order of its fact's text.
-pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: Some(HashMap::new()), again: false, negs: 0 };
-    let budget = w.f.budget();
+pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Answers, Beyond> {
+    answers_from(f, lit, &mut 0)
+}
+
+/// `answers`, its variables numbered on from `counter`, which it leaves where it stopped.
+fn answers_from<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Answers, Beyond> {
+    let mut w = Walk::new(f, *counter).asking(lit);
+    let (steps, space) = w.f.walls();
     let mut out: Vec<Subst>;
     let mut held = 0usize;
     loop {
         w.again = false;
-        out = w.find(lit, &Subst::default(), usize::MAX)?.1.into_iter().map(|x| x.0).collect();
+        out = match w.find(lit, &Subst::default(), usize::MAX) {
+            Ok((_, found)) => found.into_iter().map(|x| x.0).collect(),
+            Err(Beyond(m)) if m == DEPTH_WALL => return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall: Some("budget_exhausted") }),
+            Err(b) => return Err(b),
+        };
+        *counter = w.counter;
         let now: usize = w.table.as_ref().map_or(0, |t| t.values().map(Vec::len).sum());
         if !w.again || now == held {
             break;
         }
         // (a recursion whose answers do not end meets the world's wall, which the evaluator says)
-        if now > budget {
-            return Err(Beyond("a recursion past the wall".into()));
+        let wall = if now > space { Some("space_exhausted") } else if now > steps { Some("budget_exhausted") } else { None };
+        if wall.is_some() {
+            return Ok(Answers { subs: Vec::new(), unknown: Vec::new(), wall });
         }
         held = now;
     }
@@ -179,19 +345,74 @@ pub fn answers<F: Facts>(f: &mut F, lit: &Lit) -> Result<Vec<Subst>, Beyond> {
     if w.f.on_demand(lit.rel).is_some() {
         out.extend(w.f.called(lit)?);
     }
-    Ok(out)
+    Ok(Answers { subs: out, unknown: w.unknowns, wall: None })
+}
+
+/// THE PROOF OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, its call unfolded: the first of its rules that
+/// answers it, and that rule's body in the order written, resolved under its first solution. None where it does
+/// not hold. Its variables are numbered on from `counter`, which it leaves where it stopped.
+pub fn proof<F: Facts>(f: &mut F, lit: &Lit, counter: &mut u64) -> Result<Option<(Sym, Vec<BodyElem>)>, Beyond> {
+    let mut w = Walk::new(f, *counter).asking(lit);
+    let Some(drs) = w.f.on_demand(lit.rel) else { return Ok(None) };
+    for r in drs.iter().filter(|r| r.clause.head.temporal != Temporal::Next) {
+        let k = w.counter;
+        w.counter += 1;
+        let h = w.f.h();
+        let mut rn = r.clause.clone();
+        rename_lit(h, &mut rn.head, k);
+        rename_body(h, &mut rn.body, k);
+        if rn.head.args.len() != lit.args.len() {
+            continue;
+        }
+        let mut s0 = unify(h, rn.head.persp, lit.persp, &Subst::default());
+        for (a, b) in rn.head.args.iter().zip(&lit.args) {
+            let Some(cur) = s0.take() else { break };
+            s0 = unify(h, *a, *b, &cur);
+        }
+        let Some(s0) = s0 else { continue };
+        let plan = plan_body(h, &rn).0;
+        let mut sols = Vec::new();
+        w.solve(&plan, 0, s0, &mut Vec::new(), &mut sols)?;
+        let Some((s2, _)) = sols.into_iter().next() else { continue };
+        *counter = w.counter;
+        let mut body = Vec::new();
+        for b in &rn.body {
+            body.push(match b {
+                BodyElem::Pos(l) => BodyElem::Pos(w.instantiate(l, &s2)),
+                BodyElem::Neg(l) => BodyElem::Neg(w.instantiate(l, &s2)),
+                BodyElem::Bi { op, l, r } => {
+                    let h = w.f.h();
+                    BodyElem::Bi { op: *op, l: resolve(h, *l, &s2), r: resolve(h, *r, &s2) }
+                }
+                BodyElem::Agg(_) => return Err(Beyond("an aggregate premise".into())),
+            });
+        }
+        return Ok(Some((r.id, body)));
+    }
+    Ok(None)
 }
 
 /// Every solution of a rule's body under `s0`, over the world's facts, its premises in the evaluator's order.
 pub fn solutions<F: Facts>(f: &mut F, c: &Clause, s0: Subst) -> Result<Vec<Subst>, Beyond> {
-    let mut w = Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter: 0, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0 };
+    let mut w = Walk::new(f, 0);
     let plan = plan_body(w.f.h(), c).0;
     let mut out = Vec::new();
     w.solve(&plan, 0, s0, &mut Vec::new(), &mut out)?;
     Ok(out.into_iter().map(|x| x.0).collect())
 }
 
-impl<F: Facts> Walk<'_, F> {
+impl<'f, F: Facts> Walk<'f, F> {
+    fn new(f: &'f mut F, counter: u64) -> Self {
+        Walk { f, cur: None, faulted: 0, calls: Vec::new(), counter, unwalked: HashMap::new(), left: HashMap::new(), table: None, again: false, negs: 0, top: None, unknowns: Vec::new(), read: Vec::new(), any_unknown: false, vols: None, parted: false }
+    }
+
+    /// The walk answering `lit`: calls tabled, unknowns noted under it.
+    fn asking(mut self, lit: &Lit) -> Self {
+        self.table = Some(HashMap::new());
+        self.top = Some(lit.clone());
+        self
+    }
+
     fn at(&mut self, lit: &Lit, b: &WhynotBounds, shown: Option<&str>) -> Result<(bool, String), Beyond> {
         let mut ctx = Ctx { max_depth: b.max_depth.max(1), max_nodes: b.max_nodes.max(1), nodes: 0, path: HashSet::new(), done: HashMap::new(), all: b.all };
         let s = Subst::default();
@@ -222,6 +443,16 @@ impl<F: Facts> Walk<'_, F> {
         if let Some(t) = self.f.shrug(&k) {
             lines[0] = format!("whynot {k}: no answer, a shrug");
             lines.extend(t.trim_end().lines().map(str::to_string));
+        } else if !self.read.is_empty() {
+            // an unfolding that read what a hole left unknown: no answer, and each unknown it read with its path
+            lines[0] = format!("whynot {k}: no answer, a shrug");
+            let mut shown: Vec<(String, Vec<String>)> = std::mem::take(&mut self.read).iter().filter_map(|u| self.f.unknown_read(u)).collect();
+            shown.sort_by(|a, b| cmp_js(&a.0, &b.0));
+            shown.dedup_by(|a, b| a.0 == b.0);
+            for (text, path) in shown {
+                lines.push(format!("  it reads {text}, which is not known"));
+                lines.extend(path);
+            }
         }
         if let Some(more) = path {
             lines.extend(more);
@@ -237,6 +468,12 @@ impl<F: Facts> Walk<'_, F> {
     /// the walk says why nothing contributes.
     fn lattice(&mut self, lit: &Lit) -> Result<Option<Vec<String>>, Beyond> {
         let Some(persp) = walk(self.f.h(), lit.persp, &Subst::default()).as_atom() else { return Ok(None) };
+        if self.f.sub(lit.rel, persp).is_err() {
+            // (a subsumption cell with a hole: the hole says why)
+            if let Some(lines) = self.f.lattice_hole(lit) {
+                return Ok(Some(lines));
+            }
+        }
         if let Some(sub) = self.f.sub(lit.rel, persp)? {
             return self.subsumed(lit, persp, &sub);
         }
@@ -300,17 +537,28 @@ impl<F: Facts> Walk<'_, F> {
     /// the call's arguments, the answers in the order of their keys.
     fn find(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
         let Some(drs) = self.f.on_demand(l.rel) else { return self.f.matches(l, s, limit) };
-        // a call that reads what a hole left unknown is not known: told otherwise
-        if let Some(b) = drs.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep())).find_map(|x| self.f.special(x)) {
+        // a call that reads what a hole left unknown is not known: told otherwise; a question answers what is known
+        if let Some(b) = drs.iter().flat_map(|r| r.clause.body.iter().flat_map(|b| b.lits_deep())).find_map(|x| self.f.special_known(x)) {
             return Err(b);
         }
         let call = { let c = self.instantiate(l, s); self.cycle_key(&c) };
         if self.calls.contains(&call) {
-            if self.table.is_none() || self.negs > 0 {
+            let known = if self.table.is_none() {
+                // (demonstrating, a call met again is answered whole, tabled apart from the walk)
+                let c = self.instantiate(l, s);
+                let got = answers_from(&mut *self.f, &c, &mut self.counter.clone())?;
+                if got.wall.is_some() {
+                    return Err(Beyond(DEPTH_WALL.into()));
+                }
+                // (its answers left unknown are read here as unknowns)
+                self.read.extend(got.unknown);
+                got.subs.iter().map(|s2| self.instantiate(&c, s2)).collect()
+            } else if self.negs > 0 {
                 return Err(Beyond("a call met again inside its own unfolding".into()));
-            }
-            self.again = true;
-            let known = self.table.as_ref().and_then(|t| t.get(&call)).cloned().unwrap_or_default();
+            } else {
+                self.again = true;
+                self.table.as_ref().and_then(|t| t.get(&call)).cloned().unwrap_or_default()
+            };
             let mut out: Vec<(String, Subst)> = Vec::new();
             for mut a in known {
                 let k = self.counter;
@@ -335,7 +583,7 @@ impl<F: Facts> Walk<'_, F> {
         }
         // (a descent that does not end meets the demand depth wall, the evaluator's: its whynot is the wall's)
         if self.calls.len() >= crate::engine::MAX_DEPTH {
-            return Err(Beyond("a call chain past the demand depth wall".into()));
+            return Err(Beyond(DEPTH_WALL.into()));
         }
         self.calls.push(call.clone());
         let mut out: Vec<(String, Subst)> = Vec::new();
@@ -445,7 +693,7 @@ impl<F: Facts> Walk<'_, F> {
             let a = f.map_or_else(|| lit.args.clone(), |i| front[i].0.clone());
             let v = if lower { self.dominated(sub, &lit.args, &a)? } else { self.dominated(sub, &a, &lit.args)? };
             let with = f.map_or_else(|| "itself".to_string(), |i| front[i].1.clone());
-            match v {
+            match crate::brk!("dominance_whynot_unasked" => Dom::No; v) {
                 Dom::No => {}
                 Dom::Yes(rule) => match f {
                     None => {
@@ -460,6 +708,11 @@ impl<F: Facts> Walk<'_, F> {
                 Dom::Fault(why, rule) => {
                     let why = name(self.f.h(), why);
                     lines.push(format!("  no rule gives {ws}; given, its cell would be a hole, {why}: comparing it with {with} faults in {}", name(self.f.h(), rule)));
+                    return Ok(Some(lines));
+                }
+                Dom::Unknown(u, rule) => {
+                    let Some((ut, _)) = self.f.unknown_read(&u) else { return Err(Beyond("an unknown tuple".into())) };
+                    lines.push(format!("  no rule gives {ws}; given, its cell would not be known: comparing it with {with} in {} reads {ut}, which is not known", name(self.f.h(), rule)));
                     return Ok(Some(lines));
                 }
             }
@@ -488,14 +741,22 @@ impl<F: Facts> Walk<'_, F> {
                 s = unify(self.f.h(), *t, *x, &cur);
             }
             let Some(s) = s else { continue };
-            if let Some(b) = plan.iter().flat_map(|b| b.lits_deep()).find_map(|l| self.f.special(l)) {
+            if let Some(b) = plan.iter().flat_map(|b| b.lits_deep()).find_map(|l| self.f.special_known(l)) {
                 return Err(b);
             }
             self.faulted = 0;
             let mut sols = Vec::new();
-            self.solve(plan, 0, s, &mut Vec::new(), &mut sols)?;
+            let (before, was) = (self.read.len(), std::mem::replace(&mut self.any_unknown, true));
+            let r = self.solve(plan, 0, s, &mut Vec::new(), &mut sols);
+            self.any_unknown = was;
+            let read = self.read.split_off(before);
+            r?;
             if !sols.is_empty() {
                 return Ok(Dom::Yes(d.id));
+            }
+            // (a comparison that read what a hole left unknown is not known)
+            if let Some(u) = read.into_iter().next() {
+                return Ok(Dom::Unknown(u, d.id));
             }
             if self.faulted != 0 {
                 let why = crate::engine::hole_reason_of(self.f.v(), self.faulted);
@@ -565,6 +826,9 @@ impl<F: Facts> Walk<'_, F> {
         }
         match &body[k] {
             BodyElem::Pos(l) => {
+                if self.read_unknown(l, &s, true) && self.negs > 0 {
+                    return Err(Beyond("an unknown read under a negation".into()));
+                }
                 for (s2, key) in self.find(l, &s, usize::MAX)?.1 {
                     prems.push(key);
                     self.solve(body, k + 1, s2, prems, out)?;
@@ -572,6 +836,10 @@ impl<F: Facts> Walk<'_, F> {
                 }
             }
             BodyElem::Neg(l) => {
+                // (a negation of what a hole left unknown is unknown: the question's answer under `s` with it)
+                if self.read_unknown(l, &s, false) {
+                    return Ok(());
+                }
                 self.negs += 1;
                 let found = self.find(l, &s, 1);
                 self.negs -= 1;
@@ -596,9 +864,52 @@ impl<F: Facts> Walk<'_, F> {
         Ok(())
     }
 
+    /// A premise `l` under `s` that matched nothing is not known: a tuple a hole left unknown, or a call whose
+    /// unfolding read one.
+    fn not_known(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
+        // (a stored tuple not found is a failure, known or not: only a negation reads what a hole left unknown)
+        if self.f.on_demand(l.rel).is_none() {
+            return !positive && self.f.noted(l, s, positive);
+        }
+        let (before, counter, faulted) = (self.read.len(), self.counter, std::mem::replace(&mut self.faulted, 0));
+        // (below a negated call any tuple a hole left unknown is read as one)
+        let was = self.any_unknown;
+        self.any_unknown |= !positive;
+        let unfolded = self.find(l, s, 1).is_ok_and(|(_, mm)| mm.is_empty());
+        self.any_unknown = was;
+        // (a builtin that faulted below the call leaves it unknown as a read would)
+        let read = self.read.len() > before || self.faulted != 0;
+        self.read.truncate(before);
+        self.faulted = faulted;
+        // (the unfolding names nothing: the tree's own names go on as if it had not been made)
+        self.counter = counter;
+        unfolded && read
+    }
+
+    /// `l` under `s` is a tuple a hole left unknown; answering, the question is noted unknown under `s`.
+    fn read_unknown(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
+        let unknown = if self.top.is_some() || self.any_unknown { self.f.unknown(l, s) } else { self.f.noted(l, s, positive) };
+        if self.f.on_demand(l.rel).is_some() || !unknown {
+            return false;
+        }
+        if let Some(top) = self.top.clone() {
+            let u = self.instantiate(&top, s);
+            self.unknowns.push(u);
+        }
+        let r = self.instantiate(l, s);
+        self.read.push(r);
+        true
+    }
+
     fn tree(&mut self, lit: &Lit, ctx: &mut Ctx) -> Result<Vec<String>, Beyond> {
+        let lines = self.run(vec![Task::Failure(lit.clone(), 1)], ctx)?;
+        Ok(wn_shown(lines, ctx.all))
+    }
+
+    /// The demonstration of the tasks, in their order.
+    fn run(&mut self, mut todo: Vec<Task>, ctx: &mut Ctx) -> Result<Vec<WnLine>, Beyond> {
         let mut lines = Vec::new();
-        let mut todo = vec![Task::Failure(lit.clone(), 1)];
+        todo.reverse();
         let mut next: Vec<Task> = Vec::new();
         while let Some(t) = todo.pop() {
             match t {
@@ -612,7 +923,7 @@ impl<F: Facts> Walk<'_, F> {
             }
             todo.extend(next.drain(..).rev());
         }
-        Ok(wn_shown(lines, ctx.all))
+        Ok(lines)
     }
 
     fn failure(&mut self, lit: &Lit, level: usize, ctx: &mut Ctx, next: &mut Vec<Task>) {
@@ -727,14 +1038,17 @@ impl<F: Facts> Walk<'_, F> {
         let left = body.len() - k - 1;
         match &body[k] {
             BodyElem::Pos(l) => {
-                let (n, mm) = self.find(l, s, 16)?;
-                if mm.is_empty() && self.f.unknown(l, s) {
+                let split = self.vols.is_some() && !self.parted;
+                let (n, mm) = self.find(l, s, if split { usize::MAX } else { 16 })?;
+                if mm.is_empty() && self.not_known(l, s, true) {
                     let key = self.lit_key(l, s);
                     self.put(out, format!("{key} -- not known: it reads what a hole left unknown"), None, left);
                 } else if mm.is_empty() {
                     let key = self.lit_key(l, s);
                     let inst = self.instantiate(l, s);
                     self.put(out, key, Some(inst), left);
+                } else if split {
+                    self.split(body, k, s, l, mm, out, nodes)?;
                 } else {
                     if crate::brk!("whynot_unwalked_silent" => false; n > 16) {
                         let key = self.lit_key(l, s);
@@ -750,7 +1064,7 @@ impl<F: Facts> Walk<'_, F> {
                 if let Some((_, wit)) = mm.into_iter().next() {
                     let key = self.lit_key(l, s);
                     self.put(out, format!("not {key} -- blocked: {wit} holds"), None, left);
-                } else if self.f.unknown(l, s) {
+                } else if self.not_known(l, s, false) {
                     let key = self.lit_key(l, s);
                     self.put(out, format!("not {key} -- not known: it reads what a hole left unknown"), None, left);
                 } else {
@@ -819,6 +1133,10 @@ impl<F: Facts> Walk<'_, F> {
                 best = Some((s2, ms));
             }
         }
+        // (a group bound whole that no member reaches is an empty one: it reaches a need of none)
+        if reached.is_empty() && best.is_none() && need == 0 && { let h = self.f.h(); by.iter().all(|x| { let t = resolve(h, Term::var(*x), s); h.is_ground(t) }) } {
+            reached.push(s.clone());
+        }
         if !reached.is_empty() {
             for s2 in reached.into_iter().take(16) {
                 self.explore(body, k + 1, &s2, out, nodes)?;
@@ -885,25 +1203,41 @@ impl<F: Facts> Walk<'_, F> {
             }
         }
         let desc = self.agg_desc(a, s);
-        let h = self.f.h();
         let mut mine: Vec<(String, Subst, Term)> = Vec::new();
+        // (a group a rank's or a quantile's cells share is keyed without the subject)
+        let mut subject = Vec::new();
+        for t in &a.vals[..a.params()] {
+            self.f.h().vars_of(*t, &mut subject);
+        }
+        let shared: Vec<Sym> = by.iter().copied().filter(|x| !subject.contains(x)).collect();
         for (tuple, value) in cells.rows {
+            let h = self.f.h();
             let mut s2 = Some(s.clone());
+            let by = if tuple.len() == shared.len() { &shared } else { &by };
             for (x, t) in by.iter().zip(&tuple) {
                 s2 = s2.and_then(|cur| unify(h, Term::var(*x), *t, &cur));
             }
-            if let Some(s2) = s2 {
-                mine.push((crate::store::tuple_text(h, &tuple), s2, value));
-            }
+            let Some(s2) = s2 else { continue };
+            // (a group a rank's or a quantile's cells share is read at the subject)
+            let subject = match (a.params(), a.vals.first()) {
+                (1, Some(p)) if matches!(a.op, AggOp::Rank | AggOp::Quantile) => resolve(h, *p, &s2).as_int(),
+                _ => None,
+            };
+            let value = match subject.and_then(|p| self.f.shared(a.op, value, p)) {
+                Some(Some(v)) => v,
+                Some(None) => continue,
+                None => value,
+            };
+            let h = self.f.h();
+            mine.push((crate::store::tuple_text(h, &tuple), s2, value));
         }
+        let h = self.f.h();
         if mine.is_empty() && !grouped {
             if let Some(e) = cells.empty {
                 mine.push((String::new(), s.clone(), e));
             }
         }
-        if mine.is_empty() && holed {
-            return Err(Beyond("an aggregate's cell with a hole".into()));
-        }
+        // (a group whose key no hole names and that has no cell is empty, however other groups are holed)
         mine.sort_by(|x, y| cmp_js(&x.0, &y.0));
         let fits: Vec<Subst> = mine.iter().filter_map(|(_, s2, value)| unify(h, a.result, *value, s2)).collect();
         if !fits.is_empty() {
@@ -916,6 +1250,18 @@ impl<F: Facts> Walk<'_, F> {
             let want = resolve(h, a.result, s);
             let (g, w) = (h.canon(*got), h.canon(want));
             self.put(out, format!("{desc} = {g}, not {w} [aggregate]"), None, left);
+        } else if let Some(n) = crate::brk!("whynot_unranked_empty" => None; self.unranked(a, s)?) {
+            // a rank whose subject is none of the group's values: the group has members, and the subject is not among them
+            let h = self.f.h();
+            let mut st = String::new();
+            for (i, t) in a.vals[..a.params()].iter().enumerate() {
+                if i > 0 {
+                    st.push_str(", ");
+                }
+                let subject = resolve(h, *t, s);
+                h.canon_term(subject, &mut st);
+            }
+            self.put(out, format!("{desc} has no value: {st} is not one of its {n} distinct values [aggregate]"), None, left);
         } else {
             let sub = match a.body.as_slice() {
                 [BodyElem::Pos(l)] => Some(self.instantiate(l, s)),
@@ -924,6 +1270,19 @@ impl<F: Facts> Walk<'_, F> {
             self.put(out, format!("{desc} has no value: empty group [aggregate]"), sub, left);
         }
         Ok(())
+    }
+
+    /// A rank's group under `s`: how many distinct values its members have, where it has any.
+    fn unranked(&mut self, a: &Agg, s: &Subst) -> Result<Option<usize>, Beyond> {
+        if a.op != AggOp::Rank {
+            return Ok(None);
+        }
+        let mut sols = Vec::new();
+        self.solve(&a.body, 0, s.clone(), &mut Vec::new(), &mut sols)?;
+        let ranked: &[Term] = if a.rank_tuple() { &a.keys } else { &a.vals[a.params()..] };
+        let h = self.f.h();
+        let distinct: HashSet<String> = sols.iter().map(|(s2, _)| ranked.iter().map(|t| { let r = resolve(h, *t, s2); h.canon(r) }).collect::<Vec<_>>().join(",")).collect();
+        Ok((!distinct.is_empty()).then_some(distinct.len()))
     }
 
     /// An aggregate premise as the reference says it: `count(?B : r(?B, c1))`, what is bound written in.
@@ -995,8 +1354,10 @@ impl<F: Facts> Walk<'_, F> {
         let mut fail = 0u8;
         if op == v.op_is {
             if let TermK::Func(i) = walk(h, r, s).kind() {
-                if crate::cell::IvFn::from_name(h.name(h.fname(i))).is_some() {
-                    return Err(Beyond("an interval function".into()));
+                if let Some(f) = crate::cell::IvFn::from_name(h.name(h.fname(i))) {
+                    let rv = iv_value(h, &v, f, i, s, &mut fail);
+                    if self.faulted == 0 { self.faulted = fail; }
+                    return Ok(rv.and_then(|rv| unify(self.f.h(), l, rv, s)).into_iter().collect());
                 }
             }
             let rv = match eval_str_op(h, r, s, &mut fail) {
@@ -1022,6 +1383,73 @@ impl<F: Facts> Walk<'_, F> {
         let (Some(lv), Some(rv)) = (lv, rv) else { return Ok(Vec::new()) };
         let ok = if op == v.op_lt { lv < rv } else if op == v.op_le { lv <= rv } else if op == v.op_gt { lv > rv } else if op == v.op_ge { lv >= rv } else { false };
         Ok(ok.then(|| s.clone()).into_iter().collect())
+    }
+
+    /// The candidates of the premise where a by-file walk first meets a file, each file's apart, with failures and
+    /// steps of its own: 16 a file.
+    #[allow(clippy::too_many_arguments)]
+    fn split(&mut self, body: &[BodyElem], k: usize, s: &Subst, l: &Lit, mm: Vec<(Subst, String)>, out: &mut HashMap<String, Option<Lit>>, nodes: &mut usize) -> Result<(), Beyond> {
+        let key = self.lit_key(l, s);
+        let mut taken: HashMap<String, usize> = HashMap::new();
+        let mut steps: HashMap<String, usize> = HashMap::new();
+        for (s2, _) in mm {
+            let v = self.vol_of_lit(l, &s2).unwrap_or_default();
+            let w = self.vols.as_mut().expect("a split is of a by-file walk");
+            if !v.is_empty() && w.only.as_ref().is_some_and(|o| *o != v) {
+                w.split.get_or_insert_with(|| key.clone());
+                continue;
+            }
+            let n = taken.entry(v.clone()).or_default();
+            if *n >= 16 {
+                continue;
+            }
+            *n += 1;
+            if v.is_empty() {
+                self.explore(body, k + 1, &s2, out, nodes)?;
+                continue;
+            }
+            w.split.get_or_insert_with(|| key.clone());
+            let mut mine = w.outs.remove(&v).unwrap_or_default();
+            let mut st = steps.remove(&v).unwrap_or(0);
+            self.parted = true;
+            let r = self.explore(body, k + 1, &s2, &mut mine, &mut st);
+            self.parted = false;
+            self.vols.as_mut().unwrap().outs.insert(v.clone(), mine);
+            steps.insert(v, st);
+            r?;
+        }
+        Ok(())
+    }
+
+    /// The file of a literal under a substitution: the first argument naming a key prefix of one.
+    fn vol_of_lit(&mut self, l: &Lit, s: &Subst) -> Option<String> {
+        l.args.iter().find_map(|a| {
+            let t = resolve(self.f.h(), *a, s);
+            self.vol_of_term(t)
+        })
+    }
+
+    fn vol_of_term(&mut self, t: Term) -> Option<String> {
+        let w = self.vols.as_ref()?;
+        let h = self.f.h();
+        let name = match t.kind() {
+            TermK::Atom(a) | TermK::Str(a) => a,
+            TermK::Func(i) => h.fname(i),
+            _ => return None,
+        };
+        let n = h.name(name);
+        if w.only.is_some() {
+            if let Some(f) = crate::engine::volumes::first_file(n).filter(|_| n.starts_with('n')) {
+                return Some(format!("n{f}"));
+            }
+        }
+        if let Some(v) = w.lens.iter().find_map(|&k| n.get(..k).and_then(|p| w.names.get(p))) {
+            return Some(v.clone());
+        }
+        match t.kind() {
+            TermK::Func(i) => h.fargs(i).to_vec().into_iter().find_map(|x| self.vol_of_term(x)),
+            _ => None,
+        }
     }
 
     fn put(&mut self, out: &mut HashMap<String, Option<Lit>>, key: String, sub: Option<Lit>, left: usize) {
@@ -1283,4 +1711,48 @@ fn set_builtin(h: &mut Heap, v: &Vocab, member: bool, l: Term, r: Term, s: &Subs
         }
     }
     Ok(out)
+}
+
+/// AN INTERVAL FUNCTION on the right of `is` (`IvFn`), as the evaluator computes it: its value, or None with `fail`
+/// set (an operand not bound, one no interval or integer, an end past the term range); an empty meet is no value and
+/// no fault.
+fn iv_value(h: &mut Heap, v: &Vocab, f: crate::cell::IvFn, i: u32, s: &Subst, fail: &mut u8) -> Option<Term> {
+    use crate::engine::{ARITH_OVERFLOW, ARITH_TYPE, ARITH_UNBOUND};
+    let args = h.fargs(i).to_vec();
+    if args.len() != 2 {
+        *fail = ARITH_TYPE;
+        return None;
+    }
+    let mut ends = Vec::with_capacity(2);
+    for a in args {
+        let a = resolve(h, a, s);
+        if !h.is_ground(a) {
+            *fail = ARITH_UNBOUND;
+            return None;
+        }
+        let e = match a.kind() {
+            TermK::Int(n) => Some((n, n)),
+            _ => crate::cell::iv_bounds(h, v, a).filter(|(lo, hi)| lo <= hi),
+        };
+        let Some(e) = e else {
+            *fail = ARITH_TYPE;
+            return None;
+        };
+        ends.push(e);
+    }
+    match f.apply(ends[0], ends[1]) {
+        Ok(Some((lo, hi))) => Some(crate::cell::mk_iv(h, v, lo, hi)),
+        Ok(None) => {
+            *fail = ARITH_UNBOUND;
+            None
+        }
+        Err(crate::cell::IvFault::Type) => {
+            *fail = ARITH_TYPE;
+            None
+        }
+        Err(crate::cell::IvFault::Overflow) => {
+            *fail = ARITH_OVERFLOW;
+            None
+        }
+    }
 }

@@ -14,7 +14,7 @@ pub use live::facts_alone;
 pub mod held;
 mod plan;
 mod resume;
-mod checkpoint;
+pub mod checkpoint;
 mod prof;
 mod shrug;
 mod spill;
@@ -851,6 +851,7 @@ pub fn main(args: Vec<String>) {
     let mut strata = false;
     let mut asks_out = false;
     let mut whynots: Vec<(String, bool)> = Vec::new();
+    let mut bounds = crate::engine::WhynotBounds::default();
     // `explain_request(Kind, Atom)` answered after the evaluation and read by a second one, as `rofl load --explain`
     let mut explain = false;
     let mut retract: Vec<String> = Vec::new();
@@ -957,6 +958,10 @@ pub fn main(args: Vec<String>) {
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
             "--whynot" => whynots.push((args.next().expect("--whynot FACT"), false)),
             "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
+            "--whynot-bounds" => {
+                let mut n = || args.next().and_then(|n| n.parse().ok()).expect("--whynot-bounds DEPTH NODES");
+                (bounds.max_depth, bounds.max_nodes) = (n(), n());
+            }
             "--explain" => explain = true,
             "--retract" => retract.push(args.next().expect("--retract FACT")),
             "--excise" => excises.push(args.next().expect("--excise FACT")),
@@ -3028,7 +3033,7 @@ pub fn main(args: Vec<String>) {
         fill |= told.len() < questions.len();
         *HANDED_ASK.lock().unwrap() = told;
     }
-    // a whynot is walked over the rows; one the walk cannot read is asked of the current engine's store, filled
+    // a whynot is walked over the rows
     let mut native: Vec<Option<(String, bool)>> = vec![None; whynots.len()];
     if !whynots.is_empty() && !explain {
         if let Some(s) = session.as_mut() {
@@ -3043,7 +3048,7 @@ pub fn main(args: Vec<String>) {
                     native[i] = Some((format!("{t}\n\n"), false));
                     continue;
                 }
-                let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
+                let b = crate::engine::WhynotBounds { all: *all, ..bounds };
                 let r = crate::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
                 if let Ok((holds, text)) = r {
                     native[i] = Some((format!("{text}\n\n"), holds));
@@ -3051,8 +3056,7 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    let whynot_fill = native.iter().any(Option::is_none);
-    if (hand && fill) || !whys.is_empty() || whynot_fill || explain {
+    if (hand && fill) || !whys.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             // a why alone walks no more than its negations read: the session holds those relations and what they read
             let only: Option<crate::mesh::HashSet<usize>> = (!(hand && fill) && whynots.is_empty() && !explain && prog.wit).then(|| {
@@ -3222,11 +3226,11 @@ pub fn main(args: Vec<String>) {
         }
     }
     if !hand && !whynots.is_empty() {
-        let Some(s) = session.as_mut() else {
+        if session.is_none() {
             quit(4, "refused: a whynot needs --world".into());
-        };
-        for (i, (f, all)) in whynots.iter().enumerate() {
-            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, crate::engine::WhynotBounds::default().max_depth));
+        }
+        for (i, (f, _all)) in whynots.iter().enumerate() {
+            let (text, holds) = native[i].take().unwrap_or_else(|| (format!("{f}: a whynot mesh's rows cannot tell\n\n"), false));
             print!("{text}");
             if holds {
                 code = 4;
@@ -3383,7 +3387,7 @@ pub fn main(args: Vec<String>) {
                             });
                             match walked {
                                 Some((_, text)) => (format!("{text}\n\n"), true),
-                                None => (whynot::ask(s, &q, b.all, b.max_depth).0, true),
+                                None => (format!("{q}: a whynot mesh's rows cannot tell\n\n"), true),
                             }
                         }
                         None => ("a whynot needs --world".to_string(), false),

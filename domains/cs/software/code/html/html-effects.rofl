@@ -1,0 +1,210 @@
+-- html-effects.rofl — WHAT A PAGE MAKES THE BROWSER DO, read from the HTML standard's own algorithms (facts/whatwg-surface.rofl)
+-- instead of typed element by element. The standard is the browser's program, written as steps: an algorithm links to
+-- the algorithms it runs, down to what lies below HTML, which the standard imports from other standards. So the effects
+-- are said at a few places and derived everywhere else:
+--   html_sink(T, E)   a term of another standard that reaches outside the page: Fetch's fetch (a request), resolving an
+--                     origin (DNS), obtaining a connection, ECMAScript's script and module evaluation (code runs); and
+--                     the standard's own navigate, which leaves the document (or loads one into a frame), and the two
+--                     ways a navigation ends in the session history (a same-document one's URL and history update
+--                     steps, applying the history step): the steps past them are the new document's, not the element's
+--   html_hook(H, W)   the hooks the DOM calls an element's steps by, and when: as the page loads and its tree changes
+--                     (insertion, connection, attribute change, the img's relevant mutations), when an element lazily
+--                     loaded comes into view (lazy load resumption), on a user's action (activation behavior)
+--   html_url_term(T)  the algorithms that read a text as a URL: an attribute a step reads into one (or into a variable
+--                     another step of the same algorithm reads into one) is a URL attribute, and an effect goes by it
+--   the call graph    an algorithm has the effects of the algorithms it links to, each the block whose first paragraph
+--                     defines the term; an algorithm said for one value of an attribute (Link type "stylesheet") runs
+--                     the steps said for that value, else the default ones ("default fetch and process the linked
+--                     resource")
+-- What a page meets: each element of the page with a URL attribute set (or, for a link, a rel naming a value whose steps
+-- fetch) has the effects its tag's entries reach by that attribute, when their hook runs:
+--   html_effect(Tag, Attr, E, W, Guard)        an element Tag with the URL attribute Attr has E when W, if it also has
+--                                              the attribute Guard ("" none: `img ismap` follows its link on a click)
+--   html_effect_value(Tag, Attr, E, W, R, V)   the same, where the attribute R (rel) holds the value V among its tokens
+--   effect_of[html](N, E, W)                   the element N of a page has E when W
+--   element_key[html](N, K)                    "file#id", the element's name where it has an id
+-- Not said yet (oracle_missed names them): a value's own guard where the standard reads it in prose (`script
+-- type=text/plain`, `nomodule`), an element's inline content (a script without src runs its text), CSS's url() (@css).
+
+edb(html_sink). edb(html_hook). edb(html_url_term).
+html_sink("concept-fetch", net_request). html_sink("resolve an origin", dns). html_sink("obtain a connection", net_connect).
+html_sink("js-scriptevaluation", run_script). html_sink("js-evaluate", run_script). html_sink("navigate", navigate).
+html_sink("url and history update steps", navigate). html_sink("apply the history step", navigate).
+html_hook("activation behavior", user).
+html_hook("html element insertion steps", load). html_hook("html element post-connection steps", load).
+html_hook("relevant mutations", load). html_hook("becomes connected", load). html_hook("becomes browsing-context connected", load).
+html_hook("html element attribute change steps", load). html_hook("html element children parsed steps", load).
+html_hook("lazy load resumption steps", view).
+html_url_term("encoding-parsing a url"). html_url_term("encoding-parsing-and-serializing a url"). html_url_term("parse a url").
+html_url_term("parse a srcset attribute").
+effect(navigate, net). effect(run_script, code).
+
+-- THE STANDARD AS A CALL GRAPH
+html_def(T, B) :- defines[whatwg](B, T), alg[whatwg](B), not html_sink(T, _), not html_fires(T).
+-- an algorithm defined among another's steps ("when the user agent is required to plan to navigate ..., it must run
+-- the following steps"): taken as the algorithm it stands in, which holds its steps, where a URL goes on to be used
+html_def_any(T, B) :- html_def(T, B).
+html_def_any(T, B) :- names[whatwg](B, T), alg[whatwg](B), not html_sink(T, _), not html_fires(T), not html_defined(T).
+html_defined(T) :- defines[whatwg](B, T), alg[whatwg](B).
+-- an event fired ("fire a download request navigate event") hands control to the page's own listeners: what they do
+-- is the page's script's (@js), not the element's
+html_fires(T) :- defines[whatwg](_, T), P is str_pre(T, " "), P = "fire".
+-- what a step runs: every algorithm it links to, but a step that lets a variable runs the first ("Let urlString be the
+-- result of encoding-parsing a URL ...") and only names the rest ("Let interface origin be the origin of the document
+-- that started the download or the navigate")
+html_calls(S, T) :- step_calls[whatwg](S, T), not step_let[whatwg](S, _).
+html_calls(S, T) :- step_first[whatwg](S, T), step_let[whatwg](S, _).
+html_stepped(B) :- step_of[whatwg](_, B).
+html_bcalls(B, T) :- html_calls(S, T), step_of[whatwg](S, B).
+html_bcalls(B, T) :- alg[whatwg](B), calls[whatwg](B, T), not html_stepped(B).
+html_step(B, B2) :- html_bcalls(B, T), html_def(T, B2).
+html_reaches(B, E) :- html_sink(T, E), html_bcalls(B, T).
+html_reaches(B, E) :- html_step(B, B2), html_reaches(B2, E).
+
+-- URL ATTRIBUTES: a step reads the attribute into a URL, itself or through a variable it lets
+html_url_step(S) :- html_url_term(T), step_calls[whatwg](S, T).
+html_url_attr(G, A) :- step_attr[whatwg](S, G, A), html_url_step(S).
+html_url_attr(G, A) :- step_attr[whatwg](P, G, A), step_in[whatwg](S, P), html_url_step(S).
+html_url_attr(G, A) :- step_attr[whatwg](S, G, A), step_let[whatwg](S, V), step_of[whatwg](S, B), step_of[whatwg](S2, B),
+                       step_var[whatwg](S2, V), html_url_step(S2).
+-- the content attributes of an element, keyed as the standard keys them (an `a`'s href is attr-hyperlink-href)
+html_has_attr(E, G, A) :- content_attr[whatwg](E, G, A).
+html_has_attr(E, E, A) :- attr[whatwg](_, E, A), element[whatwg](E).
+html_url_attr_of(E, A) :- html_has_attr(E, G, A), html_url_attr(G, A).
+
+-- AN EFFECT GOES BY THE URL: in an algorithm, a step that reads the attribute (into a URL, or into a variable it lets,
+-- or by running an algorithm that reads it and letting what that returns) starts a value; a step that names the value
+-- and runs what reaches E (or lets another variable of it) carries it on. So `follow the hyperlink` navigates by href
+-- and audits by ping, and neither attribute takes the other's effect
+html_reads(B, G, A) :- step_attr[whatwg](S, G, A), html_url_step(S), step_of[whatwg](S, B).
+html_reads(B, G, A) :- step_attr[whatwg](P, G, A), step_in[whatwg](S, P), html_url_step(S), step_of[whatwg](S, B).
+html_reads(B, G, A) :- step_attr[whatwg](S, G, A), step_let[whatwg](S, V), step_of[whatwg](S, B), html_val(B, V, G, A),
+                       html_url_attr(G, A).
+html_reads(B, G, A) :- html_el_step(B, B2), html_reads(B2, G, A).
+html_val(B, V, G, A) :- step_attr[whatwg](S, G, A), step_let[whatwg](S, V), step_of[whatwg](S, B).
+html_val(B, V, G, A) :- step_let[whatwg](S, V), html_calls(S, T), html_def(T, B2), html_reads(B2, G, A), step_of[whatwg](S, B).
+-- "Let action be the submitter element's action": a concept the standard defines in prose by URL attributes ("the
+-- value of the element's formaction attribute, ... or the value of its form owner's action attribute")
+html_val(B, V, G, A) :- step_let[whatwg](S, V), step_first[whatwg](S, T), defines[whatwg](B2, T), not alg[whatwg](B2),
+                        attr[whatwg](B2, G, A), html_url_attr(G, A), step_of[whatwg](S, B).
+html_val(B, V2, G, A) :- html_val(B, V, G, A), step_var[whatwg](S, V), step_let[whatwg](S, V2), V2 != V, step_of[whatwg](S, B),
+                         html_carrier(V2).
+html_val(B, V2, G, A) :- html_val(B, V, G, A), step_var[whatwg](S, V), step_let[whatwg](S, V2), V2 != V, step_of[whatwg](S, B),
+                         html_url_step(S).
+-- the standard names a variable by what it holds: a URL or a request made of it goes on in urlString, urlRecord, request,
+-- or in what a step parses it into ("Let parsed action be the result of encoding-parsing a URL given action"), not in
+-- the booleans and policies a step works out of it (noopener, referrerPolicy)
+html_carrier(V) :- step_let[whatwg](_, V), html_carrier_word(W), K is str_segs(V, W), K > 1.
+edb(html_carrier_word).
+html_carrier_word("url"). html_carrier_word("request").
+html_uses(B, V, E) :- html_sink(T, E), html_calls(S, T), step_var[whatwg](S, V), step_of[whatwg](S, B).
+html_uses(B, V, E) :- html_reaches(B2, E), html_def_any(T, B2), html_calls(S, T), step_var[whatwg](S, V), step_of[whatwg](S, B).
+html_via(B, E, G, A) :- html_val(B, V, G, A), html_url_attr(G, A), html_uses(B, V, E).
+html_via_step(S, E, G, A) :- step_attr[whatwg](S, G, A), html_url_attr(G, A), html_calls(S, T), html_sink(T, E).
+html_via_step(S, E, G, A) :- step_attr[whatwg](S, G, A), html_url_attr(G, A), html_calls(S, T), html_def(T, B2),
+                             html_reaches(B2, E).
+html_via(B, E, G, A) :- html_via_step(S, E, G, A), step_of[whatwg](S, B).
+html_via(B, E, G, A) :- html_el_step(B, B2), html_via(B2, E, G, A).
+-- an algorithm hands its element on to another where a step names what it was given and runs it ("follow the
+-- hyperlink given subject"): there the other algorithm reads that element's attributes, and nowhere else
+html_el_step(B, B2) :- head_var[whatwg](B, P), step_of[whatwg](S, B), step_var[whatwg](S, P), html_calls(S, T),
+                       html_def(T, B2).
+
+-- THE ENTRIES: a block about an element (its first paragraph names it, or it names one of its attributes: then the
+-- effect needs that attribute) that runs on a hook
+html_about(B, El, "") :- head_el[whatwg](B, El), element[whatwg](El).
+html_about(B, El, A) :- attr[whatwg](B, G, A), html_has_attr(El, G, A), not head_el[whatwg](B, El).
+html_entry(B, El, W, A0) :- html_hook(H, W), calls[whatwg](B, H), html_about(B, El, A0).
+html_entry(B, El, W, A0) :- html_hook(H, W), step_calls[whatwg](S, H), step_of[whatwg](S, B), alg[whatwg](B), html_about(B, El, A0).
+-- what an entry runs, step by step: a step that names an attribute of the element runs only where it has it
+-- ("If element has a download attribute, ... download the hyperlink"); one that names none, always
+html_guard(S, El, X) :- step_of[whatwg](S, B), html_entry(B, El, _, _), step_attr[whatwg](S, G, X), html_has_attr(El, G, X).
+html_guarded(S, El) :- html_guard(S, El, _).
+html_runs(B, El, W, A0, S, X) :- html_entry(B, El, W, A0), alg[whatwg](B), step_of[whatwg](S, B), html_guard(S, El, X).
+html_runs(B, El, W, A0, S, A0) :- html_entry(B, El, W, A0), alg[whatwg](B), step_of[whatwg](S, B), not html_guarded(S, El),
+                                   not html_otherwise_of(S, El).
+-- "Otherwise, follow the hyperlink": the step after one guarded by an attribute runs where the element lacks it, said
+-- "!download"
+html_otherwise_of(S, El) :- step_otherwise[whatwg](S), step_prev[whatwg](S, P), html_guard(P, El, _).
+html_runs(B, El, W, A0, S, Y) :- html_entry(B, El, W, A0), step_of[whatwg](S, B), step_otherwise[whatwg](S),
+                                 step_prev[whatwg](S, P), html_guard(P, El, X), not html_guarded(S, El), Y is concat("!", X).
+html_next(B, El, W, A0, B, A0) :- html_entry(B, El, W, A0), not alg[whatwg](B).
+html_next(B, El, W, A0, B2, X) :- html_runs(B, El, W, A0, S, X), html_calls(S, T), html_def(T, B2),
+                                   head_var[whatwg](B, P), step_var[whatwg](S, P).
+html_next(B, El, W, A0, B2, A0) :- html_entry(B, El, W, A0), not alg[whatwg](B), calls[whatwg](B, T), html_def(T, B2).
+-- by its URL attribute: a request, a navigation; code runs where an entry reaches a script's evaluation at all
+-- the attribute is the entry's element's own, or of an element whose attributes are of one group with one of its own:
+-- a submit button's activation submits by its form's action (attr-fs-action beside the button's attr-fs-formaction)
+html_effect(Ho, A, E, W, X) :- html_next(B, El, W, _, B2, X), html_via(B2, E, G, A), html_has_attr(El, G, _),
+                               html_has_attr(Ho, G, A), not html_valued_blk(B).
+html_effect(Ho, A, E, W, X) :- html_runs(B, El, W, _, S, X), html_via_step(S, E, G, A), html_has_attr(El, G, _),
+                               html_has_attr(Ho, G, A), not html_valued_blk(B).
+html_effect_any(El, run_script, W, X) :- html_next(B, El, W, _, B2, X), html_el_reaches(B2, run_script), not html_valued_blk(B).
+-- code runs as the element's own where the element itself is handed down to a script's evaluation (`execute the script
+-- element`), not where the steps it starts run some code of the page's (an event's listeners, a javascript: URL)
+html_el_reaches(B, E) :- html_sink(T, E), html_calls(S, T), step_of[whatwg](S, B), head_var[whatwg](B, P),
+                         step_var[whatwg](S, P).
+html_el_reaches(B, E) :- html_el_step(B, B2), html_el_reaches(B2, E).
+html_valued_blk(B) :- blk_value[whatwg](B, _, _, _).
+
+-- THE STEPS OF ONE VALUE: "The appropriate times to fetch and process this type of link are ..." runs the steps the
+-- same section says for its value, or the default ones
+html_own(T, El, R, V) :- head_calls[whatwg](B, T), alg[whatwg](B), blk_value[whatwg](B, El, R, V), head_calls[whatwg](B2, T),
+                         alg[whatwg](B2), blk_value[whatwg](B2, El, R, V), B != B2.
+html_vstep(B, B2, El, R, V) :- head_calls[whatwg](B, T), blk_value[whatwg](B, El, R, V), alg[whatwg](B2),
+                               head_calls[whatwg](B2, T), blk_value[whatwg](B2, El, R, V), B != B2.
+html_vstep(B, B2, El, R, V) :- head_calls[whatwg](B, T), alg[whatwg](B), blk_value[whatwg](B, El, R, V),
+                               not html_own(T, El, R, V), D is concat("default ", T), html_def(D, B2).
+html_effect_value(El, A, E, W, R, V) :- html_entry(B, El, W, _), html_vstep(B, B2, El, R, V), html_reaches(B2, E),
+                                        html_url_attr_of(El, A).
+
+-- A PAGE: its elements, their attributes, as tree-sitter-html reads them
+html_tag(N, T) :- node[ast_ts](N, html, K, _), html_elem_kind(K), child[ast_ts](N, _, _, S), node[ast_ts](S, html, SK, _),
+                  html_start_kind(SK), child[ast_ts](S, _, _, TN), node[ast_ts](TN, html, tag_name, _), attr[ast_ts](TN, text, T).
+edb(html_elem_kind). edb(html_start_kind).
+html_elem_kind(element). html_elem_kind(script_element). html_elem_kind(style_element).
+html_start_kind(start_tag). html_start_kind(self_closing_tag).
+html_attr_node(N, AN) :- html_tag(N, _), child[ast_ts](N, _, _, S), node[ast_ts](S, html, SK, _), html_start_kind(SK),
+                         child[ast_ts](S, _, _, AN), node[ast_ts](AN, html, attribute, _).
+html_attr_name(AN, A) :- child[ast_ts](AN, _, _, X), node[ast_ts](X, html, attribute_name, _), attr[ast_ts](X, text, A).
+html_attr_value(AN, V) :- child[ast_ts](AN, _, _, X), node[ast_ts](X, html, attribute_value, _), attr[ast_ts](X, text, V).
+html_attr_value(AN, V) :- child[ast_ts](AN, _, _, Q), node[ast_ts](Q, html, quoted_attribute_value, _),
+                          child[ast_ts](Q, _, _, X), node[ast_ts](X, html, attribute_value, _), attr[ast_ts](X, text, V).
+html_attr_value(AN, "") :- html_attr_node(_, AN), not html_valued(AN).
+html_valued(AN) :- child[ast_ts](AN, _, _, X), node[ast_ts](X, html, attribute_value, _).
+html_valued(AN) :- child[ast_ts](AN, _, _, Q), node[ast_ts](Q, html, quoted_attribute_value, _).
+has_attr[html](N, A, V) :- html_attr_node(N, AN), html_attr_name(AN, A), html_attr_value(AN, V).
+html_set(N, A) :- has_attr[html](N, A, V), V != "".
+html_present(N, A) :- has_attr[html](N, A, _).
+-- the space-separated tokens of an attribute's value (rel="preload stylesheet")
+html_token(N, A, T) :- has_attr[html](N, A, V), K is str_segs(V, " "), html_upto(K, I), T is str_seg(V, " ", I), T != "".
+html_upto(K, I) :- html_count(K), html_count(I), I < K.
+html_count(0). html_count(1). html_count(2). html_count(3). html_count(4). html_count(5). html_count(6). html_count(7).
+edb(html_count).
+
+-- what the standard says by a value read in prose, as the page's values say it:
+--   loading="lazy" ("will lazy load element steps": the element's lazy loading attribute is in the Lazy state) holds
+--   the element's load until it comes into view; without it the element loads with the page and nothing waits
+--   a URL that is a fragment alone ("#here") names a place in this document: following it scrolls (navigate to a
+--   fragment), it loads nothing
+html_when_ok(N, load) :- html_tag(N, _), not html_lazy(N).
+html_when_ok(N, view) :- html_lazy(N).
+html_when_ok(N, user) :- html_tag(N, _).
+html_lazy(N) :- has_attr[html](N, "loading", "lazy").
+html_url_ok(N, A) :- html_set(N, A), has_attr[html](N, A, V), not html_fragment(V).
+html_fragment(V) :- has_attr[html](_, _, V), V != "", C is str_char(V, 0), C = "#".
+effect_of[html](N, E, W) :- html_tag(N, T), html_effect(T, A, E, W, A0), html_url_ok(N, A), html_holds(N, A0), html_when_ok(N, W),
+                            html_by_url(N, A, E).
+-- code runs by a URL only where the URL is code: a javascript: URL (`href="javascript:go()"`)
+html_by_url(N, A, E) :- html_url_ok(N, A), html_effect(_, A, E, _, _), E != run_script.
+html_by_url(N, A, run_script) :- has_attr[html](N, A, V), P is str_pre(V, ":"), P = "javascript".
+html_holds(N, "") :- html_tag(N, _).
+html_holds(N, X) :- html_present(N, X).
+html_holds(N, Y) :- html_tag(N, T), html_effect(T, _, _, _, Y), html_negated(Y, X), not html_present(N, X).
+html_negated(Y, X) :- html_effect(_, _, _, _, Y), Y != "", C is str_char(Y, 0), C = "!", X is str_seg(Y, "!", 1).
+effect_of[html](N, run_script, W) :- html_tag(N, T), html_effect_any(T, run_script, W, ""), html_when_ok(N, W).
+effect_of[html](N, run_script, W) :- html_tag(N, T), html_effect_any(T, run_script, W, X), X != "", html_set(N, X),
+                                     html_when_ok(N, W).
+effect_of[html](N, E, W) :- html_tag(N, T), html_effect_value(T, A, E, W, R, V), html_url_ok(N, A), html_token(N, R, V),
+                            html_when_ok(N, W).
+element_key[html](N, K) :- has_attr[html](N, "id", I), node[ast_ts](N, html, _, F), K0 is concat(F, "#"), K is concat(K0, I).

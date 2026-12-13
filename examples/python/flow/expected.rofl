@@ -1,0 +1,30 @@
+-- expected.rofl — WHERE EACH TAGGED STRING OF src/ GOES WHEN main.run() RUNS, written before the rules of
+-- domains/cs/software/code/python/flow.rofl. reaches(Tag, Place): the literal Tag may be the value at Place, where a
+-- Place is `M.f.x` (the local or parameter x of the function f of module M, `M.C.f.x` in a class), `M.C.attr` (the
+-- attribute attr of any instance of C), `M.f()` (what f returns), `M.x` (a name at the top of module M), and
+-- `M.f.x[]` (an element of the *args or **kwargs parameter x). never(Tag, Place): the value is never there.
+-- Python ran it (python3 -c 'import main; main.run()' with a tracer) and saw each reaches at least once.
+edb(reaches). edb(never).
+-- assignment and tuple unpacking
+reaches("T1", "main.run.t1"). reaches("T1", "main.run.a"). reaches("T2", "main.run.b").
+never("T2", "main.run.a"). never("T1", "main.run.b").
+-- argument into parameter, result into the call
+reaches("T1", "util.ident.x"). reaches("T1", "util.ident()"). reaches("T1", "main.run.c").
+-- construction: argument into __init__'s parameter, self.val into the attribute, the method's result into the call
+reaches("T1", "util.Box.__init__.val"). reaches("T1", "util.Box.val"). reaches("T1", "util.Box.get()"). reaches("T1", "main.run.d").
+reaches("T1", "main.run()").
+-- a keyword argument into the parameter it names
+reaches("T2", "util.pick.key"). reaches("T2", "util.pick()"). reaches("T2", "main.run.e").
+never("T2", "util.pick.a"). never("T2", "util.pick.b").
+-- a function called through its module, a method writing an attribute another place reads
+reaches("T3", "util.ident.x"). reaches("T3", "main.run.f"). reaches("T3", "util.Box.put.item"). reaches("T3", "util.Box.item").
+reaches("T3", "main.run.g").
+-- what *args and **kwargs collect
+reaches("T5", "util.pick.rest[]"). reaches("T7", "util.pick.opts[]"). never("T5", "util.pick.key"). never("T7", "util.pick.key").
+-- a name of another module, imported by name and read through the module
+reaches("T6", "config.NAME"). reaches("T6", "main.run.n"). reaches("T6", "main.run.m").
+-- a method called on self
+reaches("T8", "util.Box.twice.v"). reaches("T8", "util.Box.wrap.w"). reaches("T8", "util.Box.wrap()"). reaches("T8", "util.Box.twice()").
+reaches("T8", "main.run.s").
+-- a function nothing calls still moves its values
+reaches("T9", "main.quiet.q"). reaches("T9", "main.quiet.r"). never("T9", "main.quiet()").

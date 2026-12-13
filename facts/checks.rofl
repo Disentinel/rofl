@@ -3881,6 +3881,42 @@ check_file("js_es_effects", "examples/checks/js-es-effects-facts.rofl").
 check_file("js_es_effects", "examples/checks/js-es-effects-check.rofl").
 check_opt("js_es_effects", one_engine, rust).
 
+-- taint (models/process/analysis/matrix.rofl, cell taint x typescript): an outside input that reaches a sink, by the
+-- effects and the value layer (domains/cs/software/code/js/rules/js-taint.rofl), over examples/checks/taint/src: every
+-- tainted_* case has a path, no clean_* case has one (taint_missing and taint_extra are empty)
+check_world("js_taint").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_taint", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_taint", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_taint", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_taint", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_taint", "examples/checks/js-taint-facts.rofl").
+check_file("js_taint", "examples/checks/js-taint-check.rofl").
+check_opt("js_taint", one_engine, rust).
+
 -- w_concat_value: a string built from parts (rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- w_concat_value: a string built from parts (domains/cs/software/code/js/rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- the cap and the widening; every text, form and cut literal named in the check
@@ -4465,6 +4501,12 @@ check_world("ci_gate").
 check_file("ci_gate", "models/process/ci/cost.rofl").
 check_file("ci_gate", "models/process/ci/gate.rofl").
 check_file("ci_gate", "models/process/ci/gate-proof.rofl").
+
+-- WHAT LANDS NOTHING, A DAY OF IT (models/process/ci/cost.rofl, m_ci_waste_min of @mgmt; scanners/observe.py asks it of
+-- `scanners/gh_runs.py --day`): each kind once by hand, and what is not waste beside it; an alarm on any other number.
+check_world("ci_waste").
+check_file("ci_waste", "models/process/ci/cost.rofl").
+check_file("ci_waste", "examples/checks/ci-waste-check.rofl").
 
 -- WHICH GOLDEN THE MERGE TRAIN MAY BLESS (models/process/ci/train.rofl, scripts/merge_train.ts): each verdict once,
 -- held, met (nobody moved it, or its one party blessed otherwise) and blessed by the train (more than one party moved it).
@@ -5220,6 +5262,581 @@ check_file("python_oracle", "domains/cs/software/code/python/oracle.rofl").
 check_file("python_oracle", "examples/python/oracle/expected.rofl").
 check_file("python_oracle", "examples/python/oracle/facts.rofl").
 check_opt("python_oracle", one_engine, rust).
+-- value flow in Python (python/flow.rofl, flows[py]) against examples/python/flow: where each tagged string of src/ goes,
+-- said in expected.rofl before the rules and seen by Python running it; flow_score(H, M, W, N): of N expected, H seen,
+-- M missed, W seen where never. Rust only, as graph_py: the tree is cut out of the world
+check_world("python_flow").
+check_file("python_flow", "domains/cs/software/code/roles/roles.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("python_flow", "domains/cs/software/code/graph/graph.rofl").
+check_file("python_flow", "domains/cs/software/code/python/flow.rofl").
+check_file("python_flow", "domains/cs/software/code/python/flow-oracle.rofl").
+check_file("python_flow", "examples/python/flow/expected.rofl").
+check_file("python_flow", "examples/python/flow/facts.rofl").
+check_opt("python_flow", one_engine, rust).
+-- what a Python function does with its inputs (python/summaries.rofl, summary[py]) against examples/python/summaries: what
+-- each function of src/ hands from a parameter to its result, an attribute or an effect's argument, said in expected.rofl
+-- before the rules and seen by Python running it under a tracer; sum_score(H, M, W, N). Rust only, as python_flow
+check_world("python_summaries").
+check_file("python_summaries", "domains/cs/software/code/roles/roles.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/graph.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/effects.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/effects/python.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/facts/stdlib-surface.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/stdlib-effects.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/flow.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/summaries.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/summaries-oracle.rofl").
+check_file("python_summaries", "examples/python/summaries/expected.rofl").
+check_file("python_summaries", "examples/python/summaries/facts.rofl").
+check_opt("python_summaries", one_engine, rust).
+-- value flow in Java (java/flow.rofl, flows[java]) against examples/java/flow: where each tagged string of src/ goes,
+-- said in expected.rofl before the rules (verify/Verify.java runs the same calls under java -ea); an overload by arity,
+-- a field set in a constructor, a lambda run through its interface, super(..). Rust only, as python_flow
+check_world("java_flow").
+check_file("java_flow", "domains/cs/software/code/roles/roles.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("java_flow", "domains/cs/software/code/graph/graph.rofl").
+check_file("java_flow", "domains/cs/software/code/java/flow.rofl").
+check_file("java_flow", "domains/cs/software/code/java/flow-oracle.rofl").
+check_file("java_flow", "examples/java/flow/expected.rofl").
+check_file("java_flow", "examples/java/flow/facts.rofl").
+check_opt("java_flow", one_engine, rust).
+-- a PyPI project's members read by @python (python/packages/derive.rofl, scanners/pypi_kb.py derive) over a fixture:
+-- a class whose `__init__` is inherited, one constructed through a corpus class that connects, `with open(...) as f`
+check_world("pypi_derive").
+check_file("pypi_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/graph.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/effects.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/effects/python.rofl").
+check_file("pypi_derive", "domains/cs/software/code/python/facts/stdlib-surface.rofl").
+check_file("pypi_derive", "domains/cs/software/code/python/stdlib-effects.rofl").
+check_file("pypi_derive", "domains/cs/software/code/python/packages/derive.rofl").
+check_file("pypi_derive", "examples/python/package/modules.rofl").
+check_file("pypi_derive", "examples/python/package/facts.rofl").
+check_opt("pypi_derive", one_engine, rust).
+-- a crate's public functions read by @rust with @rust_std (rust/packages/derive.rofl, scanners/crates_kb.py derive) over a
+-- fixture: re-exports one by one and by `*`, a type's methods, a trait impl's, a dependency's row, an extern function
+check_world("crates_derive").
+check_file("crates_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/names.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/calls.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/flow.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/qname.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/values.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/effects.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/strings.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/guards.rofl").
+check_file("crates_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/packages/derive.rofl").
+check_file("crates_derive", "examples/rust/package/crate.rofl").
+check_file("crates_derive", "examples/rust/package/facts.rofl").
+check_opt("crates_derive", one_engine, rust).
+check_world("rust_oracle").
+check_file("rust_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/effects.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/strings.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/guards.rofl").
+check_file("rust_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/std/oracle.rofl").
+check_file("rust_oracle", "examples/rust/oracle/expected.rofl").
+check_file("rust_oracle", "examples/rust/oracle/facts.rofl").
+check_opt("rust_oracle", one_engine, rust).
+-- @java against its oracle: methods of examples/java/oracle/src whose effects were written beforehand
+check_world("java_oracle").
+check_file("java_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("java_oracle", "domains/cs/software/code/graph/effects/java.rofl").
+check_file("java_oracle", "domains/cs/software/code/java/facts/jdk-surface.rofl").
+check_file("java_oracle", "domains/cs/software/code/java/jdk-effects.rofl").
+check_file("java_oracle", "domains/cs/software/code/java/oracle.rofl").
+check_file("java_oracle", "examples/java/oracle/expected.rofl").
+check_file("java_oracle", "examples/java/oracle/facts.rofl").
+check_opt("java_oracle", one_engine, rust).
+-- @php against its oracle: methods of examples/php/oracle/src whose effects were written beforehand
+check_world("php_oracle").
+check_file("php_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("php_oracle", "domains/cs/software/code/graph/effects/php.rofl").
+check_file("php_oracle", "domains/cs/software/code/php/facts/php-surface.rofl").
+check_file("php_oracle", "domains/cs/software/code/php/php-effects.rofl").
+check_file("php_oracle", "domains/cs/software/code/php/oracle.rofl").
+check_file("php_oracle", "examples/php/oracle/expected.rofl").
+check_file("php_oracle", "examples/php/oracle/facts.rofl").
+check_opt("php_oracle", one_engine, rust).
+-- a Packagist package's members read by @php (php/packages/derive.rofl, scanners/packagist_kb.py derive) over a fixture:
+-- a private and a protected method left out, `new self`, a class extending a builtin, functions of a namespace and global ones,
+-- a global one called from a namespace, a callable handed in, an abstract method called (open, never none)
+check_world("packagist_derive").
+check_file("packagist_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/graph.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/effects.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/effects/php.rofl").
+check_file("packagist_derive", "domains/cs/software/code/php/facts/php-surface.rofl").
+check_file("packagist_derive", "domains/cs/software/code/php/php-effects.rofl").
+check_file("packagist_derive", "domains/cs/software/code/php/packages/derive.rofl").
+check_file("packagist_derive", "examples/php/package/files.rofl").
+check_file("packagist_derive", "examples/php/package/facts.rofl").
+check_opt("packagist_derive", one_engine, rust).
+
+-- C#'S BASE CLASS LIBRARY (@csharp over @graph): the 26 methods of examples/csharp/oracle with their effects said
+-- before the model was asked; .NET 10's effects derived from dotnet/runtime's own sources (bcl-effects.rofl)
+check_world("csharp_oracle").
+check_file("csharp_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/graph/effects/csharp.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/csharp/facts/bcl-surface.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/csharp/bcl-effects.rofl").
+check_file("csharp_oracle", "domains/cs/software/code/csharp/oracle.rofl").
+check_file("csharp_oracle", "examples/csharp/oracle/expected.rofl").
+check_file("csharp_oracle", "examples/csharp/oracle/facts.rofl").
+check_opt("csharp_oracle", one_engine, rust).
+check_opt("csharp_oracle", space, 8000000).
+-- a NuGet package's members read by @csharp (csharp/packages/derive.rofl, scanners/nuget_kb.py derive) over a fixture:
+-- an internal type and a private and a protected method left out, a constructor, inherited methods, an abstract method
+-- called (open, never none), a delegate handed in, an extension reading the host's culture, a record
+check_world("nuget_derive").
+check_file("nuget_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/graph.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/effects.rofl").
+check_file("nuget_derive", "domains/cs/software/code/graph/effects/csharp.rofl").
+check_file("nuget_derive", "domains/cs/software/code/csharp/facts/bcl-surface.rofl").
+check_file("nuget_derive", "domains/cs/software/code/csharp/bcl-effects.rofl").
+check_file("nuget_derive", "domains/cs/software/code/csharp/packages/derive.rofl").
+check_file("nuget_derive", "examples/csharp/package/files.rofl").
+check_file("nuget_derive", "examples/csharp/package/facts.rofl").
+check_opt("nuget_derive", one_engine, rust).
+check_opt("nuget_derive", space, 8000000).
+
+-- C++'S STANDARD LIBRARY (@cpp over @graph): the 50 functions of examples/cpp/oracle with their effects said before the
+-- model was asked; libstdc++'s effects derived from GCC 16.2's own sources (cpp-effects.rofl)
+check_world("cpp_oracle").
+check_file("cpp_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/graph/effects/cpp.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/cpp/facts/libstdcxx-surface.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/cpp/cpp-effects.rofl").
+check_file("cpp_oracle", "domains/cs/software/code/cpp/oracle.rofl").
+check_file("cpp_oracle", "examples/cpp/oracle/expected.rofl").
+check_file("cpp_oracle", "examples/cpp/oracle/facts.rofl").
+check_opt("cpp_oracle", one_engine, rust).
+check_opt("cpp_oracle", space, 8000000).
+-- GO'S STANDARD LIBRARY (@go over @graph): the 52 functions of examples/go/oracle with their effects said before the
+-- model was asked; Go 1.27's effects derived from GOROOT/src down to the system calls (go-effects.rofl)
+check_world("go_oracle").
+check_file("go_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/effects/go.rofl").
+check_file("go_oracle", "domains/cs/software/code/go/facts/go-surface.rofl").
+check_file("go_oracle", "domains/cs/software/code/go/go-effects.rofl").
+check_file("go_oracle", "domains/cs/software/code/go/oracle.rofl").
+check_file("go_oracle", "examples/go/oracle/expected.rofl").
+check_file("go_oracle", "examples/go/oracle/facts.rofl").
+check_opt("go_oracle", one_engine, rust).
+-- C'S STANDARD LIBRARY (@c over @graph): the 61 functions of examples/c/oracle with their effects said before the model
+-- was asked; musl 1.2.6's effects derived from its sources down to the system calls (c-effects.rofl)
+check_world("c_oracle").
+check_file("c_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/effects/c.rofl").
+check_file("c_oracle", "domains/cs/software/code/c/facts/musl-surface.rofl").
+check_file("c_oracle", "domains/cs/software/code/c/c-effects.rofl").
+check_file("c_oracle", "domains/cs/software/code/c/oracle.rofl").
+check_file("c_oracle", "examples/c/oracle/expected.rofl").
+check_file("c_oracle", "examples/c/oracle/facts.rofl").
+check_opt("c_oracle", one_engine, rust).
+
+check_world("shell_oracle").
+check_file("shell_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("shell_oracle", "domains/cs/software/code/graph/effects/bash.rofl").
+check_file("shell_oracle", "domains/cs/software/code/shell/facts/userland-surface.rofl").
+check_file("shell_oracle", "domains/cs/software/code/shell/shell-effects.rofl").
+check_file("shell_oracle", "domains/cs/software/code/shell/oracle.rofl").
+check_file("shell_oracle", "examples/shell/oracle/expected.rofl").
+check_file("shell_oracle", "examples/shell/oracle/facts.rofl").
+check_opt("shell_oracle", one_engine, rust).
+check_world("shell_inline").
+check_file("shell_inline", "domains/cs/software/code/roles/roles.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/graph.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/effects.rofl").
+check_file("shell_inline", "domains/cs/software/code/graph/effects/bash.rofl").
+check_file("shell_inline", "domains/cs/software/code/shell/facts/userland-surface.rofl").
+check_file("shell_inline", "domains/cs/software/code/shell/shell-effects.rofl").
+check_file("shell_inline", "examples/shell/inline/facts.rofl").
+check_file("shell_inline", "examples/shell/inline/inline.rofl").
+check_opt("shell_inline", one_engine, rust).
+
+-- KOTLIN'S STANDARD LIBRARY (@kotlin over @graph and @java): the 46 functions of examples/kotlin/oracle with their effects said
+-- before the model was asked; kotlin-stdlib 2.5's effects derived from its sources over the JDK (kotlin-effects.rofl)
+check_world("kotlin_oracle").
+check_file("kotlin_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects/kotlin.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects/java.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/java/facts/jdk-surface.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/java/jdk-effects.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/kotlin/facts/kotlin-surface.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/kotlin/kotlin-effects.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/kotlin/oracle.rofl").
+check_file("kotlin_oracle", "examples/kotlin/oracle/expected.rofl").
+check_file("kotlin_oracle", "examples/kotlin/oracle/facts.rofl").
+check_opt("kotlin_oracle", one_engine, rust).
+
+-- HTML, ITS RUNTIME THE BROWSER (@html): the 53 elements with an id of examples/html/oracle's two pages, what Chromium did
+-- for each said before the model was asked; the WHATWG HTML standard's own algorithms read as a call graph (html-effects.rofl)
+check_world("html_oracle").
+check_file("html_oracle", "domains/cs/software/code/html/facts/whatwg-surface.rofl").
+check_file("html_oracle", "domains/cs/software/code/html/html-effects.rofl").
+check_file("html_oracle", "domains/cs/software/code/html/oracle.rofl").
+check_file("html_oracle", "examples/html/oracle/expected.rofl").
+check_file("html_oracle", "examples/html/oracle/facts.rofl").
+check_opt("html_oracle", one_engine, rust).
 
 -- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
 -- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered
@@ -5239,3 +5856,24 @@ check_file("ux_vadim", "domains/eng/control/rules/control.rofl").
 check_file("ux_vadim", "domains/cs/hci/ux/ux.rofl").
 check_file("ux_vadim", "models/process/ux/talk-1212.rofl").
 check_file("ux_vadim", "models/process/ux/vadim.rofl").
+
+-- @mgmt: a bet whose pull request waits for the owner's decision holds no slot and is owed by the owner
+check_world("mgmt_awaits").
+check_file("mgmt_awaits", "domains/econ/mgmt/mgmt.rofl").
+check_file("mgmt_awaits", "examples/checks/mgmt-awaits-check.rofl").
+
+-- THE MATRIX OF ANALYSIS (models/process/analysis/matrix.rofl): which feature of analysis each language has, proven by
+-- which world; its counts and next cells are held here, so a cell moves only with its evidence
+check_world("analysis_matrix").
+check_file("analysis_matrix", "models/process/analysis/matrix.rofl").
+
+-- THE TECH TREE (models/process/techtree): what each language stands on, and who keeps the pieces alone; the facts of
+-- repositories are what @repo's scanner brought for the world's own scan_intent (domains/cs/software/repo)
+check_world("techtree").
+check_file("techtree", "models/process/techtree/techtree.rofl").
+check_file("techtree", "models/process/techtree/stands.rofl").
+check_file("techtree", "models/process/techtree/repos.rofl").
+check_file("techtree", "models/process/techtree/nebraska.rofl").
+check_file("techtree", "models/process/techtree/replace.rofl").
+check_file("techtree", "models/process/techtree/scanned.rofl").
+check_file("techtree", "domains/cs/software/repo/scan.rofl").

@@ -1,0 +1,87 @@
+-- std.rofl — WHAT RUST'S STANDARD LIBRARY DECLARES, read from its own source (the toolchain's rust-src: library/std,
+-- core and alloc) as rs_tree writes its tree ([ast_rs]): each module, its public functions, types, traits and macros,
+-- the methods each type has (its own and those of the traits it implements there), and the type a function returns.
+-- scanner/std_src.ts asks these over the source and writes facts/std-surface.rofl; the model reads that file only.
+--
+--   std_fn(Mod, Name)              a public function at the top of the module Mod ("std::fs", "read_to_string")
+--   std_type(Mod, Name)            a public struct, enum, union, type alias or trait of Mod
+--   std_method(Mod, Type, Name)    a method the type named Type has, by an impl written in Mod (a trait impl: all its
+--                                  functions; an inherent impl: its public ones)
+--   std_impl(Mod, Type, Trait)     an impl of the trait named Trait for the type named Type, written in Mod
+--   std_trait_fn(Mod, Trait, Name) a function the trait Trait of Mod declares (required or provided)
+--   std_ret(Mod, Owner, Name, T)   the function Name (of the module, Owner "", or of the type or trait Owner) returns
+--                                  a value of the type named T: the type written, and what a Result, an Option, a Box
+--                                  or a reference holds (`io::Result<File>` is Result and File; `Self` is the Owner)
+--   std_macro(Mod, Name)           a macro_rules! of Mod (`println`)
+imports(main, ast_rs).
+
+-- the module of a file: "std/io/mod.rs" is std::io, "core/lib.rs" is core, "std/fs.rs" is std::fs
+rs_stem(R, P) :- file[ast_rs](R, F), N is str_len(F), K is N - 3, P is str_sub(F, 0, K).
+rs_mpath(R, Q) :- rs_stem(R, P), N is str_segs(P, "/mod"), N = 1, M is str_segs(P, "/lib"), M = 1, Q = P.
+rs_mpath(R, Q) :- rs_stem(R, P), N is str_segs(P, "/mod"), N > 1, Q is str_pre(P, "/mod").
+rs_mpath(R, Q) :- rs_stem(R, P), M is str_segs(P, "/lib"), M > 1, Q is str_pre(P, "/lib").
+rs_mod(R, M) :- rs_mpath(R, Q), N is str_segs(Q, "/"), N = 1, M = Q.
+rs_mod(R, M) :- rs_mpath(R, Q), N is str_segs(Q, "/"), N = 2, A is str_seg(Q, "/", 0), B is str_seg(Q, "/", 1),
+                M is concat(A, concat("::", B)).
+rs_mod(R, M) :- rs_mpath(R, Q), N is str_segs(Q, "/"), N = 3, A is str_seg(Q, "/", 0), B is str_seg(Q, "/", 1),
+                C is str_seg(Q, "/", 2), M is concat(A, concat("::", concat(B, concat("::", C)))).
+rs_mod(R, M) :- rs_mpath(R, Q), N is str_segs(Q, "/"), N = 4, A is str_seg(Q, "/", 0), B is str_seg(Q, "/", 1),
+                C is str_seg(Q, "/", 2), D is str_seg(Q, "/", 3),
+                M is concat(A, concat("::", concat(B, concat("::", concat(C, concat("::", D)))))).
+
+-- the scopes items are declared in: a file, and a `pub mod name { .. }` written in it
+scope(R, M) :- rs_mod(R, M).
+scope(B, Q) :- rs_mod(R, M), child[ast_rs](R, c, _, I), node[ast_rs](I, mod_item, _), is_pub(I), child[ast_rs](I, name, _, N),
+               attr[ast_rs](N, text, Name), child[ast_rs](I, body, _, B), Q is concat(M, concat("::", Name)).
+is_pub(I) :- child[ast_rs](I, c, 0, V), node[ast_rs](V, visibility_modifier, _), attr[ast_rs](V, text, "pub").
+item(M, I, K) :- scope(S, M), child[ast_rs](S, c, _, I), node[ast_rs](I, K, _).
+item_name(I, Name) :- child[ast_rs](I, name, _, N), attr[ast_rs](N, text, Name).
+
+std_fn(M, Name) :- item(M, I, function_item), is_pub(I), item_name(I, Name).
+type_kind(struct_item). type_kind(enum_item). type_kind(union_item). type_kind(type_item). type_kind(trait_item).
+std_type(M, Name) :- item(M, I, K), type_kind(K), is_pub(I), item_name(I, Name).
+std_macro(M, Name) :- item(M, I, macro_definition), item_name(I, Name).
+-- a macro is named at the crate's root wherever it is written (`#[macro_export]`): also in a module of any visibility
+std_macro(M, Name) :- item(M, D, mod_item), child[ast_rs](D, body, _, B), child[ast_rs](B, c, _, I), node[ast_rs](I, macro_definition, _),
+                      item_name(I, Name).
+-- a function a macro of the module writes (`uint_impl!` writes u32's `wrapping_add`): a name followed by its
+-- parameters, at the top of a rule's body or one block in
+std_macro_fn(M, Name) :- item(M, I, macro_definition), child[ast_rs](I, c, _, R), child[ast_rs](R, right, _, B), macro_fn(B, Name).
+std_macro_fn(M, Name) :- item(M, I, macro_definition), child[ast_rs](I, c, _, R), child[ast_rs](R, right, _, B),
+                         child[ast_rs](B, c, _, B2), node[ast_rs](B2, token_tree, _), macro_fn(B2, Name).
+macro_fn(B, Name) :- child[ast_rs](B, c, I, X), node[ast_rs](X, identifier, _), attr[ast_rs](X, text, Name), J is I + 1,
+                     child[ast_rs](B, c, J, Y), node[ast_rs](Y, token_tree, _).
+
+-- impls: the type and the trait by the name their path ends in
+impl_of(M, I, T) :- item(M, I, impl_item), child[ast_rs](I, type, _, X), head(X, T).
+impl_trait(I, Tr) :- child[ast_rs](I, trait, _, X), head(X, Tr).
+std_impl(M, T, Tr) :- impl_of(M, I, T), impl_trait(I, Tr).
+impl_fn(M, I, T, F, Name) :- impl_of(M, I, T), child[ast_rs](I, body, _, B), child[ast_rs](B, c, _, F),
+                             node[ast_rs](F, function_item, _), item_name(F, Name).
+std_method(M, T, Name) :- impl_fn(M, I, T, F, Name), is_pub(F), not impl_trait(I, _).
+std_method(M, T, Name) :- impl_fn(M, I, T, _, Name), impl_trait(I, _).
+trait_fn(M, Tr, F, Name) :- item(M, I, trait_item), is_pub(I), item_name(I, Tr), child[ast_rs](I, body, _, B),
+                            child[ast_rs](B, c, _, F), node[ast_rs](F, K, _), fn_kind(K), item_name(F, Name).
+fn_kind(function_item). fn_kind(function_signature_item).
+std_trait_fn(M, Tr, Name) :- trait_fn(M, Tr, _, Name).
+
+-- the type a function returns
+ret_of(M, "", Name, X) :- item(M, I, function_item), is_pub(I), item_name(I, Name), child[ast_rs](I, return_type, _, X).
+ret_of(M, T, Name, X)  :- impl_fn(M, _, T, F, Name), child[ast_rs](F, return_type, _, X).
+ret_of(M, Tr, Name, X) :- trait_fn(M, Tr, F, Name), child[ast_rs](F, return_type, _, X).
+head(X, T) :- node[ast_rs](X, type_identifier, _), attr[ast_rs](X, text, T).
+head(X, T) :- node[ast_rs](X, primitive_type, _), attr[ast_rs](X, text, T).
+head(X, "[]") :- node[ast_rs](X, array_type, _).
+head(X, T) :- node[ast_rs](X, generic_type, _), child[ast_rs](X, type, _, Y), head(Y, T).
+head(X, T) :- node[ast_rs](X, scoped_type_identifier, _), child[ast_rs](X, name, _, Y), attr[ast_rs](Y, text, T).
+head(X, T) :- node[ast_rs](X, reference_type, _), child[ast_rs](X, type, _, Y), head(Y, T).
+edb(holder).
+holder("Result"). holder("Option"). holder("Box"). holder("Rc"). holder("Arc").
+-- what a holder holds: its first type argument
+held(X, T) :- node[ast_rs](X, generic_type, _), child[ast_rs](X, type, _, Y), head(Y, H), holder(H),
+              child[ast_rs](X, type_arguments, _, A), child[ast_rs](A, c, 0, Z), head(Z, T).
+held(X, T) :- node[ast_rs](X, reference_type, _), child[ast_rs](X, type, _, Y), held(Y, T).
+ret_name(X, T) :- head(X, T).
+ret_name(X, T) :- held(X, T).
+std_ret(M, O, Name, T) :- ret_of(M, O, Name, X), ret_name(X, T), T != "Self".
+std_ret(M, O, Name, O) :- ret_of(M, O, Name, X), ret_name(X, "Self"), O != "".

@@ -1,0 +1,48 @@
+-- models/process/techtree/replace.rofl — WHO COULD STAND IN FOR A PIECE, judged by what it does. A library is the set
+-- of functions it offers, each with the effects a call of it can have outside the program (@repo's api scan, read over
+-- @c down to the system calls). Y stands in for X where Y offers every function X offers and each does just what X's
+-- does: no less (a file X's reads and Y's never does is behaviour lost) and no more (a new effect is a new risk).
+--
+--   rival(X, Y, Src)       Y is said to stand in for X, with where it is said: a hypothesis the effects judge
+--   lacks(Y, X, Fn)        X offers Fn and Y does not
+--   loses(Y, X, Fn, E)     a call of Fn can have E on X and cannot on Y
+--   adds(Y, X, Fn, E)      a call of Fn can have E on Y and cannot on X
+--   cover(Y, X, K, M)      of the M functions X offers, Y offers K with just X's effects
+--   stands_in(Y, X)        K = M
+--   releases(X, N)         X's repository tagged N releases in the window: how often X has to change
+--   blast(X, Who, W, Rt, Rel, Repl)  a piece kept by one person (thin): W languages and Rt runtimes rest on it, Rel
+--                          releases a year, Repl yes where something stands in for it (or provides what it provides)
+-- What the program lacks is said: a thin piece nobody is said to stand in for is gap(X, ..) until a rival is written.
+edb(rival).
+
+rival(zlib, zlib_ng, "https://github.com/zlib-ng/zlib-ng#readme: built with ZLIB_COMPAT it is zlib's API").
+scan_define(zlib_ng_repo, "ZLIB_COMPAT").
+rival(readline, editline, "https://github.com/troglobit/editline#readme: a small replacement for GNU readline").
+
+-- WHAT IT WANTS: the offers of both sides of each rival, and the releases of every thin piece
+want_scan(api, R, U) :- rival(X, _, _), maintained_in(X, R), repo_src(R, U).
+want_scan(api, R, U) :- rival(_, Y, _), maintained_in(Y, R), repo_src(R, U).
+want_scan(tags, R, U) :- thin(X, _, _), maintained_in(X, R), repo_src(R, U).
+
+offers(X, Fn) :- maintained_in(X, R), lib_api(R, Fn).
+does(X, Fn, E) :- maintained_in(X, R), lib_eff(R, Fn, E).
+lacks(Y, X, Fn) :- rival(X, Y, _), offers(X, Fn), not offers(Y, Fn).
+loses(Y, X, Fn, E) :- rival(X, Y, _), offers(Y, Fn), does(X, Fn, E), not does(Y, Fn, E).
+adds(Y, X, Fn, E) :- rival(X, Y, _), offers(X, Fn), does(Y, Fn, E), not does(X, Fn, E).
+differs(Y, X, Fn) :- loses(Y, X, Fn, _).
+differs(Y, X, Fn) :- adds(Y, X, Fn, _).
+same_fn(Y, X, Fn) :- rival(X, Y, _), offers(X, Fn), offers(Y, Fn), not differs(Y, X, Fn).
+cover(Y, X, K, M) :- rival(X, Y, _), M is count(F : offers(X, F)), M > 0, K is count(G : same_fn(Y, X, G)).
+stands_in(Y, X) :- cover(Y, X, M, M).
+replaceable(X) :- stands_in(_, X).
+
+-- THE BLAST RADIUS of one person stopping
+releases(X, N) :- maintained_in(X, R), git_tags(R, N).
+carried(X, N) :- thin(X, _, _), N is count(I : embeds(I, X)).
+repl(X, yes) :- thin(X, _, _), replaceable(X).
+repl(X, no) :- thin(X, _, _), not replaceable(X).
+blast(X, Who, W, Rt, Rel, Repl) :- thin(X, Who, W), carried(X, Rt), releases(X, Rel), repl(X, Repl).
+said_rival(X) :- rival(X, _, _).
+said_rival(X) :- provides(X, _).
+gap(X, "nobody is said to stand in for it: write rival(X, Y, Src) and the scanner brings both sides") :-
+  thin(X, _, _), not said_rival(X).

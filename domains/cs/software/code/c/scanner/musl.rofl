@@ -1,0 +1,76 @@
+-- musl.rofl — WHAT MUSL DECLARES AND WHAT ITS BODIES CALL, read from musl's sources as ts_tree writes their trees ([ast_ts])
+-- after scanner/musl.ts has said the preprocessor's forms plainly. musl.ts asks these over the sources, a few files at a
+-- time, and writes facts/musl-surface.rofl; the model reads that file, never the sources. Every row is of one file: what
+-- crosses files (a call of a function another file defines) the model joins by name, as the linker does.
+--
+--   src_def(F, L, N, S, Lo, Hi)   a function with a body, in the file F at line L, named N; S static (of its .c file) or
+--                                 global; Lo to Hi arguments a call may give it (9 past `...`)
+--   src_call(F, L, N)             the body at F:L calls N by its name (`f(x)`, `(f)(x)`)
+--   src_names(F, L, N)            the body names N, a system call (`SYS_open`) or a standard stream or the environment
+--                                 (`stdout`, `stderr`, `stdin`, `__environ`) where it reads it
+--   src_sets(F, L, N)             the body assigns N (`__environ = newenv`)
+--   src_fnarg(F, L, N)            the body hands the function N, defined in the same file, to a call (`__clone(child, ..)`,
+--                                 `pthread_once(&once, init)`): called by what it is handed to
+--   src_decl(N, Lo, Hi)           a function declared at file scope (a prototype or a definition), taking Lo to Hi arguments;
+--                                 musl.ts keeps those of include/, what a program can call
+imports(main, ast_ts).
+
+k(X, K) :- node[ast_ts](X, c, K, _).
+txt(X, S) :- attr[ast_ts](X, text, S).
+top(X) :- file[ast_ts](R, _, c), child[ast_ts](R, c, _, X).
+top(Y) :- top(X), k(X, K), wrap(K), child[ast_ts](X, _, _, Y).
+edb(wrap). wrap(preproc_if). wrap(preproc_ifdef). wrap(preproc_else). wrap(preproc_elif). wrap(linkage_specification).
+wrap(declaration_list).
+
+-- A FUNCTION: its declarator, through pointers and parentheses, and its name
+fdecl(D, FD) :- child[ast_ts](D, declarator, _, FD), k(FD, function_declarator).
+fdecl(D, FD) :- child[ast_ts](D, declarator, _, X), k(X, K), dwrap(K), fwrapped(X, FD).
+fwrapped(X, FD) :- child[ast_ts](X, _, _, FD), k(FD, function_declarator).
+fwrapped(X, FD) :- child[ast_ts](X, _, _, Y), k(Y, K), dwrap(K), fwrapped(Y, FD).
+edb(dwrap). dwrap(pointer_declarator). dwrap(parenthesized_declarator).
+fname(D, S) :- fdecl(D, FD), child[ast_ts](FD, declarator, _, N), k(N, identifier), txt(N, S).
+fname(D, S) :- fdecl(D, FD), child[ast_ts](FD, declarator, _, P), k(P, parenthesized_declarator), child[ast_ts](P, _, _, N),
+               k(N, identifier), txt(N, S).
+fdef(D) :- k(D, function_definition), child[ast_ts](D, body, _, _).
+static(D) :- child[ast_ts](D, c, _, S), k(S, storage_class_specifier), txt(S, "static").
+stat(D, static) :- static(D).
+stat(D, global) :- fdecl(D, _), not static(D).
+-- the arguments a call may give it; `f(void)` takes none
+pdecl(D, P, K) :- fdecl(D, FD), child[ast_ts](FD, parameters, _, PL), child[ast_ts](PL, c, _, P), k(P, K), pk(K).
+edb(pk). pk(parameter_declaration). pk(variadic_parameter).
+lo(D, N) :- fdecl(D, _), N is count(P : pdecl(D, P, parameter_declaration)).
+void_only(D) :- pdecl(D, P, parameter_declaration), child[ast_ts](P, type, _, T), txt(T, "void"), not child[ast_ts](P, declarator, _, _).
+lo2(D, 0) :- void_only(D).
+lo2(D, N) :- lo(D, N), not void_only(D).
+hi2(D, 9) :- pdecl(D, _, variadic_parameter).
+hi2(D, N) :- lo2(D, N), not pdecl(D, _, variadic_parameter).
+at(D, F, L) :- fdef(D), node[ast_ts](D, c, _, F), line[ast_ts](D, L).
+src_def(F, L, N, S, Lo, Hi) :- at(D, F, L), fname(D, N), stat(D, S), lo2(D, Lo), hi2(D, Hi).
+proto(D) :- top(D), k(D, declaration), fdecl(D, _), not static(D).
+proto(D) :- top(D), fdef(D).
+src_decl(N, Lo, Hi) :- proto(D), fname(D, N), lo2(D, Lo), hi2(D, Hi).
+
+-- THE BODY, every node in it
+bin(D, B) :- fdef(D), child[ast_ts](D, body, _, B).
+bin(D, Y) :- bin(D, X), child[ast_ts](X, _, _, Y).
+callee(X, N) :- k(X, call_expression), child[ast_ts](X, function, _, F), k(F, identifier), txt(F, N).
+callee(X, N) :- k(X, call_expression), child[ast_ts](X, function, _, P), k(P, parenthesized_expression), child[ast_ts](P, _, _, F),
+                k(F, identifier), txt(F, N).
+src_call(F, L, N) :- at(D, F, L), bin(D, X), callee(X, N).
+-- the names a seed of the model is: a system call, a standard stream, the environment
+said(X, N) :- k(X, identifier), txt(X, N), seedname(N).
+seedname(N) :- txt(_, N), N = "stdout".
+seedname(N) :- txt(_, N), N = "stderr".
+seedname(N) :- txt(_, N), N = "stdin".
+seedname(N) :- txt(_, N), N = "__environ".
+seedname(N) :- txt(_, N), LN is str_len(N), LN > 4, H is str_sub(N, 0, 4), H = "SYS_".
+src_names(F, L, N) :- at(D, F, L), bin(D, X), said(X, N), not lhs(X).
+lhs(X) :- k(A, assignment_expression), child[ast_ts](A, left, _, X).
+src_sets(F, L, N) :- at(D, F, L), bin(D, X), said(X, N), lhs(X).
+-- a function of this file handed to a call, by its name or its address
+argname(Y, N) :- k(Y, identifier), txt(Y, N).
+argname(Y, N) :- k(Y, pointer_expression), child[ast_ts](Y, argument, _, Z), k(Z, identifier), txt(Z, N).
+argname(Y, N) :- k(Y, cast_expression), child[ast_ts](Y, value, _, Z), argname(Z, N).
+here_fn(F, N) :- at(D, F, _), fname(D, N).
+src_fnarg(F, L, N) :- at(D, F, L), bin(D, X), k(X, call_expression), child[ast_ts](X, arguments, _, As), child[ast_ts](As, _, _, Y),
+                      argname(Y, N), here_fn(F, N).
