@@ -337,6 +337,11 @@ api_effect(javascript, "setImmediate", "", sleep). api_effect(typescript, "setIm
 api_none(javascript, "setImmediate", "ref"). api_none(typescript, "setImmediate", "ref").
 api_none(javascript, "setImmediate", "unref"). api_none(typescript, "setImmediate", "unref").
 api_none(javascript, "setImmediate", "hasRef"). api_none(typescript, "setImmediate", "hasRef").
+-- stream.finished only listens for a stream's end or error and calls back; receiveMessageOnPort takes a message another
+-- thread of this process posted, nothing outside the process
+api_none(javascript, "stream", "finished"). api_none(typescript, "stream", "finished").
+api_none(javascript, "stream/promises", "finished"). api_none(typescript, "stream/promises", "finished").
+api_none(javascript, "worker_threads", "receiveMessageOnPort"). api_none(typescript, "worker_threads", "receiveMessageOnPort").
 -- node's Timeout, the value setTimeout makes: ref/unref only say whether it keeps the process alive, refresh arms it again
 api_none(javascript, "setTimeout", "ref"). api_none(typescript, "setTimeout", "ref").
 api_none(javascript, "setTimeout", "unref"). api_none(typescript, "setTimeout", "unref").
