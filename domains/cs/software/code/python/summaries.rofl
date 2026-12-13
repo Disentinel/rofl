@@ -1,0 +1,63 @@
+-- summaries.rofl — WHAT A FUNCTION OF PYTHON DOES WITH ITS INPUTS, said once for every call of it, over flows[py]
+-- (flow.rofl) and the effects of @graph (graph/effects.rofl).
+--
+--   summary[py](F, In, Out)   the value the input In of the function F is given may be, unchanged, Out: In a parameter
+--                             var(F, Name), elem(var(F, Name)) for what *args or **kwargs collect, or fld(C, Key) for
+--                             an attribute F reads; Out res(F) its result, fld(C, Key) an attribute of any instance of
+--                             C, or eff(E, I) the argument I of a call with the effect E
+--
+-- A summary is read inside its function only: a call in it is crossed by the callee's summary, never by its body, so
+-- a summary composes through its callees and a recursion is a fixpoint. A call is crossed whether the graph places its
+-- function (call_to) or a value holds it: a function passed by name, or given to a decorator (`@logged def add`), is
+-- what the call of the parameter that holds it runs; `f(*a, **kw)` hands each element of a and kw to every parameter
+-- of f from its place on. A value a nested function reads off its enclosing one is not followed (a closure).
+-- The same file is read as a world of its own by examples/python/summaries, where Python ran the fixture and said
+-- beforehand what each function does with its inputs.
+
+imports(py, effect).
+
+-- ===================================================================== INPUTS
+py_in[py](F, P) :- py_named[py](F, _, P).
+py_in[py](F, elem(P)) :- py_rest[py](F, _, P).
+py_in[py](F, elem(P)) :- py_kwrest[py](F, P).
+py_in[py](F, fld(C, Key)) :- flows[py](fld(C, Key), N), fn_of[code](N, F).
+
+-- ===================================================================== INSIDE ONE FUNCTION
+-- a step stays in F: a node of F, a name, the result or an element of a rest parameter of F
+py_reach[py](F, In, In) :- py_in[py](F, In).
+py_reach[py](F, In, Y) :- py_reach[py](F, In, X), py_local[py](X, Y, F).
+py_local[py](X, Y, F) :- flows[py](X, Y), fn_of[code](Y, F).
+py_reach[py](F, In, var(F, N)) :- py_reach[py](F, In, X), flows[py](X, var(F, N)).
+py_reach[py](F, In, elem(var(F, N))) :- py_reach[py](F, In, X), flows[py](X, elem(var(F, N))).
+py_reach[py](F, In, res(F)) :- py_reach[py](F, In, X), flows[py](X, res(F)).
+-- a call crossed by its callee's summary
+py_reach[py](F, In, C) :- py_reach[py](F, In, A), py_pass[py](C, A, G, P), summary[py](G, P, res(G)).
+py_reach[py](F, fld(K, Key), C) :- py_call[py](C, G, _), fn_of[code](C, F), summary[py](G, fld(K, Key), res(G)).
+
+-- ===================================================================== WHAT A CALL RUNS
+-- a function held by a value: named where it is not called, or decorated (the decorator's first parameter holds it)
+py_fhold[py](N, G) :- denotes[graph](N, G), symbol[graph](G, K, _), py_callable(K), not callee[value](_, N).
+py_fhold[py](P, G) :- ts_k[ast_ts](DD, python, decorated_definition), child[ast_ts](DD, definition, 0, G),
+                      child[ast_ts](DD, c, _, Dc), ts_k[ast_ts](Dc, python, decorator), child[ast_ts](Dc, c, 0, R),
+                      denotes[graph](R, D), py_param[py](D, 0, P).
+py_fhold[py](Y, G) :- py_fhold[py](X, G), flows[py](X, Y).
+py_call[py](C, G, S) :- py_runs[py](C, G, S).
+py_call[py](C, G, 0) :- callee[value](C, M), py_fhold[py](M, G), not py_runs[py](C, _, _).
+-- an argument into the input of the callee it lands on: as flows[py] says it, a receiver as the first parameter, an
+-- argument of a call through a value by its position, and the elements of `*a` and `**kw` from the splat's place on
+py_argof[py](C, A) :- arg_node[code](C, _, A).
+py_argof[py](C, A) :- kw_arg[code](C, _, A).
+py_argof[py](C, O) :- py_runs[py](C, _, 1), callee[value](C, M), member[value](M, O, _).
+py_pass[py](C, A, G, P) :- py_argof[py](C, A), flows[py](A, P), py_runs[py](C, G, _), py_in[py](G, P).
+py_pass[py](C, A, G, P) :- py_call[py](C, G, 0), not py_runs[py](C, _, _), arg_node[code](C, I, A), py_param[py](G, I, P).
+py_splat[py](C, I, R) :- arg_node[code](C, I, Sp), ts_k[ast_ts](Sp, python, list_splat), child[ast_ts](Sp, c, 0, R).
+py_splat[py](C, I, R) :- arg_node[code](C, I, Sp), ts_k[ast_ts](Sp, python, dictionary_splat), child[ast_ts](Sp, c, 0, R).
+py_pass[py](C, elem(Q), G, P) :- py_splat[py](C, I, R), flows[py](Q, R), py_call[py](C, G, S), J is I + S, py_param[py](G, K, P),
+                                 K >= J.
+
+-- ===================================================================== THE SUMMARY
+summary[py](F, In, res(F)) :- py_reach[py](F, In, res(F)).
+summary[py](F, In, fld(C, Key)) :- py_reach[py](F, In, X), flows[py](X, fld(C, Key)).
+summary[py](F, In, eff(E, I)) :- py_reach[py](F, In, A), arg_node[code](C, I, A), call_effect[effect](C, E).
+summary[py](F, In, fld(C, Key)) :- py_reach[py](F, In, A), py_pass[py](_, A, G, P), summary[py](G, P, fld(C, Key)).
+summary[py](F, In, eff(E, I)) :- py_reach[py](F, In, A), py_pass[py](_, A, G, P), summary[py](G, P, eff(E, I)).
