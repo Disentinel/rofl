@@ -149,6 +149,8 @@ learned(k_a_language_without_an_os_layer_is_quiet_by_derivation, t_lang_3).
 -- the fourth: Java, #4 of GitHub Octoverse 2025 (TypeScript #1 rides on @js, Python #2, JavaScript #3), JDK 25 LTS
 bet(t_lang_4, "the fourth language of the stdlib: @java, the public classes of JDK 25 LTS read from its own sources by ROFL rules, effects derived from their bodies, an oracle of 23 methods").  aims_at(t_lang_4, stdlib).  forecast(t_lang_4, m_lang_ready, up).
 runs(pr_434, t_lang_4).
+-- the second ecosystem of m_pkg_kb: PyPI's 100 most downloaded projects, the npm design (owner, 2026-12-12) over @python
+bet(t_pkg_kb_pypi, "PyPI top 100: effects derived by @python from each project's own wheel + OSV, books per project and version in Disentinel/rofl-packages, packages(pypi, LOCK, NODE)").  aims_at(t_pkg_kb_pypi, stdlib).  forecast(t_pkg_kb_pypi, m_pkg_kb, up).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -173,6 +175,7 @@ observed(m_lang_ready, 4, 20261213, "@js, @python, @rust_std and @java (Octovers
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
+observed(m_pkg_kb, 200, 20261213, "npm top 100 and PyPI top 100 (30 days to 2026-12-01): PyPI's effects derived by @python from each project's wheel, OSV read (813 advisories, none on a latest version); 67 970 of 207 379 members closed").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").

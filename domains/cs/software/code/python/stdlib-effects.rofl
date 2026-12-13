@@ -106,6 +106,16 @@ py_file_effect(T, M, E) :- py_file_method(T, M), py_file_verb(V, E), N is str_le
 api_effect(python, T, M, E) :- py_file_effect(T, M, E).
 api_none(python, T, M) :- py_file_method(T, M), not py_file_effect(T, M, _), not py_said(T, M).
 
+-- 5. `super().M(..)` in a class whose every base is a builtin class (`class E(Exception)`, `class D(dict)`): the builtin's
+-- method, which does nothing outside as section 3 says of it; a base of the corpus places the call itself (graph.rofl)
+py_super_call(C, D, M) :- callee[value](C, F), member[value](F, O, M), mark[value](O, super), fn_of[code](O, Fn), has[value](D, Fn).
+py_base_not_builtin(D) :- py_super_call(_, D, _), extends[value](D, E), not py_builtin_base(E).
+py_builtin_base(E) :- extends[value](_, E), ref[value](E, R), not found[graph](E, _, _), py_class("builtins", R).
+py_super_quiet(C) :- py_super_call(C, D, M), not py_base_not_builtin(D), extends[value](D, E), ref[value](E, R),
+                     py_quiet_method("builtins", R, M).
+py_super_quiet(C) :- py_super_call(C, D, "__init__"), not py_base_not_builtin(D).
+api_said[effect](C) :- py_super_quiet(C).
+
 -- THE WORK LIST: a member of a module the runtime has that is neither quiet nor said by the table, whatever a program
 -- calls; and a row of the table naming a member the stubs do not declare (a misspelling, or a member of another runtime)
 py_unsaid[effect](S, K) :- py_member(S, K, function), not py_quiet(S), not py_said(S, K), not api_none(python, S, K),

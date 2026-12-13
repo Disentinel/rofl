@@ -19,6 +19,7 @@ edb(api_mode).      -- api_mode(L, R, K, I, Kw, D): the I-th argument of the cal
                     -- the letters of C's fopen; D the mode when it is not given, "" when it must be
 edb(api_stream).    -- api_stream(L, R, K, I, Kw): the I-th argument, or the one named Kw, is the stream the call writes to
 edb(api_ctor_decl). -- api_ctor_decl(L): a variable declared of a type by value is constructed there (C++)
+edb(api_ctor_name). -- api_ctor_name(L, N): a call of a class of the corpus runs its method N, inherited or its own (Python `__init__`)
 edb(mode_letter).   -- mode_letter(C, E): a mode with the letter C opens for E (fopen(3); "b" and "t" say nothing)
 edb(api_mode_letter). -- api_mode_letter(L, C, E): a letter of L's own modes (PHP's `c` opens for writing, glibc's says nothing)
 edb(api_argc).      -- api_argc(L, R, K, N, E): the call K of R given N arguments has E (`Date()` reads the clock, `Date(t)` does not)

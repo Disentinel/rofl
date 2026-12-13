@@ -81,4 +81,16 @@ binds[value](X, N)      :- py_takes[ast_ts](_, _, X), ts_text[ast_ts](X, N).
 spread_props[value](I, 0, M) :- ts_k[ast_ts](I, python, import_from_statement), child[ast_ts](I, c, _, W), ts_k[ast_ts](W, python, wildcard_import),
                                 child[ast_ts](I, module_name, 0, M).
 
+-- `with X as f`: f is the value X, as the context managers a program opens give themselves back from __enter__ (a file,
+-- a session, a socket, a lock); `except E as e` is not this, e is a value of E
+assign[value](A, X, V) :- ts_k[ast_ts](W, python, with_item), child[ast_ts](W, value, 0, A), ts_k[ast_ts](A, python, as_pattern),
+                          child[ast_ts](A, c, 0, V), child[ast_ts](A, alias, 0, T), ts_k[ast_ts](T, python, as_pattern_target),
+                          child[ast_ts](T, c, 0, X).
+
 ts_returns(python, function_definition, return_type).
+
+-- `super()`: a value of the class the class around extends (graph.rofl, mark super), so `super().__init__(x)` is the
+-- base's `__init__` where the corpus declares the base
+mark[value](C, super) :- ts_k[ast_ts](C, python, call), child[ast_ts](C, function, 0, F), ts_k[ast_ts](F, python, identifier),
+                         ts_text[ast_ts](F, "super").
+

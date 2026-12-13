@@ -1042,6 +1042,7 @@ check[checks]("facts/goldens.rofl", "prov_lazy_reader", world).
 check[checks]("facts/goldens.rofl", "prov_lazy_retain", world).
 check[checks]("facts/goldens.rofl", "prov_lazy_retract", world).
 check[checks]("facts/goldens.rofl", "provenance_relational", world).
+check[checks]("facts/goldens.rofl", "pypi_derive", world).
 check[checks]("facts/goldens.rofl", "python_oracle", world).
 check[checks]("facts/goldens.rofl", "readiness_atlas", world).
 check[checks]("facts/goldens.rofl", "readiness_rofl", world).
