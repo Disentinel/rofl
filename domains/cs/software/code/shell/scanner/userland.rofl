@@ -4,6 +4,7 @@
 -- the sources, a directory at a time; the rows go on to scanner/link.rofl, never to a script's world.
 --
 --   src_def(F, L, N)              a function with a body, in the file F at line L, named N (src_static: of its file alone)
+--   src_decl(F, N)                the file F declares a function N without its body (a header's prototype)
 --   src_call(F, L, N, X)          the body at F:L calls N by its name, at the node X
 --   src_names(F, L, S, X)         the body names S at X, a standard stream or the environment (stdout, STDOUT_FILENO)
 --   src_guard(X, G, P)            the node X stands where a condition on G holds (P pos: `if (G)`, `if (x->G)`,
@@ -44,6 +45,7 @@ static(D) :- child[ast_ts](D, c, _, S), k(S, storage_class_specifier), txt(S, "s
 at(D, F, L) :- fdef(D), fileof(D, F), line[ast_ts](D, L).
 src_def(F, L, N) :- at(D, F, L), fname(D, N).
 src_static(F, L) :- at(D, F, L), static(D).
+src_decl(F, N) :- k(D, declaration), fname(D, N), fileof(D, F).
 
 -- THE BODY, every node in it
 bin(D, B) :- fdef(D), child[ast_ts](D, body, _, B).
