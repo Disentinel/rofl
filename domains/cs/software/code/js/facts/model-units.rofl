@@ -1581,6 +1581,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_unsaid
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", api_argc).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_reads_locale).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", api_effect).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_local_time).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_date_fields).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_said).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", api_none).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", call_effect).
