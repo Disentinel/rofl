@@ -5396,6 +5396,38 @@ check_file("python_control", "domains/cs/software/code/python/control-oracle.rof
 check_file("python_control", "examples/python/control/expected.rofl").
 check_file("python_control", "examples/python/control/facts.rofl").
 check_opt("python_control", one_engine, rust).
+-- value flow in C# (csharp/flow.rofl, flows[csharp]) against examples/csharp/flow: where each tagged string of src/ goes,
+-- said in expected.rofl before the rules (verify/ runs the same calls under dotnet run); an overload by arity, named and
+-- optional arguments, out and ref, a property setter, : base(..) and : this(..), a lambda run as a delegate. Rust only, as python_flow
+check_world("csharp_flow").
+check_file("csharp_flow", "domains/cs/software/code/roles/roles.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("csharp_flow", "domains/cs/software/code/graph/graph.rofl").
+check_file("csharp_flow", "domains/cs/software/code/csharp/flow.rofl").
+check_file("csharp_flow", "domains/cs/software/code/csharp/flow-oracle.rofl").
+check_file("csharp_flow", "examples/csharp/flow/expected.rofl").
+check_file("csharp_flow", "examples/csharp/flow/facts.rofl").
+check_opt("csharp_flow", one_engine, rust).
 -- a PyPI project's members read by @python (python/packages/derive.rofl, scanners/pypi_kb.py derive) over a fixture:
 -- a class whose `__init__` is inherited, one constructed through a corpus class that connects, `with open(...) as f`
 check_world("pypi_derive").
