@@ -758,6 +758,7 @@ of its own and a manifest, `library.rofl`:
 | `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
 | `shell` | `domains/cs/software/code/shell/` | `graph`: what Bash 5.3's builtins and the GNU userland (coreutils, findutils, sed, grep, gzip, tar, diffutils) do outside the script, read from their C sources over `@c`, the flags given deciding (*Shell's standard library*, below) |
 | `html` | `domains/cs/software/code/html/` | what an HTML page makes the browser do (a request, a navigation, a script run; as it loads, as an element comes into view, on a click), read from the WHATWG HTML standard's own algorithms (*HTML, whose runtime is the browser*, below) |
+| `swift` | `domains/cs/software/code/swift/` | `graph`, `c`: what Swift 6.4.3's standard library, Concurrency, Synchronization and Foundation do outside the program on Linux, read from their own sources over the C library (*Swift's standard library*, below) |
 | `repo` | `domains/cs/software/repo/` | what a model wants from git repositories and what came back: the model writes `want_scan(history\|paths\|tags\|api, Id, Url)` for what it is missing, `scan_intent` is what is not yet scanned, and `python3 domains/cs/software/repo/scanner/git_scan.py --out F FILES...` scans only that (a window of history: commits, authors, how few write half, who pushes; names in a tree; the releases of the window; what a C library offers and the effects of each function, by domains/cs/software/code/c/scanner/clib.ts over @c) and asks again until nothing is wanted; first client models/process/techtree (who keeps alone a piece many runtimes rest on) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
@@ -1278,6 +1279,31 @@ are read from the steps; `loading=lazy` moves load to view, a `#fragment` URL ma
 still said to run), a button's `formaction` over its form's `action`, `ping` (hyperlink auditing), `embed`, `object` and
 `input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
 web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
+
+**Swift's standard library** is the library `@swift` (`domains/cs/software/code/swift/`), over `@graph`'s Swift and its
+effect table and over `@c` for the C library beneath: `rofl ask 'effect_named[effect](Fn, E)' @swift code.rofl`, where
+code.rofl is what `ts_tree DIR` wrote. The runtime is Swift 6.4.3 on x86_64 Linux (no LTS line; the current release):
+the standard library (stdlib/public/core), Concurrency and Synchronization of swiftlang/swift, swift-foundation's
+FoundationEssentials and swift-corelibs-foundation's Foundation and FoundationNetworking, each at tag
+swift-6.4.3-RELEASE (sparse clones). As with Kotlin no call graph is written for it: `scanner/swift_std.ts SRC` decides
+every `#if` as a Linux build does (`scanner/linux.ts`: os(Linux), arch(x86_64), canImport of Glibc and the Foundation
+modules, the stdlib's own build flags, not Embedded), gives a bodiless `@_silgen_name("f")` declaration the body `{ f() }`
+so the runtime's C++ entry is a call, reads the files with `ts_tree` and runs `scanner/stdlib.rofl` over @graph, @c and
+`swift-effects.rofl` a pass at a time to a fixpoint (six passes, about a minute and 6.5 GB each), writing
+`domains/cs/software/code/swift/facts/swift-surface.rofl`: 5 451 functions and initialisers (1 831 free, 131 with an
+effect, 3 489 open) and 4 934 computed properties (3 054 free, 61 with an effect), the protocols each type conforms to and
+whether a member is static. The runtime's C++ below the library is seeded in `swift-effects.rofl` (stdout's fwrite,
+readLine, the random source, the environment, the clocks, sleep, exit), and the rest of its entries said quiet by name;
+gyb templates are not expanded: the numeric and pointer types they make are quiet by name. A member is keyed by its own
+type, by every type that conforms to a protocol it belongs to (sw_below) and bare; a static property is keyed `T.p` apart
+from an instance one (`Date.now` reads the clock, `d.timeIntervalSince(e)` does not). Checked by `npm test` as
+`swift_oracle` (`examples/swift/oracle`, `oracle.rofl`): 39 pass, 10 unknown, 5 wrong of 54 (the table alone 25 / 20 / 9).
+WRONG: `Process.run` keeps the table's row and misses the PATH and the stat it does, typed instance reads of a clock stay
+open, `Data(contentsOf:)` is said to write too (a branch it does not take), FileHandle's write on stderr is a disk write
+(an open descriptor's write is an effect). Unknown is mostly a call on a value of no known type whose name some type of the
+library makes loud. A 1 000-file Swift project (SwiftPM, swift-nio, swift-argument-parser: 976 files, fast build, 4
+cores) costs 47 s and 5.2 GB with @swift, 48 s and 4.9 GB with @graph's table alone, nearly all of it @graph reading the
+tree; library calls said 4 107 -> 5 934 of 31 906.
 
 ## JS code, through the Rust engine
 

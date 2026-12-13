@@ -226,6 +226,10 @@ runs(pr_462, t_lang_html).
 -- algorithms read as a call graph; oracle html_oracle 42 of 53 elements as Chromium does them (27 by the table alone)
 result(t_lang_html, m_lang_ready, 11, 12).
 learned(k_a_standard_written_as_algorithms_is_a_call_graph, t_lang_html).
+-- the thirteenth: Swift (Linguist's Swift, the language of Apple's platforms and of the server on Linux), Swift 6.4.3's
+-- standard library and Foundation read from their own sources by @graph, over @c for the Glibc beneath
+bet(t_lang_13, "the thirteenth language of the stdlib: @swift, Swift 6.4.3's standard library, Concurrency, Synchronization and Foundation (swift-foundation, swift-corelibs-foundation) read from their own sources by @graph over @c, effects derived to a fixpoint, an oracle of 54 functions").  aims_at(t_lang_13, stdlib).  forecast(t_lang_13, m_lang_ready, up).
+runs(pr_PRNUM, t_lang_13).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
@@ -272,6 +276,7 @@ observed(m_lang_ready, 9, 20261213, "@js, @python, @rust_std, @java, @csharp, @p
 observed(m_lang_ready, 10, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp, @go (#445), @c (#448) and @kotlin (Stack Overflow Developer Survey 2025 #15, the first general language not yet in; kotlin-stdlib 2.5.0, no LTS line: the current release; 350 files, 5 272 public functions from its sources over the JDK of @java; oracle kotlin_oracle 25 pass, 18 unknown, 3 wrong of 46)").
 observed(m_lang_ready, 11, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp, @go, @c, @kotlin (#450) and @shell (Octoverse 2025 #7, Linguist's sh, bash and zsh; Bash 5.3 and the GNU userland, no LTS line: the current releases; 179 commands, 65 of them builtins, from 3 860 C files over musl; oracle shell_oracle 21 pass, 0 unknown, 24 wrong of 45)").
 observed(m_lang_ready, 12, 20261213, "the eleven and @html (#462; HTML/CSS ranks above Kotlin in the Stack Overflow Developer Survey 2025, as #450 read it; its runtime the browser; the WHATWG HTML standard at 3ef9c3c read as algorithms; oracle html_oracle 42 pass of 53 elements recorded in Chromium)").
+observed(m_lang_ready, 13, 20261213, "the twelve and @swift (Swift 6.4.3, no LTS line: the current release; the standard library, Concurrency, Synchronization and Foundation for Linux, 5 451 functions and 4 934 getters, 22 692 surface rows from their sources over @c; oracle swift_oracle 39 pass, 10 unknown, 5 wrong of 54)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
@@ -289,6 +294,7 @@ observed(m_analysis_cells, 91, 20261213, "91 done of 252: @shell (#461) proves s
 observed(m_analysis_cells, 92, 20261213, "taint in @js (js_taint): an input from the env, a file, the network, argv or stdin to a command, code, a path or a request, through value flow and function summaries across files").
 observed(m_analysis_cells, 93, 20261213, "summaries in Python done (world python_summaries: 22 of 22 expected summaries said, 0 wrong, 0 extra; *args, **kwargs, self, a wrapping decorator, recursion)").
 observed(m_analysis_cells, 94, 20261213, "value flow in Java done (world java_flow: 47 of 47 expected flows seen, 0 wrong: an overload by arity, a field set in a constructor, a lambda run through its interface, super(..)); summaries in Java now ready").
+observed(m_analysis_cells, 95, 20261213, "stdlib in Swift done (swift_oracle: Swift 6.4.3's library and Foundation read from their sources over @c, 39 pass, 10 unknown, 5 wrong of 54)").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
@@ -315,6 +321,7 @@ bet(t_cell_vflow_java, "value flow in Java: assignment, arguments into the overl
 -- value flow in Java, flows[java] over @graph's roles (world java_flow 47/47, 0 wrong, 8 extra; Guava + commons-io +
 -- commons-lang3, 1 140 files: 40.7 s / 5.9 GB with it, 38.1 s / 5.6 GB without, fast build, 202k flows)
 result(t_cell_vflow_java, m_analysis_cells, 93, 94).
+bet(t_cell_stdlib_swift, "the standard library of Swift: @swift, effects of 5 451 functions and 4 934 getters derived from Swift 6.4.3's own sources over @c (world swift_oracle)").  aims_at(t_cell_stdlib_swift, stdlib).  forecast(t_cell_stdlib_swift, m_analysis_cells, up).  runs(pr_PRNUM, t_cell_stdlib_swift).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
