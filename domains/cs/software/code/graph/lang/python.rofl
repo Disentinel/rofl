@@ -94,3 +94,6 @@ ts_returns(python, function_definition, return_type).
 mark[value](C, super) :- ts_k[ast_ts](C, python, call), child[ast_ts](C, function, 0, F), ts_k[ast_ts](F, python, identifier),
                          ts_text[ast_ts](F, "super").
 
+-- `type(self)`: the class of the value self is, so `type(self)._simple_new(x)` is that class's method as `self.m()` is
+denotes[graph](O, inst(D)) :- ts_k[ast_ts](O, python, call), child[ast_ts](O, function, 0, F), ts_k[ast_ts](F, python, identifier),
+                              ts_text[ast_ts](F, "type"), arg_node[code](O, 0, A), mark[value](A, this), denotes[graph](A, inst(D)).

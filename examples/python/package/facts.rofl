@@ -7,67 +7,88 @@ file[ast_ts]("n28df911f2341bc73_root", "demo/__init__.py", python).
 node[ast_ts]("n28df911f2341bc73_root", python, module, "demo/__init__.py").
 line[ast_ts]("n28df911f2341bc73_root", 1).
 last[ast_ts]("n28df911f2341bc73_root", 2).
-child[ast_ts]("n28df911f2341bc73_root", c, 0, "n28df911f2341bc73_911a70c31f49").
-node[ast_ts]("n28df911f2341bc73_911a70c31f49", python, import_from_statement, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_911a70c31f49", 1).
-attr[ast_ts]("n28df911f2341bc73_911a70c31f49", token, "from").
-child[ast_ts]("n28df911f2341bc73_911a70c31f49", module_name, 0, "n28df911f2341bc73_fa188299ad2a").
-node[ast_ts]("n28df911f2341bc73_fa188299ad2a", python, relative_import, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_fa188299ad2a", 1).
-child[ast_ts]("n28df911f2341bc73_fa188299ad2a", c, 0, "n28df911f2341bc73_ceb4b04273d8").
-node[ast_ts]("n28df911f2341bc73_ceb4b04273d8", python, import_prefix, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_ceb4b04273d8", 1).
-attr[ast_ts]("n28df911f2341bc73_ceb4b04273d8", text, ".").
-child[ast_ts]("n28df911f2341bc73_fa188299ad2a", c, 1, "n28df911f2341bc73_67818101bf60").
-node[ast_ts]("n28df911f2341bc73_67818101bf60", python, dotted_name, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_67818101bf60", 1).
-child[ast_ts]("n28df911f2341bc73_67818101bf60", c, 0, "n28df911f2341bc73_1f227df1561d").
-node[ast_ts]("n28df911f2341bc73_1f227df1561d", python, identifier, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_1f227df1561d", 1).
-attr[ast_ts]("n28df911f2341bc73_1f227df1561d", text, "store").
-attr[ast_ts]("n28df911f2341bc73_911a70c31f49", token, "import").
-child[ast_ts]("n28df911f2341bc73_911a70c31f49", name, 0, "n28df911f2341bc73_23fde8d043fe").
-node[ast_ts]("n28df911f2341bc73_23fde8d043fe", python, dotted_name, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_23fde8d043fe", 1).
-child[ast_ts]("n28df911f2341bc73_23fde8d043fe", c, 0, "n28df911f2341bc73_e3142da37ca6").
-node[ast_ts]("n28df911f2341bc73_e3142da37ca6", python, identifier, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_e3142da37ca6", 1).
-attr[ast_ts]("n28df911f2341bc73_e3142da37ca6", text, "save").
-child[ast_ts]("n28df911f2341bc73_911a70c31f49", name, 1, "n28df911f2341bc73_026eb03e0273").
-node[ast_ts]("n28df911f2341bc73_026eb03e0273", python, dotted_name, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_026eb03e0273", 1).
-child[ast_ts]("n28df911f2341bc73_026eb03e0273", c, 0, "n28df911f2341bc73_0367c5ba0fa8").
-node[ast_ts]("n28df911f2341bc73_0367c5ba0fa8", python, identifier, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_0367c5ba0fa8", 1).
-attr[ast_ts]("n28df911f2341bc73_0367c5ba0fa8", text, "Store").
-child[ast_ts]("n28df911f2341bc73_911a70c31f49", name, 2, "n28df911f2341bc73_9c10ebdb7ee9").
-node[ast_ts]("n28df911f2341bc73_9c10ebdb7ee9", python, dotted_name, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_9c10ebdb7ee9", 1).
-child[ast_ts]("n28df911f2341bc73_9c10ebdb7ee9", c, 0, "n28df911f2341bc73_529782665a1f").
-node[ast_ts]("n28df911f2341bc73_529782665a1f", python, identifier, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_529782665a1f", 1).
-attr[ast_ts]("n28df911f2341bc73_529782665a1f", text, "Plain").
-child[ast_ts]("n28df911f2341bc73_911a70c31f49", name, 3, "n28df911f2341bc73_669a81affa06").
-node[ast_ts]("n28df911f2341bc73_669a81affa06", python, dotted_name, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_669a81affa06", 1).
-child[ast_ts]("n28df911f2341bc73_669a81affa06", c, 0, "n28df911f2341bc73_3a17ca3b10b9").
-node[ast_ts]("n28df911f2341bc73_3a17ca3b10b9", python, identifier, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_3a17ca3b10b9", 1).
-attr[ast_ts]("n28df911f2341bc73_3a17ca3b10b9", text, "Remote").
-child[ast_ts]("n28df911f2341bc73_911a70c31f49", name, 4, "n28df911f2341bc73_774b3145970c").
-node[ast_ts]("n28df911f2341bc73_774b3145970c", python, dotted_name, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_774b3145970c", 1).
-child[ast_ts]("n28df911f2341bc73_774b3145970c", c, 0, "n28df911f2341bc73_8d79eb6d0f62").
-node[ast_ts]("n28df911f2341bc73_8d79eb6d0f62", python, identifier, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_8d79eb6d0f62", 1).
-attr[ast_ts]("n28df911f2341bc73_8d79eb6d0f62", text, "Failed").
-child[ast_ts]("n28df911f2341bc73_911a70c31f49", name, 5, "n28df911f2341bc73_dae18df80e7e").
-node[ast_ts]("n28df911f2341bc73_dae18df80e7e", python, dotted_name, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_dae18df80e7e", 1).
-child[ast_ts]("n28df911f2341bc73_dae18df80e7e", c, 0, "n28df911f2341bc73_2dbeae45344a").
-node[ast_ts]("n28df911f2341bc73_2dbeae45344a", python, identifier, "demo/__init__.py").
-line[ast_ts]("n28df911f2341bc73_2dbeae45344a", 1).
-attr[ast_ts]("n28df911f2341bc73_2dbeae45344a", text, "Loud").
+child[ast_ts]("n28df911f2341bc73_root", c, 0, "n28df911f2341bc73_06ef2cabf58c").
+node[ast_ts]("n28df911f2341bc73_06ef2cabf58c", python, import_from_statement, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_06ef2cabf58c", 1).
+attr[ast_ts]("n28df911f2341bc73_06ef2cabf58c", token, "from").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", module_name, 0, "n28df911f2341bc73_167a60291642").
+node[ast_ts]("n28df911f2341bc73_167a60291642", python, relative_import, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_167a60291642", 1).
+child[ast_ts]("n28df911f2341bc73_167a60291642", c, 0, "n28df911f2341bc73_a06c5b872d57").
+node[ast_ts]("n28df911f2341bc73_a06c5b872d57", python, import_prefix, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_a06c5b872d57", 1).
+attr[ast_ts]("n28df911f2341bc73_a06c5b872d57", text, ".").
+child[ast_ts]("n28df911f2341bc73_167a60291642", c, 1, "n28df911f2341bc73_bd72f90bbda9").
+node[ast_ts]("n28df911f2341bc73_bd72f90bbda9", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_bd72f90bbda9", 1).
+child[ast_ts]("n28df911f2341bc73_bd72f90bbda9", c, 0, "n28df911f2341bc73_bfce6bd84d6b").
+node[ast_ts]("n28df911f2341bc73_bfce6bd84d6b", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_bfce6bd84d6b", 1).
+attr[ast_ts]("n28df911f2341bc73_bfce6bd84d6b", text, "store").
+attr[ast_ts]("n28df911f2341bc73_06ef2cabf58c", token, "import").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 0, "n28df911f2341bc73_e28cb9235156").
+node[ast_ts]("n28df911f2341bc73_e28cb9235156", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_e28cb9235156", 1).
+child[ast_ts]("n28df911f2341bc73_e28cb9235156", c, 0, "n28df911f2341bc73_d490095b83e1").
+node[ast_ts]("n28df911f2341bc73_d490095b83e1", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_d490095b83e1", 1).
+attr[ast_ts]("n28df911f2341bc73_d490095b83e1", text, "save").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 1, "n28df911f2341bc73_14cf845995cb").
+node[ast_ts]("n28df911f2341bc73_14cf845995cb", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_14cf845995cb", 1).
+child[ast_ts]("n28df911f2341bc73_14cf845995cb", c, 0, "n28df911f2341bc73_152c31082cc0").
+node[ast_ts]("n28df911f2341bc73_152c31082cc0", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_152c31082cc0", 1).
+attr[ast_ts]("n28df911f2341bc73_152c31082cc0", text, "Store").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 2, "n28df911f2341bc73_1ad0b029cbb1").
+node[ast_ts]("n28df911f2341bc73_1ad0b029cbb1", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_1ad0b029cbb1", 1).
+child[ast_ts]("n28df911f2341bc73_1ad0b029cbb1", c, 0, "n28df911f2341bc73_0003f596d936").
+node[ast_ts]("n28df911f2341bc73_0003f596d936", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_0003f596d936", 1).
+attr[ast_ts]("n28df911f2341bc73_0003f596d936", text, "Plain").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 3, "n28df911f2341bc73_d9790eb9949e").
+node[ast_ts]("n28df911f2341bc73_d9790eb9949e", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_d9790eb9949e", 1).
+child[ast_ts]("n28df911f2341bc73_d9790eb9949e", c, 0, "n28df911f2341bc73_f1aa69d39860").
+node[ast_ts]("n28df911f2341bc73_f1aa69d39860", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_f1aa69d39860", 1).
+attr[ast_ts]("n28df911f2341bc73_f1aa69d39860", text, "Remote").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 4, "n28df911f2341bc73_4babd1259d44").
+node[ast_ts]("n28df911f2341bc73_4babd1259d44", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_4babd1259d44", 1).
+child[ast_ts]("n28df911f2341bc73_4babd1259d44", c, 0, "n28df911f2341bc73_5d5b878bf39e").
+node[ast_ts]("n28df911f2341bc73_5d5b878bf39e", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_5d5b878bf39e", 1).
+attr[ast_ts]("n28df911f2341bc73_5d5b878bf39e", text, "Failed").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 5, "n28df911f2341bc73_2349f55dc086").
+node[ast_ts]("n28df911f2341bc73_2349f55dc086", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_2349f55dc086", 1).
+child[ast_ts]("n28df911f2341bc73_2349f55dc086", c, 0, "n28df911f2341bc73_cb2b3d3ae46d").
+node[ast_ts]("n28df911f2341bc73_cb2b3d3ae46d", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_cb2b3d3ae46d", 1).
+attr[ast_ts]("n28df911f2341bc73_cb2b3d3ae46d", text, "Loud").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 6, "n28df911f2341bc73_b7e172fabec4").
+node[ast_ts]("n28df911f2341bc73_b7e172fabec4", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_b7e172fabec4", 1).
+child[ast_ts]("n28df911f2341bc73_b7e172fabec4", c, 0, "n28df911f2341bc73_7e10977126f5").
+node[ast_ts]("n28df911f2341bc73_7e10977126f5", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_7e10977126f5", 1).
+attr[ast_ts]("n28df911f2341bc73_7e10977126f5", text, "Base").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 7, "n28df911f2341bc73_0c9bb6c6281f").
+node[ast_ts]("n28df911f2341bc73_0c9bb6c6281f", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_0c9bb6c6281f", 1).
+child[ast_ts]("n28df911f2341bc73_0c9bb6c6281f", c, 0, "n28df911f2341bc73_d9bd273a034d").
+node[ast_ts]("n28df911f2341bc73_d9bd273a034d", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_d9bd273a034d", 1).
+attr[ast_ts]("n28df911f2341bc73_d9bd273a034d", text, "option").
+child[ast_ts]("n28df911f2341bc73_06ef2cabf58c", name, 8, "n28df911f2341bc73_52db250dff4e").
+node[ast_ts]("n28df911f2341bc73_52db250dff4e", python, dotted_name, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_52db250dff4e", 1).
+child[ast_ts]("n28df911f2341bc73_52db250dff4e", c, 0, "n28df911f2341bc73_7a43c1f5f36f").
+node[ast_ts]("n28df911f2341bc73_7a43c1f5f36f", python, identifier, "demo/__init__.py").
+line[ast_ts]("n28df911f2341bc73_7a43c1f5f36f", 1).
+attr[ast_ts]("n28df911f2341bc73_7a43c1f5f36f", text, "Copy").
 child[ast_ts]("n28df911f2341bc73_root", c, 1, "n28df911f2341bc73_4452674f3c1f").
 node[ast_ts]("n28df911f2341bc73_4452674f3c1f", python, import_from_statement, "demo/__init__.py").
 line[ast_ts]("n28df911f2341bc73_4452674f3c1f", 2).
@@ -303,7 +324,7 @@ attr[ast_ts]("nee39d3030a3a258c_4e4721876d5d", text, "s").
 file[ast_ts]("nfaff4c49241042d2_root", "demo/store.py", python).
 node[ast_ts]("nfaff4c49241042d2_root", python, module, "demo/store.py").
 line[ast_ts]("nfaff4c49241042d2_root", 1).
-last[ast_ts]("nfaff4c49241042d2_root", 39).
+last[ast_ts]("nfaff4c49241042d2_root", 60).
 child[ast_ts]("nfaff4c49241042d2_root", c, 0, "nfaff4c49241042d2_5cf69b45a7ea").
 node[ast_ts]("nfaff4c49241042d2_5cf69b45a7ea", python, import_statement, "demo/store.py").
 line[ast_ts]("nfaff4c49241042d2_5cf69b45a7ea", 1).
@@ -848,3 +869,292 @@ child[ast_ts]("nfaff4c49241042d2_96e7d8da84ce", c, 0, "nfaff4c49241042d2_55d5554
 node[ast_ts]("nfaff4c49241042d2_55d5554eb37d", python, identifier, "demo/store.py").
 line[ast_ts]("nfaff4c49241042d2_55d5554eb37d", 39).
 attr[ast_ts]("nfaff4c49241042d2_55d5554eb37d", text, "root").
+child[ast_ts]("nfaff4c49241042d2_root", c, 8, "nfaff4c49241042d2_349c6d2d1a48").
+node[ast_ts]("nfaff4c49241042d2_349c6d2d1a48", python, class_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_349c6d2d1a48", 42).
+last[ast_ts]("nfaff4c49241042d2_349c6d2d1a48", 45).
+child[ast_ts]("nfaff4c49241042d2_349c6d2d1a48", name, 0, "nfaff4c49241042d2_0598a1091e2d").
+node[ast_ts]("nfaff4c49241042d2_0598a1091e2d", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_0598a1091e2d", 42).
+attr[ast_ts]("nfaff4c49241042d2_0598a1091e2d", text, "Base").
+child[ast_ts]("nfaff4c49241042d2_349c6d2d1a48", body, 0, "nfaff4c49241042d2_e79d40a2e1e5").
+node[ast_ts]("nfaff4c49241042d2_e79d40a2e1e5", python, block, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_e79d40a2e1e5", 43).
+last[ast_ts]("nfaff4c49241042d2_e79d40a2e1e5", 45).
+child[ast_ts]("nfaff4c49241042d2_e79d40a2e1e5", c, 0, "nfaff4c49241042d2_994e53eb6617").
+node[ast_ts]("nfaff4c49241042d2_994e53eb6617", python, decorated_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_994e53eb6617", 43).
+last[ast_ts]("nfaff4c49241042d2_994e53eb6617", 45).
+child[ast_ts]("nfaff4c49241042d2_994e53eb6617", c, 0, "nfaff4c49241042d2_324021b00a7b").
+node[ast_ts]("nfaff4c49241042d2_324021b00a7b", python, decorator, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_324021b00a7b", 43).
+child[ast_ts]("nfaff4c49241042d2_324021b00a7b", c, 0, "nfaff4c49241042d2_1dfea229d7a8").
+node[ast_ts]("nfaff4c49241042d2_1dfea229d7a8", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_1dfea229d7a8", 43).
+attr[ast_ts]("nfaff4c49241042d2_1dfea229d7a8", text, "classmethod").
+child[ast_ts]("nfaff4c49241042d2_994e53eb6617", definition, 0, "nfaff4c49241042d2_2a3f11b08dc3").
+node[ast_ts]("nfaff4c49241042d2_2a3f11b08dc3", python, function_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_2a3f11b08dc3", 44).
+last[ast_ts]("nfaff4c49241042d2_2a3f11b08dc3", 45).
+attr[ast_ts]("nfaff4c49241042d2_2a3f11b08dc3", token, "def").
+child[ast_ts]("nfaff4c49241042d2_2a3f11b08dc3", name, 0, "nfaff4c49241042d2_9fdedc354e8b").
+node[ast_ts]("nfaff4c49241042d2_9fdedc354e8b", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_9fdedc354e8b", 44).
+attr[ast_ts]("nfaff4c49241042d2_9fdedc354e8b", text, "make").
+child[ast_ts]("nfaff4c49241042d2_2a3f11b08dc3", parameters, 0, "nfaff4c49241042d2_012cc4ce6fc1").
+node[ast_ts]("nfaff4c49241042d2_012cc4ce6fc1", python, parameters, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_012cc4ce6fc1", 44).
+child[ast_ts]("nfaff4c49241042d2_012cc4ce6fc1", c, 0, "nfaff4c49241042d2_3a93f28d2fb8").
+node[ast_ts]("nfaff4c49241042d2_3a93f28d2fb8", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_3a93f28d2fb8", 44).
+attr[ast_ts]("nfaff4c49241042d2_3a93f28d2fb8", text, "cls").
+child[ast_ts]("nfaff4c49241042d2_012cc4ce6fc1", c, 1, "nfaff4c49241042d2_0064e18bcd5d").
+node[ast_ts]("nfaff4c49241042d2_0064e18bcd5d", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_0064e18bcd5d", 44).
+attr[ast_ts]("nfaff4c49241042d2_0064e18bcd5d", text, "p").
+child[ast_ts]("nfaff4c49241042d2_2a3f11b08dc3", body, 0, "nfaff4c49241042d2_2561e012c892").
+node[ast_ts]("nfaff4c49241042d2_2561e012c892", python, block, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_2561e012c892", 45).
+child[ast_ts]("nfaff4c49241042d2_2561e012c892", c, 0, "nfaff4c49241042d2_88a8e4ca5b7c").
+node[ast_ts]("nfaff4c49241042d2_88a8e4ca5b7c", python, return_statement, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_88a8e4ca5b7c", 45).
+child[ast_ts]("nfaff4c49241042d2_88a8e4ca5b7c", c, 0, "nfaff4c49241042d2_ccfa1687271f").
+node[ast_ts]("nfaff4c49241042d2_ccfa1687271f", python, call, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_ccfa1687271f", 45).
+child[ast_ts]("nfaff4c49241042d2_ccfa1687271f", function, 0, "nfaff4c49241042d2_9f761656c8ea").
+node[ast_ts]("nfaff4c49241042d2_9f761656c8ea", python, attribute, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_9f761656c8ea", 45).
+child[ast_ts]("nfaff4c49241042d2_9f761656c8ea", object, 0, "nfaff4c49241042d2_b693774950e6").
+node[ast_ts]("nfaff4c49241042d2_b693774950e6", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_b693774950e6", 45).
+attr[ast_ts]("nfaff4c49241042d2_b693774950e6", text, "cls").
+child[ast_ts]("nfaff4c49241042d2_9f761656c8ea", attribute, 0, "nfaff4c49241042d2_d3f0e7774e15").
+node[ast_ts]("nfaff4c49241042d2_d3f0e7774e15", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_d3f0e7774e15", 45).
+attr[ast_ts]("nfaff4c49241042d2_d3f0e7774e15", text, "_build").
+child[ast_ts]("nfaff4c49241042d2_ccfa1687271f", arguments, 0, "nfaff4c49241042d2_06203a541fd4").
+node[ast_ts]("nfaff4c49241042d2_06203a541fd4", python, argument_list, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_06203a541fd4", 45).
+child[ast_ts]("nfaff4c49241042d2_06203a541fd4", c, 0, "nfaff4c49241042d2_9a1d3f47d2ec").
+node[ast_ts]("nfaff4c49241042d2_9a1d3f47d2ec", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_9a1d3f47d2ec", 45).
+attr[ast_ts]("nfaff4c49241042d2_9a1d3f47d2ec", text, "p").
+child[ast_ts]("nfaff4c49241042d2_root", c, 9, "nfaff4c49241042d2_f385123f1950").
+node[ast_ts]("nfaff4c49241042d2_f385123f1950", python, class_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_f385123f1950", 48).
+last[ast_ts]("nfaff4c49241042d2_f385123f1950", 51).
+child[ast_ts]("nfaff4c49241042d2_f385123f1950", name, 0, "nfaff4c49241042d2_76c32e5c376e").
+node[ast_ts]("nfaff4c49241042d2_76c32e5c376e", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_76c32e5c376e", 48).
+attr[ast_ts]("nfaff4c49241042d2_76c32e5c376e", text, "Disk").
+child[ast_ts]("nfaff4c49241042d2_f385123f1950", superclasses, 0, "nfaff4c49241042d2_ae5d57815d98").
+node[ast_ts]("nfaff4c49241042d2_ae5d57815d98", python, argument_list, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_ae5d57815d98", 48).
+child[ast_ts]("nfaff4c49241042d2_ae5d57815d98", c, 0, "nfaff4c49241042d2_f9904f1ce9a8").
+node[ast_ts]("nfaff4c49241042d2_f9904f1ce9a8", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_f9904f1ce9a8", 48).
+attr[ast_ts]("nfaff4c49241042d2_f9904f1ce9a8", text, "Base").
+child[ast_ts]("nfaff4c49241042d2_f385123f1950", body, 0, "nfaff4c49241042d2_0dcad82b938d").
+node[ast_ts]("nfaff4c49241042d2_0dcad82b938d", python, block, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_0dcad82b938d", 49).
+last[ast_ts]("nfaff4c49241042d2_0dcad82b938d", 51).
+child[ast_ts]("nfaff4c49241042d2_0dcad82b938d", c, 0, "nfaff4c49241042d2_7a5fa0fb8c77").
+node[ast_ts]("nfaff4c49241042d2_7a5fa0fb8c77", python, decorated_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_7a5fa0fb8c77", 49).
+last[ast_ts]("nfaff4c49241042d2_7a5fa0fb8c77", 51).
+child[ast_ts]("nfaff4c49241042d2_7a5fa0fb8c77", c, 0, "nfaff4c49241042d2_29e6bd5b6cb4").
+node[ast_ts]("nfaff4c49241042d2_29e6bd5b6cb4", python, decorator, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_29e6bd5b6cb4", 49).
+child[ast_ts]("nfaff4c49241042d2_29e6bd5b6cb4", c, 0, "nfaff4c49241042d2_a6f875aff65a").
+node[ast_ts]("nfaff4c49241042d2_a6f875aff65a", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_a6f875aff65a", 49).
+attr[ast_ts]("nfaff4c49241042d2_a6f875aff65a", text, "classmethod").
+child[ast_ts]("nfaff4c49241042d2_7a5fa0fb8c77", definition, 0, "nfaff4c49241042d2_be760b6aafb1").
+node[ast_ts]("nfaff4c49241042d2_be760b6aafb1", python, function_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_be760b6aafb1", 50).
+last[ast_ts]("nfaff4c49241042d2_be760b6aafb1", 51).
+attr[ast_ts]("nfaff4c49241042d2_be760b6aafb1", token, "def").
+child[ast_ts]("nfaff4c49241042d2_be760b6aafb1", name, 0, "nfaff4c49241042d2_31abed5a041e").
+node[ast_ts]("nfaff4c49241042d2_31abed5a041e", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_31abed5a041e", 50).
+attr[ast_ts]("nfaff4c49241042d2_31abed5a041e", text, "_build").
+child[ast_ts]("nfaff4c49241042d2_be760b6aafb1", parameters, 0, "nfaff4c49241042d2_b7b6db465806").
+node[ast_ts]("nfaff4c49241042d2_b7b6db465806", python, parameters, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_b7b6db465806", 50).
+child[ast_ts]("nfaff4c49241042d2_b7b6db465806", c, 0, "nfaff4c49241042d2_ac618b15e03d").
+node[ast_ts]("nfaff4c49241042d2_ac618b15e03d", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_ac618b15e03d", 50).
+attr[ast_ts]("nfaff4c49241042d2_ac618b15e03d", text, "cls").
+child[ast_ts]("nfaff4c49241042d2_b7b6db465806", c, 1, "nfaff4c49241042d2_247a4478d582").
+node[ast_ts]("nfaff4c49241042d2_247a4478d582", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_247a4478d582", 50).
+attr[ast_ts]("nfaff4c49241042d2_247a4478d582", text, "p").
+child[ast_ts]("nfaff4c49241042d2_be760b6aafb1", body, 0, "nfaff4c49241042d2_54971543228d").
+node[ast_ts]("nfaff4c49241042d2_54971543228d", python, block, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_54971543228d", 51).
+child[ast_ts]("nfaff4c49241042d2_54971543228d", c, 0, "nfaff4c49241042d2_e77ab60ec4e3").
+node[ast_ts]("nfaff4c49241042d2_e77ab60ec4e3", python, return_statement, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_e77ab60ec4e3", 51).
+child[ast_ts]("nfaff4c49241042d2_e77ab60ec4e3", c, 0, "nfaff4c49241042d2_64b99cdba855").
+node[ast_ts]("nfaff4c49241042d2_64b99cdba855", python, call, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_64b99cdba855", 51).
+child[ast_ts]("nfaff4c49241042d2_64b99cdba855", function, 0, "nfaff4c49241042d2_eccb255b26fd").
+node[ast_ts]("nfaff4c49241042d2_eccb255b26fd", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_eccb255b26fd", 51).
+attr[ast_ts]("nfaff4c49241042d2_eccb255b26fd", text, "open").
+child[ast_ts]("nfaff4c49241042d2_64b99cdba855", arguments, 0, "nfaff4c49241042d2_536c149ac8e4").
+node[ast_ts]("nfaff4c49241042d2_536c149ac8e4", python, argument_list, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_536c149ac8e4", 51).
+child[ast_ts]("nfaff4c49241042d2_536c149ac8e4", c, 0, "nfaff4c49241042d2_d4d063106bbc").
+node[ast_ts]("nfaff4c49241042d2_d4d063106bbc", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_d4d063106bbc", 51).
+attr[ast_ts]("nfaff4c49241042d2_d4d063106bbc", text, "p").
+child[ast_ts]("nfaff4c49241042d2_536c149ac8e4", c, 1, "nfaff4c49241042d2_a378b19be9fe").
+node[ast_ts]("nfaff4c49241042d2_a378b19be9fe", python, string, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_a378b19be9fe", 51).
+child[ast_ts]("nfaff4c49241042d2_a378b19be9fe", c, 0, "nfaff4c49241042d2_9b71a8fecaaf").
+node[ast_ts]("nfaff4c49241042d2_9b71a8fecaaf", python, string_start, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_9b71a8fecaaf", 51).
+attr[ast_ts]("nfaff4c49241042d2_9b71a8fecaaf", text, "\"").
+child[ast_ts]("nfaff4c49241042d2_a378b19be9fe", c, 1, "nfaff4c49241042d2_529da98a4ad3").
+node[ast_ts]("nfaff4c49241042d2_529da98a4ad3", python, string_content, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_529da98a4ad3", 51).
+attr[ast_ts]("nfaff4c49241042d2_529da98a4ad3", text, "w").
+child[ast_ts]("nfaff4c49241042d2_a378b19be9fe", c, 2, "nfaff4c49241042d2_1f03c3401ab0").
+node[ast_ts]("nfaff4c49241042d2_1f03c3401ab0", python, string_end, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_1f03c3401ab0", 51).
+attr[ast_ts]("nfaff4c49241042d2_1f03c3401ab0", text, "\"").
+child[ast_ts]("nfaff4c49241042d2_root", c, 10, "nfaff4c49241042d2_eb69ee45ace6").
+node[ast_ts]("nfaff4c49241042d2_eb69ee45ace6", python, function_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_eb69ee45ace6", 54).
+last[ast_ts]("nfaff4c49241042d2_eb69ee45ace6", 55).
+attr[ast_ts]("nfaff4c49241042d2_eb69ee45ace6", token, "def").
+child[ast_ts]("nfaff4c49241042d2_eb69ee45ace6", name, 0, "nfaff4c49241042d2_2b3cca543277").
+node[ast_ts]("nfaff4c49241042d2_2b3cca543277", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_2b3cca543277", 54).
+attr[ast_ts]("nfaff4c49241042d2_2b3cca543277", text, "option").
+child[ast_ts]("nfaff4c49241042d2_eb69ee45ace6", parameters, 0, "nfaff4c49241042d2_d08742cd2814").
+node[ast_ts]("nfaff4c49241042d2_d08742cd2814", python, parameters, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_d08742cd2814", 54).
+child[ast_ts]("nfaff4c49241042d2_d08742cd2814", c, 0, "nfaff4c49241042d2_f1cbbdf5ea08").
+node[ast_ts]("nfaff4c49241042d2_f1cbbdf5ea08", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_f1cbbdf5ea08", 54).
+attr[ast_ts]("nfaff4c49241042d2_f1cbbdf5ea08", text, "opts").
+child[ast_ts]("nfaff4c49241042d2_eb69ee45ace6", body, 0, "nfaff4c49241042d2_0c1d8f26a33c").
+node[ast_ts]("nfaff4c49241042d2_0c1d8f26a33c", python, block, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_0c1d8f26a33c", 55).
+child[ast_ts]("nfaff4c49241042d2_0c1d8f26a33c", c, 0, "nfaff4c49241042d2_6bb3a9adb573").
+node[ast_ts]("nfaff4c49241042d2_6bb3a9adb573", python, return_statement, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_6bb3a9adb573", 55).
+child[ast_ts]("nfaff4c49241042d2_6bb3a9adb573", c, 0, "nfaff4c49241042d2_9838c91f75b5").
+node[ast_ts]("nfaff4c49241042d2_9838c91f75b5", python, call, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_9838c91f75b5", 55).
+child[ast_ts]("nfaff4c49241042d2_9838c91f75b5", function, 0, "nfaff4c49241042d2_21c168bb1b23").
+node[ast_ts]("nfaff4c49241042d2_21c168bb1b23", python, attribute, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_21c168bb1b23", 55).
+child[ast_ts]("nfaff4c49241042d2_21c168bb1b23", object, 0, "nfaff4c49241042d2_dab297d0829a").
+node[ast_ts]("nfaff4c49241042d2_dab297d0829a", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_dab297d0829a", 55).
+attr[ast_ts]("nfaff4c49241042d2_dab297d0829a", text, "opts").
+child[ast_ts]("nfaff4c49241042d2_21c168bb1b23", attribute, 0, "nfaff4c49241042d2_baefb1eff2f0").
+node[ast_ts]("nfaff4c49241042d2_baefb1eff2f0", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_baefb1eff2f0", 55).
+attr[ast_ts]("nfaff4c49241042d2_baefb1eff2f0", text, "setdefault").
+child[ast_ts]("nfaff4c49241042d2_9838c91f75b5", arguments, 0, "nfaff4c49241042d2_bffe2c1eb600").
+node[ast_ts]("nfaff4c49241042d2_bffe2c1eb600", python, argument_list, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_bffe2c1eb600", 55).
+child[ast_ts]("nfaff4c49241042d2_bffe2c1eb600", c, 0, "nfaff4c49241042d2_2d2ecb3793db").
+node[ast_ts]("nfaff4c49241042d2_2d2ecb3793db", python, string, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_2d2ecb3793db", 55).
+child[ast_ts]("nfaff4c49241042d2_2d2ecb3793db", c, 0, "nfaff4c49241042d2_4f42024c55eb").
+node[ast_ts]("nfaff4c49241042d2_4f42024c55eb", python, string_start, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_4f42024c55eb", 55).
+attr[ast_ts]("nfaff4c49241042d2_4f42024c55eb", text, "\"").
+child[ast_ts]("nfaff4c49241042d2_2d2ecb3793db", c, 1, "nfaff4c49241042d2_4b97cf8c0af0").
+node[ast_ts]("nfaff4c49241042d2_4b97cf8c0af0", python, string_content, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_4b97cf8c0af0", 55).
+attr[ast_ts]("nfaff4c49241042d2_4b97cf8c0af0", text, "x").
+child[ast_ts]("nfaff4c49241042d2_2d2ecb3793db", c, 2, "nfaff4c49241042d2_c1b1915a6ff4").
+node[ast_ts]("nfaff4c49241042d2_c1b1915a6ff4", python, string_end, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_c1b1915a6ff4", 55).
+attr[ast_ts]("nfaff4c49241042d2_c1b1915a6ff4", text, "\"").
+child[ast_ts]("nfaff4c49241042d2_bffe2c1eb600", c, 1, "nfaff4c49241042d2_d6b9f1e5df0a").
+node[ast_ts]("nfaff4c49241042d2_d6b9f1e5df0a", python, integer, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_d6b9f1e5df0a", 55).
+attr[ast_ts]("nfaff4c49241042d2_d6b9f1e5df0a", text, "1").
+child[ast_ts]("nfaff4c49241042d2_root", c, 11, "nfaff4c49241042d2_a4b3ac888078").
+node[ast_ts]("nfaff4c49241042d2_a4b3ac888078", python, class_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_a4b3ac888078", 58).
+last[ast_ts]("nfaff4c49241042d2_a4b3ac888078", 60).
+child[ast_ts]("nfaff4c49241042d2_a4b3ac888078", name, 0, "nfaff4c49241042d2_46aa9bf592e7").
+node[ast_ts]("nfaff4c49241042d2_46aa9bf592e7", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_46aa9bf592e7", 58).
+attr[ast_ts]("nfaff4c49241042d2_46aa9bf592e7", text, "Copy").
+child[ast_ts]("nfaff4c49241042d2_a4b3ac888078", superclasses, 0, "nfaff4c49241042d2_589d53ef1df6").
+node[ast_ts]("nfaff4c49241042d2_589d53ef1df6", python, argument_list, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_589d53ef1df6", 58).
+child[ast_ts]("nfaff4c49241042d2_589d53ef1df6", c, 0, "nfaff4c49241042d2_5afc5ffbd8e1").
+node[ast_ts]("nfaff4c49241042d2_5afc5ffbd8e1", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_5afc5ffbd8e1", 58).
+attr[ast_ts]("nfaff4c49241042d2_5afc5ffbd8e1", text, "Disk").
+child[ast_ts]("nfaff4c49241042d2_a4b3ac888078", body, 0, "nfaff4c49241042d2_c2a51f5a3759").
+node[ast_ts]("nfaff4c49241042d2_c2a51f5a3759", python, block, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_c2a51f5a3759", 59).
+last[ast_ts]("nfaff4c49241042d2_c2a51f5a3759", 60).
+child[ast_ts]("nfaff4c49241042d2_c2a51f5a3759", c, 0, "nfaff4c49241042d2_eb4b15c850cf").
+node[ast_ts]("nfaff4c49241042d2_eb4b15c850cf", python, function_definition, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_eb4b15c850cf", 59).
+last[ast_ts]("nfaff4c49241042d2_eb4b15c850cf", 60).
+attr[ast_ts]("nfaff4c49241042d2_eb4b15c850cf", token, "def").
+child[ast_ts]("nfaff4c49241042d2_eb4b15c850cf", name, 0, "nfaff4c49241042d2_4aa95cccf05e").
+node[ast_ts]("nfaff4c49241042d2_4aa95cccf05e", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_4aa95cccf05e", 59).
+attr[ast_ts]("nfaff4c49241042d2_4aa95cccf05e", text, "again").
+child[ast_ts]("nfaff4c49241042d2_eb4b15c850cf", parameters, 0, "nfaff4c49241042d2_4a3ec17794df").
+node[ast_ts]("nfaff4c49241042d2_4a3ec17794df", python, parameters, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_4a3ec17794df", 59).
+child[ast_ts]("nfaff4c49241042d2_4a3ec17794df", c, 0, "nfaff4c49241042d2_c0ee4e590fc7").
+node[ast_ts]("nfaff4c49241042d2_c0ee4e590fc7", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_c0ee4e590fc7", 59).
+attr[ast_ts]("nfaff4c49241042d2_c0ee4e590fc7", text, "self").
+child[ast_ts]("nfaff4c49241042d2_4a3ec17794df", c, 1, "nfaff4c49241042d2_051113577e08").
+node[ast_ts]("nfaff4c49241042d2_051113577e08", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_051113577e08", 59).
+attr[ast_ts]("nfaff4c49241042d2_051113577e08", text, "p").
+child[ast_ts]("nfaff4c49241042d2_eb4b15c850cf", body, 0, "nfaff4c49241042d2_0cdb60440c2c").
+node[ast_ts]("nfaff4c49241042d2_0cdb60440c2c", python, block, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_0cdb60440c2c", 60).
+child[ast_ts]("nfaff4c49241042d2_0cdb60440c2c", c, 0, "nfaff4c49241042d2_e27f700d8f7c").
+node[ast_ts]("nfaff4c49241042d2_e27f700d8f7c", python, return_statement, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_e27f700d8f7c", 60).
+child[ast_ts]("nfaff4c49241042d2_e27f700d8f7c", c, 0, "nfaff4c49241042d2_461c1267c8b3").
+node[ast_ts]("nfaff4c49241042d2_461c1267c8b3", python, call, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_461c1267c8b3", 60).
+child[ast_ts]("nfaff4c49241042d2_461c1267c8b3", function, 0, "nfaff4c49241042d2_bd765c7e7512").
+node[ast_ts]("nfaff4c49241042d2_bd765c7e7512", python, attribute, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_bd765c7e7512", 60).
+child[ast_ts]("nfaff4c49241042d2_bd765c7e7512", object, 0, "nfaff4c49241042d2_1b61b13288b3").
+node[ast_ts]("nfaff4c49241042d2_1b61b13288b3", python, call, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_1b61b13288b3", 60).
+child[ast_ts]("nfaff4c49241042d2_1b61b13288b3", function, 0, "nfaff4c49241042d2_84198e4d8c15").
+node[ast_ts]("nfaff4c49241042d2_84198e4d8c15", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_84198e4d8c15", 60).
+attr[ast_ts]("nfaff4c49241042d2_84198e4d8c15", text, "type").
+child[ast_ts]("nfaff4c49241042d2_1b61b13288b3", arguments, 0, "nfaff4c49241042d2_091d7b4ccc20").
+node[ast_ts]("nfaff4c49241042d2_091d7b4ccc20", python, argument_list, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_091d7b4ccc20", 60).
+child[ast_ts]("nfaff4c49241042d2_091d7b4ccc20", c, 0, "nfaff4c49241042d2_5edd6893d203").
+node[ast_ts]("nfaff4c49241042d2_5edd6893d203", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_5edd6893d203", 60).
+attr[ast_ts]("nfaff4c49241042d2_5edd6893d203", text, "self").
+child[ast_ts]("nfaff4c49241042d2_bd765c7e7512", attribute, 0, "nfaff4c49241042d2_df2630756364").
+node[ast_ts]("nfaff4c49241042d2_df2630756364", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_df2630756364", 60).
+attr[ast_ts]("nfaff4c49241042d2_df2630756364", text, "_build").
+child[ast_ts]("nfaff4c49241042d2_461c1267c8b3", arguments, 0, "nfaff4c49241042d2_0ea5fec18821").
+node[ast_ts]("nfaff4c49241042d2_0ea5fec18821", python, argument_list, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_0ea5fec18821", 60).
+child[ast_ts]("nfaff4c49241042d2_0ea5fec18821", c, 0, "nfaff4c49241042d2_03d38913a0bb").
+node[ast_ts]("nfaff4c49241042d2_03d38913a0bb", python, identifier, "demo/store.py").
+line[ast_ts]("nfaff4c49241042d2_03d38913a0bb", 60).
+attr[ast_ts]("nfaff4c49241042d2_03d38913a0bb", text, "p").

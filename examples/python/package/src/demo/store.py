@@ -37,3 +37,24 @@ class Failed(ValueError):
 class Loud(Store):
     def __init__(self, root):
         super().__init__(root)
+
+
+class Base:
+    @classmethod
+    def make(cls, p):
+        return cls._build(p)
+
+
+class Disk(Base):
+    @classmethod
+    def _build(cls, p):
+        return open(p, "w")
+
+
+def option(opts):
+    return opts.setdefault("x", 1)
+
+
+class Copy(Disk):
+    def again(self, p):
+        return type(self)._build(p)
