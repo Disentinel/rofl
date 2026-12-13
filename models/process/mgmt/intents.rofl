@@ -141,6 +141,10 @@ runs(pr_420, t_lang_2).
 -- owner, 2026-12-12 19:51: «почему не rust? его хотя бы догфудить можно» — the third language is the one ROFL is written in
 bet(t_lang_3, "the third language of the stdlib: @rust_std, std/core/alloc of Rust 1.100 read from rust-src by ROFL rules, an oracle of 21 functions").  aims_at(t_lang_3, stdlib).  forecast(t_lang_3, m_lang_ready, up).
 runs(pr_422, t_lang_3).
+-- #422 (b129c538): @rust_std is the third language: std/core/alloc of Rust 1.100 read from rust-src by ROFL rules, oracle 21/0/0;
+-- core and alloc are quiet by derivation (built without an OS), only std's world-touching surface is a table
+result(t_lang_3, m_lang_ready, 2, 3).
+learned(k_a_language_without_an_os_layer_is_quiet_by_derivation, t_lang_3).
 -- the fourth: Java, #4 of GitHub Octoverse 2025 (TypeScript #1 rides on @js, Python #2, JavaScript #3), JDK 25 LTS
 bet(t_lang_4, "the fourth language of the stdlib: @java, the public classes of JDK 25 LTS read from its own sources by ROFL rules, effects derived from their bodies, an oracle of 23 methods").  aims_at(t_lang_4, stdlib).  forecast(t_lang_4, m_lang_ready, up).
 runs(pr_434, t_lang_4).
@@ -278,3 +282,8 @@ measure(m_ci_waste_min, maintenance, "runner minutes a day of CI runs that land 
 improve(m_ci_waste_min, down, 1).
 measure(m_pr_to_main_min, maintenance, "median minutes from a pull request's queue label to its landing, over the day's landed requests").
 improve(m_pr_to_main_min, down, 1).
+-- PROPOSED by the thread that counts the waste (2026-12-12), for Vadim to settle: a red run that names no fault teaches
+-- to ignore red. On 2026-12-11, 89 such runs: 45 the train's label trigger never started, 42 runs of a request that
+-- conflicted with main and so ran no job (two workflows each), 2 red from cancelled jobs, none failed
+measure(m_ci_red_noise, maintenance, "red CI runs a day with no failed job: never started (startup_failure), failed before any job ran, or red from cancelled jobs alone (models/process/ci/cost.rofl)").
+improve(m_ci_red_noise, down, 1).

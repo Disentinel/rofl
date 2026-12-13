@@ -63,6 +63,14 @@ impl Held {
         let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, b, Some(f.trim()))).ok()?;
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
     }
+
+    /// `whynot` by file over the rows (`wn::whynot_files`); None where the rows cannot say it.
+    pub fn whynot_files(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit, b: &crate::engine::WhynotBounds, vols: &[(String, String)], only: Option<&str>) -> Option<Vec<crate::engine::WhynotFile>> {
+        let sets = self.sets.lock().unwrap();
+        let open = !self.prog.conflicts.lock().unwrap().is_empty();
+        let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);
+        self.tagged(|| crate::wn::whynot_files(&mut rows, lit, b, vols, only)).ok()
+    }
 }
 
 impl Held {
