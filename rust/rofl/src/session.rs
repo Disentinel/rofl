@@ -41,7 +41,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::describe;
-use crate::engine::{Eval, Halt, Mode, Outcome, TickOutcome, WhyOpts, WhynotBounds, WhynotFile, EXPLAIN_WHYNOT_BOUNDS};
+use crate::engine::{Eval, Halt, Mode, Outcome, TickOutcome, WhynotBounds, WhynotFile, EXPLAIN_WHYNOT_BOUNDS};
 use crate::reflect::{self, bootstrap_kernel, is_kernel_ledger, Vocab};
 use crate::rofl_parse::{self, Book, Tense};
 use crate::store::{fact_key, FactId, Store, F_BASE, F_TICK};
@@ -285,7 +285,6 @@ impl Session {
         }
     }
 
-
     /// The world a volume holds, its facts, names and witnesses read from the file where they lie.
     pub fn open_volume(path: &str, budget: i64) -> Result<Session, String> {
         Session::open_volume_in(path, budget, None)
@@ -400,7 +399,6 @@ impl Session {
         }
         Ok(out)
     }
-
 
     /// The facts in, as base: how many were new, whether one is an ask, and the facts the world now holds otherwise
     /// than before: the new ones and those that were derived and are base now (their height is a base fact's).
@@ -537,7 +535,6 @@ impl Session {
         self.added(&ids, &rules, &called)
     }
 
-
     /// A TEXT SWAPPED FOR ANOTHER, BY DELTA (a file edited): the base facts `was` gives that `now` does not, out in one
     /// pass, then `now` in (mesh keeps a cut book whole, so its lines are facts like any). Returns the facts out and in; `Ok(Err(why))` where the engine works no delta out and the world, holding `now`,
     /// is left dirty to be evaluated whole.
@@ -553,12 +550,10 @@ impl Session {
         }
     }
 
-
     /// The facts of `lemmas` this world holds as given.
     pub fn lemma_ids(&self, lemmas: &[(Sym, Sym, Vec<Term>)]) -> Vec<FactId> {
         lemmas.iter().filter_map(|(rel, persp, args)| self.eval.store.get(*rel, *persp, args)).filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()).collect()
     }
-
 
     pub fn facts_of(&mut self, src: &str) -> Result<(Vec<FactId>, String, String), String> {
         let (mut ids, mut rules, mut absent, mut seen) = (Vec::new(), String::new(), String::new(), HashSet::new());
@@ -606,13 +601,6 @@ impl Session {
         let r = self.told(crate::journal::Verb::RetractSet, |s| s.retract_set_delta_unjournaled(ids));
         self.journal_gone(&before);
         r
-    }
-
-    /// `retract_set_delta` of the base facts `queries` name, each a ground literal. Refused whole, the world untouched,
-    /// when one names no fact or a derived one.
-    pub fn retract_queries_delta(&mut self, queries: &[&str]) -> Result<Result<crate::engine::AddDelta, String>, String> {
-        let ids = queries.iter().map(|q| self.base_fact(q)).collect::<Result<Vec<_>, _>>()?;
-        self.retract_set_delta(&ids)
     }
 
     /// THE RULES `text` NAMES TAKEN OUT, each written as in the program (a rule is a fact of the kernel's book: the
@@ -1024,7 +1012,6 @@ impl Session {
         })
     }
 
-
     /// The boundary. Staged `@next` facts are installed here, and here is the
     /// only place a volume may be lifted (measurement 3).
     pub fn tick(&mut self) -> Result<TickOutcome, Halt> {
@@ -1139,33 +1126,19 @@ impl Session {
 
         let mut partial = self.eval.store.partial_eval;
         let found = if self.eval.is_view(rel) {
-            // solved over the rows mesh derived; where they cannot say it, by the evaluator over the store
-            let sols = match self.view_by_rows(&question) {
-                Some(sols) => sols,
-                None => {
-                    self.eval.view_answer(rel, persp_opt, &question.args).map_err(|h| describe(&h))?
-                }
-            };
+            // solved over the rows mesh derived
+            let sols = self.view_by_rows(&question).ok_or_else(|| format!("{query}: a view mesh's rows cannot answer"))?;
             self.found_of(&question, &sols)
         } else if self.eval.demand.answers_open(rel) {
-            // answered over the rows mesh derived, the relation unfolded at the call; where an unknown or a wall
-            // stands in the way, by the evaluator
+            // answered over the rows mesh derived, the relation unfolded at the call
             let el = self.one_lit(question.query)?;
-            match self.held().and_then(|h| h.answers(&mut self.eval, &el)) {
-                Some(got) => {
-                    if let Some(wall) = got.wall {
-                        self.wall_hole(wall);
-                        partial = true;
-                    }
-                    partial |= self.eval.unknown_answers_named(&el, &got.unknown);
-                    self.found_of(&question, &got.subs)
-                }
-                None => {
-                    let (found, unnamed) = self.answer_demanded(&question)?;
-                    partial |= unnamed;
-                    found
-                }
+            let got = self.held().and_then(|h| h.answers(&mut self.eval, &el)).ok_or_else(|| format!("{query}: a call mesh's rows cannot answer"))?;
+            if let Some(wall) = got.wall {
+                self.wall_hole(wall);
+                partial = true;
             }
+            partial |= self.eval.unknown_answers_named(&el, &got.unknown);
+            self.found_of(&question, &got.subs)
         } else {
             self.scan_stored(&question)
         };
@@ -1192,22 +1165,6 @@ impl Session {
         let reason = Term::atom(self.eval.h.intern("reflection_sealed"));
         self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], F_BASE | crate::store::F_FROZEN);
         Answer { vars: Bindings::of(&self.eval.h, args).vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: true }
-    }
-
-    /// A relation unfolded at a call is answered as the reference's `query` answers it: its rules unfolded under the
-    /// question, which leaves the world as it was (`Eval::answer_on_demand`). The flag says whether a wall was met.
-    fn answer_demanded(&mut self, question: &Question) -> Result<(Found, bool), String> {
-        let el = self.one_lit(question.query)?;
-        // A WALL MET ANSWERING is a hole named for the question, and the answer is partial
-        let (sols, unnamed) = match self.eval.answer_on_demand(&el) {
-            Ok(got) => got,
-            Err(Halt::Budget(wall, _)) => {
-                self.wall_hole(wall);
-                (Vec::new(), true)
-            }
-            Err(h) => return Err(describe(&h)),
-        };
-        Ok((self.found_of(question, &sols), unnamed))
     }
 
     /// A WALL MET ANSWERING is a hole named for the question, which says which wall fell: steps or rows.
@@ -1837,7 +1794,7 @@ impl Session {
         if let Some(t) = self.held_why(&lit, query, false) {
             return t;
         }
-        self.eval.why_text(&lit, Some(query))
+        Err(format!("{query}: a why mesh's rows cannot tell"))
     }
 
     /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
@@ -1898,10 +1855,8 @@ impl Session {
         if let Some(t) = self.held_why(&lit, query, true) {
             return t;
         }
-        let text = self.eval.why_text_with(&lit, &WhyOpts { members: usize::MAX, query: String::new() }, Some(query))?;
-        Ok(text)
+        Err(format!("{query}: a why mesh's rows cannot tell"))
     }
-
 
     /// THE EXPLAIN BRIDGE, and why it exists: `why` and `whynot` are host
     /// verbs, and a `.rofl` world cannot call one, so a property of their text
@@ -1974,20 +1929,12 @@ impl Session {
                     continue;
                 }
             }
-            let text = lit.and_then(|l| match kind.as_atom() {
-                Some(k) if k == why => self.eval.why_text(&l, None),
-                Some(k) if k == why_all => self.eval.why_text_with(&l, &WhyOpts { members: usize::MAX, query: String::new() }, None),
-                Some(k) if k == whynot => self.eval.whynot_text(&l, &EXPLAIN_WHYNOT_BOUNDS, None).map(|(_, t)| t).map_err(|h| describe(&h)),
-                _ => Err("the kinds of explanation are why, why_all and whynot".to_string()),
-            });
-            match text {
-                Ok(t) => {
-                    for (i, line) in t.lines().enumerate() {
-                        rows.push((*kind, *atom, i as i64 + 1, line.to_string()));
-                    }
-                }
-                Err(e) => rows.push((*kind, *atom, 0, e)),
-            }
+            let e = match (lit, kind.as_atom()) {
+                (Err(e), _) => e,
+                (Ok(_), Some(k)) if k == why || k == why_all || k == whynot => "an explanation mesh's rows cannot tell".to_string(),
+                _ => "the kinds of explanation are why, why_all and whynot".to_string(),
+            };
+            rows.push((*kind, *atom, 0, e));
         }
         let (rel, book) = (self.eval.v.explained, self.eval.v.explain_persp);
         for (kind, atom, i, line) in rows {
@@ -2118,17 +2065,7 @@ impl Session {
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
-        if let Some(h) = self.eval.held.clone() {
-            if let Some(r) = h.whynot(self, query, b) {
-                return Ok(r);
-            }
-        }
-        match self.eval.whynot_text(&lit, b, Some(query.trim())) {
-            Ok(r) => Ok(r),
-            Err(h @ Halt::Budget(..)) => Ok((false, describe(&h))),
-            Err(h) if !self.eval.plain => Ok((false, describe(&h))),
-            Err(h) => Err(describe(&h)),
-        }
+        self.held().and_then(|h| h.whynot(self, query, b)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 
     /// `whynot` by file (`Eval::whynot_files`): a row for each file of `vols`,
@@ -2137,14 +2074,7 @@ impl Session {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
-        if let Some(r) = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)) {
-            return Ok(r);
-        }
-        match self.eval.whynot_files(&lit, b, vols) {
-            Ok(r) => Ok(r),
-            Err(Halt::Budget(..)) => Ok(Vec::new()),
-            Err(h) => Err(describe(&h)),
-        }
+        self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 
     /// `whynot` in one file of a corpus (`Eval::whynot_in`): the file by its node prefix.
@@ -2152,13 +2082,8 @@ impl Session {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
-        if let Some(mut r) = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, &[(file.to_string(), file.to_string())], Some(file))) {
-            return Ok(r.remove(0));
-        }
-        match self.eval.whynot_in(&lit, b, file) {
-            Ok(r) => Ok(r),
-            Err(h) => Err(describe(&h)),
-        }
+        let mut rows = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, &[(file.to_string(), file.to_string())], Some(file))).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))?;
+        rows.pop().ok_or_else(|| format!("{query}: a wall met before the file"))
     }
 
     /// A `why` is of a ground literal, and is told so before the world is

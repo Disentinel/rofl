@@ -13,9 +13,23 @@ pulse, api.npmjs.org; spends no tokens.
                      no conclusion yet, so a part of a day reads low and moves as it fills. A run counts on the day it
                      was created; a request on the day it landed.
 A step that fails says so on stderr and the others still write; the run then exits 1.
-Not observed, nothing deterministic reads them: m_threads_no_gap (the working threads and their bets live in the
-project's chat, not in a file or an API) and m_launch_list (its five items name a demo's length and a user's story)."""
-import datetime, glob, json, os, re, subprocess, sys, tempfile
+  m_repeat_ms m_edit_overhead_ms   a kept world of the python_oracle fixture (31 files), in a scratch cache: the second `rofl ask`
+                     over the same files, wall ms; then the median of three `rofl ask` after a comment appended to a file of
+                     facts (the first edit starts the live world and is not counted), wall ms, no fact moving. A small
+                     world, not the reference: the sources say so
+  m_eval_pass m_eval_cover   the oracle worlds of facts/checks.rofl (python_oracle, rust_oracle) asked `oracle_score(P,U,W,N)`:
+                     pass = the P that pass of the N they name, in percent; cover = the libraries of the stdlib (STDLIB below)
+                     that hold an oracle.rofl, in percent
+  m_threads_no_gap   `on_no_gap(B, I)` of domains/econ/mgmt/mgmt.rofl over models/process/mgmt/intents.rofl and the pull
+                     requests landed on main as `(#N)` in git log, as the node's scan of Git says them: the bets that run
+                     where no gap is left
+Not observed, nothing deterministic reads them here:
+  m_edit_work m_edit_waste   the work and the overdelete of an edit by delta: mesh's reply to an edit says only facts out, in and
+                     milliseconds (rust/rofl/src/mesh/live.rs, `touched` is 0 in serve.rs); the engine must count them first
+  m_fresh_agent_solved m_fresh_agent_stumbles   need a run of a fresh agent
+  m_launch_list      its five items name a demo's length and a user's story
+  m_vadim_answers    the owner's own judgement"""
+import datetime, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)
@@ -50,6 +64,13 @@ def engine():
     for p in [os.environ.get('ROFL', ''), *(os.path.join(root, 'rust/target', t, 'rofl') for t in ('release', 'fast'))]:
         if p and os.access(p, os.X_OK): return p
     raise OSError('no rofl binary (set ROFL, or build rust/target/release or fast)')
+
+def ask(q, *files, cache=None):
+    env = dict(os.environ, XDG_CACHE_HOME=cache) if cache else None
+    return run(engine(), 'ask', q, *files, env=env)
+
+def check_files(world):
+    return re.findall(r'check_file\("%s", "([^"]+)"\)' % world, open(os.path.join(root, 'facts/checks.rofl')).read())
 
 def docs_contradict():
     with tempfile.TemporaryDirectory() as d:
@@ -97,8 +118,57 @@ def ci_day():
     if 'm_ci_red_noise' in now: rows.append(('m_ci_red_noise', int(now['m_ci_red_noise']), when, f'{src}: red runs with no failed job'))
     if 'm_pr_to_main_min' in now: rows.append(('m_pr_to_main_min', int(now['m_pr_to_main_min']), when, f'{src}: lower median, queue label to landing'))
 
+def timed(*cmd, cache):
+    t = time.perf_counter()
+    run(*cmd, env=dict(os.environ, XDG_CACHE_HOME=cache))
+    return round((time.perf_counter() - t) * 1000)
+
+def repeat_edit():
+    files = [os.path.join(root, f) for f in check_files('python_oracle')]
+    with tempfile.TemporaryDirectory() as d:
+        c = os.path.join(d, 'cache')
+        copy = []
+        for f in files:   # a copy, so that an edit never touches the tree
+            g = os.path.join(d, os.path.relpath(f, root)); os.makedirs(os.path.dirname(g), exist_ok=True); shutil.copy(f, g); copy.append(g)
+        q = ['ask', 'oracle_score(P,U,W,N)', *copy]
+        timed(engine(), *q, cache=c)
+        again = timed(engine(), *q, cache=c)
+        facts = next(g for g in copy if g.endswith('python/oracle/expected.rofl'))
+        ms = []
+        for i in range(4):
+            open(facts, 'a').write(f'-- observe {i}\n')
+            ms.append(timed(engine(), *q, cache=c))
+    rows.append(('m_repeat_ms', again, 'the second `rofl ask oracle_score` over the 31 files of world python_oracle, kept world, wall ms (a small world, not the reference)'))
+    rows.append(('m_edit_overhead_ms', sorted(ms[1:])[1], f'median of 3 `rofl ask` after a comment appended to examples/python/oracle/expected.rofl, wall ms, world python_oracle (the first edit, {ms[0]} ms, starts the live world)'))
+
+STDLIB = ('domains/cs/software/code/js', 'domains/cs/software/code/python', 'domains/cs/software/code/rust/std')   # a language's library of builtins; a new one is a path here
+
+def evals():
+    with tempfile.TemporaryDirectory() as d:
+        got = [(w, ask('oracle_score(P,U,W,N)', *(os.path.join(root, f) for f in check_files(w)), cache=d)) for w in ('python_oracle', 'rust_oracle')]
+    score = {w: [int(x) for x in re.findall(r'[PUWN] = (\d+)', g)] for w, g in got}
+    for w, v in score.items():
+        if len(v) != 4: raise ValueError(f'oracle_score of {w} gave no P, U, W, N')
+    p, n = sum(v[0] for v in score.values()), sum(v[3] for v in score.values())
+    rows.append(('m_eval_pass', round(100 * p / n), 'oracle_score of ' + ', '.join(f'{w} {v[0]} pass, {v[1]} unknown, {v[2]} wrong of {v[3]}' for w, v in score.items())))
+    have = [l for l in STDLIB if os.path.exists(os.path.join(root, l, 'oracle.rofl'))]
+    rows.append(('m_eval_cover', round(100 * len(have) / len(STDLIB)), f'{len(have)} of {len(STDLIB)} stdlib libraries hold an oracle.rofl: ' + ', '.join(l.replace('domains/cs/software/code/', '') for l in have)))
+
+def no_gap():
+    log = run('git', '-C', root, 'log', '--format=%cs %s', 'origin/main' if subprocess.run(['git', '-C', root, 'rev-parse', '-q', '--verify', 'origin/main'], capture_output=True).returncode == 0 else 'HEAD')
+    landed = {}
+    for l in log.splitlines():
+        m = re.match(r'(\d{4})-(\d\d)-(\d\d) .*\(#(\d+)\)$', l)
+        if m: landed.setdefault(m[4], m[1] + m[2] + m[3])
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, 'landed.rofl')
+        open(f, 'w').write('edb(landed).\n' + ''.join(f'landed(pr_{n}, {w}).\n' for n, w in landed.items()))
+        got = ask('on_no_gap(B, I)', os.path.join(root, 'domains/econ/mgmt/mgmt.rofl'), os.path.join(root, 'models/process/mgmt/intents.rofl'), f, cache=d)
+    bets = re.findall(r'^B = (\w+)', got, re.M)
+    rows.append(('m_threads_no_gap', len(bets), f'on_no_gap of domains/econ/mgmt/mgmt.rofl over models/process/mgmt/intents.rofl and {len(landed)} landed pull requests of git log: ' + (', '.join(bets) or 'none')))
+
 failed = []
-for step in (pulse, clean_install, docs_contradict, docs_live, ci_day):
+for step in (pulse, clean_install, docs_contradict, docs_live, ci_day, repeat_edit, evals, no_gap):
     try: step()
     except (subprocess.CalledProcessError, OSError, KeyError, ValueError) as e:
         failed.append(step.__name__)

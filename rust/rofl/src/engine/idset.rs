@@ -12,11 +12,6 @@ pub struct IdSet {
 }
 
 impl IdSet {
-
-    pub fn is_empty(&self) -> bool {
-        self.n == 0
-    }
-
     pub fn insert(&mut self, id: FactId) -> bool {
         let p = self.pages.entry(id >> BITS).or_insert_with(|| Box::new([0; WORDS]));
         let (w, b) = ((id as usize & ((1 << BITS) - 1)) >> 6, 1u64 << (id & 63));
@@ -24,14 +19,6 @@ impl IdSet {
         p[w] |= b;
         self.n += new as usize;
         new
-    }
-
-    pub fn contains(&self, id: &FactId) -> bool {
-        self.pages.get(&(id >> BITS)).is_some_and(|p| p[(*id as usize & ((1 << BITS) - 1)) >> 6] >> (id & 63) & 1 != 0)
-    }
-
-    pub fn len(&self) -> usize {
-        self.n
     }
 
     /// The ids in their order.
