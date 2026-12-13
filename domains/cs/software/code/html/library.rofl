@@ -1,0 +1,9 @@
+-- HTML, ITS RUNTIME THE BROWSER: what `@html` names (docs/cli.md, *Model libraries*). A page is read by tree-sitter-html
+-- (@graph's scanner ts_tree, [ast_ts]); what each of its elements makes the browser do, and when, is derived from the
+-- WHATWG HTML standard's own source (facts/whatwg-surface.rofl, written by scanner/whatwg.py), read as a call graph of
+-- its algorithms down to fetch, navigation and the JavaScript engine (html-effects.rofl); the oracle it is checked
+-- against is a real Chromium (examples/html/oracle, scanner/chromium.ts).
+library(html, "1.0.0").
+needs_engine(html, "1.8.1").
+files(html, "html.files").
+scanner(html, "ts_tree", text).
