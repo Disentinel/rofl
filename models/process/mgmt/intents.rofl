@@ -169,6 +169,7 @@ bet(t_lang_5, "the fifth language of the stdlib: @csharp, .NET 10 LTS's base cla
 runs(pr_438, t_lang_5).
 -- the seventh: C++, #8 of GitHub Octoverse 2025 (Shell, #7, has no standard library of its own), GCC 16.2's libstdc++
 bet(t_lang_7, "the seventh language of the stdlib: @cpp, GCC 16.2's libstdc++ read from its own sources by ROFL rules, effects derived through its call graph down to the C library, an oracle of 50 functions").  aims_at(t_lang_7, stdlib).  forecast(t_lang_7, m_lang_ready, up).
+runs(pr_444, t_lang_7).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
