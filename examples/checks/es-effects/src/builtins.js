@@ -13,6 +13,9 @@ export function typed(n) { return new Uint8Array(n).subarray(1).length; }
 export function globalFns(s) { return parseInt(s, 10) + encodeURIComponent(s).length; }
 export function dateNow() { return new Date().getTime(); }
 export function dateOf(t) { return new Date(t).toISOString(); }
+export function dateZone(t) { return new Date(t).getHours() + new Date(t).getTimezoneOffset(); }
+export function dateParse(s) { return Date.parse(s); }
+export function dateFields(y, m) { return new Date(y, m, 1).getTime(); }
 export function locale(n) { return n.toFixed(2) + new Intl.NumberFormat().format(n) + [n].toLocaleString(); }
 export function evaluated(src) { return eval(src); }
 export function logs(x) { console.table(x); process.cwd(); }
