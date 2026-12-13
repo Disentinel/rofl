@@ -25,16 +25,6 @@ impl RelAlgebra {
         self.cell.is_some_and(|(n, _)| n == arity)
     }
 
-    /// The length of the key of a cell at `arity`: a lattice's head prefix less its value, a subsumptive
-    /// relation's declared key.
-    pub fn keylen(&self, arity: usize) -> Option<usize> {
-        match self.cell {
-            Some((n, AggOp::Dominance)) if n == arity => Some(self.sub.as_ref().unwrap().keylen),
-            Some((n, _)) if n == arity => Some(n - 1),
-            _ => None,
-        }
-    }
-
     pub fn word(&self) -> &'static str {
         if self.sub.is_some() { "subsumptive relation" } else { "lattice" }
     }
@@ -47,10 +37,6 @@ impl LatticeState {
 
     pub fn is_cell(&self, rel: Sym) -> bool {
         self.algebra(rel).cell.is_some()
-    }
-
-    pub fn sub(&self, rel: Sym) -> &Rc<Sub> {
-        self.algebra(rel).sub.as_ref().unwrap()
     }
 
     /// Does any relation keep cells?

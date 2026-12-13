@@ -142,6 +142,7 @@ bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_a
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
 bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
+runs(pr_435, t_front_end_out).
 bet(t_lang_2, "the second language of the stdlib: @python, CPython 3.14's modules and builtins from typeshed's stubs, an oracle of 21 functions").  aims_at(t_lang_2, stdlib).  forecast(t_lang_2, m_lang_ready, up).
 runs(pr_420, t_lang_2).
 -- owner, 2026-12-12 19:51: «почему не rust? его хотя бы догфудить можно» — the third language is the one ROFL is written in
@@ -151,6 +152,9 @@ runs(pr_422, t_lang_3).
 -- core and alloc are quiet by derivation (built without an OS), only std's world-touching surface is a table
 result(t_lang_3, m_lang_ready, 2, 3).
 learned(k_a_language_without_an_os_layer_is_quiet_by_derivation, t_lang_3).
+-- the fourth: Java, #4 of GitHub Octoverse 2025 (TypeScript #1 rides on @js, Python #2, JavaScript #3), JDK 25 LTS
+bet(t_lang_4, "the fourth language of the stdlib: @java, the public classes of JDK 25 LTS read from its own sources by ROFL rules, effects derived from their bodies, an oracle of 23 methods").  aims_at(t_lang_4, stdlib).  forecast(t_lang_4, m_lang_ready, up).
+runs(pr_434, t_lang_4).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -171,6 +175,7 @@ measure(m_lang_ready, stdlib, "of the most used languages at the release date (a
 observed(m_lang_ready, 1, 20261211, "@js: ES builtins and node globals typed (PR #386 open); @rust and the 20 of @graph without an LTS runtime table or an oracle").
 observed(m_lang_ready, 2, 20261212, "@js and @python (Octoverse 2025 #2; CPython 3.14 builtins and 492 stdlib modules from typeshed in effect tables; oracle python_oracle 18 pass, 3 unknown, 0 wrong of 21)").
 observed(m_lang_ready, 3, 20261212, "@js, @python and @rust_std (Rust 1.100, no LTS line: the current stable; core and alloc quiet by derivation, std's 23 552 surface rows from rust-src; oracle rust_oracle 21 pass, 0 unknown, 0 wrong of 21)").
+observed(m_lang_ready, 4, 20261213, "@js, @python, @rust_std and @java (Octoverse 2025 #4; JDK 25.0.5.1 LTS, java.base and java.net.http: 1 477 public types, 18 243 members, 96 476 surface rows from src.zip; oracle java_oracle 22 pass, 1 unknown, 0 wrong of 23)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").

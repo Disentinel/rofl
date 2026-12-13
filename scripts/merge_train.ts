@@ -226,6 +226,19 @@ async function land(): Promise<void> {
   const s = read();
   let main = (await gh<{ object: { sha: string } }>('GET', '/git/ref/heads/main')).object.sha;
   if (main !== s.main) return void console.log(`main moved while the train ran (${s.main.slice(0, 7)} -> ${main.slice(0, 7)}), not by the train: the next train takes these`);
+  // the goldens and generated files were made once, over the whole stack, and live in its last tree: landing a part of
+  // the stack leaves main without them (12-12: #417 #419 #422 landed, #424 had moved, main red on 32 worlds). So every
+  // request is asked first, and the train lands all or none.
+  for (const p of s.stacked) {
+    const now = await gh<{ head: { sha: string }; labels: { name: string }[] }>('GET', `/pulls/${p.number}`);
+    const off = !now.labels.some((l) => l.name === QUEUE), moved = now.head.sha !== p.head;
+    if (!off && !moved) continue;
+    const why = off ? 'the label `queue` was taken off while the train ran, so it does not land; label it again to send it.'
+      : `its branch moved to ${now.head.sha.slice(0, 7)} since the train took ${p.head.slice(0, 7)}; the next train takes the new head.`;
+    if (off) await returnPr(p, why); else await say(p.number, why);
+    for (const q of s.stacked) if (q !== p) await say(q.number, `not landed this time: #${p.number} left the stack, and the train's goldens hold only for the whole stack; the next train takes it.`);
+    return void console.log(`#${p.number} left the stack (${why}) Nothing lands; the next train takes the rest.`);
+  }
   let landed = 0;
   for (const p of s.stacked) {
     const tree = git('rev-parse', `${p.commit}^{tree}`);
