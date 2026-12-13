@@ -3730,9 +3730,7 @@ a closure answered from its tree, the rules fired late).
 Proof: random programs split into rules and
 facts added later, each step byte for byte against a fresh evaluation, `why
 all`, `whynot`, `excise` and a snapshot included; lattice, tree, demand, asks,
-sealed and negation sweeps), `scripts/addcheck.ts` (every world `npm test`
-loads file by file, split in two and the second half added, held to
-`rofl load`'s fresh state), planted breaks `add_*` in `scripts/agg_breaks.ts`.
+sealed and negation sweeps), planted breaks `add_*` in `scripts/agg_breaks.ts`.
 
 **Aggregates, the two ways.** Retraction uses a cell's algebra: an
 invertible cell (count, sum, a counting tag) subtracts the members whose

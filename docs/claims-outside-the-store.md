@@ -33,7 +33,7 @@ None of it is reachable by any query. A ROFL comment is invisible to the engine.
 ### How much of it is checked
 
 Prose also exists inside the store, as note relations, and there it *can* carry
-a witness — a query with an expected result, run by `scripts/witness_check.ts`.
+a witness — a query with an expected result, once run by `witness_check`, deleted with its fixtures (in git history).
 
 | | Count |
 | --- | --- |

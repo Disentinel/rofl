@@ -129,6 +129,8 @@ read_used[effect](O) :- api_read[effect](O, _, K), K = "[]=".
 lang_of_read[effect](O, L) :- api_read[effect](O, _, _), file_of[code](O, P), file_lang[effect](P, L).
 said_read[effect](O) :- root_read[effect](O, R, K), file_of[code](O, P), file_lang[effect](P, L), api_effect(L, R, K, _).
 read_effect[effect](O, E) :- api_read[effect](O, R, K), read_used[effect](O), lang_of_read[effect](O, L), api_effect(L, R, K, E).
+-- a property read whose effect a library derives (api_read_effect): `DateTime.Now`, read anywhere, reads the clock
+read_effect[effect](O, E) :- root_read[effect](O, R, K), lang_of_read[effect](O, L), api_read_effect(L, R, K, E).
 
 -- A FIELD READ BY ITS BARE NAME in a method of its class, in a language where a method reads its fields so (implicit_this[code]:
 -- C++, Java, C#), is of the type the field is declared with (`env_->RemoveFile(p)` with `Env* env_;`): no global of that name,
@@ -235,6 +237,18 @@ eff_argc[effect](C, 0) :- api_at[effect](C, _, _), not argc[code](C, _), not arg
 -- where the number, a name or a literal of the arguments says what a call does, the table writes it so and no plain row
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, N, E), eff_argc[effect](C, N).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_label(L, R, K, Kw, E), kw_arg[code](C, Kw, _).
+-- an effect the table says only where an argument may be null: a call that gives there a value that cannot be (a string,
+-- a value it constructs, a member of a library's type, `CultureInfo.InvariantCulture`) does not have it
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_if_null(L, R, K, N, I, E), eff_argc[effect](C, N),
+                             not arg_there[effect](C, I).
+arg_there[effect](C, I) :- arg_node[code](C, I, X), literal[value](X, _).
+arg_there[effect](C, I) :- arg_node[code](C, I, X), mark[value](X, construct).
+arg_there[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_if_value(L, R, K, N, I, V, E), eff_argc[effect](C, N),
+                             arg_node[code](C, I, X), root_read[effect](X, _, V).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_if_value(L, R, K, N, I, _, E), eff_argc[effect](C, N),
+                             not arg_member[effect](C, I).
+arg_member[effect](C, I) :- arg_node[code](C, I, X), root_read[effect](X, _, _).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, I), arg_node[code](C, I, X),
                              said_root[effect](X, T), api_effect(L, T, "[]=", E).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_lit(L, R, K, I, V, E), arg_node[code](C, I, X),
@@ -290,6 +304,8 @@ api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_
 api_said[effect](C) :- open_mod_call[effect](C, _).
 -- a call whose number of arguments the table tells, and none of its numbers: said to do nothing (`Date(t)`)
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, _, _).
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_if_null(L, R, K, _, _, _).
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_if_value(L, R, K, _, _, _, _).
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, _).
 -- a call Zig reads under a namespace is counted under it alone, not also under the module
 api_dup[effect](C, R, K) :- zig_ns_at[effect](C, _, _), api_at[effect](C, R, K), not zig_ns_at[effect](C, R, K).
