@@ -248,6 +248,8 @@ observed(m_pkg_kb, 300, 20261213, "npm, PyPI and crates.io top 100 (crates.io: 9
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
+measure(m_analysis_cells, stdlib, "cells of models/process/analysis/matrix.rofl (a feature of analysis in a language: imports, calls, effects, stdlib, types, guards, value flow, summaries, taint, control flow, errors, concurrency) that a world of npm test proves, of 12 x 21").
+observed(m_analysis_cells, 88, 20261213, "88 done, 54 partial of 252: imports, calls and effects in all 21; stdlib 10; types 5; guards 5; value flow and control flow in @js and @rust only; summaries @js; taint, errors, concurrency none").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
@@ -255,6 +257,11 @@ bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on 
 decided(d_stdlib_targets, vadim, 20261211, "10 languages, the top 100 packages of each").
 target(m_lang_ready, at_least, 10).   settles(d_stdlib_targets, m_lang_ready).
 target(m_pkg_kb, at_least, 1000).     settles(d_stdlib_targets, m_pkg_kb).
+-- owner, 2026-12-13 10:52: past effects (taint, control flow, ...) a matrix by language, a measure of one feature x one
+-- language, taken a cell at a time (models/process/analysis/matrix.rofl, next_cell)
+decided(d_analysis_matrix, vadim, 20261213, "split analysis past effects into features, a matrix by language, a measure by cell, raked gradually").
+settles(d_analysis_matrix, m_analysis_cells).
+bet(t_analysis_matrix, "the matrix of analysis features by language as a ROFL model, its measure and the next cell per feature").  aims_at(t_analysis_matrix, stdlib).  forecast(t_analysis_matrix, m_analysis_cells, up).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
