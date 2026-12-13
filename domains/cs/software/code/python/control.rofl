@@ -1,0 +1,312 @@
+-- control.rofl — WHETHER PYTHON CODE RUNS AT ALL, in the words of the JS model's js-controlflow.rofl and @rust's
+-- guards.rofl, read from tree-sitter's tree (ast_ts) and @graph's calls (py_runs of flow.rofl):
+--
+--   guarded[py](X)          X may not run when the function around it runs (a MAY: never "never runs")
+--   dead[py](X)             X never runs: after a step that surely leaves, in a handler nothing can reach, in a
+--                           function nothing runs
+--   ends[py](S)             the step S never completes normally: it returns, raises, breaks, continues or never stops
+--   never_returns[py](F)    the function F never returns: every way through its body raises (`raise`, `sys.exit`, a
+--                           call of such a function) or loops for ever; a generator or `async def` returns at once
+--   f_raises[py](F, C)      an exception of the class named C leaves F by a raise of its own or a call that never returns
+--   reached[py](F)          F runs on every run: called from a module's top or its `__main__` block, each call on the
+--                           way unguarded (a generator's body runs when iterated: not reached by a call)
+--   unreached[py](F)        nothing runs F: private (`_name`, not `__dunder__`), not decorated, and its name is read
+--                           nowhere in the corpus
+--
+-- What guards a step: an arm of `if` (but the `__main__` block, which runs when the file is the program), `elif`,
+-- `else`, a `case`, a loop's body (but `while True`'s), a loop's `else` when the loop has a break of its own, a
+-- handler (but the first one, when the body starts with a raise it surely catches), a try's `else`; and every step
+-- after one that MAY leave its block (a `return`, a `raise` nothing around it surely catches, a `break` or
+-- `continue` of a loop around the block, a call that never returns). Inside a step: the right of `and`/`or`, the
+-- arms of `x if c else y`, a comprehension's element, a lambda's body. A def's body is judged against the def.
+--
+-- A raise is caught surely by a handler that names its class or a builtin ancestor of it (`except LookupError`
+-- catches KeyError), by `except Exception` (not SystemExit), by `except BaseException` or a bare `except`, and by
+-- `with contextlib.suppress(C)`; it may be caught by any handler unless both classes are builtins and the handler's
+-- is not an ancestor. Only explicit leaving counts: any call may raise, and a guard after each would guard all.
+--
+-- Read as a world of its own by examples/python/control, where Python ran the fixture (trace.py) and said each probe.
+
+imports(py, value). imports(py, tree). imports(py, code). imports(py, graph). imports(py, ast_ts). imports(py, main).
+imports(main, py).
+
+-- ===================================================================== STEPS
+-- a step is a statement of a block or of a module, in order; the step above a step is the nearest around its block
+py_seq[py](B, I, S) :- ts_k[ast_ts](B, python, block), child[ast_ts](B, c, I, S).
+py_seq[py](B, I, S) :- ts_k[ast_ts](B, python, module), child[ast_ts](B, c, I, S).
+py_step[py](S) :- py_seq[py](_, _, S).
+py_block_of[py](S, B) :- py_seq[py](B, _, S).
+nearest py_in[py](S, X) of edge[tree](S, X) where py_step[py](S).
+py_fn_body[py](F, B) :- ts_k[ast_ts](F, python, function_definition), child[ast_ts](F, body, 0, B).
+py_up[py](S, S2) :- py_block_of[py](S, B), not py_fn_body[py](_, B), py_in[py](S2, B).
+py_kind[py](X, K) :- ts_k[ast_ts](X, python, K).
+-- the def a step is written in, climbing the steps
+py_def[py](F) :- ts_k[ast_ts](F, python, function_definition).
+py_step_def[py](S, F) :- py_block_of[py](S, B), py_fn_body[py](F, B).
+py_step_def[py](S, F) :- py_up[py](S, S2), py_step_def[py](S2, F).
+
+-- ===================================================================== NAMES OF CLASSES
+-- the class a raise names: `raise E`, `raise E(...)`, `raise m.E(...)`; any, where it names none (a bare re-raise)
+py_name_of[py](E, C) :- ts_k[ast_ts](E, python, identifier), ts_text[ast_ts](E, C).
+py_name_of[py](E, C) :- ts_k[ast_ts](E, python, attribute), child[ast_ts](E, attribute, 0, A), ts_text[ast_ts](A, C).
+py_cls_of[py](E, C) :- py_name_of[py](E, C).
+py_cls_of[py](E, C) :- ts_k[ast_ts](E, python, call), child[ast_ts](E, function, 0, F), py_name_of[py](F, C).
+py_raise_cls[py](X, C) :- ts_k[ast_ts](X, python, raise_statement), child[ast_ts](X, c, 0, E), py_cls_of[py](E, C).
+py_raise_any[py](X) :- ts_k[ast_ts](X, python, raise_statement), not py_raise_cls[py](X, _).
+
+-- builtin exceptions by their direct base; an ancestor is any base up the chain
+edb(py_exc).
+py_exc("Exception", "BaseException"). py_exc("SystemExit", "BaseException"). py_exc("KeyboardInterrupt", "BaseException").
+py_exc("GeneratorExit", "BaseException"). py_exc("ArithmeticError", "Exception"). py_exc("ZeroDivisionError", "ArithmeticError").
+py_exc("OverflowError", "ArithmeticError"). py_exc("FloatingPointError", "ArithmeticError"). py_exc("LookupError", "Exception").
+py_exc("KeyError", "LookupError"). py_exc("IndexError", "LookupError"). py_exc("ValueError", "Exception").
+py_exc("UnicodeError", "ValueError"). py_exc("UnicodeDecodeError", "UnicodeError"). py_exc("UnicodeEncodeError", "UnicodeError").
+py_exc("OSError", "Exception"). py_exc("FileNotFoundError", "OSError"). py_exc("FileExistsError", "OSError").
+py_exc("PermissionError", "OSError"). py_exc("IsADirectoryError", "OSError"). py_exc("NotADirectoryError", "OSError").
+py_exc("TimeoutError", "OSError"). py_exc("ConnectionError", "OSError"). py_exc("BrokenPipeError", "ConnectionError").
+py_exc("ConnectionResetError", "ConnectionError"). py_exc("ConnectionRefusedError", "ConnectionError").
+py_exc("RuntimeError", "Exception"). py_exc("NotImplementedError", "RuntimeError"). py_exc("RecursionError", "RuntimeError").
+py_exc("TypeError", "Exception"). py_exc("AttributeError", "Exception"). py_exc("NameError", "Exception").
+py_exc("UnboundLocalError", "NameError"). py_exc("ImportError", "Exception"). py_exc("ModuleNotFoundError", "ImportError").
+py_exc("StopIteration", "Exception"). py_exc("AssertionError", "Exception"). py_exc("EOFError", "Exception").
+py_exc("MemoryError", "Exception"). py_exc("BufferError", "Exception"). py_exc("SyntaxError", "Exception").
+py_exc("SystemError", "Exception"). py_exc("ReferenceError", "Exception"). py_exc("StopAsyncIteration", "Exception").
+edb(py_exc_root). py_exc_root("BaseException").
+py_builtin_exc(C) :- py_exc(C, _).
+py_builtin_exc(C) :- py_exc_root(C).
+py_exc_up(C, C) :- py_builtin_exc(C).
+py_exc_up(C, A) :- py_exc_up(C, B), py_exc(B, A).
+edb(py_not_exception). py_not_exception("SystemExit"). py_not_exception("KeyboardInterrupt"). py_not_exception("GeneratorExit").
+
+-- what a handler names (`except E`, `except (E, F)`, `except E as e`); a handler that names nothing catches all
+py_handler[py](T, H) :- ts_k[ast_ts](T, python, try_statement), child[ast_ts](T, c, _, H), ts_k[ast_ts](H, python, except_clause).
+py_hblock[py](H, B) :- py_handler[py](_, H), child[ast_ts](H, c, _, B), ts_k[ast_ts](B, python, block).
+edb(py_hwrap). py_hwrap(tuple). py_hwrap(parenthesized_expression). py_hwrap(as_pattern).
+py_hval[py](H, E) :- py_handler[py](_, H), child[ast_ts](H, value, 0, E).
+py_hval[py](H, X) :- py_hval[py](H, E), ts_k[ast_ts](E, python, K), py_hwrap(K), child[ast_ts](E, _, _, X).
+py_hnames[py](H) :- py_hval[py](H, _).
+py_hname[py](H, N) :- py_hval[py](H, E), py_name_of[py](E, N).
+-- the name N catches a raise of the class C
+py_cname[py](N) :- py_hname[py](_, N).
+py_cname[py](N) :- py_suppress_arg[py](_, N).
+py_catches_name[py](N, C) :- py_cname[py](N), py_raised[py](C), N = C.
+py_catches_name[py](N, C) :- py_cname[py](N), py_raised[py](C), py_exc_up(C, N).
+py_catches_name[py]("BaseException", C) :- py_cname[py]("BaseException"), py_raised[py](C).
+py_catches_name[py]("Exception", C) :- py_cname[py]("Exception"), py_raised[py](C), C != any, not py_not_exception(C).
+-- H surely catches a raise of the class C; H may catch it
+py_sure_catch[py](H, C) :- py_handler[py](_, H), not py_hnames[py](H), py_raised[py](C).
+py_sure_catch[py](H, C) :- py_hname[py](H, N), py_catches_name[py](N, C).
+py_may_catch[py](H, C) :- py_sure_catch[py](H, C).
+py_may_catch[py](H, any) :- py_handler[py](_, H).
+py_may_catch[py](H, C) :- py_hname[py](H, N), not py_builtin_exc(N), py_raised[py](C).
+py_may_catch[py](H, C) :- py_hnames[py](H), py_raised[py](C), C != any, not py_builtin_exc(C).
+-- `with contextlib.suppress(C, ...)` swallows what C catches
+py_suppress[py](W, B) :- ts_k[ast_ts](W, python, with_statement), child[ast_ts](W, body, 0, B), child[ast_ts](W, c, 0, WC),
+                         child[ast_ts](WC, c, _, WI), child[ast_ts](WI, value, 0, Call), ts_k[ast_ts](Call, python, call),
+                         child[ast_ts](Call, function, 0, F), py_name_of[py](F, "suppress").
+py_suppress_arg[py](B, N) :- py_suppress[py](W, B), child[ast_ts](W, c, 0, WC), child[ast_ts](WC, c, _, WI),
+                             child[ast_ts](WI, value, 0, Call), child[ast_ts](Call, arguments, 0, Args), child[ast_ts](Args, c, _, A),
+                             py_name_of[py](A, N).
+py_suppresses[py](B, C) :- py_suppress_arg[py](B, N), py_catches_name[py](N, C).
+
+-- ===================================================================== WHAT LEAVES
+-- a leaving point and how: return, break, continue, raise (with the class), halt (os._exit: nothing catches it).
+-- py_lp0 are written in the code; py_lp1 are calls that never return, known once the functions are
+py_lp0[py](X, ret, none) :- ts_k[ast_ts](X, python, return_statement).
+py_lp0[py](X, brk, none) :- ts_k[ast_ts](X, python, break_statement).
+py_lp0[py](X, cont, none) :- ts_k[ast_ts](X, python, continue_statement).
+py_lp0[py](X, raise, C) :- py_raise_cls[py](X, C).
+py_lp0[py](X, raise, any) :- py_raise_any[py](X).
+py_raised[py](C) :- py_raise_cls[py](_, C).
+py_raised[py](any).
+py_raised[py]("SystemExit").
+-- the calls that end the process or raise SystemExit
+edb(py_exit_call). py_exit_call("sys", "exit", "SystemExit"). py_exit_call("os", "_exit", halt). py_exit_call("os", "abort", halt).
+edb(py_exit_builtin). py_exit_builtin("exit"). py_exit_builtin("quit").
+py_div_call[py](X, C) :- ts_k[ast_ts](X, python, call), child[ast_ts](X, function, 0, F), ts_k[ast_ts](F, python, attribute),
+                         child[ast_ts](F, object, 0, O), ts_text[ast_ts](O, M), child[ast_ts](F, attribute, 0, A), ts_text[ast_ts](A, N),
+                         py_exit_call(M, N, C).
+py_div_call[py](X, "SystemExit") :- ts_k[ast_ts](X, python, call), child[ast_ts](X, function, 0, F),
+                                    ts_k[ast_ts](F, python, identifier), ts_text[ast_ts](F, N), py_exit_builtin(N).
+-- a call of a function, not of a method: a method called on a value may run an override (`self.delete()` of a base
+-- whose own body raises NotImplementedError)
+py_div_call[py](X, C) :- py_runs[py](X, F, _), symbol[graph](F, function, _), never_returns[py](F), f_raises[py](F, C).
+py_lp1[py](X, raise, C) :- py_div_call[py](X, C), C != halt.
+py_lp1[py](X, halt, none) :- py_div_call[py](X, halt).
+py_lp0_at[py](X) :- py_lp0[py](X, _, _).
+
+-- a leaving point climbs from its step to the steps around it until something stops it: a def's body stops all, a
+-- loop's body a break or continue, a try's body (or a suppressing with's) a raise it surely catches
+py_loop_body[py](B) :- ts_k[ast_ts](L, python, for_statement), child[ast_ts](L, body, 0, B).
+py_loop_body[py](B) :- ts_k[ast_ts](L, python, while_statement), child[ast_ts](L, body, 0, B).
+py_try_body[py](T, B) :- ts_k[ast_ts](T, python, try_statement), child[ast_ts](T, body, 0, B).
+py_stops[py](brk, none, B) :- py_loop_body[py](B).
+py_stops[py](cont, none, B) :- py_loop_body[py](B).
+py_stops[py](raise, C, B) :- py_try_body[py](T, B), py_handler[py](T, H), py_sure_catch[py](H, C).
+py_stops[py](raise, C, B) :- py_suppresses[py](B, C).
+py_esc0[py](X, X, H, C) :- py_lp0[py](X, H, C).
+py_esc0[py](X, S2, H, C) :- py_esc0[py](X, S, H, C), py_block_of[py](S, B), not py_stops[py](H, C, B), py_up[py](S, S2).
+py_esc1[py](X, S, H, C) :- py_lp1[py](X, H, C), py_in[py](S, X).
+py_esc1[py](X, S2, H, C) :- py_esc1[py](X, S, H, C), py_block_of[py](S, B), not py_stops[py](H, C, B), py_up[py](S, S2).
+py_esc[py](X, S, H, C) :- py_esc0[py](X, S, H, C).
+py_esc[py](X, S, H, C) :- py_esc1[py](X, S, H, C).
+f_raises[py](F, C) :- py_esc[py](_, S, raise, C), py_block_of[py](S, B), py_fn_body[py](F, B).
+-- step I of block B may leave it; a step after it may not run
+py_may_leave[py](B, I) :- py_esc[py](_, S, _, _), py_seq[py](B, I, S).
+py_after_leave[py](S) :- py_may_leave[py](B, I), py_seq[py](B, J, S), I < J.
+-- step I of block B may leave the block by return, break or continue
+py_quiet_leave[py](B, I) :- py_esc0[py](X, S, H, _), H != raise, py_seq[py](B, I, S).
+py_quiet_upto[py](B, I) :- py_quiet_leave[py](B, J), py_seq[py](B, I, _), J <= I.
+
+-- ===================================================================== WHAT SURELY LEAVES
+-- py_done[py](ends, S): S never completes normally; py_done[py](div, S): and never by return, break or continue
+edb(py_mode). py_mode(ends). py_mode(div).
+py_done[py](ends, S) :- py_lp0[py](S, _, _).
+py_done[py](div, S) :- py_lp0[py](S, raise, _).
+py_done[py](M, S) :- py_mode(M), ts_k[ast_ts](S, python, expression_statement), child[ast_ts](S, c, 0, X), py_div_call[py](X, _).
+py_done[py](ends, B) :- py_seq[py](B, _, S), py_done[py](ends, S).
+py_done[py](div, B) :- py_seq[py](B, I, S), py_done[py](div, S), not py_quiet_upto[py](B, I).
+-- `while True` with no break of its own never completes
+py_loop[py](L) :- ts_k[ast_ts](L, python, for_statement).
+py_loop[py](L) :- ts_k[ast_ts](L, python, while_statement).
+py_brk_up[py](X, X) :- ts_k[ast_ts](X, python, break_statement).
+py_brk_up[py](X, S2) :- py_brk_up[py](X, S), py_block_of[py](S, B), not py_loop_body[py](B), py_up[py](S, S2).
+py_own_break[py](L) :- py_brk_up[py](_, S), py_block_of[py](S, B), child[ast_ts](L, body, 0, B), py_loop[py](L).
+py_while_true[py](L) :- ts_k[ast_ts](L, python, while_statement), child[ast_ts](L, condition, 0, C), ts_k[ast_ts](C, python, true).
+py_done[py](M, L) :- py_mode(M), py_while_true[py](L), not py_own_break[py](L).
+-- an if whose every arm surely leaves, an else among them
+py_if_tail[py](M, P, I) :- py_mode(M), child[ast_ts](P, alternative, I, E), ts_k[ast_ts](E, python, else_clause),
+                           child[ast_ts](E, body, 0, B), py_done[py](M, B).
+py_if_tail[py](M, P, I) :- py_if_tail[py](M, P, I2), I is I2 - 1, child[ast_ts](P, alternative, I, E),
+                           ts_k[ast_ts](E, python, elif_clause), child[ast_ts](E, consequence, 0, B), py_done[py](M, B).
+py_done[py](M, P) :- ts_k[ast_ts](P, python, if_statement), child[ast_ts](P, consequence, 0, B), py_done[py](M, B),
+                     py_if_tail[py](M, P, 0).
+-- a try: its finally surely leaves, or its body does and every handler that may run surely leaves too. A handler may
+-- run when the body may raise what it catches: anything, where the body holds more than raises of builtins with
+-- names or literals as their arguments, a `pass` or a return of a name
+py_quiet_arg[py](A) :- ts_k[ast_ts](A, python, K), py_quiet_kind(K).
+edb(py_quiet_kind). py_quiet_kind(identifier). py_quiet_kind(string). py_quiet_kind(integer). py_quiet_kind(float).
+py_quiet_kind(none). py_quiet_kind(true). py_quiet_kind(false).
+py_loud_raise[py](X) :- py_raise_cls[py](X, _), child[ast_ts](X, c, 0, E), ts_k[ast_ts](E, python, call),
+                        child[ast_ts](E, arguments, 0, Args), child[ast_ts](Args, _, _, A), not py_quiet_arg[py](A).
+py_quiet_step[py](S) :- py_raise_cls[py](S, C), py_builtin_exc(C), not py_loud_raise[py](S).
+py_quiet_step[py](S) :- ts_k[ast_ts](S, python, pass_statement).
+py_quiet_step[py](S) :- py_lp0[py](S, brk, _).
+py_quiet_step[py](S) :- py_lp0[py](S, cont, _).
+py_quiet_step[py](S) :- ts_k[ast_ts](S, python, comment).
+py_quiet_step[py](S) :- ts_k[ast_ts](S, python, return_statement), not child[ast_ts](S, _, _, _).
+py_quiet_step[py](S) :- ts_k[ast_ts](S, python, return_statement), child[ast_ts](S, c, 0, A), py_quiet_arg[py](A).
+py_noisy_try[py](T) :- py_try_body[py](T, B), py_seq[py](B, _, S), not py_quiet_step[py](S).
+py_live_handler[py](T, H) :- py_handler[py](T, H), py_noisy_try[py](T).
+py_live_handler[py](T, H) :- py_handler[py](T, H), py_try_body[py](T, B), py_esc0[py](_, S, raise, C), py_seq[py](B, _, S),
+                             py_may_catch[py](H, C).
+py_handler_ok[py](M, T, I) :- py_mode(M), py_try_body[py](T, _), child[ast_ts](T, c, I, X), not py_live_handler[py](T, X).
+py_handler_ok[py](M, T, I) :- py_live_handler[py](T, X), py_hblock[py](X, B), py_done[py](M, B), child[ast_ts](T, c, I, X).
+py_try_ok[py](M, T, 0) :- py_mode(M), py_try_body[py](T, _).
+py_try_ok[py](M, T, I2) :- py_try_ok[py](M, T, I), py_handler_ok[py](M, T, I), I2 is I + 1.
+py_try_all[py](M, T) :- py_try_ok[py](M, T, N), not child[ast_ts](T, c, N, _).
+py_done[py](M, T) :- py_try_body[py](T, B), py_done[py](M, B), py_try_all[py](M, T).
+py_done[py](M, T) :- py_mode(M), ts_k[ast_ts](T, python, try_statement), child[ast_ts](T, c, _, F),
+                     ts_k[ast_ts](F, python, finally_clause), child[ast_ts](F, c, _, B), py_done[py](M, B).
+-- a with whose body starts with a return, break or continue of a name: no raise came first for it to swallow
+py_done[py](ends, W) :- ts_k[ast_ts](W, python, with_statement), child[ast_ts](W, body, 0, B), py_seq[py](B, 0, S),
+                        py_lp0[py](S, H, _), H != raise, py_quiet_step[py](S).
+ends[py](S) :- py_done[py](ends, S), py_step[py](S).
+-- a generator or a coroutine returns at once when called: its body runs when it is iterated or awaited
+py_lazy[py](F) :- py_def[py](F), attr[ast_ts](F, token, "async").
+py_lazy[py](F) :- ts_k[ast_ts](Y, python, yield), py_in[py](S, Y), py_step_def[py](S, F).
+never_returns[py](F) :- py_fn_body[py](F, B), py_done[py](div, B), not py_lazy[py](F).
+
+-- ===================================================================== GUARDED AND DEAD
+-- the `__main__` block: `if __name__ == "__main__":` runs when its file is the program
+py_main_if[py](P) :- ts_k[ast_ts](P, python, if_statement), child[ast_ts](P, condition, 0, C), ts_k[ast_ts](C, python, comparison_operator),
+                     child[ast_ts](C, c, 0, N), ts_text[ast_ts](N, "__name__"), child[ast_ts](C, c, 1, S), child[ast_ts](S, c, _, T),
+                     ts_text[ast_ts](T, "__main__").
+-- a handler surely runs when it is the first and the body starts with a raise it surely catches
+py_sure_handler[py](H) :- py_try_body[py](T, B), py_seq[py](B, 0, S), py_raise_cls[py](S, C), child[ast_ts](T, c, 0, H),
+                          py_handler[py](T, H), py_sure_catch[py](H, C).
+py_guard_block[py](B) :- ts_k[ast_ts](P, python, if_statement), child[ast_ts](P, consequence, 0, B), not py_main_if[py](P).
+py_guard_block[py](B) :- ts_k[ast_ts](E, python, elif_clause), child[ast_ts](E, consequence, 0, B).
+py_guard_block[py](B) :- ts_k[ast_ts](P, python, if_statement), child[ast_ts](P, alternative, _, E), ts_k[ast_ts](E, python, else_clause),
+                         child[ast_ts](E, body, 0, B).
+py_guard_block[py](B) :- ts_k[ast_ts](E, python, case_clause), child[ast_ts](E, consequence, 0, B).
+py_guard_block[py](B) :- ts_k[ast_ts](L, python, for_statement), child[ast_ts](L, body, 0, B).
+py_guard_block[py](B) :- ts_k[ast_ts](L, python, while_statement), child[ast_ts](L, body, 0, B), not py_while_true[py](L).
+py_guard_block[py](B) :- py_loop[py](L), py_own_break[py](L), child[ast_ts](L, alternative, 0, E), child[ast_ts](E, body, 0, B).
+py_guard_block[py](B) :- py_hblock[py](H, B), not py_sure_handler[py](H).
+py_guard_block[py](B) :- ts_k[ast_ts](T, python, try_statement), child[ast_ts](T, c, _, E), ts_k[ast_ts](E, python, else_clause),
+                         child[ast_ts](E, body, 0, B).
+-- a handler nothing can reach
+py_dead_block[py](B) :- py_handler[py](T, H), not py_live_handler[py](T, H), py_hblock[py](H, B).
+py_dead_root[py](S) :- py_seq[py](B, I, S0), ends[py](S0), py_seq[py](B, J, S), I < J.
+py_dead_root[py](S) :- py_block_of[py](S, B), py_dead_block[py](B).
+py_guard_root[py](S) :- py_after_leave[py](S).
+py_guard_root[py](S) :- py_block_of[py](S, B), py_guard_block[py](B).
+-- a step is guarded or dead when it or a step around it is, up to its def
+py_sguard[py](S) :- py_guard_root[py](S).
+py_sguard[py](S) :- py_up[py](S, S2), py_sguard[py](S2).
+py_sdead[py](S) :- py_dead_root[py](S).
+py_sdead[py](S) :- py_up[py](S, S2), py_sdead[py](S2).
+-- inside a step: the right of and/or, the arms of `?:`, a comprehension's element and filters, a lambda's body
+py_earm[py](A) :- ts_k[ast_ts](P, python, boolean_operator), child[ast_ts](P, right, 0, A).
+py_earm[py](A) :- ts_k[ast_ts](P, python, conditional_expression), child[ast_ts](P, c, 0, A).
+py_earm[py](A) :- ts_k[ast_ts](P, python, conditional_expression), child[ast_ts](P, c, 2, A).
+py_earm[py](A) :- ts_k[ast_ts](P, python, K), py_comprehension(K), child[ast_ts](P, body, 0, A).
+py_earm[py](A) :- ts_k[ast_ts](P, python, K), py_comprehension(K), child[ast_ts](P, c, _, A), ts_k[ast_ts](A, python, if_clause).
+py_earm[py](A) :- ts_k[ast_ts](P, python, lambda), child[ast_ts](P, body, 0, A).
+edb(py_comprehension). py_comprehension(list_comprehension). py_comprehension(set_comprehension).
+py_comprehension(dictionary_comprehension). py_comprehension(generator_expression).
+nearest py_earm_of[py](A, X) of edge[tree](A, X) where py_earm[py](A).
+-- what is asked of a node: a call, a statement
+py_asked[py](X) :- mark[value](X, call).
+py_asked[py](X) :- py_step[py](X).
+py_at[py](X, X) :- py_asked[py](X), py_step[py](X).
+py_at[py](X, S) :- py_asked[py](X), not py_step[py](X), py_in[py](S, X).
+guarded[py](X) :- py_at[py](X, S), py_sguard[py](S).
+guarded[py](X) :- py_asked[py](X), py_earm_of[py](_, X).
+guarded[py](X) :- py_asked[py](X), py_earm[py](X).
+dead[py](X) :- py_at[py](X, S), py_sdead[py](S).
+dead[py](X) :- py_holder[py](X, F), unreached[py](F).
+
+-- ===================================================================== WHICH FUNCTIONS RUN
+-- the def a node is in, or the module's root where it is in none
+py_holder[py](X, F) :- py_at[py](X, S), py_step_def[py](S, F).
+py_holder[py](X, P) :- py_at[py](X, S), not py_step_def[py](S, _), node[ast_ts](X, python, _, File), file[ast_ts](P, File, python).
+py_root[py](P) :- file[ast_ts](P, _, python).
+reached[py](P) :- py_root[py](P).
+reached[py](G) :- py_runs[py](X, G, _), not guarded[py](X), not dead[py](X), py_holder[py](X, H), reached[py](H), not py_lazy[py](G).
+-- live: what may run. A def is live when it is public, a dunder, decorated, or its name is read anywhere in the corpus,
+-- bare or as an attribute: a call through a value of unknown class (`opts._prepare()`), an override the base calls
+-- (`self._store()`), `property(_get, _set)`, or it starts with the text a `getattr` builds a name from
+-- (`getattr(self, "_get_%s_permissions" % kind)`, `f"_get_current_{period}"`; `"_" + name` only in its own file), or it
+-- is a method of a class whose base is outside the corpus
+py_def_name[py](F, Name) :- py_def[py](F), child[ast_ts](F, name, 0, N), ts_text[ast_ts](N, Name).
+py_private[py](F) :- py_def_name[py](F, Name), "_" is str_char(Name, 0), not py_dunder[py](F).
+py_dunder[py](F) :- py_def_name[py](F, Name), N is str_segs(Name, "__"), N > 2, "" is str_seg(Name, "__", 0), L is N - 1,
+                    "" is str_seg(Name, "__", L).
+py_decorated[py](F) :- ts_k[ast_ts](D, python, decorated_definition), child[ast_ts](D, definition, 0, F).
+py_mentioned[py](Name) :- ref[value](_, Name).
+py_mentioned[py](Name) :- member[value](_, _, Name).
+py_live[py](F) :- py_def[py](F), not py_private[py](F).
+py_live[py](F) :- py_decorated[py](F).
+py_live[py](F) :- py_def_name[py](F, Name), py_mentioned[py](Name).
+edb(py_reflect). py_reflect("getattr"). py_reflect("hasattr").
+py_ga_in[py](A) :- ts_k[ast_ts](C, python, call), child[ast_ts](C, function, 0, F), ts_text[ast_ts](F, G), py_reflect(G),
+                   child[ast_ts](C, arguments, 0, Args), child[ast_ts](Args, c, 1, A).
+py_ga_in[py](Y) :- py_ga_in[py](X), child[ast_ts](X, _, _, Y), not ts_k[ast_ts](Y, python, interpolation).
+py_ga_text[py](T, File) :- py_ga_in[py](X), ts_k[ast_ts](X, python, string_content), ts_text[ast_ts](X, T), node[ast_ts](X, python, _, File).
+py_ga_piece[py](P, File) :- py_ga_text[py](T, File), P is str_pre(T, "%"), P != "".
+py_ga_piece[py](T, File) :- py_ga_text[py](T, File), "" is str_pre(T, "%").
+-- a prefix of three letters or more names any def; a shorter one (`"_" + name`) only the defs of its own file
+py_ga_wide[py](P) :- py_ga_piece[py](P, _), L is str_len(P), L > 2.
+py_starts[py](F, P) :- py_private[py](F), py_def_name[py](F, Name), py_ga_piece[py](P, _), N is str_segs(Name, P), N > 1,
+                       "" is str_seg(Name, P, 0).
+py_live[py](F) :- py_starts[py](F, P), py_ga_wide[py](P).
+py_live[py](F) :- py_starts[py](F, P), not py_ga_wide[py](P), py_ga_piece[py](P, File), node[ast_ts](F, python, _, File).
+-- a method of a class with a base from outside the corpus may override one the outside calls (`_exc_info_to_string`
+-- of a unittest.TestResult)
+py_base_in[py](E) :- extends[value](_, E), denotes[graph](E, B), holder[graph](B).
+py_open_class[py](K) :- extends[value](K, E), not py_base_in[py](E).
+py_open_class[py](K) :- inherits[graph](K, B, _), py_open_class[py](B).
+py_live[py](F) :- py_private[py](F), contains[graph](K, F), py_open_class[py](K).
+unreached[py](F) :- py_def[py](F), not py_live[py](F).
