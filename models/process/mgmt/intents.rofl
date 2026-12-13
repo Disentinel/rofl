@@ -288,6 +288,7 @@ observed(m_analysis_cells, 89, 20261213, "value flow in Python done (world pytho
 observed(m_analysis_cells, 91, 20261213, "91 done of 252: @shell (#461) proves stdlib and guards for Bash (shell_oracle, shell_inline: the flags written at a call decide its effect)").
 observed(m_analysis_cells, 92, 20261213, "taint in @js (js_taint): an input from the env, a file, the network, argv or stdin to a command, code, a path or a request, through value flow and function summaries across files").
 observed(m_analysis_cells, 93, 20261213, "summaries in Python done (world python_summaries: 22 of 22 expected summaries said, 0 wrong, 0 extra; *args, **kwargs, self, a wrapping decorator, recursion)").
+observed(m_analysis_cells, 94, 20261213, "value flow in Java done (world java_flow: 47 of 47 expected flows seen, 0 wrong: an overload by arity, a field set in a constructor, a lambda run through its interface, super(..)); summaries in Java now ready").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
@@ -312,6 +313,10 @@ result(t_cell_taint_ts, m_analysis_cells, 91, 92).
 bet(t_cell_summaries_py, "summaries in Python: what a function hands from an input to its result, an attribute or an effect's argument, crossing each call by the callee's summary (python/summaries.rofl, world python_summaries)").  aims_at(t_cell_summaries_py, stdlib).  forecast(t_cell_summaries_py, m_analysis_cells, up).  runs(pr_468, t_cell_summaries_py).
 result(t_cell_summaries_py, m_analysis_cells, 92, 93).
 learned(k_a_summary_crosses_a_call_by_the_callees_flows, t_cell_summaries_py).
+bet(t_cell_vflow_java, "value flow in Java: assignment, arguments into the overload of the call's arity, varargs, results, constructors and super(..), fields through this, an instance, the class or a bare name, lambdas run by their interface (java/flow.rofl, world java_flow)").  aims_at(t_cell_vflow_java, stdlib).  forecast(t_cell_vflow_java, m_analysis_cells, up).  runs(pr_469, t_cell_vflow_java).
+-- value flow in Java, flows[java] over @graph's roles (world java_flow 47/47, 0 wrong, 8 extra; Guava + commons-io +
+-- commons-lang3, 1 140 files: 40.7 s / 5.9 GB with it, 38.1 s / 5.6 GB without, fast build, 202k flows)
+result(t_cell_vflow_java, m_analysis_cells, 93, 94).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").

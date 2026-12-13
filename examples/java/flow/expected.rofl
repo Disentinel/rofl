@@ -1,0 +1,40 @@
+-- expected.rofl — WHERE EACH TAGGED STRING OF src/ GOES WHEN app.Main.run() RUNS, written before the rules of
+-- domains/cs/software/code/java/flow.rofl. reaches(Tag, Place): the literal Tag may be the value at Place, where a
+-- Place is `C.m.x` (the local or parameter x of the method or constructor m of the class C, a lambda's parameter
+-- counted in the method that holds the lambda), `C.f` (the field f, of any instance of C or static), `C.m()` (what m
+-- returns). never(Tag, Place): the value is never there. verify/Verify.java runs the same calls under `java -ea` and
+-- asserts what each returns.
+edb(reaches). edb(never).
+-- assignment
+reaches("T1", "Main.run.t1"). reaches("T1", "Main.run.a"). reaches("T2", "Main.run.b").
+never("T2", "Main.run.a"). never("T1", "Main.run.b").
+-- a static method of another package: argument into parameter, result into the call
+reaches("T1", "Util.ident.x"). reaches("T1", "Util.ident()"). reaches("T1", "Main.run.c").
+-- a constructor: argument into its parameter, the field it sets, read by a method through the implicit this
+reaches("T1", "Box.Box.val"). reaches("T1", "Box.val"). reaches("T1", "Box.get()"). reaches("T1", "Main.run.d").
+reaches("T1", "Main.run()").
+-- an overload chosen by arity
+reaches("T2", "Util.pick.a"). reaches("T2", "Main.run.e"). never("T2", "Util.pick.b"). never("T2", "Main.run.e2").
+reaches("T3", "Util.pick.k"). reaches("T4", "Util.pick.b"). reaches("T4", "Main.run.e2").
+never("T3", "Util.pick.a"). never("T3", "Main.run.e2"). never("T4", "Main.run.e").
+-- a method setting a field another method reads through this
+reaches("T5", "Box.put.item"). reaches("T5", "Box.item"). reaches("T5", "Box.take()"). reaches("T5", "Main.run.g").
+never("T5", "Box.val").
+-- a static field of another class
+reaches("T6", "Util.NAME"). reaches("T6", "Main.run.n").
+-- a method calling another of its own class
+reaches("T8", "Box.twice.v"). reaches("T8", "Box.wrap.w"). reaches("T8", "Box.wrap()"). reaches("T8", "Box.twice()").
+reaches("T8", "Main.run.s").
+-- a lambda passed as an argument and called through its functional interface
+reaches("T10", "Util.apply.s"). reaches("T10", "Main.run.z"). reaches("T10", "Util.apply()"). reaches("T10", "Main.run.r").
+never("T10", "Util.apply.f").
+-- a field written from outside through an instance, read inside
+reaches("T11", "Box.tag"). reaches("T11", "Box.show()"). reaches("T11", "Main.run.h").
+-- a field's initializer
+reaches("T12", "Box.mode"). reaches("T12", "Box.mode.m"). reaches("T12", "Main.run.i").
+-- a subclass's constructor handing its argument to super(...), an inherited method reading the field
+reaches("T13", "Crate.Crate.v"). reaches("T13", "Box.Box.val"). reaches("T13", "Box.val"). reaches("T13", "Main.run.k").
+-- a static field written by one method and read by another
+reaches("T14", "Util.keep.y"). reaches("T14", "Util.last"). reaches("T14", "Main.run.l").
+-- a method nothing calls still moves its values
+reaches("T9", "Main.quiet.q"). reaches("T9", "Main.quiet.u"). never("T9", "Main.quiet()"). reaches("T15", "Main.quiet()").
