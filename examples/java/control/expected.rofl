@@ -1,0 +1,60 @@
+-- expected.rofl — WHETHER EACH PROBE OF src/ RUNS, written before the rules of domains/cs/software/code/java/control.rofl
+-- and checked by the JVM running it (Trace.java: `java App X` for X of 0, 1, 2, 6 under JDI, every probe and every method
+-- entered and returned). A probe is a call `Probe.seen("Tag")`; it is judged against the method around it (a lambda's body
+-- against the method that writes the lambda):
+--   always(Tag)   it runs whenever its method runs
+--   maybe(Tag)    it may not: an arm of `if`, `&&`, `?:`, a case of `switch`, a loop's body, a handler, a lambda's body,
+--                 a step after one that may leave
+--   never(Tag)    it never runs: after a call of a method that never returns (`System.exit`, a throw on every way
+--                 out), in a handler nothing can reach, in `if (false)`, in a method nothing runs
+-- and each method by its name `Class.Inner.method` (a constructor by its class's name):
+--   never_returns(Fn)   every way through Fn's body throws or ends the process
+--   reached(Fn)         Fn runs on every run of the program: called from `main`, each call on the way unguarded
+--   unreached(Fn)       nothing runs Fn: private, and its name is read nowhere
+-- The lists of methods are whole: a method of src/ the model says never_returns, reached or unreached and the list
+-- does not name is a wrong answer. Javac itself refuses a statement after a return, a throw or a loop that never
+-- ends, so every `never` here is past what javac sees.
+edb(always). edb(maybe). edb(never). edb(never_returns). edb(reached). edb(unreached).
+-- main: a handler of a call that may throw; one whose call surely throws what it catches; after a call that exits
+always("A1"). maybe("M1"). always("A2"). always("A3"). always("A4"). never("N1").
+-- if/else, &&, ?:, for, for-each, while, a do-while's body runs once, `if (false)`, after them all
+always("A5"). maybe("M2"). maybe("M3"). maybe("M4"). maybe("M5"). maybe("M6"). maybe("M7"). maybe("M8"). maybe("M9").
+always("A6"). never("N2"). always("A7").
+-- a call of a method that always throws, under a guard: the rest of the arm never runs, the step after the if may not
+always("A8"). never("N3"). maybe("M10").
+-- try: a step after a throw that may happen; a multi-catch; finally; a throw its handler surely catches (NumberFormatException
+-- is an IllegalArgumentException); a handler of a body that cannot throw; a call that surely throws, caught, directly
+-- and through another method
+always("A9"). maybe("M11"). maybe("M12"). always("A10"). always("A11"). always("A12"). never("N4"). never("N5"). always("A13").
+always("A14"). always("A15").
+-- try-with-resources: the body, a handler, after; the resource's close runs
+always("A16"). maybe("M13"). always("A17"). always("A27").
+-- switch: fall-through, a case in a block, default, arrows, a switch expression's block, after; after an early return
+maybe("M14"). maybe("M15"). maybe("M16"). maybe("M17"). maybe("M18"). maybe("M19"). maybe("M20"). always("A18"). maybe("M21").
+-- while (true) and for (;;) with a break of their own
+always("A19"). always("A20").
+-- a lambda's body: called under a guard; called by forEach on every run (the model may say maybe: loose)
+maybe("M22"). always("M23"). always("A21").
+-- a labelled break leaves while (true) from a for (;;) inside it
+always("A22").
+-- a handler that does not catch what the call throws (the model may say maybe: loose), after it
+never("N6"). never("N7").
+-- a case falls through into a call that throws and a default that throws
+maybe("M24").
+-- before and after System.exit
+always("A23"). never("N9").
+-- methods nothing calls
+never("N10"). never("N11"). never("N31").
+-- Lib
+always("A30"). never("N30"). always("A31").
+-- Box
+always("A24"). always("A25"). always("A26").
+
+never_returns("Lib.fail"). never_returns("Lib.failIo"). never_returns("Lib.stop"). never_returns("Lib.ioFail").
+never_returns("App.main"). never_returns("App.uncaught"). never_returns("App.alwaysThrows"). never_returns("App.exits").
+reached("App.main"). reached("App.branches"). reached("App.callsFail"). reached("App.tries"). reached("App.resources").
+reached("App.switches"). reached("App.loops"). reached("App.lambdas"). reached("App.labeled"). reached("App.uncaught").
+reached("App.alwaysThrows"). reached("App.exits"). reached("App.Box.Box"). reached("App.Box.run"). reached("App.Box.helper").
+reached("App.Res.Res"). reached("App.Res.use"). reached("App.Res.close"). reached("Lib.fail"). reached("Lib.failIo").
+reached("Lib.stop"). reached("Lib.ioFail"). reached("Lib.publicApi"). reached("Lib.scale").
+unreached("App.neverCalled"). unreached("App.Box.unused"). unreached("Lib.orphan").
