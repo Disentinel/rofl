@@ -20,6 +20,7 @@ run read, so a cascade starts at 0.
   job_run(Job, Run, Name)                   job_time(Job, Start, End)      job_end(Job, Conclusion)
   step_time(Job, Index, Name, Start, End)   step_end(Job, Index, Conclusion)
   run_attempt(Run, N)    job_attempt(Job, N)                 --day: the run's last attempt, and the attempt a job ran in
+  job_no_runner(Job)                                         --day: a job no runner took (it waited, e.g. behind a concurrency group, and was cancelled or skipped); its time is a wait
   pr_landed(Pr, T)       pr_queued(Pr, T)                    --day: a request merged into main, and its last queue label before
 """
 
@@ -91,6 +92,8 @@ def day(full: str, d: str) -> None:
             fact("job_attempt", job, j["run_attempt"])
             fact("job_time", job, rel(j["started_at"]), rel(j["completed_at"]))
             fact("job_end", job, j["conclusion"] or j["status"])
+            if not j.get("runner_name"):
+                fact("job_no_runner", job)
             for s in j.get("steps") or []:
                 fact("step_time", job, s["number"], s["name"], rel(s["started_at"]), rel(s["completed_at"]))
                 fact("step_end", job, s["number"], s["conclusion"] or s["status"])

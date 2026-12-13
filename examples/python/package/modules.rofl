@@ -1,0 +1,3 @@
+pkg_module("demo", "demo/__init__.py").
+pkg_module("demo/store", "demo/store.py").
+pkg_module("demo/net", "demo/net.py").

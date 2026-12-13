@@ -270,6 +270,12 @@ decl_effect[effect](D, E) :- constructs_at[code](D, X), reads[graph](X, T), not 
 -- name may be another function of that name, so it carries no effect
 proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
 effect_of[effect](F, E) :- proven_call[effect](F, G), effect_of[effect](G, E).
+-- a class called runs its constructor, where the language names it (api_ctor_name): what `__init__` does, the call does
+ctor_call[effect](F, M) :- proven_call[effect](F, D), holder[graph](D), file_of[code](D, P), file_lang[effect](P, L),
+                           api_ctor_name(L, N), method_of[graph](D, N, M).
+-- and the constructor is looked up its class and the classes it extends, as a member read of it is (asks_member)
+asks_member[graph](D, N) :- holder[graph](D), file_of[code](D, P), file_lang[effect](P, L), api_ctor_name(L, N).
+effect_of[effect](F, E) :- ctor_call[effect](F, M), effect_of[effect](M, E).
 -- a member of a module of the corpus that the module does not declare is one the program puts there as it runs (Lua's
 -- `fs[name] = fn` over the platform modules luarocks loads): only its own modules below it can, so the call is one of their
 -- functions of that name, and has the effects each of them has
@@ -288,6 +294,7 @@ area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
 open_site[effect](C) :- site[graph](C), not placed[graph](C), not api_said[effect](C), not open_mod_call[effect](C, _).
 effect_open[effect](F) :- caller[graph](F, C), open_site[effect](C).
 effect_open[effect](F) :- proven_call[effect](F, G), effect_open[effect](G).
+effect_open[effect](F) :- ctor_call[effect](F, M), effect_open[effect](M).
 effect_open[effect](F) :- caller[graph](F, C), open_mod_call[effect](C, G), effect_open[effect](G).
 has_effect[effect](F) :- effect_of[effect](F, _).
 effect_free[effect](F) :- symbol[graph](F, K, _), fn_kind[effect](K), not has_effect[effect](F), not effect_open[effect](F).
