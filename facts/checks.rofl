@@ -5264,6 +5264,44 @@ check_file("python_flow", "domains/cs/software/code/python/flow-oracle.rofl").
 check_file("python_flow", "examples/python/flow/expected.rofl").
 check_file("python_flow", "examples/python/flow/facts.rofl").
 check_opt("python_flow", one_engine, rust).
+-- what a Python function does with its inputs (python/summaries.rofl, summary[py]) against examples/python/summaries: what
+-- each function of src/ hands from a parameter to its result, an attribute or an effect's argument, said in expected.rofl
+-- before the rules and seen by Python running it under a tracer; sum_score(H, M, W, N). Rust only, as python_flow
+check_world("python_summaries").
+check_file("python_summaries", "domains/cs/software/code/roles/roles.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/graph.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/effects.rofl").
+check_file("python_summaries", "domains/cs/software/code/graph/effects/python.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/facts/stdlib-surface.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/stdlib-effects.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/flow.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/summaries.rofl").
+check_file("python_summaries", "domains/cs/software/code/python/summaries-oracle.rofl").
+check_file("python_summaries", "examples/python/summaries/expected.rofl").
+check_file("python_summaries", "examples/python/summaries/facts.rofl").
+check_opt("python_summaries", one_engine, rust).
 -- value flow in C# (csharp/flow.rofl, flows[csharp]) against examples/csharp/flow: where each tagged string of src/ goes,
 -- said in expected.rofl before the rules (verify/ runs the same calls under dotnet run); an overload by arity, named and
 -- optional arguments, out and ref, a property setter, : base(..) and : this(..), a lambda run as a delegate. Rust only, as python_flow
