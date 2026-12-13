@@ -756,6 +756,7 @@ of its own and a manifest, `library.rofl`:
 | `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
 | `c` | `domains/cs/software/code/c/` | `graph`: what musl 1.2.6's C library does outside the program, read from its own sources down to the system calls (*C's standard library*, below) |
 | `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
+| `html` | `domains/cs/software/code/html/` | what an HTML page makes the browser do (a request, a navigation, a script run; as it loads, as an element comes into view, on a click), read from the WHATWG HTML standard's own algorithms (*HTML, whose runtime is the browser*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1188,6 +1189,23 @@ kotlin.random `Random(seed)` is XorWowRandom, a seeded generator (api_seed). Che
 `thread { }` and `Uuid.random()` stay open (the Thread and the SecureRandom are held in an object's property the scan does
 not type), and `s.lowercase(Locale.getDefault())` misses the host's locale (@graph reads no call in that argument).
 
+**HTML, whose runtime is the browser**, is the library `@html` (`domains/cs/software/code/html/`): `rofl ask
+'effect_of[html](N, E, W)' @html page.rofl`, where page.rofl is what `ts_tree DIR` wrote of the .html files (ts_tree reads
+HTML and CSS with tree-sitter-html and tree-sitter-css); `element_key[html](N, K)` names the element as `file#id`. E is
+net_request, navigate, run_script (dns and net_connect where a step names them), W is `load` (the page loads or its tree
+changes), `view` (a lazy element comes into view) or `user` (a click: activation behavior). The runtime is the browser,
+and its program is the standard: `scanner/whatwg.py SOURCE` reads whatwg/html's `source` (commit 3ef9c3c, 2026-12-13)
+into `domains/cs/software/code/html/facts/whatwg-surface.rofl`, each `<div algorithm>` a block, the term its first paragraph defines the algorithm's
+name, each link in a step a call, each `data-x="attr-..."` an attribute a step reads, and `html-effects.rofl` walks the
+call graph down to what HTML imports from other standards (Fetch's fetch, ECMAScript's evaluation) and to navigate. A URL
+attribute is one a step parses as a URL; a step guarded by an attribute, an "Otherwise", a value section (`rel=stylesheet`)
+are read from the steps; `loading=lazy` moves load to view, a `#fragment` URL makes no request. Checked by `npm test` as
+`html_oracle` (`examples/html/oracle`: 53 elements of two pages, what Chromium did with each recorded first by
+`scanner/chromium.ts`): 42 right, 11 wrong. WRONG: a value's guard the standard says in prose (`script nomodule`, `type=text/plain`
+still said to run), a button's `formaction` over its form's `action`, `ping` (hyperlink auditing), `embed`, `object` and
+`input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
+web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:
@@ -1398,6 +1416,26 @@ written by `scanners/crates_kb.py` (`top`: crates.io's own downloads of its last
 methods; a function of an `extern` block is `pkg_ffi`, said by the C beneath it; a procedural macro has no member; `work`),
 and `domains/cs/software/code/rust/packages/work.rofl` says what to do next (`blocker` by kind: package, stdlib, untyped,
 other, model, ffi, wall). Checked by `npm test` as `crates_derive` over examples/rust/package.
+
+`packages(packagist, "composer.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for PHP: Composer's
+lock (`packages` and `packages-dev`), a version without its `v` (the directory packagist/symfony/console/8.2.1 is the
+book `packagist.symfony.console.8.2.1`), its rows the ones @php reads (`api_effect(php, Namespace, Class, E)` for
+`new Class`, a namespace as a path, `Monolog/Handler`; a class's public methods under the root `"Namespace.Class"`; a
+global function as PHP's own are, `(f, "")` and `("\\f", "")`). They are written by `scanners/packagist_kb.py` (`top`:
+packagist.org's popular list, 30 days; `osv`; `derive`: the PHP each package's composer.json autoloads, from its dist,
+read by @php with `domains/cs/software/code/php/packages/derive.rofl`, requirements first; `work`), and
+`domains/cs/software/code/php/packages/work.rofl` says what to do next. Checked by `npm test` as `packagist_derive`
+over examples/php/package.
+
+`packages(nuget, "packages.lock.json", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for .NET: NuGet's
+lock, every package each target framework resolves, its id lowercased (the directory nuget/newtonsoft.json/13.0.4 is the
+book `nuget.newtonsoft.json.13.0.4`), its rows the ones @csharp reads (`api_effect(csharp, Type, Method, E)`, the type's
+name as a program writes it; `(Type, "")` its construction). They are written by `scanners/nuget_kb.py` (`top`: nuget.org's
+search by total downloads, less the packages of .NET itself and those with no assembly under lib/; `osv`; `derive`: a
+.nupkg holds IL, so the C# of the project that builds it is fetched from the repository and commit its nuspec names
+(SourceLink), else a tag of the version, read by @csharp with `domains/cs/software/code/csharp/packages/derive.rofl`,
+dependencies first; `work`), and `domains/cs/software/code/csharp/packages/work.rofl` says what to do next. Checked by
+`npm test` as `nuget_derive` over examples/csharp/package.
 
 ## A world that asks for its own input
 
