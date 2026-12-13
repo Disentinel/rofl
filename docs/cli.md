@@ -1348,6 +1348,16 @@ over each package's own code, `domains/cs/software/code/js/packages/derive.rofl`
 `domains/cs/software/code/js/packages/work.rofl` over them says what to derive or which standard-library row to write
 next (`derive_next`, `stdlib_next`, `blocker`).
 
+`packages(pypi, "uv.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for Python: a uv.lock,
+poetry.lock, pylock.toml or a requirements file pinned `name==version`, each project named as PyPI normalizes it (the
+directory pypi/typing-extensions/4.16.0 is the book `pypi.typing-extensions.4.16.0`), its rows the ones @python reads
+(`api_effect(python, Module, Member, E)`, a module as an import names it, `yaml` or `dateutil/parser`; a class's
+methods under the root `"Module.Class"`). They are written by `scanners/pypi_kb.py` (`top`: hugovk/top-pypi-packages'
+30 days; `osv`; `derive`: each project's wheel, its sdist where it has none, read by @python with
+`domains/cs/software/code/python/packages/derive.rofl`, requirements first; `work`), and
+`domains/cs/software/code/python/packages/work.rofl` says what to do next from the reasons kb.rofl counts
+(`pkg_open_at`, `pkg_unplaced_at`, `pkg_via`). Checked by `npm test` as `pypi_derive` over examples/python/package.
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind

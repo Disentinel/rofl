@@ -17,9 +17,9 @@ A step that fails says so on stderr and the others still write; the run then exi
                      over the same files, wall ms; then the median of three `rofl ask` after a comment appended to a file of
                      facts (the first edit starts the live world and is not counted), wall ms, no fact moving. A small
                      world, not the reference: the sources say so
-  m_eval_pass m_eval_cover   the oracle worlds of facts/checks.rofl (python_oracle, rust_oracle) asked `oracle_score(P,U,W,N)`:
-                     pass = the P that pass of the N they name, in percent; cover = the libraries of the stdlib (STDLIB below)
-                     that hold an oracle.rofl, in percent
+  m_eval_pass m_eval_cover   the worlds of facts/checks.rofl that load a library's oracle.rofl, asked `oracle_score(P,U,W,N)`:
+                     pass = the P that pass of the N they name, in percent; cover = the libraries of the stdlib (each
+                     one with an oracle.rofl, and @js) that hold an oracle.rofl, in percent
   m_threads_no_gap   `on_no_gap(B, I)` of domains/econ/mgmt/mgmt.rofl over models/process/mgmt/intents.rofl and the pull
                      requests landed on main as `(#N)` in git log, as the node's scan of Git says them: the bets that run
                      where no gap is left
@@ -141,18 +141,28 @@ def repeat_edit():
     rows.append(('m_repeat_ms', again, 'the second `rofl ask oracle_score` over the 31 files of world python_oracle, kept world, wall ms (a small world, not the reference)'))
     rows.append(('m_edit_overhead_ms', sorted(ms[1:])[1], f'median of 3 `rofl ask` after a comment appended to examples/python/oracle/expected.rofl, wall ms, world python_oracle (the first edit, {ms[0]} ms, starts the live world)'))
 
-STDLIB = ('domains/cs/software/code/js', 'domains/cs/software/code/python', 'domains/cs/software/code/rust/std')   # a language's library of builtins; a new one is a path here
+CODE = os.path.join(root, 'domains/cs/software/code')
+
+def stdlib():
+    """A language's library of builtins is one with an oracle.rofl, and @js, whose builtins came first without one."""
+    have = sorted(os.path.relpath(os.path.dirname(f), CODE) for f in glob.glob(os.path.join(CODE, '**/oracle.rofl'), recursive=True))
+    return sorted(set(have) | {'js'}), have
+
+def oracle_worlds(have):
+    """The checks of facts/checks.rofl that load a library's oracle.rofl."""
+    text = open(os.path.join(root, 'facts/checks.rofl')).read()
+    return sorted({w for l in have for w in re.findall(r'check_file\("(\w+)", "domains/cs/software/code/%s/oracle\.rofl"\)' % re.escape(l), text)})
 
 def evals():
     with tempfile.TemporaryDirectory() as d:
-        got = [(w, ask('oracle_score(P,U,W,N)', *(os.path.join(root, f) for f in check_files(w)), cache=d)) for w in ('python_oracle', 'rust_oracle')]
+        libs, have = stdlib()
+        got = [(w, ask('oracle_score(P,U,W,N)', *(os.path.join(root, f) for f in check_files(w)), cache=d)) for w in oracle_worlds(have)]
     score = {w: [int(x) for x in re.findall(r'[PUWN] = (\d+)', g)] for w, g in got}
     for w, v in score.items():
         if len(v) != 4: raise ValueError(f'oracle_score of {w} gave no P, U, W, N')
     p, n = sum(v[0] for v in score.values()), sum(v[3] for v in score.values())
     rows.append(('m_eval_pass', round(100 * p / n), 'oracle_score of ' + ', '.join(f'{w} {v[0]} pass, {v[1]} unknown, {v[2]} wrong of {v[3]}' for w, v in score.items())))
-    have = [l for l in STDLIB if os.path.exists(os.path.join(root, l, 'oracle.rofl'))]
-    rows.append(('m_eval_cover', round(100 * len(have) / len(STDLIB)), f'{len(have)} of {len(STDLIB)} stdlib libraries hold an oracle.rofl: ' + ', '.join(l.replace('domains/cs/software/code/', '') for l in have)))
+    rows.append(('m_eval_cover', round(100 * len(have) / len(libs)), f'{len(have)} of {len(libs)} stdlib libraries hold an oracle.rofl: ' + ', '.join(have)))
 
 def no_gap():
     log = run('git', '-C', root, 'log', '--format=%cs %s', 'origin/main' if subprocess.run(['git', '-C', root, 'rev-parse', '-q', '--verify', 'origin/main'], capture_output=True).returncode == 0 else 'HEAD')

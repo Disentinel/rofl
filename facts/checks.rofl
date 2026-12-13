@@ -5196,6 +5196,41 @@ check_file("python_oracle", "domains/cs/software/code/python/oracle.rofl").
 check_file("python_oracle", "examples/python/oracle/expected.rofl").
 check_file("python_oracle", "examples/python/oracle/facts.rofl").
 check_opt("python_oracle", one_engine, rust).
+-- a PyPI project's members read by @python (python/packages/derive.rofl, scanners/pypi_kb.py derive) over a fixture:
+-- a class whose `__init__` is inherited, one constructed through a corpus class that connects, `with open(...) as f`
+check_world("pypi_derive").
+check_file("pypi_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/graph.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/effects.rofl").
+check_file("pypi_derive", "domains/cs/software/code/graph/effects/python.rofl").
+check_file("pypi_derive", "domains/cs/software/code/python/facts/stdlib-surface.rofl").
+check_file("pypi_derive", "domains/cs/software/code/python/stdlib-effects.rofl").
+check_file("pypi_derive", "domains/cs/software/code/python/packages/derive.rofl").
+check_file("pypi_derive", "examples/python/package/modules.rofl").
+check_file("pypi_derive", "examples/python/package/facts.rofl").
+check_opt("pypi_derive", one_engine, rust).
 check_world("rust_oracle").
 check_file("rust_oracle", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/rs-roles.rofl").

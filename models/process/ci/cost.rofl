@@ -6,7 +6,7 @@
 
 edb(ci_on). edb(ci_concurrency). edb(ci_advisory). edb(ci_job). edb(ci_job_name).
 edb(run). edb(run_time). edb(run_head). edb(job_run). edb(job_time). edb(step_time).
-edb(run_end). edb(job_end). edb(step_end). edb(run_attempt). edb(job_attempt). edb(pr_landed). edb(pr_queued).
+edb(run_end). edb(job_end). edb(step_end). edb(run_attempt). edb(job_attempt). edb(pr_landed). edb(pr_queued). edb(job_no_runner).
 edb(world_ms). edb(world_in_tree). edb(world_facts). edb(world_rust_only). edb(break_reads). edb(break_kind). edb(proof_test). edb(control_ms). edb(break_ms). edb(break_capped).
 
 -- ROFL_JOBS of the node and breaks jobs (.github/workflows/ci.yml)
@@ -28,8 +28,11 @@ gate_end(R, E) :- job_run(J, R, _), job_time(J, _, E), not advisory_job(J).
 run_secs(R, D) :- run_time(R, S, E), E >= 0, D is E - S.
 gate_secs(R, D) :- gate_end(R, E), run_time(R, S, _), D is E - S.
 held_open(R, D) :- run_secs(R, W), gate_secs(R, G), D is W - G, D > 0.
--- a job that never started has Start -1 (scanners/gh_runs.py), which read as a second more than its end
-job_secs(J, N, D) :- job_run(J, _, N), job_time(J, S, E), S >= 0, E >= S, D is E - S.
+-- a job that never started has Start -1 (scanners/gh_runs.py), which read as a second more than its end; a job no runner
+-- took (pending behind the train's concurrency group, then replaced by a newer run) waited and held no machine
+job_secs(J, N, D) :- job_run(J, _, N), job_time(J, S, E), S >= 0, E >= S, not job_no_runner(J), D is E - S.
+waited_secs(J, D) :- job_no_runner(J), job_time(J, S, E), S >= 0, E >= S, D is E - S.
+waited_total(T) :- T is sum(D ; J : waited_secs(J, D)).
 lattice slowest_job(R, max D).
 slowest_job(R, D) :- job_run(J, R, _), job_secs(J, _, D).
 slowest(R, N, D) :- slowest_job(R, D), job_run(J, R, N), job_secs(J, N, D).
@@ -58,6 +61,22 @@ waste_secs(R, D) :- waste_of(_, R, D).
 waste_total(T) :- T is sum(D ; R : waste_secs(R, D)).
 waste_by(K, T) :- T is sum(D ; R : waste_of(K, R, D)).
 waste_count(K, N) :- N is count(R : waste(R, K)).
+-- where it is lost: by kind, workflow, event and branch (main, or a request's branch)
+waste_place(K, W, E, B) :- waste(R, K), run(R, _, W, E), run_head(R, _, B0), branch_kind(B0, B).
+branch_kind("main", main).
+branch_kind(B, branch) :- run_head(_, _, B), B != "main".
+waste_in(K, W, E, B, T) :- waste_place(K, W, E, B), T is sum(D ; R : waste_of(K, R, D), run(R, _, W, E), run_head(R, _, B0), branch_kind(B0, B)).
+
+-- THE FORECAST of t_ci_waste (models/process/mgmt/intents.rofl). CI on main is dispatched by each landing of the train
+-- (scripts/merge_train.ts land); its concurrency cancelled the run before when the next landing came, after most of
+-- its 30 minutes: the whole run thrown away. Queued instead (cancel-in-progress only off main), the run before ends
+-- and only a run still pending, which holds no runner, is replaced. What is forecast to go: those cancelled minutes;
+-- what it adds: the rest of each such run, the jobs it had not ended (at most the slowest job, vsix then release-dry).
+main_cut(R, D) :- waste(R, cancelled), run(R, _, "rofl/ci", _), run_head(R, _, "main"), runner_secs(R, D).
+main_cut_total(T) :- T is sum(D ; R : main_cut(R, D)).
+main_cut_count(N) :- N is count(R : main_cut(R, _)).
+cut_job_left(J) :- main_cut(R, _), job_run(J, R, _), job_end(J, "cancelled").
+forecast_cut_min(M) :- main_cut_total(T), M is T / 60.
 
 -- RED THAT SAYS NOTHING (m_ci_red_noise): a red run with no failed job, so no fault of the change it ran
 red(R) :- run_end(R, "failure").  red(R) :- run_end(R, "startup_failure").  red(R) :- run_end(R, "timed_out").

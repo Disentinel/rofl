@@ -143,6 +143,9 @@ runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 
 -- ======================================================================= BETS started 2026-12-12 (the steering thread)
 bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
+-- the second ecosystem of m_pkg_kb: PyPI's 100 most downloaded projects, the npm design (owner, 2026-12-12) over @python
+bet(t_pkg_kb_pypi, "PyPI top 100: effects derived by @python from each project's own wheel + OSV, books per project and version in Disentinel/rofl-packages, packages(pypi, LOCK, NODE)").  aims_at(t_pkg_kb_pypi, stdlib).  forecast(t_pkg_kb_pypi, m_pkg_kb, up).
+runs(pr_442, t_pkg_kb_pypi).
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
 bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
@@ -188,6 +191,10 @@ learned(k_a_guard_on_an_effect_is_read_from_the_code_beneath, t_lang_6).
 -- the seventh: C++, #8 of GitHub Octoverse 2025 (Shell, #7, has no standard library of its own), GCC 16.2's libstdc++
 bet(t_lang_7, "the seventh language of the stdlib: @cpp, GCC 16.2's libstdc++ read from its own sources by ROFL rules, effects derived through its call graph down to the C library, an oracle of 50 functions").  aims_at(t_lang_7, stdlib).  forecast(t_lang_7, m_lang_ready, up).
 runs(pr_444, t_lang_7).
+-- #444 (a56e3b1b): @cpp is the seventh language: libstdc++ from GCC 16.2's sources, effects derived through its
+-- call graph down to the C library (cout over stdout, random_device through a function pointer field), oracle 45/1/4 of 50
+result(t_lang_7, m_lang_ready, 6, 7).
+learned(k_an_effect_can_travel_through_a_stored_function_pointer, t_lang_7).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -217,6 +224,7 @@ observed(m_lang_ready, 10, 20261213, "@js, @python, @rust_std, @java, @csharp, @
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
+observed(m_pkg_kb, 200, 20261213, "npm top 100 and PyPI top 100 (30 days to 2026-12-01): PyPI's effects derived by @python from each project's wheel, OSV read (813 advisories, none on a latest version); 78 347 of 207 434 members closed").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
@@ -332,3 +340,13 @@ improve(m_pr_to_main_min, down, 1).
 -- conflicted with main and so ran no job (two workflows each), 2 red from cancelled jobs, none failed
 measure(m_ci_red_noise, maintenance, "red CI runs a day with no failed job: never started (startup_failure), failed before any job ran, or red from cancelled jobs alone (models/process/ci/cost.rofl)").
 improve(m_ci_red_noise, down, 1).
+
+-- t_ci_waste (2026-12-13), forecast by models/process/ci/cost.rofl over `scanners/gh_runs.py --day 2026-12-12` (observed
+-- 882; cancelled 742, train_landed_nothing 84, attempt 25). (1) The measure counted 161 min that held no runner: the
+-- train waiting behind its concurrency group, replaced by a newer run (job_no_runner; waited_total 9671 s); counted
+-- right, the day is 721, cancelled 612. (2) The cause: each landing dispatches ci.yml on main and the next landing
+-- cancelled it after most of its 30 min, 5 runs of 16 (main_cut_total 29119 s, 485 min). Queued on main instead, the
+-- run ends (about 5 min more each: vsix, release-dry) and only a waiting run gives way. Forecast: 882 -> about 236; what
+-- is left is a request's branch pushed again (124), a train pass that landed nothing (84), run again (25).
+bet(t_ci_waste, "CI on main queued, not cancelled by the next landing; a job no runner took is a wait, not runner time").  aims_at(t_ci_waste, maintenance).  forecast(t_ci_waste, m_ci_waste_min, down).
+runs(pr_447, t_ci_waste).
