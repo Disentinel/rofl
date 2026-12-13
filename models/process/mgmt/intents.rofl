@@ -296,7 +296,7 @@ bet(t_cell_vflow_py, "value flow in Python: assignment and tuples, arguments int
 -- call contexts; Django 1 000 files 14.2 s / 2.57 GB, 328k flows); summaries in Python is the next cell it opens
 result(t_cell_vflow_py, m_analysis_cells, 88, 89).
 learned(k_value_flow_rides_the_generic_roles, t_cell_vflow_py).
-bet(t_cell_vflow_java, "value flow in Java: assignment, arguments into the overload of the call's arity, varargs, results, constructors and super(..), fields through this, an instance, the class or a bare name, lambdas run by their interface (java/flow.rofl, world java_flow)").  aims_at(t_cell_vflow_java, stdlib).  forecast(t_cell_vflow_java, m_analysis_cells, up).
+bet(t_cell_vflow_java, "value flow in Java: assignment, arguments into the overload of the call's arity, varargs, results, constructors and super(..), fields through this, an instance, the class or a bare name, lambdas run by their interface (java/flow.rofl, world java_flow)").  aims_at(t_cell_vflow_java, stdlib).  forecast(t_cell_vflow_java, m_analysis_cells, up).  runs(pr_469, t_cell_vflow_java).
 -- value flow in Java, flows[java] over @graph's roles (world java_flow 47/47, 0 wrong, 8 extra; Guava + commons-io +
 -- commons-lang3, 1 140 files: 40.7 s / 5.9 GB with it, 38.1 s / 5.6 GB without, fast build, 202k flows)
 result(t_cell_vflow_java, m_analysis_cells, 91, 92).
