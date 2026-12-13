@@ -136,6 +136,7 @@ bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_a
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
 bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
+runs(pr_435, t_front_end_out).
 bet(t_lang_2, "the second language of the stdlib: @python, CPython 3.14's modules and builtins from typeshed's stubs, an oracle of 21 functions").  aims_at(t_lang_2, stdlib).  forecast(t_lang_2, m_lang_ready, up).
 runs(pr_420, t_lang_2).
 -- owner, 2026-12-12 19:51: «почему не rust? его хотя бы догфудить можно» — the third language is the one ROFL is written in
