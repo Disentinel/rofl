@@ -12,8 +12,9 @@ default: main
 > says. So every member the declaration files name is `api_none`, and the typed part is only what is not:
 >   effects/typescript.rofl   Math.random, Date.now, Atomics.wait and waitAsync (api_effect)
 >   here                      Date called with no argument reads the clock; Intl and toLocale* read the host's
->                             locale; eval, Function, WeakRef and FinalizationRegistry are left unsaid (code from a
->                             string, the collector's timing)
+>                             locale, and what Date computes in local time reads the host's time zone; eval,
+>                             Function, WeakRef and FinalizationRegistry are left unsaid (code from a string, the
+>                             collector's timing)
 > A callback a member is given (`arr.forEach(f)`) is a function of the program and says its own effects.
 
 > 1. A static (`Math.max`, `Object.keys`, `Intl.NumberFormat`), a global function (`parseInt`), the global called or
@@ -91,6 +92,28 @@ Reads:
 
 <a id="api_effect"></a>`api_effect`(`javascript`, R, K, `os_info`) if [`es_reads_locale`](#es_reads_locale)(R, K).
 
+Declared as facts:
+
+- <a id="es_unsaid"></a>`es_unsaid` — rows in this file
+
+> the host's time zone is the host's as its locale is (owner, 2026-12-12): the members ECMA-262 computes through
+> LocalTime(t) or UTC(t), a text parsed (one with no offset is read in the zone), and a Date given the fields of a
+> local time (two arguments or more). Seconds and milliseconds are left out: an offset in use is whole minutes.
+
+`es_local_time` includes "getDate", "getDay", "getFullYear", "getHours", "getMinutes", "getMonth", "getTimezoneOffset", "setDate", "setFullYear", "setHours", "setMinutes", "setMonth", "toDateString", "toString", "toTimeString".
+
+`api_effect`(`javascript`, "Date", K, `os_info`) if [`es_local_time`](#es_local_time)(K) and [`lib_instance_member`](#lib_instance_member)("Date", K).
+
+`api_effect` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 |
+|---|---|---|---|
+| `javascript` | "Date" | "parse" | `os_info` |
+
+`es_date_fields` includes 2, 3, 4, 5, 6, 7.
+
+`api_argc`(`javascript`, "Date", "", N, `os_info`) if [`es_date_fields`](#es_date_fields)(N).
+
 <a id="es_said"></a>`es_said`(R, K) either:
 
 1. if [`api_effect`](#api_effect)(`javascript`, R, K, something);
@@ -103,7 +126,8 @@ Reads:
 
 Declared as facts:
 
-- <a id="es_unsaid"></a>`es_unsaid` — rows in this file
+- <a id="es_local_time"></a>`es_local_time` — rows in this file
+- <a id="es_date_fields"></a>`es_date_fields` — rows in this file
 
 > a call whose effect is decided by how many arguments it is given (`Date()` against `Date(t)`, `process.umask()`)
 

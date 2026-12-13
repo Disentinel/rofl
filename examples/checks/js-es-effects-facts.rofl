@@ -1059,232 +1059,441 @@ child[ast_oxc](n33bcb1a4d3f22083_v6sg6mku4tc04, declaration, 0, n33bcb1a4d3f2208
 child[ast_oxc](n33bcb1a4d3f22083_root, body, 13, n33bcb1a4d3f22083_v6sg6mku4tc04).
 node[ast_oxc](n33bcb1a4d3f22083_sivf3oeflvthe, export_declaration, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_sivf3oeflvthe, 16).
-node[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, function, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, 16).
-node[ast_oxc](n33bcb1a4d3f22083_ftpi7n5vvi8bb, binding_identifier, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_ftpi7n5vvi8bb, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_ftpi7n5vvi8bb, name, "locale").
-child[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, id, 0, n33bcb1a4d3f22083_ftpi7n5vvi8bb).
-node[ast_oxc](n33bcb1a4d3f22083_peg51slboogj9, formal_parameters, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_peg51slboogj9, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_peg51slboogj9, kind, "FormalParameter").
-node[ast_oxc](n33bcb1a4d3f22083_h6g49mlkeatsb, formal_parameter, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_h6g49mlkeatsb, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_h6g49mlkeatsb, optional, false).
-attr[ast_oxc](n33bcb1a4d3f22083_h6g49mlkeatsb, readonly, false).
-node[ast_oxc](n33bcb1a4d3f22083_lpf8du66kej, binding_identifier, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_lpf8du66kej, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_lpf8du66kej, name, "n").
-child[ast_oxc](n33bcb1a4d3f22083_h6g49mlkeatsb, pattern, 0, n33bcb1a4d3f22083_lpf8du66kej).
-child[ast_oxc](n33bcb1a4d3f22083_peg51slboogj9, items, 0, n33bcb1a4d3f22083_h6g49mlkeatsb).
-child[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, params, 0, n33bcb1a4d3f22083_peg51slboogj9).
-node[ast_oxc](n33bcb1a4d3f22083_h8fijc6ddlfs7, function_body, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_h8fijc6ddlfs7, 16).
-node[ast_oxc](n33bcb1a4d3f22083_54iq1agcms0lc, return_statement, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_54iq1agcms0lc, 16).
-node[ast_oxc](n33bcb1a4d3f22083_libllr6h6i1i8, binary_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_libllr6h6i1i8, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_libllr6h6i1i8, operator, "Addition").
-node[ast_oxc](n33bcb1a4d3f22083_t8n4jil9glcqf, binary_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_t8n4jil9glcqf, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_t8n4jil9glcqf, operator, "Addition").
-node[ast_oxc](n33bcb1a4d3f22083_ri9updaahq2vb, call_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_ri9updaahq2vb, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_ri9updaahq2vb, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_pttj0rpjsgs2e, static_member_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_pttj0rpjsgs2e, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_pttj0rpjsgs2e, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_6hc6mu5an5qic, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_6hc6mu5an5qic, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_6hc6mu5an5qic, name, "n").
-child[ast_oxc](n33bcb1a4d3f22083_pttj0rpjsgs2e, object, 0, n33bcb1a4d3f22083_6hc6mu5an5qic).
-node[ast_oxc](n33bcb1a4d3f22083_q05a908fu94tb, identifier_name, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_q05a908fu94tb, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_q05a908fu94tb, name, "toFixed").
-child[ast_oxc](n33bcb1a4d3f22083_pttj0rpjsgs2e, property, 0, n33bcb1a4d3f22083_q05a908fu94tb).
-child[ast_oxc](n33bcb1a4d3f22083_ri9updaahq2vb, callee, 0, n33bcb1a4d3f22083_pttj0rpjsgs2e).
-node[ast_oxc](n33bcb1a4d3f22083_f12karpn7tcga, numeric_literal, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_f12karpn7tcga, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_f12karpn7tcga, value, 2).
-child[ast_oxc](n33bcb1a4d3f22083_ri9updaahq2vb, arguments, 0, n33bcb1a4d3f22083_f12karpn7tcga).
-child[ast_oxc](n33bcb1a4d3f22083_t8n4jil9glcqf, left, 0, n33bcb1a4d3f22083_ri9updaahq2vb).
-node[ast_oxc](n33bcb1a4d3f22083_9gmbula7vopoc, call_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_9gmbula7vopoc, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_9gmbula7vopoc, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_fdhue4nd8o7s3, static_member_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_fdhue4nd8o7s3, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_fdhue4nd8o7s3, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_pqpehq305msv7, new_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_pqpehq305msv7, 16).
-node[ast_oxc](n33bcb1a4d3f22083_tlp2hurrpgh01, static_member_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_tlp2hurrpgh01, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_tlp2hurrpgh01, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_ljklopm058fsc, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_ljklopm058fsc, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_ljklopm058fsc, name, "Intl").
-child[ast_oxc](n33bcb1a4d3f22083_tlp2hurrpgh01, object, 0, n33bcb1a4d3f22083_ljklopm058fsc).
-node[ast_oxc](n33bcb1a4d3f22083_uemj9d8245973, identifier_name, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_uemj9d8245973, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_uemj9d8245973, name, "NumberFormat").
-child[ast_oxc](n33bcb1a4d3f22083_tlp2hurrpgh01, property, 0, n33bcb1a4d3f22083_uemj9d8245973).
-child[ast_oxc](n33bcb1a4d3f22083_pqpehq305msv7, callee, 0, n33bcb1a4d3f22083_tlp2hurrpgh01).
-child[ast_oxc](n33bcb1a4d3f22083_fdhue4nd8o7s3, object, 0, n33bcb1a4d3f22083_pqpehq305msv7).
-node[ast_oxc](n33bcb1a4d3f22083_8kuhv2pufu1r6, identifier_name, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_8kuhv2pufu1r6, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_8kuhv2pufu1r6, name, "format").
-child[ast_oxc](n33bcb1a4d3f22083_fdhue4nd8o7s3, property, 0, n33bcb1a4d3f22083_8kuhv2pufu1r6).
-child[ast_oxc](n33bcb1a4d3f22083_9gmbula7vopoc, callee, 0, n33bcb1a4d3f22083_fdhue4nd8o7s3).
-node[ast_oxc](n33bcb1a4d3f22083_mgkohlr1uknl8, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_mgkohlr1uknl8, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_mgkohlr1uknl8, name, "n").
-child[ast_oxc](n33bcb1a4d3f22083_9gmbula7vopoc, arguments, 0, n33bcb1a4d3f22083_mgkohlr1uknl8).
-child[ast_oxc](n33bcb1a4d3f22083_t8n4jil9glcqf, right, 0, n33bcb1a4d3f22083_9gmbula7vopoc).
-child[ast_oxc](n33bcb1a4d3f22083_libllr6h6i1i8, left, 0, n33bcb1a4d3f22083_t8n4jil9glcqf).
-node[ast_oxc](n33bcb1a4d3f22083_5vk5qkcegbr44, call_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_5vk5qkcegbr44, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_5vk5qkcegbr44, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_ap4esvng4s7b8, static_member_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_ap4esvng4s7b8, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_ap4esvng4s7b8, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_3nap6e19oqale, array_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_3nap6e19oqale, 16).
-node[ast_oxc](n33bcb1a4d3f22083_v08qd202un7p7, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_v08qd202un7p7, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_v08qd202un7p7, name, "n").
-child[ast_oxc](n33bcb1a4d3f22083_3nap6e19oqale, elements, 0, n33bcb1a4d3f22083_v08qd202un7p7).
-child[ast_oxc](n33bcb1a4d3f22083_ap4esvng4s7b8, object, 0, n33bcb1a4d3f22083_3nap6e19oqale).
-node[ast_oxc](n33bcb1a4d3f22083_g26dmliohjel9, identifier_name, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_g26dmliohjel9, 16).
-attr[ast_oxc](n33bcb1a4d3f22083_g26dmliohjel9, name, "toLocaleString").
-child[ast_oxc](n33bcb1a4d3f22083_ap4esvng4s7b8, property, 0, n33bcb1a4d3f22083_g26dmliohjel9).
-child[ast_oxc](n33bcb1a4d3f22083_5vk5qkcegbr44, callee, 0, n33bcb1a4d3f22083_ap4esvng4s7b8).
-child[ast_oxc](n33bcb1a4d3f22083_libllr6h6i1i8, right, 0, n33bcb1a4d3f22083_5vk5qkcegbr44).
-child[ast_oxc](n33bcb1a4d3f22083_54iq1agcms0lc, argument, 0, n33bcb1a4d3f22083_libllr6h6i1i8).
-child[ast_oxc](n33bcb1a4d3f22083_h8fijc6ddlfs7, statements, 0, n33bcb1a4d3f22083_54iq1agcms0lc).
-child[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, body, 0, n33bcb1a4d3f22083_h8fijc6ddlfs7).
-attr[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, type, "FunctionDeclaration").
-attr[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, generator, false).
-attr[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, async, false).
-attr[ast_oxc](n33bcb1a4d3f22083_foj0j1entlp19, declare, false).
-child[ast_oxc](n33bcb1a4d3f22083_sivf3oeflvthe, declaration, 0, n33bcb1a4d3f22083_foj0j1entlp19).
+node[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, function, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, 16).
+node[ast_oxc](n33bcb1a4d3f22083_095veg8bnssm9, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_095veg8bnssm9, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_095veg8bnssm9, name, "dateZone").
+child[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, id, 0, n33bcb1a4d3f22083_095veg8bnssm9).
+node[ast_oxc](n33bcb1a4d3f22083_gc3hpqk63mno4, formal_parameters, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_gc3hpqk63mno4, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_gc3hpqk63mno4, kind, "FormalParameter").
+node[ast_oxc](n33bcb1a4d3f22083_vtmtutjk2o087, formal_parameter, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_vtmtutjk2o087, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_vtmtutjk2o087, optional, false).
+attr[ast_oxc](n33bcb1a4d3f22083_vtmtutjk2o087, readonly, false).
+node[ast_oxc](n33bcb1a4d3f22083_8eap2v9so6jqa, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_8eap2v9so6jqa, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_8eap2v9so6jqa, name, "t").
+child[ast_oxc](n33bcb1a4d3f22083_vtmtutjk2o087, pattern, 0, n33bcb1a4d3f22083_8eap2v9so6jqa).
+child[ast_oxc](n33bcb1a4d3f22083_gc3hpqk63mno4, items, 0, n33bcb1a4d3f22083_vtmtutjk2o087).
+child[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, params, 0, n33bcb1a4d3f22083_gc3hpqk63mno4).
+node[ast_oxc](n33bcb1a4d3f22083_v40cch03u5cde, function_body, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_v40cch03u5cde, 16).
+node[ast_oxc](n33bcb1a4d3f22083_lkv7123u672p3, return_statement, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_lkv7123u672p3, 16).
+node[ast_oxc](n33bcb1a4d3f22083_i960h2ifn059b, binary_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_i960h2ifn059b, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_i960h2ifn059b, operator, "Addition").
+node[ast_oxc](n33bcb1a4d3f22083_pphb9p3573f6a, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_pphb9p3573f6a, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_pphb9p3573f6a, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_7u9hug7btiu8e, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_7u9hug7btiu8e, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_7u9hug7btiu8e, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_fvkqbkacvedo9, new_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_fvkqbkacvedo9, 16).
+node[ast_oxc](n33bcb1a4d3f22083_c1uvquvrj59r3, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_c1uvquvrj59r3, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_c1uvquvrj59r3, name, "Date").
+child[ast_oxc](n33bcb1a4d3f22083_fvkqbkacvedo9, callee, 0, n33bcb1a4d3f22083_c1uvquvrj59r3).
+node[ast_oxc](n33bcb1a4d3f22083_9stnci3gm3u01, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_9stnci3gm3u01, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_9stnci3gm3u01, name, "t").
+child[ast_oxc](n33bcb1a4d3f22083_fvkqbkacvedo9, arguments, 0, n33bcb1a4d3f22083_9stnci3gm3u01).
+child[ast_oxc](n33bcb1a4d3f22083_7u9hug7btiu8e, object, 0, n33bcb1a4d3f22083_fvkqbkacvedo9).
+node[ast_oxc](n33bcb1a4d3f22083_619gflacdnbhb, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_619gflacdnbhb, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_619gflacdnbhb, name, "getHours").
+child[ast_oxc](n33bcb1a4d3f22083_7u9hug7btiu8e, property, 0, n33bcb1a4d3f22083_619gflacdnbhb).
+child[ast_oxc](n33bcb1a4d3f22083_pphb9p3573f6a, callee, 0, n33bcb1a4d3f22083_7u9hug7btiu8e).
+child[ast_oxc](n33bcb1a4d3f22083_i960h2ifn059b, left, 0, n33bcb1a4d3f22083_pphb9p3573f6a).
+node[ast_oxc](n33bcb1a4d3f22083_80odoi0sa60q6, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_80odoi0sa60q6, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_80odoi0sa60q6, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_717f45elgi225, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_717f45elgi225, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_717f45elgi225, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_bvdhnlqeelnba, new_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_bvdhnlqeelnba, 16).
+node[ast_oxc](n33bcb1a4d3f22083_uihcg2fjrqpl4, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_uihcg2fjrqpl4, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_uihcg2fjrqpl4, name, "Date").
+child[ast_oxc](n33bcb1a4d3f22083_bvdhnlqeelnba, callee, 0, n33bcb1a4d3f22083_uihcg2fjrqpl4).
+node[ast_oxc](n33bcb1a4d3f22083_5eog70rihgq22, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_5eog70rihgq22, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_5eog70rihgq22, name, "t").
+child[ast_oxc](n33bcb1a4d3f22083_bvdhnlqeelnba, arguments, 0, n33bcb1a4d3f22083_5eog70rihgq22).
+child[ast_oxc](n33bcb1a4d3f22083_717f45elgi225, object, 0, n33bcb1a4d3f22083_bvdhnlqeelnba).
+node[ast_oxc](n33bcb1a4d3f22083_05k9f8s9mgmjf, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_05k9f8s9mgmjf, 16).
+attr[ast_oxc](n33bcb1a4d3f22083_05k9f8s9mgmjf, name, "getTimezoneOffset").
+child[ast_oxc](n33bcb1a4d3f22083_717f45elgi225, property, 0, n33bcb1a4d3f22083_05k9f8s9mgmjf).
+child[ast_oxc](n33bcb1a4d3f22083_80odoi0sa60q6, callee, 0, n33bcb1a4d3f22083_717f45elgi225).
+child[ast_oxc](n33bcb1a4d3f22083_i960h2ifn059b, right, 0, n33bcb1a4d3f22083_80odoi0sa60q6).
+child[ast_oxc](n33bcb1a4d3f22083_lkv7123u672p3, argument, 0, n33bcb1a4d3f22083_i960h2ifn059b).
+child[ast_oxc](n33bcb1a4d3f22083_v40cch03u5cde, statements, 0, n33bcb1a4d3f22083_lkv7123u672p3).
+child[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, body, 0, n33bcb1a4d3f22083_v40cch03u5cde).
+attr[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, type, "FunctionDeclaration").
+attr[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, generator, false).
+attr[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, async, false).
+attr[ast_oxc](n33bcb1a4d3f22083_vtv54o76rp7u, declare, false).
+child[ast_oxc](n33bcb1a4d3f22083_sivf3oeflvthe, declaration, 0, n33bcb1a4d3f22083_vtv54o76rp7u).
 child[ast_oxc](n33bcb1a4d3f22083_root, body, 14, n33bcb1a4d3f22083_sivf3oeflvthe).
 node[ast_oxc](n33bcb1a4d3f22083_rso2ajrrihd3b, export_declaration, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_rso2ajrrihd3b, 17).
-node[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, function, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, 17).
-node[ast_oxc](n33bcb1a4d3f22083_m4r0ijmp549be, binding_identifier, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_m4r0ijmp549be, 17).
-attr[ast_oxc](n33bcb1a4d3f22083_m4r0ijmp549be, name, "evaluated").
-child[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, id, 0, n33bcb1a4d3f22083_m4r0ijmp549be).
-node[ast_oxc](n33bcb1a4d3f22083_2adjol2d17hk7, formal_parameters, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_2adjol2d17hk7, 17).
-attr[ast_oxc](n33bcb1a4d3f22083_2adjol2d17hk7, kind, "FormalParameter").
-node[ast_oxc](n33bcb1a4d3f22083_0ku9imm13l9i, formal_parameter, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_0ku9imm13l9i, 17).
-attr[ast_oxc](n33bcb1a4d3f22083_0ku9imm13l9i, optional, false).
-attr[ast_oxc](n33bcb1a4d3f22083_0ku9imm13l9i, readonly, false).
-node[ast_oxc](n33bcb1a4d3f22083_7248r33u4tc39, binding_identifier, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_7248r33u4tc39, 17).
-attr[ast_oxc](n33bcb1a4d3f22083_7248r33u4tc39, name, "src").
-child[ast_oxc](n33bcb1a4d3f22083_0ku9imm13l9i, pattern, 0, n33bcb1a4d3f22083_7248r33u4tc39).
-child[ast_oxc](n33bcb1a4d3f22083_2adjol2d17hk7, items, 0, n33bcb1a4d3f22083_0ku9imm13l9i).
-child[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, params, 0, n33bcb1a4d3f22083_2adjol2d17hk7).
-node[ast_oxc](n33bcb1a4d3f22083_t2ejepsatp9oe, function_body, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_t2ejepsatp9oe, 17).
-node[ast_oxc](n33bcb1a4d3f22083_uvnemfsgq50j9, return_statement, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_uvnemfsgq50j9, 17).
-node[ast_oxc](n33bcb1a4d3f22083_lvlg6cb3eb5v5, call_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_lvlg6cb3eb5v5, 17).
-attr[ast_oxc](n33bcb1a4d3f22083_lvlg6cb3eb5v5, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_p3j91oa5d3meb, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_p3j91oa5d3meb, 17).
-attr[ast_oxc](n33bcb1a4d3f22083_p3j91oa5d3meb, name, "eval").
-child[ast_oxc](n33bcb1a4d3f22083_lvlg6cb3eb5v5, callee, 0, n33bcb1a4d3f22083_p3j91oa5d3meb).
-node[ast_oxc](n33bcb1a4d3f22083_r73cl124sivk6, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_r73cl124sivk6, 17).
-attr[ast_oxc](n33bcb1a4d3f22083_r73cl124sivk6, name, "src").
-child[ast_oxc](n33bcb1a4d3f22083_lvlg6cb3eb5v5, arguments, 0, n33bcb1a4d3f22083_r73cl124sivk6).
-child[ast_oxc](n33bcb1a4d3f22083_uvnemfsgq50j9, argument, 0, n33bcb1a4d3f22083_lvlg6cb3eb5v5).
-child[ast_oxc](n33bcb1a4d3f22083_t2ejepsatp9oe, statements, 0, n33bcb1a4d3f22083_uvnemfsgq50j9).
-child[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, body, 0, n33bcb1a4d3f22083_t2ejepsatp9oe).
-attr[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, type, "FunctionDeclaration").
-attr[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, generator, false).
-attr[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, async, false).
-attr[ast_oxc](n33bcb1a4d3f22083_05vblb5s7busa, declare, false).
-child[ast_oxc](n33bcb1a4d3f22083_rso2ajrrihd3b, declaration, 0, n33bcb1a4d3f22083_05vblb5s7busa).
+node[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, function, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, 17).
+node[ast_oxc](n33bcb1a4d3f22083_9v908r9jgkch2, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_9v908r9jgkch2, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_9v908r9jgkch2, name, "dateParse").
+child[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, id, 0, n33bcb1a4d3f22083_9v908r9jgkch2).
+node[ast_oxc](n33bcb1a4d3f22083_08tp2309366le, formal_parameters, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_08tp2309366le, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_08tp2309366le, kind, "FormalParameter").
+node[ast_oxc](n33bcb1a4d3f22083_uu1bfuok2ev18, formal_parameter, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_uu1bfuok2ev18, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_uu1bfuok2ev18, optional, false).
+attr[ast_oxc](n33bcb1a4d3f22083_uu1bfuok2ev18, readonly, false).
+node[ast_oxc](n33bcb1a4d3f22083_rud1gljtptc86, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_rud1gljtptc86, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_rud1gljtptc86, name, "s").
+child[ast_oxc](n33bcb1a4d3f22083_uu1bfuok2ev18, pattern, 0, n33bcb1a4d3f22083_rud1gljtptc86).
+child[ast_oxc](n33bcb1a4d3f22083_08tp2309366le, items, 0, n33bcb1a4d3f22083_uu1bfuok2ev18).
+child[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, params, 0, n33bcb1a4d3f22083_08tp2309366le).
+node[ast_oxc](n33bcb1a4d3f22083_6u99alhfqri4e, function_body, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_6u99alhfqri4e, 17).
+node[ast_oxc](n33bcb1a4d3f22083_kuh1226mskko3, return_statement, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_kuh1226mskko3, 17).
+node[ast_oxc](n33bcb1a4d3f22083_gqidd83n8kbv6, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_gqidd83n8kbv6, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_gqidd83n8kbv6, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_3q3gk1bcroe2c, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_3q3gk1bcroe2c, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_3q3gk1bcroe2c, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_ekngoqm63vopc, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_ekngoqm63vopc, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_ekngoqm63vopc, name, "Date").
+child[ast_oxc](n33bcb1a4d3f22083_3q3gk1bcroe2c, object, 0, n33bcb1a4d3f22083_ekngoqm63vopc).
+node[ast_oxc](n33bcb1a4d3f22083_2hn5f79l7sj52, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_2hn5f79l7sj52, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_2hn5f79l7sj52, name, "parse").
+child[ast_oxc](n33bcb1a4d3f22083_3q3gk1bcroe2c, property, 0, n33bcb1a4d3f22083_2hn5f79l7sj52).
+child[ast_oxc](n33bcb1a4d3f22083_gqidd83n8kbv6, callee, 0, n33bcb1a4d3f22083_3q3gk1bcroe2c).
+node[ast_oxc](n33bcb1a4d3f22083_mob45g5trvnce, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_mob45g5trvnce, 17).
+attr[ast_oxc](n33bcb1a4d3f22083_mob45g5trvnce, name, "s").
+child[ast_oxc](n33bcb1a4d3f22083_gqidd83n8kbv6, arguments, 0, n33bcb1a4d3f22083_mob45g5trvnce).
+child[ast_oxc](n33bcb1a4d3f22083_kuh1226mskko3, argument, 0, n33bcb1a4d3f22083_gqidd83n8kbv6).
+child[ast_oxc](n33bcb1a4d3f22083_6u99alhfqri4e, statements, 0, n33bcb1a4d3f22083_kuh1226mskko3).
+child[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, body, 0, n33bcb1a4d3f22083_6u99alhfqri4e).
+attr[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, type, "FunctionDeclaration").
+attr[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, generator, false).
+attr[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, async, false).
+attr[ast_oxc](n33bcb1a4d3f22083_hra0v407pd3f9, declare, false).
+child[ast_oxc](n33bcb1a4d3f22083_rso2ajrrihd3b, declaration, 0, n33bcb1a4d3f22083_hra0v407pd3f9).
 child[ast_oxc](n33bcb1a4d3f22083_root, body, 15, n33bcb1a4d3f22083_rso2ajrrihd3b).
 node[ast_oxc](n33bcb1a4d3f22083_f3b1umqru2fu9, export_declaration, "src/builtins.js").
 line[ast_oxc](n33bcb1a4d3f22083_f3b1umqru2fu9, 18).
-node[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, function, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, 18).
-node[ast_oxc](n33bcb1a4d3f22083_2fs19c427b8v7, binding_identifier, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_2fs19c427b8v7, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_2fs19c427b8v7, name, "logs").
-child[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, id, 0, n33bcb1a4d3f22083_2fs19c427b8v7).
-node[ast_oxc](n33bcb1a4d3f22083_6h15anr6t9k9f, formal_parameters, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_6h15anr6t9k9f, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_6h15anr6t9k9f, kind, "FormalParameter").
-node[ast_oxc](n33bcb1a4d3f22083_m1pk6nvg7dop9, formal_parameter, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_m1pk6nvg7dop9, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_m1pk6nvg7dop9, optional, false).
-attr[ast_oxc](n33bcb1a4d3f22083_m1pk6nvg7dop9, readonly, false).
-node[ast_oxc](n33bcb1a4d3f22083_elj4c6lkef7de, binding_identifier, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_elj4c6lkef7de, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_elj4c6lkef7de, name, "x").
-child[ast_oxc](n33bcb1a4d3f22083_m1pk6nvg7dop9, pattern, 0, n33bcb1a4d3f22083_elj4c6lkef7de).
-child[ast_oxc](n33bcb1a4d3f22083_6h15anr6t9k9f, items, 0, n33bcb1a4d3f22083_m1pk6nvg7dop9).
-child[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, params, 0, n33bcb1a4d3f22083_6h15anr6t9k9f).
-node[ast_oxc](n33bcb1a4d3f22083_o20tpn1m3o2a8, function_body, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_o20tpn1m3o2a8, 18).
-node[ast_oxc](n33bcb1a4d3f22083_stjiib8q6qn34, expression_statement, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_stjiib8q6qn34, 18).
-node[ast_oxc](n33bcb1a4d3f22083_dba00ahgq5drb, call_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_dba00ahgq5drb, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_dba00ahgq5drb, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_euiuir9k72mc6, static_member_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_euiuir9k72mc6, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_euiuir9k72mc6, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_kskoppft12np1, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_kskoppft12np1, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_kskoppft12np1, name, "console").
-child[ast_oxc](n33bcb1a4d3f22083_euiuir9k72mc6, object, 0, n33bcb1a4d3f22083_kskoppft12np1).
-node[ast_oxc](n33bcb1a4d3f22083_4qb2fp27ijtmf, identifier_name, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_4qb2fp27ijtmf, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_4qb2fp27ijtmf, name, "table").
-child[ast_oxc](n33bcb1a4d3f22083_euiuir9k72mc6, property, 0, n33bcb1a4d3f22083_4qb2fp27ijtmf).
-child[ast_oxc](n33bcb1a4d3f22083_dba00ahgq5drb, callee, 0, n33bcb1a4d3f22083_euiuir9k72mc6).
-node[ast_oxc](n33bcb1a4d3f22083_k01gmvlr5nnv8, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_k01gmvlr5nnv8, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_k01gmvlr5nnv8, name, "x").
-child[ast_oxc](n33bcb1a4d3f22083_dba00ahgq5drb, arguments, 0, n33bcb1a4d3f22083_k01gmvlr5nnv8).
-child[ast_oxc](n33bcb1a4d3f22083_stjiib8q6qn34, expression, 0, n33bcb1a4d3f22083_dba00ahgq5drb).
-child[ast_oxc](n33bcb1a4d3f22083_o20tpn1m3o2a8, statements, 0, n33bcb1a4d3f22083_stjiib8q6qn34).
-node[ast_oxc](n33bcb1a4d3f22083_7erca27crvh0b, expression_statement, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_7erca27crvh0b, 18).
-node[ast_oxc](n33bcb1a4d3f22083_f7unji1si3iv1, call_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_f7unji1si3iv1, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_f7unji1si3iv1, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_h78grfa0lsffd, static_member_expression, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_h78grfa0lsffd, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_h78grfa0lsffd, optional, false).
-node[ast_oxc](n33bcb1a4d3f22083_3ajugma4hol82, identifier_reference, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_3ajugma4hol82, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_3ajugma4hol82, name, "process").
-child[ast_oxc](n33bcb1a4d3f22083_h78grfa0lsffd, object, 0, n33bcb1a4d3f22083_3ajugma4hol82).
-node[ast_oxc](n33bcb1a4d3f22083_lna34o9glj715, identifier_name, "src/builtins.js").
-line[ast_oxc](n33bcb1a4d3f22083_lna34o9glj715, 18).
-attr[ast_oxc](n33bcb1a4d3f22083_lna34o9glj715, name, "cwd").
-child[ast_oxc](n33bcb1a4d3f22083_h78grfa0lsffd, property, 0, n33bcb1a4d3f22083_lna34o9glj715).
-child[ast_oxc](n33bcb1a4d3f22083_f7unji1si3iv1, callee, 0, n33bcb1a4d3f22083_h78grfa0lsffd).
-child[ast_oxc](n33bcb1a4d3f22083_7erca27crvh0b, expression, 0, n33bcb1a4d3f22083_f7unji1si3iv1).
-child[ast_oxc](n33bcb1a4d3f22083_o20tpn1m3o2a8, statements, 1, n33bcb1a4d3f22083_7erca27crvh0b).
-child[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, body, 0, n33bcb1a4d3f22083_o20tpn1m3o2a8).
-attr[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, type, "FunctionDeclaration").
-attr[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, generator, false).
-attr[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, async, false).
-attr[ast_oxc](n33bcb1a4d3f22083_llb16l3gl2oh2, declare, false).
-child[ast_oxc](n33bcb1a4d3f22083_f3b1umqru2fu9, declaration, 0, n33bcb1a4d3f22083_llb16l3gl2oh2).
+node[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, function, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, 18).
+node[ast_oxc](n33bcb1a4d3f22083_ldu64gf953bl5, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_ldu64gf953bl5, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_ldu64gf953bl5, name, "dateFields").
+child[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, id, 0, n33bcb1a4d3f22083_ldu64gf953bl5).
+node[ast_oxc](n33bcb1a4d3f22083_luojuf31e09o, formal_parameters, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_luojuf31e09o, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_luojuf31e09o, kind, "FormalParameter").
+node[ast_oxc](n33bcb1a4d3f22083_fok59paiiu5pe, formal_parameter, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_fok59paiiu5pe, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_fok59paiiu5pe, optional, false).
+attr[ast_oxc](n33bcb1a4d3f22083_fok59paiiu5pe, readonly, false).
+node[ast_oxc](n33bcb1a4d3f22083_6r4odvehmjij4, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_6r4odvehmjij4, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_6r4odvehmjij4, name, "y").
+child[ast_oxc](n33bcb1a4d3f22083_fok59paiiu5pe, pattern, 0, n33bcb1a4d3f22083_6r4odvehmjij4).
+child[ast_oxc](n33bcb1a4d3f22083_luojuf31e09o, items, 0, n33bcb1a4d3f22083_fok59paiiu5pe).
+node[ast_oxc](n33bcb1a4d3f22083_rjald5g4nqbf3, formal_parameter, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_rjald5g4nqbf3, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_rjald5g4nqbf3, optional, false).
+attr[ast_oxc](n33bcb1a4d3f22083_rjald5g4nqbf3, readonly, false).
+node[ast_oxc](n33bcb1a4d3f22083_6llauguj76l77, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_6llauguj76l77, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_6llauguj76l77, name, "m").
+child[ast_oxc](n33bcb1a4d3f22083_rjald5g4nqbf3, pattern, 0, n33bcb1a4d3f22083_6llauguj76l77).
+child[ast_oxc](n33bcb1a4d3f22083_luojuf31e09o, items, 1, n33bcb1a4d3f22083_rjald5g4nqbf3).
+child[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, params, 0, n33bcb1a4d3f22083_luojuf31e09o).
+node[ast_oxc](n33bcb1a4d3f22083_fs6p0l4esp26a, function_body, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_fs6p0l4esp26a, 18).
+node[ast_oxc](n33bcb1a4d3f22083_n8gjtkrss4ud, return_statement, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_n8gjtkrss4ud, 18).
+node[ast_oxc](n33bcb1a4d3f22083_guvpd834ddcv3, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_guvpd834ddcv3, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_guvpd834ddcv3, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_nnavkmicp9sl1, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_nnavkmicp9sl1, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_nnavkmicp9sl1, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_vtjfrnit2et15, new_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_vtjfrnit2et15, 18).
+node[ast_oxc](n33bcb1a4d3f22083_g28quca661bca, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_g28quca661bca, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_g28quca661bca, name, "Date").
+child[ast_oxc](n33bcb1a4d3f22083_vtjfrnit2et15, callee, 0, n33bcb1a4d3f22083_g28quca661bca).
+node[ast_oxc](n33bcb1a4d3f22083_di3857g5ki86a, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_di3857g5ki86a, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_di3857g5ki86a, name, "y").
+child[ast_oxc](n33bcb1a4d3f22083_vtjfrnit2et15, arguments, 0, n33bcb1a4d3f22083_di3857g5ki86a).
+node[ast_oxc](n33bcb1a4d3f22083_e13h4uolmv68b, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_e13h4uolmv68b, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_e13h4uolmv68b, name, "m").
+child[ast_oxc](n33bcb1a4d3f22083_vtjfrnit2et15, arguments, 1, n33bcb1a4d3f22083_e13h4uolmv68b).
+node[ast_oxc](n33bcb1a4d3f22083_vudr90gpkmi33, numeric_literal, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_vudr90gpkmi33, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_vudr90gpkmi33, value, 1).
+child[ast_oxc](n33bcb1a4d3f22083_vtjfrnit2et15, arguments, 2, n33bcb1a4d3f22083_vudr90gpkmi33).
+child[ast_oxc](n33bcb1a4d3f22083_nnavkmicp9sl1, object, 0, n33bcb1a4d3f22083_vtjfrnit2et15).
+node[ast_oxc](n33bcb1a4d3f22083_91retdlvdpkd9, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_91retdlvdpkd9, 18).
+attr[ast_oxc](n33bcb1a4d3f22083_91retdlvdpkd9, name, "getTime").
+child[ast_oxc](n33bcb1a4d3f22083_nnavkmicp9sl1, property, 0, n33bcb1a4d3f22083_91retdlvdpkd9).
+child[ast_oxc](n33bcb1a4d3f22083_guvpd834ddcv3, callee, 0, n33bcb1a4d3f22083_nnavkmicp9sl1).
+child[ast_oxc](n33bcb1a4d3f22083_n8gjtkrss4ud, argument, 0, n33bcb1a4d3f22083_guvpd834ddcv3).
+child[ast_oxc](n33bcb1a4d3f22083_fs6p0l4esp26a, statements, 0, n33bcb1a4d3f22083_n8gjtkrss4ud).
+child[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, body, 0, n33bcb1a4d3f22083_fs6p0l4esp26a).
+attr[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, type, "FunctionDeclaration").
+attr[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, generator, false).
+attr[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, async, false).
+attr[ast_oxc](n33bcb1a4d3f22083_pd322197oe5e, declare, false).
+child[ast_oxc](n33bcb1a4d3f22083_f3b1umqru2fu9, declaration, 0, n33bcb1a4d3f22083_pd322197oe5e).
 child[ast_oxc](n33bcb1a4d3f22083_root, body, 16, n33bcb1a4d3f22083_f3b1umqru2fu9).
+node[ast_oxc](n33bcb1a4d3f22083_is8vfrc60jm9c, export_declaration, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_is8vfrc60jm9c, 19).
+node[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, function, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, 19).
+node[ast_oxc](n33bcb1a4d3f22083_bss55lgta3u09, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_bss55lgta3u09, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_bss55lgta3u09, name, "locale").
+child[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, id, 0, n33bcb1a4d3f22083_bss55lgta3u09).
+node[ast_oxc](n33bcb1a4d3f22083_fm7fdml01lvs6, formal_parameters, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_fm7fdml01lvs6, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_fm7fdml01lvs6, kind, "FormalParameter").
+node[ast_oxc](n33bcb1a4d3f22083_pu0htm8t12295, formal_parameter, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_pu0htm8t12295, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_pu0htm8t12295, optional, false).
+attr[ast_oxc](n33bcb1a4d3f22083_pu0htm8t12295, readonly, false).
+node[ast_oxc](n33bcb1a4d3f22083_q1ftfrcgjgsf9, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_q1ftfrcgjgsf9, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_q1ftfrcgjgsf9, name, "n").
+child[ast_oxc](n33bcb1a4d3f22083_pu0htm8t12295, pattern, 0, n33bcb1a4d3f22083_q1ftfrcgjgsf9).
+child[ast_oxc](n33bcb1a4d3f22083_fm7fdml01lvs6, items, 0, n33bcb1a4d3f22083_pu0htm8t12295).
+child[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, params, 0, n33bcb1a4d3f22083_fm7fdml01lvs6).
+node[ast_oxc](n33bcb1a4d3f22083_isuel2q49qmvc, function_body, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_isuel2q49qmvc, 19).
+node[ast_oxc](n33bcb1a4d3f22083_h0onggu1mgtr6, return_statement, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_h0onggu1mgtr6, 19).
+node[ast_oxc](n33bcb1a4d3f22083_ejgbkvqi3j6tc, binary_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_ejgbkvqi3j6tc, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_ejgbkvqi3j6tc, operator, "Addition").
+node[ast_oxc](n33bcb1a4d3f22083_3n8hktljmhss9, binary_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_3n8hktljmhss9, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_3n8hktljmhss9, operator, "Addition").
+node[ast_oxc](n33bcb1a4d3f22083_puh3db6tc4u8a, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_puh3db6tc4u8a, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_puh3db6tc4u8a, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_cu27vohosa567, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_cu27vohosa567, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_cu27vohosa567, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_8lpu4de6vheed, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_8lpu4de6vheed, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_8lpu4de6vheed, name, "n").
+child[ast_oxc](n33bcb1a4d3f22083_cu27vohosa567, object, 0, n33bcb1a4d3f22083_8lpu4de6vheed).
+node[ast_oxc](n33bcb1a4d3f22083_t41v7gpg9o1r6, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_t41v7gpg9o1r6, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_t41v7gpg9o1r6, name, "toFixed").
+child[ast_oxc](n33bcb1a4d3f22083_cu27vohosa567, property, 0, n33bcb1a4d3f22083_t41v7gpg9o1r6).
+child[ast_oxc](n33bcb1a4d3f22083_puh3db6tc4u8a, callee, 0, n33bcb1a4d3f22083_cu27vohosa567).
+node[ast_oxc](n33bcb1a4d3f22083_g98e32e4eaip7, numeric_literal, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_g98e32e4eaip7, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_g98e32e4eaip7, value, 2).
+child[ast_oxc](n33bcb1a4d3f22083_puh3db6tc4u8a, arguments, 0, n33bcb1a4d3f22083_g98e32e4eaip7).
+child[ast_oxc](n33bcb1a4d3f22083_3n8hktljmhss9, left, 0, n33bcb1a4d3f22083_puh3db6tc4u8a).
+node[ast_oxc](n33bcb1a4d3f22083_dnnon72vo2lf5, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_dnnon72vo2lf5, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_dnnon72vo2lf5, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_anl4ppmm2nsq9, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_anl4ppmm2nsq9, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_anl4ppmm2nsq9, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_c84dakcsgdrp5, new_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_c84dakcsgdrp5, 19).
+node[ast_oxc](n33bcb1a4d3f22083_ralvif3r6n522, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_ralvif3r6n522, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_ralvif3r6n522, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_j5n30vumqaeue, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_j5n30vumqaeue, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_j5n30vumqaeue, name, "Intl").
+child[ast_oxc](n33bcb1a4d3f22083_ralvif3r6n522, object, 0, n33bcb1a4d3f22083_j5n30vumqaeue).
+node[ast_oxc](n33bcb1a4d3f22083_nqosrvv7fis86, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_nqosrvv7fis86, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_nqosrvv7fis86, name, "NumberFormat").
+child[ast_oxc](n33bcb1a4d3f22083_ralvif3r6n522, property, 0, n33bcb1a4d3f22083_nqosrvv7fis86).
+child[ast_oxc](n33bcb1a4d3f22083_c84dakcsgdrp5, callee, 0, n33bcb1a4d3f22083_ralvif3r6n522).
+child[ast_oxc](n33bcb1a4d3f22083_anl4ppmm2nsq9, object, 0, n33bcb1a4d3f22083_c84dakcsgdrp5).
+node[ast_oxc](n33bcb1a4d3f22083_lj1mjgfhem85, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_lj1mjgfhem85, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_lj1mjgfhem85, name, "format").
+child[ast_oxc](n33bcb1a4d3f22083_anl4ppmm2nsq9, property, 0, n33bcb1a4d3f22083_lj1mjgfhem85).
+child[ast_oxc](n33bcb1a4d3f22083_dnnon72vo2lf5, callee, 0, n33bcb1a4d3f22083_anl4ppmm2nsq9).
+node[ast_oxc](n33bcb1a4d3f22083_fneett8uqgcvc, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_fneett8uqgcvc, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_fneett8uqgcvc, name, "n").
+child[ast_oxc](n33bcb1a4d3f22083_dnnon72vo2lf5, arguments, 0, n33bcb1a4d3f22083_fneett8uqgcvc).
+child[ast_oxc](n33bcb1a4d3f22083_3n8hktljmhss9, right, 0, n33bcb1a4d3f22083_dnnon72vo2lf5).
+child[ast_oxc](n33bcb1a4d3f22083_ejgbkvqi3j6tc, left, 0, n33bcb1a4d3f22083_3n8hktljmhss9).
+node[ast_oxc](n33bcb1a4d3f22083_rshr19m31gto6, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_rshr19m31gto6, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_rshr19m31gto6, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_6erevii5rbg48, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_6erevii5rbg48, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_6erevii5rbg48, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_epejune8g82cb, array_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_epejune8g82cb, 19).
+node[ast_oxc](n33bcb1a4d3f22083_fo0pteb4lcsrf, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_fo0pteb4lcsrf, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_fo0pteb4lcsrf, name, "n").
+child[ast_oxc](n33bcb1a4d3f22083_epejune8g82cb, elements, 0, n33bcb1a4d3f22083_fo0pteb4lcsrf).
+child[ast_oxc](n33bcb1a4d3f22083_6erevii5rbg48, object, 0, n33bcb1a4d3f22083_epejune8g82cb).
+node[ast_oxc](n33bcb1a4d3f22083_a8gpv21gq3qd2, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_a8gpv21gq3qd2, 19).
+attr[ast_oxc](n33bcb1a4d3f22083_a8gpv21gq3qd2, name, "toLocaleString").
+child[ast_oxc](n33bcb1a4d3f22083_6erevii5rbg48, property, 0, n33bcb1a4d3f22083_a8gpv21gq3qd2).
+child[ast_oxc](n33bcb1a4d3f22083_rshr19m31gto6, callee, 0, n33bcb1a4d3f22083_6erevii5rbg48).
+child[ast_oxc](n33bcb1a4d3f22083_ejgbkvqi3j6tc, right, 0, n33bcb1a4d3f22083_rshr19m31gto6).
+child[ast_oxc](n33bcb1a4d3f22083_h0onggu1mgtr6, argument, 0, n33bcb1a4d3f22083_ejgbkvqi3j6tc).
+child[ast_oxc](n33bcb1a4d3f22083_isuel2q49qmvc, statements, 0, n33bcb1a4d3f22083_h0onggu1mgtr6).
+child[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, body, 0, n33bcb1a4d3f22083_isuel2q49qmvc).
+attr[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, type, "FunctionDeclaration").
+attr[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, generator, false).
+attr[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, async, false).
+attr[ast_oxc](n33bcb1a4d3f22083_c6cqba939i6hc, declare, false).
+child[ast_oxc](n33bcb1a4d3f22083_is8vfrc60jm9c, declaration, 0, n33bcb1a4d3f22083_c6cqba939i6hc).
+child[ast_oxc](n33bcb1a4d3f22083_root, body, 17, n33bcb1a4d3f22083_is8vfrc60jm9c).
+node[ast_oxc](n33bcb1a4d3f22083_ll1jgib3vjma1, export_declaration, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_ll1jgib3vjma1, 20).
+node[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, function, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, 20).
+node[ast_oxc](n33bcb1a4d3f22083_7c6md681ogg3d, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_7c6md681ogg3d, 20).
+attr[ast_oxc](n33bcb1a4d3f22083_7c6md681ogg3d, name, "evaluated").
+child[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, id, 0, n33bcb1a4d3f22083_7c6md681ogg3d).
+node[ast_oxc](n33bcb1a4d3f22083_n80e3u0vn7126, formal_parameters, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_n80e3u0vn7126, 20).
+attr[ast_oxc](n33bcb1a4d3f22083_n80e3u0vn7126, kind, "FormalParameter").
+node[ast_oxc](n33bcb1a4d3f22083_9semqr2alj9m6, formal_parameter, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_9semqr2alj9m6, 20).
+attr[ast_oxc](n33bcb1a4d3f22083_9semqr2alj9m6, optional, false).
+attr[ast_oxc](n33bcb1a4d3f22083_9semqr2alj9m6, readonly, false).
+node[ast_oxc](n33bcb1a4d3f22083_31cmvfshtm07e, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_31cmvfshtm07e, 20).
+attr[ast_oxc](n33bcb1a4d3f22083_31cmvfshtm07e, name, "src").
+child[ast_oxc](n33bcb1a4d3f22083_9semqr2alj9m6, pattern, 0, n33bcb1a4d3f22083_31cmvfshtm07e).
+child[ast_oxc](n33bcb1a4d3f22083_n80e3u0vn7126, items, 0, n33bcb1a4d3f22083_9semqr2alj9m6).
+child[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, params, 0, n33bcb1a4d3f22083_n80e3u0vn7126).
+node[ast_oxc](n33bcb1a4d3f22083_uqd34t6pf6m8b, function_body, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_uqd34t6pf6m8b, 20).
+node[ast_oxc](n33bcb1a4d3f22083_2o9mkpktm4dt9, return_statement, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_2o9mkpktm4dt9, 20).
+node[ast_oxc](n33bcb1a4d3f22083_o1be4ko2hjb23, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_o1be4ko2hjb23, 20).
+attr[ast_oxc](n33bcb1a4d3f22083_o1be4ko2hjb23, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_puseifbp38ch2, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_puseifbp38ch2, 20).
+attr[ast_oxc](n33bcb1a4d3f22083_puseifbp38ch2, name, "eval").
+child[ast_oxc](n33bcb1a4d3f22083_o1be4ko2hjb23, callee, 0, n33bcb1a4d3f22083_puseifbp38ch2).
+node[ast_oxc](n33bcb1a4d3f22083_tbrir8endi4cc, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_tbrir8endi4cc, 20).
+attr[ast_oxc](n33bcb1a4d3f22083_tbrir8endi4cc, name, "src").
+child[ast_oxc](n33bcb1a4d3f22083_o1be4ko2hjb23, arguments, 0, n33bcb1a4d3f22083_tbrir8endi4cc).
+child[ast_oxc](n33bcb1a4d3f22083_2o9mkpktm4dt9, argument, 0, n33bcb1a4d3f22083_o1be4ko2hjb23).
+child[ast_oxc](n33bcb1a4d3f22083_uqd34t6pf6m8b, statements, 0, n33bcb1a4d3f22083_2o9mkpktm4dt9).
+child[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, body, 0, n33bcb1a4d3f22083_uqd34t6pf6m8b).
+attr[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, type, "FunctionDeclaration").
+attr[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, generator, false).
+attr[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, async, false).
+attr[ast_oxc](n33bcb1a4d3f22083_os3hm77jhtgt5, declare, false).
+child[ast_oxc](n33bcb1a4d3f22083_ll1jgib3vjma1, declaration, 0, n33bcb1a4d3f22083_os3hm77jhtgt5).
+child[ast_oxc](n33bcb1a4d3f22083_root, body, 18, n33bcb1a4d3f22083_ll1jgib3vjma1).
+node[ast_oxc](n33bcb1a4d3f22083_4ri43764ok337, export_declaration, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_4ri43764ok337, 21).
+node[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, function, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, 21).
+node[ast_oxc](n33bcb1a4d3f22083_gdkafi64f8t43, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_gdkafi64f8t43, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_gdkafi64f8t43, name, "logs").
+child[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, id, 0, n33bcb1a4d3f22083_gdkafi64f8t43).
+node[ast_oxc](n33bcb1a4d3f22083_tmg2m1enblir5, formal_parameters, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_tmg2m1enblir5, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_tmg2m1enblir5, kind, "FormalParameter").
+node[ast_oxc](n33bcb1a4d3f22083_kve0lodo9hp9c, formal_parameter, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_kve0lodo9hp9c, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_kve0lodo9hp9c, optional, false).
+attr[ast_oxc](n33bcb1a4d3f22083_kve0lodo9hp9c, readonly, false).
+node[ast_oxc](n33bcb1a4d3f22083_3nt7bld2pkv12, binding_identifier, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_3nt7bld2pkv12, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_3nt7bld2pkv12, name, "x").
+child[ast_oxc](n33bcb1a4d3f22083_kve0lodo9hp9c, pattern, 0, n33bcb1a4d3f22083_3nt7bld2pkv12).
+child[ast_oxc](n33bcb1a4d3f22083_tmg2m1enblir5, items, 0, n33bcb1a4d3f22083_kve0lodo9hp9c).
+child[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, params, 0, n33bcb1a4d3f22083_tmg2m1enblir5).
+node[ast_oxc](n33bcb1a4d3f22083_62rr8r5c6jn7d, function_body, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_62rr8r5c6jn7d, 21).
+node[ast_oxc](n33bcb1a4d3f22083_u0eeu3e5mrao8, expression_statement, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_u0eeu3e5mrao8, 21).
+node[ast_oxc](n33bcb1a4d3f22083_l01ubs47grjs2, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_l01ubs47grjs2, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_l01ubs47grjs2, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_n9u22gq71dgta, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_n9u22gq71dgta, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_n9u22gq71dgta, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_d42v2i5cb3mh2, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_d42v2i5cb3mh2, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_d42v2i5cb3mh2, name, "console").
+child[ast_oxc](n33bcb1a4d3f22083_n9u22gq71dgta, object, 0, n33bcb1a4d3f22083_d42v2i5cb3mh2).
+node[ast_oxc](n33bcb1a4d3f22083_sq6rl2i56tk6b, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_sq6rl2i56tk6b, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_sq6rl2i56tk6b, name, "table").
+child[ast_oxc](n33bcb1a4d3f22083_n9u22gq71dgta, property, 0, n33bcb1a4d3f22083_sq6rl2i56tk6b).
+child[ast_oxc](n33bcb1a4d3f22083_l01ubs47grjs2, callee, 0, n33bcb1a4d3f22083_n9u22gq71dgta).
+node[ast_oxc](n33bcb1a4d3f22083_6lfuhhu8km706, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_6lfuhhu8km706, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_6lfuhhu8km706, name, "x").
+child[ast_oxc](n33bcb1a4d3f22083_l01ubs47grjs2, arguments, 0, n33bcb1a4d3f22083_6lfuhhu8km706).
+child[ast_oxc](n33bcb1a4d3f22083_u0eeu3e5mrao8, expression, 0, n33bcb1a4d3f22083_l01ubs47grjs2).
+child[ast_oxc](n33bcb1a4d3f22083_62rr8r5c6jn7d, statements, 0, n33bcb1a4d3f22083_u0eeu3e5mrao8).
+node[ast_oxc](n33bcb1a4d3f22083_8fmq45iftrf13, expression_statement, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_8fmq45iftrf13, 21).
+node[ast_oxc](n33bcb1a4d3f22083_0sidg5kko50if, call_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_0sidg5kko50if, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_0sidg5kko50if, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_04dqiij7t632b, static_member_expression, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_04dqiij7t632b, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_04dqiij7t632b, optional, false).
+node[ast_oxc](n33bcb1a4d3f22083_n4nadq5m5qj04, identifier_reference, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_n4nadq5m5qj04, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_n4nadq5m5qj04, name, "process").
+child[ast_oxc](n33bcb1a4d3f22083_04dqiij7t632b, object, 0, n33bcb1a4d3f22083_n4nadq5m5qj04).
+node[ast_oxc](n33bcb1a4d3f22083_krero6ga9nrid, identifier_name, "src/builtins.js").
+line[ast_oxc](n33bcb1a4d3f22083_krero6ga9nrid, 21).
+attr[ast_oxc](n33bcb1a4d3f22083_krero6ga9nrid, name, "cwd").
+child[ast_oxc](n33bcb1a4d3f22083_04dqiij7t632b, property, 0, n33bcb1a4d3f22083_krero6ga9nrid).
+child[ast_oxc](n33bcb1a4d3f22083_0sidg5kko50if, callee, 0, n33bcb1a4d3f22083_04dqiij7t632b).
+child[ast_oxc](n33bcb1a4d3f22083_8fmq45iftrf13, expression, 0, n33bcb1a4d3f22083_0sidg5kko50if).
+child[ast_oxc](n33bcb1a4d3f22083_62rr8r5c6jn7d, statements, 1, n33bcb1a4d3f22083_8fmq45iftrf13).
+child[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, body, 0, n33bcb1a4d3f22083_62rr8r5c6jn7d).
+attr[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, type, "FunctionDeclaration").
+attr[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, generator, false).
+attr[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, async, false).
+attr[ast_oxc](n33bcb1a4d3f22083_gh2svfs931g, declare, false).
+child[ast_oxc](n33bcb1a4d3f22083_4ri43764ok337, declaration, 0, n33bcb1a4d3f22083_gh2svfs931g).
+child[ast_oxc](n33bcb1a4d3f22083_root, body, 19, n33bcb1a4d3f22083_4ri43764ok337).
 file[ast_oxc](n33bcb1a4d3f22083_root, "src/builtins.js").
 has_dir[fs](".", "src").
 has_file[fs]("src", "builtins.js").

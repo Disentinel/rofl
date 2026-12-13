@@ -354,6 +354,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_ret_k
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_ret_open).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_open).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_fn_need).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_lit).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_lits).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_key).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_const_name).
@@ -1585,6 +1586,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_unsaid
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", api_argc).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_reads_locale).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", api_effect).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_local_time).
+unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_date_fields).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", es_said).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", api_none).
 unit_concludes("domains/cs/software/code/js/rules/js-es-effects.rofl", call_effect).
