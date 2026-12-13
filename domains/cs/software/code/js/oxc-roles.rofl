@@ -412,6 +412,9 @@ pattern_prop[value](P, Key, T) :- oxc_k[ast_oxc](P, object_assignment_target), o
 pattern_prop[value](P, Key, T) :- oxc_k[ast_oxc](P, object_assignment_target), oxc_c[ast_oxc](P, properties, _, AP),
                                   oxc_k[ast_oxc](AP, assignment_target_property_identifier),
                                   oxc_c[ast_oxc](AP, binding, 0, T), oxc_name[ast_oxc](T, Key).
+-- `({ [k]: t } = o)`: the computed key of an assigned pattern's property, as a declared pattern's
+key_expr[value](AP, E)         :- oxc_k[ast_oxc](AP, assignment_target_property_property), oxc_a[ast_oxc](AP, computed, true),
+                                  oxc_c[ast_oxc](AP, name, 0, E), not ox_lit_key(E).
 key[value](T, Key)             :- oxc_k[ast_oxc](AP, assignment_target_property_identifier), oxc_c[ast_oxc](AP, binding, 0, T),
                                   oxc_name[ast_oxc](T, Key).
 assign[value](AP, T, V)        :- oxc_k[ast_oxc](AP, assignment_target_property_identifier),
@@ -529,6 +532,7 @@ repeats[value](L, B) :- ox_loop_kind(K), oxc_k[ast_oxc](L, K), oxc_c[ast_oxc](L,
 repeats[value](L, X) :- ox_loop_kind(K), oxc_k[ast_oxc](L, K), oxc_c[ast_oxc](L, body, 0, B), ox_through(B, X).
 iterates[value](L, Left, R)   :- oxc_k[ast_oxc](L, for_of_statement), oxc_c[ast_oxc](L, left, 0, Left), oxc_c[ast_oxc](L, right, 0, R).
 enumerates[value](L, Left, R) :- oxc_k[ast_oxc](L, for_in_statement), oxc_c[ast_oxc](L, left, 0, Left), oxc_c[ast_oxc](L, right, 0, R).
+rebinds[value](S, O)          :- oxc_k[ast_oxc](S, with_statement), oxc_c[ast_oxc](S, object, 0, O).
 
 tries[value](T, B) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, handler, 0, _), oxc_c[ast_oxc](T, block, 0, B).
 finalizes[value](Fin, B) :- oxc_k[ast_oxc](T, try_statement), oxc_c[ast_oxc](T, finalizer, 0, Fin), oxc_c[ast_oxc](T, block, 0, B).
