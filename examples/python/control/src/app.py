@@ -132,6 +132,16 @@ def stops():
     seen("N11")
 
 
+def ticks():
+    while True:
+        yield 1
+
+
+def lazy():
+    ticks()
+    seen("A26")
+
+
 def _never_called():
     seen("N12")
 
@@ -162,6 +172,7 @@ def main(x):
     nested(x)
     Box(x)
     lib.public_api(x)
+    lazy()
     if x > 5:
         stops()
     exits()

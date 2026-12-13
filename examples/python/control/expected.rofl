@@ -11,6 +11,8 @@
 --   reached(Fn)     Fn runs on every run of the program: called from the `__main__` block or a module's top, each
 --                   call on the way unguarded
 --   unreached(Fn)   nothing runs Fn: private (`_name`, not `__dunder__`) and no call of it anywhere reached
+-- The lists of functions are whole: a function of src/ the model says raises, reached or unreached and the list
+-- does not name is a wrong answer.
 edb(always). edb(maybe). edb(never). edb(raises). edb(reached). edb(unreached).
 -- the top of a module, a class body, the `__main__` block
 always("A1"). always("A20"). always("A21"). always("A24").
@@ -39,6 +41,8 @@ maybe("M13"). maybe("M14"). always("A18").
 always("A25"). always("A19").
 -- a method's body, the main function
 always("A22"). always("A23").
+-- after a call of a generator that loops for ever: the call returns the generator at once
+always("A26").
 -- after a call of another module's function that always raises
 never("N11").
 -- in functions nothing calls
@@ -47,5 +51,5 @@ never("N12"). never("N13"). never("N20").
 raises("lib.fail"). raises("lib.stop"). raises("app.exits"). raises("app.stops"). raises("app.caught_all"). raises("app.main").
 reached("app.main"). reached("app.branches"). reached("app.both_leave"). reached("app.calls_fail"). reached("app.tries").
 reached("app.caught_all"). reached("app.withs"). reached("app.loops"). reached("app.matches"). reached("app.nested").
-reached("app.Box.__init__"). reached("lib.public_api"). reached("lib._scale").
+reached("app.Box.__init__"). reached("lib.public_api"). reached("app.lazy"). reached("lib._scale"). reached("probe.seen").
 unreached("app._never_called"). unreached("app.Box._unused"). unreached("lib._orphan").
