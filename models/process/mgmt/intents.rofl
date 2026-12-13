@@ -296,7 +296,7 @@ bet(t_cell_vflow_py, "value flow in Python: assignment and tuples, arguments int
 -- call contexts; Django 1 000 files 14.2 s / 2.57 GB, 328k flows); summaries in Python is the next cell it opens
 result(t_cell_vflow_py, m_analysis_cells, 88, 89).
 learned(k_value_flow_rides_the_generic_roles, t_cell_vflow_py).
-bet(t_cell_summaries_py, "summaries in Python: what a function hands from an input to its result, an attribute or an effect's argument, crossing each call by the callee's summary (python/summaries.rofl, world python_summaries)").  aims_at(t_cell_summaries_py, stdlib).  forecast(t_cell_summaries_py, m_analysis_cells, up).
+bet(t_cell_summaries_py, "summaries in Python: what a function hands from an input to its result, an attribute or an effect's argument, crossing each call by the callee's summary (python/summaries.rofl, world python_summaries)").  aims_at(t_cell_summaries_py, stdlib).  forecast(t_cell_summaries_py, m_analysis_cells, up).  runs(pr_468, t_cell_summaries_py).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
