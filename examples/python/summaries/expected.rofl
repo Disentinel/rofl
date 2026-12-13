@@ -1,10 +1,11 @@
 -- expected.rofl — WHAT EACH FUNCTION OF src/ DOES WITH ITS INPUTS, written before the rules of
 -- domains/cs/software/code/python/summaries.rofl. sums(F, In, Out): the value the input In of the function F is given
 -- may be, unchanged, its result (`result`), an attribute of an instance (`M.C.attr`) or argument I of a call with the
--- effect E (`E@I`). F is `M.f` or `M.C.f`; In a parameter, `p[]` for an element of *p or **p, or `M.C.attr` for an
+-- effect E (eff(E, I)). F is `M.f` or `M.C.f`; In a parameter, `p[]` for an element of *p or **p, or `M.C.attr` for an
 -- attribute the function reads off `self`. never(F, In, Out): it is not.
 -- Python ran it: `python3 -I trace.py src` calls main.run() under a tracer and an audit hook and prints every sums
--- below (os.remove is disk_delete; shutil.copy disk_read and disk_write, as graph/effects/python.rofl says them).
+-- below (os.remove is disk_delete; shutil.copy disk_read and disk_write, as graph/effects/python.rofl says them;
+-- the tracer prints an effect as E@I).
 edb(sums). edb(never).
 -- a parameter into the result, by position or keyword; one that is not
 sums("basic.ident", "x", "result"). sums("basic.pick", "key", "result").
@@ -14,10 +15,10 @@ sums("basic.via", "y", "result"). never("basic.drop", "z", "result"). never("bas
 -- what *args and **kwargs collect
 sums("basic.first", "args[]", "result"). sums("basic.option", "kw[]", "result").
 -- into the argument of an effect, directly and through a callee
-sums("basic.remove", "p", "disk_delete@0"). sums("basic.clean", "q", "disk_delete@0"). never("basic.clean", "q", "result").
-sums("basic.backup", "src", "disk_read@0"). sums("basic.backup", "src", "disk_write@0").
-sums("basic.backup", "dst", "disk_read@1"). sums("basic.backup", "dst", "disk_write@1").
-never("basic.backup", "src", "disk_write@1"). never("basic.backup", "dst", "disk_read@0").
+sums("basic.remove", "p", eff(disk_delete, 0)). sums("basic.clean", "q", eff(disk_delete, 0)). never("basic.clean", "q", "result").
+sums("basic.backup", "src", eff(disk_read, 0)). sums("basic.backup", "src", eff(disk_write, 0)).
+sums("basic.backup", "dst", eff(disk_read, 1)). sums("basic.backup", "dst", eff(disk_write, 1)).
+never("basic.backup", "src", eff(disk_write, 1)). never("basic.backup", "dst", eff(disk_read, 0)).
 -- recursion, self and mutual: the accumulator reaches the result, the list cut by a slice does not
 sums("basic.last", "acc", "result"). never("basic.last", "xs", "result").
 sums("basic.even", "v", "result"). sums("basic.odd", "v", "result"). never("basic.even", "n", "result").

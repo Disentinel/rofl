@@ -276,6 +276,7 @@ measure(m_analysis_cells, stdlib, "cells of models/process/analysis/matrix.rofl 
 observed(m_analysis_cells, 88, 20261213, "88 done, 54 partial of 252: imports, calls and effects in all 21; stdlib 10; types 5; guards 5; value flow and control flow in @js and @rust only; summaries @js; taint, errors, concurrency none").
 observed(m_analysis_cells, 89, 20261213, "value flow in Python done (world python_flow: 31 of 31 expected flows seen, 0 wrong); summaries in Python now ready").
 observed(m_analysis_cells, 91, 20261213, "91 done of 252: @shell (#461) proves stdlib and guards for Bash (shell_oracle, shell_inline: the flags written at a call decide its effect)").
+observed(m_analysis_cells, 92, 20261213, "summaries in Python done (world python_summaries: 22 of 22 expected summaries said, 0 wrong, 0 extra; *args, **kwargs, self, a wrapping decorator, recursion)").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
@@ -295,6 +296,7 @@ bet(t_cell_vflow_py, "value flow in Python: assignment and tuples, arguments int
 -- call contexts; Django 1 000 files 14.2 s / 2.57 GB, 328k flows); summaries in Python is the next cell it opens
 result(t_cell_vflow_py, m_analysis_cells, 88, 89).
 learned(k_value_flow_rides_the_generic_roles, t_cell_vflow_py).
+bet(t_cell_summaries_py, "summaries in Python: what a function hands from an input to its result, an attribute or an effect's argument, crossing each call by the callee's summary (python/summaries.rofl, world python_summaries)").  aims_at(t_cell_summaries_py, stdlib).  forecast(t_cell_summaries_py, m_analysis_cells, up).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
