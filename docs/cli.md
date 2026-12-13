@@ -1027,6 +1027,12 @@ given may be unchanged its result `res(F)`, an attribute `fld(C, Key)`, or argum
 function held by a value (passed by name, given to a decorator) is what the call of that value runs, and `f(*a, **kw)`
 hands the elements on. Checked by `npm test` as `python_summaries` (`examples/python/summaries`, `expected.rofl` written
 before the rules and confirmed by Python running `trace.py`; `sum_score(Hit, Missed, Wrong, N)`, 22, 0, 0 of 22).
+**Where a value of Java goes**: `flows[java](X, Y)` of `@java` (`domains/cs/software/code/java/flow.rofl`), the value at X
+may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity the call
+has (varargs into its elements), a result into its call, a constructor's argument (`new`, `super(..)`, `this(..)`), a field
+written and read through `this`, an instance, the class or a bare name, a lambda run by the call of its interface. A place
+with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by `npm test` as `java_flow`
+(`examples/java/flow`, its `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 47, 0, 0 of 47).
 **Whether Python code runs**: `control.rofl` of `@python` (`domains/cs/software/code/python/control.rofl`), in the words of
 js-controlflow: `guarded[py](X)` a call or statement may not run when its def runs (an arm of if/elif/else, a case, a loop's body,
 a handler, the right of and/or, `?:`, a comprehension, a lambda, a step after one that may leave), `dead[py](X)` it never runs
