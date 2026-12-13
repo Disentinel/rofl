@@ -309,3 +309,5 @@ api_effect(csharp, "NetworkInterface", "GetIsNetworkAvailable", os_info).
 
 -- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
 api_argc(csharp, "Random", "", 0, random).  api_seed(csharp, "Random", "", 1).
+-- `nameof(x)` is an operator the grammar writes as a call: the compiler puts the name's text there, nothing runs
+api_none(csharp, "nameof", "").
