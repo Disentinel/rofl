@@ -395,35 +395,35 @@ api_effect(php, "getlastmod", "", os_info).
 api_effect(php, "\\getlastmod", "", os_info).
 api_effect(php, "getmyinode", "", os_info).
 api_effect(php, "\\getmyinode", "", os_info).
--- clock
+-- clock (date() and its kin read it only where the timestamp is left out: php-src, domains/cs/software/code/php)
 api_effect(php, "time", "", clock).
 api_effect(php, "\\time", "", clock).
 api_effect(php, "microtime", "", clock).
 api_effect(php, "\\microtime", "", clock).
 api_effect(php, "hrtime", "", clock).
 api_effect(php, "\\hrtime", "", clock).
-api_effect(php, "date", "", clock).
-api_effect(php, "\\date", "", clock).
-api_effect(php, "gmdate", "", clock).
-api_effect(php, "\\gmdate", "", clock).
+api_argc(php, "date", "", 1, clock).
+api_argc(php, "\\date", "", 1, clock).
+api_argc(php, "gmdate", "", 1, clock).
+api_argc(php, "\\gmdate", "", 1, clock).
 api_effect(php, "mktime", "", clock).
 api_effect(php, "\\mktime", "", clock).
 api_effect(php, "gmmktime", "", clock).
 api_effect(php, "\\gmmktime", "", clock).
-api_effect(php, "strtotime", "", clock).
-api_effect(php, "\\strtotime", "", clock).
+api_argc(php, "strtotime", "", 1, clock).
+api_argc(php, "\\strtotime", "", 1, clock).
 api_effect(php, "date_create", "", clock).
 api_effect(php, "\\date_create", "", clock).
-api_effect(php, "idate", "", clock).
-api_effect(php, "\\idate", "", clock).
-api_effect(php, "getdate", "", clock).
-api_effect(php, "\\getdate", "", clock).
-api_effect(php, "localtime", "", clock).
-api_effect(php, "\\localtime", "", clock).
-api_effect(php, "strftime", "", clock).
-api_effect(php, "\\strftime", "", clock).
-api_effect(php, "gmstrftime", "", clock).
-api_effect(php, "\\gmstrftime", "", clock).
+api_argc(php, "idate", "", 1, clock).
+api_argc(php, "\\idate", "", 1, clock).
+api_argc(php, "getdate", "", 0, clock).
+api_argc(php, "\\getdate", "", 0, clock).
+api_argc(php, "localtime", "", 0, clock).
+api_argc(php, "\\localtime", "", 0, clock).
+api_argc(php, "strftime", "", 1, clock).
+api_argc(php, "\\strftime", "", 1, clock).
+api_argc(php, "gmstrftime", "", 1, clock).
+api_argc(php, "\\gmstrftime", "", 1, clock).
 api_effect(php, "date_default_timezone_get", "", env_read).
 api_effect(php, "\\date_default_timezone_get", "", env_read).
 -- sleep
