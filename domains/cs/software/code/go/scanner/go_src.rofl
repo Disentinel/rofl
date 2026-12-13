@@ -1,0 +1,187 @@
+-- go_src.rofl — WHAT ONE PACKAGE OF GO'S STANDARD LIBRARY DECLARES AND CALLS, read from its sources (GOROOT/src of a Go
+-- release, the files a linux/amd64 build without cgo compiles) as ts_tree writes their trees ([ast_ts]). scanner/go_src.ts
+-- asks these over the sources, a package at a time, with src_pkg(P) its import path, and writes facts/go-surface.rofl;
+-- the model reads that file, never the sources. A type is (TP, TT): its package's import path and its name, a pointer
+-- and a generic's arguments taken off (`*os.File` is ("os", "File"), `[]byte` none).
+--
+--   src_func(P, R, F, N, V, B)       the function F (R "") or the method F of the type R, of N parameters (V variadic or
+--                                    fixed), B body or none (written in assembly, or given by the runtime: `func now()`)
+--   src_result(P, R, F, I, TP, TT)   its I-th result is of the type (TP, TT)
+--   src_struct(P, T) src_iface(P, T) a struct type, an interface type
+--   src_field(P, T, Name, TP, TT)    the struct T has the field Name of the type (TP, TT)
+--   src_embed(P, T, TP, TT)          the struct T embeds the type (TP, TT): its fields and methods are T's
+--   src_gvar(P, V, TP, TT)           the package's variable V is of the type (TP, TT), declared or made (`T{}`, `&T{}`)
+--   src_gvar_call(P, V, CP, CF)      the package's variable V is what the function CF of the package CP returns
+--   THE CALLS A FUNCTION'S BODY MAKES (the bodies of the function literals in it included), by what the scan can name:
+--   src_call(P, R, F, CP, CF, K)     the function CF of the package CP (its own, or one its file imports), K arguments
+--   src_lcall(P, R, F, V, M, K)      the method M of the variable V (a local one, or the package's: `localLoc.get()`)
+--   src_fcall(P, R, F, TP, TT, G, M, K)  the method M of the field G of a variable of the type (TP, TT) (`f.pfd.Read(b)`)
+--   the type of a variable V of the body, where the scan can say it or say how the model finds it:
+--   src_vtype(P, R, F, V, TP, TT)    declared, a parameter, the receiver, or made (`T{}`, `&T{}`, `new(T)`)
+--   src_vcalled(P, R, F, V, CP, CF)  what the function CF of CP returned (`fd, err := poll.Open(...)`)
+--   src_vfield(P, R, F, V, Y, G)     the field G of the variable Y (`l := t.loc`)
+--   src_vmcalled(P, R, F, V, Y, M)   what the method M of the variable Y returned (`u := r.URL()`)
+--   src_fnvar(P, V, CP, CF)          the package's variable V is set to the function CF of CP (`osInitMime = initMimeUnix`):
+--                                    a call of V is a call of it
+--   src_ref(P, R, F, CP, CF)         the function CF of CP given as an argument, to be called by whom it is given to
+--                                    (`localOnce.Do(initLocal)`, `ignoringEINTRIO(syscall.Read, fd, p)`)
+--   src_sys(P, R, F, S)              the body names the system call S (`Syscall(SYS_OPENAT, ...)`): where Go meets Linux
+imports(main, ast_ts).
+edb(src_pkg).
+
+gfile(R) :- file[ast_ts](R, _, go).
+top(R, D, K) :- gfile(R), child[ast_ts](R, c, _, D), node[ast_ts](D, go, K, _).
+txt(X, S) :- attr[ast_ts](X, text, S).
+
+-- IMPORTS: the name a file binds to a path: its alias, or the path's last part (the one before a major version: "v2"
+-- of math/rand/v2 is rand)
+edb(src_major).
+src_major("v2"). src_major("v3"). src_major("v4"). src_major("v5"). src_major("v6"). src_major("v7"). src_major("v8").
+imp_spec(R, S) :- top(R, D, import_declaration), child[ast_ts](D, c, _, S), node[ast_ts](S, go, import_spec, _).
+imp_spec(R, S) :- top(R, D, import_declaration), child[ast_ts](D, c, _, L), node[ast_ts](L, go, import_spec_list, _),
+                  child[ast_ts](L, c, _, S), node[ast_ts](S, go, import_spec, _).
+imp_path(S, Path) :- imp_spec(_, S), child[ast_ts](S, path, _, Q), child[ast_ts](Q, c, 0, X), txt(X, Path).
+imp_last(S, L) :- imp_path(S, Path), N is str_segs(Path, "/"), K is N - 1, L is str_seg(Path, "/", K).
+imp_name(R, Name, Path) :- imp_spec(R, S), imp_path(S, Path), child[ast_ts](S, name, _, X), txt(X, Name).
+imp_name(R, L, Path) :- imp_spec(R, S), imp_path(S, Path), not child[ast_ts](S, name, _, _), imp_last(S, L), not src_major(L).
+imp_name(R, Name, Path) :- imp_spec(R, S), imp_path(S, Path), not child[ast_ts](S, name, _, _), imp_last(S, L), src_major(L),
+                           N is str_segs(Path, "/"), K is N - 2, Name is str_seg(Path, "/", K).
+
+-- TYPES: a type written in a file of P, by the package and name it means
+tref(X, P, T) :- node[ast_ts](X, go, type_identifier, _), txt(X, T), src_pkg(P).
+tref(X, TP, T) :- node[ast_ts](X, go, qualified_type, _), child[ast_ts](X, package, _, Q), txt(Q, A), child[ast_ts](X, name, _, N),
+                  txt(N, T), file_of(X, R), imp_name(R, A, TP).
+tref(X, TP, T) :- node[ast_ts](X, go, pointer_type, _), child[ast_ts](X, c, 0, Y), tref(Y, TP, T).
+tref(X, TP, T) :- node[ast_ts](X, go, generic_type, _), child[ast_ts](X, type, _, Y), tref(Y, TP, T).
+tref(X, TP, T) :- node[ast_ts](X, go, parenthesized_type, _), child[ast_ts](X, c, 0, Y), tref(Y, TP, T).
+-- the file a node is in, carried down from the root
+fnode(R, R) :- gfile(R).
+fnode(Y, R) :- fnode(X, R), child[ast_ts](X, _, _, Y).
+file_of(X, R) :- fnode(X, R).
+
+-- the types the package declares
+tspec(R, S, T) :- top(R, D, type_declaration), child[ast_ts](D, c, _, S), node[ast_ts](S, go, type_spec, _),
+                  child[ast_ts](S, name, _, N), txt(N, T).
+tbody(S, B, K) :- tspec(_, S, _), child[ast_ts](S, type, _, B), node[ast_ts](B, go, K, _).
+src_struct(P, T) :- tspec(_, S, T), tbody(S, _, struct_type), src_pkg(P).
+src_iface(P, T) :- tspec(_, S, T), tbody(S, _, interface_type), src_pkg(P).
+fdecl(S, X) :- tbody(S, B, struct_type), child[ast_ts](B, c, _, L), child[ast_ts](L, c, _, X), node[ast_ts](X, go, field_declaration, _).
+src_field(P, T, Name, TP, TT) :- tspec(_, S, T), fdecl(S, X), child[ast_ts](X, name, _, N), txt(N, Name),
+                                 child[ast_ts](X, type, _, Y), tref(Y, TP, TT), src_pkg(P).
+src_embed(P, T, TP, TT) :- tspec(_, S, T), fdecl(S, X), not child[ast_ts](X, name, _, _), child[ast_ts](X, type, _, Y),
+                           tref(Y, TP, TT), src_pkg(P).
+
+-- FUNCTIONS: a function, or a method on the type its receiver names
+fn(D, "", F) :- top(_, D, function_declaration), child[ast_ts](D, name, _, N), txt(N, F).
+fn(D, T, F) :- top(_, D, method_declaration), child[ast_ts](D, name, _, N), txt(N, F), recv_decl(D, X),
+               child[ast_ts](X, type, _, Y), tref(Y, _, T).
+recv_decl(D, X) :- child[ast_ts](D, receiver, _, L), child[ast_ts](L, c, _, X), node[ast_ts](X, go, parameter_declaration, _).
+pdecl(D, X) :- fn(D, _, _), child[ast_ts](D, parameters, _, L), child[ast_ts](L, c, _, X), node[ast_ts](X, go, parameter_declaration, _).
+pdecl(D, X) :- fn(D, _, _), child[ast_ts](D, parameters, _, L), child[ast_ts](L, c, _, X),
+               node[ast_ts](X, go, variadic_parameter_declaration, _).
+pslot(D, Y) :- pdecl(D, X), child[ast_ts](X, name, _, Y).
+pslot(D, X) :- pdecl(D, X), not child[ast_ts](X, name, _, _).
+variadic(D) :- fn(D, _, _), child[ast_ts](D, parameters, _, L), child[ast_ts](L, c, _, X),
+               node[ast_ts](X, go, variadic_parameter_declaration, _).
+vkind(D, variadic) :- variadic(D).
+vkind(D, fixed) :- fn(D, _, _), not variadic(D).
+body(D, body) :- fn(D, _, _), child[ast_ts](D, body, _, _).
+body(D, none) :- fn(D, _, _), not child[ast_ts](D, body, _, _).
+src_func(P, R, F, N, V, B) :- fn(D, R, F), N is count(Y : pslot(D, Y)), vkind(D, V), body(D, B), src_pkg(P).
+-- results: one type, or a list of them, named or not
+src_result(P, R, F, 0, TP, TT) :- fn(D, R, F), child[ast_ts](D, result, _, Y), tref(Y, TP, TT), src_pkg(P).
+src_result(P, R, F, I, TP, TT) :- fn(D, R, F), child[ast_ts](D, result, _, L), node[ast_ts](L, go, parameter_list, _),
+                                  child[ast_ts](L, c, I, X), child[ast_ts](X, type, _, Y), tref(Y, TP, TT), src_pkg(P).
+
+-- THE PACKAGE'S VARIABLES: declared of a type, made as one, or what a call returned
+gspec(V, S) :- top(_, D, var_declaration), child[ast_ts](D, c, _, S), node[ast_ts](S, go, var_spec, _), child[ast_ts](S, name, _, N),
+               txt(N, V).
+gspec(V, S) :- top(_, D, var_declaration), child[ast_ts](D, c, _, L), node[ast_ts](L, go, var_spec_list, _), child[ast_ts](L, c, _, S),
+               node[ast_ts](S, go, var_spec, _), child[ast_ts](S, name, _, N), txt(N, V).
+src_gvar(P, V, TP, TT) :- gspec(V, S), child[ast_ts](S, type, _, Y), tref(Y, TP, TT), src_pkg(P).
+src_gvar(P, V, TP, TT) :- gspec(V, S), child[ast_ts](S, value, _, L), child[ast_ts](L, c, 0, X), made(X, TP, TT), src_pkg(P).
+src_gvar_call(P, V, CP, CF) :- gspec(V, S), child[ast_ts](S, value, _, L), child[ast_ts](L, c, 0, X), fcall(X, CP, CF), src_pkg(P).
+
+-- a value made of a type: `T{...}`, `&T{...}`, `new(T)`
+made(X, TP, TT) :- node[ast_ts](X, go, composite_literal, _), child[ast_ts](X, type, _, Y), tref(Y, TP, TT).
+made(X, TP, TT) :- node[ast_ts](X, go, unary_expression, _), child[ast_ts](X, operand, _, Y), made(Y, TP, TT).
+made(X, TP, TT) :- node[ast_ts](X, go, call_expression, _), child[ast_ts](X, function, _, C), txt(C, "new"),
+                   child[ast_ts](X, arguments, _, A), child[ast_ts](A, c, 0, Y), tref(Y, TP, TT).
+-- a call of a function by its package: its own (`f(x)`) or one its file imports (`syscall.Getenv(k)`)
+fcall(X, P, F) :- node[ast_ts](X, go, call_expression, _), child[ast_ts](X, function, _, C), node[ast_ts](C, go, identifier, _),
+                  txt(C, F), src_pkg(P).
+fcall(X, CP, F) :- node[ast_ts](X, go, call_expression, _), child[ast_ts](X, function, _, C), pkg_sel(C, CP, F).
+pkg_sel(C, CP, F) :- node[ast_ts](C, go, selector_expression, _), child[ast_ts](C, operand, _, O), node[ast_ts](O, go, identifier, _),
+                     txt(O, A), file_of(C, R), imp_name(R, A, CP), child[ast_ts](C, field, _, G), txt(G, F).
+
+-- THE BODY: every node below it, function literals included
+inside(B, D) :- fn(D, _, _), child[ast_ts](D, body, _, B).
+inside(Y, D) :- inside(X, D), child[ast_ts](X, _, _, Y), not dead(Y).
+-- but not a branch the build's constants close: `if !supportsCreateWithStickyBit && ...` where the package's constant is
+-- true, `if runtime.GOOS == "windows"` on linux
+cbool(C, V) :- top(_, D, const_declaration), child[ast_ts](D, c, _, S), node[ast_ts](S, go, const_spec, _), child[ast_ts](S, name, _, N),
+               txt(N, C), child[ast_ts](S, value, _, L), child[ast_ts](L, c, 0, X), node[ast_ts](X, go, V, _), bool_kind(V).
+edb(bool_kind). bool_kind(true). bool_kind(false).
+edb(build_is). build_is("GOOS", "linux"). build_is("GOARCH", "amd64").
+build_sel(X, K) :- sel(X, O, K), txt(O, "runtime"), build_is(K, _).
+lit(X, S) :- node[ast_ts](X, go, interpreted_string_literal, _), child[ast_ts](X, c, 0, Y), txt(Y, S).
+op(X, O) :- node[ast_ts](X, go, binary_expression, _), attr[ast_ts](X, operator, O).
+never(X) :- node[ast_ts](X, go, identifier, _), txt(X, C), cbool(C, false).
+never(X) :- node[ast_ts](X, go, unary_expression, _), attr[ast_ts](X, operator, "!"), child[ast_ts](X, operand, _, Y),
+            node[ast_ts](Y, go, identifier, _), txt(Y, C), cbool(C, true).
+never(X) :- op(X, "&&"), child[ast_ts](X, left, _, Y), never(Y).
+never(X) :- op(X, "&&"), child[ast_ts](X, right, _, Y), never(Y).
+never(X) :- node[ast_ts](X, go, parenthesized_expression, _), child[ast_ts](X, c, 0, Y), never(Y).
+never(X) :- op(X, "=="), child[ast_ts](X, left, _, Y), build_sel(Y, K), child[ast_ts](X, right, _, Z), lit(Z, S), build_is(K, V), S != V.
+never(X) :- op(X, "!="), child[ast_ts](X, left, _, Y), build_sel(Y, K), child[ast_ts](X, right, _, Z), lit(Z, S), build_is(K, S).
+dead(B) :- node[ast_ts](I, go, if_statement, _), child[ast_ts](I, condition, _, X), never(X), child[ast_ts](I, consequence, _, B).
+-- a variable of the body and its type: a parameter, the receiver, `var x T`, `x := T{}`, `x := new(T)`
+ptyped(D, V, TP, TT) :- pdecl(D, X), child[ast_ts](X, name, _, N), txt(N, V), child[ast_ts](X, type, _, Y), tref(Y, TP, TT).
+ptyped(D, V, TP, TT) :- recv_decl(D, X), child[ast_ts](X, name, _, N), txt(N, V), child[ast_ts](X, type, _, Y), tref(Y, TP, TT).
+ptyped(D, V, TP, TT) :- inside(S, D), node[ast_ts](S, go, var_spec, _), child[ast_ts](S, name, _, N), txt(N, V),
+                        child[ast_ts](S, type, _, Y), tref(Y, TP, TT).
+-- `a, b := x, y`, `a, b = x, y` and `var a = x`: the name at a place and the value at the same place
+lpair(D, V, X) :- inside(A, D), node[ast_ts](A, go, K, _), pair_kind(K), child[ast_ts](A, left, _, L), child[ast_ts](L, c, I, N),
+                  node[ast_ts](N, go, identifier, _), txt(N, V), child[ast_ts](A, right, _, Rs), child[ast_ts](Rs, c, I, X).
+lpair(D, V, X) :- inside(S, D), node[ast_ts](S, go, var_spec, _), child[ast_ts](S, name, I, N), txt(N, V), child[ast_ts](S, value, _, L),
+                  child[ast_ts](L, c, I, X).
+edb(pair_kind). pair_kind(short_var_declaration). pair_kind(assignment_statement).
+ptyped(D, V, TP, TT) :- lpair(D, V, X), made(X, TP, TT).
+-- (only a variable whose type something reads: a method called of it, a field or a method's value taken from it)
+src_vtype(P, R, F, V, TP, TT) :- ptyped(D, V, TP, TT), vused(D, V), own(D, R, F), src_pkg(P).
+vused(D, V) :- call(D, X, C, _), sel(C, O, _), node[ast_ts](O, go, identifier, _), txt(O, V), not imp_bound(X, V).
+vused(D, Y) :- lpair(D, _, X), sel(X, O, _), node[ast_ts](O, go, identifier, _), txt(O, Y).
+vused(D, Y) :- lpair(D, _, X), node[ast_ts](X, go, call_expression, _), child[ast_ts](X, function, _, C), sel(C, O, _),
+               node[ast_ts](O, go, identifier, _), txt(O, Y).
+src_vcalled(P, R, F, V, CP, CF) :- lpair(D, V, X), fcall(X, CP, CF), own(D, R, F), src_pkg(P).
+src_vfield(P, R, F, V, Y, G) :- lpair(D, V, X), sel(X, O, G), node[ast_ts](O, go, identifier, _), txt(O, Y), own(D, R, F), src_pkg(P).
+src_vmcalled(P, R, F, V, Y, M) :- lpair(D, V, X), node[ast_ts](X, go, call_expression, _), child[ast_ts](X, function, _, C), sel(C, O, M),
+                                  node[ast_ts](O, go, identifier, _), txt(O, Y), not imp_bound(X, Y), own(D, R, F), src_pkg(P).
+-- a package's variable set to a function: at the top (`var f = g`) or in any body (`f = g`, in an init)
+fnval(X, P, F) :- node[ast_ts](X, go, identifier, _), txt(X, F), fn(_, "", F), src_pkg(P).
+fnval(X, CP, F) :- pkg_sel(X, CP, F).
+src_fnvar(P, V, CP, CF) :- gspec(V, S), child[ast_ts](S, value, _, L), child[ast_ts](L, c, 0, X), fnval(X, CP, CF), src_pkg(P).
+src_fnvar(P, V, CP, CF) :- lpair(_, V, X), gspec(V, _), fnval(X, CP, CF), src_pkg(P).
+
+-- the calls
+call(D, X, C, K) :- inside(X, D), node[ast_ts](X, go, call_expression, _), child[ast_ts](X, function, _, C),
+                    child[ast_ts](X, arguments, _, A), K is count(Y : child[ast_ts](A, c, _, Y)).
+own(D, R, F) :- fn(D, R, F).
+src_call(P, R, F, CP, CF, K) :- call(D, X, _, K), fcall(X, CP, CF), own(D, R, F), src_pkg(P).
+sel(C, O, M) :- node[ast_ts](C, go, selector_expression, _), child[ast_ts](C, operand, _, O), child[ast_ts](C, field, _, G), txt(G, M).
+imp_bound(X, A) :- file_of(X, R), imp_name(R, A, _).
+src_lcall(P, R, F, V, M, K) :- call(D, X, C, K), sel(C, O, M), node[ast_ts](O, go, identifier, _), txt(O, V), not imp_bound(X, V),
+                               own(D, R, F), src_pkg(P).
+src_fcall(P, R, F, TP, TT, G, M, K) :- call(D, _, C, K), sel(C, O, M), sel(O, X, G), node[ast_ts](X, go, identifier, _), txt(X, V),
+                                       ptyped(D, V, TP, TT), own(D, R, F), src_pkg(P).
+-- a function given as an argument
+arg_of(D, Y) :- call(D, X, _, _), child[ast_ts](X, arguments, _, A), child[ast_ts](A, c, _, Y).
+src_ref(P, R, F, P, CF) :- arg_of(D, Y), node[ast_ts](Y, go, identifier, _), txt(Y, CF), fn(_, "", CF), own(D, R, F), src_pkg(P).
+src_ref(P, R, F, CP, CF) :- arg_of(D, Y), pkg_sel(Y, CP, CF), C is str_sub(CF, 0, 1), up(C), own(D, R, F), src_pkg(P).
+edb(up).
+up("A"). up("B"). up("C"). up("D"). up("E"). up("F"). up("G"). up("H"). up("I"). up("J"). up("K"). up("L"). up("M").
+up("N"). up("O"). up("P"). up("Q"). up("R"). up("S"). up("T"). up("U"). up("V"). up("W"). up("X"). up("Y"). up("Z").
+-- the system calls a body names
+arg_name(D, S) :- arg_of(D, Y), node[ast_ts](Y, go, identifier, _), txt(Y, S).
+arg_name(D, S) :- arg_of(D, Y), sel(Y, _, S).
+src_sys(P, R, F, S) :- arg_name(D, S), L is str_len(S), L > 4, H is str_sub(S, 0, 4), H = "SYS_", own(D, R, F), src_pkg(P).
