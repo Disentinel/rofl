@@ -865,6 +865,8 @@ api_dotted_pkg(kotlin).
 
 -- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
 api_seed(kotlin, "java/util", "Random", 1).
+-- kotlin.random's Random(seed) is XorWowRandom(seed, ..), arithmetic on its state (kotlin-stdlib's Random.kt, @kotlin)
+api_seed(kotlin, "kotlin/random", "Random", 1).
 
 -- calls that do nothing outside the program (api_none, effects.rofl)
 api_none(kotlin, "io/kotest/data", "row").  api_none(kotlin, "listOf", "").  api_none(kotlin, "io/kotest/data/blocking", "forAll").
