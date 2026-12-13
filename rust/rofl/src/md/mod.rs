@@ -698,6 +698,7 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
 /// `pkg_in_lock(npm, Name, Version)` facts, so a package the node holds no book of is said, not silently unknown.
 /// `packages(pypi, "uv.lock", ..)` reads a Python lock the same way: uv.lock, poetry.lock, pylock.toml or a
 /// requirements file of `name==version` lines, each project named as PyPI normalizes it (pypi.requests.2.34.2).
+/// `packages(crates, "Cargo.lock", ..)` reads the crates a Cargo.lock took from crates.io (crates.memchr.2.8.4).
 /// `packages(nuget, "packages.lock.json", ..)` reads NuGet's lock, every package each target framework resolves, its id
 /// lowercased as NuGet compares ids (nuget.newtonsoft.json.13.0.4).
 fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>, String> {
@@ -706,8 +707,9 @@ fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>,
     let held = match eco.as_str() {
         "npm" => npm_lock(&lock)?,
         "pypi" => pypi_lock(&read_file(&lock)?),
+        "crates" => cargo_lock(&read_file(&lock)?),
         "nuget" => nuget_lock(&lock)?,
-        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi and nuget lockfiles are read", world.display())),
+        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi, crates and nuget lockfiles are read", world.display())),
     };
     let parts: Vec<&str> = node.strip_prefix("enox://").unwrap_or("").split('/').collect();
     let [host, identity] = parts[..] else { return Err(format!("{}: packages(.., .., {node:?}): the node is enox://HOST/IDENTITY", world.display())) };
@@ -754,6 +756,26 @@ fn nuget_lock(lock: &Path) -> Result<Held, String> {
         .collect())
 }
 
+/// the crates of a Cargo.lock: each `[[package]]` crates.io gave (`source = "registry+.."`), not the workspace's own
+fn cargo_lock(text: &str) -> Held {
+    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
+    let mut held = Held::new();
+    let (mut name, mut ver, mut reg): (Option<String>, Option<String>, bool) = (None, None, false);
+    for l in text.lines().map(str::trim).chain(["[end]"]) {
+        if l.starts_with('[') {
+            if let (true, Some(n), Some(v)) = (reg, name.take(), ver.take()) { held.insert((n, v)); }
+            (name, ver, reg) = (None, None, false);
+        } else if let Some(n) = val(l, "name") {
+            name = Some(n);
+        } else if let Some(v) = val(l, "version") {
+            ver = Some(v);
+        } else if let Some(src) = val(l, "source") {
+            reg = src.starts_with("registry+");
+        }
+    }
+    held
+}
+
 /// the projects of a Python lock: each `[[package]]` (uv, poetry) or `[[packages]]` (PEP 751) table's name and version,
 /// or a requirement pinned `name==version`; a name as PyPI normalizes it (PEP 503: `Typing_Extensions` is typing-extensions)
 fn pypi_lock(text: &str) -> Held {
@@ -786,6 +808,13 @@ fn cache_home() -> PathBuf {
 
 #[cfg(test)]
 mod pypi_lock_tests {
+    #[test]
+    fn reads_cargo_lock() {
+        let lock = "version = 4\n[[package]]\nname = \"regex-syntax\"\nversion = \"0.8.12\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"x\"\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"regex-syntax\",\n]\n";
+        let held: Vec<_> = super::cargo_lock(lock).into_iter().collect();
+        assert_eq!(held, vec![("regex-syntax".to_string(), "0.8.12".to_string())]);
+    }
+
     #[test]
     fn reads_uv_poetry_pylock_and_requirements() {
         let uv = "version = 1\n[[package]]\nname = \"Typing_Extensions\"\nversion = \"4.16.0\"\nsource = { registry = \"x\" }\ndependencies = [{ name = \"idna\" }]\n[package.optional-dependencies]\nx = []\n[[package]]\nname = \"app\"\nsource = { editable = \".\" }\n";
