@@ -590,6 +590,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", this_val).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", field_node).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", at_field_isa).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", recv_of).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", key_call).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", key_wanted).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", ret_key_at).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", ret_kx).
