@@ -1,0 +1,67 @@
+-- examples/techtree/stands.rofl — WHAT A LANGUAGE STANDS ON, and what that says to ROFL's own standard-library models.
+--
+--   on(A, B, How)            today (a row with no end): A stands on B, How is the relation
+--   rests_on(L, X)           language L reaches X by any chain of them
+--   rests_in_user(L, X)      the same without going through the kernel
+--   weight(X, N)             how many of the modelled languages rest on X: the foundation is what all of them reach
+--   bootstrap(I, L, Prev, Y) compiler I of L was written in Prev, then in L itself from year Y
+--   moved(I, From, To, Y)    I left the language it was written in for another in year Y
+--   written_at(I, L, Y)      what I was written in, in the year Y asked
+--   could_stand_on(M, M2, Z) below where model M stops lies Z, which model M2 already derives: M could read M2 there
+--   stands_on(M, M2, Z)      the same where M already does (model_over)
+--   shares_edge(M, M2, X)    two models stop at the same edge X with no model below: their table of it could be one
+edb(model). edb(model_over). edb(stops_at). edb(covers). edb(year).
+
+-- THE MODELS OF THIS TREE (domains/cs/software/code/*): which language, what each reads, where its derivation stops
+model("@c", c, "musl 1.2.6 sources"). model("@cpp", cpp, "libstdc++ of GCC 16.2 sources").
+model("@python", python, "typeshed stubs"). model("@java", java, "JDK 25 src.zip").
+model("@kotlin", kotlin, "kotlin-stdlib 2.5 sources"). model("@csharp", csharp, ".NET 10 BCL sources").
+model("@php", php, "php-src 8.6 stubs and C"). model("@shell", bash, "Bash 5.3 and GNU userland C").
+model("@go", go, "GOROOT/src of Go 1.27.5"). model("@rust_std", rust, "rust-src"). model("@js", typescript, "lib.es*.d.ts").
+model("@html", html, "the WHATWG standard").
+covers("@c", musl). covers("@cpp", libstdcxx). covers("@python", cpython). covers("@java", jdk_classlib).
+covers("@kotlin", kotlin_stdlib). covers("@csharp", dotnet_bcl). covers("@php", php_src). covers("@shell", bash_sh).
+covers("@shell", coreutils). covers("@go", go_runtime). covers("@rust_std", rust_std). covers("@js", v8).
+covers("@html", blink).
+model_over("@kotlin", "@java"). model_over("@shell", "@c").
+-- where each stops deriving and says the rest by hand (seeds, a table)
+stops_at("@c", syscalls). stops_at("@go", syscalls). stops_at("@php", libc). stops_at("@cpp", libc).
+stops_at("@csharp", system_native). stops_at("@java", jdk_native). stops_at("@rust_std", libc).
+stops_at("@kotlin", jdk_classlib). stops_at("@shell", libc). stops_at("@python", cpython). stops_at("@js", nodejs).
+stops_at("@html", v8).
+
+-- TODAY'S EDGES
+on(L, I, implemented_by) :- implements(I, L, _).
+on(I, L, written_in) :- written_in(I, L, _, 9999, _).
+on(I, F, compiles_to) :- compiles_to(I, F, _).
+on(F, I, runs_on) :- runs_on(F, I, _).
+on(I, J, links_with) :- links_with(I, J, _, 9999, _).
+on(X, I, provided_by) :- provides(I, X).
+on(I, X, calls_into) :- calls_into(I, X, _).
+
+rests_on(L, X) :- tech(L, language, _), on(L, X, _).
+rests_on(L, Y) :- rests_on(L, X), on(X, Y, _).
+rests_in_user(L, X) :- tech(L, language, _), on(L, X, _).
+rests_in_user(L, Y) :- rests_in_user(L, X), X != linux, on(X, Y, _).
+
+modelled(L) :- model(_, L, _).
+weight(X, N) :- tech(X, _, _), N is count(L : modelled(L), rests_on(L, X)).
+not_on_c(L) :- modelled(L), not rests_in_user(L, c).
+
+-- HISTORY
+self_hosted(I, L, Y) :- implements(I, L, compiler), written_in(I, L, Y, _, _).
+bootstrap(I, L, Prev, Y) :- self_hosted(I, L, Y), written_in(I, Prev, S, _, _), Prev != L, S < Y.
+moved(I, From, To, Y) :- written_in(I, From, _, Y, _), Y != 9999, written_in(I, To, Y, _, _), To != From.
+year(1990). year(2000). year(2010). year(2014). year(2020). year(2026).
+written_at(I, L, Y) :- year(Y), written_in(I, L, S, U, _), S <= Y, Y < U.
+
+-- WHAT IT SAYS TO THE MODELS: walk down from where a model stops, through what is linked and who provides it, to the
+-- nearest piece another model already derives; past that piece the other model speaks
+other_covers(M, Y) :- model(M, _, _), covers(M2, Y), M2 != M.
+below(M, X) :- stops_at(M, X).
+below(M, Z) :- below(M, Y), not other_covers(M, Y), on(Y, Z, links_with).
+below(M, Z) :- below(M, Y), not other_covers(M, Y), on(Y, Z, provided_by).
+nearest(M, M2, Z) :- below(M, Z), covers(M2, Z), M2 != M.
+stands_on(M, M2, Z) :- nearest(M, M2, Z), model_over(M, M2).
+could_stand_on(M, M2, Z) :- nearest(M, M2, Z), not model_over(M, M2).
+shares_edge(M, M2, X) :- stops_at(M, X), stops_at(M2, X), M != M2, not nearest(M, _, _), not nearest(M2, _, _).

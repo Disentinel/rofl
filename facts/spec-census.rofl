@@ -436,6 +436,7 @@ check[checks]("facts/goldens.rofl", "start_pets", world).
 check[checks]("facts/goldens.rofl", "start_shop", world).
 check[checks]("facts/goldens.rofl", "start_whatif", world).
 check[checks]("facts/goldens.rofl", "sus", world).
+check[checks]("facts/goldens.rofl", "techtree", world).
 check[checks]("facts/goldens.rofl", "tm", world).
 check[checks]("facts/goldens.rofl", "tm_diverge", world).
 check[checks]("facts/goldens.rofl", "tutorial_1-what-ships", world).
