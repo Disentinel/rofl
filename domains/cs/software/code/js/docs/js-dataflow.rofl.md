@@ -1275,6 +1275,169 @@ In the flow:
    - F [uses](#param_use) Name at E;
    - unless [`write_misses`](#write_misses)(X, E).
 
+> THE SAME ORDER ON THE MEMBERS OF AN OBJECT ONE BINDING HOLDS. `const o = { k: 'a' }` (or `[...]`) in a function,
+> never written again and used only as `o.k` (read, written, deleted; never handed on, called a method of, or read
+> whole): no other name, call or method reaches that object, so its members are written only by `o.k = v` in that
+> function, and each call of the function makes a new one. A read `o.k` then misses what such a write puts at k when
+> the write is on a later line (no loop around both), and what the literal or an earlier write put there when a plain
+> `o.k = v` stands as a step of a list before the step that holds the read. A literal with a getter, setter or
+> `__proto__` is not so held: a write may run code or not land.
+
+In the code:
+
+<a id="mx_key"></a>`mx_key`(N, Key) either:
+
+1. if [`object_of`](js-structure.rofl.md#object_of)(N, something) and [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
+2. if [`computed_key`](#computed_key)(N, P) and [`literal`](#literal)(P, Key).
+
+<a id="mx_held"></a>`mx_held`(D, Obj) either:
+
+1. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`obj_lit`](#obj_lit)(Obj);
+   - unless [`mx_loose`](#mx_loose)(D, Obj);
+2. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`array`](#array)(Obj);
+   - unless [`mx_loose`](#mx_loose)(D, Obj).
+
+<a id="mx_loose"></a>`mx_loose`(D, Obj) either:
+
+1. if D [binds](#binder) some name to a node Obj in some file and some assignment [is written into](#assign_binder) D;
+2. if D [binds](#binder) some name to a node Obj in some file and [`cw_binder`](#cw_binder)(something, D);
+3. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`binder_read`](#binder_read)(D, something, something, E);
+   - unless [`declarator_id`](#declarator_id)(D, E);
+   - unless [`object_of`](js-structure.rofl.md#object_of)(something, E);
+4. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`binder_read`](#binder_read)(D, something, something, E);
+   - [`object_of`](js-structure.rofl.md#object_of)(M, E);
+   - [`callee`](#callee)(something, M);
+5. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`has`](#has)(Obj, Q);
+   - [`getter`](#getter)(Q, Q);
+6. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`has`](#has)(Obj, Q);
+   - [`setter`](#setter)(Q, Q);
+7. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`has`](#has)(Obj, Q);
+   - a node Q [spells](js-structure.rofl.md#key_name) "__proto__".
+
+> a read of o.k and a write of o.k in o's own function
+
+In the flow:
+
+<a id="mx_read"></a>`mx_read`(N, D, Key) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+  - [`binder_read`](#binder_read)(D, something, something, O);
+  - [`mx_held`](#mx_held)(D, something);
+  - [`mx_key`](#mx_key)(N, Key);
+  - [`bhome_any`](#bhome_any)(D, F);
+  - [`home_of`](#home_of)(N, F);
+  - unless [`written_target`](#written_target)(N).
+
+<a id="mx_write"></a>`mx_write`(X, D, Key, V) if all of:
+  - [`assign`](#assign)(X, L, V);
+  - [`gives`](#gives)(X, V);
+  - [`object_of`](js-structure.rofl.md#object_of)(L, O);
+  - [`binder_read`](#binder_read)(D, something, something, O);
+  - [`mx_held`](#mx_held)(D, something);
+  - [`mx_key`](#mx_key)(L, Key);
+  - [`bhome_any`](#bhome_any)(D, F);
+  - [`home_of`](#home_of)(X, F).
+
+<a id="bhome_any"></a>`bhome_any`(D, F) if [`mx_held`](#mx_held)(D, something) and [`home_of`](#home_of)(D, F).
+
+> a later write
+
+<a id="mem_misses"></a>`mem_misses`(V, N) either:
+
+1. if all of:
+   - [`mx_read`](#mx_read)(N, D, Key);
+   - [`mx_write`](#mx_write)(W, D, Key, V);
+   - [`at`](#at)(W, something, LW);
+   - [`at`](#at)(N, something, LN);
+   - LW > LN;
+   - unless [`mx_loop`](#mx_loop)(W, N);
+2. if all of:
+   - [`mx_read`](#mx_read)(N, D, Key);
+   - [`mx_write`](#mx_write)(W, D, Key, V);
+   - [`inside`](#inside)(W, N);
+   - unless [`mx_loop`](#mx_loop)(W, N).
+
+<a id="mx_loop"></a>`mx_loop`(W, N) if all of:
+  - [`mx_read`](#mx_read)(N, D, Key);
+  - [`mx_write`](#mx_write)(W, D, Key, something);
+  - [`inside`](#inside)(L, N);
+  - [`repeats`](#repeats)(L, something);
+  - [`inside`](#inside)(L, W);
+  - [`same_home`](#same_home)(L, N).
+
+> an earlier write overwritten: a plain write of a key it names as written, a step before the read's
+
+<a id="mx_over"></a>`mx_over`(D, Key, X, N, B, I, J) if all of:
+  - [`mx_read`](#mx_read)(N, D, Key);
+  - [`mx_sure`](#mx_sure)(X, D, Key);
+  - [`nth`](#nth)(B, I, X);
+  - [`strict`](#strict)(B);
+  - [`seq_at`](js-structure.rofl.md#seq_at)(B, J, S);
+  - I < J;
+  - [`step_in`](js-structure.rofl.md#step_in)(S, N).
+
+> a plain write at a key named as written, or `delete o.k`; after a write the member is set
+
+<a id="mx_sure"></a>`mx_sure`(X, D, Key) either:
+
+1. if all of:
+   - [`mx_write`](#mx_write)(X, D, Key, something);
+   - [`assign`](#assign)(X, L, something);
+   - unless [`computed_key`](#computed_key)(L, something);
+2. if all of:
+   - [`un_op`](#un_op)(X, "delete", L);
+   - [`object_of`](js-structure.rofl.md#object_of)(L, O);
+   - [`binder_read`](#binder_read)(D, something, something, O);
+   - [`mx_held`](#mx_held)(D, something);
+   - [`prop_name`](js-structure.rofl.md#prop_name)(L, something, Key);
+   - [`bhome_any`](#bhome_any)(D, F);
+   - [`home_of`](#home_of)(X, F).
+
+<a id="mx_set"></a>`mx_set`(N) if [`mx_over`](#mx_over)(something, something, X, N, something, something, something) and [`mx_write`](#mx_write)(X, something, something, something).
+
+`may_be`(N, `lit`, `undefined`) if [`mx_over`](#mx_over)(something, something, X, N, something, something, something) and [`un_op`](#un_op)(X, "delete", something).
+
+`mem_misses`(V, N) either:
+
+1. if all of:
+   - [`mx_over`](#mx_over)(D, Key, something, N, something, something, something);
+   - [`mx_held`](#mx_held)(D, Obj);
+   - [`obj_prop`](#obj_prop)(Obj, P, V);
+   - a node P [spells](js-structure.rofl.md#key_name) Key;
+2. if all of:
+   - [`mx_over`](#mx_over)(D, Key, something, N, something, something, something);
+   - [`mx_held`](#mx_held)(D, Obj);
+   - [`array`](#array)(Obj);
+   - [`nth`](#nth)(Obj, Key, V);
+   - [`parent`](#parent)(Obj, V);
+3. if all of:
+   - [`mx_over`](#mx_over)(D, Key, X, N, B, I, J);
+   - [`mx_write`](#mx_write)(W, D, Key, V);
+   - W differs from X;
+   - unless [`inside`](#inside)(X, W);
+   - unless [`mx_between`](#mx_between)(W, B, I, J).
+
+<a id="mx_between"></a>`mx_between`(W, B, I, J) if all of:
+  - [`mx_over`](#mx_over)(D, Key, something, something, B, I, J);
+  - [`mx_write`](#mx_write)(W, D, Key, something);
+  - [`step_in`](js-structure.rofl.md#step_in)(S, W);
+  - [`seq_at`](js-structure.rofl.md#seq_at)(B, K, S);
+  - I < K;
+  - K <= J.
+
 > A NAME `with` OR A DIRECT `eval` MAY WRITE: a read inside `with (o)` may be a member of o, and a binding whose
 > region holds an `eval(...)` may be written by the string it runs. Neither is followed: the read is open.
 
@@ -1731,7 +1894,8 @@ In the flow:
 `may_be`(N, VK, V) if all of:
   - [`member_cp`](#member_cp)(N, X, I);
   - [`array_elem`](#array_elem)(X, I, E);
-  - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, V).
+  - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, V);
+  - unless [`mem_misses`](#mem_misses)(E, N).
 
 > WHAT A HOST MEMBER RETURNS OF ITS RECEIVER (domains/cs/software/code/js/facts/js-host.rofl `host_returns`): one of its
 > elements (`find`, `at`, `pop`), or a new array of them whose places the layer does not keep (`filter`, `slice`,
@@ -2098,9 +2262,26 @@ In the flow:
 
 <a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and [`node_of`](#node_of)(X, Src).
 
-The member Key of a node O holds a node V if [`spread_src`](#spread_src)(O, Src) and [the member](#member_value) Key of a node Src holds V.
+The member Key of a node O holds a node V if all of:
+  - [`spread_of`](#spread_of)(O, X);
+  - [`node_of`](#node_of)(X, Src);
+  - [the member](#member_value) Key of a node Src holds V;
+  - unless [`spread_hidden`](#spread_hidden)(O, X, Key).
+
+> `{ ...o, k: 'b' }`: a property after the spread puts its own value at k
+
+In the code:
+
+<a id="spread_hidden"></a>`spread_hidden`(O, X, Key) if all of:
+  - [`spread_of`](#spread_of)(O, X);
+  - [`nth`](#nth)(O, J, X);
+  - [`nth`](#nth)(O, I, P);
+  - I > J;
+  - a node P [spells](js-structure.rofl.md#key_name) Key.
 
 `valued` of E is read through its rules and never stored.
+
+In the flow:
 
 <a id="valued"></a>A node E is valued either:
 
@@ -4571,6 +4752,31 @@ The member Key of a node O holds a node V either:
   - X [is plain](#plain_assign);
   - unless [`store_sym`](js-surface.rofl.md#store_sym)(X).
 
+> `o.k ||= v` (and `&&=`, `??=`) may write v; `[o.k] = xs`, `({ a: o.k } = src)`, `for (o.k of xs)` write what the
+> model does not follow: the member may be open
+
+`mwrite_at`(Obj, Key, R) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
+  - L [selects](#selects) Key;
+  - [`logical`](#logical)(X, something, L, R);
+  - [`assign`](#assign)(X, L, something).
+
+In the code:
+
+<a id="mwrite_odd"></a>`mwrite_odd`(N) if all of:
+  - [`written_target`](#written_target)(N);
+  - [`object_of`](js-structure.rofl.md#object_of)(N, something);
+  - unless [`assign_op`](js-structure.rofl.md#assign_op)(something, N, something).
+
+In the flow:
+
+`mwrite_at`(Obj, Key, N) if all of:
+  - [`mwrite_odd`](#mwrite_odd)(N);
+  - [`object_of`](js-structure.rofl.md#object_of)(N, Obj);
+  - N [selects](#selects) Key.
+
+`may_be`(N, `open`, `open`) if [`mwrite_odd`](#mwrite_odd)(N).
+
 `sx_mwrite`(O, Key, V) if [`mwrite_at`](#mwrite_at)(Obj, Key, V) and [`own_node`](#own_node)(Obj, O).
 
 The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_mwrite)(O, Key, V).
@@ -5304,7 +5510,10 @@ In the flow:
   - [`member_any`](#member_any)(N, something, I, Key);
   - unless [`written_target`](#written_target)(N).
 
-`may_be`(N, `lit`, `undefined`) if [`member_unset`](#member_unset)(N, something, something), unless [`pat_default`](#pat_default)(N).
+`may_be`(N, `lit`, `undefined`) if all of:
+  - [`member_unset`](#member_unset)(N, something, something);
+  - unless [`pat_default`](#pat_default)(N);
+  - unless [`mx_set`](#mx_set)(N).
 
 > a target with a default takes the default where the member is missing
 
@@ -5528,7 +5737,8 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, Val);
    - unless [`this_reads`](#this_reads)(N);
    - unless [`getter`](#getter)(V, V);
-   - unless [`setter`](#setter)(V, V).
+   - unless [`setter`](#setter)(V, V);
+   - unless [`mem_misses`](#mem_misses)(V, N).
 
 > A READ OFF AN INSTANCE. `member_at` is the object where the receiver holds it bare (`bare_node`: itself, or
 > through its input), and what a member holds is read off it as above. Where the receiver holds an instance,

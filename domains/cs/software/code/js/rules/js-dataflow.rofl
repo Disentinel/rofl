@@ -474,6 +474,53 @@ may_be[flow](E, VK, V) :- lkeeps[flow](A, VK, V), assign_binder[code](A, D), bin
 may_be[flow](U, VK, V) :- lkeeps[flow](A, VK, V), assign_param[flow](A, F), assigned[code](A, _, Name, _, _),
                           param_use[flow](F, Name, U), not write_misses[flow](A, U).
 
+-- THE SAME ORDER ON THE MEMBERS OF AN OBJECT ONE BINDING HOLDS. `const o = { k: 'a' }` (or `[...]`) in a function,
+-- never written again and used only as `o.k` (read, written, deleted; never handed on, called a method of, or read
+-- whole): no other name, call or method reaches that object, so its members are written only by `o.k = v` in that
+-- function, and each call of the function makes a new one. A read `o.k` then misses what such a write puts at k when
+-- the write is on a later line (no loop around both), and what the literal or an earlier write put there when a plain
+-- `o.k = v` stands as a step of a list before the step that holds the read. A literal with a getter, setter or
+-- `__proto__` is not so held: a write may run code or not land.
+mx_key[code](N, Key)  :- object_of[code](N, _), prop_name[code](N, _, Key).
+mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, Key).
+mx_held[code](D, Obj) :- binder[code](D, _, Obj, _), obj_lit[code](Obj), not mx_loose[code](D, Obj).
+mx_held[code](D, Obj) :- binder[code](D, _, Obj, _), array[value](Obj), not mx_loose[code](D, Obj).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), assign_binder[code](_, D).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), cw_binder[code](_, D).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), binder_read[code](D, _, _, E), not declarator_id[code](D, E),
+                          not object_of[code](_, E).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), binder_read[code](D, _, _, E), object_of[code](M, E), callee[value](_, M).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), has[value](Obj, Q), getter[value](Q, Q).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), has[value](Obj, Q), setter[value](Q, Q).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), has[value](Obj, Q), key_name[code](Q, "__proto__").
+-- a read of o.k and a write of o.k in o's own function
+mx_read[flow](N, D, Key)     :- object_of[code](N, O), binder_read[code](D, _, _, O), mx_held[code](D, _), mx_key[code](N, Key),
+                                not written_target[code](N), bhome_any[flow](D, F), home_of[flow](N, F).
+mx_write[flow](A, D, Key, V) :- assign[value](A, L, V), gives[value](A, V), object_of[code](L, O), binder_read[code](D, _, _, O),
+                                mx_held[code](D, _), mx_key[code](L, Key), bhome_any[flow](D, F), home_of[flow](A, F).
+bhome_any[flow](D, F)        :- mx_held[code](D, _), home_of[flow](D, F).
+-- a later write
+mem_misses[flow](V, N) :- mx_read[flow](N, D, Key), mx_write[flow](W, D, Key, V), at[tree](W, _, LW), at[tree](N, _, LN), LW > LN,
+                          not mx_loop[flow](W, N).
+mem_misses[flow](V, N) :- mx_read[flow](N, D, Key), mx_write[flow](W, D, Key, V), inside[tree](W, N), not mx_loop[flow](W, N).
+mx_loop[flow](W, N)    :- mx_read[flow](N, D, Key), mx_write[flow](W, D, Key, _), inside[tree](L, N), repeats[value](L, _),
+                          inside[tree](L, W), same_home[flow](L, N).
+-- an earlier write overwritten: a plain write of a key it names as written, a step before the read's
+mx_over[flow](D, Key, A, N, B, I, J) :- mx_read[flow](N, D, Key), mx_sure[flow](A, D, Key), nth[tree](B, I, A), strict[tree](B),
+                                        seq_at[code](B, J, S), I < J, step_in[code](S, N).
+-- a plain write at a key named as written, or `delete o.k`; after a write the member is set
+mx_sure[flow](A, D, Key) :- mx_write[flow](A, D, Key, _), assign[value](A, L, _), not computed_key[code](L, _).
+mx_sure[flow](A, D, Key) :- un_op[code](A, "delete", L), object_of[code](L, O), binder_read[code](D, _, _, O), mx_held[code](D, _),
+                            prop_name[code](L, _, Key), bhome_any[flow](D, F), home_of[flow](A, F).
+mx_set[flow](N)          :- mx_over[flow](_, _, A, N, _, _, _), mx_write[flow](A, _, _, _).
+may_be[flow](N, lit, undefined) :- mx_over[flow](_, _, A, N, _, _, _), un_op[code](A, "delete", _).
+mem_misses[flow](V, N) :- mx_over[flow](D, Key, _, N, _, _, _), mx_held[code](D, Obj), obj_prop[code](Obj, P, V), key_name[code](P, Key).
+mem_misses[flow](V, N) :- mx_over[flow](D, Key, _, N, _, _, _), mx_held[code](D, Obj), array[value](Obj), nth[tree](Obj, Key, V), parent[tree](Obj, V).
+mem_misses[flow](V, N) :- mx_over[flow](D, Key, A, N, B, I, J), mx_write[flow](W, D, Key, V), W != A, not inside[tree](A, W),
+                          not mx_between[flow](W, B, I, J).
+mx_between[flow](W, B, I, J) :- mx_over[flow](D, Key, _, _, B, I, J), mx_write[flow](W, D, Key, _), step_in[code](S, W),
+                                seq_at[code](B, K, S), I < K, K <= J.
+
 -- A NAME `with` OR A DIRECT `eval` MAY WRITE: a read inside `with (o)` may be a member of o, and a binding whose
 -- region holds an `eval(...)` may be written by the string it runs. Neither is followed: the read is open.
 in_with[code](E)            :- rebinds[value](S, _), inside[tree](S, E).
@@ -659,7 +706,7 @@ array_elem[flow](A, I, X) :- spread_elems[value](A, I, X).
 view elem_at(X, I, E).
 elem_at[flow](X, I, E)    :- node_of[flow](X, A), array_elem[flow](A, I, E).
 -- `list[0]`: a read by an index the layer knows is the element at that index
-may_be[flow](N, VK, V) :- member_cp[flow](N, A, I), array_elem[flow](A, I, E), may_be[flow](E, VK, V).
+may_be[flow](N, VK, V) :- member_cp[flow](N, A, I), array_elem[flow](A, I, E), may_be[flow](E, VK, V), not mem_misses[flow](E, N).
 
 -- WHAT A HOST MEMBER RETURNS OF ITS RECEIVER (domains/cs/software/code/js/facts/js-host.rofl `host_returns`): one of its
 -- elements (`find`, `at`, `pop`), or a new array of them whose places the layer does not keep (`filter`, `slice`,
@@ -803,7 +850,10 @@ array_elem[flow](R, K, E) :- arr_rest[code](I, R, Src), node_of[flow](Src, A), a
 -- direction; narrowing needs an order this layer has not got.
 spread_of[code](O, A) :- obj_lit[code](O), spread_props[value](O, _, A).
 spread_src[flow](O, Src) :- spread_of[code](O, A), node_of[flow](A, Src).
-member_value[flow](O, Key, V) :- spread_src[flow](O, Src), member_value[flow](Src, Key, V).
+member_value[flow](O, Key, V) :- spread_of[code](O, A), node_of[flow](A, Src), member_value[flow](Src, Key, V),
+                                 not spread_hidden[code](O, A, Key).
+-- `{ ...o, k: 'b' }`: a property after the spread puts its own value at k
+spread_hidden[code](O, A, Key) :- spread_of[code](O, A), nth[tree](O, J, A), nth[tree](O, I, P), I > J, key_name[code](P, Key).
 
 view valued(E).
 valued[flow](E) :- has_lit[flow](E).
@@ -1764,6 +1814,12 @@ member_value[flow](CD, Key, M) :- class_method[code](CD, M), key_name[code](M, K
 -- another file's: the write is published for it (domains/cs/software/code/js/rules/js-surface.rofl) and read back.
 mwrite_at[flow](Obj, Key, V) :- object_of[code](L, Obj), selects[flow](L, Key),
                                 assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
+-- `o.k ||= v` (and `&&=`, `??=`) may write v; `[o.k] = xs`, `({ a: o.k } = src)`, `for (o.k of xs)` write what the
+-- model does not follow: the member may be open
+mwrite_at[flow](Obj, Key, R) :- object_of[code](L, Obj), selects[flow](L, Key), logical[value](A, _, L, R), assign[value](A, L, _).
+mwrite_odd[code](N)          :- written_target[code](N), not assign_op[code](_, N, _), object_of[code](N, _).
+mwrite_at[flow](Obj, Key, N) :- mwrite_odd[code](N), object_of[code](N, Obj), selects[flow](N, Key).
+may_be[flow](N, open, open)  :- mwrite_odd[code](N).
 sx_mwrite[flow](O, Key, V) :- mwrite_at[flow](Obj, Key, V), own_node[flow](Obj, O).
 member_value[flow](O, Key, V) :- sx_mwrite[flow](O, Key, V).
 
@@ -2036,7 +2092,7 @@ class_unset_field[flow](CD, Key) :- class_like[flow](CD), has[value](CD, Q), not
                                     not static[value](Q), not private[value](Q), not assign[value](Q, Q, _), key[value](Q, Key).
 member_unset[flow](N, I, Key) :- class_unset_field[flow](CD, Key), isa[flow](I, CD), member_any[flow](N, _, I, Key),
                                  not written_target[code](N).
-may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _), not pat_default[code](N).
+may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _), not pat_default[code](N), not mx_set[flow](N).
 -- a target with a default takes the default where the member is missing
 pat_default[code](W) :- pat_place[code](_, W), assign[value](W, _, _).
 member_unset_written[flow](N) :- member_unset[flow](N, O, Key), member_value[flow](O, Key, _).
@@ -2122,7 +2178,7 @@ member_at[flow](N, O, Obj, Key)  :- member_obj[flow](N, O, Obj), selects[flow](N
 may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
 may_be[flow](N, VK, Val) :- member_via[flow](N, _, _, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
 may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj, Key, V), may_be[flow](V, VK, Val),
-                            not this_reads[code](N), not getter[value](V, V), not setter[value](V, V).
+                            not this_reads[code](N), not getter[value](V, V), not setter[value](V, V), not mem_misses[flow](V, N).
 
 -- A READ OFF AN INSTANCE. `member_at` is the object where the receiver holds it bare (`bare_node`: itself, or
 -- through its input), and what a member holds is read off it as above. Where the receiver holds an instance,
