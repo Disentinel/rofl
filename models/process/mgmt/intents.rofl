@@ -334,3 +334,4 @@ improve(m_ci_red_noise, down, 1).
 -- run ends (about 5 min more each: vsix, release-dry) and only a waiting run gives way. Forecast: 882 -> about 236; what
 -- is left is a request's branch pushed again (124), a train pass that landed nothing (84), run again (25).
 bet(t_ci_waste, "CI on main queued, not cancelled by the next landing; a job no runner took is a wait, not runner time").  aims_at(t_ci_waste, maintenance).  forecast(t_ci_waste, m_ci_waste_min, down).
+runs(pr_447, t_ci_waste).
