@@ -754,6 +754,7 @@ of its own and a manifest, `library.rofl`:
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
 | `cpp` | `domains/cs/software/code/cpp/` | `graph`: what GCC 16.2's libstdc++ does outside the program, read from its own sources (*C++'s standard library*, below) |
 | `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
+| `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1125,6 +1126,37 @@ is the work list, a public member whose body the sources do not show. Checked by
 placed by @graph on the program's own `exists`, `current_path(p)` and `current_path(ec)` of one count, `std::locale("")`
 missing the host's locale files (newlocale is reached only for a named locale), and `rd()` said to also read the disk
 (the /dev/urandom fallback).
+
+**Kotlin's standard library** is the library `@kotlin` (`domains/cs/software/code/kotlin/`), over `@graph`'s Kotlin and its
+effect table and over `@java` for the JDK beneath it: `rofl ask 'effect_named[effect](Fn, E)' @kotlin code.rofl`, where
+code.rofl is what `ts_tree DIR` wrote. The runtime is kotlin-stdlib 2.5.0 on the JVM (Kotlin has no LTS line; the current
+release). `scanner/kotlin_std.ts KOTLIN` takes a checkout of JetBrains/kotlin at the release tag (a sparse clone of
+libraries/stdlib is enough), copies src, common/src (the generated collection functions), jvm/src, jdk7/src, jdk8/src and
+jvm/builtins, blanks the annotations that stand on lines of their own (tree-sitter-kotlin reads `@SinceKotlin("1.3")` over
+`internal fun f() { .. }` as a call and loses the function), reads it with ts_tree as one corpus and asks
+`scanner/stdlib.rofl` over @graph, @java and `kotlin-effects.rofl`, a pass at a time: each public function with what @graph
+derived of it through the library's own bodies (free, an effect by a proof, or open), its arity, receiver, owner and
+return type, and the names quiet on any value. The second pass assumes what the first left open free once, so the
+library's cycles of calls settle (trimEnd calls trimEnd); the passes after it take back what stays open for a reason of its
+own; it stops when a pass adds nothing (six, about 90 s on 4 cores). It writes
+`domains/cs/software/code/kotlin/facts/kotlin-surface.rofl`: 5 272 functions (3 799 free, 100 with an effect, 1 373 open).
+Inside the library a function given as a parameter, and a member called on a value the library does not type (an
+element, a collection, a comparator it was given), are the caller's, as a lambda is; the contracts of kotlin.contracts
+run nowhere; the compiler's own types (jvm/builtins: arrays, primitives, String, the collections' interfaces) are quiet;
+a member with no body of a library class is what an override does, open; a call placed on an `expect` is its `actual`'s.
+`kotlin-effects.rofl` turns the rows into the table's words where a program meets them: a top-level function under its
+package and bare where the package is imported by default, an extension under its receiver and the types below it
+(`Iterable<T>.windowed` is List's) and under the JDK package of a JDK receiver (`URL(u).readText()`), a member under its
+class; a key is api_none where every function under it is free and api_argc where one has an effect; @java's rows answer
+the JDK's keys; a row of graph/effects/kotlin.rofl wins over every derived one of its key. For every Kotlin program it
+also reads a member called on a value cast (`(this as java.lang.String).toUpperCase(..)`), on `object : T() { .. }`, a
+name called bare in an extension as a member of its receiver, `!f(x)` as a call of f, and the call `f(x) { .. }` once;
+and a name quiet in the whole library (kt_quiet_name, 663) is quiet on a value of no known type unless the program
+defines a function of that name. `kt_unsaid[effect](P, N)` is the work list (563). The table learned on the way: a
+kotlin.random `Random(seed)` is XorWowRandom, a seeded generator (api_seed). Checked by `npm test` as `kotlin_oracle`
+(`examples/kotlin/oracle`, `oracle.rofl`): 25 pass, 18 unknown, 3 wrong of 46 (the table alone 16 / 23 / 7). WRONG:
+`thread { }` and `Uuid.random()` stay open (the Thread and the SecureRandom are held in an object's property the scan does
+not type), and `s.lowercase(Locale.getDefault())` misses the host's locale (@graph reads no call in that argument).
 
 ## JS code, through the Rust engine
 
