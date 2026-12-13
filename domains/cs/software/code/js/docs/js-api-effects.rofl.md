@@ -31,6 +31,7 @@ Reads:
 - from outside these files, in the main:
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
+  - <a id="fn_invoker"></a>`fn_invoker`
   - <a id="host_type_extends"></a>`host_type_extends`
   - <a id="host_type_member"></a>`host_type_member`
   - <a id="host_type_prim"></a>`host_type_prim`
@@ -159,7 +160,27 @@ Reads:
   - [`ext_site`](#ext_site)(C);
   - [`callee`](#callee)(C, F);
   - [`member`](#member)(F, X, Key);
-  - [`api_via`](#api_via)(X, R).
+  - [`api_via`](#api_via)(X, R);
+  - unless [`fn_invoker`](#fn_invoker)(Key).
+
+> `EE.prototype.on.call(body, ...)`: call/apply run the method they are read from
+
+`api_call`(C, R, K) either:
+
+1. if all of:
+   - [`ext_site`](#ext_site)(C);
+   - [`callee`](#callee)(C, F);
+   - [`member`](#member)(F, X, M);
+   - [`fn_invoker`](#fn_invoker)(M);
+   - [`member`](#member)(X, Y, K);
+   - [`api_via`](#api_via)(Y, R);
+2. if all of:
+   - [`ext_site`](#ext_site)(C);
+   - [`callee`](#callee)(C, F);
+   - [`member`](#member)(F, X, M);
+   - [`fn_invoker`](#fn_invoker)(M);
+   - [`member`](#member)(X, Y, K);
+   - [`api_root`](#api_root)(Y, R, "").
 
 > ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
 > is also write of "process.stderr", which the table tells from `process.stdout.write`
