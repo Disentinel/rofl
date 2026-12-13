@@ -1,0 +1,56 @@
+-- derive.rofl — WHAT A CRATE'S PUBLIC FUNCTIONS DO OUTSIDE THE PROGRAM, read by @rust with @rust_std from the crate's
+-- own source, as js/packages/derive.rofl does for npm and python/packages/derive.rofl for PyPI. Run over one crate
+-- (scanners/crates_kb.py derive: its library's directory scanned by rs_tree, `crate_name(Root, Lib)` its root file and
+-- the name a path writes it by, `dep_crate(Name, As)` each crate it depends on).
+-- A member is a function a program that depends on the crate can call by a path: a `pub fn` of a public module, or
+-- one a public module gives by `pub use` (one by one or by `*`); a method of a public type (a `pub fn` of its impls,
+-- every function of an impl of a trait, a trait's own default) is the member Key of the root "Path::Type". Its rows:
+--   pkg_effect(R, K, E)    the member K of root R has the effect E (effect_of[effect] of @rust_std)
+--   pkg_none(R, K)         it does nothing outside: every call it reaches is placed and none has an effect
+--   pkg_open(R, K, A, B)   its own function calls B of A, which no row says ("?" a method of a value of no known type)
+--   pkg_via(R, K, Q)       it calls the crate's function Q, which is open
+--   pkg_ffi(R, K)          it is a foreign function (`extern "C" { pub fn .. }`): what it does is the C beneath it's
+
+uses(rust_std).
+edb(crate_name). edb(dep_crate).
+
+-- THE PUBLIC PATHS OF THE CRATE'S MODULES, from its root down through `pub mod`
+pub_chain(R) :- crate_name(File, _), program[tree](R, File).
+pub_chain(C) :- mod_under[rust](P, C), pub_chain(P), vis_mod(C).
+vis_mod(C) :- mod_file[rust](X, C), rs_seen(X, any).
+vis_mod(C) :- namespace[value](C, B), C != B, rs_seen(C, any).
+pub_mod(P, M) :- pub_chain(M), mod_q[rust](M, P).
+
+-- WHAT A MODULE GIVES UNDER A NAME: its public items, what it re-exports by `pub use`, and by `pub use a::*` what a gives
+pub_gives(M, Name, F) :- fn_item[rust](F), rs_seen(F, any), not nested_fn[rust](F), target[value](F, N), binds[value](N, Name),
+                     in_module[rust](M, F).
+pub_gives(M, Name, T) :- pub_type(T), target[type](T, N), binds[type](N, Name), in_module[rust](M, T).
+pub_gives(M, Name, S) :- ffi_fn(S, Name), in_module[rust](M, S).
+pub_gives(M, Name, D) :- import_leaf[rust](B), in_import[rust](U, B), rs_seen(U, any), in_module[rust](M, U), named[rust](B, Name),
+                     bind_decl[rust](B, D).
+pub_gives(M, Name, D) :- pub_glob(M, A), pub_gives(A, Name, D).
+pub_glob(M, A) :- spread_props[value](W, 0, Q), in_import[rust](U, W), rs_seen(U, any), in_module[rust](M, U),
+                  denotes[rust](Q, A), module[rust](A).
+pub_type(T) :- decl[type](T, K), type_kind(K), rs_seen(T, any).
+type_kind(struct). type_kind(enum). type_kind(trait). type_kind(alias).
+edb(type_kind).
+-- a function an `extern` block declares: written in C or the system, its body not in the crate
+ffi_fn(S, Name) :- rs_k[ast_rs](S, function_signature_item), rs_seen(S, any), child[ast_rs](L, c, _, S),
+                   child[ast_rs](X, body, 0, L), rs_k[ast_rs](X, foreign_mod_item), child[ast_rs](S, name, 0, N),
+                   rs_text[ast_rs](N, Name).
+
+-- THE MEMBERS: a function by its module's path, a method by its type's
+pub_member(P, Name, F) :- pub_mod(P, M), pub_gives(M, Name, F), fn_item[rust](F).
+pub_member(TP, K, F)   :- pub_mod(P, M), pub_gives(M, Name, T), pub_type(T), TP is concat(P, concat("::", Name)), pub_method(T, K, F).
+pub_method(T, K, F) :- impl_type[rust](I, T), has[value](I, F), key[value](F, K), rs_seen(F, any).
+pub_method(T, K, F) :- impl_type[rust](I, T), implements[value](I, _), has[value](I, F), key[value](F, K).
+pub_method(T, K, F) :- decl[type](T, trait), has[value](T, F), key[value](F, K).
+pkg_ffi(P, Name) :- pub_mod(P, M), pub_gives(M, Name, S), ffi_fn(S, _).
+
+-- WHAT EACH DOES: the effects @rust_std says of its function; open where it calls what nothing says, directly
+-- (pkg_open, by the root and key the call is read under) or through a function of the crate that is open (pkg_via:
+-- the reasons are named where they are made, not call by call down every chain, which grows as members times calls)
+pkg_effect(P, K, E) :- pub_member(P, K, F), effect_of[effect](F, E).
+pkg_open(P, K, A, B) :- pub_member(P, K, F), fn_around[rust](F, C), open_key(C, A, B).
+pkg_via(P, K, Q) :- pub_member(P, K, F), fn_around[rust](F, C), runs[rust](C, G), effect_open[effect](G), fn_q[rust](G, Q).
+pkg_none(P, K) :- pub_member(P, K, F), effect_free[effect](F).

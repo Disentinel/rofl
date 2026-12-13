@@ -1326,6 +1326,17 @@ methods under the root `"Module.Class"`). They are written by `scanners/pypi_kb.
 `domains/cs/software/code/python/packages/work.rofl` says what to do next from the reasons kb.rofl counts
 (`pkg_open_at`, `pkg_unplaced_at`, `pkg_via`). Checked by `npm test` as `pypi_derive` over examples/python/package.
 
+`packages(crates, "Cargo.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for Rust: the crates a
+Cargo.lock took from crates.io (the book `crates.memchr.2.8.4`), their rows the ones @rust_std reads (`api_effect(rust,
+Root, Key, E)`, `api_none(rust, Root, Key)`), keyed as a program writes the path: the library's name and the public module
+a function is reached by (`serde_json`, `from_str`), or a public type for its methods (`regex::Regex`, `new`). They are
+written by `scanners/crates_kb.py` (`top`: crates.io's own downloads of its last 90 days; `osv`; `derive`: each crate's
+.crate read by @rust with @rust_std and `domains/cs/software/code/rust/packages/derive.rofl`, dependencies first: a
+`pub fn` of a public module, what `pub use` gives one by one or by `*`, every branch of a `cfg_if!`, a public type's
+methods; a function of an `extern` block is `pkg_ffi`, said by the C beneath it; a procedural macro has no member; `work`),
+and `domains/cs/software/code/rust/packages/work.rofl` says what to do next (`blocker` by kind: package, stdlib, untyped,
+other, model, ffi, wall). Checked by `npm test` as `crates_derive` over examples/rust/package.
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind
