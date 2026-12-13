@@ -750,6 +750,7 @@ of its own and a manifest, `library.rofl`:
 | `python` | `domains/cs/software/code/python/` | `graph`: what CPython 3.14's own modules and builtins do outside the program, read from typeshed's stubs (*Python's standard library*, below) |
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
+| `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1027,6 +1028,27 @@ type wherever the program takes it (`api_returns`, read by @graph: `Pattern.comp
 "java/util/regex.Matcher"). `jdk_unsaid[effect](Pkg, Cls, Name)` is the work list, a static member of a loud type no row
 says. Checked by `npm test` as `java_oracle` (`examples/java/oracle`, `oracle.rofl`): 22 pass, 1 unknown, 0 wrong of 23
 (the unknown calls a method on a lambda's parameter of no declared type).
+
+**C#'s standard library** is the library `@csharp` (`domains/cs/software/code/csharp/`), over `@graph`'s C# and its
+effect table: `rofl ask 'effect_named[effect](Fn, E)' @csharp code.rofl`. What .NET 10's base class library declares
+and does is read from dotnet/runtime's own sources (tag v10.0.9), not listed: `scanner/bcl.ts RUNTIME` scans the Linux
+build of System.Private.CoreLib, System.Collections, System.Linq, System.Text.RegularExpressions, System.Console,
+System.Diagnostics.Process, System.Net.Http, System.Net.NameResolution, System.Private.Uri and System.Text.Json (a file
+for another platform, `.Windows.cs`, `.OSX.cs`, ..., is left out) with ts_tree, a directory at a time, and asks
+`scanner/bcl.rofl` for every type, its members (methods, constructors, properties with a getter, extension methods,
+local functions), parameters with their types and defaults, bases, usings, and the calls and reads each body makes with
+what each argument is (a literal, `null`, an enum member, a parameter, a typed local); it writes
+`domains/cs/software/code/csharp/facts/bcl-surface.rofl`. `bcl-effects.rofl` resolves each call to the members it can
+mean (the receiver's type, its bases, extension methods; an overload whose parameter does not fit the argument's type is
+ruled out) and carries effects up from a few natives (`Interop.Sys.*`: the clock, environment, files, processes, DNS,
+randomness) and seeds (`CultureInfo.CurrentCulture`, `TimeZoneInfo.Local`), the table's rows standing for their bodies.
+An effect a body reaches only when an argument is `null` (`p ?? CultureInfo.CurrentCulture`) is said as `api_if_null`,
+and one reached only for an enum member (`new FileStream(p, m, FileAccess.Write)`) as `api_if_value`; @graph reads both
+against the call's arguments, so `int.Parse(s)` reads the host's culture and `int.Parse(s, CultureInfo.InvariantCulture)`
+does not. A property's effect is `api_read_effect` (`DateTime.Now`). Checked by `npm test` as `csharp_oracle`
+(`examples/csharp/oracle`, `oracle.rofl`): 22 pass, 2 unknown, 2 wrong of 26; the wrong two are a branch taken by a
+value the model does not follow (a format string's letters in `DateOnly.ToString("yyyy-MM-dd", ...)`, a generic
+`string.Join` overload for a LINQ result of no known type), both said as reading the host's culture.
 
 ## JS code, through the Rust engine
 
