@@ -1,0 +1,38 @@
+-- control-oracle.rofl — control.rofl AGAINST A FIXTURE THAT SAYS BEFOREHAND WHETHER EACH PROBE RUNS: always, maybe and
+-- never of its expected.rofl for each call `seen("Tag")`, raises, reached and unreached for each function by its
+-- name `module.Class.function`.
+--   cf_said(Tag, K)          what the model says of the probe: never (dead), maybe (guarded), always (neither)
+--   cf_wrong(Tag, K, S)      expected K, said S, a claim the run refutes (S is not maybe)
+--   cf_loose(Tag, K)         expected K, said maybe: imprecise, not wrong
+--   cf_score(R, L, W, N)     of the N probes, R said right, L loose, W wrong
+--   fn_said(Fn, K)           raises, reached, unreached as the model says them of a function of the fixture
+--   fn_missed(Fn, K), fn_wrong(Fn, K), fn_score(H, M, W, N)
+imports(main, py). imports(main, graph). imports(main, code). imports(main, value). imports(main, ast_ts).
+cf_probe(X, T) :- ts_k[ast_ts](X, python, call), child[ast_ts](X, function, 0, F), ts_text[ast_ts](F, "seen"),
+                  child[ast_ts](X, arguments, 0, A), child[ast_ts](A, c, 0, S), child[ast_ts](S, c, 1, C), ts_text[ast_ts](C, T).
+cf_said(T, never) :- cf_probe(X, T), dead[py](X).
+cf_said(T, maybe) :- cf_probe(X, T), guarded[py](X), not dead[py](X).
+cf_said(T, always) :- cf_probe(X, T), not guarded[py](X), not dead[py](X).
+cf_expect(T, always) :- always(T).
+cf_expect(T, maybe) :- maybe(T).
+cf_expect(T, never) :- never(T).
+cf_right(T) :- cf_expect(T, K), cf_said(T, K).
+cf_loose(T, K) :- cf_expect(T, K), K != maybe, cf_said(T, maybe).
+cf_wrong(T, K, S) :- cf_expect(T, K), cf_said(T, S), S != K, S != maybe.
+cf_unjudged(T) :- cf_probe(_, T), not cf_expect(T, _).
+cf_score(R, L, W, N) :- R is count(T : cf_right(T)), L is count(T2, K2 : cf_loose(T2, K2)), W is count(T3, K3, S3 : cf_wrong(T3, K3, S3)),
+                        N is count(T4, K4 : cf_expect(T4, K4)).
+-- the functions by name, as flow-oracle.rofl names them
+fn_qn(F, Text) :- qname[graph](F, Q), 2 is str_segs(Q, ":"), A is str_seg(Q, ":", 0), B is str_seg(Q, ":", 1), M is str_pre(A, "."),
+                  Text is concat(M, concat(".", B)).
+fn_said(N, raises) :- never_returns[py](F), fn_qn(F, N).
+fn_said(N, reached) :- reached[py](F), py_def[py](F), fn_qn(F, N).
+fn_said(N, unreached) :- unreached[py](F), fn_qn(F, N).
+fn_expect(N, raises) :- raises(N).
+fn_expect(N, reached) :- reached(N).
+fn_expect(N, unreached) :- unreached(N).
+fn_hit(N, K) :- fn_expect(N, K), fn_said(N, K).
+fn_missed(N, K) :- fn_expect(N, K), not fn_said(N, K).
+fn_wrong(N, K) :- fn_said(N, K), not fn_expect(N, K).
+fn_score(H, M, W, N) :- H is count(F, K : fn_hit(F, K)), M is count(F2, K2 : fn_missed(F2, K2)), W is count(F3, K3 : fn_wrong(F3, K3)),
+                        N is count(F4, K4 : fn_expect(F4, K4)).
