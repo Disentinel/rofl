@@ -1,0 +1,108 @@
+-- kotlin-effects.rofl — WHAT KOTLIN'S STANDARD LIBRARY DOES OUTSIDE THE PROGRAM, read from its own sources
+-- (facts/kotlin-surface.rofl, written by scanner/kotlin_std.ts over kotlin-stdlib) instead of typed function by function.
+-- The scanner reads the library's sources as @graph reads any Kotlin, with @java beneath them for the JDK they call, and
+-- writes each public function with what @graph derived of it: free, an effect by a proof through its body, or open.
+-- Here those rows become the table's words where a program's call meets them:
+--   a function at the top of a package       under the package an import names (`import kotlin.concurrent.thread`:
+--                                            "kotlin/concurrent", thread), and bare where the package is imported by
+--                                            default (`buildString`, `println`: key "")
+--   an extension `fun R.f()`                 under R and the types R stands for (`Iterable<T>.windowed` is List's too)
+--   a member of a class or an object         under it and its package (`Uuid.random()`: "kotlin/uuid.Uuid", random)
+--   the type a function returns              api_returns, so the methods of the value it makes are read under it
+-- A key is quiet (api_none) where every function under it is free, and has an effect (api_argc, by its numbers of
+-- arguments) where one has it; a key one open function meets stays open. A row of graph/effects/kotlin.rofl wins over
+-- every derived one of its key, as do @java's rows of the JDK, which a Kotlin program calls by the same keys.
+-- A call on a value of no known type (`it.uppercase()` in a lambda, a local the graph cannot type) is quiet where every
+-- public function of that name is free and no table or JDK type gives the name an effect (kt_quiet_name), unless the
+-- program itself defines a function of that name.
+
+edb(kt_fn). edb(kt_effect). edb(kt_ret). edb(kt_outer). edb(kt_quiet_name). edb(kt_default_pkg). edb(kt_sub). edb(kt_n).
+edb(kt_scanning).
+kt_default_pkg("kotlin"). kt_default_pkg("kotlin/annotation"). kt_default_pkg("kotlin/collections").
+kt_default_pkg("kotlin/comparisons"). kt_default_pkg("kotlin/io"). kt_default_pkg("kotlin/ranges").
+kt_default_pkg("kotlin/sequences"). kt_default_pkg("kotlin/text"). kt_default_pkg("kotlin/jvm").
+-- the types an extension of a supertype reaches, as a program declares them
+kt_sub("Collection", "Iterable"). kt_sub("List", "Collection"). kt_sub("Set", "Collection"). kt_sub("MutableIterable", "Iterable").
+kt_sub("MutableCollection", "Collection"). kt_sub("MutableList", "List"). kt_sub("MutableSet", "Set").
+kt_sub("ArrayList", "MutableList"). kt_sub("HashSet", "MutableSet"). kt_sub("LinkedHashSet", "MutableSet").
+kt_sub("MutableMap", "Map"). kt_sub("HashMap", "MutableMap"). kt_sub("LinkedHashMap", "MutableMap").
+kt_sub("String", "CharSequence"). kt_sub("StringBuilder", "CharSequence"). kt_sub("BufferedReader", "Reader").
+kt_sub("InputStreamReader", "Reader"). kt_sub("StringReader", "Reader"). kt_sub("BufferedWriter", "Writer").
+kt_sub("FileInputStream", "InputStream"). kt_sub("ByteArrayInputStream", "InputStream").
+kt_sub("FileOutputStream", "OutputStream"). kt_sub("ByteArrayOutputStream", "OutputStream").
+kt_n(0). kt_n(1). kt_n(2). kt_n(3). kt_n(4). kt_n(5). kt_n(6). kt_n(7). kt_n(8).
+kt_below(T, S) :- kt_sub(T, S).
+kt_below(T, S) :- kt_below(T, U), kt_sub(U, S).
+
+-- THE KEYS A FUNCTION IS MET BY
+kt_row(P, O, R, N, L, H, S) :- kt_fn(P, O, R, N, L, H, S).
+kt_key(P, N, P, O, R, N, L, H) :- kt_row(P, O, R, N, L, H, _).
+kt_key(N, "", P, "", "", N, L, H) :- kt_row(P, "", "", N, L, H, _), kt_default_pkg(P).
+kt_key(R, N, P, "", R, N, L, H) :- kt_row(P, "", R, N, L, H, _), R != "".
+kt_key(T, N, P, "", R, N, L, H) :- kt_row(P, "", R, N, L, H, _), R != "", kt_below(T, R).
+-- a type of the JDK, under its package too, as a value made by its constructor is rooted (`URL(u).readText()`:
+-- "java/net.URL", readText)
+kt_key(T, N, P, "", R, N, L, H) :- kt_row(P, "", R, N, L, H, _), R != "", jdk_type(Pk, R, _), T is concat(Pk, concat(".", R)).
+kt_key(O, N, P, O, R, N, L, H) :- kt_row(P, O, R, N, L, H, _), O != "".
+kt_key(T, N, P, O, R, N, L, H) :- kt_row(P, O, R, N, L, H, _), O != "", T is concat(P, concat(".", O)).
+kt_key(T, N, P, O, R, N, L, H) :- kt_row(P, O, R, N, L, H, _), kt_outer(P, O, W), T is concat(W, concat(".", O)).
+-- what a key meets: a free function, one with an effect, one open
+kt_kstate(T, K, S) :- kt_key(T, K, P, O, R, N, L, H), kt_row(P, O, R, N, L, H, S).
+kt_typed(T, K) :- api_effect(kotlin, T, K, _).
+kt_said(T, K) :- kt_typed(T, K).
+kt_said(T, K) :- kt_kstate(T, K, effect).
+kt_said(T, K) :- kt_kstate(T, K, open).
+api_none(kotlin, T, K) :- kt_kstate(T, K, free), not kt_said(T, K).
+kt_count(L, H, C) :- kt_fn(_, _, _, _, L, H, _), kt_n(C), C >= L, C <= H.
+kt_count(L, -1, C) :- kt_fn(_, _, _, _, L, -1, _), kt_n(C), C >= L.
+api_argc(kotlin, T, K, C, E) :- kt_key(T, K, P, O, R, N, L, H), kt_effect(P, O, R, N, L, H, E), kt_count(L, H, C), not kt_typed(T, K).
+api_returns(kotlin, T, K, Ty) :- kt_key(T, K, P, O, R, N, _, _), kt_ret(P, O, R, N, Ty).
+
+-- THE JDK BENEATH: @java's rows, met by a Kotlin program at the same keys (`java/util.Locale`, getDefault)
+api_none(kotlin, T, K) :- api_none(java, T, K), not kt_said(T, K).
+api_argc(kotlin, T, K, C, E) :- api_argc(java, T, K, C, E), not kt_typed(T, K).
+api_argc(kotlin, T, K, C, E) :- api_effect(java, T, K, E), not kt_typed(T, K), kt_n(C).
+
+-- A CALL ON A VALUE OF NO KNOWN TYPE, or a name called bare that the corpus does not place: by its name
+kt_site(R, K) :- api_at[effect](C, R, K), lang_of_site[effect](C, kotlin).
+kt_own(K) :- symbol[graph](_, _, K), not kt_scanning(yes).
+api_none(kotlin, R, K) :- kt_site(R, K), K != "", kt_quiet_name(K), not kt_typed(R, K), not kt_own(K).
+api_none(kotlin, R, "") :- kt_site(R, ""), kt_quiet_name(R), not kt_typed(R, ""), not kt_own(R).
+
+-- a name called bare in an extension `fun R.f()`, or in a lambda written in one, that the corpus does not place is a member
+-- of its receiver (`fun URL.readBytes() = openStream().use { .. }` calls openStream of URL)
+kt_in_ext(C, R) :- caller[graph](D, C), receiver[code](D, R).
+kt_in_ext(C, R) :- caller[graph](L, C), contains[graph](D, L), receiver[code](D, R).
+api_at[effect](C, R, K) :- ext_site[effect](C), callee[value](C, F), ts_k[ast_ts](F, kotlin, identifier), ts_text[ast_ts](F, K),
+                           kt_in_ext(C, R).
+-- `f(x) { .. }`: the grammar reads a trailing lambda as a call of the call before it; that outer call is the inner one, said there
+decided[effect](C) :- ext_site[effect](C), callee[value](C, F), ts_k[ast_ts](F, kotlin, call_expression).
+-- `!f(x)`: the grammar reads it as a call of `!f`; the call is of f
+kt_unary(C, X) :- ext_site[effect](C), callee[value](C, F), ts_k[ast_ts](F, kotlin, unary_expression), child[ast_ts](F, argument, _, X),
+                  ts_k[ast_ts](X, kotlin, identifier).
+api_at[effect](C, K, "") :- kt_unary(C, X), ts_text[ast_ts](X, K).
+api_at[effect](C, R, K) :- kt_unary(C, X), ts_text[ast_ts](X, K), kt_in_ext(C, R).
+-- a value made by `object : T() { .. }` is a T (`val thread = object : Thread() { .. }; thread.start()`)
+kt_obj_type(V, T) :- ts_k[ast_ts](V, kotlin, object_literal), child[ast_ts](V, _, _, S), ts_k[ast_ts](S, kotlin, delegation_specifier),
+                     child[ast_ts](S, _, _, I), ts_k[ast_ts](I, kotlin, constructor_invocation), child[ast_ts](I, _, _, U),
+                     ts_k[ast_ts](U, kotlin, user_type), kt_last_ident(U, T).
+api_at[effect](C, T, K) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, K), found[graph](O, B, _),
+                           assign[value](_, B, V), kt_obj_type(V, T).
+-- a call that spreads an array (`java.lang.String.format(this, *args)`) gives a number of arguments no one counts: it has
+-- the effects its key has with any number
+call_effect[effect](C, E) :- kt_spread[ast_ts](C), api_at[effect](C, R, K), api_argc(kotlin, R, K, _, E).
+-- a member called on a value cast to a type (`(this as java.lang.String).toUpperCase(Locale.ROOT)`) is read under that type
+kt_cast(O, T) :- ts_k[ast_ts](O, kotlin, parenthesized_expression), child[ast_ts](O, c, 0, A), kt_cast(A, T).
+kt_cast(A, T) :- ts_k[ast_ts](A, kotlin, as_expression), child[ast_ts](A, right, _, U), ts_k[ast_ts](U, kotlin, user_type), kt_last_ident(U, T).
+kt_ident_at(U, I, X) :- ts_k[ast_ts](U, kotlin, user_type), child[ast_ts](U, c, I, X), ts_k[ast_ts](X, kotlin, identifier).
+kt_ident_after(U, I) :- kt_ident_at(U, I, _), kt_ident_at(U, J, _), J > I.
+kt_last_ident(U, T) :- kt_ident_at(U, I, X), not kt_ident_after(U, I), ts_text[ast_ts](X, T).
+api_at[effect](C, T, K) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, K), kt_cast(O, T).
+-- a member called on a value the graph reads no root of (`message.toString()` of a local the graph cannot follow) is said by
+-- its name alone the same way
+kt_keyless(C, K) :- ext_site[effect](C), callee[value](C, F), member[value](F, _, K), lang_of_file_kt(C), not api_at[effect](C, _, _).
+lang_of_file_kt(C) :- file_of[code](C, P), file[ast_ts](P, _, kotlin).
+decided[effect](C) :- kt_keyless(C, K), kt_quiet_name(K), not kt_own(K).
+
+-- THE WORK LIST: a public function of the library left open by its own sources, by its package and name
+kt_unsaid[effect](P, N) :- kt_fn(P, _, _, N, _, _, open).

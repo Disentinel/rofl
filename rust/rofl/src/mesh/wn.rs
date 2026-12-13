@@ -22,7 +22,8 @@ pub struct Rows<'a> {
     /// Those the current engine noted as its own unknowns, whose whynot is the path back to the fault.
     noted: HashMap<usize, Vec<u64>>,
     shrugs: Vec<(String, Option<Vec<Val>>)>,
-    rels: HashMap<String, usize>,
+    /// each relation by its name, one for each arity it has
+    rels: HashMap<String, Vec<usize>>,
     /// The lattices a hole names a cell or the whole of.
     holed: crate::mesh::HashSet<String>,
     /// The rows of a relation by what a literal binds of them (`Spec`): (their key's hash, worker and row) sorted,
@@ -48,7 +49,7 @@ impl<'a> Rows<'a> {
         let sub = self.e.lat.algebra(l.rel).sub.as_ref()?;
         let persp = l.persp.as_atom()?;
         let full = format!("{}[{}]", h.name(l.rel), h.name(persp));
-        let rel = *self.rels.get(&full)?;
+        let rel = self.rel(&full, l.args.len())?;
         if l.args.len() < sub.keylen || !l.args[..sub.keylen].iter().all(|a| h.is_ground(*a)) {
             return None;
         }
@@ -76,7 +77,7 @@ impl<'a> Rows<'a> {
         if !l.args.iter().all(|a| h.is_ground(*a)) {
             return None;
         }
-        let rel = *self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp)))?;
+        let rel = self.rel(&format!("{}[{}]", h.name(l.rel), h.name(persp)), l.args.len())?;
         if self.prog.rels[rel].lat.is_some() {
             return None;
         }
@@ -156,7 +157,7 @@ impl<'a> Rows<'a> {
 
     /// Why a hole's marker has no value: its reason.
     fn hole_reason(&self, marker: Val) -> Option<String> {
-        let &h = self.rels.get("hole[$kernel]")?;
+        let h = self.first("hole[$kernel]")?;
         self.sets.iter().find_map(|sh| sh[h].held().find(|r| r.first() == Some(&marker)).and_then(|r| r.get(1).copied())).map(|r| {
             let mut t = String::new();
             val::dict().canon(r, &mut t);
@@ -170,7 +171,7 @@ impl<'a> Rows<'a> {
 
         let Some(persp) = walk(h, l.persp, s).as_atom() else { return Err(Beyond("a book not bound".into())) };
         let name = format!("{}[{}]", h.name(l.rel), h.name(persp));
-        let Some(&rel) = self.rels.get(&name) else { return Ok((0, Vec::new())) };
+        let Some(rel) = rel_in(&self.rels, self.prog, &name, l.args.len()) else { return Ok((0, Vec::new())) };
         // a lattice is read as its closed values, one a key, as a rule outside its recursion reads it
         let rel = self.prog.rels[rel].fin.unwrap_or(rel);
         let args: Vec<Term> = l.args.iter().map(|a| resolve(h, *a, s)).collect();
@@ -196,8 +197,8 @@ impl<'a> Rows<'a> {
                 // a term with variables in it is found by its name and the arguments it binds
                 if let TermK::Func(i) = a.kind() {
                     let fa = h.fargs(i).to_vec();
-                    let mask = fa.iter().enumerate().filter(|(c, x)| *c < 63 && h.is_ground(**x)).fold(0u64, |m, (c, _)| m | 1 << c);
-                    spec[j] = 2 | mask << 1;
+                    let mask = fa.iter().enumerate().filter(|(c, x)| *c < 62 && h.is_ground(**x)).fold(0u64, |m, (c, _)| m | 1 << c);
+                    spec[j] = 2 | mask << 2;
                     bykey.push(val::dict().atom(h.name(h.fname(i))));
                     bykey.extend(fa.iter().enumerate().filter(|(c, _)| mask >> c & 1 == 1).map(|(_, x)| val_of(h, *x)));
                 }
@@ -294,6 +295,23 @@ impl<'a> Rows<'a> {
         Ok((n, first))
     }
 
+    /// The relation of a name and an arity.
+    fn rel(&self, name: &str, arity: usize) -> Option<usize> {
+        rel_in(&self.rels, self.prog, name, arity)
+    }
+
+    /// The name a literal's relation has among the rows, its book under `s`.
+    fn rel_name(&self, l: &Lit, s: &Subst) -> String {
+        let h = &self.e.h;
+        let book = walk(h, l.persp, s).as_atom().map_or("", |b| h.name(b));
+        format!("{}[{book}]", h.name(l.rel))
+    }
+
+    /// The relation of a name, of whichever arity.
+    fn first(&self, name: &str) -> Option<usize> {
+        self.rels.get(name)?.first().copied()
+    }
+
     pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
         let mut unknown: HashMap<usize, Vec<u64>> = HashMap::default();
         let mut noted: HashMap<usize, Vec<u64>> = HashMap::default();
@@ -306,7 +324,10 @@ impl<'a> Rows<'a> {
                 }
             }
         }
-        let rels = prog.rels.iter().enumerate().map(|(i, r)| (r.name.clone(), i)).collect();
+        let mut rels: HashMap<String, Vec<usize>> = HashMap::default();
+        for (i, r) in prog.rels.iter().enumerate() {
+            rels.entry(r.name.clone()).or_default().push(i);
+        }
         let d = val::dict();
         let mut holed = crate::mesh::HashSet::default();
         for (h, sh) in prog.hole.iter().flat_map(|&h| sets.iter().map(move |sh| (h, sh))) {
@@ -329,7 +350,7 @@ impl<'a> Rows<'a> {
     }
 
     /// The rows whose key under `spec` may be `key` (by its hash). `spec` per place: 0 nothing, 1 the value, else
-    /// the name of its term and the arguments `spec >> 1` marks.
+    /// the name of its term and the arguments `spec >> 2` marks.
     fn rows(&mut self, rel: usize, spec: &[u64], key: &[Val]) -> Vec<(u32, u32)> {
         let sets = self.sets;
         let seed = val::hash_row(7, spec);
@@ -352,7 +373,7 @@ impl<'a> Rows<'a> {
                             k.push(v);
                         } else if let Some(val::Entry::Func(n, a)) = d.get(v) {
                             k.push(n);
-                            k.extend(a.iter().enumerate().filter(|(c, _)| c < &63 && (sp >> 1) >> c & 1 == 1).map(|x| *x.1));
+                            k.extend(a.iter().enumerate().filter(|(c, _)| c < &62 && (sp >> 2) >> c & 1 == 1).map(|x| *x.1));
                         } else {
                             k.push(0);
                         }
@@ -443,11 +464,46 @@ impl Facts for Rows<'_> {
     }
 
     fn matches(&mut self, l: &Lit, s: &Subst, limit: usize) -> Result<(usize, Vec<(Subst, String)>), Beyond> {
-        if l.temporal != Temporal::Now || self.e.read_beyond_store(l) {
+        if l.temporal != Temporal::Now {
             return Err(Beyond("a literal not read off the facts".into()));
+        }
+        // an alias is read from its source, each row it makes once
+        if let Some(src) = self.e.alias_lit(l) {
+            let mut out: Vec<(Subst, String)> = Vec::new();
+            for (s2, _) in self.stored(&src, s, usize::MAX)?.1 {
+                let mut key = String::new();
+                crate::store::resolved_lit_key(&mut self.e.h, l.rel, l.persp, &l.args, &s2, &mut key);
+                out.push((s2, key));
+            }
+            out.sort_by(|a, b| cmp_js(&a.1, &b.1));
+            out.dedup_by(|a, b| a.1 == b.1);
+            let n = out.len();
+            out.truncate(limit);
+            return Ok((n, out));
+        }
+        if self.e.read_beyond_store(l) && self.first(&self.rel_name(l, s)).is_none() {
+            return Err(Beyond("a literal not read off the facts".into()));
+        }
+        // a book left open is each book the relation has
+        if walk(&self.e.h, l.persp, s).as_atom().is_none() {
+            let pre = format!("{}[", self.e.h.name(l.rel));
+            let books: Vec<String> = self.rels.keys().filter_map(|k| k.strip_prefix(&pre)?.strip_suffix(']').map(str::to_string)).collect();
+            let mut out: Vec<(Subst, String)> = Vec::new();
+            let mut n = 0;
+            for b in books {
+                let t = Term::atom(self.e.h.intern(&b));
+                let Some(s2) = unify(&self.e.h, l.persp, t, s) else { continue };
+                let (m, found) = self.stored(l, &s2, usize::MAX)?;
+                n += m;
+                out.extend(found);
+            }
+            out.sort_by(|a, b| cmp_js(&a.1, &b.1));
+            out.truncate(limit);
+            return Ok((n, out));
         }
         self.stored(l, s, limit)
     }
+
 
     fn walls(&self) -> (usize, usize) {
         (usize::try_from(self.e.budget).unwrap_or(usize::MAX), usize::try_from(self.e.space).unwrap_or(usize::MAX))
@@ -501,7 +557,7 @@ impl Facts for Rows<'_> {
         let h = &self.e.h;
         let persp = l.persp.as_atom()?;
         let full = format!("{}[{}]", h.name(l.rel), h.name(persp));
-        let rel = *self.rels.get(&full)?;
+        let rel = self.rel(&full, l.args.len())?;
         let r = &self.prog.rels[rel];
         let op = r.lat.as_ref()?;
         if crate::cell::AggOp::from_name(op).is_none() || l.args.len() != r.arity || !l.args.iter().all(|a| h.is_ground(*a)) {
@@ -526,8 +582,8 @@ impl Facts for Rows<'_> {
         let h = &self.e.h;
         let persp = l.persp.as_atom()?;
         let (name, book) = (h.name(l.rel), h.name(persp));
-        let &c = self.rels.get(&format!("{name}@count[{book}]"))?;
-        let &rel = self.rels.get(&format!("{name}[{book}]"))?;
+        let c = self.first(&format!("{name}@count[{book}]"))?;
+        let rel = self.first(&format!("{name}[{book}]"))?;
         let n = self.prog.rels[rel].arity;
         if l.args.len() != n || n == 0 || !l.args.iter().all(|a| h.is_ground(*a)) {
             return None;
@@ -567,7 +623,7 @@ impl Facts for Rows<'_> {
     fn unknown_read(&mut self, l: &Lit) -> Option<(String, Vec<String>)> {
         let h = &self.e.h;
         let persp = l.persp.as_atom()?;
-        let rel = *self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp)))?;
+        let rel = self.rel(&format!("{}[{}]", h.name(l.rel), h.name(persp)), l.args.len())?;
         let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
         let n = args.len().max(1);
         let row = self.unknown.get(&rel)?.chunks(n).find(|row| row.len() == args.len() && args.iter().zip(*row).all(|(a, v)| a.is_none_or(|a| a == *v || unknown_in(*v))))?.to_vec();
@@ -580,10 +636,10 @@ impl Facts for Rows<'_> {
     fn noted(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
         let h = &mut self.e.h;
         let Some(persp) = walk(h, l.persp, s).as_atom() else { return false };
-        let Some(&rel) = self.rels.get(&format!("{}[{}]", h.name(l.rel), h.name(persp))) else { return false };
+        let Some(rel) = rel_in(&self.rels, self.prog, &format!("{}[{}]", h.name(l.rel), h.name(persp)), l.args.len()) else { return false };
         let args: Vec<Option<Val>> = l.args.iter().map(|a| { let t = resolve(h, *a, s); h.is_ground(t).then(|| val_of(h, t)) }).collect();
         let n = args.len().max(1);
-        self.noted.get(&rel).is_some_and(|rows| rows.chunks(n).any(|row| row.len() == args.len() && !(positive && row.iter().any(|v| unknown_in(*v))) && args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| a == *v || unknown_in(*v)))))
+        self.noted.get(&rel).is_some_and(|rows| rows.chunks(n).any(|row| row.len() == args.len() && !(positive && row.iter().any(|v| unknown_in(*v))) && args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| may_be(a, *v)))))
     }
 
     fn shrug(&mut self, key: &str) -> Option<String> {
@@ -611,7 +667,7 @@ impl Facts for Rows<'_> {
         if self.holed.contains(&full) {
             return Err(Beyond("a cell with a hole".into()));
         }
-        let Some(&r) = self.rels.get(&full) else { return Ok(None) };
+        let Some(r) = self.first(&full) else { return Ok(None) };
         let Some(op) = &self.prog.rels[r].lat else { return Ok(None) };
         let Some(op) = crate::cell::AggOp::from_name(op) else { return Err(Beyond("a subsumption cell".into())) };
         let tag = crate::mesh::why::TAGS.lock().unwrap().get(&full).and_then(|t| crate::cell::TagAlg::from_name(t)).map(|t| t.name());
@@ -653,6 +709,15 @@ impl Facts for Rows<'_> {
         let h = &mut self.e.h;
         let term = |h: &mut Heap, vs: &[Val]| vs.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect::<Vec<Term>>();
         Ok(groups.into_iter().map(|(g, ms)| (term(h, &g), ms.into_iter().map(|(ht, vs)| (ht, term(h, &vs))).collect())).collect())
+    }
+
+    fn shared(&mut self, op: crate::cell::AggOp, group: Term, p: i64) -> Option<Option<Term>> {
+        let h = &self.e.h;
+        let TermK::Func(i) = group.kind() else { return None };
+        if h.name(h.fname(i)) != "$sorted" {
+            return None;
+        }
+        Some(crate::mesh::eval::shared_value(op.name(), val_of(h, group), p).map(Term::int))
     }
 
     fn agg_cells(&mut self, rid: Sym, k: usize) -> Result<crate::wn::AggCells, Beyond> {
@@ -721,7 +786,7 @@ impl Facts for Rows<'_> {
     fn unloaded(&mut self, rel: Sym) -> String {
         let pre = format!("{}[", self.e.h.name(rel));
         let held = |r: usize| self.sets.iter().any(|sh| sh[r].n > 0);
-        let Some(&uc) = self.rels.get("unit_concludes[main]") else { return String::new() };
+        let Some(uc) = self.first("unit_concludes[main]") else { return String::new() };
         if !held(uc) || self.prog.rels.iter().enumerate().any(|(i, r)| r.name.starts_with(&pre) && held(i)) {
             return String::new();
         }
@@ -743,6 +808,25 @@ impl Facts for Rows<'_> {
             1 => format!(": {} concludes it and is not loaded", units[0]),
             _ => format!(": {} conclude it and are not loaded", units.join(", ")),
         }
+    }
+}
+
+/// The relation of a name and an arity among `rels`.
+fn rel_in(rels: &HashMap<String, Vec<usize>>, prog: &Program, name: &str, arity: usize) -> Option<usize> {
+    rels.get(name)?.iter().copied().find(|&i| prog.rels[i].arity == arity)
+}
+
+/// Whether a value a hole left partly unknown may be `a`: equal, unknown, or the same term with each argument so.
+fn may_be(a: Val, v: Val) -> bool {
+    if a == v {
+        return true;
+    }
+    let d = val::dict();
+    match (d.get(a), d.get(v)) {
+        (_, Some(val::Entry::Atom(s))) => s == "$unknown_value",
+        (_, Some(val::Entry::Func(n, _))) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl")) => true,
+        (Some(val::Entry::Func(m, xs)), Some(val::Entry::Func(n, ys))) => m == n && xs.len() == ys.len() && xs.iter().zip(&ys).all(|(x, y)| may_be(*x, *y)),
+        _ => false,
     }
 }
 

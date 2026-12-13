@@ -1,0 +1,222 @@
+-- userland.rofl — WHAT THE SHELL'S USERLAND DOES, read from its C as ts_tree writes the trees ([ast_ts]) after
+-- scanner/userland.ts has said the preprocessor's forms plainly: bash's builtins and GNU's utilities, every function and
+-- the calls its body makes, and which of those calls an option of the command line decides. userland.ts asks these over
+-- the sources, a directory at a time; the rows go on to scanner/link.rofl, never to a script's world.
+--
+--   src_def(F, L, N)              a function with a body, in the file F at line L, named N (src_static: of its file alone)
+--   src_call(F, L, N, X)          the body at F:L calls N by its name, at the node X
+--   src_names(F, L, S, X)         the body names S at X, a standard stream or the environment (stdout, STDOUT_FILENO)
+--   src_guard(X, G, P)            the node X stands where a condition on G holds (P pos: `if (G)`, `if (x->G)`,
+--                                 `if (G && ..)`, `if (G != NULL)`) or fails (P neg: `if (!G)`, the `else` of `if (G)`);
+--                                 G is "-O" where X is in the case of the option O of an option loop (below), and "%Ch"
+--                                 where it is in the case of the character Ch of any other switch on a character
+--   src_fnarg(F, L, N)            the body hands N to be called later (`atexit (close_stdout)`, a function of its own file
+--                                 passed to a call)
+--   src_mode(X, M)                the call X has a mode that says what an open is for: M read (O_RDONLY, "r"), write
+--                                 (O_WRONLY, O_RDWR, O_CREAT, O_TRUNC, O_APPEND, "w", "a", "r+") or dir (O_DIRECTORY,
+--                                 O_SEARCH, O_PATH: a directory to read the names of)
+--   src_parg(X)                   the call X hands on a parameter of its function as it is (`fopen (name, mode)` in
+--                                 `ck_fopen (const char *name, const char *mode)`): what it opens for is its caller's
+--   src_gmode(V, M)               a variable of a file's scope starts as a mode (`char const *read_mode = "r";`)
+--   src_idarg(X, V)               the call X is given the variable V
+--   src_lit(X, S)                 the call X is given the string S first (`getenv ("TZ")`)
+--   src_opt(F, O, G, V)           the option loop of F (`while ((c = getopt_long (..)) != -1) switch (c)`) sets G under
+--                                 the option O (a letter, or the name a long-only option is switched by) to a value
+--                                 V on (true, a number, optarg) or off (false, 0, NULL)
+--   src_long(F, Name, O)          the long option --Name is the option O (`{"in-place", optional_argument, NULL, 'i'}`)
+--   src_optstr(F, S)              the short options the loop is given ("ni::s"): a letter before `:` takes an argument
+--   src_init(F, G, V)             a variable of the file's scope starts on or off (`static bool keep = false;`)
+imports(main, ast_ts).
+
+k(X, K) :- node[ast_ts](X, c, K, _).
+txt(X, S) :- attr[ast_ts](X, text, S).
+fileof(X, F) :- node[ast_ts](X, c, _, F).
+
+-- A FUNCTION: its declarator, through pointers and parentheses, and its name
+fdecl(D, FD) :- child[ast_ts](D, declarator, _, FD), k(FD, function_declarator).
+fdecl(D, FD) :- child[ast_ts](D, declarator, _, X), k(X, K), dwrap(K), fwrapped(X, FD).
+fwrapped(X, FD) :- child[ast_ts](X, _, _, FD), k(FD, function_declarator).
+fwrapped(X, FD) :- child[ast_ts](X, _, _, Y), k(Y, K), dwrap(K), fwrapped(Y, FD).
+edb(dwrap). dwrap(pointer_declarator). dwrap(parenthesized_declarator).
+fname(D, S) :- fdecl(D, FD), child[ast_ts](FD, declarator, _, N), k(N, identifier), txt(N, S).
+fdef(D) :- k(D, function_definition), child[ast_ts](D, body, _, _).
+static(D) :- child[ast_ts](D, c, _, S), k(S, storage_class_specifier), txt(S, "static").
+at(D, F, L) :- fdef(D), fileof(D, F), line[ast_ts](D, L).
+src_def(F, L, N) :- at(D, F, L), fname(D, N).
+src_static(F, L) :- at(D, F, L), static(D).
+
+-- THE BODY, every node in it
+bin(D, B) :- fdef(D), child[ast_ts](D, body, _, B).
+bin(D, Y) :- bin(D, X), child[ast_ts](X, _, _, Y).
+callee(X, N) :- k(X, call_expression), child[ast_ts](X, function, _, F), k(F, identifier), txt(F, N).
+src_call(F, L, N, X) :- at(D, F, L), bin(D, X), callee(X, N).
+
+-- A CONDITION ON G: the name G, or a field G of a struct, said as it is or negated, through `&&`, `!= NULL`, parentheses
+names_g(C, G, pos) :- k(C, identifier), txt(C, G).
+names_g(C, G, pos) :- k(C, field_expression), child[ast_ts](C, field, _, X), txt(X, G).
+names_g(C, G, P) :- k(C, parenthesized_expression), child[ast_ts](C, _, _, X), names_g(X, G, P).
+names_g(C, G, P) :- k(C, binary_expression), attr[ast_ts](C, operator, "&&"), child[ast_ts](C, _, _, X), names_g(X, G, P).
+names_g(C, G, P) :- k(C, binary_expression), attr[ast_ts](C, operator, "!="), child[ast_ts](C, left, _, X), names_g(X, G, P).
+names_g(C, G, Q) :- k(C, binary_expression), attr[ast_ts](C, operator, "=="), child[ast_ts](C, left, _, X), names_g(X, G, P),
+                    child[ast_ts](C, right, _, Z), k(Z, K), nothing(K), flip(P, Q).
+names_g(C, G, Q) :- k(C, unary_expression), attr[ast_ts](C, operator, "!"), child[ast_ts](C, argument, _, X), names_g(X, G, P),
+                    flip(P, Q).
+edb(flip). flip(pos, neg). flip(neg, pos).
+edb(nothing). nothing(null). nothing(false). nothing(number_literal).
+-- the branch it holds over, and the one where it fails
+branch(S, G, P, B) :- k(S, if_statement), child[ast_ts](S, condition, _, C), names_g(C, G, P), child[ast_ts](S, consequence, _, B).
+branch(S, G, Q, B) :- k(S, if_statement), child[ast_ts](S, condition, _, C), names_g(C, G, P), flip(P, Q),
+                      child[ast_ts](S, alternative, _, B).
+branch(S, G, P, B) :- k(S, conditional_expression), child[ast_ts](S, condition, _, C), names_g(C, G, P),
+                      child[ast_ts](S, consequence, _, B).
+branch(S, G, Q, B) :- k(S, conditional_expression), child[ast_ts](S, condition, _, C), names_g(C, G, P), flip(P, Q),
+                      child[ast_ts](S, alternative, _, B).
+gin(D, B, G, P) :- bin(D, S), branch(S, G, P, B).
+gin(D, Y, G, P) :- gin(D, X, G, P), child[ast_ts](X, _, _, Y).
+acts(X) :- callee(X, _).
+acts(X) :- said(X, _).
+src_guard(X, G, P) :- gin(_, X, G, P), acts(X).
+
+-- THE STREAMS AND THE ENVIRONMENT a body names
+edb(stream_name).
+stream_name("stdout"). stream_name("stderr"). stream_name("stdin"). stream_name("STDOUT_FILENO"). stream_name("STDERR_FILENO").
+stream_name("STDIN_FILENO"). stream_name("environ").
+said(X, S) :- k(X, identifier), txt(X, S), stream_name(S), not probed(X).
+-- a stream only looked at (flushed, closed, its errors or its terminal asked) is no read and no write
+probed(X) :- k(X, identifier), child[ast_ts](As, _, _, X), child[ast_ts](Y, arguments, _, As), callee(Y, N), probe(N).
+edb(probe).
+probe("fflush"). probe("ferror"). probe("feof"). probe("fileno"). probe("isatty"). probe("close"). probe("fclose"). probe("fstat").
+probe("fdatasync"). probe("fsync"). probe("setvbuf"). probe("setbuf"). probe("clearerr"). probe("fcntl"). probe("ioctl").
+probe("tcgetattr"). probe("SET_BINARY_MODE"). probe("xset_binary_mode"). probe("set_binary_mode"). probe("isapipe"). probe("__fpending").
+probe("fpurge"). probe("close_stream"). probe("fflush_unlocked"). probe("fd_reopen"). probe("freopen"). probe("fadvise").
+probe("ttyname"). probe("tcsetattr"). probe("lseek"). probe("fseeko"). probe("ftello"). probe("dup"). probe("dup2"). probe("fd_safer").
+probe("sh_unset_nodelay_mode"). probe("sh_validfd"). probe("fpending"). probe("ferror_unlocked"). probe("clearerr_unlocked").
+src_names(F, L, S, X) :- at(D, F, L), bin(D, X), said(X, S).
+
+-- A FUNCTION HANDED ON: one of this file, or what atexit is given
+here_fn(F, N) :- at(D, F, _), fname(D, N).
+argname(Y, N) :- k(Y, identifier), txt(Y, N).
+argname(Y, N) :- k(Y, pointer_expression), child[ast_ts](Y, argument, _, Z), k(Z, identifier), txt(Z, N).
+argname(Y, N) :- k(Y, cast_expression), child[ast_ts](Y, value, _, Z), argname(Z, N).
+handed(D, X, N) :- bin(D, X), k(X, call_expression), child[ast_ts](X, arguments, _, As), child[ast_ts](As, _, _, Y), argname(Y, N).
+src_fnarg(F, L, N) :- at(D, F, L), handed(D, _, N), here_fn(F, N).
+src_fnarg(F, L, N) :- at(D, F, L), handed(D, X, N), callee(X, H), at_exit(H).
+edb(at_exit). at_exit("atexit"). at_exit("on_exit").
+
+-- WHAT AN OPEN IS FOR, by a flag or a mode its arguments name
+edb(flag_mode).
+flag_mode("O_RDONLY", read). flag_mode("O_WRONLY", write). flag_mode("O_RDWR", write). flag_mode("O_CREAT", write).
+flag_mode("O_TRUNC", write). flag_mode("O_APPEND", write). flag_mode("O_DIRECTORY", dir). flag_mode("O_SEARCH", dir).
+flag_mode("O_PATH", dir).
+edb(str_mode).
+str_mode("r", read). str_mode("rb", read). str_mode("re", read). str_mode("rce", read). str_mode("w", write). str_mode("wb", write).
+str_mode("a", write). str_mode("ab", write). str_mode("r+", write). str_mode("w+", write). str_mode("a+", write). str_mode("we", write).
+argin(X, Y) :- k(X, call_expression), child[ast_ts](X, arguments, _, As), child[ast_ts](As, _, _, Y).
+argin(X, Z) :- argin(X, Y), k(Y, binary_expression), child[ast_ts](Y, _, _, Z).
+argin(X, Z) :- argin(X, Y), k(Y, parenthesized_expression), child[ast_ts](Y, _, _, Z).
+argin(X, Z) :- argin(X, Y), k(Y, conditional_expression), child[ast_ts](Y, consequence, _, Z).
+argin(X, Z) :- argin(X, Y), k(Y, conditional_expression), child[ast_ts](Y, alternative, _, Z).
+amode(X, M) :- argin(X, Y), k(Y, identifier), txt(Y, W), flag_mode(W, M).
+amode(X, M) :- argin(X, Y), k(Y, string_literal), child[ast_ts](Y, _, _, Z), txt(Z, W), str_mode(W, M).
+-- or a variable of the function holding them (`int file_open_mode = O_RDONLY; .. open (infile, file_open_mode)`)
+amode(X, M) :- argin(X, Y), k(Y, identifier), txt(Y, V), bin(D, X), var_mode(D, V, M).
+var_mode(D, V, M) :- bin(D, I), k(I, init_declarator), child[ast_ts](I, declarator, _, N), txt(N, V), child[ast_ts](I, value, _, E),
+                     flag_in(E, M).
+var_mode(D, V, M) :- bin(D, A), k(A, assignment_expression), child[ast_ts](A, left, _, N), k(N, identifier), txt(N, V),
+                     child[ast_ts](A, right, _, E), flag_in(E, M).
+flag_in(E, M) :- k(E, identifier), txt(E, W), flag_mode(W, M).
+flag_in(E, M) :- k(E, binary_expression), child[ast_ts](E, _, _, Y), flag_in(Y, M).
+flag_in(E, M) :- k(E, parenthesized_expression), child[ast_ts](E, _, _, Y), flag_in(Y, M).
+src_mode(X, M) :- callee(X, _), amode(X, M).
+-- or a parameter of its function, so its caller's call says it
+pname(P, V) :- child[ast_ts](P, declarator, _, N), k(N, identifier), txt(N, V).
+pname(P, V) :- child[ast_ts](P, declarator, _, N), k(N, K), dwrap(K), pname(N, V).
+param(D, V) :- fdef(D), fdecl(D, FD), child[ast_ts](FD, parameters, _, PL), child[ast_ts](PL, _, _, P),
+               k(P, parameter_declaration), pname(P, V).
+src_parg(X) :- callee(X, _), bin(D, X), argin(X, Y), k(Y, identifier), txt(Y, V), param(D, V).
+src_idarg(X, V) :- callee(X, _), argin(X, Y), k(Y, identifier), txt(Y, V), gname(V).
+gname(V) :- k(T, translation_unit), child[ast_ts](T, _, _, Dc), k(Dc, declaration), pname(Dc, V).
+gname(V) :- k(T, translation_unit), child[ast_ts](T, _, _, Dc), k(Dc, declaration), child[ast_ts](Dc, declarator, _, I),
+            k(I, init_declarator), pname(I, V).
+src_gmode(V, M) :- k(T, translation_unit), child[ast_ts](T, _, _, Dc), k(Dc, declaration), child[ast_ts](Dc, declarator, _, I),
+                   k(I, init_declarator), pname(I, V), child[ast_ts](I, value, _, E), k(E, string_literal),
+                   child[ast_ts](E, _, _, Z), txt(Z, W), str_mode(W, M).
+src_lit(X, S) :- callee(X, _), child[ast_ts](X, arguments, _, As), child[ast_ts](As, _, 0, Y), k(Y, string_literal),
+                 child[ast_ts](Y, _, _, Z), txt(Z, S).
+
+-- THE OPTION LOOP: the switch inside the loop that asks getopt for the next option
+edb(getopt_fn). getopt_fn("getopt_long"). getopt_fn("getopt"). getopt_fn("getopt_long_only"). getopt_fn("internal_getopt").
+-- or a loop whose body asks it (`while (true) { .. c = getopt_long (..); if (c == -1) break; switch (c) .. }`)
+loop_of(W) :- loop_ask(W, _).
+loop_ask(W, X) :- k(W, while_statement), child[ast_ts](W, condition, _, C), under(C, X), callee(X, G), getopt_fn(G).
+loop_ask(W, X) :- k(W, K), loop_kind(K), child[ast_ts](W, body, _, B), child[ast_ts](B, _, _, S), under_stmt(S, X), callee(X, G), getopt_fn(G).
+edb(loop_kind). loop_kind(while_statement). loop_kind(for_statement). loop_kind(do_statement).
+under_stmt(S, S) :- k(S, K), stmt_kind(K).
+under_stmt(S, Y) :- under_stmt(S, X), child[ast_ts](X, _, _, Y), k(Y, K), not loop_kind(K).
+edb(stmt_kind). stmt_kind(expression_statement). stmt_kind(if_statement). stmt_kind(declaration).
+under(C, C) :- k(C, parenthesized_expression).
+under(C, Y) :- under(C, X), child[ast_ts](X, _, _, Y).
+optstr(W, S) :- loop_ask(W, X), argin(X, Y), k(Y, string_literal), child[ast_ts](Y, _, _, Z), txt(Z, S).
+-- or the name of a string the file declares (`static char const short_options[] = "..";`)
+optstr(W, S) :- loop_ask(W, X), argin(X, Y), k(Y, identifier), txt(Y, V), fileof(W, F), str_decl(F, V, S).
+str_decl(F, V, S) :- top(X), k(X, declaration), child[ast_ts](X, declarator, _, I), k(I, init_declarator), decl_name(I, V),
+                     child[ast_ts](I, value, _, Y), k(Y, string_literal), child[ast_ts](Y, _, _, Z), txt(Z, S), fileof(X, F).
+decl_name(I, V) :- child[ast_ts](I, declarator, _, N), k(N, identifier), txt(N, V).
+decl_name(I, V) :- child[ast_ts](I, declarator, _, A), k(A, array_declarator), child[ast_ts](A, declarator, _, N), txt(N, V).
+src_optstr(F, S) :- optstr(W, S), fileof(W, F).
+in_loop(W, Y) :- loop_of(W), child[ast_ts](W, body, _, Y).
+in_loop(W, Y) :- in_loop(W, X), child[ast_ts](X, _, _, Y), not k(X, switch_statement).
+switch_of(W, B) :- in_loop(W, S), k(S, switch_statement), child[ast_ts](S, body, _, B).
+-- argp's parser (tar): `parse_opt (int key, char *arg, struct argp_state *state)` switches on the key
+loop_of(D) :- fdef(D), fname(D, "parse_opt").
+in_loop(D, B) :- fdef(D), fname(D, "parse_opt"), child[ast_ts](D, body, _, B).
+-- a case's label: a letter, or the name a long-only option is switched by; a case with no statement of its own falls
+-- through to the next
+label(K, O) :- child[ast_ts](K, value, _, V), k(V, char_literal), child[ast_ts](V, _, _, Ch), txt(Ch, O).
+label(K, O) :- child[ast_ts](K, value, _, V), k(V, identifier), txt(V, O).
+case_at(W, I, K) :- switch_of(W, B), child[ast_ts](B, _, I, K), k(K, case_statement).
+has_stmt(K) :- k(K, case_statement), child[ast_ts](K, c, _, _).
+opt_case(W, K, O) :- case_at(W, _, K), label(K, O), has_stmt(K).
+opt_case(W, K2, O) :- case_at(W, I, K), label(K, O), not has_stmt(K), J is I + 1, case_at(W, J, K2), has_stmt(K2).
+in_case(K, Y) :- opt_case(_, K, _), child[ast_ts](K, c, _, Y).
+in_case(K, Y) :- in_case(K, X), child[ast_ts](X, _, _, Y).
+target(A, G) :- child[ast_ts](A, left, _, X), k(X, identifier), txt(X, G).
+target(A, G) :- child[ast_ts](A, left, _, X), k(X, field_expression), child[ast_ts](X, field, _, Y), txt(Y, G).
+value_of(A, off) :- child[ast_ts](A, right, _, R), k(R, K), nothing(K), txt(R, T), off_text(T).
+value_of(A, on) :- child[ast_ts](A, right, _, R), not off_value(R).
+off_value(R) :- k(R, K), nothing(K), txt(R, T), off_text(T).
+edb(off_text). off_text("0"). off_text("false"). off_text("NULL").
+src_opt(F, O, G, V) :- opt_case(W, K, O), in_case(K, A), k(A, assignment_expression), target(A, G), value_of(A, V), fileof(W, F).
+src_opt(F, O, G, on) :- opt_case(W, K, O), in_case(K, A), k(A, update_expression), child[ast_ts](A, argument, _, X),
+                        k(X, identifier), txt(X, G), fileof(W, F).
+src_guard(X, G, pos) :- opt_case(_, K, O), in_case(K, X), acts(X), G is concat("-", O).
+-- a switch on a character that is no option loop reads a text the command is given (printf's `%(..)T`, a sed command's
+-- `w`, a find primary): a node in the case of the character Ch is guarded by "%Ch", the text holding Ch
+char_switch(B) :- k(S, switch_statement), child[ast_ts](S, body, _, B), not opt_switch(S).
+opt_switch(S) :- in_loop(_, S), k(S, switch_statement).
+char_case(B, I, K, Ch) :- char_switch(B), child[ast_ts](B, _, I, K), k(K, case_statement), child[ast_ts](K, value, _, V), k(V, char_literal),
+                          child[ast_ts](V, _, _, C), txt(C, Ch).
+char_body(K, Ch) :- char_case(_, _, K, Ch), has_stmt(K).
+char_body(K2, Ch) :- char_case(B, I, K, Ch), not has_stmt(K), J is I + 1, child[ast_ts](B, _, J, K2), has_stmt(K2).
+in_char(K, Y, Ch) :- char_body(K, Ch), child[ast_ts](K, c, _, Y).
+in_char(K, Y, Ch) :- in_char(K, X, Ch), child[ast_ts](X, _, _, Y).
+src_guard(X, G, pos) :- in_char(_, X, Ch), acts(X), G is concat("%", Ch).
+
+-- THE LONG OPTIONS: an initializer {"name", has_arg, flag, 'x'}
+long_row(R, Name, O) :- k(R, initializer_list), child[ast_ts](R, c, 0, S), k(S, string_literal), child[ast_ts](S, _, _, Z), txt(Z, Name),
+                        child[ast_ts](R, c, 3, V), opt_word(V, O).
+opt_word(V, O) :- k(V, char_literal), child[ast_ts](V, _, _, Ch), txt(Ch, O).
+opt_word(V, O) :- k(V, identifier), txt(V, O).
+-- argp's: {"name", 'x', "ARG", ..}
+long_row(R, Name, O) :- k(R, initializer_list), child[ast_ts](R, c, 0, S), k(S, string_literal), child[ast_ts](S, _, _, Z), txt(Z, Name),
+                        child[ast_ts](R, c, 1, V), k(V, char_literal), opt_word(V, O).
+src_long(F, Name, O) :- long_row(R, Name, O), fileof(R, F).
+
+-- A VARIABLE OF THE FILE'S SCOPE and how it starts
+top(X) :- file[ast_ts](R, _, c), child[ast_ts](R, c, _, X).
+src_init(F, G, off) :- top(X), k(X, declaration), child[ast_ts](X, declarator, _, I), k(I, init_declarator),
+                       child[ast_ts](I, declarator, _, N), k(N, identifier), txt(N, G), child[ast_ts](I, value, _, V), off_value(V),
+                       fileof(X, F).
+src_init(F, G, on) :- top(X), k(X, declaration), child[ast_ts](X, declarator, _, I), k(I, init_declarator),
+                      child[ast_ts](I, declarator, _, N), k(N, identifier), txt(N, G), child[ast_ts](I, value, _, V), not off_value(V),
+                      fileof(X, F).

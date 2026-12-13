@@ -1,0 +1,291 @@
+-- bcl.rofl — WHAT .NET'S OWN CLASSES DECLARE AND CALL, read from the sources of the runtime (dotnet/runtime at a .NET 10
+-- tag) as ts_tree writes their trees ([ast_ts]): each type of a namespace, its methods, constructors and properties, their
+-- parameters, the type each returns, the types it extends, the namespaces its file opens, and what each body calls and
+-- reads. scanner/bcl.ts asks these over the sources, a directory at a time, and writes facts/bcl-surface.rofl; the model
+-- reads that file, never the sources.
+--
+--   src_type(Ns, Cls, Kind, Vis)          Kind class | struct | interface | record | enum; Ns "System/Globalization";
+--                                         a nested type is Outer.Inner; Vis public or hidden
+--   src_member(Ns, Cls, Name, N, Min, M, Vis, Static)  a method, a constructor ("<init>") or a property (its getter,
+--                                         N 0) of N parameters, Min of them without a default, the node M; Static
+--                                         static or inst
+--   src_prop(M)                           M is a property
+--   src_param(M, I, Type)                 its I-th parameter is of Type, by the simple name it is written with
+--   src_ext(M, Type)                      M extends Type: its first parameter is written `this Type`
+--   src_noreturn(M)                       M never returns: [DoesNotReturn]; src_debug(M): M is [Conditional], gone from
+--                                         a release build
+--   src_returns(M, Type)                  the type M returns
+--   src_base(Ns, Cls, Base)               a type it extends or implements
+--   src_using(Ns, Cls, From)              its file opens the namespace From
+--   src_call(M, X, Recv, Callee, K)       the body of M makes the call X of Callee with K arguments (K -1: a read of a
+--                                         property or a field), on Recv: "" its own type or `this` or `base`, "^" the
+--                                         constructor of its base, a type by the name it is written with (dotted where
+--                                         it is: "Interop.Sys"), "@v" a local or a parameter v, "#" the value of the
+--                                         call or read src_on(X, Y) gives
+--   src_on(X, Y)                          the receiver of X is the call or read Y
+--   src_arg(X, I, Type)                   the I-th argument of X is of Type by its form: `new T()`, a string,
+--                                         "null", "this", a parameter or a local declared with its type, `out T v`
+--   src_arg_param(X, I, J)                the I-th argument of X is the J-th parameter of the member that calls
+--   src_arg_from(X, I, Y)                 the I-th argument of X is the value of the call or read Y
+--   src_eguard(X, J, V)                   X runs only where the J-th parameter of its member is the enum member V: in
+--                                         `case StringComparison.CurrentCulture:`, its arm of a `switch` expression, `if (p == E.V)`
+--   src_holds(M, L)                       L is a local function written in the body of M, seen only there
+--   src_field(Ns, Cls, Name, Type)        a field of the type, of Type by the simple name it is written with
+--   src_recv_field(X, F)                  the receiver of X is the name F that no local nor parameter of its member
+--                                         declares: a field (`_strategy.Flush()`)
+--   src_virt(M)                           M is abstract, virtual or an override: a call of it runs the member of the
+--                                         value's own type
+--   src_guard(X, J)                       X runs only where the J-th parameter of its member is null: the right of
+--                                         `p ?? ..`, `p ??= ..`, the side of `p == null ? .. : ..`, `if (p is null) ..`
+imports(main, ast_ts).
+
+edb(src_up). edb(src_kind).
+src_up("A"). src_up("B"). src_up("C"). src_up("D"). src_up("E"). src_up("F"). src_up("G"). src_up("H"). src_up("I").
+src_up("J"). src_up("K"). src_up("L"). src_up("M"). src_up("N"). src_up("O"). src_up("P"). src_up("Q"). src_up("R").
+src_up("S"). src_up("T"). src_up("U"). src_up("V"). src_up("W"). src_up("X"). src_up("Y"). src_up("Z").
+src_kind(class_declaration, class). src_kind(struct_declaration, struct). src_kind(interface_declaration, interface).
+src_kind(record_declaration, record). src_kind(enum_declaration, enum). src_kind(record_struct_declaration, struct).
+
+-- NAMESPACES: a dotted name as a path, `System.Globalization` is "System/Globalization"
+k(X, K) :- node[ast_ts](X, csharp, K, _).
+txt(X, S) :- attr[ast_ts](X, text, S).
+tree qup(Inner, Outer).
+qup(I, O) :- k(O, qualified_name), child[ast_ts](O, qualifier, _, I).
+nsname(X) :- k(N, namespace_declaration), child[ast_ts](N, name, _, X).
+nsname(X) :- k(N, file_scoped_namespace_declaration), child[ast_ts](N, name, _, X).
+nsname(X) :- k(U, using_directive), not attr[ast_ts](U, token, "static"), not child[ast_ts](U, name, _, _), child[ast_ts](U, c, 0, X).
+dotted(X) :- nsname(X).
+dotted(I) :- dotted(O), qup(I, O).
+path(X, S) :- dotted(X), k(X, identifier), txt(X, S).
+path(O, S) :- path(I, A), qup(I, O), child[ast_ts](O, name, _, N), txt(N, B), S is concat(A, concat("/", B)).
+-- the declarations a namespace holds: of the file whole after `namespace A.B;`, of the block of `namespace A.B { }`
+nsbody(R, Ns) :- k(R, compilation_unit), child[ast_ts](R, c, _, F), k(F, file_scoped_namespace_declaration),
+                 child[ast_ts](F, name, _, X), path(X, Ns).
+nsbody(R, "") :- k(R, compilation_unit), not filens(R).
+filens(R) :- k(R, compilation_unit), child[ast_ts](R, c, _, F), k(F, file_scoped_namespace_declaration).
+nsbody(B, Ns) :- nsbody(P, "") , child[ast_ts](P, c, _, N), k(N, namespace_declaration), child[ast_ts](N, name, _, X), path(X, Ns),
+                 child[ast_ts](N, body, _, B).
+tree nsin(Outer, Inner).
+nsin(P, B) :- k(N, namespace_declaration), child[ast_ts](P, c, _, N), child[ast_ts](N, body, _, B).
+nsbody(B, Ns) :- nsbody(P, O), O != "", nsin(P, B), child[ast_ts](N, body, _, B), child[ast_ts](N, name, _, X),
+                 path(X, A), Ns is concat(O, concat("/", A)).
+-- what a file opens: `using A.B;` anywhere in it, not `using static` nor `using X = ..`
+file_of(X, F) :- node[ast_ts](X, csharp, _, F).
+opens(F, From) :- k(U, using_directive), not attr[ast_ts](U, token, "static"), not child[ast_ts](U, name, _, _),
+                  child[ast_ts](U, c, 0, X), path(X, From), file_of(U, F).
+
+-- TYPES: at a namespace's top, and nested in a type as Outer.Inner
+mod(D, S) :- child[ast_ts](D, c, _, M), k(M, modifier), txt(M, S).
+pub(D) :- mod(D, "public").
+tdecl(D, Ns, Name) :- nsbody(B, Ns), child[ast_ts](B, c, _, D), k(D, K), src_kind(K, _), child[ast_ts](D, name, _, N), txt(N, Name).
+tree tin(Outer, Inner).
+tin(O, D) :- k(O, OK), src_kind(OK, _), child[ast_ts](O, body, _, B), child[ast_ts](B, c, _, D), k(D, K), src_kind(K, _).
+tdecl(D, Ns, Name) :- tdecl(O, Ns, ON), tin(O, D), child[ast_ts](D, name, _, N), txt(N, IN), Name is concat(ON, concat(".", IN)).
+tkind(D, Kind) :- tdecl(D, _, _), k(D, K), src_kind(K, Kind).
+tvis(D, public) :- tdecl(D, _, _), pub(D).
+tvis(D, hidden) :- tdecl(D, _, _), not pub(D).
+src_type(Ns, C, Kind, V) :- tdecl(D, Ns, C), tkind(D, Kind), tvis(D, V).
+src_using(Ns, C, From) :- tdecl(D, Ns, C), file_of(D, F), opens(F, From).
+
+-- MEMBERS: methods, constructors and properties; an interface's are public unless private
+mem(D, M) :- tdecl(D, _, _), child[ast_ts](D, body, _, B), child[ast_ts](B, c, _, M), k(M, method_declaration).
+mem(D, M) :- tdecl(D, _, _), child[ast_ts](D, body, _, B), child[ast_ts](B, c, _, M), k(M, constructor_declaration).
+mem(D, M) :- tdecl(D, _, _), child[ast_ts](D, body, _, B), child[ast_ts](B, c, _, M), k(M, property_declaration).
+-- a local function is a member of its own, hidden, of the type whose member holds it; its body is not its holder's
+mem(D, L) :- mem(D, M), inside(M, X), child[ast_ts](X, _, _, L), k(L, local_function_statement).
+src_holds(M, L) :- mem(D, M), inside(M, X), child[ast_ts](X, _, _, L), k(L, local_function_statement), mem(D, L).
+src_prop(M) :- mem(_, M), k(M, property_declaration).
+mname(M, Name) :- mem(_, M), not k(M, constructor_declaration), child[ast_ts](M, name, _, N), txt(N, Name).
+mname(M, "<init>") :- mem(_, M), k(M, constructor_declaration).
+open_m(M) :- mem(_, M), pub(M).
+open_m(M) :- mem(D, M), tkind(D, interface), not mod(M, "private").
+vis(M, public) :- open_m(M).
+vis(M, hidden) :- mem(_, M), not open_m(M).
+edb(virt_mod). virt_mod("abstract"). virt_mod("virtual"). virt_mod("override").
+src_virt(M) :- mem(D, M), not tkind(D, interface), mod(M, V), virt_mod(V).
+st(M, static) :- mem(_, M), mod(M, "static").
+st(M, inst) :- mem(_, M), not mod(M, "static").
+-- parameters: `T x`, `T x = d` (a default), and `params T[] xs`, which the grammar writes bare in the list
+plist(M, PL) :- mem(_, M), child[ast_ts](M, parameters, _, PL).
+param(M, I, P) :- plist(M, PL), child[ast_ts](PL, c, I, P), k(P, parameter).
+pdefault(M, I) :- param(M, I, P), attr[ast_ts](P, token, "=").
+spread(M) :- plist(M, PL), child[ast_ts](PL, name, _, _).
+nparam(M, N) :- plist(M, _), not spread(M), N is count(I : param(M, I, _)).
+nparam(M, N) :- plist(M, _), spread(M), N0 is count(I : param(M, I, _)), N is N0 + 1.
+nparam(M, 0) :- mem(_, M), not plist(M, _).
+nreq(M, N) :- plist(M, _), N is count(I : req(M, I)).
+nreq(M, 0) :- mem(_, M), not plist(M, _).
+req(M, I) :- param(M, I, _), not pdefault(M, I).
+src_member(Ns, C, Name, N, Min, M, V, S) :- mem(D, M), tdecl(D, Ns, C), mname(M, Name), nparam(M, N), nreq(M, Min), vis(M, V), st(M, S).
+-- types by the simple name they are written with: `CultureInfo`, `List<T>` is List, `string?` is string, `A.B` is B
+tname(X, T) :- k(X, identifier), txt(X, T).
+tname(X, T) :- k(X, predefined_type), txt(X, T).
+tname(X, T) :- k(X, generic_name), child[ast_ts](X, c, 0, Y), txt(Y, T).
+tname(X, T) :- k(X, nullable_type), child[ast_ts](X, type, _, Y), tname(Y, T).
+tname(X, T) :- k(X, qualified_name), child[ast_ts](X, name, _, Y), tname(Y, T).
+tname(X, "Array") :- k(X, array_type).
+ptype(M, I, T) :- param(M, I, P), child[ast_ts](P, type, _, Y), tname(Y, T).
+src_param(M, I, T) :- ptype(M, I, T).
+src_ext(M, T) :- param(M, 0, P), mod(P, "this"), ptype(M, 0, T).
+src_returns(M, T) :- mem(_, M), k(M, method_declaration), child[ast_ts](M, returns, _, Y), tname(Y, T).
+src_returns(M, T) :- src_prop(M), child[ast_ts](M, type, _, Y), tname(Y, T).
+attr_on(M, A) :- mem(_, M), child[ast_ts](M, c, _, L), k(L, attribute_list), child[ast_ts](L, c, _, X), child[ast_ts](X, name, _, N), txt(N, A).
+src_noreturn(M) :- attr_on(M, "DoesNotReturn").
+src_debug(M) :- attr_on(M, "Conditional").
+src_base(Ns, C, B) :- tdecl(D, Ns, C), child[ast_ts](D, c, _, L), k(L, base_list), child[ast_ts](L, c, _, X), tname(X, B).
+
+-- THE BODY: of a method or a constructor (its `: this(..)` too), a property's getter; lambdas and local functions in
+-- it, not what only builds the exception it throws, nor a `nameof`
+root(M, B) :- mem(_, M), not k(M, property_declaration), child[ast_ts](M, body, _, B).
+root(M, B) :- mem(_, M), k(M, local_function_statement), child[ast_ts](M, c, _, B), k(B, arrow_expression_clause).
+root(M, B) :- mem(_, M), k(M, constructor_declaration), child[ast_ts](M, c, _, B), k(B, constructor_initializer).
+-- `T P => e` is a getter; `T P { get; } = e` is a value made once, when the type is first used
+root(M, B) :- src_prop(M), child[ast_ts](M, value, _, B), k(B, arrow_expression_clause).
+root(M, B) :- src_prop(M), child[ast_ts](M, accessors, _, L), child[ast_ts](L, c, _, A), attr[ast_ts](A, name, "get"), child[ast_ts](A, body, _, B).
+edb(cut_kind). cut_kind(throw_statement). cut_kind(throw_expression). cut_kind(local_function_statement).
+inside(M, B) :- root(M, B).
+inside(M, Y) :- inside(M, X), child[ast_ts](X, _, _, Y), k(Y, K), not cut_kind(K), not nameof(Y).
+nameof(X) :- k(X, invocation_expression), child[ast_ts](X, function, _, F), txt(F, "nameof").
+argc(X, N) :- child[ast_ts](X, arguments, _, A), N is count(Y : child[ast_ts](A, c, _, Y)).
+argc(X, N) :- k(X, constructor_initializer), child[ast_ts](X, c, 0, A), N is count(Y : child[ast_ts](A, c, _, Y)).
+-- the name a call or a read names
+cname(F, S) :- k(F, identifier), txt(F, S).
+cname(F, S) :- k(F, generic_name), child[ast_ts](F, c, 0, Y), txt(Y, S).
+-- a receiver: `this.`/`base.`, a name (a type when it begins with a capital, else a local), a dotted name, a keyword
+-- type, or a value made by a call or a read
+recv(A, "") :- k(A, member_access_expression), attr[ast_ts](A, expression, "this").
+recv(A, "") :- k(A, member_access_expression), attr[ast_ts](A, expression, "base").
+recv(A, R) :- k(A, member_access_expression), child[ast_ts](A, expression, _, E), rname(E, R).
+rname(E, S) :- k(E, identifier), txt(E, S), U is str_sub(S, 0, 1), src_up(U).
+rname(E, V) :- k(E, identifier), txt(E, S), U is str_sub(S, 0, 1), not src_up(U), V is concat("@", S).
+rname(E, S) :- k(E, predefined_type), txt(E, S).
+tree mup(Inner, Outer).
+mup(I, E) :- k(E, member_access_expression), child[ast_ts](E, expression, _, I).
+rname(E, S) :- k(E, member_access_expression), mup(I, E), capchain(I), rname(I, A),
+               child[ast_ts](E, name, _, N), txt(N, B), S is concat(A, concat(".", B)).
+rname(E, "#") :- k(E, invocation_expression).
+rname(E, "#") :- k(E, member_access_expression), child[ast_ts](E, expression, _, I), not capchain(I).
+rname(E, "#") :- k(E, member_access_expression), attr[ast_ts](E, expression, "this").
+capchain(I) :- k(I, identifier), txt(I, S), U is str_sub(S, 0, 1), src_up(U).
+capchain(E) :- k(E, member_access_expression), mup(I, E), capchain(I).
+src_on(A, E) :- k(A, member_access_expression), child[ast_ts](A, expression, _, E), rname(E, "#"), k(E, invocation_expression).
+src_on(A, E) :- k(A, member_access_expression), child[ast_ts](A, expression, _, E), k(E, member_access_expression).
+src_on(X, E) :- k(X, invocation_expression), child[ast_ts](X, function, _, A), src_on(A, E).
+-- calls
+calls(M, X, "", Name, K) :- inside(M, X), k(X, invocation_expression), child[ast_ts](X, function, _, F), cname(F, Name),
+                            Name != "nameof", argc(X, K).
+calls(M, X, R, Name, K) :- inside(M, X), k(X, invocation_expression), child[ast_ts](X, function, _, A), recv(A, R),
+                           child[ast_ts](A, name, _, F), cname(F, Name), argc(X, K).
+calls(M, X, T, "<init>", K) :- inside(M, X), k(X, object_creation_expression), child[ast_ts](X, type, _, Y), tname(Y, T), argc(X, K).
+calls(M, X, "", "<init>", K) :- inside(M, X), k(X, constructor_initializer), attr[ast_ts](X, token, "this"), argc(X, K).
+calls(M, X, "^", "<init>", K) :- inside(M, X), k(X, constructor_initializer), not attr[ast_ts](X, token, "this"), argc(X, K).
+-- reads: a member read where it is not called nor written (`CultureInfo.CurrentCulture`, `DateTime.UtcNow`), and a
+-- capitalized name read bare (`CurrentInfo`: a property of its own type, if it is one)
+fn_pos(A) :- k(X, invocation_expression), child[ast_ts](X, function, _, A).
+written(A) :- k(X, assignment_expression), child[ast_ts](X, left, _, A).
+calls(M, A, R, Name, -1) :- inside(M, A), k(A, member_access_expression), not fn_pos(A), not written(A), recv(A, R),
+                            child[ast_ts](A, name, _, F), cname(F, Name).
+edb(read_at). read_at(argument). read_at(return_statement). read_at(arrow_expression_clause). read_at(binary_expression).
+read_at(conditional_expression). read_at(variable_declarator). read_at(interpolation). read_at(parenthesized_expression).
+calls(M, X, "", Name, -1) :- inside(M, X), k(X, identifier), txt(X, Name), U is str_sub(Name, 0, 1), src_up(U),
+                             child[ast_ts](P, _, _, X), k(P, PK), read_at(PK), not child[ast_ts](P, name, _, X).
+src_call(M, X, R, Name, K) :- calls(M, X, R, Name, K), mem(_, M).
+
+-- ARGUMENTS, where their form says what they are
+arg(X, I, A) :- calls(_, X, _, _, K), K >= 0, child[ast_ts](X, arguments, _, As), child[ast_ts](As, c, I, G), child[ast_ts](G, c, 0, A).
+arg(X, I, A) :- calls(_, X, _, _, _), k(X, constructor_initializer), child[ast_ts](X, c, 0, As), child[ast_ts](As, c, I, G),
+                child[ast_ts](G, c, 0, A).
+this_arg(X, I) :- calls(_, X, _, _, K), K >= 0, child[ast_ts](X, arguments, _, As), child[ast_ts](As, c, I, G), attr[ast_ts](G, token, "this").
+src_arg(X, I, "this") :- this_arg(X, I).
+src_arg(X, I, T) :- arg(X, I, A), k(A, object_creation_expression), child[ast_ts](A, type, _, Y), tname(Y, T).
+src_arg(X, I, "String") :- arg(X, I, A), k(A, string_literal).
+src_arg(X, I, "int") :- arg(X, I, A), k(A, integer_literal).
+src_arg(X, I, "char") :- arg(X, I, A), k(A, character_literal).
+src_arg(X, I, "bool") :- arg(X, I, A), k(A, boolean_literal).
+src_arg(X, I, "String") :- arg(X, I, A), k(A, interpolated_string_expression).
+src_arg(X, I, "null") :- arg(X, I, A), k(A, null_literal).
+src_arg(X, I, "null") :- arg(X, I, A), k(A, default_expression).
+src_arg(X, I, T) :- arg(X, I, A), k(A, declaration_expression), child[ast_ts](A, type, _, Y), not k(Y, implicit_type), tname(Y, T).
+pname(M, I, S) :- param(M, I, P), child[ast_ts](P, name, _, N), txt(N, S).
+argname(M, X, I, S) :- calls(M, X, _, _, _), arg(X, I, A), k(A, identifier), txt(A, S).
+src_arg_param(X, I, J) :- argname(M, X, I, S), pname(M, J, S).
+src_arg(X, I, T) :- argname(M, X, I, S), pname(M, J, S), ptype(M, J, T).
+-- a member of an enum named (`FileAccess.Read`), or either one a condition picks (`a ? FileMode.Append : FileMode.Create`)
+enum_at(X, I, A) :- arg(X, I, A).
+enum_at(X, I, B) :- arg(X, I, A), k(A, conditional_expression), child[ast_ts](A, consequence, _, B).
+enum_at(X, I, B) :- arg(X, I, A), k(A, conditional_expression), child[ast_ts](A, alternative, _, B).
+src_arg_enum(X, I, T, V) :- enum_at(X, I, A), k(A, member_access_expression), child[ast_ts](A, expression, _, E), k(E, identifier),
+                            txt(E, T), U is str_sub(T, 0, 1), src_up(U), child[ast_ts](A, name, _, N), txt(N, V).
+src_arg_from(X, I, A) :- arg(X, I, A), k(A, invocation_expression).
+src_arg_from(X, I, A) :- arg(X, I, A), k(A, member_access_expression).
+-- locals: `T v = ..` is of T; `var v = e` is what e makes
+local(M, S, T) :- inside(M, D), k(D, variable_declaration), child[ast_ts](D, type, _, Y), tname(Y, T), T != "var",
+                  child[ast_ts](D, c, _, V), k(V, variable_declarator), child[ast_ts](V, name, _, N), txt(N, S).
+src_arg(X, I, T) :- argname(M, X, I, S), local(M, S, T).
+local_sure(M, S) :- inside(M, D), k(D, variable_declaration), child[ast_ts](D, type, _, Y), not k(Y, nullable_type),
+                    not k(Y, implicit_type), child[ast_ts](D, c, _, V), child[ast_ts](V, name, _, N), txt(N, S).
+local_from(M, S, E) :- inside(M, D), k(D, variable_declaration), child[ast_ts](D, type, _, Y), txt(Y, "var"),
+                       child[ast_ts](D, c, _, V), child[ast_ts](V, name, _, N), txt(N, S), child[ast_ts](V, c, 0, E), calls(M, E, _, _, _).
+-- a receiver that is a local or a parameter: of the type it is declared with, or of what made it
+on_var(M, X, S) :- calls(M, X, R, _, _), R != "", V is str_sub(R, 0, 1), V = "@", L is str_len(R), L1 is L - 1, S is str_sub(R, 1, L1).
+src_recv_type(X, T) :- on_var(M, X, S), local(M, S, T), mem(_, M).
+src_recv_type(X, T) :- on_var(M, X, S), pname(M, J, S), ptype(M, J, T), mem(_, M).
+src_recv_from(X, E) :- on_var(M, X, S), local_from(M, S, E), mem(_, M).
+-- a receiver no local nor parameter declares is a field: `_strategy.Flush()`
+declared(M, S) :- inside(M, V), k(V, variable_declarator), child[ast_ts](V, name, _, N), txt(N, S).
+declared(M, S) :- pname(M, _, S).
+src_recv_field(X, S) :- on_var(M, X, S), mem(_, M), not declared(M, S).
+src_field(Ns, C, Name, T) :- tdecl(D, Ns, C), child[ast_ts](D, body, _, B), child[ast_ts](B, c, _, F), k(F, field_declaration),
+                             child[ast_ts](F, c, _, V), k(V, variable_declaration), child[ast_ts](V, type, _, Y), tname(Y, T),
+                             child[ast_ts](V, c, _, R), k(R, variable_declarator), child[ast_ts](R, name, _, N), txt(N, Name).
+-- an argument that cannot be null: `this`, a string, `new T()`, a local declared of a type that is not nullable
+src_arg_sure(X, I) :- this_arg(X, I).
+src_arg_sure(X, I) :- arg(X, I, A), k(A, object_creation_expression).
+src_arg_sure(X, I) :- arg(X, I, A), k(A, string_literal).
+src_arg_sure(X, I) :- arg(X, I, A), k(A, integer_literal).
+src_arg_sure(X, I) :- arg(X, I, A), k(A, character_literal).
+src_arg_sure(X, I) :- arg(X, I, A), k(A, interpolated_string_expression).
+src_arg_sure(X, I) :- argname(M, X, I, S), local_sure(M, S).
+-- a member that may give null: its type is written `T?`
+src_nullable(M) :- mem(_, M), k(M, method_declaration), child[ast_ts](M, returns, _, Y), k(Y, nullable_type).
+src_nullable(M) :- src_prop(M), child[ast_ts](M, type, _, Y), k(Y, nullable_type).
+
+-- WHERE A PARAMETER IS NULL: the sides that run only then
+isnull(M, C, J) :- inside(M, C), k(C, binary_expression), attr[ast_ts](C, operator, "=="), child[ast_ts](C, left, _, L), txt(L, S),
+                   pname(M, J, S), child[ast_ts](C, right, _, R), k(R, null_literal).
+isnull(M, C, J) :- inside(M, C), k(C, is_pattern_expression), child[ast_ts](C, expression, _, L), txt(L, S), pname(M, J, S),
+                   child[ast_ts](C, pattern, _, P), child[ast_ts](P, c, 0, Z), k(Z, null_literal).
+notnull(M, C, J) :- inside(M, C), k(C, binary_expression), attr[ast_ts](C, operator, "!="), child[ast_ts](C, left, _, L), txt(L, S),
+                    pname(M, J, S), child[ast_ts](C, right, _, R), k(R, null_literal).
+gside(M, J, S) :- isnull(M, C, J), child[ast_ts](T, condition, _, C), child[ast_ts](T, consequence, _, S).
+gside(M, J, S) :- notnull(M, C, J), child[ast_ts](T, condition, _, C), child[ast_ts](T, alternative, _, S).
+-- `p ?? d`, and a fallback after what p gives: `p as NumberFormatInfo ?? p.GetFormat(t) as NumberFormatInfo ?? CurrentInfo`
+-- reads CurrentInfo only where p gives nothing
+coal(M, C, L) :- inside(M, C), k(C, binary_expression), attr[ast_ts](C, operator, "??"), child[ast_ts](C, left, _, L).
+lft(M, C, L) :- coal(M, C, L).
+lft(M, C, Y) :- lft(M, C, X), child[ast_ts](X, _, _, Y).
+gside(M, J, S) :- coal(M, C, _), lft(M, C, L), k(L, identifier), txt(L, N), pname(M, J, N), child[ast_ts](C, right, _, S).
+gside(M, J, S) :- inside(M, C), k(C, assignment_expression), attr[ast_ts](C, operator, "??="), child[ast_ts](C, left, _, L), txt(L, N),
+                  pname(M, J, N), child[ast_ts](C, right, _, S).
+gin(M, J, S) :- gside(M, J, S).
+gin(M, J, Y) :- gin(M, J, X), child[ast_ts](X, _, _, Y).
+src_guard(X, J) :- gin(M, J, X), calls(M, X, _, _, _), mem(_, M).
+
+-- WHERE A PARAMETER IS ONE MEMBER OF AN ENUM: the section of a `switch` on it that a `case E.V:` labels (a section with no
+-- statements of its own falls into the next), the arm `E.V => ..` of a switch expression, the side of `if (p == E.V)`
+vname(A, V) :- k(A, member_access_expression), child[ast_ts](A, name, _, N), txt(N, V).
+sw(M, W, J) :- inside(M, W), k(W, switch_statement), child[ast_ts](W, value, _, P), txt(P, S), pname(M, J, S).
+sec(W, I, X) :- sw(_, W, _), child[ast_ts](W, body, _, B), child[ast_ts](B, c, I, X), k(X, switch_section).
+lab(X, V) :- sec(_, _, X), child[ast_ts](X, c, _, P), k(P, constant_pattern), child[ast_ts](P, c, 0, A), vname(A, V).
+said_in(X) :- sec(_, _, X), child[ast_ts](X, c, _, Y), not k(Y, constant_pattern).
+lab(X2, V) :- lab(X, V), sec(W, I, X), not said_in(X), I2 is I + 1, sec(W, I2, X2).
+open_sec(X) :- sec(_, _, X), attr[ast_ts](X, token, "default").
+eside(M, J, V, X) :- sw(M, W, J), sec(W, _, X), lab(X, V), not open_sec(X).
+swx(M, W, J) :- inside(M, W), k(W, switch_expression), child[ast_ts](W, c, 0, P), txt(P, S), pname(M, J, S).
+eside(M, J, V, B) :- swx(M, W, J), child[ast_ts](W, c, _, R), k(R, switch_expression_arm), child[ast_ts](R, c, 0, P), k(P, constant_pattern),
+                     child[ast_ts](P, c, 0, A), vname(A, V), child[ast_ts](R, c, 1, B).
+eside(M, J, V, S) :- inside(M, C), k(C, binary_expression), attr[ast_ts](C, operator, "=="), child[ast_ts](C, left, _, L), txt(L, N),
+                     pname(M, J, N), child[ast_ts](C, right, _, A), vname(A, V), child[ast_ts](T, condition, _, C), child[ast_ts](T, consequence, _, S).
+ein(M, J, V, X) :- eside(M, J, V, X).
+ein(M, J, V, Y) :- ein(M, J, V, X), child[ast_ts](X, _, _, Y).
+src_eguard(X, J, V) :- ein(M, J, V, X), calls(M, X, _, _, _), mem(_, M).

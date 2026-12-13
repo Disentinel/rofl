@@ -90,7 +90,7 @@ why none is removed here. Clients in the tree: `runtime/port.ts` (used by
 | `open` with `seed` (inline) | the same snapshot as a string | `rust/rofl/tests/agg_worlds.rs` only | MERGE into `seedPath` | done |
 | `budget` (`open`, `fresh`) | the step wall | `runtime/port.ts` | KEEP | |
 | `space`, `retainTicks`, `mode` (`open`, `fresh`) | the walls a snapshot does not carry | `scripts/whycheck.ts`, `rust/rofl/tests/agg_worlds.rs` | KEEP | |
-| `op: fresh`, `load` (`path`, `rofl`), `evaluate`, `retract`, `why`, `whynot`, `excise`, `close` | the core verbs; `load` into an evaluated session is an addition by delta (facts and rules) and answers `full`, as `retract` does | `scripts/whycheck.ts`, `scripts/addcheck.ts`, `scripts/vscode_curve.ts`, `rust/rofl/tests/why_bins.rs` | KEEP | |
+| `op: fresh`, `load` (`path`, `rofl`), `evaluate`, `retract`, `why`, `whynot`, `excise`, `close` | the core verbs; `load` into an evaluated session is an addition by delta (facts and rules) and answers `full`, as `retract` does | `scripts/whycheck.ts`, `addcheck`, `scripts/vscode_curve.ts`, `rust/rofl/tests/why_bins.rs` | KEEP | |
 | `load` with `who` | the author of the loaded text | `runtime/port.ts` passes it; no caller sets it | KEEP (the permission model of `docs/books-and-permission.md`) | |
 | `why` with `all`, `whynot` with `depth`, `nodes`, `all` | the verbs' options | `scripts/whycheck.ts`, `rust/rofl/tests/why_bins.rs` | KEEP | |
 | `op: ask` | rows of a query | `runtime/port.ts`, `scripts/whycheck.ts` | KEEP | |
@@ -99,8 +99,8 @@ why none is removed here. Clients in the tree: `runtime/port.ts` (used by
 | `op: fork` | the cheap copy of a session | (none since the split gate was retired) | KEEP (the protocol's headline verb, `docs/port-surface.md`) | |
 | `op: state` | the state to a path, or as text | `scripts/goldens.ts` | KEEP | |
 | `op: cool`, `cool_many`, `reheat` | cool a volume by key prefix and back | none after the ingest loop | REMOVE | done 2026-11-28 with runtime/ingest.ts; the world cools whole at the memory wall |
-| `open` with `keptPath`, `volumePath`; `op: keep` (`path`, `volume`) | a world kept as an image or a mapped volume, opened evaluated where it was (docs/staged-evaluation.md) | `scripts/stage_by_asks.ts`, `scripts/stage_plan.ts`, `scripts/vscode_pieces.ts`, `scripts/addcheck.ts`, `runtime/port.ts` | KEEP; two kept formats, the image and the volume, both live; whether the image retires is the owner's call | |
-| `op: resume` with `steps` | go on from where a step budget stopped (`Session::resume`) | `scripts/vscode_pieces.ts` | KEEP | |
+| `open` with `keptPath`, `volumePath`; `op: keep` (`path`, `volume`) | a world kept as an image or a mapped volume, opened evaluated where it was (docs/staged-evaluation.md) | `scripts/stage_by_asks.ts`, `stage_plan`, `vscode_pieces`, `addcheck`, `runtime/port.ts` | KEEP; two kept formats, the image and the volume, both live; whether the image retires is the owner's call | |
+| `op: resume` with `steps` | go on from where a step budget stopped (`Session::resume`) | none since `vscode_pieces` went; serve's own protocol | KEEP | |
 | `limit` with `ms`, `bytes` (any op) | the clock and heap walls of a notebook run; the answer says `stopped` | `notebook/cli.ts` through `playground/rust.ts` | KEEP (`ROFL_NB_LIMIT`, `ROFL_NB_MEMORY`) | |
 | `whynot` with `files` | a whynot row a file (docs/md-world.md) | `runtime/port.ts`, `scripts/whycheck.ts` | KEEP | |
 | `op: rows`, `fact`, `firings`, `cell`, `books`, `holding` | the store read piece by piece by a host that keeps the world in the engine | `playground/rust.ts` | KEEP | |
@@ -138,7 +138,7 @@ their sources, their `[[bin]]` entries in `rust/rofl/Cargo.toml` and their rows 
 | variable | what it does | consumers | verdict | status |
 |---|---|---|---|---|
 | `ROFL_JOBS` | width of the process pool | `scripts/pool.ts`, `scripts/whycheck.ts`, CLAUDE.md | KEEP | |
-| `ROFL_PROFILE` | cargo profile whose binaries scripts run (`release`, `fast`, `breaks`) | `scripts/goldens.ts`, `scripts/sentences.ts`, `scripts/read.ts`, `scripts/structures.ts`, `scripts/whycheck.ts`, `scripts/agg_breaks.ts`, `scripts/addcheck.ts`, `scripts/vscode_curve.ts`, `runtime/port.ts`, `package.json` (`test:fast`), `rust/run_corpus.sh`, `rust/bytes_table.sh` | KEEP (`breaks` is INTERNAL) | |
+| `ROFL_PROFILE` | cargo profile whose binaries scripts run (`release`, `fast`, `breaks`) | `scripts/goldens.ts`, `scripts/sentences.ts`, `scripts/read.ts`, `scripts/structures.ts`, `scripts/whycheck.ts`, `scripts/agg_breaks.ts`, `addcheck`, `scripts/vscode_curve.ts`, `runtime/port.ts`, `package.json` (`test:fast`), `rust/run_corpus.sh`, `rust/bytes_table.sh` | KEEP (`breaks` is INTERNAL) | |
 | `ROFL_NO_BROWSER` | go without Chrome in `test:workbench`; unset, a missing Chrome is a red | `scripts/workbench_check.ts` | KEEP | |
 | `ROFL_VSCODE` | the VS Code binary of the editor tests | `vscode/test/run.ts`, `vscode/test/dist.ts` | KEEP | |
 | `ROFL_BLESS_STRUCTURES` | rewrite the committed report of the structures proof fixture | `rust/rofl/tests/structures.rs` | KEEP | |

@@ -19,6 +19,7 @@ edb(api_mode).      -- api_mode(L, R, K, I, Kw, D): the I-th argument of the cal
                     -- the letters of C's fopen; D the mode when it is not given, "" when it must be
 edb(api_stream).    -- api_stream(L, R, K, I, Kw): the I-th argument, or the one named Kw, is the stream the call writes to
 edb(api_ctor_decl). -- api_ctor_decl(L): a variable declared of a type by value is constructed there (C++)
+edb(api_ctor_name). -- api_ctor_name(L, N): a call of a class of the corpus runs its method N, inherited or its own (Python `__init__`)
 edb(mode_letter).   -- mode_letter(C, E): a mode with the letter C opens for E (fopen(3); "b" and "t" say nothing)
 edb(api_mode_letter). -- api_mode_letter(L, C, E): a letter of L's own modes (PHP's `c` opens for writing, glibc's says nothing)
 edb(api_argc).      -- api_argc(L, R, K, N, E): the call K of R given N arguments has E (`Date()` reads the clock, `Date(t)` does not)
@@ -34,5 +35,14 @@ edb(api_arg_map).   -- api_arg_map(L, R, K, I): the call K of R writes into the 
 edb(api_param).     -- api_param(L, Name, R): a parameter named Name is the value R (pytest gives a test its fixtures by their names)
 edb(api_seed).      -- api_seed(L, R, K, N): the call K of R given N arguments makes a generator that repeats (`Random(42)`): its methods say nothing
 edb(api_none).      -- api_none(L, R, K): the call K of R does nothing outside the program (`len(x)`, `sprintf`, `tostring`): said, with no effect
+edb(api_read_effect). -- api_read_effect(L, R, K, E): reading the member K of R has E, wherever the value read goes
+                    -- (`DateTime.Now` the clock); said by a library that derives it from the property's getter
+edb(api_if_value).  -- api_if_value(L, R, K, N, I, V, E): the call K of R given N arguments has E where its I-th argument is the
+                    -- member V of an enum, or a value the model cannot say: `s.Equals(t, StringComparison.CurrentCulture)`
+                    -- reads the host's culture, `s.Equals(t, StringComparison.Ordinal)` does not
+edb(api_if_null).   -- api_if_null(L, R, K, N, I, E): the call K of R given N arguments has E only where its I-th argument may be
+                    -- null: `int.Parse(s, styles, provider)` reads the host's culture when provider is null, not when it is
+                    -- `CultureInfo.InvariantCulture`
+edb(api_returns).   -- api_returns(L, R, K, T): the call K of R makes a value of the library type T, its methods read under T (`Pattern.compile(p)` a "java/util/regex.Pattern")
 mode_letter("r", disk_read). mode_letter("w", disk_write). mode_letter("a", disk_write). mode_letter("x", disk_write).
 mode_letter("+", disk_read). mode_letter("+", disk_write).

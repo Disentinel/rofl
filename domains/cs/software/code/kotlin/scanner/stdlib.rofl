@@ -1,0 +1,117 @@
+-- stdlib.rofl — WHAT KOTLIN'S STANDARD LIBRARY DOES, read from its own sources: kotlin-stdlib's common and JVM sources
+-- (libraries/stdlib/src, jvm/src, jdk7/src, jdk8/src of a Kotlin release), read by @graph as a corpus of Kotlin, with
+-- @java below it for the JDK they call and kotlin-effects.rofl over the rows an earlier pass wrote. scanner/kotlin_std.ts
+-- asks these, a pass at a time, and writes facts/kotlin-surface.rofl; the model reads that file, never the sources.
+--
+--   src_fn(Pkg, Owner, Recv, Name, Lo, Hi, State)  a public function with a body: of the package Pkg ("kotlin/io"), a
+--                                     member of the class or object Owner ("" at the top; a companion's members are its
+--                                     class's), an extension of the type Recv ("" if none), called with Lo to Hi
+--                                     arguments (Hi -1: a vararg); State free, effect or open as @graph derived it
+--   src_effect(Pkg, Owner, Recv, Name, Lo, Hi, E)  an effect it has, by a proof through its body
+--   src_ret(Pkg, Owner, Recv, Name, Type)    the type it declares it returns, by its simple name
+--   src_outer(Pkg, Owner, Outer)            the object Owner is nested in Outer (TimeSource.Monotonic)
+--   src_quiet_name(Name)                     every function of that name is free, and no table and no type of the JDK says
+--                                            an effect for it: a call of it on a value of no known type is quiet
+--   src_hope_name(Name)                      no function of that name has an effect (some may be open): the scanner's
+--                                            first assumption, asked again until it holds
+
+-- the rows of kotlin-effects.rofl over the program meet a corpus that defines every name here: the scanner reads them by name
+kt_scanning(yes).
+
+kfn_any(D, P, N) :- fn[graph](D), name_of[graph](D, N), file_of[code](D, F), unit[code](F, P), body[value](D, _), not expect[code](D).
+kfn(D, P, N) :- kfn_any(D, P, N), not kt_hidden(D).
+kt_hidden(D) :- fn[graph](D), child[ast_ts](D, c, _, M), ts_k[ast_ts](M, kotlin, modifiers), child[ast_ts](M, c, _, V),
+                ts_k[ast_ts](V, kotlin, visibility_modifier), ts_text[ast_ts](V, W), W != "public".
+-- the class or object a member is of; a function at the top, or local in another, has none
+kowner(D, O) :- kfn(D, _, _), contains[graph](X, D), symbol[graph](X, class, O).
+kowned(D) :- kfn(D, _, _), contains[graph](X, D), symbol[graph](X, class, _).
+kowner(D, "") :- kfn(D, _, _), not kowned(D), not kt_local(D).
+kt_local(D) :- kfn(D, _, _), contains[graph](X, D), symbol[graph](X, function, _).
+kt_local(D) :- kfn(D, _, _), contains[graph](X, D), symbol[graph](X, method, _).
+krecv(D, R) :- kfn(D, _, _), receiver[code](D, R).
+kext(D) :- receiver[code](D, _).
+krecv(D, "") :- kfn(D, _, _), not kext(D).
+kstate(D, effect) :- kfn_any(D, _, _), has_effect[effect](D).
+kstate(D, free) :- kfn_any(D, _, _), effect_free[effect](D).
+kstate(D, open) :- kfn_any(D, _, _), effect_open[effect](D), not has_effect[effect](D).
+krow(D, P, O, R, N, L, H) :- kfn(D, P, N), kowner(D, O), krecv(D, R), kar(D, L, H).
+src_fn(P, O, R, N, L, H, S) :- krow(D, P, O, R, N, L, H), kstate(D, S).
+src_effect(P, O, R, N, L, H, E) :- krow(D, P, O, R, N, L, H), effect_of[effect](D, E).
+src_ret(P, O, R, N, T) :- krow(D, P, O, R, N, _, _), returns_type[code](D, X), ts_text[ast_ts](X, T).
+src_outer(P, O, W) :- kfn(D, P, _), kowner(D, O), O != "", contains[graph](X, D), contains[graph](Y, X), symbol[graph](Y, class, W).
+
+-- THE COMPILER'S OWN TYPES: libraries/stdlib/jvm/builtins (each file `@file:JvmBuiltin`) declares the arrays, the
+-- primitives, String, Any, Throwable and the collections' interfaces without bodies: the JVM's own arrays, numbers and
+-- objects, worked on in memory, and the functions that make them (`arrayOf`, `charArrayOf`). Their constructors and members
+-- are quiet
+kbuiltin_file(F) :- file[ast_ts](F, Path, kotlin), H is str_pre(Path, "/"), H = "builtins".
+kbuiltin(D, C) :- symbol[graph](D, class, C), file_of[code](D, F), kbuiltin_file(F), not kt_hidden(D).
+src_fn(P, "", "", C, 0, -1, free) :- kbuiltin(D, C), file_of[code](D, F), unit[code](F, P).
+src_fn(P, C, "", N, L, H, free) :- kbuiltin(X, C), contains[graph](X, D), fn[graph](D), name_of[graph](D, N), not kt_hidden(D),
+                                   file_of[code](D, F), unit[code](F, P), kar(D, L, H).
+src_fn(P, "", "", N, L, H, free) :- kbuiltin_fn(D, N), file_of[code](D, F), unit[code](F, P), kar(D, L, H).
+kbuiltin_fn(D, N) :- fn[graph](D), name_of[graph](D, N), file_of[code](D, F), kbuiltin_file(F), not kt_hidden(D),
+                     not kt_local(D), not kowned(D).
+kar(D, L, H) :- fn[graph](D), arity[code](D, L, H).
+kar(D, L, -1) :- fn[graph](D), arity_from[code](D, L).
+
+-- WHAT THE LIBRARY'S OWN BODIES CALL THAT IS NOT THEIRS TO SAY: a function given as a parameter (`block()`, `selector(it)`,
+-- `transform(e)`) is the caller's, its effects said where it is written; the contracts of kotlin.contracts
+-- (`contract { callsInPlace(block, EXACTLY_ONCE) }`) are read by the compiler, and nothing runs them
+kparam_name(B) :- ts_k[ast_ts](P, kotlin, parameter), child[ast_ts](P, c, 0, B).
+kparam_name(P) :- ts_k[ast_ts](P, kotlin, parameter).
+decided[effect](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), kparam_name(B).
+decided[effect](C) :- kt_unary(C, X), found[graph](X, B, _), kparam_name(B).
+-- a member with no body of a class of the library (`abstract fun nextBits(bitCount: Int): Int` of Random) is what an
+-- override does, which the call cannot know: open (Random's `nextInt(until)` calls nextBits of whichever Random it is)
+effect_open[effect](D) :- fn[graph](D), not body[value](D, _), not expect[code](D), contains[graph](X, D), symbol[graph](X, class, _),
+                          not kbuiltin(X, _).
+-- a call the graph places on an `expect` declaration (no body: `internal expect fun secureRandomUuid(): Uuid`) does what
+-- the JVM's `actual` of it does, in the same package
+kt_actual_of(E, A) :- expect_side[graph](E), fn[graph](E), chain[graph](E, S), chain[graph](A, S), actual_side[graph](A), fn[graph](A),
+                      file_of[code](E, F1), unit[code](F1, U), file_of[code](A, F2), unit[code](F2, U).
+effect_of[effect](E, X) :- kt_actual_of(E, A), effect_of[effect](A, X).
+effect_open[effect](E) :- kt_actual_of(E, A), effect_open[effect](A).
+kcontract(N) :- fn[graph](D), name_of[graph](D, N), file_of[code](D, F), unit[code](F, "kotlin/contracts").
+decided[effect](C) :- site[graph](C), callee[value](C, F), ts_k[ast_ts](F, kotlin, identifier), ts_text[ast_ts](F, N), kcontract(N).
+
+-- a member the library calls on a value whose type it does not know, an element, a collection or a comparator it was given
+-- (`destination.add(item)`, `iterator.next()`, `comparator.compare(a, b)`, `it.readText()` in a `use { }`), is the
+-- caller's: what it does is said where the caller made it, as a lambda's is. Not a name some function of the library, a
+-- row of the table or a type of the JDK gives an effect (the library's own, as the pass before found them): `thread.start()` on the Thread `thread { }` made itself starts it
+edb(kt_lower).
+kt_lower("a"). kt_lower("b"). kt_lower("c"). kt_lower("d"). kt_lower("e"). kt_lower("f"). kt_lower("g"). kt_lower("h").
+kt_lower("i"). kt_lower("j"). kt_lower("k"). kt_lower("l"). kt_lower("m"). kt_lower("n"). kt_lower("o"). kt_lower("p").
+kt_lower("q"). kt_lower("r"). kt_lower("s"). kt_lower("t"). kt_lower("u"). kt_lower("v"). kt_lower("w"). kt_lower("x").
+kt_lower("y"). kt_lower("z"). kt_lower("_").
+kt_mroot(R) :- api_at[effect](_, R, K), K != "".
+kt_local_root(R) :- kt_mroot(R), L is str_len(R), L > 0, U is str_sub(R, 0, 1), kt_lower(U), S is str_pre(R, "/"), S = R,
+                    R != "java", R != "kotlin".
+kname_told(N) :- api_effect(kotlin, _, N, _).
+kname_told(N) :- api_effect(java, _, N, _).
+kname_told(N) :- api_argc(java, _, N, _, _).
+kname_told(N) :- kt_effect(_, _, _, N, _, _, _).
+decided[effect](C) :- kt_keyless(C, K), not kname_told(K).
+decided[effect](C) :- api_at[effect](C, R, K), K != "", kt_local_root(R), not kname_told(K).
+
+-- A NAME QUIET WHATEVER IT IS CALLED ON: every function of the name has a body and is free, none is open or loud (an
+-- internal one too: the library's own calls of `checkCountOverflow` meet its expect and its actual, and are read by name);
+-- no row of the table and no member of the JDK of that name has an effect
+kname(N) :- kfn_any(_, _, N).
+kname(N) :- kbuiltin(X, _), contains[graph](X, D), fn[graph](D), name_of[graph](D, N), not kt_hidden(D).
+kname(N) :- kbuiltin_fn(_, N).
+kname_loud(N) :- kfn_any(D, _, N), kstate(D, effect).
+kname_loud(N) :- kfn_any(D, _, N), kstate(D, open).
+kname_loud(N) :- api_effect(kotlin, _, N, _).
+kname_loud(N) :- api_argc(kotlin, _, N, _, _).
+kname_loud(N) :- api_effect(java, _, N, _).
+kname_loud(N) :- api_argc(java, _, N, _, _).
+src_quiet_name(N) :- kname(N), not kname_loud(N).
+-- the names that would be quiet if nothing open were: where the library's functions call each other round a cycle
+-- (`trimEnd` of a String calls `trimEnd` of a CharSequence, which calls ...), none is settled before the others, so the
+-- scanner assumes these quiet once and asks again: what is open for a reason of its own stays open
+kname_said(N) :- kfn_any(D, _, N), kstate(D, effect).
+kname_said(N) :- api_effect(kotlin, _, N, _).
+kname_said(N) :- api_effect(java, _, N, _).
+kname_said(N) :- api_argc(java, _, N, _, _).
+src_hope_name(N) :- kname(N), not kname_said(N).

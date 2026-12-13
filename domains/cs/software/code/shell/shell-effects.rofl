@@ -1,0 +1,165 @@
+-- shell-effects.rofl — WHAT A SHELL SCRIPT DOES OUTSIDE ITSELF, read from what its commands are and how it calls them.
+-- @graph reads the script (lang/bash.rofl: a command is a call of the function of its name, one no function of the
+-- corpus names a call outside); this library says what such a command does from facts/userland-surface.rofl, which
+-- scanner/userland.ts derived from the sources of bash 5.3 and GNU's userland (scanner/link.rofl: each command's calls
+-- followed down to musl, @c). What the surface says of a command holds at a call by the words the call gives it:
+--   an option decides (sh_eff_if, sh_eff_unless): `sed -i` writes the file, `gzip -k` keeps it; a short option is a
+--   letter of a word `-abc` up to a letter that takes an argument (`-d:` is d given ":"), a long one `--name[=v]`
+--   a stream is the script's: stdout piped on, captured by `$( )` or sent to a file (`> f`, on the command or around it)
+--   is not stdout; stdin fed by a pipe, `< f`, a here-string or a here-document is not stdin; a command that reads the
+--   files it names (disk_read) reads no stdin when it is named one (`cat f`)
+-- and what the shell itself does, said here because it is the language and not a command:
+--   a redirection to a file writes (`>`, `>>`) or reads (`<`) it; /dev/null is nothing
+--   `$RANDOM` draws a random number, `$SECONDS` reads the clock; a variable the script never sets is the environment's
+--   (`$HOME`); `$UID`, `$HOSTNAME` and their kin are what bash read of the host when it started
+--   `export` (and `declare -x`) writes the environment of every command the script starts after it
+--   a file test of `[`/`[[` (`-f`, `-d`, `-nt`) looks at the disk (bash's test.c stats the file: disk_meta)
+-- A command the surface does not know (git, curl, docker: a package, not the userland) keeps @graph's table rows
+-- (graph/effects/bash.rofl), or stays open.
+imports(effect, graph). imports(effect, ast_ts). imports(effect, code). imports(effect, value).
+
+-- THE COMMAND AT A CALL ------------------------------------------------------------------------------------------------
+sh_at[effect](C, N) :- bash_cmd[ast_ts](C, W), ts_text[ast_ts](W, N), unresolved[graph](C, outside), sh_cmd(N, _).
+-- its literal words, in order
+sh_word[effect](C, T) :- sh_at[effect](C, _), child[ast_ts](C, argument, _, A), ts_k[ast_ts](A, bash, word), ts_text[ast_ts](A, T).
+sh_dash[effect](C, T) :- sh_word[effect](C, T), H is str_sub(T, 0, 1), H = "-", LT is str_len(T), LT > 1.
+sh_long_word[effect](C, Name) :- sh_dash[effect](C, T), H is str_sub(T, 0, 2), H = "--", LT is str_len(T), LT > 2, K is LT - 2,
+                                 R is str_sub(T, 2, K), Name is str_seg(R, "=", 0).
+sh_short_word[effect](C, T) :- sh_dash[effect](C, T), H is str_sub(T, 1, 1), H != "-".
+-- the letters of `-abc`, each an option until one that takes an argument
+sh_opt_at[effect](C, T, 1) :- sh_short_word[effect](C, T).
+sh_opt_at[effect](C, T, J) :- sh_opt_at[effect](C, T, I), sh_at[effect](C, N), Ch is str_char(T, I), not sh_takes_arg[effect](N, Ch),
+                              J is I + 1, LT is str_len(T), J < LT.
+sh_given[effect](C, Ch) :- sh_opt_at[effect](C, T, I), Ch is str_char(T, I).
+sh_given[effect](C, O) :- sh_long_word[effect](C, Name), sh_at[effect](C, N), sh_long(N, Name, O).
+-- a character a text of the call holds, for what the command does by the characters of its texts ("%Ch")
+sh_arg_text[effect](C, T) :- sh_at[effect](C, _), child[ast_ts](C, argument, _, A), sh_text_in[effect](A, T).
+sh_text_in[effect](A, T) :- ts_text[ast_ts](A, T).
+sh_text_in[effect](A, T) :- sh_arg_node[effect](A, Y), ts_text[ast_ts](Y, T).
+sh_arg_node[effect](A, Y) :- sh_at[effect](C, _), child[ast_ts](C, argument, _, A), child[ast_ts](A, _, _, Y).
+sh_arg_node[effect](A, Z) :- sh_arg_node[effect](A, Y), child[ast_ts](Y, _, _, Z).
+sh_given[effect](C, O) :- sh_at[effect](C, N), sh_char_of(N, O, Ch), sh_arg_text[effect](C, T), K is str_segs(T, Ch), K > 1.
+sh_char_of(N, O, Ch) :- sh_eff_if(N, _, O), H is str_sub(O, 0, 1), H = "%", LO is str_len(O), LO = 2, Ch is str_sub(O, 1, 1).
+-- the letters of the option string that take an argument (`d:`)
+sh_ostr_at[effect](N, S, 0) :- sh_optstr(N, S).
+sh_ostr_at[effect](N, S, J) :- sh_ostr_at[effect](N, S, I), J is I + 1, LS is str_len(S), J < LS.
+sh_takes_arg[effect](N, Ch) :- sh_ostr_at[effect](N, S, I), Ch is str_char(S, I), Ch != ":", J is I + 1, LS is str_len(S), J < LS,
+                               C2 is str_char(S, J), C2 = ":".
+-- an operand: a word that is no option
+sh_operand[effect](C) :- sh_at[effect](C, _), child[ast_ts](C, argument, _, A), not sh_option_node[effect](A).
+sh_option_node[effect](A) :- ts_k[ast_ts](A, bash, word), ts_text[ast_ts](A, T), H is str_sub(T, 0, 1), H = "-".
+
+-- WHAT THE SURFACE SAYS AT THE CALL
+sh_unless_given[effect](C, E) :- sh_at[effect](C, N), sh_eff_unless(N, E, O), sh_given[effect](C, O).
+sh_said[effect](C, E) :- sh_at[effect](C, N), sh_eff(N, E).
+sh_said[effect](C, E) :- sh_at[effect](C, N), sh_eff_if(N, E, O), sh_given[effect](C, O).
+sh_said[effect](C, E) :- sh_at[effect](C, N), sh_eff_unless(N, E, _), not sh_unless_given[effect](C, E).
+
+-- THE STREAMS: where the command's stdout and stdin go, by what stands around it up to its function
+sh_up[effect](C, P) :- sh_at[effect](C, _), child[ast_ts](P, _, _, C).
+sh_up[effect](C, P) :- sh_up[effect](C, X), not ts_k[ast_ts](X, bash, function_definition), child[ast_ts](P, _, _, X).
+sh_redirect[effect](C, R) :- sh_at[effect](C, _), child[ast_ts](C, redirect, _, R).
+sh_redirect[effect](C, R) :- sh_up[effect](C, S), ts_k[ast_ts](S, bash, redirected_statement), child[ast_ts](S, redirect, _, R).
+sh_out_to[effect](R, T) :- ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, T), not child[ast_ts](R, descriptor, _, _).
+sh_out_to[effect](R, T) :- ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, T), child[ast_ts](R, descriptor, _, D),
+                           ts_text[ast_ts](D, "1").
+edb(sh_out_tok). sh_out_tok(">"). sh_out_tok(">>"). sh_out_tok(">|"). sh_out_tok("&>"). sh_out_tok("&>>"). sh_out_tok(">&").
+edb(sh_in_tok). sh_in_tok("<"). sh_in_tok("<>").
+sh_err_to[effect](R) :- ts_k[ast_ts](R, bash, file_redirect), child[ast_ts](R, descriptor, _, D), ts_text[ast_ts](D, "2").
+sh_err_to[effect](R) :- ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, "&>").
+sh_err_to[effect](R) :- ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, "&>>").
+sh_to_stderr[effect](R) :- sh_out_to[effect](R, ">&"), child[ast_ts](R, destination, _, D), ts_text[ast_ts](D, "2").
+sh_out_gone[effect](C) :- sh_redirect[effect](C, R), sh_out_to[effect](R, T), sh_out_tok(T).
+sh_out_gone[effect](C) :- sh_up[effect](C, S), ts_k[ast_ts](S, bash, command_substitution).
+sh_out_gone[effect](C) :- sh_up[effect](C, S), ts_k[ast_ts](S, bash, process_substitution).
+-- in a pipeline, every part but the last pipes its stdout on, every part but the first is fed
+sh_part[effect](C, P, I) :- sh_at[effect](C, _), child[ast_ts](P, _, I, C), ts_k[ast_ts](P, bash, pipeline).
+sh_part[effect](C, P, I) :- sh_up[effect](C, X), child[ast_ts](P, _, I, X), ts_k[ast_ts](P, bash, pipeline).
+sh_out_gone[effect](C) :- sh_part[effect](C, P, I), J is I + 1, child[ast_ts](P, _, J, _).
+sh_in_given[effect](C) :- sh_part[effect](C, _, I), I > 0.
+sh_in_given[effect](C) :- sh_redirect[effect](C, R), ts_k[ast_ts](R, bash, K), sh_feed_kind(K).
+sh_in_given[effect](C) :- sh_redirect[effect](C, R), ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, T), sh_in_tok(T).
+edb(sh_feed_kind). sh_feed_kind(herestring_redirect). sh_feed_kind(heredoc_redirect).
+-- a command that reads both the files it is named and stdin reads the files when it is named one, else stdin
+sh_in_given[effect](C) :- sh_said[effect](C, disk_read), sh_operand[effect](C).
+sh_reads_stream[effect](C) :- sh_said[effect](C, stdin), not sh_operand[effect](C).
+sh_err_gone[effect](C) :- sh_redirect[effect](C, R), sh_err_to[effect](R).
+
+sh_site_eff[effect](C, E) :- sh_said[effect](C, E), E != stdout, E != stdin, E != stderr, E != disk_read.
+sh_site_eff[effect](C, disk_read) :- sh_said[effect](C, disk_read), not sh_reads_stream[effect](C).
+sh_site_eff[effect](C, stdout) :- sh_said[effect](C, stdout), not sh_out_gone[effect](C).
+sh_site_eff[effect](C, stderr) :- sh_said[effect](C, stdout), sh_redirect[effect](C, R), sh_to_stderr[effect](R), not sh_err_gone[effect](C).
+sh_site_eff[effect](C, stdin) :- sh_said[effect](C, stdin), not sh_in_given[effect](C).
+sh_site_eff[effect](C, stderr) :- sh_said[effect](C, stderr), not sh_err_gone[effect](C).
+decided_effect[effect](C, E) :- sh_site_eff[effect](C, E).
+-- a command of the userland is said, effects or none
+decided[effect](C) :- sh_at[effect](C, _).
+
+-- WHAT THE SHELL DOES ITSELF ------------------------------------------------------------------------------------------
+-- the function a node of the script is in (or its file, at the top)
+sh_node_up[effect](N, P) :- sh_own[effect](N, _), child[ast_ts](P, _, _, N).
+sh_node_up[effect](N, P) :- sh_node_up[effect](N, X), not ts_k[ast_ts](X, bash, function_definition), child[ast_ts](P, _, _, X).
+sh_node_fn[effect](N, F) :- sh_node_up[effect](N, F), ts_k[ast_ts](F, bash, function_definition).
+sh_in_fn[effect](N) :- sh_node_fn[effect](N, _).
+effect_of[effect](F, E) :- sh_own[effect](N, E), sh_node_fn[effect](N, F).
+effect_of[effect](P, E) :- sh_own[effect](N, E), not sh_in_fn[effect](N), sh_node_up[effect](N, P), file[ast_ts](P, _, bash).
+-- a redirection to a file
+sh_dest[effect](R, T) :- ts_k[ast_ts](R, bash, file_redirect), child[ast_ts](R, destination, _, D), ts_text[ast_ts](D, T).
+sh_dest_null[effect](R) :- sh_dest[effect](R, "/dev/null").
+sh_dest_null[effect](R) :- sh_dest[effect](R, "/dev/stderr").
+sh_dest_null[effect](R) :- sh_dest[effect](R, "/dev/stdout").
+sh_fd_dup[effect](R) :- ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, T), sh_dup_tok(T).
+edb(sh_dup_tok). sh_dup_tok(">&"). sh_dup_tok("<&"). sh_dup_tok(">&-"). sh_dup_tok("<&-").
+sh_file_redirect[effect](R, T) :- ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, T), not sh_dest_null[effect](R),
+                                  not sh_fd_dup[effect](R).
+edb(sh_tok_effect).
+sh_tok_effect(">", disk_write). sh_tok_effect(">>", disk_write). sh_tok_effect(">|", disk_write). sh_tok_effect("&>", disk_write).
+sh_tok_effect("&>>", disk_write). sh_tok_effect("<", disk_read). sh_tok_effect("<>", disk_read). sh_tok_effect("<>", disk_write).
+sh_own[effect](R, E) :- sh_file_redirect[effect](R, T), sh_tok_effect(T, E).
+-- the variables bash keeps, and what reading one does
+edb(sh_var_effect).
+sh_var_effect("RANDOM", random). sh_var_effect("SRANDOM", random). sh_var_effect("SECONDS", clock).
+sh_var_effect("EPOCHSECONDS", clock). sh_var_effect("EPOCHREALTIME", clock). sh_var_effect("UID", os_info).
+sh_var_effect("EUID", os_info). sh_var_effect("PPID", os_info). sh_var_effect("BASHPID", os_info). sh_var_effect("HOSTNAME", os_info).
+sh_var_effect("HOSTTYPE", os_info). sh_var_effect("OSTYPE", os_info). sh_var_effect("MACHTYPE", os_info). sh_var_effect("GROUPS", os_info).
+edb(sh_shell_var).
+sh_shell_var("BASH"). sh_shell_var("BASH_SOURCE"). sh_shell_var("BASH_LINENO"). sh_shell_var("BASH_REMATCH"). sh_shell_var("BASH_VERSION").
+sh_shell_var("BASH_VERSINFO"). sh_shell_var("BASH_ARGV"). sh_shell_var("BASH_ARGC"). sh_shell_var("BASH_COMMAND"). sh_shell_var("FUNCNAME").
+sh_shell_var("LINENO"). sh_shell_var("PIPESTATUS"). sh_shell_var("IFS"). sh_shell_var("PWD"). sh_shell_var("OLDPWD"). sh_shell_var("OPTIND").
+sh_shell_var("OPTARG"). sh_shell_var("REPLY"). sh_shell_var("SHLVL"). sh_shell_var("PS1"). sh_shell_var("PS2"). sh_shell_var("PS4").
+sh_shell_var("COLUMNS"). sh_shell_var("LINES"). sh_shell_var("SHELLOPTS"). sh_shell_var("BASHOPTS"). sh_shell_var("DIRSTACK").
+sh_shell_var("COMP_WORDS"). sh_shell_var("COMP_CWORD"). sh_shell_var("COMP_LINE"). sh_shell_var("COMP_POINT"). sh_shell_var("COMPREPLY").
+sh_shell_var("MAPFILE"). sh_shell_var("HISTFILE"). sh_shell_var("HISTSIZE").
+sh_var_read[effect](X, V) :- ts_k[ast_ts](X, bash, K), sh_expansion(K), child[ast_ts](X, _, _, Y), ts_k[ast_ts](Y, bash, variable_name),
+                             ts_text[ast_ts](Y, V).
+edb(sh_expansion). sh_expansion(simple_expansion). sh_expansion(expansion).
+sh_own[effect](X, E) :- sh_var_read[effect](X, V), sh_var_effect(V, E).
+-- a variable the script never sets, nor bash: the environment's. Set: by an assignment, `read`, `for`, `local`/`declare`,
+-- `getopts`, `mapfile`; a name of one letter or a digit is the script's or a parameter
+sh_set_name[effect](V) :- ts_k[ast_ts](A, bash, variable_assignment), child[ast_ts](A, name, _, N), ts_text[ast_ts](N, V),
+                          not sh_exported[effect](A).
+-- `export X=..` sets the environment's own variable: X stays the environment's
+sh_exported[effect](A) :- ts_k[ast_ts](D, bash, declaration_command), attr[ast_ts](D, token, "export"), child[ast_ts](D, _, _, A).
+sh_set_name[effect](V) :- ts_k[ast_ts](F, bash, for_statement), child[ast_ts](F, variable, _, N), ts_text[ast_ts](N, V).
+sh_set_name[effect](V) :- ts_k[ast_ts](D, bash, declaration_command), not attr[ast_ts](D, token, "export"), child[ast_ts](D, _, _, N),
+                          ts_k[ast_ts](N, bash, variable_name), ts_text[ast_ts](N, V).
+sh_set_name[effect](V) :- bash_cmd[ast_ts](C, W), ts_text[ast_ts](W, R), sh_sets_args(R), child[ast_ts](C, argument, _, A),
+                          ts_k[ast_ts](A, bash, word), ts_text[ast_ts](A, V).
+edb(sh_sets_args). sh_sets_args("read"). sh_sets_args("getopts"). sh_sets_args("mapfile"). sh_sets_args("readarray"). sh_sets_args("printf").
+sh_env_name[effect](V) :- sh_var_read[effect](_, V), not sh_set_name[effect](V), not sh_shell_var(V), not sh_var_effect(V, _),
+                          LV is str_len(V), LV > 1.
+sh_own[effect](X, env_read) :- sh_var_read[effect](X, V), sh_env_name[effect](V).
+-- export writes the environment the commands after it start with
+sh_own[effect](D, env_write) :- ts_k[ast_ts](D, bash, declaration_command), attr[ast_ts](D, token, "export").
+sh_own[effect](D, env_write) :- ts_k[ast_ts](D, bash, declaration_command), child[ast_ts](D, _, _, W), ts_k[ast_ts](W, bash, word),
+                                ts_text[ast_ts](W, T), H is str_sub(T, 0, 1), H = "-", sh_has_x(T).
+sh_has_x(T) :- T = "-x".
+sh_has_x(T) :- T = "-gx".
+sh_has_x(T) :- T = "-rx".
+-- a file test of `[` or `[[`
+edb(sh_file_test).
+sh_file_test("-e"). sh_file_test("-f"). sh_file_test("-d"). sh_file_test("-r"). sh_file_test("-w"). sh_file_test("-x"). sh_file_test("-s").
+sh_file_test("-L"). sh_file_test("-h"). sh_file_test("-p"). sh_file_test("-S"). sh_file_test("-b"). sh_file_test("-c"). sh_file_test("-g").
+sh_file_test("-u"). sh_file_test("-k"). sh_file_test("-O"). sh_file_test("-G"). sh_file_test("-N"). sh_file_test("-a").
+sh_file_test("-nt"). sh_file_test("-ot"). sh_file_test("-ef").
+sh_own[effect](X, disk_meta) :- ts_k[ast_ts](X, bash, test_operator), ts_text[ast_ts](X, T), sh_file_test(T).

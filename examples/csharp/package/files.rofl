@@ -1,0 +1,4 @@
+pkg_file("Net/Client.cs").
+pkg_file("Store/FileStore.cs").
+pkg_file("Store/Handler.cs").
+pkg_file("Text.cs").
