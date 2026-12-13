@@ -1014,6 +1014,7 @@ check[checks]("facts/goldens.rofl", "intents_mcp", world).
 check[checks]("facts/goldens.rofl", "intents_rofl", world).
 check[checks]("facts/goldens.rofl", "intents_screen", world).
 check[checks]("facts/goldens.rofl", "intents_sql", world).
+check[checks]("facts/goldens.rofl", "java_flow", world).
 check[checks]("facts/goldens.rofl", "java_oracle", world).
 check[checks]("facts/goldens.rofl", "jodit_fixture", world).
 check[checks]("facts/goldens.rofl", "join_through_constants", world).
@@ -1058,6 +1059,7 @@ check[checks]("facts/goldens.rofl", "provenance_relational", world).
 check[checks]("facts/goldens.rofl", "pypi_derive", world).
 check[checks]("facts/goldens.rofl", "python_flow", world).
 check[checks]("facts/goldens.rofl", "python_oracle", world).
+check[checks]("facts/goldens.rofl", "python_summaries", world).
 check[checks]("facts/goldens.rofl", "readiness_atlas", world).
 check[checks]("facts/goldens.rofl", "readiness_rofl", world).
 check[checks]("facts/goldens.rofl", "refactoring_queue", world).
@@ -1085,6 +1087,7 @@ check[checks]("facts/goldens.rofl", "strata_boot_alone", world).
 check[checks]("facts/goldens.rofl", "strata_boot_canon", world).
 check[checks]("facts/goldens.rofl", "strata_unranked_negation", world).
 check[checks]("facts/goldens.rofl", "sub_history_beside_lattice", world).
+check[checks]("facts/goldens.rofl", "techtree", world).
 check[checks]("facts/goldens.rofl", "unify_occurs", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
 check[checks]("facts/goldens.rofl", "ux_talk", world).
