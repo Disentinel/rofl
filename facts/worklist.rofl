@@ -4532,3 +4532,53 @@ work(w_html_on_js, "@html ON @js: Blink calls V8; the page's script effects coul
 work_state(w_html_on_js, open).
 work(w_c_go_one_syscall_table, "@c AND @go SHARE THE SYSCALL EDGE: c_sys_effect and go_sys_effect each say the Linux system calls by hand; make one table both read (shares_edge(\"@c\", \"@go\", syscalls)); c_oracle and go_oracle must hold").
 work_state(w_c_go_one_syscall_table, open).
+-- Owner, 2026-12-13 11:18Z (thread «Покрыть HTML и записать языки в очередь»): the languages the stdlib does not cover yet,
+-- HTML/CSS with the browser as their runtime, React as a library over @js; 11:22Z: «не надо в одном треде, раскидай по разным
+-- и лучше в очередь записать». One item, one thread. Each as @c/@kotlin did it: the runtime read from its own sources into
+-- ROFL rules, an oracle committed before the model is asked, m_lang_ready, a corpus of ~1000 files measured (time, peak),
+-- a cell of models/process/analysis/matrix.rofl closed by its world.
+work(w_lang_html,
+  "HTML, ITS RUNTIME THE BROWSER: @html, what a page makes the browser do (fetch a resource, run a script, navigate, submit a form, embed a document) and when (as it loads, or on a user's action), derived from the WHATWG HTML standard's own source (its dfn/reference graph read as a call graph down to fetch, navigate and the script runners), tree-sitter-html in ts_tree. ORACLE: pages whose requests a real Chromium (Playwright) records. Taken by the thread that wrote this item.").
+work_state(w_lang_html, taken).
+work(w_lang_css,
+  "CSS, ITS RUNTIME THE BROWSER: @css, what a stylesheet makes the browser fetch (@import, url() in a property whose value is an image, a font, a cursor, a mask) and on what condition (the rule matches an element, the font is used), derived from the CSS specifications' value grammars (w3c/webref's css extracts, <url>/<image> in a property's grammar); tree-sitter-css is in ts_tree since w_lang_html. ORACLE: Chromium's requests for stylesheets of known effect. A style attribute and a <style> of @html are read by it.").
+work_state(w_lang_css, open).
+work_needs(w_lang_css, w_lang_html).
+work(w_lang_react,
+  "REACT, A LIBRARY OVER @js: what JSX makes the browser do, by react-dom's own sources (which props become which attributes, what a host component of each tag is), handing each host element to @html's effects; when: render, after commit (useEffect, useLayoutEffect), on an event (onClick...). ORACLE: a small app rendered in Chromium, its requests recorded. Answers of the JS model may move: the PR goes to the owner.").
+work_state(w_lang_react, open).
+work_needs(w_lang_react, w_lang_html).
+work(w_lang_sql, "SQL (Stack Overflow 2025 #3): a grammar in ts_tree, @graph roles, and its runtime's effects (a statement that reads, writes, drops, calls out: COPY TO, pg_read_file, LOAD_FILE) derived from one engine's sources, PostgreSQL first (SQLite second); oracle of statements.").
+work_state(w_lang_sql, open).
+work(w_lang_hcl, "HCL / Terraform (Octoverse 2025 #9): what a configuration makes happen when applied (a provider's resource created, a data source read, local-exec, http), derived from the providers' schemas and the Terraform core sources; tree-sitter-hcl in ts_tree; oracle by `terraform plan` of fixtures.").
+work_state(w_lang_hcl, open).
+work(w_lang_powershell, "PowerShell: a grammar in ts_tree, @graph roles, cmdlets' effects derived from the PowerShell sources (Microsoft.PowerShell.Commands.*) over @csharp; oracle of a script's functions.").
+work_state(w_lang_powershell, open).
+work(w_lang_r, "R: a grammar in ts_tree, @graph roles, base and utils derived from the R sources (R code down to its .Internal/.Call C entries, read by @c); oracle of functions.").
+work_state(w_lang_r, open).
+work(w_stdlib_swift, "Swift (Octoverse rank 14): its stdlib and Foundation (swift-corelibs-foundation) from their sources, replacing @graph's hand table as the source of its effects; oracle, m_lang_ready.").
+work_state(w_stdlib_swift, open).
+work(w_stdlib_ruby, "Ruby (rank 15): core and stdlib from the CRuby sources (Ruby code down to its C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_ruby, open).
+work(w_stdlib_dart, "Dart (rank 16): dart:core, dart:io and the rest from the Dart SDK sources (down to its natives), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_dart, open).
+work(w_stdlib_scala, "Scala (rank 17): the Scala library from its sources over @java, as @kotlin reads kotlin-stdlib over the JDK; oracle, m_lang_ready.").
+work_state(w_stdlib_scala, open).
+work(w_stdlib_lua, "Lua (rank 18): the standard libraries from the Lua 5.4 sources (C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_lua, open).
+work(w_stdlib_elixir_erlang, "Elixir (rank 19) over Erlang/OTP: Elixir's stdlib from its sources down to the Erlang modules and BIFs, Erlang/OTP's kernel and stdlib from theirs (Erlang code, a grammar for it in ts_tree, the BIFs' C by @c); Erlang becomes a language of its own; oracle, m_lang_ready.").
+work_state(w_stdlib_elixir_erlang, open).
+work(w_stdlib_haskell, "Haskell (rank 20): base from the GHC sources (down to its foreign imports and primops), replacing @graph's hand table; IO in the type says where an effect may be, the body says which; oracle, m_lang_ready.").
+work_state(w_stdlib_haskell, open).
+work(w_stdlib_ocaml, "OCaml (rank 21): Stdlib and Unix from the OCaml sources (down to their external C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_ocaml, open).
+work(w_stdlib_zig, "Zig (rank 22): std from the Zig sources down to its syscalls, replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_zig, open).
+work(w_stdlib_objc, "Objective-C (rank 23): what Foundation does, from GNUstep's sources (Apple's are not open), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_objc, open).
+work(w_lang_prolog, "Prolog: a grammar in ts_tree, @graph roles, SWI-Prolog's library and builtins from its sources (Prolog down to its C foreign predicates, read by @c): assert/retract (the program changes itself), I/O, shell, files; oracle, m_lang_ready.").
+work_state(w_lang_prolog, open).
+work(w_lang_datalog, "Datalog: Soufflé programs read (a grammar), effects only at its edges (.input/.output directives: files, stdout, sqlite), from Soufflé's sources; a program's rules are pure by the language: said so, not left open.").
+work_state(w_lang_datalog, open).
+work(w_lang_rofl, "ROFL ITSELF: what a .rofl world makes happen (intents: a render, a call of an API, a scanner run, a file written by `--out`), derived by @rust_std/@graph from the engine's own code (rust/rofl: the adapter, the post layer, the verbs); a grammar for .rofl in ts_tree or the engine's own parser as the scanner; oracle of worlds with known intents.").
+work_state(w_lang_rofl, open).
