@@ -204,6 +204,7 @@ learned(k_a_library_in_its_own_language_is_read_by_the_generic_graph, t_lang_10)
 -- the eleventh: Shell, #7 of GitHub Octoverse 2025 (Linguist's sh, bash and zsh), passed at the seventh for having no library
 -- of its own: its library is its userland, so Bash 5.3's builtins and the GNU userland are read from their C over @c
 bet(t_lang_11, "the eleventh language of the stdlib: @shell, Bash 5.3's builtins and the GNU userland (coreutils, findutils, sed, grep, gzip, tar, diffutils) read from their C sources by ROFL rules over @c, the flags given deciding the effect, an oracle of 45 functions").  aims_at(t_lang_11, stdlib).  forecast(t_lang_11, m_lang_ready, up).
+runs(pr_461, t_lang_11).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
