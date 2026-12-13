@@ -72,13 +72,13 @@ any `.rofl.md` as a notebook. The npm package `rofl` is someone else's; this one
   corpus larger than memory, several machines on one world.
 - [docs/language.md](docs/language.md): the grammar, the kernel's vocabulary and its own programs.
 - [docs/README.md](docs/README.md): the design decisions, by what they bind.
-- [docs/releases/](docs/releases/): what each version changed; 2.0 (mesh) is in progress on `main`.
+- [docs/releases/](docs/releases/): what each version changed; 2.0 is mesh.
 
 ## Status
 
 The engine is **mesh**, written in Rust on Timely: a world runs on several threads, on several machines that find
-each other, and spills to disk when it does not fit in memory. It replaced the evaluator of 1.x in 2.0, which is
-not tagged yet; [docs/releases/2.0.md](docs/releases/2.0.md) says what changed and what still blocks the tag. The
+each other, and spills to disk when it does not fit in memory. It replaced the evaluator of 1.x in 2.0;
+[docs/releases/2.0.md](docs/releases/2.0.md) says what changed and the known gaps. The
 TypeScript engine in `src/` is the reference every answer is checked against, up to a bounded scale.
 
 The goal and its numbers are in [CLAUDE.md](CLAUDE.md), *The goal*: a model of an 11 100-file codebase answered with
