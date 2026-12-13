@@ -751,6 +751,7 @@ of its own and a manifest, `library.rofl`:
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
+| `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1049,6 +1050,28 @@ does not. A property's effect is `api_read_effect` (`DateTime.Now`). Checked by 
 (`examples/csharp/oracle`, `oracle.rofl`): 22 pass, 2 unknown, 2 wrong of 26; the wrong two are a branch taken by a
 value the model does not follow (a format string's letters in `DateOnly.ToString("yyyy-MM-dd", ...)`, a generic
 `string.Join` overload for a LINQ result of no known type), both said as reading the host's culture.
+**PHP's standard library** is the library `@php` (`domains/cs/software/code/php/`), over `@graph`'s PHP and its effect
+table: `rofl ask 'effect_named[effect](Fn, E)' @php code.rofl`, where code.rofl is what `ts_tree DIR` wrote. What PHP
+8.6's functions and classes are, and what they do, is read from php-src at its release tag, not listed:
+`scanner/php_src.ts PHP_SRC` reads the stubs (`*.stub.php`: every function, class and method a program can call, the
+`@alias` that says which C implements it) and the C beneath them (Zend, main and 29 bundled extensions: every function
+and the calls its body makes), both with ts_tree a directory at a time, after saying plainly the forms the grammar
+cannot read without a preprocessor (`PHP_FUNCTION(f)` is `zif_f`, `PHP_METHOD(C, m)` is `zim_C_m`, a function-like
+macro is a function that calls what its text calls), and asks `scanner/php_src.rofl`; it writes
+`domains/cs/software/code/php/facts/php-surface.rofl` (`php_fn`, `php_class`, `php_method`, `php_param`, `php_doc`,
+`php_cfn`, `php_ccall`, and three kinds of guarded call: `php_cnull`, a call made only where a parameter is left out
+(`if (ts_is_null) ts = php_time();`), `php_cgiven`, only where a boolean one is given, `php_cflag`/`php_cfalse`, only
+where the caller passes a flag other than 0). `php-effects.rofl` says the effect once, where the C meets the system
+(`php_seed`: `gettimeofday` the clock, `getaddrinfo` the DNS, `getenv`, `popen`, `php_output_write` stdout,
+`_php_stream_open_wrapper_ex` the disk), cuts the bodies that only report or manage memory (`zend_error*`,
+`zend_throw*`, `zend_mm_*`, `php_quiet_pre`), and derives the rest up the C call graph: `strtolower` reaches no edge,
+`uniqid()` the clock (and random only as `uniqid($p, true)`), `date($f)` the clock and `date($f, $t)` nothing, said by
+count of arguments (`api_argc`); `hash()` does not open a file and `hash_file()` does (the flag `isfilename`). A row
+`graph/effects/php.rofl` types by hand (`api_effect`: `fopen` by its mode, `fread` of a stream already opened) wins; one
+it says quiet is joined by what the sources show. `php_unsaid[effect](Owner, Name)` is the work list, a function or a
+method whose C the sources read do not show. Checked by `npm test` as `php_oracle` (`examples/php/oracle`,
+`oracle.rofl`): 32 pass, 0 unknown, 2 wrong of 34 (curl_setopt may read or write a file by the option it is given;
+`exit($code)` is a statement to @graph's PHP, not a call).
 
 ## JS code, through the Rust engine
 
