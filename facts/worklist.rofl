@@ -4512,3 +4512,23 @@ work_state(w_site_visit_counter, open).
 work(w_lean_pages_core_left,
   "THE PAGES CORE IS GONE, ITS WIRES ARE NOT: the pages core was deleted with the engine before mesh (docs/releases/2.0.md), yet engine.rs keeps SEAL_PAGES and PAGES_SEALABLE (set, never sealing anything), engine/resume.rs a `pages` cut and `news_from`, store.rs `here` and `far_heads` (a store reading another's stretch), Cargo.toml a comment on src/engine/pages.rs, and facts/checks.rofl three comments on 'the path the pages decline'; models/product/rofl.rofl scenario texts name VOLUMES_FROM, which no code reads (a fact: changing it moves product_rofl's golden). Delete the dead code, say the comments in mesh's words, rebless product_rofl, then add 'pages core' and 'VOLUMES_FROM' as write_off acts of tree.rofl so the measure m_contradicting watches them").
 work_state(w_lean_pages_core_left, open).
+-- 2026-12-13, thread «Построить дерево технологий «что на чём стоит»»: the dashed arrows of examples/techtree's
+-- could_stand_on, each a model that stops at an edge another model already derives; one item each
+work(w_php_on_c, "@php ON @c: php-effects.rofl says 137 libc and runtime seeds by hand (php_seed: gettimeofday, getaddrinfo...) where php-src calls libc; read those calls through @c (musl's derived effects) as @shell does, keep only the seeds @c cannot say; the oracle php_oracle must not lose a pass (examples/techtree, could_stand_on(\"@php\", \"@c\", musl))").
+work_state(w_php_on_c, open).
+work(w_cpp_on_c, "@cpp ON @c: cpp-effects.rofl says libstdc++'s edge at the C library by @graph's C++ table and cxx_seed; derive it from @c instead, as @shell does; cpp_oracle must not lose a pass (could_stand_on(\"@cpp\", \"@c\", musl))").
+work_state(w_cpp_on_c, open).
+work(w_rust_std_on_c, "@rust_std ON @c: std reaches the OS through the libc crate; say std's edge by @c's effects of the libc functions it calls instead of the hand table of std modules; rust_oracle must not lose a pass (could_stand_on(\"@rust_std\", \"@c\", musl))").
+work_state(w_rust_std_on_c, open).
+work(w_csharp_on_c, "@csharp ON @c: bcl_native says the BCL's calls into System.Native (Interop.Sys.*) by hand; System.Native is C over libc (dotnet/runtime src/native/libs): read it and derive through @c; csharp_oracle must not lose a pass (could_stand_on(\"@csharp\", \"@c\", musl))").
+work_state(w_csharp_on_c, open).
+work(w_java_on_c, "@java ON @c: the JDK's native methods (libjava, libnio, libnet in C) are seeds or table rows; read the native C and derive through @c; java_oracle must not lose a pass (could_stand_on(\"@java\", \"@c\", musl))").
+work_state(w_java_on_c, open).
+work(w_python_on_c, "@python ON @c: @python reads typeshed's stubs only; below them CPython's C calls libc: read CPython's modules and derive through @c where a stub's module is said by hand; python_oracle must not lose a pass (could_stand_on(\"@python\", \"@c\", musl))").
+work_state(w_python_on_c, open).
+work(w_js_on_c, "@js ON @c: @js reads lib.es*.d.ts; Node's builtins go through libuv and libc (C): say Node's I/O edge through @c instead of by hand (could_stand_on(\"@js\", \"@c\", musl))").
+work_state(w_js_on_c, open).
+work(w_html_on_js, "@html ON @js: Blink calls V8; the page's script effects could be @js's rather than the WHATWG reading's own (could_stand_on(\"@html\", \"@js\", v8))").
+work_state(w_html_on_js, open).
+work(w_c_go_one_syscall_table, "@c AND @go SHARE THE SYSCALL EDGE: c_sys_effect and go_sys_effect each say the Linux system calls by hand; make one table both read (shares_edge(\"@c\", \"@go\", syscalls)); c_oracle and go_oracle must hold").
+work_state(w_c_go_one_syscall_table, open).
