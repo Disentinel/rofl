@@ -319,6 +319,8 @@ bet(t_cell_vflow_java, "value flow in Java: assignment, arguments into the overl
 -- commons-lang3, 1 140 files: 40.7 s / 5.9 GB with it, 38.1 s / 5.6 GB without, fast build, 202k flows)
 result(t_cell_vflow_java, m_analysis_cells, 93, 94).
 bet(t_cell_cflow_py, "control flow in Python: guards, statement order after return/raise/sys.exit, try/except/finally and suppress, functions that never return, reached from the module top and __main__, private defs nothing names (python/control.rofl, world python_control)").  aims_at(t_cell_cflow_py, stdlib).  forecast(t_cell_cflow_py, m_analysis_cells, up).  runs(pr_470, t_cell_cflow_py).
+result(t_cell_cflow_py, m_analysis_cells, 94, 95).
+learned(k_a_raise_is_an_edge_of_control_flow, t_cell_cflow_py).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
