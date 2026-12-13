@@ -1,0 +1,106 @@
+-- derive.rofl — WHAT A PACKAGIST PACKAGE'S MEMBERS DO OUTSIDE THE PROGRAM, read by @php from the package's own code, as
+-- python/packages/derive.rofl does for PyPI. Run over one package (scanners/packagist_kb.py derive: the PHP its
+-- composer.json autoloads, scanned by ts_tree, `pkg_file(File)` each such file), beside @php.
+-- A member is a class or a function of a namespace a file of the package declares (the namespace is @graph's unit, `A/B`;
+-- "" the global one). A class's construction is its `__construct`, its public methods with a body are the members of the
+-- root "N.C" (the root graph/effects.rofl reads a value an outside call made under: `$h = new StreamHandler(..);
+-- $h->close()` is close of "Monolog/Handler.StreamHandler"). A member has the effects of its function (effect_of[effect]);
+-- it is open where the function reaches an outside call no row says (pkg_open, the call's root and key), or a call the
+-- model cannot place at all (pkg_unplaced: by a name a function of the package bears, below; or a base class it cannot
+-- read, for a class with no `__construct` of the package). A member with no effect and none of those does nothing outside
+-- (pkg_none). The rows come out as
+--   pkg_effect(S, K, E)        the member K of namespace S has the effect E
+--   pkg_none(S, K)             the member K of namespace S does nothing outside
+--   pkg_open(S, K, R, P)       it calls P of R, which no row says
+--   pkg_unplaced_at(S, K, F, L) it makes a call at F:L the model could not place
+--   pkg_via(S, K, Q)           it calls the function Q of the package, which is open
+--   pkg_load(E)                loading a file of the package has the effect E (code at the top of a file)
+-- What only PHP has: visibility (a `private` or `protected` method is no member), an abstract method (no body) is none,
+-- the constructor's name; the rest is python/packages/derive.rofl's shape.
+
+uses(php).
+edb(pkg_file).
+
+pkg_src(P) :- pkg_file(F), file[ast_ts](P, F, _).
+pkg_sym(S, K, X) :- pkg_src(P), unit[code](P, S), mod_member[graph](S, K, X), is_symbol[graph](X), file_of[code](X, P).
+pkg_cls(S, K, D) :- pkg_sym(S, K, D), symbol[graph](D, class, _).
+pkg_fn(S, K, F) :- pkg_sym(S, K, F), symbol[graph](F, function, _).
+pkg_fn(S, K, M) :- pkg_cls(S, K, D), method_of[graph](D, "__construct", M), fn_sym(M).
+pkg_fn(T, M, G) :- pkg_cls(S, K, D), method_of[graph](D, M, G), M != "__construct", fn_sym(G), public(G),
+                   T is concat(S, concat(".", K)).
+hidden(G) :- child[ast_ts](G, c, _, V), ts_k[ast_ts](V, php, visibility_modifier), ts_text[ast_ts](V, T), T != "public".
+public(G) :- child[ast_ts](G, body, _, _), not hidden(G).
+-- every member a class exported has, its own or inherited, is looked up (graph.rofl looks up only what a read asks)
+cls_anc(D, D) :- pkg_cls(_, _, D).
+cls_anc(D, B) :- cls_anc(D, C), inherits[graph](C, B, _).
+asks_member[graph](D, Key) :- cls_anc(D, C), own_member[graph](C, Key, _).
+fn_sym(G) :- symbol[graph](G, method, _).
+fn_sym(G) :- symbol[graph](G, function, _).
+
+-- a class constructed with no `__construct` of the package runs the one of a base outside it: nothing where every base is
+-- the package's or one a row says nothing of; else the base is where the model stops
+pkg_ctorless(S, K, D) :- pkg_cls(S, K, D), not has_init(D).
+has_init(D) :- method_of[graph](D, "__construct", M), fn_sym(M).
+anc(D, D) :- pkg_ctorless(_, _, D).
+anc(D, B) :- anc(D, C), inherits[graph](C, B, _).
+base_ok(E) :- extends[value](C, E), anc(_, C), denotes[graph](E, B), holder[graph](B).
+base_key(E, R, "") :- extends[value](C, E), anc(_, C), api_root[effect](E, R, "").
+base_key(E, R, K) :- extends[value](C, E), anc(_, C), api_root[effect](E, R, K), K != "".
+base_key(E, R, K) :- extends[value](C, E), anc(_, C), member[value](E, X, K), api_root[effect](X, R, "").
+base_ok(E) :- base_key(E, R, K), api_none(php, R, K).
+base_open(D, E) :- anc(D, C), extends[value](C, E), not base_ok(E).
+
+-- `$this->m()` / `static::m()` where the class neither declares nor inherits m: one of the classes below it does, so the
+-- call runs any of their m
+self_call(C, D, K) :- callee[value](C, F), member[value](F, O, K), mark[value](O, this), denotes[graph](O, inst(D)),
+                      not placed[graph](C).
+below(D, E) :- self_call(_, D, _), inherits[graph](E, D, _).
+below(D, E) :- below(D, X), inherits[graph](E, X, _).
+override(C, G) :- self_call(C, D, K), below(D, E), own_member[graph](E, K, G), fn_sym(G).
+dispatched(C) :- override(C, _).
+step(F, G) :- proven_call[effect](F, G).
+step(F, M) :- ctor_call[effect](F, M).
+step(F, G) :- caller[graph](F, C), override(C, G).
+-- a call by a name no function of the package bears (`$callback()`, `$stream->write()` of a stream a caller handed in) is
+-- of a value the package did not make here, a caller's or a library's: its outside effects, if any, are said where that
+-- value was made (an outside API by api_at), as js/packages/derive.rofl says it. A name some function of the package
+-- bears may be that function, and the call stays unplaced
+own_name(N) :- symbol[graph](_, function, N).
+own_name(N) :- symbol[graph](_, method, N).
+call_name(C, N) :- callee[value](C, X), member[value](X, _, N).
+call_name(C, N) :- callee[value](C, X), ref[value](X, N).
+foreign(C) :- open_site[effect](C), not api_at[effect](C, _, _), call_name(C, N), not own_name(N).
+-- `$f(..)`, `$this->handler(..)` written as a variable call: PHP never reads a named function there, it calls the value
+-- the variable holds (a closure, a callable string or array a caller handed in or a registry keeps), whose effects are
+-- said where it was made, as a callback's are
+foreign(C) :- open_site[effect](C), child[ast_ts](C, function, 0, V), php_var_callee(V).
+php_var_callee(V) :- ts_k[ast_ts](V, php, variable_name).
+php_var_callee(V) :- ts_k[ast_ts](V, php, parenthesized_expression).
+open_at(C) :- open_site[effect](C), not dispatched(C), not foreign(C).
+open_call(F, R, K) :- caller[graph](F, C), open_at(C), api_at[effect](C, R, K).
+unplaced_call(F, C) :- caller[graph](F, C), open_at(C), not api_at[effect](C, _, _).
+open_fn(F) :- caller[graph](F, C), open_at(C).
+-- a call placed on a method with no body (abstract, or of an interface) runs what the class of the value puts there, which
+-- the call alone does not say: `$this->write($r)` in AbstractProcessingHandler::handle is StreamHandler's write for a
+-- StreamHandler. The call stays where the model stops (pkg_unplaced_at), never none
+bodyless(C) :- call_to[graph](C, G, H), H != by_name, symbol[graph](G, method, _), not child[ast_ts](G, body, _, _).
+unplaced_call(F, C) :- caller[graph](F, C), bodyless(C).
+open_fn(F) :- caller[graph](F, C), bodyless(C).
+open_fn(F) :- step(F, G), open_fn(G).
+eff(F, E) :- effect_of[effect](F, E).
+eff(F, E) :- step(F, G), eff(G, E).
+
+pkg_effect(S, K, E) :- pkg_fn(S, K, F), eff(F, E).
+pkg_open(S, K, R, P) :- pkg_fn(S, K, F), open_call(F, R, P).
+pkg_unplaced(S, K, C) :- pkg_fn(S, K, F), unplaced_call(F, C).
+pkg_via(S, K, Q) :- pkg_fn(S, K, F), step(F, G), open_fn(G), qname[graph](G, Q).
+pkg_unplaced(S, K, E) :- pkg_ctorless(S, K, D), base_open(D, E).
+pkg_has(S, K) :- pkg_effect(S, K, _).
+pkg_has(S, K) :- pkg_open(S, K, _, _).
+pkg_has(S, K) :- pkg_fn(S, K, F), open_fn(F).
+pkg_has(S, K) :- pkg_ctorless(S, K, D), base_open(D, _).
+pkg_member(S, K) :- pkg_fn(S, K, _).
+pkg_member(S, K) :- pkg_ctorless(S, K, _).
+pkg_none(S, K) :- pkg_member(S, K), not pkg_has(S, K).
+pkg_unplaced_at(S, K, File, Line) :- pkg_unplaced(S, K, C), at[tree](C, File, Line).
+pkg_load(E) :- pkg_src(P), effect_of[effect](P, E).
