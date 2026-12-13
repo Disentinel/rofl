@@ -1,0 +1,53 @@
+-- work.rofl — WHAT TO DO NEXT IN THE NUGET KNOWLEDGE BASE, the shape of php/packages/work.rofl over nuget/*/*/kb.rofl
+-- (scanners/nuget_kb.py derive), whose reasons come counted: N members of P call Key of Root, which no row says
+-- (pkg_open_at), or make a call at File:Line @csharp cannot place (pkg_unplaced_at). What closes them depends on what the
+-- call is:
+--   blocker(P, R, package, Q, N)   R is a public type of a package Q that P depends on: derive Q first, then P again
+--   blocker(P, R, stdlib, R, N)    R is a type of .NET's base class library: a row of @csharp
+--   blocker(P, R, other, R, N)     anything else (a package P does not name, a type of .NET @csharp does not read)
+--   blocker(P, W, model, W, N)     a call @csharp could not place, W "File:Line": a gap of the model's rules
+--   blocker(P, W, source, W, 1)    no C# of P was found (pkg_no_source: no repository, no commit of the version)
+-- Read with @csharp's facts/bcl-surface.rofl and every kb.rofl, osv.rofl and top.rofl.
+--   lever(Kind, What, N)        doing What of Kind closes or reopens N members; parked(Kind, What, Why) leaves it out
+--   kb_package(P), kb_count(N)  a package of the top list with effect facts and OSV checked: the measure m_pkg_kb
+-- What only C# has: a root is a type's name as the program writes it, so a package is found by the types it declares
+-- (pkg_type), and a keyword (`string`) is the base class library's type (bcl_kw).
+
+edb(bcl_kw).
+bcl_kw("string", "String"). bcl_kw("object", "Object"). bcl_kw("int", "Int32"). bcl_kw("long", "Int64"). bcl_kw("bool", "Boolean").
+bcl_kw("byte", "Byte"). bcl_kw("char", "Char"). bcl_kw("double", "Double"). bcl_kw("decimal", "Decimal"). bcl_kw("uint", "UInt32").
+bcl_kw("ulong", "UInt64"). bcl_kw("short", "Int16"). bcl_kw("ushort", "UInt16"). bcl_kw("float", "Single"). bcl_kw("sbyte", "SByte").
+open_root(R) :- pkg_open_at(nuget, _, _, R, _, _).
+bcl_name(R) :- open_root(R), bcl_type(_, R, _, _).
+bcl_name(R) :- open_root(R), bcl_kw(R, T), bcl_type(_, T, _, _).
+by_dep(P, V, R, Q) :- pkg_open_at(nuget, P, V, R, _, _), pkg_depends(nuget, P, V, Q), pkg_type(nuget, Q, _, _, R).
+by_dep_any(P, V, R) :- by_dep(P, V, R, _).
+
+open_n(P, V, R, K, N) :- pkg_open_at(nuget, P, V, R, K, N).
+blocker(P, A, package, Q, N) :- open_n(P, V, R, K, N), by_dep(P, V, R, Q), A is concat(R, concat(".", K)).
+blocker(P, A, stdlib, A, N)  :- open_n(P, V, R, K, N), bcl_name(R), not by_dep_any(P, V, R), A is concat(R, concat(".", K)).
+blocker(P, A, other, A, N)   :- open_n(P, V, R, K, N), not bcl_name(R), not by_dep_any(P, V, R), A is concat(R, concat(".", K)).
+blocker(P, W, model, W, N)   :- pkg_unplaced_at(nuget, P, _, W, N).
+blocker(P, W, wall, W, 1)    :- pkg_wall(nuget, P, _, W).
+blocker(P, W, source, W, 1)  :- pkg_no_source(nuget, P, _, W).
+
+derived(Q) :- pkg_derived(nuget, Q, _, _, _, _, _), not pkg_no_source(nuget, Q, _, _).
+derive_next(Q, N) :- blocker(_, _, package, Q, _), not derived(Q), N is sum(C ; P, A : blocker(P, A, package, Q, C)).
+rederive(P) :- blocker(P, _, package, Q, _), derived(Q), not derived_with(P, Q).
+derived_with(P, Q) :- pkg_derived(nuget, Q, V, _, _, _, _), pkg_derived_with(nuget, P, _, F), A is concat(Q, "/"),
+                      B is concat(A, V), F2 is concat(B, "/effects.rofl"), F = F2.
+stdlib_next(A, N) :- blocker(_, A, stdlib, A, _), N is sum(C ; P : blocker(P, A, stdlib, A, C)).
+blocker_kind(Kind, N) :- kind(Kind), N is sum(C ; P, A, W : blocker(P, A, Kind, W, C)).
+kind(package). kind(stdlib). kind(model). kind(other). kind(wall). kind(source).
+
+edb(parked).
+lever(K, W, N) :- any_lever(K, W, N), not parked(K, W, _).
+any_lever(derive, Q, N) :- derive_next(Q, N).
+any_lever(stdlib, A, N) :- stdlib_next(A, N).
+any_lever(again, P, N)  :- rederive(P), N is sum(C ; A : blocker(P, A, package, _, C)).
+any_lever(model, W, N)  :- blocker(P, W0, model, _, N), A is concat(P, " "), W is concat(A, W0).
+
+kb_package(P) :- top_package(nuget, _, P, _, _), derived(P), osv_checked(nuget, P, _, _, _).
+kb_count(N) :- N is count(P : kb_package(P)).
+closed_share(P, C, M) :- top_package(nuget, _, P, _, _), pkg_derived(nuget, P, _, _, M, C, _).
+kb_members(M, C) :- M is sum(X ; P : closed_share(P, _, X)), C is sum(Y ; P2 : closed_share(P2, Y, _)).

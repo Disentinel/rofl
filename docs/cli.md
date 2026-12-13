@@ -1442,6 +1442,16 @@ read by @php with `domains/cs/software/code/php/packages/derive.rofl`, requireme
 `domains/cs/software/code/php/packages/work.rofl` says what to do next. Checked by `npm test` as `packagist_derive`
 over examples/php/package.
 
+`packages(nuget, "packages.lock.json", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for .NET: NuGet's
+lock, every package each target framework resolves, its id lowercased (the directory nuget/newtonsoft.json/13.0.4 is the
+book `nuget.newtonsoft.json.13.0.4`), its rows the ones @csharp reads (`api_effect(csharp, Type, Method, E)`, the type's
+name as a program writes it; `(Type, "")` its construction). They are written by `scanners/nuget_kb.py` (`top`: nuget.org's
+search by total downloads, less the packages of .NET itself and those with no assembly under lib/; `osv`; `derive`: a
+.nupkg holds IL, so the C# of the project that builds it is fetched from the repository and commit its nuspec names
+(SourceLink), else a tag of the version, read by @csharp with `domains/cs/software/code/csharp/packages/derive.rofl`,
+dependencies first; `work`), and `domains/cs/software/code/csharp/packages/work.rofl` says what to do next. Checked by
+`npm test` as `nuget_derive` over examples/csharp/package.
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind
