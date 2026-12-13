@@ -100,7 +100,7 @@ why none is removed here. Clients in the tree: `runtime/port.ts` (used by
 | `op: state` | the state to a path, or as text | `scripts/goldens.ts` | KEEP | |
 | `op: cool`, `cool_many`, `reheat` | cool a volume by key prefix and back | none after the ingest loop | REMOVE | done 2026-11-28 with runtime/ingest.ts; the world cools whole at the memory wall |
 | `open` with `keptPath`, `volumePath`; `op: keep` (`path`, `volume`) | a world kept as an image or a mapped volume, opened evaluated where it was (docs/staged-evaluation.md) | `scripts/stage_by_asks.ts`, `scripts/stage_plan.ts`, `scripts/vscode_pieces.ts`, `scripts/addcheck.ts`, `runtime/port.ts` | KEEP; two kept formats, the image and the volume, both live; whether the image retires is the owner's call | |
-| `op: resume` with `steps` | go on from where a step budget stopped (`Session::resume`) | `scripts/vscode_pieces.ts` | KEEP | |
+| `op: resume` with `steps` | go on from where a step budget stopped (`Session::resume`) | none since `scripts/vscode_pieces.ts` went; serve's own protocol | KEEP | |
 | `limit` with `ms`, `bytes` (any op) | the clock and heap walls of a notebook run; the answer says `stopped` | `notebook/cli.ts` through `playground/rust.ts` | KEEP (`ROFL_NB_LIMIT`, `ROFL_NB_MEMORY`) | |
 | `whynot` with `files` | a whynot row a file (docs/md-world.md) | `runtime/port.ts`, `scripts/whycheck.ts` | KEEP | |
 | `op: rows`, `fact`, `firings`, `cell`, `books`, `holding` | the store read piece by piece by a host that keeps the world in the engine | `playground/rust.ts` | KEEP | |
