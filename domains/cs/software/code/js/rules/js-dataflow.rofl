@@ -1972,7 +1972,8 @@ input_lit[flow](field(M, Key), V)       :- this_val[flow](M, Key, input, T), inp
 -- the call of a method that hands out a Key of its `this`: the Key read off this call's receiver
 recv_of[flow](C, R)                     :- recv_call[code](C, R).
 recv_of[flow](N, R)                     :- accessor_read[code](N, _), object_of[code](N, R).
-key_wanted[flow](R, Key)                :- resolves[code](C, F), sx_ret_field[flow](F, Key), recv_of[flow](C, R).
+key_call[flow](C, R, Key)               :- resolves[code](C, F), sx_ret_field[flow](F, Key), recv_of[flow](C, R).
+key_wanted[flow](R, Key)                :- key_call[flow](_, R, Key).
 -- the call of a function that hands out a Key of its parameter: the Key read off this call's argument
 key_wanted[flow](A, Key)                :- resolves[code](C, F), sx_ret_pfield[flow](F, I, Key), arg_at[flow](C, I, A).
 may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_pfield[flow](F, I, Key), arg_at[flow](C, I, A), key_on[flow](A, Key, VK, X).
@@ -1983,7 +1984,7 @@ ret_kx[flow](F, I, K) :- sx_ret_pfield[flow](F, I, KT), kxkey[flow](KT, K).
 ret_key_at[flow](C, I, A, K) :- resolves[code](C, F), ret_kx[flow](F, I, K), arg_at[flow](C, I, A).
 key_wanted[flow](A, K)                  :- ret_key_at[flow](_, _, A, K).
 may_be[flow](C, VK, X)                  :- ret_key_at[flow](C, _, A, K), key_on[flow](A, K, VK, X).
-may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_field[flow](F, Key), recv_of[flow](C, R), key_on[flow](R, Key, VK, X).
+may_be[flow](C, VK, X)                  :- key_call[flow](C, R, Key), key_on[flow](R, Key, VK, X).
 has_recv[code](C)                       :- recv_call[code](C, _).
 has_recv[code](N)                       :- member_node_v[flow](N).
 may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_field[flow](F, Key), not has_recv[code](C), this_val[flow](F, Key, VK, X).

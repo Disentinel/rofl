@@ -20,7 +20,7 @@ const out = outAt >= 0 ? args.splice(outAt, 2)[1] : path.join(here, '../facts/bc
 const runtime = args[0];
 if (!runtime) throw new Error('usage: bcl.ts RUNTIME [--out F]');
 export const libraries = ['System.Private.CoreLib', 'System.Collections', 'System.Linq', 'System.Text.RegularExpressions',
-  'System.Console', 'System.Diagnostics.Process', 'System.Net.Http', 'System.Net.NameResolution', 'System.Private.Uri',
+  'System.Console', 'System.Diagnostics.Process', 'System.Net.Http', 'System.Net.Sockets', 'System.Net.NameResolution', 'System.Private.Uri',
   'System.Text.Json'];
 const elsewhere = /\.(Windows|Win32|Browser|Wasi|OSX|iOS|MacCatalyst|tvOS|Android|FreeBSD|NetBSD|SunOS|Haiku|Apple|Mono|NativeAot|Wasm|WinHttp|Uap)\./;
 
@@ -40,7 +40,7 @@ for (const l of libraries) walk(path.join(runtime, 'src/libraries', l, 'src'));
 const rel = ['src_type(A, B, C, D)', 'src_member(A, B, C, D, E, F, G, H)', 'src_prop(M)', 'src_param(M, I, T)', 'src_ext(M, T)',
   'src_noreturn(M)', 'src_debug(M)', 'src_returns(M, T)', 'src_base(A, B, C)', 'src_using(A, B, C)', 'src_call(M, X, R, N, K)',
   'src_on(X, Y)', 'src_arg(X, I, T)', 'src_arg_param(X, I, J)', 'src_arg_from(X, I, Y)', 'src_guard(X, J)', 'src_recv_type(X, T)',
-  'src_recv_from(X, E)', 'src_arg_sure(X, I)', 'src_nullable(M)', 'src_arg_enum(X, I, T, V)', 'src_holds(M, L)', 'src_eguard(X, J, V)'];
+  'src_recv_from(X, E)', 'src_arg_sure(X, I)', 'src_nullable(M)', 'src_arg_enum(X, I, T, V)', 'src_holds(M, L)', 'src_eguard(X, J, V)', 'src_field(A, B, C, D)', 'src_recv_field(X, F)', 'src_virt(M)'];
 const tmp = fs.mkdtempSync('/tmp/bcl-');
 const rows: string[] = [];
 for (const dir of dirs) {
