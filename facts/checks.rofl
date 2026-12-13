@@ -5836,3 +5836,14 @@ check_file("mgmt_awaits", "examples/checks/mgmt-awaits-check.rofl").
 -- which world; its counts and next cells are held here, so a cell moves only with its evidence
 check_world("analysis_matrix").
 check_file("analysis_matrix", "models/process/analysis/matrix.rofl").
+
+-- THE TECH TREE (models/process/techtree): what each language stands on, and who keeps the pieces alone; the facts of
+-- repositories are what @repo's scanner brought for the world's own scan_intent (domains/cs/software/repo)
+check_world("techtree").
+check_file("techtree", "models/process/techtree/techtree.rofl").
+check_file("techtree", "models/process/techtree/stands.rofl").
+check_file("techtree", "models/process/techtree/repos.rofl").
+check_file("techtree", "models/process/techtree/nebraska.rofl").
+check_file("techtree", "models/process/techtree/replace.rofl").
+check_file("techtree", "models/process/techtree/scanned.rofl").
+check_file("techtree", "domains/cs/software/repo/scan.rofl").

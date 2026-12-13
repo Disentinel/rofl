@@ -12,6 +12,7 @@ import { execFile } from 'node:child_process';
 import * as os from 'node:os';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { plainC, linuxOnly } from '../../c/scanner/plain.ts';
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 const root = path.resolve(here, '../../../../../..');
@@ -78,54 +79,6 @@ pkgs.push({ pkg: 'bash', dir: find('bash')!, lib: ['lib/sh', 'lib/glob', 'lib/ti
 for (const p of pkgs) if (!p.dir) throw new Error(`no ${p.pkg}-* in ${src}`);
 const versionOf = (d: string) => d.replace(/^[a-z]+-/, '');
 
-const blank = (s: string) => s.replace(/[^\n]/g, '');
-const notCall = /^(if|while|for|switch|return|sizeof|do|defined|__typeof__|typeof|_Alignof|__attribute__|__asm__|asm|_Generic|alignof|static_assert)$/;
-// C, said plainly, every line where it was
-const plainC = (t: string) => t
-  .replace(/^[ \t]*#[ \t]*define[ \t]+(\w+)(\(([^)]*)\))?((?:[^\n]*\\\r?\n)*[^\n]*)/gm, (_, name: string, _p, params: string | undefined, body: string) => {
-    const nl = '\n'.repeat(body.split('\n').length - 1);
-    if (params === undefined) return nl;
-    const calls = [...new Set([...body.matchAll(/\b([A-Za-z_]\w*)\s*\(/g)].map(m => m[1]))].filter(c => !notCall.test(c));
-    const names = [...new Set([...body.matchAll(/\b(stdout|stderr|stdin|STD(?:OUT|ERR|IN)_FILENO)\b/g)].map(m => m[1]))];
-    return `static void ${name}(void) { ${[...calls.map(c => `${c}();`), ...names.map(n => `${n};`)].join(' ')} }` + nl;
-  })
-  .replace(/\b(_GL_ATTRIBUTE_\w+|ATTRIBUTE_\w+|_GL_ARG_NONNULL|_GL_INLINE|_GL_EXTERN_INLINE|NODISCARD|MAYBE_UNUSED|DEPRECATED|_Noreturn|__attribute__)\s*(\((?:[^()]|\([^()]*\))*\))?/g, '')
-  .replace(/\b(__restrict|restrict|__inline__|__inline|_GL_UNUSED|UNUSED|INLINE|SHELL_VAR_ARGS)\b/g, '')
-  ;
-// a part only another system builds (`#if defined (O_XATTR)`, `#ifdef _WIN32`): its lines blank, its `#else` kept;
-// of any other conditional the first part is kept
-const notLinux = /^(__cplusplus|O_XATTR|_WIN32|__WIN32__|WIN32|__CYGWIN__|__MSDOS__|__DJGPP__|__EMX__|__OS2__|_AIX|__hpux|__sun|__APPLE__|__NetBSD__|__OpenBSD__|__FreeBSD__|__QNX__|__minix|__ANDROID__|MSDOS|VMS|__VMS)$/;
-const linuxOnly = (t: string) => {
-  const out: string[] = [];
-  const stack: { off: boolean; mine: boolean }[] = [];
-  const off = () => stack.some(s => s.off);
-  for (const l of t.split('\n')) {
-    const m = /^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b(.*)$/.exec(l);
-    if (m) {
-      const [, d, rest] = m;
-      if (d === 'if' || d === 'ifdef' || d === 'ifndef') {
-        const names = [...rest.matchAll(/[A-Za-z_]\w*/g)].map(x => x[0]).filter(x => x !== 'defined');
-        const mine = d !== 'ifndef' && (/^\s*0\s*(\/[*/].*)?$/.test(rest) ||
-          names.length > 0 && !/[!&]/.test(rest) && names.every(x => notLinux.test(x)));
-        stack.push({ off: mine, mine });
-        out.push('');
-        continue;
-      }
-      const top = stack[stack.length - 1];
-      if (top) {
-        // of a part another system builds, the `#else`; of any other, the first part alone, so that the grammar reads
-        // one consistent text (a branch of an initializer or a signature twice is no C)
-        if (d === 'else' || d === 'elif') top.off = !top.mine;
-        if (d === 'elif' && top.mine) top.mine = false;
-        if (d === 'endif') stack.pop();
-        out.push('');
-        continue;
-      }
-    }
-    out.push(off() ? '' : l);
-  }
-  return out.join('\n');
-};
 // a builtin's .def: `$BUILTIN cd` .. `$END` is its help, the C around it is the builtin's
 const builtins: string[] = [];
 const plainDef = (t: string) => {

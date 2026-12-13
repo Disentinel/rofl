@@ -1,0 +1,65 @@
+-- clib.rofl — WHAT EACH FUNCTION A C LIBRARY OFFERS DOES OUTSIDE THE PROGRAM, joined as the linker joins the library and
+-- followed down to the C library (@c). Read with the rows the shell's scanner/userland.rofl wrote of the library's
+-- sources and with @c; scanner/clib.ts asks cl_api and cl_eff and writes them for @repo as lib_api and lib_eff.
+--
+--   cl_api(N)      the library offers N: declared in a header, defined with a body, not static, not hidden (cl_hidden,
+--                  a visibility macro clib.ts read), not named with a leading underscore (C's word for "not yours")
+--   cl_eff(N, E)   calling N can have the effect E: a call it reaches of the C library that @c says has E (an open by
+--                  the mode its call gives, or its caller's where it hands its own on), or a standard stream it names
+-- A function of the library that only another of its functions defines elsewhere is linked as the linker links it: one
+-- of the caller's own file first, then one of any file not static to its own.
+
+edb(cl_hidden).
+is_header(F) :- src_decl(F, _), LF is str_len(F), A is LF - 2, X is str_sub(F, A, 2), X = ".h".
+lib_static(F, L) :- src_static(F, L).
+def_in(F, N, L) :- src_def(F, L, N).
+has_def_in(F, N) :- def_in(F, N, _).
+gdef(N, F, L) :- src_def(F, L, N), not lib_static(F, L).
+has_gdef(N) :- gdef(N, _, _).
+private(N) :- gdef(N, _, _), H is str_sub(N, 0, 1), H = "_".
+declared(N) :- src_decl(F, N), is_header(F).
+cl_api(N) :- gdef(N, _, _), declared(N), not cl_hidden(N), not private(N).
+
+-- THE LINK, a function at a time (its file and line)
+call_at(F, L, X, N) :- src_call(F, L, N, X).
+call_at(F, L, "", N) :- src_fnarg(F, L, N).
+to(F, L, X, F, L2) :- call_at(F, L, X, N), def_in(F, N, L2).
+to(F, L, X, F2, L2) :- call_at(F, L, X, N), not has_def_in(F, N), gdef(N, F2, L2).
+libc_at(F, L, X, N) :- call_at(F, L, X, N), not has_def_in(F, N), not has_gdef(N).
+
+-- WHAT THE C LIBRARY SAYS of a call: a call on a descriptor or a stream already open does nothing more (opening it was
+-- the act); an open by the mode its call gives
+edb(on_open).
+on_open("read"). on_open("write"). on_open("pread"). on_open("pwrite"). on_open("readv"). on_open("writev"). on_open("close").
+on_open("lseek"). on_open("fstat"). on_open("fsync"). on_open("fdatasync"). on_open("ioctl"). on_open("fcntl").
+on_open("dup"). on_open("dup2"). on_open("ftruncate").
+on_open("fread"). on_open("fwrite"). on_open("fgets"). on_open("fgetc"). on_open("getc"). on_open("ungetc"). on_open("fputs").
+on_open("fputc"). on_open("putc"). on_open("fprintf"). on_open("vfprintf"). on_open("fflush"). on_open("fclose"). on_open("getline").
+on_open("getdelim"). on_open("fscanf"). on_open("readdir"). on_open("closedir"). on_open("fseeko"). on_open("ftello").
+on_open("fseek"). on_open("ftell"). on_open("fileno"). on_open("feof"). on_open("ferror"). on_open("clearerr"). on_open("setvbuf").
+on_open("fchmod"). on_open("fchown"). on_open("futimens").
+c_row(N, E) :- api_effect(c, N, "", E), not on_open(N).
+c_row(N, E) :- api_argc(c, N, "", _, E), not on_open(N).
+open_like(N) :- api_effect(c, N, "", disk_read), api_effect(c, N, "", disk_write).
+edb(mode_effect). mode_effect(read, disk_read). mode_effect(write, disk_write). mode_effect(dir, disk_meta).
+has_mode(X) :- src_mode(X, _).
+has_mode(X) :- src_idarg(X, V), src_gmode(V, _).
+src_mode(X, M) :- src_idarg(X, V), src_gmode(V, M).
+dir_open(X, read) :- src_mode(X, dir).
+act(F, L, E) :- libc_at(F, L, X, N), c_row(N, E), not open_like(N).
+act(F, L, E) :- libc_at(F, L, X, N), open_like(N), src_mode(X, M), mode_effect(M, E), not dir_open(X, M).
+act(F, L, E) :- libc_at(F, L, X, N), open_like(N), not has_mode(X), not src_parg(X), c_row(N, E).
+-- an open handed its mode by its caller: the caller's call says what for
+mode_fn(F, L) :- libc_at(F, L, X, N), open_like(N), src_parg(X), not has_mode(X).
+mode_fn(F, L) :- to(F, L, X, F2, L2), mode_fn(F2, L2), src_parg(X), not has_mode(X).
+act(F, L, E) :- to(F, L, X, F2, L2), mode_fn(F2, L2), src_mode(X, M), mode_effect(M, E), not dir_open(X, M).
+edb(name_effect).
+name_effect("stdout", stdout). name_effect("STDOUT_FILENO", stdout). name_effect("stderr", stderr).
+name_effect("STDERR_FILENO", stderr). name_effect("stdin", stdin). name_effect("STDIN_FILENO", stdin).
+name_effect("environ", env_read).
+act(F, L, E) :- src_names(F, L, S, _), name_effect(S, E).
+
+-- A FUNCTION HAS WHAT IT DOES AND WHAT WHAT IT CALLS DOES
+eff(F, L, E) :- act(F, L, E).
+eff(F, L, E) :- to(F, L, _, F2, L2), eff(F2, L2, E).
+cl_eff(N, E) :- cl_api(N), gdef(N, F, L), eff(F, L, E).

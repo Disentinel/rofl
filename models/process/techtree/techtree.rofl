@@ -1,0 +1,161 @@
+-- models/process/techtree/techtree.rofl — WHAT STANDS ON WHAT: the languages ROFL's standard-library models read, the
+-- programs that make each language run, and what those programs are written in, linked with and run on, by year.
+-- Every row names its source (src/2). A year is the first public release the source gives; 9999 is "to this day".
+-- Where the sources are second-hand the row says so (unsure/3) instead of being left out or made firmer than it is.
+--
+--   implements(I, L, Role)          I makes language L run: compiler, interpreter, vm, engine, runtime, stdlib
+--   written_in(I, L, From, To, S)   I's own source is in L from year From until To
+--   compiles_to(I, F, S)            compiler I emits format F (bytecode, CIL, native code, JavaScript)
+--   runs_on(F, I, S)                F is executed by I
+--   links_with(I, J, From, To, S)   I calls into library J at run time (linked or loaded)
+--   provides(I, X)                  I is one provider of the interface X (musl and glibc provide libc)
+--   calls_into(I, X, S)             I goes straight to the interface X (a system call without a libc)
+--   reads_data(I, D, S)             I reads the data D at run time (the time zones), shipped with it or from the host
+edb(tech). edb(implements). edb(written_in). edb(compiles_to). edb(runs_on). edb(links_with). edb(provides).
+edb(calls_into). edb(reads_data). edb(src). edb(unsure).
+
+-- THE SOURCES
+src(s_go15, "https://go.dev/doc/go1.5").
+src(s_go111, "https://go.googlesource.com/go/+/go1.11beta1/doc/go1.11.html").
+src(s_gcc48, "https://gcc.gnu.org/gcc-4.8/changes.html").
+src(s_rust11, "https://pcwalton.blogspot.com/2011/04/road-ahead-for-rust.html").
+src(s_javac_c, "https://mail.openjdk.org/pipermail/compiler-dev/2013-March/005868.html").
+src(s_javac_java, "https://diswww.mit.edu/charon.mit.edu/java-interest/157").
+src(s_kotlin_boot, "https://lists.debian.org/debian-java/2021/04/msg00006.html").
+src(s_kotlin_repo, "https://github.com/JetBrains/kotlin").
+src(s_kotlin_native, "https://kotlinlang.org/docs/native-overview.html").
+src(s_roslyn, "https://devblogs.microsoft.com/somasegar/roslyn-ctp-now-available/").
+src(s_dotnet, "https://github.com/dotnet/runtime").
+src(s_dotnet_native, "https://github.com/dotnet/runtime/tree/main/src/native/libs").
+src(s_ts, "https://github.com/microsoft/TypeScript").
+src(s_ts7, "https://www.infoq.com/news/2026/08/typescript-7-released/").
+src(s_linux, "https://github.com/torvalds/linux").
+src(s_linux_rust, "https://www.phoronix.com/news/Rust-Is-Merged-Linux-6.1").
+src(s_php, "https://www.php.net/manual/en/history.php.php").
+src(s_jdk, "https://github.com/openjdk/jdk").
+src(s_cpython, "https://github.com/python/cpython").
+src(s_bash, "https://www.gnu.org/software/bash/").
+src(s_coreutils, "https://www.gnu.org/software/coreutils/").
+src(s_musl, "https://musl.libc.org/").
+src(s_glibc, "https://www.gnu.org/software/libc/").
+src(s_gcc, "https://gcc.gnu.org/").
+src(s_llvm, "https://llvm.org/").
+src(s_v8, "https://v8.dev/").
+src(s_node, "https://github.com/nodejs/node").
+src(s_libuv, "https://libuv.org/").
+src(s_blink, "https://www.chromium.org/blink/").
+src(s_rustc, "https://github.com/rust-lang/rust").
+src(s_tz, "https://www.iana.org/time-zones").
+src(s_musl_tz, "https://git.musl-libc.org/cgit/musl/tree/src/time/__tz.c").
+src(s_glibc_tz, "https://www.gnu.org/software/libc/manual/html_node/TZ-Variable.html").
+src(s_go_tz, "https://pkg.go.dev/time#LoadLocation").
+src(s_java_tz, "https://www.oracle.com/java/technologies/tzdata-versions.html").
+src(s_php_tz, "https://pecl.php.net/package/timezonedb").
+src(s_py_tz, "https://docs.python.org/3/library/zoneinfo.html").
+src(s_dotnet_tz, "https://learn.microsoft.com/en-us/dotnet/api/system.timezoneinfo").
+src(s_icu_tz, "https://unicode-org.github.io/icu/userguide/datetime/timezone/").
+
+-- THE PIECES: tech(Id, Kind, Label)
+tech(c, language, "C"). tech(cpp, language, "C++"). tech(python, language, "Python"). tech(java, language, "Java").
+tech(kotlin, language, "Kotlin"). tech(csharp, language, "C#"). tech(php, language, "PHP"). tech(bash, language, "Shell").
+tech(go, language, "Go"). tech(rust, language, "Rust"). tech(typescript, language, "TypeScript").
+tech(javascript, language, "JavaScript"). tech(html, language, "HTML"). tech(ocaml, language, "OCaml").
+tech(gcc, compiler, "GCC"). tech(clang, compiler, "Clang"). tech(llvm, library, "LLVM").
+tech(musl, library, "musl"). tech(glibc, library, "glibc"). tech(libc, interface, "libc").
+tech(syscalls, interface, "Linux system calls"). tech(linux, kernel, "Linux").
+tech(libstdcxx, library, "libstdc++").
+tech(cpython, interpreter, "CPython").
+tech(javac, compiler, "javac"). tech(hotspot, vm, "HotSpot JVM"). tech(jdk_classlib, library, "JDK class library").
+tech(jdk_native, library, "JDK native libs (libjava, libnio, libnet)").
+tech(kotlinc, compiler, "kotlinc"). tech(kotlin_stdlib, library, "kotlin-stdlib").
+tech(csc, compiler, "csc (C# compiler, Roslyn since 2015)"). tech(coreclr, vm, "CoreCLR"). tech(dotnet_bcl, library, ".NET BCL").
+tech(system_native, library, "System.Native shim").
+tech(php_src, interpreter, "php-src (Zend Engine + ext)").
+tech(bash_sh, interpreter, "GNU Bash"). tech(coreutils, library, "GNU coreutils").
+tech(gc, compiler, "Go toolchain (gc)"). tech(go_runtime, runtime, "Go runtime + std").
+tech(rustc, compiler, "rustc"). tech(rust_std, library, "Rust std").
+tech(tsc, compiler, "tsc"). tech(v8, engine, "V8"). tech(nodejs, runtime, "Node.js"). tech(libuv, library, "libuv").
+tech(blink, engine, "Blink").
+tech(jvm_bytecode, format, "JVM bytecode"). tech(cil, format, "CIL"). tech(native_code, format, "machine code").
+tech(cpu, machine, "CPU").
+tech(tzdata, data, "IANA tz database").
+
+-- WHO MAKES EACH LANGUAGE RUN
+implements(gcc, c, compiler). implements(clang, c, compiler). implements(musl, c, stdlib). implements(glibc, c, stdlib).
+implements(gcc, cpp, compiler). implements(clang, cpp, compiler). implements(libstdcxx, cpp, stdlib).
+implements(cpython, python, interpreter). implements(cpython, python, stdlib).
+implements(javac, java, compiler). implements(hotspot, java, vm). implements(jdk_classlib, java, stdlib).
+implements(kotlinc, kotlin, compiler). implements(kotlin_stdlib, kotlin, stdlib).
+implements(csc, csharp, compiler). implements(coreclr, csharp, vm). implements(dotnet_bcl, csharp, stdlib).
+implements(php_src, php, interpreter). implements(php_src, php, stdlib).
+implements(bash_sh, bash, interpreter). implements(coreutils, bash, stdlib).
+implements(gc, go, compiler). implements(go_runtime, go, runtime). implements(go_runtime, go, stdlib).
+implements(rustc, rust, compiler). implements(rust_std, rust, stdlib).
+implements(tsc, typescript, compiler).
+implements(v8, javascript, engine). implements(nodejs, javascript, runtime).
+implements(blink, html, engine).
+
+-- WHAT EACH IS WRITTEN IN, BY YEAR (the bootstraps are the rows that end)
+written_in(gcc, c, 1987, 2013, s_gcc48). written_in(gcc, cpp, 2013, 9999, s_gcc48).
+written_in(clang, cpp, 2007, 9999, s_llvm). written_in(llvm, cpp, 2003, 9999, s_llvm).
+written_in(musl, c, 2011, 9999, s_musl). written_in(glibc, c, 1987, 9999, s_glibc).
+written_in(linux, c, 1991, 9999, s_linux). written_in(linux, rust, 2022, 9999, s_linux_rust).
+written_in(libstdcxx, cpp, 1997, 9999, s_gcc).
+written_in(cpython, c, 1991, 9999, s_cpython). written_in(cpython, python, 1991, 9999, s_cpython).
+written_in(javac, c, 1994, 1995, s_javac_c). written_in(javac, java, 1995, 9999, s_javac_java).
+written_in(hotspot, cpp, 1999, 9999, s_jdk). written_in(jdk_classlib, java, 1996, 9999, s_jdk).
+written_in(jdk_native, c, 1996, 9999, s_jdk).
+written_in(kotlinc, java, 2011, 9999, s_kotlin_boot). written_in(kotlinc, kotlin, 2013, 9999, s_kotlin_repo).
+written_in(kotlin_stdlib, kotlin, 2011, 9999, s_kotlin_repo).
+written_in(csc, cpp, 2000, 2015, s_roslyn). written_in(csc, csharp, 2015, 9999, s_roslyn).
+written_in(coreclr, cpp, 2002, 9999, s_dotnet). written_in(dotnet_bcl, csharp, 2002, 9999, s_dotnet).
+written_in(system_native, c, 2016, 9999, s_dotnet_native).
+written_in(php_src, c, 1995, 9999, s_php).
+written_in(bash_sh, c, 1989, 9999, s_bash). written_in(coreutils, c, 2002, 9999, s_coreutils).
+written_in(gc, c, 2009, 2015, s_go15). written_in(gc, go, 2015, 9999, s_go15).
+written_in(go_runtime, c, 2009, 2015, s_go15). written_in(go_runtime, go, 2009, 9999, s_go15).
+written_in(rustc, ocaml, 2010, 2011, s_rust11). written_in(rustc, rust, 2011, 9999, s_rust11).
+written_in(rust_std, rust, 2011, 9999, s_rustc).
+written_in(tsc, typescript, 2012, 2026, s_ts). written_in(tsc, go, 2026, 9999, s_ts7).
+written_in(v8, cpp, 2008, 9999, s_v8). written_in(nodejs, cpp, 2009, 9999, s_node).
+written_in(nodejs, javascript, 2009, 9999, s_node). written_in(libuv, c, 2011, 9999, s_libuv).
+written_in(blink, cpp, 2013, 9999, s_blink).
+
+-- WHAT IT COMPILES TO, AND WHAT RUNS THAT
+compiles_to(gcc, native_code, s_gcc). compiles_to(clang, native_code, s_llvm). compiles_to(rustc, native_code, s_rustc).
+compiles_to(gc, native_code, s_go15). compiles_to(javac, jvm_bytecode, s_jdk).
+compiles_to(kotlinc, jvm_bytecode, s_kotlin_repo). compiles_to(kotlinc, javascript, s_kotlin_repo).
+compiles_to(kotlinc, native_code, s_kotlin_native).
+compiles_to(csc, cil, s_dotnet). compiles_to(tsc, javascript, s_ts).
+runs_on(jvm_bytecode, hotspot, s_jdk). runs_on(cil, coreclr, s_dotnet). runs_on(javascript, v8, s_v8).
+runs_on(native_code, cpu, s_gcc).
+
+-- WHAT IT CALLS INTO AT RUN TIME (on Linux, x86_64)
+links_with(rustc, llvm, 2010, 9999, s_rustc). links_with(kotlinc, llvm, 2017, 9999, s_kotlin_native).
+links_with(clang, llvm, 2007, 9999, s_llvm).
+links_with(libstdcxx, libc, 1997, 9999, s_gcc). links_with(cpython, libc, 1991, 9999, s_cpython).
+links_with(hotspot, libc, 1999, 9999, s_jdk). links_with(jdk_classlib, jdk_native, 1996, 9999, s_jdk).
+links_with(jdk_native, libc, 1996, 9999, s_jdk).
+links_with(kotlin_stdlib, jdk_classlib, 2011, 9999, s_kotlin_repo).
+links_with(coreclr, libc, 2015, 9999, s_dotnet). links_with(dotnet_bcl, system_native, 2016, 9999, s_dotnet_native).
+links_with(system_native, libc, 2016, 9999, s_dotnet_native).
+links_with(php_src, libc, 1995, 9999, s_php). links_with(bash_sh, libc, 1989, 9999, s_bash).
+links_with(coreutils, libc, 2002, 9999, s_coreutils). links_with(rust_std, libc, 2011, 9999, s_rustc).
+links_with(v8, libc, 2008, 9999, s_v8). links_with(nodejs, v8, 2009, 9999, s_node).
+links_with(nodejs, libuv, 2011, 9999, s_libuv). links_with(libuv, libc, 2011, 9999, s_libuv).
+links_with(blink, v8, 2013, 9999, s_blink).
+provides(musl, libc). provides(glibc, libc). provides(linux, syscalls).
+calls_into(musl, syscalls, s_musl). calls_into(glibc, syscalls, s_glibc).
+-- Go on Linux makes its own system calls; on macOS its runtime goes through libSystem since Go 1.11 (2018)
+calls_into(go_runtime, syscalls, s_go111).
+
+-- WHAT IT READS AT RUN TIME: every libc and runtime here says local time from the IANA tz database, read from the
+-- host's /usr/share/zoneinfo or shipped inside (the JDK's tzdb.dat, PHP's timezonedb, ICU's data in V8)
+reads_data(musl, tzdata, s_musl_tz). reads_data(glibc, tzdata, s_glibc_tz). reads_data(go_runtime, tzdata, s_go_tz).
+reads_data(jdk_classlib, tzdata, s_java_tz). reads_data(php_src, tzdata, s_php_tz). reads_data(cpython, tzdata, s_py_tz).
+reads_data(dotnet_bcl, tzdata, s_dotnet_tz). reads_data(v8, tzdata, s_icu_tz).
+
+-- WHAT THE SOURCES DO NOT SETTLE
+unsure(javac, c, "a pre-1.0 javac in C is told by posters on the OpenJDK list, no primary Sun record; 1994 is a guess").
+unsure(kotlinc, kotlin, "Java-only up to 0.6.786 (2013) per a Debian rebuild of the chain, not a JetBrains note").
+unsure(php_src, c, "early PHP/FI may have followed Perl scripts; php.net says C CGI binaries, one secondary source says Perl").
