@@ -125,6 +125,10 @@ learned(k_lang_ready_moves_with_a_language_not_with_depth, t_builtins_aim).
 result(t_less_code, m_non_rofl_loc, 186858, 181462).
 learned(k_dead_code_is_found_by_reach_from_entries, t_less_code).
 bar(m_non_rofl_loc, 181462, 20261212).
+-- #436 (54a48ba): 1 250 lines of seven scripts no entry reached, as forecast; main also moved by #435 (old solver)
+result(t_less_code_2, m_non_rofl_loc, 173024, 171774).
+learned(k_a_tool_whose_fixtures_are_gone_is_dead_before_it_is_unreached, t_less_code_2).
+bar(m_non_rofl_loc, 171774, 20261213).
 result(t_spill, m_spill_x, 4, 4).
 learned(f_the_memory_budget_did_not_count_swap, t_spill).
 -- #396 (6d766197): the OSS files 1 -> 5 and the written-off words 27 -> 0, as forecast
