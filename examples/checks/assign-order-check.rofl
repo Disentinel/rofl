@@ -29,6 +29,9 @@ ao_expect(lit("p", 72, "a.txt")).
 ao_expect(lit("p", 72, "d.txt")).
 -- a declared function called before the read writes it
 ao_expect(lit("p", 80, "r.txt")).
+-- a key is its text: the digit string is the index, `true` is the name
+ao_expect(lit("q", 97, "t.txt")).
+ao_expect(lit("p", 98, "k.txt")).
 
 ao_missing[audit](A) :- ao_expect(A), not ao_answer[audit](A).
 ao_extra[audit](A)   :- ao_answer[audit](A), not ao_expect(A).

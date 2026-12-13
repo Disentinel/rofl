@@ -482,7 +482,13 @@ may_be[flow](U, VK, V) :- lkeeps[flow](A, VK, V), assign_param[flow](A, F), assi
 -- `o.k = v` stands as a step of a list before the step that holds the read. A literal with a getter, setter or
 -- `__proto__` is not so held: a write may run code or not land.
 mx_key[code](N, Key)  :- object_of[code](N, _), prop_name[code](N, _, Key).
-mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, Key).
+mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, Key), int is type_of(Key).
+mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, Key), string is type_of(Key), not key_index[code](Key, _).
+mx_key[code](N, I)    :- computed_key[code](N, P), literal[value](P, S), key_index[code](S, I).
+mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, A), key_word(A, Key).
+mx_key[code](N, V)    :- computed_key[code](N, P), neg_key[code](P, V).
+-- `o[-1]` is the key -1, and `o[-0]` the key 0
+neg_key[code](P, V)   :- unary[value](P, "-", X), literal[value](X, U), int is type_of(U), V is 0 - U.
 mx_held[code](D, Obj) :- binder[code](D, _, Obj, _), obj_lit[code](Obj), not mx_loose[code](D, Obj).
 mx_held[code](D, Obj) :- binder[code](D, _, Obj, _), array[value](Obj), not mx_loose[code](D, Obj).
 mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), assign_binder[code](_, D).
@@ -508,14 +514,15 @@ mx_loop[flow](W, N)    :- mx_read[flow](N, D, Key), mx_write[flow](W, D, Key, _)
 -- an earlier write overwritten: a plain write of a key it names as written, a step before the read's
 mx_over[flow](D, Key, A, N, B, I, J) :- mx_read[flow](N, D, Key), mx_sure[flow](A, D, Key), nth[tree](B, I, A), strict[tree](B),
                                         seq_at[code](B, J, S), I < J, step_in[code](S, N).
--- a plain write at a key named as written, or `delete o.k`; after a write the member is set
-mx_sure[flow](A, D, Key) :- mx_write[flow](A, D, Key, _), assign[value](A, L, _), not computed_key[code](L, _).
+-- a plain write at a key named as written (`o.k`, `o['1']`), or its `delete`; after a write the member is set
+mx_sure[flow](A, D, Key) :- mx_write[flow](A, D, Key, _).
 mx_sure[flow](A, D, Key) :- un_op[code](A, "delete", L), object_of[code](L, O), binder_read[code](D, _, _, O), mx_held[code](D, _),
-                            prop_name[code](L, _, Key), bhome_any[flow](D, F), home_of[flow](A, F).
+                            mx_key[code](L, Key), bhome_any[flow](D, F), home_of[flow](A, F).
 mx_set[flow](N)          :- mx_over[flow](_, _, A, N, _, _, _), mx_write[flow](A, _, _, _).
 may_be[flow](N, lit, undefined) :- mx_over[flow](_, _, A, N, _, _, _), un_op[code](A, "delete", _).
 mem_misses[flow](V, N) :- mx_over[flow](D, Key, _, N, _, _, _), mx_held[code](D, Obj), obj_prop[code](Obj, P, V), key_name[code](P, Key).
-mem_misses[flow](V, N) :- mx_over[flow](D, Key, _, N, _, _, _), mx_held[code](D, Obj), array[value](Obj), nth[tree](Obj, Key, V), parent[tree](Obj, V).
+mem_misses[flow](V, N) :- mx_over[flow](D, Key, _, N, _, _, _), mx_held[code](D, Obj), array[value](Obj), nth[tree](Obj, Key, V), parent[tree](Obj, V),
+                          not spread_elems[value](Obj, _, _).
 mem_misses[flow](V, N) :- mx_over[flow](D, Key, A, N, B, I, J), mx_write[flow](W, D, Key, V), W != A, not inside[tree](A, W),
                           not mx_between[flow](W, B, I, J).
 mx_between[flow](W, B, I, J) :- mx_over[flow](D, Key, _, _, B, I, J), mx_write[flow](W, D, Key, _), step_in[code](S, W),
@@ -1846,7 +1853,7 @@ key_param[flow](N, KV)    :- key_by_param[code](N, _, KV).
 -- any other key the code computes is any key it may be (`kx(P)`), one value for the read and not one for each key
 key_param[flow](N, kx(P)) :- computed_key[code](N, P), not literal[value](P, _), not key_by_param[code](N, P, _).
 keylit[flow](KV, K)       :- key_by_param[code](_, _, KV), input_lit[flow](KV, K).
-kxlit[flow](P, K)         :- computed_key[code](_, P), not literal[value](P, _), lit_of[flow](P, K).
+kxlit[flow](P, K)         :- computed_key[code](_, P), not literal[value](P, _), lit_key[flow](P, K).
 kxkey[flow](kx(P), K)     :- kxlit[flow](P, K).
 keylit[flow](KT, K)       :- kxkey[flow](KT, K).
 sel_sum[flow](N, Key)     :- selects[flow](N, Key), not key_param[flow](N, _).
@@ -2058,12 +2065,19 @@ member_node_v[flow](N)      :- object_of[code](N, _).
 selects[flow](N, Key)       :- prop_name[code](N, _, Key).
 computed_key[code](N, P)    :- member_expr[value](N, _, P).
 computed_key[code](T, E)    :- pat_in[code](_, P, T), pat_computed[code](P, T, E).
--- a number that is not an integer, and a bigint, select the property their text names
-selects[flow](N, Key)       :- lit_of[flow](P, Key), computed_key[code](N, P), string is type_of(Key).
-selects[flow](N, Key)       :- lit_of[flow](P, Key), computed_key[code](N, P), int is type_of(Key).
-selects[flow](N, Key)       :- lit_of[flow](P, Key), computed_key[code](N, P), atom is type_of(Key).
-selects[flow](N, Key)       :- lit_of[flow](P, float(Key)), computed_key[code](N, P).
-selects[flow](N, Key)       :- lit_of[flow](P, bigint(Key)), computed_key[code](N, P).
+selects[flow](N, Key)       :- computed_key[code](N, P), lit_key[flow](P, Key).
+-- the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
+-- `null` their names, a number that is not an integer and a bigint the property their text names
+lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), int is type_of(Key).
+lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), string is type_of(Key), not key_index[code](Key, _).
+lit_key[flow](P, I)         :- lit_of[flow](P, S), computed_key[code](_, P), key_index[code](S, I).
+lit_key[flow](P, Key)       :- lit_of[flow](P, A), computed_key[code](_, P), key_word(A, Key).
+lit_key[flow](P, A)         :- lit_of[flow](P, A), computed_key[code](_, P), atom is type_of(A), not key_word(A, _).
+lit_key[flow](P, Key)       :- lit_of[flow](P, float(Key)), computed_key[code](_, P).
+lit_key[flow](P, V)         :- neg_key[code](P, V), computed_key[code](_, P).
+lit_key[flow](P, Key)       :- lit_of[flow](P, bigint(Key)), computed_key[code](_, P), not key_index[code](Key, _).
+lit_key[flow](P, I)         :- lit_of[flow](P, B), computed_key[code](_, P), big_index[code](B, I).
+big_index[code](B, I)       :- key_index[code](S, I), B = bigint(S).
 selects[flow](N, Key)       :- symbol_ref[code](P, Key), computed_key[code](N, P).
 
 -- WHAT AN OBJECT LACKS: an object literal with no spread and no computed key

@@ -86,3 +86,14 @@ function always () {
   const p = o || 'x.txt'
   return fs.readFileSync(p)
 }
+
+// a key is its text: `o['1']` is `o[1]`, `o.true` is `o[true]`
+function keys () {
+  const o = { 1: 'a.txt' }
+  o['1'] = 'k.txt'
+  o.true = 't.txt'
+  const p = o[1]
+  const q = o[true]
+  fs.readFileSync(q)
+  return fs.readFileSync(p)
+}
