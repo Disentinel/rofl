@@ -22,7 +22,7 @@ py_quiet("binascii"). py_quiet("quopri"). py_quiet("zlib"). py_quiet("pickle"). 
 py_quiet("email/utils"). py_quiet("email/header"). py_quiet("email/message"). py_quiet("email/parser").
 py_quiet("email/mime/text"). py_quiet("email/mime/multipart"). py_quiet("email/mime/base"). py_quiet("csv").
 py_quiet("plistlib"). py_quiet("tomllib"). py_quiet("xml/sax/saxutils"). py_quiet("xml/dom/minidom").
-py_quiet("urllib/parse"). py_quiet("http"). py_quiet("ipaddress"). py_quiet("mimetypes").
+py_quiet("urllib/parse"). py_quiet("http"). py_quiet("http/cookies"). py_quiet("ipaddress"). py_quiet("mimetypes").
 -- numbers
 py_quiet("math"). py_quiet("cmath"). py_quiet("decimal"). py_quiet("fractions"). py_quiet("numbers").
 py_quiet("statistics"). py_quiet("colorsys"). py_quiet("operator").
@@ -91,6 +91,8 @@ api_none(python, T, M) :- py_made(T, S, C), py_quiet_method(S, C, M), not py_sai
 py_builtin(N) :- py_member("builtins", N, K), K != value.
 api_none(python, N, "") :- py_builtin(N), not py_builtin_unsaid(N), not py_said(N, "").
 api_none(python, C, M)  :- py_class("builtins", C), py_quiet_method("builtins", C, M), not py_said(C, M).
+-- a builtin class's own __init__ called by name (`Exception.__init__(self, msg)`) sets the value up in memory
+api_none(python, C, "__init__") :- py_class("builtins", C), not py_said(C, "__init__").
 
 -- 4. A file open() and io.open() give: its methods by their names, as io's stubs declare them on the class open is
 -- declared to return (TextIOWrapper, BufferedReader, ...): read* reads the disk, write*, flush and truncate write it,

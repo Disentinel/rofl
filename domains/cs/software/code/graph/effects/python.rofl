@@ -770,4 +770,5 @@ api_effect(python, "warnings", "warn", stderr).  api_effect(python, "warnings", 
 api_none(python, "sys", "getrefcount").
 api_none(python, "object", "__setattr__").  api_none(python, "object", "__getattribute__").  api_none(python, "object", "__delattr__").
 api_none(python, "object", "__new__").  api_none(python, "object", "__init__").
-
+-- pathlib.Path(p) makes a path value, reading nothing (its methods say what they touch); glob.has_magic looks at the text
+api_none(python, "pathlib", "Path").  api_none(python, "glob", "has_magic").

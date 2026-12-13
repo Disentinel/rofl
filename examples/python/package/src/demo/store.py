@@ -58,3 +58,11 @@ def option(opts):
 class Copy(Disk):
     def again(self, p):
         return type(self)._build(p)
+
+
+def get(self):
+    return self
+
+
+def pick(**options):
+    return options.get("x")
