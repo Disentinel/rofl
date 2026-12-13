@@ -5356,6 +5356,41 @@ check_file("cpp_oracle", "examples/cpp/oracle/expected.rofl").
 check_file("cpp_oracle", "examples/cpp/oracle/facts.rofl").
 check_opt("cpp_oracle", one_engine, rust).
 check_opt("cpp_oracle", space, 8000000).
+-- GO'S STANDARD LIBRARY (@go over @graph): the 52 functions of examples/go/oracle with their effects said before the
+-- model was asked; Go 1.27's effects derived from GOROOT/src down to the system calls (go-effects.rofl)
+check_world("go_oracle").
+check_file("go_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("go_oracle", "domains/cs/software/code/graph/effects/go.rofl").
+check_file("go_oracle", "domains/cs/software/code/go/facts/go-surface.rofl").
+check_file("go_oracle", "domains/cs/software/code/go/go-effects.rofl").
+check_file("go_oracle", "domains/cs/software/code/go/oracle.rofl").
+check_file("go_oracle", "examples/go/oracle/expected.rofl").
+check_file("go_oracle", "examples/go/oracle/facts.rofl").
+check_opt("go_oracle", one_engine, rust).
 
 -- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
 -- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered
