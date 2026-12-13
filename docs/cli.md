@@ -996,6 +996,13 @@ the stubs do not declare (`time.clock`, gone in 3.8). Checked by `npm test` as `
 `examples/python/oracle/src` with their effects written beforehand (`expected.rofl`), `oracle.rofl` saying
 `oracle_score(Pass, Unknown, Wrong, N)` (18, 3, 0 of 21; the three unknown call a method of a value of no known type).
 
+**Where a value of Python goes**: `flows[py](X, Y)` of `@python` (`domains/cs/software/code/python/flow.rofl`), the value at X
+may be the value at Y unchanged: a name read, an assignment and a tuple unpacked, an argument into its parameter by position,
+keyword, `*args` and `**kwargs`, a result into its call, an attribute written and read through `self` or an instance, a name
+of another module. A place with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`; a walk from a
+value is the closure of `flows[py]` from its node. Checked by `npm test` as `python_flow` (`examples/python/flow`, its
+`expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 31, 0, 0 of 31).
+
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
 a crate's `src` and crate.rofl names its root, `crate_name("lib.rs", "mycrate")`; `effect_free[effect](F)` and
