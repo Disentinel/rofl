@@ -39,7 +39,8 @@ api_root[effect](E, R, Key) :- pat_local[code](D, Local, T, File), pattern_prop[
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
 api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
 
-ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _).
+-- a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
+ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _), not module_target[code](C, _).
 api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_root[effect](F, R, K).
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_root[effect](X, R, "").
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
