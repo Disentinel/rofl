@@ -745,6 +745,7 @@ of its own and a manifest, `library.rofl`:
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
 | `python` | `domains/cs/software/code/python/` | `graph`: what CPython 3.14's own modules and builtins do outside the program, read from typeshed's stubs (*Python's standard library*, below) |
 | `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
+| `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1000,6 +1001,28 @@ standard stream has the effect `rs_io` gives. A method call is typed from what m
 type, `?`, a local, a parameter's or a field's declared type), else said by its name only when no std owner of the name
 is loud and no library outside std made the value. `rs_unsaid[effect](Mod, Owner, Name)` is the work list. Checked by
 `npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 0 wrong of 21.
+
+**Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
+effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.
+What JDK 25's public classes declare and do is read from the JDK's own sources, not listed: `scanner/jdk.ts JDK` (a JDK
+25 build: Temurin's `lib/src.zip`) scans the packages java.* of java.base and java.net.http with ts_tree, a package at a
+time, and asks `scanner/jdk.rofl` for each public type (and one level of nested ones, `Base64.Encoder`), its members
+with their parameters, what each returns, what it extends, what its file imports, and the calls each member's body
+makes (not those that only build an exception's message); it writes `domains/cs/software/code/java/facts/jdk-surface.rofl`
+(`jdk_type`, `jdk_member`, `jdk_param`, `jdk_returns`, `jdk_base`, `jdk_import`, `jdk_star`, `jdk_call`, `jdk_arg`, `jdk_arg_call`).
+`jdk-effects.rofl` says from it: every public member of a type of a package that works on memory (`java.lang` but
+System, Runtime, Process, Thread, ...; `java.util`, `java.util.stream`, `java.time`, `java.math`, `java.text`, ...
+`jdk_quiet_pkg`) or of a quiet type elsewhere (`BufferedReader`, `URI`, `MessageDigest`, `HttpClient`, `jdk_quiet_type`)
+does nothing outside, unless its body reaches a member that does: a row of the table (`System.currentTimeMillis`), a
+seed (`Locale.getDefault`, `TimeZone.getDefault`, `Clock.systemDefaultZone`, `HttpClient.send`, `InetAddress.getByName`,
+`jdk_seed`), or a member of a quiet type that reaches one, through the overloads a call can mean (an argument whose class
+does not fit a parameter rules that overload out). So `s.toLowerCase()` and `String.format(f, x)` read the host's locale
+(`os_info`, said by count of arguments: `toLowerCase(Locale.ROOT)` is quiet), `new Date()` the clock and
+`LocalDateTime.now()` the clock and the host's zone, all from the JDK's own bodies. A value a member returns is of its
+type wherever the program takes it (`api_returns`, read by @graph: `Pattern.compile(p).matcher(s).find()` is find of
+"java/util/regex.Matcher"). `jdk_unsaid[effect](Pkg, Cls, Name)` is the work list, a static member of a loud type no row
+says. Checked by `npm test` as `java_oracle` (`examples/java/oracle`, `oracle.rofl`): 22 pass, 1 unknown, 0 wrong of 23
+(the unknown calls a method on a lambda's parameter of no declared type).
 
 ## JS code, through the Rust engine
 
