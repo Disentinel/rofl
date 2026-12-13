@@ -5196,6 +5196,24 @@ check_file("python_oracle", "domains/cs/software/code/python/oracle.rofl").
 check_file("python_oracle", "examples/python/oracle/expected.rofl").
 check_file("python_oracle", "examples/python/oracle/facts.rofl").
 check_opt("python_oracle", one_engine, rust).
+check_world("rust_oracle").
+check_file("rust_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/effects.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/strings.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/guards.rofl").
+check_file("rust_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("rust_oracle", "domains/cs/software/code/rust/std/oracle.rofl").
+check_file("rust_oracle", "examples/rust/oracle/expected.rofl").
+check_file("rust_oracle", "examples/rust/oracle/facts.rofl").
+check_opt("rust_oracle", one_engine, rust).
 
 -- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
 -- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered

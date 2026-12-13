@@ -10056,14 +10056,29 @@ impl Eval {
     fn unknown_answers_unnamed(&mut self, lit: &Lit, asked: &[Unknown], trail: &[Unknown]) -> bool {
         let uv = self.unk.unknown_value;
         let ground: Vec<Option<Term>> = lit.args.iter().map(|a| Some(*a).filter(|a| self.h.is_ground(*a))).collect();
-        let heads: Vec<&[Term]> = trail
+        let heads: Vec<Vec<Term>> = trail
             .iter()
             .filter_map(|u| match u {
                 Unknown::Tuple(r, _, args) if *r == lit.rel && args.len() == lit.args.len() => Some(&args[..]),
                 _ => None,
             })
             .filter(|args| args.iter().zip(&ground).all(|(a, g)| g.is_none_or(|g| *a == g || *a == uv)))
+            .map(<[Term]>::to_vec)
             .collect();
+        self.unknown_heads_unnamed(lit, &heads, !asked.is_empty())
+    }
+
+    /// Some answer of `lit` the walk left unknown, `unknown`, that no shrug row names.
+    pub fn unknown_answers_named(&mut self, lit: &Lit, unknown: &[Lit]) -> bool {
+        let uv = self.unk.unknown_value;
+        let heads: Vec<Vec<Term>> = unknown.iter().map(|u| u.args.iter().map(|a| if self.h.is_ground(*a) { *a } else { uv }).collect()).collect();
+        self.unknown_heads_unnamed(lit, &heads, !heads.is_empty())
+    }
+
+    /// Some head of `lit` left unknown (each its known values, `unknown_value` elsewhere) that no shrug row of it
+    /// names; with no head, whether an unknown was read and no shrug row of it stands.
+    fn unknown_heads_unnamed(&mut self, lit: &Lit, heads: &[Vec<Term>], asked: bool) -> bool {
+        let uv = self.unk.unknown_value;
         let rows: Vec<Vec<Term>> = self
             .shrugs_of(lit)
             .into_iter()
@@ -10073,7 +10088,7 @@ impl Eval {
             })
             .collect();
         if heads.is_empty() {
-            return !asked.is_empty() && rows.is_empty();
+            return asked && rows.is_empty();
         }
         let names = |row: &[Term], head: &[Term]| row.len() == head.len() && row.iter().zip(head).all(|(r, h)| *r == uv || r == h);
         heads.iter().any(|h| !rows.iter().any(|r| names(r, h)))
