@@ -138,6 +138,11 @@ runs(pr_396, t_oss_files).   result(t_oss_files, m_oss_files, 1, 5).
 result(t_lang_2, m_lang_ready, 1, 2).
 learned(k_a_language_surface_comes_from_its_typed_stubs, t_lang_2).
 runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
+-- #442 (5ee2e367): PyPI's top 100 joins npm's: effects derived by @python from each project's own wheel, OSV read
+-- (813 advisories, none on a latest version), books per project and version; 78 347 of 207 434 members closed, no walls,
+-- 100 projects in about 7.5 minutes under 8 GB; a second ecosystem costs a lockfile reader and the language's model, no rows
+result(t_pkg_kb_pypi, m_pkg_kb, 100, 200).
+learned(f_a_pypi_project_says_its_effects_from_its_own_wheel, t_pkg_kb_pypi).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
 
