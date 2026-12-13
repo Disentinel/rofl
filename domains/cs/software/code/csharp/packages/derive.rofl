@@ -1,0 +1,106 @@
+-- derive.rofl — WHAT A NUGET PACKAGE'S MEMBERS DO OUTSIDE THE PROGRAM, read by @csharp from the package's own source, as
+-- php/packages/derive.rofl does for Packagist. Run over one package (scanners/nuget_kb.py derive: the C# of the project
+-- that builds the package, at the commit its .nupkg names, scanned by ts_tree, `pkg_file(File)` each such file), beside
+-- @csharp. A member is a public method or constructor of a public type of the package (a namespace is @graph's unit,
+-- `A/B`), keyed as @graph keys C#'s rows: the type's name as a program writes it, (Type, Method), (Type, "") its
+-- construction (a program that writes `new FileStore(p)` or declares `FileStore s` meets these rows). A member has the
+-- effects of its function (effect_of[effect]); it is open where the function reaches an outside call no row says
+-- (pkg_open, the call's root and key), or a call the model cannot place at all (pkg_unplaced: by a name a function of the
+-- package bears; a method with no body, abstract or of an interface; a base type it cannot read, for a type with no
+-- constructor of its own). A member with no effect and none of those does nothing outside (pkg_none). The rows come out as
+--   pkg_effect(T, K, E)          the member K of type T has the effect E
+--   pkg_none(T, K)               the member K of type T does nothing outside
+--   pkg_open(T, K, R, P)         it calls P of R, which no row says
+--   pkg_unplaced_at(T, K, F, L)  it makes a call at F:L the model could not place
+--   pkg_via(T, K, Q)             it calls the function Q of the package, which is open
+--   pkg_type(S, T)               the public type T of namespace S, by which work.rofl knows a root as this package's
+-- What only C# has: visibility is said, never assumed public (a type with no `public` is internal, a member private), and
+-- a constructor is named as its type; the rest is php/packages/derive.rofl's shape.
+
+uses(csharp).
+edb(pkg_file).
+
+pkg_src(P) :- pkg_file(F), file[ast_ts](P, F, _).
+said(D, W) :- child[ast_ts](D, _, _, M), ts_k[ast_ts](M, csharp, modifier), ts_text[ast_ts](M, W).
+said_public(D) :- said(D, "public").
+pkg_cls(S, T, D) :- pkg_src(P), unit[code](P, S), mod_member[graph](S, T, D), symbol[graph](D, K, _), cs_type(K),
+                    file_of[code](D, P), said_public(D).
+cs_type(class). cs_type(struct). cs_type(record).
+pkg_type(S, T) :- pkg_cls(S, T, _).
+ctor(D, M) :- pkg_cls(_, T, D), method_of[graph](D, T, M), ts_k[ast_ts](M, csharp, constructor_declaration).
+pkg_fn(T, "", M) :- pkg_cls(_, T, D), ctor(D, M), said_public(M).
+pkg_fn(T, K, G) :- pkg_cls(_, T, D), method_of[graph](D, K, G), K != T, ts_k[ast_ts](G, csharp, method_declaration), said_public(G),
+                   child[ast_ts](G, body, _, _).
+-- every member a type exported has, its own or inherited, is looked up (graph.rofl looks up only what a read asks)
+cls_anc(D, D) :- pkg_cls(_, _, D).
+cls_anc(D, B) :- cls_anc(D, C), inherits[graph](C, B, _).
+asks_member[graph](D, Key) :- cls_anc(D, C), own_member[graph](C, Key, _).
+fn_sym(G) :- symbol[graph](G, method, _).
+fn_sym(G) :- symbol[graph](G, function, _).
+
+-- `new C(..)` of a type of the package runs its constructor, named as the type
+step(F, M) :- proven_call[effect](F, D), holder[graph](D), name_of[graph](D, N), method_of[graph](D, N, M),
+              ts_k[ast_ts](M, csharp, constructor_declaration).
+-- a type constructed with no constructor of its own runs the one of its base: nothing where every base is the
+-- package's or one a row says nothing of; else the base is where the model stops
+-- (a static class is never constructed)
+pkg_ctorless(T, D) :- pkg_cls(_, T, D), not has_ctor(D), not said(D, "static").
+has_ctor(D) :- ctor(D, _).
+anc(D, D) :- pkg_ctorless(_, D).
+anc(D, B) :- anc(D, C), inherits[graph](C, B, _).
+base_ok(E) :- extends[value](C, E), anc(_, C), denotes[graph](E, B), holder[graph](B).
+base_key(E, R) :- extends[value](C, E), anc(_, C), api_root[effect](E, R, "").
+base_ok(E) :- base_key(E, R), api_none(csharp, R, "").
+base_open(D, E) :- anc(D, C), extends[value](C, E), not base_ok(E).
+
+-- `this.M()` / `M()` where the type neither declares nor inherits M: one of the types below it does
+self_call(C, D, K) :- callee[value](C, F), member[value](F, O, K), mark[value](O, this), denotes[graph](O, inst(D)),
+                      not placed[graph](C).
+below(D, E) :- self_call(_, D, _), inherits[graph](E, D, _).
+below(D, E) :- below(D, X), inherits[graph](E, X, _).
+override(C, G) :- self_call(C, D, K), below(D, E), own_member[graph](E, K, G), fn_sym(G).
+dispatched(C) :- override(C, _).
+step(F, G) :- proven_call[effect](F, G).
+step(F, M) :- ctor_call[effect](F, M).
+step(F, G) :- caller[graph](F, C), override(C, G).
+-- a call by a name no function of the package bears (`each(x)` of a delegate a caller handed in, `s.Write(..)` of a
+-- stream a caller passed) is of a value the package did not make here: its outside effects, if any, are said where that
+-- value was made. A name some function of the package bears may be that function, and the call stays unplaced
+own_name(N) :- symbol[graph](_, function, N).
+own_name(N) :- symbol[graph](_, method, N).
+call_name(C, N) :- callee[value](C, X), member[value](X, _, N).
+call_name(C, N) :- callee[value](C, X), ref[value](X, N).
+foreign(C) :- open_site[effect](C), not api_at[effect](C, _, _), call_name(C, N), not own_name(N).
+-- `each(line)` of an `Action<string> each`: a delegate invoked (@graph's key "()") runs the code its maker gave it
+foreign(C) :- open_site[effect](C), api_at[effect](C, _, "()").
+-- `fmt.FormatWith(p, a)` where the package declares several extensions of that name and arity for the receiver's type:
+-- the call runs one of them, so it does what any of them does
+amb(C, G) :- ext_ok[graph](C, G), ext_n[graph](C, N), N > 1, not placed[graph](C).
+ambiguous(C) :- amb(C, _).
+step(F, G) :- caller[graph](F, C), amb(C, G).
+open_at(C) :- open_site[effect](C), not dispatched(C), not foreign(C), not ambiguous(C).
+open_call(F, R, K) :- caller[graph](F, C), open_at(C), api_at[effect](C, R, K).
+unplaced_call(F, C) :- caller[graph](F, C), open_at(C), not api_at[effect](C, _, _).
+open_fn(F) :- caller[graph](F, C), open_at(C).
+-- a call placed on a method with no body (abstract, of an interface) runs what the type of the value puts there, which
+-- the call alone does not say: it stays where the model stops, never none
+bodyless(C) :- call_to[graph](C, G, H), H != by_name, symbol[graph](G, method, _), not child[ast_ts](G, body, _, _).
+unplaced_call(F, C) :- caller[graph](F, C), bodyless(C).
+open_fn(F) :- caller[graph](F, C), bodyless(C).
+open_fn(F) :- step(F, G), open_fn(G).
+eff(F, E) :- effect_of[effect](F, E).
+eff(F, E) :- step(F, G), eff(G, E).
+
+pkg_effect(T, K, E) :- pkg_fn(T, K, F), eff(F, E).
+pkg_open(T, K, R, P) :- pkg_fn(T, K, F), open_call(F, R, P).
+pkg_unplaced(T, K, C) :- pkg_fn(T, K, F), unplaced_call(F, C).
+pkg_via(T, K, Q) :- pkg_fn(T, K, F), step(F, G), open_fn(G), qname[graph](G, Q).
+pkg_unplaced(T, "", E) :- pkg_ctorless(T, D), base_open(D, E).
+pkg_has(T, K) :- pkg_effect(T, K, _).
+pkg_has(T, K) :- pkg_open(T, K, _, _).
+pkg_has(T, K) :- pkg_fn(T, K, F), open_fn(F).
+pkg_has(T, "") :- pkg_ctorless(T, D), base_open(D, _).
+pkg_member(T, K) :- pkg_fn(T, K, _).
+pkg_member(T, "") :- pkg_ctorless(T, _).
+pkg_none(T, K) :- pkg_member(T, K), not pkg_has(T, K).
+pkg_unplaced_at(T, K, File, Line) :- pkg_unplaced(T, K, C), at[tree](C, File, Line).

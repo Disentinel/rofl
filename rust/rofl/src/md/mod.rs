@@ -701,6 +701,8 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
 /// `packages(crates, "Cargo.lock", ..)` reads the crates a Cargo.lock took from crates.io (crates.memchr.2.8.4).
 /// `packages(packagist, "composer.lock", ..)` reads Composer's lock, `packages` and `packages-dev`, a version without
 /// its `v` (packagist.symfony.console.7.4.0).
+/// `packages(nuget, "packages.lock.json", ..)` reads NuGet's lock, every package each target framework resolves, its id
+/// lowercased as NuGet compares ids (nuget.newtonsoft.json.13.0.4).
 fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>, String> {
     let [eco, lock, node] = p else { return Err(format!("{}: packages(Ecosystem, Lockfile, \"enox://HOST/IDENTITY\")", world.display())) };
     let lock = normal(&dir.join(lock));
@@ -709,7 +711,8 @@ fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>,
         "pypi" => pypi_lock(&read_file(&lock)?),
         "packagist" => composer_lock(&lock)?,
         "crates" => cargo_lock(&read_file(&lock)?),
-        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi, crates and packagist lockfiles are read", world.display())),
+        "nuget" => nuget_lock(&lock)?,
+        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi, crates, packagist and nuget lockfiles are read", world.display())),
     };
     let parts: Vec<&str> = node.strip_prefix("enox://").unwrap_or("").split('/').collect();
     let [host, identity] = parts[..] else { return Err(format!("{}: packages(.., .., {node:?}): the node is enox://HOST/IDENTITY", world.display())) };
@@ -752,6 +755,14 @@ fn composer_lock(lock: &Path) -> Result<Held, String> {
     let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
     Ok(["packages", "packages-dev"].iter().flat_map(|k| v[k].as_array().into_iter().flatten())
         .filter_map(|e| Some((e["name"].as_str()?.to_lowercase(), e["version"].as_str()?.trim_start_matches('v').to_string())))
+        .collect())
+}
+
+fn nuget_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    Ok(v["dependencies"].as_object().into_iter().flat_map(|fw| fw.values()).filter_map(|d| d.as_object()).flatten()
+        .filter(|(_, e)| e["type"].as_str() != Some("Project"))
+        .filter_map(|(n, e)| Some((n.to_lowercase(), e["resolved"].as_str()?.to_string())))
         .collect())
 }
 
@@ -831,5 +842,14 @@ mod pypi_lock_tests {
         let held: Vec<_> = super::composer_lock(&at).unwrap().into_iter().collect();
         let _ = std::fs::remove_file(&at);
         assert_eq!(held, vec![("psr/log".to_string(), "3.0.2".to_string()), ("symfony/console".to_string(), "7.4.0".to_string())]);
+    }
+
+    #[test]
+    fn reads_nuget_lock() {
+        let at = std::env::temp_dir().join(format!("packages-{}.lock.json", std::process::id()));
+        std::fs::write(&at, r#"{"version":1,"dependencies":{"net8.0":{"Newtonsoft.Json":{"type":"Direct","requested":"[13.0.4, )","resolved":"13.0.4"},"App.Core":{"type":"Project"}},"net10.0":{"Serilog":{"type":"Transitive","resolved":"4.4.2"}}}}"#).unwrap();
+        let held: Vec<_> = super::nuget_lock(&at).unwrap().into_iter().collect();
+        let _ = std::fs::remove_file(&at);
+        assert_eq!(held, vec![("newtonsoft.json".to_string(), "13.0.4".to_string()), ("serilog".to_string(), "4.4.2".to_string())]);
     }
 }
