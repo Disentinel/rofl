@@ -18,14 +18,15 @@
 --                          what X's does and Y's does not, Got the reverse (an effect, or none)
 --   solves_otherwise(Y, X) Y offers every function of X, and some of them it does otherwise: a comparison, not a swap
 --   releases(X, N)         X's repository tagged N releases in the window: how often X has to change
---   blast(X, Who, W, Rt, Rel, Repl)  a piece kept by one person (thin): W languages and Rt runtimes rest on it, Rel
+--   blast(X, Who, W, Rt, Rel, Repl)  a piece kept by one person (thin): W languages and Rt runtimes carry a copy of it, Rel
 --                          releases a year, Repl yes where something stands in for it (or provides what it provides)
 -- What the program lacks is said: a thin piece nobody is said to stand in for is gap(X, ..) until a rival is written.
 edb(rival).
 
 rival(zlib, zlib_ng, "https://github.com/zlib-ng/zlib-ng#readme: built with ZLIB_COMPAT it is zlib's API").
 scan_define(zlib_ng_repo, "ZLIB_COMPAT").
-rival(readline, editline, "https://github.com/troglobit/editline#readme: a small replacement for GNU readline").
+rival(readline, editline, "https://github.com/troglobit/editline#readme: a small replacement for GNU readline (Minix's)").
+rival(readline, libedit, "https://docs.python.org/3/library/readline.html, https://www.php.net/manual/en/readline.requirements.php: CPython and PHP build with it").
 
 -- WHAT IT WANTS: the offers of both sides of each rival, and the releases of every thin piece
 want_scan(api, R, U) :- rival(X, _, _), maintained_in(X, R), repo_src(R, U).
