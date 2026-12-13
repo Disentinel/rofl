@@ -1,0 +1,9 @@
+-- examples/checks/rest-check.rofl — A REST PARAMETER IS AN INPUT over examples/rest/src/rest.js.
+-- `...args` holds what each call hands it, as a parameter does: a side effect inside the body gets every
+-- caller's value (save: one.json, two.json), a return of an element gives the call its argument (picked:
+-- a.json), and a function handed in a rest array is still run (each: gone.json). Red if one is missing or
+-- one more appears.
+rs_se(L, V) :- side_effect_value(S, _, V), at[tree](S, "src/rest.js", L).
+rs_want(2, "one.json"). rs_want(2, "two.json"). rs_want(7, "a.json"). rs_want(9, "gone.json").
+rs_missing(L, V) :- rs_want(L, V), not rs_se(L, V).
+rs_extra(L, V)   :- rs_se(L, V), not rs_want(L, V).

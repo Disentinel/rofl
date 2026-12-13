@@ -3788,6 +3788,35 @@ check_file("js_instances", "examples/vscode/side-effects.rofl").
 check_file("js_instances", "examples/checks/instances-check.rofl").
 check_opt("js_instances", one_engine, rust).
 
+check_world("js_rest").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_rest", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_rest", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_rest", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_rest", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_rest", "examples/vscode/side-effects.rofl").
+check_file("js_rest", "examples/checks/rest-facts.rofl").
+check_file("js_rest", "examples/checks/rest-check.rofl").
+check_opt("js_rest", one_engine, rust).
+
 check_world("js_default_export").
 check_file("js_default_export", "domains/cs/software/code/js/facts/js-callgraph.rofl").
 check_file("js_default_export", "domains/cs/software/code/js/facts/js-modules.rofl").
