@@ -151,6 +151,7 @@ bet(t_lang_4, "the fourth language of the stdlib: @java, the public classes of J
 runs(pr_434, t_lang_4).
 -- the second ecosystem of m_pkg_kb: PyPI's 100 most downloaded projects, the npm design (owner, 2026-12-12) over @python
 bet(t_pkg_kb_pypi, "PyPI top 100: effects derived by @python from each project's own wheel + OSV, books per project and version in Disentinel/rofl-packages, packages(pypi, LOCK, NODE)").  aims_at(t_pkg_kb_pypi, stdlib).  forecast(t_pkg_kb_pypi, m_pkg_kb, up).
+runs(pr_442, t_pkg_kb_pypi).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
