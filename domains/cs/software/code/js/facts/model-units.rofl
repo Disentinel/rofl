@@ -1515,6 +1515,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", sx_cb_call).
 unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", sx_cb_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", sx_cb).
 unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", array_elem).
+unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", input_lit).
+unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", input_node).
 unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", param_assigned).
 unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", call_returns).
 unit_concludes("domains/cs/software/code/js/rules/js-surface.rofl", param_read).
