@@ -174,6 +174,44 @@ impl Ckpt {
     }
 }
 
+/// `rofl checkpoint drop F`: the state written at F taken out, the manifest, the dictionary, every worker's part and
+/// what a write left half done beside them; the bytes freed. A file at F that is no state is refused, kept.
+pub fn take_out(path: &str) -> Result<u64, String> {
+    if let Ok(b) = std::fs::read(path) {
+        if b.get(..8).map(|m| u64::from_le_bytes(m.try_into().unwrap())) != Some(MAGIC) {
+            return Err(format!("{path} is not a state a run wrote; nothing taken out"));
+        }
+    }
+    let p = std::path::Path::new(path);
+    let dir = match p.parent() {
+        Some(d) if !d.as_os_str().is_empty() => d,
+        _ => std::path::Path::new("."),
+    };
+    let name = p.file_name().and_then(|n| n.to_str()).ok_or_else(|| format!("{path}: no file name"))?;
+    let ours = |f: &str| {
+        let Some(rest) = f.strip_prefix(name) else { return false };
+        let rest = rest.strip_suffix(".tmp").unwrap_or(rest);
+        rest.is_empty() || rest == ".dict" || rest.strip_prefix(".w").is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
+    };
+    let mut freed = 0;
+    let mut found = false;
+    for e in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?.flatten() {
+        let f = e.file_name();
+        let Some(f) = f.to_str() else { continue };
+        if !ours(f) {
+            continue;
+        }
+        found = true;
+        let len = e.metadata().map(|m| m.len()).unwrap_or(0);
+        std::fs::remove_file(e.path()).map_err(|err| format!("{}: {err}", e.path().display()))?;
+        freed += len;
+    }
+    if !found {
+        return Err(format!("no state at {path}"));
+    }
+    Ok(freed)
+}
+
 /// The layer the state at `path` was written at and each worker's part, where it was written by a run of these
 /// facts and rules on as many workers; `Ok(None)` where there is none.
 pub fn read(path: &str, prog: &Program, of: u64, workers: usize) -> Result<Option<(u64, Vec<Part>)>, String> {
