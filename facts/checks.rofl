@@ -3881,6 +3881,42 @@ check_file("js_es_effects", "examples/checks/js-es-effects-facts.rofl").
 check_file("js_es_effects", "examples/checks/js-es-effects-check.rofl").
 check_opt("js_es_effects", one_engine, rust).
 
+-- taint (models/process/analysis/matrix.rofl, cell taint x typescript): an outside input that reaches a sink, by the
+-- effects and the value layer (domains/cs/software/code/js/rules/js-taint.rofl), over examples/checks/taint/src: every
+-- tainted_* case has a path, no clean_* case has one (taint_missing and taint_extra are empty)
+check_world("js_taint").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_taint", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_taint", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_taint", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_taint", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_taint", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_taint", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_taint", "examples/checks/js-taint-facts.rofl").
+check_file("js_taint", "examples/checks/js-taint-check.rofl").
+check_opt("js_taint", one_engine, rust).
+
 -- w_concat_value: a string built from parts (rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- w_concat_value: a string built from parts (domains/cs/software/code/js/rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- the cap and the widening; every text, form and cut literal named in the check

@@ -56,12 +56,12 @@ evidence(guards, csharp, "csharp_oracle"). evidence(guards, php, "php_oracle"). 
 evidence(guards, cpp, "cpp_oracle"). evidence(guards, java, "java_oracle").
 evidence(value_flow, typescript, "rules_js-dataflow"). evidence(value_flow, rust, "rust_oracle"). evidence(value_flow, python, "python_flow").
 evidence(summaries, typescript, "rules_js-dataflow"). evidence(summaries, python, "python_summaries").
+evidence(taint, typescript, "js_taint").
 evidence(control_flow, typescript, "rules_js-controlflow"). evidence(control_flow, rust, "rust_oracle").
 
 -- WHAT STANDS WITHOUT A WORLD OF ITS OWN: partial
 partly(value_flow, L, "@graph's assign and passes: a value through a name, no parameter or field") :- graph_world(L, _), L != typescript.
 partly(guards, L, "@graph's hand table says some rows by argument count (api_argc)") :- graph_world(L, _), not evidence(guards, L, _), not evidence(stdlib, L, _).
-partly(taint, typescript, "@js's flows[code] says which file's values reach which, not from an input to a sink").
 partly(errors, rust, "guards.rofl: always_throws (panic!), completes_abruptly").
 partly(errors, typescript, "js-controlflow.rofl: completes_abruptly, a catch handler as a guarded arm").
 partly(errors, cpp, "cpp-effects.rofl cuts the calls that only report a failure (__throw_*, terminate)").
