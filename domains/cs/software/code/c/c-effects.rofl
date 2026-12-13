@@ -1,0 +1,153 @@
+-- c-effects.rofl — WHAT C'S STANDARD LIBRARY DOES OUTSIDE THE PROGRAM, read from musl's own sources (facts/musl-surface.rofl,
+-- written by scanner/musl.ts) instead of typed function by function. musl is written in C down to the system call: a body
+-- names the call it makes (`__syscall(SYS_openat, ..)`, `socketcall(connect, ..)`), a standard stream it writes to
+-- (`vfprintf(stdout, ..)`) or the environment it reads (`__environ`). So the effects are said at a few places and derived
+-- everywhere else:
+--   c_sys_effect(S, E)   the system call S reaches the disk, the network, the process or the host. A call on a descriptor
+--                        already open (read, write, close, lseek, fstat, ioctl) has none: opening the file, the socket or
+--                        the pipe was the effect, said where it happened, as @go and @java say it. Opening by name is
+--                        disk_open: which way is the mode's, said by @graph's table where it speaks, else disk_read
+--   c_stream(N, E)       a body that names stdout, stderr or stdin writes or reads it; one that reads `__environ` reads the
+--                        environment, one that assigns it writes it
+--   c_seed(N, E)         one act a body does on the way (a name looked up, a process started): its body is not followed;
+--                        nor is that of a call that reports a failure (c_failing: an assertion, a crash, a cancellation)
+--   the call graph       a function has the effects of the functions it calls and of those it hands on to be called
+--                        (`pthread_once(&once, init)`, `__clone(child, ..)`): a function of its own file first (a static
+--                        one, or the weak stand-in it keeps for a part only some programs link), then one a header it
+--                        includes defines, else the function of that name any file defines
+-- What a program's call meets: a name @graph's C table types by hand (graph/effects/c.rofl) keeps its rows, which say
+-- the act (`getaddrinfo` resolves a name, `mmap` maps what was opened); a function of include/ the table does not type is api_none where it reaches nothing and
+-- api_argc by its number of arguments where it does. `c_unsaid[effect](N)` is the work list: a function of include/ no row
+-- says and whose body musl's C does not show (assembly).
+
+-- THE SYSTEM CALLS (x86_64) that reach outside, by what they reach
+edb(c_sys_effect).
+c_sys_effect("SYS_open", disk_open). c_sys_effect("SYS_openat", disk_open). c_sys_effect("SYS_openat2", disk_open).
+c_sys_effect("SYS_creat", disk_write). c_sys_effect("SYS_readlink", disk_meta). c_sys_effect("SYS_readlinkat", disk_meta).
+c_sys_effect("SYS_mkdir", disk_write). c_sys_effect("SYS_mkdirat", disk_write). c_sys_effect("SYS_rename", disk_write).
+c_sys_effect("SYS_renameat", disk_write). c_sys_effect("SYS_renameat2", disk_write). c_sys_effect("SYS_link", disk_write).
+c_sys_effect("SYS_linkat", disk_write). c_sys_effect("SYS_symlink", disk_write). c_sys_effect("SYS_symlinkat", disk_write).
+c_sys_effect("SYS_chmod", disk_write). c_sys_effect("SYS_fchmodat", disk_write). c_sys_effect("SYS_fchmodat2", disk_write).
+c_sys_effect("SYS_chown", disk_write). c_sys_effect("SYS_lchown", disk_write). c_sys_effect("SYS_fchownat", disk_write).
+c_sys_effect("SYS_utimensat", disk_write). c_sys_effect("SYS_futimesat", disk_write). c_sys_effect("SYS_utimes", disk_write).
+c_sys_effect("SYS_utime", disk_write). c_sys_effect("SYS_truncate", disk_write). c_sys_effect("SYS_mknod", disk_write).
+c_sys_effect("SYS_mknodat", disk_write). c_sys_effect("SYS_setxattr", disk_write). c_sys_effect("SYS_lsetxattr", disk_write).
+c_sys_effect("SYS_removexattr", disk_write). c_sys_effect("SYS_lremovexattr", disk_write).
+c_sys_effect("SYS_unlink", disk_delete). c_sys_effect("SYS_unlinkat", disk_delete). c_sys_effect("SYS_rmdir", disk_delete).
+c_sys_effect("SYS_stat", disk_meta). c_sys_effect("SYS_lstat", disk_meta). c_sys_effect("SYS_newfstatat", disk_meta).
+c_sys_effect("SYS_statx", disk_meta). c_sys_effect("SYS_access", disk_meta). c_sys_effect("SYS_faccessat", disk_meta).
+c_sys_effect("SYS_faccessat2", disk_meta). c_sys_effect("SYS_statfs", disk_meta). c_sys_effect("SYS_getcwd", disk_meta).
+c_sys_effect("SYS_getxattr", disk_meta). c_sys_effect("SYS_lgetxattr", disk_meta). c_sys_effect("SYS_listxattr", disk_meta).
+c_sys_effect("SYS_llistxattr", disk_meta).
+c_sys_effect("SYS_connect", net_connect). c_sys_effect("SYS_bind", net_listen). c_sys_effect("SYS_listen", net_listen).
+c_sys_effect("SYS_accept", net_listen). c_sys_effect("SYS_accept4", net_listen).
+c_sys_effect("SYS_execve", proc_spawn). c_sys_effect("SYS_execveat", proc_spawn). c_sys_effect("SYS_fork", proc_spawn).
+c_sys_effect("SYS_vfork", proc_spawn). c_sys_effect("SYS_clone", proc_spawn). c_sys_effect("SYS_clone3", proc_spawn).
+c_sys_effect("SYS_kill", proc_signal). c_sys_effect("SYS_tgkill", proc_signal). c_sys_effect("SYS_tkill", proc_signal).
+c_sys_effect("SYS_rt_sigaction", proc_signal). c_sys_effect("SYS_pidfd_send_signal", proc_signal).
+c_sys_effect("SYS_exit", proc_exit). c_sys_effect("SYS_exit_group", proc_exit).
+c_sys_effect("SYS_getpid", os_info). c_sys_effect("SYS_getppid", os_info). c_sys_effect("SYS_getuid", os_info).
+c_sys_effect("SYS_geteuid", os_info). c_sys_effect("SYS_getgid", os_info). c_sys_effect("SYS_getegid", os_info).
+c_sys_effect("SYS_getgroups", os_info). c_sys_effect("SYS_uname", os_info). c_sys_effect("SYS_sysinfo", os_info).
+c_sys_effect("SYS_getrusage", os_info). c_sys_effect("SYS_getpgid", os_info). c_sys_effect("SYS_getpriority", os_info).
+c_sys_effect("SYS_gettid", os_info). c_sys_effect("SYS_getpgrp", os_info). c_sys_effect("SYS_getsid", os_info).
+c_sys_effect("SYS_sched_getaffinity", os_info). c_sys_effect("SYS_getresuid", os_info). c_sys_effect("SYS_getresgid", os_info).
+c_sys_effect("SYS_chdir", proc_state). c_sys_effect("SYS_fchdir", proc_state). c_sys_effect("SYS_umask", proc_state).
+c_sys_effect("SYS_setpgid", proc_state). c_sys_effect("SYS_setsid", proc_state). c_sys_effect("SYS_setpriority", proc_state).
+c_sys_effect("SYS_chroot", proc_state). c_sys_effect("SYS_unshare", proc_state). c_sys_effect("SYS_setuid", proc_state).
+c_sys_effect("SYS_setgid", proc_state). c_sys_effect("SYS_setgroups", proc_state). c_sys_effect("SYS_setreuid", proc_state).
+c_sys_effect("SYS_setregid", proc_state). c_sys_effect("SYS_setresuid", proc_state). c_sys_effect("SYS_setresgid", proc_state).
+c_sys_effect("SYS_setfsuid", proc_state). c_sys_effect("SYS_setfsgid", proc_state). c_sys_effect("SYS_sethostname", proc_state).
+c_sys_effect("SYS_setdomainname", proc_state). c_sys_effect("SYS_mount", proc_state). c_sys_effect("SYS_umount2", proc_state).
+c_sys_effect("SYS_pivot_root", proc_state). c_sys_effect("SYS_setrlimit", proc_state). c_sys_effect("SYS_settimeofday", proc_state). c_sys_effect("SYS_clock_settime", proc_state).
+c_sys_effect("SYS_sync", disk_write). c_sys_effect("SYS_syncfs", disk_write).
+c_sys_effect("SYS_nanosleep", sleep). c_sys_effect("SYS_pause", sleep). c_sys_effect("SYS_clock_nanosleep", sleep).
+c_sys_effect("SYS_clock_gettime", clock). c_sys_effect("SYS_gettimeofday", clock). c_sys_effect("SYS_time", clock).
+c_sys_effect("SYS_times", clock). c_sys_effect("SYS_getrandom", random).
+
+-- THE STREAMS AND THE ENVIRONMENT a body names
+edb(c_stream).
+c_stream("stdout", stdout). c_stream("stderr", stderr). c_stream("stdin", stdin). c_stream("__environ", env_read).
+edb(c_sets_effect). c_sets_effect("__environ", env_write).
+
+-- THE ACTS a body does on the way to one: a name looked up is one act, the lookup, whatever files it reads and sockets
+-- it opens (/etc/hosts, /etc/resolv.conf, the servers asked, the clock of their timeouts); starting a process is one act,
+-- whatever the child posix_spawn runs does before its exec. The body of a seed is not followed
+edb(c_seed).
+c_seed("__lookup_name", dns). c_seed("__lookup_serv", dns). c_seed("__res_msend_rc", dns). c_seed("posix_spawn", proc_spawn).
+-- A FAILURE REPORTED: a call that reports a failure and ends the thread or the process (an assertion that fails, a crash
+-- on a broken heap, a thread cancelled at a cancellation point) is not what the function does; no edge goes through it
+edb(c_failing). c_failing("__assert_fail"). c_failing("a_crash"). c_failing("__cancel"). c_failing("__stack_chk_fail").
+-- a call on a descriptor already open, made through a function that also takes a path (fstat is fstatat of ""): the
+-- opening was the act
+edb(c_quiet). c_quiet("fstat"). c_quiet("__fstat").
+-- a wait for another thread of the program (a lock, a condition, a join; exit waiting for the thread already exiting):
+-- the clock it reads is for the deadline the program gave, and what it sleeps on is the program's own
+c_quiet("__timedwait"). c_quiet("__timedwait_cp"). c_quiet("__sys_pause").
+-- the signals musl sends the program's own threads to have each make one call (setuid's, setrlimit's): the call handed
+-- on is followed, the signalling is the program's own
+c_quiet("__synccall").
+c_seeded(N) :- c_seed(N, _).
+c_seeded(N) :- c_failing(N).
+c_seeded(N) :- c_quiet(N).
+-- the names @graph's table reads the mode of: its rows stay the program's alone
+c_mode_name(N) :- api_mode(c, N, "", _, _, _).
+
+-- THE CALL GRAPH, as the linker joins it: a static function of the caller's own .c file, else a function of that name
+-- another file defines (a header's static inline is every file's)
+c_hdr(F) :- c_def(F, _, _, _, _, _), LF is str_len(F), LF > 2, S is LF - 2, X is str_sub(F, S, 2), X = ".h".
+-- a function the caller's own .c file defines comes first, static or not: musl's weak aliases are the stand-ins a file
+-- keeps for a part only some programs link (`weak_alias(dummy, __aio_close)` in close.c; the real one comes with aio)
+c_local(F, N, L) :- c_def(F, L, N, _, _, _), not c_hdr(F).
+c_has_local(F, N) :- c_local(F, N, _).
+c_global(N, F, L) :- c_def(F, L, N, global, _, _).
+c_global(N, F, L) :- c_def(F, L, N, static, _, _), c_hdr(F).
+c_calls(F, L, N) :- c_call(F, L, N).
+c_calls(F, L, N) :- c_fnarg(F, L, N).
+-- a header the file includes, and those it includes in turn: a function or macro it defines comes before one of the same
+-- name elsewhere (mallocng's glue.h says `assert` is a crash, not include/assert.h's message)
+c_sees(F, H) :- c_include(F, H).
+c_sees(F, H2) :- c_sees(F, H), c_include(H, H2).
+c_called(F, N) :- c_calls(F, _, N).
+c_seen(F, N, H, L) :- c_called(F, N), c_def(H, L, N, _, _, _), c_sees(F, H).
+c_has_seen(F, N) :- c_seen(F, N, _, _).
+c_edge(F, L, F, L2) :- c_calls(F, L, N), c_local(F, N, L2), not c_seeded(N).
+-- of several, the one said last: a header's own shadows one of a header it includes (glue.h includes <assert.h>, then
+-- `#undef assert` and says its own)
+c_shadowed(F, N, H2) :- c_seen(F, N, H, _), c_seen(F, N, H2, _), H != H2, c_sees(H, H2).
+c_seen_by(F, N, H, L) :- c_seen(F, N, H, L), not c_shadowed(F, N, H).
+c_edge(F, L, H, L2) :- c_calls(F, L, N), not c_has_local(F, N), c_seen_by(F, N, H, L2), not c_seeded(N).
+c_edge(F, L, F2, L2) :- c_calls(F, L, N), not c_has_local(F, N), not c_has_seen(F, N), c_global(N, F2, L2), not c_seeded(N).
+c_eff(F, L, E) :- c_names(F, L, S), c_sys_effect(S, E).
+c_eff(F, L, E) :- c_names(F, L, S), c_stream(S, E).
+c_eff(F, L, E) :- c_sets(F, L, S), c_sets_effect(S, E).
+c_eff(F, L, E) :- c_calls(F, L, N), c_seed(N, E).
+c_eff(F, L, E) :- c_edge(F, L, F2, L2), c_eff(F2, L2, E).
+
+-- WHAT A PROGRAM NAMES: a function include/ declares, or a function-like macro it defines (`assert`), by its name; the
+-- bodies of that name and the counts of arguments it takes
+c_pub(N, Lo, Hi) :- c_decl(N, Lo, Hi).
+c_pub(N, Lo, Hi) :- c_def(F, _, N, _, Lo, Hi), c_in_include(F).
+c_in_include(F) :- c_def(F, _, _, _, _, _), LF is str_len(F), LF > 8, H is str_sub(F, 0, 8), H = "include/".
+c_pub_name(N) :- c_pub(N, _, _), LN is str_len(N), LN > 2, H is str_sub(N, 0, 2), H != "__".
+c_body(N, F, L) :- c_pub_name(N), c_global(N, F, L).
+c_body(N, F, L) :- c_pub_name(N), c_def(F, L, N, _, _, _), c_in_include(F).
+c_row_eff(N, E) :- c_body(N, F, L), c_eff(F, L, E).
+-- one act: a function that writes the environment reads it to find the name, which is part of the write
+c_row_said(N, E) :- c_row_eff(N, E), E != disk_open, E != env_read.
+c_row_said(N, env_read) :- c_row_eff(N, env_read), not c_row_eff(N, env_write).
+c_row_said(N, disk_read) :- c_row_eff(N, disk_open).
+
+-- THE ROWS: a name the table types keeps its rows alone; any other is said by its number of arguments where it reaches an
+-- effect, and does nothing outside where it reaches none
+c_typed(N) :- api_effect(c, N, "", _).
+c_typed(N) :- c_mode_name(N).
+edb(c_count). c_count(0). c_count(1). c_count(2). c_count(3). c_count(4). c_count(5). c_count(6). c_count(7). c_count(8). c_count(9).
+c_takes(N, A) :- c_pub(N, Lo, Hi), c_pub_name(N), c_count(A), A >= Lo, A <= Hi.
+api_argc(c, N, "", A, E) :- c_row_said(N, E), not c_typed(N), c_takes(N, A).
+c_loud(N) :- c_row_said(N, _).
+api_none(c, N, "") :- c_pub_name(N), not c_loud(N), not c_typed(N), c_has_body(N).
+c_has_body(N) :- c_body(N, _, _).
+
+-- THE WORK LIST: a function a program can call that no row says and whose body is not C here (assembly)
+c_unsaid[effect](N) :- c_pub_name(N), not c_typed(N), not c_has_body(N).

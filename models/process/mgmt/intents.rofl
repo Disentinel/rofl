@@ -181,6 +181,10 @@ bet(t_lang_6, "the sixth language of the stdlib: @php, PHP 8.6's functions and c
 runs(pr_441, t_lang_6).
 bet(t_lang_8, "the eighth language of the stdlib: @go, Go 1.27's standard library read from GOROOT/src by ROFL rules, effects derived through its call graph from the system calls and the runtime's entry points, an oracle of 52 functions").  aims_at(t_lang_8, stdlib).  forecast(t_lang_8, m_lang_ready, up).
 runs(pr_445, t_lang_8).
+-- #445 (35803243): @go is the eighth language: GOROOT/src of Go 1.27.5, effects derived through 38k call edges from
+-- 92 system calls and the runtime's entry points, oracle 51/0/1 of 52 (the miss: a time's Location is not followed)
+result(t_lang_8, m_lang_ready, 7, 8).
+learned(k_a_runtime_in_its_own_language_is_read_down_to_its_syscalls, t_lang_8).
 -- the tenth: Kotlin, #15 of the Stack Overflow Developer Survey 2025 (10.8%; past HTML/CSS, SQL, Bash/Shell and PowerShell, which are no general languages with a library of their own, it is the first not yet in), kotlin-stdlib 2.5.0 over the JDK
 bet(t_lang_10, "the tenth language of the stdlib: @kotlin, kotlin-stdlib 2.5 read from its own sources by @graph and ROFL rules over the JDK of @java, effects derived through its call graph, an oracle of 46 functions").  aims_at(t_lang_10, stdlib).  forecast(t_lang_10, m_lang_ready, up).
 runs(pr_450, t_lang_10).
@@ -195,6 +199,8 @@ runs(pr_444, t_lang_7).
 -- call graph down to the C library (cout over stdout, random_device through a function pointer field), oracle 45/1/4 of 50
 result(t_lang_7, m_lang_ready, 6, 7).
 learned(k_an_effect_can_travel_through_a_stored_function_pointer, t_lang_7).
+bet(t_lang_9, "the ninth language of the stdlib: @c, musl 1.2.6 read from its own sources by ROFL rules, effects derived through its call graph down to the system calls, an oracle of 61 functions").  aims_at(t_lang_9, stdlib).  forecast(t_lang_9, m_lang_ready, up).
+runs(pr_448, t_lang_9).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -220,6 +226,7 @@ observed(m_lang_ready, 5, 20261213, "@js, @python, @rust_std, @java and @csharp 
 observed(m_lang_ready, 6, 20261213, "@js, @python, @rust_std, @java, @csharp (#438) and @php (Octoverse 2025 #6; PHP 8.6.0, no LTS line: the current release; 1 485 functions, 1 762 methods of 307 classes from its stubs over 14 736 C functions; oracle php_oracle 32 pass, 0 unknown, 2 wrong of 34)").
 observed(m_lang_ready, 7, 20261213, "@js, @python, @rust_std, @java, @csharp (#438), @php (#441) and @cpp (Octoverse 2025 #8; GCC 16.2.0, no LTS line: the current release; libstdc++ 534 files, 160k surface rows from its sources; oracle cpp_oracle 45 pass, 1 unknown, 4 wrong of 50)").
 observed(m_lang_ready, 8, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp (#444) and @go (Octoverse 2025 #10, Shell and HCL passed; Go 1.27.5, no LTS line: the newest of the two supported; 367 packages, 18 163 functions and methods, 141 831 surface rows from GOROOT/src; oracle go_oracle 51 pass, 0 unknown, 1 wrong of 52)").
+observed(m_lang_ready, 9, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp, @go (#445) and @c (C in Octoverse 2024's ten, the next general language after 2025's; musl 1.2.6, no LTS line: the current release; 1 589 files, 14 675 surface rows from its sources down to the system calls; oracle c_oracle 58 pass, 0 unknown, 3 wrong of 61)").
 observed(m_lang_ready, 10, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp, @go (#445), @c (#448) and @kotlin (Stack Overflow Developer Survey 2025 #15, the first general language not yet in; kotlin-stdlib 2.5.0, no LTS line: the current release; 350 files, 5 272 public functions from its sources over the JDK of @java; oracle kotlin_oracle 25 pass, 18 unknown, 3 wrong of 46)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").

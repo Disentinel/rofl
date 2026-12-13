@@ -5426,6 +5426,42 @@ check_file("go_oracle", "domains/cs/software/code/go/oracle.rofl").
 check_file("go_oracle", "examples/go/oracle/expected.rofl").
 check_file("go_oracle", "examples/go/oracle/facts.rofl").
 check_opt("go_oracle", one_engine, rust).
+-- C'S STANDARD LIBRARY (@c over @graph): the 61 functions of examples/c/oracle with their effects said before the model
+-- was asked; musl 1.2.6's effects derived from its sources down to the system calls (c-effects.rofl)
+check_world("c_oracle").
+check_file("c_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("c_oracle", "domains/cs/software/code/graph/effects/c.rofl").
+check_file("c_oracle", "domains/cs/software/code/c/facts/musl-surface.rofl").
+check_file("c_oracle", "domains/cs/software/code/c/c-effects.rofl").
+check_file("c_oracle", "domains/cs/software/code/c/oracle.rofl").
+check_file("c_oracle", "examples/c/oracle/expected.rofl").
+check_file("c_oracle", "examples/c/oracle/facts.rofl").
+check_opt("c_oracle", one_engine, rust).
+
 -- KOTLIN'S STANDARD LIBRARY (@kotlin over @graph and @java): the 46 functions of examples/kotlin/oracle with their effects said
 -- before the model was asked; kotlin-stdlib 2.5's effects derived from its sources over the JDK (kotlin-effects.rofl)
 check_world("kotlin_oracle").
