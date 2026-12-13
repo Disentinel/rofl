@@ -22,6 +22,7 @@ rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the wal
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
 rofl load                        boot.rofl world.rofl    # the whole state: every fact, one line each, sorted; --ticks, --retract, --below as well
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
+rofl checkpoint drop F...                                # take out the state a stopped run left at F (--checkpoint F, or F.layers for --kept F)
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
 rofl render --out DIR            world.rofl.md           # back into rules: DIR/world.rofl, DIR/world.phrases.rofl, the report on stdout
@@ -317,7 +318,10 @@ derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
 relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
-a look at the world, another hour. A layer longer than the time is begun again from its start.
+a look at the world, another hour. A layer longer than the time is begun again from its start. `rofl checkpoint drop F...`
+takes a state out by hand: F, its dictionary, every worker's part and what a write left half done beside them (for
+`--kept F` the state is F.layers); a file at F that is no state is refused and kept (exit 2). It is the way to free
+the disk a stopped run left, not `rm`.
 
 F holds mesh's rows (2.0; mesh/image.rs): the record of what the world was
 kept from, every value its rows name, each relation's rows, and the sum of all
