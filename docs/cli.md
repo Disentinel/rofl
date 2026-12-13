@@ -754,6 +754,8 @@ of its own and a manifest, `library.rofl`:
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
 | `cpp` | `domains/cs/software/code/cpp/` | `graph`: what GCC 16.2's libstdc++ does outside the program, read from its own sources (*C++'s standard library*, below) |
 | `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
+| `c` | `domains/cs/software/code/c/` | `graph`: what musl 1.2.6's C library does outside the program, read from its own sources down to the system calls (*C's standard library*, below) |
+| `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1126,6 +1128,66 @@ placed by @graph on the program's own `exists`, `current_path(p)` and `current_p
 missing the host's locale files (newlocale is reached only for a named locale), and `rd()` said to also read the disk
 (the /dev/urandom fallback).
 
+**C's standard library** is the library `@c` (`domains/cs/software/code/c/`), over `@graph`'s C and its effect table:
+`rofl ask 'effect_named[effect](Fn, E)' @c code.rofl`, where code.rofl is what `ts_tree DIR` wrote. The runtime is musl
+1.2.6 (C has no runtime of its own and no LTS line; musl is the libc of Alpine and of static Linux builds, and unlike
+glibc it is plain C down to the system call): `scanner/musl.ts MUSL_SRC` takes a checkout at the release tag, keeps what
+musl builds for x86_64 (src/D/N.c unless src/D/x86_64 holds N of its own, mallocng, the headers of src/ and
+arch/x86_64, include/ for what a program can call), says the preprocessor's forms plainly (a function-like macro is a
+function calling what its text calls and naming the `SYS_` calls it names; `__SYSCALL_DISP` and `socketcall(connect,
+..)` paste names, so they are written out; `weak_alias(a, b)` is b calling a), reads each directory with ts_tree and
+asks `scanner/musl.rofl`, which writes `domains/cs/software/code/c/facts/musl-surface.rofl`: every function with a body
+(`c_def`, static or global, its argument counts), what each body calls (`c_call`), hands on to be called
+(`c_fnarg`: `__clone(child, ..)`), and names (`c_names`: a system call, `stdout`, `stderr`, `stdin`, `__environ`;
+`c_sets` where it assigns it), the prototypes of include/ (`c_decl`), what each file includes (`c_include`), and the
+assembly functions of x86_64 that make no system call themselves. `c-effects.rofl` joins calls as the linker does (a
+function of the caller's own file first, the weak stand-in a file keeps for a part only some programs link included;
+then one a header it includes defines, a header's own before one of a header it includes; else any file's), says the
+effect at the system call (`c_sys_effect`: open and openat open the disk, connect, getpid, clock_gettime...; a call on a
+descriptor already open is none) and at the streams and the environment a body names, and derives the rest. One act is
+one seed (`c_seed`: a name looked up, a process started); a call that only reports a failure (`__assert_fail`,
+`a_crash`, `__cancel`) and a wait for another thread (`__timedwait`) are not followed. What a program meets: a name the
+table types by hand keeps its rows; any other function or function-like macro of include/ is `api_none` where it reaches
+nothing (1 370) and `api_argc` by its counts of arguments where it does (185: `localtime`, `mktime` and `setlocale` read
+the environment and the zone or locale file, `getpwnam` reads /etc/passwd and asks nscd over its socket, `syslog`
+connects, `tmpnam` reads the clock). `c_unsaid[effect](N)` is the work list: a function include/ declares that musl does
+not define (`getcontext`, `alloca`). The table learned on the way: `perror` writes stderr, not stdout, and `stdin`
+given to fgets, fgetc, getc, fread, fscanf, getline or getdelim is standard input. Checked by `npm test` as `c_oracle`
+(`examples/c/oracle`, `oracle.rofl`): 58 pass, 0 unknown, 3 wrong of 61 (getpwuid keeps the table's row and misses
+/etc/passwd and nscd; strftime may name the zone (`%Z`), so it is said to read it whatever the format; fprintf to a
+stream fmemopen made is said as stdout, the table's row for a stream the model cannot name).
+
+**Kotlin's standard library** is the library `@kotlin` (`domains/cs/software/code/kotlin/`), over `@graph`'s Kotlin and its
+effect table and over `@java` for the JDK beneath it: `rofl ask 'effect_named[effect](Fn, E)' @kotlin code.rofl`, where
+code.rofl is what `ts_tree DIR` wrote. The runtime is kotlin-stdlib 2.5.0 on the JVM (Kotlin has no LTS line; the current
+release). `scanner/kotlin_std.ts KOTLIN` takes a checkout of JetBrains/kotlin at the release tag (a sparse clone of
+libraries/stdlib is enough), copies src, common/src (the generated collection functions), jvm/src, jdk7/src, jdk8/src and
+jvm/builtins, blanks the annotations that stand on lines of their own (tree-sitter-kotlin reads `@SinceKotlin("1.3")` over
+`internal fun f() { .. }` as a call and loses the function), reads it with ts_tree as one corpus and asks
+`scanner/stdlib.rofl` over @graph, @java and `kotlin-effects.rofl`, a pass at a time: each public function with what @graph
+derived of it through the library's own bodies (free, an effect by a proof, or open), its arity, receiver, owner and
+return type, and the names quiet on any value. The second pass assumes what the first left open free once, so the
+library's cycles of calls settle (trimEnd calls trimEnd); the passes after it take back what stays open for a reason of its
+own; it stops when a pass adds nothing (six, about 90 s on 4 cores). It writes
+`domains/cs/software/code/kotlin/facts/kotlin-surface.rofl`: 5 272 functions (3 799 free, 100 with an effect, 1 373 open).
+Inside the library a function given as a parameter, and a member called on a value the library does not type (an
+element, a collection, a comparator it was given), are the caller's, as a lambda is; the contracts of kotlin.contracts
+run nowhere; the compiler's own types (jvm/builtins: arrays, primitives, String, the collections' interfaces) are quiet;
+a member with no body of a library class is what an override does, open; a call placed on an `expect` is its `actual`'s.
+`kotlin-effects.rofl` turns the rows into the table's words where a program meets them: a top-level function under its
+package and bare where the package is imported by default, an extension under its receiver and the types below it
+(`Iterable<T>.windowed` is List's) and under the JDK package of a JDK receiver (`URL(u).readText()`), a member under its
+class; a key is api_none where every function under it is free and api_argc where one has an effect; @java's rows answer
+the JDK's keys; a row of graph/effects/kotlin.rofl wins over every derived one of its key. For every Kotlin program it
+also reads a member called on a value cast (`(this as java.lang.String).toUpperCase(..)`), on `object : T() { .. }`, a
+name called bare in an extension as a member of its receiver, `!f(x)` as a call of f, and the call `f(x) { .. }` once;
+and a name quiet in the whole library (kt_quiet_name, 663) is quiet on a value of no known type unless the program
+defines a function of that name. `kt_unsaid[effect](P, N)` is the work list (563). The table learned on the way: a
+kotlin.random `Random(seed)` is XorWowRandom, a seeded generator (api_seed). Checked by `npm test` as `kotlin_oracle`
+(`examples/kotlin/oracle`, `oracle.rofl`): 25 pass, 18 unknown, 3 wrong of 46 (the table alone 16 / 23 / 7). WRONG:
+`thread { }` and `Uuid.random()` stay open (the Thread and the SecureRandom are held in an object's property the scan does
+not type), and `s.lowercase(Locale.getDefault())` misses the host's locale (@graph reads no call in that argument).
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:
@@ -1325,6 +1387,17 @@ methods under the root `"Module.Class"`). They are written by `scanners/pypi_kb.
 `domains/cs/software/code/python/packages/derive.rofl`, requirements first; `work`), and
 `domains/cs/software/code/python/packages/work.rofl` says what to do next from the reasons kb.rofl counts
 (`pkg_open_at`, `pkg_unplaced_at`, `pkg_via`). Checked by `npm test` as `pypi_derive` over examples/python/package.
+
+`packages(crates, "Cargo.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for Rust: the crates a
+Cargo.lock took from crates.io (the book `crates.memchr.2.8.4`), their rows the ones @rust_std reads (`api_effect(rust,
+Root, Key, E)`, `api_none(rust, Root, Key)`), keyed as a program writes the path: the library's name and the public module
+a function is reached by (`serde_json`, `from_str`), or a public type for its methods (`regex::Regex`, `new`). They are
+written by `scanners/crates_kb.py` (`top`: crates.io's own downloads of its last 90 days; `osv`; `derive`: each crate's
+.crate read by @rust with @rust_std and `domains/cs/software/code/rust/packages/derive.rofl`, dependencies first: a
+`pub fn` of a public module, what `pub use` gives one by one or by `*`, every branch of a `cfg_if!`, a public type's
+methods; a function of an `extern` block is `pkg_ffi`, said by the C beneath it; a procedural macro has no member; `work`),
+and `domains/cs/software/code/rust/packages/work.rofl` says what to do next (`blocker` by kind: package, stdlib, untyped,
+other, model, ffi, wall). Checked by `npm test` as `crates_derive` over examples/rust/package.
 
 `packages(packagist, "composer.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for PHP: Composer's
 lock (`packages` and `packages-dev`), a version without its `v` (the directory packagist/symfony/console/8.2.1 is the

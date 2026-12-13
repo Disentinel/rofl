@@ -138,6 +138,11 @@ runs(pr_396, t_oss_files).   result(t_oss_files, m_oss_files, 1, 5).
 result(t_lang_2, m_lang_ready, 1, 2).
 learned(k_a_language_surface_comes_from_its_typed_stubs, t_lang_2).
 runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
+-- #442 (5ee2e367): PyPI's top 100 joins npm's: effects derived by @python from each project's own wheel, OSV read
+-- (813 advisories, none on a latest version), books per project and version; 78 347 of 207 434 members closed, no walls,
+-- 100 projects in about 7.5 minutes under 8 GB; a second ecosystem costs a lockfile reader and the language's model, no rows
+result(t_pkg_kb_pypi, m_pkg_kb, 100, 200).
+learned(f_a_pypi_project_says_its_effects_from_its_own_wheel, t_pkg_kb_pypi).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
 
@@ -146,7 +151,10 @@ bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_a
 -- the second ecosystem of m_pkg_kb: PyPI's 100 most downloaded projects, the npm design (owner, 2026-12-12) over @python
 bet(t_pkg_kb_pypi, "PyPI top 100: effects derived by @python from each project's own wheel + OSV, books per project and version in Disentinel/rofl-packages, packages(pypi, LOCK, NODE)").  aims_at(t_pkg_kb_pypi, stdlib).  forecast(t_pkg_kb_pypi, m_pkg_kb, up).
 runs(pr_442, t_pkg_kb_pypi).
--- the fourth ecosystem (crates.io is the third, its own thread): Packagist's 100 most downloaded packages over @php
+-- the third: crates.io's 100 crates of the most recent downloads, the same design over @rust with @rust_std
+bet(t_pkg_kb_crates, "crates.io top 100: effects derived by @rust with @rust_std from each crate's own .crate + OSV, books per crate and version in Disentinel/rofl-packages, packages(crates, Cargo.lock, NODE)").  aims_at(t_pkg_kb_crates, stdlib).  forecast(t_pkg_kb_crates, m_pkg_kb, up).
+runs(pr_452, t_pkg_kb_crates).
+-- the fourth ecosystem: Packagist's 100 most downloaded packages over @php
 bet(t_pkg_kb_packagist, "Packagist top 100: effects derived by @php from the PHP each package's composer.json autoloads + OSV, books per package and version in Disentinel/rofl-packages, packages(packagist, composer.lock, NODE)").  aims_at(t_pkg_kb_packagist, stdlib).  forecast(t_pkg_kb_packagist, m_pkg_kb, up).
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
@@ -183,6 +191,13 @@ bet(t_lang_6, "the sixth language of the stdlib: @php, PHP 8.6's functions and c
 runs(pr_441, t_lang_6).
 bet(t_lang_8, "the eighth language of the stdlib: @go, Go 1.27's standard library read from GOROOT/src by ROFL rules, effects derived through its call graph from the system calls and the runtime's entry points, an oracle of 52 functions").  aims_at(t_lang_8, stdlib).  forecast(t_lang_8, m_lang_ready, up).
 runs(pr_445, t_lang_8).
+-- #445 (35803243): @go is the eighth language: GOROOT/src of Go 1.27.5, effects derived through 38k call edges from
+-- 92 system calls and the runtime's entry points, oracle 51/0/1 of 52 (the miss: a time's Location is not followed)
+result(t_lang_8, m_lang_ready, 7, 8).
+learned(k_a_runtime_in_its_own_language_is_read_down_to_its_syscalls, t_lang_8).
+-- the tenth: Kotlin, #15 of the Stack Overflow Developer Survey 2025 (10.8%; past HTML/CSS, SQL, Bash/Shell and PowerShell, which are no general languages with a library of their own, it is the first not yet in), kotlin-stdlib 2.5.0 over the JDK
+bet(t_lang_10, "the tenth language of the stdlib: @kotlin, kotlin-stdlib 2.5 read from its own sources by @graph and ROFL rules over the JDK of @java, effects derived through its call graph, an oracle of 46 functions").  aims_at(t_lang_10, stdlib).  forecast(t_lang_10, m_lang_ready, up).
+runs(pr_450, t_lang_10).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
@@ -194,6 +209,12 @@ runs(pr_444, t_lang_7).
 -- call graph down to the C library (cout over stdout, random_device through a function pointer field), oracle 45/1/4 of 50
 result(t_lang_7, m_lang_ready, 6, 7).
 learned(k_an_effect_can_travel_through_a_stored_function_pointer, t_lang_7).
+bet(t_lang_9, "the ninth language of the stdlib: @c, musl 1.2.6 read from its own sources by ROFL rules, effects derived through its call graph down to the system calls, an oracle of 61 functions").  aims_at(t_lang_9, stdlib).  forecast(t_lang_9, m_lang_ready, up).
+runs(pr_448, t_lang_9).
+-- #448 (73356aa9): @c is the ninth language: musl 1.2.6 read from its own sources, effects derived through its call
+-- graph down to SYS_*, the standard streams and __environ, oracle 58/0/3 of 61 (the @graph table alone 33/20/8)
+result(t_lang_9, m_lang_ready, 8, 9).
+learned(k_a_language_without_a_runtime_takes_its_libc, t_lang_9).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -219,11 +240,14 @@ observed(m_lang_ready, 5, 20261213, "@js, @python, @rust_std, @java and @csharp 
 observed(m_lang_ready, 6, 20261213, "@js, @python, @rust_std, @java, @csharp (#438) and @php (Octoverse 2025 #6; PHP 8.6.0, no LTS line: the current release; 1 485 functions, 1 762 methods of 307 classes from its stubs over 14 736 C functions; oracle php_oracle 32 pass, 0 unknown, 2 wrong of 34)").
 observed(m_lang_ready, 7, 20261213, "@js, @python, @rust_std, @java, @csharp (#438), @php (#441) and @cpp (Octoverse 2025 #8; GCC 16.2.0, no LTS line: the current release; libstdc++ 534 files, 160k surface rows from its sources; oracle cpp_oracle 45 pass, 1 unknown, 4 wrong of 50)").
 observed(m_lang_ready, 8, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp (#444) and @go (Octoverse 2025 #10, Shell and HCL passed; Go 1.27.5, no LTS line: the newest of the two supported; 367 packages, 18 163 functions and methods, 141 831 surface rows from GOROOT/src; oracle go_oracle 51 pass, 0 unknown, 1 wrong of 52)").
+observed(m_lang_ready, 9, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp, @go (#445) and @c (C in Octoverse 2024's ten, the next general language after 2025's; musl 1.2.6, no LTS line: the current release; 1 589 files, 14 675 surface rows from its sources down to the system calls; oracle c_oracle 58 pass, 0 unknown, 3 wrong of 61)").
+observed(m_lang_ready, 10, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp, @go (#445), @c (#448) and @kotlin (Stack Overflow Developer Survey 2025 #15, the first general language not yet in; kotlin-stdlib 2.5.0, no LTS line: the current release; 350 files, 5 272 public functions from its sources over the JDK of @java; oracle kotlin_oracle 25 pass, 18 unknown, 3 wrong of 46)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
 observed(m_pkg_kb, 200, 20261213, "npm top 100 and PyPI top 100 (30 days to 2026-12-01): PyPI's effects derived by @python from each project's wheel, OSV read (813 advisories, none on a latest version); 78 347 of 207 434 members closed").
-observed(m_pkg_kb, 300, 20261213, "npm, PyPI and Packagist top 100 (Packagist: popular.json, 30 days to 2026-12-13): effects derived by @php from each package's dist, OSV read (146 advisories, none on a latest version); 45 293 of 68 570 members closed").
+observed(m_pkg_kb, 300, 20261213, "npm, PyPI and crates.io top 100 (crates.io: 90 days to 2026-12-13): effects derived by @rust with @rust_std from each crate's own source, OSV read (121 advisories, none on a latest version); 8 931 of 16 991 members closed, libc, windows-sys, linux-raw-sys walled").
+observed(m_pkg_kb, 400, 20261213, "npm, PyPI, crates.io and Packagist top 100 (Packagist: popular.json, 30 days to 2026-12-13): effects derived by @php from each package's dist, OSV read (146 advisories, none on a latest version); 45 293 of 68 570 members closed").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").

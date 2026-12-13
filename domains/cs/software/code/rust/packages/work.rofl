@@ -1,0 +1,54 @@
+-- work.rofl — WHAT TO DO NEXT IN THE CRATES.IO KNOWLEDGE BASE, the shape of js/packages/work.rofl and
+-- python/packages/work.rofl over crates/*/*/kb.rofl (scanners/crates_kb.py derive), whose reasons come counted: N members
+-- of P call Key of Root, which no row says (pkg_open_at). What closes them depends on what the call is:
+--   blocker(P, A, package, Q, N)   Root is a path of the crate Q that P depends on: derive Q first, then P again
+--   blocker(P, A, stdlib, A, N)    Root is a path of std, core or alloc: a row of @rust_std
+--   blocker(P, K, untyped, K, N)   `.K()` on a value @rust gives no type (Root "?"): the model's typing, or the caller's
+--                                  value (a generic `T: Trait` is the caller's choice and stays open)
+--   blocker(P, A, other, A, N)     anything else (a crate P does not depend on, a macro, a path the model misread)
+--   blocker(P, W, model, W, N)     the library gives no public function @rust could read (a crate root a macro builds)
+--   blocker(P, P, ffi, P, N)       N members are foreign functions: what they do is said by the C beneath (@c)
+-- Read with every kb.rofl, osv.rofl and top.rofl.
+--   lever(Kind, What, N)        doing What of Kind closes or reopens N members; parked(Kind, What, Why) leaves it out
+--   kb_package(P), kb_count(N)  a crate of the top list with effect facts and OSV checked: the measure m_pkg_kb
+
+root_top(R, T) :- pkg_open_at(crates, _, _, R, _, _), T is str_seg(R, "::", 0).
+std_top("std"). std_top("core"). std_top("alloc").
+edb(std_top).
+by_dep(P, V, R, Q) :- root_top(R, T), pkg_dep_as(crates, P, Q, T), pkg_depends(crates, P, V, Q).
+by_dep_any(P, V, R) :- by_dep(P, V, R, _).
+std_root(R) :- root_top(R, T), std_top(T).
+
+open_n(P, V, R, K, N) :- pkg_open_at(crates, P, V, R, K, N).
+key_of(R, K, A) :- open_n(_, _, R, K, _), R != "?", A is concat(R, concat("::", K)).
+blocker(P, A, package, Q, N) :- open_n(P, V, R, K, N), by_dep(P, V, R, Q), key_of(R, K, A).
+blocker(P, A, stdlib, A, N)  :- open_n(P, _, R, K, N), std_root(R), key_of(R, K, A).
+blocker(P, K, untyped, K, N) :- open_n(P, _, "?", K, N).
+blocker(P, A, other, A, N)   :- open_n(P, V, R, K, N), R != "?", not std_root(R), not by_dep_any(P, V, R), key_of(R, K, A).
+blocker(P, "no public function read", model, "no public function read", 1) :- pkg_derived(crates, P, V, _, 0, _, _),
+                                                                              not pkg_proc_macro(crates, P, V), not pkg_wall(crates, P, V, _).
+blocker(P, P, ffi, P, N)     :- pkg_ffi(crates, P, _, N).
+blocker(P, W, wall, W, 1)    :- pkg_wall(crates, P, _, W).
+
+derived(Q) :- pkg_derived(crates, Q, _, _, _, _, _).
+derive_next(Q, N) :- blocker(_, _, package, Q, _), not derived(Q), N is sum(C ; P, A : blocker(P, A, package, Q, C)).
+rederive(P) :- blocker(P, _, package, Q, _), derived(Q), not derived_with(P, Q).
+derived_with(P, Q) :- pkg_derived(crates, Q, V, _, _, _, _), pkg_derived_with(crates, P, _, F), A is concat(Q, "/"),
+                      B is concat(A, V), F2 is concat(B, "/effects.rofl"), F = F2.
+stdlib_next(A, N) :- blocker(_, A, stdlib, A, _), N is sum(C ; P : blocker(P, A, stdlib, A, C)).
+untyped_next(K, N) :- blocker(_, K, untyped, K, _), N is sum(C ; P : blocker(P, K, untyped, K, C)).
+blocker_kind(Kind, N) :- kind(Kind), N is sum(C ; P, A, W : blocker(P, A, Kind, W, C)).
+kind(package). kind(stdlib). kind(untyped). kind(model). kind(other). kind(ffi). kind(wall).
+
+edb(parked).
+lever(K, W, N) :- any_lever(K, W, N), not parked(K, W, _).
+any_lever(derive, Q, N)  :- derive_next(Q, N).
+any_lever(stdlib, A, N)  :- stdlib_next(A, N).
+any_lever(untyped, K, N) :- untyped_next(K, N).
+any_lever(again, P, N)   :- rederive(P), N is sum(C ; A : blocker(P, A, package, _, C)).
+any_lever(ffi, P, N)     :- blocker(P, P, ffi, P, N).
+
+kb_package(P) :- top_package(crates, _, P, _, _), pkg_derived(crates, P, _, _, _, _, _), osv_checked(crates, P, _, _, _).
+kb_count(N) :- N is count(P : kb_package(P)).
+closed_share(P, C, M) :- top_package(crates, _, P, _, _), pkg_derived(crates, P, _, _, M, C, _).
+kb_members(M, C) :- M is sum(X ; P : closed_share(P, _, X)), C is sum(Y ; P2 : closed_share(P2, Y, _)).

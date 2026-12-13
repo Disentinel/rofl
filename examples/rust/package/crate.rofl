@@ -1,0 +1,6 @@
+-- the crate examples/rust/package/src is, as scanners/crates_kb.py derive writes it beside the code
+crate_name("lib.rs", "demo").
+dep_crate("fastsum", "fastsum").
+dep_crate("blake", "blake").
+-- the row of the crate it depends on, as the KB holds it (crates/fastsum/V/effects.rofl)
+api_none(rust, "fastsum", "sum").
