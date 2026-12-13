@@ -1,0 +1,37 @@
+-- assign-order-check.rofl — the values a read of a reassigned binding may be, in the order the writes run
+-- (domains/cs/software/code/js/fixtures/assign-order/a.js; the rules: js-dataflow.rofl, ORDER). ao_missing and
+-- ao_extra are empty when the reads see exactly the expected values.
+imports(audit, code). imports(audit, flow). imports(audit, tree). imports(audit, value).
+
+edb(ao_expect).
+ao_read[audit](E, Name, Line) :- ident_in[code](E, Name, _), at[tree](E, _, Line), may_be[flow](E, _, _),
+                                 not declarator_id[code](_, E), not assigned[code](_, E, _, _, _).
+ao_answer[audit](lit(N, L, V))  :- ao_read[audit](E, N, L), may_be[flow](E, lit, V), N != "fs".
+ao_answer[audit](made(N, L))    :- ao_read[audit](E, N, L), may_be[flow](E, node, X), construct[value](X).
+
+-- a string checked, THEN made a URL: the check reads the string alone
+ao_expect(made("location", 11)).
+-- written before the read: the second value alone
+ao_expect(lit("p", 18, "b.txt")).
+-- a loop carries the later write back: the first value and the element
+ao_expect(lit("p", 25, "a.txt")).
+-- a closure may write between: the last plain write and the closure's
+ao_expect(lit("p", 36, "b.txt")).
+ao_expect(lit("p", 36, "c.txt")).
+-- `+=` reads the old value and makes a new one of it: no literal is left after it
+ao_expect(lit("p", 43, "a.txt")).
+-- the block and the handler of a try both write: the handler's value (the block's is open)
+ao_expect(lit("p", 51, "c.txt")).
+-- the handler is entered only after the block's first write
+ao_expect(lit("p", 61, "b.txt")).
+-- every case of a switch with a default writes: no undefined
+ao_expect(lit("p", 72, "a.txt")).
+ao_expect(lit("p", 72, "d.txt")).
+-- a declared function called before the read writes it
+ao_expect(lit("p", 80, "r.txt")).
+-- a key is its text: the digit string is the index, `true` is the name
+ao_expect(lit("q", 97, "t.txt")).
+ao_expect(lit("p", 98, "k.txt")).
+
+ao_missing[audit](A) :- ao_expect(A), not ao_answer[audit](A).
+ao_extra[audit](A)   :- ao_answer[audit](A), not ao_expect(A).
