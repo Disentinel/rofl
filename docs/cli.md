@@ -752,6 +752,7 @@ of its own and a manifest, `library.rofl`:
 | `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
 | `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
 | `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
+| `cpp` | `domains/cs/software/code/cpp/` | `graph`: what GCC 16.2's libstdc++ does outside the program, read from its own sources (*C++'s standard library*, below) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1072,6 +1073,30 @@ it says quiet is joined by what the sources show. `php_unsaid[effect](Owner, Nam
 method whose C the sources read do not show. Checked by `npm test` as `php_oracle` (`examples/php/oracle`,
 `oracle.rofl`): 32 pass, 0 unknown, 2 wrong of 34 (curl_setopt may read or write a file by the option it is given;
 `exit($code)` is a statement to @graph's PHP, not a call).
+
+**C++'s standard library** is the library `@cpp` (`domains/cs/software/code/cpp/`), over `@graph`'s C++ and its effect
+table: `rofl ask 'effect_named[effect](Fn, E)' @cpp code.rofl`. What libstdc++ declares and does is read from GCC's own
+sources (tag releases/gcc-16.2.0; GCC has no LTS line: the current release), not listed: `scanner/libstdcxx.ts GCC_SRC`
+takes the headers (include/std, bits, c_global), the library's own .cc files (src/, config/io, config/locale/gnu,
+config/os/gnu-linux) and libsupc++, keeps of each `#if` the branch GCC 16 takes for the newest standard on Linux (a name
+the file defines counts only past its `#define`), turns a macro that calls into a function, and asks
+`scanner/libstdcxx.rofl` over ts_tree for every class, alias, namespace, declaration with its argument counts, body,
+call (plain, qualified, on `this`, on a variable or field, a construction), argument variable, placement `new` and
+function address kept in a field; it writes `domains/cs/software/code/cpp/facts/libstdcxx-surface.rofl`. `cpp-effects.rofl`
+resolves each call where C++ would (the class and its bases, the namespaces around the call, class-scoped aliases;
+an overload whose parameter does not fit the argument's class is ruled out) and carries effects up from the C library's
+functions the table names and a few seeds (`get_nprocs`, `getcwd`, `pthread_create`, `__x86_rdrand`), a call that only
+reports a failure (`__throw_*`, `terminate`) cut. So `std::thread::hardware_concurrency()` reads the host,
+`std::filesystem::temp_directory_path()` the environment and the disk, `std::locale("")` the environment, and `rd()` on a
+`std::random_device` is random through the function address `_M_init` keeps; `std::cout << x` writes stdout because
+`ios_base::Init` builds `cout` in place over a buffer built over `stdout`. @graph reads `a << b` and `a >> b` on a name,
+and a value called itself (`"()"`), as calls, and a declaration that constructs by its argument count. Rows are said by
+argument count (`api_argc`), quiet ones as `api_none`, and what a call returns as `api_returns`. `cxx_unsaid[effect](C, N)`
+is the work list, a public member whose body the sources do not show. Checked by `npm test` as `cpp_oracle`
+(`examples/cpp/oracle`, `oracle.rofl`): 45 pass, 1 unknown, 4 wrong of 50; the wrong four are `std::filesystem::exists`
+placed by @graph on the program's own `exists`, `current_path(p)` and `current_path(ec)` of one count, `std::locale("")`
+missing the host's locale files (newlocale is reached only for a named locale), and `rd()` said to also read the disk
+(the /dev/urandom fallback).
 
 ## JS code, through the Rust engine
 

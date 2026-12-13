@@ -1,0 +1,208 @@
+-- libstdcxx.rofl — WHAT GCC'S C++ STANDARD LIBRARY DECLARES AND WHAT ITS BODIES CALL, read from libstdc++'s sources (its
+-- headers and the .cc beneath them) as ts_tree writes their trees ([ast_ts]) after scanner/libstdcxx.ts has said the
+-- preprocessor's forms plainly. libstdcxx.ts asks these over the sources, a few files at a time, and writes
+-- facts/libstdcxx-surface.rofl; the model reads that file, never the sources. Every row is of one file: what crosses
+-- files (a field typed in a header and read in a .tcc, a typedef, a base) the model joins by name.
+--
+--   src_def(F, L, Owner, Name, Lo, Hi) a function with a body, in the file F at line L: Owner its class ("" at namespace
+--                                      scope; out of its class, the scope written: a class, or a namespace the model tells),
+--                                      Name its last name; Lo to Hi arguments a call may give it (9 past a pack)
+--   src_decl(Owner, Name, Lo, Hi, S, P) a function declared (a member of its class, a prototype, a def in its class); S static
+--                                      or inst; P pub where it is in namespace std and in none whose name begins with `_`
+--   src_class(Cls, P)                  a class or struct with a body; P pub or hidden, as above
+--   src_ns(F, L, Ns, W)                the namespace Ns the function at F:L is written in: W inner for the innermost, outer
+--                                      for each around it
+--   src_nsalias(A, N)                  `namespace fs = std::filesystem;`: A names the namespace N
+--   src_base(Cls, B)                   a type it derives from, by its last name
+--   src_alias(Owner, A, T)             `typedef T A;` or `using A = T;` in the class Owner ("" at namespace scope)
+--   src_field(Cls, F, T)               a field F of the class, of the type T (by its last name)
+--   src_var(F, L, V, T)                a parameter or a local V of the function at F:L, of the type T
+--   src_ret(Owner, Name, T)            the type a function returns (a def's or a prototype's)
+--   src_call(F, L, Kind, S, Name, N, CL) the body at F:L calls Name with N arguments at line CL; Kind plain (`f(x)`, S ""), this
+--                                      (`this->f(x)`), qual (`S::f(x)`, S the last name of the scope), member (`v.f(x)`,
+--                                      `v->f(x)`, S the variable or field v), ctor (`T v(x);`, `T v;`, `new T(x)`, S = Name = T)
+--   src_arg(F, L, CL, Name, I, V)     the I-th argument of that call is the variable or field V
+--   src_param(F, L, I, T)              the I-th parameter of the function at F:L is of the type T
+--   src_using(Ns, Name)                `using ::getenv;` in the namespace Ns: the C library's name made a name of it
+imports(main, ast_ts).
+
+k(X, K) :- node[ast_ts](X, cpp, K, _).
+txt(X, S) :- attr[ast_ts](X, text, S).
+-- the nodes that only wrap declarations: what is in them is in what holds them
+edb(wrap). wrap(template_declaration). wrap(preproc_if). wrap(preproc_ifdef). wrap(preproc_else). wrap(preproc_elif).
+wrap(preproc_elifdef). wrap(linkage_specification). wrap(declaration_list). wrap(export_declaration).
+
+-- A NAME: the last identifier of a type or a declarator, through templates and scopes
+edb(leafk). leafk(type_identifier). leafk(identifier). leafk(field_identifier). leafk(namespace_identifier).
+leafk(destructor_name). leafk(operator_name). leafk(primitive_type).
+tname(X, S) :- k(X, K), leafk(K), txt(X, S).
+tname(X, S) :- k(X, template_type), child[ast_ts](X, name, _, N), tname(N, S).
+tname(X, S) :- k(X, template_function), child[ast_ts](X, name, _, N), tname(N, S).
+tname(X, S) :- k(X, template_method), child[ast_ts](X, name, _, N), tname(N, S).
+tname(X, S) :- k(X, qualified_identifier), child[ast_ts](X, name, _, N), tname(N, S).
+tname(X, S) :- k(X, type_descriptor), child[ast_ts](X, type, _, N), tname(N, S).
+tname(X, S) :- k(X, dependent_type), child[ast_ts](X, c, _, N), tname(N, S).
+-- `A::B::f`: the scope right before the last name
+qscope(X, S) :- k(X, qualified_identifier), child[ast_ts](X, name, _, N), not k(N, qualified_identifier),
+                child[ast_ts](X, scope, _, Sc), tname(Sc, S).
+qscope(X, S) :- k(X, qualified_identifier), child[ast_ts](X, name, _, N), k(N, qualified_identifier), qscope(N, S).
+qscope(X, S) :- k(X, template_function), child[ast_ts](X, name, _, N), qscope(N, S).
+
+-- WHERE A DECLARATION STANDS: in a class, or in a namespace
+cls(C, Name) :- k(C, K), clsk(K), child[ast_ts](C, body, _, _), child[ast_ts](C, name, _, N), tname(N, Name).
+edb(clsk). clsk(class_specifier). clsk(struct_specifier). clsk(union_specifier).
+mem(C, X) :- cls(C, _), child[ast_ts](C, body, _, B), child[ast_ts](B, c, _, X).
+mem(C, Y) :- mem(C, X), k(X, K), wrap(K), child[ast_ts](X, _, _, Y).
+mem(C, Y) :- mem(C, X), k(X, K), typed_at(K), child[ast_ts](X, type, _, Y), cls(Y, _).
+nsd(N, Name) :- k(N, namespace_definition), child[ast_ts](N, name, _, X), txt(X, Name).
+nsd(N, Name) :- k(N, namespace_definition), child[ast_ts](N, name, _, X), k(X, nested_namespace_specifier),
+                child[ast_ts](X, c, _, Y), txt(Y, Name).
+nsin(N, X) :- nsd(N, _), child[ast_ts](N, body, _, B), child[ast_ts](B, c, _, X).
+nsin(N, Y) :- nsin(N, X), k(X, K), wrap(K), child[ast_ts](X, _, _, Y).
+-- a class the grammar read as the type of a declaration after it (a part it could not read inside the class can end it
+-- so: `class unordered_map { .. } <what follows>`) stands where that declaration does
+nsin(N, Y) :- nsin(N, X), k(X, K), typed_at(K), child[ast_ts](X, type, _, Y), cls(Y, _).
+edb(typed_at). typed_at(function_definition). typed_at(declaration). typed_at(field_declaration).
+-- a class held by a namespace, or by a class held by one (`chrono::system_clock`, `vector<..>::iterator`)
+nsin(N, Y) :- nsin(N, C), cls(C, _), mem(C, Y).
+nsin(N, Y) :- nsin(N, M), nsd(M, _), nsin(M, Y).
+nsin(N, Y) :- nsin(N, X), k(X, K), clsk(K), child[ast_ts](X, _, _, Y), not child[ast_ts](X, body, _, Y).
+top(X) :- file[ast_ts](R, _, cpp), child[ast_ts](R, c, _, X).
+top(Y) :- top(X), k(X, K), wrap(K), child[ast_ts](X, _, _, Y).
+-- public: in namespace std, in no namespace and no class whose name begins with `_` (std::__detail, __gnu_cxx, _Vector_base)
+in_std(X) :- nsin(N, X), nsd(N, "std").
+hidden(X) :- nsin(N, X), nsd(N, S), H is str_sub(S, 0, 1), H = "_".
+hidden(X) :- mem(C, X), cls(C, S), H is str_sub(S, 0, 1), H = "_".
+hidden(X) :- mem(C, X), hidden(C).
+pub(X, pub) :- cand(X), in_std(X), not hidden(X).
+cand(X) :- cls(X, _).
+cand(D) :- fdecl(D, _).
+pub(X, hidden) :- cand(X), not in_std(X).
+pub(X, hidden) :- cand(X), hidden(X).
+src_class(Name, P) :- cls(C, Name), pub(C, P).
+src_nsalias(A, N) :- k(X, namespace_alias_definition), child[ast_ts](X, name, _, Y), txt(Y, A), child[ast_ts](X, c, _, Q), qlast(Q, N).
+qlast(Q, N) :- k(Q, nested_namespace_specifier), child[ast_ts](Q, c, I, Y), txt(Y, N), not later(Q, I).
+qlast(Q, N) :- k(Q, namespace_identifier), txt(Q, N).
+later(Q, I) :- child[ast_ts](Q, c, I, _), child[ast_ts](Q, c, J, _), J > I.
+src_base(Name, B) :- cls(C, Name), child[ast_ts](C, c, _, L), k(L, base_class_clause), child[ast_ts](L, _, _, X), tname(X, B),
+                     not k(X, access_specifier).
+
+-- A FUNCTION: its declarator, its name and its owner
+fdecl(D, FD) :- child[ast_ts](D, declarator, _, FD), k(FD, function_declarator).
+fdecl(D, FD) :- child[ast_ts](D, declarator, _, X), k(X, K), dwrap(K), fwrapped(X, FD).
+fwrapped(X, FD) :- child[ast_ts](X, _, _, FD), k(FD, function_declarator).
+fwrapped(X, FD) :- child[ast_ts](X, _, _, Y), k(Y, K), dwrap(K), fwrapped(Y, FD).
+edb(dwrap). dwrap(pointer_declarator). dwrap(reference_declarator). dwrap(parenthesized_declarator).
+fname(D, S) :- fdecl(D, FD), child[ast_ts](FD, declarator, _, N), tname(N, S).
+fdef(D) :- k(D, function_definition), child[ast_ts](D, body, _, _).
+fdef(D) :- k(D, function_definition), child[ast_ts](D, c, _, B), k(B, default_method_clause).
+-- out of its class: `basic_filebuf<C, T>::open(..)`, `fs::absolute(..)`: the scope is the owner, or a namespace the model tells
+qowner(D, S) :- fdecl(D, FD), child[ast_ts](FD, declarator, _, N), qscope(N, S).
+owner(D, Name) :- mem(C, D), cls(C, Name).
+owner(D, S) :- fdef(D), not mem(_, D), qowner(D, S).
+owner(D, "") :- fdef(D), not mem(_, D), not qowner(D, _).
+-- the arguments a call may give it
+pdecl(D, P, K) :- fdecl(D, FD), child[ast_ts](FD, parameters, _, PL), child[ast_ts](PL, c, _, P), k(P, K), pk(K).
+edb(pk). pk(parameter_declaration). pk(optional_parameter_declaration). pk(variadic_parameter_declaration).
+lo(D, N) :- fdecl(D, _), N is count(P : pdecl(D, P, parameter_declaration)).
+hi(D, 9) :- pdecl(D, _, variadic_parameter_declaration).
+hi(D, N) :- fdecl(D, _), not pdecl(D, _, variadic_parameter_declaration), N is count(P : pdecl(D, P, _)).
+-- `f(void)` takes none
+void_only(D) :- pdecl(D, P, parameter_declaration), child[ast_ts](P, type, _, T), txt(T, "void"), not child[ast_ts](P, declarator, _, _).
+lo2(D, 0) :- void_only(D).
+lo2(D, N) :- lo(D, N), not void_only(D).
+hi2(D, 0) :- void_only(D).
+hi2(D, N) :- hi(D, N), not void_only(D).
+at(D, F, L) :- fdef(D), node[ast_ts](D, cpp, _, F), line[ast_ts](D, L).
+src_def(F, L, O, Name, Lo, Hi) :- at(D, F, L), owner(D, O), fname(D, Name), lo2(D, Lo), hi2(D, Hi).
+deeper(N, X) :- nsin(N, M), nsd(M, _), nsin(M, X).
+src_ns(F, L, NsN, inner) :- at(D, F, L), nsin(N, D), not deeper(N, D), nsd(N, NsN).
+src_ns(F, L, NsN, outer) :- at(D, F, L), nsin(N, D), deeper(N, D), nsd(N, NsN).
+-- a declaration without a body: a member of its class, or a prototype at namespace scope
+proto(D, O) :- mem(C, D), k(D, field_declaration), cls(C, O), fdecl(D, _).
+proto(D, O) :- mem(C, D), k(D, declaration), cls(C, O), fdecl(D, _).
+proto(D, "") :- nsin(_, D), not mem(_, D), k(D, declaration), fdecl(D, _).
+static(D) :- child[ast_ts](D, c, _, S), k(S, storage_class_specifier), txt(S, "static").
+stat(D, static) :- static(D).
+stat(D, inst) :- fdecl(D, _), not static(D).
+src_decl(O, Name, Lo, Hi, S, P) :- proto(D, O), fname(D, Name), lo2(D, Lo), hi2(D, Hi), stat(D, S), pub(D, P).
+src_decl(O, Name, Lo, Hi, S, P) :- fdef(D), mem(_, D), owner(D, O), fname(D, Name), lo2(D, Lo), hi2(D, Hi), stat(D, S), pub(D, P).
+-- a function defined at namespace scope where it is declared
+src_decl("", Name, Lo, Hi, inst, P) :- fdef(D), nsin(_, D), not mem(_, D), not qowner(D, _), fname(D, Name), lo2(D, Lo), hi2(D, Hi), pub(D, P).
+src_ret(O, Name, T) :- proto(D, O), fname(D, Name), child[ast_ts](D, type, _, X), tname(X, T).
+src_ret(O, Name, T) :- fdef(D), owner(D, O), fname(D, Name), child[ast_ts](D, type, _, X), tname(X, T).
+
+-- TYPES: aliases, fields, parameters and locals
+alias_at(X, "") :- nsin(_, X), not mem(_, X).
+alias_at(X, "") :- top(X).
+alias_at(X, O) :- mem(C, X), cls(C, O).
+src_alias(O, A, T) :- k(X, type_definition), alias_at(X, O), child[ast_ts](X, declarator, _, N), tname(N, A),
+                      child[ast_ts](X, type, _, Y), tname(Y, T).
+src_alias(O, A, T) :- k(X, alias_declaration), alias_at(X, O), child[ast_ts](X, name, _, N), tname(N, A),
+                      child[ast_ts](X, type, _, Y), tname(Y, T).
+dleaf(X, S) :- k(X, K), dleafk(K), txt(X, S).
+dleaf(X, S) :- k(X, K), dwrapv(K), child[ast_ts](X, _, _, Y), dleaf(Y, S).
+edb(dleafk). dleafk(identifier). dleafk(field_identifier).
+edb(dwrapv). dwrapv(pointer_declarator). dwrapv(reference_declarator). dwrapv(init_declarator). dwrapv(array_declarator).
+src_field(O, F, T) :- mem(C, X), k(X, field_declaration), not fdecl(X, _), cls(C, O), child[ast_ts](X, declarator, _, Y), dleaf(Y, F),
+                      child[ast_ts](X, type, _, Ty), tname(Ty, T).
+-- the body, every node in it
+bin(D, B) :- fdef(D), child[ast_ts](D, body, _, B).
+-- what is done to build an exception (`throw filesystem_error(..)`) is the report of a failure, not what the function does
+bin(D, Y) :- bin(D, X), child[ast_ts](X, _, _, Y), not k(Y, lambda_expression), not k(Y, throw_statement).
+-- a lambda's body is of the function it is written in
+bin(D, Y) :- bin(D, X), child[ast_ts](X, _, _, L), k(L, lambda_expression), child[ast_ts](L, body, _, Y).
+src_var(F, L, V, T) :- at(D, F, L), pdecl(D, P, _), child[ast_ts](P, declarator, _, Y), dleaf(Y, V), child[ast_ts](P, type, _, Ty), tname(Ty, T).
+src_var(F, L, V, T) :- at(D, F, L), bin(D, X), k(X, declaration), child[ast_ts](X, declarator, _, Y), dleaf(Y, V),
+                    child[ast_ts](X, type, _, Ty), tname(Ty, T), T != "auto".
+-- a local the grammar reads as a function declared (`string s(p);`): a variable of that type
+src_var(F, L, V, T) :- at(D, F, L), bin(D, X), k(X, declaration), fdecl(X, FD), child[ast_ts](FD, declarator, _, Y), txt(Y, V),
+                    child[ast_ts](X, type, _, Ty), tname(Ty, T).
+
+-- THE CALLS of a body
+argc(X, N) :- k(X, call_expression), child[ast_ts](X, arguments, _, A), N is count(I : child[ast_ts](A, c, I, _)).
+call(D, X, F) :- bin(D, X), k(X, call_expression), child[ast_ts](X, function, _, F).
+cside(D, X, plain, "", S) :- call(D, X, F), k(F, identifier), txt(F, S).
+cside(D, X, plain, "", S) :- call(D, X, F), k(F, template_function), not qscope(F, _), tname(F, S).
+cside(D, X, qual, Sc, S) :- call(D, X, F), qscope(F, Sc), tname(F, S).
+-- `::getenv(x)`: the global one, as a plain call reads it
+cside(D, X, plain, "", S) :- call(D, X, F), k(F, qualified_identifier), not qscope(F, _), tname(F, S).
+cside(D, X, this, "", S) :- call(D, X, F), k(F, field_expression), child[ast_ts](F, argument, _, A), k(A, this),
+                            child[ast_ts](F, field, _, N), tname(N, S).
+cside(D, X, member, V, S) :- call(D, X, F), k(F, field_expression), child[ast_ts](F, argument, _, A), recv(A, V),
+                             child[ast_ts](F, field, _, N), tname(N, S).
+-- `v.f()`, `this->_M_file.f()`, `(*p).f()`: the variable or field the call is made on
+recv(A, V) :- k(A, identifier), txt(A, V).
+recv(A, V) :- k(A, field_expression), child[ast_ts](A, argument, _, T), k(T, this), child[ast_ts](A, field, _, N), txt(N, V).
+recv(A, V) :- k(A, parenthesized_expression), child[ast_ts](A, c, _, Y), recv(Y, V).
+recv(A, V) :- k(A, pointer_expression), child[ast_ts](A, argument, _, Y), recv(Y, V).
+src_call(F, L, K, Sc, S, N, CL) :- at(D, F, L), cside(D, X, K, Sc, S), argc(X, N), line[ast_ts](X, CL).
+-- an argument that is a variable, by its name: what the model types it by
+src_arg(F, L, CL, S, I, V) :- at(D, F, L), cside(D, X, _, _, S), line[ast_ts](X, CL), child[ast_ts](X, arguments, _, As),
+                              child[ast_ts](As, c, I, Y), recv(Y, V).
+cargs(X, As) :- k(X, new_expression), child[ast_ts](X, arguments, _, As).
+cargs(X, As) :- k(X, declaration), child[ast_ts](X, declarator, _, Y), k(Y, init_declarator), child[ast_ts](Y, value, _, As),
+                k(As, AK), argk(AK).
+src_arg(F, L, CL, T, I, V) :- at(D, F, L), ctor_decl(D, X, T, _), line[ast_ts](X, CL), cargs(X, As), child[ast_ts](As, c, I, Y), recv(Y, V).
+-- a function's address a body keeps in a variable or a field, `_M_func = &__x86_rdrand;`: a call of that name is a call of it
+src_fptr(F, L, V, G) :- at(D, F, L), bin(D, X), k(X, assignment_expression), child[ast_ts](X, left, _, Y), recv(Y, V),
+                        child[ast_ts](X, right, _, R), k(R, pointer_expression), child[ast_ts](R, argument, _, N), k(N, identifier), txt(N, G).
+-- a construction in place, `new (&cout) ostream(&buf)`: the object it builds, by its name (the type and arguments are src_arg's)
+src_place(F, L, CL, V) :- at(D, F, L), ctor_decl(D, X, _, _), k(X, new_expression), line[ast_ts](X, CL),
+                          child[ast_ts](X, placement, _, P), child[ast_ts](P, c, 0, Y), recv(Y, V).
+src_param(F, L, I, T) :- at(D, F, L), fdecl(D, FD), child[ast_ts](FD, parameters, _, PL), child[ast_ts](PL, c, I, P),
+                         child[ast_ts](P, type, _, Ty), tname(Ty, T).
+-- a construction: `T v(x);`, `T v{x};`, `T v;` (of a class), `new T(x)`
+ctor_decl(D, X, T, N) :- bin(D, X), k(X, declaration), child[ast_ts](X, type, _, Ty), tname(Ty, T), child[ast_ts](X, declarator, _, Y),
+                         k(Y, init_declarator), child[ast_ts](Y, value, _, A), k(A, AK), argk(AK), N is count(I : child[ast_ts](A, c, I, _)).
+ctor_decl(D, X, T, N) :- bin(D, X), k(X, declaration), child[ast_ts](X, type, _, Ty), tname(Ty, T), fdecl(X, FD),
+                         child[ast_ts](FD, parameters, _, PL), N is count(I : child[ast_ts](PL, c, I, _)).
+ctor_decl(D, X, T, 0) :- bin(D, X), k(X, declaration), child[ast_ts](X, type, _, Ty), tname(Ty, T), child[ast_ts](X, declarator, _, Y),
+                         k(Y, identifier).
+ctor_decl(D, X, T, N) :- bin(D, X), k(X, new_expression), child[ast_ts](X, type, _, Ty), tname(Ty, T), child[ast_ts](X, arguments, _, A),
+                         N is count(I : child[ast_ts](A, c, I, _)).
+edb(argk). argk(argument_list). argk(initializer_list).
+src_call(F, L, ctor, T, T, N, CL) :- at(D, F, L), ctor_decl(D, X, T, N), line[ast_ts](X, CL).
+
+-- THE C LIBRARY'S NAMES a namespace takes in: `using ::getenv;`, `using std::getenv;`
+src_using(NsN, S) :- nsin(N, X), k(X, using_declaration), child[ast_ts](X, c, _, Q), tname(Q, S), nsd(N, NsN).
