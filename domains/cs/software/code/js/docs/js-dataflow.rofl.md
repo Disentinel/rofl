@@ -2335,9 +2335,13 @@ In the code:
 
 `keyed_open`(E) if [`keyed_upstream`](#keyed_upstream)(E, E).
 
+> (counted over the wanted keys' own literals: a count over `lit_of` itself made the view store every row of it)
+
+<a id="keyed_lit"></a>`keyed_lit`(X, L) if [`keyed_want`](#keyed_want)(X) and [`lit_of`](#lit_of)(X, L).
+
 <a id="keyed_lits"></a>`keyed_lits`(X) if all of:
   - [`keyed_want`](#keyed_want)(X);
-  - N is the number of L such that ([`lit_of`](#lit_of)(X, L));
+  - N is the number of L such that ([`keyed_lit`](#keyed_lit)(X, L));
   - N > 1.
 
 <a id="keyed_key"></a>`keyed_key`(C, Key) if all of:
