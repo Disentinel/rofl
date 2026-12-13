@@ -82,6 +82,7 @@ measure(m_non_rofl_loc, less, "lines of code in the repository that are not ROFL
 measure(m_vadim_answers, explore, "questions of Vadim's work answered by ROFL in a week").
 measure(m_npm_day, explore, "downloads of @grafema/rofl a day, release days left out").
 observed(m_npm_day, 5, 20261210, npm).
+bar(m_npm_day, 21, 20261212).
 measure(m_fkts_latest, teams, "FKTS runs on the latest release of ROFL (0/1)").                target(m_fkts_latest, at_least, 1).
 observed(m_fkts_latest, 0, 20261211, "enox spec/enox-rofl pins @grafema/rofl 1.8.1; the latest release is 1.9.0").
 measure(m_contradicting, lean, "files that speak of a deleted mechanism as current").        target(m_contradicting, at_most, 0).
@@ -122,6 +123,10 @@ result(t_spill, m_spill_x, 4, 4).
 learned(f_the_memory_budget_did_not_count_swap, t_spill).
 -- #396 (6d766197): the OSS files 1 -> 5 and the written-off words 27 -> 0, as forecast
 runs(pr_396, t_oss_files).   result(t_oss_files, m_oss_files, 1, 5).
+-- #420 (87c2a807): @python is the second language at 1.0: CPython 3.14 builtins and 492 stdlib modules from
+-- typeshed's stubs, oracle 18 pass, 3 unknown, 0 wrong of 21; a language's surface comes from its typed stubs, not by hand
+result(t_lang_2, m_lang_ready, 1, 2).
+learned(k_a_language_surface_comes_from_its_typed_stubs, t_lang_2).
 runs(pr_396, t_lean_words).  result(t_lean_words, m_contradicting, 27, 0).
 -- t_speed5 (m_first_eval_s: the owner's 11 100 files, only he runs it) and t_stumbles (m_fresh_agent_stumbles: no
 -- fresh-agent run yet) stay unjudged until their measure is read
@@ -252,6 +257,7 @@ measure(m_ux_hits, useful, "good turns of a talk with the owner run by the table
 observed(m_ux_hits, 65, 20261212, "models/process/ux/talk-1212.rofl: 15 of 23, run without the table").
 forecast(t_ux_model, m_ux_hits, up).
 improve(m_ux_hits, up, 1).
+decided(d_measures_1212, vadim, 20261212, "m_ux_hits and m_ci_red_noise as proposed, ok").  settles(d_measures_1212, m_ux_hits).  settles(d_measures_1212, m_ci_red_noise).
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
