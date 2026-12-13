@@ -1018,6 +1018,15 @@ of another module. A place with no node is a term: `var(Scope, Name)`, `fld(Clas
 value is the closure of `flows[py]` from its node. Checked by `npm test` as `python_flow` (`examples/python/flow`, its
 `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 31, 0, 0 of 31).
 
+**Where a value of C# goes**: `flows[csharp](X, Y)` of `@csharp` (`domains/cs/software/code/csharp/flow.rofl`), the value
+at X may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity
+the call has, by position or by name, a default where the call leaves one out, a `ref` or `out` parameter back into the
+caller's variable, a result into its call, a constructor's argument (`new`, `: base(..)`, `: this(..)`), a field or an
+auto-property written and read through `this`, an instance, the class or a bare name, a property with a body through its
+setter's `value` and its getter's result, a lambda run as a delegate (`f(x)`, `f.Invoke(x)`). A place with no node is a
+term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`. Checked by `npm test` as `csharp_flow` (`examples/csharp/flow`, its
+`expected.rofl` written before the rules and run by `dotnet run` in `verify/`; `flow_score(Hit, Missed, Wrong, N)`, 73, 0, 0 of 73).
+
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
 a crate's `src` and crate.rofl names its root, `crate_name("lib.rs", "mycrate")`; `effect_free[effect](F)` and
