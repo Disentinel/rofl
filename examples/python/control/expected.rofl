@@ -1,0 +1,55 @@
+-- expected.rofl — WHETHER EACH PROBE OF src/ RUNS, written before the rules of domains/cs/software/code/python/control.rofl
+-- and checked by Python running it (trace.py: `python3 app.py X` for X of 0, 1, 2, 6: every probe and every function entered).
+-- A probe is a call `seen("Tag")`; it is judged against the nearest `def` around it (the module, where none is):
+--   always(Tag)   it runs whenever its function runs (a class body or the `__main__` block runs with the module)
+--   maybe(Tag)    it may not: an arm of `if`, `and`, `?:`, `match`, a loop's body, a handler, a lambda's body, a step
+--                 after one that may leave
+--   never(Tag)    it never runs: after a return, a raise, `sys.exit`, a call of a function that always raises, a
+--                 statement whose every way out leaves
+-- and each function by its name `module.Class.function`:
+--   raises(Fn)      Fn never returns: every way through its body raises (`raise`, `sys.exit`, a call of such a function)
+--   reached(Fn)     Fn runs on every run of the program: called from the `__main__` block or a module's top, each
+--                   call on the way unguarded
+--   unreached(Fn)   nothing runs Fn: private (`_name`, not `__dunder__`) and no call of it anywhere reached
+-- The lists of functions are whole: a function of src/ the model says raises, reached or unreached and the list
+-- does not name is a wrong answer.
+edb(always). edb(maybe). edb(never). edb(raises). edb(reached). edb(unreached).
+-- the top of a module, a class body, the `__main__` block
+always("A1"). always("A20"). always("A21"). always("A24").
+-- if/else, and, ?:, a loop's body, a loop's else with no break (it runs), with a break (it may not), a comprehension,
+-- a lambda's body, a step after them all
+always("A2"). maybe("M1"). maybe("M2"). maybe("M3"). maybe("M4"). maybe("M5"). always("A3"). maybe("M6"). maybe("M7").
+maybe("M8"). maybe("M9"). always("A4"). never("N1").
+-- both arms of an if leave: what follows never runs
+always("A5"). never("N2").
+-- a call of a function that always raises, under a guard: the rest of the arm never runs, the step after the if may not
+always("A6"). never("N3"). maybe("M10").
+-- sys.exit
+always("A7"). never("N4").
+-- try: the body runs, a step after a raise that may happen may not; a handler may not run; finally always; after a
+-- try whose raise is caught, always; after a try whose body returns, never
+always("A8"). maybe("M11"). maybe("M12"). always("A9"). always("A10"). always("A11"). never("N5").
+-- a raise caught by `except Exception`; a raise of LookupError that `except KeyError` does not catch
+never("N6"). always("A12"). always("A13"). never("N7"). never("N8").
+-- with: a raise in its body may be swallowed (contextlib.suppress), so what follows the with runs; a return is not
+always("A14"). never("N9"). always("A15"). never("N10").
+-- while True: its body runs, and what follows a loop with a break runs
+always("A16"). always("A17").
+-- match: each case may not run
+maybe("M13"). maybe("M14"). always("A18").
+-- a nested def runs its own body whenever it is called
+always("A25"). always("A19").
+-- a method's body, the main function
+always("A22"). always("A23").
+-- after a call of a generator that loops for ever: the call returns the generator at once
+always("A26").
+-- after a call of another module's function that always raises
+never("N11").
+-- in functions nothing calls
+never("N12"). never("N13"). never("N20").
+
+raises("lib.fail"). raises("lib.stop"). raises("app.exits"). raises("app.stops"). raises("app.caught_all"). raises("app.main").
+reached("app.main"). reached("app.branches"). reached("app.both_leave"). reached("app.calls_fail"). reached("app.tries").
+reached("app.caught_all"). reached("app.withs"). reached("app.loops"). reached("app.matches"). reached("app.nested").
+reached("app.Box.__init__"). reached("lib.public_api"). reached("app.lazy"). reached("lib._scale"). reached("probe.seen").
+unreached("app._never_called"). unreached("app.Box._unused"). unreached("lib._orphan").
