@@ -23,6 +23,14 @@ public class App {
         labeled(x);
         new Box(x).run();
         Lib.publicApi(x);
+        Bag.Builder b = new Bag.Builder();
+        b.add(x);
+        Probe.seen("A29");
+        try {
+            new Bag().add(x);
+        } catch (UnsupportedOperationException e) {
+            Probe.seen("A32");
+        }
         try {
             uncaught();
         } catch (UncheckedIOException e) {
@@ -256,6 +264,19 @@ public class App {
 
         private void unused() {
             Probe.seen("N11");
+        }
+    }
+
+    // a final method that always throws, and a builder's method of the same name that returns
+    static class Bag {
+        public final void add(int v) {
+            throw new UnsupportedOperationException();
+        }
+
+        static class Builder {
+            void add(int v) {
+                Probe.seen("A28");
+            }
         }
     }
 

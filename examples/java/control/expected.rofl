@@ -49,12 +49,15 @@ never("N10"). never("N11"). never("N31").
 always("A30"). never("N30"). always("A31").
 -- Box
 always("A24"). always("A25"). always("A26").
+-- a call of a builder's add, which returns, beside a final add of the same name that always throws; the final one
+always("A28"). always("A29"). always("A32").
 
 never_returns("Lib.fail"). never_returns("Lib.failIo"). never_returns("Lib.stop"). never_returns("Lib.ioFail").
-never_returns("App.main"). never_returns("App.uncaught"). never_returns("App.alwaysThrows"). never_returns("App.exits").
+never_returns("App.main"). never_returns("App.uncaught"). never_returns("App.alwaysThrows"). never_returns("App.exits"). never_returns("App.Bag.add").
 reached("App.main"). reached("App.branches"). reached("App.callsFail"). reached("App.tries"). reached("App.resources").
 reached("App.switches"). reached("App.loops"). reached("App.lambdas"). reached("App.labeled"). reached("App.uncaught").
 reached("App.alwaysThrows"). reached("App.exits"). reached("App.Box.Box"). reached("App.Box.run"). reached("App.Box.helper").
 reached("App.Res.Res"). reached("App.Res.use"). reached("App.Res.close"). reached("Lib.fail"). reached("Lib.failIo").
 reached("Lib.stop"). reached("Lib.ioFail"). reached("Lib.publicApi"). reached("Lib.scale").
+reached("Probe.seen"). reached("App.Bag.add"). reached("App.Bag.Builder.add").
 unreached("App.neverCalled"). unreached("App.Box.unused"). unreached("Lib.orphan").

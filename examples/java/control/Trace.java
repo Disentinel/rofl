@@ -31,7 +31,7 @@ public class Trace {
             VirtualMachine vm = lc.launch(args);
             Set<String> entered = new HashSet<>(), seen = new HashSet<>();
             EventRequestManager rm = vm.eventRequestManager();
-            for (String f : List.of("App", "App$*", "Lib")) {
+            for (String f : List.of("App", "App$*", "Lib", "Probe")) {
                 MethodEntryRequest en = rm.createMethodEntryRequest();
                 en.addClassFilter(f);
                 en.enable();
