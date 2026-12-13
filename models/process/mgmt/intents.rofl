@@ -180,7 +180,7 @@ bet(t_lang_8, "the eighth language of the stdlib: @go, Go 1.27's standard librar
 runs(pr_445, t_lang_8).
 -- the tenth: Kotlin, #15 of the Stack Overflow Developer Survey 2025 (10.8%; past HTML/CSS, SQL, Bash/Shell and PowerShell, which are no general languages with a library of their own, it is the first not yet in), kotlin-stdlib 2.5.0 over the JDK
 bet(t_lang_10, "the tenth language of the stdlib: @kotlin, kotlin-stdlib 2.5 read from its own sources by @graph and ROFL rules over the JDK of @java, effects derived through its call graph, an oracle of 46 functions").  aims_at(t_lang_10, stdlib).  forecast(t_lang_10, m_lang_ready, up).
-runs(pr_PRNUM, t_lang_10).
+runs(pr_450, t_lang_10).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
