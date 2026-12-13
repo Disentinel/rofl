@@ -1,0 +1,188 @@
+-- php-effects.rofl — WHAT PHP'S RUNTIME DOES OUTSIDE THE PROGRAM, read from its own sources (facts/php-surface.rofl,
+-- written by scanner/php_src.ts) instead of typed function by function. The stubs say what a program can call and which
+-- C function implements each; the C says what each body calls. What a function does outside is said once, at the edge
+-- where the C meets the system (php_seed: `gettimeofday` reads the clock, `getaddrinfo` asks the DNS), and derived up the
+-- C call graph to every function and method that reaches it:
+--   strtolower                         reaches no edge: does nothing outside
+--   uniqid()                           polls gettimeofday: the clock
+--   date($f)                           reaches php_time only where its timestamp is left out (php_cnull): date($f, $t)
+--                                      does nothing outside, date($f) reads the clock
+--   graph/effects/php.rofl             the rows typed by hand stay, and win where they say a call (fopen's mode)
+-- A body that only reports (a warning, an exception, the engine out of memory) is cut: what it may print is the
+-- diagnostics of the runtime, not what the function does (as @java does not count the calls made inside a `throw`).
+-- A call through a pointer (a stream's ops, the SAPI's writer) is no edge of the graph: where such a layer is the effect
+-- it is a seed (_php_stream_open_wrapper_ex opens a file, php_output_write writes stdout).
+-- What is left is a work list read from the stubs: php_unsaid[effect](Owner, Name), a function or method whose C the
+-- sources do not show.
+
+-- THE C CALL GRAPH -----------------------------------------------------------------------------------------------------
+-- a function by its key: its name, or its file and name where it is static to the file
+c_key(R, F, F) :- php_cfn(R, F, extern, _).
+c_key(R, F, K) :- php_cfn(R, F, static, _), K is concat(R, concat("#", F)).
+c_static(R, G) :- php_cfn(R, G, static, _).
+c_calls(R, G) :- php_ccall(R, _, G).
+c_calls(R, G) :- php_cnull(R, _, G, _).
+c_calls(R, G) :- php_cgiven(R, _, G, _).
+c_calls(R, G) :- php_cflag(R, _, G, _).
+c_callee(R, G, K) :- c_calls(R, G), c_static(R, G), K is concat(R, concat("#", G)).
+c_callee(R, G, G) :- c_calls(R, G), not c_static(R, G).
+c_edge(K, KG) :- php_ccall(R, F, G), c_key(R, F, K), c_callee(R, G, KG).
+
+-- THE EDGES: where the C meets the system, by the libc call or the layer of the runtime that is the effect
+edb(php_seed).
+php_seed("time", clock). php_seed("gettimeofday", clock). php_seed("clock_gettime", clock). php_seed("timespec_get", clock).
+php_seed("zend_hrtime", clock). php_seed("ftime", clock). php_seed("mach_absolute_time", clock).
+php_seed("getrandom", random). php_seed("getentropy", random). php_seed("arc4random", random). php_seed("arc4random_buf", random).
+php_seed("php_random_bytes", random). php_seed("php_random_int", random). php_seed("php_random_generate_fallback_seed", random).
+php_seed("RAND_bytes", random). php_seed("randombytes_buf", random).
+php_seed("getenv", env_read). php_seed("secure_getenv", env_read). php_seed("sapi_getenv", env_read).
+php_seed("putenv", env_write). php_seed("setenv", env_write). php_seed("unsetenv", env_write).
+php_seed("uname", os_info). php_seed("gethostname", os_info). php_seed("getpid", os_info). php_seed("getppid", os_info).
+php_seed("getuid", os_info). php_seed("geteuid", os_info). php_seed("getgid", os_info). php_seed("getegid", os_info).
+php_seed("getpwuid", os_info). php_seed("getpwnam", os_info). php_seed("getgrgid", os_info). php_seed("getgrnam", os_info).
+php_seed("getpwuid_r", os_info). php_seed("getpwnam_r", os_info). php_seed("getgrgid_r", os_info). php_seed("getgrnam_r", os_info).
+php_seed("getloadavg", os_info). php_seed("sysinfo", os_info). php_seed("getrusage", os_info). php_seed("sysconf", os_info).
+php_seed("gethostid", os_info). php_seed("getlogin", os_info). php_seed("getlogin_r", os_info).
+php_seed("getaddrinfo", dns). php_seed("gethostbyname", dns). php_seed("gethostbyname_r", dns). php_seed("gethostbyaddr", dns).
+php_seed("getnameinfo", dns). php_seed("res_search", dns). php_seed("res_nsearch", dns). php_seed("dns_search", dns).
+php_seed("php_network_gethostbyname", dns). php_seed("php_network_getaddresses", dns).
+php_seed("connect", net_connect). php_seed("php_network_connect_socket_to_host", net_connect).
+php_seed("bind", net_listen). php_seed("listen", net_listen). php_seed("accept", net_listen).
+php_seed("curl_easy_perform", net_request). php_seed("curl_multi_perform", net_request).
+php_seed("curl_multi_socket_action", net_request).
+php_seed("fork", proc_spawn). php_seed("vfork", proc_spawn). php_seed("execve", proc_spawn). php_seed("execv", proc_spawn).
+php_seed("execvp", proc_spawn). php_seed("execl", proc_spawn). php_seed("execlp", proc_spawn). php_seed("popen", proc_spawn).
+php_seed("posix_spawn", proc_spawn). php_seed("posix_spawnp", proc_spawn). php_seed("system", proc_spawn).
+php_seed("exit", proc_exit). php_seed("_exit", proc_exit). php_seed("zend_throw_unwind_exit", proc_exit).
+php_seed("kill", proc_signal). php_seed("raise", proc_signal). php_seed("killpg", proc_signal).
+php_seed("_php_stream_open_wrapper_ex", disk_read). php_seed("opendir", disk_read). php_seed("readdir", disk_read).
+php_seed("scandir", disk_read). php_seed("glob", disk_read). php_seed("readlink", disk_read). php_seed("_php_stream_opendir", disk_read).
+php_seed("mkdir", disk_write). php_seed("rename", disk_write). php_seed("chmod", disk_write). php_seed("chown", disk_write).
+php_seed("lchown", disk_write). php_seed("utime", disk_write). php_seed("utimes", disk_write). php_seed("truncate", disk_write).
+php_seed("ftruncate", disk_write). php_seed("link", disk_write). php_seed("symlink", disk_write). php_seed("fsync", disk_write).
+php_seed("fdatasync", disk_write). php_seed("php_stream_mkdir", disk_write). php_seed("_php_stream_mkdir", disk_write).
+php_seed("unlink", disk_delete). php_seed("rmdir", disk_delete). php_seed("remove", disk_delete).
+php_seed("_php_stream_rmdir", disk_delete).
+php_seed("stat", disk_meta). php_seed("lstat", disk_meta). php_seed("access", disk_meta). php_seed("realpath", disk_meta).
+php_seed("php_stat", disk_meta). php_seed("_php_stream_stat_path", disk_meta). php_seed("statvfs", disk_meta).
+-- a path resolved (its cache kept by the clock), a temporary file made (under a name drawn at random, in a directory the
+-- environment may name), the script's own file asked who owns it: the effect is the one said, not the means
+php_seed("tsrm_realpath", disk_meta). php_seed("virtual_file_ex", disk_meta). php_seed("php_open_temporary_fd_ex", disk_write).
+php_seed("php_statpage", os_info).
+php_seed("sleep", sleep). php_seed("usleep", sleep). php_seed("nanosleep", sleep). php_seed("php_sleep", sleep).
+php_seed("php_output_write", stdout). php_seed("php_output_write_unbuffered", stdout). php_seed("zend_write", stdout).
+php_seed("php_printf", stdout). php_seed("php_printf_unchecked", stdout). php_seed("sapi_send_headers", stdout).
+php_seed("chdir", proc_state). php_seed("umask", proc_state). php_seed("setlocale", proc_state). php_seed("chroot", proc_state).
+php_seed("setuid", proc_state). php_seed("setgid", proc_state). php_seed("setsid", proc_state). php_seed("setrlimit", proc_state).
+php_seed("setpriority", proc_state). php_seed("nice", proc_state).
+
+-- a body that only reports, or calls the program back: no edge of its own
+edb(php_quiet_pre).
+php_quiet_pre("zend_error"). php_quiet_pre("zend_throw"). php_quiet_pre("zend_argument_"). php_quiet_pre("zend_wrong_").
+php_quiet_pre("zend_type_error"). php_quiet_pre("zend_value_error"). php_quiet_pre("php_error"). php_quiet_pre("php_verror").
+php_quiet_pre("zend_exception"). php_quiet_pre("php_log_err"). php_quiet_pre("zend_deprecated"). php_quiet_pre("zend_illegal").
+php_quiet_pre("zend_bailout"). php_quiet_pre("_zend_bailout"). php_quiet_pre("zend_call_"). php_quiet_pre("zend_fcall_").
+php_quiet_pre("zend_readonly_"). php_quiet_pre("zend_invalid_").
+-- the engine evaluating a constant expression of a class (its partial applications compiled on the way): the program's own
+php_quiet_pre("zend_ast_evaluate"). php_quiet_pre("php_stream_locate_url_wrapper"). php_quiet_pre("zend_partial_"). php_quiet_pre("zp_").
+-- the memory manager: memory taken and given back is the program's own (it stops the process only when memory runs out)
+php_quiet_pre("zend_mm_"). php_quiet_pre("zend_out_of_memory"). php_quiet_pre("__zend_malloc"). php_quiet_pre("__zend_realloc").
+php_quiet_pre("__zend_calloc").
+c_named(K, F) :- c_key(_, F, K).
+c_named(K, G) :- c_callee(_, G, K).
+pre_len(H, L) :- php_quiet_pre(P), L is str_len(P), H is str_sub(P, 0, 2).
+c_head(K, N, H) :- c_named(K, N), LN is str_len(N), LN >= 2, H is str_sub(N, 0, 2).
+c_quiet(K) :- c_head(K, N, H), pre_len(H, LP), LN is str_len(N), LN >= LP, S is str_sub(N, 0, LP), php_quiet_pre(S), not php_seed(K, _).
+c_cut(K) :- php_seed(K, _).
+c_cut(K) :- c_quiet(K).
+
+-- THE EFFECTS, up the graph: a function has the effect of every edge it reaches; c_eff_if(K, I, E) only where the I-th
+-- parameter of the PHP function it parses is left out or null, carried up to the function that hands it its parameters
+c_eff(K, E) :- php_seed(K, E).
+c_eff(K, E) :- c_eff(G, E), c_edge(K, G), not c_cut(K).
+c_eff_if(K, I, E) :- php_cnull(R, F, G, I), c_key(R, F, K), not c_cut(K), c_callee(R, G, KG), c_eff(KG, E).
+-- a function that does one of two things by a flag (php_hash_do_hash's isfilename): the effects under `if (flag)` are its
+-- callers' where they pass the flag anything but 0 or false (hash_file opens the file, hash does not)
+c_eff_flag(K, I, E) :- php_cflag(R, F, G, I), c_key(R, F, K), not c_cut(K), c_callee(R, G, KG), c_eff(KG, E).
+c_off(R, F, G, I) :- php_cfalse(R, F, G, I).
+c_eff(K, E) :- c_eff_flag(KG, I, E), c_callee(R, G, KG), php_ccall(R, F, G), not c_off(R, F, G, I), c_key(R, F, K), not c_cut(K).
+c_eff_if(K, I, E) :- c_eff_if(G, I, E), c_edge(K, G), not c_cut(K).
+-- and c_eff_given(K, I, E) only where that parameter, a boolean false unless given, is given
+c_eff_given(K, I, E) :- php_cgiven(R, F, G, I), c_key(R, F, K), not c_cut(K), c_callee(R, G, KG), c_eff(KG, E).
+c_eff_given(K, I, E) :- c_eff_given(G, I, E), c_edge(K, G), not c_cut(K).
+
+-- WHAT A PROGRAM CALLS AND WHICH C IMPLEMENTS IT: zif_f for the function f (or for what its @alias names), zim_C_m for the
+-- method m of C (or the function or method its @alias or @implementation-alias names), the ancestor's where C declares
+-- none of its own
+php_impl_alias(O, N, V) :- php_doc(O, N, "alias", V).
+php_impl_alias(O, N, V) :- php_doc(O, N, "implementation-alias", V).
+php_impl_named(O, N, V) :- php_impl_alias(O, N, V), M is str_pre(V, "::"), M = "".
+php_impl_meth(O, N, C2, M2) :- php_impl_alias(O, N, V), C2 is str_pre(V, "::"), C2 != "", M2 is str_seg(V, "::", 1).
+php_fn_c(N, K) :- php_fn(_, N, _), not php_impl_alias("", N, _), K is concat("zif_", N).
+php_fn_c(N, K) :- php_fn(_, N, _), php_impl_named("", N, V), K is concat("zif_", V).
+php_cls(C) :- php_class(_, C, _).
+php_meth_c(C, M, K) :- php_method(C, M, _, _), not php_impl_alias(C, M, _), php_cname(C, Q), K is concat("zim_", concat(Q, concat("_", M))).
+php_meth_c(C, M, K) :- php_method(C, M, _, _), php_impl_named(C, M, V), K is concat("zif_", V).
+php_meth_c(C, M, K) :- php_method(C, M, _, _), php_impl_meth(C, M, C2, M2), php_cname(C2, Q),
+                       K is concat("zim_", concat(Q, concat("_", M2))).
+-- the ancestors of a class: a base by the name written, in the class's namespace or the global one
+php_ns(C, P) :- php_cls(C), P is str_pre(C, "\\"), P != "".
+php_super(C, B2) :- php_base(C, B), php_ns(C, P), B2 is concat(P, concat("\\", B)), php_cls(B2).
+php_super(C, B) :- php_base(C, B), php_cls(B), php_ns(C, P), Q is concat(P, concat("\\", B)), not php_cls(Q).
+php_super(C, B) :- php_base(C, B), php_cls(B), not php_ns(C, _).
+php_anc(C, C) :- php_cls(C).
+php_anc(C, A) :- php_anc(C, B), php_super(B, A).
+php_own(C, M) :- php_method(C, M, _, _).
+-- the C a method of C means: its own, else the nearest ancestor's that has one
+php_has(C, M, K) :- php_meth_c(C, M, K), c_body(K).
+php_has(C, M, K) :- php_anc(C, A), A != C, not php_own(C, M), php_meth_c(A, M, K), c_body(K).
+c_body(K) :- c_key(_, _, K).
+php_c(Root, Key, K) :- php_fn_c(N, K), c_body(K), php_name(N, Root), Key = "".
+php_c(Root, M, K) :- php_has(C, M, K), M != "__construct", php_name(C, Root).
+php_c(Root, "", K) :- php_has(C, "__construct", K), php_name(C, Root).
+-- a class with no constructor of its own or of an ancestor's (`new WeakMap()`, `new stdClass()`) makes an object and nothing else
+php_ctor(C) :- php_has(C, "__construct", _).
+php_bare(Root) :- php_cls(C), php_class(_, C, class), not php_ctor(C), php_name(C, Root).
+-- a name as a program writes it: bare, or from the root namespace
+php_name(N, N) :- php_fn(_, N, _).
+php_name(N, B) :- php_fn(_, N, _), B is concat("\\", N).
+php_name(C, C) :- php_cls(C).
+php_name(C, B) :- php_cls(C), B is concat("\\", C).
+
+-- THE ROWS: an effect said by every body the name means, by each number of arguments a call can give; where it holds only
+-- with a parameter left out, by the numbers that leave it out; quiet where none is reached. A row graph/effects/php.rofl
+-- types by hand (api_effect: fopen, file_get_contents) wins over the derivation; one it says quiet (api_none) is joined
+-- by what the derivation finds
+php_typed(R, K) :- api_effect(php, R, K, _).
+php_loud(R, K, E) :- php_c(R, K, C), c_eff(C, E).
+php_loud_if(R, K, I, E) :- php_c(R, K, C), c_eff_if(C, I, E), not php_loud(R, K, E).
+php_loud_given(R, K, I, E) :- php_c(R, K, C), c_eff_given(C, I, E), not php_loud(R, K, E).
+php_some(R, K) :- php_loud(R, K, _).
+php_some(R, K) :- php_loud_if(R, K, _, _).
+php_some(R, K) :- php_loud_given(R, K, _, _).
+php_quiet(R, K) :- php_c(R, K, _), not php_some(R, K).
+php_argc_said(R, K) :- api_argc(php, R, K, _, _).
+api_none(php, R, K) :- php_quiet(R, K), not php_typed(R, K), not php_argc_said(R, K).
+api_none(php, R, "") :- php_bare(R), not php_typed(R, ""), not php_argc_said(R, "").
+-- the numbers of arguments a call can give, from the stub's parameters: as many as are required, up to all of them, up to
+-- six past a variadic one
+edb(php_count). php_count(0). php_count(1). php_count(2). php_count(3). php_count(4). php_count(5). php_count(6).
+php_owner(R, K, "", N) :- php_c(R, K, _), K = "", php_name(N, R), php_fn(_, N, _).
+php_owner(R, K, C, K) :- php_c(R, K, _), K != "", php_name(C, R), php_cls(C).
+php_owner(R, "", C, "__construct") :- php_c(R, "", _), php_name(C, R), php_cls(C).
+php_decl("", N, "") :- php_owner(_, _, "", N).
+php_decl(C, N, A) :- php_owner(_, _, C, N), C != "", php_anc(C, A), php_param(A, N, _, _, _).
+php_lo(O, N, Lo) :- php_decl(O, N, A), Lo is count(I : php_param(A, N, I, _, req)).
+php_hi(O, N, 6) :- php_decl(O, N, A), php_param(A, N, _, _, rest).
+php_hi(O, N, Hi) :- php_decl(O, N, A), not php_rest(A, N), Hi is count(J : php_param(A, N, J, _, _)).
+php_rest(A, N) :- php_param(A, N, _, _, rest).
+php_n(R, K, N) :- php_owner(R, K, O, M), php_lo(O, M, Lo), php_hi(O, M, Hi), php_count(N), N >= Lo, N <= Hi.
+php_n(R, K, N) :- php_owner(R, K, O, M), not php_decl(O, M, _), php_count(N).
+api_argc(php, R, K, N, E) :- php_loud(R, K, E), not php_typed(R, K), php_n(R, K, N).
+api_argc(php, R, K, N, E) :- php_loud_if(R, K, I, E), not php_typed(R, K), php_n(R, K, N), N <= I.
+api_argc(php, R, K, N, E) :- php_loud_given(R, K, I, E), not php_typed(R, K), php_n(R, K, N), N > I.
+
+-- THE WORK LIST: a function or a method a program can call whose C the sources do not show (an extension not read, a
+-- method written by a macro)
+php_unsaid[effect]("", N) :- php_fn(_, N, _), not php_c(N, "", _).
+php_unsaid[effect](C, M) :- php_method(C, M, _, _), php_name(C, C), not php_c(C, M, _), M != "__construct".

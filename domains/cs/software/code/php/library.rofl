@@ -1,0 +1,10 @@
+-- PHP, ITS RUNTIME'S STANDARD LIBRARY: what `@php` names (docs/cli.md, *Model libraries*). @graph reads PHP's code
+-- (tree-sitter) and its effects (graph/effects.rofl, the table graph/effects/php.rofl); this library adds what PHP 8.6's
+-- own functions and classes do, read from php-src (facts/php-surface.rofl, scanner/php_src.ts over scanner/php_src.rofl:
+-- the stubs and the C beneath them), and the oracle it is checked against (examples/php/oracle).
+library(php, "1.0.0").
+needs_engine(php, "1.8.1").
+needs(php, "cs/software/code/graph", "^1.0").
+files(php, "php.files").
+-- what turns a directory of PHP into the facts the model reads: @graph's scanner
+scanner(php, "ts_tree", text).

@@ -174,6 +174,12 @@ runs(pr_438, t_lang_5).
 -- library call graph, oracle 22/2/2 of 26 (both wrong ones over-cautious culture reads)
 result(t_lang_5, m_lang_ready, 4, 5).
 learned(k_an_effect_can_hang_on_an_argument_value, t_lang_5).
+bet(t_lang_6, "the sixth language of the stdlib: @php, PHP 8.6's functions and classes read from php-src, its stubs and the C beneath them, effects derived up the C call graph, an oracle of 34 methods").  aims_at(t_lang_6, stdlib).  forecast(t_lang_6, m_lang_ready, up).
+runs(pr_441, t_lang_6).
+-- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
+-- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
+result(t_lang_6, m_lang_ready, 5, 6).
+learned(k_a_guard_on_an_effect_is_read_from_the_code_beneath, t_lang_6).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
@@ -196,6 +202,7 @@ observed(m_lang_ready, 2, 20261212, "@js and @python (Octoverse 2025 #2; CPython
 observed(m_lang_ready, 3, 20261212, "@js, @python and @rust_std (Rust 1.100, no LTS line: the current stable; core and alloc quiet by derivation, std's 23 552 surface rows from rust-src; oracle rust_oracle 21 pass, 0 unknown, 0 wrong of 21)").
 observed(m_lang_ready, 4, 20261213, "@js, @python, @rust_std and @java (Octoverse 2025 #4; JDK 25.0.5.1 LTS, java.base and java.net.http: 1 477 public types, 18 243 members, 96 476 surface rows from src.zip; oracle java_oracle 22 pass, 1 unknown, 0 wrong of 23)").
 observed(m_lang_ready, 5, 20261213, "@js, @python, @rust_std, @java and @csharp (Octoverse 2025 #5; .NET 10 LTS, dotnet/runtime v10.0.9: 10 libraries of the base class library, 441 752 surface rows from its sources; oracle csharp_oracle 22 pass, 2 unknown, 2 wrong of 26)").
+observed(m_lang_ready, 6, 20261213, "@js, @python, @rust_std, @java, @csharp (#438) and @php (Octoverse 2025 #6; PHP 8.6.0, no LTS line: the current release; 1 485 functions, 1 762 methods of 307 classes from its stubs over 14 736 C functions; oracle php_oracle 32 pass, 0 unknown, 2 wrong of 34)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
