@@ -3,3 +3,4 @@
 -- what is already scanned, and what is left, scan_intent(Kind, Id, Url), is the scanner's whole work list.
 library(repo, "1.0.0").
 needs_engine(repo, "1.8.1").
+files(repo, "repo.files").
