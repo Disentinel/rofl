@@ -5626,6 +5626,16 @@ check_file("kotlin_oracle", "examples/kotlin/oracle/expected.rofl").
 check_file("kotlin_oracle", "examples/kotlin/oracle/facts.rofl").
 check_opt("kotlin_oracle", one_engine, rust).
 
+-- HTML, ITS RUNTIME THE BROWSER (@html): the 53 elements with an id of examples/html/oracle's two pages, what Chromium did
+-- for each said before the model was asked; the WHATWG HTML standard's own algorithms read as a call graph (html-effects.rofl)
+check_world("html_oracle").
+check_file("html_oracle", "domains/cs/software/code/html/facts/whatwg-surface.rofl").
+check_file("html_oracle", "domains/cs/software/code/html/html-effects.rofl").
+check_file("html_oracle", "domains/cs/software/code/html/oracle.rofl").
+check_file("html_oracle", "examples/html/oracle/expected.rofl").
+check_file("html_oracle", "examples/html/oracle/facts.rofl").
+check_opt("html_oracle", one_engine, rust).
+
 -- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
 -- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered
 -- there, right or owed, or taken.

@@ -24,12 +24,17 @@
 --                                         call or read src_on(X, Y) gives
 --   src_on(X, Y)                          the receiver of X is the call or read Y
 --   src_arg(X, I, Type)                   the I-th argument of X is of Type by its form: `new T()`, a string,
---                                         "null", "this", a parameter or a local declared with its type
+--                                         "null", "this", a parameter or a local declared with its type, `out T v`
 --   src_arg_param(X, I, J)                the I-th argument of X is the J-th parameter of the member that calls
 --   src_arg_from(X, I, Y)                 the I-th argument of X is the value of the call or read Y
 --   src_eguard(X, J, V)                   X runs only where the J-th parameter of its member is the enum member V: in
 --                                         `case StringComparison.CurrentCulture:`, its arm of a `switch` expression, `if (p == E.V)`
 --   src_holds(M, L)                       L is a local function written in the body of M, seen only there
+--   src_field(Ns, Cls, Name, Type)        a field of the type, of Type by the simple name it is written with
+--   src_recv_field(X, F)                  the receiver of X is the name F that no local nor parameter of its member
+--                                         declares: a field (`_strategy.Flush()`)
+--   src_virt(M)                           M is abstract, virtual or an override: a call of it runs the member of the
+--                                         value's own type
 --   src_guard(X, J)                       X runs only where the J-th parameter of its member is null: the right of
 --                                         `p ?? ..`, `p ??= ..`, the side of `p == null ? .. : ..`, `if (p is null) ..`
 imports(main, ast_ts).
@@ -96,6 +101,8 @@ open_m(M) :- mem(_, M), pub(M).
 open_m(M) :- mem(D, M), tkind(D, interface), not mod(M, "private").
 vis(M, public) :- open_m(M).
 vis(M, hidden) :- mem(_, M), not open_m(M).
+edb(virt_mod). virt_mod("abstract"). virt_mod("virtual"). virt_mod("override").
+src_virt(M) :- mem(D, M), not tkind(D, interface), mod(M, V), virt_mod(V).
 st(M, static) :- mem(_, M), mod(M, "static").
 st(M, inst) :- mem(_, M), not mod(M, "static").
 -- parameters: `T x`, `T x = d` (a default), and `params T[] xs`, which the grammar writes bare in the list
@@ -158,10 +165,12 @@ rname(E, S) :- k(E, member_access_expression), mup(I, E), capchain(I), rname(I, 
                child[ast_ts](E, name, _, N), txt(N, B), S is concat(A, concat(".", B)).
 rname(E, "#") :- k(E, invocation_expression).
 rname(E, "#") :- k(E, member_access_expression), child[ast_ts](E, expression, _, I), not capchain(I).
+rname(E, "#") :- k(E, member_access_expression), attr[ast_ts](E, expression, "this").
 capchain(I) :- k(I, identifier), txt(I, S), U is str_sub(S, 0, 1), src_up(U).
 capchain(E) :- k(E, member_access_expression), mup(I, E), capchain(I).
 src_on(A, E) :- k(A, member_access_expression), child[ast_ts](A, expression, _, E), rname(E, "#"), k(E, invocation_expression).
 src_on(A, E) :- k(A, member_access_expression), child[ast_ts](A, expression, _, E), k(E, member_access_expression).
+src_on(X, E) :- k(X, invocation_expression), child[ast_ts](X, function, _, A), src_on(A, E).
 -- calls
 calls(M, X, "", Name, K) :- inside(M, X), k(X, invocation_expression), child[ast_ts](X, function, _, F), cname(F, Name),
                             Name != "nameof", argc(X, K).
@@ -196,6 +205,7 @@ src_arg(X, I, "bool") :- arg(X, I, A), k(A, boolean_literal).
 src_arg(X, I, "String") :- arg(X, I, A), k(A, interpolated_string_expression).
 src_arg(X, I, "null") :- arg(X, I, A), k(A, null_literal).
 src_arg(X, I, "null") :- arg(X, I, A), k(A, default_expression).
+src_arg(X, I, T) :- arg(X, I, A), k(A, declaration_expression), child[ast_ts](A, type, _, Y), not k(Y, implicit_type), tname(Y, T).
 pname(M, I, S) :- param(M, I, P), child[ast_ts](P, name, _, N), txt(N, S).
 argname(M, X, I, S) :- calls(M, X, _, _, _), arg(X, I, A), k(A, identifier), txt(A, S).
 src_arg_param(X, I, J) :- argname(M, X, I, S), pname(M, J, S).
@@ -221,6 +231,13 @@ on_var(M, X, S) :- calls(M, X, R, _, _), R != "", V is str_sub(R, 0, 1), V = "@"
 src_recv_type(X, T) :- on_var(M, X, S), local(M, S, T), mem(_, M).
 src_recv_type(X, T) :- on_var(M, X, S), pname(M, J, S), ptype(M, J, T), mem(_, M).
 src_recv_from(X, E) :- on_var(M, X, S), local_from(M, S, E), mem(_, M).
+-- a receiver no local nor parameter declares is a field: `_strategy.Flush()`
+declared(M, S) :- inside(M, V), k(V, variable_declarator), child[ast_ts](V, name, _, N), txt(N, S).
+declared(M, S) :- pname(M, _, S).
+src_recv_field(X, S) :- on_var(M, X, S), mem(_, M), not declared(M, S).
+src_field(Ns, C, Name, T) :- tdecl(D, Ns, C), child[ast_ts](D, body, _, B), child[ast_ts](B, c, _, F), k(F, field_declaration),
+                             child[ast_ts](F, c, _, V), k(V, variable_declaration), child[ast_ts](V, type, _, Y), tname(Y, T),
+                             child[ast_ts](V, c, _, R), k(R, variable_declarator), child[ast_ts](R, name, _, N), txt(N, Name).
 -- an argument that cannot be null: `this`, a string, `new T()`, a local declared of a type that is not nullable
 src_arg_sure(X, I) :- this_arg(X, I).
 src_arg_sure(X, I) :- arg(X, I, A), k(A, object_creation_expression).

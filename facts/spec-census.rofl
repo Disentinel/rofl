@@ -1007,6 +1007,7 @@ check[checks]("facts/goldens.rofl", "holes_negation", world).
 check[checks]("facts/goldens.rofl", "holes_negation_scale", world).
 check[checks]("facts/goldens.rofl", "holes_negation_ticks", world).
 check[checks]("facts/goldens.rofl", "holes_negation_wfs", world).
+check[checks]("facts/goldens.rofl", "html_oracle", world).
 check[checks]("facts/goldens.rofl", "intents_exec", world).
 check[checks]("facts/goldens.rofl", "intents_mcp", world).
 check[checks]("facts/goldens.rofl", "intents_rofl", world).
