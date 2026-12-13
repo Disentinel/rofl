@@ -1,0 +1,41 @@
+-- expected.rofl — THE ORACLE OF @kotlin, written before the model was asked: what each function of src/ does outside
+-- the program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function
+-- the oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/kotlin/oracle.rofl).
+-- Kotlin 2.5 on the JVM (JDK 25, @java), as kotlin-stdlib's sources say: lowercase() and uppercase() use Locale.ROOT,
+-- titlecase() of a Char is Unicode's; "%.2f".format(x) is java.lang.String.format in the host's locale (os_info), as
+-- lowercase(Locale.getDefault()) is; a generator made with a seed (Random(seed), XorWow) repeats itself, Random.nextInt
+-- reads the platform's generator; Uuid.random() is SecureRandom; a stream handed in is read where it was opened (drain);
+-- URL(u).readText() opens the URL's stream (net_request); thread { } starts a thread.
+edb(expect). edb(quiet).
+-- TextUtil.kt: text, digests, numbers, durations, instants given, ids parsed, collections and encodings, memory only
+quiet("TextUtil.kt:slugify").  quiet("TextUtil.kt:wordCounts").  quiet("TextUtil.kt:digest").  quiet("TextUtil.kt:average").
+quiet("TextUtil.kt:parsePort").  quiet("TextUtil.kt:padLeft").  quiet("TextUtil.kt:sortedKeys").  quiet("TextUtil.kt:joinUpper").
+quiet("TextUtil.kt:title").  quiet("TextUtil.kt:encode").  quiet("TextUtil.kt:isoDay").  quiet("TextUtil.kt:timeout").
+quiet("TextUtil.kt:seeded").  quiet("TextUtil.kt:lines").  quiet("TextUtil.kt:wrap").  quiet("TextUtil.kt:windows").
+quiet("TextUtil.kt:report").  quiet("TextUtil.kt:fib").  quiet("TextUtil.kt:idOf").  quiet("TextUtil.kt:hex").
+quiet("TextUtil.kt:emails").  quiet("TextUtil.kt:index").  quiet("TextUtil.kt:drain").  quiet("TextUtil.kt:pairs").
+quiet("TextUtil.kt:clamp").
+-- SysUtil.kt: each reaches the disk, the environment, a process, the clock, the console, the network, a thread or the host
+expect("SysUtil.kt:readConfig", disk_read).
+expect("SysUtil.kt:writeLines", disk_write).
+expect("SysUtil.kt:appendLog", disk_write).
+expect("SysUtil.kt:readPath", disk_read).
+expect("SysUtil.kt:countLines", disk_read).
+expect("SysUtil.kt:homeCache", env_read).
+expect("SysUtil.kt:homeCache", os_info).
+expect("SysUtil.kt:gitHead", proc_spawn).
+expect("SysUtil.kt:elapsed", clock).
+expect("SysUtil.kt:mark", clock).
+expect("SysUtil.kt:stamp", clock).
+expect("SysUtil.kt:warn", stderr).
+expect("SysUtil.kt:banner", stdout).
+expect("SysUtil.kt:ask", stdout).
+expect("SysUtil.kt:ask", stdin).
+expect("SysUtil.kt:fetch", net_request).
+expect("SysUtil.kt:token", random).
+expect("SysUtil.kt:dice", random).
+expect("SysUtil.kt:quitWith", proc_exit).
+expect("SysUtil.kt:money", os_info).
+expect("SysUtil.kt:lower", os_info).
+expect("SysUtil.kt:background", thread_start).
+expect("SysUtil.kt:nap", sleep).

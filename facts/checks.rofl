@@ -5231,6 +5231,26 @@ check_file("pypi_derive", "domains/cs/software/code/python/packages/derive.rofl"
 check_file("pypi_derive", "examples/python/package/modules.rofl").
 check_file("pypi_derive", "examples/python/package/facts.rofl").
 check_opt("pypi_derive", one_engine, rust).
+-- a crate's public functions read by @rust with @rust_std (rust/packages/derive.rofl, scanners/crates_kb.py derive) over a
+-- fixture: re-exports one by one and by `*`, a type's methods, a trait impl's, a dependency's row, an extern function
+check_world("crates_derive").
+check_file("crates_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/names.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/calls.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/flow.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/qname.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/values.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/effects.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/strings.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/guards.rofl").
+check_file("crates_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("crates_derive", "domains/cs/software/code/rust/packages/derive.rofl").
+check_file("crates_derive", "examples/rust/package/crate.rofl").
+check_file("crates_derive", "examples/rust/package/facts.rofl").
+check_opt("crates_derive", one_engine, rust).
 check_world("rust_oracle").
 check_file("rust_oracle", "domains/cs/software/code/roles/roles.rofl").
 check_file("rust_oracle", "domains/cs/software/code/rust/rs-roles.rofl").
@@ -5461,6 +5481,45 @@ check_file("c_oracle", "domains/cs/software/code/c/oracle.rofl").
 check_file("c_oracle", "examples/c/oracle/expected.rofl").
 check_file("c_oracle", "examples/c/oracle/facts.rofl").
 check_opt("c_oracle", one_engine, rust).
+
+-- KOTLIN'S STANDARD LIBRARY (@kotlin over @graph and @java): the 46 functions of examples/kotlin/oracle with their effects said
+-- before the model was asked; kotlin-stdlib 2.5's effects derived from its sources over the JDK (kotlin-effects.rofl)
+check_world("kotlin_oracle").
+check_file("kotlin_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects/kotlin.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/graph/effects/java.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/java/facts/jdk-surface.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/java/jdk-effects.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/kotlin/facts/kotlin-surface.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/kotlin/kotlin-effects.rofl").
+check_file("kotlin_oracle", "domains/cs/software/code/kotlin/oracle.rofl").
+check_file("kotlin_oracle", "examples/kotlin/oracle/expected.rofl").
+check_file("kotlin_oracle", "examples/kotlin/oracle/facts.rofl").
+check_opt("kotlin_oracle", one_engine, rust).
 
 -- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
 -- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered
