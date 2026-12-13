@@ -699,14 +699,17 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
 /// `packages(pypi, "uv.lock", ..)` reads a Python lock the same way: uv.lock, poetry.lock, pylock.toml or a
 /// requirements file of `name==version` lines, each project named as PyPI normalizes it (pypi.requests.2.34.2).
 /// `packages(crates, "Cargo.lock", ..)` reads the crates a Cargo.lock took from crates.io (crates.memchr.2.8.4).
+/// `packages(packagist, "composer.lock", ..)` reads Composer's lock, `packages` and `packages-dev`, a version without
+/// its `v` (packagist.symfony.console.7.4.0).
 fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>, String> {
     let [eco, lock, node] = p else { return Err(format!("{}: packages(Ecosystem, Lockfile, \"enox://HOST/IDENTITY\")", world.display())) };
     let lock = normal(&dir.join(lock));
     let held = match eco.as_str() {
         "npm" => npm_lock(&lock)?,
         "pypi" => pypi_lock(&read_file(&lock)?),
+        "packagist" => composer_lock(&lock)?,
         "crates" => cargo_lock(&read_file(&lock)?),
-        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi and crates lockfiles are read", world.display())),
+        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi, crates and packagist lockfiles are read", world.display())),
     };
     let parts: Vec<&str> = node.strip_prefix("enox://").unwrap_or("").split('/').collect();
     let [host, identity] = parts[..] else { return Err(format!("{}: packages(.., .., {node:?}): the node is enox://HOST/IDENTITY", world.display())) };
@@ -743,6 +746,13 @@ fn npm_lock(lock: &Path) -> Result<Held, String> {
         walk(&v["dependencies"], &mut held);
     }
     Ok(held)
+}
+
+fn composer_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    Ok(["packages", "packages-dev"].iter().flat_map(|k| v[k].as_array().into_iter().flatten())
+        .filter_map(|e| Some((e["name"].as_str()?.to_lowercase(), e["version"].as_str()?.trim_start_matches('v').to_string())))
+        .collect())
 }
 
 /// the crates of a Cargo.lock: each `[[package]]` crates.io gave (`source = "registry+.."`), not the workspace's own
@@ -812,5 +822,14 @@ mod pypi_lock_tests {
         let req = "# pinned\nrequests[socks]==2.34.2 ; python_version >= '3.9'\n-e .\nidna>=3\n";
         let held: Vec<_> = super::pypi_lock(req).into_iter().collect();
         assert_eq!(held, vec![("requests".to_string(), "2.34.2".to_string())]);
+    }
+
+    #[test]
+    fn reads_composer_lock() {
+        let at = std::env::temp_dir().join(format!("composer-{}.lock", std::process::id()));
+        std::fs::write(&at, r#"{"packages":[{"name":"Symfony/Console","version":"v7.4.0"}],"packages-dev":[{"name":"psr/log","version":"3.0.2"}]}"#).unwrap();
+        let held: Vec<_> = super::composer_lock(&at).unwrap().into_iter().collect();
+        let _ = std::fs::remove_file(&at);
+        assert_eq!(held, vec![("psr/log".to_string(), "3.0.2".to_string()), ("symfony/console".to_string(), "7.4.0".to_string())]);
     }
 }

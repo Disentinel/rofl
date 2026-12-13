@@ -1,0 +1,53 @@
+-- work.rofl — WHAT TO DO NEXT IN THE PACKAGIST KNOWLEDGE BASE, the shape of python/packages/work.rofl over
+-- packagist/*/*/*/kb.rofl (scanners/packagist_kb.py derive), whose reasons come counted: N members of P call Key of Root,
+-- which no row says (pkg_open_at), or make a call at File:Line @php cannot place (pkg_unplaced_at). What closes them
+-- depends on what the call is:
+--   blocker(P, R, package, Q, N)   R is of a namespace the package Q that P requires autoloads: derive Q first, then P again
+--   blocker(P, R, stdlib, R, N)    R is PHP's own function or class: a row of @php
+--   blocker(P, R, other, R, N)     anything else (a package P does not require, an extension php-src does not bundle)
+--   blocker(P, W, model, W, N)     a call @php could not place, W "File:Line": a gap of the model's rules
+-- Read with @php's facts/php-surface.rofl and every kb.rofl, osv.rofl and top.rofl.
+--   lever(Kind, What, N)        doing What of Kind closes or reopens N members; parked(Kind, What, Why) leaves it out
+--   kb_package(P), kb_count(N)  a package of the top list with effect facts and OSV checked: the measure m_pkg_kb
+-- What only PHP has: a package is found by the namespaces its composer.json autoloads (pkg_namespace), not by its name.
+
+-- the namespace of a root ("Monolog/Handler.StreamHandler" is of Monolog/Handler), without PHP's leading `\`
+root_ns(R, S) :- pkg_open_at(packagist, _, _, R, _, _), S is str_seg(R, ".", 0), S != "".
+root_mod(R, S) :- root_ns(R, S0), C is str_sub(S0, 0, 1), C = "\\", N is str_len(S0), M is N - 1, S is str_sub(S0, 1, M).
+root_mod(R, S) :- root_ns(R, S), C is str_sub(S, 0, 1), C != "\\".
+-- the package a namespace is of: one whose autoload names a prefix of it, met by the vendor's segment (`Symfony`)
+ns_top(T, Q, NS, L) :- pkg_namespace(packagist, Q, _, NS), T is str_seg(NS, "/", 0), L is str_len(NS).
+root_top(R, S, T) :- root_mod(R, S), T is str_seg(S, "/", 0).
+project_of(R, Q) :- root_top(R, S, T), ns_top(T, Q, NS, L), LS is str_len(S), L <= LS, P is str_sub(S, 0, L), P = NS.
+std_root(R) :- root_mod(R, S), php_fn(_, S, _).
+std_root(R) :- root_mod(R, S), php_cname(S, _).
+by_dep(P, V, R, Q) :- project_of(R, Q), pkg_depends(packagist, P, V, Q).
+by_dep_any(P, V, R) :- by_dep(P, V, R, _).
+
+open_n(P, V, R, K, N) :- pkg_open_at(packagist, P, V, R, K, N).
+blocker(P, A, package, Q, N) :- open_n(P, V, R, K, N), by_dep(P, V, R, Q), A is concat(R, concat(".", K)).
+blocker(P, A, stdlib, A, N)  :- open_n(P, _, R, K, N), std_root(R), A is concat(R, concat(".", K)).
+blocker(P, A, other, A, N)   :- open_n(P, V, R, K, N), not std_root(R), not by_dep_any(P, V, R), A is concat(R, concat(".", K)).
+blocker(P, W, model, W, N)   :- pkg_unplaced_at(packagist, P, _, W, N).
+blocker(P, W, wall, W, 1)    :- pkg_wall(packagist, P, _, W).
+
+derived(Q) :- pkg_derived(packagist, Q, _, _, _, _, _).
+derive_next(Q, N) :- blocker(_, _, package, Q, _), not derived(Q), N is sum(C ; P, A : blocker(P, A, package, Q, C)).
+rederive(P) :- blocker(P, _, package, Q, _), derived(Q), not derived_with(P, Q).
+derived_with(P, Q) :- pkg_derived(packagist, Q, V, _, _, _, _), pkg_derived_with(packagist, P, _, F), A is concat(Q, "/"),
+                      B is concat(A, V), F2 is concat(B, "/effects.rofl"), F = F2.
+stdlib_next(A, N) :- blocker(_, A, stdlib, A, _), N is sum(C ; P : blocker(P, A, stdlib, A, C)).
+blocker_kind(Kind, N) :- kind(Kind), N is sum(C ; P, A, W : blocker(P, A, Kind, W, C)).
+kind(package). kind(stdlib). kind(model). kind(other). kind(wall).
+
+edb(parked).
+lever(K, W, N) :- any_lever(K, W, N), not parked(K, W, _).
+any_lever(derive, Q, N) :- derive_next(Q, N).
+any_lever(stdlib, A, N) :- stdlib_next(A, N).
+any_lever(again, P, N)  :- rederive(P), N is sum(C ; A : blocker(P, A, package, _, C)).
+any_lever(model, W, N)  :- blocker(P, W0, model, _, N), A is concat(P, " "), W is concat(A, W0).
+
+kb_package(P) :- top_package(packagist, _, P, _, _), pkg_derived(packagist, P, _, _, _, _, _), osv_checked(packagist, P, _, _, _).
+kb_count(N) :- N is count(P : kb_package(P)).
+closed_share(P, C, M) :- top_package(packagist, _, P, _, _), pkg_derived(packagist, P, _, _, M, C, _).
+kb_members(M, C) :- M is sum(X ; P : closed_share(P, _, X)), C is sum(Y ; P2 : closed_share(P2, Y, _)).
