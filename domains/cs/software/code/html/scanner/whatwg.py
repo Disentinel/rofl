@@ -15,7 +15,7 @@ paragraph, list item or definition outside one; what it says is facts in [whatwg
     calls(B, T)             B links to the term T (a <span>, or a <dfn> of another spec it imports)
     head_calls(B, T)        B's first paragraph links to T: "The T steps for this type of link are" overrides T
     blk_value(B, E, A, V)   B is in the section about the value V of the attribute A of E (link rel="preload")
-    step_of(S, B)           S is a step (<li>) of the algorithm B; step_calls(S, T), step_attr(S, G, A) what the step
+    step_of(S, B)           S is a step (<li>, or the <dd> of a case: "Mutate action URL") of the algorithm B; step_calls(S, T), step_attr(S, G, A) what the step
                             itself (not a step under it) links to and names
     step_first(S, T)        T is the first term the step S links to: in "Let V be the result of T ...", what it runs
     step_in(S, P)           S is a step under the step P ("If element has a src attribute: 1. Let maybeURL be ...")
@@ -67,6 +67,8 @@ class Spec(HTMLParser):
         self.lis = []           # the steps (<li>) open inside an algorithm, innermost last
         self.lists = []         # for each open <ol>/<ul>: how many steps were open when it began
         self.last_li = {}       # the step before, by depth of list
+        self.ddsteps = set()    # steps that are a case's <dd>
+        self.psteps = set()     # steps that are a paragraph of one
         self.nli = 0
 
     def new(self):
@@ -101,10 +103,18 @@ class Spec(HTMLParser):
                 self.alg += 1
         if not self.alg and tag in ("p", "li", "dd", "dt", "td"):
             self.new()
-        if tag in ("ol", "ul"):
+        if tag in ("ol", "ul", "dl"):
             self.lists.append(len(self.lis))
             self.last_li[len(self.lists)] = None
-        if self.alg and tag == "li":
+        if self.alg and tag == "p" and self.lis and self.lis[-1] in self.ddsteps:
+            # each paragraph of a case's <dd> is a step of its own
+            self.nli += 1
+            st = "s%d" % self.nli
+            self.out.append("step_of[whatwg](%s, %s)." % (q(st), q(self.blk)))
+            self.out.append("step_in[whatwg](%s, %s)." % (q(st), q(self.lis[-1])))
+            self.lis.append(st)
+            self.psteps.add(st)
+        if self.alg and tag in ("li", "dd"):
             del self.lis[self.lists[-1] if self.lists else 0:]   # a <li> ends the one before it
             prev = self.last_li.get(len(self.lists))
             self.nli += 1
@@ -113,6 +123,8 @@ class Spec(HTMLParser):
             if self.lis:
                 self.out.append("step_in[whatwg](%s, %s)." % (q("s%d" % self.nli), q(self.lis[-1])))
             self.last_li[len(self.lists)] = "s%d" % self.nli
+            if tag == "dd":
+                self.ddsteps.add("s%d" % self.nli)
             self.lis.append("s%d" % self.nli)
             self.out.append("step_of[whatwg](%s, %s)." % (q(self.lis[-1]), q(self.blk)))
         if tag == "dt":
@@ -142,9 +154,11 @@ class Spec(HTMLParser):
                 self.alg -= 1
         if tag == "p" and self.alg:
             self.head_done = True
-        if tag == "li" and self.lis and len(self.lis) > (self.lists[-1] if self.lists else 0):
+            if self.lis and self.lis[-1] in self.psteps:
+                self.lis.pop()
+        if tag in ("li", "dd") and self.lis and len(self.lis) > (self.lists[-1] if self.lists else 0):
             self.lis.pop()
-        if tag in ("ol", "ul") and self.lists:
+        if tag in ("ol", "ul", "dl") and self.lists:
             del self.lis[self.lists.pop():]
         if tag == "var" and self.var is not None and not self.lis:
             self.out.append("head_var[whatwg](%s, %s)." % (q(self.blk), q(key(self.var))))
