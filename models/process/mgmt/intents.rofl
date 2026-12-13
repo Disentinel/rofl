@@ -150,6 +150,7 @@ learned(k_a_language_without_an_os_layer_is_quiet_by_derivation, t_lang_3).
 bet(t_lang_4, "the fourth language of the stdlib: @java, the public classes of JDK 25 LTS read from its own sources by ROFL rules, effects derived from their bodies, an oracle of 23 methods").  aims_at(t_lang_4, stdlib).  forecast(t_lang_4, m_lang_ready, up).
 runs(pr_434, t_lang_4).
 bet(t_lang_6, "the sixth language of the stdlib: @php, PHP 8.6's functions and classes read from php-src, its stubs and the C beneath them, effects derived up the C call graph, an oracle of 34 methods").  aims_at(t_lang_6, stdlib).  forecast(t_lang_6, m_lang_ready, up).
+runs(pr_441, t_lang_6).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
