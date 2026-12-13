@@ -149,6 +149,7 @@ api_effect(cpp, "exit", "", proc_exit).
 api_effect(cpp, "_exit", "", proc_exit).
 api_effect(cpp, "_Exit", "", proc_exit).
 api_effect(cpp, "abort", "", proc_exit).
+api_effect(cpp, "terminate", "", proc_exit).
 api_effect(cpp, "quick_exit", "", proc_exit).
 api_effect(cpp, "kill", "", proc_signal).
 api_effect(cpp, "killpg", "", proc_signal).

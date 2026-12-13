@@ -176,6 +176,9 @@ api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member
                                 not api_mcall[effect](C, _, _).
 api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, Key), field_read[effect](O, T),
                                 not type_decl[graph](T), not type_var[code](T).
+-- a value of such a type called itself (`rd()` with `std::random_device rd;`) is its call operator, "()"
+api_tcall[effect](C, T, "()") :- ext_site[effect](C), callee[value](C, F), tname[graph](F, T), not member[value](F, _, _),
+                                 not type_decl[graph](T), not type_var[code](T).
 api_at[effect](C, T, K) :- api_tcall[effect](C, T, K).
 -- A VALUE OF A TYPE THE TABLE NAMES: where a table says what type the call K of R returns (api_returns), the value it
 -- makes is that type wherever it goes, and its methods are read under the type, chained as far as the types go:
@@ -243,6 +246,8 @@ call_effect[effect](C, E) :- api_at[effect](C, R, K), lang_of_site[effect](C, L)
 -- A DECLARATION THAT CONSTRUCTS (C++ `std::ifstream in(p);`, `std::thread t(f);`): a constructor call of its type, Key ""
 decl_effect[effect](D, E) :- constructs_at[code](D, X), reads[graph](X, T), not type_decl[graph](T), not type_var[code](T),
                              file_of[code](D, P), file_lang[effect](P, L), api_ctor_decl(L), api_effect(L, T, "", E).
+decl_effect[effect](D, E) :- constructs_at[code](D, X), reads[graph](X, T), not type_decl[graph](T), not type_var[code](T),
+                             file_of[code](D, P), file_lang[effect](P, L), api_ctor_decl(L), argc[code](D, N), api_argc(L, T, "", N, E).
 -- through the calls the graph places by a proof (scope, import, member, this, construct); a call it found only by
 -- name may be another function of that name, so it carries no effect
 proven_call[effect](F, G) :- caller[graph](F, C), call_to[graph](C, G, H), H != by_name.
