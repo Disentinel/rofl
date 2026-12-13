@@ -16224,3 +16224,7 @@ removed_in("scanners/profile_shape.ts", "ef381dd").
 removed_in("scripts/addcheck.ts", "ef381dd").
 removed_in("scripts/stage_plan.ts", "ef381dd").
 removed_in("scripts/vscode_pieces.ts", "ef381dd").
+finding(f_main_ci_was_cancelled_by_each_landing, defect).
+recorded(f_main_ci_was_cancelled_by_each_landing, "2026-12-13").
+addressed_by(f_main_ci_was_cancelled_by_each_landing, ".github/workflows/ci.yml").
+finding_note(f_main_ci_was_cancelled_by_each_landing, "Of the 882 runner minutes m_ci_waste_min counted for 2026-12-12, models/process/ci/cost.rofl puts 485 on ci.yml on main: every landing of the train dispatches it (scripts/merge_train.ts land), and the next landing's dispatch cancelled it by `cancel-in-progress` after 25 to 31 of its 30 minutes, 5 runs of 16, every job but vsix and release-dry already green. On main and the tags the run now ends and only a waiting run gives way to a newer one. And 161 minutes were never runner time: the train's job waiting behind its own concurrency group has started_at at its creation and no runner, and was counted until replaced; scanners/gh_runs.py writes job_no_runner and job_secs skips it. Forecast for t_ci_waste: 882 -> about 236 a day; the observer's next full day judges it.").
