@@ -1,0 +1,37 @@
+-- expected.rofl — THE ORACLE OF @php, written before the model was asked: what each method of src/ does outside the
+-- program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A method the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/php/oracle.rofl).
+-- PHP 8.6 as its sources say: strtolower and strtoupper are ASCII whatever the locale (8.2); the locale is the process's
+-- own, "C" until the program calls setlocale, so sprintf('%f') reads no host; date() without a timestamp reads the
+-- clock, with one it formats it in the time zone of the configuration; uniqid() polls the clock (random too only when
+-- asked for more entropy).
+edb(expect). edb(quiet).
+-- TextUtil.php: text, digests, numbers, dates, arrays and JSON, memory only
+quiet("TextUtil.php:TextUtil.slugify").  quiet("TextUtil.php:TextUtil.wordCounts").  quiet("TextUtil.php:TextUtil.digest").
+quiet("TextUtil.php:TextUtil.average").  quiet("TextUtil.php:TextUtil.isoDay").  quiet("TextUtil.php:TextUtil.sortedKeys").
+quiet("TextUtil.php:TextUtil.joinUpper").  quiet("TextUtil.php:TextUtil.parsePort").  quiet("TextUtil.php:TextUtil.padLeft").
+quiet("TextUtil.php:TextUtil.roundTrip").  quiet("TextUtil.php:TextUtil.title").
+-- SysUtil.php: each reaches the disk, the environment, a process, the clock, the network, a stream or the host
+expect("SysUtil.php:SysUtil.readConfig", disk_read).
+expect("SysUtil.php:SysUtil.writeLines", disk_write).
+expect("SysUtil.php:SysUtil.homeCache", env_read).
+expect("SysUtil.php:SysUtil.gitHead", proc_spawn).
+expect("SysUtil.php:SysUtil.elapsed", clock).
+expect("SysUtil.php:SysUtil.stamp", clock).
+expect("SysUtil.php:SysUtil.today", clock).
+expect("SysUtil.php:SysUtil.now", clock).
+expect("SysUtil.php:SysUtil.warn", stderr).
+expect("SysUtil.php:SysUtil.banner", stdout).
+expect("SysUtil.php:SysUtil.resolve", dns).
+expect("SysUtil.php:SysUtil.fetch", net_request).
+expect("SysUtil.php:SysUtil.token", random).
+expect("SysUtil.php:SysUtil.dice", random).
+expect("SysUtil.php:SysUtil.shuffled", random).
+expect("SysUtil.php:SysUtil.uid", clock).
+expect("SysUtil.php:SysUtil.hostName", os_info).
+expect("SysUtil.php:SysUtil.pid", os_info).
+expect("SysUtil.php:SysUtil.quitWith", proc_exit).
+expect("SysUtil.php:SysUtil.removeTemp", disk_delete).
+expect("SysUtil.php:SysUtil.exists", disk_meta).
+expect("SysUtil.php:SysUtil.pause", sleep).
+expect("SysUtil.php:SysUtil.listDir", disk_read).
