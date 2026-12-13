@@ -758,6 +758,7 @@ of its own and a manifest, `library.rofl`:
 | `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
 | `shell` | `domains/cs/software/code/shell/` | `graph`: what Bash 5.3's builtins and the GNU userland (coreutils, findutils, sed, grep, gzip, tar, diffutils) do outside the script, read from their C sources over `@c`, the flags given deciding (*Shell's standard library*, below) |
 | `html` | `domains/cs/software/code/html/` | what an HTML page makes the browser do (a request, a navigation, a script run; as it loads, as an element comes into view, on a click), read from the WHATWG HTML standard's own algorithms (*HTML, whose runtime is the browser*, below) |
+| `repo` | `domains/cs/software/repo/` | what a model wants from git repositories and what came back: the model writes `want_scan(history\|paths\|tags\|api, Id, Url)` for what it is missing, `scan_intent` is what is not yet scanned, and `python3 domains/cs/software/repo/scanner/git_scan.py --out F FILES...` scans only that (a window of history: commits, authors, how few write half, who pushes; names in a tree; the releases of the window; what a C library offers and the effects of each function, by domains/cs/software/code/c/scanner/clib.ts over @c) and asks again until nothing is wanted; first client models/process/techtree (who keeps alone a piece many runtimes rest on) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
@@ -1017,6 +1018,15 @@ keyword, `*args` and `**kwargs`, a result into its call, an attribute written an
 of another module. A place with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`; a walk from a
 value is the closure of `flows[py]` from its node. Checked by `npm test` as `python_flow` (`examples/python/flow`, its
 `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 31, 0, 0 of 31).
+
+**What a Python function does with its inputs**: `summary[py](F, In, Out)` of `@python`
+(`domains/cs/software/code/python/summaries.rofl`), said once for every call of F: the value its input In (a parameter
+`var(F, Name)`, `elem(var(F, Name))` for what `*args` or `**kwargs` collect, an attribute `fld(C, Key)` it reads) is
+given may be unchanged its result `res(F)`, an attribute `fld(C, Key)`, or argument I of a call with the effect E,
+`eff(E, I)`. A call inside F is crossed by its callee's summary, so summaries compose and a recursion is a fixpoint; a
+function held by a value (passed by name, given to a decorator) is what the call of that value runs, and `f(*a, **kw)`
+hands the elements on. Checked by `npm test` as `python_summaries` (`examples/python/summaries`, `expected.rofl` written
+before the rules and confirmed by Python running `trace.py`; `sum_score(Hit, Missed, Wrong, N)`, 22, 0, 0 of 22).
 
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
