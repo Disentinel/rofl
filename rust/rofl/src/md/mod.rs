@@ -696,34 +696,24 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
 /// `packages(npm, "package-lock.json", "enox://HOST/IDENTITY")`: the book of each package and version the lockfile
 /// holds, read from the node (npm/debug/4.4.3 of Disentinel/rofl-packages is the book npm.debug.4.4.3), and a file of
 /// `pkg_in_lock(npm, Name, Version)` facts, so a package the node holds no book of is said, not silently unknown.
+/// `packages(pypi, "uv.lock", ..)` reads a Python lock the same way: uv.lock, poetry.lock, pylock.toml or a
+/// requirements file of `name==version` lines, each project named as PyPI normalizes it (pypi.requests.2.34.2).
 fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>, String> {
     let [eco, lock, node] = p else { return Err(format!("{}: packages(Ecosystem, Lockfile, \"enox://HOST/IDENTITY\")", world.display())) };
-    if eco != "npm" { return Err(format!("{}: packages({eco}, ..): only npm lockfiles are read", world.display())); }
     let lock = normal(&dir.join(lock));
-    let v: serde_json::Value = serde_json::from_str(&read_file(&lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
-    let mut held = std::collections::BTreeSet::new();
-    if let Some(pk) = v["packages"].as_object() {
-        for (k, e) in pk {
-            let Some(name) = k.rsplit_once("node_modules/").map(|(_, n)| n) else { continue };
-            if let Some(ver) = e["version"].as_str().filter(|_| e["link"].as_bool() != Some(true)) { held.insert((name.to_string(), ver.to_string())); }
-        }
-    } else {
-        fn walk(d: &serde_json::Value, held: &mut std::collections::BTreeSet<(String, String)>) {
-            for (n, e) in d.as_object().into_iter().flatten() {
-                if let Some(ver) = e["version"].as_str() { held.insert((n.clone(), ver.to_string())); }
-                walk(&e["dependencies"], held);
-            }
-        }
-        walk(&v["dependencies"], &mut held);
-    }
+    let held = match eco.as_str() {
+        "npm" => npm_lock(&lock)?,
+        "pypi" => pypi_lock(&read_file(&lock)?),
+        _ => return Err(format!("{}: packages({eco}, ..): npm and pypi lockfiles are read", world.display())),
+    };
     let parts: Vec<&str> = node.strip_prefix("enox://").unwrap_or("").split('/').collect();
     let [host, identity] = parts[..] else { return Err(format!("{}: packages(.., .., {node:?}): the node is enox://HOST/IDENTITY", world.display())) };
-    let names: Vec<String> = held.iter().map(|(n, ver)| format!("npm.{}.{ver}", n.replace('/', "."))).collect();
+    let names: Vec<String> = held.iter().map(|(n, ver)| format!("{eco}.{}.{ver}", n.replace('/', "."))).collect();
     let refs: Vec<&str> = names.iter().map(String::as_str).collect();
     let (mut files, note) = crate::enox::books(host, identity, &refs)?;
     if let Some(n) = note { eprintln!("{n}"); }
     let mut facts = format!("-- the packages {} holds, written by the engine\n", lock.display());
-    for (n, ver) in &held { facts += &format!("pkg_in_lock(npm, {n:?}, {ver:?}).\n"); }
+    for (n, ver) in &held { facts += &format!("pkg_in_lock({eco}, {n:?}, {ver:?}).\n"); }
     let at = cache_home().join("rofl/worlds").join(format!("{}.lock.rofl", crate::store::fnv64(&format!("{}", lock.display()))));
     std::fs::create_dir_all(at.parent().unwrap_or(Path::new("."))).map_err(|e| format!("{}: {e}", at.display()))?;
     if std::fs::read_to_string(&at).ok().as_deref() != Some(facts.as_str()) { std::fs::write(&at, &facts).map_err(|e| format!("{}: {e}", at.display()))?; }
@@ -731,8 +721,67 @@ fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>,
     Ok(files)
 }
 
+type Held = std::collections::BTreeSet<(String, String)>;
+
+fn npm_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    let mut held = Held::new();
+    if let Some(pk) = v["packages"].as_object() {
+        for (k, e) in pk {
+            let Some(name) = k.rsplit_once("node_modules/").map(|(_, n)| n) else { continue };
+            if let Some(ver) = e["version"].as_str().filter(|_| e["link"].as_bool() != Some(true)) { held.insert((name.to_string(), ver.to_string())); }
+        }
+    } else {
+        fn walk(d: &serde_json::Value, held: &mut Held) {
+            for (n, e) in d.as_object().into_iter().flatten() {
+                if let Some(ver) = e["version"].as_str() { held.insert((n.clone(), ver.to_string())); }
+                walk(&e["dependencies"], held);
+            }
+        }
+        walk(&v["dependencies"], &mut held);
+    }
+    Ok(held)
+}
+
+/// the projects of a Python lock: each `[[package]]` (uv, poetry) or `[[packages]]` (PEP 751) table's name and version,
+/// or a requirement pinned `name==version`; a name as PyPI normalizes it (PEP 503: `Typing_Extensions` is typing-extensions)
+fn pypi_lock(text: &str) -> Held {
+    let norm = |n: &str| n.trim().split(['-', '_', '.']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-").to_lowercase();
+    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
+    let mut held = Held::new();
+    let (mut table, mut name, mut ver): (bool, Option<String>, Option<String>) = (false, None, None);
+    for l in text.lines().map(str::trim) {
+        if l.starts_with('[') {
+            if let (true, Some(n), Some(v)) = (table, name.take(), ver.take()) { held.insert((norm(&n), v)); }
+            table = l == "[[package]]" || l == "[[packages]]";
+            (name, ver) = (None, None);
+        } else if table {
+            if let Some(n) = val(l, "name") { name.get_or_insert(n); }
+            if let Some(v) = val(l, "version") { ver.get_or_insert(v); }
+        } else if let Some((n, v)) = l.split(['#', ';']).next().unwrap_or("").split_once("==") {
+            let n = n.split('[').next().unwrap_or(n);
+            if !n.trim().is_empty() && !l.starts_with('-') { held.insert((norm(n), v.trim().to_string())); }
+        }
+    }
+    if let (true, Some(n), Some(v)) = (table, name, ver) { held.insert((norm(&n), v)); }
+    held
+}
+
 fn cache_home() -> PathBuf {
     std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache")))
         .unwrap_or_else(std::env::temp_dir)
+}
+
+#[cfg(test)]
+mod pypi_lock_tests {
+    #[test]
+    fn reads_uv_poetry_pylock_and_requirements() {
+        let uv = "version = 1\n[[package]]\nname = \"Typing_Extensions\"\nversion = \"4.16.0\"\nsource = { registry = \"x\" }\ndependencies = [{ name = \"idna\" }]\n[package.optional-dependencies]\nx = []\n[[package]]\nname = \"app\"\nsource = { editable = \".\" }\n";
+        let held: Vec<_> = super::pypi_lock(uv).into_iter().collect();
+        assert_eq!(held, vec![("typing-extensions".to_string(), "4.16.0".to_string())]);
+        let req = "# pinned\nrequests[socks]==2.34.2 ; python_version >= '3.9'\n-e .\nidna>=3\n";
+        let held: Vec<_> = super::pypi_lock(req).into_iter().collect();
+        assert_eq!(held, vec![("requests".to_string(), "2.34.2".to_string())]);
+    }
 }

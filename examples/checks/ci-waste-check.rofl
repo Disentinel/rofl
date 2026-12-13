@@ -9,6 +9,12 @@ run("cancel", "rofl", "rofl/ci", "pull_request").  run_end("cancel", "cancelled"
 job_run("c1", "cancel", "node").    job_time("c1", 0, 300).  job_end("c1", "cancelled").  job_attempt("c1", 1).
 job_run("c2", "cancel", "model").   job_time("c2", 0, 120).  job_end("c2", "cancelled").  job_attempt("c2", 1).
 job_run("c3", "cancel", "breaks").  job_time("c3", -1, 330). job_end("c3", "cancelled").  job_attempt("c3", 1).
+-- the train waiting behind its concurrency group, replaced by a newer run: no runner took it, its 900 s were a wait
+run("pending", "rofl", "rofl/merge-train", "workflow_run").  run_head("pending", "def", "main").  run_end("pending", "cancelled").  run_attempt("pending", 1).
+job_run("p1", "pending", "train").  job_time("p1", 0, 900).  job_end("p1", "cancelled").  job_attempt("p1", 1).  job_no_runner("p1").
+-- CI on main cancelled by the next landing after 600 s of a runner: what queuing on main is forecast to cut
+run("main", "rofl", "rofl/ci", "workflow_dispatch").  run_head("main", "fed", "main").  run_end("main", "cancelled").  run_attempt("main", 1).
+job_run("n1", "main", "vsix").  job_time("n1", 0, 600).  job_end("n1", "cancelled").  job_attempt("n1", 1).
 -- the train's label trigger that never started: no job, no runner time, red
 run("startup", "rofl", "rofl/merge-train", "pull_request_target").  run_end("startup", "startup_failure").  run_attempt("startup", 1).
 -- a request that conflicts with main: failed before any job ran, red
@@ -47,10 +53,14 @@ pr_queued("pr_2", -600).  pr_landed("pr_2", 4800).
 pr_queued("pr_3", 0).     pr_landed("pr_3", 600).
 pr_landed("pr_4", 700).
 
--- 420 + 1100 + 2000 + 250 = 3770 s, 62 min; red noise startup, conflict, lost
-ci_waste_wrong(total)        :- not waste_total(3770).
-ci_waste_wrong(minutes)      :- not observed_now(m_ci_waste_min, 62).
-ci_waste_wrong(cancelled)    :- not waste_by(cancelled, 420).
+-- 420 + 600 + 1100 + 2000 + 250 = 4370 s, 72 min; red noise startup, conflict, lost
+ci_waste_wrong(total)        :- not waste_total(4370).
+ci_waste_wrong(minutes)      :- not observed_now(m_ci_waste_min, 72).
+ci_waste_wrong(cancelled)    :- not waste_by(cancelled, 1020).
+ci_waste_wrong(waited)       :- not waited_total(900).
+ci_waste_wrong(main_cut)     :- not main_cut_total(600).
+ci_waste_wrong(main_cut_one) :- not main_cut_count(1).
+ci_waste_wrong(main_place)   :- not waste_in(cancelled, "rofl/ci", "workflow_dispatch", main, 600).
 ci_waste_wrong(twice)        :- not waste_by(twice, 1100).
 ci_waste_wrong(train)        :- not waste_by(train_landed_nothing, 2000).
 ci_waste_wrong(attempt)      :- not waste_by(attempt, 250).
