@@ -3,12 +3,13 @@
 -- which element made it. expect(El, E, W): the element El ("page.html#id") made the browser do E (net_request, navigate:
 -- a document loaded into the page or a frame, run_script: a script it fetched ran) when W: load (as the page loaded),
 -- view (once scrolled into view), user (when clicked); quiet(El): an element with an id that made nothing happen.
--- A request a form makes is its action's, said of the form: the button clicked is quiet. Written again by
+-- A request a form makes is its action's, said of the form: the button clicked is quiet. A download is a request. Written again by
 --   node --experimental-strip-types domains/cs/software/code/html/scanner/chromium.ts examples/html/oracle/src
 -- Chromium as Playwright pins it (chromium-1243 here); what one browser does where the standard leaves a choice
 -- (a stylesheet with media="not all" is fetched; a manifest and an icon are not) is that browser's answer.
 edb(expect). edb(quiet).
 expect("click.html#area", navigate, user).
+expect("click.html#download", net_request, user).
 expect("click.html#follow", navigate, user).
 expect("click.html#formaction", navigate, user).
 expect("click.html#getform", navigate, user).
@@ -44,7 +45,6 @@ expect("load.html#video", net_request, load).
 quiet("click.html#dialogform").
 quiet("click.html#dialogsubmit").
 quiet("click.html#div").
-quiet("click.html#download").
 quiet("click.html#fragment").
 quiet("click.html#getsubmit").
 quiet("click.html#here").
