@@ -1,0 +1,10 @@
+-- C#, ITS RUNTIME'S BASE CLASS LIBRARY: what `@csharp` names (docs/cli.md, *Model libraries*). @graph reads C#'s code
+-- (tree-sitter) and its effects (graph/effects.rofl, the table graph/effects/csharp.rofl); this library adds what .NET 10
+-- LTS's own classes do, read from the sources of dotnet/runtime (facts/bcl-surface.rofl, scanner/bcl.ts over
+-- scanner/bcl.rofl), and the oracle it is checked against (examples/csharp/oracle).
+library(csharp, "1.0.0").
+needs_engine(csharp, "1.8.1").
+needs(csharp, "cs/software/code/graph", "^1.0").
+files(csharp, "csharp.files").
+-- what turns a directory of C# into the facts the model reads: @graph's scanner
+scanner(csharp, "ts_tree", text).
