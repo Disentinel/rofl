@@ -95,3 +95,5 @@ maintained_in(oniguruma, oniguruma_repo). repo_src(oniguruma_repo, "https://gith
 -- named here, developed where no repository is written: the program says so (gap)
 tech(mpdecimal, library, "mpdecimal"). lib_token(mpdecimal, "libmpdec").
 tech(libjpeg, library, "IJG libjpeg"). lib_token(libjpeg, "libjavajpeg").
+tech(editline, library, "editline"). maintained_in(editline, editline_repo).
+repo_src(editline_repo, "https://github.com/troglobit/editline").

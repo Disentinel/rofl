@@ -5774,5 +5774,6 @@ check_file("techtree", "models/process/techtree/techtree.rofl").
 check_file("techtree", "models/process/techtree/stands.rofl").
 check_file("techtree", "models/process/techtree/repos.rofl").
 check_file("techtree", "models/process/techtree/nebraska.rofl").
+check_file("techtree", "models/process/techtree/replace.rofl").
 check_file("techtree", "models/process/techtree/scanned.rofl").
 check_file("techtree", "domains/cs/software/repo/scan.rofl").

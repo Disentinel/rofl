@@ -4,7 +4,11 @@
 -- A program says:
 --   want_scan(history, Id, Url)        one window of Id's history: who writes and who pushes its commits
 --   want_scan(paths, Id, Url)          which of the names asked (scan_token) Id's tree holds, as a directory or a file
+--   want_scan(tags, Id, Url)           how many releases (tags) Id made in the window
+--   want_scan(api, Id, Url)            what the C library Id offers and what each function it offers does outside the
+--                                      program (domains/cs/software/code/c/scanner/clib.ts, over @c)
 --   scan_token(Key, Tok)               a name to look for in a tree, and what the program calls it
+--   scan_define(Id, Name)              build Id with the option Name switched on (zlib-ng's ZLIB_COMPAT)
 --   scan_window(From, To)              the window of history (dates, YYYY-MM-DD)
 -- The scanner writes:
 --   git_history(Id, Commits, Authors, Half, Pushers, Top, TopPct)   commits in the window, their authors (bots and merge
@@ -12,9 +16,13 @@
 --        unknown), the top author and the share of commits that are theirs
 --   path_found(Id, Key, Path)          the shortest path of Id's tree that names Key by one of its tokens: a token is a
 --                                      directory or file name anywhere, or, written with a slash, a path from the root
+--   git_tags(Id, N)                    N tags made in the window
+--   lib_api(Id, Fn)                    Id offers the function Fn (declared in a header, not static, not hidden)
+--   lib_eff(Id, Fn, E)                 calling Fn can have the effect E (@graph's vocabulary); none written, none had
 --   scanned(Kind, Id)                  the scan was made, whatever it found
 -- What is left:
 --   scan_intent(Kind, Id, Url)         wanted and not scanned: the scanner's work list
-edb(git_history). edb(path_found). edb(scanned).
+edb(scan_define).
+edb(git_history). edb(path_found). edb(git_tags). edb(lib_api). edb(lib_eff). edb(scanned).
 
 scan_intent(K, I, U) :- want_scan(K, I, U), not scanned(K, I).

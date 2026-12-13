@@ -43,7 +43,7 @@ libc, @csharp at the `System.Native` shim, @java at the JDK's native methods. Wa
 The program says what it is missing and @repo's scanner (domains/cs/software/repo) brings only that:
 
     python3 domains/cs/software/repo/scanner/git_scan.py --out models/process/techtree/scanned.rofl \
-      boot.rofl models/process/techtree/{techtree,stands,repos,nebraska}.rofl domains/cs/software/repo/scan.rofl
+      boot.rofl models/process/techtree/{techtree,stands,repos,nebraska,replace}.rofl domains/cs/software/repo/scan.rofl
 
 1. `want_scan(paths, R, U)`: the tree of every piece that runs a language; a C library a runtime carries or wraps is
    found by the names `repos.rofl` gives it (`lib_token`) and becomes `embeds(I, X)`, a new edge of the tree;
@@ -56,3 +56,16 @@ The program says what it is missing and @repo's scanner (domains/cs/software/rep
     rofl ask 'person_runtimes(Who, N)'  # Mark Adler (zlib) under 4 runtimes; libffi, readline, zstd, SQLite under 3
     rofl ask 'dormant(X)'               # bzip2: no commit in the year
     rofl ask 'gap(X, Why)'
+
+## Who could stand in (`replace.rofl`): a library as a set of effects
+
+A C library is the functions it offers, each with what a call of it can do outside the program: `want_scan(api, R,
+U)` checks the library out and domains/cs/software/code/c/scanner/clib.ts reads it (declared in a header, not static,
+not hidden) and follows each function down to the C library over @c (`lib_api`, `lib_eff`). `rival(X, Y, Src)` is a
+hypothesis written by hand; Y stands in for X where it offers every function X offers with just X's effects, no fewer
+(behaviour lost) and no more (a new risk). `want_scan(tags, R, U)` counts the releases of the year.
+
+    rofl ask 'cover(Y, X, K, M)'        # zlib-ng (ZLIB_COMPAT) 87 of zlib's 87; editline 4 of readline's 333
+    rofl ask 'loses(editline, readline, F, E)'   # what readline does that editline does not (~/.inputrc, $INPUTRC)
+    rofl ask 'blast(X, Who, W, Rt, Rel, Repl)'   # per piece one person keeps: languages, runtimes, releases, stand-in
+

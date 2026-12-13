@@ -4,7 +4,7 @@
 --
 --   embeds(I, X)            runtime piece I carries or wraps library X: a path of I's repository names X (path_found)
 --   one_person(X, Who)      half of the window's commits of X's repository are one person's, or one person pushes them all
---   replaceable(X)          another piece provides what X provides (glibc for musl)
+--   replaceable(X)          another piece provides what X provides (glibc for musl); replace.rofl judges it by effects
 --   thin(X, Who, W)         X is kept by one person and W of the modelled languages rest on it
 --   nebraska(X, Who, W)     the same where W is most of them and X has no replacement
 --   person_langs(Who, N)    how many modelled languages rest on some piece kept by Who alone
