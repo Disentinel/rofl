@@ -100,7 +100,7 @@ from the store.
 
 1. **Derived as given** (the keystone: stages, cache and resume all need it). A stage builds on the one below it in
    memory and across a process (the kept image, the volume). Proved on every world of `npm test` that splits
-   (`scripts/addcheck.ts`, deleted 2026-12-13, in git history; `f_two_stages_equal_the_whole_on_every_world_that_splits`): the lower half of the world's
+   (`addcheck`, deleted 2026-12-13, in git history; `f_two_stages_equal_the_whole_on_every_world_that_splits`): the lower half of the world's
    relations asked, evaluated, kept as a volume and opened, the upper half asked of it, equals the world asking both,
    byte for byte, on all 167; the upper stage goes by delta in 137. Dominance and join lattices are kept with the
    world and open evaluated. Left: an upper stage the addition path evaluates again evaluates the lower one too.
@@ -111,9 +111,9 @@ from the store.
    writes, not the arena (`f_a_kept_layer_streams_its_base_and_copies_none`).
 3. **Resume** (decision 4, H5). Built for the plain path: `Session::resume`
    (`f_a_step_wall_in_the_plain_path_is_a_continuation`). The place it stopped is kept in the volume, so another
-   process opens it and goes on: `scripts/vscode_pieces.ts` (deleted 2026-12-13, in git history) evaluated vscode in pieces of a fixed time, each its own
+   process opens it and goes on: `vscode_pieces` (deleted 2026-12-13, in git history) evaluated vscode in pieces of a fixed time, each its own
    process, to the same state (`f_an_evaluation_goes_on_in_another_process_from_its_volume`).
-4. **The planner and its refusal** (decisions 3 and 6, H1, H3). Built, and deleted 2026-12-13 with mesh as the sole engine (in git history): `scripts/stage_plan.ts FACTS LIMIT_MB` took
+4. **The planner and its refusal** (decisions 3 and 6, H1, H3). Built, and deleted 2026-12-13 with mesh as the sole engine (in git history): `stage_plan` FACTS LIMIT_MB` took
    the imports from the model, keeps each ring of files importing one another by value whole, packs the rings under
    the limit, imported first, and refuses a ring heavier than the limit, naming it; `rules/stage-plan.rofl` checks
    the plan as facts. `--run` evaluates it stage by stage, a process each over the last volume, `--check` against the

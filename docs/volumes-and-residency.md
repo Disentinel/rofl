@@ -49,7 +49,7 @@ it manufactures confident wrong answers,** because a negation with nothing to
 contradict it succeeds. Any check on a partitioning scheme that only looks for
 missing conclusions is checking the harmless half.
 
-Re-run either half with `scanners/volume_locality.ts` (deleted 2026-12-13: its fixture was already gone; in git history).
+Re-run either half with `volume_locality` (deleted 2026-12-13: its fixture was already gone; in git history).
 
 ## Why it holds — and the one thing that will break it
 
@@ -367,7 +367,7 @@ thing to run.
 
 ## How to falsify this
 
-- `scanners/volume_locality.ts`, deleted 2026-12-13 (git history), ran the measurement above.
+- `volume_locality`, deleted 2026-12-13 (git history), ran the measurement above.
 
 A single volume reporting a non-zero `invented` count is the end of this
 document's claim, and the rule that caused it is named in the output.
