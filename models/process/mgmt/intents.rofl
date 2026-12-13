@@ -178,6 +178,10 @@ bet(t_lang_6, "the sixth language of the stdlib: @php, PHP 8.6's functions and c
 runs(pr_441, t_lang_6).
 bet(t_lang_8, "the eighth language of the stdlib: @go, Go 1.27's standard library read from GOROOT/src by ROFL rules, effects derived through its call graph from the system calls and the runtime's entry points, an oracle of 52 functions").  aims_at(t_lang_8, stdlib).  forecast(t_lang_8, m_lang_ready, up).
 runs(pr_445, t_lang_8).
+-- #445 (35803243): @go is the eighth language: GOROOT/src of Go 1.27.5, effects derived through 38k call edges from
+-- 92 system calls and the runtime's entry points, oracle 51/0/1 of 52 (the miss: a time's Location is not followed)
+result(t_lang_8, m_lang_ready, 7, 8).
+learned(k_a_runtime_in_its_own_language_is_read_down_to_its_syscalls, t_lang_8).
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
