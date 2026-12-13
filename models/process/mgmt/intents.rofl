@@ -170,8 +170,16 @@ learned(k_effects_follow_the_library_call_graph, t_lang_4).
 -- the fifth: C#, #5 of GitHub Octoverse 2025, .NET 10 LTS (dotnet/runtime v10.0.9)
 bet(t_lang_5, "the fifth language of the stdlib: @csharp, .NET 10 LTS's base class library read from dotnet/runtime's own sources by ROFL rules, effects derived through its bodies, an oracle of 26 methods").  aims_at(t_lang_5, stdlib).  forecast(t_lang_5, m_lang_ready, up).
 runs(pr_438, t_lang_5).
+-- #438 (e4cc3f14): @csharp is the fifth language: .NET 10 BCL sources read by ROFL rules, effects derived through the
+-- library call graph, oracle 22/2/2 of 26 (both wrong ones over-cautious culture reads)
+result(t_lang_5, m_lang_ready, 4, 5).
+learned(k_an_effect_can_hang_on_an_argument_value, t_lang_5).
 bet(t_lang_6, "the sixth language of the stdlib: @php, PHP 8.6's functions and classes read from php-src, its stubs and the C beneath them, effects derived up the C call graph, an oracle of 34 methods").  aims_at(t_lang_6, stdlib).  forecast(t_lang_6, m_lang_ready, up).
 runs(pr_441, t_lang_6).
+-- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
+-- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
+result(t_lang_6, m_lang_ready, 5, 6).
+learned(k_a_guard_on_an_effect_is_read_from_the_code_beneath, t_lang_6).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
