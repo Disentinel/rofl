@@ -2137,6 +2137,9 @@ impl Session {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
+        if let Some(r) = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)) {
+            return Ok(r);
+        }
         match self.eval.whynot_files(&lit, b, vols) {
             Ok(r) => Ok(r),
             Err(Halt::Budget(..)) => Ok(Vec::new()),
@@ -2149,6 +2152,9 @@ impl Session {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
+        if let Some(mut r) = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, &[(file.to_string(), file.to_string())], Some(file))) {
+            return Ok(r.remove(0));
+        }
         match self.eval.whynot_in(&lit, b, file) {
             Ok(r) => Ok(r),
             Err(h) => Err(describe(&h)),

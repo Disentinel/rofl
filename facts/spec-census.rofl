@@ -301,6 +301,10 @@ check[checks]("rust/rofl/tests/why_bins.rs", "the_question_verbs_answer_as_load_
 check[checks]("rust/rofl/tests/why_bins.rs", "a_verb_answers_a_world_stratified_by_its_data", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "whynot_of_a_bare_name_held_in_another_book_names_the_book", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "why_summary_says_the_source_lines_the_proof_touches", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "a_term_bound_inside_past_an_open_place_is_found", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "a_name_of_two_arities_is_read_at_the_literals_own", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_a_quantile_that_holds_stops_nowhere", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_each_file_says_where_it_stops", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_loads_its_rules_scans_its_root_and_takes_an_edit_by_delta", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
@@ -891,6 +895,7 @@ check[checks]("facts/goldens.rofl", "budget_wall", world).
 check[checks]("facts/goldens.rofl", "ci_cost", world).
 check[checks]("facts/goldens.rofl", "ci_gate", world).
 check[checks]("facts/goldens.rofl", "ci_train", world).
+check[checks]("facts/goldens.rofl", "ci_waste", world).
 check[checks]("facts/goldens.rofl", "closure_base_fact", world).
 check[checks]("facts/goldens.rofl", "closure_base_fact_strata", world).
 check[checks]("facts/goldens.rofl", "concat_builtin", world).
@@ -1138,6 +1143,7 @@ test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").
 test_file[checks]("rust/rofl/tests/watch.rs").
 test_file[checks]("rust/rofl/tests/why_bins.rs").
+test_file[checks]("rust/rofl/tests/whynot_rows.rs").
 test_file[checks]("rust/rofl/tests/world_file.rs").
 citation_ok[checks](s_watch_told_what_moved).
 citation_ok[checks](d_veto_belongs_inside).

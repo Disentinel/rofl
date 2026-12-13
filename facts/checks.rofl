@@ -4436,6 +4436,12 @@ check_file("ci_gate", "models/process/ci/cost.rofl").
 check_file("ci_gate", "models/process/ci/gate.rofl").
 check_file("ci_gate", "models/process/ci/gate-proof.rofl").
 
+-- WHAT LANDS NOTHING, A DAY OF IT (models/process/ci/cost.rofl, m_ci_waste_min of @mgmt; scanners/observe.py asks it of
+-- `scanners/gh_runs.py --day`): each kind once by hand, and what is not waste beside it; an alarm on any other number.
+check_world("ci_waste").
+check_file("ci_waste", "models/process/ci/cost.rofl").
+check_file("ci_waste", "examples/checks/ci-waste-check.rofl").
+
 -- WHICH GOLDEN THE MERGE TRAIN MAY BLESS (models/process/ci/train.rofl, scripts/merge_train.ts): each verdict once,
 -- held, met (nobody moved it, or its one party blessed otherwise) and blessed by the train (more than one party moved it).
 check_world("ci_train").

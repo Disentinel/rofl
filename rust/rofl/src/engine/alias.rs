@@ -141,7 +141,7 @@ impl Eval {
     }
 
     /// A literal of an alias read from its source, each dropped column a variable of its own.
-    pub(super) fn alias_lit(&mut self, l: &Lit) -> Option<Lit> {
+    pub(crate) fn alias_lit(&mut self, l: &Lit) -> Option<Lit> {
         let v = self.store.aliases.iter().find(|a| a.rel == l.rel)?.clone();
         if l.args.len() != v.arity {
             return None;
