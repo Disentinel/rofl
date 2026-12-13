@@ -1326,6 +1326,16 @@ methods under the root `"Module.Class"`). They are written by `scanners/pypi_kb.
 `domains/cs/software/code/python/packages/work.rofl` says what to do next from the reasons kb.rofl counts
 (`pkg_open_at`, `pkg_unplaced_at`, `pkg_via`). Checked by `npm test` as `pypi_derive` over examples/python/package.
 
+`packages(packagist, "composer.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for PHP: Composer's
+lock (`packages` and `packages-dev`), a version without its `v` (the directory packagist/symfony/console/8.2.1 is the
+book `packagist.symfony.console.8.2.1`), its rows the ones @php reads (`api_effect(php, Namespace, Class, E)` for
+`new Class`, a namespace as a path, `Monolog/Handler`; a class's public methods under the root `"Namespace.Class"`; a
+global function as PHP's own are, `(f, "")` and `("\\f", "")`). They are written by `scanners/packagist_kb.py` (`top`:
+packagist.org's popular list, 30 days; `osv`; `derive`: the PHP each package's composer.json autoloads, from its dist,
+read by @php with `domains/cs/software/code/php/packages/derive.rofl`, requirements first; `work`), and
+`domains/cs/software/code/php/packages/work.rofl` says what to do next. Checked by `npm test` as `packagist_derive`
+over examples/php/package.
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind

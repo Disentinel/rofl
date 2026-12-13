@@ -5317,6 +5317,42 @@ check_file("php_oracle", "domains/cs/software/code/php/oracle.rofl").
 check_file("php_oracle", "examples/php/oracle/expected.rofl").
 check_file("php_oracle", "examples/php/oracle/facts.rofl").
 check_opt("php_oracle", one_engine, rust).
+-- a Packagist package's members read by @php (php/packages/derive.rofl, scanners/packagist_kb.py derive) over a fixture:
+-- a private and a protected method left out, `new self`, a class extending a builtin, functions of a namespace and global ones,
+-- a global one called from a namespace, a callable handed in, an abstract method called (open, never none)
+check_world("packagist_derive").
+check_file("packagist_derive", "domains/cs/software/code/roles/roles.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/graph.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/effects.rofl").
+check_file("packagist_derive", "domains/cs/software/code/graph/effects/php.rofl").
+check_file("packagist_derive", "domains/cs/software/code/php/facts/php-surface.rofl").
+check_file("packagist_derive", "domains/cs/software/code/php/php-effects.rofl").
+check_file("packagist_derive", "domains/cs/software/code/php/packages/derive.rofl").
+check_file("packagist_derive", "examples/php/package/files.rofl").
+check_file("packagist_derive", "examples/php/package/facts.rofl").
+check_opt("packagist_derive", one_engine, rust).
 
 -- C#'S BASE CLASS LIBRARY (@csharp over @graph): the 26 methods of examples/csharp/oracle with their effects said
 -- before the model was asked; .NET 10's effects derived from dotnet/runtime's own sources (bcl-effects.rofl)

@@ -146,6 +146,8 @@ bet(t_pkg_kb, "effects and security of the top npm packages, 10 first").  aims_a
 -- the second ecosystem of m_pkg_kb: PyPI's 100 most downloaded projects, the npm design (owner, 2026-12-12) over @python
 bet(t_pkg_kb_pypi, "PyPI top 100: effects derived by @python from each project's own wheel + OSV, books per project and version in Disentinel/rofl-packages, packages(pypi, LOCK, NODE)").  aims_at(t_pkg_kb_pypi, stdlib).  forecast(t_pkg_kb_pypi, m_pkg_kb, up).
 runs(pr_442, t_pkg_kb_pypi).
+-- the fourth ecosystem (crates.io is the third, its own thread): Packagist's 100 most downloaded packages over @php
+bet(t_pkg_kb_packagist, "Packagist top 100: effects derived by @php from the PHP each package's composer.json autoloads + OSV, books per package and version in Disentinel/rofl-packages, packages(packagist, composer.lock, NODE)").  aims_at(t_pkg_kb_packagist, stdlib).  forecast(t_pkg_kb_packagist, m_pkg_kb, up).
 bet(t_spill_finish, "vs_all finishes on the laptop under a memory budget (after PR #397: the budget counts swap)").  aims_at(t_spill_finish, walls).  forecast(t_spill_finish, m_spill_x, up).
 bet(t_fkts_latest, "FKTS from ROFL 1.8.1 to 2.0 (1.9.0 keeps an edited file's old facts)").  aims_at(t_fkts_latest, teams).  forecast(t_fkts_latest, m_fkts_latest, up).
 bet(t_front_end_out, "the old solver out of Eval: recursive calls, whynot fallbacks, why without witnesses on mesh, then ~7.8k lines of engine.rs deleted").  aims_at(t_front_end_out, less).  forecast(t_front_end_out, m_non_rofl_loc, down).
@@ -221,6 +223,7 @@ measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered e
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
 observed(m_pkg_kb, 200, 20261213, "npm top 100 and PyPI top 100 (30 days to 2026-12-01): PyPI's effects derived by @python from each project's wheel, OSV read (813 advisories, none on a latest version); 78 347 of 207 434 members closed").
+observed(m_pkg_kb, 300, 20261213, "npm, PyPI and Packagist top 100 (Packagist: popular.json, 30 days to 2026-12-13): effects derived by @php from each package's dist, OSV read (146 advisories, none on a latest version); 45 293 of 68 570 members closed").
 measure(m_activity_libs, stdlib, "activities with an ontology library at 1.0 outside code").
 observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1").
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
