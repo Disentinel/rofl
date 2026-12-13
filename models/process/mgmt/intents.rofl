@@ -185,6 +185,10 @@ learned(k_a_guard_on_an_effect_is_read_from_the_code_beneath, t_lang_6).
 -- the seventh: C++, #8 of GitHub Octoverse 2025 (Shell, #7, has no standard library of its own), GCC 16.2's libstdc++
 bet(t_lang_7, "the seventh language of the stdlib: @cpp, GCC 16.2's libstdc++ read from its own sources by ROFL rules, effects derived through its call graph down to the C library, an oracle of 50 functions").  aims_at(t_lang_7, stdlib).  forecast(t_lang_7, m_lang_ready, up).
 runs(pr_444, t_lang_7).
+-- #444 (a56e3b1b): @cpp is the seventh language: libstdc++ from GCC 16.2's sources, effects derived through its
+-- call graph down to the C library (cout over stdout, random_device through a function pointer field), oracle 45/1/4 of 50
+result(t_lang_7, m_lang_ready, 6, 7).
+learned(k_an_effect_can_travel_through_a_stored_function_pointer, t_lang_7).
 
 -- the measures the owner's own words already set (CLAUDE.md The goal; 128 GB on 16 GB; 2.0)
 settles(d_goal, m_first_eval_s).  settles(d_goal, m_repeat_ms).  settles(d_spill, m_spill_x).  settles(d_mesh, m_two_oh_tag).
