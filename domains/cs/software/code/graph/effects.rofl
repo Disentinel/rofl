@@ -22,6 +22,7 @@
 -- (api_unknown[effect] lists them, by frequency, for the next table to cover).
 
 imports(effect, graph). imports(effect, value). imports(effect, code). imports(effect, ast_ts). imports(effect, main).
+imports(effect, type).
 
 -- the vocabulary and the tables' declarations are effects/vocabulary.rofl, shared with the JS model
 
@@ -49,6 +50,8 @@ api_root[effect](O, R, "") :- module_ref[value](O, S), lib_spec[effect](S, R).
 -- reads that a field of its class declares is that field (field_read, below)
 api_root[effect](O, Name, "") :- ref[value](O, Name), not found[graph](O, _, _), not field_read[effect](O, _),
                                   not module_ident[effect](O).
+-- a type constructed by a name nothing binds, a type of the language's own (`new StringBuilder()` in Java)
+api_root[effect](O, Name, "") :- ref[type](O, Name), callee[value](_, O), not found[graph](O, _, _).
 api_root[effect](O, R, K) :- passes[value](O, Y), api_root[effect](Y, R, K).
 api_root[effect](O, R, "") :- api_param(L, Name, R), binds[value](B, Name), child[ast_ts](P, c, _, B), ts_k[ast_ts](P, L, parameters),
                               found[graph](O, B, _).
@@ -70,7 +73,8 @@ pkg_more[effect](M, P) :- pkg_4[effect](M, P).
 pkg_more[effect](M, P) :- pkg_5[effect](M, P).
 -- only a package some row of the table is under
 pkg_known[effect](M, P) :- pkg_more[effect](M, P), file_of[code](M, F), file_lang[effect](F, L), H is str_pre(P, "/"),
-                           pkg_head[effect](L, H), api_effect(L, R, _, _), N is str_len(P), S is str_sub(R, 0, N), S = P.
+                           pkg_head[effect](L, H), api_effect(L, R, _, _), N is str_len(P), LR is str_len(R), LR >= N,
+                           S is str_sub(R, 0, N), S = P.
 -- a member of a member keeps its root: `os.path.exists` is read as exists of os
 -- unless the member between them is a value its table says something of: `System.err.println` is println of what System.err is
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _), not said_read[effect](O).
@@ -173,6 +177,16 @@ api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member
 api_tcall[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, O, Key), field_read[effect](O, T),
                                 not type_decl[graph](T), not type_var[code](T).
 api_at[effect](C, T, K) :- api_tcall[effect](C, T, K).
+-- A VALUE OF A TYPE THE TABLE NAMES: where a table says what type the call K of R returns (api_returns), the value it
+-- makes is that type wherever it goes, and its methods are read under the type, chained as far as the types go:
+-- `day.plusDays(1).toString()` with `LocalDate day` is toString of "java/time.LocalDate"
+api_tyobj[effect](C, Ty) :- api_at[effect](C, R, K), api_returns(_, R, K, Ty).
+api_tyobj[effect](O, Ty) :- passes[value](O, Y), api_tyobj[effect](Y, Ty).
+api_tyobj[effect](O, Ty) :- found[graph](O, B, _), assign[value](_, B, V), api_tyobj[effect](V, Ty).
+api_tyobj[effect](O, Ty) :- found[graph](O, D, _), target[value](D, B), assign[value](_, B, V), api_tyobj[effect](V, Ty).
+api_ycall[effect](C, Ty, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), api_tyobj[effect](X, Ty),
+                               not api_call[effect](C, _, _).
+api_at[effect](C, Ty, M) :- api_ycall[effect](C, Ty, M).
 -- the language of a file, carried up once: [ast_ts] read by a bound file above the cut walks the tree (Zig: the wall)
 file_lang[effect](P, L) :- file[ast_ts](P, _, L).
 lang_of_site[effect](C, L) :- api_at[effect](C, _, _), file_of[code](C, P), file_lang[effect](P, L).

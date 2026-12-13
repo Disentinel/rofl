@@ -193,27 +193,6 @@ impl Eval {
         Some(out)
     }
 
-    /// A fact of the source that makes a row of an alias read from it, the one a reader of the alias cites.
-    pub(super) fn alias_fact(&mut self, rel: Sym, book: Sym, args: &[Term]) -> Option<FactId> {
-        let v = self.store.alias_view(rel)?.clone();
-        let (mut pos, mut vals) = (Vec::new(), Vec::new());
-        for (j, p) in v.pat.iter().enumerate() {
-            match p {
-                SrcArg::Head(i) => {
-                    pos.push(j);
-                    vals.push(*args.get(*i)?);
-                }
-                SrcArg::Const(c) => {
-                    pos.push(j);
-                    vals.push(*c);
-                }
-                SrcArg::Anon => {}
-            }
-        }
-        let ids = self.store.question_matches(&self.h, v.src, Some(book), v.pat.len(), &pos, &vals);
-        ids.into_iter().filter(|&id| self.store.alive(id) && self.store.rec(id).persp == book).find(|&id| v.project(self.store.args(id)).as_deref() == Some(args))
-    }
-
     /// The rules the aliases read from their sources lower to, planned as any rule is, for `whynot`.
     pub(super) fn alias_plan_rules(&mut self) {
         let drs = std::mem::take(&mut self.alias_drules);

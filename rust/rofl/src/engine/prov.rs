@@ -15,11 +15,6 @@
 use super::*;
 
 impl Eval {
-    /// Is a firing of `rel` noted and not written? Not where a rule reads its rows.
-    pub(super) fn defers(&self, rel: Sym) -> bool {
-        self.prov.lazy && !self.prov.prov_eager.contains(&rel)
-    }
-
     /// Write every row noted and not written, `derived_by` and `asserted_by`. Idempotent; the world is then as the
     /// eager one is, and stays lazy for what fires and is asserted after.
     pub fn settle_provenance(&mut self) {
@@ -92,10 +87,6 @@ impl Notes {
     fn runs(&self) -> impl Iterator<Item = [u32; 4]> + '_ {
         self.kept.chunks_exact(4).map(|x| [x[0], x[1], x[2], x[3]]).chain(self.own.iter().copied())
     }
-    pub(crate) fn last(&self) -> Option<(FactId, Sym, u32)> {
-        let x = self.own.last().copied().or_else(|| self.kept.chunks_exact(4).last().map(|x| [x[0], x[1], x[2], x[3]]))?;
-        Some((x[0] + x[1] - 1, x[2], x[3]))
-    }
     pub(crate) fn is_empty(&self) -> bool {
         self.kept.is_empty() && self.own.is_empty()
     }
@@ -163,14 +154,4 @@ impl LatticeState {
 }
 
 impl ProvState {
-    /// Note a firing whose `derived_by` row is written when asked for.
-    pub(super) fn defer_derived_by(&mut self, store: &Store, id: FactId, rule: Sym) {
-        if self.no_provenance {
-            return;
-        }
-        let n = (id, rule, store.tick);
-        if self.pending.last() != Some(n) {
-            self.pending.push(n);
-        }
-    }
 }

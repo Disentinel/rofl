@@ -297,20 +297,6 @@ pub fn marks(s: &mut Session, prog: &Program) {
     }
 }
 
-/// The answer, and whether the fact holds.
-/// `depth`: how far below the failed premises the walk goes (the current engine's 6; 1 inside a why).
-pub fn ask(s: &mut Session, q: &str, all: bool, depth: usize) -> (String, bool) {
-    let lit = match s.eval.parse_lit(q) {
-        Ok(l) => l,
-        Err(e) => return (format!("refused: {e}\n"), false),
-    };
-    let b = crate::engine::WhynotBounds { all, max_depth: depth, ..Default::default() };
-    match s.eval.whynot_text(&lit, &b, Some(q.trim())) {
-        Ok((holds, text)) => (format!("{text}\n\n"), holds),
-        Err(h) => (format!("{h:?}\n\n"), false),
-    }
-}
-
 /// Every tuple a hole left out, as the session's own unknowns: a whynot that reads one says it is not known.
 pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
     let vias = resolved(prog);

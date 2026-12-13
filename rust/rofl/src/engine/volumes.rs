@@ -400,5 +400,3 @@ fn radix36(out: &mut String, mut n: usize) {
     }
     out.push_str(std::str::from_utf8(&s[i..]).unwrap());
 }
-
-
