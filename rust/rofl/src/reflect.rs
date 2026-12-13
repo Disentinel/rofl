@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use crate::cell::AggOp;
-use crate::store::{FactId, Store, F_BASE};
+use crate::store::{Store, F_BASE};
 use crate::term::{cmp_js, fnv1a, Heap, Sym, Term, TermK};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -140,25 +140,6 @@ impl Agg {
     /// How many of the written values come before the projection.
     pub fn params(&self) -> usize {
         if self.rank_tuple() { self.vals.len() } else { self.op.params() }
-    }
-    /// A rank key's direction at each position: true for `desc(..)`.
-    pub fn rank_desc(&self, h: &Heap) -> Vec<bool> {
-        self.keys.iter().map(|t| crate::cell::key_dir(h, *t).0).collect()
-    }
-    /// A rank's resolved projection with the `asc(..)` and `desc(..)` the
-    /// source wrote taken off, so a member is its keys and nothing else.
-    pub fn plain_keys(&self, h: &Heap, proj: Vec<Term>) -> Vec<Term> {
-        if !self.rank_tuple() {
-            return proj;
-        }
-        let at = proj.len() - self.keys.len();
-        proj.into_iter()
-            .enumerate()
-            .map(|(i, t)| match (i.checked_sub(at).map(|j| crate::cell::key_dir(h, self.keys[j]).1), t.kind()) {
-                (Some(true), TermK::Func(f)) => h.fargs(f)[0],
-                _ => t,
-            })
-            .collect()
     }
     /// The variables inside the aggregate: values, keys and inner body.
     pub fn inner_vars(&self, h: &Heap, out: &mut Vec<Sym>) {
@@ -1312,11 +1293,3 @@ pub fn sealed_bodies(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<Sym> {
     out
 }
 
-/// Convenience for readers that want a relation's rows as `(FactId, args)`.
-pub fn rows(store: &mut Store, h: &mut Heap, rel: Sym) -> Vec<(FactId, Vec<Term>)> {
-    store
-        .rel_all(h, rel)
-        .into_iter()
-        .map(|f| (f, store.args(f).to_vec()))
-        .collect()
-}

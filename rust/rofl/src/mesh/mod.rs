@@ -3033,7 +3033,7 @@ pub fn main(args: Vec<String>) {
         fill |= told.len() < questions.len();
         *HANDED_ASK.lock().unwrap() = told;
     }
-    // a whynot is walked over the rows; one the walk cannot read is asked of the current engine's store, filled
+    // a whynot is walked over the rows
     let mut native: Vec<Option<(String, bool)>> = vec![None; whynots.len()];
     if !whynots.is_empty() && !explain {
         if let Some(s) = session.as_mut() {
@@ -3056,8 +3056,7 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    let whynot_fill = native.iter().any(Option::is_none);
-    if (hand && fill) || !whys.is_empty() || whynot_fill || explain {
+    if (hand && fill) || !whys.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             // a why alone walks no more than its negations read: the session holds those relations and what they read
             let only: Option<crate::mesh::HashSet<usize>> = (!(hand && fill) && whynots.is_empty() && !explain && prog.wit).then(|| {
@@ -3227,11 +3226,11 @@ pub fn main(args: Vec<String>) {
         }
     }
     if !hand && !whynots.is_empty() {
-        let Some(s) = session.as_mut() else {
+        if session.is_none() {
             quit(4, "refused: a whynot needs --world".into());
-        };
-        for (i, (f, all)) in whynots.iter().enumerate() {
-            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, bounds.max_depth));
+        }
+        for (i, (f, _all)) in whynots.iter().enumerate() {
+            let (text, holds) = native[i].take().unwrap_or_else(|| (format!("{f}: a whynot mesh's rows cannot tell\n\n"), false));
             print!("{text}");
             if holds {
                 code = 4;
@@ -3388,7 +3387,7 @@ pub fn main(args: Vec<String>) {
                             });
                             match walked {
                                 Some((_, text)) => (format!("{text}\n\n"), true),
-                                None => (whynot::ask(s, &q, b.all, b.max_depth).0, true),
+                                None => (format!("{q}: a whynot mesh's rows cannot tell\n\n"), true),
                             }
                         }
                         None => ("a whynot needs --world".to_string(), false),
