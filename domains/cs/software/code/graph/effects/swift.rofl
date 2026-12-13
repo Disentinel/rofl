@@ -5,7 +5,7 @@
 -- "URLSession.dataTask" (a method of a value an outside call made). A free function (print, exit, arc4random) is the root
 -- with key "". A constructor is also the root with key "", told by its arguments where they decide (effects.rofl, api_argc
 -- and api_label, at the end): `Date()` reads the clock and `Date(timeIntervalSince1970:)` does not, `Data(contentsOf: u)`
--- reads a file and `Data()` nothing; `UUID()` has a plain row, and UUID(uuidString:) pays for it. A property read
+-- reads a file and `Data()` nothing; `UUID()` draws from the generator and `UUID(uuidString:)` parses. A property read
 -- is a value read (effects.rofl, read_effect): `ProcessInfo.processInfo.environment[k]` reads as a call of environment.
 -- URLSession and the tasks it makes: the network
 api_effect(swift, "URLSession", "dataTask", net_request).
@@ -216,7 +216,7 @@ api_effect(swift, "CCRandomGenerateBytes", "", random).
 api_effect(swift, "drand48", "", random).
 api_effect(swift, "random", "", random).
 api_effect(swift, "rand", "", random).
-api_effect(swift, "UUID", "", random).
+api_argc(swift, "UUID", "", 0, random).
 api_effect(swift, "Int", "random", random).
 api_effect(swift, "Int8", "random", random).
 api_effect(swift, "Int16", "random", random).

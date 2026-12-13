@@ -22,6 +22,8 @@ ts_extends(swift, class_declaration, c, extends).  ts_extends(swift, protocol_de
 ts_list(swift, inheritance_specifier).
 ts_assign(swift, property_declaration, name, value).  ts_assign(swift, assignment, target, result).
 ts_wrapper(swift, directly_assignable_expression).  ts_wrapper(swift, tuple_expression).
+-- `try f()`, `await f()`, `unsafe p.pointee`: the value of what they mark
+ts_wrapper(swift, try_expression).  ts_wrapper(swift, await_expression).  ts_wrapper(swift, unsafe_expression).
 ts_return(swift, control_transfer_statement).
 ts_string(swift, line_string_literal).
 ts_implicit_this(swift). ts_member_hides(swift).
@@ -65,6 +67,9 @@ member[value](P, P, Key) :- sw_implicit[ast_ts](P, Key).
 sw_op_call[ast_ts](P, T) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, P), ts_k[ast_ts](P, swift, prefix_expression),
                             not attr[ast_ts](P, operation, "."), child[ast_ts](P, target, 0, T).
 callee[value](C, T) :- sw_op_call[ast_ts](P, T), child[ast_ts](C, c, 0, P).
+-- `a + f(x)`, `xs.reduce(0, +) / Double(n)`: the grammar reads (a + f)(x), and the call is f(x): the callee is the operator's right side
+sw_bin_call[ast_ts](B, R) :- ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, B), child[ast_ts](B, rhs, 0, R).
+callee[value](C, R) :- sw_bin_call[ast_ts](B, R), child[ast_ts](C, c, 0, B).
 
 -- the type written after the name, the second `name` of the declaration
 ts_qualified(swift, user_type).
