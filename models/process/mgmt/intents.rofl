@@ -269,6 +269,7 @@ observed(m_activity_libs, 2, 20261211, "visual (19 libraries), net; mgmt at 0.1"
 measure(m_domains_covered, stdlib, "fields of science (OECD FOS, second level) with a library at 1.0").
 measure(m_analysis_cells, stdlib, "cells of models/process/analysis/matrix.rofl (a feature of analysis in a language: imports, calls, effects, stdlib, types, guards, value flow, summaries, taint, control flow, errors, concurrency) that a world of npm test proves, of 12 x 21").
 observed(m_analysis_cells, 88, 20261213, "88 done, 54 partial of 252: imports, calls and effects in all 21; stdlib 10; types 5; guards 5; value flow and control flow in @js and @rust only; summaries @js; taint, errors, concurrency none").
+observed(m_analysis_cells, 89, 20261213, "value flow in Python done (world python_flow: 31 of 31 expected flows seen, 0 wrong); summaries in Python now ready").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
@@ -283,6 +284,7 @@ settles(d_analysis_matrix, m_analysis_cells).
 -- owner, 2026-12-13 13:13Z: the ratchet with no number to reach, but «не 1% в день, побольше, т.к. ячеек много»: 10% over the bar (89 -> ~9 cells a day, 252 in about 11 days)
 improve(m_analysis_cells, up, 10).
 bet(t_analysis_matrix, "the matrix of analysis features by language as a ROFL model, its measure and the next cell per feature").  aims_at(t_analysis_matrix, stdlib).  forecast(t_analysis_matrix, m_analysis_cells, up).
+bet(t_cell_vflow_py, "value flow in Python: assignment and tuples, arguments into parameters by position, keyword, *args and **kwargs, results, attributes, names across modules (python/flow.rofl, world python_flow)").  aims_at(t_cell_vflow_py, stdlib).  forecast(t_cell_vflow_py, m_analysis_cells, up).  runs(pr_464, t_cell_vflow_py).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
