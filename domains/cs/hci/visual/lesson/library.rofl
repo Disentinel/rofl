@@ -1,0 +1,5 @@
+-- THE LESSON VIEW: the words a notebook says `draw lesson` in
+library(lesson, "1.0.0").
+needs_engine(lesson, "1.8.1").
+needs(lesson, tour, "^1.0").
+files(lesson, "lesson.files").

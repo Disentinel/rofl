@@ -1,0 +1,558 @@
+file[ast_ts]("n2348f6e5ce02ac36_root", "main.py", python).
+node[ast_ts]("n2348f6e5ce02ac36_root", python, module, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_root", 1).
+last[ast_ts]("n2348f6e5ce02ac36_root", 8).
+child[ast_ts]("n2348f6e5ce02ac36_root", c, 0, "n2348f6e5ce02ac36_4855da233a82").
+node[ast_ts]("n2348f6e5ce02ac36_4855da233a82", python, import_from_statement, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_4855da233a82", 1).
+attr[ast_ts]("n2348f6e5ce02ac36_4855da233a82", token, "from").
+child[ast_ts]("n2348f6e5ce02ac36_4855da233a82", module_name, 0, "n2348f6e5ce02ac36_36c1f87a90b3").
+node[ast_ts]("n2348f6e5ce02ac36_36c1f87a90b3", python, dotted_name, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_36c1f87a90b3", 1).
+child[ast_ts]("n2348f6e5ce02ac36_36c1f87a90b3", c, 0, "n2348f6e5ce02ac36_c187adf6ff4c").
+node[ast_ts]("n2348f6e5ce02ac36_c187adf6ff4c", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_c187adf6ff4c", 1).
+attr[ast_ts]("n2348f6e5ce02ac36_c187adf6ff4c", text, "pkg").
+child[ast_ts]("n2348f6e5ce02ac36_36c1f87a90b3", c, 1, "n2348f6e5ce02ac36_f5bb72cdb9cd").
+node[ast_ts]("n2348f6e5ce02ac36_f5bb72cdb9cd", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_f5bb72cdb9cd", 1).
+attr[ast_ts]("n2348f6e5ce02ac36_f5bb72cdb9cd", text, "models").
+attr[ast_ts]("n2348f6e5ce02ac36_4855da233a82", token, "import").
+child[ast_ts]("n2348f6e5ce02ac36_4855da233a82", name, 0, "n2348f6e5ce02ac36_4a045abb1790").
+node[ast_ts]("n2348f6e5ce02ac36_4a045abb1790", python, dotted_name, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_4a045abb1790", 1).
+child[ast_ts]("n2348f6e5ce02ac36_4a045abb1790", c, 0, "n2348f6e5ce02ac36_515f4c228b2f").
+node[ast_ts]("n2348f6e5ce02ac36_515f4c228b2f", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_515f4c228b2f", 1).
+attr[ast_ts]("n2348f6e5ce02ac36_515f4c228b2f", text, "make").
+child[ast_ts]("n2348f6e5ce02ac36_4855da233a82", name, 1, "n2348f6e5ce02ac36_c233a497ee0a").
+node[ast_ts]("n2348f6e5ce02ac36_c233a497ee0a", python, dotted_name, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_c233a497ee0a", 1).
+child[ast_ts]("n2348f6e5ce02ac36_c233a497ee0a", c, 0, "n2348f6e5ce02ac36_f41abbfebf84").
+node[ast_ts]("n2348f6e5ce02ac36_f41abbfebf84", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_f41abbfebf84", 1).
+attr[ast_ts]("n2348f6e5ce02ac36_f41abbfebf84", text, "build").
+child[ast_ts]("n2348f6e5ce02ac36_root", c, 1, "n2348f6e5ce02ac36_927ee9d4eb52").
+node[ast_ts]("n2348f6e5ce02ac36_927ee9d4eb52", python, import_statement, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_927ee9d4eb52", 2).
+attr[ast_ts]("n2348f6e5ce02ac36_927ee9d4eb52", token, "import").
+child[ast_ts]("n2348f6e5ce02ac36_927ee9d4eb52", name, 0, "n2348f6e5ce02ac36_e9abec4f3786").
+node[ast_ts]("n2348f6e5ce02ac36_e9abec4f3786", python, dotted_name, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_e9abec4f3786", 2).
+child[ast_ts]("n2348f6e5ce02ac36_e9abec4f3786", c, 0, "n2348f6e5ce02ac36_10634d00fd0a").
+node[ast_ts]("n2348f6e5ce02ac36_10634d00fd0a", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_10634d00fd0a", 2).
+attr[ast_ts]("n2348f6e5ce02ac36_10634d00fd0a", text, "pkg").
+child[ast_ts]("n2348f6e5ce02ac36_e9abec4f3786", c, 1, "n2348f6e5ce02ac36_23a225169640").
+node[ast_ts]("n2348f6e5ce02ac36_23a225169640", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_23a225169640", 2).
+attr[ast_ts]("n2348f6e5ce02ac36_23a225169640", text, "base").
+child[ast_ts]("n2348f6e5ce02ac36_root", c, 2, "n2348f6e5ce02ac36_5c55f5d404cc").
+node[ast_ts]("n2348f6e5ce02ac36_5c55f5d404cc", python, function_definition, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_5c55f5d404cc", 4).
+last[ast_ts]("n2348f6e5ce02ac36_5c55f5d404cc", 8).
+attr[ast_ts]("n2348f6e5ce02ac36_5c55f5d404cc", token, "def").
+child[ast_ts]("n2348f6e5ce02ac36_5c55f5d404cc", name, 0, "n2348f6e5ce02ac36_3bfa350989f9").
+node[ast_ts]("n2348f6e5ce02ac36_3bfa350989f9", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_3bfa350989f9", 4).
+attr[ast_ts]("n2348f6e5ce02ac36_3bfa350989f9", text, "run").
+child[ast_ts]("n2348f6e5ce02ac36_5c55f5d404cc", parameters, 0, "n2348f6e5ce02ac36_2e31563e1073").
+node[ast_ts]("n2348f6e5ce02ac36_2e31563e1073", python, parameters, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_2e31563e1073", 4).
+attr[ast_ts]("n2348f6e5ce02ac36_2e31563e1073", text, "()").
+child[ast_ts]("n2348f6e5ce02ac36_5c55f5d404cc", body, 0, "n2348f6e5ce02ac36_c335ff2f9c43").
+node[ast_ts]("n2348f6e5ce02ac36_c335ff2f9c43", python, block, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_c335ff2f9c43", 5).
+last[ast_ts]("n2348f6e5ce02ac36_c335ff2f9c43", 8).
+child[ast_ts]("n2348f6e5ce02ac36_c335ff2f9c43", c, 0, "n2348f6e5ce02ac36_bdb1fff6c3df").
+node[ast_ts]("n2348f6e5ce02ac36_bdb1fff6c3df", python, expression_statement, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_bdb1fff6c3df", 5).
+child[ast_ts]("n2348f6e5ce02ac36_bdb1fff6c3df", c, 0, "n2348f6e5ce02ac36_538acd2a1766").
+node[ast_ts]("n2348f6e5ce02ac36_538acd2a1766", python, assignment, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_538acd2a1766", 5).
+child[ast_ts]("n2348f6e5ce02ac36_538acd2a1766", left, 0, "n2348f6e5ce02ac36_2489edd90e2d").
+node[ast_ts]("n2348f6e5ce02ac36_2489edd90e2d", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_2489edd90e2d", 5).
+attr[ast_ts]("n2348f6e5ce02ac36_2489edd90e2d", text, "log").
+attr[ast_ts]("n2348f6e5ce02ac36_538acd2a1766", token, "=").
+child[ast_ts]("n2348f6e5ce02ac36_538acd2a1766", right, 0, "n2348f6e5ce02ac36_fa14ef3c5d13").
+node[ast_ts]("n2348f6e5ce02ac36_fa14ef3c5d13", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_fa14ef3c5d13", 5).
+attr[ast_ts]("n2348f6e5ce02ac36_fa14ef3c5d13", text, "print").
+child[ast_ts]("n2348f6e5ce02ac36_c335ff2f9c43", c, 1, "n2348f6e5ce02ac36_76e0202a113b").
+node[ast_ts]("n2348f6e5ce02ac36_76e0202a113b", python, expression_statement, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_76e0202a113b", 6).
+child[ast_ts]("n2348f6e5ce02ac36_76e0202a113b", c, 0, "n2348f6e5ce02ac36_4918e5f66512").
+node[ast_ts]("n2348f6e5ce02ac36_4918e5f66512", python, call, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_4918e5f66512", 6).
+child[ast_ts]("n2348f6e5ce02ac36_4918e5f66512", function, 0, "n2348f6e5ce02ac36_36d5234c785d").
+node[ast_ts]("n2348f6e5ce02ac36_36d5234c785d", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_36d5234c785d", 6).
+attr[ast_ts]("n2348f6e5ce02ac36_36d5234c785d", text, "log").
+child[ast_ts]("n2348f6e5ce02ac36_4918e5f66512", arguments, 0, "n2348f6e5ce02ac36_656bca32056d").
+node[ast_ts]("n2348f6e5ce02ac36_656bca32056d", python, argument_list, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_656bca32056d", 6).
+child[ast_ts]("n2348f6e5ce02ac36_656bca32056d", c, 0, "n2348f6e5ce02ac36_247970b4504b").
+node[ast_ts]("n2348f6e5ce02ac36_247970b4504b", python, call, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_247970b4504b", 6).
+child[ast_ts]("n2348f6e5ce02ac36_247970b4504b", function, 0, "n2348f6e5ce02ac36_7cf7d5f5d15a").
+node[ast_ts]("n2348f6e5ce02ac36_7cf7d5f5d15a", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_7cf7d5f5d15a", 6).
+attr[ast_ts]("n2348f6e5ce02ac36_7cf7d5f5d15a", text, "make").
+child[ast_ts]("n2348f6e5ce02ac36_247970b4504b", arguments, 0, "n2348f6e5ce02ac36_6d7c75d56ddc").
+node[ast_ts]("n2348f6e5ce02ac36_6d7c75d56ddc", python, argument_list, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_6d7c75d56ddc", 6).
+child[ast_ts]("n2348f6e5ce02ac36_6d7c75d56ddc", c, 0, "n2348f6e5ce02ac36_7b104183458a").
+node[ast_ts]("n2348f6e5ce02ac36_7b104183458a", python, integer, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_7b104183458a", 6).
+attr[ast_ts]("n2348f6e5ce02ac36_7b104183458a", text, "200").
+child[ast_ts]("n2348f6e5ce02ac36_c335ff2f9c43", c, 2, "n2348f6e5ce02ac36_7989744f44bc").
+node[ast_ts]("n2348f6e5ce02ac36_7989744f44bc", python, expression_statement, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_7989744f44bc", 7).
+child[ast_ts]("n2348f6e5ce02ac36_7989744f44bc", c, 0, "n2348f6e5ce02ac36_4781170966ca").
+node[ast_ts]("n2348f6e5ce02ac36_4781170966ca", python, call, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_4781170966ca", 7).
+child[ast_ts]("n2348f6e5ce02ac36_4781170966ca", function, 0, "n2348f6e5ce02ac36_206fe8b1ab81").
+node[ast_ts]("n2348f6e5ce02ac36_206fe8b1ab81", python, attribute, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_206fe8b1ab81", 7).
+child[ast_ts]("n2348f6e5ce02ac36_206fe8b1ab81", object, 0, "n2348f6e5ce02ac36_d7a3f686ab56").
+node[ast_ts]("n2348f6e5ce02ac36_d7a3f686ab56", python, call, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_d7a3f686ab56", 7).
+child[ast_ts]("n2348f6e5ce02ac36_d7a3f686ab56", function, 0, "n2348f6e5ce02ac36_449fd2c67907").
+node[ast_ts]("n2348f6e5ce02ac36_449fd2c67907", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_449fd2c67907", 7).
+attr[ast_ts]("n2348f6e5ce02ac36_449fd2c67907", text, "build").
+child[ast_ts]("n2348f6e5ce02ac36_d7a3f686ab56", arguments, 0, "n2348f6e5ce02ac36_cda4ba6b9bd0").
+node[ast_ts]("n2348f6e5ce02ac36_cda4ba6b9bd0", python, argument_list, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_cda4ba6b9bd0", 7).
+child[ast_ts]("n2348f6e5ce02ac36_cda4ba6b9bd0", c, 0, "n2348f6e5ce02ac36_029ff7c8795c").
+node[ast_ts]("n2348f6e5ce02ac36_029ff7c8795c", python, integer, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_029ff7c8795c", 7).
+attr[ast_ts]("n2348f6e5ce02ac36_029ff7c8795c", text, "1").
+child[ast_ts]("n2348f6e5ce02ac36_206fe8b1ab81", attribute, 0, "n2348f6e5ce02ac36_84f970a31ef7").
+node[ast_ts]("n2348f6e5ce02ac36_84f970a31ef7", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_84f970a31ef7", 7).
+attr[ast_ts]("n2348f6e5ce02ac36_84f970a31ef7", text, "ok").
+child[ast_ts]("n2348f6e5ce02ac36_4781170966ca", arguments, 0, "n2348f6e5ce02ac36_d495f4757411").
+node[ast_ts]("n2348f6e5ce02ac36_d495f4757411", python, argument_list, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_d495f4757411", 7).
+attr[ast_ts]("n2348f6e5ce02ac36_d495f4757411", text, "()").
+child[ast_ts]("n2348f6e5ce02ac36_c335ff2f9c43", c, 3, "n2348f6e5ce02ac36_a77bf532fcf0").
+node[ast_ts]("n2348f6e5ce02ac36_a77bf532fcf0", python, expression_statement, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_a77bf532fcf0", 8).
+child[ast_ts]("n2348f6e5ce02ac36_a77bf532fcf0", c, 0, "n2348f6e5ce02ac36_ac359f91e2b5").
+node[ast_ts]("n2348f6e5ce02ac36_ac359f91e2b5", python, call, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_ac359f91e2b5", 8).
+child[ast_ts]("n2348f6e5ce02ac36_ac359f91e2b5", function, 0, "n2348f6e5ce02ac36_e3f3a8363777").
+node[ast_ts]("n2348f6e5ce02ac36_e3f3a8363777", python, attribute, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_e3f3a8363777", 8).
+child[ast_ts]("n2348f6e5ce02ac36_e3f3a8363777", object, 0, "n2348f6e5ce02ac36_849193a4828e").
+node[ast_ts]("n2348f6e5ce02ac36_849193a4828e", python, attribute, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_849193a4828e", 8).
+child[ast_ts]("n2348f6e5ce02ac36_849193a4828e", object, 0, "n2348f6e5ce02ac36_922b201d7215").
+node[ast_ts]("n2348f6e5ce02ac36_922b201d7215", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_922b201d7215", 8).
+attr[ast_ts]("n2348f6e5ce02ac36_922b201d7215", text, "pkg").
+child[ast_ts]("n2348f6e5ce02ac36_849193a4828e", attribute, 0, "n2348f6e5ce02ac36_2823e46c31ac").
+node[ast_ts]("n2348f6e5ce02ac36_2823e46c31ac", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_2823e46c31ac", 8).
+attr[ast_ts]("n2348f6e5ce02ac36_2823e46c31ac", text, "base").
+child[ast_ts]("n2348f6e5ce02ac36_e3f3a8363777", attribute, 0, "n2348f6e5ce02ac36_f500aa8b5c69").
+node[ast_ts]("n2348f6e5ce02ac36_f500aa8b5c69", python, identifier, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_f500aa8b5c69", 8).
+attr[ast_ts]("n2348f6e5ce02ac36_f500aa8b5c69", text, "helper").
+child[ast_ts]("n2348f6e5ce02ac36_ac359f91e2b5", arguments, 0, "n2348f6e5ce02ac36_b89886dfc268").
+node[ast_ts]("n2348f6e5ce02ac36_b89886dfc268", python, argument_list, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_b89886dfc268", 8).
+child[ast_ts]("n2348f6e5ce02ac36_b89886dfc268", c, 0, "n2348f6e5ce02ac36_59a3828d9a1c").
+node[ast_ts]("n2348f6e5ce02ac36_59a3828d9a1c", python, integer, "main.py").
+line[ast_ts]("n2348f6e5ce02ac36_59a3828d9a1c", 8).
+attr[ast_ts]("n2348f6e5ce02ac36_59a3828d9a1c", text, "1").
+file[ast_ts]("n38459687927f2d36_root", "pkg/__init__.py", python).
+node[ast_ts]("n38459687927f2d36_root", python, module, "pkg/__init__.py").
+line[ast_ts]("n38459687927f2d36_root", 1).
+attr[ast_ts]("n38459687927f2d36_root", text, "").
+file[ast_ts]("n0cd99584ded69d25_root", "pkg/base.py", python).
+node[ast_ts]("n0cd99584ded69d25_root", python, module, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_root", 1).
+last[ast_ts]("n0cd99584ded69d25_root", 6).
+child[ast_ts]("n0cd99584ded69d25_root", c, 0, "n0cd99584ded69d25_cec8a4fd5535").
+node[ast_ts]("n0cd99584ded69d25_cec8a4fd5535", python, class_definition, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_cec8a4fd5535", 1).
+last[ast_ts]("n0cd99584ded69d25_cec8a4fd5535", 3).
+child[ast_ts]("n0cd99584ded69d25_cec8a4fd5535", name, 0, "n0cd99584ded69d25_cbd16d2a39a5").
+node[ast_ts]("n0cd99584ded69d25_cbd16d2a39a5", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_cbd16d2a39a5", 1).
+attr[ast_ts]("n0cd99584ded69d25_cbd16d2a39a5", text, "Base").
+child[ast_ts]("n0cd99584ded69d25_cec8a4fd5535", body, 0, "n0cd99584ded69d25_5daa042899ed").
+node[ast_ts]("n0cd99584ded69d25_5daa042899ed", python, block, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_5daa042899ed", 2).
+last[ast_ts]("n0cd99584ded69d25_5daa042899ed", 3).
+child[ast_ts]("n0cd99584ded69d25_5daa042899ed", c, 0, "n0cd99584ded69d25_f39c37c9988a").
+node[ast_ts]("n0cd99584ded69d25_f39c37c9988a", python, function_definition, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_f39c37c9988a", 2).
+last[ast_ts]("n0cd99584ded69d25_f39c37c9988a", 3).
+attr[ast_ts]("n0cd99584ded69d25_f39c37c9988a", token, "def").
+child[ast_ts]("n0cd99584ded69d25_f39c37c9988a", name, 0, "n0cd99584ded69d25_1e2677e5d2a2").
+node[ast_ts]("n0cd99584ded69d25_1e2677e5d2a2", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_1e2677e5d2a2", 2).
+attr[ast_ts]("n0cd99584ded69d25_1e2677e5d2a2", text, "check").
+child[ast_ts]("n0cd99584ded69d25_f39c37c9988a", parameters, 0, "n0cd99584ded69d25_eb07b339a368").
+node[ast_ts]("n0cd99584ded69d25_eb07b339a368", python, parameters, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_eb07b339a368", 2).
+child[ast_ts]("n0cd99584ded69d25_eb07b339a368", c, 0, "n0cd99584ded69d25_aefe3b2e78ed").
+node[ast_ts]("n0cd99584ded69d25_aefe3b2e78ed", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_aefe3b2e78ed", 2).
+attr[ast_ts]("n0cd99584ded69d25_aefe3b2e78ed", text, "self").
+child[ast_ts]("n0cd99584ded69d25_eb07b339a368", c, 1, "n0cd99584ded69d25_9d12e6e64a4c").
+node[ast_ts]("n0cd99584ded69d25_9d12e6e64a4c", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_9d12e6e64a4c", 2).
+attr[ast_ts]("n0cd99584ded69d25_9d12e6e64a4c", text, "c").
+child[ast_ts]("n0cd99584ded69d25_f39c37c9988a", body, 0, "n0cd99584ded69d25_aeace9e7b798").
+node[ast_ts]("n0cd99584ded69d25_aeace9e7b798", python, block, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_aeace9e7b798", 3).
+child[ast_ts]("n0cd99584ded69d25_aeace9e7b798", c, 0, "n0cd99584ded69d25_16a2f1bf2684").
+node[ast_ts]("n0cd99584ded69d25_16a2f1bf2684", python, return_statement, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_16a2f1bf2684", 3).
+child[ast_ts]("n0cd99584ded69d25_16a2f1bf2684", c, 0, "n0cd99584ded69d25_3bb4c1f17547").
+node[ast_ts]("n0cd99584ded69d25_3bb4c1f17547", python, comparison_operator, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_3bb4c1f17547", 3).
+child[ast_ts]("n0cd99584ded69d25_3bb4c1f17547", c, 0, "n0cd99584ded69d25_6b7fd3ca9cd4").
+node[ast_ts]("n0cd99584ded69d25_6b7fd3ca9cd4", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_6b7fd3ca9cd4", 3).
+attr[ast_ts]("n0cd99584ded69d25_6b7fd3ca9cd4", text, "c").
+attr[ast_ts]("n0cd99584ded69d25_3bb4c1f17547", operators, "<").
+child[ast_ts]("n0cd99584ded69d25_3bb4c1f17547", c, 1, "n0cd99584ded69d25_fde2a466785b").
+node[ast_ts]("n0cd99584ded69d25_fde2a466785b", python, integer, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_fde2a466785b", 3).
+attr[ast_ts]("n0cd99584ded69d25_fde2a466785b", text, "400").
+child[ast_ts]("n0cd99584ded69d25_root", c, 1, "n0cd99584ded69d25_6bfe88d4ce96").
+node[ast_ts]("n0cd99584ded69d25_6bfe88d4ce96", python, function_definition, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_6bfe88d4ce96", 5).
+last[ast_ts]("n0cd99584ded69d25_6bfe88d4ce96", 6).
+attr[ast_ts]("n0cd99584ded69d25_6bfe88d4ce96", token, "def").
+child[ast_ts]("n0cd99584ded69d25_6bfe88d4ce96", name, 0, "n0cd99584ded69d25_da330da2a9e8").
+node[ast_ts]("n0cd99584ded69d25_da330da2a9e8", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_da330da2a9e8", 5).
+attr[ast_ts]("n0cd99584ded69d25_da330da2a9e8", text, "helper").
+child[ast_ts]("n0cd99584ded69d25_6bfe88d4ce96", parameters, 0, "n0cd99584ded69d25_b98f354ddf98").
+node[ast_ts]("n0cd99584ded69d25_b98f354ddf98", python, parameters, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_b98f354ddf98", 5).
+child[ast_ts]("n0cd99584ded69d25_b98f354ddf98", c, 0, "n0cd99584ded69d25_d20633baf3dd").
+node[ast_ts]("n0cd99584ded69d25_d20633baf3dd", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_d20633baf3dd", 5).
+attr[ast_ts]("n0cd99584ded69d25_d20633baf3dd", text, "x").
+child[ast_ts]("n0cd99584ded69d25_6bfe88d4ce96", body, 0, "n0cd99584ded69d25_b88c88ae78e9").
+node[ast_ts]("n0cd99584ded69d25_b88c88ae78e9", python, block, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_b88c88ae78e9", 6).
+child[ast_ts]("n0cd99584ded69d25_b88c88ae78e9", c, 0, "n0cd99584ded69d25_b80c776bbac2").
+node[ast_ts]("n0cd99584ded69d25_b80c776bbac2", python, return_statement, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_b80c776bbac2", 6).
+child[ast_ts]("n0cd99584ded69d25_b80c776bbac2", c, 0, "n0cd99584ded69d25_c7b3b3fff040").
+node[ast_ts]("n0cd99584ded69d25_c7b3b3fff040", python, identifier, "pkg/base.py").
+line[ast_ts]("n0cd99584ded69d25_c7b3b3fff040", 6).
+attr[ast_ts]("n0cd99584ded69d25_c7b3b3fff040", text, "x").
+file[ast_ts]("n029c1275bac05ffa_root", "pkg/models.py", python).
+node[ast_ts]("n029c1275bac05ffa_root", python, module, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_root", 1).
+last[ast_ts]("n029c1275bac05ffa_root", 16).
+child[ast_ts]("n029c1275bac05ffa_root", c, 0, "n029c1275bac05ffa_14c73e437def").
+node[ast_ts]("n029c1275bac05ffa_14c73e437def", python, import_statement, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_14c73e437def", 1).
+attr[ast_ts]("n029c1275bac05ffa_14c73e437def", token, "import").
+child[ast_ts]("n029c1275bac05ffa_14c73e437def", name, 0, "n029c1275bac05ffa_dd1ada5d0531").
+node[ast_ts]("n029c1275bac05ffa_dd1ada5d0531", python, dotted_name, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_dd1ada5d0531", 1).
+child[ast_ts]("n029c1275bac05ffa_dd1ada5d0531", c, 0, "n029c1275bac05ffa_f6e99c6f0359").
+node[ast_ts]("n029c1275bac05ffa_f6e99c6f0359", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_f6e99c6f0359", 1).
+attr[ast_ts]("n029c1275bac05ffa_f6e99c6f0359", text, "os").
+child[ast_ts]("n029c1275bac05ffa_root", c, 1, "n029c1275bac05ffa_1a6b873808d0").
+node[ast_ts]("n029c1275bac05ffa_1a6b873808d0", python, import_from_statement, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_1a6b873808d0", 2).
+attr[ast_ts]("n029c1275bac05ffa_1a6b873808d0", token, "from").
+child[ast_ts]("n029c1275bac05ffa_1a6b873808d0", module_name, 0, "n029c1275bac05ffa_e0eec63618e4").
+node[ast_ts]("n029c1275bac05ffa_e0eec63618e4", python, relative_import, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_e0eec63618e4", 2).
+child[ast_ts]("n029c1275bac05ffa_e0eec63618e4", c, 0, "n029c1275bac05ffa_01e80695970c").
+node[ast_ts]("n029c1275bac05ffa_01e80695970c", python, import_prefix, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_01e80695970c", 2).
+attr[ast_ts]("n029c1275bac05ffa_01e80695970c", text, ".").
+child[ast_ts]("n029c1275bac05ffa_e0eec63618e4", c, 1, "n029c1275bac05ffa_9b9602290938").
+node[ast_ts]("n029c1275bac05ffa_9b9602290938", python, dotted_name, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_9b9602290938", 2).
+child[ast_ts]("n029c1275bac05ffa_9b9602290938", c, 0, "n029c1275bac05ffa_fbfa4a30234f").
+node[ast_ts]("n029c1275bac05ffa_fbfa4a30234f", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_fbfa4a30234f", 2).
+attr[ast_ts]("n029c1275bac05ffa_fbfa4a30234f", text, "base").
+attr[ast_ts]("n029c1275bac05ffa_1a6b873808d0", token, "import").
+child[ast_ts]("n029c1275bac05ffa_1a6b873808d0", name, 0, "n029c1275bac05ffa_34017022f1d6").
+node[ast_ts]("n029c1275bac05ffa_34017022f1d6", python, dotted_name, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_34017022f1d6", 2).
+child[ast_ts]("n029c1275bac05ffa_34017022f1d6", c, 0, "n029c1275bac05ffa_78711fbbe44d").
+node[ast_ts]("n029c1275bac05ffa_78711fbbe44d", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_78711fbbe44d", 2).
+attr[ast_ts]("n029c1275bac05ffa_78711fbbe44d", text, "Base").
+child[ast_ts]("n029c1275bac05ffa_1a6b873808d0", name, 1, "n029c1275bac05ffa_6ac49556a239").
+node[ast_ts]("n029c1275bac05ffa_6ac49556a239", python, aliased_import, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_6ac49556a239", 2).
+child[ast_ts]("n029c1275bac05ffa_6ac49556a239", name, 0, "n029c1275bac05ffa_2155e199be47").
+node[ast_ts]("n029c1275bac05ffa_2155e199be47", python, dotted_name, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_2155e199be47", 2).
+child[ast_ts]("n029c1275bac05ffa_2155e199be47", c, 0, "n029c1275bac05ffa_76bd3e020911").
+node[ast_ts]("n029c1275bac05ffa_76bd3e020911", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_76bd3e020911", 2).
+attr[ast_ts]("n029c1275bac05ffa_76bd3e020911", text, "helper").
+attr[ast_ts]("n029c1275bac05ffa_6ac49556a239", token, "as").
+child[ast_ts]("n029c1275bac05ffa_6ac49556a239", alias, 0, "n029c1275bac05ffa_7471bd95ddf8").
+node[ast_ts]("n029c1275bac05ffa_7471bd95ddf8", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_7471bd95ddf8", 2).
+attr[ast_ts]("n029c1275bac05ffa_7471bd95ddf8", text, "h").
+child[ast_ts]("n029c1275bac05ffa_root", c, 2, "n029c1275bac05ffa_ed9c0c90073b").
+node[ast_ts]("n029c1275bac05ffa_ed9c0c90073b", python, class_definition, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_ed9c0c90073b", 4).
+last[ast_ts]("n029c1275bac05ffa_ed9c0c90073b", 9).
+child[ast_ts]("n029c1275bac05ffa_ed9c0c90073b", name, 0, "n029c1275bac05ffa_ecd262020dc3").
+node[ast_ts]("n029c1275bac05ffa_ecd262020dc3", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_ecd262020dc3", 4).
+attr[ast_ts]("n029c1275bac05ffa_ecd262020dc3", text, "Response").
+child[ast_ts]("n029c1275bac05ffa_ed9c0c90073b", superclasses, 0, "n029c1275bac05ffa_8ed8b9aa23fd").
+node[ast_ts]("n029c1275bac05ffa_8ed8b9aa23fd", python, argument_list, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_8ed8b9aa23fd", 4).
+child[ast_ts]("n029c1275bac05ffa_8ed8b9aa23fd", c, 0, "n029c1275bac05ffa_fda3ef2abb7e").
+node[ast_ts]("n029c1275bac05ffa_fda3ef2abb7e", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_fda3ef2abb7e", 4).
+attr[ast_ts]("n029c1275bac05ffa_fda3ef2abb7e", text, "Base").
+child[ast_ts]("n029c1275bac05ffa_ed9c0c90073b", body, 0, "n029c1275bac05ffa_0d86b6219b92").
+node[ast_ts]("n029c1275bac05ffa_0d86b6219b92", python, block, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_0d86b6219b92", 5).
+last[ast_ts]("n029c1275bac05ffa_0d86b6219b92", 9).
+child[ast_ts]("n029c1275bac05ffa_0d86b6219b92", c, 0, "n029c1275bac05ffa_d9a2c702d64f").
+node[ast_ts]("n029c1275bac05ffa_d9a2c702d64f", python, function_definition, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_d9a2c702d64f", 5).
+last[ast_ts]("n029c1275bac05ffa_d9a2c702d64f", 6).
+attr[ast_ts]("n029c1275bac05ffa_d9a2c702d64f", token, "def").
+child[ast_ts]("n029c1275bac05ffa_d9a2c702d64f", name, 0, "n029c1275bac05ffa_f1b78f74cc54").
+node[ast_ts]("n029c1275bac05ffa_f1b78f74cc54", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_f1b78f74cc54", 5).
+attr[ast_ts]("n029c1275bac05ffa_f1b78f74cc54", text, "__init__").
+child[ast_ts]("n029c1275bac05ffa_d9a2c702d64f", parameters, 0, "n029c1275bac05ffa_ea4ffad8c678").
+node[ast_ts]("n029c1275bac05ffa_ea4ffad8c678", python, parameters, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_ea4ffad8c678", 5).
+child[ast_ts]("n029c1275bac05ffa_ea4ffad8c678", c, 0, "n029c1275bac05ffa_1c4f09114d4d").
+node[ast_ts]("n029c1275bac05ffa_1c4f09114d4d", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_1c4f09114d4d", 5).
+attr[ast_ts]("n029c1275bac05ffa_1c4f09114d4d", text, "self").
+child[ast_ts]("n029c1275bac05ffa_ea4ffad8c678", c, 1, "n029c1275bac05ffa_41616efe5138").
+node[ast_ts]("n029c1275bac05ffa_41616efe5138", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_41616efe5138", 5).
+attr[ast_ts]("n029c1275bac05ffa_41616efe5138", text, "code").
+child[ast_ts]("n029c1275bac05ffa_d9a2c702d64f", body, 0, "n029c1275bac05ffa_11f5154b7b13").
+node[ast_ts]("n029c1275bac05ffa_11f5154b7b13", python, block, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_11f5154b7b13", 6).
+child[ast_ts]("n029c1275bac05ffa_11f5154b7b13", c, 0, "n029c1275bac05ffa_3c03c68f7b9f").
+node[ast_ts]("n029c1275bac05ffa_3c03c68f7b9f", python, expression_statement, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_3c03c68f7b9f", 6).
+child[ast_ts]("n029c1275bac05ffa_3c03c68f7b9f", c, 0, "n029c1275bac05ffa_7804da1b02e2").
+node[ast_ts]("n029c1275bac05ffa_7804da1b02e2", python, assignment, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_7804da1b02e2", 6).
+child[ast_ts]("n029c1275bac05ffa_7804da1b02e2", left, 0, "n029c1275bac05ffa_8e6115659dd3").
+node[ast_ts]("n029c1275bac05ffa_8e6115659dd3", python, attribute, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_8e6115659dd3", 6).
+child[ast_ts]("n029c1275bac05ffa_8e6115659dd3", object, 0, "n029c1275bac05ffa_8a85c703503f").
+node[ast_ts]("n029c1275bac05ffa_8a85c703503f", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_8a85c703503f", 6).
+attr[ast_ts]("n029c1275bac05ffa_8a85c703503f", text, "self").
+child[ast_ts]("n029c1275bac05ffa_8e6115659dd3", attribute, 0, "n029c1275bac05ffa_beb6bfc5af9d").
+node[ast_ts]("n029c1275bac05ffa_beb6bfc5af9d", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_beb6bfc5af9d", 6).
+attr[ast_ts]("n029c1275bac05ffa_beb6bfc5af9d", text, "code").
+attr[ast_ts]("n029c1275bac05ffa_7804da1b02e2", token, "=").
+child[ast_ts]("n029c1275bac05ffa_7804da1b02e2", right, 0, "n029c1275bac05ffa_4ba8955bb7da").
+node[ast_ts]("n029c1275bac05ffa_4ba8955bb7da", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_4ba8955bb7da", 6).
+attr[ast_ts]("n029c1275bac05ffa_4ba8955bb7da", text, "code").
+child[ast_ts]("n029c1275bac05ffa_0d86b6219b92", c, 1, "n029c1275bac05ffa_1649b8a1491f").
+node[ast_ts]("n029c1275bac05ffa_1649b8a1491f", python, function_definition, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_1649b8a1491f", 8).
+last[ast_ts]("n029c1275bac05ffa_1649b8a1491f", 9).
+attr[ast_ts]("n029c1275bac05ffa_1649b8a1491f", token, "def").
+child[ast_ts]("n029c1275bac05ffa_1649b8a1491f", name, 0, "n029c1275bac05ffa_437cf85e1a4f").
+node[ast_ts]("n029c1275bac05ffa_437cf85e1a4f", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_437cf85e1a4f", 8).
+attr[ast_ts]("n029c1275bac05ffa_437cf85e1a4f", text, "ok").
+child[ast_ts]("n029c1275bac05ffa_1649b8a1491f", parameters, 0, "n029c1275bac05ffa_e580167a4520").
+node[ast_ts]("n029c1275bac05ffa_e580167a4520", python, parameters, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_e580167a4520", 8).
+child[ast_ts]("n029c1275bac05ffa_e580167a4520", c, 0, "n029c1275bac05ffa_e1c549dd8c94").
+node[ast_ts]("n029c1275bac05ffa_e1c549dd8c94", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_e1c549dd8c94", 8).
+attr[ast_ts]("n029c1275bac05ffa_e1c549dd8c94", text, "self").
+child[ast_ts]("n029c1275bac05ffa_1649b8a1491f", body, 0, "n029c1275bac05ffa_c2ffd4309e63").
+node[ast_ts]("n029c1275bac05ffa_c2ffd4309e63", python, block, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_c2ffd4309e63", 9).
+child[ast_ts]("n029c1275bac05ffa_c2ffd4309e63", c, 0, "n029c1275bac05ffa_fb2101e0fa82").
+node[ast_ts]("n029c1275bac05ffa_fb2101e0fa82", python, return_statement, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_fb2101e0fa82", 9).
+child[ast_ts]("n029c1275bac05ffa_fb2101e0fa82", c, 0, "n029c1275bac05ffa_db790ea51c5b").
+node[ast_ts]("n029c1275bac05ffa_db790ea51c5b", python, boolean_operator, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_db790ea51c5b", 9).
+child[ast_ts]("n029c1275bac05ffa_db790ea51c5b", left, 0, "n029c1275bac05ffa_d0928d9b9ca5").
+node[ast_ts]("n029c1275bac05ffa_d0928d9b9ca5", python, call, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_d0928d9b9ca5", 9).
+child[ast_ts]("n029c1275bac05ffa_d0928d9b9ca5", function, 0, "n029c1275bac05ffa_cf08714c57cb").
+node[ast_ts]("n029c1275bac05ffa_cf08714c57cb", python, attribute, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_cf08714c57cb", 9).
+child[ast_ts]("n029c1275bac05ffa_cf08714c57cb", object, 0, "n029c1275bac05ffa_3cd337a0efdf").
+node[ast_ts]("n029c1275bac05ffa_3cd337a0efdf", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_3cd337a0efdf", 9).
+attr[ast_ts]("n029c1275bac05ffa_3cd337a0efdf", text, "self").
+child[ast_ts]("n029c1275bac05ffa_cf08714c57cb", attribute, 0, "n029c1275bac05ffa_3006e20dd447").
+node[ast_ts]("n029c1275bac05ffa_3006e20dd447", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_3006e20dd447", 9).
+attr[ast_ts]("n029c1275bac05ffa_3006e20dd447", text, "check").
+child[ast_ts]("n029c1275bac05ffa_d0928d9b9ca5", arguments, 0, "n029c1275bac05ffa_854813eca059").
+node[ast_ts]("n029c1275bac05ffa_854813eca059", python, argument_list, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_854813eca059", 9).
+child[ast_ts]("n029c1275bac05ffa_854813eca059", c, 0, "n029c1275bac05ffa_aa09648a60ed").
+node[ast_ts]("n029c1275bac05ffa_aa09648a60ed", python, attribute, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_aa09648a60ed", 9).
+child[ast_ts]("n029c1275bac05ffa_aa09648a60ed", object, 0, "n029c1275bac05ffa_6d3c3fac9621").
+node[ast_ts]("n029c1275bac05ffa_6d3c3fac9621", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_6d3c3fac9621", 9).
+attr[ast_ts]("n029c1275bac05ffa_6d3c3fac9621", text, "self").
+child[ast_ts]("n029c1275bac05ffa_aa09648a60ed", attribute, 0, "n029c1275bac05ffa_72d1675d12e7").
+node[ast_ts]("n029c1275bac05ffa_72d1675d12e7", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_72d1675d12e7", 9).
+attr[ast_ts]("n029c1275bac05ffa_72d1675d12e7", text, "code").
+attr[ast_ts]("n029c1275bac05ffa_db790ea51c5b", operator, "and").
+child[ast_ts]("n029c1275bac05ffa_db790ea51c5b", right, 0, "n029c1275bac05ffa_efc5aacca2a6").
+node[ast_ts]("n029c1275bac05ffa_efc5aacca2a6", python, call, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_efc5aacca2a6", 9).
+child[ast_ts]("n029c1275bac05ffa_efc5aacca2a6", function, 0, "n029c1275bac05ffa_36b162b97685").
+node[ast_ts]("n029c1275bac05ffa_36b162b97685", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_36b162b97685", 9).
+attr[ast_ts]("n029c1275bac05ffa_36b162b97685", text, "h").
+child[ast_ts]("n029c1275bac05ffa_efc5aacca2a6", arguments, 0, "n029c1275bac05ffa_78d34618a5a4").
+node[ast_ts]("n029c1275bac05ffa_78d34618a5a4", python, argument_list, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_78d34618a5a4", 9).
+child[ast_ts]("n029c1275bac05ffa_78d34618a5a4", c, 0, "n029c1275bac05ffa_85799bd0b7cf").
+node[ast_ts]("n029c1275bac05ffa_85799bd0b7cf", python, attribute, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_85799bd0b7cf", 9).
+child[ast_ts]("n029c1275bac05ffa_85799bd0b7cf", object, 0, "n029c1275bac05ffa_f8aa07601618").
+node[ast_ts]("n029c1275bac05ffa_f8aa07601618", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_f8aa07601618", 9).
+attr[ast_ts]("n029c1275bac05ffa_f8aa07601618", text, "self").
+child[ast_ts]("n029c1275bac05ffa_85799bd0b7cf", attribute, 0, "n029c1275bac05ffa_3d9e0d33d59c").
+node[ast_ts]("n029c1275bac05ffa_3d9e0d33d59c", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_3d9e0d33d59c", 9).
+attr[ast_ts]("n029c1275bac05ffa_3d9e0d33d59c", text, "code").
+child[ast_ts]("n029c1275bac05ffa_root", c, 3, "n029c1275bac05ffa_d9048e2f4d08").
+node[ast_ts]("n029c1275bac05ffa_d9048e2f4d08", python, function_definition, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_d9048e2f4d08", 11).
+last[ast_ts]("n029c1275bac05ffa_d9048e2f4d08", 13).
+attr[ast_ts]("n029c1275bac05ffa_d9048e2f4d08", token, "def").
+child[ast_ts]("n029c1275bac05ffa_d9048e2f4d08", name, 0, "n029c1275bac05ffa_dc29a19c60f6").
+node[ast_ts]("n029c1275bac05ffa_dc29a19c60f6", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_dc29a19c60f6", 11).
+attr[ast_ts]("n029c1275bac05ffa_dc29a19c60f6", text, "make").
+child[ast_ts]("n029c1275bac05ffa_d9048e2f4d08", parameters, 0, "n029c1275bac05ffa_07aca00be2e4").
+node[ast_ts]("n029c1275bac05ffa_07aca00be2e4", python, parameters, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_07aca00be2e4", 11).
+child[ast_ts]("n029c1275bac05ffa_07aca00be2e4", c, 0, "n029c1275bac05ffa_c9b7aa845669").
+node[ast_ts]("n029c1275bac05ffa_c9b7aa845669", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_c9b7aa845669", 11).
+attr[ast_ts]("n029c1275bac05ffa_c9b7aa845669", text, "code").
+child[ast_ts]("n029c1275bac05ffa_d9048e2f4d08", body, 0, "n029c1275bac05ffa_78ec94c7d123").
+node[ast_ts]("n029c1275bac05ffa_78ec94c7d123", python, block, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_78ec94c7d123", 12).
+last[ast_ts]("n029c1275bac05ffa_78ec94c7d123", 13).
+child[ast_ts]("n029c1275bac05ffa_78ec94c7d123", c, 0, "n029c1275bac05ffa_ab6165da9ec0").
+node[ast_ts]("n029c1275bac05ffa_ab6165da9ec0", python, expression_statement, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_ab6165da9ec0", 12).
+child[ast_ts]("n029c1275bac05ffa_ab6165da9ec0", c, 0, "n029c1275bac05ffa_357ed65be67a").
+node[ast_ts]("n029c1275bac05ffa_357ed65be67a", python, assignment, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_357ed65be67a", 12).
+child[ast_ts]("n029c1275bac05ffa_357ed65be67a", left, 0, "n029c1275bac05ffa_83101fa6ce09").
+node[ast_ts]("n029c1275bac05ffa_83101fa6ce09", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_83101fa6ce09", 12).
+attr[ast_ts]("n029c1275bac05ffa_83101fa6ce09", text, "r").
+attr[ast_ts]("n029c1275bac05ffa_357ed65be67a", token, "=").
+child[ast_ts]("n029c1275bac05ffa_357ed65be67a", right, 0, "n029c1275bac05ffa_c60b93406dbd").
+node[ast_ts]("n029c1275bac05ffa_c60b93406dbd", python, call, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_c60b93406dbd", 12).
+child[ast_ts]("n029c1275bac05ffa_c60b93406dbd", function, 0, "n029c1275bac05ffa_8c6c220b4500").
+node[ast_ts]("n029c1275bac05ffa_8c6c220b4500", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_8c6c220b4500", 12).
+attr[ast_ts]("n029c1275bac05ffa_8c6c220b4500", text, "Response").
+child[ast_ts]("n029c1275bac05ffa_c60b93406dbd", arguments, 0, "n029c1275bac05ffa_0262d5590d25").
+node[ast_ts]("n029c1275bac05ffa_0262d5590d25", python, argument_list, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_0262d5590d25", 12).
+child[ast_ts]("n029c1275bac05ffa_0262d5590d25", c, 0, "n029c1275bac05ffa_1a1a1095ee13").
+node[ast_ts]("n029c1275bac05ffa_1a1a1095ee13", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_1a1a1095ee13", 12).
+attr[ast_ts]("n029c1275bac05ffa_1a1a1095ee13", text, "code").
+child[ast_ts]("n029c1275bac05ffa_78ec94c7d123", c, 1, "n029c1275bac05ffa_ff036361c111").
+node[ast_ts]("n029c1275bac05ffa_ff036361c111", python, return_statement, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_ff036361c111", 13).
+child[ast_ts]("n029c1275bac05ffa_ff036361c111", c, 0, "n029c1275bac05ffa_7586aea0a35d").
+node[ast_ts]("n029c1275bac05ffa_7586aea0a35d", python, call, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_7586aea0a35d", 13).
+child[ast_ts]("n029c1275bac05ffa_7586aea0a35d", function, 0, "n029c1275bac05ffa_fdd892f2ed19").
+node[ast_ts]("n029c1275bac05ffa_fdd892f2ed19", python, attribute, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_fdd892f2ed19", 13).
+child[ast_ts]("n029c1275bac05ffa_fdd892f2ed19", object, 0, "n029c1275bac05ffa_45c9a5788e77").
+node[ast_ts]("n029c1275bac05ffa_45c9a5788e77", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_45c9a5788e77", 13).
+attr[ast_ts]("n029c1275bac05ffa_45c9a5788e77", text, "r").
+child[ast_ts]("n029c1275bac05ffa_fdd892f2ed19", attribute, 0, "n029c1275bac05ffa_274a5324dc6c").
+node[ast_ts]("n029c1275bac05ffa_274a5324dc6c", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_274a5324dc6c", 13).
+attr[ast_ts]("n029c1275bac05ffa_274a5324dc6c", text, "ok").
+child[ast_ts]("n029c1275bac05ffa_7586aea0a35d", arguments, 0, "n029c1275bac05ffa_ab84939e1739").
+node[ast_ts]("n029c1275bac05ffa_ab84939e1739", python, argument_list, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_ab84939e1739", 13).
+attr[ast_ts]("n029c1275bac05ffa_ab84939e1739", text, "()").
+child[ast_ts]("n029c1275bac05ffa_root", c, 4, "n029c1275bac05ffa_231414f013fc").
+node[ast_ts]("n029c1275bac05ffa_231414f013fc", python, function_definition, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_231414f013fc", 15).
+last[ast_ts]("n029c1275bac05ffa_231414f013fc", 16).
+attr[ast_ts]("n029c1275bac05ffa_231414f013fc", token, "def").
+child[ast_ts]("n029c1275bac05ffa_231414f013fc", name, 0, "n029c1275bac05ffa_5c51ebcd9cba").
+node[ast_ts]("n029c1275bac05ffa_5c51ebcd9cba", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_5c51ebcd9cba", 15).
+attr[ast_ts]("n029c1275bac05ffa_5c51ebcd9cba", text, "build").
+child[ast_ts]("n029c1275bac05ffa_231414f013fc", parameters, 0, "n029c1275bac05ffa_632693b008ba").
+node[ast_ts]("n029c1275bac05ffa_632693b008ba", python, parameters, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_632693b008ba", 15).
+child[ast_ts]("n029c1275bac05ffa_632693b008ba", c, 0, "n029c1275bac05ffa_070245ee497d").
+node[ast_ts]("n029c1275bac05ffa_070245ee497d", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_070245ee497d", 15).
+attr[ast_ts]("n029c1275bac05ffa_070245ee497d", text, "code").
+child[ast_ts]("n029c1275bac05ffa_231414f013fc", return_type, 0, "n029c1275bac05ffa_6ec461d3f9d3").
+node[ast_ts]("n029c1275bac05ffa_6ec461d3f9d3", python, type, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_6ec461d3f9d3", 15).
+child[ast_ts]("n029c1275bac05ffa_6ec461d3f9d3", c, 0, "n029c1275bac05ffa_e8cd4da755c2").
+node[ast_ts]("n029c1275bac05ffa_e8cd4da755c2", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_e8cd4da755c2", 15).
+attr[ast_ts]("n029c1275bac05ffa_e8cd4da755c2", text, "Response").
+child[ast_ts]("n029c1275bac05ffa_231414f013fc", body, 0, "n029c1275bac05ffa_68d135f8ee05").
+node[ast_ts]("n029c1275bac05ffa_68d135f8ee05", python, block, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_68d135f8ee05", 16).
+child[ast_ts]("n029c1275bac05ffa_68d135f8ee05", c, 0, "n029c1275bac05ffa_432997e50a5f").
+node[ast_ts]("n029c1275bac05ffa_432997e50a5f", python, return_statement, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_432997e50a5f", 16).
+child[ast_ts]("n029c1275bac05ffa_432997e50a5f", c, 0, "n029c1275bac05ffa_648ecce374b8").
+node[ast_ts]("n029c1275bac05ffa_648ecce374b8", python, call, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_648ecce374b8", 16).
+child[ast_ts]("n029c1275bac05ffa_648ecce374b8", function, 0, "n029c1275bac05ffa_cf44ccd20221").
+node[ast_ts]("n029c1275bac05ffa_cf44ccd20221", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_cf44ccd20221", 16).
+attr[ast_ts]("n029c1275bac05ffa_cf44ccd20221", text, "Response").
+child[ast_ts]("n029c1275bac05ffa_648ecce374b8", arguments, 0, "n029c1275bac05ffa_28b89c73dab0").
+node[ast_ts]("n029c1275bac05ffa_28b89c73dab0", python, argument_list, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_28b89c73dab0", 16).
+child[ast_ts]("n029c1275bac05ffa_28b89c73dab0", c, 0, "n029c1275bac05ffa_8cbd2f41f420").
+node[ast_ts]("n029c1275bac05ffa_8cbd2f41f420", python, identifier, "pkg/models.py").
+line[ast_ts]("n029c1275bac05ffa_8cbd2f41f420", 16).
+attr[ast_ts]("n029c1275bac05ffa_8cbd2f41f420", text, "code").

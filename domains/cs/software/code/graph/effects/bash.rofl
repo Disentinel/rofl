@@ -1,0 +1,183 @@
+-- effects/bash.rofl — what the commands of a shell script do outside the program (effects.rofl)
+-- How the model reads a Bash call: a command is a call, rooted at its name with key "" (`curl -s u` is root curl, key "";
+-- `.` and `source` are roots of their own names). A name no function of the corpus declares is outside, and so has a row
+-- here. `command X` and `builtin X` are read as a call of X when X is no option (`command -v X`
+-- stays `command`, which has no row: it looks a name up); `sudo X`, `nohup X` and `exec X` are calls of their own, proc_spawn. A command that does different things by its subcommand or its flags
+-- (git, tar, sed -i, rsync, docker, npm) has no row: a row says what holds for every form of the command. A command that
+-- reads or writes only a stream (grep, sort, cut, awk) has none either, nor one that reads a file only when it is named one
+-- (cat, head, tail, diff, the checksums: in a pipe they read stdin), nor eval (the same shell), trap (sets a handler),
+-- env and unset (by their flags), date (`date -d` reads no clock). A command with an effect only by a redirection
+-- (`> f`), and $RANDOM or $SECONDS, are no calls: not read.
+
+-- net_request
+api_effect(bash, "curl", "", net_request).
+api_effect(bash, "wget", "", net_request).
+api_effect(bash, "fetch", "", net_request).
+api_effect(bash, "aria2c", "", net_request).
+api_effect(bash, "lwp-request", "", net_request).
+-- net_connect
+api_effect(bash, "ssh", "", net_connect).
+api_effect(bash, "scp", "", net_connect).
+api_effect(bash, "sftp", "", net_connect).
+api_effect(bash, "nc", "", net_connect).
+api_effect(bash, "ncat", "", net_connect).
+api_effect(bash, "netcat", "", net_connect).
+api_effect(bash, "telnet", "", net_connect).
+api_effect(bash, "ftp", "", net_connect).
+api_effect(bash, "tftp", "", net_connect).
+api_effect(bash, "socat", "", net_connect).
+api_effect(bash, "ping", "", net_connect).
+api_effect(bash, "ping6", "", net_connect).
+api_effect(bash, "traceroute", "", net_connect).
+api_effect(bash, "tracepath", "", net_connect).
+api_effect(bash, "mtr", "", net_connect).
+api_effect(bash, "nmap", "", net_connect).
+api_effect(bash, "whois", "", net_connect).
+api_effect(bash, "rsh", "", net_connect).
+-- dns
+api_effect(bash, "nslookup", "", dns).
+api_effect(bash, "dig", "", dns).
+api_effect(bash, "host", "", dns).
+api_effect(bash, "drill", "", dns).
+api_effect(bash, "resolvectl", "", dns).
+-- disk_read
+api_effect(bash, "file", "", disk_read).
+api_effect(bash, "source", "", disk_read).
+api_effect(bash, ".", "", disk_read).
+-- disk_write
+api_effect(bash, "cp", "", disk_write).
+api_effect(bash, "mv", "", disk_write).
+api_effect(bash, "touch", "", disk_write).
+api_effect(bash, "mkdir", "", disk_write).
+api_effect(bash, "install", "", disk_write).
+api_effect(bash, "ln", "", disk_write).
+api_effect(bash, "truncate", "", disk_write).
+api_effect(bash, "chmod", "", disk_write).
+api_effect(bash, "chown", "", disk_write).
+api_effect(bash, "chgrp", "", disk_write).
+api_effect(bash, "chattr", "", disk_write).
+api_effect(bash, "mkfifo", "", disk_write).
+api_effect(bash, "mknod", "", disk_write).
+api_effect(bash, "mktemp", "", disk_write).
+api_effect(bash, "tempfile", "", disk_write).
+api_effect(bash, "rename", "", disk_write).
+-- disk_delete
+api_effect(bash, "rm", "", disk_delete).
+api_effect(bash, "rmdir", "", disk_delete).
+api_effect(bash, "unlink", "", disk_delete).
+-- disk_meta
+api_effect(bash, "ls", "", disk_meta).
+api_effect(bash, "dir", "", disk_meta).
+api_effect(bash, "vdir", "", disk_meta).
+api_effect(bash, "stat", "", disk_meta).
+api_effect(bash, "find", "", disk_meta).
+api_effect(bash, "du", "", disk_meta).
+api_effect(bash, "df", "", disk_meta).
+api_effect(bash, "readlink", "", disk_meta).
+api_effect(bash, "realpath", "", disk_meta).
+api_effect(bash, "tree", "", disk_meta).
+api_effect(bash, "which", "", disk_meta).
+api_effect(bash, "namei", "", disk_meta).
+api_effect(bash, "lsattr", "", disk_meta).
+api_effect(bash, "getfacl", "", disk_meta).
+-- proc_spawn
+api_effect(bash, "exec", "", proc_spawn).
+api_effect(bash, "bash", "", proc_spawn).
+api_effect(bash, "sh", "", proc_spawn).
+api_effect(bash, "zsh", "", proc_spawn).
+api_effect(bash, "dash", "", proc_spawn).
+api_effect(bash, "ksh", "", proc_spawn).
+api_effect(bash, "csh", "", proc_spawn).
+api_effect(bash, "tcsh", "", proc_spawn).
+api_effect(bash, "fish", "", proc_spawn).
+api_effect(bash, "xargs", "", proc_spawn).
+api_effect(bash, "sudo", "", proc_spawn).
+api_effect(bash, "su", "", proc_spawn).
+api_effect(bash, "doas", "", proc_spawn).
+api_effect(bash, "nohup", "", proc_spawn).
+api_effect(bash, "setsid", "", proc_spawn).
+api_effect(bash, "timeout", "", proc_spawn).
+api_effect(bash, "nice", "", proc_spawn).
+api_effect(bash, "ionice", "", proc_spawn).
+api_effect(bash, "chroot", "", proc_spawn).
+api_effect(bash, "parallel", "", proc_spawn).
+api_effect(bash, "watch", "", proc_spawn).
+api_effect(bash, "script", "", proc_spawn).
+api_effect(bash, "open", "", proc_spawn).
+api_effect(bash, "xdg-open", "", proc_spawn).
+-- proc_exit
+api_effect(bash, "exit", "", proc_exit).
+api_effect(bash, "logout", "", proc_exit).
+-- proc_signal
+api_effect(bash, "kill", "", proc_signal).
+api_effect(bash, "killall", "", proc_signal).
+api_effect(bash, "pkill", "", proc_signal).
+-- env_read
+api_effect(bash, "printenv", "", env_read).
+-- env_write
+api_effect(bash, "export", "", env_write).
+-- os_info
+api_effect(bash, "uname", "", os_info).
+api_effect(bash, "arch", "", os_info).
+api_effect(bash, "hostname", "", os_info).
+api_effect(bash, "hostnamectl", "", os_info).
+api_effect(bash, "domainname", "", os_info).
+api_effect(bash, "dnsdomainname", "", os_info).
+api_effect(bash, "uptime", "", os_info).
+api_effect(bash, "nproc", "", os_info).
+api_effect(bash, "lscpu", "", os_info).
+api_effect(bash, "free", "", os_info).
+api_effect(bash, "vmstat", "", os_info).
+api_effect(bash, "iostat", "", os_info).
+api_effect(bash, "dmesg", "", os_info).
+api_effect(bash, "sysctl", "", os_info).
+api_effect(bash, "getconf", "", os_info).
+api_effect(bash, "lsb_release", "", os_info).
+api_effect(bash, "sw_vers", "", os_info).
+api_effect(bash, "system_profiler", "", os_info).
+api_effect(bash, "id", "", os_info).
+api_effect(bash, "whoami", "", os_info).
+api_effect(bash, "logname", "", os_info).
+api_effect(bash, "groups", "", os_info).
+api_effect(bash, "users", "", os_info).
+api_effect(bash, "who", "", os_info).
+api_effect(bash, "w", "", os_info).
+api_effect(bash, "last", "", os_info).
+api_effect(bash, "ps", "", os_info).
+api_effect(bash, "pgrep", "", os_info).
+api_effect(bash, "pidof", "", os_info).
+api_effect(bash, "top", "", os_info).
+api_effect(bash, "htop", "", os_info).
+api_effect(bash, "pstree", "", os_info).
+api_effect(bash, "lsof", "", os_info).
+api_effect(bash, "ifconfig", "", os_info).
+api_effect(bash, "ip", "", os_info).
+api_effect(bash, "netstat", "", os_info).
+api_effect(bash, "ss", "", os_info).
+api_effect(bash, "route", "", os_info).
+api_effect(bash, "arp", "", os_info).
+api_effect(bash, "nmcli", "", os_info).
+-- sleep
+api_effect(bash, "sleep", "", sleep).
+api_effect(bash, "usleep", "", sleep).
+-- random
+api_effect(bash, "shuf", "", random).
+api_effect(bash, "uuidgen", "", random).
+api_effect(bash, "uuid", "", random).
+-- stdin
+api_effect(bash, "read", "", stdin).
+api_effect(bash, "readarray", "", stdin).
+api_effect(bash, "mapfile", "", stdin).
+-- stdout
+api_effect(bash, "echo", "", stdout).
+api_effect(bash, "printf", "", stdout).
+api_effect(bash, "yes", "", stdout).
+api_effect(bash, "tput", "", stdout).
+api_effect(bash, "clear", "", stdout).
+api_effect(bash, "reset", "", stdout).
+
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(bash, "return", "").  api_none(bash, "set", "").  api_none(bash, "shift", "").  api_none(bash, ":", "").
+api_none(bash, "continue", "").  api_none(bash, "break", "").
+api_none(bash, "setopt", "").  api_none(bash, "true", "").
+

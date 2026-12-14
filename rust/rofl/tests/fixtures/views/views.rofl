@@ -1,0 +1,11 @@
+n(0).
+n(I) :- n(J), J < 3000, I is J + 1.
+view node_of(E, N).
+node_of(E, N) :- be(E, N).
+node_of(E, N) :- inp(E, S), inode(S, N).
+be(E, N) :- n(E), N is E + 1.
+inp(E, S) :- n(E), S is E * 2.
+inode(S, N) :- n(E), S is E * 2, N is E + 2.
+elem(A, E) :- n(A), E is A + 3.
+tiny(X) :- n(X).
+put(X, V) :- tiny(X), node_of(X, A), elem(A, E), node_of(E, V).

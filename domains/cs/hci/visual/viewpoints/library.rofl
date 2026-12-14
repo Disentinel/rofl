@@ -1,0 +1,4 @@
+-- THE VIEWPOINTS: WHICH PICTURE ANSWERS WHICH QUESTION: the words a notebook says `draw viewpoints` in
+library(viewpoints, "1.0.0").
+needs_engine(viewpoints, "1.8.1").
+files(viewpoints, "viewpoints.files").

@@ -14,6 +14,26 @@ use std::sync::Arc as Rc;
 /// Only for `#[repr(C)]` or primitive types whose every bit pattern is valid and which hold no padding bytes.
 pub unsafe trait Pod: Copy + 'static {}
 
+thread_local! {
+    static APPENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the block being allocated is a column's that is written once at its end and only read after: what the
+/// binary's allocator puts on disk past the memory wall (`engine::DATA_ON_DISK`). A table written anywhere stays in
+/// the heap, as its pages written again and again would be written back again and again.
+pub fn appending() -> bool {
+    APPENDING.with(|a| a.get())
+}
+
+/// `f`, whose allocations are a column's growing at its end.
+#[inline]
+pub fn appended<R>(f: impl FnOnce() -> R) -> R {
+    let was = APPENDING.with(|a| a.replace(true));
+    let r = f();
+    APPENDING.with(|a| a.set(was));
+    r
+}
+
 unsafe impl Pod for u8 {}
 unsafe impl Pod for u32 {}
 unsafe impl Pod for u64 {}
@@ -57,8 +77,9 @@ impl Region {
     pub fn len(&self) -> usize {
         self.len
     }
+
     pub fn is_empty(&self) -> bool {
-        self.len == 0
+        self.len() == 0
     }
     fn bytes(&self) -> &[u8] {
         // SAFETY: the region owns `len` readable bytes at `ptr` while it lives.
@@ -467,6 +488,8 @@ impl Sum {
 pub struct VolW {
     out: std::io::BufWriter<std::fs::File>,
     at: usize,
+    /// the bytes up to here are on disk
+    synced: usize,
     err: Option<std::io::Error>,
     sum: Sum,
     /// the most bytes the file may reach: past it nothing more is written and the volume fails as `TooLarge`
@@ -475,6 +498,9 @@ pub struct VolW {
     /// from and what changed since
     chain: Vec<u64>,
 }
+
+/// The bytes a volume is written in at a time.
+const BUF: usize = 1 << 20;
 
 /// The high bit of an arena's length: what follows is what it was made from in the volumes the overlay is kept over,
 /// and what changed since (`VolW::layered`).
@@ -491,12 +517,9 @@ const STITCH_MIN: usize = 1 << 16;
 pub const TOO_LARGE: &str = "the volume would pass its bound";
 
 impl VolW {
-    pub fn create(path: &str) -> std::io::Result<VolW> {
-        Self::bounded(path, None)
-    }
     /// A volume that never grows past `bound` bytes on disk: written up to it, then failed.
     pub fn bounded(path: &str, bound: Option<usize>) -> std::io::Result<VolW> {
-        Ok(VolW { out: std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(path)?), at: 0, err: None, sum: Sum::default(), bound, chain: Vec::new() })
+        Ok(VolW { out: std::io::BufWriter::with_capacity(BUF, std::fs::File::create(path)?), at: 0, synced: 0, err: None, sum: Sum::default(), bound, chain: Vec::new() })
     }
     /// A volume that names, instead of writing, every arena made from the volumes `chain` (their sums) and what
     /// changed in it since.
@@ -509,17 +532,19 @@ impl VolW {
             self.err = Some(std::io::Error::other(TOO_LARGE));
         }
         if self.err.is_none() {
-            self.err = self.out.write_all(b).err();
+            self.err = b.chunks(BUF).try_for_each(|c| self.out.write_all(c)).err();
         }
         self.sum.add(b);
         self.at += b.len();
+        // (what is written waits in the page cache, which a cgroup counts: a volume of gigabytes written at the memory
+        // wall had the kernel kill the process. What waits goes to disk before it takes half the room left before the edge)
+        if self.err.is_none() && crate::engine::no_room_for(self.at - self.synced) {
+            self.err = self.out.flush().and_then(|_| self.out.get_ref().sync_data()).err();
+            self.synced = self.at;
+        }
     }
     pub fn u32(&mut self, x: u32) {
         self.bytes(&x.to_ne_bytes());
-    }
-    /// Where the next byte is written.
-    pub fn at(&self) -> usize {
-        self.at
     }
     pub fn u64(&mut self, x: u64) {
         self.bytes(&x.to_ne_bytes());
@@ -748,6 +773,8 @@ pub struct VolR {
     chain: Vec<Rc<Base>>,
     /// how many leading bytes of the arena read last are its volume's own, unchanged
     vouched: usize,
+    /// the volume's sum was found to hold: every byte of it is one its writer wrote
+    summed: bool,
 }
 
 /// A volume an overlay is kept over, mapped, and its file, which a stitched span maps again.
@@ -773,18 +800,16 @@ pub fn file_id(b: &[u8]) -> Option<u64> {
 impl VolR {
     pub fn new(map: Rc<Region>, from: usize) -> VolR {
         let end = map.len().saturating_sub(8);
-        VolR { map, i: from, end, chain: Vec::new(), vouched: 0 }
-    }
-    /// Where the next read is, and the volume read: a reader made over them reads on from here.
-    pub fn at(&self) -> usize {
-        self.i
-    }
-    pub fn map(&self) -> Rc<Region> {
-        self.map.clone()
+        VolR { map, i: from, end, chain: Vec::new(), vouched: 0, summed: false }
     }
     /// An overlay's reader: what it names read from `chain`.
     pub fn with_chain(mut self, chain: Vec<Rc<Base>>) -> VolR {
         self.chain = chain;
+        self
+    }
+    /// A reader of a volume whose sum was found to hold: what it wrote is vouched for, not checked again.
+    pub fn summed(mut self) -> VolR {
+        self.summed = true;
         self
     }
     /// The volume read, mapped.
@@ -827,7 +852,8 @@ impl VolR {
     /// An arena and how many of its leading bytes are its volume's, unchanged: what that volume's sum vouches for.
     pub fn arena_vouched<T: Pod>(&mut self) -> Result<(Arena<T>, usize), String> {
         let a = self.arena()?;
-        Ok((a, self.vouched))
+        let v = if self.summed { std::mem::size_of_val::<[T]>(&a) } else { self.vouched };
+        Ok((a, v))
     }
     /// An arena of T, after `ok` approved its words: for a T not every bit pattern of which is a value.
     pub fn arena_checked<T: Pod>(&mut self, ok: impl Fn(&[u32]) -> bool) -> Result<Arena<T>, String> {
@@ -975,8 +1001,6 @@ fn stitch<T: Pod>(base: &Base, at: usize, bytes: usize, deltas: &[Delta], len: u
     }
 }
 
-/// A file mapped read-only. The file must not change while it is mapped: a volume is written once, beside the
-/// world it keeps, under a name of its own.
 pub fn map_file(path: &str) -> std::io::Result<Rc<Region>> {
     let f = std::fs::File::open(path)?;
     // SAFETY: the volume is written whole before it is opened and never written again (`volume::keep`).

@@ -1,0 +1,4 @@
+-- ASK: a question a person asks of a picture, its intent, and who answers it
+library(ask, "1.0.0").
+needs_engine(ask, "1.8.1").
+files(ask, "ask.files").

@@ -123,9 +123,10 @@ fn load_prints_the_answers_in_flag_order_instead_of_the_state() {
 
 #[test]
 fn load_keeps_the_state_without_a_question_and_with_state() {
-    let mut s = world();
-    let state = s.eval.canonical_state();
-    assert_eq!(load(&["--budget", "1000000"]), (state.clone(), 0));
+    // the state is mesh's rows, a fact a line (owner, 2026-12-06)
+    let (state, code) = load(&["--budget", "1000000"]);
+    assert_eq!(code, 0);
+    assert!(state.lines().any(|l| l == "reaches[main](a,c)") && !state.contains("support="), "{state}");
     let (out, _) = load(&["--budget", "1000000", "--state", "--why", "calls(a, b)"]);
     assert_eq!(out, format!("{state}calls[main](a,b) [axiom]\n\n"));
 }
@@ -238,4 +239,61 @@ fn the_question_verbs_answer_as_load_does() {
     assert_eq!(run("why", &["reaches(a, c)", "--budget", "2"]).1, 5);
     assert_eq!(load(&["--budget", "3"]).1, 0, "a dump of a cut world is whole: its holes are in it");
     assert_eq!(Command::new(env!("CARGO_BIN_EXE_rofl")).arg("why").output().unwrap().status.code(), Some(1));
+}
+
+/// A question verb over a world whose sums are stratified by their data answers it: the rounds that settle the cells
+/// run in the verb's own process (before, its live world declined them as rounds of processes of their own).
+#[test]
+fn a_verb_answers_a_world_stratified_by_its_data() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = std::env::temp_dir().join(format!("rofl-why-bins-ds-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("chain.rofl");
+    let mut w = String::from("edb(seed). edb(sum_head). edb(in_range).\nseed(c0, 1).\nval(C, V) :- seed(C, V).\nval(N, V) :- sum_head(N, I), V is sum(X ; C : in_range(I, C), val(C, X)).\n");
+    for k in 1..=3 {
+        w.push_str(&format!("sum_head(c{k}, r{k}). in_range(r{k}, c{}). in_range(r{k}, c0).\n", k - 1));
+    }
+    std::fs::write(&f, w).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl"))
+        .args(["ask", "val(c3, V)"])
+        .env("XDG_CACHE_HOME", dir.join("cache"))
+        .arg(root.join("boot.rofl"))
+        .arg(&f)
+        .output()
+        .expect("rofl ask");
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(String::from_utf8(o.stdout).unwrap().trim(), "V = 3");
+}
+
+/// A bare name is [main]'s: a relation with rules only in one other book is named by `whynot`, not read as a
+/// statement about another relation (w_whynot_of_a_bare_name_reads_main).
+#[test]
+fn whynot_of_a_bare_name_held_in_another_book_names_the_book() {
+    let dir = std::env::temp_dir().join(format!("rofl-bare-name-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("w.rofl");
+    std::fs::write(&f, "e[code](a, b).\ncalls[code](X, Y) :- e[code](X, Y).\n").unwrap();
+    let ask = |q: &str| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["whynot", q]).arg(&f).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let said = ask("calls(a, c)");
+    assert!(said.contains("calls[code]") && said.contains("a bare name is [main]'s"), "{said}");
+    assert!(ask("calls[code](a, c)").contains("failed premise"), "an explicit book is asked as it was");
+}
+
+/// `rofl why --summary` says a proof as the source lines it touches, in order, and counts its negations
+/// (w_au_why_for_a_reviewer).
+#[test]
+fn why_summary_says_the_source_lines_the_proof_touches() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = std::env::temp_dir().join(format!("rofl-why-summary-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(root.join("examples/vscode"))
+        .env("XDG_CACHE_HOME", dir.join("cache"))
+        .args(["why", "--summary", r#"side_effect_value(n6ce3b3e159e9764b_mbhpkrske2b34, process, "git")"#, "@js", "side-effects.rofl", "../checks/vscode-mini-facts.rofl"])
+        .output().unwrap();
+    let out = String::from_utf8(o.stdout).unwrap();
+    assert!(out.contains("touches 2 source lines") && out.contains("mini/node/main.ts:19  execFile('git', ['status']);"), "{out}");
+    assert!(out.lines().count() < 8, "a summary, not the proof: {out}");
 }

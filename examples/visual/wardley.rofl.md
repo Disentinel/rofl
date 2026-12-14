@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/space.rofl.md
+  - "@space"
 ---
 
 # A value chain, drawn on a Wardley map

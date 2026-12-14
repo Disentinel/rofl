@@ -170,7 +170,7 @@ checkout.rofl.md:22: cell 2 · rofl
         why not "safeCheckout" is a risky export in checkout.js:
           by the rule: N is a risky export if F is a function, in the code, F answers to N, in the code, F is exported, in the code, F may throw, in the code
             it stops at: [function safeCheckout() at checkout.js:9] may throw, in the code
-              by the rule: F may throw, in the code if G may throw, in the code, G runs its body at once, in the code, C resolves to G, in the code, F is the nearest function of C, in the code, not C is caught here, in the code
+              by the rule: F may throw, in the code if G may throw, in the code, G runs its body at once, in the code, C runs the function G, in the code, F is the nearest function of C, in the code, not C is caught here, in the code
                 it stops at: not [checkout() at checkout.js:11] is caught here, in the code, and [checkout() at checkout.js:11] is caught here, in the code does
           (every failure: --all)
       pay.js: none; it stops at: Some function answers to "safeCheckout", in the code -- none in this file
@@ -237,7 +237,7 @@ The same model answers in four places, over the same files:
 | `rofl ask`, `rofl why`, `rofl whynot`, `rofl excise` | one question from the command line, for a person or an agent; `--json` for a program. The world is kept, so the second question over the same files is answered in about a second ([ASKING.md](ASKING.md)) |
 | `rofl-nb file.rofl.md` | a notebook of questions and invariants, run in CI; exit 1 when an invariant fails, 3 when it holds only as far as the model sees ([QUICKSTART.md](QUICKSTART.md)) |
 | VS Code | the same notebook, cell by cell, with pictures ([INSTALL.md](INSTALL.md)) |
-| [disentinel.github.io/rofl](https://disentinel.github.io/rofl/) | a notebook in the browser, nothing to install |
+| [disentinel.github.io/rofl/workbench](https://disentinel.github.io/rofl/workbench/) | a notebook in the browser, nothing to install |
 
 Next: [QUICKSTART.md](QUICKSTART.md) installs it and asks the first
 question in five minutes. [CONCEPTS.md](CONCEPTS.md) is every word of the

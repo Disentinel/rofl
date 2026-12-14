@@ -24,7 +24,7 @@ const manifest = (tgz: string) => JSON.parse(spawnSync('tar', ['-xzOf', path.joi
 function versions(tag: string): string[] {
   const bad: string[] = [], want = tag.replace(/^rofl-nb-/, '');
   if (want !== version) bad.push(`the tag ${tag} is version ${want}, and package.json is ${version}`);
-  const names = ['@grafema/rofl', ...PLATFORMS.map((p) => `@grafema/rofl-${p}`)];
+  const names = ['@grafema/rofl', '@grafema/rofl-visual', ...PLATFORMS.map((p) => `@grafema/rofl-${p}`)];
   for (const name of names) {
     const tgz = `${name.slice(1).replace('/', '-')}-${version}.tgz`;
     if (!tarballs.includes(tgz)) { bad.push(`${tgz} is not in ${DIST}`); continue; }
@@ -97,14 +97,14 @@ writeFileSync(path.join(work, 'src/lib/greet.js'), "export function greet(who) {
 const scan = run('rofl', ['scan', 'src', '--out', 'code.rofl'], work, env);
 said(scan.status === 0 && existsSync(path.join(work, 'code.rofl')), 'rofl scan src --out code.rofl', `exit ${scan.status}, ${scan.stderr.trim()}`);
 const jsq = ['ask', 'depends[code](F, G)', '@js', 'code.rofl'], timed = () => { const t = performance.now(), r = run('rofl', jsq, work, env); return { ...r, ms: performance.now() - t }; };
-const worlds = path.join(env.HOME!, '.cache/rofl/worlds'), listing = () => existsSync(worlds) ? readdirSync(worlds).filter((f) => f.endsWith('.vol')).sort().join(',') : '';
+const worlds = path.join(env.HOME!, '.cache/rofl/worlds'), listing = () => existsSync(worlds) ? readdirSync(worlds).filter((f) => f.endsWith('.vol') || f.endsWith('.mesh')).sort().join(',') : '';
 const first = timed(), kept = listing(), second = timed(), after = listing();
 rmSync(worlds, { recursive: true, force: true });
 const third = timed();
 const rows = 'F = "main.js", G = "lib/greet.js"\n\n';
 said(first.status === 0 && first.stdout === rows, `rofl ${jsq.map((a) => a.includes(' ') ? `'${a}'` : a).join(' ')}`, `exit ${first.status}, ${JSON.stringify(first.stdout)}, ${(first.ms / 1000).toFixed(2)} s${first.stderr ? ` stderr ${JSON.stringify(first.stderr.slice(0, 300))}` : ''}`);
 said(second.status === 0 && second.stdout === first.stdout && kept !== '' && after === kept && second.ms < first.ms / 2 && third.ms > 2 * second.ms && third.stdout === first.stdout, 'the same question again, answered from the kept world under ~/.cache/rofl/worlds',
-  `${(second.ms / 1000).toFixed(2)} s against ${(first.ms / 1000).toFixed(2)} s, and ${(third.ms / 1000).toFixed(2)} s once the kept world is deleted; the kept worlds ${kept ? (after === kept ? `the same ${kept.split(',').length} .vol, none added` : `${kept} then ${after}`) : 'absent'}`);
+  `${(second.ms / 1000).toFixed(2)} s against ${(first.ms / 1000).toFixed(2)} s, and ${(third.ms / 1000).toFixed(2)} s once the kept world is deleted; the kept worlds ${kept ? (after === kept ? `the same ${kept.split(',').length} kept, none added` : `${kept} then ${after}`) : 'absent'}`);
 
 // a world that scans for itself, `scanner(js, "rofl scan src")` as docs/cli.md says: with rofl on PATH it answers; called by its full path
 // with no rofl on PATH, the scanner cannot be started, and the answer is partial with the failure said, never whole and empty
@@ -116,9 +116,19 @@ const unstarted = run(rofl, ['ask', 'depends[code](F, G)', '@js', 'w.rofl'], wor
 said(unstarted.status === 5 && unstarted.stdout.includes('[partial: a scan failed') && unstarted.stderr.includes('a scan failed') && unstarted.stderr.includes('rofl: '),
   'FAULT the same world with no rofl on PATH: its scanner cannot start, the answer is partial (exit 5), the failure said', `exit ${unstarted.status}, ${JSON.stringify(unstarted.stdout)}, stderr ${JSON.stringify(unstarted.stderr.slice(0, 300))}`);
 
+// the code graph of any language (@cs/software/code/graph): its world file scans a Python folder with ts_tree, which the
+// platform package lays beside the engine, with no ts_tree on PATH
+const py = path.join(work, 'py');
+mkdirSync(path.join(py, 'src'), { recursive: true });
+writeFileSync(path.join(py, 'src/a.py'), 'import os\n\ndef f():\n    return os.getcwd()\n\ndef g():\n    return f()\n');
+writeFileSync(path.join(py, 'world.rofl'), 'uses("cs/software/code/graph").\nscan_root(graph, "src").\n');
+const graph = run('rofl', ['ask', 'symbol[graph](D, function, N)', 'world.rofl'], py, env);
+said(graph.status === 0 && graph.stdout.includes('N = "f"') && graph.stdout.includes('N = "g"'), 'a world of @cs/software/code/graph scans Python with the ts_tree beside the engine',
+  `exit ${graph.status}, ${JSON.stringify(graph.stdout)}${graph.stderr ? ` stderr ${JSON.stringify(graph.stderr.slice(0, 300))}` : ''}`);
+
 // what the command costs in front of the engine: one question from the kept world, ten times through it and ten times to the binary itself
 const pkgDir = path.join(prefix, 'lib/node_modules/@grafema/rofl'), engineBin = path.join(prefix, `lib/node_modules/@grafema/rofl-${own}/bin/rofl`);
-const same = ['ask', 'depends[code](F, G)', `@${path.join(pkgDir, 'models/lang/js/js.files')}`, 'code.rofl'];
+const same = ['ask', 'depends[code](F, G)', `@${path.join(pkgDir, 'domains/cs/software/code/roles/roles.files')}`, `@${path.join(pkgDir, 'domains/cs/software/code/js/js.files')}`, 'code.rofl'];
 const median = (cmd: string) => { const ms: number[] = []; for (let i = 0; i < 10; i++) { const t = performance.now(), r = run(cmd, same, work, env); ms.push(performance.now() - t); if (r.stdout !== rows) return NaN; } return ms.sort((x, y) => x - y)[5]; };
 run(rofl, same, work, env);
 const viaShim = median(rofl), viaBin = median(engineBin);

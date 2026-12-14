@@ -1,6 +1,6 @@
 // A book as the reader reads it: cells of sentences or of plain ROFL, the lines in them that ask, and the heads that name themselves.
 // Pure: the page, the notebook kernel and the reader of worlds share it.
-import { asking, english, proseAsks, proseLooks, readMd, slug, twin, type ReadOptions, type ReadResult } from '../scripts/read_md.ts';
+import { asking, bookTail, english, proseAsks, proseLooks, readMd, slug, twin, type ReadOptions, type ReadResult } from '../scripts/read_md.ts';
 
 export type Kind = 'answers' | 'never' | 'why' | 'whynot' | 'unsure' | 'extends' | 'excise' | 'draw';
 /** A cell in the Markdown sentence form, as a `.rofl.md` is written, or in plain ROFL. */
@@ -43,12 +43,21 @@ function split(text: string, md: boolean): { clauses: string; asks: Ask[] } {
 
 /** The prefix of a relation a notebook introduces: nothing outside a notebook is named with it, so what it introduces is its own. */
 export const OWN = 'nb__';
+/** The prefix of a picture's word (@graph's `node`, @table's `value`) where the model the notebook stands on names a relation so too: the
+ *  picture's words then are the picture's and the model's the model's, one level up from OWN (world.ts pictured). */
+export const PIC = 'pic__';
+/** The text with each of `names` written as the picture's: `node(` and `node[b](` are `pic__node(`, `phrase(node,` and `edb(node)` likewise. */
+export function pictured(t: string, names: readonly string[]): string {
+  if (!names.length) return t;
+  const alt = names.join('|');
+  return t.replace(new RegExp(`(?<![\\w$])(${alt})(?=[\\[(])`, 'g'), `${PIC}$1`).replace(new RegExp(`\\b(phrase|edb)\\((${alt})([,)])`, 'g'), `$1(${PIC}$2$3`);
+}
 
 /** A head the reader knew no sentence for gets an anchor named from its words (read_md.ts slug), so the sentence declares a relation. */
 function anchored(md: string, heads: string[], prefix = ''): string {
   const lines = md.split('\n');
   for (const h of heads) {
-    const name = slug(h); if (!name) continue;
+    const name = slug(bookTail(h)?.[0] ?? h); if (!name) continue;
     const id = prefix + name;
     const i = lines.findIndex((l) => l.replace(/^\s*- /, '').startsWith(h));
     if (i >= 0 && !/<a id=/.test(lines[i])) lines[i] = lines[i].replace(/^(\s*- )?/, (m) => `${m}<a id="${id}"></a>`);
@@ -122,7 +131,7 @@ export function readBook(cells: Cell[], phrases: string, home: Record<string, st
     const others = first.flatMap((f, j) => j !== i && f ? f.phrases : []), known = new Set(others.map((p) => skeleton(p)));
     const again = heads(first[i]!).some((h) => known.has(skeleton(h.replace(/^(?:An?|The) /, (m) => m.toLowerCase()).replace(/\$?[a-z_]\w*\([^()]*\)|\b[A-Z][A-Za-z0-9]*\b/g, '_')).replace(/\b(?:an?|the|some) [a-z][\w-]*(?: [a-z][\w-]*)? _/g, '_')));
     const unread = again ? heads(readMd(clauses, { vocab: phrases + '\n' + others.join('\n'), homeBooks: home })) : heads(first[i]!);
-    const mis = own ? misbound(clauses, phrases) : [], text = anchored(clauses, [...unread, ...mis], own ? OWN : ''), meant = new Set(mis.map((h) => OWN + slug(h)));
+    const mis = own ? misbound(clauses, phrases) : [], text = anchored(clauses, [...unread, ...mis], own ? OWN : ''), meant = new Set(mis.map((h) => OWN + slug(bookTail(h)?.[0] ?? h)));
     const learned = readMd(text, { vocab: phrases, homeBooks: home }).phrases;
     const close = closeBy(learned.filter((l) => !meant.has(/^phrase\((\w+),/.exec(l)?.[1] ?? '')), phrases), lines = text.split('\n');
     return { text, learned, close: close.map((c) => c.said), closeAt: close.map((c) => { const k = lines.findIndex((l) => l.includes(`<a id="${c.rel}">`)); return k < 0 ? undefined : k; }) };

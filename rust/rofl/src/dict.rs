@@ -78,22 +78,28 @@ pub(crate) struct Slots {
     n: usize,
 }
 
+/// The number in the table `slots` that `same` accepts, among those hashed as `h`.
+#[inline]
+fn probe(slots: &[u32], h: u64, same: impl Fn(u32) -> bool) -> Option<u32> {
+    if slots.is_empty() {
+        return None;
+    }
+    let mask = slots.len() - 1;
+    let mut i = h as usize & mask;
+    loop {
+        match slots[i] {
+            0 => return None,
+            v if same(v - 1) => return Some(v - 1),
+            _ => i = (i + 1) & mask,
+        }
+    }
+}
+
 impl Slots {
     /// The number in the table that `same` accepts, among those hashed as `h`.
     #[inline]
     fn find(&self, h: u64, same: impl Fn(u32) -> bool) -> Option<u32> {
-        if self.slots.is_empty() {
-            return None;
-        }
-        let mask = self.slots.len() - 1;
-        let mut i = h as usize & mask;
-        loop {
-            match self.slots[i] {
-                0 => return None,
-                v if same(v - 1) => return Some(v - 1),
-                _ => i = (i + 1) & mask,
-            }
-        }
+        probe(&self.slots, h, same)
     }
     /// `k` put in, not there before; `hash` says the hash of a number already in.
     fn put(&mut self, h: u64, k: u32, hash: impl Fn(u32) -> u64) {
@@ -127,7 +133,39 @@ struct Ends {
     by_func: Slots,
 }
 
+/// Names and terms numbered below `Base::names` and `Base::funcs`: the dictionary a file holds, read where it lies,
+/// with the tables that find them by what they name.
+struct Base {
+    map: memmap2::Mmap,
+    names: u32,
+    funcs: u32,
+    /// where each table begins in `map`, in bytes: the names' (start, length), their text, the terms' (name, start,
+    /// length), their arguments, and the open-addressed tables of each
+    at: [usize; 6],
+    lens: [usize; 6],
+}
+
+impl Base {
+    #[inline(always)]
+    fn of<T>(&self, i: usize) -> &[T] {
+        // SAFETY: `Dict::read` checked each table lies inside the map, at a multiple of its item's size.
+        unsafe { std::slice::from_raw_parts(self.map.as_ptr().add(self.at[i]) as *const T, self.lens[i]) }
+    }
+    #[inline]
+    fn name(&self, k: u32) -> &str {
+        let (start, len) = self.of::<(u32, u32)>(0)[k as usize];
+        // SAFETY: `Dict::read` checked the text is UTF-8 and each name a span of it on a character's bounds.
+        unsafe { std::str::from_utf8_unchecked(&self.of::<u8>(1)[start as usize..(start + len) as usize]) }
+    }
+    #[inline]
+    fn node(&self, k: u32) -> FuncNode {
+        let x = &self.of::<[u32; 3]>(2)[k as usize];
+        FuncNode { name: x[0], start: x[1], len: x[2] }
+    }
+}
+
 pub struct Dict {
+    base: Option<Base>,
     text: Runs<u8>,
     /// Where each name lies in `text`, and how long it is.
     names: Runs<(u32, u32)>,
@@ -138,25 +176,39 @@ pub struct Dict {
 
 impl Default for Dict {
     fn default() -> Self {
-        Dict { text: Runs::new(), names: Runs::new(), args: Runs::new(), funcs: Runs::new(), ends: Mutex::default() }
+        Dict { base: None, text: Runs::new(), names: Runs::new(), args: Runs::new(), funcs: Runs::new(), ends: Mutex::default() }
     }
 }
 
 impl Dict {
+    /// How many names and terms its file holds: those it appends are numbered after them.
+    #[inline(always)]
+    fn base_len(&self) -> (u32, u32) {
+        self.base.as_ref().map_or((0, 0), |b| (b.names, b.funcs))
+    }
     #[inline]
     pub fn name(&self, k: u32) -> &str {
-        let (start, len) = self.names.get(k as usize, 1)[0];
+        if let Some(b) = self.base.as_ref().filter(|b| k < b.names) {
+            return b.name(k);
+        }
+        let (start, len) = self.names.get((k - self.base_len().0) as usize, 1)[0];
         // SAFETY: only a `&str` is appended, whole.
         unsafe { std::str::from_utf8_unchecked(self.text.get(start as usize, len as usize)) }
     }
     #[inline(always)]
     pub(crate) fn node(&self, k: u32) -> FuncNode {
-        self.funcs.get(k as usize, 1)[0]
+        if let Some(b) = self.base.as_ref().filter(|b| k < b.funcs) {
+            return b.node(k);
+        }
+        self.funcs.get((k - self.base_len().1) as usize, 1)[0]
     }
     #[inline(always)]
     pub fn fargs(&self, k: u32) -> &[Term] {
         let f = self.node(k);
-        self.args.get(f.start as usize, f.len as usize)
+        match self.base.as_ref().filter(|b| k < b.funcs) {
+            Some(b) => &b.of::<Term>(3)[f.start as usize..(f.start + f.len) as usize],
+            None => self.args.get(f.start as usize, f.len as usize),
+        }
     }
     fn name_hash_of(&self, k: u32) -> u64 {
         name_hash(self.name(k).as_bytes())
@@ -167,102 +219,44 @@ impl Dict {
     fn same_func(&self, k: u32, name: Sym, args: &[Term]) -> bool {
         self.node(k).name == name && self.fargs(k) == args
     }
+    fn base_find(&self, s: &str, h: u64) -> Option<u32> {
+        self.base.as_ref().and_then(|b| probe(b.of(4), h, |k| b.name(k) == s))
+    }
+    fn base_find_f(&self, name: Sym, args: &[Term], h: u64) -> Option<u32> {
+        self.base.as_ref().and_then(|b| probe(b.of(5), h, |k| self.same_func(k, name, args)))
+    }
     pub fn find(&self, s: &str, h: u64) -> Option<u32> {
-        self.ends.lock().unwrap().by_name.find(h, |k| self.name(k) == s)
+        self.base_find(s, h).or_else(|| self.ends.lock().unwrap().by_name.find(h, |k| self.name(k) == s))
     }
     pub fn intern(&self, s: &str, h: u64) -> u32 {
+        if let Some(k) = self.base_find(s, h) {
+            return k;
+        }
         let mut e = self.ends.lock().unwrap();
         if let Some(k) = e.by_name.find(h, |k| self.name(k) == s) {
             return k;
         }
         let start = self.text.put(&mut e.text, s.as_bytes());
-        let k = self.names.put(&mut e.names, &[(start as u32, s.len() as u32)]) as u32;
+        let k = self.base_len().0 + self.names.put(&mut e.names, &[(start as u32, s.len() as u32)]) as u32;
         assert!(k < SHARED0 && start < u32::MAX as usize, "the dictionary of a world's volumes is full");
         e.by_name.put(h, k, |k| self.name_hash_of(k));
         k
     }
-    pub fn find_f(&self, name: Sym, args: &[Term], h: u64) -> Option<u32> {
-        self.ends.lock().unwrap().by_func.find(h, |k| self.same_func(k, name, args))
-    }
     pub fn mkf(&self, name: Sym, args: &[Term], h: u64) -> u32 {
+        if let Some(k) = self.base_find_f(name, args, h) {
+            return k;
+        }
         let mut e = self.ends.lock().unwrap();
         if let Some(k) = e.by_func.find(h, |k| self.same_func(k, name, args)) {
             return k;
         }
         let start = self.args.put(&mut e.args, args);
-        let k = self.funcs.put(&mut e.funcs, &[FuncNode { name, start: start as u32, len: args.len() as u32 }]) as u32;
+        let k = self.base_len().1 + self.funcs.put(&mut e.funcs, &[FuncNode { name, start: start as u32, len: args.len() as u32 }]) as u32;
         assert!(k < SHARED0 && start < u32::MAX as usize, "the dictionary of a world's volumes is full");
         e.by_func.put(h, k, |k| self.func_hash_of(k));
         k
     }
-    /// How many names and compound terms it holds.
-    pub fn len(&self) -> (u32, u32) {
-        let e = self.ends.lock().unwrap();
-        (e.names as u32, e.funcs as u32)
-    }
-    pub fn is_empty(&self) -> bool {
-        self.len() == (0, 0)
-    }
-
-    /// The dictionary as a file beside the volumes that read it: every name, then every compound term, in the order
-    /// of their numbers.
-    pub fn write(&self, path: &str) -> std::io::Result<()> {
-        let (names, funcs) = self.len();
-        let mut out = Vec::new();
-        out.extend_from_slice(MAGIC);
-        out.extend_from_slice(&names.to_le_bytes());
-        for k in 0..names {
-            let s = self.name(k);
-            out.extend_from_slice(&(s.len() as u32).to_le_bytes());
-            out.extend_from_slice(s.as_bytes());
-        }
-        out.extend_from_slice(&funcs.to_le_bytes());
-        for k in 0..funcs {
-            let f = self.node(k);
-            out.extend_from_slice(&f.name.to_le_bytes());
-            out.extend_from_slice(&f.len.to_le_bytes());
-            for a in self.fargs(k) {
-                out.extend_from_slice(&a.bits().to_le_bytes());
-            }
-        }
-        let tmp = format!("{path}.{}.new", std::process::id());
-        std::fs::write(&tmp, out)?;
-        std::fs::rename(&tmp, path)
-    }
-    /// The dictionary a file holds, each name and term under the number it was written under.
-    pub fn read(path: &str) -> Result<Dict, String> {
-        let b = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-        let bad = || format!("{path}: not a dictionary of volumes");
-        let mut at = MAGIC.len();
-        if b.get(..at) != Some(MAGIC) {
-            return Err(bad());
-        }
-        let mut take = |n: usize| -> Result<&[u8], String> {
-            let s = b.get(at..at + n).ok_or_else(bad)?;
-            at += n;
-            Ok(s)
-        };
-        let u32_of = |s: &[u8]| u32::from_le_bytes(s.try_into().unwrap());
-        let d = Dict::default();
-        for k in 0..u32_of(take(4)?) {
-            let n = u32_of(take(4)?) as usize;
-            let s = std::str::from_utf8(take(n)?).map_err(|_| bad())?;
-            if d.intern(s, name_hash(s.as_bytes())) != k {
-                return Err(bad());
-            }
-        }
-        for k in 0..u32_of(take(4)?) {
-            let (name, n) = (u32_of(take(4)?), u32_of(take(4)?) as usize);
-            let args: Vec<Term> = take(n * 8)?.chunks_exact(8).map(|c| Term::from_bits(u64::from_le_bytes(c.try_into().unwrap()))).collect();
-            if d.mkf(name, &args, cons_hash(name, &args)) != k {
-                return Err(bad());
-            }
-        }
-        Ok(d)
-    }
 }
-
-const MAGIC: &[u8] = b"ROFLDICT1\n";
 
 /// What one heap has seen of the dictionary, found without its lock.
 #[derive(Default, Clone)]
@@ -296,54 +290,5 @@ impl Seen {
         let k = d.mkf(name, args, h);
         self.funcs.put(h, k, |k| d.func_hash_of(k));
         k
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_name_and_a_term_keep_their_number_across_threads_and_a_file() {
-        let d = std::sync::Arc::new(Dict::default());
-        let made: Vec<Vec<(u32, u32)>> = std::thread::scope(|s| {
-            let hs: Vec<_> = (0..4)
-                .map(|t| {
-                    let d = d.clone();
-                    s.spawn(move || {
-                        let mut seen = Seen::default();
-                        (0..20_000u32)
-                            .map(|i| {
-                                let s = format!("n{}", (i + t) % 15_000);
-                                let n = seen.intern(&d, &s, name_hash(s.as_bytes()));
-                                let args = [Term::atom(SHARED0 + n), Term::int(i as i64 % 7)];
-                                (n, seen.mkf(&d, 5, &args, cons_hash(5, &args)))
-                            })
-                            .collect()
-                    })
-                })
-                .collect();
-            hs.into_iter().map(|h| h.join().unwrap()).collect()
-        });
-        assert_eq!(d.len().0, 15_000);
-        for (t, m) in made.iter().enumerate() {
-            for (i, (n, f)) in m.iter().enumerate() {
-                assert_eq!(d.name(*n), format!("n{}", (i + t) % 15_000));
-                assert_eq!(d.fargs(*f), [Term::atom(SHARED0 + n), Term::int(i as i64 % 7)]);
-            }
-        }
-        let p = std::env::temp_dir().join(format!("rofl-dict-{}", std::process::id())).to_string_lossy().to_string();
-        d.write(&p).unwrap();
-        let r = Dict::read(&p).unwrap();
-        std::fs::remove_file(&p).unwrap();
-        assert_eq!(r.len(), d.len());
-        for k in 0..d.len().0 {
-            assert_eq!(r.name(k), d.name(k));
-        }
-        for k in 0..d.len().1 {
-            assert_eq!(r.fargs(k), d.fargs(k));
-        }
-        let s = "n77";
-        assert_eq!(r.find(s, name_hash(s.as_bytes())), d.find(s, name_hash(s.as_bytes())));
     }
 }

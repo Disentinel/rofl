@@ -94,6 +94,7 @@ impl Eval {
         self.view_rels = views.keys().copied().collect();
         let mut out = Vec::with_capacity(rules.len());
         for r in rules {
+            self.rule_fresh = Some(0);
             if views.contains_key(&r.clause.head.rel) {
                 let copies = self.view_copies(&r, &views);
                 self.view_drules.extend(copies);
@@ -106,34 +107,36 @@ impl Eval {
                 out.push(c);
             }
         }
+        self.rule_fresh = None;
         out
+    }
+
+    /// The names of the relations no store holds whole: the views, and those answered on demand at a call.
+    pub fn view_names(&self) -> std::collections::HashSet<String> {
+        let open = self.demand.by_rel.keys().filter(|r| self.demand.answers_open(**r));
+        self.view_rels.iter().chain(open).map(|r| self.h.name(*r).to_string()).collect()
     }
 
     pub fn is_view(&self, rel: Sym) -> bool {
         self.view_rels.contains(&rel)
     }
 
-    /// A QUESTION OF A VIEW: each of its rules' bodies solved under the question's constants, in the book given or in any.
-    pub fn view_answer(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Result<Vec<Subst>, Halt> {
+    /// The rules of a view renamed apart, each with its head unified with the question: what a solver solves.
+    pub fn view_bodies(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Vec<(Clause, Subst)> {
         let persp = match book {
             Some(b) => Term::atom(b),
-            None => {
-                self.alias_fresh += 1;
-                Term::var(self.h.intern(&format!("_$v{}", self.alias_fresh)))
-            }
+            None => self.fresh_var("v"),
         };
         let rules: Vec<Clause> = self.view_drules.iter().filter(|r| r.clause.head.rel == rel).map(|r| r.clause.clone()).collect();
         let mut out = Vec::new();
         for c in rules {
             let d = self.view_rename(&c);
             let mut s: Subst = Vec::new();
-            if !(unify_into(&self.h, persp, d.head.persp, &mut s) && args.len() == d.head.args.len() && args.iter().zip(&d.head.args).all(|(a, b)| unify_into(&self.h, *a, *b, &mut s))) {
-                continue;
+            if unify_into(&self.h, persp, d.head.persp, &mut s) && args.len() == d.head.args.len() && args.iter().zip(&d.head.args).all(|(a, b)| unify_into(&self.h, *a, *b, &mut s)) {
+                out.push((d, s));
             }
-            let sols = self.questioned(|e| e.solve_body(&d.body, s, 0, None, None))?;
-            out.extend(sols.into_iter().map(|sol| sol.s));
         }
-        Ok(out)
+        out
     }
 
     /// The rule with every read of a view unfolded: one rule per combination of the views' rules that unify.
@@ -193,10 +196,7 @@ impl Eval {
         }
         vs.sort();
         vs.dedup();
-        let s: Subst = vs.into_iter().map(|x| {
-            self.alias_fresh += 1;
-            (x, Term::var(self.h.intern(&format!("_$v{}", self.alias_fresh))))
-        }).collect();
+        let s: Subst = vs.into_iter().map(|x| (x, self.fresh_var("v"))).collect();
         let mut out = c.clone();
         self.view_resolve(&mut out, &s);
         out

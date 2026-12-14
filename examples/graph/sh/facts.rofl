@@ -1,0 +1,139 @@
+file[ast_ts]("n2d131113d93daf2e_root", "lib.sh", bash).
+node[ast_ts]("n2d131113d93daf2e_root", bash, program, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_root", 1).
+last[ast_ts]("n2d131113d93daf2e_root", 2).
+child[ast_ts]("n2d131113d93daf2e_root", c, 0, "n2d131113d93daf2e_1b10c6140215").
+node[ast_ts]("n2d131113d93daf2e_1b10c6140215", bash, function_definition, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_1b10c6140215", 1).
+child[ast_ts]("n2d131113d93daf2e_1b10c6140215", name, 0, "n2d131113d93daf2e_a1ab0acd0e4b").
+node[ast_ts]("n2d131113d93daf2e_a1ab0acd0e4b", bash, word, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_a1ab0acd0e4b", 1).
+attr[ast_ts]("n2d131113d93daf2e_a1ab0acd0e4b", text, "log").
+child[ast_ts]("n2d131113d93daf2e_1b10c6140215", body, 0, "n2d131113d93daf2e_849ea4d1ef86").
+node[ast_ts]("n2d131113d93daf2e_849ea4d1ef86", bash, compound_statement, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_849ea4d1ef86", 1).
+child[ast_ts]("n2d131113d93daf2e_849ea4d1ef86", c, 0, "n2d131113d93daf2e_f51b7571e42d").
+node[ast_ts]("n2d131113d93daf2e_f51b7571e42d", bash, command, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_f51b7571e42d", 1).
+child[ast_ts]("n2d131113d93daf2e_f51b7571e42d", name, 0, "n2d131113d93daf2e_4fd7a41c192b").
+node[ast_ts]("n2d131113d93daf2e_4fd7a41c192b", bash, command_name, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_4fd7a41c192b", 1).
+child[ast_ts]("n2d131113d93daf2e_4fd7a41c192b", c, 0, "n2d131113d93daf2e_f7487700d57b").
+node[ast_ts]("n2d131113d93daf2e_f7487700d57b", bash, word, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_f7487700d57b", 1).
+attr[ast_ts]("n2d131113d93daf2e_f7487700d57b", text, "echo").
+child[ast_ts]("n2d131113d93daf2e_f51b7571e42d", argument, 0, "n2d131113d93daf2e_76a51fc562fb").
+node[ast_ts]("n2d131113d93daf2e_76a51fc562fb", bash, string, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_76a51fc562fb", 1).
+child[ast_ts]("n2d131113d93daf2e_76a51fc562fb", c, 0, "n2d131113d93daf2e_b16f24668552").
+node[ast_ts]("n2d131113d93daf2e_b16f24668552", bash, simple_expansion, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_b16f24668552", 1).
+child[ast_ts]("n2d131113d93daf2e_b16f24668552", c, 0, "n2d131113d93daf2e_ec94762f3269").
+node[ast_ts]("n2d131113d93daf2e_ec94762f3269", bash, variable_name, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_ec94762f3269", 1).
+attr[ast_ts]("n2d131113d93daf2e_ec94762f3269", text, "1").
+child[ast_ts]("n2d131113d93daf2e_root", c, 1, "n2d131113d93daf2e_e418f0f231eb").
+node[ast_ts]("n2d131113d93daf2e_e418f0f231eb", bash, function_definition, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_e418f0f231eb", 2).
+child[ast_ts]("n2d131113d93daf2e_e418f0f231eb", name, 0, "n2d131113d93daf2e_3a364dcb1d41").
+node[ast_ts]("n2d131113d93daf2e_3a364dcb1d41", bash, word, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_3a364dcb1d41", 2).
+attr[ast_ts]("n2d131113d93daf2e_3a364dcb1d41", text, "helper").
+child[ast_ts]("n2d131113d93daf2e_e418f0f231eb", body, 0, "n2d131113d93daf2e_920d0d2dc943").
+node[ast_ts]("n2d131113d93daf2e_920d0d2dc943", bash, compound_statement, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_920d0d2dc943", 2).
+child[ast_ts]("n2d131113d93daf2e_920d0d2dc943", c, 0, "n2d131113d93daf2e_f06fa2aad746").
+node[ast_ts]("n2d131113d93daf2e_f06fa2aad746", bash, command, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_f06fa2aad746", 2).
+child[ast_ts]("n2d131113d93daf2e_f06fa2aad746", name, 0, "n2d131113d93daf2e_99dbe9646bd8").
+node[ast_ts]("n2d131113d93daf2e_99dbe9646bd8", bash, command_name, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_99dbe9646bd8", 2).
+child[ast_ts]("n2d131113d93daf2e_99dbe9646bd8", c, 0, "n2d131113d93daf2e_8701eb5d6ebd").
+node[ast_ts]("n2d131113d93daf2e_8701eb5d6ebd", bash, word, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_8701eb5d6ebd", 2).
+attr[ast_ts]("n2d131113d93daf2e_8701eb5d6ebd", text, "log").
+child[ast_ts]("n2d131113d93daf2e_f06fa2aad746", argument, 0, "n2d131113d93daf2e_85ec49e02793").
+node[ast_ts]("n2d131113d93daf2e_85ec49e02793", bash, string, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_85ec49e02793", 2).
+child[ast_ts]("n2d131113d93daf2e_85ec49e02793", c, 0, "n2d131113d93daf2e_4fde0b2e8f30").
+node[ast_ts]("n2d131113d93daf2e_4fde0b2e8f30", bash, string_content, "lib.sh").
+line[ast_ts]("n2d131113d93daf2e_4fde0b2e8f30", 2).
+attr[ast_ts]("n2d131113d93daf2e_4fde0b2e8f30", text, "help").
+file[ast_ts]("n1c17cde5ca59a21a_root", "main.sh", bash).
+node[ast_ts]("n1c17cde5ca59a21a_root", bash, program, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_root", 1).
+last[ast_ts]("n1c17cde5ca59a21a_root", 8).
+child[ast_ts]("n1c17cde5ca59a21a_root", c, 0, "n1c17cde5ca59a21a_be26681b01ae").
+node[ast_ts]("n1c17cde5ca59a21a_be26681b01ae", bash, command, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_be26681b01ae", 2).
+child[ast_ts]("n1c17cde5ca59a21a_be26681b01ae", name, 0, "n1c17cde5ca59a21a_63841fafd5d6").
+node[ast_ts]("n1c17cde5ca59a21a_63841fafd5d6", bash, command_name, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_63841fafd5d6", 2).
+child[ast_ts]("n1c17cde5ca59a21a_63841fafd5d6", c, 0, "n1c17cde5ca59a21a_70ad4fcc603c").
+node[ast_ts]("n1c17cde5ca59a21a_70ad4fcc603c", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_70ad4fcc603c", 2).
+attr[ast_ts]("n1c17cde5ca59a21a_70ad4fcc603c", text, "source").
+child[ast_ts]("n1c17cde5ca59a21a_be26681b01ae", argument, 0, "n1c17cde5ca59a21a_52ae3fb34ef8").
+node[ast_ts]("n1c17cde5ca59a21a_52ae3fb34ef8", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_52ae3fb34ef8", 2).
+attr[ast_ts]("n1c17cde5ca59a21a_52ae3fb34ef8", text, "./lib.sh").
+child[ast_ts]("n1c17cde5ca59a21a_root", c, 1, "n1c17cde5ca59a21a_d72582f08078").
+node[ast_ts]("n1c17cde5ca59a21a_d72582f08078", bash, function_definition, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_d72582f08078", 3).
+last[ast_ts]("n1c17cde5ca59a21a_d72582f08078", 7).
+child[ast_ts]("n1c17cde5ca59a21a_d72582f08078", name, 0, "n1c17cde5ca59a21a_2136d1c78b8c").
+node[ast_ts]("n1c17cde5ca59a21a_2136d1c78b8c", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_2136d1c78b8c", 3).
+attr[ast_ts]("n1c17cde5ca59a21a_2136d1c78b8c", text, "run").
+child[ast_ts]("n1c17cde5ca59a21a_d72582f08078", body, 0, "n1c17cde5ca59a21a_0c6aaace28d5").
+node[ast_ts]("n1c17cde5ca59a21a_0c6aaace28d5", bash, compound_statement, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_0c6aaace28d5", 3).
+last[ast_ts]("n1c17cde5ca59a21a_0c6aaace28d5", 7).
+child[ast_ts]("n1c17cde5ca59a21a_0c6aaace28d5", c, 0, "n1c17cde5ca59a21a_a70cf66e06c0").
+node[ast_ts]("n1c17cde5ca59a21a_a70cf66e06c0", bash, command, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_a70cf66e06c0", 4).
+child[ast_ts]("n1c17cde5ca59a21a_a70cf66e06c0", name, 0, "n1c17cde5ca59a21a_72d0b4dcdf3c").
+node[ast_ts]("n1c17cde5ca59a21a_72d0b4dcdf3c", bash, command_name, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_72d0b4dcdf3c", 4).
+child[ast_ts]("n1c17cde5ca59a21a_72d0b4dcdf3c", c, 0, "n1c17cde5ca59a21a_126253de928a").
+node[ast_ts]("n1c17cde5ca59a21a_126253de928a", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_126253de928a", 4).
+attr[ast_ts]("n1c17cde5ca59a21a_126253de928a", text, "helper").
+child[ast_ts]("n1c17cde5ca59a21a_0c6aaace28d5", c, 1, "n1c17cde5ca59a21a_40582f931587").
+node[ast_ts]("n1c17cde5ca59a21a_40582f931587", bash, command, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_40582f931587", 5).
+child[ast_ts]("n1c17cde5ca59a21a_40582f931587", name, 0, "n1c17cde5ca59a21a_db2aad85933a").
+node[ast_ts]("n1c17cde5ca59a21a_db2aad85933a", bash, command_name, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_db2aad85933a", 5).
+child[ast_ts]("n1c17cde5ca59a21a_db2aad85933a", c, 0, "n1c17cde5ca59a21a_8e54140820ce").
+node[ast_ts]("n1c17cde5ca59a21a_8e54140820ce", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_8e54140820ce", 5).
+attr[ast_ts]("n1c17cde5ca59a21a_8e54140820ce", text, "log").
+child[ast_ts]("n1c17cde5ca59a21a_40582f931587", argument, 0, "n1c17cde5ca59a21a_3d24c61a25e9").
+node[ast_ts]("n1c17cde5ca59a21a_3d24c61a25e9", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_3d24c61a25e9", 5).
+attr[ast_ts]("n1c17cde5ca59a21a_3d24c61a25e9", text, "start").
+child[ast_ts]("n1c17cde5ca59a21a_0c6aaace28d5", c, 2, "n1c17cde5ca59a21a_67328b2c6564").
+node[ast_ts]("n1c17cde5ca59a21a_67328b2c6564", bash, command, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_67328b2c6564", 6).
+child[ast_ts]("n1c17cde5ca59a21a_67328b2c6564", name, 0, "n1c17cde5ca59a21a_db0a6b245d0e").
+node[ast_ts]("n1c17cde5ca59a21a_db0a6b245d0e", bash, command_name, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_db0a6b245d0e", 6).
+child[ast_ts]("n1c17cde5ca59a21a_db0a6b245d0e", c, 0, "n1c17cde5ca59a21a_998135e6ba8c").
+node[ast_ts]("n1c17cde5ca59a21a_998135e6ba8c", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_998135e6ba8c", 6).
+attr[ast_ts]("n1c17cde5ca59a21a_998135e6ba8c", text, "ls").
+child[ast_ts]("n1c17cde5ca59a21a_67328b2c6564", argument, 0, "n1c17cde5ca59a21a_a23bfe04c93b").
+node[ast_ts]("n1c17cde5ca59a21a_a23bfe04c93b", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_a23bfe04c93b", 6).
+attr[ast_ts]("n1c17cde5ca59a21a_a23bfe04c93b", text, "-la").
+child[ast_ts]("n1c17cde5ca59a21a_root", c, 2, "n1c17cde5ca59a21a_08a74fb8f348").
+node[ast_ts]("n1c17cde5ca59a21a_08a74fb8f348", bash, command, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_08a74fb8f348", 8).
+child[ast_ts]("n1c17cde5ca59a21a_08a74fb8f348", name, 0, "n1c17cde5ca59a21a_001c90bd80d5").
+node[ast_ts]("n1c17cde5ca59a21a_001c90bd80d5", bash, command_name, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_001c90bd80d5", 8).
+child[ast_ts]("n1c17cde5ca59a21a_001c90bd80d5", c, 0, "n1c17cde5ca59a21a_cb08b35d84fb").
+node[ast_ts]("n1c17cde5ca59a21a_cb08b35d84fb", bash, word, "main.sh").
+line[ast_ts]("n1c17cde5ca59a21a_cb08b35d84fb", 8).
+attr[ast_ts]("n1c17cde5ca59a21a_cb08b35d84fb", text, "run").

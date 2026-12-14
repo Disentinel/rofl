@@ -8,9 +8,12 @@ export type EngineName = 'rust' | 'typescript';
 export type Limit = { ms?: number; bytes?: number };
 /** A run's stop: true when the clock or the heap says so, and then `cause` says which. `left`: what remains of each; `said`: an engine stopped by one. */
 export type Stop = (() => boolean) & { cause?: string; left?: () => Limit; said?: (by: 'clock' | 'heap') => void };
-export type Walls = { budget: number; space: number; stop?: Stop };
+export type Walls = { budget: number; space?: number; stop?: Stop };
 export interface Engine {
   readonly name: EngineName;
+  /** The model loaded in the engine and kept for the runs over it, and whether the engine took it; where it is not, the host loads it itself to say why at
+   *  its lines. Undefined where the host's own world of the model is the engine's. */
+  loaded?(model: string, walls: Walls): boolean;
   /** `core`, the model `model` loaded and not evaluated, over the code's facts `code`, one clause a line, evaluated: a world whose store says `partialEval` when it was cut short. */
   evaluated(core: Rofl, model: string, code: readonly string[], walls: Walls): Rofl;
   /** The same with the cells' texts loaded beside the code, in a world of its own; a text the engine refuses is said in `errors` at its place and left out. */
@@ -19,9 +22,11 @@ export interface Engine {
   excised(world: Rofl, lits: string[], walls: Walls): { world: Rofl; errors: string[] };
   /** A world this engine evaluated, asked `rels` besides what it asks: the rules the larger cone adds run over its store (docs/demand-cones.md). */
   asked(world: Rofl, rels: string[], walls: Walls): Rofl;
-  /** The cells' texts loaded in a fork of a world this engine evaluated and asked `rels`, the world left as it was: an edit to a cell then costs the cells.
-   *  Undefined where the engine has no such world, and the host evaluates the cells itself. */
-  over?(world: Rofl, texts: string[], rels: string[], walls: Walls): { world: Rofl; errors: string[][] } | undefined;
+  /** A world this engine evaluated, the facts of the text `was` swapped for those of `now` by delta (an edited file), the world itself changed: what
+   *  the edit costs is what it moves. Undefined where the engine cannot, or refuses the edit, and the host evaluates the world anew. */
+  edited?(world: Rofl, was: string, now: string, walls: Walls): Rofl | undefined;
+  /** Every world the engine holds for this host let go: the host is dropped. */
+  close?(): void;
 }
 
 /** The facts that ask a world for `rels`: it then evaluates only the rules they reach (docs/demand-cones.md). */

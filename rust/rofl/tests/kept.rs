@@ -106,11 +106,21 @@ fn fresh(dir: &Dir, brk: Option<&str>, args: &[&str]) -> Ran {
     rofl_in(BIN, dir, &dir.0.join(format!("fresh-{n}")), brk, args)
 }
 
-/// The kept worlds the question verbs keep by themselves under `cache`, each by its file's identity.
+/// The lock of the directory the verbs keep their worlds in, which a world written behind its answer holds; `wait`,
+/// until it is free; whether it was.
+fn free_lock(cache: &Path, wait: bool) -> bool {
+    use std::os::fd::AsRawFd;
+    let Ok(f) = std::fs::File::open(cache.join("rofl/worlds/keeping.lock")) else { return true };
+    // SAFETY: a descriptor of an open file
+    unsafe { libc::flock(f.as_raw_fd(), if wait { libc::LOCK_SH } else { libc::LOCK_SH | libc::LOCK_NB }) == 0 }
+}
+
+/// The kept worlds the question verbs keep by themselves under `cache`, each by its file's identity, once written.
 fn implicit(cache: &Path) -> Vec<(PathBuf, u64)> {
     use std::os::unix::fs::MetadataExt;
+    free_lock(cache, true);
     let Ok(rd) = std::fs::read_dir(cache.join("rofl/worlds")) else { return Vec::new() };
-    let mut v: Vec<(PathBuf, u64)> = rd.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "vol")).map(|e| (e.path(), e.metadata().unwrap().ino())).collect();
+    let mut v: Vec<(PathBuf, u64)> = rd.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "vol" || x == "mesh")).map(|e| (e.path(), e.metadata().unwrap().ino())).collect();
     v.sort();
     v
 }
@@ -347,6 +357,24 @@ fn a_nearest_moved_goes_by_delta(brk: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
+/// A world cut below a book (`cut[fixpointplan]`) takes by delta a file of facts only the rules above the cut read,
+/// put in and taken out again, though the records the cut dropped are most of its records.
+fn a_cut_world_takes_a_file_read_above_the_cut(brk: Option<&str>) -> Result<(), String> {
+    let d = Dir::new("cut_overlay");
+    let raw: String = (0..40).map(|i| format!("node[raw](n{i}, {}).\n", if i % 2 == 0 { "call" } else { "fn" })).collect();
+    d.write("cut.rofl", &format!("cut[fixpointplan](raw).\nedb(node). edb(off).\nimports(main, assume).\ncall(N) :- node[raw](N, call).\nlive(N) :- call(N), not off[assume](N).\n{raw}"));
+    let args = ["ask", "live(N)", "boot.rofl", "cut.rofl", "ov.rofl"];
+    d.write("ov.rofl", "");
+    answered(&rofl(&d, brk, &args), "N = n2", "kept")?;
+    for ov in ["off[assume](n2). off[assume](n4).\n", ""] {
+        d.write("ov.rofl", ov);
+        let (got, fresh) = (rofl(&d, brk, &args), fresh(&d, brk, &args));
+        // (an edited file of facts leaves the world live: the edit after it is taken there)
+        ensure(fresh.code == 0 && got.out == fresh.out && ["took 1 file by delta", "to stay live", "the live world took"].iter().any(|s| got.err.contains(s)), || format!("{ov:?}: wanted {:?} by delta, got {:?} {:?}", fresh.out, got.out, got.err))?;
+    }
+    Ok(())
+}
+
 /// A nearest row gone and back within a retraction (its tree's edges are concluded, and derived again where a fact
 /// below them lost one of two firings) leaves the nearest as it stood: the edit goes by delta.
 fn a_nearest_row_gone_and_back_goes_by_delta(brk: Option<&str>) -> Result<(), String> {
@@ -359,92 +387,6 @@ fn a_nearest_row_gone_and_back_goes_by_delta(brk: Option<&str>) -> Result<(), St
     d.write("t.rofl", tree);
     let (got, fresh) = (rofl(&d, brk, &args), fresh(&d, brk, &args));
     ensure(got.out == fresh.out && got.err.contains("by delta"), || format!("a nearest row gone and back: wanted {:?} by delta, got {:?} {:?}", fresh.out, got.out, got.err))
-}
-
-/// A DELTA OF VOLUMES, a corpus of 24 files small enough to read: `model` over the files' facts `was`, kept by the
-/// question, then `now` taken by delta, and the answers are those of the files evaluated anew. Files 0 and 1 are the
-/// widest, so they stand in two volumes wherever there are two; every other file reads what they make.
-fn volumes_delta(name: &str, model: &str, each: &dyn Fn(usize, &dyn Fn(usize) -> String) -> String, was: &str, now: &str, brk: Option<&str>) -> Result<(), String> {
-    let d = Dir::new(name);
-    let n = |i: usize| format!("n{i:016x}");
-    let mut text = String::new();
-    for i in 0..24 {
-        text += &format!("here(\"{}_z\").\n", n(i));
-        if i < 2 {
-            text += &(0..4).map(|k| format!("pad(\"{}_{k}\").\n", n(i))).collect::<String>();
-        } else {
-            text += &each(i, &n);
-        }
-    }
-    d.write("m.rofl", &format!("edb(here). edb(pad).\n{model}"));
-    let args = ["ask", "t(Z, X)", "boot.rofl", "m.rofl", "f.rofl"];
-    let env = [("ROFL_VOLUMES", "1".to_string())];
-    let fill = |t: &str| t.replace("F0", &n(0)).replace("F1", &n(1));
-    d.write("f.rofl", &format!("{text}{}", fill(was)));
-    let kept = rofl_env(BIN, &d, &d.0.join("cache"), &env, brk, &args);
-    ensure(kept.code == 0 && kept.err.contains("volumes: 24 files"), || format!("{name}: not kept by volumes: {} {:?}", kept.code, kept.err))?;
-    d.write("f.rofl", &format!("{text}{}", fill(now)));
-    let got = rofl_env(BIN, &d, &d.0.join("cache"), &env, brk, &args);
-    let anew = rofl_env(BIN, &d, &d.0.join("anew"), &env, brk, &args);
-    ensure(got.out == anew.out && got.err.contains("units settled again"), || format!("{name}: a delta of volumes answers otherwise than the files anew: {} lines against {}; {:?}", got.out.lines().count(), anew.out.lines().count(), got.err))
-}
-
-/// A copy with no original goes: a fact a volume made for the length of a round (its `not` read a copy not yet laid)
-/// was copied to the others, and goes from them when the copy that takes it out is laid.
-fn a_copy_with_no_original_goes(brk: Option<&str>) -> Result<(), String> {
-    let model = "edb(q). edb(link). edb(bad). edb(uses).\nr(X) :- link(Y, X), bad(Y).\np(X) :- q(X), not r(X).\nt(Z, X) :- uses(Z, X), here(Z), p(X).\n";
-    let each = |i: usize, n: &dyn Fn(usize) -> String| format!("uses(\"{0}_z\", \"{1}_x\").\nuses(\"{0}_z\", \"{2}_x\").\n", n(i), n(0), n(5));
-    let was = format!("link(\"F1_y\", \"F0_x\").\nq(\"n{:016x}_x\").\n", 5);
-    volumes_delta("orphan", model, &each, &was, &format!("{was}q(\"F0_x\").\nbad(\"F1_y\").\n"), brk)
-}
-
-/// A volume waits for its copy: the copy was taken out while a firing of the volume's own held the fact up, that
-/// firing went as copies were laid, and the original, standing all along, is laid there again.
-fn a_volume_waits_for_its_copy(brk: Option<&str>) -> Result<(), String> {
-    let model = "edb(q1). edb(q2). edb(link). edb(bad). edb(uses).\nr(Z) :- link(Y, Z), bad(Y).\nw(Z) :- here(Z), not r(Z).\np(X) :- q1(X).\np(X) :- q2(X).\np(X) :- uses(Z, X), w(Z).\nt(Z, X) :- uses(Z, X), here(Z), p(X).\n";
-    let each = |i: usize, n: &dyn Fn(usize) -> String| format!("uses(\"{0}_z\", \"{1}_x\").\nlink(\"{2}_y\", \"{0}_z\").\n", n(i), n(0), n(1));
-    volumes_delta("waits", model, &each, "q2(\"F0_x\").\nq1(\"F0_x\").\n", "q2(\"F0_x\").\nbad(\"F1_y\").\n", brk)
-}
-
-/// Volumes taken by delta are kept over the volumes they were opened from, and the next edit is taken by delta from
-/// those: a nearest moved one way and back again, each time the files' answer anew.
-fn deltas_of_volumes_one_after_another(brk: Option<&str>) -> Result<(), String> {
-    let d = Dir::new("volumes-again");
-    let n = |i: usize| format!("n{i:016x}");
-    let text: String = (0..24).map(|i| format!("parent(\"{0}_r\", \"{0}_x\").\nparent(\"{0}_x\", \"{0}_y\").\nmark(\"{0}_r\").\nleaf(\"{0}_y\").\nnext(\"{0}_r\", \"{1}_r\").\n", n(i), n((i + 1) % 24))).collect();
-    // (`u` makes a term in the volume of one file that `v` joins in the volume of the next: it crosses as it is)
-    d.write("m.rofl", "edb(parent). edb(mark). edb(leaf). edb(next).\nnearest near(A, D) of parent(A, D) where mark(A).\nt(D, A) :- leaf(D), near(A, D).\nu(B, at(A)) :- next(A, B), mark(A).\nv(C, W) :- next(B, C), u(B, W).\n");
-    let args = |q: &'static str| ["ask", q, "boot.rofl", "m.rofl", "f.rofl"];
-    let env = [("ROFL_VOLUMES", "1".to_string())];
-    d.write("f.rofl", &text);
-    let kept = rofl_env(BIN, &d, &d.0.join("cache"), &env, brk, &args("t(D, A)"));
-    ensure(kept.code == 0 && kept.err.contains("volumes: 24 files"), || format!("not kept by volumes: {} {:?}", kept.code, kept.err))?;
-    for (step, more) in [format!("mark(\"{}_x\").\n", n(0)), String::new(), format!("mark(\"{}_x\").\n", n(3))].iter().enumerate() {
-        d.write("f.rofl", &format!("{text}{more}"));
-        let got = rofl_env(BIN, &d, &d.0.join("cache"), &env, brk, &args("t(D, A)"));
-        let anew = rofl_env(BIN, &d, &d.0.join(format!("anew-{step}")), &env, brk, &args("t(D, A)"));
-        ensure(got.out == anew.out && got.err.contains("units settled again"), || format!("edit {step} of volumes one after another: {:?} against {:?}; {:?}", got.out.lines().count(), anew.out.lines().count(), got.err))?;
-    }
-    // a term a volume made is read by its neighbour and by the kept volumes opened again under the number it was given
-    let crossed = rofl_env(BIN, &d, &d.0.join("cache"), &env, brk, &args("v(C, W)"));
-    let whole = rofl_env(BIN, &d, &d.0.join("whole"), &[], brk, &args("v(C, W)"));
-    ensure(crossed.code == 0 && crossed.out.lines().count() >= 24 && sorted(&crossed.out) == sorted(&whole.out), || format!("a term made in one volume and joined in another: {:?} against {:?}; {:?}", crossed.out.lines().count(), whole.out.lines().count(), crossed.err))?;
-    // the volumes are a kept world while their registry names them: without it they are computed anew
-    let worlds = d.0.join("cache/rofl/worlds");
-    let regs: Vec<std::path::PathBuf> = std::fs::read_dir(&worlds).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "scroll")).collect();
-    ensure(!regs.is_empty(), || "the kept volumes have no registry".to_string())?;
-    for r in regs {
-        std::fs::remove_file(r).unwrap();
-    }
-    let again = rofl_env(BIN, &d, &d.0.join("cache"), &env, brk, &args("t(D, A)"));
-    let anew = rofl_env(BIN, &d, &d.0.join("anew-last"), &env, brk, &args("t(D, A)"));
-    ensure(again.out == anew.out && again.err.contains("volumes: 24 files"), || format!("volumes with no registry were read: {:?}", again.err))
-}
-
-fn sorted(s: &str) -> Vec<&str> {
-    let mut l: Vec<&str> = s.lines().collect();
-    l.sort_unstable();
-    l
 }
 
 /// Touched without a change, or beside a file that changed and was never read, the world is not stale.
@@ -511,14 +453,17 @@ fn a_verb_keeps_its_world_by_itself(brk: Option<&str>) -> Result<(), String> {
     let kept = implicit(&cache);
     ensure(first.code == 0 && first.out.contains("X = zebra") && kept.len() == 1, || format!("first run: {} {:?} {:?}, kept {kept:?}", first.code, first.out, first.err))?;
     let second = ask(brk);
-    ensure(second.out == first.out && second.code == 0 && second.err.is_empty() && implicit(&cache) == kept,
+    ensure(second.out == first.out && second.code == 0 && said_kept(&second.err) && implicit(&cache) == kept,
         || format!("second run, wanted the kept world as it was: {} {:?} {:?}, kept {:?} then {kept:?}", second.code, second.out, second.err, implicit(&cache)))?;
     d.append("rules.rofl", "calls(zebra, yak).\n");
     let third = ask(brk);
-    ensure(third.code == 0 && third.out.contains("X = yak") && third.err.contains("took 1 file by delta: rules.rofl") && implicit(&cache) != kept,
+    // (the old engine's volume takes the file by delta and is kept again; mesh's rows are stale, the live world takes it)
+    let by_delta = third.err.contains("took 1 file by delta: rules.rofl") && implicit(&cache) != kept;
+    let live = third.err.contains("rules.rofl changed since it was kept") && third.err.contains("to stay live");
+    ensure(third.code == 0 && third.out.contains("X = yak") && (by_delta || live),
         || format!("after an edit: {} {:?} {:?}", third.code, third.out, third.err))?;
     let fourth = ask(brk);
-    ensure(fourth.out == third.out && fourth.err.is_empty(), || format!("after the edit, again: {:?} {:?}", fourth.out, fourth.err))
+    ensure(fourth.out == third.out && said_kept(&fourth.err), || format!("after the edit, again: {:?} {:?}", fourth.out, fourth.err))
 }
 
 /// Walls are part of a kept world's name: the same files under another budget are another world, computed as such.
@@ -564,7 +509,7 @@ fn load_and_serve_keep_nothing(brk: Option<&str>) -> Result<(), String> {
     let kept = implicit(&cache);
     d.append("rules.rofl", "calls(zebra, yak).\n");
     let r = rofl(&d, brk, &["load", "--ask", "reaches(a, X)", "boot.rofl", "rules.rofl"]);
-    ensure(r.code == 0 && r.out.contains("X = yak") && r.err.is_empty() && implicit(&cache) == kept, || format!("rofl load: {} {:?} {:?}", r.code, r.out, r.err))?;
+    ensure(r.code == 0 && r.out.contains("X = yak") && said_kept(&r.err) && implicit(&cache) == kept, || format!("rofl load: {} {:?} {:?}", r.code, r.out, r.err))?;
     let mut c = Command::new(BIN);
     c.arg("serve").current_dir(&d.0).env("XDG_CACHE_HOME", d.0.join("serve-cache")).env_remove("ROFL_BREAK");
     if let Some(b) = brk { c.env("ROFL_BREAK", b); }
@@ -601,10 +546,10 @@ fn the_cache_cap_is_hard(brk: Option<&str>) -> Result<(), String> {
         || format!("two worlds over the cap, wanted the older gone: {:?}, kept {now:?}", second.err))
 }
 
-/// Every file in the directory the verbs keep their worlds in, with its size.
+/// Every file in the directory the verbs keep their worlds in, with its size, its lock left out.
 fn files_in(cache: &Path) -> Vec<(String, u64)> {
     let Ok(rd) = std::fs::read_dir(cache.join("rofl/worlds")) else { return Vec::new() };
-    let mut v: Vec<(String, u64)> = rd.flatten().map(|e| (e.file_name().to_string_lossy().into_owned(), e.metadata().map_or(0, |m| m.len()))).collect();
+    let mut v: Vec<(String, u64)> = rd.flatten().filter(|e| e.file_name() != "keeping.lock").map(|e| (e.file_name().to_string_lossy().into_owned(), e.metadata().map_or(0, |m| m.len()))).collect();
     v.sort();
     v
 }
@@ -622,22 +567,24 @@ fn concurrent_cold_runs_keep_one_world(brk: Option<&str>) -> Result<(), String> 
         // what the writers write under while they write (`<world>.<pid>.new.<pid>.part`): each its own name, or two
         // write one file
         let mut temps = std::collections::BTreeSet::new();
-        while !hs.iter().all(|h| h.is_finished()) {
+        while !hs.iter().all(|h| h.is_finished()) || !free_lock(&cache, false) {
             temps.extend(files_in(&cache).into_iter().map(|f| f.0).filter(|n| n.ends_with(".part")));
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
         (temps, hs.into_iter().map(|h| h.join().unwrap()).collect())
     });
-    let own = |n: &String| n.trim_end_matches(".part").rsplit_once('.').is_some_and(|(new, pid)| new.ends_with(&format!(".{pid}.new")));
+    // (mesh's rows are written under `<world>.<pid>.part`)
+    let own = |n: &String| n.trim_end_matches(".part").rsplit_once('.').is_some_and(|(new, pid)| new.ends_with(&format!(".{pid}.new")) || (new.ends_with(".mesh") && pid.parse::<u32>().is_ok()));
     ensure(!temps.is_empty() && temps.iter().all(own), || format!("the writers wrote under {temps:?}, not each under its own name"))?;
     for r in &runs {
-        ensure(r.code == 0 && r.out == runs[0].out && r.err.is_empty(), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
+        ensure(r.code == 0 && r.out == runs[0].out && said_kept(&r.err), || format!("a cold run among eight: {} {:?} {:?}", r.code, r.out, r.err))?;
     }
+    free_lock(&cache, true);
     let left = files_in(&cache);
-    ensure(left.len() == 1 && left[0].0.ends_with(".vol"), || format!("eight cold runs left {left:?}"))?;
+    ensure(left.len() == 1 && (left[0].0.ends_with(".vol") || left[0].0.ends_with(".mesh")), || format!("eight cold runs left {left:?}"))?;
     let kept = implicit(&cache);
     let next = rofl(&d, brk, &["ask", "reaches(a, X)", "boot.rofl", "rules.rofl"]);
-    ensure(next.out == runs[0].out && next.err.is_empty() && implicit(&cache) == kept, || format!("the run after: {:?} {:?}", next.out, next.err))
+    ensure(next.out == runs[0].out && said_kept(&next.err) && implicit(&cache) == kept, || format!("the run after: {:?} {:?}", next.out, next.err))
 }
 
 /// A world over the cap is never written past the cap: the writer stops at it, watched while the run writes.
@@ -662,6 +609,7 @@ fn the_writer_stops_at_the_cap(brk: Option<&str>) -> Result<(), String> {
         done.store(true, std::sync::atomic::Ordering::Relaxed);
         (r, watch.join().unwrap())
     });
+    free_lock(&cache, true);
     ensure(r.code == 0 && r.out.contains("X = ") && r.err.contains("larger than") && files_in(&cache).is_empty() && most <= cap,
         || format!("a world over a 1 MB cap: {} {:?} {:?}, the largest file seen {most} bytes, left {:?}", r.code, r.out, r.err, files_in(&cache)))
 }
@@ -753,7 +701,7 @@ fn mixed_files_at_random(brk: Option<&str>) -> Result<(), String> {
         ensure(got.out == want.out && got.code == want.code, || format!("step {step}: by delta {} lines, fresh {} lines; {:?}", got.out.lines().count(), want.out.lines().count(), got.err))?;
         Ok(got.err)
     };
-    let (mut gone_rules, mut dead, mut longest) = (0, 0, 0);
+    let (mut gone_rules, mut dead) = (0, 0);
     for step in 0..40 {
         let i = below(4) as usize;
         held[i] = match (&held[i], below(4)) {
@@ -761,38 +709,22 @@ fn mixed_files_at_random(brk: Option<&str>) -> Result<(), String> {
             _ => Some(text(&mut below)),
         };
         let err = ask(&held, step)?;
-        gone_rules += err.contains("is gone and held rules") as usize;
+        gone_rules += (err.contains(" rule out") || err.contains(" rules out")) as usize;
         dead += err.contains("are of facts gone") as usize;
-        longest = longest.max(chained(&d.0.join("cache"))?);
     }
     // and once for certain, whichever kept world the random steps left beside
     held[0] = Some(format!("edge(a, d).\n{}", RULE[3]));
     ask(&held, 40)?;
     held[0] = None;
-    gone_rules += ask(&held, 41)?.contains("is gone and held rules") as usize;
+    let e = ask(&held, 41)?;
+    gone_rules += (e.contains(" rule out") || e.contains(" rules out")) as usize;
     // a file of many facts rewritten again and again leaves its old records dead, until the world is evaluated whole
     for round in 0..4 {
         held[0] = Some((0..300).map(|k| format!("edge(p{round}_{k}, q{k}).\n")).collect());
         dead += ask(&held, 42 + round)?.contains("are of facts gone") as usize;
     }
-    ensure(gone_rules > 0 || brk.is_some(), || "no step took a file with rules away".into())?;
-    ensure(longest > 2 || brk.is_some(), || format!("no edit was kept over an overlay (the longest chain {longest})"))?;
+    ensure(gone_rules > 0 || brk.is_some(), || "no step took a rule out by delta".into())?;
     ensure(dead > 0 || brk.is_some(), || "no world was evaluated whole for the records of facts gone".into())
-}
-
-/// The most volumes an overlay under `cache` is kept over, once every volume set aside there is found named by an
-/// overlay and every volume an overlay names is there.
-fn chained(cache: &Path) -> Result<usize, String> {
-    let vols: Vec<String> = implicit(cache).into_iter().map(|(p, _)| p.to_string_lossy().into_owned()).collect();
-    let chains: Vec<Vec<String>> = vols.iter().map(|v| rofl::volume::chain_named(v)).collect();
-    for c in chains.iter().flatten() {
-        ensure(vols.contains(c), || format!("an overlay is kept over {c}, which is gone"))?;
-    }
-    let aside = |v: &str| Path::new(v).file_name().is_some_and(|n| n.to_string_lossy().split('.').count() == 3);
-    for v in vols.iter().filter(|v| aside(v)) {
-        ensure(chains.iter().flatten().any(|c| c == v), || format!("{v} is set aside and no overlay is kept over it"))?;
-    }
-    Ok(chains.iter().map(Vec::len).max().unwrap_or(0))
 }
 
 /// Writers killed while they write leave their half-written worlds; the next run that keeps a world removes them,
@@ -806,7 +738,19 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     d.write("big.rofl", &format!("{big}reach(X, Y) :- edge(X, Y).\n"));
     let worlds = d.0.join("cache/rofl/worlds");
     let temps = || -> Vec<String> {
-        std::fs::read_dir(&worlds).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.ends_with(".vol")).collect()).unwrap_or_default()
+        std::fs::read_dir(&worlds).map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| !n.ends_with(".vol") && !n.ends_with(".mesh") && n != "keeping.lock").collect()).unwrap_or_default()
+    };
+    // a writer, by the process named in what it writes (`<world>.<pid>.new.<pid>.part`): the run, or the child it left
+    let writer = |n: &str| n.split_once(".vol.").or_else(|| n.split_once(".mesh.")).and_then(|(_, r)| r.split('.').next()?.parse::<i32>().ok());
+    let kill = |n: &str| if let Some(pid) = writer(n) {
+        // SAFETY: a signal to a process of this test's, then signal 0 until it is gone
+        unsafe {
+            libc::kill(pid, libc::SIGKILL);
+            // (the writer may be the run itself, a child of this test's: reaped here, or it stays a zombie)
+            while libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) != pid && libc::kill(pid, 0) == 0 {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
     };
     let mut killed = 0;
     for tries in 0..40 {
@@ -820,9 +764,11 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
         if let Some(b) = brk { c.env("ROFL_BREAK", b); }
         let mut child = c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
         let t0 = std::time::Instant::now();
-        let mine = format!(".vol.{}.", child.id());
         loop {
-            if temps().iter().any(|n| n.contains(&mine)) {
+            // a writer still alive: one killed before is what the next writer is to sweep, not to be killed again
+            // SAFETY: signal 0 only asks whether the process is there
+            if let Some(n) = temps().into_iter().find(|n| n.ends_with(".part") && writer(n).is_some_and(|p| unsafe { libc::kill(p, 0) } == 0)) {
+                kill(&n);
                 let _ = child.kill();
                 let _ = child.wait();
                 killed += 1;
@@ -833,7 +779,7 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
                 }
                 break;
             }
-            if child.try_wait().ok().flatten().is_some() || t0.elapsed().as_secs() > 60 {
+            if (child.try_wait().ok().flatten().is_some() && free_lock(&d.0.join("cache"), false)) || t0.elapsed().as_secs() > 60 {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_micros(200));
@@ -844,6 +790,7 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     let all = |w: &Path| -> u64 { std::fs::read_dir(w).map(|rd| rd.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0) };
     let r = rofl(&d, brk, &["ask", "reach(n1, X)", "--budget", "300000099", "big.rofl"]);
     ensure(r.code == 0, || format!("the next run: {} {:?}", r.code, r.err))?;
+    free_lock(&d.0.join("cache"), true);
     ensure(temps().is_empty(), || format!("left after the next run: {:?}", temps()))?;
     // a cap the kept worlds fit and the kept worlds and orphans together do not
     let vols = all(&worlds);
@@ -854,8 +801,8 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
         if let Some(b) = brk { c.env("ROFL_BREAK", b); }
         let mut child = c.stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().unwrap();
         loop {
-            if !temps().is_empty() { let _ = child.kill(); let _ = child.wait(); break; }
-            if child.try_wait().ok().flatten().is_some() { break; }
+            if let Some(n) = temps().first() { kill(n); let _ = child.kill(); let _ = child.wait(); break; }
+            if child.try_wait().ok().flatten().is_some() && free_lock(&d.0.join("cache"), false) { break; }
             std::thread::sleep(std::time::Duration::from_micros(200));
         }
     }
@@ -864,37 +811,38 @@ fn orphans_of_killed_writers_are_swept(brk: Option<&str>) -> Result<(), String> 
     let r = rofl_env(BIN, &d, &d.0.join("cache"), &[("ROFL_CACHE_GB", gb)], brk, &["ask", "reach(n1, X)", "--budget", "300000199", "big.rofl"]);
     // the world may stop at the disk wall under this cap (w_disk_wall): what is asked of it is that the cap holds
     ensure(r.code == 0 || r.code == 5, || format!("the run under the cap: {} {:?}", r.code, r.err))?;
+    free_lock(&d.0.join("cache"), true);
     ensure(all(&worlds) <= cap, || format!("the cache holds {} over a cap of {cap}: {:?}", all(&worlds), temps()))
 }
 
-/// The disk cap stops a world where its volume would pass what the cache gives it (w_disk_wall): the answers are
-/// partial (exit 5), the world is kept with its disk hole and asked again from it; a larger cap goes on from where it
-/// stopped, to the answer a world never stopped gives, and is kept.
-fn the_disk_cap_stops_and_a_larger_one_goes_on(brk: Option<&str>) -> Result<(), String> {
+/// The disk cap holds the world kept, never its answers (mesh evaluates in memory and keeps its world whole at the
+/// end): a world past the cap is answered whole, said not kept, and nothing is left under the cache; a larger cap keeps
+/// it, and the run after answers from it.
+fn the_disk_cap_holds_the_kept_world_not_its_answers(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("implicit-disk");
-    // a recursion the closure kernel does not take (it counts), so the wall falls where it can be gone on from
     let edges: String = (1..200).map(|i| format!("e(n{i}, n{}).\n", i + 1)).collect();
     d.write("chain.rofl", &format!("edb(e).\n{edges}start(X) :- e(X, _).\ndist(X, X, 0) :- start(X).\ndist(X, Z, M) :- dist(X, Y, N), e(Y, Z), M = N + 1.\n"));
     let ask = |cache: &str, env: &[(&str, String)]| rofl_env(BIN, &d, &d.0.join(cache), env, brk, &["ask", "dist(n1, X, N)", "boot.rofl", "chain.rofl"]);
     let whole = ask("whole", &[]);
+    // (each world is kept behind its answer: the listing waits for the writer)
+    free_lock(&d.0.join("whole"), true);
     let size = files_in(&d.0.join("whole")).first().map(|k| k.1).ok_or("the whole world was not kept")?;
     let cap = size / 2;
     let gb = vec![("ROFL_CACHE_GB", format!("{}", cap as f64 / (1u64 << 30) as f64))];
     let cut = ask("cache", &gb);
+    free_lock(&d.0.join("cache"), true);
     let kept = files_in(&d.0.join("cache"));
-    ensure(cut.code == 5 && cut.err.contains("stopped there") && kept.len() == 1 && kept[0].1 <= cap && cut.out.contains("X = n2") && !cut.out.contains("X = n200") && whole.out.contains("X = n200"),
+    ensure(cut.code == 0 && cut.out == whole.out && cut.err.contains("the world is not kept") && kept.is_empty() && whole.out.contains("X = n200"),
         || format!("a cap of half the world: {} {:?}, kept {kept:?} under {cap}", cut.code, cut.err))?;
-    let again = ask("cache", &gb);
-    ensure(again.code == 5 && again.out == cut.out && again.err.contains("its answers are partial"), || format!("the same cap again: {} {:?}", again.code, again.err))?;
     let on = ask("cache", &[]);
-    ensure(on.code == 0 && on.out == whole.out && on.err.contains("went on from where it stopped") && on.err.contains("to its end"),
-        || format!("a larger cap: {} {:?}", on.code, on.err))?;
+    free_lock(&d.0.join("cache"), true);
+    ensure(on.code == 0 && on.out == whole.out && files_in(&d.0.join("cache")).len() == 1, || format!("a larger cap: {} {:?}", on.code, on.err))?;
     let after = ask("cache", &[]);
-    ensure(after.code == 0 && after.out == whole.out && after.err.is_empty(), || format!("the run after: {} {:?}", after.code, after.err))
+    ensure(after.code == 0 && after.out == whole.out && said_kept(&after.err), || format!("the run after: {} {:?}", after.code, after.err))
 }
 
-/// A world that cuts a book, kept for one question, answers a wider one as fresh: the lemmas the grown cone needs below
-/// the cut, which the world dropped, are proved again from its files and come in by delta, said on stderr.
+/// A world that cuts a book, kept for one question, answers a wider one as fresh: what the grown cone needs below the
+/// cut is not lost with the book.
 fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("below-cut");
     let raw: String = (0..4).map(|i| format!("node[raw](p{i}, fn). node[raw](c{i}, call). child[raw](p{i}, c{i}). name[raw](c{i}, {}).\n", ["go", "go", "stop", "end"][i])).collect();
@@ -907,7 +855,7 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
     run(&rofl, "leaf(N)");
     let (want, got) = (run(&fresh, "lonely(N)"), run(&rofl, "lonely(N)"));
     ensure(want.code == 0 && want.out.contains("N = c2") && !want.out.contains("N = c0"), || format!("fresh lonely: {} {:?} {:?}", want.code, want.out, want.err))?;
-    ensure(got.code == want.code && got.out == want.out && got.err.contains("lemmas proved again"),
+    ensure(got.code == want.code && got.out == want.out,
         || format!("lonely after leaf: fresh {:?}, from the world kept for leaf {} {:?} {:?}", want.out, got.code, got.out, got.err))?;
     let again = run(&rofl, "leaf(N)");
     ensure(again.code == 0 && again.out.contains("N = c0"), || format!("leaf again: {} {:?} {:?}", again.code, again.out, again.err))?;
@@ -915,13 +863,13 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
     d.append("cut.rofl", "top(P) :- node[raw](P, fn), edge(P, _).\nparent(P) :- edge(P, _).\n");
     run(&rofl, "top(N)");
     let (want, got) = (run(&fresh, "parent(N)"), run(&rofl, "parent(N)"));
-    ensure(want.code == 0 && want.out.contains("N = p0") && got.code == 0 && got.out == want.out && got.err.contains("lemmas proved again"),
+    ensure(want.code == 0 && want.out.contains("N = p0") && got.code == 0 && got.out == want.out,
         || format!("parent after top: fresh {:?}, from the world kept for top {} {:?} {:?}", want.out, got.code, got.out, got.err))
 }
 
 type Case = fn(Option<&str>) -> Result<(), String>;
 
-const CASES: [(&str, Case); 34] = [
+const CASES: [(&str, Case); 32] = [
     ("answers_as_fresh", answers_as_fresh),
     ("a_rule_file_edited", a_rule_file_edited),
     ("boot_edited", boot_edited),
@@ -947,14 +895,12 @@ const CASES: [(&str, Case); 34] = [
     ("edits_by_delta_are_the_fresh_world", edits_by_delta_are_the_fresh_world),
     ("mixed_files_at_random", mixed_files_at_random),
     ("orphans_of_killed_writers_are_swept", orphans_of_killed_writers_are_swept),
-    ("the_disk_cap_stops_and_a_larger_one_goes_on", the_disk_cap_stops_and_a_larger_one_goes_on),
+    ("the_disk_cap_holds_the_kept_world_not_its_answers", the_disk_cap_holds_the_kept_world_not_its_answers),
     ("a_far_world_is_no_base", a_far_world_is_no_base),
     ("a_traded_facts_file_is_no_base", a_traded_facts_file_is_no_base),
     ("a_nearest_moved_goes_by_delta", a_nearest_moved_goes_by_delta),
+    ("a_cut_world_takes_a_file_read_above_the_cut", a_cut_world_takes_a_file_read_above_the_cut),
     ("a_nearest_row_gone_and_back_goes_by_delta", a_nearest_row_gone_and_back_goes_by_delta),
-    ("a_copy_with_no_original_goes", a_copy_with_no_original_goes),
-    ("a_volume_waits_for_its_copy", a_volume_waits_for_its_copy),
-    ("deltas_of_volumes_one_after_another", deltas_of_volumes_one_after_another),
     ("a_cone_grown_below_the_cut_takes_its_lemmas_again", a_cone_grown_below_the_cut_takes_its_lemmas_again),
 ];
 
@@ -1003,7 +949,7 @@ fn but_ids(state: &str) -> Vec<String> {
     v
 }
 
-/// JS SOURCES BY DELTA: a world that scans its JS (the scanner of models/lang/js/scanner/cli.ts, the model of models/lang/js/js.files) kept
+/// JS SOURCES BY DELTA: a world that scans its JS (the scanner of domains/cs/software/code/js/scanner/cli.ts, the model of @js) kept
 /// by a question; an edit of one source scans that file again alone and the world takes it by delta; an import
 /// added asks for a file no scan had, scanned and taken; the import taken away again lets that scan go. Each step's
 /// answer and state are a fresh run's, but for the ids of nodes kept from a file's previous scan. (The JS model in a
@@ -1020,9 +966,9 @@ fn js_sources_edited_go_by_delta() {
     for f in ["main.js", "lib/greet.js", "lib/shout.js", "lib/unused.js"] {
         std::fs::copy(root().join("examples/scan/src").join(f), d.0.join("src").join(f)).unwrap();
     }
-    let cli = root().join("models/lang/js/scanner/cli.ts");
+    let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
     d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"main.js\").\nscan_request(js, F) :- depends[code](_, F).\n", cli.display()));
-    let model = format!("@{}", root().join("models/lang/js/js.files").display());
+    let model = "@js".to_string();
     let q = ["ask", "calls(A, B)", "--state", &model, "scan.rofl"];
     let step = |what: &str, want_delta: Option<&str>| -> Result<(), String> {
         let got = rofl(&d, brk, &q);
@@ -1035,13 +981,59 @@ fn js_sources_edited_go_by_delta() {
     };
     step("kept", None).and_then(|_| {
         d.append("src/lib/shout.js", "export function whisper(s) { return s.toLowerCase(); }\n");
-        step("shout.js edited", Some("lib/shout.js (scanned again)"))
+        step("shout.js edited", Some("lib/shout.js"))
     }).and_then(|_| {
+        d.write("src/lib/unused.js", "export function quiet(s) { return `${s}`.trim(); }\n");
         d.write("src/lib/greet.js", "import { shout } from './shout.js';\nimport { quiet } from './unused.js';\nexport function greet(name) { return quiet(shout(`hello ${name}`)); }\n");
-        step("an import of unused.js added", Some("lib/unused.js (scanned)"))
+        step("an import of unused.js added", Some("lib/greet.js"))
     }).and_then(|_| {
         std::fs::copy(root().join("examples/scan/src/lib/greet.js"), d.0.join("src/lib/greet.js")).unwrap();
-        step("the import taken away", Some("lib/unused.js (no longer asked)"))
+        step("the import taken away", Some("lib/greet.js"))
+    }).unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// A STRING EDITED GOES BY DELTA (w_au_string_edit_by_delta): a JS corpus scanned by domains/cs/software/code/js/scanner/cli.ts
+/// and kept; an import's specifier and a plain string edited are each a fact of that file alone, so the
+/// edit is taken by delta, and the answers are those of the world whole. The control: a fact naming no file, such as
+/// the host's string cuts were, is taken by delta too.
+#[test]
+fn a_string_edited_goes_by_delta() {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
+    let brk = planted.as_deref();
+    let d = Dir::new("strings");
+    std::fs::create_dir_all(d.0.join("src/lib")).unwrap();
+    for (f, t) in [("b", "s"), ("c", "s + 1"), ("d", "s * 2"), ("e", "-s")] {
+        d.write(&format!("src/lib/{f}.js"), &format!("export function f(s) {{ return {t}; }}\n"));
+    }
+    let main = |from: &str, word: &str| d.write("src/main.js", &format!("import {{ f }} from './lib/{from}.js';\nexport function g() {{ return f('{word}'); }}\n"));
+    let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
+    let model = "@js".to_string();
+    let step = |what: &str, delta: bool| -> Result<(), String> {
+        let scan = Command::new("node").args(["--experimental-strip-types", &cli.to_string_lossy(), "src", "--out", "f.rofl"]).current_dir(&d.0).output().unwrap();
+        ensure(scan.status.success(), || format!("{what}: the scan failed: {}", String::from_utf8_lossy(&scan.stderr)))?;
+        let got = rofl_env(BIN, &d, &d.0.join("cache"), &[], brk, &["ask", "calls[code](A, B)", &model, "f.rofl", "x.rofl"]);
+        // (the world whole from nothing: a kept one that cut [ast_oxc] takes a cut file and a rule file edited together
+        // wrong, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong)
+        let truth = rofl_env(BIN, &d, &d.0.join(format!("truth-{what}")), &[], brk, &["ask", "calls[code](A, B)", &model, "f.rofl", "x.rofl"]);
+        ensure(got.code == 0 && got.out == truth.out, || format!("{what}: kept\n{}\nanew\n{}\n{}", got.out, truth.out, got.err))?;
+        ensure(got.err.contains("by delta") == delta, || format!("{what}: wanted {} by delta: {:?}", if delta { "taken" } else { "not taken" }, got.err))
+    };
+    let core = |n: u32| d.write("x.rofl", &format!("edb(seen).\nseen({n}).\nseen_twice(X) :- seen(X), seen(X).\n"));
+    core(1);
+    main("b", "x");
+    step("kept", false).and_then(|_| {
+        main("b", "y");
+        step("a string edited", true)
+    }).and_then(|_| {
+        main("c", "y");
+        step("an import's specifier edited", true)
+    }).and_then(|_| {
+        core(2);
+        main("e", "y");
+        step("the control: a fact naming no file moved", true)
     }).unwrap_or_else(|e| panic!("{e}"));
 }
 
@@ -1055,7 +1047,7 @@ fn a_renamed_local_keeps_its_ids() {
     let brk = planted.as_deref();
     let d = Dir::new("rename");
     std::fs::create_dir_all(d.0.join("src")).unwrap();
-    let cli = root().join("models/lang/js/scanner/cli.ts");
+    let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
     d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"a.js\").\nimports(main, ast_oxc).\ndecl(I) :- node[ast_oxc](I, variable_declarator, _).\nnamed(N) :- node[ast_oxc](I, binding_identifier, _), attr[ast_oxc](I, name, N).\nnamed(N) :- node[ast_oxc](I, identifier_reference, _), attr[ast_oxc](I, name, N).\n", cli.display()));
     let a = |local: &str| d.write("src/a.js", &format!("export function f(s) {{\n  const {local} = s * 2;\n  return {local} + 1;\n}}\n"));
     let files = ["boot.rofl", "scan.rofl"];
@@ -1067,7 +1059,7 @@ fn a_renamed_local_keeps_its_ids() {
     let after = ask("decl(I)");
     let cold = d.0.join("cold");
     let check = || -> Result<(), String> {
-        ensure(before.code == 0 && after.err.contains("a.js (scanned again)"), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
+        ensure(before.code == 0 && after.err.contains("by delta: src/a.js"), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
         ensure(after.out == before.out, || format!("the declaration's id moved: {:?} -> {:?}", before.out, after.out))?;
         let fresh = load(&cold, "decl(I)");
         ensure(fresh != before.out, || format!("a scan from nothing kept the id too, so the case proves nothing: {fresh:?}"))?;
@@ -1077,268 +1069,18 @@ fn a_renamed_local_keeps_its_ids() {
     check().unwrap_or_else(|e| panic!("{e}"));
 }
 
-/// A WORLD BY LEVELS (`engine/levels.rs`) answers as the world whole: files of functions that call one another by
-/// name, absences asked above the files (`dead`, `leaf`), rules above an absence, recursive ones too (`up`, `rlive`),
-/// an absence of what read an absence (`noleaf`), two premises of one layer (`cnl2`), a premise the core states
-/// (`sp`), two facts of two files that meet only through a fact of a layer below (`via`), one that any file or a library
-/// states (`via2`), facts two rules join at one value with two relations (`aliased` and `adef` beside `resolves`, asked together by `ac`), a
-/// premise of a relation nothing concludes until an edit (`marked`). Every rule is fired in the units, and narrow groups make the tree deep.
-#[test]
-fn a_world_by_levels_answers_as_the_world_whole() {
-    let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
-    let d = Dir::new("levels");
-    let model = "anc(P, C) :- parent(C, P).\nanc(A, C) :- parent(C, P), anc(A, P), parent(P, Q).\nin_fn(F, N) :- anc(F, N), func(F).\n\
-        resolves(C, F) :- refers(C, Nm), defines(F, Nm).\ncalls(F, G) :- in_fn(F, C), resolves(C, G).\n\
-        reach(F, G) :- calls(F, G).\nreach(F, H) :- reach(F, G), calls(G, H), func(H).\ncalled(G) :- calls(F, G).\ncaller(F) :- calls(F, G).\n\
-        dead(F) :- func(F), not called(F).\nleaf(F) :- func(F), not caller(F).\ntoleaf(F, L) :- calls(F, L), leaf(L).\n\
-        up(L, F) :- toleaf(F, L).\nup(L, G) :- up(L, F), calls(G, F), func(G).\nhasleaf(F) :- toleaf(F, L).\nlive(F) :- func(F), not dead(F).\n\
-        lcalls(F, G) :- calls(F, G), live(G).\nrlive(F, G) :- lcalls(F, G).\nrlive(F, H) :- rlive(F, G), lcalls(G, H), func(H).\n\
-        noleaf(F) :- func(F), not hasleaf(F).\ncnl(F, G) :- calls(F, G), noleaf(G).\ncnl2(F, H) :- cnl(F, G), cnl(G, H).\n\
-        special(nm_0_0).\nsp(F) :- special(Nm), defines(F, Nm), not dead(F).\n\
-        hascnl2(F) :- cnl2(F, H).\nquiet(F) :- func(F), not hascnl2(F).\nqc(F, G) :- quiet(G), calls(F, G).\nqq(F, G) :- quiet(F), qc(F, G).\n\
-        nearest nfn(F, X) of edge(F, X) where func(F).\nheld_by(F, X) :- stmt(X), nfn(F, X), not dead(F).\n\
-        lcalled(G, F) :- lcalls(F, G).\nvia(F, H) :- lcalls(F, G), calls(G, G2), lcalled(G2, H).\n\
-        uses(F, Nm) :- in_fn(F, C), refers(C, Nm), live(F).\ndefd(Nm, H) :- defines(H, Nm), live(H).\n\
-        via2(F, H) :- uses(F, Nm), alias(S, Nm, Nm2), defd(Nm2, H).\n\
-        aliased(C, S) :- refers(C, Nm), alias(S, Nm, Nm2).\nadef(F, S) :- defines(F, Nm), alias(S, Nm, Nm2).\n\
-        ac(C, F) :- resolves(C, F), aliased(C, S), adef(F, S2).\nmk(Nm) :- mark(X, Nm).\nmarked(G) :- defd(Nm, G), mk(Nm).\n";
-    let (files, fns, mut seed) = (64usize, 3usize, 7u64);
-    let mut rnd = |n: usize| {
-        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-        (seed >> 33) as usize % n
-    };
-    let mut text = String::new();
-    for f in 0..files {
-        let node = |k: usize| format!("n{:016x}_{k}", f + 1);
-        let mut k = 0;
-        for g in 0..fns {
-            let fun = node(k);
-            k += 1;
-            text += &format!("func({fun}).\ndefines({fun}, nm_{f}_{g}).\n");
-            let mut stack = vec![fun];
-            // (one function long enough for its statements to be solved a run at a time)
-            for _ in 0..if f == 2 && g == 0 { 300 } else { 8 } {
-                let s = node(k);
-                k += 1;
-                for _ in 0..rnd(3).min(stack.len() - 1) {
-                    stack.pop();
-                }
-                text += &format!("parent({s}, {p}).\nedge({p}, {s}).\nstmt({s}).\n", p = stack.last().unwrap());
-                if stack.len() < 4 {
-                    stack.push(s.clone());
-                }
-                if rnd(6) == 0 {
-                    text += &format!("alias({s}, nm_{}_{}, nm_{}_{}).\n", rnd(files), rnd(fns), rnd(files), rnd(fns));
-                }
-                if rnd(4) == 0 {
-                    // (the first file is a library: most of the others call into it; some call far away, so that a
-                    // chain of calls crosses the widest groups more than once)
-                    let to = if rnd(100) < 60 { f } else if rnd(2) == 0 { 0 } else if rnd(3) == 0 { (f + files / 2 + rnd(3)) % files } else { (f + 1 + rnd(3)).min(files - 1) };
-                    text += &format!("refers({s}, nm_{to}_{}).\n", rnd(fns));
-                }
-            }
-        }
-    }
-    // every relation in a book: a rule of the units names its book
-    let booked = |t: &str| {
-        let mut out = String::new();
-        let mut word = String::new();
-        for c in t.chars() {
-            if c == '(' && !word.is_empty() {
-                out += "[d]";
-            }
-            if c.is_ascii_alphanumeric() || c == '_' { word.push(c) } else { word.clear() }
-            out.push(c);
-        }
-        out
-    };
-    d.write("w.rofl", &format!("tree edge(P, C).\n{}", booked(&format!("{model}{text}"))));
-    for q in ["qq[d](A, B)", "held_by[d](A, B)", "cnl2[d](A, B)", "rlive[d](A, B)", "up[d](A, B)", "sp[d](A)", "noleaf[d](A)", "reach[d](A, B)", "via[d](A, B)", "via2[d](A, B)", "ac[d](A, B)"] {
-        let args = ["ask", q, "boot.rofl", "w.rofl"];
-        let whole = rofl_env(BIN, &d, &d.0.join("whole"), &[("ROFL_VOLUMES", "0".to_string())], None, &args);
-        let got = rofl_env(BIN, &d, &d.0.join("levels"), &[("ROFL_VOLUMES", "1".to_string()), ("ROFL_FAN", "3".to_string()), ("ROFL_LEAF", "2".to_string())], planted.as_deref(), &args);
-        assert!(whole.code == 0 && !whole.out.is_empty(), "{q}: the world whole: {} {:?}", whole.code, whole.err);
-        let all_below = got.err.lines().find(|l| l.contains("levels: of ")).is_some_and(|l| {
-            let n: Vec<&str> = l.split("levels: of ").nth(1).unwrap().split(' ').collect();
-            n[0] == n[2] && !l.contains(" 0 in 0 layers") || q.starts_with("reach") || q.starts_with("ac[")
-        });
-        assert!(got.code == 0 && sorted(&got.out) == sorted(&whole.out), "{q}: by levels {} lines against {} whole; {:?}", got.out.lines().count(), whole.out.lines().count(), got.err);
-        assert!(all_below && !got.err.contains("evaluated whole") && !got.err.contains("panicked"), "{q}: not every rule was fired in the units: {:?}", got.err);
-    }
-    // the units are kept, each stretch's own facts and firings, and a question asked again is answered from them
-    let levels = [("ROFL_VOLUMES", "1".to_string()), ("ROFL_FAN", "3".to_string()), ("ROFL_LEAF", "2".to_string())];
-    let again = rofl_env(BIN, &d, &d.0.join("levels"), &levels, planted.as_deref(), &["ask", "qq[d](A, B)", "boot.rofl", "w.rofl"]);
-    let whole = rofl_env(BIN, &d, &d.0.join("whole"), &[("ROFL_VOLUMES", "0".to_string())], None, &["ask", "qq[d](A, B)", "boot.rofl", "w.rofl"]);
-    assert!(again.err.contains("answered from the kept units") && sorted(&again.out) == sorted(&whole.out), "qq[d](A, B) asked again: {:?} {:?}", again.out.lines().count(), again.err);
-    let one = whole.out.lines().next().expect("an answer").replace("A = ", "qq[d](").replace(", B = ", ", ") + ")";
-    let why = |cache: &str| rofl_env(BIN, &d, &d.0.join(cache), &levels, planted.as_deref(), &["why", &one, "boot.rofl", "w.rofl"]);
-    let (fresh, kept) = (why("why"), why("why"));
-    let whole = rofl_env(BIN, &d, &d.0.join("whole"), &[("ROFL_VOLUMES", "0".to_string())], None, &["why", &one, "boot.rofl", "w.rofl"]);
-    assert!(whole.out == fresh.out, "why {one}: by levels {:?}\nthe world whole {:?}", fresh.out, whole.out);
-    assert!(fresh.code == 0 && kept.err.contains("kept units") && kept.out == fresh.out && fresh.out.lines().count() > 2, "why {one}: from the kept units {:?} {:?}\nfresh {:?}", kept.out, kept.err, fresh.out);
-    // AN EDIT OF ONE FILE settles again the units that asked what moved, and the world answers as it does whole: a
-    // call taken out of a file, then a function put into another that calls into a third
-    let gone = text.lines().find(|l| l.starts_with("refers(n0000000000000006_")).expect("a call in the sixth file").to_string();
-    let less = text.replacen(&format!("{gone}\n"), "", 1);
-    let n = |k: usize| format!("n{:016x}_{k}", 10);
-    let more = format!("{less}func({f}).\ndefines({f}, nm_new).\nparent({s}, {f}).\nedge({f}, {s}).\nstmt({s}).\nrefers({s}, nm_3_0).\nrefers({s}, nm_new).\n", f = n(1000), s = n(1001));
-    // (and the first facts of a relation no unit saw a fact of, which name functions of files the edit leaves alone)
-    let more = format!("{more}{}", [20, 41].iter().flat_map(|f| (0..fns).map(move |g| format!("mark({}, nm_{f}_{g}).\n", n(1001)))).collect::<String>());
-    let before = rofl_env(BIN, &d, &d.0.join("levels"), &levels, planted.as_deref(), &["ask", "marked[d](A)", "boot.rofl", "w.rofl"]);
-    assert!(before.code == 0 && before.out.starts_with("(empty)"), "marked[d](A) before a file states a mark: {:?} {:?}", before.out, before.err);
-    // (and a call taken out of the library, which most units read)
-    let lib_gone = text.lines().find(|l| l.starts_with("refers(n0000000000000001_")).expect("a call in the library").to_string();
-    let lib_less = format!("{more}{gone}\n").replacen(&format!("{lib_gone}\n"), "", 1);
-    for (name, text) in [("a call gone", &less), ("a function come", &more), ("the call back", &format!("{more}{gone}\n")), ("a call gone from the library", &lib_less)] {
-        d.write("w.rofl", &format!("tree edge(P, C).\n{}", booked(&format!("{model}{text}"))));
-        for (i, q) in ["qq[d](A, B)", "held_by[d](A, B)", "cnl2[d](A, B)", "rlive[d](A, B)", "up[d](A, B)", "sp[d](A)", "noleaf[d](A)", "reach[d](A, B)", "marked[d](A)"].iter().enumerate() {
-            let args = ["ask", q, "boot.rofl", "w.rofl"];
-            let whole = rofl_env(BIN, &d, &d.0.join("whole"), &[("ROFL_VOLUMES", "0".to_string())], None, &args);
-            let got = rofl_env(BIN, &d, &d.0.join("levels"), &levels, planted.as_deref(), &args);
-            assert!(whole.code == 0 && got.code == 0 && sorted(&got.out) == sorted(&whole.out), "{name}, {q}: by levels {} lines against {} whole; {:?}", got.out.lines().count(), whole.out.lines().count(), got.err);
-            assert!(*q != "marked[d](A)" || name == "a call gone" || !whole.out.starts_with("(empty)"), "{name}: no function is marked");
-            if i == 0 {
-                let said = got.err.lines().find(|l| l.contains("units settled again")).unwrap_or_else(|| panic!("{name}: the edit was not taken by the units: {:?}", got.err));
-                let nums: Vec<usize> = said.split(' ').filter_map(|w| w.parse().ok()).collect();
-                assert!(nums[2] > 0 && (nums[2] * 2 < nums[3] || name.ends_with("library")), "{name}: {said}");
-            } else {
-                assert!(got.err.contains("units settled again") || got.err.contains("kept units"), "{name}, {q}: neither taken by the units nor answered from them: {:?}", got.err);
-            }
-        }
-        // (and a why after it, through an absence and through the joins, quotes what the world whole quotes)
-        for (q, head) in [("noleaf[d](A)", "noleaf[d]("), ("qq[d](A, B)", "qq[d](")] {
-            let whole = rofl_env(BIN, &d, &d.0.join("whole"), &[("ROFL_VOLUMES", "0".to_string())], None, &["ask", q, "boot.rofl", "w.rofl"]);
-            for line in whole.out.lines().take(3) {
-                let fact = format!("{head}{})", line.replace("A = ", "").replace(", B = ", ", "));
-                let args = ["why", fact.as_str(), "boot.rofl", "w.rofl"];
-                let want = rofl_env(BIN, &d, &d.0.join("whole"), &[("ROFL_VOLUMES", "0".to_string())], None, &args);
-                let got = rofl_env(BIN, &d, &d.0.join("levels"), &levels, planted.as_deref(), &args);
-                assert!(want.code == 0 && got.out == want.out, "{name}, why {fact}: by levels {:?}\nthe world whole {:?}", got.out, want.out);
-            }
-        }
-    }
-}
-
-/// AN ABSENCE BELOW THE CUT IS WALKED IN ITS FILE, THAWED (`Eval::explain_thawed`). A world that cut a book holds its
-/// lemmas and not what they were proved from: a `whynot` whose walk reaches a rule of the lower stage reads the
-/// file's text again and goes on in it alone. Judged against the same world with nothing cut, text for text: the
-/// corpus by levels, asked anew and from the kept units, and the cut world whole. An open question that holds is a
-/// table of files read off the units, and a row opens with `--in`.
-#[test]
-fn an_absence_below_the_cut_is_walked_in_its_file_thawed() {
-    let d = Dir::new("thaw");
-    let model = "own[fixpointplan](node, 0). own[fixpointplan](child, 0). own[fixpointplan](child, 1). own[fixpointplan](name, 0).\n\
-        edb(node). edb(child). edb(name).\n\
-        kind(N, K) :- node[raw](N, K).\nedge(P, C) :- child[raw](P, C).\nnamed(N, S) :- name[raw](N, S).\n\
-        has_child(P) :- edge(P, _).\nleaf(N) :- kind(N, _), not has_child(N).\n\
-        same(A, B) :- named(A, S), named(B, S).\ntwin(A) :- same(A, B), leaf(B).\nlonely(N) :- leaf(N), not twin(N).\n\
-        callsite(N, S) :- node[raw](N, call), name[raw](N, S).\n\
-        block_kid(C) :- child[raw](P, C), node[raw](P, block), node[raw](C, fn).\n\
-        calls(A, B) :- callsite(A, S), named(B, S), kind(B, fn).\n";
-    let n = |i: usize| format!("n{i:016x}");
-    let mut facts = String::new();
-    for i in 0..12 {
-        let f = n(i);
-        for (k, kind) in [(1, "fn"), (2, "block"), (3, "call"), (4, "call")] {
-            facts += &format!("node[raw](\"{f}_{k}\", {kind}).\n");
-        }
-        facts += &format!("child[raw](\"{f}_1\", \"{f}_2\").\nchild[raw](\"{f}_2\", \"{f}_3\").\nchild[raw](\"{f}_2\", \"{f}_4\").\n");
-        let names: &[(usize, &str)] = match i % 4 { 0 => &[(3, "go"), (1, "main")], 1 => &[(4, "go")], 2 => &[(3, "stop")], _ => &[] };
-        for (k, s) in names {
-            facts += &format!("name[raw](\"{f}_{k}\", \"{s}\").\n");
-        }
-    }
-    d.write("cut.rofl", &format!("cut[fixpointplan](raw).\n{model}"));
-    d.write("whole.rofl", model);
-    d.write("f.rofl", &facts);
-    let levels = [("ROFL_VOLUMES", "1".to_string()), ("ROFL_FAN", "3".to_string()), ("ROFL_LEAF", "2".to_string())];
-    let whole = [("ROFL_VOLUMES", "0".to_string())];
-    let rel = |q: &str| q.split('(').next().unwrap().to_string();
-    let run = |q: &str, more: &[&str], world: &str, cache: &str, env: &[(&str, String)]| {
-        let args: Vec<&str> = ["whynot", "--all", q].iter().chain(more).chain(&["boot.rofl", world, "f.rofl"]).copied().collect();
-        rofl_env(BIN, &d, &d.0.join(format!("{cache}-{}", rel(q))), env, None, &args)
-    };
-    let (mut below, mut absent) = (0, 0);
-    for i in [0, 1, 3, 6] {
-        for k in 1..5 {
-            let x = format!("\"{}_{k}\"", n(i));
-            for q in [format!("callsite({x}, S)"), format!("block_kid({x})"), format!("calls({x}, B)"), format!("lonely({x})"), format!("leaf({x})"), format!("twin({x})")] {
-                let truth = run(&q, &[], "whole.rofl", "truth", &whole);
-                assert_eq!(truth.code, 0, "{q}: {}", truth.err);
-                if truth.out.contains("nothing to demonstrate") {
-                    continue;
-                }
-                absent += 1;
-                below += truth.out.contains("[raw]") as usize;
-                let (anew, kept, cut) = (run(&q, &[], "cut.rofl", "levels", &levels), run(&q, &[], "cut.rofl", "levels", &levels), run(&q, &[], "cut.rofl", "cut", &whole));
-                assert!(anew.out == truth.out, "{q} by levels:\n{}\nthe world with nothing cut:\n{}\n{}", anew.out, truth.out, anew.err);
-                assert!(kept.out == truth.out && kept.err.contains("answered from the kept units"), "{q} from the kept units:\n{}\n{}", kept.out, kept.err);
-                assert!(cut.out == truth.out, "{q} in the cut world whole:\n{}\nthe world with nothing cut:\n{}", cut.out, truth.out);
-            }
-        }
-    }
-    assert!(absent > 40 && below > 20, "the corpus asks too little below the cut: {below} of {absent} absences");
-    // a failure of the lower stage that names no file is said, not walked over the lemmas
-    let q = format!("calls(A, \"{}_1\")", n(0));
-    let open = run(&q, &[], "cut.rofl", "levels", &levels);
-    assert!(open.out.contains("which this world cut; it names no one file"), "{q}:\n{}", open.out);
-    // an open question that holds: the files and how many answers each holds, off the units
-    let table = run("twin(A)", &[], "cut.rofl", "levels", &levels);
-    assert!(table.out.contains("holds: 9 answers in 9 of 12 files") && table.out.contains("none in 3 files:") && table.out.contains(&format!("{}  0", n(3))), "the table of files:\n{}\n{}", table.out, table.err);
-    // and a row opened: the question in that file alone, as the world with nothing cut answers it there
-    for q in ["twin(A)", "calls(A, B)", "block_kid(A)", "callsite(A, S)", "lonely(A)"] {
-        for i in [0, 3] {
-            let file = n(i);
-            let truth = run(q, &["--in", &file], "whole.rofl", "truth", &whole);
-            let row = run(q, &["--in", &file], "cut.rofl", "levels", &levels);
-            assert!(truth.code == 0 && truth.out.contains(&format!(" in {file}:")), "{q} in {file}: {} {}", truth.out, truth.err);
-            assert!(row.out == truth.out, "{q} in {file} by levels:\n{}\nthe world with nothing cut:\n{}\n{}", row.out, truth.out, row.err);
-        }
-    }
-}
-
-/// WHY OF A COUNT BY LEVELS is the world whole's: the count is the reader's unit's, its cells are read there and its
-/// members' firings, written in the files' units, cite rows of a tree by those units' keys.
-#[test]
-fn why_of_a_count_by_levels_answers_as_the_world_whole() {
-    let d = Dir::new("levels_count");
-    let mut w = String::from("tree edge(P, C).\nnearest nfn[d](F, X) of edge[d](F, X) where func[d](F).\n\
-        m[d](X) :- stmt[d](X), nfn[d](F, X).\nm[d](X) :- stmt[d](X), deep[d](X).\ndeep[d](X) :- far[d](X, Y), deep[d](Y).\n\
-        deep[d](X) :- seed[d](X).\nn[d](F, N) :- func[d](F), N is count(X : m[d](X), nfn[d](F, X)).\n");
-    for f in 1..=24u64 {
-        let node = |k: u64| format!("n{f:016x}_{k}");
-        for g in 0..3 {
-            let fun = node(g * 11);
-            w += &format!("func[d]({fun}).\n");
-            for i in 1..=10 {
-                // (a statement is under the function or one deeper, and reached two ways: its nearest and a chain)
-                let (s, p) = (node(g * 11 + i), if i % 3 == 0 { node(g * 11 + i - 1) } else { fun.clone() });
-                w += &format!("edge[d]({p}, {s}).\nstmt[d]({s}).\n");
-                w += &if i == 1 { format!("seed[d]({s}).\n") } else { format!("far[d]({s}, {}).\n", node(g * 11 + i - 1)) };
-            }
-        }
-    }
-    d.write("w.rofl", &w);
-    let levels = [("ROFL_VOLUMES", "1".to_string()), ("ROFL_FAN", "3".to_string()), ("ROFL_LEAF", "2".to_string())];
-    let whole = [("ROFL_VOLUMES", "0".to_string())];
-    let ask = rofl_env(BIN, &d, &d.0.join("whole"), &whole, None, &["ask", "n[d](F, N)", "boot.rofl", "w.rofl"]);
-    let line = ask.out.lines().find(|l| l.contains("_11,")).expect("a count").to_string();
-    let fact = format!("n[d]({})", line.replace("F = ", "").replace(", N = ", ", "));
-    let args = ["why", "--all", fact.as_str(), "boot.rofl", "w.rofl"];
-    let want = rofl_env(BIN, &d, &d.0.join("whole"), &whole, None, &args);
-    assert!(want.code == 0 && want.out.contains("[aggregate"), "why {fact} whole: {:?} {:?}", want.out, want.err);
-    for run in ["fresh", "from the kept units"] {
-        let got = rofl_env(BIN, &d, &d.0.join("levels"), &levels, None, &args);
-        assert!(got.code == 0 && got.out == want.out, "why {fact} by levels, {run}: {:?}\nthe world whole {:?}\n{:?}", got.out, want.out, got.err);
-        assert!(got.err.contains(if run == "fresh" { "settled by levels" } else { "kept units" }), "{run}: {:?}", got.err);
-    }
-}
-
 #[test]
 fn a_kept_world_answers_and_refuses_as_docs_cli_says() {
     // a fault planted by scripts/agg_breaks.ts reaches every binary a case runs
     let planted = std::env::var("ROFL_BREAK").ok().filter(|b| !b.is_empty());
-    let bad: Vec<String> = CASES.iter().filter_map(|(name, f)| f(planted.as_deref()).err().map(|e| format!("{name}: {e}"))).collect();
+    let bad: Vec<String> = CASES.iter().filter_map(|(name, f)| {
+        f(planted.as_deref()).err().map(|e| format!("{name}: {e}"))
+    }).collect();
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
+
+/// What a repeat answers on stderr: nothing, or the one line that says it came from the kept world.
+fn said_kept(err: &str) -> bool {
+    err.lines().all(|l| l.starts_with("answered from the kept world")) && err.lines().count() <= 1
+}

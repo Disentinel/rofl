@@ -1,0 +1,10 @@
+name: Question
+description: How do I model, ask or draw something
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you are modelling, the rules or notebook you have so far, and what you expected it to answer.
+    validations: { required: true }

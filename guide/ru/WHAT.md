@@ -171,7 +171,7 @@ checkout.rofl.md:22: cell 2 · rofl
         why not "safeCheckout" is a risky export in checkout.js:
           by the rule: N is a risky export if F is a function, in the code, F answers to N, in the code, F is exported, in the code, F may throw, in the code
             it stops at: [function safeCheckout() at checkout.js:9] may throw, in the code
-              by the rule: F may throw, in the code if G may throw, in the code, G runs its body at once, in the code, C resolves to G, in the code, F is the nearest function of C, in the code, not C is caught here, in the code
+              by the rule: F may throw, in the code if G may throw, in the code, G runs its body at once, in the code, C runs the function G, in the code, F is the nearest function of C, in the code, not C is caught here, in the code
                 it stops at: not [checkout() at checkout.js:11] is caught here, in the code, and [checkout() at checkout.js:11] is caught here, in the code does
           (every failure: --all)
       pay.js: none; it stops at: Some function answers to "safeCheckout", in the code -- none in this file
@@ -242,7 +242,7 @@ ROFL никогда не заполняет пробел догадкой. Гд�
 | `rofl ask`, `rofl why`, `rofl whynot`, `rofl excise` | один вопрос из командной строки, для человека или агента; `--json` для программы. Мир сохраняется, так что второй вопрос над теми же файлами получает ответ примерно за секунду ([ASKING.md](ASKING.md)) |
 | `rofl-nb file.rofl.md` | блокнот из вопросов и инвариантов, запускаемый в CI; код выхода 1, когда инвариант не выполняется, 3, когда он выполняется лишь насколько модель видит ([QUICKSTART.md](QUICKSTART.md)) |
 | VS Code | тот же блокнот, ячейка за ячейкой, с картинками ([INSTALL.md](INSTALL.md)) |
-| [disentinel.github.io/rofl](https://disentinel.github.io/rofl/) | блокнот в браузере, ничего не устанавливая |
+| [disentinel.github.io/rofl/workbench](https://disentinel.github.io/rofl/workbench/) | блокнот в браузере, ничего не устанавливая |
 
 Дальше: [QUICKSTART.md](QUICKSTART.md) устанавливает ROFL и задаёт первый
 вопрос за пять минут. [CONCEPTS.md](CONCEPTS.md) — каждое слово языка

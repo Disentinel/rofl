@@ -4,5 +4,9 @@
 -- (holes-negation-ticks.rofl, run by both engines; its alarms are read here
 -- off the Rust state). The boundary's holes:
 -- expect-row: hole[$kernel]($next(ht_y,main,1,$cons(q,$cons($unknown_value,$nil))),fault_left_out)
--- expect-row: hole[$kernel]($next(ht_w,main,1,$cons(q,$nil)),fault_left_out)
+-- The fault below the call is the staging firing's own in the old engine
+-- (fault_left_out); mesh answers the call as a relation of its own, so the
+-- staging firing read an unknown (support_withdrawn): the reason is the
+-- engine's, the hole is the world's.
+-- expect-row: hole[$kernel]($next(ht_w,main,1,$cons(q,$nil)),
 edb(ahtk_marker).

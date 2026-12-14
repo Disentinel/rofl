@@ -1,0 +1,92 @@
+-- derive.rofl — WHAT A PYPI PROJECT'S MEMBERS DO OUTSIDE THE PROGRAM, read by @python from the project's own code, as
+-- js/packages/derive.rofl does for npm. Run over one project (scanners/pypi_kb.py derive: its wheel's Python scanned by
+-- ts_tree, `pkg_module(Spec, File)` each public module and its file), beside @python.
+-- A member is a public name (no `_` before it) a public module gives: a function, or a class, whose construction is its
+-- `__init__` and whose public methods are the members of the root "Spec.Class" (the root graph/effects.rofl reads a
+-- value an outside call made under: `s = requests.Session(); s.get(u)` is get of "requests.Session"). A member has the
+-- effects of its function (effect_of[effect]); it is open where the function reaches an outside call no row says
+-- (pkg_open, the call's root and key), or a call the model cannot place at all (pkg_unplaced: by a name a function of the
+-- project bears, below; or a base class it cannot read, for a class with no `__init__` of the corpus).
+-- A member with no effect and none of those does nothing outside (pkg_none). The rows come out as
+--   pkg_effect(S, K, E)        the member K of module S has the effect E
+--   pkg_none(S, K)             the member K of module S does nothing outside
+--   pkg_open(S, K, R, P)       it calls P of R, which no row says
+--   pkg_unplaced_at(S, K, F, L) it makes a call at F:L the model could not place
+--   pkg_via(S, K, Q)           it calls the function Q of the project, which is open
+--   pkg_load(E)                importing a module of the project has the effect E (code at the top of a file)
+
+uses(python).
+edb(pkg_module).
+
+pkg_unit(S, U) :- pkg_module(S, F), file[ast_ts](P, F, _), unit[code](P, U).
+pkg_sym(S, K, X) :- pkg_unit(S, U), mod_member[graph](U, K, X), is_symbol[graph](X), C is str_sub(K, 0, 1), C != "_".
+pkg_cls(S, K, D) :- pkg_sym(S, K, D), symbol[graph](D, class, _).
+pkg_fn(S, K, F) :- pkg_sym(S, K, F), symbol[graph](F, function, _).
+pkg_fn(S, K, M) :- pkg_cls(S, K, D), method_of[graph](D, "__init__", M), fn_sym(M).
+pkg_fn(T, M, G) :- pkg_cls(S, K, D), method_of[graph](D, M, G), fn_sym(G), C is str_sub(M, 0, 1), C != "_",
+                   T is concat(S, concat(".", K)).
+-- every member a class exported has, its own or inherited, is looked up (graph.rofl looks up only what a read asks)
+cls_anc(D, D) :- pkg_cls(_, _, D).
+cls_anc(D, B) :- cls_anc(D, C), inherits[graph](C, B, _).
+asks_member[graph](D, Key) :- cls_anc(D, C), own_member[graph](C, Key, _).
+fn_sym(G) :- symbol[graph](G, method, _).
+fn_sym(G) :- symbol[graph](G, function, _).
+
+-- a class constructed with no `__init__` of the corpus runs the one of a base outside it: nothing where every base is
+-- the corpus's or one a row says nothing of (`Exception`, `typing.NamedTuple`); else the base is where the model stops
+pkg_ctorless(S, K, D) :- pkg_cls(S, K, D), not has_init(D).
+has_init(D) :- method_of[graph](D, "__init__", M), fn_sym(M).
+anc(D, D) :- pkg_ctorless(_, _, D).
+anc(D, B) :- anc(D, C), inherits[graph](C, B, _).
+base_ok(E) :- extends[value](C, E), anc(_, C), denotes[graph](E, B), holder[graph](B).
+base_key(E, R, "") :- extends[value](C, E), anc(_, C), api_root[effect](E, R, "").
+base_key(E, R, K) :- extends[value](C, E), anc(_, C), api_root[effect](E, R, K), K != "".
+base_key(E, R, K) :- extends[value](C, E), anc(_, C), member[value](E, X, K), api_root[effect](X, R, "").
+base_ok(E) :- base_key(E, R, K), api_none(python, R, K).
+base_open(D, E) :- anc(D, C), extends[value](C, E), not base_ok(E).
+
+-- `self.m()` / `cls.m()` where the class neither declares nor inherits m: one of the classes below it does (pandas'
+-- `cls._simple_new`), so the call runs any of their m
+self_call(C, D, K) :- callee[value](C, F), member[value](F, O, K), mark[value](O, this), denotes[graph](O, inst(D)),
+                      not placed[graph](C).
+below(D, E) :- self_call(_, D, _), inherits[graph](E, D, _).
+below(D, E) :- below(D, X), inherits[graph](E, X, _).
+override(C, G) :- self_call(C, D, K), below(D, E), own_member[graph](E, K, G), fn_sym(G).
+dispatched(C) :- override(C, _).
+step(F, G) :- proven_call[effect](F, G).
+step(F, M) :- ctor_call[effect](F, M).
+step(F, G) :- caller[graph](F, C), override(C, G).
+-- a call by a name no function of the project bears (`options.get(k)`, `m.group()`, `rexmatch(text, pos)`) is of a
+-- value the project did not make here, a caller's or a library's: its outside effects, if any, are said where that value
+-- was made (an outside API by api_at), as js/packages/derive.rofl says it. A name some function of the project bears
+-- may be that function, and the call stays unplaced
+own_name(N) :- symbol[graph](_, function, N).
+own_name(N) :- symbol[graph](_, method, N).
+call_name(C, N) :- callee[value](C, X), member[value](X, _, N).
+call_name(C, N) :- callee[value](C, X), ref[value](X, N).
+foreign(C) :- open_site[effect](C), not api_at[effect](C, _, _), call_name(C, N), not own_name(N).
+open_at(C) :- open_site[effect](C), not dispatched(C), not foreign(C).
+open_call(F, R, K) :- caller[graph](F, C), open_at(C), api_at[effect](C, R, K).
+unplaced_call(F, C) :- caller[graph](F, C), open_at(C), not api_at[effect](C, _, _).
+open_fn(F) :- caller[graph](F, C), open_at(C).
+open_fn(F) :- step(F, G), open_fn(G).
+eff(F, E) :- effect_of[effect](F, E).
+eff(F, E) :- step(F, G), eff(G, E).
+
+pkg_effect(S, K, E) :- pkg_fn(S, K, F), eff(F, E).
+pkg_open(S, K, R, P) :- pkg_fn(S, K, F), open_call(F, R, P).
+-- the calls that keep it open are named where the member's own function makes them; one it reaches deeper is named by
+-- the function of the project the member calls that is open (pkg_via), not call by call: a member of pandas reaches
+-- thousands, and the rows of every member by every call it reaches were 1.6 M
+pkg_unplaced(S, K, C) :- pkg_fn(S, K, F), unplaced_call(F, C).
+pkg_via(S, K, Q) :- pkg_fn(S, K, F), step(F, G), open_fn(G), qname[graph](G, Q).
+pkg_unplaced(S, K, E) :- pkg_ctorless(S, K, D), base_open(D, E).
+pkg_has(S, K) :- pkg_effect(S, K, _).
+pkg_has(S, K) :- pkg_open(S, K, _, _).
+pkg_has(S, K) :- pkg_fn(S, K, F), open_fn(F).
+pkg_has(S, K) :- pkg_ctorless(S, K, D), base_open(D, _).
+pkg_member(S, K) :- pkg_fn(S, K, _).
+pkg_member(S, K) :- pkg_ctorless(S, K, _).
+pkg_none(S, K) :- pkg_member(S, K), not pkg_has(S, K).
+pkg_unplaced_at(S, K, File, Line) :- pkg_unplaced(S, K, C), at[tree](C, File, Line).
+pkg_load(E) :- pkg_module(_, F), file[ast_ts](P, F, _), effect_of[effect](P, E).

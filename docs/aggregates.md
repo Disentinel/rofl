@@ -617,7 +617,12 @@ eval_rust at a wall beside `agg_lattice_eval`. A wall stops the rules of its
 own world, so those two are checked by the rows their cut state must and
 must not hold, lines of their files (`-- expect-row: ...`, `-- expect-no-row:
 ...`, read by scripts/goldens.ts; `check_opt(W, space, N)` sets the space
-wall, `rofl load --space N`). `agg_lattice_strata_stock` is coverage of the
+wall, `rofl load --space N`). On mesh, where walls move, a cut world is held
+to the lines that hold wherever the wall falls (scripts/goldens.ts `cutJudge`):
+the wall's own hole and shrug and every `expect-no-row` must hold; an
+`expect-row` the cut lacks is a cell past the cut, red only where the cut
+wrote that cell with another value; a lattice expected holed at the cut must
+have no cell written without its hole. `agg_lattice_strata_stock` is coverage of the
 stock evaluator. Their dataset,
 `examples/checks/agg-lattice-data.rofl`: shortest paths with a positive and a
 zero-weight cycle, a tie and a value improved on, widest paths, a critical
@@ -897,7 +902,7 @@ integer, one group of two holed, and a conclusion that holds by a rule a
 stratum higher, each read by a median, quantile, rank or count) and
 agg-holistic-scale.rofl (a rank per member and a quantile at every percent
 over one group of 2 000 values, which the default space wall cut when each
-subject stored its own group: `hol_unshared`).
+subject stored its own group).
 
 **Cost.** A group is solved, stored and sorted once per correlation less the
 percent or subject: n members and n log n. A rank asked per member
@@ -3275,6 +3280,18 @@ sound, and a false cycle, as every key a premise of the component binds. Proofs:
 `facts/checks.rofl`, each planted fault in `scripts/agg_breaks.ts`
 (`ds_*`, and `ts_ds_*` for the TypeScript engine).
 
+**On mesh** (`f_mesh_gave_a_data_layer_by_a_round_of_the_whole_world`). The cells are given
+inside the one evaluation, in the layer of the recursion that reads them: the cell relation a rule
+reads (`$dsv`) and the members (`$agg`) are ranked in that layer (`Program::ds_linear`). Once its
+rounds settle, the data is walked as above (`mesh/dscycle.rs`, `layers`), and each layer of the
+data is a block of rounds (`eval::DS_BITS`) that starts by giving that layer's cells, each folded
+over the members the layers below gave whole (`Worker::ds_release`); a cell of no member is its
+empty value, and a rule never reads an empty value of a cell not yet given. A cycle is refused
+after the run, in the words above. The members and the cell are the layer's fold, no step of the
+budget. Where the layer cannot hold the members (a negation of the component inside a cell's body,
+an aggregate other than count, sum, min, max, or, and, or a world on several processes), rounds of
+the whole world give the cells as before (`wfs::ds_drive`), a chain of n sums n evaluations.
+
 ## The TypeScript engine, as built
 
 w_agg_ts, 2026-09-30: every kind the Rust engine builds evaluates in the
@@ -3710,12 +3727,10 @@ negation or an aggregate withdraws is found through the firings; and a program
 whose preparation moves more than the rules it adds (a declaration, a lattice,
 a closure answered from its tree, the rules fired late).
 
-Proof: `rust/rofl/tests/addition.rs` (random programs split into rules and
+Proof: random programs split into rules and
 facts added later, each step byte for byte against a fresh evaluation, `why
 all`, `whynot`, `excise` and a snapshot included; lattice, tree, demand, asks,
-sealed and negation sweeps), `scripts/addcheck.ts` (every world `npm test`
-loads file by file, split in two and the second half added, held to
-`rofl load`'s fresh state), planted breaks `add_*` in `scripts/agg_breaks.ts`.
+sealed and negation sweeps), planted breaks `add_*` in `scripts/agg_breaks.ts`.
 
 **Aggregates, the two ways.** Retraction uses a cell's algebra: an
 invertible cell (count, sum, a counting tag) subtracts the members whose
@@ -4023,14 +4038,14 @@ The prose that says there is no aggregation is `contradiction_site(Item, Path,
 What)` in `facts/agg.rofl`, and an item that owns any is done only with a proof
 world. `w_agg_reconcile_docs` owns `LIMITS.md` (`l_no_aggregation`),
 `START.md` section 8, `docs/roadmap.md` 1.1, `facts/spec.rofl`
-(`s8_out_of_scope`), `facts/deviations.rofl` (rendered into `README.md`) and
+(`s8_out_of_scope`), `facts/deviations.rofl` (rendered into `docs/language.md`) and
 `rules/worklist.rofl`. `w_agg_retire_workarounds` owns the prose beside each
 workaround in `examples/`, which goes when the workaround goes.
 
 The retire column owns the workarounds themselves (`workaround_site`): the
 counting-semiring linter in `scripts/lint.ts`, the fold in `examples/wtf`,
 the sums in `examples/slop`, `examples/spat`, `examples/aka` and
-`examples/blam`, `seq_later` in `models/lang/js/rules/js-dataflow.rofl`, the quorum counts in
+`examples/blam`, `seq_later` in `domains/cs/software/code/js/rules/js-dataflow.rofl`, the quorum counts in
 `examples/moot` and `examples/goof`, the host argmin in `examples/rip`, the
 interval merge in `examples/spat` and the set search in `examples/moot`, the
 host semiring folds (`runtime/semirings.ts`, `examples/huh`, `examples/spat`),

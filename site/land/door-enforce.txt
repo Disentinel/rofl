@@ -1,0 +1,7 @@
+$ git commit -m "reports: fix totals in place"
+pre-commit · rofl-nb model.rofl.md
+  never A oversteps on T  ->  FAILS · 2
+    - `nightly_fixup` oversteps on `payments`
+    - `reports` oversteps on `payments`
+model.rofl.md: 1 invariant fails (exit 1)
+! commit refused

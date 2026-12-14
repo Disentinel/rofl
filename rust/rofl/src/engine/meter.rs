@@ -50,11 +50,6 @@ pub fn in_step(step: &'static str) {
     STEP.with(|s| s.set(step));
 }
 
-pub fn seed(cause: &'static str, rel: &str) {
-    let step = STEP.with(|s| s.get());
-    with(|m| *m.seed.entry((step, cause, rel.to_string())).or_default() += 1);
-}
-
 static METER: Mutex<Option<Meter>> = Mutex::new(None);
 
 pub fn on() -> bool {
@@ -69,35 +64,15 @@ fn with(f: impl FnOnce(&mut Meter)) {
     f(METER.lock().unwrap().get_or_insert_with(Meter::default));
 }
 
-pub fn rel(name: &str, c: Count) {
-    with(|m| m.rel.entry(name.to_string()).or_default()[c as usize] += 1);
-}
-
-/// A fact taken out, by its key: `once(Rel, N)` counts each fact one time, in however many volumes and rounds it went.
-pub fn went(name: &str, key: u64) {
-    with(|m| {
-        m.once.entry(name.to_string()).or_default().insert(key);
-    });
-}
-
 /// A pass over a volume whole, by the records it walks: `walked(What, N)`, what a delta costs by the world and not by the edit.
 pub fn walk(what: &'static str, records: usize) {
     with(|m| *m.walk.entry(what).or_default() += records as u64);
-}
-
-/// Something that happened `n` times more: `counted(What, N)`.
-pub fn count(what: &'static str, n: usize) {
-    with(|m| *m.count.entry(what).or_default() += n as u64);
 }
 
 /// The time a part of the delta took since `t`: `spent(What, Ms)`, the one fact that differs from run to run.
 pub fn spent(what: &'static str, t: std::time::Instant) -> std::time::Instant {
     with(|m| *m.spent.entry(what).or_default() += t.elapsed().as_micros());
     std::time::Instant::now()
-}
-
-pub fn rule(how: &'static str, id: &str, head: &str) {
-    with(|m| *m.rule.entry((how, id.to_string(), head.to_string())).or_default() += 1);
 }
 
 pub fn step(step: &'static str, facts: usize) {

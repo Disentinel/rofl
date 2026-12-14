@@ -1,0 +1,7 @@
+-- examples/parity/polyglot/net.rofl — the network the polyglot scene runs on: one machine, the Rust api and the JS
+-- client on it, the client asking the api over loopback (as `cargo run` and `node js/client.mjs` did).
+runs(box, api).
+runs(box, web).
+iface(box, "10.0.0.2").
+code_of(api, "examples/parity/polyglot/rs").
+code_of(web, "js").

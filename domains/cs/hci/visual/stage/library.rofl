@@ -1,0 +1,6 @@
+-- THE STAGE VIEW: the words a notebook says `draw stage` in
+library(stage, "1.0.0").
+needs_engine(stage, "1.8.1").
+needs(stage, tour, "^1.0").
+needs(stage, motion, "^1.0").
+files(stage, "stage.files").

@@ -59,12 +59,12 @@ ROFL_NB_UNTRACKED_COMMAND=<sh>  prints the files your version control tracks, fo
 
 ## Рисование
 
-Когда просят картинку, прочтите `rofl:visual/viewpoints.rofl.md`: шестьдесят
+Когда просят картинку, прочтите `@viewpoints`: шестьдесят
 точек зрения, у каждой — вопрос, на который она отвечает, что значат её
 прямоугольники, линии и рамки, и её раскладка. Выберите одну по вопросу
 (`? V answers Q`, `? V is recognised by the words W`), затем напишите
 правила, которые отображают собственные предложения блокнота на
-`rofl:visual/graph.rofl.md`, и закончите ячейку строкой `draw graph`. Слова,
+`@graph`, и закончите ячейку строкой `draw graph`. Слова,
 раскладки и шаги описаны в [docs/schemas.md](../../docs/schemas.md); каждый
 вид картинки — в [DRAWING.md](DRAWING.md).
 

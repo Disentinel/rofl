@@ -1,0 +1,37 @@
+-- examples/parity/polyglot/check.rofl — A JS CLIENT OF A RUST SERVER, in one world (w_polyglot_service_graph): the
+-- client's requests (js-fetch) meet the server's routes (domains/cs/software/web/rust/rules/axum-reqwest.rofl) through the network
+-- (@net, net.rofl) and @web puts the edge in `calls`, from a JS function to a Rust one.
+-- Truth: `cargo run` in rs/ and `node js/client.mjs` beside it, 2026-12-01: every function of the client got 200
+-- from the handler named, but removeUser (405: no DELETE on /api/users/:id) and lost (404).
+pg_edge(A, B) :- http_reach(C, H, _), nearest_fn[code](F, C), fn_name[code](F, A), fn_name[code](H, B).
+pg_unserved(A) :- request_unserved(C, _), nearest_fn[code](F, C), fn_name[code](F, A).
+pg_unknown(A) :- request_unknown[flow](C), nearest_fn[code](F, C), fn_name[code](F, A).
+pg_lost(A) :- request_lost(C, _), nearest_fn[code](F, C), fn_name[code](F, A).
+pg_no_origin(A) :- request_no_origin(C), nearest_fn[code](F, C), fn_name[code](F, A).
+pg_unreached(B) :- route_unreached(H), fn_name[code](H, B).
+
+pg_want_edge("ping", "health").
+pg_want_edge("listUsers", "list_users").
+pg_want_edge("addUser", "add_user").
+pg_want_edge("getUser", "get_user").
+pg_want_edge("upload", "upload").
+pg_want_unserved("removeUser").
+pg_want_unserved("lost").
+pg_want_unreached("admin").
+
+pg_missing_edge(A, B) :- pg_want_edge(A, B), not pg_edge(A, B).
+pg_extra_edge(A, B)   :- pg_edge(A, B), not pg_want_edge(A, B).
+pg_missing_unserved(A) :- pg_want_unserved(A), not pg_unserved(A).
+pg_extra_unserved(A)   :- pg_unserved(A), not pg_want_unserved(A).
+pg_missing_unreached(B) :- pg_want_unreached(B), not pg_unreached(B).
+pg_extra_unreached(B)   :- pg_unreached(B), not pg_want_unreached(B).
+pg_extra_unknown(A) :- pg_unknown(A).
+pg_extra_lost(A) :- pg_lost(A).
+pg_extra_no_origin(A) :- pg_no_origin(A).
+-- the edge is in `calls` itself, so the call graph's own reader names it
+pg_not_in_calls(A, B) :- pg_want_edge(A, B), not calls_named[code](A, B).
+alarm(pg_missing_edge). alarm(pg_extra_edge).
+alarm(pg_missing_unserved). alarm(pg_extra_unserved).
+alarm(pg_missing_unreached). alarm(pg_extra_unreached).
+alarm(pg_extra_unknown). alarm(pg_extra_lost). alarm(pg_extra_no_origin).
+alarm(pg_not_in_calls).

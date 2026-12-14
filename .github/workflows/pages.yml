@@ -1,7 +1,8 @@
 name: Pages
 
-# The notebook page, the playground and the guide as one static site: built on every push and pull request, so a break shows
-# before a merge; published from main to GitHub Pages (Settings, Pages, Source: GitHub Actions).
+# The site of disentinel.github.io/rofl (scripts/site.ts, its catalog the notebook site/site.rofl.md): built on every pull request, so a
+# break shows before a merge; published from main to GitHub Pages (Settings, Pages, Source: GitHub Actions). The merge train lands by
+# the workflow's token, whose push starts no workflow, so the train asks for this one by workflow_dispatch.
 on:
   # ONE RUN PER COMMIT. A branch with a pull request was run twice, once for the push and once for the pull request,
   # in two concurrency groups (refs/heads/B and refs/pull/N/merge), so neither cancelled the other. A branch is run
@@ -27,10 +28,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: wasm32-unknown-unknown }
       - run: npm ci
-      - run: |
-          node --experimental-strip-types scripts/workbench.ts --out _site --standalone
-          node --experimental-strip-types scripts/playground.ts --out _site/playground --standalone
-          node --experimental-strip-types scripts/guide_site.ts --out _site/guide
+      - run: node --experimental-strip-types scripts/site.ts --out _site
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with: { path: _site }

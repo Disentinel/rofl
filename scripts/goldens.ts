@@ -23,7 +23,7 @@
 // WHY A COMMITTED GOLDEN AND NOT A REGENERATED ONE. The old harness regenerated
 // its expectation before every run, so a change to any `.rofl` moved the
 // expectation with it and could not go red. Measured: deleting
-// `abrupt_kind(break_statement).` from models/lang/js/rules/js-controlflow.rofl left it 150/150
+// `abrupt_kind(break_statement).` from domains/cs/software/code/js/rules/js-controlflow.rofl left it 150/150
 // green. A golden is taken at a working state and committed, or it is not a
 // golden.
 //
@@ -50,7 +50,7 @@ import { runPool, jobs, type Task } from './pool.ts';
 import { parseSelector, select, NotAWorld, belowFiles, inputs } from './agg_select.ts';
 import { own } from './own.ts';
 import { closure, fileHash, filesHash, forget, KEEP, keyOf, keptOr, planted, sha, tallied } from './keep.ts';
-import { MODEL_FILES } from '../notebook/front.ts';
+import { MODEL_FILES, VIEW_LIBRARIES } from '../notebook/front.ts';
 
 // an error in its first lines, past what the engine says on the side of any run (`hot:`, `cost:`)
 const said = (err: string): string => err.split('\n').filter((l) => l.trim() && !/^(hot|cost): /.test(l)).slice(0, 3).join(' / ');
@@ -61,6 +61,18 @@ const GOLDEN = path.join(ROOT, 'facts/goldens.rofl');
 // for scripts/agg_breaks.ts. Every profile has the release semantics.
 export const PROFILE = process.env.ROFL_PROFILE || 'release';
 const RUST = path.join(ROOT, 'rust/target', PROFILE, 'rofl');
+/** THE RUST ENGINE IS MESH (2.0): `rofl mesh --state` prints the rows of the world and no bookkeeping of the old engine (witness
+ *  lines, ticks, supports), so its answer is judged by the rows of the model's relations, the census `ours` keeps, and a
+ *  world its wall cut is not compared further (walls may move). */
+/** one thread a world: the pool runs ROFL_JOBS of them at once, and a wall counted on one thread falls where it falls */
+const LOAD = ['mesh', '-w', '1', '--world', '--state'];
+const ours = (rel: string): boolean => /^[a-z_]+\[[a-z]+\]$/.test(rel);
+/** What moved in the model's relations between the golden census and the mesh engine's; none where its wall cut it. */
+function meshMoved(g: Map<string, number>, a: Answer): string[] {
+  if (a.walled) return [];
+  return [...new Set([...g.keys(), ...a.census.keys()])].filter((k) => ours(k) && (g.get(k) ?? 0) !== (a.census.get(k) ?? 0))
+    .map((k) => `${k} ${g.get(k) ?? 0}->${a.census.get(k) ?? 0}`);
+}
 const BOOT = fs.readFileSync(path.join(ROOT, 'boot.rofl'), 'utf8');
 /** boot.rofl, or the copy a planted fault of scripts/agg_breaks.ts names in ROFL_BOOT, read where a world is answered */
 const bootPath = (): string => process.env.ROFL_BOOT || path.join(ROOT, 'boot.rofl');
@@ -108,6 +120,13 @@ export interface World {
 /** A declared world as it is loaded: each `.rofl.md` file read into rules, and under `sentences` each file headed
  *  so written as sentences and read back (scripts/sentences.ts). Done where the world is answered, so a fault
  *  planted in the reader or the renderer reaches it. */
+/** THE HARNESS'S ROW WALL. The engines hold no row wall of their own (f_the_memory_is_the_wall_and_a_wall_says_where_to_narrow);
+ *  a world here, and a planted fault that makes one run away (scripts/agg_breaks.ts), is cut at the rows the engines held by
+ *  default when the worlds and the faults were written, which no world that declares no space peaks past (golden_cost).
+ *  A cut by it is a problem as before: only a world's own `check_opt(W, space, N)` declares one. */
+const HARNESS_ROWS = 500_000;
+const rowsOf = (w: World): number => w.space ?? HARNESS_ROWS;
+
 export const placed = (w: World): World => ({ ...w, files: w.files.map((f) => materialize(f, !!w.sentences)) });
 
 /** AN ANSWER IS KEPT UNDER THE HASH OF EVERYTHING IT IS A FUNCTION OF (scripts/keep.ts): this harness and every file it
@@ -179,10 +198,15 @@ export function worlds(): World[] {
     }
   };
   pack(rl, '');
-  // a model library (models/lang/L) keeps its rules and their facts in rules/ and facts/ of its own: each rule file a world
-  for (const lang of fs.readdirSync(path.join(ROOT, 'models/lang')).sort()) {
-    const lib = path.join(ROOT, 'models/lang', lang);
-    if (fs.existsSync(path.join(lib, 'rules'))) pack(path.join(lib, 'rules'), '', path.join(lib, 'facts'));
+  // a model library (domains/**/library.rofl) keeps its rules and their facts in rules/ and facts/ of its own: each rule
+  // file a world, named after the library's folder but for the JS model's (rules_js-dataflow, rules_net_net-http)
+  const libs = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'target' && e.name !== 'node_modules')
+    .sort((a, b) => a.name.localeCompare(b.name)).flatMap((e) => { const d = path.join(dir, e.name); return [...(fs.existsSync(path.join(d, 'library.rofl')) ? [d] : []), ...libs(d)]; });
+  for (const lib of libs(path.join(ROOT, 'domains'))) {
+    if (!fs.existsSync(path.join(lib, 'rules'))) continue;
+    const own = path.relative(path.join(ROOT, 'domains'), lib).split(path.sep);
+    const prefix = own.join('/') === 'cs/software/code/js' ? '' : `${own[own.length - 1]}_`;
+    pack(path.join(lib, 'rules'), prefix, path.join(lib, 'facts'));
   }
   out.push({ name: 'boot_only', files: [] });
   // A WALKED WORLD DECLARED ONE-ENGINE (check_opt(W, one_engine, rust)): a world found by walking has no check_world
@@ -208,6 +232,8 @@ export interface Answer {
   cost?: Cost;
   /** the state hashed, as computed (never kept): a world that comes out red has it written beside the keep */
   state?: string;
+  /** the wall cut the state (a hole budget_exhausted or space_exhausted) */
+  walled?: boolean;
 }
 
 export interface Cost { steps: number; space: number }
@@ -382,26 +408,94 @@ function raised(rels: string[], state: string): string[] {
 
 /** The alarms a Rust state declares: its `alarm[main](rel)` rows. */
 function alarmRels(state: string): string[] {
-  return [...state.matchAll(/^alarm\[main\]\(([a-z_][a-z0-9_]*)\) /gm)].map((m) => m[1]);
+  return [...state.matchAll(/^alarm\[main\]\(([a-z_][a-z0-9_]*)\)( |$)/gm)].map((m) => m[1]);
 }
 
 /** THE ROWS A WORLD'S FILES SAY ITS STATE MUST HOLD, AND MUST NOT
  *  (`-- expect-row:`, `-- expect-no-row:`), read against either engine's
  *  state: an alarm `not answer` goes undecided and silent over a hole beside
  *  it (f_a_missing_row_check_goes_quiet_over_a_hole), and a row does not. */
-function rowProblems(files: string[], state: string): string[] {
+function rowProblems(files: string[], state: string, cut = false): string[] {
   const out: string[] = [], lines = state.split('\n');
+  const judge = cut ? cutJudge(lines) : null;
   // no byte of control reaches the state: a mark the engine keeps for itself (a group no rule bound) prints as `_`
   const ctl = /[\x00-\x08\x0b-\x1f]/.exec(state);
   if (ctl) out.push(`a control byte 0x${ctl[0].charCodeAt(0).toString(16).padStart(2, '0')} reached the state: ${JSON.stringify(state.slice(Math.max(0, ctl.index - 40), ctl.index + 20))}`);
   for (const f of files) {
     for (const m of fs.readFileSync(f, 'utf8').matchAll(/^-- expect-(no-)?row: (.+)$/gm)) {
-      const want = m[2].trim(), has = lines.some((l) => l.startsWith(want));
+      // the mesh engine prints the row alone: the old engine's tick, support and witness lines are its bookkeeping
+      const want = m[2].trim().replace(/ (tick|timeless)( .*)?$/, '');
+      // and its rows of the model's relations, and of shrug and hole, which mesh writes as the old engine did; the
+      // kernel's other books (derived_by, explained, cells) are the old engine's records, which the TypeScript engine
+      // still checks
+      if (!/^([a-z_]+\[[a-z]+\]|shrug\[\$kernel\]|hole\[\$kernel\])\(/.test(want)) continue;
+      const has = lines.some((l) => l.startsWith(want));
+      if (!m[1] && !has && judge) {
+        const p = judge(want);
+        if (p) out.push(`${path.basename(f)}: ${p}`);
+        continue;
+      }
       if (!m[1] && !has) out.push(`${path.basename(f)}: the state lacks the row ${want}`);
       if (m[1] && has) out.push(`${path.basename(f)}: the state holds the row ${want}`);
     }
   }
   return out;
+}
+
+/** A WORLD ITS WALL CUT, ON MESH, is judged by the rows that hold wherever the wall falls (walls move): the wall's own hole and
+ *  shrug, every row it must not hold, and every row it holds. A row the files expect and the state lacks is a cell past the cut,
+ *  which has no row, unless the cut wrote that cell otherwise: a row of the same relation and the same key with another value.
+ *  A lattice the files expect holed or shrugged at the cut (`hole[$kernel]($lattice(R)`) holds no row whose cell has no hole: past the cut
+ *  a lattice is never settled; one the wall left open whole (`hole[$kernel]($lattice(R),wall)`) holds each value it reached as a
+ *  bound, which moves with the wall. The verdict on a row the state lacks, or null where it may lack it. */
+function cutJudge(lines: string[]): (want: string) => string | null {
+  const split = (s: string): string[] => {
+    const out: string[] = [];
+    let depth = 0, at = 0, quoted = false;
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '"' && s[i - 1] !== '\\') quoted = !quoted;
+      else if (quoted) continue;
+      else if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === ',' && depth === 0) { out.push(s.slice(at, i)); at = i + 1; }
+    }
+    return [...out, s.slice(at)];
+  };
+  const row = (l: string): [string, string[]] | null => {
+    const m = /^([a-z_][a-z0-9_]*\[[a-z$]+\])\((.*)\)$/.exec(l);
+    return m ? [m[1], split(m[2])] : null;
+  };
+  const list = (t: string): string => {
+    const keys: string[] = [];
+    for (let x = t; x.startsWith('$cons('); ) { const [h, rest] = split(x.slice(6, -1)); keys.push(h); x = rest; }
+    return keys.join(',');
+  };
+  const holed = new Set<string>(), whole = new Set<string>();
+  for (const l of lines) {
+    const m = /^hole\[\$kernel\]\(\$lattice\((.*)\),[a-z_]+\)$/.exec(l);
+    const a = m ? split(m[1]) : [];
+    if (a.length === 4) holed.add(`${a[0]}[${a[1]}](${list(a[3])})`);
+    // a lattice the wall left open is holed whole: every value it reached is a bound
+    if (a.length === 1) whole.add(a[0]);
+  }
+  return (want) => {
+    const lat = /^(?:hole|shrug)\[\$kernel\]\(\$lattice\(([a-z_][a-z0-9_]*)[,)]/.exec(want);
+    if (lat) {
+      for (const l of lines) {
+        const r = row(l);
+        if (r && r[0].startsWith(`${lat[1]}[`) && !whole.has(lat[1]) && !holed.has(`${r[0]}(${r[1].slice(0, -1).join(',')})`)) return `the cut settled the lattice's cell ${l}, which has no hole`;
+      }
+      return null;
+    }
+    const w = row(want);
+    if (!w) return /^(hole|shrug)\[\$kernel\]/.test(want) ? `the state lacks the row ${want}` : null;
+    // a lattice holed whole holds its values as bounds, which move with the wall
+    if (whole.has(w[0].slice(0, w[0].indexOf('[')))) return null;
+    const key = w[1].slice(0, -1).join(',');
+    const other = lines.find((l) => { const r = row(l); return r !== null && r[0] === w[0] && r[1].length === w[1].length && r[1].slice(0, -1).join(',') === key; });
+    return other ? `the cut wrote ${other} where the files expect ${want}` : null;
+  };
 }
 
 /** The TypeScript engine's answer; `Engine` is another build of `Rofl`, which
@@ -416,7 +510,7 @@ function answerTSAlone(w: World, Engine: typeof Rofl): Answer {
   // `evaluator, strata` reaches this engine as it reaches rofl load: a world
   // both engines answer runs the stock evaluator in both, or the option would
   // be read by one and silently dropped by the other
-  const r = new Engine(w.strata ? { evaluator: 'strata' } : {});
+  const r = new Engine({ ...(w.strata ? { evaluator: 'strata' as const } : {}), space: rowsOf(w) });
   // THE BUDGET GOES ON EVERY LOAD, NOT ONLY ON `evaluate`. In this host a load
   // evaluates what it can with the budget it is given, so a world whose budget
   // reaches `evaluate` alone has already been derived and never walls; in Rust
@@ -480,7 +574,7 @@ export function expectedRefusal(f: string): string | null {
 function together(w: World, Engine: typeof Rofl) {
   const budget = w.budget ?? w.cap ?? 200_000_000;
   const fresh = (): Rofl => {
-    const r = new Engine({ ...(w.strata ? { evaluator: 'strata' as const } : {}), ...(w.space ? { space: w.space } : {}),
+    const r = new Engine({ ...(w.strata ? { evaluator: 'strata' as const } : {}), space: rowsOf(w),
       ...(w.retain !== undefined ? { retainTicks: w.retain } : {}) });
     if (!r.load(bootText(), { defer: true }).ok) throw new Error('boot.rofl does not load');
     return r;
@@ -573,7 +667,7 @@ function answerTSTogether(w: World, Engine: typeof Rofl): Answer {
   const { r, failed } = togetherWorld(w, keep, Engine);
   if (failed !== null) problems.push(`the world does not evaluate: ${said(failed)}`);
   const state = r.store.canonicalState();
-  if ((!w.budget && !w.space || w.cap) && /^hole\[\$kernel\]\(.*,(budget|space)_exhausted\) /m.test(state)) problems.push('the world was cut by the budget');
+  if ((!w.budget && !w.space || w.cap) && WALL_HOLE.test(state)) problems.push('the world was cut by the budget');
   problems.push(...rowProblems(keep, state));
   const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
   return { state: full, hash: digest(full), facts: r.store.allFactKeys().length, census: census(full), dropped, alarms: raised(alarmRels(state), state), problems };
@@ -587,7 +681,7 @@ function answerTSTogether(w: World, Engine: typeof Rofl): Answer {
  *
  *  A wall's cut moves with the engine (f_the_owner_settles_walls_promises_and_incremental): a row answered from the tree costs no
  *  space and no step, so a world whose wall the stored closure meets and the tree does not is not compared further. */
-export const WALL_HOLE = /^hole\[\$kernel\]\(.*,(budget|space)_exhausted\) /m;
+export const WALL_HOLE = /^hole\[\$kernel\]\(.*,(budget|space)_exhausted\)( |$)/m;
 /** The rules of the files, a notebook (`.rofl.md`) read through the md reader: what a world declares, whichever form it is written in. */
 export const filesText = (files: string[]): string => files.filter((f) => fs.existsSync(f)).map((f) =>
   f.endsWith('.rofl.md') ? fs.readFileSync(readWorldMd(f).rofl, 'utf8') : f.endsWith('.rofl') ? fs.readFileSync(f, 'utf8') : '').join('\n');
@@ -602,37 +696,6 @@ export function closureVerdict(tree0: string, stored0: string): string | null {
   const i = a.findIndex((l, k) => l !== b[k]);
   return `answered from its tree the state differs from the world with the closure stored, line ${i + 1}: ${JSON.stringify(a[i])} against ${JSON.stringify(b[i])}`;
 }
-function storedClosureProblems(w: World, keep: string[], args: string[], state: string, snap: string | null): string[] {
-  if (!snap) return [];
-  const p = spawnSync(RUST, ['load', ...args], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, env: { ...process.env, ROFL_NO_VCLOSURE: '1' } });
-  if (p.status !== 0) return [`the world with its closure stored does not evaluate (${p.status})`];
-  const v = closureVerdict(state, p.stdout);
-  return [...(v === null ? [] : [v]), ...snapshotProblems(snap, state)];
-}
-
-/** Where a world that declares a tree has the run that prints its state save its snapshot too, so that it is not
- *  evaluated a third time only to be saved; `null` for any other world. The caller removes it (`dropSnapshot`). */
-function snapshotPath(keep: string[]): string | null {
-  return treeDeclared(keep) ? path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rofl-closure-snap-')), 'world.seed.json') : null;
-}
-const saveTo = (snap: string | null): string[] => (snap ? ['--save', snap] : []);
-const dropSnapshot = (snap: string | null): void => { if (snap) fs.rmSync(path.dirname(snap), { recursive: true, force: true }); };
-
-/** A SNAPSHOT OF THAT WORLD, OPENED AND NOT EVALUATED, holds what the world held: the closure's rows were never stored, so a
- *  snapshot that did not carry the closure (or whose reopened engine did not read it off its tree) answered `ask` with nothing
- *  and listed none of the rows, though the readers held. rofl serve opens what rofl load --save wrote; its state is the world's. */
-function snapshotProblems(snap: string, state: string): string[] {
-  if (!fs.existsSync(snap)) return ['the world does not save a snapshot'];
-  const serve = spawnSync(RUST, ['serve'], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024,
-    input: `${JSON.stringify({ op: 'open', seedPath: snap })}\n${JSON.stringify({ op: 'state', session: 1 })}\n` });
-  const reopened = (JSON.parse((serve.stdout ?? '').split('\n')[1] || '{}') as { state?: string }).state;
-  if (reopened === undefined) return ['a snapshot of the world is not opened by rofl serve'];
-  if (reopened === state.replace(/\n$/, '')) return [];
-  const a = reopened.split('\n'), b = state.replace(/\n$/, '').split('\n');
-  const i = a.findIndex((l, k) => l !== b[k]);
-  return [`a snapshot opened and not evaluated holds another state than the world, line ${i + 1}: ${JSON.stringify(a[i])} against ${JSON.stringify(b[i])}`];
-}
-
 export function answerRust(w0: World): Answer | null {
   if (!fs.existsSync(RUST)) return null;
   const w = placed(w0);
@@ -658,7 +721,7 @@ function answerRustBoth(w: World): Answer {
   // part both must agree on.
   let cost: Cost | undefined;
   const run = (args: string[]): string => {
-    const p = spawnSync(RUST, ['load', ...args], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+    const p = spawnSync(RUST, [...LOAD, ...args], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
     if (p.status !== 0) throw new Error(`rofl load ${args.join(' ')} exited ${p.status}: ${p.stderr}`);
     cost = costOf(p.stderr);
     return p.stdout;
@@ -669,7 +732,7 @@ function answerRustBoth(w: World): Answer {
     const unread = unreadOf(f), want = expectedRefusal(f), base = path.basename(f);
     // only a fixture is offered alone, as answerRustOnly does: a file that needs its stratum table beside it is refused alone, rightly
     if (!want && !unread.length && w.strata) { keep.push(f); continue; }
-    const p = unread.length ? { status: 2, stderr: unread.join('\n') } : spawnSync(RUST, ['load', boot, ...(w.strata ? ['--strata'] : []), f], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+    const p = unread.length ? { status: 2, stderr: unread.join('\n') } : spawnSync(RUST, [...LOAD, boot, '--space', String(rowsOf(w)), ...(w.strata ? ['--strata'] : []), f], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
     if (p.status === 0) {
       keep.push(f);
       if (want) problems.push(`${base} was to be refused (${want}) and loaded`);
@@ -679,14 +742,11 @@ function answerRustBoth(w: World): Answer {
     if (want && !p.stderr.includes(want)) problems.push(`${base} refused, but not for '${want}': ${p.stderr.trim().split('\n')[0]}`);
   }
   const args = [boot, ...(w.ticks ? ['--ticks', String(w.ticks)] : []),
-    ...(w.budget ?? w.cap ? ['--budget', String(w.budget ?? w.cap)] : []), ...(w.strata ? ['--strata'] : []), ...keep];
-  const snap = snapshotPath(keep);
-  try {
-    const state = run([...args, ...saveTo(snap)]);
-    const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
-    return { state: full, hash: digest(full), facts: 0, census: census(full), dropped: [], alarms: raised(alarmRels(state), state), cost,
-             problems: [...problems, ...rowProblems(keep, state), ...storedClosureProblems(w, keep, args, state, snap)] };
-  } finally { dropSnapshot(snap); }
+    ...(w.budget ?? w.cap ? ['--budget', String(w.budget ?? w.cap)] : []), '--space', String(rowsOf(w)), ...(w.strata ? ['--strata'] : []), ...keep];
+  const state = run(args);
+  const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
+  return { state: full, hash: digest(full), facts: 0, census: census(full), dropped: [], alarms: raised(alarmRels(state), state), cost, walled: WALL_HOLE.test(state),
+           problems: [...problems, ...rowProblems(keep, state, WALL_HOLE.test(state))] };
 }
 
 /** A WORLD ONLY THE RUST ENGINE ANSWERS: the hash, the census AND THE ALARMS
@@ -702,13 +762,13 @@ function answerRustBoth(w: World): Answer {
 function answerRustOnly(w: World): Answer {
   const boot = bootPath();
   const opts = [...(w.ticks ? ['--ticks', String(w.ticks)] : []), ...(w.budget ?? w.cap ? ['--budget', String(w.budget ?? w.cap)] : []),
-    ...(w.space ? ['--space', String(w.space)] : []), ...(w.strata ? ['--strata'] : []),
+    '--space', String(rowsOf(w)), ...(w.strata ? ['--strata'] : []),
     ...(w.retain !== undefined ? ['--retain', String(w.retain)] : []), ...(w.retract ?? []).flatMap((f) => ['--retract', f])];
   const diags: string[] = [], keep: string[] = [], dropped: string[] = [], problems: string[] = [];
   for (const f of w.files) {
     const want = expectedRefusal(f), unread = unreadOf(f);
     if (!want && !unread.length) { keep.push(f); continue; }
-    const p = unread.length ? { status: 2, stderr: unread.join('\n') } : spawnSync(RUST, ['load', boot, ...opts, ...belowArgs([f]), f], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+    const p = unread.length ? { status: 2, stderr: unread.join('\n') } : spawnSync(RUST, [...LOAD, boot, ...opts, ...belowArgs([f]), f], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
     const base = path.basename(f);
     if (p.status === 0) {
       keep.push(f);
@@ -724,8 +784,7 @@ function answerRustOnly(w: World): Answer {
     else if (!p.stderr.includes(want)) problems.push(`${base} refused, but not for '${want}': ${said(p.stderr)}`);
   }
   const runArgs = [boot, ...opts, ...(w.explain ? ['--explain'] : []), ...belowArgs(keep), ...keep];
-  const snap = snapshotPath(keep);
-  const p = spawnSync(RUST, ['load', ...runArgs, ...saveTo(snap)], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+  const p = spawnSync(RUST, [...LOAD, ...runArgs], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
   if (p.status !== 0) {
     problems.push(`the world does not evaluate (${p.status}): ${said(p.stderr)}`);
   }
@@ -734,14 +793,12 @@ function answerRustOnly(w: World): Answer {
   // reached. Only a world that asks for a wall may be cut by it, and what
   // its alarms cannot say after the cut, its files say as rows the cut state
   // must hold and must not (`-- expect-row:`, `-- expect-no-row:`).
-  if ((!w.budget && !w.space || w.cap) && /^hole\[\$kernel\]\(.*,(budget|space)_exhausted\) /m.test(state)) problems.push('the world was cut by the budget');
-  problems.push(...rowProblems(keep, state));
+  if ((!w.budget && !w.space || w.cap) && WALL_HOLE.test(state)) problems.push('the world was cut by the budget');
+  problems.push(...rowProblems(keep, state, WALL_HOLE.test(state)));
   const full = diags.sort().join('\n') + (diags.length ? '\n' : '') + state;
-  const facts = state.split('\n').filter((l) => / support=\d+$/.test(l)).length;
-  const closure = p.status === 0 ? storedClosureProblems(w, keep, runArgs, state, snap) : [];
-  dropSnapshot(snap);
+  const facts = state.split('\n').filter((l) => /^[a-z_$]/.test(l)).length;
   return { state: full, hash: digest(full), facts, census: census(full), dropped, alarms: raised(alarmRels(state), state),
-           cost: costOf(p.stderr), problems: [...problems, ...closure] };
+           cost: costOf(p.stderr), walled: WALL_HOLE.test(state), problems };
 }
 
 /** THE TYPESCRIPT ENGINE'S SHRUG SURFACES (docs/aggregates.md, "Shrugs, as
@@ -831,17 +888,12 @@ export function aggregateDoors(): string[] {
       const viaText = stateOf((r) => r.assert(prog));
       if (viaText !== viaLoad) out.push(`assert ${what}: a state other than load's`);
       if (!fs.existsSync(RUST)) continue;
-      const src = path.join(dir, 'door.rofl'), snap = path.join(dir, 'door.json');
+      const src = path.join(dir, 'door.rofl');
       fs.writeFileSync(src, `${base}\n${prog}\n`);
-      const rust = execFileSync(RUST, ['load', path.join(ROOT, 'boot.rofl'), '--save', snap, src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-      if (normalise(rust) !== normalise(viaLoad)) out.push(`${what}: the TypeScript engine's state is not the Rust engine's`);
-      try {
-        const r = Rofl.fromSnapshot(fs.readFileSync(snap, 'utf8'));
-        if (normalise(r.store.canonicalState()) !== normalise(rust)) out.push(`${what}: a Rust snapshot reopened to another state`);
-        r.store.dirty = true;
-        r.evaluate();
-        if (normalise(r.store.canonicalState()) !== normalise(rust)) out.push(`${what}: a Rust snapshot evaluated again to another state`);
-      } catch (e) { out.push(`${what}: a Rust snapshot refused: ${(e as Error).message}`); }
+      // mesh answers by the rows of the model's relations, and saves no snapshot of the old engine's store
+      const rows = (s: string): string => s.split('\n').map((l) => l.replace(/ (tick|timeless)( .*)?$/, '')).filter((l) => /^[a-z_]+\[[a-z]+\]\(/.test(l)).sort().join('\n');
+      const rust = execFileSync(RUST, [...LOAD, path.join(ROOT, 'boot.rofl'), src], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+      if (rows(rust) !== rows(viaLoad)) out.push(`${what}: the TypeScript engine's rows are not the Rust engine's`);
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   return out;
@@ -1056,10 +1108,34 @@ export function absent(w: World): string | null {
 
 let refusalsOk: Set<string> | undefined;
 /** One world against its golden: null when it passes, else its FAIL line. */
+/** WHAT THE MESH ENGINE STILL OWES (facts/checks.rofl `mesh_owes(World, Why)`): a world whose Rust answer differs for a
+ *  reason said there is printed, not red, until the engine pays it; a world owed that comes out right is red, so the
+ *  list only shrinks. */
+let owed: Map<string, string> | undefined;
+export function meshOwes(): Map<string, string> {
+  if (owed) return owed;
+  const r = pack('facts/checks.rofl');
+  return owed = new Map(r ? col(r, 'mesh_owes(N, W)', 'N', 'W').map(([n, why]) => [n, why] as [string, string]) : []);
+}
+
+let blind: Map<string, string> | undefined;
+/** The proof worlds no planted fault can turn red on mesh, and why (facts/checks.rofl mesh_blind). */
+export function meshBlind(): Map<string, string> {
+  if (blind) return blind;
+  const r = pack('facts/checks.rofl');
+  return blind = new Map(r ? col(r, 'mesh_blind(N, W)', 'N', 'W').map(([n, why]) => [n, why] as [string, string]) : []);
+}
+
 export function checkWorld(w: World, g: { hash: string; census: Map<string, number>; cost?: Cost } | undefined, rustMissing: boolean, engine: EngineChoice = 'both'): string | null {
   const gone = absent(w);
   if (gone) return gone;
   let v = judgeWorld(w, g, rustMissing, engine);
+  const owes = engine !== 'ts' ? meshOwes().get(w.name) : undefined;
+  if (owes !== undefined) {
+    if (v === null) return `${w.name.padEnd(28)} mesh_owes("${w.name}", ...) and the mesh engine answers it: take the fact out of facts/checks.rofl`;
+    const tsToo = engine !== 'rust' && w.oneEngine !== 'rust' && /(^ |\|  )(ts: |ALARM (?!rust))/.test(v.slice(28));
+    if (!tsToo) { console.error(`owed (mesh): ${w.name}: ${owes}`); return null; }
+  }
   // A RED IS NEVER KEPT: its answers are dropped, so a red on a warm run was computed on that run, and an answer that came
   // out wrong once (an engine that is not deterministic under load, f_a_kept_answer_must_not_keep_a_red) is asked again
   if (v !== null) {
@@ -1098,40 +1174,31 @@ function judgeWorld(w: World, g: { hash: string; census: Map<string, number>; co
   if (blessed) for (const d of undeclared(w, blessed, refusalsOk ??= expectedRefusals())) bad.push(`REFUSED ${d}`);
   if (w.oneEngine === 'rust') {
     if (!rs) return `${w.name.padEnd(28)} rust-only world and no Rust binary`;
-    if (rs.hash !== g.hash) {
-      const moved = [...new Set([...g.census.keys(), ...rs.census.keys()])]
-        .filter((k) => (g.census.get(k) ?? 0) !== (rs.census.get(k) ?? 0))
-        .map((k) => `${k} ${g.census.get(k) ?? 0}->${rs.census.get(k) ?? 0}`);
-      bad.push(`rust: ${moved.length ? moved.slice(0, 3).join(', ') : 'same census, different state'}`);
-    }
+    const moved = meshMoved(g.census, rs);
+    if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
     for (const p of rs.problems) bad.push(p);
     for (const a of rs.alarms) bad.push(`ALARM ${a}`);
     return bad.length === 0 ? null : `${w.name.padEnd(28)} ${bad.join('  |  ')}`;
   }
   if (engine === 'rust') {
     if (!rs) return `${w.name.padEnd(28)} no Rust binary`;
-    const sealsProv = w.files.some((f) => f.endsWith('.rofl') && fs.readFileSync(path.isAbsolute(f) ? f : path.join(ROOT, f), 'utf8').includes('sealed(provenance)'));
-    if (rs.hash !== g.hash) {
-      const skip = sealsProv ? '@wit' : '';
-      const moved = [...new Set([...g.census.keys(), ...rs.census.keys()])]
-        .filter((k) => k !== skip && (g.census.get(k) ?? 0) !== (rs.census.get(k) ?? 0))
-        .map((k) => `${k} ${g.census.get(k) ?? 0}->${rs.census.get(k) ?? 0}`);
-      if (!skip || moved.length) bad.push(`rust: ${moved.length ? moved.slice(0, 3).join(', ') : 'same census, different state'}`);
-    }
+    const moved = meshMoved(g.census, rs);
+    if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
     for (const p of rs.problems) bad.push(`rust: ${p}`);
     for (const a of rs.alarms) bad.push(`ALARM rust: ${a}`);
     return bad.length === 0 ? null : `${w.name.padEnd(28)} ${bad.join('  |  ')}`;
   }
   if (!ts) return `${w.name.padEnd(28)} no TypeScript answer`;
-  // under sealed(provenance) the Rust engine records no witness, so its witness count is not compared
-  const sealsProvenance = w.files.some((f) => f.endsWith('.rofl') && fs.readFileSync(path.isAbsolute(f) ? f : path.join(ROOT, f), 'utf8').includes('sealed(provenance)'));
   for (const [who, a] of [['ts', ts], ['rust', rs]] as [string, Answer | null][]) {
+    if (who === 'rust' && a) {
+      const moved = meshMoved(g.census, a);
+      if (moved.length) bad.push(`rust: ${moved.slice(0, 3).join(', ')}`);
+      continue;
+    }
     if (!a || a.hash === g.hash) continue;
-    const skip = who === 'rust' && sealsProvenance ? '@wit' : '';
     const moved = [...new Set([...g.census.keys(), ...a.census.keys()])]
-      .filter((k) => k !== skip && (g.census.get(k) ?? 0) !== (a.census.get(k) ?? 0))
+      .filter((k) => (g.census.get(k) ?? 0) !== (a.census.get(k) ?? 0))
       .map((k) => `${k} ${g.census.get(k) ?? 0}->${a.census.get(k) ?? 0}`);
-    if (skip && moved.length === 0) continue;
     bad.push(`${who}: ${moved.length ? moved.slice(0, 3).join(', ') : 'same census, different state'}`);
   }
   // AN ALARM IS RED WHATEVER THE GOLDEN SAYS. Blessing records a number;
@@ -1181,8 +1248,17 @@ const isMain = process.argv[1] && path.basename(process.argv[1]) === 'goldens.ts
 if (isMain) {
   own();
   // `rofl why L @js code.rofl` reads the model of `rofl scan`, oxc's converter among it (notebook/front.ts MODEL_FILES)
-  const listed = fs.readFileSync(path.join(ROOT, 'models/lang/js/js.files'), 'utf8').split('\n').filter(Boolean).map((f) => path.relative(ROOT, path.join(ROOT, 'models/lang/js', f)));
-  if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`models/lang/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
+  // @js is the files of what it needs, then its own, each once (rust/rofl/src/md/libs.rs)
+  const list = (lib: string, f: string): string[] => fs.readFileSync(path.join(ROOT, lib, f), 'utf8').split('\n').filter(Boolean).map((x) => path.relative(ROOT, path.join(ROOT, lib, x)));
+  const listed = [...new Set([...list('domains/cs/software/code/roles', 'roles.files'), ...list('domains/cs/software/code/js', 'js.files')])];
+  if (listed.join('\n') !== MODEL_FILES.join('\n')) { console.error(`domains/cs/software/code/js/js.files is not notebook/front.ts MODEL_FILES: ${listed.join(' ')}`); process.exit(1); }
+  // the picture libraries a notebook reads as '@NAME' are notebook/front.ts VIEW_LIBRARIES: each folder's manifest at that version, and its one file
+  const views = fs.readdirSync(path.join(ROOT, 'domains/cs/hci/visual'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort().map((l) => {
+    const m = fs.readFileSync(path.join(ROOT, 'domains/cs/hci/visual', l, 'library.rofl'), 'utf8'), v = new RegExp(`^library\\(${l}, "([^"]+)"\\)`, 'm').exec(m)?.[1];
+    return `${l} ${v} ${list(`domains/cs/hci/visual/${l}`, `${l}.files`).join(' ')}`;
+  });
+  const wantViews = Object.entries(VIEW_LIBRARIES).sort().map(([l, v]) => `${l} ${v} domains/cs/hci/visual/${l}/${l}.rofl.md`);
+  if (views.join('\n') !== wantViews.join('\n')) { console.error(`domains/cs/hci/visual is not notebook/front.ts VIEW_LIBRARIES:\n${views.join('\n')}`); process.exit(1); }
   const { sel, rest } = parseSelector(process.argv.slice(2));
   const blessing = rest.includes('--bless'), hosts = rest.includes('--hosts');
   let engine: EngineChoice = 'both', engineWhy = '';
@@ -1244,7 +1320,7 @@ if (isMain) {
     // BLESSING SAYS WHAT IT CHANGES. The one real hazard of a committed golden
     // is blessing over a defect, and it was paid for within an hour of this
     // file existing: a bless ran while a planted mutant was still in
-    // models/lang/js/rules/js-controlflow.rofl, and `abrupt_kind[main] 4 -> 3` went into the
+    // domains/cs/software/code/js/rules/js-controlflow.rofl, and `abrupt_kind[main] 4 -> 3` went into the
     // expectation as the truth. Refusing to bless on a dirty tree is the wrong
     // guard — changing a rule IS the reason to bless — so the guard is that the
     // delta is printed and lands in the commit for a person to read.

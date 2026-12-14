@@ -3058,8 +3058,16 @@ work_state(w_prototype_of_a_constructed_value, done).
 -- The founding finding is confirmed rather than worked around: `Math.max` and
 -- `Math.random` are the same MethodSignature in every declaration file there
 -- is, and no scan will separate `total` from `ndet`.
-work(w_ambient_es_intrinsic_effects, "nine ECMAScript surfaces reach a call site and no table says what any of their members do; the surface half is generated and the map is not, and the data/method split is the one part of it that is derivable").
-work_state(w_ambient_es_intrinsic_effects, open).
+-- DONE 2026-12-11 IN THE WORDS AGENTS ASK ON REAL CODE, [effect] (net, disk, os, time, random, io): there the map IS
+-- derivable, because an ECMAScript member works on the program's own memory and the few that reach outside are a
+-- closed list. domains/cs/software/code/js/rules/js-es-effects.rofl says `api_none` for every static, global
+-- function, constructor and instance member lib.es*.d.ts names (scanner/ts_lib.ts now emits `lib_function`,
+-- `lib_instance_member`, `lib_static_returns`), minus what is typed: Math.random, Date.now, Date() with no argument,
+-- Atomics.wait, Intl and toLocale* (os_info), and eval/Function/WeakRef/FinalizationRegistry left unknown. Measured,
+-- `api_unknown[effect]`: axios/lib 126 -> 90, vscode src/vs/base/common 135 -> 45; world js_es_effects. The lattice
+-- half (`total` against `alloc`/`exn`, a callback inside `join`) is not derivable and is w_ambient_lattice_members.
+work(w_ambient_es_intrinsic_effects, "DONE 2026-12-11: what the ECMAScript globals do outside the program is derived from lib.es*.d.ts, only the members that reach outside typed (js-es-effects.rofl); the lattice half is w_ambient_lattice_members").
+work_state(w_ambient_es_intrinsic_effects, done).
 work_needs(w_ambient_es_intrinsic_effects, w_effect_ambient_call).
 
 -- 71 - THE BUILTIN PROTOTYPES, and this is the row `w_effect_layer` measured
@@ -3148,8 +3156,14 @@ work_needs(w_ambient_es_intrinsic_effects, w_effect_ambient_call).
 -- `array/toSorted`, `regexp/test` and `string/substr` are still owed and the
 -- three prototypes are still in `ambient_owed[flow]`. The item`s QUESTION is
 -- answered and its residue is three rows.
-work(w_ambient_prototype_effects, "a call on a builtin prototype has a surface and an operation derived from the receiver`s kind and no map into the lattice; the array mutators are a closed list and whether it can be READ rather than typed is the question").
-work_state(w_ambient_prototype_effects, open).
+-- DONE 2026-12-11 in [effect]: a method of a value a global made (`new Map().get`, `new Uint8Array(n).subarray`,
+-- `Object.keys(o).sort`, `Promise.all(ps).then`) is `api_none` by `lib_instance_member` of the global and
+-- `lib_static_returns` of the static that made it, read from the interfaces of lib.es*.d.ts with what they extend, for
+-- every constructor global (684 members; Date and the typed arrays had none before). A mutator writes the program's own
+-- memory, which is no effect in that vocabulary; its `wr_local` row in the lattice stands. The three rows still owed in
+-- the lattice (`array/toSorted`, `regexp/test`, `string/substr`) are w_ambient_lattice_members.
+work(w_ambient_prototype_effects, "DONE 2026-12-11: a method of a value a language global made is said from the interface lib.es*.d.ts declares for it; the lattice's non-mutating half is w_ambient_lattice_members").
+work_state(w_ambient_prototype_effects, done).
 work_needs(w_ambient_prototype_effects, w_effect_ambient_call).
 
 -- 72 - THE GLOBAL MEMBERS THE SCANNER STOPS ONE CALL SHORT OF, recorded as
@@ -3171,8 +3185,33 @@ work_needs(w_ambient_prototype_effects, w_effect_ambient_call).
 -- regenerates facts/js-host-surface.rofl, which test/js-host.test.ts
 -- regenerates and compares — so the change is a scanner change with a pinned
 -- generated file under it, which is that owner`s ground.
-work(w_ambient_global_members, "the host surface enumerates a MODULE`s members through the checker and stops at the NAMES of the globals; the same call one level down would give console`s members and nothing asks for it").
-work_state(w_ambient_global_members, open).
+-- DONE 2026-12-11: scanner/host_lib.ts asks the checker one level below each node global (`host_global_member`, 401
+-- rows: console 23, process 84, Buffer 12, ...; a global whose type is a string, `__dirname`, has none). The lattice
+-- takes a node global's members from it whatever a corpus selects (`ambient_unenumerated[flow]` 22 -> 8 in every JS
+-- world, the rest the browser's), and `api_host_unsaid[effect]` is the table's own work list: 332 members of node's
+-- globals no row of effects/typescript.rofl says (`console.profile`, `process.chdir`, ...).
+work(w_ambient_global_members, "DONE 2026-12-11: node's globals are enumerated member by member (host_global_member); the lattice reads them corpus-independently and api_host_unsaid[effect] lists the members no effect row says").
+work_state(w_ambient_global_members, done).
+
+-- THE LATTICE HALF OF THE BUILTINS, left by the three above. In [flow]'s lattice a member is `total`, `alloc`, `exn`,
+-- `ndet`, a write or `io`, and the declaration files cannot separate them: `Math.max` and `Math.random` are one
+-- MethodSignature, `JSON.stringify` calls `toJSON` and getters of the program, `join` calls each element's `toString`.
+-- What a rule CAN read is in the tables now (`lib_instance_member`, `lib_static_returns`, `host_global_member`, and
+-- [effect]'s api_none/api_effect for the outside half); what it cannot is a per-member decision of the effect layer.
+-- DONE 2026-12-11, the same day (owner: «Допиливай»). One `ambient_effect` row PER LABEL, so a member that allocates
+-- and throws gives both labels and the landmark between them is the function's question, not the member's. DERIVED
+-- from the declarations (scanner/ts_lib.ts: lib_instance_returns, lib_global_callable/newable, lib_call_returns,
+-- lib_static_callback, lib_instance_callback): alloc by a non-primitive return and by every construction; exn for a
+-- global with no call signature called or none to construct (`Map()`, `new Symbol()`); ndet where [effect] says the
+-- clock, randomness or the locale; the callbacks as `host_calls_back` rows (at once, but a Promise's later and its
+-- executor's caught). TYPED, with reasons in js-es-effects.rofl: what throws on a value of the declared type (JSON.parse,
+-- Reflect.*, toFixed, ...), what writes an argument (Object.assign, ...) and the receivers with no readonly twin
+-- (WeakMap.set, RegExp.exec's lastIndex). Over js_es_effects `amb_owed_op[flow]` is empty. LEFT: a conversion an
+-- operand runs (`join` calling `toString`, `Math.max(o)` calling `valueOf`) is w_effect_implicit_coercion's; a node
+-- global's member is still its surface's default `io`.
+work(w_ambient_lattice_members, "DONE 2026-12-11: every ECMAScript member has a lattice row per label, derived from the declarations where they say it and typed with a reason where they cannot; callbacks are calls_back edges read from the parameters").
+work_state(w_ambient_lattice_members, done).
+work_needs(w_ambient_lattice_members, w_ambient_es_intrinsic_effects).
 work_spawned(w_ambient_global_members, f_the_surface_enumerates_a_modules_members_and_not_a_globals).
 
 -- 73 - THE SHAPE AXIS ON THE EFFECT LAYER, AND ITS CONDITION IS NOW MET.
@@ -3273,7 +3312,8 @@ work_spawned(w_the_generator_is_not_a_builtin, f_a_rule_that_derives_nothing_is_
 -- reached through a BINDING. That is the same relation three branches met on
 -- 2026-09-09 and all three left alone.
 work(w_effect_reads_only_what_resolves, "the effect layer closes over `resolves` and three of its own hidden-call doors reach `calls` only, so three destructuring kinds contribute nothing while their cells claim a transfer - and `eff_join_short[audit]`, the gate for exactly that, reads `resolves` too").
-work_state(w_effect_reads_only_what_resolves, open).
+work_state(w_effect_reads_only_what_resolves, done).
+work_spawned(w_effect_reads_only_what_resolves, f_a_call_runs_what_a_host_or_a_constructor_calls_for_it).
 work_spawned(w_effect_reads_only_what_resolves, f_a_gate_that_reads_what_the_propagation_reads_cannot_see_a_dropped_edge).
 
 -- ===========================================================================
@@ -3314,7 +3354,7 @@ work_spawned(w_service_graph, f_a_request_reaches_its_handler_by_segments_of_tex
 -- PROGRESS 2026-10-16: the join, the frontier both ways and the two-service corpus are in (rules/js-service.rofl,
 -- examples/services, world services). LEFT, and why the item stays open: the oracle (run the two services, compare
 -- their access log with the edges), and `layer(service)` with its cells, which is the owner's declaration to make.
--- 2026-10-16, later: the edge goes through the network now (rules/net/, f_a_request_walks_the_network_before_it_reaches_a_route);
+-- 2026-10-16, later: the edge goes through the network now (domains/cs/net/, f_a_request_walks_the_network_before_it_reaches_a_route);
 -- the path-only match and its suffix decision are gone.
 work_spawned(w_service_graph, f_a_request_walks_the_network_before_it_reaches_a_route).
 
@@ -3324,7 +3364,7 @@ work(w_service_graph_oracle,
 work_state(w_service_graph_oracle, open).
 work_needs(w_service_graph_oracle, w_service_graph).
 
--- The translators of configs into the vocabulary of rules/net/ (zone files, nginx, haproxy, cluster templates, cloud
+-- The translators of configs into the vocabulary of domains/cs/net/ (zone files, nginx, haproxy, cluster templates, cloud
 -- groups) are written on site as scanners, not here (owner, 2026-10-16): the tree owes them the vocabulary only.
 
 -- ===========================================================================
@@ -3369,6 +3409,14 @@ work_state(w_rust_default_backend, open).
 -- in a fork of the Rust engine's kept world (Engine.over); every run of a notebook now evaluates on Rust. LEFT: a warm
 -- run is not yet milliseconds (the book read in TS, and a TS evaluator over the remote store reads the model's
 -- reflection every run, about 0.6 s), and test:vscode is not run on the cloud box.
+-- PROGRESS 2026-11-15 (f_a_query_of_a_world_the_engine_holds_is_the_engines_own_answer): a query, why and whynot of a world rofl serve holds
+-- are the engine's own answers (playground/rust.ts answered), no TypeScript evaluator is built over it; the ask phase of a warm run 1059 -> 8 ms,
+-- cold 13.0 -> 7.1 s, answers byte for byte (fast build). LEFT: the model loaded in TS beside Rust for its diagnostics (f_the_rust_path_loads_the_model_twice,
+-- about 4 s of a cold run), the book read in TS (about 110 ms warm), a cell's rule costing a whole prepare in the engine (about 230 ms, the safety
+-- program over the whole model, f_a_preparation_over_the_same_program_judges_it_once), and holding read by a scan (about 4 ms a picture's mark).
+-- PROGRESS 2026-11-15, the four left (f_a_cells_rule_no_longer_costs_the_model): the safety judgement of a cell's rule is incremental at last, the
+-- model is no longer loaded in TS when Rust accepts it, readBook prefilters templates, holding is indexed. RELEASE: cold 7.1-9.5 -> 1.6-1.8 s, a warm
+-- run 0.80 -> 0.30-0.41 s, byte for byte. LEFT: a cell's rule still seeds the judged rows of the whole program (about 120-150 ms a load, fast).
 work_needs(w_rust_default_backend, w_rust_cli).
 
 work(w_rust_rofl_md,
@@ -3384,10 +3432,10 @@ work(w_l2_roles,
   "A LANGUAGE-NEUTRAL ROLE LAYER UNDER THE JS MODEL (f_two_parsers_are_the_occasion_for_a_language_neutral_model). The JS model reads roles, not AST kinds; a rule that genuinely needs AST detail is named and becomes a JS-only role or the normalizer's duty. One normalizer per parser, written as rules: Babel facts to roles first. Vocabulary governance from day one: every role relation declared, an unclaimed one an alarm. Reflective sites (Proxy, eval, computed access the model cannot follow) are shrugs with reason opaque_boundary, never guessed edges. Polyglot survey before the shared roles are frozen. ACCEPTANCE LADDER: (1) the JS model over roles through the Babel normalizer gives today's answers -- goldens and the V8 oracle; (2) see w_rust_scanner_oxc; (3) a second language.").
 work_state(w_l2_roles, done).
 -- DONE 2026-11-15 (f_the_roles_ladder_is_closed): rung 1 and 2 by #220 (the JS model over the roles, oxc the only scanner,
--- Babel removed), rung 3 by models/lang/rust (rust/tools/rs_tree writes [ast_rs], rs-roles.rofl reads it into the roles of
--- models/lang/js/roles.rofl, two words beyond them; the engine's own code is asked through it, npm run engine:features).
+-- Babel removed), rung 3 by domains/cs/software/code/rust (domains/cs/software/code/rust/scanner/rs_tree writes [ast_rs], rs-roles.rofl reads it into the roles of
+-- domains/cs/software/code/roles/roles.rofl, two words beyond them; the engine's own code is asked through it, npm run engine:features).
 -- PROGRESS 2026-10-31 (f_the_babel_roles_are_per_file_and_their_cost_is_the_rows_they_write): step one built BESIDE the
--- model, which does not read it yet: models/lang/js/roles.rofl (the vocabulary of the doc «Словарь ролей модели JS»,
+-- model, which does not read it yet: domains/cs/software/code/roles/roles.rofl (the vocabulary of the doc «Словарь ролей модели JS»,
 -- worlds as books [value] / [type] / [tree]) and babel-roles.rofl over the raw tree in [ast_babel]; npm run test:roles
 -- holds each file's roles alone equal to the whole world's and the audits empty. LEFT: the model's rules moved onto the
 -- roles (rung 1 of the ladder), the scanner writing [ast_babel] by default, ids from the role tree.
@@ -3406,7 +3454,7 @@ work(w_lifecycle_world,
 work_state(w_lifecycle_world, done).
 work_needs(w_lifecycle_world, w_l2_roles).
 work_needs(w_lifecycle_world, w_js_model_on_roles).
--- 2026-11-05: the first half is in: use after death and leaks over the host's resources, models/lang/js/lifecycle.rofl,
+-- 2026-11-05: the first half is in: use after death and leaks over the host's resources, domains/cs/software/code/js/lifecycle.rofl,
 -- worlds lifecycle_leaky / lifecycle_clean / lifecycle_forgetful (f_the_lifecycle_world_answers_use_after_death_and_leaks).
 -- 2026-11-05: the derived words are the old relations renamed into their worlds, fact for fact
 -- (f_the_words_of_behaviour_live_in_their_worlds); overwrites is new.
@@ -3415,13 +3463,18 @@ work(w_rust_scanner_oxc,
   "THE JS SCANNER IN RUST on oxc, with its own normalizer into the L2 roles -- not a mapping onto Babel's AST. It also emits the host facts (fs_*, str_*) hostFacts writes today. ACCEPTANCE: over a real corpus the JS model gives identical answers and why text on the oxc facts and on the Babel facts; this is the first falsification of the role layer on two genuinely different fact shapes.").
 work_state(w_rust_scanner_oxc, done).
 -- DONE 2026-11-05, closed 2026-11-15 (f_the_roles_ladder_is_closed): rust/tools/oxc_scan, `rofl scan` / `npm run scan`, writes
--- oxc's tree and the host facts; models/lang/js/oxc-roles.rofl is its normalizer; it is the only scanner of the JS model.
+-- oxc's tree and the host facts; domains/cs/software/code/js/oxc-roles.rofl is its normalizer; it is the only scanner of the JS model.
 work_needs(w_rust_scanner_oxc, w_l2_roles).
 work_needs(w_rust_scanner_oxc, w_rust_cli).
 
 work(w_vscode_thin_client,
   "THE VS CODE EXTENSION AS A THIN CLIENT over rofl serve (or the lsp/ server): no engine in the extension, the editor features speaking the protocol. ACCEPTANCE: test:vscode green with the engine out of process; the extension's own code shrinks to editor glue.").
 work_state(w_vscode_thin_client, open).
+-- PROGRESS 2026-11-15 (f_the_extension_loads_no_engine): the kernel runs in a process of its own (vscode/extension.ts startKernel, vscode/worker.ts over
+-- IPC); the extension host loads 18 files of the tree and none of src/ (58 and 19 before), held by vscode/test/thin.ts over models/process/loads.rofl,
+-- with a planted import that must be a breach. test:vscode runs on a Linux box (ROFL_VSCODE, xvfb-run). LEFT: the kernel process is still the TS
+-- host over rofl serve, one per window and not the CLI daemon's (f_the_notebook_layer_decides_what_to_compute_again_on_its_own_beside_the_engines_record_and_delta);
+-- the editor glue speaks the kernel's own message protocol, not the lsp/ server's.
 work_needs(w_vscode_thin_client, w_rust_default_backend).
 work_needs(w_vscode_thin_client, w_rust_rofl_md).
 
@@ -3688,7 +3741,10 @@ work_needs(w_cmp_store_load_forwarding, w_cmp_remeasure_after_engine_fast).
 
 work(w_cmp_runtime_assumptions,
   "HYPOTHESIS 6: runtime assumptions prune dead branches (conditional constant propagation): `runtime_env(NODE_ENV, production)` and the like as base facts in their own book; a branch dead under them contributes no edges; excising the assumption brings them back by retraction; whynot names the assumption a missing flow was bought with; an unknown assumption keeps both branches (w_labeled_unknowns). EXPERIMENT: one real corpus with environment checks, size and answers with and without the assumption, and the excise round trip identical to a fresh evaluation.").
-work_state(w_cmp_runtime_assumptions, open).
+work_state(w_cmp_runtime_assumptions, done).
+work_spawned(w_cmp_runtime_assumptions, f_runtime_assumptions_decide_tests_and_save_no_rows_on_vscode).
+work_spawned(w_cmp_runtime_assumptions, f_a_compound_term_premise_leaves_its_file).
+-- DONE 2026-11-17: built, excised by delta, measured on vscode 250/1000: answers move only through dead arms (32 of 1713 at 1000), no rows saved: dead code is 0.11% of vscode. Left: a whynot that names the assumption behind a blocked negation.
 work_needs(w_cmp_runtime_assumptions, w_cmp_remeasure_after_engine_fast).
 
 work(w_cmp_demand_cones,
@@ -3834,6 +3890,7 @@ work_spawned(w_add_delta_cost, f_ingest_by_delta_is_exact_and_an_addition_costs_
 work(w_edit_cost_left,
   "WHAT AN EDIT OF ONE FILE STILL COSTS BEYOND ITS SHARE, measured 2026-10-25 at vscode 250 kept (6.0 M facts, release; f_an_addition_sealed_an_aggregate_whole_where_a_fact_below_stood_lower): an 11 357-fact file added 3.4 s against its share 0.65 s; a 402-fact file 0.85 s, nearly all fixed; an 8 048-fact file taken out 6.1 s. (a) THE WRITTEN ORDER: news at premise i re-joins the premises before it in full wherever delta_pick prices the delta-first plan higher, and the estimates are off both ways (the better of the two per rule would take 2.43 s of rule time to 1.77 s); price from what a probe reads, or measure the first round. (b) THE FIXED PART of an edit: opening (0.3-0.4 s), the volume written, a plan and its statistics per rule per round. (c) TAKING A FILE OUT is two to three times adding it (overdeleted and derived again). (d) heights walked under a stood fact given a firing (conclude's old height). Each measured at vscode 250, release, before and after; the goal is an edit that costs the edit.").
 work_state(w_edit_cost_left, open).
+-- 2026-12-11 (f_an_edit_on_mesh_read_and_wrote_the_whole_world): MEASURED AGAIN ON MESH (release, 4 cores, scripts/edit_cost.ts, calls[code] under @js, each file of vscode its own facts file): an edit taken on from the kept state cost what evaluating anew costs (vscode 250, 1.69 M base facts: +402 facts 28.5 s, +10 968 31.8 s, -8 019 32.7 s, fresh 28-35 s; the files parsed twice, the 1.7 GB image read, placed and written whole). Now an edit of a file of facts, and a file come or gone, go to the live world: 1.4-2.6 s a question at vscode 250 (the live world's part 0.03-1.2 s), 2.3-3.4 s at vscode 500 against 51-60 s, every answer the fresh world's. LEFT: (e) the first edit after a keep evaluates whole to go live (22-33 s); (f) a rule edited is taken on from the kept state, in proportion to the world, and every run that evaluates parses its files twice (load_files into a Session mesh then drops, and mesh's own world::load); (g) a question asked again from the kept image reads the whole image with the workers' state (8 s at vscode 250, the goal is about a second); (h) vscode/src/vs/platform (7.9 M base facts) stops at the memory wall on a 15 GB machine (158 s, 13.4 GB, partial), so it was not measured.
 -- 2026-10-25 (f_an_edit_read_and_wrote_again_what_the_world_already_held): (b) and (d), six costs of the world in an edit's fixed part gone (a tree's citers sorted and mapped, an overlay's argument indexes a top over the base's and kept when built since, tags and names checked in the overlay's bytes only, absorb walking only runs with dead ids, a stood fact's old height no longer walked, a run's order kept): a 402-fact file at vscode 250 1.1 -> 0.6 s whole run. LEFT: (a), (c), and an overlay that holds every edit since its base.
 -- 2026-10-25 (f_taking_a_file_out_read_every_row_of_a_kind_once_per_fact): (c) done, an 8 048-fact file taken out at vscode 250 11.5 -> 2.9 s, what adding one costs (a probe with no index of its pattern served by a narrower one; a freed or blocked negation solved once per binding). LEFT: (a), and an overlay that holds every edit since its base.
 -- 2026-10-25 (f_an_overlay_wrote_a_grown_table_whole_at_every_edit): an overlay no longer writes a grown table whole (firings, names, functors, tuples written as base plus top): ten edits in a row at vscode 250 keep 0.1-0.3 s each and never rewrite the world (the tenth was 13 s). LEFT: (a), and the overlay written whole at every keep (about 8 MB an edit).
@@ -3936,8 +3993,8 @@ work_needs(w_why_by_file, w_stage_planner).
 work_spawned(w_why_by_file, f_whynot_by_file_parts_the_walk_where_a_candidate_first_names_a_file).
 
 work(w_thaw_reads_one_file,
-  "The first thaw of a run reads and cuts every source to find one file's text (Eval::lower_text): at the reference scale that is the whole scan, several GB, for one file of 11 100. Keep beside the units where each file's facts lie in the sources (or its scan under ~/.cache/rofl/scans), so that a thaw reads its file alone.").
-work_state(w_thaw_reads_one_file, open).
+  "DONE 2026-11-18 for a world read from its kept units (f_a_question_opens_of_a_kept_world_what_its_walk_reads): each file's text is kept beside the units (`.texts`, sorted by file) and a thaw reads its file's alone; a world evaluated in the run still cuts every source on its first thaw. WAS: The first thaw of a run reads and cuts every source to find one file's text (Eval::lower_text): at the reference scale that is the whole scan, several GB, for one file of 11 100. Keep beside the units where each file's facts lie in the sources (or its scan under ~/.cache/rofl/scans), so that a thaw reads its file alone.").
+work_state(w_thaw_reads_one_file, done).
 work_spawned(w_thaw_reads_one_file, f_a_whynot_below_the_cut_thaws_the_file_it_names).
 
 work(w_whynot_by_units_at_scale,
@@ -3946,13 +4003,48 @@ work_state(w_whynot_by_units_at_scale, done).
 work_spawned(w_whynot_by_units_at_scale, f_a_whynot_below_the_cut_thaws_the_file_it_names).
 
 work(w_a_kept_world_opens_whole,
-  "A question answered from kept units opens every unit of the world before it reads one: asked again, calls[code](A, B) takes 0.8 s and 0.9 GB resident at 250 vscode files and 3.2 s and 3.6 GB at 1000 (release, 4 cores), so by proportion about 35 s and 40 GB at 11 100, against the goal of a second. A bound question reads a few units; open the units a read reaches, as the walk reaches them, and keep the rest on disk. ACCEPTANCE: a bound ask and a bound whynot over the kept 1000-file world in about a second and well under 1 GB, the answers byte for byte.").
-work_state(w_a_kept_world_opens_whole, open).
+  "DONE 2026-11-18 (f_a_question_opens_of_a_kept_world_what_its_walk_reads): a question opens the core, the dictionary and a table of the units, and reads a unit's directory, stretch and trees when its walk reaches them; at 1000 files a bound ask 0.10 s and 0.13 GB, a bound whynot 0.23 s and 0.28 GB, the answers byte for byte. WAS: A question answered from kept units opens every unit of the world before it reads one: asked again, calls[code](A, B) takes 0.8 s and 0.9 GB resident at 250 vscode files and 3.2 s and 3.6 GB at 1000 (release, 4 cores), so by proportion about 35 s and 40 GB at 11 100, against the goal of a second. A bound question reads a few units; open the units a read reaches, as the walk reaches them, and keep the rest on disk. ACCEPTANCE: a bound ask and a bound whynot over the kept 1000-file world in about a second and well under 1 GB, the answers byte for byte.").
+work_state(w_a_kept_world_opens_whole, done).
 work_spawned(w_a_kept_world_opens_whole, f_a_whynot_from_kept_units_costs_the_opening_of_the_world).
+
+work(w_a_kept_world_is_summed_by_its_first_question,
+  "DONE 2026-11-20 (f_an_edit_writes_what_it_moved): the writer notes what it wrote; 0.56 s to 0.19 s after an edit at 1000 files. WAS: The first question after a world is kept sums every kept file once before it trusts them (volume.rs whole, noted under $XDG_CACHE_HOME/rofl/seen only once the file's mtime is a second old): at 1000 vscode files 1.7 s and 2.9 GB of mapped pages for an answer that then takes 0.17 s, so at 11 100 files some 20 s for the first question after each keep or edit. The writer knows the sums it wrote: note them when the world is kept (and say what the mtime rule guards against if it must stay), so that the first question reads only what its walk reads.").
+work_state(w_a_kept_world_is_summed_by_its_first_question, done).
+work_spawned(w_a_kept_world_is_summed_by_its_first_question, f_a_question_opens_of_a_kept_world_what_its_walk_reads).
+
+work(w_kept_texts_written_whole_on_an_edit,
+  "DONE 2026-11-20 (f_an_edit_writes_what_it_moved): 0.51 GB to 0.24 MB of texts an edit at 1000 files. WAS: An edit of one file keeps the world again with every file's text (`.texts`, 0.49 GB of 3.0 GB at 1000 vscode files), as it writes every unit's directories in the new segment: the write of an edit grows with the world, not with the edit. Write the texts once and an edit's moved files beside them, as the units' segments do with the stretches.").
+work_state(w_kept_texts_written_whole_on_an_edit, done).
+work_spawned(w_kept_texts_written_whole_on_an_edit, f_a_question_opens_of_a_kept_world_what_its_walk_reads).
+
+work(w_units_segments_grow_by_every_edit,
+  "DONE 2026-11-22 (f_an_edit_writes_its_units_as_what_moved): 137.9 MB to 4.2 MB an edit at 300 files, the world 1.27 GB after 20 edits. WAS: An edit of one file of a world kept by volumes writes a segment of units of 0.17 GB at 1000 vscode files (the stretches and parts of the 29 units it settled again, the world-wide units of the top layers among them), and no segment is ever let go: a stretch replaced stays as a ghost (Levels::ghosts) that the next segment names, so the kept world grows by 0.17 GB an edit until ROFL_CACHE_GB refuses it. Say which ghost a kept proof can still name and let the rest go; write what a top unit settled again moved, not its whole directory (f_an_edit_writes_what_it_moved).").
+work_state(w_units_segments_grow_by_every_edit, done).
+work_spawned(w_units_segments_grow_by_every_edit, f_an_edit_writes_what_it_moved).
+
+work(w_dict_written_whole_when_a_name_comes,
+  "DONE 2026-11-22 (f_an_edit_writes_its_units_as_what_moved): a name appends a chunk to `.names+`, 25.5 MB to bytes at 300 files. WAS: The dictionary of a world kept by volumes (`.names`, 74 MB at 1000 vscode files) is written whole by an edit that names one new thing. Write what an edit named beside it, as the texts' segments do (f_an_edit_writes_what_it_moved).").
+work_state(w_dict_written_whole_when_a_name_comes, done).
+
+work(w_overlay_chain_grows_by_every_edit,
+  "An edit of a world kept by volumes writes the core as an overlay over the volume it was opened from and the overlays before (kept::keep_capped_over), and none is ever let go: one file of about 45 KB more on disk every edit at 300 vscode files (31 files after 20 edits), and the chain an opening maps grows with the edits (f_an_edit_writes_its_units_as_what_moved). Fold the chain as the texts' segments are folded.").
+work_state(w_overlay_chain_grows_by_every_edit, open).
+work_spawned(w_overlay_chain_grows_by_every_edit, f_an_edit_writes_its_units_as_what_moved).
+
+work(w_levels_drop_answers_beside_a_one_file_relation,
+  "Levels answer out(X) with z3 alone where the world whole answers go, k0, k1, k2, z3 (f_levels_drop_answers_beside_a_one_file_relation): find what in the plan of levels sees no rule where units meet, and make the world of 12 files a world of npm test.").
+work_state(w_levels_drop_answers_beside_a_one_file_relation, open).
+work_spawned(w_levels_drop_answers_beside_a_one_file_relation, f_levels_drop_answers_beside_a_one_file_relation).
+work_spawned(w_dict_written_whole_when_a_name_comes, f_an_edit_writes_what_it_moved).
+
+work(w_edit_by_levels_loses_answers,
+  "An edit of one line of one file of 1000 vscode files, taken by delta by levels, answers calls[code](A, B) with 29 669 rows where the files anew answer 31 198 (f_an_edit_by_levels_loses_answers_at_1000_files). Find the unit that loses them and a world of a few files that does the same.").
+work_state(w_edit_by_levels_loses_answers, done).
+work_spawned(w_edit_by_levels_loses_answers, f_an_edit_by_levels_loses_answers_at_1000_files).
 
 work(w_whynot_of_a_bare_name_reads_main,
   "`rofl ask 'calls(A, B)'` answers from whatever book holds calls (calls[code], 515 answers at 20 vscode files) and `rofl whynot 'calls(A, B)'` over the same world reads the name in [main] and says `head does not unify`, as the reference does: the agent who asks why after asking what is told a thing about another relation. Say, where a bare name has no rule or fact in [main] and has them in one other book, which book was meant, or refuse naming the books.").
-work_state(w_whynot_of_a_bare_name_reads_main, open).
+work_state(w_whynot_of_a_bare_name_reads_main, done).
 work_spawned(w_whynot_of_a_bare_name_reads_main, f_a_whynot_from_kept_units_costs_the_opening_of_the_world).
 
 work(w_bench_legacy_pilot,
@@ -4082,7 +4174,7 @@ work(w_join_through_constants,
 work_state(w_join_through_constants, done).
 
 work(w_ledger_on_roflenox,
-  "The owner, 2026-10-31 (thread «Интенты»): keep the ledger (facts/findings.rofl, facts/worklist.rofl) as a signed book on a Roflenox node instead of only in git. What exists: a world reads `roflenox://HOST/IDENTITY/BOOK` and checks every batch (rust/rofl/src/roflenox.rs, docs/intents.md question 4); nothing writes a book there yet, and an anonymous reader needs an export fact. OPEN: who writes (a person's identity or the project's), how a ledger edit becomes a batch, whether git keeps a copy or only a pointer, how goldens over the ledger (notebook_ledger, rules_findings, rules_worklist, agg_proofs) read it. Writing to the owner's live node needs his go-ahead. ACCEPTANCE: a world loading the ledger from the node gives the same census as from the files, and a tampered batch is refused.").
+  "The owner, 2026-10-31 (thread «Интенты»): keep the ledger (facts/findings.rofl, facts/worklist.rofl) as a signed book on a Roflenox node instead of only in git. What exists: a world reads `roflenox://HOST/IDENTITY/BOOK` and checks every batch (rust/rofl/src/enox.rs, docs/intents.md question 4); nothing writes a book there yet, and an anonymous reader needs an export fact. OPEN: who writes (a person's identity or the project's), how a ledger edit becomes a batch, whether git keeps a copy or only a pointer, how goldens over the ledger (notebook_ledger, rules_findings, rules_worklist, agg_proofs) read it. Writing to the owner's live node needs his go-ahead. ACCEPTANCE: a world loading the ledger from the node gives the same census as from the files, and a tampered batch is refused.").
 work_state(w_ledger_on_roflenox, open).
 
 work(w_unproven_guards,
@@ -4095,14 +4187,29 @@ work_state(w_vscode_whole_census, done).
 work_needs(w_reference_scale_in_five_minutes, w_vscode_whole_census).
 
 work(w_read_under_the_memory_wall,
-  "From f_the_whole_vscode_repository_is_three_times_the_subset: `rofl ask` over the whole vscode repository (one 8.1 GB scan, 91.9 M facts) is killed by the kernel in 13.6 s at 13.9 GB, with no word: the memory wall (engine.rs MEMORY_FULL, bin/rofl/memory.rs) is read only by the evaluation's steps and by serve, never while the files are read and cut into volumes. CLAUDE.md, the goal: where memory runs out the engine says so, it does not die. ACCEPTANCE: the whole repository on a 15 GB machine ends in a sentence naming the memory wall (exit 3 or 5), not a kill; the read itself costs memory in proportion to one file, not to the corpus, so that the volumes can be cooled as they are cut.").
-work_state(w_read_under_the_memory_wall, open).
+  "DONE 2026-11-21 (f_the_read_holds_one_file): the sources are mapped and each file's facts written to disk as they are cut; the whole vscode (14 485 files) is read and cut at 0.07 GB (text, 8.1 GB) and 0.22 GB (columns, 1.77 GB; 3.8 GB before), and `rofl ask` ends in the memory wall's sentence, exit 5. WAS: From f_the_whole_vscode_repository_is_three_times_the_subset: `rofl ask` over the whole vscode repository (one 8.1 GB scan, 91.9 M facts) is killed by the kernel in 13.6 s at 13.9 GB, with no word: the memory wall (engine.rs MEMORY_FULL, bin/rofl/memory.rs) is read only by the evaluation's steps and by serve, never while the files are read and cut into volumes. CLAUDE.md, the goal: where memory runs out the engine says so, it does not die. ACCEPTANCE: the whole repository on a 15 GB machine ends in a sentence naming the memory wall (exit 3 or 5), not a kill; the read itself costs memory in proportion to one file, not to the corpus, so that the volumes can be cooled as they are cut.").
+work_state(w_read_under_the_memory_wall, done).
+work_spawned(w_read_under_the_memory_wall, f_the_read_holds_one_file).
+
+work(w_units_rise_past_the_wall_without_a_cone,
+  "From f_the_read_holds_one_file: `rofl load --ask 'side_effect_count(F, N, V)' @js examples/vscode/side-effects.rofl` over the whole vscode (no cone: every rule of the model) rises from 4 to 14 GB in 6 to 10 s about two minutes into the units and is killed by the kernel (text scan) or ended by the watcher at the edge, 13.6 GB of 14 (columns): the memory wall at 10.5 GB does not stop it. Stacks at 5.5, 8 and 11 GB: leaves loading their files (load_program, Store::put), a core rule in par_level (Frozen::piece allocating), Store::support growing in conclude; the hot rule call_in_try reads 7.26 M rows at premise 3, call_site[code](?C, _). A check of the wall inside par_level's pieces did not stop it (tried and taken back). ACCEPTANCE: the same run ends in the wall's sentence, never at the edge or a kill.").
+work_state(w_units_rise_past_the_wall_without_a_cone, open).
 
 work(w_rofl_by_the_product_model,
   "PART DONE 2026-11-15 (f_the_goal_written_as_facts_names_its_holes): models/product/rofl.rofl, `npm run product`, the world product_rofl; the owner named world scale, work scale and explode factor and took the rules of CLAUDE.md as the invariants. LEFT: backs and exercises from facts/checks.rofl and facts/spec.rofl, the forms' versions in the same world, the notebook's sentences as entries, a unit of the work tied to a feature, the ledger's records split by kind. WAS: The owner, 2026-11-10: describe the WHOLE of ROFL by the abstract model of a software product (models/product/vocab.rofl: product, form, platform, channel, breakdown, unit, entry, feature, effect, user, contract, metric, target, evidence, view, change, work, snapshot, state) and write the invariants the owner wants over it. Today only forms and channels are filled (models/product/forms.rofl, scanners/release_forms.py) and the engine's entries, units and effects (models/engine/features.rofl). To do: (1) fill every relation of the vocabulary for ROFL, the ones whose source is `missing` first (offers, tunes, serves, promises, has, presents, reads, then), reusing facts/feature-map.rofl, spec.rofl, checks.rofl, commands.rofl, bench.rofl, worklist.rofl, findings.rofl rather than writing them again; (2) the invariants, each a rule with an empty answer when it holds, the owner names them; the first he named: every form is released when a fresh version is (broken today: Open VSX never published, the site has no version, tag 1.3.0 released nowhere, nothing in CI checks it); candidates to put to him: a feature no evidence exercises, a contract no evidence backs, an entry no view presents, a metric with a target and no measurement, a unit of the changes whose `moves` is not in the `means` of its unit of the work; (3) a command and a check world for it, found from CLAUDE.md. Open with the owner: the English word for the form of release, whether the ledger's records are split by kind (of 440 open findings 149 are action items).").
 work_state(w_rofl_by_the_product_model, open).
 work_spawned(w_rofl_by_the_product_model, f_the_goal_written_as_facts_names_its_holes).
 work_spawned(w_rofl_by_the_product_model, f_the_js_model_grows_in_proportion_and_the_seconds_do_not).
+
+work(w_test_every_codepath,
+  "Closes the owner's invariant `tested` (models/product/rofl.rofl): All effects covered with world/scenario tests. RED 2026-11-16 by `npm run product`: the codepath by levels (bin/rofl/load.rs answer_by_volumes, engine/levels.rs) can write, delete and read files, read the environment, run a process, exit, spawn threads, read the clock, say `hot:` and give the profile, and no scenario of the tree goes it: npm test prints the state of a world (no question), whycheck, test:hosts and bench go through rofl serve, test:npm asks a world below VOLUMES_FROM. Only Rust tests reach it, through the oracle ROFL_VOLUMES=1. Closed when a scenario goes it by what the engine decides, not by an oracle (a world of npm test asked over files, or the gate VOLUMES_FROM restated so that a corpus of a few files goes by levels).").
+work_state(w_test_every_codepath, open).
+closes_invariant(w_test_every_codepath, tested).
+
+work(w_restate_the_numbered_gates,
+  "Closes the owner's invariant `no_magic_gate` (models/product/rofl.rofl, models/engine/gates.rofl): No gates based on hardcoded numeric constant. RED 2026-11-16 with 29 gates whose number has no source in facts/gates.rofl, by task: tell (HOT_READ, HOT_SHARE), show (SHOWN, WHY_MEMBERS, WIDTH), cheaper (VOLUMES_FROM, MIN_INDEXED, FEW, MARGIN, MARGIN_FULL, REF_MIN, STITCH_MIN, LABEL_REGIONS, OVER_MOST, FAR), room (MEMO_BYTES, FLOOR, SLACK, MAX_PATTERNS), stop (MAX_DEPTH, MAX_ALTERNATIONS, DEFAULT_SPACE, SPACE, BUDGET, DEFAULT_BUDGET, POLICY_BUDGET, WN_FAR, MAX_ALIAS, MAX_WANTS). Each is restated by its task and given its source (a target of the goal, a forecast, the machine, the run): for `tell`, the target of a question answered in about a second. One gate at a time, each a change of its own; the bare numbers of models/engine/gates.rofl (bare_gate) after.").
+work_state(w_restate_the_numbered_gates, open).
+closes_invariant(w_restate_the_numbered_gates, no_magic_gate).
 
 work(w_scroll,
   "The owner, 2026-11-11 (thread on the delta of volumes): the store becomes ONE LONG SCROLL over raw mapped memory, in place of volumes that copy facts to one another. His words: a cooled volume is a fold (a spoiler: its content is not seen, is known to be there, can be unfolded); it is the addressing of memory by pages and of a disk by logical volumes; the indexes are digests, a service volume of their own, the book [index]; nothing is to be invented above what the machine's memory does already. Why: a delta of volumes of 7 files of 123 takes 17 s against 55 anew, and 8 of them are the exchange (the plan of what to lay, the copies, their files, the rounds), which exists because a fact's number and a name's number mean something only inside their volume (f_half_the_time_of_a_delta_of_volumes_is_where_no_rule_reads_a_row). One pull request, its parts in this order, the engine working and its answers equal after each; each part's forecast is written in models/engine/delta-model.rofl before it is built and a measure judges it.").
@@ -4157,14 +4264,19 @@ work_spawned(w_scroll_regions, f_in_one_store_the_search_is_spread_and_the_writi
 -- THE FRESH AGENT'S STUMBLES (w_cutoff_agent_usability, first run 2026-11-15; transcripts and stumbles books in the project
 -- files, agent-usability/). One item per theme of themes.rofl there.
 work(w_au_kept_cone_grows_wrong,
-  "DEFECT, the first to fix. A kept world asked a question outside its cone grows by delta and answers WRONG, silently, exit 0. Repro in the tree: `npm run scan -- examples/services/src --out svc.rofl`; with an empty ~/.cache/rofl: `rofl ask 'call_like[code](C)' @rules/js.files svc.rofl`, then `rofl ask 'may_be_node[flow](A, X)' @rules/js.files svc.rofl` answers 2 rows; with the cache emptied the second alone answers 161. On vscode base the grown world answered (empty) where fresh says X = \"fs\", and a whynot built on it named a premise that holds. docs/cli.md (rofl ask) promises the growth. Acceptance: a check world asks a narrow cone, then a wider one, and equals the fresh answer; at least the two relations above.").
-work_state(w_au_kept_cone_grows_wrong, open).
+  "DONE 2026-11-15 by #252 (3a4c7477): a cone grown below the cut takes its lemmas again by delta (Session::lower_lemmas), test a_cone_grown_below_the_cut_takes_its_lemmas_again in rust/rofl/tests/kept.rs, faults kept_cone_grown_over_the_cut and kept_cone_lemmas_unread; the services repro answers 161 after the narrow question. WAS: DEFECT, the first to fix. A kept world asked a question outside its cone grows by delta and answers WRONG, silently, exit 0. Repro in the tree: `npm run scan -- examples/services/src --out svc.rofl`; with an empty ~/.cache/rofl: `rofl ask 'call_like[code](C)' @rules/js.files svc.rofl`, then `rofl ask 'may_be_node[flow](A, X)' @rules/js.files svc.rofl` answers 2 rows; with the cache emptied the second alone answers 161. On vscode base the grown world answered (empty) where fresh says X = \"fs\", and a whynot built on it named a premise that holds. docs/cli.md (rofl ask) promises the growth. Acceptance: a check world asks a narrow cone, then a wider one, and equals the fresh answer; at least the two relations above.").
+work_state(w_au_kept_cone_grows_wrong, done).
 work_spawned(w_au_kept_cone_grows_wrong, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_memory_wall_before_the_kernel,
-  "The memory wall did not fire before the kernel: three runs on a 15 GB machine (base 493 files with --space 2e8; base+platform 2 617 files) ended exit 137 with no engine line, resident about twice the heap at the stop. cli.md promises the world stops and says so. Acceptance: on a machine with no cgroup limit a run that outgrows memory ends with the wall said and a partial answer, measured at 2 617 vscode files.").
-work_state(w_au_memory_wall_before_the_kernel, open).
+  "DONE 2026-11-18 (f_the_memory_wall_waited_a_thousand_steps_and_the_units_fell_back_whole): the wall is met at every step, premise and row, a parallel match gives back at it, the units met by it are not evaluated whole after them, the watcher ends the process itself with a line before the edge, macOS measures the physical footprint, and a partial answer opens with a line of its own. 2 617 vscode files on 15 GB: stopped with the line at 185 s, exit 5. WAS: The memory wall did not fire before the kernel: three runs on a 15 GB machine (base 493 files with --space 2e8; base+platform 2 617 files) ended exit 137 with no engine line, resident about twice the heap at the stop. cli.md promises the world stops and says so. Acceptance: on a machine with no cgroup limit a run that outgrows memory ends with the wall said and a partial answer, measured at 2 617 vscode files.").
+work_state(w_au_memory_wall_before_the_kernel, done).
 work_spawned(w_au_memory_wall_before_the_kernel, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
+
+work(w_heights_thaw_every_unit,
+  "An aggregate's members are ordered by the height of their proofs (Eval::member_height, Store::heights_where_head), a walk of every witness below them; by levels a witness of a cooled stretch is read by unfolding the whole stretch into a store on the heap (Stretch::store via Store::views), so the reader's count over 2 617 vscode files thaws every unit back: from 7.5 GB by about 160 MB a second to the edge (f_a_unit_planned_blind_to_the_layers_below). The walk takes no step, so the memory wall is not met in it. Read a cooled stretch's firings where they lie (its `fired` and `prems` are in the segment), or keep a fact's height beside it when its unit is settled, so that the reader asks no unit to unfold; and meet the wall in the walk. Acceptance: the side-effect question over 2 617 vscode files answers whole in a 14 GB cgroup, answers as at 493 files where they overlap.").
+work_state(w_heights_thaw_every_unit, done).
+work_spawned(w_heights_thaw_every_unit, f_a_unit_planned_blind_to_the_layers_below).
 
 work(w_au_no_whole_fallback_past_units,
   "`volumes: wall: budget_exhausted; the world is evaluated whole`: when the units path meets a wall it falls back to the whole world on one heap, which at that size cannot fit (platform 3 097 files: silent for 4m45; 2 617 files: killed). The fallback also made an edit slower than the cold run (82 s against 54 s). Answer partial from the units with the wall named, or say which unit and which wall with how much spent.").
@@ -4173,22 +4285,22 @@ work_spawned(w_au_no_whole_fallback_past_units, f_a_fresh_agent_answers_the_side
 
 work(w_au_default_walls_hold_js,
   "The default walls cut the JS model at 41 files (spent(rows, 500001, 500000)); the shrug says `budget` while the wall is --space, and --budget alone changes nothing. Both agents guessed --space values. Make the defaults hold the JS model over a few thousand files, or name the flag and a value that would suffice in the shrug; put tested values per corpus size beside rofl ask in docs/cli.md.").
-work_state(w_au_default_walls_hold_js, open).
+work_state(w_au_default_walls_hold_js, done).
 work_spawned(w_au_default_walls_hold_js, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_side_effect_question_findable,
   "The side-effect question is named in cli.md many times but the file that asks it (examples/vscode/side-effects.rofl) is not; one agent found it in README, the other from a stale path on stderr, after reading 16 600 lines of docs/js/. Add to cli.md, JS section: the file, its answer relations, and the two commands (scan, ask). Also answer the agent's question 'for N files on M GB, which path runs' in one sentence (the drivers table of *A corpus larger than one heap* reads as harness, not as an entry point).").
-work_state(w_au_side_effect_question_findable, open).
+work_state(w_au_side_effect_question_findable, done).
 work_spawned(w_au_side_effect_question_findable, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_answers_name_places,
   "Answers are node ids (S = n2bf..._1vkc...): both agents wrote their own rule joining at[tree] for file:line, and `rofl ask 'a(X), b(X)'` is refused as 'no closing dot', not as 'one literal; put the join in a rule file'. side_effect_value prints node ids for non-literal values and `undefined` unexplained. Render a node id as file:line (and its text) in ask answers, or give the side-effect relations File and Line; say what undefined means.").
-work_state(w_au_answers_name_places, open).
+work_state(w_au_answers_name_places, done).
 work_spawned(w_au_answers_name_places, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_why_for_a_reviewer,
   "rofl why is correct but unreadable for a reviewer: 141, 177 and 883 lines, about 90% import resolution and expanded negations with ids; the readable notebook form (the steps the value took, one per line) cannot be had over code here because the notebook host needs oxc_scan.wasm. A summary form of why from the CLI: the source lines the proof touches in order, file:line and text, negations counted.").
-work_state(w_au_why_for_a_reviewer, open).
+work_state(w_au_why_for_a_reviewer, done).
 work_spawned(w_au_why_for_a_reviewer, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_whynot_picks_the_missing_fact,
@@ -4203,37 +4315,38 @@ work_spawned(w_au_side_effect_names, f_a_fresh_agent_answers_the_side_effect_que
 
 work(w_au_promise_executor_calls,
   "calls[code] has no edge from a function to the executor it hands to `new Promise(...)`: listProcesses (ps.ts:14) and resolveTerminalEncoding do not reach the exec inside their executors, silently, no unresolved_call. Both agents hit it on the transitive reach question. Touches rules/js-*.rofl (frozen): a decision of the owner; at least the call should be said as unresolved. Also ship a documented reaches_effect(F, Family).").
-work_state(w_au_promise_executor_calls, open).
+work_state(w_au_promise_executor_calls, done).
+work_spawned(w_au_promise_executor_calls, f_a_call_runs_what_a_host_or_a_constructor_calls_for_it).
 work_spawned(w_au_promise_executor_calls, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_scan_without_cargo,
   "`npm run scan` tries a cargo build of oxc_scan.wasm and prints a raw rustc error (E0463, wasm32 target missing) on every scan, then writes complete facts; both agents distrusted the output. The native scanner is enough there: do not try the wasm build from the CLI path, and let the notebook host use the native binary when the wasm is absent.").
-work_state(w_au_scan_without_cargo, open).
+work_state(w_au_scan_without_cargo, done).
 work_spawned(w_au_scan_without_cargo, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_kept_world_said,
   "What a kept world does is not said: 'the kept world ... is stale: the files named are others; computed anew' reads as an error on a first run; a repeat answered from a small kept world prints nothing; 'volumes: 1 answered from the kept units' leaves '1' unclear; a world by volumes is kept per question (a new question 30 s and 700 MB again, 7 GB of cache in half an hour) while cli.md says another question is answered from it. Say 'no kept world for these files', one line on every kept answer, and the cache size after a run that kept a lot.").
-work_state(w_au_kept_world_said, open).
+work_state(w_au_kept_world_said, done).
 work_spawned(w_au_kept_world_said, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_string_edit_by_delta,
   "An edit that changes a string literal is not taken by delta ('the rules or the facts naming no file changed; computed anew', 30 s whole at 312 files): the host's string facts (str_segs, str_seg ...) carry no file prefix. Most edits touch a string; key them by the file that holds them.").
-work_state(w_au_string_edit_by_delta, open).
+work_state(w_au_string_edit_by_delta, done).
 work_spawned(w_au_string_edit_by_delta, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_docs_arg_order,
   "docs/js/ renders each relation as a sentence with the subject first and never gives the positional head: host_effect_at was asked in the sentence's order and answered with the columns swapped; nearest_fn and inside[tree] had to be tried both ways. Print the head (host_effect_at(E, File, Line, Why)) under every sentence, and document the [tree] roles (at, inside, parent, nth).").
-work_state(w_au_docs_arg_order, open).
+work_state(w_au_docs_arg_order, done).
 work_spawned(w_au_docs_arg_order, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_parse_error_position,
   "A rule file with `Line =< 822` is refused with 'term: not the start of one', no line, column or token, after a stderr line that it would be computed anew. Give the position and the token, and suggest <=.").
-work_state(w_au_parse_error_position, open).
+work_state(w_au_parse_error_position, done).
 work_spawned(w_au_parse_error_position, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 work(w_au_narrowing_and_progress,
   "When a world fails for size nothing says which files or directories grew it (vscode base: test/ doubled it); an agent narrows by guessing. A long ask prints no heartbeat, so an agent with a 2-minute foreground limit cannot tell a stuck run from a slow one. Rank the largest units by facts when a wall is met; a progress line every N seconds on stderr.").
-work_state(w_au_narrowing_and_progress, open).
+work_state(w_au_narrowing_and_progress, done).
 work_spawned(w_au_narrowing_and_progress, f_a_fresh_agent_answers_the_side_effect_question_and_stumbles_on_seventeen_things).
 
 
@@ -4247,16 +4360,238 @@ work_state(w_size_biased_fanout, done).
 work_spawned(w_size_biased_fanout, f_a_tree_held_from_the_units_was_sized_zero_to_the_planner).
 
 work(w_one_text_kernel,
-  "From f_the_rust_model_reaches_parity_with_the_js_model: models/lang/rust/strings.rofl repeats section 5 of js-concat.rofl (slots, pieces, choices under concat_cap, levels to concat_depth, seq into cat/join texts) over its own instances. Put the kernel once in a book both models load (the core of the Language model: parts, part_lit, shape in, may_be_text and may_be_form out), keep only the forms per language, and let the JS worlds' answers not move.").
+  "From f_the_rust_model_reaches_parity_with_the_js_model: domains/cs/software/code/rust/strings.rofl repeats section 5 of js-concat.rofl (slots, pieces, choices under concat_cap, levels to concat_depth, seq into cat/join texts) over its own instances. Put the kernel once in a book both models load (the core of the Language model: parts, part_lit, shape in, may_be_text and may_be_form out), keep only the forms per language, and let the JS worlds' answers not move.").
 work_state(w_one_text_kernel, open).
 work_spawned(w_one_text_kernel, f_the_rust_model_reaches_parity_with_the_js_model).
 
 work(w_polyglot_service_graph,
   "From f_the_rust_model_reaches_parity_with_the_js_model: web.rofl writes serves, app_listens and requests as js-express and js-fetch do, so a JS client of a Rust server should meet in js-service.rofl and rules/net. Not yet tried: js-service reads corpus_file[code], str_value[flow], nearest_fn[code] and top_call[code] of the JS model, which the Rust model does not write, and a port inside a text is an int piece where the net rules expect a string. A scene: examples/parity/service with a JS client beside the Rust server, its edges the requests the program answers.").
-work_state(w_polyglot_service_graph, open).
+work_state(w_polyglot_service_graph, done).
+-- DONE 2026-12-01 (f_a_js_client_meets_a_rust_server_in_one_world): world parity_polyglot, examples/parity/polyglot, a JS
+-- client of an axum server; the five edges, two unserved and one unreached are the program's (cargo run, node). None of
+-- the four JS relations had to be written by the Rust model: the JS model reads the roles the Rust converter writes.
 work_spawned(w_polyglot_service_graph, f_the_rust_model_reaches_parity_with_the_js_model).
 
 work(w_engine_safety_names_meet_a_models,
   "From f_a_model_relation_named_as_a_safety_relation_is_refused_for_its_rule: a relation `slot[rust]` of a model made safety.rofl refuse an unrelated rule. Find where the reflected program meets safety's own `slot`, keep the two apart, and add the case to the engine's tests.").
 work_state(w_engine_safety_names_meet_a_models, open).
+-- 2026-12-01, the cause (f_a_js_client_meets_a_rust_server_in_one_world): reflection writes a premise and a conclusion
+-- by the relation's bare name (rust/rofl/src/reflect.rs, premise_pos and concludes take l.rel, the book dropped), so
+-- safety.rofl follows `holds[rust]` into net's `holds` and `bound[type]` into net's `bound`: a recursion no evaluation
+-- has. The rule refused both times, r8aedec7f, is names.rofl's mod_file, whose path it built with concat; it now cuts
+-- the path from the file instead, which is why `slot` no longer mattered. LEFT: whether reflection keeps the book
+-- (a variable book reads every book of the name), both engines and every reader of premise_pos.
 work_spawned(w_engine_safety_names_meet_a_models, f_a_model_relation_named_as_a_safety_relation_is_refused_for_its_rule).
+
+work(w_js_assignment_patterns,
+  "DONE 2026-11-19, f_a_pattern_on_the_left_of_an_assignment_takes_its_value_apart. From f_a_rest_binds_wherever_its_pattern_stands: a destructuring ASSIGNMENT (`({ p, ...r } = o)`, `[q] = [5]`) and a catch parameter's pattern (`catch ({ message, ...e })`) are no roots of pat_in, so nothing flows through them: `p` and `q` answer only `undefined` from their `let`, `r` and `e` nothing. Not a rest question: the whole pattern is missing. The entanglement to settle first: an assignment pattern's target may be a member (`({ a: o.x } = src)`), which member_written and object_of read today as a write, and a target in pat_in is read as a member of its pattern. Also seen: an index read `arr[0]` of an array reaches no element (elem_at feeds only spread arguments), so `tail[0]` of a rest has no value though `const [x] = tail` has.").
+work_state(w_js_assignment_patterns, done).
+work_spawned(w_js_assignment_patterns, f_a_rest_binds_wherever_its_pattern_stands).
+
+work(w_the_last_layer_top_unit_does_the_world,
+  "From f_a_unit_cools_whole: by levels, the top unit of the last layer does most of the evaluation alone, on one thread: over 493 vscode files (src/vs/base with tests) 366 s of 552 (the depths below it 30, 9, 48 s), and the reader 67 s; over 2 286 files the run passed 20 minutes at layer 5 depth 3 with 3.3 GB of heap. Memory no longer stops the whole vscode; this does. To find: which rules of the last layer the top unit fires (seam by rule names sx_cb asking nth, se_member_of asking object_of, may_be), why their facts do not meet below the top (keys of no file, a recursion that closes only over the whole world), and whether the JS model's threefold slowdown since 11-17 (f_the_js_model_since_1117_takes_three_times_the_time) is the same cost. ACCEPTANCE: 2 286 files answer whole within the 5 minutes the goal names for the whole of 11 100, the top unit not more than its share.").
+work_state(w_the_last_layer_top_unit_does_the_world, open).
+work_spawned(w_the_last_layer_top_unit_does_the_world, f_a_unit_cools_whole).
+work(w_kept_cut_world_edit_beside_rule_file,
+  "A kept heap world that cut [ast_oxc] takes an edit of a cut file by delta when a rule file is edited in the same run, and answers wrong (f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong). Refuse it, or take it with the lemmas proved again, as an edit of the cut file alone is.").
+work_state(w_kept_cut_world_edit_beside_rule_file, open).
+work_spawned(w_kept_cut_world_edit_beside_rule_file, f_a_kept_world_that_cut_takes_an_edit_below_the_cut_beside_a_rule_file_wrong).
+work(w_embed_wasm_on_cdn,
+  "OPTIONAL, usability (owner, 2026-12-02). The embed of the npm package (embed/, one line from jsdelivr) runs a notebook in the browser but carries no oxc_scan.wasm, so a notebook that reads code cannot run from the CDN. Ship in embed/ what can be wasm, the scanner first (and the Rust engine as wasm if it builds), so a page uses ROFL over code straight from the browser. ACCEPTANCE: a page on another origin mounts a notebook that scans a JS file, loading everything from the package's embed/.").
+work_state(w_embed_wasm_on_cdn, open).
+
+work(w_large_answer_read_in_parts,
+  "Owner, 2026-11-28, to think through: an answer too large for one body. vscode src/vs/platform answers `calls[code](A, B)` with 338 515 lines; `rofl ask` writes them all to stdout, and `rofl serve`'s `ask` answers them in one JSON line, with no limit, page or cursor; over a remote server that body is past any sane bound. The rows are facts of the kept world already (`rows` and `holding` read the store piece by piece), so a cursor over the kept world costs no evaluation. Open: what the bound is and who sets it (a gate must say its source), whether an answer over it is refused with its count and the narrower questions, or paged, and how `places` and `why` go with a page. ACCEPTANCE: an agent over serve reads the whole vs_platform answer in parts, each part bounded, the parts together equal to the whole answer.").
+work_state(w_large_answer_read_in_parts, open).
+work(w_libraries_by_domain_with_versions,
+  "The owner, 2026-12-01: models laid out by domain as Enox lays out knowledge, and a library resolved as Cargo, npm, pip and Go resolve a package, refusing every ambiguity: a name two domains answer, several versions, a pin no version meets, a cycle, an engine too old.").
+work_state(w_libraries_by_domain_with_versions, done).
+-- DONE 2026-12-01 (f_models_are_libraries_by_domain_with_versions): rust/rofl/src/md/libs.rs, seven libraries under
+-- domains/ (roles, js, rust, net, web, web_js, web_rust), @NAME, @DOMAIN, @NAME@REQ, rust/rofl/tests/libraries.rs.
+
+work(w_drop_the_train_scanner_link,
+  "The link models/lang/js/scanner/oxc_scan -> domains/cs/software/code/js/scanner/oxc_scan exists only because the merge train runs main's workflow, which built the scanner at the old path when PR #309 moved it. Once #309 is on main the train's workflow names the new path: delete the link.").
+work_state(w_drop_the_train_scanner_link, done).
+
+work(w_keywise_copy_one_summary,
+  "From f_a_default_object_is_read_at_its_members (2026-12-03): a key-wise copy, `t[k] = s[k]` over the keys of s (Chart.js's merge/_merger), is summarised per key with the key read from every source ever merged, so each call writes every key onto every target (125 keys, wput x3.5 when the registry's calls are placed). Summarise it as one row, the target takes the source's members, read where a rule asks; then an instance exported as default (`export default new Registry()`) can be read at its members as the object literal is, and Chart.js keeps its time.").
+work_state(w_keywise_copy_one_summary, done).
+-- DONE 2026-12-03 (f_a_default_object_is_read_at_its_members): a computed key kept as the key, the registry read at its members.
+
+-- ===========================================================================
+-- MESH 2.0 — the release (owner, 2026-12-04: mesh replaces the old engine; 12:48Z: no integration with it at all).
+-- The thirteen items left on 2026-12-06 15:30Z, in the order they are taken. `? next_work[audit](W)` reads them.
+work(w_mesh20_spill,
+  "Owner, 2026-12-06, mandatory: a world that does not fit in memory spills to disk and goes on, slower; a world that needs 128 GB finishes on 16 GB. Base: claude/mesh-spill dbefb9f (columns moved by their own worker, dictionary and dedup tables on disk, a full disk refused up front). ACCEPTANCE: vs_platform under a cgroup a quarter of its free peak answers the golden rows; vs_base at 1, 0.7, 0.5 GB the same census; without a wall the time holds; clippy; tests/mesh_spill.rs; docs/cli.md; f_mesh_spills_to_disk.").
+work_state(w_mesh20_spill, done).
+work(w_mesh20_branches,
+  "claude/mesh-perf (4dc707da) is in the mesh branch already. Left: the mesh branch to a pull request into main; PR #354 (interval seek) stacked on it lands with it.").
+work_state(w_mesh20_branches, done).
+work(w_mesh20_whynot_native,
+  "whynot still walks the old engine's session (mesh/whynot.rs fills it). Port it to mesh's rows (about 1 500 lines): then why and whynot of a live world. PROGRESS 2026-12-06 stage 1 (f_whynot_walks_the_rows): the walk moved to rofl::wn behind Facts, mesh/wn.rs reads the rows; rofl load / rofl whynot walk natively unless the world holds unknowns or shrugs, the literal is a lattice's, a premise is an aggregate, a set member, a call on demand, a closure or an alias. Stage 2 (2026-12-06 evening): a lattice premise read as its closed values ($latN), a lattice or tag cell's value told natively (held, contributions solved over the rows), widened worlds and relations that hold unknowns walked natively; over every world 3768 whynots, 0 differ, fallbacks left 24: aggregate premises 16, subsumption cells 6, set members 2 (plus a cell a hole names, an asked relation holding unknowns, counting tags). Stage 3 (2026-12-07): aggregate premises (the cells mesh keeps of each group, the value a group with no member has), subsumption cells (the front, a value given and dominated, the questions the close would ask: itself, against each member, each member against it, a fault's reason), calls answered on demand (their rules unfolded in the walk, a call met again inside its unfolding falls back) walked natively; the whynot requests of every world, 192: 182 native, 0 differ; the sampled 3768: 0 differ. LEFT: a call or cell reading what a hole left unknown (9 of 192), a threshold premise, explain's whynot, --in, other bounds; the fallback itself leaves out unsafe rules (demand_asked_hole da_d(k, z) differs from the old engine). TAKEN 2026-12-11 by the thread of w_mesh20_front_end (the old explainer is what keeps Eval::prepare alive). PROGRESS 2026-12-11: explain's whynot walked first (f_explain_whynot_walked_found_the_walk_wrong): over npm test 0 differ, 62 fall back (unknowns or shrugs 50, threshold 9, counting tag 2, interval 1); why never falls back there. PROGRESS 2026-12-11 evening (PR 387): the walk says natively shrugs, premises that read an unknown, aggregate and lattice cell holes (widened, the path back), unknown tuples, counting tags (and the engine's p@count rule), thresholds with member heights; the library's explain bridge, why (a sealed world evaluated again keeping derivations) and whynot at any bounds and serve's whynot go to the held world. Old explainer calls: npm test 191 -> 14, 0 texts differ; cargo tests ~9 600 -> ~525. LEFT: worlds answered on demand (Session::ask's answer_on_demand and the whynot of their unknown tuples, ~330), an aggregate cell with no group bound under a hole (~70), interval functions, a world with conflicts (dominance), whynot by files (whynot_files/whynot_in); then the old explainer and solver go by rustc's dead_code.").
+work_state(w_mesh20_whynot_native, taken).
+work(w_mesh20_front_end,
+  "mesh/world.rs reads the world through the old engine's Session::load_each. Until it reads it alone, engine.rs (18 000 lines) cannot be deleted. PLAN 2026-12-06 (inventory): world.rs takes from the Session: e.rules and alias_rules (ERule: clause, canon, safe, plan flags), demand_relations, store.all_facts (base facts not in column form, and the kernel rows decode_dominances reads), judged_refusal (refuse_tags, refuse_lattices, refuse_aggregates, check_wants), memory_hit, cut_stage, parse_lit, retract. All of it is program.rs load_program over Eval (claim_kernel, check_clause, lower_declared, admit_clause, write_*_rows into the old Store, then Eval::reprepare/prepare). Step 1: a Program front end struct (Heap, Vocab, rules, kernel rows) that load_program writes into instead of Eval, prepare/refuse_* moved with it out of engine.rs; Step 2: mesh reads it; Step 3: whynot fallbacks gone (w_mesh20_whynot_native), engine.rs deleted with the verbs of w_mesh20_verbs. 2026-12-06: whynot no longer loads the base facts into the session (vs_platform read 17.4 -> 3.4 s). FOUND 2026-12-06 night: load_program itself needs only h, v, store and a few flags of Eval (program.rs, a borrowed Front of those would do); the heavy part is Eval::prepare: decode_rules (reflect.rs), tag lowering, view_unfold, alias_lower, classify, prune_to_cone, and safety_answer, which evaluates the kernel's policy (kernel::safety(), safety.rofl) ON THE OLD ENGINE to say which relations are demand-backed and which rules are refused. So the front end without engine.rs needs mesh to evaluate safety.rofl itself (it is a ROFL program: dogfood) or the policy ported. FOUND 2026-12-07: the policy is evaluated inside Eval::prepare, so inside mesh's own world::load (world::of_session now takes a loaded session); mesh's evaluation is mesh::main, 2 200 lines over 63 statics (flags, OnceLocks PROMISES, KERNEL_HEADS, PAST, PAST_HOLES, the HANDED results, process::exit on refusals): evaluated again inside itself it would read the outer run's flags and set its OnceLocks first. Mesh evaluating the policy needs an evaluation core of a world into rows with its state its own (serve and rofl-nb need the same); the old engine also takes the policy's added rows by delta (safety_added), which a per-load evaluation must match in cost. Asked the owner 2026-12-07 which way (card). DECISION owner 2026-12-07 17:16Z: mesh evaluates the policy itself. DONE 2026-12-07: engine::POLICY_EVAL (set by the binary unless ROFL_OLD_ENGINE) hands the prepared policy to mesh::policy, which evaluates it as a world of its own (world::GIVEN, of_session reading the judged program's declarations as data) inside mesh::scoped, which puts every per-run static of mesh aside (Scope) and back; the policy's rows are put back into its store from the image. The kernel's profile is mesh's too (POLICY_PROFILE, evaluated again when the profile is asked). Cost: one policy ~0.35 s (plan ~90 ms, rounds ~60 ms), a load of js-dataflow 547 against 474 ms, the @js guide world 7.5-8.0 against 6.9-7.2 s: the old engine took the policy's added rows by delta, and a verb loads the world twice (load.rs, then mesh) and a scanning world once a round. LEFT: decode_rules, tag lowering, view_unfold, alias_lower, classify, prune_to_cone still in Eval::prepare (engine.rs). DECISION owner 2026-12-08 09:12Z: keep the front end in Eval, cut the old evaluator behind a build flag, delete it after. PROGRESS 2026-12-08: cargo feature `old_engine` (default for now): without it the evaluator's entries (run_pass, tick_advance, resume, add_delta, retract) refuse and Eval::run evaluates on mesh; mesh moved from the binary into the library (rofl::mesh), so Session::evaluate of a library caller (tests, serve, rofl-nb) runs on mesh; a mesh run inside another unwinds its refusal to the caller (mesh::Quit) instead of ending the process, and makes its rounds (profile, demand, cut negation, holes, promises, explained, wfs/shrug/below) in the same process. PROGRESS 2026-12-10: a library session (rofl-nb, serve, tests) built without the old evaluator holds the world mesh evaluated (Eval.held, mesh/held.rs): why and whynot are mesh's own; a world evaluated again is given to mesh without what mesh handed back before (an excise took out only the fact, its consequences stayed as given); the store is filled as mesh fills it for a question it cannot answer from its rows (`--fill`: rows, unknowns, vias, marks), so a question of a relation answered on demand reads what a hole left unknown; an addition still refuses a want with no capability. A why of a set written in another order than the world spells it (`r(k, set(b, a))`) was `does not hold` on mesh (the old evaluator answered it): mesh's why now asks the literal in its one spelling (Session::spelled). The checks of the old evaluator's own cells and profile counts (threshold quorum heights, profile rounds, the profile hub's verdicts) run only with old_engine; their answers are checked on both. A library session's tick is the world run on mesh for one tick more, as `rofl load --ticks` runs it (Session::tick, Eval.mesh_ticks; a tick that stages nothing new does not advance), and its walls and mode go to mesh as `rofl serve` gives them (budget, space, strata, one worker below serve's default budget), its steps mesh's firings; a world a wall cut is handed back in the store mesh filled. The kernel's policy refused on mesh (a malformed lattice declaration) unwound through a library caller as a panic; it is the load's refusal now, in the words `rofl load` says it. The agg_worlds checks of the old evaluator's state rows, snapshots and kept images run only with old_engine (on mesh npm test checks every world). FOUND on the way: mesh wrote a staged fact of no arguments as `flag[main].`, which the next tick refused (`rofl load --ticks` too; tests/ticks.rs). Without the flag green: why_bins, edit, watch, rule_edit, want, kept, threshold, profile, profile_model, join_scale, ticks, served. LEFT without the flag: a why thousands deep overflows a 2 MB thread's stack (explain.rs a_derivation_thousands_deep_is_explained_to_its_bottom: mesh/why.rs tells by recursion, tell/body/pair/join_value a frame a level, where the old explainer kept a stack of its own); a lattice value a wall left open is published by the store mesh fills when cut (agg_worlds a_cut_never_publishes_a_lattice_value_a_hole_left_open: lb(g,5) at space 1); a chain of data-stratified sums (datastrat_scale: mesh settles it in rounds, one evaluation a round, a chain of 2000 past MAX_DS_ROUNDS and the second); an adapter's answers taken while the world goes on (post); ticks replayed (journal); asks_cone (past two minutes); the cargo tests of the old evaluator itself (ticks by delta, retract, journal, port-corpus) go with it. PROGRESS 2026-12-11: old_engine is no longer a default feature (rust/rofl/Cargo.toml); the breaks harness builds the cargo tests with it until w_mesh20_breaks_cargo_tests. Without it 53 of 61 cargo test files green: a library session's tick goes on from the tick it reached (journal), the adapter rounds stop at the budget they share (adapter), a kept world's delta reads witness pairs as pairs (kept), the plan as facts is the old evaluator's (plan_dp gated, f_mesh_takes_no_plan_as_facts). LEFT: datastrat_scale (thread «Сделать цепочки сумм на mesh линейными»), asks_cone (10 answers differ under asks, every_derived past two minutes), and the slow: retract_set and incremental pass in about 5 minutes each, join_scale's 400-chain 9 s against 12.").
+work_state(w_mesh20_front_end, open).
+work_needs(w_mesh20_front_end, w_mesh20_whynot_native).
+work(w_mesh20_verbs,
+  "Verbs still on the old engine: rofl load with --ticks, --retract, --below, --save, --propose; rofl explain; rofl serve; rofl-nb (through serve). PROGRESS 2026-12-06 (owner card 22:19Z: the state is mesh's rows, a fact a line, no support= nor derived_by): a rofl load that prints the state (no question, no --json, --kept, --save, --propose) is mesh's, --ticks, --retract, --below and --explain included. LEFT: questions with --ticks/--retract/--below, --json state, --save, --propose, explain, serve, rofl-nb. PROGRESS 2026-12-08: questions with --ticks (a world of ticks handed back as its last tick left it, ticks run in the same process), --retract and --below answered on mesh (A/B over the checks worlds that tick or retract: 280 questions, 2 differ, both a shrug carried from the tick before whose `from` roots mesh leaves empty, as its state already shows); --state beside questions and --json state print mesh's rows; a why a wall cut short is partial (exit 5); a world below the run's walls cut feeds a hole ($below(R,$any,$any), left_out_below); rofl explain reads mesh's profile (the budget a rule took: facts it derived and unknowns carried into its relation; holed rules named). --propose-structures reads mesh's rows (2026-12-08: structures::Census, a derivation counted once however many workers found it; the proof fixture the same but its first line, the facts and bytes of mesh's tables). LEFT: --save (the snapshot rofl serve opens: with serve), serve and rofl-nb (thread of their own, 2026-12-08); --seed, the old engine's measurement instrument (its only consumers rust/run_corpus.sh and rust/bytes_table.sh read facts/port-corpus, which is not in the tree), goes with the old evaluator: no port to mesh. DONE 2026-12-08 (thread «Перевести serve и rofl-nb на mesh»): rofl serve evaluates on mesh in its own process (mesh::evaluate_given inside mesh::scoped, a refusal of mesh unwinds as mesh::Quit and is answered, the server goes on); a world's texts go to mesh as files, as rofl load gives them (mesh's rounds in a child read the files); ask, why and whynot answered from mesh's rows held after the run (mesh/held.rs: HOLD keeps witnesses), excise as rofl load --excise (mesh's delta, else the keys of the world without the fact). Every change (assert, load into an evaluated world, retract, edit, rules out) is the world evaluated whole again: full says so. whycheck over 22 worlds: 848 asked, 38 differ (base 16): 35 are mesh's answers as rofl load gives them, 3 serve's alone (agg_join_holes heights h=4 against 6, agg_lattice_witness [axiom] against [past tick]); 28 of 30 course/visual notebooks answer the same through rofl-nb (a list's order; 3-03-cone: mesh has no cone, unasked -> fails). LEFT: tick, dispatch, profile and explain worlds still go to the old engine (Session::evaluate); serve's limit (ms, bytes) is not held; a tree broken in a worker ends the process; deltas: w_mesh20_serve_delta. DONE 2026-12-11: no verb is left on the old engine (deleted, #380): tick, dispatch, profile and explain worlds run on mesh; --save writes the snapshot serve opens (checked: rofl load --save, then serve open seedPath and ask); a tree broken in serve is the request's refusal and the server goes on; serve holds limit.ms and limit.bytes (tests/serve_limit.rs, f_serve_limit_ms_was_read_by_nothing_on_mesh).").
+work_state(w_mesh20_verbs, done).
+work(w_mesh20_serve_delta,
+  "rofl serve on mesh takes every change by evaluating the world whole again. tests/edit.rs, watch.rs and rule_edit.rs hold the old engine's deltas (more than half the edits by delta, pass set, changes_by delta, rules out by delta): red on mesh, their rows equal to the world evaluated whole. Mesh takes facts by delta only in a live world (mesh/live.rs, `rofl mesh --live`, Resident workers kept alive; declines walls, wfs, unknowns, trees with lattices, rule changes) and its statics are per process, so a world held live per serve session is a process of its own (the owner's card 2026-12-08). Needs: why/whynot from the live world, rules out by delta in mesh. DONE 2026-12-10 (thread «Перевести serve и rofl-nb на mesh»): not the live world but the kept state, as `rofl ask` takes an edited file: each run of a serve world keeps mesh's state (--keep-state) beside its rows in a temp image, and the next change resumes it (--resume): facts in and out, rules in and out, lattices and thresholds by delta; a change mesh declines evaluates the world whole and full says why. tests/edit.rs, watch.rs, rule_edit.rs run with BY_DELTA true; rule_edit's four rules the old engine refused (@next, sealed, aggregate, closure) mesh takes out by delta. Fixed on the way in mesh's delta (eval.rs derive): a fact a change took out and derived again stood on its old founded entry and was not held, so what stood on it went (f_mesh_delta_rederived_fact_stays_held); why of an aggregate listed a member a change took out (why.rs read dead rows); a retraction in mesh's world::load wrote every asserted_by row a load leaves noted (a lattice world then saw its base change and went whole; retract worlds 20-40 rows lighter at the peak).").
+work_state(w_mesh20_serve_delta, done).
+work(w_mesh20_library_delta_parity,
+  "A library Session on mesh takes its changes by delta from mesh's kept state (f_a_library_session_takes_changes_on_mesh); 12 of 37 tests of tests/incremental.rs are ignored on builds without old_engine for three defects of mesh's delta: a lattice cell keeps a value it lost (a wrong answer: f_a_lattice_cell_taken_on_by_delta_on_mesh_keeps_a_value_it_lost, serve and kept worlds included), a member of a quorum or aggregate explained by another of its derivations (f_a_member_explained_after_a_delta_on_mesh_shows_another_derivation), a subsumption naming dominated rows a change took out (f_a_subsumption_explained_after_a_delta_on_mesh_names_rows_gone); and tests/stages.rs a_file_swapped_in_a_staged_world, a file swapped by delta keeping rows (f_a_file_swapped_by_delta_on_mesh_keeps_rows_the_fresh_world_has_not, a wrong answer). Done when the 13 run on mesh. Then: a session change costs its program again (f_a_session_change_on_mesh_builds_its_program_again). DONE 2026-12-11: the 13 run on mesh (f_mesh_delta_takes_out_only_the_lattice_cells_that_go); a change reaching an order lattice a rule reads declines whole in a world that keeps derivations.").
+work_state(w_mesh20_library_delta_parity, done).
+work(w_mesh20_kept,
+  "tests/kept.rs a_kept_world_answers_and_refuses_as_docs_cli_says and a_renamed_local_keeps_its_ids fail on mesh's kept worlds (the train's breaks control, 2026-12-06): why from a kept image says [axiom]; a sealed cone's refusal not kept; the cap not held by the .mesh image (4.8 MB under 1 MB); a fact taken out by delta 652 lines against fresh 646; listings that look for .vol; the disk cap's partial world and its going on; a cut world's file read above the cut; a cone grown below the cut; a rescanned file's ids inherited. DONE 2026-12-07: `--kept F` keeps mesh's rows at F (the record, then the rows, then a sum: a file cut short or changed is refused), a stale one refused naming what moved, Ask answered from the rows, why/whynot/excise and the state evaluated again with F left as kept; a verb keeps its world only as mesh's rows (.mesh under the cache's cap, older worlds pushed out, orphans swept), an edit taken by the live world; a world that asks the outside (a scan) evaluated again in the same process with the answers, its scans' reads kept in the record; a wall a run names (--budget, --space) evaluated on 1 worker, so the rows it stops with are the same each run; the verbs say nothing on stderr. tests/kept.rs green on mesh; its 7 cases of the old engine's volume by delta (and the three #[test] of scanned JS by delta, ids inherited) run on the old engine (OLD_CASES) until w_mesh20_kept_old.").
+work_state(w_mesh20_kept, done).
+work(w_mesh20_kept_old,
+  "What the old engine's kept volume did that mesh's kept rows do not yet: a file's facts taken by delta into the kept file itself (mesh takes it into the live world, kept nowhere on disk); the disk cap's partial world and its going on from where it stopped; a world cut below a book (cut[...]) and a cone grown below the cut; a rescanned JS file's declaration keeping its id. tests/kept.rs OLD_CASES and three #[test] run them on ROFL_OLD_ENGINE until then. DECISION owner 2026-12-08 11:17Z (card): port all of it to mesh. PROBE 2026-12-08 (the OLD_CASES run on mesh): the answers are the fresh world's already (a cut world, a cone grown below the cut); what differs is how: a stale kept file is evaluated anew and kept live (.mesh.live), not taken by delta into the file; a rule taken out is evaluated anew; a cap smaller than the world keeps nothing (the old engine kept what fit, partial, and a larger cap went on from it). PLAN: (1) the kept file holds the workers' sets with their derivations and each file's facts (live::Vols), so that a run restores the workers' state, rebuilds the arrangements from the rows, and takes an edit as a change (eval::epoch_pass), then writes the file back: `took 1 file by delta: F`; (2) a rule added or taken out by delta (its firings over the held rows; a rule out = its derivations broken); (3) a world stopped by the cache's cap kept as far as it went, and a run under a larger cap going on from it; (4) a rescanned JS file keeping its ids. DONE (1) 2026-12-08 for worlds of no lattice, tree, threshold or unknown: the kept file holds the state (mesh/resume.rs: each worker's sets with their derivations and founded derivations, the facts given), a question verb over a world whose files only were edited restores it, rebuilds the arrangements and evaluates the change, `took 1 file by delta: F` (tests/kept_delta.rs). FOUND on the way, in the live world too: a derivation a change broke stayed on its fact, so after two changes a fact of no recursion stood on it (eval::Cx::prune_witnesses), and a closure's pair a change moved was sorted as a row of a set (exit 70 in 24 worlds of `scripts/mesh_hold.ts --churn 3`; now 419 same, 0 different; --hold 3 and --drop 420 same). DONE (2)-(4) and the rest 2026-12-08: a file come or gone is taken from the nearest world kept with the same walls (unless it loses more than an eighth of its facts); a state kept by other relations or rules is placed again by this run's (rows to their owners, derivations by the ids now); a rule gone breaks its derivations as a fact taken out does, a rule come fires one plan over every row of its source (`took 1 file by delta: F (1 rule in, 2 rules out)`; mixed_files_at_random: 40 steps the fresh world); a world with a tree is kept with its state too; rows taken out past half those standing evaluate it anew; a delta declined while evaluated runs again anew (ROFL_MESH_ANEW, internal); a scan asked again for a kept world is told its previous output, so a rescanned file keeps its ids. The cap: mesh answers a world past it whole and keeps nothing (its kept file is written once, at the end), so there is no partial world to go on from; the old disk wall stays the old engine's (tests/disk.rs). tests/kept.rs runs every case on mesh; ROFL_OLD_ENGINE and OLD_CASES are gone from it.").
+work_state(w_mesh20_kept_old, done).
+work(w_mesh20_features_world,
+  "scripts/features.sh's world (the engine's own Rust tree as roles, models/engine/features.rofl, --space 8e7 --budget 4e9, four asks) on mesh: the train of 2026-12-07 00:40Z ran it 17 minutes on 1 worker (a budget named then took 1 worker), spilled 1.6 GB and met the memory wall at 14.7 GB of a 15.6 GB runner, answering no keys; the old engine takes about a minute and 3 GB. features.sh runs it on ROFL_OLD_ENGINE until mesh does: find with rofl explain which rule explodes on mesh and not on the old engine, and say why.").
+work_state(w_mesh20_features_world, done).
+work_needs(w_mesh20_front_end, w_mesh20_features_world).
+work_needs(w_mesh20_front_end, w_mesh20_kept_old).
+work_needs(w_mesh20_release, w_mesh20_kept).
+work(w_mesh20_owes,
+  "13 worlds where mesh answers otherwise than the old engine (mesh_owes): why texts of lattices and join cells, witnesses of aggregates, a shrug across ticks, where walls stand. DONE 2026-12-08 for 10 of the 11 left: the budget charges an unknown a rule carries (agg_lattice_carry_cut: 27 000 carried unknowns ran past a budget of 2 000); a hole staged into the next tick roots what it left unknown there, says earlier(T) and carries no label of the tick before (agg_cell_shrug_ticks); lattice members that cited each other round (alx_sat(a,3) by b(3) by a(3)) are said by the lowest derivation of the round's first fact, in lattice_member and in why alike, and a superseded value's why says so (agg_lattice_witness, agg_lattice_why); agg_widen_witness asks the last widening only, the order a round joins its contributions in being the engine's; a negation cut inside its own recursion (strata) holes its rule `cut, demand_cycle`. Rust's alone, with the reasons in facts/checks.rofl: demand_depth_wall, demand_cycle_cut, agg_join_witness, agg_sub_witness, agg_sub_order_witness. LEFT, its own item: agg_holistic_eval (w_mesh20_holistic_shared).").
+work_state(w_mesh20_owes, done).
+work(w_mesh20_holistic_shared,
+  "A rank or a quantile asked per subject (rank(V, W : body) with V bound before it and read nowhere in body) stores its group once per subject on mesh: plan.rs puts the subject among the group's keys and the bound prefix into the members' rule, so 2 000 members asked 2 000 times are 4 000 000 member rows (agg_holistic_eval, cut by the harness's space wall of 500 000; examples/checks/agg-holistic-scale.rofl). The group is to be sealed once and every subject read against it: members keyed by the group without the subject, the subjects a relation of their own, the value made per subject at the seal; why's member listing and the holes of unknown members read the same layout. The world stays in mesh_owes until then. DONE 2026-12-10: a subject or a percent the members do not read is no key of the group (plan.rs `share`); the group is sealed once as its values sorted, `$sorted(X1, .., Xn)`, and each cell answers from it at the rule that asks it (eval.rs shared_value: a binary search over the distinct values for rank, the nearest rank for quantile); a cell is still named by its subject: its holes wait under the group until a rule asks it (group_key), its agg_cell and why are per subject. agg_holistic_eval 4 210 569 steps to 12 569; mesh_owes is empty.").
+work_state(w_mesh20_holistic_shared, done).
+work(w_mesh20_vs_all,
+  "vs_all (whole vscode src) does not fit in 64 GB on mesh (125 GB OOM on 128). The owner's choice: the model, evaluation by the question's cone, or later. With the spill it may finish slower inside 64 GB.").
+work_state(w_mesh20_vs_all, open).
+work_needs(w_mesh20_vs_all, w_mesh20_spill).
+work(w_mesh20_why_platform,
+  "--why over vs_platform reaches 64.6 GB: not yet taken apart.").
+work_state(w_mesh20_why_platform, done).
+work(w_mesh20_golden_platform,
+  "The vs_platform golden (old engine, 2026-12-04) holds 112 838 rows of calls[code]; mesh now answers 112 904. Say which change moved the 66 rows, then the golden is mesh's own.").
+work_state(w_mesh20_golden_platform, done).
+work(w_mesh20_cargo_test,
+  "cargo test: 5 tests fail, the same as on the base. Fix them or say why. PROGRESS 2026-12-06: 4 of the 5 were engine::tests reading facts/port-corpus/, which a fresh tree does not hold (node --experimental-strip-types scripts/port_corpus.ts makes it; they pass then); the fifth, agg_worlds rofl_serve_opens_a_snapshot_under_the_walls_it_is_given, wanted the space wall 500000 that #307 took away: it now wants none.").
+work_state(w_mesh20_cargo_test, done).
+work(w_mesh20_delta_declines,
+  "A delta declines a change that touches unknowns, WFS or lattices; the world is then evaluated anew. DONE 2026-12-08: aggregates by group, lattices (join cells killed and re-seeded, RSD), thresholds (counts re-emitted) go by delta; a change is gated by what it reaches (delta::Gate, adds and removes walked apart), not by what the program holds. Sweeps hold 3 / drop 3: 420 same + 9 same with some left, 143 declined, 0 different (base: 396 + 57, 24 crashed on PNEWS). Each decline left is said right or owed in models/engine/delta-declines.rofl (world delta_declines): owed = unknowns, dominance, dom lattices, derived_by read as facts, and the worlds evaluated in rounds of their own processes.").
+work_state(w_mesh20_delta_declines, done).
+work(w_mesh20_speed4,
+  "Speed round 4 (owner 2026-12-05: after 2.0): a key filter per index, fewer batches. 2026-12-08: the key filter built (an arrangement's Bloom filter over all its batches) with the round's buffers kept: vs_platform 1 thread 412.5 -> 376.7 s (-8.7%, paired run), 6.19 -> 6.38 GB, same answer; fewer batches gives nothing (they pile up inside the one recursive layer, merging more costs more than it saves). Then: exec reads a relation's open flag beside its key and divides nothing on one process (-2.5%), and 8 rules of the JS model join their selective premise first (walk_seg, sel_param, rest_obj, spread_src, merge_src, enum_obj; -10.1%), found by counting looks per plan step: the planner's tie-break by constants read str_seg(S, K, dotdot) and may_be(P, lit, Key) first, 330 M looks with almost nothing found. All together against the base, paired: 491.0 -> 400.9 s (-18.3%), 6.17 -> 6.44 GB, same answer. Done, f_mesh_one_thread_looks_miss.").
+work_state(w_mesh20_speed4, done).
+work(w_mesh20_breaks_on_mesh,
+  "THE PLANTED FAULTS GUARD THE OLD EVALUATOR, NOT MESH (found 2026-12-10 while cutting the old evaluator behind the cargo feature old_engine). `npm run test:agg:breaks` runs every fault with ROFL_OLD_ENGINE=1, and of the 631 brk! sites 426 are in engine.rs and engine/, none in src/mesh: the worlds the train blesses are mesh's, the faults that must turn them red are planted in an engine that no longer answers them. When old_engine is off by default (and deleted, w_mesh20_release) the breaks gate checks nothing of mesh. ACCEPTANCE: each ledger item's proof worlds have a fault planted in mesh (src/mesh) that turns them red on mesh with no ROFL_OLD_ENGINE; test:agg:breaks runs without ROFL_OLD_ENGINE; the old-engine faults go with the old evaluator. Without the old evaluator, npm test (Rust) is already 763/763 worlds (2026-12-10). DONE 2026-12-10 (thread «Перенести проверку breaks на mesh»): the binary the worlds run is built without the old evaluator (--no-default-features --features sql,net,breaks) and nothing sets ROFL_OLD_ENGINE; faults are planted in mesh by mechanism, under the ids of the old ones where the meaning is the same (fold of max/min, median/quantile/rank, the arithmetic, the joins of union/hull/bitor/interval/set, the lattice's order and retirement, dominance, widening and narrowing, wfs admission and below, shrug rows/edges/meta/given, the carry across ticks, the trees and closures, the planner's strata, a fact retracted, a wall said, a tropical tag, an aggregate through its own conclusion); every expectation is signed by what mesh says (an alarm, a row, a refusal) after a full run; 375 faults only the old evaluator could raise and 43 that turned nothing red on mesh retired, their sites back to the original. A world mesh still owes (mesh_owes) is said OWED, not red. 520 faults, every one caught, 437 s on 4 cores (the run with the old ones took 1960 s). Proof worlds no fault can red on mesh are said with why in facts/checks.rofl mesh_blind (w_mesh20_blind_proofs).").
+work_state(w_mesh20_breaks_on_mesh, done).
+work_needs(w_mesh20_release, w_mesh20_breaks_on_mesh).
+work(w_mesh20_release,
+  "Release 2.0: notes, docs, the old engine deleted. 2026-12-11: the old evaluator deleted (the cargo feature old_engine, ROFL_OLD_ENGINE, and what nothing reaches: engine.rs and engine/ 33 851 -> 19 095 lines, f_the_old_evaluator_is_deleted_by_the_compilers_own_reach); left the front end (w_mesh20_front_end) and the three entries kept as refusals (Eval::resume, tick_advance, lower_stage), then notes and docs. Second pass 2026-12-11: resume, cooling, disk-wall going on, tick_advance and the thaw of a cut book deleted or ported (mesh keeps the cut book whole); no OLD_ENGINE_ABSENT left. DONE 2026-12-13: tagged rofl-nb-2.0.0 on the owner's word («надо бы 2.0 релизнуть»); the front end in Eval and vs_all go on after it as known gaps (docs/releases/2.0.md).").
+work_state(w_mesh20_release, done).
+work_needs(w_mesh20_release, w_mesh20_verbs).
+work_needs(w_mesh20_release, w_mesh20_spill).
+work(w_mesh_lan,
+  "Owner, 2026-12-06: the nodes of one world on machines of one local network find each other, no list of addresses: ROFL_STORE=lan, each node an Ed25519 key, said on UDP broadcast (21066) and answered straight back (lan.rs, tests/mesh_lan.rs, models/process/mesh-lan.rofl). ACCEPTANCE: the Mac and ReginaBook (WSL2, mirrored) evaluate one world together and answer as one process does.").
+work_state(w_mesh_lan, taken).
+work(w_mesh_rendezvous,
+  "Owner, 2026-12-06: nodes not in one network meet at a rendezvous at enox.dev: a Cloudflare Worker and KV holding records `key -> addresses`, each signed by its node's key (the words of lan.rs) and given a time to live; no relay. A relay for nodes that cannot reach each other at all comes after.").
+work_state(w_mesh_rendezvous, open).
+work_needs(w_mesh_rendezvous, w_mesh_lan).
+work(w_node_privacy_seal,
+  "Owner, 2026-12-06, low priority (not much use to him, likely to someone): a node's seal of privacy, sealed(provenance) with asks(R) as the border of what a node exports. Missing: (1) over the network a node answers only the asks(R) it exports and refuses the rest; (2) a verdict without its proof signed by the node's Ed25519 key (as Roflenox signs), the proof ending at the node's border; (3) a budget of questions, so that the data cannot be recovered by asking around it.").
+work_state(w_node_privacy_seal, open).
+work_needs(w_node_privacy_seal, w_mesh_lan).
+-- Owner, 2026-12-06 16:40Z (card): vs_all is answered by the spill, not by a model change or a cone; checking it whole
+-- needs a VM with a disk past 100 GB, asked again before it runs.
+work(w_mesh20_blind_proofs,
+  "Worlds the ledger closes a cell with that prove nothing a planted fault in mesh can move (facts/checks.rofl mesh_blind). PAID 2026-12-10 (thread «Перенести проверку breaks на mesh»): mesh writes shrug[$kernel] and hole[$kernel] as the old engine did and scripts/goldens.ts reads them on mesh (agg_cell_shrug_given left the list; f_mesh_kernel_rows_match_the_old_engine). LEFT, 16: 14 walled worlds, whose proof is the cut's own rows and what is missing past the cut, which the judge does not read once a wall cut the world (walls move): judge a walled world by the rows that hold wherever the wall falls (a cell past the cut has no row), then plant the faults; agg_empty_strata and agg_widen_ticks, which no fault planted in mesh's planner, widening or carry moved. The census reds a world of mesh_blind that a fault now reds, so the list only shrinks. DONE 2026-12-11 (thread «Сделать слепые миры mesh проверяемыми»): mesh_blind is empty. A world its wall cut is judged on mesh by the rows that hold wherever the wall falls (scripts/goldens.ts cutJudge): the wall's hole and shrug, every row it must not hold, its alarms; a row it lacks is a cell past the cut, red only where the cut wrote that cell otherwise, and a lattice expected holed at the cut holds no cell without its hole. Mesh writes the wall's shrug (spent) in every cut world, also where the rules read shrug. Faults: wall_unsaid over the 14, wall_spares_folds (an aggregate taken past the wall), agg_seals_early (a count sealed below its members: agg_empty_strata); agg_widen_ticks was already red by carry_drops_hole, hull_low_only, shrug_rows_off. Six walled worlds the judge now reads answer on mesh otherwise than their files say: mesh_owes, w_mesh20_walled_owes.").
+work_state(w_mesh20_blind_proofs, done).
+work(w_mesh20_walled_owes,
+  "Six worlds a wall cuts on mesh answer otherwise than their files say, found when the judge began to read walled worlds (facts/checks.rofl mesh_owes, 2026-12-11): agg_datastrat_chain, agg_join_delta_first and its strata twin, demand_scc_rows (the wall falls on mesh where the old engine fit: an efficiency the old evaluator had, the files say no cut); agg_lattice_space (at the space wall a lattice's cells are written as they stood, an improving cycle's among them, with no hole: a mesh defect, a cut must not read as settled); agg_join_span_budget (true members enumerated before the wall are written; the files say none is an answer: a question of meaning for the owner). PROGRESS 2026-12-11 (walls may move): agg_datastrat_chain answers on mesh at budget 600 (mesh charges 448 for the 60-layer chain, a layer fired whole 1830); agg_join_delta_first and its strata twin at space 1000 (mesh peaks at ~850 rows with the kernel, the written-order join 10000): their files hold, both left mesh_owes. agg_lattice_space paid (f_mesh_space_wall_ran_the_readers_of_its_cut). agg_join_span_budget: the members enumerated before the wall are true and stand beside the wall's hole (walls may move; decided 2026-12-11 under the owner's rule that a how-question is the agents'), Rust only. demand_scc_rows at space 600: mesh shares one table of open calls for every reader, which no give-back can lower (f_mesh_shares_one_table_of_open_calls_for_every_reader). Left: agg_widen_cut, agg_lattice_cut_fallback. PAID 2026-12-11: agg_widen_cut and agg_lattice_cut_fallback stop where mesh stops (walls may move, Rust only): mesh widens and settles in one round, so the wall falls before the widening and the reached iv(0,0) stands as a bound under the relation's hole; mesh carries no unknowns past a wall, so the improving cycle's cells are holed and what y reached stands as bounds. No mesh_owes left.").
+work_state(w_mesh20_walled_owes, done).
+work(w_mesh20_breaks_cargo_tests,
+  "44 planted faults are proved by cargo tests only, and the breaks harness builds the cargo tests with the crate's default features (old_engine): without the old evaluator their controls fail or take minutes (2026-12-10: demand_query, demand_fixpoint, agg_worlds every_world_loaded_together past 20 minutes, retract_set, post, journal, incremental, dispatch, adapter overflowing its stack). Build them without old_engine once those tests pass on mesh (w_mesh20_front_end), and re-sign or retire what they then prove. DONE 2026-12-11: the harness builds the cargo tests as it builds the binary, without old_engine (scripts/agg_breaks.ts testBins takes FEATURES); 48 faults name a cargo test now (the old evaluator's were retired with it, the files of the rest pass on mesh), every one caught, 573 s.").
+work_state(w_mesh20_breaks_cargo_tests, done).
+work_needs(w_mesh20_breaks_cargo_tests, w_mesh20_front_end).
+-- Owner, 2026-12-11 20:12Z: «Заведи в worklist, сейчас не хочу условия читать» (a counter on the site, chosen 20:09Z on a card).
+work(w_site_visit_counter,
+  "A VISIT COUNTER ON THE SITE (disentinel.github.io/rofl): the site has none, GitHub Pages counts nothing, and the repository's traffic (Insights) is the owner's alone for 14 days. Proposed GoatCounter (open source, no cookies, an API): the owner signs up and reads its terms (hosted free for non-commercial use), picks the site code (`rofl` proposed) and gives an API token; then scripts/site.ts writes its script into every page, the PR is shown to him before `queue` (the train's merge is the deploy), and scanners/pulse.py adds m_site_visits (reach) to the daily pulse. Waits on the owner's sign-up").
+work_state(w_site_visit_counter, open).
+-- 2026-12-12, thread «Сделать ROFL готовым к open source»: what the written-off words (models/process/mgmt/tree.rofl) did not reach
+work(w_lean_pages_core_left,
+  "THE PAGES CORE IS GONE, ITS WIRES ARE NOT: the pages core was deleted with the engine before mesh (docs/releases/2.0.md), yet engine.rs keeps SEAL_PAGES and PAGES_SEALABLE (set, never sealing anything), engine/resume.rs a `pages` cut and `news_from`, store.rs `here` and `far_heads` (a store reading another's stretch), Cargo.toml a comment on src/engine/pages.rs, and facts/checks.rofl three comments on 'the path the pages decline'; models/product/rofl.rofl scenario texts name VOLUMES_FROM, which no code reads (a fact: changing it moves product_rofl's golden). Delete the dead code, say the comments in mesh's words, rebless product_rofl, then add 'pages core' and 'VOLUMES_FROM' as write_off acts of tree.rofl so the measure m_contradicting watches them").
+work_state(w_lean_pages_core_left, open).
+-- 2026-12-13, thread «Построить дерево технологий «что на чём стоит»»: the dashed arrows of models/process/techtree's
+-- could_stand_on, each a model that stops at an edge another model already derives; one item each
+work(w_php_on_c, "@php ON @c: php-effects.rofl says 137 libc and runtime seeds by hand (php_seed: gettimeofday, getaddrinfo...) where php-src calls libc; read those calls through @c (musl's derived effects) as @shell does, keep only the seeds @c cannot say; the oracle php_oracle must not lose a pass (models/process/techtree, could_stand_on(\"@php\", \"@c\", musl)); read @c as lemmas (its api_* rows for the libc names the model calls), never musl's surface or call graph: a musl update moves only the readers of a lemma that changed").
+work_state(w_php_on_c, open).
+work(w_cpp_on_c, "@cpp ON @c: cpp-effects.rofl says libstdc++'s edge at the C library by @graph's C++ table and cxx_seed; derive it from @c instead, as @shell does; cpp_oracle must not lose a pass (could_stand_on(\"@cpp\", \"@c\", musl)); read @c as lemmas (its api_* rows for the libc names the model calls), never musl's surface or call graph: a musl update moves only the readers of a lemma that changed").
+work_state(w_cpp_on_c, open).
+work(w_rust_std_on_c, "@rust_std ON @c: std reaches the OS through the libc crate; say std's edge by @c's effects of the libc functions it calls instead of the hand table of std modules; rust_oracle must not lose a pass (could_stand_on(\"@rust_std\", \"@c\", musl)); read @c as lemmas (its api_* rows for the libc names the model calls), never musl's surface or call graph: a musl update moves only the readers of a lemma that changed").
+work_state(w_rust_std_on_c, open).
+work(w_csharp_on_c, "@csharp ON @c: bcl_native says the BCL's calls into System.Native (Interop.Sys.*) by hand; System.Native is C over libc (dotnet/runtime src/native/libs): read it and derive through @c; csharp_oracle must not lose a pass (could_stand_on(\"@csharp\", \"@c\", musl)); read @c as lemmas (its api_* rows for the libc names the model calls), never musl's surface or call graph: a musl update moves only the readers of a lemma that changed").
+work_state(w_csharp_on_c, open).
+work(w_java_on_c, "@java ON @c: the JDK's native methods (libjava, libnio, libnet in C) are seeds or table rows; read the native C and derive through @c; java_oracle must not lose a pass (could_stand_on(\"@java\", \"@c\", musl)); read @c as lemmas (its api_* rows for the libc names the model calls), never musl's surface or call graph: a musl update moves only the readers of a lemma that changed").
+work_state(w_java_on_c, open).
+work(w_python_on_c, "@python ON @c: @python reads typeshed's stubs only; below them CPython's C calls libc: read CPython's modules and derive through @c where a stub's module is said by hand; python_oracle must not lose a pass (could_stand_on(\"@python\", \"@c\", musl)); read @c as lemmas (its api_* rows for the libc names the model calls), never musl's surface or call graph: a musl update moves only the readers of a lemma that changed").
+work_state(w_python_on_c, open).
+work(w_js_on_c, "@js ON @c: @js reads lib.es*.d.ts; Node's builtins go through libuv and libc (C): say Node's I/O edge through @c instead of by hand (could_stand_on(\"@js\", \"@c\", musl)); read @c as lemmas (its api_* rows for the libc names the model calls), never musl's surface or call graph: a musl update moves only the readers of a lemma that changed").
+work_state(w_js_on_c, open).
+work(w_html_on_js, "@html ON @js: Blink calls V8; the page's script effects could be @js's rather than the WHATWG reading's own (could_stand_on(\"@html\", \"@js\", v8))").
+work_state(w_html_on_js, open).
+work(w_c_go_one_syscall_table, "@c AND @go SHARE THE SYSCALL EDGE: c_sys_effect and go_sys_effect each say the Linux system calls by hand; make one table both read (shares_edge(\"@c\", \"@go\", syscalls)); c_oracle and go_oracle must hold").
+work_state(w_c_go_one_syscall_table, open).
+-- Owner, 2026-12-13 11:18Z (thread «Покрыть HTML и записать языки в очередь»): the languages the stdlib does not cover yet,
+-- HTML/CSS with the browser as their runtime, React as a library over @js; 11:22Z: «не надо в одном треде, раскидай по разным
+-- и лучше в очередь записать». One item, one thread. Each as @c/@kotlin did it: the runtime read from its own sources into
+-- ROFL rules, an oracle committed before the model is asked, m_lang_ready, a corpus of ~1000 files measured (time, peak),
+-- a cell of models/process/analysis/matrix.rofl closed by its world.
+work(w_lang_html,
+  "HTML, ITS RUNTIME THE BROWSER: @html, what a page makes the browser do (fetch a resource, run a script, navigate, submit a form, embed a document) and when (as it loads, or on a user's action), derived from the WHATWG HTML standard's own source (its dfn/reference graph read as a call graph down to fetch, navigate and the script runners), tree-sitter-html in ts_tree. ORACLE: pages whose requests a real Chromium (Playwright) records. Taken by the thread that wrote this item.").
+work_state(w_lang_html, taken).
+work(w_lang_css,
+  "CSS, ITS RUNTIME THE BROWSER: @css, what a stylesheet makes the browser fetch (@import, url() in a property whose value is an image, a font, a cursor, a mask) and on what condition (the rule matches an element, the font is used), derived from the CSS specifications' value grammars (w3c/webref's css extracts, <url>/<image> in a property's grammar); tree-sitter-css is in ts_tree since w_lang_html. ORACLE: Chromium's requests for stylesheets of known effect. A style attribute and a <style> of @html are read by it.").
+work_state(w_lang_css, open).
+work_needs(w_lang_css, w_lang_html).
+work(w_lang_react,
+  "REACT, A LIBRARY OVER @js: what JSX makes the browser do, by react-dom's own sources (which props become which attributes, what a host component of each tag is), handing each host element to @html's effects; when: render, after commit (useEffect, useLayoutEffect), on an event (onClick...). ORACLE: a small app rendered in Chromium, its requests recorded. Answers of the JS model may move: the PR goes to the owner.").
+work_state(w_lang_react, open).
+work_needs(w_lang_react, w_lang_html).
+work(w_lang_sql, "SQL (Stack Overflow 2025 #3): a grammar in ts_tree, @graph roles, and its runtime's effects (a statement that reads, writes, drops, calls out: COPY TO, pg_read_file, LOAD_FILE) derived from one engine's sources, PostgreSQL first (SQLite second); oracle of statements.").
+work_state(w_lang_sql, open).
+work(w_lang_hcl, "HCL / Terraform (Octoverse 2025 #9): what a configuration makes happen when applied (a provider's resource created, a data source read, local-exec, http), derived from the providers' schemas and the Terraform core sources; tree-sitter-hcl in ts_tree; oracle by `terraform plan` of fixtures.").
+work_state(w_lang_hcl, open).
+work(w_lang_powershell, "PowerShell: a grammar in ts_tree, @graph roles, cmdlets' effects derived from the PowerShell sources (Microsoft.PowerShell.Commands.*) over @csharp; oracle of a script's functions.").
+work_state(w_lang_powershell, open).
+work(w_lang_r, "R: a grammar in ts_tree, @graph roles, base and utils derived from the R sources (R code down to its .Internal/.Call C entries, read by @c); oracle of functions.").
+work_state(w_lang_r, open).
+work(w_stdlib_swift, "Swift (Octoverse rank 14): its stdlib and Foundation (swift-corelibs-foundation) from their sources, replacing @graph's hand table as the source of its effects; oracle, m_lang_ready.").
+work_state(w_stdlib_swift, open).
+work(w_stdlib_ruby, "Ruby (rank 15): core and stdlib from the CRuby sources (Ruby code down to its C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_ruby, open).
+work(w_stdlib_dart, "Dart (rank 16): dart:core, dart:io and the rest from the Dart SDK sources (down to its natives), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_dart, open).
+work(w_stdlib_scala, "Scala (rank 17): the Scala library from its sources over @java, as @kotlin reads kotlin-stdlib over the JDK; oracle, m_lang_ready.").
+work_state(w_stdlib_scala, open).
+work(w_stdlib_lua, "Lua (rank 18): the standard libraries from the Lua 5.4 sources (C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_lua, open).
+work(w_stdlib_elixir_erlang, "Elixir (rank 19) over Erlang/OTP: Elixir's stdlib from its sources down to the Erlang modules and BIFs, Erlang/OTP's kernel and stdlib from theirs (Erlang code, a grammar for it in ts_tree, the BIFs' C by @c); Erlang becomes a language of its own; oracle, m_lang_ready.").
+work_state(w_stdlib_elixir_erlang, open).
+work(w_stdlib_haskell, "Haskell (rank 20): base from the GHC sources (down to its foreign imports and primops), replacing @graph's hand table; IO in the type says where an effect may be, the body says which; oracle, m_lang_ready.").
+work_state(w_stdlib_haskell, open).
+work(w_stdlib_ocaml, "OCaml (rank 21): Stdlib and Unix from the OCaml sources (down to their external C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_ocaml, open).
+work(w_stdlib_zig, "Zig (rank 22): std from the Zig sources down to its syscalls, replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_zig, open).
+work(w_stdlib_objc, "Objective-C (rank 23): what Foundation does, from GNUstep's sources (Apple's are not open), replacing @graph's hand table; oracle, m_lang_ready.").
+work_state(w_stdlib_objc, open).
+work(w_lang_prolog, "Prolog: a grammar in ts_tree, @graph roles, SWI-Prolog's library and builtins from its sources (Prolog down to its C foreign predicates, read by @c): assert/retract (the program changes itself), I/O, shell, files; oracle, m_lang_ready.").
+work_state(w_lang_prolog, open).
+work(w_lang_datalog, "Datalog: Soufflé programs read (a grammar), effects only at its edges (.input/.output directives: files, stdout, sqlite), from Soufflé's sources; a program's rules are pure by the language: said so, not left open.").
+work_state(w_lang_datalog, open).
+work(w_lang_rofl, "ROFL ITSELF: what a .rofl world makes happen (intents: a render, a call of an API, a scanner run, a file written by `--out`), derived by @rust_std/@graph from the engine's own code (rust/rofl: the adapter, the post layer, the verbs); a grammar for .rofl in ts_tree or the engine's own parser as the scanner; oracle of worlds with known intents.").
+work_state(w_lang_rofl, open).
+-- Owner, 2026-12-13 10:59Z (card in thread «Починить ложные «нет эффекта» в @csharp»): a read or write on a descriptor
+-- already open is an effect — C# now, the other languages later
+work(w_fd_effects_other_langs,
+  "READS AND WRITES ON A FILE OR SOCKET ALREADY OPEN ARE EFFECTS (owner, 2026-12-13): @csharp counts them since f_csharp_false_quiet_on_open_streams (FileStream.Write is disk_write, Socket.Send net_request); @c, @go, @java (and @python, @rust_std, @php, @cpp, @kotlin where they follow the same rule) still say opening is the effect and a descriptor already open is quiet (c_sys_effect, go_sys_effect, jdk_quiet_type InputStream/OutputStream), so a library function handed an open stream is a false nothing in a package base. Move each to the C# rule: the read/write/fsync/send/recv calls by the kind of descriptor where the source tells (a file, the console, a socket), and an oracle case per language of a function given an open stream.").
+work_state(w_fd_effects_other_langs, open).

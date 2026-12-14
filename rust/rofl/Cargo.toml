@@ -5,7 +5,7 @@ edition = "2021"
 build = "build.rs"
 
 [dependencies]
-serde = "1"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 memmap2 = "0.9"
 regex = "1"
@@ -13,16 +13,24 @@ regex = "1"
 libc = "0.2"
 # the allocator under the counting one (src/bin/rofl/seed.rs): an engine that allocates per partial solution
 mimalloc = { version = "0.1.43", default-features = false }
+# its options (src/bin/rofl/seed.rs): what is freed goes back to the system at once
+libmimalloc-sys = { version = "0.1.49", default-features = false, features = ["extended"] }
+# the pages' indexes (src/engine/pages.rs): a table of fact ids alone, its key computed from the fact
+hashbrown = { version = "0.17", default-features = false }
+# the nodes of one world meeting over tcp, or as threads of one process (src/bin/rofl/wire.rs)
+timely = { version = "0.32", default-features = false }
 # an OpenAPI document written in YAML (src/openapi.rs)
 serde_yaml = "0.9"
 # the sql adapter (src/adapter.rs `run_sql`); `cargo build --no-default-features` builds the engine without it
 rusqlite = { version = "0.32", features = ["bundled"], optional = true }
 # the http adapters (src/net.rs: openapi, mcp over http); blocking, on the adapter's own thread, so the engine never sees tokio
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"], optional = true }
-# a book on Roflenox checked: Ed25519 and SHA-256 (src/roflenox.rs); already in the tree under rustls
+# a book on an Enox node checked: Ed25519 and SHA-256 (src/enox.rs); already in the tree under rustls
 ring = { version = "0.17", optional = true }
+# the nodes of one world finding each other on UDP broadcast (src/lan.rs): several on one machine at one port
+socket2 = { version = "0.6", features = ["all"] }
 
-# signed batches in tests/roflenox.rs
+# signed batches in tests/enox_book.rs
 [dev-dependencies]
 ring = "0.17"
 

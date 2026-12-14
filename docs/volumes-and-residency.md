@@ -49,8 +49,7 @@ it manufactures confident wrong answers,** because a negation with nothing to
 contradict it succeeds. Any check on a partitioning scheme that only looks for
 missing conclusions is checking the harmless half.
 
-Re-run either half with `scanners/volume_locality.ts`, `--drop REL` for the
-control.
+Re-run either half with `volume_locality` (deleted 2026-12-13: its fixture was already gone; in git history).
 
 ## Why it holds — and the one thing that will break it
 
@@ -87,15 +86,11 @@ internals — so the hot set becomes core + touched volumes + all exports.
 resolves imports, calls, re-exports and `require` across files (at 500 files of
 vscode, 0.56% of derived facts have a witness that names two files), so the
 statements above about 193 same-file `resolves` describe the model of
-2026-09-09. The crossing edge is the `[surface]` book, `models/lang/js/rules/js-surface.rofl`:
-a rule that joins two files reads the other one only through `[surface]`, and
-each file evaluated alone with the others' surface equals the whole world, fact
-for fact, in both ingest orders (world `vscode_surface_split`, `npm run
-test:split`). What crosses was measured, not guessed: it is more than exports
+2026-09-09. What crosses was measured, not guessed: it is more than exports
 (a node that leaves a file takes its elements, members and values with it), and
-a negation over `[surface]` makes ingest order matter. `docs/surface-split.md`
-is the account; the driver that cools volumes and runs the surface fixpoint is
-not built yet.
+a negation over what another file offers makes ingest order matter. The engine
+finds what crosses from the rules' keys and reads another file's fact as a lemma
+(f_surface_is_replaced_by_lemmas_by_keys).
 
 ## The size of what must stay hot
 
@@ -136,7 +131,7 @@ the domain and start being about storage, and could not be carried to another
 layout.
 
 **The volume must be readable from the key.** Today it already is, but by
-accident: `models/lang/js/scanner/oxc_scan` mints node ids as `n<hash of path>_<counter>`, so
+accident: `domains/cs/software/code/js/scanner/oxc_scan` mints node ids as `n<hash of path>_<counter>`, so
 the file is a prefix of every id. The measurement above rests on that artefact.
 Make it deliberate.
 
@@ -227,10 +222,8 @@ So the layering the measurements support is three deep, not two:
 **1. The interface's CONTENT must be derived from the rules, not chosen.** The
 table above is a plausible guess and that is its weakness. The correct content
 is exactly the relations read by rules whose premises span volumes — an
-empty set when this was written, because nothing crossed; it is now the
-`[surface]` book, and the surface lint (`examples/surface/surface.rofl`) derives
-which columns can hold another file's node from the rules themselves and
-reports a rule that reads a file-local premise at one. `scanners/rule_shape.ts` already computes
+empty set when this was written, because nothing crossed; it is now
+found by the engine from the rules' keys (f_volumes_cross_by_the_rules_keys). `scanners/rule_shape.ts` already computes
 `rule_leaves(R, B)`, rules that read outside their own book, which is the same
 shape of question. Deriving it once beats maintaining a list, for the reason
 this repository has already paid for twice: a hand-written list reopens
@@ -241,8 +234,7 @@ X whose volume is gone gives a WRONG answer, not a missing one. This is not
 hypothetical: the planted defect above invented 622 facts by exactly this
 mechanism. Safe only while no cross-volume rule negates over a discarded
 relation, and that is statically checkable by the same classifier that found
-the three scans. It is now checked: the surface lint's `volatile_direct` and
-`volatile_head` name every head that reads a negation over `[surface]`.
+the three scans.
 
 **3. Provenance is 52 per cent of the world, and it is the half being thrown
 away.** Keep only the aggregate and `why` for a cross-volume conclusion bottoms
@@ -375,11 +367,7 @@ thing to run.
 
 ## How to falsify this
 
-- `node --experimental-strip-types scanners/volume_locality.ts` — every volume
-  of the portable fixture, alone, both directions.
-- `--corpus ~/eslint-corpus/lib --files 64` — the measurement above.
-- `--drop ast_attr` — the planted defect; the gate must go red, and must report
-  INVENTED facts and not merely missing ones.
+- `volume_locality`, deleted 2026-12-13 (git history), ran the measurement above.
 
 A single volume reporting a non-zero `invented` count is the end of this
 document's claim, and the rule that caused it is named in the output.

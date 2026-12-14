@@ -1,0 +1,83 @@
+-- js-api-effects.rofl — WHAT A JS FUNCTION DOES OUTSIDE ITS PROGRAM, in the words of @graph's effects
+-- (graph/effects/vocabulary.rofl) and by its table for the family (graph/effects/typescript.rofl): the network, the disk,
+-- the operating system, the clock. The root of a call is found by the flow of values, not by the name: the module a value
+-- came out of (external_value), the name an import takes from it, a global of the runtime; then the member called on
+-- it, or a method of a value an outside call made ("Root.Key"). A function has the effects of the outside calls it
+-- makes and of the corpus functions it calls (calls[code]).
+--
+--   api_at[effect](C, Root, Key)   the outside call C is Key of Root as the table writes it ("fs", "readFile")
+--   call_effect[effect](C, E)      the call C has the effect E
+--   effect_of[effect](F, E)        the function F (or the file, for code at its top) has E, by a call of its own or a callee
+--   area_of[effect](F, A)          the same by area: net, disk, os, time, random, io
+--   api_unknown[effect](javascript, R, K, N)   the outside APIs no row says, with how often they are called
+
+imports(effect, value). imports(effect, code). imports(effect, flow). imports(effect, tree). imports(effect, main).
+imports(code, effect). imports(main, effect).
+
+-- the module as the table names it, a mark `H:` before it taken off (api_spec_mark, at most two: `pkg:node:fs` is fs)
+lib_spec[effect](S, S) :- external_module[code](S), H is str_pre(S, ":"), not api_spec_mark(H).
+lib_spec[effect](S, R) :- spec_once[effect](S, R), H is str_pre(R, ":"), not api_spec_mark(H).
+lib_spec[effect](S, R) :- spec_once[effect](S, R1), H is str_pre(R1, ":"), api_spec_mark(H), LH is str_len(H), LS is str_len(R1),
+                          A is LH + 1, N is LS - A, R is str_sub(R1, A, N).
+spec_once[effect](S, R) :- external_module[code](S), H is str_pre(S, ":"), api_spec_mark(H), LH is str_len(H),
+                           LS is str_len(S), A is LH + 1, N is LS - A, R is str_sub(S, A, N).
+api_root[effect](O, R, "") :- node_of[flow](O, S), lib_spec[effect](S, R).
+api_root[effect](O, R, K)  :- node_of[flow](O, Sp), external_import[code](Sp, _, S, _), spec_imported[code](Sp, K),
+                              lib_spec[effect](S, R).
+api_root[effect](O, Name, "") :- free_global[code](O, Name, _).
+-- a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
+api_root[effect](E, R, Key) :- pat_local[code](D, Local, T, File), pattern_prop[value](P, Key, T), api_root[effect](P, R, ""),
+                               binder_read[code](D, Local, File, E).
+-- a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
+api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
+api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
+
+ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _).
+api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_root[effect](F, R, K).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_root[effect](X, R, "").
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
+                               api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+-- ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
+-- is also write of "process.stderr", which the table tells from `process.stdout.write`
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), member[value](X, Y, K1),
+                               api_root[effect](Y, R, ""), T is concat(R, concat(".", K1)), api_table_root(T).
+api_table_root(T) :- api_effect(javascript, T, _, _).
+api_table_root(T) :- api_none(javascript, T, _).
+-- `super.emit(e)` in a class that extends an outside class (`class M extends EventEmitter`) is that class's member
+api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, S, Key), super[value](S),
+                               inside[tree](M, S), class_method_of[flow](CD, M), extends[value](CD, H), api_class[effect](H, T).
+api_class[effect](H, R) :- api_root[effect](H, R, "").
+api_class[effect](H, T) :- api_root[effect](H, R, K), K != "", T is concat(R, concat(".", K)).
+api_class[effect](H, T) :- member[value](H, X, K), api_root[effect](X, R, ""), T is concat(R, concat(".", K)).
+-- a value an outside call made: its methods are the methods of that API's object (`s = net.connect(o); s.write(b)`)
+made_as[effect](C, R) :- api_call[effect](C, R, K), K = "".
+made_as[effect](C, T) :- api_call[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), node_of[flow](X, V),
+                              made_as[effect](V, T), not api_call[effect](C, _, _).
+-- `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
+may_be[flow](X, node, X) :- construct[value](X), callee[value](X, N), free_global[code](N, Name, _), not lib_global(Name, _, _).
+
+api_at[effect](C, R, K) :- api_call[effect](C, R, K).
+api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E).
+call_effect[effect](C, E) :- api_at[effect](C, R, _), api_effect(javascript, R, "*", E).
+effect_of[effect](F, E) :- nearest_fn[code](F, C), call_effect[effect](C, E).
+effect_of[effect](P, E) :- top_call[code](C, P), call_effect[effect](C, E).
+effect_of[effect](F, E) :- calls[code](F, G), effect_of[effect](G, E).
+area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
+
+api_said[effect](C) :- call_effect[effect](C, _).
+api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).
+-- Object.prototype's own members (`toString`, `valueOf`, `hasOwnProperty`) of a value an outside call made
+-- (`pathToFileURL(p).toString()`, `readFileSync(f).toString()`): the host's objects keep them to memory
+api_said[effect](C) :- api_mcall[effect](C, T, K), lib_instance_member("Object", K), not api_effect(javascript, T, K, _).
+-- a method the host's type of the value does not have (`loc.includes(x)` where loc may also be a `new URL(...)`): on
+-- that value the call throws before it does anything, so that value adds no effect to it
+api_said[effect](C) :- api_mcall[effect](C, T, K), host_typed(T), not host_type_has(T, K), not api_effect(javascript, T, K, _),
+                       not lib_instance_member("Object", K).
+host_typed(T) :- host_type_member(_, T, _).
+host_type_has(T, K) :- host_type_member(_, T, K).
+host_type_has(T, K) :- host_type_extends(_, T, S), host_type_has(S, K).
+api_unknown[effect](javascript, R, K, N) :- api_at[effect](C, R, K), not api_said[effect](C),
+                                            N is count(C2 : api_at[effect](C2, R, K)).

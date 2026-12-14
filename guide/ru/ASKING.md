@@ -68,15 +68,29 @@ JavaScript, два десятка файлов правил, которые го
 <!-- BEGIN run guide/examples/first: rofl ask 'risky(N)' --json @js shop.rofl -->
 ```
 $ rofl ask 'risky(N)' --json @js shop.rofl
-{"keys":["risky[main](\"checkout\")","risky[main](\"charge\")"],"ok":true,"partial":false,"rows":[["\"checkout\""],["\"charge\""]],"shrugs":[],"vars":["N"]}
+{"keys":["risky[main](\"charge\")","risky[main](\"checkout\")"],"ok":true,"partial":false,"places":{},"rows":[["\"charge\""],["\"checkout\""]],"shrugs":[],"vars":["N"]}
 ```
 <!-- END run -->
 
-`partial` равно `false`: каждая строка, которая следует из фактов, на месте.
-Оно становится `true`, а код выхода — 5, когда вычисление оборвал бюджет или
-предел памяти, доступной процессу, или не удалось сканирование; тогда строк
-может не хватать, и вывод говорит об этом прямо, вместо того чтобы выдать
-короткий список за полный.
+`partial` равно `false`: каждая строка, которая следует из фактов, на месте
+(другой случай — ниже, «Неполный ответ»). `places` пуст, потому что
+значения здесь — имена, строки; когда значение — кусок кода, ответ говорит,
+где он.
+
+<!-- BEGIN run guide/examples/first: rofl ask 'may_throw[code](F)' @js shop.rofl -->
+```
+$ rofl ask 'may_throw[code](F)' @js shop.rofl
+F = n017f49dbfbe9e0a8_en4a19n90pa5f
+  F: checkout.js:4  export function checkout(cart) {
+F = na31b9c7ff583580b_dhkic1pficov8
+  F: pay.js:1  export function charge(card, amount) {
+```
+<!-- END run -->
+
+Значения — имена, которые модель даёт узлам кода. За каждой строкой идёт
+место её узла: файл, строка и текст этой строки. Имя остаётся в строке
+ответа, так что следующий вопрос может взять его как есть; `--json` отдаёт
+места как `places`: от каждого имени к его `file`, `line` и `text`.
 
 ## Почему
 
@@ -86,26 +100,26 @@ $ rofl why 'risky("checkout")' @js shop.rofl | head -23
 risky[main]("checkout")  <= re667b5bf @tick 0
   fn_name[code](n017f49dbfbe9e0a8_en4a19n90pa5f,"checkout")  <= rb448fa01 @tick 0
     fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r631ec945 @tick 0
-      body[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_einjg9erj696f)  <= rc5fd0cdb @tick 0
-        ox_fn_node[main](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r6e736128 @tick 0
-          oxc_k[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,function)  <= r30763fea @tick 0
-            node[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,function,"checkout.js") [axiom]
-          not ox_wrapped_fn[main](n017f49dbfbe9e0a8_en4a19n90pa5f) [finite failure]
-            whynot ox_wrapped_fn[main](n017f49dbfbe9e0a8_en4a19n90pa5f):
-              rule r8433a96c: ox_wrapped_fn[main](?Fn)@now :- ox_method_member[main](?_$0,?Fn)@now
-                failed premise: ox_method_member[main](?_$0#0,n017f49dbfbe9e0a8_en4a19n90pa5f)
-              rule r295bcd7b: ox_wrapped_fn[main](?Fn)@now :- ox_type_only_method[main](?_$0,?Fn)@now
-                failed premise: ox_type_only_method[main](?_$0#1,n017f49dbfbe9e0a8_en4a19n90pa5f)
-        oxc_c[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,body,0,n017f49dbfbe9e0a8_einjg9erj696f)  <= rce71f102 @tick 0
-          child[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,body,0,n017f49dbfbe9e0a8_einjg9erj696f) [axiom]
-          unwrapped[ast_oxc](n017f49dbfbe9e0a8_einjg9erj696f,n017f49dbfbe9e0a8_einjg9erj696f)  <= r89ad7666 @tick 0
-            node[ast_oxc](n017f49dbfbe9e0a8_einjg9erj696f,function_body,"checkout.js") [axiom]
-            not ox_wrapper_kind[main](function_body) [finite failure]
-              whynot ox_wrapper_kind[main](function_body):
-                no rule concludes 'ox_wrapper_kind' and no matching base fact exists
-    target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1)  <= rc88cb927 @tick 0
-      oxc_k[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,function) [above]
-      oxc_c[ast_oxc](n017f49dbfbe9e0a8_en4a19n90pa5f,id,0,n017f49dbfbe9e0a8_5dtpbvqf99hq1)  <= rce71f102 @tick 0
+      body[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_einjg9erj696f) [lemma checkout.js:4]
+    target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
+    binds[value](n017f49dbfbe9e0a8_5dtpbvqf99hq1,"checkout") [lemma checkout.js:4]
+  exported_fn[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= rd74f8890 @tick 0
+    fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f) [above]
+    not nearest_v[flow](?0,n017f49dbfbe9e0a8_en4a19n90pa5f) [finite failure]
+    declares_export[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r7ff59e95 @tick 0
+      target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
+      has[value](n017f49dbfbe9e0a8_root,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:1]
+  may_throw[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r254a7401 @tick 0
+    may_throw[code](na31b9c7ff583580b_dhkic1pficov8)  <= r8e0a1ee0 @tick 0
+      throws_outright[code](na31b9c7ff583580b_dhkic1pficov8)  <= rde74ed90 @tick 0
+        exits[value](na31b9c7ff583580b_a2a7u8cieruj4,throw) [lemma pay.js:2]
+        nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_a2a7u8cieruj4)  <= rf6b53ca0 @tick 0
+          nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_bbaoood0fis3a)  <= rf6b53ca0 @tick 0
+            nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= r6ea33687 @tick 0
+              parent[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= ree69eb84 @tick 0
+                up_role[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= r41b8c7ec @tick 0
+                  edge[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4) [lemma pay.js:1]
+                  plays[tree](na31b9c7ff583580b_dhkic1pficov8)  <= rab3f3b76 @tick 0
 ```
 <!-- END run -->
 
@@ -128,7 +142,7 @@ $ rofl whynot 'risky("safeCheckout")' @js shop.rofl
 whynot risky[main]("safeCheckout"):
   rule re667b5bf: risky[main](?N)@now :- fn_name[code](?F,?N)@now, exported_fn[code](?F)@now, may_throw[code](?F)@now
     failed premise: may_throw[code](n017f49dbfbe9e0a8_0o34j1j12he7d)
-      rule rbef6bec0: may_throw[code](?F)@now :- may_throw[code](?G)@now, sync_body[code](?G)@now, resolves[code](?C,?G)@now, nearest_fn[code](?F,?C)@now, not caught_here[code](?C)@now
+      rule r254a7401: may_throw[code](?F)@now :- may_throw[code](?G)@now, sync_body[code](?G)@now, runs[code](?C,?G)@now, nearest_fn[code](?F,?C)@now, not caught_here[code](?C)@now
         failed premise: not caught_here[code](n017f49dbfbe9e0a8_fr031il3tivb6) -- blocked: caught_here[code](n017f49dbfbe9e0a8_fr031il3tivb6) holds
   (every failure: --all)
 ```
@@ -190,6 +204,74 @@ F = "checkout.js", L = 2, S = "./log.js"
 как его запускает node, а `reads_the_file_as(script)` — так читает каждый
 файл.
 
+## Как запускается программа
+
+Код часто спрашивает, где он выполняется: `process.env.NODE_ENV`,
+платформа, флаг, который экспортирует другой модуль. Модель ответа не знает и
+поэтому оставляет обе ветки каждой такой проверки. Мир, который знает, говорит
+это фактом книги `[assume]`. Этот сервер вне продакшена выводит своё
+состояние:
+
+<!-- BEGIN file guide/examples/assume/server.js -->
+```js
+export function start(state) {
+  if (process.env.NODE_ENV !== 'production') dump(state);
+  return serve(state);
+}
+
+function dump(state) {
+  console.log(JSON.stringify(state));
+}
+
+function serve(state) {
+  return { ok: true, state };
+}
+```
+<!-- END file -->
+
+`server.rofl` сканирует его так же, как `shop.rofl` сканирует магазин.
+`dead_fn` выполняется для функции, которую никто не вызывает, и над одним
+сервером такой нет, ведь `dump` может быть вызвана:
+
+<!-- BEGIN run guide/examples/assume: rofl ask 'dead_fn[code](F)' @js server.rofl -->
+```
+$ rofl ask 'dead_fn[code](F)' @js server.rofl
+(empty)
+```
+<!-- END run -->
+
+Второй файл говорит, что сервер работает в продакшене:
+
+<!-- BEGIN file guide/examples/assume/prod.rofl -->
+```rofl
+-- It runs in production.
+assumed_env[assume]("NODE_ENV", "production").
+```
+<!-- END file -->
+
+Над обоими файлами проверка решена, вызов в ветке, по которой она не идёт,
+не происходит никогда, и `dump` мертва:
+
+<!-- BEGIN run guide/examples/assume: rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl -->
+```
+$ rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl
+F = na4c65ede64197e1a_2d456i6b4tf03
+  F: server.js:6  function dump(state) {
+```
+<!-- END run -->
+
+Сохранённый мир принимает второй файл дельтой: вопрос платит за то, что
+сдвинул факт, а не за новое вычисление. `rofl excise` этого факта над теми
+же двумя файлами перечисляет, что меняется без него.
+
+Проверка решена, когда она читает значение само по себе, с `!`, `&&` или
+`||`, или сравнивает его через `===` или `!==` с литералом.
+`assumed_env[assume](Name, Value)` задаёт переменную `process.env`, а
+`assumed_export[assume](File, Name, Value)` — значение, которое файл
+экспортирует под именем, например
+`assumed_export[assume]("src/platform.ts", "isWindows", false)`. Значение,
+о котором нет факта, оставляет обе ветки.
+
 ## Второй вопрос ничего не стоит
 
 Первый `rofl ask` над магазином просканировал два файла, вычислил модель и
@@ -222,6 +304,44 @@ the kept world took 1 file by delta: pay.js (scanned again) (1 facts out, 4 over
 то, что нужно ему. На 700 файлах VS Code с моделью JavaScript первый вопрос
 занимает 49 с и 2,1 ГБ, тогда как вычисление всей модели — 104 с и 3,4 ГБ.
 
+Повторный вопрос читает только ту часть сохранённого мира, которую обходит.
+На 1 000 файлах VS Code вопрос об одном значении во второй раз занимает
+0,10 с и 0,13 ГБ, а правка пишет на диск только то, что сдвинула.
+
+## Неполный ответ
+
+У мира два предела: память, доступная процессу, и бюджет шагов, по умолчанию
+200 миллионов. Предела на число строк нет. Мир, который упёрся в любой из
+них, останавливается и отвечает тем, что успел найти, а ответ говорит, что
+он может быть неполным, в первой и последней строке. Здесь магазину дан
+бюджет, которого ему заведомо мало:
+
+<!-- BEGIN run+exit guide/examples/first: rofl ask 'risky(N)' --budget 1000 @js shop.rofl -->
+```
+$ rofl ask 'risky(N)' --budget 1000 @js shop.rofl
+[partial answer: the rows below may be short of the whole answer]
+? N = _  $adhoc is a shrug: budget, the evaluation ran out of steps or rows before it could answer; spent(steps, 1001, 1000)
+[partial: the step budget of 1000 steps was spent; --budget sets it, a larger one goes further]
+$ echo $?
+5
+```
+<!-- END run+exit -->
+
+Мир остановился раньше, чем нашёл хоть одну строку, поэтому строка между
+ними, та, что начинается с `?`, говорит, что движок не может сказать, чему
+равно `N`, и почему. Последняя строка называет предел, в который упёрлись,
+и то, что его сдвигает. Когда кончилась память, она говорит, сколько её было
+у процесса, и предлагает спросить о меньшем числе файлов; рядом, в stderr, названы самые
+большие каталоги мира по числу фактов — их и стоит убрать первыми. `--json`
+говорит `"partial":true`, код выхода — 5. Движок следит за памятью по ходу
+дела: если следующий шаг перейдёт предел, он останавливается и говорит об
+этом, а не бывает молча убит системой.
+
+Вопрос, который идёт дольше 15 секунд, каждые 15 секунд печатает в stderr
+строку `progress:`: сколько прошло времени, сколько сделано шагов, сколько из
+них за последние 15 секунд и сколько памяти занято из доступной процессу.
+Если шаги ещё растут, прогон медленный, а не зависший.
+
 ## Коды выхода
 
 | код | значение |
@@ -231,7 +351,7 @@ the kept world took 1 file by delta: pay.js (scanned again) (1 facts out, 4 over
 | 2 | файл отвергнут: он не разбирается или не загружается; или мир `--kept` устарел |
 | 3 | мир отвергнут при вычислении: объявленная структура не выполняется, или отрицание проходит через цикл |
 | 4 | вопрос отвергнут: `why` литерала с переменной внутри, `excise` факта, который не был дан, вопрос вне объявленного конуса мира |
-| 5 | ответ дан, но из мира, оборванного его бюджетом, его пределом по числу строк, пределом памяти процесса или неудавшимся сканированием; строк может не хватать |
+| 5 | ответ дан, но из мира, оборванного его бюджетом шагов, пределом памяти процесса, пределом по числу строк, заданным `--space`, или неудавшимся сканированием; строк может не хватать |
 | 70 | дефект самого движка |
 
 Отказ сильнее частичного ответа: запуск с отвергнутым вопросом завершается

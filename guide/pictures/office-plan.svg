@@ -34,7 +34,7 @@
 .rofl-pic text { font: 11px var(--p-mono); fill: var(--p-fg); }
 .rofl-pic .axis text { fill: var(--p-mute); }
 .rofl-pic .axis line, .rofl-pic .lanes line { stroke: var(--p-line); }
-.rofl-pic [data-mark] { fill: var(--p-accent-bg); stroke: var(--p-accent); stroke-width: 1.2; }
+.rofl-pic [data-mark] { fill: var(--rofl-mark-face, var(--p-accent-bg)); stroke: var(--rofl-mark-edge, var(--p-accent)); stroke-width: 1.2; }
 .rofl-pic line[data-mark] { stroke-width: 1.6; }
 .rofl-pic .failing, .rofl-pic .dangling, .rofl-pic .failing, .rofl-pic .dangling { color: var(--p-fail); background: var(--p-fail-bg); fill: var(--p-fail-bg); stroke: var(--p-fail); }
 .rofl-pic .dangling, .rofl-pic .dangling { border-style: dashed; stroke-dasharray: 4 3; }

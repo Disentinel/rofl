@@ -1936,8 +1936,8 @@ break_kind("prov_state_unsettled", "switch").
 break_reads("prov_state_unsettled", "prov_lazy_retract").
 break_kind("journal_closed_late", "switch").
 break_reads("journal_closed_late", "journal_replay").
-break_kind("roflenox_unsigned", "switch").
-break_reads("roflenox_unsigned", "roflenox_stranger").
+break_kind("enox_unsigned", "switch").
+break_reads("enox_unsigned", "roflenox_stranger").
 break_kind("served_other_session", "switch").
 break_reads("served_other_session", "served_world").
 break_kind("login_verifier_dropped", "switch").

@@ -11,7 +11,9 @@ export type Box = {
 };
 export type Line = { s: string; t: string; label?: string; kind?: string; show?: boolean; tags?: string[]; paint?: string; fact?: string; contract?: [string, string][] };
 export type Note = { id: string; title?: string; body?: string; to: string[]; arrow?: string; parent?: string | null };
-export type Schema = { nodes: Box[]; links: Line[]; notes?: Note[]; layout?: string; heat?: { label: string }; [k: string]: unknown };
+/** `turns`: layouts the picture may take instead of `layout`; in a host that grows (`data-grow`) the one that draws it largest in the host's
+ *  shape is taken, and taken again when the host turns from wide to tall or back. */
+export type Schema = { nodes: Box[]; links: Line[]; notes?: Note[]; layout?: string; turns?: string[]; heat?: { label: string }; [k: string]: unknown };
 type At = { x: number; y: number };
 type Size = { w: number; h: number };
 export type Ctx = { scope: string | null; ids: string[]; pairs: [string, string][]; size(id: string): Size; node(id: string): Box; links: Line[]; data: Schema };
@@ -35,9 +37,25 @@ const elkOpts = (dir: string) => ({ 'elk.algorithm': 'layered', 'elk.direction':
 /** ELK's layered layout of `ids` in direction `dir`; a box with a numeric `level` is in that rank, equal levels in one. */
 export async function elkPlace({ ids, pairs, size, node }: Pick<Ctx, 'ids' | 'pairs' | 'size'> & { node?: Ctx['node'] }, dir: string): Promise<Placed> {
   const level = (id: string) => node?.(id).level, ranked = ids.some((id) => typeof level(id) === 'number');
-  const r = await (elk ??= new ELK()).layout({ id: 'r', layoutOptions: { ...elkOpts(dir), ...(ranked && { 'elk.partitioning.activate': 'true' }) },
-    children: ids.map((id) => ({ id, width: size(id).w, height: size(id).h, ...(typeof level(id) === 'number' && { layoutOptions: { 'elk.partitioning.partition': String(level(id)) } }) })), edges: pairs.map(([s, t], i) => ({ id: 'e' + i, sources: [s], targets: [t] })) });
-  return { pos: Object.fromEntries(r.children.map((c) => [c.id, { x: c.x, y: c.y }])) };
+  // a box with a numeric `cross` is ordered by it within its level: the order of the children, kept by ELK
+  const cross = (id: string) => node?.(id).cross as number | undefined, crossed = ids.some((id) => typeof cross(id) === 'number');
+  const order = crossed ? [...ids].sort((a, b) => (cross(a) ?? 0) - (cross(b) ?? 0)) : ids;
+  const r = await (elk ??= new ELK()).layout({ id: 'r', layoutOptions: { ...elkOpts(dir), ...(ranked && { 'elk.partitioning.activate': 'true' }),
+      ...(crossed && { 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES', 'elk.layered.crossingMinimization.forceNodeModelOrder': 'true' }) },
+    children: order.map((id) => ({ id, width: size(id).w, height: size(id).h, ...(typeof level(id) === 'number' && { layoutOptions: { 'elk.partitioning.partition': String(level(id)) } }) })), edges: pairs.map(([s, t], i) => ({ id: 'e' + i, sources: [s], targets: [t] })) });
+  const pos = Object.fromEntries(r.children.map((c) => [c.id, { x: c.x, y: c.y }]));
+  // within each level the boxes with a `cross` rank take their level's places in its order, the others keep theirs
+  if (crossed) {
+    const along = dir === 'RIGHT' ? 'x' : 'y', across = along === 'x' ? 'y' : 'x', half = (id: string) => (across === 'x' ? size(id).w : size(id).h) / 2;
+    const levels = new Map<number, string[]>();
+    for (const id of ids) { const k = Math.round(pos[id][along] + (along === 'x' ? size(id).w : size(id).h) / 2); levels.set(k, [...levels.get(k) ?? [], id]); }
+    for (const row of levels.values()) {
+      const ranked = row.filter((id) => typeof cross(id) === 'number'), mid = (id: string) => pos[id][across] + half(id);
+      const slots = ranked.map(mid).sort((a, b) => a - b), want = [...ranked].sort((a, b) => cross(a)! - cross(b)! || mid(a) - mid(b));
+      want.forEach((id, i) => { pos[id][across] = slots[i] - half(id); });
+    }
+  }
+  return { pos };
 }
 layout('layered-down', { place: (c) => elkPlace(c, 'DOWN') });
 layout('layered-right', { place: (c) => elkPlace(c, 'RIGHT') });
@@ -443,7 +461,7 @@ export async function schema(host: HTMLElement, data: Schema, opts: Opts = {}): 
     const r = svg.getBoundingClientRect(); let { x0, y0, x1, y1 } = bounds(shown());
     try { const b = gD.getBBox(); if (b.width) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); } } catch { /* not drawn yet */ }
     if (!isFinite(x0) || !r.width) return;
-    const k = Math.min(r.width / (x1 - x0 + 40), r.height / (y1 - y0 + 40), host.closest('.full, #ostage') ? 3 : 1.1);
+    const k = Math.min(r.width / (x1 - x0 + 40), r.height / (y1 - y0 + 40), host.closest('.full, #ostage') ? 3 : host.closest('[data-grow]') ? 2 : 1.1);
     view = { k, x: (r.width - (x1 - x0) * k) / 2 - x0 * k, y: (r.height - (y1 - y0) * k) / 2 - y0 * k }; applyView();
   }
 
@@ -479,11 +497,26 @@ export async function schema(host: HTMLElement, data: Schema, opts: Opts = {}): 
     boxDrag = null;
   });
 
+  const tall = () => { const r = host.getBoundingClientRect(); return r.height > r.width; };
+  let laidTall = false;
+  async function layOut() {
+    const r = host.getBoundingClientRect();
+    if (!data.turns?.length || !host.closest('[data-grow]') || !r.width || !r.height) return layoutScope(null);
+    let best = data.layout, most = -1;
+    for (const t of data.turns) {
+      data.layout = t; await layoutScope(null);
+      const { x0, y0, x1, y1 } = bounds(shown()), k = Math.min(r.width / (x1 - x0 + 40), r.height / (y1 - y0 + 40));
+      if (k > most * 1.05) { most = k; best = t; }
+    }
+    laidTall = tall();
+    if (data.layout !== best) { data.layout = best; await layoutScope(null); }
+  }
+
   await Promise.race([doc.fonts?.ready, new Promise((ok) => setTimeout(ok, 1500))]);
-  await layoutScope(null);
+  await layOut();
   render(false);
   fit();
-  new ResizeObserver(() => fit()).observe(host);
+  new ResizeObserver(async () => { if (data.turns?.length && host.closest('[data-grow]') && tall() !== laidTall) { await layOut(); render(false); } fit(); }).observe(host);
   return {
     fit,
     placed: () => shown().filter((id) => !isFrame(id) && N[id].kind !== 'note').map((id) => { const a = abs(id), s = sz(id); return `placed(${id}, ${Math.round(a.x + s.w / 2)}, ${Math.round(a.y + s.h / 2)}).`; }).sort(),

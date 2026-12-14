@@ -1,0 +1,643 @@
+-- effects/elixir.rofl — what Elixir's standard library, Erlang's modules and common packages do outside the program (effects.rofl)
+-- How the model reads an Elixir call: a remote call `File.read!(p)` is root = the alias as written ("File", "Plug.Cowboy"),
+-- key = the function, with its `!` or `?`; `alias A.B.C` roots at the last name. An Erlang module `:gen_tcp.connect(..)` is
+-- root ":gen_tcp" with its colon (lang/elixir.rofl), key connect. A bare call (`inspect x`) has no row, the Kernel macros
+-- are no effect of their own. A module the corpus declares is placed in the corpus and has no row. Where a function has a
+-- `!` form, both are written. Logger writes to the console backend, which is stdout by default. Path and the string, list and
+-- map modules are pure and have no row. IO and :io are told by their arguments (effects.rofl, api_argc and api_arg_lit, at the
+-- end): with no device given the default one, stdout or stdin, with a device written as an atom that device (`IO.puts(:stderr,
+-- x)`), and with any other device (a file opened) nothing said. Application and Mix.env read the configuration the program holds, not the environment. `Repo.x` is the
+-- Ecto repository by its usual alias: a database, net_request.
+api_effect(elixir, ":calendar", "local_time", clock).
+api_effect(elixir, ":calendar", "now_to_local_time", clock).
+api_effect(elixir, ":calendar", "now_to_universal_time", clock).
+api_effect(elixir, ":calendar", "universal_time", clock).
+api_effect(elixir, ":code", "lib_dir", disk_meta).
+api_effect(elixir, ":code", "load_abs", disk_read).
+api_effect(elixir, ":code", "load_file", disk_read).
+api_effect(elixir, ":code", "priv_dir", disk_meta).
+api_effect(elixir, ":code", "root_dir", disk_meta).
+api_effect(elixir, ":code", "which", disk_meta).
+api_effect(elixir, ":cowboy", "start_clear", net_listen).
+api_effect(elixir, ":cowboy", "start_tls", net_listen).
+api_effect(elixir, ":cpu_sup", "util", os_info).
+api_effect(elixir, ":crypto", "strong_rand_bytes", random).
+api_effect(elixir, ":dets", "close", disk_write).
+api_effect(elixir, ":dets", "delete", disk_write).
+api_effect(elixir, ":dets", "insert", disk_write).
+api_effect(elixir, ":dets", "lookup", disk_read).
+api_effect(elixir, ":dets", "open_file", disk_write).
+api_effect(elixir, ":disk_log", "blog", disk_write).
+api_effect(elixir, ":disk_log", "close", disk_write).
+api_effect(elixir, ":disk_log", "log", disk_write).
+api_effect(elixir, ":disk_log", "open", disk_write).
+api_effect(elixir, ":disksup", "get_disk_data", os_info).
+api_effect(elixir, ":erl_tar", "add", disk_write).
+api_effect(elixir, ":erl_tar", "create", disk_write).
+api_effect(elixir, ":erl_tar", "extract", disk_read).
+api_effect(elixir, ":erl_tar", "extract", disk_write).
+api_effect(elixir, ":erl_tar", "open", disk_read).
+api_effect(elixir, ":erlang", "halt", proc_exit).
+api_effect(elixir, ":erlang", "localtime", clock).
+api_effect(elixir, ":erlang", "monotonic_time", clock).
+api_effect(elixir, ":erlang", "node", os_info).
+api_effect(elixir, ":erlang", "nodes", os_info).
+api_effect(elixir, ":erlang", "now", clock).
+api_effect(elixir, ":erlang", "open_port", proc_spawn).
+api_effect(elixir, ":erlang", "system_info", os_info).
+api_effect(elixir, ":erlang", "system_time", clock).
+api_effect(elixir, ":erlang", "time_offset", clock).
+api_effect(elixir, ":erlang", "timestamp", clock).
+api_effect(elixir, ":erlang", "universaltime", clock).
+api_effect(elixir, ":erpc", "call", net_request).
+api_effect(elixir, ":erpc", "cast", net_request).
+api_effect(elixir, ":erpc", "multicall", net_request).
+api_effect(elixir, ":error_logger", "error_msg", stdout).
+api_effect(elixir, ":error_logger", "info_msg", stdout).
+api_effect(elixir, ":error_logger", "warning_msg", stdout).
+api_effect(elixir, ":exec", "run", proc_spawn).
+api_effect(elixir, ":exec", "run_link", proc_spawn).
+api_effect(elixir, ":file", "change_group", disk_write).
+api_effect(elixir, ":file", "change_mode", disk_write).
+api_effect(elixir, ":file", "change_owner", disk_write).
+api_effect(elixir, ":file", "change_time", disk_write).
+api_effect(elixir, ":file", "consult", disk_read).
+api_effect(elixir, ":file", "copy", disk_write).
+api_effect(elixir, ":file", "datasync", disk_write).
+api_effect(elixir, ":file", "del_dir", disk_delete).
+api_effect(elixir, ":file", "del_dir_r", disk_delete).
+api_effect(elixir, ":file", "delete", disk_delete).
+api_effect(elixir, ":file", "eval", disk_read).
+api_effect(elixir, ":file", "get_cwd", disk_meta).
+api_effect(elixir, ":file", "list_dir", disk_read).
+api_effect(elixir, ":file", "list_dir_all", disk_read).
+api_effect(elixir, ":file", "make_dir", disk_write).
+api_effect(elixir, ":file", "make_link", disk_write).
+api_effect(elixir, ":file", "make_symlink", disk_write).
+api_effect(elixir, ":file", "open", disk_read).
+api_effect(elixir, ":file", "open", disk_write).
+api_effect(elixir, ":file", "path_consult", disk_read).
+api_effect(elixir, ":file", "position", disk_write).
+api_effect(elixir, ":file", "pread", disk_read).
+api_effect(elixir, ":file", "pwrite", disk_write).
+api_effect(elixir, ":file", "read", disk_read).
+api_effect(elixir, ":file", "read_file", disk_read).
+api_effect(elixir, ":file", "read_file_info", disk_meta).
+api_effect(elixir, ":file", "read_line", disk_read).
+api_effect(elixir, ":file", "read_link", disk_read).
+api_effect(elixir, ":file", "read_link_info", disk_read).
+api_effect(elixir, ":file", "rename", disk_write).
+api_effect(elixir, ":file", "script", disk_read).
+api_effect(elixir, ":file", "sendfile", net_request).
+api_effect(elixir, ":file", "set_cwd", disk_meta).
+api_effect(elixir, ":file", "sync", disk_write).
+api_effect(elixir, ":file", "truncate", disk_write).
+api_effect(elixir, ":file", "write", disk_write).
+api_effect(elixir, ":file", "write_file", disk_write).
+api_effect(elixir, ":filelib", "ensure_dir", disk_write).
+api_effect(elixir, ":filelib", "ensure_path", disk_write).
+api_effect(elixir, ":filelib", "file_size", disk_meta).
+api_effect(elixir, ":filelib", "fold_files", disk_read).
+api_effect(elixir, ":filelib", "is_dir", disk_meta).
+api_effect(elixir, ":filelib", "is_file", disk_meta).
+api_effect(elixir, ":filelib", "is_regular", disk_meta).
+api_effect(elixir, ":filelib", "last_modified", disk_meta).
+api_effect(elixir, ":filelib", "wildcard", disk_read).
+api_effect(elixir, ":ftp", "open", net_connect).
+api_effect(elixir, ":ftp", "recv", net_request).
+api_effect(elixir, ":ftp", "send", net_request).
+api_effect(elixir, ":gen_sctp", "connect", net_connect).
+api_effect(elixir, ":gen_sctp", "listen", net_connect).
+api_effect(elixir, ":gen_sctp", "open", net_connect).
+api_effect(elixir, ":gen_sctp", "recv", net_request).
+api_effect(elixir, ":gen_sctp", "send", net_request).
+api_effect(elixir, ":gen_tcp", "accept", net_listen).
+api_effect(elixir, ":gen_tcp", "close", net_request).
+api_effect(elixir, ":gen_tcp", "connect", net_connect).
+api_effect(elixir, ":gen_tcp", "controlling_process", net_request).
+api_effect(elixir, ":gen_tcp", "listen", net_listen).
+api_effect(elixir, ":gen_tcp", "recv", net_request).
+api_effect(elixir, ":gen_tcp", "send", net_request).
+api_effect(elixir, ":gen_tcp", "shutdown", net_request).
+api_effect(elixir, ":gen_udp", "close", net_request).
+api_effect(elixir, ":gen_udp", "open", net_listen).
+api_effect(elixir, ":gen_udp", "recv", net_request).
+api_effect(elixir, ":gen_udp", "send", net_request).
+api_effect(elixir, ":gun", "delete", net_request).
+api_effect(elixir, ":gun", "get", net_request).
+api_effect(elixir, ":gun", "head", net_request).
+api_effect(elixir, ":gun", "open", net_connect).
+api_effect(elixir, ":gun", "post", net_request).
+api_effect(elixir, ":gun", "put", net_request).
+api_effect(elixir, ":gun", "request", net_request).
+api_effect(elixir, ":gun", "ws_upgrade", net_request).
+api_effect(elixir, ":hackney", "connect", net_request).
+api_effect(elixir, ":hackney", "delete", net_request).
+api_effect(elixir, ":hackney", "get", net_request).
+api_effect(elixir, ":hackney", "head", net_request).
+api_effect(elixir, ":hackney", "post", net_request).
+api_effect(elixir, ":hackney", "put", net_request).
+api_effect(elixir, ":hackney", "request", net_request).
+api_effect(elixir, ":heart", "set_cmd", proc_spawn).
+api_effect(elixir, ":httpc", "request", net_request).
+api_effect(elixir, ":inet", "close", net_request).
+api_effect(elixir, ":inet", "getaddr", dns).
+api_effect(elixir, ":inet", "getaddrs", dns).
+api_effect(elixir, ":inet", "gethostbyaddr", dns).
+api_effect(elixir, ":inet", "gethostbyname", dns).
+api_effect(elixir, ":inet", "gethostname", os_info).
+api_effect(elixir, ":inet", "getifaddrs", os_info).
+api_effect(elixir, ":inet", "getopts", net_request).
+api_effect(elixir, ":inet", "peername", net_request).
+api_effect(elixir, ":inet", "port", net_request).
+api_effect(elixir, ":inet", "setopts", net_request).
+api_effect(elixir, ":inet", "sockname", net_request).
+api_effect(elixir, ":inet_res", "getbyname", dns).
+api_effect(elixir, ":inet_res", "gethostbyaddr", dns).
+api_effect(elixir, ":inet_res", "gethostbyname", dns).
+api_effect(elixir, ":inet_res", "lookup", dns).
+api_effect(elixir, ":inet_res", "resolve", dns).
+api_effect(elixir, ":init", "get_argument", os_info).
+api_effect(elixir, ":init", "get_arguments", os_info).
+api_effect(elixir, ":init", "halt", proc_exit).
+api_effect(elixir, ":init", "reboot", proc_exit).
+api_effect(elixir, ":init", "restart", proc_exit).
+api_effect(elixir, ":init", "stop", proc_exit).
+api_effect(elixir, ":logger", "alert", stdout).
+api_effect(elixir, ":logger", "critical", stdout).
+api_effect(elixir, ":logger", "debug", stdout).
+api_effect(elixir, ":logger", "emergency", stdout).
+api_effect(elixir, ":logger", "error", stdout).
+api_effect(elixir, ":logger", "info", stdout).
+api_effect(elixir, ":logger", "log", stdout).
+api_effect(elixir, ":logger", "notice", stdout).
+api_effect(elixir, ":logger", "warning", stdout).
+api_effect(elixir, ":memsup", "get_system_memory_data", os_info).
+api_effect(elixir, ":net", "gethostname", os_info).
+api_effect(elixir, ":net_adm", "ping", net_connect).
+api_effect(elixir, ":net_kernel", "connect_node", net_connect).
+api_effect(elixir, ":net_kernel", "start", net_connect).
+api_effect(elixir, ":net_kernel", "stop", net_connect).
+api_effect(elixir, ":observer", "start", proc_spawn).
+api_effect(elixir, ":os", "cmd", proc_spawn).
+api_effect(elixir, ":os", "find_executable", disk_meta).
+api_effect(elixir, ":os", "getenv", env_read).
+api_effect(elixir, ":os", "getpid", os_info).
+api_effect(elixir, ":os", "monotonic_time", clock).
+api_effect(elixir, ":os", "perf_counter", clock).
+api_effect(elixir, ":os", "putenv", env_write).
+api_effect(elixir, ":os", "set_signal", proc_signal).
+api_effect(elixir, ":os", "system_time", clock).
+api_effect(elixir, ":os", "timestamp", clock).
+api_effect(elixir, ":os", "type", os_info).
+api_effect(elixir, ":os", "unsetenv", env_write).
+api_effect(elixir, ":os", "version", os_info).
+api_effect(elixir, ":os_mon", "start", os_info).
+api_effect(elixir, ":ranch", "start_listener", net_listen).
+api_effect(elixir, ":rand", "bytes", random).
+api_effect(elixir, ":rand", "normal", random).
+api_effect(elixir, ":rand", "seed", random).
+api_effect(elixir, ":rand", "seed_s", random).
+api_effect(elixir, ":rand", "uniform", random).
+api_effect(elixir, ":rand", "uniform_real", random).
+api_effect(elixir, ":rpc", "block_call", net_request).
+api_effect(elixir, ":rpc", "call", net_request).
+api_effect(elixir, ":rpc", "cast", net_request).
+api_effect(elixir, ":rpc", "multicall", net_request).
+api_effect(elixir, ":socket", "accept", net_listen).
+api_effect(elixir, ":socket", "connect", net_connect).
+api_effect(elixir, ":socket", "listen", net_listen).
+api_effect(elixir, ":socket", "open", net_request).
+api_effect(elixir, ":socket", "recv", net_request).
+api_effect(elixir, ":socket", "recvfrom", net_request).
+api_effect(elixir, ":socket", "send", net_request).
+api_effect(elixir, ":socket", "sendto", net_request).
+api_effect(elixir, ":ssh", "connect", net_connect).
+api_effect(elixir, ":ssh_sftp", "start_channel", net_connect).
+api_effect(elixir, ":ssl", "close", net_request).
+api_effect(elixir, ":ssl", "connect", net_connect).
+api_effect(elixir, ":ssl", "handshake", net_listen).
+api_effect(elixir, ":ssl", "listen", net_listen).
+api_effect(elixir, ":ssl", "recv", net_request).
+api_effect(elixir, ":ssl", "send", net_request).
+api_effect(elixir, ":ssl", "shutdown", net_request).
+api_effect(elixir, ":ssl", "transport_accept", net_listen).
+api_effect(elixir, ":timer", "sleep", sleep).
+api_effect(elixir, ":zip", "create", disk_write).
+api_effect(elixir, ":zip", "extract", disk_read).
+api_effect(elixir, ":zip", "extract", disk_write).
+api_effect(elixir, ":zip", "list_dir", disk_read).
+api_effect(elixir, ":zip", "unzip", disk_read).
+api_effect(elixir, ":zip", "unzip", disk_write).
+api_effect(elixir, ":zip", "zip", disk_write).
+api_effect(elixir, "Bandit", "child_spec", net_listen).
+api_effect(elixir, "Bandit", "start_link", net_listen).
+api_effect(elixir, "Bypass", "open", net_listen).
+api_effect(elixir, "Code", "compile_file", disk_read).
+api_effect(elixir, "Code", "ensure_compiled", disk_read).
+api_effect(elixir, "Code", "ensure_loaded", disk_read).
+api_effect(elixir, "Code", "ensure_loaded!", disk_read).
+api_effect(elixir, "Code", "ensure_loaded?", disk_read).
+api_effect(elixir, "Code", "eval_file", disk_read).
+api_effect(elixir, "Code", "fetch_docs", disk_read).
+api_effect(elixir, "Code", "load_file", disk_read).
+api_effect(elixir, "Code", "require_file", disk_read).
+api_effect(elixir, "DNS", "resolve", dns).
+api_effect(elixir, "Date", "utc_today", clock).
+api_effect(elixir, "DateTime", "now", clock).
+api_effect(elixir, "DateTime", "now!", clock).
+api_effect(elixir, "DateTime", "utc_now", clock).
+api_effect(elixir, "EEx", "compile_file", disk_read).
+api_effect(elixir, "EEx", "eval_file", disk_read).
+api_effect(elixir, "EEx", "function_from_file", disk_read).
+api_effect(elixir, "Ecto.Adapters.SQL", "query", net_request).
+api_effect(elixir, "Ecto.Adapters.SQL", "query!", net_request).
+api_effect(elixir, "Ecto.Adapters.SQL", "stream", net_request).
+api_effect(elixir, "Ecto.Migrator", "run", net_request).
+api_effect(elixir, "Enum", "random", random).
+api_effect(elixir, "Enum", "shuffle", random).
+api_effect(elixir, "Enum", "take_random", random).
+api_effect(elixir, "ExAws", "request", net_request).
+api_effect(elixir, "ExAws", "request!", net_request).
+api_effect(elixir, "File", "cd", proc_state).
+api_effect(elixir, "File", "cd!", proc_state).
+api_effect(elixir, "File", "chgrp", disk_write).
+api_effect(elixir, "File", "chgrp!", disk_write).
+api_effect(elixir, "File", "chmod", disk_write).
+api_effect(elixir, "File", "chmod!", disk_write).
+api_effect(elixir, "File", "chown", disk_write).
+api_effect(elixir, "File", "chown!", disk_write).
+api_effect(elixir, "File", "copy", disk_read).
+api_effect(elixir, "File", "copy", disk_write).
+api_effect(elixir, "File", "copy!", disk_read).
+api_effect(elixir, "File", "copy!", disk_write).
+api_effect(elixir, "File", "cp", disk_read).
+api_effect(elixir, "File", "cp", disk_write).
+api_effect(elixir, "File", "cp!", disk_read).
+api_effect(elixir, "File", "cp!", disk_write).
+api_effect(elixir, "File", "cp_r", disk_read).
+api_effect(elixir, "File", "cp_r", disk_write).
+api_effect(elixir, "File", "cp_r!", disk_read).
+api_effect(elixir, "File", "cp_r!", disk_write).
+api_effect(elixir, "File", "cwd", disk_meta).
+api_effect(elixir, "File", "cwd!", disk_meta).
+api_effect(elixir, "File", "dir?", disk_meta).
+api_effect(elixir, "File", "exists?", disk_meta).
+api_effect(elixir, "File", "ln", disk_write).
+api_effect(elixir, "File", "ln!", disk_write).
+api_effect(elixir, "File", "ln_s", disk_write).
+api_effect(elixir, "File", "ln_s!", disk_write).
+api_effect(elixir, "File", "ls", disk_read).
+api_effect(elixir, "File", "ls!", disk_read).
+api_effect(elixir, "File", "lstat", disk_meta).
+api_effect(elixir, "File", "lstat!", disk_meta).
+api_effect(elixir, "File", "mkdir", disk_write).
+api_effect(elixir, "File", "mkdir!", disk_write).
+api_effect(elixir, "File", "mkdir_p", disk_write).
+api_effect(elixir, "File", "mkdir_p!", disk_write).
+api_effect(elixir, "File", "open", disk_read).
+api_effect(elixir, "File", "open", disk_write).
+api_effect(elixir, "File", "open!", disk_read).
+api_effect(elixir, "File", "open!", disk_write).
+api_effect(elixir, "File", "read", disk_read).
+api_effect(elixir, "File", "read!", disk_read).
+api_effect(elixir, "File", "read_link", disk_read).
+api_effect(elixir, "File", "regular?", disk_meta).
+api_effect(elixir, "File", "rename", disk_write).
+api_effect(elixir, "File", "rename!", disk_write).
+api_effect(elixir, "File", "rm", disk_delete).
+api_effect(elixir, "File", "rm!", disk_delete).
+api_effect(elixir, "File", "rm_rf", disk_delete).
+api_effect(elixir, "File", "rmdir", disk_delete).
+api_effect(elixir, "File", "rmdir!", disk_delete).
+api_effect(elixir, "File", "stat", disk_meta).
+api_effect(elixir, "File", "stat!", disk_meta).
+api_effect(elixir, "File", "stream!", disk_read).
+api_effect(elixir, "File", "touch", disk_write).
+api_effect(elixir, "File", "touch!", disk_write).
+api_effect(elixir, "File", "write", disk_write).
+api_effect(elixir, "File", "write!", disk_write).
+api_effect(elixir, "File", "write_stat", disk_write).
+api_effect(elixir, "File", "write_stat!", disk_write).
+api_effect(elixir, "Finch", "request", net_request).
+api_effect(elixir, "Finch", "stream", net_request).
+api_effect(elixir, "HTTPoison", "delete", net_request).
+api_effect(elixir, "HTTPoison", "delete!", net_request).
+api_effect(elixir, "HTTPoison", "get", net_request).
+api_effect(elixir, "HTTPoison", "get!", net_request).
+api_effect(elixir, "HTTPoison", "head", net_request).
+api_effect(elixir, "HTTPoison", "head!", net_request).
+api_effect(elixir, "HTTPoison", "options", net_request).
+api_effect(elixir, "HTTPoison", "options!", net_request).
+api_effect(elixir, "HTTPoison", "patch", net_request).
+api_effect(elixir, "HTTPoison", "patch!", net_request).
+api_effect(elixir, "HTTPoison", "post", net_request).
+api_effect(elixir, "HTTPoison", "post!", net_request).
+api_effect(elixir, "HTTPoison", "put", net_request).
+api_effect(elixir, "HTTPoison", "put!", net_request).
+api_effect(elixir, "HTTPoison", "request", net_request).
+api_effect(elixir, "HTTPoison", "request!", net_request).
+api_effect(elixir, "HTTPotion", "delete", net_request).
+api_effect(elixir, "HTTPotion", "delete!", net_request).
+api_effect(elixir, "HTTPotion", "get", net_request).
+api_effect(elixir, "HTTPotion", "get!", net_request).
+api_effect(elixir, "HTTPotion", "head", net_request).
+api_effect(elixir, "HTTPotion", "head!", net_request).
+api_effect(elixir, "HTTPotion", "options", net_request).
+api_effect(elixir, "HTTPotion", "options!", net_request).
+api_effect(elixir, "HTTPotion", "patch", net_request).
+api_effect(elixir, "HTTPotion", "patch!", net_request).
+api_effect(elixir, "HTTPotion", "post", net_request).
+api_effect(elixir, "HTTPotion", "post!", net_request).
+api_effect(elixir, "HTTPotion", "put", net_request).
+api_effect(elixir, "HTTPotion", "put!", net_request).
+api_effect(elixir, "Logger", "alert", stdout).
+api_effect(elixir, "Logger", "bare_log", stdout).
+api_effect(elixir, "Logger", "critical", stdout).
+api_effect(elixir, "Logger", "debug", stdout).
+api_effect(elixir, "Logger", "emergency", stdout).
+api_effect(elixir, "Logger", "error", stdout).
+api_effect(elixir, "Logger", "info", stdout).
+api_effect(elixir, "Logger", "log", stdout).
+api_effect(elixir, "Logger", "notice", stdout).
+api_effect(elixir, "Logger", "warn", stdout).
+api_effect(elixir, "Logger", "warning", stdout).
+api_effect(elixir, "Mint.HTTP", "close", net_request).
+api_effect(elixir, "Mint.HTTP", "connect", net_connect).
+api_effect(elixir, "Mint.HTTP", "request", net_request).
+api_effect(elixir, "Mint.HTTP", "stream", net_request).
+api_effect(elixir, "Mint.HTTP1", "connect", net_connect).
+api_effect(elixir, "Mint.HTTP2", "connect", net_connect).
+api_effect(elixir, "Mix", "install", disk_write).
+api_effect(elixir, "Mix", "install", net_request).
+api_effect(elixir, "Mix", "shell", stdout).
+api_effect(elixir, "Mix.Generator", "copy_file", disk_write).
+api_effect(elixir, "Mix.Generator", "copy_template", disk_write).
+api_effect(elixir, "Mix.Generator", "create_directory", disk_write).
+api_effect(elixir, "Mix.Generator", "create_file", disk_write).
+api_effect(elixir, "Mix.Shell.IO", "cmd", proc_spawn).
+api_effect(elixir, "Mix.Shell.IO", "cmd", stdout).
+api_effect(elixir, "Mix.Shell.IO", "error", stdout).
+api_effect(elixir, "Mix.Shell.IO", "info", stdout).
+api_effect(elixir, "Mix.Shell.IO", "prompt", stdin).
+api_effect(elixir, "Mix.Shell.IO", "prompt", stdout).
+api_effect(elixir, "Mix.Shell.IO", "yes?", stdin).
+api_effect(elixir, "Mix.Shell.IO", "yes?", stdout).
+api_effect(elixir, "Mix.Utils", "read_path", disk_read).
+api_effect(elixir, "Mojito", "delete", net_request).
+api_effect(elixir, "Mojito", "get", net_request).
+api_effect(elixir, "Mojito", "head", net_request).
+api_effect(elixir, "Mojito", "options", net_request).
+api_effect(elixir, "Mojito", "patch", net_request).
+api_effect(elixir, "Mojito", "post", net_request).
+api_effect(elixir, "Mojito", "put", net_request).
+api_effect(elixir, "Mojito", "request", net_request).
+api_effect(elixir, "Mongo", "delete_one", net_request).
+api_effect(elixir, "Mongo", "find", net_request).
+api_effect(elixir, "Mongo", "insert_one", net_request).
+api_effect(elixir, "Mongo", "start_link", net_connect).
+api_effect(elixir, "Mongo", "update_one", net_request).
+api_effect(elixir, "MuonTrap", "cmd", proc_spawn).
+api_effect(elixir, "MyXQL", "query", net_request).
+api_effect(elixir, "MyXQL", "query!", net_request).
+api_effect(elixir, "MyXQL", "start_link", net_connect).
+api_effect(elixir, "NaiveDateTime", "local_now", clock).
+api_effect(elixir, "NaiveDateTime", "utc_now", clock).
+api_effect(elixir, "Node", "alive?", os_info).
+api_effect(elixir, "Node", "connect", net_connect).
+api_effect(elixir, "Node", "disconnect", net_connect).
+api_effect(elixir, "Node", "list", os_info).
+api_effect(elixir, "Node", "ping", net_connect).
+api_effect(elixir, "Node", "self", os_info).
+api_effect(elixir, "Node", "start", net_listen).
+api_effect(elixir, "Path", "wildcard", disk_read).
+api_effect(elixir, "Phoenix.Endpoint.Cowboy2Adapter", "child_spec", net_listen).
+api_effect(elixir, "Plug.Adapters.Cowboy", "http", net_listen).
+api_effect(elixir, "Plug.Adapters.Cowboy", "https", net_listen).
+api_effect(elixir, "Plug.Adapters.Cowboy2", "http", net_listen).
+api_effect(elixir, "Plug.Adapters.Cowboy2", "https", net_listen).
+api_effect(elixir, "Plug.Conn", "chunk", net_request).
+api_effect(elixir, "Plug.Conn", "get_peer_data", net_request).
+api_effect(elixir, "Plug.Conn", "inform", net_request).
+api_effect(elixir, "Plug.Conn", "push", net_request).
+api_effect(elixir, "Plug.Conn", "read_body", net_request).
+api_effect(elixir, "Plug.Conn", "read_part_body", net_request).
+api_effect(elixir, "Plug.Conn", "read_part_headers", net_request).
+api_effect(elixir, "Plug.Conn", "send_chunked", net_request).
+api_effect(elixir, "Plug.Conn", "send_file", disk_read).
+api_effect(elixir, "Plug.Conn", "send_file", net_request).
+api_effect(elixir, "Plug.Conn", "send_resp", net_request).
+api_effect(elixir, "Plug.Conn", "upgrade_adapter", net_request).
+api_effect(elixir, "Plug.Cowboy", "child_spec", net_listen).
+api_effect(elixir, "Plug.Cowboy", "http", net_listen).
+api_effect(elixir, "Plug.Cowboy", "https", net_listen).
+api_effect(elixir, "Plug.Cowboy", "shutdown", net_listen).
+api_effect(elixir, "Plug.Upload", "random_file", disk_write).
+api_effect(elixir, "Plug.Upload", "random_file", random).
+api_effect(elixir, "Plug.Upload", "random_file!", disk_write).
+api_effect(elixir, "Plug.Upload", "random_file!", random).
+api_effect(elixir, "Porcelain", "exec", proc_spawn).
+api_effect(elixir, "Porcelain", "shell", proc_spawn).
+api_effect(elixir, "Porcelain", "spawn_shell", proc_spawn).
+api_effect(elixir, "Port", "info", os_info).
+api_effect(elixir, "Port", "list", os_info).
+api_effect(elixir, "Port", "open", proc_spawn).
+api_effect(elixir, "Postgrex", "execute", net_request).
+api_effect(elixir, "Postgrex", "prepare", net_request).
+api_effect(elixir, "Postgrex", "query", net_request).
+api_effect(elixir, "Postgrex", "query!", net_request).
+api_effect(elixir, "Postgrex", "start_link", net_connect).
+api_effect(elixir, "Postgrex", "transaction", net_request).
+api_effect(elixir, "Process", "alive?", os_info).
+api_effect(elixir, "Process", "info", os_info).
+api_effect(elixir, "Process", "sleep", sleep).
+api_effect(elixir, "Redix", "command", net_request).
+api_effect(elixir, "Redix", "command!", net_request).
+api_effect(elixir, "Redix", "pipeline", net_request).
+api_effect(elixir, "Redix", "pipeline!", net_request).
+api_effect(elixir, "Redix", "start_link", net_connect).
+api_effect(elixir, "Repo", "aggregate", net_request).
+api_effect(elixir, "Repo", "all", net_request).
+api_effect(elixir, "Repo", "delete", net_request).
+api_effect(elixir, "Repo", "delete!", net_request).
+api_effect(elixir, "Repo", "delete_all", net_request).
+api_effect(elixir, "Repo", "exists?", net_request).
+api_effect(elixir, "Repo", "get", net_request).
+api_effect(elixir, "Repo", "get!", net_request).
+api_effect(elixir, "Repo", "get_by", net_request).
+api_effect(elixir, "Repo", "get_by!", net_request).
+api_effect(elixir, "Repo", "insert", net_request).
+api_effect(elixir, "Repo", "insert!", net_request).
+api_effect(elixir, "Repo", "insert_all", net_request).
+api_effect(elixir, "Repo", "insert_or_update", net_request).
+api_effect(elixir, "Repo", "insert_or_update!", net_request).
+api_effect(elixir, "Repo", "one", net_request).
+api_effect(elixir, "Repo", "one!", net_request).
+api_effect(elixir, "Repo", "preload", net_request).
+api_effect(elixir, "Repo", "query", net_request).
+api_effect(elixir, "Repo", "query!", net_request).
+api_effect(elixir, "Repo", "reload", net_request).
+api_effect(elixir, "Repo", "reload!", net_request).
+api_effect(elixir, "Repo", "stream", net_request).
+api_effect(elixir, "Repo", "transaction", net_request).
+api_effect(elixir, "Repo", "update", net_request).
+api_effect(elixir, "Repo", "update!", net_request).
+api_effect(elixir, "Repo", "update_all", net_request).
+api_effect(elixir, "Req", "delete", net_request).
+api_effect(elixir, "Req", "delete!", net_request).
+api_effect(elixir, "Req", "get", net_request).
+api_effect(elixir, "Req", "get!", net_request).
+api_effect(elixir, "Req", "head", net_request).
+api_effect(elixir, "Req", "head!", net_request).
+api_effect(elixir, "Req", "options", net_request).
+api_effect(elixir, "Req", "options!", net_request).
+api_effect(elixir, "Req", "patch", net_request).
+api_effect(elixir, "Req", "patch!", net_request).
+api_effect(elixir, "Req", "post", net_request).
+api_effect(elixir, "Req", "post!", net_request).
+api_effect(elixir, "Req", "put", net_request).
+api_effect(elixir, "Req", "put!", net_request).
+api_effect(elixir, "Req", "request", net_request).
+api_effect(elixir, "Req", "request!", net_request).
+api_effect(elixir, "Req", "run", net_request).
+api_effect(elixir, "Req", "run!", net_request).
+api_effect(elixir, "System", "argv", os_info).
+api_effect(elixir, "System", "cmd", proc_spawn).
+api_effect(elixir, "System", "cwd", disk_meta).
+api_effect(elixir, "System", "cwd!", disk_meta).
+api_effect(elixir, "System", "delete_env", env_write).
+api_effect(elixir, "System", "endianness", os_info).
+api_effect(elixir, "System", "fetch_env", env_read).
+api_effect(elixir, "System", "fetch_env!", env_read).
+api_effect(elixir, "System", "find_executable", os_info).
+api_effect(elixir, "System", "get_env", env_read).
+api_effect(elixir, "System", "get_pid", os_info).
+api_effect(elixir, "System", "halt", proc_exit).
+api_effect(elixir, "System", "monotonic_time", clock).
+api_effect(elixir, "System", "os_time", clock).
+api_effect(elixir, "System", "otp_release", os_info).
+api_effect(elixir, "System", "pid", os_info).
+api_effect(elixir, "System", "put_env", env_write).
+api_effect(elixir, "System", "schedulers", os_info).
+api_effect(elixir, "System", "schedulers_online", os_info).
+api_effect(elixir, "System", "shell", proc_spawn).
+api_effect(elixir, "System", "stop", proc_exit).
+api_effect(elixir, "System", "system_time", clock).
+api_effect(elixir, "System", "time_offset", clock).
+api_effect(elixir, "System", "tmp_dir", os_info).
+api_effect(elixir, "System", "tmp_dir!", os_info).
+api_effect(elixir, "System", "trap_signal", proc_signal).
+api_effect(elixir, "System", "untrap_signal", proc_signal).
+api_effect(elixir, "System", "user_home", os_info).
+api_effect(elixir, "System", "user_home!", os_info).
+api_effect(elixir, "System", "version", os_info).
+api_effect(elixir, "Tesla", "delete", net_request).
+api_effect(elixir, "Tesla", "delete!", net_request).
+api_effect(elixir, "Tesla", "get", net_request).
+api_effect(elixir, "Tesla", "get!", net_request).
+api_effect(elixir, "Tesla", "head", net_request).
+api_effect(elixir, "Tesla", "head!", net_request).
+api_effect(elixir, "Tesla", "options", net_request).
+api_effect(elixir, "Tesla", "options!", net_request).
+api_effect(elixir, "Tesla", "patch", net_request).
+api_effect(elixir, "Tesla", "patch!", net_request).
+api_effect(elixir, "Tesla", "post", net_request).
+api_effect(elixir, "Tesla", "post!", net_request).
+api_effect(elixir, "Tesla", "put", net_request).
+api_effect(elixir, "Tesla", "put!", net_request).
+api_effect(elixir, "Tesla", "request", net_request).
+api_effect(elixir, "Tesla", "request!", net_request).
+api_effect(elixir, "Tesla", "trace", net_request).
+api_effect(elixir, "Tesla", "trace!", net_request).
+api_effect(elixir, "Time", "utc_now", clock).
+api_effect(elixir, "WebSockex", "send_frame", net_request).
+api_effect(elixir, "WebSockex", "start", net_connect).
+api_effect(elixir, "WebSockex", "start_link", net_connect).
+
+-- IO and :io: the default device when none is given, else the device an atom names
+api_argc(elixir, "IO", "puts", 1, stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "puts", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "puts", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "write", 1, stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "write", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "write", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "binwrite", 1, stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "binwrite", 0, ":standard_error", stderr).
+api_argc(elixir, "IO", "inspect", 1, stdout).  api_argc(elixir, "IO", "inspect", 2, stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":standard_io", stdout).
+api_arg_lit(elixir, "IO", "inspect", 0, ":stderr", stderr).
+api_arg_lit(elixir, "IO", "inspect", 0, ":standard_error", stderr).
+api_effect(elixir, "IO", "warn", stderr).
+api_argc(elixir, "IO", "read", 1, stdin).
+api_arg_lit(elixir, "IO", "read", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "read", 0, ":standard_io", stdin).
+api_argc(elixir, "IO", "binread", 1, stdin).
+api_arg_lit(elixir, "IO", "binread", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "binread", 0, ":standard_io", stdin).
+api_argc(elixir, "IO", "gets", 1, stdin).  api_argc(elixir, "IO", "gets", 1, stdout).
+api_arg_lit(elixir, "IO", "gets", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "gets", 0, ":standard_io", stdin).
+api_arg_lit(elixir, "IO", "gets", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "gets", 0, ":standard_io", stdout).
+api_argc(elixir, "IO", "getn", 1, stdin).  api_argc(elixir, "IO", "getn", 1, stdout).
+api_argc(elixir, "IO", "getn", 2, stdin).  api_argc(elixir, "IO", "getn", 2, stdout).
+api_arg_lit(elixir, "IO", "getn", 0, ":stdio", stdin).
+api_arg_lit(elixir, "IO", "getn", 0, ":standard_io", stdin).
+api_arg_lit(elixir, "IO", "getn", 0, ":stdio", stdout).
+api_arg_lit(elixir, "IO", "getn", 0, ":standard_io", stdout).
+api_argc(elixir, ":io", "format", 1, stdout).  api_argc(elixir, ":io", "format", 2, stdout).
+api_arg_lit(elixir, ":io", "format", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "format", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "fwrite", 1, stdout).  api_argc(elixir, ":io", "fwrite", 2, stdout).
+api_arg_lit(elixir, ":io", "fwrite", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "fwrite", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "put_chars", 1, stdout).
+api_arg_lit(elixir, ":io", "put_chars", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "put_chars", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "nl", 0, stdout).
+api_arg_lit(elixir, ":io", "nl", 0, ":standard_io", stdout).
+api_arg_lit(elixir, ":io", "nl", 0, ":standard_error", stderr).
+api_argc(elixir, ":io", "get_line", 1, stdin).  api_argc(elixir, ":io", "get_line", 1, stdout).
+api_arg_lit(elixir, ":io", "get_line", 0, ":standard_io", stdin).
+api_arg_lit(elixir, ":io", "get_line", 0, ":standard_io", stdout).
+-- calls that do nothing outside the program (api_none, effects.rofl)
+api_none(elixir, "assert", "").  api_none(elixir, "test", "").  api_none(elixir, "doc", "").  api_none(elixir, "assert_raise", "").
+api_none(elixir, "inspect", "").  api_none(elixir, "spec", "").  api_none(elixir, "refute", "").  api_none(elixir, "is_binary", "").
+api_none(elixir, "byte_size", "").  api_none(elixir, "moduledoc", "").  api_none(elixir, "plug", "").  api_none(elixir, "Keyword", "get").
+api_none(elixir, "impl", "").  api_none(elixir, "Map", "put").  api_none(elixir, "type", "").  api_none(elixir, "is_list", "").
+api_none(elixir, "String", "t").  api_none(elixir, "is_atom", "").  api_none(elixir, "assert_received", "").
+api_none(elixir, "callback", "").  api_none(elixir, "behaviour", "").  api_none(elixir, "String", "duplicate").
+api_none(elixir, "Enum", "map").  api_none(elixir, "Enum", "reduce").  api_none(elixir, "length", "").  api_none(elixir, "describe", "").
+api_none(elixir, "deprecated", "").  api_none(elixir, "Keyword", "t").  api_none(elixir, "flunk", "").
+api_none(elixir, "binary_part", "").  api_none(elixir, "IO", "iodata_to_binary").
+api_none(elixir, "to_string", "").  api_none(elixir, "optional", "").  api_none(elixir, "Keyword", "pop").  api_none(elixir, "Map", "get").
+api_none(elixir, "Map", "merge").  api_none(elixir, "List", "keyfind").  api_none(elixir, ":binary", "split").
+api_none(elixir, "put_in", "").  api_none(elixir, "Integer", "to_string").  api_none(elixir, "update_in", "").
+api_none(elixir, "match?", "").  api_none(elixir, "Map", "new").  api_none(elixir, "Map", "fetch!").
+api_none(elixir, "List", "keymember?").  api_none(elixir, "Keyword", "fetch!").  api_none(elixir, "Enum", "any?").
+api_none(elixir, "refute_received", "").  api_none(elixir, "is_nil", "").  api_none(elixir, "R", "split").
+api_none(elixir, "List", "keystore").  api_none(elixir, ":erlang", "raise").  api_none(elixir, "term", "").
+api_none(elixir, "is_map", "").  api_none(elixir, "is_function", "").  api_none(elixir, "binary", "").
+api_none(elixir, "String", "upcase").  api_none(elixir, "String", "to_atom").  api_none(elixir, "Macro", "escape").
+api_none(elixir, "Keyword", "put_new").  api_none(elixir, "Keyword", "put").  api_none(elixir, "Enum", "join").
+api_none(elixir, "Atom", "to_string").  api_none(elixir, "map_size", "").  api_none(elixir, "is_integer", "").
+api_none(elixir, "doctest", "").  api_none(elixir, "Module", "get_attribute").  api_none(elixir, "Map", "delete").
+api_none(elixir, "Keyword", "merge").  api_none(elixir, "Enum", "reverse").  api_none(elixir, "Enum", "into").
+api_none(elixir, "var!", "").  api_none(elixir, "typedoc", "").  api_none(elixir, "elem", "").  api_none(elixir, "defoverridable", "").
+api_none(elixir, "String", "split").  api_none(elixir, "String", "replace").  api_none(elixir, "List", "keydelete").
+api_none(elixir, "Integer", "parse").  api_none(elixir, "Base", "url_encode64").  api_none(elixir, ":binary", "match").
+api_none(elixir, "throw", "").  api_none(elixir, "size", "").  api_none(elixir, "get_in", "").  api_none(elixir, "function_exported?", "").
+api_none(elixir, "before_compile", "").  api_none(elixir, "atom", "").  api_none(elixir, "URI", "parse").
+api_none(elixir, "URI", "decode").  api_none(elixir, "String", "starts_with?").  api_none(elixir, "Path", "join").
+api_none(elixir, "Map", "has_key?").  api_none(elixir, "Macro", "var").  api_none(elixir, "Exception", "format_stacktrace").
+api_none(elixir, "Enumerable", "t").  api_none(elixir, "Enum", "find_value").  api_none(elixir, "Base", "encode64").
+api_none(elixir, ":inet", "port_number").  api_none(elixir, ":binary", "compile_pattern").  api_none(elixir, "unquote_splicing", "").
+api_none(elixir, "round", "").  api_none(elixir, "rem", "").

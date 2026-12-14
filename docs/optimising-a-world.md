@@ -134,7 +134,7 @@ Costs to know before sealing:
 - A rule that reads `derived_by` finds nothing in a sealed world.
 
 **Provenance on demand** (`f_derived_by_is_written_when_asked`; world `prov_lazy`
-and four siblings, `rust/rofl/tests/prov_lazy.rs`). Where no rule reads
+and four siblings). Where no rule reads
 `derived_by`, a firing is noted as (fact, rule, tick), twelve bytes, and the row
 is written when something observes it: the canonical state, a `derived_by` query,
 save, the tick boundary. Rofl-eval, 3 runs, medians,
@@ -309,7 +309,7 @@ after delta-first, 8 worlds): heads + helpers 1 237 -> 1 144 ms sealed (-7.5%),
 (rounds 1 354 -> 1 386 mcp sealed, +2%) and 1 000-3 000 helper facts a world.
 The same helper under the engine that fired in written order *raised* the probes
 2.5%, because the extra round re-fired `callback_param`; written order measured
--37% sealed for the pair alone. Lint: `twin_bodies`. Applied: `models/lang/js/rules/js-dataflow.rofl`.
+-37% sealed for the pair alone. Lint: `twin_bodies`. Applied: `domains/cs/software/code/js/rules/js-dataflow.rofl`.
 
 ### 3.8 Scoped descent (s11)
 

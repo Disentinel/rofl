@@ -100,11 +100,28 @@ impl Elem {
 
 /// A term as source text: a variable by its name, everything else as
 /// `canon_term` writes it.
+const ARITH: [&str; 5] = ["+", "-", "*", "/", "mod"];
+
 pub fn src_term(h: &Heap, t: Term, out: &mut String) {
     match t.kind() {
         TermK::Var(v) => {
             let n = h.name(v);
             out.push_str(if n.starts_with("_$") { "_" } else { n });
+        }
+        // (arithmetic as written, `LT - 4`, so that the text read back is the same rule)
+        TermK::Func(i) if h.fargs(i).len() == 2 && ARITH.contains(&h.name(h.fname(i))) => {
+            let (a, b) = (h.fargs(i)[0], h.fargs(i)[1]);
+            let operand = |t: Term, out: &mut String| {
+                let nested = matches!(t.kind(), TermK::Func(j) if h.fargs(j).len() == 2 && ARITH.contains(&h.name(h.fname(j))));
+                if nested { out.push('('); }
+                src_term(h, t, out);
+                if nested { out.push(')'); }
+            };
+            operand(a, out);
+            out.push(' ');
+            out.push_str(h.name(h.fname(i)));
+            out.push(' ');
+            operand(b, out);
         }
         TermK::Func(i) => {
             out.push_str(h.name(h.fname(i)));
@@ -208,6 +225,16 @@ pub fn decl_text(h: &Heap, c: &Clause) -> String {
         o.push_str(&format!(" widen {n}"));
     }
     o
+}
+
+/// A clause as a kept world records it, one a line: a plain rule as source text, which `edit` takes back out, and
+/// anything else as `show` writes it.
+pub fn rule_line(h: &Heap, c: &Clause) -> String {
+    let plain = !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == Tense::Now;
+    if !plain {
+        return show(h, c);
+    }
+    format!("{} :- {}.", lit_book_src(h, &c.head), c.body.iter().map(|e| src_elem(h, e)).collect::<Vec<_>>().join(", "))
 }
 
 /// A body element as source text, which is how a reader who has no phrase for
@@ -349,6 +376,20 @@ impl<'a> Parser<'a> {
         let n = s.end - s.start + 1;
         if n != w.chars().count() { return false; }
         self.src[s.start..=s.end].iter().copied().eq(w.chars())
+    }
+    /// A refusal with where it was met: line, column and the token, and the operator the text most likely meant.
+    fn said_at(&self, why: String) -> String {
+        let Some(t) = self.toks.get(self.at).or(self.toks.last()) else { return why };
+        let line = 1 + self.src[..t.start].iter().filter(|c| **c == '\n').count();
+        let col = t.start - self.src[..t.start].iter().rposition(|c| *c == '\n').map_or(0, |n| n + 1) + 1;
+        let token: String = self.src[t.start..=t.end].iter().collect();
+        let after_eq = self.at > 0 && self.toks[self.at - 1].tok == Tok::Op("eq") && self.toks[self.at - 1].end + 1 == t.start;
+        let hint = match (after_eq, t.tok) {
+            (true, Tok::Op("lt")) => ": `=<` is no operator, write `<=`",
+            (true, Tok::Op("gt")) => ": `=>` is no operator, write `>=`",
+            _ => "",
+        };
+        format!("line {line}, column {col}, at `{token}`: {why}{hint}")
     }
     fn peek(&self) -> Option<&Span> { self.toks.get(self.at) }
     fn peek_at(&self, k: usize) -> Option<&Span> { self.toks.get(self.at + k) }
@@ -1131,6 +1172,26 @@ pub fn parse(h: &mut Heap, src: &str) -> Result<Vec<Clause>, String> {
     parse_lexed(h, lex(src))
 }
 
+/// `parse` a piece or a block at a time, so a large text is never held parsed whole.
+pub enum Parts<'a> {
+    Columns(Columns<'a>),
+    Text { src: &'a str, pieces: std::vec::IntoIter<&'a str> },
+}
+
+impl<'a> Parts<'a> {
+    pub fn new(src: &'a str) -> Self {
+        if is_columns(src) { Parts::Columns(Columns::new(src)) } else { Parts::Text { src, pieces: pieces(src, 1 << 20).into_iter() } }
+    }
+
+    pub fn next_part(&mut self, h: &mut Heap) -> Option<Result<Vec<Clause>, String>> {
+        match self {
+            Parts::Columns(c) => c.next_block(h),
+            // a refused piece is said with the whole text's line
+            Parts::Text { src, pieces } => pieces.next().map(|p| parse_lexed(h, lex(p)).map_err(|d| parse(h, src).err().unwrap_or(d))),
+        }
+    }
+}
+
 /// THE COLUMN FORM OF BASE FACTS (docs/cli.md, *Model libraries*, the scanner's contract): what a scanner may write in
 /// place of fact text, read without the lexer. The header is one of the comments the text opens with; `-- ` lines are comments as in text (a scanner's
 /// `-- reads:`); `T N` opens a table of N terms, one a line (`a NAME` an atom, `s TEXT` a string with `\\` and `\n`
@@ -1142,11 +1203,6 @@ pub const COLUMNS: &str = "-- rofl columns 1";
 /// The header among the comments a text opens with (a kept scan's `-- kept:` lines come first).
 pub fn is_columns(src: &str) -> bool {
     src.lines().take_while(|l| l.starts_with("--")).any(|l| l.trim_end() == COLUMNS)
-}
-
-/// The facts the blocks of a column text hold.
-pub fn column_rows(src: &str) -> usize {
-    src.lines().filter_map(|l| l.strip_prefix("R ")).filter_map(|l| l.rsplit(' ').next()?.parse::<usize>().ok()).sum()
 }
 
 /// The facts a scanner's output holds, a line of text each, in either form: the column form's tables and columns
@@ -1164,61 +1220,128 @@ pub fn scanned_facts(src: &str) -> usize {
 }
 
 pub fn columns(h: &mut Heap, src: &str) -> Result<Vec<Clause>, String> {
+    let mut c = Columns::new(src);
     let mut out = Vec::new();
-    let mut table: Vec<Term> = Vec::new();
-    let mut text = String::new();
-    let mut lines = src.lines().enumerate();
-    let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
-    while let Some((n, l)) = lines.next() {
-        if l.is_empty() || l.starts_with("--") { continue; }
-        let mut w = l.split(' ');
-        match w.next() {
-            Some("T") => {
-                let size: usize = w.next().and_then(|x| x.parse().ok()).ok_or_else(|| bad(n, "T takes the number of terms"))?;
-                table.clear();
-                table.reserve(size);
-                for _ in 0..size {
-                    let (n, t) = lines.next().ok_or_else(|| bad(n, "the table ends early"))?;
-                    let (k, v) = t.split_at(t.len().min(2));
-                    table.push(match k {
-                        "a " => Term::atom(h.intern(v)),
-                        "s " => Term::str(h.intern(&unescape_col(v))),
-                        "i " => v.parse::<i64>().ok().and_then(Term::try_int).ok_or_else(|| bad(n, "not an integer term"))?,
-                        _ => return Err(bad(n, "a term is `a NAME`, `s TEXT` or `i N`")),
-                    });
-                }
-            }
-            Some("R") => {
-                let (Some(rel), Some(book), Some(arity), Some(rows)) = (w.next(), w.next(), w.next(), w.next()) else { return Err(bad(n, "R takes REL BOOK ARITY ROWS")) };
-                let (arity, rows): (usize, usize) = (arity.parse().map_err(|_| bad(n, "arity"))?, rows.parse().map_err(|_| bad(n, "rows"))?);
-                let rel = h.intern(rel);
-                let book = if book == "-" { Book::Bare } else { Book::Named(h.intern(book)) };
-                let first = out.len();
-                out.extend((0..rows).map(|_| Clause { head: Lit { rel, book, args: Vec::with_capacity(arity), tense: Tense::Now }, body: Vec::new(), lattice: None, widen: None, tag: false, dom: None, ord: None, structure: None, want: false }));
-                for _ in 0..arity {
-                    let (n, col) = lines.next().ok_or_else(|| bad(n, "the block ends early"))?;
-                    let mut got = 0;
-                    for (c, x) in out[first..].iter_mut().zip(col.split(' ')) {
-                        let k = usize::from_str_radix(x, 36).map_err(|_| bad(n, "a column holds numbers in base 36"))?;
-                        c.head.args.push(*table.get(k).ok_or_else(|| bad(n, "a number past the table"))?);
-                        got += 1;
-                    }
-                    if got != rows { return Err(bad(n, "a column of another length than its block")); }
-                }
-            }
-            _ => {
-                text.push_str(l);
-                text.push('\n');
-                continue;
-            }
-        }
-        if !text.is_empty() { out.extend(parse_lexed(h, lex(&std::mem::take(&mut text)))?); }
+    while let Some(block) = c.next_block(h) {
+        out.extend(block?);
     }
-    if !text.is_empty() { out.extend(parse_lexed(h, lex(&text))?); }
     Ok(out)
 }
 
-fn unescape_col(v: &str) -> String {
+/// A text of columns read a block at a time, so a load of millions of facts never holds a clause of each.
+pub struct Columns<'a> {
+    lines: std::iter::Enumerate<std::str::Lines<'a>>,
+    table: Vec<Term>,
+    text: String,
+}
+
+impl<'a> Columns<'a> {
+    pub fn new(src: &'a str) -> Self {
+        Columns { lines: src.lines().enumerate(), table: Vec::new(), text: String::new() }
+    }
+
+    /// The clauses up to the end of the next block of rows, or of the text.
+    pub fn next_block(&mut self, h: &mut Heap) -> Option<Result<Vec<Clause>, String>> {
+        self.next_rows(h).map(|r| r.map(|(rows, cs)| rows.iter().flat_map(|r| (0..r.n).map(|k| r.clause(k))).chain(cs).collect()))
+    }
+
+    /// The next block of rows, and the clauses of text up to its end (or the text's), read after the rows.
+    pub fn next_rows(&mut self, h: &mut Heap) -> Option<Result<(Option<Rows>, Vec<Clause>), String>> {
+        let mut out = Vec::new();
+        let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
+        while let Some((n, l)) = self.lines.next() {
+            if l.is_empty() || l.starts_with("--") { continue; }
+            let mut w = l.split(' ');
+            match w.next() {
+                Some("T") => {
+                    let Some(size) = w.next().and_then(|x| x.parse::<usize>().ok()) else { return Some(Err(bad(n, "T takes the number of terms"))) };
+                    self.table.clear();
+                    self.table.reserve(size);
+                    for _ in 0..size {
+                        let Some((n, t)) = self.lines.next() else { return Some(Err(bad(n, "the table ends early"))) };
+                        let (k, v) = t.split_at(t.len().min(2));
+                        self.table.push(match k {
+                            "a " => Term::atom(h.intern(v)),
+                            "s " => Term::str(h.intern(&unescape_col(v))),
+                            "i " => match v.parse::<i64>().ok().and_then(Term::try_int) { Some(t) => t, None => return Some(Err(bad(n, "not an integer term"))) },
+                            _ => return Some(Err(bad(n, "a term is `a NAME`, `s TEXT` or `i N`"))),
+                        });
+                    }
+                }
+                Some("R") => {
+                    let (Some(rel), Some(book), Some(arity), Some(rows)) = (w.next(), w.next(), w.next(), w.next()) else { return Some(Err(bad(n, "R takes REL BOOK ARITY ROWS"))) };
+                    let Ok(arity) = arity.parse::<usize>() else { return Some(Err(bad(n, "arity"))) };
+                    let Ok(rows) = rows.parse::<usize>() else { return Some(Err(bad(n, "rows"))) };
+                    let rel = h.intern(rel);
+                    let book = if book == "-" { Book::Bare } else { Book::Named(h.intern(book)) };
+                    let mut args = vec![Term::atom(rel); rows * arity];
+                    for j in 0..arity {
+                        let Some((n, col)) = self.lines.next() else { return Some(Err(bad(n, "the block ends early"))) };
+                        let Some(xs) = base36(col, rows) else { return Some(Err(bad(n, "a column holds numbers in base 36"))) };
+                        for (k, &x) in xs.iter().enumerate() {
+                            let Some(t) = self.table.get(x) else { return Some(Err(bad(n, "a number past the table"))) };
+                            args[k * arity + j] = *t;
+                        }
+                        if xs.len() != rows { return Some(Err(bad(n, "a column of another length than its block"))); }
+                    }
+                    if !self.text.is_empty() {
+                        match parse_lexed(h, lex(&std::mem::take(&mut self.text))) { Ok(cs) => out.extend(cs), Err(d) => return Some(Err(d)) }
+                    }
+                    return Some(Ok((Some(Rows { rel, book, arity, n: rows, args }), out)));
+                }
+                _ => {
+                    self.text.push_str(l);
+                    self.text.push('\n');
+                    continue;
+                }
+            }
+            if !self.text.is_empty() {
+                match parse_lexed(h, lex(&std::mem::take(&mut self.text))) { Ok(cs) => out.extend(cs), Err(d) => return Some(Err(d)) }
+            }
+        }
+        if !self.text.is_empty() {
+            match parse_lexed(h, lex(&std::mem::take(&mut self.text))) { Ok(cs) => out.extend(cs), Err(d) => return Some(Err(d)) }
+        }
+        (!out.is_empty()).then_some(Ok((None, out)))
+    }
+}
+
+/// The first `most` words of a column line, each a number in base 36, a space between; None at a word that is none.
+pub fn base36(line: &str, most: usize) -> Option<Vec<usize>> {
+    let mut out = Vec::new();
+    let mut words = line.as_bytes().split(|&c| c == b' ');
+    while out.len() < most {
+        let Some(w) = words.next() else { break };
+        let mut n: usize = 0;
+        for &c in w {
+            let d = (c as char).to_digit(36)?;
+            n = n.checked_mul(36)?.checked_add(d as usize)?;
+        }
+        if w.is_empty() {
+            return None;
+        }
+        out.push(n);
+    }
+    Some(out)
+}
+
+/// A block of rows of the column form: `n` facts of `rel` in `book`, their arguments one row after another.
+pub struct Rows {
+    pub rel: Sym,
+    pub book: Book,
+    pub arity: usize,
+    pub n: usize,
+    pub args: Vec<Term>,
+}
+
+impl Rows {
+    pub fn clause(&self, k: usize) -> Clause {
+        let args = self.args[k * self.arity..(k + 1) * self.arity].to_vec();
+        Clause { head: Lit { rel: self.rel, book: self.book, args, tense: Tense::Now }, body: Vec::new(), lattice: None, widen: None, tag: false, dom: None, ord: None, structure: None, want: false }
+    }
+}
+
+pub fn unescape_col(v: &str) -> String {
     if !v.contains('\\') { return v.to_string(); }
     let mut o = String::with_capacity(v.len());
     let mut it = v.chars();
@@ -1239,6 +1362,16 @@ pub fn lex(src: &str) -> Lexed {
 }
 
 pub fn parse_lexed(h: &mut Heap, lexed: Lexed) -> Result<Vec<Clause>, String> {
+    Ok(parse_lines(h, lexed)?.into_iter().map(|(_, c)| c).collect())
+}
+
+/// The clauses of a text of rules, each with the line it begins on; a text in columns holds none.
+pub fn clause_lines(h: &mut Heap, src: &str) -> Result<Vec<(usize, Clause)>, String> {
+    if is_columns(src) { return Ok(Vec::new()); }
+    parse_lines(h, lex(src))
+}
+
+fn parse_lines(h: &mut Heap, lexed: Lexed) -> Result<Vec<(usize, Clause)>, String> {
     let Lexed { ch, toks } = lexed;
     // A STRAY CHARACTER REFUSES THE FILE, before any clause is read, which is
     // where src/tokens.ts refuses it: the lexis fails first.
@@ -1260,10 +1393,13 @@ pub fn parse_lexed(h: &mut Heap, lexed: Lexed) -> Result<Vec<Clause>, String> {
         return Err(format!("line {line}: {why}"));
     }
     let mut p = Parser { src: &ch, h, buf: String::with_capacity(64), toks, at: 0, fresh: 0 };
-    let mut out = Vec::new();
+    let (mut out, mut line, mut seen) = (Vec::new(), 1, 0);
     while p.at < p.toks.len() {
         let before = p.at;
-        out.push(p.clause()?);
+        let at = p.toks[before].start;
+        line += p.src[seen..at].iter().filter(|c| **c == '\n').count();
+        seen = at;
+        out.push((line, p.clause().map_err(|e| p.said_at(e))?));
         if p.at == before { return Err("parse: no progress".into()); }
     }
     Ok(out)
@@ -1462,5 +1598,13 @@ mod tests {
             }
         }
         assert!(one("p(-1152921504606846976).").is_ok(), "-2^60 is in range");
+    }
+
+    #[test]
+    fn a_refusal_says_where_and_what_was_meant() {
+        let mut h = Heap::default();
+        let e = parse(&mut h, "p(1).\nq(X) :- p(X), X =< 3.\n").unwrap_err();
+        assert!(e.starts_with("line 2, column 18, at `<`:"), "{e}");
+        assert!(e.ends_with("write `<=`"), "{e}");
     }
 }

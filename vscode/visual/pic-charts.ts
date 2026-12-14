@@ -1,5 +1,5 @@
 // The table's forms, each a draw kind of its own: a chart (its mark what `draws` names), a heatmap, an UpSet, an Euler diagram, a decision table.
-import { grid, unquote, type View } from '../../notebook/draw.ts';
+import { colourOf, grid, unquote, type View } from '../../notebook/draw.ts';
 import { esc, tagsOf, type Picture } from './picture.ts';
 
 const label = (v: View, r: string) => v.marks[r]?.label ?? unquote(r);
@@ -40,9 +40,10 @@ export function chartSvg(v: View): string {
 }
 const nice = (x: number) => { const e = 10 ** Math.floor(Math.log10(x)), f = x / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; };
 
-/** Rows by columns, a cell coloured by its value, one colour a value; a cell's tags outline it, a row's tags mark its name. */
+/** Rows by columns, a cell coloured by its value, one colour a value (a value named as a coloured tag takes that colour); a cell's tags outline it,
+ *  a row's tags mark its name. */
 export function heatmapSvg(v: View): string {
-  const { vals, rows, cols } = grid(v), kinds = [...new Set(vals.map((f) => unquote(f.args[2])))].sort();
+  const { vals, rows, cols } = grid(v), kinds = [...new Set(vals.map((f) => unquote(f.args[2])))].sort(), hue = (i: number) => colourOf(v, [kinds[i]]) ?? HUES[i % HUES.length];
   const L = Math.max(...rows.map((r) => label(v, r).length)) * 6.6 + 18, C = Math.max(56, Math.max(...cols.map((c) => unquote(c).length)) * 6.6 + 10), R = 26, T = 24;
   const W = L + cols.length * C + 10, H = T + rows.length * R, cls = (ts: string[]) => esc(ts.join(' '));
   const out = [`<svg viewBox="0 0 ${Math.max(W, 300)} ${H + 34}" width="${Math.max(W, 300)}" role="img" aria-label="heatmap">`,
@@ -52,13 +53,13 @@ export function heatmapSvg(v: View): string {
       `<text x="8" y="${T + i * R + R / 2 + 4}" pointer-events="none">${esc(label(v, r))}</text>`);
     cols.forEach((c, j) => {
       const f = valueOf(v, r, c), k = f ? kinds.indexOf(unquote(f.args[2])) : -1, tags = [...cellTags(v, r, c), ...(f?.change ? [f.change] : [])];
-      const fill = k < 0 ? 'transparent' : `color-mix(in srgb, ${HUES[k % HUES.length]} 40%, transparent)`;
+      const fill = k < 0 ? 'transparent' : `color-mix(in srgb, ${hue(k)} 40%, transparent)`;
       out.push(`<rect data-mark="${esc(r)}" class="${cls(tags)}" x="${L + j * C + 1}" y="${T + i * R + 1}" width="${C - 2}" height="${R - 2}" style="fill:${fill}${tags.length ? ';stroke-width:2.5' : ';stroke:var(--p-line)'}"><title>${esc(label(v, r))} · ${esc(unquote(c))}: ${f ? esc(unquote(f.args[2])) : 'no value'}${tags.length ? ` [${esc(tags.join(', '))}]` : ''}</title></rect>`,
         f ? `<text x="${L + j * C + C / 2}" y="${T + i * R + R / 2 + 4}" text-anchor="middle" pointer-events="none">${esc(unquote(f.args[2]))}</text>` : '');
     });
   });
   let x = L;
-  out.push(kinds.map((k, i) => { const s = `<rect x="${x}" y="${H + 12}" width="12" height="12" style="fill:color-mix(in srgb, ${HUES[i % HUES.length]} 40%, transparent);stroke:var(--p-line)"/><text x="${x + 16}" y="${H + 22}">${esc(k)}</text>`; x += k.length * 6.6 + 34; return s; }).join(''));
+  out.push(kinds.map((k, i) => { const s = `<rect x="${x}" y="${H + 12}" width="12" height="12" style="fill:color-mix(in srgb, ${hue(i)} 40%, transparent);stroke:var(--p-line)"/><text x="${x + 16}" y="${H + 22}">${esc(k)}</text>`; x += k.length * 6.6 + 34; return s; }).join(''));
   return out.join('') + '</svg>';
 }
 

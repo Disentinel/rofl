@@ -1,0 +1,14 @@
+-- models/process/mgmt/pulse.rofl — what moved in the project's pulse since the run before, said to the owner.
+-- scanners/pulse.py appends the day's `observed` rows to a history file and rewrites people.rofl beside it; a daily run asks
+--   rofl ask 'say(K, X, A, B)' boot.rofl domains/econ/mgmt/mgmt.rofl models/process/mgmt/intents.rofl models/process/mgmt/pulse.rofl HISTORY people.rofl
+-- and writes to the owner only when it is not empty.
+edb(starred).      -- (login, day): who starred the repository
+edb(issue_from).   -- (number, login, day, title): an issue opened by someone outside
+
+loud(m_stars).  loud(m_outside_issues).  loud(m_watchers).  loud(m_forks).
+since(S)                 :- prev_seen(m_stars, S).
+new_star(L)              :- starred(L, D), since(S), D > S.
+new_issue(N, T)          :- issue_from(N, _, D, T), since(S), D > S.
+say(moved, M, A, B)      :- moved(M, A, B), loud(M).
+say(star, L, none, none) :- new_star(L).
+say(issue, N, T, none)   :- new_issue(N, T).

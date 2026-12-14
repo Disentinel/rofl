@@ -224,32 +224,6 @@ impl Forest {
         f
     }
 
-    /// THE SECOND MOMENT OF THE FAN-OUT: the sum over the ancestors of the square of the descendants each answers
-    /// for. A descendant reached through a join is drawn by the size of its ancestor, so the ancestor a join binds
-    /// answers for `fanout_sq / pairs` descendants, not the mean `pairs / internal`: the planner prices a premise
-    /// read by its ancestor so (`vstat`). A graph keeps no such count: its mean squared.
-    pub fn fanout_sq(&self) -> u64 {
-        *self.sq.get_or_init(|| {
-            if self.graph.is_some() {
-                return self.pairs * self.pairs / (self.internal.max(1) as u64);
-            }
-            if let Some(near) = &self.near {
-                let mut n = vec![0u64; self.nodes.len()];
-                for &u in near.iter() {
-                    if u != NONE {
-                        n[u as usize] += 1;
-                    }
-                }
-                return n.iter().map(|d| d * d).sum();
-            }
-            (0..self.nodes.len())
-                .filter(|&v| self.pre[v] != NONE)
-                .map(|v| (self.end[v] - self.pre[v] - 1) as u64)
-                .map(|d| d * d)
-                .sum()
-        })
-    }
-
     pub fn is_graph(&self) -> bool {
         self.graph.is_some()
     }
@@ -409,7 +383,7 @@ impl Forest {
                     let p = self.parent[v as usize];
                     parents.insert(p);
                     let e = (self.nodes[p as usize], self.nodes[v as usize]);
-                    if !out.contains(&(e.0.bits(), e.1.bits())) || brk!("vclosure_removed_edge_kept" => true; false) {
+                    if !out.contains(&(e.0.bits(), e.1.bits())) {
                         stand.push(e);
                     }
                 }
@@ -499,7 +473,7 @@ impl Forest {
         match (self.at(a), self.at(d)) {
             (Some(a), Some(d)) => {
                 let (pa, pd) = (self.pre[a as usize], self.pre[d as usize]);
-                brk!("vclosure_nonstrict" => pa <= pd; pa < pd) && pd < self.end[a as usize]
+                (pa < pd) && pd < self.end[a as usize]
             }
             _ => false,
         }
@@ -561,7 +535,7 @@ impl Forest {
             }
             return;
         }
-        for _ in 0..self.depth[v as usize].saturating_sub(brk!("vclosure_ancestors_short" => 1; 0)) {
+        for _ in 0..self.depth[v as usize] {
             v = self.parent[v as usize];
             out.push(self.nodes[v as usize]);
         }
@@ -587,7 +561,7 @@ impl Forest {
             }
             return;
         }
-        let (lo, hi) = (self.pre[v as usize] + brk!("vclosure_nonstrict" => 0; 1), self.end[v as usize] - brk!("vclosure_descendants_short" => 1; 0));
+        let (lo, hi) = (self.pre[v as usize] + 1, self.end[v as usize]);
         out.extend(self.order[lo as usize..hi.max(lo) as usize].iter().map(|x| self.nodes[*x as usize]));
     }
 
@@ -616,60 +590,6 @@ impl Forest {
         }
     }
 
-    /// The rows into `t` and every node below it: what a change of the edges or the marks at `t` can move.
-    pub fn rows_under(&self, t: Term, out: &mut crate::store::FxSet<(u64, u64)>) {
-        if self.near.is_some() {
-            return self.near_rows_under(t, out);
-        }
-        let mut xs = vec![t];
-        self.descendants(t, &mut xs);
-        let mut up = Vec::new();
-        for x in xs {
-            up.clear();
-            self.ancestors(x, &mut up);
-            out.extend(up.iter().map(|a| (a.bits(), x.bits())));
-        }
-    }
-
-    /// A nearest's rows into `t` and every node below it.
-    pub fn near_rows_under(&self, t: Term, out: &mut crate::store::FxSet<(u64, u64)>) {
-        let (Some(near), Some(v)) = (&self.near, self.at(t)) else { return };
-        for k in self.pre[v as usize]..self.end[v as usize] {
-            let x = self.order[k as usize];
-            if near[x as usize] != NONE {
-                out.insert((self.nodes[near[x as usize] as usize].bits(), self.nodes[x as usize].bits()));
-            }
-        }
-    }
-
-    /// Whether `a` is the nearest marked node above `d`.
-    pub fn near_is(&self, a: u64, d: Term) -> bool {
-        let (Some(near), Some(v)) = (&self.near, self.at(d)) else { return false };
-        near[v as usize] != NONE && self.nodes[near[v as usize] as usize].bits() == a
-    }
-
-    /// Rows of the strict closure with this node as the ancestor.
-    pub fn subtree(&self, a: Term) -> u64 {
-        if let Some(g) = &self.graph {
-            return g.subtree(a);
-        }
-        if self.near.is_some() {
-            let mut v = Vec::new();
-            self.descendants(a, &mut v);
-            return v.len() as u64;
-        }
-        self.at(a).map_or(0, |v| (self.end[v as usize] - self.pre[v as usize] - 1) as u64)
-    }
-
-    pub fn len(&self) -> usize {
-        self.graph.as_ref().map_or(self.nodes.len(), |g| g.len())
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-
-    /// Heap bytes held.
     pub fn bytes(&self) -> usize {
         self.graph.as_ref().map_or(0, |g| g.bytes()) + self.near.as_ref().map_or(0, |n| n.len() * 4) + self.nodes.len() * (8 + 4 * 5 + 16) + self.order.len() * 4
     }

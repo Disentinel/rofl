@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/graph.rofl.md
+  - "@graph"
 ---
 
 # The paint shop, drawn

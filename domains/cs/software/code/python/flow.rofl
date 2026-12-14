@@ -1,0 +1,101 @@
+-- flow.rofl — WHERE A VALUE OF PYTHON GOES UNCHANGED, read from the roles of @graph (lang/python.rofl, graph.rofl).
+--
+--   flows[py](X, Y)   the value at X may be the value at Y, the same value: a name read, an assignment (a tuple
+--                     unpacked element by element), an argument into its parameter (by position, by keyword, the
+--                     rest into *args and **kwargs), a result into its call, an attribute written and read
+--
+-- A PLACE is a node where the code has one (an expression) and a term where it has none: var(S, Name), the name
+-- Name of the scope S (a function, or the module's root), as Python makes a name assigned anywhere in a function a
+-- local of the whole function; fld(C, Key), the attribute Key of any instance of the class C; res(F), what the
+-- function F returns; elem(P), an element of the *args or **kwargs place P. A function is one place for every call
+-- of it and an attribute one for every instance of its class: a value that enters either is seen at every reader.
+--
+-- Only copies: a value built from another (`a + 1`, `f(a)` of a library, an element of a list) is another value, so
+-- a walk from a value stays the size of the places that hold it. The same file is read as a world of its own by
+-- examples/python/flow, where Python ran the fixture and said beforehand where each value goes.
+
+imports(py, value). imports(py, tree). imports(py, code). imports(py, graph). imports(py, ast_ts). imports(py, main).
+imports(main, py).
+
+-- ===================================================================== NAMES
+-- a name a scope writes: an assignment, a parameter, a loop or `with` target, an import
+py_writes[py](S, Name) :- binds[value](B, Name), scope_of[code](B, S).
+py_bind[py](B, var(S, Name)) :- binds[value](B, Name), scope_of[code](B, S).
+-- a name read is the nearest scope's that writes it; a class's own names are not seen from its methods
+py_look[py](N, S, Name) :- ref[value](N, Name), scope_of[code](N, S).
+py_look[py](N, S2, Name) :- py_look[py](N, S, Name), not py_writes[py](S, Name), scope_up[code](S, S2), not py_class_scope[py](S2).
+py_class_scope[py](S) :- mark[value](S, class).
+flows[py](var(S, Name), N) :- py_look[py](N, S, Name), py_writes[py](S, Name).
+-- a name of another module, read as imported (`from m import NAME`) or through it (`m.NAME`)
+flows[py](var(S, Name), N) :- denotes[graph](N, D), symbol[graph](D, var, Name), scope_of[code](D, S).
+
+-- ===================================================================== ASSIGNMENT
+flows[py](V, P) :- assign[value](_, X, V), py_bind[py](X, P).
+-- `a, b = x, y`: element by element where both sides are written as lists of one length
+py_tuple[py](L, R) :- ts_k[ast_ts](A, python, assignment), child[ast_ts](A, left, 0, L), ts_k[ast_ts](L, python, pattern_list),
+                      child[ast_ts](A, right, 0, R), ts_k[ast_ts](R, python, expression_list).
+py_rhs[py](L, I, V) :- py_tuple[py](L, R), child[ast_ts](R, c, I, V).
+flows[py](V, P) :- py_rhs[py](L, I, V), child[ast_ts](L, c, I, X), py_bind[py](X, P).
+
+-- ===================================================================== ATTRIBUTES
+-- the class whose instance a value is (`self`, a value constructed), and every class up and down its chain: an
+-- attribute a base writes is read through a subclass, and one a subclass writes through the base's own methods
+py_inst[py](O, C) :- denotes[graph](O, inst(C)).
+py_cls[py](C) :- py_inst[py](_, C).
+py_up[py](C, C) :- py_cls[py](C).
+py_up[py](C, B) :- py_up[py](C, A), inherits[graph](A, B, _).
+py_down[py](C, C) :- py_cls[py](C).
+py_down[py](C, B) :- py_down[py](C, A), inherits[graph](B, A, _).
+py_kin[py](C, B) :- py_up[py](C, B).
+py_kin[py](C, B) :- py_down[py](C, B).
+flows[py](V, fld(C, Key)) :- assign[value](_, X, V), member[value](X, O, Key), py_inst[py](O, C).
+flows[py](fld(B, Key), N) :- member[value](N, O, Key), py_inst[py](O, C), py_kin[py](C, B), not callee[value](_, N).
+
+-- ===================================================================== CALLS
+-- the parameters of a function by their position in its list, the separators `/` and `*` counted out
+py_plist[py](F, Ps) :- symbol[graph](F, K, _), py_callable(K), child[ast_ts](F, parameters, 0, Ps).
+edb(py_callable). py_callable(function). py_callable(method).
+py_sep[py](X) :- ts_k[ast_ts](X, python, positional_separator).
+py_sep[py](X) :- ts_k[ast_ts](X, python, keyword_separator).
+py_star[py](X) :- ts_k[ast_ts](X, python, keyword_separator).
+py_star[py](X) :- ts_k[ast_ts](X, python, list_splat_pattern).
+py_at[py](Ps, 0, 0) :- py_plist[py](_, Ps), child[ast_ts](Ps, c, 0, _).
+py_at[py](Ps, I2, J) :- py_at[py](Ps, I, J), child[ast_ts](Ps, c, I, X), py_sep[py](X), I2 is I + 1, child[ast_ts](Ps, c, I2, _).
+py_at[py](Ps, I2, J2) :- py_at[py](Ps, I, J), child[ast_ts](Ps, c, I, X), not py_sep[py](X), I2 is I + 1, child[ast_ts](Ps, c, I2, _),
+                         J2 is J + 1.
+-- a parameter after `*` or `*args` is taken by its keyword alone
+py_kwonly[py](Ps, I2) :- child[ast_ts](Ps, c, I, X), py_star[py](X), py_plist[py](_, Ps), I2 is I + 1, child[ast_ts](Ps, c, I2, _).
+py_kwonly[py](Ps, I2) :- py_kwonly[py](Ps, I), I2 is I + 1, child[ast_ts](Ps, c, I2, _).
+-- the name a parameter binds: itself, or the name of a typed or defaulted one
+py_pleaf[py](X, X) :- ts_k[ast_ts](X, python, identifier).
+py_pleaf[py](X, N) :- ts_k[ast_ts](X, python, typed_parameter), child[ast_ts](X, c, 0, N), ts_k[ast_ts](N, python, identifier).
+py_pleaf[py](X, N) :- ts_k[ast_ts](X, python, default_parameter), child[ast_ts](X, name, 0, N).
+py_pleaf[py](X, N) :- ts_k[ast_ts](X, python, typed_default_parameter), child[ast_ts](X, name, 0, N).
+py_param[py](F, J, P) :- py_plist[py](F, Ps), py_at[py](Ps, I, J), child[ast_ts](Ps, c, I, X), not py_kwonly[py](Ps, I),
+                         py_pleaf[py](X, N), py_bind[py](N, P).
+py_named[py](F, Name, P) :- py_plist[py](F, Ps), child[ast_ts](Ps, c, _, X), py_pleaf[py](X, N), binds[value](N, Name), py_bind[py](N, P).
+py_rest[py](F, J, P) :- py_plist[py](F, Ps), py_at[py](Ps, I, J), child[ast_ts](Ps, c, I, X), ts_k[ast_ts](X, python, list_splat_pattern),
+                        child[ast_ts](X, c, 0, N), py_bind[py](N, P).
+py_kwrest[py](F, P) :- py_plist[py](F, Ps), child[ast_ts](Ps, c, _, X), ts_k[ast_ts](X, python, dictionary_splat_pattern),
+                       child[ast_ts](X, c, 0, N), py_bind[py](N, P).
+-- the function a call runs: a function, a method, the `__init__` a class is constructed by; a method called on a
+-- value (an instance, `self`, `super()`) takes the value as its first parameter, and the arguments one on
+py_init[py](K, G) :- symbol[graph](G, method, "__init__"), contains[graph](K, G).
+py_init[py](K, G) :- inherits[graph](K, B, _), py_init[py](B, G), not py_own_init[py](K).
+py_own_init[py](K) :- symbol[graph](G, method, "__init__"), contains[graph](K, G).
+py_runs[py](C, G, 0) :- call_to[graph](C, G, _), symbol[graph](G, function, _).
+py_runs[py](C, G, 0) :- call_to[graph](C, G, _), symbol[graph](G, method, _), not py_on_value[py](C).
+py_runs[py](C, G, 1) :- call_to[graph](C, G, _), symbol[graph](G, method, _), py_on_value[py](C).
+py_runs[py](C, G, 1) :- call_to[graph](C, K, _), symbol[graph](K, class, _), py_init[py](K, G).
+py_on_value[py](C) :- callee[value](C, M), member[value](M, O, _), py_inst[py](O, _).
+py_on_value[py](C) :- callee[value](C, M), member[value](M, O, _), mark[value](O, super).
+flows[py](A, P) :- py_runs[py](C, G, S), arg_node[code](C, I, A), J is I + S, py_param[py](G, J, P).
+flows[py](A, P) :- py_runs[py](C, G, _), kw_arg[code](C, Name, A), py_named[py](G, Name, P).
+flows[py](A, elem(P)) :- py_runs[py](C, G, S), arg_node[code](C, I, A), J is I + S, py_rest[py](G, R, P), J >= R.
+flows[py](A, elem(P)) :- py_runs[py](C, G, _), kw_arg[code](C, Name, A), not py_named[py](G, Name, _), py_kwrest[py](G, P).
+flows[py](O, P) :- py_runs[py](C, G, 1), callee[value](C, M), member[value](M, O, _), py_param[py](G, 0, P).
+-- an element read out of *args or **kwargs (`args[0]`, `kw["k"]`)
+flows[py](elem(P), N) :- member_expr[value](N, O, _), flows[py](P, O), py_bind[py](_, P).
+-- results: what a function returns, into each call that runs it
+flows[py](E, res(F)) :- returns[value](R, E), ts_fn[ast_ts](F, R).
+flows[py](res(G), C) :- py_runs[py](C, G, _), symbol[graph](G, K, _), py_callable(K), not symbol[graph](G, method, "__init__").

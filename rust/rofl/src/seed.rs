@@ -56,6 +56,7 @@ impl Prem<'_> {
 /// snapshot does not hold (counted as dangling).
 fn read_prems<'a>(
     h: &mut Heap,
+    rows: &mut crate::store::VRows,
     facts: &HashMap<String, u32>,
     cells: &HashMap<String, u32>,
     ps: impl IntoIterator<Item = Prem<'a>>,
@@ -80,7 +81,7 @@ fn read_prems<'a>(
                 }
             },
             "neg" => prems.push(PremRef::Neg(h.key(&p.key))),
-            "vrow" => prems.push(PremRef::VRow(h.key(&p.key))),
+            "vrow" => prems.push(PremRef::VRow(rows.named_by(h.key(&p.key)))),
             _ => prems.push(PremRef::Bi(h.key(&p.desc))),
         }
     }
@@ -107,7 +108,7 @@ fn fire<'a>(
     };
     for (rule, tick, ps) in sup {
         let rule = h.intern(&rule);
-        if let Some(prems) = read_prems(h, facts, cells, ps, dangling) {
+        if let Some(prems) = read_prems(h, &mut s.vrow_of, facts, cells, ps, dangling) {
             s.support(id, Witness { rule, tick, prems });
         }
     }
@@ -288,7 +289,7 @@ fn restore_cell(h: &mut Heap, s: &mut Store, c: &Value, by_key: &HashMap<String,
     let key: Result<Vec<Term>, String> =
         c["keyTerms"].as_array().ok_or("bad cell key")?.iter().map(|a| term_from_json(h, a)).collect();
     let value = cell_value(h, c)?;
-    let members = restore_members(h, c, by_key, dangling)?;
+    let members = restore_members(h, &mut s.vrow_of, c, by_key, dangling)?;
     let seals = cell_seals(h, c)?;
     let desc = h.intern(c["desc"].as_str().filter(|d| !d.is_empty()).ok_or("bad cell description")?);
     let key: Box<[Term]> = key?.into();
@@ -351,17 +352,17 @@ fn cell_like(c: &Value, cells_by_key: &HashMap<String, u32>) -> Result<Option<u3
     })
 }
 
-fn restore_members(h: &mut Heap, c: &Value, by_key: &HashMap<String, u32>, dangling: &mut usize) -> Result<Vec<NewMember>, Fail> {
+fn restore_members(h: &mut Heap, rows: &mut crate::store::VRows, c: &Value, by_key: &HashMap<String, u32>, dangling: &mut usize) -> Result<Vec<NewMember>, Fail> {
     let mut members = Vec::new();
     for m in c["members"].as_array().ok_or("bad cell members")? {
         let proj: Result<Vec<Term>, String> =
             m["proj"].as_array().ok_or("bad member")?.iter().map(|a| term_from_json(h, a)).collect();
-        let prems = read_prems(h, by_key, &HashMap::new(), m["prems"].as_array().ok_or("bad member premises")?.iter().map(Prem::of), dangling)
+        let prems = read_prems(h, rows, by_key, &HashMap::new(), m["prems"].as_array().ok_or("bad member premises")?.iter().map(Prem::of), dangling)
             .ok_or("a cell member names a fact the snapshot does not hold")?;
         let mut others = Vec::new();
         for o in m["others"].as_array().into_iter().flatten() {
             others.push(
-                read_prems(h, by_key, &HashMap::new(), o.as_array().ok_or("bad member derivation")?.iter().map(Prem::of), dangling)
+                read_prems(h, rows, by_key, &HashMap::new(), o.as_array().ok_or("bad member derivation")?.iter().map(Prem::of), dangling)
                     .ok_or("a cell member names a fact the snapshot does not hold")?,
             );
         }
@@ -676,7 +677,7 @@ impl<'a> Raw<'a> {
             r.obj(|r, k| {
                 let fresh = match &*k {
                     "ruleId" => rule.replace(r.str()?).is_none(),
-                    "tick" => tick.replace(brk!("snapshot_reads_no_tick" => 0 * r.int()?; r.int()?).max(0) as u64 as u32).is_none(),
+                    "tick" => tick.replace(r.int()?.max(0) as u64 as u32).is_none(),
                     "sig" => sig.replace(r.str()?).is_none(),
                     "prems" => {
                         let mut ps = Vec::new();
@@ -831,9 +832,22 @@ fn terms(o: &mut Out, at: &str, h: &Heap, ts: &[Term]) {
 }
 
 fn prems(o: &mut Out, at: &str, h: &Heap, s: &Store, ps: &[PremRef]) {
+    rule_prems(o, at, h, s, crate::store::LAZY, ps)
+}
+
+fn rule_prems(o: &mut Out, at: &str, h: &Heap, s: &Store, rule: Sym, ps: &[PremRef]) {
+    let at_of = |p: &PremRef| ps.iter().position(|q| std::ptr::eq(q, p)).unwrap_or(0);
     o.list(at, ps, |o, p| {
         let mut key = String::new();
         let t = match p.kind() {
+            PremK::Neg(crate::store::LAZY) => {
+                o.s(r#"{"key":"#, &s.prem_name(h, rule, ps, at_of(p)));
+                "neg"
+            }
+            PremK::Bi(crate::store::LAZY) => {
+                o.s(r#"{"desc":"#, &s.prem_name(h, rule, ps, at_of(p)));
+                "bi"
+            }
             PremK::Bi(d) => {
                 o.s(r#"{"desc":"#, h.name(d));
                 "bi"
@@ -843,7 +857,7 @@ fn prems(o: &mut Out, at: &str, h: &Heap, s: &Store, ps: &[PremRef]) {
                 "neg"
             }
             PremK::VRow(k) => {
-                o.s(r#"{"key":"#, h.name(k));
+                o.s(r#"{"key":"#, &s.vrow_of.spelled(h, k));
                 "vrow"
             }
             PremK::Fact(f) => {
@@ -884,7 +898,7 @@ fn stored(o: &mut Out, h: &Heap, s: &Store, id: FactId, key: Option<&str>) {
 
 /// One firing, as a snapshot's `sup` and an answer of `firings` write it.
 fn firing(o: &mut Out, h: &Heap, s: &Store, sig: &str, rule: Sym, tick: u32, ps: &[PremRef]) {
-    prems(o, r#"{"prems":"#, h, s, ps);
+    rule_prems(o, r#"{"prems":"#, h, s, rule, ps);
     o.s(r#","ruleId":"#, h.name(rule));
     o.s(r#","sig":"#, sig);
     o.n(r#","tick":"#, tick);
@@ -993,7 +1007,7 @@ pub fn snapshot(h: &Heap, s: &Store) -> String {
         o.n(r#","tick":"#, t);
         o.raw("}");
     });
-    o.list(r#","facts":"#, brk!("snapshot_drops_a_fact" => &facts[facts.len().min(1)..]; &facts[..]), |o, (_, id)| stored(o, h, s, *id, None));
+    o.list(r#","facts":"#, &facts[..], |o, (_, id)| stored(o, h, s, *id, None));
     o.list(r#","firings":"#, &fired, |o, (k, id)| {
         let mut sup = s.supports_of(h, *id);
         sup.sort_by(|a, b| cmp_js(&a.0, &b.0));
@@ -1015,7 +1029,7 @@ pub fn snapshot(h: &Heap, s: &Store) -> String {
     // five ticks of history is worse than one that forgets a witness. An
     // unknown key is ignored there and read here, which is exactly what is
     // wanted: each host reads back everything it wrote.
-    o.list(r#","ghosts":"#, brk!("snapshot_drops_ghosts" => Vec::new(); s.dead_ids()), |o, id| stored(o, h, s, id, None));
+    o.list(r#","ghosts":"#, s.dead_ids(), |o, id| stored(o, h, s, id, None));
     if !s.lat_regs.is_empty() {
         o.list(r#","lattices":"#, &s.lat_regs, |o, r| {
             o.s(r#"{"alg":"#, &r.alg.text());
@@ -1039,7 +1053,7 @@ pub fn snapshot(h: &Heap, s: &Store) -> String {
     o.list(r#","wits":"#, &fired, |o, (k, id)| {
         let w = s.witness_of(h, *id, &mut memo).unwrap();
         o.s(r#"{"key":"#, k);
-        prems(o, r#","prems":"#, h, s, w.prems);
+        rule_prems(o, r#","prems":"#, h, s, w.rule, w.prems);
         o.s(r#","ruleId":"#, h.name(w.rule));
         o.n(r#","tick":"#, w.tick);
         o.raw("}");

@@ -28,6 +28,11 @@ pub mod corpus;
 pub mod dense;
 pub mod dict;
 pub mod engine;
+#[cfg(feature = "net")]
+pub mod lan;
+/// The engine: a world evaluated on Timely workers (version 2.0).
+pub mod mesh;
+pub mod wn;
 pub mod forest;
 pub mod graph;
 pub mod image;
@@ -55,11 +60,12 @@ pub mod program;
 pub mod seed;
 /// The five verbs the port offers a caller, derived in docs/port-surface.md.
 pub mod session;
+pub mod watch;
 pub mod adapter;
 pub mod mcp;
 pub mod net;
 pub mod openapi;
-pub mod roflenox;
+pub mod enox;
 #[cfg(feature = "net")]
 pub mod login;
 pub mod shrug;

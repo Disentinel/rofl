@@ -1,0 +1,40 @@
+-- The talk of 2026-12-12 with the owner («почему я пришёл к логическому программированию»), 23 turns, in the words of
+-- @ux: the state each of his messages was read as (the agent's guess), the operations answered with, what came back.
+-- The baseline of the UX model: 15 good turns of 23, run without the table.
+--   rofl ask 'score(T, Good, All)' @ux models/process/ux/talk-1212.rofl
+--   rofl ask 'shaky(S, O)' @ux models/process/ux/talk-1212.rofl     (and backed, unbacked, off_table, warned)
+edb(heard).   -- (talk, n, what he wrote, in short)
+edb(word).    -- (talk, n, a word he brought)
+
+turn(why, 1, asking).  heard(why, 1, "почему я пришёл к ЛП").  used(why, 1, contrast).  used(why, 1, translate).  used(why, 1, recall).  got(why, 1, answered).
+turn(why, 2, groping).  heard(why, 2, "спагетти, Datalog плохо складывался").  used(why, 2, contrast).  got(why, 2, chose).
+turn(why, 3, leading).  heard(why, 3, "какой 4й шаг").  used(why, 3, continue).  used(why, 3, translate).  used(why, 3, recall).  got(why, 3, not_that).
+turn(why, 4, objecting).  heard(why, 4, "ожидания тоже рофлом").  used(why, 4, steelman).  used(why, 4, localize).  used(why, 4, recall).  got(why, 4, aha).
+turn(why, 5, insight).  heard(why, 5, "это каскадный резонанс").  used(why, 5, analogy).  used(why, 5, record).  got(why, 5, flat).
+turn(why, 6, groping).  heard(why, 6, "переход к формальному самое дорогое").  used(why, 6, localize).  used(why, 6, contrast).  got(why, 6, chose).
+turn(why, 7, groping).  heard(why, 7, "нет инструмента кроме не то").  used(why, 7, invert).  used(why, 7, translate).  used(why, 7, localize).  got(why, 7, led_on).
+turn(why, 8, leading).  heard(why, 8, "что базисная единица").  used(why, 8, amplify).  used(why, 8, decompose).  used(why, 8, abstract).  got(why, 8, poked).
+turn(why, 9, objecting).  heard(why, 9, "ждал понятно, вышло непонятно").  used(why, 9, steelman).  used(why, 9, segregate).  used(why, 9, contrast).  got(why, 9, own_word).
+turn(why, 10, insight).  heard(why, 10, "говорим про ощущения").  used(why, 10, freeze).  used(why, 10, record).  got(why, 10, led_on).
+turn(why, 11, leading).  heard(why, 11, "как работать с ощущением").  used(why, 11, analogy).  used(why, 11, contrast).  got(why, 11, own_word).
+turn(why, 12, groping).  heard(why, 12, "бывает без места").  used(why, 12, decompose).  used(why, 12, complete).  got(why, 12, fell_out).
+turn(why, 13, lost).  heard(why, 13, "выпал из контекста").  used(why, 13, freeze).  used(why, 13, record).  got(why, 13, own_word).
+turn(why, 14, leading).  heard(why, 14, "uncertainty или concern").  used(why, 14, decompose).  used(why, 14, abstract).  got(why, 14, too_hard).
+turn(why, 15, overloaded).  heard(why, 15, "сложна, как записывать").  used(why, 15, filter).  used(why, 15, localize).  got(why, 15, aha).
+turn(why, 16, leading).  heard(why, 16, "Anxiety Driven Development").  used(why, 16, unfold).  used(why, 16, record).  got(why, 16, led_on).
+turn(why, 17, ordering).  heard(why, 17, "давай язык, не Datalog").  used(why, 17, localize).  used(why, 17, freeze).  got(why, 17, not_that).
+turn(why, 18, objecting).  heard(why, 18, "не передаёт опыт").  used(why, 18, contradict).  used(why, 18, localize).  used(why, 18, contrast).  got(why, 18, aha).
+turn(why, 19, fitting).  heard(why, 19, "как видеоигра").  used(why, 19, analogy).  used(why, 19, localize).  used(why, 19, recall).  got(why, 19, aside).
+turn(why, 20, grounding).  heard(why, 20, "в искусстве это есть").  used(why, 20, contrast).  got(why, 20, chose).
+turn(why, 21, groping).  heard(why, 21, "композиция, геймдизайн, приём").  used(why, 21, decompose).  used(why, 21, complete).  got(why, 21, aha).
+turn(why, 22, insight).  heard(why, 22, "машина Тьюринга на пользователе").  used(why, 22, unfreeze).  used(why, 22, translate).  used(why, 22, decompose).  used(why, 22, recall).  got(why, 22, aha).
+turn(why, 23, insight).  heard(why, 23, "инсайт как исключение").  used(why, 23, unfold).  used(why, 23, recall).  got(why, 23, aside).
+
+word(why, 4, "каскадный резонанс").
+word(why, 9, "непонятно и неправильно").
+word(why, 11, "на что смотрю, куда смотреть").
+word(why, 13, "concern oriented").
+word(why, 15, "Anxiety Driven Development").
+word(why, 18, "видеоигра").
+word(why, 21, "машина Тьюринга на пользователе").
+word(why, 22, "исключение").

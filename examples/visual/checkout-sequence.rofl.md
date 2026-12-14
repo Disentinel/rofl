@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/time.rofl.md
+  - "@time"
 ---
 
 # A checkout, drawn as a sequence

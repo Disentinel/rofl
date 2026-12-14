@@ -1,5 +1,5 @@
 -- examples/checks/services-net.rofl — the network examples/services runs on, written by hand in the vocabulary of
--- rules/net/ as a translator of a zone file, an nginx config and a cloud's security groups would write it.
+-- domains/cs/net/ as a translator of a zone file, an nginx config and a cloud's security groups would write it.
 --
 --   web1 10.0.1.10 ── https api.shop.example ──▶ edge 10.0.0.5, nginx :443 (TLS *.shop.example)
 --                                                   /v1/ ──▶ http api.internal:3000/ ──▶ api1 10.0.2.20, the api

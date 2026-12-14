@@ -1,0 +1,9 @@
+-- THE CODE GRAPH OF ANY LANGUAGE TREE-SITTER READS: what `@graph` names (docs/cli.md, *Model libraries*). The symbols,
+-- what holds them, the calls, the imports, inheritance and the files one file uses, read from the roles that ts-roles.rofl
+-- writes as each language's description (lang/) says: the graph code-graph tools keep, each edge with its proof.
+library(graph, "1.0.0").
+needs_engine(graph, "1.8.1").
+needs(graph, roles, "^1.0").
+files(graph, "graph.files").
+-- what turns a directory of source into the facts the model reads: scanner/ts_tree (tree-sitter), `ts_tree DIR --out F`
+scanner(graph, "ts_tree", text).

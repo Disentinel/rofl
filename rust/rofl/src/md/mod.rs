@@ -4,7 +4,7 @@
 //!
 //! The vocabulary and the model files are the tree's: the nearest directory above the `.rofl.md` that holds
 //! `boot.rofl` and `facts/phrases.rofl`, else the one above the binary (`rust/target/<profile>/rofl`). The JS model
-//! (`model: js`) is the list `models/lang/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
+//! (`model: js`) is the list `domains/cs/software/code/js/js.files`, which `npm test` holds to notebook/front.ts `MODEL_FILES`.
 mod blocks;
 mod omap;
 #[macro_use]
@@ -13,20 +13,19 @@ mod rx;
 mod say;
 pub mod vocab;
 pub mod nb;
+pub mod libs;
 
 use reader::{read_md, R};
 use rx::g;
 use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
-use crate::term::{Heap, TermK};
 
-const VISUAL: [&str; 6] = ["graph", "notation", "space", "table", "time", "viewpoints"];
 const INQUIRY: [&str; 6] = ["epistemic", "intents", "obligations", "ontology", "perspectives", "terminology"];
 
 /// A `reads:` name's file from the root of the tree: None for a path; Some(None) for a `rofl:` name ROFL does not ship.
 fn builtin(name: &str) -> Option<Option<String>> {
     let rest = name.strip_prefix("rofl:")?;
-    let shipped = VISUAL.iter().map(|v| format!("visual/{v}.rofl.md")).chain(INQUIRY.iter().map(|r| format!("rules/inquiry/{r}.rofl")));
+    let shipped = INQUIRY.iter().map(|r| format!("rules/inquiry/{r}.rofl"));
     Some(shipped.into_iter().find(|v| v == rest))
 }
 
@@ -72,10 +71,10 @@ pub fn parse_front(text: &str) -> Front {
 /// The files, from the root of the tree, the reading needs: the model and the vocabulary it is read in.
 fn lib_files(root: &Path, path: &str, front: &Front) -> Result<(Vec<PathBuf>, Vec<PathBuf>), String> {
     let mut phrases = vec!["facts/phrases.rofl"];
-    if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("models/lang/js/facts/js-phrases.rofl"); }
+    if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("domains/cs/software/code/js/facts/js-phrases.rofl"); }
     if rx::test(r"(^|\/)docs\/rings\/", path) { phrases.push("facts/kernel-phrases.rofl"); phrases.push("facts/ring1-phrases.rofl"); }
     let model = if front.js {
-        read_file(&root.join("models/lang/js/js.files"))?.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| normal(&root.join("models/lang/js").join(l))).collect()
+        libs::files_of(&libs::resolve(&[libs::parse_ask("js")?], &[root.to_path_buf()], engine_version())?)?
     } else { vec![root.join("boot.rofl")] };
     Ok((model, phrases.iter().map(|f| root.join(f)).collect()))
 }
@@ -229,6 +228,55 @@ fn skeleton(p: &str, named: bool) -> String {
 }
 /// The prefix of a relation a notebook introduces: nothing outside a notebook is named with it, so what it introduces is its own.
 pub const OWN: &str = "nb__";
+/// The prefix of a picture's word where the model the notebook stands on names a relation so too (notebook/book.ts `PIC`).
+pub const PIC: &str = "pic__";
+/// Every relation a picture reads (notebook/draw.ts `VIEW_RELS`).
+pub const VIEW_RELS: [&str; 80] = ["node", "link", "inside", "tagged", "link_tagged", "labelled", "level", "placed", "above", "left_of", "frame", "collapsed", "icon",
+    "icon_drawing", "tag_colour", "note", "points_at", "contract", "laid_out", "sits", "subtitled", "heat", "lane", "during", "happens", "message", "in_state", "lane_group",
+    "value", "draws", "shows", "named", "born", "partner", "child", "lesson_node", "lesson_link", "link_says", "badge", "meter", "changed", "appeared", "doing", "meter_unit",
+    "meter_order", "piece_text", "stage_view", "view_kind", "view_gap", "piece_at", "cell_at", "stands_for", "block_at", "arrow", "boxed", "says", "motion_of", "motion_order",
+    "scene_node", "scene_layer", "terrain_land", "terrain_height", "terrain_river", "terrain_lake", "terrain_site", "terrain_summit", "terrain_leg", "shape", "node_height", "block_xyz", "block_whd", "at", "box", "corner", "axis", "projection", "style_of", "kind_reads", "kind_marks", "kind_like"];
+
+/// Each word of `t` that `hit` takes, with the char after it, where no word char or `$` stands before it.
+fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> String {
+    let w = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let (cs, mut out, mut i) = (t.chars().collect::<Vec<_>>(), String::new(), 0);
+    while i < cs.len() {
+        if !w(cs[i]) { out.push(cs[i]); i += 1; continue; }
+        let mut j = i;
+        while j < cs.len() && w(cs[j]) { j += 1; }
+        let word: String = cs[i..j].iter().collect();
+        let rest: String = cs[j..].iter().take(64).collect();
+        if !(i > 0 && cs[i - 1] == '$') && hit(&word, cs.get(j).copied(), &rest) { out.push_str(PIC); }
+        out.push_str(&word);
+        i = j;
+    }
+    out
+}
+
+/// The text with each of `names` written as the picture's: `node(` and `node[b](` are `pic__node(`, `phrase(node,` and `edb(node)` likewise
+/// (notebook/book.ts `pictured`).
+pub fn pictured(t: &str, names: &[String]) -> String {
+    if names.is_empty() { return t.to_string(); }
+    let out = words_at(t, |word, next, _| matches!(next, Some('(' | '[')) && names.iter().any(|n| n == word));
+    let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
+    rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({PIC}{}{}", &c[1], &c[2], &c[3]))
+}
+
+/// The pictures' words the notebook reads (`said`, the phrases of what it reads) that the model names too: a relation of its rules or a
+/// structure it declares, its comments aside (notebook/world.ts `clashes`).
+pub fn clashes(model: &str, said: &str) -> Vec<String> {
+    let t = model.split('\n').map(|l| l.find("--").map_or(l, |i| &l[..i])).collect::<Vec<_>>().join("\n");
+    let mut found: HashSet<String> = HashSet::new();
+    words_at(&t, |word, next, rest| {
+        if VIEW_RELS.contains(&word) && (next == Some('(') || rx::test(r"^\[\w+\]\(", rest)) { found.insert(word.to_string()); }
+        false
+    });
+    for m in rx::each(r"\b(?:closure|alias|nearest) (\w+)\b", &t) { if VIEW_RELS.contains(&g(&m, 1)) { found.insert(g(&m, 1).to_string()); } }
+    let mut out: Vec<String> = found.into_iter().filter(|w| rx::test(&format!(r"\bphrase\({w},"), said)).collect();
+    out.sort();
+    out
+}
 /// A head the reader knew no sentence for gets an anchor named from its words, so the sentence declares a relation.
 fn anchored(md: &str, heads: &[String], prefix: &str) -> String {
     let mut lines: Vec<String> = md.split('\n').map(str::to_string).collect();
@@ -371,6 +419,15 @@ fn home_of(model: &str) -> HashMap<String, String> {
     home
 }
 
+/// A library a front matter reads as `@NAME` (a library of pictures, domains/cs/hci/visual/NAME): its notebook. What it reads in
+/// turn its own front matter says.
+fn library_notebook(root: &Path, ask: &str) -> Result<PathBuf, String> {
+    let (name, req) = libs::parse_ask(ask)?;
+    let chosen = libs::resolve(&[(name.clone(), req)], &[root.to_path_buf()], engine_version())?;
+    let lib = chosen.into_iter().find(|l| l.name == name || l.domain == name || l.domain.ends_with(&format!("/{name}"))).ok_or_else(|| format!("@{ask}: no such library"))?;
+    libs::files_of(std::slice::from_ref(&lib))?.into_iter().find(|f| f.to_string_lossy().ends_with(".rofl.md")).ok_or_else(|| format!("@{ask}: the library holds no notebook"))
+}
+
 /// `a/b/../c` -> `a/c`, as `path.resolve` writes it.
 fn normal(p: &Path) -> PathBuf {
     let mut out = PathBuf::new();
@@ -423,7 +480,7 @@ pub fn files_read() -> Vec<PathBuf> {
 pub struct Read { pub rofl: String, pub phrases: Vec<String>, pub report: String, pub root: PathBuf }
 
 /// What a notebook is read over: the model and the words it is read in (notebook/world.ts `assemble`).
-pub struct Assembled { pub text: String, pub front: Front, pub root: PathBuf, pub model: String, pub phrases: String, pub home: HashMap<String, String>, pub parts: Vec<(String, String)>, pub errors: Vec<String> }
+pub struct Assembled { pub text: String, pub front: Front, pub root: PathBuf, pub model: String, pub phrases: String, pub home: HashMap<String, String>, pub parts: Vec<(String, String)>, pub errors: Vec<String>, pub pictures: Vec<String> }
 
 impl Assembled {
     /// A line of the model as the file it came from and its line there.
@@ -448,17 +505,22 @@ pub fn assemble(file: &Path) -> Result<Assembled, String> {
     let mut phrases = phrase_files.iter().map(|f| read_file(f)).collect::<Result<Vec<_>, _>>()?.join("\n");
     let home = home_of(&parts.iter().map(|p| p.1.clone()).collect::<Vec<_>>().join("\n"));
     let mut errors = Vec::new();
+    let (models, said) = (parts.len(), phrases.len());
     read_before(&root, &path, "", &text, &home, &mut HashSet::new(), &mut parts, &mut phrases, &mut errors)?;
+    let pictures = clashes(&parts[..models].iter().map(|p| p.1.clone()).collect::<Vec<_>>().join("\n"), &phrases[said..]);
+    // what the notebook reads, in the pictures' words where the model names them too
+    for p in parts.iter_mut().skip(models) { p.1 = pictured(&p.1, &pictures); }
+    let phrases = format!("{}{}", &phrases[..said], pictured(&phrases[said..], &pictures));
     let model = parts.iter().map(|p| p.1.clone()).collect::<Vec<_>>().join("\n");
     let home = home_of(&model);
-    Ok(Assembled { text, front, root, model, phrases, home, parts, errors })
+    Ok(Assembled { text, front, root, model, phrases, home, parts, errors, pictures })
 }
 
 /// The reading of a world written as Markdown, as `scripts/read.ts FILE --out OUT` reads it.
 pub fn read_world(file: &Path) -> Result<Read, String> {
     let a = assemble(file)?;
     let (rofl, learned, reports, _, _) = world_of(&a.text, &a.phrases, &a.home);
-    Ok(Read { rofl, phrases: learned, report: reports.join("\n"), root: a.root })
+    Ok(Read { rofl: pictured(&rofl, &a.pictures), phrases: learned.iter().map(|p| pictured(p, &a.pictures)).collect(), report: reports.join("\n"), root: a.root })
 }
 
 /// What `text`, read as `from`, reads, each file once and before the file that reads it (notebook/world.ts `assemble`).
@@ -468,7 +530,7 @@ fn read_before(root: &Path, md: &Path, from: &str, text: &str, home: &HashMap<St
         let k = read_key(from, &r);
         if !seen.insert(k.clone()) { continue; }
         let t = read_file(&reads_path(root, md, &k)?)?;
-        if k.ends_with(".rofl.md") {
+        if k.ends_with(".rofl.md") || k.starts_with('@') {
             read_before(root, md, &k, &t, home, seen, parts, phrases, errors)?;
             let (rofl, learned, _, problems, left_out) = world_of(&t, phrases, home);
             errors.extend(problems.iter().map(|p| format!("{k}: {p}")));
@@ -486,7 +548,7 @@ fn read_before(root: &Path, md: &Path, from: &str, text: &str, home: &HashMap<St
 
 /// A `reads:` name of the file read as `from` as a path from the notebook's folder (notebook/front.ts `readKey`).
 fn read_key(from: &str, name: &str) -> String {
-    if name.starts_with("rofl:") || name.starts_with('/') || name.starts_with('~') { return name.to_string(); }
+    if name.starts_with("rofl:") || name.starts_with('@') || name.starts_with('/') || name.starts_with('~') { return name.to_string(); }
     let dir = &from[..from.rfind('/').map_or(0, |i| i + 1)];
     match dir.strip_prefix("rofl:") { Some(d) => format!("rofl:{}", normal_str(&format!("{d}{name}"))), None => normal_str(&format!("{dir}{name}")) }
 }
@@ -501,6 +563,7 @@ fn normal_str(p: &str) -> String {
 }
 
 fn reads_path(root: &Path, md: &Path, r: &str) -> Result<PathBuf, String> {
+    if let Some(ask) = r.strip_prefix('@') { return library_notebook(root, ask); }
     match builtin(r) {
         Some(Some(b)) => Ok(root.join(b)),
         Some(None) => Err(format!("{r}: not a file shipped with ROFL")),
@@ -526,7 +589,7 @@ pub fn world_files(md: &Path) -> Result<Vec<Source>, String> {
     let mut out = Vec::new();
     for r in parse_front(&read_file(&path)?).reads {
         let p = reads_path(&root, &path, &r)?;
-        if r.ends_with(".rofl.md") { out.extend(world_files(&p)?); } else { out.push(Source::File(p)); }
+        if r.ends_with(".rofl.md") || r.starts_with('@') { out.extend(world_files(&p)?); } else { out.push(Source::File(p)); }
     }
     out.push(Source::Md(path));
     let mut seen = HashSet::new();
@@ -551,7 +614,6 @@ pub fn unread(report: &str) -> Option<String> {
     (!said.is_empty()).then(|| format!("not everything was read\n{}", said.iter().map(|l| format!("  {l}")).collect::<Vec<_>>().join("\n")))
 }
 
-
 /// The engine's version: the tree's package.json it was built in.
 pub fn engine_version() -> &'static str {
     let pkg = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../package.json"));
@@ -562,32 +624,232 @@ fn version_key(v: &str) -> Vec<u64> {
     v.split(['.', '-']).map(|p| p.parse().unwrap_or(0)).collect()
 }
 
-/// A MODEL LIBRARY (docs/cli.md, *Model libraries*): `models/lang/NAME/library.rofl` of the tree above the current
-/// directory, else of the tree this command came with, names its version, the engine it needs, the list of its files and
-/// its scanner. `@NAME` is that list; an engine older than the one it needs is refused, saying both.
-pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
-    let rel = format!("models/lang/{name}/library.rofl");
+/// MODEL LIBRARIES (docs/cli.md, *Model libraries*; md/libs.rs): each ask `NAME`, `DOMAIN`, `NAME@REQ`, resolved together
+/// over the tree above the current directory and the tree this command came with, to the files of one version of each
+/// library and of what it needs, each file once, dependencies first.
+pub fn libraries(asks: &[String]) -> Result<Vec<PathBuf>, String> {
+    let asks: Vec<(String, libs::Req)> = asks.iter().map(|a| libs::parse_ask(a)).collect::<Result<_, _>>()?;
+    let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
+    libs::files_of(&chosen)
+}
+
+/// The trees libraries are looked for in: the one above the current directory, then the one this command came with.
+fn tree_roots() -> Vec<PathBuf> {
     let here = std::env::current_dir().ok().and_then(|d| tree_above(&d));
-    let manifest = here.into_iter().chain(installed_tree()).map(|t| t.join(&rel)).find(|p| p.is_file())
-        .ok_or_else(|| format!("@{name}: no model library {rel} in this tree or the one rofl came with"))?;
-    let text = read_file(&manifest)?;
-    let mut h = Heap::default();
-    let clauses = crate::rofl_parse::parse(&mut h, &text).map_err(|e| format!("{}: {e}", manifest.display()))?;
-    let fact = |rel: &str| -> Option<Vec<String>> {
-        clauses.iter().find(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
-            c.head.args.iter().map(|t| match t.kind() {
-                TermK::Atom(s) | TermK::Str(s) => h.name(s).to_string(),
-                TermK::Int(i) => i.to_string(),
-                _ => String::new(),
-            }).collect()
-        })
-    };
-    let needs = fact("needs_engine").and_then(|a| a.get(1).cloned()).ok_or_else(|| format!("{}: no needs_engine({name}, Version)", manifest.display()))?;
-    if version_key(engine_version()) < version_key(&needs) {
-        return Err(format!("@{name}: the library {} needs the engine {needs} or later, and this is {}", manifest.display(), engine_version()));
+    let mut roots: Vec<PathBuf> = Vec::new();
+    for t in here.into_iter().chain(installed_tree()) {
+        let c = t.canonicalize().unwrap_or(t);
+        if !roots.contains(&c) { roots.push(c); }
     }
-    let list = fact("files").and_then(|a| a.get(1).cloned()).ok_or_else(|| format!("{}: no files({name}, List)", manifest.display()))?;
-    let dir = manifest.parent().unwrap_or(Path::new(""));
-    let listed = read_file(&dir.join(&list))?;
-    Ok(listed.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| normal(&dir.join(l))).collect())
+    roots
+}
+
+/// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
+/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder, and `scan_root(NAME,
+/// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by
+/// the scan the world asks for its own input with. The files to load in order: the libraries, the files loaded, the
+/// world file itself and, where it scans, the requests written beside the kept worlds. None for a file that is no
+/// world file.
+pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
+    let text = read_file(path)?;
+    if !["uses(", "loads(", "scan_root(", "packages("].iter().any(|w| text.contains(w)) { return Ok(None); }
+    let mut h = crate::term::Heap::default();
+    let Ok(clauses) = crate::rofl_parse::parse(&mut h, &text) else { return Ok(None) };
+    let facts = |rel: &str| -> Vec<Vec<String>> {
+        clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
+            c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
+        }).collect()
+    };
+    let (uses, loads, roots, packages) = (facts("uses"), facts("loads"), facts("scan_root"), facts("packages"));
+    if uses.is_empty() && loads.is_empty() && roots.is_empty() && packages.is_empty() { return Ok(None); }
+    let dir = absolute(path.parent().unwrap_or(Path::new("")));
+    let mut out = Vec::new();
+    let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
+    if !uses.is_empty() {
+        let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
+        let chosen = libs::resolve(&asks, &tree_roots(), engine_version())?;
+        out.extend(libs::files_of(&chosen)?);
+        for l in &chosen {
+            if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
+        }
+    }
+    out.extend(loads.iter().map(|l| normal(&dir.join(&l[0]))));
+    for p in &packages { out.extend(package_books(path, &dir, p)?); }
+    out.push(absolute(path));
+    if !roots.is_empty() {
+        let mut req = String::from("-- the scans of a world file, written by the engine\n");
+        for r in roots.iter().filter(|r| r.len() == 2) {
+            let cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
+            let root = normal(&dir.join(&r[1]));
+            req += &format!("scanner({}, {:?}).\nscan_request({}, {:?}).\n", r[0], cmd, r[0], root.display().to_string());
+        }
+        let at = cache_home().join("rofl/worlds").join(format!("{}.scan.rofl", crate::store::fnv64(&format!("{}", absolute(path).display()))));
+        std::fs::create_dir_all(at.parent().unwrap_or(Path::new("."))).map_err(|e| format!("{}: {e}", at.display()))?;
+        if std::fs::read_to_string(&at).ok().as_deref() != Some(req.as_str()) {
+            std::fs::write(&at, &req).map_err(|e| format!("{}: {e}", at.display()))?;
+        }
+        out.push(at);
+    }
+    Ok(Some(out))
+}
+
+/// `packages(npm, "package-lock.json", "enox://HOST/IDENTITY")`: the book of each package and version the lockfile
+/// holds, read from the node (npm/debug/4.4.3 of Disentinel/rofl-packages is the book npm.debug.4.4.3), and a file of
+/// `pkg_in_lock(npm, Name, Version)` facts, so a package the node holds no book of is said, not silently unknown.
+/// `packages(pypi, "uv.lock", ..)` reads a Python lock the same way: uv.lock, poetry.lock, pylock.toml or a
+/// requirements file of `name==version` lines, each project named as PyPI normalizes it (pypi.requests.2.34.2).
+/// `packages(crates, "Cargo.lock", ..)` reads the crates a Cargo.lock took from crates.io (crates.memchr.2.8.4).
+/// `packages(packagist, "composer.lock", ..)` reads Composer's lock, `packages` and `packages-dev`, a version without
+/// its `v` (packagist.symfony.console.7.4.0).
+/// `packages(nuget, "packages.lock.json", ..)` reads NuGet's lock, every package each target framework resolves, its id
+/// lowercased as NuGet compares ids (nuget.newtonsoft.json.13.0.4).
+fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>, String> {
+    let [eco, lock, node] = p else { return Err(format!("{}: packages(Ecosystem, Lockfile, \"enox://HOST/IDENTITY\")", world.display())) };
+    let lock = normal(&dir.join(lock));
+    let held = match eco.as_str() {
+        "npm" => npm_lock(&lock)?,
+        "pypi" => pypi_lock(&read_file(&lock)?),
+        "packagist" => composer_lock(&lock)?,
+        "crates" => cargo_lock(&read_file(&lock)?),
+        "nuget" => nuget_lock(&lock)?,
+        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi, crates, packagist and nuget lockfiles are read", world.display())),
+    };
+    let parts: Vec<&str> = node.strip_prefix("enox://").unwrap_or("").split('/').collect();
+    let [host, identity] = parts[..] else { return Err(format!("{}: packages(.., .., {node:?}): the node is enox://HOST/IDENTITY", world.display())) };
+    let names: Vec<String> = held.iter().map(|(n, ver)| format!("{eco}.{}.{ver}", n.replace('/', "."))).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (mut files, note) = crate::enox::books(host, identity, &refs)?;
+    if let Some(n) = note { eprintln!("{n}"); }
+    let mut facts = format!("-- the packages {} holds, written by the engine\n", lock.display());
+    for (n, ver) in &held { facts += &format!("pkg_in_lock({eco}, {n:?}, {ver:?}).\n"); }
+    let at = cache_home().join("rofl/worlds").join(format!("{}.lock.rofl", crate::store::fnv64(&format!("{}", lock.display()))));
+    std::fs::create_dir_all(at.parent().unwrap_or(Path::new("."))).map_err(|e| format!("{}: {e}", at.display()))?;
+    if std::fs::read_to_string(&at).ok().as_deref() != Some(facts.as_str()) { std::fs::write(&at, &facts).map_err(|e| format!("{}: {e}", at.display()))?; }
+    files.push(at);
+    Ok(files)
+}
+
+type Held = std::collections::BTreeSet<(String, String)>;
+
+fn npm_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    let mut held = Held::new();
+    if let Some(pk) = v["packages"].as_object() {
+        for (k, e) in pk {
+            let Some(name) = k.rsplit_once("node_modules/").map(|(_, n)| n) else { continue };
+            if let Some(ver) = e["version"].as_str().filter(|_| e["link"].as_bool() != Some(true)) { held.insert((name.to_string(), ver.to_string())); }
+        }
+    } else {
+        fn walk(d: &serde_json::Value, held: &mut Held) {
+            for (n, e) in d.as_object().into_iter().flatten() {
+                if let Some(ver) = e["version"].as_str() { held.insert((n.clone(), ver.to_string())); }
+                walk(&e["dependencies"], held);
+            }
+        }
+        walk(&v["dependencies"], &mut held);
+    }
+    Ok(held)
+}
+
+fn composer_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    Ok(["packages", "packages-dev"].iter().flat_map(|k| v[k].as_array().into_iter().flatten())
+        .filter_map(|e| Some((e["name"].as_str()?.to_lowercase(), e["version"].as_str()?.trim_start_matches('v').to_string())))
+        .collect())
+}
+
+fn nuget_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    Ok(v["dependencies"].as_object().into_iter().flat_map(|fw| fw.values()).filter_map(|d| d.as_object()).flatten()
+        .filter(|(_, e)| e["type"].as_str() != Some("Project"))
+        .filter_map(|(n, e)| Some((n.to_lowercase(), e["resolved"].as_str()?.to_string())))
+        .collect())
+}
+
+/// the crates of a Cargo.lock: each `[[package]]` crates.io gave (`source = "registry+.."`), not the workspace's own
+fn cargo_lock(text: &str) -> Held {
+    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
+    let mut held = Held::new();
+    let (mut name, mut ver, mut reg): (Option<String>, Option<String>, bool) = (None, None, false);
+    for l in text.lines().map(str::trim).chain(["[end]"]) {
+        if l.starts_with('[') {
+            if let (true, Some(n), Some(v)) = (reg, name.take(), ver.take()) { held.insert((n, v)); }
+            (name, ver, reg) = (None, None, false);
+        } else if let Some(n) = val(l, "name") {
+            name = Some(n);
+        } else if let Some(v) = val(l, "version") {
+            ver = Some(v);
+        } else if let Some(src) = val(l, "source") {
+            reg = src.starts_with("registry+");
+        }
+    }
+    held
+}
+
+/// the projects of a Python lock: each `[[package]]` (uv, poetry) or `[[packages]]` (PEP 751) table's name and version,
+/// or a requirement pinned `name==version`; a name as PyPI normalizes it (PEP 503: `Typing_Extensions` is typing-extensions)
+fn pypi_lock(text: &str) -> Held {
+    let norm = |n: &str| n.trim().split(['-', '_', '.']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-").to_lowercase();
+    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
+    let mut held = Held::new();
+    let (mut table, mut name, mut ver): (bool, Option<String>, Option<String>) = (false, None, None);
+    for l in text.lines().map(str::trim) {
+        if l.starts_with('[') {
+            if let (true, Some(n), Some(v)) = (table, name.take(), ver.take()) { held.insert((norm(&n), v)); }
+            table = l == "[[package]]" || l == "[[packages]]";
+            (name, ver) = (None, None);
+        } else if table {
+            if let Some(n) = val(l, "name") { name.get_or_insert(n); }
+            if let Some(v) = val(l, "version") { ver.get_or_insert(v); }
+        } else if let Some((n, v)) = l.split(['#', ';']).next().unwrap_or("").split_once("==") {
+            let n = n.split('[').next().unwrap_or(n);
+            if !n.trim().is_empty() && !l.starts_with('-') { held.insert((norm(n), v.trim().to_string())); }
+        }
+    }
+    if let (true, Some(n), Some(v)) = (table, name, ver) { held.insert((norm(&n), v)); }
+    held
+}
+
+fn cache_home() -> PathBuf {
+    std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache")))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+#[cfg(test)]
+mod pypi_lock_tests {
+    #[test]
+    fn reads_cargo_lock() {
+        let lock = "version = 4\n[[package]]\nname = \"regex-syntax\"\nversion = \"0.8.12\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"x\"\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"regex-syntax\",\n]\n";
+        let held: Vec<_> = super::cargo_lock(lock).into_iter().collect();
+        assert_eq!(held, vec![("regex-syntax".to_string(), "0.8.12".to_string())]);
+    }
+
+    #[test]
+    fn reads_uv_poetry_pylock_and_requirements() {
+        let uv = "version = 1\n[[package]]\nname = \"Typing_Extensions\"\nversion = \"4.16.0\"\nsource = { registry = \"x\" }\ndependencies = [{ name = \"idna\" }]\n[package.optional-dependencies]\nx = []\n[[package]]\nname = \"app\"\nsource = { editable = \".\" }\n";
+        let held: Vec<_> = super::pypi_lock(uv).into_iter().collect();
+        assert_eq!(held, vec![("typing-extensions".to_string(), "4.16.0".to_string())]);
+        let req = "# pinned\nrequests[socks]==2.34.2 ; python_version >= '3.9'\n-e .\nidna>=3\n";
+        let held: Vec<_> = super::pypi_lock(req).into_iter().collect();
+        assert_eq!(held, vec![("requests".to_string(), "2.34.2".to_string())]);
+    }
+
+    #[test]
+    fn reads_composer_lock() {
+        let at = std::env::temp_dir().join(format!("composer-{}.lock", std::process::id()));
+        std::fs::write(&at, r#"{"packages":[{"name":"Symfony/Console","version":"v7.4.0"}],"packages-dev":[{"name":"psr/log","version":"3.0.2"}]}"#).unwrap();
+        let held: Vec<_> = super::composer_lock(&at).unwrap().into_iter().collect();
+        let _ = std::fs::remove_file(&at);
+        assert_eq!(held, vec![("psr/log".to_string(), "3.0.2".to_string()), ("symfony/console".to_string(), "7.4.0".to_string())]);
+    }
+
+    #[test]
+    fn reads_nuget_lock() {
+        let at = std::env::temp_dir().join(format!("packages-{}.lock.json", std::process::id()));
+        std::fs::write(&at, r#"{"version":1,"dependencies":{"net8.0":{"Newtonsoft.Json":{"type":"Direct","requested":"[13.0.4, )","resolved":"13.0.4"},"App.Core":{"type":"Project"}},"net10.0":{"Serilog":{"type":"Transitive","resolved":"4.4.2"}}}}"#).unwrap();
+        let held: Vec<_> = super::nuget_lock(&at).unwrap().into_iter().collect();
+        let _ = std::fs::remove_file(&at);
+        assert_eq!(held, vec![("newtonsoft.json".to_string(), "13.0.4".to_string()), ("serilog".to_string(), "4.4.2".to_string())]);
+    }
 }

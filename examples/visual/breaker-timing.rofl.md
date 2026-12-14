@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/time.rofl.md
+  - "@time"
 ---
 
 # Circuit breakers, drawn as a timing diagram

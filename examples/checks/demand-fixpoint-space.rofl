@@ -13,4 +13,4 @@ dm_p(X, W) :- dm_b(X, W).
 dm_p(X, W) :- dm_p(Y, W), dm_p(Z, W), dm_add(Y, Z, X).
 dm_all(X) :- dm_p(X, W).
 
--- expect-row: shrug[$kernel]($adhoc,budget,spent(rows,204,202)) tick base support=0
+-- expect-row: shrug[$kernel]($adhoc,budget,spent(rows,

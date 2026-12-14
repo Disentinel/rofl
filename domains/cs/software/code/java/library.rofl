@@ -1,0 +1,10 @@
+-- JAVA, ITS RUNTIME'S STANDARD LIBRARY: what `@java` names (docs/cli.md, *Model libraries*). @graph reads Java's code
+-- (tree-sitter) and its effects (graph/effects.rofl, the table graph/effects/java.rofl); this library adds what the
+-- JDK 25 LTS's own public classes do, read from its sources (facts/jdk-surface.rofl, scanner/jdk.ts over
+-- scanner/jdk.rofl), and the oracle it is checked against (examples/java/oracle).
+library(java, "1.0.0").
+needs_engine(java, "1.8.1").
+needs(java, "cs/software/code/graph", "^1.0").
+files(java, "java.files").
+-- what turns a directory of Java into the facts the model reads: @graph's scanner
+scanner(java, "ts_tree", text).

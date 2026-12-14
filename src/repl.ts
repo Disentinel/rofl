@@ -5,7 +5,7 @@
 // Any other line ending in '.' is asserted as program text.
 //
 // `?`, `why` and `whynot` answer in the sentences of the document where a
-// phrase exists (facts/phrases.rofl, models/lang/js/facts/js-phrases.rofl, the `sig` and
+// phrase exists (facts/phrases.rofl, domains/cs/software/code/js/facts/js-phrases.rofl, the `sig` and
 // `phrase` facts of every loaded file and its `X.phrases.rofl` beside it),
 // positionally where none does. A `.rofl.md` file, executable Markdown, loads
 // through the reader; a plain `.md` is a document and is refused.
@@ -15,6 +15,7 @@ import * as path from 'node:path';
 import * as readline from 'node:readline';
 import { Rofl } from './api.ts';
 import { Vocabulary } from './say.ts';
+import { Places } from './places.ts';
 import { roflFromMd } from '../scripts/md_world.ts';
 
 let rofl = new Rofl();
@@ -83,13 +84,16 @@ function exec(line: string, budget?: number): void {
   if (line.startsWith('?')) {
     const q = rofl.query(asked(line.slice(1).trim()), { budget });
     if (q.error) { console.log('error: ' + q.error); return; }
+    // a partial answer opens and closes with a line of its own, so that no row read alone passes for the whole answer
+    if (q.partial) console.log('[partial answer: the rows below may be short of the whole answer]');
     if (q.rows.length === 0 && !q.shrugs) console.log('(empty)');
+    const places = new Places(rofl, files);
     for (const r of q.rows) {
       const s = sentences ? vocab.say(instance(asked(line.slice(1).trim()), r.bindings)) : null;
-      console.log(s ? (r.text ? `${s}  [${r.text}]` : s) : r.text);
+      console.log((s ? (r.text ? `${s}  [${r.text}]` : s) : r.text) + places.under(r.bindings));
     }
-    for (const sh of q.shrugs ?? []) console.log(`? ${sh.text}  ${sh.line}`);
-    if (q.partial) console.log('[partial: budget exhausted, hole emitted]');
+    for (const sh of q.shrugs ?? []) console.log(`? ${sh.text}  ${sh.line}${places.under(sh.bindings)}`);
+    if (q.partial) console.log(`[partial: ${rofl.cutWhy(budget)}]`);
     return;
   }
   const said = (t: string) => (sentences ? vocab.sayAll(t) : t);

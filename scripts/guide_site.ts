@@ -14,7 +14,7 @@ const argv = process.argv.slice(2), oi = argv.indexOf('--out');
 const OUT = path.resolve(oi >= 0 ? argv[oi + 1] : path.join(GUIDE, 'dist'));
 
 // the chapters in reading order; README.md is the index and becomes index.html
-const ORDER = ['README', 'WHAT', 'INSTALL', 'QUICKSTART', 'ASKING', 'CONCEPTS', 'WRITING', 'CHEATSHEET', 'DRAWING', 'MODELS', 'AGENTS', 'ADAPTERS'];
+const ORDER = ['README', 'WHAT', 'INSTALL', 'QUICKSTART', 'ASKING', 'CONCEPTS', 'WRITING', 'CHEATSHEET', 'DRAWING', 'CUSTOMIZING', 'MODELS', 'AGENTS', 'ADAPTERS'];
 const SKIP = new Set(['README-npm', 'README-marketplace']);
 const stems = [...ORDER, ...readdirSync(GUIDE).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)).filter((s) => !ORDER.includes(s) && !SKIP.has(s)).sort()];
 const page = (s: string) => (s === 'README' ? 'index' : s) + '.html';
@@ -221,7 +221,7 @@ for (lang of Object.keys(LANGS_OF) as Lang[]) {
 <nav><div class="top"><a href="index.html">${L.top}</a></div>
 <div class="langs">${other}</div>
 ${nav}
-<div style="margin-top:1rem"><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="${up}../">Workbench</a><a href="${up}../playground/">Playground</a></div></nav>
+<div style="margin-top:1rem"><a href="https://github.com/Disentinel/rofl">GitHub</a><a href="${up}../">ROFL</a><a href="${up}../workbench/">Workbench</a><a href="${up}../playground/">Playground</a></div></nav>
 <main>
 ${render(md)}
 </main>

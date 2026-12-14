@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/graph.rofl.md
+  - "@graph"
 ---
 
 # What to do first
@@ -41,6 +41,13 @@ A mark T sits at V on "qy" if T costs C and is worth V.
 
 A mark B links to a mark A if A needs B first.
 
+> The check: a task needs first only a task that is on the board.
+
+<a id="listed"></a>A task T is listed if T costs C and is worth V.
+
+<a id="needs_unlisted"></a>A task A needs an unlisted task if A needs B first, unless B is listed.
+
 ```rofl
 draw graph
+never A needs an unlisted task
 ```

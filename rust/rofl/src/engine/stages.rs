@@ -16,291 +16,12 @@ pub struct Stage {
     pub cut: Vec<Sym>,
     /// the rules of the lower stage whose own cone is widest, said with it
     pub wide: Vec<String>,
-    /// `own[fixpointplan](Rel, I)`: the arguments that hold a node of the fact's own file, by relation
-    pub own: FxMap<Sym, u64>,
-    /// the rules of the stage that read no file, or walk a closure: fired above it too
-    pub free: FxSet<Sym>,
-}
-
-impl Stage {
-    /// The rules the pass above the stage does not fire.
-    pub fn below(&self) -> Rc<FxSet<Sym>> {
-        if self.free.is_empty() {
-            return self.rules.clone();
-        }
-        Rc::new(self.rules.iter().copied().filter(|r| !self.free.contains(r)).collect())
-    }
-}
-
-/// Whose file the facts of a relation are of: of none (`Free`), each of one file whose node the positions of the
-/// mask hold (`File`), or of any (`Across`).
-#[derive(Clone, Copy, PartialEq)]
-enum Reach {
-    Free,
-    File(u64),
-    Across,
-}
-
-impl Reach {
-    fn meet(self, o: Reach) -> Reach {
-        match (self, o) {
-            (Reach::Across, _) | (_, Reach::Across) => Reach::Across,
-            (Reach::Free, x) | (x, Reach::Free) => x,
-            (Reach::File(a), Reach::File(b)) => Reach::File(a & b),
-        }
-    }
-}
-
-/// The reach of each relation in each book; under `ANY`, of what a rule concludes into a book it names by a variable,
-/// and of what `own` says a file states.
-#[derive(Clone, PartialEq, Default)]
-struct Reaches(FxMap<(Sym, Sym), Reach>);
-pub(super) const ANY: Sym = Sym::MAX;
-
-/// The relation and book a literal names; `ANY` where its book is a variable.
-pub(super) fn booked(l: &Lit) -> (Sym, Sym) {
-    (l.rel, l.persp.as_atom().unwrap_or(ANY))
-}
-
-impl Reaches {
-    fn key(l: &Lit) -> (Sym, Sym) {
-        booked(l)
-    }
-    /// What a literal reads or concludes: its book's and what is of any book; every book's where it names none.
-    fn of(&self, l: &Lit) -> Option<Reach> {
-        match l.persp.as_atom() {
-            Some(b) => [self.0.get(&(l.rel, b)), self.0.get(&(l.rel, ANY))].into_iter().flatten().copied().reduce(Reach::meet),
-            None => self.0.iter().filter(|(k, _)| k.0 == l.rel).map(|(_, r)| *r).reduce(Reach::meet),
-        }
-    }
-}
-
-/// The premises of a rule that are of a file, each by the variables that name it.
-#[derive(Default)]
-struct Prems {
-    sets: Vec<Vec<Sym>>,
-    negs: Vec<Vec<Sym>>,
-    /// what a relation not judged yet would name at best: it holds nothing so far
-    unjudged: Vec<Sym>,
-    /// the variables an `=` says are one value
-    same: Vec<(Sym, Sym)>,
-}
-
-impl Prems {
-    /// False where a premise may be of any file. The members of an aggregate's cell are of one file where a premise
-    /// inside it holds, as a node of its file, a variable the cell is of.
-    fn read(&mut self, h: &Heap, eq: Sym, body: &[BodyElem], of: &dyn Fn(&Lit) -> Option<Reach>) -> bool {
-        let own = |l: &Lit, mask: u64| -> Vec<Sym> { l.args.iter().enumerate().filter(|(i, _)| *i < 64 && mask >> i & 1 == 1).filter_map(|(_, t)| named(h, *t)).collect() };
-        for b in body {
-            match b {
-                BodyElem::Pos(l) | BodyElem::Neg(l) if l.temporal != Temporal::Now => return false,
-                BodyElem::Pos(l) => match of(l) {
-                    Some(Reach::Across) => return false,
-                    Some(Reach::Free) => {}
-                    Some(Reach::File(m)) => self.sets.push(own(l, m)),
-                    None => self.unjudged.extend(own(l, u64::MAX)),
-                },
-                BodyElem::Neg(l) => match of(l) {
-                    Some(Reach::Across) => return false,
-                    Some(Reach::Free) | None => {}
-                    Some(Reach::File(m)) => self.negs.push(own(l, m)),
-                },
-                BodyElem::Bi { op, l, r } => {
-                    if let (true, Some(a), Some(b)) = (*op == eq, named(h, *l), named(h, *r)) {
-                        self.same.push((a, b));
-                    }
-                }
-                BodyElem::Agg(a) => {
-                    let (n, u) = (self.sets.len(), self.unjudged.len());
-                    if !self.read(h, eq, &a.body, of) {
-                        return false;
-                    }
-                    let of_file = self.sets.len() > n;
-                    if of_file && !self.sets[n..].iter().flatten().chain(&self.unjudged[u..]).any(|v| a.shared.contains(v)) {
-                        return false;
-                    }
-                }
-            }
-        }
-        true
-    }
-}
-
-/// The reach of what a rule concludes, by the reach `of` what it reads: a node's name says its file, so premises that
-/// hold one variable where each holds a node of its own file are of one file, and an absence asked of such a node is
-/// settled there.
-/// The variable whose node a term names: itself, or the one argument of a term of one argument (`after(D)`).
-fn named(h: &Heap, t: Term) -> Option<Sym> {
-    match t.kind() {
-        TermK::Var(v) => Some(v),
-        TermK::Func(i) => match h.fargs(i) {
-            [a] => named(h, *a),
-            _ => None,
-        },
-        _ => None,
-    }
-}
-
-fn rule_reach(h: &Heap, eq: Sym, r: &ERule, of: &dyn Fn(&Lit) -> Option<Reach>) -> Reach {
-    let c = &r.clause;
-    if !r.safe || r.has_thr || r.has_demand_prem || !r.lattice_outer.is_empty() || r.lat_close.is_some() || c.head.temporal != Temporal::Now {
-        return Reach::Across;
-    }
-    let mut p = Prems::default();
-    if !p.read(h, eq, &c.body, of) {
-        return Reach::Across;
-    }
-    let Prems { mut sets, negs, unjudged, same } = p;
-    let Some(mut group) = sets.pop().or_else(|| (!unjudged.is_empty()).then(Vec::new)) else {
-        return if negs.is_empty() { Reach::Free } else { Reach::Across };
-    };
-    while !sets.is_empty() {
-        let Some(i) = sets.iter().position(|s| s.iter().any(|v| group.contains(v))) else { return Reach::Across };
-        group.extend(sets.swap_remove(i));
-    }
-    group.extend(unjudged);
-    while let Some(v) = same.iter().find_map(|&(a, b)| [(a, b), (b, a)].into_iter().find(|(x, y)| group.contains(x) && !group.contains(y)).map(|p| p.1)) {
-        group.push(v);
-    }
-    if negs.iter().any(|n| !n.iter().any(|v| group.contains(v))) {
-        return Reach::Across;
-    }
-    let mut mask = 0u64;
-    for (i, t) in c.head.args.iter().enumerate().take(64) {
-        if named(h, *t).is_some_and(|v| group.contains(&v)) {
-            mask |= 1 << i;
-        }
-    }
-    Reach::File(mask)
 }
 
 impl Eval {
-    /// The reach of every relation, by the arguments `own` declares: the greatest that every rule keeps. What a rule of
-    /// the stage `lower` concludes is of one file whatever its shape: it is evaluated a file at a time.
-    fn reaches(&mut self, own: &FxMap<Sym, u64>, lower: &FxSet<Sym>) -> Reaches {
-        let rules = self.rules.clone();
-        let heads: FxSet<(Sym, Sym)> = rules.iter().map(|r| Reaches::key(&r.clause.head)).collect();
-        let stated: FxSet<(Sym, Sym)> = self.store.all_facts().into_iter().map(|f| self.store.rec(f)).map(|r| (r.rel, r.persp)).collect();
-        let mut at = Reaches(own.iter().map(|(r, m)| ((*r, ANY), Reach::File(*m))).collect());
-        // a relation no rule concludes into the book and no `own` names: the model's where it states it, else it holds nothing
-        for k in stated.into_iter().filter(|k| !heads.contains(k) && !heads.contains(&(k.0, ANY)) && !own.contains_key(&k.0)) {
-            at.0.insert(k, Reach::Free);
-        }
-        loop {
-            let mut next = at.clone();
-            let of = |l: &Lit| at.of(l);
-            for r in rules.iter() {
-                let x = match rule_reach(&self.h, self.v.op_eq, r, &of) {
-                    Reach::Across if lower.contains(&r.id) => Reach::File(0),
-                    x => x,
-                };
-                next.0.entry(Reaches::key(&r.clause.head)).and_modify(|e| *e = e.meet(x)).or_insert(x);
-            }
-            if next == at {
-                return at;
-            }
-            at = next;
-        }
-    }
-
-    /// `own[fixpointplan](Rel, I)`: a file states Rel, and argument I of it, from 0, holds a node of that file; `none`
-    /// for I where no argument does.
-    fn own_declared(&mut self) -> FxMap<Sym, u64> {
-        let (rel, book) = (self.h.intern("own"), self.h.intern("fixpointplan"));
-        let mut out: FxMap<Sym, u64> = FxMap::default();
-        for f in self.store.rel_persp(&self.h, rel, book) {
-            if let [r, i] = self.store.args(f) {
-                let Some(r) = r.as_atom() else { continue };
-                let m = out.entry(r).or_default();
-                if let TermK::Int(i @ 0..64) = i.kind() {
-                    *m |= 1 << i;
-                }
-            }
-        }
-        out
-    }
-
-    /// THE STAGE OF A WORLD EVALUATED A FILE AT A TIME: the lower stage of the books the plan cuts, and with it every
-    /// rule above that cannot leave a file, by what `own[fixpointplan]` says of the facts given and the shape of the
-    /// rules (`rule_reach`). What they conclude is a lemma of the file as the lower stage's is, and all of it is given.
-    /// Where the plan names no `own`, the lower stage alone.
-    pub fn lemma_stage(&mut self) -> Option<Stage> {
-        let mut st = self.cut_stage()?;
-        let own = self.own_declared();
-        if own.is_empty() {
-            return Some(st);
-        }
-        let at = self.reaches(&own, &st.rules);
-        let mut rules: FxSet<Sym> = (*st.rules).clone();
-        // a closure answered from its tree is walked in the file's world and in this one: its rows are not given
-        let walked: FxSet<Sym> = (0..self.store.virtuals.len()).filter(|ci| !self.vc.vclosure_blocked.contains(ci)).map(|ci| self.store.virtuals[ci].rel).collect();
-        for r in self.rules.clone().iter().filter(|r| !st.rules.contains(&r.id)) {
-            let rel = r.clause.head.rel;
-            match at.of(&r.clause.head) {
-                Some(Reach::File(_)) if !walked.contains(&rel) => {
-                    rules.insert(r.id);
-                    st.heads.insert(rel);
-                    st.given.insert(rel);
-                }
-                Some(Reach::Free | Reach::File(_)) => {
-                    rules.insert(r.id);
-                    st.free.insert(r.id);
-                }
-                _ => {}
-            }
-        }
-        st.rules = Rc::new(rules);
-        st.own = own;
-        Some(st)
-    }
-
-    /// The stage this world was evaluated by: a file at a time where it was given its files' lemmas, else the cut alone.
-    pub fn stage_here(&mut self) -> Option<Stage> {
-        if self.stage_given.is_some() && self.levels.is_none() { self.lemma_stage() } else { self.cut_stage() }
-    }
-
-    /// A relation `own[fixpointplan]` names is stated by files alone: a fact of it that is of no one file is refused.
-    pub fn refuse_own_outside(&mut self, st: &Stage) -> Result<(), Halt> {
-        let rels: Vec<Sym> = st.own.keys().copied().collect();
-        for rel in rels {
-            if let Some(&f) = self.store.rel_all(&self.h, rel).iter().find(|f| self.store.alive(**f)) {
-                let n = self.h.name(rel);
-                return Err(Halt::reject(format!("{} is of no one file, and `own[fixpointplan]({n}, _)` says a file states '{n}'", self.store.key(&self.h, f))));
-            }
-        }
-        Ok(())
-    }
-
-    /// What a file's world gives is checked against the plan: an argument `own[fixpointplan]` names holds a node of
-    /// the one file, and the file states no relation the plan does not name. The world's own facts are above `from`.
-    pub fn own_kept(&self, st: &Stage, from: FactId) -> Result<(), Halt> {
-        if st.own.is_empty() {
-            return Ok(());
-        }
-        let mut file: Option<String> = None;
-        for id in (from..self.store.len_ids()).filter(|&id| self.store.alive(id)) {
-            let r = self.store.rec(id);
-            if !r.base() {
-                continue;
-            }
-            let Some(m) = st.own.get(&r.rel) else {
-                let n = self.h.name(r.rel);
-                return Err(Halt::reject(format!("{} is stated by a file, and the plan names what a file states: say `own[fixpointplan]({n}, I)` of each argument I that holds a node of the file, or `own[fixpointplan]({n}, none)`", self.store.key(&self.h, id))));
-            };
-            for (i, t) in self.store.args(id).iter().enumerate().filter(|(i, _)| *i < 64 && m >> i & 1 == 1) {
-                let named = match t.kind() {
-                    TermK::Atom(x) | TermK::Str(x) => super::volumes::node_file(self.h.name(x)),
-                    _ => None,
-                };
-                if named.is_none() || file.as_deref().is_some_and(|f| Some(f) != named) {
-                    return Err(Halt::reject(format!("{} holds at argument {i} no node of its file, and `own[fixpointplan]({}, {i})` says every fact of it does", self.store.key(&self.h, id), self.h.name(r.rel))));
-                }
-                if file.is_none() {
-                    file = named.map(str::to_string);
-                }
-            }
-        }
-        Ok(())
+    /// Whether the plan cuts a book (`cut[fixpointplan](B)`): the world is evaluated in two stages.
+    pub fn staged(&mut self) -> bool {
+        !self.cut_books().is_empty()
     }
 
     /// The books the plan cuts: `cut[fixpointplan](B)`.
@@ -412,150 +133,21 @@ impl Eval {
         let lower: Vec<&&ERule> = rules.iter().zip(&taken).filter(|(_, t)| **t).map(|(r, _)| r).collect();
         let heads = lower.iter().map(|r| r.clause.head.rel).collect();
         let rules = Rc::new(lower.iter().map(|r| r.id).collect());
-        Some(Stage { rules, heads, given: FxSet::default(), cut, wide, own: FxMap::default(), free: FxSet::default() })
+        Some(Stage { rules, heads, given: FxSet::default(), cut, wide })
     }
 
-    /// Whether a rule fires in the pass under way: in the lower stage, only its rules; above it, none of them.
-    pub(super) fn stage_fires(&self, r: &ERule) -> bool {
-        match &self.stage_pass {
-            StagePass::Whole => true,
-            StagePass::Lower(s) => s.contains(&r.id),
-            StagePass::Upper(s) => !s.contains(&r.id),
-        }
-    }
 
-    /// The evaluation in two stages: the lower one whole, its conclusions outside the cut books made lemmas, the cut
-    /// books' facts dropped, then the rest over them.
-    pub(super) fn run_staged(&mut self, st: Stage) -> Result<Outcome, Halt> {
-        let walls = (self.wall.level_wall.take(), std::mem::take(&mut self.wall.hold_end));
-        let low = self.lower_stage(&st);
-        (self.wall.level_wall, self.wall.hold_end) = walls;
-        if let Err(Halt::Budget(..)) = low {
-            return Ok(Outcome { partial: true, staged: 0 });
-        }
-        low?;
-        let (lemmas, cut, unread) = self.cut_away(&st);
-        self.note_staged_away(&st);
-        let books: Vec<String> = st.cut.iter().map(|b| format!("[{}]", self.h.name(*b))).collect();
-        self.diags.push(format!("stage: {} rules below, {lemmas} lemmas, {cut} facts of {} cut, {unread} nothing above reads; widest below: {}", st.rules.len(), books.join(" "), st.wide.join(", ")));
-        self.stage_pass = StagePass::Upper(st.rules);
-        self.run_whole()
-    }
 
-    /// Once the lower stage `st` is evaluated, of this store's own facts: its conclusions outside the cut books are
-    /// made lemmas, the cut books' facts and what nothing above reads are dropped. How many of each.
-    pub(super) fn cut_away(&mut self, st: &Stage) -> (usize, usize, usize) {
-        let mut drop = Vec::new();
-        let mut lemmas = Vec::new();
-        let mut unread = Vec::new();
-        for id in self.store.all_facts() {
-            let r = self.store.rec(id);
-            if st.cut.contains(&r.persp) {
-                drop.push(id);
-            } else if !r.base() && st.heads.contains(&r.rel) && !st.given.contains(&r.rel) {
-                unread.push(id);
-            } else if !r.base() && st.heads.contains(&r.rel) {
-                lemmas.push(id);
-            }
-        }
-        for &id in &lemmas {
-            self.store.make_lemma(id);
-        }
-        let n = (lemmas.len(), drop.len(), unread.len());
-        drop.extend(unread);
-        self.store.remove_many(&drop);
-        n
-    }
-
-    /// The lower stage evaluated alone, whole: a stop by a wall is a budget's halt.
-    pub fn lower_stage(&mut self, st: &Stage) -> Result<(), Halt> {
-        self.stage_pass = StagePass::Lower(st.rules.clone());
-        self.stage_both = Rc::new(st.free.clone());
-        let out = self.run_whole();
-        self.stage_pass = StagePass::Whole;
-        match out? {
-            o if o.partial => Err(Halt::Budget("budget_exhausted", None)),
-            _ => Ok(()),
-        }
-    }
-
-    /// What a lower stage of `low` proved and was given outside the cut books, put here as given facts: its lemmas and
-    /// the base facts the upper stage reads. `low` is a fork of this world's core, its own facts above `from`.
-    pub fn take_lemmas(&mut self, low: &Eval, st: &Stage, from: FactId, syms: Sym, funcs: u32) {
-        for id in from..low.store.len_ids() {
-            if !low.store.alive(id) {
-                continue;
-            }
-            let r = low.store.rec(id);
-            if st.cut.contains(&r.persp) || !(r.base() || st.given.contains(&r.rel)) {
-                continue;
-            }
-            let args: Vec<Term> = low.store.args(id).iter().map(|t| super::volumes::copy_term(*t, &low.h, &mut self.h, syms, funcs)).collect();
-            self.store.put(&self.h, r.rel, r.persp, &args, F_BASE);
-        }
-        self.store.dirty = true;
-    }
-
-    /// A lower stage that reads or concludes `[surface]` is refused where files are evaluated apart: it is evaluated
-    /// a file at a time, before anything crosses.
-    pub fn refuse_stage_across(&self, st: &Stage, surface: Sym) -> Result<(), Halt> {
-        // what [surface] holds, and what a rule of a variable book concludes from it
-        let mut crossing: HashSet<Sym> = self.rules.iter().filter(|r| r.clause.head.persp.as_atom() == Some(surface)).map(|r| r.clause.head.rel).collect();
-        loop {
-            let more: Vec<Sym> = self
-                .rules
-                .iter()
-                .filter(|r| r.clause.head.persp.as_atom().is_none() && !crossing.contains(&r.clause.head.rel))
-                .filter(|r| r.clause.body.iter().flat_map(BodyElem::lits_deep).any(|l| l.persp.as_atom() == Some(surface) || l.persp.as_atom().is_none() && crossing.contains(&l.rel)))
-                .map(|r| r.clause.head.rel)
-                .collect();
-            if more.is_empty() {
-                break;
-            }
-            crossing.extend(more);
-        }
-        for r in self.rules.iter().filter(|r| st.rules.contains(&r.id)) {
-            let lits = std::iter::once(&r.clause.head).chain(r.clause.body.iter().flat_map(BodyElem::lits_deep));
-            if let Some(l) = lits.into_iter().find(|l| match l.persp.as_atom() {
-                Some(b) => b == surface,
-                None => crossing.contains(&l.rel),
-            }) {
-                return Err(Halt::reject(format!(
-                    "the lower stage of the cut books reads {}, which crosses files: rule {} is evaluated a file at a time, before anything crosses",
-                    self.h.name(l.rel),
-                    self.h.name(r.id)
-                )));
-            }
-        }
-        Ok(())
-    }
-
-    /// What a staged evaluation takes away: the cut books, and the relations concluded below that nothing above reads.
-    pub fn note_staged_away(&mut self, st: &Stage) {
-        self.staged_away = Some((st.cut.clone(), st.heads.iter().copied().filter(|r| !st.given.contains(r)).collect()));
-    }
-
-    /// Why a question is refused where the stage took its rows away: a relation of a cut book, or one concluded below
-    /// that nothing above reads, is not kept. None when the world kept it.
-    pub fn staged_away(&self, rel: Sym, book: Option<Sym>) -> Option<String> {
-        let (cut, gone) = self.staged_away.as_ref()?;
-        let n = self.h.name(rel);
-        if let Some(b) = book.filter(|b| cut.contains(b)) {
-            return Some(format!("'{n}[{}]' is a book the plan cuts (`cut[fixpointplan]`): its facts were dropped once the lower stage had proved its lemmas", self.h.name(b)));
-        }
-        gone.contains(&rel).then(|| format!("'{n}' is concluded below the plan's cut and nothing above it reads it, so it is not kept as a lemma"))
-    }
 
     /// Whether a fact is a lemma: given, in a relation the lower stage concludes.
     pub(super) fn is_lemma(&mut self, id: FactId) -> bool {
         let r = self.store.rec(id);
-        let cut = self.store.lemma_cut.is_some() && !self.store.here(id);
-        if !r.base() && !cut {
+        if !r.base() {
             return false;
         }
-        let key = (self.rules.len() + usize::from(self.stage_given.is_some()), self.cut_books());
+        let key = (self.rules.len(), self.cut_books());
         if self.lemma_heads.as_ref().is_none_or(|(k, _)| *k != key) {
-            let heads = self.stage_here().map(|st| Rc::new(st.heads)).unwrap_or_default();
+            let heads = self.cut_stage().map(|st| Rc::new(st.heads)).unwrap_or_default();
             self.lemma_heads = Some((key, heads));
         }
         self.lemma_heads.as_ref().is_some_and(|(_, h)| h.contains(&r.rel))
@@ -569,6 +161,14 @@ impl Eval {
     /// Where a lemma stands, by the plan's `site[fixpointplan](Rel, Book)`: the first fact of `Rel[Book]` whose first
     /// argument is one of the lemma's, its other arguments joined by `:` (`at[tree](N, File, Line)`: `File:Line`).
     pub(super) fn lemma_site(&mut self, id: FactId) -> Option<String> {
+        let args: Vec<Term> = self.store.args(id).to_vec();
+        args.into_iter().find_map(|a| self.site_of(a)).map(|rest| rest.join(":"))
+    }
+
+    /// Where the plan's `site[fixpointplan](Rel, Book)` places a term: the other arguments of the first fact of
+    /// `Rel[Book]` whose first argument it is (`at[tree](N, File, Line)`: `[File, Line]`); none for a term no site names.
+    pub fn site_of(&mut self, a: Term) -> Option<Vec<String>> {
+        a.as_atom()?;
         let (rel, book) = (self.h.intern("site"), self.h.intern("fixpointplan"));
         let site: Vec<(Sym, Sym)> = self
             .store
@@ -579,30 +179,50 @@ impl Eval {
                 _ => None,
             })
             .collect();
-        let args: Vec<Term> = self.store.args(id).to_vec();
         for (r, b) in site {
-            for a in args.iter().filter(|a| a.as_atom().is_some()) {
-                let Some(fs) = self.store.arg_matches(&self.h, r, Some(b), 3, &[0], &[*a]) else { continue };
-                if let Some(&f) = fs.iter().find(|&&f| self.store.alive(f)) {
-                    let rest: Vec<String> = self.store.args(f)[1..].iter().map(|t| match t.kind() {
-                        TermK::Str(s) => self.h.name(s).to_string(),
-                        _ => self.h.canon(*t),
-                    }).collect();
-                    return Some(rest.join(":"));
-                }
+            // (a relation the store keeps no index of is walked)
+            let fs = self.store.arg_matches(&self.h, r, Some(b), 3, &[0], &[a]).unwrap_or_else(|| self.store.rel_persp(&self.h, r, b));
+            if let Some(&f) = fs.iter().find(|&&f| self.store.alive(f) && self.store.args(f).len() == 3 && self.store.args(f)[0] == a) {
+                return Some(self.store.args(f)[1..].iter().map(|t| match t.kind() {
+                    TermK::Str(s) => self.h.name(s).to_string(),
+                    _ => self.h.canon(*t),
+                }).collect());
             }
         }
         None
     }
 
+    /// Where the plan's site places each of these names (`site_of`): mesh keeps the cut book, so the store holds them.
+    pub fn sites_of(&mut self, names: &[String]) -> Vec<(String, Vec<String>)> {
+        names.iter().filter_map(|v| self.h.syms.find(v).and_then(|s| self.site_of(Term::atom(s))).map(|at| (v.clone(), at))).collect()
+    }
+
     /// Why a retraction is refused here: the world cut a book and holds lemmas, given facts no file names, whose proof
     /// is gone, so nothing could take out the lemmas a fact taken out had proved. None in a world that holds none.
-    pub fn refuses_retraction(&mut self) -> Option<String> {
-        let st = self.stage_here()?;
+    /// Of the records of facts gone, those the cut dropped (`cut_away`): an evaluation of the files anew leaves them too.
+    pub fn gone_by_the_cut(&mut self) -> usize {
+        let Some(st) = self.cut_stage() else { return 0 };
+        (0..self.store.len_ids()).filter(|&id| {
+            let r = self.store.rec(id);
+            r.dead() && (st.cut.contains(&r.persp) || (!r.base() && st.heads.contains(&r.rel) && !st.given.contains(&r.rel)))
+        }).count()
+    }
+
+    /// As `refuses_retraction`, of these facts: a fact of a relation no rule of the lower stage reads or concludes
+    /// proved no lemma, so taking it out leaves none behind (a runtime assumption read above the cut).
+    pub fn refuses_retracting(&mut self, facts: Option<&[FactId]>) -> Option<String> {
+        let st = self.cut_stage()?;
         let held = st.heads.iter().any(|&rel| self.store.rel_all(&self.h, rel).into_iter().any(|f| self.store.rec(f).base()));
+        if let (true, Some(facts)) = (held, facts) {
+            let read: FxSet<Sym> = self.rules.iter().filter(|r| st.rules.contains(&r.id)).flat_map(|r| r.clause.body.iter().flat_map(BodyElem::lits_deep).map(|l| l.rel).collect::<Vec<_>>()).collect();
+            if facts.iter().all(|&f| { let rel = self.store.rec(f).rel; !read.contains(&rel) && !st.heads.contains(&rel) }) {
+                return None;
+            }
+        }
         held.then(|| {
             let books: Vec<String> = st.cut.iter().map(|b| format!("[{}]", self.h.name(*b))).collect();
             format!("the world cut {} and holds the lemmas proved from it: a fact taken out would leave the lemmas it proved; evaluate the files anew", books.join(" "))
         })
     }
 }
+

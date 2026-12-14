@@ -1,0 +1,2029 @@
+file[ast_ts]("nd6a5ec36a041027d_root", "demo/App.java", java).
+node[ast_ts]("nd6a5ec36a041027d_root", java, program, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_root", 1).
+last[ast_ts]("nd6a5ec36a041027d_root", 54).
+child[ast_ts]("nd6a5ec36a041027d_root", c, 0, "nd6a5ec36a041027d_8c68bcc07243").
+node[ast_ts]("nd6a5ec36a041027d_8c68bcc07243", java, package_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8c68bcc07243", 1).
+child[ast_ts]("nd6a5ec36a041027d_8c68bcc07243", c, 0, "nd6a5ec36a041027d_be1a41379b11").
+node[ast_ts]("nd6a5ec36a041027d_be1a41379b11", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_be1a41379b11", 1).
+attr[ast_ts]("nd6a5ec36a041027d_be1a41379b11", text, "demo").
+child[ast_ts]("nd6a5ec36a041027d_root", c, 1, "nd6a5ec36a041027d_83f42e343568").
+node[ast_ts]("nd6a5ec36a041027d_83f42e343568", java, import_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_83f42e343568", 3).
+attr[ast_ts]("nd6a5ec36a041027d_83f42e343568", token, "import").
+child[ast_ts]("nd6a5ec36a041027d_83f42e343568", c, 0, "nd6a5ec36a041027d_c1bc99b481da").
+node[ast_ts]("nd6a5ec36a041027d_c1bc99b481da", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c1bc99b481da", 3).
+child[ast_ts]("nd6a5ec36a041027d_c1bc99b481da", scope, 0, "nd6a5ec36a041027d_43dcffdf88f7").
+node[ast_ts]("nd6a5ec36a041027d_43dcffdf88f7", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_43dcffdf88f7", 3).
+child[ast_ts]("nd6a5ec36a041027d_43dcffdf88f7", scope, 0, "nd6a5ec36a041027d_8b224519da48").
+node[ast_ts]("nd6a5ec36a041027d_8b224519da48", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8b224519da48", 3).
+attr[ast_ts]("nd6a5ec36a041027d_8b224519da48", text, "java").
+child[ast_ts]("nd6a5ec36a041027d_43dcffdf88f7", name, 0, "nd6a5ec36a041027d_4b000ff5bca8").
+node[ast_ts]("nd6a5ec36a041027d_4b000ff5bca8", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4b000ff5bca8", 3).
+attr[ast_ts]("nd6a5ec36a041027d_4b000ff5bca8", text, "io").
+child[ast_ts]("nd6a5ec36a041027d_c1bc99b481da", name, 0, "nd6a5ec36a041027d_dcfacc819b66").
+node[ast_ts]("nd6a5ec36a041027d_dcfacc819b66", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_dcfacc819b66", 3).
+attr[ast_ts]("nd6a5ec36a041027d_dcfacc819b66", text, "FileInputStream").
+child[ast_ts]("nd6a5ec36a041027d_root", c, 2, "nd6a5ec36a041027d_fe6b2daad705").
+node[ast_ts]("nd6a5ec36a041027d_fe6b2daad705", java, import_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_fe6b2daad705", 4).
+attr[ast_ts]("nd6a5ec36a041027d_fe6b2daad705", token, "import").
+child[ast_ts]("nd6a5ec36a041027d_fe6b2daad705", c, 0, "nd6a5ec36a041027d_0fd9827a35eb").
+node[ast_ts]("nd6a5ec36a041027d_0fd9827a35eb", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0fd9827a35eb", 4).
+child[ast_ts]("nd6a5ec36a041027d_0fd9827a35eb", scope, 0, "nd6a5ec36a041027d_c5228f31331c").
+node[ast_ts]("nd6a5ec36a041027d_c5228f31331c", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c5228f31331c", 4).
+child[ast_ts]("nd6a5ec36a041027d_c5228f31331c", scope, 0, "nd6a5ec36a041027d_5c386aef37ef").
+node[ast_ts]("nd6a5ec36a041027d_5c386aef37ef", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5c386aef37ef", 4).
+attr[ast_ts]("nd6a5ec36a041027d_5c386aef37ef", text, "java").
+child[ast_ts]("nd6a5ec36a041027d_c5228f31331c", name, 0, "nd6a5ec36a041027d_b12eeb5b7e25").
+node[ast_ts]("nd6a5ec36a041027d_b12eeb5b7e25", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_b12eeb5b7e25", 4).
+attr[ast_ts]("nd6a5ec36a041027d_b12eeb5b7e25", text, "io").
+child[ast_ts]("nd6a5ec36a041027d_0fd9827a35eb", name, 0, "nd6a5ec36a041027d_b0553865ce8e").
+node[ast_ts]("nd6a5ec36a041027d_b0553865ce8e", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_b0553865ce8e", 4).
+attr[ast_ts]("nd6a5ec36a041027d_b0553865ce8e", text, "IOException").
+child[ast_ts]("nd6a5ec36a041027d_root", c, 3, "nd6a5ec36a041027d_44898f4543c9").
+node[ast_ts]("nd6a5ec36a041027d_44898f4543c9", java, import_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_44898f4543c9", 5).
+attr[ast_ts]("nd6a5ec36a041027d_44898f4543c9", token, "import").
+child[ast_ts]("nd6a5ec36a041027d_44898f4543c9", c, 0, "nd6a5ec36a041027d_f8f27c55f271").
+node[ast_ts]("nd6a5ec36a041027d_f8f27c55f271", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f8f27c55f271", 5).
+child[ast_ts]("nd6a5ec36a041027d_f8f27c55f271", scope, 0, "nd6a5ec36a041027d_47f448aaba99").
+node[ast_ts]("nd6a5ec36a041027d_47f448aaba99", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_47f448aaba99", 5).
+child[ast_ts]("nd6a5ec36a041027d_47f448aaba99", scope, 0, "nd6a5ec36a041027d_cc2204466f11").
+node[ast_ts]("nd6a5ec36a041027d_cc2204466f11", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_cc2204466f11", 5).
+attr[ast_ts]("nd6a5ec36a041027d_cc2204466f11", text, "java").
+child[ast_ts]("nd6a5ec36a041027d_47f448aaba99", name, 0, "nd6a5ec36a041027d_8250e9be8fc9").
+node[ast_ts]("nd6a5ec36a041027d_8250e9be8fc9", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8250e9be8fc9", 5).
+attr[ast_ts]("nd6a5ec36a041027d_8250e9be8fc9", text, "net").
+child[ast_ts]("nd6a5ec36a041027d_f8f27c55f271", name, 0, "nd6a5ec36a041027d_ae931c8c14ab").
+node[ast_ts]("nd6a5ec36a041027d_ae931c8c14ab", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ae931c8c14ab", 5).
+attr[ast_ts]("nd6a5ec36a041027d_ae931c8c14ab", text, "Socket").
+child[ast_ts]("nd6a5ec36a041027d_root", c, 4, "nd6a5ec36a041027d_5d5f5029931a").
+node[ast_ts]("nd6a5ec36a041027d_5d5f5029931a", java, import_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5d5f5029931a", 6).
+attr[ast_ts]("nd6a5ec36a041027d_5d5f5029931a", token, "import").
+child[ast_ts]("nd6a5ec36a041027d_5d5f5029931a", c, 0, "nd6a5ec36a041027d_fb8376835bdc").
+node[ast_ts]("nd6a5ec36a041027d_fb8376835bdc", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_fb8376835bdc", 6).
+child[ast_ts]("nd6a5ec36a041027d_fb8376835bdc", scope, 0, "nd6a5ec36a041027d_e48f00b73f15").
+node[ast_ts]("nd6a5ec36a041027d_e48f00b73f15", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e48f00b73f15", 6).
+child[ast_ts]("nd6a5ec36a041027d_e48f00b73f15", scope, 0, "nd6a5ec36a041027d_a0bb41c0c8f5").
+node[ast_ts]("nd6a5ec36a041027d_a0bb41c0c8f5", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a0bb41c0c8f5", 6).
+child[ast_ts]("nd6a5ec36a041027d_a0bb41c0c8f5", scope, 0, "nd6a5ec36a041027d_6cb5b2791c9a").
+node[ast_ts]("nd6a5ec36a041027d_6cb5b2791c9a", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_6cb5b2791c9a", 6).
+attr[ast_ts]("nd6a5ec36a041027d_6cb5b2791c9a", text, "java").
+child[ast_ts]("nd6a5ec36a041027d_a0bb41c0c8f5", name, 0, "nd6a5ec36a041027d_d0c0b946b0fa").
+node[ast_ts]("nd6a5ec36a041027d_d0c0b946b0fa", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d0c0b946b0fa", 6).
+attr[ast_ts]("nd6a5ec36a041027d_d0c0b946b0fa", text, "nio").
+child[ast_ts]("nd6a5ec36a041027d_e48f00b73f15", name, 0, "nd6a5ec36a041027d_31446d64e0b9").
+node[ast_ts]("nd6a5ec36a041027d_31446d64e0b9", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_31446d64e0b9", 6).
+attr[ast_ts]("nd6a5ec36a041027d_31446d64e0b9", text, "file").
+child[ast_ts]("nd6a5ec36a041027d_fb8376835bdc", name, 0, "nd6a5ec36a041027d_33a82b862e91").
+node[ast_ts]("nd6a5ec36a041027d_33a82b862e91", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_33a82b862e91", 6).
+attr[ast_ts]("nd6a5ec36a041027d_33a82b862e91", text, "Files").
+child[ast_ts]("nd6a5ec36a041027d_root", c, 5, "nd6a5ec36a041027d_0ff08adaf1d5").
+node[ast_ts]("nd6a5ec36a041027d_0ff08adaf1d5", java, import_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0ff08adaf1d5", 7).
+attr[ast_ts]("nd6a5ec36a041027d_0ff08adaf1d5", token, "import").
+child[ast_ts]("nd6a5ec36a041027d_0ff08adaf1d5", c, 0, "nd6a5ec36a041027d_06f3120073a2").
+node[ast_ts]("nd6a5ec36a041027d_06f3120073a2", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_06f3120073a2", 7).
+child[ast_ts]("nd6a5ec36a041027d_06f3120073a2", scope, 0, "nd6a5ec36a041027d_e5b41e2129e5").
+node[ast_ts]("nd6a5ec36a041027d_e5b41e2129e5", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e5b41e2129e5", 7).
+child[ast_ts]("nd6a5ec36a041027d_e5b41e2129e5", scope, 0, "nd6a5ec36a041027d_c0d365aed064").
+node[ast_ts]("nd6a5ec36a041027d_c0d365aed064", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c0d365aed064", 7).
+child[ast_ts]("nd6a5ec36a041027d_c0d365aed064", scope, 0, "nd6a5ec36a041027d_d3ee9c81faa6").
+node[ast_ts]("nd6a5ec36a041027d_d3ee9c81faa6", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d3ee9c81faa6", 7).
+attr[ast_ts]("nd6a5ec36a041027d_d3ee9c81faa6", text, "java").
+child[ast_ts]("nd6a5ec36a041027d_c0d365aed064", name, 0, "nd6a5ec36a041027d_6437a404446e").
+node[ast_ts]("nd6a5ec36a041027d_6437a404446e", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_6437a404446e", 7).
+attr[ast_ts]("nd6a5ec36a041027d_6437a404446e", text, "nio").
+child[ast_ts]("nd6a5ec36a041027d_e5b41e2129e5", name, 0, "nd6a5ec36a041027d_5d1c1b48bd52").
+node[ast_ts]("nd6a5ec36a041027d_5d1c1b48bd52", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5d1c1b48bd52", 7).
+attr[ast_ts]("nd6a5ec36a041027d_5d1c1b48bd52", text, "file").
+child[ast_ts]("nd6a5ec36a041027d_06f3120073a2", name, 0, "nd6a5ec36a041027d_d838ecab5118").
+node[ast_ts]("nd6a5ec36a041027d_d838ecab5118", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d838ecab5118", 7).
+attr[ast_ts]("nd6a5ec36a041027d_d838ecab5118", text, "Path").
+child[ast_ts]("nd6a5ec36a041027d_root", c, 6, "nd6a5ec36a041027d_482d7dcf74b7").
+node[ast_ts]("nd6a5ec36a041027d_482d7dcf74b7", java, import_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_482d7dcf74b7", 8).
+attr[ast_ts]("nd6a5ec36a041027d_482d7dcf74b7", token, "import").
+child[ast_ts]("nd6a5ec36a041027d_482d7dcf74b7", c, 0, "nd6a5ec36a041027d_3f36dba3a229").
+node[ast_ts]("nd6a5ec36a041027d_3f36dba3a229", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3f36dba3a229", 8).
+child[ast_ts]("nd6a5ec36a041027d_3f36dba3a229", scope, 0, "nd6a5ec36a041027d_e4b7c2027b1e").
+node[ast_ts]("nd6a5ec36a041027d_e4b7c2027b1e", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e4b7c2027b1e", 8).
+child[ast_ts]("nd6a5ec36a041027d_e4b7c2027b1e", scope, 0, "nd6a5ec36a041027d_7cd91a530386").
+node[ast_ts]("nd6a5ec36a041027d_7cd91a530386", java, scoped_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7cd91a530386", 8).
+child[ast_ts]("nd6a5ec36a041027d_7cd91a530386", scope, 0, "nd6a5ec36a041027d_7c572c21614f").
+node[ast_ts]("nd6a5ec36a041027d_7c572c21614f", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7c572c21614f", 8).
+attr[ast_ts]("nd6a5ec36a041027d_7c572c21614f", text, "java").
+child[ast_ts]("nd6a5ec36a041027d_7cd91a530386", name, 0, "nd6a5ec36a041027d_a753a7df1e63").
+node[ast_ts]("nd6a5ec36a041027d_a753a7df1e63", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a753a7df1e63", 8).
+attr[ast_ts]("nd6a5ec36a041027d_a753a7df1e63", text, "nio").
+child[ast_ts]("nd6a5ec36a041027d_e4b7c2027b1e", name, 0, "nd6a5ec36a041027d_d87f197ae774").
+node[ast_ts]("nd6a5ec36a041027d_d87f197ae774", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d87f197ae774", 8).
+attr[ast_ts]("nd6a5ec36a041027d_d87f197ae774", text, "file").
+child[ast_ts]("nd6a5ec36a041027d_3f36dba3a229", name, 0, "nd6a5ec36a041027d_b0ef1dd63fb4").
+node[ast_ts]("nd6a5ec36a041027d_b0ef1dd63fb4", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_b0ef1dd63fb4", 8).
+attr[ast_ts]("nd6a5ec36a041027d_b0ef1dd63fb4", text, "Paths").
+child[ast_ts]("nd6a5ec36a041027d_root", c, 7, "nd6a5ec36a041027d_7e030a55b083").
+node[ast_ts]("nd6a5ec36a041027d_7e030a55b083", java, class_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7e030a55b083", 10).
+last[ast_ts]("nd6a5ec36a041027d_7e030a55b083", 54).
+child[ast_ts]("nd6a5ec36a041027d_7e030a55b083", c, 0, "nd6a5ec36a041027d_81111a23e3db").
+node[ast_ts]("nd6a5ec36a041027d_81111a23e3db", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_81111a23e3db", 10).
+attr[ast_ts]("nd6a5ec36a041027d_81111a23e3db", text, "public").
+attr[ast_ts]("nd6a5ec36a041027d_81111a23e3db", token, "public").
+child[ast_ts]("nd6a5ec36a041027d_7e030a55b083", name, 0, "nd6a5ec36a041027d_8dc4cbbae018").
+node[ast_ts]("nd6a5ec36a041027d_8dc4cbbae018", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8dc4cbbae018", 10).
+attr[ast_ts]("nd6a5ec36a041027d_8dc4cbbae018", text, "App").
+child[ast_ts]("nd6a5ec36a041027d_7e030a55b083", body, 0, "nd6a5ec36a041027d_2b24e8c6aed3").
+node[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", java, class_body, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", 10).
+last[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", 54).
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 0, "nd6a5ec36a041027d_54e27dd9f10c").
+node[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", 11).
+last[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", 13).
+child[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", c, 0, "nd6a5ec36a041027d_f34ab911eb47").
+node[ast_ts]("nd6a5ec36a041027d_f34ab911eb47", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f34ab911eb47", 11).
+attr[ast_ts]("nd6a5ec36a041027d_f34ab911eb47", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_f34ab911eb47", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", type, 0, "nd6a5ec36a041027d_a2b94a6035b4").
+node[ast_ts]("nd6a5ec36a041027d_a2b94a6035b4", java, array_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a2b94a6035b4", 11).
+child[ast_ts]("nd6a5ec36a041027d_a2b94a6035b4", element, 0, "nd6a5ec36a041027d_c2b0d4ea1971").
+node[ast_ts]("nd6a5ec36a041027d_c2b0d4ea1971", java, integral_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c2b0d4ea1971", 11).
+attr[ast_ts]("nd6a5ec36a041027d_c2b0d4ea1971", text, "byte").
+child[ast_ts]("nd6a5ec36a041027d_a2b94a6035b4", dimensions, 0, "nd6a5ec36a041027d_c2caa60c34b6").
+node[ast_ts]("nd6a5ec36a041027d_c2caa60c34b6", java, dimensions, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c2caa60c34b6", 11).
+attr[ast_ts]("nd6a5ec36a041027d_c2caa60c34b6", text, "[]").
+child[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", name, 0, "nd6a5ec36a041027d_384a1e1a7e75").
+node[ast_ts]("nd6a5ec36a041027d_384a1e1a7e75", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_384a1e1a7e75", 11).
+attr[ast_ts]("nd6a5ec36a041027d_384a1e1a7e75", text, "load").
+child[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", parameters, 0, "nd6a5ec36a041027d_bd9e43c8b9bf").
+node[ast_ts]("nd6a5ec36a041027d_bd9e43c8b9bf", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_bd9e43c8b9bf", 11).
+child[ast_ts]("nd6a5ec36a041027d_bd9e43c8b9bf", c, 0, "nd6a5ec36a041027d_fbf19cbd1a77").
+node[ast_ts]("nd6a5ec36a041027d_fbf19cbd1a77", java, formal_parameter, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_fbf19cbd1a77", 11).
+child[ast_ts]("nd6a5ec36a041027d_fbf19cbd1a77", type, 0, "nd6a5ec36a041027d_ee14fe0c1c66").
+node[ast_ts]("nd6a5ec36a041027d_ee14fe0c1c66", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ee14fe0c1c66", 11).
+attr[ast_ts]("nd6a5ec36a041027d_ee14fe0c1c66", text, "Path").
+child[ast_ts]("nd6a5ec36a041027d_fbf19cbd1a77", name, 0, "nd6a5ec36a041027d_730c6eccece1").
+node[ast_ts]("nd6a5ec36a041027d_730c6eccece1", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_730c6eccece1", 11).
+attr[ast_ts]("nd6a5ec36a041027d_730c6eccece1", text, "p").
+child[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", c, 1, "nd6a5ec36a041027d_95c19fd36c89").
+node[ast_ts]("nd6a5ec36a041027d_95c19fd36c89", java, throws, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_95c19fd36c89", 11).
+child[ast_ts]("nd6a5ec36a041027d_95c19fd36c89", c, 0, "nd6a5ec36a041027d_88d2eb2f13e1").
+node[ast_ts]("nd6a5ec36a041027d_88d2eb2f13e1", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_88d2eb2f13e1", 11).
+attr[ast_ts]("nd6a5ec36a041027d_88d2eb2f13e1", text, "IOException").
+child[ast_ts]("nd6a5ec36a041027d_54e27dd9f10c", body, 0, "nd6a5ec36a041027d_9fdf44354484").
+node[ast_ts]("nd6a5ec36a041027d_9fdf44354484", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_9fdf44354484", 11).
+last[ast_ts]("nd6a5ec36a041027d_9fdf44354484", 13).
+child[ast_ts]("nd6a5ec36a041027d_9fdf44354484", c, 0, "nd6a5ec36a041027d_08ab94b0d73f").
+node[ast_ts]("nd6a5ec36a041027d_08ab94b0d73f", java, return_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_08ab94b0d73f", 12).
+child[ast_ts]("nd6a5ec36a041027d_08ab94b0d73f", c, 0, "nd6a5ec36a041027d_515d866913d5").
+node[ast_ts]("nd6a5ec36a041027d_515d866913d5", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_515d866913d5", 12).
+child[ast_ts]("nd6a5ec36a041027d_515d866913d5", object, 0, "nd6a5ec36a041027d_07adfb8e0b09").
+node[ast_ts]("nd6a5ec36a041027d_07adfb8e0b09", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_07adfb8e0b09", 12).
+attr[ast_ts]("nd6a5ec36a041027d_07adfb8e0b09", text, "Files").
+child[ast_ts]("nd6a5ec36a041027d_515d866913d5", name, 0, "nd6a5ec36a041027d_18cb5357d83a").
+node[ast_ts]("nd6a5ec36a041027d_18cb5357d83a", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_18cb5357d83a", 12).
+attr[ast_ts]("nd6a5ec36a041027d_18cb5357d83a", text, "readAllBytes").
+child[ast_ts]("nd6a5ec36a041027d_515d866913d5", arguments, 0, "nd6a5ec36a041027d_6e8621186ac8").
+node[ast_ts]("nd6a5ec36a041027d_6e8621186ac8", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_6e8621186ac8", 12).
+child[ast_ts]("nd6a5ec36a041027d_6e8621186ac8", c, 0, "nd6a5ec36a041027d_0fd249b63dfd").
+node[ast_ts]("nd6a5ec36a041027d_0fd249b63dfd", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0fd249b63dfd", 12).
+attr[ast_ts]("nd6a5ec36a041027d_0fd249b63dfd", text, "p").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 1, "nd6a5ec36a041027d_101eb8a84d45").
+node[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", 15).
+last[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", 17).
+child[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", c, 0, "nd6a5ec36a041027d_5433dff85882").
+node[ast_ts]("nd6a5ec36a041027d_5433dff85882", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5433dff85882", 15).
+attr[ast_ts]("nd6a5ec36a041027d_5433dff85882", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_5433dff85882", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", type, 0, "nd6a5ec36a041027d_8fb64693c74c").
+node[ast_ts]("nd6a5ec36a041027d_8fb64693c74c", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8fb64693c74c", 15).
+attr[ast_ts]("nd6a5ec36a041027d_8fb64693c74c", text, "String").
+child[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", name, 0, "nd6a5ec36a041027d_453c2e6e0143").
+node[ast_ts]("nd6a5ec36a041027d_453c2e6e0143", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_453c2e6e0143", 15).
+attr[ast_ts]("nd6a5ec36a041027d_453c2e6e0143", text, "home").
+child[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", parameters, 0, "nd6a5ec36a041027d_04cefdec354f").
+node[ast_ts]("nd6a5ec36a041027d_04cefdec354f", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_04cefdec354f", 15).
+attr[ast_ts]("nd6a5ec36a041027d_04cefdec354f", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_101eb8a84d45", body, 0, "nd6a5ec36a041027d_636a1942f961").
+node[ast_ts]("nd6a5ec36a041027d_636a1942f961", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_636a1942f961", 15).
+last[ast_ts]("nd6a5ec36a041027d_636a1942f961", 17).
+child[ast_ts]("nd6a5ec36a041027d_636a1942f961", c, 0, "nd6a5ec36a041027d_d70a8dbf8869").
+node[ast_ts]("nd6a5ec36a041027d_d70a8dbf8869", java, return_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d70a8dbf8869", 16).
+child[ast_ts]("nd6a5ec36a041027d_d70a8dbf8869", c, 0, "nd6a5ec36a041027d_8a3d7574578d").
+node[ast_ts]("nd6a5ec36a041027d_8a3d7574578d", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8a3d7574578d", 16).
+child[ast_ts]("nd6a5ec36a041027d_8a3d7574578d", object, 0, "nd6a5ec36a041027d_e70477c260ff").
+node[ast_ts]("nd6a5ec36a041027d_e70477c260ff", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e70477c260ff", 16).
+attr[ast_ts]("nd6a5ec36a041027d_e70477c260ff", text, "System").
+child[ast_ts]("nd6a5ec36a041027d_8a3d7574578d", name, 0, "nd6a5ec36a041027d_800a29792223").
+node[ast_ts]("nd6a5ec36a041027d_800a29792223", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_800a29792223", 16).
+attr[ast_ts]("nd6a5ec36a041027d_800a29792223", text, "getenv").
+child[ast_ts]("nd6a5ec36a041027d_8a3d7574578d", arguments, 0, "nd6a5ec36a041027d_de8e1346e7d0").
+node[ast_ts]("nd6a5ec36a041027d_de8e1346e7d0", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_de8e1346e7d0", 16).
+child[ast_ts]("nd6a5ec36a041027d_de8e1346e7d0", c, 0, "nd6a5ec36a041027d_4ff9080e6191").
+node[ast_ts]("nd6a5ec36a041027d_4ff9080e6191", java, string_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4ff9080e6191", 16).
+child[ast_ts]("nd6a5ec36a041027d_4ff9080e6191", c, 0, "nd6a5ec36a041027d_b18a8802cb9f").
+node[ast_ts]("nd6a5ec36a041027d_b18a8802cb9f", java, string_fragment, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_b18a8802cb9f", 16).
+attr[ast_ts]("nd6a5ec36a041027d_b18a8802cb9f", text, "HOME").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 2, "nd6a5ec36a041027d_a0c83431a6c8").
+node[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", 19).
+last[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", 21).
+child[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", c, 0, "nd6a5ec36a041027d_79da64bc559c").
+node[ast_ts]("nd6a5ec36a041027d_79da64bc559c", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_79da64bc559c", 19).
+attr[ast_ts]("nd6a5ec36a041027d_79da64bc559c", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_79da64bc559c", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", type, 0, "nd6a5ec36a041027d_f949ecf78cf8").
+node[ast_ts]("nd6a5ec36a041027d_f949ecf78cf8", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f949ecf78cf8", 19).
+attr[ast_ts]("nd6a5ec36a041027d_f949ecf78cf8", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", name, 0, "nd6a5ec36a041027d_9249d2842d79").
+node[ast_ts]("nd6a5ec36a041027d_9249d2842d79", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_9249d2842d79", 19).
+attr[ast_ts]("nd6a5ec36a041027d_9249d2842d79", text, "open").
+child[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", parameters, 0, "nd6a5ec36a041027d_e06553da3fea").
+node[ast_ts]("nd6a5ec36a041027d_e06553da3fea", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e06553da3fea", 19).
+child[ast_ts]("nd6a5ec36a041027d_e06553da3fea", c, 0, "nd6a5ec36a041027d_896fd47a811e").
+node[ast_ts]("nd6a5ec36a041027d_896fd47a811e", java, formal_parameter, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_896fd47a811e", 19).
+child[ast_ts]("nd6a5ec36a041027d_896fd47a811e", type, 0, "nd6a5ec36a041027d_894534626dd2").
+node[ast_ts]("nd6a5ec36a041027d_894534626dd2", java, scoped_type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_894534626dd2", 19).
+child[ast_ts]("nd6a5ec36a041027d_894534626dd2", c, 0, "nd6a5ec36a041027d_65ac33468e22").
+node[ast_ts]("nd6a5ec36a041027d_65ac33468e22", java, scoped_type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_65ac33468e22", 19).
+child[ast_ts]("nd6a5ec36a041027d_65ac33468e22", c, 0, "nd6a5ec36a041027d_cf8165aea3cd").
+node[ast_ts]("nd6a5ec36a041027d_cf8165aea3cd", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_cf8165aea3cd", 19).
+attr[ast_ts]("nd6a5ec36a041027d_cf8165aea3cd", text, "java").
+child[ast_ts]("nd6a5ec36a041027d_65ac33468e22", c, 1, "nd6a5ec36a041027d_5af6a39c571c").
+node[ast_ts]("nd6a5ec36a041027d_5af6a39c571c", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5af6a39c571c", 19).
+attr[ast_ts]("nd6a5ec36a041027d_5af6a39c571c", text, "io").
+child[ast_ts]("nd6a5ec36a041027d_894534626dd2", c, 1, "nd6a5ec36a041027d_1f2cbd33f15a").
+node[ast_ts]("nd6a5ec36a041027d_1f2cbd33f15a", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_1f2cbd33f15a", 19).
+attr[ast_ts]("nd6a5ec36a041027d_1f2cbd33f15a", text, "File").
+child[ast_ts]("nd6a5ec36a041027d_896fd47a811e", name, 0, "nd6a5ec36a041027d_6ead71491d85").
+node[ast_ts]("nd6a5ec36a041027d_6ead71491d85", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_6ead71491d85", 19).
+attr[ast_ts]("nd6a5ec36a041027d_6ead71491d85", text, "f").
+child[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", c, 1, "nd6a5ec36a041027d_b34d45438ae8").
+node[ast_ts]("nd6a5ec36a041027d_b34d45438ae8", java, throws, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_b34d45438ae8", 19).
+child[ast_ts]("nd6a5ec36a041027d_b34d45438ae8", c, 0, "nd6a5ec36a041027d_e06e6bf828ae").
+node[ast_ts]("nd6a5ec36a041027d_e06e6bf828ae", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e06e6bf828ae", 19).
+attr[ast_ts]("nd6a5ec36a041027d_e06e6bf828ae", text, "IOException").
+child[ast_ts]("nd6a5ec36a041027d_a0c83431a6c8", body, 0, "nd6a5ec36a041027d_4fe6679895db").
+node[ast_ts]("nd6a5ec36a041027d_4fe6679895db", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4fe6679895db", 19).
+last[ast_ts]("nd6a5ec36a041027d_4fe6679895db", 21).
+child[ast_ts]("nd6a5ec36a041027d_4fe6679895db", c, 0, "nd6a5ec36a041027d_e04ed0e54ad6").
+node[ast_ts]("nd6a5ec36a041027d_e04ed0e54ad6", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e04ed0e54ad6", 20).
+child[ast_ts]("nd6a5ec36a041027d_e04ed0e54ad6", c, 0, "nd6a5ec36a041027d_9663e07a447c").
+node[ast_ts]("nd6a5ec36a041027d_9663e07a447c", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_9663e07a447c", 20).
+child[ast_ts]("nd6a5ec36a041027d_9663e07a447c", object, 0, "nd6a5ec36a041027d_0dc765652ae0").
+node[ast_ts]("nd6a5ec36a041027d_0dc765652ae0", java, object_creation_expression, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0dc765652ae0", 20).
+attr[ast_ts]("nd6a5ec36a041027d_0dc765652ae0", token, "new").
+child[ast_ts]("nd6a5ec36a041027d_0dc765652ae0", type, 0, "nd6a5ec36a041027d_8d73589ad8f3").
+node[ast_ts]("nd6a5ec36a041027d_8d73589ad8f3", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8d73589ad8f3", 20).
+attr[ast_ts]("nd6a5ec36a041027d_8d73589ad8f3", text, "FileInputStream").
+child[ast_ts]("nd6a5ec36a041027d_0dc765652ae0", arguments, 0, "nd6a5ec36a041027d_c4f41f67fb05").
+node[ast_ts]("nd6a5ec36a041027d_c4f41f67fb05", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c4f41f67fb05", 20).
+child[ast_ts]("nd6a5ec36a041027d_c4f41f67fb05", c, 0, "nd6a5ec36a041027d_2638926ebf21").
+node[ast_ts]("nd6a5ec36a041027d_2638926ebf21", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_2638926ebf21", 20).
+attr[ast_ts]("nd6a5ec36a041027d_2638926ebf21", text, "f").
+child[ast_ts]("nd6a5ec36a041027d_9663e07a447c", name, 0, "nd6a5ec36a041027d_24e4aeb36235").
+node[ast_ts]("nd6a5ec36a041027d_24e4aeb36235", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_24e4aeb36235", 20).
+attr[ast_ts]("nd6a5ec36a041027d_24e4aeb36235", text, "close").
+child[ast_ts]("nd6a5ec36a041027d_9663e07a447c", arguments, 0, "nd6a5ec36a041027d_fe97816c5013").
+node[ast_ts]("nd6a5ec36a041027d_fe97816c5013", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_fe97816c5013", 20).
+attr[ast_ts]("nd6a5ec36a041027d_fe97816c5013", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 3, "nd6a5ec36a041027d_7b4dc63ca15e").
+node[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", 23).
+last[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", 26).
+child[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", c, 0, "nd6a5ec36a041027d_b70bf632bf73").
+node[ast_ts]("nd6a5ec36a041027d_b70bf632bf73", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_b70bf632bf73", 23).
+attr[ast_ts]("nd6a5ec36a041027d_b70bf632bf73", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_b70bf632bf73", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", type, 0, "nd6a5ec36a041027d_173d7508c625").
+node[ast_ts]("nd6a5ec36a041027d_173d7508c625", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_173d7508c625", 23).
+attr[ast_ts]("nd6a5ec36a041027d_173d7508c625", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", name, 0, "nd6a5ec36a041027d_59c518f21064").
+node[ast_ts]("nd6a5ec36a041027d_59c518f21064", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_59c518f21064", 23).
+attr[ast_ts]("nd6a5ec36a041027d_59c518f21064", text, "now").
+child[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", parameters, 0, "nd6a5ec36a041027d_a2167a6b8d2e").
+node[ast_ts]("nd6a5ec36a041027d_a2167a6b8d2e", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a2167a6b8d2e", 23).
+attr[ast_ts]("nd6a5ec36a041027d_a2167a6b8d2e", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", c, 1, "nd6a5ec36a041027d_7de0873864c2").
+node[ast_ts]("nd6a5ec36a041027d_7de0873864c2", java, throws, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7de0873864c2", 23).
+child[ast_ts]("nd6a5ec36a041027d_7de0873864c2", c, 0, "nd6a5ec36a041027d_c3c0844b6d5f").
+node[ast_ts]("nd6a5ec36a041027d_c3c0844b6d5f", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c3c0844b6d5f", 23).
+attr[ast_ts]("nd6a5ec36a041027d_c3c0844b6d5f", text, "InterruptedException").
+child[ast_ts]("nd6a5ec36a041027d_7b4dc63ca15e", body, 0, "nd6a5ec36a041027d_20218e6bd220").
+node[ast_ts]("nd6a5ec36a041027d_20218e6bd220", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_20218e6bd220", 23).
+last[ast_ts]("nd6a5ec36a041027d_20218e6bd220", 26).
+child[ast_ts]("nd6a5ec36a041027d_20218e6bd220", c, 0, "nd6a5ec36a041027d_695973b3e410").
+node[ast_ts]("nd6a5ec36a041027d_695973b3e410", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_695973b3e410", 24).
+child[ast_ts]("nd6a5ec36a041027d_695973b3e410", c, 0, "nd6a5ec36a041027d_50483177d567").
+node[ast_ts]("nd6a5ec36a041027d_50483177d567", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_50483177d567", 24).
+child[ast_ts]("nd6a5ec36a041027d_50483177d567", object, 0, "nd6a5ec36a041027d_cbea614e50d7").
+node[ast_ts]("nd6a5ec36a041027d_cbea614e50d7", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_cbea614e50d7", 24).
+attr[ast_ts]("nd6a5ec36a041027d_cbea614e50d7", text, "System").
+child[ast_ts]("nd6a5ec36a041027d_50483177d567", name, 0, "nd6a5ec36a041027d_4f80b97e0c7e").
+node[ast_ts]("nd6a5ec36a041027d_4f80b97e0c7e", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4f80b97e0c7e", 24).
+attr[ast_ts]("nd6a5ec36a041027d_4f80b97e0c7e", text, "currentTimeMillis").
+child[ast_ts]("nd6a5ec36a041027d_50483177d567", arguments, 0, "nd6a5ec36a041027d_5e839dc5961b").
+node[ast_ts]("nd6a5ec36a041027d_5e839dc5961b", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5e839dc5961b", 24).
+attr[ast_ts]("nd6a5ec36a041027d_5e839dc5961b", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_20218e6bd220", c, 1, "nd6a5ec36a041027d_3886aa5a141d").
+node[ast_ts]("nd6a5ec36a041027d_3886aa5a141d", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3886aa5a141d", 25).
+child[ast_ts]("nd6a5ec36a041027d_3886aa5a141d", c, 0, "nd6a5ec36a041027d_f8b6b2677671").
+node[ast_ts]("nd6a5ec36a041027d_f8b6b2677671", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f8b6b2677671", 25).
+child[ast_ts]("nd6a5ec36a041027d_f8b6b2677671", object, 0, "nd6a5ec36a041027d_bea87c89dc6b").
+node[ast_ts]("nd6a5ec36a041027d_bea87c89dc6b", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_bea87c89dc6b", 25).
+attr[ast_ts]("nd6a5ec36a041027d_bea87c89dc6b", text, "Thread").
+child[ast_ts]("nd6a5ec36a041027d_f8b6b2677671", name, 0, "nd6a5ec36a041027d_ac11fd6063db").
+node[ast_ts]("nd6a5ec36a041027d_ac11fd6063db", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ac11fd6063db", 25).
+attr[ast_ts]("nd6a5ec36a041027d_ac11fd6063db", text, "sleep").
+child[ast_ts]("nd6a5ec36a041027d_f8b6b2677671", arguments, 0, "nd6a5ec36a041027d_546965649683").
+node[ast_ts]("nd6a5ec36a041027d_546965649683", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_546965649683", 25).
+child[ast_ts]("nd6a5ec36a041027d_546965649683", c, 0, "nd6a5ec36a041027d_67f8ec05bc97").
+node[ast_ts]("nd6a5ec36a041027d_67f8ec05bc97", java, decimal_integer_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_67f8ec05bc97", 25).
+attr[ast_ts]("nd6a5ec36a041027d_67f8ec05bc97", text, "10").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 4, "nd6a5ec36a041027d_ecde0406927b").
+node[ast_ts]("nd6a5ec36a041027d_ecde0406927b", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ecde0406927b", 28).
+last[ast_ts]("nd6a5ec36a041027d_ecde0406927b", 30).
+child[ast_ts]("nd6a5ec36a041027d_ecde0406927b", c, 0, "nd6a5ec36a041027d_417e683ea8d2").
+node[ast_ts]("nd6a5ec36a041027d_417e683ea8d2", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_417e683ea8d2", 28).
+attr[ast_ts]("nd6a5ec36a041027d_417e683ea8d2", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_417e683ea8d2", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_ecde0406927b", type, 0, "nd6a5ec36a041027d_5a159c03a1ea").
+node[ast_ts]("nd6a5ec36a041027d_5a159c03a1ea", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5a159c03a1ea", 28).
+attr[ast_ts]("nd6a5ec36a041027d_5a159c03a1ea", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_ecde0406927b", name, 0, "nd6a5ec36a041027d_7402553df732").
+node[ast_ts]("nd6a5ec36a041027d_7402553df732", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7402553df732", 28).
+attr[ast_ts]("nd6a5ec36a041027d_7402553df732", text, "say").
+child[ast_ts]("nd6a5ec36a041027d_ecde0406927b", parameters, 0, "nd6a5ec36a041027d_f50a3fa7435f").
+node[ast_ts]("nd6a5ec36a041027d_f50a3fa7435f", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f50a3fa7435f", 28).
+attr[ast_ts]("nd6a5ec36a041027d_f50a3fa7435f", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_ecde0406927b", body, 0, "nd6a5ec36a041027d_a9f5286124f1").
+node[ast_ts]("nd6a5ec36a041027d_a9f5286124f1", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a9f5286124f1", 28).
+last[ast_ts]("nd6a5ec36a041027d_a9f5286124f1", 30).
+child[ast_ts]("nd6a5ec36a041027d_a9f5286124f1", c, 0, "nd6a5ec36a041027d_3a7c2d2083a8").
+node[ast_ts]("nd6a5ec36a041027d_3a7c2d2083a8", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3a7c2d2083a8", 29).
+child[ast_ts]("nd6a5ec36a041027d_3a7c2d2083a8", c, 0, "nd6a5ec36a041027d_5e85e9d8a9b2").
+node[ast_ts]("nd6a5ec36a041027d_5e85e9d8a9b2", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5e85e9d8a9b2", 29).
+child[ast_ts]("nd6a5ec36a041027d_5e85e9d8a9b2", object, 0, "nd6a5ec36a041027d_bf02bbca4b18").
+node[ast_ts]("nd6a5ec36a041027d_bf02bbca4b18", java, field_access, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_bf02bbca4b18", 29).
+child[ast_ts]("nd6a5ec36a041027d_bf02bbca4b18", object, 0, "nd6a5ec36a041027d_f63f317c58ed").
+node[ast_ts]("nd6a5ec36a041027d_f63f317c58ed", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f63f317c58ed", 29).
+attr[ast_ts]("nd6a5ec36a041027d_f63f317c58ed", text, "System").
+child[ast_ts]("nd6a5ec36a041027d_bf02bbca4b18", field, 0, "nd6a5ec36a041027d_0fa455de105e").
+node[ast_ts]("nd6a5ec36a041027d_0fa455de105e", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0fa455de105e", 29).
+attr[ast_ts]("nd6a5ec36a041027d_0fa455de105e", text, "out").
+child[ast_ts]("nd6a5ec36a041027d_5e85e9d8a9b2", name, 0, "nd6a5ec36a041027d_8d2509946575").
+node[ast_ts]("nd6a5ec36a041027d_8d2509946575", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8d2509946575", 29).
+attr[ast_ts]("nd6a5ec36a041027d_8d2509946575", text, "println").
+child[ast_ts]("nd6a5ec36a041027d_5e85e9d8a9b2", arguments, 0, "nd6a5ec36a041027d_4704fa0d7dbe").
+node[ast_ts]("nd6a5ec36a041027d_4704fa0d7dbe", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4704fa0d7dbe", 29).
+child[ast_ts]("nd6a5ec36a041027d_4704fa0d7dbe", c, 0, "nd6a5ec36a041027d_f2e7503f16bf").
+node[ast_ts]("nd6a5ec36a041027d_f2e7503f16bf", java, string_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f2e7503f16bf", 29).
+child[ast_ts]("nd6a5ec36a041027d_f2e7503f16bf", c, 0, "nd6a5ec36a041027d_ac69ca7699e4").
+node[ast_ts]("nd6a5ec36a041027d_ac69ca7699e4", java, string_fragment, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ac69ca7699e4", 29).
+attr[ast_ts]("nd6a5ec36a041027d_ac69ca7699e4", text, "x").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 5, "nd6a5ec36a041027d_afffe682011a").
+node[ast_ts]("nd6a5ec36a041027d_afffe682011a", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_afffe682011a", 32).
+last[ast_ts]("nd6a5ec36a041027d_afffe682011a", 34).
+child[ast_ts]("nd6a5ec36a041027d_afffe682011a", c, 0, "nd6a5ec36a041027d_d0c1b83ab086").
+node[ast_ts]("nd6a5ec36a041027d_d0c1b83ab086", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d0c1b83ab086", 32).
+attr[ast_ts]("nd6a5ec36a041027d_d0c1b83ab086", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_d0c1b83ab086", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_afffe682011a", type, 0, "nd6a5ec36a041027d_2dee7dffe646").
+node[ast_ts]("nd6a5ec36a041027d_2dee7dffe646", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_2dee7dffe646", 32).
+attr[ast_ts]("nd6a5ec36a041027d_2dee7dffe646", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_afffe682011a", name, 0, "nd6a5ec36a041027d_71cd8b263747").
+node[ast_ts]("nd6a5ec36a041027d_71cd8b263747", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_71cd8b263747", 32).
+attr[ast_ts]("nd6a5ec36a041027d_71cd8b263747", text, "dial").
+child[ast_ts]("nd6a5ec36a041027d_afffe682011a", parameters, 0, "nd6a5ec36a041027d_7257136d130b").
+node[ast_ts]("nd6a5ec36a041027d_7257136d130b", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7257136d130b", 32).
+attr[ast_ts]("nd6a5ec36a041027d_7257136d130b", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_afffe682011a", c, 1, "nd6a5ec36a041027d_889a0d2a3672").
+node[ast_ts]("nd6a5ec36a041027d_889a0d2a3672", java, throws, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_889a0d2a3672", 32).
+child[ast_ts]("nd6a5ec36a041027d_889a0d2a3672", c, 0, "nd6a5ec36a041027d_b78c81380a52").
+node[ast_ts]("nd6a5ec36a041027d_b78c81380a52", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_b78c81380a52", 32).
+attr[ast_ts]("nd6a5ec36a041027d_b78c81380a52", text, "IOException").
+child[ast_ts]("nd6a5ec36a041027d_afffe682011a", body, 0, "nd6a5ec36a041027d_ef0f2be37b45").
+node[ast_ts]("nd6a5ec36a041027d_ef0f2be37b45", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ef0f2be37b45", 32).
+last[ast_ts]("nd6a5ec36a041027d_ef0f2be37b45", 34).
+child[ast_ts]("nd6a5ec36a041027d_ef0f2be37b45", c, 0, "nd6a5ec36a041027d_c7501ea15f10").
+node[ast_ts]("nd6a5ec36a041027d_c7501ea15f10", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c7501ea15f10", 33).
+child[ast_ts]("nd6a5ec36a041027d_c7501ea15f10", c, 0, "nd6a5ec36a041027d_310cb266b373").
+node[ast_ts]("nd6a5ec36a041027d_310cb266b373", java, object_creation_expression, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_310cb266b373", 33).
+attr[ast_ts]("nd6a5ec36a041027d_310cb266b373", token, "new").
+child[ast_ts]("nd6a5ec36a041027d_310cb266b373", type, 0, "nd6a5ec36a041027d_ad76d251e475").
+node[ast_ts]("nd6a5ec36a041027d_ad76d251e475", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ad76d251e475", 33).
+attr[ast_ts]("nd6a5ec36a041027d_ad76d251e475", text, "Socket").
+child[ast_ts]("nd6a5ec36a041027d_310cb266b373", arguments, 0, "nd6a5ec36a041027d_6de12c30576b").
+node[ast_ts]("nd6a5ec36a041027d_6de12c30576b", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_6de12c30576b", 33).
+child[ast_ts]("nd6a5ec36a041027d_6de12c30576b", c, 0, "nd6a5ec36a041027d_70bf1d48503d").
+node[ast_ts]("nd6a5ec36a041027d_70bf1d48503d", java, string_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_70bf1d48503d", 33).
+child[ast_ts]("nd6a5ec36a041027d_70bf1d48503d", c, 0, "nd6a5ec36a041027d_9c8974234701").
+node[ast_ts]("nd6a5ec36a041027d_9c8974234701", java, string_fragment, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_9c8974234701", 33).
+attr[ast_ts]("nd6a5ec36a041027d_9c8974234701", text, "h").
+child[ast_ts]("nd6a5ec36a041027d_6de12c30576b", c, 1, "nd6a5ec36a041027d_6ee1c6d36232").
+node[ast_ts]("nd6a5ec36a041027d_6ee1c6d36232", java, decimal_integer_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_6ee1c6d36232", 33).
+attr[ast_ts]("nd6a5ec36a041027d_6ee1c6d36232", text, "80").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 6, "nd6a5ec36a041027d_c2d515ee6de4").
+node[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", 36).
+last[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", 38).
+child[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", c, 0, "nd6a5ec36a041027d_0abe86cee2f8").
+node[ast_ts]("nd6a5ec36a041027d_0abe86cee2f8", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0abe86cee2f8", 36).
+attr[ast_ts]("nd6a5ec36a041027d_0abe86cee2f8", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_0abe86cee2f8", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", type, 0, "nd6a5ec36a041027d_91394aac9d0c").
+node[ast_ts]("nd6a5ec36a041027d_91394aac9d0c", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_91394aac9d0c", 36).
+attr[ast_ts]("nd6a5ec36a041027d_91394aac9d0c", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", name, 0, "nd6a5ec36a041027d_cf7bd8b98843").
+node[ast_ts]("nd6a5ec36a041027d_cf7bd8b98843", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_cf7bd8b98843", 36).
+attr[ast_ts]("nd6a5ec36a041027d_cf7bd8b98843", text, "stop").
+child[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", parameters, 0, "nd6a5ec36a041027d_566a53bf2be1").
+node[ast_ts]("nd6a5ec36a041027d_566a53bf2be1", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_566a53bf2be1", 36).
+attr[ast_ts]("nd6a5ec36a041027d_566a53bf2be1", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_c2d515ee6de4", body, 0, "nd6a5ec36a041027d_42e330341867").
+node[ast_ts]("nd6a5ec36a041027d_42e330341867", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_42e330341867", 36).
+last[ast_ts]("nd6a5ec36a041027d_42e330341867", 38).
+child[ast_ts]("nd6a5ec36a041027d_42e330341867", c, 0, "nd6a5ec36a041027d_35474eb26349").
+node[ast_ts]("nd6a5ec36a041027d_35474eb26349", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_35474eb26349", 37).
+child[ast_ts]("nd6a5ec36a041027d_35474eb26349", c, 0, "nd6a5ec36a041027d_07b91a43c911").
+node[ast_ts]("nd6a5ec36a041027d_07b91a43c911", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_07b91a43c911", 37).
+child[ast_ts]("nd6a5ec36a041027d_07b91a43c911", object, 0, "nd6a5ec36a041027d_340ef26804fd").
+node[ast_ts]("nd6a5ec36a041027d_340ef26804fd", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_340ef26804fd", 37).
+attr[ast_ts]("nd6a5ec36a041027d_340ef26804fd", text, "System").
+child[ast_ts]("nd6a5ec36a041027d_07b91a43c911", name, 0, "nd6a5ec36a041027d_d13674fd6a14").
+node[ast_ts]("nd6a5ec36a041027d_d13674fd6a14", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d13674fd6a14", 37).
+attr[ast_ts]("nd6a5ec36a041027d_d13674fd6a14", text, "exit").
+child[ast_ts]("nd6a5ec36a041027d_07b91a43c911", arguments, 0, "nd6a5ec36a041027d_57c7b16f8026").
+node[ast_ts]("nd6a5ec36a041027d_57c7b16f8026", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_57c7b16f8026", 37).
+child[ast_ts]("nd6a5ec36a041027d_57c7b16f8026", c, 0, "nd6a5ec36a041027d_399704f435a1").
+node[ast_ts]("nd6a5ec36a041027d_399704f435a1", java, decimal_integer_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_399704f435a1", 37).
+attr[ast_ts]("nd6a5ec36a041027d_399704f435a1", text, "1").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 7, "nd6a5ec36a041027d_a4e928348bd9").
+node[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", 40).
+last[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", 43).
+child[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", c, 0, "nd6a5ec36a041027d_86bab2cb4aaa").
+node[ast_ts]("nd6a5ec36a041027d_86bab2cb4aaa", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_86bab2cb4aaa", 40).
+attr[ast_ts]("nd6a5ec36a041027d_86bab2cb4aaa", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_86bab2cb4aaa", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", type, 0, "nd6a5ec36a041027d_e8fc8371ed92").
+node[ast_ts]("nd6a5ec36a041027d_e8fc8371ed92", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e8fc8371ed92", 40).
+attr[ast_ts]("nd6a5ec36a041027d_e8fc8371ed92", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", name, 0, "nd6a5ec36a041027d_1cade816fb13").
+node[ast_ts]("nd6a5ec36a041027d_1cade816fb13", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_1cade816fb13", 40).
+attr[ast_ts]("nd6a5ec36a041027d_1cade816fb13", text, "run").
+child[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", parameters, 0, "nd6a5ec36a041027d_82dbe7a253e7").
+node[ast_ts]("nd6a5ec36a041027d_82dbe7a253e7", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_82dbe7a253e7", 40).
+attr[ast_ts]("nd6a5ec36a041027d_82dbe7a253e7", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", c, 1, "nd6a5ec36a041027d_cd05a23dd28e").
+node[ast_ts]("nd6a5ec36a041027d_cd05a23dd28e", java, throws, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_cd05a23dd28e", 40).
+child[ast_ts]("nd6a5ec36a041027d_cd05a23dd28e", c, 0, "nd6a5ec36a041027d_aa2b46370c78").
+node[ast_ts]("nd6a5ec36a041027d_aa2b46370c78", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_aa2b46370c78", 40).
+attr[ast_ts]("nd6a5ec36a041027d_aa2b46370c78", text, "IOException").
+child[ast_ts]("nd6a5ec36a041027d_a4e928348bd9", body, 0, "nd6a5ec36a041027d_0c2ebe320dd9").
+node[ast_ts]("nd6a5ec36a041027d_0c2ebe320dd9", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0c2ebe320dd9", 40).
+last[ast_ts]("nd6a5ec36a041027d_0c2ebe320dd9", 43).
+child[ast_ts]("nd6a5ec36a041027d_0c2ebe320dd9", c, 0, "nd6a5ec36a041027d_4411cb3afe95").
+node[ast_ts]("nd6a5ec36a041027d_4411cb3afe95", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4411cb3afe95", 41).
+child[ast_ts]("nd6a5ec36a041027d_4411cb3afe95", c, 0, "nd6a5ec36a041027d_31c13dcb2d70").
+node[ast_ts]("nd6a5ec36a041027d_31c13dcb2d70", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_31c13dcb2d70", 41).
+child[ast_ts]("nd6a5ec36a041027d_31c13dcb2d70", object, 0, "nd6a5ec36a041027d_959c91a234fa").
+node[ast_ts]("nd6a5ec36a041027d_959c91a234fa", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_959c91a234fa", 41).
+child[ast_ts]("nd6a5ec36a041027d_959c91a234fa", object, 0, "nd6a5ec36a041027d_fb6e62c4273d").
+node[ast_ts]("nd6a5ec36a041027d_fb6e62c4273d", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_fb6e62c4273d", 41).
+attr[ast_ts]("nd6a5ec36a041027d_fb6e62c4273d", text, "Runtime").
+child[ast_ts]("nd6a5ec36a041027d_959c91a234fa", name, 0, "nd6a5ec36a041027d_745c329297ca").
+node[ast_ts]("nd6a5ec36a041027d_745c329297ca", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_745c329297ca", 41).
+attr[ast_ts]("nd6a5ec36a041027d_745c329297ca", text, "getRuntime").
+child[ast_ts]("nd6a5ec36a041027d_959c91a234fa", arguments, 0, "nd6a5ec36a041027d_175c83bbd861").
+node[ast_ts]("nd6a5ec36a041027d_175c83bbd861", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_175c83bbd861", 41).
+attr[ast_ts]("nd6a5ec36a041027d_175c83bbd861", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_31c13dcb2d70", name, 0, "nd6a5ec36a041027d_fead9f7419a0").
+node[ast_ts]("nd6a5ec36a041027d_fead9f7419a0", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_fead9f7419a0", 41).
+attr[ast_ts]("nd6a5ec36a041027d_fead9f7419a0", text, "exec").
+child[ast_ts]("nd6a5ec36a041027d_31c13dcb2d70", arguments, 0, "nd6a5ec36a041027d_3241829f5cfd").
+node[ast_ts]("nd6a5ec36a041027d_3241829f5cfd", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3241829f5cfd", 41).
+child[ast_ts]("nd6a5ec36a041027d_3241829f5cfd", c, 0, "nd6a5ec36a041027d_e7b3e89aba04").
+node[ast_ts]("nd6a5ec36a041027d_e7b3e89aba04", java, string_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e7b3e89aba04", 41).
+child[ast_ts]("nd6a5ec36a041027d_e7b3e89aba04", c, 0, "nd6a5ec36a041027d_408bc2789c72").
+node[ast_ts]("nd6a5ec36a041027d_408bc2789c72", java, string_fragment, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_408bc2789c72", 41).
+attr[ast_ts]("nd6a5ec36a041027d_408bc2789c72", text, "ls").
+child[ast_ts]("nd6a5ec36a041027d_0c2ebe320dd9", c, 1, "nd6a5ec36a041027d_4a1604e9019a").
+node[ast_ts]("nd6a5ec36a041027d_4a1604e9019a", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4a1604e9019a", 42).
+child[ast_ts]("nd6a5ec36a041027d_4a1604e9019a", c, 0, "nd6a5ec36a041027d_504ea0ec6bf6").
+node[ast_ts]("nd6a5ec36a041027d_504ea0ec6bf6", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_504ea0ec6bf6", 42).
+child[ast_ts]("nd6a5ec36a041027d_504ea0ec6bf6", object, 0, "nd6a5ec36a041027d_3a3edf697b3d").
+node[ast_ts]("nd6a5ec36a041027d_3a3edf697b3d", java, object_creation_expression, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3a3edf697b3d", 42).
+attr[ast_ts]("nd6a5ec36a041027d_3a3edf697b3d", token, "new").
+child[ast_ts]("nd6a5ec36a041027d_3a3edf697b3d", type, 0, "nd6a5ec36a041027d_9ca432d8410c").
+node[ast_ts]("nd6a5ec36a041027d_9ca432d8410c", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_9ca432d8410c", 42).
+attr[ast_ts]("nd6a5ec36a041027d_9ca432d8410c", text, "ProcessBuilder").
+child[ast_ts]("nd6a5ec36a041027d_3a3edf697b3d", arguments, 0, "nd6a5ec36a041027d_f67dd8438487").
+node[ast_ts]("nd6a5ec36a041027d_f67dd8438487", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_f67dd8438487", 42).
+child[ast_ts]("nd6a5ec36a041027d_f67dd8438487", c, 0, "nd6a5ec36a041027d_3326fe023dfa").
+node[ast_ts]("nd6a5ec36a041027d_3326fe023dfa", java, string_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3326fe023dfa", 42).
+child[ast_ts]("nd6a5ec36a041027d_3326fe023dfa", c, 0, "nd6a5ec36a041027d_99b9fe145478").
+node[ast_ts]("nd6a5ec36a041027d_99b9fe145478", java, string_fragment, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_99b9fe145478", 42).
+attr[ast_ts]("nd6a5ec36a041027d_99b9fe145478", text, "ls").
+child[ast_ts]("nd6a5ec36a041027d_504ea0ec6bf6", name, 0, "nd6a5ec36a041027d_aac3f1e61afb").
+node[ast_ts]("nd6a5ec36a041027d_aac3f1e61afb", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_aac3f1e61afb", 42).
+attr[ast_ts]("nd6a5ec36a041027d_aac3f1e61afb", text, "start").
+child[ast_ts]("nd6a5ec36a041027d_504ea0ec6bf6", arguments, 0, "nd6a5ec36a041027d_a487153ebe5b").
+node[ast_ts]("nd6a5ec36a041027d_a487153ebe5b", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a487153ebe5b", 42).
+attr[ast_ts]("nd6a5ec36a041027d_a487153ebe5b", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 8, "nd6a5ec36a041027d_5920273bc005").
+node[ast_ts]("nd6a5ec36a041027d_5920273bc005", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5920273bc005", 45).
+last[ast_ts]("nd6a5ec36a041027d_5920273bc005", 48).
+child[ast_ts]("nd6a5ec36a041027d_5920273bc005", c, 0, "nd6a5ec36a041027d_03147e749133").
+node[ast_ts]("nd6a5ec36a041027d_03147e749133", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_03147e749133", 45).
+attr[ast_ts]("nd6a5ec36a041027d_03147e749133", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_03147e749133", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_5920273bc005", type, 0, "nd6a5ec36a041027d_4811d5946c65").
+node[ast_ts]("nd6a5ec36a041027d_4811d5946c65", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4811d5946c65", 45).
+attr[ast_ts]("nd6a5ec36a041027d_4811d5946c65", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_5920273bc005", name, 0, "nd6a5ec36a041027d_99fd84e94a0a").
+node[ast_ts]("nd6a5ec36a041027d_99fd84e94a0a", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_99fd84e94a0a", 45).
+attr[ast_ts]("nd6a5ec36a041027d_99fd84e94a0a", text, "main2").
+child[ast_ts]("nd6a5ec36a041027d_5920273bc005", parameters, 0, "nd6a5ec36a041027d_37acb9bd19ee").
+node[ast_ts]("nd6a5ec36a041027d_37acb9bd19ee", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_37acb9bd19ee", 45).
+attr[ast_ts]("nd6a5ec36a041027d_37acb9bd19ee", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_5920273bc005", c, 1, "nd6a5ec36a041027d_83d33390a363").
+node[ast_ts]("nd6a5ec36a041027d_83d33390a363", java, throws, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_83d33390a363", 45).
+child[ast_ts]("nd6a5ec36a041027d_83d33390a363", c, 0, "nd6a5ec36a041027d_6a309a14b17c").
+node[ast_ts]("nd6a5ec36a041027d_6a309a14b17c", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_6a309a14b17c", 45).
+attr[ast_ts]("nd6a5ec36a041027d_6a309a14b17c", text, "Exception").
+child[ast_ts]("nd6a5ec36a041027d_5920273bc005", body, 0, "nd6a5ec36a041027d_7bcf7ad89660").
+node[ast_ts]("nd6a5ec36a041027d_7bcf7ad89660", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7bcf7ad89660", 45).
+last[ast_ts]("nd6a5ec36a041027d_7bcf7ad89660", 48).
+child[ast_ts]("nd6a5ec36a041027d_7bcf7ad89660", c, 0, "nd6a5ec36a041027d_53fc39b933f4").
+node[ast_ts]("nd6a5ec36a041027d_53fc39b933f4", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_53fc39b933f4", 46).
+child[ast_ts]("nd6a5ec36a041027d_53fc39b933f4", c, 0, "nd6a5ec36a041027d_4967a6028115").
+node[ast_ts]("nd6a5ec36a041027d_4967a6028115", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_4967a6028115", 46).
+child[ast_ts]("nd6a5ec36a041027d_4967a6028115", name, 0, "nd6a5ec36a041027d_54547849b7b7").
+node[ast_ts]("nd6a5ec36a041027d_54547849b7b7", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_54547849b7b7", 46).
+attr[ast_ts]("nd6a5ec36a041027d_54547849b7b7", text, "load").
+child[ast_ts]("nd6a5ec36a041027d_4967a6028115", arguments, 0, "nd6a5ec36a041027d_461418164208").
+node[ast_ts]("nd6a5ec36a041027d_461418164208", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_461418164208", 46).
+child[ast_ts]("nd6a5ec36a041027d_461418164208", c, 0, "nd6a5ec36a041027d_bb81ae57024e").
+node[ast_ts]("nd6a5ec36a041027d_bb81ae57024e", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_bb81ae57024e", 46).
+child[ast_ts]("nd6a5ec36a041027d_bb81ae57024e", object, 0, "nd6a5ec36a041027d_91945f53fb74").
+node[ast_ts]("nd6a5ec36a041027d_91945f53fb74", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_91945f53fb74", 46).
+attr[ast_ts]("nd6a5ec36a041027d_91945f53fb74", text, "Paths").
+child[ast_ts]("nd6a5ec36a041027d_bb81ae57024e", name, 0, "nd6a5ec36a041027d_51999f93c3e3").
+node[ast_ts]("nd6a5ec36a041027d_51999f93c3e3", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_51999f93c3e3", 46).
+attr[ast_ts]("nd6a5ec36a041027d_51999f93c3e3", text, "get").
+child[ast_ts]("nd6a5ec36a041027d_bb81ae57024e", arguments, 0, "nd6a5ec36a041027d_991e56556146").
+node[ast_ts]("nd6a5ec36a041027d_991e56556146", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_991e56556146", 46).
+child[ast_ts]("nd6a5ec36a041027d_991e56556146", c, 0, "nd6a5ec36a041027d_d37ca06964f1").
+node[ast_ts]("nd6a5ec36a041027d_d37ca06964f1", java, string_literal, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_d37ca06964f1", 46).
+child[ast_ts]("nd6a5ec36a041027d_d37ca06964f1", c, 0, "nd6a5ec36a041027d_8a6da8ed10b6").
+node[ast_ts]("nd6a5ec36a041027d_8a6da8ed10b6", java, string_fragment, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_8a6da8ed10b6", 46).
+attr[ast_ts]("nd6a5ec36a041027d_8a6da8ed10b6", text, "a").
+child[ast_ts]("nd6a5ec36a041027d_7bcf7ad89660", c, 1, "nd6a5ec36a041027d_87184bdce8f5").
+node[ast_ts]("nd6a5ec36a041027d_87184bdce8f5", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_87184bdce8f5", 47).
+child[ast_ts]("nd6a5ec36a041027d_87184bdce8f5", c, 0, "nd6a5ec36a041027d_ddc0eaa7491d").
+node[ast_ts]("nd6a5ec36a041027d_ddc0eaa7491d", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_ddc0eaa7491d", 47).
+child[ast_ts]("nd6a5ec36a041027d_ddc0eaa7491d", name, 0, "nd6a5ec36a041027d_5d53e7609497").
+node[ast_ts]("nd6a5ec36a041027d_5d53e7609497", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_5d53e7609497", 47).
+attr[ast_ts]("nd6a5ec36a041027d_5d53e7609497", text, "home").
+child[ast_ts]("nd6a5ec36a041027d_ddc0eaa7491d", arguments, 0, "nd6a5ec36a041027d_a61ea6dc8637").
+node[ast_ts]("nd6a5ec36a041027d_a61ea6dc8637", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a61ea6dc8637", 47).
+attr[ast_ts]("nd6a5ec36a041027d_a61ea6dc8637", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_2b24e8c6aed3", c, 9, "nd6a5ec36a041027d_c86294a5b2e9").
+node[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", java, method_declaration, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", 50).
+last[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", 53).
+child[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", c, 0, "nd6a5ec36a041027d_89ac0f58e4ff").
+node[ast_ts]("nd6a5ec36a041027d_89ac0f58e4ff", java, modifiers, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_89ac0f58e4ff", 50).
+attr[ast_ts]("nd6a5ec36a041027d_89ac0f58e4ff", text, "static").
+attr[ast_ts]("nd6a5ec36a041027d_89ac0f58e4ff", token, "static").
+child[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", type, 0, "nd6a5ec36a041027d_3ce6109c4f59").
+node[ast_ts]("nd6a5ec36a041027d_3ce6109c4f59", java, void_type, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3ce6109c4f59", 50).
+attr[ast_ts]("nd6a5ec36a041027d_3ce6109c4f59", text, "void").
+child[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", name, 0, "nd6a5ec36a041027d_1622770d160d").
+node[ast_ts]("nd6a5ec36a041027d_1622770d160d", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_1622770d160d", 50).
+attr[ast_ts]("nd6a5ec36a041027d_1622770d160d", text, "complain").
+child[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", parameters, 0, "nd6a5ec36a041027d_84972db1307b").
+node[ast_ts]("nd6a5ec36a041027d_84972db1307b", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_84972db1307b", 50).
+child[ast_ts]("nd6a5ec36a041027d_84972db1307b", c, 0, "nd6a5ec36a041027d_090afc4b7e0c").
+node[ast_ts]("nd6a5ec36a041027d_090afc4b7e0c", java, formal_parameter, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_090afc4b7e0c", 50).
+child[ast_ts]("nd6a5ec36a041027d_090afc4b7e0c", type, 0, "nd6a5ec36a041027d_c1392ff4ba21").
+node[ast_ts]("nd6a5ec36a041027d_c1392ff4ba21", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_c1392ff4ba21", 50).
+attr[ast_ts]("nd6a5ec36a041027d_c1392ff4ba21", text, "String").
+child[ast_ts]("nd6a5ec36a041027d_090afc4b7e0c", name, 0, "nd6a5ec36a041027d_a7fbe4ad658b").
+node[ast_ts]("nd6a5ec36a041027d_a7fbe4ad658b", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a7fbe4ad658b", 50).
+attr[ast_ts]("nd6a5ec36a041027d_a7fbe4ad658b", text, "m").
+child[ast_ts]("nd6a5ec36a041027d_c86294a5b2e9", body, 0, "nd6a5ec36a041027d_a59630f9d4ec").
+node[ast_ts]("nd6a5ec36a041027d_a59630f9d4ec", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_a59630f9d4ec", 50).
+last[ast_ts]("nd6a5ec36a041027d_a59630f9d4ec", 53).
+child[ast_ts]("nd6a5ec36a041027d_a59630f9d4ec", c, 0, "nd6a5ec36a041027d_3ecc29657088").
+node[ast_ts]("nd6a5ec36a041027d_3ecc29657088", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3ecc29657088", 51).
+child[ast_ts]("nd6a5ec36a041027d_3ecc29657088", c, 0, "nd6a5ec36a041027d_3f667a564a9b").
+node[ast_ts]("nd6a5ec36a041027d_3f667a564a9b", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3f667a564a9b", 51).
+child[ast_ts]("nd6a5ec36a041027d_3f667a564a9b", object, 0, "nd6a5ec36a041027d_72a1a2f68541").
+node[ast_ts]("nd6a5ec36a041027d_72a1a2f68541", java, field_access, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_72a1a2f68541", 51).
+child[ast_ts]("nd6a5ec36a041027d_72a1a2f68541", object, 0, "nd6a5ec36a041027d_acc16c9285c4").
+node[ast_ts]("nd6a5ec36a041027d_acc16c9285c4", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_acc16c9285c4", 51).
+attr[ast_ts]("nd6a5ec36a041027d_acc16c9285c4", text, "System").
+child[ast_ts]("nd6a5ec36a041027d_72a1a2f68541", field, 0, "nd6a5ec36a041027d_0a6ce1177f46").
+node[ast_ts]("nd6a5ec36a041027d_0a6ce1177f46", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_0a6ce1177f46", 51).
+attr[ast_ts]("nd6a5ec36a041027d_0a6ce1177f46", text, "err").
+child[ast_ts]("nd6a5ec36a041027d_3f667a564a9b", name, 0, "nd6a5ec36a041027d_2248868a0082").
+node[ast_ts]("nd6a5ec36a041027d_2248868a0082", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_2248868a0082", 51).
+attr[ast_ts]("nd6a5ec36a041027d_2248868a0082", text, "println").
+child[ast_ts]("nd6a5ec36a041027d_3f667a564a9b", arguments, 0, "nd6a5ec36a041027d_e5b51bc0e242").
+node[ast_ts]("nd6a5ec36a041027d_e5b51bc0e242", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e5b51bc0e242", 51).
+child[ast_ts]("nd6a5ec36a041027d_e5b51bc0e242", c, 0, "nd6a5ec36a041027d_2fbee77341b5").
+node[ast_ts]("nd6a5ec36a041027d_2fbee77341b5", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_2fbee77341b5", 51).
+attr[ast_ts]("nd6a5ec36a041027d_2fbee77341b5", text, "m").
+child[ast_ts]("nd6a5ec36a041027d_a59630f9d4ec", c, 1, "nd6a5ec36a041027d_2dae7a8a5f2d").
+node[ast_ts]("nd6a5ec36a041027d_2dae7a8a5f2d", java, expression_statement, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_2dae7a8a5f2d", 52).
+child[ast_ts]("nd6a5ec36a041027d_2dae7a8a5f2d", c, 0, "nd6a5ec36a041027d_1ad83cf21361").
+node[ast_ts]("nd6a5ec36a041027d_1ad83cf21361", java, method_invocation, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_1ad83cf21361", 52).
+child[ast_ts]("nd6a5ec36a041027d_1ad83cf21361", object, 0, "nd6a5ec36a041027d_872f73c56295").
+node[ast_ts]("nd6a5ec36a041027d_872f73c56295", java, object_creation_expression, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_872f73c56295", 52).
+attr[ast_ts]("nd6a5ec36a041027d_872f73c56295", token, "new").
+child[ast_ts]("nd6a5ec36a041027d_872f73c56295", type, 0, "nd6a5ec36a041027d_561674a0e4d0").
+node[ast_ts]("nd6a5ec36a041027d_561674a0e4d0", java, type_identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_561674a0e4d0", 52).
+attr[ast_ts]("nd6a5ec36a041027d_561674a0e4d0", text, "Thread").
+child[ast_ts]("nd6a5ec36a041027d_872f73c56295", arguments, 0, "nd6a5ec36a041027d_cf02f6755307").
+node[ast_ts]("nd6a5ec36a041027d_cf02f6755307", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_cf02f6755307", 52).
+child[ast_ts]("nd6a5ec36a041027d_cf02f6755307", c, 0, "nd6a5ec36a041027d_67faf9ca3ba1").
+node[ast_ts]("nd6a5ec36a041027d_67faf9ca3ba1", java, lambda_expression, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_67faf9ca3ba1", 52).
+child[ast_ts]("nd6a5ec36a041027d_67faf9ca3ba1", parameters, 0, "nd6a5ec36a041027d_9d151bf9c150").
+node[ast_ts]("nd6a5ec36a041027d_9d151bf9c150", java, formal_parameters, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_9d151bf9c150", 52).
+attr[ast_ts]("nd6a5ec36a041027d_9d151bf9c150", text, "()").
+child[ast_ts]("nd6a5ec36a041027d_67faf9ca3ba1", body, 0, "nd6a5ec36a041027d_3339355f95a6").
+node[ast_ts]("nd6a5ec36a041027d_3339355f95a6", java, block, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_3339355f95a6", 52).
+attr[ast_ts]("nd6a5ec36a041027d_3339355f95a6", text, "{}").
+child[ast_ts]("nd6a5ec36a041027d_1ad83cf21361", name, 0, "nd6a5ec36a041027d_e8c635dea8c9").
+node[ast_ts]("nd6a5ec36a041027d_e8c635dea8c9", java, identifier, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_e8c635dea8c9", 52).
+attr[ast_ts]("nd6a5ec36a041027d_e8c635dea8c9", text, "start").
+child[ast_ts]("nd6a5ec36a041027d_1ad83cf21361", arguments, 0, "nd6a5ec36a041027d_7d314af659b9").
+node[ast_ts]("nd6a5ec36a041027d_7d314af659b9", java, argument_list, "demo/App.java").
+line[ast_ts]("nd6a5ec36a041027d_7d314af659b9", 52).
+attr[ast_ts]("nd6a5ec36a041027d_7d314af659b9", text, "()").
+file[ast_ts]("n7d4c6245e7862b0f_root", "demo/Obj.java", java).
+node[ast_ts]("n7d4c6245e7862b0f_root", java, program, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_root", 1).
+last[ast_ts]("n7d4c6245e7862b0f_root", 29).
+child[ast_ts]("n7d4c6245e7862b0f_root", c, 0, "n7d4c6245e7862b0f_d5a5eff2a246").
+node[ast_ts]("n7d4c6245e7862b0f_d5a5eff2a246", java, package_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d5a5eff2a246", 1).
+child[ast_ts]("n7d4c6245e7862b0f_d5a5eff2a246", c, 0, "n7d4c6245e7862b0f_eaac7c13d0be").
+node[ast_ts]("n7d4c6245e7862b0f_eaac7c13d0be", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_eaac7c13d0be", 1).
+attr[ast_ts]("n7d4c6245e7862b0f_eaac7c13d0be", text, "demo").
+child[ast_ts]("n7d4c6245e7862b0f_root", c, 1, "n7d4c6245e7862b0f_4ac8670d7563").
+node[ast_ts]("n7d4c6245e7862b0f_4ac8670d7563", java, import_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_4ac8670d7563", 3).
+attr[ast_ts]("n7d4c6245e7862b0f_4ac8670d7563", token, "import").
+child[ast_ts]("n7d4c6245e7862b0f_4ac8670d7563", c, 0, "n7d4c6245e7862b0f_255a787cabf4").
+node[ast_ts]("n7d4c6245e7862b0f_255a787cabf4", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_255a787cabf4", 3).
+child[ast_ts]("n7d4c6245e7862b0f_255a787cabf4", scope, 0, "n7d4c6245e7862b0f_294a81018586").
+node[ast_ts]("n7d4c6245e7862b0f_294a81018586", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_294a81018586", 3).
+child[ast_ts]("n7d4c6245e7862b0f_294a81018586", scope, 0, "n7d4c6245e7862b0f_64bbd5b38d2d").
+node[ast_ts]("n7d4c6245e7862b0f_64bbd5b38d2d", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_64bbd5b38d2d", 3).
+attr[ast_ts]("n7d4c6245e7862b0f_64bbd5b38d2d", text, "java").
+child[ast_ts]("n7d4c6245e7862b0f_294a81018586", name, 0, "n7d4c6245e7862b0f_eb725e2c14f7").
+node[ast_ts]("n7d4c6245e7862b0f_eb725e2c14f7", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_eb725e2c14f7", 3).
+attr[ast_ts]("n7d4c6245e7862b0f_eb725e2c14f7", text, "io").
+child[ast_ts]("n7d4c6245e7862b0f_255a787cabf4", name, 0, "n7d4c6245e7862b0f_075c0a7dd0df").
+node[ast_ts]("n7d4c6245e7862b0f_075c0a7dd0df", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_075c0a7dd0df", 3).
+attr[ast_ts]("n7d4c6245e7862b0f_075c0a7dd0df", text, "FileInputStream").
+child[ast_ts]("n7d4c6245e7862b0f_root", c, 2, "n7d4c6245e7862b0f_8238b03b06ec").
+node[ast_ts]("n7d4c6245e7862b0f_8238b03b06ec", java, import_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_8238b03b06ec", 4).
+attr[ast_ts]("n7d4c6245e7862b0f_8238b03b06ec", token, "import").
+child[ast_ts]("n7d4c6245e7862b0f_8238b03b06ec", c, 0, "n7d4c6245e7862b0f_4a7597dfb039").
+node[ast_ts]("n7d4c6245e7862b0f_4a7597dfb039", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_4a7597dfb039", 4).
+child[ast_ts]("n7d4c6245e7862b0f_4a7597dfb039", scope, 0, "n7d4c6245e7862b0f_69a2bffeefbe").
+node[ast_ts]("n7d4c6245e7862b0f_69a2bffeefbe", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_69a2bffeefbe", 4).
+child[ast_ts]("n7d4c6245e7862b0f_69a2bffeefbe", scope, 0, "n7d4c6245e7862b0f_e8e271cd2d63").
+node[ast_ts]("n7d4c6245e7862b0f_e8e271cd2d63", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_e8e271cd2d63", 4).
+attr[ast_ts]("n7d4c6245e7862b0f_e8e271cd2d63", text, "java").
+child[ast_ts]("n7d4c6245e7862b0f_69a2bffeefbe", name, 0, "n7d4c6245e7862b0f_cad20d3d9619").
+node[ast_ts]("n7d4c6245e7862b0f_cad20d3d9619", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_cad20d3d9619", 4).
+attr[ast_ts]("n7d4c6245e7862b0f_cad20d3d9619", text, "io").
+child[ast_ts]("n7d4c6245e7862b0f_4a7597dfb039", name, 0, "n7d4c6245e7862b0f_0c54d8f8f788").
+node[ast_ts]("n7d4c6245e7862b0f_0c54d8f8f788", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_0c54d8f8f788", 4).
+attr[ast_ts]("n7d4c6245e7862b0f_0c54d8f8f788", text, "FileOutputStream").
+child[ast_ts]("n7d4c6245e7862b0f_root", c, 3, "n7d4c6245e7862b0f_02bd1cc4c468").
+node[ast_ts]("n7d4c6245e7862b0f_02bd1cc4c468", java, import_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_02bd1cc4c468", 5).
+attr[ast_ts]("n7d4c6245e7862b0f_02bd1cc4c468", token, "import").
+child[ast_ts]("n7d4c6245e7862b0f_02bd1cc4c468", c, 0, "n7d4c6245e7862b0f_e02afd066dff").
+node[ast_ts]("n7d4c6245e7862b0f_e02afd066dff", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_e02afd066dff", 5).
+child[ast_ts]("n7d4c6245e7862b0f_e02afd066dff", scope, 0, "n7d4c6245e7862b0f_5ea44eeb2dca").
+node[ast_ts]("n7d4c6245e7862b0f_5ea44eeb2dca", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_5ea44eeb2dca", 5).
+child[ast_ts]("n7d4c6245e7862b0f_5ea44eeb2dca", scope, 0, "n7d4c6245e7862b0f_79dc9d4c2607").
+node[ast_ts]("n7d4c6245e7862b0f_79dc9d4c2607", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_79dc9d4c2607", 5).
+attr[ast_ts]("n7d4c6245e7862b0f_79dc9d4c2607", text, "java").
+child[ast_ts]("n7d4c6245e7862b0f_5ea44eeb2dca", name, 0, "n7d4c6245e7862b0f_0623535b8ec3").
+node[ast_ts]("n7d4c6245e7862b0f_0623535b8ec3", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_0623535b8ec3", 5).
+attr[ast_ts]("n7d4c6245e7862b0f_0623535b8ec3", text, "net").
+child[ast_ts]("n7d4c6245e7862b0f_e02afd066dff", name, 0, "n7d4c6245e7862b0f_414dbda42de8").
+node[ast_ts]("n7d4c6245e7862b0f_414dbda42de8", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_414dbda42de8", 5).
+attr[ast_ts]("n7d4c6245e7862b0f_414dbda42de8", text, "HttpURLConnection").
+child[ast_ts]("n7d4c6245e7862b0f_root", c, 4, "n7d4c6245e7862b0f_9c11a29d27f6").
+node[ast_ts]("n7d4c6245e7862b0f_9c11a29d27f6", java, import_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_9c11a29d27f6", 6).
+attr[ast_ts]("n7d4c6245e7862b0f_9c11a29d27f6", token, "import").
+child[ast_ts]("n7d4c6245e7862b0f_9c11a29d27f6", c, 0, "n7d4c6245e7862b0f_ecca3f5f0b84").
+node[ast_ts]("n7d4c6245e7862b0f_ecca3f5f0b84", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_ecca3f5f0b84", 6).
+child[ast_ts]("n7d4c6245e7862b0f_ecca3f5f0b84", scope, 0, "n7d4c6245e7862b0f_192e405067c0").
+node[ast_ts]("n7d4c6245e7862b0f_192e405067c0", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_192e405067c0", 6).
+child[ast_ts]("n7d4c6245e7862b0f_192e405067c0", scope, 0, "n7d4c6245e7862b0f_1364a6089f92").
+node[ast_ts]("n7d4c6245e7862b0f_1364a6089f92", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_1364a6089f92", 6).
+attr[ast_ts]("n7d4c6245e7862b0f_1364a6089f92", text, "java").
+child[ast_ts]("n7d4c6245e7862b0f_192e405067c0", name, 0, "n7d4c6245e7862b0f_3438741dfc20").
+node[ast_ts]("n7d4c6245e7862b0f_3438741dfc20", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_3438741dfc20", 6).
+attr[ast_ts]("n7d4c6245e7862b0f_3438741dfc20", text, "net").
+child[ast_ts]("n7d4c6245e7862b0f_ecca3f5f0b84", name, 0, "n7d4c6245e7862b0f_76b9b53c2c08").
+node[ast_ts]("n7d4c6245e7862b0f_76b9b53c2c08", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_76b9b53c2c08", 6).
+attr[ast_ts]("n7d4c6245e7862b0f_76b9b53c2c08", text, "Socket").
+child[ast_ts]("n7d4c6245e7862b0f_root", c, 5, "n7d4c6245e7862b0f_5e106deb112e").
+node[ast_ts]("n7d4c6245e7862b0f_5e106deb112e", java, import_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_5e106deb112e", 7).
+attr[ast_ts]("n7d4c6245e7862b0f_5e106deb112e", token, "import").
+child[ast_ts]("n7d4c6245e7862b0f_5e106deb112e", c, 0, "n7d4c6245e7862b0f_6b6d1ef2b8e2").
+node[ast_ts]("n7d4c6245e7862b0f_6b6d1ef2b8e2", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_6b6d1ef2b8e2", 7).
+child[ast_ts]("n7d4c6245e7862b0f_6b6d1ef2b8e2", scope, 0, "n7d4c6245e7862b0f_6f8e2bc486fb").
+node[ast_ts]("n7d4c6245e7862b0f_6f8e2bc486fb", java, scoped_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_6f8e2bc486fb", 7).
+child[ast_ts]("n7d4c6245e7862b0f_6f8e2bc486fb", scope, 0, "n7d4c6245e7862b0f_f396717799da").
+node[ast_ts]("n7d4c6245e7862b0f_f396717799da", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_f396717799da", 7).
+attr[ast_ts]("n7d4c6245e7862b0f_f396717799da", text, "java").
+child[ast_ts]("n7d4c6245e7862b0f_6f8e2bc486fb", name, 0, "n7d4c6245e7862b0f_84f749716848").
+node[ast_ts]("n7d4c6245e7862b0f_84f749716848", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_84f749716848", 7).
+attr[ast_ts]("n7d4c6245e7862b0f_84f749716848", text, "net").
+child[ast_ts]("n7d4c6245e7862b0f_6b6d1ef2b8e2", name, 0, "n7d4c6245e7862b0f_84d4e5e96bfb").
+node[ast_ts]("n7d4c6245e7862b0f_84d4e5e96bfb", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_84d4e5e96bfb", 7).
+attr[ast_ts]("n7d4c6245e7862b0f_84d4e5e96bfb", text, "URL").
+child[ast_ts]("n7d4c6245e7862b0f_root", c, 6, "n7d4c6245e7862b0f_aa24d7af34a2").
+node[ast_ts]("n7d4c6245e7862b0f_aa24d7af34a2", java, class_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_aa24d7af34a2", 9).
+last[ast_ts]("n7d4c6245e7862b0f_aa24d7af34a2", 29).
+child[ast_ts]("n7d4c6245e7862b0f_aa24d7af34a2", c, 0, "n7d4c6245e7862b0f_57b3d27b7aa7").
+node[ast_ts]("n7d4c6245e7862b0f_57b3d27b7aa7", java, modifiers, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_57b3d27b7aa7", 9).
+attr[ast_ts]("n7d4c6245e7862b0f_57b3d27b7aa7", text, "public").
+attr[ast_ts]("n7d4c6245e7862b0f_57b3d27b7aa7", token, "public").
+child[ast_ts]("n7d4c6245e7862b0f_aa24d7af34a2", name, 0, "n7d4c6245e7862b0f_b859a9121f0d").
+node[ast_ts]("n7d4c6245e7862b0f_b859a9121f0d", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_b859a9121f0d", 9).
+attr[ast_ts]("n7d4c6245e7862b0f_b859a9121f0d", text, "Obj").
+child[ast_ts]("n7d4c6245e7862b0f_aa24d7af34a2", body, 0, "n7d4c6245e7862b0f_7055f609c06f").
+node[ast_ts]("n7d4c6245e7862b0f_7055f609c06f", java, class_body, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_7055f609c06f", 9).
+last[ast_ts]("n7d4c6245e7862b0f_7055f609c06f", 29).
+child[ast_ts]("n7d4c6245e7862b0f_7055f609c06f", c, 0, "n7d4c6245e7862b0f_a8f3186c43bc").
+node[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", java, method_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", 10).
+last[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", 13).
+child[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", c, 0, "n7d4c6245e7862b0f_054cd454a96a").
+node[ast_ts]("n7d4c6245e7862b0f_054cd454a96a", java, modifiers, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_054cd454a96a", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_054cd454a96a", text, "static").
+attr[ast_ts]("n7d4c6245e7862b0f_054cd454a96a", token, "static").
+child[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", type, 0, "n7d4c6245e7862b0f_f73b08068c69").
+node[ast_ts]("n7d4c6245e7862b0f_f73b08068c69", java, integral_type, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_f73b08068c69", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_f73b08068c69", text, "int").
+child[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", name, 0, "n7d4c6245e7862b0f_685a705b6d86").
+node[ast_ts]("n7d4c6245e7862b0f_685a705b6d86", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_685a705b6d86", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_685a705b6d86", text, "readIt").
+child[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", parameters, 0, "n7d4c6245e7862b0f_3d5057916ed8").
+node[ast_ts]("n7d4c6245e7862b0f_3d5057916ed8", java, formal_parameters, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_3d5057916ed8", 10).
+child[ast_ts]("n7d4c6245e7862b0f_3d5057916ed8", c, 0, "n7d4c6245e7862b0f_e07ee63047c2").
+node[ast_ts]("n7d4c6245e7862b0f_e07ee63047c2", java, formal_parameter, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_e07ee63047c2", 10).
+child[ast_ts]("n7d4c6245e7862b0f_e07ee63047c2", type, 0, "n7d4c6245e7862b0f_c7c7254910f8").
+node[ast_ts]("n7d4c6245e7862b0f_c7c7254910f8", java, scoped_type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_c7c7254910f8", 10).
+child[ast_ts]("n7d4c6245e7862b0f_c7c7254910f8", c, 0, "n7d4c6245e7862b0f_249b08248203").
+node[ast_ts]("n7d4c6245e7862b0f_249b08248203", java, scoped_type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_249b08248203", 10).
+child[ast_ts]("n7d4c6245e7862b0f_249b08248203", c, 0, "n7d4c6245e7862b0f_4961c1db1d46").
+node[ast_ts]("n7d4c6245e7862b0f_4961c1db1d46", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_4961c1db1d46", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_4961c1db1d46", text, "java").
+child[ast_ts]("n7d4c6245e7862b0f_249b08248203", c, 1, "n7d4c6245e7862b0f_3adc1b586aff").
+node[ast_ts]("n7d4c6245e7862b0f_3adc1b586aff", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_3adc1b586aff", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_3adc1b586aff", text, "io").
+child[ast_ts]("n7d4c6245e7862b0f_c7c7254910f8", c, 1, "n7d4c6245e7862b0f_c12fc56ec145").
+node[ast_ts]("n7d4c6245e7862b0f_c12fc56ec145", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_c12fc56ec145", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_c12fc56ec145", text, "File").
+child[ast_ts]("n7d4c6245e7862b0f_e07ee63047c2", name, 0, "n7d4c6245e7862b0f_d30350a56957").
+node[ast_ts]("n7d4c6245e7862b0f_d30350a56957", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d30350a56957", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_d30350a56957", text, "f").
+child[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", c, 1, "n7d4c6245e7862b0f_c5ba9a11b5c8").
+node[ast_ts]("n7d4c6245e7862b0f_c5ba9a11b5c8", java, throws, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_c5ba9a11b5c8", 10).
+child[ast_ts]("n7d4c6245e7862b0f_c5ba9a11b5c8", c, 0, "n7d4c6245e7862b0f_80637061635e").
+node[ast_ts]("n7d4c6245e7862b0f_80637061635e", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_80637061635e", 10).
+attr[ast_ts]("n7d4c6245e7862b0f_80637061635e", text, "Exception").
+child[ast_ts]("n7d4c6245e7862b0f_a8f3186c43bc", body, 0, "n7d4c6245e7862b0f_d4910a5e3f19").
+node[ast_ts]("n7d4c6245e7862b0f_d4910a5e3f19", java, block, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d4910a5e3f19", 10).
+last[ast_ts]("n7d4c6245e7862b0f_d4910a5e3f19", 13).
+child[ast_ts]("n7d4c6245e7862b0f_d4910a5e3f19", c, 0, "n7d4c6245e7862b0f_ef1e85ed6ac4").
+node[ast_ts]("n7d4c6245e7862b0f_ef1e85ed6ac4", java, local_variable_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_ef1e85ed6ac4", 11).
+child[ast_ts]("n7d4c6245e7862b0f_ef1e85ed6ac4", type, 0, "n7d4c6245e7862b0f_20179fe4b1a5").
+node[ast_ts]("n7d4c6245e7862b0f_20179fe4b1a5", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_20179fe4b1a5", 11).
+attr[ast_ts]("n7d4c6245e7862b0f_20179fe4b1a5", text, "FileInputStream").
+child[ast_ts]("n7d4c6245e7862b0f_ef1e85ed6ac4", declarator, 0, "n7d4c6245e7862b0f_9caaf5eef460").
+node[ast_ts]("n7d4c6245e7862b0f_9caaf5eef460", java, variable_declarator, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_9caaf5eef460", 11).
+child[ast_ts]("n7d4c6245e7862b0f_9caaf5eef460", name, 0, "n7d4c6245e7862b0f_117686720544").
+node[ast_ts]("n7d4c6245e7862b0f_117686720544", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_117686720544", 11).
+attr[ast_ts]("n7d4c6245e7862b0f_117686720544", text, "in").
+attr[ast_ts]("n7d4c6245e7862b0f_9caaf5eef460", token, "=").
+child[ast_ts]("n7d4c6245e7862b0f_9caaf5eef460", value, 0, "n7d4c6245e7862b0f_f5eced39d573").
+node[ast_ts]("n7d4c6245e7862b0f_f5eced39d573", java, object_creation_expression, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_f5eced39d573", 11).
+attr[ast_ts]("n7d4c6245e7862b0f_f5eced39d573", token, "new").
+child[ast_ts]("n7d4c6245e7862b0f_f5eced39d573", type, 0, "n7d4c6245e7862b0f_bb2fd2161389").
+node[ast_ts]("n7d4c6245e7862b0f_bb2fd2161389", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_bb2fd2161389", 11).
+attr[ast_ts]("n7d4c6245e7862b0f_bb2fd2161389", text, "FileInputStream").
+child[ast_ts]("n7d4c6245e7862b0f_f5eced39d573", arguments, 0, "n7d4c6245e7862b0f_d7c0d4aed9f7").
+node[ast_ts]("n7d4c6245e7862b0f_d7c0d4aed9f7", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d7c0d4aed9f7", 11).
+child[ast_ts]("n7d4c6245e7862b0f_d7c0d4aed9f7", c, 0, "n7d4c6245e7862b0f_6d08b5ae706a").
+node[ast_ts]("n7d4c6245e7862b0f_6d08b5ae706a", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_6d08b5ae706a", 11).
+attr[ast_ts]("n7d4c6245e7862b0f_6d08b5ae706a", text, "f").
+child[ast_ts]("n7d4c6245e7862b0f_d4910a5e3f19", c, 1, "n7d4c6245e7862b0f_49e70d91cc9c").
+node[ast_ts]("n7d4c6245e7862b0f_49e70d91cc9c", java, return_statement, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_49e70d91cc9c", 12).
+child[ast_ts]("n7d4c6245e7862b0f_49e70d91cc9c", c, 0, "n7d4c6245e7862b0f_98d1f67be465").
+node[ast_ts]("n7d4c6245e7862b0f_98d1f67be465", java, method_invocation, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_98d1f67be465", 12).
+child[ast_ts]("n7d4c6245e7862b0f_98d1f67be465", object, 0, "n7d4c6245e7862b0f_3fb1b878ccaa").
+node[ast_ts]("n7d4c6245e7862b0f_3fb1b878ccaa", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_3fb1b878ccaa", 12).
+attr[ast_ts]("n7d4c6245e7862b0f_3fb1b878ccaa", text, "in").
+child[ast_ts]("n7d4c6245e7862b0f_98d1f67be465", name, 0, "n7d4c6245e7862b0f_e961875e9465").
+node[ast_ts]("n7d4c6245e7862b0f_e961875e9465", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_e961875e9465", 12).
+attr[ast_ts]("n7d4c6245e7862b0f_e961875e9465", text, "read").
+child[ast_ts]("n7d4c6245e7862b0f_98d1f67be465", arguments, 0, "n7d4c6245e7862b0f_e24c0f8b1cb8").
+node[ast_ts]("n7d4c6245e7862b0f_e24c0f8b1cb8", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_e24c0f8b1cb8", 12).
+attr[ast_ts]("n7d4c6245e7862b0f_e24c0f8b1cb8", text, "()").
+child[ast_ts]("n7d4c6245e7862b0f_7055f609c06f", c, 1, "n7d4c6245e7862b0f_a3dfd9700ed9").
+node[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", java, method_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", 15).
+last[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", 18).
+child[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", c, 0, "n7d4c6245e7862b0f_7ee94334999e").
+node[ast_ts]("n7d4c6245e7862b0f_7ee94334999e", java, modifiers, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_7ee94334999e", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_7ee94334999e", text, "static").
+attr[ast_ts]("n7d4c6245e7862b0f_7ee94334999e", token, "static").
+child[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", type, 0, "n7d4c6245e7862b0f_ad6a1dbe97ae").
+node[ast_ts]("n7d4c6245e7862b0f_ad6a1dbe97ae", java, void_type, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_ad6a1dbe97ae", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_ad6a1dbe97ae", text, "void").
+child[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", name, 0, "n7d4c6245e7862b0f_d600ae86ec82").
+node[ast_ts]("n7d4c6245e7862b0f_d600ae86ec82", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d600ae86ec82", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_d600ae86ec82", text, "writeIt").
+child[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", parameters, 0, "n7d4c6245e7862b0f_0324506e9084").
+node[ast_ts]("n7d4c6245e7862b0f_0324506e9084", java, formal_parameters, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_0324506e9084", 15).
+child[ast_ts]("n7d4c6245e7862b0f_0324506e9084", c, 0, "n7d4c6245e7862b0f_aee663334c45").
+node[ast_ts]("n7d4c6245e7862b0f_aee663334c45", java, formal_parameter, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_aee663334c45", 15).
+child[ast_ts]("n7d4c6245e7862b0f_aee663334c45", type, 0, "n7d4c6245e7862b0f_79488fff54ef").
+node[ast_ts]("n7d4c6245e7862b0f_79488fff54ef", java, scoped_type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_79488fff54ef", 15).
+child[ast_ts]("n7d4c6245e7862b0f_79488fff54ef", c, 0, "n7d4c6245e7862b0f_37a9d8388a04").
+node[ast_ts]("n7d4c6245e7862b0f_37a9d8388a04", java, scoped_type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_37a9d8388a04", 15).
+child[ast_ts]("n7d4c6245e7862b0f_37a9d8388a04", c, 0, "n7d4c6245e7862b0f_39c25e1057e6").
+node[ast_ts]("n7d4c6245e7862b0f_39c25e1057e6", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_39c25e1057e6", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_39c25e1057e6", text, "java").
+child[ast_ts]("n7d4c6245e7862b0f_37a9d8388a04", c, 1, "n7d4c6245e7862b0f_981926edf71f").
+node[ast_ts]("n7d4c6245e7862b0f_981926edf71f", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_981926edf71f", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_981926edf71f", text, "io").
+child[ast_ts]("n7d4c6245e7862b0f_79488fff54ef", c, 1, "n7d4c6245e7862b0f_bec516244ec0").
+node[ast_ts]("n7d4c6245e7862b0f_bec516244ec0", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_bec516244ec0", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_bec516244ec0", text, "File").
+child[ast_ts]("n7d4c6245e7862b0f_aee663334c45", name, 0, "n7d4c6245e7862b0f_20ad2d8be052").
+node[ast_ts]("n7d4c6245e7862b0f_20ad2d8be052", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_20ad2d8be052", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_20ad2d8be052", text, "f").
+child[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", c, 1, "n7d4c6245e7862b0f_794cbfc542d4").
+node[ast_ts]("n7d4c6245e7862b0f_794cbfc542d4", java, throws, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_794cbfc542d4", 15).
+child[ast_ts]("n7d4c6245e7862b0f_794cbfc542d4", c, 0, "n7d4c6245e7862b0f_edee2a1bcbca").
+node[ast_ts]("n7d4c6245e7862b0f_edee2a1bcbca", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_edee2a1bcbca", 15).
+attr[ast_ts]("n7d4c6245e7862b0f_edee2a1bcbca", text, "Exception").
+child[ast_ts]("n7d4c6245e7862b0f_a3dfd9700ed9", body, 0, "n7d4c6245e7862b0f_a717023778ad").
+node[ast_ts]("n7d4c6245e7862b0f_a717023778ad", java, block, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_a717023778ad", 15).
+last[ast_ts]("n7d4c6245e7862b0f_a717023778ad", 18).
+child[ast_ts]("n7d4c6245e7862b0f_a717023778ad", c, 0, "n7d4c6245e7862b0f_32dd13ef0b06").
+node[ast_ts]("n7d4c6245e7862b0f_32dd13ef0b06", java, local_variable_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_32dd13ef0b06", 16).
+child[ast_ts]("n7d4c6245e7862b0f_32dd13ef0b06", type, 0, "n7d4c6245e7862b0f_900d93d10afb").
+node[ast_ts]("n7d4c6245e7862b0f_900d93d10afb", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_900d93d10afb", 16).
+attr[ast_ts]("n7d4c6245e7862b0f_900d93d10afb", text, "FileOutputStream").
+child[ast_ts]("n7d4c6245e7862b0f_32dd13ef0b06", declarator, 0, "n7d4c6245e7862b0f_1e81cb89d506").
+node[ast_ts]("n7d4c6245e7862b0f_1e81cb89d506", java, variable_declarator, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_1e81cb89d506", 16).
+child[ast_ts]("n7d4c6245e7862b0f_1e81cb89d506", name, 0, "n7d4c6245e7862b0f_4688890ca2d9").
+node[ast_ts]("n7d4c6245e7862b0f_4688890ca2d9", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_4688890ca2d9", 16).
+attr[ast_ts]("n7d4c6245e7862b0f_4688890ca2d9", text, "out").
+attr[ast_ts]("n7d4c6245e7862b0f_1e81cb89d506", token, "=").
+child[ast_ts]("n7d4c6245e7862b0f_1e81cb89d506", value, 0, "n7d4c6245e7862b0f_3e73007e9b6a").
+node[ast_ts]("n7d4c6245e7862b0f_3e73007e9b6a", java, object_creation_expression, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_3e73007e9b6a", 16).
+attr[ast_ts]("n7d4c6245e7862b0f_3e73007e9b6a", token, "new").
+child[ast_ts]("n7d4c6245e7862b0f_3e73007e9b6a", type, 0, "n7d4c6245e7862b0f_7c102093e0c1").
+node[ast_ts]("n7d4c6245e7862b0f_7c102093e0c1", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_7c102093e0c1", 16).
+attr[ast_ts]("n7d4c6245e7862b0f_7c102093e0c1", text, "FileOutputStream").
+child[ast_ts]("n7d4c6245e7862b0f_3e73007e9b6a", arguments, 0, "n7d4c6245e7862b0f_d9ec5dd7619e").
+node[ast_ts]("n7d4c6245e7862b0f_d9ec5dd7619e", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d9ec5dd7619e", 16).
+child[ast_ts]("n7d4c6245e7862b0f_d9ec5dd7619e", c, 0, "n7d4c6245e7862b0f_ce33fb887c82").
+node[ast_ts]("n7d4c6245e7862b0f_ce33fb887c82", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_ce33fb887c82", 16).
+attr[ast_ts]("n7d4c6245e7862b0f_ce33fb887c82", text, "f").
+child[ast_ts]("n7d4c6245e7862b0f_a717023778ad", c, 1, "n7d4c6245e7862b0f_49f2acdd0d35").
+node[ast_ts]("n7d4c6245e7862b0f_49f2acdd0d35", java, expression_statement, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_49f2acdd0d35", 17).
+child[ast_ts]("n7d4c6245e7862b0f_49f2acdd0d35", c, 0, "n7d4c6245e7862b0f_f31623d13dc4").
+node[ast_ts]("n7d4c6245e7862b0f_f31623d13dc4", java, method_invocation, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_f31623d13dc4", 17).
+child[ast_ts]("n7d4c6245e7862b0f_f31623d13dc4", object, 0, "n7d4c6245e7862b0f_1fc543458533").
+node[ast_ts]("n7d4c6245e7862b0f_1fc543458533", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_1fc543458533", 17).
+attr[ast_ts]("n7d4c6245e7862b0f_1fc543458533", text, "out").
+child[ast_ts]("n7d4c6245e7862b0f_f31623d13dc4", name, 0, "n7d4c6245e7862b0f_63336f7db9c3").
+node[ast_ts]("n7d4c6245e7862b0f_63336f7db9c3", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_63336f7db9c3", 17).
+attr[ast_ts]("n7d4c6245e7862b0f_63336f7db9c3", text, "write").
+child[ast_ts]("n7d4c6245e7862b0f_f31623d13dc4", arguments, 0, "n7d4c6245e7862b0f_a738d3864462").
+node[ast_ts]("n7d4c6245e7862b0f_a738d3864462", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_a738d3864462", 17).
+child[ast_ts]("n7d4c6245e7862b0f_a738d3864462", c, 0, "n7d4c6245e7862b0f_f451bef0fd07").
+node[ast_ts]("n7d4c6245e7862b0f_f451bef0fd07", java, decimal_integer_literal, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_f451bef0fd07", 17).
+attr[ast_ts]("n7d4c6245e7862b0f_f451bef0fd07", text, "1").
+child[ast_ts]("n7d4c6245e7862b0f_7055f609c06f", c, 2, "n7d4c6245e7862b0f_691e971f9a1b").
+node[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", java, method_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", 20).
+last[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", 23).
+child[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", c, 0, "n7d4c6245e7862b0f_575c00ee35f9").
+node[ast_ts]("n7d4c6245e7862b0f_575c00ee35f9", java, modifiers, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_575c00ee35f9", 20).
+attr[ast_ts]("n7d4c6245e7862b0f_575c00ee35f9", text, "static").
+attr[ast_ts]("n7d4c6245e7862b0f_575c00ee35f9", token, "static").
+child[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", type, 0, "n7d4c6245e7862b0f_baff0759ebc1").
+node[ast_ts]("n7d4c6245e7862b0f_baff0759ebc1", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_baff0759ebc1", 20).
+attr[ast_ts]("n7d4c6245e7862b0f_baff0759ebc1", text, "Object").
+child[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", name, 0, "n7d4c6245e7862b0f_5b10de7bdf1d").
+node[ast_ts]("n7d4c6245e7862b0f_5b10de7bdf1d", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_5b10de7bdf1d", 20).
+attr[ast_ts]("n7d4c6245e7862b0f_5b10de7bdf1d", text, "http").
+child[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", parameters, 0, "n7d4c6245e7862b0f_aa4b762b090f").
+node[ast_ts]("n7d4c6245e7862b0f_aa4b762b090f", java, formal_parameters, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_aa4b762b090f", 20).
+child[ast_ts]("n7d4c6245e7862b0f_aa4b762b090f", c, 0, "n7d4c6245e7862b0f_1689615a985e").
+node[ast_ts]("n7d4c6245e7862b0f_1689615a985e", java, formal_parameter, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_1689615a985e", 20).
+child[ast_ts]("n7d4c6245e7862b0f_1689615a985e", type, 0, "n7d4c6245e7862b0f_2f086d96c7d8").
+node[ast_ts]("n7d4c6245e7862b0f_2f086d96c7d8", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_2f086d96c7d8", 20).
+attr[ast_ts]("n7d4c6245e7862b0f_2f086d96c7d8", text, "URL").
+child[ast_ts]("n7d4c6245e7862b0f_1689615a985e", name, 0, "n7d4c6245e7862b0f_d409830f3706").
+node[ast_ts]("n7d4c6245e7862b0f_d409830f3706", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d409830f3706", 20).
+attr[ast_ts]("n7d4c6245e7862b0f_d409830f3706", text, "url").
+child[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", c, 1, "n7d4c6245e7862b0f_4a8213c2a8c1").
+node[ast_ts]("n7d4c6245e7862b0f_4a8213c2a8c1", java, throws, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_4a8213c2a8c1", 20).
+child[ast_ts]("n7d4c6245e7862b0f_4a8213c2a8c1", c, 0, "n7d4c6245e7862b0f_ea9f6c451438").
+node[ast_ts]("n7d4c6245e7862b0f_ea9f6c451438", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_ea9f6c451438", 20).
+attr[ast_ts]("n7d4c6245e7862b0f_ea9f6c451438", text, "Exception").
+child[ast_ts]("n7d4c6245e7862b0f_691e971f9a1b", body, 0, "n7d4c6245e7862b0f_7169805ed666").
+node[ast_ts]("n7d4c6245e7862b0f_7169805ed666", java, block, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_7169805ed666", 20).
+last[ast_ts]("n7d4c6245e7862b0f_7169805ed666", 23).
+child[ast_ts]("n7d4c6245e7862b0f_7169805ed666", c, 0, "n7d4c6245e7862b0f_0edd0ea87397").
+node[ast_ts]("n7d4c6245e7862b0f_0edd0ea87397", java, local_variable_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_0edd0ea87397", 21).
+child[ast_ts]("n7d4c6245e7862b0f_0edd0ea87397", type, 0, "n7d4c6245e7862b0f_b46f35c20ae5").
+node[ast_ts]("n7d4c6245e7862b0f_b46f35c20ae5", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_b46f35c20ae5", 21).
+attr[ast_ts]("n7d4c6245e7862b0f_b46f35c20ae5", text, "HttpURLConnection").
+child[ast_ts]("n7d4c6245e7862b0f_0edd0ea87397", declarator, 0, "n7d4c6245e7862b0f_d74825dc78cc").
+node[ast_ts]("n7d4c6245e7862b0f_d74825dc78cc", java, variable_declarator, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d74825dc78cc", 21).
+child[ast_ts]("n7d4c6245e7862b0f_d74825dc78cc", name, 0, "n7d4c6245e7862b0f_6478d8e8e421").
+node[ast_ts]("n7d4c6245e7862b0f_6478d8e8e421", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_6478d8e8e421", 21).
+attr[ast_ts]("n7d4c6245e7862b0f_6478d8e8e421", text, "c").
+attr[ast_ts]("n7d4c6245e7862b0f_d74825dc78cc", token, "=").
+child[ast_ts]("n7d4c6245e7862b0f_d74825dc78cc", value, 0, "n7d4c6245e7862b0f_d6628219ed06").
+node[ast_ts]("n7d4c6245e7862b0f_d6628219ed06", java, cast_expression, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_d6628219ed06", 21).
+child[ast_ts]("n7d4c6245e7862b0f_d6628219ed06", type, 0, "n7d4c6245e7862b0f_7177b87a139f").
+node[ast_ts]("n7d4c6245e7862b0f_7177b87a139f", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_7177b87a139f", 21).
+attr[ast_ts]("n7d4c6245e7862b0f_7177b87a139f", text, "HttpURLConnection").
+child[ast_ts]("n7d4c6245e7862b0f_d6628219ed06", value, 0, "n7d4c6245e7862b0f_3d111280f7a3").
+node[ast_ts]("n7d4c6245e7862b0f_3d111280f7a3", java, method_invocation, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_3d111280f7a3", 21).
+child[ast_ts]("n7d4c6245e7862b0f_3d111280f7a3", object, 0, "n7d4c6245e7862b0f_25dadd377b4b").
+node[ast_ts]("n7d4c6245e7862b0f_25dadd377b4b", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_25dadd377b4b", 21).
+attr[ast_ts]("n7d4c6245e7862b0f_25dadd377b4b", text, "url").
+child[ast_ts]("n7d4c6245e7862b0f_3d111280f7a3", name, 0, "n7d4c6245e7862b0f_cad0d4b425d6").
+node[ast_ts]("n7d4c6245e7862b0f_cad0d4b425d6", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_cad0d4b425d6", 21).
+attr[ast_ts]("n7d4c6245e7862b0f_cad0d4b425d6", text, "openConnection").
+child[ast_ts]("n7d4c6245e7862b0f_3d111280f7a3", arguments, 0, "n7d4c6245e7862b0f_f10f1702c58e").
+node[ast_ts]("n7d4c6245e7862b0f_f10f1702c58e", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_f10f1702c58e", 21).
+attr[ast_ts]("n7d4c6245e7862b0f_f10f1702c58e", text, "()").
+child[ast_ts]("n7d4c6245e7862b0f_7169805ed666", c, 1, "n7d4c6245e7862b0f_b83944692c71").
+node[ast_ts]("n7d4c6245e7862b0f_b83944692c71", java, return_statement, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_b83944692c71", 22).
+child[ast_ts]("n7d4c6245e7862b0f_b83944692c71", c, 0, "n7d4c6245e7862b0f_eea1053a4d26").
+node[ast_ts]("n7d4c6245e7862b0f_eea1053a4d26", java, method_invocation, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_eea1053a4d26", 22).
+child[ast_ts]("n7d4c6245e7862b0f_eea1053a4d26", object, 0, "n7d4c6245e7862b0f_ef7448bbbd68").
+node[ast_ts]("n7d4c6245e7862b0f_ef7448bbbd68", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_ef7448bbbd68", 22).
+attr[ast_ts]("n7d4c6245e7862b0f_ef7448bbbd68", text, "c").
+child[ast_ts]("n7d4c6245e7862b0f_eea1053a4d26", name, 0, "n7d4c6245e7862b0f_6ae91bcd7a52").
+node[ast_ts]("n7d4c6245e7862b0f_6ae91bcd7a52", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_6ae91bcd7a52", 22).
+attr[ast_ts]("n7d4c6245e7862b0f_6ae91bcd7a52", text, "getInputStream").
+child[ast_ts]("n7d4c6245e7862b0f_eea1053a4d26", arguments, 0, "n7d4c6245e7862b0f_3af10712bc08").
+node[ast_ts]("n7d4c6245e7862b0f_3af10712bc08", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_3af10712bc08", 22).
+attr[ast_ts]("n7d4c6245e7862b0f_3af10712bc08", text, "()").
+child[ast_ts]("n7d4c6245e7862b0f_7055f609c06f", c, 3, "n7d4c6245e7862b0f_0746f4faf393").
+node[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", java, method_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", 25).
+last[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", 28).
+child[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", c, 0, "n7d4c6245e7862b0f_aed5ffe595eb").
+node[ast_ts]("n7d4c6245e7862b0f_aed5ffe595eb", java, modifiers, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_aed5ffe595eb", 25).
+attr[ast_ts]("n7d4c6245e7862b0f_aed5ffe595eb", text, "static").
+attr[ast_ts]("n7d4c6245e7862b0f_aed5ffe595eb", token, "static").
+child[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", type, 0, "n7d4c6245e7862b0f_6fdb101e16c3").
+node[ast_ts]("n7d4c6245e7862b0f_6fdb101e16c3", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_6fdb101e16c3", 25).
+attr[ast_ts]("n7d4c6245e7862b0f_6fdb101e16c3", text, "Object").
+child[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", name, 0, "n7d4c6245e7862b0f_abc09b061ded").
+node[ast_ts]("n7d4c6245e7862b0f_abc09b061ded", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_abc09b061ded", 25).
+attr[ast_ts]("n7d4c6245e7862b0f_abc09b061ded", text, "sock").
+child[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", parameters, 0, "n7d4c6245e7862b0f_65871cf211b6").
+node[ast_ts]("n7d4c6245e7862b0f_65871cf211b6", java, formal_parameters, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_65871cf211b6", 25).
+attr[ast_ts]("n7d4c6245e7862b0f_65871cf211b6", text, "()").
+child[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", c, 1, "n7d4c6245e7862b0f_c5fc1cc37b2b").
+node[ast_ts]("n7d4c6245e7862b0f_c5fc1cc37b2b", java, throws, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_c5fc1cc37b2b", 25).
+child[ast_ts]("n7d4c6245e7862b0f_c5fc1cc37b2b", c, 0, "n7d4c6245e7862b0f_245e1ff94e5d").
+node[ast_ts]("n7d4c6245e7862b0f_245e1ff94e5d", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_245e1ff94e5d", 25).
+attr[ast_ts]("n7d4c6245e7862b0f_245e1ff94e5d", text, "Exception").
+child[ast_ts]("n7d4c6245e7862b0f_0746f4faf393", body, 0, "n7d4c6245e7862b0f_89be7866fdc8").
+node[ast_ts]("n7d4c6245e7862b0f_89be7866fdc8", java, block, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_89be7866fdc8", 25).
+last[ast_ts]("n7d4c6245e7862b0f_89be7866fdc8", 28).
+child[ast_ts]("n7d4c6245e7862b0f_89be7866fdc8", c, 0, "n7d4c6245e7862b0f_153ace8f038d").
+node[ast_ts]("n7d4c6245e7862b0f_153ace8f038d", java, local_variable_declaration, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_153ace8f038d", 26).
+child[ast_ts]("n7d4c6245e7862b0f_153ace8f038d", type, 0, "n7d4c6245e7862b0f_2e07b84cdead").
+node[ast_ts]("n7d4c6245e7862b0f_2e07b84cdead", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_2e07b84cdead", 26).
+attr[ast_ts]("n7d4c6245e7862b0f_2e07b84cdead", text, "Socket").
+child[ast_ts]("n7d4c6245e7862b0f_153ace8f038d", declarator, 0, "n7d4c6245e7862b0f_6eaa91e975de").
+node[ast_ts]("n7d4c6245e7862b0f_6eaa91e975de", java, variable_declarator, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_6eaa91e975de", 26).
+child[ast_ts]("n7d4c6245e7862b0f_6eaa91e975de", name, 0, "n7d4c6245e7862b0f_59f75726d328").
+node[ast_ts]("n7d4c6245e7862b0f_59f75726d328", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_59f75726d328", 26).
+attr[ast_ts]("n7d4c6245e7862b0f_59f75726d328", text, "s").
+attr[ast_ts]("n7d4c6245e7862b0f_6eaa91e975de", token, "=").
+child[ast_ts]("n7d4c6245e7862b0f_6eaa91e975de", value, 0, "n7d4c6245e7862b0f_48a0df0e9c59").
+node[ast_ts]("n7d4c6245e7862b0f_48a0df0e9c59", java, object_creation_expression, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_48a0df0e9c59", 26).
+attr[ast_ts]("n7d4c6245e7862b0f_48a0df0e9c59", token, "new").
+child[ast_ts]("n7d4c6245e7862b0f_48a0df0e9c59", type, 0, "n7d4c6245e7862b0f_a0a5e2b2f778").
+node[ast_ts]("n7d4c6245e7862b0f_a0a5e2b2f778", java, type_identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_a0a5e2b2f778", 26).
+attr[ast_ts]("n7d4c6245e7862b0f_a0a5e2b2f778", text, "Socket").
+child[ast_ts]("n7d4c6245e7862b0f_48a0df0e9c59", arguments, 0, "n7d4c6245e7862b0f_b314b80bdbc3").
+node[ast_ts]("n7d4c6245e7862b0f_b314b80bdbc3", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_b314b80bdbc3", 26).
+child[ast_ts]("n7d4c6245e7862b0f_b314b80bdbc3", c, 0, "n7d4c6245e7862b0f_4237197dc804").
+node[ast_ts]("n7d4c6245e7862b0f_4237197dc804", java, string_literal, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_4237197dc804", 26).
+child[ast_ts]("n7d4c6245e7862b0f_4237197dc804", c, 0, "n7d4c6245e7862b0f_0b8456f8c5c4").
+node[ast_ts]("n7d4c6245e7862b0f_0b8456f8c5c4", java, string_fragment, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_0b8456f8c5c4", 26).
+attr[ast_ts]("n7d4c6245e7862b0f_0b8456f8c5c4", text, "h").
+child[ast_ts]("n7d4c6245e7862b0f_b314b80bdbc3", c, 1, "n7d4c6245e7862b0f_109c04a3841d").
+node[ast_ts]("n7d4c6245e7862b0f_109c04a3841d", java, decimal_integer_literal, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_109c04a3841d", 26).
+attr[ast_ts]("n7d4c6245e7862b0f_109c04a3841d", text, "1").
+child[ast_ts]("n7d4c6245e7862b0f_89be7866fdc8", c, 1, "n7d4c6245e7862b0f_e3bac5d9bea6").
+node[ast_ts]("n7d4c6245e7862b0f_e3bac5d9bea6", java, return_statement, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_e3bac5d9bea6", 27).
+child[ast_ts]("n7d4c6245e7862b0f_e3bac5d9bea6", c, 0, "n7d4c6245e7862b0f_2848490a425e").
+node[ast_ts]("n7d4c6245e7862b0f_2848490a425e", java, method_invocation, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_2848490a425e", 27).
+child[ast_ts]("n7d4c6245e7862b0f_2848490a425e", object, 0, "n7d4c6245e7862b0f_4517715eac5a").
+node[ast_ts]("n7d4c6245e7862b0f_4517715eac5a", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_4517715eac5a", 27).
+attr[ast_ts]("n7d4c6245e7862b0f_4517715eac5a", text, "s").
+child[ast_ts]("n7d4c6245e7862b0f_2848490a425e", name, 0, "n7d4c6245e7862b0f_b00a0cb72b03").
+node[ast_ts]("n7d4c6245e7862b0f_b00a0cb72b03", java, identifier, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_b00a0cb72b03", 27).
+attr[ast_ts]("n7d4c6245e7862b0f_b00a0cb72b03", text, "getInputStream").
+child[ast_ts]("n7d4c6245e7862b0f_2848490a425e", arguments, 0, "n7d4c6245e7862b0f_1c0e0cb8166b").
+node[ast_ts]("n7d4c6245e7862b0f_1c0e0cb8166b", java, argument_list, "demo/Obj.java").
+line[ast_ts]("n7d4c6245e7862b0f_1c0e0cb8166b", 27).
+attr[ast_ts]("n7d4c6245e7862b0f_1c0e0cb8166b", text, "()").
+file[ast_ts]("n756426fd40f94854_root", "demo/Star.java", java).
+node[ast_ts]("n756426fd40f94854_root", java, program, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_root", 1).
+last[ast_ts]("n756426fd40f94854_root", 37).
+child[ast_ts]("n756426fd40f94854_root", c, 0, "n756426fd40f94854_3bf588d7f265").
+node[ast_ts]("n756426fd40f94854_3bf588d7f265", java, package_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3bf588d7f265", 1).
+child[ast_ts]("n756426fd40f94854_3bf588d7f265", c, 0, "n756426fd40f94854_7a55d8da02b2").
+node[ast_ts]("n756426fd40f94854_7a55d8da02b2", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7a55d8da02b2", 1).
+attr[ast_ts]("n756426fd40f94854_7a55d8da02b2", text, "demo").
+child[ast_ts]("n756426fd40f94854_root", c, 1, "n756426fd40f94854_c1315d2231f3").
+node[ast_ts]("n756426fd40f94854_c1315d2231f3", java, import_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_c1315d2231f3", 3).
+attr[ast_ts]("n756426fd40f94854_c1315d2231f3", token, "import").
+attr[ast_ts]("n756426fd40f94854_c1315d2231f3", token, "static").
+child[ast_ts]("n756426fd40f94854_c1315d2231f3", c, 0, "n756426fd40f94854_84724751a484").
+node[ast_ts]("n756426fd40f94854_84724751a484", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_84724751a484", 3).
+child[ast_ts]("n756426fd40f94854_84724751a484", scope, 0, "n756426fd40f94854_08f9874bdd90").
+node[ast_ts]("n756426fd40f94854_08f9874bdd90", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_08f9874bdd90", 3).
+child[ast_ts]("n756426fd40f94854_08f9874bdd90", scope, 0, "n756426fd40f94854_1414ecc2cb37").
+node[ast_ts]("n756426fd40f94854_1414ecc2cb37", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1414ecc2cb37", 3).
+child[ast_ts]("n756426fd40f94854_1414ecc2cb37", scope, 0, "n756426fd40f94854_c541e1294f30").
+node[ast_ts]("n756426fd40f94854_c541e1294f30", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_c541e1294f30", 3).
+child[ast_ts]("n756426fd40f94854_c541e1294f30", scope, 0, "n756426fd40f94854_c35ecd7c6cd6").
+node[ast_ts]("n756426fd40f94854_c35ecd7c6cd6", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_c35ecd7c6cd6", 3).
+attr[ast_ts]("n756426fd40f94854_c35ecd7c6cd6", text, "java").
+child[ast_ts]("n756426fd40f94854_c541e1294f30", name, 0, "n756426fd40f94854_5bffd4e2557e").
+node[ast_ts]("n756426fd40f94854_5bffd4e2557e", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_5bffd4e2557e", 3).
+attr[ast_ts]("n756426fd40f94854_5bffd4e2557e", text, "nio").
+child[ast_ts]("n756426fd40f94854_1414ecc2cb37", name, 0, "n756426fd40f94854_429831ded6be").
+node[ast_ts]("n756426fd40f94854_429831ded6be", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_429831ded6be", 3).
+attr[ast_ts]("n756426fd40f94854_429831ded6be", text, "file").
+child[ast_ts]("n756426fd40f94854_08f9874bdd90", name, 0, "n756426fd40f94854_011e414ea863").
+node[ast_ts]("n756426fd40f94854_011e414ea863", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_011e414ea863", 3).
+attr[ast_ts]("n756426fd40f94854_011e414ea863", text, "Files").
+child[ast_ts]("n756426fd40f94854_84724751a484", name, 0, "n756426fd40f94854_91a69f8f04ff").
+node[ast_ts]("n756426fd40f94854_91a69f8f04ff", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_91a69f8f04ff", 3).
+attr[ast_ts]("n756426fd40f94854_91a69f8f04ff", text, "delete").
+child[ast_ts]("n756426fd40f94854_root", c, 2, "n756426fd40f94854_15f2286f6377").
+node[ast_ts]("n756426fd40f94854_15f2286f6377", java, import_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_15f2286f6377", 5).
+attr[ast_ts]("n756426fd40f94854_15f2286f6377", token, "import").
+child[ast_ts]("n756426fd40f94854_15f2286f6377", c, 0, "n756426fd40f94854_d7a88851b3ae").
+node[ast_ts]("n756426fd40f94854_d7a88851b3ae", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d7a88851b3ae", 5).
+child[ast_ts]("n756426fd40f94854_d7a88851b3ae", scope, 0, "n756426fd40f94854_d25dd730b115").
+node[ast_ts]("n756426fd40f94854_d25dd730b115", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d25dd730b115", 5).
+child[ast_ts]("n756426fd40f94854_d25dd730b115", scope, 0, "n756426fd40f94854_9ae0a7b9b93b").
+node[ast_ts]("n756426fd40f94854_9ae0a7b9b93b", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_9ae0a7b9b93b", 5).
+attr[ast_ts]("n756426fd40f94854_9ae0a7b9b93b", text, "java").
+child[ast_ts]("n756426fd40f94854_d25dd730b115", name, 0, "n756426fd40f94854_02f9190714e1").
+node[ast_ts]("n756426fd40f94854_02f9190714e1", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_02f9190714e1", 5).
+attr[ast_ts]("n756426fd40f94854_02f9190714e1", text, "io").
+child[ast_ts]("n756426fd40f94854_d7a88851b3ae", name, 0, "n756426fd40f94854_fef27cc63362").
+node[ast_ts]("n756426fd40f94854_fef27cc63362", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_fef27cc63362", 5).
+attr[ast_ts]("n756426fd40f94854_fef27cc63362", text, "BufferedReader").
+child[ast_ts]("n756426fd40f94854_root", c, 3, "n756426fd40f94854_99c36ebc00a2").
+node[ast_ts]("n756426fd40f94854_99c36ebc00a2", java, import_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_99c36ebc00a2", 6).
+attr[ast_ts]("n756426fd40f94854_99c36ebc00a2", token, "import").
+child[ast_ts]("n756426fd40f94854_99c36ebc00a2", c, 0, "n756426fd40f94854_7d8ca645b761").
+node[ast_ts]("n756426fd40f94854_7d8ca645b761", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7d8ca645b761", 6).
+child[ast_ts]("n756426fd40f94854_7d8ca645b761", scope, 0, "n756426fd40f94854_3985368eb561").
+node[ast_ts]("n756426fd40f94854_3985368eb561", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3985368eb561", 6).
+attr[ast_ts]("n756426fd40f94854_3985368eb561", text, "java").
+child[ast_ts]("n756426fd40f94854_7d8ca645b761", name, 0, "n756426fd40f94854_35c479306d79").
+node[ast_ts]("n756426fd40f94854_35c479306d79", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_35c479306d79", 6).
+attr[ast_ts]("n756426fd40f94854_35c479306d79", text, "net").
+child[ast_ts]("n756426fd40f94854_99c36ebc00a2", c, 1, "n756426fd40f94854_0412f655823b").
+node[ast_ts]("n756426fd40f94854_0412f655823b", java, asterisk, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_0412f655823b", 6).
+attr[ast_ts]("n756426fd40f94854_0412f655823b", text, "*").
+attr[ast_ts]("n756426fd40f94854_0412f655823b", token, "*").
+child[ast_ts]("n756426fd40f94854_root", c, 4, "n756426fd40f94854_fa9275abe1cd").
+node[ast_ts]("n756426fd40f94854_fa9275abe1cd", java, import_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_fa9275abe1cd", 7).
+attr[ast_ts]("n756426fd40f94854_fa9275abe1cd", token, "import").
+child[ast_ts]("n756426fd40f94854_fa9275abe1cd", c, 0, "n756426fd40f94854_7f39790bc5d9").
+node[ast_ts]("n756426fd40f94854_7f39790bc5d9", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7f39790bc5d9", 7).
+child[ast_ts]("n756426fd40f94854_7f39790bc5d9", scope, 0, "n756426fd40f94854_c2048e7b13a2").
+node[ast_ts]("n756426fd40f94854_c2048e7b13a2", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_c2048e7b13a2", 7).
+child[ast_ts]("n756426fd40f94854_c2048e7b13a2", scope, 0, "n756426fd40f94854_fc570a3f511d").
+node[ast_ts]("n756426fd40f94854_fc570a3f511d", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_fc570a3f511d", 7).
+attr[ast_ts]("n756426fd40f94854_fc570a3f511d", text, "java").
+child[ast_ts]("n756426fd40f94854_c2048e7b13a2", name, 0, "n756426fd40f94854_91e46e32c3ed").
+node[ast_ts]("n756426fd40f94854_91e46e32c3ed", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_91e46e32c3ed", 7).
+attr[ast_ts]("n756426fd40f94854_91e46e32c3ed", text, "nio").
+child[ast_ts]("n756426fd40f94854_7f39790bc5d9", name, 0, "n756426fd40f94854_a006431a8690").
+node[ast_ts]("n756426fd40f94854_a006431a8690", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_a006431a8690", 7).
+attr[ast_ts]("n756426fd40f94854_a006431a8690", text, "file").
+child[ast_ts]("n756426fd40f94854_fa9275abe1cd", c, 1, "n756426fd40f94854_b44949cfc172").
+node[ast_ts]("n756426fd40f94854_b44949cfc172", java, asterisk, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_b44949cfc172", 7).
+attr[ast_ts]("n756426fd40f94854_b44949cfc172", text, "*").
+attr[ast_ts]("n756426fd40f94854_b44949cfc172", token, "*").
+child[ast_ts]("n756426fd40f94854_root", c, 5, "n756426fd40f94854_ff8c81cf1b97").
+node[ast_ts]("n756426fd40f94854_ff8c81cf1b97", java, import_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_ff8c81cf1b97", 8).
+attr[ast_ts]("n756426fd40f94854_ff8c81cf1b97", token, "import").
+child[ast_ts]("n756426fd40f94854_ff8c81cf1b97", c, 0, "n756426fd40f94854_4b1744ea2020").
+node[ast_ts]("n756426fd40f94854_4b1744ea2020", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4b1744ea2020", 8).
+child[ast_ts]("n756426fd40f94854_4b1744ea2020", scope, 0, "n756426fd40f94854_1618907cd8b5").
+node[ast_ts]("n756426fd40f94854_1618907cd8b5", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1618907cd8b5", 8).
+child[ast_ts]("n756426fd40f94854_1618907cd8b5", scope, 0, "n756426fd40f94854_3fa22123ef65").
+node[ast_ts]("n756426fd40f94854_3fa22123ef65", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3fa22123ef65", 8).
+attr[ast_ts]("n756426fd40f94854_3fa22123ef65", text, "java").
+child[ast_ts]("n756426fd40f94854_1618907cd8b5", name, 0, "n756426fd40f94854_0f024033d18c").
+node[ast_ts]("n756426fd40f94854_0f024033d18c", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_0f024033d18c", 8).
+attr[ast_ts]("n756426fd40f94854_0f024033d18c", text, "time").
+child[ast_ts]("n756426fd40f94854_4b1744ea2020", name, 0, "n756426fd40f94854_b3b919e0b7c6").
+node[ast_ts]("n756426fd40f94854_b3b919e0b7c6", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_b3b919e0b7c6", 8).
+attr[ast_ts]("n756426fd40f94854_b3b919e0b7c6", text, "Instant").
+child[ast_ts]("n756426fd40f94854_root", c, 6, "n756426fd40f94854_3858f787c5e6").
+node[ast_ts]("n756426fd40f94854_3858f787c5e6", java, import_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3858f787c5e6", 9).
+attr[ast_ts]("n756426fd40f94854_3858f787c5e6", token, "import").
+child[ast_ts]("n756426fd40f94854_3858f787c5e6", c, 0, "n756426fd40f94854_ccd306cb8649").
+node[ast_ts]("n756426fd40f94854_ccd306cb8649", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_ccd306cb8649", 9).
+child[ast_ts]("n756426fd40f94854_ccd306cb8649", scope, 0, "n756426fd40f94854_53e9922a99bb").
+node[ast_ts]("n756426fd40f94854_53e9922a99bb", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_53e9922a99bb", 9).
+child[ast_ts]("n756426fd40f94854_53e9922a99bb", scope, 0, "n756426fd40f94854_69935a05149f").
+node[ast_ts]("n756426fd40f94854_69935a05149f", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_69935a05149f", 9).
+attr[ast_ts]("n756426fd40f94854_69935a05149f", text, "java").
+child[ast_ts]("n756426fd40f94854_53e9922a99bb", name, 0, "n756426fd40f94854_758f20a39a44").
+node[ast_ts]("n756426fd40f94854_758f20a39a44", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_758f20a39a44", 9).
+attr[ast_ts]("n756426fd40f94854_758f20a39a44", text, "util").
+child[ast_ts]("n756426fd40f94854_ccd306cb8649", name, 0, "n756426fd40f94854_8337ff91c66d").
+node[ast_ts]("n756426fd40f94854_8337ff91c66d", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_8337ff91c66d", 9).
+attr[ast_ts]("n756426fd40f94854_8337ff91c66d", text, "Random").
+child[ast_ts]("n756426fd40f94854_root", c, 7, "n756426fd40f94854_9ade46c21cbe").
+node[ast_ts]("n756426fd40f94854_9ade46c21cbe", java, import_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_9ade46c21cbe", 10).
+attr[ast_ts]("n756426fd40f94854_9ade46c21cbe", token, "import").
+child[ast_ts]("n756426fd40f94854_9ade46c21cbe", c, 0, "n756426fd40f94854_d0a79d2767b9").
+node[ast_ts]("n756426fd40f94854_d0a79d2767b9", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d0a79d2767b9", 10).
+child[ast_ts]("n756426fd40f94854_d0a79d2767b9", scope, 0, "n756426fd40f94854_d626a00aa1e6").
+node[ast_ts]("n756426fd40f94854_d626a00aa1e6", java, scoped_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d626a00aa1e6", 10).
+child[ast_ts]("n756426fd40f94854_d626a00aa1e6", scope, 0, "n756426fd40f94854_16e2a60fbdaa").
+node[ast_ts]("n756426fd40f94854_16e2a60fbdaa", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_16e2a60fbdaa", 10).
+attr[ast_ts]("n756426fd40f94854_16e2a60fbdaa", text, "java").
+child[ast_ts]("n756426fd40f94854_d626a00aa1e6", name, 0, "n756426fd40f94854_04c21d0f92bb").
+node[ast_ts]("n756426fd40f94854_04c21d0f92bb", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_04c21d0f92bb", 10).
+attr[ast_ts]("n756426fd40f94854_04c21d0f92bb", text, "util").
+child[ast_ts]("n756426fd40f94854_d0a79d2767b9", name, 0, "n756426fd40f94854_7a3e486002d4").
+node[ast_ts]("n756426fd40f94854_7a3e486002d4", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7a3e486002d4", 10).
+attr[ast_ts]("n756426fd40f94854_7a3e486002d4", text, "UUID").
+child[ast_ts]("n756426fd40f94854_root", c, 8, "n756426fd40f94854_cfdd546b5b32").
+node[ast_ts]("n756426fd40f94854_cfdd546b5b32", java, class_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_cfdd546b5b32", 12).
+last[ast_ts]("n756426fd40f94854_cfdd546b5b32", 37).
+child[ast_ts]("n756426fd40f94854_cfdd546b5b32", c, 0, "n756426fd40f94854_65fb154e8858").
+node[ast_ts]("n756426fd40f94854_65fb154e8858", java, modifiers, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_65fb154e8858", 12).
+attr[ast_ts]("n756426fd40f94854_65fb154e8858", text, "public").
+attr[ast_ts]("n756426fd40f94854_65fb154e8858", token, "public").
+child[ast_ts]("n756426fd40f94854_cfdd546b5b32", name, 0, "n756426fd40f94854_7b3c6a307d89").
+node[ast_ts]("n756426fd40f94854_7b3c6a307d89", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7b3c6a307d89", 12).
+attr[ast_ts]("n756426fd40f94854_7b3c6a307d89", text, "Star").
+child[ast_ts]("n756426fd40f94854_cfdd546b5b32", body, 0, "n756426fd40f94854_4dc2197584ce").
+node[ast_ts]("n756426fd40f94854_4dc2197584ce", java, class_body, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4dc2197584ce", 12).
+last[ast_ts]("n756426fd40f94854_4dc2197584ce", 37).
+child[ast_ts]("n756426fd40f94854_4dc2197584ce", c, 0, "n756426fd40f94854_4573a63f93b4").
+node[ast_ts]("n756426fd40f94854_4573a63f93b4", java, method_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4573a63f93b4", 13).
+last[ast_ts]("n756426fd40f94854_4573a63f93b4", 16).
+child[ast_ts]("n756426fd40f94854_4573a63f93b4", c, 0, "n756426fd40f94854_3b71d958d9c2").
+node[ast_ts]("n756426fd40f94854_3b71d958d9c2", java, modifiers, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3b71d958d9c2", 13).
+attr[ast_ts]("n756426fd40f94854_3b71d958d9c2", text, "static").
+attr[ast_ts]("n756426fd40f94854_3b71d958d9c2", token, "static").
+child[ast_ts]("n756426fd40f94854_4573a63f93b4", type, 0, "n756426fd40f94854_754c931cb21a").
+node[ast_ts]("n756426fd40f94854_754c931cb21a", java, void_type, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_754c931cb21a", 13).
+attr[ast_ts]("n756426fd40f94854_754c931cb21a", text, "void").
+child[ast_ts]("n756426fd40f94854_4573a63f93b4", name, 0, "n756426fd40f94854_9f6d0f1ce475").
+node[ast_ts]("n756426fd40f94854_9f6d0f1ce475", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_9f6d0f1ce475", 13).
+attr[ast_ts]("n756426fd40f94854_9f6d0f1ce475", text, "tidy").
+child[ast_ts]("n756426fd40f94854_4573a63f93b4", parameters, 0, "n756426fd40f94854_cdd4df2667ec").
+node[ast_ts]("n756426fd40f94854_cdd4df2667ec", java, formal_parameters, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_cdd4df2667ec", 13).
+child[ast_ts]("n756426fd40f94854_cdd4df2667ec", c, 0, "n756426fd40f94854_5cb47a49e4e8").
+node[ast_ts]("n756426fd40f94854_5cb47a49e4e8", java, formal_parameter, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_5cb47a49e4e8", 13).
+child[ast_ts]("n756426fd40f94854_5cb47a49e4e8", type, 0, "n756426fd40f94854_f7200282595a").
+node[ast_ts]("n756426fd40f94854_f7200282595a", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_f7200282595a", 13).
+attr[ast_ts]("n756426fd40f94854_f7200282595a", text, "Path").
+child[ast_ts]("n756426fd40f94854_5cb47a49e4e8", name, 0, "n756426fd40f94854_30f76fa53edd").
+node[ast_ts]("n756426fd40f94854_30f76fa53edd", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_30f76fa53edd", 13).
+attr[ast_ts]("n756426fd40f94854_30f76fa53edd", text, "p").
+child[ast_ts]("n756426fd40f94854_4573a63f93b4", c, 1, "n756426fd40f94854_a784559fbf70").
+node[ast_ts]("n756426fd40f94854_a784559fbf70", java, throws, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_a784559fbf70", 13).
+child[ast_ts]("n756426fd40f94854_a784559fbf70", c, 0, "n756426fd40f94854_1d67f8de9ecc").
+node[ast_ts]("n756426fd40f94854_1d67f8de9ecc", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1d67f8de9ecc", 13).
+attr[ast_ts]("n756426fd40f94854_1d67f8de9ecc", text, "Exception").
+child[ast_ts]("n756426fd40f94854_4573a63f93b4", body, 0, "n756426fd40f94854_c45e35e62921").
+node[ast_ts]("n756426fd40f94854_c45e35e62921", java, block, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_c45e35e62921", 13).
+last[ast_ts]("n756426fd40f94854_c45e35e62921", 16).
+child[ast_ts]("n756426fd40f94854_c45e35e62921", c, 0, "n756426fd40f94854_b16e2d821f21").
+node[ast_ts]("n756426fd40f94854_b16e2d821f21", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_b16e2d821f21", 14).
+child[ast_ts]("n756426fd40f94854_b16e2d821f21", c, 0, "n756426fd40f94854_8fd3ce02013a").
+node[ast_ts]("n756426fd40f94854_8fd3ce02013a", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_8fd3ce02013a", 14).
+child[ast_ts]("n756426fd40f94854_8fd3ce02013a", name, 0, "n756426fd40f94854_1d05cf995bce").
+node[ast_ts]("n756426fd40f94854_1d05cf995bce", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1d05cf995bce", 14).
+attr[ast_ts]("n756426fd40f94854_1d05cf995bce", text, "delete").
+child[ast_ts]("n756426fd40f94854_8fd3ce02013a", arguments, 0, "n756426fd40f94854_4a3da59bd93d").
+node[ast_ts]("n756426fd40f94854_4a3da59bd93d", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4a3da59bd93d", 14).
+child[ast_ts]("n756426fd40f94854_4a3da59bd93d", c, 0, "n756426fd40f94854_d16699480083").
+node[ast_ts]("n756426fd40f94854_d16699480083", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d16699480083", 14).
+attr[ast_ts]("n756426fd40f94854_d16699480083", text, "p").
+child[ast_ts]("n756426fd40f94854_c45e35e62921", c, 1, "n756426fd40f94854_fac7a51c2904").
+node[ast_ts]("n756426fd40f94854_fac7a51c2904", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_fac7a51c2904", 15).
+child[ast_ts]("n756426fd40f94854_fac7a51c2904", c, 0, "n756426fd40f94854_833a3ab166ec").
+node[ast_ts]("n756426fd40f94854_833a3ab166ec", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_833a3ab166ec", 15).
+child[ast_ts]("n756426fd40f94854_833a3ab166ec", object, 0, "n756426fd40f94854_695b42e9e7b4").
+node[ast_ts]("n756426fd40f94854_695b42e9e7b4", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_695b42e9e7b4", 15).
+attr[ast_ts]("n756426fd40f94854_695b42e9e7b4", text, "Files").
+child[ast_ts]("n756426fd40f94854_833a3ab166ec", name, 0, "n756426fd40f94854_2fcd8016789b").
+node[ast_ts]("n756426fd40f94854_2fcd8016789b", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_2fcd8016789b", 15).
+attr[ast_ts]("n756426fd40f94854_2fcd8016789b", text, "createDirectories").
+child[ast_ts]("n756426fd40f94854_833a3ab166ec", arguments, 0, "n756426fd40f94854_1f3468db77d3").
+node[ast_ts]("n756426fd40f94854_1f3468db77d3", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1f3468db77d3", 15).
+child[ast_ts]("n756426fd40f94854_1f3468db77d3", c, 0, "n756426fd40f94854_122cef1ad2d1").
+node[ast_ts]("n756426fd40f94854_122cef1ad2d1", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_122cef1ad2d1", 15).
+attr[ast_ts]("n756426fd40f94854_122cef1ad2d1", text, "p").
+child[ast_ts]("n756426fd40f94854_4dc2197584ce", c, 1, "n756426fd40f94854_3cf850e11270").
+node[ast_ts]("n756426fd40f94854_3cf850e11270", java, method_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3cf850e11270", 18).
+last[ast_ts]("n756426fd40f94854_3cf850e11270", 20).
+child[ast_ts]("n756426fd40f94854_3cf850e11270", c, 0, "n756426fd40f94854_82e9fa9bca3c").
+node[ast_ts]("n756426fd40f94854_82e9fa9bca3c", java, modifiers, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_82e9fa9bca3c", 18).
+attr[ast_ts]("n756426fd40f94854_82e9fa9bca3c", text, "static").
+attr[ast_ts]("n756426fd40f94854_82e9fa9bca3c", token, "static").
+child[ast_ts]("n756426fd40f94854_3cf850e11270", type, 0, "n756426fd40f94854_51833d461158").
+node[ast_ts]("n756426fd40f94854_51833d461158", java, void_type, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_51833d461158", 18).
+attr[ast_ts]("n756426fd40f94854_51833d461158", text, "void").
+child[ast_ts]("n756426fd40f94854_3cf850e11270", name, 0, "n756426fd40f94854_c0e0a42d4216").
+node[ast_ts]("n756426fd40f94854_c0e0a42d4216", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_c0e0a42d4216", 18).
+attr[ast_ts]("n756426fd40f94854_c0e0a42d4216", text, "qualified").
+child[ast_ts]("n756426fd40f94854_3cf850e11270", parameters, 0, "n756426fd40f94854_62bc0e521726").
+node[ast_ts]("n756426fd40f94854_62bc0e521726", java, formal_parameters, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_62bc0e521726", 18).
+child[ast_ts]("n756426fd40f94854_62bc0e521726", c, 0, "n756426fd40f94854_e1fb2c5e51dd").
+node[ast_ts]("n756426fd40f94854_e1fb2c5e51dd", java, formal_parameter, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_e1fb2c5e51dd", 18).
+child[ast_ts]("n756426fd40f94854_e1fb2c5e51dd", type, 0, "n756426fd40f94854_03f62a04c0a2").
+node[ast_ts]("n756426fd40f94854_03f62a04c0a2", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_03f62a04c0a2", 18).
+attr[ast_ts]("n756426fd40f94854_03f62a04c0a2", text, "Path").
+child[ast_ts]("n756426fd40f94854_e1fb2c5e51dd", name, 0, "n756426fd40f94854_d7ca8398d0b5").
+node[ast_ts]("n756426fd40f94854_d7ca8398d0b5", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d7ca8398d0b5", 18).
+attr[ast_ts]("n756426fd40f94854_d7ca8398d0b5", text, "p").
+child[ast_ts]("n756426fd40f94854_3cf850e11270", c, 1, "n756426fd40f94854_7ebf02116d02").
+node[ast_ts]("n756426fd40f94854_7ebf02116d02", java, throws, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7ebf02116d02", 18).
+child[ast_ts]("n756426fd40f94854_7ebf02116d02", c, 0, "n756426fd40f94854_2aed34ce2e92").
+node[ast_ts]("n756426fd40f94854_2aed34ce2e92", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_2aed34ce2e92", 18).
+attr[ast_ts]("n756426fd40f94854_2aed34ce2e92", text, "Exception").
+child[ast_ts]("n756426fd40f94854_3cf850e11270", body, 0, "n756426fd40f94854_b24149ccdcfb").
+node[ast_ts]("n756426fd40f94854_b24149ccdcfb", java, block, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_b24149ccdcfb", 18).
+last[ast_ts]("n756426fd40f94854_b24149ccdcfb", 20).
+child[ast_ts]("n756426fd40f94854_b24149ccdcfb", c, 0, "n756426fd40f94854_45c029c48488").
+node[ast_ts]("n756426fd40f94854_45c029c48488", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_45c029c48488", 19).
+child[ast_ts]("n756426fd40f94854_45c029c48488", c, 0, "n756426fd40f94854_a47685f2b664").
+node[ast_ts]("n756426fd40f94854_a47685f2b664", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_a47685f2b664", 19).
+child[ast_ts]("n756426fd40f94854_a47685f2b664", object, 0, "n756426fd40f94854_2ae0a80f0034").
+node[ast_ts]("n756426fd40f94854_2ae0a80f0034", java, field_access, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_2ae0a80f0034", 19).
+child[ast_ts]("n756426fd40f94854_2ae0a80f0034", object, 0, "n756426fd40f94854_7a9d4dc0f36c").
+node[ast_ts]("n756426fd40f94854_7a9d4dc0f36c", java, field_access, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7a9d4dc0f36c", 19).
+child[ast_ts]("n756426fd40f94854_7a9d4dc0f36c", object, 0, "n756426fd40f94854_bcf8416655a9").
+node[ast_ts]("n756426fd40f94854_bcf8416655a9", java, field_access, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_bcf8416655a9", 19).
+child[ast_ts]("n756426fd40f94854_bcf8416655a9", object, 0, "n756426fd40f94854_0bf754cf38c4").
+node[ast_ts]("n756426fd40f94854_0bf754cf38c4", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_0bf754cf38c4", 19).
+attr[ast_ts]("n756426fd40f94854_0bf754cf38c4", text, "java").
+child[ast_ts]("n756426fd40f94854_bcf8416655a9", field, 0, "n756426fd40f94854_9f3d3c5204aa").
+node[ast_ts]("n756426fd40f94854_9f3d3c5204aa", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_9f3d3c5204aa", 19).
+attr[ast_ts]("n756426fd40f94854_9f3d3c5204aa", text, "nio").
+child[ast_ts]("n756426fd40f94854_7a9d4dc0f36c", field, 0, "n756426fd40f94854_b98f769ed239").
+node[ast_ts]("n756426fd40f94854_b98f769ed239", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_b98f769ed239", 19).
+attr[ast_ts]("n756426fd40f94854_b98f769ed239", text, "file").
+child[ast_ts]("n756426fd40f94854_2ae0a80f0034", field, 0, "n756426fd40f94854_2a4e09ef1ec3").
+node[ast_ts]("n756426fd40f94854_2a4e09ef1ec3", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_2a4e09ef1ec3", 19).
+attr[ast_ts]("n756426fd40f94854_2a4e09ef1ec3", text, "Files").
+child[ast_ts]("n756426fd40f94854_a47685f2b664", name, 0, "n756426fd40f94854_52bdee3946c7").
+node[ast_ts]("n756426fd40f94854_52bdee3946c7", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_52bdee3946c7", 19).
+attr[ast_ts]("n756426fd40f94854_52bdee3946c7", text, "readString").
+child[ast_ts]("n756426fd40f94854_a47685f2b664", arguments, 0, "n756426fd40f94854_bea4e92caeb0").
+node[ast_ts]("n756426fd40f94854_bea4e92caeb0", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_bea4e92caeb0", 19).
+child[ast_ts]("n756426fd40f94854_bea4e92caeb0", c, 0, "n756426fd40f94854_c39b08956f33").
+node[ast_ts]("n756426fd40f94854_c39b08956f33", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_c39b08956f33", 19).
+attr[ast_ts]("n756426fd40f94854_c39b08956f33", text, "p").
+child[ast_ts]("n756426fd40f94854_4dc2197584ce", c, 2, "n756426fd40f94854_a7a4a042ed61").
+node[ast_ts]("n756426fd40f94854_a7a4a042ed61", java, method_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_a7a4a042ed61", 22).
+last[ast_ts]("n756426fd40f94854_a7a4a042ed61", 24).
+child[ast_ts]("n756426fd40f94854_a7a4a042ed61", c, 0, "n756426fd40f94854_effe112f840d").
+node[ast_ts]("n756426fd40f94854_effe112f840d", java, modifiers, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_effe112f840d", 22).
+attr[ast_ts]("n756426fd40f94854_effe112f840d", text, "static").
+attr[ast_ts]("n756426fd40f94854_effe112f840d", token, "static").
+child[ast_ts]("n756426fd40f94854_a7a4a042ed61", type, 0, "n756426fd40f94854_fd9f877da899").
+node[ast_ts]("n756426fd40f94854_fd9f877da899", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_fd9f877da899", 22).
+attr[ast_ts]("n756426fd40f94854_fd9f877da899", text, "String").
+child[ast_ts]("n756426fd40f94854_a7a4a042ed61", name, 0, "n756426fd40f94854_78c3067b5b23").
+node[ast_ts]("n756426fd40f94854_78c3067b5b23", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_78c3067b5b23", 22).
+attr[ast_ts]("n756426fd40f94854_78c3067b5b23", text, "reader").
+child[ast_ts]("n756426fd40f94854_a7a4a042ed61", parameters, 0, "n756426fd40f94854_cc706318ba55").
+node[ast_ts]("n756426fd40f94854_cc706318ba55", java, formal_parameters, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_cc706318ba55", 22).
+child[ast_ts]("n756426fd40f94854_cc706318ba55", c, 0, "n756426fd40f94854_1b1850de3c88").
+node[ast_ts]("n756426fd40f94854_1b1850de3c88", java, formal_parameter, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1b1850de3c88", 22).
+child[ast_ts]("n756426fd40f94854_1b1850de3c88", type, 0, "n756426fd40f94854_4d55473ff04f").
+node[ast_ts]("n756426fd40f94854_4d55473ff04f", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4d55473ff04f", 22).
+attr[ast_ts]("n756426fd40f94854_4d55473ff04f", text, "BufferedReader").
+child[ast_ts]("n756426fd40f94854_1b1850de3c88", name, 0, "n756426fd40f94854_8d12d343bca2").
+node[ast_ts]("n756426fd40f94854_8d12d343bca2", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_8d12d343bca2", 22).
+attr[ast_ts]("n756426fd40f94854_8d12d343bca2", text, "r").
+child[ast_ts]("n756426fd40f94854_a7a4a042ed61", c, 1, "n756426fd40f94854_7b24716b8f1d").
+node[ast_ts]("n756426fd40f94854_7b24716b8f1d", java, throws, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7b24716b8f1d", 22).
+child[ast_ts]("n756426fd40f94854_7b24716b8f1d", c, 0, "n756426fd40f94854_d663660b6ab6").
+node[ast_ts]("n756426fd40f94854_d663660b6ab6", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d663660b6ab6", 22).
+attr[ast_ts]("n756426fd40f94854_d663660b6ab6", text, "Exception").
+child[ast_ts]("n756426fd40f94854_a7a4a042ed61", body, 0, "n756426fd40f94854_2443d2008cca").
+node[ast_ts]("n756426fd40f94854_2443d2008cca", java, block, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_2443d2008cca", 22).
+last[ast_ts]("n756426fd40f94854_2443d2008cca", 24).
+child[ast_ts]("n756426fd40f94854_2443d2008cca", c, 0, "n756426fd40f94854_bd9afdaa1f76").
+node[ast_ts]("n756426fd40f94854_bd9afdaa1f76", java, return_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_bd9afdaa1f76", 23).
+child[ast_ts]("n756426fd40f94854_bd9afdaa1f76", c, 0, "n756426fd40f94854_81d0f2059125").
+node[ast_ts]("n756426fd40f94854_81d0f2059125", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_81d0f2059125", 23).
+child[ast_ts]("n756426fd40f94854_81d0f2059125", object, 0, "n756426fd40f94854_8c6644246761").
+node[ast_ts]("n756426fd40f94854_8c6644246761", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_8c6644246761", 23).
+attr[ast_ts]("n756426fd40f94854_8c6644246761", text, "r").
+child[ast_ts]("n756426fd40f94854_81d0f2059125", name, 0, "n756426fd40f94854_856e05893d84").
+node[ast_ts]("n756426fd40f94854_856e05893d84", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_856e05893d84", 23).
+attr[ast_ts]("n756426fd40f94854_856e05893d84", text, "readLine").
+child[ast_ts]("n756426fd40f94854_81d0f2059125", arguments, 0, "n756426fd40f94854_1f740698ffd5").
+node[ast_ts]("n756426fd40f94854_1f740698ffd5", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1f740698ffd5", 23).
+attr[ast_ts]("n756426fd40f94854_1f740698ffd5", text, "()").
+child[ast_ts]("n756426fd40f94854_4dc2197584ce", c, 3, "n756426fd40f94854_6d7747d23d85").
+node[ast_ts]("n756426fd40f94854_6d7747d23d85", java, method_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_6d7747d23d85", 26).
+last[ast_ts]("n756426fd40f94854_6d7747d23d85", 29).
+child[ast_ts]("n756426fd40f94854_6d7747d23d85", c, 0, "n756426fd40f94854_d188c92d7bcc").
+node[ast_ts]("n756426fd40f94854_d188c92d7bcc", java, modifiers, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_d188c92d7bcc", 26).
+attr[ast_ts]("n756426fd40f94854_d188c92d7bcc", text, "static").
+attr[ast_ts]("n756426fd40f94854_d188c92d7bcc", token, "static").
+child[ast_ts]("n756426fd40f94854_6d7747d23d85", type, 0, "n756426fd40f94854_bdd0d1990268").
+node[ast_ts]("n756426fd40f94854_bdd0d1990268", java, void_type, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_bdd0d1990268", 26).
+attr[ast_ts]("n756426fd40f94854_bdd0d1990268", text, "void").
+child[ast_ts]("n756426fd40f94854_6d7747d23d85", name, 0, "n756426fd40f94854_bc4bdc5cbd24").
+node[ast_ts]("n756426fd40f94854_bc4bdc5cbd24", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_bc4bdc5cbd24", 26).
+attr[ast_ts]("n756426fd40f94854_bc4bdc5cbd24", text, "server").
+child[ast_ts]("n756426fd40f94854_6d7747d23d85", parameters, 0, "n756426fd40f94854_34f3106a3d0d").
+node[ast_ts]("n756426fd40f94854_34f3106a3d0d", java, formal_parameters, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_34f3106a3d0d", 26).
+attr[ast_ts]("n756426fd40f94854_34f3106a3d0d", text, "()").
+child[ast_ts]("n756426fd40f94854_6d7747d23d85", c, 1, "n756426fd40f94854_59f5ff1be592").
+node[ast_ts]("n756426fd40f94854_59f5ff1be592", java, throws, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_59f5ff1be592", 26).
+child[ast_ts]("n756426fd40f94854_59f5ff1be592", c, 0, "n756426fd40f94854_60b2a4aee33f").
+node[ast_ts]("n756426fd40f94854_60b2a4aee33f", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_60b2a4aee33f", 26).
+attr[ast_ts]("n756426fd40f94854_60b2a4aee33f", text, "Exception").
+child[ast_ts]("n756426fd40f94854_6d7747d23d85", body, 0, "n756426fd40f94854_7e571599190b").
+node[ast_ts]("n756426fd40f94854_7e571599190b", java, block, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7e571599190b", 26).
+last[ast_ts]("n756426fd40f94854_7e571599190b", 29).
+child[ast_ts]("n756426fd40f94854_7e571599190b", c, 0, "n756426fd40f94854_f05aecfb484c").
+node[ast_ts]("n756426fd40f94854_f05aecfb484c", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_f05aecfb484c", 27).
+child[ast_ts]("n756426fd40f94854_f05aecfb484c", c, 0, "n756426fd40f94854_45191aa47c45").
+node[ast_ts]("n756426fd40f94854_45191aa47c45", java, object_creation_expression, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_45191aa47c45", 27).
+attr[ast_ts]("n756426fd40f94854_45191aa47c45", token, "new").
+child[ast_ts]("n756426fd40f94854_45191aa47c45", type, 0, "n756426fd40f94854_433aa59e0e0f").
+node[ast_ts]("n756426fd40f94854_433aa59e0e0f", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_433aa59e0e0f", 27).
+attr[ast_ts]("n756426fd40f94854_433aa59e0e0f", text, "ServerSocket").
+child[ast_ts]("n756426fd40f94854_45191aa47c45", arguments, 0, "n756426fd40f94854_7698ebcdc001").
+node[ast_ts]("n756426fd40f94854_7698ebcdc001", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7698ebcdc001", 27).
+child[ast_ts]("n756426fd40f94854_7698ebcdc001", c, 0, "n756426fd40f94854_9ee7040636f8").
+node[ast_ts]("n756426fd40f94854_9ee7040636f8", java, decimal_integer_literal, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_9ee7040636f8", 27).
+attr[ast_ts]("n756426fd40f94854_9ee7040636f8", text, "80").
+child[ast_ts]("n756426fd40f94854_7e571599190b", c, 1, "n756426fd40f94854_fad329ac5c05").
+node[ast_ts]("n756426fd40f94854_fad329ac5c05", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_fad329ac5c05", 28).
+child[ast_ts]("n756426fd40f94854_fad329ac5c05", c, 0, "n756426fd40f94854_7e01d5089a21").
+node[ast_ts]("n756426fd40f94854_7e01d5089a21", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7e01d5089a21", 28).
+child[ast_ts]("n756426fd40f94854_7e01d5089a21", object, 0, "n756426fd40f94854_bc059fa355e0").
+node[ast_ts]("n756426fd40f94854_bc059fa355e0", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_bc059fa355e0", 28).
+attr[ast_ts]("n756426fd40f94854_bc059fa355e0", text, "InetAddress").
+child[ast_ts]("n756426fd40f94854_7e01d5089a21", name, 0, "n756426fd40f94854_114447b3cdae").
+node[ast_ts]("n756426fd40f94854_114447b3cdae", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_114447b3cdae", 28).
+attr[ast_ts]("n756426fd40f94854_114447b3cdae", text, "getByName").
+child[ast_ts]("n756426fd40f94854_7e01d5089a21", arguments, 0, "n756426fd40f94854_230221537105").
+node[ast_ts]("n756426fd40f94854_230221537105", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_230221537105", 28).
+child[ast_ts]("n756426fd40f94854_230221537105", c, 0, "n756426fd40f94854_1794f712109e").
+node[ast_ts]("n756426fd40f94854_1794f712109e", java, string_literal, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1794f712109e", 28).
+child[ast_ts]("n756426fd40f94854_1794f712109e", c, 0, "n756426fd40f94854_4665d2466cb9").
+node[ast_ts]("n756426fd40f94854_4665d2466cb9", java, string_fragment, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4665d2466cb9", 28).
+attr[ast_ts]("n756426fd40f94854_4665d2466cb9", text, "h").
+child[ast_ts]("n756426fd40f94854_4dc2197584ce", c, 4, "n756426fd40f94854_945f20aabc9a").
+node[ast_ts]("n756426fd40f94854_945f20aabc9a", java, method_declaration, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_945f20aabc9a", 31).
+last[ast_ts]("n756426fd40f94854_945f20aabc9a", 36).
+child[ast_ts]("n756426fd40f94854_945f20aabc9a", c, 0, "n756426fd40f94854_450304d6998c").
+node[ast_ts]("n756426fd40f94854_450304d6998c", java, modifiers, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_450304d6998c", 31).
+attr[ast_ts]("n756426fd40f94854_450304d6998c", text, "static").
+attr[ast_ts]("n756426fd40f94854_450304d6998c", token, "static").
+child[ast_ts]("n756426fd40f94854_945f20aabc9a", type, 0, "n756426fd40f94854_a6507aa2cea8").
+node[ast_ts]("n756426fd40f94854_a6507aa2cea8", java, void_type, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_a6507aa2cea8", 31).
+attr[ast_ts]("n756426fd40f94854_a6507aa2cea8", text, "void").
+child[ast_ts]("n756426fd40f94854_945f20aabc9a", name, 0, "n756426fd40f94854_a951089a474e").
+node[ast_ts]("n756426fd40f94854_a951089a474e", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_a951089a474e", 31).
+attr[ast_ts]("n756426fd40f94854_a951089a474e", text, "rnd").
+child[ast_ts]("n756426fd40f94854_945f20aabc9a", parameters, 0, "n756426fd40f94854_ac6e0e5559cd").
+node[ast_ts]("n756426fd40f94854_ac6e0e5559cd", java, formal_parameters, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_ac6e0e5559cd", 31).
+attr[ast_ts]("n756426fd40f94854_ac6e0e5559cd", text, "()").
+child[ast_ts]("n756426fd40f94854_945f20aabc9a", body, 0, "n756426fd40f94854_3d620ffa3b4b").
+node[ast_ts]("n756426fd40f94854_3d620ffa3b4b", java, block, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3d620ffa3b4b", 31).
+last[ast_ts]("n756426fd40f94854_3d620ffa3b4b", 36).
+child[ast_ts]("n756426fd40f94854_3d620ffa3b4b", c, 0, "n756426fd40f94854_4fae7ffca2af").
+node[ast_ts]("n756426fd40f94854_4fae7ffca2af", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4fae7ffca2af", 32).
+child[ast_ts]("n756426fd40f94854_4fae7ffca2af", c, 0, "n756426fd40f94854_4bf3a8a00569").
+node[ast_ts]("n756426fd40f94854_4bf3a8a00569", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_4bf3a8a00569", 32).
+child[ast_ts]("n756426fd40f94854_4bf3a8a00569", object, 0, "n756426fd40f94854_2f8f0b68d6c6").
+node[ast_ts]("n756426fd40f94854_2f8f0b68d6c6", java, object_creation_expression, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_2f8f0b68d6c6", 32).
+attr[ast_ts]("n756426fd40f94854_2f8f0b68d6c6", token, "new").
+child[ast_ts]("n756426fd40f94854_2f8f0b68d6c6", type, 0, "n756426fd40f94854_622ad04f5747").
+node[ast_ts]("n756426fd40f94854_622ad04f5747", java, type_identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_622ad04f5747", 32).
+attr[ast_ts]("n756426fd40f94854_622ad04f5747", text, "Random").
+child[ast_ts]("n756426fd40f94854_2f8f0b68d6c6", arguments, 0, "n756426fd40f94854_eff1932e179f").
+node[ast_ts]("n756426fd40f94854_eff1932e179f", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_eff1932e179f", 32).
+attr[ast_ts]("n756426fd40f94854_eff1932e179f", text, "()").
+child[ast_ts]("n756426fd40f94854_4bf3a8a00569", name, 0, "n756426fd40f94854_397e16506e76").
+node[ast_ts]("n756426fd40f94854_397e16506e76", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_397e16506e76", 32).
+attr[ast_ts]("n756426fd40f94854_397e16506e76", text, "nextInt").
+child[ast_ts]("n756426fd40f94854_4bf3a8a00569", arguments, 0, "n756426fd40f94854_df342eb38765").
+node[ast_ts]("n756426fd40f94854_df342eb38765", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_df342eb38765", 32).
+attr[ast_ts]("n756426fd40f94854_df342eb38765", text, "()").
+child[ast_ts]("n756426fd40f94854_3d620ffa3b4b", c, 1, "n756426fd40f94854_8ee88a7014e5").
+node[ast_ts]("n756426fd40f94854_8ee88a7014e5", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_8ee88a7014e5", 33).
+child[ast_ts]("n756426fd40f94854_8ee88a7014e5", c, 0, "n756426fd40f94854_399f626e7954").
+node[ast_ts]("n756426fd40f94854_399f626e7954", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_399f626e7954", 33).
+child[ast_ts]("n756426fd40f94854_399f626e7954", object, 0, "n756426fd40f94854_f84b55081eb7").
+node[ast_ts]("n756426fd40f94854_f84b55081eb7", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_f84b55081eb7", 33).
+attr[ast_ts]("n756426fd40f94854_f84b55081eb7", text, "UUID").
+child[ast_ts]("n756426fd40f94854_399f626e7954", name, 0, "n756426fd40f94854_3c62abc232cd").
+node[ast_ts]("n756426fd40f94854_3c62abc232cd", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3c62abc232cd", 33).
+attr[ast_ts]("n756426fd40f94854_3c62abc232cd", text, "randomUUID").
+child[ast_ts]("n756426fd40f94854_399f626e7954", arguments, 0, "n756426fd40f94854_1c4f4ebce7d9").
+node[ast_ts]("n756426fd40f94854_1c4f4ebce7d9", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_1c4f4ebce7d9", 33).
+attr[ast_ts]("n756426fd40f94854_1c4f4ebce7d9", text, "()").
+child[ast_ts]("n756426fd40f94854_3d620ffa3b4b", c, 2, "n756426fd40f94854_57ff18482ef0").
+node[ast_ts]("n756426fd40f94854_57ff18482ef0", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_57ff18482ef0", 34).
+child[ast_ts]("n756426fd40f94854_57ff18482ef0", c, 0, "n756426fd40f94854_063bb4c85b03").
+node[ast_ts]("n756426fd40f94854_063bb4c85b03", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_063bb4c85b03", 34).
+child[ast_ts]("n756426fd40f94854_063bb4c85b03", object, 0, "n756426fd40f94854_92756e861a46").
+node[ast_ts]("n756426fd40f94854_92756e861a46", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_92756e861a46", 34).
+attr[ast_ts]("n756426fd40f94854_92756e861a46", text, "Instant").
+child[ast_ts]("n756426fd40f94854_063bb4c85b03", name, 0, "n756426fd40f94854_9028675f191c").
+node[ast_ts]("n756426fd40f94854_9028675f191c", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_9028675f191c", 34).
+attr[ast_ts]("n756426fd40f94854_9028675f191c", text, "now").
+child[ast_ts]("n756426fd40f94854_063bb4c85b03", arguments, 0, "n756426fd40f94854_622b92a0efb4").
+node[ast_ts]("n756426fd40f94854_622b92a0efb4", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_622b92a0efb4", 34).
+attr[ast_ts]("n756426fd40f94854_622b92a0efb4", text, "()").
+child[ast_ts]("n756426fd40f94854_3d620ffa3b4b", c, 3, "n756426fd40f94854_3fce1fcb3bb3").
+node[ast_ts]("n756426fd40f94854_3fce1fcb3bb3", java, expression_statement, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3fce1fcb3bb3", 35).
+child[ast_ts]("n756426fd40f94854_3fce1fcb3bb3", c, 0, "n756426fd40f94854_e5ad0a7dfbe1").
+node[ast_ts]("n756426fd40f94854_e5ad0a7dfbe1", java, method_invocation, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_e5ad0a7dfbe1", 35).
+child[ast_ts]("n756426fd40f94854_e5ad0a7dfbe1", object, 0, "n756426fd40f94854_7303f6483ebd").
+node[ast_ts]("n756426fd40f94854_7303f6483ebd", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_7303f6483ebd", 35).
+attr[ast_ts]("n756426fd40f94854_7303f6483ebd", text, "Math").
+child[ast_ts]("n756426fd40f94854_e5ad0a7dfbe1", name, 0, "n756426fd40f94854_ed85376a359f").
+node[ast_ts]("n756426fd40f94854_ed85376a359f", java, identifier, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_ed85376a359f", 35).
+attr[ast_ts]("n756426fd40f94854_ed85376a359f", text, "random").
+child[ast_ts]("n756426fd40f94854_e5ad0a7dfbe1", arguments, 0, "n756426fd40f94854_3b562fe170bf").
+node[ast_ts]("n756426fd40f94854_3b562fe170bf", java, argument_list, "demo/Star.java").
+line[ast_ts]("n756426fd40f94854_3b562fe170bf", 35).
+attr[ast_ts]("n756426fd40f94854_3b562fe170bf", text, "()").

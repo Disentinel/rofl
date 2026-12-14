@@ -15,11 +15,6 @@
 use super::*;
 
 impl Eval {
-    /// Is a firing of `rel` noted and not written? Not where a rule reads its rows.
-    pub(super) fn defers(&self, rel: Sym) -> bool {
-        brk!("prov_reader_deferred" => self.prov.lazy; self.prov.lazy && !self.prov.prov_eager.contains(&rel))
-    }
-
     /// Write every row noted and not written, `derived_by` and `asserted_by`. Idempotent; the world is then as the
     /// eager one is, and stays lazy for what fires and is asserted after.
     pub fn settle_provenance(&mut self) {
@@ -53,7 +48,7 @@ impl Eval {
         notes.sort_unstable();
         notes.dedup();
         for (id, rule, tick) in notes {
-            if brk!("prov_settle_keeps_dead" => false; !self.store.alive(id) || !self.store.fired_by(id, rule)) {
+            if !self.store.alive(id) || !self.store.fired_by(id, rule) {
                 continue;
             }
             let rec = self.store.rec(id);
@@ -68,34 +63,35 @@ impl Eval {
     /// rows of the firings noted and not yet written among them, so the state of
     /// a lazy world is the state of the eager one.
     pub fn canonical_state(&mut self) -> String {
-        brk!("prov_state_unsettled" => (); self.settle_provenance());
+        self.settle_provenance();
         self.store.canonical_state(&self.h)
     }
-
 }
 
-/// Rows noted and not written: those a volume held, read where they lie, and those noted since.
+/// Rows noted and not written: those a volume held, read where they lie, and those noted since. A batch notes
+/// facts made one after another by one rule at one tick, so they are kept as runs: the first fact, how many, the
+/// rule and the tick.
 #[derive(Default, Clone)]
 pub(crate) struct Notes {
     kept: crate::arena::Arena<u32>,
-    own: Vec<(FactId, Sym, u32)>,
+    own: Vec<[u32; 4]>,
 }
 
 impl Notes {
-    pub(crate) fn push(&mut self, n: (FactId, Sym, u32)) {
-        self.own.push(n);
+    pub(crate) fn push(&mut self, (f, r, t): (FactId, Sym, u32)) {
+        match self.own.last_mut() {
+            Some(x) if x[0] + x[1] == f && x[2] == r && x[3] == t => x[1] += 1,
+            _ => self.own.push([f, 1, r, t]),
+        }
     }
-    pub(crate) fn last(&self) -> Option<(FactId, Sym, u32)> {
-        self.own.last().copied().or_else(|| self.kept.chunks_exact(3).last().map(|x| (x[0], x[1], x[2])))
-    }
-    pub(crate) fn len(&self) -> usize {
-        self.kept.len() / 3 + self.own.len()
+    fn runs(&self) -> impl Iterator<Item = [u32; 4]> + '_ {
+        self.kept.chunks_exact(4).map(|x| [x[0], x[1], x[2], x[3]]).chain(self.own.iter().copied())
     }
     pub(crate) fn is_empty(&self) -> bool {
-        self.len() == 0
+        self.kept.is_empty() && self.own.is_empty()
     }
     pub(crate) fn iter(&self) -> impl Iterator<Item = (FactId, Sym, u32)> + '_ {
-        self.kept.chunks_exact(3).map(|x| (x[0], x[1], x[2])).chain(self.own.iter().copied())
+        self.runs().flat_map(|x| (x[0]..x[0] + x[1]).map(move |f| (f, x[2], x[3])))
     }
     pub(crate) fn take(&mut self) -> Vec<(FactId, Sym, u32)> {
         let all = self.iter().collect();
@@ -103,15 +99,15 @@ impl Notes {
         all
     }
     pub(crate) fn kept_bytes(&self) -> usize {
-        self.len() * 12
+        (self.kept.len() + self.own.len() * 4) * 4
     }
     fn write(&self, w: &mut crate::arena::VolW) {
-        w.arena_parts(&self.kept, &[&self.own.iter().flat_map(|&(f, r, t)| [f, r, t]).collect::<Vec<u32>>()]);
+        w.arena_parts(&self.kept, &[self.own.as_flattened()]);
     }
     fn read(r: &mut crate::arena::VolR) -> Result<Notes, String> {
         let kept = r.arena::<u32>()?;
-        if kept.len() % 3 != 0 {
-            return Err("a volume's notes are not triples".into());
+        if kept.len() % 4 != 0 {
+            return Err("a volume's notes are not runs".into());
         }
         Ok(Notes { kept, own: Vec::new() })
     }
@@ -146,7 +142,7 @@ impl LatticeState {
                 if l.rel != v.derived_by {
                     continue;
                 }
-                let TermK::Func(i) = l.args.first()?.kind() else { return brk!("prov_variable_reader_lazy" => Some(HashSet::new()); None) };
+                let TermK::Func(i) = l.args.first()?.kind() else { return None };
                 if h.fname(i) != v.s_fact {
                     return None;
                 }
@@ -158,19 +154,4 @@ impl LatticeState {
 }
 
 impl ProvState {
-    /// Note a firing whose `derived_by` row is written when asked for.
-    pub(super) fn defer_derived_by(&mut self, store: &Store, id: FactId, rule: Sym) {
-        if self.no_provenance {
-            return;
-        }
-        let n = (id, rule, store.tick);
-        if self.pending.last() != Some(n) {
-            self.pending.push(n);
-        }
-    }
-
-    /// Firings whose row is not written yet (notes, before the dedup).
-    pub fn unsettled_provenance(&self) -> usize {
-        self.pending.len()
-    }
 }

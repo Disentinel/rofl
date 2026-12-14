@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/graph.rofl.md
+  - "@graph"
 ---
 
 # A platform's services, and what one change would fix

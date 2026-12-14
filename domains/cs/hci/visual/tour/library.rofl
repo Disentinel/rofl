@@ -1,0 +1,4 @@
+-- THE TOUR VIEW: words any picture is walked or moved with
+library(tour, "1.0.0").
+needs_engine(tour, "1.8.1").
+files(tour, "tour.files").

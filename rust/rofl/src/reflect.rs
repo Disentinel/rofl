@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use crate::cell::AggOp;
-use crate::store::{FactId, FactRec, ProvRow, Store, F_BASE};
+use crate::store::{Store, F_BASE};
 use crate::term::{cmp_js, fnv1a, Heap, Sym, Term, TermK};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -140,25 +140,6 @@ impl Agg {
     /// How many of the written values come before the projection.
     pub fn params(&self) -> usize {
         if self.rank_tuple() { self.vals.len() } else { self.op.params() }
-    }
-    /// A rank key's direction at each position: true for `desc(..)`.
-    pub fn rank_desc(&self, h: &Heap) -> Vec<bool> {
-        self.keys.iter().map(|t| crate::cell::key_dir(h, *t).0).collect()
-    }
-    /// A rank's resolved projection with the `asc(..)` and `desc(..)` the
-    /// source wrote taken off, so a member is its keys and nothing else.
-    pub fn plain_keys(&self, h: &Heap, proj: Vec<Term>) -> Vec<Term> {
-        if !self.rank_tuple() {
-            return proj;
-        }
-        let at = proj.len() - self.keys.len();
-        proj.into_iter()
-            .enumerate()
-            .map(|(i, t)| match (i.checked_sub(at).map(|j| crate::cell::key_dir(h, self.keys[j]).1), t.kind()) {
-                (Some(true), TermK::Func(f)) => h.fargs(f)[0],
-                _ => t,
-            })
-            .collect()
     }
     /// The variables inside the aggregate: values, keys and inner body.
     pub fn inner_vars(&self, h: &Heap, out: &mut Vec<Sym>) {
@@ -737,6 +718,46 @@ pub fn canon_clause(h: &Heap, c: &Clause) -> String {
     s
 }
 
+/// A canonical clause with its variables named by the order they first occur (`?0`, `?1`, ...): two rules that differ
+/// only by the names of their variables have one key. The rule id keeps the names (`canon_clause`); this is how a rule
+/// is found by a text that spells it otherwise.
+pub fn alpha_key(canon: &str) -> String {
+    let (mut out, mut names): (String, Vec<String>) = (String::with_capacity(canon.len()), Vec::new());
+    let mut it = canon.chars().peekable();
+    while let Some(c) = it.next() {
+        match c {
+            '"' => {
+                out.push(c);
+                while let Some(d) = it.next() {
+                    out.push(d);
+                    if d == '\\' {
+                        if let Some(e) = it.next() {
+                            out.push(e);
+                        }
+                    } else if d == '"' {
+                        break;
+                    }
+                }
+            }
+            '?' => {
+                let mut name = String::new();
+                while let Some(&d) = it.peek().filter(|d| !matches!(d, ',' | '(' | ')' | '[' | ']' | ' ' | ';' | ':')) {
+                    name.push(d);
+                    it.next();
+                }
+                let i = names.iter().position(|n| *n == name).unwrap_or_else(|| {
+                    names.push(name);
+                    names.len() - 1
+                });
+                out.push('?');
+                out.push_str(&i.to_string());
+            }
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 /// `resolveBook`: a bare kernel-book literal points at `[$kernel]`, and that
 /// is a resolution rather than a default (src/reflect.ts:~700).
 pub fn resolve_book(v: &Vocab, l: &mut Lit) -> bool {
@@ -874,7 +895,6 @@ fn encode_premises(
     }
 }
 
-
 /// `encodeRule` (src/reflect.ts). All rows land in the kernel's book here,
 /// because every relation it writes is in `KERNEL_BOOK`.
 pub fn encode_rule(h: &mut Heap, v: &Vocab, c0: &Clause) -> (String, Vec<EncFact>) {
@@ -988,7 +1008,7 @@ pub fn encode_dominance(h: &mut Heap, v: &Vocab, lo0: &Lit, hi0: &Lit, body0: &[
         rel: v.dominance,
         args: vec![rid, Term::atom(lo.rel), Term::int(lo.args.len() as i64), Term::int(keylen as i64)],
     }];
-    for (i, l) in brk!("dominance_lits_swapped" => [&hi, &lo]; [&lo, &hi]).into_iter().enumerate() {
+    for (i, l) in [&lo, &hi].into_iter().enumerate() {
         let t = reify_lit(h, v, l);
         facts.push(EncFact { rel: v.dominance_lit, args: vec![rid, Term::int(i as i64 + 1), t] });
     }
@@ -1273,31 +1293,3 @@ pub fn sealed_bodies(h: &mut Heap, v: &Vocab, store: &mut Store) -> Vec<Sym> {
     out
 }
 
-/// A `derived_by` record read back as the firing it records (the reader
-/// `Store::clear_derived` is given).
-pub fn provenance_row(h: &Heap, v: &Vocab, r: &FactRec, args: &[Term]) -> Option<ProvRow> {
-    if r.rel != v.derived_by || r.persp != v.kernel_persp || args.len() != 3 {
-        return None;
-    }
-    let TermK::Func(i) = args[0].kind() else { return None };
-    let f = h.fargs(i);
-    if h.fname(i) != v.s_fact || f.len() != 3 {
-        return None;
-    }
-    Some(ProvRow {
-        rel: f[0].as_atom()?,
-        persp: f[1].as_atom()?,
-        args: h.unlist(f[2]),
-        rule: args[1].as_atom()?,
-        tick: u32::try_from(args[2].as_int()?).ok()?,
-    })
-}
-
-/// Convenience for readers that want a relation's rows as `(FactId, args)`.
-pub fn rows(store: &mut Store, h: &mut Heap, rel: Sym) -> Vec<(FactId, Vec<Term>)> {
-    store
-        .rel_all(h, rel)
-        .into_iter()
-        .map(|f| (f, store.args(f).to_vec()))
-        .collect()
-}

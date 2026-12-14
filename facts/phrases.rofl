@@ -17,3 +17,13 @@ fun_phrase(hash, "the hash of <0:seed> and <1:value>").
 -- sentence form, as built"). No comma: a comma ends a condition.
 edb(phrase).
 phrase(shrug, "<0:target> has no answer for the reason <1:reason> with <2:meta>").
+
+-- Books: a perspective is a book with a writer (boot.rofl). Every notebook can say which book sees which,
+-- and read the audit of a flow no import licenses (docs/choosing-perspectives.md).
+phrase(authority, "<1:writer> has authority over the book <0:book>").
+phrase(imports, "the book <0:book> imports the book <1:book>").
+phrase(collects, "the book <0:book> collects").
+phrase(perspective, "the book <0:book> has a writer").
+phrase(sees, "the book <0:book> sees the book <1:book>").
+phrase(crossing, "the flow from the book <0:book> to the book <1:book> crosses a wall").
+phrase(leak, "the book <0:book> leaks into the book <1:book>").

@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.0 (preview, ROFL 2.0.0)
+
+- The kernel is ROFL 2.0.0, on mesh, the new engine: several threads, a world
+  larger than memory spills to disk. See docs/releases/2.0.md.
+
+## 1.9.0 (preview, ROFL 1.9.0)
+
+- `draw` takes a kind of the notebook's own, declared with `"@kind"`; the
+  editor draws each of its marks as a card with its facts, or like the
+  shipped kind it names.
+- New picture kinds: 3D scenes with shapes, terrain, lessons and stages.
+- The kernel is ROFL 1.9.0. See docs/releases/1.9.md.
+
+## 1.8.1 (preview, ROFL 1.8.1)
+
+- The kernel is ROFL 1.8.1. See docs/releases/1.8.md.
+
+## 1.8.0 (preview, ROFL 1.8.0)
+
+- Cells run in a process of their own that asks the engine; the extension
+  loads no engine, and a notebook's first run takes about 1.7 s.
+- An answer names the file and line of each node it gives.
+- The kernel is ROFL 1.8.0: the JS model gives a value to almost every read.
+  See docs/releases/1.8.md.
+
 ## 1.7.0 (preview, ROFL 1.7.0)
 
 - A notebook's proof stops at a lemma of the JS model and names its line,

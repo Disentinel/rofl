@@ -16,38 +16,57 @@
 //!
 //! A question verb is `rofl load` with that one question; `--json` prints each answer as `rofl serve` does.
 //! `--kept F [--anew]` keeps the world evaluated at F, and later runs answer from F until it is stale (kept.rs).
-//! `@NAME` is the model library NAME (`@js`, models/lang/js/library.rofl: its files, refused by an engine older than it needs);
-//! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@models/lang/js/js.files`);
+//! `@NAME` is the model library NAME (`@js`, domains/cs/software/code/js/library.rofl: its files, refused by an engine older than it needs);
+//! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/js/js.files`);
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
-//! `roflenox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/roflenox.rs).
+//! `enox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/enox.rs).
 mod delta;
+mod explain;
 mod kept;
 mod load;
 mod memory;
+mod progress;
 mod nb;
+mod place;
+mod remote;
 mod render;
 mod seed;
 mod serve;
+mod wire;
 
-const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
+const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
-/// `@LIST` replaced by the files it names.
+/// `@LIST` replaced by the files it names; every `@LIBRARY` of the command resolved together, their files where the first stood.
 fn listed(args: Vec<String>) -> Vec<String> {
+    // `@js`, `@cs/net`, `@js@^1.0` ask for a library; a path (absolute, relative from `.`, or a file name with a dot) is a list
+    let is_lib = |a: &str| a.strip_prefix('@').is_some_and(|n| !n.starts_with(['/', '.', '~']) && !n.split('@').next().unwrap_or("").contains('.'));
+    let asks: Vec<String> = args.iter().filter(|a| is_lib(a)).map(|a| a[1..].to_string()).collect();
+    let mut libs = if asks.is_empty() { Vec::new() } else {
+        match rofl::md::libraries(&asks) {
+            Ok(files) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),
+            Err(e) => { eprintln!("{e}"); std::process::exit(load::USAGE) }
+        }
+    };
+    // a file two lists or libraries name is read once, where it first stood
+    let mut seen = std::collections::HashSet::<std::path::PathBuf>::new();
     args.into_iter().flat_map(|a| match a.strip_prefix('@') {
-        None if a.starts_with("roflenox://") => match rofl::roflenox::fetch(&a) {
+        None if a.starts_with("enox://") => match rofl::enox::fetch(&a) {
             Ok((file, note)) => {
                 note.into_iter().for_each(|n| eprintln!("{n}"));
                 vec![file.to_string_lossy().into_owned()]
             }
             Err(e) => { eprintln!("{e}"); std::process::exit(load::FILE_REFUSED) }
         },
-        None => vec![a],
-        Some(name) if !name.contains(['/', '.']) => match rofl::md::library(name) {
-            Ok(files) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),
+        // (a world file is named so: reading every file named to see whether it is one would read a corpus twice)
+        None if a == "world.rofl" || a.ends_with("/world.rofl") || a.ends_with(".world.rofl") => match rofl::md::world_file(std::path::Path::new(&a)) {
+            Ok(Some(files)) => files.into_iter().map(|f| f.to_string_lossy().into_owned()).collect(),
+            Ok(None) => vec![a],
             Err(e) => { eprintln!("{e}"); std::process::exit(load::USAGE) }
         },
+        None => vec![a],
+        Some(_) if is_lib(&a) => std::mem::take(&mut libs).into_iter().filter(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect(),
         Some(list) => {
-            // a list that is no file from here is the installed tree's: `@models/lang/js/js.files` from any directory
+            // a list that is no file from here is the installed tree's: `@domains/cs/software/code/js/js.files` from any directory
             let here = std::path::PathBuf::from(list);
             let list = match rofl::md::installed_tree().map(|t| t.join(list)) {
                 Some(t) if !here.is_file() && t.is_file() => t,
@@ -55,11 +74,13 @@ fn listed(args: Vec<String>) -> Vec<String> {
             };
             let text = std::fs::read_to_string(&list).unwrap_or_else(|e| { eprintln!("{}: {e}", list.display()); std::process::exit(load::USAGE) });
             let dir = list.parent().unwrap_or(std::path::Path::new("")).to_path_buf();
-            text.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| dir.join(l).to_string_lossy().into_owned()).collect()
+            text.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| dir.join(l).to_string_lossy().into_owned())
+                .filter(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect()
         }
     }).collect()
 }
 
+/// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
 fn run(args: Vec<String>) {
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
@@ -80,6 +101,9 @@ fn run(args: Vec<String>) {
         "ask" | "why" | "whynot" | "excise" => {
             let all = matches!(cmd.as_str(), "why" | "whynot") && args.first().is_some_and(|a| a == "--all");
             if all { args.remove(0); }
+            // `rofl why --summary L F...`: the proof as the source lines it touches
+            let summary = cmd == "why" && args.first().is_some_and(|a| a == "--summary");
+            if summary { args.remove(0); args.push("--summary".into()); }
             if args.is_empty() {
                 eprintln!("rofl {cmd} needs the question first, then the files");
                 std::process::exit(load::USAGE);
@@ -87,6 +111,23 @@ fn run(args: Vec<String>) {
             let flag = if all { format!("--{cmd}-all") } else { format!("--{cmd}") };
             args.insert(0, flag);
             load::verb(args)
+        }
+        "explain" => explain::main(args),
+        "mesh" => rofl::mesh::main(args),
+        "checkpoint" if args.len() > 1 && args[0] == "drop" => {
+            let mut refused = false;
+            for f in &args[1..] {
+                match rofl::mesh::checkpoint::take_out(f) {
+                    Ok(n) => eprintln!("{f}: taken out, {:.1} MB freed", n as f64 / 1e6),
+                    Err(e) => {
+                        eprintln!("rofl checkpoint drop: {e}");
+                        refused = true;
+                    }
+                }
+            }
+            if refused {
+                std::process::exit(load::FILE_REFUSED);
+            }
         }
         "serve" => serve::main(args),
         "render" => render::main(args),
@@ -119,11 +160,40 @@ fn run(args: Vec<String>) {
     }
 }
 
+/// mimalloc's `mi_option_purge_delay` (v3, include/mimalloc.h), which its Rust bindings do not name.
+const PURGE_DELAY: libmimalloc_sys::mi_option_t = 15;
+
+/// Whether what is freed stays with the process to be used again (under the memory it may use: a page given back is
+/// a page faulted in again, about 9 us each on a cloud VM) or goes back to the system at once (near it).
+pub fn hold_freed(hold: bool) {
+    unsafe { libmimalloc_sys::mi_option_set(PURGE_DELAY, if hold { -1 } else { 0 }) };
+    if !hold {
+        unsafe { libmimalloc_sys::mi_collect(true) };
+    }
+}
+
 fn main() {
+    hold_freed(true);
+    #[cfg(unix)]
+    let _ = rofl::engine::LARGE_TO_DISK.set(seed::large_to_disk);
+    #[cfg(unix)]
+    let _ = rofl::engine::ON_DISK.set(seed::on_disk);
+    #[cfg(unix)]
+    seed::init_spill();
     let args: Vec<String> = std::env::args().skip(1).collect();
-    memory::watch();
-    // a panic is the engine's own fault, never a refusal
-    if std::panic::catch_unwind(|| run(args)).is_err() {
-        std::process::exit(load::DEFECT);
+    let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
+    memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));
+    if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }
+    // a panic is the engine's own fault, never a refusal; a run of mesh inside another that ended says how
+    if let Err(p) = std::panic::catch_unwind(|| run(args)) {
+        match p.downcast::<rofl::mesh::Quit>() {
+            Ok(q) => {
+                if !q.1.is_empty() {
+                    eprintln!("{}", q.1);
+                }
+                std::process::exit(q.0);
+            }
+            Err(_) => std::process::exit(load::DEFECT),
+        }
     }
 }

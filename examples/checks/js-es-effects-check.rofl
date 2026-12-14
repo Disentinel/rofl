@@ -1,0 +1,8 @@
+-- js-es-effects-check.rofl — what the language's own globals do outside the program (world js_es_effects), over
+-- examples/checks/es-effects/src/builtins.js: one function per surface, each call by its line and the name called.
+es_site(C, Name, Line) :- callee[value](C, E), ref[value](E, Name), at[tree](C, _, Line).
+es_site(C, Name, Line) :- callee[value](C, E), member[value](E, _, Name), at[tree](C, _, Line).
+es_call_effect(Line, Name, E) :- call_effect[effect](C, E), es_site(C, Name, Line).
+es_call_none(Line, Name)      :- api_said[effect](C), not call_effect[effect](C, _), es_site(C, Name, Line).
+es_call_unknown(Line, Name)   :- api_at[effect](C, _, _), not api_said[effect](C), es_site(C, Name, Line).
+es_fn_effect(Line, E)         :- effect_of[effect](F, E), fn_node[code](F), at[tree](F, _, Line).

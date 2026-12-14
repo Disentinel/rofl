@@ -1,0 +1,241 @@
+// `rofl explain FILE... [--ask L] [--json]`: the world evaluated under the run's walls, then the rules it spent itself
+// on, each where it is written, what each premise cost, and a rewrite where one premise throws away what another
+// made. A world that meets a wall is explained as far as it went: the rules that ran it into the wall come first.
+
+use crate::load;
+use rofl::engine::{PremSaid, RuleCost};
+use rofl::rofl_parse::{self, Clause, Elem};
+use rofl::session::Session;
+use rofl::term::{Heap, Sym, Term};
+use std::collections::HashMap;
+
+/// Where a rule is written, and the rule as the parser read it.
+struct Written {
+    file: String,
+    line: usize,
+    clause: Clause,
+}
+
+pub fn main(args: Vec<String>) {
+    let json = args.iter().any(|a| a == "--json");
+    let args: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
+    let (mut s, sources, stopped, profile) = load::evaluate_for_explain(json, &args);
+    let mut all = match &profile {
+        Some(p) => s.eval.rule_costs_of_profile(p),
+        None => s.eval.rule_costs(usize::MAX),
+    };
+    // on mesh the budget counts the facts a rule derived and the unknowns carried into what it concludes
+    let on_mesh = profile.is_some();
+    if on_mesh {
+        let by = rofl::mesh::CARRIED_BY.lock().unwrap().clone();
+        let heads: Vec<(Sym, String)> = all.iter().filter_map(|c| s.eval.rules.iter().find(|r| r.id == c.rule).map(|r| (c.rule, format!("{}[{}]", s.eval.h.name(r.clause.head.rel), s.eval.h.canon(r.clause.head.persp))))).collect();
+        for c in all.iter_mut() {
+            let Some((_, head)) = heads.iter().find(|h| h.0 == c.rule) else { continue };
+            let share = heads.iter().filter(|h| &h.1 == head).count().max(1) as u64;
+            c.budget = c.new + by.get(head).copied().unwrap_or(0) / share;
+        }
+    }
+    let copies = fold_copies(&mut s.eval.h, &mut all);
+    let carried: i64 = if on_mesh { rofl::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 } else { s.eval.carried_steps() };
+    if stopped.is_some() {
+        // (at a wall, the rules that ran the world into it first: by the steps the budget counted for them)
+        all.sort_by(|a, b| b.budget.cmp(&a.budget).then(b.work.cmp(&a.work)));
+    } else if carried > 0 {
+        // (a carry of what is not known reads no rows the premises count: its steps are the budget's alone)
+        all.sort_by_key(|c| std::cmp::Reverse(c.work + c.budget));
+    }
+    // (a carry of what is not known begins where a rule was holed: a builtin's fault, a promise withdrawn)
+    let holes: Vec<(Sym, Sym)> = if on_mesh {
+        rofl::mesh::RULE_HOLED.lock().unwrap().iter().map(|(r, why)| (s.eval.h.intern(r), s.eval.h.intern(why))).filter(|_| carried > 0).collect()
+    } else {
+        s.eval.rule_holes().into_iter().filter(|_| carried > 0).collect()
+    };
+    let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).collect();
+    let at = written(&mut s, &sources, &named, &copies);
+    let total: u64 = all.iter().map(|c| c.work).sum();
+    // a rule is worth rewriting where it spends more steps on a new fact than the world does on its average one
+    let made: u64 = all.iter().map(|c| c.new).sum();
+    let rules: Vec<serde_json::Value> = all.iter().take(5).map(|c| said(&s.eval.h, c, at.get(&c.rule), copies.get(&c.rule).copied().unwrap_or(1), c.work * made.max(1) > total * c.new.max(1))).collect();
+    let facts = s.eval.store.len_ids();
+    let budget: u64 = all.iter().map(|c| c.budget).sum();
+    if json {
+        let holed: Vec<serde_json::Value> = holes.iter().map(|(r, why)| serde_json::json!({ "id": s.eval.h.name(*r), "where": at.get(r).map(|w| format!("{}:{}", w.file, w.line)), "hole": s.eval.h.name(*why) })).collect();
+        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules }));
+    } else {
+        match &stopped {
+            Some(w) => {
+                let carry = if carried > 0 { format!(", {} of them carrying what a hole left unknown to what reads it", n(carried as u64)) } else { String::new() };
+                println!("the world stopped at a wall: {w}\nthe budget counted {} steps over {facts} facts{carry}; they went mostly to these rules:", n(budget));
+            }
+            None => {
+                let carry = if carried > 0 { format!(", and {} steps carrying what a hole left unknown to what reads it", n(carried as u64)) } else { String::new() };
+                println!("the world holds {facts} facts; its rules took {total} steps (a partial row asking a premise, or a row read){carry}, most of them these:");
+            }
+        }
+        for (k, r) in rules.iter().enumerate() {
+            println!("\n{}. {}", k + 1, r["where"].as_str().unwrap_or(""));
+            println!("   {}", r["rule"].as_str().unwrap_or(""));
+            println!("   {}", r["said"].as_str().unwrap_or(""));
+            for p in r["premises"].as_array().into_iter().flatten() {
+                println!("     premise {}: {}", p["at"], p["said"].as_str().unwrap_or(""));
+            }
+            if let Some(h) = r["hint"].as_str() {
+                println!("   {h}");
+            }
+        }
+        if !holes.is_empty() {
+            println!("\nwhat the carry took unknown began where these rules were holed:");
+            for (r, why) in holes.iter().take(5) {
+                match at.get(r) {
+                    Some(w) => println!("  {}:{} ({why})\n    {}", w.file, w.line, rofl_parse::rule_line(&s.eval.h, &w.clause), why = s.eval.h.name(*why)),
+                    None => println!("  rule {} ({})", s.eval.h.name(*r), s.eval.h.name(*why)),
+                }
+            }
+            if holes.len() > 5 {
+                println!("  and {} more", holes.len() - 5);
+            }
+        }
+    }
+    if stopped.is_some() { std::process::exit(load::WORLD_REFUSED); }
+}
+
+/// Each of the rules `ids`, by the file and line it is written at: only a clause with the head and the body's length of
+/// one of them is named, so a world of thousands of rules names a handful.
+/// A rule the engine rewrote (`r…_v5`) is named by the rule it was written as.
+fn written(s: &mut Session, sources: &[(String, String)], ids: &[Sym], copies: &HashMap<Sym, usize>) -> HashMap<Sym, Written> {
+    let mut by: HashMap<Sym, Sym> = HashMap::new();
+    for &id in ids {
+        let name = s.eval.h.name(id).to_string();
+        by.insert(name.split_once("_v").map_or(id, |(b, _)| s.eval.h.intern(b)), id);
+    }
+    // (a rule folded from its copies is found by any of them, its length as written not known from one)
+    let copy_of = |r: Sym, id: Sym| r == id || s.eval.h.name(r).strip_prefix(s.eval.h.name(id)).is_some_and(|t| t.starts_with("_v"));
+    let shapes: Vec<(Sym, Option<usize>)> = ids.iter().filter_map(|id| s.eval.rules.iter().find(|r| copy_of(r.id, *id)).map(|r| (r.clause.head.rel, (r.id == *id && copies.get(id).is_none_or(|&n| n == 1) && !s.eval.h.name(r.id).contains("_v")).then_some(r.clause.body.len())))).collect();
+    let mut at = HashMap::new();
+    for (file, text) in sources {
+        if !text.contains(":-") { continue; }
+        let Ok(cs) = rofl_parse::clause_lines(&mut s.eval.h, text) else { continue };
+        for (line, clause) in cs.into_iter().filter(|(_, c)| plain(c) && shapes.iter().any(|&(r, n)| r == c.head.rel && n.is_none_or(|n| n == c.body.len()))) {
+            let text = rofl_parse::rule_line(&s.eval.h, &clause);
+            let named = rofl::program::rules_named(&mut s.eval, &text).ok().and_then(|v| v.first().map(|x| x.0));
+            if let Some(&id) = named.and_then(|n| by.get(&n)) { at.entry(id).or_insert(Written { file: file.clone(), line, clause }); }
+        }
+    }
+    at
+}
+
+/// The copies the engine made of a rule that reads views (`r…_v5`, one for each way they unfold) summed into the rule
+/// as written, its premises those of its costliest copy: a rule unfolded into 36 copies of 19 M steps each is one rule
+/// of 700 M, not 36 that each look cheap. Returns how many copies each rule was made of.
+fn fold_copies(h: &mut Heap, all: &mut Vec<RuleCost>) -> HashMap<Sym, usize> {
+    let mut at: HashMap<Sym, (usize, u64)> = HashMap::new();
+    let mut out: Vec<RuleCost> = Vec::new();
+    let mut copies: HashMap<Sym, usize> = HashMap::new();
+    for c in all.drain(..) {
+        let name = h.name(c.rule).to_string();
+        let base = name.split_once("_v").map_or(c.rule, |(b, _)| h.intern(b));
+        *copies.entry(base).or_default() += 1;
+        match at.get_mut(&base) {
+            Some((i, top)) => {
+                let o = &mut out[*i];
+                (o.work, o.new, o.fires, o.budget) = (o.work + c.work, o.new + c.new, o.fires + c.fires, o.budget + c.budget);
+                if c.work > *top {
+                    *top = c.work;
+                    o.prems = c.prems;
+                }
+            }
+            None => {
+                at.insert(base, (out.len(), c.work));
+                out.push(RuleCost { rule: base, ..c });
+            }
+        }
+    }
+    out.sort_by_key(|c| std::cmp::Reverse(c.work));
+    *all = out;
+    copies
+}
+
+fn plain(c: &Clause) -> bool {
+    !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == rofl_parse::Tense::Now
+}
+
+fn said(h: &Heap, c: &RuleCost, w: Option<&Written>, copies: usize, dear: bool) -> serde_json::Value {
+    // (a rule the engine rewrote keeps its own premises: the written ones are not where it read)
+    let as_written = w.filter(|_| copies == 1 && !h.name(c.rule).contains("_v"));
+    let text = |p: &PremSaid| as_written.and_then(|w| w.clause.body.get(p.at)).map_or_else(|| p.text.clone(), |e| rofl_parse::src_elem(h, e));
+    let prems: Vec<serde_json::Value> = c.prems.iter().map(|p| serde_json::json!({
+        "at": p.at + 1, "premise": text(p), "asked": p.asked, "read": p.read, "met": p.met, "widest": p.widest, "bound": p.bound,
+        "said": prem_said(&text(p), p),
+    })).collect();
+    let hint = as_written.filter(|_| dear).and_then(|w| hint(h, &w.clause, &c.prems));
+    serde_json::json!({
+        "id": h.name(c.rule),
+        "where": w.map_or_else(|| format!("rule {} (not written in a file as a plain rule)", h.name(c.rule)), |w| format!("{}:{}", w.file, w.line)),
+        "rule": w.map_or_else(String::new, |w| rofl_parse::rule_line(h, &w.clause)),
+        "steps": c.work, "new": c.new, "fires": c.fires, "copies": copies,
+        "budget": c.budget,
+        "said": format!("{} steps for {} new facts{}{}{}", n(c.work), n(c.new), c.work.checked_div(c.new).map_or(String::new(), |k| format!(", {} a fact", n(k))), if c.budget > 0 { format!("; {} steps of the budget", n(c.budget)) } else { String::new() },
+            if copies > 1 { format!(", in {copies} copies, one for each way the views it reads unfold (each copy joins the premises they share again); the premises of its costliest copy:") } else { String::new() }),
+        "premises": prems,
+        "hint": hint,
+    })
+}
+
+fn prem_said(text: &str, p: &PremSaid) -> String {
+    let mut t = format!("{text}: asked {} times, read {} rows, {} of them matched", n(p.asked), n(p.read), n(p.met));
+    if p.widest > 1 && !p.bound.is_empty() {
+        t += &format!("; its widest read {} rows at {}", n(p.widest as u64), p.bound);
+    }
+    t
+}
+
+fn n(x: u64) -> String {
+    match x {
+        0..1_000 => x.to_string(),
+        1_000..1_000_000 => format!("{:.1} K", x as f64 / 1e3),
+        _ => format!("{:.1} M", x as f64 / 1e6),
+    }
+}
+
+/// The premise the rule spent itself on joined first with the premise it shares the most unbound variables with, as
+/// a relation of its own that keeps only the variables the rest of the rule reads: a join that made rows the costly
+/// premise threw away then makes them once, keyed, instead of at every firing.
+fn hint(h: &Heap, c: &Clause, prems: &[PremSaid]) -> Option<String> {
+    let pos: Vec<usize> = (0..c.body.len()).filter(|&i| matches!(c.body[i], Elem::Pos(_))).collect();
+    if pos.len() < 3 || pos.len() != c.body.len() { return None; }
+    let cost = |i: usize| prems.iter().find(|p| p.at == i).map_or(0, |p| p.asked + p.read);
+    let p = *pos.iter().max_by_key(|&&i| cost(i))?;
+    if cost(p) == 0 { return None; }
+    let vars = |e: &Elem| -> Vec<Term> { e.terms().into_iter().filter(|t| t.is_var()).collect() };
+    let bound = prems.iter().find(|x| x.at == p).map_or(String::new(), |x| x.bound.clone());
+    let is_bound = |t: Term| { let mut o = String::new(); rofl_parse::src_term(h, t, &mut o); bound.split(", ").any(|b| b.starts_with(&format!("{o} = "))) };
+    let pv = vars(&c.body[p]);
+    let q = *pos.iter().filter(|&&i| i != p).filter(|&&i| vars(&c.body[i]).iter().any(|v| pv.contains(v))).max_by_key(|&&i| {
+        let shared: Vec<Term> = vars(&c.body[i]).into_iter().filter(|v| pv.contains(v)).collect();
+        (shared.iter().filter(|v| !is_bound(**v)).count(), cost(i))
+    })?;
+    let (a, b) = (p.min(q), p.max(q));
+    let mut rest: Vec<Term> = c.head.args.iter().copied().filter(|t| t.is_var()).collect();
+    for (i, e) in c.body.iter().enumerate() {
+        if i != a && i != b { rest.extend(vars(e)); }
+    }
+    let mut keep: Vec<Term> = Vec::new();
+    for v in vars(&c.body[a]).into_iter().chain(vars(&c.body[b])) {
+        if rest.contains(&v) && !keep.contains(&v) { keep.push(v); }
+    }
+    let name = |e: &Elem| match e { Elem::Pos(l) => h.name(l.rel).to_string(), _ => String::new() };
+    let book = match c.head.book { rofl_parse::Book::Named(b) => format!("[{}]", h.name(b)), _ => String::new() };
+    let mut args = String::new();
+    for (k, v) in keep.iter().enumerate() {
+        if k > 0 { args.push_str(", "); }
+        rofl_parse::src_term(h, *v, &mut args);
+    }
+    let lit = format!("{}_{}{book}({args})", name(&c.body[a]), name(&c.body[b]));
+    let body: Vec<String> = c.body.iter().enumerate().filter(|(i, _)| *i != b).map(|(i, e)| if i == a { lit.clone() } else { rofl_parse::src_elem(h, e) }).collect();
+    Some(format!(
+        "premises {} and {} joined once, as a relation of their own:\n     {lit} :- {}, {}.\n     {} :- {}.",
+        a + 1, b + 1,
+        rofl_parse::src_elem(h, &c.body[a]), rofl_parse::src_elem(h, &c.body[b]),
+        rofl_parse::lit_book_src(h, &c.head), body.join(", ")
+    ))
+}

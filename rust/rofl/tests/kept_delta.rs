@@ -1,0 +1,133 @@
+//! A WORLD KEPT TAKES AN EDIT BY DELTA INTO ITS FILE (mesh/resume.rs): a question verb keeps its world with the
+//! workers' state; a file edited since is taken on from that state by delta (`took 1 file by delta: F`), answered
+//! as the world evaluated whole from the files as they are, and kept again. Edits one after another, each taking
+//! facts out and giving others, under a negation and through a recursion: a derivation a change broke is no
+//! support for the next (two edits in a row once left `live(zebra)` standing on one).
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const STEPS: [&str; 4] = [
+    "calls(a, b).\ncalls(b, c).\ncalls(c, zebra).\n",
+    "calls(a, b).\ncalls(c, zebra).\n",
+    "calls(a, b).\ncalls(b, c).\n",
+    "calls(a, b).\ncalls(b, c).\ncalls(c, zebra).\ncalls(zebra, gnu).\n",
+];
+const RULES: &str = "edb(calls).\nedb(down).\ndown(c).\nreaches(A, B) :- calls(A, B).\nreaches(A, C) :- reaches(A, B), calls(B, C).\nlive(X) :- reaches(_, X), not down(X).\n";
+
+/// Whether the run took the edit by delta: from the kept state, or into the world an earlier edit left live; the
+/// first edit of a file of facts may start that live world instead (evaluated from the files).
+fn by_delta(i: usize, said: &str) -> bool {
+    said.contains("took 1 file by delta") || said.contains("the live world took") || (i == 1 && said.contains("to stay live"))
+}
+
+fn rofl(dir: &Path, cache: &Path, args: &[&str]) -> (String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("XDG_CACHE_HOME", cache).output().unwrap();
+    assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
+    (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+}
+
+#[test]
+fn edits_in_a_row_are_taken_by_delta_into_the_kept_world() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), RULES).unwrap();
+    let cache = dir.join("cache");
+    for (i, facts) in STEPS.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        for q in ["live(X)", "reaches(a, X)"] {
+            let (got, said) = rofl(&dir, &cache, &["ask", q, "rules.rofl", "facts.rofl"]);
+            let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "rules.rofl", "facts.rofl"]);
+            assert_eq!(got, want, "step {i}, {q}: {said}");
+            if i > 0 && q == "live(X)" {
+                assert!(by_delta(i, &said), "step {i}: {said}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An aggregate's group moved by an edit taken on from the kept state: its old value goes (each worker's folded
+/// values are kept with its sets), the new one comes.
+#[test]
+fn an_aggregate_moved_by_an_edit_into_the_kept_world_drops_its_old_value() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-agg-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "edge(c, e).\nedge(d, a).\nnode(X) :- edge(X, _).\ndeg(X, N) :- node(X), N is count(Y : edge(X, Y)).\n").unwrap();
+    let cache = dir.join("cache");
+    for (i, facts) in ["edge(c, c).\nedge(d, b).\n", "edge(a, b).\nedge(d, a).\n", "edge(c, c).\n"].iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        let (got, said) = rofl(&dir, &cache, &["ask", "deg(X, N)", "rules.rofl", "facts.rofl"]);
+        let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", "deg(X, N)", "rules.rofl", "facts.rofl"]);
+        assert_eq!(got, want, "step {i}: {said}");
+        assert!(i == 0 || by_delta(i, &said), "step {i}: {said}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Rules come and gone, taken on from the kept state: a derivation by a rule gone no longer stands (through a
+/// recursion and under a negation), a rule come reads every row once; a relation come moves every other's place,
+/// and the aggregate a rule come feeds is folded again.
+#[test]
+fn rules_come_and_gone_are_taken_by_delta_into_the_kept_world() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-rules-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("facts.rofl"), "edge(a, b). edge(b, c). edge(c, d). edge(x, y).\nnode(a). node(b). node(c). node(d). node(x). node(y). node(z).\n").unwrap();
+    let cache = dir.join("cache");
+    let path = "path(X, Y) :- edge(X, Y).\n";
+    let step = "path(X, Z) :- path(X, Y), edge(Y, Z).\n";
+    let rest = "lonely(N) :- node(N), not reach(N).\nreach(N) :- path(_, N).\nfan(X, N) :- node(X), N is count(Y : path(X, Y)).\n";
+    let steps = [
+        format!("{path}{step}{rest}"),
+        format!("{path}{rest}"),
+        format!("{path}{rest}{step}reach(N) :- node(N), N = z.\n"),
+        format!("{path}{rest}{step}"),
+    ];
+    for (i, rules) in steps.iter().enumerate() {
+        std::fs::write(dir.join("rules.rofl"), rules).unwrap();
+        for q in ["lonely(N)", "path(X, Y)", "fan(X, N)"] {
+            let (got, said) = rofl(&dir, &cache, &["ask", q, "facts.rofl", "rules.rofl"]);
+            let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "facts.rofl", "rules.rofl"]);
+            assert_eq!(got, want, "step {i}, {q}: {said}");
+            if i > 0 && q == "lonely(N)" {
+                assert!(said.contains("took 1 file by delta: rules.rofl (") && said.contains("rule"), "step {i}: {said}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A lattice's cells and a threshold's counts kept with the workers' state: an edit that takes a cell's best
+/// value out, lowers a group under its threshold and raises another is taken on by delta and answers as the world
+/// evaluated whole.
+#[test]
+fn a_lattice_and_a_threshold_are_taken_on_by_delta_from_the_kept_world() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-lat-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(
+        dir.join("rules.rofl"),
+        "edb(cost). edb(backs).\nlattice best(A, min C).\nlattice most(A, max C).\nbest(A, C) :- cost(A, C).\nmost(A, C) :- cost(A, C).\nheld(X) :- backs(_, X), at_least(2, S : backs(S, X)).\n",
+    )
+    .unwrap();
+    let cache = dir.join("cache");
+    let steps = [
+        "cost(a, 3). cost(a, 5). cost(b, 2).\nbacks(s1, x). backs(s2, x). backs(s1, y).\n",
+        "cost(a, 5). cost(b, 2). cost(b, 1).\nbacks(s1, x). backs(s1, y). backs(s2, y).\n",
+        "cost(a, 5). cost(a, 3). cost(a, 7).\nbacks(s1, x). backs(s2, x). backs(s3, x).\n",
+    ];
+    for (i, facts) in steps.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        for q in ["best(A, C)", "most(A, C)", "held(X)"] {
+            let (got, said) = rofl(&dir, &cache, &["ask", q, "rules.rofl", "facts.rofl"]);
+            let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &["load", "--ask", q, "rules.rofl", "facts.rofl"]);
+            assert_eq!(got, want, "step {i}, {q}: {said}");
+            if i > 0 && q == "best(A, C)" {
+                assert!(by_delta(i, &said), "step {i}: {said}");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

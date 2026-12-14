@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/time.rofl.md
+  - "@time"
 ---
 
 # An outage, drawn as a timeline

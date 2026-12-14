@@ -40,6 +40,7 @@ import { RoflPort, type Walls } from '../runtime/port.ts';
 import { worlds, placed, togetherWorld, expectedRefusal, treeSealed, treeDeclared, filesText, closureVerdict, storedIsCut, type World } from './goldens.ts';
 import { belowFiles } from './agg_select.ts';
 import { dagProblem } from './why_dag.ts';
+import { Places } from '../src/places.ts';
 import { derivationHeights, type DerivationSource } from '../src/store.ts';
 import { unreadOf } from './sentences.ts';
 import * as fs from 'node:fs';
@@ -209,10 +210,12 @@ function questions(r: Rofl, budget: number | undefined, first: boolean, excise =
 function rustQuestions(w: World, rich = false): Q[] {
   const p = spawnSync(LOAD, ['load', ...(w.budget ? ['--budget', String(w.budget)] : []), ...(w.ticks ? ['--ticks', String(w.ticks)] : []), BOOT, ...w.files],
     { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+  // the state is a fact a line (2.0): a relation given facts, `edb[main](R)`, is base, any other derived
+  const given = new Set([...p.stdout.matchAll(/^edb\[main\]\((\w+)\)$/gm)].map((m) => m[1]));
   const keys = (kind: string): string[] => p.stdout.split('\n').flatMap((l) => {
-    const m = /^([a-z]\w*)(?:\[(\w+)\])?(\(.*\)) (?:timeless|tick) (\w+) support=\d+$/.exec(l);
+    const m = /^([a-z]\w*)(?:\[(\w+)\])?(\(.*\))$/.exec(l);
     const k = m && m[1] + (m[2] && m[2] !== 'main' ? `[${m[2]}]` : '') + m[3];
-    return m && m[4] === kind && askable(k!) ? [k!] : [];
+    return m && (given.has(m[1]) ? 'base' : 'drv') === kind && askable(k!) ? [k!] : [];
   }).sort();
   const derived = keys('drv'), base = keys('base');
   const n = Math.min(rich ? 12 : 4, derived.length);
@@ -241,9 +244,9 @@ function rustQuestions(w: World, rich = false): Q[] {
 const askText = (rows: string[], shrugs: string[], partial: boolean): string =>
   [...[...rows].sort().map((r) => `row ${r}`), ...[...shrugs].sort().map((x) => `shrug ${x}`), `partial ${partial}`].join('\n');
 /** An ask as the REPL prints it with the sentences off (src/repl.ts `?`), which `rofl ask` prints byte for byte. */
-const replAsk = (a: { rows: { text: string }[]; shrugs?: { text: string; line: string }[]; partial: boolean }): string =>
-  [...(a.rows.length === 0 && !a.shrugs ? ['(empty)'] : []), ...a.rows.map((r) => r.text), ...(a.shrugs ?? []).map((x) => `? ${x.text}  ${x.line}`),
-    ...(a.partial ? ['[partial: budget exhausted, hole emitted]'] : [])].join('\n');
+const replAsk = (a: { rows: { text: string; bindings: Record<string, string> }[]; shrugs?: { text: string; line: string; bindings: Record<string, string> }[]; partial: boolean }, why: string, places: Places): string =>
+  [...(a.partial ? ['[partial answer: the rows below may be short of the whole answer]'] : []), ...(a.rows.length === 0 && !a.shrugs ? ['(empty)'] : []), ...a.rows.map((r) => r.text + places.under(r.bindings)), ...(a.shrugs ?? []).map((x) => `? ${x.text}  ${x.line}${places.under(x.bindings)}`),
+    ...(a.partial ? [`[partial: ${why}]`] : [])].join('\n');
 const bound = (vars: string[], row: string[]): string => {
   const at = vars.map((_, i) => i).sort((a, b) => (vars[a] < vars[b] ? -1 : vars[a] > vars[b] ? 1 : 0));
   return vars.length === 0 ? 'true' : at.map((i) => `${vars[i]} = ${row[i]}`).join(', ');
@@ -254,7 +257,7 @@ const exciseText = (removed: string[], added: string[]): string => {
   return out.length ? out.join('\n') : '(no change)';
 };
 
-function expected(r: Rofl, q: Q, budget?: number): A {
+function expected(r: Rofl, q: Q, budget: number | undefined, files: string[]): A {
   if (process.env.WHYCHECK_TRACE) process.stderr.write(`whycheck:   ts ${q.op} ${q.query}\n`);
   try {
     // EVERY `[above]` MUST STAND FOR WHAT IT SAYS: the answer expanded by the rule of scripts/why_dag.ts is the tree the
@@ -269,7 +272,7 @@ function expected(r: Rofl, q: Q, budget?: number): A {
     if (q.op === 'ask') {
       const a = r.query(q.query, { budget });
       if (a.error !== undefined) return { ok: false, text: a.error };
-      return { ok: true, text: askText(a.rows.map((x) => x.text), (a.shrugs ?? []).map((x) => `${x.text} :: ${x.line}`), a.partial), repl: replAsk(a) };
+      return { ok: true, text: askText(a.rows.map((x) => x.text), (a.shrugs ?? []).map((x) => `${x.text} :: ${x.line}`), a.partial), repl: replAsk(a, r.cutWhy(budget), new Places(r, files)) };
     }
     if (q.op === 'whynot' || q.op === 'whynotall') {
       // the aggregate evaluator's whynot hands back the parser's refusal as its text
@@ -332,6 +335,13 @@ function withoutRetracted(w: World): { r: Rofl; w: World } | string {
   const { r, failed } = togetherWorld(fresh, files);
   return failed !== null ? `the world without the fact does not evaluate: ${failed}` : { r, w: fresh };
 }
+
+/** What rofl load adds to an ask on purpose, taken off before the reference's text is held to it: why a budget ran
+ *  out where a rule's hole spent it (the reference does not count carried steps). */
+const loadAskSaid = (t: string): string => t.replace(/^(\[partial: the step budget of \d+ steps was spent), most of it carrying .*\]$/gm, '$1; --budget sets it, a larger one goes further]');
+/** The reference names the wall of an evaluation inside a load `$load(N)`; rofl load evaluates once, at the end, as
+ *  `$adhoc` (the `budget_wall` contract, scripts/whycheck-worlds/demand-wall-agg.rofl). */
+const asLoadSays = (t: string): string => t.replace(/\$load\(\d+\)/g, '$adhoc');
 
 /** A refusal by the reference's parser: compared by kind, not by text. */
 const parseRefusal = (a: A): boolean => !a.ok && /^(error: )?line \d+: /.test(a.text);
@@ -471,7 +481,8 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         const w = placed(w0);
         const kept = { ...w, files: w.files.filter((f) => !expectedRefusal(f) && unreadOf(f).length === 0) };
         const qs = rustQuestions(kept, declared(w0));
-        const got = servable(kept) ? await served(port, kept, qs) : null;
+        // a world that reads its own profile reads the run it was evaluated in, and serve's, file by file, is another
+        const got = servable(kept) && !/\[profile\]\(/.test(filesText(kept.files)) ? await served(port, kept, qs) : null;
         if (!got) rep.loadOnly.push(kept.name);
         const { texts, problems } = cli(kept, qs, qs.map(() => ({ ok: true, text: '' })));
         for (const pr of problems) rep.bad.push(`${kept.name} load: ${pr}`);
@@ -490,12 +501,12 @@ async function check(ws: World[], firstName: string): Promise<Report> {
       const budget = w.budget ?? 200_000_000;
       const o = own.get(w.name);
       const qs = [...questions(r, budget, w.name === firstName, o?.excise ?? true), ...(o?.qs ?? []), ...(ASKED[w.name] ?? [])];
-      const want = qs.map((q) => expected(r, q, budget));
+      const want = qs.map((q) => expected(r, q, budget, [BOOT, ...w.files]));
       if (w.retract?.length) {
         const f = withoutRetracted(w);
         if (typeof f === 'string') rep.bad.push(`${w.name}: ${f}`);
         else qs.forEach((q, i) => {
-          const d = expected(f.r, q, budget);
+          const d = expected(f.r, q, budget, [BOOT, ...w.files]);
           if (parseRefusal(want[i])) return;
           if (d.ok !== want[i].ok || d.text !== want[i].text || d.holds !== want[i].holds)
             rep.bad.push(`${w.name} retracted session vs a world without the fact, ${q.op} ${JSON.stringify(q.query)}: ${firstDiff(d.text, want[i].text)}`);
@@ -506,21 +517,13 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         if (parseRefusal(a)) return b.ok ? `the reference refuses it (${a.text}) and this answered` : null;
         if (a.ok !== b.ok) return `the reference ${a.ok ? 'answers' : 'refuses'} and this ${b.ok ? 'answers' : 'refuses'}: ${firstDiff(a.text, b.text)}`;
         if (a.ok && a.holds !== undefined && b.holds !== undefined && a.holds !== b.holds) return `the reference says holds=${a.holds} and this holds=${b.holds}`;
-        if (a.text !== b.text) return firstDiff(a.text, b.text);
+        if (a.text !== b.text && !(q.op === 'ask' && asLoadSays(a.text) === b.text)) return firstDiff(a.text, b.text);
         return a.ok && a.files !== undefined && b.files !== undefined && a.files !== b.files ? `by file: ${firstDiff(a.files, b.files)}` : null;
       };
       if (servable(w)) {
         const got = await served(port, w, qs);
         qs.forEach((q, i) => { const d = same(q, want[i], got[i]); if (d) rep.bad.push(`${w.name} serve ${q.op} ${JSON.stringify(q.query)}${q.depth !== undefined ? ` depth=${q.depth} nodes=${q.nodes}` : ''}: ${d}`); });
-      } else {
-        rep.loadOnly.push(w.name);
-        // an ask reads no explained row and no world below's: it goes over the protocol whatever the world is
-        const ai = qs.flatMap((q, i) => (q.op === 'ask' ? [i] : []));
-        if (ai.length > 0 && belowFiles(w.files).length === 0) {
-          const got = await served(port, w, ai.map((i) => qs[i]));
-          ai.forEach((i, j) => { const d = same(qs[i], want[i], got[j]); if (d) rep.bad.push(`${w.name} serve ask ${JSON.stringify(qs[i].query)}: ${d}`); });
-        }
-      }
+      } else rep.loadOnly.push(w.name);
       const { texts, exits, problems } = cli(w, qs, want);
       for (const p of problems) rep.bad.push(`${w.name} load: ${p}`);
       const said = asksSaid(r, w);
@@ -531,7 +534,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         if (texts[i] === undefined) { if (exits.has(groupOf(qs, want, i))) rep.bad.push(`${at}: no answer`); return; }
         if (parseRefusal(want[i])) return;
         const text = q.op === 'ask' && want[i].ok ? want[i].repl! : q.op === 'ask' ? `error: ${want[i].text}` : want[i].text;
-        if (texts[i] !== text) rep.bad.push(`${at}: ${firstDiff(text, texts[i]!)}`);
+        if (texts[i] !== text && loadAskSaid(texts[i]!) !== asLoadSays(text)) rep.bad.push(`${at}: ${firstDiff(text, texts[i]!)}`);
       });
       // exit 4 exactly when some question in the run was refused; a run of a
       // question the parser refuses must exit 4, or rofl load answered it

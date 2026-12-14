@@ -1,0 +1,23 @@
+-- summaries-oracle.rofl — summary[py] (summaries.rofl) AGAINST A FIXTURE THAT SAYS BEFOREHAND WHAT EACH FUNCTION DOES
+-- WITH ITS INPUTS: sums(F, In, Out) and never(F, In, Out) of its expected.rofl, named as its header says.
+--   sum_seen(F, In, Out)       the model says it
+--   sum_missed(F, In, Out)     expected and not said: the model is unsound there
+--   sum_wrong(F, In, Out)      said where the fixture says it is not
+--   sum_extra(F, In, Out)      said and not named by the fixture: imprecise, not wrong
+--   sum_score(H, M, W, N)      of the N expected, H said and M missed; W said where never
+imports(main, py). imports(main, graph). imports(main, code).
+sum_qn(F, Text) :- qname[graph](F, Q), 2 is str_segs(Q, ":"), A is str_seg(Q, ":", 0), B is str_seg(Q, ":", 1), M is str_pre(A, "."),
+                   Text is concat(M, concat(".", B)).
+sum_in(F, var(F, Name), Name) :- summary[py](F, var(F, Name), _).
+sum_in(F, elem(var(F, Name)), Text) :- summary[py](F, elem(var(F, Name)), _), Text is concat(Name, "[]").
+sum_in(F, fld(C, Key), Text) :- summary[py](F, fld(C, Key), _), sum_qn(C, Q), Text is concat(Q, concat(".", Key)).
+sum_out(F, res(F), "result") :- summary[py](F, _, res(F)).
+sum_out(F, fld(C, Key), Text) :- summary[py](F, _, fld(C, Key)), sum_qn(C, Q), Text is concat(Q, concat(".", Key)).
+sum_out(F, eff(E, I), eff(E, I)) :- summary[py](F, _, eff(E, I)).
+sum_seen(Fn, In, Out) :- summary[py](F, I, O), sum_qn(F, Fn), sum_in(F, I, In), sum_out(F, O, Out).
+sum_missed(F, I, O) :- sums(F, I, O), not sum_seen(F, I, O).
+sum_wrong(F, I, O) :- never(F, I, O), sum_seen(F, I, O).
+sum_extra(F, I, O) :- sum_seen(F, I, O), not sums(F, I, O), not never(F, I, O).
+sum_hit(F, I, O) :- sums(F, I, O), sum_seen(F, I, O).
+sum_score(H, M, W, N) :- H is count(F, I, O : sum_hit(F, I, O)), M is count(F2, I2, O2 : sum_missed(F2, I2, O2)),
+                         W is count(F3, I3, O3 : sum_wrong(F3, I3, O3)), N is count(F4, I4, O4 : sums(F4, I4, O4)).

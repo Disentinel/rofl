@@ -104,6 +104,7 @@ impl Interner {
     pub fn len(&self) -> usize {
         self.n0 as usize + self.top.len()
     }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -243,8 +244,10 @@ impl Names {
             self.buf.len() + s.len() <= u32::MAX as usize,
             "interner: more than 4 GiB of distinct name text"
         );
-        self.buf.to_mut().extend_from_slice(s.as_bytes());
-        self.ends.to_mut().push(self.buf.len() as u32);
+        crate::arena::appended(|| {
+            self.buf.to_mut().extend_from_slice(s.as_bytes());
+            self.ends.to_mut().push(self.buf.len() as u32);
+        });
         self.slots.to_mut()[i] = id + 1;
         // 0.7 load, checked after the insert so the slot index above cannot go
         // stale under a resize that happens between finding it and filling it.
@@ -417,18 +420,6 @@ pub struct Heap {
     top: Funcs,
     /// What `syms.seen` is to names: the compound terms of the dictionary this heap has met.
     seen: Seen,
-    keys: KeyMemo,
-}
-
-/// The keys a proof quotes by what they are keys of (`Heap::key_of`): a key met again is not spelled again. A fork
-/// begins with none.
-#[derive(Default)]
-struct KeyMemo(std::collections::HashMap<u64, Vec<(Box<[u64]>, Sym)>, std::hash::BuildHasherDefault<crate::store::Fx>>);
-
-impl Clone for KeyMemo {
-    fn clone(&self) -> Self {
-        KeyMemo::default()
-    }
 }
 
 #[derive(Default, Clone)]
@@ -516,8 +507,10 @@ impl Funcs {
 
     /// Room for `n` more functors of `n_args` arguments in all, in a table still empty.
     fn reserve(&mut self, n: usize, n_args: usize) {
-        self.funcs.to_mut().reserve(n);
-        self.args.to_mut().reserve(n_args);
+        crate::arena::appended(|| {
+            self.funcs.to_mut().reserve(n);
+            self.args.to_mut().reserve(n_args);
+        });
         if self.funcs.is_empty() {
             self.cons = vec![CONS_EMPTY; ((n + 1) * 4).next_power_of_two()].into();
         }
@@ -532,12 +525,10 @@ impl Funcs {
             return self.cons[slot];
         }
         let start = self.args.len() as u32;
-        self.args.to_mut().extend_from_slice(args);
         let i = self.funcs.len() as u32;
-        self.funcs.to_mut().push(FuncNode {
-            name,
-            start,
-            len: args.len() as u32,
+        crate::arena::appended(|| {
+            self.args.to_mut().extend_from_slice(args);
+            self.funcs.to_mut().push(FuncNode { name, start, len: args.len() as u32 });
         });
         self.cons.to_mut()[slot] = i;
         self.cons_n += 1;
@@ -546,11 +537,6 @@ impl Funcs {
 }
 
 impl Heap {
-    /// Whether names and functors are held above the mark.
-    #[cfg(test)]
-    pub(crate) fn layered(&self) -> (bool, bool) {
-        (!self.syms.top.is_empty(), !self.top.funcs.is_empty())
-    }
     /// The names and functors as a volume holds them (`crate::volume`): the base `freeze` would leave, the top
     /// written after a base streamed from its file and put in its tables, so keeping copies no mapped table.
     pub fn write_volume(&self, w: &mut VolW) {
@@ -604,7 +590,7 @@ impl Heap {
         let (funcs, ftop) = if funcs { (base, Funcs::read(r)?) } else { (base, Funcs::default()) };
         let n0 = names.len() as Sym;
         let f0 = funcs.funcs.len() as u32;
-        Ok(Heap { syms: Interner { n0, base: Rc::new(names), top, dict: None, seen: Seen::default() }, f0, base: Rc::new(funcs), top: ftop, seen: Seen::default(), keys: KeyMemo::default() })
+        Ok(Heap { syms: Interner { n0, base: Rc::new(names), top, dict: None, seen: Seen::default() }, f0, base: Rc::new(funcs), top: ftop, seen: Seen::default() })
     }
 }
 
@@ -640,23 +626,6 @@ impl Heap {
     pub fn key(&mut self, s: &str) -> Sym {
         self.syms.own(s)
     }
-    /// The key of what `of` says (a kind and the numbers of its terms, all ground): spelled by `spell` the first time.
-    pub fn key_of(&mut self, of: &[u64], spell: impl FnOnce(&Heap) -> String) -> Sym {
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        for x in of {
-            h = (h ^ x).wrapping_mul(0x1000_0000_01b3);
-        }
-        if let Some(k) = self.keys.0.get(&h).and_then(|v| v.iter().find(|(o, _)| **o == *of)) {
-            return k.1;
-        }
-        let k = self.syms.own(&spell(self));
-        // (a whole evaluation meets a key once and an edit the same few again and again: the memory is an edit's)
-        if self.keys.0.len() >= 1 << 17 {
-            self.keys.0.clear();
-        }
-        self.keys.0.entry(h).or_default().push((of.into(), k));
-        k
-    }
     /// The dictionary this heap names in from here on, one made where it has none: what a fork of it names, every
     /// other fork reads under the same number.
     pub fn share(&mut self, d: Option<Rc<Dict>>) -> Rc<Dict> {
@@ -666,13 +635,6 @@ impl Heap {
         }
         self.syms.dict = Some(d.clone());
         d
-    }
-    pub fn dict(&self) -> Option<&Rc<Dict>> {
-        self.syms.dict.as_ref()
-    }
-    /// Whether `k` is a name of this heap's own (`key`): no other heap reads it under that number.
-    pub fn is_own(&self, k: Sym) -> bool {
-        k >= self.syms.n0 && k < SHARED0
     }
     pub fn atom(&mut self, s: &str) -> Term {
         Term::atom(self.syms.intern(s))
@@ -697,19 +659,6 @@ impl Heap {
             Some(d) => Term::func(SHARED0 + self.seen.mkf(d, name, args, h)),
             None => Term::func(self.f0 + self.top.mkf(name, args, h)),
         }
-    }
-    /// The functor already built of `name` over `args`, without building it.
-    pub fn find_f(&self, name: Sym, args: &[Term]) -> Option<Term> {
-        let h = cons_hash(name, args);
-        if self.f0 > 0 {
-            if let Some(i) = self.base.find(name, args, h) {
-                return Some(Term::func(i));
-            }
-        }
-        if let Some(k) = self.syms.dict.as_ref().and_then(|d| self.seen.find_f(d, name, args, h).or_else(|| d.find_f(name, args, h))) {
-            return Some(Term::func(SHARED0 + k));
-        }
-        self.top.find(name, args, h).map(|i| Term::func(self.f0 + i))
     }
     /// Move every name and functor under the mark, so that a clone shares
     /// them; `Store::freeze` is the other half of a fork.
@@ -856,7 +805,7 @@ impl Heap {
             TermK::Str(s) => json_string(self.name(s), out),
             TermK::Atom(a) => {
                 let n = self.name(a);
-                out.push_str(if n == DS_ANY && brk!("ds_any_printed_raw" => false; true) { "_" } else { n })
+                out.push_str(if n == DS_ANY { "_" } else { n })
             }
             TermK::Func(i) => {
                 out.push_str(self.name(self.fname(i)));
@@ -998,14 +947,14 @@ pub fn unify_into(h: &Heap, a: Term, b: Term, s: &mut Subst) -> bool {
                 return true;
             }
         }
-        if b.is_func() && occurs(h, va, b, s) && brk!("unify_no_occurs_check" => false; true) {
+        if b.is_func() && occurs(h, va, b, s) {
             return false;
         }
         s.push((va, b));
         return true;
     }
     if let TermK::Var(vb) = b.kind() {
-        if a.is_func() && occurs(h, vb, a, s) && brk!("unify_no_occurs_check" => false; true) {
+        if a.is_func() && occurs(h, vb, a, s) {
             return false;
         }
         s.push((vb, a));

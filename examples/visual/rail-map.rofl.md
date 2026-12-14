@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/space.rofl.md
+  - "@space"
 ---
 
 # A rail network, drawn on a map

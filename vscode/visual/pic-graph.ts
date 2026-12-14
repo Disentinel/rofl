@@ -13,7 +13,7 @@ export type Look = { layout?: string; groups?: string; kinds?: Record<string, st
 /** The view's facts as a schema: its groups frames, its marks boxes, its links lines, its notes notes. */
 export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
   const is = (rel: string) => v.facts.filter((f) => f.rel === rel);
-  const parent = new Map(is('inside').map((f) => [f.args[0], f.args[1]])), groups = new Set(parent.values());
+  const parent = new Map(is('grouped_in').map((f) => [f.args[0], f.args[1]])), groups = new Set(parent.values());
   const placed = new Map(is('placed').map((f) => [f.args[0], { x: Number(f.args[1]), y: Number(f.args[2]) }]));
   const laidAs = new Map(is('laid_out').map((f) => [f.args[0], unquote(f.args[1])]));
   const named = new Map(is('labelled').map((f) => [f.args[0], unquote(f.args[1])]));
@@ -29,6 +29,12 @@ export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
   });
   const box = new Map(nodes.map((n) => [n.id, n]));
   for (const f of is('level')) if (box.has(f.args[0])) box.get(f.args[0])!.level = Number(f.args[1]);
+  // `above` and `left of` are ranks: along the flow of a layered layout they are its levels, across it the order of a level's boxes
+  const top0 = laidAs.get('picture') ?? (placed.size ? 'placed' : look.layout ?? 'layered-right');
+  const [flow, cross, sign] = top0 === 'layered-right' ? ['left_of', 'above', 1] : top0 === 'layered-down' ? ['above', 'left_of', 1] : top0 === 'layered-up' ? ['above', 'left_of', -1] : ['', '', 1];
+  for (const [rel, key, k] of [[flow, 'level', sign], [cross, 'cross', 1]] as const) if (rel) for (const [id, r] of ranks(is(rel).map((f) => [f.args[0], f.args[1]]))) {
+    const n = box.get(id); if (n && n[key] === undefined) n[key] = k * r;
+  }
   for (const f of is('sits')) if (box.has(f.args[0])) { const val = unquote(f.args[1]); box.get(f.args[0])![unquote(f.args[2])] = val !== '' && !isNaN(Number(val)) ? Number(val) : val; }
   // a placed mark keeps its place, its centre where it was; then the picture's own boxes are laid out beside it
   for (const [id, p] of placed) { const n = box.get(id); if (n && !n.parent) { n.x = p.x - (n.size?.w ?? 190) / 2; n.y = p.y - (n.size?.h ?? 46) / 2; } }
@@ -42,7 +48,11 @@ export function toSchema(v: View, el: HTMLElement, look: Look = {}) {
   const notes: Note[] = [...said].map(([id, n]) => ({ id, ...n, to: is('points_at').filter((f) => f.args[0] === id).map((f) => f.args[1]), arrow: is('points_at').find((f) => f.args[0] === id)?.args[2] ?? '' }))
     .map((n) => ({ ...n, arrow: unquote(n.arrow) }));
   const top = laidAs.get('picture') ?? (placed.size ? 'placed' : look.layout ?? 'layered-right');
-  return { data: { nodes, links, notes, layout: top }, entries };
+  // a flow nobody fixed (no layout said, no place, no rank) may turn to fit the shape of its cell
+  const free = !laidAs.has('picture') && !placed.size && !is('above').length && !is('left_of').length && ['layered-right', 'layered-down'].includes(top);
+  // the shapes the picture may take to fit its cell: a free graph either way round, a matrix with its notes beside or under it
+  const turns = free ? [top, top === 'layered-right' ? 'layered-down' : 'layered-right'] : top === 'matrix' && notes.length ? ['matrix', 'matrix-down'] : undefined;
+  return { data: { nodes, links, notes, layout: top, ...(turns && { turns }) }, entries };
 }
 
 export async function mount(el: HTMLElement, v: View, h: Hooks, detail: (id: string, fact?: string) => void, toggle: (group: string) => void, look: Look = {}): Promise<void> {
@@ -62,3 +72,17 @@ export async function mount(el: HTMLElement, v: View, h: Hooks, detail: (id: str
 }
 
 export const pictures: Picture[] = [{ kind: 'graph', mount }, { kind: 'argument', mount }];
+
+/** The rank of each mark in a relation of "stands before": the longest chain of marks before it. A cycle stops where it closes (the notebook's
+ *  `never M is above itself` says so). */
+function ranks(pairs: [string, string][]): Map<string, number> {
+  const before = new Map<string, string[]>(), rank = new Map<string, number>(), on = new Set<string>();
+  for (const [a, b] of pairs) { before.set(b, [...before.get(b) ?? [], a]); if (!before.has(a)) before.set(a, []); }
+  const of = (m: string): number => {
+    if (rank.has(m)) return rank.get(m)!;
+    if (on.has(m)) return 0;
+    on.add(m); const r = Math.max(-1, ...before.get(m)!.map(of)) + 1; on.delete(m); rank.set(m, r); return r;
+  };
+  for (const m of before.keys()) of(m);
+  return rank;
+}

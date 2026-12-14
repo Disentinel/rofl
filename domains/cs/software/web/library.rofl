@@ -1,0 +1,6 @@
+-- THE SERVICE GRAPH: what code sends and serves, put on the processes that run it (code_of), the edge a request walks to
+-- a handler put in `calls` (rules/service.rofl). What `@web` names; the frameworks of each language are web_js, web_rust.
+library(web, "1.0.0").
+needs_engine(web, "1.8.1").
+needs(web, net, "^1.0").
+files(web, "web.files").

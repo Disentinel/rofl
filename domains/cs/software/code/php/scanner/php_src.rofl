@@ -1,0 +1,153 @@
+-- php_src.rofl — WHAT PHP'S RUNTIME DECLARES AND WHAT ITS C DOES, read from php-src as ts_tree writes its trees
+-- ([ast_ts]) after scanner/php_src.ts has said the preprocessor's forms plainly. scanner/php_src.ts asks these over the
+-- sources, a directory at a time, and writes facts/php-surface.rofl; the model reads that file, never the sources.
+--
+-- the C (Zend, main, ext), every function and the calls its body makes:
+--   src_cfn(File, Fn, Vis, L)        the function Fn is defined in File at line L; Vis static (seen in its file alone) or
+--                                    extern; PHP_FUNCTION(f) is zif_f, PHP_METHOD(C, m) zim_C_m, a function-like macro
+--                                    a function of its own name
+--   src_ccall(File, Fn, G)           the body of Fn calls G where no guard below holds the call; a function it only
+--                                    passes on (a callback, a handler libcurl calls later) is the effect of whatever calls it
+--   src_cnull(File, Fn, G, I)        and calls G only where the I-th parameter of the PHP function it parses was left
+--                                    out or null (`if (ts_is_null) ts = php_time();`)
+--   src_cgiven(File, Fn, G, I)       and calls G only where the I-th parameter, a boolean false unless given, is given
+--                                    (`uniqid($p, true)` draws random bytes, `uniqid()` does not)
+--   src_cflag(File, Fn, G, I)        and calls G only where its own I-th parameter is true (`if (isfilename) .. open ..`)
+--   src_cfalse(File, Fn, G, I)       Fn calls G with 0 or false as the I-th argument
+-- the stubs (*.stub.php), what a program can call:
+--   src_fn(File, Name, L)            a global function
+--   src_class(File, Cls, Kind)       a class, interface, enum or trait, by its qualified name ("Random\\Randomizer")
+--   src_cname(Cls, Q)                the name its C writes it by ("Random_Randomizer")
+--   src_base(Cls, B)                 a type it extends or implements, by the name written
+--   src_method(Cls, M, S, L)         a method; S static or inst
+--   src_doc(Cls, M, Tag, V)          a tag of its docblock (`@alias date_format`: alias, "date_format"); Cls "" for a function
+--   src_param(Cls, M, I, P, O)       its I-th parameter P, O req, opt (has a default) or rest (variadic)
+--   src_returns(Cls, M, T)           the class it returns, by the name written (`DateTime`, `?Engine` is Engine)
+imports(main, ast_ts).
+
+-- THE C -----------------------------------------------------------------------------------------------------------
+-- a function no other function holds (a loop macro with a body, `ZEND_HASH_FOREACH_VAL(ht, v) { .. }`, reads to the grammar
+-- as a function inside a function: it is the body of the one it is in); an #ifdef that splits a brace may leave a function
+-- inside an `if` the grammar made up, and it is still one
+cfd(D, R) :- node[ast_ts](D, c, function_definition, R).
+cup(D, P) :- cfd(D, _), child[ast_ts](P, _, _, D).
+cup(D, Q) :- cup(D, P), child[ast_ts](Q, _, _, P).
+cnested(D) :- cup(D, A), node[ast_ts](A, c, function_definition, _).
+cdef(D, R) :- cfd(D, R), not cnested(D).
+fd(D, X) :- cdef(D, _), child[ast_ts](D, declarator, _, X).
+fd(D, Y) :- fd(D, X), node[ast_ts](X, c, pointer_declarator, _), child[ast_ts](X, declarator, _, Y).
+fd(D, Y) :- fd(D, X), node[ast_ts](X, c, parenthesized_declarator, _), child[ast_ts](X, c, _, Y).
+cname(D, N) :- fd(D, X), node[ast_ts](X, c, function_declarator, _), child[ast_ts](X, declarator, _, I),
+               node[ast_ts](I, c, identifier, _), attr[ast_ts](I, text, N).
+-- a static function of a header is seen by every file that includes it: read as extern
+cstatic(D) :- cdef(D, R), child[ast_ts](D, c, _, S), node[ast_ts](S, c, storage_class_specifier, _), attr[ast_ts](S, text, "static"), not hfile(R).
+hfile(R) :- cdef(_, R), N is str_len(R), A is N - 2, S is str_sub(R, A, 2), S = ".h".
+cvis(D, static) :- cstatic(D).
+cvis(D, extern) :- cdef(D, _), not cstatic(D).
+src_cfn(R, N, V, L) :- cname(D, N), cdef(D, R), cvis(D, V), line[ast_ts](D, L).
+-- the body, every node below it
+cin(D, B) :- cname(D, _), child[ast_ts](D, body, _, B).
+cin(D, Y) :- cin(D, X), child[ast_ts](X, _, _, Y).
+ccall(D, X, G) :- cin(D, X), node[ast_ts](X, c, call_expression, _), child[ast_ts](X, function, _, F), node[ast_ts](F, c, identifier, _),
+                  attr[ast_ts](F, text, G), not zpp_word(G).
+edb(zpp_word). zpp_word("zpp_arg"). zpp_word("zpp_bool").
+-- a parameter the program may leave out: its flag, and the branch the flag guards
+edb(num_text).
+num_text("0", 0). num_text("1", 1). num_text("2", 2). num_text("3", 3). num_text("4", 4). num_text("5", 5). num_text("6", 6).
+num_text("7", 7). num_text("8", 8). num_text("9", 9).
+zpp(D, I, V, W) :- cin(D, X), node[ast_ts](X, c, call_expression, _), child[ast_ts](X, function, _, F), attr[ast_ts](F, text, W),
+                   zpp_word(W), child[ast_ts](X, arguments, _, As), child[ast_ts](As, c, 0, A0), attr[ast_ts](A0, text, T), num_text(T, I),
+                   child[ast_ts](As, c, 1, A1), attr[ast_ts](A1, text, V).
+flag_at(D, C, I, W) :- zpp(D, I, V, W), cin(D, C), node[ast_ts](C, c, parenthesized_expression, _), child[ast_ts](C, c, _, X),
+                       node[ast_ts](X, c, identifier, _), attr[ast_ts](X, text, V).
+flag_at(D, C, I, W) :- zpp(D, I, V, W), cin(D, C), node[ast_ts](C, c, identifier, _), attr[ast_ts](C, text, V).
+flag_not(D, C, I, W) :- zpp(D, I, V, W), cin(D, C), node[ast_ts](C, c, unary_expression, _), attr[ast_ts](C, operator, "!"),
+                        child[ast_ts](C, argument, _, X), attr[ast_ts](X, text, V).
+guarded(D, B, I, W) :- cin(D, S), node[ast_ts](S, c, if_statement, _), child[ast_ts](S, condition, _, C), flag_at(D, C, I, W),
+                       child[ast_ts](S, consequence, _, B).
+guarded(D, B, I, W) :- cin(D, S), node[ast_ts](S, c, conditional_expression, _), child[ast_ts](S, condition, _, C), flag_at(D, C, I, W),
+                       child[ast_ts](S, consequence, _, B).
+guarded(D, B, I, W) :- cin(D, S), node[ast_ts](S, c, conditional_expression, _), child[ast_ts](S, condition, _, C), flag_not(D, C, I, W),
+                       child[ast_ts](S, alternative, _, B).
+gin(D, B, I, W) :- guarded(D, B, I, W).
+gin(D, Y, I, W) :- gin(D, X, I, W), child[ast_ts](X, _, _, Y).
+-- a call no guard holds is made whatever the program passes
+held(D, X) :- gin(D, X, _, _).
+held(D, X) :- fin(D, X, _).
+src_ccall(R, N, G) :- ccall(D, X, G), not held(D, X), cname(D, N), cdef(D, R).
+src_cnull(R, N, G, I) :- gin(D, X, I, "zpp_arg"), ccall(D, X, G), cname(D, N), cdef(D, R).
+src_cgiven(R, N, G, I) :- gin(D, X, I, "zpp_bool"), ccall(D, X, G), cname(D, N), cdef(D, R).
+-- a function that does one of two things by a flag its caller passes (`php_hash_do_hash(.., bool isfilename, ..)`): the
+-- calls under `if (flag)`, and the callers that pass it 0 or false
+cparam(D, I, V) :- fd(D, X), node[ast_ts](X, c, function_declarator, _), child[ast_ts](X, parameters, _, Ps), child[ast_ts](Ps, c, I, P),
+                   child[ast_ts](P, declarator, _, Y), node[ast_ts](Y, c, identifier, _), attr[ast_ts](Y, text, V).
+pflag_at(D, C, I) :- cparam(D, I, V), cin(D, C), node[ast_ts](C, c, parenthesized_expression, _), child[ast_ts](C, c, _, X),
+                     node[ast_ts](X, c, identifier, _), attr[ast_ts](X, text, V).
+fguarded(D, B, I) :- cin(D, S), node[ast_ts](S, c, if_statement, _), child[ast_ts](S, condition, _, C), pflag_at(D, C, I),
+                     child[ast_ts](S, consequence, _, B).
+fin(D, B, I) :- fguarded(D, B, I).
+fin(D, Y, I) :- fin(D, X, I), child[ast_ts](X, _, _, Y).
+src_cflag(R, N, G, I) :- fin(D, X, I), ccall(D, X, G), cname(D, N), cdef(D, R).
+edb(falsy).
+falsy("0"). falsy("false").
+src_cfalse(R, N, G, I) :- ccall(D, X, G), node[ast_ts](X, c, call_expression, _), child[ast_ts](X, arguments, _, As),
+                          child[ast_ts](As, c, I, A), attr[ast_ts](A, text, T), falsy(T), cname(D, N), cdef(D, R).
+
+-- THE STUBS ----------------------------------------------------------------------------------------------------------
+pnode(X, K) :- node[ast_ts](X, php, K, _).
+-- the namespace a declaration is in, "" for the global one; its parts joined by "\\" for PHP and "_" for C
+ns_def(N) :- pnode(N, namespace_definition).
+ns_part(N, I, S) :- ns_def(N), child[ast_ts](N, name, _, Q), child[ast_ts](Q, c, I, X), attr[ast_ts](X, text, S).
+ns_n(N, K) :- ns_def(N), K is count(I : ns_part(N, I, _)).
+ns_name(N, A, A) :- ns_n(N, 1), ns_part(N, 0, A).
+ns_name(N, P, Q) :- ns_n(N, 2), ns_part(N, 0, A), ns_part(N, 1, B), P is concat(A, concat("\\", B)), Q is concat(A, concat("_", B)).
+ns_name(N, P, Q) :- ns_n(N, 3), ns_part(N, 0, A), ns_part(N, 1, B), ns_part(N, 2, C),
+                    P is concat(A, concat("\\", concat(B, concat("\\", C)))), Q is concat(A, concat("_", concat(B, concat("_", C)))).
+ns_name(N, "", "") :- ns_def(N), not ns_part(N, 0, _).
+-- (a stub the grammar cannot read whole, `function clone(..)` of a keyword, is an ERROR at the top or around a part)
+top_decl(X, "", "") :- file[ast_ts](P, _, php), child[ast_ts](P, c, _, X).
+top_decl(X, P, Q) :- top_decl(E, P, Q), pnode(E, "ERROR"), child[ast_ts](E, _, _, X).
+top_decl(X, P, Q) :- ns_name(N, P, Q), child[ast_ts](N, body, _, B), child[ast_ts](B, c, _, X).
+top_decl(X, P, Q) :- ns_name(N, P, Q), child[ast_ts](N, c, _, X).
+src_fn(R, N, L) :- top_decl(X, "", _), node[ast_ts](X, php, function_definition, R), callable(X, "", N), line[ast_ts](X, L).
+-- a function named by a keyword, as scanner/php_src.ts wrote it for the grammar
+fn_name(Nm, N) :- attr[ast_ts](Nm, text, S), N is str_pre(S, "_kw_"), N != "".
+fn_name(Nm, S) :- attr[ast_ts](Nm, text, S), N is str_pre(S, "_kw_"), N = "".
+cls_kind(class_declaration, class). cls_kind(interface_declaration, interface). cls_kind(enum_declaration, enum).
+cls_kind(trait_declaration, trait).
+edb(cls_kind).
+pclass(X, R, S, S, Kind) :- top_decl(X, "", _), node[ast_ts](X, php, K, R), cls_kind(K, Kind), child[ast_ts](X, name, _, Nm),
+                            attr[ast_ts](Nm, text, S).
+pclass(X, R, C, Q, Kind) :- top_decl(X, P, PC), P != "", node[ast_ts](X, php, K, R), cls_kind(K, Kind), child[ast_ts](X, name, _, Nm),
+                            attr[ast_ts](Nm, text, S), C is concat(P, concat("\\", S)), Q is concat(PC, concat("_", S)).
+src_class(R, C, K) :- pclass(_, R, C, _, K).
+src_cname(C, Q) :- pclass(_, _, C, Q, _).
+base_name(B, S) :- pnode(B, name), attr[ast_ts](B, text, S).
+base_name(B, S) :- pnode(B, qualified_name), child[ast_ts](B, c, _, X), pnode(X, name), attr[ast_ts](X, text, S).
+base_list(X, L) :- pnode(L, base_clause), child[ast_ts](X, c, _, L).
+base_list(X, L) :- pnode(L, class_interface_clause), child[ast_ts](X, c, _, L).
+src_base(C, S) :- pclass(X, _, C, _, _), base_list(X, L), child[ast_ts](L, c, _, B), base_name(B, S).
+pmeth(M, C, N) :- pclass(X, _, C, _, _), child[ast_ts](X, body, _, B), child[ast_ts](B, c, _, M), pnode(M, method_declaration),
+                  child[ast_ts](M, name, _, Nm), attr[ast_ts](Nm, text, N).
+has_static(M) :- pnode(S, static_modifier), child[ast_ts](M, c, _, S).
+mstatic(M) :- pmeth(M, _, _), has_static(M).
+src_method(C, N, static, L) :- pmeth(M, C, N), mstatic(M), line[ast_ts](M, L).
+src_method(C, N, inst, L) :- pmeth(M, C, N), not mstatic(M), line[ast_ts](M, L).
+-- a function or a method, under its owner: "" for a function
+callable(F, "", N) :- top_decl(F, "", _), pnode(F, function_definition), child[ast_ts](F, name, _, Nm), fn_name(Nm, N).
+callable(M, C, N) :- pmeth(M, C, N).
+doc_str(F, S) :- callable(F, _, _), child[ast_ts](F, attributes, _, AL), child[ast_ts](AL, c, _, G), child[ast_ts](G, c, _, A),
+                 child[ast_ts](A, c, _, Nm), attr[ast_ts](Nm, text, "Doc"), child[ast_ts](A, parameters, _, Ps), child[ast_ts](Ps, c, _, Arg),
+                 child[ast_ts](Arg, c, _, Str), child[ast_ts](Str, c, 0, Ct), pnode(Ct, string_content), attr[ast_ts](Ct, text, S).
+src_doc(C, N, T, V) :- callable(F, C, N), doc_str(F, S), T is str_pre(S, " "), T != "", LT is str_len(T), LS is str_len(S), A is LT + 1,
+                       K is LS - A, V is str_sub(S, A, K).
+src_doc(C, N, S, "") :- callable(F, C, N), doc_str(F, S), T is str_pre(S, " "), T = "".
+pparam(F, I, X) :- callable(F, _, _), child[ast_ts](F, parameters, _, Ps), child[ast_ts](Ps, c, I, X).
+pname(X, P) :- child[ast_ts](X, name, _, V), child[ast_ts](V, c, _, Nm), attr[ast_ts](Nm, text, P).
+popt(X, rest) :- pparam(_, _, X), pnode(X, variadic_parameter).
+popt(X, opt) :- pparam(_, _, X), pnode(X, simple_parameter), child[ast_ts](X, default_value, _, _).
+popt(X, req) :- pparam(_, _, X), pnode(X, simple_parameter), not child[ast_ts](X, default_value, _, _).
+src_param(C, N, I, P, O) :- callable(F, C, N), pparam(F, I, X), pname(X, P), popt(X, O).
+rtype(T, S) :- pnode(T, named_type), child[ast_ts](T, c, _, X), base_name(X, S).
+rtype(T, S) :- pnode(T, optional_type), child[ast_ts](T, c, _, Y), rtype(Y, S).
+src_returns(C, N, S) :- callable(F, C, N), child[ast_ts](F, return_type, _, T), rtype(T, S).

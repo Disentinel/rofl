@@ -2,43 +2,42 @@
 //   fixture [BASE SUB OUT]          examples/vscode/mini -> examples/checks/vscode-mini-facts.rofl, mini + split ->
 //                                   examples/checks/vscode-split-facts.rofl (world vscode_surface_split);
 //                                   or BASE/SUB -> OUT
-//   corpus ROOT OUT [N...]          vscode's subset S (src/vs/{base,platform,code,server} and extensions/, no tests), in
+//   corpus ROOT OUT [N...]          vscode's subset S (another tree: all of it, no tests) (src/vs/{base,platform,code,server} and extensions/, no tests), in
 //                                   that order and by path within it; OUT/files.lst, and OUT/facts-<N>.rofl holding the
 //                                   files after the previous size up to N (the last is every file), so a size is its
 //                                   prefix of chunks; the files no parser read are printed and in OUT/parse-errors.lst
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { hostFacts } from '../models/lang/js/scanner/host_facts.ts';
+import { hostFacts } from '../domains/cs/software/code/js/scanner/host_facts.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
 const SKIP_DIR = new Set(['node_modules', '.git', 'dist', 'build', 'out', '.yarn', 'vendor', 'third_party', 'coverage', 'generated', '__generated__', 'typings', 'docs', '.vscode-test']);
-const TEST_DIR = new Set(['test', 'tests', '__tests__', '__mocks__', 'fixtures', 'fixture', '__fixtures__', 'e2e', 'testdata', 'test-fixtures', 'mocks', 'smoke', 'integration', 'benchmark', 'benchmarks', 'examples', 'example', 'playground']);
-const NOT_SOURCE = /\.(test|spec|e2e|e2e-spec|stories)\.[a-z]+$|\.d\.[mc]?ts$|\.min\.js$|\.generated\./;
+const TEST_DIR = new Set(['test', 'tests', '__tests__', '__mocks__', 'fixtures', 'fixture', '__fixtures__', 'e2e', 'testdata', 'test-fixtures', 'mocks', 'smoke', 'integration', 'benchmark', 'benchmarks', '__benchmarks__', 'dts-test', 'examples', 'example', 'playground']);
+const NOT_SOURCE = /\.(test|spec|e2e|e2e-spec|stories|test-d|bench)\.[a-z]+$|\.d\.[mc]?ts$|\.min\.js$|\.generated\./;
 const SUBSET = ['src/vs/base', 'src/vs/platform', 'src/vs/code', 'src/vs/server', 'extensions'];
 
 function walk(root: string, dir: string, out: string[]): void {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
-    const rel = `${dir}/${e.name}`;
+    const rel = dir === '.' ? e.name : `${dir}/${e.name}`;
     if (e.isDirectory()) { if (!SKIP_DIR.has(e.name) && !TEST_DIR.has(e.name)) walk(root, rel, out); }
     else if (CODE.test(e.name) && !NOT_SOURCE.test(e.name)) out.push(rel);
   }
 }
 
-const OXC = path.join(ROOT, 'models/lang/js/scanner/oxc_scan/target/release/oxc_scan');
+const OXC = path.join(ROOT, 'domains/cs/software/code/js/scanner/oxc_scan/target/release/oxc_scan');
 
-/** oxc's facts of the files (paths from root) and the host's of their paths and strings; the errors are the files oxc refused. */
+/** oxc's facts of the files (paths from root) and the host's of their paths; the errors are the files oxc refused. */
 function factsOf(root: string, files: string[], seen: Set<string>): { text: string; errors: [string, string][] } {
-  if (!fs.existsSync(OXC)) throw new Error(`${OXC} is not built: cargo build --release --manifest-path models/lang/js/scanner/oxc_scan/Cargo.toml`);
+  if (!fs.existsSync(OXC)) throw new Error(`${OXC} is not built: cargo build --release --manifest-path domains/cs/software/code/js/scanner/oxc_scan/Cargo.toml`);
   let raw: string;
   try { raw = execFileSync(OXC, ['--no-start', root, ...files], { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] }); }
   catch (e) { raw = (e as { stdout?: string }).stdout ?? ''; }
   // the header of `-- reads:` lines is dropped, and the text is searched as it is: a chunk is millions of lines
-  const body = raw.slice(raw.search(/^(?!-- reads:)/m) < 0 ? 0 : raw.search(/^(?!-- reads:)/m)), strings = new Set<string>(), errors: [string, string][] = [];
-  for (const v of body.matchAll(/^attr\[ast_oxc\]\(\w+, value, "((?:[^"\\\n]|\\.)*)"\)\.$/gm)) strings.add(v[1].replace(/\\(["\\])/g, '$1'));
+  const body = raw.slice(raw.search(/^(?!-- reads:)/m) < 0 ? 0 : raw.search(/^(?!-- reads:)/m)), errors: [string, string][] = [];
   for (const e of body.matchAll(/^parse_error\[ast_oxc\]\("([^"]*)", "(.*)"\)\.$/gm)) errors.push([e[1], e[2]]);
-  const fresh = hostFacts(files, strings).filter((h) => !seen.has(h) && seen.add(h));
+  const fresh = hostFacts(files).filter((h) => !seen.has(h) && seen.add(h));
   return { text: body + fresh.join('\n') + '\n', errors };
 }
 
@@ -51,7 +50,7 @@ if (mode === 'fixture') {
     const { text, errors } = factsOf(path.join(ROOT, base), files, new Set());
     if (errors.length) throw new Error(`the fixture does not parse: ${JSON.stringify(errors)}`);
     fs.writeFileSync(path.join(ROOT, out),
-      `-- GENERATED by \`node --experimental-strip-types scripts/vscode_corpus.ts fixture ${rest.join(' ')}\`: the facts of ${base}/${sub} as the notebook\n-- host gives them (models/lang/js/scanner/oxc_scan and the host's path and string facts). Regenerate when the scanner moves.\n${text}`);
+      `-- GENERATED by \`node --experimental-strip-types scripts/vscode_corpus.ts fixture ${rest.join(' ')}\`: the facts of ${base}/${sub} as the notebook\n-- host gives them (domains/cs/software/code/js/scanner/oxc_scan and the host's path and string facts). Regenerate when the scanner moves.\n${text}`);
     console.log(`${out}: ${files.length} files`);
   } else {
     const dir = path.join(ROOT, 'examples/vscode');
@@ -61,14 +60,15 @@ if (mode === 'fixture') {
       const { text, errors } = factsOf(dir, files, new Set());
       if (errors.length) throw new Error(`the fixture does not parse: ${JSON.stringify(errors)}`);
       fs.writeFileSync(path.join(ROOT, 'examples/checks', out),
-        `-- GENERATED by \`node --experimental-strip-types scripts/vscode_corpus.ts fixture\`: the facts of examples/vscode/${dirs.join(' and ')} as the notebook\n-- host gives them (models/lang/js/scanner/oxc_scan and the host's path and string facts). Regenerate when the scanner moves.\n${text}`);
+        `-- GENERATED by \`node --experimental-strip-types scripts/vscode_corpus.ts fixture\`: the facts of examples/vscode/${dirs.join(' and ')} as the notebook\n-- host gives them (domains/cs/software/code/js/scanner/oxc_scan and the host's path and string facts). Regenerate when the scanner moves.\n${text}`);
       console.log(`${out}: ${files.length} files`);
     }
   }
 } else if (mode === 'corpus') {
   const [root, out, ...sizes] = rest;
   const files: string[] = [];
-  for (const d of SUBSET) walk(root, d, files);
+  const subset = SUBSET.filter((d) => fs.existsSync(path.join(root, d)));
+  for (const d of subset.length ? subset : ['.']) walk(root, d, files);
   fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(out, 'files.lst'), files.join('\n') + '\n');
   const cuts = [...sizes.map(Number).filter((n) => n < files.length), files.length];

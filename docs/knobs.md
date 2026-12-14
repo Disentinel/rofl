@@ -49,9 +49,9 @@ Every flag has a consumer.
 | `--propose-structures`, `--structures-min-rows N` | the detection report in place of the state | `scripts/structures.ts`, `scripts/agg_breaks.ts` | KEEP | |
 | `--kept F`, `--anew` | the world kept on disk at F, evaluated once and answered from F by every verb in later runs, refused when stale; `--anew` evaluates it again over F (docs/cli.md, "A world kept on disk") | the owner's request of 2026-10-21, `rust/rofl/tests/kept.rs`, docs/cli.md | KEEP: one name for a kept world for every verb and one reset, nothing else. Without them a question verb keeps its world by itself in the cache directory (docs/cli.md), with no knob to turn that on or off; `rofl load` and `rofl serve` never do | |
 | `ROFL_CACHE_GB` | the hard cap, in GB, on the worlds the question verbs keep by themselves (default 50, two worlds of the reference scale); a world over it is answered and not kept (docs/cli.md) | the owner's decision of 2026-10-21, `rust/rofl/tests/kept.rs` | KEEP: a user knob, the one way to size the cache | |
-| `ROFL_VOLUMES` | `0` answers a question verb from the whole world instead of by volumes; `1` answers by volumes a corpus under the 32 MB where they begin, so a test reads an edit of a few lines taken by the units (`engine/volumes.rs`, `engine/levels.rs`, docs/cli.md) | `rust/rofl/src/bin/rofl/load.rs`, `rust/rofl/tests/kept.rs` | INTERNAL: the oracle a check compares the volumes with | |
-| `ROFL_FAN` | how many units a group of a world by levels holds (8) | `rust/rofl/tests/kept.rs` | INTERNAL: a small fan makes a small world's tree deep, for the check | |
-| `ROFL_LEAF` | how many files a unit of files alone holds in a world by levels (4) | `rust/rofl/tests/kept.rs` | INTERNAL: a small leaf gives a small world units to meet, for the check | |
+| `ROFL_STORE` | a directory or an S3 bucket (`s3://host[:port]/bucket[/prefix]`) the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); `tcp://HOST:PORT,...` for the engines of `ROFL_NODE` alone, meeting over Timely's channels (2026-12-01), or `lan`, where they find each other on UDP broadcast in the local network (2026-12-06, tests/mesh_lan.rs) | the owner's choice of 2026-11-29 (a store of pages beside the engines), `rust/rofl/src/bin/rofl/remote.rs` tests, examples/store/bench.sh | KEEP: a user knob, where the shared store is; the S3 keys are the standard `AWS_*` | |
+| `ROFL_NODE` | `i/n/run`: this run is engine `i` of `n` evaluating one world together through `ROFL_STORE` (`*/n/run` under `lan`: numbered by their keys) (docs/cli.md, *One world on several engines*) | the owner's choice of 2026-11-29 (one world on three pods), examples/store/pods.sh | KEEP: a user knob, which engine of how many; nothing else of the split is configured | |
+| `ROFL_MESH_ANEW` | set by the engine on itself, never by hand: a verb whose kept world was taken on by delta and declined while the change was evaluated (unknowns made) runs again with it, anew | 2026-12-08, `mesh::declined` | INTERNAL: a marker of the run made again, no knob | |
 | `ROFL_DELTA_FACTS` | the file a delta of volumes writes what it did to, as facts of the book `delta` (`engine/meter.rs`, docs/cli.md, *A delta as facts*) | `models/engine/delta-model.rofl` reads the file; no script yet | INTERNAL: the oracle of the delta model; to become the world's own book, as the profile is | |
 | `ROFL_VSTATS` | print the virtual closure's counters on stderr | none: the definition only | REMOVE | done |
 
@@ -69,7 +69,7 @@ facts/port-corpus, which is not in the tree.
 | `--bytes` | live bytes per table and the per-rule time and probe tables on stderr | `rust/bytes_table.sh`, `rust/run_corpus.sh`, `docs/optimising-a-world.md`, `docs/data-structures.md` | KEEP | |
 | `--derivations` | print `derivations` instead of the state | `rust/run_corpus.sh`, `docs/demand-cones.md` | KEEP | |
 | `--no-provenance` | `Eval::seal_provenance` | none: the definition and documents. It is the same as declaring `sealed(provenance)` since 2026-10-04 (`f_no_provenance_flag_is_not_the_seal`) | MERGE into `sealed(provenance)` | done (`seal_provenance` went with it) |
-| `--eager-provenance` | write every `derived_by` row as its firing happens | none: documents only; the baseline of a finished measurement. The engine field stays, `rust/rofl/tests/prov_lazy.rs` sets it | REMOVE | done (flag) |
+| `--eager-provenance` | write every `derived_by` row as its firing happens | none: documents only; the baseline of a finished measurement. The engine field stays | REMOVE | done (flag) |
 | `--unsettled` | print the state before pending `derived_by` rows are written | none: documents only; a measurement, says on stderr it is not the canonical state | REMOVE | done |
 | `--propose-structures`, `--structures-min-rows N` | the detection report | none: `rofl load` has the same flags and every script uses it | MERGE into `rofl load` | done |
 | `ROFL_PROF_ALL` | one `prof` line per rule on stderr | none: a document | REMOVE | done |
@@ -80,7 +80,7 @@ facts/port-corpus, which is not in the tree.
 No flags: one JSON object per line in, one out. It is the npm package's `./port` export,
 so a request option with no caller in this tree may still have one outside it; that is
 why none is removed here. Clients in the tree: `runtime/port.ts` (used by
-`runtime/ingest.ts` and `scripts/whycheck.ts`), `scripts/goldens.ts` (raw `open`, `state`),
+`scripts/whycheck.ts`), `scripts/goldens.ts` (raw `open`, `state`),
 `rust/rofl/tests/why_bins.rs`, `rust/rofl/tests/agg_worlds.rs`.
 
 | request option | what it does | consumers | verdict | status |
@@ -90,23 +90,21 @@ why none is removed here. Clients in the tree: `runtime/port.ts` (used by
 | `open` with `seed` (inline) | the same snapshot as a string | `rust/rofl/tests/agg_worlds.rs` only | MERGE into `seedPath` | done |
 | `budget` (`open`, `fresh`) | the step wall | `runtime/port.ts` | KEEP | |
 | `space`, `retainTicks`, `mode` (`open`, `fresh`) | the walls a snapshot does not carry | `scripts/whycheck.ts`, `rust/rofl/tests/agg_worlds.rs` | KEEP | |
-| `op: fresh`, `load` (`path`, `rofl`), `evaluate`, `retract`, `why`, `whynot`, `excise`, `close` | the core verbs; `load` into an evaluated session is an addition by delta (facts and rules) and answers `full`, as `retract` does | `scripts/whycheck.ts`, `runtime/ingest.ts`, `scripts/addcheck.ts`, `scripts/vscode_curve.ts`, `rust/rofl/tests/why_bins.rs` | KEEP | |
+| `op: fresh`, `load` (`path`, `rofl`), `evaluate`, `retract`, `why`, `whynot`, `excise`, `close` | the core verbs; `load` into an evaluated session is an addition by delta (facts and rules) and answers `full`, as `retract` does | `scripts/whycheck.ts`, `addcheck`, `scripts/vscode_curve.ts`, `rust/rofl/tests/why_bins.rs` | KEEP | |
 | `load` with `who` | the author of the loaded text | `runtime/port.ts` passes it; no caller sets it | KEEP (the permission model of `docs/books-and-permission.md`) | |
 | `why` with `all`, `whynot` with `depth`, `nodes`, `all` | the verbs' options | `scripts/whycheck.ts`, `rust/rofl/tests/why_bins.rs` | KEEP | |
-| `op: ask` | rows of a query | `runtime/ingest.ts` | KEEP | |
-| `ask` with `keys` | the matched facts in `canonicalState`'s key form | `runtime/split.ts`, `scripts/vscode_curve.ts` (since the audit) | KEEP: the decision to remove it predates its callers | |
+| `op: ask` | rows of a query | `runtime/port.ts`, `scripts/whycheck.ts` | KEEP | |
+| `ask` with `keys` | the matched facts in `canonicalState`'s key form | `scripts/vscode_curve.ts` (since the audit) | KEEP: the decision to remove it predates its callers | |
 | `op: assert`, `tick` | assert text; advance a tick. On an evaluated session `assert` is an addition by delta and answers `full` (null, or why it evaluated again) | `scripts/whycheck.ts` (`tick`) | KEEP (the core of the protocol; `docs/port-surface.md`) | |
 | `op: fork` | the cheap copy of a session | (none since the split gate was retired) | KEEP (the protocol's headline verb, `docs/port-surface.md`) | |
 | `op: state` | the state to a path, or as text | `scripts/goldens.ts` | KEEP | |
-| `op: cool_many` | cool several volumes in one pass | `runtime/ingest.ts` | KEEP | |
-| `op: cool` | cool one volume, by book with `books` and `keep` | `runtime/split.ts` (since the audit); `cool_many` does not cool by book | KEEP: the decision to merge it predates its caller | |
-| `op: cool_trail`, `reheat_trail` | park and fetch the assertion trail | `runtime/port.ts` methods only; no caller. `Session::cool_trail` stays, `rust/rofl/tests/cool.rs` calls it | REMOVE | done |
-| `open` with `keptPath`, `volumePath`; `op: keep` (`path`, `volume`) | a world kept as an image or a mapped volume, opened evaluated where it was (docs/staged-evaluation.md) | `scripts/stage_by_asks.ts`, `scripts/stage_plan.ts`, `scripts/vscode_pieces.ts`, `scripts/addcheck.ts`, `runtime/port.ts` | KEEP; two kept formats, the image and the volume, both live; whether the image retires is the owner's call | |
-| `op: resume` with `steps` | go on from where a step budget stopped (`Session::resume`) | `scripts/vscode_pieces.ts` | KEEP | |
+| `op: cool`, `cool_many`, `reheat` | cool a volume by key prefix and back | none after the ingest loop | REMOVE | done 2026-11-28 with runtime/ingest.ts; the world cools whole at the memory wall |
+| `open` with `keptPath`, `volumePath`; `op: keep` (`path`, `volume`) | a world kept as an image or a mapped volume, opened evaluated where it was (docs/staged-evaluation.md) | `scripts/stage_by_asks.ts`, `stage_plan`, `vscode_pieces`, `addcheck`, `runtime/port.ts` | KEEP; two kept formats, the image and the volume, both live; whether the image retires is the owner's call | |
+| `op: resume` with `steps` | go on from where a step budget stopped (`Session::resume`) | none since `vscode_pieces` went; serve's own protocol | KEEP | |
 | `limit` with `ms`, `bytes` (any op) | the clock and heap walls of a notebook run; the answer says `stopped` | `notebook/cli.ts` through `playground/rust.ts` | KEEP (`ROFL_NB_LIMIT`, `ROFL_NB_MEMORY`) | |
 | `whynot` with `files` | a whynot row a file (docs/md-world.md) | `runtime/port.ts`, `scripts/whycheck.ts` | KEEP | |
 | `op: rows`, `fact`, `firings`, `cell`, `books`, `holding` | the store read piece by piece by a host that keeps the world in the engine | `playground/rust.ts` | KEEP | |
-| `op: facts` | fact count and tick | `runtime/port.ts` `factCount`, called by `runtime/ingest.ts` and `scripts/vscode_curve.ts` (the audit missed them) | REMOVE once its callers have another way to count | open: no other verb counts without evaluating again |
+| `op: facts` | fact count and tick | `runtime/port.ts` `factCount`, called by `scripts/vscode_curve.ts` (the audit missed them) | REMOVE once its callers have another way to count | open: no other verb counts without evaluating again |
 
 ## rofl render (`rust/rofl/src/bin/rofl/render.rs`)
 
@@ -140,7 +138,7 @@ their sources, their `[[bin]]` entries in `rust/rofl/Cargo.toml` and their rows 
 | variable | what it does | consumers | verdict | status |
 |---|---|---|---|---|
 | `ROFL_JOBS` | width of the process pool | `scripts/pool.ts`, `scripts/whycheck.ts`, CLAUDE.md | KEEP | |
-| `ROFL_PROFILE` | cargo profile whose binaries scripts run (`release`, `fast`, `breaks`) | `scripts/goldens.ts`, `scripts/sentences.ts`, `scripts/read.ts`, `scripts/structures.ts`, `scripts/whycheck.ts`, `scripts/agg_breaks.ts`, `scripts/addcheck.ts`, `scripts/vscode_curve.ts`, `runtime/port.ts`, `package.json` (`test:fast`), `rust/run_corpus.sh`, `rust/bytes_table.sh` | KEEP (`breaks` is INTERNAL) | |
+| `ROFL_PROFILE` | cargo profile whose binaries scripts run (`release`, `fast`, `breaks`) | `scripts/goldens.ts`, `scripts/sentences.ts`, `scripts/read.ts`, `scripts/structures.ts`, `scripts/whycheck.ts`, `scripts/agg_breaks.ts`, `addcheck`, `scripts/vscode_curve.ts`, `runtime/port.ts`, `package.json` (`test:fast`), `rust/run_corpus.sh`, `rust/bytes_table.sh` | KEEP (`breaks` is INTERNAL) | |
 | `ROFL_NO_BROWSER` | go without Chrome in `test:workbench`; unset, a missing Chrome is a red | `scripts/workbench_check.ts` | KEEP | |
 | `ROFL_VSCODE` | the VS Code binary of the editor tests | `vscode/test/run.ts`, `vscode/test/dist.ts` | KEEP | |
 | `ROFL_BLESS_STRUCTURES` | rewrite the committed report of the structures proof fixture | `rust/rofl/tests/structures.rs` | KEEP | |
@@ -152,7 +150,7 @@ their sources, their `[[bin]]` entries in `rust/rofl/Cargo.toml` and their rows 
 | `ROFL_TREE` | the tree the reader reads | `scripts/agg_breaks.ts`, `scripts/read.ts` | INTERNAL | |
 | `ROFL_KERNEL_HASH` | set by `rust/rofl/build.rs` at compile time; not settable | `rust/rofl/src/kernel.rs` | INTERNAL | |
 | `ROFL_KEEP_TALLY` | the file a pool worker says each answer was read back or computed in | set and read back by `scripts/goldens.ts` for its own workers (`scripts/keep.ts`); nobody sets it by hand | INTERNAL | |
-| `ROFL_SCAN_PREVIOUS` | the stale kept output of a scan, handed to the scanner that runs it again for a kept world, whose node ids it may keep (docs/cli.md) | set by `rust/rofl/src/session.rs` `run_program` for its child alone; read by `models/lang/js/scanner/cli.ts`; nobody sets it by hand | INTERNAL: a protocol between the engine and a scanner | |
+| `ROFL_SCAN_PREVIOUS` | the stale kept output of a scan, handed to the scanner that runs it again for a kept world, whose node ids it may keep (docs/cli.md) | set by `rust/rofl/src/session.rs` `run_program` for its child alone; read by `domains/cs/software/code/js/scanner/cli.ts`; nobody sets it by hand | INTERNAL: a protocol between the engine and a scanner | |
 | `ROFL_TIMES` | append a line per world (times, facts) to a file, to pick the scale cap | `scripts/goldens.ts`; the recipe is in `facts/checks.rofl` | INTERNAL | |
 | `ROFL_NO_DELTA_FIRST` | plan joins in written order | `rust/rofl/src/engine.rs` reads it; documents (`docs/optimising-a-world.md` names it as the baseline of one measurement); no script or test sets it | REMOVE | done |
 | `ROFL_COOL_PHASES` | print the phases of a cool on stderr | `rust/rofl/src/session.rs` prints; `runtime/port.ts` forwards the stderr; nobody sets it | REMOVE | done |
@@ -161,6 +159,12 @@ their sources, their `[[bin]]` entries in `rust/rofl/Cargo.toml` and their rows 
 | `ROFL_GUIDE_CLI` | the command line `scripts/guide.ts` prints | `scripts/guide.ts`, `vscode/test/dist.ts` | INTERNAL | |
 | `ROFL_DIST_BREAK`, `ROFL_DIST_CASES`, `ROFL_DIST_EXTENSIONS`, `ROFL_DIST_ID`, `ROFL_DIST_LSP`, `ROFL_DIST_REPORT`, `ROFL_DIST_SHOT` | plumbing from `vscode/test/dist.ts` to its editor-side suite | `vscode/test/dist.ts`, `vscode/test/installed.cjs`, `scripts/dist.ts` (`BREAK`) | INTERNAL | |
 | `ROFL_LSP_FILES`, `ROFL_NB_BARE`, `ROFL_NB_CASES`, `ROFL_NB_CASES_ONLY`, `ROFL_NB_EXTRAS`, `ROFL_NB_FAKE_LM`, `ROFL_NB_MIXED`, `ROFL_NB_PID`, `ROFL_NB_PLANTED`, `ROFL_NB_PROBE_PORT`, `ROFL_NB_READING`, `ROFL_NB_REPORT`, `ROFL_NB_RUNAWAY`, `ROFL_NB_SHOT`, `ROFL_NB_STARTUP`, `ROFL_NB_TRANSLATE` | plumbing from `vscode/test/run.ts` to `vscode/test/suite.ts` | those two files only | INTERNAL | |
+| `ROFL_MEMORY` | the memory budget forced against the process's own footprint, in place of the machine's or the cgroup's (`2G`) | `rust/rofl/tests/mesh_spill.rs` (a budget far under the world, on any OS) | INTERNAL: the spill's oracle | |
+| `MESH_CHECKPOINT_AT`, `MESH_CHECKPOINT_STOP` | the layer the state is written at, and the run ended once it is | 2026-12-12, `scripts/checkpoint_check.ts` (a run stopped at layer k and taken up answers as one whole) | INTERNAL: the checkpoint's oracles | |
+| `ROFL_SPILL` | `0` turns the spill off: the wall stops the world as before it | `rust/rofl/tests/mesh_spill.rs` (the gate must reject that run) | INTERNAL | |
+| `ROFL_SPILL_FILES` | how many spill files may be made, to plant a full disk | `rust/rofl/tests/mesh_spill.rs` | INTERNAL | |
+| `ROFL_SPILL_MIN`, `ROFL_SPILL_RESERVE` | the smallest column spilled (64 KiB) and the free disk kept (1 GiB) | `rust/rofl/tests/mesh_spill.rs` (a page, none: a tiny world spills) | INTERNAL | |
+| `ROFL_WATCH_MS` | the memory watcher's interval | `rust/rofl/tests/mesh_spill.rs` (1 ms) | INTERNAL | |
 | `ROFL_FAKE_MANY`, `ROFL_FAKE_WORDS` | steer the fake model of the notebook product check | `scripts/nb_product.ts` | INTERNAL | |
 
 ### Notebook (`notebook/`, `npm run nb`)

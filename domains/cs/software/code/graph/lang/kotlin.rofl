@@ -1,0 +1,134 @@
+-- kotlin.rofl — KOTLIN, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-kotlin's grammar do what.
+-- The grammar names few fields, so most of this is rules over the order of the children. A file's unit is the package it
+-- declares (its directory where it declares none), so the files of one package see each other's top-level names;
+-- `import a.b.C` binds C to the member C of the package a/b. A method reads its class's members bare.
+
+ts_root(kotlin, source_file).
+ts_ident(kotlin, identifier).
+ts_def(kotlin, class_declaration, class, name).  ts_def(kotlin, object_declaration, class, name).
+ts_def(kotlin, function_declaration, function, name).
+ts_lambda(kotlin, lambda_literal, c).  ts_lambda(kotlin, anonymous_function, c).
+ts_scope(kotlin, block).
+ts_call(kotlin, call_expression, c).
+ts_self(kotlin, this_expression, "").
+ts_extends(kotlin, class_declaration, c, extends).  ts_extends(kotlin, object_declaration, c, extends).
+ts_list(kotlin, delegation_specifiers).  ts_list(kotlin, delegation_specifier).  ts_list(kotlin, constructor_invocation).
+ts_name_via(kotlin, user_type, c).  ts_name_via(kotlin, nullable_type, c).
+ts_return(kotlin, return_expression).
+ts_wrapper(kotlin, parenthesized_expression).  ts_wrapper(kotlin, value_argument).
+ts_string(kotlin, string_literal).
+ts_implicit_this(kotlin).
+
+-- a function's body
+body[value](F, B) :- ts_k[ast_ts](F, kotlin, function_declaration), child[ast_ts](F, c, _, B), ts_k[ast_ts](B, kotlin, function_body).
+-- `val x: T = v` in a class or a function: x is a property or a local, of type T, holding v
+kt_prop[ast_ts](D, N) :- ts_k[ast_ts](D, kotlin, property_declaration), child[ast_ts](D, c, _, V), ts_k[ast_ts](V, kotlin, variable_declaration),
+                         child[ast_ts](V, c, 0, N), ts_k[ast_ts](N, kotlin, identifier).
+ts_named[ast_ts](D, var, N, Name) :- kt_prop[ast_ts](D, N), ts_text[ast_ts](N, Name).
+declared[value](N, T) :- kt_prop[ast_ts](D, N), child[ast_ts](D, c, _, V), ts_k[ast_ts](V, kotlin, variable_declaration),
+                         child[ast_ts](V, c, 1, T0), ts_leaf[ast_ts](T0, T).
+kt_not_value(modifiers). kt_not_value(variable_declaration). kt_not_value(type_constraints). kt_not_value(getter). kt_not_value(setter).
+edb(kt_not_value).
+assign[value](D, N, V) :- kt_prop[ast_ts](D, N), child[ast_ts](D, c, _, V), ts_k[ast_ts](V, kotlin, K), not kt_not_value(K).
+-- a parameter: its name and its type
+ts_bound[ast_ts](N) :- ts_k[ast_ts](P, kotlin, parameter), child[ast_ts](P, c, 0, N), ts_k[ast_ts](N, kotlin, identifier).
+declared[value](N, T) :- ts_k[ast_ts](P, kotlin, parameter), child[ast_ts](P, c, 0, N), child[ast_ts](P, c, 1, T0), ts_leaf[ast_ts](T0, T).
+-- `a.b`: the member b of a
+kt_nav[ast_ts](M, O, K) :- ts_k[ast_ts](M, kotlin, navigation_expression), child[ast_ts](M, c, 0, O), child[ast_ts](M, c, 1, K),
+                           ts_k[ast_ts](K, kotlin, identifier).
+member[value](M, O, Key) :- kt_nav[ast_ts](M, _, K), ts_c[ast_ts](M, c, 0, O), ts_text[ast_ts](K, Key).
+ts_place[ast_ts](K) :- kt_nav[ast_ts](_, _, K).
+ts_place_of[ast_ts](M, M) :- kt_nav[ast_ts](M, _, _).
+assign[value](A, X, V) :- ts_k[ast_ts](A, kotlin, assignment), child[ast_ts](A, c, 0, X0), ts_place_of[ast_ts](X0, X), child[ast_ts](A, c, 1, V).
+
+-- a dotted name as a path: `a.b.c` is "a/b/c"
+tree kt_next(A, B).
+kt_next[ast_ts](X, Y) :- ts_k[ast_ts](Q, kotlin, qualified_identifier), child[ast_ts](Q, c, I, X), J is I + 1, child[ast_ts](Q, c, J, Y).
+kt_path[ast_ts](Y, S)  :- ts_k[ast_ts](Q, kotlin, qualified_identifier), child[ast_ts](Q, c, 0, Y), ts_text[ast_ts](Y, S).
+kt_path[ast_ts](Y, S2) :- kt_path[ast_ts](X, S), kt_next[ast_ts](X, Y), ts_text[ast_ts](Y, T), S2 is concat(S, concat("/", T)).
+kt_last[ast_ts](Q, I, X) :- ts_k[ast_ts](Q, kotlin, qualified_identifier), child[ast_ts](Q, c, I, X), J is I + 1, not child[ast_ts](Q, c, J, _).
+
+-- THE UNIT: the package a file declares, else its directory
+kt_pkg[ast_ts](P, U) :- file[ast_ts](P, _, kotlin), child[ast_ts](P, c, _, H), ts_k[ast_ts](H, kotlin, package_header),
+                        child[ast_ts](H, c, 0, Q), kt_last[ast_ts](Q, _, X), kt_path[ast_ts](X, U).
+kt_has_pkg[ast_ts](P) :- kt_pkg[ast_ts](P, _).
+unit[code](P, U) :- kt_pkg[ast_ts](P, U).
+unit[code](P, D) :- file[ast_ts](P, _, kotlin), not kt_has_pkg[ast_ts](P), ts_dir[ast_ts](P, D, _).
+
+-- IMPORTS: `import a.b.C` binds C (or its alias) to the member C of the package a/b
+ts_import(kotlin, package_header).  ts_import(kotlin, import).
+kt_import[ast_ts](I, Q, X, Pre) :- ts_k[ast_ts](I, kotlin, import), child[ast_ts](I, c, 0, Q), kt_last[ast_ts](Q, K, X), K > 0,
+                                   J is K - 1, child[ast_ts](Q, c, J, Pre).
+kt_bound_as[ast_ts](I, B) :- kt_import[ast_ts](I, _, _, _), child[ast_ts](I, c, 1, B), ts_k[ast_ts](B, kotlin, identifier).
+kt_bound_as[ast_ts](I, X) :- kt_import[ast_ts](I, _, X, _), not child[ast_ts](I, c, 1, _).
+module_ref[value](Pre, S) :- kt_import[ast_ts](_, _, _, Pre), kt_path[ast_ts](Pre, S).
+assign[value](I, I, Pre)  :- kt_import[ast_ts](I, _, _, Pre).
+pattern_prop[value](I, Key, B) :- kt_import[ast_ts](I, _, X, _), ts_text[ast_ts](X, Key), kt_bound_as[ast_ts](I, B).
+binds[value](B, Name)     :- kt_bound_as[ast_ts](_, B), ts_text[ast_ts](B, Name).
+
+-- a function returns the type written after its parameters: its c-th child after function_value_parameters (before it is the
+-- receiver type of an extension); a type of a path `a.B` is no simple name
+ts_qualified(kotlin, user_type).
+ts_ret[ast_ts](D, T) :- ts_k[ast_ts](D, kotlin, function_declaration), child[ast_ts](D, c, I, P), ts_k[ast_ts](P, kotlin, function_value_parameters),
+                        J is I + 1, child[ast_ts](D, c, J, T), ts_k[ast_ts](T, kotlin, K), kt_type_kind(K).
+kt_type_kind(user_type). kt_type_kind(nullable_type).
+edb(kt_type_kind).
+ts_tparams(kotlin, type_parameters).
+
+-- EXTENSION FUNCTIONS: `fun String.f()` is a member of the type written before its name (the types before the parameters)
+kt_recv[ast_ts](D, T0) :- ts_k[ast_ts](D, kotlin, function_declaration), child[ast_ts](D, c, I, P), ts_k[ast_ts](P, kotlin, function_value_parameters),
+                          child[ast_ts](D, c, J, T0), J < I, ts_k[ast_ts](T0, kotlin, K), kt_type_kind(K).
+ext_member[code](D) :- kt_recv[ast_ts](D, _).
+key[value](D, Name) :- kt_recv[ast_ts](D, _), ts_named[ast_ts](D, _, _, Name).
+receiver[code](D, Name) :- kt_recv[ast_ts](D, T0), ts_leaf[ast_ts](T0, T), not ts_qual_leaf[ast_ts](T), ts_text[ast_ts](T, Name).
+-- a literal has the type it is written as
+literal_type[code](N, "String") :- ts_k[ast_ts](N, kotlin, string_literal).
+literal_type[code](N, "String") :- ts_k[ast_ts](N, kotlin, multiline_string_literal).
+literal_type[code](N, "Char")   :- ts_k[ast_ts](N, kotlin, character_literal).
+
+-- MULTIPLATFORM: the `actual` declaration of an `expect` one is the same function written for a platform (graph.rofl, rival_actual)
+kt_modifier[ast_ts](D, W) :- ts_k[ast_ts](X, kotlin, platform_modifier), ts_text[ast_ts](X, W), child[ast_ts](M, c, _, X),
+                             ts_k[ast_ts](M, kotlin, modifiers), child[ast_ts](D, c, _, M).
+actual[code](D) :- kt_modifier[ast_ts](D, "actual").
+expect[code](D) :- kt_modifier[ast_ts](D, "expect").
+
+-- HOW MANY ARGUMENTS: a function takes from Lo (those with no default value, no `vararg`) to Hi parameters, the extension's
+-- receiver not among them; a call gives as many as its value arguments and its trailing lambda, none where it spreads
+edb(kt_not_default).
+kt_not_default(parameter). kt_not_default(parameter_modifiers). kt_not_default(line_comment). kt_not_default(block_comment).
+kt_plist[ast_ts](D, L) :- ts_k[ast_ts](D, kotlin, function_declaration), child[ast_ts](D, c, _, L), ts_k[ast_ts](L, kotlin, function_value_parameters).
+kt_p[ast_ts](D, P) :- kt_plist[ast_ts](D, L), child[ast_ts](L, c, _, P), ts_k[ast_ts](P, kotlin, parameter).
+kt_pdefault[ast_ts](P) :- ts_k[ast_ts](L, kotlin, function_value_parameters), child[ast_ts](L, c, I, P), ts_k[ast_ts](P, kotlin, parameter),
+                          J is I + 1, child[ast_ts](L, c, J, X), ts_k[ast_ts](X, kotlin, K), not kt_not_default(K).
+kt_vararg[ast_ts](P) :- ts_k[ast_ts](L, kotlin, function_value_parameters), child[ast_ts](L, c, I, M), ts_k[ast_ts](M, kotlin, parameter_modifiers),
+                        child[ast_ts](M, c, _, V), ts_text[ast_ts](V, "vararg"), J is I + 1, child[ast_ts](L, c, J, P).
+kt_lo[ast_ts](D, N) :- kt_p[ast_ts](D, _), N is count(P : kt_p[ast_ts](D, P), not kt_pdefault[ast_ts](P), not kt_vararg[ast_ts](P)).
+kt_has_vararg[ast_ts](D) :- kt_p[ast_ts](D, P), kt_vararg[ast_ts](P).
+kt_hi[ast_ts](D, N) :- kt_p[ast_ts](D, _), not kt_has_vararg[ast_ts](D), N is count(P : kt_p[ast_ts](D, P)).
+arity[code](D, Lo, Hi) :- kt_lo[ast_ts](D, Lo), kt_hi[ast_ts](D, Hi).
+arity_from[code](D, Lo) :- kt_lo[ast_ts](D, Lo), kt_has_vararg[ast_ts](D).
+arity[code](D, 0, 0) :- kt_plist[ast_ts](D, L), not child[ast_ts](L, c, _, _).
+kt_arg[ast_ts](C, X) :- ts_k[ast_ts](C, kotlin, call_expression), child[ast_ts](C, c, _, A), ts_k[ast_ts](A, kotlin, value_arguments),
+                        child[ast_ts](A, c, _, X), ts_k[ast_ts](X, kotlin, value_argument).
+kt_arg[ast_ts](C, X) :- ts_k[ast_ts](C, kotlin, call_expression), child[ast_ts](C, c, _, X), ts_k[ast_ts](X, kotlin, annotated_lambda).
+kt_arg[ast_ts](C, X) :- ts_k[ast_ts](C, kotlin, call_expression), child[ast_ts](P, c, 0, C), ts_k[ast_ts](P, kotlin, call_expression),
+                        child[ast_ts](P, c, _, X), ts_k[ast_ts](X, kotlin, annotated_lambda).
+kt_spread[ast_ts](C) :- kt_arg[ast_ts](C, X), child[ast_ts](X, c, _, S), ts_k[ast_ts](S, kotlin, spread_expression).
+argc[code](C, N) :- ts_k[ast_ts](C, kotlin, call_expression), not kt_spread[ast_ts](C), N is count(X : kt_arg[ast_ts](C, X)).
+-- Kotlin overloads on the arguments, types its literals, and brings an extension into scope by importing its name
+overloaded[code](P) :- file[ast_ts](P, _, kotlin).
+-- a literal is typed, and an extension of its supertypes or of a type parameter reaches it too
+edb(kt_super).
+kt_super("String", "Any"). kt_super("String", "CharSequence"). kt_super("String", "Comparable"). kt_super("Char", "Any"). kt_super("Char", "Comparable").
+literal_super[code](T, R) :- kt_super(T, R).
+type_var[code](Name) :- ts_k[ast_ts](P, kotlin, type_parameter), child[ast_ts](P, c, 0, N), ts_k[ast_ts](N, kotlin, identifier), ts_text[ast_ts](N, Name).
+-- a place an `is` check or a cast takes as its subject, in its function, may hold a type of the corpus there (a smart cast)
+kt_subject[ast_ts](N) :- ts_k[ast_ts](E, kotlin, is_expression), child[ast_ts](E, left, 0, N).
+kt_subject[ast_ts](N) :- ts_k[ast_ts](E, kotlin, as_expression), child[ast_ts](E, left, 0, N).
+kt_subject[ast_ts](N) :- ts_k[ast_ts](S, kotlin, when_subject), child[ast_ts](S, c, _, N), ts_k[ast_ts](N, kotlin, identifier).
+narrowed[code](F, Name) :- kt_subject[ast_ts](N), ts_k[ast_ts](N, kotlin, identifier), ts_text[ast_ts](N, Name), fn_of[code](N, F).
+
+-- WHAT A FILE SEES OF OTHER PACKAGES: `import a.b.C` names C (a name bound), and the unit a/b/C, which as `import a.b.*` is the
+-- unit a/b (the grammar keeps no `*`)
+imports_name[code](P, Name) :- kt_bound_as[ast_ts](I, B), ts_text[ast_ts](B, Name), file_of[code](I, P).
+imports_unit[code](P, S) :- ts_k[ast_ts](I, kotlin, import), child[ast_ts](I, c, 0, Q), kt_last[ast_ts](Q, _, X), kt_path[ast_ts](X, S), file_of[code](I, P).

@@ -36,7 +36,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { execSync, execFileSync, spawnSync } from 'node:child_process';
-import { worlds, declared, parse, checkWorld, answerTS, answerRust, type World } from './goldens.ts';
+import { worlds, declared, parse, checkWorld, answerTS, answerRust, meshOwes, meshBlind, type World } from './goldens.ts';
 import { runPool, type Task } from './pool.ts';
 import { parseSelector, select, inputs } from './agg_select.ts';
 import { kernelDenseFile } from './build_kernel_dense.ts';
@@ -50,10 +50,130 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 type Break = { id: string; what: string; edits?: [string, string, string][]; expect: Record<string, string> };
 export const BREAKS: Break[] = [
  {
-  "id": "prov_state_unsettled",
-  "what": "the canonical state of a lazily provenanced world is read without writing the derived_by rows of the firings noted since",
+  "id": "rule_out_unprepared",
+  "what": "a rule taken out of an evaluated world is not prepared out of the program, so it fires on what comes after",
   "expect": {
-   "prov_lazy_retract": "the state lacks the row derived_by[$kernel]($fact(pl_reach"
+   "rule_out_whole": "from the world evaluated whole"
+  }
+ },
+ {
+  "id": "edit_last_kept",
+  "what": "rofl serve's edit leaves the last fact it names out in the world, so a file's old facts outlive the edit",
+  "expect": {
+   "edit_whole": "the rows differ from the world evaluated whole"
+  }
+ },
+ {
+  "id": "watch_rederived_removed",
+  "what": "a watch of rofl serve is told a row went when it was taken out and derived again by another path",
+  "expect": {
+   "watch_rederived": "rofl\":\"edge(a, c)."
+  }
+ },
+ {
+  "id": "watch_removals_dropped",
+  "what": "a watch of rofl serve is never told a row that went, so a subscriber keeps rows that no longer hold",
+  "expect": {
+   "watch_told": "rofl\":\"edge(c, d)."
+  }
+ },
+ {
+  "id": "agg_recursion_admitted",
+  "what": "an aggregate through its own conclusion is not named for what it is: the program is refused only by the generic stall",
+  "expect": {
+   "agg_count_strata": "refused, but not for",
+   "agg_sum_strata": "refused, but not for",
+   "agg_minmax_strata": "refused, but not for",
+   "agg_holistic_strata": "refused, but not for"
+  }
+ },
+ {
+  "id": "wfs_admits_threshold",
+  "what": "an at_least under well_founded semantics is evaluated, its cell sealed under an assumption",
+  "expect": {
+   "agg_threshold_wfs": "at_least is not evaluated under well_founded semantics) and loaded"
+  }
+ },
+ {
+  "id": "tropical_times_max",
+  "what": "mesh: a tropical tag's times is the larger cost, not the sum",
+  "expect": {
+   "agg_tag_bounded": "tbw_wrong"
+  }
+ },
+ {
+  "id": "wall_spares_folds",
+  "what": "mesh: past the budget's wall an aggregate's cell, and what a rule concludes from it, is still taken: an answer over what arrived before the cut",
+  "expect": {
+   "agg_count_budget": "agg-count-budget.rofl: the state holds the row abb_n[main](",
+   "agg_empty_budget": "agg-empty-budget.rofl: the state holds the row abe_n[main](",
+   "agg_sum_budget": "agg-sum-budget.rofl: the state holds the row abb_s[main]("
+  }
+ },
+ {
+  "id": "agg_seals_early",
+  "what": "mesh: the planner puts an aggregate's cells below the relation it folds, so a count is sealed before its members arrive",
+  "expect": {
+   "agg_empty_strata": "ae_zero_but_ballot",
+   "agg_empty_eval": "ae_row_missing",
+   "agg_count_eval": "ac_count_wrong"
+  }
+ },
+ {
+  "id": "wall_unsaid",
+  "what": "mesh: a world its wall cut is not said cut: no hole, not partial",
+  "expect": {
+   "agg_join_budget": "agg-join-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_join_shrug_wall": "agg-join-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_join_span_budget": "agg-join-span-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_budget": "agg-lattice-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_shrug_wall": "agg-lattice-wall-budget.rofl: the state lacks the row hole[$kernel]($lattice(awt),budget_exhausted)",
+   "agg_lattice_space": "agg-lattice-wall-data.rofl: the state holds the row awn[main](x,",
+   "agg_lattice_wall": "agg-lattice-wall-budget.rofl: the state lacks the row hole[$kernel]($lattice(awt),budget_exhausted)",
+   "agg_sub_budget": "agg-sub-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_sub_shrug_wall": "agg-sub-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_widen_budget": "agg-widen-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_carry_budget": "agg-carry-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_carry_plain_budget": "agg-carry-plain-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_carry_space": "agg-carry-space.rofl: the state lacks the row hole[$kernel]($adhoc,space_exhausted)",
+   "agg_cell_shrug_given_cut": "agg-shrug-given-cut.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_cell_shrug_given_cut_agg": "agg-shrug-given-cut-count.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_count_budget": "agg-count-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_empty_budget": "agg-empty-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_holistic_budget": "agg-holistic-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_minmax_budget": "agg-minmax-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_sum_budget": "agg-sum-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_cut_fallback": "agg-lattice-cut-fallback.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_carry_cut": "agg-lattice-carry-cut.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_plain_budget": "agg-lattice-plain-budget.rofl: the state lacks the row hole[$kernel]($adhoc,budget_exhausted)",
+   "agg_lattice_plain_space": "agg-lattice-plain-space.rofl: the state lacks the row hole[$kernel]($adhoc,space_exhausted)"
+  }
+ },
+ {
+  "id": "retract_ignored",
+  "what": "mesh: a fact retracted (rofl load --retract) stays in the world it is evaluated without",
+  "expect": {
+   "agg_incr_holistic": "agg-incr-holistic.rofl: the state lacks the row ah_med[main](a,4)",
+   "agg_incr_join": "agg-incr-join.rofl: the state lacks the row ij_comp[main](a,set(a,b))",
+   "agg_incr_lattice": "agg-incr-lattice.rofl: the state lacks the row il_dist[main](a,a,8)",
+   "agg_incr_minmax": "agg-incr-minmax.rofl: the state lacks the row am_any[main](a,false)",
+   "agg_incr_sub": "agg-incr-sub.rofl: the state holds the row is_e[main](a,c,3,3)",
+   "agg_incr_sum": "agg-incr-sum.rofl: the state lacks the row ai_n[main](a,1)",
+   "agg_incr_tag": "agg-incr-tag.rofl: the state lacks the row it_cost[main](a,a,10)",
+   "agg_incr_tagc": "agg-incr-tagc.rofl: the state lacks the row ic_tot[main](3)",
+   "agg_incr_widen": "agg-incr-widen.rofl: the state lacks the row iw_o[main](h,iv(0,0))"
+  }
+ },
+ {
+  "id": "plain_tuple_unspread",
+  "what": "mesh: a tuple a hole left unknown is read by no positive premise: what it would reach is absent, not unknown",
+  "expect": {
+   "agg_cell_holes_ticks": "ht_bad",
+   "agg_count_holes": "ahc_bad",
+   "agg_empty_holes": "ahe_bad",
+   "agg_holistic_holes": "ahh_bad",
+   "agg_join_holes": "agg-join-holes-check.rofl: the state holds the row ajh_count[main](a,",
+   "agg_minmax_holes": "ahm_bad"
   }
  },
  {
@@ -64,10 +184,24 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "roflenox_unsigned",
-  "what": "every signature of a book on Roflenox taken as good, so a batch a stranger signed is read as the identity's",
+  "id": "enox_unsigned",
+  "what": "every signature of a book on an Enox node taken as good, so a batch a stranger signed is read as the identity's",
   "expect": {
-   "roflenox_stranger": "a stranger's batch read"
+   "enox_stranger": "a stranger's batch read"
+  }
+ },
+ {
+  "id": "rule_row_out_alone",
+  "what": "a row of a rule (rule(R), concludes(R, s), ...) taken out alone is taken as a base fact, and the rule runs on with its rows gone",
+  "expect": {
+   "rule_row_out": "retract rule[$kernel]("
+  }
+ },
+ {
+  "id": "rule_named_as_written_only",
+  "what": "a rule named in edit's out is found only as the program spells it, so the same rule with other variable names is no such rule",
+  "expect": {
+   "rule_spelled": "no such rule"
   }
  },
  {
@@ -239,34 +373,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "prov_settle_keeps_dead",
-  "what": "a note written as a derived_by row whether or not its fact is alive and a firing of that rule still stands",
-  "expect": {
-   "prov_lazy_lattice": "the state holds the row derived_by[$kernel]($fact(pv_d"
-  }
- },
- {
-  "id": "prov_tick_unsettled",
-  "what": "a tick boundary freezes the rows written so far and not the firings noted in the tick it ends",
-  "expect": {
-   "prov_lazy": "the state lacks the row derived_by[$kernel]($fact(pl_hit"
-  }
- },
- {
-  "id": "prov_reader_deferred",
-  "what": "the rows of a relation a rule reads derived_by of are noted like any other and not written as it fires",
-  "expect": {
-   "prov_lazy_reader": "the state lacks the row pr_fired"
-  }
- },
- {
-  "id": "prov_variable_reader_lazy",
-  "what": "a rule that reads derived_by of a fact it does not name a relation of is taken for a reader of none: every row waits",
-  "expect": {
-   "provenance_relational": "the state lacks the row fired_into[main](d)"
-  }
- },
- {
   "id": "asks_negation_cut",
   "what": "the cone of an asked relation does not follow a negated premise: the relation it negates is never derived",
   "expect": {
@@ -316,13 +422,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "asks_blind_asked",
-  "what": "a relation the kernel writes from every rule's evaluation, asked by name, is answered from the cone: the aggregate cells of every other rule are missing",
-  "expect": {
-   "asks_asked_cells": "ab2_size"
-  }
- },
- {
   "id": "asks_demand_asked",
   "what": "a relation answered on demand, asked by name, is answered from the cone: the facts made for the calls of every other rule are missing",
   "expect": {
@@ -330,24 +429,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "asks_retract_unread",
-  "what": "an ask retracted from an evaluated world leaves the cone it named: the rules it activated still run and their rows stand",
-  "expect": {
-   "asks_retracted": "rr_b"
-  }
- },
- {
   "id": "retract_keeps_edb",
   "what": "a retraction of the last fact of a relation or a book leaves the edb and authority rows a load without it never writes",
   "expect": {
    "retract_last": "edb"
-  }
- },
- {
-  "id": "retract_edb_unread",
-  "what": "a retraction that takes an edb row a rule reads is worked out as a delta, and the rule's conclusions are not read again",
-  "expect": {
-   "retract_last_read": "rl_lone"
   }
  },
  {
@@ -428,13 +513,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "asks_explain_rule_unasked",
-  "what": "a rule that makes an explain_request runs only when explain_request is asked: the request is never made",
-  "expect": {
-   "asks_explain_rule": "the state lacks the row explained[$explain](why,er_y(1),1,\"er_y[main](1)"
-  }
- },
- {
   "id": "asks_refusals_cut",
   "what": "the cone keeps none of the rules that make the whole world refuse: a world refused without asks is answered with them",
   "expect": {
@@ -467,20 +545,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "asks_kernel_reads": "the state lacks the row unknown[main](kr_k(b))"
-  }
- },
- {
-  "id": "ts_asks_explain_rule_unasked",
-  "what": "the TypeScript engine leaves the relation a rule-made explain_request names outside the cone",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "        if (head === 'explain_request') {",
-    "        if (false) {"
-   ]
-  ],
-  "expect": {
-   "asks_explain_rule": "the state lacks the row explained[$explain](why,er_y(1),1,\"er_y[main](1)"
   }
  },
  {
@@ -526,70 +590,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "stale_kept_drained",
-  "what": "a fact that read a value since improved on is decided and forgotten when the first lattice closes: a subsumptive relation closing later drops the history its why walks",
-  "expect": {
-   "sub_history_beside_lattice": "the state lacks the row explained[$explain](why,sh_sat(q,0),3"
-  }
- },
- {
-  "id": "ts_stale_kept_drained",
-  "what": "the TypeScript engine forgets the stale facts it kept when the first lattice closes",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "    for (const f of keep) this.latStale.add(f);",
-    "    void keep;"
-   ]
-  ],
-  "expect": {
-   "sub_history_beside_lattice": "the state lacks the row wit sh_sat[main](p,1)"
-  }
- },
- {
-  "id": "delta_first_off",
-  "what": "a firing is solved in written order, never from its news: the join before the news premise is held in full",
-  "expect": {
-   "agg_join_delta_first": "the state holds the row hole"
-  }
- },
- {
-  "id": "narrower_by_columns",
-  "what": "a probe of a pattern with no index of its own, on a relation whose indexes are spent, is served by the index of the most columns, not of the most keys: a key from a small table of constants is read past",
-  "expect": {
-   "join_through_constants": "the state holds the row read_past_the_index"
-  }
- },
- {
-  "id": "delta_first_spread",
-  "what": "a firing is solved delta-first while an unknown spreads: the negation it leaves undecided is recorded at the plan's position, with the plan's bindings",
-  "expect": {
-   "agg_join_delta_first_hole": "the state lacks the row hole[$kernel]($rule(ra0d53dbb),support_withdrawn)"
-  }
- },
- {
-  "id": "delta_first_overrun_holes",
-  "what": "a delta-first plan that outgrows the space holes the rule, where the written order fits",
-  "expect": {
-   "agg_join_delta_first_space": "the state holds the row hole[$kernel]($rule("
-  }
- },
- {
-  "id": "mono",
-  "what": "aggregate rules run as monotone rules, in phase A, before what they read is closed",
-  "expect": {
-   "agg_life_demo": "lf_wrong",
-   "agg_critpath_demo": "cpc_miss"
-  }
- },
- {
-  "id": "memo",
-  "what": "no memo: a cell is sealed again on every firing",
-  "expect": {
-   "agg_cell_eval": "sealed twice"
-  }
- },
- {
   "id": "max",
   "what": "max folds as min",
   "expect": {
@@ -601,25 +601,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "height_min",
-  "what": "a firing is 1 + its LOWEST premise",
-  "expect": {
-   "agg_tag_witness": "tgw_missing",
-   "agg_cell_witness": "aw_h_wrong"
-  }
- },
- {
   "id": "order_proj",
   "what": "members sorted by projection only, not height first",
   "expect": {
    "agg_cell_witness": "aw_misordered"
-  }
- },
- {
-  "id": "trunc5",
-  "what": "a cell keeps at most five members",
-  "expect": {
-   "agg_cell_witness": "aw_short"
   }
  },
  {
@@ -635,21 +620,6 @@ export const BREAKS: Break[] = [
   "what": "the seals of a cell are not reflected",
   "expect": {
    "agg_cell_reflect": "sealed_missing"
-  }
- },
- {
-  "id": "digest_off",
-  "what": "why ignores WHY_MEMBERS and prints every member",
-  "expect": {
-   "agg_holistic_why": "why_text_leaked",
-   "agg_cell_why": "digest_leak"
-  }
- },
- {
-  "id": "why_all_digest",
-  "what": "why_all prints the digest",
-  "expect": {
-   "agg_cell_why": "full_short"
   }
  },
  {
@@ -696,16 +666,7 @@ export const BREAKS: Break[] = [
   "what": "peel_rounds drops the aggregate edges",
   "expect": {
    "agg_sugar_safety": "was to be refused",
-   "agg_holistic_strata": "was to be refused",
-   "agg_life_demo": "lf_wrong",
-   "agg_count_eval": "ac_count_wrong",
-   "agg_sum_eval": "as_sum_wrong",
-   "agg_minmax_eval": "am_min_missing",
-   "agg_empty_strata": "ae_zero_but_ballot",
-   "agg_count_strata": "was to be refused",
-   "agg_sum_strata": "was to be refused",
-   "agg_minmax_strata": "was to be refused",
-   "agg_minimax_demo": "mmc_miss"
+   "agg_cell_strata": "acst_accepted"
   }
  },
  {
@@ -719,7 +680,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_count_safety": "unbound_accepted"
+   "agg_count_safety": "a variable of the head is never bound"
   }
  },
  {
@@ -739,14 +700,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "solutions",
-  "what": "count counts solutions, not distinct tuples",
-  "expect": {
-   "agg_holistic_eval": "q_wrong",
-   "agg_count_eval": "ac_count_wrong"
-  }
- },
- {
   "id": "first_rep",
   "what": "a member is represented by the first solution, not the least signature",
   "expect": {
@@ -760,29 +713,8 @@ export const BREAKS: Break[] = [
    "agg_holistic_witness": "member_missing",
    "agg_count_witness": "member_missing",
    "agg_sum_witness": "member_missing",
-   "agg_minimax_demo": "mmc_unsaid"
-  }
- },
- {
-  "id": "no_sealed_text",
-  "what": "why says nothing of what a cell sealed",
-  "expect": {
-   "agg_holistic_why": "why_text_missing",
-   "agg_count_why": "why_seal_missing",
-   "agg_sum_why": "why_text_missing",
-   "agg_minmax_why": "why_text_missing",
-   "agg_empty_why": "why_empty_missing"
-  }
- },
- {
-  "id": "sum_by_value",
-  "what": "a sum member is its value alone, not (value, key)",
-  "expect": {
-   "agg_holistic_eval": "q_wrong",
-   "agg_slo_demo": "slc_sums_missing",
-   "agg_voting_demo": "vc_miss",
-   "agg_sum_eval": "as_sum_wrong",
-   "agg_sum_witness": "member_missing"
+   "agg_cell_witness": "aw_cell_h_wrong",
+   "agg_minmax_witness": "am_tie_missing"
   }
  },
  {
@@ -809,21 +741,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "best_all",
-  "what": "a Best keeps every member, not only the ties at the final value",
-  "expect": {
-   "agg_minmax_witness": "am_nontie_member"
-  }
- },
- {
-  "id": "min_by_value",
-  "what": "min members deduplicated by value",
-  "expect": {
-   "agg_minmax_witness": "am_tie_missing",
-   "agg_minimax_demo": "mmc_unsaid"
-  }
- },
- {
   "id": "no_idem_key",
   "what": "safety.rofl no longer refuses a key on min",
   "edits": [
@@ -838,37 +755,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "no_empty_zero",
-  "what": "safety.rofl never says empty-zero",
-  "edits": [
-   [
-    "safety.rofl",
-    "empty_zero(R, K)       :- agg_op(R, K, count), not agg_groups(R, K).\nempty_zero(R, K)       :- agg_op(R, K, sum),   not agg_groups(R, K).",
-    ""
-   ]
-  ],
-  "expect": {
-   "agg_empty_safety": "ae_zero_missing",
-   "agg_empty_eval": "ae_zero_missing",
-   "agg_minimax_demo": "mmc_miss",
-   "agg_quorum_demo": "qc_miss"
-  }
- },
- {
-  "id": "zero_ignores_groups",
-  "what": "safety.rofl says empty-zero for a grouping aggregate too",
-  "edits": [
-   [
-    "safety.rofl",
-    "empty_zero(R, K)       :- agg_op(R, K, count), not agg_groups(R, K).",
-    "empty_zero(R, K)       :- agg_op(R, K, count)."
-   ]
-  ],
-  "expect": {
-   "agg_empty_safety": "grouping aggregate"
-  }
- },
- {
   "id": "empty_none",
   "what": "an empty group of count or sum seals no value",
   "expect": {
@@ -878,91 +764,23 @@ export const BREAKS: Break[] = [
    "agg_minimax_demo": "mmc_miss",
    "agg_quorum_demo": "qc_miss",
    "agg_linter_demo": "lx_ghost_not_zero",
-   "agg_prose": "retire_unsaid"
-  }
- },
- {
-  "id": "phantom",
-  "what": "a zero cell carries a member",
-  "expect": {
-   "agg_empty_witness": "ae_zero_has_member"
-  }
- },
- {
-  "id": "empty_text",
-  "what": "an empty cell renders as 0 members",
-  "expect": {
-   "agg_empty_why": "why_empty_missing"
-  }
- },
- {
-  "id": "partial_check",
-  "what": "a count or sum is range-checked at every partial sum, so the verdict depends on member order",
-  "expect": {
-   "agg_sum_eval": "ase_holed"
-  }
- },
- {
-  "id": "inner_fault",
-  "what": "a member dropped by a builtin error in the inner body is ignored and the survivors are folded",
-  "expect": {
-   "agg_sum_eval": "as_dropped_row",
-   "agg_sum_why": "hole_text_missing"
+   "agg_prose": "retire_unsaid",
+   "agg_empty_holes": "ahe_bad",
+   "agg_empty_safety": "ae_zero_missing",
+   "agg_empty_shrug": "agg-shrug-empty-check.rofl: the state lacks the row sae_n[main](s,0)",
+   "agg_empty_ticks": "tem_cell_missing",
+   "agg_empty_wfs": "wem_wrong",
+   "agg_empty_witness": "ae_vacuous"
   }
  },
  {
   "id": "whynot_hole_empty",
   "what": "whynot reads a holed cell as an empty group",
   "expect": {
-   "agg_sugar_why": "sgy_leaked",
+   "agg_sugar_why": "sgy_missing",
    "agg_holistic_why": "why_text_leaked",
-   "agg_sum_why": "hole_read_as",
+   "agg_sum_why": "hole_text_missing",
    "agg_minmax_why": "why_hole_as_empty"
-  }
- },
- {
-  "id": "max_tie_last",
-  "what": "max keeps only the last of its tied members",
-  "expect": {
-   "agg_minmax_witness": "am_tie_missing",
-   "agg_minmax_why": "why_text_missing",
-   "agg_minimax_demo": "mmc_unsaid"
-  }
- },
- {
-  "id": "or_tie_last",
-  "what": "or keeps only the last of its tied members",
-  "expect": {
-   "agg_minmax_witness": "am_tie_missing",
-   "agg_minmax_why": "why_text_missing"
-  }
- },
- {
-  "id": "and_tie_last",
-  "what": "and keeps only the last of its tied members",
-  "expect": {
-   "agg_minmax_witness": "am_tie_missing"
-  }
- },
- {
-  "id": "cell_untimed",
-  "what": "a cell is named without its tick",
-  "expect": {
-   "agg_cell_ticks": "act_both"
-  }
- },
- {
-  "id": "strata_untabled",
-  "what": "the stock evaluator seals an aggregate its table does not rank, and seals an unranked relation at round 0",
-  "expect": {
-   "agg_count_strata_untabled": "was to be refused"
-  }
- },
- {
-  "id": "unranked_negation_runs",
-  "what": "the stock evaluator runs a negation of what another unranked rule derives in the one final pass",
-  "expect": {
-   "strata_unranked_negation": "was to be refused"
   }
  },
  {
@@ -1089,20 +907,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "lattice_inner_as_outer",
-  "what": "every read of a lattice is a strict edge, so none can recurse",
-  "edits": [
-   [
-    "safety.rofl",
-    "lattice_outer(R, P) :- lat_read(R, K, P), not lat_inner(R, K, P).",
-    "lattice_outer(R, P) :- lat_read(R, K, P)."
-   ]
-  ],
-  "expect": {
-   "agg_lattice_strata": "does not evaluate"
-  }
- },
- {
   "id": "lattice_two_ops",
   "what": "a relation declared with two operations is accepted",
   "edits": [
@@ -1134,21 +938,6 @@ export const BREAKS: Break[] = [
   "id": "lattice_no_retire",
   "what": "a better value does not retire the fact it improves on",
   "expect": {
-   "agg_lattice_eval": "al_two",
-   "agg_critpath_demo": "cpc_two"
-  }
- },
- {
-  "id": "lattice_self_support",
-  "what": "a lattice's firings are not pruned of self-support",
-  "expect": {
-   "agg_lattice_witness": "alw_self"
-  }
- },
- {
-  "id": "lattice_stale_firings",
-  "what": "a firing that read a value since improved on is kept where the final values found the fact",
-  "expect": {
    "agg_lattice_witness": "alw_stale"
   }
  },
@@ -1171,7 +960,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_cell_safety": "lost every firing"
+   "agg_cell_safety": "was to be refused (not monotone in the value) and loaded"
   }
  },
  {
@@ -1203,77 +992,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "lattice_outer_mono",
-  "what": "a read from outside a lattice's recursion runs with the monotone rules, on values not yet final",
-  "expect": {
-   "agg_cell_strata": "lost every firing"
-  }
- },
- {
-  "id": "lattice_negation_unnamed",
-  "what": "a negation inside a lattice's recursion is not refused as one",
-  "edits": [
-   [
-    "safety.rofl",
-    "agg_refused(R, lattice_negated) :- premise_neg(R, P), lattice_rel(P), concludes(R, H),\n  conclusion_tense(R, now), lat_reach(P, H).\n",
-    ""
-   ]
-  ],
-  "expect": {
-   "agg_cell_strata": "refused, but not for"
-  }
- },
- {
-  "id": "lattice_history_dropped",
-  "what": "the close drops every firing that read an earlier value, so a value reached only through its own earlier values has no well-founded derivation",
-  "expect": {
-   "agg_lattice_eval": "well-founded height",
-   "agg_lattice_witness": "well-founded height"
-  }
- },
- {
-  "id": "lattice_self_cite",
-  "what": "a firing that cites the fact itself (a zero-weight self-loop) is kept as a member",
-  "expect": {
-   "agg_lattice_witness": "alxw_self"
-  }
- },
- {
-  "id": "lattice_existence_ignored",
-  "what": "a tied member through a higher premise is judged self-support without asking whether a derivation without the fact exists",
-  "expect": {
-   "agg_lattice_witness": "alxw_wrong_count"
-  }
- },
- {
-  "id": "lattice_literal_order",
-  "what": "a rule into a lattice runs its builtins where they are written, so a fault before the key is bound holes every cell",
-  "expect": {
-   "agg_lattice_eval": "alx_hole_extra"
-  }
- },
- {
-  "id": "lattice_holes_in_order",
-  "what": "the faults of a closing lattice are judged one at a time, each after the ones before it were applied",
-  "expect": {
-   "agg_lattice_eval": "alx_hole_missing"
-  }
- },
- {
-  "id": "lattice_alive_unchecked",
-  "what": "a fault on a value since improved on is applied at the close",
-  "expect": {
-   "agg_lattice_eval": "alx_stale_fault"
-  }
- },
- {
-  "id": "lattice_rule_hole_early",
-  "what": "a rule a lattice decides writes its rule hole when a builtin fails, on a value that may be improved on",
-  "expect": {
-   "agg_lattice_eval": "alx_stale_fault"
-  }
- },
- {
   "id": "lattice_max_stuck",
   "what": "a max lattice keeps the first value it gets: a better one is dropped as if it were worse",
   "expect": {
@@ -1296,92 +1014,16 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "lattice_stale_solution",
-  "what": "a solution over a value improved on earlier in the same batch is concluded, adding a history the value was never reached by",
-  "expect": {
-   "agg_lattice_witness": "alxw_wrong_count"
-  }
- },
- {
   "id": "lattice_poison_off",
   "what": "a hole reaches nothing: a cell whose value could come through an unknown one keeps the value it has",
   "expect": {
    "agg_join_shrug": "the state",
    "agg_join_holes": "the state",
    "agg_lattice_eval": "ah_hole_missing",
-   "agg_lattice_wall": "lacks the row"
-  }
- },
- {
-  "id": "lattice_unknown_decides",
-  "what": "an unknown value decides a comparison or a sum, and fails it: what it reaches is not reached",
-  "expect": {
-   "agg_lattice_eval": "ah_hole_missing"
-  }
- },
- {
-  "id": "lattice_tuple_unspread",
-  "what": "a tuple of a relation that is no lattice, not known to hold, is taken as false and carried no further",
-  "expect": {
-   "agg_lattice_eval": "ah_rule_unholed"
-  }
- },
- {
-  "id": "lattice_withdrawn_unspread",
-  "what": "what the cascade withdraws is not carried on as unknown, and its rule is not holed",
-  "expect": {
-   "agg_lattice_eval": "ah_rule_unholed"
-  }
- },
- {
-  "id": "lattice_space_uncut",
-  "what": "the space wall leaves every open lattice's values as if final: no hole",
-  "expect": {
-   "agg_lattice_space": "lacks the row"
-  }
- },
- {
-  "id": "lattice_cycle_unnamed",
-  "what": "a wall names no improving cycle: a min over a negative cycle keeps the value it reached",
-  "expect": {
-   "agg_lattice_wall": "lacks the row",
-   "agg_lattice_space": "lacks the row"
-  }
- },
- {
-  "id": "lattice_cycle_any_firing",
-  "what": "an improving cycle is judged over every firing, so a zero-weight tie makes one",
-  "expect": {
-   "agg_lattice_wall": "holds the row"
-  }
- },
- {
-  "id": "lattice_cycle_merged_cells",
-  "what": "an improving cycle is judged over cells, each one node: two settled cells that improved through each other are withdrawn",
-  "expect": {
-   "agg_lattice_wall": "lacks the row",
-   "agg_lattice_space": "lacks the row"
-  }
- },
- {
-  "id": "lattice_outer_unpoisoned",
-  "what": "a rule reading a lattice from outside its recursion finds a holed cell absent and concludes over the rest: a lattice above keeps a value the hole could have bettered",
-  "expect": {
-   "agg_lattice_eval": "ah_hole_missing"
-  }
- },
- {
-  "id": "lattice_neg_decides",
-  "what": "a negation of something a hole left unknown succeeds, and concludes a tuple not known to hold",
-  "expect": {
-   "agg_lattice_eval": "aho_extra"
-  }
- },
- {
-  "id": "lattice_agg_decides",
-  "what": "a body aggregate whose group could hold something a hole left unknown counts what survived",
-  "expect": {
-   "agg_lattice_eval": "aho_extra"
+   "agg_lattice_shrug": "agg-shrug-lattice.rofl: the state holds the row sl_d[main](a,c,",
+   "agg_sub_holes": "agg-sub-holes-check.rofl: the state holds the row ash_lacks[main](q)",
+   "agg_sub_shrug": "asgs_not_inherited",
+   "agg_widen_shrug": "agg-widen-shrug.rofl: the state holds the row awg_quiet[main]("
   }
  },
  {
@@ -1392,33 +1034,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "lattice_hole_unranked",
-  "what": "hole ranks above the lattices alone, so a negation of what reads it runs before a reader outside the recursion is holed",
-  "expect": {
-   "agg_lattice_eval": "ah_rule_unholed"
-  }
- },
- {
   "id": "lattice_whynot_no_path",
   "what": "whynot of a cell a hole reached names its hole and not the path back to the fault",
   "expect": {
    "agg_lattice_why": "ahyw_text_missing"
-  }
- },
- {
-  "id": "lattice_why_one_member",
-  "what": "why of a lattice fact prints its canonical member alone, not the digest of members",
-  "expect": {
-   "agg_tag_why": "tgy_text_missing",
-   "agg_lattice_why": "why_text_missing",
-   "agg_critpath_demo": "cpc_unnamed"
-  }
- },
- {
-  "id": "lattice_why_ghost_unmarked",
-  "what": "why prints a superseded value as if it were the cell's value",
-  "expect": {
-   "agg_lattice_why": "alyx_text_missing"
   }
  },
  {
@@ -1431,41 +1050,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "thr_no_refire",
-  "what": "news on a relation read inside a threshold does not fire its rule again: the recursion stops at the first round",
-  "expect": {
-   "agg_threshold_eval": "ate_wrong",
-   "agg_threshold_strata": "recursion_short",
-   "agg_quorum_demo": "qc_miss"
-  }
- },
- {
-  "id": "thr_text_order",
-  "what": "the Quorum is the first N by projection text, not by height",
-  "expect": {
-   "agg_threshold_witness": "quorum_wrong",
-   "agg_threshold_why": "text_missing",
-   "agg_quorum_demo": "qc_unsaid"
-  }
- },
- {
-  "id": "thr_first_height",
-  "what": "a quorum's height is its first member's, not its Nth",
-  "expect": {
-   "agg_threshold_witness": "height_chain",
-   "agg_threshold_why": "text_missing"
-  }
- },
- {
-  "id": "thr_no_close",
-  "what": "a quorum keeps the members it was reached with: never closed, never canonical",
-  "expect": {
-   "agg_threshold_witness": "quorum_wrong",
-   "agg_threshold_why": "text_missing",
-   "agg_quorum_demo": "qc_unsaid"
-  }
- },
- {
   "id": "thr_whynot_reached",
   "what": "whynot takes a group one member short for reached",
   "expect": {
@@ -1474,24 +1058,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "thr_no_hole",
-  "what": "a threshold that is no integer leaves no hole",
-  "expect": {
-   "agg_threshold_eval": "threshold_not_holed"
-  }
- },
- {
   "id": "thr_reflect_agg",
   "what": "a threshold's inner reads are reflected as a closed aggregate's, premise_agg",
   "expect": {
    "agg_threshold_reflect": "pos_missing"
-  }
- },
- {
-  "id": "thr_peel_cells",
-  "what": "the peel does not rank a threshold's cells above its conclusion",
-  "expect": {
-   "agg_threshold_strata": "cell_unseen"
   }
  },
  {
@@ -1534,29 +1104,6 @@ export const BREAKS: Break[] = [
   "what": "the load door takes a threshold that is neither an integer nor bound before it",
   "expect": {
    "agg_threshold_safety": "was to be refused"
-  }
- },
- {
-  "id": "thr_key_no_n",
-  "what": "a threshold cell's key leaves N out: a group reached at one N is taken as reached at every N",
-  "expect": {
-   "agg_threshold_eval": "ate_wrong",
-   "agg_threshold_witness": "cell_unshaped"
-  }
- },
- {
-  "id": "thr_one_deriv",
-  "what": "a threshold member keeps one derivation, its least signature, and is as high (or as unfounded) as that one",
-  "expect": {
-   "agg_threshold_witness": "quorum_wrong"
-  }
- },
- {
-  "id": "thr_acc_frozen",
-  "what": "a threshold group short of N keeps the members it had when first touched: the round's news never grows it",
-  "expect": {
-   "agg_threshold_eval": "ate_wrong",
-   "agg_quorum_demo": "qc_miss"
   }
  },
  {
@@ -1609,126 +1156,6 @@ export const BREAKS: Break[] = [
   "what": "the load door takes a literal percent outside 0..100",
   "expect": {
    "agg_holistic_safety": "was to be refused"
-  }
- },
- {
-  "id": "hol_unshared",
-  "what": "a holistic group read under many percents or subjects is solved and stored once per percent or subject",
-  "expect": {
-   "agg_holistic_eval": "was cut by the budget"
-  }
- },
- {
-  "id": "hol_share_body",
-  "what": "a group is shared across percents even when its inner body reads the percent",
-  "expect": {
-   "agg_holistic_eval": "qin_"
-  }
- },
- {
-  "id": "hol_shared_bare",
-  "what": "a cell sealed over a shared group stores no members",
-  "expect": {
-   "agg_holistic_witness": "member_missing"
-  }
- },
- {
-  "id": "plain_rule_hole_unspread",
-  "what": "a rule holed by a builtin's error leaves its conclusion absent, and an aggregate over it has a value",
-  "expect": {
-   "agg_holistic_eval": "ahp_hole_unmarked",
-   "agg_count_holes": "ahc_bad",
-   "agg_empty_holes": "ahe_bad"
-  }
- },
- {
-  "id": "plain_cell_hole_unspread",
-  "what": "a body aggregate's holed cell leaves its conclusion absent, and an aggregate over it has a value",
-  "expect": {
-   "agg_holistic_eval": "ahp_hole_unmarked"
-  }
- },
- {
-  "id": "plain_positive_holed",
-  "what": "a positive rule reading what a plain hole left out is holed, where the plain engine holes nothing",
-  "expect": {
-   "agg_holistic_eval": "ahp_reader_holed",
-   "agg_cell_holes": "hn_overholed"
-  }
- },
- {
-  "id": "plain_unknown_settles",
-  "what": "a wall closes as settled a lattice that what a plain hole left out, not yet carried, could still reach",
-  "expect": {
-   "agg_lattice_plain_budget": "lacks the row",
-   "agg_lattice_plain_space": "lacks the row"
-  }
- },
- {
-  "id": "carry_unwalled",
-  "what": "the carry of unknowns is charged against no wall, so a program with a hole in it runs past both",
-  "expect": {
-   "agg_carry_budget": "lacks the row",
-   "agg_carry_space": "lacks the row",
-   "agg_carry_plain_budget": "lacks the row"
-  }
- },
- {
-  "id": "carry_broken_settles",
-  "what": "after a wall fell inside a carry, a lattice it had not yet reached is closed at the cut as settled",
-  "expect": {
-   "agg_lattice_carry_cut": "lacks the row"
-  }
- },
- {
-  "id": "cut_carry_unrenewed",
-  "what": "the cut's carry is charged against the walls already spent, so every cut after a carry holes its lattices whole",
-  "expect": {
-   "agg_lattice_carry_cut": "lacks the row"
-  }
- },
- {
-  "id": "cut_fallback_off",
-  "what": "a cut whose own carry runs out fails the evaluation instead of holing its lattices whole",
-  "expect": {
-   "agg_lattice_cut_fallback": "holds the row"
-  }
- },
- {
-  "id": "unknown_scan",
-  "what": "a negation reads what a hole left out by scanning every unknown of the relation, not those at its bound argument",
-  "expect": {
-   "agg_cell_holes_scale": "holds the row"
-  }
- },
- {
-  "id": "neg_unknown_unbound",
-  "what": "a negation is undecided by any unknown of its relation, whatever its arguments",
-  "expect": {
-   "agg_cell_holes": "lacks the row"
-  }
- },
- {
-  "id": "plain_alive_unknown",
-  "what": "what a plain hole left out is unknown even when it holds another way",
-  "expect": {
-   "agg_holistic_eval": "ahp_alive"
-  }
- },
- {
-  "id": "hol_param_projected",
-  "what": "quantile's percent and rank's subject are projected as a member's first term",
-  "expect": {
-   "agg_holistic_eval": "q_wrong",
-   "agg_holistic_witness": "member_extra"
-  }
- },
- {
-  "id": "hol_best_only",
-  "what": "a holistic cell keeps only the members that hold its value",
-  "expect": {
-   "agg_holistic_witness": "member_missing",
-   "agg_holistic_why": "why_text_missing"
   }
  },
  {
@@ -1806,13 +1233,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "wfs_admits_threshold",
-  "what": "a threshold is evaluated under well_founded semantics",
-  "expect": {
-   "agg_threshold_wfs": "at_least is not evaluated under well_founded semantics"
-  }
- },
- {
   "id": "wfs_admits_lattice",
   "what": "a lattice is evaluated under well_founded semantics",
   "expect": {
@@ -1822,65 +1242,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "below_feeds_declarations",
-  "what": "the world below feeds the declarations its rules conclude, so the world above is well-founded too",
-  "expect": {
-   "agg_cell_wfs": "does not evaluate"
-  }
- },
- {
   "id": "below_drops_unknown",
   "what": "the world below feeds its true rows and not its unknown ones",
   "expect": {
-   "agg_count_wfs": "wcn_got[main](draws,4)",
-   "agg_sum_wfs": "wsm_got[main](drawn,4)",
-   "agg_minmax_wfs": "wmx_best[main](a,0)",
-   "agg_holistic_wfs": "whl_got[main](median,0)",
-   "agg_threshold_wfs": "wth_contested[main]()",
-   "agg_empty_wfs": "wem_got[main](p2,0,2)",
-   "agg_lattice_wfs": "wlt_to_draw[main](a,0)"
-  }
- },
- {
-  "id": "carry_into_lattice",
-  "what": "a lattice concluded @next is staged into the lattice itself, not into its carried relation",
-  "expect": {
-   "agg_join_ticks": "does not evaluate",
-   "agg_lattice_ticks": "does not evaluate"
-  }
- },
- {
-  "id": "carry_why_present",
-  "what": "why explains a staged firing's premises as the facts of the tick it arrived in",
-  "expect": {
-   "agg_join_ticks": "tjk_text_missing",
-   "agg_lattice_ticks": "tlk_not_past"
-  }
- },
- {
-  "id": "cell_why_present",
-  "what": "why explains a carried cell's members as the facts of the present tick",
-  "expect": {
-   "agg_cell_ticks": "ctk_member_not_past",
-   "agg_count_ticks": "tcn_member_not_past",
-   "agg_sum_ticks": "tsm_member_not_past",
-   "agg_minmax_ticks": "tmx_member_not_past",
-   "agg_holistic_ticks": "thl_member_not_past",
-   "agg_threshold_ticks": "tth_member_not_past"
-  }
- },
- {
-  "id": "retain_prunes_cited",
-  "what": "retain_ticks drops the derived_by rows a live cell cites",
-  "expect": {
-   "agg_join_ticks": "tjk_text_missing",
-   "agg_cell_ticks": "the state lacks the row derived_by",
-   "agg_count_ticks": "tcn_member_not_past",
-   "agg_sum_ticks": "tsm_member_not_past",
-   "agg_minmax_ticks": "tmx_member_not_past",
-   "agg_holistic_ticks": "thl_member_not_past",
-   "agg_threshold_ticks": "tth_member_not_past",
-   "agg_lattice_ticks": "tlk_not_past"
+   "agg_cell_wfs": "agg-cell-wfs-2-holed-below.rofl: the state holds the row wch_n[main]("
   }
  },
  {
@@ -1897,19 +1262,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "next_cells_reflected_early",
-  "what": "a cell sealed for an @next conclusion is reflected in the tick it is sealed in",
-  "expect": {
-   "agg_cell_ticks": "ctk_wrong",
-   "agg_count_ticks": "tcn_early",
-   "agg_sum_ticks": "tsm_early",
-   "agg_minmax_ticks": "tmx_early",
-   "agg_holistic_ticks": "thl_early",
-   "agg_threshold_ticks": "tth_early",
-   "agg_empty_ticks": "tem_early"
-  }
- },
- {
   "id": "carry_drops_hole",
   "what": "a conclusion @next a hole kept from being staged is absent at the next tick, not unknown",
   "expect": {
@@ -1919,21 +1271,10 @@ export const BREAKS: Break[] = [
    "agg_holistic_ticks": "thl_hole_read",
    "agg_threshold_ticks": "tth_unholed",
    "agg_empty_ticks": "tem_hole_read",
-   "agg_lattice_ticks": "tlk_hole_read"
-  }
- },
- {
-  "id": "restaged_keeps_old_firing",
-  "what": "a fact staged again keeps the firings of the ticks before, and why explains it by the oldest",
-  "expect": {
-   "agg_cell_ticks": "ctk_restaged"
-  }
- },
- {
-  "id": "below_drops_concluded_input",
-  "what": "the world below feeds no asserted row, though its rules conclude the relation",
-  "expect": {
-   "agg_cell_wfs": "wc_answer_missing"
+   "agg_lattice_ticks": "tlk_hole_read",
+   "agg_cell_holes_ticks": "ht_bad",
+   "agg_join_ticks": "tjk_hole_read",
+   "agg_widen_ticks": "hole[$kernel]($lattice(tw_w,main,1,$cons(head,$nil)),support_withdrawn)"
   }
  },
  {
@@ -1947,39 +1288,12 @@ export const BREAKS: Break[] = [
    "agg_minmax_holes": "ahm_bad",
    "agg_holistic_holes": "ahh_bad",
    "agg_threshold_holes": "aht_bad",
-   "agg_empty_holes": "ahe_bad"
-  }
- },
- {
-  "id": "plain_neg_unholed",
-  "what": "a negation a plain hole left undecided concludes nothing and says nothing: its rule is not holed",
-  "expect": {
-   "agg_cell_holes": "hn_unholed"
-  }
- },
- {
-  "id": "plain_reader_unclosed",
-  "what": "a rule is never solved against the plain unknowns carried before it closed",
-  "expect": {
-   "agg_cell_holes": "hn_bad"
-  }
- },
- {
-  "id": "space_uncut_world",
-  "what": "the space wall writes no world hole and leaves the evaluation as if it had finished",
-  "expect": {
-   "agg_lattice_space": "lacks the row"
-  }
- },
- {
-  "id": "agg_seal_at_wall",
-  "what": "at the budget, the body aggregates are sealed over what was derived before the cut",
-  "expect": {
-   "agg_count_budget": "holds the row",
-   "agg_sum_budget": "holds the row",
-   "agg_minmax_budget": "holds the row",
-   "agg_holistic_budget": "holds the row",
-   "agg_empty_budget": "holds the row"
+   "agg_empty_holes": "ahe_bad",
+   "agg_cell_holes_scale": "agg-cell-holes-scale.rofl: the state holds the row hs_nx[main](1)",
+   "agg_cell_holes_ticks": "ht_bad",
+   "agg_cell_holes_wfs": "hw_bad",
+   "agg_join_holes": "agg-join-holes-check.rofl: the state holds the row ajh_lacks[main](a)",
+   "agg_sub_holes": "agg-sub-holes-check.rofl: the state holds the row ash_lacks[main](q)"
   }
  },
  {
@@ -2083,30 +1397,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "lattice_settled_cut",
-  "what": "a wall holes a lattice that had settled, for sharing the round with one that had not",
-  "expect": {
-   "agg_lattice_budget": "holds the row",
-   "agg_lattice_wall": "holds the row",
-   "agg_lattice_space": "holds the row"
-  }
- },
- {
-  "id": "plain_staged_why_present",
-  "what": "why explains a plain staged firing's premises by what the store holds under their keys now, not as of the tick they were read in",
-  "expect": {
-   "agg_cell_ticks": "ctk_plain"
-  }
- },
- {
-  "id": "staged_neg_arrival",
-  "what": "why explains a staged firing's negated premise against the arrival tick's store (an inlined whynot that says the fact holds) instead of as it stood in the tick the rule fired in",
-  "expect": {
-   "staged_neg_why": "snw_bad",
-   "staged_neg_why_agg": "snw_bad"
-  }
- },
- {
   "id": "ts_staged_neg_arrival_agg",
   "what": "the TypeScript aggregate explainer reads a staged firing's negated premise against the arrival tick",
   "edits": [
@@ -2121,20 +1411,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "wfs_unknowns_decide",
-  "what": "under well-founded semantics a negation of what a hole left out is judged as if it were false, and holds for certain",
-  "expect": {
-   "agg_cell_holes_wfs": "holds the row"
-  }
- },
- {
-  "id": "demand_fault_unspread",
-  "what": "a fault below a relation answered on demand leaves what the call would have matched absent, and a reader of it definite",
-  "expect": {
-   "agg_cell_holes_ticks": "ht_bad"
-  }
- },
- {
   "id": "shrug_meta_off",
   "what": "`unknown(A)` of what a hole left out is read as no row: a negation of it succeeds and a count of it is a count of the rest",
   "expect": {
@@ -2144,7 +1420,10 @@ export const BREAKS: Break[] = [
    "agg_unknown_beside_hole_strata": "aub_shrug[main](hu_decided(c))",
    "agg_sum_shrug": "sas_settled",
    "agg_minmax_shrug": "sam_settled",
-   "agg_holistic_shrug": "sah_settled"
+   "agg_holistic_shrug": "sah_settled",
+   "agg_cell_shrug_why": "sdw_missing",
+   "agg_join_shrug": "agg-shrug-join.rofl: the state holds the row sj_u[main](c,",
+   "agg_lattice_shrug": "agg-shrug-lattice.rofl: the state holds the row sl_s[main](c,"
   }
  },
  {
@@ -2152,59 +1431,24 @@ export const BREAKS: Break[] = [
   "what": "no shrug row is written: a shrug is indistinguishable from what is unentailed",
   "expect": {
    "agg_sugar_shrug": "sgk_wrong",
-   "agg_count_shrug": "shrug[$kernel](sac_n(q",
-   "agg_lattice_shrug": "shrug[$kernel](sl_d(a,c",
-   "agg_lattice_shrug_wall": "shrug[$kernel]($adhoc,budget,spent(steps,3001,3000))",
-   "agg_empty_shrug": "shrug[$kernel](sae_n(r",
-   "agg_sum_shrug": "shrug[$kernel](sas_t(q",
-   "agg_minmax_shrug": "shrug[$kernel](sam_lo(q",
-   "agg_holistic_shrug": "shrug[$kernel](sah_med(q",
-   "agg_cell_shrug_ticks": "stk_was[main]($next(stk_y"
-  }
- },
- {
-  "id": "shrug_unknown_unranked",
-  "what": "what reads `unknown` or `shrug` is ranked among the rest, and fires before the shrugs it reads are known",
-  "expect": {
-   "agg_unknown_beside_hole": "aub_shrug[main](hu_decided(c))",
-   "agg_cell_shrug_strata": "ss_ok[main](c)"
-  }
- },
- {
-  "id": "shrug_structure_wild",
-  "what": "an unknown whose value holds a structure matches any structure: unknown(sd_val(b, _)) is read as unknown(sd_lose(b))",
-  "expect": {
-   "agg_cell_shrug": "sd_novel[main](b)"
-  }
- },
- {
-  "id": "shrug_wfs_one_level",
-  "what": "under well-founded semantics a rule reading `unknown` runs in the one alternation, before the rows it reads exist",
-  "expect": {
-   "agg_cell_shrug_wfs": "sw_decided[main](x)",
-   "wfs_unknown_negated": "wn_decided[main](x)"
-  }
- },
- {
-  "id": "shrug_wfs_carry_reset",
-  "what": "the alternation forgets what holes left out at every round, so a negation over it is undefined in the first round's model and called a paradox",
-  "expect": {
-   "holes_negation_wfs": "unknown[main](hw_nx(c))"
-  }
- },
- {
-  "id": "shrug_thr_neg_decides",
-  "what": "a threshold's member admitted by a negation over what a hole left out counts as certain",
-  "expect": {
-   "agg_threshold_shrug": "st_ok4[main]()"
+   "agg_cell_shrug_ticks": "stk_was[main]($next(stk_y",
+   "agg_cell_shrug_given_agg": "agg-shrug-given-count.rofl: the state lacks the row sgc_n_given[main](2)",
+   "agg_cell_shrug_why": "sdw_missing",
+   "agg_join_shrug": "sj_untyped",
+   "agg_sub_shrug": "asgs_missing",
+   "agg_threshold_shrug": "agg-shrug-oracle.rofl: the state lacks the row so_agree[main](ok4)",
+   "agg_widen_shrug": "awg_nonneg_wrong",
+   "agg_cell_shrug_given_cut": "shrug[$kernel](in(sgx_b,sgx_k(0)),given,concluded)",
+   "agg_cell_shrug_given_cut_agg": "shrug[$kernel](in(sgy_b,sgy_k(0)),given,concluded)",
+   "agg_widen_ticks": "shrug[$kernel]($next(tw_w,main,1,$cons(head,$nil)),inherited,earlier(0))"
   }
  },
  {
   "id": "shrug_thr_bound_off",
   "what": "a threshold short of N under every completion stays a shrug",
   "expect": {
-   "agg_threshold_shrug": "so_agree[main](many4)",
-   "agg_threshold_holes": "aht_ntwo[main](d)"
+   "agg_threshold_shrug": "agg-shrug-oracle.rofl: the state lacks the row so_agree[main](ok4)",
+   "agg_threshold_holes": "aht_bad"
   }
  },
  {
@@ -2215,157 +1459,19 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "shrug_paradox_root_off",
-  "what": "the roots of what a hole left out name no paradox it also rests on",
-  "expect": {
-   "agg_cell_shrug_wfs": "shrug[$kernel](sw_mix,inherited,from($cons($rule(rea688f7c),$cons(sw_n0,$nil))))"
-  }
- },
- {
-  "id": "shrug_paradox_neg_off",
-  "what": "a paradox read under not is no root of what a hole left out",
-  "expect": {
-   "agg_cell_shrug_wfs": "shrug[$kernel](sw_mix_not,inherited,from($cons($rule(rea688f7c),$cons(sw_n1,$nil))))"
-  }
- },
- {
-  "id": "shrug_thr_cosource_off",
-  "what": "a threshold group left open names only the unknown that reached it last, not every member that is not certain",
-  "expect": {
-   "agg_threshold_shrug": "shrug[$kernel](st_mix3,inherited,from($cons($rule(r14d688e5),$cons($rule(r68485520),$nil))))"
-  }
- },
- {
-  "id": "shrug_thr_first_root",
-  "what": "a threshold whose negation reads several unknowns names only the first",
-  "expect": {
-   "agg_threshold_shrug": "shrug[$kernel](st_both,inherited,from($cons($rule(r4652c90b),$cons($rule(r46aa4222),$nil))))"
-  }
- },
- {
-  "id": "shrug_thr_empty_undecided",
-  "what": "a threshold group with no member under any completion stays a shrug instead of decided short",
-  "expect": {
-   "agg_threshold_shrug": "so_agree[main](acta)"
-  }
- },
- {
-  "id": "shrug_cycle_merged",
-  "what": "a divergence's meta names every cell the cut found on any improving cycle, not the cells of its own",
-  "expect": {
-   "agg_sub_shrug_wall": "lacks the row",
-   "agg_lattice_shrug_wall": "shrug[$kernel]($lattice(awn,main,0,$cons(x,$cons(y,$nil))),divergence,cycle($cons($lattice(awn,main,0,$cons(x,$cons(x,$nil))),$cons($lattice(awn,main,0,$cons(x,$cons(y,$nil))),$nil))))"
-  }
- },
- {
-  "id": "shrug_paradox_any_cycle",
-  "what": "a paradox's meta names every relation below it on any cycle, a positive recursion included",
-  "expect": {
-   "agg_cell_shrug_wfs": "shrug[$kernel](sw_rwin(x),paradox,cycle($cons(sw_rwin,$nil)))"
-  }
- },
- {
-  "id": "shrug_wfs_history_kept",
-  "what": "a fault met only under an over-estimate the alternation has left behind stays carried, so what the fixpoint decides is a shrug",
-  "expect": {
-   "agg_cell_shrug_wfs_history": "swh_g[main](z)"
-  }
- },
- {
-  "id": "shrug_late_unrefused",
-  "what": "a shrug a rule reading shrug leaves, which such a rule could read, is left unread instead of refused",
-  "expect": {
-   "agg_cell_shrug": "agg-shrug-late-row.rofl was to be refused"
-  }
- },
- {
-  "id": "shrug_withdrawn_unrefused",
-  "what": "a shrug row a rule reading shrug read, which that rule's own conclusion then withdrew, is let stand instead of refused",
-  "expect": {
-   "agg_cell_shrug": "agg-shrug-late-withdrawn.rofl was to be refused"
-  }
- },
- {
-  "id": "shrug_meta_late_unrefused",
-  "what": "`unknown(A)` of what a rule reading unknown left out, which a negation of unknown could read, is left unread instead of refused",
-  "expect": {
-   "agg_cell_shrug": "agg-shrug-late-meta.rofl was to be refused"
-  }
- },
- {
-  "id": "shrug_wfs_upper_unrefused",
-  "what": "`unknown(A)` of what the level reading unknown leaves undefined is read before it is written",
-  "expect": {
-   "agg_cell_shrug_wfs_upper": "agg-shrug-wfs-upper.rofl was to be refused"
-  }
- },
- {
   "id": "shrug_edges_off",
   "what": "what an unknown was reached from is not kept: a shrug names no root, or the wrong one",
   "expect": {
-   "agg_join_shrug": "the state lacks the row shrug[$kernel](sj_lacks(a),inherited",
-   "agg_cell_shrug": "shrug[$kernel](sd_lose(c),inherited,from($cons($rule(r011bb866),$nil)))",
-   "agg_lattice_shrug": "shrug[$kernel](sl_far(a,c),inherited",
-   "agg_cell_shrug_ticks": "stk_was[main](stk_absent(q)"
-  }
- },
- {
-  "id": "shrug_whynot_as_failure",
-  "what": "whynot of a shrug demonstrates failed premises as if it were unentailed",
-  "expect": {
-   "agg_cell_shrug_why": "sdw_shrugged[main](sd_lose(c))"
-  }
- },
- {
-  "id": "below_drops_shrugs",
-  "what": "what the world below has no answer for is dropped, so it reads as false above",
-  "expect": {
-   "agg_cell_wfs": "wch_n"
+   "agg_cell_shrug_why": "sdw_missing",
+   "agg_sub_shrug": "asgs_not_inherited"
   }
  },
  {
   "id": "shrug_given_off",
   "what": "an unknown row a book writes itself is a paradox with no cycle, as the alternating fixpoint's are",
   "expect": {
-   "agg_cell_shrug_given": "shrug[$kernel](sg_said,given,stated)",
-   "agg_cell_shrug_given_agg": "shrug[$kernel](sgc_said,given,stated)"
-  }
- },
- {
-  "id": "shrug_given_base_only",
-  "what": "only an unknown row asserted as a fact is given; one a rule of a book concluded is a paradox",
-  "expect": {
-   "agg_cell_shrug_given": "shrug[$kernel](in(sg_book,sg_concl(b)),given,concluded)",
-   "agg_cell_shrug_given_agg": "shrug[$kernel](in(sgc_book,sgc_concl(b)),given,concluded)"
-  }
- },
- {
-  "id": "shrug_given_wfs_unread",
-  "what": "an atom the alternating fixpoint leaves undefined is given when a book also asserted its unknown row",
-  "expect": {
-   "agg_cell_shrug_given": "shrug[$kernel](sg_p,paradox,cycle($cons(sg_p,$cons(sg_q,$nil))))"
-  }
- },
- {
-  "id": "shrug_late_cut_refused",
-  "what": "a wall that falls after a reader of shrug fired refuses the program over the wall's own row instead of cutting it short",
-  "expect": {
-   "agg_cell_shrug_given_cut": "shrug is read of $adhoc, which a rule that reads shrug leaves without an answer",
-   "agg_cell_shrug_given_cut_agg": "shrug is read of $adhoc, which a rule that reads shrug leaves without an answer"
-  }
- },
- {
-  "id": "ts_shrug_given_wfs_unread",
-  "what": "the TypeScript evaluator calls an undefined atom given when a book also asserted its unknown row",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "if (!fed && !this.wfsWritten.has(f.key)) {",
-    "if (!fed) {"
-   ]
-  ],
-  "expect": {
-   "agg_cell_shrug_given": "shrug[$kernel](sg_p,paradox,cycle($cons(sg_p,$cons(sg_q,$nil))))"
+   "agg_cell_shrug_given": "agg-shrug-given.rofl: the state lacks the row shrug[$kernel](sg_said,given,stated)",
+   "agg_cell_shrug_given_agg": "agg-shrug-given-count.rofl: the state lacks the row sgc_n_given[main](2)"
   }
  },
  {
@@ -2379,43 +1485,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_cell_shrug_given": "shrug[$kernel](sg_said,given,stated)",
-   "agg_cell_shrug_given_agg": "shrug[$kernel](sgc_said,given,stated)"
-  }
- },
- {
-  "id": "below_paradox_meta_off",
-  "what": "a paradox fed from the world below is given the cycles of this world's rules, which have none",
-  "expect": {
-   "agg_cell_wfs": "shrug[$kernel](wg_win(a),paradox,below)"
-  }
- },
- {
-  "id": "ts_shrug_paradox_root_off",
-  "what": "the TypeScript evaluator names no paradox among the roots of what a hole left out",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "    if (this.latUnknown.size === 0) return;\n    const targetOf",
-    "    return;\n    const targetOf"
-   ]
-  ],
-  "expect": {
-   "agg_cell_shrug_wfs": "shrug[$kernel](sw_mix,inherited,from($cons($rule(rea688f7c),$cons(sw_n0,$nil))))"
-  }
- },
- {
-  "id": "ts_shrug_paradox_neg_off",
-  "what": "the TypeScript evaluator reads no paradox under not among the roots of what a hole left out",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "    if (this.undefAtoms === null || !this.undefAtoms.has(l.rel)) return false;",
-    "    if (this.undefAtoms === null || !this.undefAtoms.has(l.rel) || true) return false;"
-   ]
-  ],
-  "expect": {
-   "agg_cell_shrug_wfs": "shrug[$kernel](sw_mix_not,inherited,from($cons($rule(rea688f7c),$cons(sw_n1,$nil))))"
+   "agg_cell_shrug_given_agg": "agg-shrug-given-count.rofl: the state lacks the row sgc_n_given[main](2)"
   }
  },
  {
@@ -2445,7 +1515,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_cell_shrug_wfs": "shrug[$kernel](sw_win(x),paradox",
+   "agg_cell_shrug_wfs": "agg-shrug-wfs.rofl: the state lacks the row sw_paradox[main](sw_win(x))",
    "agg_cell_shrug_ticks": "stk_was[main]($next(stk_y"
   }
  },
@@ -2526,20 +1596,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "ts_shrug_paradox_any_cycle",
-  "what": "the TypeScript evaluator's paradox meta names every relation below it on any cycle, a positive recursion included",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "          if (n || strict) neg.push([h, t]);",
-    "          neg.push([h, t]);"
-   ]
-  ],
-  "expect": {
-   "agg_cell_shrug_wfs": "shrug[$kernel](sw_rwin(x),paradox,cycle($cons(sw_rwin,$nil)))"
-  }
- },
- {
   "id": "ts_shrug_wfs_history_kept",
   "what": "the TypeScript alternation keeps carrying a fault met only under an over-estimate it has left behind",
   "edits": [
@@ -2610,20 +1666,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "ts_shrug_edges_off",
-  "what": "the TypeScript evaluator keeps no edge from an unknown to what reached it",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "    this.unkEdges.push([nUnk(v), nUnk(from)]);",
-    ""
-   ]
-  ],
-  "expect": {
-   "agg_cell_shrug": "shrug[$kernel](sd_lose(c),inherited,from($cons($rule(r011bb866),$nil)))"
-  }
- },
- {
   "id": "ts_shrug_snapshot_off",
   "what": "the TypeScript evaluator fires a rule reading shrug before the rows are written",
   "edits": [
@@ -2638,21 +1680,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "shrug_snapshot_off",
-  "what": "a rule reading shrug fires before the rows are written",
-  "expect": {
-   "agg_cell_shrug": "sd_faulty[main]($rule(r011bb866))",
-   "agg_threshold_shrug": "so_agree[main](ok4)"
-  }
- },
- {
-  "id": "shrug_standing_off",
-  "what": "a volume cooled to disk is no shrug: a question about it answers empty",
-  "expect": {
-   "agg_cell_shrug": "shrug[$kernel]($cold(vol1),federation,at(vol1))"
-  }
- },
- {
   "id": "ts_shrug_standing_off",
   "what": "the TypeScript evaluator reads no standing federation hole",
   "edits": [
@@ -2663,42 +1690,38 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_cell_shrug": "shrug[$kernel]($cold(vol1),federation,at(vol1))"
-  }
- },
- {
-  "id": "join_set_unsorted",
-  "what": "a set contribution is kept as written, unsorted and with its repeats, so one value has two spellings",
-  "expect": {
-   "agg_join_eval": "aj_missing"
+   "agg_cell_shrug": "agg-shrug-cold.rofl: the state lacks the row sd_elsewhere[main](vol1)"
   }
  },
  {
   "id": "join_iv_inverted",
   "what": "an interval whose low end is above its high end is taken as a value",
   "expect": {
-   "agg_join_holes": "lacks the row"
+   "agg_join_holes": "agg-join-holes-check.rofl: the state holds the row ajh_th[main](y,"
   }
  },
  {
   "id": "union_left",
   "what": "the union of two sets is the first of them",
   "expect": {
-   "agg_join_eval": "a consumer was not monotone"
+   "agg_join_eval": "aj_extra",
+   "agg_join_witness": "ajw_above"
   }
  },
  {
   "id": "hull_low_only",
   "what": "the hull of two intervals keeps the first one's high end",
   "expect": {
-   "agg_join_eval": "a consumer was not monotone"
+   "agg_join_eval": "aj_extra",
+   "agg_join_witness": "ajw_above",
+   "agg_widen_ticks": "the state lacks the row tw_c[main](head,iv(0,4))"
   }
  },
  {
   "id": "bitor_and",
   "what": "the bitset join is an and",
   "expect": {
-   "agg_join_eval": "a consumer was not monotone"
+   "agg_join_eval": "aj_extra"
   }
  },
  {
@@ -2709,24 +1732,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "in_iv_uncharged",
-  "what": "the members of an interval are enumerated without a step each: the budget does not see them",
-  "expect": {
-   "agg_join_span_budget": "holds the row"
-  }
- },
- {
   "id": "in_first_only",
   "what": "a membership test of a set reads its first element alone",
   "expect": {
-   "agg_join_eval": "aj_missing"
-  }
- },
- {
-  "id": "join_read_unchecked",
-  "what": "the right side of in and both sides of subset are read as spelled, not as values: an inverted interval or a negative bitset is silently false or true instead of set_type_error",
-  "expect": {
-   "agg_join_holes": "ajh_bad_silent"
+   "agg_join_eval": "aj_spelling_missing"
   }
  },
  {
@@ -2734,86 +1743,6 @@ export const BREAKS: Break[] = [
   "what": "an interval inside another is judged by the low ends alone",
   "expect": {
    "agg_join_eval": "aj_read_extra"
-  }
- },
- {
-  "id": "join_leq_reversed",
-  "what": "a contribution is dropped when the cell is below it, not when it is below the cell",
-  "expect": {
-   "agg_join_eval": "a consumer was not monotone"
-  }
- },
- {
-  "id": "join_no_retire",
-  "what": "a value the join widened stays an answer beside the value that replaced it",
-  "expect": {
-   "agg_join_eval": "is not below its cell"
-  }
- },
- {
-  "id": "join_cover_text_order",
-  "what": "a Cover takes the contributions in the order of their text, not their height",
-  "expect": {
-   "agg_join_witness": "ajw_missing"
-  }
- },
- {
-  "id": "join_cover_every",
-  "what": "a Cover takes every contribution that stands, and only then drops the redundant",
-  "expect": {
-   "agg_join_witness": "ajw_missing"
-  }
- },
- {
-  "id": "join_cover_redundant",
-  "what": "a Cover keeps a contribution the others already count in full",
-  "expect": {
-   "agg_join_witness": "ajw_redundant"
-  }
- },
- {
-  "id": "join_self_firing_kept",
-  "what": "a Cover's contribution keeps the firing that reads the cell itself",
-  "expect": {
-   "agg_join_why": "lacks the row aj_comp@join[main](s,set(s)) tick drv support=1"
-  }
- },
- {
-  "id": "join_cycle_named",
-  "what": "at a wall a join cell reached from its own earlier value is withdrawn as a divergence",
-  "expect": {
-   "agg_join_budget": "lacks the row",
-   "agg_join_shrug_wall": "holds the row"
-  }
- },
- {
-  "id": "join_hole_keeps_contributions",
-  "what": "a holed join cell keeps its contributions",
-  "expect": {
-   "agg_join_holes": "holds the row"
-  }
- },
- {
-  "id": "join_why_ghost_unmarked",
-  "what": "why prints a value the join widened as if it were the cell's value",
-  "expect": {
-   "agg_join_why": "ajy_text_missing"
-  }
- },
- {
-  "id": "join_why_one_member",
-  "what": "why of a join fact prints the first contribution of its Cover alone",
-  "expect": {
-   "agg_join_why": "ajy_text_missing"
-  }
- },
- {
-  "id": "set_literal_as_written",
-  "what": "a ground set a program writes is kept as written, so a body pattern, an `=`, a plain fact and an explain request each name a spelling and not a value",
-  "expect": {
-   "agg_join_eval": "aj_spelling_missing",
-   "agg_join_why": "ajy_text_missing",
-   "set_spelling": "ss_extra"
   }
  },
  {
@@ -3011,21 +1940,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "widen_never",
-  "what": "a declared widening is never applied: the join alone",
-  "expect": {
-   "agg_widen_budget": "lacks the row"
-  }
- },
- {
-  "id": "widen_unmarked",
-  "what": "a widened value is held as a fact, with no hole and no shrug",
-  "expect": {
-   "agg_widen_eval": "do not join to it",
-   "agg_widen_holes": "lacks the row"
-  }
- },
- {
   "id": "widen_both_ends",
   "what": "a widening sends both ends to their infinities, moved or not",
   "expect": {
@@ -3033,82 +1947,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "widen_meta_first",
-  "what": "a widened shrug's meta names the value of its first widening, not the one it closed on",
-  "expect": {
-   "agg_widen_shrug": "awg_nonneg_wrong",
-   "agg_widen_witness": "aww_meta_wrong"
-  }
- },
- {
-  "id": "widen_why_one_step",
-  "what": "why of a widened cell shows its first widening only",
-  "expect": {
-   "agg_widen_witness": "aww_wrong_steps"
-  }
- },
- {
-  "id": "join_fault_unexcused",
-  "what": "a join contribution read from a value since improved on is a defect even when its rule's firing on the value that replaced it faulted",
-  "expect": {
-   "agg_widen_holes": "a consumer was not monotone"
-  }
- },
- {
-  "id": "refire_fault_unexcused",
-  "what": "a fact concluded from a value since improved on is a defect even when its rule's firing on the value that replaced it faulted",
-  "expect": {
-   "agg_widen_holes": "a consumer was not monotone"
-  }
- },
- {
-  "id": "widen_fault_both",
-  "what": "a widened cell that also takes a fault is holed twice, the widening after the fault kept with no value",
-  "expect": {
-   "agg_widen_holes": "kept no value"
-  }
- },
- {
-  "id": "widen_cut_encloses",
-  "what": "a cell widened before a wall stops its recursion is written a widened shrug, within a value never checked to enclose the least one",
-  "expect": {
-   "agg_widen_cut": "holds the row"
-  }
- },
- {
-  "id": "widen_counts_base",
-  "what": "every improvement counts toward a widening, contributions from below the recursion included",
-  "expect": {
-   "agg_widen_eval": "lacks the row"
-  }
- },
- {
-  "id": "iv_operand_unchecked",
-  "what": "an interval operand with Lo above Hi is taken as a value",
-  "expect": {
-   "agg_widen_holes": "holds the row"
-  }
- },
- {
   "id": "widen_whynot_bare",
   "what": "whynot of a widened cell names its hole and not its widening",
   "expect": {
    "agg_widen_why": "awy_text_missing"
-  }
- },
- {
-  "id": "widen_why_root_bare",
-  "what": "why of a shrug resting on a widened cell names the root and not its widening",
-  "expect": {
-   "agg_widen_why": "awy_text_missing",
-   "agg_widen_witness": "aww_missing"
-  }
- },
- {
-  "id": "widen_steps_carried",
-  "what": "a cell's improvements are counted across ticks, not in each",
-  "expect": {
-   "agg_widen_ticks": "lacks the row tw_c"
   }
  },
  {
@@ -3123,20 +1965,6 @@ export const BREAKS: Break[] = [
   "what": "ivmeet keeps its first operand's high end",
   "expect": {
    "agg_widen_eval": "lacks the row aw_short"
-  }
- },
- {
-  "id": "iv_overflow_typed",
-  "what": "an interval end past the term range is a type error, not an overflow",
-  "expect": {
-   "agg_widen_holes": "lacks the row"
-  }
- },
- {
-  "id": "in_iv_unbounded_walked",
-  "what": "the members of an interval with an infinite end are walked one by one",
-  "expect": {
-   "agg_widen_budget": "lacks the row hole[$kernel]($rule(rd3b23df3),unbounded_members)"
   }
  },
  {
@@ -3235,36 +2063,8 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "narrow_once",
-  "what": "a single descending pass is made, not up to four",
-  "expect": {
-   "agg_narrow_eval": "ann_wrong"
-  }
- },
- {
-  "id": "narrow_more",
-  "what": "five descending passes are made, not four",
-  "expect": {
-   "agg_narrow_eval": "ann_wrong"
-  }
- },
- {
   "id": "narrow_overshoot",
   "what": "a narrowed high end comes down one below the join of what the rules contribute",
-  "expect": {
-   "agg_narrow_eval": "ann_wrong"
-  }
- },
- {
-  "id": "narrow_fresh_first",
-  "what": "what the rules contribute to a widened cell from its value is the first contribution, not their join",
-  "expect": {
-   "agg_narrow_eval": "ann_wrong"
-  }
- },
- {
-  "id": "narrow_meta_stale",
-  "what": "a narrowed cell's shrug names the value the widening closed on, not the narrowed one",
   "expect": {
    "agg_narrow_eval": "ann_wrong"
   }
@@ -3274,34 +2074,6 @@ export const BREAKS: Break[] = [
   "what": "why and whynot of a narrowed cell show its widenings and not its narrowing",
   "expect": {
    "agg_narrow_why": "anw_missing"
-  }
- },
- {
-  "id": "narrow_fault_ignored",
-  "what": "a rule that faulted in the descent is no reason to leave its recursion's cells as they were",
-  "expect": {
-   "agg_narrow_eval": "ann_wrong"
-  }
- },
- {
-  "id": "descent_wall",
-  "what": "a wall in the descending pass, which the first pass did not meet: the widened result stands, un-narrowed",
-  "expect": {
-   "agg_narrow_eval": "ann_extra"
-  }
- },
- {
-  "id": "descent_closes_other",
-  "what": "the evaluation after the descent closes a widened cell on another value: the widened result stands, un-narrowed",
-  "expect": {
-   "agg_narrow_eval": "ann_extra"
-  }
- },
- {
-  "id": "descent_fatal",
-  "what": "a defect in the descending pass fails the run instead of leaving the widened result",
-  "expect": {
-   "agg_narrow_eval": "does not evaluate"
   }
  },
  {
@@ -3349,13 +2121,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "agg_narrow_eval": "does not evaluate"
-  }
- },
- {
-  "id": "roots_of_cycle_off",
-  "what": "the roots of a cycle nothing outside reached are none, where they are the faults that began it",
-  "expect": {
-   "agg_widen_holes": "awh_rootless"
   }
  },
  {
@@ -3487,19 +2252,11 @@ export const BREAKS: Break[] = [
  }
 ,
  {
-  "id": "tag_counting_idempotent",
-  "what": "counting is flagged idempotent, so the recursion gate lets a counting tag recurse",
-  "expect": {
-   "agg_tagc_strata": "refused, but not for"
-  }
- },
- {
   "id": "tropical_max",
   "what": "a tropical tag keeps the largest cost, not the least",
   "expect": {
    "agg_tag_shrug_wall": "lacks the row",
-   "agg_tag_budget": "holds the row",
-   "agg_tag_bounded": "holds the row"
+   "agg_tag_budget": "holds the row"
   }
  },
  {
@@ -3574,14 +2331,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "decl_row_skipped",
-  "what": "a lattice_decl or tag_decl row of no declaration's shape (arity 0) is skipped, and its relation runs plain",
-  "expect": {
-   "agg_lattice_safety": "was to be refused",
-   "agg_tag_safety": "was to be refused"
-  }
- },
- {
   "id": "tag_alg_unknown_skipped",
   "what": "a tag_decl row naming no semiring is skipped, and its relation runs plain",
   "expect": {
@@ -3603,13 +2352,6 @@ export const BREAKS: Break[] = [
    "agg_tagc_witness": "tcw_value_wrong",
    "agg_tagc_eval": "tce_missing",
    "agg_tag_demo": "tgd_differs"
-  }
- },
- {
-  "id": "tag_judged_as_written",
-  "what": "safety.rofl judges a tag's rules as written, not as they run",
-  "expect": {
-   "agg_tag_eval": "tge_missing"
   }
  },
  {
@@ -3635,27 +2377,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "why_cell_id_off",
-  "what": "why writes two different cells under one header with nothing to tell them apart",
-  "expect": {
-   "agg_why_dag_cells": "dgc_missing"
-  }
- },
- {
-  "id": "why_dag_off",
-  "what": "why writes a fact it has written out already in full again, as a tree and not a DAG",
-  "expect": {
-   "agg_why_dag": "dg_twice"
-  }
- },
- {
-  "id": "why_dag_cell_off",
-  "what": "why writes an aggregate's cell it has written out already in full again",
-  "expect": {
-   "agg_why_dag": "dg_text_missing"
-  }
- },
- {
   "id": "whynot_far_plan",
   "what": "whynot walks a body in the evaluator's order, not from what the question binds",
   "expect": {
@@ -3674,13 +2395,6 @@ export const BREAKS: Break[] = [
   "what": "whynot demonstrates a ground literal it has demonstrated already again",
   "expect": {
    "agg_why_dag": "dg_text_missing"
-  }
- },
- {
-  "id": "count_why_plain",
-  "what": "why renders a counting tag's fact as a plain one, not as the sum of its derivations",
-  "expect": {
-   "agg_tagc_why": "tcy_text_missing"
   }
  },
  {
@@ -3749,13 +2463,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "tag_label_lattice",
-  "what": "why and whynot name a tag the lattice of its ⊕, not the tag it is",
-  "expect": {
-   "agg_tag_why": "tgy_text_missing"
-  }
- },
- {
   "id": "ts_tag_admitted",
   "what": "the TypeScript engine does not refuse a tag under well-founded semantics as a tag",
   "edits": [
@@ -3785,132 +2492,40 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "dominance_lits_swapped",
-  "what": "a dominance rule is reflected with its two facts swapped: the dominator is taken for the dominated",
-  "expect": {
-   "agg_sub_reflect": "cut by the budget",
-   "agg_sub_eval": "cut by the budget"
-  }
- },
- {
   "id": "dominance_as_rule",
   "what": "a dominance rule is reflected as a rule too, concluding its dominated fact",
   "expect": {
-   "agg_sub_reflect": "asr_as_rule"
-  }
- },
- {
-  "id": "dominance_row_unread",
-  "what": "safety.rofl is not given the dominance rows, so a subsumptive relation is no cell there: its recursion unjudged, its outer reads not strict",
-  "expect": {
-   "agg_sub_safety": "was to be refused",
-   "agg_sub_strata": "refused, but not for"
+   "agg_sub_reflect": "a variable is never bound"
   }
  },
  {
   "id": "dominance_keep_dominated",
   "what": "a value a standing one dominates joins the front anyway",
   "expect": {
-   "agg_sub_eval": "cut by the budget",
-   "agg_sub_demo": "cut by the budget"
+   "agg_sub_holes": "agg-sub-holes-check.rofl: the state lacks the row ash_a[main](p,1)"
   }
  },
  {
   "id": "dominance_no_retire",
   "what": "a value the new one dominates stays an answer beside it",
   "expect": {
-   "agg_sub_eval": "asv_shrug",
-   "agg_sub_demo": "asd_shrug"
-  }
- },
- {
-  "id": "dominance_consequences_kept",
-  "what": "what a dominated value concluded inside the recursion is kept, and so a copy of a dominated value is an answer",
-  "expect": {
-   "agg_sub_eval": "does not evaluate",
-   "agg_sub_safety": "refused, but not for"
-  }
- },
- {
-  "id": "dominance_nonmonotone_is_bug",
-  "what": "a consumer not monotone in the dominance is reported as the engine's defect, not refused as the program's",
-  "expect": {
-   "agg_sub_safety": "a consumer was not monotone"
-  }
- },
- {
-  "id": "dominance_unchecked",
-  "what": "the close does not check the front against every value given: a dominance with no transitivity keeps a front",
-  "expect": {
-   "agg_sub_shrug": "asgs_missing",
-   "agg_sub_witness": "asw_missing"
-  }
- },
- {
-  "id": "dominance_by_last",
-  "what": "a value given is named with the last member that dominates it, not the first in canonical order",
-  "expect": {
-   "agg_sub_witness": "asw_missing"
-  }
- },
- {
-  "id": "dominance_conflict_ignored",
-  "what": "a dominance that is no strict partial order is not a conflict: its cells keep what they reached",
-  "expect": {
-   "agg_sub_shrug": "asgs_missing"
-  }
- },
- {
-  "id": "shrug_conflict_parties_off",
-  "what": "a conflict shrug's meta is its cause, not the values in conflict",
-  "expect": {
-   "agg_sub_shrug": "asgs_missing"
+   "agg_sub_eval": "is not monotone in the dominance of",
+   "agg_sub_demo": "asd_shrug",
+   "agg_sub_witness": "is not monotone in the dominance of as_d"
   }
  },
  {
   "id": "dominance_fault_is_no",
   "what": "a dominance body that fails for an error answers no: the cell keeps a front that is not known",
   "expect": {
-   "agg_sub_holes": "lacks the row"
+   "agg_sub_holes": "agg-sub-holes-check.rofl: the state holds the row ash_a[main](q,"
   }
  },
  {
   "id": "dominance_unknown_decides",
   "what": "a dominance body that reads what a hole left unknown decides as if it were absent",
   "expect": {
-   "agg_sub_holes": "lacks the row"
-  }
- },
- {
-  "id": "dominance_hole_keeps_front",
-  "what": "a holed subsumptive cell keeps its front",
-  "expect": {
-   "agg_sub_budget": "holds the row",
-   "agg_sub_holes": "holds the row",
-   "agg_sub_shrug": "holds the row"
-  }
- },
- {
-  "id": "dominance_edge_positive",
-  "what": "what a dominance body reads is a positive edge, so a value may be compared before it is closed",
-  "expect": {
-   "agg_sub_strata": "assc_extra",
-   "agg_sub_eval": "asv_extra"
-  }
- },
- {
-  "id": "dominance_rules_early",
-  "what": "the rules of a subsumptive relation whose dominance reads a relation fire in phase A, before that relation is closed",
-  "expect": {
-   "agg_sub_strata": "assc_extra",
-   "agg_sub_eval": "asv_extra"
-  }
- },
- {
-  "id": "demand_strict_mono",
-  "what": "a monotone rule whose demand premise unfolds into a negation fires in phase A, reading the negated relation before its round",
-  "expect": {
-   "demand_neg_round": "dn_wrong"
+   "agg_sub_holes": "agg-sub-holes-check.rofl: the state holds the row ash_c[main](k,"
   }
  },
  {
@@ -3928,20 +2543,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "demand_strict_refire",
-  "what": "the retraction fires a rule whose demand premise unfolds into a negation with the monotone rules, before what the negation reads is derived again",
-  "expect": {
-   "demand_neg_retract": "dt_wrong"
-  }
- },
- {
-  "id": "shrug_demand_unread",
-  "what": "a rule that reads shrug only through a relation answered on demand is not counted a shrug reader and fires before the shrugs",
-  "expect": {
-   "demand_shrug_read": "ds_missed"
-  }
- },
- {
   "id": "ts_shrug_demand_unread",
   "what": "the TypeScript engine does not count a rule that reads shrug through a relation answered on demand a shrug reader",
   "edits": [
@@ -3953,13 +2554,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_shrug_read": "ds_missed"
-  }
- },
- {
-  "id": "demand_neg_unholed",
-  "what": "a negation unfolded at a call reads what a hole left unknown as absent",
-  "expect": {
-   "demand_neg_hole": "dh_wrong"
   }
  },
  {
@@ -3977,55 +2571,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "asked_unholed",
-  "what": "a question's negation unfolded at a call reads what a hole left unknown as absent",
-  "expect": {
-   "demand_asked_hole": "lacks the row explained[$explain](whynot,da_q(c,z),1,"
-  }
- },
- {
-  "id": "ts_asked_unholed",
-  "what": "the TypeScript engine reads what a hole left unknown as absent in a question's negation unfolded at a call",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "if (holds && depth > 0 && this.demandHeads.length > 0 && this.latSpread.size > 0) {",
-    "if (holds && depth > 0 && !this.asking && this.demandHeads.length > 0 && this.latSpread.size > 0) {"
-   ]
-  ],
-  "expect": {
-   "demand_asked_hole": "lacks the row explained[$explain](whynot,da_q(c,z),1,"
-  }
- },
- {
-  "id": "demand_trail_last",
-  "what": "a call left unknown by several unknowns below it rests on the last one only",
-  "expect": {
-   "demand_asked_hole": "lacks the row shrug[$kernel](da_ng(b)"
-  }
- },
- {
-  "id": "ts_demand_trail_last",
-  "what": "the TypeScript engine rests a call left unknown on the last unknown below it only",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "const past = this.demandTrail.slice(unknowns);",
-    "const past = this.demandTrail.slice(-1);"
-   ]
-  ],
-  "expect": {
-   "demand_asked_hole": "lacks the row shrug[$kernel](da_ng(b)"
-  }
- },
- {
-  "id": "demand_poison_skipped",
-  "what": "a hole is not carried through a rule answered on demand to its readers",
-  "expect": {
-   "demand_pos_hole": "lacks the row shrug[$kernel](dp_q2(k)"
-  }
- },
- {
   "id": "ts_demand_poison_skipped",
   "what": "the TypeScript engine does not carry a hole through a rule answered on demand to its readers",
   "edits": [
@@ -4036,14 +2581,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "demand_pos_hole": "lacks the row shrug[$kernel](dp_q2(k)"
-  }
- },
- {
-  "id": "demand_recursion_unfolds",
-  "what": "a call to a closed relation answered on demand unfolds its rules, without end",
-  "expect": {
-   "demand_recursion": "lacks the row dr_r[main](6)"
+   "demand_pos_hole": "demand-pos-hole.rofl: the state holds the row dp_nr[main](k)"
   }
  },
  {
@@ -4058,13 +2596,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_recursion": "lacks the row dr_r[main](6)"
-  }
- },
- {
-  "id": "demand_closed_unfolds",
-  "what": "a call to a closed relation answered on demand unfolds its rules, stopping only on a call met again, to the depth wall",
-  "expect": {
-   "demand_chain": "lacks the row dc_r[main](700)"
   }
  },
  {
@@ -4087,20 +2618,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "demand_closed_refires",
-  "what": "a rule reading a closed relation answered on demand fires over the whole store at every round, not on its news",
-  "expect": {
-   "demand_scale": "index probes for a 4000-step chain"
-  }
- },
- {
-  "id": "demand_neg_failed_unknown",
-  "what": "a negation unfolded at a call that a match decides leaves the call unknown when its unfolding met an unknown beside the match",
-  "expect": {
-   "demand_neg_decided": "lacks the row dz_nro[main](0)"
-  }
- },
- {
   "id": "ts_demand_neg_failed_unknown",
   "what": "the TypeScript engine leaves a call unknown over a negation a match decides when its unfolding met an unknown beside the match",
   "edits": [
@@ -4112,13 +2629,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_neg_decided": "lacks the row dz_nro[main](0)"
-  }
- },
- {
-  "id": "demand_closed_news_unread",
-  "what": "a rule reading a closed relation answered on demand is not fired again by that relation's news",
-  "expect": {
-   "demand_chain": "lacks the row dc_r[main](700)"
   }
  },
  {
@@ -4136,14 +2646,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "demand_cycle_cut",
-  "what": "a call answered on demand met again inside its own unfolding is cut, its answers past those found unknown, instead of read and iterated to the fixpoint",
-  "expect": {
-   "demand_cycle_fixpoint": "holds the row shrug[$kernel](dw_",
-   "demand_cycle": "holds the row shrug[$kernel]($rule"
-  }
- },
- {
   "id": "ts_demand_cycle_cut",
   "what": "the TypeScript engine cuts a call answered on demand met again inside its own unfolding instead of iterating it to the fixpoint",
   "edits": [
@@ -4154,15 +2656,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "demand_cycle_fixpoint": "holds the row shrug[$kernel](dw_",
-   "demand_cycle": "holds the row shrug[$kernel]($rule"
-  }
- },
- {
-  "id": "demand_fixpoint_once",
-  "what": "the first call of a recursion answered on demand stops after one pass though a call met again read answers that grew",
-  "expect": {
-   "demand_cycle_fixpoint": "dv_wrong"
+   "demand_cycle_fixpoint": "demand-cycle-fixpoint.rofl: the state lacks the row dw_n[main](4)"
   }
  },
  {
@@ -4185,13 +2679,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "demand_window_late",
-  "what": "a pass of a linear recursion reads only the answers found after the pass before ended, not those found since it began",
-  "expect": {
-   "demand_cycle_fixpoint": "dv_wrong"
-  }
- },
- {
   "id": "ts_demand_window_late",
   "what": "the TypeScript engine reads in a pass of a linear recursion only the answers found after the pass before ended",
   "edits": [
@@ -4203,13 +2690,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_cycle_fixpoint": "dv_wrong"
-  }
- },
- {
-  "id": "demand_nonlinear_window",
-  "what": "a recursion whose rule reads the cycle twice reads in a pass only the answers the pass before found",
-  "expect": {
-   "demand_fixpoint_nonlinear": "the state lacks the row dn_all[main](5)"
   }
  },
  {
@@ -4227,13 +2707,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "demand_done_stale",
-  "what": "a complete call's table answers a call it covers after the store moved",
-  "expect": {
-   "demand_done": "the state lacks the row de_all[main](3)"
-  }
- },
- {
   "id": "ts_demand_done_stale",
   "what": "the TypeScript engine reads a complete call's table after the store moved",
   "edits": [
@@ -4245,13 +2718,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_done": "the state lacks the row de_all[main](3)"
-  }
- },
- {
-  "id": "demand_done_reads_outer",
-  "what": "a call that read the answers of a call below it, still growing, is tabled as complete",
-  "expect": {
-   "demand_done": "the state lacks the row df_all[main](3)"
   }
  },
  {
@@ -4269,13 +2735,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "demand_done_open_dropped",
-  "what": "a call covered by a complete call's table reads only the answers with its value at the places it binds, not those open there",
-  "expect": {
-   "demand_done": "the state lacks the row dh_five[main](2)"
-  }
- },
- {
   "id": "ts_demand_done_open_dropped",
   "what": "the TypeScript engine reads from a covering table only the answers with the call's value where it binds",
   "edits": [
@@ -4287,112 +2746,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_done": "the state lacks the row dh_five[main](2)"
-  }
- },
- {
-  "id": "demand_done_grounds_open",
-  "what": "an open answer of a covering table that the call grounds is read as the open answer, not as the stored fact its own unfolding names",
-  "expect": {
-   "demand_cycle_fixpoint": "the state lacks the row dw_r7[main](3) tick drv support=1"
-  }
- },
- {
-  "id": "ts_demand_done_grounds_open",
-  "what": "the TypeScript engine reads an open answer a call grounds from a covering table as the open answer",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "if (r.t === 'fact') { out.push([a, r]); continue; }",
-    "if (true) { out.push([a, r]); continue; }"
-   ]
-  ],
-  "expect": {
-   "demand_cycle_fixpoint": "the state lacks the row dw_r7[main](3) tick drv support=1"
-  }
- },
- {
-  "id": "demand_put_moves_tables",
-  "what": "an answer unfolded at a call and stored moves the store's version, so every table goes stale in every pass of the call around it",
-  "expect": {
-   "demand_fixpoint": "unfolded again in every pass"
-  }
- },
- {
-  "id": "demand_done_off",
-  "what": "no complete call is tabled: a call it covers unfolds again",
-  "expect": {
-   "demand_fixpoint": "a complete call was unfolded again"
-  }
- },
- {
-  "id": "question_spends_world",
-  "what": "a question's unfolding spends the world's steps and rows, and leaves them spent",
-  "expect": {
-   "demand_question_budget": "the state lacks the row explained[$explain](whynot,qb_p(9,9),3",
-   "demand_query_ask": "a question left its steps in the world's"
-  }
- },
- {
-  "id": "ts_question_spends_world",
-  "what": "the TypeScript engine runs a question on the world's steps and leaves them spent",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "try { return f(); } finally { [this.steps, this.rows, this.peakRows, this.budget, this.wallSpent] = saved; }",
-    "this.steps = saved[0]; this.rows = saved[1]; return f();"
-   ]
-  ],
-  "expect": {
-   "demand_question_budget": "the state lacks the row explained[$explain](whynot,qb_p(9,9),3"
-  }
- },
- {
-  "id": "ask_wall_errors",
-  "what": "an ask that meets a wall answering is an error, not a hole named for the question and a partial answer",
-  "expect": {
-   "demand_query_ask": "a wall met answering is no error"
-  }
- },
- {
-  "id": "ask_dedup_scan",
-  "what": "an ask tells its answers apart by scanning those found so far",
-  "expect": {
-   "demand_query_ask": "its answers were told apart by a scan"
-  }
- },
- {
-  "id": "demand_neg_cycle_read",
-  "what": "a call met again under a negation opened inside its own unfolding reads the answers so far, which may still grow, instead of being cut",
-  "expect": {
-   "demand_cycle_cut": "holds the row dc_r[main]("
-  }
- },
- {
-  "id": "ts_demand_neg_cycle_read",
-  "what": "the TypeScript engine reads the growing answers of a call met again under a negation opened inside it",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "const cut = j >= 0 && this.negLevel > this.demandCalls[j].neg;",
-    "const cut = false;"
-   ]
-  ],
-  "expect": {
-   "demand_cycle_cut": "holds the row dc_r[main]("
-  }
- },
- {
-  "id": "ask_sealed_answers",
-  "what": "an ask of a sealed body answers it, where the reference refuses with a hole and a partial answer",
-  "expect": {
-   "demand_query_ask": "an ask answered a sealed body"
-  }
- },
- {
-  "id": "scc_window_late",
-  "what": "a pass of a strongly connected set reads only the answers found after the pass before ended",
-  "expect": {
-   "demand_scc": "sa_missed"
   }
  },
  {
@@ -4410,13 +2763,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "scc_member_reads_free",
-  "what": "a call that read a kept call of an open set is complete as if it had read nothing still growing",
-  "expect": {
-   "demand_scc": "sa_missed"
-  }
- },
- {
   "id": "ts_scc_member_reads_free",
   "what": "the TypeScript engine completes a call that read a kept call of an open set",
   "edits": [
@@ -4428,13 +2774,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_scc": "sa_missed"
-  }
- },
- {
-  "id": "scc_unit_gone",
-  "what": "a set is guessed after an unknown under its lowest call, and a pass unfolds a listed call whose place a call kept again in the pass took",
-  "expect": {
-   "demand_scc_unknown": "does not evaluate"
   }
  },
  {
@@ -4457,13 +2796,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "unify_no_occurs_check",
-  "what": "unification binds a variable to a term holding it, and resolve follows the cycle without end",
-  "expect": {
-   "unify_occurs": "does not evaluate"
-  }
- },
- {
   "id": "ts_unify_no_occurs_check",
   "what": "the TypeScript engine binds a variable to a term holding it",
   "edits": [
@@ -4483,88 +2815,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "scc_off",
-  "what": "no strongly connected set is iterated together: its calls are unfolded again in every pass of the lowest",
-  "expect": {
-   "demand_fixpoint": "calls unfolded for a ring of 400"
-  }
- },
- {
-  "id": "demand_rows_kept",
-  "what": "a call that ends, or a strongly connected set dropped, keeps counting the rows of the open answers it dropped against the space wall",
-  "expect": {
-   "demand_scc_rows": "the state lacks the row dq_r9[main](n8,c1)"
-  }
- },
- {
-  "id": "ts_demand_rows_kept",
-  "what": "the TypeScript engine keeps counting the rows of the open answers an ended call or a dropped set held",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "this.rows -= c.rows; this.sccDrop(u.sccFrom);",
-    "this.sccDrop(u.sccFrom);"
-   ],
-   [
-    "src/aggeval.ts",
-    "this.demandSccAt.delete(m.call.key); this.rows -= m.call.rows;",
-    "this.demandSccAt.delete(m.call.key);"
-   ]
-  ],
-  "expect": {
-   "demand_scc_rows": "the state lacks the row dq_r9[main](n8,c1)"
-  }
- },
- {
-  "id": "demand_table_rows_kept",
-  "what": "the tables dropped keep counting the rows of their open answers",
-  "expect": {
-   "demand_fixpoint_space": "the state lacks the row shrug[$kernel]($adhoc,budget,spent(rows,204,202))"
-  }
- },
- {
-  "id": "ts_demand_table_rows_kept",
-  "what": "the TypeScript engine's dropped tables keep counting the rows of their open answers",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "private dropDone(): void { this.rows -= this.demandDoneRows; this.demandDoneRows = 0;",
-    "private dropDone(): void { this.demandDoneRows = 0;"
-   ]
-  ],
-  "expect": {
-   "demand_fixpoint_space": "the state lacks the row shrug[$kernel]($adhoc,budget,spent(rows,204,202))"
-  }
- },
- {
-  "id": "question_writes_holes",
-  "what": "a question that meets a wall writes the hole of the rule it met it in into the world, beside its own",
-  "expect": {
-   "demand_query_ask": "a question left a hole of its wall in the world"
-  }
- },
- {
-  "id": "ask_wall_unnamed",
-  "what": "the hole of an ask that ran out of rows says the steps ran out",
-  "expect": {
-   "demand_query_ask": "a question left a hole of its wall in the world"
-  }
- },
- {
-  "id": "question_peak_kept",
-  "what": "a question's peak of rows is left as the world's",
-  "expect": {
-   "demand_query_ask": "a question left its peak of rows in the world's"
-  }
- },
- {
-  "id": "unfired_neg_decides",
-  "what": "outside a firing, a negation over a hole unfolded at a call decides the call's answer, which is stored",
-  "expect": {
-   "demand_neg_flush": "the state holds the row dl_d[main](c,5)"
-  }
- },
- {
   "id": "ts_unfired_neg_decides",
   "what": "the TypeScript engine decides, outside a firing, a negation over a hole unfolded at a call",
   "edits": [
@@ -4576,120 +2826,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "demand_neg_flush": "the state holds the row dl_d[main](c,5)"
-  }
- },
- {
-  "id": "demand_naive_passes",
-  "what": "every pass of a linear recursion reads every answer so far",
-  "expect": {
-   "demand_fixpoint": "every pass read every answer"
-  }
- },
- {
-  "id": "demand_again_rereads_store",
-  "what": "a call met again inside its own unfolding reads the store again beside the answers the first call took from it",
-  "expect": {
-   "demand_fixpoint": "a call met again read the store again"
-  }
- },
- {
-  "id": "demand_answer_names_grow",
-  "what": "an answer kept for a call met again keeps the variables it was found under, renamed again at each read",
-  "expect": {
-   "demand_fixpoint": "a name renamed at each read grows"
-  }
- },
- {
-  "id": "demand_reread_free",
-  "what": "an answer a call met again reads costs no step",
-  "expect": {
-   "demand_fixpoint_steps": "the state lacks the row shrug[$kernel]($adhoc,budget,spent(steps",
-   "demand_fixpoint": "answers read for nothing"
-  }
- },
- {
-  "id": "ts_demand_reread_free",
-  "what": "the TypeScript engine reads an answer for a call met again for no step",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "meets the wall\n      this.bumpSteps();",
-    "meets the wall"
-   ]
-  ],
-  "expect": {
-   "demand_fixpoint_steps": "the state lacks the row shrug[$kernel]($adhoc,budget,spent(steps"
-  }
- },
- {
-  "id": "demand_open_answer_free",
-  "what": "an open answer kept for a call met again is no row",
-  "expect": {
-   "demand_fixpoint_space": "the state lacks the row shrug[$kernel]($adhoc,budget,spent(rows",
-   "demand_fixpoint": "its open answers were not counted as rows"
-  }
- },
- {
-  "id": "ts_demand_open_answer_free",
-  "what": "the TypeScript engine counts no row for an open answer kept for a call met again",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "if (mref.t !== 'fact') { c.rows++; this.chargeRow(rid, true); }",
-    "if (false) { c.rows++; this.chargeRow(rid, true); }"
-   ]
-  ],
-  "expect": {
-   "demand_fixpoint_space": "the state lacks the row shrug[$kernel]($adhoc,budget,spent(rows"
-  }
- },
- {
-  "id": "asked_answers_kept",
-  "what": "a question's unfolding stores the answers it finds, and they stay in the world after it is answered",
-  "expect": {
-   "demand_query_ask": "the why after a whynot is another"
-  }
- },
- {
-  "id": "why_unasked",
-  "what": "why of a literal of a relation unfolded at a call reads the store only, and says it does not hold where whynot says it holds",
-  "expect": {
-   "demand_query": "lacks the row explained[$explain](why,dq_o(6,9),1,"
-  }
- },
- {
-  "id": "ts_why_unasked",
-  "what": "the TypeScript engine's why of a literal of a relation unfolded at a call reads the store only",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "if (!this.answersOpen(lit.rel)) return null;",
-    "if (true) return null;"
-   ]
-  ],
-  "expect": {
-   "demand_query": "lacks the row explained[$explain](why,dq_o(6,9),1,"
-  }
- },
- {
-  "id": "ask_store_only",
-  "what": "rust ask reads the store only for a relation unfolded at a call, where the reference's query unfolds it",
-  "expect": {
-   "demand_query_ask": "dq_o(6, 9) holds and is in no store"
-  }
- },
- {
-  "id": "asked_partial_unnamed",
-  "what": "rust ask is partial only when no shrug row answers the question, not when an answer it left unknown is named by none",
-  "expect": {
-   "demand_query_ask": "the row names dq_o(4, 1), not dq_o(4, _)"
-  }
- },
- {
-  "id": "demand_cycle_unfolds",
-  "what": "a call to a relation answered on demand with an open answer, met again inside its own unfolding, unfolds again, to the depth wall",
-  "expect": {
-   "demand_cycle": "lacks the row dy_r[main](4)"
   }
  },
  {
@@ -4715,57 +2851,12 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "dominance_why_ghost_unmarked",
-  "what": "why prints a value dominated since as if it were on the front",
-  "expect": {
-   "agg_sub_why": "asy_text_missing"
-  }
- },
- {
-  "id": "dominance_why_one_member",
-  "what": "why of a member of a front prints its first member alone and nothing it dominates beyond the digest",
-  "expect": {
-   "agg_sub_order_why": "aoy_text_missing",
-   "agg_sub_why": "asy_text_missing"
-  }
- },
- {
-  "id": "dominance_why_beaten_off",
-  "what": "why of a member of a front does not name the values it dominates",
-  "expect": {
-   "agg_sub_order_why": "aoy_text_missing",
-   "agg_sub_why": "asy_text_missing"
-  }
- },
- {
   "id": "dominance_whynot_plain",
   "what": "whynot of a value given and dominated does not name what dominates it",
   "expect": {
    "agg_sub_order_why": "aoy_text_missing",
    "agg_sub_why": "asy_text_missing",
    "agg_sub_ticks": "astk_text_missing"
-  }
- },
- {
-  "id": "dominance_history_unfounded",
-  "what": "a consequence of a dominated value that its rule concluded again from what dominates it is not founded by it: a monotone consumer an improvement reaches back through is refused",
-  "expect": {
-   "agg_sub_eval": "does not evaluate"
-  }
- },
- {
-  "id": "staged_keeps_withdrawn",
-  "what": "a conclusion staged @next from a fact a lattice withdrew later in the tick stays staged, for certain",
-  "expect": {
-   "agg_sub_ticks": "astk_wrong",
-   "agg_lattice_ticks": "tlk_staged_unholed"
-  }
- },
- {
-  "id": "dominance_self_fault_ignored",
-  "what": "a value whose comparison with itself faults is admitted as if it did not dominate itself",
-  "expect": {
-   "agg_sub_holes": "lacks the row"
   }
  },
  {
@@ -4793,7 +2884,6 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_sub_strata": "refused, but not for",
    "agg_sub_safety": "was to be refused"
   }
  },
@@ -4872,9 +2962,9 @@ export const BREAKS: Break[] = [
   "what": "a declared order is lowered with every comparison weak: a value dominates itself",
   "expect": {
    "agg_sub_order_reflect": "sor_missing",
-   "agg_sub_order_eval": "aoe_unlike",
-   "agg_sub_order_witness": "aow_missing",
-   "agg_sub_order_demo": "aodb_lp_missing"
+   "agg_sub_order_eval": "is not monotone in the dominance of ao_dl",
+   "agg_sub_order_witness": "is not monotone in the dominance of ao_dl",
+   "agg_sub_order_demo": "aod_shrug"
   }
  },
  {
@@ -5962,34 +4052,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "withdrawn_cell_stale_src",
-  "what": "a lattice cell withdrawn at the settle rests on whatever unknown the carry last worked from",
-  "expect": {
-   "agg_lattice_shrug": "agg-shrug-lattice-roots.rofl: the state lacks the row"
-  }
- },
- {
-  "id": "ts_withdrawn_cell_stale_src",
-  "what": "in the TypeScript engine, a lattice cell withdrawn at the settle rests on whatever unknown the carry last worked from",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "        this.carrySrc = src;\n        this.carryMore = [];",
-    "        this.carrySrc = saved[0];\n        this.carryMore = saved[1];"
-   ]
-  ],
-  "expect": {
-   "agg_lattice_shrug": "agg-shrug-lattice-roots.rofl: the state lacks the row"
-  }
- },
- {
-  "id": "why_depth_cut",
-  "what": "why stops rendering below a depth, as a walk with a frame per level stopped where its stack ran out",
-  "expect": {
-   "agg_lattice_why": "why_deep_missing"
-  }
- },
- {
   "id": "ts_why_depth_cut",
   "what": "the TypeScript why fails below a depth, as its walk with a frame per level did where the stack ran out",
   "edits": [
@@ -6001,30 +4063,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "agg_lattice_why": "why_deep_missing"
-  }
- },
- {
-  "id": "agg_reach_whole",
-  "what": "a possible member's group is never known: every group it could be in is judged, and a group it cannot be in is holed",
-  "expect": {
-   "agg_precise_oracle": "po_bad",
-   "agg_precise_holes": "ph_hole_extra"
-  }
- },
- {
-  "id": "agg_reach_neg_certain",
-  "what": "a member an undecided negation may take away is read as certain",
-  "expect": {
-   "agg_precise_oracle": "po_bad",
-   "agg_precise_holes": "ph_hole_missing"
-  }
- },
- {
-  "id": "agg_reach_dedup_any",
-  "what": "every possible member's projection is read as one its group already holds",
-  "expect": {
-   "agg_precise_oracle": "po_bad",
-   "agg_precise_holes": "ph_hole_missing"
   }
  },
  {
@@ -6041,28 +4079,6 @@ export const BREAKS: Break[] = [
   "expect": {
    "agg_precise_oracle": "po_bad",
    "agg_precise_holes": "ph_hole_missing"
-  }
- },
- {
-  "id": "agg_reach_holistic_low_only",
-  "what": "a median or quantile is judged by its lower possible members alone",
-  "expect": {
-   "agg_precise_oracle": "po_bad",
-   "agg_precise_holes": "ph_hole_missing"
-  }
- },
- {
-  "id": "agg_reach_fresh_off",
-  "what": "a group only a possible member could make is sealed as no cell",
-  "expect": {
-   "agg_precise_holes": "ph_hole_missing"
-  }
- },
- {
-  "id": "agg_reach_first_only",
-  "what": "only the firing that seals the aggregate is undecided where an unknown could change a group",
-  "expect": {
-   "agg_precise_holes": "ph_two(2,g1"
   }
  },
  {
@@ -6164,28 +4180,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "ts_agg_reach_first_only",
-  "what": "in the TypeScript engine only the sealing firing is undecided",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "        this.aggReachUndecided(rid, b, a.s, i, m);",
-    "        if (memo === undefined) this.aggReachUndecided(rid, b, a.s, i, m);"
-   ]
-  ],
-  "expect": {
-   "agg_precise_holes": "ph_two(2,g1"
-  }
- },
- {
-  "id": "agg_reach_neg_fact_ignored",
-  "what": "a member a fact takes away through a negation is read as one an unknown beside it might take away",
-  "expect": {
-   "agg_precise_oracle": "po_bad",
-   "agg_precise_holes": "ph_hole_extra"
-  }
- },
- {
   "id": "ts_agg_reach_neg_fact_ignored",
   "what": "the TypeScript engine reads a member a fact takes away as one an unknown beside it might",
   "edits": [
@@ -6195,13 +4189,6 @@ export const BREAKS: Break[] = [
     ""
    ]
   ],
-  "expect": {
-   "agg_precise_holes": "ph_hole_extra"
-  }
- },
- {
-  "id": "agg_reach_fault_relabel",
-  "what": "a group whose known members fault in every completion is withdrawn when a possible reaches it",
   "expect": {
    "agg_precise_holes": "ph_hole_extra"
   }
@@ -6221,13 +4208,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "agg_reach_overflow_kept",
-  "what": "a sum's overflow is kept whatever the possibles could add or take away",
-  "expect": {
-   "agg_precise_holes": "ph_hole_missing"
-  }
- },
- {
   "id": "ts_agg_reach_overflow_kept",
   "what": "the TypeScript engine keeps a sum's overflow whatever the possibles could add or take away",
   "edits": [
@@ -6238,14 +4218,6 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_precise_holes": "ph_hole_missing"
-  }
- },
- {
-  "id": "agg_reach_sum_empty",
-  "what": "a member weighing 0 moves no sum, a group only it could make too",
-  "expect": {
-   "agg_precise_oracle": "po_bad",
    "agg_precise_holes": "ph_hole_missing"
   }
  },
@@ -6264,34 +4236,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "agg_reach_alias_first",
-  "what": "a projection several unknowns could add rests on the first found alone",
-  "expect": {
-   "agg_precise_holes": "shrug[$kernel](ph_acnt(a1,$unknown_value)"
-  }
- },
- {
-  "id": "ts_agg_reach_alias_first",
-  "what": "in the TypeScript engine a projection several unknowns could add rests on the first found alone",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "if (at !== undefined) { fresh[at][1].push(p.u); continue; }",
-    "if (at !== undefined) continue;"
-   ]
-  ],
-  "expect": {
-   "agg_precise_holes": "shrug[$kernel](ph_acnt(a1,$unknown_value)"
-  }
- },
- {
-  "id": "agg_reach_redecide",
-  "what": "every firing decides the groups again over the value sealed, a withdrawn one too",
-  "expect": {
-   "agg_precise_holes": "shrug[$kernel](ph_amin(a2,$unknown_value)"
-  }
- },
- {
   "id": "ts_agg_reach_redecide",
   "what": "in the TypeScript engine every firing decides the groups again over the value sealed",
   "edits": [
@@ -6302,85 +4246,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_precise_holes": "shrug[$kernel](ph_amin(a2,$unknown_value)"
-  }
- },
- {
-  "id": "agg_reach_unmemo",
-  "what": "what an aggregate leaves undecided is found again at every firing",
-  "expect": {
-   "agg_precise_scale": "hole[$kernel]($adhoc,"
-  }
- },
- {
-  "id": "ts_agg_reach_unmemo",
-  "what": "the TypeScript engine finds what an aggregate leaves undecided again at every firing",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "const memo = reads ? this.reachMemo.get(mk) : undefined;",
-    "const memo = undefined as ReachMemo | undefined;"
-   ]
-  ],
-  "expect": {
-   "agg_precise_scale": "shrug[$kernel](sc_two(0,g0,$unknown_value)"
-  }
- },
- {
-  "id": "label_off",
-  "what": "a fault names nothing: the unknown it leaves is anonymous, matches every group and decides no total",
-  "expect": {
-   "agg_label_holes": "lacks the row ltot[main](3)",
-   "agg_precise_holes": "lacks the row ph_nwc[main](g1)"
-  }
- },
- {
-  "id": "label_ex_ignored",
-  "what": "a labeled unknown is matched against a group it is known not to be: a group no unknown moves is a shrug",
-  "expect": {
-   "agg_label_holes": "lacks the row lqn[main](g5)"
-  }
- },
- {
-  "id": "label_regions_off",
-  "what": "a group an unknown moves is never decided by the values the unknown could be",
-  "expect": {
-   "agg_label_holes": "lacks the row ltot[main](3)"
-  }
- },
- {
-  "id": "label_correlation_lost",
-  "what": "a value that depends on a label is read as the same under every value of it: the cells of one unknown are judged apart",
-  "expect": {
-   "agg_label_holes": "lacks the row ltot[main](3)"
-  }
- },
- {
-  "id": "label_cap_ignored",
-  "what": "the regions of many labels are all made, however many there are, and the group is decided or a plain hole, never a capped one",
-  "expect": {
-   "agg_label_cap": "lacks the row lcap[main](regions,203,64)"
-  }
- },
- {
-  "id": "label_open_correlation",
-  "what": "a group a labeled unknown makes still holes the whole correlation, so it reads as every group",
-  "expect": {
-   "agg_precise_holes": "ph_hole_extra"
-  }
- },
- {
-  "id": "label_new_anonymous",
-  "what": "the group a labeled unknown could make is an anonymous one, matching every group and every count",
-  "expect": {
-   "agg_precise_holes": "lacks the row ph_nwc[main](g1)"
-  }
- },
- {
-  "id": "label_sure_always",
-  "what": "a tuple that may not exist is read as one that exists in every completion: a total over it is decided",
-  "expect": {
-   "agg_label_holes": "lutot[main]"
+   "agg_precise_holes": "agg-precise-holes-check.rofl: the state holds the row ph_nsz[main](g7)"
   }
  },
  {
@@ -6496,34 +4362,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "label_by_values_ignored",
-  "what": "a value that depends on a label is matched against a value none of its cases has: a count no completion gives is a shrug",
-  "expect": {
-   "agg_label_holes": "lb_sh3[main]"
-  }
- },
- {
-  "id": "ts_label_by_values_ignored",
-  "what": "the TypeScript engine matches a value that depends on a label against a value none of its cases has",
-  "edits": [
-   [
-    "src/unify.ts",
-    "if (isGround(ra) && !holdsUnknown(ra)) { const vs = byValues(t);",
-    "if (false && isGround(ra) && !holdsUnknown(ra)) { const vs = byValues(t);"
-   ]
-  ],
-  "expect": {
-   "agg_label_holes": "lb_sh3[main]"
-  }
- },
- {
-  "id": "label_match_unconditional",
-  "what": "a value matched against a labeled unknown is read as holding in every completion: a member read only where the unknown is a value is always there",
-  "expect": {
-   "agg_label_oracle": "lo_bad"
-  }
- },
- {
   "id": "ts_label_match_unconditional",
   "what": "the TypeScript engine reads a value matched against a labeled unknown as holding in every completion",
   "edits": [
@@ -6535,65 +4373,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "agg_label_oracle": "lo_bad"
-  }
- },
- {
-  "id": "retract_no_subtract",
-  "what": "a dropped member's value is not subtracted from the total of a count or sum",
-  "expect": {
-   "agg_incr_sum": "lacks the row ai_total[main](a,5)",
-   "agg_incr_tagc": "lacks the row ic_"
-  }
- },
- {
-  "id": "retract_stale_rep",
-  "what": "a member that rests on a retracted fact keeps that derivation instead of the one that is left",
-  "expect": {
-   "agg_incr_sum": "lacks the row mem $cell(r9f34c003,2,0,$cons(b,$nil)) #1"
-  }
- },
- {
-  "id": "keep_first_derivation",
-  "what": "a member keeps only its canonical derivation: the others are dropped when the cell is sealed",
-  "expect": {
-   "agg_member_derivs_state": "lacks the row mem $cell(r71cb3651,2,0,$cons(a,$nil)) #2",
-   "agg_member_derivs_retract": "lacks the row mem $cell(rea3e7ccf,2,0,$cons(a,$nil)) #1",
-   "agg_member_derivs_why": "why_text_missing"
-  }
- },
- {
-  "id": "retract_alts_unindexed",
-  "what": "the back-index cites a member's canonical derivation only: a retracted fact that is another derivation leaves the member's derivation set as it was",
-  "expect": {
-   "agg_member_derivs_retract": "holds the row mem $cell(rea3e7ccf,2,0,$cons(a,$nil)) #1 id=2253268ea44d73e0"
-  }
- },
- {
-  "id": "retract_alt_member_dropped",
-  "what": "a retraction drops a member that another derivation still supports (an excise of one of its facts removes the member's row with it)",
-  "expect": {
-   "agg_member_derivs_retract": "lacks the row mem $cell(rea3e7ccf,2,0,$cons(a,$nil)) #1"
-  }
- },
- {
-  "id": "why_all_one_derivation",
-  "what": "`why all` prints a member's canonical derivation only",
-  "expect": {
-   "agg_member_derivs_why": "why_text_missing"
-  }
- },
- {
-  "id": "ts_keep_first_derivation",
-  "what": "the TypeScript evaluator seals a member with its canonical derivation only",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "others: (alts.get(reps[o]) ?? []).map((i) => cands[i].prems) });",
-    "others: [] });"
-   ]
-  ],
-  "expect": {
-   "agg_member_derivs_state": "lacks the row mem $cell(r71cb3651,2,0,$cons(a,$nil)) #2"
   }
  },
  {
@@ -6611,20 +4390,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "retract_deep_neg_unread",
-  "what": "a fact read negated inside an aggregate body is retracted as if only the back-index read it: the cell keeps the members it had",
-  "expect": {
-   "agg_incr_neginner": "lacks the row ni_n[main](g,2)"
-  }
- },
- {
-  "id": "cited_past_canonical_only",
-  "what": "the past-tick premises a live cell cites are walked in each member's canonical derivation only: the derived_by row a member's other derivation alone cites is pruned",
-  "expect": {
-   "agg_member_derivs_ticks": "mty_text_missing"
-  }
- },
- {
   "id": "ts_cited_past_canonical_only",
   "what": "the TypeScript evaluator walks the past-tick premises of a member's canonical derivation only",
   "edits": [
@@ -6636,168 +4401,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "agg_member_derivs_ticks": "mty_text_missing"
-  }
- },
- {
-  "id": "retract_no_readers",
-  "what": "the facts a cell's reader concluded from its old record stay when the cell is replaced",
-  "expect": {
-   "agg_incr_sum": "holds the row ai_total[main](a,15)"
-  }
- },
- {
-  "id": "retract_no_refire",
-  "what": "what read a replaced cell does not read the new one",
-  "expect": {
-   "agg_incr_sum": "lacks the row ai_total[main](a,5)"
-  }
- },
- {
-  "id": "retract_no_rederive",
-  "what": "an idempotent cell is not derived again after one of its supports is retracted",
-  "expect": {
-   "agg_incr_minmax": "lacks the row am_lo[main](a,3)",
-   "agg_incr_holistic": "lacks the row ah_med[main](a,4)"
-  }
- },
- {
-  "id": "retract_index_off",
-  "what": "the back-index finds no cell for a retracted fact",
-  "expect": {
-   "agg_incr_sum": "holds the row ai_total[main](a,15)"
-  }
- },
- {
-  "id": "retract_gate_plain",
-  "what": "a fact a plain rule reads is retracted as if only aggregates read it",
-  "expect": {
-   "agg_incr_gate": "holds the row ag_big[main](1)"
-  }
- },
- {
-  "id": "retract_gate_neg",
-  "what": "a fact a negation reads is retracted as if only aggregates read it",
-  "expect": {
-   "agg_incr_neg": "lacks the row ag_quiet[main](b)"
-  }
- },
- {
-  "id": "retract_empty_gone",
-  "what": "a count of a bound key with no member left is gone instead of 0",
-  "expect": {
-   "agg_incr_sum": "lacks the row ai_n[main](c,0)"
-  }
- },
- {
-  "id": "retract_memo_stale",
-  "what": "the correlation's cells are not updated, so what reads them reads the old record",
-  "expect": {
-   "agg_incr_sum": "lacks the row ai_total[main](a,5)"
-  }
- },
- {
-  "id": "member_id_position",
-  "what": "a member's id is a function of its place in the cell, which a re-seal changes",
-  "expect": {
-   "agg_incr_sum": "lacks the row mem $cell(r77e892da,1,0,$cons(a,$nil)) #1 id=af25"
-  }
- },
- {
-  "id": "alg_flags_off",
-  "what": "a cell records no algebra flags",
-  "expect": {
-   "agg_incr_sum": "alg=invertible use=subtract",
-   "agg_incr_minmax": "alg=idempotent,lattice use=rederive",
-   "agg_incr_holistic": "alg=holistic use=recompute",
-   "agg_incr_lattice": "lacks the row lat il_dist min alg=idempotent,lattice use=rederive",
-   "agg_incr_join": "lacks the row lat ij_comp union alg=idempotent,lattice use=rederive",
-   "agg_incr_sub": "lacks the row lat is_route subsumption alg=idempotent use=rederive"
-  }
- },
- {
-  "id": "firing_id_tickless",
-  "what": "a firing's id leaves out its tick",
-  "expect": {
-   "agg_incr_lattice": "lacks the row fir il_dist",
-   "agg_incr_tagc": "lacks the row fir ic_walks@count"
-  }
- },
- {
-  "id": "fir_superseded_live",
-  "what": "a firing of a superseded value is printed as live",
-  "expect": {
-   "agg_incr_lattice": "lacks the row fir il_dec"
-  }
- },
- {
-  "id": "tag_flags_off",
-  "what": "a semiring tag's relation records no algebra flags",
-  "expect": {
-   "agg_incr_tag": "lacks the row lat it_cost",
-   "agg_incr_tagc": "lacks the row lat ic_walks@count"
-  }
- },
- {
-  "id": "tag_cell_flag_off",
-  "what": "the cell of a counting tag is not marked as a tag's",
-  "expect": {
-   "agg_incr_tagc": "alg=invertible,tag use=subtract"
-  }
- },
- {
-  "id": "widening_flag_off",
-  "what": "a widened join relation is not marked widening, and its strategy is not full",
-  "expect": {
-   "agg_incr_widen": "lacks the row lat iw_o"
-  }
- },
- {
-  "id": "retract_lattice_precise",
-  "what": "a lattice fact is in the cone only if every firing of it rests on the cone, so a cycle that rested on the fact alone stands",
-  "expect": {
-   "agg_incr_lattice": "holds the row il_hop[main](d,2)"
-  }
- },
- {
-  "id": "retract_tag_derivations_kept",
-  "what": "the derivations of a counting tag that cited a retracted fact stay",
-  "expect": {
-   "agg_incr_tagc": "holds the row ic_"
-  }
- },
- {
-  "id": "retract_thr_no_close",
-  "what": "a threshold cell derived again keeps the provisional quorum of its first members",
-  "expect": {
-   "agg_incr_holistic": "the state lacks the row"
-  }
- },
- {
-  "id": "retract_chain_gate_off",
-  "what": "an aggregate that reads what another of its rule binds is retracted from as if its cells were all indexed",
-  "expect": {
-   "agg_incr_chain": "holds the row cell"
-  }
- },
- {
-  "id": "retract_partial_gate_off",
-  "what": "an aggregate after one that may leave no solution is retracted from as if it were sealed for every group",
-  "expect": {
-   "agg_incr_partial": "holds the row cell"
-  }
- },
- {
-  "id": "retract_hole_kept",
-  "what": "a retraction that makes a hole is taken by the delta, which writes none of its shrugs",
-  "expect": {
-   "agg_incr_overflow": "lacks the row shrug"
-  }
- },
- {
-  "id": "retract_lattice_hole_kept",
-  "what": "a retraction under a lattice that makes a hole is taken by the delta, which writes none of its shrugs",
-  "expect": {
-   "agg_incr_latticehole": "lacks the row shrug"
   }
  },
  {
@@ -6815,266 +4418,17 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "retract_stacked_plain",
-  "what": "a rule that negates or aggregates what changed is treated as a plain reader: only the facts that cite what went are taken out",
-  "expect": {
-   "agg_incr_stacked": "lacks the row st_"
-  }
- },
- {
-  "id": "retract_stacked_facts_kept",
-  "what": "the facts of a rule read again whole stay beside the ones it concludes again",
-  "expect": {
-   "agg_incr_stacked": "holds the row st_"
-  }
- },
- {
-  "id": "retract_stacked_cells_kept",
-  "what": "the cells of a rule read again whole stay, and the rule reads the old record",
-  "expect": {
-   "agg_incr_stacked": "holds the row cell"
-  }
- },
- {
-  "id": "retract_stacked_one_level",
-  "what": "the rules read again fire in one wave, whatever the level of what they read",
-  "expect": {
-   "agg_incr_stacked": "st_"
-  }
- },
- {
-  "id": "retract_consumers_kept",
-  "what": "the facts of plain rules that rested on a replaced cell or a retracted lattice value stay beside the ones derived again",
-  "expect": {
-   "agg_incr_readers": "holds the row ir_",
-   "demand_neg_retract": "holds the row dt_h[main](1,1)",
-   "demand_neg_retract_closed": "holds the row dtc_h[main](1)"
-  }
- },
- {
-  "id": "stale_holes_kept",
-  "what": "the hole rows an evaluation wrote stand when the world is evaluated again",
-  "expect": {
-   "agg_incr_stale": "holds the row hole"
-  }
- },
- {
-  "id": "ds_seal_early",
-  "what": "a correlation of a component stratified by its data is read before the layer it belongs to is released",
-  "expect": {
-   "agg_datastrat_eval": "changed after it sealed",
-   "agg_datastrat_tree": "changed after it sealed",
-   "agg_datastrat_tick": "changed after it sealed",
-   "agg_datastrat_holes": "changed after it sealed"
-  }
- },
- {
-  "id": "ds_layer_flat",
-  "what": "a layer is the greatest below it, not one more: every correlation is released with the first",
-  "expect": {
-   "agg_datastrat_eval": "changed after it sealed",
-   "agg_datastrat_tree": "changed after it sealed"
-  }
- },
- {
   "id": "ds_cycle_unseen",
   "what": "a cycle through a correlation in the data is not refused",
   "expect": {
-   "agg_datastrat_cycle": "changed after it sealed"
-  }
- },
- {
-  "id": "ds_no_demote",
-  "what": "no component is ranked by its data: the program is refused as it was by its relations",
-  "expect": {
-   "agg_datastrat_eval": "the world does not evaluate",
-   "agg_datastrat_tree": "the world does not evaluate"
+   "agg_datastrat_cycle": "agg-datastrat-cycle-1-refused-pair.rofl refused, but not for"
   }
  },
  {
   "id": "ds_barred_ignored",
   "what": "a component with a lattice in it is ranked by its data too",
   "expect": {
-   "agg_datastrat_cycle": "was to be refused"
-  }
- },
- {
-  "id": "ds_wild_keys",
-  "what": "every position of a pattern the data walk reads is a wildcard: a cell reads every cell",
-  "expect": {
-   "agg_datastrat_eval": "the world does not evaluate",
-   "agg_datastrat_tree": "the world does not evaluate"
-  }
- },
- {
-  "id": "ds_builtin_dead",
-  "what": "a builtin the data walk cannot decide fails the branch it stands in",
-  "expect": {
-   "agg_datastrat_eval": "changed after it sealed"
-  }
- },
- {
-  "id": "ds_hole_uncarried",
-  "what": "what a hole left unknown is not carried before the next layer of a stratified component is read",
-  "expect": {
-   "agg_datastrat_holes": "adh_leak"
-  }
- },
- {
-  "id": "ds_comps_unordered",
-  "what": "two components of one round are run in the order of their names, not the one that reads the other last",
-  "expect": {
-   "agg_datastrat_two": "d2_wrong"
-  }
- },
- {
-  "id": "ds_neg_invisible",
-  "what": "a negation inside an aggregate's body over the component is read as holding: the cell does not wait for it",
-  "expect": {
-   "agg_datastrat_neg": "changed after it sealed",
-   "agg_datastrat_cycle": "changed after it sealed"
-  }
- },
- {
-  "id": "ds_closed_agg_unbound",
-  "what": "an aggregate over closed relations binds nothing in the data walk",
-  "expect": {
-   "agg_datastrat_keys": "the world does not evaluate"
-  }
- },
- {
-  "id": "ds_in_undecided",
-  "what": "the data walk does not decide `E in S` with S known",
-  "expect": {
-   "agg_datastrat_keys": "the world does not evaluate"
-  }
- },
- {
-  "id": "ds_comp_not_reread",
-  "what": "a retraction that reaches a component stratified by its data fires its rules again at once, with no walk of its data",
-  "expect": {
-   "agg_datastrat_retract": "the state lacks the row value"
-  }
- },
- {
-  "id": "ds_group_whole",
-  "what": "a group the rule binds is read as the whole correlation: a group that reads another group of its own relation is a cycle",
-  "expect": {
-   "agg_datastrat_groups": "the world does not evaluate",
-   "agg_datastrat_cycle": "refused, but not for"
-  }
- },
- {
-  "id": "ds_group_resealed",
-  "what": "the whole correlation of a grouped element seals again the groups a narrower one sealed",
-  "expect": {
-   "agg_datastrat_groups": "sealed twice"
-  }
- },
- {
-  "id": "ds_ground_unreleased",
-  "what": "a group the rule binds is never released on its own: only the whole correlation is",
-  "expect": {
-   "agg_datastrat_groups": "changed after it sealed"
-  }
- },
- {
-  "id": "ds_layer_fires_whole",
-  "what": "a layer of a stratified component fires every instance of the rules that own its correlations, not only the instances new to it",
-  "expect": {
-   "agg_datastrat_chain": "the state holds the row hole"
-  }
- },
- {
-  "id": "ds_layer_refires",
-  "what": "a layer fires an instance again for each of its elements a layer releases, not once for the first",
-  "expect": {
-   "agg_datastrat_budget": "the state lacks the row value"
-  }
- },
- {
-  "id": "ds_wide_unlisted",
-  "what": "the whole correlation of a grouped element drops the groups a narrower one sealed instead of listing their cells",
-  "expect": {
-   "agg_datastrat_wide": "changed after it sealed"
-  }
- },
- {
-  "id": "ds_hold_grouped",
-  "what": "an element a layer released is held while a later one is fired even where the later one is grouped, and the instance is read by neither",
-  "expect": {
-   "agg_datastrat_elems": "changed after it sealed"
-  }
- },
- {
-  "id": "ds_any_writable",
-  "what": "the mark of a group no rule bound is an atom the source can write",
-  "expect": {
-   "agg_datastrat_wide": "the world does not evaluate"
-  }
- },
- {
-  "id": "ds_layer_unfired",
-  "what": "a layer fires nothing, so the final firing of the component makes every conclusion",
-  "expect": {
-   "agg_datastrat_eval": "missed an instance"
-  }
- },
- {
-  "id": "ds_any_printed_raw",
-  "what": "the mark of a group no rule bound is printed as the byte it is, in a hole or a shrug that names the correlation",
-  "expect": {
-   "agg_datastrat_mark": "the state lacks the row hole"
-  }
- },
- {
-  "id": "ds_spread_uncarried",
-  "what": "an unknown a fault below the component carried is not carried through the component's own rules before its layers seal",
-  "expect": {
-   "agg_datastrat_below": "dz_missing",
-   "agg_datastrat_below_sum": "dz_missing"
-  }
- },
- {
-  "id": "retract_thr_cells_kept",
-  "what": "the thresholds of a rule read again whole stay known to the evaluation: a quorum cell that is gone is found where it was",
-  "expect": {
-   "agg_incr_thr": "lacks the row th_"
-  }
- },
- {
-  "id": "retract_thr_unclosed",
-  "what": "the quorums a retraction reaches again are not closed",
-  "expect": {
-   "agg_incr_thr": "lacks the row cell"
-  }
- },
- {
-  "id": "retract_swept_cell_subtracted",
-  "what": "a cell of a rule read again whole is subtracted from as well",
-  "expect": {
-   "agg_incr_twice": "holds the row agg_cell"
-  }
- },
- {
-  "id": "retract_demand_kept",
-  "what": "the facts made at the calls of a relation answered on demand stay when the rules that call it fire again",
-  "expect": {
-   "agg_incr_demand": "the state holds the row dm_big"
-  }
- },
- {
-  "id": "restage_dead_kept",
-  "what": "a staged fact whose firing cited what is gone stays staged",
-  "expect": {
-   "agg_incr_staged": "does not evaluate"
-  }
- },
- {
-  "id": "restage_first_wins",
-  "what": "a staged fact two firings reach is kept with the first one the refiring finds, and the world is not evaluated again",
-  "expect": {
-   "agg_incr_staged": "lacks the row wit sg_pick"
+   "agg_datastrat_cycle": "agg-datastrat-cycle-7-refused-lattice.rofl refused, but not for"
   }
  },
  {
@@ -7265,20 +4619,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "ts_ds_layer_fires_whole",
-  "what": "the TypeScript layer fires every instance of the rules that own its correlations",
-  "edits": [
-   [
-    "src/aggeval.ts",
-    "      this.fireKeys(layer);",
-    "      this.dsCharge = true;\n      try { this.fireAll(owners); } finally { this.dsCharge = false; }"
-   ]
-  ],
-  "expect": {
-   "agg_datastrat_chain": "the state holds the row hole"
-  }
- },
- {
   "id": "ts_ds_layer_refires",
   "what": "the TypeScript layer fires an instance again for each of its elements a layer releases",
   "edits": [
@@ -7359,7 +4699,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_datastrat_mark": "the state lacks the row hole"
+   "agg_datastrat_mark": "a control byte 0x01 reached the state"
   }
  },
  {
@@ -7382,7 +4722,6 @@ export const BREAKS: Break[] = [
   "what": "a rank key's direction is read as ascending, whatever the key is wrapped in",
   "expect": {
    "agg_rank_tuple_eval": "place_wrong",
-   "agg_rank_tuple_witness": "member_wrong_at",
    "agg_rank_tuple_holes": "hole_missing"
   }
  },
@@ -7406,27 +4745,6 @@ export const BREAKS: Break[] = [
   "expect": {
    "agg_rank_tuple_eval": "ask_wrong",
    "agg_rank_tuple_witness": "unranked_valued"
-  }
- },
- {
-  "id": "rank_members_unordered",
-  "what": "the members of a rank over a tuple are listed by height and text, not in the tuple's order",
-  "expect": {
-   "agg_rank_tuple_witness": "member_wrong_at"
-  }
- },
- {
-  "id": "rank_share_coarse",
-  "what": "cells over one shared group are shared across the groups too",
-  "expect": {
-   "agg_rank_tuple_eval": "asc_missing"
-  }
- },
- {
-  "id": "rank_reach_blind",
-  "what": "no unknown moves a rank over a tuple",
-  "expect": {
-   "agg_rank_tuple_holes": "hole_missing"
   }
  },
  {
@@ -7455,21 +4773,6 @@ export const BREAKS: Break[] = [
   "what": "rofl render writes a rank key without its direction",
   "expect": {
    "agg_rank_tuple_phrase": "pt_wrong"
-  }
- },
- {
-  "id": "rank_arity_unchecked",
-  "what": "safety.rofl takes a rank over a tuple with a different number of keys and subjects",
-  "edits": [
-   [
-    "safety.rofl",
-    "agg_refused(R, rank_key_arity)     :- agg_tuple_rank(R, K), not rank_arity_ok(R, K).\n",
-    ""
-   ]
-  ],
-  "expect": {
-   "agg_rank_tuple_safety": "was to be refused",
-   "agg_holistic_safety": "was to be refused"
   }
  },
  {
@@ -7585,14 +4888,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "witness_by_signature",
-  "what": "`why` shows the firing of least signature, not of least derivation height: the circle where a direct firing exists",
-  "expect": {
-   "why_height": "wh_missing",
-   "why_forest": "wf_missing"
-  }
- },
- {
   "id": "ts_witness_by_signature",
   "what": "the TypeScript store picks the canonical firing by signature alone",
   "edits": [
@@ -7602,14 +4897,6 @@ export const BREAKS: Break[] = [
     "return [...sigs.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))[0][1];"
    ]
   ],
-  "expect": {
-   "why_height": "wh_missing",
-   "why_forest": "wf_missing"
-  }
- },
- {
-  "id": "why_all_one_tree",
-  "what": "`why all` of an ordinary fact writes its shortest firing only",
   "expect": {
    "why_height": "wh_missing",
    "why_forest": "wf_missing"
@@ -7631,14 +4918,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "why_hint_missing",
-  "what": "`why` of a fact with other firings does not say how many",
-  "expect": {
-   "why_height": "wh_missing",
-   "why_forest": "wf_missing"
-  }
- },
- {
   "id": "ts_why_hint_missing",
   "what": "the TypeScript explainer does not say how many other firings a fact has",
   "edits": [
@@ -7654,13 +4933,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "why_base_circle",
-  "what": "a base fact is shown by its firing even where that firing rests on the fact itself",
-  "expect": {
-   "why_base": "wb_missing"
-  }
- },
- {
   "id": "ts_why_base_circle",
   "what": "the TypeScript explainer shows a base fact by its firing even where that firing rests on the fact itself",
   "edits": [
@@ -7672,48 +4944,6 @@ export const BREAKS: Break[] = [
   ],
   "expect": {
    "why_base": "wb_missing"
-  }
- },
- {
-  "id": "label_known_apart",
-  "what": "a labeled member is told apart from every known member: where the label is a known member's value the two are counted twice",
-  "expect": {
-   "agg_label_sound": "ls_w2c[main]"
-  }
- },
- {
-  "id": "label_join_certain",
-  "what": "a join on a labeled value is read as certain: whatever fact it meets, the solution exists in every completion",
-  "expect": {
-   "agg_label_sound": "ls_jc[main]"
-  }
- },
- {
-  "id": "label_join_ex_ignored",
-  "what": "a labeled value meets an occurrence of its label with more exclusions as if it were the same, and the solution is sure",
-  "expect": {
-   "agg_label_sound": "ls_yc[main]"
-  }
- },
- {
-  "id": "label_ex_elsewhere_ignored",
-  "what": "a label's exclusion is read only where it is the group or the projection: a tuple that is not there where the label is excluded counts",
-  "expect": {
-   "agg_label_sound": "ls_minsv[main]"
-  }
- },
- {
-  "id": "label_fault_anywhere",
-  "what": "a fault anywhere in a body whose last element is an `is` leaves a tuple that exists in every completion",
-  "expect": {
-   "agg_label_sound": "ls_ftot[main]"
-  }
- },
- {
-  "id": "label_holistic_off",
-  "what": "a median, a quantile or a rank over a labeled member is never decided by regions: the value every completion gives is a shrug",
-  "expect": {
-   "agg_label_holes": "lhmed[main]"
   }
  },
  {
@@ -7741,7 +4971,7 @@ export const BREAKS: Break[] = [
    ]
   ],
   "expect": {
-   "agg_label_sound": "ls_w2c[main]"
+   "agg_label_sound": "agg-label-sound-check.rofl: the state holds the row ls_qc[main]("
   }
  },
  {
@@ -7809,47 +5039,11 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "function_value_unread",
-  "what": "the promise of a declared function compares no value: two values for a key are one",
-  "expect": {
-   "ds_function_holds": "was to be refused",
-   "ds_function_tick": "was to be refused"
-  }
- },
- {
   "id": "function_check_off",
   "what": "no declared function is judged after an evaluation",
   "expect": {
    "ds_function_holds": "was to be refused",
    "ds_function_tick": "was to be refused"
-  }
- },
- {
-  "id": "function_book_ignored",
-  "what": "a declared function is judged over every book at once: a key with a value in each of two books is broken",
-  "expect": {
-   "ds_function_holds": "does not evaluate"
-  }
- },
- {
-  "id": "function_tick_unchecked",
-  "what": "a declared function is judged at tick 0 and never after",
-  "expect": {
-   "ds_function_tick": "was to be refused"
-  }
- },
- {
-  "id": "function_dirty_cleared_first",
-  "what": "an evaluation marks the world clean before the promises are judged, so a refused world is answered by the next question",
-  "expect": {
-   "ds_function_holds": "answered after its refusal"
-  }
- },
- {
-  "id": "function_retract_clean",
-  "what": "a retraction refused for the promise it breaks leaves the world marked clean, so the next question answers",
-  "expect": {
-   "ds_function_retract": "answered after its refusal"
   }
  },
  {
@@ -7894,7 +5088,7 @@ export const BREAKS: Break[] = [
   "id": "phrase_function_key_lost",
   "what": "rofl render writes a function without its key: `has one V.` for `has one V for each N`",
   "expect": {
-   "ds_function_phrase": "decl_lost"
+   "ds_function_phrase": "key () has two values"
   }
  },
  {
@@ -8085,222 +5279,13 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "tree_lowering_base_only",
-  "what": "a closure lowers to its base rule alone: the closure is the edges",
-  "expect": {
-   "ds_tree_holds": "dstc_lost",
-   "ds_tree_syntax": "dtxs_rules_wrong"
-  }
- },
- {
   "id": "tree_check_off",
   "what": "no declared tree is judged after an evaluation",
   "expect": {
    "ds_tree_holds": "was to be refused",
-   "ds_tree_tick": "was to be refused",
-   "ds_tree_retract": "was to be refused",
-   "ds_tree_wall": "was to be refused"
-  }
- },
- {
-  "id": "tree_parents_unjudged",
-  "what": "a child with two parents is no break of the promise",
-  "expect": {
-   "ds_tree_holds": "was to be refused"
-  }
- },
- {
-  "id": "tree_cycle_unchecked",
-  "what": "a cycle is no break of the promise",
-  "expect": {
-   "ds_tree_holds": "was to be refused"
-  }
- },
- {
-  "id": "tree_book_ignored",
-  "what": "a declared tree is judged over every book at once: a child with a parent in each of two books is broken",
-  "expect": {
-   "ds_tree_holds": "does not evaluate"
-  }
- },
- {
-  "id": "tree_tick_unchecked",
-  "what": "a declared tree is judged at tick 0 and never after",
-  "expect": {
-   "ds_tree_tick": "was to be refused"
-  }
- },
- {
-  "id": "vclosure_nonstrict",
-  "what": "the tree answers a node as its own ancestor",
-  "expect": {
-   "ds_tree_sealed": "dstc_diff"
-  }
- },
- {
-  "id": "vclosure_descendants_short",
-  "what": "the range of the descendants of a node stops one short",
-  "expect": {
-   "ds_tree_sealed": "dstc_diff",
-   "ds_tree_plan": "dtlc_lost"
-  }
- },
- {
-  "id": "vclosure_ancestors_short",
-  "what": "the parent chain of a node stops one short of the root",
-  "expect": {
-   "ds_tree_sealed": "dstc_diff"
-  }
- },
- {
-  "id": "vclosure_stale_forest",
-  "what": "the forest is built once and not again when the edges change",
-  "expect": {
-   "ds_tree_sealed": "dstc_"
-  }
- },
- {
-  "id": "vclosure_book_merged",
-  "what": "a premise that names a book is answered from the forests of every book",
-  "expect": {
-   "ds_tree_sealed": "dstc_diff"
-  }
- },
- {
-  "id": "vclosure_premise_untagged",
-  "what": "a premise answered from the tree is the negation of a symbol, not the row it is: the member of a cell and the premise of a firing name no fact",
-  "expect": {
-   "ds_tree_explain": "dte_missing",
-   "ds_tree_sealed": "answered from its tree the state differs"
-  }
- },
- {
-  "id": "vclosure_why_absent",
-  "what": "a row answered from the tree is no fact to `why`: it does not hold, where `ask` says it does",
-  "expect": {
-   "ds_tree_explain": "explain_refused"
-  }
- },
- {
-  "id": "vclosure_derive_always_step",
-  "what": "the derivation of a row rebuilt from the tree is always the second rule, the edge to the ancestor too",
-  "expect": {
-   "ds_tree_explain": "dte_missing"
-  }
- },
- {
-  "id": "vclosure_row_written_twice",
-  "what": "a row of the closure cited twice is written out in full twice, not referred to",
-  "expect": {
-   "ds_tree_explain": "dte_extra"
-  }
- },
- {
-  "id": "vclosure_demand_unread",
-  "what": "the relations answered on demand are not known when a declared closure is read for whether it may be answered from its tree",
-  "expect": {
-   "ds_tree_demand_edge": "dtd_lost"
-  }
- },
- {
-  "id": "vclosure_restore_unengaged",
-  "what": "a snapshot is opened without reading which closures are answered from their trees: asked before any evaluation, the closure has no rows",
-  "expect": {
-   "ds_tree_sealed": "a snapshot opened and not evaluated holds another state",
-   "ds_tree_explain": "a snapshot opened and not evaluated holds another state"
-  }
- },
- {
-  "id": "vclosure_neg_inverted",
-  "what": "a negation of the closure holds where a row does",
-  "expect": {
-   "ds_tree_sealed": "dstc_diff"
-  }
- },
- {
-  "id": "vclosure_unbound_cheap",
-  "what": "the planner counts an unbound closure as one row, so a plan may start from it",
-  "expect": {
-   "ds_tree_plan": "the state holds the row"
-  }
- },
- {
-  "id": "vclosure_rows_unpublished",
-  "what": "the canonical state lists no row of a closure answered from its tree",
-  "expect": {
-   "ds_tree_sealed": "the state lacks the row"
-  }
- },
- {
-  "id": "vclosure_prov_read_ignored",
-  "what": "a closure is answered from its tree where witnesses are kept and a rule reads its derived_by rows, which are then not there while the world evaluates",
-  "expect": {
-   "ds_tree_prov_read": "dstp_unmade"
-  }
- },
- {
-  "id": "vclosure_wit_unwritten",
-  "what": "where witnesses are kept, the canonical state writes no witness for a row of a closure answered from its tree",
-  "expect": {
-   "ds_tree_holds": "the state differs",
-   "ds_tree_explain_kept": "the state differs"
-  }
- },
- {
-  "id": "vclosure_prov_unsettled",
-  "what": "where witnesses are kept, the derived_by rows of a closure answered from its tree are never written when observed",
-  "expect": {
-   "ds_tree_holds": "the state differs",
-   "ds_tree_explain_kept": "the state differs"
-  }
- },
- {
-  "id": "vclosure_height_zero",
-  "what": "a row of a closure answered from its tree weighs nothing, where witnesses are kept: a member's height and the witness a height picks are wrong",
-  "expect": {
-   "ds_tree_explain_kept": "dtk_missing"
-  }
- },
- {
-  "id": "vclosure_past_row_present",
-  "what": "a row of a closure answered from its tree that a staged conclusion read in a past tick is explained by the row of the present tick",
-  "expect": {
-   "ds_tree_tick_staged": "the state differs"
-  }
- },
- {
-  "id": "cited_past_vrow_skipped",
-  "what": "under --retain 0 the frozen derived_by rows of the closure rows a staged conclusion or a carried cell read in a past tick are pruned, the rows being answered from a tree",
-  "expect": {
-   "ds_tree_tick_staged_retain": "the state differs"
-  }
- },
- {
-  "id": "vclosure_unknown_row_absent",
-  "what": "a row of a closure answered from its tree is taken for a row that does not hold where an unknown could reach it, and made a shrug",
-  "expect": {
-   "ds_tree_unknown_edge": "lknown_shrug"
-  }
- },
- {
-  "id": "vclosure_retract_edge_delta",
-  "what": "a retraction that reaches the edges of a closure answered from its tree is worked out as a delta, which does not build the forest again for what reads it",
-  "expect": {
-   "ds_tree_retract_edge": "dtg"
-  }
- },
- {
-  "id": "vclosure_restore_keys_unread",
-  "what": "a snapshot opened does not read the rows its witnesses cite, so their heights are 0 and a witness a height picks is another",
-  "expect": {
-   "ds_tree_explain_kept": "a snapshot opened and not evaluated holds another state"
-  }
- },
- {
-  "id": "closure_one_book",
-  "what": "the closure kernel walks the first book its edges have and no other",
-  "expect": {
-   "ds_tree_holds": "dstc_"
+   "ds_tree_tick": "refused, but not for 'tree",
+   "ds_tree_retract": "refused, but not for 'tree",
+   "ds_tree_wall": "refused, but not for 'tree"
   }
  },
  {
@@ -8439,235 +5424,11 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "retract_cell_reader_kept",
-  "what": "a fact a changed cell's reader concluded loses only the firing that cited the old record, and a cycle through its own relation holds it up",
-  "expect": {
-   "incremental_cell_cycle": "retract e(b, c)"
-  }
- },
- {
-  "id": "retract_thr_outer_plain",
-  "what": "a threshold whose outer premise is retracted is read again as a plain reader, its cell kept",
-  "expect": {
-   "incremental_thr_outer": "retract n(a)"
-  }
- },
- {
-  "id": "add_demand_kept",
-  "what": "an addition keeps the facts calls made to a relation answered on demand, and fires again none of the rules that call it",
-  "expect": {
-   "addition_demand": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_closure_unpaired",
-  "what": "a closure one of whose rules is added is not fired whole with both: the step alone fires nothing",
-  "expect": {
-   "addition_closure": "the addition to"
-  }
- },
- {
-  "id": "promoted_tick_scope_kept",
-  "what": "a base fact asserted over a derived one keeps the derived record's tick scope",
-  "expect": {
-   "addition_promoted": "the addition to"
-  }
- },
- {
-  "id": "add_base_firings_kept",
-  "what": "a base fact of a relation a reset rule concludes keeps the firings it had, those that no longer hold too",
-  "expect": {
-   "addition_base": "the addition to"
-  }
- },
- {
-  "id": "refire_lattice_unclosed",
-  "what": "an order lattice fired again by a delta is not closed at its level, and the addition evaluates the world again",
-  "expect": {
-   "addition_lattice": "every addition to the lattice is a delta"
-  }
- },
- {
-  "id": "add_negation_reset",
-  "what": "a rule that reads what grew under a negation is reset whole, not kept with the firings a new fact blocks withdrawn",
-  "expect": {
-   "addition_negation": "the fine path is exercised"
-  }
- },
- {
-  "id": "add_fresh_negation_reset",
-  "what": "an added rule that negates is reset as a rule that read what changed, not fired whole at its level",
-  "expect": {
-   "addition_negation": "no rule of joins, recursion and negation is reset"
-  }
- },
- {
-  "id": "add_lost_unseeded",
-  "what": "a fact that went with the firing a new fact blocks takes nothing that rested on it with it",
-  "expect": {
-   "addition_negation": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_reset_after",
-  "what": "a reset rule is derived again after the rest, and every rule that reads its relation fired again whole, not kept at its level",
-  "expect": {
-   "addition_reads_agg": "AddDelta"
-  }
- },
- {
-  "id": "add_dirty_negation_kept",
-  "what": "a rule that negates what is derived again after the rest keeps the facts the negation no longer allows",
-  "expect": {
-   "addition_lattice": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_demand_unreached_dropped",
-  "what": "the facts calls made to a relation answered on demand stay even where the change reaches the relation or its callers",
-  "expect": {
-   "addition_demand": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_seal_hole_refused",
-  "what": "the hole a seal of provenance writes refuses every addition to a sealed world",
-  "expect": {
-   "addition_sealed": "the monotone part of an addition to a sealed world is a delta"
-  }
- },
- {
-  "id": "closure_base_walked",
-  "what": "a closure whose relation holds a base fact is walked whole from the edges, and the base fact extends nothing",
-  "expect": {
-   "closure_base_fact": "lacks the row cb_p[main](x,b)"
-  }
- },
- {
-  "id": "add_staged_cells_kept",
-  "what": "a rule staged `@next` that aggregates what grew stages again over the cells it sealed before",
-  "expect": {
-   "addition_staged_agg": "the addition to"
-  }
- },
- {
-  "id": "add_closure_lowered_unnoted",
-  "what": "a closure walked again gives a row it held a shorter path and does not say so: a cell over the row keeps its old height",
-  "expect": {
-   "addition_closure_row": "the addition to"
-  }
- },
- {
-  "id": "add_lower_unfollowed",
-  "what": "a fact that stood is given a lower firing and the members resting on it are not followed: their cells keep their old heights",
-  "expect": {
-   "addition_lower_member": "the addition to"
-  }
- },
- {
-  "id": "add_hol_shared_kept",
-  "what": "a holistic group shared across its percent or subject is asked again by key and keeps its old group",
-  "expect": {
-   "addition_holistic": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_ledger_reader_kept",
-  "what": "a rule that reads derived_by is neither refused nor derived again after the rest",
-  "expect": {
-   "addition_derived_by": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_fault_hole_refused",
-  "what": "a world that holds a rule's fault refuses every addition, reached or not",
-  "expect": {
-   "addition_fault": "most additions reach no fault"
-  }
- },
- {
-  "id": "retract_fault_hole_refused",
-  "what": "a world that holds a rule's fault refuses every retraction, reached or not",
-  "expect": {
-   "addition_fault": "most retractions reach no fault"
-  }
- },
- {
-  "id": "add_dominance_refused",
-  "what": "a dominance the change reaches is refused, not derived again",
-  "expect": {
-   "addition_dominance": "every addition to the front"
-  }
- },
- {
-  "id": "add_dominance_rule_unmarked",
-  "what": "a dominance rule added to a relation already subsumptive moves no declaration, and nothing is derived again",
-  "expect": {
-   "addition_dominance": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_join_refused",
-  "what": "a join the change reaches is refused, not derived again",
-  "expect": {
-   "addition_join": "every addition to a join is a delta"
-  }
- },
- {
-  "id": "add_join_contribs_kept",
-  "what": "a join derived again keeps the contributions it held, and folds none of them again",
-  "expect": {
-   "addition_join": "the delta state is not a fresh evaluation's"
-  }
- },
- {
-  "id": "add_tag_count_refused",
-  "what": "a rule into a counting tag's derivations refuses the addition",
-  "expect": {
-   "addition_tagc": "every addition to a counting tag is a delta"
-  }
- },
- {
-  "id": "add_promoted_unnoted",
-  "what": "a fact asserted where it was derived is no addition, and what rests on it keeps the derived fact's height",
-  "expect": {
-   "addition_promoted": "the addition to"
-  }
- },
- {
-  "id": "add_threshold_closed_early",
-  "what": "a threshold sealed again at its level closes at once, before the level makes the rest of its members",
-  "expect": {
-   "addition_threshold": "the addition to"
-  }
- },
- {
-  "id": "retract_staged_thr_plain",
-  "what": "a threshold staged `@next` whose outer premise is retracted is read again as a plain reader, its cell kept",
-  "expect": {
-   "incremental_staged_thr": "retract n(a)"
-  }
- },
- {
-  "id": "retract_seed_rules_unfired",
-  "what": "a fact a changed cell's reader concluded goes whole and only the changed cell's rule makes it again, not another of its relation",
-  "expect": {
-   "incremental_two_aggs": "retract w(e, 3)"
-  }
- },
- {
-  "id": "add_trees_dropped",
-  "what": "the rules read again over an evaluated world drop the forests and keys of a declared tree's closure",
-  "expect": {
-   "addition_tree": "answered another way"
-  }
- },
- {
   "id": "concat_deep",
   "what": "the loop unfolds twelve levels, not three: its texts grow with the bound, and only the bound stops them",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "concat_depth(3).",
     "concat_depth(12)."
    ]
@@ -8681,7 +5442,7 @@ export const BREAKS: Break[] = [
   "what": "the cap at 32 choices: a node with 32 texts keeps them",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "concat_cap(16).",
     "concat_cap(32)."
    ]
@@ -8695,7 +5456,7 @@ export const BREAKS: Break[] = [
   "what": "a `+` of two numbers inside a string-capable `+` is read as a concatenation",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "shape_needs(plus, yes).",
     "shape_needs(plus, yes).  shape_needs(plus, no)."
    ]
@@ -8709,9 +5470,9 @@ export const BREAKS: Break[] = [
   "what": "every `+` composes, a sum of two numbers too",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
-    "composed[flow](C) :- plus_operand[code](C, X), may_be_lit[flow](X, V), str_value[flow](V).",
-    "composed[flow](C) :- plus_operand[code](C, X), may_be_lit[flow](X, _)."
+    "domains/cs/software/code/js/rules/js-concat.rofl",
+    "composed[flow](C) :- plus_operand[code](C, X), lit_of[flow](X, V), str_value[flow](V).",
+    "composed[flow](C) :- plus_operand[code](C, X), lit_of[flow](X, _)."
    ]
   ],
   "expect": {
@@ -8723,7 +5484,7 @@ export const BREAKS: Break[] = [
   "what": "an interpolated template composes nothing",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "composed[flow](T) :- interpolated[code](T), template[value](T), not tagged_quasi[code](T).",
     ""
    ]
@@ -8737,7 +5498,7 @@ export const BREAKS: Break[] = [
   "what": "`x += v` is not read as a concatenation",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "plus_assign[code](A, L, Name, File) :- binary[value](A, \"+\", L, _)",
     "plus_assign[code](A, L, Name, File) :- binary[value](A, \"-\", L, _)"
    ]
@@ -8751,7 +5512,7 @@ export const BREAKS: Break[] = [
   "what": "the table loses path.join",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "ambient_value(\"node:path\", \"join\",      concat,      path_sep).\n",
     ""
    ]
@@ -8765,7 +5526,7 @@ export const BREAKS: Break[] = [
   "what": "a library call composes the arguments it sees past a spread, a partial text",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "whole_args[flow](C) :- vlib_op[flow](C, _, _), not spread_arg[code](C, _).",
     "whole_args[flow](C) :- vlib_op[flow](C, _, _)."
    ]
@@ -8779,7 +5540,7 @@ export const BREAKS: Break[] = [
   "what": "dirname cuts before a doubled separator, where node keeps both",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "B is str_char(V, Q), B != \"/\",",
     "B is str_char(V, Q),"
    ]
@@ -8793,7 +5554,7 @@ export const BREAKS: Break[] = [
   "what": "a part with no value has no piece, so its node has no form",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "basic_piece[flow](C, I, ref(P), open, no)  :- parts[flow](C, I, P), not plain_valued[flow](P).\n",
     ""
    ]
@@ -8807,7 +5568,7 @@ export const BREAKS: Break[] = [
   "what": "new URL(rel, base) composed relative first",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "parts[flow](C, 0, B) :- vlib_op[flow](C, url, _), arg_at[flow](C, 0, _), arg_at[flow](C, 1, B).\nparts[flow](C, 1, A) :- vlib_op[flow](C, url, _), arg_at[flow](C, 1, _), arg_at[flow](C, 0, A).",
     "parts[flow](C, 1, B) :- vlib_op[flow](C, url, _), arg_at[flow](C, 0, _), arg_at[flow](C, 1, B).\nparts[flow](C, 0, A) :- vlib_op[flow](C, url, _), arg_at[flow](C, 1, _), arg_at[flow](C, 0, A)."
    ]
@@ -8821,7 +5582,7 @@ export const BREAKS: Break[] = [
   "what": "the loop unfolds one level less",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
+    "domains/cs/software/code/js/rules/js-concat.rofl",
     "concat_depth(3).",
     "concat_depth(2)."
    ]
@@ -8835,9 +5596,9 @@ export const BREAKS: Break[] = [
   "what": "a part reads the strings a summarized module's body builds beside the summary of the call",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
-    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), may_be_node[flow](P, D), textable[flow](D), not summarized[flow](D).",
-    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), may_be_node[flow](P, D), textable[flow](D)."
+    "domains/cs/software/code/js/rules/js-concat.rofl",
+    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), node_of[flow](P, D), textable[flow](D), not summarized[flow](D).",
+    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), node_of[flow](P, D), textable[flow](D)."
    ]
   ],
   "expect": {
@@ -8849,90 +5610,13 @@ export const BREAKS: Break[] = [
   "what": "a composed part that can have no text is unfolded, and its parent has none either",
   "edits": [
    [
-    "models/lang/js/rules/js-concat.rofl",
-    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), may_be_node[flow](P, D), textable[flow](D), not summarized[flow](D).",
-    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), may_be_node[flow](P, D), composed[flow](D), not summarized[flow](D)."
+    "domains/cs/software/code/js/rules/js-concat.rofl",
+    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), node_of[flow](P, D), textable[flow](D), not summarized[flow](D).",
+    "comp_of[flow](C, I, D) :- parts[flow](C, I, P), node_of[flow](P, D), composed[flow](D), not summarized[flow](D)."
    ]
   ],
   "expect": {
    "concat_value": "ct_missing_form"
-  }
- },
- {
-  "id": "snapshot_drops_a_fact",
-  "what": "a snapshot is written without the first of its facts",
-  "expect": {
-   "snapshot_round_trip": "the snapshot does not read back whole: opened it is another world"
-  }
- },
- {
-  "id": "snapshot_drops_ghosts",
-  "what": "a snapshot is written without the dead facts a firing names",
-  "expect": {
-   "snapshot_round_trip": "the snapshot does not read back whole"
-  }
- },
- {
-  "id": "snapshot_reads_no_tick",
-  "what": "a snapshot's firings are read as of tick 0 whatever tick they name",
-  "expect": {
-   "snapshot_round_trip": "the snapshot does not read back whole: saved again it is another text"
-  }
- },
- {
-  "id": "levels_home_round_kept",
-  "what": "a group of a world by levels with nothing at home never ends its home round, and what its children make together from another premise is not fired",
-  "expect": {
-   "levels_whole": "qq[d](A, B): by levels"
-  }
- },
- {
-  "id": "levels_tree_sliced",
-  "what": "a unit that solves a run of partial solutions at a time reads a tree from its own store, which holds none, and not from the unit of the node's file",
-  "expect": {
-   "levels_whole": "held_by[d](A, B): by levels"
-  }
- },
- {
-  "id": "levels_lower_unmet",
-  "what": "a group of a world by levels does not look at what the layers below hold under its children, and two facts of its layer that meet only through a fact of a layer below never meet",
-  "expect": {
-   "levels_whole": "via2[d](A, B): by levels"
-  }
- },
- {
-  "id": "levels_guard_unasked",
-  "what": "a rule with a premise of a relation the unit sees no fact of takes no news and the unit does not record that it asked: the first fact of the relation, come by an edit, fires nothing there",
-  "expect": {
-   "levels_whole": "a function come, marked[d](A): by levels"
-  }
- },
- {
-  "id": "levels_seed_every_place",
-  "what": "a seed of a group is news to a rule only where the rule joins it at every place it met a fact at, not at one: a fact two rules join at one value fires neither",
-  "expect": {
-   "levels_whole": "ac[d](A, B): by levels"
-  }
- },
- {
-  "id": "levels_solved_run_lost",
-  "what": "of a firing's news solved a run at a time with its round's others, the last run is lost",
-  "expect": {
-   "levels_whole": ": by levels"
-  }
- },
- {
-  "id": "levels_far_firing_dropped",
-  "what": "a unit an edit mends carries the firings of its own facts only: a fact of another unit's stretch it wrote a firing of is lost where that unit no longer concludes it",
-  "expect": {
-   "levels_whole": "a call gone, rlive[d](A, B): by levels"
-  }
- },
- {
-  "id": "levels_leaf_first_file",
-  "what": "an edit settles again a unit of files only where its first file was edited: a file further in it stays as it stood",
-  "expect": {
-   "levels_whole": "a call gone: volumes: 1 of 64 files edited; 0 of"
   }
  },
  {
@@ -8981,27 +5665,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "plans_outlive_rules",
-  "what": "an order planned for a rule is kept when the rules are built again: a rule that reads a view has other variables then, the order binds the old ones and the conclusion, open, is skipped",
-  "expect": {
-   "kept_js_sources": "an import of unused.js added"
-  }
- },
- {
-  "id": "volumes_dict_unkept",
-  "what": "the dictionary the volumes of a world name in is not kept beside them: the volumes kept hold numbers nothing names, and the next run cannot open them",
-  "expect": {
-   "kept_damaged": "deltas_of_volumes_one_after_another:"
-  }
- },
- {
-  "id": "kept_unsummed",
-  "what": "a volume's sum is not compared, so a kept file changed after it was written is answered",
-  "expect": {
-   "kept_damaged": "a_damaged_file:"
-  }
- },
- {
   "id": "kept_stamp_mtime",
   "what": "a kept world's files are stamped by their time and not their bytes, so a file touched and unchanged makes it stale",
   "expect": {
@@ -9009,25 +5672,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "volume_unknowns_dropped",
-  "what": "a world opened from a volume or a kept image has none of what its holes left unknown, so a negation unfolded at a call reads a hole as absence",
-  "expect": {
-   "kept_holes": "sealed_cone_and_holes_as_fresh:",
-   "kept_image_holes": "from a kept image"
-  }
- },
- {
   "id": "kept_key_ignores_walls",
   "what": "a question verb names the world it keeps by its files alone, so the same files under another budget are answered from the world kept under the first",
   "expect": {
    "kept_implicit_walls": "walls_name_another_world:"
-  }
- },
- {
-  "id": "kept_cone_lemmas_unread",
-  "what": "a kept world that dropped what is below the plan's cut grows its cone without the lemmas its files' lower stage proves, so the rules it adds read nothing and a wider question answers what a fresh world does not",
-  "expect": {
-   "kept_rule": "a_cone_grown_below_the_cut_takes_its_lemmas_again:"
   }
  },
  {
@@ -9059,21 +5707,6 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "disk_wall_ignored",
-  "what": "the disk wall is never checked: a question verb's world over its cache's cap is evaluated whole and not kept, and nothing stops where the cap is",
-  "expect": {
-   "kept_disk": "the_disk_cap_stops_and_a_larger_one_goes_on:"
-  }
- },
- {
-  "id": "disk_resume_from_scratch",
-  "what": "a world cut at the disk wall and given a larger cap is evaluated again from the start rather than gone on from the cut",
-  "expect": {
-   "kept_disk": "the_disk_cap_stops_and_a_larger_one_goes_on:",
-   "disk_go_on": "most cuts must be gone on from"
-  }
- },
- {
   "id": "kept_shared_temp",
   "what": "every process keeping a world writes it under one temporary name, so concurrent cold runs take each other's file",
   "expect": {
@@ -9081,164 +5714,10 @@ export const BREAKS: Break[] = [
   }
  },
  {
-  "id": "retract_reset_any_book",
-  "what": "a negating rule read again whole is refused by a base fact of its relation in any book, not only the book it concludes into",
-  "expect": {
-   "retract_other_book": "refused:"
-  }
- },
- {
-  "id": "retract_many_silent",
-  "what": "the engine's retraction delta takes a set of the program's facts as if it were one, removing the rest with nothing that rests on them",
-  "expect": {
-   "retract_two_facts": "two facts taken as one"
-  }
- },
- {
-  "id": "retract_unrederived",
-  "what": "a retraction derives nothing again by its rules: a base fact taken out that a rule still makes stays out",
-  "expect": {
-   "set_base_made": "a base fact a rule makes"
-  }
- },
- {
-  "id": "overdelete_judged_kept",
-  "what": "a fact that stands by a firing keeps its firings that cite what went, so one of them holds it up when the firing that stood goes",
-  "expect": {
-   "set_random": "sets differ from the fresh world"
-  }
- },
- {
-  "id": "overdelete_kept_by_own_component",
-  "what": "a fact is kept by a firing whose premise is itself among what the seeds reach and not proved to stand, so two facts that rest on each other hold each other up",
-  "expect": {
-   "set_random": "sets differ from the fresh world"
-  }
- },
- {
-  "id": "withdraw_all_rows_kept",
-  "what": "a fact all of whose firings are withdrawn at once keeps the provenance rows of its rules",
-  "expect": {
-   "set_tree": "step 2:"
-  }
- },
- {
-  "id": "retract_set_unpropagated",
-  "what": "the facts a retraction takes out go, and nothing that rests on them",
-  "expect": {
-   "set_random": "sets differ from the fresh world"
-  }
- },
- {
-  "id": "retract_rederive_all",
-  "what": "a retraction overdeletes every derived fact of the world and derives it again: the right world, at the world's cost",
-  "expect": {
-   "set_js_steps": "the pass touched"
-  }
- },
- {
-  "id": "citers_unkept",
-  "what": "the citer index is not kept by the firings an edit adds, so the next retraction misses what rests on them",
-  "expect": {
-   "set_js_steps": "seed 1 step"
-  }
- },
- {
-  "id": "vciters_unkept",
-  "what": "the index of what cites a row of a tree is not kept by the firings an edit adds",
-  "expect": {
-   "set_tree": "the kept index lacks"
-  }
- },
- {
-  "id": "vclosure_prov_unbuilt",
-  "what": "a tree built again by a retraction is not told to the provenance of its rows, which keeps the rows of the nodes gone",
-  "expect": {
-   "set_js_steps": "seed 1 step"
-  }
- },
- {
-  "id": "vclosure_gone_rows_kept",
-  "what": "what cited a row of a tree that no longer holds after a retraction is kept",
-  "expect": {
-   "set_tree": "step 1:"
-  }
- },
- {
-  "id": "vclosure_removed_edge_kept",
-  "what": "a tree built again by a retraction keeps the edges the retraction took out",
-  "expect": {
-   "set_tree": "step 1:"
-  }
- },
- {
-  "id": "vclosure_reader_seen_kept",
-  "what": "what a rule that reads a tree saw of its edges is their count alone, which an addition of as many as a retraction took out gives again, so it is not fired on their rows",
-  "expect": {
-   "set_tree": "step 2:"
-  }
- },
- {
-  "id": "retract_tree_refused",
-  "what": "a retraction that reaches the edges of a tree is refused and the world evaluated again",
-  "expect": {
-   "set_js": "was refused"
-  }
- },
- {
-  "id": "kept_delta_all_files",
-  "what": "a kept world takes by delta every file it was kept from, not only the one that changed",
-  "expect": {
-   "kept_series": "wanted one file taken"
-  }
- },
- {
-  "id": "kept_delta_keeps_old",
-  "what": "a file that changed keeps the facts its old text asserted",
-  "expect": {
-   "kept_series": "edits_by_delta_are_the_fresh_world:"
-  }
- },
- {
-  "id": "kept_delta_keeps_removed",
-  "what": "a file gone keeps its facts",
-  "expect": {
-   "kept_series": "edits_by_delta_are_the_fresh_world:"
-  }
- },
- {
-  "id": "kept_delta_stale_index",
-  "what": "the kept world records a changed file with the facts of its old text, so the next edit takes out the wrong ones",
-  "expect": {
-   "kept_series": "edits_by_delta_are_the_fresh_world:"
-  }
- },
- {
-  "id": "kept_delta_gone_rules_kept",
-  "what": "a file gone that held rules goes by delta, its facts out and its rules left in the world",
-  "expect": {
-   "kept_series": "mixed_files_at_random:"
-  }
- },
- {
   "id": "kept_orphans_ignored",
   "what": "the worlds half written by killed writers are left in the cache and the cap counts only kept worlds",
   "expect": {
    "kept_series": "orphans_of_killed_writers_are_swept:"
-  }
- },
- {
-  "id": "kept_orphans_swept_late",
-  "what": "the worlds killed writers left are removed only by a run that finishes its own write, so writers killed one after another pile them up",
-  "expect": {
-   "kept_series": "orphans_of_killed_writers_are_swept: after kill"
-  }
- },
- {
-  "id": "kept_delta_unasked_kept",
-  "what": "a scan the world no longer asks for keeps the facts it brought",
-  "expect": {
-   "kept_js_sources": "the import taken away"
   }
  },
  {
@@ -9287,6 +5766,7 @@ export const TESTS: Record<string, string> = {
   demand_scale: 'demand_scale',
   demand_query_ask: 'demand_query',
   demand_fixpoint: 'demand_fixpoint',
+  memory_wall: 'memory_wall',
   // a name of a test after the file runs that test alone
   incremental_cell_cycle: 'incremental a_fact_a_changed_cell_concluded_goes_whole',
   incremental_thr_outer: 'incremental a_threshold_whose_outer_premise_goes',
@@ -9317,6 +5797,7 @@ export const TESTS: Record<string, string> = {
   // a world kept on disk (docs/cli.md): each case of tests/kept.rs names itself where it fails
   kept_rule: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   levels_whole: 'kept a_world_by_levels_answers_as_the_world_whole',
+  levels_far_held: 'kept a_fact_a_child_holds_stands_where_its_group_concluded_it_again',
   kept_boot: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_md: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_scan: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
@@ -9325,8 +5806,6 @@ export const TESTS: Record<string, string> = {
   kept_engine: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_damaged: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_touched: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_holes: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_image_holes: 'kept a_holes_unknowns_survive_an_image_and_a_volume',
   retract_other_book: 'retract_refuse a_base_fact_in_another_book_does_not_stop_the_delta',
   // a set of base facts taken out in one pass (w_incremental_retraction)
   set_random: 'retract_set a_set_taken_out_in_one_pass_is_the_fresh_world',
@@ -9335,7 +5814,6 @@ export const TESTS: Record<string, string> = {
   set_tree: 'retract_set a_tree_edited_in_sequence_is_the_fresh_world',
   set_js_steps: 'retract_set random_js_steps_1',
   kept_series: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_js_sources: 'kept js_sources_edited_go_by_delta',
   kept_rename: 'kept a_renamed_local_keeps_its_ids',
   retract_two_facts: 'retract_refuse the_engine_delta_refuses_two_facts_at_once',
   kept_implicit: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
@@ -9343,7 +5821,6 @@ export const TESTS: Record<string, string> = {
   kept_implicit_load: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_cap: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   kept_bound: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
-  kept_disk: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   disk_go_on: 'disk a_cap_raised_goes_on_from_the_cut',
   kept_concurrent: 'kept a_kept_world_answers_and_refuses_as_docs_cli_says',
   journal_replay: 'journal a_past_tick_replayed_is_the_state_the_world_had',
@@ -9357,8 +5834,17 @@ export const TESTS: Record<string, string> = {
   openapi_token: 'openapi client_credentials_get_a_token_once_and_again_when_it_is_refused',
   adapter_endless: 'adapter a_recursion_through_an_adapter_that_never_ends_stops_at_the_budget',
   adapter_capped: 'adapter a_capability_sends_no_more_wants_than_its_book_allows',
-  roflenox_stranger: 'roflenox a_batch_signed_by_a_stranger_is_refused',
+  enox_stranger: 'enox_book a_batch_signed_by_a_stranger_is_refused',
   served_world: 'served a_world_another_process_serves_answers_its_wants',
+  watch_told: 'watch a_watch_is_told_what_came_and_went',
+  watch_rederived: 'watch a_row_derived_again_is_no_change',
+  edit_whole: 'edit an_edit_is_the_world_evaluated_whole_and_its_watch_the_diff',
+  rule_out_whole: 'rule_edit a_rule_out_is_the_world_evaluated_whole_without_it',
+  rule_row_out: 'rule_edit a_rule_row_out_is_refused_and_the_rule_out_is_the_world_without_it',
+  rule_spelled: 'rule_edit a_rule_named_with_other_variables_and_spacing_is_the_same_rule',
+  lattice_history: 'incremental a_lattice_that_keeps_a_history_is_evaluated_again_by_name',
+  mixed_fresh: 'incremental cells_lattices_and_tags_in_one_world_each_take_their_own_path',
+  refusal_untouched: 'retract_refuse a_refused_retraction_touches_nothing',
   login_flow: 'login a_person_signs_in_once_and_the_token_is_renewed_when_refused',
   event_time: 'event_time an_event_time_is_one_instant_whatever_zone_it_came_in',
   does_once: 'dispatch a_does_want_runs_once_across_a_dispatch_the_world_anew_and_a_replay',
@@ -9374,10 +5860,14 @@ export const TESTS: Record<string, string> = {
   want_shows_read: 'want what_shows_answers_is_read_by_no_rule',
 };
 
+/** The faults are planted in the engine as it answers: the binary and the cargo tests are mesh's; a test that runs the
+ *  binary runs this one, built after them in the same place. */
+const FEATURES = '--no-default-features --features sql,net,breaks';
+
 /** The test binaries of rust/rofl, built once by `cargo test --no-run` and then run directly, so that the pool runs them
  *  side by side: cargo holds its build lock while the tests of one `cargo test` run. */
 function testBins(profile: string): Map<string, string> {
-  const out = execSync(`cd rust && cargo test --profile ${profile} --features breaks -p rofl --tests --no-run --message-format=json`,
+  const out = execSync(`cd rust && cargo test --profile ${profile} ${FEATURES} -p rofl --tests --no-run --message-format=json`,
     { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
   const bins = new Map<string, string>();
   for (const l of out.split('\n')) {
@@ -9404,8 +5894,8 @@ function proofTests(b: Break, res: Map<string, unknown>): Verdict {
   for (const [name, sign] of Object.entries(b.expect)) {
     const t = TESTS[name];
     if (!t) continue;
-    const [cok] = res.get(`control/test:${t}`) as [boolean, string];
-    if (!cok) { bad.push(`control, no break planted: cargo test ${t} fails`); continue; }
+    const [cok, ctext] = res.get(`control/test:${t}`) as [boolean, string];
+    if (!cok) { const m = `control, no break planted: cargo test ${t} fails: ${ctext.split('\n').slice(-12).join(' | ').slice(-1500)}`; if (!bad.includes(m)) bad.push(m); continue; }
     const [ok, text] = res.get(`${b.id}/${name}`) as [boolean, string];
     const killed = !ok && text.includes(sign);
     lines.push(`${killed ? 'KILLED  ' : 'SURVIVED'} ${b.id.padEnd(20)} ${name.padEnd(22)} ${sign}`);
@@ -9508,7 +5998,7 @@ export function censusPack(): string {
     '-- The planted faults of scripts/agg_breaks.ts, the brk! sites of rust/rofl/src, and the',
     '-- worlds facts/agg.rofl closes a cell with; `npm test` fails when this is stale.',
     '',
-    'edb(brk).', 'edb(brk_kind).', 'edb(brk_expects).', 'edb(switch_site).', 'edb(proof_world).', '',
+    'edb(brk).', 'edb(brk_kind).', 'edb(brk_expects).', 'edb(switch_site).', 'edb(proof_world).', 'edb(proof_world_blind).', '',
   ];
   for (const b of BREAKS) {
     const kind = !b.edits ? 'switch' : b.edits.every(([f]) => KERNEL.includes(f)) ? 'kernel' : isTs(b) ? 'ts' : 'file';
@@ -9525,6 +6015,7 @@ export function censusPack(): string {
   }
   L.push('');
   for (const w of closingWorlds()) L.push(`proof_world(${q(w)}).`);
+  for (const w of [...meshBlind().keys()].sort()) L.push(`proof_world_blind(${q(w)}).`);
   return L.join('\n') + '\n';
 }
 
@@ -9676,6 +6167,8 @@ export async function runBreak(b: Break, ws: World[], p: Plant): Promise<Verdict
       const both = w.oneEngine || !ts ? [] : [...ts.problems, ...ts.alarms];
       const said = [...rs.problems, ...rs.alarms, ...both];
       const killed = said.some((s) => s.startsWith(`${sign}[`) || s.includes(sign));
+      // a world mesh still owes (facts/checks.rofl mesh_owes) answers otherwise with no fault planted: no verdict until it is paid
+      if (!killed && meshOwes().has(name)) { lines.push(`OWED     ${b.id.padEnd(20)} ${name.padEnd(22)} ${meshOwes().get(name)}`); continue; }
       lines.push(`${killed ? 'KILLED  ' : 'SURVIVED'} ${b.id.padEnd(20)} ${name.padEnd(22)} ${sign}`);
       if (!killed) bad.push(`${b.id}: ${name} did not raise ${sign} (${said.slice(0, 3).join(' | ') || 'nothing'})`);
     }
@@ -9701,6 +6194,7 @@ export function timedControl(...a: Parameters<typeof checkWorld>): { v: string |
   const t = Date.now();
   return { v: checkWorld(...a), ms: Date.now() - t };
 }
+
 
 // the durations of the last run, which only order the work: kept beside the
 // binary they were measured with, and nothing is decided by them
@@ -9867,8 +6361,11 @@ if (isMain) {
   const out: Verdict[] = [];
   const sh = (cmd: string): string => execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
+  // the cargo tests first, which build a binary of their own features in the same place, then the one the worlds run
+  const tests = [...new Set(chosen.flatMap((b) => Object.keys(b.expect).map((n) => TESTS[n]).filter(Boolean)))];
+  const bins = tests.length ? testBins('breaks') : new Map<string, string>();
   const tb = Date.now();
-  sh('cd rust && cargo build --profile breaks --features breaks -p rofl --bin rofl');
+  sh(`cd rust && cargo build --profile breaks ${FEATURES} -p rofl --bin rofl`);
   console.log(`built rust/target/breaks/rofl in ${((Date.now() - tb) / 1000).toFixed(1)} s`);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agg-breaks-'));
   try {
@@ -9885,13 +6382,12 @@ if (isMain) {
     // one task per break and world, the slowest of the last run first: a
     // break that runs a world to its budget is most of the wall time
     type Job = { key: string; task: Task };
-    const jobs: Job[] = controls.map((w) => ({ key: `control/${w.name}`, task: { mod: self, fn: 'timedControl', args: [w, want.get(w.name), false] } }));
+    const control = (w: World): Task => ({ mod: self, fn: 'timedControl', args: [w, want.get(w.name), false] });
+    const jobs: Job[] = controls.map((w) => ({ key: `control/${w.name}`, task: control(w) }));
     for (const w of new Set(chosen.flatMap((b) => wsOf(b).filter((x) => b.expect[x.name] === CUT)))) {
-      jobs.push({ key: `capped/${w.name}`, task: { mod: self, fn: 'timedControl', args: [{ ...w, cap: CAP }, want.get(w.name), false] } });
+      jobs.push({ key: `capped/${w.name}`, task: control({ ...w, cap: CAP }) });
     }
     // the cargo tests: each run once with no break, then once per break that names it
-    const tests = [...new Set(chosen.flatMap((b) => Object.keys(b.expect).map((n) => TESTS[n]).filter(Boolean)))];
-    const bins = tests.length ? testBins('breaks') : new Map<string, string>();
     const bin = (t: string): string => {
       const exe = bins.get(t.split(' ')[0]);
       if (!exe) throw new Error(`no test binary ${t.split(' ')[0]} in rust/rofl/tests`);

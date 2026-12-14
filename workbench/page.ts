@@ -12,10 +12,10 @@
 //   {action: "write_db", db_op: "set", collection: "notebooks/shared/cells", doc_id: "c010", data: {kind: "rofl", order: 10,
 //    text: "Declared as facts:\n\n- <a id=\"calls\"></a>A service A calls a service B\n\nThe calls:\n\n- `web` calls `api`.\n- `api` calls `db`.\n\nA mark X is a node if X calls something.\n\nA mark X is a node if something calls X.\n\nA mark X links to a mark Y if X calls Y.\n\nnever X calls X"}}
 //   {action: "write_db", db_op: "set", collection: "notebooks/shared/cells", doc_id: "c020", data: {kind: "rofl", order: 20, text: "draw graph"}}
-// A notebook whose first cell is not prose opening with front matter reads rofl:visual/graph.rofl.md, so `draw graph` works in bare cells.
+// A notebook whose first cell is not prose opening with front matter reads @graph, so `draw graph` works in bare cells.
 import { Bench, HINT, addWhere, answered, ghLink, keyAction, nearFiles, nearLink, notebookOf, shown, split, esc, prose, said, state, type Cell, type Kind, type Near, type Ran } from './bench.ts';
 import { SAID } from '../notebook/kernel.ts';
-import { loadWasm } from '../models/lang/js/scanner/oxc_wasm.ts';
+import { loadWasm } from '../domains/cs/software/code/js/scanner/oxc_wasm.ts';
 import { armFull, back, checkFull, elevate, finish, linked, read, scope, signIn, signOut, signedIn, whyNot, type Who } from './github.ts';
 import { draw, graphLibs } from '../vscode/visual/pictures.ts';
 import { panZoom } from '../vscode/visual/pan.ts';
@@ -28,7 +28,7 @@ const KINDS: [Kind, string][] = [['rofl', 'sentences'], ['datalog', 'datalog'], 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const book = $('book'), bar = $('bar'), head = $('head');
 const bench = new Bench((p) => fetch(p).then((r) => { if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.text(); }));
-// the scanner is oxc compiled to wasm (models/lang/js/scanner/oxc_scan), the one `rofl scan` runs; a run waits for it
+// the scanner is oxc compiled to wasm (domains/cs/software/code/js/scanner/oxc_scan), the one `rofl scan` runs; a run waits for it
 const scanner = fetch('oxc_scan.wasm').then((r) => r.arrayBuffer()).then(loadWasm);
 const newId = () => 'c' + Math.random().toString(36).slice(2, 10);
 

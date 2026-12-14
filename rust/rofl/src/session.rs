@@ -38,15 +38,38 @@
 //! What is deliberately NOT here: any way to mutate the world mid-evaluation,
 //! and any query that hides whether it probed or scanned.
 
-
 use std::collections::{HashMap, HashSet};
 
 use crate::describe;
-use crate::engine::{Eval, Halt, Mode, Outcome, TickOutcome, WhyOpts, WhynotBounds, WhynotFile, EXPLAIN_WHYNOT_BOUNDS};
+use crate::engine::{Eval, Halt, Mode, Outcome, TickOutcome, WhynotBounds, WhynotFile, EXPLAIN_WHYNOT_BOUNDS};
 use crate::reflect::{self, bootstrap_kernel, is_kernel_ledger, Vocab};
 use crate::rofl_parse::{self, Book, Tense};
-use crate::store::{fact_key, write_fact_key, FactId, Store, F_BASE, F_TICK};
+use crate::store::{fact_key, FactId, Store, F_BASE, F_TICK};
 use crate::term::{Heap, Subst, Sym, Term, TermK};
+
+/// A file of the nodes a text names, in a world that cut a book: the sum of its lines and the lemmas they gave.
+#[derive(Clone, Debug, Default)]
+pub struct Part {
+    pub file: String,
+    pub sum: u64,
+    pub lemmas: Vec<FactId>,
+}
+
+impl Part {
+    pub fn sum_of(text: &str) -> u64 {
+        let mut s = crate::arena::Sum::default();
+        s.add(text.as_bytes());
+        s.value()
+    }
+
+    /// The files of the nodes `text` names, each with the sum of its lines; their lemmas are not yet known.
+    pub fn of_text(text: &str) -> Vec<Part> {
+        if crate::engine::volumes::first_file(text).is_none() {
+            return Vec::new();
+        }
+        crate::engine::volumes::cut(&[text]).files.into_iter().map(|(file, t)| Part { sum: Part::sum_of(&t.text()), file, lemmas: Vec::new() }).collect()
+    }
+}
 
 /// The steps every evaluation of this process took, its rounds included: what `rofl load` says as `cost:`.
 pub static STEPS: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
@@ -63,6 +86,9 @@ pub struct Session {
     pub asks: i64,
     /// The profile of the first evaluation was written (`profile_wants`): it is written once.
     pub profiled: bool,
+    /// What the rounds after an evaluation loaded (a scanner's facts, an adapter's answers), copied here when it is
+    /// Some: an engine that evaluates elsewhere loads it there.
+    pub captured: Option<String>,
     /// the volumes this world was opened from, the whole one first and the one it was opened from last
     pub kept: crate::volume::Chain,
     /// where wants go when the caller does not wait for them (`rofl serve`, src/adapter.rs `Post`); none, and an
@@ -106,29 +132,8 @@ pub struct Evaluated {
     pub space: i64,
 }
 
-/// What [`Session::ask`] answers. Measurement 1 is the whole reason for the
-/// three cost fields: they are the difference between 5.5 ms and 12 469 ms,
-/// and they are visible before the caller is surprised by it.
-/// The first token of a cooled volume's header line.
-pub const VOLUME_MAGIC: &str = "rofl-volume";
-/// The layout of the file BELOW the header. Bumped when the rendering changes,
-/// separately from the kernel hash, because those are two different reasons a
-/// volume can stop being readable.
-pub const VOLUME_FORMAT: u32 = 1;
-
 /// `excise` under a cone that left rules out: what the fact supports through those rules is not in the world.
 pub const EXCISE_UNDER_ASKS: &str = "excise is not answered under asks: the rules the cone leaves out would lose what the fact supports too; drop the asks";
-
-/// What `cool` did. `facts` is what left memory; `bytes` is what reached the
-/// disk, and the two are reported separately because a caller sizing a volume
-/// store needs the second and a caller watching pressure needs the first.
-pub struct Cooled {
-    pub facts: usize,
-    pub bytes: usize,
-    pub path: String,
-    /// by book, the base facts a by-book cool wrote (empty for the others)
-    pub books: Vec<(String, usize)>,
-}
 
 pub struct Answer {
     /// Variable names in the order they first appear in the query. `_` is
@@ -220,7 +225,7 @@ impl Session {
     pub fn open(seed_json: &str, budget: i64) -> Result<Session, String> {
         let mut l = crate::load(seed_json, budget)?;
         l.eval.store.journal.seeded();
-        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval: l.eval, dangling: l.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
     }
 
     /// A world from a kept image (`crate::image`): an evaluated world opens evaluated.
@@ -234,10 +239,10 @@ impl Session {
         eval.vclosure_restore();
         eval.stage_kept(o.staged);
         eval.after_open(o.lattices);
-        if !eval.store.dirty && crate::brk!("volume_unknowns_dropped" => false; true) {
+        if !eval.store.dirty {
             eval.unknowns_from(o.unknowns)?;
         }
-        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, kept: Default::default(), post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: o.dangling, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() })
     }
 
     /// This world as a kept image, which `open_kept` reads back.
@@ -304,18 +309,20 @@ impl Session {
         eval.vclosure_restore();
         eval.stage_kept(std::mem::take(&mut o.staged));
         eval.after_open(std::mem::take(&mut o.lattices));
-        if !eval.store.dirty && crate::brk!("volume_unknowns_dropped" => false; true) {
+        if !eval.store.dirty {
             eval.unknowns_from(std::mem::take(&mut o.unknowns))?;
         }
         eval.read_notes(&mut o.cut)?;
         eval.read_cut(&mut o.cut)?;
         eval.add.read_stats(&mut o.cut)?;
         eval.vc.read_forests(&mut eval.store, &mut o.cut)?;
+        eval.heights_rec = crate::store::Heights::from_raw(o.cut.arena::<u32>()?.to_vec());
+        eval.store.born = Some(Vec::new());
         eval.vc.vpublish(&mut eval.store);
         if !o.cut.at_end() {
             return Err(format!("{path}: a volume has bytes after its end"));
         }
-        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, kept: o.chain, post: None, sent: Default::default() })
+        Ok(Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: o.chain, post: None, sent: Default::default() })
     }
 
     /// AN EMPTY WORLD with the kernel's bootstrap tables and nothing else —
@@ -327,7 +334,12 @@ impl Session {
         let v = Vocab::new(&mut h);
         let mut store = Store::new();
         bootstrap_kernel(&mut h, &v, &mut store);
-        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: Eval::new(h, store, budget, Mode::Rounds, false), dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
+    }
+
+    /// A session over an evaluator already made (the kernel's policy, handed to another engine).
+    pub fn of_eval(eval: Eval) -> Session {
+        Session { eval, dangling: 0, asks: 0, profiled: false, captured: None, kept: Default::default(), post: None, sent: Default::default() }
     }
 
     /// A world of one's own, as a LAYER over this one. The first fork freezes
@@ -339,7 +351,7 @@ impl Session {
         self.eval.settle_provenance();
         self.eval.h.freeze();
         self.eval.store.freeze(&self.eval.h);
-        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, kept: Default::default(), post: None, sent: Default::default() }
+        Session { eval: self.eval.fork(), dangling: self.dangling, asks: self.asks, profiled: self.profiled, captured: None, kept: Default::default(), post: None, sent: Default::default() }
     }
 
     /// Add base facts, written as ROFL. What they add is not visible to a
@@ -384,32 +396,6 @@ impl Session {
                 }
             }
             out.push((rel, persp, args));
-        }
-        Ok(out)
-    }
-
-    /// WHAT A CONE GROWN BELOW THE PLAN'S CUT NEEDS, for a world that dropped its cut books: `texts`, the world's files
-    /// read again, in a world of their own asked `asks`, evaluated through its lower stage alone; what that proves
-    /// outside the cut books and its upper stage reads, as facts written one a line for this world to assert. Empty
-    /// where this world dropped nothing.
-    pub fn lower_lemmas(&self, texts: &[&str], asks: &str) -> Result<String, String> {
-        if self.eval.staged_away.is_none() {
-            return Ok(String::new());
-        }
-        let mut low = Session::fresh(self.eval.budget);
-        low.eval.space = self.eval.space;
-        low.load_all(texts, None).map_err(|(_, d)| d.join("; "))?;
-        low.assert(asks)?;
-        low.eval.reprepare();
-        let Some(st) = low.eval.cut_stage() else { return Ok(String::new()) };
-        low.eval.lower_stage(&st).map_err(|h| describe(&h))?;
-        let mut out = String::new();
-        for id in low.eval.store.all_facts() {
-            let r = low.eval.store.rec(id);
-            if !r.base() && !st.cut.contains(&r.persp) && st.given.contains(&r.rel) && crate::brk!("kept_cone_lemmas_unread" => false; true) {
-                low.eval.store.write_key(&low.eval.h, id, &mut out);
-                out.push_str(".\n");
-            }
         }
         Ok(out)
     }
@@ -485,10 +471,19 @@ impl Session {
     /// facts it adds and the rules it adds fire over what the world holds (`Eval::add_delta`). A world not evaluated
     /// loads as `load` does; a program the path is not worked out for leaves the world dirty and `Full` says why.
     pub fn load_delta(&mut self, src: &str, who: Option<&str>) -> Result<(usize, Addition), Vec<String>> {
-        self.told(crate::journal::Verb::LoadDelta, |s| s.load_delta_untold(src, who))
+        self.load_delta_given(src, who, &[])
     }
 
-    fn load_delta_untold(&mut self, src: &str, who: Option<&str>) -> Result<(usize, Addition), Vec<String>> {
+    /// `load_delta`, with `given` put as given facts beside what `src` states: the lemmas of a file (`as_staged`).
+    pub fn load_delta_given(&mut self, src: &str, who: Option<&str>, given: &[(Sym, Sym, Vec<Term>)]) -> Result<(usize, Addition), Vec<String>> {
+        if let Some(c) = self.captured.as_mut() {
+            c.push_str(src);
+            c.push('\n');
+        }
+        self.told(crate::journal::Verb::LoadDelta, |s| s.load_delta_untold(src, who, given))
+    }
+
+    fn load_delta_untold(&mut self, src: &str, who: Option<&str>, given: &[(Sym, Sym, Vec<Term>)]) -> Result<(usize, Addition), Vec<String>> {
         if self.eval.store.dirty {
             let n = self.load(src, who)?;
             return Ok((n, Addition::Full("the world is not evaluated".into())));
@@ -496,6 +491,9 @@ impl Session {
         let mark = self.eval.prep_mark();
         self.eval.store.arrivals = Some(Vec::new());
         let r = crate::program::load_program(&mut self.eval, src, who);
+        for (rel, persp, args) in given {
+            self.eval.store.put(&self.eval.h, *rel, *persp, args, F_BASE);
+        }
         let ids = self.eval.store.arrivals.take().unwrap_or_default();
         if !r.ok {
             return Err(r.diagnostics);
@@ -537,32 +535,48 @@ impl Session {
         self.added(&ids, &rules, &called)
     }
 
-    /// `evaluated_again(Request, Reason)` in the kernel's book, a row for each request and each reason: a world that
-    /// was asked for a delta and is evaluated again says so where a rule or a notebook reads it.
-    /// What the program text `src` asserts, read against this world: the base facts the store holds for its facts,
-    /// in order (a fact said twice, once); its rules and declarations, each as written back, one a line; and its
-    /// facts the store does not hold as base facts, likewise. A kept world records the first two of each of its
-    /// files (docs/cli.md), to take a file's facts in and out by delta when the file changes and its rules did not.
+    /// A TEXT SWAPPED FOR ANOTHER, BY DELTA (a file edited): the base facts `was` gives that `now` does not, out in one
+    /// pass, then `now` in (mesh keeps a cut book whole, so its lines are facts like any). Returns the facts out and in; `Ok(Err(why))` where the engine works no delta out and the world, holding `now`,
+    /// is left dirty to be evaluated whole.
+    pub fn swap_delta(&mut self, was: &str, now: &str) -> Result<Result<(usize, usize), String>, String> {
+        let was_ids = self.facts_of(was)?.0;
+        let stays: HashSet<FactId> = self.facts_of(now)?.0.into_iter().collect();
+        let out: Vec<FactId> = was_ids.into_iter().filter(|f| !stays.contains(f)).collect();
+        let taken = self.retract_set_delta(&out);
+        match (taken?, self.load_delta_given(now, None, &[])) {
+            (_, Err(d)) => Err(d.join("; ")),
+            (Err(why), _) | (_, Ok((_, Addition::Full(why)))) => Ok(Err(why)),
+            (Ok(_), Ok((n, _))) => Ok(Ok((out.len(), n))),
+        }
+    }
+
+    /// The facts of `lemmas` this world holds as given.
+    pub fn lemma_ids(&self, lemmas: &[(Sym, Sym, Vec<Term>)]) -> Vec<FactId> {
+        lemmas.iter().filter_map(|(rel, persp, args)| self.eval.store.get(*rel, *persp, args)).filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()).collect()
+    }
+
     pub fn facts_of(&mut self, src: &str) -> Result<(Vec<FactId>, String, String), String> {
-        let cs = rofl_parse::parse(&mut self.eval.h, src)?;
         let (mut ids, mut rules, mut absent, mut seen) = (Vec::new(), String::new(), String::new(), HashSet::new());
-        for c in &cs {
-            let ground = || c.head.args.iter().all(|t| self.eval.h.is_ground(*t));
-            let fact = c.body.is_empty() && c.lattice.is_none() && c.head.tense == Tense::Now && ground();
-            let text = rofl_parse::show(&self.eval.h, c);
-            if !fact {
-                rules.push_str(&text);
-                rules.push('\n');
-                continue;
-            }
-            let id = self.lit_terms(&c.head).ok().and_then(|(r, p, a)| self.eval.store.get(r, p, &a));
-            match id.filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()) {
-                Some(f) => {
-                    if seen.insert(f) { ids.push(f); }
+        let mut parts = rofl_parse::Parts::new(src);
+        while let Some(cs) = parts.next_part(&mut self.eval.h) {
+            for c in &cs? {
+                let fact = c.body.is_empty() && c.lattice.is_none() && c.head.tense == Tense::Now && c.head.args.iter().all(|t| self.eval.h.is_ground(*t));
+                if !fact {
+                    rules.push_str(&rofl_parse::rule_line(&self.eval.h, c));
+                    rules.push('\n');
+                    continue;
                 }
-                None => {
-                    absent.push_str(&text);
-                    absent.push('\n');
+                let id = self.lit_terms(&c.head).ok().and_then(|(r, p, a)| self.eval.store.get(r, p, &a));
+                match id.filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base()) {
+                    Some(f) => {
+                        if seen.insert(f) {
+                            ids.push(f);
+                        }
+                    }
+                    None => {
+                        absent.push_str(&rofl_parse::show(&self.eval.h, c));
+                        absent.push('\n');
+                    }
                 }
             }
         }
@@ -589,14 +603,76 @@ impl Session {
         r
     }
 
+    /// THE RULES `text` NAMES TAKEN OUT, each written as in the program (a rule is a fact of the kernel's book: the
+    /// rows a load wrote for it go, and with them every firing of it), by delta where the engine works one out
+    /// (`Eval::retract_rules`); else the world is left dirty and `Err` says why. Refused whole, the world untouched,
+    /// when the text holds anything but rules or names a rule the world does not hold.
+    pub fn retract_rules_delta(&mut self, text: &str) -> Result<Result<crate::engine::AddDelta, String>, String> {
+        let (gone, rows) = self.rules_held(text)?;
+        let before = rows.clone();
+        let r = self.told(crate::journal::Verb::RetractRules, |s| {
+            let mark = s.eval.store.journal.mark();
+            s.eval.store.journal.text(mark, text, None);
+            match s.eval.retract_rules(&gone, &rows) {
+                Ok(d) => match s.eval.check_promises_added() {
+                    Ok(_) => Ok(Ok(d)),
+                    Err(e) => {
+                        s.eval.store.dirty = true;
+                        Err(crate::describe(&e))
+                    }
+                },
+                Err(why) => Ok(Err(why)),
+            }
+        });
+        self.journal_gone(&before);
+        r
+    }
+
+    /// Whether `text` is written as a rule (a clause with a body), as `edit`'s `out` tells a rule from a fact.
+    pub fn is_rule_text(&mut self, text: &str) -> bool {
+        text.contains(":-") && rofl_parse::parse(&mut self.eval.h, text).is_ok_and(|cs| cs.iter().any(|c| !c.body.is_empty()))
+    }
+
+    /// The rules `text` names, by id, and the rows of them the store holds; refused when the text holds anything but
+    /// rules or names one the world does not hold. Nothing is touched.
+    pub fn rules_held(&mut self, text: &str) -> Result<(Vec<Sym>, Vec<FactId>), String> {
+        let named = crate::program::rules_named(&mut self.eval, text)?;
+        let (kp, rule) = (self.eval.v.kernel_persp, self.eval.v.rule);
+        let mut gone = Vec::new();
+        let mut rows = Vec::new();
+        for (id, rs) in named {
+            if !self.eval.store.get(rule, kp, &[Term::atom(id)]).is_some_and(|f| self.eval.store.alive(f) && self.eval.store.rec(f).base()) {
+                return Err(format!("no such rule: {} (a rule is named by its clause, as the program writes it up to the names of its variables and its spacing)", text.trim()));
+            }
+            if gone.contains(&id) {
+                continue;
+            }
+            gone.push(id);
+            rows.extend(rs.iter().filter_map(|(rel, args)| self.eval.store.get(*rel, kp, args)).filter(|f| self.eval.store.alive(*f) && self.eval.store.rec(*f).base()));
+        }
+        rows.sort_unstable();
+        rows.dedup();
+        Ok((gone, rows))
+    }
+
     fn retract_set_delta_unjournaled(&mut self, ids: &[FactId]) -> Result<Result<crate::engine::AddDelta, String>, String> {
+        let r = self.retract_set_inner(ids)?;
+        // (on mesh a change not taken by delta was evaluated whole, or left the world dirty itself)
+        if false {
+            self.eval.store.dirty = true;
+        }
+        Ok(r)
+    }
+
+    /// `retract_set_delta_unjournaled`, and where it refuses before it touched the store, the store left clean.
+    fn retract_set_inner(&mut self, ids: &[FactId]) -> Result<Result<crate::engine::AddDelta, String>, String> {
         self.settle()?;
         let facts: Vec<FactId> = {
             let mut seen = HashSet::new();
             ids.iter().copied().filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base() && seen.insert(f)).collect()
         };
         if !ids.is_empty() {
-            if let Some(why) = self.eval.refuses_retraction() {
+            if let Some(why) = self.eval.refuses_retracting(Some(&facts)) {
                 self.eval.store.dirty = true;
                 return Ok(Err(why));
             }
@@ -622,15 +698,12 @@ impl Session {
                     Err(crate::describe(&e))
                 }
             },
-            Err(why) => {
-                self.eval.store.dirty = true;
-                Ok(Err(why))
-            }
+            Err(why) => Ok(Err(why)),
         }
     }
 
-    /// The base facts `ids` taken out one after another by the engine's one-fact delta (`retract_delta`): the
-    /// reference `retract_facts_delta` is held to. `Full` as there.
+    /// The base facts `ids` taken out one after another, each by the pass `retract` takes one by: the reference a set
+    /// taken out in one pass (`retract_facts_delta`) is held to. `Full` as there.
     pub fn retract_facts_one_by_one(&mut self, ids: &[FactId]) -> Result<Retraction, String> {
         let before = self.base_alive(ids);
         let r = self.told(crate::journal::Verb::OneByOne, |s| s.retract_facts_one_by_one_unjournaled(ids));
@@ -652,15 +725,12 @@ impl Session {
                 return Ok(Retraction::Full("asks names the rules the world runs".into()));
             }
             let doomed = self.doomed(id);
-            let read = self.read_marks(&doomed);
             // the rest go without a delta, and the world is evaluated again
-            match self.retract_doomed(id, &doomed, read) {
+            match self.retract_one(id, &doomed)? {
                 Ok(d) => {
-                    if let Err(e) = self.eval.ds.check_promises(&self.eval.h, &self.eval.store) {
-                        self.eval.store.dirty = true;
-                        return Err(crate::describe(&e));
+                    if !matches!(last, Retraction::Full(_)) {
+                        last = Retraction::Delta(d);
                     }
-                    last = Retraction::Delta(d);
                 }
                 Err(why) => {
                     if !matches!(last, Retraction::Full(_)) {
@@ -672,26 +742,16 @@ impl Session {
         Ok(last)
     }
 
-    /// Whether a rule reads an edb or authority row among `doomed`: such a row cannot go by a delta.
-    fn read_marks(&self, doomed: &[FactId]) -> bool {
-        let marks: Vec<Sym> = doomed.iter().map(|&f| self.eval.store.rec(f).rel).filter(|r| [self.eval.v.edb, self.eval.v.authority].contains(r)).collect();
-        self.eval.rules.iter().any(|r| r.clause.body.iter().any(|b| b.lits_deep().iter().any(|l| marks.contains(&l.rel))))
-    }
-
-    /// The delta that takes `doomed` out, or why there is none: then `doomed` goes and the world is left dirty.
-    fn retract_doomed(&mut self, id: FactId, doomed: &[FactId], read: bool) -> Result<crate::engine::Delta, String> {
-        let mut delta = if read { Err("the retraction takes an edb or authority row a rule reads".to_string()) } else { self.eval.retract_delta(doomed) };
-        // what the one-fact delta refuses with the store untouched, the set's pass may take
-        if delta.is_err() && self.eval.store.alive(id) && !self.eval.store.dirty {
-            delta = self.retract_set_delta_unjournaled(&[id])?.map(|d| crate::engine::Delta { set: Some(Box::new(d)), ..Default::default() });
-        }
-        if delta.is_err() {
-            if self.eval.store.alive(id) {
-                self.eval.store.remove_many(doomed);
-            }
+    /// ONE FACT OUT, the way `retract` and an `edit` of one fact take it: the set's pass over the one fact
+    /// (`retract_set`), which decides before it takes the fact out whether it holds the delta. Where it does not,
+    /// `doomed` goes and the world is left dirty, to be evaluated whole.
+    fn retract_one(&mut self, id: FactId, doomed: &[FactId]) -> Result<Result<crate::engine::Delta, String>, String> {
+        let r = self.retract_set_inner(&[id])?.map(|d| crate::engine::Delta { set: Some(Box::new(d)), ..Default::default() });
+        if r.is_err() && self.eval.store.alive(id) {
+            self.eval.store.remove_many(doomed);
             self.eval.store.dirty = true;
         }
-        delta
+        Ok(r)
     }
 
     fn evaluated_again(&mut self, requests: &[Term], why: &str) {
@@ -714,7 +774,6 @@ impl Session {
                 Addition::Delta(d)
             }
             Err(why) => {
-                self.eval.store.dirty = true;
                 Addition::Full(why)
             }
         }
@@ -746,17 +805,22 @@ impl Session {
     /// Texts loaded one after another as `load` loads each, the program prepared once after the last and not after
     /// each: a refusal names the text by its place, and what loaded before it stays, as when they load one by one.
     pub fn load_all(&mut self, srcs: &[&str], who: Option<&str>) -> Result<usize, (usize, Vec<String>)> {
-        let mut admitted = 0;
+        Ok(self.load_each(srcs, who)?.iter().map(|r| r.admitted).sum())
+    }
+
+    /// `load_all`, and of each text what it gave as `facts_of` reads it.
+    pub fn load_each(&mut self, srcs: &[&str], who: Option<&str>) -> Result<Vec<crate::program::Loaded>, (usize, Vec<String>)> {
+        let mut out = Vec::new();
         for (i, src) in srcs.iter().enumerate() {
             let r = self.told(crate::journal::Verb::Load, |s| crate::program::load_program(&mut s.eval, src, who));
             if !r.ok {
                 self.eval.reprepare();
                 return Err((i, r.diagnostics));
             }
-            admitted += r.admitted;
+            out.push(r);
         }
         self.eval.reprepare();
-        Ok(admitted)
+        Ok(out)
     }
 
     fn load_untold(&mut self, src: &str, who: Option<&str>) -> Result<usize, Vec<String>> {
@@ -797,7 +861,7 @@ impl Session {
             .iter()
             .filter(|r| !mine.contains(b.h.name(r.id)))
             .map(|r| r.clause.head.rel)
-            .filter(|r| brk!("below_feeds_declarations" => true; !declared.contains(r)))
+            .filter(|r| !declared.contains(r))
             .collect();
         if brk!("below_drops_unknown" => false; true) {
             fed.insert(b.v.unknown);
@@ -805,7 +869,7 @@ impl Session {
         let mut keys: Vec<String> = Vec::new();
         for id in b.store.all_facts() {
             let r = b.store.rec(id);
-            if !b.store.alive(id) || !fed.contains(&r.rel) || is_kernel_ledger(&b.h, r.persp) || brk!("below_drops_concluded_input" => r.base(); false) {
+            if !b.store.alive(id) || !fed.contains(&r.rel) || is_kernel_ledger(&b.h, r.persp) {
                 continue;
             }
             keys.push(fact_key(&b.h, r.rel, r.persp, b.store.args(id)));
@@ -841,7 +905,7 @@ impl Session {
                 TermK::Func(i) => (b.h.fname(i), b.h.fargs(i).to_vec()),
                 _ => continue,
             };
-            if brk!("below_drops_shrugs" => false; fed.contains(&rel) && !b.h.name(rel).starts_with('$')) {
+            if fed.contains(&rel) && !b.h.name(rel).starts_with('$') {
                 open.push((rel, Some(persp), args));
             }
         }
@@ -882,12 +946,19 @@ impl Session {
         let budget = self.eval.budget;
         let mut spent = self.eval.steps;
         while !e.partial {
-            self.eval.budget = crate::brk!("rounds_budget_each" => budget; budget.saturating_sub(spent).max(0));
+            // (what a round took by delta past the budget meets the wall here: a delta is not walled on its own)
+            let left = crate::brk!("rounds_budget_each" => budget; budget.saturating_sub(spent));
+            if left <= 0 {
+                self.eval.store.partial_eval = true;
+                e.partial = true;
+                break;
+            }
+            self.eval.budget = left;
             (self.eval.steps, self.eval.added_steps) = (0, 0);
             let n = self.scan_requests().and_then(|n| Ok(n + self.adapter_wants()? + self.profile_wants()?));
             spent = spent.saturating_add(self.eval.steps).saturating_add(self.eval.added_steps);
             if n.as_ref().is_ok_and(|n| *n > 0) && self.eval.store.dirty {
-                self.eval.budget = budget.saturating_sub(spent).max(0);
+                self.eval.budget = budget.saturating_sub(spent).max(1);
                 let r = self.eval.run();
                 e = self.evaluated(r)?;
                 spent = spent.saturating_add(self.eval.steps);
@@ -907,55 +978,6 @@ impl Session {
         Ok(e)
     }
 
-    /// This world, holding the core, and the `files` settled by levels (`engine/volumes.rs`): the world that reads
-    /// their units. Refused when it asks for input (a scan or an adapter's want), which the units cannot bring.
-    pub fn by_volumes(&mut self, files: &[(String, String)]) -> Result<(Session, crate::engine::volumes::VolStats), Halt> {
-        let (eval, stats) = self.eval.by_volumes(files)?;
-        let mut s = Session { eval, dangling: self.dangling, asks: self.asks, profiled: self.profiled, kept: Default::default(), post: None, sent: Default::default() };
-        let n = s.scan_requests().and_then(|n| Ok(n + s.adapter_wants()?)).map_err(|m| Halt::Strat(m, String::new()))?;
-        if n > 0 {
-            return Err(Halt::Strat("a world by volumes asks for input, which its units cannot bring".into(), String::new()));
-        }
-        // THE PROFILE IS THE UNITS' SUM (`CostState::absorb`): written once they are settled, and the rules that read
-        // it, which no unit fired, fired by the reader over everything else
-        if !s.profiled && s.eval.profile_wanted() {
-            s.profiled = true;
-            let src = s.eval.profile_text();
-            s.load(&src, None).map_err(|d| Halt::Strat(format!("the profile's facts were refused: {}", d.join("; ")), String::new()))?;
-            if s.eval.run()?.partial {
-                return Err(Halt::Budget("budget_exhausted", None));
-            }
-        }
-        Ok((s, stats))
-    }
-
-    /// The world evaluated to the level `wall` and stopped before the next (`None`: whole); `evaluate_on` goes on, and
-    /// `admit` takes facts of the level it stopped after.
-    pub fn evaluate_to(&mut self, wall: Option<i64>) -> Result<Evaluated, Halt> {
-        self.eval.wall.level_wall = wall;
-        let r = self.eval.run();
-        self.evaluated(r)
-    }
-
-    pub fn evaluate_on(&mut self, wall: Option<i64>) -> Result<Evaluated, Halt> {
-        self.eval.wall.level_wall = wall;
-        let r = self.eval.run_on();
-        self.evaluated(r)
-    }
-
-    /// The facts of `src` into a world stopped at a level wall, and fired on by every rule active so far.
-    pub fn admit(&mut self, src: &str) -> Result<usize, String> {
-        self.eval.store.arrivals = Some(Vec::new());
-        let r = crate::program::load_program(&mut self.eval, src, None);
-        let ids = self.eval.store.arrivals.take().unwrap_or_default();
-        if !r.ok {
-            return Err(r.diagnostics.join("\n"));
-        }
-        self.eval.admit(&ids).map_err(|e| crate::describe(&e))?;
-        self.eval.store.dirty = false;
-        Ok(ids.len())
-    }
-
     fn evaluated(&mut self, r: Result<Outcome, Halt>) -> Result<Evaluated, Halt> {
         let o = match r {
             Ok(o) => o,
@@ -966,7 +988,7 @@ impl Session {
                 self.eval.store.note_eval(self.eval.budget, self.eval.steps, true);
                 // a wall judges the promises like any other exit, and a world
                 // that breaks one stays dirty
-                self.eval.ds.check_promises(&self.eval.h, &self.eval.store)?;
+                self.eval.ds.check_promises(&self.eval.h, &self.eval.store, self.eval.par.threads)?;
                 // as the reference's run does after either wall: the hole is
                 // the answer, and asking again must not pay for the run again
                 self.eval.store.dirty = false;
@@ -990,468 +1012,74 @@ impl Session {
         })
     }
 
-    /// Go on from where a step wall stopped the last evaluation, with `more`
-    /// steps (`engine/resume.rs`): the world it reaches is the one a single
-    /// evaluation with the larger budget reaches, steps included. A world
-    /// the wall left no cut in, or that changed since, is evaluated again
-    /// whole under the steps spent and `more`. The flag says whether it went on.
-    pub fn resume(&mut self, more: i64) -> Result<(Evaluated, bool), Halt> {
-        let budget = self.eval.budget;
-        let r = self.eval.resume(more);
-        let went_on = matches!(r, Ok((_, true)));
-        let r = r.map(|(o, _)| o);
-        let out = self.evaluated(r).and_then(|e| if e.partial { Ok(e) } else { self.rounds(e) });
-        self.eval.budget = budget;
-        Ok((out?, went_on))
-    }
-
-    /// COOL A VOLUME TO DISK: write its facts out as ROFL and drop them.
-    ///
-    /// A VOLUME IS A KEY PREFIX (docs/volumes-and-residency.md). Which volume a
-    /// fact belongs to is decided by the SCANNER when it mints an id — nothing
-    /// is derived, because a derived answer would need the data in order to
-    /// find the data. `scanners/js_ast.ts` mints every node id as
-    /// `n<sha256(path)[0..8]>_<counter>`, so a file is a prefix of every id it
-    /// produced, and this reads that prefix off the key.
-    ///
-    /// THE RULES NEVER MENTION VOLUMES AND MUST NOT. All 64 volumes agreed byte
-    /// for byte while no rule knew volumes existed; locality here is a property
-    /// of the DATA, and a rule that named a volume would stop being about the
-    /// domain and start being about storage. So this is a host operation over
-    /// keys, and `rules/ingest.rofl` only ever says a book is `coolable`.
-    ///
-    /// ONLY BASE FACTS ARE WRITTEN AND DROPPED. A derived fact is not a
-    /// possession, it is a conclusion — re-derived from what remains — so
-    /// carrying it to disk would store an answer beside the question and let
-    /// the two disagree. Dropping the base layer marks the store dirty and the
-    /// next evaluation rebuilds what still follows.
-    ///
-    /// The caller is what records the act: `cooled[code](File, Path)` so the
-    /// file stays INDEXED rather than returning to the frontier, and
-    /// `hole($cold(File), cooled_to_disk)` so a question about the cold volume
-    /// REFUSES instead of answering empty. Neither is written here, because
-    /// both are statements about a corpus and this function knows only a
-    /// prefix.
-    pub fn cool(&mut self, prefix: &str, out: &str) -> Result<Cooled, String> {
-        let (write, drop) = self.volume(prefix);
-        // THE HEADER IS A REFUSAL WAITING TO HAPPEN, and that is its whole
-        // point. A volume is ROFL text, so no change to the store's layout can
-        // make it unreadable — but the kernel's own programs decide what a
-        // fact may say and how a rule is encoded, and a volume written under
-        // one policy and reheated under another still PARSES while meaning
-        // something else. That is the exact shape of the stale corpus this
-        // branch found today: an artefact that cannot go red on its own.
-        //
-        // A comment line, so the file stays ordinary ROFL and `load` will
-        // still take it. `reheat` is what checks — see the note there for the
-        // hole that leaves open, which is deliberate and named rather than
-        // pretended away.
-        let head = self.header(prefix);
-        self.cool_facts(head, &write, &drop, out, Vec::new())
-    }
-
-    /// The text of `write` under `head`, written to `out`; then `drop` leaves the store and the world is dirty.
-    fn cool_facts(&mut self, head: String, write: &[FactId], drop: &[FactId], out: &str, books: Vec<(String, usize)>) -> Result<Cooled, String> {
-        let mut text = head;
-        for &id in write {
-            self.push_fact(id, &mut text);
-        }
-        write_cool_file(out, &text)?;
-        self.drop_cooled(drop);
-        Ok(Cooled { facts: write.len(), bytes: text.len(), path: out.to_string(), books })
-    }
-
-    /// One base fact of a volume, as a line of its text.
-    fn push_fact(&self, id: FactId, text: &mut String) {
-        let r = self.eval.store.rec(id);
-        write_fact_key(&self.eval.h, r.rel, r.persp, self.eval.store.args(id), text);
-        text.push_str(".\n");
-    }
-
-    fn drop_cooled(&mut self, drop: &[FactId]) {
-        self.eval.store.remove_many(drop);
-        self.eval.store.dirty = true;
-    }
-
-    /// COOL A VOLUME BY BOOK (docs/surface-split.md, the driver): `cool`, of the facts of `books` only. The volume's
-    /// base facts of those books are written, every fact of those books naming the prefix is dropped, and so is the
-    /// kernel's account of each (the `$fact` a trail row reifies is of one of those books); the facts of the other
-    /// books stay, a `[surface]` the volume published or read among them. Like `cool`, the store is left dirty: a
-    /// kept fact concluded from what left is a conclusion without its support until `reheat` brings the volume back
-    /// and the next evaluation answers, so a caller that keeps a book makes its facts base where they must outlive it.
-    ///
-    /// A base fact of the volume in a book neither cooled nor in `keep` (`surface` is always kept) would be lost by a
-    /// volume that is closed after, or left behind by one that is not: the cool is REFUSED, before anything moves.
-    pub fn cool_books(&mut self, prefix: &str, books: &[String], keep: &[String], out: &str) -> Result<Cooled, String> {
-        if books.is_empty() {
-            return Err("cool by book needs at least one book".into());
-        }
-        let want: std::collections::HashSet<Sym> = books.iter().map(|b| self.eval.h.intern(b)).collect();
-        let mut kept: std::collections::HashSet<Sym> = keep.iter().map(|b| self.eval.h.intern(b)).collect();
-        kept.insert(self.eval.h.intern("surface"));
-        self.eval.settle_provenance();
-        let head = self.header(prefix);
-        let (mut write, mut drop, mut by_book) = (Vec::new(), Vec::new(), std::collections::BTreeMap::<String, usize>::new());
-        for id in self.eval.store.all_facts() {
-            let args = self.eval.store.args(id).to_vec();
-            if !args.iter().any(|a| self.mentions(*a, prefix)) {
-                continue;
-            }
-            let r = self.eval.store.rec(id);
-            let kernel = is_kernel_ledger(&self.eval.h, r.persp);
-            let book = if kernel { args.iter().find_map(|a| self.reified_book(*a)) } else { Some(r.persp) };
-            if r.base() && !kernel && !want.contains(&r.persp) && !kept.contains(&r.persp) {
-                return Err(format!("cool by book: the volume holds a base fact in [{}], a book neither cooled nor kept: {}",
-                    self.eval.h.name(r.persp), self.eval.store.key(&self.eval.h, id)));
-            }
-            if !book.is_some_and(|b| want.contains(&b)) {
-                continue;
-            }
-            if r.base() && !kernel {
-                write.push(id);
-                *by_book.entry(self.eval.h.name(r.persp).to_string()).or_default() += 1;
-            }
-            drop.push(id);
-        }
-        self.cool_facts(head, &write, &drop, out, by_book.into_iter().collect())
-    }
-
-    /// The book of the fact a kernel row reifies, `$fact(Rel, Book, Args)`.
-    fn reified_book(&self, t: Term) -> Option<Sym> {
-        let TermK::Func(i) = t.kind() else { return None };
-        if self.eval.h.fname(i) != self.eval.v.s_fact {
-            return None;
-        }
-        match self.eval.h.fargs(i).get(1)?.kind() {
-            TermK::Atom(b) => Some(b),
-            _ => None,
-        }
-    }
-
-    /// WHAT A VOLUME'S WORLD HOLDS OF ITS OWN, for a driver (docs/surface-split.md): over the facts this world wrote
-    /// above the base it was forked from, the keys of those in `books` or of a relation in `rels`, sorted, and every
-    /// atom and string their arguments name (nested too), outside the kernel's ledgers and not beginning with
-    /// `prefix`: the names a volume can subscribe by.
-    pub fn layer_view(&mut self, prefix: &str, books: &[String], rels: &[String]) -> Result<(Vec<String>, Vec<String>), String> {
-        // a world not evaluated, or cut by a wall, holds less than its program concludes: a view of it would be taken
-        // for the volume's
-        if prefix.is_empty() {
-            return Err("view needs a prefix: with none every name is excluded".into());
-        }
-        if self.eval.store.dirty {
-            return Err("view: the world is not evaluated".into());
-        }
-        if self.eval.store.partial_eval {
-            return Err("view: the world is partial, a wall cut its evaluation".into());
-        }
-        let bs: std::collections::HashSet<Sym> = books.iter().map(|b| self.eval.h.intern(b)).collect();
-        let rs: std::collections::HashSet<Sym> = rels.iter().map(|r| self.eval.h.intern(r)).collect();
-        let mut facts = Vec::new();
-        let mut seen: std::collections::HashSet<Term> = std::collections::HashSet::new();
-        let mut names = Vec::new();
-        for id in self.eval.store.layer_mark()..self.eval.store.len_ids() {
-            if !self.eval.store.alive(id) {
-                continue;
-            }
-            let r = self.eval.store.rec(id);
-            if is_kernel_ledger(&self.eval.h, r.persp) {
-                continue;
-            }
-            let args = self.eval.store.args(id).to_vec();
-            if bs.contains(&r.persp) || rs.contains(&r.rel) {
-                facts.push(self.eval.store.key(&self.eval.h, id));
-            }
-            let mut stack = args;
-            while let Some(t) = stack.pop() {
-                match t.kind() {
-                    TermK::Atom(a) | TermK::Str(a)
-                        if (matches!(t.kind(), TermK::Str(_)) || !self.eval.h.name(a).starts_with(prefix)) && seen.insert(t) => {
-                            names.push(self.eval.h.canon(t));
-                        }
-                    TermK::Func(i) => stack.extend(self.eval.h.fargs(i).iter().copied()),
-                    _ => {}
-                }
-            }
-        }
-        facts.sort_by(|a, b| crate::term::cmp_js(a, b));
-        names.sort();
-        Ok((facts, names))
-    }
-
-    /// COOL THE ASSERTION TRAIL: the `why was this here` layer, parked.
-    ///
-    /// `asserted_by` is two-thirds of what a load writes and half of what a
-    /// world then holds — measured on 16 eslint files, 41 722 rows against
-    /// 43 078 base facts, and dropping it takes a load from 331 ms to 94. It is
-    /// also the layer nobody asks about until something is wrong.
-    ///
-    /// SEALING IT WOULD BE CHEAPER AND WORSE. `sealed(assertions)` already
-    /// exists and gets the same numbers, but the information is then never
-    /// written and `why` can never be answered, at any price. Cooling parks it:
-    /// the rows go to disk and come back when a question needs them.
-    ///
-    /// THE HOLE IS WHAT MAKES IT HONEST. A world whose trail is cold must
-    /// REFUSE a question about authorship rather than answer it empty, because
-    /// an empty audit and a clean one are the same two characters — so the
-    /// caller writes `hole($cold(assertions), cooled_to_disk)` as it cools,
-    /// exactly as it does for a volume.
-    pub fn cool_trail(&mut self, out: &str) -> Result<Cooled, String> {
-        self.eval.settle_assertions();
-        let ab = self.eval.v.asserted_by;
-        let mut ids = Vec::new();
-        for id in self.eval.store.all_facts() {
-            if self.eval.store.alive(id) && self.eval.store.rec(id).rel == ab {
-                ids.push(id);
-            }
-        }
-        let head = self.header("$trail");
-        self.cool_facts(head, &ids, &ids, out, Vec::new())
-    }
-
-    /// REHEAT THE TRAIL, PAST THE DOOR, and the signature is what earns that.
-    ///
-    /// `asserted_by` lives in `[$kernel]`, and a program may not write a kernel
-    /// ledger — rightly, since that is the whole `$` ring. So a cooled trail
-    /// cannot come back through `load`, and this adds to the store directly.
-    ///
-    /// THAT IS THE SAME CATEGORY AS `seed::restore`, NOT A NEW ONE: the door
-    /// exists to judge UNTRUSTED INPUT, and a file this engine wrote of its own
-    /// state is not input, it is the state. What makes the claim checkable is
-    /// the header — the volume names the kernel it was written under, and a
-    /// mismatch is refused rather than translated, because translating needs
-    /// the meaning that has been lost.
-    pub fn reheat_trail(&mut self, path: &str) -> Result<usize, String> {
-        let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
-        let head = text.lines().next().unwrap_or("");
-        let want = format!("-- {VOLUME_MAGIC} {VOLUME_FORMAT} kernel={}", crate::kernel::hash());
-        if !head.starts_with(&want) {
-            return Err(format!(
-                "{path}: not a trail this engine wrote, so what it means is unknown.\n  \
-                 header: {head}\n  wanted: {want}..."
-            ));
-        }
-        let cs = rofl_parse::parse(&mut self.eval.h, &text)?;
-        let ab = self.eval.v.asserted_by;
-        let kp = self.eval.v.kernel_persp;
-        let mut n = 0;
-        for c in &cs {
-            if !c.body.is_empty() || c.lattice.is_some() || c.head.rel != ab {
-                return Err(format!("{path}: a trail holds `asserted_by` facts and nothing else"));
-            }
-            let args = c.head.args.clone();
-            if self.eval.store.add(&self.eval.h, ab, kp, &args, F_BASE) {
-                n += 1;
-            }
-        }
-        self.eval.store.dirty = true;
-        Ok(n)
-    }
-
-    /// REHEAT A COOLED VOLUME, refusing one this engine did not write.
-    ///
-    /// The check is a REFUSAL and never a repair: told the kernel has moved, a
-    /// caller re-parses the source, which is cheap — 28 MB/s measured on real
-    /// eslint AST facts — and is the only thing that can be right. Rewriting an
-    /// old volume to the new meaning would require knowing what it meant, which
-    /// is precisely what has been lost.
-    ///
-    /// THE HOLE, NAMED: a cooled volume is ordinary ROFL, so `load` will take
-    /// it without looking at the header. That is deliberate — a volume must
-    /// stay readable by anything that reads ROFL, including a person — and it
-    /// means the check lives on the path a driver uses rather than on the
-    /// format. A driver that reaches for `load` instead of `reheat` gets no
-    /// protection, and the gate says so rather than the doc claiming otherwise.
-    pub fn reheat(&mut self, path: &str) -> Result<usize, Vec<String>> {
-        let text = std::fs::read_to_string(path).map_err(|e| vec![format!("{path}: {e}")])?;
-        let head = text.lines().next().unwrap_or("");
-        let want = format!("-- {VOLUME_MAGIC} {VOLUME_FORMAT} kernel={}", crate::kernel::hash());
-        if !head.starts_with(&want) {
-            return Err(vec![format!(
-                "{path}: not a volume this engine wrote, so what it means is unknown.\n                   header: {head}\n  wanted: {want}...\n                   Re-parse the source instead; a volume cannot be translated, because \
-                 translating it needs the meaning that has been lost."
-            )]);
-        }
-        self.load_delta(&text, None).map(|(n, _)| n)
-    }
-
-    /// Every live BASE fact IN A PROGRAM'S OWN BOOK carrying an atom whose name
-    /// begins with `prefix`, looked for inside functors too — an id can be
-    /// nested, and a volume that dropped only the top-level mentions would
-    /// leave half a file behind.
-    ///
-    /// WHAT IS WRITTEN AND WHAT IS REMOVED ARE NOT THE SAME SET, and conflating
-    /// them is the defect that made cooling useless.
-    ///
-    /// The kernel writes `in_perspective` and `asserted_by` into `[$kernel]`
-    /// about every fact a program asserts, and those rows MENTION the volume —
-    /// the fact is reified inside a `$fact(...)` functor, so a prefix search
-    /// finds them. The first version excluded them from BOTH halves, which was
-    /// half right and wholly wrong:
-    ///
-    ///   * excluding them from what is WRITTEN is correct. The trail is what
-    ///     the kernel says ABOUT an assertion; a reheat IS a fresh assertion
-    ///     and earns a fresh trail dated to when it actually happened. A volume
-    ///     carrying the old trail would claim a fact was asserted at a time it
-    ///     was not — and the door refuses it anyway, since `$` marks a kernel
-    ///     ledger a program may not write.
-    ///   * excluding them from what is REMOVED left the trail behind forever.
-    ///     Measured over 64 eslint files: every file cooled on every tick and
-    ///     the world still grew 18 360 -> 295 185 facts, because the trail is
-    ///     roughly two rows per fact and none of it ever left. Cooling freed
-    ///     the smaller half and kept the larger.
-    ///
-    /// So: `write` is the program's own facts, `drop` is everything about the
-    /// volume including the kernel's account of it.
-    pub fn volume(&mut self, prefix: &str) -> (Vec<FactId>, Vec<FactId>) {
-        self.eval.settle_provenance();
-        let mut write = Vec::new();
-        let mut drop = Vec::new();
-        for id in self.eval.store.all_facts() {
-            if !self.eval.store.alive(id) {
-                continue;
-            }
-            let args = self.eval.store.args(id).to_vec();
-            if !args.iter().any(|a| self.mentions(*a, prefix)) {
-                continue;
-            }
-            let r = self.eval.store.rec(id);
-            let kernel = is_kernel_ledger(&self.eval.h, r.persp);
-            if r.base() && !kernel {
-                write.push(id);
-            }
-            drop.push(id);
-        }
-        (write, drop)
-    }
-
-    /// COOL MANY VOLUMES IN ONE PASS.
-    ///
-    /// `cool` walks every fact in the world to find one volume's, so cooling N
-    /// volumes one at a time is N walks over a world that is still shrinking —
-    /// quadratic, and measured as such: 8 volumes a tick over 64 files took
-    /// cooling from 73 ms to 4 699 ms while the work per tick was constant.
-    /// One pass, N prefixes.
-    pub fn cool_many(&mut self, vols: &[(String, String)]) -> Result<Vec<Cooled>, String> {
-        // FOUR PHASES, TIMED SEPARATELY, because "cooling is 61 per cent of the
-        // run" is not a place you can optimise. Walking the world, matching a
-        // prefix, rendering a fact to text and writing bytes are four different
-        // costs and only one of them is the FORMAT.
-        // A FACT FINDS ITS VOLUME BY LOOKUP, NOT BY SEARCH.
-        //
-        // This asked, for every fact, whether any of the batch's prefixes
-        // matched any of its arguments — a product, and measured as one: over
-        // the whole of eslint, matching was 13 168 ms for 456 volumes and
-        // 28 852 ms for 658, against 150 ms of rendering and 78 ms of disk.
-        // NINETY-EIGHT PER CENT OF COOLING WAS THE SEARCH. `cool_many`'s own
-        // comment boasts of replacing one walk per volume with one walk for all
-        // of them, and the product had simply moved INSIDE the walk.
-        //
-        // Volume prefixes are fixed-length strings, so they group by length and
-        // each length costs one hash lookup: `name[..len]` against a map. Two
-        // volumes of different prefix lengths cost two lookups, not two scans.
-        let mut by_len: HashMap<usize, HashMap<&str, usize>> = HashMap::new();
-        for (i, (p, _)) in vols.iter().enumerate() {
-            by_len.entry(p.len()).or_default().insert(p.as_str(), i);
-        }
-        self.eval.settle_provenance();
-        let mut texts: Vec<String> = vols.iter().map(|(p, _)| self.header(p)).collect();
-        let mut counts = vec![0usize; vols.len()];
-        let mut drop: Vec<FactId> = Vec::new();
-        for id in self.eval.store.all_facts() {
-            if !self.eval.store.alive(id) {
-                continue;
-            }
-            let args = self.eval.store.args(id).to_vec();
-            let Some(k) = self.volume_of(&args, &by_len) else { continue };
-            let r = self.eval.store.rec(id);
-            if r.base() && !is_kernel_ledger(&self.eval.h, r.persp) {
-                self.push_fact(id, &mut texts[k]);
-                counts[k] += 1;
-            }
-            drop.push(id);
-        }
-        let mut out = Vec::with_capacity(vols.len());
-        for (i, (_, path)) in vols.iter().enumerate() {
-            write_cool_file(path, &texts[i])?;
-            out.push(Cooled { facts: counts[i], bytes: texts[i].len(), path: path.clone(), books: Vec::new() });
-        }
-        self.drop_cooled(&drop);
-        Ok(out)
-    }
-
-    /// Which of the batch's volumes this fact belongs to, by lookup.
-    ///
-    /// Walks the fact's terms once and, for each atom or functor name, tries
-    /// one map lookup per distinct prefix LENGTH in the batch — in practice
-    /// one, since a scanner mints ids of a single shape. The old form asked
-    /// every prefix about every argument, which is the product this replaces.
-    fn volume_of(
-        &self,
-        args: &[Term],
-        by_len: &HashMap<usize, HashMap<&str, usize>>,
-    ) -> Option<usize> {
-        for a in args {
-            if let Some(k) = self.volume_of_term(*a, by_len) {
-                return Some(k);
-            }
-        }
-        None
-    }
-
-    fn volume_of_term(
-        &self,
-        t: Term,
-        by_len: &HashMap<usize, HashMap<&str, usize>>,
-    ) -> Option<usize> {
-        match t.kind() {
-            TermK::Atom(a) => self.lookup_name(self.eval.h.name(a), by_len),
-            TermK::Func(i) => {
-                if let Some(k) = self.lookup_name(self.eval.h.name(self.eval.h.fname(i)), by_len) {
-                    return Some(k);
-                }
-                self.eval
-                    .h
-                    .fargs(i)
-                    .iter()
-                    .find_map(|x| self.volume_of_term(*x, by_len))
-            }
-            _ => None,
-        }
-    }
-
-    fn lookup_name(&self, n: &str, by_len: &HashMap<usize, HashMap<&str, usize>>) -> Option<usize> {
-        for (len, m) in by_len {
-            if n.len() >= *len {
-                if let Some(k) = m.get(&n[..*len]) {
-                    return Some(*k);
-                }
-            }
-        }
-        None
-    }
-
-    fn header(&self, prefix: &str) -> String {
-        format!("-- {VOLUME_MAGIC} {VOLUME_FORMAT} kernel={} prefix={prefix}\n",
-            crate::kernel::hash())
-    }
-
-    fn mentions(&self, t: Term, prefix: &str) -> bool {
-        match t.kind() {
-            TermK::Atom(a) => self.eval.h.name(a).starts_with(prefix),
-            TermK::Func(i) => {
-                self.eval.h.name(self.eval.h.fname(i)).starts_with(prefix)
-                    || self.eval.h.fargs(i).iter().any(|x| self.mentions(*x, prefix))
-            }
-            _ => false,
-        }
-    }
-
     /// The boundary. Staged `@next` facts are installed here, and here is the
     /// only place a volume may be lifted (measurement 3).
     pub fn tick(&mut self) -> Result<TickOutcome, Halt> {
-        let r = self.eval.tick_advance();
-        STEPS.fetch_add(self.eval.steps, std::sync::atomic::Ordering::Relaxed);
-        r
+        // (on mesh a tick is the world run for one tick more, as `rofl load --ticks` runs it; one that stages nothing
+        // does not advance)
+        if self.eval.store.dirty || self.eval.held.is_none() {
+            self.evaluate()?;
+        }
+        // (a tick goes on from the one reached, with what was told since: one tick more of mesh's)
+        let st = &self.eval.store;
+        let now: std::collections::BTreeSet<String> = st.all_facts().into_iter().filter(|&id| st.alive(id) && st.rec(id).base() && st.rec(id).tick_scope()).map(|id| st.key(&self.eval.h, id)).collect();
+        let (at, from) = (self.eval.mesh_tick_at, self.eval.mesh_from.clone());
+        self.eval.mesh_ticks = 1;
+        self.eval.store.dirty = true;
+        let e = self.evaluate();
+        self.eval.mesh_ticks = 0;
+        let e = e?;
+        let mut advanced = self.eval.mesh_tick_at > at;
+        // (a tick that stages nothing while it holds facts of its own goes on to an empty tick, as
+        // Eval::quiescent judged it: the empty tick is the one that stays)
+        if !advanced && !now.is_empty() && !e.partial {
+            self.eval.settle_assertions();
+            let st = &mut self.eval.store;
+            let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
+            st.remove_many(&ended);
+            (self.eval.mesh_tick_at, self.eval.mesh_from) = (at + 1, None);
+            self.eval.store.tick = at + 1;
+            self.eval.store.journal.tick(at + 1);
+            self.eval.store.dirty = true;
+            return Ok(TickOutcome { advanced: true, quiescent: false, partial: false });
+        }
+        if advanced {
+            // what the tick staged: the base facts of the one it reached
+            let text = self.eval.mesh_from.as_ref().map(|st| String::from_utf8_lossy(&st.staged).into_owned()).unwrap_or_default();
+            let mut staged = Vec::new();
+            for line in text.lines().filter(|l| !l.contains("__staged_count") && !l.contains("staged__firing(")) {
+                let lit = self.one_lit(line.trim_end_matches('.')).map_err(Halt::Bug)?;
+                let p = self.eval.why_ground(&lit).map_err(Halt::Bug)?;
+                staged.push((lit.rel, p, lit.args));
+            }
+            // (a tick that stages what it began with is quiescent: the world stays at it)
+            if staged.iter().map(|(r, p, a)| fact_key(&self.eval.h, *r, *p, a)).collect::<std::collections::BTreeSet<_>>() == now {
+                advanced = false;
+                (self.eval.mesh_tick_at, self.eval.mesh_from) = (at, from);
+                self.eval.store.dirty = true;
+            } else {
+                // (the facts told for the tick that ended end with it; who told them stays)
+                self.eval.settle_assertions();
+                let st = &mut self.eval.store;
+                let ended: Vec<FactId> = st.all_facts().into_iter().filter(|&id| st.rec(id).base() && st.rec(id).tick_scope()).collect();
+                st.remove_many(&ended);
+                for (r, p, a) in &staged {
+                    self.eval.store.put(&self.eval.h, *r, *p, a, F_BASE | F_TICK);
+                }
+                self.eval.store.tick = self.eval.mesh_tick_at;
+                self.eval.store.journal.tick(self.eval.mesh_tick_at);
+            }
+        }
+        self.eval.store.tick = self.eval.mesh_tick_at;
+        Ok(TickOutcome { advanced, quiescent: !advanced, partial: e.partial })
+    }
+
+    /// Where the world's plan places each node an answer names (`site[fixpointplan]`, `at[tree](N, File, Line)` in
+    /// the JS and Rust models): each value of the rows that some site names, once, with the site's other arguments.
+    pub fn places(&mut self, a: &Answer) -> Vec<(String, Vec<String>)> {
+        let mut seen = HashSet::new();
+        let names: Vec<String> = a.rows.iter().chain(a.shrugs.iter().map(|(r, _)| r)).flatten().filter(|v| seen.insert(v.as_str())).cloned().collect();
+        self.eval.sites_of(&names)
     }
 
     /// Ask one literal, written as ROFL: `edge(a, X)`, `kind[js](F, _)`.
@@ -1467,6 +1095,9 @@ impl Session {
         if let Some(m) = &self.eval.ds.promise_broken {
             return Err(m.clone());
         }
+        if joins(query) {
+            return Err(format!("ask takes one literal, and `{}` joins several: write the join as a rule in a file of the world, `q(X) :- a(X), b(X).` with the variables you want in the head, and ask `q(X)` with that file", query.trim()));
+        }
         let src = format!("{}.", query.trim().trim_end_matches('.'));
         let cs = rofl_parse::parse(&mut self.eval.h, &src)?;
         if cs.len() != 1 || !cs[0].body.is_empty() || cs[0].lattice.is_some() {
@@ -1475,13 +1106,12 @@ impl Session {
         let lit = &cs[0].head;
         let (rel, persp, args) = self.lit_terms(lit)?;
         // ASKING A SEALED BODY REFUSES, as src/api.ts `query` does: a hole named for the question, and a partial answer
-        if crate::program::sealed_rels(&mut self.eval).contains(&rel) && brk!("ask_sealed_answers" => false; true) {
+        if crate::program::sealed_rels(&mut self.eval).contains(&rel) {
             return Ok(self.sealed_answer(&args, t0));
         }
+        // an answer is of the settled world, as a `why` is: a tick entered or a fact asserted is evaluated first
+        self.settle()?;
         if let Some(m) = self.eval.outside_cone(rel) {
-            return Err(m);
-        }
-        if let Some(m) = self.eval.staged_away(rel, (!matches!(lit.book, Book::Bare)).then_some(persp)) {
             return Err(m);
         }
         if rel == self.eval.v.derived_by || rel == self.eval.v.asserted_by {
@@ -1496,17 +1126,36 @@ impl Session {
 
         let mut partial = self.eval.store.partial_eval;
         let found = if self.eval.is_view(rel) {
-            let sols = self.eval.view_answer(rel, persp_opt, &question.args).map_err(|h| describe(&h))?;
+            // solved over the rows mesh derived
+            let sols = self.view_by_rows(&question).ok_or_else(|| format!("{query}: a view mesh's rows cannot answer"))?;
             self.found_of(&question, &sols)
-        } else if self.eval.demand.answers_open(rel) && brk!("ask_store_only" => false; true) {
-            let (found, unnamed) = self.answer_demanded(&question)?;
-            partial |= unnamed;
-            found
+        } else if self.eval.demand.answers_open(rel) {
+            // answered over the rows mesh derived, the relation unfolded at the call
+            let el = self.one_lit(question.query)?;
+            let got = self.held().and_then(|h| h.answers(&mut self.eval, &el)).ok_or_else(|| format!("{query}: a call mesh's rows cannot answer"))?;
+            if let Some(wall) = got.wall {
+                self.wall_hole(wall);
+                partial = true;
+            }
+            partial |= self.eval.unknown_answers_named(&el, &got.unknown);
+            self.found_of(&question, &got.subs)
         } else {
             self.scan_stored(&question)
         };
         let shrugs = self.shrugs_for(&question)?;
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
+    }
+
+    /// The world mesh evaluated and holds; a world opened from an image or a volume, which holds none, is evaluated
+    /// again on mesh once, as it was kept.
+    fn held(&mut self) -> Option<std::sync::Arc<crate::mesh::held::Held>> {
+        if self.eval.held.is_none() && !self.eval.store.dirty {
+            let mut f = self.fork();
+            f.eval.mesh_kept = Err("evaluated again to answer on demand");
+            f.eval.run().ok()?;
+            self.eval.held = f.eval.held.clone();
+        }
+        self.eval.held.clone()
     }
 
     /// A question over a sealed body: a hole named for it, and a partial answer with no rows.
@@ -1518,24 +1167,22 @@ impl Session {
         Answer { vars: Bindings::of(&self.eval.h, args).vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: true }
     }
 
-    /// A relation unfolded at a call is answered as the reference's `query` answers it: its rules unfolded under the
-    /// question, which leaves the world as it was (`Eval::answer_on_demand`). The flag says whether a wall was met.
-    fn answer_demanded(&mut self, question: &Question) -> Result<(Found, bool), String> {
-        let el = self.one_lit(question.query)?;
-        // A WALL MET ANSWERING is a hole named for the question, and the answer is partial
-        let (sols, unnamed) = match self.eval.answer_on_demand(&el) {
-            Ok(got) => got,
-            Err(Halt::Budget(wall, _)) if brk!("ask_wall_errors" => false; true) => {
-                let q = self.eval.h.intern("$q");
-                let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
-                // the hole says which wall fell: steps or rows
-                let reason = Term::atom(brk!("ask_wall_unnamed" => self.eval.v.budget_reason; self.eval.h.intern(wall)));
-                self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], crate::store::F_BASE | crate::store::F_FROZEN);
-                (Vec::new(), true)
-            }
-            Err(h) => return Err(describe(&h)),
-        };
-        Ok((self.found_of(question, &sols), unnamed))
+    /// A WALL MET ANSWERING is a hole named for the question, which says which wall fell: steps or rows.
+    fn wall_hole(&mut self, wall: &str) {
+        let q = self.eval.h.intern("$q");
+        let id = self.eval.h.mkf(q, &[Term::int(self.asks)]);
+        let reason = Term::atom(self.eval.h.intern(wall));
+        self.eval.store.put(&self.eval.h, self.eval.v.hole, self.eval.v.kernel_persp, &[id, reason], crate::store::F_BASE | crate::store::F_FROZEN);
+    }
+
+    /// A question of a view answered over the rows mesh derived: each of its rules' bodies solved there.
+    fn view_by_rows(&mut self, question: &Question) -> Option<Vec<Subst>> {
+        let held = self.eval.held.clone()?;
+        let mut out = Vec::new();
+        for (c, s) in self.eval.view_bodies(question.rel, question.persp_opt, &question.args) {
+            out.extend(held.solutions(&mut self.eval, &c, s)?);
+        }
+        Some(out)
     }
 
     /// The rows of a question, one per distinct text of its solutions, in the reference's order.
@@ -1555,7 +1202,7 @@ impl Session {
                 })
                 .collect();
             let text = if vars.is_empty() { "true".to_string() } else { named.iter().map(|&i| format!("{} = {}", vars[i], row[i])).collect::<Vec<_>>().join(", ") };
-            let seen = brk!("ask_dedup_scan" => got.iter().any(|g| g.0 == text); !texts.insert(text.clone()));
+            let seen = !texts.insert(text.clone());
             if seen {
                 continue;
             }
@@ -1787,7 +1434,7 @@ impl Session {
 
     fn retract_unjournaled(&mut self, query: &str) -> Result<(), String> {
         let id = self.base_fact(query)?;
-        if let Some(why) = self.eval.refuses_retraction() {
+        if let Some(why) = self.eval.refuses_retracting(Some(&[id])) {
             return Err(why);
         }
         let doomed = self.doomed(id);
@@ -1795,7 +1442,7 @@ impl Session {
         let asks = rel == self.eval.v.asks || (rel == self.eval.v.explain_request && self.eval.cone.is_some());
         self.eval.store.remove_many(&doomed);
         self.eval.store.dirty = true;
-        if brk!("asks_retract_unread" => false; asks) {
+        if asks {
             self.eval.reprepare();
         }
         Ok(())
@@ -1816,7 +1463,7 @@ impl Session {
 
     fn retract_delta_unjournaled(&mut self, query: &str) -> Result<Retraction, String> {
         let id = self.base_fact(query)?;
-        if let Some(why) = self.eval.refuses_retraction() {
+        if let Some(why) = self.eval.refuses_retracting(Some(&[id])) {
             return Err(why);
         }
         let rel = self.eval.store.rec(id).rel;
@@ -1830,15 +1477,9 @@ impl Session {
         }
         self.settle()?;
         let doomed = self.doomed(id);
-        let read = brk!("retract_edb_unread" => false; true) && self.read_marks(&doomed);
-        match self.retract_doomed(id, &doomed, read) {
-            Ok(d) => {
-                if let Err(e) = self.eval.ds.check_promises(&self.eval.h, &self.eval.store) {
-                    brk!("function_retract_clean" => (); self.eval.store.dirty = true);
-                    return Err(crate::describe(&e));
-                }
-                Ok(Retraction::Delta(d))
-            }
+        // ONE PATH: a fact out is the set's pass over one fact, as `edit` takes it (`retract_one`)
+        match self.retract_one(id, &doomed)? {
+            Ok(d) => Ok(Retraction::Delta(d)),
             Err(why) => {
                 self.evaluated_again(&request, &why);
                 Ok(Retraction::Full(why))
@@ -1907,6 +1548,7 @@ impl Session {
                 Verb::RetractDelta => gone.iter().try_for_each(|k| s.retract_delta(k).map(drop)),
                 Verb::RetractSet => ids(&mut s).and_then(|ids| s.retract_set_delta(&ids)).map(drop),
                 Verb::OneByOne => ids(&mut s).and_then(|ids| s.retract_facts_one_by_one(&ids)).map(drop),
+                Verb::RetractRules => s.retract_rules_delta(&text).map(drop),
             };
             r.map_err(|d| format!("the rebuilt world refuses a call the world took ({verb:?}): {d}"))?;
         }
@@ -1946,6 +1588,19 @@ impl Session {
     /// and an instrument that answers it by damaging its subject has only one
     /// use.
     pub fn excise(&mut self, query: &str) -> Result<(Vec<String>, Vec<String>), String> {
+        self.excisable(query)?;
+        let before = self.visible();
+        let mut scratch = self.fork();
+        scratch.retract(query)?;
+        scratch.evaluate().map_err(|h| describe(&h))?;
+        let after = scratch.visible();
+        let removed: Vec<String> = before.iter().filter(|k| !after.contains(*k)).cloned().collect();
+        let added: Vec<String> = after.iter().filter(|k| !before.contains(*k)).cloned().collect();
+        Ok((removed, added))
+    }
+
+    /// Whether `query` names a base fact an excise may take out of this world.
+    pub fn excisable(&mut self, query: &str) -> Result<(), String> {
         self.eval.settle_assertions();
         self.eval.store.unordered = false;
         let (id, key) = self.ground_fact(query, "excise")?;
@@ -1957,14 +1612,13 @@ impl Session {
         if self.eval.cone.is_some() && !self.eval.pruned.is_empty() {
             return Err(EXCISE_UNDER_ASKS.to_string());
         }
-        let before = self.visible();
-        let mut scratch = self.fork();
-        scratch.retract(query)?;
-        scratch.evaluate().map_err(|h| describe(&h))?;
-        let after = scratch.visible();
-        let removed: Vec<String> = before.iter().filter(|k| !after.contains(*k)).cloned().collect();
-        let added: Vec<String> = after.iter().filter(|k| !before.contains(*k)).cloned().collect();
-        Ok((removed, added))
+        Ok(())
+    }
+
+    /// The relations an excise does not show: the kernel's own ledgers, as `visible` leaves them out.
+    pub fn ledgers(&self) -> std::collections::HashSet<String> {
+        let v = &self.eval.v;
+        v.reserved_set.iter().copied().chain([v.stratum, v.unstratified]).map(|r| self.eval.h.name(r).to_string()).collect()
     }
 
     /// The keys a caller can see: the kernel's own ledgers are the engine
@@ -1996,6 +1650,15 @@ impl Session {
         let Some(id) = id else { return Err(format!("no such fact: {key}")) };
         if !self.eval.store.rec(id).base() {
             return Err(format!("{key} is derived; retract its supports instead"));
+        }
+        let rec = self.eval.store.rec(id);
+        let (rule, kp) = (self.eval.v.rule, self.eval.v.kernel_persp);
+        if rec.persp == kp && self.eval.v.is_reserved(rec.rel) && brk!("rule_row_out_alone" => false; true) {
+            if let Some(r) = self.eval.store.args(id).first().copied().filter(|r| r.as_atom().is_some()) {
+                if self.eval.store.get(rule, kp, &[r]).is_some_and(|f| self.eval.store.alive(f)) {
+                    return Err(format!("{key} is a row of a rule; a rule is taken out whole, by its text as written in the program (`edit` with the rule in `out`)"));
+                }
+            }
         }
         Ok(id)
     }
@@ -2115,7 +1778,7 @@ impl Session {
     }
 
     /// The literal a `why` is asked of, once it may be explained.
-    fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
+    pub fn why_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {
         let lit = self.one_lit(query)?;
         self.ground_lit(&lit)?;
         self.explaining()?;
@@ -2128,51 +1791,71 @@ impl Session {
     /// language, as `ask` is: a caller who can write a rule can write a why.
     pub fn why(&mut self, query: &str) -> Result<String, String> {
         let lit = self.why_lit(query)?;
-        if self.eval.levels.is_some() {
-            self.eval.store.lemma_cut = self.eval.stage_here().map(|st| std::sync::Arc::new(st.rules.iter().copied().filter(|r| !st.free.contains(r)).collect()));
+        if let Some(t) = self.held_why(&lit, query, false) {
+            return t;
         }
-        self.eval.why_text(&lit, Some(query))
+        Err(format!("{query}: a why mesh's rows cannot tell"))
+    }
+
+    /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
+    /// A fact that does not hold is refused with what to ask instead; a shrug is the answer.
+    fn held_why(&mut self, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
+        let mut h = self.eval.held.clone()?;
+        if !h.witnessed() {
+            // a world that keeps no derivations is evaluated again keeping them, once, to say a why
+            let mut f = self.fork();
+            f.eval.mesh_kept = Err("evaluated again to keep its derivations");
+            crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
+            let r = f.eval.run();
+            crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
+            r.ok()?;
+            h = f.eval.held.clone().filter(|w| w.witnessed())?;
+            self.eval.held = Some(h.clone());
+        }
+        self.why_by(&h, lit, query, all)
+    }
+
+    /// The why `h`, a world mesh evaluated, tells of `lit` asked as `query`, the refusals in the session's words;
+    /// None where it does not tell it.
+    pub fn why_by(&mut self, h: &crate::mesh::held::Held, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
+        let asked = without_comment(query);
+        let (t, holds) = h.why(self, asked, all)?;
+        if holds {
+            return Some(Ok(t));
+        }
+        let called = self.eval.demand.answers_open(lit.rel);
+        if called {
+            // a relation answered on demand holds what its call unfolds to, which no row keeps
+            if let Some(t) = h.why_called(self, lit, all, 0) {
+                return Some(Ok(t));
+            }
+            // and a call that read what a hole left unknown is a shrug, each unknown it read with its path
+            let (_, w) = h.whynot(self, asked, &WhynotBounds::default())?;
+            let mut lines = w.lines();
+            if let Some(k) = lines.next().and_then(|l| l.strip_prefix("whynot ")).filter(|l| l.ends_with(": no answer, a shrug")) {
+                let read: Vec<&str> = lines.take_while(|l| !l.starts_with("  rule ")).collect();
+                return Some(Err(std::iter::once(k).chain(read).collect::<Vec<_>>().join("\n")));
+            }
+        }
+        if !t.contains(" does not hold; try: whynot ") {
+            return Some(Ok(t));
+        }
+        // the plain explainer's refusal names the question as it was asked
+        if self.eval.plain || called {
+            let k = t.split(" does not hold; try: whynot ").next().unwrap_or_default();
+            return Some(Err(format!("{k} does not hold; try: whynot {query}")));
+        }
+        Some(Err(t))
     }
 
     /// `why`, with every member of every aggregate cell it passes through,
     /// where `why` prints a digest of the first `WHY_MEMBERS`.
     pub fn why_all(&mut self, query: &str) -> Result<String, String> {
         let lit = self.why_lit(query)?;
-        self.eval.store.lemma_cut = None;
-        let text = self.eval.why_text_with(&lit, &WhyOpts { members: usize::MAX, query: String::new() }, Some(query))?;
-        self.unfold_lemmas(text)
-    }
-
-    /// Every `[lemma …]` of a `why` text set in its proof: its file's lower stage evaluated again in a fork of this
-    /// world, the lemma's `why` read there. A lemma whose file this world was not given the text of stays.
-    fn unfold_lemmas(&mut self, text: String) -> Result<String, String> {
-        let Some(texts) = self.eval.lower_texts.clone() else { return Ok(text) };
-        let Some(st) = self.eval.lemma_stage() else { return Ok(text) };
-        let mut lows: HashMap<String, Session> = HashMap::new();
-        let mut out = String::new();
-        for line in text.lines() {
-            let body = line.trim_start();
-            let key = body.find(" [lemma").filter(|_| body.ends_with(']')).map(|i| &body[..i]);
-            let file = key.and_then(crate::engine::volumes::file_of).filter(|f| texts.contains_key(*f));
-            let (Some(key), Some(file)) = (key, file) else {
-                out.push_str(line);
-                out.push('\n');
-                continue;
-            };
-            if !lows.contains_key(file) {
-                let mut eval = self.eval.thaw(&texts[file], &st).map_err(|e| crate::describe(&e))?;
-                eval.demand.asking = false;
-                lows.insert(file.to_string(), Session { eval, dangling: 0, asks: 0, profiled: true, kept: Default::default(), post: None, sent: Default::default() });
-            }
-            let low = lows.get_mut(file).expect("put above");
-            let pad = &line[..line.len() - body.len()];
-            for l in low.why_all(key)?.lines() {
-                out.push_str(pad);
-                out.push_str(l);
-                out.push('\n');
-            }
+        if let Some(t) = self.held_why(&lit, query, true) {
+            return t;
         }
-        Ok(out.trim_end_matches('\n').to_string())
+        Err(format!("{query}: a why mesh's rows cannot tell"))
     }
 
     /// THE EXPLAIN BRIDGE, and why it exists: `why` and `whynot` are host
@@ -2230,21 +1913,28 @@ impl Session {
                 }),
                 _ => Err("an explain request names an atom: rel(args...)".to_string()),
             };
-            let text = lit.and_then(|l| self.eval.outside_cone(l.rel).map_or(Ok(l), Err)).and_then(|l| match kind.as_atom() {
-                Some(k) if k == why => self.eval.why_text(&l, None),
-                Some(k) if k == why_all => brk!("why_all_digest" => self.eval.why_text(&l, None);
-                    self.eval.why_text_with(&l, &WhyOpts { members: usize::MAX, query: String::new() }, None)),
-                Some(k) if k == whynot => self.eval.whynot_text(&l, &EXPLAIN_WHYNOT_BOUNDS, None).map(|(_, t)| t).map_err(|h| describe(&h)),
-                _ => Err("the kinds of explanation are why, why_all and whynot".to_string()),
-            });
-            match text {
-                Ok(t) => {
+            let lit = lit.and_then(|l| self.eval.outside_cone(l.rel).map_or(Ok(l), Err));
+            // the world mesh evaluated and holds tells it, as `rofl load --explain` does
+            if let (Some(h), Ok(_)) = (self.eval.held.clone(), &lit) {
+                let q = self.eval.h.canon(*atom);
+                let told = match kind.as_atom() {
+                    Some(k) if k == why || k == why_all => h.why(self, &q, k == why_all).map(|(t, _)| t),
+                    Some(k) if k == whynot => h.whynot(self, &q, &EXPLAIN_WHYNOT_BOUNDS).map(|(_, t)| t),
+                    _ => None,
+                };
+                if let Some(t) = told {
                     for (i, line) in t.lines().enumerate() {
                         rows.push((*kind, *atom, i as i64 + 1, line.to_string()));
                     }
+                    continue;
                 }
-                Err(e) => rows.push((*kind, *atom, 0, e)),
             }
+            let e = match (lit, kind.as_atom()) {
+                (Err(e), _) => e,
+                (Ok(_), Some(k)) if k == why || k == why_all || k == whynot => "an explanation mesh's rows cannot tell".to_string(),
+                _ => "the kinds of explanation are why, why_all and whynot".to_string(),
+            };
+            rows.push((*kind, *atom, 0, e));
         }
         let (rel, book) = (self.eval.v.explained, self.eval.v.explain_persp);
         for (kind, atom, i, line) in rows {
@@ -2262,6 +1952,7 @@ impl Session {
         static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!("rofl-round-{}-{n}.vol", std::process::id())).to_string_lossy().to_string();
+        let watched = crate::watch::leave(self);
         self.keep_volume(&path).map_err(|e| format!("{path}: {e}"))?;
         let opened = Session::open_volume(&path, self.eval.budget);
         let _ = std::fs::remove_file(&path);
@@ -2269,8 +1960,9 @@ impl Session {
         let e = &self.eval;
         (s.eval.space, s.eval.mode, s.eval.retain_ticks, s.eval.cost.on_hot) = (e.space, e.mode, e.retain_ticks, e.cost.on_hot);
         s.eval.scans = std::mem::take(&mut self.eval.scans);
-        (s.dangling, s.asks) = (self.dangling, self.asks);
+        (s.dangling, s.asks, s.captured) = (self.dangling, self.asks, self.captured.take());
         *self = s;
+        crate::watch::arrive(self, watched);
         trim_heap();
         Ok(())
     }
@@ -2280,6 +1972,11 @@ impl Session {
     /// command with the path as its last argument, all of them at once; what each prints is loaded as ROFL by delta,
     /// with `scan_done(Kind, Path, Clauses)` or `scan_failed(Kind, Path, Message)` beside it. The number of requests run:
     /// none means the world asks for nothing more.
+    /// One round of what an evaluation asked of the outside: the scans it requests and the wants it sends, how many.
+    pub fn requests_round(&mut self) -> Result<usize, String> {
+        Ok(self.scan_requests()? + self.adapter_wants()?)
+    }
+
     pub fn scan_requests(&mut self) -> Result<usize, String> {
         let main = self.eval.v.main;
         // each argument as written back (`js`, `"a.js"`) and as its text (`js`, `a.js`)
@@ -2302,7 +1999,8 @@ impl Session {
         let runs: Vec<_> = todo.iter().map(|((kind, _), path)| {
             let cmd = scanners.get(kind).cloned();
             let path = path.clone();
-            std::thread::spawn(move || run_scan(cmd.as_deref(), &path, false))
+            let inherit = SCANS_INHERIT.load(std::sync::atomic::Ordering::Relaxed);
+            std::thread::spawn(move || run_scan(cmd.as_deref(), &path, inherit))
         }).collect();
         // while the scanners run, the world goes cold
         self.cool_round()?;
@@ -2367,12 +2065,7 @@ impl Session {
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
-        match self.eval.whynot_text(&lit, b, Some(query.trim())) {
-            Ok(r) => Ok(r),
-            Err(h @ Halt::Budget(..)) => Ok((false, describe(&h))),
-            Err(h) if !self.eval.plain => Ok((false, describe(&h))),
-            Err(h) => Err(describe(&h)),
-        }
+        self.held().and_then(|h| h.whynot(self, query, b)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 
     /// `whynot` by file (`Eval::whynot_files`): a row for each file of `vols`,
@@ -2381,11 +2074,7 @@ impl Session {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
-        match self.eval.whynot_files(&lit, b, vols) {
-            Ok(r) => Ok(r),
-            Err(Halt::Budget(..)) => Ok(Vec::new()),
-            Err(h) => Err(describe(&h)),
-        }
+        self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 
     /// `whynot` in one file of a corpus (`Eval::whynot_in`): the file by its node prefix.
@@ -2393,10 +2082,8 @@ impl Session {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
-        match self.eval.whynot_in(&lit, b, file) {
-            Ok(r) => Ok(r),
-            Err(h) => Err(describe(&h)),
-        }
+        let mut rows = self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, &[(file.to_string(), file.to_string())], Some(file))).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))?;
+        rows.pop().ok_or_else(|| format!("{query}: a wall met before the file"))
     }
 
     /// A `why` is of a ground literal, and is told so before the world is
@@ -2440,6 +2127,14 @@ impl Session {
         self.eval.parse_lit(query)
     }
 
+    /// A question's literal in its one spelling (a set's members in order, once each), as the world holds it.
+    pub fn spelled(&mut self, query: &str) -> Option<String> {
+        let lit = self.one_lit(query).ok()?;
+        let mut out = String::new();
+        reflect::canon_lit(&self.eval.h, &lit, &mut out);
+        Some(out.strip_suffix("@now").map(String::from).unwrap_or(out))
+    }
+
     fn lit_terms(&mut self, l: &rofl_parse::Lit) -> Result<(Sym, Sym, Vec<Term>), String> {
         let persp = match l.book {
             Book::Bare => self.eval.v.main,
@@ -2467,17 +2162,15 @@ impl Session {
 /// the engine and a scanner, and may keep what it can of it (scanners/js_ast.ts keeps the ids of the nodes it
 /// matches); what it prints then is kept marked `-- inherited` and answers only another `rescan`, so a world
 /// evaluated from its files is the same whatever ran before it.
-/// A cooled volume's text, written to `path`; the error names the path.
-fn write_cool_file(path: &str, text: &str) -> Result<(), String> {
-    std::fs::write(path, text).map_err(|e| format!("{path}: {e}"))
-}
-
 fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
     let home = std::env::var_os("XDG_CACHE_HOME").map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".cache")))?;
     let cwd = std::env::current_dir().ok()?;
     Some(home.join("rofl/scans").join(format!("{}.rofl", crate::store::fnv64(&format!("{}\0{cmd}\0{path}", cwd.display())))))
 }
+
+/// The world evaluated is a kept one taken on by delta: its scans run again are told their stale output, as `rescan`.
+pub static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// One scan run: the storeroom's answer while every stamp holds, else the command run with the path last.
 fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, String> {
@@ -2487,6 +2180,18 @@ fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, Stri
 /// ONE RUN OF A PROGRAM THE WORLD NAMES (docs/intents.md, phase 3): a scanner, the request its last argument, or an
 /// exec adapter (src/adapter.rs), its batch on its standard input. Either is answered from the storeroom while every
 /// stamp of what it said it read holds, and kept there when it said what it read.
+/// A scanner named by a bare name the PATH does not hold is taken from beside the engine, where a package lays every
+/// library's scanner (ts_tree, rs_tree); never the engine itself, which `rofl scan` names through the PATH.
+fn beside_engine(prog: &str) -> std::path::PathBuf {
+    let exe = format!("{prog}{}", std::env::consts::EXE_SUFFIX);
+    let on_path = || std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(&exe).is_file()));
+    if prog.contains(['/', '\\']) || on_path() { return prog.into(); }
+    let me = std::env::current_exe().ok().and_then(|m| m.canonicalize().ok());
+    me.as_ref().and_then(|m| m.parent()).map(|d| d.join(&exe))
+        .filter(|c| c.is_file() && c.canonicalize().ok() != me)
+        .unwrap_or_else(|| prog.into())
+}
+
 pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inherit: bool) -> Result<String, String> {
     use std::io::Write;
     use std::process::{Command, Stdio};
@@ -2497,7 +2202,7 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
     let previous = kept.as_deref().filter(|k| inherit && k.exists() && crate::brk!("scan_previous_ignored" => false; true));
     let mut argv = cmd.split_whitespace();
     let prog = argv.next().ok_or("an empty command")?;
-    let mut c = Command::new(prog);
+    let mut c = Command::new(beside_engine(prog));
     match previous {
         Some(p) => c.env("ROFL_SCAN_PREVIOUS", p),
         None => c.env_remove("ROFL_SCAN_PREVIOUS"),
@@ -2592,3 +2297,34 @@ fn trim_heap() {
 
 #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
 fn trim_heap() {}
+
+/// Whether a question is several literals: a comma outside every bracket and string (`a(X), b(X)`).
+fn joins(q: &str) -> bool {
+    let (mut depth, mut quoted, mut escaped) = (0i32, false, false);
+    for c in q.chars() {
+        match c {
+            _ if escaped => escaped = false,
+            '\\' if quoted => escaped = true,
+            '"' => quoted = !quoted,
+            '(' | '[' | '{' if !quoted => depth += 1,
+            ')' | ']' | '}' if !quoted => depth -= 1,
+            ',' if !quoted && depth == 0 => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// A question with the comment after it cut off, as the parser reads it.
+fn without_comment(q: &str) -> &str {
+    let mut quoted = false;
+    let b = q.as_bytes();
+    for i in 0..b.len() {
+        match b[i] {
+            b'"' => quoted = !quoted,
+            b'-' if !quoted && b.get(i + 1) == Some(&b'-') => return q[..i].trim_end(),
+            _ => {}
+        }
+    }
+    q
+}

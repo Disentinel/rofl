@@ -1,0 +1,272 @@
+//! A WORLD TAKEN BY DELTA: what a change of its base facts takes out, read off the witnesses mesh kept. Every fact a
+//! derivation of which reads what went is taken out, and given back where a derivation of it still stands on what is
+//! left (DRed, with the witnesses for the rederivation: each derivation was kept, so none is joined again). Where a
+//! negation, an aggregate, a lattice or a closure reads what went, the delta declines: what they give back needs a
+//! join.
+
+use super::eval::{fid, AXIOM, NONE, PAIR};
+use super::plan::{Program, B, T};
+use super::store::Set;
+
+/// The facts gone when `out` (relation, row) leave the base, as (relation, row); None where the delta declines.
+pub fn retract(prog: &Program, sets: &[Vec<Set>], out: &[(usize, Vec<u64>)]) -> Option<Vec<(usize, Vec<u64>)>> {
+    let barred = barred(prog, true, true);
+    // every fact by its id
+    let mut ix: crate::mesh::HashMap<u64, u32> = Default::default();
+    let mut facts: Vec<(usize, usize, usize)> = Vec::new();
+    for (k, sh) in sets.iter().enumerate() {
+        for (rel, set) in sh.iter().enumerate() {
+            for i in (0..set.n).filter(|&i| !set.superseded(i)) {
+                let row = if set.w == 0 { &[][..] } else { set.row(i) };
+                ix.insert(fid(rel, row), facts.len() as u32);
+                facts.push((k, rel, i));
+            }
+        }
+    }
+    let mut gone: Vec<u32> = Vec::new();
+    let mut retracted = crate::mesh::HashSet::default();
+    for (rel, row) in out {
+        let &f = ix.get(&fid(*rel, row))?;
+        retracted.insert(f);
+        gone.push(f);
+    }
+    // each fact's derivations, and which derivations read each fact
+    let mut wits: Vec<(u32, Vec<u32>)> = Vec::new();
+    let mut readers: crate::mesh::HashMap<u32, Vec<u32>> = Default::default();
+    let mut given = vec![false; facts.len()];
+    for (f, &(k, rel, i)) in facts.iter().enumerate() {
+        for w in sets[k][rel].witnesses(i) {
+            if (w[0] & 0xffff_ffff) == AXIOM || (w[0] & 0xffff_ffff) as usize >= prog.rules.len() {
+                given[f] = true;
+                continue;
+            }
+            let mut prems = Vec::new();
+            let mut j = 1;
+            while j < w.len() {
+                if w[j] != NONE && w[j] & PAIR != 0 {
+                    j += 3;
+                    continue;
+                }
+                if w[j] != NONE {
+                    // a premise read and since gone from the sets: the delta cannot say what rests on it
+                    prems.push(*ix.get(&w[j])?);
+                }
+                j += 1;
+            }
+            let wid = wits.len() as u32;
+            for &p in &prems {
+                readers.entry(p).or_default().push(wid);
+            }
+            wits.push((f as u32, prems));
+        }
+    }
+    // over-delete: whatever a derivation of which reads a fact taken out
+    let mut over = crate::mesh::HashSet::default();
+    let mut todo = gone.clone();
+    while let Some(f) = todo.pop() {
+        if !over.insert(f) {
+            continue;
+        }
+        if barred[facts[f as usize].1].is_some() {
+            return None;
+        }
+        for &w in readers.get(&f).into_iter().flatten() {
+            todo.push(wits[w as usize].0);
+        }
+    }
+    // given back: a fact given and not taken out, or with a derivation none of whose premises is still out
+    let mut blocked: Vec<u32> = wits.iter().map(|(_, ps)| ps.iter().filter(|p| over.contains(*p)).count() as u32).collect();
+    let mut back: Vec<u32> = over.iter().copied().filter(|&f| !retracted.contains(&f) && given[f as usize]).collect();
+    for (w, (f, _)) in wits.iter().enumerate() {
+        if blocked[w] == 0 && over.contains(f) {
+            back.push(*f);
+        }
+    }
+    let mut held = crate::mesh::HashSet::default();
+    while let Some(f) = back.pop() {
+        if !held.insert(f) {
+            continue;
+        }
+        for &w in readers.get(&f).into_iter().flatten() {
+            blocked[w as usize] -= 1;
+            let c = wits[w as usize].0;
+            if blocked[w as usize] == 0 && !held.contains(&c) {
+                back.push(c);
+            }
+        }
+    }
+    let mut out: Vec<(usize, Vec<u64>)> = over.into_iter().filter(|f| !held.contains(f)).map(|f| {
+        let (k, rel, i) = facts[f as usize];
+        let set = &sets[k][rel];
+        (rel, if set.w == 0 { Vec::new() } else { set.row(i).to_vec() })
+    }).collect();
+    out.sort();
+    Some(out)
+}
+
+/// The relations a change must not reach, each with what bars it: read by a negation, an aggregate, a threshold, a
+/// dominance or a tree, or one of those itself. `removes`: the change takes facts out, not only adds them.
+pub fn barred(prog: &Program, negs: bool, removes: bool) -> Vec<Option<&'static str>> {
+    let mut barred = vec![None; prog.rels.len()];
+    for r in prog.rules.iter().filter(|_| negs) {
+        for b in &r.body {
+            if let B::Neg(a) = b {
+                barred[a.rel] = Some("a negation");
+            }
+        }
+    }
+    // an aggregate a change folds again by group (not in an excise, which joins nothing): one of a group's members
+    // alone
+    for a in &prog.aggs {
+        let by_group = !negs && a.op != "dom";
+        if !by_group {
+            barred[a.of] = Some("an aggregate");
+        } else if a.share.is_some() {
+            barred[a.of] = Some("a shared aggregate");
+        }
+    }
+    // a threshold counted again, a lattice's cell derived again (not in an excise, which joins nothing)
+    for t in prog.thrs.iter().filter(|_| negs) {
+        barred[t.of] = Some("a threshold");
+        barred[t.cnt] = Some("a threshold");
+    }
+    // a closure a change walks again (not in an excise)
+    for t in prog.trees.iter().filter(|_| negs) {
+        barred[t.of] = Some("a closure");
+        barred[t.rel] = Some("a closure");
+    }
+    for &(_, r) in &prog.dom_reads {
+        barred[r] = Some("a dominance");
+    }
+    for (i, r) in prog.rels.iter().enumerate() {
+        // a cell a change empties is derived again from the rows of a premise that names its key
+        let again = |i: usize| prog.rules.iter().enumerate().all(|(ri, x)| x.head.rel != i || names_key(prog, ri).is_some());
+        let why = if r.lat.is_some() && (negs || removes && (r.lat.as_deref() == Some("dom") || !again(i))) { "a lattice" } else if r.open { "an unknown" } else if prog.doms.contains_key(&i) { "a dominance" } else { continue };
+        barred[i] = Some(why);
+    }
+    barred
+}
+
+/// What a change may reach and what bars it there, read once from the program.
+pub struct Gate {
+    bars: [Vec<Option<&'static str>>; 2],
+    /// Per relation, what reads it: (the relation concluded, whether what comes there goes as well).
+    next: Vec<Vec<(usize, bool)>>,
+}
+
+impl Gate {
+    /// A negation is no bar unless `negs`: a change goes through it both ways.
+    pub fn new(prog: &Program, negs: bool) -> Gate {
+        let mut next = vec![Vec::new(); prog.rels.len()];
+        // what an added fact reaches through a negation or a fold goes as well as comes
+        for rule in &prog.rules {
+            for b in &rule.body {
+                match b {
+                    B::Pos(a) => next[a.rel].push((rule.head.rel, false)),
+                    B::Neg(a) => next[a.rel].push((rule.head.rel, true)),
+                    B::Agg(i, _) => next[prog.aggs[*i].into].push((rule.head.rel, false)),
+                    B::Op(..) => {}
+                }
+            }
+        }
+        for a in &prog.aggs {
+            next[a.of].push((a.into, true));
+        }
+        for t in &prog.thrs {
+            next[t.of].push((t.cnt, false));
+        }
+        for t in &prog.trees {
+            next[t.of].push((t.rel, false));
+        }
+        Gate { bars: [barred(prog, negs, false), barred(prog, negs, true)], next }
+    }
+
+    /// What bars facts of `adds` given and of `outs` taken out after the fixpoint from being evaluated by delta: the
+    /// first barred relation they reach; `None` where nothing does.
+    pub fn blocked(&self, adds: &[usize], outs: &[usize]) -> Option<&'static str> {
+        let mut seen = vec![[false; 2]; self.next.len()];
+        let mut todo: Vec<(usize, usize)> = adds.iter().map(|&r| (r, 0)).chain(outs.iter().map(|&r| (r, 1))).collect();
+        while let Some((r, m)) = todo.pop() {
+            if std::mem::replace(&mut seen[r][m], true) {
+                continue;
+            }
+            if let Some(why) = self.bars[m][r] {
+                return Some(why);
+            }
+            todo.extend(self.next[r].iter().map(|&(h, goes)| (h, if goes { 1 } else { m })));
+        }
+        None
+    }
+
+    /// The relations facts of `rels` reach, given or taken out.
+    pub fn reach(&self, rels: &[usize]) -> Vec<bool> {
+        let mut seen = vec![false; self.next.len()];
+        let mut todo = rels.to_vec();
+        while let Some(r) = todo.pop() {
+            if !std::mem::replace(&mut seen[r], true) {
+                todo.extend(self.next[r].iter().map(|&(h, _)| h));
+            }
+        }
+        seen
+    }
+
+    /// Whether facts of `adds` given and of `outs` taken out take anything out: a fact taken out, or one an added
+    /// fact moves through a negation or a fold.
+    pub fn takes_out(&self, adds: &[usize], outs: &[usize]) -> bool {
+        if !outs.is_empty() {
+            return true;
+        }
+        let mut seen = vec![false; self.next.len()];
+        let mut todo = adds.to_vec();
+        while let Some(r) = todo.pop() {
+            if std::mem::replace(&mut seen[r], true) {
+                continue;
+            }
+            for &(h, goes) in &self.next[r] {
+                if goes {
+                    return true;
+                }
+                todo.push(h);
+            }
+        }
+        false
+    }
+}
+
+/// As `Gate::blocked`, for one change.
+pub fn blocked(prog: &Program, adds: &[usize], outs: &[usize], negs: bool) -> Option<&'static str> {
+    Gate::new(prog, negs).blocked(adds, outs)
+}
+
+pub fn can_add(prog: &Program, adds: &[usize], outs: &[usize], negs: bool) -> bool {
+    blocked(prog, adds, outs, negs).is_none()
+}
+
+/// Of rule `ri`, concluding a lattice, the premise that names the most columns of the cell's key, and where it names
+/// each (key column, premise column): its rows with a cell's key derive the cell again, and others besides, which
+/// hold no better value; `None` where the rule has no premise to fire.
+pub fn names_key(prog: &Program, ri: usize) -> Option<(usize, Vec<(usize, usize)>)> {
+    let rule = &prog.rules[ri];
+    let own = prog.rels[rule.head.rel].own?;
+    let fixed: Vec<(usize, u16)> = rule.head.args[..own].iter().enumerate().filter_map(|(c, t)| if let T::Var(v) = t { Some((c, *v)) } else { None }).collect();
+    rule.body
+        .iter()
+        .enumerate()
+        .filter_map(|(j, b)| {
+            let B::Pos(a) = b else { return None };
+            let at: Vec<(usize, usize)> = fixed.iter().filter_map(|(c, v)| a.args.iter().position(|x| matches!(x, T::Var(u) if u == v)).map(|p| (*c, p))).collect();
+            Some((at.len(), a.rel != rule.head.rel, std::cmp::Reverse(j), at))
+        })
+        .max()
+        .map(|(_, _, std::cmp::Reverse(j), at)| (j, at))
+}
+
+/// Whether a change of `rels` reaches an order lattice a rule of its own recursion reads, in a world that keeps its
+/// derivations: what reads such a cell reads the values it held on the way to its value now, and a cell's height is
+/// told by them; a world evaluated afresh makes that history in its own order and a delta in the order of its
+/// changes, so what is explained through it would differ. (Its `$lat` rows, read after it, hold the values now.)
+pub fn history_read(prog: &Program, gate: &Gate, rels: &[usize]) -> bool {
+    let reached = gate.reach(rels);
+    let read = |r: usize| gate.next[r].iter().any(|&(h, _)| !prog.rels[h].name.starts_with("$lat"));
+    prog.wit && (0..prog.rels.len()).any(|r| reached[r] && read(r) && matches!(prog.rels[r].lat.as_deref(), Some(op) if op != "dom" && crate::mesh::join::Join::of(op).is_none()))
+}

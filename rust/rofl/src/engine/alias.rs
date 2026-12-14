@@ -70,6 +70,7 @@ impl Eval {
         self.store.aliases = views.into_iter().map(|(v, _)| v).collect();
         let mut out = Vec::with_capacity(rules.len());
         for mut r in rules {
+            self.rule_fresh = Some(0);
             if lowered.contains(&r.id) {
                 self.alias_drules.push(r);
                 continue;
@@ -80,6 +81,7 @@ impl Eval {
             }
             out.push(r);
         }
+        self.rule_fresh = None;
         out
     }
 
@@ -139,7 +141,7 @@ impl Eval {
     }
 
     /// A literal of an alias read from its source, each dropped column a variable of its own.
-    pub(super) fn alias_lit(&mut self, l: &Lit) -> Option<Lit> {
+    pub(crate) fn alias_lit(&mut self, l: &Lit) -> Option<Lit> {
         let v = self.store.aliases.iter().find(|a| a.rel == l.rel)?.clone();
         if l.args.len() != v.arity {
             return None;
@@ -147,10 +149,7 @@ impl Eval {
         let args = v.pat.iter().map(|p| match p {
             SrcArg::Head(i) => l.args[*i],
             SrcArg::Const(c) => *c,
-            SrcArg::Anon => {
-                self.alias_fresh += 1;
-                Term::var(self.h.intern(&format!("_$a{}", self.alias_fresh)))
-            }
+            SrcArg::Anon => self.fresh_var("a"),
         }).collect();
         Some(Lit { rel: v.src, persp: l.persp, persp_explicit: l.persp_explicit, args, temporal: l.temporal })
     }
@@ -194,37 +193,9 @@ impl Eval {
         Some(out)
     }
 
-    /// A fact of the source that makes a row of an alias read from it, the one a reader of the alias cites.
-    pub(super) fn alias_fact(&mut self, rel: Sym, book: Sym, args: &[Term]) -> Option<FactId> {
-        let v = self.store.alias_view(rel)?.clone();
-        let (mut pos, mut vals) = (Vec::new(), Vec::new());
-        for (j, p) in v.pat.iter().enumerate() {
-            match p {
-                SrcArg::Head(i) => {
-                    pos.push(j);
-                    vals.push(*args.get(*i)?);
-                }
-                SrcArg::Const(c) => {
-                    pos.push(j);
-                    vals.push(*c);
-                }
-                SrcArg::Anon => {}
-            }
-        }
-        let ids = self.store.question_matches(&self.h, v.src, Some(book), v.pat.len(), &pos, &vals);
-        ids.into_iter().filter(|&id| self.store.alive(id) && self.store.rec(id).persp == book).find(|&id| v.project(self.store.args(id)).as_deref() == Some(args))
-    }
-
     /// The rules the aliases read from their sources lower to, planned as any rule is, for `whynot`.
     pub(super) fn alias_plan_rules(&mut self) {
         let drs = std::mem::take(&mut self.alias_drules);
         self.alias_rules = drs.into_iter().map(|r| Rc::new(self.classify(r))).collect();
-    }
-
-    /// The declared aliases and whether each is read from its source.
-    pub fn alias_info(&self) -> Vec<(String, bool)> {
-        let mut out: Vec<(String, bool)> = self.store.aliases.iter().map(|a| (self.h.name(a.rel).to_string(), true)).collect();
-        out.extend(self.alias_reason.iter().map(|r| (r.split(':').next().unwrap_or("").to_string(), false)));
-        out
     }
 }

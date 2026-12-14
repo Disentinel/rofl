@@ -67,73 +67,6 @@ pub fn keep_over(path: &str, e: &mut Eval, note: &str, bound: Option<usize>, cha
     write_world(w, e)
 }
 
-/// The units of a world settled by levels (`engine/levels.rs`), beside the volume of the core they stand over.
-const UNITS: &[u8; 16] = b"ROFL-UNITS-1\n\0\0\0";
-
-/// THE UNITS AS A SCROLL at `k`: segments `<k>.u<n>`, each written once and whole, the newest naming every stretch
-/// it holds or an earlier one holds; `<k>.units` names the newest. An edit appends a segment of what it settled
-/// again, and a segment no longer named is let go. None: no units are kept at `k`.
-pub fn keep_units(k: &str, lv: Option<&crate::engine::levels::Levels>) -> Result<(), String> {
-    let was = newest_segment(k);
-    let n = was.map_or(0, |n| n + 1);
-    let named = match lv {
-        Some(lv) => {
-            let path = format!("{k}.u{n}");
-            let mut w = VolW::bounded(&path, None).map_err(|x| x.to_string())?;
-            w.bytes(UNITS);
-            w.text(&build_id());
-            let segs = lv.write(&mut w)?;
-            w.finish().map_err(|x| x.to_string())?;
-            let tmp = format!("{k}.units.{}.new", std::process::id());
-            std::fs::write(&tmp, format!("{n}\n")).and_then(|_| std::fs::rename(&tmp, format!("{k}.units"))).map_err(|x| x.to_string())?;
-            segs
-        }
-        None => {
-            let _ = std::fs::remove_file(format!("{k}.units"));
-            Default::default()
-        }
-    };
-    for m in 0..n.max(was.map_or(0, |w| w + 1)) {
-        if !named.contains(&m) && (lv.is_none() || m != n) {
-            let _ = std::fs::remove_file(format!("{k}.u{m}"));
-        }
-    }
-    Ok(())
-}
-
-fn newest_segment(k: &str) -> Option<u32> {
-    std::fs::read_to_string(format!("{k}.units")).ok()?.trim().parse().ok()
-}
-
-/// Whether units are kept at `k`.
-pub fn has_units(k: &str) -> bool {
-    newest_segment(k).is_some()
-}
-
-/// The units kept at `k`, over `e`, their core opened.
-pub fn open_units(k: &str, e: &Eval) -> Result<crate::engine::levels::Levels, String> {
-    let n = newest_segment(k).ok_or_else(|| format!("{k}: no units are kept"))?;
-    let open = |m: u32| -> Result<(std::sync::Arc<crate::arena::Region>, VolR), String> {
-        let path = format!("{k}.u{m}");
-        let map = crate::arena::map_file(&path).map_err(|x| x.to_string())?;
-        let mut r = VolR::new(map.clone(), UNITS.len());
-        if !map.starts_with(UNITS) || r.text()? != build_id() || !r.sum_holds() {
-            return Err(format!("{path}: not the units of this build"));
-        }
-        Ok((map, r))
-    };
-    let (_, mut r) = open(n)?;
-    let seen = std::cell::RefCell::new(std::collections::HashMap::<u32, std::sync::Arc<crate::arena::Region>>::new());
-    crate::engine::levels::Levels::read(e, &mut r, n, &|m| {
-        if let Some(map) = seen.borrow().get(&m) {
-            return Ok(std::sync::Arc::clone(map));
-        }
-        let map = open(m)?.0;
-        seen.borrow_mut().insert(m, std::sync::Arc::clone(&map));
-        Ok(map)
-    })
-}
-
 fn write_world(mut w: VolW, e: &mut Eval) -> std::io::Result<usize> {
     let (staged, answer) = (e.staged_kept(), e.safety().clone());
     let (h, s) = (&mut e.h, &mut e.store);
@@ -179,6 +112,8 @@ fn write_world(mut w: VolW, e: &mut Eval) -> std::io::Result<usize> {
     e.write_cut(&mut w);
     e.add.write_stats(&mut w);
     e.vc.write_forests(&e.store, &mut w);
+    e.record_heights();
+    w.arena(e.heights_rec.raw());
     w.finish()
 }
 
@@ -313,17 +248,31 @@ pub fn check_seen(path: &str, seen: Option<&Path>) -> Result<Checked, String> {
 /// The header of the volume at `path`, once its sum holds or it is noted under `seen` as it is.
 fn check_one(path: &str, seen: Option<&Path>) -> Result<Header, String> {
     let h = header(path)?;
-    let line = seen.and_then(|d| seen_line(path, h.r.id(), d));
-    if !line.as_ref().is_some_and(|(m, l, _)| std::fs::read_to_string(m).is_ok_and(|x| x == *l)) {
-        if !crate::brk!("kept_unsummed" => true; h.r.sum_holds()) {
-            return Err(format!("{path}: the file is damaged: its bytes are not the ones written"));
-        }
-        if let Some((m, l, _)) = line.filter(|(_, _, at)| at.elapsed().is_ok_and(|e| e.as_secs() >= 1)) {
-            note_seen(&m, &l);
-        }
+    if !whole(path, &h.r, seen) {
+        return Err(format!("{path}: the file is damaged: its bytes are not the ones written"));
     }
     WHOLE.with(|w| w.borrow_mut().insert(path.to_string()));
     Ok(h)
+}
+
+/// Whether the file at `path`, read by `r`, holds its sum: noted under `seen` as it is, or summed whole now and
+/// noted so.
+fn whole(path: &str, r: &VolR, seen: Option<&Path>) -> bool {
+    holds_sum(path, r.id(), || r.sum_holds(), seen)
+}
+
+fn holds_sum(path: &str, id: u64, sum_holds: impl FnOnce() -> bool, seen: Option<&Path>) -> bool {
+    let line = seen.and_then(|d| seen_line(path, id, d));
+    if line.as_ref().is_some_and(|(m, l, _)| std::fs::read_to_string(m).is_ok_and(|x| x == *l)) {
+        return true;
+    }
+    if !sum_holds() {
+        return false;
+    }
+    if let Some((m, l, _)) = line.filter(|(_, _, at)| at.elapsed().is_ok_and(|e| e.as_secs() >= 1)) {
+        note_seen(&m, &l);
+    }
+    true
 }
 
 /// Where `seen` notes the volume at `path` whose sum is `id`, the line it notes (the sum, the length, the change
@@ -332,7 +281,11 @@ fn seen_line(path: &str, id: u64, seen: &Path) -> Option<(PathBuf, String, Syste
     let m = std::fs::metadata(path).ok()?;
     let at = m.modified().ok()?;
     let ns = at.duration_since(UNIX_EPOCH).ok()?.as_nanos();
-    Some((seen.join(crate::arena::Sum::of(path.as_bytes())), format!("{id:016x} {} {ns}", m.len()), at))
+    #[cfg(unix)]
+    let ino = std::os::unix::fs::MetadataExt::ino(&m);
+    #[cfg(not(unix))]
+    let ino = 0;
+    Some((seen.join(crate::arena::Sum::of(path.as_bytes())), format!("{id:016x} {} {ns} {ino}", m.len()), at))
 }
 
 fn note_seen(mark: &Path, line: &str) {
@@ -340,6 +293,23 @@ fn note_seen(mark: &Path, line: &str) {
     if mark.parent().is_some_and(|d| std::fs::create_dir_all(d).is_ok()) && std::fs::write(&tmp, line).is_ok() && std::fs::rename(&tmp, mark).is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
+}
+
+/// A file this process has just written whole and moved into place, noted under `seen` as it is: the bytes are the
+/// ones its sum was made of, so the first reader does not sum them again. Whoever changes it after changes its
+/// length or its time and it is summed again; what is not seen is a write in place within the clock's tick of this
+/// one, by another process, of the same length.
+pub fn note_written(path: &str, seen: Option<&Path>) {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut id = [0u8; 8];
+    let Ok(mut f) = std::fs::File::open(path) else { return };
+    if f.seek(SeekFrom::End(-8)).is_err() || f.read_exact(&mut id).is_err() {
+        return;
+    }
+    if let Some((m, l, _)) = seen.and_then(|d| seen_line(path, u64::from_le_bytes(id), d)) {
+        note_seen(&m, &l);
+    }
+    WHOLE.with(|w| w.borrow_mut().insert(path.to_string()));
 }
 
 /// The volume at `path` marked as used now (its change time orders its keeper's volumes by use); one this process
@@ -391,6 +361,9 @@ pub fn open(path: &str) -> Result<Opened, String> {
     let Header { mut r, over, build, .. } = header(path)?;
     if build != build_id() {
         return Err(format!("{path}: a volume of another build"));
+    }
+    if WHOLE.with(|w| w.borrow().contains(path)) {
+        r = r.summed();
     }
     let mut chain = Chain::default();
     if over {

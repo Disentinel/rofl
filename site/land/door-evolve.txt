@@ -1,0 +1,5 @@
+# CI, after every merge to main
+$ rofl ask 'oversteps(A, T)' model.rofl facts/
+the kept world took 1 file by delta: reports.rofl
+oversteps(nightly_fixup, payments).
+# yesterday there were two. reports is fixed.

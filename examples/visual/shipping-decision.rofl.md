@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/table.rofl.md
+  - "@table"
 ---
 
 # Shipping rules, drawn as a decision table

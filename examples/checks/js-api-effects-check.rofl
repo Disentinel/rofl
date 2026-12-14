@@ -1,0 +1,7 @@
+-- js-api-effects-check.rofl — the JS model's effects of the outside calls (world js_api_effects) over the same source
+-- as @graph's world graph_effects (examples/graph/effects/ts/src): each call by its line and the name called, and what
+-- each function does, so the two models are read side by side.
+jx_site(C, Name, Line) :- callee[value](C, E), ref[value](E, Name), at[tree](C, _, Line).
+jx_site(C, Name, Line) :- callee[value](C, E), member[value](E, _, Name), at[tree](C, _, Line).
+jx_effect(Line, Name, E) :- call_effect[effect](C, E), jx_site(C, Name, Line).
+jx_fn(Line, A) :- area_of[effect](F, A), fn_node[code](F), at[tree](F, _, Line).

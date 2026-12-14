@@ -129,7 +129,9 @@ function serve(sock: string) {
       const file = req.file;
       if (typeof file !== 'string' || !file.endsWith('.rofl.md')) return void c.end(JSON.stringify({ error: `${String(file)}: not a notebook: a notebook is a .rofl.md file` }));
       wall = wallOf(req.limits ?? {});
-      const key = keptFor(file), kernel = kept?.key === key ? kept.kernel : new Kernel({ wall: () => wall(), engine: engineOf() });
+      const key = keptFor(file);
+      if (kept && kept.key !== key) kept.kernel.close();
+      const kernel = kept?.key === key ? kept.kernel : new Kernel({ wall: () => wall(), engine: engineOf() });
       kept = undefined;
       let reply: Reply;
       try { reply = { result: runFile(file, kernel) }; kept = { key, kernel }; } catch (e) { reply = { error: (e as Error).message }; }

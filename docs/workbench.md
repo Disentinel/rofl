@@ -1,7 +1,7 @@
 # Opening a notebook from GitHub
 
 A `.rofl.md` in a repository opens in two places: the web workbench at
-https://disentinel.github.io/rofl/ and the VS Code extension. Both read private
+https://disentinel.github.io/rofl/workbench/ and the VS Code extension. Both read private
 repositories with the viewer's own GitHub account, and both say in a sentence
 why a link they cannot read failed: the repository is private or does not
 exist, this account has no access, the organization restricts the app, the
@@ -25,7 +25,9 @@ on every push to main), so the sign-in has three parts, all in place since
 | OAuth App **ROFL Workbench (full access)** | offered only by a click, when the GitHub App cannot read a repository. Scope `repo`, so the page keeps its token in the tab alone and revokes it on sign out or after two hours | github.com/settings/developers, OAuth Apps |
 | Cloudflare Worker `rofl-oauth` | `workbench/oauth-worker.js`: holds both apps' secrets, trades a sign-in code for a token and revokes tokens. A static page cannot hold a secret | https://rofl-oauth.vadimrimych.workers.dev/, the owner's Cloudflare account |
 
-Both apps have the callback https://disentinel.github.io/rofl/. The page
+Both apps have the callback https://disentinel.github.io/rofl/; the page signs in from
+/rofl/workbench/, a subdirectory of it, which GitHub takes as a redirect, and the site's main page
+(scripts/site.ts) sends any query on to the workbench, so a return to the old root still lands there. The page
 side is `workbench/github.ts`. Its constants `APP_CLIENT_ID`, `APP_SLUG`,
 `OAUTH_CLIENT_ID` and `EXCHANGE` name the two apps and the worker. Client ids
 are public; the secrets live only in the worker.

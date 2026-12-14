@@ -1,0 +1,295 @@
+-- typescript.rofl — TYPESCRIPT, TSX AND JAVASCRIPT, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter's three
+-- grammars of the family do what (they share their kinds, so each table is written for the three). A file is a module;
+-- `import { a as b } from "./m"` binds b to the member a of the module the spec names, `import * as m` binds m to the
+-- module. A spec is matched by its path without "./", "../" and the extension, as a suffix of a unit's path (graph.rofl).
+-- A file is the unit of its path without its last extension (`jsfile`, below); `import x from`, `require`, `export default` and
+-- `module.exports = x` carry a module's default; a bare one-segment spec is a package (`pkg:name`), never a path of the corpus.
+-- The family closes its names (the end of the file): a name no file binds is a global, the library's, so a call on it, or on a
+-- value a library's class made (`new FormData()`), is outside the corpus and not a rival of the corpus's methods of that name.
+-- @js (oxc) stays the JS model; this is the code graph of the family beside the other languages.
+edb(js_family).
+
+-- typescript
+js_family(typescript).
+ts_root(typescript, program).
+ts_ident(typescript, identifier). ts_ident(typescript, type_identifier). ts_ident(typescript, property_identifier).
+ts_ident(typescript, shorthand_property_identifier).
+ts_type_ident(typescript, type_identifier).
+ts_unit(typescript, jsfile).
+ts_def(typescript, class_declaration, class, name).  ts_def(typescript, abstract_class_declaration, class, name).  ts_def(typescript, class, class, name).
+ts_def(typescript, interface_declaration, interface, name).  ts_def(typescript, type_alias_declaration, type, name).
+ts_def(typescript, enum_declaration, enum, name).  ts_def(typescript, internal_module, module, name).
+ts_def(typescript, function_declaration, function, name).  ts_def(typescript, generator_function_declaration, function, name).
+ts_def(typescript, method_definition, function, name).  ts_def(typescript, method_signature, function, name).
+ts_def(typescript, abstract_method_signature, function, name).
+ts_def(typescript, public_field_definition, var, name).  ts_def(typescript, field_definition, var, property).
+ts_body(typescript, function_declaration, body).  ts_body(typescript, generator_function_declaration, body).  ts_body(typescript, method_definition, body).
+ts_lambda(typescript, arrow_function, body).  ts_lambda(typescript, function_expression, body).  ts_lambda(typescript, generator_function, body).
+ts_scope(typescript, statement_block).
+ts_call(typescript, call_expression, function).
+ts_new(typescript, new_expression, constructor).
+ts_member(typescript, member_expression, object, property).
+ts_self(typescript, this, "").
+ts_extends(typescript, class_declaration, c, extends).  ts_extends(typescript, abstract_class_declaration, c, extends).
+ts_extends(typescript, class, c, extends).  ts_extends(typescript, interface_declaration, c, extends).
+ts_list(typescript, class_heritage).  ts_list(typescript, extends_clause).  ts_list(typescript, implements_clause).  ts_list(typescript, extends_type_clause).
+ts_name_via(typescript, type_annotation, c).  ts_name_via(typescript, generic_type, name).  ts_name_via(typescript, nested_type_identifier, name).
+ts_binder(typescript, required_parameter, pattern).  ts_binder(typescript, optional_parameter, pattern).  ts_binder(typescript, formal_parameters, c).
+ts_binder(typescript, catch_clause, parameter).  ts_binder(typescript, for_in_statement, left).  ts_binder(typescript, arrow_function, parameter).
+ts_label(typescript, pair, key).
+ts_typed(typescript, required_parameter, pattern, type).  ts_typed(typescript, optional_parameter, pattern, type).
+ts_typed(typescript, public_field_definition, name, type).  ts_typed(typescript, variable_declarator, name, type).
+ts_assign(typescript, variable_declarator, name, value).  ts_assign(typescript, assignment_expression, left, right).
+ts_assign(typescript, public_field_definition, name, value).  ts_assign(typescript, field_definition, property, value).
+ts_return(typescript, return_statement).
+ts_wrapper(typescript, parenthesized_expression).  ts_wrapper(typescript, as_expression).  ts_wrapper(typescript, non_null_expression).
+ts_wrapper(typescript, await_expression).  ts_wrapper(typescript, satisfies_expression).
+ts_string(typescript, string).
+ts_args(typescript, call_expression, arguments).  ts_args(typescript, new_expression, arguments).  ts_index(typescript, subscript_expression, object, index).
+deleted[code](O) :- ts_k[ast_ts](D, typescript, unary_expression), attr[ast_ts](D, operator, "delete"), child[ast_ts](D, argument, 0, O).
+ts_import(typescript, import_statement).
+
+-- tsx
+js_family(tsx).
+ts_root(tsx, program).
+ts_ident(tsx, identifier). ts_ident(tsx, type_identifier). ts_ident(tsx, property_identifier).
+ts_ident(tsx, shorthand_property_identifier).
+ts_type_ident(tsx, type_identifier).
+ts_unit(tsx, jsfile).
+ts_def(tsx, class_declaration, class, name).  ts_def(tsx, abstract_class_declaration, class, name).  ts_def(tsx, class, class, name).
+ts_def(tsx, interface_declaration, interface, name).  ts_def(tsx, type_alias_declaration, type, name).
+ts_def(tsx, enum_declaration, enum, name).  ts_def(tsx, internal_module, module, name).
+ts_def(tsx, function_declaration, function, name).  ts_def(tsx, generator_function_declaration, function, name).
+ts_def(tsx, method_definition, function, name).  ts_def(tsx, method_signature, function, name).
+ts_def(tsx, abstract_method_signature, function, name).
+ts_def(tsx, public_field_definition, var, name).  ts_def(tsx, field_definition, var, property).
+ts_body(tsx, function_declaration, body).  ts_body(tsx, generator_function_declaration, body).  ts_body(tsx, method_definition, body).
+ts_lambda(tsx, arrow_function, body).  ts_lambda(tsx, function_expression, body).  ts_lambda(tsx, generator_function, body).
+ts_scope(tsx, statement_block).
+ts_call(tsx, call_expression, function).
+ts_new(tsx, new_expression, constructor).
+ts_member(tsx, member_expression, object, property).
+ts_self(tsx, this, "").
+ts_extends(tsx, class_declaration, c, extends).  ts_extends(tsx, abstract_class_declaration, c, extends).
+ts_extends(tsx, class, c, extends).  ts_extends(tsx, interface_declaration, c, extends).
+ts_list(tsx, class_heritage).  ts_list(tsx, extends_clause).  ts_list(tsx, implements_clause).  ts_list(tsx, extends_type_clause).
+ts_name_via(tsx, type_annotation, c).  ts_name_via(tsx, generic_type, name).  ts_name_via(tsx, nested_type_identifier, name).
+ts_binder(tsx, required_parameter, pattern).  ts_binder(tsx, optional_parameter, pattern).  ts_binder(tsx, formal_parameters, c).
+ts_binder(tsx, catch_clause, parameter).  ts_binder(tsx, for_in_statement, left).  ts_binder(tsx, arrow_function, parameter).
+ts_label(tsx, pair, key).
+ts_typed(tsx, required_parameter, pattern, type).  ts_typed(tsx, optional_parameter, pattern, type).
+ts_typed(tsx, public_field_definition, name, type).  ts_typed(tsx, variable_declarator, name, type).
+ts_assign(tsx, variable_declarator, name, value).  ts_assign(tsx, assignment_expression, left, right).
+ts_assign(tsx, public_field_definition, name, value).  ts_assign(tsx, field_definition, property, value).
+ts_return(tsx, return_statement).
+ts_wrapper(tsx, parenthesized_expression).  ts_wrapper(tsx, as_expression).  ts_wrapper(tsx, non_null_expression).
+ts_wrapper(tsx, await_expression).  ts_wrapper(tsx, satisfies_expression).
+ts_string(tsx, string).
+ts_args(tsx, call_expression, arguments).  ts_args(tsx, new_expression, arguments).  ts_index(tsx, subscript_expression, object, index).
+deleted[code](O) :- ts_k[ast_ts](D, tsx, unary_expression), attr[ast_ts](D, operator, "delete"), child[ast_ts](D, argument, 0, O).
+ts_import(tsx, import_statement).
+
+-- javascript
+js_family(javascript).
+ts_root(javascript, program).
+ts_ident(javascript, identifier). ts_ident(javascript, type_identifier). ts_ident(javascript, property_identifier).
+ts_ident(javascript, shorthand_property_identifier).
+ts_type_ident(javascript, type_identifier).
+ts_unit(javascript, jsfile).
+ts_def(javascript, class_declaration, class, name).  ts_def(javascript, abstract_class_declaration, class, name).  ts_def(javascript, class, class, name).
+ts_def(javascript, interface_declaration, interface, name).  ts_def(javascript, type_alias_declaration, type, name).
+ts_def(javascript, enum_declaration, enum, name).  ts_def(javascript, internal_module, module, name).
+ts_def(javascript, function_declaration, function, name).  ts_def(javascript, generator_function_declaration, function, name).
+ts_def(javascript, method_definition, function, name).  ts_def(javascript, method_signature, function, name).
+ts_def(javascript, abstract_method_signature, function, name).
+ts_def(javascript, public_field_definition, var, name).  ts_def(javascript, field_definition, var, property).
+ts_body(javascript, function_declaration, body).  ts_body(javascript, generator_function_declaration, body).  ts_body(javascript, method_definition, body).
+ts_lambda(javascript, arrow_function, body).  ts_lambda(javascript, function_expression, body).  ts_lambda(javascript, generator_function, body).
+ts_scope(javascript, statement_block).
+ts_call(javascript, call_expression, function).
+ts_new(javascript, new_expression, constructor).
+ts_member(javascript, member_expression, object, property).
+ts_self(javascript, this, "").
+ts_extends(javascript, class_declaration, c, extends).  ts_extends(javascript, abstract_class_declaration, c, extends).
+ts_extends(javascript, class, c, extends).  ts_extends(javascript, interface_declaration, c, extends).
+ts_list(javascript, class_heritage).  ts_list(javascript, extends_clause).  ts_list(javascript, implements_clause).  ts_list(javascript, extends_type_clause).
+ts_name_via(javascript, type_annotation, c).  ts_name_via(javascript, generic_type, name).  ts_name_via(javascript, nested_type_identifier, name).
+ts_binder(javascript, required_parameter, pattern).  ts_binder(javascript, optional_parameter, pattern).  ts_binder(javascript, formal_parameters, c).
+ts_binder(javascript, catch_clause, parameter).  ts_binder(javascript, for_in_statement, left).  ts_binder(javascript, arrow_function, parameter).
+ts_label(javascript, pair, key).
+ts_typed(javascript, required_parameter, pattern, type).  ts_typed(javascript, optional_parameter, pattern, type).
+ts_typed(javascript, public_field_definition, name, type).  ts_typed(javascript, variable_declarator, name, type).
+ts_assign(javascript, variable_declarator, name, value).  ts_assign(javascript, assignment_expression, left, right).
+ts_assign(javascript, public_field_definition, name, value).  ts_assign(javascript, field_definition, property, value).
+ts_return(javascript, return_statement).
+ts_wrapper(javascript, parenthesized_expression).  ts_wrapper(javascript, as_expression).  ts_wrapper(javascript, non_null_expression).
+ts_wrapper(javascript, await_expression).  ts_wrapper(javascript, satisfies_expression).
+ts_string(javascript, string).
+ts_args(javascript, call_expression, arguments).  ts_args(javascript, new_expression, arguments).  ts_index(javascript, subscript_expression, object, index).
+deleted[code](O) :- ts_k[ast_ts](D, javascript, unary_expression), attr[ast_ts](D, operator, "delete"), child[ast_ts](D, argument, 0, O).
+ts_import(javascript, import_statement).
+
+-- a file is the unit of its path without its last extension (`core/a.test.js` is `core/a.test`, not `core/a`)
+js_ulast[ast_ts](P, Last) :- file[ast_ts](P, F, L), js_family(L), N is str_segs(F, "/"), K is N - 1, Last is str_seg(F, "/", K).
+unit[code](P, F) :- file[ast_ts](P, F, L), js_family(L), js_ulast[ast_ts](P, Last), 1 is str_segs(Last, ".").
+unit[code](P, U) :- file[ast_ts](P, F, L), js_family(L), js_ulast[ast_ts](P, Last), M is str_segs(Last, "."), M > 1, K is M - 1,
+                    X is str_seg(Last, ".", K), LX is str_len(X), E is LX + 1, LF is str_len(F), B is LF - E, U is str_sub(F, 0, B).
+-- a file named index is its directory too
+unit[code](P, D) :- file[ast_ts](P, _, L), js_family(L), ts_dir[ast_ts](P, D, "index"), D != "".
+
+-- THE SPEC: the text of the source string, without its leading "./" and "../" and without its extension
+js_src[ast_ts](I, S, T) :- ts_k[ast_ts](I, L, import_statement), js_family(L), child[ast_ts](I, source, 0, S),
+                           child[ast_ts](S, c, 0, X), ts_text[ast_ts](X, T).
+-- a bare name of one segment (`axios`, `http`) is a package, no path of the corpus that ends so: it is read as `pkg:name`, unless it
+-- is the name of a directory of the corpus (a workspace package, graph.rofl pkg_hit) or of a file at its root (a baseUrl import).
+-- A corpus's own package imported by its name (its tests of the built package: `import axios from 'axios'`) is read as a library's
+js_rest[ast_ts](U) :- unit[code](_, U).
+js_rest[ast_ts](R) :- js_rest[ast_ts](T), N is str_segs(T, "/"), N > 1, H is str_seg(T, "/", 0), LH is str_len(H), A is LH + 1, LT is str_len(T),
+                      B is LT - A, R is str_sub(T, A, B).
+js_dseg[ast_ts](H) :- js_rest[ast_ts](T), N is str_segs(T, "/"), N > 1, H is str_seg(T, "/", 0).
+js_pkg1[ast_ts](S) :- js_src[ast_ts](_, S, T), 1 is str_segs(T, "/"), P is str_sub(T, 0, 1), P != ".", not js_dseg[ast_ts](T), not unit[code](_, T).
+js_bare[ast_ts](S, T)  :- js_src[ast_ts](_, S, T), not js_pkg1[ast_ts](S).
+module_ref[value](S, T2) :- js_pkg1[ast_ts](S), js_src[ast_ts](_, S, T), T2 is concat("pkg:", T).
+js_bare[ast_ts](S, T2) :- js_bare[ast_ts](S, T), H is str_pre(T, "/"), H = ".", LT is str_len(T), B is LT - 2, T2 is str_sub(T, 2, B).
+js_bare[ast_ts](S, T2) :- js_bare[ast_ts](S, T), H is str_pre(T, "/"), H = "..", LT is str_len(T), B is LT - 3, T2 is str_sub(T, 3, B).
+js_dotted[ast_ts](S, T) :- js_bare[ast_ts](S, T), H is str_pre(T, "/"), H != ".", H != "..", T != ".", T != "..".
+js_last[ast_ts](S, T, Last) :- js_dotted[ast_ts](S, T), N is str_segs(T, "/"), K is N - 1, Last is str_seg(T, "/", K).
+-- only a script extension is stripped: `./user.service` is user.service.ts, `./jq.min` is jq.min.js
+edb(js_script_ext).
+js_script_ext("js"). js_script_ext("mjs"). js_script_ext("cjs"). js_script_ext("jsx"). js_script_ext("ts"). js_script_ext("mts"). js_script_ext("cts").
+js_script_ext("tsx"). js_script_ext("json").
+js_ext[ast_ts](S, T, 0) :- js_last[ast_ts](S, T, Last), 1 is str_segs(Last, ".").
+js_ext[ast_ts](S, T, 0) :- js_last[ast_ts](S, T, Last), M is str_segs(Last, "."), M > 1, K is M - 1, X is str_seg(Last, ".", K), not js_script_ext(X).
+js_ext[ast_ts](S, T, E) :- js_last[ast_ts](S, T, Last), M is str_segs(Last, "."), M > 1, K is M - 1, X is str_seg(Last, ".", K),
+                           js_script_ext(X), LX is str_len(X), E is LX + 1.
+module_ref[value](S, T)  :- js_ext[ast_ts](S, T, 0).
+module_ref[value](S, T2) :- js_ext[ast_ts](S, T, E), E > 0, LT is str_len(T), B is LT - E, T2 is str_sub(T, 0, B).
+
+-- `import { a as b }`, `import { a }`: b (or a) is the member a of the module
+js_spec_of[ast_ts](I, X) :- js_src[ast_ts](I, _, _), child[ast_ts](I, c, _, C), ts_k[ast_ts](C, _, import_clause), child[ast_ts](C, c, _, NI),
+                            ts_k[ast_ts](NI, _, named_imports), child[ast_ts](NI, c, _, X), ts_k[ast_ts](X, _, import_specifier).
+js_takes[ast_ts](I, Key, B) :- js_spec_of[ast_ts](I, X), child[ast_ts](X, name, 0, N), ts_text[ast_ts](N, Key), child[ast_ts](X, alias, 0, B).
+js_takes[ast_ts](I, Key, N) :- js_spec_of[ast_ts](I, X), child[ast_ts](X, name, 0, N), ts_text[ast_ts](N, Key), not child[ast_ts](X, alias, _, _).
+assign[value](I, I, S)         :- js_src[ast_ts](I, S, _), js_takes[ast_ts](I, _, _).
+pattern_prop[value](I, Key, B) :- js_takes[ast_ts](I, Key, B).
+binds[value](B, Name)          :- js_takes[ast_ts](_, _, B), ts_text[ast_ts](B, Name).
+-- `import * as m`: m is the module
+js_whole[ast_ts](I, B) :- js_src[ast_ts](I, _, _), child[ast_ts](I, c, _, C), ts_k[ast_ts](C, _, import_clause), child[ast_ts](C, c, _, NS),
+                          ts_k[ast_ts](NS, _, namespace_import), child[ast_ts](NS, c, 0, B).
+assign[value](I, B, S) :- js_whole[ast_ts](I, B), js_src[ast_ts](I, S, _).
+binds[value](B, Name)  :- js_whole[ast_ts](_, B), ts_text[ast_ts](B, Name).
+
+ts_returns(typescript, function_declaration, return_type).  ts_returns(typescript, method_definition, return_type).
+ts_returns(typescript, method_signature, return_type).  ts_returns(typescript, abstract_method_signature, return_type).
+ts_returns(tsx, function_declaration, return_type).  ts_returns(tsx, method_definition, return_type).
+ts_returns(tsx, method_signature, return_type).  ts_returns(tsx, abstract_method_signature, return_type).
+ts_tparams(typescript, type_parameters).  ts_tparams(tsx, type_parameters).
+ts_path_type(typescript, nested_type_identifier).  ts_path_type(tsx, nested_type_identifier).
+
+-- THE BINDING FORMS THE TABLES DO NOT SAY: a pattern binds the names in it (`{ a, b: c }`, `[x, ...r]`, `(p = 1)`), a function
+-- expression its own name; `import x from`, `require` and `export default` carry a module's default value
+edb(js_pat_in).
+js_pat_in(object_pattern, c). js_pat_in(array_pattern, c). js_pat_in(rest_pattern, c). js_pat_in(pair_pattern, value).
+js_pat_in(assignment_pattern, left). js_pat_in(object_assignment_pattern, left).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, formal_parameters), js_family(L), child[ast_ts](P, c, _, X).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, variable_declarator), js_family(L), child[ast_ts](P, name, 0, X).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, catch_clause), js_family(L), child[ast_ts](P, parameter, 0, X).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, for_in_statement), js_family(L), child[ast_ts](P, left, 0, X).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, arrow_function), js_family(L), child[ast_ts](P, parameter, 0, X).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, required_parameter), js_family(L), child[ast_ts](P, pattern, 0, X).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, optional_parameter), js_family(L), child[ast_ts](P, pattern, 0, X).
+js_pat[ast_ts](X) :- ts_k[ast_ts](P, L, function_expression), js_family(L), child[ast_ts](P, name, 0, X).
+js_pat[ast_ts](Y) :- js_pat[ast_ts](X), ts_k[ast_ts](X, _, K), js_pat_in(K, F), child[ast_ts](X, F, _, Y).
+ts_bound[ast_ts](N) :- js_pat[ast_ts](N), ts_k[ast_ts](N, _, identifier).
+ts_bound[ast_ts](N) :- js_pat[ast_ts](N), ts_k[ast_ts](N, _, shorthand_property_identifier_pattern).
+
+-- `import x from 'm'`: x is the default of the module m, the name a module binds as "default": `export default f`,
+-- `export default function f`, `module.exports = f`
+js_default[ast_ts](I, B) :- js_src[ast_ts](I, _, _), child[ast_ts](I, c, _, C), ts_k[ast_ts](C, _, import_clause), child[ast_ts](C, c, _, B),
+                            ts_k[ast_ts](B, _, identifier).
+assign[value](I, I, S)         :- js_default[ast_ts](I, _), js_src[ast_ts](I, S, _).
+pattern_prop[value](I, "default", B) :- js_default[ast_ts](I, B).
+binds[value](B, Name)          :- js_default[ast_ts](_, B), ts_text[ast_ts](B, Name).
+js_exports[ast_ts](E, V) :- ts_k[ast_ts](E, L, export_statement), js_family(L), attr[ast_ts](E, token, "default"), child[ast_ts](E, value, 0, V).
+js_exports[ast_ts](E, N) :- ts_k[ast_ts](E, L, export_statement), js_family(L), attr[ast_ts](E, token, "default"), child[ast_ts](E, declaration, 0, D),
+                            child[ast_ts](D, name, 0, N).
+js_exports[ast_ts](A, V) :- ts_k[ast_ts](A, L, assignment_expression), js_family(L), child[ast_ts](A, left, 0, M), ts_k[ast_ts](M, _, member_expression),
+                            child[ast_ts](M, object, 0, O), ts_text[ast_ts](O, "module"), child[ast_ts](M, property, 0, P), ts_text[ast_ts](P, "exports"),
+                            child[ast_ts](A, right, 0, V).
+assign[value](E, E, V)   :- js_exports[ast_ts](E, V).
+binds[value](E, "default") :- js_exports[ast_ts](E, _).
+-- the name of `export default function f` reads f, which the file declares
+ref[value](N, Name) :- ts_k[ast_ts](E, L, export_statement), js_family(L), attr[ast_ts](E, token, "default"), child[ast_ts](E, declaration, 0, D),
+                       child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+
+-- TypeScript's `import m = require('m')`
+js_src[ast_ts](I, S, T) :- ts_k[ast_ts](I, L, import_statement), js_family(L), child[ast_ts](I, c, _, C), ts_k[ast_ts](C, _, import_require_clause),
+                           child[ast_ts](C, source, 0, S), child[ast_ts](S, c, 0, X), ts_text[ast_ts](X, T).
+js_reqclause[ast_ts](I, B) :- ts_k[ast_ts](I, L, import_statement), js_family(L), child[ast_ts](I, c, _, C), ts_k[ast_ts](C, _, import_require_clause),
+                              child[ast_ts](C, c, 0, B), ts_k[ast_ts](B, _, identifier).
+assign[value](I, B, S) :- js_reqclause[ast_ts](I, B), js_src[ast_ts](I, S, _).
+binds[value](B, Name)  :- js_reqclause[ast_ts](_, B), ts_text[ast_ts](B, Name).
+
+-- a variable is a symbol of its file, but a name that binds a module (`const m = require('m')`) is an import, no variable
+ts_named[ast_ts](D, var, N, Name) :- ts_k[ast_ts](D, L, variable_declarator), js_family(L), ts_c[ast_ts](D, name, 0, X), ts_leaf[ast_ts](X, N),
+                                     ts_text[ast_ts](N, Name), not js_req_decl[ast_ts](D, _, _).
+-- `require('m')` names a module as an import does; `const m = require('m')` binds m to it, `const { a, b: c } = require('m')` binds the members
+js_req[ast_ts](C, S) :- ts_k[ast_ts](C, L, call_expression), js_family(L), child[ast_ts](C, function, 0, F), ts_text[ast_ts](F, "require"),
+                        child[ast_ts](C, arguments, 0, A), child[ast_ts](A, c, 0, S), ts_k[ast_ts](S, _, string).
+js_src[ast_ts](C, S, T) :- js_req[ast_ts](C, S), child[ast_ts](S, c, 0, X), ts_text[ast_ts](X, T).
+js_req_decl[ast_ts](D, B, S) :- ts_k[ast_ts](D, L, variable_declarator), js_family(L), child[ast_ts](D, name, 0, B), ts_k[ast_ts](B, _, identifier),
+                                child[ast_ts](D, value, 0, C), js_req[ast_ts](C, S).
+assign[value](D, B, S) :- js_req_decl[ast_ts](D, B, S).
+assign[value](D, D, S) :- js_req_decl[ast_ts](D, _, S).
+pattern_prop[value](D, "default", B) :- js_req_decl[ast_ts](D, B, _).
+js_req_pat[ast_ts](D, X, S) :- ts_k[ast_ts](D, L, variable_declarator), js_family(L), child[ast_ts](D, name, 0, P), ts_k[ast_ts](P, _, object_pattern),
+                               child[ast_ts](D, value, 0, C), js_req[ast_ts](C, S), child[ast_ts](P, c, _, X).
+js_req_prop[ast_ts](D, Key, B, S) :- js_req_pat[ast_ts](D, B, S), ts_k[ast_ts](B, _, shorthand_property_identifier_pattern), ts_text[ast_ts](B, Key).
+js_req_prop[ast_ts](D, Key, B, S) :- js_req_pat[ast_ts](D, X, S), ts_k[ast_ts](X, _, object_assignment_pattern), child[ast_ts](X, left, 0, B), ts_text[ast_ts](B, Key).
+js_req_prop[ast_ts](D, Key, B, S) :- js_req_pat[ast_ts](D, X, S), ts_k[ast_ts](X, _, pair_pattern), child[ast_ts](X, key, 0, K), ts_text[ast_ts](K, Key),
+                                     child[ast_ts](X, value, 0, B), ts_k[ast_ts](B, _, identifier).
+assign[value](D, D, S)        :- js_req_prop[ast_ts](D, _, _, S).
+pattern_prop[value](D, Key, B) :- js_req_prop[ast_ts](D, Key, B, _).
+
+-- THE FAMILY CLOSES ITS NAMES (graph.rofl, free_name): a name a file reads is bound by it, by an import or by a global, and a
+-- global is the library's. The names the corpus writes anywhere are those it binds (a declaration, a parameter, a local, a
+-- pattern variable, an import), declares as a member or a signature, or creates by assigning to a name nothing binds
+closed_names[code](P) :- file[ast_ts](P, _, L), js_family(L).
+named_anywhere[code](Name) :- binds[value](N, Name), ts_k[ast_ts](N, L, _), js_family(L).
+named_anywhere[code](Name) :- ts_named[ast_ts](D, _, _, Name), ts_k[ast_ts](D, L, _), js_family(L).
+named_anywhere[code](Name) :- ts_k[ast_ts](D, L, function_signature), js_family(L), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+named_anywhere[code](Name) :- ts_k[ast_ts](A, L, assignment_expression), js_family(L), child[ast_ts](A, left, 0, N), ts_k[ast_ts](N, _, identifier), ts_text[ast_ts](N, Name).
+-- a name a parameter, a local or a pattern binds somewhere
+local_named[code](Name) :- ts_bound[ast_ts](N), ts_k[ast_ts](N, L, _), js_family(L), ts_text[ast_ts](N, Name).
+local_named[code](Name) :- ts_k[ast_ts](D, L, variable_declarator), js_family(L), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+-- a file that is no module (no import, no export, no require) shares its names with the files loaded beside it
+js_modular[ast_ts](P) :- ts_k[ast_ts](X, L, import_statement), js_family(L), node[ast_ts](X, _, _, F), file[ast_ts](P, F, _).
+js_modular[ast_ts](P) :- ts_k[ast_ts](X, L, export_statement), js_family(L), node[ast_ts](X, _, _, F), file[ast_ts](P, F, _).
+js_modular[ast_ts](P) :- js_req[ast_ts](X, _), node[ast_ts](X, _, _, F), file[ast_ts](P, F, _).
+scope_open[code](P) :- file[ast_ts](P, _, L), js_family(L), not js_modular[ast_ts](P).
+-- the rule that hides a function written inside another from the names outside it is off for JavaScript: it may be returned in an
+-- object or be a method of a class written there
+escapes[code](P) :- file[ast_ts](P, _, L), js_family(L).
+
+-- A TYPE THE CORPUS DOES NOT DECLARE (graph.rofl, typed_lib): a place `new`ed or typed by one calls its library's members.
+-- A name the corpus binds is no such type, whatever it holds (`function F` with a prototype, a parameter that is a class, an
+-- import of the corpus's own), but a name only a library's import binds is (graph.rofl, bound_type); `Promise<T>` and `any` say nothing of the value
+edb(js_top_type).
+js_top_type("Promise"). js_top_type("PromiseLike"). js_top_type("Awaited"). js_top_type("any"). js_top_type("unknown"). js_top_type("Object"). js_top_type("object").
+type_var[code](Name) :- js_top_type(Name), file[ast_ts](_, _, L), js_family(L).
+type_var[code](Name) :- ts_k[ast_ts](P, L, type_parameter), js_family(L), child[ast_ts](P, name, 0, N), ts_text[ast_ts](N, Name).
+-- `x instanceof T` and `x as T` take x for a T
+js_subject[ast_ts](N) :- ts_k[ast_ts](E, L, binary_expression), js_family(L), attr[ast_ts](E, operator, "instanceof"), child[ast_ts](E, left, 0, N).
+js_subject[ast_ts](N) :- ts_k[ast_ts](E, L, as_expression), js_family(L), child[ast_ts](E, c, 0, N).
+js_subject[ast_ts](N) :- ts_k[ast_ts](E, L, type_assertion), js_family(L), child[ast_ts](E, c, 1, N).
+narrowed[code](F, Name) :- js_subject[ast_ts](N), ts_k[ast_ts](N, _, identifier), ts_text[ast_ts](N, Name), fn_of[code](N, F).
+-- a class `new`ed that the file does not bind is the library's: `new FormData()`
+new_global[code](P) :- file[ast_ts](P, _, L), js_family(L).
+
+-- A DECLARATION FILE (`index.d.ts`) writes again what the source does: a symbol of it that the source declares too, under the same
+-- names, is that function written for its types and not a rival of it (graph.rofl, rival_actual)
+js_dts[ast_ts](P) :- file[ast_ts](P, F, L), js_family(L), N is str_segs(F, "."), N > 2, K is N - 2, "d" is str_seg(F, ".", K).
+actual[code](D) :- ts_named[ast_ts](D, _, _, _), node[ast_ts](D, _, _, F), file[ast_ts](P, F, L), js_family(L), js_dts[ast_ts](P).
+expect[code](D) :- ts_named[ast_ts](D, _, _, _), node[ast_ts](D, _, _, F), file[ast_ts](P, F, L), js_family(L), not js_dts[ast_ts](P).
+-- what a file imports from a package outside the corpus is that package's, whatever the corpus declares under the name it binds
+lexical_imports[code](P) :- file[ast_ts](P, _, L), js_family(L).

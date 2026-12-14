@@ -1,0 +1,6 @@
+-- THE WEB FRAMEWORKS OF JS: fetch and axios ask (rules/fetch.rofl), express serves (rules/express.rofl). What `@web_js` names.
+library(web_js, "1.0.0").
+needs_engine(web_js, "1.8.1").
+needs(web_js, js, "^1.0").
+needs(web_js, web, "^1.0").
+files(web_js, "web_js.files").

@@ -1,0 +1,2139 @@
+-- what scripts/mesh_hold.ts found 2026-12-08 (--hold 3, --hold 3 --drop, --hold 2 --churn; -w 2): models/engine/delta-declines.rofl
+declined_by(hold, "agg_cell_eval", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_cell_holes", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_cell_holes_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(hold, "agg_cell_reflect", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_cell_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_cell_shrug_given", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(hold, "agg_cell_shrug_given_agg", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_cell_shrug_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(hold, "agg_cell_shrug_wfs_history", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(hold, "agg_cell_strata", "the world holds unknowns").
+declined_by(hold, "agg_cell_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_count_holes", "the world holds unknowns").
+declined_by(hold, "agg_count_shrug", "the world holds unknowns").
+declined_by(hold, "agg_count_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_datastrat_below", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_below_sum", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_cycle", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_elems", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_elems_gated", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_eval", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_holes", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_keys", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_neg", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_tree", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_two", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_wide", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_datastrat_wide_int", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "agg_empty_holes", "the world holds unknowns").
+declined_by(hold, "agg_empty_shrug", "the world holds unknowns").
+declined_by(hold, "agg_empty_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_holistic_eval", "the world holds unknowns").
+declined_by(hold, "agg_holistic_holes", "the world holds unknowns").
+declined_by(hold, "agg_holistic_shrug", "the world holds unknowns").
+declined_by(hold, "agg_holistic_strata", "the world holds unknowns").
+declined_by(hold, "agg_holistic_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_join_delta_first_hole", "the change made unknowns").
+declined_by(hold, "agg_join_eval", "the world holds unknowns").
+declined_by(hold, "agg_join_holes", "the world holds unknowns").
+declined_by(hold, "agg_join_reflect", "the world holds unknowns").
+declined_by(hold, "agg_join_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_join_strata", "the world holds unknowns").
+declined_by(hold, "agg_join_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_label_cap", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_label_cap_oracle", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_label_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_label_oracle", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_label_sound", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_lattice_eval", "the world holds unknowns").
+declined_by(hold, "agg_lattice_holes", "the change made unknowns").
+declined_by(hold, "agg_lattice_reflect", "the world holds unknowns").
+declined_by(hold, "agg_lattice_shrug", "the world holds unknowns").
+declined_by(hold, "agg_lattice_strata", "the world holds unknowns").
+declined_by(hold, "agg_lattice_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_minmax_eval", "the change made unknowns").
+declined_by(hold, "agg_minmax_holes", "the world holds unknowns").
+declined_by(hold, "agg_minmax_shrug", "the world holds unknowns").
+declined_by(hold, "agg_minmax_strata", "the change made unknowns").
+declined_by(hold, "agg_minmax_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_narrow_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_precise_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_rank_tuple_eval", "the world holds unknowns").
+declined_by(hold, "agg_rank_tuple_holes", "the world holds unknowns").
+declined_by(hold, "agg_rank_tuple_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_rederived_provenance", "the world reads its derivations as facts").
+declined_by(hold, "agg_sub_demo", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sub_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sub_holes", "the world holds unknowns").
+declined_by(hold, "agg_sub_order_demo", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sub_order_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sub_order_safety", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sub_order_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_sub_strata", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sub_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_sugar_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sugar_holes", "the world holds unknowns").
+declined_by(hold, "agg_sugar_safety", "the world holds unknowns").
+declined_by(hold, "agg_sugar_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_sum_eval", "the change made unknowns").
+declined_by(hold, "agg_sum_holes", "the world holds unknowns").
+declined_by(hold, "agg_sum_shrug", "the world holds unknowns").
+declined_by(hold, "agg_sum_strata", "the change made unknowns").
+declined_by(hold, "agg_sum_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_tag_holes", "the world holds unknowns").
+declined_by(hold, "agg_tag_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_tagc_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_tagc_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_threshold_eval", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_threshold_holes", "the world holds unknowns").
+declined_by(hold, "agg_threshold_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_threshold_strata", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_threshold_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "agg_wfs_game", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(hold, "agg_widen_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_widen_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_widen_phrase", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_widen_reflect", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(hold, "agg_widen_safety", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_widen_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_widen_strata", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "agg_widen_syntax", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(hold, "agg_widen_wfs", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(hold, "asks_hole", "the change made unknowns").
+declined_by(hold, "asks_reads_cells", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(hold, "asks_reads_everything", "the world reads its derivations as facts").
+declined_by(hold, "cram", "the world reads its derivations as facts").
+declined_by(hold, "demand_done", "the world holds unknowns").
+declined_by(hold, "demand_neg_flush", "the world holds unknowns").
+declined_by(hold, "demand_neg_hole", "the world holds unknowns").
+declined_by(hold, "demand_pos_hole", "the world holds unknowns").
+declined_by(hold, "demand_scc", "the world holds unknowns").
+declined_by(hold, "demand_scc_unknown", "the world holds unknowns").
+declined_by(hold, "demand_shrug_read", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "destructor_hole", "the world holds unknowns").
+declined_by(hold, "ds_alias_sealed", "the world keeps no derivations").
+declined_by(hold, "ds_graph_sealed", "the world keeps no derivations").
+declined_by(hold, "ds_nearest_sealed", "the world keeps no derivations").
+declined_by(hold, "ds_tree_demand_book_sealed", "the world keeps no derivations").
+declined_by(hold, "ds_tree_demand_edge", "the world keeps no derivations").
+declined_by(hold, "ds_tree_prov_read", "the world reads its derivations as facts").
+declined_by(hold, "ds_tree_sealed", "the world keeps no derivations").
+declined_by(hold, "ds_tree_unknown_edge", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "ds_tree_unknown_edge_sealed", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(hold, "feature_behaviour", "the world holds unknowns").
+declined_by(hold, "graph_effects", "the world holds unknowns").
+declined_by(hold, "holes_negation", "the world holds unknowns").
+declined_by(hold, "holes_negation_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(hold, "intents_exec", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(hold, "intents_rofl", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(hold, "intents_sql", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(hold, "interval", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(hold, "join_through_constants", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(hold, "plan_dp", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(hold, "plan_given", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(hold, "profile", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(hold, "profile_model", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(hold, "provenance_relational", "the world reads its derivations as facts").
+declined_by(hold, "rip", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(hold, "rules_layering", "it is evaluated in rounds of processes of its own: demand plain").
+declined_by(hold, "rules_profile", "the world reads its own profile").
+declined_by(hold, "scan_requests", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(hold, "sealed_provenance", "the world keeps no derivations").
+declined_by(hold, "slop", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(hold, "wfs_unknown_negated", "it is evaluated in rounds of processes of its own: --wfs-round").
+left_by(hold, "agg_sub_phrase", "a dominance", 2).
+left_by(hold, "agg_sub_reflect", "a dominance", 15).
+left_by(hold, "agg_sub_safety", "a dominance", 3).
+left_by(hold, "agg_sub_syntax", "a dominance", 1).
+left_by(hold, "agg_sub_wfs", "a dominance", 1).
+left_by(hold, "asks_dominance", "a dominance", 2).
+left_by(hold, "demand_cycle_fixpoint", "an unknown", 8).
+left_by(hold, "demand_fixpoint_nonlinear", "an unknown", 2).
+left_by(hold, "unify_occurs", "an unknown", 5).
+swept(hold, "agg_breaks_census", same).
+swept(hold, "agg_cell_eval", declined).
+swept(hold, "agg_cell_holes", declined).
+swept(hold, "agg_cell_holes_wfs", declined).
+swept(hold, "agg_cell_reflect", declined).
+swept(hold, "agg_cell_safety", same).
+swept(hold, "agg_cell_shrug", declined).
+swept(hold, "agg_cell_shrug_given", declined).
+swept(hold, "agg_cell_shrug_given_agg", declined).
+swept(hold, "agg_cell_shrug_wfs", declined).
+swept(hold, "agg_cell_shrug_wfs_history", declined).
+swept(hold, "agg_cell_shrug_wfs_upper", same).
+swept(hold, "agg_cell_strata", declined).
+swept(hold, "agg_cell_wfs", same).
+swept(hold, "agg_cell_witness", declined).
+swept(hold, "agg_count_eval", same).
+swept(hold, "agg_count_holes", declined).
+swept(hold, "agg_count_phrase", same).
+swept(hold, "agg_count_reflect", same).
+swept(hold, "agg_count_safety", same).
+swept(hold, "agg_count_shrug", declined).
+swept(hold, "agg_count_strata", same).
+swept(hold, "agg_count_syntax", same).
+swept(hold, "agg_count_wfs", same).
+swept(hold, "agg_count_witness", declined).
+swept(hold, "agg_datastrat_below", declined).
+swept(hold, "agg_datastrat_below_sum", declined).
+swept(hold, "agg_datastrat_cycle", declined).
+swept(hold, "agg_datastrat_elems", declined).
+swept(hold, "agg_datastrat_elems_gated", declined).
+swept(hold, "agg_datastrat_eval", declined).
+swept(hold, "agg_datastrat_holes", declined).
+swept(hold, "agg_datastrat_keys", declined).
+swept(hold, "agg_datastrat_neg", declined).
+swept(hold, "agg_datastrat_tree", declined).
+swept(hold, "agg_datastrat_two", declined).
+swept(hold, "agg_datastrat_wide", declined).
+swept(hold, "agg_datastrat_wide_int", declined).
+swept(hold, "agg_empty_eval", same).
+swept(hold, "agg_empty_holes", declined).
+swept(hold, "agg_empty_phrase", same).
+swept(hold, "agg_empty_safety", same).
+swept(hold, "agg_empty_shrug", declined).
+swept(hold, "agg_empty_strata", same).
+swept(hold, "agg_empty_wfs", same).
+swept(hold, "agg_empty_witness", declined).
+swept(hold, "agg_holistic_eval", declined).
+swept(hold, "agg_holistic_holes", declined).
+swept(hold, "agg_holistic_phrase", same).
+swept(hold, "agg_holistic_reflect", same).
+swept(hold, "agg_holistic_safety", same).
+swept(hold, "agg_holistic_shrug", declined).
+swept(hold, "agg_holistic_strata", declined).
+swept(hold, "agg_holistic_syntax", same).
+swept(hold, "agg_holistic_wfs", same).
+swept(hold, "agg_holistic_witness", declined).
+swept(hold, "agg_join_delta_first_hole", declined).
+swept(hold, "agg_join_delta_first_persp", same).
+swept(hold, "agg_join_eval", declined).
+swept(hold, "agg_join_holes", declined).
+swept(hold, "agg_join_phrase", same).
+swept(hold, "agg_join_reflect", declined).
+swept(hold, "agg_join_safety", same).
+swept(hold, "agg_join_shrug", declined).
+swept(hold, "agg_join_strata", declined).
+swept(hold, "agg_join_syntax", same).
+swept(hold, "agg_join_wfs", same).
+swept(hold, "agg_join_witness", declined).
+swept(hold, "agg_label_cap", declined).
+swept(hold, "agg_label_cap_oracle", declined).
+swept(hold, "agg_label_holes", declined).
+swept(hold, "agg_label_oracle", declined).
+swept(hold, "agg_label_sound", declined).
+swept(hold, "agg_lattice_eval", declined).
+swept(hold, "agg_lattice_holes", declined).
+swept(hold, "agg_lattice_phrase", same).
+swept(hold, "agg_lattice_reflect", declined).
+swept(hold, "agg_lattice_safety", same).
+swept(hold, "agg_lattice_shrug", declined).
+swept(hold, "agg_lattice_strata", declined).
+swept(hold, "agg_lattice_syntax", same).
+swept(hold, "agg_lattice_wfs", same).
+swept(hold, "agg_lattice_witness", declined).
+swept(hold, "agg_member_derivs_state", same).
+swept(hold, "agg_minmax_eval", declined).
+swept(hold, "agg_minmax_holes", declined).
+swept(hold, "agg_minmax_phrase", same).
+swept(hold, "agg_minmax_reflect", same).
+swept(hold, "agg_minmax_safety", same).
+swept(hold, "agg_minmax_shrug", declined).
+swept(hold, "agg_minmax_strata", declined).
+swept(hold, "agg_minmax_syntax", same).
+swept(hold, "agg_minmax_wfs", same).
+swept(hold, "agg_minmax_witness", declined).
+swept(hold, "agg_narrow_eval", declined).
+swept(hold, "agg_precise_holes", declined).
+swept(hold, "agg_proofs", same).
+swept(hold, "agg_prose", same).
+swept(hold, "agg_rank_tuple_eval", declined).
+swept(hold, "agg_rank_tuple_holes", declined).
+swept(hold, "agg_rank_tuple_phrase", same).
+swept(hold, "agg_rank_tuple_safety", same).
+swept(hold, "agg_rank_tuple_syntax", same).
+swept(hold, "agg_rank_tuple_witness", declined).
+swept(hold, "agg_rederived_provenance", declined).
+swept(hold, "agg_sub_demo", declined).
+swept(hold, "agg_sub_eval", declined).
+swept(hold, "agg_sub_holes", declined).
+swept(hold, "agg_sub_order_demo", declined).
+swept(hold, "agg_sub_order_eval", declined).
+swept(hold, "agg_sub_order_reflect", same).
+swept(hold, "agg_sub_order_safety", declined).
+swept(hold, "agg_sub_order_syntax", same).
+swept(hold, "agg_sub_order_witness", declined).
+swept(hold, "agg_sub_phrase", same).
+swept(hold, "agg_sub_reflect", same).
+swept(hold, "agg_sub_safety", same).
+swept(hold, "agg_sub_strata", declined).
+swept(hold, "agg_sub_syntax", same).
+swept(hold, "agg_sub_ts", same).
+swept(hold, "agg_sub_wfs", same).
+swept(hold, "agg_sub_witness", declined).
+swept(hold, "agg_sugar_eval", declined).
+swept(hold, "agg_sugar_holes", declined).
+swept(hold, "agg_sugar_phrase", same).
+swept(hold, "agg_sugar_safety", declined).
+swept(hold, "agg_sugar_shrug", declined).
+swept(hold, "agg_sum_eval", declined).
+swept(hold, "agg_sum_holes", declined).
+swept(hold, "agg_sum_phrase", same).
+swept(hold, "agg_sum_reflect", same).
+swept(hold, "agg_sum_safety", same).
+swept(hold, "agg_sum_shrug", declined).
+swept(hold, "agg_sum_strata", declined).
+swept(hold, "agg_sum_syntax", same).
+swept(hold, "agg_sum_wfs", same).
+swept(hold, "agg_sum_witness", declined).
+swept(hold, "agg_tag_demo", same).
+swept(hold, "agg_tag_eval", same).
+swept(hold, "agg_tag_holes", declined).
+swept(hold, "agg_tag_phrase", same).
+swept(hold, "agg_tag_reflect", same).
+swept(hold, "agg_tag_safety", same).
+swept(hold, "agg_tag_strata", same).
+swept(hold, "agg_tag_syntax", same).
+swept(hold, "agg_tag_ts", same).
+swept(hold, "agg_tag_wfs", same).
+swept(hold, "agg_tag_witness", declined).
+swept(hold, "agg_tagc_eval", same).
+swept(hold, "agg_tagc_holes", declined).
+swept(hold, "agg_tagc_phrase", same).
+swept(hold, "agg_tagc_safety", same).
+swept(hold, "agg_tagc_strata", same).
+swept(hold, "agg_tagc_witness", declined).
+swept(hold, "agg_threshold_eval", declined).
+swept(hold, "agg_threshold_holes", declined).
+swept(hold, "agg_threshold_phrase", same).
+swept(hold, "agg_threshold_reflect", same).
+swept(hold, "agg_threshold_safety", same).
+swept(hold, "agg_threshold_shrug", declined).
+swept(hold, "agg_threshold_strata", declined).
+swept(hold, "agg_threshold_syntax", same).
+swept(hold, "agg_threshold_wfs", same).
+swept(hold, "agg_threshold_witness", declined).
+swept(hold, "agg_wfs_game", declined).
+swept(hold, "agg_widen_eval", declined).
+swept(hold, "agg_widen_holes", declined).
+swept(hold, "agg_widen_phrase", declined).
+swept(hold, "agg_widen_reflect", declined).
+swept(hold, "agg_widen_safety", declined).
+swept(hold, "agg_widen_shrug", declined).
+swept(hold, "agg_widen_strata", declined).
+swept(hold, "agg_widen_syntax", declined).
+swept(hold, "agg_widen_wfs", declined).
+swept(hold, "aka", same).
+swept(hold, "args_are_terms", same).
+swept(hold, "asks", same).
+swept(hold, "asks_asked_cells", same).
+swept(hold, "asks_asked_twice", same).
+swept(hold, "asks_cone", same).
+swept(hold, "asks_demand", same).
+swept(hold, "asks_derived", same).
+swept(hold, "asks_dominance", same).
+swept(hold, "asks_hole", declined).
+swept(hold, "asks_outside", same).
+swept(hold, "asks_reads_cells", declined).
+swept(hold, "asks_reads_everything", declined).
+swept(hold, "asks_reads_provenance", same).
+swept(hold, "asks_refused", same).
+swept(hold, "asof_seek", same).
+swept(hold, "ast_within_readers", same).
+swept(hold, "atlas-launch", same).
+swept(hold, "blam", same).
+swept(hold, "bleep", same).
+swept(hold, "boot_only", same).
+swept(hold, "ci", same).
+swept(hold, "ci_cost", same).
+swept(hold, "ci_gate", same).
+swept(hold, "ci_train", same).
+swept(hold, "closure_base_fact", same).
+swept(hold, "cognitive-tours", same).
+swept(hold, "concat_builtin", same).
+swept(hold, "concat_recursion", same).
+swept(hold, "concat_value", same).
+swept(hold, "cost_shapes_model", same).
+swept(hold, "counter", same).
+swept(hold, "course_0-00-inert", same).
+swept(hold, "course_0-01-why", same).
+swept(hold, "course_0-02-what-ships", same).
+swept(hold, "course_0-03-remove", same).
+swept(hold, "course_1-00-perspectives", same).
+swept(hold, "course_1-01-facts", same).
+swept(hold, "course_1-02-rules", same).
+swept(hold, "course_1-03-proof", same).
+swept(hold, "course_1-04-justified", same).
+swept(hold, "course_1-05-next-question", same).
+swept(hold, "course_1-06-negation", same).
+swept(hold, "course_1-07-open-world", same).
+swept(hold, "course_1-08-boundary", same).
+swept(hold, "course_1-09-lattices", same).
+swept(hold, "course_1-10-budgets", same).
+swept(hold, "course_2-00-translator", same).
+swept(hold, "course_2-01-sentences", same).
+swept(hold, "course_2-02-to-code", same).
+swept(hold, "course_2-03-questions", same).
+swept(hold, "course_2-04-libraries", same).
+swept(hold, "course_2-05-tours", same).
+swept(hold, "course_3-00-compress", same).
+swept(hold, "course_3-01-width", same).
+swept(hold, "course_3-02-recursion", same).
+swept(hold, "course_3-03-cone", same).
+swept(hold, "course_3-04-route-without", same).
+swept(hold, "course_3-05-lattice-paths", same).
+swept(hold, "course_3-06-bad-rule", same).
+swept(hold, "course_4-00-four-events", same).
+swept(hold, "course_4-01-semi-naive", same).
+swept(hold, "course_4-02-witnesses", same).
+swept(hold, "course_4-03-kept-world", same).
+swept(hold, "course_4-04-volumes", same).
+swept(hold, "course_4-05-threads", same).
+swept(hold, "course_5-00-who-allowed", same).
+swept(hold, "course_5-01-institution", same).
+swept(hold, "course_5-02-js-model", same).
+swept(hold, "course_5-03-blast-radius", same).
+swept(hold, "course_5-04-ci-gate", same).
+swept(hold, "course_5-05-network-effects", same).
+swept(hold, "course_5-06-generative-ui", same).
+swept(hold, "course_5-07-what-holds", same).
+swept(hold, "course_5-08-push-cost", same).
+swept(hold, "course_6-00-decisions", same).
+swept(hold, "course_6-02-spirit", same).
+swept(hold, "cram", declined).
+swept(hold, "critpath", same).
+swept(hold, "demand_chain", same).
+swept(hold, "demand_cycle", same).
+swept(hold, "demand_cycle_fixpoint", same).
+swept(hold, "demand_done", declined).
+swept(hold, "demand_fixpoint_nonlinear", same).
+swept(hold, "demand_join_bound", same).
+swept(hold, "demand_join_bound_agg", same).
+swept(hold, "demand_neg_flush", declined).
+swept(hold, "demand_neg_hole", declined).
+swept(hold, "demand_neg_round", same).
+swept(hold, "demand_neg_round_closed", same).
+swept(hold, "demand_pos_hole", declined).
+swept(hold, "demand_recursion", same).
+swept(hold, "demand_scc", declined).
+swept(hold, "demand_scc_unknown", declined).
+swept(hold, "demand_shrug_read", declined).
+swept(hold, "destructor_hole", declined).
+swept(hold, "ditto", same).
+swept(hold, "drip", same).
+swept(hold, "ds_alias_holds", same).
+swept(hold, "ds_alias_sealed", declined).
+swept(hold, "ds_alias_syntax", same).
+swept(hold, "ds_function_holds", same).
+swept(hold, "ds_function_phrase", same).
+swept(hold, "ds_function_syntax", same).
+swept(hold, "ds_graph_holds", same).
+swept(hold, "ds_graph_sealed", declined).
+swept(hold, "ds_nearest_holds", same).
+swept(hold, "ds_nearest_sealed", declined).
+swept(hold, "ds_tree_demand_book", same).
+swept(hold, "ds_tree_demand_book_sealed", declined).
+swept(hold, "ds_tree_demand_edge", declined).
+swept(hold, "ds_tree_holds", same).
+swept(hold, "ds_tree_phrase", same).
+swept(hold, "ds_tree_prov_read", declined).
+swept(hold, "ds_tree_sealed", declined).
+swept(hold, "ds_tree_syntax", same).
+swept(hold, "ds_tree_unknown_edge", declined).
+swept(hold, "ds_tree_unknown_edge_sealed", declined).
+swept(hold, "feature_behaviour", declined).
+swept(hold, "flag", same).
+swept(hold, "gates_rust", same).
+swept(hold, "goof", same).
+swept(hold, "graph_audit", same).
+swept(hold, "graph_c", same).
+swept(hold, "graph_cpp", same).
+swept(hold, "graph_cs", same).
+swept(hold, "graph_dart", same).
+swept(hold, "graph_effects", declined).
+swept(hold, "graph_ex", same).
+swept(hold, "graph_go", same).
+swept(hold, "graph_hs", same).
+swept(hold, "graph_java", same).
+swept(hold, "graph_kt", same).
+swept(hold, "graph_lua", same).
+swept(hold, "graph_ml", same).
+swept(hold, "graph_objc", same).
+swept(hold, "graph_php", same).
+swept(hold, "graph_py", same).
+swept(hold, "graph_rb", same).
+swept(hold, "graph_scala", same).
+swept(hold, "graph_sh", same).
+swept(hold, "graph_swift", same).
+swept(hold, "graph_ts", same).
+swept(hold, "graph_work", same).
+swept(hold, "graph_zig", same).
+swept(hold, "heck", same).
+swept(hold, "holes_negation", declined).
+swept(hold, "holes_negation_wfs", declined).
+swept(hold, "huh", same).
+swept(hold, "iffy", same).
+swept(hold, "intents_exec", declined).
+swept(hold, "intents_mcp", same).
+swept(hold, "intents_rofl", declined).
+swept(hold, "intents_screen", same).
+swept(hold, "intents_sql", declined).
+swept(hold, "interval", declined).
+swept(hold, "jodit", same).
+swept(hold, "jodit_fixture", same).
+swept(hold, "join_through_constants", declined).
+swept(hold, "jopa", same).
+swept(hold, "js_api_effects", same).
+swept(hold, "js_default_export", same).
+swept(hold, "js_instances", same).
+swept(hold, "keyword_atom", same).
+swept(hold, "life", same).
+swept(hold, "lifecycle_clean", same).
+swept(hold, "lifecycle_forgetful", same).
+swept(hold, "lifecycle_leaky", same).
+swept(hold, "lifecycle_overwrites", same).
+swept(hold, "linter", same).
+swept(hold, "loot", same).
+swept(hold, "minimax", same).
+swept(hold, "moot", same).
+swept(hold, "net", same).
+swept(hold, "nope", same).
+swept(hold, "notebook", same).
+swept(hold, "notebook_assign", same).
+swept(hold, "notebook_assigned", same).
+swept(hold, "notebook_assume", same).
+swept(hold, "notebook_cjs", same).
+swept(hold, "notebook_cli_exits", same).
+swept(hold, "notebook_declared", same).
+swept(hold, "notebook_decorated", same).
+swept(hold, "notebook_destructure", same).
+swept(hold, "notebook_exported", same).
+swept(hold, "notebook_external", same).
+swept(hold, "notebook_guard", same).
+swept(hold, "notebook_handed", same).
+swept(hold, "notebook_imports", same).
+swept(hold, "notebook_keyed", same).
+swept(hold, "notebook_ledger", same).
+swept(hold, "notebook_mcp", same).
+swept(hold, "notebook_missing", same).
+swept(hold, "notebook_opened", same).
+swept(hold, "notebook_order", same).
+swept(hold, "notebook_packages", same).
+swept(hold, "notebook_passes", same).
+swept(hold, "notebook_puts", same).
+swept(hold, "notebook_reached", same).
+swept(hold, "notebook_rest", same).
+swept(hold, "notebook_returns", same).
+swept(hold, "notebook_review", same).
+swept(hold, "notebook_runs", same).
+swept(hold, "notebook_scoped", same).
+swept(hold, "notebook_self", same).
+swept(hold, "notebook_settles", same).
+swept(hold, "notebook_small", same).
+swept(hold, "notebook_spat", same).
+swept(hold, "notebook_typed", same).
+swept(hold, "notebook_xdir", same).
+swept(hold, "npc", same).
+swept(hold, "oops", same).
+swept(hold, "operators", same).
+swept(hold, "own-kind_corp", same).
+swept(hold, "own-kind_funnel", same).
+swept(hold, "own-kind_sales", same).
+swept(hold, "oxc_roles", same).
+swept(hold, "parity_matrix", same).
+swept(hold, "parity_polyglot", same).
+swept(hold, "parity_rs_calls", same).
+swept(hold, "parity_rs_guards", same).
+swept(hold, "parity_rs_instances", same).
+swept(hold, "parity_rs_keyed", same).
+swept(hold, "parity_rs_service", same).
+swept(hold, "parity_rs_strings", same).
+swept(hold, "plan_dp", declined).
+swept(hold, "plan_given", declined).
+swept(hold, "product_rofl", same).
+swept(hold, "profile", declined).
+swept(hold, "profile_model", declined).
+swept(hold, "provenance_relational", declined).
+swept(hold, "quorum", same).
+swept(hold, "quorum_quorum-says", same).
+swept(hold, "reach", same).
+swept(hold, "readiness_atlas", same).
+swept(hold, "readiness_rofl", same).
+swept(hold, "refactoring_queue", same).
+swept(hold, "review", same).
+swept(hold, "rip", declined).
+swept(hold, "rofl-release", same).
+swept(hold, "roles_oxc", same).
+swept(hold, "rules_agg", same).
+swept(hold, "rules_cleanliness", same).
+swept(hold, "rules_decisions_production-readiness", same).
+swept(hold, "rules_decisions_public-release", same).
+swept(hold, "rules_depends", same).
+swept(hold, "rules_engine-split", same).
+swept(hold, "rules_eval-cost", same).
+swept(hold, "rules_features", same).
+swept(hold, "rules_findings", same).
+swept(hold, "rules_floor-census", same).
+swept(hold, "rules_ingest", same).
+swept(hold, "rules_inquiry_epistemic", same).
+swept(hold, "rules_inquiry_intents", same).
+swept(hold, "rules_inquiry_obligations", same).
+swept(hold, "rules_inquiry_ontology", same).
+swept(hold, "rules_inquiry_perspectives", same).
+swept(hold, "rules_inquiry_terminology", same).
+swept(hold, "rules_js-ambient", same).
+swept(hold, "rules_js-api-effects", same).
+swept(hold, "rules_js-attrs", same).
+swept(hold, "rules_js-callgraph", same).
+swept(hold, "rules_js-concat", same).
+swept(hold, "rules_js-controlflow", same).
+swept(hold, "rules_js-dataflow", same).
+swept(hold, "rules_js-effects", same).
+swept(hold, "rules_js-env", same).
+swept(hold, "rules_js-env-api", same).
+swept(hold, "rules_js-globals", same).
+swept(hold, "rules_js-host", same).
+swept(hold, "rules_js-model", same).
+swept(hold, "rules_js-modules", same).
+swept(hold, "rules_js-resolve", same).
+swept(hold, "rules_js-structure", same).
+swept(hold, "rules_js-surface", same).
+swept(hold, "rules_js-vocabulary", same).
+swept(hold, "rules_js_express", same).
+swept(hold, "rules_js_fetch", same).
+swept(hold, "rules_kernel-policy", same).
+swept(hold, "rules_layering", declined).
+swept(hold, "rules_net_net-access", same).
+swept(hold, "rules_net_net-addr", same).
+swept(hold, "rules_net_net-dns", same).
+swept(hold, "rules_net_net-hops", same).
+swept(hold, "rules_net_net-host", same).
+swept(hold, "rules_net_net-http", same).
+swept(hold, "rules_net_net-proto", same).
+swept(hold, "rules_net_net-tls", same).
+swept(hold, "rules_nullary", same).
+swept(hold, "rules_parse-cost", same).
+swept(hold, "rules_permission-model", same).
+swept(hold, "rules_policies_authority", same).
+swept(hold, "rules_policies_evidence", same).
+swept(hold, "rules_profile", declined).
+swept(hold, "rules_py-model", same).
+swept(hold, "rules_rofl-lint", same).
+swept(hold, "rules_rule-shape", same).
+swept(hold, "rules_rust_axum-reqwest", same).
+swept(hold, "rules_self-audit", same).
+swept(hold, "rules_sentences", same).
+swept(hold, "rules_spec-coverage", same).
+swept(hold, "rules_stage-plan", same).
+swept(hold, "rules_strata", same).
+swept(hold, "rules_swarm", same).
+swept(hold, "rules_untyped", same).
+swept(hold, "rules_web_service", same).
+swept(hold, "rules_worklist", same).
+swept(hold, "rules_worlds", same).
+swept(hold, "scan_requests", declined).
+swept(hold, "sealed_provenance", declined).
+swept(hold, "sensors", same).
+swept(hold, "sentence", same).
+swept(hold, "services", same).
+swept(hold, "set_spelling", same).
+swept(hold, "shapes", same).
+swept(hold, "slo", same).
+swept(hold, "slop", declined).
+swept(hold, "spat", same).
+swept(hold, "spec_coverage", same).
+swept(hold, "start_app", same).
+swept(hold, "start_pets", same).
+swept(hold, "start_shop", same).
+swept(hold, "start_whatif", same).
+swept(hold, "str_first_code_point", same).
+swept(hold, "strata_boot_canon", same).
+swept(hold, "sus", same).
+swept(hold, "tm", same).
+swept(hold, "tm_diverge", same).
+swept(hold, "tutorial_1-what-ships", same).
+swept(hold, "tutorial_2-paint-shop", same).
+swept(hold, "tutorial_3-missing-part", same).
+swept(hold, "tutorial_4-late-delivery", same).
+swept(hold, "tutorial_5-quality-gate", same).
+swept(hold, "tutorial_6-in-your-words", same).
+swept(hold, "unify_occurs", same).
+swept(hold, "unstratifiable", same).
+swept(hold, "visual", same).
+swept(hold, "visual_access-upset", same).
+swept(hold, "visual_atlas-tour", same).
+swept(hold, "visual_blast-pick", same).
+swept(hold, "visual_blocks-cloud-bill", same).
+swept(hold, "visual_blocks-release", same).
+swept(hold, "visual_breaker-timing", same).
+swept(hold, "visual_burnout-loop", same).
+swept(hold, "visual_checkout-sequence", same).
+swept(hold, "visual_claim-process", same).
+swept(hold, "visual_claim-proof", same).
+swept(hold, "visual_coverage", same).
+swept(hold, "visual_coverage-heatmap", same).
+swept(hold, "visual_delivery-night", same).
+swept(hold, "visual_deploy-argument", same).
+swept(hold, "visual_family-tree", same).
+swept(hold, "visual_genui", same).
+swept(hold, "visual_layout-words", same).
+swept(hold, "visual_lesson-drift", same).
+swept(hold, "visual_lesson-fixpoint", same).
+swept(hold, "visual_lesson-request", same).
+swept(hold, "visual_office-plan", same).
+swept(hold, "visual_oncall-euler", same).
+swept(hold, "visual_order-states", same).
+swept(hold, "visual_outage-timeline", same).
+swept(hold, "visual_paint-shop", same).
+swept(hold, "visual_platform-whatif", same).
+swept(hold, "visual_rail-map", same).
+swept(hold, "visual_release-week", same).
+swept(hold, "visual_rofl-draws-itself", same).
+swept(hold, "visual_scene-datacenter", same).
+swept(hold, "visual_scene-layers", same).
+swept(hold, "visual_service-contracts", same).
+swept(hold, "visual_shipping-decision", same).
+swept(hold, "visual_shop-architecture", same).
+swept(hold, "visual_spat-thursday", same).
+swept(hold, "visual_spat-week", same).
+swept(hold, "visual_stage-code-to-scheme", same).
+swept(hold, "visual_suite-chart", same).
+swept(hold, "visual_terrain-island", same).
+swept(hold, "visual_tour-flowchart", same).
+swept(hold, "visual_wardley", same).
+swept(hold, "visual_what-to-do-first", same).
+swept(hold, "visual_who-knows-what", same).
+swept(hold, "voting", same).
+swept(hold, "vscode", same).
+swept(hold, "vscode_side-effects", same).
+swept(hold, "vscode_side_effects", same).
+swept(hold, "vscode_surface_split", same).
+swept(hold, "want_checks", same).
+swept(hold, "wfs_unknown_negated", declined).
+swept(hold, "whynot_unloaded", same).
+swept(hold, "wtf", same).
+declined_by(drop, "agg_cell_eval", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_cell_holes", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_cell_holes_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(drop, "agg_cell_reflect", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_cell_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_cell_shrug_given", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(drop, "agg_cell_shrug_given_agg", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_cell_shrug_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(drop, "agg_cell_shrug_wfs_history", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(drop, "agg_cell_strata", "the world holds unknowns").
+declined_by(drop, "agg_cell_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_count_holes", "the world holds unknowns").
+declined_by(drop, "agg_count_shrug", "the world holds unknowns").
+declined_by(drop, "agg_count_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_datastrat_below", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_below_sum", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_cycle", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_elems", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_elems_gated", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_eval", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_holes", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_keys", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_neg", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_tree", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_two", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_wide", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_datastrat_wide_int", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "agg_empty_holes", "the world holds unknowns").
+declined_by(drop, "agg_empty_shrug", "the world holds unknowns").
+declined_by(drop, "agg_empty_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_holistic_eval", "the world holds unknowns").
+declined_by(drop, "agg_holistic_holes", "the world holds unknowns").
+declined_by(drop, "agg_holistic_shrug", "the world holds unknowns").
+declined_by(drop, "agg_holistic_strata", "the world holds unknowns").
+declined_by(drop, "agg_holistic_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_join_delta_first_hole", "the world holds unknowns").
+declined_by(drop, "agg_join_eval", "the world holds unknowns").
+declined_by(drop, "agg_join_holes", "the world holds unknowns").
+declined_by(drop, "agg_join_reflect", "the world holds unknowns").
+declined_by(drop, "agg_join_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_join_strata", "the world holds unknowns").
+declined_by(drop, "agg_join_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_label_cap", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_label_cap_oracle", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_label_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_label_oracle", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_label_sound", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_lattice_eval", "the world holds unknowns").
+declined_by(drop, "agg_lattice_holes", "the world holds unknowns").
+declined_by(drop, "agg_lattice_reflect", "the world holds unknowns").
+declined_by(drop, "agg_lattice_shrug", "the world holds unknowns").
+declined_by(drop, "agg_lattice_strata", "the world holds unknowns").
+declined_by(drop, "agg_lattice_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_minmax_eval", "the world holds unknowns").
+declined_by(drop, "agg_minmax_holes", "the world holds unknowns").
+declined_by(drop, "agg_minmax_shrug", "the world holds unknowns").
+declined_by(drop, "agg_minmax_strata", "the world holds unknowns").
+declined_by(drop, "agg_minmax_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_narrow_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_precise_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_rank_tuple_eval", "the world holds unknowns").
+declined_by(drop, "agg_rank_tuple_holes", "the world holds unknowns").
+declined_by(drop, "agg_rank_tuple_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_rederived_provenance", "the world reads its derivations as facts").
+declined_by(drop, "agg_sub_demo", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sub_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sub_holes", "the world holds unknowns").
+declined_by(drop, "agg_sub_order_demo", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sub_order_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sub_order_safety", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sub_order_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_sub_strata", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sub_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_sugar_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sugar_holes", "the world holds unknowns").
+declined_by(drop, "agg_sugar_safety", "the world holds unknowns").
+declined_by(drop, "agg_sugar_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_sum_eval", "the world holds unknowns").
+declined_by(drop, "agg_sum_holes", "the world holds unknowns").
+declined_by(drop, "agg_sum_shrug", "the world holds unknowns").
+declined_by(drop, "agg_sum_strata", "the world holds unknowns").
+declined_by(drop, "agg_sum_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_tag_holes", "the world holds unknowns").
+declined_by(drop, "agg_tag_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_tagc_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_tagc_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_threshold_eval", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_threshold_holes", "the world holds unknowns").
+declined_by(drop, "agg_threshold_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_threshold_strata", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_threshold_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "agg_wfs_game", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(drop, "agg_widen_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_widen_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_widen_phrase", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_widen_reflect", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(drop, "agg_widen_safety", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_widen_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_widen_strata", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "agg_widen_syntax", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(drop, "agg_widen_wfs", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(drop, "asks_hole", "the world holds unknowns").
+declined_by(drop, "asks_reads_cells", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(drop, "asks_reads_everything", "the world reads its derivations as facts").
+declined_by(drop, "asks_reads_provenance", "the world reads its derivations as facts").
+declined_by(drop, "cram", "the world reads its derivations as facts").
+declined_by(drop, "demand_done", "the world holds unknowns").
+declined_by(drop, "demand_neg_flush", "the world holds unknowns").
+declined_by(drop, "demand_neg_hole", "the world holds unknowns").
+declined_by(drop, "demand_pos_hole", "the world holds unknowns").
+declined_by(drop, "demand_scc", "the world holds unknowns").
+declined_by(drop, "demand_scc_unknown", "the world holds unknowns").
+declined_by(drop, "demand_shrug_read", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "destructor_hole", "the world holds unknowns").
+declined_by(drop, "ds_alias_sealed", "the world keeps no derivations").
+declined_by(drop, "ds_graph_sealed", "the world keeps no derivations").
+declined_by(drop, "ds_nearest_sealed", "the world keeps no derivations").
+declined_by(drop, "ds_tree_demand_book_sealed", "the world keeps no derivations").
+declined_by(drop, "ds_tree_demand_edge", "the world keeps no derivations").
+declined_by(drop, "ds_tree_prov_read", "the world reads its derivations as facts").
+declined_by(drop, "ds_tree_sealed", "the world keeps no derivations").
+declined_by(drop, "ds_tree_unknown_edge", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "ds_tree_unknown_edge_sealed", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(drop, "feature_behaviour", "the world holds unknowns").
+declined_by(drop, "graph_effects", "the world holds unknowns").
+declined_by(drop, "holes_negation", "the world holds unknowns").
+declined_by(drop, "holes_negation_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(drop, "intents_rofl", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(drop, "intents_sql", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(drop, "interval", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(drop, "join_through_constants", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(drop, "plan_dp", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(drop, "plan_given", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(drop, "profile", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(drop, "profile_model", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(drop, "provenance_relational", "the world reads its derivations as facts").
+declined_by(drop, "rip", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(drop, "rules_layering", "it is evaluated in rounds of processes of its own: demand plain").
+declined_by(drop, "rules_profile", "the world reads its own profile").
+declined_by(drop, "scan_requests", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(drop, "sealed_provenance", "the world keeps no derivations").
+declined_by(drop, "slop", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(drop, "wfs_unknown_negated", "it is evaluated in rounds of processes of its own: --wfs-round").
+left_by(drop, "agg_sub_phrase", "a dominance", 2).
+left_by(drop, "agg_sub_reflect", "a dominance", 5).
+left_by(drop, "agg_sub_reflect", "a lattice", 10).
+left_by(drop, "agg_sub_safety", "a lattice", 3).
+left_by(drop, "agg_sub_syntax", "a dominance", 1).
+left_by(drop, "agg_sub_wfs", "a lattice", 1).
+left_by(drop, "asks_dominance", "a lattice", 2).
+left_by(drop, "demand_cycle_fixpoint", "an unknown", 8).
+left_by(drop, "demand_fixpoint_nonlinear", "an unknown", 2).
+left_by(drop, "unify_occurs", "an unknown", 5).
+swept(drop, "agg_breaks_census", same).
+swept(drop, "agg_cell_eval", declined).
+swept(drop, "agg_cell_holes", declined).
+swept(drop, "agg_cell_holes_wfs", declined).
+swept(drop, "agg_cell_reflect", declined).
+swept(drop, "agg_cell_safety", same).
+swept(drop, "agg_cell_shrug", declined).
+swept(drop, "agg_cell_shrug_given", declined).
+swept(drop, "agg_cell_shrug_given_agg", declined).
+swept(drop, "agg_cell_shrug_wfs", declined).
+swept(drop, "agg_cell_shrug_wfs_history", declined).
+swept(drop, "agg_cell_shrug_wfs_upper", same).
+swept(drop, "agg_cell_strata", declined).
+swept(drop, "agg_cell_wfs", same).
+swept(drop, "agg_cell_witness", declined).
+swept(drop, "agg_count_eval", same).
+swept(drop, "agg_count_holes", declined).
+swept(drop, "agg_count_phrase", same).
+swept(drop, "agg_count_reflect", same).
+swept(drop, "agg_count_safety", same).
+swept(drop, "agg_count_shrug", declined).
+swept(drop, "agg_count_strata", same).
+swept(drop, "agg_count_syntax", same).
+swept(drop, "agg_count_wfs", same).
+swept(drop, "agg_count_witness", declined).
+swept(drop, "agg_datastrat_below", declined).
+swept(drop, "agg_datastrat_below_sum", declined).
+swept(drop, "agg_datastrat_cycle", declined).
+swept(drop, "agg_datastrat_elems", declined).
+swept(drop, "agg_datastrat_elems_gated", declined).
+swept(drop, "agg_datastrat_eval", declined).
+swept(drop, "agg_datastrat_holes", declined).
+swept(drop, "agg_datastrat_keys", declined).
+swept(drop, "agg_datastrat_neg", declined).
+swept(drop, "agg_datastrat_tree", declined).
+swept(drop, "agg_datastrat_two", declined).
+swept(drop, "agg_datastrat_wide", declined).
+swept(drop, "agg_datastrat_wide_int", declined).
+swept(drop, "agg_empty_eval", same).
+swept(drop, "agg_empty_holes", declined).
+swept(drop, "agg_empty_phrase", same).
+swept(drop, "agg_empty_safety", same).
+swept(drop, "agg_empty_shrug", declined).
+swept(drop, "agg_empty_strata", same).
+swept(drop, "agg_empty_wfs", same).
+swept(drop, "agg_empty_witness", declined).
+swept(drop, "agg_holistic_eval", declined).
+swept(drop, "agg_holistic_holes", declined).
+swept(drop, "agg_holistic_phrase", same).
+swept(drop, "agg_holistic_reflect", same).
+swept(drop, "agg_holistic_safety", same).
+swept(drop, "agg_holistic_shrug", declined).
+swept(drop, "agg_holistic_strata", declined).
+swept(drop, "agg_holistic_syntax", same).
+swept(drop, "agg_holistic_wfs", same).
+swept(drop, "agg_holistic_witness", declined).
+swept(drop, "agg_join_delta_first_hole", declined).
+swept(drop, "agg_join_delta_first_persp", same).
+swept(drop, "agg_join_eval", declined).
+swept(drop, "agg_join_holes", declined).
+swept(drop, "agg_join_phrase", same).
+swept(drop, "agg_join_reflect", declined).
+swept(drop, "agg_join_safety", same).
+swept(drop, "agg_join_shrug", declined).
+swept(drop, "agg_join_strata", declined).
+swept(drop, "agg_join_syntax", same).
+swept(drop, "agg_join_wfs", same).
+swept(drop, "agg_join_witness", declined).
+swept(drop, "agg_label_cap", declined).
+swept(drop, "agg_label_cap_oracle", declined).
+swept(drop, "agg_label_holes", declined).
+swept(drop, "agg_label_oracle", declined).
+swept(drop, "agg_label_sound", declined).
+swept(drop, "agg_lattice_eval", declined).
+swept(drop, "agg_lattice_holes", declined).
+swept(drop, "agg_lattice_phrase", same).
+swept(drop, "agg_lattice_reflect", declined).
+swept(drop, "agg_lattice_safety", same).
+swept(drop, "agg_lattice_shrug", declined).
+swept(drop, "agg_lattice_strata", declined).
+swept(drop, "agg_lattice_syntax", same).
+swept(drop, "agg_lattice_wfs", same).
+swept(drop, "agg_lattice_witness", declined).
+swept(drop, "agg_member_derivs_state", same).
+swept(drop, "agg_minmax_eval", declined).
+swept(drop, "agg_minmax_holes", declined).
+swept(drop, "agg_minmax_phrase", same).
+swept(drop, "agg_minmax_reflect", same).
+swept(drop, "agg_minmax_safety", same).
+swept(drop, "agg_minmax_shrug", declined).
+swept(drop, "agg_minmax_strata", declined).
+swept(drop, "agg_minmax_syntax", same).
+swept(drop, "agg_minmax_wfs", same).
+swept(drop, "agg_minmax_witness", declined).
+swept(drop, "agg_narrow_eval", declined).
+swept(drop, "agg_precise_holes", declined).
+swept(drop, "agg_proofs", same).
+swept(drop, "agg_prose", same).
+swept(drop, "agg_rank_tuple_eval", declined).
+swept(drop, "agg_rank_tuple_holes", declined).
+swept(drop, "agg_rank_tuple_phrase", same).
+swept(drop, "agg_rank_tuple_safety", same).
+swept(drop, "agg_rank_tuple_syntax", same).
+swept(drop, "agg_rank_tuple_witness", declined).
+swept(drop, "agg_rederived_provenance", declined).
+swept(drop, "agg_sub_demo", declined).
+swept(drop, "agg_sub_eval", declined).
+swept(drop, "agg_sub_holes", declined).
+swept(drop, "agg_sub_order_demo", declined).
+swept(drop, "agg_sub_order_eval", declined).
+swept(drop, "agg_sub_order_reflect", same).
+swept(drop, "agg_sub_order_safety", declined).
+swept(drop, "agg_sub_order_syntax", same).
+swept(drop, "agg_sub_order_witness", declined).
+swept(drop, "agg_sub_phrase", same).
+swept(drop, "agg_sub_reflect", same).
+swept(drop, "agg_sub_safety", same).
+swept(drop, "agg_sub_strata", declined).
+swept(drop, "agg_sub_syntax", same).
+swept(drop, "agg_sub_ts", same).
+swept(drop, "agg_sub_wfs", same).
+swept(drop, "agg_sub_witness", declined).
+swept(drop, "agg_sugar_eval", declined).
+swept(drop, "agg_sugar_holes", declined).
+swept(drop, "agg_sugar_phrase", same).
+swept(drop, "agg_sugar_safety", declined).
+swept(drop, "agg_sugar_shrug", declined).
+swept(drop, "agg_sum_eval", declined).
+swept(drop, "agg_sum_holes", declined).
+swept(drop, "agg_sum_phrase", same).
+swept(drop, "agg_sum_reflect", same).
+swept(drop, "agg_sum_safety", same).
+swept(drop, "agg_sum_shrug", declined).
+swept(drop, "agg_sum_strata", declined).
+swept(drop, "agg_sum_syntax", same).
+swept(drop, "agg_sum_wfs", same).
+swept(drop, "agg_sum_witness", declined).
+swept(drop, "agg_tag_demo", same).
+swept(drop, "agg_tag_eval", same).
+swept(drop, "agg_tag_holes", declined).
+swept(drop, "agg_tag_phrase", same).
+swept(drop, "agg_tag_reflect", same).
+swept(drop, "agg_tag_safety", same).
+swept(drop, "agg_tag_strata", same).
+swept(drop, "agg_tag_syntax", same).
+swept(drop, "agg_tag_ts", same).
+swept(drop, "agg_tag_wfs", same).
+swept(drop, "agg_tag_witness", declined).
+swept(drop, "agg_tagc_eval", same).
+swept(drop, "agg_tagc_holes", declined).
+swept(drop, "agg_tagc_phrase", same).
+swept(drop, "agg_tagc_safety", same).
+swept(drop, "agg_tagc_strata", same).
+swept(drop, "agg_tagc_witness", declined).
+swept(drop, "agg_threshold_eval", declined).
+swept(drop, "agg_threshold_holes", declined).
+swept(drop, "agg_threshold_phrase", same).
+swept(drop, "agg_threshold_reflect", same).
+swept(drop, "agg_threshold_safety", same).
+swept(drop, "agg_threshold_shrug", declined).
+swept(drop, "agg_threshold_strata", declined).
+swept(drop, "agg_threshold_syntax", same).
+swept(drop, "agg_threshold_wfs", same).
+swept(drop, "agg_threshold_witness", declined).
+swept(drop, "agg_wfs_game", declined).
+swept(drop, "agg_widen_eval", declined).
+swept(drop, "agg_widen_holes", declined).
+swept(drop, "agg_widen_phrase", declined).
+swept(drop, "agg_widen_reflect", declined).
+swept(drop, "agg_widen_safety", declined).
+swept(drop, "agg_widen_shrug", declined).
+swept(drop, "agg_widen_strata", declined).
+swept(drop, "agg_widen_syntax", declined).
+swept(drop, "agg_widen_wfs", declined).
+swept(drop, "aka", same).
+swept(drop, "args_are_terms", same).
+swept(drop, "asks", same).
+swept(drop, "asks_asked_cells", same).
+swept(drop, "asks_asked_twice", same).
+swept(drop, "asks_cone", same).
+swept(drop, "asks_demand", same).
+swept(drop, "asks_derived", same).
+swept(drop, "asks_dominance", same).
+swept(drop, "asks_hole", declined).
+swept(drop, "asks_outside", same).
+swept(drop, "asks_reads_cells", declined).
+swept(drop, "asks_reads_everything", declined).
+swept(drop, "asks_reads_provenance", declined).
+swept(drop, "asks_refused", same).
+swept(drop, "asof_seek", same).
+swept(drop, "ast_within_readers", same).
+swept(drop, "atlas-launch", same).
+swept(drop, "blam", same).
+swept(drop, "bleep", same).
+swept(drop, "boot_only", same).
+swept(drop, "ci", same).
+swept(drop, "ci_cost", same).
+swept(drop, "ci_gate", same).
+swept(drop, "ci_train", same).
+swept(drop, "closure_base_fact", same).
+swept(drop, "cognitive-tours", same).
+swept(drop, "concat_builtin", same).
+swept(drop, "concat_recursion", same).
+swept(drop, "concat_value", same).
+swept(drop, "cost_shapes_model", same).
+swept(drop, "counter", same).
+swept(drop, "course_0-00-inert", same).
+swept(drop, "course_0-01-why", same).
+swept(drop, "course_0-02-what-ships", same).
+swept(drop, "course_0-03-remove", same).
+swept(drop, "course_1-00-perspectives", same).
+swept(drop, "course_1-01-facts", same).
+swept(drop, "course_1-02-rules", same).
+swept(drop, "course_1-03-proof", same).
+swept(drop, "course_1-04-justified", same).
+swept(drop, "course_1-05-next-question", same).
+swept(drop, "course_1-06-negation", same).
+swept(drop, "course_1-07-open-world", same).
+swept(drop, "course_1-08-boundary", same).
+swept(drop, "course_1-09-lattices", same).
+swept(drop, "course_1-10-budgets", same).
+swept(drop, "course_2-00-translator", same).
+swept(drop, "course_2-01-sentences", same).
+swept(drop, "course_2-02-to-code", same).
+swept(drop, "course_2-03-questions", same).
+swept(drop, "course_2-04-libraries", same).
+swept(drop, "course_2-05-tours", same).
+swept(drop, "course_3-00-compress", same).
+swept(drop, "course_3-01-width", same).
+swept(drop, "course_3-02-recursion", same).
+swept(drop, "course_3-03-cone", same).
+swept(drop, "course_3-04-route-without", same).
+swept(drop, "course_3-05-lattice-paths", same).
+swept(drop, "course_3-06-bad-rule", same).
+swept(drop, "course_4-00-four-events", same).
+swept(drop, "course_4-01-semi-naive", same).
+swept(drop, "course_4-02-witnesses", same).
+swept(drop, "course_4-03-kept-world", same).
+swept(drop, "course_4-04-volumes", same).
+swept(drop, "course_4-05-threads", same).
+swept(drop, "course_5-00-who-allowed", same).
+swept(drop, "course_5-01-institution", same).
+swept(drop, "course_5-02-js-model", same).
+swept(drop, "course_5-03-blast-radius", same).
+swept(drop, "course_5-04-ci-gate", same).
+swept(drop, "course_5-05-network-effects", same).
+swept(drop, "course_5-06-generative-ui", same).
+swept(drop, "course_5-07-what-holds", same).
+swept(drop, "course_5-08-push-cost", same).
+swept(drop, "course_6-00-decisions", same).
+swept(drop, "course_6-02-spirit", same).
+swept(drop, "cram", declined).
+swept(drop, "critpath", same).
+swept(drop, "demand_chain", same).
+swept(drop, "demand_cycle", same).
+swept(drop, "demand_cycle_fixpoint", same).
+swept(drop, "demand_done", declined).
+swept(drop, "demand_fixpoint_nonlinear", same).
+swept(drop, "demand_join_bound", same).
+swept(drop, "demand_join_bound_agg", same).
+swept(drop, "demand_neg_flush", declined).
+swept(drop, "demand_neg_hole", declined).
+swept(drop, "demand_neg_round", same).
+swept(drop, "demand_neg_round_closed", same).
+swept(drop, "demand_pos_hole", declined).
+swept(drop, "demand_recursion", same).
+swept(drop, "demand_scc", declined).
+swept(drop, "demand_scc_unknown", declined).
+swept(drop, "demand_shrug_read", declined).
+swept(drop, "destructor_hole", declined).
+swept(drop, "ditto", same).
+swept(drop, "drip", same).
+swept(drop, "ds_alias_holds", same).
+swept(drop, "ds_alias_sealed", declined).
+swept(drop, "ds_alias_syntax", same).
+swept(drop, "ds_function_holds", same).
+swept(drop, "ds_function_phrase", same).
+swept(drop, "ds_function_syntax", same).
+swept(drop, "ds_graph_holds", same).
+swept(drop, "ds_graph_sealed", declined).
+swept(drop, "ds_nearest_holds", same).
+swept(drop, "ds_nearest_sealed", declined).
+swept(drop, "ds_tree_demand_book", same).
+swept(drop, "ds_tree_demand_book_sealed", declined).
+swept(drop, "ds_tree_demand_edge", declined).
+swept(drop, "ds_tree_holds", same).
+swept(drop, "ds_tree_phrase", same).
+swept(drop, "ds_tree_prov_read", declined).
+swept(drop, "ds_tree_sealed", declined).
+swept(drop, "ds_tree_syntax", same).
+swept(drop, "ds_tree_unknown_edge", declined).
+swept(drop, "ds_tree_unknown_edge_sealed", declined).
+swept(drop, "feature_behaviour", declined).
+swept(drop, "flag", same).
+swept(drop, "gates_rust", same).
+swept(drop, "goof", same).
+swept(drop, "graph_audit", same).
+swept(drop, "graph_c", same).
+swept(drop, "graph_cpp", same).
+swept(drop, "graph_cs", same).
+swept(drop, "graph_dart", same).
+swept(drop, "graph_effects", declined).
+swept(drop, "graph_ex", same).
+swept(drop, "graph_go", same).
+swept(drop, "graph_hs", same).
+swept(drop, "graph_java", same).
+swept(drop, "graph_kt", same).
+swept(drop, "graph_lua", same).
+swept(drop, "graph_ml", same).
+swept(drop, "graph_objc", same).
+swept(drop, "graph_php", same).
+swept(drop, "graph_py", same).
+swept(drop, "graph_rb", same).
+swept(drop, "graph_scala", same).
+swept(drop, "graph_sh", same).
+swept(drop, "graph_swift", same).
+swept(drop, "graph_ts", same).
+swept(drop, "graph_work", same).
+swept(drop, "graph_zig", same).
+swept(drop, "heck", same).
+swept(drop, "holes_negation", declined).
+swept(drop, "holes_negation_wfs", declined).
+swept(drop, "huh", same).
+swept(drop, "iffy", same).
+swept(drop, "intents_exec", same).
+swept(drop, "intents_mcp", same).
+swept(drop, "intents_rofl", declined).
+swept(drop, "intents_screen", same).
+swept(drop, "intents_sql", declined).
+swept(drop, "interval", declined).
+swept(drop, "jodit", same).
+swept(drop, "jodit_fixture", same).
+swept(drop, "join_through_constants", declined).
+swept(drop, "jopa", same).
+swept(drop, "js_api_effects", same).
+swept(drop, "js_default_export", same).
+swept(drop, "js_instances", same).
+swept(drop, "keyword_atom", same).
+swept(drop, "life", same).
+swept(drop, "lifecycle_clean", same).
+swept(drop, "lifecycle_forgetful", same).
+swept(drop, "lifecycle_leaky", same).
+swept(drop, "lifecycle_overwrites", same).
+swept(drop, "linter", same).
+swept(drop, "loot", same).
+swept(drop, "minimax", same).
+swept(drop, "moot", same).
+swept(drop, "net", same).
+swept(drop, "nope", same).
+swept(drop, "notebook", same).
+swept(drop, "notebook_assign", same).
+swept(drop, "notebook_assigned", same).
+swept(drop, "notebook_assume", same).
+swept(drop, "notebook_cjs", same).
+swept(drop, "notebook_cli_exits", same).
+swept(drop, "notebook_declared", same).
+swept(drop, "notebook_decorated", same).
+swept(drop, "notebook_destructure", same).
+swept(drop, "notebook_exported", same).
+swept(drop, "notebook_external", same).
+swept(drop, "notebook_guard", same).
+swept(drop, "notebook_handed", same).
+swept(drop, "notebook_imports", same).
+swept(drop, "notebook_keyed", same).
+swept(drop, "notebook_ledger", same).
+swept(drop, "notebook_mcp", same).
+swept(drop, "notebook_missing", same).
+swept(drop, "notebook_opened", same).
+swept(drop, "notebook_order", same).
+swept(drop, "notebook_packages", same).
+swept(drop, "notebook_passes", same).
+swept(drop, "notebook_puts", same).
+swept(drop, "notebook_reached", same).
+swept(drop, "notebook_rest", same).
+swept(drop, "notebook_returns", same).
+swept(drop, "notebook_review", same).
+swept(drop, "notebook_runs", same).
+swept(drop, "notebook_scoped", same).
+swept(drop, "notebook_self", same).
+swept(drop, "notebook_settles", same).
+swept(drop, "notebook_small", same).
+swept(drop, "notebook_spat", same).
+swept(drop, "notebook_typed", same).
+swept(drop, "notebook_xdir", same).
+swept(drop, "npc", same).
+swept(drop, "oops", same).
+swept(drop, "operators", same).
+swept(drop, "own-kind_corp", same).
+swept(drop, "own-kind_funnel", same).
+swept(drop, "own-kind_sales", same).
+swept(drop, "oxc_roles", same).
+swept(drop, "parity_matrix", same).
+swept(drop, "parity_polyglot", same).
+swept(drop, "parity_rs_calls", same).
+swept(drop, "parity_rs_guards", same).
+swept(drop, "parity_rs_instances", same).
+swept(drop, "parity_rs_keyed", same).
+swept(drop, "parity_rs_service", same).
+swept(drop, "parity_rs_strings", same).
+swept(drop, "plan_dp", declined).
+swept(drop, "plan_given", declined).
+swept(drop, "product_rofl", same).
+swept(drop, "profile", declined).
+swept(drop, "profile_model", declined).
+swept(drop, "provenance_relational", declined).
+swept(drop, "quorum", same).
+swept(drop, "quorum_quorum-says", same).
+swept(drop, "reach", same).
+swept(drop, "readiness_atlas", same).
+swept(drop, "readiness_rofl", same).
+swept(drop, "refactoring_queue", same).
+swept(drop, "review", same).
+swept(drop, "rip", declined).
+swept(drop, "rofl-release", same).
+swept(drop, "roles_oxc", same).
+swept(drop, "rules_agg", same).
+swept(drop, "rules_cleanliness", same).
+swept(drop, "rules_decisions_production-readiness", same).
+swept(drop, "rules_decisions_public-release", same).
+swept(drop, "rules_depends", same).
+swept(drop, "rules_engine-split", same).
+swept(drop, "rules_eval-cost", same).
+swept(drop, "rules_features", same).
+swept(drop, "rules_findings", same).
+swept(drop, "rules_floor-census", same).
+swept(drop, "rules_ingest", same).
+swept(drop, "rules_inquiry_epistemic", same).
+swept(drop, "rules_inquiry_intents", same).
+swept(drop, "rules_inquiry_obligations", same).
+swept(drop, "rules_inquiry_ontology", same).
+swept(drop, "rules_inquiry_perspectives", same).
+swept(drop, "rules_inquiry_terminology", same).
+swept(drop, "rules_js-ambient", same).
+swept(drop, "rules_js-api-effects", same).
+swept(drop, "rules_js-attrs", same).
+swept(drop, "rules_js-callgraph", same).
+swept(drop, "rules_js-concat", same).
+swept(drop, "rules_js-controlflow", same).
+swept(drop, "rules_js-dataflow", same).
+swept(drop, "rules_js-effects", same).
+swept(drop, "rules_js-env", same).
+swept(drop, "rules_js-env-api", same).
+swept(drop, "rules_js-globals", same).
+swept(drop, "rules_js-host", same).
+swept(drop, "rules_js-model", same).
+swept(drop, "rules_js-modules", same).
+swept(drop, "rules_js-resolve", same).
+swept(drop, "rules_js-structure", same).
+swept(drop, "rules_js-surface", same).
+swept(drop, "rules_js-vocabulary", same).
+swept(drop, "rules_js_express", same).
+swept(drop, "rules_js_fetch", same).
+swept(drop, "rules_kernel-policy", same).
+swept(drop, "rules_layering", declined).
+swept(drop, "rules_net_net-access", same).
+swept(drop, "rules_net_net-addr", same).
+swept(drop, "rules_net_net-dns", same).
+swept(drop, "rules_net_net-hops", same).
+swept(drop, "rules_net_net-host", same).
+swept(drop, "rules_net_net-http", same).
+swept(drop, "rules_net_net-proto", same).
+swept(drop, "rules_net_net-tls", same).
+swept(drop, "rules_nullary", same).
+swept(drop, "rules_parse-cost", same).
+swept(drop, "rules_permission-model", same).
+swept(drop, "rules_policies_authority", same).
+swept(drop, "rules_policies_evidence", same).
+swept(drop, "rules_profile", declined).
+swept(drop, "rules_py-model", same).
+swept(drop, "rules_rofl-lint", same).
+swept(drop, "rules_rule-shape", same).
+swept(drop, "rules_rust_axum-reqwest", same).
+swept(drop, "rules_self-audit", same).
+swept(drop, "rules_sentences", same).
+swept(drop, "rules_spec-coverage", same).
+swept(drop, "rules_stage-plan", same).
+swept(drop, "rules_strata", same).
+swept(drop, "rules_swarm", same).
+swept(drop, "rules_untyped", same).
+swept(drop, "rules_web_service", same).
+swept(drop, "rules_worklist", same).
+swept(drop, "rules_worlds", same).
+swept(drop, "scan_requests", declined).
+swept(drop, "sealed_provenance", declined).
+swept(drop, "sensors", same).
+swept(drop, "sentence", same).
+swept(drop, "services", same).
+swept(drop, "set_spelling", same).
+swept(drop, "shapes", same).
+swept(drop, "slo", same).
+swept(drop, "slop", declined).
+swept(drop, "spat", same).
+swept(drop, "spec_coverage", same).
+swept(drop, "start_app", same).
+swept(drop, "start_pets", same).
+swept(drop, "start_shop", same).
+swept(drop, "start_whatif", same).
+swept(drop, "str_first_code_point", same).
+swept(drop, "strata_boot_canon", same).
+swept(drop, "sus", same).
+swept(drop, "tm", same).
+swept(drop, "tm_diverge", same).
+swept(drop, "tutorial_1-what-ships", same).
+swept(drop, "tutorial_2-paint-shop", same).
+swept(drop, "tutorial_3-missing-part", same).
+swept(drop, "tutorial_4-late-delivery", same).
+swept(drop, "tutorial_5-quality-gate", same).
+swept(drop, "tutorial_6-in-your-words", same).
+swept(drop, "unify_occurs", same).
+swept(drop, "unstratifiable", same).
+swept(drop, "visual", same).
+swept(drop, "visual_access-upset", same).
+swept(drop, "visual_atlas-tour", same).
+swept(drop, "visual_blast-pick", same).
+swept(drop, "visual_blocks-cloud-bill", same).
+swept(drop, "visual_blocks-release", same).
+swept(drop, "visual_breaker-timing", same).
+swept(drop, "visual_burnout-loop", same).
+swept(drop, "visual_checkout-sequence", same).
+swept(drop, "visual_claim-process", same).
+swept(drop, "visual_claim-proof", same).
+swept(drop, "visual_coverage", same).
+swept(drop, "visual_coverage-heatmap", same).
+swept(drop, "visual_delivery-night", same).
+swept(drop, "visual_deploy-argument", same).
+swept(drop, "visual_family-tree", same).
+swept(drop, "visual_genui", same).
+swept(drop, "visual_layout-words", same).
+swept(drop, "visual_lesson-drift", same).
+swept(drop, "visual_lesson-fixpoint", same).
+swept(drop, "visual_lesson-request", same).
+swept(drop, "visual_office-plan", same).
+swept(drop, "visual_oncall-euler", same).
+swept(drop, "visual_order-states", same).
+swept(drop, "visual_outage-timeline", same).
+swept(drop, "visual_paint-shop", same).
+swept(drop, "visual_platform-whatif", same).
+swept(drop, "visual_rail-map", same).
+swept(drop, "visual_release-week", same).
+swept(drop, "visual_rofl-draws-itself", same).
+swept(drop, "visual_scene-datacenter", same).
+swept(drop, "visual_scene-layers", same).
+swept(drop, "visual_service-contracts", same).
+swept(drop, "visual_shipping-decision", same).
+swept(drop, "visual_shop-architecture", same).
+swept(drop, "visual_spat-thursday", same).
+swept(drop, "visual_spat-week", same).
+swept(drop, "visual_stage-code-to-scheme", same).
+swept(drop, "visual_suite-chart", same).
+swept(drop, "visual_terrain-island", same).
+swept(drop, "visual_tour-flowchart", same).
+swept(drop, "visual_wardley", same).
+swept(drop, "visual_what-to-do-first", same).
+swept(drop, "visual_who-knows-what", same).
+swept(drop, "voting", same).
+swept(drop, "vscode", same).
+swept(drop, "vscode_side-effects", same).
+swept(drop, "vscode_side_effects", same).
+swept(drop, "vscode_surface_split", same).
+swept(drop, "want_checks", same).
+swept(drop, "wfs_unknown_negated", declined).
+swept(drop, "whynot_unloaded", same).
+swept(drop, "wtf", same).
+declined_by(churn, "agg_cell_eval", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_cell_holes", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_cell_holes_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(churn, "agg_cell_reflect", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_cell_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_cell_shrug_given", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(churn, "agg_cell_shrug_given_agg", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_cell_shrug_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(churn, "agg_cell_shrug_wfs_history", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(churn, "agg_cell_strata", "the world holds unknowns").
+declined_by(churn, "agg_cell_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_count_holes", "the world holds unknowns").
+declined_by(churn, "agg_count_shrug", "the world holds unknowns").
+declined_by(churn, "agg_count_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_datastrat_below", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_below_sum", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_cycle", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_elems", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_elems_gated", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_eval", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_holes", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_keys", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_neg", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_tree", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_two", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_wide", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_datastrat_wide_int", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "agg_empty_holes", "the world holds unknowns").
+declined_by(churn, "agg_empty_shrug", "the world holds unknowns").
+declined_by(churn, "agg_empty_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_holistic_eval", "the world holds unknowns").
+declined_by(churn, "agg_holistic_holes", "the world holds unknowns").
+declined_by(churn, "agg_holistic_shrug", "the world holds unknowns").
+declined_by(churn, "agg_holistic_strata", "the world holds unknowns").
+declined_by(churn, "agg_holistic_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_join_delta_first_hole", "the world holds unknowns").
+declined_by(churn, "agg_join_eval", "the world holds unknowns").
+declined_by(churn, "agg_join_holes", "the world holds unknowns").
+declined_by(churn, "agg_join_reflect", "the world holds unknowns").
+declined_by(churn, "agg_join_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_join_strata", "the world holds unknowns").
+declined_by(churn, "agg_join_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_label_cap", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_label_cap_oracle", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_label_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_label_oracle", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_label_sound", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_lattice_eval", "the world holds unknowns").
+declined_by(churn, "agg_lattice_holes", "the world holds unknowns").
+declined_by(churn, "agg_lattice_reflect", "the world holds unknowns").
+declined_by(churn, "agg_lattice_shrug", "the world holds unknowns").
+declined_by(churn, "agg_lattice_strata", "the world holds unknowns").
+declined_by(churn, "agg_lattice_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_minmax_eval", "the world holds unknowns").
+declined_by(churn, "agg_minmax_holes", "the world holds unknowns").
+declined_by(churn, "agg_minmax_shrug", "the world holds unknowns").
+declined_by(churn, "agg_minmax_strata", "the world holds unknowns").
+declined_by(churn, "agg_minmax_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_narrow_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_precise_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_rank_tuple_eval", "the world holds unknowns").
+declined_by(churn, "agg_rank_tuple_holes", "the world holds unknowns").
+declined_by(churn, "agg_rank_tuple_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_rederived_provenance", "the world reads its derivations as facts").
+declined_by(churn, "agg_sub_demo", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sub_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sub_holes", "the world holds unknowns").
+declined_by(churn, "agg_sub_order_demo", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sub_order_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sub_order_safety", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sub_order_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_sub_strata", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sub_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_sugar_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sugar_holes", "the world holds unknowns").
+declined_by(churn, "agg_sugar_safety", "the world holds unknowns").
+declined_by(churn, "agg_sugar_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_sum_eval", "the world holds unknowns").
+declined_by(churn, "agg_sum_holes", "the world holds unknowns").
+declined_by(churn, "agg_sum_shrug", "the world holds unknowns").
+declined_by(churn, "agg_sum_strata", "the world holds unknowns").
+declined_by(churn, "agg_sum_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_tag_holes", "the world holds unknowns").
+declined_by(churn, "agg_tag_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_tagc_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_tagc_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_threshold_eval", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_threshold_holes", "the world holds unknowns").
+declined_by(churn, "agg_threshold_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_threshold_strata", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_threshold_witness", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "agg_wfs_game", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(churn, "agg_widen_eval", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_widen_holes", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_widen_phrase", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_widen_reflect", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(churn, "agg_widen_safety", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_widen_shrug", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_widen_strata", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "agg_widen_syntax", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(churn, "agg_widen_wfs", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(churn, "asks_hole", "the world holds unknowns").
+declined_by(churn, "asks_reads_cells", "it is evaluated in rounds of processes of its own: --cells-round").
+declined_by(churn, "asks_reads_everything", "the world reads its derivations as facts").
+declined_by(churn, "asks_reads_provenance", "the world reads its derivations as facts").
+declined_by(churn, "cram", "the world reads its derivations as facts").
+declined_by(churn, "demand_done", "the world holds unknowns").
+declined_by(churn, "demand_neg_flush", "the world holds unknowns").
+declined_by(churn, "demand_neg_hole", "the world holds unknowns").
+declined_by(churn, "demand_pos_hole", "the world holds unknowns").
+declined_by(churn, "demand_scc", "the world holds unknowns").
+declined_by(churn, "demand_scc_unknown", "the world holds unknowns").
+declined_by(churn, "demand_shrug_read", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "destructor_hole", "the world holds unknowns").
+declined_by(churn, "ds_alias_sealed", "the world keeps no derivations").
+declined_by(churn, "ds_graph_sealed", "the world keeps no derivations").
+declined_by(churn, "ds_nearest_sealed", "the world keeps no derivations").
+declined_by(churn, "ds_tree_demand_book_sealed", "the world keeps no derivations").
+declined_by(churn, "ds_tree_demand_edge", "the world keeps no derivations").
+declined_by(churn, "ds_tree_prov_read", "the world reads its derivations as facts").
+declined_by(churn, "ds_tree_sealed", "the world keeps no derivations").
+declined_by(churn, "ds_tree_unknown_edge", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "ds_tree_unknown_edge_sealed", "it is evaluated in rounds of processes of its own: --shrug-round").
+declined_by(churn, "feature_behaviour", "the world holds unknowns").
+declined_by(churn, "graph_effects", "the world holds unknowns").
+declined_by(churn, "holes_negation", "the world holds unknowns").
+declined_by(churn, "holes_negation_wfs", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(churn, "intents_exec", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(churn, "intents_rofl", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(churn, "intents_sql", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(churn, "interval", "it is evaluated in rounds of processes of its own: --widen-round").
+declined_by(churn, "join_through_constants", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(churn, "plan_dp", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(churn, "plan_given", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(churn, "profile", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(churn, "profile_model", "it is evaluated in rounds of processes of its own: --profile-round").
+declined_by(churn, "provenance_relational", "the world reads its derivations as facts").
+declined_by(churn, "rip", "it is evaluated in rounds of processes of its own: --wfs-round").
+declined_by(churn, "rules_layering", "it is evaluated in rounds of processes of its own: demand plain").
+declined_by(churn, "rules_profile", "the world reads its own profile").
+declined_by(churn, "scan_requests", "it is evaluated in rounds of processes of its own: a scan request").
+declined_by(churn, "sealed_provenance", "the world keeps no derivations").
+declined_by(churn, "slop", "it is evaluated in rounds of processes of its own: --ds-round").
+declined_by(churn, "wfs_unknown_negated", "it is evaluated in rounds of processes of its own: --wfs-round").
+swept(churn, "agg_breaks_census", same).
+swept(churn, "agg_cell_eval", declined).
+swept(churn, "agg_cell_holes", declined).
+swept(churn, "agg_cell_holes_wfs", declined).
+swept(churn, "agg_cell_reflect", declined).
+swept(churn, "agg_cell_safety", same).
+swept(churn, "agg_cell_shrug", declined).
+swept(churn, "agg_cell_shrug_given", declined).
+swept(churn, "agg_cell_shrug_given_agg", declined).
+swept(churn, "agg_cell_shrug_wfs", declined).
+swept(churn, "agg_cell_shrug_wfs_history", declined).
+swept(churn, "agg_cell_shrug_wfs_upper", same).
+swept(churn, "agg_cell_strata", declined).
+swept(churn, "agg_cell_wfs", same).
+swept(churn, "agg_cell_witness", declined).
+swept(churn, "agg_count_eval", same).
+swept(churn, "agg_count_holes", declined).
+swept(churn, "agg_count_phrase", same).
+swept(churn, "agg_count_reflect", same).
+swept(churn, "agg_count_safety", same).
+swept(churn, "agg_count_shrug", declined).
+swept(churn, "agg_count_strata", same).
+swept(churn, "agg_count_syntax", same).
+swept(churn, "agg_count_wfs", same).
+swept(churn, "agg_count_witness", declined).
+swept(churn, "agg_datastrat_below", declined).
+swept(churn, "agg_datastrat_below_sum", declined).
+swept(churn, "agg_datastrat_cycle", declined).
+swept(churn, "agg_datastrat_elems", declined).
+swept(churn, "agg_datastrat_elems_gated", declined).
+swept(churn, "agg_datastrat_eval", declined).
+swept(churn, "agg_datastrat_holes", declined).
+swept(churn, "agg_datastrat_keys", declined).
+swept(churn, "agg_datastrat_neg", declined).
+swept(churn, "agg_datastrat_tree", declined).
+swept(churn, "agg_datastrat_two", declined).
+swept(churn, "agg_datastrat_wide", declined).
+swept(churn, "agg_datastrat_wide_int", declined).
+swept(churn, "agg_empty_eval", same).
+swept(churn, "agg_empty_holes", declined).
+swept(churn, "agg_empty_phrase", same).
+swept(churn, "agg_empty_safety", same).
+swept(churn, "agg_empty_shrug", declined).
+swept(churn, "agg_empty_strata", same).
+swept(churn, "agg_empty_wfs", same).
+swept(churn, "agg_empty_witness", declined).
+swept(churn, "agg_holistic_eval", declined).
+swept(churn, "agg_holistic_holes", declined).
+swept(churn, "agg_holistic_phrase", same).
+swept(churn, "agg_holistic_reflect", same).
+swept(churn, "agg_holistic_safety", same).
+swept(churn, "agg_holistic_shrug", declined).
+swept(churn, "agg_holistic_strata", declined).
+swept(churn, "agg_holistic_syntax", same).
+swept(churn, "agg_holistic_wfs", same).
+swept(churn, "agg_holistic_witness", declined).
+swept(churn, "agg_join_delta_first_hole", declined).
+swept(churn, "agg_join_delta_first_persp", same).
+swept(churn, "agg_join_eval", declined).
+swept(churn, "agg_join_holes", declined).
+swept(churn, "agg_join_phrase", same).
+swept(churn, "agg_join_reflect", declined).
+swept(churn, "agg_join_safety", same).
+swept(churn, "agg_join_shrug", declined).
+swept(churn, "agg_join_strata", declined).
+swept(churn, "agg_join_syntax", same).
+swept(churn, "agg_join_wfs", same).
+swept(churn, "agg_join_witness", declined).
+swept(churn, "agg_label_cap", declined).
+swept(churn, "agg_label_cap_oracle", declined).
+swept(churn, "agg_label_holes", declined).
+swept(churn, "agg_label_oracle", declined).
+swept(churn, "agg_label_sound", declined).
+swept(churn, "agg_lattice_eval", declined).
+swept(churn, "agg_lattice_holes", declined).
+swept(churn, "agg_lattice_phrase", same).
+swept(churn, "agg_lattice_reflect", declined).
+swept(churn, "agg_lattice_safety", same).
+swept(churn, "agg_lattice_shrug", declined).
+swept(churn, "agg_lattice_strata", declined).
+swept(churn, "agg_lattice_syntax", same).
+swept(churn, "agg_lattice_wfs", same).
+swept(churn, "agg_lattice_witness", declined).
+swept(churn, "agg_member_derivs_state", same).
+swept(churn, "agg_minmax_eval", declined).
+swept(churn, "agg_minmax_holes", declined).
+swept(churn, "agg_minmax_phrase", same).
+swept(churn, "agg_minmax_reflect", same).
+swept(churn, "agg_minmax_safety", same).
+swept(churn, "agg_minmax_shrug", declined).
+swept(churn, "agg_minmax_strata", declined).
+swept(churn, "agg_minmax_syntax", same).
+swept(churn, "agg_minmax_wfs", same).
+swept(churn, "agg_minmax_witness", declined).
+swept(churn, "agg_narrow_eval", declined).
+swept(churn, "agg_precise_holes", declined).
+swept(churn, "agg_proofs", same).
+swept(churn, "agg_prose", same).
+swept(churn, "agg_rank_tuple_eval", declined).
+swept(churn, "agg_rank_tuple_holes", declined).
+swept(churn, "agg_rank_tuple_phrase", same).
+swept(churn, "agg_rank_tuple_safety", same).
+swept(churn, "agg_rank_tuple_syntax", same).
+swept(churn, "agg_rank_tuple_witness", declined).
+swept(churn, "agg_rederived_provenance", declined).
+swept(churn, "agg_sub_demo", declined).
+swept(churn, "agg_sub_eval", declined).
+swept(churn, "agg_sub_holes", declined).
+swept(churn, "agg_sub_order_demo", declined).
+swept(churn, "agg_sub_order_eval", declined).
+swept(churn, "agg_sub_order_reflect", same).
+swept(churn, "agg_sub_order_safety", declined).
+swept(churn, "agg_sub_order_syntax", same).
+swept(churn, "agg_sub_order_witness", declined).
+swept(churn, "agg_sub_phrase", same).
+swept(churn, "agg_sub_reflect", same).
+swept(churn, "agg_sub_safety", same).
+swept(churn, "agg_sub_strata", declined).
+swept(churn, "agg_sub_syntax", same).
+swept(churn, "agg_sub_ts", same).
+swept(churn, "agg_sub_wfs", same).
+swept(churn, "agg_sub_witness", declined).
+swept(churn, "agg_sugar_eval", declined).
+swept(churn, "agg_sugar_holes", declined).
+swept(churn, "agg_sugar_phrase", same).
+swept(churn, "agg_sugar_safety", declined).
+swept(churn, "agg_sugar_shrug", declined).
+swept(churn, "agg_sum_eval", declined).
+swept(churn, "agg_sum_holes", declined).
+swept(churn, "agg_sum_phrase", same).
+swept(churn, "agg_sum_reflect", same).
+swept(churn, "agg_sum_safety", same).
+swept(churn, "agg_sum_shrug", declined).
+swept(churn, "agg_sum_strata", declined).
+swept(churn, "agg_sum_syntax", same).
+swept(churn, "agg_sum_wfs", same).
+swept(churn, "agg_sum_witness", declined).
+swept(churn, "agg_tag_demo", same).
+swept(churn, "agg_tag_eval", same).
+swept(churn, "agg_tag_holes", declined).
+swept(churn, "agg_tag_phrase", same).
+swept(churn, "agg_tag_reflect", same).
+swept(churn, "agg_tag_safety", same).
+swept(churn, "agg_tag_strata", same).
+swept(churn, "agg_tag_syntax", same).
+swept(churn, "agg_tag_ts", same).
+swept(churn, "agg_tag_wfs", same).
+swept(churn, "agg_tag_witness", declined).
+swept(churn, "agg_tagc_eval", same).
+swept(churn, "agg_tagc_holes", declined).
+swept(churn, "agg_tagc_phrase", same).
+swept(churn, "agg_tagc_safety", same).
+swept(churn, "agg_tagc_strata", same).
+swept(churn, "agg_tagc_witness", declined).
+swept(churn, "agg_threshold_eval", declined).
+swept(churn, "agg_threshold_holes", declined).
+swept(churn, "agg_threshold_phrase", same).
+swept(churn, "agg_threshold_reflect", same).
+swept(churn, "agg_threshold_safety", same).
+swept(churn, "agg_threshold_shrug", declined).
+swept(churn, "agg_threshold_strata", declined).
+swept(churn, "agg_threshold_syntax", same).
+swept(churn, "agg_threshold_wfs", same).
+swept(churn, "agg_threshold_witness", declined).
+swept(churn, "agg_wfs_game", declined).
+swept(churn, "agg_widen_eval", declined).
+swept(churn, "agg_widen_holes", declined).
+swept(churn, "agg_widen_phrase", declined).
+swept(churn, "agg_widen_reflect", declined).
+swept(churn, "agg_widen_safety", declined).
+swept(churn, "agg_widen_shrug", declined).
+swept(churn, "agg_widen_strata", declined).
+swept(churn, "agg_widen_syntax", declined).
+swept(churn, "agg_widen_wfs", declined).
+swept(churn, "aka", same).
+swept(churn, "args_are_terms", same).
+swept(churn, "asks", same).
+swept(churn, "asks_asked_cells", same).
+swept(churn, "asks_asked_twice", same).
+swept(churn, "asks_cone", same).
+swept(churn, "asks_demand", same).
+swept(churn, "asks_derived", same).
+swept(churn, "asks_dominance", same).
+swept(churn, "asks_hole", declined).
+swept(churn, "asks_outside", same).
+swept(churn, "asks_reads_cells", declined).
+swept(churn, "asks_reads_everything", declined).
+swept(churn, "asks_reads_provenance", declined).
+swept(churn, "asks_refused", same).
+swept(churn, "asof_seek", same).
+swept(churn, "ast_within_readers", same).
+swept(churn, "atlas-launch", same).
+swept(churn, "blam", same).
+swept(churn, "bleep", same).
+swept(churn, "boot_only", same).
+swept(churn, "ci", same).
+swept(churn, "ci_cost", same).
+swept(churn, "ci_gate", same).
+swept(churn, "ci_train", same).
+swept(churn, "closure_base_fact", same).
+swept(churn, "cognitive-tours", same).
+swept(churn, "concat_builtin", same).
+swept(churn, "concat_recursion", same).
+swept(churn, "concat_value", same).
+swept(churn, "cost_shapes_model", same).
+swept(churn, "counter", same).
+swept(churn, "course_0-00-inert", same).
+swept(churn, "course_0-01-why", same).
+swept(churn, "course_0-02-what-ships", same).
+swept(churn, "course_0-03-remove", same).
+swept(churn, "course_1-00-perspectives", same).
+swept(churn, "course_1-01-facts", same).
+swept(churn, "course_1-02-rules", same).
+swept(churn, "course_1-03-proof", same).
+swept(churn, "course_1-04-justified", same).
+swept(churn, "course_1-05-next-question", same).
+swept(churn, "course_1-06-negation", same).
+swept(churn, "course_1-07-open-world", same).
+swept(churn, "course_1-08-boundary", same).
+swept(churn, "course_1-09-lattices", same).
+swept(churn, "course_1-10-budgets", same).
+swept(churn, "course_2-00-translator", same).
+swept(churn, "course_2-01-sentences", same).
+swept(churn, "course_2-02-to-code", same).
+swept(churn, "course_2-03-questions", same).
+swept(churn, "course_2-04-libraries", same).
+swept(churn, "course_2-05-tours", same).
+swept(churn, "course_3-00-compress", same).
+swept(churn, "course_3-01-width", same).
+swept(churn, "course_3-02-recursion", same).
+swept(churn, "course_3-03-cone", same).
+swept(churn, "course_3-04-route-without", same).
+swept(churn, "course_3-05-lattice-paths", same).
+swept(churn, "course_3-06-bad-rule", same).
+swept(churn, "course_4-00-four-events", same).
+swept(churn, "course_4-01-semi-naive", same).
+swept(churn, "course_4-02-witnesses", same).
+swept(churn, "course_4-03-kept-world", same).
+swept(churn, "course_4-04-volumes", same).
+swept(churn, "course_4-05-threads", same).
+swept(churn, "course_5-00-who-allowed", same).
+swept(churn, "course_5-01-institution", same).
+swept(churn, "course_5-02-js-model", same).
+swept(churn, "course_5-03-blast-radius", same).
+swept(churn, "course_5-04-ci-gate", same).
+swept(churn, "course_5-05-network-effects", same).
+swept(churn, "course_5-06-generative-ui", same).
+swept(churn, "course_5-07-what-holds", same).
+swept(churn, "course_5-08-push-cost", same).
+swept(churn, "course_6-00-decisions", same).
+swept(churn, "course_6-02-spirit", same).
+swept(churn, "cram", declined).
+swept(churn, "critpath", same).
+swept(churn, "demand_chain", same).
+swept(churn, "demand_cycle", same).
+swept(churn, "demand_cycle_fixpoint", same).
+swept(churn, "demand_done", declined).
+swept(churn, "demand_fixpoint_nonlinear", same).
+swept(churn, "demand_join_bound", same).
+swept(churn, "demand_join_bound_agg", same).
+swept(churn, "demand_neg_flush", declined).
+swept(churn, "demand_neg_hole", declined).
+swept(churn, "demand_neg_round", same).
+swept(churn, "demand_neg_round_closed", same).
+swept(churn, "demand_pos_hole", declined).
+swept(churn, "demand_recursion", same).
+swept(churn, "demand_scc", declined).
+swept(churn, "demand_scc_unknown", declined).
+swept(churn, "demand_shrug_read", declined).
+swept(churn, "destructor_hole", declined).
+swept(churn, "ditto", same).
+swept(churn, "drip", same).
+swept(churn, "ds_alias_holds", same).
+swept(churn, "ds_alias_sealed", declined).
+swept(churn, "ds_alias_syntax", same).
+swept(churn, "ds_function_holds", same).
+swept(churn, "ds_function_phrase", same).
+swept(churn, "ds_function_syntax", same).
+swept(churn, "ds_graph_holds", same).
+swept(churn, "ds_graph_sealed", declined).
+swept(churn, "ds_nearest_holds", same).
+swept(churn, "ds_nearest_sealed", declined).
+swept(churn, "ds_tree_demand_book", same).
+swept(churn, "ds_tree_demand_book_sealed", declined).
+swept(churn, "ds_tree_demand_edge", declined).
+swept(churn, "ds_tree_holds", same).
+swept(churn, "ds_tree_phrase", same).
+swept(churn, "ds_tree_prov_read", declined).
+swept(churn, "ds_tree_sealed", declined).
+swept(churn, "ds_tree_syntax", same).
+swept(churn, "ds_tree_unknown_edge", declined).
+swept(churn, "ds_tree_unknown_edge_sealed", declined).
+swept(churn, "feature_behaviour", declined).
+swept(churn, "flag", same).
+swept(churn, "gates_rust", same).
+swept(churn, "goof", same).
+swept(churn, "graph_audit", same).
+swept(churn, "graph_c", same).
+swept(churn, "graph_cpp", same).
+swept(churn, "graph_cs", same).
+swept(churn, "graph_dart", same).
+swept(churn, "graph_effects", declined).
+swept(churn, "graph_ex", same).
+swept(churn, "graph_go", same).
+swept(churn, "graph_hs", same).
+swept(churn, "graph_java", same).
+swept(churn, "graph_kt", same).
+swept(churn, "graph_lua", same).
+swept(churn, "graph_ml", same).
+swept(churn, "graph_objc", same).
+swept(churn, "graph_php", same).
+swept(churn, "graph_py", same).
+swept(churn, "graph_rb", same).
+swept(churn, "graph_scala", same).
+swept(churn, "graph_sh", same).
+swept(churn, "graph_swift", same).
+swept(churn, "graph_ts", same).
+swept(churn, "graph_work", same).
+swept(churn, "graph_zig", same).
+swept(churn, "heck", same).
+swept(churn, "holes_negation", declined).
+swept(churn, "holes_negation_wfs", declined).
+swept(churn, "huh", same).
+swept(churn, "iffy", same).
+swept(churn, "intents_exec", declined).
+swept(churn, "intents_mcp", same).
+swept(churn, "intents_rofl", declined).
+swept(churn, "intents_screen", same).
+swept(churn, "intents_sql", declined).
+swept(churn, "interval", declined).
+swept(churn, "jodit", same).
+swept(churn, "jodit_fixture", same).
+swept(churn, "join_through_constants", declined).
+swept(churn, "jopa", same).
+swept(churn, "js_api_effects", same).
+swept(churn, "js_default_export", same).
+swept(churn, "js_instances", same).
+swept(churn, "keyword_atom", same).
+swept(churn, "life", same).
+swept(churn, "lifecycle_clean", same).
+swept(churn, "lifecycle_forgetful", same).
+swept(churn, "lifecycle_leaky", same).
+swept(churn, "lifecycle_overwrites", same).
+swept(churn, "linter", same).
+swept(churn, "loot", same).
+swept(churn, "minimax", same).
+swept(churn, "moot", same).
+swept(churn, "net", same).
+swept(churn, "nope", same).
+swept(churn, "notebook", same).
+swept(churn, "notebook_assign", same).
+swept(churn, "notebook_assigned", same).
+swept(churn, "notebook_assume", same).
+swept(churn, "notebook_cjs", same).
+swept(churn, "notebook_cli_exits", same).
+swept(churn, "notebook_declared", same).
+swept(churn, "notebook_decorated", same).
+swept(churn, "notebook_destructure", same).
+swept(churn, "notebook_exported", same).
+swept(churn, "notebook_external", same).
+swept(churn, "notebook_guard", same).
+swept(churn, "notebook_handed", same).
+swept(churn, "notebook_imports", same).
+swept(churn, "notebook_keyed", same).
+swept(churn, "notebook_ledger", same).
+swept(churn, "notebook_mcp", same).
+swept(churn, "notebook_missing", same).
+swept(churn, "notebook_opened", same).
+swept(churn, "notebook_order", same).
+swept(churn, "notebook_packages", same).
+swept(churn, "notebook_passes", same).
+swept(churn, "notebook_puts", same).
+swept(churn, "notebook_reached", same).
+swept(churn, "notebook_rest", same).
+swept(churn, "notebook_returns", same).
+swept(churn, "notebook_review", same).
+swept(churn, "notebook_runs", same).
+swept(churn, "notebook_scoped", same).
+swept(churn, "notebook_self", same).
+swept(churn, "notebook_settles", same).
+swept(churn, "notebook_small", same).
+swept(churn, "notebook_spat", same).
+swept(churn, "notebook_typed", same).
+swept(churn, "notebook_xdir", same).
+swept(churn, "npc", same).
+swept(churn, "oops", same).
+swept(churn, "operators", same).
+swept(churn, "own-kind_corp", same).
+swept(churn, "own-kind_funnel", same).
+swept(churn, "own-kind_sales", same).
+swept(churn, "oxc_roles", same).
+swept(churn, "parity_matrix", same).
+swept(churn, "parity_polyglot", same).
+swept(churn, "parity_rs_calls", same).
+swept(churn, "parity_rs_guards", same).
+swept(churn, "parity_rs_instances", same).
+swept(churn, "parity_rs_keyed", same).
+swept(churn, "parity_rs_service", same).
+swept(churn, "parity_rs_strings", same).
+swept(churn, "plan_dp", declined).
+swept(churn, "plan_given", declined).
+swept(churn, "product_rofl", same).
+swept(churn, "profile", declined).
+swept(churn, "profile_model", declined).
+swept(churn, "provenance_relational", declined).
+swept(churn, "quorum", same).
+swept(churn, "quorum_quorum-says", same).
+swept(churn, "reach", same).
+swept(churn, "readiness_atlas", same).
+swept(churn, "readiness_rofl", same).
+swept(churn, "refactoring_queue", same).
+swept(churn, "review", same).
+swept(churn, "rip", declined).
+swept(churn, "rofl-release", same).
+swept(churn, "roles_oxc", same).
+swept(churn, "rules_agg", same).
+swept(churn, "rules_cleanliness", same).
+swept(churn, "rules_decisions_production-readiness", same).
+swept(churn, "rules_decisions_public-release", same).
+swept(churn, "rules_depends", same).
+swept(churn, "rules_engine-split", same).
+swept(churn, "rules_eval-cost", same).
+swept(churn, "rules_features", same).
+swept(churn, "rules_findings", same).
+swept(churn, "rules_floor-census", same).
+swept(churn, "rules_ingest", same).
+swept(churn, "rules_inquiry_epistemic", same).
+swept(churn, "rules_inquiry_intents", same).
+swept(churn, "rules_inquiry_obligations", same).
+swept(churn, "rules_inquiry_ontology", same).
+swept(churn, "rules_inquiry_perspectives", same).
+swept(churn, "rules_inquiry_terminology", same).
+swept(churn, "rules_js-ambient", same).
+swept(churn, "rules_js-api-effects", same).
+swept(churn, "rules_js-attrs", same).
+swept(churn, "rules_js-callgraph", same).
+swept(churn, "rules_js-concat", same).
+swept(churn, "rules_js-controlflow", same).
+swept(churn, "rules_js-dataflow", same).
+swept(churn, "rules_js-effects", same).
+swept(churn, "rules_js-env", same).
+swept(churn, "rules_js-env-api", same).
+swept(churn, "rules_js-globals", same).
+swept(churn, "rules_js-host", same).
+swept(churn, "rules_js-model", same).
+swept(churn, "rules_js-modules", same).
+swept(churn, "rules_js-resolve", same).
+swept(churn, "rules_js-structure", same).
+swept(churn, "rules_js-surface", same).
+swept(churn, "rules_js-vocabulary", same).
+swept(churn, "rules_js_express", same).
+swept(churn, "rules_js_fetch", same).
+swept(churn, "rules_kernel-policy", same).
+swept(churn, "rules_layering", declined).
+swept(churn, "rules_net_net-access", same).
+swept(churn, "rules_net_net-addr", same).
+swept(churn, "rules_net_net-dns", same).
+swept(churn, "rules_net_net-hops", same).
+swept(churn, "rules_net_net-host", same).
+swept(churn, "rules_net_net-http", same).
+swept(churn, "rules_net_net-proto", same).
+swept(churn, "rules_net_net-tls", same).
+swept(churn, "rules_nullary", same).
+swept(churn, "rules_parse-cost", same).
+swept(churn, "rules_permission-model", same).
+swept(churn, "rules_policies_authority", same).
+swept(churn, "rules_policies_evidence", same).
+swept(churn, "rules_profile", declined).
+swept(churn, "rules_py-model", same).
+swept(churn, "rules_rofl-lint", same).
+swept(churn, "rules_rule-shape", same).
+swept(churn, "rules_rust_axum-reqwest", same).
+swept(churn, "rules_self-audit", same).
+swept(churn, "rules_sentences", same).
+swept(churn, "rules_spec-coverage", same).
+swept(churn, "rules_stage-plan", same).
+swept(churn, "rules_strata", same).
+swept(churn, "rules_swarm", same).
+swept(churn, "rules_untyped", same).
+swept(churn, "rules_web_service", same).
+swept(churn, "rules_worklist", same).
+swept(churn, "rules_worlds", same).
+swept(churn, "scan_requests", declined).
+swept(churn, "sealed_provenance", declined).
+swept(churn, "sensors", same).
+swept(churn, "sentence", same).
+swept(churn, "services", same).
+swept(churn, "set_spelling", same).
+swept(churn, "shapes", same).
+swept(churn, "slo", same).
+swept(churn, "slop", declined).
+swept(churn, "spat", same).
+swept(churn, "spec_coverage", same).
+swept(churn, "start_app", same).
+swept(churn, "start_pets", same).
+swept(churn, "start_shop", same).
+swept(churn, "start_whatif", same).
+swept(churn, "str_first_code_point", same).
+swept(churn, "strata_boot_canon", same).
+swept(churn, "sus", same).
+swept(churn, "tm", same).
+swept(churn, "tm_diverge", same).
+swept(churn, "tutorial_1-what-ships", same).
+swept(churn, "tutorial_2-paint-shop", same).
+swept(churn, "tutorial_3-missing-part", same).
+swept(churn, "tutorial_4-late-delivery", same).
+swept(churn, "tutorial_5-quality-gate", same).
+swept(churn, "tutorial_6-in-your-words", same).
+swept(churn, "unify_occurs", same).
+swept(churn, "unstratifiable", same).
+swept(churn, "visual", same).
+swept(churn, "visual_access-upset", same).
+swept(churn, "visual_atlas-tour", same).
+swept(churn, "visual_blast-pick", same).
+swept(churn, "visual_blocks-cloud-bill", same).
+swept(churn, "visual_blocks-release", same).
+swept(churn, "visual_breaker-timing", same).
+swept(churn, "visual_burnout-loop", same).
+swept(churn, "visual_checkout-sequence", same).
+swept(churn, "visual_claim-process", same).
+swept(churn, "visual_claim-proof", same).
+swept(churn, "visual_coverage", same).
+swept(churn, "visual_coverage-heatmap", same).
+swept(churn, "visual_delivery-night", same).
+swept(churn, "visual_deploy-argument", same).
+swept(churn, "visual_family-tree", same).
+swept(churn, "visual_genui", same).
+swept(churn, "visual_layout-words", same).
+swept(churn, "visual_lesson-drift", same).
+swept(churn, "visual_lesson-fixpoint", same).
+swept(churn, "visual_lesson-request", same).
+swept(churn, "visual_office-plan", same).
+swept(churn, "visual_oncall-euler", same).
+swept(churn, "visual_order-states", same).
+swept(churn, "visual_outage-timeline", same).
+swept(churn, "visual_paint-shop", same).
+swept(churn, "visual_platform-whatif", same).
+swept(churn, "visual_rail-map", same).
+swept(churn, "visual_release-week", same).
+swept(churn, "visual_rofl-draws-itself", same).
+swept(churn, "visual_scene-datacenter", same).
+swept(churn, "visual_scene-layers", same).
+swept(churn, "visual_service-contracts", same).
+swept(churn, "visual_shipping-decision", same).
+swept(churn, "visual_shop-architecture", same).
+swept(churn, "visual_spat-thursday", same).
+swept(churn, "visual_spat-week", same).
+swept(churn, "visual_stage-code-to-scheme", same).
+swept(churn, "visual_suite-chart", same).
+swept(churn, "visual_terrain-island", same).
+swept(churn, "visual_tour-flowchart", same).
+swept(churn, "visual_wardley", same).
+swept(churn, "visual_what-to-do-first", same).
+swept(churn, "visual_who-knows-what", same).
+swept(churn, "voting", same).
+swept(churn, "vscode", same).
+swept(churn, "vscode_side-effects", same).
+swept(churn, "vscode_side_effects", same).
+swept(churn, "vscode_surface_split", same).
+swept(churn, "want_checks", same).
+swept(churn, "wfs_unknown_negated", declined).
+swept(churn, "whynot_unloaded", same).
+swept(churn, "wtf", same).

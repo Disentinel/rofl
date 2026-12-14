@@ -1,9 +1,9 @@
 #!/bin/sh
 # What the last N changes of the first-parent line of REF did, said by feature: `sh scripts/features.sh [N] [REF]`
 # (default 20, HEAD).
-# Each tree is scanned into the roles (rust/tools/rs_tree, models/lang/rust), asked for its features
+# Each tree is scanned into the roles (domains/cs/software/code/rust/scanner/rs_tree, domains/cs/software/code/rust), asked for its features
 # (models/engine/features.rofl) and kept as [snap] facts under .cache/engine/features/;
-# models/engine/feature-diff.rofl reads two trees and a change's lines. A tree takes about a minute and 3 GB.
+# models/engine/feature-diff.rofl reads two trees and a change's lines. A tree takes about a minute and 7 GB.
 # A tree already kept is not asked again. Needs `cargo build --release` in rust/.
 # The worlds of each tree (scripts/worlds_scan.ts: their files, the entries' names they say, their goldens) and the
 # files a change wrote go beside them, for models/engine/feature-behaviour.rofl.
@@ -11,11 +11,11 @@ set -e
 n=${1:-20}
 ref=${2:-HEAD}
 rofl=rust/target/${ROFL_PROFILE:-release}/rofl
-cargo build --release -q --manifest-path rust/tools/rs_tree/Cargo.toml
-scan=rust/tools/rs_tree/target/release/rs_tree
-model="boot.rofl models/lang/js/roles.rofl models/lang/rust/rs-roles.rofl models/lang/rust/names.rofl models/lang/rust/calls.rofl models/lang/rust/flow.rofl models/lang/rust/qname.rofl models/engine/features.rofl"
+cargo build --release -q --manifest-path domains/cs/software/code/rust/scanner/rs_tree/Cargo.toml
+scan=domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree
+model="boot.rofl domains/cs/software/code/roles/roles.rofl domains/cs/software/code/rust/rs-roles.rofl domains/cs/software/code/rust/names.rofl domains/cs/software/code/rust/calls.rofl domains/cs/software/code/rust/flow.rofl domains/cs/software/code/rust/qname.rofl models/engine/features.rofl"
 # a tree's features are kept under what they are a function of: the scanner and the model
-out=.cache/engine/features/$(cat rust/tools/rs_tree/src/main.rs $model models/engine/feature-hit.rofl | cksum | cut -d' ' -f1)
+out=.cache/engine/features/$(cat domains/cs/software/code/rust/scanner/rs_tree/src/main.rs $model models/engine/feature-hit.rofl | cksum | cut -d' ' -f1)
 mkdir -p $out
 
 keys() { node -e '
@@ -40,6 +40,14 @@ git worktree add -q --detach "$tree" HEAD
 asks="--ask entry_kind(D,N,K) --ask does(D,N,H) --ask entry_effect(D,N,K,C) --ask wide(H)"
 snap() { # the features of the tree at commit $1, and with $2 (the lines a change wrote in it) where it wrote
   [ -s $out/$1.rofl ] && { [ -z "$2" ] || [ -e $out/$1.wrote.rofl ]; } && return
+  # an engine already asked, under another commit, is the same answer: most changes do not write the engine
+  e=$(git rev-parse "$1:rust/rofl")
+  if [ -s $out/engine.$e ] && [ ! -s "${2:-/dev/null}" ]; then
+    was=$(cat $out/engine.$e)
+    sed "s/^\([a-z_]*\[snap\](\)\"$was\"/\1\"$1\"/" $out/$was.rofl > $out/$1.rofl
+    [ -z "$2" ] || : > $out/$1.wrote.rofl
+    return
+  fi
   git -C "$tree" checkout -q --detach "$1"
   $scan "$tree/rust/rofl" rust/rofl/ > $out/$1.rs.rofl
   $rofl load --json --space 80000000 --budget 4000000000 $asks ${2:+--ask 'touched_lines(F,K)' --ask 'outside_lines(File,K)' --ask 'hit(D,N,K)'} \
@@ -49,6 +57,7 @@ snap() { # the features of the tree at commit $1, and with $2 (the lines a chang
   rm $out/$1.all $out/$1.rs.rofl
   [ -z "$2" ] || mv $out/$1.wrote.tmp $out/$1.wrote.rofl
   rm -f $out/$1.wrote.tmp
+  echo $1 > $out/engine.$e
 }
 
 wk=$(cksum < scripts/worlds_scan.ts | cut -d' ' -f1)

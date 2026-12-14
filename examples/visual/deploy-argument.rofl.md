@@ -3,7 +3,7 @@ reads:
   - rofl:rules/inquiry/terminology.rofl
   - rofl:rules/inquiry/epistemic.rofl
   - deploy-case.rofl
-  - rofl:visual/graph.rofl.md
+  - "@graph"
 ---
 
 # Should we ship: the argument, drawn

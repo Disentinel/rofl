@@ -7,12 +7,12 @@ import { KERNEL_BOOK, RESERVED, STR_ARITY, ruleIdOf } from '../src/reflect.ts';
 import { fold, keyOf, type Step } from './fold.ts';
 import { chainOf } from './chain.ts';
 import { proofView, type Proven } from '../notebook/draw-proof.ts';
-import { collect, diff, scoped, status, KINDS, VIEW_RELS, unquote as termText, type DrawKind, type View, type World } from '../notebook/draw.ts';
+import { collect, diff, ownKind, scoped, status, KINDS, VIEW_RELS, unquote as termText, type DrawKind, type OwnKind, type View, type World } from '../notebook/draw.ts';
 import { Vocabulary } from '../src/say.ts';
 import { BOOK_ROWS } from '../src/want.ts';
-import { hostFacts } from '../models/lang/js/scanner/host_facts.ts';
-import { scanText } from '../models/lang/js/scanner/oxc_wasm.ts';
-import { readBook, homeOf, booksOf, OWN, type Ask, type Cell, type Kind } from '../notebook/book.ts';
+import { hostFacts } from '../domains/cs/software/code/js/scanner/host_facts.ts';
+import { scanText } from '../domains/cs/software/code/js/scanner/oxc_wasm.ts';
+import { readBook, homeOf, booksOf, OWN, PIC, pictured, type Ask, type Cell, type Kind } from '../notebook/book.ts';
 import { plural, theVariable, type Question } from '../scripts/read_md.ts';
 import { ARITH_OPS, varsOf, canonTerm, mka, litsOf, termsOf, type Clause, type Lit, type Term } from '../src/unify.ts';
 import type { FactRec, Store } from '../src/store.ts';
@@ -20,7 +20,7 @@ import { asksOf, holding, remote, typescript, type Engine, type Stop } from './e
 import { SCREEN_RELS } from '../notebook/screen.ts';
 export type { Stop };
 
-const BUDGET = 4_000_000_000, SPACE = 40_000_000;
+const BUDGET = 4_000_000_000;
 export const FILE = 'play.js';
 
 export { NB_MODEL_FILES, PHRASE_FILES } from '../notebook/front.ts';
@@ -46,7 +46,7 @@ export type Line = { kind: Kind; text: string; lit: string; rows: Row[]; total: 
 export type CellOut = { id: string; errors: string[]; notes: string[]; lines: Line[]; rofl?: string; at?: Record<string, number> };
 export type Node = { kind: string; file: string; line: number; label: string };
 /** `unresolved`: a relative import or require that names no file of the code, as `file:line 'spec'`; a never holds only as far as these. */
-export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, or kept from one before */ model?: 'evaluated' | 'kept' };
+export type RunOut = { parseErrors: Record<string, string>; facts: number; ms: number; phases: Record<string, number>; learned: string[]; cells: CellOut[]; nodes: Record<string, Node>; unresolved: string[]; error?: string; /** an evaluation was stopped */ partial?: boolean; /** what stopped it and the setting that raises it, in a sentence */ cut?: string; /** the model over the code: evaluated by this run, kept from one before, or kept and given the edited files' facts by delta */ model?: 'evaluated' | 'kept' | 'edited'; /** what the evaluations of this run spent, the model's and the cells', counted by the engine */ cost?: { steps: number; peakRows: number } };
 
 const LITERAL = /^[a-z_]\w*(?:\[\w+\])?\(/;   // a question may also be asked in ROFL
 
@@ -86,12 +86,29 @@ function labelNodes(kind: Map<string, string>, kid: Map<string, string>, attr: M
   for (const id of Object.keys(nodes)) { const l = lab(id); nodes[id].label = l.length > 40 ? l.slice(0, 39) + '…' : l; }
 }
 
-/** The facts of the code: oxc's tree of each file (models/lang/js/scanner/oxc_wasm.ts, the scan of `rofl scan --no-start`), and the host's of the paths and of every string a file holds. */
-export function codeFacts(files: Record<string, string>, data: string[] = []): { facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; host: string[] } {
-  const facts: string[] = [], nodes: Record<string, Node> = {}, parseErrors: Record<string, string> = {}, strings = new Set<string>();
+/** The scanner's text a fact at a time: a string it holds may hold a line break, even an empty line. */
+function factLines(text: string): string[] {
+  const out: string[] = [];
+  let at = 0, quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '\\') i++; else if (c === '"') quoted = false; }
+    else if (c === '"' && !text.startsWith('--', at)) quoted = true;
+    else if (c === '\n') { out.push(text.slice(at, i)); at = i + 1; }
+  }
+  if (at < text.length) out.push(text.slice(at));
+  return out;
+}
+
+/** The facts of the code: oxc's tree of each file (domains/cs/software/code/js/scanner/oxc_wasm.ts, the scan of `rofl scan --no-start`), and the host's of the paths and of every string a file holds. */
+export function codeFacts(files: Record<string, string>, data: string[] = [], kept?: Map<string, { src: string; lines: string[] }>): { facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; host: string[] } {
+  const facts: string[] = [], nodes: Record<string, Node> = {}, parseErrors: Record<string, string> = {};
   const kind = new Map<string, string>(), kid = new Map<string, string>(), attr = new Map<string, string>();
   for (const [path, src] of Object.entries(files)) {
-    for (const l of scanText(src, path).split('\n')) {
+    // a file scanned before with the same text is not scanned again
+    let lines = kept?.get(path)?.src === src ? kept.get(path)!.lines : undefined;
+    if (!lines) { lines = factLines(scanText(src, path)); kept?.set(path, { src, lines }); }
+    for (const l of lines) {
       if (!l || l.startsWith('--')) continue;
       facts.push(l);
       let m = /^node\[ast_oxc\]\((\w+), (\w+), "((?:[^"\\]|\\.)*)"\)\.$/.exec(l);
@@ -100,14 +117,31 @@ export function codeFacts(files: Record<string, string>, data: string[] = []): {
       if (m) { if (nodes[m[1]]) nodes[m[1]].line = Number(m[2]); continue; }
       m = /^child\[ast_oxc\]\((\w+), (\w+), 0, (\w+)\)\.$/.exec(l);
       if (m) { kid.set(`${m[1]} ${m[2]}`, m[3]); continue; }
-      m = /^attr\[ast_oxc\]\((\w+), (\w+), (.*)\)\.$/.exec(l);
-      if (m) { attr.set(`${m[1]} ${m[2]}`, m[3].startsWith('"') ? unquote(m[3]) : m[3]); if (m[2] === 'value' && m[3].startsWith('"')) strings.add(unquote(m[3])); continue; }
+      m = /^attr\[ast_oxc\]\((\w+), (\w+), ([\s\S]*)\)\.$/.exec(l);
+      if (m) { attr.set(`${m[1]} ${m[2]}`, m[3].startsWith('"') ? unquote(m[3]) : m[3]); continue; }
       m = /^parse_error\[ast_oxc\]\("((?:[^"\\]|\\.)*)", "(.*)"\)\.$/.exec(l);
       if (m) parseErrors[path] = m[2];
     }
   }
+  if (kept) for (const p of [...kept.keys()]) if (!(p in files)) kept.delete(p);
   labelNodes(kind, kid, attr, nodes);
-  return { facts, nodes, parseErrors, host: hostFacts([...Object.keys(files), ...data], strings) };
+  return { facts, nodes, parseErrors, host: hostFacts([...Object.keys(files), ...data]) };
+}
+
+/** The code's facts that moved between two scans, as the text that goes and the text that comes: each edited file whole (an engine that cut a
+ *  book reads a file's cut lines whole, for the lemmas they prove) and the host's lines that moved; a line that goes and is still the code's comes too. */
+function moved(was: Scanned, now: Scanned): [string, string] {
+  const paths = new Set([...was.byFile.keys(), ...now.byFile.keys()].filter((p) => was.byFile.get(p) !== now.byFile.get(p)));
+  const all = new Set(now.lines), hostWas = new Set(was.host), hostNow = new Set(now.host);
+  const gone = [...[...paths].flatMap((p) => was.byFile.get(p) ?? []), ...was.host.filter((l) => !hostNow.has(l))];
+  const come = [...[...paths].flatMap((p) => now.byFile.get(p) ?? []), ...now.host.filter((l) => !hostWas.has(l)), ...gone.filter((l) => all.has(l))];
+  return [gone.join('\n'), come.join('\n')];
+}
+
+/** Two sets of files of the same paths and texts, compared file by file (a string compare is by reference first). */
+function sameText(a: Record<string, string>, b: Record<string, string>): boolean {
+  const ka = Object.keys(a);
+  return ka.length === Object.keys(b).length && ka.every((k) => b[k] === a[k]);
 }
 
 /** The head's variables that nothing in the body gives a value. */
@@ -153,12 +187,13 @@ const DRAWN = new Set([...VIEW_RELS, 'unknown']);
 /** What a notebook is told when it reads a relation that is not its own and no sentence it reads says. */
 const NOT_OURS = (rel: string, home: Record<string, string>) => `${rel} is the kernel's, not this notebook's: write ${rel}[${KERNEL_BOOK.has(rel) ? '$kernel' : home[rel] ?? 'main'}](...) to read its rows, or say it in the notebook's own sentence`;
 /** A sentence or a literal as the writer wrote it: a relation the notebook introduced without the prefix that makes it its own. */
-const plain = (s: string) => s.replace(/\bnb__/g, '');
+const plain = (s: string) => s.replace(/\b(?:nb|pic)__/g, '');
 /** What a notebook writes without introducing a relation: the kernel's tables a program writes by hand (reflect.ts KERNEL_BOOK), and phrases. */
-const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase']);
+const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase', 'asks']);
 const NODE = /\bn[0-9a-f]{16}_[0-9a-z]+\b/g;
 type Concerns = { rules: Record<string, string>; rels: Record<string, string> };
-type Scanned = { key: string; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string> };
+type Scanned = { files: Record<string, string>; data: string[]; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string>;
+  /** each file's scan, the same array while its text is */ byFile: Map<string, string[]>; host: string[] };
 
 /** Every relation the clauses conclude or read. */
 function relsOf(program: Clause[], into = new Set<string>()): Set<string> {
@@ -196,7 +231,7 @@ function proofs(model: Store, cells: Store, heads: Set<string>, kernel: Set<stri
     indexed: (rel: string, persp: string | null) => kernel.has(rel) ? model.indexed(rel, persp) && cells.indexed(rel, persp) : one(rel).indexed(rel, persp),
     perspectivesOf: (rel: string) => kernel.has(rel) ? [...new Set([...model.perspectivesOf(rel), ...cells.perspectivesOf(rel)])] : one(rel).perspectivesOf(rel),
   };
-  const r = new Rofl({ reuse: false, space: SPACE });
+  const r = new Rofl({ reuse: false });
   r.store = store as unknown as Store;
   return r;
 }
@@ -232,10 +267,15 @@ export class Host {
   private foreign = new Set<string>();   // the kernel's and its boot's relations no sentence says: read only by naming their book
   private worldRels = new Set<string>(); // the relations of the worlds the notebook reads
   private reown = (t: string) => t;      // a literal as the writer sees it, back to the name the last run gave it
+  /** The pictures' words the model names too, which the notebook writes as the picture's (notebook/world.ts clashes). */
+  pictures: string[] = [];
   private modelRels = new Set<string>();
   private scanned: Scanned | null = null;
+  private fileScans = new Map<string, { src: string; lines: string[] }>();
   private base: Rofl | null = null;
   private baseAsks: Set<string> | undefined;   // what the kept base was asked; undefined: every rule
+  private baseOf: Scanned | null = null;   // the code the kept base was evaluated over
+  private how: RunOut['model'];   // how the last base came: evaluated, kept or edited
   rows = 50;   // answers kept per line
 
   /** `engine`: what evaluates the model over the code and the cells over it (playground/engine.ts); the TypeScript engine evaluates the cells only where the engine cannot. */
@@ -246,8 +286,10 @@ export class Host {
   init(model: string, phraseText: string, concernMap?: Concerns, kernel?: string, boot = kernel): { ok: boolean; diagnostics: string[]; ms: number } {
     const t = performance.now();
     // reuse is off: every run adds the cells' rules, which re-derives the stratum table and throws away all a reuse plan would keep, after paying seconds to plan it
-    this.core = new Rofl({ space: SPACE, reuse: false });
-    const l = this.core.load(model, { budget: BUDGET });
+    // the model is the engine's: loaded here only where the engine has no world of its own, or refuses it and the reference says why at its lines
+    const kept = this.engine.loaded?.(model, { budget: BUDGET });
+    this.core = kept ? null : new Rofl({ reuse: false });
+    const l = this.core ? this.core.load(model, { budget: BUDGET }) : { ok: true, diagnostics: [] };
     this.phrases = phraseText;
     if (concernMap) this.concerns = concernMap;
     this.home = homeOf(model);
@@ -255,10 +297,10 @@ export class Host {
     this.said = new Set([...phraseText.matchAll(/^phrase\((\w+),/gm)].map((m) => m[1]));
     try { this.worldRels = relsOf(parseProgram(model)); } catch { this.worldRels = new Set(); }   // a model that does not parse is said by its load
     this.foreign = new Set([...(boot !== undefined ? relsOf(parseProgram(boot)) : []), ...RESERVED].filter((r) => !this.said.has(r) && !WRITTEN.has(r)));
-    this.scanned = this.base = null;
+    this.scanned = this.base = this.baseOf = null;
     this.shell = null;
     if (kernel !== undefined && l.ok) {
-      this.shell = new Rofl({ space: SPACE, reuse: false });
+      this.shell = new Rofl({ reuse: false });
       this.shell.load(kernel, { budget: BUDGET });
       this.shell.evaluate(BUDGET);
       this.kernelRels = new Set([...relsOf(parseProgram(kernel)), ...this.shell.store.allFacts().map((f) => f.rel)]);
@@ -271,7 +313,7 @@ export class Host {
    *  `stop`: asked as the run's evaluations go; true stops them as when the budget runs out. */
   run(code: string | Record<string, string>, cells: Cell[], data: string[] = [], stop?: Stop): RunOut {
     const files = typeof code === 'string' ? { [FILE]: code } : code;
-    if (!this.core) throw new Error('the model is not loaded');
+    if (!this.model) throw new Error('the model is not loaded');
     for (const w of [this.core, this.shell]) if (w) w.stop = stop;
     // a relation a datalog cell holds facts of in a book is read in that book by the sentence cells too
     const home = this.home, readHome = { ...homeOf(cells.filter((c) => c.form === 'rofl').map((c) => c.text).join('\n')), ...home };
@@ -290,7 +332,7 @@ export class Host {
     const own = new Set(learned.flatMap((l) => /^phrase\((\w+),/.exec(l)?.[1] ?? []).filter((r) => !DRAWN.has(r) && (this.foreign.has(r) || !this.worldRels.has(r))));
     for (const p of parts) if (p.c.form !== 'md' && !p.c.prose) { try { for (const cl of parseProgram(p.clauses)) if (!(cl as { want?: boolean }).want && !cl.head.perspExplicit && !this.said.has(cl.head.rel) && !WRITTEN.has(cl.head.rel) && !DRAWN.has(cl.head.rel) && (this.foreign.has(cl.head.rel) || !this.worldRels.has(cl.head.rel))) own.add(cl.head.rel); } catch {} }
     const names = [...own].map((r) => r.startsWith(OWN) ? r.slice(OWN.length) : r).join('|');   // a datalog cell names a sentence's relation by its words
-    const owned = (t: string) => !names ? t : t.replace(new RegExp(`(?<![\\w$])(${names})(?=\\()`, 'g'), `${OWN}$1`).replace(new RegExp(`\\b(phrase|edb)\\((${names})([,)])`, 'g'), `$1(${OWN}$2$3`);
+    const owned = (t: string) => pictured(!names ? t : t.replace(new RegExp(`(?<![\\w$])(${names})(?=\\()`, 'g'), `${OWN}$1`).replace(new RegExp(`\\b(phrase|edb)\\((${names})([,)])`, 'g'), `$1(${OWN}$2$3`), this.pictures);
     this.reown = owned;
     const vocab = this.vocab = new Vocabulary(); vocab.blanks = true; vocab.addText(owned(allVocab + '\n' + parts.map((p) => p.c.form === 'md' ? '' : p.clauses).join('\n')));   // a phrase a cell declares answers in its own sentence
     const everywhere = new Set([...Object.keys(home), ...read.flatMap((r) => r?.defined ?? []), ...parts.flatMap((p) => p.c.form === 'md' ? [] : [...p.clauses.matchAll(/^([a-z_]\w*)(?:\[\w+\])?\(/gm)].map((m) => m[1]))]);
@@ -298,7 +340,7 @@ export class Host {
     read.forEach((r, i) => { for (const rel of r?.defined ?? []) if (!firstDef.has(rel)) firstDef.set(rel, i); });
     const texts: string[] = [], refused = new Set<number>();
     const notebook = this.notebook = new Map();
-    const heads = new Set<string>(), reads = new Set<string>();
+    const heads = new Set<string>(), reads = new Set<string>(), selfAsked = new Set<string>();
     const outs: CellOut[] = parts.map(({ c, clauses }, i) => {
       const errors: string[] = [], notes: string[] = [], at: Record<string, number> = {};
       const r = read[i];
@@ -340,7 +382,7 @@ export class Host {
           said(`the conclusion reads as the model's own sentence "${vocab.say(lit) ?? lit}", with ${free.join(', ')} standing for words of it, so this cell would rewrite the model. It is left out: say the conclusion in words the model does not use, and ask with the same words.`, k);
           texts[i] = ''; refused.add(i);
         }
-        if (!refused.has(i)) { for (const cl of program) heads.add(cl.head.rel); relsOf(program, reads); }
+        if (!refused.has(i)) { for (const cl of program) { heads.add(cl.head.rel); if (cl.head.rel === 'asks' && !cl.body.length && cl.head.args[0]?.k !== 'v') { const r = canonTerm(cl.head.args[0]); selfAsked.add(own.has(r) ? OWN + r : r); } } relsOf(program, reads); }
       } catch (e) {
         const n = Number(/^line (\d+):/.exec((e as Error).message)?.[1] ?? 0), made = r ? (r.rofl.match(/\n/g) ?? []).length === r.roflAt.length ? r.roflAt[n - 1] : undefined : undefined;
         const m = (e as Error).message.replace(/^line (\d+): (.*)$/, (m, n, why) => r ? `${why}, in the rule the reader made of this cell: ${text.split('\n')[Number(n) - 1]?.trim()}` : m);
@@ -357,49 +399,49 @@ export class Host {
       const shown = { ...q, line: q.rules ? `${q.line}, where ${q.rules.join(' ')}` : q.line };
       return [{ ...a, kind: q.kind, lit: owned(q.lit), q: shown }, ...(q.also ?? []).map((x) => ({ ...a, kind: q.kind, lit: owned(x.lit), q: { ...shown, ...x } }))];
     }));
-    // the cells alone over the code's evaluated model, when they write nothing the model reads and read nothing but its conclusions: an edit to a cell then costs the cells
+    // the cells alone over the code's evaluated model, when they write nothing the model reads and read nothing but its conclusions: an edit to a cell then
+    // costs the cells. Only where the host's own world is the engine's: a fork of the Rust engine's evaluated world costs that world twice over (freezing
+    // it, then clearing what it derived), so there the cells go in with the code (f_nb_cells_over_a_fork_cost_the_world)
     const over = [...reads].filter((r) => !heads.has(r));
-    const layered = !!this.shell && Object.keys(files).length > 0
+    const layered = !this.engine.loaded && !!this.shell && Object.keys(files).length > 0
       && ![...heads].some((r) => this.modelRels.has(r) || sc.rels.has(r))
       && !over.some((r) => this.kernelRels.has(r))
       && asks.every((as, i) => refused.has(i) || as.every((a) => a.kind !== 'excise' && !this.kernelRels.has(relOf(a.lit))));
     // what the run reads of the model: the relations its lines ask, the cells' own or those they read of it, and what is read after; the world then
-    // evaluates only their cone (docs/demand-cones.md). An excise or a picture reads the whole world.
+    // evaluates only their cone (docs/demand-cones.md). A notebook that says `asks` itself narrows the cells' own to what it asks; a page may read
+    // any of them after the run, so without it they all stay. An excise or a picture reads the whole world.
     const live = asks.flatMap((as, i) => refused.has(i) ? [] : as);
     const cone = live.some((a) => a.kind === 'excise' || a.kind === 'draw') ? undefined
-      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : heads), ...AFTER].filter((r) => /^[a-z_]\w*$/.test(r)));
+      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : selfAsked.size ? selfAsked : heads), ...AFTER].filter((r) => /^[a-z_]\w*$/.test(r)));
     let unresolved: string[] = [], partial = false, model: RunOut['model'];
     let evaluatedWorld: Rofl | undefined;
-    // a wall of the clock or the heap says itself; the engine's own, the step budget or the space, is the hole its evaluation left
+    // a wall of the clock or the heap says itself; the engine's own, the step budget, is the hole its evaluation left
     const cutBy = (): string | undefined => {
       if (!partial) return undefined;
       if (stop?.cause) return stop.cause;
       let holes: string[] = [];
       try { holes = (evaluatedWorld ?? base) ? holesOf((evaluatedWorld ?? base)!).map((r) => r.R) : []; } catch { /* the world could not say */ }
-      return holes.includes('space_exhausted') ? `the space wall of ${SPACE.toLocaleString('en')} rows was reached, the usual mark of a rule that climbs without end; a notebook has no setting that raises it`
-        : holes.includes('budget_exhausted') ? `the step budget of ${BUDGET.toLocaleString('en')} was spent, the usual mark of a rule that climbs without end; a notebook has no setting that raises it` : undefined;
+      return holes.includes('budget_exhausted') ? `the step budget of ${BUDGET.toLocaleString('en')} was spent, the usual mark of a rule that climbs without end; a notebook has no setting that raises it` : undefined;
     };
-    const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model });
+    const costOf = () => {
+      const ws = [...new Set([base, evaluatedWorld].filter((w): w is Rofl => !!w))].map((w) => w.spent());
+      return ws.length ? { steps: ws.reduce((a, w) => a + w.steps, 0), peakRows: Math.max(...ws.map((w) => w.peakRows)) } : undefined;
+    };
+    const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model, cost: costOf() });
     let base: Rofl | null = null;
     if (layered) {
-      try { model = this.base ? 'kept' : 'evaluated'; base = this.evaluated(sc, cone, stop); partial = base.store.partialEval; } catch (e) { return done((e as Error).message); }
+      try { base = this.evaluated(sc, cone, stop); model = this.how; partial = base.store.partialEval; } catch (e) { return done((e as Error).message); }
     }
     lap('model');
     // not layered: the engine evaluates the code and the cells together
     const all = texts.filter((x) => x.trim()).join('\n');
-    let f: Rofl, forked: ReturnType<NonNullable<Engine['over']>> | undefined;
+    let f: Rofl;
     if (!base) {
       try {
-        const r = this.engine.withCells(this.core, this.model, [...Object.keys(files).length ? sc.lines : [], ...cone ? [asksOf(cone)] : []], texts, { budget: BUDGET, space: SPACE, stop });
+        const r = this.engine.withCells(this.core!, this.model, [...Object.keys(files).length ? sc.lines : [], ...cone ? [asksOf(cone)] : []], texts, { budget: BUDGET, stop });
         r.errors.forEach((e, i) => outs[i].errors.push(...e));
         f = r.world; partial ||= f.store.partialEval;
       } catch (e) { return done((e as Error).message); }
-      lap('fork'); lap('load');
-    } else if (this.engine.over && remote(base)) {
-      // the cells in a fork of the engine's own world, which keeps the model's conclusions where they were derived
-      try { forked = this.engine.over(base, texts, [...heads], { budget: BUDGET, space: SPACE, stop }); } catch (e) { return done((e as Error).message); }
-      forked!.errors.forEach((e, i) => outs[i].errors.push(...e));
-      f = forked!.world; partial ||= f.store.partialEval;
       lap('fork'); lap('load');
     } else {
       f = this.shell!.fork();
@@ -413,11 +455,9 @@ export class Host {
       try { partial ||= f.evaluate(BUDGET).partial; } catch (e) { return done((e as Error).message); }
     }
     evaluatedWorld = f;
-    // the model's rows are read in its own world, unless the cells' world holds them too
-    const lower = forked ? null : base;
     lap('evaluate');
     // a proof reads the cells' facts in their world and the model's in the kept one, so a why walks down into the model without evaluating it again
-    const w = base && !forked ? proofs(base.store, f.store, heads, this.kernelRels, new Set(over)) : f;
+    const w = base ? proofs(base.store, f.store, heads, this.kernelRels, new Set(over)) : f;
     // a whynot over more than one file is also a table of the files: a file is the key prefix of its nodes
     const vols = [...new Map(Object.entries(nodes).map(([id, n]) => [id.slice(0, id.lastIndexOf('_')), n.file]))];
     const byFile = (lit: string): FileRow[] | undefined => {
@@ -426,7 +466,7 @@ export class Host {
       try { rows = w.whynotFiles(lit, vols, { all: this.rows === Infinity }).filter((r) => r.found || r.stops.length); } catch { return; }
       return rows.length < 2 ? undefined : rows.map((r) => ({ file: r.file, found: r.found, stops: r.stops.map((x) => plain(vocab.sayAll(x))), why: plain(vocab.sayAll(r.text)) }));
     };
-    unresolved = (lower ?? f).query('unresolved_relative[code](F, L, S)').rows.map((r) => `${unquote(r.bindings.F)}:${r.bindings.L} ${r.bindings.S}`).sort();
+    unresolved = (base ?? f).query('unresolved_relative[code](F, L, S)').rows.map((r) => `${unquote(r.bindings.F)}:${r.bindings.L} ${r.bindings.S}`).sort();
     this.last = w;
     // a relation the cells read and nothing defines, a cell's left-out rule the usual cause: what rests on it is empty for no reason in the code
     /** A rule's positive conditions, each with the constants its equalities give its variables (`T = platfrom`, `F is "src/a.ts"`), and
@@ -488,7 +528,7 @@ export class Host {
         if (i === ordered.length) return true;
         const l = ordered[i];
         if (l.persp.k !== 'a' || l.args.some((t) => t.k === 'f')) return undefined;
-        const store = (lower && !heads.has(l.rel) ? lower : f).store, val = (t: Term) => t.k === 'v' ? b.get(t.name) : canonTerm(t);
+        const store = (base && !heads.has(l.rel) ? base : f).store, val = (t: Term) => t.k === 'v' ? b.get(t.name) : canonTerm(t);
         const pos = l.args.flatMap((t, k) => val(t) === undefined ? [] : [k]);
         const rows = (pos.length && store.indexed(l.rel, l.persp.name) ? store.argMatches(l.rel, l.persp.name, l.args.length, pos, pos.map((k) => val(l.args[k])!)) : null) ?? store.relPersp(l.rel, l.persp.name);
         let gaveUp = false;
@@ -513,7 +553,7 @@ export class Host {
       const out = new Set<string>();
       columns.set(key, out);
       let steps = VACUITY_STEPS;
-      for (const r of (lower && !heads.has(l.rel) ? lower : f).store.relPersp(l.rel, (l.persp as { name: string }).name)) { if (--steps < 0) break; if (r.args.length === l.args.length) out.add(canonTerm(r.args[k])); }
+      for (const r of (base && !heads.has(l.rel) ? base : f).store.relPersp(l.rel, (l.persp as { name: string }).name)) { if (--steps < 0) break; if (r.args.length === l.args.length) out.add(canonTerm(r.args[k])); }
       return out;
     };
     const plainOf = (c: string) => c.replace(/^["'`]|["'`]$/g, '');
@@ -611,7 +651,7 @@ export class Host {
           if (a.kind === 'excise' || a.kind === 'draw') continue;
           const english = a.q && { line: a.q.line, note: a.q.note };
           if (a.q?.blank) {
-            const b = a.q.blank, over = lower && !heads.has(relOf(a.lit)) ? lower : f, q = over.query(owned(b.lit));
+            const b = a.q.blank, over = base && !heads.has(relOf(a.lit)) ? base : f, q = over.query(owned(b.lit));
             outs[i].errors.push(`${a.text}: ${b.say([...new Set(q.rows.map((r) => r.bindings[b.v]).filter(Boolean).map((x) => x.startsWith('"') ? unquote(x) : x))])}`); continue;
           }
           try {
@@ -620,7 +660,7 @@ export class Host {
           } catch (e) { outs[i].errors.push(`${a.text}: ${(e as Error).message}`); continue; }
           if (conjunction(a.lit)) { outs[i].errors.push(`${a.text}: a question is one literal; write a rule that joins these and ask its head`); continue; }
           if (this.foreign.has(relOf(a.lit)) && !/^\w+\[/.test(a.lit)) { outs[i].lines.push({ unasked: NOT_OURS(relOf(a.lit), home), kind: a.kind, text: a.text, lit: a.lit, rows: [], total: 0, ok: false }); continue; }
-          const q = (lower && !heads.has(relOf(a.lit)) ? lower : f).query(a.lit);
+          const q = (base && !heads.has(relOf(a.lit)) ? base : f).query(a.lit);
           if (q.error) { outs[i].errors.push(`${a.text}: ${q.error}`); continue; }
           const rows = q.rows.slice(0, this.rows).map((r) => { const literal = ground(a.lit, r.bindings); return { literal: plain(literal), sentence: plain(vocab.say(literal) ?? literal) }; });
           if (a.kind === 'never' || a.kind === 'unsure') seen[a.kind === 'never' ? 'failing' : 'blind'].push(...q.rows.map((r) => Object.values(r.bindings)));
@@ -643,7 +683,7 @@ export class Host {
       if (!cut.length || refused.has(i)) return;
       let g: Rofl;
       try {
-        const r = this.engine.excised(f, cut.map((a) => a.lit), { budget: BUDGET, space: SPACE, stop });
+        const r = this.engine.excised(f, cut.map((a) => a.lit), { budget: BUDGET, stop });
         r.errors.forEach((e) => outs[i].errors.push(`${cut[0].text}: ${e}`));
         g = r.world; partial ||= g.store.partialEval;
       } catch (e) { outs[i].errors.push(`${cut[0].text}: ${(e as Error).message}`); return; }
@@ -673,10 +713,12 @@ export class Host {
       seen.blind.push(Object.keys(nodes).filter((id) => lostFiles.has(nodes[id].file)));
       for (const lit of ['unknown[epistemic](X)', 'unknown(X)']) { const q = f.query(lit); if (!q.error) seen.unknown.push(...q.rows.map((r) => [r.bindings.X])); }
     }
+    // a picture's word the model names too is read where the notebook wrote it, as the picture's
+    const pic = (lit: string) => this.pictures.includes(relOf(lit)) ? PIC + lit : lit;
     const world = (r: Rofl, proofsOf: Rofl): World => ({
-      rows: (lit) => { const q = (lower && r === f && !heads.has(relOf(lit)) ? lower : r).query(lit); return q.error || q.unpopulatable ? null : q.rows.map((x) => x.bindings); },
+      rows: (lit) => { lit = pic(lit); const q = (base && r === f && !heads.has(relOf(lit)) ? base : r).query(lit); return q.error || q.unpopulatable ? null : q.rows.map((x) => x.bindings); },
       from: (lit) => {
-        const wit = proofsOf.store.witnessOf(keyOf(lit)); if (!wit) return null;
+        const wit = proofsOf.store.witnessOf(keyOf(pic(lit))); if (!wit) return null;
         const keys = wit.prems.flatMap((p) => p.t === 'fact' ? [p.key] : []);
         return { said: keys.map((k) => plain(vocab.say(k) ?? k)), terms: keys.flatMap((k) => parseLiteral(k).args.map(canonTerm)) };
       },
@@ -687,15 +729,17 @@ export class Host {
     parts.forEach((_, i) => {
       if (refused.has(i)) return;
       const goals = asks[i].filter((x) => x.kind === 'why').flatMap((x) => { try { return [keyOf(x.lit)]; } catch { return []; } });
-      const picture = (kind: DrawKind, r: Rofl, proofsOf: Rofl) => kind === 'proof' ? proofView(goals, proven(proofsOf), world(r, proofsOf).rows('collapsed(A)')?.map((b) => termText(b.A)) ?? []) : collect(kind, world(r, proofsOf));
+      const picture = (kind: DrawKind, r: Rofl, proofsOf: Rofl, own?: OwnKind) => kind === 'proof' && !own ? proofView(goals, proven(proofsOf), world(r, proofsOf).rows('collapsed(A)')?.map((b) => termText(b.A)) ?? []) : collect(kind, world(r, proofsOf), own);
       for (const a of asks[i].filter((x) => x.kind === 'draw')) {
         // `draw K`, or `draw K in F`: the view of the frame F alone (draw.ts scoped)
-        const dm = /^([a-z]+)(?:\s+in\s+(?:the frame\s+)?`?([\w.:-]+)`?)?$/.exec(a.lit.trim());
-        if (!dm || !KINDS.includes(dm[1] as DrawKind)) { outs[i].errors.push(`${a.text}: draw takes ${KINDS.join(', ')}, and after it "in F" for the marks in the frame F alone`); continue; }
-        const kind = dm[1] as DrawKind, only = dm[2], cut = excised.get(i);
-        let view = scoped(picture(kind, f, w), only);
+        const dm = /^([a-z][a-z0-9_]*)(?:\s+in\s+(?:the frame\s+)?`?([\w.:-]+)`?)?$/.exec(a.lit.trim());
+        // a kind of the notebook's own: one its vocabulary declares (domains/cs/hci/visual/kind), drawn like the kind it names or as its own facts
+        const own = dm && !KINDS.includes(dm[1] as DrawKind) ? ownKind(dm[1], world(f, w)) ?? undefined : undefined;
+        if (!dm || !KINDS.includes(dm[1] as DrawKind) && !own) { outs[i].errors.push(`${a.text}: draw takes ${KINDS.join(', ')} or a kind of the notebook's own (@kind: "A picture kind K reads R with N places"), and after it "in F" for the marks in the frame F alone`); continue; }
+        const kind = own ? own.like ?? 'own' : dm[1] as DrawKind, only = dm[2], cut = excised.get(i);
+        let view = scoped(picture(kind, f, w, own), only);
         status(view, seen);
-        if (cut) { const after = scoped(picture(kind, cut.world, cut.world), only); status(after, { ...seen, failing: cut.failing }); view = diff(view, after); }
+        if (cut) { const after = scoped(picture(kind, cut.world, cut.world, own), only); status(after, { ...seen, failing: cut.failing }); view = diff(view, after); }
         if (partial) view.notes.push('the run stopped at its limit, so marks may be missing');
         outs[i].lines.push({ unasked: unread[i], kind: 'draw', text: a.text, lit: a.lit, rows: [], total: Object.keys(view.marks).length, ok: true, view });
       }
@@ -706,24 +750,28 @@ export class Host {
 
   /** The code's facts, scanned once per text of the files. */
   private code(files: Record<string, string>, data: string[]): Scanned {
-    const key = JSON.stringify([files, data]);
-    if (this.scanned?.key === key) return this.scanned;
-    const { facts, nodes, parseErrors, host } = codeFacts(files, data);
+    const same = this.scanned && sameText(this.scanned.files, files) && this.scanned.data.join('\0') === data.join('\0');
+    if (same) return this.scanned!;
+    const { facts, nodes, parseErrors, host } = codeFacts(files, data, this.fileScans);
     const all = [...facts, ...host];
-    this.base = null;
-    return this.scanned = { key, facts, nodes, parseErrors, lines: all, rels: new Set(all.map(relOf)) };
+    const byFile = new Map(Object.keys(files).map((p) => [p, this.fileScans.get(p)!.lines]));
+    return this.scanned = { files: { ...files }, data: [...data], facts, nodes, parseErrors, lines: all, rels: new Set(all.map(relOf)), byFile, host };
   }
 
   /** The model evaluated over the code, asked `cone` (undefined: every rule), once per text of the files: a kept world asked less answers as it is,
    *  one asked more grows its cone over what it holds. */
   private evaluated(sc: Scanned, cone: Set<string> | undefined, stop?: Stop): Rofl {
-    const walls = { budget: BUDGET, space: SPACE, stop }, kept = this.base, had = this.baseAsks;
+    const walls = { budget: BUDGET, stop }, had = this.baseAsks, was = this.baseOf;
+    let kept = was === sc ? this.base : this.base && was && this.engine.edited ? this.engine.edited(this.base, ...moved(was, sc), walls) ?? null : null;
     this.base = null;
+    if (kept?.store.partialEval) kept = null;
+    this.how = !kept ? 'evaluated' : was === sc ? 'kept' : 'edited';
     let b: Rofl;
     if (kept && (!had || cone && [...cone].every((r) => had.has(r)))) b = kept;
     else if (kept && cone) b = this.engine.asked(kept, [...cone].filter((r) => !had!.has(r)), walls);
     else b = this.engine.evaluated(this.core!, this.model, cone ? [...sc.lines, asksOf(cone)] : sc.lines, walls);
     if (b !== kept) this.baseAsks = cone && had && kept ? new Set([...had, ...cone]) : cone;
+    this.baseOf = sc;
     return b.store.partialEval ? b : this.base = b;   // a world cut short is not kept for the next run
   }
 

@@ -1,0 +1,130 @@
+-- zig.rofl — ZIG, DESCRIBED FOR ts-roles.rofl: which kinds of tree-sitter-zig's grammar do what.
+-- A file is a module, a struct; `const m = @import("m.zig")` binds m to it, and its top-level declarations are its
+-- members. `const T = struct { ... }` declares the type T, whose functions are its members.
+
+ts_root(zig, source_file).
+ts_ident(zig, identifier).
+ts_unit(zig, file).
+ts_def(zig, function_declaration, function, name).
+ts_body(zig, function_declaration, body).
+ts_scope(zig, block).
+ts_call(zig, call_expression, function).
+ts_member(zig, field_expression, object, member).
+ts_binder(zig, parameter, name).  ts_binder(zig, payload, c).
+ts_typed(zig, parameter, name, type).
+ts_assign(zig, assignment_expression, left, right).
+ts_return(zig, return_expression).
+ts_wrapper(zig, parenthesized_expression).  ts_wrapper(zig, expression_statement).  ts_wrapper(zig, try_expression).
+ts_string(zig, string).
+ts_implicit_this(zig).
+
+-- zig_decl(D, N, V): the declaration D binds N to the value V (`const N = V`); a type where V is a container, else a value
+zig_container(struct_declaration). zig_container(enum_declaration). zig_container(union_declaration).
+edb(zig_container).
+zig_decl[ast_ts](D, N, V) :- ts_k[ast_ts](D, zig, variable_declaration), child[ast_ts](D, c, 0, N), ts_k[ast_ts](N, zig, identifier),
+                             ts_c[ast_ts](D, c, 1, V).
+ts_named[ast_ts](D, class, N, Name) :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, K), zig_container(K), ts_text[ast_ts](N, Name).
+-- a field `name: T` of a struct (a tuple field, `struct { List(u8), usize }`, has no name) is a place of the type T
+zig_field[ast_ts](P, N) :- ts_k[ast_ts](P, zig, container_field), child[ast_ts](P, name, 0, N), ts_k[ast_ts](N, zig, identifier).
+ts_named[ast_ts](P, var, N, Name) :- zig_field[ast_ts](P, N), ts_text[ast_ts](N, Name).
+declared[value](N, T) :- zig_field[ast_ts](P, N), ts_c[ast_ts](P, type, 0, T0), ts_leaf[ast_ts](T0, T).
+-- D declares the name N: a `const` or a `var`, with or without a value (`var b: [4]u8 = undefined`)
+zig_name[ast_ts](D, N) :- ts_k[ast_ts](D, zig, variable_declaration), child[ast_ts](D, c, 0, N), ts_k[ast_ts](N, zig, identifier).
+-- zig_cont(D): D binds a name to a type (a struct, enum or union), which is a class
+zig_cont[ast_ts](D) :- zig_decl[ast_ts](D, _, V), ts_k[ast_ts](V, zig, K), zig_container(K).
+ts_named[ast_ts](D, var, N, Name)   :- zig_name[ast_ts](D, N), not zig_cont[ast_ts](D), not zig_alias[ast_ts](D, _, _), ts_text[ast_ts](N, Name).
+-- `var r: T = ..` and `var b: [4]u8 = undefined` are places, and a T written is the type of r
+declared[value](N, T) :- zig_name[ast_ts](D, N), ts_c[ast_ts](D, type, 0, T0), ts_leaf[ast_ts](T0, T).
+assign[value](D, N, V) :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, K), not zig_container(K), not zig_alias[ast_ts](D, _, _).
+-- `const Key = @import("m.zig").Key` binds the name of what the module declares, as an import of that name does
+zig_alias[ast_ts](D, M, Key) :- zig_decl[ast_ts](D, _, V), ts_k[ast_ts](V, zig, field_expression), child[ast_ts](V, object, 0, M),
+                                zig_import[ast_ts](M, _), child[ast_ts](V, member, 0, K), ts_text[ast_ts](K, Key).
+pattern_prop[value](D, Key, N) :- zig_alias[ast_ts](D, _, Key), zig_decl[ast_ts](D, N, _).
+assign[value](D, D, M)         :- zig_alias[ast_ts](D, M, _).
+binds[value](N, Name)          :- zig_alias[ast_ts](D, _, _), zig_decl[ast_ts](D, N, _), ts_text[ast_ts](N, Name).
+-- the declaration a name is found at (graph.rofl) and the name it binds, for effects.rofl to read the root of `std`
+-- zig_place(D, N): the declaration D binds the name N (graph.rofl finds a name at D, the import binds N: effects.rofl reads the root)
+zig_place(D, N) :- zig_name[ast_ts](D, N).
+-- `@import("m.zig")` is the module m, `@import("std")` the module std
+zig_import[ast_ts](B, T) :- ts_k[ast_ts](B, zig, builtin_function), child[ast_ts](B, c, 0, I), ts_text[ast_ts](I, "@import"),
+                            child[ast_ts](B, c, 1, A), child[ast_ts](A, c, 0, Str), child[ast_ts](Str, c, 0, X), ts_text[ast_ts](X, T).
+module_ref[value](B, S) :- zig_import[ast_ts](B, T), LT is str_len(T), LT > 4, E is LT - 4, Z is str_sub(T, E, 4), Z = ".zig",
+                           S is str_sub(T, 0, E).
+module_ref[value](B, T) :- zig_import[ast_ts](B, T), LT is str_len(T), E is LT - 4, E < 1.
+module_ref[value](B, T) :- zig_import[ast_ts](B, T), LT is str_len(T), LT > 4, E is LT - 4, Z is str_sub(T, E, 4), Z != ".zig".
+-- `T{ .x = 1 }` constructs the type T (a name, or a member of a module); `GenNode(i32){ }` and `@This(){ }` construct
+-- the type a call returns, which no rule here knows, so they stay open constructs; `[_]u8{ 1, 2 }` is an array literal,
+-- `void{}` a value and `.{ }` (anonymous_struct_initializer) names no type: none of these is a call
+edb(zig_init_type). zig_init_type(identifier, named). zig_init_type(field_expression, named).
+zig_init_type(call_expression, returned). zig_init_type(builtin_function, returned).
+zig_init(C, T, How) :- ts_k[ast_ts](C, zig, struct_initializer), ts_c[ast_ts](C, c, 0, T), ts_k[ast_ts](T, zig, K), zig_init_type(K, How).
+mark[value](C, construct) :- zig_init(C, _, _).
+callee[value](C, N)       :- zig_init(C, T, named), ts_type_at[ast_ts](T, N).
+
+-- THE TYPE A NAME WRITES: through `*T`, `!T` (and `E!T`, the value is a T) and `G(args)`, the type a type function makes
+ts_name_via(zig, pointer_type, c).
+ts_name_via(zig, error_union_type, ok).  ts_name_via(zig, call_expression, function).
+ts_returns(zig, function_declaration, type).
+
+-- `const Self = @This();` in `const S = struct { .. }` makes Self the type S: `@This()` reads the name S
+zig_this[ast_ts](V, Name) :- zig_decl[ast_ts](D, _, V), ts_k[ast_ts](V, zig, builtin_function), child[ast_ts](V, c, 0, I),
+                             ts_text[ast_ts](I, "@This"), ts_owner[ast_ts](O, D), ts_named[ast_ts](O, class, _, Name).
+ref[value](V, Name) :- zig_this[ast_ts](V, Name).
+
+-- a type written `m.T` (a member of a module the file imports) is the member node itself, which denotes what m's file declares
+-- zig_tq(T, Q): the type written T is, through `*`, `!` and a type function call, the path Q written `m.T`
+zig_tq[ast_ts](X, X) :- ts_k[ast_ts](X, zig, field_expression).
+zig_tq[ast_ts](X, Q) :- ts_k[ast_ts](X, zig, pointer_type), child[ast_ts](X, c, 0, Y), zig_tq[ast_ts](Y, Q).
+zig_tq[ast_ts](X, Q) :- ts_k[ast_ts](X, zig, call_expression), child[ast_ts](X, function, 0, Y), zig_tq[ast_ts](Y, Q).
+zig_tq[ast_ts](X, Q) :- ts_k[ast_ts](X, zig, error_union_type), child[ast_ts](X, ok, 0, Y), zig_tq[ast_ts](Y, Q).
+declared[value](N, Q) :- ts_k[ast_ts](P, zig, parameter), ts_c[ast_ts](P, name, _, X), ts_leaf[ast_ts](X, N), child[ast_ts](P, type, 0, T0), zig_tq[ast_ts](T0, Q).
+declared[value](N, Q) :- zig_field[ast_ts](P, N), child[ast_ts](P, type, 0, T0), zig_tq[ast_ts](T0, Q).
+declared[value](N, Q) :- zig_name[ast_ts](D, N), child[ast_ts](D, type, 0, T0), zig_tq[ast_ts](T0, Q).
+returns_type[code](F, Q) :- ts_k[ast_ts](F, zig, function_declaration), child[ast_ts](F, type, 0, T0), zig_tq[ast_ts](T0, Q).
+
+-- ZIG CLOSES ITS NAMES (graph.rofl, closed_names): a type no declaration of the corpus writes is the library's. The names a
+-- file reads that nothing found are not taken for the library's (`usingnamespace`, a capture the model does not read): scope_open
+closed_names[code](P) :- file[ast_ts](P, _, zig).
+scope_open[code](P)   :- file[ast_ts](P, _, zig).
+-- a function declared inside another is a member of a type the outer returns (`fn List(T) type { return struct { fn add() } }`)
+escapes[code](P)      :- file[ast_ts](P, _, zig).
+named_anywhere[code](Name) :- ts_k[ast_ts](N, zig, identifier), ts_text[ast_ts](N, Name).
+
+-- The library: a package named by `@import("std")` (an import that is no path to a `.zig` file), and what a path from it
+-- binds (`const Allocator = std.mem.Allocator`)
+zig_path[ast_ts](T) :- zig_import[ast_ts](_, T), LT is str_len(T), LT > 4, E is LT - 4, Z is str_sub(T, E, 4), Z = ".zig".
+-- a package name some file of the corpus is (`@import("httpz")` in an example of httpz, which has src/httpz.zig)
+zig_mod[ast_ts](T) :- zig_import[ast_ts](_, T), file[ast_ts](_, F, zig), E is concat(T, ".zig"), F = E.
+zig_mod[ast_ts](T) :- zig_import[ast_ts](_, T), file[ast_ts](_, F, zig), X is concat("/", concat(T, ".zig")), LF is str_len(F), LX is str_len(X),
+                      LF > LX, B is LF - LX, Z is str_sub(F, B, LX), Z = X.
+zig_lib[ast_ts](Name) :- zig_decl[ast_ts](_, N, V), zig_import[ast_ts](V, T), not zig_path[ast_ts](T), not zig_mod[ast_ts](T), ts_text[ast_ts](N, Name).
+zig_root[ast_ts](V, O) :- ts_k[ast_ts](V, zig, field_expression), child[ast_ts](V, object, 0, O), ts_k[ast_ts](O, zig, identifier).
+zig_root[ast_ts](V, O) :- ts_k[ast_ts](V, zig, field_expression), child[ast_ts](V, object, 0, X), zig_root[ast_ts](X, O).
+zig_libpath[ast_ts](V, O) :- zig_root[ast_ts](V, O), ts_text[ast_ts](O, Name), zig_lib[ast_ts](Name).
+zig_lib[ast_ts](Name) :- zig_decl[ast_ts](_, N, V), zig_libpath[ast_ts](V, _), ts_text[ast_ts](N, Name).
+-- a type written from the library is a value of the library's type, named by its root: `std.mem.Allocator` is read as std
+declared[value](N, O) :- ts_k[ast_ts](P, zig, parameter), ts_c[ast_ts](P, name, _, X), ts_leaf[ast_ts](X, N), child[ast_ts](P, type, 0, T0),
+                         zig_tq[ast_ts](T0, Q), zig_libpath[ast_ts](Q, O).
+declared[value](N, O) :- zig_field[ast_ts](P, N), child[ast_ts](P, type, 0, T0),
+                         zig_tq[ast_ts](T0, Q), zig_libpath[ast_ts](Q, O).
+declared[value](N, O) :- zig_name[ast_ts](D, N), child[ast_ts](D, type, 0, T0), zig_tq[ast_ts](T0, Q), zig_libpath[ast_ts](Q, O).
+returns_type[code](F, O) :- ts_k[ast_ts](F, zig, function_declaration), child[ast_ts](F, type, 0, T0), zig_tq[ast_ts](T0, Q), zig_libpath[ast_ts](Q, O).
+-- the other names a `const` binds, to a type of the corpus, a call (`const Router = httpz.Router(H)`) or `@This()`, and the types
+-- a function takes as parameter (`comptime T: type`), are no library's
+type_var[code](Name) :- zig_decl[ast_ts](_, N, _), ts_text[ast_ts](N, Name), not zig_lib[ast_ts](Name).
+type_var[code](Name) :- ts_k[ast_ts](P, zig, parameter), child[ast_ts](P, type, 0, T), ts_k[ast_ts](T, zig, builtin_type), ts_text[ast_ts](T, "type"),
+                        ts_c[ast_ts](P, name, 0, N), ts_text[ast_ts](N, Name).
+
+-- A FUNCTION THAT RETURNS A TYPE (`fn List(comptime T: type) type { return struct { .. } }`) declares that type: its functions are
+-- members of List, and `const IntList = List(i32)` is List (a value of it is read as one of List)
+zig_typefn[ast_ts](D) :- ts_k[ast_ts](D, zig, function_declaration), child[ast_ts](D, type, 0, T), ts_k[ast_ts](T, zig, builtin_type),
+                         ts_text[ast_ts](T, "type").
+ts_named[ast_ts](D, class, N, Name) :- zig_typefn[ast_ts](D), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+zig_typefn_name[ast_ts](Name) :- zig_typefn[ast_ts](D), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+-- a name bound to such a call is the type itself
+zig_type_call[ast_ts](D, N, F) :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, call_expression), child[ast_ts](V, function, 0, F),
+                                  ts_k[ast_ts](F, zig, identifier), ts_text[ast_ts](F, Name), zig_typefn_name[ast_ts](Name).
+zig_type_call[ast_ts](D, N, F) :- zig_decl[ast_ts](D, N, V), ts_k[ast_ts](V, zig, call_expression), child[ast_ts](V, function, 0, F),
+                                  ts_k[ast_ts](F, zig, field_expression), child[ast_ts](F, member, 0, M), ts_text[ast_ts](M, Name),
+                                  zig_typefn_name[ast_ts](Name).
+assign[value](D, N, F) :- zig_type_call[ast_ts](D, N, F).

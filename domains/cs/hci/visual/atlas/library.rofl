@@ -1,0 +1,5 @@
+-- THE ATLAS VIEW: the words a notebook says `draw atlas` in
+library(atlas, "1.0.0").
+needs_engine(atlas, "1.8.1").
+needs(atlas, tour, "^1.0").
+files(atlas, "atlas.files").

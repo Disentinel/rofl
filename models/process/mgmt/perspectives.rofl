@@ -1,0 +1,22 @@
+-- models/process/mgmt/perspectives.rofl — which classifier gives domains/ its paths. Three perspectives over the same
+-- things (the libraries of domains/ and the domain examples of examples/): fos (OECD Fields of Science 2015, ACM CCS
+-- 2012 inside computer science), isic (ISIC Rev.5, section then division), onet (O*NET Generalized Work Activities,
+-- category then activity). The owner's test (2026-12-11): minimal paths a person can read. Measured here as the depth
+-- and length of a path, how many things share one (a library groups them), and how many sit alone (a library of one).
+--   ? score(C, MaxDepth, Deep, MaxChars, Paths, Alone, Biggest)
+classifier(fos, "OECD FOS 2015 + ACM CCS 2012").
+classifier(isic, "ISIC Rev.5").
+classifier(onet, "O*NET Generalized Work Activities").
+classifier(fos2, "fos cut at two levels: field, then subfield or the ACM CCS branch").
+
+path_of(C, P)       :- place(_, C, P, _, _).
+on_path(C, P, N)    :- path_of(C, P), N is count(T : place(T, C, P, _, _)).
+alone(C, P)         :- on_path(C, P, 1).
+depth(C, D)         :- classifier(C, _), D is max(S : place(_, C, _, S, _)).
+deep(C, N)          :- classifier(C, _), N is count(T : place(T, C, _, S, _), S >= 3).
+chars(C, L)         :- classifier(C, _), L is max(X : place(_, C, _, _, X)).
+paths(C, N)         :- classifier(C, _), N is count(P : path_of(C, P)).
+alones(C, N)        :- classifier(C, _), N is count(P : alone(C, P)).
+biggest(C, N)       :- classifier(C, _), N is max(X : on_path(C, _, X)).
+things(N)           :- N is count(T : thing(T, _)).
+score(C, Depth, Deep, Chars, Paths, Alone, Biggest) :- depth(C, Depth), deep(C, Deep), chars(C, Chars), paths(C, Paths), alones(C, Alone), biggest(C, Biggest).

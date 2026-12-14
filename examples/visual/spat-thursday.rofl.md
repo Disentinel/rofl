@@ -2,7 +2,7 @@
 reads:
   - ../spat/spat.rofl
   - ../spat/week.example.rofl
-  - rofl:visual/time.rofl.md
+  - "@time"
 ---
 
 # Thursday of the SPAT week, drawn

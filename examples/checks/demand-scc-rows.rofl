@@ -1,10 +1,8 @@
--- examples/checks/demand-scc-rows.rofl — demand_scc_rows: A STRONGLY CONNECTED SET
--- THAT IS NOT TABLED GIVES ITS ROWS BACK when it completes
--- (f_a_cycle_of_open_calls_iterated_call_by_call). dq_p reads edb, a kernel relation,
--- so its calls are never tabled: each reader's call unfolds the ring again, the set
--- of its twelve calls holding their open answers until it completes, and drops them
--- then. Under the space wall of check_opt the readers fit one after another; kept,
--- the rows of every set would add up and wall.
+-- examples/checks/demand-scc-rows.rofl — demand_scc_rows: THE RINGS OF FOUR READERS DO NOT ADD UP
+-- (f_a_cycle_of_open_calls_iterated_call_by_call, f_mesh_shares_one_table_of_open_calls_for_every_reader).
+-- dq_p reads edb, a kernel relation, and four readers each ask it from another node of a ring of twelve. Mesh
+-- answers the calls as magic sets: one table of dq_p (144 open answers) for every reader, so the world holds about
+-- 470 rows at once under a space of 600; a table unfolded again for each reader would add 3 x 144 and wall.
 edb(dq_e). edb(dq_dom).
 dq_dom(c0). dq_dom(c1).
 dq_e(n0, n1). dq_e(n1, n2). dq_e(n2, n3). dq_e(n3, n4). dq_e(n4, n5). dq_e(n5, n6).

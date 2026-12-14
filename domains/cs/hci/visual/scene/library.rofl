@@ -1,0 +1,4 @@
+-- THE SCENE VIEW: the words a notebook says `draw scene` in
+library(scene, "1.0.0").
+needs_engine(scene, "1.8.1").
+files(scene, "scene.files").

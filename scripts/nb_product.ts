@@ -392,7 +392,7 @@ if (on('pictures')) {
   // the cap and a colour that is none are refused, the renderer's own tags keep their look, and the text names the icon and paints the fill.
   // Each with a defect planted where it is decided, which must turn its own check red.
   const looksNb = path.join(tmp, 'draw-looks', 'n.rofl.md');
-  put(looksNb, `---\nreads:\n  - rofl:visual/graph.rofl.md\n---\n\n# Looks\n\n\`\`\`datalog\nnode(a1). node(a2). node(a3). node(a4).\nicon(a1, car). icon(a2, crane). icon(a3, huge). icon(a4, van).
+  put(looksNb, `---\nreads:\n  - @graph\n---\n\n# Looks\n\n\`\`\`datalog\nnode(a1). node(a2). node(a3). node(a4).\nicon(a1, car). icon(a2, crane). icon(a3, huge). icon(a4, van).
   icon_drawing(car, "<svg viewBox='0 0 4 4'><desc>own car</desc></svg>").\nicon_drawing(huge, "<svg>${'x'.repeat(17 * 1024)}</svg>").
   tagged(a1, blue). tag_colour(blue, "blue"). tagged(a4, evil). tag_colour(evil, "red\\" onload=\\"x"). tag_colour(failing, "pink").\n\`\`\`\n\n\`\`\`rofl\ndraw graph\n\`\`\`\n`);
   type Looked = { view?: { icons?: Record<string, string>; colours?: Record<string, string>; notes: string[] }; text: string };

@@ -35,7 +35,7 @@ const mixed = put(path.join(tmp, 'nb/examples/tutorial/3-mixed.rofl.md'), src('e
   .replace('```rofl\nnever X is late\n```\n', '```rofl\nnever X is late\n```\n\n```rofl\nWhich products leave the line?\nIs `truck` late?\n```\n'));
 // two quarters drawn each as its own picture, and long cells for the reading view to collapse
 const long = (n: number) => Array.from({ length: 14 }, (_, i) => `step${n}(${i}).`).join('\n');
-const readingNb = put(path.join(tmp, 'nb/examples/notebook/reading.rofl.md'), `---\nreads:\n  - rofl:visual/graph.rofl.md\n---\n\n# Two quarters\n\n\`\`\`rofl\nDeclared as facts:\n\n- <a id="leads"></a>A thing A leads to a thing B\n- <a id="quarter"></a>A thing A is in the quarter Q\n\nThe facts:\n\n- \`a\` leads to \`b\`.\n- \`c\` leads to \`d\`.\n- \`a\` is in the quarter \`q1\`.\n- \`b\` is in the quarter \`q1\`.\n- \`c\` is in the quarter \`q2\`.\n- \`d\` is in the quarter \`q2\`.\n\nA mark X is a node if X leads to something.\n\nA mark X is a node if something leads to X.\n\nA mark X links to a mark Y if X leads to Y.\n\nA mark X is in the frame Q if X is in the quarter Q.\n\`\`\`\n\n${[1, 2, 3, 4].map((n) => `\`\`\`datalog\n${long(n)}\n\`\`\`\n\n`).join('')}\`\`\`rofl\ndraw graph in q1\n\`\`\`\n\n\`\`\`rofl\ndraw graph in the frame \`q2\`\n\`\`\`\n`);
+const readingNb = put(path.join(tmp, 'nb/examples/notebook/reading.rofl.md'), `---\nreads:\n  - @graph\n---\n\n# Two quarters\n\n\`\`\`rofl\nDeclared as facts:\n\n- <a id="leads"></a>A thing A leads to a thing B\n- <a id="quarter"></a>A thing A is in the quarter Q\n\nThe facts:\n\n- \`a\` leads to \`b\`.\n- \`c\` leads to \`d\`.\n- \`a\` is in the quarter \`q1\`.\n- \`b\` is in the quarter \`q1\`.\n- \`c\` is in the quarter \`q2\`.\n- \`d\` is in the quarter \`q2\`.\n\nA mark X is a node if X leads to something.\n\nA mark X is a node if something leads to X.\n\nA mark X links to a mark Y if X leads to Y.\n\nA mark X is in the frame Q if X is in the quarter Q.\n\`\`\`\n\n${[1, 2, 3, 4].map((n) => `\`\`\`datalog\n${long(n)}\n\`\`\`\n\n`).join('')}\`\`\`rofl\ndraw graph in q1\n\`\`\`\n\n\`\`\`rofl\ndraw graph in the frame \`q2\`\n\`\`\`\n`);
 const runaway = put(path.join(tmp, 'nb/examples/notebook/runaway.rofl.md'), '```datalog\nn(0).\nn(Y) :- n(X), Y is X + 1.\n\n? n(5)\n```\n');
 const natural = put(path.join(tmp, 'nb/examples/notebook/natural.rofl.md'), `${src('examples/notebook/review.rofl.md')}\n\`\`\`natural\nNo change touches a module nobody owns.\n\`\`\`\n\nA cell after it, which no edit of the cell above may take.\n`);
 // the model: a question, a cell that does not read, or no answer until stopped when told to; the cell as a question once told something else; and else the cell as an invariant
@@ -111,7 +111,7 @@ for (const f of ['rules/inquiry/terminology.rofl', 'rules/inquiry/epistemic.rofl
 const WHATIF: Visual[] = [...VISUAL.filter((x) => x.whatif), ...FORMS];
 const whatifs = WHATIF.map(({ f, whatif, frames, zoom }) => put(path.join(tmp, `nb/examples/visual/${f}-whatif.rofl.md`), `${src(`examples/visual/${f}.rofl.md`)}\n\`\`\`rofl\n${whatif![0]}\n\`\`\`\n${frames || zoom ? `\n\`\`\`datalog\n${frames ?? ''}\n${zoom?.[0] ?? ''}\n\`\`\`\n` : ''}`));
 // a pinned layout: Pin layout writes the facts, and a notebook that reads them draws its marks there
-const pinned = put(path.join(tmp, 'nb/examples/visual/paint-pinned.rofl.md'), src('examples/visual/paint-shop.rofl.md').replace('  - rofl:visual/graph.rofl.md', '  - rofl:visual/graph.rofl.md\n  - paint-pinned.layout.rofl'));
+const pinned = put(path.join(tmp, 'nb/examples/visual/paint-pinned.rofl.md'), src('examples/visual/paint-shop.rofl.md').replace('  - @graph', '  - @graph\n  - paint-pinned.layout.rofl'));
 // a dialect is held to everything in its what-if copy alone, whose first picture is the notebook's own: one window less a dialect keeps test:vscode under two minutes
 const based = VISUAL.filter((x) => !x.look), pictures = based.map(({ f }) => put(path.join(tmp, `nb/examples/visual/${f}.rofl.md`), src(`examples/visual/${f}.rofl.md`)));
 // why: the tutorial's three answers; more answers than the kernel sends; a string with every character Markdown reads; a failing never; an excise
@@ -144,7 +144,7 @@ const SCENES = [
 // icons a notebook draws, planted: one whose handler would take the drawing away and one that would load from the suite's own server, were either drawn other
 // than as an image; a notebook's own car, which wins over the renderer's; an icon nobody draws; one past the cap; a colour that tries to leave its attribute
 const svg = (body: string) => `"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'>${body}</svg>"`;
-const iconsNb = put(path.join(tmp, 'nb/examples/visual/icons-planted.rofl.md'), `---\nreads:\n  - rofl:visual/space.rofl.md\n---\n\n# Icons a notebook draws, planted\n\n\`\`\`datalog
+const iconsNb = put(path.join(tmp, 'nb/examples/visual/icons-planted.rofl.md'), `---\nreads:\n  - @space\n---\n\n# Icons a notebook draws, planted\n\n\`\`\`datalog
 at(p1, 1, 1). at(p2, 3, 1). at(p3, 5, 1). at(p4, 7, 1). at(p5, 9, 1).
 icon(p1, probe). icon(p2, far). icon(p3, car). icon(p4, crane). icon(p5, huge).
 icon_drawing(probe, ${svg("<script>document.body.remove()</script><image href='x' onerror='this.ownerSVGElement.ownerSVGElement.remove()'/><rect width='4' height='4' fill='currentColor'/>")}).

@@ -1,0 +1,17 @@
+let hello () = print_endline "hi"
+let fmt x = Printf.printf "%d\n" x
+let sock () = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0
+let sl () = Lwt_unix.sleep 1.0
+let rd () = Stdlib.read_line ()
+let go () = Sys.getenv "HOME"
+let ex () = Stdlib.exit 1
+let f () = open_in "x"
+let t () = Unix.gettimeofday ()
+let r () = Random.int 10
+let ic () = In_channel.with_open_bin "f" In_channel.input_all
+let m () = Lwt_io.printl "x"
+let w () = Format.printf "x"
+let tmp () = Filename.temp_file "a" "b"
+let sp () = Unix.create_process "ls" [||] Unix.stdin Unix.stdout Unix.stderr
+let pure s = String.length s
+let chain () = hello (); sock ()

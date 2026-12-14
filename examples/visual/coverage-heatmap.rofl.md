@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/table.rofl.md
+  - "@table"
 ---
 
 # A coverage matrix, drawn as a heatmap

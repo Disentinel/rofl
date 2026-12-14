@@ -1,0 +1,10 @@
+-- C++, ITS STANDARD LIBRARY: what `@cpp` names (docs/cli.md, *Model libraries*). @graph reads C++ code (tree-sitter)
+-- and its effects (graph/effects.rofl, the table graph/effects/cpp.rofl); this library adds what libstdc++ (GCC 16.2)
+-- does, read from its own sources (facts/libstdcxx-surface.rofl, scanner/libstdcxx.ts over scanner/libstdcxx.rofl: the
+-- headers and the .cc beneath them), and the oracle it is checked against (examples/cpp/oracle).
+library(cpp, "1.0.0").
+needs_engine(cpp, "1.8.1").
+needs(cpp, "cs/software/code/graph", "^1.0").
+files(cpp, "cpp.files").
+-- what turns a directory of C++ into the facts the model reads: @graph's scanner
+scanner(cpp, "ts_tree", text).

@@ -4,8 +4,10 @@
 -- how the value was reached — the declared N, and each widening in order,
 -- the value before it, the contribution, their join and the value widened to
 -- — beside the enclosure it closed on, which the shrug's meta names: the
--- last value, not the first widening's (aw_walk's high end went first, its
--- low end after). A cell that never came to its widening keeps its Cover.
+-- last value, not the first widening's (aw_walk's ends went one after the
+-- other, which first is the order the engine joined the round's
+-- contributions in, so only the last widening is named). A cell that never
+-- came to its widening keeps its Cover.
 edb(explain_request).
 edb(explained).
 explain_request(why, aw_loop(head, iv(0, 10))).
@@ -17,8 +19,7 @@ aww_holds(A, T) :- explained[$explain](why, A, _, L), aww_want(A, T), N is str_s
 aww_want(aw_loop(head, iv(0, 10)), "[widened: after 2 improvements each end the join moved went to the next bound its rules write, or to its infinity; the least value lies within iv(0, 10), which is an over-approximation of it]").
 aww_want(aw_loop(head, iv(0, 10)), "iv(0, 2) joined with iv(1, 3) is iv(0, 3), widened to iv(0, 9)").
 aww_want(aw_walk(head, iv(ninf, inf)), "[widened: after 1 improvement each end the join moved went to the next bound its rules write, or to its infinity; the least value lies within iv(ninf, inf)").
-aww_want(aw_walk(head, iv(ninf, inf)), "iv(0, 1) joined with iv(1, 2) is iv(0, 2), widened to iv(0, inf)").
-aww_want(aw_walk(head, iv(ninf, inf)), "iv(0, inf) joined with iv(-1, inf) is iv(-1, inf), widened to iv(ninf, inf)").
+aww_want(aw_walk(head, iv(ninf, inf)), "widened to iv(ninf, inf)").
 aww_want(aw_dbl(head, iv(1, 198)), "[widened: after 3 improvements").
 aww_want(aw_dbl(head, iv(1, 198)), "iv(1, 8) joined with iv(2, 16) is iv(1, 16), widened to iv(1, 99)").
 aww_want(aw_dbl(head, iv(1, 198)), "iv(1, 99) joined with iv(2, 198) is iv(1, 198), widened to iv(1, inf)").

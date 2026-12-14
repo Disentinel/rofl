@@ -1,6 +1,6 @@
 ---
 reads:
-  - rofl:visual/table.rofl.md
+  - "@table"
 ---
 
 # On-call rotations, drawn as an Euler diagram

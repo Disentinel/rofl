@@ -1,14 +1,19 @@
 -- examples/checks/agg-lattice-cut-fallback.rofl — agg_lattice_cut_fallback:
--- THE CUT'S OWN CARRY IS CHARGED TOO. cc_d is a min over a negative cycle
--- (x -> y -> x), so the budget cuts it and names the cells on the improving
--- cycle; carrying what they leave unknown through the recursion's rule, a
--- product over three cc_n premises, is more work than the walls allow a
--- second time. When the cut's carry runs out, every lattice not closed is
--- holed whole, with no value: nothing it held is known to be a bound
--- (f_the_carry_of_unknowns_ran_past_the_walls).
+-- A WALL IN A NEGATIVE CYCLE. cc_d is a min over a negative cycle
+-- (x -> y -> x), whose least values are -inf, so the budget cuts it. The Rust
+-- engine (mesh) carries no unknowns through the recursion past a wall: the
+-- cells on the improving cycle it found are holed (x to y improving_cycle,
+-- x to x and x to z withdrawn with it), and what y reached stands under the
+-- relation's budget hole as a bound (a min only falls), not the answer.
+-- (The old engine carried the cut's unknowns through the product of three
+-- cc_n premises, ran out, and held back every cc_d row:
+-- f_the_carry_of_unknowns_ran_past_the_walls.)
 -- expect-row: hole[$kernel]($adhoc,budget_exhausted)
 -- expect-row: hole[$kernel]($lattice(cc_d),budget_exhausted)
--- expect-no-row: cc_d[main](
+-- expect-row: hole[$kernel]($lattice(cc_d,main,0,$cons(x,$cons(y,$nil))),improving_cycle)
+-- expect-row: hole[$kernel]($lattice(cc_d,main,0,$cons(x,$cons(x,$nil))),support_withdrawn)
+-- expect-row: cc_d[main](y,z,4)
+-- expect-no-row: cc_d[main](x,
 edb(cc_e).
 edb(cc_n).
 cc_e(x, y, 1). cc_e(y, x, -2). cc_e(y, z, 4).
