@@ -15,7 +15,10 @@ pub fn main(args: Vec<String>) {
         eprintln!("usage: rofl nb FILE.rofl.md [--cell N] [--all]");
         std::process::exit(super::load::USAGE);
     };
-    match nb::run(std::path::Path::new(&file), all) {
+    // the world is the one `rofl serve` keeps under the notebook's path, as rofl-nb names it
+    let name = format!("{}#cells", std::fs::canonicalize(&file).map_or_else(|_| file.clone(), |p| p.to_string_lossy().into_owned()));
+    let mut by_serve = |front, texts| super::serve::evaluated_named(front, texts, name.clone());
+    match nb::run(std::path::Path::new(&file), all, Some(&mut by_serve)) {
         Ok(r) => {
             println!("{}", nb::print(&file, &r, only, all));
             std::process::exit(nb::exit_of(&r));

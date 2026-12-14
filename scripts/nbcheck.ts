@@ -1,6 +1,6 @@
 // nbcheck.ts — a notebook run by the Rust binary (`rofl nb FILE`, rust/rofl/src/md/nb.rs) against the TypeScript kernel
 // (`npm run nb -- FILE`, ROFL_NB_DAEMON=0), byte for byte: the text on stdout and the exit code. A notebook the Rust binary
-// says it does not read yet (`draw`, code, `model: js`) is outside the slice and is counted, not compared.
+// says it does not read yet (`draw`) is outside the slice and is counted, not compared.
 //
 //   npm run nbcheck [-- FILE.rofl.md ...]      every tracked .rofl.md, or those; pooled over ROFL_JOBS processes
 import { execFile, execFileSync } from 'node:child_process';
