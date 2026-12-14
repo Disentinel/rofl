@@ -104,6 +104,7 @@ const isFile = (p: string) => { try { return statSync(p).isFile(); } catch { ret
 /** `paths`: where each code file the answers name is, for a host that opens it. */
 export function runFile(file: string, kernel = new Kernel({ wall, engine: engineOf() }), text = readFileSync(file, 'utf8'), unsaved: Record<string, string> = {}): NbResult & { paths: Record<string, string>; outside: string[] } {
   const { input, errors, paths, outside } = inputs(file, text, unsaved);
+  kernel.keepAs = path.resolve(file);
   const r = kernel.run(path.relative(ROOT, path.resolve(file)), text, input);
   if (errors.length) { r.errors.unshift(...errors); r.status = 'unread'; }
   return { ...r, paths, outside };
@@ -370,6 +371,7 @@ ROFL_NB_DAEMON=0         run in this process; by default runs go to a kept kerne
                          (the model loads once, 10 to 20 s; later runs take seconds)
 ROFL_NB_TIMEOUT=<s>      how long to wait for the kept kernel; by default ROFL_NB_LIMIT + 180
 ROFL_NB_IDLE=900         seconds the kept kernel waits for a run before it exits
+                         (the evaluated world stays on disk, ~/.cache/rofl/worlds, ROFL_CACHE_GB)
 ROFL_NB_MODEL_CMD=<sh>   a command that reads the prompt on stdin and prints the answer (the harness named command)
 ROFL_NB_<NAME>=<path>    the binary of that harness, e.g. ROFL_NB_CLAUDE=/opt/claude
 ROFL_NB_ALLOW_TOOLS=1    run a harness that cannot be run without tools (codex, copilot, hermes)

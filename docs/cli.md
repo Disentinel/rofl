@@ -193,8 +193,8 @@ nothing under the cache; a larger cap keeps it. Each process writes under a
 name of its own and renames it into place, so cold runs of one question at once
 keep one world; what a process killed while it wrote leaves is removed by the
 next run that keeps a world, before it starts to write, and the cap counts every
-file of the directory. `rofl load`, `rofl serve` and every harness never read nor
-write them: a gate computes. Nothing to turn on or off; the cap is the one knob.
+file of the directory. `rofl load` and every harness never read nor write them: a gate computes. `rofl serve`
+keeps there only a world its caller names (`name` of `fresh` or `fork`, below), as `rofl-nb` names each notebook's. Nothing to turn on or off; the cap is the one knob.
 (The old engine stopped such a world at the cap and went on from the cut under a larger cap, w_disk_wall; it was
 deleted in 2.0, 2026-12-11.)
 
@@ -1733,6 +1733,17 @@ image or a volume), `fresh`, `fork`, `load` and `assert` (by delta), `retract`, 
 `close`, and `spans` (no session: `{"op":"spans","text":MD}` answers `{"spans":[[a,b],...]}`,
 the lines [a,b) of a `.rofl.md` the reader reads as sentences, and each prose
 line that asks; the VS Code extension cuts its bare cells by it). Any request may carry `"limit":{"ms":n,"bytes":n}`.
+
+**A world kept by name, like a database's.** `fresh` and `fork` take `"name":TEXT`: the session's world is then kept,
+evaluated, among the kept worlds of the question verbs (`~/.cache/rofl/worlds`, under `ROFL_CACHE_GB`), by the name and
+the walls, and each `evaluate` of it, in this process or a new one, is taken on by delta from what was last kept there:
+mesh compares the facts and rules it is given with those it kept and evaluates only the change (or evaluates whole,
+when the change is one a delta cannot take, and says why). `evaluate` answers `"by":"delta"|"whole"` and `"kept"`,
+the file. So a world is raised and lowered as a database is: a process that ends loses nothing but its memory.
+`rofl-nb` names its world by the notebook's absolute path, so after a kernel that stopped (idle, killed by its clock,
+or `ROFL_NB_DAEMON=0`) the rules of the next run evaluate only the edit (`model: edited` in `--json`'s `ms`); reading
+the texts and handing the world back to the session still cost what they cost (hono/src, 157 files, 2026-12-14: 22 s
+whole and 22 s by delta, of which the rules 3 s). A world not named is kept, as before, only while its session lives.
 
 **An edit in one request.** `{"op":"edit","session":S,"out":["q(a)","q(b)"],"rofl":"q(c).\n"}` takes the base
 facts `out` names out in one pass by delta (what rests on them is overdeleted and what another firing still makes

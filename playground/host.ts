@@ -269,6 +269,8 @@ export class Host {
   private reown = (t: string) => t;      // a literal as the writer sees it, back to the name the last run gave it
   /** The pictures' words the model names too, which the notebook writes as the picture's (notebook/world.ts clashes). */
   pictures: string[] = [];
+  /** the name the engine keeps the world under between runs and processes (playground/engine.ts Walls) */
+  keepAs?: string;
   private modelRels = new Set<string>();
   private scanned: Scanned | null = null;
   private fileScans = new Map<string, { src: string; lines: string[] }>();
@@ -438,9 +440,9 @@ export class Host {
     let f: Rofl;
     if (!base) {
       try {
-        const r = this.engine.withCells(this.core!, this.model, [...Object.keys(files).length ? sc.lines : [], ...cone ? [asksOf(cone)] : []], texts, { budget: BUDGET, stop });
+        const r = this.engine.withCells(this.core!, this.model, [...Object.keys(files).length ? sc.lines : [], ...cone ? [asksOf(cone)] : []], texts, { budget: BUDGET, stop, name: this.keepAs });
         r.errors.forEach((e, i) => outs[i].errors.push(...e));
-        f = r.world; partial ||= f.store.partialEval;
+        f = r.world; partial ||= f.store.partialEval; model = r.how;
       } catch (e) { return done((e as Error).message); }
       lap('fork'); lap('load');
     } else {
@@ -761,7 +763,7 @@ export class Host {
   /** The model evaluated over the code, asked `cone` (undefined: every rule), once per text of the files: a kept world asked less answers as it is,
    *  one asked more grows its cone over what it holds. */
   private evaluated(sc: Scanned, cone: Set<string> | undefined, stop?: Stop): Rofl {
-    const walls = { budget: BUDGET, stop }, had = this.baseAsks, was = this.baseOf;
+    const walls = { budget: BUDGET, stop, name: this.keepAs }, had = this.baseAsks, was = this.baseOf;
     let kept = was === sc ? this.base : this.base && was && this.engine.edited ? this.engine.edited(this.base, ...moved(was, sc), walls) ?? null : null;
     this.base = null;
     if (kept?.store.partialEval) kept = null;

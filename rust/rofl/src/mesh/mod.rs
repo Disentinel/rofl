@@ -3026,7 +3026,7 @@ pub fn main(args: Vec<String>) {
         let rels = ask::rows(&prog, &results);
         // (a view's rows are never stored: the session solves its rules' bodies over the rows)
         let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
-        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split('(').next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).map(|a| {
+        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split('(').next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a);
             (q.clone(), a, at)
         })).collect();

@@ -36,6 +36,8 @@
 //!     `open` and `fresh` also take the walls a snapshot does not carry:
 //!     `space` (rows), `retainTicks` and `mode` ("rounds" or "strata")
 //!   {"op":"fork","session":1}                -> {"ok":true,"session":2}
+//!     `fresh` and `fork` take `name`: the world is kept by it among the kept worlds (kept.rs `slot`), and each
+//!     evaluation, in any process, is taken on by delta from what was last kept there (docs/cli.md)
 //!   {"op":"assert","session":2,"rofl":"p(a)."}     -> {"added":n,"full":null|"why"}: into an evaluated
 //!                                                        world by delta (Session::assert_delta), else evaluated again
 //!   {"op":"load","session":2,"path":"pack.rofl"}      -> {"admitted":n,"full":null|"why"}: the same for facts and rules
@@ -233,6 +235,9 @@ struct World {
     last: Value,
     /// how many times it changed or was evaluated: what a watcher was last told of
     version: u64,
+    /// the name its caller keeps it under among the kept worlds (`kept::slot`): its evaluation is taken on by delta
+    /// from what any process last kept under that name, and kept there again
+    name: Option<String>,
     /// the world as mesh last kept it with its workers' state, which a change is taken on from by delta
     kept: Option<std::path::PathBuf>,
     /// how the last change was taken: None by delta, else why the world was evaluated whole
@@ -241,7 +246,7 @@ struct World {
 
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
-        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, kept: None, whole: None }
+        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, name: None, kept: None, whole: None }
     }
 
     /// A text loaded or asserted: the facts and rules it states are no longer out.
@@ -292,7 +297,8 @@ impl World {
     fn settle(&mut self) -> Result<&mut Session, String> {
         if self.seen.is_none() {
             let t = std::time::Instant::now();
-            let kept = self.kept.take().filter(|_| self.texts.is_some());
+            let named = self.named();
+            let kept = self.kept.take().filter(|_| self.texts.is_some()).or_else(|| named.clone().filter(|p| p.exists()));
             let mut extra = vec!["--keep-state".to_string()];
             if let Some(k) = &kept {
                 extra.extend(["--resume".to_string(), k.to_string_lossy().into_owned()]);
@@ -308,7 +314,7 @@ impl World {
                 }
                 r => r,
             };
-            if let Some(k) = &kept {
+            if let Some(k) = kept.as_ref().filter(|k| Some(*k) != named.as_ref()) {
                 let _ = std::fs::remove_file(k);
             }
             let ran = ran?;
@@ -317,7 +323,11 @@ impl World {
                 Some(Err(e)) => Some(format!("{WHOLE}: {e}")),
                 None => Some(WHOLE.to_string()),
             };
-            if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
+            if let (Some(h), Some(st), Some(p)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty()), &named) {
+                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), &w, true)) {
+                    eprintln!("the world {} is not kept: {e}", self.name.as_deref().unwrap_or_default());
+                }
+            } else if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
                 let p = std::env::temp_dir().join(format!("rofl-serve-{}-{}.mesh", std::process::id(), NEXT_DIR.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
                 if h.keep(&p.to_string_lossy(), st) {
                     self.kept = Some(p);
@@ -337,12 +347,23 @@ impl World {
             self.last = json!({
                 "partial": s.eval.store.partial_eval, "staged": false, "steps": 0, "peakRows": s.eval.store.fact_count(),
                 "space": (space != i64::MAX).then_some(space), "flying": 0, "again": [], "hot": [],
-                "ms": t.elapsed().as_millis() as u64,
+                "ms": t.elapsed().as_millis() as u64, "by": if self.whole.is_none() { "delta" } else { "whole" },
+                "kept": named.filter(|p| p.exists()).map(|p| p.to_string_lossy().into_owned()),
             });
             self.seen = Some(s);
             self.version += 1;
         }
         Ok(self.seen.as_mut().unwrap())
+    }
+
+    /// Where the world of the name it is kept under lies, its walls beside the name; none for a world not named or
+    /// not given as texts.
+    fn named(&self) -> Option<std::path::PathBuf> {
+        let name = self.name.as_ref().filter(|_| self.texts.is_some())?;
+        let e = &self.front.eval;
+        let key = [format!("serve:{name}"), e.budget.to_string(), e.space.to_string(), matches!(e.mode, rofl::engine::Mode::Strata).to_string()];
+        let slot = crate::kept::slot(&key, &[])?;
+        Some(std::path::PathBuf::from(format!("{}.mesh", slot.strip_suffix(".vol").unwrap_or(&slot))))
     }
 
     /// One evaluation of the world on mesh, `extra` beside its walls; a refusal ends it, not the server, and says why.
@@ -529,6 +550,14 @@ impl Server {
         Ok(())
     }
 
+    /// The name a world is kept under among the kept worlds, where the request gives one (`name`).
+    fn name_of(r: &Value) -> Result<Option<String>, String> {
+        match r.get("name").filter(|v| !v.is_null()) {
+            None => Ok(None),
+            Some(v) => v.as_str().filter(|n| !n.is_empty()).map(|n| Some(n.to_string())).ok_or_else(|| "`name` is the text a world is kept under".into()),
+        }
+    }
+
     fn handle(&mut self, r: &Value) -> Result<Value, String> {
         let op = str_of(r, "op", "`op` is required")?;
         if op != "close" && rofl::engine::MEMORY_FULL.load(std::sync::atomic::Ordering::Relaxed) {
@@ -562,7 +591,9 @@ impl Server {
                 let mut s = Session::fresh(budget);
                 Self::walls(r, &mut s)?;
                 let facts = s.eval.store.fact_count();
-                let id = self.keep(World::of(s, Some(Texts::default())));
+                let mut w = World::of(s, Some(Texts::default()));
+                w.name = Self::name_of(r)?;
+                let id = self.keep(w);
                 Ok(json!({ "session": id, "facts": facts, "dangling": 0 }))
             }
             "spans" => {
@@ -574,7 +605,9 @@ impl Server {
                 let w = self.world(r)?;
                 let (f, texts) = (w.front.fork(), w.texts.clone());
                 let facts = f.eval.store.fact_count();
-                let id = self.keep(World::of(f, texts));
+                let mut w = World::of(f, texts);
+                w.name = Self::name_of(r)?;
+                let id = self.keep(w);
                 Ok(json!({ "session": id, "facts": facts }))
             }
             // Written to a path unless the caller insists. See the module note:

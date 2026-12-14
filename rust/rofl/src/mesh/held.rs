@@ -30,8 +30,13 @@ impl Held {
     /// The world kept at `path` with the workers' `state`, for the next run to take a change on by delta
     /// (`--resume`); false where no wall-free rows were kept.
     pub fn keep(&self, path: &str, state: &[u64]) -> bool {
-        let Some(img) = self.rows.as_ref() else { return false };
-        image::write_words(path, &image::encode("", img.coned, &img.rows(), state)).is_ok()
+        self.words(state).is_some_and(|w| image::write_words(path, &w).is_ok())
+    }
+
+    /// The world with the workers' `state` as the words of a kept file; None where no wall-free rows were kept.
+    pub fn words(&self, state: &[u64]) -> Option<Vec<u64>> {
+        let img = self.rows.as_ref()?;
+        Some(image::encode("", img.coned, &img.rows(), state))
     }
 
     /// The why of `f` as mesh tells it, and whether it holds; None where the world kept no derivation.
