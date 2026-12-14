@@ -1748,6 +1748,11 @@ An evaluated world's session is filled with every row and derivation only by the
 of a relation it holds rows of, `fact`, `cell`, `why`, `whynot`, a question its kept rows do not answer); `ask`
 answers from the rows mesh kept, and a relation no rule concludes (`edb`) from the facts given: the same notebook,
 evaluate 22 -> 11 s, the whole run 37-41 -> 27-29 s, answers byte for byte.
+`rofl-nb` in node scans a notebook's code with the native oxc_scan, every file in one run on every core, in the column
+form (the scanner's contract, above), and asserts that form: neither node nor the engine cuts the text of the facts.
+A file's nodes are read off its block only when an answer or a proof names one. hono/src, 245 files, the whole
+process 27-29 -> 16-20 s (scan 5 -> 0.8 s, assert and evaluate 14.7 -> 10.2 s), answers byte for byte; where no native
+scanner is (a browser page), each file is scanned alone by the wasm build, as before.
 
 **An edit in one request.** `{"op":"edit","session":S,"out":["q(a)","q(b)"],"rofl":"q(c).\n"}` takes the base
 facts `out` names out in one pass by delta (what rests on them is overdeleted and what another firing still makes
