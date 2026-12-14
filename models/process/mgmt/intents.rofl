@@ -341,7 +341,7 @@ bet(t_cell_vflow_cs, "value flow in C#: assignment, arguments into the overload 
 result(t_cell_vflow_cs, m_analysis_cells, 95, 96).
 bet(t_cell_cflow_java, "control flow in Java: guards, switch groups and fall-through, labelled break, try/catch/finally and try-with-resources with the JDK's classes of exceptions, methods that never return, reached from static main, private methods nothing names (java/control.rofl, world java_control)").  aims_at(t_cell_cflow_java, stdlib).  forecast(t_cell_cflow_java, m_analysis_cells, up).  runs(pr_472, t_cell_cflow_java).
 result(t_cell_cflow_java, m_analysis_cells, 96, 97).
-bet(t_cell_taint_py, "taint in Python: inputs and sinks by the effect tables, carried by flows[py] inside a function and by what each function says of its parameters across calls, a sanitizer cleaning for one kind of sink (python/taint.rofl, world python_taint)").  aims_at(t_cell_taint_py, stdlib).  forecast(t_cell_taint_py, m_analysis_cells, up).  runs(pr_PRNUM, t_cell_taint_py).
+bet(t_cell_taint_py, "taint in Python: inputs and sinks by the effect tables, carried by flows[py] inside a function and by what each function says of its parameters across calls, a sanitizer cleaning for one kind of sink (python/taint.rofl, world python_taint)").  aims_at(t_cell_taint_py, stdlib).  forecast(t_cell_taint_py, m_analysis_cells, up).  runs(pr_489, t_cell_taint_py).
 result(t_cell_taint_py, m_analysis_cells, 98, 99).
 learned(k_a_try_with_resources_is_a_finally_the_code_does_not_write, t_cell_cflow_java).
 
