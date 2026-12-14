@@ -1,0 +1,203 @@
+-- cpp-effects.rofl — WHAT C++'S STANDARD LIBRARY DOES OUTSIDE THE PROGRAM, read from libstdc++'s own sources
+-- (facts/libstdcxx-surface.rofl, written by scanner/libstdcxx.ts) instead of typed function by function. The headers say
+-- what a program can call; the bodies (inline in the headers, or in the .cc beneath them) say what each calls in turn.
+-- What a function does outside is said once, where libstdc++ meets the C library: the rows of @graph's C++ table
+-- (graph/effects/cpp.rofl: `getenv` reads the environment, `clock_gettime` the clock, `fopen` opens a file) and a few
+-- more it does not need for programs (cxx_seed). It is derived up libstdc++'s call graph to every function, constructor
+-- and method a program can name:
+--   std::filesystem::temp_directory_path()   reaches getenv (TMPDIR) and stat: env_read, disk_meta
+--   std::thread::hardware_concurrency()      reaches get_nprocs: os_info
+--   std::string::substr, std::stoi           reach no edge: nothing outside
+-- A call is followed where its target is known by its form: a function of the namespace by its name, a member by the
+-- class it is called in or the declared type of the variable or field it is called on, a constructor by its type, each
+-- by the number of arguments it is given. A call through a pointer or a virtual (a stream buffer's xsputn) is no edge,
+-- and a member called on a value of no declared type is none either: what is derived may be less than what is done,
+-- never other than it. A row the C++ table types by hand stays and is joined by what the sources show; where the table
+-- says a file opened (fopen's mode decides), the derivation says it opened (disk_open) and leaves to the row which.
+
+-- TYPES: a class by its name or an alias of it at namespace scope; an alias a class declares (`typedef .. iterator;`,
+-- `typedef basic_filebuf<..> __filebuf_type;`) is read only in that class and the classes derived from it
+cxx_cls(C) :- cxx_class(C, _).
+cxx_ty(T, T) :- cxx_cls(T).
+cxx_ty(A, C) :- cxx_alias("", A, T), cxx_ty(T, C), A != T.
+cxx_anc(C, C) :- cxx_cls(C).
+cxx_anc(C, A) :- cxx_anc(C, B), cxx_base(B, X), cxx_ty(X, A).
+-- the class a definition is written in, where its owner is one (`fs::absolute` is of a namespace)
+cxx_own(F, L, C) :- cxx_def(F, L, O, _, _, _), cxx_ty(O, C).
+cxx_meth(C, N) :- cxx_def(_, _, O, N, _, _), cxx_cls(O), C = O.
+-- a type a body names: by an alias of its class or of an ancestor's, else at namespace scope
+cxx_ask(F, L, T) :- cxx_call(F, L, plain, _, T, _, _).
+cxx_ask(F, L, T) :- cxx_call(F, L, qual, T, _, _, _).
+cxx_ask(F, L, T) :- cxx_call(F, L, ctor, T, _, _, _).
+cxx_ask(F, L, T) :- cxx_recv(F, L, _, T).
+cxx_scoped(F, L, T, C) :- cxx_ask(F, L, T), cxx_own(F, L, O), cxx_anc(O, O2), cxx_alias(O2, T, X), cxx_ty(X, C).
+cxx_has_scoped(F, L, T) :- cxx_scoped(F, L, T, _).
+cxx_tyat(F, L, T, C) :- cxx_scoped(F, L, T, C).
+cxx_tyat(F, L, T, C) :- cxx_ask(F, L, T), not cxx_has_scoped(F, L, T), cxx_ty(T, C).
+
+-- THE NAMESPACES a body is written in: the innermost, and those around it; `fs::absolute(..) {..}` is in what `fs` names
+cxx_nsname(S, N) :- cxx_nsalias(S, N).
+cxx_nsname(S, S) :- cxx_ns(_, _, S, _), not cxx_nsalias(S, _).
+cxx_def_ns(F, L, Ns) :- cxx_def(F, L, "", _, _, _), cxx_ns(F, L, Ns, inner).
+cxx_def_ns(F, L, Ns) :- cxx_def(F, L, O, _, _, _), O != "", not cxx_ty(O, _), cxx_nsname(O, Ns).
+cxx_chain(F, L, Ns) :- cxx_def_ns(F, L, Ns).
+cxx_chain(F, L, Ns) :- cxx_ns(F, L, Ns, _).
+-- and the global namespace, which every one is in (a function a macro stands for, `::getenv`)
+cxx_in_ns(F, L) :- cxx_ns(F, L, _, inner).
+cxx_def_ns(F, L, "") :- cxx_def(F, L, "", _, _, _), not cxx_in_ns(F, L).
+cxx_chain(F, L, "") :- cxx_def(F, L, _, _, _, _).
+cxx_free_def(F, L, K, N) :- cxx_def(F, L, O, N, _, _), not cxx_ty(O, _), cxx_def_ns(F, L, Ns), K is concat("::", Ns).
+cxx_free_in(K, N) :- cxx_free_def(_, _, K, N).
+
+-- THE CALL GRAPH: a call of a body to a target (C, N): C a class, or "::Ns" for a function of the namespace Ns. A function
+-- is looked for where the call stands, unqualified (in its class, then in the namespaces around it), or where its
+-- qualifier says (`std::__sort`, `posix::stat`, `fs::status`); cxx_free(F, L, CL, N, A) is any call of a namespace's
+-- function, which the C library's edges are read by
+cxx_to(F, L, CL, C2, N, A) :- cxx_call(F, L, plain, _, N, A, CL), cxx_own(F, L, C), cxx_anc(C, C2), cxx_meth(C2, N).
+cxx_in_cls(F, L, N) :- cxx_call(F, L, plain, _, N, _, _), cxx_own(F, L, C), cxx_anc(C, C2), cxx_meth(C2, N).
+cxx_a_type(F, L, N) :- cxx_tyat(F, L, N, _).
+cxx_plain(F, L, CL) :- cxx_call(F, L, plain, _, _, _, CL).
+cxx_free(F, L, CL, N, A) :- cxx_call(F, L, plain, _, N, A, CL), not cxx_in_cls(F, L, N), not cxx_a_type(F, L, N).
+cxx_to(F, L, CL, K, N, A) :- cxx_free(F, L, CL, N, A), cxx_plain(F, L, CL), cxx_chain(F, L, Ns), K is concat("::", Ns),
+                         cxx_free_in(K, N).
+cxx_to(F, L, CL, C, C, A) :- cxx_call(F, L, plain, _, N, A, CL), cxx_tyat(F, L, N, C).
+cxx_to(F, L, CL, C2, N, A) :- cxx_call(F, L, this, _, N, A, CL), cxx_own(F, L, C), cxx_anc(C, C2), cxx_meth(C2, N).
+cxx_to(F, L, CL, C2, N, A) :- cxx_call(F, L, qual, S, N, A, CL), cxx_tyat(F, L, S, C), cxx_anc(C, C2), cxx_meth(C2, N).
+cxx_free(F, L, CL, N, A) :- cxx_call(F, L, qual, S, N, A, CL), not cxx_a_type(F, L, S).
+cxx_to(F, L, CL, K, N, A) :- cxx_call(F, L, qual, S, N, A, CL), not cxx_a_type(F, L, S), cxx_nsname(S, Ns), K is concat("::", Ns).
+cxx_to(F, L, CL, C, C, A) :- cxx_call(F, L, ctor, T, _, A, CL), cxx_tyat(F, L, T, C).
+-- a function whose address a member keeps in a field (`_M_func = &__x86_rdrand;`) is called where a member calls that field
+cxx_fp(C, V, G) :- cxx_fptr(F, L, V, G), cxx_own(F, L, C).
+cxx_free(F, L, CL, G, A) :- cxx_call(F, L, plain, _, V, A, CL), cxx_own(F, L, C), cxx_fp(C, V, G).
+cxx_to(F, L, CL, K, G, A) :- cxx_call(F, L, plain, _, V, A, CL), cxx_own(F, L, C), cxx_fp(C, V, G), cxx_chain(F, L, Ns),
+                             K is concat("::", Ns), cxx_free_in(K, G).
+-- a member called on a variable or a field: of its declared type
+cxx_recv(F, L, V, T) :- cxx_call(F, L, member, V, _, _, _), cxx_var(F, L, V, T).
+cxx_recv(F, L, V, T) :- cxx_call(F, L, member, V, _, _, _), not cxx_var(F, L, V, _), cxx_own(F, L, C), cxx_anc(C, C2), cxx_field(C2, V, T).
+cxx_to(F, L, CL, C2, N, A) :- cxx_call(F, L, member, V, N, A, CL), cxx_recv(F, L, V, T), cxx_tyat(F, L, T, C), cxx_anc(C, C2), cxx_meth(C2, N).
+-- the bodies a target means: of its class or namespace, its name, and an argument count it takes; the defaults a
+-- prototype gives lower the count a definition takes
+cxx_def_at(F, L, C, N, Lo, Hi) :- cxx_def(F, L, O, N, Lo, Hi), cxx_ty(O, C).
+cxx_def_at(F, L, K, N, Lo, Hi) :- cxx_def(F, L, _, N, Lo, Hi), cxx_free_def(F, L, K, N).
+cxx_decl_at(C, N, Lo, Hi) :- cxx_decl(O, N, Lo, Hi, _, _), cxx_ty(O, C).
+cxx_lo(F, L, Lo) :- cxx_def(F, L, _, _, Lo, _).
+cxx_lo(F, L, Lo) :- cxx_def_at(F, L, C, N, _, Hi), cxx_decl_at(C, N, Lo, Hi).
+cxx_lo(F, L, Lo) :- cxx_free_def(F, L, _, N), cxx_def(F, L, _, N, _, Hi), cxx_decl("", N, Lo, Hi, _, _).
+cxx_body(C, N, A, F, L) :- cxx_target(C, N, A), cxx_def_at(F, L, C, N, _, Hi), A <= Hi, cxx_lo(F, L, Lo), A >= Lo.
+cxx_target(C, N, A) :- cxx_to(_, _, _, C, N, A).
+cxx_cand(F, L, CL, N, F2, L2) :- cxx_to(F, L, CL, C, N, A), cxx_body(C, N, A, F2, L2), not cxx_failing(N).
+cxx_edge(F, L, F2, L2) :- cxx_cand(F, L, CL, N, F2, L2), not cxx_misfit(F, L, CL, N, F2, L2).
+-- OVERLOADS of one count told apart by the class of an argument: a body whose parameter is of a class is not the one
+-- called with a variable of another (`current_path(ec)` with `error_code& ec` is not `current_path(const path&)`); and
+-- where a call's first argument is of no type the model knows, a template that takes any type is the one meant over
+-- those written for one class (`swap(*__a, *__b)` in std::sort is not `swap(basic_filebuf&, basic_filebuf&)`)
+cxx_pty(F, L, I, C) :- cxx_param(F, L, I, T), cxx_ty(T, C).
+cxx_argty(F, L, CL, N, I, C) :- cxx_arg(F, L, CL, N, I, V), cxx_call(F, L, _, _, N, _, CL), cxx_var(F, L, V, T), cxx_ty(T, C).
+cxx_argty(F, L, CL, N, I, C) :- cxx_arg(F, L, CL, N, I, V), cxx_call(F, L, _, _, N, _, CL), not cxx_var(F, L, V, _),
+                                cxx_own(F, L, O), cxx_anc(O, O2), cxx_field(O2, V, T), cxx_ty(T, C).
+cxx_argty_any(F, L, CL, N, I) :- cxx_argty(F, L, CL, N, I, _).
+-- a parameter of a type of the language's own (`const char*`) is not the one a variable of a class is passed to
+edb(cxx_prim). cxx_prim("char"). cxx_prim("wchar_t"). cxx_prim("char8_t"). cxx_prim("char16_t"). cxx_prim("char32_t").
+cxx_prim("int"). cxx_prim("long"). cxx_prim("short"). cxx_prim("unsigned"). cxx_prim("signed"). cxx_prim("bool").
+cxx_prim("float"). cxx_prim("double"). cxx_prim("size_t"). cxx_prim("void").
+cxx_misfit(F, L, CL, N, F2, L2) :- cxx_cand(F, L, CL, N, F2, L2), cxx_param(F2, L2, I, T), cxx_prim(T), cxx_argty_any(F, L, CL, N, I).
+cxx_fits(F, L, CL, N, I, F2, L2) :- cxx_cand(F, L, CL, N, F2, L2), cxx_argty(F, L, CL, N, I, TA), cxx_pty(F2, L2, I, TP), cxx_anc(TA, TP).
+cxx_misfit(F, L, CL, N, F2, L2) :- cxx_cand(F, L, CL, N, F2, L2), cxx_pty(F2, L2, I, _), cxx_argty_any(F, L, CL, N, I),
+                                   not cxx_fits(F, L, CL, N, I, F2, L2).
+cxx_generic(F, L, CL, N) :- cxx_cand(F, L, CL, N, F2, L2), cxx_param(F2, L2, 0, _), not cxx_pty(F2, L2, 0, _).
+cxx_misfit(F, L, CL, N, F2, L2) :- cxx_cand(F, L, CL, N, F2, L2), cxx_pty(F2, L2, 0, _), not cxx_argty_any(F, L, CL, N, 0),
+                                   cxx_generic(F, L, CL, N).
+
+-- THE EDGES: the C library's functions, by the rows of @graph's C++ table, and those it does not list
+edb(cxx_seed).
+cxx_seed("get_nprocs", os_info). cxx_seed("get_nprocs_conf", os_info). cxx_seed("newlocale", os_info).
+cxx_seed("getcwd", disk_meta). cxx_seed("sendfile", disk_write). cxx_seed("copy_file_range", disk_write).
+cxx_seed("pthread_create", thread_start). cxx_seed("__gthread_create", thread_start). cxx_seed("rdrand", random).
+cxx_seed("__x86_rdrand", random). cxx_seed("__x86_rdseed", random). cxx_seed("fwrite", disk_write). cxx_seed("fflush", disk_write).
+cxx_mode_name(N) :- api_effect(cpp, N, "", disk_read), api_effect(cpp, N, "", disk_write).
+cxx_edge_eff(N, E) :- api_effect(cpp, N, "", E), not cxx_mode_name(N).
+cxx_edge_eff(N, disk_open) :- cxx_mode_name(N).
+cxx_edge_eff(N, E) :- cxx_seed(N, E).
+cxx_eff(F, L, E) :- cxx_free(F, L, _, N, _), cxx_edge_eff(N, E).
+cxx_eff(F, L, E) :- cxx_free(F, L, _, N, A), cxx_table_argc(N, "", A, E).
+cxx_eff(F, L, E) :- cxx_edge(F, L, F2, L2), cxx_eff(F2, L2, E).
+-- A FAILURE REPORTED: a call that throws, rethrows or ends the process because something failed (`__throw_length_error`,
+-- `rethrow_exception`, `terminate`, the runtime's `__cxa_*`) is the report of the failure, not what the function does;
+-- no edge goes through it (std::terminate called by the program is the table's row)
+edb(cxx_fail_pre).
+cxx_fail_pre("__throw_"). cxx_fail_pre("__cxa_"). cxx_fail_pre("rethrow_exception"). cxx_fail_pre("terminate").
+cxx_fail_pre("__terminate"). cxx_fail_pre("__verbose_terminate_handler"). cxx_fail_pre("__glibcxx_assert_fail").
+cxx_fail_pre("__replacement_assert"). cxx_fail_pre("__unexpected"). cxx_fail_pre("unexpected").
+cxx_fail_len(P, H, N) :- cxx_fail_pre(P), N is str_len(P), H is str_sub(P, 0, 2).
+cxx_failing(N) :- cxx_target(_, N, _), LN is str_len(N), LN >= 2, H is str_sub(N, 0, 2), cxx_fail_len(P, H, LP), LN >= LP,
+                  S is str_sub(N, 0, LP), S = P.
+
+-- WHAT A PROGRAM NAMES: a function of std by its name, a member of a class by the name the program writes the class with
+-- (the class, or a public alias of it: `string` is basic_string<char>), a static member also by its own name (a
+-- qualified call is read by its last name: `std::thread::hardware_concurrency()` is hardware_concurrency of "")
+cxx_name(N) :- cxx_decl(_, N, _, _, _, _).
+cxx_name(N) :- cxx_cls(N).
+cxx_name(N) :- cxx_alias("", N, _).
+cxx_name(N) :- cxx_using(_, N).
+cxx_pub_name(N) :- cxx_name(N), N != "", H is str_sub(N, 0, 1), H != "_".
+cxx_pname(P, C) :- cxx_class(C, pub), cxx_pub_name(C), P = C.
+cxx_pname(P, C) :- cxx_alias("", P, T), cxx_pub_name(P), cxx_ty(T, C), cxx_class(C, pub).
+-- (R, K, Lo, Hi, C, N): the row R, K stands for the bodies of N in C taking Lo to Hi arguments
+cxx_row(N, "", Lo, Hi, K, N) :- cxx_decl("", N, Lo, Hi, _, pub), cxx_pub_name(N), cxx_free_in(K, N), cxx_pub_ns(K).
+cxx_row(N, "", Lo, Hi, "", N) :- cxx_decl("", N, Lo, Hi, _, pub), cxx_pub_name(N), not cxx_free_in(_, N).
+cxx_pub_ns(K) :- cxx_free_in(K, _), LK is str_len(K), LK >= 3, H is str_sub(K, 0, 3), H != "::_".
+cxx_row(N, "", Lo, Hi, C, N) :- cxx_decl(C, N, Lo, Hi, static, pub), cxx_class(C, pub), cxx_pub_name(N).
+cxx_row(P, N, Lo, Hi, A, N) :- cxx_pname(P, C), cxx_anc(C, A), cxx_decl(A, N, Lo, Hi, _, _), cxx_pub_name(N), N != A.
+cxx_row(P, "", Lo, Hi, C, C) :- cxx_pname(P, C), cxx_decl(C, C, Lo, Hi, _, _).
+-- an operator a program writes between values or a call of a value (`os << x`, `in >> w`, `rd()`) is the member of that name, by its sign
+cxx_row(P, Op, Lo, Hi, A, N) :- cxx_row(P, N, Lo, Hi, A, N), cxx_op(N, Op).
+edb(cxx_op). cxx_op("operator<<", "<<"). cxx_op("operator>>", ">>"). cxx_op("operator()", "()").
+-- a C library function std takes in (`using ::getenv;`) is its table's row; one the table does not name does nothing
+cxx_row(N, "", 0, 6, "", N) :- cxx_using("std", N), cxx_pub_name(N), not cxx_decl("", N, _, _, _, _).
+edb(cxx_count). cxx_count(0). cxx_count(1). cxx_count(2). cxx_count(3). cxx_count(4). cxx_count(5). cxx_count(6).
+cxx_row_n(R, K, A, C, N) :- cxx_row(R, K, Lo, Hi, C, N), cxx_count(A), A >= Lo, A <= Hi.
+cxx_row_eff(R, K, A, E) :- cxx_row_n(R, K, A, C, N), cxx_body(C, N, A, F, L), cxx_eff(F, L, E).
+cxx_row_eff(R, K, A, E) :- cxx_row_n(R, "", A, C, N), K = "", cxx_free_row(C), cxx_edge_eff(N, E).
+cxx_free_row("").
+cxx_free_row(K) :- cxx_pub_ns(K).
+cxx_target(C, N, A) :- cxx_row_n(_, _, A, C, N).
+-- a class whose constructors none declares (`std::mutex`, an aggregate) makes an object and nothing else
+cxx_ctor_said(C) :- cxx_decl(C, C, _, _, _, _).
+cxx_row_n(P, "", A, C, C) :- cxx_pname(P, C), not cxx_ctor_said(C), cxx_count(A), A = 0.
+
+-- THE ROWS. A name the table types by hand (api_effect) keeps its rows, joined by what the derivation finds beyond a file
+-- opened; one it says by argument count (api_argc) is left to it; any other is said by count of arguments, loud where a
+-- body reaches an edge and quiet where none does
+cxx_typed(R, K) :- api_effect(cpp, R, K, _).
+cxx_mode(E) :- E = disk_open.
+api_argc(cpp, R, K, A, E) :- cxx_row_eff(R, K, A, E), not cxx_mode(E), not cxx_by_argc(R, K), not api_effect(cpp, R, K, E),
+                             not cxx_way_said(R, K, E).
+-- where the table says which way a name moves a file (`std::ifstream` reads), the other way its body can reach (closing
+-- flushes what was written) is not the name's
+edb(cxx_way). cxx_way(disk_read, disk_write). cxx_way(disk_write, disk_read).
+cxx_way_said(R, K, E) :- api_effect(cpp, R, K, E0), cxx_way(E0, E), not api_effect(cpp, R, K, E).
+api_argc(cpp, R, K, A, disk_read) :- cxx_row_eff(R, K, A, disk_open), not cxx_typed(R, K), not cxx_by_argc(R, K).
+api_argc(cpp, R, K, A, disk_write) :- cxx_row_eff(R, K, A, disk_open), not cxx_typed(R, K), not cxx_by_argc(R, K).
+cxx_loud(R, K) :- cxx_row_eff(R, K, _, _).
+api_none(cpp, R, K) :- cxx_row_n(R, K, _, _, _), not cxx_loud(R, K), not cxx_typed(R, K), not cxx_by_argc(R, K).
+-- the rows @graph's C++ table writes by count of arguments (`remove`: one or two delete a file, three is the algorithm)
+-- (its rows restated here: read from api_argc, which these rules write, the library would hang on what a program asks)
+edb(cxx_table_argc). cxx_table_argc("remove", "", 1, disk_delete). cxx_table_argc("remove", "", 2, disk_delete).
+cxx_by_argc(R, K) :- cxx_table_argc(R, K, _, _).
+-- what a call returns, for the calls on it: `std::filesystem::absolute(p).string()`, `std::async(f).get()`
+cxx_row_ret(R, K, T0) :- cxx_row(R, K, _, _, C, N), cxx_ret(C, N, T0).
+cxx_row_ret(R, "", T0) :- cxx_row(R, "", _, _, K, N), cxx_free_row(K), cxx_ret(O, N, T0), not cxx_ty(O, _).
+api_returns(cpp, R, K, T) :- cxx_row_ret(R, K, T0), cxx_ty(T0, T), cxx_class(T, pub).
+
+-- THE STANDARD STREAMS: ios_base::Init builds each in place over a buffer it builds in place over a stdio FILE
+-- (`new (&buf_cout_sync) stdio_sync_filebuf<char>(stdout); new (&cout) ostream(&buf_cout_sync);`): what goes in or out of
+-- `cout << x`, `std::cerr << x`, `cin >> x` goes to or comes from that FILE
+cxx_placed(O, B) :- cxx_place(F, L, CL, O), cxx_arg(F, L, CL, _, 0, B).
+cxx_stream(O, E) :- cxx_placed(O, B), cxx_placed(B, S), cxx_stdio(S, E).
+edb(cxx_stdio). cxx_stdio("stdout", stdout). cxx_stdio("stderr", stderr). cxx_stdio("stdin", stdin).
+api_argc(cpp, O, "<<", 1, E) :- cxx_stream(O, E).
+api_argc(cpp, O, ">>", 1, E) :- cxx_stream(O, E).
+
+-- THE WORK LIST: a public function or member a program can call whose body libstdc++'s sources here do not show
+cxx_unsaid[effect](C, N) :- cxx_decl(C, N, Lo, Hi, _, pub), cxx_pub_name(N), not cxx_has_body(C, N).
+cxx_has_body(C, N) :- cxx_def(_, _, O, N, _, _), cxx_fn_of(O, C).

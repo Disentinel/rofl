@@ -19,7 +19,7 @@ use std::process::Command;
 /// The report `rofl load --propose-structures` prints over a fixture.
 fn text(file: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures").join(file);
-    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--propose-structures"]).arg(&path).env_remove("ROFL_OLD_ENGINE").output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["load", "--propose-structures"]).arg(&path).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8(out.stdout).unwrap()
 }

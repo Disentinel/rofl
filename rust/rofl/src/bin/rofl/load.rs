@@ -290,7 +290,13 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
             "--kept" => kept = Some(value(&mut i)),
             "--anew" => anew = true,
             "--ticks" => ticks = number("--ticks", value(&mut i), "a count of ticks"),
-            "--budget" => { budget = number("--budget", value(&mut i), "an integer") }
+            "--budget" => {
+                // (`1h`, `30m`, `90s`: the clock wall of the world evaluated, on mesh)
+                match rofl::mesh::clock_ms(&value(&mut i)) {
+                    Ok(ms) => rofl::mesh::CLOCK.store(ms, std::sync::atomic::Ordering::Relaxed),
+                    Err(n) => budget = n as i64,
+                }
+            }
             "--space" => {
                 let v = value(&mut i);
                 let n: i64 = number("--space", v.clone(), "a positive number of rows");
@@ -384,6 +390,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
                 again.extend(r.args.iter().cloned());
                 return run(json, again, None, implicit);
             }
+            // (the world evaluated writes its layers beside F: a run stopped is taken up where its last whole layer left it)
+            *rofl::mesh::CHECKPOINT.lock().unwrap() = Some(format!("{k}.layers"));
             if exists && !o.anew {
                 let img = open_image(&o, &world, k);
                 if ask_image(&o, &img) {
@@ -1018,6 +1026,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     }
     if o.propose { asked.extend(["--propose".into(), o.min_rows.to_string()]); } else if o.state || o.qs.is_empty() { asked.push("--hand-state".into()); }
     asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
+    let b = WhynotBounds::clamped(o.depth, o.nodes);
+    asked.extend(["--whynot-bounds".to_string(), b.max_depth.to_string(), b.max_nodes.to_string()]);
     for q in &o.qs {
         match q {
             Q::Ask(l) => asked.extend(["--question".to_string(), l.clone()]),
@@ -1041,10 +1051,9 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     s
 }
 
-/// A whynot mesh walks over its own rows: one asked with the reference's bounds, not in one file.
+/// A whynot mesh walks over its own rows: one not asked in one file.
 fn walked(o: &Opts) -> bool {
-    let (b, d) = (WhynotBounds::clamped(o.depth, o.nodes), WhynotBounds::default());
-    o.within.is_none() && b.max_depth == d.max_depth && b.max_nodes == d.max_nodes
+    o.within.is_none()
 }
 
 /// The arguments mesh evaluated this run's world with, its questions left out: an excise evaluates it again without
@@ -1374,7 +1383,7 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_))).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             Ok(t) => (t.clone(), serde_json::json!({ "ok": true, "text": t })),
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
             Err(e) if s.eval.store.partial_eval && e.contains(" does not hold") => { partial = true; (e.clone(), serde_json::json!({ "ok": false, "error": e, "partial": true })) }
@@ -1420,11 +1429,16 @@ fn told_whynot(l: &str, all: bool) -> Option<(bool, String)> {
 }
 
 /// A why mesh told of the world it evaluated in this run, of a fact that holds.
-fn told(l: &str, all: bool) -> Option<Result<String, String>> {
+fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
     let w = rofl::mesh::HANDED_WHY.lock().unwrap();
     let (text, holds) = &w.iter().find(|(k, _)| k.0 == l && k.1 == all)?.1;
-    // (a fact that does not hold is refused by the session, in the words of the question as it was typed)
-    holds.then(|| Ok(text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text).to_string()))
+    let text = text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(text);
+    if *holds {
+        return Some(Ok(text.to_string()));
+    }
+    // a fact that does not hold is refused; a world without aggregates names the question as it was typed
+    let (k, _) = text.split_once(" does not hold; try: whynot ")?;
+    Some(Err(if plain { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
 }
 
 /// The text of a file that was read, or the run ends.

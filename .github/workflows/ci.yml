@@ -16,9 +16,13 @@ on:
 # runs, the oldest 44 minutes in, one earlier run 1h01m. The node suite is
 # 19m43s of wall on its own, so a jammed queue is the default rather than the
 # accident. A superseded run's verdict is about a tree nobody has any more.
+# ON MAIN, QUEUED. Each landing of the merge train dispatches a run on main, and a landing every half hour cancelled the
+# run before after most of its 30 minutes: 5 runs of 16, 460 runner minutes of 2026-12-12 thrown away, each a verdict on
+# a commit that stays on main. On main and the tags the run before ends; a newer one waits, and only a waiting one,
+# which holds no runner, gives way to a newer still (models/process/ci/cost.rofl, main_cut).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   # THE INVARIANTS OF CI, BEFORE CI RUNS. The form of the gates read from this tree, priced by the last run on main

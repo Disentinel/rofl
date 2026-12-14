@@ -115,6 +115,16 @@ passes[value](Q, N) :- cpp_qt[ast_ts](Q, N), not child[ast_ts](Q, scope, _, _).
 cpp_inner[ast_ts](Q, Q) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), not ts_k[ast_ts](N, cpp, qualified_identifier).
 cpp_inner[ast_ts](Q, I) :- ts_k[ast_ts](Q, cpp, qualified_identifier), child[ast_ts](Q, name, 0, N), cpp_inner[ast_ts](N, I).
 passes[value](F, I) :- ts_k[ast_ts](F, cpp, field_expression), child[ast_ts](F, field, 0, Q), cpp_inner[ast_ts](Q, I).
+-- `cout << x`, `std::cerr << x`, `cin >> x`: the operator of what the left side names, called with the right side; read where the
+-- left side is a name, the first of a chain (`cout << a << b` goes on on what the first returns)
+edb(cpp_shift_op). cpp_shift_op("<<"). cpp_shift_op(">>").
+cpp_shift[ast_ts](C, X, Op) :- ts_k[ast_ts](C, cpp, binary_expression), attr[ast_ts](C, operator, Op), cpp_shift_op(Op),
+                               child[ast_ts](C, left, 0, X), ts_k[ast_ts](X, cpp, XK), cpp_shift_on(XK).
+edb(cpp_shift_on). cpp_shift_on(identifier). cpp_shift_on(qualified_identifier).
+mark[value](C, call) :- cpp_shift[ast_ts](C, _, _).
+callee[value](C, C) :- cpp_shift[ast_ts](C, _, _).
+member[value](C, X, Op) :- cpp_shift[ast_ts](C, X, Op).
+arg_node[code](C, 0, R) :- cpp_shift[ast_ts](C, _, _), child[ast_ts](C, right, 0, R).
 -- `new T(..)` constructs T; `new char[n]` allocates, constructs nothing
 cpp_new_prim[ast_ts](C) :- ts_k[ast_ts](C, cpp, new_expression), child[ast_ts](C, type, 0, T), ts_k[ast_ts](T, cpp, primitive_type).
 cpp_new_prim[ast_ts](C) :- ts_k[ast_ts](C, cpp, new_expression), child[ast_ts](C, type, 0, T), ts_k[ast_ts](T, cpp, sized_type_specifier).
@@ -195,5 +205,10 @@ ts_place[ast_ts](N) :- cpp_nested[ast_ts](N).
 constructs_at[code](D, T) :- ts_k[ast_ts](D, cpp, declaration), ts_fn[ast_ts](_, D), child[ast_ts](D, declarator, _, X),
                              cpp_ctor_decl[ast_ts](X), child[ast_ts](D, type, 0, T0), ts_leaf[ast_ts](T0, T).
 cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, function_declarator).
+-- the count of its arguments, by which a table may tell constructors apart (`std::locale loc("")` reads the environment)
+argc[code](D, N) :- constructs_at[code](D, _), child[ast_ts](D, declarator, _, X), cpp_ctor_args[ast_ts](X, A),
+                    N is count(I : child[ast_ts](A, c, I, _)).
+cpp_ctor_args[ast_ts](X, A) :- ts_k[ast_ts](X, cpp, function_declarator), child[ast_ts](X, parameters, 0, A).
+cpp_ctor_args[ast_ts](X, A) :- ts_k[ast_ts](X, cpp, init_declarator), child[ast_ts](X, value, 0, A).
 cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, init_declarator), child[ast_ts](X, value, 0, V), ts_k[ast_ts](V, cpp, argument_list).
 cpp_ctor_decl[ast_ts](X) :- ts_k[ast_ts](X, cpp, init_declarator), child[ast_ts](X, value, 0, V), ts_k[ast_ts](V, cpp, initializer_list).

@@ -1,0 +1,23 @@
+-- What a line typed at a shell does outside it, said by @shell from the C of the commands it runs, the flags written
+-- at the call deciding: the question an agent's harness asks before it runs a command (allow it, or ask a person).
+-- Each command is a file of src/ (one line, as an agent types it), scanned by ts_tree into facts.rofl:
+--   rofl ask 'changes_at(F, K)' @shell examples/shell/inline/facts.rofl examples/shell/inline/inline.rofl
+--   rofl why 'runs("edit_conf.sh", "sed", disk_write)' @shell examples/shell/inline/facts.rofl examples/shell/inline/inline.rofl
+-- What it says (2026-12-13): `ls -la` and `grep -r TODO src` only read and print; `sed -i ..` writes, `ls -la /etc >
+-- listing.txt` writes by the shell's redirection. Said too much, each a path the call does not take: `sed -n` may delete
+-- (the temporary file of -i, unlinked at exit under a variable no option sets), `sort` may write and delete temporary
+-- files and start its compressor, `uniq` may write a second operand, `find` may write (-fprint). Missed: `find -exec rm`
+-- deletes and starts a process (find's primaries are no getopt options).
+-- (a world of one file per command: tree-sitter-bash reads `sed .. | sort | uniq -c` and the next line as one command)
+runs(F, Cmd, E) :- decided_effect[effect](C, E), sh_at[effect](C, Cmd), node[ast_ts](C, bash, _, F).
+runs(F, shell, E) :- sh_own[effect](X, E), node[ast_ts](X, bash, _, F).
+
+changes(writes_disk).  changes(deletes).  changes(starts_process).  changes(net).  changes(environment).
+kind_of(disk_write, writes_disk).  kind_of(disk_delete, deletes).  kind_of(proc_spawn, starts_process).
+kind_of(net_connect, net).  kind_of(net_request, net).  kind_of(dns, net).  kind_of(env_write, environment).
+
+-- a line that changes something outside is asked of a person; one that only reads or prints is let run
+changes_at(F, K) :- runs(F, _, E), kind_of(E, K), changes(K).
+ask_person(F) :- changes_at(F, _).
+read_only(F) :- line_of_cmd(F), not ask_person(F).
+line_of_cmd(F) :- sh_at[effect](C, _), node[ast_ts](C, bash, _, F).

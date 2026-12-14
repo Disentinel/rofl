@@ -134,7 +134,7 @@ Costs to know before sealing:
 - A rule that reads `derived_by` finds nothing in a sealed world.
 
 **Provenance on demand** (`f_derived_by_is_written_when_asked`; world `prov_lazy`
-and four siblings, rust/rofl/tests/prov_lazy.rs (deleted with the old evaluator, 2.0)). Where no rule reads
+and four siblings). Where no rule reads
 `derived_by`, a firing is noted as (fact, rule, tick), twelve bytes, and the row
 is written when something observes it: the canonical state, a `derived_by` query,
 save, the tick boundary. Rofl-eval, 3 runs, medians,

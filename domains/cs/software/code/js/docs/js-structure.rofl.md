@@ -44,6 +44,7 @@ Reads:
   - <a id="iterates"></a>`iterates`
   - <a id="key"></a>`key`
   - <a id="key_expr"></a>`key_expr`
+  - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="member"></a>`member`
   - <a id="member_expr"></a>`member_expr`
@@ -170,8 +171,92 @@ Each child of `ast_in` has one parent and no node is its own ancestor, and `ast_
 
 <a id="key_name"></a>A node M spells N either:
 
-1. if [`key`](#key)(M, N), unless [`private`](#private)(M);
-2. if [`key_expr`](#key_expr)(M, E) and a node E [is the well known symbol](js-dataflow.rofl.md#symbol_ref) N.
+1. if all of:
+   - [`key`](#key)(M, N);
+   - unless [`private`](#private)(M);
+   - unless [`key_index`](#key_index)(N, something);
+2. if [`key`](#key)(M, S) and [`key_index`](#key_index)(S, N), unless [`private`](#private)(M).
+
+> A KEY IS ITS TEXT: `o['1']`, `o[1]` and `{ 1: x }` are one member, and `o[true]` is `o.true`. The model keeps an
+> index as the integer (arrays read it so), so a key written as the digits of one, with no leading zero, is that
+> integer, read digit by digit off the string; `true`, `false`, `null` and `undefined` are their names.
+
+<a id="key_digit"></a>`key_digit` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "0" | 0 |
+| "1" | 1 |
+| "2" | 2 |
+| "3" | 3 |
+| "4" | 4 |
+| "5" | 5 |
+| "6" | 6 |
+| "7" | 7 |
+| "8" | 8 |
+| "9" | 9 |
+
+<a id="key_word"></a>`key_word` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| `true` | "true" |
+| `false` | "false" |
+| `null` | "null" |
+| `undefined` | "undefined" |
+
+<a id="key_text"></a>`key_text`(S) if [`key`/`literal`](#key)(something, S) and `string` is type_of(S).
+
+`key_text`(S) if [`literal`](#literal)(something, bigint(S)).
+
+`key_text`(T) if all of:
+  - [`key_text`](#key_text)(S);
+  - N is the length of S;
+  - N > 1;
+  - "-" is the character 0 of S;
+  - M is N - 1;
+  - T is the substring of S from 1 of length M.
+
+<a id="key_digits"></a>`key_digits`(S, E, V) either:
+
+1. if all of:
+   - [`key_text`](#key_text)(S);
+   - N is the length of S;
+   - N > 0;
+   - N < 16;
+   - C is the character 0 of S;
+   - [`key_digit`](#key_digit)(C, V);
+   - E is 1;
+2. if all of:
+   - [`key_digits`](#key_digits)(S, K, W);
+   - N is the length of S;
+   - K < N;
+   - C is the character K of S;
+   - [`key_digit`](#key_digit)(C, D);
+   - E is K + 1;
+   - V is W * 10 + D.
+
+<a id="key_index"></a>`key_index`(S, V) either:
+
+1. if [`key_digits`](#key_digits)(S, 1, V) and 1 is the length of S;
+2. if all of:
+   - [`key_digits`](#key_digits)(S, L, V);
+   - L is the length of S;
+   - L > 1;
+   - C is the character 0 of S;
+   - C differs from "0";
+3. if all of:
+   - [`key_text`](#key_text)(S);
+   - N is the length of S;
+   - N > 1;
+   - "-" is the character 0 of S;
+   - M is N - 1;
+   - T is the substring of S from 1 of length M;
+   - [`key_index`](#key_index)(T, U);
+   - U > 0;
+   - V is 0 - U.
+
+A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well known symbol](js-dataflow.rofl.md#symbol_ref) N.
 
 <a id="ast_value"></a>`ast_value` of N and V is another name for `ast_attr` of N, value and V.
 

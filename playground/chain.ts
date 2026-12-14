@@ -1,7 +1,7 @@
 // chain.ts — a value's path above its proof. The engine's `why` writes every premise of every step; a value answer
 // (`side_effect_value(Site, F, V)`, `may_be_lit(E, V)`) is read as the few steps its value took. The step a value
-// took is the premise that carries the same value, its last argument: one of the value layer (may_be_*, the [surface]
-// relations sx_*) first, else any premise relating something to it (a fact of one argument is about its value, not a
+// took is the premise that carries the same value, its last argument: one of the value layer (may_be_*, the relations of
+// what a file offers, sx_*) first, else any premise relating something to it (a fact of one argument is about its value, not a
 // step of it). The engine's text is read as it is, so both engines give one chain.
 // `folded` is the proof with the premises proved by finite failure counted, one line per step, instead of written.
 import type { Node } from './host.ts';
@@ -136,7 +136,7 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
       const role = ROLE.find(([r]) => kids.some((x) => relOf(x) === r));
       what = role ? role[1](argsOf(kids.find((x) => relOf(x) === role[0])!), label) : 'flows';
     } else what = said(k, at);
-    // a step of the same node as the one above it says nothing new; a [surface] step is a hop of its own
+    // a step of the same node as the one above it says nothing new; an `sx_*` step is a hop of its own
     const sx = /^sx_/.test(rel);
     if (i > 0 && at === last && !sx) return;
     if (!sx) last = at;

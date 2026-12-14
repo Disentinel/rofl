@@ -1,0 +1,80 @@
+-- examples/checks/ci-waste-check.rofl — ci_waste: what lands nothing, counted in runner time by models/process/ci/cost.rofl
+-- (m_ci_waste_min, m_ci_red_noise, m_pr_to_main_min of @mgmt), over a day written by hand in the facts of
+-- scanners/gh_runs.py --day. Each run below is one kind; the alarm is red on any other total.
+-- a green run: nothing wasted
+run("green", "rofl", "rofl/ci", "pull_request").  run_end("green", "success").  run_attempt("green", 1).
+job_run("g1", "green", "node").  job_time("g1", 0, 100).  job_end("g1", "success").  job_attempt("g1", 1).
+-- cancelled: two jobs side by side hold two runners, 300 + 120; a third never started (Start -1) costs nothing
+run("cancel", "rofl", "rofl/ci", "pull_request").  run_end("cancel", "cancelled").  run_attempt("cancel", 1).
+job_run("c1", "cancel", "node").    job_time("c1", 0, 300).  job_end("c1", "cancelled").  job_attempt("c1", 1).
+job_run("c2", "cancel", "model").   job_time("c2", 0, 120).  job_end("c2", "cancelled").  job_attempt("c2", 1).
+job_run("c3", "cancel", "breaks").  job_time("c3", -1, 330). job_end("c3", "cancelled").  job_attempt("c3", 1).
+-- the train waiting behind its concurrency group, replaced by a newer run: no runner took it, its 900 s were a wait
+run("pending", "rofl", "rofl/merge-train", "workflow_run").  run_head("pending", "def", "main").  run_end("pending", "cancelled").  run_attempt("pending", 1).
+job_run("p1", "pending", "train").  job_time("p1", 0, 900).  job_end("p1", "cancelled").  job_attempt("p1", 1).  job_no_runner("p1").
+-- CI on main cancelled by the next landing after 600 s of a runner: what queuing on main is forecast to cut
+run("main", "rofl", "rofl/ci", "workflow_dispatch").  run_head("main", "fed", "main").  run_end("main", "cancelled").  run_attempt("main", 1).
+job_run("n1", "main", "vsix").  job_time("n1", 0, 600).  job_end("n1", "cancelled").  job_attempt("n1", 1).
+-- the train's label trigger that never started: no job, no runner time, red
+run("startup", "rofl", "rofl/merge-train", "pull_request_target").  run_end("startup", "startup_failure").  run_attempt("startup", 1).
+-- a request that conflicts with main: failed before any job ran, red
+run("conflict", "rofl", "rofl/ci", "pull_request").  run_end("conflict", "failure").  run_attempt("conflict", 1).
+-- one commit run twice: by its push and by its pull request; the second run's two jobs, 1100 s of runners in 600 of wall
+run("push", "rofl", "rofl/ci", "push").  run_head("push", "abc", "b").  run_end("push", "success").  run_attempt("push", 1).
+run("pr", "rofl", "rofl/ci", "pull_request").  run_head("pr", "abc", "b").  run_end("pr", "success").  run_attempt("pr", 1).
+run_time("pr", 1000, 1600).
+job_run("t1", "pr", "node").  job_time("t1", 1000, 1500).  job_end("t1", "success").  job_attempt("t1", 1).
+job_run("t2", "pr", "model"). job_time("t2", 1000, 1600).  job_end("t2", "success").  job_attempt("t2", 1).
+-- red with a failed job: a fault found, neither waste nor noise
+run("fault", "rofl", "rofl/ci", "pull_request").  run_end("fault", "failure").  run_attempt("fault", 1).
+job_run("f1", "fault", "node").  job_time("f1", 0, 200).  job_end("f1", "failure").  job_attempt("f1", 1).
+-- red from a cancelled job alone (a runner lost): noise, not waste
+run("lost", "rofl", "rofl/ci", "workflow_dispatch").  run_end("lost", "failure").  run_attempt("lost", 1).
+job_run("l1", "lost", "engine").  job_time("l1", 0, 50).  job_end("l1", "cancelled").  job_attempt("l1", 1).
+-- a train pass that landed pr_1 during its land step: not waste
+run("train_ok", "rofl", "rofl/merge-train", "workflow_run").  run_end("train_ok", "success").  run_attempt("train_ok", 1).
+job_run("k1", "train_ok", "train").  job_time("k1", 3000, 5010).  job_end("k1", "success").  job_attempt("k1", 1).
+step_time("k1", 16, "Run node --experimental-strip-types scripts/merge_train.ts land", 5000, 5010).  step_end("k1", 16, "success").
+-- a train pass whose gates went green and that landed nothing (its request moved): its 2000 s wasted
+run("train_moved", "rofl", "rofl/merge-train", "workflow_run").  run_end("train_moved", "success").  run_attempt("train_moved", 1).
+job_run("m1", "train_moved", "train").  job_time("m1", 6000, 8000).  job_end("m1", "success").  job_attempt("m1", 1).
+step_time("m1", 16, "Run node --experimental-strip-types scripts/merge_train.ts land", 7990, 8000).  step_end("m1", 16, "success").
+-- a train pass that picked nothing: its land step skipped, not a pass whose request moved
+run("train_idle", "rofl", "rofl/merge-train", "workflow_run").  run_end("train_idle", "success").  run_attempt("train_idle", 1).
+job_run("i1", "train_idle", "train").  job_time("i1", 9000, 9060).  job_end("i1", "success").  job_attempt("i1", 1).
+step_time("i1", 16, "Run node --experimental-strip-types scripts/merge_train.ts land", 9060, 9060).  step_end("i1", 16, "skipped").
+-- run again: green on its second attempt, the first attempt's 250 s wasted
+run("again", "rofl", "rofl/ci", "pull_request").  run_end("again", "success").  run_attempt("again", 2).
+job_run("a1", "again", "node").  job_time("a1", 0, 250).    job_end("a1", "cancelled").  job_attempt("a1", 1).
+job_run("a2", "again", "node").  job_time("a2", 400, 700).  job_end("a2", "success").    job_attempt("a2", 2).
+-- the queue: pr_2 labelled before midnight; pr_4 landed by hand with no label is not in the median
+pr_queued("pr_1", 2000).  pr_landed("pr_1", 5005).
+pr_queued("pr_2", -600).  pr_landed("pr_2", 4800).
+pr_queued("pr_3", 0).     pr_landed("pr_3", 600).
+pr_landed("pr_4", 700).
+
+-- 420 + 600 + 1100 + 2000 + 250 = 4370 s, 72 min; red noise startup, conflict, lost
+ci_waste_wrong(total)        :- not waste_total(4370).
+ci_waste_wrong(minutes)      :- not observed_now(m_ci_waste_min, 72).
+ci_waste_wrong(cancelled)    :- not waste_by(cancelled, 1020).
+ci_waste_wrong(waited)       :- not waited_total(900).
+ci_waste_wrong(main_cut)     :- not main_cut_total(600).
+ci_waste_wrong(main_cut_one) :- not main_cut_count(1).
+ci_waste_wrong(main_place)   :- not waste_in(cancelled, "rofl/ci", "workflow_dispatch", main, 600).
+ci_waste_wrong(twice)        :- not waste_by(twice, 1100).
+ci_waste_wrong(train)        :- not waste_by(train_landed_nothing, 2000).
+ci_waste_wrong(attempt)      :- not waste_by(attempt, 250).
+ci_waste_wrong(startup)      :- not waste("startup", startup_failure).
+ci_waste_wrong(no_job)       :- not waste("conflict", no_job).
+ci_waste_wrong(green)        :- wasted("green").
+ci_waste_wrong(fault)        :- wasted("fault").
+ci_waste_wrong(train_ok)     :- wasted("train_ok").
+ci_waste_wrong(train_idle)   :- wasted("train_idle").
+ci_waste_wrong(push)         :- wasted("push").
+ci_waste_wrong(noise)        :- not observed_now(m_ci_red_noise, 3).
+ci_waste_wrong(fault_noise)  :- red_noise("fault").
+ci_waste_wrong(lost_noise)   :- not red_noise("lost").
+ci_waste_wrong(lost_no_job)  :- waste("lost", no_job).
+ci_waste_wrong(queue)        :- not observed_now(m_pr_to_main_min, 50).
+ci_waste_wrong(unlabelled)   :- pr_wait("pr_4", _).
+alarm(ci_waste_wrong).

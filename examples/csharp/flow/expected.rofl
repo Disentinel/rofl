@@ -1,0 +1,57 @@
+-- expected.rofl — WHERE EACH TAGGED STRING OF src/ GOES WHEN App.Program.Run() RUNS, written before the rules of
+-- domains/cs/software/code/csharp/flow.rofl. reaches(Tag, Place): the literal Tag may be the value at Place, where a
+-- Place is `C.m.x` (the local or parameter x of the method, constructor or property m of the class C, a lambda's
+-- parameter counted in the method that holds the lambda, a setter's `value` in its property), `C.f` (the field or
+-- auto-property f, of any instance of C or static), `C.m()` (what the method or the getter of the property m returns).
+-- never(Tag, Place): the value is never there. verify/ runs the same calls under `dotnet run` and asserts what each gives.
+edb(reaches). edb(never).
+-- assignment
+reaches("T1", "Program.Run.t1"). reaches("T1", "Program.Run.a"). reaches("T2", "Program.Run.b").
+never("T2", "Program.Run.a"). never("T1", "Program.Run.b").
+-- a static method of another namespace: argument into parameter, result into the call
+reaches("T1", "Util.Ident.x"). reaches("T1", "Util.Ident()"). reaches("T1", "Program.Run.c").
+-- a constructor: argument into its parameter, the field it sets through this, read by an expression-bodied method
+reaches("T1", "Box.Box.val"). reaches("T1", "Box.val"). reaches("T1", "Box.Get()"). reaches("T1", "Program.Run.d").
+reaches("T1", "Program.Run()").
+-- an overload chosen by arity
+reaches("T2", "Util.Pick.a"). reaches("T2", "Program.Run.e"). never("T2", "Util.Pick.b"). never("T2", "Program.Run.e2").
+reaches("T3", "Util.Pick.k"). reaches("T4", "Util.Pick.b"). reaches("T4", "Program.Run.e2").
+never("T3", "Util.Pick.a"). never("T3", "Program.Run.e2"). never("T4", "Program.Run.e").
+-- a method setting a field another method reads through this
+reaches("T5", "Box.Put.item"). reaches("T5", "Box.item"). reaches("T5", "Box.Take()"). reaches("T5", "Program.Run.g").
+never("T5", "Box.val").
+-- a static field of another class
+reaches("T6", "Util.Name"). reaches("T6", "Program.Run.n").
+-- a method calling another of its own class
+reaches("T8", "Box.Twice.v"). reaches("T8", "Box.Wrap.ww"). reaches("T8", "Box.Wrap()"). reaches("T8", "Box.Twice()").
+reaches("T8", "Program.Run.s").
+-- a lambda passed as a delegate and called by the parameter's name
+reaches("T10", "Util.Apply.s"). reaches("T10", "Program.Run.z"). reaches("T10", "Util.Apply()"). reaches("T10", "Program.Run.r").
+never("T10", "Util.Apply.fn").
+-- an auto-property written from outside through an instance, read inside by its bare name
+reaches("T11", "Box.Tag"). reaches("T11", "Box.Show()"). reaches("T11", "Program.Run.h").
+-- a field's initializer, read by a property's getter with a body
+reaches("T12", "Box.mode"). reaches("T12", "Box.Mode.m"). reaches("T12", "Box.Mode()"). reaches("T12", "Program.Run.i").
+-- a subclass's constructor handing its argument to base(...), an inherited method reading the field
+reaches("T13", "Crate.Crate.v"). reaches("T13", "Box.Box.val"). reaches("T13", "Box.val"). reaches("T13", "Program.Run.k").
+-- a constructor handing one of its arguments to another of its class by this(...)
+reaches("T23", "Crate.Crate.first"). reaches("T24", "Crate.Crate.second"). reaches("T24", "Crate.Crate.v").
+reaches("T24", "Box.val"). reaches("T24", "Program.Run.tw"). never("T23", "Box.val"). never("T23", "Program.Run.tw").
+-- a static field written by one method and read by another
+reaches("T14", "Util.Keep.y"). reaches("T14", "Util.last"). reaches("T14", "Util.Kept()"). reaches("T14", "Program.Run.l").
+-- an out parameter: what the method writes into it is the caller's variable after the call
+reaches("T7", "Util.TryTake.key"). reaches("T7", "Util.TryTake.got"). reaches("T7", "Program.Run.w"). never("T7", "Util.TryTake()").
+-- a ref parameter: the method writes the caller's variable
+reaches("T16", "Util.Fill.slot"). reaches("T16", "Program.Run.f").
+-- named arguments in another order than the parameters
+reaches("T17", "Util.Pair.first"). reaches("T17", "Util.Pair()"). reaches("T17", "Program.Run.p").
+reaches("T18", "Util.Pair.second"). never("T17", "Util.Pair.second"). never("T18", "Util.Pair.first"). never("T18", "Program.Run.p").
+-- an optional parameter left out takes its default
+reaches("T19", "Util.Opt.a"). never("T19", "Util.Opt.b"). never("T19", "Program.Run.o").
+reaches("T20", "Util.Opt.b"). reaches("T20", "Util.Opt()"). reaches("T20", "Program.Run.o").
+-- a property with a setter: `value` into the setter, the field it sets, the getter's result into the read
+reaches("T22", "Box.Label.value"). reaches("T22", "Box.label"). reaches("T22", "Box.Label()"). reaches("T22", "Program.Run.lb").
+-- a lambda held by a local delegate and called by its name
+reaches("T21", "Program.Run.y"). reaches("T21", "Program.Run.v").
+-- a method nothing calls still moves its values
+reaches("T9", "Program.Quiet.q"). reaches("T9", "Program.Quiet.u"). never("T9", "Program.Quiet()"). reaches("T15", "Program.Quiet()").

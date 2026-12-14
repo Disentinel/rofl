@@ -22,6 +22,7 @@ rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the wal
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
 rofl load                        boot.rofl world.rofl    # the whole state: every fact, one line each, sorted; --ticks, --retract, --below as well
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
+rofl checkpoint drop F...                                # take out the state a stopped run left at F (--checkpoint F, or F.layers for --kept F)
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
 rofl render --out DIR            world.rofl.md           # back into rules: DIR/world.rofl, DIR/world.phrases.rofl, the report on stdout
@@ -146,9 +147,9 @@ tree above the path the binary was called by (the npm package calls it by a
 path inside itself), else the one above the binary. So `@js` works from any
 directory, and a `.rofl.md`'s vocabulary is found the same way.
 
-**`roflenox://HOST/IDENTITY/BOOK`** stands for the book BOOK as IDENTITY signed
-it on that Roflenox node, every batch of the chain checked (guide/ADAPTERS.md,
-*A book on Roflenox*). A book that fails a check is refused, exit 2.
+**`enox://HOST/IDENTITY/BOOK`** stands for the book BOOK as IDENTITY signed
+it on that Enox node, every batch of the chain checked (guide/ADAPTERS.md,
+*A book on an Enox node*). A book that fails a check is refused, exit 2.
 
 ## A world kept on disk
 
@@ -264,9 +265,6 @@ stderr says `spill: N MB written to disk ... N MB on disk at most`. Measured, fa
 vscode/src/vs/platform (`calls[code]`): 106 s and 6.85 GB with room; in a cgroup of 1.7 GB 324 s, the same answer byte
 for byte; below about 1.2 GB the world's base rows and dictionary alone (about 1 GB) do not fit. Nothing to turn on.
 
-(The pages core sealed its indexes into layers at the wall, 2026-11-29; it was deleted in 2.0 with the engine
-before mesh.)
-
 **No row wall by default; the memory is the wall.** A world holds as many rows
 as the memory this process may use holds (above): `--space N` sets a wall of N
 rows only where a caller asks for one, a check harness whose world's meaning is
@@ -306,6 +304,24 @@ rofl why 'reaches(a, c)' --kept world.vol                        # answered from
 rofl whynot 'reaches(c, a)' --kept world.vol boot.rofl world.rofl  # the same, the files named must be the ones kept
 rofl ask 'reaches(a, X)' --kept world.vol --anew                 # evaluated again from its files and kept over it
 ```
+
+**A run of `--kept F` stopped is taken up where it stopped.** While it evaluates, the world writes its state as a
+layer starts to `F.layers` (and `F.layers.wN`, one per worker): every worker's sets and what it holds beside them,
+written again at a later layer once the time since the last write passed what that write took. A run killed, or
+stopped by the machine, and started again with the same files, rules and workers goes on from that layer and says
+`checkpoint: taken up at layer K of N` on stderr; its answers are those of a run whole (`npm run check:checkpoint`,
+over every world it may take). A run that ends takes the state out. Not written: a layer that holds an unknown, a
+world under a wall or ticks, a change taken by delta, a world on several processes, one that widens or reads its
+derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry.
+
+**A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
+`1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
+relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
+F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
+a look at the world, another hour. A layer longer than the time is begun again from its start. `rofl checkpoint drop F...`
+takes a state out by hand: F, its dictionary, every worker's part and what a write left half done beside them (for
+`--kept F` the state is F.layers); a file at F that is no state is refused and kept (exit 2). It is the way to free
+the disk a stopped run left, not `rm`.
 
 F holds mesh's rows (2.0; mesh/image.rs): the record of what the world was
 kept from, every value its rows name, each relation's rows, and the sum of all
@@ -731,10 +747,24 @@ of its own and a manifest, `library.rofl`:
 | `js` | `domains/cs/software/code/js/` | `roles` |
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
+| `python` | `domains/cs/software/code/python/` | `graph`: what CPython 3.14's own modules and builtins do outside the program, read from typeshed's stubs (*Python's standard library*, below) |
+| `rust_std` | `domains/cs/software/code/rust/std/` | `rust`: what Rust's std, core and alloc do outside the program, read from the toolchain's rust-src (*Rust's standard library*, below) |
+| `java` | `domains/cs/software/code/java/` | `graph`: what the public classes of JDK 25 LTS do outside the program, read from the JDK's own sources (*Java's standard library*, below) |
+| `csharp` | `domains/cs/software/code/csharp/` | `graph`: what .NET 10 LTS's base class library does outside the program, read from dotnet/runtime's own sources (*C#'s standard library*, below) |
+| `php` | `domains/cs/software/code/php/` | `graph`: what PHP 8.6's functions and classes do outside the program, read from php-src: its stubs and the C beneath them (*PHP's standard library*, below) |
+| `cpp` | `domains/cs/software/code/cpp/` | `graph`: what GCC 16.2's libstdc++ does outside the program, read from its own sources (*C++'s standard library*, below) |
+| `go` | `domains/cs/software/code/go/` | `graph`: what Go 1.27's standard library does outside the program, read from GOROOT/src down to the system calls (*Go's standard library*, below) |
+| `c` | `domains/cs/software/code/c/` | `graph`: what musl 1.2.6's C library does outside the program, read from its own sources down to the system calls (*C's standard library*, below) |
+| `kotlin` | `domains/cs/software/code/kotlin/` | `graph`, `java`: what kotlin-stdlib 2.5 does outside the program, read from its own sources over the JDK (*Kotlin's standard library*, below) |
+| `shell` | `domains/cs/software/code/shell/` | `graph`: what Bash 5.3's builtins and the GNU userland (coreutils, findutils, sed, grep, gzip, tar, diffutils) do outside the script, read from their C sources over `@c`, the flags given deciding (*Shell's standard library*, below) |
+| `html` | `domains/cs/software/code/html/` | what an HTML page makes the browser do (a request, a navigation, a script run; as it loads, as an element comes into view, on a click), read from the WHATWG HTML standard's own algorithms (*HTML, whose runtime is the browser*, below) |
+| `repo` | `domains/cs/software/repo/` | what a model wants from git repositories and what came back: the model writes `want_scan(history\|paths\|tags\|api, Id, Url)` for what it is missing, `scan_intent` is what is not yet scanned, and `python3 domains/cs/software/repo/scanner/git_scan.py --out F FILES...` scans only that (a window of history: commits, authors, how few write half, who pushes; names in a tree; the releases of the window; what a C library offers and the effects of each function, by domains/cs/software/code/c/scanner/clib.ts over @c) and asks again until nothing is wanted; first client models/process/techtree (who keeps alone a piece many runtimes rest on) |
 | `net` | `domains/cs/net/` | addresses, URLs, hops |
 | `web` | `domains/cs/software/web/` | `net`: a service, its routes and its clients |
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
 | `web_rust` | `domains/cs/software/web/rust/` | `rust`, `web`: axum and reqwest |
+| `control` | `domains/eng/control/` | the controller, once: a loop is `wanted(L, X)`, `sensed(L, X)` and `closes(L, Who, Do)`, filled by a rule each; `error(L, X)`, `task(Who, L, X, Do)`, `quiet(L)` are the library's (models/process/mgmt/tree.rofl and unreached.rofl are loops of it) |
+| `ux` | `domains/cs/hci/ux/` | `control`: a UX model, an interface said by what the person goes through: `concern(C, Whose, Kind, Where, Words)` closed only by their yes, a talk as `turn`, `used`, `got`, the table `moves(State, Operation)`; `step(T, O)` is the next operation, `score(T, Good, All)` the talk's count, `backed`, `shaky`, `unbacked` the table against the talks (models/process/ux/: the first one) |
 
 The JS model's folder holds its rules (`rules/`), their tables (`facts/`), its
 converter (`oxc-roles.rofl`), its scanner (`scanner/`: oxc_scan and the host
@@ -945,9 +975,338 @@ What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, 
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
 program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, `Atomics.wait`, `Intl` and `toLocale*`
-(the host's locale); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
+(the host's locale), and what `Date` computes in local time (`getHours`, `getTimezoneOffset`, `toString`, `Date.parse`,
+`new Date(y, m, d)`: the host's time zone, `os_info` as the locale is); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
 lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
 checked by `npm test` as `js_es_effects`, one function per surface.
+**Taint** (an outside input that reaches a sink) is `domains/cs/software/code/js/rules/js-taint.rofl`, part of `@js`:
+`rofl ask 'tainted[taint](Sink, Source, Kind)' @js code.rofl`, and
+`rofl why 'tainted[taint](S, Src, K)' ...` is the path. Both ends are the effect tables: a call that reads from outside
+(`env_read`, `disk_read`, `stdin`, `net_request`; `process.env`, `process.argv`; the parameters of a function handed to
+one, or to a server) is an input; the argument that says what a call does outside is a sink, `Kind` `command`
+(`proc_spawn`, every argument), `path` (`disk_*`), `request` (a URL, an SQL string: `net_request`, `net_connect`) or
+`code` (`eval`, `Function`). The value goes where the value layer reads it go, and through `+`, a template, a member
+or a method of it, an object or array that holds it, and an outside function with no effect (`path.join`); a number
+(`Number`, `parseInt`, `Math`, `.length`, `a - b`) cuts it. `carries[taint](E, L)`: E carries `src(S)` or the parameter
+`arg(F, I)`; `sinks_arg[taint](F, I, Sink, Kind)`: the function F hands its parameter I to a sink, the summary a call
+in another file applies. Not followed: `this` and the fields of instances, an outside library with no row. It costs
++2 % steps and +0.5 % memory over `@js` without it (webpack/lib, 450 files: 37 s, 4.7 GB on the fast build). Checked by `npm test`
+as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one.
+
+**Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
+Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
+`ts_tree DIR` wrote. What CPython 3.14's modules declare is read from typeshed's stubs, not typed member by member:
+`scanner/typeshed.ts TYPESHED` scans `stdlib/*.pyi` with ts_tree and asks `scanner/stubs.rofl` for each module's
+functions, classes, their members, the class a function returns, the classes a class extends and its re-exports
+(`from _socket import gethostbyname as gethostbyname`, `from posixpath import *`), keeping the modules
+`stdlib/VERSIONS` gives 3.14 and the branches `if sys.version_info` takes on it; it writes
+`domains/cs/software/code/python/facts/stdlib-surface.rofl` (`py_module`, `py_member`, `py_method`, `py_returns`, `py_base`, `py_import`).
+`stdlib-effects.rofl` says from it: every member of a module that works on memory alone (`re`, `json`, `hashlib`,
+`collections`, `os.path`'s names, ... `py_quiet(Spec)`) and every method of a value one of them made (`re.compile(p).match`,
+`hashlib.sha256(b).hexdigest`, `os.path.join(a, b).count`) does nothing outside, unless a row of the table says it does;
+so do builtins (`len`, `str(x).split`, `dict(a).get`) but `print`, `input`, `open` (typed) and `exec`, `eval`,
+`compile`, `breakpoint`, `help` (left unsaid); a file `open()` gives reads the disk by its `read*` methods and writes it
+by `write*`, `flush`, `truncate`. `py_unsaid[effect](Spec, Name)` is the work list, a function of a module that is
+neither quiet nor said, whatever a program calls; `py_typed_off_surface[effect](Spec, Name)` a row naming a member
+the stubs do not declare (`time.clock`, gone in 3.8). Checked by `npm test` as `python_oracle`: the functions of
+`examples/python/oracle/src` with their effects written beforehand (`expected.rofl`), `oracle.rofl` saying
+`oracle_score(Pass, Unknown, Wrong, N)` (18, 3, 0 of 21; the three unknown call a method of a value of no known type).
+
+**Where a value of Python goes**: `flows[py](X, Y)` of `@python` (`domains/cs/software/code/python/flow.rofl`), the value at X
+may be the value at Y unchanged: a name read, an assignment and a tuple unpacked, an argument into its parameter by position,
+keyword, `*args` and `**kwargs`, a result into its call, an attribute written and read through `self` or an instance, a name
+of another module. A place with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`; a walk from a
+value is the closure of `flows[py]` from its node. Checked by `npm test` as `python_flow` (`examples/python/flow`, its
+`expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 31, 0, 0 of 31).
+
+**What a Python function does with its inputs**: `summary[py](F, In, Out)` of `@python`
+(`domains/cs/software/code/python/summaries.rofl`), said once for every call of F: the value its input In (a parameter
+`var(F, Name)`, `elem(var(F, Name))` for what `*args` or `**kwargs` collect, an attribute `fld(C, Key)` it reads) is
+given may be unchanged its result `res(F)`, an attribute `fld(C, Key)`, or argument I of a call with the effect E,
+`eff(E, I)`. A call inside F is crossed by its callee's summary, so summaries compose and a recursion is a fixpoint; a
+function held by a value (passed by name, given to a decorator) is what the call of that value runs, and `f(*a, **kw)`
+hands the elements on. Checked by `npm test` as `python_summaries` (`examples/python/summaries`, `expected.rofl` written
+before the rules and confirmed by Python running `trace.py`; `sum_score(Hit, Missed, Wrong, N)`, 22, 0, 0 of 22).
+**Where a value of Java goes**: `flows[java](X, Y)` of `@java` (`domains/cs/software/code/java/flow.rofl`), the value at X
+may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity the call
+has (varargs into its elements), a result into its call, a constructor's argument (`new`, `super(..)`, `this(..)`), a field
+written and read through `this`, an instance, the class or a bare name, a lambda run by the call of its interface. A place
+with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by `npm test` as `java_flow`
+(`examples/java/flow`, its `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 47, 0, 0 of 47).
+**Whether Python code runs**: `control.rofl` of `@python` (`domains/cs/software/code/python/control.rofl`), in the words of
+js-controlflow: `guarded[py](X)` a call or statement may not run when its def runs (an arm of if/elif/else, a case, a loop's body,
+a handler, the right of and/or, `?:`, a comprehension, a lambda, a step after one that may leave), `dead[py](X)` it never runs
+(after a return, raise, `sys.exit` or a call of a function that never returns; in a handler nothing reaches; in a def nothing
+runs), `never_returns[py](F)`, `f_raises[py](F, Class)`, `reached[py](F)` (runs on every run from a module's top or its
+`__main__` block), `unreached[py](F)` (private and named nowhere). Checked by `npm test` as `python_control`
+(`examples/python/control`, its `expected.rofl` written before the rules and checked by `python3 trace.py`;
+`cf_score(Right, Loose, Wrong, N)` 54, 0, 0 of 54, `fn_score` 24, 0, 0 of 24).
+**Where a value of C# goes**: `flows[csharp](X, Y)` of `@csharp` (`domains/cs/software/code/csharp/flow.rofl`), the value
+at X may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity
+the call has, by position or by name, a default where the call leaves one out, a `ref` or `out` parameter back into the
+caller's variable, a result into its call, a constructor's argument (`new`, `: base(..)`, `: this(..)`), a field or an
+auto-property written and read through `this`, an instance, the class or a bare name, a property with a body through its
+setter's `value` and its getter's result, a lambda run as a delegate (`f(x)`, `f.Invoke(x)`). A place with no node is a
+term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`. Checked by `npm test` as `csharp_flow` (`examples/csharp/flow`, its
+`expected.rofl` written before the rules and run by `dotnet run` in `verify/`; `flow_score(Hit, Missed, Wrong, N)`, 73, 0, 0 of 73).
+
+**Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
+`rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
+a crate's `src` and crate.rofl names its root, `crate_name("lib.rs", "mycrate")`; `effect_free[effect](F)` and
+`effect_open[effect](F)` (with `rofl why` naming the call) say the rest, `api_unknown[effect](rust, Root, Key, N)` counts
+the calls left open. What std declares is read from its own source, not listed:
+`scanner/std_src.ts TOOLCHAIN` (a rustup toolchain with `rust-src`, 1.100 today) scans library/std, core and alloc with
+rs_tree and asks `scanner/std.rofl` for each module's functions, types, methods, trait impls, trait functions, macros and
+return types, writing `domains/cs/software/code/rust/std/facts/std-surface.rofl`. `std-effects.rofl` says from it: whatever core and alloc define does
+nothing outside (they build without an operating system), nor does what std defines in a module that works on memory
+(`rs_quiet`) or on a type that holds what was already read (`rs_quiet_type`); a table keys what does (`"std::fs"`
+`read_to_string`, `File` `create`, `println!`), and every Read, Write, BufRead or Seek method on a File, a TcpStream or a
+standard stream has the effect `rs_io` gives. A method call is typed from what made its receiver (a std call's return
+type, `?`, a local, a parameter's or a field's declared type), else said by its name only when no std owner of the name
+is loud and no library outside std made the value. `rs_unsaid[effect](Mod, Owner, Name)` is the work list. Checked by
+`npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 0 wrong of 21.
+
+**Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
+effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.
+What JDK 25's public classes declare and do is read from the JDK's own sources, not listed: `scanner/jdk.ts JDK` (a JDK
+25 build: Temurin's `lib/src.zip`) scans the packages java.* of java.base and java.net.http with ts_tree, a package at a
+time, and asks `scanner/jdk.rofl` for each public type (and one level of nested ones, `Base64.Encoder`), its members
+with their parameters, what each returns, what it extends, what its file imports, and the calls each member's body
+makes (not those that only build an exception's message); it writes `domains/cs/software/code/java/facts/jdk-surface.rofl`
+(`jdk_type`, `jdk_member`, `jdk_param`, `jdk_returns`, `jdk_base`, `jdk_import`, `jdk_star`, `jdk_call`, `jdk_arg`, `jdk_arg_call`).
+`jdk-effects.rofl` says from it: every public member of a type of a package that works on memory (`java.lang` but
+System, Runtime, Process, Thread, ...; `java.util`, `java.util.stream`, `java.time`, `java.math`, `java.text`, ...
+`jdk_quiet_pkg`) or of a quiet type elsewhere (`BufferedReader`, `URI`, `MessageDigest`, `HttpClient`, `jdk_quiet_type`)
+does nothing outside, unless its body reaches a member that does: a row of the table (`System.currentTimeMillis`), a
+seed (`Locale.getDefault`, `TimeZone.getDefault`, `Clock.systemDefaultZone`, `HttpClient.send`, `InetAddress.getByName`,
+`jdk_seed`), or a member of a quiet type that reaches one, through the overloads a call can mean (an argument whose class
+does not fit a parameter rules that overload out). So `s.toLowerCase()` and `String.format(f, x)` read the host's locale
+(`os_info`, said by count of arguments: `toLowerCase(Locale.ROOT)` is quiet), `new Date()` the clock and
+`LocalDateTime.now()` the clock and the host's zone, all from the JDK's own bodies. A value a member returns is of its
+type wherever the program takes it (`api_returns`, read by @graph: `Pattern.compile(p).matcher(s).find()` is find of
+"java/util/regex.Matcher"). `jdk_unsaid[effect](Pkg, Cls, Name)` is the work list, a static member of a loud type no row
+says. Checked by `npm test` as `java_oracle` (`examples/java/oracle`, `oracle.rofl`): 22 pass, 1 unknown, 0 wrong of 23
+(the unknown calls a method on a lambda's parameter of no declared type).
+
+**Whether Java code runs**: `control.rofl` of `@java` (`domains/cs/software/code/java/control.rofl`), in the words of
+@python's: `rofl ask 'dead[java](X)' @java code.rofl`. `guarded[java](X)` a call or statement may not run when its method
+runs (an arm of if/else, a group or rule of switch, a loop's body but a do's or `while (true)`'s, a handler, the right of
+`&&`/`||`, `?:`, a lambda's body, a statement after one that may leave, labelled breaks and switch fall-through
+included), `dead[java](X)` it never runs (after `System.exit` or a call of a method that never returns, in a handler
+nothing reaches, in `if (false)`, in a method nothing runs), `never_returns[java](F)`, `f_raises[java](F, Class)` (the
+JDK's classes of exceptions by their own sources), `reached[java](F)` (runs on every run from a `static main`; a
+try-with-resources runs its resource's `close`), `unreached[java](F)` (private, not annotated, named nowhere). A call
+counts as never returning only where @graph puts it on one static, private, final method or constructor, on no object,
+`this`, a class or a value just constructed. Checked by `npm test` as `java_control` (`examples/java/control`, its
+`expected.rofl` written before the rules and checked by `Trace.java`, the JVM under JDI; `cf_score(Right, Loose, Wrong,
+N)` 64, 4, 0 of 68, `fn_score` 37, 2, 0 of 39).
+
+**C#'s standard library** is the library `@csharp` (`domains/cs/software/code/csharp/`), over `@graph`'s C# and its
+effect table: `rofl ask 'effect_named[effect](Fn, E)' @csharp code.rofl`. What .NET 10's base class library declares
+and does is read from dotnet/runtime's own sources (tag v10.0.9), not listed: `scanner/bcl.ts RUNTIME` scans the Linux
+build of System.Private.CoreLib, System.Collections, System.Linq, System.Text.RegularExpressions, System.Console,
+System.Diagnostics.Process, System.Net.Http, System.Net.NameResolution, System.Private.Uri and System.Text.Json (a file
+for another platform, `.Windows.cs`, `.OSX.cs`, ..., is left out) with ts_tree, a directory at a time, and asks
+`scanner/bcl.rofl` for every type, its members (methods, constructors, properties with a getter, extension methods,
+local functions), parameters with their types and defaults, bases, usings, and the calls and reads each body makes with
+what each argument is (a literal, `null`, an enum member, a parameter, a typed local); it writes
+`domains/cs/software/code/csharp/facts/bcl-surface.rofl`. `bcl-effects.rofl` resolves each call to the members it can
+mean (the receiver's type, its bases, extension methods; an overload whose parameter does not fit the argument's type is
+ruled out) and carries effects up from a few natives (`Interop.Sys.*`: the clock, environment, files, processes, DNS,
+randomness, and the bytes read and written on a file or a socket already open) and seeds (`CultureInfo.CurrentCulture`,
+`TimeZoneInfo.Local`), the table's rows standing for their bodies. A call of an abstract or virtual member may do what
+any override at or below the receiver's type does (`fs.Flush(true)` is `_strategy.Flush` of FileStream's strategies:
+disk_write); one on `this` is dispatched on the type the outer call was made on, so `FileStream.CopyTo` is FileStream's
+`Read`, not every stream's. An interface's member is not followed.
+An effect a body reaches only when an argument is `null` (`p ?? CultureInfo.CurrentCulture`) is said as `api_if_null`,
+and one reached only for an enum member (`new FileStream(p, m, FileAccess.Write)`) as `api_if_value`; @graph reads both
+against the call's arguments, so `int.Parse(s)` reads the host's culture and `int.Parse(s, CultureInfo.InvariantCulture)`
+does not. A property's effect is `api_read_effect` (`DateTime.Now`). Checked by `npm test` as `csharp_oracle`
+(`examples/csharp/oracle`, `oracle.rofl`): 30 pass, 3 unknown, 1 wrong of 34; the wrong one is a branch taken by a
+value the model does not follow (a format string's letters in `DateOnly.ToString("yyyy-MM-dd", ...)`), said as reading
+the host's culture.
+**PHP's standard library** is the library `@php` (`domains/cs/software/code/php/`), over `@graph`'s PHP and its effect
+table: `rofl ask 'effect_named[effect](Fn, E)' @php code.rofl`, where code.rofl is what `ts_tree DIR` wrote. What PHP
+8.6's functions and classes are, and what they do, is read from php-src at its release tag, not listed:
+`scanner/php_src.ts PHP_SRC` reads the stubs (`*.stub.php`: every function, class and method a program can call, the
+`@alias` that says which C implements it) and the C beneath them (Zend, main and 29 bundled extensions: every function
+and the calls its body makes), both with ts_tree a directory at a time, after saying plainly the forms the grammar
+cannot read without a preprocessor (`PHP_FUNCTION(f)` is `zif_f`, `PHP_METHOD(C, m)` is `zim_C_m`, a function-like
+macro is a function that calls what its text calls), and asks `scanner/php_src.rofl`; it writes
+`domains/cs/software/code/php/facts/php-surface.rofl` (`php_fn`, `php_class`, `php_method`, `php_param`, `php_doc`,
+`php_cfn`, `php_ccall`, and three kinds of guarded call: `php_cnull`, a call made only where a parameter is left out
+(`if (ts_is_null) ts = php_time();`), `php_cgiven`, only where a boolean one is given, `php_cflag`/`php_cfalse`, only
+where the caller passes a flag other than 0). `php-effects.rofl` says the effect once, where the C meets the system
+(`php_seed`: `gettimeofday` the clock, `getaddrinfo` the DNS, `getenv`, `popen`, `php_output_write` stdout,
+`_php_stream_open_wrapper_ex` the disk), cuts the bodies that only report or manage memory (`zend_error*`,
+`zend_throw*`, `zend_mm_*`, `php_quiet_pre`), and derives the rest up the C call graph: `strtolower` reaches no edge,
+`uniqid()` the clock (and random only as `uniqid($p, true)`), `date($f)` the clock and `date($f, $t)` nothing, said by
+count of arguments (`api_argc`); `hash()` does not open a file and `hash_file()` does (the flag `isfilename`). A row
+`graph/effects/php.rofl` types by hand (`api_effect`: `fopen` by its mode, `fread` of a stream already opened) wins; one
+it says quiet is joined by what the sources show. `php_unsaid[effect](Owner, Name)` is the work list, a function or a
+method whose C the sources read do not show. Checked by `npm test` as `php_oracle` (`examples/php/oracle`,
+`oracle.rofl`): 32 pass, 0 unknown, 2 wrong of 34 (curl_setopt may read or write a file by the option it is given;
+`exit($code)` is a statement to @graph's PHP, not a call).
+**Go's standard library** is the library `@go` (`domains/cs/software/code/go/`), over `@graph`'s Go and its effect table:
+`rofl ask 'effect_named[effect](Fn, E)' @go code.rofl`, where code.rofl is what `ts_tree DIR` wrote. Go's library is
+written in Go down to the system call, so what it does is read from its sources, not listed: `scanner/go_src.ts GOROOT`
+takes a release's source tree (go.dev/dl, `go1.27.5.src.tar.gz`), keeps the files a linux/amd64 build without cgo
+compiles (their `_linux`/`_amd64`/`_test` names and `//go:build` lines), reads each of its 367 packages with ts_tree and
+asks `scanner/go_src.rofl`, which writes `domains/cs/software/code/go/facts/go-surface.rofl`: every function and
+method (`go_func`, with its parameters counted and whether it has a body), its results, the structs, their fields and
+what they embed, and the calls each body makes as far as the scan can name them: of a package's function, of a method
+of a variable whose type a declaration, a parameter, a value made, a function's result, a field or a method's result
+says (`go_lcall` with `go_vtype`, `go_vcalled`, `go_vfield`, `go_vmcalled`), of a field's method (`go_fcall`), a
+function handed on to be called (`go_ref`: `localOnce.Do(initLocal)`), a package variable set to a function
+(`go_fnvar`), and the system calls a body names (`go_sys`: `Syscall(SYS_OPENAT, ...)`). A branch the build's constants
+close (`if runtime.GOOS == "windows"`, `if !supportsCreateWithStickyBit`) is not read. `go-effects.rofl` says the
+effect at two places, the system call (`go_sys_effect`: openat reads the disk, unlinkat deletes, connect, getpid...; a
+call on a descriptor already open is none, the open was the effect) and the runtime's entry points a package declares
+without a body or a call the sources cannot follow (`go_seed`: `time.now` the clock, `syscall.runtime_envs` and
+`copyenv` the environment, `runtime_rand` random, `time.initLocal` the host's zone, `http.Client.Do` through its
+transport, the resolver's lookups dns), and derives the rest through the call graph; a method called through an
+interface is the value's, said where the value was made. What a program meets: a function of a public package is
+`api_none` where it reaches nothing (4 491 functions and methods), `api_argc` by every count of arguments where it does
+(483); a method is read under "path.Type" (`time.Time`, `strings.Builder`, `net/http.Client`), with `api_returns` for
+the type each returns (1 112), and @graph's Go now knows the type of a value declared, made (`&http.Client{}`,
+`new(strings.Builder)`) or returned. A row `graph/effects/go.rofl` says (`api_effect`) wins. `go_unsaid[effect](Root,
+F)` is the work list: an exported function no row says and the derivation finds loud. Checked by `npm test` as
+`go_oracle` (`examples/go/oracle`, `oracle.rofl`): 51 pass, 0 unknown, 1 wrong of 52 (a time made in UTC and formatted
+is said to read the host's zone, as one of `time.Now()` does: the model does not follow which `*Location` a value
+holds).
+
+**C++'s standard library** is the library `@cpp` (`domains/cs/software/code/cpp/`), over `@graph`'s C++ and its effect
+table: `rofl ask 'effect_named[effect](Fn, E)' @cpp code.rofl`. What libstdc++ declares and does is read from GCC's own
+sources (tag releases/gcc-16.2.0; GCC has no LTS line: the current release), not listed: `scanner/libstdcxx.ts GCC_SRC`
+takes the headers (include/std, bits, c_global), the library's own .cc files (src/, config/io, config/locale/gnu,
+config/os/gnu-linux) and libsupc++, keeps of each `#if` the branch GCC 16 takes for the newest standard on Linux (a name
+the file defines counts only past its `#define`), turns a macro that calls into a function, and asks
+`scanner/libstdcxx.rofl` over ts_tree for every class, alias, namespace, declaration with its argument counts, body,
+call (plain, qualified, on `this`, on a variable or field, a construction), argument variable, placement `new` and
+function address kept in a field; it writes `domains/cs/software/code/cpp/facts/libstdcxx-surface.rofl`. `cpp-effects.rofl`
+resolves each call where C++ would (the class and its bases, the namespaces around the call, class-scoped aliases;
+an overload whose parameter does not fit the argument's class is ruled out) and carries effects up from the C library's
+functions the table names and a few seeds (`get_nprocs`, `getcwd`, `pthread_create`, `__x86_rdrand`), a call that only
+reports a failure (`__throw_*`, `terminate`) cut. So `std::thread::hardware_concurrency()` reads the host,
+`std::filesystem::temp_directory_path()` the environment and the disk, `std::locale("")` the environment, and `rd()` on a
+`std::random_device` is random through the function address `_M_init` keeps; `std::cout << x` writes stdout because
+`ios_base::Init` builds `cout` in place over a buffer built over `stdout`. @graph reads `a << b` and `a >> b` on a name,
+and a value called itself (`"()"`), as calls, and a declaration that constructs by its argument count. Rows are said by
+argument count (`api_argc`), quiet ones as `api_none`, and what a call returns as `api_returns`. `cxx_unsaid[effect](C, N)`
+is the work list, a public member whose body the sources do not show. Checked by `npm test` as `cpp_oracle`
+(`examples/cpp/oracle`, `oracle.rofl`): 45 pass, 1 unknown, 4 wrong of 50; the wrong four are `std::filesystem::exists`
+placed by @graph on the program's own `exists`, `current_path(p)` and `current_path(ec)` of one count, `std::locale("")`
+missing the host's locale files (newlocale is reached only for a named locale), and `rd()` said to also read the disk
+(the /dev/urandom fallback).
+
+**C's standard library** is the library `@c` (`domains/cs/software/code/c/`), over `@graph`'s C and its effect table:
+`rofl ask 'effect_named[effect](Fn, E)' @c code.rofl`, where code.rofl is what `ts_tree DIR` wrote. The runtime is musl
+1.2.6 (C has no runtime of its own and no LTS line; musl is the libc of Alpine and of static Linux builds, and unlike
+glibc it is plain C down to the system call): `scanner/musl.ts MUSL_SRC` takes a checkout at the release tag, keeps what
+musl builds for x86_64 (src/D/N.c unless src/D/x86_64 holds N of its own, mallocng, the headers of src/ and
+arch/x86_64, include/ for what a program can call), says the preprocessor's forms plainly (a function-like macro is a
+function calling what its text calls and naming the `SYS_` calls it names; `__SYSCALL_DISP` and `socketcall(connect,
+..)` paste names, so they are written out; `weak_alias(a, b)` is b calling a), reads each directory with ts_tree and
+asks `scanner/musl.rofl`, which writes `domains/cs/software/code/c/facts/musl-surface.rofl`: every function with a body
+(`c_def`, static or global, its argument counts), what each body calls (`c_call`), hands on to be called
+(`c_fnarg`: `__clone(child, ..)`), and names (`c_names`: a system call, `stdout`, `stderr`, `stdin`, `__environ`;
+`c_sets` where it assigns it), the prototypes of include/ (`c_decl`), what each file includes (`c_include`), and the
+assembly functions of x86_64 that make no system call themselves. `c-effects.rofl` joins calls as the linker does (a
+function of the caller's own file first, the weak stand-in a file keeps for a part only some programs link included;
+then one a header it includes defines, a header's own before one of a header it includes; else any file's), says the
+effect at the system call (`c_sys_effect`: open and openat open the disk, connect, getpid, clock_gettime...; a call on a
+descriptor already open is none) and at the streams and the environment a body names, and derives the rest. One act is
+one seed (`c_seed`: a name looked up, a process started); a call that only reports a failure (`__assert_fail`,
+`a_crash`, `__cancel`) and a wait for another thread (`__timedwait`) are not followed. What a program meets: a name the
+table types by hand keeps its rows; any other function or function-like macro of include/ is `api_none` where it reaches
+nothing (1 370) and `api_argc` by its counts of arguments where it does (185: `localtime`, `mktime` and `setlocale` read
+the environment and the zone or locale file, `getpwnam` reads /etc/passwd and asks nscd over its socket, `syslog`
+connects, `tmpnam` reads the clock). `c_unsaid[effect](N)` is the work list: a function include/ declares that musl does
+not define (`getcontext`, `alloca`). The table learned on the way: `perror` writes stderr, not stdout, and `stdin`
+given to fgets, fgetc, getc, fread, fscanf, getline or getdelim is standard input. Checked by `npm test` as `c_oracle`
+(`examples/c/oracle`, `oracle.rofl`): 58 pass, 0 unknown, 3 wrong of 61 (getpwuid keeps the table's row and misses
+/etc/passwd and nscd; strftime may name the zone (`%Z`), so it is said to read it whatever the format; fprintf to a
+stream fmemopen made is said as stdout, the table's row for a stream the model cannot name).
+
+**Kotlin's standard library** is the library `@kotlin` (`domains/cs/software/code/kotlin/`), over `@graph`'s Kotlin and its
+effect table and over `@java` for the JDK beneath it: `rofl ask 'effect_named[effect](Fn, E)' @kotlin code.rofl`, where
+code.rofl is what `ts_tree DIR` wrote. The runtime is kotlin-stdlib 2.5.0 on the JVM (Kotlin has no LTS line; the current
+release). `scanner/kotlin_std.ts KOTLIN` takes a checkout of JetBrains/kotlin at the release tag (a sparse clone of
+libraries/stdlib is enough), copies src, common/src (the generated collection functions), jvm/src, jdk7/src, jdk8/src and
+jvm/builtins, blanks the annotations that stand on lines of their own (tree-sitter-kotlin reads `@SinceKotlin("1.3")` over
+`internal fun f() { .. }` as a call and loses the function), reads it with ts_tree as one corpus and asks
+`scanner/stdlib.rofl` over @graph, @java and `kotlin-effects.rofl`, a pass at a time: each public function with what @graph
+derived of it through the library's own bodies (free, an effect by a proof, or open), its arity, receiver, owner and
+return type, and the names quiet on any value. The second pass assumes what the first left open free once, so the
+library's cycles of calls settle (trimEnd calls trimEnd); the passes after it take back what stays open for a reason of its
+own; it stops when a pass adds nothing (six, about 90 s on 4 cores). It writes
+`domains/cs/software/code/kotlin/facts/kotlin-surface.rofl`: 5 272 functions (3 799 free, 100 with an effect, 1 373 open).
+Inside the library a function given as a parameter, and a member called on a value the library does not type (an
+element, a collection, a comparator it was given), are the caller's, as a lambda is; the contracts of kotlin.contracts
+run nowhere; the compiler's own types (jvm/builtins: arrays, primitives, String, the collections' interfaces) are quiet;
+a member with no body of a library class is what an override does, open; a call placed on an `expect` is its `actual`'s.
+`kotlin-effects.rofl` turns the rows into the table's words where a program meets them: a top-level function under its
+package and bare where the package is imported by default, an extension under its receiver and the types below it
+(`Iterable<T>.windowed` is List's) and under the JDK package of a JDK receiver (`URL(u).readText()`), a member under its
+class; a key is api_none where every function under it is free and api_argc where one has an effect; @java's rows answer
+the JDK's keys; a row of graph/effects/kotlin.rofl wins over every derived one of its key. For every Kotlin program it
+also reads a member called on a value cast (`(this as java.lang.String).toUpperCase(..)`), on `object : T() { .. }`, a
+name called bare in an extension as a member of its receiver, `!f(x)` as a call of f, and the call `f(x) { .. }` once;
+and a name quiet in the whole library (kt_quiet_name, 663) is quiet on a value of no known type unless the program
+defines a function of that name. `kt_unsaid[effect](P, N)` is the work list (563). The table learned on the way: a
+kotlin.random `Random(seed)` is XorWowRandom, a seeded generator (api_seed). Checked by `npm test` as `kotlin_oracle`
+(`examples/kotlin/oracle`, `oracle.rofl`): 25 pass, 18 unknown, 3 wrong of 46 (the table alone 16 / 23 / 7). WRONG:
+`thread { }` and `Uuid.random()` stay open (the Thread and the SecureRandom are held in an object's property the scan does
+not type), and `s.lowercase(Locale.getDefault())` misses the host's locale (@graph reads no call in that argument).
+
+**Shell's standard library** is the library `@shell` (`domains/cs/software/code/shell/`), over `@graph`'s Bash and its
+effect table: `rofl ask 'effect_named[effect](Fn, E)' @shell code.rofl`, where code.rofl is what `ts_tree DIR` wrote. A
+shell's runtime is two things: the interpreter a script's shebang names (bash, dash, zsh, busybox sh) and the userland
+its commands run (GNU, BusyBox, BSD). The default is GNU/Linux: Bash 5.3 and coreutils 9.12, findutils 4.11.0, sed 4.10,
+grep 3.12, gzip 1.15, tar 1.35, diffutils 3.12; another interpreter or userland is another version of the library. A
+command outside the userland (git, curl, docker, npm) is a package, for the package knowledge base. `scanner/userland.ts
+SRC` takes the release tarballs unpacked in SRC, keeps what each package builds into which command (coreutils'
+src/local.mk, the program directories of the others, bash's top level and builtins/*.def), says the preprocessor's forms
+plainly for Linux (the first branch of a conditional, a function-like `#define` a function calling what its text calls),
+reads them with ts_tree in units of about 400 KB and asks `scanner/userland.rofl` per unit (what each body defines,
+calls, names, under which condition, with which `open` mode; the option loop of `getopt`, `getopt_long` or argp: which
+letter or long option sets which variable on or off), then `scanner/link.rofl` over all of them and over `@c`, which writes
+`domains/cs/software/code/shell/facts/userland-surface.rofl`: 179 commands (65 builtins) and what each does as
+`sh_eff(N, E)`, `sh_eff_if(N, E, Opt)` (only with that option: `sed -i` writes the file it edits, `ls -l` reads the
+clock), `sh_eff_unless(N, E, Opt)` (without it), the long options (`sh_long`), the short option string (`sh_optstr`: which
+letters take an argument), the environment variables it reads (`sh_env`) and through which function an effect comes
+(`sh_via`, for `why`). The link is the linker's: a function of the command's own file first, then of its package, then
+of its library (gnulib), then musl through `@c`; a gnulib replacement named as a libc function is not linked to libc. Not
+followed: a utility's start-up (locale, POSIXLY_CORRECT) and its failure reports (`error`, `die`, `usage`), a fork (an
+exec is a process started), and in bash the code it runs anew (`parse_and_execute`, `execute_command`, expansion). A
+switch on a character that is no option loop guards by that character in an argument (`printf '%(..)T'` reads the clock).
+`shell-effects.rofl` says it where a script meets it: a command is said by the flags written at that call (letters
+bundled, `--long` and `--long=value`), a stream piped, captured or redirected is no stdout or stdin of the script, a
+command reading its standard input with no file operand reads no file, `>&2` writes stderr; and what the shell itself does:
+a redirection to a file writes or reads the disk, `$RANDOM`, `$SECONDS`, `$UID`, a variable read and never set (the
+environment), `export`, the file tests of `[[ ]]`. A row of graph/effects/bash.rofl wins only where no derived command
+answers. Checked by `npm test` as `shell_oracle` (`examples/shell/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 24 wrong
+of 45 (the table alone 12 / 1 / 32). WRONG: mostly over-approximation, an effect a command may have on a path the call
+does not take (gzip on standard input, tar's remote archive, `sort`'s threads and temporary files, `rm`'s prompt by an
+enum, sed's `e` and `w` read as struct fields, find's `-exec` is no getopt option and is missed); `cp` and `mv`
+read SIMPLE_BACKUP_SUFFIX at every call (set_simple_backup_suffix), which the oracle did not expect.
+
+**HTML, whose runtime is the browser**, is the library `@html` (`domains/cs/software/code/html/`): `rofl ask
+'effect_of[html](N, E, W)' @html page.rofl`, where page.rofl is what `ts_tree DIR` wrote of the .html files (ts_tree reads
+HTML and CSS with tree-sitter-html and tree-sitter-css); `element_key[html](N, K)` names the element as `file#id`. E is
+net_request, navigate, run_script (dns and net_connect where a step names them), W is `load` (the page loads or its tree
+changes), `view` (a lazy element comes into view) or `user` (a click: activation behavior). The runtime is the browser,
+and its program is the standard: `scanner/whatwg.py SOURCE` reads whatwg/html's `source` (commit 3ef9c3c, 2026-12-13)
+into `domains/cs/software/code/html/facts/whatwg-surface.rofl`, each `<div algorithm>` a block, the term its first paragraph defines the algorithm's
+name, each link in a step a call, each `data-x="attr-..."` an attribute a step reads, and `html-effects.rofl` walks the
+call graph down to what HTML imports from other standards (Fetch's fetch, ECMAScript's evaluation) and to navigate. A URL
+attribute is one a step parses as a URL; a step guarded by an attribute, an "Otherwise", a value section (`rel=stylesheet`)
+are read from the steps; `loading=lazy` moves load to view, a `#fragment` URL makes no request. Checked by `npm test` as
+`html_oracle` (`examples/html/oracle`: 53 elements of two pages, what Chromium did with each recorded first by
+`scanner/chromium.ts`): 42 right, 11 wrong. WRONG: a value's guard the standard says in prose (`script nomodule`, `type=text/plain`
+still said to run), a button's `formaction` over its form's `action`, `ping` (hyperlink auditing), `embed`, `object` and
+`input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
+web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
 
 ## JS code, through the Rust engine
 
@@ -1128,6 +1487,58 @@ what it read (`-- reads: PATH`), or the world is not kept. `uses(NAME)` is `@NAM
 `@NAME@^1` (*Model libraries*). The folder is one scan request, so an
 edit scans it whole again; a request a file is to come.
 
+**The packages a program uses.** `packages(npm, "package-lock.json", "enox://rofl.enox.dev/packages.rofl.enox.dev")`
+in a world file reads the lockfile and loads, from that Enox node, the book of each package and version it holds
+(the directory npm/debug/4.4.3 of Disentinel/rofl-packages is the book `npm.debug.4.4.3`): the `api_effect` /
+`api_none` rows @js reads for calls into it, its advisories from OSV (`advisory`, `advisory_range`), and how far the
+model read it (`pkg_derived`, `pkg_open`). The identity's chain is fetched and checked once for all its books
+(*A book on an Enox node*), and `pkg_in_lock(npm, Name, Version)` says what the lockfile holds, so a package the node
+has no book of is known as such. The books are written by `scanners/npm_kb.py` (`top`, `osv`, `derive`: the JS model
+over each package's own code, `domains/cs/software/code/js/packages/derive.rofl`, dependencies first), and
+`domains/cs/software/code/js/packages/work.rofl` over them says what to derive or which standard-library row to write
+next (`derive_next`, `stdlib_next`, `blocker`).
+
+`packages(pypi, "uv.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for Python: a uv.lock,
+poetry.lock, pylock.toml or a requirements file pinned `name==version`, each project named as PyPI normalizes it (the
+directory pypi/typing-extensions/4.16.0 is the book `pypi.typing-extensions.4.16.0`), its rows the ones @python reads
+(`api_effect(python, Module, Member, E)`, a module as an import names it, `yaml` or `dateutil/parser`; a class's
+methods under the root `"Module.Class"`). They are written by `scanners/pypi_kb.py` (`top`: hugovk/top-pypi-packages'
+30 days; `osv`; `derive`: each project's wheel, its sdist where it has none, read by @python with
+`domains/cs/software/code/python/packages/derive.rofl`, requirements first; `work`), and
+`domains/cs/software/code/python/packages/work.rofl` says what to do next from the reasons kb.rofl counts
+(`pkg_open_at`, `pkg_unplaced_at`, `pkg_via`). Checked by `npm test` as `pypi_derive` over examples/python/package.
+
+`packages(crates, "Cargo.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for Rust: the crates a
+Cargo.lock took from crates.io (the book `crates.memchr.2.8.4`), their rows the ones @rust_std reads (`api_effect(rust,
+Root, Key, E)`, `api_none(rust, Root, Key)`), keyed as a program writes the path: the library's name and the public module
+a function is reached by (`serde_json`, `from_str`), or a public type for its methods (`regex::Regex`, `new`). They are
+written by `scanners/crates_kb.py` (`top`: crates.io's own downloads of its last 90 days; `osv`; `derive`: each crate's
+.crate read by @rust with @rust_std and `domains/cs/software/code/rust/packages/derive.rofl`, dependencies first: a
+`pub fn` of a public module, what `pub use` gives one by one or by `*`, every branch of a `cfg_if!`, a public type's
+methods; a function of an `extern` block is `pkg_ffi`, said by the C beneath it; a procedural macro has no member; `work`),
+and `domains/cs/software/code/rust/packages/work.rofl` says what to do next (`blocker` by kind: package, stdlib, untyped,
+other, model, ffi, wall). Checked by `npm test` as `crates_derive` over examples/rust/package.
+
+`packages(packagist, "composer.lock", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for PHP: Composer's
+lock (`packages` and `packages-dev`), a version without its `v` (the directory packagist/symfony/console/8.2.1 is the
+book `packagist.symfony.console.8.2.1`), its rows the ones @php reads (`api_effect(php, Namespace, Class, E)` for
+`new Class`, a namespace as a path, `Monolog/Handler`; a class's public methods under the root `"Namespace.Class"`; a
+global function as PHP's own are, `(f, "")` and `("\\f", "")`). They are written by `scanners/packagist_kb.py` (`top`:
+packagist.org's popular list, 30 days; `osv`; `derive`: the PHP each package's composer.json autoloads, from its dist,
+read by @php with `domains/cs/software/code/php/packages/derive.rofl`, requirements first; `work`), and
+`domains/cs/software/code/php/packages/work.rofl` says what to do next. Checked by `npm test` as `packagist_derive`
+over examples/php/package.
+
+`packages(nuget, "packages.lock.json", "enox://rofl.enox.dev/packages.rofl.enox.dev")` does the same for .NET: NuGet's
+lock, every package each target framework resolves, its id lowercased (the directory nuget/newtonsoft.json/13.0.4 is the
+book `nuget.newtonsoft.json.13.0.4`), its rows the ones @csharp reads (`api_effect(csharp, Type, Method, E)`, the type's
+name as a program writes it; `(Type, "")` its construction). They are written by `scanners/nuget_kb.py` (`top`: nuget.org's
+search by total downloads, less the packages of .NET itself and those with no assembly under lib/; `osv`; `derive`: a
+.nupkg holds IL, so the C# of the project that builds it is fetched from the repository and commit its nuspec names
+(SourceLink), else a tag of the version, read by @csharp with `domains/cs/software/code/csharp/packages/derive.rofl`,
+dependencies first; `work`), and `domains/cs/software/code/csharp/packages/work.rofl` says what to do next. Checked by
+`npm test` as `nuget_derive` over examples/csharp/package.
+
 ## A world that asks for its own input
 
 A world can ask for facts it does not have yet. It names a scanner for a kind
@@ -1197,7 +1608,6 @@ rules whose own cone pulls most into the lower stage (a rule of the upper model 
 cone down with it, and the cut comes late: read the raw tree through a lemma instead, as `in_place[flow]` does).
 
 Every verb stages the world in place: the lower stage over every file, then `[B]` dropped.
-`own[fixpointplan](Rel, I)`, which widened the per-file worlds of the levels path, is no longer read (2026-11-27).
 
 `why` stops at a lemma: `mark[value](n…,class) [lemma roles/types.ts:6]`, the site read off the plan's
 `site[fixpointplan](Rel, Book)` (`at[tree](N, File, Line)` for the JS model: the first fact whose first argument is
@@ -1213,24 +1623,16 @@ stage is the plan's mark.
 
 ## A corpus larger than one heap
 
-**One path: the whole world, on pages** (2026-11-27). `rofl ask`, `rofl why`, `rofl whynot`, `excise` and
-`rofl load` evaluate every corpus whole, on one heap. The levels, units and nodes of the earlier design are gone
-(`engine/levels.rs`, `store/wire.rs`, and the knobs `ROFL_VOLUMES`, `ROFL_FAN`, `ROFL_LEAF`, `ROFL_HELD`,
-`ROFL_FAR`). A pass whose rules read and conclude plain relations is evaluated by the pages core
-(`engine/pages.rs`): each fact is filed under every key a premise asks it by, the components of relations settle
-lowest first, each by its news, and a rule's partial instance meets only the facts under its own key. A pass the
-pages core does not take (ticks, lattices, thresholds, demand, aliases, a world that reads provenance) is evaluated
-by the rounds, with the same answers. A step or disk wall that falls in a pages pass goes on from there when
-resumed: the facts it made stand, and the pass fires again over them. The sources are mapped, not read onto the
-heap. Past the memory this process may use, mesh spills to disk and goes on (above); the owner's design (2026-10-25: a file a volume, cooled to disk) is
-built so far as the whole world spilled, not a volume a file.
+**One path: the whole world, on mesh.** `rofl ask`, `rofl why`, `rofl whynot`, `excise` and `rofl load` evaluate
+every corpus whole, on mesh's workers (and on several engines with `ROFL_NODE`, below). The sources are mapped, not
+read onto the heap. Past the memory this process may use, mesh spills to disk and goes on (above); the owner's
+design (2026-10-25: a file a volume, cooled to disk) is built so far as the whole world spilled, not a volume a
+file.
 What crosses files is no book (owner, 2026-11-07, f_surface_is_replaced_by_lemmas_by_keys). The harnesses that
 drive the other parts, each over `rofl serve`:
 
 | what | how to run it | measured | status |
 |---|---|---|---|
-| stages that fit a memory limit, each a process over the last volume (a TypeScript driver, to give way to the plan's stages, *Lemma stages*) | `node --experimental-strip-types scripts/stage_plan.ts FACTS LIMIT_MB [--files N] [--run] [--check]` | 100 vscode files in 4 stages equal the whole; a ring of files importing one another is one stage (vscode 223 files) | built (staged-evaluation.md, item 4) |
-| an evaluation in pieces of a fixed time, each a process resuming the last volume | `node --experimental-strip-types scripts/vscode_pieces.ts FACTS N MS [--state FILE]` | the same state as one run | built (item 3) |
 | a question added above an evaluated lower stage | `node --experimental-strip-types scripts/stage_by_asks.ts FACTS N LOWER,... [kept\|volume]` | 0.38 s against 5.2 s whole at 20 files | built |
 | files added to an evaluated world one by one | `node --experimental-strip-types scripts/ingest_by_delta.ts FACTS N` | byte for byte the whole world; ~3x a file's share at 20 files | built |
 | a corpus of files by place, an edit of them by delta | `rofl serve`: `{"op":"volumes","session":P,"path":F}` evaluates the corpus F whole over the program of session P (forked); `{"op":"volumes_edit","session":W,"files":[{"at":I,"rofl":TEXT}]}` takes the files at places I by delta | | built |

@@ -1,6 +1,5 @@
 //! A CORPUS AS VOLUMES: the facts of each file a volume. The core (the model, the question, the facts that name no
-//! file) is frozen and read by all; the files are settled by levels (`engine/levels.rs`), each unit a frozen stretch,
-//! and one world, the reader, reads them all and answers.
+//! file) is read by all, and one world reads them all and answers.
 
 use super::*;
 
@@ -401,5 +400,3 @@ fn radix36(out: &mut String, mut n: usize) {
     }
     out.push_str(std::str::from_utf8(&s[i..]).unwrap());
 }
-
-

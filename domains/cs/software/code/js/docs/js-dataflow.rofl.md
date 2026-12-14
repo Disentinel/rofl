@@ -33,16 +33,17 @@ Reads:
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
 - from js-api-effects: [may_be](js-api-effects.rofl.md#may_be)
 - from js-callgraph, in the code: [bodiless](js-callgraph.rofl.md#bodiless), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [decorates](js-callgraph.rofl.md#decorates), [fn_node](js-callgraph.rofl.md#fn_node), [member_kind_expr](js-callgraph.rofl.md#member_kind_expr), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [runs_outside](js-callgraph.rofl.md#runs_outside), [site](js-callgraph.rofl.md#site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
-- from js-callgraph: [call_on](js-callgraph.rofl.md#call_on)
+- from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [reassigned](js-callgraph.rofl.md#reassigned)
 - from js-concat: [sx_mwrite](js-concat.rofl.md#sx_mwrite)
-- from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [written_member](js-controlflow.rofl.md#written_member)
+- from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [written_member](js-controlflow.rofl.md#written_member)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-controlflow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-effects, in the code: [eff_calls](js-effects.rofl.md#eff_calls), [eff_loop](js-effects.rofl.md#eff_loop)
 - from js-globals, in the code: [es_global_construct](js-globals.rofl.md#es_global_construct), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [builtin_canonical](js-modules.rofl.md#builtin_canonical), [default_declaration](js-modules.rofl.md#default_declaration), [export_spec](js-modules.rofl.md#export_spec), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [require_site](js-modules.rofl.md#require_site), [site_file](js-modules.rofl.md#site_file), [site_shape](js-modules.rofl.md#site_shape), [site_source](js-modules.rofl.md#site_source), [spec_imported](js-modules.rofl.md#spec_imported), [spec_local](js-modules.rofl.md#spec_local), [str_char0](js-modules.rofl.md#str_char0), [str_seg](js-modules.rofl.md#str_seg), [type_only_site](js-modules.rofl.md#type_only_site), [value_binding](js-modules.rofl.md#value_binding)
-- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
+- from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
+- from js-structure, in the main: [key_word](js-structure.rofl.md#key_word)
 - from js-surface: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [ret_plain](js-surface.rofl.md#ret_plain), [store_sym](js-surface.rofl.md#store_sym), [sx_arg_lit](js-surface.rofl.md#sx_arg_lit), [sx_arg_node](js-surface.rofl.md#sx_arg_node), [sx_called](js-surface.rofl.md#sx_called), [sx_cb](js-surface.rofl.md#sx_cb), [sx_esc](js-surface.rofl.md#sx_esc), [sx_export_lit](js-surface.rofl.md#sx_export_lit), [sx_gen_ret](js-surface.rofl.md#sx_gen_ret), [sx_gen_rlit](js-surface.rofl.md#sx_gen_rlit), [sx_module](js-surface.rofl.md#sx_module), [sx_ret_field](js-surface.rofl.md#sx_ret_field), [sx_ret_hop](js-surface.rofl.md#sx_ret_hop), [sx_ret_input](js-surface.rofl.md#sx_ret_input), [sx_ret_inst](js-surface.rofl.md#sx_ret_inst), [sx_ret_lit](js-surface.rofl.md#sx_ret_lit), [sx_ret_own](js-surface.rofl.md#sx_ret_own), [sx_ret_param](js-surface.rofl.md#sx_ret_param), [sx_ret_pfield](js-surface.rofl.md#sx_ret_pfield), [sx_ret_self](js-surface.rofl.md#sx_ret_self), [sx_ret_this](js-surface.rofl.md#sx_ret_this)
 - from outside these files, in the code:
   - <a id="dreach"></a>`dreach`
@@ -66,10 +67,10 @@ Reads:
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
   - <a id="program"></a>`program`
+  - <a id="strict"></a>`strict`
 - from outside these files, in the type:
   - <a id="access"></a>`access`
   - <a id="binary"></a>`binary`
-  - <a id="extends"></a>`extends`
   - <a id="frozen"></a>`frozen`
 - from outside these files, in the value:
   - <a id="ambient"></a>`ambient`
@@ -88,6 +89,7 @@ Reads:
   - <a id="enumerates"></a>`enumerates`
   - <a id="executes_if"></a>`executes_if`
   - <a id="exits"></a>`exits`
+  - <a id="extends"></a>`extends`
   - <a id="finalizes"></a>`finalizes`
   - <a id="generator"></a>`generator`
   - <a id="getter"></a>`getter`
@@ -97,6 +99,7 @@ Reads:
   - <a id="iterates"></a>`iterates`
   - <a id="key"></a>`key`
   - <a id="key_expr"></a>`key_expr`
+  - <a id="labeled_as"></a>`labeled_as`
   - <a id="literal"></a>`literal`
   - <a id="logical"></a>`logical`
   - <a id="mark"></a>`mark`
@@ -111,6 +114,7 @@ Reads:
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="pattern_prop"></a>`pattern_prop`
   - <a id="private"></a>`private`
+  - <a id="rebinds"></a>`rebinds`
   - <a id="ref"></a>`ref`
   - <a id="regexp"></a>`regexp`
   - <a id="repeats"></a>`repeats`
@@ -262,7 +266,8 @@ In the flow:
 `may_be`(E, `lit`, `undefined`) if all of:
   - [`undef_binder`](#undef_binder)(D);
   - a node E [sees](#sees_binder) D;
-  - unless [`target`](#target)(D, E).
+  - unless [`target`](#target)(D, E);
+  - unless [`write_misses`](#write_misses)(D, E).
 
 > A template with no interpolation is a string — `cooked`, which is what it
 > evaluates to, not `raw`. No arm for an interpolated one: the kernel builds no
@@ -573,13 +578,14 @@ In the flow:
 `may_be`(E, VK, V) if all of:
   - [`may_be`](js-api-effects.rofl.md#may_be)(Init, VK, V);
   - D [binds](#binder) Name to a node Init in File;
-  - [`binder_read`](#binder_read)(D, Name, File, E).
+  - [`binder_read`](#binder_read)(D, Name, File, E);
+  - unless [`write_misses`](#write_misses)(D, E).
 
-## 4. ASSIGNMENT, FLOW-INSENSITIVELY: `x = "a"` makes the BINDING `x` names
+## 4. ASSIGNMENT: `x = "a"` makes the BINDING `x` names may-be "a" where that
 
-> may-be "a" wherever that binding is read. This layer has no before and
-> after, but it has scope: an assignment reaches the readers of the binding its
-> target names, found with the machinery section 3 states for a declarator.
+> binding is read: an assignment reaches the readers of the binding its target
+> names, found with the machinery section 3 states for a declarator, less the
+> reads ORDER below says it cannot reach.
 > 
 > Only an operator whose result IS the right-hand side counts: `=` and the
 > three logical ones (`x ||= v` is x or v, a superset of v). `x += v` is a sum
@@ -625,11 +631,962 @@ In the flow:
    - [`assigned`](#assigned)(X, something, Name, Src, File);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Src, VK, V);
    - [`binder_read`](#binder_read)(D, Name, File, E);
+   - unless [`write_misses`](#write_misses)(X, E);
 2. if all of:
    - X [is written into a parameter of](#assign_param) F;
    - [`assigned`](#assigned)(X, something, Name, Src, something);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Src, VK, V);
-   - F [uses](#param_use) Name at E.
+   - F [uses](#param_use) Name at E;
+   - unless [`write_misses`](#write_misses)(X, E).
+
+> ORDER, where the binding lives in the function that reads it. A write W of the binding D does not reach a read E
+> when (a) E runs before W and nothing runs W again before E: W is on a later line than E (or E is in W's own right
+> side) and no loop of that function holds both; or (b) another write A of D, a plain `=` standing as a step of a
+> list, comes before the step that holds E, and W is in none of the steps from A's to E's: a list is entered at its
+> first step only, so every way from W to E goes through A. A write in another function (a closure, a callee) is
+> never cut: it may run between any two steps. The binding is the function's own (a call of the same function makes
+> a binding of its own), so another run of the function writes another binding. The declared name itself is no read:
+> it stands for the binding whatever is written to it later.
+
+<a id="home_of"></a>`home_of`(N, F) if F [is nearest to](#nearest_v) a node N.
+
+> the binding: a declarator, or a parameter named by its identifier; either is also the write it starts with
+
+`reassigned`(D) either:
+
+1. if some assignment [is written into](#assign_binder) D;
+2. if [`param_written`](#param_written)(D, something).
+
+<a id="param_node"></a>`param_node`(F, I, Name, P) either:
+
+1. if all of:
+   - F is a [function](js-callgraph.rofl.md#fn_node);
+   - [`param_wrap`](#param_wrap)(F, I, something, P);
+   - [`binds`](#binds)(P, Name);
+2. if all of:
+   - F is a [function](js-callgraph.rofl.md#fn_node);
+   - [`param`](#param)(F, I, P);
+   - [`parent`](#parent)(F, P);
+   - [`binds`](#binds)(P, Name).
+
+<a id="param_written"></a>`param_written`(P, X) if all of:
+  - X [is written into a parameter of](#assign_param) F;
+  - [`assigned`](#assigned)(X, something, Name, something, something);
+  - [`param_node`](#param_node)(F, something, Name, P).
+
+<a id="read_of"></a>`read_of`(D, E) either:
+
+1. if all of:
+   - [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - [`binder_read`](#binder_read)(D, something, something, E);
+   - unless [`declarator_id`](#declarator_id)(D, E);
+2. if all of:
+   - [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - [`param_node`](#param_node)(F, something, Name, D);
+   - F [uses](#param_use) Name at E;
+   - E differs from D.
+
+> the function a binding lives in: a parameter's is its own function, a declarator's the nearest around it
+
+<a id="bhome"></a>`bhome`(D, F) either:
+
+1. if all of:
+   - [`reassigned`](js-callgraph.rofl.md#reassigned)(D);
+   - [`home_of`](#home_of)(D, F);
+   - unless [`is_param`](#is_param)(D);
+2. if [`reassigned`](js-callgraph.rofl.md#reassigned)(D) and [`param_node`](#param_node)(F, something, something, D).
+
+<a id="is_param"></a>`is_param`(P) if [`param_node`](#param_node)(something, something, something, P).
+
+<a id="own_read"></a>`own_read`(D, E) either:
+
+1. if all of:
+   - [`read_of`](#read_of)(D, E);
+   - [`bhome`](#bhome)(D, F);
+   - [`home_of`](#home_of)(E, F);
+   - unless [`in_field_init`](#in_field_init)(E);
+2. if all of:
+   - [`read_of`](#read_of)(D, E);
+   - unless [`bhome`](#bhome)(D, something);
+   - unless [`home_of`](#home_of)(E, something);
+   - unless [`in_field_init`](#in_field_init)(E).
+
+> a field's initialiser runs when the class is constructed, whatever its line
+
+<a id="in_field_init"></a>`in_field_init`(E) either:
+
+1. if [`field_init`](js-callgraph.rofl.md#field_init)(something, E) in the code;
+2. if [`field_init`](js-callgraph.rofl.md#field_init)(something, V) in the code and [`inside`](#inside)(V, E).
+
+<a id="write_of"></a>`write_of`(D, X) either:
+
+1. if X [is written into](#assign_binder) D;
+2. if [`cw_binder`](#cw_binder)(X, D);
+3. if [`param_written`](#param_written)(D, X).
+
+> a write that makes the new value of the old one, `x += v` and `x++`: what it gives is open
+
+In the code:
+
+<a id="cw_binder"></a>`cw_binder`(X, D) if all of:
+  - [`open_write`](js-structure.rofl.md#open_write)(X, L);
+  - [`ref`](#ref)(L, Name);
+  - [`at`](#at)(X, File, something);
+  - D [introduces](#binds_name) Name in File;
+  - a node L [sees](#sees_binder) D.
+
+In the flow:
+
+<a id="cw_param"></a>`cw_param`(X, F) if all of:
+  - [`open_write`](js-structure.rofl.md#open_write)(X, L);
+  - [`ref`](#ref)(L, Name);
+  - F [uses](#param_use) Name at a node L.
+
+`reassigned`(D) if [`cw_binder`](#cw_binder)(something, D).
+
+`param_written`(P, X) if all of:
+  - [`cw_param`](#cw_param)(X, F);
+  - [`open_write`](js-structure.rofl.md#open_write)(X, L);
+  - [`ref`](#ref)(L, Name);
+  - [`param_node`](#param_node)(F, something, Name, P).
+
+<a id="own_write"></a>`own_write`(D, N) either:
+
+1. if [`reassigned`](js-callgraph.rofl.md#reassigned)(D) and N is D;
+2. if [`write_of`](#write_of)(D, N), [`bhome`](#bhome)(D, F), and [`home_of`](#home_of)(N, F);
+3. if all of:
+   - [`write_of`](#write_of)(D, N);
+   - unless [`bhome`](#bhome)(D, something);
+   - unless [`home_of`](#home_of)(N, something).
+
+> (a) a write later in the text than the read, with no loop of the function around both
+
+<a id="write_misses"></a>`write_misses`(W, E) either:
+
+1. if all of:
+   - [`own_read`](#own_read)(D, E);
+   - [`own_write`](#own_write)(D, W);
+   - W differs from D;
+   - [`at`](#at)(W, something, LW);
+   - [`at`](#at)(E, something, LE);
+   - LW > LE;
+   - unless [`loop_holds`](#loop_holds)(W, E);
+2. if all of:
+   - [`own_read`](#own_read)(D, E);
+   - [`own_write`](#own_write)(D, W);
+   - W differs from D;
+   - [`inside`](#inside)(W, E);
+   - unless [`loop_holds`](#loop_holds)(W, E).
+
+<a id="loop_holds"></a>`loop_holds`(W, E) if all of:
+  - [`own_read`](#own_read)(D, E);
+  - [`own_write`](#own_write)(D, W);
+  - [`inside`](#inside)(L, E);
+  - [`repeats`](#repeats)(L, something);
+  - [`inside`](#inside)(L, W);
+  - [`same_home`](#same_home)(L, E).
+
+<a id="same_home"></a>`same_home`(L, E) either:
+
+1. if [`repeats`](#repeats)(L, something), [`home_of`](#home_of)(L, F), and [`home_of`](#home_of)(E, F);
+2. if all of:
+   - [`repeats`](#repeats)(L, something);
+   - [`inside`](#inside)(L, E);
+   - unless [`home_of`](#home_of)(L, something);
+   - unless [`home_of`](#home_of)(E, something).
+
+> (b) a step I of a list that writes the binding for certain, the read in a later step J. A write: `x = v`, `x += v`,
+> `x++`, `x ||= v` (it writes v or keeps what the operator passes over, below), a pattern that takes x apart. A
+> statement that, completing normally, has written it: a list whose step did (a list that completes ran every step:
+> a block, a call's arguments), an `if` whose arms each write it or leave, a `try` whose block and handler both do, a
+> loop's first part, run once whatever follows, a `switch` with a default whose every case writes before any `break`
+> or leaves. A labelled statement, a loop and a switch end early and normally on a `break` or `continue`: they are
+> no list here.
+
+<a id="surely_base"></a>`surely_base`(D, Y) either:
+
+1. if [`own_write`](#own_write)(D, Y), Y differs from D, and [`gives`](#gives)(Y, something);
+2. if all of:
+   - [`own_write`](#own_write)(D, Y);
+   - Y differs from D;
+   - [`open_write`](js-structure.rofl.md#open_write)(Y, something);
+3. if all of:
+   - [`own_write`](#own_write)(D, Y);
+   - Y differs from D;
+   - [`logical`](#logical)(Y, something, something, something);
+4. if all of:
+   - Y [takes apart on the left](#assign_pat) R the some value;
+   - [`pat_in`](#pat_in)(R, something, T);
+   - [`own_write`](#own_write)(D, T);
+5. if [`passes`](#passes)(Y, X) and [`surely_base`](#surely_base)(D, X).
+
+<a id="surely"></a>`surely`(D, X) if [`surely_base`](#surely_base)(D, X).
+
+> a call of the one function it can reach, neither async nor a generator, whose body writes the binding in a step of
+> its own: the call runs that body before it returns
+
+`surely`(D, C) if all of:
+  - [`local_call`](#local_call)(C, G);
+  - [`body_writes`](#body_writes)(D, G);
+  - [`bhome`](#bhome)(D, F);
+  - [`home_of`](#home_of)(C, F).
+
+<a id="body_writes"></a>`body_writes`(D, G) if all of:
+  - [`write_of`](#write_of)(D, X);
+  - [`gives`](#gives)(X, something);
+  - [`home_of`](#home_of)(X, G);
+  - [`body`](#body)(G, B);
+  - [`nth`](#nth)(B, I, X);
+  - [`strict`](#strict)(B);
+  - unless [`mark`](#mark)(G, `async`);
+  - unless [`mark`](#mark)(G, `generator`);
+  - unless [`returns_before`](#returns_before)(B, I).
+
+In the code:
+
+<a id="returns_before"></a>`returns_before`(B, I) if all of:
+  - [`body`](#body)(something, B);
+  - [`nth`](#nth)(B, I, something);
+  - [`nth`](#nth)(B, J, S);
+  - J < I;
+  - [`holds_return`](#holds_return)(S).
+
+<a id="holds_return"></a>`holds_return`(S) either:
+
+1. if [`exits`](#exits)(S, `return`);
+2. if [`exits`](#exits)(X, `return`) and [`inside`](#inside)(S, X).
+
+> the function a call reaches where it is written: `(function () {...})()`, or a function declaration called by its name
+
+<a id="local_call"></a>`local_call`(C, G) either:
+
+1. if [`callee`](#callee)(C, G) and G is a [function](js-callgraph.rofl.md#fn_node);
+2. if all of:
+   - [`callee`](#callee)(C, N);
+   - [`passes`](#passes)(N, G);
+   - G is a [function](js-callgraph.rofl.md#fn_node);
+3. if all of:
+   - [`callee`](#callee)(C, N);
+   - N [sees the declaration](#sees_decl) G;
+   - [`decl`](#decl)(G, `function`);
+   - G [carries its own name](#own_name) Name and File and some where;
+   - unless [`name_rebound`](#name_rebound)(G, Name, File).
+
+> a declared name the file writes or declares again (a later declaration wins, a block's own declaration shadows)
+
+<a id="name_rebound"></a>`name_rebound`(G, Name, File) either:
+
+1. if a node G [carries its own name](#own_name) Name and File and some where, and [`assigned`](#assigned)(something, something, Name, something, File);
+2. if all of:
+   - a node G [carries its own name](#own_name) Name and File and some where;
+   - a node G2 [carries its own name](#own_name) Name and File and some where;
+   - G2 differs from G.
+
+In the flow:
+
+`surely`(D, P) either:
+
+1. if [`passes`](#passes)(P, X) and [`surely`](#surely)(D, X);
+2. if all of:
+   - [`sure_arm`](#sure_arm)(D, P);
+   - [`nth`](#nth)(something, something, P);
+   - unless [`labeled_as`](#labeled_as)(P, something);
+   - unless [`repeats`](#repeats)(P, something);
+   - unless [`sw_case`](#sw_case)(P, something);
+   - unless [`executes_if`](#executes_if)(P, something, something);
+3. if all of:
+   - [`both_arms`](#both_arms)(P, C1, C2);
+   - [`sure_arm`](#sure_arm)(D, C1);
+   - [`sure_arm`](#sure_arm)(D, C2);
+   - unless [`labeled_as`](#labeled_as)(P, something);
+4. if all of:
+   - [`both_arms`](#both_arms)(P, C1, C2);
+   - [`sure_arm`](#sure_arm)(D, C1);
+   - a node C2 [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
+   - unless [`labeled_as`](#labeled_as)(P, something);
+5. if all of:
+   - [`both_arms`](#both_arms)(P, C1, C2);
+   - a node C1 [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
+   - [`sure_arm`](#sure_arm)(D, C2);
+   - unless [`labeled_as`](#labeled_as)(P, something);
+6. if all of:
+   - [`tries`](#tries)(P, B);
+   - [`executes_if`](#executes_if)(H, B, `thrown`);
+   - [`sure_arm`](#sure_arm)(D, B);
+   - [`sure_arm`](#sure_arm)(D, H);
+   - unless [`labeled_as`](#labeled_as)(P, something);
+7. if all of:
+   - [`tries`](#tries)(P, B);
+   - [`executes_if`](#executes_if)(H, B, `thrown`);
+   - [`sure_arm`](#sure_arm)(D, B);
+   - a node H [completes abruptly](js-controlflow.rofl.md#completes_abruptly);
+   - unless [`labeled_as`](#labeled_as)(P, something);
+8. if all of:
+   - [`repeats`](#repeats)(P, Body);
+   - [`nth`](#nth)(P, 0, X);
+   - X differs from Body;
+   - [`surely`](#surely)(D, X);
+   - unless [`labeled_as`](#labeled_as)(P, something);
+9. if all of:
+   - [`sw_case`](#sw_case)(P, C);
+   - [`executes_if`](#executes_if)(C, something, `unmatched`);
+   - [`sw_written`](#sw_written)(D, P);
+   - unless [`sw_open`](#sw_open)(D, P);
+   - unless [`labeled_as`](#labeled_as)(P, something).
+
+<a id="sure_arm"></a>`sure_arm`(D, C) either:
+
+1. if [`surely`](#surely)(D, C);
+2. if all of:
+   - [`nth`](#nth)(C, something, T);
+   - [`strict`](#strict)(C);
+   - [`surely`](#surely)(D, T);
+   - unless [`executes_if`](#executes_if)(T, something, something).
+
+<a id="both_arms"></a>`both_arms`(S, C1, C2) if all of:
+  - [`executes_if`](#executes_if)(C1, G, `truthy`);
+  - [`parent`](#parent)(S, C1);
+  - [`executes_if`](#executes_if)(C2, G, `falsy`);
+  - [`parent`](#parent)(S, C2);
+  - [`parent`](#parent)(S, G);
+  - C1 differs from C2.
+
+> the cases of a switch; one covers the binding when a step writes it, or leaves the switch otherwise than by `break`,
+> with no `break` in a step before; a case with no step falls into the next
+
+In the code:
+
+<a id="sw_case"></a>`sw_case`(S, C) if [`executes_if`](#executes_if)(C, something, `matches` or `unmatched`) and [`parent`](#parent)(S, C).
+
+<a id="sw_broken"></a>`sw_broken`(C, I) if all of:
+  - [`sw_case`](#sw_case)(something, C);
+  - [`nth`](#nth)(C, I, something);
+  - [`nth`](#nth)(C, J, S);
+  - J < I;
+  - [`holds_break`](#holds_break)(S).
+
+<a id="holds_break"></a>`holds_break`(S) either:
+
+1. if [`exits`](#exits)(S, `break`);
+2. if [`exits`](#exits)(X, `break`) and [`inside`](#inside)(S, X).
+
+In the flow:
+
+<a id="sw_written"></a>`sw_written`(D, S) if all of:
+  - [`sw_case`](#sw_case)(S, C);
+  - [`nth`](#nth)(C, I, X);
+  - [`surely_base`](#surely_base)(D, X);
+  - unless [`sw_broken`](#sw_broken)(C, I).
+
+<a id="sw_covers"></a>`sw_covers`(D, C) either:
+
+1. if all of:
+   - [`sw_written`](#sw_written)(D, S);
+   - [`sw_case`](#sw_case)(S, C);
+   - [`nth`](#nth)(C, I, Y);
+   - [`surely_base`](#surely_base)(D, Y);
+   - unless [`sw_broken`](#sw_broken)(C, I);
+2. if all of:
+   - [`sw_written`](#sw_written)(D, S);
+   - [`sw_case`](#sw_case)(S, C);
+   - [`nth`](#nth)(C, I, X);
+   - [`exits`](#exits)(X, How);
+   - How differs from `break`;
+   - unless [`sw_broken`](#sw_broken)(C, I);
+3. if all of:
+   - [`sw_written`](#sw_written)(D, S);
+   - [`sw_case`](#sw_case)(S, C);
+   - unless [`nth`](#nth)(C, something, something).
+
+<a id="sw_open"></a>`sw_open`(D, S) if all of:
+  - [`sw_written`](#sw_written)(D, S);
+  - [`sw_case`](#sw_case)(S, C);
+  - unless [`sw_covers`](#sw_covers)(D, C).
+
+<a id="overwrites"></a>`overwrites`(D, X, E, B, I, J) if all of:
+  - [`own_read`](#own_read)(D, E);
+  - [`surely`](#surely)(D, X);
+  - [`nth`](#nth)(B, I, X);
+  - [`strict`](#strict)(B);
+  - [`seq_at`](js-structure.rofl.md#seq_at)(B, J, S);
+  - I < J;
+  - [`step_in`](js-structure.rofl.md#step_in)(S, E).
+
+`write_misses`(W, E) if all of:
+  - [`overwrites`](#overwrites)(D, X, E, something, something, something);
+  - [`own_write`](#own_write)(D, W);
+  - W differs from X;
+  - unless [`inside`](#inside)(X, W);
+  - unless [`write_between`](#write_between)(W, X, E).
+
+<a id="write_between"></a>`write_between`(W, X, E) either:
+
+1. if all of:
+   - [`overwrites`](#overwrites)(D, X, E, B, I, J);
+   - [`own_write`](#own_write)(D, W);
+   - [`step_in`](js-structure.rofl.md#step_in)(S, W);
+   - [`seq_at`](js-structure.rofl.md#seq_at)(B, K, S);
+   - I < K;
+   - K <= J;
+2. if all of:
+   - [`overwrites`](#overwrites)(D, X, E, B, I, J);
+   - [`own_write`](#own_write)(D, W);
+   - [`seq_at`](js-structure.rofl.md#seq_at)(B, K, W);
+   - I < K;
+   - K <= J.
+
+> (a') a write inside a function made after the read: a function expression, an arrow, a method exists only once the
+> line that makes it ran, so what it writes cannot reach a read on an earlier line (no loop of the binding's function
+> holding both); a function declaration is made before its body runs and is not cut so
+
+<a id="closure_write"></a>`closure_write`(D, W, X) either:
+
+1. if all of:
+   - [`write_of`](#write_of)(D, W);
+   - [`bhome`](#bhome)(D, F);
+   - [`inside`](#inside)(X, W);
+   - X is a [function](js-callgraph.rofl.md#fn_node);
+   - [`home_of`](#home_of)(X, F);
+   - unless [`decl`](#decl)(X, `function`);
+2. if all of:
+   - [`write_of`](#write_of)(D, W);
+   - [`inside`](#inside)(X, W);
+   - X is a [function](js-callgraph.rofl.md#fn_node);
+   - unless [`bhome`](#bhome)(D, something);
+   - unless [`home_of`](#home_of)(X, something);
+   - unless [`decl`](#decl)(X, `function`).
+
+`write_misses`(W, E) if all of:
+  - [`closure_write`](#closure_write)(D, W, X);
+  - [`own_read`](#own_read)(D, E);
+  - [`at`](#at)(X, something, LX);
+  - [`at`](#at)(E, something, LE);
+  - LX > LE;
+  - unless [`closure_loop`](#closure_loop)(X, E).
+
+<a id="closure_loop"></a>`closure_loop`(X, E) if all of:
+  - [`closure_write`](#closure_write)(D, something, X);
+  - [`own_read`](#own_read)(D, E);
+  - [`inside`](#inside)(L, E);
+  - [`repeats`](#repeats)(L, something);
+  - [`inside`](#inside)(L, X);
+  - [`same_home`](#same_home)(L, E).
+
+> (d) a read in the handler or the finalizer of a `try`. The block is entered at its first step: where its steps up to
+> a plain write of a literal are such writes too, nothing before that write throws, and every way into the handler or
+> the finalizer passes it, so no write outside the `try` reaches the read. And a write that is a step of the block,
+> with only such writes after it, is never followed by a throw: it does not reach the handler.
+> a write of a literal that cannot throw: to a `let` or `var` declared on an earlier line of the same function
+
+In the code:
+
+<a id="quiet_write"></a>`quiet_write`(X) if all of:
+  - [`assign`](#assign)(X, L, R);
+  - [`gives`](#gives)(X, R);
+  - [`literal`](#literal)(R, something);
+  - a node L [sees](#sees_binder) a node D;
+  - [`decl`](#decl)(D, K);
+  - K differs from `const`;
+  - [`at`](#at)(D, something, LD);
+  - [`at`](#at)(X, something, LA);
+  - LD < LA;
+  - F [is nearest to](#nearest_v) a node X;
+  - F [is nearest to](#nearest_v) D.
+
+In the flow:
+
+<a id="loud_before"></a>`loud_before`(B, I) if all of:
+  - [the block](#try_block) of some try is a node B;
+  - [`nth`](#nth)(B, I, something);
+  - [`nth`](#nth)(B, J, S);
+  - J < I;
+  - unless [`quiet_write`](#quiet_write)(S).
+
+<a id="loud_after"></a>`loud_after`(B, K) if all of:
+  - [the block](#try_block) of some try is a node B;
+  - [`nth`](#nth)(B, K, something);
+  - [`nth`](#nth)(B, J, S);
+  - J > K;
+  - unless [`quiet_write`](#quiet_write)(S).
+
+<a id="caught_read"></a>`caught_read`(D, E, T, B, N) either:
+
+1. if all of:
+   - [`own_read`](#own_read)(D, E);
+   - [`inside`](#inside)(H, E);
+   - [`executes_if`](#executes_if)(H, B, `thrown`);
+   - [`tries`](#tries)(T, B);
+   - N is `handler`;
+2. if all of:
+   - [`own_read`](#own_read)(D, E);
+   - [`inside`](#inside)(Fin, E);
+   - [`finalizes`](#finalizes)(Fin, B);
+   - [the block](#try_block) of T is B;
+   - N is `final`.
+
+<a id="try_first"></a>`try_first`(D, B) if all of:
+  - [`surely_base`](#surely_base)(D, X);
+  - [`quiet_write`](#quiet_write)(X);
+  - [`nth`](#nth)(B, I, X);
+  - [the block](#try_block) of some try is a node B;
+  - unless [`loud_before`](#loud_before)(B, I).
+
+`write_misses`(W, E) either:
+
+1. if all of:
+   - [`caught_read`](#caught_read)(D, E, T, B, something);
+   - [`try_first`](#try_first)(D, B);
+   - [`own_write`](#own_write)(D, W);
+   - unless [`inside`](#inside)(T, W);
+2. if all of:
+   - [`caught_read`](#caught_read)(D, E, T, B, `handler`);
+   - [`own_write`](#own_write)(D, W);
+   - [`nth`](#nth)(B, K, W);
+   - unless [`loud_after`](#loud_after)(B, K);
+   - unless [`try_looped`](#try_looped)(T, E).
+
+> a loop around the try runs the block again: a throw there finds the last turn's write
+
+<a id="try_looped"></a>`try_looped`(T, E) if all of:
+  - [`caught_read`](#caught_read)(something, E, T, something, `handler`);
+  - [`inside`](#inside)(L, T);
+  - [`repeats`](#repeats)(L, something);
+  - [`same_home`](#same_home)(L, E).
+
+> (c) a write followed in its own list by a `return`, with no `break` or `continue` between and no `try` around:
+> after it the function has returned, so it reaches only the reads of the steps from its own to the return
+
+<a id="returns_after"></a>`returns_after`(W, B, I, K) either:
+
+1. if all of:
+   - [`own_write`](#own_write)(D, W);
+   - W differs from D;
+   - [`step_in`](js-structure.rofl.md#step_in)(S, W);
+   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S);
+   - [`nth`](#nth)(B, K, R);
+   - [`exits`](#exits)(R, `return`);
+   - I < K;
+   - unless [`jumps_between`](#jumps_between)(B, I, K);
+   - unless [`tried`](#tried)(W);
+2. if all of:
+   - [`own_write`](#own_write)(D, W);
+   - W differs from D;
+   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, W);
+   - [`nth`](#nth)(B, K, R);
+   - [`exits`](#exits)(R, `return`);
+   - I < K;
+   - unless [`jumps_between`](#jumps_between)(B, I, K);
+   - unless [`tried`](#tried)(W).
+
+<a id="jumps_between"></a>`jumps_between`(B, I, K) if all of:
+  - [`returning_list`](#returning_list)(B, I, K);
+  - [`seq_at`](js-structure.rofl.md#seq_at)(B, M, S);
+  - I < M;
+  - M < K;
+  - [`inside`](#inside)(S, X);
+  - [`exits`](#exits)(X, How);
+  - How differs from `return`;
+  - How differs from `throw`.
+
+<a id="returning_list"></a>`returning_list`(B, I, K) either:
+
+1. if all of:
+   - [`own_write`](#own_write)(D, W);
+   - W differs from D;
+   - [`step_in`](js-structure.rofl.md#step_in)(S, W);
+   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S);
+   - [`nth`](#nth)(B, K, R);
+   - [`exits`](#exits)(R, `return`);
+   - I < K;
+2. if all of:
+   - [`own_write`](#own_write)(D, W);
+   - W differs from D;
+   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, W);
+   - [`nth`](#nth)(B, K, R);
+   - [`exits`](#exits)(R, `return`);
+   - I < K.
+
+<a id="tried"></a>`tried`(W) either:
+
+1. if all of:
+   - [`own_write`](#own_write)(something, W);
+   - [`inside`](#inside)(Blk, W);
+   - [`tries`](#tries)(something, Blk);
+2. if all of:
+   - [`own_write`](#own_write)(something, W);
+   - [`inside`](#inside)(Blk, W);
+   - [`finalizes`](#finalizes)(something, Blk).
+
+`write_misses`(W, E) if all of:
+  - [`returns_after`](#returns_after)(W, B, I, K);
+  - [`own_write`](#own_write)(D, W);
+  - [`own_read`](#own_read)(D, E);
+  - unless [`ret_reach`](#ret_reach)(W, E).
+
+<a id="ret_reach"></a>`ret_reach`(W, E) if all of:
+  - [`returns_after`](#returns_after)(W, B, I, K);
+  - [`own_write`](#own_write)(D, W);
+  - [`own_read`](#own_read)(D, E);
+  - [`seq_at`](js-structure.rofl.md#seq_at)(B, J, S);
+  - I <= J;
+  - J <= K;
+  - [`step_in`](js-structure.rofl.md#step_in)(S, E).
+
+> `x ||= v`, `x &&= v`, `x ??= v` write v, or keep the old value where the operator passes over it: the old values it
+> keeps are those of its target, filtered as the operator filters its left
+
+<a id="lkeeps"></a>`lkeeps`(X, VK, V) either:
+
+1. if all of:
+   - [`logical`](#logical)(X, something, L, something);
+   - [`assign`](#assign)(X, L, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(L, VK, V);
+   - VK differs from `lit`;
+2. if all of:
+   - [`logical`](#logical)(X, "||", L, something);
+   - [`assign`](#assign)(X, L, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(L, `lit`, V);
+   - VK is `lit`;
+   - unless [`falsy_lit`](#falsy_lit)(V);
+3. if all of:
+   - [`logical`](#logical)(X, "&&", L, something);
+   - [`assign`](#assign)(X, L, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(L, `lit`, V);
+   - [`falsy_lit`](#falsy_lit)(V);
+   - VK is `lit`;
+4. if all of:
+   - [`logical`](#logical)(X, "??", L, something);
+   - [`assign`](#assign)(X, L, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(L, `lit`, V);
+   - V differs from `null`;
+   - V differs from `undefined`;
+   - VK is `lit`.
+
+`may_be`(E, VK, V) either:
+
+1. if all of:
+   - [`lkeeps`](#lkeeps)(X, VK, V);
+   - X [is written into](#assign_binder) D;
+   - [`binder_read`](#binder_read)(D, something, something, E);
+   - unless [`write_misses`](#write_misses)(X, E);
+2. if all of:
+   - [`lkeeps`](#lkeeps)(X, VK, V);
+   - X [is written into a parameter of](#assign_param) F;
+   - [`assigned`](#assigned)(X, something, Name, something, something);
+   - F [uses](#param_use) Name at E;
+   - unless [`write_misses`](#write_misses)(X, E).
+
+> THE SAME ORDER ON THE MEMBERS OF AN OBJECT ONE BINDING HOLDS. `const o = { k: 'a' }` (or `[...]`) in a function,
+> never written again and used only as `o.k` (read, written, deleted; never handed on, called a method of, or read
+> whole): no other name, call or method reaches that object, so its members are written only by `o.k = v` in that
+> function, and each call of the function makes a new one. A read `o.k` then misses what such a write puts at k when
+> the write is on a later line (no loop around both), and what the literal or an earlier write put there when a plain
+> `o.k = v` stands as a step of a list before the step that holds the read. A literal with a getter, setter or
+> `__proto__` is not so held: a write may run code or not land.
+
+In the code:
+
+<a id="mx_key"></a>`mx_key`(N, Key) either:
+
+1. if [`object_of`](js-structure.rofl.md#object_of)(N, something) and [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
+2. if [`computed_key`](#computed_key)(N, P), [`literal`](#literal)(P, Key), and `int` is type_of(Key);
+3. if all of:
+   - [`computed_key`](#computed_key)(N, P);
+   - [`literal`](#literal)(P, Key);
+   - `string` is type_of(Key);
+   - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
+4. if all of:
+   - [`computed_key`](#computed_key)(N, P);
+   - [`literal`](#literal)(P, S);
+   - [`key_index`](js-structure.rofl.md#key_index)(S, Key);
+5. if all of:
+   - [`computed_key`](#computed_key)(N, P);
+   - [`literal`](#literal)(P, X);
+   - [`key_word`](js-structure.rofl.md#key_word)(X, Key);
+6. if [`computed_key`](#computed_key)(N, P) and [`neg_key`](#neg_key)(P, Key).
+
+> `o[-1]` is the key -1, and `o[-0]` the key 0
+
+<a id="neg_key"></a>`neg_key`(P, V) if [`unary`](#unary)(P, "-", X), [`literal`](#literal)(X, U), `int` is type_of(U), and V is 0 - U.
+
+<a id="mx_held"></a>`mx_held`(D, Obj) either:
+
+1. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`obj_lit`](#obj_lit)(Obj);
+   - unless [`mx_loose`](#mx_loose)(D, Obj);
+2. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`array`](#array)(Obj);
+   - unless [`mx_loose`](#mx_loose)(D, Obj).
+
+<a id="mx_loose"></a>`mx_loose`(D, Obj) either:
+
+1. if D [binds](#binder) some name to a node Obj in some file and some assignment [is written into](#assign_binder) D;
+2. if D [binds](#binder) some name to a node Obj in some file and [`cw_binder`](#cw_binder)(something, D);
+3. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`binder_read`](#binder_read)(D, something, something, E);
+   - unless [`declarator_id`](#declarator_id)(D, E);
+   - unless [`object_of`](js-structure.rofl.md#object_of)(something, E);
+4. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`binder_read`](#binder_read)(D, something, something, E);
+   - [`object_of`](js-structure.rofl.md#object_of)(M, E);
+   - [`callee`](#callee)(something, M);
+5. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`has`](#has)(Obj, Q);
+   - [`getter`](#getter)(Q, Q);
+6. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`has`](#has)(Obj, Q);
+   - [`setter`](#setter)(Q, Q);
+7. if all of:
+   - D [binds](#binder) some name to a node Obj in some file;
+   - [`has`](#has)(Obj, Q);
+   - a node Q [spells](js-structure.rofl.md#key_name) "__proto__".
+
+> a read of o.k and a write of o.k in o's own function
+
+In the flow:
+
+<a id="mx_read"></a>`mx_read`(N, D, Key) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+  - [`binder_read`](#binder_read)(D, something, something, O);
+  - [`mx_held`](#mx_held)(D, something);
+  - [`mx_key`](#mx_key)(N, Key);
+  - [`bhome_any`](#bhome_any)(D, F);
+  - [`home_of`](#home_of)(N, F);
+  - unless [`written_target`](#written_target)(N).
+
+<a id="mx_write"></a>`mx_write`(X, D, Key, V) if all of:
+  - [`assign`](#assign)(X, L, V);
+  - [`gives`](#gives)(X, V);
+  - [`object_of`](js-structure.rofl.md#object_of)(L, O);
+  - [`binder_read`](#binder_read)(D, something, something, O);
+  - [`mx_held`](#mx_held)(D, something);
+  - [`mx_key`](#mx_key)(L, Key);
+  - [`bhome_any`](#bhome_any)(D, F);
+  - [`home_of`](#home_of)(X, F).
+
+<a id="bhome_any"></a>`bhome_any`(D, F) if [`mx_held`](#mx_held)(D, something) and [`home_of`](#home_of)(D, F).
+
+> a later write
+
+<a id="mem_misses"></a>`mem_misses`(V, N) either:
+
+1. if all of:
+   - [`mx_read`](#mx_read)(N, D, Key);
+   - [`mx_write`](#mx_write)(W, D, Key, V);
+   - [`at`](#at)(W, something, LW);
+   - [`at`](#at)(N, something, LN);
+   - LW > LN;
+   - unless [`mx_loop`](#mx_loop)(W, N);
+2. if all of:
+   - [`mx_read`](#mx_read)(N, D, Key);
+   - [`mx_write`](#mx_write)(W, D, Key, V);
+   - [`inside`](#inside)(W, N);
+   - unless [`mx_loop`](#mx_loop)(W, N).
+
+<a id="mx_loop"></a>`mx_loop`(W, N) if all of:
+  - [`mx_read`](#mx_read)(N, D, Key);
+  - [`mx_write`](#mx_write)(W, D, Key, something);
+  - [`inside`](#inside)(L, N);
+  - [`repeats`](#repeats)(L, something);
+  - [`inside`](#inside)(L, W);
+  - [`same_home`](#same_home)(L, N).
+
+> an earlier write overwritten: a plain write of a key it names as written, a step before the read's
+
+<a id="mx_over"></a>`mx_over`(D, Key, X, N, B, I, J) if all of:
+  - [`mx_read`](#mx_read)(N, D, Key);
+  - [`mx_sure`](#mx_sure)(X, D, Key);
+  - [`nth`](#nth)(B, I, X);
+  - [`strict`](#strict)(B);
+  - [`seq_at`](js-structure.rofl.md#seq_at)(B, J, S);
+  - I < J;
+  - [`step_in`](js-structure.rofl.md#step_in)(S, N).
+
+> a plain write at a key named as written (`o.k`, `o['1']`), or its `delete`; after a write the member is set
+
+<a id="mx_sure"></a>`mx_sure`(X, D, Key) either:
+
+1. if [`mx_write`](#mx_write)(X, D, Key, something);
+2. if all of:
+   - [`un_op`](#un_op)(X, "delete", L);
+   - [`object_of`](js-structure.rofl.md#object_of)(L, O);
+   - [`binder_read`](#binder_read)(D, something, something, O);
+   - [`mx_held`](#mx_held)(D, something);
+   - [`mx_key`](#mx_key)(L, Key);
+   - [`bhome_any`](#bhome_any)(D, F);
+   - [`home_of`](#home_of)(X, F).
+
+<a id="mx_set"></a>`mx_set`(N) if [`mx_over`](#mx_over)(something, something, X, N, something, something, something) and [`mx_write`](#mx_write)(X, something, something, something).
+
+`may_be`(N, `lit`, `undefined`) if [`mx_over`](#mx_over)(something, something, X, N, something, something, something) and [`un_op`](#un_op)(X, "delete", something).
+
+`mem_misses`(V, N) either:
+
+1. if all of:
+   - [`mx_over`](#mx_over)(D, Key, something, N, something, something, something);
+   - [`mx_held`](#mx_held)(D, Obj);
+   - [`obj_prop`](#obj_prop)(Obj, P, V);
+   - a node P [spells](js-structure.rofl.md#key_name) Key;
+2. if all of:
+   - [`mx_over`](#mx_over)(D, Key, something, N, something, something, something);
+   - [`mx_held`](#mx_held)(D, Obj);
+   - [`array`](#array)(Obj);
+   - [`nth`](#nth)(Obj, Key, V);
+   - [`parent`](#parent)(Obj, V);
+   - unless [`spread_elems`](#spread_elems)(Obj, something, something);
+3. if all of:
+   - [`mx_over`](#mx_over)(D, Key, X, N, B, I, J);
+   - [`mx_write`](#mx_write)(W, D, Key, V);
+   - W differs from X;
+   - unless [`inside`](#inside)(X, W);
+   - unless [`mx_between`](#mx_between)(W, B, I, J).
+
+<a id="mx_between"></a>`mx_between`(W, B, I, J) if all of:
+  - [`mx_over`](#mx_over)(D, Key, something, something, B, I, J);
+  - [`mx_write`](#mx_write)(W, D, Key, something);
+  - [`step_in`](js-structure.rofl.md#step_in)(S, W);
+  - [`seq_at`](js-structure.rofl.md#seq_at)(B, K, S);
+  - I < K;
+  - K <= J.
+
+> A NAME `with` OR A DIRECT `eval` MAY WRITE: a read inside `with (o)` may be a member of o, and a binding whose
+> region holds an `eval(...)` may be written by the string it runs. Neither is followed: the read is open.
+
+In the code:
+
+<a id="in_with"></a>`in_with`(E) if [`rebinds`](#rebinds)(S, something) and [`inside`](#inside)(S, E).
+
+In the flow:
+
+`may_be`(E, `open`, `open`) if [`in_with`](#in_with)(E) and E [reads](#ident_in) some name in some file.
+
+<a id="evals_in"></a>`evals_in`(R) if all of:
+  - [`callee`](#callee)(C, N);
+  - a node N [refers to the free](#free_global) "eval" in some file;
+  - [`inside`](#inside)(R, C).
+
+`may_be`(E, X, Y) either:
+
+1. if all of:
+   - [the region](#binder_region) of D is a node R;
+   - [`evals_in`](#evals_in)(R);
+   - [`binder_read`](#binder_read)(D, something, something, E);
+   - X is `open`;
+   - Y is `open`;
+2. if all of:
+   - a node N [refers to the free](#free_global) "eval" in File;
+   - [`callee`](#callee)(something, N);
+   - D [introduces](#binds_name) some name in File;
+   - D [is at the top](#binder_at_top);
+   - [`binder_read`](#binder_read)(D, something, File, E);
+   - X is `open`;
+   - Y is `open`.
+
+> A LOOP HEAD THAT TAKES A PATTERN APART ONTO NAMES ALREADY DECLARED, `for ([k, v] of xs)`: each name is written
+> each turn with what the model does not follow (open), or its default
+
+In the code:
+
+<a id="head_pat"></a>`head_pat`(R) either:
+
+1. if all of:
+   - [`iterates`](#iterates)(S, R, something);
+   - [`for_of`](js-structure.rofl.md#for_of)(S);
+   - a pattern R [places](#pat_place) some target;
+2. if [`enumerates`](#enumerates)(something, R, something) and a pattern R [places](#pat_place) some target.
+
+In the flow:
+
+<a id="head_pat_name"></a>`head_pat_name`(L) either:
+
+1. if [`head_pat`](#head_pat)(R), [`pat_in`](#pat_in)(R, something, L), and [`ref`](#ref)(L, something);
+2. if all of:
+   - [`head_pat`](#head_pat)(R);
+   - [`pat_in`](#pat_in)(R, something, W);
+   - [`assign`](#assign)(W, L, something);
+   - [`ref`](#ref)(L, something).
+
+`may_be`(U, N, E) either:
+
+1. if all of:
+   - [`head_pat_name`](#head_pat_name)(L);
+   - a node L [sees](#sees_binder) D;
+   - [`binder_read`](#binder_read)(D, something, something, U);
+   - N is `open`;
+   - E is `open`;
+2. if all of:
+   - [`head_pat_name`](#head_pat_name)(L);
+   - [`assign`](#assign)(something, L, Init);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Init, N, E);
+   - a node L [sees](#sees_binder) D;
+   - [`binder_read`](#binder_read)(D, something, something, U).
+
+> `arguments[i] = v` in a sloppy function writes the parameter at i, and so may anything `arguments` is handed to:
+> unless every use of `arguments` is a member read (`arguments.length`, `arguments[i]`), the reads are open there
+
+<a id="arguments_written"></a>`arguments_written`(F) if a node E [finds its name in](#name_scope) "arguments" in some file F, unless [`args_member_read`](#args_member_read)(E).
+
+<a id="args_member_read"></a>`args_member_read`(E) if all of:
+  - a node E [finds its name in](#name_scope) "arguments" in some file some scope;
+  - [`object_of`](js-structure.rofl.md#object_of)(M, E);
+  - unless [`written_target`](#written_target)(M);
+  - unless [`compound_write`](js-structure.rofl.md#compound_write)(something, M);
+  - unless [`open_write`](js-structure.rofl.md#open_write)(something, M).
+
+`may_be`(U, `open`, `open`) if all of:
+  - [`arguments_written`](#arguments_written)(F);
+  - F [takes](#param_of) Name at some index;
+  - F [uses](#param_use) Name at a node U.
+
+> A LOOP HEAD THAT NAMES A BINDING ALREADY DECLARED, `for (p of xs)`, `for (k in o)`, writes it each turn: the reads
+> of that binding take the elements, or the keys, and what the model does not keep of them is open.
+
+<a id="head_writes"></a>`head_writes`(S, T, D, X) either:
+
+1. if all of:
+   - [`iterates`](#iterates)(S, T, X);
+   - [`for_of`](js-structure.rofl.md#for_of)(S);
+   - [`ref`](#ref)(T, something);
+   - a node T [sees](#sees_binder) D;
+2. if all of:
+   - [`enumerates`](#enumerates)(S, T, X);
+   - [`ref`](#ref)(T, something);
+   - a node T [sees](#sees_binder) D.
+
+`may_be`(U, VK, V) either:
+
+1. if all of:
+   - [`head_writes`](#head_writes)(S, T, D, X);
+   - [`for_of`](js-structure.rofl.md#for_of)(S);
+   - a node X [has an element](#iter_elem) E;
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, V);
+   - [`binder_read`](#binder_read)(D, something, something, U);
+2. if all of:
+   - [`head_writes`](#head_writes)(S, T, D, X);
+   - [`enumerates`](#enumerates)(S, something, something);
+   - [`node_of`](#node_of)(X, O);
+   - [the member](#member_value) V of a node O holds some node;
+   - `string` is type_of(V);
+   - [`binder_read`](#binder_read)(D, something, something, U);
+   - VK is `lit`;
+3. if all of:
+   - [`head_writes`](#head_writes)(something, something, D, X);
+   - [`opaque`](#opaque)(X);
+   - [`binder_read`](#binder_read)(D, something, something, U);
+   - VK is `open`;
+   - V is `open`;
+4. if all of:
+   - [`head_writes`](#head_writes)(something, something, D, X);
+   - [`has_open`](#has_open)(X);
+   - [`binder_read`](#binder_read)(D, something, something, U);
+   - VK is `open`;
+   - V is `open`.
 
 > A TARGET NO DECLARATOR OR PARAMETER OWNS — a function or class name, a
 > catch parameter, an import, an implicit global — is still a name found by
@@ -762,7 +1719,8 @@ In the code:
    - some assignment [takes apart on the left](#assign_pat) R the some value;
    - [`pat_step`](#pat_step)(R, T);
    - N is R;
-5. if [`pat_in`](#pat_in)(R, something, N) and [`pat_step`](#pat_step)(N, T).
+5. if [`head_pat`](#head_pat)(R), [`pat_step`](#pat_step)(R, T), and N is R;
+6. if [`pat_in`](#pat_in)(R, something, N) and [`pat_step`](#pat_step)(N, T).
 
 <a id="pat_place"></a>A pattern P places a target T either:
 
@@ -777,7 +1735,13 @@ In the code:
 
 > `({ p } = o)`, `[q] = arr`: the pattern on the left of an assignment, and the value it takes apart
 
-<a id="assign_pat"></a>X takes apart on the left R the Src if [`value_write`](js-structure.rofl.md#value_write)(X, R, Src) and R [places](#pat_place) some target.
+<a id="assign_pat"></a>X takes apart on the left R the Src either:
+
+1. if [`value_write`](js-structure.rofl.md#value_write)(X, R, Src) and R [places](#pat_place) some target;
+2. if all of:
+   - [`value_write`](js-structure.rofl.md#value_write)(X, R, Src);
+   - [`pat_computed`](#pat_computed)(R, something, something);
+   - unless R [places](#pat_place) some target.
 
 <a id="pat_computed"></a>`pat_computed`(P, T, E) either:
 
@@ -851,6 +1815,20 @@ In the flow:
    - E is `lit`;
 4. if [`pat_arr`](#pat_arr)(T, something, Y) and [`elem_value`](#elem_value)(Y, E, N).
 
+> an array pattern over what is not an array literal walks an iterator (a generator, a Set, a string) the model does
+> not follow, and a computed key names a member it may not know: such targets are open
+
+`may_be`(T, N, E) either:
+
+1. if all of:
+   - [`pattern_elem`](#pattern_elem)(P, something, T);
+   - [`pat_in`](#pat_in)(R, something, T);
+   - [`pat_src`](#pat_src)(R, Src);
+   - N is `open`;
+   - E is `open`;
+   - unless [`array`](#array)(Src);
+2. if [`pat_computed`](#pat_computed)(something, T, something), N is `open`, and E is `open`.
+
 > the default of a target is a conditional source of it
 
 `may_be`(T, VK, V) if all of:
@@ -878,12 +1856,29 @@ D is scoped in File if [`pat_local`](#pat_local)(D, something, something, File).
   - [`ref`](#ref)(T, Name);
   - [`at`](#at)(T, File, something).
 
+> `[p = d] = o`: the name inside a default is assigned the element, or the default where the element is undefined
+
+`assigned`(W, L, Name, W, File) if all of:
+  - some assignment [takes apart on the left](#assign_pat) R the some value;
+  - [`pat_in`](#pat_in)(R, something, W);
+  - [`assign`](#assign)(W, L, something);
+  - [`ref`](#ref)(L, Name);
+  - [`at`](#at)(W, File, something).
+
 In the flow:
 
-`may_be`(E, VK, V) if all of:
-  - [`pat_local`](#pat_local)(D, Local, T, File);
-  - [`may_be`](js-api-effects.rofl.md#may_be)(T, VK, V);
-  - [`binder_read`](#binder_read)(D, Local, File, E).
+`may_be`(W, VK, V) either:
+
+1. if all of:
+   - some assignment [takes apart on the left](#assign_pat) R the some value;
+   - [`pat_in`](#pat_in)(R, something, W);
+   - [`assign`](#assign)(W, L, Init);
+   - [`ref`](#ref)(L, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Init, VK, V);
+2. if all of:
+   - [`pat_local`](#pat_local)(D, Local, T, File);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(T, VK, V);
+   - [`binder_read`](#binder_read)(D, Local, File, W).
 
 > What a declarator's pattern takes apart: its initialiser, or at the head of
 > a for-of each element the loop walks (section 14).
@@ -916,7 +1911,8 @@ In the flow:
 `may_be`(N, VK, V) if all of:
   - [`member_cp`](#member_cp)(N, X, I);
   - [`array_elem`](#array_elem)(X, I, E);
-  - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, V).
+  - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, V);
+  - unless [`mem_misses`](#mem_misses)(E, N).
 
 > WHAT A HOST MEMBER RETURNS OF ITS RECEIVER (domains/cs/software/code/js/facts/js-host.rofl `host_returns`): one of its
 > elements (`find`, `at`, `pop`), or a new array of them whose places the layer does not keep (`filter`, `slice`,
@@ -1080,9 +2076,21 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
    - [`node_of`](#node_of)(E, Pair);
    - [`pair_kv`](#pair_kv)(Pair, Key, V).
 
-> `[k, v]` with a literal k: the pair an entries list holds
+> `[k, v]` with a literal k: the pair an entries list holds. Only an array an entries list holds is asked:
+> any array's first element times its second is keys times values (`path.join(...paths)` over vscode, 2 M rows)
 
-<a id="pair_key"></a>`pair_key`(Pair, K) if [`array_elem`](#array_elem)(Pair, 0, KE) and [`lit_of`](#lit_of)(KE, K).
+<a id="entry_pair"></a>`entry_pair`(Pair) either:
+
+1. if all of:
+   - [`host_on`](#host_on)(something, `from_entries`, X);
+   - [`elem_any`](#elem_any)(X, E);
+   - [`node_of`](#node_of)(E, Pair);
+2. if [`keyed_made_elem`](#keyed_made_elem)(E, something) and [`node_of`](#node_of)(E, Pair).
+
+<a id="pair_key"></a>`pair_key`(Pair, K) if all of:
+  - [`entry_pair`](#entry_pair)(Pair);
+  - [`array_elem`](#array_elem)(Pair, 0, KE);
+  - [`lit_of`](#lit_of)(KE, K).
 
 <a id="pair_kv"></a>`pair_kv`(Pair, K, V) if [`pair_key`](#pair_key)(Pair, K) and [`array_elem`](#array_elem)(Pair, 1, V).
 
@@ -1150,7 +2158,7 @@ In the code:
 
 In the flow:
 
-<a id="param_of"></a>A [function](js-callgraph.rofl.md#fn_node) takes Name at an index I if [`param_wrap`](#param_wrap)(it, I, something, L) and [`binds`](#binds)(L, Name).
+<a id="param_of"></a>F takes Name at an index I if [`param_node`](#param_node)(F, I, Name, something).
 
 In the execution:
 
@@ -1164,7 +2172,12 @@ In the flow:
 `may_be`(U, VK, V) if all of:
   - F [defaults](#fallback) Name to a node Init;
   - [`may_be`](js-api-effects.rofl.md#may_be)(Init, VK, V);
-  - F [uses](#param_use) Name at a node U.
+  - F [uses](#param_use) Name at a node U;
+  - unless [`entry_misses`](#entry_misses)(F, Name, U).
+
+> a read the parameter's own value does not reach: a write of the body comes first
+
+<a id="entry_misses"></a>`entry_misses`(F, Name, U) if [`param_node`](#param_node)(F, something, Name, P) and [`write_misses`](#write_misses)(P, U).
 
 > A parameter that is a pattern, `({ port, host }) =>`, alone or with a default for the whole object, binds each name
 > to a member of the argument at its index; `param_bound` is the union every scope rule reads.
@@ -1266,9 +2279,26 @@ In the flow:
 
 <a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and [`node_of`](#node_of)(X, Src).
 
-The member Key of a node O holds a node V if [`spread_src`](#spread_src)(O, Src) and [the member](#member_value) Key of a node Src holds V.
+The member Key of a node O holds a node V if all of:
+  - [`spread_of`](#spread_of)(O, X);
+  - [`node_of`](#node_of)(X, Src);
+  - [the member](#member_value) Key of a node Src holds V;
+  - unless [`spread_hidden`](#spread_hidden)(O, X, Key).
+
+> `{ ...o, k: 'b' }`: a property after the spread puts its own value at k
+
+In the code:
+
+<a id="spread_hidden"></a>`spread_hidden`(O, X, Key) if all of:
+  - [`spread_of`](#spread_of)(O, X);
+  - [`nth`](#nth)(O, J, X);
+  - [`nth`](#nth)(O, I, P);
+  - I > J;
+  - a node P [spells](js-structure.rofl.md#key_name) Key.
 
 `valued` of E is read through its rules and never stored.
+
+In the flow:
 
 <a id="valued"></a>A node E is valued either:
 
@@ -1569,20 +2599,12 @@ In the flow:
    - unless N [is past a spread](#after_spread) at an index J;
    - unless [`dead_site`](#dead_site)(N).
 
-F takes Name at an index I either:
-
-1. if all of:
-   - F is a [function](js-callgraph.rofl.md#fn_node);
-   - [`param`](#param)(F, I, P);
-   - [`parent`](#parent)(F, P);
-   - [`binds`](#binds)(P, Name);
-2. if all of:
-   - F is a [function](js-callgraph.rofl.md#fn_node);
-   - [`param`](#param)(F, I, X);
-   - [`parent`](#parent)(P, X);
-   - [`parent`](#parent)(F, P);
-   - [`has`](#has)(something, P);
-   - [`binds`](#binds)(X, Name).
+A [function](js-callgraph.rofl.md#fn_node) takes Name at an index I if all of:
+  - [`param`](#param)(it, I, X);
+  - [`parent`](#parent)(P, X);
+  - [`parent`](#parent)(it, P);
+  - [`has`](#has)(something, P);
+  - [`binds`](#binds)(X, Name).
 
 > A rest parameter is an array of the arguments from its index on: element K
 > of `...args` at J is the argument at J + K of every call of the function,
@@ -1617,7 +2639,8 @@ In the flow:
 `may_be`(U, `input`, S) if all of:
   - [`input_param`](#input_param)(S, F, I);
   - F [takes](#param_of) Name at an index I;
-  - F [uses](#param_use) Name at a node U.
+  - F [uses](#param_use) Name at a node U;
+  - unless [`entry_misses`](#entry_misses)(F, Name, U).
 
 <a id="input_of"></a>`input_of`(S, F) either:
 
@@ -2323,9 +3346,13 @@ In the code:
 
 `keyed_open`(E) if [`keyed_upstream`](#keyed_upstream)(E, E).
 
+> (counted over the wanted keys' own literals: a count over `lit_of` itself made the view store every row of it)
+
+<a id="keyed_lit"></a>`keyed_lit`(X, L) if [`keyed_want`](#keyed_want)(X) and [`lit_of`](#lit_of)(X, L).
+
 <a id="keyed_lits"></a>`keyed_lits`(X) if all of:
   - [`keyed_want`](#keyed_want)(X);
-  - N is the number of L such that ([`lit_of`](#lit_of)(X, L));
+  - N is the number of L such that ([`keyed_lit`](#keyed_lit)(X, L));
   - N > 1.
 
 <a id="keyed_key"></a>`keyed_key`(C, Key) if all of:
@@ -3746,6 +4773,31 @@ The member Key of a node O holds a node V either:
   - X [is plain](#plain_assign);
   - unless [`store_sym`](js-surface.rofl.md#store_sym)(X).
 
+> `o.k ||= v` (and `&&=`, `??=`) may write v; `[o.k] = xs`, `({ a: o.k } = src)`, `for (o.k of xs)` write what the
+> model does not follow: the member may be open
+
+`mwrite_at`(Obj, Key, R) if all of:
+  - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
+  - L [selects](#selects) Key;
+  - [`logical`](#logical)(X, something, L, R);
+  - [`assign`](#assign)(X, L, something).
+
+In the code:
+
+<a id="mwrite_odd"></a>`mwrite_odd`(N) if all of:
+  - [`written_target`](#written_target)(N);
+  - [`object_of`](js-structure.rofl.md#object_of)(N, something);
+  - unless [`assign_op`](js-structure.rofl.md#assign_op)(something, N, something).
+
+In the flow:
+
+`mwrite_at`(Obj, Key, N) if all of:
+  - [`mwrite_odd`](#mwrite_odd)(N);
+  - [`object_of`](js-structure.rofl.md#object_of)(N, Obj);
+  - N [selects](#selects) Key.
+
+`may_be`(N, `open`, `open`) if [`mwrite_odd`](#mwrite_odd)(N).
+
 `sx_mwrite`(O, Key, V) if [`mwrite_at`](#mwrite_at)(Obj, Key, V) and [`own_node`](#own_node)(Obj, O).
 
 The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_mwrite)(O, Key, V).
@@ -3807,13 +4859,14 @@ In the flow:
 `key_param`(N, kx(P)) if all of:
   - [`computed_key`](#computed_key)(N, P);
   - unless [`literal`](#literal)(P, something);
-  - unless [`key_by_param`](#key_by_param)(N, P, something).
+  - unless [`key_by_param`](#key_by_param)(N, P, something);
+  - unless [`symbol_key`](#symbol_key)(P, something).
 
 <a id="keylit"></a>`keylit`(KV, K) if [`key_by_param`](#key_by_param)(something, something, KV) and [`input_lit`](#input_lit)(KV, K).
 
 <a id="kxlit"></a>`kxlit`(P, K) if all of:
   - [`computed_key`](#computed_key)(something, P);
-  - [`lit_of`](#lit_of)(P, K);
+  - [`lit_key`](#lit_key)(P, K);
   - unless [`literal`](#literal)(P, something).
 
 <a id="kxkey"></a>`kxkey`(kx(P), K) if [`kxlit`](#kxlit)(P, K).
@@ -4405,17 +5458,74 @@ In the code:
 
 `computed_key`(T, E) if [`pat_in`](#pat_in)(something, P, T) and [`pat_computed`](#pat_computed)(P, T, E).
 
-> a number that is not an integer, and a bigint, select the property their text names
+In the flow:
+
+N selects Key if [`computed_key`](#computed_key)(N, P) and [`lit_key`](#lit_key)(P, Key).
+
+> the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
+> `null` their names, a number that is not an integer and a bigint the property their text names
+
+<a id="lit_key"></a>`lit_key`(P, Key) either:
+
+1. if all of:
+   - [`lit_of`](#lit_of)(P, Key);
+   - [`computed_key`](#computed_key)(something, P);
+   - `int` is type_of(Key);
+2. if all of:
+   - [`lit_of`](#lit_of)(P, Key);
+   - [`computed_key`](#computed_key)(something, P);
+   - `string` is type_of(Key);
+   - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
+3. if all of:
+   - [`lit_of`](#lit_of)(P, S);
+   - [`computed_key`](#computed_key)(something, P);
+   - [`key_index`](js-structure.rofl.md#key_index)(S, Key);
+4. if all of:
+   - [`lit_of`](#lit_of)(P, X);
+   - [`computed_key`](#computed_key)(something, P);
+   - [`key_word`](js-structure.rofl.md#key_word)(X, Key);
+5. if all of:
+   - [`lit_of`](#lit_of)(P, Key);
+   - [`computed_key`](#computed_key)(something, P);
+   - `atom` is type_of(Key);
+   - unless [`key_word`](js-structure.rofl.md#key_word)(Key, something);
+6. if [`lit_of`](#lit_of)(P, float(Key)) and [`computed_key`](#computed_key)(something, P);
+7. if [`neg_key`](#neg_key)(P, Key) and [`computed_key`](#computed_key)(something, P);
+8. if all of:
+   - [`lit_of`](#lit_of)(P, bigint(Key));
+   - [`computed_key`](#computed_key)(something, P);
+   - unless [`key_index`](js-structure.rofl.md#key_index)(Key, something);
+9. if all of:
+   - [`lit_of`](#lit_of)(P, B);
+   - [`computed_key`](#computed_key)(something, P);
+   - [`big_index`](#big_index)(B, Key).
+
+In the code:
+
+<a id="big_index"></a>`big_index`(B, I) if [`key_index`](js-structure.rofl.md#key_index)(S, I) and B is bigint(S).
 
 In the flow:
 
-N selects Key either:
+N selects Key if a node P [is the well known symbol](#symbol_ref) Key and [`computed_key`](#computed_key)(N, P).
 
-1. if [`lit_of`](#lit_of)(P, Key), [`computed_key`](#computed_key)(N, P), and `string` is type_of(Key);
-2. if [`lit_of`](#lit_of)(P, Key), [`computed_key`](#computed_key)(N, P), and `int` is type_of(Key);
-3. if [`lit_of`](#lit_of)(P, Key), [`computed_key`](#computed_key)(N, P), and `atom` is type_of(Key);
-4. if [`lit_of`](#lit_of)(P, float(Key) or bigint(Key)) and [`computed_key`](#computed_key)(N, P);
-5. if a node P [is the well known symbol](#symbol_ref) Key and [`computed_key`](#computed_key)(N, P).
+> a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
+> same value wherever it flows and no other key
+
+In the code:
+
+<a id="own_symbol"></a>`own_symbol`(S) if all of:
+  - [`call`](#call)(S);
+  - [`callee`](#callee)(S, G);
+  - a node G [refers to the free](#free_global) "Symbol" in some file.
+
+<a id="symbol_key"></a>`symbol_key`(P, S) if all of:
+  - a node P [sees](#sees_binder) D;
+  - [`assign`](#assign)(D, something, S);
+  - [`own_symbol`](#own_symbol)(S).
+
+In the flow:
+
+N selects S if [`computed_key`](#computed_key)(N, P) and [`symbol_key`](#symbol_key)(P, S).
 
 > WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
 > shows every key it is made with. Read at a key it was not made with and
@@ -4479,7 +5589,18 @@ In the flow:
   - [`member_any`](#member_any)(N, something, I, Key);
   - unless [`written_target`](#written_target)(N).
 
-`may_be`(N, `lit`, `undefined`) if [`member_unset`](#member_unset)(N, something, something).
+`may_be`(N, `lit`, `undefined`) if all of:
+  - [`member_unset`](#member_unset)(N, something, something);
+  - unless [`pat_default`](#pat_default)(N);
+  - unless [`mx_set`](#mx_set)(N).
+
+> a target with a default takes the default where the member is missing
+
+In the code:
+
+<a id="pat_default"></a>`pat_default`(W) if some pattern [places](#pat_place) a target W and [`assign`](#assign)(W, something, something).
+
+In the flow:
 
 <a id="member_unset_written"></a>`member_unset_written`(N) if [`member_unset`](#member_unset)(N, O, Key) and [the member](#member_value) Key of a node O holds some node.
 
@@ -4664,10 +5785,14 @@ In the flow:
   - [`class_method`](#class_method)(something, M);
   - unless [`static`](#static)(M).
 
-The plain member Key of a node O is a node V either:
+The plain member Key of a node O is a node V if [`obj_lit`](#obj_lit)(O) and [the member](#member_value) Key of O holds V.
 
-1. if [`obj_lit`](#obj_lit)(O) and [the member](#member_value) Key of O holds V;
-2. if O [is the module object of](#module_object) some file and [the member](#member_value) Key of O holds V.
+> an array is an object too: `a[1] = v` and `a.k = v` are members of it, beside the elements it was made with
+
+The plain member Key of a node X is a node V either:
+
+1. if [`array`](#array)(X) and [the member](#member_value) Key of X holds V;
+2. if X [is the module object of](#module_object) some file and [the member](#member_value) Key of X holds V.
 
 The static member Key of a class CD is a node V if CD [is a class](#class_like) and [`sx_mwrite`](js-concat.rofl.md#sx_mwrite)(CD, Key, V).
 
@@ -4691,7 +5816,8 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, Val);
    - unless [`this_reads`](#this_reads)(N);
    - unless [`getter`](#getter)(V, V);
-   - unless [`setter`](#setter)(V, V).
+   - unless [`setter`](#setter)(V, V);
+   - unless [`mem_misses`](#mem_misses)(V, N).
 
 > A READ OFF AN INSTANCE. `member_at` is the object where the receiver holds it bare (`bare_node`: itself, or
 > through its input), and what a member holds is read off it as above. Where the receiver holds an instance,
@@ -4826,12 +5952,21 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 
 In the code:
 
-<a id="this_read"></a>`this_read`(N, M, Key) if all of:
-  - a node M [hosts](#this_host) T;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, T);
-  - [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
-  - [`method_fn`](#method_fn)(M);
-  - unless [`static`](#static)(M).
+<a id="this_read"></a>`this_read`(N, M, Key) either:
+
+1. if all of:
+   - a node M [hosts](#this_host) T;
+   - [`object_of`](js-structure.rofl.md#object_of)(N, T);
+   - [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
+   - [`method_fn`](#method_fn)(M);
+   - unless [`static`](#static)(M);
+2. if all of:
+   - a node M [hosts](#this_host) T;
+   - [`object_of`](js-structure.rofl.md#object_of)(N, T);
+   - [`computed_key`](#computed_key)(N, P);
+   - [`symbol_key`](#symbol_key)(P, Key);
+   - [`method_fn`](#method_fn)(M);
+   - unless [`static`](#static)(M).
 
 <a id="this_reads"></a>`this_reads`(N) if [`this_read`](#this_read)(N, something, something).
 
@@ -4908,10 +6043,12 @@ In the flow:
 1. if [`recv_call`](#recv_call)(C, R);
 2. if C [reads through the accessor](js-controlflow.rofl.md#accessor_read) some node and [`object_of`](js-structure.rofl.md#object_of)(C, R).
 
-<a id="key_wanted"></a>`key_wanted`(R, Key) if all of:
+<a id="key_call"></a>`key_call`(C, R, Key) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
   - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(F, Key);
   - [`recv_of`](#recv_of)(C, R).
+
+<a id="key_wanted"></a>`key_wanted`(R, Key) if [`key_call`](#key_call)(something, R, Key).
 
 > the call of a function that hands out a Key of its parameter: the Key read off this call's argument
 
@@ -4948,11 +6085,7 @@ In the flow:
 `may_be`(C, VK, X) either:
 
 1. if [`ret_key_at`](#ret_key_at)(C, something, Y, K) and [`key_on`](#key_on)(Y, K, VK, X);
-2. if all of:
-   - C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(F, Key);
-   - [`recv_of`](#recv_of)(C, R);
-   - [`key_on`](#key_on)(R, Key, VK, X).
+2. if [`key_call`](#key_call)(C, R, Key) and [`key_on`](#key_on)(R, Key, VK, X).
 
 In the code:
 
@@ -5492,6 +6625,22 @@ In the flow:
   - N [binds privately to](#private_binds) a node M;
   - [`value`](#value)(M, V);
   - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, Val).
+
+> ...and what the class's own code writes to it (`this.#map = new Map()` in the constructor)
+
+In the code:
+
+<a id="private_written"></a>`private_written`(M, R) if all of:
+  - [`assign`](#assign)(X, L, R);
+  - [`gives`](#gives)(X, R);
+  - L [binds privately to](#private_binds) a node M.
+
+In the flow:
+
+`may_be`(N, VK, Val) if all of:
+  - N [binds privately to](#private_binds) a node M;
+  - [`private_written`](#private_written)(M, R);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(R, VK, Val).
 
 A class has the method M if [`class_slot`](#class_slot)(it, M) and [`private_method`](#private_method)(M).
 
@@ -6194,7 +7343,7 @@ The member Key of a node N holds a node X either:
 
 <a id="super_of"></a>The super of a class CD is a class SD if all of:
   - CD [is a class](#class_like);
-  - [`extends`](#extends)(CD, SC) in the value;
+  - [`extends`](#extends)(CD, SC);
   - [`node_of`](#node_of)(SC, SD);
   - some node [stands for an instance of](#inst_of) SD.
 
@@ -6227,13 +7376,89 @@ The member Key of a node N holds a node X either:
 > promise constructed and awaited later reaches the Promise class, which no
 > corpus here declares. A plain assignment is its right-hand side; `+=` is a sum.
 
+`may_be`(E, VK, V) if all of:
+  - [`gives`](#gives)(E, X);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V);
+  - unless [`assign`](#assign)(E, something, something);
+  - unless [`logic_op`](#logic_op)(E, something, X, something);
+  - unless [`dead_right`](#dead_right)(E, X).
+
+> the right of `||` is never the value where the left is truthy as written, of `&&` where it is falsy, of `??` where
+> it is neither null nor undefined: a function, a class, an object or array literal, a regexp, a literal, or a `const`
+> or `let` never written again whose initialiser is one of these
+
+In the code:
+
+<a id="dead_right"></a>`dead_right`(E, R) either:
+
+1. if [`logic_op`](#logic_op)(E, "||" or "??", L, R) and [`truth_of`](#truth_of)(L, `truthy`);
+2. if [`logic_op`](#logic_op)(E, "&&", L, R) and [`truth_of`](#truth_of)(L, `falsy`);
+3. if all of:
+   - [`logic_op`](#logic_op)(E, "??", L, R);
+   - [`truth_of`](#truth_of)(L, `falsy`);
+   - unless [`truth_of`](#truth_of)(L, `nullish`).
+
+<a id="truth_of"></a>`truth_of`(X, N) either:
+
+1. if X is a [function](js-callgraph.rofl.md#fn_node) and N is `truthy`;
+2. if [`class`](#class)(X) and N is `truthy`;
+3. if [`obj_lit`](#obj_lit)(X) and N is `truthy`;
+4. if [`array`](#array)(X) and N is `truthy`;
+5. if [`regexp`](#regexp)(X) and N is `truthy`;
+6. if [`literal`](#literal)(X, V) and N is `truthy`, unless [`falsy_lit`](#falsy_lit)(V);
+7. if [`literal`](#literal)(X, V), [`falsy_lit`](#falsy_lit)(V), and N is `falsy`;
+8. if X [refers to the free](#free_global) "undefined" in some file and N is `falsy`;
+9. if [`literal`](#literal)(X, `null`) and N is `nullish`;
+10. if X [refers to the free](#free_global) "undefined" in some file and N is `nullish`;
+11. if [`passes`](#passes)(X, Y) and [`truth_of`](#truth_of)(Y, N);
+12. if [`fixed_read`](#fixed_read)(X, Init) and [`truth_of`](#truth_of)(Init, N).
+
+> a read of a `const` or `let` that nothing writes again: its initialiser (a read before it throws)
+
+<a id="fixed_read"></a>`fixed_read`(X, Init) if all of:
+  - D [binds](#binder) some name to a node Init in some file;
+  - [`decl`](#decl)(D, K);
+  - K differs from `var`;
+  - [`binder_read`](#binder_read)(D, something, something, X);
+  - unless some assignment [is written into](#assign_binder) D;
+  - unless [`cw_binder`](#cw_binder)(something, D);
+  - unless [`declarator_id`](#declarator_id)(D, X).
+
+> the left of `||` is the value only where it is truthy, of `&&` only where falsy, of `??` only where it is neither
+> null nor undefined: a literal the operator passes over is not its value
+
+In the flow:
+
 `may_be`(E, VK, V) either:
 
 1. if all of:
-   - [`gives`](#gives)(E, X);
+   - [`logic_op`](#logic_op)(E, something, X, something);
    - [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V);
-   - unless [`assign`](#assign)(E, something, something);
-2. if [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V) and [`awaits`](#awaits)(E, X).
+   - VK differs from `lit`;
+2. if all of:
+   - [`logic_op`](#logic_op)(E, "||", X, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(X, `lit`, V);
+   - VK is `lit`;
+   - unless [`falsy_lit`](#falsy_lit)(V);
+3. if all of:
+   - [`logic_op`](#logic_op)(E, "&&", X, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(X, `lit`, V);
+   - [`falsy_lit`](#falsy_lit)(V);
+   - VK is `lit`;
+4. if all of:
+   - [`logic_op`](#logic_op)(E, "??", X, something);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(X, `lit`, V);
+   - V differs from `null`;
+   - V differs from `undefined`;
+   - VK is `lit`.
+
+`falsy_lit` includes `undefined`, `null`, `false`, 0, "", bigint("0").
+
+`may_be`(E, VK, V) if [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V) and [`awaits`](#awaits)(E, X).
+
+Declared as facts:
+
+- <a id="falsy_lit"></a>`falsy_lit` — rows in this file
 
 ## 14. GENERATORS. Calling a generator function makes a generator OBJECT, the
 
@@ -6547,28 +7772,38 @@ The static/instance member Key of a class CD is a node N if CD [has the decorate
 > silently fewer. A member of an open value, and what calling one returns, is open too. The row is one per place,
 > not one per place it came from: where it came from is asked (`rofl why --all`), not kept for every read.
 
-`may_be`(E, X, Y) either:
+`may_be`(E, N, X) either:
 
-1. if [`bin_op`](#bin_op)(E, something, something, something), X is `open`, and Y is `open`;
-2. if [`un_op`](#un_op)(E, Op, something), Op differs from "void", X is `open`, and Y is `open`;
-3. if [`template_part`](#template_part)(E, 1, something), X is `open`, and Y is `open`;
-4. if [`open_write`](js-structure.rofl.md#open_write)(E, something), X is `open`, and Y is `open`;
-5. if all of:
-   - E [is a callback site](js-callgraph.rofl.md#callback_site) of an origin O at Key;
-   - [`call`](#call)(E);
+1. if [`bin_op`](#bin_op)(E, something, something, something), N is `open`, and X is `open`;
+2. if [`un_op`](#un_op)(E, Op, something), Op differs from "void", N is `open`, and X is `open`;
+3. if [`template_part`](#template_part)(E, 1, something), N is `open`, and X is `open`;
+4. if [`open_write`](js-structure.rofl.md#open_write)(E, something), N is `open`, and X is `open`.
+
+> a Proxy answers every read by its handler, which the model does not run
+
+`may_be`(C, E, X) either:
+
+1. if all of:
+   - [`callee`](#callee)(C, N);
+   - a node N [refers to the free](#free_global) "Proxy" in some file;
+   - E is `open`;
    - X is `open`;
-   - Y is `open`;
+2. if all of:
+   - C [is a callback site](js-callgraph.rofl.md#callback_site) of an origin O at Key;
+   - [`call`](#call)(C);
+   - E is `open`;
+   - X is `open`;
    - unless [`host_valued`](#host_valued)(O, Key);
-6. if all of:
-   - [`object_of`](js-structure.rofl.md#object_of)(E, O);
+3. if all of:
+   - [`object_of`](js-structure.rofl.md#object_of)(C, O);
    - [`may_be`](js-api-effects.rofl.md#may_be)(O, `open`, something);
+   - E is `open`;
    - X is `open`;
-   - Y is `open`;
-7. if all of:
-   - [`callee`](#callee)(E, N);
+4. if all of:
+   - [`callee`](#callee)(C, N);
    - [`may_be`](js-api-effects.rofl.md#may_be)(N, `open`, something);
-   - X is `open`;
-   - Y is `open`.
+   - E is `open`;
+   - X is `open`.
 
 > a function handed in as a parameter returns what the model does not see, whoever hands it
 
@@ -6622,13 +7857,15 @@ In the flow:
    - [`binder_read`](#binder_read)(D, Name, File, E);
    - N is `open`;
    - X is `open`;
+   - unless [`write_misses`](#write_misses)(Y, E);
 2. if all of:
    - [`open_write`](js-structure.rofl.md#open_write)(Y, L);
    - [`ref`](#ref)(L, Name);
    - F [uses](#param_use) Name at a node L;
    - F [uses](#param_use) Name at E;
    - N is `open`;
-   - X is `open`.
+   - X is `open`;
+   - unless [`write_misses`](#write_misses)(Y, E).
 
 > what a call returns that is open, and a pattern over an open value
 

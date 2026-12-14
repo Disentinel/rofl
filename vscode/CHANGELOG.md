@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0 (preview, ROFL 2.0.0)
+
+- The kernel is ROFL 2.0.0, on mesh, the new engine: several threads, a world
+  larger than memory spills to disk. See docs/releases/2.0.md.
+
 ## 1.9.0 (preview, ROFL 1.9.0)
 
 - `draw` takes a kind of the notebook's own, declared with `"@kind"`; the

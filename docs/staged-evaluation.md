@@ -8,7 +8,7 @@ hypothesis below names the measurement that can refute it.
 
 ## What is set aside
 
-The `[surface]` driver was not the road and is deleted (2026-11-22): at 500 files it took 140 times the whole world,
+Publishing what crosses files in a book of its own was not the road (f_surface_is_replaced_by_lemmas_by_keys): at 500 files it took 140 times the whole world,
 because the values every escaping node holds were published across files and each file was evaluated again on
 every growth (7.6 evaluations a file). Volumes, `cool`/`reheat` and `fork` are kept as the working tools.
 
@@ -20,7 +20,7 @@ every growth (7.6 evaluations a file). Volumes, `cool`/`reheat` and `fork` are k
    (program, that file).
 2. **Kept facts are mapped, not parsed.** Reading a fact back from ROFL text costs about a third of deriving it
    (28 MB/s parse, ~200 B a fact, against ~20 µs to derive); a mapped columnar file costs a probe
-   (`rust/storebench/src/colfile.rs`: 0.165 µs mapped against 0.180 µs in heap,
+   (storebench's colfile, removed 2026-12-12: 0.165 µs mapped against 0.180 µs in heap,
    `f_columnar_is_the_answer_and_the_measurement_that_says_so_is_density_not_speed`).
 3. **The evaluation is a plan of stages that each fit.** A stage is a range of strata over a group of volumes: it
    reads the finished relations of the stages below (mapped), runs its own rules only, writes its result to its own
@@ -65,8 +65,8 @@ every growth (7.6 evaluations a file). Volumes, `cool`/`reheat` and `fork` are k
   ρ is 5.2, or about 2.6 without the `derived_by` reflection; `ast_within` alone is a third of what is derived.
 - **H3 is refuted as stated.** The files read one another in one cycle: 48 of 125 files, holding 70 % of the facts.
   But only about 15 000 witnesses cross a file inside it. So a stage is not a file. The cycle is iterated over the
-  thin crossing delta, with every file's local facts kept. That is the difference from the `[surface]` driver,
-  which evaluated each volume again.
+  thin crossing delta, with every file's local facts kept. That is the difference from publishing what crosses
+  in a book, which evaluated each volume again.
 - **H4 holds.** Deriving costs about 5 µs a fact. A mapped fact costs a probe, the same as a heap fact, and nothing
   at open.
 
@@ -100,7 +100,7 @@ from the store.
 
 1. **Derived as given** (the keystone: stages, cache and resume all need it). A stage builds on the one below it in
    memory and across a process (the kept image, the volume). Proved on every world of `npm test` that splits
-   (`scripts/addcheck.ts`, `f_two_stages_equal_the_whole_on_every_world_that_splits`): the lower half of the world's
+   (`addcheck`, deleted 2026-12-13, in git history; `f_two_stages_equal_the_whole_on_every_world_that_splits`): the lower half of the world's
    relations asked, evaluated, kept as a volume and opened, the upper half asked of it, equals the world asking both,
    byte for byte, on all 167; the upper stage goes by delta in 137. Dominance and join lattices are kept with the
    world and open evaluated. Left: an upper stage the addition path evaluates again evaluates the lower one too.
@@ -111,9 +111,9 @@ from the store.
    writes, not the arena (`f_a_kept_layer_streams_its_base_and_copies_none`).
 3. **Resume** (decision 4, H5). Built for the plain path: `Session::resume`
    (`f_a_step_wall_in_the_plain_path_is_a_continuation`). The place it stopped is kept in the volume, so another
-   process opens it and goes on: `scripts/vscode_pieces.ts` evaluates vscode in pieces of a fixed time, each its own
+   process opens it and goes on: `vscode_pieces` (deleted 2026-12-13, in git history) evaluated vscode in pieces of a fixed time, each its own
    process, to the same state (`f_an_evaluation_goes_on_in_another_process_from_its_volume`).
-4. **The planner and its refusal** (decisions 3 and 6, H1, H3). Built: `scripts/stage_plan.ts FACTS LIMIT_MB` takes
+4. **The planner and its refusal** (decisions 3 and 6, H1, H3). Built, and deleted 2026-12-13 with mesh as the sole engine (in git history): `stage_plan` FACTS LIMIT_MB` took
    the imports from the model, keeps each ring of files importing one another by value whole, packs the rings under
    the limit, imported first, and refuses a ring heavier than the limit, naming it; `rules/stage-plan.rofl` checks
    the plan as facts. `--run` evaluates it stage by stage, a process each over the last volume, `--check` against the
