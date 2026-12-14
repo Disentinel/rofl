@@ -13,7 +13,7 @@ no engine of this package's version is installed for this platform, said on
 stderr with the package to install.
 
 ```sh
-rofl ask    'reaches(a, X)'      boot.rofl world.rofl    # the rows, one per line
+rofl ask    'reaches(a, X)'      boot.rofl world.rofl    # the rows, one per line; --json as `rofl serve` answers, --sarif as one SARIF log
 rofl why    'reaches(a, c)'      boot.rofl world.rofl    # what proves it
 rofl why --all 'total(a, 7)'     boot.rofl world.rofl    # every member of every cell
 rofl why --summary 'reaches(a, c)' boot.rofl world.rofl  # for a reviewer: the fact, the source lines the proof touches in order (File:Line and text), the negations counted
@@ -115,6 +115,14 @@ byte over every world `npm test` loads, refusals included.
 `{"ok":true,"removed","added"}` for an excise, `{"ok":false,"error"}` for a
 refused question. With no question it prints `{"ok":true,"state","partial"}`.
 A run that ends before answering prints `{"ok":false,"error","exit"}`.
+
+**`--sarif`** prints the rows of every ask of the run as ONE SARIF 2.1.0 log, for what reads code-scanning reports
+(GitHub code scanning, an editor's SARIF viewer, Archify's Code Analysis atlas as an external source): a rule per
+relation asked, a result per row, its message the row's bindings (`reach: F = `request(options, cb) {` (adapters/http.js:727), A = net`),
+its location the first value the world places at a file and a line (as `places` of `--json`), the other placed values
+its related locations; a row that places nothing is a result with no location. `invocations[0].properties.partial`
+says a partial answer. Only asks: with a why, whynot or excise it exits 1. A run that ends before answering prints
+`{"ok":false,"error","exit"}` as `--json` does. `rofl ask 'reach(F, A)' @js scan.rofl effects.rofl --sarif > rofl.sarif`.
 
 **A `.rofl.md` file** is a world written as executable Markdown: wherever a file is named, the
 binary reads it into rules natively, after the worlds its `reads:` names, as `scripts/read.ts` does

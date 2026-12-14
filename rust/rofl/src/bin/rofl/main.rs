@@ -32,6 +32,7 @@ mod nb;
 mod place;
 mod remote;
 mod render;
+mod sarif;
 mod seed;
 mod serve;
 mod wire;
