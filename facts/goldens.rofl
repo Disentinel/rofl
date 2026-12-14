@@ -813,7 +813,7 @@ golden_state("whynot_unloaded", "8f6d5b234ced0464", 706).
 golden_state("notebook_ledger", "b36b7a8251ed1edb", 37437).
 golden_state("rules_findings", "185b49ac921149de", 30261).
 golden_state("agg_proofs", "3b7b7a83d48edcb4", 45539).
-golden_state("spec_coverage", "24256be40a3ab51c", 5556).
+golden_state("spec_coverage", "6c6ac033ad059bb0", 5562).
 
 golden_host("nope", "01a3cc5e8d9555dd", 0, 175).
 golden_host("sus", "1f5b4a224e269910", 0, 332).
@@ -1635,7 +1635,7 @@ golden_cost("whynot_unloaded", 132, 621).
 golden_cost("notebook_ledger", 7786, 19095).
 golden_cost("rules_findings", 5116, 15437).
 golden_cost("agg_proofs", 7850, 23737).
-golden_cost("spec_coverage", 943, 3173).
+golden_cost("spec_coverage", 944, 3176).
 
 golden_rel("aka", "@cell", 21).
 golden_rel("aka", "@mem", 43).
@@ -63036,16 +63036,16 @@ golden_rel("agg_proofs", "workaround_marker[main]", 14).
 golden_rel("agg_proofs", "workaround_site[main]", 19).
 golden_rel("agg_proofs", "writes_to[$kernel]", 163).
 golden_rel("spec_coverage", "@other", 1).
-golden_rel("spec_coverage", "@wit", 785).
+golden_rel("spec_coverage", "@wit", 786).
 golden_rel("spec_coverage", "accepted[map]", 1).
 golden_rel("spec_coverage", "accepted_shortcut[coverage]", 1).
 golden_rel("spec_coverage", "alarm[main]", 1).
 golden_rel("spec_coverage", "amends[map]", 17).
 golden_rel("spec_coverage", "artifact_present[checks]", 3).
-golden_rel("spec_coverage", "asserted_by[$kernel]", 1598).
+golden_rel("spec_coverage", "asserted_by[$kernel]", 1600).
 golden_rel("spec_coverage", "authority[main]", 35).
 golden_rel("spec_coverage", "boot_rank[main]", 10).
-golden_rel("spec_coverage", "check[checks]", 1114).
+golden_rel("spec_coverage", "check[checks]", 1115).
 golden_rel("spec_coverage", "check_stands[coverage]", 27).
 golden_rel("spec_coverage", "citation_ok[checks]", 142).
 golden_rel("spec_coverage", "cited_check[map]", 27).
@@ -63057,7 +63057,7 @@ golden_rel("spec_coverage", "conclusion_lit[$kernel]", 52).
 golden_rel("spec_coverage", "conclusion_tense[$kernel]", 52).
 golden_rel("spec_coverage", "covered[coverage]", 28).
 golden_rel("spec_coverage", "crossing[main]", 5).
-golden_rel("spec_coverage", "derived_by[$kernel]", 801).
+golden_rel("spec_coverage", "derived_by[$kernel]", 802).
 golden_rel("spec_coverage", "discharged_by[map]", 3).
 golden_rel("spec_coverage", "duty[boot]", 9).
 golden_rel("spec_coverage", "duty[decided]", 14).
@@ -63097,9 +63097,9 @@ golden_rel("spec_coverage", "rule_known[main]", 52).
 golden_rel("spec_coverage", "sees[main]", 18).
 golden_rel("spec_coverage", "stratum[main]", 10).
 golden_rel("spec_coverage", "superseded[coverage]", 11).
-golden_rel("spec_coverage", "test_file[checks]", 52).
+golden_rel("spec_coverage", "test_file[checks]", 53).
 golden_rel("spec_coverage", "unattended[coverage]", 100).
 golden_rel("spec_coverage", "uncovered[coverage]", 103).
-golden_rel("spec_coverage", "unwritten[coverage]", 46).
+golden_rel("spec_coverage", "unwritten[coverage]", 47).
 golden_rel("spec_coverage", "uses_builtin[$kernel]", 3).
 golden_rel("spec_coverage", "writes_to[$kernel]", 52).
