@@ -1088,6 +1088,19 @@ type wherever the program takes it (`api_returns`, read by @graph: `Pattern.comp
 says. Checked by `npm test` as `java_oracle` (`examples/java/oracle`, `oracle.rofl`): 22 pass, 1 unknown, 0 wrong of 23
 (the unknown calls a method on a lambda's parameter of no declared type).
 
+**Whether Java code runs**: `control.rofl` of `@java` (`domains/cs/software/code/java/control.rofl`), in the words of
+@python's: `rofl ask 'dead[java](X)' @java code.rofl`. `guarded[java](X)` a call or statement may not run when its method
+runs (an arm of if/else, a group or rule of switch, a loop's body but a do's or `while (true)`'s, a handler, the right of
+`&&`/`||`, `?:`, a lambda's body, a statement after one that may leave, labelled breaks and switch fall-through
+included), `dead[java](X)` it never runs (after `System.exit` or a call of a method that never returns, in a handler
+nothing reaches, in `if (false)`, in a method nothing runs), `never_returns[java](F)`, `f_raises[java](F, Class)` (the
+JDK's classes of exceptions by their own sources), `reached[java](F)` (runs on every run from a `static main`; a
+try-with-resources runs its resource's `close`), `unreached[java](F)` (private, not annotated, named nowhere). A call
+counts as never returning only where @graph puts it on one static, private, final method or constructor, on no object,
+`this`, a class or a value just constructed. Checked by `npm test` as `java_control` (`examples/java/control`, its
+`expected.rofl` written before the rules and checked by `Trace.java`, the JVM under JDI; `cf_score(Right, Loose, Wrong,
+N)` 64, 4, 0 of 68, `fn_score` 37, 2, 0 of 39).
+
 **C#'s standard library** is the library `@csharp` (`domains/cs/software/code/csharp/`), over `@graph`'s C# and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @csharp code.rofl`. What .NET 10's base class library declares
 and does is read from dotnet/runtime's own sources (tag v10.0.9), not listed: `scanner/bcl.ts RUNTIME` scans the Linux
