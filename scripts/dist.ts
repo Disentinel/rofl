@@ -122,9 +122,11 @@ for (const f of ['examples/review.rofl.md', 'examples/notebook/review.rofl.md', 
     else cpSync(path.join(ROOT, f), dst);
   }
 }
-const guide = (f: string) => readFileSync(path.join(ROOT, 'guide', f), 'utf8').replace(/<!-- (BEGIN|END) [^>]*-->\n/g, '');
+const guide = (f: string) => readFileSync(path.join(ROOT, 'guide', f), 'utf8').replace(/<!-- (BEGIN|END) [^>]*-->\n/g, '').replaceAll('](../docs/cli.md)', '](CLI.md)');
 if (!guide('INSTALL.md').includes(`Node ${NODE.match(/\d+/)![0]} or later`) || !guide('INSTALL.md').includes(`VS Code ${VSCODE.slice(1).replace(/\.0$/, '')} or later`)) throw new Error(`guide/INSTALL.md does not ask for Node ${NODE} and VS Code ${VSCODE}`);
 for (const f of ['WHAT.md', 'ASKING.md', 'QUICKSTART.md', 'CONCEPTS.md', 'WRITING.md', 'AGENTS.md', 'CHEATSHEET.md', 'INSTALL.md', 'MODELS.md', 'CUSTOMIZING.md']) writeFileSync(path.join(PKG, f), guide(f));
+// the engine's manual: every verb and flag; the guides point at it
+writeFileSync(path.join(PKG, 'CLI.md'), readFileSync(path.join(ROOT, 'docs/cli.md'), 'utf8').replace(/<!-- (BEGIN|END) [^>]*-->\n/g, ''));
 writeFileSync(path.join(PKG, 'DRAWING.md'), guide('DRAWING.md').replace(/\]\(\.\.\//g, ']('));
 cpSync(path.join(ROOT, 'guide/pictures'), path.join(PKG, 'pictures'), { recursive: true });
 writeFileSync(path.join(PKG, 'README.md'), guide('README-npm.md'));
