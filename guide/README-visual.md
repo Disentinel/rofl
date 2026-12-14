@@ -16,7 +16,7 @@ Nothing to install; a page loads it in one line.
 step, `why(literal)` is a fact's proof.
 
 A notebook reads the picture vocabularies as `reads: ["@graph"]` (and
-`@time`, `@table`, `@space`, `@scene`, `@terrain`, `@lesson`, `@stage`,
+`@time`, `@table`, `@space`, `@scene`, `@terrain`, `@lesson`, `@stage`, `@flowchart`,
 `@style`, `@motion`, `@tour`, `@kind`, ...) and its own files beside the
 page as `reads: ["./corp.rofl.md"]`.
 

@@ -52,6 +52,8 @@ Declared as facts:
 `lesson` is of the family `lesson`.
 `stage` is of the family `stage`.
 `terrain` is of the family `terrain`.
+`flowchart` is of the family `flowchart`.
+`own` is of the family `own`.
 `blocks_cloud_bill` draws the kind `blocks`.
 `blocks_cloud_bill` tours its picture.
 `blocks_cloud_bill` checks itself.
@@ -67,6 +69,9 @@ Declared as facts:
 `terrain_island` draws the kind `terrain`.
 `terrain_island` tours its picture.
 `terrain_island` checks itself.
+`lesson_drift` draws the kind `lesson`.
+`lesson_drift` tours its picture.
+`lesson_drift` checks itself.
 `lesson_fixpoint` draws the kind `lesson`.
 `lesson_fixpoint` tours its picture.
 `lesson_fixpoint` checks itself.
@@ -142,6 +147,9 @@ Declared as facts:
 `claim_proof` checks itself.
 `deploy_argument` draws the kind `argument`.
 `deploy_argument` checks itself.
+`flowchart_merge_train` draws the kind `flowchart`.
+`flowchart_merge_train` tours its picture.
+`flowchart_merge_train` checks itself.
 `access_upset` lights 8 marks.
 `access_upset` fills 83 percent of its cell.
 `access_upset` writes its picture as "markdown".
@@ -193,10 +201,16 @@ Declared as facts:
 `family_tree` lights 14 marks.
 `family_tree` fills 52 percent of its cell.
 `family_tree` writes its picture as "gedcom".
+`flowchart_merge_train` lights 16 marks.
+`flowchart_merge_train` fills 76 percent of its cell.
+`flowchart_merge_train` writes its picture as "text".
 `layout_words` lights 12 marks.
 `layout_words` fills 52 percent of its cell.
 `layout_words` writes its picture as "mermaid".
 `layout_words` writes its picture as "dot".
+`lesson_drift` lights 4 marks.
+`lesson_drift` fills 84 percent of its cell.
+`lesson_drift` writes its picture as "text".
 `lesson_fixpoint` lights 3 marks.
 `lesson_fixpoint` fills 73 percent of its cell.
 `lesson_fixpoint` writes its picture as "text".

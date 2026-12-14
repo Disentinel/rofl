@@ -13,7 +13,7 @@ const ROOT = new URL('..', import.meta.url).pathname, SRC = `${ROOT}examples/vis
 const argv = process.argv.slice(2), oi = argv.indexOf('--out');
 const OUT = path.resolve(oi >= 0 ? argv[oi + 1] : `${ROOT}showcase/dist`);
 const PART: Record<string, string> = { blocks: 'Объём', scene: 'Объём', terrain: 'Объём', lesson: 'Уроки и сцены', stage: 'Уроки и сцены', space: 'Пространство', time: 'Время',
-  table: 'Таблицы и графики', notation: 'Нотация', graph: 'Графы', argument: 'Графы' };
+  table: 'Таблицы и графики', notation: 'Нотация', graph: 'Графы', argument: 'Графы', flowchart: 'Графы' };
 
 const kindOf = (text: string) => /^draw (\w+)/m.exec(text)?.[1] ?? 'graph';
 const name = (file: string) => '`' + file.replace(/\.rofl\.md$/, '').replace(/-/g, '_') + '`';
