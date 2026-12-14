@@ -142,8 +142,7 @@ impl Eval {
     /// Whether a fact is a lemma: given, in a relation the lower stage concludes.
     pub(super) fn is_lemma(&mut self, id: FactId) -> bool {
         let r = self.store.rec(id);
-        let cut = self.store.lemma_cut.is_some() && !self.store.here(id);
-        if !r.base() && !cut {
+        if !r.base() {
             return false;
         }
         let key = (self.rules.len(), self.cut_books());

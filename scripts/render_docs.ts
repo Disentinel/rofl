@@ -179,7 +179,7 @@ function visualReference(): string {
 }
 
 const BLOCKS: Block[] = [
-  { file: 'README.md', name: 'deviations', source: 'facts/deviations.rofl', render: deviations },
+  { file: 'docs/language.md', name: 'deviations', source: 'facts/deviations.rofl', render: deviations },
   { file: 'CLAUDE.md', name: 'commands', source: 'package.json + facts/commands.rofl', render: commands },
   { file: 'CLAUDE.md', name: 'knobs', source: 'facts/commands.rofl, inventory in docs/knobs.md', render: knobs },
   { file: 'domains/cs/software/code/js/facts/model-units.rofl', name: 'units', source: 'MODEL_FILES of notebook/front.ts', render: modelUnits, comment: '-- ' },

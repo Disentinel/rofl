@@ -376,17 +376,18 @@ impl Set {
 impl Set {
     /// Its state as words, for a world kept to be taken on by delta (mesh/resume.rs): the rows, the derivations, the
     /// rows taken out. The tables are made again from the rows.
-    pub fn words(&self, out: &mut Vec<u64>) {
+    /// Each piece is handed to `put` as it comes.
+    pub fn put_words(&self, put: &mut dyn FnMut(&[u64])) {
         for v in [&self.rows, &self.heads, &self.wits, &self.dead] {
-            out.push(v.len() as u64);
-            out.extend_from_slice(v);
+            put(&[v.len() as u64]);
+            put(v);
         }
-        out.extend([self.n as u64, self.wit_n as u64, self.dead_n as u64]);
+        put(&[self.n as u64, self.wit_n as u64, self.dead_n as u64]);
         // a lattice's cells as they stand, a dead value too, and each value's one before
         let cells: Vec<u64> = self.cells.iter().map(|&j| j as u64).collect();
         for v in [cells, self.prev.iter().map(|&j| j as u64).collect()] {
-            out.push(v.len() as u64);
-            out.extend(v);
+            put(&[v.len() as u64]);
+            put(&v);
         }
     }
 

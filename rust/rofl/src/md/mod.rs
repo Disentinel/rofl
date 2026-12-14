@@ -644,11 +644,6 @@ fn tree_roots() -> Vec<PathBuf> {
     roots
 }
 
-/// One library alone: `libraries(&[name])`.
-pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
-    libraries(&[name.to_string()])
-}
-
 /// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
 /// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder, and `scan_root(NAME,
 /// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by
@@ -657,7 +652,7 @@ pub fn library(name: &str) -> Result<Vec<PathBuf>, String> {
 /// world file.
 pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     let text = read_file(path)?;
-    if !["uses(", "loads(", "scan_root("].iter().any(|w| text.contains(w)) { return Ok(None); }
+    if !["uses(", "loads(", "scan_root(", "packages("].iter().any(|w| text.contains(w)) { return Ok(None); }
     let mut h = crate::term::Heap::default();
     let Ok(clauses) = crate::rofl_parse::parse(&mut h, &text) else { return Ok(None) };
     let facts = |rel: &str| -> Vec<Vec<String>> {
@@ -665,8 +660,8 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
             c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
         }).collect()
     };
-    let (uses, loads, roots) = (facts("uses"), facts("loads"), facts("scan_root"));
-    if uses.is_empty() && loads.is_empty() && roots.is_empty() { return Ok(None); }
+    let (uses, loads, roots, packages) = (facts("uses"), facts("loads"), facts("scan_root"), facts("packages"));
+    if uses.is_empty() && loads.is_empty() && roots.is_empty() && packages.is_empty() { return Ok(None); }
     let dir = absolute(path.parent().unwrap_or(Path::new("")));
     let mut out = Vec::new();
     let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
@@ -679,6 +674,7 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         }
     }
     out.extend(loads.iter().map(|l| normal(&dir.join(&l[0]))));
+    for p in &packages { out.extend(package_books(path, &dir, p)?); }
     out.push(absolute(path));
     if !roots.is_empty() {
         let mut req = String::from("-- the scans of a world file, written by the engine\n");
@@ -697,8 +693,163 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     Ok(Some(out))
 }
 
+/// `packages(npm, "package-lock.json", "enox://HOST/IDENTITY")`: the book of each package and version the lockfile
+/// holds, read from the node (npm/debug/4.4.3 of Disentinel/rofl-packages is the book npm.debug.4.4.3), and a file of
+/// `pkg_in_lock(npm, Name, Version)` facts, so a package the node holds no book of is said, not silently unknown.
+/// `packages(pypi, "uv.lock", ..)` reads a Python lock the same way: uv.lock, poetry.lock, pylock.toml or a
+/// requirements file of `name==version` lines, each project named as PyPI normalizes it (pypi.requests.2.34.2).
+/// `packages(crates, "Cargo.lock", ..)` reads the crates a Cargo.lock took from crates.io (crates.memchr.2.8.4).
+/// `packages(packagist, "composer.lock", ..)` reads Composer's lock, `packages` and `packages-dev`, a version without
+/// its `v` (packagist.symfony.console.7.4.0).
+/// `packages(nuget, "packages.lock.json", ..)` reads NuGet's lock, every package each target framework resolves, its id
+/// lowercased as NuGet compares ids (nuget.newtonsoft.json.13.0.4).
+fn package_books(world: &Path, dir: &Path, p: &[String]) -> Result<Vec<PathBuf>, String> {
+    let [eco, lock, node] = p else { return Err(format!("{}: packages(Ecosystem, Lockfile, \"enox://HOST/IDENTITY\")", world.display())) };
+    let lock = normal(&dir.join(lock));
+    let held = match eco.as_str() {
+        "npm" => npm_lock(&lock)?,
+        "pypi" => pypi_lock(&read_file(&lock)?),
+        "packagist" => composer_lock(&lock)?,
+        "crates" => cargo_lock(&read_file(&lock)?),
+        "nuget" => nuget_lock(&lock)?,
+        _ => return Err(format!("{}: packages({eco}, ..): npm, pypi, crates, packagist and nuget lockfiles are read", world.display())),
+    };
+    let parts: Vec<&str> = node.strip_prefix("enox://").unwrap_or("").split('/').collect();
+    let [host, identity] = parts[..] else { return Err(format!("{}: packages(.., .., {node:?}): the node is enox://HOST/IDENTITY", world.display())) };
+    let names: Vec<String> = held.iter().map(|(n, ver)| format!("{eco}.{}.{ver}", n.replace('/', "."))).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let (mut files, note) = crate::enox::books(host, identity, &refs)?;
+    if let Some(n) = note { eprintln!("{n}"); }
+    let mut facts = format!("-- the packages {} holds, written by the engine\n", lock.display());
+    for (n, ver) in &held { facts += &format!("pkg_in_lock({eco}, {n:?}, {ver:?}).\n"); }
+    let at = cache_home().join("rofl/worlds").join(format!("{}.lock.rofl", crate::store::fnv64(&format!("{}", lock.display()))));
+    std::fs::create_dir_all(at.parent().unwrap_or(Path::new("."))).map_err(|e| format!("{}: {e}", at.display()))?;
+    if std::fs::read_to_string(&at).ok().as_deref() != Some(facts.as_str()) { std::fs::write(&at, &facts).map_err(|e| format!("{}: {e}", at.display()))?; }
+    files.push(at);
+    Ok(files)
+}
+
+type Held = std::collections::BTreeSet<(String, String)>;
+
+fn npm_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    let mut held = Held::new();
+    if let Some(pk) = v["packages"].as_object() {
+        for (k, e) in pk {
+            let Some(name) = k.rsplit_once("node_modules/").map(|(_, n)| n) else { continue };
+            if let Some(ver) = e["version"].as_str().filter(|_| e["link"].as_bool() != Some(true)) { held.insert((name.to_string(), ver.to_string())); }
+        }
+    } else {
+        fn walk(d: &serde_json::Value, held: &mut Held) {
+            for (n, e) in d.as_object().into_iter().flatten() {
+                if let Some(ver) = e["version"].as_str() { held.insert((n.clone(), ver.to_string())); }
+                walk(&e["dependencies"], held);
+            }
+        }
+        walk(&v["dependencies"], &mut held);
+    }
+    Ok(held)
+}
+
+fn composer_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    Ok(["packages", "packages-dev"].iter().flat_map(|k| v[k].as_array().into_iter().flatten())
+        .filter_map(|e| Some((e["name"].as_str()?.to_lowercase(), e["version"].as_str()?.trim_start_matches('v').to_string())))
+        .collect())
+}
+
+fn nuget_lock(lock: &Path) -> Result<Held, String> {
+    let v: serde_json::Value = serde_json::from_str(&read_file(lock)?).map_err(|e| format!("{}: {e}", lock.display()))?;
+    Ok(v["dependencies"].as_object().into_iter().flat_map(|fw| fw.values()).filter_map(|d| d.as_object()).flatten()
+        .filter(|(_, e)| e["type"].as_str() != Some("Project"))
+        .filter_map(|(n, e)| Some((n.to_lowercase(), e["resolved"].as_str()?.to_string())))
+        .collect())
+}
+
+/// the crates of a Cargo.lock: each `[[package]]` crates.io gave (`source = "registry+.."`), not the workspace's own
+fn cargo_lock(text: &str) -> Held {
+    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
+    let mut held = Held::new();
+    let (mut name, mut ver, mut reg): (Option<String>, Option<String>, bool) = (None, None, false);
+    for l in text.lines().map(str::trim).chain(["[end]"]) {
+        if l.starts_with('[') {
+            if let (true, Some(n), Some(v)) = (reg, name.take(), ver.take()) { held.insert((n, v)); }
+            (name, ver, reg) = (None, None, false);
+        } else if let Some(n) = val(l, "name") {
+            name = Some(n);
+        } else if let Some(v) = val(l, "version") {
+            ver = Some(v);
+        } else if let Some(src) = val(l, "source") {
+            reg = src.starts_with("registry+");
+        }
+    }
+    held
+}
+
+/// the projects of a Python lock: each `[[package]]` (uv, poetry) or `[[packages]]` (PEP 751) table's name and version,
+/// or a requirement pinned `name==version`; a name as PyPI normalizes it (PEP 503: `Typing_Extensions` is typing-extensions)
+fn pypi_lock(text: &str) -> Held {
+    let norm = |n: &str| n.trim().split(['-', '_', '.']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-").to_lowercase();
+    let val = |l: &str, k: &str| l.strip_prefix(k).map(str::trim_start).and_then(|r| r.strip_prefix('=')).map(|r| r.trim().trim_matches('"').to_string());
+    let mut held = Held::new();
+    let (mut table, mut name, mut ver): (bool, Option<String>, Option<String>) = (false, None, None);
+    for l in text.lines().map(str::trim) {
+        if l.starts_with('[') {
+            if let (true, Some(n), Some(v)) = (table, name.take(), ver.take()) { held.insert((norm(&n), v)); }
+            table = l == "[[package]]" || l == "[[packages]]";
+            (name, ver) = (None, None);
+        } else if table {
+            if let Some(n) = val(l, "name") { name.get_or_insert(n); }
+            if let Some(v) = val(l, "version") { ver.get_or_insert(v); }
+        } else if let Some((n, v)) = l.split(['#', ';']).next().unwrap_or("").split_once("==") {
+            let n = n.split('[').next().unwrap_or(n);
+            if !n.trim().is_empty() && !l.starts_with('-') { held.insert((norm(n), v.trim().to_string())); }
+        }
+    }
+    if let (true, Some(n), Some(v)) = (table, name, ver) { held.insert((norm(&n), v)); }
+    held
+}
+
 fn cache_home() -> PathBuf {
     std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache")))
         .unwrap_or_else(std::env::temp_dir)
+}
+
+#[cfg(test)]
+mod pypi_lock_tests {
+    #[test]
+    fn reads_cargo_lock() {
+        let lock = "version = 4\n[[package]]\nname = \"regex-syntax\"\nversion = \"0.8.12\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"x\"\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"regex-syntax\",\n]\n";
+        let held: Vec<_> = super::cargo_lock(lock).into_iter().collect();
+        assert_eq!(held, vec![("regex-syntax".to_string(), "0.8.12".to_string())]);
+    }
+
+    #[test]
+    fn reads_uv_poetry_pylock_and_requirements() {
+        let uv = "version = 1\n[[package]]\nname = \"Typing_Extensions\"\nversion = \"4.16.0\"\nsource = { registry = \"x\" }\ndependencies = [{ name = \"idna\" }]\n[package.optional-dependencies]\nx = []\n[[package]]\nname = \"app\"\nsource = { editable = \".\" }\n";
+        let held: Vec<_> = super::pypi_lock(uv).into_iter().collect();
+        assert_eq!(held, vec![("typing-extensions".to_string(), "4.16.0".to_string())]);
+        let req = "# pinned\nrequests[socks]==2.34.2 ; python_version >= '3.9'\n-e .\nidna>=3\n";
+        let held: Vec<_> = super::pypi_lock(req).into_iter().collect();
+        assert_eq!(held, vec![("requests".to_string(), "2.34.2".to_string())]);
+    }
+
+    #[test]
+    fn reads_composer_lock() {
+        let at = std::env::temp_dir().join(format!("composer-{}.lock", std::process::id()));
+        std::fs::write(&at, r#"{"packages":[{"name":"Symfony/Console","version":"v7.4.0"}],"packages-dev":[{"name":"psr/log","version":"3.0.2"}]}"#).unwrap();
+        let held: Vec<_> = super::composer_lock(&at).unwrap().into_iter().collect();
+        let _ = std::fs::remove_file(&at);
+        assert_eq!(held, vec![("psr/log".to_string(), "3.0.2".to_string()), ("symfony/console".to_string(), "7.4.0".to_string())]);
+    }
+
+    #[test]
+    fn reads_nuget_lock() {
+        let at = std::env::temp_dir().join(format!("packages-{}.lock.json", std::process::id()));
+        std::fs::write(&at, r#"{"version":1,"dependencies":{"net8.0":{"Newtonsoft.Json":{"type":"Direct","requested":"[13.0.4, )","resolved":"13.0.4"},"App.Core":{"type":"Project"}},"net10.0":{"Serilog":{"type":"Transitive","resolved":"4.4.2"}}}}"#).unwrap();
+        let held: Vec<_> = super::nuget_lock(&at).unwrap().into_iter().collect();
+        let _ = std::fs::remove_file(&at);
+        assert_eq!(held, vec![("newtonsoft.json".to_string(), "13.0.4".to_string()), ("serilog".to_string(), "4.4.2".to_string())]);
+    }
 }

@@ -111,7 +111,6 @@ fn a_recursive_quorum_at_scale_is_the_fixpoint_computed_here() {
     let got: HashSet<String> = s.ask("believed(X)").unwrap().rows.into_iter().map(|r| r[0].clone()).collect();
     let want_names: HashSet<String> = want.keys().map(|k| format!("n{k}")).collect();
     assert_eq!(got, want_names, "the belief is the fixpoint");
-    // every quorum: its two members, and its height, as computed here (the old evaluator's cells)
     assert!(took.as_secs() < 30, "{n} nodes took {took:?}");
 }
 

@@ -1,0 +1,125 @@
+-- jdk.rofl — WHAT THE JDK'S OWN PUBLIC CLASSES DECLARE, read from its sources (lib/src.zip of a JDK 25 build) as ts_tree
+-- writes their trees ([ast_ts]): each public class, interface, enum and record of a package, its members with their
+-- number of parameters, whether they are public and static, the type each returns, the types it extends, what its file
+-- imports, and the calls each member's body makes. scanner/jdk.ts asks these over the sources, a package at a time,
+-- and writes facts/jdk-surface.rofl; the model reads that file, never the sources.
+--
+--   src_type(Pkg, Cls, Kind)                     Kind class | interface | enum | record; Pkg "java/util"
+--   src_member(Pkg, Cls, Name, N, L, Vis, Static) a method (a constructor is "<init>") of N parameters, declared at
+--                                                line L; Vis public or hidden (protected, package, private); Static
+--                                                static or inst
+--   src_param(Pkg, Cls, Name, L, I, Type)        its I-th parameter is of the class or primitive Type
+--   src_returns(Pkg, Cls, Name, Type)            the type a public method returns, by the simple name it is written
+--   src_base(Pkg, Cls, Base)                     a type it extends or implements, by simple name
+--   src_import(Pkg, Cls, Name, From)             its file imports the type Name of the package From
+--   src_star(Pkg, Cls, From)                     its file imports the package From whole
+--   src_call(Pkg, Cls, Name, L, X, Recv, Callee, K)  the body of the member Name at line L makes the call X of
+--                                                Callee with K arguments, on Recv: "" for its own class (`now(c)`,
+--                                                `this.f()`, `this(...)`), else a type by simple name
+--                                                (`Locale.getDefault()`; `new Formatter()` is "<init>" of Formatter)
+--   src_arg(X, I, Type)                          the I-th argument of X is of the class Type, by its form
+--   src_arg_call(X, I, Recv, Name)               the I-th argument of X is the call Name of the type Recv
+imports(main, ast_ts).
+
+edb(src_up). edb(src_kind).
+src_up("A"). src_up("B"). src_up("C"). src_up("D"). src_up("E"). src_up("F"). src_up("G"). src_up("H"). src_up("I").
+src_up("J"). src_up("K"). src_up("L"). src_up("M"). src_up("N"). src_up("O"). src_up("P"). src_up("Q"). src_up("R").
+src_up("S"). src_up("T"). src_up("U"). src_up("V"). src_up("W"). src_up("X"). src_up("Y"). src_up("Z").
+src_kind(class_declaration, class). src_kind(interface_declaration, interface). src_kind(enum_declaration, enum).
+src_kind(record_declaration, record).
+edb(prim_kind). prim_kind(integral_type). prim_kind(floating_point_type). prim_kind(boolean_type).
+
+-- the package of a file, and the dotted names it writes: `java.util.regex` is "java/util/regex"
+jfile(R) :- file[ast_ts](R, _, java).
+decl_of(R, D, K) :- jfile(R), child[ast_ts](R, c, _, D), node[ast_ts](D, java, K, _).
+pkg_node(R, X) :- decl_of(R, D, package_declaration), child[ast_ts](D, c, 0, X).
+imp_node(R, I, X) :- decl_of(R, I, import_declaration), child[ast_ts](I, c, 0, X), not attr[ast_ts](I, token, "static").
+tree jup(Inner, Outer).
+jup(I, O) :- node[ast_ts](O, java, scoped_identifier, _), child[ast_ts](O, scope, _, I).
+named(X) :- pkg_node(_, X).
+named(X) :- imp_node(_, _, X).
+dot(X, S) :- jup(X, _), node[ast_ts](X, java, identifier, _), attr[ast_ts](X, text, S).
+dot(X, S) :- named(X), node[ast_ts](X, java, identifier, _), attr[ast_ts](X, text, S).
+dot(O, S) :- dot(I, A), jup(I, O), child[ast_ts](O, name, _, N), attr[ast_ts](N, text, B), S is concat(A, concat("/", B)).
+file_pkg(R, P) :- pkg_node(R, X), dot(X, P).
+star_node(I) :- decl_of(_, I, import_declaration), child[ast_ts](I, c, _, A), node[ast_ts](A, java, asterisk, _).
+file_import(R, Name, From) :- imp_node(R, I, X), not star_node(I), child[ast_ts](X, scope, _, Y), dot(Y, From),
+                              child[ast_ts](X, name, _, N), attr[ast_ts](N, text, Name).
+file_star(R, From) :- imp_node(R, I, X), star_node(I), dot(X, From).
+
+-- the public types at the top of a file
+pub(D) :- child[ast_ts](D, c, _, M), node[ast_ts](M, java, modifiers, _), attr[ast_ts](M, token, "public").
+stat(D) :- child[ast_ts](D, c, _, M), node[ast_ts](M, java, modifiers, _), attr[ast_ts](M, token, "static").
+priv(D) :- child[ast_ts](D, c, _, M), node[ast_ts](M, java, modifiers, _), attr[ast_ts](M, token, "private").
+top(R, D, Name, Kind) :- decl_of(R, D, K), src_kind(K, Kind), pub(D), child[ast_ts](D, name, _, N), attr[ast_ts](N, text, Name).
+jtype(R, D, Name, Kind) :- top(R, D, Name, Kind).
+-- and one level in, named Outer.Inner (`Base64.Encoder`, `Map.Entry`): public, or any not private inside an interface
+inner(R, D, O, B) :- top(R, O, _, _), child[ast_ts](O, body, _, B), child[ast_ts](B, c, _, D), node[ast_ts](D, java, K, _), src_kind(K, _).
+inner_open(D) :- inner(_, D, _, _), pub(D).
+inner_open(D) :- inner(_, D, O, _), top(_, O, _, interface), not priv(D).
+jtype(R, D, Name, Kind) :- inner_open(D), inner(R, D, O, _), top(R, O, ON, _), node[ast_ts](D, java, K, _), src_kind(K, Kind),
+                           child[ast_ts](D, name, _, N), attr[ast_ts](N, text, IN), Name is concat(ON, concat(".", IN)).
+cls(D, P, C) :- jtype(R, D, C, _), file_pkg(R, P).
+src_type(P, C, Kind) :- jtype(R, D, C, Kind), file_pkg(R, P).
+-- its body: a class's, an interface's, a record's, or the declarations after an enum's constants
+tbody(D, B) :- jtype(_, D, _, _), child[ast_ts](D, body, _, B), not node[ast_ts](B, java, enum_body, _).
+tbody(D, B) :- jtype(_, D, _, _), child[ast_ts](D, body, _, E), node[ast_ts](E, java, enum_body, _), child[ast_ts](E, c, _, B),
+               node[ast_ts](B, java, enum_body_declarations, _).
+mem(D, M) :- tbody(D, B), child[ast_ts](B, c, _, M), node[ast_ts](M, java, method_declaration, _).
+mem(D, M) :- tbody(D, B), child[ast_ts](B, c, _, M), node[ast_ts](M, java, constructor_declaration, _).
+mname(M, Name) :- mem(_, M), node[ast_ts](M, java, method_declaration, _), child[ast_ts](M, name, _, N), attr[ast_ts](N, text, Name).
+mname(M, "<init>") :- mem(_, M), node[ast_ts](M, java, constructor_declaration, _).
+-- an interface's members are public unless private
+open_m(D, M) :- mem(D, M), pub(M).
+open_m(D, M) :- mem(D, M), jtype(_, D, _, interface), not priv(M).
+vis(D, M, public) :- open_m(D, M).
+vis(D, M, hidden) :- mem(D, M), not open_m(D, M).
+st(M, static) :- mem(_, M), stat(M).
+st(M, inst) :- mem(_, M), not stat(M).
+mparam(M, X) :- mem(_, M), child[ast_ts](M, parameters, _, Ps), child[ast_ts](Ps, c, _, X), node[ast_ts](X, java, formal_parameter, _).
+mparam(M, X) :- mem(_, M), child[ast_ts](M, parameters, _, Ps), child[ast_ts](Ps, c, _, X), node[ast_ts](X, java, spread_parameter, _).
+arity(M, N) :- mem(_, M), N is count(X : mparam(M, X)).
+member(D, M, Name, N) :- mname(M, Name), arity(M, N), mem(D, M).
+src_member(P, C, Name, N, L, V, S) :- member(D, M, Name, N), cls(D, P, C), vis(D, M, V), st(M, S), line[ast_ts](M, L).
+-- the type of each parameter, by simple name, where it is a class (`String s`, `List<T> xs`), not a primitive
+src_param(P, C, Name, L, I, T) :- member(D, M, Name, _), cls(D, P, C), line[ast_ts](M, L), child[ast_ts](M, parameters, _, Ps),
+                                  child[ast_ts](Ps, c, I, X), child[ast_ts](X, type, _, Y), tname(Y, T).
+
+-- types by the simple name they are written with: `Pattern`, `List<String>` is List
+tname(X, T) :- node[ast_ts](X, java, type_identifier, _), attr[ast_ts](X, text, T).
+tname(X, T) :- node[ast_ts](X, java, K, _), prim_kind(K), attr[ast_ts](X, text, T).
+tname(X, T) :- node[ast_ts](X, java, generic_type, _), child[ast_ts](X, c, 0, Y), node[ast_ts](Y, java, type_identifier, _),
+               attr[ast_ts](Y, text, T).
+src_returns(P, C, Name, T) :- member(D, M, Name, _), vis(D, M, public), child[ast_ts](M, type, _, X), tname(X, T), cls(D, P, C).
+base_list(D, L) :- jtype(_, D, _, _), child[ast_ts](D, interfaces, _, S), child[ast_ts](S, c, _, L).
+base_list(D, L) :- jtype(_, D, _, interface), child[ast_ts](D, c, _, E), node[ast_ts](E, java, extends_interfaces, _),
+                   child[ast_ts](E, c, _, L).
+src_base(P, C, B) :- jtype(_, D, _, _), child[ast_ts](D, superclass, _, S), child[ast_ts](S, c, _, X), tname(X, B), cls(D, P, C).
+src_base(P, C, B) :- cls(D, P, C), base_list(D, L), child[ast_ts](L, c, _, X), tname(X, B).
+src_import(P, C, Name, From) :- jtype(R, _, C, _), file_pkg(R, P), file_import(R, Name, From).
+src_star(P, C, From) :- jtype(R, _, C, _), file_pkg(R, P), file_star(R, From).
+
+-- THE CALLS A MEMBER'S BODY MAKES, lambdas and local classes in it included, but not those that only make the message
+-- of an exception it throws (`throw new NumberFormatException(String.format(...))`)
+inside(M, B) :- mem(_, M), child[ast_ts](M, body, _, B).
+inside(M, Y) :- inside(M, X), child[ast_ts](X, _, _, Y), not node[ast_ts](Y, java, throw_statement, _).
+argc(X, N) :- child[ast_ts](X, arguments, _, A), N is count(Y : child[ast_ts](A, c, _, Y)).
+recv(X, "") :- node[ast_ts](X, java, method_invocation, _), not child[ast_ts](X, object, _, _).
+recv(X, "") :- node[ast_ts](X, java, method_invocation, _), child[ast_ts](X, object, _, O), node[ast_ts](O, java, this, _).
+recv(X, S)  :- node[ast_ts](X, java, method_invocation, _), child[ast_ts](X, object, _, O), node[ast_ts](O, java, identifier, _),
+               attr[ast_ts](O, text, S), U is str_sub(S, 0, 1), src_up(U).
+calls(M, X, R, Name, K) :- inside(M, X), recv(X, R), child[ast_ts](X, name, _, N), attr[ast_ts](N, text, Name), argc(X, K).
+calls(M, X, T, "<init>", K) :- inside(M, X), node[ast_ts](X, java, object_creation_expression, _), child[ast_ts](X, type, _, Y),
+                               tname(Y, T), argc(X, K).
+calls(M, X, "", "<init>", K) :- inside(M, X), node[ast_ts](X, java, explicit_constructor_invocation, _),
+                                child[ast_ts](X, constructor, _, Y), node[ast_ts](Y, java, this, _), argc(X, K).
+src_call(P, C, Name, L, X, R, Callee, K) :- calls(M, X, R, Callee, K), member(D, M, Name, _), cls(D, P, C), line[ast_ts](M, L).
+-- what an argument is where its form says (`new StringBuilder()`, a string, a parameter of the member, `Locale.getDefault()`),
+-- so that a call picks among the overloads of as many parameters the ones it can mean
+arg(X, I, A) :- calls(_, X, _, _, _), child[ast_ts](X, arguments, _, As), child[ast_ts](As, c, I, A).
+src_arg(X, I, T) :- arg(X, I, A), node[ast_ts](A, java, object_creation_expression, _), child[ast_ts](A, type, _, Y), tname(Y, T).
+src_arg(X, I, "String") :- arg(X, I, A), node[ast_ts](A, java, string_literal, _).
+arg_name(M, X, I, V) :- calls(M, X, _, _, _), arg(X, I, A), node[ast_ts](A, java, identifier, _), attr[ast_ts](A, text, V).
+param_type(M, V, T) :- mparam(M, F), child[ast_ts](F, name, _, Nm), attr[ast_ts](Nm, text, V), child[ast_ts](F, type, _, Y), tname(Y, T).
+src_arg(X, I, T) :- arg_name(M, X, I, V), param_type(M, V, T).
+src_arg_call(X, I, R, Name) :- arg(X, I, A), recv(A, R), child[ast_ts](A, name, _, N), attr[ast_ts](N, text, Name).

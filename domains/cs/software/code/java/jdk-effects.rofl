@@ -1,0 +1,197 @@
+-- jdk-effects.rofl — WHAT THE JDK'S OWN CLASSES DO OUTSIDE THE PROGRAM, read from its sources (facts/jdk-surface.rofl,
+-- written by scanner/jdk.ts) instead of typed member by member, as @python reads typeshed. The sources say what exists,
+-- what each member returns and what each member's body calls; what a member does outside is said once per package or
+-- class, and derived from the bodies:
+--   quiet packages and types (below)   compute on the program's memory: every public member of their public types does
+--                                      nothing outside, unless its body reaches a member that does
+--   the body                           a member of a quiet type that calls a member the table says (graph/effects/
+--                                      java.rofl: `System.currentTimeMillis`, `Locale.getDefault`) or one of a quiet type
+--                                      that reaches one, has its effect: `s.toLowerCase()` reads the host's locale
+--                                      because its body is `toLowerCase(Locale.getDefault())`, `new Date()` the clock,
+--                                      `LocalDateTime.now()` the clock and the host's time zone
+--   graph/effects/java.rofl            the rows: what a member of a type that reaches the disk, the network, the clock or
+--                                      the process does
+-- A lambda a member is given (`xs.forEach(f)`) is a function of the program and says its own effects. What is left is a
+-- work list, read from the sources, not from what a corpus called: jdk_unsaid[effect](Pkg, Cls, Name).
+
+-- the packages of the runtime that work on memory alone, and the types that do in a package that does not
+edb(jdk_quiet_pkg). edb(jdk_quiet_type). edb(jdk_loud_type).
+jdk_quiet_pkg("java/lang"). jdk_quiet_pkg("java/lang/annotation"). jdk_quiet_pkg("java/lang/constant").
+jdk_quiet_pkg("java/util"). jdk_quiet_pkg("java/util/function"). jdk_quiet_pkg("java/util/stream").
+jdk_quiet_pkg("java/util/regex"). jdk_quiet_pkg("java/util/concurrent/atomic"). jdk_quiet_pkg("java/util/concurrent/locks").
+jdk_quiet_pkg("java/math"). jdk_quiet_pkg("java/text"). jdk_quiet_pkg("java/nio"). jdk_quiet_pkg("java/nio/charset").
+jdk_quiet_pkg("java/time"). jdk_quiet_pkg("java/time/format"). jdk_quiet_pkg("java/time/temporal").
+jdk_quiet_pkg("java/time/chrono").
+-- a stream or a reader that wraps another, or holds bytes in memory: opening the file or the socket is the effect, said
+-- where it happens (`new FileInputStream(f)`, `socket.getInputStream()`), as @python's json.load of a file opened
+jdk_quiet_type("java/io", "StringReader"). jdk_quiet_type("java/io", "StringWriter"). jdk_quiet_type("java/io", "Reader").
+jdk_quiet_type("java/io", "Writer"). jdk_quiet_type("java/io", "InputStream"). jdk_quiet_type("java/io", "OutputStream").
+jdk_quiet_type("java/io", "ByteArrayInputStream"). jdk_quiet_type("java/io", "ByteArrayOutputStream").
+jdk_quiet_type("java/io", "CharArrayReader"). jdk_quiet_type("java/io", "CharArrayWriter").
+jdk_quiet_type("java/io", "BufferedReader"). jdk_quiet_type("java/io", "BufferedWriter").
+jdk_quiet_type("java/io", "BufferedInputStream"). jdk_quiet_type("java/io", "BufferedOutputStream").
+jdk_quiet_type("java/io", "InputStreamReader"). jdk_quiet_type("java/io", "OutputStreamWriter").
+jdk_quiet_type("java/io", "DataInputStream"). jdk_quiet_type("java/io", "DataOutputStream").
+jdk_quiet_type("java/io", "Closeable"). jdk_quiet_type("java/io", "Serializable").
+jdk_quiet_type("java/net", "URI"). jdk_quiet_type("java/net", "URLEncoder"). jdk_quiet_type("java/net", "URLDecoder").
+jdk_quiet_type("java/security", "MessageDigest"). jdk_quiet_type("java/util/zip", "CRC32"). jdk_quiet_type("java/util/zip", "CRC32C").
+jdk_quiet_type("java/util/zip", "Adler32"). jdk_quiet_type("java/util/zip", "Deflater"). jdk_quiet_type("java/util/zip", "Inflater").
+jdk_quiet_type("java/util/concurrent", "ConcurrentHashMap"). jdk_quiet_type("java/util/concurrent", "ConcurrentMap").
+jdk_quiet_type("java/util/concurrent", "CopyOnWriteArrayList"). jdk_quiet_type("java/util/concurrent", "ConcurrentLinkedQueue").
+jdk_quiet_type("java/util/concurrent", "TimeUnit"). jdk_quiet_type("java/util/concurrent", "ExecutionException").
+jdk_quiet_type("java/nio/file", "Path"). jdk_quiet_type("java/nio/file", "Paths").
+-- a client, a request, an address: the call that reaches the network is said (jdk_seed, below), the rest builds values
+jdk_quiet_type("java/net/http", "HttpClient"). jdk_quiet_type("java/net/http", "HttpRequest").
+jdk_quiet_type("java/net/http", "HttpResponse"). jdk_quiet_type("java/net/http", "HttpHeaders").
+jdk_quiet_type("java/net", "InetAddress"). jdk_quiet_type("java/net", "Inet4Address"). jdk_quiet_type("java/net", "Inet6Address").
+-- in a quiet package, the types that reach the process, its threads, the loading of code or the files of the runtime
+jdk_loud_type("java/lang", "System"). jdk_loud_type("java/lang", "Runtime"). jdk_loud_type("java/lang", "Process").
+jdk_loud_type("java/lang", "ProcessBuilder"). jdk_loud_type("java/lang", "ProcessHandle"). jdk_loud_type("java/lang", "Thread").
+jdk_loud_type("java/lang", "ThreadGroup"). jdk_loud_type("java/lang", "ClassLoader"). jdk_loud_type("java/lang", "Class").
+jdk_loud_type("java/lang", "Module"). jdk_loud_type("java/lang", "ModuleLayer"). jdk_loud_type("java/lang", "StackWalker").
+jdk_loud_type("java/lang", "SecurityManager"). jdk_loud_type("java/lang", "ScopedValue").
+jdk_loud_type("java/util", "Random"). jdk_loud_type("java/util", "Scanner"). jdk_loud_type("java/util", "Timer").
+jdk_loud_type("java/util", "TimerTask"). jdk_loud_type("java/util", "ServiceLoader"). jdk_loud_type("java/util", "ResourceBundle").
+jdk_loud_type("java/util", "PropertyResourceBundle"). jdk_loud_type("java/util", "ListResourceBundle").
+jdk_loud_type("java/util", "SplittableRandom").
+
+-- WHICH TYPE A NAME MEANS where a source writes it: of its own package, one its file imports, java.lang's, or one of a
+-- package its file imports whole
+jdk_cls(P, C) :- jdk_type(P, C, _).
+jdk_sees(P, C, P, N)  :- jdk_named(P, C, N), jdk_cls(P, N).
+jdk_sees(P, C, F, N)  :- jdk_import(P, C, N, F), jdk_cls(F, N), not jdk_cls(P, N).
+jdk_named(P, C, N) :- jdk_call(P, C, _, _, _, N, _, _), N != "".
+jdk_named(P, C, N) :- jdk_call(P, C, _, _, X, _, _, _), jdk_arg(X, _, N).
+jdk_named(P, C, N) :- jdk_call(P, C, _, _, X, _, _, _), jdk_arg_call(X, _, N, _).
+jdk_named(P, C, N) :- jdk_base(P, C, N).
+jdk_named(P, C, N) :- jdk_returns(P, C, _, N).
+jdk_near(P, C, N) :- jdk_named(P, C, N), jdk_cls(P, N).
+-- a type nested in the type that names it, or in the type that holds it (`Encoder` in Base64 is Base64.Encoder)
+jdk_inner(P, C, N, Q) :- jdk_named(P, C, N), Q is concat(C, concat(".", N)).
+jdk_inner(P, C, N, Q) :- jdk_named(P, C, N), O is str_pre(C, "."), O != C, Q is concat(O, concat(".", N)).
+jdk_sees(P, C, P, Q) :- jdk_inner(P, C, N, Q), jdk_cls(P, Q), not jdk_cls(P, N).
+jdk_near(P, C, N) :- jdk_inner(P, C, N, Q), jdk_cls(P, Q).
+jdk_near(P, C, N) :- jdk_named(P, C, N), jdk_import(P, C, N, _).
+jdk_sees(P, C, "java/lang", N) :- jdk_named(P, C, N), not jdk_near(P, C, N), jdk_cls("java/lang", N).
+jdk_sees(P, C, F, N) :- jdk_named(P, C, N), not jdk_near(P, C, N), not jdk_cls("java/lang", N), jdk_star(P, C, F), jdk_cls(F, N).
+-- the name a source writes and the type it sees by it: itself, or the nested type it names
+jdk_tname_is(N, N) :- jdk_named(_, _, N).
+jdk_tname_is(N, Q) :- jdk_inner(_, _, N, Q).
+-- the types a type extends, and its ancestors
+jdk_super(P, C, P2, C2) :- jdk_base(P, C, B), jdk_sees(P, C, P2, C2), jdk_named(P, C, B), jdk_tname_is(B, C2).
+jdk_anc(P, C, P, C) :- jdk_cls(P, C).
+jdk_anc(P, C, P3, C3) :- jdk_anc(P, C, P2, C2), jdk_super(P2, C2, P3, C3).
+-- a throwable carries what it was told; it reaches nothing outside
+jdk_quiet_cls(P, C) :- jdk_cls(P, C), jdk_quiet_pkg(P), not jdk_loud_type(P, C).
+jdk_quiet_cls(P, C) :- jdk_quiet_type(P, C), jdk_cls(P, C).
+jdk_quiet_cls(P, C) :- jdk_anc(P, C, "java/lang", "Throwable").
+
+-- THE EFFECTS A BODY REACHES: a call of a member the table says, or of a member of a quiet type that reaches one.
+-- The table is matched where a program's call would be: the type by its simple name (`Locale`, `System`), the type
+-- under its package (`java/util.Locale`), a constructor as the key of its package (`java/util`, `Date`) or the type
+-- called (`Date`, ""), with its arguments counted where the table counts them (api_argc)
+jdk_site(P, C, M, L, X, P, C, Y, K)   :- jdk_call(P, C, M, L, X, "", Y, K), jdk_quiet_cls(P, C).
+jdk_site(P, C, M, L, X, P2, C2, Y, K) :- jdk_call(P, C, M, L, X, R, Y, K), R != "", jdk_quiet_cls(P, C), jdk_sees(P, C, P2, C2), jdk_tname_is(R, C2).
+jdk_callee(P, C, Y, K) :- jdk_site(_, _, _, _, _, P, C, Y, K).
+jdk_key(P, C, C, X)  :- jdk_callee(P, C, X, _), X != "<init>".
+jdk_key(P, C, T, X)  :- jdk_callee(P, C, X, _), X != "<init>", T is concat(P, concat(".", C)).
+jdk_key(P, C, P, C)  :- jdk_callee(P, C, "<init>", _).
+jdk_key(P, C, C, "") :- jdk_callee(P, C, "<init>", _).
+jdk_said(P, C, X, K, E) :- jdk_callee(P, C, X, K), jdk_key(P, C, T, Y), jdk_xkey(X, C, Y), api_effect(java, T, Y, E).
+jdk_said(P, C, X, K, E) :- jdk_callee(P, C, X, K), not jdk_quiet_cls(P, C), jdk_key(P, C, T, Y), jdk_xkey(X, C, Y),
+                           api_argc(java, T, Y, K, E).
+-- where a quiet type's member is itself the edge of the program: it reads the host's locale or time zone, or the clock,
+-- in a body that calls past the public sources (Clock.currentInstant calls the VM)
+edb(jdk_seed).
+jdk_seed("java/util", "Locale", "getDefault", os_info). jdk_seed("java/util", "TimeZone", "getDefault", os_info).
+jdk_seed("java/util", "TimeZone", "getDefaultRef", os_info). jdk_seed("java/time", "ZoneId", "systemDefault", os_info).
+jdk_seed("java/time", "Clock", "systemDefaultZone", clock). jdk_seed("java/time", "Clock", "systemDefaultZone", os_info).
+jdk_seed("java/time", "Clock", "systemUTC", clock). jdk_seed("java/time", "Clock", "system", clock).
+jdk_seed("java/time", "Clock", "currentInstant", clock).
+jdk_seed("java/net/http", "HttpClient", "send", net_request). jdk_seed("java/net/http", "HttpClient", "sendAsync", net_request).
+jdk_seed("java/net", "InetAddress", "getByName", dns). jdk_seed("java/net", "InetAddress", "getAllByName", dns).
+jdk_seed("java/net", "InetAddress", "getLocalHost", dns). jdk_seed("java/net", "InetAddress", "getHostName", dns).
+jdk_seed("java/net", "InetAddress", "getCanonicalHostName", dns). jdk_seed("java/net", "InetAddress", "isReachable", net_connect).
+jdk_eff(P, C, M, L, E) :- jdk_seed(P, C, M, E), jdk_member(P, C, M, _, L, _, _).
+jdk_xkey(X, C, X)  :- jdk_callee(_, C, X, _), X != "<init>".
+jdk_xkey("<init>", C, C)  :- jdk_callee(_, C, "<init>", _).
+jdk_xkey("<init>", C, "") :- jdk_callee(_, C, "<init>", _).
+-- which overloads a call can mean: those of as many parameters, but one whose parameter is of a class the argument is
+-- not (`this(Locale.getDefault(), new StringBuilder())` is not `Formatter(String fileName, String csn)`)
+jdk_ovl(P, C, Y, K, P, C, L) :- jdk_callee(P, C, Y, K), jdk_member(P, C, Y, K, L, _, _).
+jdk_own(P, C, M, N) :- jdk_member(P, C, M, N, _, _, _).
+jdk_ovl(P, C, Y, K, P2, C2, L) :- jdk_callee(P, C, Y, K), Y != "<init>", not jdk_own(P, C, Y, K), jdk_anc(P, C, P2, C2),
+                                  jdk_member(P2, C2, Y, K, L, _, _).
+jdk_argt(X, I, T) :- jdk_arg(X, I, T).
+jdk_argt(X, I, T) :- jdk_arg_call(X, I, R, N), jdk_arg_in(X, P, C), jdk_sees(P, C, P2, C2), jdk_tname_is(R, C2), jdk_returns(P2, C2, N, T).
+jdk_argt(X, I, T) :- jdk_arg_call(X, I, "", N), jdk_arg_in(X, P, C), jdk_returns(P, C, N, T).
+jdk_arg_in(X, P, C) :- jdk_site(P, C, _, _, X, _, _, _, _).
+jdk_argc_cls(X, I, P2, T2) :- jdk_argt(X, I, T), jdk_arg_in(X, P, C), jdk_sees(P, C, P2, T2), jdk_tname_is(T, T2).
+jdk_fits(X, I, T2) :- jdk_argc_cls(X, I, P, T), jdk_anc(P, T, _, T2).
+-- a primitive fits a primitive, and the classes that box it
+edb(jdk_boxed).
+jdk_boxed("long", "Long"). jdk_boxed("int", "Integer"). jdk_boxed("short", "Short"). jdk_boxed("byte", "Byte").
+jdk_boxed("char", "Character"). jdk_boxed("double", "Double"). jdk_boxed("float", "Float"). jdk_boxed("boolean", "Boolean").
+jdk_prim(T) :- jdk_boxed(T, _).
+jdk_box(T, B) :- jdk_boxed(T, B).
+jdk_box(T, "Object") :- jdk_prim(T).
+jdk_box(T, "Comparable") :- jdk_prim(T).
+jdk_box(T, "Serializable") :- jdk_prim(T).
+jdk_box(T, "Number") :- jdk_boxed(T, B), B != "Boolean", B != "Character".
+jdk_misfit(X, P2, C2, L) :- jdk_site(_, _, _, _, X, P, C, Y, K), jdk_ovl(P, C, Y, K, P2, C2, L), jdk_param(P2, C2, Y, L, I, T2),
+                            jdk_argt(X, I, T), jdk_prim(T), not jdk_prim(T2), not jdk_box(T, T2), jdk_cls(_, T2).
+jdk_misfit(X, P2, C2, L) :- jdk_site(_, _, _, _, X, P, C, Y, K), jdk_ovl(P, C, Y, K, P2, C2, L), jdk_param(P2, C2, Y, L, I, T2),
+                            jdk_argc_cls(X, I, _, _), not jdk_fits(X, I, T2), jdk_cls(_, T2), T2 != "Object".
+-- a member a seed says is what the seed says, not what else its body does on the way (a lookup's cache reads the clock)
+jdk_seeded(P, C, M) :- jdk_seed(P, C, M, _).
+-- a member said to do nothing outside whatever its body calls: Date's time, kept as milliseconds, is normalized in the
+-- host's zone only after the deprecated setters, which say so themselves (getHours, setMonth)
+edb(jdk_quiet_member).
+jdk_quiet_member("java/util", "Date", "getTimeImpl").
+jdk_seeded(P, C, M) :- jdk_quiet_member(P, C, M).
+jdk_eff(P, C, M, L, E) :- jdk_site(P, C, M, L, _, P2, C2, Y, K), not jdk_seeded(P, C, M), jdk_said(P2, C2, Y, K, E).
+jdk_eff(P, C, M, L, E) :- jdk_site(P, C, M, L, X, P2, C2, Y, K), not jdk_seeded(P, C, M), jdk_ovl(P2, C2, Y, K, P3, C3, L3), not jdk_misfit(X, P3, C3, L3),
+                          jdk_quiet_cls(P3, C3), jdk_eff(P3, C3, Y, L3, E).
+-- a member a type does not declare is its ancestor's (`list.stream()` is Collection's)
+jdk_has(P, C, M, N, P, C, L) :- jdk_member(P, C, M, N, L, public, _).
+jdk_has(P, C, M, N, P2, C2, L) :- jdk_anc(P, C, P2, C2), jdk_member(P2, C2, M, N, L, public, _), M != "<init>", not jdk_own(P, C, M, N).
+jdk_eff_at(P, C, M, N, E) :- jdk_has(P, C, M, N, P2, C2, L), jdk_eff(P2, C2, M, L, E).
+
+-- WHERE A PROGRAM'S CALL MEETS THEM: a public type is read under its package (`java/util.Collections`, `sort`, after
+-- `import java.util.Collections`; a value `new HashMap<>()` made, `java/util.HashMap`), under its path (a static import),
+-- and by its simple name (a declared type `Matcher m`, java.lang's `String`, a star import) where no other public type
+-- of the runtime has that name, or it is java.lang's
+jdk_name_n(C, N) :- jdk_cls(_, C), N is count(P : jdk_cls(P, C)).
+jdk_root(P, C, T) :- jdk_quiet_cls(P, C), T is concat(P, concat(".", C)).
+jdk_root(P, C, T) :- jdk_quiet_cls(P, C), T is concat(P, concat("/", C)).
+jdk_root(P, C, C) :- jdk_quiet_cls(P, C), jdk_name_n(C, 1).
+jdk_root("java/lang", C, C) :- jdk_quiet_cls("java/lang", C).
+-- a value a member makes is of the type it returns, its methods read under that type wherever the program takes it
+-- (graph/effects.rofl, api_returns): `Pattern.compile(p).matcher(s).find()` is find of "java/util/regex.Matcher"
+jdk_fn_type(P, C, F, P2, C2) :- jdk_has(P, C, F, _, P1, C1, _), jdk_returns(P1, C1, F, Ty), jdk_sees(P1, C1, P2, C2),
+                               jdk_tname_is(Ty, C2), jdk_quiet_cls(P2, C2).
+api_returns(java, T, F, Ty) :- jdk_root(P, C, T), jdk_fn_type(P, C, F, P2, C2), Ty is concat(P2, concat(".", C2)).
+-- a member and the numbers of arguments it is called with: said by count where its body reaches an effect
+-- (`toLowerCase()` the locale, `toLowerCase(Locale.ROOT)` nothing), and quiet where none of its counts does
+jdk_at(T, M, N, P, C) :- jdk_root(P, C, T), jdk_has(P, C, M, N, _, _, _), M != "<init>".
+jdk_loud_n(P, C, M, N) :- jdk_eff_at(P, C, M, N, _).
+jdk_some_loud(T, M) :- jdk_loud_n(P, C, M, N), jdk_at(T, M, N, P, C).
+jdk_tsaid(T, M) :- api_effect(java, T, M, _).
+jdk_tsaid(T, M) :- api_argc(java, T, M, _, _).
+api_none(java, T, M) :- jdk_at(T, M, _, _, _), not jdk_some_loud(T, M), not jdk_tsaid(T, M).
+api_argc(java, T, M, N, E) :- jdk_eff_at(P, C, M, N, E), jdk_at(T, M, N, P, C).
+-- constructors: `new HashMap<>()` is key HashMap of "java/util"; `new StringBuilder()` of java.lang is StringBuilder, ""
+jdk_new(P, C, P, C)  :- jdk_quiet_cls(P, C).
+jdk_new(P, C, C, "") :- jdk_quiet_cls(P, C), jdk_name_n(C, 1).
+jdk_new("java/lang", C, C, "") :- jdk_quiet_cls("java/lang", C).
+jdk_ctor_eff(P, C, N, E) :- jdk_member(P, C, "<init>", N, L, public, _), jdk_eff(P, C, "<init>", L, E).
+jdk_ctor_loud(P, C) :- jdk_ctor_eff(P, C, _, _).
+api_none(java, R, K) :- jdk_new(P, C, R, K), not jdk_ctor_loud(P, C), not jdk_tsaid(R, K).
+api_argc(java, R, K, N, E) :- jdk_new(P, C, R, K), jdk_ctor_eff(P, C, N, E).
+
+-- THE WORK LIST: a public member of a public type of the runtime that is neither quiet nor said by the table, whatever a
+-- program calls
+jdk_tname(P, C, C) :- jdk_cls(P, C).
+jdk_tname(P, C, S) :- jdk_cls(P, C), S is concat(P, concat(".", C)).
+jdk_tkey(P, C, M) :- jdk_tname(P, C, T), api_effect(java, T, M, _).
+jdk_unsaid[effect](P, C, M) :- jdk_member(P, C, M, _, _, public, static), not jdk_quiet_cls(P, C), not jdk_tkey(P, C, M).

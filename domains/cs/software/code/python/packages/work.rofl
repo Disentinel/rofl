@@ -1,0 +1,50 @@
+-- work.rofl — WHAT TO DO NEXT IN THE PYPI KNOWLEDGE BASE, the shape of js/packages/work.rofl over pypi/*/*/kb.rofl
+-- (scanners/pypi_kb.py derive), whose reasons come counted: N members of P call Key of Root, which no row says
+-- (pkg_open_at), or make a call at File:Line @python cannot place (pkg_unplaced_at). What closes them depends on what
+-- the call is:
+--   blocker(P, R, package, Q, N)   R is of the project Q that P requires: derive Q first, then P again
+--   blocker(P, R, stdlib, R, N)    R is Python's own module or builtin: a row of @python
+--   blocker(P, R, other, R, N)     anything else (a project P does not require, a native module of its own)
+--   blocker(P, W, model, W, N)     a call @python could not place, W "File:Line": a gap of the model's rules
+-- Read with @python's facts/stdlib-surface.rofl and every kb.rofl, osv.rofl and top.rofl.
+--   lever(Kind, What, N)        doing What of Kind closes or reopens N members; parked(Kind, What, Why) leaves it out
+--   kb_package(P), kb_count(N)  a project of the top list with effect facts and OSV checked: the measure m_pkg_kb
+
+-- the module of a root ("urllib3/util.Retry" is of urllib3/util) and the top of its import (urllib3)
+root_mod(R, S) :- pkg_open_at(pypi, _, _, R, _, _), S is str_seg(R, ".", 0).
+root_top(R, T) :- root_mod(R, S), T is str_seg(S, "/", 0).
+-- the project a module is of: one derived that gives it, or a requirement named as the import's top (`idna`)
+project_of(R, Q) :- root_mod(R, S), pkg_module(pypi, Q, _, S).
+project_of(R, Q) :- root_top(R, T), pkg_depends(pypi, _, _, T), T = Q.
+std_root(R) :- root_mod(R, S), py_module(S).
+std_root(R) :- root_mod(R, S), py_member("builtins", S, _).
+by_dep(P, V, R, Q) :- project_of(R, Q), pkg_depends(pypi, P, V, Q).
+by_dep_any(P, V, R) :- by_dep(P, V, R, _).
+
+open_n(P, V, R, K, N) :- pkg_open_at(pypi, P, V, R, K, N).
+blocker(P, A, package, Q, N) :- open_n(P, V, R, K, N), by_dep(P, V, R, Q), A is concat(R, concat(".", K)).
+blocker(P, A, stdlib, A, N)  :- open_n(P, _, R, K, N), std_root(R), A is concat(R, concat(".", K)).
+blocker(P, A, other, A, N)   :- open_n(P, V, R, K, N), not std_root(R), not by_dep_any(P, V, R), A is concat(R, concat(".", K)).
+blocker(P, W, model, W, N)   :- pkg_unplaced_at(pypi, P, _, W, N).
+blocker(P, W, wall, W, 1)    :- pkg_wall(pypi, P, _, W).
+
+derived(Q) :- pkg_derived(pypi, Q, _, _, _, _, _).
+derive_next(Q, N) :- blocker(_, _, package, Q, _), not derived(Q), N is sum(C ; P, A : blocker(P, A, package, Q, C)).
+rederive(P) :- blocker(P, _, package, Q, _), derived(Q), not derived_with(P, Q).
+derived_with(P, Q) :- pkg_derived(pypi, Q, V, _, _, _, _), pkg_derived_with(pypi, P, _, F), A is concat(Q, "/"),
+                      B is concat(A, V), F2 is concat(B, "/effects.rofl"), F = F2.
+stdlib_next(A, N) :- blocker(_, A, stdlib, A, _), N is sum(C ; P : blocker(P, A, stdlib, A, C)).
+blocker_kind(Kind, N) :- kind(Kind), N is sum(C ; P, A, W : blocker(P, A, Kind, W, C)).
+kind(package). kind(stdlib). kind(model). kind(other). kind(wall).
+
+edb(parked).
+lever(K, W, N) :- any_lever(K, W, N), not parked(K, W, _).
+any_lever(derive, Q, N) :- derive_next(Q, N).
+any_lever(stdlib, A, N) :- stdlib_next(A, N).
+any_lever(again, P, N)  :- rederive(P), N is sum(C ; A : blocker(P, A, package, _, C)).
+any_lever(model, W, N)  :- blocker(P, W0, model, _, N), A is concat(P, " "), W is concat(A, W0).
+
+kb_package(P) :- top_package(pypi, _, P, _, _), pkg_derived(pypi, P, _, _, _, _, _), osv_checked(pypi, P, _, _, _).
+kb_count(N) :- N is count(P : kb_package(P)).
+closed_share(P, C, M) :- top_package(pypi, _, P, _, _), pkg_derived(pypi, P, _, _, M, C, _).
+kb_members(M, C) :- M is sum(X ; P : closed_share(P, _, X)), C is sum(Y ; P2 : closed_share(P2, Y, _)).

@@ -1,0 +1,24 @@
+-- expected.rofl — THE ORACLE OF @java, written before the model was asked: what each method of src/ does outside the
+-- program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A method the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/java/oracle.rofl).
+-- The host's locale and time zone are os_info, as in @js (#425): `s.toLowerCase()` and `LocalDateTime.now()` read them.
+edb(expect). edb(quiet).
+-- TextUtil.java: text, digests, decimals, dates, containers and streams, memory only
+quiet("TextUtil.java:TextUtil.slugify").  quiet("TextUtil.java:TextUtil.wordCounts").  quiet("TextUtil.java:TextUtil.digest").
+quiet("TextUtil.java:TextUtil.average").  quiet("TextUtil.java:TextUtil.isoDay").  quiet("TextUtil.java:TextUtil.sortedKeys").
+quiet("TextUtil.java:TextUtil.joinUpper").  quiet("TextUtil.java:TextUtil.parsePort").  quiet("TextUtil.java:TextUtil.padLeft").
+-- SysUtil.java: each reaches the disk, the environment, a process, the clock, the network, a stream or the host
+expect("SysUtil.java:SysUtil.readConfig", disk_read).
+expect("SysUtil.java:SysUtil.writeLines", disk_write).
+expect("SysUtil.java:SysUtil.homeCache", env_read).  expect("SysUtil.java:SysUtil.homeCache", os_info).
+expect("SysUtil.java:SysUtil.gitHead", proc_spawn).
+expect("SysUtil.java:SysUtil.elapsed", clock).
+expect("SysUtil.java:SysUtil.stamp", clock).
+expect("SysUtil.java:SysUtil.today", clock).  expect("SysUtil.java:SysUtil.today", os_info).
+expect("SysUtil.java:SysUtil.warn", stderr).
+expect("SysUtil.java:SysUtil.banner", stdout).
+expect("SysUtil.java:SysUtil.resolve", dns).
+expect("SysUtil.java:SysUtil.fetch", net_request).
+expect("SysUtil.java:SysUtil.token", random).
+expect("SysUtil.java:SysUtil.quitWith", proc_exit).
+expect("SysUtil.java:SysUtil.lower", os_info).

@@ -62,6 +62,8 @@ fn language(name: &str) -> Option<Language> {
         "ocaml" => tree_sitter_ocaml::LANGUAGE_OCAML.into(),
         "zig" => tree_sitter_zig::LANGUAGE.into(),
         "objc" => tree_sitter_objc::LANGUAGE.into(),
+        "html" => tree_sitter_html::LANGUAGE.into(),
+        "css" => tree_sitter_css::LANGUAGE.into(),
         _ => return None,
     })
 }
@@ -90,6 +92,8 @@ const EXTS: &[(&str, &[&str])] = &[
     ("ocaml", &["ml"]),
     ("zig", &["zig"]),
     ("objc", &["m", "mm"]),
+    ("html", &["html", "htm"]),
+    ("css", &["css"]),
 ];
 
 fn lang_of(path: &str) -> Option<&'static str> {

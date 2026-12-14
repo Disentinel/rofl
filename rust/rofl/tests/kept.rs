@@ -82,7 +82,6 @@ fn rofl_in(bin: &str, dir: &Dir, cache: &Path, brk: Option<&str>, args: &[&str])
 fn rofl_env(bin: &str, dir: &Dir, cache: &Path, env: &[(&str, String)], brk: Option<&str>, args: &[&str]) -> Ran {
     let mut c = Command::new(bin);
     c.args(args).current_dir(&dir.0).env("XDG_CACHE_HOME", cache).env_remove("ROFL_BREAK").env_remove("ROFL_CACHE_GB").envs(env.iter().map(|(k, v)| (*k, v)));
-    c.env_remove("ROFL_OLD_ENGINE");
     if let Some(b) = brk { c.env("ROFL_BREAK", b); }
     // the memory is the machine's: a neighbour's run that fills it stops this one, which keeps nothing and is run
     // again; thirty times in all the runs of this process, so that a world short of memory by itself ends

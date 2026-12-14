@@ -88,8 +88,7 @@ finding, and listed so that this page does not read as the whole release
   -- --all` prints every answer and every proof whole
   (f_every_why_line_of_a_notebook_failed; `docs/md-world.md`).
 - **What crosses files**: no book; the engine finds it from the rules' keys and reads another file's fact as a
-  lemma (f_surface_is_replaced_by_lemmas_by_keys). The `[surface]` book, its lint and its driver are gone
-  (2026-11-20..22).
+  lemma (f_surface_is_replaced_by_lemmas_by_keys).
 - **Path values**: a string built from parts is a node with parts, its text a
   term (`domains/cs/software/code/js/rules/js-concat.rofl`;
   f_a_string_built_from_parts_is_a_node_with_parts_and_its_text_is_a_term).

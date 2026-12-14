@@ -14,6 +14,7 @@ pub use live::facts_alone;
 pub mod held;
 mod plan;
 mod resume;
+pub mod checkpoint;
 mod prof;
 mod shrug;
 mod spill;
@@ -269,6 +270,23 @@ pub static HANDED_PROPOSE: std::sync::Mutex<Option<String>> = std::sync::Mutex::
 pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>>> = std::sync::Mutex::new(None);
 /// Whether a world kept was taken on by delta (`--resume`), and if not, why.
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
+/// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
+pub fn clock_ms(v: &str) -> Result<u64, u64> {
+    let unit = match v.chars().last() {
+        Some('s') => 1_000,
+        Some('m') => 60_000,
+        Some('h') => 3_600_000,
+        _ => return Err(v.parse().unwrap_or_else(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))),
+    };
+    v[..v.len() - 1].parse::<u64>().map(|n| n * unit).map_err(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))
+}
+
+/// `rofl load --budget 1h`: the clock wall of the first world evaluated, in milliseconds.
+pub static CLOCK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Where the world `rofl load --kept F` evaluates writes its layers (mesh/checkpoint.rs): taken by the first world
+/// evaluated.
+pub static CHECKPOINT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
 /// and back after.
@@ -599,7 +617,7 @@ pub fn evaluate_given(front: Option<&mut crate::session::Session>, args: Vec<Str
 /// of its own inside the one being loaded, and handed back holding what it derives.
 pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let _one = alone();
-    // (without the old evaluator the world is held, so that a session's why and whynot are mesh's)
+    // (the world is held, so that a session's why and whynot are mesh's)
     let hold = true;
     // a world of its own keeps its workers' state, and takes a change on from the state kept before by delta (one
     // mesh declines so is the caller's to evaluate whole)
@@ -659,6 +677,14 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         HANDED_TICK.lock().unwrap().take();
         if keep {
             args.push("--keep-state".into());
+        }
+        // (a world kept by `--kept F` and evaluated anew writes its layers beside F, and a run of it stopped is taken up)
+        let clock = CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+        if clock > 0 {
+            args.extend(["--budget".to_string(), format!("{}s", clock.div_ceil(1000))]);
+        }
+        if let Some(c) = CHECKPOINT.lock().unwrap().take().filter(|_| from.is_none()) {
+            args.extend(["--checkpoint".to_string(), c]);
         }
         if let Some(f) = from {
             args.extend(["--resume".to_string(), f.to_string_lossy().into_owned()]);
@@ -799,6 +825,7 @@ pub fn main(args: Vec<String>) {
     let mut then: Option<String> = None;
     let mut resume_from: Option<String> = None;
     let mut keep_state = false;
+    let mut checkpoint: Option<String> = None;
     let mut beside = false;
     let mut resumed: Option<resume::State> = None;
     let mut then_rows: Vec<(String, usize, Vec<u64>)> = Vec::new();
@@ -824,6 +851,7 @@ pub fn main(args: Vec<String>) {
     let mut strata = false;
     let mut asks_out = false;
     let mut whynots: Vec<(String, bool)> = Vec::new();
+    let mut bounds = crate::engine::WhynotBounds::default();
     // `explain_request(Kind, Atom)` answered after the evaluation and read by a second one, as `rofl load --explain`
     let mut explain = false;
     let mut retract: Vec<String> = Vec::new();
@@ -896,6 +924,9 @@ pub fn main(args: Vec<String>) {
             }
             // the workers' state handed back, for the world kept to hold
             "--keep-state" => keep_state = true,
+            // `--checkpoint F`: each layer's state written to F where it costs no more than the time since the last,
+            // and a run stopped taken up from it (mesh/checkpoint.rs)
+            "--checkpoint" => checkpoint = Some(args.next().expect("--checkpoint F")),
             "--live" => {
                 resident = true;
                 use_world = true;
@@ -916,12 +947,21 @@ pub fn main(args: Vec<String>) {
             }
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
             "--strata" => strata = true,
-            "--budget" => budget = args.next().and_then(|n| n.parse().ok()).expect("--budget N"),
+            // `--budget 1h` (s, m, h): the clock wall, the world stopped there as at the step wall, what it derived printed
+            "--budget" => match args.next().as_deref().map(clock_ms) {
+                Some(Ok(ms)) => eval::DEADLINE.store(ms, std::sync::atomic::Ordering::Relaxed),
+                Some(Err(n)) => budget = n,
+                None => panic!("--budget N"),
+            },
             "--space" => space = args.next().and_then(|n| n.parse().ok()).expect("--space N"),
             "--why" => whys.push((args.next().expect("--why FACT"), false)),
             "--why-all" => whys.push((args.next().expect("--why-all FACT"), true)),
             "--whynot" => whynots.push((args.next().expect("--whynot FACT"), false)),
             "--whynot-all" => whynots.push((args.next().expect("--whynot-all FACT"), true)),
+            "--whynot-bounds" => {
+                let mut n = || args.next().and_then(|n| n.parse().ok()).expect("--whynot-bounds DEPTH NODES");
+                (bounds.max_depth, bounds.max_nodes) = (n(), n());
+            }
             "--explain" => explain = true,
             "--retract" => retract.push(args.next().expect("--retract FACT")),
             "--excise" => excises.push(args.next().expect("--excise FACT")),
@@ -1703,6 +1743,7 @@ pub fn main(args: Vec<String>) {
             side.retain(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).is_some_and(|&r| gate.blocked(&[r], &[r]).is_none()));
         }
     }
+    let ckpt_of = checkpoint.as_ref().map(|_| checkpoint::hash_of(&prog, &facts));
     // the homes are dealt to the processes by what the world gives of each, the same in every process
     let deal = node.as_ref().map(|n| {
         let mut weight = vec![0u64; 1 << 16];
@@ -1895,8 +1936,41 @@ pub fn main(args: Vec<String>) {
     let t1 = Instant::now();
     let (prog2, results2, stats2, shown2) = (Arc::clone(&prog), Arc::clone(&results), Arc::clone(&stats), Arc::clone(&shown));
     let shards2 = eval::shards(&prog, workers);
+    // a run that writes its layers, and takes up the last one written where there is one
+    let mut resume_at = prog.strata as u64;
+    let ckpt = checkpoint.and_then(|f| {
+        let why = if resident || live || ticks > 0 || staged.is_some() || budget > 0 || space > 0 || prog.budget > 0 || node.is_some() || resume_from.is_some() {
+            Some("the run has ticks, walls, a change or several processes")
+        } else if wfs_child.is_some() || shrug_child.is_some() || cells_child.is_some() || ds_child.is_some() || widen_child.is_some() || profile_child.is_some() || below_of.is_some() || INNER.load(std::sync::atomic::Ordering::SeqCst) > 1 {
+            Some("it is a round of another evaluation")
+        } else if !prog.widen.is_empty() || !prog.ds.is_empty() || !prog.doms.is_empty() || prog.derived_by.is_some() || prog.dominated_by.is_some() {
+            Some("it widens, says what it does not know, holds a dominance or reads its derivations")
+        } else {
+            None
+        };
+        if let Some(why) = why {
+            eprintln!("checkpoint: none written: {why}");
+            return None;
+        }
+        let of = ckpt_of.unwrap_or_default();
+        match checkpoint::read(&f, &prog, of, workers) {
+            Ok(Some((s, mut parts))) => {
+                eprintln!("checkpoint: taken up at layer {s} of {}", prog.strata);
+                resume_at = s;
+                let gone: Vec<bool> = (0..prog.rels.len()).map(|r| parts.iter().any(|p| p.gone[r].is_some())).collect();
+                let sets: Vec<Vec<store::Set>> = parts.iter_mut().map(|p| std::mem::take(&mut p.sets)).collect();
+                eval::rebuild(&prog, &sets, &shards2, checkpoint::tag(s), &gone);
+                resumed = Some(resume::State { base: Vec::new(), sets, held: parts.into_iter().map(|p| resume::Held { gone: p.gone, ..p.held }).collect(), rules: (0, 0) });
+            }
+            Ok(None) => {}
+            Err(e) => eprintln!("checkpoint: not taken up, evaluated from the start: {e}"),
+        }
+        Some(Arc::new(checkpoint::Ckpt::new(f, of, workers, if resumed.is_some() { resume_at } else { 0 })))
+    });
     let resumed = resumed.map(|st| {
-        eval::rebuild(&prog, &st.sets, &shards2);
+        if resume_at == prog.strata as u64 {
+            eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
+        }
         st.sets.into_iter().zip(st.held).map(Mutex::new).collect::<Vec<_>>()
     });
     let resumed2 = Arc::new(resumed);
@@ -1981,6 +2055,7 @@ pub fn main(args: Vec<String>) {
             quit(3, format!("refused: process {i} of {n} did not reach the others in {} s (ROFL_NODE_WAIT)", wait.as_secs()));
         });
     }
+    let ckpt_end = ckpt.clone();
     let guards = timely::execute(config, move |w| {
         CONNECTED.store(true, std::sync::atomic::Ordering::Relaxed);
         let me = w.index();
@@ -2008,6 +2083,7 @@ pub fn main(args: Vec<String>) {
         let debug = Arc::clone(&debug2);
         let resid = Arc::clone(&res2);
         let resumed = Arc::clone(&resumed2);
+        let ckpt = ckpt.clone();
         let kept_founded = Arc::clone(&kept_founded2);
         w.dataflow::<u64, _, _>(move |scope| {
             let (handle, stream) = scope.feedback::<Vec<Msg>>(1);
@@ -2033,9 +2109,12 @@ pub fn main(args: Vec<String>) {
                         wk.cx.counts = held.counts;
                         wk.cx.removed = held.removed;
                         wk.cx.fresh_plans = held.fresh;
+                        if !held.gone.is_empty() {
+                            wk.cx.gone = held.gone;
+                        }
                         facts = None;
                         if let Some(c) = layer.as_mut() {
-                            c.downgrade(&time(wk.prog.strata as u64, 0, 0));
+                            c.downgrade(&time(resume_at, 0, 0));
                         }
                     }
                     let mut held: BTreeMap<u64, (Capability<u64>, std::collections::VecDeque<(Vec<u64>, usize)>)> = BTreeMap::new();
@@ -2353,6 +2432,10 @@ pub fn main(args: Vec<String>) {
                                         continue;
                                     }
                                     if wk.cx.pass.is_none() {
+                                        if let Some(k) = ckpt.as_deref() {
+                                            let p = Arc::clone(&wk.prog);
+                                            k.layer(s, &mut wk.cx, &p, p.strata as u64);
+                                        }
                                         wk.start(s, if live { &keep_all } else { &shown });
                                     }
                                     let more = wk.pass();
@@ -2410,6 +2493,10 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     drop(guards);
+    // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
+    if let Some(k) = ckpt_end.filter(|_| !eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed)) {
+        k.done();
+    }
     ds_cycle();
     #[cfg(unix)]
     if let Some(kept) = stdout_kept {
@@ -2946,7 +3033,7 @@ pub fn main(args: Vec<String>) {
         fill |= told.len() < questions.len();
         *HANDED_ASK.lock().unwrap() = told;
     }
-    // a whynot is walked over the rows; one the walk cannot read is asked of the current engine's store, filled
+    // a whynot is walked over the rows
     let mut native: Vec<Option<(String, bool)>> = vec![None; whynots.len()];
     if !whynots.is_empty() && !explain {
         if let Some(s) = session.as_mut() {
@@ -2961,7 +3048,7 @@ pub fn main(args: Vec<String>) {
                     native[i] = Some((format!("{t}\n\n"), false));
                     continue;
                 }
-                let b = crate::engine::WhynotBounds { all: *all, ..Default::default() };
+                let b = crate::engine::WhynotBounds { all: *all, ..bounds };
                 let r = crate::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
                 if let Ok((holds, text)) = r {
                     native[i] = Some((format!("{text}\n\n"), holds));
@@ -2969,8 +3056,7 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    let whynot_fill = native.iter().any(Option::is_none);
-    if (hand && fill) || !whys.is_empty() || whynot_fill || explain {
+    if (hand && fill) || !whys.is_empty() || explain {
         if let Some(s) = session.as_mut() {
             // a why alone walks no more than its negations read: the session holds those relations and what they read
             let only: Option<crate::mesh::HashSet<usize>> = (!(hand && fill) && whynots.is_empty() && !explain && prog.wit).then(|| {
@@ -3140,11 +3226,11 @@ pub fn main(args: Vec<String>) {
         }
     }
     if !hand && !whynots.is_empty() {
-        let Some(s) = session.as_mut() else {
+        if session.is_none() {
             quit(4, "refused: a whynot needs --world".into());
-        };
-        for (i, (f, all)) in whynots.iter().enumerate() {
-            let (text, holds) = native[i].take().unwrap_or_else(|| whynot::ask(s, f, *all, crate::engine::WhynotBounds::default().max_depth));
+        }
+        for (i, (f, _all)) in whynots.iter().enumerate() {
+            let (text, holds) = native[i].take().unwrap_or_else(|| (format!("{f}: a whynot mesh's rows cannot tell\n\n"), false));
             print!("{text}");
             if holds {
                 code = 4;
@@ -3301,7 +3387,7 @@ pub fn main(args: Vec<String>) {
                             });
                             match walked {
                                 Some((_, text)) => (format!("{text}\n\n"), true),
-                                None => (whynot::ask(s, &q, b.all, b.max_depth).0, true),
+                                None => (format!("{q}: a whynot mesh's rows cannot tell\n\n"), true),
                             }
                         }
                         None => ("a whynot needs --world".to_string(), false),

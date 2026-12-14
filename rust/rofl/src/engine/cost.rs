@@ -35,9 +35,6 @@ pub struct CostState {
     pub prem_cost: FxMap<(Sym, u64), PremCost>,
     /// The same by the premise whose news the firing was solved from (0: the whole evaluation, no news).
     pub prem_cost_at: FxMap<(Sym, u64, u64), PremCost>,
-    pub(super) read_rows: u64,
-    pub(super) widest: Widest,
-    pub(super) wide_floor: usize,
     /// Rows read under each rule, and the count at which it is next said to be hot.
     pub read_by_rule: FxMap<Sym, (u64, u64)>,
     /// The rows a rule reads before it is hot, where given (`hot_given`, a test's world too small to cross its own
@@ -87,21 +84,13 @@ pub struct MemPeak {
 impl Default for CostState {
     fn default() -> Self {
         CostState {
-            prem_cost: FxMap::default(), prem_cost_at: FxMap::default(), read_rows: 0, widest: Widest::default(), wide_floor: 0,
+            prem_cost: FxMap::default(), prem_cost_at: FxMap::default(),
             read_by_rule: FxMap::default(), hot_read: 1, hot_given: false, top_read: 0, on_hot: None, hot_said: Vec::new(),
             argm_by_rule: FxMap::default(), ns_by_rule: FxMap::default(), fires_by_rule: FxMap::default(),
             sols_by_rule: FxMap::default(), new_by_rule: FxMap::default(), fresh_whole_by_rule: FxMap::default(), again_by_rule: FxMap::default(), steps_by_rule: FxMap::default(), delta_by_rule: FxMap::default(), activation_by_rule: FxMap::default(),
             mem: MemPeak::default(),
         }
     }
-}
-
-pub struct Mark {
-    key: (Sym, u64),
-    at: u64,
-    read0: u64,
-    outer: Widest,
-    outer_floor: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -178,69 +167,6 @@ pub(super) fn prem_key(b: &BodyElem) -> Option<u64> {
 }
 
 impl Eval {
-    /// A read of the store by premise `l` under `s`, of `n` rows; its bindings kept only when it
-    /// is wider than any read of the premise being solved before.
-    /// A rule crossing `hot_read`, and each doubling after, while it has read the most, is said at once (`on_hot`):
-    /// a rule that blows up may never end for its report to be read.
-    pub(super) fn note_read(&mut self, l: &Lit, s: &Subst, n: usize) {
-        self.cost.read_rows += n as u64;
-        if let Some(rid) = self.cur_rule {
-            let first = self.hot_first();
-            let e = self.cost.read_by_rule.entry(rid).or_insert((0, first));
-            e.0 += n as u64;
-            let (read, next) = *e;
-            self.cost.top_read = self.cost.top_read.max(read);
-            if read >= next {
-                // (the world grows while the rule reads: it is measured against the world as it stands)
-                let now = self.hot_first();
-                let e = self.cost.read_by_rule.get_mut(&rid).expect("counted above");
-                if read < now {
-                    e.1 = now;
-                } else {
-                    e.1 = read.saturating_mul(2);
-                    if read >= self.cost.top_read {
-                        self.say_hot(rid, l, s);
-                    }
-                }
-            }
-        }
-        if n > self.cost.wide_floor && n > self.cost.widest.n {
-            let at = l.args.iter().map(|a| resolve(&mut self.h, *a, s)).collect();
-            self.cost.widest = Widest { n, at };
-        }
-    }
-
-    /// The rows a rule reads before it is first said hot: the world's facts as they stand, unless given.
-    pub(super) fn hot_first(&self) -> u64 {
-        if self.cost.hot_given { self.cost.hot_read } else { (self.store.len_ids() as u64).max(1) }
-    }
-
-    #[cold]
-    fn say_hot(&mut self, rid: Sym, l: &Lit, s: &Subst) {
-        let at: Vec<Term> = l.args.iter().map(|a| resolve(&mut self.h, *a, s)).collect();
-        let bound = self.bound_text(l, &at);
-        let mut lit = String::new();
-        canon_lit(&self.h, l, &mut lit);
-        let r = self.rules.iter().find(|r| r.id == rid);
-        let head = r.map_or(String::new(), |r| format!(" ({})", self.h.name(r.clause.head.rel)));
-        let k = r.and_then(|r| r.clause.body.iter().position(|b| matches!(b, BodyElem::Pos(p) | BodyElem::Neg(p) if p.rel == l.rel && p.args == l.args)));
-        let mut said = format!(
-            "rule {}{head} has read {} rows for {} new facts, more than the world's {} facts and the most of any rule; it is reading premise {}{lit}",
-            self.h.name(rid),
-            self.cost.read_by_rule[&rid].0,
-            self.cost.new_by_rule.get(&rid).copied().unwrap_or(0),
-            self.hot_first(),
-            k.map_or(String::new(), |k| format!("{}, ", k + 1)),
-        );
-        if !bound.is_empty() {
-            said += &format!(" at {bound}");
-        }
-        if let Some(f) = self.cost.on_hot {
-            f(&said);
-        }
-        self.cost.hot_said.push(said);
-    }
-
     fn bound_text(&self, l: &Lit, at: &[Term]) -> String {
         let mut bound: Vec<String> = Vec::new();
         for (a, v) in l.args.iter().zip(at) {
@@ -383,23 +309,6 @@ impl Eval {
     /// parts that held it, the largest first (`peak_bytes[profile]` the same as facts).
     pub fn heap_said(&self) -> Option<String> {
         heap_said_over(&[self])
-    }
-
-    /// The heap told at a check of the steps or at a rule's end: a new peak keeps the rule firing, and one a
-    /// sixteenth past the last taken apart is taken apart again, so the parts are never more than that below it.
-    #[inline]
-    pub(super) fn note_heap(&mut self) {
-        let live = HEAP_LIVE.load(std::sync::atomic::Ordering::Relaxed) as i64;
-        if live <= self.cost.mem.live {
-            return;
-        }
-        self.cost.mem.live = live;
-        HEAP_PEAK.fetch_max(live, std::sync::atomic::Ordering::Relaxed);
-        self.cost.mem.rule = self.cur_rule;
-        if live > self.cost.mem.at + self.cost.mem.at / 16 {
-            self.cost.mem.at = live;
-            self.cost.mem.parts = self.mem_parts();
-        }
     }
 
     /// The rows each rule has read so far, to be set against later (`meter_read`).
@@ -694,42 +603,6 @@ impl Eval {
             }
         }
         out
-    }
-}
-
-impl CostState {
-    /// Premise `b` of rule `rid` about to be solved: what its cost is measured from.
-    #[inline(never)]
-    pub(super) fn cost_mark(&mut self, rid: Option<Sym>, at: Option<u64>, b: &BodyElem) -> Option<Mark> {
-        let key = (rid?, prem_key(b)?);
-        let floor = self.prem_cost.get(&key).map_or(0, |c| c.widest.n);
-        Some(Mark {
-            key,
-            at: at.unwrap_or(0),
-            read0: self.read_rows,
-            outer: std::mem::take(&mut self.widest),
-            outer_floor: std::mem::replace(&mut self.wide_floor, floor),
-        })
-    }
-
-    /// The premise of `m` solved from `rows_in` rows into `rows_out`.
-    #[inline(never)]
-    pub(super) fn note_cost(&mut self, m: Mark, rows_in: usize, rows_out: usize) {
-        let wide = std::mem::take(&mut self.widest);
-        self.widest = if wide.n > m.outer.n { wide.clone() } else { m.outer };
-        self.wide_floor = m.outer_floor;
-        let read = self.read_rows - m.read0;
-        let c = self.prem_cost_at.entry((m.key.0, m.at, m.key.1)).or_default();
-        c.rows_in += rows_in as u64;
-        c.read += read;
-        c.rows_out += rows_out as u64;
-        let c = self.prem_cost.entry(m.key).or_default();
-        c.rows_in += rows_in as u64;
-        c.read += read;
-        c.rows_out += rows_out as u64;
-        if wide.n > c.widest.n {
-            c.widest = wide;
-        }
     }
 }
 

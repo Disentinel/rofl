@@ -187,15 +187,14 @@ scanner's AST is 43-44% and per-node tree walks 21-22%, besides the rows of the 
 closure, which the declared tree already does not store (they are not in the shares; the aliases
 `ast_in`, `ast_name`, `ast_value` are, since the world keeps witnesses: without them 56-62%). The
 pattern-level kernel would save about a third of the relation cone on this model; the rest is
-by data, volumes by file with `[surface]`.
+by data, volumes by file.
 
 ## Growing a cone, as built (incremental addition)
 
 An ask asserted into an evaluated world is an addition (`Session::assert_delta`, rofl serve's
 `assert`; docs/aggregates.md, "Incremental addition, as built"): the program is prepared again,
 the rules the cone adds fire over the store as it stands, and nothing derived is cleared. The
-world is the one asked everything from the start, byte for byte (rust/rofl/tests/addition.rs (deleted with the old evaluator, 2.0)
-`an_ask_added_grows_the_cone_over_the_retained_store`). Measured on mcp, `asks(unresolved_call)`
+world is the one asked everything from the start, byte for byte. Measured on mcp, `asks(unresolved_call)`
 then `asks(may_not_run)`, 34 rules added: 1.55 s against 3.01 s for the world asked both from
 the start; most of it is the preparation again. The section below is the measurement and the
 plan the work was built from.

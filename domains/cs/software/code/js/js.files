@@ -25,4 +25,5 @@ rules/js-surface.rofl
 ../graph/effects/typescript.rofl
 rules/js-api-effects.rofl
 rules/js-es-effects.rofl
+rules/js-taint.rofl
 oxc-roles.rofl

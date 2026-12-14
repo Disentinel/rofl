@@ -242,24 +242,57 @@ impl Dict {
     /// arguments.
     pub fn encode(&self, v: Val, out: &mut Vec<u64>) {
         let Some(e) = self.get(v) else { return };
-        out.push(v);
-        match e {
-            Entry::Atom(s) | Entry::Str(s) => {
-                out.push((s.len() as u64) << 3 | (v & 7));
-                out.extend(s.as_bytes().chunks(8).map(|c| {
-                    let mut w = [0u8; 8];
-                    w[..c.len()].copy_from_slice(c);
-                    u64::from_le_bytes(w)
-                }));
-            }
-            Entry::Func(name, args) => {
-                out.push((args.len() as u64) << 3 | FUNC);
-                out.push(name);
-                out.extend_from_slice(&args);
-            }
-        }
+        encode_entry(v, &e, out);
     }
 
+    /// Every value held, as `encode` writes it, handed to `put` a shard at a time: the whole dictionary written
+    /// without a copy of it (mesh/checkpoint.rs).
+    pub fn put_all(&self, put: &mut dyn FnMut(&[u64])) {
+        let mut buf = Vec::new();
+        for m in &self.0 {
+            let m = m.lock().unwrap();
+            for (&v, e) in &m.hot {
+                encode_entry(v, e, &mut buf);
+                if buf.len() >= 1 << 16 {
+                    put(&buf);
+                    buf.clear();
+                }
+            }
+            for run in &m.runs {
+                for &[v, at] in run {
+                    let at = at as usize;
+                    let h = m.words[at];
+                    let n = (h >> 3) as usize;
+                    let len = if h & 7 == FUNC { 2 + n } else { 1 + n.div_ceil(8) };
+                    put(&[v]);
+                    put(&m.words[at..at + len]);
+                }
+            }
+        }
+        put(&buf);
+    }
+}
+
+fn encode_entry(v: Val, e: &Entry, out: &mut Vec<u64>) {
+    out.push(v);
+    match e {
+        Entry::Atom(s) | Entry::Str(s) => {
+            out.push((s.len() as u64) << 3 | (v & 7));
+            out.extend(s.as_bytes().chunks(8).map(|c| {
+                let mut w = [0u8; 8];
+                w[..c.len()].copy_from_slice(c);
+                u64::from_le_bytes(w)
+            }));
+        }
+        Entry::Func(name, args) => {
+            out.push((args.len() as u64) << 3 | FUNC);
+            out.push(*name);
+            out.extend_from_slice(args);
+        }
+    }
+}
+
+impl Dict {
     /// The values another process made, as `encode` wrote them; no process is told of them from here.
     pub fn define(&self, words: &[u64]) {
         self.define_from(words, SILENT)

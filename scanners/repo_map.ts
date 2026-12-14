@@ -2,6 +2,7 @@
 //
 //   file(P, R, D, L, N)  P a tracked file: R its first directory ("." at the root), D its second ("." where none), L its language, N its lines
 //   uses(F, G, How)      F needs G: an import of TypeScript (scanners/loads.ts: value, type, thread, child), a Rust `mod` or `crate::` path (rust),
+//                        a path written in a file that is not Markdown (names: package.json, a workflow, a script that spawns another),
 //                        a `reads:` of a notebook (reads)
 //   mentions(F, G)       a Markdown link from F to the tracked file G
 //
@@ -43,6 +44,12 @@ export function scan(): string[] {
       if (/^[a-z]+:/.test(m[1])) continue;
       const g = path.normalize(path.join(path.dirname(f), m[1]));
       if (has.has(g) && g !== f && !linked.has(g)) { linked.add(g); out.push(`mentions(${q(f)}, ${q(g)}).`); }
+    }
+  }
+  for (const f of files.filter((x) => !x.endsWith('.md') && langOf(x) !== 'other')) {
+    for (const m of text(f).matchAll(/[\w@.\/-]+\.(?:ts|js|mjs|rs|py|sh)\b/g)) {
+      const p = m[0].replace(/^\.\//, '');
+      use(f, has.has(p) ? p : path.normalize(path.join(path.dirname(f), p)), 'names');
     }
   }
   return [...new Set(out)].sort();

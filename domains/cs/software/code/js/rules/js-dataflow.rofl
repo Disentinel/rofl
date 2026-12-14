@@ -71,7 +71,8 @@ may_be[flow](E, lit, V) :- literal[value](E, V).
 may_be[flow](E, lit, undefined) :- free_global[code](E, "undefined", _).
 may_be[flow](E, lit, undefined) :- unary[value](E, "void", _).
 undef_binder[code](D) :- bare_binder[code](D, _, _), parent[tree](V, D), not iterates[value](_, V, _), not enumerates[value](_, V, _).
-may_be[flow](E, lit, undefined) :- undef_binder[code](D), sees_binder[code](E, D), not target[value](D, E).
+may_be[flow](E, lit, undefined) :- undef_binder[code](D), sees_binder[code](E, D), not target[value](D, E),
+                                   not write_misses[flow](D, E).
 
 -- A template with no interpolation is a string — `cooked`, which is what it
 -- evaluates to, not `raw`. No arm for an interpolated one: the kernel builds no
@@ -255,13 +256,13 @@ tdz_deferred[code](E, D) :- tdz_cand[code](E, D), binder_region[code](D, R),
 tdz_at[code](E, D)       :- tdz_cand[code](E, D), not tdz_deferred[code](E, D).
 
 may_be[flow](E, VK, V) :- may_be[flow](Init, VK, V), binder[code](D, Name, Init, File),
-                       binder_read[code](D, Name, File, E).
+                       binder_read[code](D, Name, File, E), not write_misses[flow](D, E).
 
 -- =========================================================================
--- 4. ASSIGNMENT, FLOW-INSENSITIVELY: `x = "a"` makes the BINDING `x` names
--- may-be "a" wherever that binding is read. This layer has no before and
--- after, but it has scope: an assignment reaches the readers of the binding its
--- target names, found with the machinery section 3 states for a declarator.
+-- 4. ASSIGNMENT: `x = "a"` makes the BINDING `x` names may-be "a" where that
+-- binding is read: an assignment reaches the readers of the binding its target
+-- names, found with the machinery section 3 states for a declarator, less the
+-- reads ORDER below says it cannot reach.
 --
 -- Only an operator whose result IS the right-hand side counts: `=` and the
 -- three logical ones (`x ||= v` is x or v, a superset of v). `x += v` is a sum
@@ -285,9 +286,284 @@ assign_decided[flow](A)   :- assign_dead[code](A).
 
 may_be[flow](E, VK, V) :- assign_binder[code](A, D), assigned[code](A, _, Name, Src, File),
                        may_be[flow](Src, VK, V),
-                       binder_read[code](D, Name, File, E).
+                       binder_read[code](D, Name, File, E), not write_misses[flow](A, E).
 may_be[flow](U, VK, V) :- assign_param[flow](A, F), assigned[code](A, _, Name, Src, _),
-                       may_be[flow](Src, VK, V), param_use[flow](F, Name, U).
+                       may_be[flow](Src, VK, V), param_use[flow](F, Name, U), not write_misses[flow](A, U).
+
+-- ORDER, where the binding lives in the function that reads it. A write W of the binding D does not reach a read E
+-- when (a) E runs before W and nothing runs W again before E: W is on a later line than E (or E is in W's own right
+-- side) and no loop of that function holds both; or (b) another write A of D, a plain `=` standing as a step of a
+-- list, comes before the step that holds E, and W is in none of the steps from A's to E's: a list is entered at its
+-- first step only, so every way from W to E goes through A. A write in another function (a closure, a callee) is
+-- never cut: it may run between any two steps. The binding is the function's own (a call of the same function makes
+-- a binding of its own), so another run of the function writes another binding. The declared name itself is no read:
+-- it stands for the binding whatever is written to it later.
+home_of[flow](N, F)   :- nearest_v[flow](F, N).
+-- the binding: a declarator, or a parameter named by its identifier; either is also the write it starts with
+reassigned[flow](D)   :- assign_binder[code](_, D).
+reassigned[flow](P)   :- param_written[flow](P, _).
+param_node[flow](F, I, Name, P) :- fn_node[code](F), param_wrap[code](F, I, _, P), binds[value](P, Name).
+param_node[flow](F, I, Name, P) :- fn_node[code](F), param[value](F, I, P), parent[tree](F, P), binds[value](P, Name).
+param_written[flow](P, A) :- assign_param[flow](A, F), assigned[code](A, _, Name, _, _), param_node[flow](F, _, Name, P).
+read_of[flow](D, E)   :- reassigned[flow](D), binder_read[code](D, _, _, E), not declarator_id[code](D, E).
+read_of[flow](P, U)   :- reassigned[flow](P), param_node[flow](F, _, Name, P), param_use[flow](F, Name, U), U != P.
+-- the function a binding lives in: a parameter's is its own function, a declarator's the nearest around it
+bhome[flow](D, F)     :- reassigned[flow](D), home_of[flow](D, F), not is_param[flow](D).
+bhome[flow](P, F)     :- reassigned[flow](P), param_node[flow](F, _, _, P).
+is_param[flow](P)     :- param_node[flow](_, _, _, P).
+own_read[flow](D, E)  :- read_of[flow](D, E), bhome[flow](D, F), home_of[flow](E, F), not in_field_init[flow](E).
+own_read[flow](D, E)  :- read_of[flow](D, E), not bhome[flow](D, _), not home_of[flow](E, _), not in_field_init[flow](E).
+-- a field's initialiser runs when the class is constructed, whatever its line
+in_field_init[flow](E) :- field_init[code](_, E).
+in_field_init[flow](E) :- field_init[code](_, V), inside[tree](V, E).
+write_of[flow](D, A)  :- assign_binder[code](A, D).
+write_of[flow](D, A)  :- cw_binder[code](A, D).
+write_of[flow](P, A)  :- param_written[flow](P, A).
+-- a write that makes the new value of the old one, `x += v` and `x++`: what it gives is open
+cw_binder[code](A, D) :- open_write[code](A, L), ref[value](L, Name), at[tree](A, File, _), binds_name[code](D, Name, File),
+                         sees_binder[code](L, D).
+cw_param[flow](A, F)  :- open_write[code](A, L), ref[value](L, Name), param_use[flow](F, Name, L).
+reassigned[flow](D)   :- cw_binder[code](_, D).
+param_written[flow](P, A) :- cw_param[flow](A, F), open_write[code](A, L), ref[value](L, Name), param_node[flow](F, _, Name, P).
+own_write[flow](D, D) :- reassigned[flow](D).
+own_write[flow](D, A) :- write_of[flow](D, A), bhome[flow](D, F), home_of[flow](A, F).
+own_write[flow](D, A) :- write_of[flow](D, A), not bhome[flow](D, _), not home_of[flow](A, _).
+
+-- (a) a write later in the text than the read, with no loop of the function around both
+write_misses[flow](W, E) :- own_read[flow](D, E), own_write[flow](D, W), W != D, at[tree](W, _, LW), at[tree](E, _, LE), LW > LE,
+                            not loop_holds[flow](W, E).
+write_misses[flow](W, E) :- own_read[flow](D, E), own_write[flow](D, W), W != D, inside[tree](W, E), not loop_holds[flow](W, E).
+loop_holds[flow](W, E)   :- own_read[flow](D, E), own_write[flow](D, W), inside[tree](L, E), repeats[value](L, _),
+                            inside[tree](L, W), same_home[flow](L, E).
+same_home[flow](L, E)    :- repeats[value](L, _), home_of[flow](L, F), home_of[flow](E, F).
+same_home[flow](L, E)    :- repeats[value](L, _), inside[tree](L, E), not home_of[flow](L, _), not home_of[flow](E, _).
+
+-- (b) a step I of a list that writes the binding for certain, the read in a later step J. A write: `x = v`, `x += v`,
+-- `x++`, `x ||= v` (it writes v or keeps what the operator passes over, below), a pattern that takes x apart. A
+-- statement that, completing normally, has written it: a list whose step did (a list that completes ran every step:
+-- a block, a call's arguments), an `if` whose arms each write it or leave, a `try` whose block and handler both do, a
+-- loop's first part, run once whatever follows, a `switch` with a default whose every case writes before any `break`
+-- or leaves. A labelled statement, a loop and a switch end early and normally on a `break` or `continue`: they are
+-- no list here.
+surely_base[flow](D, A) :- own_write[flow](D, A), A != D, gives[value](A, _).
+surely_base[flow](D, A) :- own_write[flow](D, A), A != D, open_write[code](A, _).
+surely_base[flow](D, A) :- own_write[flow](D, A), A != D, logical[value](A, _, _, _).
+surely_base[flow](D, S) :- assign_pat[code](S, R, _), pat_in[code](R, _, T), own_write[flow](D, T).
+surely_base[flow](D, P) :- passes[value](P, X), surely_base[flow](D, X).
+surely[flow](D, A) :- surely_base[flow](D, A).
+-- a call of the one function it can reach, neither async nor a generator, whose body writes the binding in a step of
+-- its own: the call runs that body before it returns
+surely[flow](D, C) :- local_call[code](C, G), body_writes[flow](D, G), bhome[flow](D, F), home_of[flow](C, F).
+body_writes[flow](D, G) :- write_of[flow](D, A), gives[value](A, _), home_of[flow](A, G), body[value](G, B), nth[tree](B, I, A),
+                           strict[tree](B), not mark[value](G, async), not mark[value](G, generator), not returns_before[code](B, I).
+returns_before[code](B, I) :- body[value](_, B), nth[tree](B, I, _), nth[tree](B, J, S), J < I, holds_return[code](S).
+holds_return[code](S) :- exits[value](S, return).
+holds_return[code](S) :- exits[value](X, return), inside[tree](S, X).
+-- the function a call reaches where it is written: `(function () {...})()`, or a function declaration called by its name
+local_call[code](C, G) :- callee[value](C, G), fn_node[code](G).
+local_call[code](C, G) :- callee[value](C, N), passes[value](N, G), fn_node[code](G).
+local_call[code](C, G) :- callee[value](C, N), sees_decl[code](N, G), decl[value](G, function), own_name[code](G, Name, File, _),
+                          not name_rebound[code](G, Name, File).
+-- a declared name the file writes or declares again (a later declaration wins, a block's own declaration shadows)
+name_rebound[code](G, Name, File) :- own_name[code](G, Name, File, _), assigned[code](_, _, Name, _, File).
+name_rebound[code](G, Name, File) :- own_name[code](G, Name, File, _), own_name[code](G2, Name, File, _), G2 != G.
+surely[flow](D, P) :- passes[value](P, X), surely[flow](D, X).
+surely[flow](D, C) :- sure_arm[flow](D, C), nth[tree](_, _, C), not labeled_as[value](C, _), not repeats[value](C, _),
+                      not sw_case[code](C, _), not executes_if[value](C, _, _).
+surely[flow](D, S) :- both_arms[flow](S, C1, C2), sure_arm[flow](D, C1), sure_arm[flow](D, C2), not labeled_as[value](S, _).
+surely[flow](D, S) :- both_arms[flow](S, C1, C2), sure_arm[flow](D, C1), completes_abruptly[code](C2), not labeled_as[value](S, _).
+surely[flow](D, S) :- both_arms[flow](S, C1, C2), completes_abruptly[code](C1), sure_arm[flow](D, C2), not labeled_as[value](S, _).
+surely[flow](D, T) :- tries[value](T, B), executes_if[value](H, B, thrown), sure_arm[flow](D, B), sure_arm[flow](D, H),
+                      not labeled_as[value](T, _).
+surely[flow](D, T) :- tries[value](T, B), executes_if[value](H, B, thrown), sure_arm[flow](D, B), completes_abruptly[code](H),
+                      not labeled_as[value](T, _).
+surely[flow](D, L) :- repeats[value](L, Body), nth[tree](L, 0, X), X != Body, surely[flow](D, X), not labeled_as[value](L, _).
+surely[flow](D, S) :- sw_case[code](S, C), executes_if[value](C, _, unmatched), sw_written[flow](D, S),
+                      not sw_open[flow](D, S), not labeled_as[value](S, _).
+sure_arm[flow](D, C) :- surely[flow](D, C).
+sure_arm[flow](D, C) :- nth[tree](C, _, T), strict[tree](C), surely[flow](D, T), not executes_if[value](T, _, _).
+both_arms[flow](S, C1, C2) :- executes_if[value](C1, G, truthy), parent[tree](S, C1), executes_if[value](C2, G, falsy),
+                              parent[tree](S, C2), parent[tree](S, G), C1 != C2.
+-- the cases of a switch; one covers the binding when a step writes it, or leaves the switch otherwise than by `break`,
+-- with no `break` in a step before; a case with no step falls into the next
+sw_case[code](S, C)  :- executes_if[value](C, _, matches), parent[tree](S, C).
+sw_case[code](S, C)  :- executes_if[value](C, _, unmatched), parent[tree](S, C).
+sw_broken[code](C, I) :- sw_case[code](_, C), nth[tree](C, I, _), nth[tree](C, J, S), J < I, holds_break[code](S).
+holds_break[code](S)  :- exits[value](S, break).
+holds_break[code](S)  :- exits[value](X, break), inside[tree](S, X).
+sw_written[flow](D, S) :- sw_case[code](S, C), nth[tree](C, I, A), surely_base[flow](D, A), not sw_broken[code](C, I).
+sw_covers[flow](D, C)  :- sw_written[flow](D, S), sw_case[code](S, C), nth[tree](C, I, A), surely_base[flow](D, A),
+                          not sw_broken[code](C, I).
+sw_covers[flow](D, C)  :- sw_written[flow](D, S), sw_case[code](S, C), nth[tree](C, I, X), exits[value](X, How),
+                          How != break, not sw_broken[code](C, I).
+sw_covers[flow](D, C)  :- sw_written[flow](D, S), sw_case[code](S, C), not nth[tree](C, _, _).
+sw_open[flow](D, S)    :- sw_written[flow](D, S), sw_case[code](S, C), not sw_covers[flow](D, C).
+overwrites[flow](D, A, E, B, I, J) :- own_read[flow](D, E), surely[flow](D, A), nth[tree](B, I, A),
+                                      strict[tree](B), seq_at[code](B, J, S), I < J, step_in[code](S, E).
+write_misses[flow](W, E) :- overwrites[flow](D, A, E, _, _, _), own_write[flow](D, W), W != A, not inside[tree](A, W),
+                            not write_between[flow](W, A, E).
+write_between[flow](W, A, E) :- overwrites[flow](D, A, E, B, I, J), own_write[flow](D, W),
+                                step_in[code](S, W), seq_at[code](B, K, S), I < K, K <= J.
+write_between[flow](W, A, E) :- overwrites[flow](D, A, E, B, I, J), own_write[flow](D, W),
+                                seq_at[code](B, K, W), I < K, K <= J.
+
+-- (a') a write inside a function made after the read: a function expression, an arrow, a method exists only once the
+-- line that makes it ran, so what it writes cannot reach a read on an earlier line (no loop of the binding's function
+-- holding both); a function declaration is made before its body runs and is not cut so
+closure_write[flow](D, W, X) :- write_of[flow](D, W), bhome[flow](D, F), inside[tree](X, W), fn_node[code](X), home_of[flow](X, F),
+                                not decl[value](X, function).
+closure_write[flow](D, W, X) :- write_of[flow](D, W), not bhome[flow](D, _), inside[tree](X, W), fn_node[code](X),
+                                not home_of[flow](X, _), not decl[value](X, function).
+write_misses[flow](W, E) :- closure_write[flow](D, W, X), own_read[flow](D, E), at[tree](X, _, LX), at[tree](E, _, LE), LX > LE,
+                            not closure_loop[flow](X, E).
+closure_loop[flow](X, E) :- closure_write[flow](D, _, X), own_read[flow](D, E), inside[tree](L, E), repeats[value](L, _),
+                            inside[tree](L, X), same_home[flow](L, E).
+
+-- (d) a read in the handler or the finalizer of a `try`. The block is entered at its first step: where its steps up to
+-- a plain write of a literal are such writes too, nothing before that write throws, and every way into the handler or
+-- the finalizer passes it, so no write outside the `try` reaches the read. And a write that is a step of the block,
+-- with only such writes after it, is never followed by a throw: it does not reach the handler.
+-- a write of a literal that cannot throw: to a `let` or `var` declared on an earlier line of the same function
+quiet_write[code](A)   :- assign[value](A, L, R), gives[value](A, R), literal[value](R, _), sees_binder[code](L, D),
+                          decl[value](D, K), K != const, at[tree](D, _, LD), at[tree](A, _, LA), LD < LA,
+                          nearest_v[flow](F, A), nearest_v[flow](F, D).
+loud_before[flow](B, I) :- try_block[flow](_, B), nth[tree](B, I, _), nth[tree](B, J, S), J < I, not quiet_write[code](S).
+loud_after[flow](B, K)  :- try_block[flow](_, B), nth[tree](B, K, _), nth[tree](B, J, S), J > K, not quiet_write[code](S).
+caught_read[flow](D, E, T, B, handler) :- own_read[flow](D, E), inside[tree](H, E), executes_if[value](H, B, thrown),
+                                          tries[value](T, B).
+caught_read[flow](D, E, T, B, final)   :- own_read[flow](D, E), inside[tree](Fin, E), finalizes[value](Fin, B),
+                                          try_block[flow](T, B).
+try_first[flow](D, B)  :- surely_base[flow](D, A), quiet_write[code](A), nth[tree](B, I, A), try_block[flow](_, B),
+                          not loud_before[flow](B, I).
+write_misses[flow](W, E) :- caught_read[flow](D, E, T, B, _), try_first[flow](D, B), own_write[flow](D, W), not inside[tree](T, W).
+write_misses[flow](W, E) :- caught_read[flow](D, E, T, B, handler), own_write[flow](D, W), nth[tree](B, K, W),
+                            not loud_after[flow](B, K), not try_looped[flow](T, E).
+-- a loop around the try runs the block again: a throw there finds the last turn's write
+try_looped[flow](T, E) :- caught_read[flow](_, E, T, _, handler), inside[tree](L, T), repeats[value](L, _), same_home[flow](L, E).
+
+-- (c) a write followed in its own list by a `return`, with no `break` or `continue` between and no `try` around:
+-- after it the function has returned, so it reaches only the reads of the steps from its own to the return
+returns_after[flow](W, B, I, K) :- own_write[flow](D, W), W != D, step_in[code](S, W), seq_at[code](B, I, S),
+                                   nth[tree](B, K, R), exits[value](R, return), I < K, not jumps_between[flow](B, I, K),
+                                   not tried[flow](W).
+returns_after[flow](W, B, I, K) :- own_write[flow](D, W), W != D, seq_at[code](B, I, W),
+                                   nth[tree](B, K, R), exits[value](R, return), I < K, not jumps_between[flow](B, I, K),
+                                   not tried[flow](W).
+jumps_between[flow](B, I, K) :- returning_list[flow](B, I, K), seq_at[code](B, M, S), I < M, M < K, inside[tree](S, X),
+                                exits[value](X, How), How != return, How != throw.
+returning_list[flow](B, I, K) :- own_write[flow](D, W), W != D, step_in[code](S, W), seq_at[code](B, I, S),
+                                 nth[tree](B, K, R), exits[value](R, return), I < K.
+returning_list[flow](B, I, K) :- own_write[flow](D, W), W != D, seq_at[code](B, I, W),
+                                 nth[tree](B, K, R), exits[value](R, return), I < K.
+tried[flow](W) :- own_write[flow](_, W), inside[tree](Blk, W), tries[value](_, Blk).
+tried[flow](W) :- own_write[flow](_, W), inside[tree](Blk, W), finalizes[value](_, Blk).
+write_misses[flow](W, E) :- returns_after[flow](W, B, I, K), own_write[flow](D, W), own_read[flow](D, E),
+                            not ret_reach[flow](W, E).
+ret_reach[flow](W, E) :- returns_after[flow](W, B, I, K), own_write[flow](D, W), own_read[flow](D, E),
+                         seq_at[code](B, J, S), I <= J, J <= K, step_in[code](S, E).
+
+-- `x ||= v`, `x &&= v`, `x ??= v` write v, or keep the old value where the operator passes over it: the old values it
+-- keeps are those of its target, filtered as the operator filters its left
+lkeeps[flow](A, VK, V)  :- logical[value](A, _, L, _), assign[value](A, L, _), may_be[flow](L, VK, V), VK != lit.
+lkeeps[flow](A, lit, V) :- logical[value](A, "||", L, _), assign[value](A, L, _), may_be[flow](L, lit, V), not falsy_lit(V).
+lkeeps[flow](A, lit, V) :- logical[value](A, "&&", L, _), assign[value](A, L, _), may_be[flow](L, lit, V), falsy_lit(V).
+lkeeps[flow](A, lit, V) :- logical[value](A, "??", L, _), assign[value](A, L, _), may_be[flow](L, lit, V), V != null,
+                           V != undefined.
+may_be[flow](E, VK, V) :- lkeeps[flow](A, VK, V), assign_binder[code](A, D), binder_read[code](D, _, _, E),
+                          not write_misses[flow](A, E).
+may_be[flow](U, VK, V) :- lkeeps[flow](A, VK, V), assign_param[flow](A, F), assigned[code](A, _, Name, _, _),
+                          param_use[flow](F, Name, U), not write_misses[flow](A, U).
+
+-- THE SAME ORDER ON THE MEMBERS OF AN OBJECT ONE BINDING HOLDS. `const o = { k: 'a' }` (or `[...]`) in a function,
+-- never written again and used only as `o.k` (read, written, deleted; never handed on, called a method of, or read
+-- whole): no other name, call or method reaches that object, so its members are written only by `o.k = v` in that
+-- function, and each call of the function makes a new one. A read `o.k` then misses what such a write puts at k when
+-- the write is on a later line (no loop around both), and what the literal or an earlier write put there when a plain
+-- `o.k = v` stands as a step of a list before the step that holds the read. A literal with a getter, setter or
+-- `__proto__` is not so held: a write may run code or not land.
+mx_key[code](N, Key)  :- object_of[code](N, _), prop_name[code](N, _, Key).
+mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, Key), int is type_of(Key).
+mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, Key), string is type_of(Key), not key_index[code](Key, _).
+mx_key[code](N, I)    :- computed_key[code](N, P), literal[value](P, S), key_index[code](S, I).
+mx_key[code](N, Key)  :- computed_key[code](N, P), literal[value](P, A), key_word(A, Key).
+mx_key[code](N, V)    :- computed_key[code](N, P), neg_key[code](P, V).
+-- `o[-1]` is the key -1, and `o[-0]` the key 0
+neg_key[code](P, V)   :- unary[value](P, "-", X), literal[value](X, U), int is type_of(U), V is 0 - U.
+mx_held[code](D, Obj) :- binder[code](D, _, Obj, _), obj_lit[code](Obj), not mx_loose[code](D, Obj).
+mx_held[code](D, Obj) :- binder[code](D, _, Obj, _), array[value](Obj), not mx_loose[code](D, Obj).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), assign_binder[code](_, D).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), cw_binder[code](_, D).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), binder_read[code](D, _, _, E), not declarator_id[code](D, E),
+                          not object_of[code](_, E).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), binder_read[code](D, _, _, E), object_of[code](M, E), callee[value](_, M).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), has[value](Obj, Q), getter[value](Q, Q).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), has[value](Obj, Q), setter[value](Q, Q).
+mx_loose[code](D, Obj) :- binder[code](D, _, Obj, _), has[value](Obj, Q), key_name[code](Q, "__proto__").
+-- a read of o.k and a write of o.k in o's own function
+mx_read[flow](N, D, Key)     :- object_of[code](N, O), binder_read[code](D, _, _, O), mx_held[code](D, _), mx_key[code](N, Key),
+                                not written_target[code](N), bhome_any[flow](D, F), home_of[flow](N, F).
+mx_write[flow](A, D, Key, V) :- assign[value](A, L, V), gives[value](A, V), object_of[code](L, O), binder_read[code](D, _, _, O),
+                                mx_held[code](D, _), mx_key[code](L, Key), bhome_any[flow](D, F), home_of[flow](A, F).
+bhome_any[flow](D, F)        :- mx_held[code](D, _), home_of[flow](D, F).
+-- a later write
+mem_misses[flow](V, N) :- mx_read[flow](N, D, Key), mx_write[flow](W, D, Key, V), at[tree](W, _, LW), at[tree](N, _, LN), LW > LN,
+                          not mx_loop[flow](W, N).
+mem_misses[flow](V, N) :- mx_read[flow](N, D, Key), mx_write[flow](W, D, Key, V), inside[tree](W, N), not mx_loop[flow](W, N).
+mx_loop[flow](W, N)    :- mx_read[flow](N, D, Key), mx_write[flow](W, D, Key, _), inside[tree](L, N), repeats[value](L, _),
+                          inside[tree](L, W), same_home[flow](L, N).
+-- an earlier write overwritten: a plain write of a key it names as written, a step before the read's
+mx_over[flow](D, Key, A, N, B, I, J) :- mx_read[flow](N, D, Key), mx_sure[flow](A, D, Key), nth[tree](B, I, A), strict[tree](B),
+                                        seq_at[code](B, J, S), I < J, step_in[code](S, N).
+-- a plain write at a key named as written (`o.k`, `o['1']`), or its `delete`; after a write the member is set
+mx_sure[flow](A, D, Key) :- mx_write[flow](A, D, Key, _).
+mx_sure[flow](A, D, Key) :- un_op[code](A, "delete", L), object_of[code](L, O), binder_read[code](D, _, _, O), mx_held[code](D, _),
+                            mx_key[code](L, Key), bhome_any[flow](D, F), home_of[flow](A, F).
+mx_set[flow](N)          :- mx_over[flow](_, _, A, N, _, _, _), mx_write[flow](A, _, _, _).
+may_be[flow](N, lit, undefined) :- mx_over[flow](_, _, A, N, _, _, _), un_op[code](A, "delete", _).
+mem_misses[flow](V, N) :- mx_over[flow](D, Key, _, N, _, _, _), mx_held[code](D, Obj), obj_prop[code](Obj, P, V), key_name[code](P, Key).
+mem_misses[flow](V, N) :- mx_over[flow](D, Key, _, N, _, _, _), mx_held[code](D, Obj), array[value](Obj), nth[tree](Obj, Key, V), parent[tree](Obj, V),
+                          not spread_elems[value](Obj, _, _).
+mem_misses[flow](V, N) :- mx_over[flow](D, Key, A, N, B, I, J), mx_write[flow](W, D, Key, V), W != A, not inside[tree](A, W),
+                          not mx_between[flow](W, B, I, J).
+mx_between[flow](W, B, I, J) :- mx_over[flow](D, Key, _, _, B, I, J), mx_write[flow](W, D, Key, _), step_in[code](S, W),
+                                seq_at[code](B, K, S), I < K, K <= J.
+
+-- A NAME `with` OR A DIRECT `eval` MAY WRITE: a read inside `with (o)` may be a member of o, and a binding whose
+-- region holds an `eval(...)` may be written by the string it runs. Neither is followed: the read is open.
+in_with[code](E)            :- rebinds[value](S, _), inside[tree](S, E).
+may_be[flow](E, open, open) :- in_with[code](E), ident_in[code](E, _, _).
+evals_in[flow](R)            :- callee[value](C, N), free_global[code](N, "eval", _), inside[tree](R, C).
+may_be[flow](E, open, open) :- binder_region[code](D, R), evals_in[flow](R), binder_read[code](D, _, _, E).
+may_be[flow](E, open, open) :- free_global[code](N, "eval", File), callee[value](_, N), binds_name[code](D, _, File),
+                               binder_at_top[code](D), binder_read[code](D, _, File, E).
+
+-- A LOOP HEAD THAT TAKES A PATTERN APART ONTO NAMES ALREADY DECLARED, `for ([k, v] of xs)`: each name is written
+-- each turn with what the model does not follow (open), or its default
+head_pat[code](R)      :- iterates[value](S, R, _), for_of[code](S), pat_place[code](R, _).
+head_pat[code](R)      :- enumerates[value](_, R, _), pat_place[code](R, _).
+head_pat_name[flow](L) :- head_pat[code](R), pat_in[code](R, _, L), ref[value](L, _).
+head_pat_name[flow](L) :- head_pat[code](R), pat_in[code](R, _, W), assign[value](W, L, _), ref[value](L, _).
+may_be[flow](U, open, open) :- head_pat_name[flow](L), sees_binder[code](L, D), binder_read[code](D, _, _, U).
+may_be[flow](U, VK, V) :- head_pat_name[flow](L), assign[value](_, L, Init), may_be[flow](Init, VK, V), sees_binder[code](L, D),
+                          binder_read[code](D, _, _, U).
+
+-- `arguments[i] = v` in a sloppy function writes the parameter at i, and so may anything `arguments` is handed to:
+-- unless every use of `arguments` is a member read (`arguments.length`, `arguments[i]`), the reads are open there
+arguments_written[flow](F) :- name_scope[code](E, "arguments", _, F), not args_member_read[flow](E).
+args_member_read[flow](E)  :- name_scope[code](E, "arguments", _, _), object_of[code](M, E), not written_target[code](M),
+                              not compound_write[code](_, M), not open_write[code](_, M).
+may_be[flow](U, open, open) :- arguments_written[flow](F), param_of[flow](F, _, Name), param_use[flow](F, Name, U).
+
+-- A LOOP HEAD THAT NAMES A BINDING ALREADY DECLARED, `for (p of xs)`, `for (k in o)`, writes it each turn: the reads
+-- of that binding take the elements, or the keys, and what the model does not keep of them is open.
+head_writes[flow](S, T, D, X) :- iterates[value](S, T, X), for_of[code](S), ref[value](T, _), sees_binder[code](T, D).
+head_writes[flow](S, T, D, X) :- enumerates[value](S, T, X), ref[value](T, _), sees_binder[code](T, D).
+may_be[flow](U, VK, V) :- head_writes[flow](S, T, D, X), for_of[code](S), iter_elem[flow](X, E), may_be[flow](E, VK, V),
+                          binder_read[code](D, _, _, U).
+may_be[flow](U, lit, K) :- head_writes[flow](S, T, D, X), enumerates[value](S, _, _), node_of[flow](X, O),
+                           member_value[flow](O, K, _), string is type_of(K), binder_read[code](D, _, _, U).
+may_be[flow](U, open, open) :- head_writes[flow](_, _, D, X), opaque[flow](X), binder_read[code](D, _, _, U).
+may_be[flow](U, open, open) :- head_writes[flow](_, _, D, X), has_open[flow](X), binder_read[code](D, _, _, U).
 
 -- A TARGET NO DECLARATOR OR PARAMETER OWNS — a function or class name, a
 -- catch parameter, an import, an implicit global — is still a name found by
@@ -373,6 +649,7 @@ pat_in[code](R, R, T) :- declarator_id[code](_, R), pat_step[code](R, T).
 pat_in[code](R, R, T) :- param[value](_, _, R), pat_step[code](R, T).
 pat_in[code](R, R, T) :- decl[value](R, catch), pat_step[code](R, T).
 pat_in[code](R, R, T) :- assign_pat[code](_, R, _), pat_step[code](R, T).
+pat_in[code](R, R, T) :- head_pat[code](R), pat_step[code](R, T).
 pat_in[code](R, P, T) :- pat_in[code](R, _, P), pat_step[code](P, T).
 pat_place[code](P, T) :- pattern_prop[value](P, _, T).
 pat_place[code](P, T) :- pattern_elem[value](P, _, T).
@@ -381,6 +658,7 @@ pat_step[code](P, T) :- pat_place[code](P, T), not member_kind_expr[code](T).
 pat_step[code](P, T) :- pat_computed[code](P, T, _).
 -- `({ p } = o)`, `[q] = arr`: the pattern on the left of an assignment, and the value it takes apart
 assign_pat[code](A, R, Src) :- value_write[code](A, R, Src), pat_place[code](R, _).
+assign_pat[code](A, R, Src) :- value_write[code](A, R, Src), pat_computed[code](R, _, _), not pat_place[code](R, _).
 pat_computed[code](P, T, E) :- key_expr[value](Q, E), parent[tree](P, Q), parent[tree](Q, T), T != E.
 pat_computed[code](P, T, E) :- key_expr[value](Q, E), parent[tree](P, Q), parent[tree](Q, W), assign[value](W, T, _),
                                parent[tree](W, T).
@@ -400,6 +678,10 @@ may_be[flow](T, node, N) :- pat_arr[flow](T, I, A), array_elem[flow](A, I, V), o
 may_be[flow](T, input, S) :- pat_arr[flow](T, I, A), array_elem[flow](A, I, V), may_be[flow](V, input, S).
 may_be[flow](T, lit, L)   :- pat_arr[flow](T, I, A), array_elem[flow](A, I, V), may_be[flow](V, lit, L).
 may_be[flow](T, VK, X)    :- pat_arr[flow](T, _, A), elem_value[flow](A, VK, X).
+-- an array pattern over what is not an array literal walks an iterator (a generator, a Set, a string) the model does
+-- not follow, and a computed key names a member it may not know: such targets are open
+may_be[flow](T, open, open) :- pattern_elem[value](P, _, T), pat_in[code](R, _, T), pat_src[flow](R, Src), not array[value](Src).
+may_be[flow](T, open, open) :- pat_computed[code](_, T, _).
 -- the default of a target is a conditional source of it
 may_be[flow](T, VK, V) :- pat_in[code](_, _, T), assign[value](_, T, Init), may_be[flow](Init, VK, V).
 
@@ -410,6 +692,11 @@ scoped_binder[code](D, File) :- pat_local[code](D, _, _, File).
 -- a name the left of `=` writes through its pattern is assigned the target, as `p = o.p` assigns `o.p`
 assigned[code](T, T, Name, T, File) :- assign_pat[code](_, R, _), pat_in[code](R, _, T), ref[value](T, Name),
                                        at[tree](T, File, _).
+-- `[p = d] = o`: the name inside a default is assigned the element, or the default where the element is undefined
+assigned[code](W, L, Name, W, File) :- assign_pat[code](_, R, _), pat_in[code](R, _, W), assign[value](W, L, _), ref[value](L, Name),
+                                       at[tree](W, File, _).
+may_be[flow](W, VK, V) :- assign_pat[code](_, R, _), pat_in[code](R, _, W), assign[value](W, L, Init), ref[value](L, _),
+                          may_be[flow](Init, VK, V).
 may_be[flow](E, VK, V) :- pat_local[code](D, Local, T, File), may_be[flow](T, VK, V),
                       binder_read[code](D, Local, File, E).
 
@@ -426,7 +713,7 @@ array_elem[flow](A, I, X) :- spread_elems[value](A, I, X).
 view elem_at(X, I, E).
 elem_at[flow](X, I, E)    :- node_of[flow](X, A), array_elem[flow](A, I, E).
 -- `list[0]`: a read by an index the layer knows is the element at that index
-may_be[flow](N, VK, V) :- member_cp[flow](N, A, I), array_elem[flow](A, I, E), may_be[flow](E, VK, V).
+may_be[flow](N, VK, V) :- member_cp[flow](N, A, I), array_elem[flow](A, I, E), may_be[flow](E, VK, V), not mem_misses[flow](E, N).
 
 -- WHAT A HOST MEMBER RETURNS OF ITS RECEIVER (domains/cs/software/code/js/facts/js-host.rofl `host_returns`): one of its
 -- elements (`find`, `at`, `pop`), or a new array of them whose places the layer does not keep (`filter`, `slice`,
@@ -485,8 +772,11 @@ may_be[flow](C, VK, V) :- host_src[flow](C, result, _), host_result[flow](C, E),
 member_value[flow](C, Key, V) :- host_on[flow](C, inherits, P), member_value[flow](P, Key, V).
 member_value[flow](C, Key, V) :- host_on[flow](C, from_entries, A), elem_any[flow](A, E),
                                  node_of[flow](E, Pair), pair_kv[flow](Pair, Key, V).
--- `[k, v]` with a literal k: the pair an entries list holds
-pair_key[flow](Pair, K) :- array_elem[flow](Pair, 0, KE), lit_of[flow](KE, K).
+-- `[k, v]` with a literal k: the pair an entries list holds. Only an array an entries list holds is asked:
+-- any array's first element times its second is keys times values (`path.join(...paths)` over vscode, 2 M rows)
+entry_pair[flow](Pair) :- host_on[flow](_, from_entries, A), elem_any[flow](A, E), node_of[flow](E, Pair).
+entry_pair[flow](Pair) :- keyed_made_elem[flow](E, _), node_of[flow](E, Pair).
+pair_key[flow](Pair, K) :- entry_pair[flow](Pair), array_elem[flow](Pair, 0, KE), lit_of[flow](KE, K).
 pair_kv[flow](Pair, K, V) :- pair_key[flow](Pair, K), array_elem[flow](Pair, 1, V).
 -- `Object.defineProperty(o, k, { value: v })` puts v at k
 -- (the few calls' arguments first, each its own relation: a node_of read after them is a lookup by a key of a few,
@@ -515,13 +805,15 @@ may_be[flow](E, node, N) :- decl_value[flow](D, Init), node_of[flow](Init, A), a
 -- and a default that reaches the body.
 param_wrap[code](F, I, W, L) :- param[value](F, I, L), parent[tree](F, W), assign[value](W, L, _), parent[tree](W, L).
 
-param_of[flow](F, I, Name) :- fn_node[code](F), param_wrap[code](F, I, _, L), binds[value](L, Name).
+param_of[flow](F, I, Name) :- param_node[flow](F, I, Name, _).
 
 fallback[execution](F, Name, Init) :- fn_node[code](F), param_wrap[code](F, _, P, L), binds[value](L, Name),
                                       assign[value](P, L, Init).
 
 may_be[flow](U, VK, V) :- fallback[execution](F, Name, Init), may_be[flow](Init, VK, V),
-                      param_use[flow](F, Name, U).
+                      param_use[flow](F, Name, U), not entry_misses[flow](F, Name, U).
+-- a read the parameter's own value does not reach: a write of the body comes first
+entry_misses[flow](F, Name, U) :- param_node[flow](F, _, Name, P), write_misses[flow](P, U).
 
 -- A parameter that is a pattern, `({ port, host }) =>`, alone or with a default for the whole object, binds each name
 -- to a member of the argument at its index; `param_bound` is the union every scope rule reads.
@@ -565,7 +857,10 @@ array_elem[flow](R, K, E) :- arr_rest[code](I, R, Src), node_of[flow](Src, A), a
 -- direction; narrowing needs an order this layer has not got.
 spread_of[code](O, A) :- obj_lit[code](O), spread_props[value](O, _, A).
 spread_src[flow](O, Src) :- spread_of[code](O, A), node_of[flow](A, Src).
-member_value[flow](O, Key, V) :- spread_src[flow](O, Src), member_value[flow](Src, Key, V).
+member_value[flow](O, Key, V) :- spread_of[code](O, A), node_of[flow](A, Src), member_value[flow](Src, Key, V),
+                                 not spread_hidden[code](O, A, Key).
+-- `{ ...o, k: 'b' }`: a property after the spread puts its own value at k
+spread_hidden[code](O, A, Key) :- spread_of[code](O, A), nth[tree](O, J, A), nth[tree](O, I, P), I > J, key_name[code](P, Key).
 
 view valued(E).
 valued[flow](E) :- has_lit[flow](E).
@@ -701,8 +996,6 @@ arg_at[flow](C, I, A)      :- argument_at[code](C, I, A), not dead_site[code](C)
 
 arg_at[flow](C, I, E)      :- spread_args[value](C, J, A), not after_spread[code](C, J), not dead_site[code](C),
                               elem_at[flow](A, K, E), I is J + K.
-param_of[flow](F, I, Name) :- fn_node[code](F), param[value](F, I, P), parent[tree](F, P),
-                              binds[value](P, Name).
 param_of[flow](F, I, Name) :- fn_node[code](F), param[value](F, I, X), parent[tree](P, X), parent[tree](F, P),
                               has[value](_, P), binds[value](X, Name).
 
@@ -724,7 +1017,8 @@ param_use[flow](F, Name, U) :- name_scope[code](U, Name, _, F), param_bound[flow
 -- and that is what `may_be_node` and `may_be_lit` read inside the body.
 input_param[flow](param(F, I), F, I) :- param_of[flow](F, I, _).
 input_param[flow](param(F, I), F, I) :- param[value](F, I, R), pat_in[code](R, _, _).
-may_be[flow](U, input, S) :- input_param[flow](S, F, I), param_of[flow](F, I, Name), param_use[flow](F, Name, U).
+may_be[flow](U, input, S) :- input_param[flow](S, F, I), param_of[flow](F, I, Name), param_use[flow](F, Name, U),
+                             not entry_misses[flow](F, Name, U).
 input_of[flow](S, F) :- input_param[flow](S, F, _).
 input_of[flow](S, F) :- input_this[flow](S, F).
 input_node[flow](S, N) :- input_param[flow](S, F, I), sx_arg_node[flow](F, I, N).
@@ -1027,7 +1321,9 @@ keyed_open[code](E) :- keyed_src[code](E, S), keyed_open[code](S).
 -- a source that reaches itself builds its value in a loop
 graph keyed_src(E, S) closure keyed_upstream.
 keyed_open[code](E) :- keyed_upstream[code](E, E).
-keyed_lits[code](A) :- keyed_want[code](A), N is count(L : lit_of[flow](A, L)), N > 1.
+-- (counted over the wanted keys' own literals: a count over `lit_of` itself made the view store every row of it)
+keyed_lit[code](A, L) :- keyed_want[code](A), lit_of[flow](A, L).
+keyed_lits[code](A) :- keyed_want[code](A), N is count(L : keyed_lit[code](A, L)), N > 1.
 keyed_key[code](C, Key) :- keyed_key_arg[code](C, A), keyed_want[code](A), lit_of[flow](A, Key),
                            not keyed_lits[code](A), not keyed_open[code](A).
 keyed_const_name[code](C, Dk) :- keyed_key_arg[code](C, A), ref[value](A, _), sees_binder[code](A, Dk),
@@ -1527,6 +1823,12 @@ member_value[flow](CD, Key, M) :- class_method[code](CD, M), key_name[code](M, K
 -- another file's: the write is published for it (domains/cs/software/code/js/rules/js-surface.rofl) and read back.
 mwrite_at[flow](Obj, Key, V) :- object_of[code](L, Obj), selects[flow](L, Key),
                                 assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
+-- `o.k ||= v` (and `&&=`, `??=`) may write v; `[o.k] = xs`, `({ a: o.k } = src)`, `for (o.k of xs)` write what the
+-- model does not follow: the member may be open
+mwrite_at[flow](Obj, Key, R) :- object_of[code](L, Obj), selects[flow](L, Key), logical[value](A, _, L, R), assign[value](A, L, _).
+mwrite_odd[code](N)          :- written_target[code](N), not assign_op[code](_, N, _), object_of[code](N, _).
+mwrite_at[flow](Obj, Key, N) :- mwrite_odd[code](N), object_of[code](N, Obj), selects[flow](N, Key).
+may_be[flow](N, open, open)  :- mwrite_odd[code](N).
 sx_mwrite[flow](O, Key, V) :- mwrite_at[flow](Obj, Key, V), own_node[flow](Obj, O).
 member_value[flow](O, Key, V) :- sx_mwrite[flow](O, Key, V).
 
@@ -1551,9 +1853,10 @@ key_by_param[code](N, P, KV) :- computed_key[code](N, P), param_use[flow](F, Nam
                                 input_param[flow](KV, F, I).
 key_param[flow](N, KV)    :- key_by_param[code](N, _, KV).
 -- any other key the code computes is any key it may be (`kx(P)`), one value for the read and not one for each key
-key_param[flow](N, kx(P)) :- computed_key[code](N, P), not literal[value](P, _), not key_by_param[code](N, P, _).
+key_param[flow](N, kx(P)) :- computed_key[code](N, P), not literal[value](P, _), not key_by_param[code](N, P, _),
+                              not symbol_key[code](P, _).
 keylit[flow](KV, K)       :- key_by_param[code](_, _, KV), input_lit[flow](KV, K).
-kxlit[flow](P, K)         :- computed_key[code](_, P), not literal[value](P, _), lit_of[flow](P, K).
+kxlit[flow](P, K)         :- computed_key[code](_, P), not literal[value](P, _), lit_key[flow](P, K).
 kxkey[flow](kx(P), K)     :- kxlit[flow](P, K).
 keylit[flow](KT, K)       :- kxkey[flow](KT, K).
 sel_sum[flow](N, Key)     :- selects[flow](N, Key), not key_param[flow](N, _).
@@ -1765,13 +2068,25 @@ member_node_v[flow](N)      :- object_of[code](N, _).
 selects[flow](N, Key)       :- prop_name[code](N, _, Key).
 computed_key[code](N, P)    :- member_expr[value](N, _, P).
 computed_key[code](T, E)    :- pat_in[code](_, P, T), pat_computed[code](P, T, E).
--- a number that is not an integer, and a bigint, select the property their text names
-selects[flow](N, Key)       :- lit_of[flow](P, Key), computed_key[code](N, P), string is type_of(Key).
-selects[flow](N, Key)       :- lit_of[flow](P, Key), computed_key[code](N, P), int is type_of(Key).
-selects[flow](N, Key)       :- lit_of[flow](P, Key), computed_key[code](N, P), atom is type_of(Key).
-selects[flow](N, Key)       :- lit_of[flow](P, float(Key)), computed_key[code](N, P).
-selects[flow](N, Key)       :- lit_of[flow](P, bigint(Key)), computed_key[code](N, P).
+selects[flow](N, Key)       :- computed_key[code](N, P), lit_key[flow](P, Key).
+-- the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
+-- `null` their names, a number that is not an integer and a bigint the property their text names
+lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), int is type_of(Key).
+lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), string is type_of(Key), not key_index[code](Key, _).
+lit_key[flow](P, I)         :- lit_of[flow](P, S), computed_key[code](_, P), key_index[code](S, I).
+lit_key[flow](P, Key)       :- lit_of[flow](P, A), computed_key[code](_, P), key_word(A, Key).
+lit_key[flow](P, A)         :- lit_of[flow](P, A), computed_key[code](_, P), atom is type_of(A), not key_word(A, _).
+lit_key[flow](P, Key)       :- lit_of[flow](P, float(Key)), computed_key[code](_, P).
+lit_key[flow](P, V)         :- neg_key[code](P, V), computed_key[code](_, P).
+lit_key[flow](P, Key)       :- lit_of[flow](P, bigint(Key)), computed_key[code](_, P), not key_index[code](Key, _).
+lit_key[flow](P, I)         :- lit_of[flow](P, B), computed_key[code](_, P), big_index[code](B, I).
+big_index[code](B, I)       :- key_index[code](S, I), B = bigint(S).
 selects[flow](N, Key)       :- symbol_ref[code](P, Key), computed_key[code](N, P).
+-- a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
+-- same value wherever it flows and no other key
+own_symbol[code](S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
+symbol_key[code](P, S) :- sees_binder[code](P, D), assign[value](D, _, S), own_symbol[code](S).
+selects[flow](N, S)         :- computed_key[code](N, P), symbol_key[code](P, S).
 
 -- WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
 -- shows every key it is made with. Read at a key it was not made with and
@@ -1799,7 +2114,9 @@ class_unset_field[flow](CD, Key) :- class_like[flow](CD), has[value](CD, Q), not
                                     not static[value](Q), not private[value](Q), not assign[value](Q, Q, _), key[value](Q, Key).
 member_unset[flow](N, I, Key) :- class_unset_field[flow](CD, Key), isa[flow](I, CD), member_any[flow](N, _, I, Key),
                                  not written_target[code](N).
-may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _).
+may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _), not pat_default[code](N), not mx_set[flow](N).
+-- a target with a default takes the default where the member is missing
+pat_default[code](W) :- pat_place[code](_, W), assign[value](W, _, _).
 member_unset_written[flow](N) :- member_unset[flow](N, O, Key), member_value[flow](O, Key, _).
 
 -- WHEN A WRITE ONTO AN OBJECT HAS RUN (a view, like a Map's order): a key the
@@ -1872,6 +2189,8 @@ class_member_proto[flow](CD, Key, M)  :- member_value[flow](CD, Key, M), proto_h
                                          not static[value](M).
 member_plain[flow](O, Key, V) :- obj_lit[code](O),
                                  member_value[flow](O, Key, V).
+-- an array is an object too: `a[1] = v` and `a.k = v` are members of it, beside the elements it was made with
+member_plain[flow](A, Key, V) :- array[value](A), member_value[flow](A, Key, V).
 member_plain[flow](P, Key, V) :- module_object[flow](P, _),
                                  member_value[flow](P, Key, V).
 class_member_static[flow](CD, Key, V) :- class_like[flow](CD), sx_mwrite[flow](CD, Key, V).
@@ -1881,7 +2200,7 @@ member_at[flow](N, O, Obj, Key)  :- member_obj[flow](N, O, Obj), selects[flow](N
 may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
 may_be[flow](N, VK, Val) :- member_via[flow](N, _, _, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
 may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj, Key, V), may_be[flow](V, VK, Val),
-                            not this_reads[code](N), not getter[value](V, V), not setter[value](V, V).
+                            not this_reads[code](N), not getter[value](V, V), not setter[value](V, V), not mem_misses[flow](V, N).
 
 -- A READ OFF AN INSTANCE. `member_at` is the object where the receiver holds it bare (`bare_node`: itself, or
 -- through its input), and what a member holds is read off it as above. Where the receiver holds an instance,
@@ -1935,6 +2254,8 @@ may_be[flow](N, VK, X)              :- pread[flow](N, S, Key), pval[flow](S, Key
 -- by its form, `this.key`; a computed key or `this` under another name is read as before.
 this_read[code](N, M, Key)              :- this_host[flow](M, T), object_of[code](N, T), prop_name[code](N, _, Key),
                                            method_fn[flow](M), not static[value](M).
+this_read[code](N, M, S)                :- this_host[flow](M, T), object_of[code](N, T), computed_key[code](N, P),
+                                           symbol_key[code](P, S), method_fn[flow](M), not static[value](M).
 this_reads[code](N)                     :- this_read[code](N, _, _).
 may_be[flow](N, input, field(M, Key))   :- this_read[code](N, M, Key).
 input_of[flow](field(M, Key), M)        :- this_read[code](_, M, Key).
@@ -1959,7 +2280,8 @@ input_lit[flow](field(M, Key), V)       :- this_val[flow](M, Key, input, T), inp
 -- the call of a method that hands out a Key of its `this`: the Key read off this call's receiver
 recv_of[flow](C, R)                     :- recv_call[code](C, R).
 recv_of[flow](N, R)                     :- accessor_read[code](N, _), object_of[code](N, R).
-key_wanted[flow](R, Key)                :- resolves[code](C, F), sx_ret_field[flow](F, Key), recv_of[flow](C, R).
+key_call[flow](C, R, Key)               :- resolves[code](C, F), sx_ret_field[flow](F, Key), recv_of[flow](C, R).
+key_wanted[flow](R, Key)                :- key_call[flow](_, R, Key).
 -- the call of a function that hands out a Key of its parameter: the Key read off this call's argument
 key_wanted[flow](A, Key)                :- resolves[code](C, F), sx_ret_pfield[flow](F, I, Key), arg_at[flow](C, I, A).
 may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_pfield[flow](F, I, Key), arg_at[flow](C, I, A), key_on[flow](A, Key, VK, X).
@@ -1970,7 +2292,7 @@ ret_kx[flow](F, I, K) :- sx_ret_pfield[flow](F, I, KT), kxkey[flow](KT, K).
 ret_key_at[flow](C, I, A, K) :- resolves[code](C, F), ret_kx[flow](F, I, K), arg_at[flow](C, I, A).
 key_wanted[flow](A, K)                  :- ret_key_at[flow](_, _, A, K).
 may_be[flow](C, VK, X)                  :- ret_key_at[flow](C, _, A, K), key_on[flow](A, K, VK, X).
-may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_field[flow](F, Key), recv_of[flow](C, R), key_on[flow](R, Key, VK, X).
+may_be[flow](C, VK, X)                  :- key_call[flow](C, R, Key), key_on[flow](R, Key, VK, X).
 has_recv[code](C)                       :- recv_call[code](C, _).
 has_recv[code](N)                       :- member_node_v[flow](N).
 may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_field[flow](F, Key), not has_recv[code](C), this_val[flow](F, Key, VK, X).
@@ -2177,6 +2499,9 @@ private_method[code](M)  :- fn_node[code](M), private[value](M).
 may_be[flow](M, node, M) :- private_method[code](M).
 may_be[flow](N, node, M) :- private_binds[code](N, M), private_method[code](M).
 may_be[flow](N, VK, Val) :- private_binds[code](N, M), value[value](M, V), may_be[flow](V, VK, Val).
+-- ...and what the class's own code writes to it (`this.#map = new Map()` in the constructor)
+private_written[code](M, R) :- assign[value](A, L, R), gives[value](A, R), private_binds[code](L, M).
+may_be[flow](N, VK, Val) :- private_binds[code](N, M), private_written[code](M, R), may_be[flow](R, VK, Val).
 
 class_method_of[flow](CD, M) :- class_slot[code](CD, M), private_method[code](M).
 
@@ -2563,7 +2888,38 @@ may_be[flow](S, node, SD) :- super[value](S),
 -- `await` is transparent: `await v` is `v`, `await f()` is f's returns; a
 -- promise constructed and awaited later reaches the Promise class, which no
 -- corpus here declares. A plain assignment is its right-hand side; `+=` is a sum.
-may_be[flow](E, VK, V) :- gives[value](E, X), not assign[value](E, _, _), may_be[flow](X, VK, V).
+may_be[flow](E, VK, V) :- gives[value](E, X), not assign[value](E, _, _), not logic_op[code](E, _, X, _), may_be[flow](X, VK, V),
+                       not dead_right[code](E, X).
+-- the right of `||` is never the value where the left is truthy as written, of `&&` where it is falsy, of `??` where
+-- it is neither null nor undefined: a function, a class, an object or array literal, a regexp, a literal, or a `const`
+-- or `let` never written again whose initialiser is one of these
+dead_right[code](E, R) :- logic_op[code](E, "||", L, R), truth_of[code](L, truthy).
+dead_right[code](E, R) :- logic_op[code](E, "&&", L, R), truth_of[code](L, falsy).
+dead_right[code](E, R) :- logic_op[code](E, "??", L, R), truth_of[code](L, truthy).
+dead_right[code](E, R) :- logic_op[code](E, "??", L, R), truth_of[code](L, falsy), not truth_of[code](L, nullish).
+truth_of[code](X, truthy)  :- fn_node[code](X).
+truth_of[code](X, truthy)  :- class[value](X).
+truth_of[code](X, truthy)  :- obj_lit[code](X).
+truth_of[code](X, truthy)  :- array[value](X).
+truth_of[code](X, truthy)  :- regexp[value](X).
+truth_of[code](X, truthy)  :- literal[value](X, V), not falsy_lit(V).
+truth_of[code](X, falsy)   :- literal[value](X, V), falsy_lit(V).
+truth_of[code](X, falsy)   :- free_global[code](X, "undefined", _).
+truth_of[code](X, nullish) :- literal[value](X, null).
+truth_of[code](X, nullish) :- free_global[code](X, "undefined", _).
+truth_of[code](X, T)       :- passes[value](X, Y), truth_of[code](Y, T).
+truth_of[code](X, T)       :- fixed_read[code](X, Init), truth_of[code](Init, T).
+-- a read of a `const` or `let` that nothing writes again: its initialiser (a read before it throws)
+fixed_read[code](X, Init) :- binder[code](D, _, Init, _), decl[value](D, K), K != var, not assign_binder[code](_, D),
+                             not cw_binder[code](_, D), binder_read[code](D, _, _, X), not declarator_id[code](D, X).
+-- the left of `||` is the value only where it is truthy, of `&&` only where falsy, of `??` only where it is neither
+-- null nor undefined: a literal the operator passes over is not its value
+may_be[flow](E, VK, V) :- logic_op[code](E, _, X, _), may_be[flow](X, VK, V), VK != lit.
+may_be[flow](E, lit, V) :- logic_op[code](E, "||", X, _), may_be[flow](X, lit, V), not falsy_lit(V).
+may_be[flow](E, lit, V) :- logic_op[code](E, "&&", X, _), may_be[flow](X, lit, V), falsy_lit(V).
+may_be[flow](E, lit, V) :- logic_op[code](E, "??", X, _), may_be[flow](X, lit, V), V != null, V != undefined.
+edb(falsy_lit).
+falsy_lit(undefined). falsy_lit(null). falsy_lit(false). falsy_lit(0). falsy_lit(""). falsy_lit(bigint("0")).
 
 
 
@@ -2728,6 +3084,8 @@ may_be[flow](E, open, open) :- bin_op[code](E, _, _, _).
 may_be[flow](E, open, open) :- un_op[code](E, Op, _), Op != "void".
 may_be[flow](E, open, open) :- template_part[value](E, 1, _).
 may_be[flow](A, open, open) :- open_write[code](A, _).
+-- a Proxy answers every read by its handler, which the model does not run
+may_be[flow](C, open, open) :- callee[value](C, N), free_global[code](N, "Proxy", _).
 may_be[flow](C, open, open) :- callback_site[code](C, O, Key), call[value](C), not host_valued[code](O, Key).
 may_be[flow](N, open, open) :- object_of[code](N, O), may_be[flow](O, open, _).
 may_be[flow](C, open, open) :- callee[value](C, N), may_be[flow](N, open, _).
@@ -2746,9 +3104,9 @@ may_be[flow](N, VK, V) :- open_key[flow](N, A), any_value[flow](A, VK, V).
 may_be[flow](N, open, open) :- open_key[flow](N, O), not array[value](O).
 mwrite_at[flow](Obj, Key, A) :- object_of[code](L, Obj), selects[flow](L, Key), open_write[code](A, L).
 may_be[flow](E, open, open) :- open_write[code](A, L), ref[value](L, Name), sees_binder[code](L, D),
-                            binds_name[code](D, Name, File), binder_read[code](D, Name, File, E).
+                            binds_name[code](D, Name, File), binder_read[code](D, Name, File, E), not write_misses[flow](A, E).
 may_be[flow](U, open, open) :- open_write[code](A, L), ref[value](L, Name), param_use[flow](F, Name, L),
-                            param_use[flow](F, Name, U).
+                            param_use[flow](F, Name, U), not write_misses[flow](A, U).
 -- what a call returns that is open, and a pattern over an open value
 may_be[flow](C, open, open) :- resolves[code](C, F), call_returns[flow](F, E), may_be[flow](E, open, _).
 may_be[flow](R, open, open) :- declarator_id[code](D, R), pat_in[code](R, _, _), decl_value[flow](D, Init),

@@ -1,0 +1,14 @@
+-- js-taint-check.rofl — an outside input that reaches a sink (world js_taint), over examples/checks/taint/src: each
+-- function of app.js is a case, `tainted_*` owes a path from the input it reads to a sink and `clean_*` owes none.
+case_fn(F, Name) :- fn_name[code](F, Name), at[tree](F, "src/app.js", _).
+case_of(Src, Name) :- tainted[taint](_, Src, _), inside[tree](F, Src), case_fn(F, Name).
+owes_taint(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "tainted".
+owes_clean(Name) :- case_fn(_, Name), P is str_pre(Name, "_"), P = "clean".
+taint_found(Name) :- case_of(_, Name).
+-- both must be empty
+taint_missing(Name) :- owes_taint(Name), not taint_found(Name).
+taint_extra(Name) :- owes_clean(Name), taint_found(Name).
+-- every path found, by the case, the kind of sink and the file and line of the sink
+taint_path(Name, K, File, Line) :- tainted[taint](S, Src, K), case_of(Src, Name), at[tree](S, File, Line).
+-- what each function of the fixture hands to a sink of its parameters
+param_sink(Name, I, K) :- sinks_arg[taint](F, I, _, K), fn_name[code](F, Name).

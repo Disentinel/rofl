@@ -123,7 +123,6 @@ fn a_closure_answered_from_its_tree_concludes_what_its_rules_conclude() {
         let (text, edges) = forest(seed * 7919 + 1, n);
         let rules = evaluated(&program(false, true, &text, &edges));
         let tree = evaluated(&program(true, true, &text, &edges));
-        // (how the old evaluator answers the closure; mesh walks every tree)
         assert_eq!(rows(&rules), rows(&tree), "seed {seed}, {n} nodes: a reader of the closure concluded another set");
     }
 }

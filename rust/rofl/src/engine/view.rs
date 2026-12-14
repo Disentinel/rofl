@@ -111,9 +111,10 @@ impl Eval {
         out
     }
 
-    /// The names of the views, which no store holds.
+    /// The names of the relations no store holds whole: the views, and those answered on demand at a call.
     pub fn view_names(&self) -> std::collections::HashSet<String> {
-        self.view_rels.iter().map(|r| self.h.name(*r).to_string()).collect()
+        let open = self.demand.by_rel.keys().filter(|r| self.demand.answers_open(**r));
+        self.view_rels.iter().chain(open).map(|r| self.h.name(*r).to_string()).collect()
     }
 
     pub fn is_view(&self, rel: Sym) -> bool {
@@ -136,26 +137,6 @@ impl Eval {
             }
         }
         out
-    }
-
-    /// A QUESTION OF A VIEW: each of its rules' bodies solved under the question's constants, in the book given or in any.
-    pub fn view_answer(&mut self, rel: Sym, book: Option<Sym>, args: &[Term]) -> Result<Vec<Subst>, Halt> {
-        let persp = match book {
-            Some(b) => Term::atom(b),
-            None => self.fresh_var("v"),
-        };
-        let rules: Vec<Clause> = self.view_drules.iter().filter(|r| r.clause.head.rel == rel).map(|r| r.clause.clone()).collect();
-        let mut out = Vec::new();
-        for c in rules {
-            let d = self.view_rename(&c);
-            let mut s: Subst = Vec::new();
-            if !(unify_into(&self.h, persp, d.head.persp, &mut s) && args.len() == d.head.args.len() && args.iter().zip(&d.head.args).all(|(a, b)| unify_into(&self.h, *a, *b, &mut s))) {
-                continue;
-            }
-            let sols = self.questioned(|e| e.solve_body(&d.body, s, 0, None, None))?;
-            out.extend(sols.into_iter().map(|sol| sol.s));
-        }
-        Ok(out)
     }
 
     /// The rule with every read of a view unfolded: one rule per combination of the views' rules that unify.

@@ -53,10 +53,6 @@ pub struct Interner {
 }
 
 impl Interner {
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-
     pub fn intern(&mut self, s: &str) -> Sym {
         let h = name_hash(s.as_bytes());
         if self.n0 > 0 {
@@ -107,6 +103,10 @@ impl Interner {
     /// How many names are this heap's own: the base's and those above it, the dictionary's apart.
     pub fn len(&self) -> usize {
         self.n0 as usize + self.top.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
     }
     pub fn bytes(&self) -> usize {
         self.base.bytes() + self.top.bytes()
@@ -420,18 +420,6 @@ pub struct Heap {
     top: Funcs,
     /// What `syms.seen` is to names: the compound terms of the dictionary this heap has met.
     seen: Seen,
-    keys: KeyMemo,
-}
-
-/// The keys a proof quotes by what they are keys of (`Heap::key_of`): a key met again is not spelled again. A fork
-/// begins with none.
-#[derive(Default)]
-struct KeyMemo(std::collections::HashMap<u64, Vec<(Box<[u64]>, Sym)>, std::hash::BuildHasherDefault<crate::store::Fx>>);
-
-impl Clone for KeyMemo {
-    fn clone(&self) -> Self {
-        KeyMemo::default()
-    }
 }
 
 #[derive(Default, Clone)]
@@ -593,28 +581,6 @@ impl Heap {
         }
         w.u64(cons_n as u64);
     }
-    /// THE HEAP COOLED TO DISK: written as a volume to `path`, mapped, and read from there, every name and term at
-    /// the number it had; what comes after goes on the heap above it. The file is let go once mapped.
-    pub fn spill(&mut self, path: &str) -> Result<(), String> {
-        let mut w = VolW::bounded(path, None).map_err(|e| e.to_string())?;
-        let at = w.at();
-        self.write_volume(&mut w);
-        w.finish().map_err(|e| e.to_string())?;
-        let map = crate::arena::map_file(path).map_err(|e| e.to_string())?;
-        if cfg!(unix) {
-            let _ = std::fs::remove_file(path);
-        }
-        let mut h = Heap::read_volume(&mut VolR::new(map, at))?;
-        if (h.syms.len(), h.funcs_len()) != (self.syms.len(), self.funcs_len()) {
-            return Err("a heap read back is not the one written".into());
-        }
-        h.syms.dict = self.syms.dict.take();
-        h.syms.seen = std::mem::take(&mut self.syms.seen);
-        h.seen = std::mem::take(&mut self.seen);
-        h.keys = std::mem::take(&mut self.keys);
-        *self = h;
-        Ok(())
-    }
     /// The heap a volume holds, mapped; its names are checked to be text, cut where one ends.
     pub fn read_volume(r: &mut VolR) -> Result<Heap, String> {
         let two = |r: &mut VolR| r.u32().map(|n| n == 2);
@@ -624,7 +590,7 @@ impl Heap {
         let (funcs, ftop) = if funcs { (base, Funcs::read(r)?) } else { (base, Funcs::default()) };
         let n0 = names.len() as Sym;
         let f0 = funcs.funcs.len() as u32;
-        Ok(Heap { syms: Interner { n0, base: Rc::new(names), top, dict: None, seen: Seen::default() }, f0, base: Rc::new(funcs), top: ftop, seen: Seen::default(), keys: KeyMemo::default() })
+        Ok(Heap { syms: Interner { n0, base: Rc::new(names), top, dict: None, seen: Seen::default() }, f0, base: Rc::new(funcs), top: ftop, seen: Seen::default() })
     }
 }
 
@@ -659,23 +625,6 @@ impl Heap {
     /// The key a proof quotes, a name no fact holds (`Interner::own`).
     pub fn key(&mut self, s: &str) -> Sym {
         self.syms.own(s)
-    }
-    /// The key of what `of` says (a kind and the numbers of its terms, all ground): spelled by `spell` the first time.
-    pub fn key_of(&mut self, of: &[u64], spell: impl FnOnce(&Heap) -> String) -> Sym {
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        for x in of {
-            h = (h ^ x).wrapping_mul(0x1000_0000_01b3);
-        }
-        if let Some(k) = self.keys.0.get(&h).and_then(|v| v.iter().find(|(o, _)| **o == *of)) {
-            return k.1;
-        }
-        let k = self.syms.own(&spell(self));
-        // (a whole evaluation meets a key once and an edit the same few again and again: the memory is an edit's)
-        if self.keys.0.len() >= 1 << 17 {
-            self.keys.0.clear();
-        }
-        self.keys.0.entry(h).or_default().push((of.into(), k));
-        k
     }
     /// The dictionary this heap names in from here on, one made where it has none: what a fork of it names, every
     /// other fork reads under the same number.

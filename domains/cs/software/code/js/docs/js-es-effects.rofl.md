@@ -12,8 +12,9 @@ default: main
 > says. So every member the declaration files name is `api_none`, and the typed part is only what is not:
 >   effects/typescript.rofl   Math.random, Date.now, Atomics.wait and waitAsync (api_effect)
 >   here                      Date called with no argument reads the clock; Intl and toLocale* read the host's
->                             locale; eval, Function, WeakRef and FinalizationRegistry are left unsaid (code from a
->                             string, the collector's timing)
+>                             locale, and what Date computes in local time reads the host's time zone; eval,
+>                             Function, WeakRef and FinalizationRegistry are left unsaid (code from a string, the
+>                             collector's timing)
 > A callback a member is given (`arr.forEach(f)`) is a function of the program and says its own effects.
 
 > 1. A static (`Math.max`, `Object.keys`, `Intl.NumberFormat`), a global function (`parseInt`), the global called or
@@ -25,6 +26,11 @@ Reads:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
   - <a id="lib_static"></a>A name Name has the static Key since a release Rel (`lib_static(Name, Key, Rel)`)
+- from domains/cs/software/code/js/facts/js-host-surface.rofl:
+  - <a id="host_module_member"></a>A host H exposes a key Key of a spec Spec (`host_module_member(H, Spec, Key)`)
+- from domains/cs/software/code/js/facts/js-host.rofl:
+  - <a id="host_member_effect"></a>A host H attributes the member Key of a spec Spec to an effect E (`host_member_effect(H, Spec, Key, E)`)
+  - <a id="host_module_effect"></a>A host H attributes the module Spec to an effect E (`host_module_effect(H, Spec, E)`)
 - from js-ambient: [amb_not_constructible](js-ambient.rofl.md#amb_not_constructible), [eff_of_label](js-ambient.rofl.md#eff_of_label), [lib_mutator](js-ambient.rofl.md#lib_mutator)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
@@ -84,6 +90,28 @@ Reads:
 
 <a id="api_effect"></a>`api_effect`(`javascript`, R, K, `os_info`) if [`es_reads_locale`](#es_reads_locale)(R, K).
 
+Declared as facts:
+
+- <a id="es_unsaid"></a>`es_unsaid` — rows in this file
+
+> the host's time zone is the host's as its locale is (owner, 2026-12-12): the members ECMA-262 computes through
+> LocalTime(t) or UTC(t), a text parsed (one with no offset is read in the zone), and a Date given the fields of a
+> local time (two arguments or more). Seconds and milliseconds are left out: an offset in use is whole minutes.
+
+`es_local_time` includes "getDate", "getDay", "getFullYear", "getHours", "getMinutes", "getMonth", "getTimezoneOffset", "setDate", "setFullYear", "setHours", "setMinutes", "setMonth", "toDateString", "toString", "toTimeString".
+
+`api_effect`(`javascript`, "Date", K, `os_info`) if [`es_local_time`](#es_local_time)(K) and [`lib_instance_member`](#lib_instance_member)("Date", K).
+
+`api_effect` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 |
+|---|---|---|---|
+| `javascript` | "Date" | "parse" | `os_info` |
+
+`es_date_fields` includes 2, 3, 4, 5, 6, 7.
+
+`api_argc`(`javascript`, "Date", "", N, `os_info`) if [`es_date_fields`](#es_date_fields)(N).
+
 <a id="es_said"></a>`es_said`(R, K) either:
 
 1. if [`api_effect`](#api_effect)(`javascript`, R, K, something);
@@ -96,7 +124,8 @@ Reads:
 
 Declared as facts:
 
-- <a id="es_unsaid"></a>`es_unsaid` — rows in this file
+- <a id="es_local_time"></a>`es_local_time` — rows in this file
+- <a id="es_date_fields"></a>`es_date_fields` — rows in this file
 
 > a call whose effect is decided by how many arguments it is given (`Date()` against `Date(t)`, `process.umask()`)
 
@@ -172,6 +201,53 @@ In the main:
 Declared as facts:
 
 - <a id="global_alias"></a>`global_alias` — rows in this file
+
+> NODE'S MODULES, read the same way: a module js-host.rofl classes as working on memory (`total`, `alloc`: node:path,
+> node:util, node:url, node:querystring, node:string_decoder, node:buffer) does nothing outside in any member
+> scanner/host_lib.ts read of it, unless its own row there (`path.resolve` is io) or effects/typescript.rofl says it does
+
+<a id="host_quiet"></a>`host_quiet` includes `total`, `alloc`.
+
+<a id="host_mod_quiet"></a>`host_mod_quiet`(S, K) either:
+
+1. if all of:
+   - `node` [exposes](#host_module_member) K of a spec S;
+   - `node` [attributes the member](#host_member_effect) K of S to an effect E;
+   - [`host_quiet`](#host_quiet)(E);
+2. if all of:
+   - `node` [exposes](#host_module_member) K of a spec S;
+   - `node` [attributes the module](#host_module_effect) S to an effect E;
+   - [`host_quiet`](#host_quiet)(E);
+   - unless `node` [attributes the member](#host_member_effect) K of S to some effect.
+
+<a id="host_mod_key"></a>`host_mod_key`(M, K) if all of:
+  - [`host_mod_quiet`](#host_mod_quiet)(S, K);
+  - L is the length of S;
+  - N is L - 5;
+  - M is the substring of S from 5 of length N.
+
+`api_none`(`javascript`, M, K) if all of:
+  - [`host_mod_key`](#host_mod_key)(M, K);
+  - unless [`api_effect`](#api_effect)(`javascript`, M, K, something);
+  - unless [`api_argc`](#api_argc)(`javascript`, M, K, something, something).
+
+> what a string-returning member of those modules returns is a string (`path.dirname(p).replace(...)` at "path.dirname"):
+> its methods are String's
+
+`host_returns_string` includes "path", "path/posix", "path/win32", "querystring".
+
+`es_made`(T, "String") if all of:
+  - [`host_mod_key`](#host_mod_key)(M, K);
+  - [`host_returns_string`](#host_returns_string)(M);
+  - K differs from "parse";
+  - K differs from "posix";
+  - K differs from "win32";
+  - X is concat(M, ".");
+  - T is concat(X, K).
+
+Declared as facts:
+
+- <a id="host_returns_string"></a>`host_returns_string` — rows in this file
 
 ## THE LATTICE ([flow], domains/cs/software/code/js/rules/js-ambient.rofl): a member's own effect, one
 

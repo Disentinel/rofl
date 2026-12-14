@@ -1,0 +1,11 @@
+-- KOTLIN, ITS STANDARD LIBRARY: what `@kotlin` names (docs/cli.md, *Model libraries*). @graph reads Kotlin's code
+-- (tree-sitter) and its effects (graph/effects.rofl, the table graph/effects/kotlin.rofl); this library adds what
+-- kotlin-stdlib 2.5's own functions do, read from its sources over the JDK (@java) they call (facts/kotlin-surface.rofl,
+-- scanner/kotlin_std.ts over scanner/stdlib.rofl), and the oracle it is checked against (examples/kotlin/oracle).
+library(kotlin, "1.0.0").
+needs_engine(kotlin, "1.8.1").
+needs(kotlin, "cs/software/code/graph", "^1.0").
+needs(kotlin, "cs/software/code/java", "^1.0").
+files(kotlin, "kotlin.files").
+-- what turns a directory of Kotlin into the facts the model reads: @graph's scanner
+scanner(kotlin, "ts_tree", text).

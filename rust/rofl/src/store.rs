@@ -349,8 +349,7 @@ impl Cells {
     }
 }
 
-/// A tree row as a firing cites it: by its key in the store that wrote the firing, for a unit's keys are not its
-/// readers' (`engine/levels.rs`).
+/// A tree row as a firing cites it: by its key in the store that wrote the firing.
 type VKey = (usize, Sym);
 
 fn vkey(src: &Store, k: Sym) -> VKey {
@@ -395,10 +394,6 @@ impl Heights {
             self.n -= 1;
         }
         was
-    }
-    pub fn clear(&mut self) {
-        self.v.clear();
-        self.n = 0;
     }
     pub fn bytes(&self) -> usize {
         self.v.capacity() * 4
@@ -1016,11 +1011,6 @@ pub struct Tuples {
 }
 
 impl Tuples {
-    #[inline]
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-
     #[inline(always)]
     fn seg(&self, t: TupId) -> (&TupSeg, TupId) {
         let j = t.wrapping_sub(self.t0);
@@ -1038,6 +1028,10 @@ impl Tuples {
     #[inline]
     pub fn len(&self) -> usize {
         self.t0 as usize + self.top.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
     }
     #[inline]
     fn ahead(&self, hash: u64) {
@@ -1451,15 +1445,6 @@ impl VirtualRel {
         Some((rule, self.prems_of(book, a, p, d, step)))
     }
 
-    /// Every firing of the row `(a, d)` of `book`, as `firing_prems` writes one.
-    pub fn all_firing_prems(&self, book: Sym, a: Term, d: Term) -> Vec<(Sym, Vec<VPrem>)> {
-        let Some(f) = self.forests.iter().find(|(b, f)| *b == book && f.is_ancestor(a, d)).map(|x| &x.1) else { return Vec::new() };
-        f.firing_parents(a, d)
-            .into_iter()
-            .map(|(p, step)| (if step { self.step_rule } else { self.base_rule }, self.prems_of(book, a, p, d, step)))
-            .collect()
-    }
-
     fn prems_of(&self, book: Sym, a: Term, p: Term, d: Term, step: bool) -> Vec<VPrem> {
         let (ebook, near) = match self.near {
             Some(n) => (n.ebook, Some(n)),
@@ -1688,9 +1673,6 @@ pub struct Store {
     /// strings per firing on the JS side.
     wit_head: Col<u32>,
     /// The head of the chain of firings this store holds for a fact of a stretch it reads.
-    /// in the reader of a world by levels asked `why`: the rules a file settles alone, whose firings are not
-    /// shown, so that what they conclude is a lemma as in the world whole
-    pub lemma_cut: Option<Rc<FxSet<Sym>>>,
     far_heads: FxMap<FactId, u32>,
     wits: Col<WitNode>,
     /// How each rule's negations are said again from its premises, set by the engine with its rules.
@@ -1884,10 +1866,6 @@ impl Fired {
     fn insert(&mut self, h: u64) -> bool {
         !self.base.contains(h) && self.own.insert(h)
     }
-    fn clear(&mut self) {
-        self.base = Rc::default();
-        self.own.clear();
-    }
     fn capacity(&self) -> usize {
         self.base.slots.capacity() + self.own.capacity()
     }
@@ -2022,12 +2000,6 @@ pub enum Said {
 }
 
 impl Lazy {
-    /// The element at `i` of a firing of `rule` with these premises can be said from them alone.
-    pub fn sayable(&self, rule: Sym, prems: &[PremRef], i: usize) -> bool {
-        let Some(r) = self.rules.get(&rule) else { return false };
-        let Some(n) = r.said.iter().find(|n| n.0 == i) else { return false };
-        n.2.iter().all(|&k| prems.get(r.pos[k].0).is_some_and(|p| matches!(p.kind(), Prem::Fact(_)) || matches!(p.kind(), Prem::VRow(x) if x != 0)))
-    }
 }
 
 pub struct WitView<'a> {
@@ -2136,10 +2108,6 @@ impl VRows {
         let (kept, own) = (&self.kept[..], &self.own[..]);
         self.of.insert_unique(h, next, |&j| row_hash(&row_at(kept, own, j).unwrap()));
         next
-    }
-    /// The number of row `v` of the closure of `rel`, named now where it was not.
-    pub fn name(&mut self, rel: Sym, (ci, book, a, d): VRow) -> Sym {
-        self.push([ci as u64 | (rel as u64) << 32, book as u64, a.bits(), d.bits()])
     }
     /// The number of a row a snapshot names by its text `t`.
     pub fn named_by(&mut self, t: Sym) -> Sym {
@@ -2343,12 +2311,6 @@ impl Store {
     pub(crate) fn ids_here(&self) -> std::iter::Chain<Range<FactId>, Range<FactId>> {
         let (mark, len) = (self.facts.recs.mark as FactId, self.facts.len() as FactId);
         (0..mark).chain(mark..len)
-    }
-
-    /// Those of them from `from` on.
-    fn ids_from(&self, from: FactId) -> std::iter::Chain<Range<FactId>, Range<FactId>> {
-        let (mark, len) = (self.facts.recs.mark as FactId, self.facts.len() as FactId);
-        (from.min(mark)..mark).chain(mark.max(from)..len)
     }
 
     /// Whether the id is this store's own or its base's, not a stretch's.
@@ -2779,16 +2741,6 @@ impl Store {
 
     // ------------------------------------------------------------- ordering
 
-    /// The order the JS kernel's key strings compare in, computed rather than
-    /// stored. Facts here are always from the same `(rel, persp)` group when
-    /// this is used as a run comparator; the group-level part is `cmp_group`.
-    pub fn cmp_args(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
-        if self.unordered {
-            return self.facts.recs[a as usize].tup().cmp(&self.facts.recs[b as usize].tup());
-        }
-        self.facts.cmp_args(h, a, b)
-    }
-
     fn absorb(&mut self, h: &Heap, rel: Sym, persp: Sym) {
         if self.run(rel, persp).is_none_or(|r| r.arrived.is_empty() && (self.unordered || !r.by_tup)) {
             return;
@@ -3079,42 +3031,9 @@ impl Store {
 
     // --------------------------------------------------------------- index
 
-    pub fn indexed(&self, rel: Sym, persp: Option<Sym>) -> bool {
-        let Some(v) = self.idx.get(&rel) else {
-            return false;
-        };
-        if let Some(p) = persp {
-            return match v.iter().find(|(q, _)| *q == p) {
-                Some((_, r)) => {
-                    r.by_pat.is_some() || r.canon.len() + r.arrived.len() >= MIN_INDEXED
-                }
-                None => false,
-            };
-        }
-        let mut n = 0;
-        for (_, r) in v {
-            if r.by_pat.is_some() {
-                return true;
-            }
-            n += r.canon.len() + r.arrived.len();
-        }
-        n >= MIN_INDEXED
-    }
-
     /// The group must be merged before it is read in order (`absorb`).
     fn unabsorbed(&self, rel: Sym, persp: Sym) -> bool {
         self.run(rel, persp).is_some_and(|r| !r.arrived.is_empty() || !self.unordered && r.by_tup)
-    }
-
-    /// Every group of `rel` (`persp` None) or the one, merged, as a read of it would merge it.
-    pub fn absorb_for_read(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>) {
-        let ps = match persp {
-            Some(p) => vec![p],
-            None => self.persps_sorted(h, rel),
-        };
-        for p in ps {
-            self.absorb(h, rel, p);
-        }
     }
 
     /// `rel_persp` from a store that is not written: None when the group must be merged first.
@@ -3125,79 +3044,12 @@ impl Store {
         Some(self.run(rel, persp).map_or(Vec::new(), |r| r.canon.iter().copied().filter(|&i| self.alive(i)).collect()))
     }
 
-    /// The run of one group as `rel_persp` reads it, dead rows included, without copying it: None when it must be
-    /// merged first.
-    pub fn run_ro(&self, rel: Sym, persp: Sym) -> Option<&[FactId]> {
-        if self.unabsorbed(rel, persp) {
-            return None;
-        }
-        Some(self.run(rel, persp).map_or(&[][..], |r| &r.canon[..]))
-    }
-
-    pub fn books_of(&self, h: &Heap, rel: Sym) -> Vec<Sym> {
-        self.persps_sorted(h, rel)
-    }
-
     pub fn rel_all_ro(&self, h: &Heap, rel: Sym) -> Option<Vec<FactId>> {
         let mut out = Vec::new();
         for p in self.persps_sorted(h, rel) {
             out.extend(self.rel_persp_ro(rel, p)?);
         }
         Some(out)
-    }
-
-    /// `arg_matches` from a store that is not written: the outer None when it would merge a group or build an index.
-    #[allow(clippy::too_many_arguments)]
-    pub fn arg_matches_ro(&self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Option<Vec<FactId>>> {
-        self.own_matches_ro(h, rel, persp, arity, pos, vals, limit)
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn own_matches_ro(&self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term], limit: usize) -> Option<Option<Vec<FactId>>> {
-        if pos.is_empty() {
-            return Some(None);
-        }
-        if !self.idx.contains_key(&rel) {
-            return Some(Some(Vec::new()));
-        }
-        let Some(p) = persp else {
-            let mut out = Vec::new();
-            for q in self.persps_sorted(h, rel) {
-                match self.own_matches_ro(h, rel, Some(q), arity, pos, vals, limit.saturating_sub(out.len()))? {
-                    Some(part) => out.extend(part),
-                    None if limit == usize::MAX => out.extend(self.rel_persp_ro(rel, q)?),
-                    None => return Some(None),
-                }
-            }
-            return Some(Some(out));
-        };
-        let Some(run) = self.run(rel, p) else { return Some(Some(Vec::new())) };
-        if pos.len() == arity {
-            let hit = self.find(rel, p, vals);
-            let mut out: Vec<FactId> = hit.into_iter().collect();
-            out.extend(run.loose.iter().copied().filter(|&k| self.alive(k) && Some(k) != hit));
-            return Some(Some(out));
-        }
-        let mut mask = 0u32;
-        for &q in pos {
-            if q > 30 {
-                return Some(None);
-            }
-            mask |= 1 << q;
-        }
-        if self.unabsorbed(rel, p) {
-            return None;
-        }
-        match &run.by_pat {
-            None if run.canon.len() < MIN_INDEXED => Some(None),
-            Some(bp) if run.staged.is_empty() && bp.contains_key(&mask) => Some(hits(&self.facts, &run.loose, &bp[&mask], vals, limit)),
-            Some(bp) if bp.len() >= MAX_PATTERNS && !bp.contains_key(&mask) => match narrower(bp, mask) {
-                Some(m) if run.staged.is_empty() => Some(hits(&self.facts, &run.loose, &bp[&m], &sub_vals(&bp[&m], pos, vals), limit)),
-                Some(_) => None,
-                None => Some(None),
-            },
-            _ => None,
-        }
     }
 
     /// `argMatches` (src/store.ts:477). A candidate SUPERSET in no promised
@@ -3317,69 +3169,6 @@ impl Store {
             PatIndex::build(h, facts, pos, canon)
         });
         hits(facts, &run.loose, by_val, vals, limit)
-    }
-
-    /// A QUESTION'S CANDIDATES, a superset in no order and nothing merged: the
-    /// matches are sorted once they are found (`Eval::in_key_order`), so a
-    /// question pays for the rows it reads, not for putting a whole relation
-    /// in key order. An index of a narrower pattern serves a wider one; a
-    /// group no index can serve is read whole.
-    pub fn question_matches(&mut self, h: &Heap, rel: Sym, persp: Option<Sym>, arity: usize, pos: &[usize], vals: &[Term]) -> Vec<FactId> {
-        let Some(groups) = self.idx.get(&rel) else { return Vec::new() };
-        let ps: Vec<Sym> = match persp {
-            Some(p) => vec![p],
-            None => groups.iter().map(|(p, _)| *p).collect(),
-        };
-        let mut out = Vec::new();
-        for p in ps {
-            if self.run(rel, p).is_none() {
-                continue;
-            }
-            match self.question_hits(h, rel, p, arity, pos, vals) {
-                Some(part) => out.extend(part),
-                None => {
-                    let run = self.run(rel, p).unwrap();
-                    out.extend(run.canon.iter().chain(run.arrived.iter()).copied().filter(|&k| self.alive(k)));
-                }
-            }
-        }
-        out
-    }
-
-    fn question_hits(&mut self, h: &Heap, rel: Sym, p: Sym, arity: usize, pos: &[usize], vals: &[Term]) -> Option<Vec<FactId>> {
-        if pos.is_empty() || pos.iter().any(|&q| q > 30) {
-            return None;
-        }
-        if pos.len() == arity {
-            let hit = self.find(rel, p, vals);
-            let run = self.run(rel, p).unwrap();
-            return Some(hit.into_iter().chain(run.loose.iter().copied().filter(|&k| self.alive(k) && Some(k) != hit)).collect());
-        }
-        let mask = pos.iter().fold(0u32, |m, &q| m | 1 << q);
-        let run = self.run(rel, p).unwrap();
-        let rows = run.canon.len() + run.arrived.len();
-        let have = run.by_pat.as_ref().map(|bp| narrower(bp, mask));
-        let at = match have.flatten() {
-            Some(m) => m,
-            None if rows < MIN_INDEXED || run.by_pat.as_ref().is_some_and(|bp| bp.len() >= MAX_PATTERNS) => return None,
-            None => mask,
-        };
-        let run = self.run_mut(rel, p);
-        if run.by_pat.is_none() {
-            run.by_pat = Some(Rc::default());
-        }
-        self.fold_staged(h, rel, p);
-        let facts = &self.facts;
-        let run = run_in(&mut self.idx, rel, p);
-        let bp = Rc::make_mut(run.by_pat.as_mut().unwrap());
-        if let std::collections::hash_map::Entry::Vacant(e) = bp.entry(at) {
-            let rows: Vec<FactId> = run.canon.iter().chain(run.arrived.iter()).copied().collect();
-            crate::engine::meter::walk("index_built", rows.len());
-            e.insert(PatIndex::build(h, facts, pos, &rows));
-        }
-        let by_val = &bp[&at];
-        let sub: Vec<Term> = by_val.pos.iter().map(|q| vals[pos.iter().position(|x| x == q).unwrap()]).collect();
-        hits(facts, &run.loose, by_val, &sub, usize::MAX)
     }
 
     fn run(&self, rel: Sym, persp: Sym) -> Option<&KeyRun> {
@@ -3616,96 +3405,6 @@ impl Store {
         }
     }
 
-    /// `clearDerived` (src/store.ts): drop everything not base and not
-    /// frozen, and this tick's firings on a record that stays unless the
-    /// provenance row they were recorded with stays too. `row_of` reads a
-    /// record as that row; without it no row stands.
-    pub fn clear_derived(&mut self, row_of: Option<RowOf<'_>>) {
-        if let Some(t) = self.tap.0.as_mut() {
-            t.whole = true;
-        }
-        self.chains_cut();
-        self.vlisted = false;
-        let settled = self.settled;
-        let drop: Vec<FactId> = self.ids_from(settled)
-            .filter(|&i| {
-                let r = &self.facts.rec(i);
-                !r.dead() && !r.base() && !r.frozen() && !self.kept_layer.contains(&r.rel) && !self.kept_rows.contains(&i)
-            })
-            .collect();
-        self.remove_many(&drop);
-        let mut standing: HashSet<(FactId, Sym)> = HashSet::new();
-        // (a row stands for a firing: where no fact above the settled ones has one, nothing asks)
-        if let Some(row_of) = row_of.filter(|_| self.ids_from(settled).any(|i| self.head(i) != EMPTY)) {
-            for id in self.ids_here() {
-                let r = self.facts.rec(id);
-                if r.dead() {
-                    continue;
-                }
-                let Some(row) = row_of(&r, self.facts.args(id)) else { continue };
-                if row.tick != self.tick {
-                    continue;
-                }
-                if let Some(f) = self.find(row.rel, row.persp, &row.args) {
-                    standing.insert((f, row.rule));
-                }
-            }
-        }
-        let tick = self.tick;
-        for id in self.ids_from(settled) {
-            if !self.kept_layer.is_empty() && (self.kept_layer.contains(&self.facts.rec(id as FactId).rel) || self.kept_rows.contains(&(id as FactId))) {
-                continue;
-            }
-            self.unlink_where(id as FactId, |_, n| n.tick == tick && !standing.contains(&(id as FactId, n.rule)));
-        }
-        self.compact_wits();
-        self.gc_cells();
-        self.partial_eval = false;
-    }
-
-    /// Firing nodes a removal orphaned. The alternating fixpoint clears the
-    /// derived layer once per round, so without this the arena would carry
-    /// every round's provenance for the life of the evaluation.
-    fn compact_wits(&mut self) {
-        self.chains_cut();
-        if self.wits.len() <= 2 * self.wits_live + 1024 {
-            return;
-        }
-        let mut wits = Vec::with_capacity(self.wits_live);
-        let mut prems = Vec::new();
-        let mut heads = Vec::with_capacity(self.wit_head.len());
-        self.fired.clear();
-        for id in 0..self.wit_head.len() {
-            let mut c = self.wit_head[id];
-            let mut new_head = EMPTY;
-            let mut tail = EMPTY;
-            while c != EMPTY {
-                let n = self.wits[c as usize];
-                let at = prems.len() as u32;
-                let ps = &self.prem_arena[n.prems_at as usize..(n.prems_at + n.prems_len) as usize];
-                self.fired.insert(firing_hash(id as FactId, n.rule, ps));
-                prems.extend_from_slice(ps);
-                wits.push(WitNode {
-                    prems_at: at,
-                    next: EMPTY,
-                    ..n
-                });
-                let nid = wits.len() as u32 - 1;
-                if tail == EMPTY {
-                    new_head = nid;
-                } else {
-                    wits[tail as usize].next = nid;
-                }
-                tail = nid;
-                c = n.next;
-            }
-            heads.push(new_head);
-        }
-        self.wit_head = heads.into();
-        self.wits = wits.into();
-        self.prem_arena = prems.into();
-    }
-
     // ---------------------------------------------------------- provenance
 
     /// Record one firing. THE SIGNATURE IS NOT STORED: a signature is
@@ -3806,11 +3505,6 @@ impl Store {
         self.citers.is_some()
     }
 
-    /// Does a firing of `id` cite `p`? Walked in place: a fact with a long chain is asked once for each premise gone.
-    pub fn cites(&self, id: FactId, p: PremRef) -> bool {
-        self.chain(id).any(|n| self.prems_of(&n).contains(&p))
-    }
-
     /// Every firing of `id`: its tick and its premises.
     pub fn firings(&self, id: FactId) -> Vec<(Sym, u32, Vec<PremRef>)> {
         self.views(id).into_iter().map(|v| (v.rule, v.tick, v.prems.to_vec())).collect()
@@ -3888,30 +3582,6 @@ impl Store {
     #[inline]
     fn chain(&self, id: FactId) -> impl Iterator<Item = WitNode> + '_ {
         self.nodes_from(self.head(id))
-    }
-
-    /// Unlink the firings of `id` that `dies` names, in place; returns them in list order.
-    #[inline]
-    fn unlink_where(&mut self, id: FactId, mut dies: impl FnMut(&Self, &WitNode) -> bool) -> Vec<WitNode> {
-        let mut out = Vec::new();
-        let mut prev = EMPTY;
-        let mut c = self.head(id);
-        while c != EMPTY {
-            let n = self.wits[c as usize];
-            if dies(&*self, &n) {
-                if prev == EMPTY {
-                    self.set_head(id, n.next);
-                } else {
-                    self.wits[prev as usize].next = n.next;
-                }
-                self.wits_live -= 1;
-                out.push(n);
-            } else {
-                prev = c;
-            }
-            c = n.next;
-        }
-        out
     }
 
     #[inline]
@@ -4009,12 +3679,6 @@ impl Store {
                 (v.rule, v.tick, v.prems.to_vec())
             })
             .collect()
-    }
-
-    /// Firings found by the caller (not held here) in the order `witness_of`
-    /// ranks the held ones: least height, then signature.
-    pub fn rank_firings(&self, h: &Heap, fs: Vec<(Sym, u32, Vec<PremRef>)>, memo: &mut Heights) -> Vec<(Sym, u32, Vec<PremRef>)> {
-        self.rank(h, fs.into_iter().map(|f| (f, self)).collect(), memo)
     }
 
     /// `rank_firings` of firings each with the store that wrote it.
@@ -4192,19 +3856,6 @@ impl Store {
         write_fact_key(h, r.rel, r.persp, self.args(id), out);
     }
 
-    /// `cmp_js(key(a), key(b))` without spelling either key: two groups are
-    /// ordered by their prefixes `rel[persp](` alone (none is a prefix of
-    /// another -- module note), and inside a group by `cmp_args`, which stops
-    /// at the first differing byte.
-    pub fn cmp_key(&self, h: &Heap, a: FactId, b: FactId) -> Ordering {
-        let (ra, rb) = (&self.facts.rec(a), &self.facts.rec(b));
-        if (ra.rel, ra.persp) == (rb.rel, rb.persp) {
-            return self.cmp_args(h, a, b);
-        }
-        let pre = |r: &FactRec| format!("{}[{}](", h.name(r.rel), h.name(r.persp));
-        cmp_js(&pre(ra), &pre(rb))
-    }
-
     /// Rows the relations answered from a structure hold, none of them stored.
     pub fn virtual_rows(&self) -> usize {
         self.listed().flat_map(|v| v.forests.iter()).map(|(_, f)| f.pairs as usize).sum()
@@ -4212,13 +3863,6 @@ impl Store {
 
     fn listed(&self) -> impl Iterator<Item = &VirtualRel> {
         self.virtuals.iter().filter(|_| self.vlisted)
-    }
-
-    /// THE HEIGHT OF A ROW ANSWERED FROM A TREE, as the stored row's would be: its one firing is 1 + the higher of the
-    /// edge into the descendant and the row of the parent, so down the chain from the ancestor each row is 1 + the
-    /// higher of the row above and its edge. A row that does not hold (cited in a past tick) is 0, as a fact gone is.
-    pub fn vrow_height(&self, k: Sym, memo: &mut Heights) -> u32 {
-        self.vrow_height_in(self, k, memo)
     }
 
     /// The facts of the firings down a tree row's chain, from the descendant up to the ancestor; None for a row that
@@ -4725,19 +4369,6 @@ impl Store {
         &self.cells.seals[a as usize..(a + n) as usize]
     }
 
-    /// `$cell(Rule, At, Tick, Key)` as a term, which is how rules read a cell.
-    /// THE TICK IS PART OF THE NAME: a cell is sealed once per tick, and two
-    /// ticks' cells under one name made a witness, a snapshot and a hole
-    /// marker point at whichever came last
-    /// (f_a_cell_named_without_its_tick_was_two_cells_under_one_name).
-    pub fn cell_key_term(&self, h: &mut Heap, c: CellId) -> Term {
-        let r = &self.cells.recs[c as usize];
-        let CellOwner::Body { rule, at } = r.owner;
-        let key = r.key.clone();
-        let l = h.list(&key);
-        h.mkf_named("$cell", &[Term::atom(rule), Term::int(at as i64), Term::int(r.tick as i64), l])
-    }
-
     /// The same key spelled as `canon_term` spells that term.
     pub fn write_cell_key(&self, h: &Heap, c: CellId, out: &mut String) {
         let r = &self.cells.recs[c as usize];
@@ -4800,100 +4431,6 @@ impl Store {
                 (c, Some(*first.entry(m).or_insert(c)).filter(|x| *x != c))
             })
             .collect()
-    }
-
-    /// Drop every cell no live firing cites, and renumber the rest in every
-    /// firing that does. Run where firings are dropped (`clear_derived`, and
-    /// the end of a tick once its staged conclusions are written), never
-    /// between a staged conclusion and the boundary that writes it.
-    /// The facts whose firings this store holds: all of them, but in a store that reads stretches, whose ids
-    /// between the core and its own are the stretches' and their firings theirs.
-    fn held_heads(&self) -> impl Iterator<Item = usize> {
-        0..self.wit_head.len()
-    }
-
-    pub fn gc_cells(&mut self) {
-        if self.cells.recs.is_empty() {
-            return;
-        }
-        let mut live = vec![false; self.cells.recs.len()];
-        for id in self.held_heads() {
-            for n in self.nodes_from(self.wit_head[id]) {
-                for p in self.prems_of(&n) {
-                    if let Prem::Cell(x) = p.kind() {
-                        live[x as usize] = true;
-                    }
-                }
-            }
-        }
-        for (i, r) in self.cells.recs.iter().enumerate() {
-            let CellOwner::Body { rule, .. } = r.owner;
-            if self.kept_rules.contains(&rule) {
-                live[i] = true;
-            }
-            if r.dead {
-                live[i] = false;
-            }
-        }
-        if live.iter().all(|x| *x) {
-            return;
-        }
-        let old = std::mem::take(&mut self.cells);
-        let mut remap = vec![u32::MAX; old.recs.len()];
-        let mut held: HashMap<(u32, u32), CellId> = HashMap::new();
-        for (i, r) in old.recs.iter().enumerate() {
-            if !live[i] {
-                continue;
-            }
-            let members = &old.members[r.members.0 as usize..(r.members.0 + r.members.1) as usize];
-            let seals = &old.seals[r.seals.0 as usize..(r.seals.0 + r.seals.1) as usize];
-            let bare = NewCell {
-                owner: r.owner,
-                op: r.op,
-                key: r.key.clone(),
-                value: r.value,
-                height: r.height,
-                tick: r.tick,
-                desc: r.desc,
-                members: Vec::new(),
-                seals: seals.to_vec(),
-            };
-            if let Some(like) = held.get(&r.members).filter(|_| r.members.1 > 0) {
-                remap[i] = self.add_cell_sharing(bare, *like);
-                continue;
-            }
-            remap[i] = self.add_cell(NewCell {
-                members: members
-                    .iter()
-                    .map(|m| NewMember {
-                        proj: m.proj.clone(),
-                        value: m.value,
-                        height: m.height,
-                        prems: old.prems[m.prems.0 as usize..(m.prems.0 + m.prems.1) as usize].to_vec(),
-                        others: old.alts[m.others.0 as usize..(m.others.0 + m.others.1) as usize]
-                            .iter()
-                            .map(|(a, n)| old.prems[*a as usize..(a + n) as usize].to_vec())
-                            .collect(),
-                    })
-                    .collect(),
-                ..bare
-            });
-            held.insert(r.members, remap[i]);
-        }
-        // Only the live firings are renumbered: a node a removal orphaned is
-        // read by nothing, and `compact_wits` drops its premises.
-        for h in self.held_heads() {
-            let mut c = self.wit_head[h];
-            while c != EMPTY {
-                let n = self.wits[c as usize];
-                for p in &mut self.prem_arena[n.prems_at as usize..(n.prems_at + n.prems_len) as usize] {
-                    if let Prem::Cell(x) = p.kind() {
-                        *p = PremRef::Cell(remap[x as usize]);
-                    }
-                }
-                c = n.next;
-            }
-        }
     }
 
     /// DERIVATION HEIGHT, Knuth's generalisation of Dijkstra over the firing
@@ -5083,261 +4620,6 @@ impl Store {
             Some(r) => Err(*r),
             None => Ok(()),
         }
-    }
-
-    /// The fact premises of every firing of `id`.
-    pub fn fact_premises(&self, id: FactId) -> Vec<FactId> {
-        let mut out = Vec::new();
-        for n in self.chain(id) {
-            for p in self.prems_of(&n) {
-                if let Prem::Fact(g) = p.kind() {
-                    out.push(g);
-                }
-            }
-        }
-        out
-    }
-
-    /// The premises of one firing of `g` that has `g`'s height: one step of
-    /// a least derivation. None when `g` has no height.
-    fn least_firing(&self, g: FactId, height: &Heights) -> Option<&[PremRef]> {
-        let hg = *height.get(&g)?;
-        for n in self.chain(g) {
-            let ps = self.prems_of(&n);
-            let mut h = 0u32;
-            let mut known = true;
-            for p in ps {
-                match p.kind() {
-                    Prem::Fact(x) => match height.get(&x) {
-                        Some(hx) => h = h.max(*hx),
-                        None => known = false,
-                    },
-                    Prem::Cell(x) => h = h.max(self.cells.recs[x as usize].height),
-                    Prem::Neg(_) | Prem::Bi(_) | Prem::VRow(_) => {}
-                }
-            }
-            if known && h + 1 == hg {
-                return Some(ps);
-            }
-        }
-        None
-    }
-
-    /// DOMINATORS OF THE DERIVATION GRAPH over `nodes`, one recursion's
-    /// facts, every one with a height: `x` dominates `y` when every
-    /// derivation of `y` uses `x`. A premise outside `nodes` is founded apart
-    /// from them, so a firing with none in `nodes` hangs from the root, and a
-    /// firing citing a fact with no height is no derivation. `None` when a
-    /// firing has two premises in `nodes`: a derivation is then a tree and
-    /// not a path, and dominance is not a tree either. Cooper, Harvey and
-    /// Kennedy's iteration over reverse postorder.
-    pub fn dominators(&self, nodes: &[FactId], height: &Heights) -> Option<Dominators> {
-        let at: HashMap<FactId, usize> = nodes.iter().enumerate().map(|(i, f)| (*f, i + 1)).collect();
-        let n = nodes.len() + 1;
-        let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
-        for (i, &x) in nodes.iter().enumerate() {
-            for w in self.chain(x) {
-                let mut inside: Option<usize> = None;
-                let mut usable = true;
-                for p in self.prems_of(&w) {
-                    let Prem::Fact(g) = p.kind() else { continue };
-                    if !height.contains_key(&g) {
-                        usable = false;
-                        break;
-                    }
-                    if let Some(&j) = at.get(&g) {
-                        match inside {
-                            Some(k) if k != j => return None,
-                            _ => inside = Some(j),
-                        }
-                    }
-                }
-                if usable {
-                    preds[i + 1].push(inside.unwrap_or(0));
-                }
-            }
-        }
-        let mut succ: Vec<Vec<usize>> = vec![Vec::new(); n];
-        for (x, ps) in preds.iter().enumerate() {
-            for &p in ps {
-                succ[p].push(x);
-            }
-        }
-        const NONE: usize = usize::MAX;
-        let mut post = vec![NONE; n];
-        let mut order: Vec<usize> = Vec::with_capacity(n);
-        let mut visited = vec![false; n];
-        let mut stack: Vec<(usize, usize)> = vec![(0, 0)];
-        visited[0] = true;
-        while let Some(&mut (x, ref mut k)) = stack.last_mut() {
-            if *k < succ[x].len() {
-                let y = succ[x][*k];
-                *k += 1;
-                if !visited[y] {
-                    visited[y] = true;
-                    stack.push((y, 0));
-                }
-            } else {
-                post[x] = order.len();
-                order.push(x);
-                stack.pop();
-            }
-        }
-        let mut idom = vec![NONE; n];
-        idom[0] = 0;
-        let mut changed = true;
-        while changed {
-            changed = false;
-            for &x in order.iter().rev().skip(1) {
-                let mut new = NONE;
-                for &p in &preds[x] {
-                    if idom[p] == NONE {
-                        continue;
-                    }
-                    new = if new == NONE {
-                        p
-                    } else {
-                        let (mut a, mut b) = (p, new);
-                        while a != b {
-                            while post[a] < post[b] {
-                                a = idom[a];
-                            }
-                            while post[b] < post[a] {
-                                b = idom[b];
-                            }
-                        }
-                        a
-                    };
-                }
-                if new != NONE && idom[x] != new {
-                    idom[x] = new;
-                    changed = true;
-                }
-            }
-        }
-        let mut kids: Vec<Vec<usize>> = vec![Vec::new(); n];
-        for x in 1..n {
-            if idom[x] != NONE {
-                kids[idom[x]].push(x);
-            }
-        }
-        let (mut tin, mut tout) = (vec![0u32; n], vec![0u32; n]);
-        let mut t = 0u32;
-        let mut stack: Vec<(usize, usize)> = vec![(0, 0)];
-        tin[0] = 0;
-        while let Some(&mut (x, ref mut k)) = stack.last_mut() {
-            if *k < kids[x].len() {
-                let y = kids[x][*k];
-                *k += 1;
-                t += 1;
-                tin[y] = t;
-                stack.push((y, 0));
-            } else {
-                tout[x] = t;
-                stack.pop();
-            }
-        }
-        Some(Dominators { })
-    }
-
-    /// WHICH OF `qs` HAVE A DERIVATION THAT DOES NOT USE `f`, by existence
-    /// and not by which derivation is canonical, so the answer is the same
-    /// under any renaming of the symbols. A fact no higher than `f` other
-    /// than `f` has one: its least derivation stays below `f`. So the search
-    /// goes down from `qs` through the facts higher than `f` only: first
-    /// along one least derivation, which settles a premise unless it meets
-    /// `f`; then, for the premises that met it, by a least fixpoint over
-    /// every firing of that part of the graph. `height` is the memo of
-    /// `heights`, holding everything below `f`; a fact missing from it has
-    /// no derivation at all.
-    pub fn founded_without(&self, f: FactId, qs: &[FactId], height: &Heights) -> HashSet<FactId> {
-        let hf = height[&f];
-        let above = |g: FactId| height.get(&g).is_none_or(|h| *h > hf);
-        let mut ok: HashSet<FactId> = HashSet::new();
-        let mut slow: Vec<FactId> = Vec::new();
-        'q: for &q in qs {
-            let mut stack = vec![q];
-            let mut seen: HashSet<FactId> = HashSet::new();
-            while let Some(g) = stack.pop() {
-                if g == f {
-                    slow.push(q);
-                    continue 'q;
-                }
-                if !above(g) || !seen.insert(g) {
-                    continue;
-                }
-                let Some(ps) = self.least_firing(g, height) else {
-                    slow.push(q);
-                    continue 'q;
-                };
-                stack.extend(ps.iter().filter_map(|p| if let Prem::Fact(x) = p.kind() { Some(x) } else { None }));
-            }
-            ok.insert(q);
-        }
-        if slow.is_empty() {
-            return ok;
-        }
-        let mut region: Vec<FactId> = Vec::new();
-        let mut at: HashMap<FactId, usize> = HashMap::new();
-        let mut stack = slow.clone();
-        while let Some(g) = stack.pop() {
-            if g == f || !above(g) || !height.contains_key(&g) || at.contains_key(&g) {
-                continue;
-            }
-            at.insert(g, region.len());
-            region.push(g);
-            stack.extend(self.fact_premises(g));
-        }
-        let mut open: Vec<(usize, usize)> = Vec::new();
-        let mut users: Vec<Vec<usize>> = vec![Vec::new(); region.len()];
-        let mut queue: Vec<usize> = Vec::new();
-        for (i, &g) in region.iter().enumerate() {
-            for n in self.chain(g) {
-                let ps = self.prems_of(&n);
-                let mut need: Vec<usize> = Vec::new();
-                let mut dead = false;
-                for p in ps {
-                    let Prem::Fact(x) = p.kind() else { continue };
-                    if x == f || !height.contains_key(&x) {
-                        dead = true;
-                        break;
-                    }
-                    if above(x) {
-                        need.push(at[&x]);
-                    }
-                }
-                if dead {
-                    continue;
-                }
-                let k = open.len();
-                open.push((i, need.len()));
-                if need.is_empty() {
-                    queue.push(i);
-                }
-                for j in need {
-                    users[j].push(k);
-                }
-            }
-        }
-        let mut done = vec![false; region.len()];
-        while let Some(i) = queue.pop() {
-            if done[i] {
-                continue;
-            }
-            done[i] = true;
-            for &k in &users[i] {
-                open[k].1 -= 1;
-                if open[k].1 == 0 && !done[open[k].0] {
-                    queue.push(open[k].0);
-                }
-            }
-        }
-        for q in slow {
-            if at.get(&q).is_some_and(|i| done[*i]) {
-                ok.insert(q);
-            }
-        }
-        ok
     }
 
     // ------------------------------------------------------------- measure
@@ -5863,35 +5145,6 @@ mod tests {
         (h, Store::new(), p, m, a)
     }
 
-    /// A COMPACTION KEEPS THE ORDER OF A FACT'S FIRINGS (f_compact_wits_reverses_a_firing_list).
-    #[test]
-    fn compacting_the_witness_arena_keeps_firing_order() {
-        let (mut h, mut s, p, m, a) = world();
-        let b = h.atom("b");
-        s.add(&h, p, m, &[a], 0);
-        s.add(&h, p, m, &[b], 0);
-        let kept = s.find(p, m, &[a]).unwrap();
-        let junk = s.find(p, m, &[b]).unwrap();
-        for i in 0..6 {
-            let rule = h.intern(&format!("k{i}"));
-            s.support(kept, Witness { rule, tick: 0, prems: vec![PremRef::Fact(junk)] });
-        }
-        for i in 0..2000 {
-            let rule = h.intern(&format!("g{i}"));
-            s.support(junk, Witness { rule, tick: 0, prems: vec![PremRef::Fact(kept)] });
-        }
-        s.retire(junk);
-        assert!(s.wits.len() > 2 * s.wits_live + 1024, "the arena must be due for compaction");
-        let order = s.supports_of(&h, kept);
-        assert_eq!(order.len(), 6);
-        let state = s.canonical_state(&h);
-        let before = s.wits.len();
-        s.compact_wits();
-        assert!(s.wits.len() < before, "the compaction must have run");
-        assert_eq!(s.supports_of(&h, kept), order);
-        assert_eq!(s.canonical_state(&h), state);
-    }
-
     /// WHAT THE CANONICAL MERGE COSTS AS A GROUP GETS BIG, printed rather than
     /// asserted. `cargo test -p rofl --release -- --ignored --nocapture merge`.
     ///
@@ -6000,38 +5253,6 @@ sks {:>10} B ({:>4.1}% of {})",
     }
 
     #[test]
-    fn a_removed_and_re_added_fact_keeps_its_id_and_its_key() {
-        // The invariant the whole revival rests on, and the reason a held
-        // `PremRef::Fact` still spells the string it spelled before.
-        let (h, mut s, p, m, a) = world();
-        assert!(s.add(&h, p, m, &[a], 0));
-        let id = s.get(p, m, &[a]).unwrap();
-        let key = s.key(&h, id);
-        s.clear_derived(None);
-        assert!(!s.alive(id));
-        assert_eq!(s.get(p, m, &[a]), None);
-        assert!(s.add(&h, p, m, &[a], 0));
-        assert_eq!(s.get(p, m, &[a]), Some(id));
-        assert_eq!(s.key(&h, id), key);
-        assert_eq!(s.len_ids(), 1, "the record arena grew a second copy");
-        assert_eq!(s.fact_count(), 1);
-    }
-
-    #[test]
-    fn a_revived_record_takes_the_new_flags_and_not_the_old() {
-        // `canonicalState` prints the scope and the base bit, so a flag left
-        // over from the record's previous life is OBSERVABLE.
-        let (h, mut s, p, m, a) = world();
-        s.add(&h, p, m, &[a], F_TICK);
-        let id = s.get(p, m, &[a]).unwrap();
-        assert!(s.rec(id).tick_scope());
-        s.clear_derived(None);
-        s.add(&h, p, m, &[a], 0);
-        assert!(!s.rec(id).tick_scope());
-        assert!(!s.rec(id).dead());
-    }
-
-    #[test]
     fn facts_that_share_an_argument_tuple_share_its_storage() {
         let (mut h, mut s, p, m, a) = world();
         let q = h.intern("q");
@@ -6041,51 +5262,6 @@ sks {:>10} B ({:>4.1}% of {})",
         s.add(&h, p, other, &[a], F_BASE);
         assert_eq!(s.fact_count(), 3);
         assert_eq!(s.tuple_count(), 1);
-    }
-
-    /// A LAYER ANSWERS AS A COPY WOULD, and its base answers as it did: the
-    /// same writes on a frozen world's clone and on a plain copy of it give
-    /// the same state, the base is untouched, and so is a sibling layer.
-    #[test]
-    fn a_layer_answers_as_a_copy_would_and_leaves_its_base_alone() {
-        let (mut h, mut s, p, m, _) = world();
-        let (q, rule) = (h.intern("q"), h.intern("r1"));
-        let v: Vec<Term> = (0..40).map(|i| h.atom(&format!("v{i:02}"))).collect();
-        for i in 0..40 {
-            let (e, _) = s.put(&h, p, m, &[v[i], v[(i + 1) % 40]], F_BASE);
-            let (d, _) = s.put(&h, q, m, &[v[i]], 0);
-            s.support(d, Witness { rule, tick: 0, prems: vec![PremRef::Fact(e)] });
-        }
-        s.arg_matches(&h, p, Some(m), 2, &[0], &[v[3]]);
-        let (copy_h, copy) = (h.clone(), s.clone());
-        h.freeze();
-        s.freeze(&h);
-        let base = s.canonical_state(&h);
-        let writes = |h: &mut Heap, s: &mut Store| {
-            s.clear_derived(None);
-            let w: Vec<Term> = (0..20).map(|i| h.atom(&format!("w{i:02}"))).collect();
-            for i in 0..20 {
-                let (e, _) = s.put(h, p, m, &[w[i], v[i]], F_BASE);
-                let (d, _) = s.put(h, q, m, &[v[2 * i]], 0);
-                s.support(d, Witness { rule, tick: 0, prems: vec![PremRef::Fact(e)] });
-            }
-            let gone = s.get(p, m, &[v[5], v[6]]).unwrap();
-            s.remove_many(&[gone]);
-            let hit = s.arg_matches(h, p, Some(m), 2, &[0], &[v[7]]);
-            let all = s.arg_matches(h, p, Some(m), 2, &[1], &[v[7]]);
-            (hit, all, s.rel_persp(h, p, m), s.canonical_state(h))
-        };
-        let (mut lh, mut layer) = (h.clone(), s.clone());
-        let (mut ch, mut copied) = (copy_h, copy);
-        let done = writes(&mut lh, &mut layer);
-        assert_eq!(done, writes(&mut ch, &mut copied));
-        assert_eq!(s.canonical_state(&h), base);
-        let (mut sh, mut sibling) = (h.clone(), s.clone());
-        let x = sh.atom("x");
-        sibling.add(&sh, q, m, &[x], F_BASE);
-        writes(&mut sh, &mut sibling);
-        assert_eq!(s.canonical_state(&h), base);
-        assert_eq!(layer.canonical_state(&lh), done.3);
     }
 
     #[test]

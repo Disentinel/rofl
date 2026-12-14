@@ -97,7 +97,7 @@ pub fn folded(text: &str) -> String {
 }
 
 /// The chain of a value, if the proof has one (playground/chain.ts `chainOf`). A notebook has no code, so no step is a node of it and only the
-/// answer's own step, and the steps of the `[surface]` relations, are written.
+/// answer's own step, and the steps of the `sx_*` relations, are written.
 fn chain_of(raw: &str, say: &dyn Fn(&str) -> String) -> Vec<String> {
     let mut kids: HashMap<String, Vec<String>> = HashMap::new();
     let mut stack: Vec<(i64, String)> = Vec::new();

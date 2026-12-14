@@ -59,6 +59,12 @@ check[checks]("rust/rofl/tests/dispatch.rs", "the_mcp_scenario_moves_the_approve
 check[checks]("rust/rofl/tests/edit.rs", "an_edit_is_the_world_evaluated_whole_and_its_watch_the_diff", test).
 check[checks]("rust/rofl/tests/edit.rs", "a_retract_is_an_edit_of_one_fact", test).
 check[checks]("rust/rofl/tests/edit.rs", "an_edit_naming_no_fact_is_refused_and_touches_nothing", test).
+check[checks]("rust/rofl/tests/enox_book.rs", "a_book_is_the_clauses_its_last_assertions_keep", test).
+check[checks]("rust/rofl/tests/enox_book.rs", "a_reader_asks_only_after_the_head_it_checked", test).
+check[checks]("rust/rofl/tests/enox_book.rs", "a_withheld_batch_is_counted_and_said", test).
+check[checks]("rust/rofl/tests/enox_book.rs", "a_book_changed_after_it_was_signed_is_refused", test).
+check[checks]("rust/rofl/tests/enox_book.rs", "a_batch_signed_by_a_stranger_is_refused", test).
+check[checks]("rust/rofl/tests/enox_book.rs", "another_identity_under_the_same_name_is_refused", test).
 check[checks]("rust/rofl/tests/event_time.rs", "an_event_time_is_one_instant_whatever_zone_it_came_in", test).
 check[checks]("rust/rofl/tests/explain.rs", "why_walks_the_derivation_to_its_axioms", test).
 check[checks]("rust/rofl/tests/explain.rs", "a_negated_premise_renders_as_finite_failure_with_its_demonstration", test).
@@ -214,12 +220,6 @@ check[checks]("rust/rofl/tests/retract_set.rs", "a_tree_edited_in_sequence_is_th
 check[checks]("rust/rofl/tests/retract_set.rs", "a_js_files_facts_taken_out_are_the_fresh_world", test).
 check[checks]("rust/rofl/tests/ring1_agg.rs", "ring1_reads_every_aggregate_and_lattice_declaration_the_parser_reads_and_as_the_same_tree", test).
 check[checks]("rust/rofl/tests/ring1_agg.rs", "what_the_parser_refuses_ring1_does_not_cover", test).
-check[checks]("rust/rofl/tests/roflenox.rs", "a_book_is_the_clauses_its_last_assertions_keep", test).
-check[checks]("rust/rofl/tests/roflenox.rs", "a_reader_asks_only_after_the_head_it_checked", test).
-check[checks]("rust/rofl/tests/roflenox.rs", "a_withheld_batch_is_counted_and_said", test).
-check[checks]("rust/rofl/tests/roflenox.rs", "a_book_changed_after_it_was_signed_is_refused", test).
-check[checks]("rust/rofl/tests/roflenox.rs", "a_batch_signed_by_a_stranger_is_refused", test).
-check[checks]("rust/rofl/tests/roflenox.rs", "another_identity_under_the_same_name_is_refused", test).
 check[checks]("rust/rofl/tests/rule_edit.rs", "a_rule_row_out_is_refused_and_the_rule_out_is_the_world_without_it", test).
 check[checks]("rust/rofl/tests/rule_edit.rs", "a_rule_named_with_other_variables_and_spacing_is_the_same_rule", test).
 check[checks]("rust/rofl/tests/rule_edit.rs", "a_rule_outside_the_cone_goes_by_delta", test).
@@ -301,6 +301,10 @@ check[checks]("rust/rofl/tests/why_bins.rs", "the_question_verbs_answer_as_load_
 check[checks]("rust/rofl/tests/why_bins.rs", "a_verb_answers_a_world_stratified_by_its_data", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "whynot_of_a_bare_name_held_in_another_book_names_the_book", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "why_summary_says_the_source_lines_the_proof_touches", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "a_term_bound_inside_past_an_open_place_is_found", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "a_name_of_two_arities_is_read_at_the_literals_own", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_a_quantile_that_holds_stops_nowhere", test).
+check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_each_file_says_where_it_stops", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_loads_its_rules_scans_its_root_and_takes_an_edit_by_delta", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
@@ -551,11 +555,13 @@ check[checks]("facts/goldens.rofl", "rules_js-modules", world).
 check[checks]("facts/goldens.rofl", "rules_js-resolve", world).
 check[checks]("facts/goldens.rofl", "rules_js-structure", world).
 check[checks]("facts/goldens.rofl", "rules_js-surface", world).
+check[checks]("facts/goldens.rofl", "rules_js-taint", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
 check[checks]("facts/goldens.rofl", "rules_web_service", world).
 check[checks]("facts/goldens.rofl", "rules_js_express", world).
 check[checks]("facts/goldens.rofl", "rules_js_fetch", world).
 check[checks]("facts/goldens.rofl", "rules_rust_axum-reqwest", world).
+check[checks]("facts/goldens.rofl", "rules_control_control", world).
 check[checks]("facts/goldens.rofl", "boot_only", world).
 check[checks]("facts/goldens.rofl", "agg_breaks_census", world).
 check[checks]("facts/goldens.rofl", "agg_carry_budget", world).
@@ -865,6 +871,7 @@ check[checks]("facts/goldens.rofl", "agg_widen_ticks", world).
 check[checks]("facts/goldens.rofl", "agg_widen_wfs", world).
 check[checks]("facts/goldens.rofl", "agg_widen_why", world).
 check[checks]("facts/goldens.rofl", "agg_widen_witness", world).
+check[checks]("facts/goldens.rofl", "analysis_matrix", world).
 check[checks]("facts/goldens.rofl", "args_are_terms", world).
 check[checks]("facts/goldens.rofl", "asks", world).
 check[checks]("facts/goldens.rofl", "asks_asked_cells", world).
@@ -887,15 +894,21 @@ check[checks]("facts/goldens.rofl", "asof_seek", world).
 check[checks]("facts/goldens.rofl", "ast_within_readers", world).
 check[checks]("facts/goldens.rofl", "async_refused", world).
 check[checks]("facts/goldens.rofl", "budget_wall", world).
+check[checks]("facts/goldens.rofl", "c_oracle", world).
 check[checks]("facts/goldens.rofl", "ci_cost", world).
 check[checks]("facts/goldens.rofl", "ci_gate", world).
 check[checks]("facts/goldens.rofl", "ci_train", world).
+check[checks]("facts/goldens.rofl", "ci_waste", world).
 check[checks]("facts/goldens.rofl", "closure_base_fact", world).
 check[checks]("facts/goldens.rofl", "closure_base_fact_strata", world).
 check[checks]("facts/goldens.rofl", "concat_builtin", world).
 check[checks]("facts/goldens.rofl", "concat_recursion", world).
 check[checks]("facts/goldens.rofl", "concat_value", world).
 check[checks]("facts/goldens.rofl", "cost_shapes_model", world).
+check[checks]("facts/goldens.rofl", "cpp_oracle", world).
+check[checks]("facts/goldens.rofl", "crates_derive", world).
+check[checks]("facts/goldens.rofl", "csharp_flow", world).
+check[checks]("facts/goldens.rofl", "csharp_oracle", world).
 check[checks]("facts/goldens.rofl", "delta_declines", world).
 check[checks]("facts/goldens.rofl", "demand_asked_hole", world).
 check[checks]("facts/goldens.rofl", "demand_chain", world).
@@ -968,6 +981,7 @@ check[checks]("facts/goldens.rofl", "ds_tree_unknown_edge_sealed", world).
 check[checks]("facts/goldens.rofl", "ds_tree_wall", world).
 check[checks]("facts/goldens.rofl", "feature_behaviour", world).
 check[checks]("facts/goldens.rofl", "gates_rust", world).
+check[checks]("facts/goldens.rofl", "go_oracle", world).
 check[checks]("facts/goldens.rofl", "graph_audit", world).
 check[checks]("facts/goldens.rofl", "graph_c", world).
 check[checks]("facts/goldens.rofl", "graph_cpp", world).
@@ -995,26 +1009,37 @@ check[checks]("facts/goldens.rofl", "holes_negation", world).
 check[checks]("facts/goldens.rofl", "holes_negation_scale", world).
 check[checks]("facts/goldens.rofl", "holes_negation_ticks", world).
 check[checks]("facts/goldens.rofl", "holes_negation_wfs", world).
+check[checks]("facts/goldens.rofl", "html_oracle", world).
 check[checks]("facts/goldens.rofl", "intents_exec", world).
 check[checks]("facts/goldens.rofl", "intents_mcp", world).
 check[checks]("facts/goldens.rofl", "intents_rofl", world).
 check[checks]("facts/goldens.rofl", "intents_screen", world).
 check[checks]("facts/goldens.rofl", "intents_sql", world).
+check[checks]("facts/goldens.rofl", "java_control", world).
+check[checks]("facts/goldens.rofl", "java_flow", world).
+check[checks]("facts/goldens.rofl", "java_oracle", world).
 check[checks]("facts/goldens.rofl", "jodit_fixture", world).
 check[checks]("facts/goldens.rofl", "join_through_constants", world).
 check[checks]("facts/goldens.rofl", "js_api_effects", world).
+check[checks]("facts/goldens.rofl", "js_assign_order", world).
 check[checks]("facts/goldens.rofl", "js_default_export", world).
 check[checks]("facts/goldens.rofl", "js_es_effects", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
+check[checks]("facts/goldens.rofl", "js_rest", world).
+check[checks]("facts/goldens.rofl", "js_taint", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
+check[checks]("facts/goldens.rofl", "kotlin_oracle", world).
 check[checks]("facts/goldens.rofl", "lifecycle_clean", world).
 check[checks]("facts/goldens.rofl", "lifecycle_forgetful", world).
 check[checks]("facts/goldens.rofl", "lifecycle_leaky", world).
 check[checks]("facts/goldens.rofl", "lifecycle_overwrites", world).
+check[checks]("facts/goldens.rofl", "mgmt_awaits", world).
 check[checks]("facts/goldens.rofl", "net", world).
 check[checks]("facts/goldens.rofl", "not_as_a_name", world).
+check[checks]("facts/goldens.rofl", "nuget_derive", world).
 check[checks]("facts/goldens.rofl", "operators", world).
 check[checks]("facts/goldens.rofl", "oxc_roles", world).
+check[checks]("facts/goldens.rofl", "packagist_derive", world).
 check[checks]("facts/goldens.rofl", "parity_matrix", world).
 check[checks]("facts/goldens.rofl", "parity_polyglot", world).
 check[checks]("facts/goldens.rofl", "parity_rs_calls", world).
@@ -1023,6 +1048,7 @@ check[checks]("facts/goldens.rofl", "parity_rs_instances", world).
 check[checks]("facts/goldens.rofl", "parity_rs_keyed", world).
 check[checks]("facts/goldens.rofl", "parity_rs_service", world).
 check[checks]("facts/goldens.rofl", "parity_rs_strings", world).
+check[checks]("facts/goldens.rofl", "php_oracle", world).
 check[checks]("facts/goldens.rofl", "plan_dp", world).
 check[checks]("facts/goldens.rofl", "plan_given", world).
 check[checks]("facts/goldens.rofl", "premise_arity", world).
@@ -1034,6 +1060,11 @@ check[checks]("facts/goldens.rofl", "prov_lazy_reader", world).
 check[checks]("facts/goldens.rofl", "prov_lazy_retain", world).
 check[checks]("facts/goldens.rofl", "prov_lazy_retract", world).
 check[checks]("facts/goldens.rofl", "provenance_relational", world).
+check[checks]("facts/goldens.rofl", "pypi_derive", world).
+check[checks]("facts/goldens.rofl", "python_control", world).
+check[checks]("facts/goldens.rofl", "python_flow", world).
+check[checks]("facts/goldens.rofl", "python_oracle", world).
+check[checks]("facts/goldens.rofl", "python_summaries", world).
 check[checks]("facts/goldens.rofl", "readiness_atlas", world).
 check[checks]("facts/goldens.rofl", "readiness_rofl", world).
 check[checks]("facts/goldens.rofl", "refactoring_queue", world).
@@ -1042,12 +1073,15 @@ check[checks]("facts/goldens.rofl", "retract_again", world).
 check[checks]("facts/goldens.rofl", "retract_last", world).
 check[checks]("facts/goldens.rofl", "retract_last_read", world).
 check[checks]("facts/goldens.rofl", "roles_oxc", world).
+check[checks]("facts/goldens.rofl", "rust_oracle", world).
 check[checks]("facts/goldens.rofl", "scan_requests", world).
 check[checks]("facts/goldens.rofl", "sealed_provenance", world).
 check[checks]("facts/goldens.rofl", "sealed_retract", world).
 check[checks]("facts/goldens.rofl", "sensors_t3", world).
 check[checks]("facts/goldens.rofl", "services", world).
 check[checks]("facts/goldens.rofl", "set_spelling", world).
+check[checks]("facts/goldens.rofl", "shell_inline", world).
+check[checks]("facts/goldens.rofl", "shell_oracle", world).
 check[checks]("facts/goldens.rofl", "spec_coverage", world).
 check[checks]("facts/goldens.rofl", "staged_neg_why", world).
 check[checks]("facts/goldens.rofl", "staged_neg_why_agg", world).
@@ -1058,8 +1092,11 @@ check[checks]("facts/goldens.rofl", "strata_boot_alone", world).
 check[checks]("facts/goldens.rofl", "strata_boot_canon", world).
 check[checks]("facts/goldens.rofl", "strata_unranked_negation", world).
 check[checks]("facts/goldens.rofl", "sub_history_beside_lattice", world).
+check[checks]("facts/goldens.rofl", "techtree", world).
 check[checks]("facts/goldens.rofl", "unify_occurs", world).
 check[checks]("facts/goldens.rofl", "unstratifiable", world).
+check[checks]("facts/goldens.rofl", "ux_talk", world).
+check[checks]("facts/goldens.rofl", "ux_vadim", world).
 check[checks]("facts/goldens.rofl", "vscode_side_effects", world).
 check[checks]("facts/goldens.rofl", "vscode_surface_split", world).
 check[checks]("facts/goldens.rofl", "want_checks", world).
@@ -1091,6 +1128,7 @@ test_file[checks]("rust/rofl/tests/demand_query.rs").
 test_file[checks]("rust/rofl/tests/demand_scale.rs").
 test_file[checks]("rust/rofl/tests/dispatch.rs").
 test_file[checks]("rust/rofl/tests/edit.rs").
+test_file[checks]("rust/rofl/tests/enox_book.rs").
 test_file[checks]("rust/rofl/tests/event_time.rs").
 test_file[checks]("rust/rofl/tests/explain.rs").
 test_file[checks]("rust/rofl/tests/incremental.rs").
@@ -1112,7 +1150,6 @@ test_file[checks]("rust/rofl/tests/profile.rs").
 test_file[checks]("rust/rofl/tests/profile_model.rs").
 test_file[checks]("rust/rofl/tests/retract_set.rs").
 test_file[checks]("rust/rofl/tests/ring1_agg.rs").
-test_file[checks]("rust/rofl/tests/roflenox.rs").
 test_file[checks]("rust/rofl/tests/rule_edit.rs").
 test_file[checks]("rust/rofl/tests/scan.rs").
 test_file[checks]("rust/rofl/tests/serve_limit.rs").
@@ -1132,6 +1169,7 @@ test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").
 test_file[checks]("rust/rofl/tests/watch.rs").
 test_file[checks]("rust/rofl/tests/why_bins.rs").
+test_file[checks]("rust/rofl/tests/whynot_rows.rs").
 test_file[checks]("rust/rofl/tests/world_file.rs").
 citation_ok[checks](s_watch_told_what_moved).
 citation_ok[checks](d_veto_belongs_inside).

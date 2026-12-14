@@ -30,8 +30,8 @@ for (const m of readFileSync(`${ROOT}atlas/atlas.rofl.md`, 'utf8').matchAll(/^st
 const doc = (f: string) => readFileSync(`${ROOT}${f}`, 'utf8'), between = (t: string, a: string, b: string) => t.slice(t.indexOf(a), t.indexOf(b, t.indexOf(a) + a.length));
 const readme = doc('README.md');
 writeFileSync(`${OUT}/about.md`, ['# This page', 'An atlas of the repository of ROFL: every tracked file a hexagon, a region a top directory, what a pick lights and the tours said in a notebook run in this page (atlas/atlas.rofl.md).',
-  between(readme, '# ROFL v1', '## Using it'), between(doc('CLAUDE.md'), '## The goal', '## Briefs'), doc('guide/WHAT.md'),
-  between(readme, '## What is in the tree', '### Documents')].join('\n\n'));
+  between(readme, '# ROFL', '## In one minute'), between(doc('CLAUDE.md'), '## The goal', '## Briefs'), doc('guide/WHAT.md'),
+  between(readme, '## What is in the tree', '## Develop')].join('\n\n'));
 // the whole tree for an agent to read: every tracked text file, packed into a few bundles of a top directory or more each, under 12 MB,
 // and an index of which bundle holds which file
 {

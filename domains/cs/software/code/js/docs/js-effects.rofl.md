@@ -51,7 +51,6 @@ Reads:
   - <a id="parent"></a>`parent`
 - from outside these files, in the type:
   - <a id="binary"></a>`binary`
-  - <a id="extends"></a>`extends`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
@@ -60,6 +59,7 @@ Reads:
   - <a id="discards"></a>`discards`
   - <a id="enumerates"></a>`enumerates`
   - <a id="exits"></a>`exits`
+  - <a id="extends"></a>`extends`
   - <a id="key_expr"></a>`key_expr`
   - <a id="ref"></a>`ref`
   - <a id="regexp"></a>`regexp`
@@ -875,7 +875,7 @@ A class
 > kind that carries no such attribute (private members) —
 > `attr_blind_guard[audit]` said so in one run.
 
-A class defines by running a node S if [`extends`](#extends)(it, S) in the value.
+A class defines by running a node S if [`extends`](#extends)(it, S).
 
 In the code:
 

@@ -1,0 +1,4 @@
+pkg_file("Net/Client.php").
+pkg_file("Store/FileStore.php").
+pkg_file("Store/Handler.php").
+pkg_file("helpers.php").
