@@ -5572,6 +5572,43 @@ check_file("csharp_flow", "domains/cs/software/code/csharp/flow-oracle.rofl").
 check_file("csharp_flow", "examples/csharp/flow/expected.rofl").
 check_file("csharp_flow", "examples/csharp/flow/facts.rofl").
 check_opt("csharp_flow", one_engine, rust).
+-- what a C# method does with its inputs (csharp/summaries.rofl, summary[csharp]) against examples/csharp/summaries: each
+-- sums and never said in expected.rofl before the rules and asserted by verify/ under dotnet run; overloads, named and
+-- default arguments, params, out and ref, async, an extension, a property's setter and getter, : base(..), a virtual call
+-- through an interface, a lambda run as a delegate, recursion. Rust only
+check_world("csharp_summaries").
+check_file("csharp_summaries", "domains/cs/software/code/roles/roles.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/graph.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/effects.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/graph/effects/csharp.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/csharp/flow.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/csharp/summaries.rofl").
+check_file("csharp_summaries", "domains/cs/software/code/csharp/summaries-oracle.rofl").
+check_file("csharp_summaries", "examples/csharp/summaries/expected.rofl").
+check_file("csharp_summaries", "examples/csharp/summaries/facts.rofl").
+check_opt("csharp_summaries", one_engine, rust).
 -- a PyPI project's members read by @python (python/packages/derive.rofl, scanners/pypi_kb.py derive) over a fixture:
 -- a class whose `__init__` is inherited, one constructed through a corpus class that connects, `with open(...) as f`
 check_world("pypi_derive").

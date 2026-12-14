@@ -1,0 +1,58 @@
+-- expected.rofl — WHAT EACH METHOD OF src/ DOES WITH ITS INPUTS, written before the rules of
+-- domains/cs/software/code/csharp/summaries.rofl. sums(M, In, Out): the value the input In of the method, constructor or
+-- property accessor M is given may be, unchanged, its result (`result`; of an async method what its task gives), a field
+-- or auto-property of an instance or a static one (`C.f`, the class that declares it), a `ref` or `out` parameter (its
+-- name: what the caller's variable holds after the call) or argument I of a call with the effect E (eff(E, I)). M is
+-- `C.m` (a constructor `C.C`, an accessor by its property `C.P`); In a parameter (`value` in a setter), `p[]` for an
+-- element of a `params` p, or `C.f` for a field M reads. never(M, In, Out): it is not.
+-- verify/ runs every method under `dotnet run` with inputs of their own identity and asserts each sums and never below
+-- that one run can show (File.Delete is disk_delete, File.Copy disk_read and disk_write as graph/effects/csharp.rofl
+-- says them: a call with both effects has both for each argument).
+edb(sums). edb(never).
+-- a parameter into the result; one that is not; through a local
+sums("Basic.Ident", "x", "result"). sums("Basic.Pick", "a", "result"). never("Basic.Pick", "b", "result").
+-- through the summary of a callee: a result kept, a result dropped, a library call's result (another value)
+sums("Basic.Via", "y", "result"). never("Basic.Drop", "z", "result"). never("Basic.Upper", "s", "result").
+-- an overload chosen by arity: the one-argument Over returns its argument, the two-argument one its second
+sums("Basic.Over", "a", "result"). sums("Basic.Over", "b", "result"). never("Basic.Over", "k", "result").
+sums("Basic.OverOne", "o", "result"). sums("Basic.OverTwo", "p", "result"). never("Basic.OverTwo", "o", "result").
+-- named arguments land by name, not by position; a default fills what the call leaves out
+sums("Basic.Pair", "first", "result"). never("Basic.Pair", "second", "result").
+sums("Basic.Swapped", "v", "result"). never("Basic.Swapped", "u", "result").
+sums("Basic.Opt", "b", "result"). never("Basic.Opt", "a", "result"). never("Basic.OptVia", "w", "result").
+-- params: an element read out of the array, and the arguments a call packs into it
+sums("Basic.First", "xs[]", "result"). sums("Basic.FirstOf", "u", "result"). sums("Basic.FirstOf", "v", "result").
+-- out and ref: into the parameter the caller gets back, and through it into the caller's variable
+sums("Basic.TryTake", "key", "got"). never("Basic.TryTake", "key", "result"). sums("Basic.TakeVia", "t", "result").
+sums("Basic.Assign", "v", "slot"). sums("Basic.AssignVia", "q", "result").
+-- a static field
+sums("Basic.Store", "y", "Basic.last"). never("Basic.Store", "y", "result").
+-- into the argument of an effect, directly and through a callee
+sums("Basic.Remove", "p", eff(disk_delete, 0)). sums("Basic.Clean", "q", eff(disk_delete, 0)). never("Basic.Clean", "q", "result").
+sums("Basic.Backup", "src", eff(disk_read, 0)). sums("Basic.Backup", "src", eff(disk_write, 0)).
+sums("Basic.Backup", "dst", eff(disk_read, 1)). sums("Basic.Backup", "dst", eff(disk_write, 1)).
+never("Basic.Backup", "src", eff(disk_write, 1)). never("Basic.Backup", "dst", eff(disk_read, 0)).
+-- recursion, self and mutual: the accumulator reaches the result, the counter (n - 1 is another value) does not
+sums("Basic.Last", "acc", "result"). never("Basic.Last", "n", "result").
+sums("Basic.Even", "v", "result"). sums("Basic.Odd", "v", "result"). never("Basic.Even", "n", "result").
+-- async: what the task gives, and through `await` of another async method
+sums("Basic.EchoAsync", "e", "result"). sums("Basic.AwaitVia", "h", "result").
+-- an extension method: the receiver is its `this` parameter
+sums("Basic.Twin", "s", "result"). sums("Basic.ExtVia", "m", "result").
+-- a constructor that stores into a field, a getter out of it, a method that stores through another of its class
+sums("Box.Box", "v", "Box.val"). never("Box.Box", "v", "result"). sums("Box.Get", "Box.val", "result").
+sums("Box.Put", "item", "Box.item"). never("Box.Put", "item", "result"). sums("Box.Take", "Box.item", "result").
+sums("Box.Keep", "k", "Box.item"). never("Box.Keep", "k", "Box.val").
+sums("Box.Twice", "t", "result"). sums("Box.Wrap", "w", "result").
+-- a factory: what it gives `new` is the field, not the result (the result is the object)
+sums("Box.Make", "m", "Box.val"). never("Box.Make", "m", "result").
+-- a property with a body: its setter's value into the backing field, its getter out of it; a method through each
+sums("Box.Label", "value", "Box.label"). sums("Box.Label", "Box.label", "result"). never("Box.Label", "value", "result").
+sums("Box.SetLabel", "x", "Box.label"). never("Box.SetLabel", "x", "result"). sums("Box.ShowLabel", "Box.label", "result").
+-- : base(..): a subclass's constructor into the base's field; the field read back through an inherited getter
+sums("Crate.Crate", "c", "Box.val"). sums("Names.CrateVal", "c", "Box.val"). sums("Names.CrateVal", "Box.val", "result").
+-- a virtual call through an interface: whatever implementation runs; one returns its argument, the other a constant
+sums("Plain.Name", "s", "result"). never("Fixed.Name", "s", "result"). sums("Names.Describe", "v", "result").
+never("Names.Describe", "n", "result").
+-- a lambda passed and run as a delegate
+sums("Names.Apply", "s", "result"). never("Names.Apply", "f", "result"). sums("Names.Run", "r", "result").
