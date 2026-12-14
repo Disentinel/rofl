@@ -14,6 +14,8 @@ pub struct Held {
     pub(super) rows: Option<image::Image>,
     /// the tags its program declared, which its explanations name
     pub(super) tags: std::collections::BTreeMap<String, String>,
+    /// what its tick began with, staged by the one before
+    pub(super) staged: std::collections::BTreeMap<String, Vec<u64>>,
 }
 
 impl Held {
@@ -30,8 +32,39 @@ impl Held {
     /// The world kept at `path` with the workers' `state`, for the next run to take a change on by delta
     /// (`--resume`); false where no wall-free rows were kept.
     pub fn keep(&self, path: &str, state: &[u64]) -> bool {
-        let Some(img) = self.rows.as_ref() else { return false };
-        image::write_words(path, &image::encode("", img.coned, &img.rows(), state)).is_ok()
+        self.words(state).is_some_and(|w| image::write_words(path, &w).is_ok())
+    }
+
+    /// The session filled as `--fill` fills it at the end of the evaluation: every row and derivation, the unknowns
+    /// and where each was reached from, put in its store. What a question the rows do not answer reads.
+    pub fn fill(&self, s: &mut crate::session::Session) {
+        let sets = self.sets.lock().unwrap();
+        super::whynot::fill(s, &self.prog, &sets, &self.staged, None);
+        super::whynot::unknowns(s, &self.prog, &self.unk);
+        super::whynot::vias(s, &self.prog, &sets);
+        super::whynot::marks(s, &self.prog);
+        s.eval.store.dirty = false;
+    }
+
+    /// How many rows the world holds of `rel`, in the book `persp` or in any; None where its rows were not kept
+    /// or it is no relation of the world.
+    pub fn count(&self, rel: &str, persp: Option<&str>) -> Option<usize> {
+        let img = self.rows.as_ref()?;
+        let rels = img.rows();
+        let of: Vec<_> = rels.iter().filter(|r| r.name.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)))).collect();
+        (!of.is_empty()).then(|| of.iter().map(|r| r.n).sum())
+    }
+
+    /// The world with the workers' `state` as the words of a kept file; None where no wall-free rows were kept.
+    /// The rows alone, without the workers' state, under `note`: what a world raised unchanged answers from.
+    pub fn rows_words(&self, note: &str) -> Option<Vec<u64>> {
+        let img = self.rows.as_ref()?;
+        Some(image::encode(note, img.coned, &img.rows(), &[]))
+    }
+
+    pub fn words(&self, state: &[u64]) -> Option<Vec<u64>> {
+        let img = self.rows.as_ref()?;
+        Some(image::encode("", img.coned, &img.rows(), state))
     }
 
     /// The why of `f` as mesh tells it, and whether it holds; None where the world kept no derivation.

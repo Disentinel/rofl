@@ -194,8 +194,8 @@ nothing under the cache; a larger cap keeps it. Each process writes under a
 name of its own and renames it into place, so cold runs of one question at once
 keep one world; what a process killed while it wrote leaves is removed by the
 next run that keeps a world, before it starts to write, and the cap counts every
-file of the directory. `rofl load`, `rofl serve` and every harness never read nor
-write them: a gate computes. Nothing to turn on or off; the cap is the one knob.
+file of the directory. `rofl load` and every harness never read nor write them: a gate computes. `rofl serve`
+keeps there only a world its caller names (`name` of `fresh` or `fork`, below), as `rofl-nb` names each notebook's. Nothing to turn on or off; the cap is the one knob.
 (The old engine stopped such a world at the cap and went on from the cut under a larger cap, w_disk_wall; it was
 deleted in 2.0, 2026-12-11.)
 
@@ -1757,6 +1757,30 @@ image or a volume), `fresh`, `fork`, `load` and `assert` (by delta), `retract`, 
 `close`, and `spans` (no session: `{"op":"spans","text":MD}` answers `{"spans":[[a,b],...]}`,
 the lines [a,b) of a `.rofl.md` the reader reads as sentences, and each prose
 line that asks; the VS Code extension cuts its bare cells by it). Any request may carry `"limit":{"ms":n,"bytes":n}`.
+
+**A world kept by name, like a database's.** `fresh` and `fork` take `"name":TEXT`: the session's world is then kept,
+evaluated, among the kept worlds of the question verbs (`~/.cache/rofl/worlds`, under `ROFL_CACHE_GB`), by the name and
+the walls, and each `evaluate` of it, in this process or a new one, is taken on by delta from what was last kept there:
+mesh compares the facts and rules it is given with those it kept and evaluates only the change (or evaluates whole,
+when the change is one a delta cannot take, and says why). `evaluate` answers `"by":"kept"|"delta"|"whole"` and
+`"kept"`, the file. Given the same texts as the world last kept under its name, it is raised from the rows kept
+beside it (`<slot>.rows.mesh`, without the workers' state) and nothing is evaluated (`"by":"kept"`): `ask` and an empty
+`rows` answer from them, a relation no rule concludes from the facts given; anything else (`why`, `whynot`, a
+question the rows do not answer) or a change evaluates the world then, by delta from what was kept
+(rust/rofl/tests/named.rs). hono/src, 245 files, a new process: the notebook 15.1 -> 9.5 s, evaluate 0.6 s. So a world is raised and lowered as a database is: a process that ends loses nothing but its memory.
+`rofl-nb` names its world by the notebook's absolute path, so after a kernel that stopped (idle, killed by its clock,
+or `ROFL_NB_DAEMON=0`) the rules of the next run evaluate only the edit (`model: edited` in `--json`'s `ms`); reading
+the texts and handing the world back to the session still cost what they cost (hono/src, 157 files, 2026-12-14: 22 s
+whole and 22 s by delta, of which the rules 3 s). A world not named is kept, as before, only while its session lives.
+An evaluated world's session is filled with every row and derivation only by the first read that needs them (`rows`
+of a relation it holds rows of, `fact`, `cell`, `why`, `whynot`, a question its kept rows do not answer); `ask`
+answers from the rows mesh kept, and a relation no rule concludes (`edb`) from the facts given: the same notebook,
+evaluate 22 -> 11 s, the whole run 37-41 -> 27-29 s, answers byte for byte.
+`rofl-nb` in node scans a notebook's code with the native oxc_scan, every file in one run on every core, in the column
+form (the scanner's contract, above), and asserts that form: neither node nor the engine cuts the text of the facts.
+A file's nodes are read off its block only when an answer or a proof names one. hono/src, 245 files, the whole
+process 27-29 -> 16-20 s (scan 5 -> 0.8 s, assert and evaluate 14.7 -> 10.2 s), answers byte for byte; where no native
+scanner is (a browser page), each file is scanned alone by the wasm build, as before.
 
 **An edit in one request.** `{"op":"edit","session":S,"out":["q(a)","q(b)"],"rofl":"q(c).\n"}` takes the base
 facts `out` names out in one pass by delta (what rests on them is overdeleted and what another firing still makes
