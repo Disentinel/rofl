@@ -102,7 +102,6 @@ on the way is in the ledger, `facts/findings.rofl` (`npm run findings`); the ope
 | `scanners/` `scripts/` | what turns code, CI and the tree into facts, and the harnesses (`goldens.ts` is `npm test`) |
 | `guide/` `docs/` | the book for people, the design decisions and the engine's manual |
 | `runtime/` | the report renderer and the agent loop of the inquiry kernel |
-| `third_party/` | code of others kept whole with its licence: `archify/`, Archify's renderers (Apache-2.0), which `npm run archify` draws a world's flowchart or architecture with |
 
 ## Develop
 
