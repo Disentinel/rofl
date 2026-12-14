@@ -1,7 +1,8 @@
 -- flow.rofl — WHERE A VALUE OF JAVA GOES UNCHANGED, read from the roles of @graph (lang/java.rofl, graph.rofl).
 --
 --   flows[java](X, Y)   the value at X may be the value at Y, the same value: a name read or assigned, an argument into
---                       its parameter (of the overload whose arity the call has, varargs into an element), a result
+--                       its parameter (of the overload whose arity the call has and every override below it, varargs
+--                       into an element, an element read out of varargs), a result
 --                       into its call, a constructor's argument (`new`, `super(..)`, `this(..)`), a field written and
 --                       read through `this`, an instance, its class or its bare name, a lambda run by the call of its
 --                       functional interface
@@ -70,11 +71,14 @@ java_pname[java](X, X) :- ts_k[ast_ts](X, java, identifier).
 java_pname[java](X, N) :- ts_k[ast_ts](X, java, spread_parameter), child[ast_ts](X, c, _, D), ts_k[ast_ts](D, java, variable_declarator),
                           child[ast_ts](D, name, 0, N).
 java_varargs[java](F, J) :- java_plist[java](F, Ps), child[ast_ts](Ps, c, J, X), ts_k[ast_ts](X, java, spread_parameter).
+java_vparam[java](F, P) :- java_varargs[java](F, J), java_param[java](F, J, P).
 -- how many a function takes (the index past its last parameter) and a call gives
 java_arity[java](F, 0) :- java_fn[java](F), not java_param[java](F, 0, _).
 java_arity[java](F, N) :- java_param[java](F, J, _), N is J + 1, not java_param[java](F, N, _).
 java_fn[java](F) :- symbol[graph](F, method, _).
 java_fn[java](F) :- java_lam[java](F).
+-- the function a node is in: the nearest method, constructor or lambda above it
+nearest java_fn_at[java](F, N) of edge[tree](F, N) where java_fn[java](F).
 java_argc[java](C, 0) :- java_call[java](C), not arg_node[code](C, 0, _).
 java_argc[java](C, N) :- java_call[java](C), arg_node[code](C, I, _), N is I + 1, not arg_node[code](C, N, _).
 java_call[java](C) :- java_cand[java](C, _).
@@ -83,6 +87,13 @@ java_call[java](C) :- java_cand[java](C, _).
 -- the call has
 java_cand[java](C, G) :- call_to[graph](C, G, How), How != construct, symbol[graph](G, method, _), not java_lib_recv[java](C, How).
 java_cand[java](C, G) :- call_to[graph](C, K, construct), java_ctor[java](K, G).
+java_cand[java](C, G) :- call_to[graph](C, K, construct), symbol[graph](K, method, _), contains[graph](D, K), java_ctor[java](D, G).
+-- a virtual call: a method that overrides the one placed, in a class or interface below the one that declares it
+java_cand[java](C, G) :- call_to[graph](C, M, How), How != construct, java_override[java](M, G), not java_lib_recv[java](C, How).
+java_override[java](M, G) :- java_meth[java](T, Name, M), java_sub[java](T, D), java_meth[java](D, Name, G).
+java_meth[java](D, Name, G) :- java_class_scope[java](D), contains[graph](D, G), symbol[graph](G, method, Name), not java_ctor[java](D, G).
+java_sub[java](T, D) :- inherits[graph](D, T, How), How != imports.
+java_sub[java](T, D) :- java_sub[java](T, B), inherits[graph](D, B, How), How != imports.
 java_cand[java](C, L) :- java_lam_call[java](C, L).
 java_runs[java](C, G) :- java_cand[java](C, G), java_argc[java](C, N), java_arity[java](G, N).
 java_runs[java](C, G) :- java_cand[java](C, G), java_varargs[java](G, J), java_argc[java](C, N), N >= J.
@@ -105,8 +116,11 @@ java_lam_call[java](C, L) :- callee[value](C, M), member[value](M, O, _), java_l
 -- arguments into parameters, the rest into a varargs parameter's elements
 flows[java](A, P) :- java_runs[java](C, G), arg_node[code](C, I, A), java_param[java](G, I, P), not java_varargs[java](G, I).
 flows[java](A, elem(P)) :- java_runs[java](C, G), arg_node[code](C, I, A), java_varargs[java](G, J), I >= J, java_param[java](G, J, P).
+-- an element read out of a varargs parameter, `xs[i]`, is one of what the calls put there
+flows[java](elem(P), N) :- ts_k[ast_ts](N, java, array_access), child[ast_ts](N, array, 0, X), java_place[java](X, P),
+                           java_vparam[java](_, P).
 -- results: what a function returns (a lambda's expression body too), into each call that runs it; a constructor's call is
 -- the object, not a result
-flows[java](E, res(F)) :- returns[value](R, E), ts_fn[ast_ts](F, R).
+flows[java](E, res(F)) :- returns[value](R, E), java_fn_at[java](F, R).
 flows[java](E, res(L)) :- java_lam[java](L), child[ast_ts](L, body, 0, E), not ts_k[ast_ts](E, java, block).
 flows[java](res(G), C) :- java_runs[java](C, G), not call_to[graph](C, _, construct).
