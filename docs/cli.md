@@ -1025,6 +1025,19 @@ or a method of it, an object or array that holds it, and an outside function wit
 in another file applies. Not followed: `this` and the fields of instances, an outside library with no row. It costs
 +2 % steps and +0.5 % memory over `@js` without it (webpack/lib, 450 files: 37 s, 4.7 GB on the fast build). Checked by `npm test`
 as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one.
+**Errors** (what may fail, where it is caught, what nobody catches) is `domains/cs/software/code/js/rules/js-errors.rofl`,
+part of `@js`: `rofl ask 'escapes[error](F, How)' @js code.rofl` names each entry (an exported function, or what
+`module.exports` is and the functions it holds) that lets a failure out, `How` `throws` or `rejects`, and
+`rofl why 'escapes[error](F, throws)' ...` is the chain down to the site. A failure starts at `fail_at[error](N, How)`:
+a `throw`, a library call that throws on its own (`JSON.parse`, `new URL`, `assert`, what the ES lattice says `exn`),
+a sync outside call (`readFileSync`: disk, net, a process), an awaited promise that may reject, a call of a function
+that may fail (`may_fail[error](F)`; an async F rejects). `caught_at[error](N, Try)` is the try that catches it.
+`unhandled[error](X, How)`: a promise that may reject dropped as a statement (`load(p);`, `p.then(f)`, `Promise.reject`),
+an async callback of a timer or an emitter that may reject (`rejection`), a sync one that may throw (`uncaught`).
+`swallowed[error](Try)`: an empty handler; `rethrown[error](Try, S, same|wrapped)`; `ends_process[error](C)`:
+`process.exit`. Not followed: a promise kept in a variable and awaited later, `new Promise` whose executor rejects. It
+costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
+Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
@@ -1078,6 +1091,14 @@ has (varargs into its elements), a result into its call, a constructor's argumen
 written and read through `this`, an instance, the class or a bare name, a lambda run by the call of its interface. A place
 with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by `npm test` as `java_flow`
 (`examples/java/flow`, its `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 47, 0, 0 of 47).
+**What a Java method does with its inputs**: `summary[java](F, In, Out)` of `@java`
+(`domains/cs/software/code/java/summaries.rofl`, over `flows[java]`), said once for every call of F: the value its input
+In (a parameter `var(S, Name)`, `elem(P)` for what a varargs parameter collects, a field `fld(C, Key)` it reads) is given
+may be unchanged its result `res(F)`, a field `fld(C, Key)`, or argument I of a call with the effect E, `eff(E, I)`. A
+call inside F is crossed by the summary of what it runs (the overload of its arity, every override below the method
+placed, a lambda that reaches its receiver, `super(..)`), so summaries compose and a recursion is a fixpoint. Checked by
+`npm test` as `java_summaries` (`examples/java/summaries`, `expected.rofl` written before the rules and asserted by
+`verify/Verify.java` under `java -ea`; `sum_score(Hit, Missed, Wrong, N)`, 34, 0, 0 of 34).
 **Whether Python code runs**: `control.rofl` of `@python` (`domains/cs/software/code/python/control.rofl`), in the words of
 js-controlflow: `guarded[py](X)` a call or statement may not run when its def runs (an arm of if/elif/else, a case, a loop's body,
 a handler, the right of and/or, `?:`, a comprehension, a lambda, a step after one that may leave), `dead[py](X)` it never runs
