@@ -1,0 +1,66 @@
+-- summaries.rofl — WHAT A METHOD OF C# DOES WITH ITS INPUTS, said once for every call of it, over flows[csharp]
+-- (flow.rofl) and the effects of @graph (graph/effects.rofl).
+--
+--   summary[csharp](F, In, Out)   the value the input In of the method, constructor, accessor or lambda F is given may be,
+--                                 unchanged, Out: In a parameter var(S, Name) (an extension's `this` one, a setter's
+--                                 `value`), elem(P) for what a `params` P collects, or fld(C, Key) for a field F reads;
+--                                 Out res(F) its result (of an async method what its task gives), fld(C, Key) a field of
+--                                 any instance of C (or a static one), a `ref` or `out` parameter var(S, Name) of F (what
+--                                 the caller's variable holds after the call), or eff(E, I) the argument I of a call with
+--                                 the effect E
+--
+-- A summary is read inside its function only: a call in it is crossed by the summary of what the call runs (flow.rofl's
+-- csf_runs: the overload of its arity, every override below the method placed, a lambda that reaches the delegate,
+-- `: base(..)` and `: this(..)`; a property's getter and setter where it is read and written), never by its body, so a
+-- summary composes through its callees and a recursion is a fixpoint. A lambda is a function of its own.
+-- The same file is read as a world of its own by examples/csharp/summaries, whose expected summaries were written first.
+
+imports(csharp, effect).
+
+-- ===================================================================== INPUTS
+cs_pnode[csharp](F, X, P) :- csf_owner_node[csharp](F), child[ast_ts](F, parameters, 0, Ps), child[ast_ts](Ps, c, _, X),
+                             ts_k[ast_ts](X, csharp, parameter), child[ast_ts](X, name, 0, N), csf_bind[csharp](N, P).
+cs_in[csharp](F, P) :- cs_pnode[csharp](F, _, P).
+cs_in[csharp](L, P) :- csf_param[csharp](L, _, P), csf_lam[csharp](L).
+cs_in[csharp](F, elem(P)) :- csf_vparam[csharp](F, _, P).
+cs_in[csharp](A, var(A, "value")) :- csf_acc[csharp](A, _, "set").
+cs_in[csharp](F, fld(C, Key)) :- flows[csharp](fld(C, Key), N), csf_owner[csharp](F, N).
+-- a parameter the caller gets back
+cs_back[csharp](F, P) :- cs_pnode[csharp](F, X, P), child[ast_ts](X, c, _, M), ts_k[ast_ts](M, csharp, modifier), ts_text[ast_ts](M, T),
+                         cs_byref_word(T).
+edb(cs_byref_word). cs_byref_word("ref"). cs_byref_word("out").
+
+-- ===================================================================== INSIDE ONE FUNCTION
+-- a step stays in F: a node of F (not of a lambda in it), a name of a scope of F, F's result
+cs_scope_fn[csharp](F, F) :- csf_owner_node[csharp](F).
+cs_scope_fn[csharp](S, F) :- csf_writes[csharp](S, _), not csf_owner_node[csharp](S), csf_owner[csharp](F, S).
+cs_reach[csharp](F, In, In) :- cs_in[csharp](F, In).
+cs_reach[csharp](F, In, Y) :- cs_reach[csharp](F, In, X), cs_step[csharp](X, Y, F).
+cs_step[csharp](X, Y, F) :- flows[csharp](X, Y), csf_owner[csharp](F, Y).
+cs_reach[csharp](F, In, var(S, N)) :- cs_reach[csharp](F, In, X), flows[csharp](X, var(S, N)), cs_scope_fn[csharp](S, F).
+cs_reach[csharp](F, In, res(F)) :- cs_reach[csharp](F, In, X), flows[csharp](X, res(F)).
+-- a call crossed by its callee's summary: the argument A at the site C lands on the input P of G (an argument, an
+-- extension's receiver, the value written to a property with a setter)
+cs_site[csharp](C, A) :- csf_argn[csharp](C, _, Arg), csf_argv[csharp](Arg, A).
+cs_site[csharp](C, O) :- csf_runs[csharp](C, G), cs_ext[ast_ts](G, _), callee[value](C, M), member[value](M, O, _).
+cs_site[csharp](X, V) :- assign[value](_, X, V), csf_prop_at[csharp](X, _).
+cs_cross[csharp](A, C, G, P) :- cs_site[csharp](C, A), flows[csharp](A, P), cs_in[csharp](G, P).
+-- what a site gives back: a call its result, a property read its getter's
+cs_ret[csharp](C, G) :- csf_runs[csharp](C, G), not ts_k[ast_ts](G, csharp, constructor_declaration).
+cs_ret[csharp](N, A) :- csf_prop_at[csharp](N, P), csf_acc[csharp](A, P, "get").
+cs_reach[csharp](F, In, C) :- cs_reach[csharp](F, In, A), cs_cross[csharp](A, C, G, P), summary[csharp](G, P, res(G)),
+                              flows[csharp](res(G), C).
+cs_reach[csharp](F, fld(K, Key), C) :- cs_ret[csharp](C, G), csf_owner[csharp](F, C), summary[csharp](G, fld(K, Key), res(G)),
+                                       flows[csharp](res(G), C).
+-- a `ref` or `out` argument: what the callee leaves in its parameter is the caller's variable after the call
+cs_reach[csharp](F, In, var(S2, N2)) :- cs_reach[csharp](F, In, A), cs_cross[csharp](A, _, G, P), summary[csharp](G, P, var(S, N)),
+                                        flows[csharp](var(S, N), var(S2, N2)), cs_scope_fn[csharp](S2, F).
+
+-- ===================================================================== THE SUMMARY
+summary[csharp](F, In, res(F)) :- cs_reach[csharp](F, In, res(F)).
+summary[csharp](F, In, P) :- cs_back[csharp](F, P), cs_reach[csharp](F, In, P), In != P.
+summary[csharp](F, In, fld(C, Key)) :- cs_reach[csharp](F, In, X), flows[csharp](X, fld(C, Key)).
+summary[csharp](F, In, eff(E, I)) :- cs_reach[csharp](F, In, A), csf_argv[csharp](Arg, A), csf_argn[csharp](C, I, Arg),
+                                     call_effect[effect](C, E).
+summary[csharp](F, In, fld(C, Key)) :- cs_reach[csharp](F, In, A), cs_cross[csharp](A, _, G, P), summary[csharp](G, P, fld(C, Key)).
+summary[csharp](F, In, eff(E, I)) :- cs_reach[csharp](F, In, A), cs_cross[csharp](A, _, G, P), summary[csharp](G, P, eff(E, I)).

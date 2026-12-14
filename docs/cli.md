@@ -1128,6 +1128,16 @@ grammar could not read whole (a `#if` between two sections of a switch) is judge
 by `npm test` as `csharp_control` (`examples/csharp/control`, its `expected.rofl` written before the rules and checked by
 .NET running the program, `verify/run.sh` writing `runs.rofl`; `cf_score(Right, Loose, Wrong, N)` 95, 5, 0 of 100,
 `fn_score` 43, 2, 0 of 45, `run_refutes` empty).
+**What a C# method does with its inputs**: `summary[csharp](F, In, Out)` of `@csharp`
+(`domains/cs/software/code/csharp/summaries.rofl`, over `flows[csharp]`), said once for every call of F (a method, a
+constructor, an accessor, a lambda): the value its input In (a parameter `var(S, Name)`, an extension's receiver, a
+setter's `value`, `elem(P)` for what a `params` P collects, a field `fld(C, Key)` it reads) is given may be unchanged its
+result `res(F)` (of an async method what its task gives), a field `fld(C, Key)`, a `ref` or `out` parameter `var(S, Name)`,
+or argument I of a call with the effect E, `eff(E, I)`. A call inside F is crossed by the summary of what it runs (the
+overload of its arity and names, every override below the method placed, a lambda run as a delegate, `: base(..)`, a
+property's getter and setter), so summaries compose and a recursion is a fixpoint. Checked by `npm test` as
+`csharp_summaries` (`examples/csharp/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under
+`dotnet run`; `sum_score(Hit, Missed, Wrong, N)`, 50, 0, 0 of 50).
 
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
