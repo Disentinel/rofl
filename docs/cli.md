@@ -1341,6 +1341,22 @@ still said to run), a button's `formaction` over its form's `action`, `ping` (hy
 `input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
 web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
 
+**React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask
+'effect_of[react](N, E, W)' @js @html @react code.rofl`, where code.rofl is what `npm run scan -- DIR` wrote of the app
+(.jsx and .tsx read with JSX on). E and W are @html's (net_request, navigate, run_script; load, view, user) and @js's
+for what a handler or a hook calls (fetch, location.assign, the clock ...). A host element (`<img>`, `<a>`, `<form>`) is
+handed to @html as the element react-dom makes of it: which prop is set as which attribute, which is a URL, which is an
+event, which tag React makes inert (`<script>` but an async one with a src) is read from react-dom 19.3.1's own sources
+by `domains/cs/software/code/react/scanner/react_dom.ts REACT_SRC` (run where flow-remove-types is installed) and
+`domains/cs/software/code/react/scanner/react-dom.rofl` into `domains/cs/software/code/react/facts/react-dom-surface.rofl`. A component is called with its props as the fields of its first parameter, so @js
+follows `function Avatar({ src })`; a handler (`onClick`, a form's `action={fn}`) has what @js says the function does,
+on `user`; a function given to useEffect, useLayoutEffect or useInsertionEffect runs on `load`, said of the elements the
+component returns. `element_key[react](N, Page, Id)` names an element by the page its file is built into and its id.
+Checked by `npm test` as `react_oracle` (`examples/react/oracle`: two apps, 17 components, run in Chromium by
+`domains/cs/software/code/react/scanner/pages.ts` and @html's recorder first): 20 right, 1 wrong (a lazy `<img>` React makes loads at once). Not said: a
+branch never taken, props spread, a component held in a variable, onLoad/onError on load. excalidraw (834 files): @js
+25.9 s, 4.7 GB; with @html and @react 27.1 s, 4.8 GB (fast build), 169 effects of 1 898 host elements.
+
 **Swift's standard library** is the library `@swift` (`domains/cs/software/code/swift/`), over `@graph`'s Swift and its
 effect table and over `@c` for the C library beneath: `rofl ask 'effect_named[effect](Fn, E)' @swift code.rofl`, where
 code.rofl is what `ts_tree DIR` wrote. The runtime is Swift 6.4.3 on x86_64 Linux (no LTS line; the current release):

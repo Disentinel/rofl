@@ -1,0 +1,10 @@
+-- REACT, A LIBRARY OVER @js: what `@react` names (docs/cli.md, *Model libraries*). What JSX makes the browser do, and
+-- when: each host element handed to @html as react-dom makes it (facts/react-dom-surface.rofl, read from react-dom's own
+-- sources by scanner/react_dom.ts and scanner/react-dom.rofl), each component, handler and effect hook through the
+-- values @js follows (react-effects.rofl); the oracle it is checked against is an app run in a real Chromium
+-- (examples/react/oracle, scanner/pages.ts and @html's scanner/chromium.ts).
+library(react, "1.0.0").
+needs_engine(react, "1.8.1").
+needs(react, js, "^1.0").
+needs(react, html, "^1.0").
+files(react, "react.files").
