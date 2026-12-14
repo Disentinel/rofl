@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { createServer, type ServerResponse } from 'node:http';
 import { watch } from 'node:fs';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { emitAll, wasmScanner } from './emit.ts';
 import { FILES } from '../workbench/bench.ts';
@@ -49,6 +49,7 @@ export function site(src: string, out: string, entries: Entry[], title?: string)
     put(`${BOOK}${f}`);
     items.splice(k < 0 ? items.length : k, 0, { file: `book/${f}`, path: at(`${BOOK}${f}`), title: name, part: k < 0 ? items[items.length - 1].part : items[k].part, chapter: n });
   }
+  if (existsSync(`${BOOK}img`)) cpSync(`${BOOK}img`, `${out}/lessons/${at(BOOK)}img`, { recursive: true });   // the chapters' pictures, `![..](img/x.png)`
   writeFileSync(`${out}/lessons/index.json`, JSON.stringify(items));
   const course = readFileSync(`${ROOT}workbench/course.html`, 'utf8'), page = title ? course.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`).replace('ROFL · курс', title) : course;
   writeFileSync(`${out}/index.html`, argv.includes('--standalone') ? `<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n${page}` : page);
@@ -65,7 +66,7 @@ function serve(port: number) {
   const again = () => spawnSync(process.execPath, [...process.execArgv, new URL(import.meta.url).pathname, '--standalone', '--out', OUT], { stdio: 'inherit' }).status === 0;
   again();
   const pages = new Set<ServerResponse>();
-  const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' };
+  const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
   createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://x').pathname;
     if (url === '/reload') { res.writeHead(200, { 'content-type': 'text/event-stream' }); pages.add(res); req.on('close', () => pages.delete(res)); return; }

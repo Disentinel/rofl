@@ -1,0 +1,127 @@
+-- swift-effects.rofl — WHAT SWIFT'S STANDARD LIBRARY AND FOUNDATION DO OUTSIDE THE PROGRAM, read from their own sources
+-- (facts/swift-surface.rofl, written by scanner/swift_std.ts over Swift 6.4's runtime on Linux) instead of typed function by
+-- function. The scanner reads the standard library, swift-foundation and swift-corelibs-foundation as @graph reads any
+-- Swift, with @c beneath them for the C library they call, and writes each public function and getter with what @graph
+-- derived of it: free, an effect by a proof through its body, or open. Here those rows become the table's words where a
+-- program's call meets them:
+--   a function at the top                    bare (`print`, `readLine`: the root, key "")
+--   a member of a type, or of an extension   under the type (`Data(contentsOf:)`: "Data", ""; `FileManager`, fileExists)
+--   a static property of a type              its type's members under it too (`FileManager.default`, fileExists)
+--   a getter                                 api_read_effect where it has an effect (`ProcessInfo.processInfo.hostName`)
+--   the type a function returns              api_returns, so the methods of the value it makes are read under it
+-- A key is quiet (api_none) where every function under it is free, and has an effect (api_argc, by its numbers of
+-- arguments) where one has it; a key one open function meets stays open. A row of graph/effects/swift.rofl wins over
+-- every derived one of its key. A call on a value of no known type is quiet where every public function and getter of
+-- that name is free and no table gives the name an effect (sw_quiet_name), unless the program defines a function of it.
+
+edb(sw_fn). edb(sw_effect). edb(sw_conf). edb(sw_static). edb(sw_get). edb(sw_get_effect). edb(sw_ret). edb(sw_quiet_name). edb(sw_n). edb(sw_scanning). edb(sw_unlabeled).
+sw_n(0). sw_n(1). sw_n(2). sw_n(3). sw_n(4). sw_n(5). sw_n(6). sw_n(7). sw_n(8).
+
+-- THE KEYS A FUNCTION IS MET BY: its type and name, and every type below the type (a member of an extension of Sequence is
+-- Array's and String's too); a top function bare; the members of a static property's type under "T.p"
+sw_below(T, P) :- sw_conf(T, P).
+sw_below(T, P) :- sw_below(T, Q), sw_conf(Q, P).
+sw_key(O, N, O, N) :- sw_fn(O, N, _, _, _, _), O != "".
+sw_key(T, N, O, N) :- sw_fn(O, N, _, _, _, _), O != "", sw_below(T, O).
+sw_key(N, "", "", N) :- sw_fn("", N, _, _, _, _).
+sw_key(T, N, O, N) :- sw_fn(O, N, _, _, _, _), sw_ret(Ow, P, O), O != "", T is concat(Ow, concat(".", P)), sw_static(Ow, P).
+sw_static(Ow, P) :- sw_ret(Ow, P, _), Ow != "".
+sw_kstate(T, K, S) :- sw_key(T, K, O, N), sw_fn(O, N, _, _, _, S).
+sw_typed(T, K) :- api_effect(swift, T, K, _).
+sw_said(T, K) :- sw_typed(T, K).
+sw_said(T, K) :- sw_kstate(T, K, effect).
+sw_said(T, K) :- sw_kstate(T, K, open).
+api_none(swift, T, K) :- sw_kstate(T, K, free), not sw_said(T, K).
+sw_count(L, H, C) :- sw_fn(_, _, _, L, H, _), sw_n(C), C >= L, C <= H.
+sw_count(L, -1, C) :- sw_fn(_, _, _, L, -1, _), sw_n(C), C >= L.
+-- by the label its first argument is written with where it has one (`String(contentsOfFile:)` reads a file, `String(n, radix:)`
+-- does not), else by its number of arguments
+sw_unlabeled("_"). sw_unlabeled("").
+api_argc(swift, T, K, C, E) :- sw_effect(O, N, B, L, H, E), sw_unlabeled(B), sw_key(T, K, O, N), sw_count(L, H, C), not sw_typed(T, K).
+api_label(swift, T, K, B, E) :- sw_effect(O, N, B, _, _, E), not sw_unlabeled(B), sw_key(T, K, O, N), not sw_typed(T, K).
+api_returns(swift, T, K, Ty) :- sw_key(T, K, O, N), sw_ret(O, N, Ty).
+-- the getters: a read of one with an effect has it; one free is quiet
+sw_gkey(O, N, O, N) :- sw_get(O, N, _), O != "".
+sw_gkey(T, N, O, N) :- sw_get(O, N, _), O != "", sw_below(T, O).
+sw_gkey(T, N, O, N) :- sw_get(O, N, _), sw_ret(Ow, P, O), O != "", T is concat(Ow, concat(".", P)), sw_static(Ow, P).
+api_read_effect(swift, T, K, E) :- sw_get_effect(O, N, E), sw_gkey(T, K, O, N), not sw_typed(T, K).
+-- a getter read on whatever the graph reads it of (`ProcessInfo.processInfo.hostName`: hostName of "ProcessInfo")
+read_effect[effect](O, E) :- api_read[effect](O, R, K), lang_of_read[effect](O, swift), api_read_effect(swift, R, K, E).
+api_returns(swift, T, K, Ty) :- sw_gkey(T, K, O, N), sw_ret(O, N, Ty).
+
+-- THE C LIBRARY BENEATH (@c, Glibc's names as musl's sources say them): met by a Swift call of the same name
+sw_c_typed(N) :- api_effect(swift, N, "", _).
+api_none(swift, N, "") :- api_none(c, N, ""), not sw_c_typed(N).
+api_argc(swift, N, "", A, E) :- api_argc(c, N, "", A, E), not sw_c_typed(N).
+api_argc(swift, N, "", A, E) :- api_effect(c, N, "", E), not sw_c_typed(N), sw_n(A).
+
+-- A CALL ON A VALUE OF NO KNOWN TYPE, by its name
+sw_site(R, K) :- api_at[effect](C, R, K), lang_of_site[effect](C, swift).
+sw_own(K) :- symbol[graph](_, _, K), not sw_scanning(yes).
+api_none(swift, R, K) :- sw_site(R, K), K != "", sw_quiet_name(K), not sw_typed(R, K), not sw_own(K).
+-- a member called on a value the graph reads no root of (`xs.map { .. }.joined()`, `.seconds(3)`) is said by its name alone the
+-- same way
+sw_keyless(C, K) :- ext_site[effect](C), callee[value](C, F), member[value](F, _, K), file_of[code](C, P), file[ast_ts](P, _, swift),
+                    not api_at[effect](C, _, _).
+decided[effect](C) :- sw_keyless(C, K), sw_quiet_name(K), not sw_own(K).
+
+-- THE WORK LIST: a public function of the library left open by its own sources
+sw_unsaid[effect](O, N) :- sw_fn(O, N, _, _, _, open).
+
+-- THE TYPES THE LIBRARY WRITES AS TEMPLATES (stdlib/public/core/*.swift.gyb, expanded by gyb when the library is built):
+-- the integers, the floating-point numbers, the SIMD vectors, the buffer pointers and the atomic counter. The templates
+-- call nothing outside but the atomics and the parsing of a number in the C locale, both memory only, so every member
+-- of these types, and the type called, is quiet
+edb(sw_template_type).
+sw_template_type("Int"). sw_template_type("Int8"). sw_template_type("Int16"). sw_template_type("Int32").
+sw_template_type("Int64"). sw_template_type("UInt"). sw_template_type("UInt8"). sw_template_type("UInt16").
+sw_template_type("UInt32"). sw_template_type("UInt64"). sw_template_type("_Int128"). sw_template_type("_UInt128").
+sw_template_type("Float16"). sw_template_type("Float"). sw_template_type("Double"). sw_template_type("Float80").
+sw_template_type("SIMD2"). sw_template_type("SIMD3"). sw_template_type("SIMD4"). sw_template_type("SIMD8").
+sw_template_type("SIMD16"). sw_template_type("SIMD32"). sw_template_type("SIMD64"). sw_template_type("SIMDMask").
+sw_template_type("UnsafeBufferPointer"). sw_template_type("UnsafeMutableBufferPointer").
+sw_template_type("UnsafeRawBufferPointer"). sw_template_type("UnsafeMutableRawBufferPointer").
+sw_template_type("_stdlib_AtomicInt").
+api_none(swift, R, K) :- sw_site(R, K), sw_template_type(R).
+-- the compiler's own operations (`Builtin.add_Int64`), and words of the language the grammar reads as a call (`unsafe x`,
+-- `defer { }`): nothing runs outside
+api_none(swift, "Builtin", K) :- sw_site("Builtin", K).
+edb(sw_word).
+sw_word("unsafe"). sw_word("defer"). sw_word("nonisolated"). sw_word("isolated"). sw_word("consume"). sw_word("copy").
+sw_word("discard"). sw_word("borrowing"). sw_word("consuming").
+api_none(swift, W, "") :- sw_word(W).
+
+-- THE RUNTIME'S OWN C (stdlib/public/stubs, stdlib/public/runtime, swift-foundation's _FoundationCShims), which the Swift of
+-- the library calls by name. Read there: the line written to the console goes to stdout (LibcShims.cpp, fwrite(.., stdout)),
+-- readLine reads a line of stdin (getline(.., stdin)), the generator is the system's (Random.cpp, getrandom), and
+-- environ is the process's environment (platform_shims.c). A failure the library reports (a precondition broken, an access
+-- in conflict) writes its message and traps, ending the program: no act of the call that met it, like @c's failures. The
+-- rest work in memory: the Unicode tables, locks and futexes, retain counts, key paths, allocation, string parsing in the C locale
+api_effect(swift, "_swift_stdlib_fwrite_stdout", "", stdout).
+api_effect(swift, "swift_stdlib_readLine_stdin", "", stdin).
+api_effect(swift, "swift_stdlib_random", "", random).
+api_effect(swift, "_platform_shims_get_environ", "", env_read).
+-- swift-foundation's own C (_FoundationCShims/uuid.c): a random UUID is the system's generator (uuid_generate_random)
+api_effect(swift, "_foundation_uuid_generate_random", "", random).
+edb(sw_runtime_quiet).
+sw_runtime_quiet("_swift_stdlib_reportFatalError"). sw_runtime_quiet("_swift_stdlib_reportFatalErrorInFile").
+sw_runtime_quiet("_swift_stdlib_reportUnimplementedInitializer"). sw_runtime_quiet("_swift_stdlib_reportUnimplementedInitializerInFile").
+sw_runtime_quiet("_swift_reportExclusivityConflict").
+sw_runtime_quiet("_swift_stdlib_flockfile_stdout"). sw_runtime_quiet("_swift_stdlib_funlockfile_stdout").
+sw_runtime_quiet("_swift_stdlib_free"). sw_runtime_quiet("_swift_stdlib_strlen"). sw_runtime_quiet("_swift_stdlib_strlen_unsigned").
+sw_runtime_quiet("_swift_stdlib_memcmp"). sw_runtime_quiet("_swift_stdlib_malloc_size"). sw_runtime_quiet("_swift_stdlib_has_malloc_size").
+sw_runtime_quiet("_swift_stdlib_strtod_clocale"). sw_runtime_quiet("_swift_stdlib_strtof_clocale").
+sw_runtime_quiet("_swift_stdlib_strtof16_clocale"). sw_runtime_quiet("_swift_stdlib_strtold_clocale").
+sw_runtime_quiet("_swift_stdlib_wait"). sw_runtime_quiet("_swift_stdlib_wake"). sw_runtime_quiet("_swift_stdlib_futex_wait").
+sw_runtime_quiet("_swift_stdlib_futex_wake"). sw_runtime_quiet("_swift_stdlib_futex_lock"). sw_runtime_quiet("_swift_stdlib_futex_unlock").
+sw_runtime_quiet("_swift_stdlib_threadLocalStorageGet"). sw_runtime_quiet("_swift_stdlib_get_return_address").
+sw_runtime_quiet("swift_stdlib_isStackAllocationSafe"). sw_runtime_quiet("_swift_bufferAllocate").
+sw_runtime_quiet("_swift_retainCount"). sw_runtime_quiet("_swift_weakRetainCount"). sw_runtime_quiet("_swift_unownedRetainCount").
+sw_runtime_quiet("_swift_class_getSuperclass"). sw_runtime_quiet("swift_isClassType"). sw_runtime_quiet("_swift_isClassOrObjCExistentialType").
+sw_runtime_quiet("swift_beginAccess"). sw_runtime_quiet("swift_endAccess"). sw_runtime_quiet("_swift_getExclusivityTLS").
+sw_runtime_quiet("_swift_setExclusivityTLS"). sw_runtime_quiet("_swift_exclusivityAccessGetParent").
+sw_runtime_quiet("_swift_exclusivityAccessSetNext"). sw_runtime_quiet("_swift_getKeyPath").
+sw_runtime_quiet("__swift_keyPathGenericWitnessTable_addr"). sw_runtime_quiet("_swift_Foundation_getErrorDefaultUserInfo").
+sw_runtime_quiet("_platform_shims_lock_environ"). sw_runtime_quiet("_platform_shims_unlock_environ").
+sw_runtime_quiet("_swift_stdlib_getScalarBitArrayIdx"). sw_runtime_quiet("_swift_stdlib_getMphIdx").
+api_none(swift, N, "") :- sw_runtime_quiet(N).

@@ -1,6 +1,6 @@
 ---
 world: js-es-effects
-books: code, effect, main
+books: code, effect, flow, main
 default: main
 ---
 
@@ -33,8 +33,10 @@ Reads:
   - <a id="host_module_effect"></a>A host H attributes the module Spec to an effect E (`host_module_effect(H, Spec, E)`)
 - from js-ambient: [amb_not_constructible](js-ambient.rofl.md#amb_not_constructible), [eff_of_label](js-ambient.rofl.md#eff_of_label), [lib_mutator](js-ambient.rofl.md#lib_mutator)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [lit_of](js-dataflow.rofl.md#lit_of)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from outside these files:
+  - <a id="api_arg_lit"></a>`api_arg_lit`
   - <a id="host_global_const"></a>`host_global_const`
   - <a id="host_global_member"></a>`host_global_member`
   - <a id="lib_call_returns"></a>`lib_call_returns`
@@ -138,8 +140,29 @@ In the effect:
 
 `api_said`(C) if [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K) and [`api_argc`](#api_argc)(`javascript`, R, K, something, something).
 
+> where a literal argument says what a call does (`process.on('SIGINT', f)`), the table's api_arg_lit; another literal there
+> does nothing outside, an argument the model cannot read keeps the call unknown
+
+`call_effect`(C, E) if all of:
+  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - [`api_arg_lit`](#api_arg_lit)(`javascript`, R, K, I, V, E);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V).
+
+`api_said`(C) if all of:
+  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - [`api_arg_at`](#api_arg_at)(R, K, I);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, something).
+
+In the main:
+
+<a id="api_arg_at"></a>`api_arg_at`(R, K, I) if [`api_arg_lit`](#api_arg_lit)(`javascript`, R, K, I, something, something).
+
 > a member typed in effects/typescript.rofl that the declaration files do not name: a host's extension of a language
 > global (`Error.captureStackTrace` is V8's) or a misspelling
+
+In the effect:
 
 <a id="es_typed_off_surface"></a>`es_typed_off_surface`(R, K) if all of:
   - [`api_effect`](#api_effect)(`javascript`, R, K, something);

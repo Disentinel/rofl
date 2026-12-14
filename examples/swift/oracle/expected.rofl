@@ -1,0 +1,50 @@
+-- expected.rofl — THE ORACLE OF @swift, written before the model was asked: what each function of src/ does outside
+-- the program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function
+-- the oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/swift/oracle.rofl).
+-- Swift 6.4.3 on Linux (glibc), as the sources of its runtime say: the standard library (swiftlang/swift stdlib/public),
+-- Foundation's essentials (swift-foundation) and the rest of Foundation (swift-corelibs-foundation). lowercased() and
+-- uppercased() are Unicode's, no locale; String(format:) formats with no locale; JSON, base64, URL parsing, UUID(uuidString:)
+-- and Date(timeIntervalSince1970:) are memory only. A Dictionary or a Set hashes with a seed the runtime draws once when the
+-- process starts (Hasher._executionSeed): that is the runtime's own start, not the call's, and they are quiet. Data(contentsOf:)
+-- and String(contentsOfFile:) read a file (swift-foundation refuses any other scheme on Linux); temporaryDirectory reads
+-- TMPDIR; Date(), timeIntervalSinceNow and ContinuousClock.now read the clock; Int.random, shuffled() and UUID() read the
+-- system generator; FileHandle.standardError is descriptor 2; Process.run() checks the executable (stat, access, the
+-- current directory) and passes on the environment it reads when none is set.
+edb(expect). edb(quiet).
+-- TextUtil.swift: text, numbers, collections, encodings, dates and durations given, memory only
+quiet("TextUtil.swift:slugify").  quiet("TextUtil.swift:wordCounts").  quiet("TextUtil.swift:average").
+quiet("TextUtil.swift:parsePort").  quiet("TextUtil.swift:padLeft").  quiet("TextUtil.swift:sortedKeys").
+quiet("TextUtil.swift:joinUpper").  quiet("TextUtil.swift:hex").  quiet("TextUtil.swift:fib").  quiet("TextUtil.swift:clamp").
+quiet("TextUtil.swift:lines").  quiet("TextUtil.swift:emails").  quiet("TextUtil.swift:trimmed").
+quiet("TextUtil.swift:replaced").  quiet("TextUtil.swift:scalars").  quiet("TextUtil.swift:evens").
+quiet("TextUtil.swift:encode").  quiet("TextUtil.swift:decodeB64").  quiet("TextUtil.swift:toJSON").
+quiet("TextUtil.swift:fromJSON").  quiet("TextUtil.swift:host").  quiet("TextUtil.swift:query").
+quiet("TextUtil.swift:fileURL").  quiet("TextUtil.swift:idOf").  quiet("TextUtil.swift:epoch").  quiet("TextUtil.swift:gap").
+quiet("TextUtil.swift:timeout").  quiet("TextUtil.swift:money").  quiet("TextUtil.swift:bytes").  quiet("TextUtil.swift:uniq").
+-- SysUtil.swift: each reaches the disk, the environment, the host, the clock, the generator, the console, a process or the network
+expect("SysUtil.swift:readConfig", disk_read).
+expect("SysUtil.swift:loadData", disk_read).
+expect("SysUtil.swift:saveData", disk_write).
+expect("SysUtil.swift:exists", disk_meta).
+expect("SysUtil.swift:makeDir", disk_write).
+expect("SysUtil.swift:home", env_read).
+expect("SysUtil.swift:setFlag", env_write).
+expect("SysUtil.swift:tmpDir", env_read).
+expect("SysUtil.swift:hostName", os_info).
+expect("SysUtil.swift:cores", os_info).
+expect("SysUtil.swift:now", clock).
+expect("SysUtil.swift:since", clock).
+expect("SysUtil.swift:tick", clock).
+expect("SysUtil.swift:nap", sleep).
+expect("SysUtil.swift:roll", random).
+expect("SysUtil.swift:shuffle", random).
+expect("SysUtil.swift:newId", random).
+expect("SysUtil.swift:say", stdout).
+expect("SysUtil.swift:show", stdout).
+expect("SysUtil.swift:ask", stdin).
+expect("SysUtil.swift:warn", stderr).
+expect("SysUtil.swift:quit", proc_exit).
+expect("SysUtil.swift:gitHead", proc_spawn).
+expect("SysUtil.swift:gitHead", env_read).
+expect("SysUtil.swift:gitHead", disk_meta).
+expect("SysUtil.swift:fetch", net_request).

@@ -301,6 +301,9 @@ calls[code](Caller, Next) :- for_of_iterates[code](X, M), nearest_fn[code](Calle
 -- `c ? f : g ()` and the next wrapper somebody adds, with no rule here.
 resolves[code](C, F) :- node_of[flow](N, F), fn_value[flow](F), callee_of[code](C, N).
 
+-- `new F()` of a plain function (the constructor before `class`) calls F as surely as `F()` does.
+resolves[code](X, F) :- construct[value](X), callee[value](X, N), node_of[flow](N, F), fn_value[flow](F).
+
 ambiguous_call[audit](C, F, G) :- resolves[code](C, F), resolves[code](C, G), F != G.
 
 -- =========================================================================

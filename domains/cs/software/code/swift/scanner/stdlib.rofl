@@ -1,0 +1,205 @@
+-- stdlib.rofl — WHAT SWIFT'S STANDARD LIBRARY AND FOUNDATION DO, read from their own sources: the standard library
+-- (swiftlang/swift stdlib/public/core), Foundation's essentials (swift-foundation) and the rest of Foundation
+-- (swift-corelibs-foundation: Foundation, FoundationNetworking), as the compiler sees them on Linux (scanner/linux.ts),
+-- read by @graph as one corpus of Swift, with @c below it for the C library they call (Glibc) and swift-effects.rofl over
+-- the rows an earlier pass wrote. scanner/swift_std.ts asks these, a pass at a time, and writes facts/swift-surface.rofl;
+-- the model reads that file, never the sources.
+--
+--   src_fn(Owner, Name, Label, Lo, Hi, State)  a public function with a body: a member of the type Owner (a class, a
+--                                    struct, an enum, a protocol, or one an extension names; "" at the top), Name "" for an
+--                                    `init`, its first argument written with Label ("_" unlabeled, "" none), called with Lo
+--                                    to Hi arguments (Hi -1: variadic); State free, effect or open as @graph derived it
+--   src_effect(Owner, Name, Label, Lo, Hi, E)  an effect it has, by a proof through its body
+--   src_conf(Type, Proto)           the type conforms to the protocol, or the protocol refines it (`extension Array:
+--                                    RandomAccessCollection`, `protocol Collection: Sequence`)
+--   src_static(Owner, Name)         the getter is the type's (`static var now`), read on the type, not on a value
+--   src_get(Owner, Name, State)     a public property with a getter (`var hostName: String { .. }`): reading it runs the
+--   src_get_effect(Owner, Name, E)  getter, free, with an effect or open as its body is
+--   src_ret(Owner, Name, Type)      the type a function or a property declares, by its last name (`static let default:
+--                                    FileManager`): what the value it gives is read as
+--   src_quiet_name(Name)            every function and getter of that name is free, and no table says an effect for it: a
+--                                    call of it on a value of no known type is quiet
+--   src_hope_name(Name)             no function of that name has an effect (some may be open): the scanner's first
+--                                    assumption, asked again until it holds
+sw_scanning(yes).
+
+-- PUBLIC: `public` or `open`, what a program that imports the module can call
+sw_pub(D) :- child[ast_ts](D, c, _, M), ts_k[ast_ts](M, swift, modifiers), child[ast_ts](M, c, _, V),
+             ts_k[ast_ts](V, swift, visibility_modifier), ts_text[ast_ts](V, W), sw_open_word(W).
+edb(sw_open_word).
+sw_open_word("public"). sw_open_word("open").
+-- THE TYPE A DECLARATION IS A MEMBER OF: the class, struct, enum, actor, protocol or extension whose body holds it
+edb(sw_body_kind).
+sw_body_kind(class_body). sw_body_kind(enum_class_body). sw_body_kind(protocol_body).
+sw_tname(E, T) :- ts_k[ast_ts](E, swift, class_declaration), child[ast_ts](E, name, 0, X), ts_k[ast_ts](X, swift, type_identifier),
+                  ts_text[ast_ts](X, T).
+sw_tname(E, T) :- ts_k[ast_ts](E, swift, class_declaration), child[ast_ts](E, name, 0, X), sw_last[ast_ts](X, L), ts_text[ast_ts](L, T).
+sw_tname(E, T) :- ts_k[ast_ts](E, swift, protocol_declaration), child[ast_ts](E, name, 0, X), ts_text[ast_ts](X, T).
+sw_owner(D, T) :- child[ast_ts](B, c, _, D), ts_k[ast_ts](B, swift, K), sw_body_kind(K), child[ast_ts](E, body, 0, B), sw_tname(E, T).
+sw_owner(D, "") :- child[ast_ts](R, c, _, D), ts_k[ast_ts](R, swift, source_file).
+
+-- THE FUNCTIONS: `init` is the type called (key "")
+sw_fname(D, "") :- fn[graph](D), ts_k[ast_ts](D, swift, init_declaration).
+sw_fname(D, N) :- fn[graph](D), name_of[graph](D, N), not ts_k[ast_ts](D, swift, init_declaration).
+sfn(D, O, N) :- fn[graph](D), child[ast_ts](D, body, 0, _), sw_pub(D), sw_owner(D, O), sw_fname(D, N).
+-- an initializer: the graph names no function by it (its name is no node), so it is one here, the calls in its body its calls
+sw_init(D) :- ts_k[ast_ts](D, swift, init_declaration), child[ast_ts](D, body, 0, _).
+ts_fn_node[ast_ts](D) :- sw_init(D).
+sfn(D, O, "") :- sw_init(D), sw_pub(D), sw_owner(D, O).
+sw_state(D, effect) :- sfn(D, _, _), effect_of[effect](D, _).
+sw_state(D, open) :- sfn(D, _, _), effect_open[effect](D), not effect_of[effect](D, _).
+sw_state(D, free) :- sfn(D, _, _), not effect_of[effect](D, _), not effect_open[effect](D).
+sar(D, L, H) :- sfn(D, _, _), arity[code](D, L, H).
+sar(D, L, -1) :- sfn(D, _, _), arity_from[code](D, L).
+src_fn(O, N, B, L, H, S) :- sfn(D, O, N), sar(D, L, H), sw_label(D, B), sw_state(D, S).
+src_effect(O, N, B, L, H, E) :- sfn(D, O, N), sar(D, L, H), sw_label(D, B), effect_of[effect](D, E).
+-- the label of the first argument: the parameter's outer name, else its name
+sw_param_at(D, I, P) :- sfn(D, _, _), child[ast_ts](D, c, I, P), ts_k[ast_ts](P, swift, parameter).
+sw_param_after(D, I) :- sw_param_at(D, I, _), sw_param_at(D, J, _), J < I.
+sw_first(D, P) :- sw_param_at(D, I, P), not sw_param_after(D, I).
+sw_label(D, B) :- sw_first(D, P), child[ast_ts](P, external_name, 0, X), ts_text[ast_ts](X, B).
+sw_label(D, B) :- sw_first(D, P), not child[ast_ts](P, external_name, _, _), child[ast_ts](P, name, 0, X), ts_text[ast_ts](X, B).
+sw_label(D, "") :- sfn(D, _, _), not sw_param_at(D, _, _).
+-- what a type conforms to, as its declaration and its extensions say
+src_conf(T, P) :- sw_tname(E, T), child[ast_ts](E, c, _, I), ts_k[ast_ts](I, swift, inheritance_specifier), child[ast_ts](I, inherits_from, _, U),
+                  sw_tleaf[ast_ts](U, L), ts_text[ast_ts](L, P), T != P.
+
+-- THE GETTERS: a computed property's getter is a function of its own here, so that the calls in it are its calls
+sw_getter(P, G) :- ts_k[ast_ts](P, swift, property_declaration), child[ast_ts](P, computed_value, 0, V), child[ast_ts](V, c, _, G),
+                   ts_k[ast_ts](G, swift, computed_getter).
+sw_getter(P, V) :- ts_k[ast_ts](P, swift, property_declaration), child[ast_ts](P, computed_value, 0, V), child[ast_ts](V, c, _, S),
+                   ts_k[ast_ts](S, swift, statements).
+ts_fn_node[ast_ts](G) :- sw_getter(_, G).
+sw_pname_of(P, N) :- sw_pname[ast_ts](P, X), ts_text[ast_ts](X, N).
+-- every getter, a public one and one of the library's own (`_ProcessInfo.hostName` under `ProcessInfo.hostName`): a read of
+-- either is followed by the pass after
+sget(G, O, N) :- sw_getter(P, G), sw_owner(P, O), sw_pname_of(P, N).
+sw_gstate(G, effect) :- sget(G, _, _), effect_of[effect](G, _).
+sw_gstate(G, open) :- sget(G, _, _), effect_open[effect](G), not effect_of[effect](G, _).
+sw_gstate(G, free) :- sget(G, _, _), not effect_of[effect](G, _), not effect_open[effect](G).
+src_get(O, N, S) :- sget(G, O, N), sw_gstate(G, S).
+sw_static_prop(P) :- child[ast_ts](P, c, _, M), ts_k[ast_ts](M, swift, modifiers), child[ast_ts](M, c, _, V),
+                     ts_k[ast_ts](V, swift, property_modifier), ts_text[ast_ts](V, W), sw_static_word(W).
+edb(sw_static_word).
+sw_static_word("static"). sw_static_word("class").
+src_static(O, N) :- sw_getter(P, G), sget(G, O, N), sw_static_prop(P).
+src_get_effect(O, N, E) :- sget(G, O, N), effect_of[effect](G, E).
+-- the type a function or a property says it gives
+src_ret(O, N, T) :- sfn(D, O, N), ts_ret[ast_ts](D, X), sw_tleaf[ast_ts](X, L), ts_text[ast_ts](L, T).
+src_ret(O, N, T) :- ts_k[ast_ts](P, swift, property_declaration), sw_pub(P), sw_owner(P, O), sw_pname_of(P, N),
+                    child[ast_ts](P, c, _, A), ts_k[ast_ts](A, swift, type_annotation), child[ast_ts](A, name, 0, X),
+                    sw_tleaf[ast_ts](X, L), ts_text[ast_ts](L, T).
+
+-- A NAME QUIET WHATEVER IT IS CALLED ON: every function and getter of the name is free, none open or loud, and no row of
+-- the table names it with an effect
+sw_name(N) :- sfn(_, _, N), N != "".
+sw_name(N) :- sget(_, _, N).
+sw_name_loud(N) :- sfn(D, _, N), sw_state(D, effect).
+sw_name_loud(N) :- sfn(D, _, N), sw_state(D, open).
+sw_name_loud(N) :- sget(G, _, N), sw_gstate(G, effect).
+sw_name_loud(N) :- sget(G, _, N), sw_gstate(G, open).
+sw_name_loud(N) :- api_effect(swift, _, N, _).
+src_quiet_name(N) :- sw_name(N), not sw_name_loud(N).
+sw_name_said(N) :- sfn(D, _, N), sw_state(D, effect).
+sw_name_said(N) :- sget(G, _, N), sw_gstate(G, effect).
+sw_name_said(N) :- api_effect(swift, _, N, _).
+src_hope_name(N) :- sw_name(N), not sw_name_said(N).
+
+-- WHAT THE LIBRARY'S OWN BODIES CALL THAT IS NOT THEIRS TO SAY: a function given as a parameter (`body(buffer)`,
+-- `transform(element)`), a closure's own parameter (`$0(x)`), a value of a generic type built (`Self(x)`, `T(truncatingIfNeeded:)`):
+-- the caller's, said where it is written
+sw_param_name(N) :- ts_k[ast_ts](P, swift, parameter), child[ast_ts](P, name, 0, N).
+sw_param_name(N) :- ts_k[ast_ts](P, swift, lambda_parameter), child[ast_ts](P, name, 0, N).
+sw_param_name(P) :- ts_k[ast_ts](P, swift, lambda_parameter).
+decided[effect](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), sw_param_name(B).
+sw_named_call(C, N) :- site[graph](C), callee[value](C, F), ts_k[ast_ts](F, swift, simple_identifier), ts_text[ast_ts](F, N).
+decided[effect](C) :- sw_named_call(C, N), type_var[code](N).
+decided[effect](C) :- sw_named_call(C, N), S is str_sub(N, 0, 1), S = "$".
+-- `self.init(..)` hands the value to another initializer of the same type: the type called, by its arguments
+api_at[effect](C, T, "") :- ext_site[effect](C), callee[value](C, F), member[value](F, O, "init"), ts_k[ast_ts](O, swift, self_expression),
+                            fn_of[code](C, D), sw_owner(D, T), T != "".
+
+-- A PROPERTY READ RUNS ITS GETTER: a member read of a type the library knows (a type named, `self`, a field, a parameter or a
+-- local declared of a type) has what the pass before found of that type's getter of the name
+sw_type(T) :- sw_tname(_, T).
+-- the type a function or a getter is a member of
+sw_fowner(F, T) :- sw_owner(F, T), T != "", fn[graph](F).
+sw_fowner(F, T) :- sw_owner(F, T), T != "", sw_init(F).
+sw_fowner(G, T) :- sw_getter(P, G), sw_owner(P, T), T != "".
+-- a stored property of a type, by the type written for it (`private let _processInfo: _ProcessInfo`)
+sw_field_type(T, N, Ty) :- ts_k[ast_ts](P, swift, property_declaration), sw_owner(P, T), T != "", sw_pname_of(P, N),
+                           child[ast_ts](P, c, _, A), ts_k[ast_ts](A, swift, type_annotation), child[ast_ts](A, name, 0, X),
+                           sw_tleaf[ast_ts](X, L), ts_text[ast_ts](L, Ty).
+-- the member O of X read in F, and the type X is of there: a type named, `Self` and `self` the type F is of, a field of it,
+-- a parameter or a local declared of a type
+sw_mem(O, X, K, F) :- member[value](O, X, K), fn_of[code](O, F).
+sw_mem(O, X, K, F) :- member[value](O, X, K), callee[value](C, O), fn_of[code](C, F).
+sw_otype(O, T) :- sw_on_type(O, T).
+sw_on_type(O, T) :- sw_mem(O, X, _, _), ts_k[ast_ts](X, swift, simple_identifier), ts_text[ast_ts](X, T), sw_type(T).
+sw_on_type(O, T) :- sw_mem(O, X, _, F), ts_k[ast_ts](X, swift, simple_identifier), ts_text[ast_ts](X, "Self"), sw_fowner(F, T).
+sw_otype(O, T) :- sw_mem(O, X, _, F), ts_k[ast_ts](X, swift, self_expression), sw_fowner(F, T).
+sw_otype(O, T) :- sw_mem(O, X, _, _), found[graph](X, B, _), declared[value](B, T).
+sw_otype(O, Ty) :- sw_mem(O, X, _, F), ts_k[ast_ts](X, swift, simple_identifier), ts_text[ast_ts](X, N), sw_fowner(F, T),
+                   sw_field_type(T, N, Ty).
+sw_otype(O, Ty) :- sw_mem(O, X, _, F), member[value](X, S, N), ts_k[ast_ts](S, swift, self_expression), sw_fowner(F, T),
+                   sw_field_type(T, N, Ty).
+-- a getter of the type's own is read on the type, one of a value's on a value (`Date.timeIntervalSinceReferenceDate` reads the
+-- clock, `d.timeIntervalSinceReferenceDate` the date)
+sw_pread(F, T, K) :- sw_mem(O, _, K, F), not callee[value](_, O), sw_on_type(O, T), sw_static(T, K).
+sw_pread(F, T, K) :- sw_mem(O, _, K, F), not callee[value](_, O), sw_otype(O, T), not sw_on_type(O, T), not sw_static(T, K).
+effect_of[effect](F, E) :- sw_pread(F, T, K), sw_get_effect(T, K, E).
+effect_open[effect](F) :- sw_pread(F, T, K), sw_get(T, K, open).
+-- a getter of the type read bare in a member of it (`hostName` inside ProcessInfo)
+sw_bare_get(F, T, K) :- ref[value](O, K), not found[graph](O, _, _), not callee[value](_, O), fn_of[code](O, F), sw_fowner(F, T).
+effect_of[effect](F, E) :- sw_bare_get(F, T, K), sw_get_effect(T, K, E).
+
+-- A VALUE MADE HERE AND HANDED ON (`var g = SystemRandomNumberGenerator(); shuffled(using: &g)`): what its type's methods do is
+-- done here, for the call it is handed to calls them on it
+sw_inout(F, B) :- ts_k[ast_ts](P, swift, prefix_expression), attr[ast_ts](P, operation, "&"), child[ast_ts](P, target, 0, X),
+                  found[graph](X, B, _), fn_of[code](P, F).
+sw_made(F, T) :- sw_inout(F, B), assign[value](_, B, V), callee[value](V, C), ts_k[ast_ts](C, swift, simple_identifier),
+                 ts_text[ast_ts](C, T), sw_type(T).
+effect_of[effect](F, E) :- sw_made(F, T), sw_effect(T, _, _, _, _, E).
+
+-- A CALL THE GRAPH FINDS SEVERAL PLACES FOR (a member of a value whose type it does not know, `output.write(s)`, `_lock()`): by
+-- its name where every function of the name in the library is free, by its type where every initializer of a type called is
+sw_amb(C) :- unresolved[graph](C, ambiguous).
+decided[effect](C) :- sw_amb(C), callee_name[graph](C, K), sw_quiet_name(K).
+sw_init_loud(T) :- sw_fn(T, "", _, _, _, effect).
+sw_init_loud(T) :- sw_fn(T, "", _, _, _, open).
+decided[effect](C) :- sw_amb(C), callee[value](C, F), ts_k[ast_ts](F, swift, simple_identifier), ts_text[ast_ts](F, T),
+                      sw_fn(T, "", _, _, _, free), not sw_init_loud(T).
+-- the hook a playground sets to see what print writes (`_playgroundPrintHook`): nil in a program, which prints to stdout
+sw_hook_bind(S, H) :- ts_k[ast_ts](S, swift, if_statement), child[ast_ts](S, condition, _, V), ts_text[ast_ts](V, "_playgroundPrintHook"),
+                      child[ast_ts](S, bound_identifier, 0, B), ts_text[ast_ts](B, H).
+sw_hook_in(S, X) :- sw_hook_bind(S, _), child[ast_ts](S, c, _, X).
+sw_hook_in(S, Y) :- sw_hook_in(S, X), child[ast_ts](X, _, _, Y).
+sw_hook_call(C) :- sw_hook_bind(S, H), sw_hook_in(S, C), ts_k[ast_ts](C, swift, call_expression), child[ast_ts](C, c, 0, F), ts_text[ast_ts](F, H).
+decided[effect](C) :- sw_hook_call(C).
+
+-- A CALL ON A TYPE (`Self.getCurrentAbsoluteTime()`, `Platform.getEnvSecure(k)`) or on a value of a type the library knows
+-- (`_impl.temporaryDirectory(..)`) that the graph does not place: a function of that type and name, the library's own too
+sw_anyfn(D, T, N) :- fn[graph](D), child[ast_ts](D, body, 0, _), sw_owner(D, T), T != "", sw_fname(D, N).
+sw_anyfn(D, T, "") :- sw_init(D), sw_owner(D, T), T != "".
+sw_tcall(C, D) :- site[graph](C), not placed[graph](C), callee[value](C, O), sw_mem(O, _, K, _), sw_otype(O, T), sw_anyfn(D, T, K).
+decided[effect](C) :- sw_tcall(C, _).
+effect_of[effect](F, E) :- caller[graph](F, C), sw_tcall(C, D), effect_of[effect](D, E).
+effect_open[effect](F) :- caller[graph](F, C), sw_tcall(C, D), effect_open[effect](D).
+
+-- A CALL OF A NAME EVERY FUNCTION OF WHICH HAS AN EFFECT (`result.shuffle(using: &g)` on a value the graph does not type): the
+-- effects they have
+sw_name_tame(K) :- sw_fn(_, K, _, _, _, free).
+sw_name_tame(K) :- sw_fn(_, K, _, _, _, open).
+decided_effect[effect](C, E) :- sw_amb(C), callee_name[graph](C, K), sw_fn(_, K, _, _, _, effect), not sw_name_tame(K),
+                                sw_effect(_, K, _, _, _, E).
+-- THE STANDARD STREAMS: a body that names a standard descriptor (`FileHandle(fileDescriptor: STDERR_FILENO)`) writes or reads it,
+-- as @c says of a body naming stderr; a stored property made so is read so
+edb(sw_std_fd).
+sw_std_fd("STDOUT_FILENO", stdout). sw_std_fd("STDERR_FILENO", stderr). sw_std_fd("STDIN_FILENO", stdin).
+sw_fd_use(X, E) :- ts_k[ast_ts](X, swift, simple_identifier), ts_text[ast_ts](X, N), sw_std_fd(N, E).
+effect_of[effect](F, E) :- sw_fd_use(X, E), fn_of[code](X, F).
+sw_fd_up(X, E) :- sw_fd_use(X, E).
+sw_fd_up(P, E) :- sw_fd_up(X, E), child[ast_ts](P, _, _, X), not ts_k[ast_ts](P, swift, class_body).
+sw_stream_prop(T, N, E) :- ts_k[ast_ts](P, swift, property_declaration), sw_owner(P, T), sw_pname_of(P, N), sw_fd_up(P, E).
+effect_of[effect](F, E) :- sw_mem(O, _, K, F), sw_otype(O, T), sw_stream_prop(T, K, E).
+effect_of[effect](F, E) :- ref[value](O, K), fn_of[code](O, F), sw_fowner(F, T), sw_stream_prop(T, K, E).
