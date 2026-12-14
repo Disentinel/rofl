@@ -1,0 +1,11 @@
+-- SWIFT, ITS STANDARD LIBRARY: what `@swift` names (docs/cli.md, *Model libraries*). @graph reads Swift's code (tree-sitter)
+-- and its effects (graph/effects.rofl, the table graph/effects/swift.rofl); this library adds what Swift 6.4's own runtime
+-- does on Linux, read from its sources over the C library (@c) they call (facts/swift-surface.rofl, scanner/swift_std.ts
+-- over scanner/stdlib.rofl), and the oracle it is checked against (examples/swift/oracle).
+library(swift, "1.0.0").
+needs_engine(swift, "1.8.1").
+needs(swift, "cs/software/code/graph", "^1.0").
+needs(swift, "cs/software/code/c", "^1.0").
+files(swift, "swift.files").
+-- what turns a directory of Swift into the facts the model reads: @graph's scanner
+scanner(swift, "ts_tree", text).

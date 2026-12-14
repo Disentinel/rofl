@@ -318,6 +318,8 @@ api_said[effect](C) :- value_lit[code](C).
 api_said[effect](C) :- open_mod_call[effect](C, _).
 -- a call whose number of arguments the table tells, and none of its numbers: said to do nothing (`Date(t)`)
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_argc(L, R, K, _, _).
+-- and one whose argument labels it tells, and none of them: said to do nothing (`Data()`, `String(n, radix: 16)`)
+api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_label(L, R, K, _, _).
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_if_null(L, R, K, _, _, _).
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_if_value(L, R, K, _, _, _, _).
 api_said[effect](C) :- api_at[effect](C, R, K), lang_of_site[effect](C, L), api_arg_map(L, R, K, _).
