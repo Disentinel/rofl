@@ -1738,8 +1738,12 @@ line that asks; the VS Code extension cuts its bare cells by it). Any request ma
 evaluated, among the kept worlds of the question verbs (`~/.cache/rofl/worlds`, under `ROFL_CACHE_GB`), by the name and
 the walls, and each `evaluate` of it, in this process or a new one, is taken on by delta from what was last kept there:
 mesh compares the facts and rules it is given with those it kept and evaluates only the change (or evaluates whole,
-when the change is one a delta cannot take, and says why). `evaluate` answers `"by":"delta"|"whole"` and `"kept"`,
-the file. So a world is raised and lowered as a database is: a process that ends loses nothing but its memory.
+when the change is one a delta cannot take, and says why). `evaluate` answers `"by":"kept"|"delta"|"whole"` and
+`"kept"`, the file. Given the same texts as the world last kept under its name, it is raised from the rows kept
+beside it (`<slot>.rows.mesh`, without the workers' state) and nothing is evaluated (`"by":"kept"`): `ask` and an empty
+`rows` answer from them, a relation no rule concludes from the facts given; anything else (`why`, `whynot`, a
+question the rows do not answer) or a change evaluates the world then, by delta from what was kept
+(rust/rofl/tests/named.rs). hono/src, 245 files, a new process: the notebook 15.1 -> 9.5 s, evaluate 0.6 s. So a world is raised and lowered as a database is: a process that ends loses nothing but its memory.
 `rofl-nb` names its world by the notebook's absolute path, so after a kernel that stopped (idle, killed by its clock,
 or `ROFL_NB_DAEMON=0`) the rules of the next run evaluate only the edit (`model: edited` in `--json`'s `ms`); reading
 the texts and handing the world back to the session still cost what they cost (hono/src, 157 files, 2026-12-14: 22 s

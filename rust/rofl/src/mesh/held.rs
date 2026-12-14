@@ -56,6 +56,12 @@ impl Held {
     }
 
     /// The world with the workers' `state` as the words of a kept file; None where no wall-free rows were kept.
+    /// The rows alone, without the workers' state, under `note`: what a world raised unchanged answers from.
+    pub fn rows_words(&self, note: &str) -> Option<Vec<u64>> {
+        let img = self.rows.as_ref()?;
+        Some(image::encode(note, img.coned, &img.rows(), &[]))
+    }
+
     pub fn words(&self, state: &[u64]) -> Option<Vec<u64>> {
         let img = self.rows.as_ref()?;
         Some(image::encode("", img.coned, &img.rows(), state))

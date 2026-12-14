@@ -1146,6 +1146,27 @@ impl Session {
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
     }
 
+    /// A relation no rule concludes asked of the facts as given, without evaluating: what a world raised from its
+    /// kept rows answers of the facts the rows do not hold.
+    pub fn ask_given(&mut self, query: &str) -> Result<Answer, String> {
+        let t0 = std::time::Instant::now();
+        let src = format!("{}.", query.trim().trim_end_matches('.'));
+        let cs = rofl_parse::parse(&mut self.eval.h, &src)?;
+        if cs.len() != 1 || !cs[0].body.is_empty() || cs[0].lattice.is_some() {
+            return Err("ask takes exactly one literal".into());
+        }
+        let lit = &cs[0].head;
+        let (rel, persp, args) = self.lit_terms(lit)?;
+        let persp_opt = match lit.book {
+            Book::Bare => None,
+            _ => Some(persp),
+        };
+        let b = Bindings::of(&self.eval.h, &args);
+        let question = Question { query, rel, persp, persp_opt, args, b };
+        let found = self.scan_stored(&question);
+        Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
     /// The world mesh evaluated and holds; a world opened from an image or a volume, which holds none, is evaluated
     /// again on mesh once, as it was kept.
     fn held(&mut self) -> Option<std::sync::Arc<crate::mesh::held::Held>> {
