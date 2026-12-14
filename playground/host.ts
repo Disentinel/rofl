@@ -163,6 +163,7 @@ function codeFacts(files: Record<string, string>, data: string[], kept: Map<stri
     treeOf(path, facts, t);
   }
   labelNodes(t.kind, t.kid, t.attr, t.nodes);
+  const vols = [...new Map([...Object.entries(t.nodes).map(([id, n]) => [id.slice(0, id.lastIndexOf('_')), n.file] as const), ...lazy])];
   const host = hostFacts([...Object.keys(files), ...data]);
   for (const l of host) rels.add(relOf(l));
   const read = (id: string) => {
@@ -180,7 +181,7 @@ function codeFacts(files: Record<string, string>, data: string[], kept: Map<stri
   });
   // the column form first, so that a chunk of what the engine is given that starts there is read as columns (src/parser.ts isColumns)
   const units = [...byFile.values()], lines = [...units.filter((f) => f.columns).map((f) => `${COLUMNS}\n${f.unit}`), ...units.filter((f) => !f.columns).map((f) => f.unit), ...host];
-  return { nodes, parseErrors: t.parseErrors, count, lines, rels, byFile, host };
+  return { nodes, parseErrors: t.parseErrors, count, lines, rels, byFile, host, vols };
 }
 
 /** The code's facts that moved between two scans, as the text that goes and the text that comes: each edited file whole (an engine that cut a
@@ -252,7 +253,8 @@ const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ..
 const NODE = /\bn[0-9a-f]{16}_[0-9a-z]+\b/g;
 type Concerns = { rules: Record<string, string>; rels: Record<string, string> };
 type Scanned = { files: Record<string, string>; data: string[]; /** how many facts */ count: number; nodes: Record<string, Node>; parseErrors: Record<string, string>;
-  /** what an engine is given */ lines: string[]; rels: Set<string>; byFile: Map<string, FileScan>; host: string[] };
+  /** what an engine is given */ lines: string[]; rels: Set<string>; byFile: Map<string, FileScan>; host: string[];
+  /** each file's node prefix and its path: the files a whynot is asked by */ vols: [string, string][] };
 
 /** Every relation the clauses conclude or read. */
 function relsOf(program: Clause[], into = new Set<string>()): Set<string> {
@@ -520,7 +522,7 @@ export class Host {
     // a proof reads the cells' facts in their world and the model's in the kept one, so a why walks down into the model without evaluating it again
     const w = base ? proofs(base.store, f.store, heads, this.kernelRels, new Set(over)) : f;
     // a whynot over more than one file is also a table of the files: a file is the key prefix of its nodes
-    const vols = [...new Map(Object.entries(nodes).map(([id, n]) => [id.slice(0, id.lastIndexOf('_')), n.file]))];
+    const vols = sc.vols;
     const byFile = (lit: string): FileRow[] | undefined => {
       if (new Set(vols.map(([, f]) => f)).size < 2) return;
       let rows: WhynotFile[];

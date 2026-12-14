@@ -1287,7 +1287,7 @@ impl Server {
         let s = w.seen.as_mut().unwrap();
         if let Some(v) = r.get("files") {
             let vols: Vec<(String, String)> = serde_json::from_value(v.clone()).map_err(|_| "whynot `files` takes [[prefix, file], ...]".to_string())?;
-            let rows = s.whynot_files(&q, &b, &vols)?;
+            let rows = s.whynot_files_over(w.held.as_ref(), &q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
         }
         let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
