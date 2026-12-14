@@ -1025,6 +1025,19 @@ or a method of it, an object or array that holds it, and an outside function wit
 in another file applies. Not followed: `this` and the fields of instances, an outside library with no row. It costs
 +2 % steps and +0.5 % memory over `@js` without it (webpack/lib, 450 files: 37 s, 4.7 GB on the fast build). Checked by `npm test`
 as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one.
+**Errors** (what may fail, where it is caught, what nobody catches) is `domains/cs/software/code/js/rules/js-errors.rofl`,
+part of `@js`: `rofl ask 'escapes[error](F, How)' @js code.rofl` names each entry (an exported function, or what
+`module.exports` is and the functions it holds) that lets a failure out, `How` `throws` or `rejects`, and
+`rofl why 'escapes[error](F, throws)' ...` is the chain down to the site. A failure starts at `fail_at[error](N, How)`:
+a `throw`, a library call that throws on its own (`JSON.parse`, `new URL`, `assert`, what the ES lattice says `exn`),
+a sync outside call (`readFileSync`: disk, net, a process), an awaited promise that may reject, a call of a function
+that may fail (`may_fail[error](F)`; an async F rejects). `caught_at[error](N, Try)` is the try that catches it.
+`unhandled[error](X, How)`: a promise that may reject dropped as a statement (`load(p);`, `p.then(f)`, `Promise.reject`),
+an async callback of a timer or an emitter that may reject (`rejection`), a sync one that may throw (`uncaught`).
+`swallowed[error](Try)`: an empty handler; `rethrown[error](Try, S, same|wrapped)`; `ends_process[error](C)`:
+`process.exit`. Not followed: a promise kept in a variable and awaited later, `new Promise` whose executor rejects. It
+costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
+Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what

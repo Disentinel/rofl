@@ -335,6 +335,11 @@ bet(t_cell_vflow_java, "value flow in Java: assignment, arguments into the overl
 result(t_cell_vflow_java, m_analysis_cells, 93, 94).
 bet(t_cell_cflow_py, "control flow in Python: guards, statement order after return/raise/sys.exit, try/except/finally and suppress, functions that never return, reached from the module top and __main__, private defs nothing names (python/control.rofl, world python_control)").  aims_at(t_cell_cflow_py, stdlib).  forecast(t_cell_cflow_py, m_analysis_cells, up).  runs(pr_470, t_cell_cflow_py).
 result(t_cell_cflow_py, m_analysis_cells, 94, 95).
+bet(t_cell_errors_ts, "errors in @js: what may throw or reject (a throw, a library call that throws, a sync io call, an awaited outside call, a callee that may), the try that catches it, what an entry lets out, a promise nobody waits for, an empty handler, a rethrow (domains/cs/software/code/js/rules/js-errors.rofl, world js_errors)").  aims_at(t_cell_errors_ts, stdlib).  forecast(t_cell_errors_ts, m_analysis_cells, up).
+-- errors in @js (world js_errors 34 of 34 cases, ESM and CommonJS); webpack/lib 450 files 19.0 s / 3.34 GB with it and
+-- without, +0.3 % steps: 1 815 entries, 241 let a failure out, 20 rethrows, 5 empty handlers, 1 dropped promise
+observed(m_analysis_cells, 100, 20261214, "errors in TypeScript/JS done (js_errors: what throws or rejects, where it is caught, what an entry lets out, a promise nobody waits for, an empty handler, a rethrow; 34 of 34 cases, 0 wrong)").
+result(t_cell_errors_ts, m_analysis_cells, 99, 100).
 learned(k_a_raise_is_an_edge_of_control_flow, t_cell_cflow_py).
 bet(t_cell_vflow_cs, "value flow in C#: assignment, arguments into the overload of the call's arity by position or name, defaults, out and ref back to the caller, results, constructors and : base(..) / : this(..), fields and auto-properties through this, an instance, the class or a bare name, a property's setter and getter, lambdas run as delegates (csharp/flow.rofl, world csharp_flow)").  aims_at(t_cell_vflow_cs, stdlib).  forecast(t_cell_vflow_cs, m_analysis_cells, up).  runs(pr_471, t_cell_vflow_cs).
 -- value flow in C#, flows[csharp] over @graph's roles (world csharp_flow 73/73, 0 wrong, 14 extra; Newtonsoft.Json,
@@ -466,3 +471,4 @@ runs(pr_447, t_ci_waste).
 result(t_ci_waste, m_ci_waste_min, 882, 583).
 learned(k_ci_waste_is_still_mostly_runs_cancelled_by_the_next_push, t_ci_waste).
 runs(pr_465, t_cell_taint_ts).
+runs(pr_491, t_cell_errors_ts).

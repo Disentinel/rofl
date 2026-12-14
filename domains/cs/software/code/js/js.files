@@ -26,4 +26,5 @@ rules/js-surface.rofl
 rules/js-api-effects.rofl
 rules/js-es-effects.rofl
 rules/js-taint.rofl
+rules/js-errors.rofl
 oxc-roles.rofl
