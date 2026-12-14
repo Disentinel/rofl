@@ -30,6 +30,8 @@ ts_name_via(csharp, variable_declarator, name).
 
 ts_binder(csharp, parameter, name).  ts_binder(csharp, foreach_statement, left).  ts_binder(csharp, catch_declaration, name).
 ts_binder(csharp, implicit_parameter, c).
+-- `params T[] xs` has no node of its own: its name stands straight in the parameter list
+ts_binder(csharp, parameter_list, name).
 ts_label(csharp, argument, name).
 ts_typed(csharp, parameter, name, type).  ts_typed(csharp, variable_declaration, c, type).
 ts_typed(csharp, foreach_statement, left, type).  ts_typed(csharp, property_declaration, name, type).
