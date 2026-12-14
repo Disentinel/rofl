@@ -2,11 +2,18 @@
 -- and runtimes rest on, alone. The program says what it needs and the scanner of @repo (domains/cs/software/repo) brings
 -- only that; what no scanner can bring is a gap, said with its reason.
 --
---   embeds(I, X)            runtime piece I carries or wraps library X: a path of I's repository names X (path_found)
+--   embeds(I, X)            runtime piece I carries a copy of library X: a directory of I's repository names X
+--                           (path_found) and more than one of its source files is named as in X's own tree (one
+--                           name in common can be chance: util.c, common.h) (path_shares; no tree to compare: said a copy)
+--   wraps(I, X)             I wraps the system's X (CPython's Modules/zlibmodule.c, PHP's ext/zlib): the path is one
+--                           file, or holds at most one of X's names, so the distribution picks X, not the runtime
 --   one_person(X, Who)      half of the window's commits of X's repository are one person's, or one person pushes them all
 --   replaceable(X)          another piece provides what X provides (glibc for musl); replace.rofl judges it by effects
 --   thin(X, Who, W)         X is kept by one person and W of the modelled languages rest on it
---   nebraska(X, Who, W)     the same where W is most of them and X has no replacement
+--   backed(X, How)          X is not one person's alone: a second keeper, a written succession, or money behind it
+--                           (hand facts with their sources, from the dossier of 2026-12-13)
+--   alone(X, Who, W)        thin and not backed
+--   nebraska(X, Who, W)     alone, most of the languages rest on it, and X has no replacement
 --   person_langs(Who, N)    how many modelled languages rest on some piece kept by Who alone
 --   person_runtimes(Who, N) how many runtime pieces carry a piece kept by Who alone: across runtimes
 --   gap(X, Why)             what the program needs and no scanner gives: a fact to be written by hand
@@ -21,13 +28,20 @@ scan_window("2025-12-13", "2026-12-13").
 runs_code(interpreter). runs_code(vm). runs_code(runtime). runs_code(engine).
 want_scan(paths, R, U) :- maintained_in(I, R), tech(I, K, _), runs_code(K), repo_src(R, U).
 scan_token(X, T) :- lib_token(X, T).
-embeds(I, X) :- maintained_in(I, R), tech(I, K, _), runs_code(K), path_found(R, X, _), not own_implementation(R, X, _).
+scan_twin(X, U) :- lib_token(X, _), maintained_in(X, R), repo_src(R, U).
+found_in(I, X, R) :- maintained_in(I, R), tech(I, K, _), runs_code(K), path_found(R, X, _), not own_implementation(R, X, _).
+compared(R, X) :- path_shares(R, X, _, _, _).
+copy_at(R, X) :- path_shares(R, X, N, _, dir), N > 1.
+embeds(I, X) :- found_in(I, X, R), copy_at(R, X).
+embeds(I, X) :- found_in(I, X, R), not compared(R, X).
+wraps(I, X) :- found_in(I, X, R), compared(R, X), not copy_at(R, X).
 -- a name a tree uses for its own code, not the library's: read once by hand, said with what it is
 own_implementation(go_repo, zlib, "src/compress/zlib is Go's own reader of the format").
 own_implementation(go_repo, bzip2, "src/compress/bzip2 is Go's own reader of the format").
 own_implementation(go_repo, zstd, "src/internal/zstd is Go's own reader of the format").
 own_implementation(node, readline, "lib/readline is Node's own line editor in JavaScript").
 on(I, X, embeds) :- embeds(I, X).
+on(I, X, wraps) :- wraps(I, X).
 rested(X) :- modelled(L), rests_on(L, X).
 want_scan(history, R, U) :- rested(X), maintained_in(X, R), repo_src(R, U).
 
@@ -40,8 +54,8 @@ gap(R, "its pushers are unknown (a web merge pushes): who merges needs the forge
   git_history(R, _, _, H, 0, _, _), H > 1, maintained_in(X, R), rested(X).
 
 -- a piece many rest on whose repository had no commit in the window: kept by nobody
-dormant(X) :- rested(X), maintained_in(X, R), scanned(history, R), not has_history(R).
-has_history(R) :- git_history(R, _, _, _, _, _, _).
+dormant(X) :- rested(X), maintained_in(X, R), scanned(history, R), not has_history(X).
+has_history(X) :- maintained_in(X, R), git_history(R, _, _, _, _, _, _).
 
 -- THE ANSWER
 one_person(X, Who) :- maintained_in(X, R), git_history(R, _, _, 1, _, Who, _).
@@ -49,8 +63,22 @@ one_person(X, Who) :- maintained_in(X, R), git_history(R, _, _, _, 1, Who, _).
 replaceable(X) :- provides(X, I), provides(Y, I), Y != X.
 modelled_count(M) :- M is count(L : modelled(L)).
 thin(X, Who, W) :- one_person(X, Who), weight(X, W), W > 0.
-nebraska(X, Who, W) :- thin(X, Who, W), modelled_count(M), W2 is W * 2, W2 > M, not replaceable(X).
+edb(second_keeper). edb(succession). edb(funded_by).
+second_keeper(tzdata, "Tim Parenti", "https://www.icann.org/en/blogs/details/how-time-zones-are-coordinated-13-03-2023-en").
+succession(tzdata, "https://www.rfc-editor.org/rfc/rfc6557: a lead and at least one backup; a new coordinator confirmed by the IESG").
+funded_by(sqlite, "Hipp, Wyrick & Company and the SQLite Consortium", "https://sqlite.org/consortium.html").
+funded_by(zstd, "Meta", "https://github.com/facebook/zstd").
+funded_by(musl, "Patreon and GitHub Sponsors", "https://wiki.musl-libc.org/funding").
+backed(X, second_keeper) :- second_keeper(X, _, _).
+backed(X, succession) :- succession(X, _).
+backed(X, funded) :- funded_by(X, _, _).
+is_backed(X) :- backed(X, _).
+alone(X, Who, W) :- thin(X, Who, W), not is_backed(X).
+nebraska(X, Who, W) :- alone(X, Who, W), modelled_count(M), W2 is W * 2, W2 > M, not replaceable(X).
 lang_of_person(L, Who) :- modelled(L), rests_on(L, X), one_person(X, Who).
 person_langs(Who, N) :- one_person(_, Who), N is count(L : lang_of_person(L, Who)).
 runtime_of_person(I, Who) :- embeds(I, X), one_person(X, Who).
+runtime_of_person(I, Who) :- wraps(I, X), one_person(X, Who).
+copy_of_person(I, Who) :- embeds(I, X), one_person(X, Who).
+person_copies(Who, N) :- one_person(_, Who), N is count(I : copy_of_person(I, Who)).
 person_runtimes(Who, N) :- one_person(_, Who), N is count(I : runtime_of_person(I, Who)).
