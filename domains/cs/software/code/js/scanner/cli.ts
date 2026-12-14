@@ -47,9 +47,11 @@ function scanner(): string {
 }
 
 const argv = process.argv.slice(2);
+const USAGE = 'usage: rofl scan DIR [FILE] [--out OUT]   (npm run scan -- ... in the repository): the facts of the JS/TS files under DIR, then `rofl ask L @js OUT`';
+if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); process.exit(0); }
 const at = argv.indexOf('--out');
 const out = at >= 0 ? argv.splice(at, 2)[1] : undefined;
-if (argv.length < 1 || argv.length > 2 || (at >= 0 && !out)) { console.error('usage: npm run scan -- DIR [FILE] [--out OUT]'); process.exit(1); }
+if (argv.length < 1 || argv.length > 2 || (at >= 0 && !out)) { console.error(USAGE); process.exit(1); }
 const [root, one] = argv;
 const files: string[] = [];
 walk(root, '', files);

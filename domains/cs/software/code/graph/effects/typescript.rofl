@@ -331,6 +331,22 @@ api_effect(javascript, "performance", "mark", clock). api_effect(typescript, "pe
 api_effect(javascript, "performance", "measure", clock). api_effect(typescript, "performance", "measure", clock).
 api_effect(javascript, "setTimeout", "", sleep). api_effect(typescript, "setTimeout", "", sleep).
 api_effect(javascript, "setInterval", "", sleep). api_effect(typescript, "setInterval", "", sleep).
+-- setImmediate runs its callback after the I/O of this turn of the loop: a wait, as setTimeout's; its Immediate's ref/unref
+-- only say whether it keeps the process alive
+api_effect(javascript, "setImmediate", "", sleep). api_effect(typescript, "setImmediate", "", sleep).
+api_none(javascript, "setImmediate", "ref"). api_none(typescript, "setImmediate", "ref").
+api_none(javascript, "setImmediate", "unref"). api_none(typescript, "setImmediate", "unref").
+api_none(javascript, "setImmediate", "hasRef"). api_none(typescript, "setImmediate", "hasRef").
+-- stream.finished only listens for a stream's end or error and calls back; receiveMessageOnPort takes a message another
+-- thread of this process posted, nothing outside the process
+api_none(javascript, "stream", "finished"). api_none(typescript, "stream", "finished").
+api_none(javascript, "stream/promises", "finished"). api_none(typescript, "stream/promises", "finished").
+api_none(javascript, "worker_threads", "receiveMessageOnPort"). api_none(typescript, "worker_threads", "receiveMessageOnPort").
+-- closing a descriptor ends the file's writes, as every other language's table says; a new net.Socket connects nothing
+-- until its connect
+api_effect(javascript, "fs", "close", disk_write). api_effect(typescript, "fs", "close", disk_write).
+api_effect(javascript, "fs", "closeSync", disk_write). api_effect(typescript, "fs", "closeSync", disk_write).
+api_none(javascript, "net", "Socket"). api_none(typescript, "net", "Socket").
 -- node's Timeout, the value setTimeout makes: ref/unref only say whether it keeps the process alive, refresh arms it again
 api_none(javascript, "setTimeout", "ref"). api_none(typescript, "setTimeout", "ref").
 api_none(javascript, "setTimeout", "unref"). api_none(typescript, "setTimeout", "unref").
@@ -707,6 +723,10 @@ api_none(javascript, "axios.AxiosHeaders", "getAcceptEncoding").  api_none(types
 api_none(javascript, "axios", "source").  api_none(typescript, "axios", "source").  api_none(javascript, "axios", "eject").
 api_none(typescript, "axios", "eject").  api_none(javascript, "URLSearchParams", "").  api_none(typescript, "URLSearchParams", "").
 api_none(javascript, "stream", "Writable").  api_none(typescript, "stream", "Writable").  api_none(javascript, "ArrayBuffer", "").
+-- the stream classes made with `new` and a web stream's tee (node:stream/web's ReadableStreamTee, undici reads it if it is there): objects in memory; process.getReport reads the machine
+api_none(javascript, "stream", "Readable"). api_none(typescript, "stream", "Readable"). api_none(javascript, "stream", "Duplex"). api_none(typescript, "stream", "Duplex"). api_none(javascript, "stream", "Transform"). api_none(typescript, "stream", "Transform").
+api_none(javascript, "stream/web", "ReadableStreamTee"). api_none(typescript, "stream/web", "ReadableStreamTee").
+api_effect(javascript, "process", "getReport", os_info). api_effect(typescript, "process", "getReport", os_info).
 api_none(typescript, "ArrayBuffer", "").  api_none(javascript, "form-data", "append").  api_none(typescript, "form-data", "append").
 api_none(javascript, "axios.source", "cancel").  api_none(typescript, "axios.source", "cancel").
 api_none(javascript, "axios", "toFormData").  api_none(typescript, "axios", "toFormData").  api_none(javascript, "TextEncoder", "encode").
@@ -721,3 +741,141 @@ api_none(typescript, "DOMException", "").  api_none(javascript, "bun:test.expect
 api_none(typescript, "bun:test.expect", "toEqual").  api_none(javascript, "axios", "spread").  api_none(typescript, "axios", "spread").
 api_none(javascript, "axios", "all").  api_none(typescript, "axios", "all").  api_none(javascript, "DataView", "").
 api_none(typescript, "DataView", "").  api_none(javascript, "ArrayBuffer", "isView").  api_none(typescript, "ArrayBuffer", "isView").
+-- process.on(event, f): a handler for a signal (or for a crash) changes what the OS signal or the error does to the process;
+-- any other event of the process ('exit', 'warning', 'message') is a listener kept in memory
+api_arg_lit(javascript, "process", "on", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "on", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "on", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "on", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "on", 0, "unhandledRejection", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "once", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "once", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "once", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "once", 0, "unhandledRejection", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "addListener", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "addListener", 0, "unhandledRejection", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "prependListener", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "prependListener", 0, "unhandledRejection", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "prependOnceListener", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "prependOnceListener", 0, "unhandledRejection", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "off", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "off", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "off", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "off", 0, "unhandledRejection", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "removeListener", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "removeListener", 0, "unhandledRejection", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGINT", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGINT", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGTERM", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGTERM", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGHUP", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGHUP", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGQUIT", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGQUIT", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGUSR1", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGUSR1", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGUSR2", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGUSR2", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGBREAK", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGBREAK", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGWINCH", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGWINCH", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGPIPE", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGPIPE", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGCONT", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGCONT", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGTSTP", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGTSTP", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGTTIN", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGTTIN", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGTTOU", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGTTOU", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGALRM", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGALRM", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "SIGCHLD", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "SIGCHLD", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "uncaughtException", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "uncaughtException", proc_state).
+api_arg_lit(javascript, "process", "removeAllListeners", 0, "unhandledRejection", proc_state). api_arg_lit(typescript, "process", "removeAllListeners", 0, "unhandledRejection", proc_state).

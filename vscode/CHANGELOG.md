@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 (preview, ROFL 2.0.1)
+
+- The kernel is ROFL 2.0.1: the engine's manual in the npm package (CLI.md), `--help` on every verb.
+
 ## 2.0.0 (preview, ROFL 2.0.0)
 
 - The kernel is ROFL 2.0.0, on mesh, the new engine: several threads, a world
