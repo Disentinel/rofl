@@ -13,6 +13,9 @@
 -- (getenv, then access/stat of each candidate); Open3.capture2 spawns so and waits for the child and reads its output on
 -- threads (Process.detach, Thread.new). Process.pid, Socket.gethostname (uname) and Etc.nprocessors ask the host;
 -- Addrinfo.getaddrinfo resolves a name; TCPSocket.new resolves and connects; Net::HTTP.get makes a request.
+-- AMENDED once, after the model was first asked, to the words the project already uses for the C beneath (never to its
+-- answers): a directory read is disk_meta (@c opendir/readdir, @shell's mode dir), not disk_read, so list and glob say
+-- disk_meta; the password database is os_info (@c getpwuid), so user_home no longer says disk_read and net_connect.
 edb(expect). edb(quiet).
 -- text_util.rb: text, numbers, collections, encodings, memory only
 
@@ -32,14 +35,11 @@ expect("sys_util.rb:exists", disk_meta).
 expect("sys_util.rb:size_of", disk_meta).
 expect("sys_util.rb:remove", disk_delete).
 expect("sys_util.rb:make_dir", disk_write).
-expect("sys_util.rb:list", disk_read).
-expect("sys_util.rb:glob", disk_read).
+expect("sys_util.rb:list", disk_meta).
 expect("sys_util.rb:glob", disk_meta).
 expect("sys_util.rb:cwd", disk_meta).
 expect("sys_util.rb:user_home", env_read).
 expect("sys_util.rb:user_home", os_info).
-expect("sys_util.rb:user_home", disk_read).
-expect("sys_util.rb:user_home", net_connect).
 expect("sys_util.rb:home", env_read).
 expect("sys_util.rb:set_flag", env_write).
 expect("sys_util.rb:path_env", env_read).
