@@ -57,7 +57,26 @@ alias ast_name(N, V) is ast_attr(N, name, V).
 -- are two members. A well-known symbol is a key too, found where globals are
 -- (domains/cs/software/code/js/rules/js-dataflow.rofl, `symbol_ref`); `obj[someVar]` has no static name.
 function key_name(M, to N).
-key_name[code](M, N) :- key[value](M, N), not private[value](M).
+key_name[code](M, N) :- key[value](M, N), not private[value](M), not key_index[code](N, _).
+key_name[code](M, I) :- key[value](M, S), not private[value](M), key_index[code](S, I).
+
+-- A KEY IS ITS TEXT: `o['1']`, `o[1]` and `{ 1: x }` are one member, and `o[true]` is `o.true`. The model keeps an
+-- index as the integer (arrays read it so), so a key written as the digits of one, with no leading zero, is that
+-- integer, read digit by digit off the string; `true`, `false`, `null` and `undefined` are their names.
+key_digit("0", 0). key_digit("1", 1). key_digit("2", 2). key_digit("3", 3). key_digit("4", 4).
+key_digit("5", 5). key_digit("6", 6). key_digit("7", 7). key_digit("8", 8). key_digit("9", 9).
+key_word(true, "true"). key_word(false, "false"). key_word(null, "null"). key_word(undefined, "undefined").
+key_text[code](S)          :- key[value](_, S), string is type_of(S).
+key_text[code](S)          :- literal[value](_, S), string is type_of(S).
+key_text[code](S)          :- literal[value](_, bigint(S)).
+key_text[code](T)          :- key_text[code](S), N is str_len(S), N > 1, "-" is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M).
+key_digits[code](S, 1, V)  :- key_text[code](S), N is str_len(S), N > 0, N < 16, C is str_char(S, 0), key_digit(C, V).
+key_digits[code](S, L, V)  :- key_digits[code](S, K, W), N is str_len(S), K < N, C is str_char(S, K), key_digit(C, D),
+                              L is K + 1, V is W * 10 + D.
+key_index[code](S, V)      :- key_digits[code](S, 1, V), 1 is str_len(S).
+key_index[code](S, V)      :- key_digits[code](S, L, V), L is str_len(S), L > 1, C is str_char(S, 0), C != "0".
+key_index[code](S, V)      :- key_text[code](S), N is str_len(S), N > 1, "-" is str_char(S, 0), M is N - 1, T is str_sub(S, 1, M),
+                              key_index[code](T, U), U > 0, V is 0 - U.
 key_name[code](M, N) :- key_expr[value](M, E), symbol_ref[code](E, N).
 alias ast_value(N, V) is ast_attr(N, value, V).
 

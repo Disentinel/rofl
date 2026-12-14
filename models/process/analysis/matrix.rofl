@@ -1,0 +1,88 @@
+-- matrix.rofl — WHAT THE CODE MODELS KNOW, FEATURE BY LANGUAGE. A feature of analysis (imports, calls, effects, value flow,
+-- taint, control flow, ...) in a language is a cell; a cell is done when a world of `npm test` proves it (its evidence),
+-- partial when something of it stands without such a world, and open otherwise. The measure is the done cells of all
+-- (m_analysis_cells of models/process/mgmt/intents.rofl); the next cell of each feature is the one whose language ranks
+-- first among those whose features before it are done, so the work is taken one cell at a time.
+--
+--   cell(F, L, State)        State is done, partial or open
+--   cells_done(N), cells_all(N)
+--   next_cell(F, L)          per feature, the cell to take next
+--   ready(F, L)              a cell not done whose features before it are done in its language
+
+edb(feature). edb(needs). edb(lang). edb(evidence). edb(partly).
+
+-- THE FEATURES, in the order a language takes them; needs(F, G): F stands on G
+feature(imports, 1, "a name read in one file is found in the file or module that declares it").
+feature(calls, 2, "a call site goes to the function it runs: scope, import, member, construction, override").
+feature(effects, 3, "a call of the library has the effects a table says of it (disk, net, clock, env, process...)").
+feature(stdlib, 4, "the runtime's standard library: effects derived from its own sources, checked by an oracle").
+feature(types, 5, "the type of a value the library returns travels on: `absolute(p).string()`, chained calls").
+feature(guards, 6, "an effect that hangs on an argument: its count, a literal, a flag, null (`sed -i`, `int.Parse(s, inv)`)").
+feature(value_flow, 7, "where a value goes in the program: assignment, argument into parameter, result into call, field").
+feature(summaries, 8, "what a function does with its inputs, said once: argument i reaches the result or an effect's argument").
+feature(taint, 9, "an outside input (env, network, file, argv) reaches a sink (exec, SQL, a path, a URL) across functions").
+feature(control_flow, 10, "whether code runs: guarded, after a return or throw, unreachable from an entry").
+feature(errors, 11, "which calls may fail, what throws or ends the process, where a failure is caught").
+feature(concurrency, 12, "what runs elsewhere: a thread, a task, a callback; what two of them share").
+needs(calls, imports). needs(effects, calls). needs(stdlib, effects). needs(types, stdlib). needs(guards, stdlib).
+needs(value_flow, calls). needs(summaries, value_flow). needs(taint, summaries). needs(taint, stdlib).
+needs(control_flow, calls). needs(errors, control_flow). needs(concurrency, effects).
+
+-- THE LANGUAGES, by GitHub Octoverse 2025 (TypeScript, Python, JavaScript, Java, C#, PHP, Shell, C++, HCL, Go), then
+-- the rest @graph reads; TypeScript and JavaScript are one column (@js and @graph's TypeScript), Rust is its own model
+lang(typescript, 1). lang(python, 2). lang(java, 4). lang(csharp, 5). lang(php, 6). lang(bash, 7). lang(cpp, 8).
+lang(go, 10). lang(c, 11). lang(kotlin, 12). lang(rust, 13). lang(swift, 14). lang(ruby, 15). lang(dart, 16).
+lang(scala, 17). lang(lua, 18). lang(elixir, 19). lang(haskell, 20). lang(ocaml, 21). lang(zig, 22). lang(objc, 23).
+
+-- THE EVIDENCE: the world of npm test (facts/checks.rofl) that proves a cell
+graph_world(python, "graph_py"). graph_world(go, "graph_go"). graph_world(java, "graph_java"). graph_world(csharp, "graph_cs").
+graph_world(ruby, "graph_rb"). graph_world(php, "graph_php"). graph_world(typescript, "graph_ts"). graph_world(c, "graph_c").
+graph_world(cpp, "graph_cpp"). graph_world(kotlin, "graph_kt"). graph_world(scala, "graph_scala"). graph_world(lua, "graph_lua").
+graph_world(bash, "graph_sh"). graph_world(swift, "graph_swift"). graph_world(dart, "graph_dart"). graph_world(elixir, "graph_ex").
+graph_world(haskell, "graph_hs"). graph_world(ocaml, "graph_ml"). graph_world(zig, "graph_zig"). graph_world(objc, "graph_objc").
+edb(graph_world).
+evidence(imports, L, W) :- graph_world(L, W).
+evidence(calls, L, W) :- graph_world(L, W).
+evidence(effects, L, "graph_effects") :- graph_world(L, _).
+evidence(imports, rust, "rust_oracle"). evidence(calls, rust, "rust_oracle"). evidence(effects, rust, "rust_oracle").
+evidence(stdlib, typescript, "js_es_effects"). evidence(stdlib, python, "python_oracle"). evidence(stdlib, rust, "rust_oracle").
+evidence(stdlib, java, "java_oracle"). evidence(stdlib, csharp, "csharp_oracle"). evidence(stdlib, php, "php_oracle").
+evidence(stdlib, cpp, "cpp_oracle"). evidence(stdlib, go, "go_oracle"). evidence(stdlib, c, "c_oracle").
+evidence(stdlib, kotlin, "kotlin_oracle"). evidence(stdlib, bash, "shell_oracle").
+evidence(guards, bash, "shell_oracle"). evidence(guards, bash, "shell_inline").
+evidence(types, java, "java_oracle"). evidence(types, csharp, "csharp_oracle"). evidence(types, cpp, "cpp_oracle").
+evidence(types, go, "go_oracle"). evidence(types, kotlin, "kotlin_oracle").
+evidence(guards, csharp, "csharp_oracle"). evidence(guards, php, "php_oracle"). evidence(guards, python, "python_oracle").
+evidence(guards, cpp, "cpp_oracle"). evidence(guards, java, "java_oracle").
+evidence(value_flow, typescript, "rules_js-dataflow"). evidence(value_flow, rust, "rust_oracle"). evidence(value_flow, python, "python_flow").
+evidence(summaries, typescript, "rules_js-dataflow"). evidence(summaries, python, "python_summaries").
+evidence(value_flow, java, "java_flow").
+evidence(value_flow, csharp, "csharp_flow").
+evidence(taint, typescript, "js_taint").
+evidence(control_flow, typescript, "rules_js-controlflow"). evidence(control_flow, rust, "rust_oracle"). evidence(control_flow, python, "python_control").
+
+-- WHAT STANDS WITHOUT A WORLD OF ITS OWN: partial
+partly(value_flow, L, "@graph's assign and passes: a value through a name, no parameter or field") :- graph_world(L, _), L != typescript.
+partly(guards, L, "@graph's hand table says some rows by argument count (api_argc)") :- graph_world(L, _), not evidence(guards, L, _), not evidence(stdlib, L, _).
+partly(errors, rust, "guards.rofl: always_throws (panic!), completes_abruptly").
+partly(errors, typescript, "js-controlflow.rofl: completes_abruptly, a catch handler as a guarded arm").
+partly(errors, cpp, "cpp-effects.rofl cuts the calls that only report a failure (__throw_*, terminate)").
+partly(concurrency, L, "a thread or a task started is the effect thread_start, nothing of what it runs") :- graph_world(L, _).
+
+-- THE CELLS
+cell(F, L, done) :- feature(F, _, _), lang(L, _), evidence(F, L, _).
+cell(F, L, partial) :- feature(F, _, _), lang(L, _), not evidence(F, L, _), partly(F, L, _).
+cell(F, L, open) :- feature(F, _, _), lang(L, _), not evidence(F, L, _), not partly(F, L, _).
+cell_is(F, L) :- cell(F, L, done).
+cells_all(N) :- N is count(F, L : feature(F, _, _), lang(L, _)).
+cells_done(N) :- N is count(F, L : cell_is(F, L)).
+cells_partial(N) :- N is count(F, L : cell(F, L, partial)).
+feature_done(F, N) :- feature(F, _, _), N is count(L : cell_is(F, L)).
+lang_done(L, N) :- lang(L, _), N is count(F : cell_is(F, L)).
+
+-- THE NEXT CELL: one not done whose features before it are done in its language; per feature, the best ranked language
+blocked(F, L) :- needs(F, G), lang(L, _), not cell_is(G, L).
+ready(F, L) :- cell(F, L, S), S != done, not blocked(F, L).
+ready_rank(F, R) :- ready(F, L), lang(L, R).
+first_rank(F, M) :- ready_rank(F, _), M is min(R : ready_rank(F, R)).
+next_cell(F, L) :- first_rank(F, M), ready(F, L), lang(L, M).

@@ -95,6 +95,7 @@ role(executes_when, "N executes after G completed, at When: sync, microtask, mac
 role(repeats,   "Body of S may execute again after itself").
 role(iterates,  "Left of S receives the elements of the iterator of Right: a for-of, or an array pattern, where S is Left and Right is the value it takes apart, or the pattern itself when it has no node of its own").
 role(enumerates, "Left of S receives the keys of Right").
+role(rebinds,   "a name read in S may be a member of O, which the name then reads (a `with`)").
 role(exits,     "nothing after J executes in its sequence but what finalizes it: How is return, break, continue or throw").
 role(throws,    "T carries the value V out as a throw").
 role(tries,     "a throw out of Block is served by the handler of T").
@@ -319,6 +320,10 @@ roled[value](N) :- executes_when[value](N, _, _).
 roled[type](N) :- executes_when[type](N, _, _).
 roled[value](N) :- executes_when[value](_, N, _).
 roled[type](N) :- executes_when[type](_, N, _).
+roled[value](N) :- rebinds[value](N, _).
+roled[type](N) :- rebinds[type](N, _).
+roled[value](N) :- rebinds[value](_, N).
+roled[type](N) :- rebinds[type](_, N).
 roled[value](N) :- repeats[value](N, _).
 roled[type](N) :- repeats[type](N, _).
 roled[value](N) :- repeats[value](_, N).

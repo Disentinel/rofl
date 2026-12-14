@@ -1,0 +1,178 @@
+-- go-effects.rofl — WHAT GO'S STANDARD LIBRARY DOES OUTSIDE THE PROGRAM, read from its sources (facts/go-surface.rofl,
+-- written by scanner/go_src.ts from GOROOT/src) instead of typed function by function. Go's library is written in Go
+-- down to the system call: a body names the call it makes (`Syscall(SYS_OPENAT, ...)`), and below it there is only the
+-- runtime, whose few entry points a package declares without a body (`func now() (sec int64, ...)`). So the effects
+-- are said at two places and derived everywhere else:
+--   go_sys_effect(S, E)     the system call S reaches the disk, the network, the process or the host: a function whose
+--                           body names it has E. A call on a descriptor already open (read, write, close, seek, fstat)
+--                           has none: opening the file, the socket or the pipe was the effect, said where it happened
+--                           (`os.Open` reads the disk, `f.Read(b)` reads what was opened), as @java says of its streams
+--   go_seed(P, R, F, E)     a function the runtime gives (the clock, the environment, the process's arguments, random
+--                           bits, signals), or one where a call goes through a value the sources cannot follow (a client's
+--                           transport, the host's time zone loaded once): it has E, and its body says nothing more
+--   the call graph          a function has the effects of the functions it calls and of those it hands on to be called
+--                           (`localOnce.Do(initLocal)`): its own package's, an imported one's, a method of a variable of
+--                           a known type, of one of its fields, of the package's variable, or of what a call returned.
+--                           A method called through an interface is the value's, said where the value was made
+-- What a program's call meets: a function of a package is api_none where it reaches nothing, api_argc by the number of
+-- arguments where it does (the table graph/effects/go.rofl wins where it speaks), and a method of a library type is read
+-- under the type ("os.File", "strings.Builder") wherever @graph knows the value's type (api_returns, qual_type).
+-- What is left is a work list: go_unsaid[effect](P, R, F), an exported function no row says and the derivation leaves loud.
+
+-- THE SYSTEM CALLS (linux/amd64) that reach outside, by what they reach
+edb(go_sys_effect).
+go_sys_effect("SYS_OPENAT", disk_read). go_sys_effect("SYS_OPEN", disk_read). go_sys_effect("SYS_READLINKAT", disk_read).
+go_sys_effect("SYS_MKDIRAT", disk_write). go_sys_effect("SYS_RENAMEAT", disk_write). go_sys_effect("SYS_RENAMEAT2", disk_write).
+go_sys_effect("SYS_LINKAT", disk_write). go_sys_effect("SYS_SYMLINKAT", disk_write). go_sys_effect("SYS_FCHMODAT", disk_write).
+go_sys_effect("SYS_FCHOWNAT", disk_write). go_sys_effect("SYS_UTIMENSAT", disk_write). go_sys_effect("SYS_TRUNCATE", disk_write).
+go_sys_effect("SYS_MKNODAT", disk_write). go_sys_effect("SYS_FUTIMESAT", disk_write). go_sys_effect("SYS_UTIMES", disk_write).
+go_sys_effect("SYS_UTIME", disk_write). go_sys_effect("SYS_SETXATTR", disk_write). go_sys_effect("SYS_REMOVEXATTR", disk_write).
+go_sys_effect("SYS_UNLINKAT", disk_delete). go_sys_effect("SYS_RMDIR", disk_delete). go_sys_effect("SYS_UNLINK", disk_delete).
+go_sys_effect("SYS_NEWFSTATAT", disk_meta). go_sys_effect("SYS_FACCESSAT", disk_meta). go_sys_effect("SYS_FACCESSAT2", disk_meta).
+go_sys_effect("SYS_STATFS", disk_meta). go_sys_effect("SYS_GETCWD", disk_meta). go_sys_effect("SYS_STATX", disk_meta).
+go_sys_effect("SYS_GETXATTR", disk_meta). go_sys_effect("SYS_LISTXATTR", disk_meta).
+go_sys_effect("SYS_CONNECT", net_connect). go_sys_effect("SYS_BIND", net_listen). go_sys_effect("SYS_LISTEN", net_listen).
+go_sys_effect("SYS_ACCEPT", net_listen). go_sys_effect("SYS_ACCEPT4", net_listen).
+go_sys_effect("SYS_EXECVE", proc_spawn). go_sys_effect("SYS_CLONE", proc_spawn). go_sys_effect("SYS_CLONE3", proc_spawn).
+go_sys_effect("SYS_KILL", proc_signal). go_sys_effect("SYS_TGKILL", proc_signal). go_sys_effect("SYS_TKILL", proc_signal).
+go_sys_effect("SYS_PIDFD_SEND_SIGNAL", proc_signal).
+go_sys_effect("SYS_EXIT", proc_exit). go_sys_effect("SYS_EXIT_GROUP", proc_exit).
+go_sys_effect("SYS_GETPID", os_info). go_sys_effect("SYS_GETPPID", os_info). go_sys_effect("SYS_GETUID", os_info).
+go_sys_effect("SYS_GETEUID", os_info). go_sys_effect("SYS_GETGID", os_info). go_sys_effect("SYS_GETEGID", os_info).
+go_sys_effect("SYS_GETGROUPS", os_info). go_sys_effect("SYS_UNAME", os_info). go_sys_effect("SYS_SYSINFO", os_info).
+go_sys_effect("SYS_GETRUSAGE", os_info). go_sys_effect("SYS_TIMES", os_info). go_sys_effect("SYS_GETPGID", os_info).
+go_sys_effect("SYS_GETPRIORITY", os_info). go_sys_effect("SYS_GETTID", os_info). go_sys_effect("SYS_GETPGRP", os_info).
+go_sys_effect("SYS_GETSID", os_info). go_sys_effect("SYS_SCHED_GETAFFINITY", os_info).
+go_sys_effect("SYS_CHDIR", proc_state). go_sys_effect("SYS_FCHDIR", proc_state). go_sys_effect("SYS_UMASK", proc_state).
+go_sys_effect("SYS_SETPGID", proc_state). go_sys_effect("SYS_SETSID", proc_state). go_sys_effect("SYS_SETPRIORITY", proc_state).
+go_sys_effect("SYS_PRLIMIT64", proc_state). go_sys_effect("SYS_CHROOT", proc_state). go_sys_effect("SYS_UNSHARE", proc_state).
+go_sys_effect("SYS_SETUID", proc_state). go_sys_effect("SYS_SETGID", proc_state). go_sys_effect("SYS_SETGROUPS", proc_state).
+go_sys_effect("SYS_SETREUID", proc_state). go_sys_effect("SYS_SETREGID", proc_state). go_sys_effect("SYS_SETRESUID", proc_state).
+go_sys_effect("SYS_SETRESGID", proc_state). go_sys_effect("SYS_SETFSUID", proc_state). go_sys_effect("SYS_SETFSGID", proc_state).
+go_sys_effect("SYS_SETRLIMIT", proc_state). go_sys_effect("SYS_SETHOSTNAME", proc_state).
+go_sys_effect("SYS_SETDOMAINNAME", proc_state). go_sys_effect("SYS_MOUNT", proc_state). go_sys_effect("SYS_UMOUNT2", proc_state).
+go_sys_effect("SYS_PIVOT_ROOT", proc_state). go_sys_effect("SYS_SETTIMEOFDAY", proc_state). go_sys_effect("SYS_SYNC", proc_state).
+go_sys_effect("SYS_NANOSLEEP", sleep). go_sys_effect("SYS_PAUSE", sleep). go_sys_effect("SYS_CLOCK_NANOSLEEP", sleep).
+go_sys_effect("SYS_CLOCK_GETTIME", clock). go_sys_effect("SYS_GETTIMEOFDAY", clock). go_sys_effect("SYS_TIME", clock).
+go_sys_effect("SYS_GETRANDOM", random).
+
+-- THE RUNTIME'S ENTRY POINTS, declared without a body, and the places a call goes where the sources cannot follow it
+edb(go_seed).
+go_seed("time", "", "now", clock). go_seed("time", "", "runtimeNow", clock). go_seed("time", "", "runtimeNano", clock).
+go_seed("syscall", "", "gettimeofday", clock).
+go_seed("time", "", "Sleep", sleep). go_seed("time", "", "newTimer", sleep).
+go_seed("syscall", "", "runtime_envs", env_read). go_seed("syscall", "", "runtimeSetenv", env_write).
+go_seed("syscall", "", "runtimeUnsetenv", env_write). go_seed("syscall", "", "runtimeClearenv", env_write).
+go_seed("os", "", "runtime_args", os_info). go_seed("syscall", "", "Getpagesize", os_info).
+go_seed("syscall", "", "Exit", proc_exit).
+go_seed("hash/maphash", "", "runtime_rand", random). go_seed("math/rand", "", "runtime_rand", random).
+go_seed("math/rand/v2", "", "runtime_rand", random). go_seed("os", "", "runtime_rand", random).
+go_seed("net", "", "runtime_rand", random). go_seed("internal/syscall/unix", "", "vgetrandom", random).
+go_seed("os/signal", "", "signal_enable", proc_signal). go_seed("os/signal", "", "signal_disable", proc_signal).
+go_seed("os/signal", "", "signal_ignore", proc_signal).
+go_seed("internal/syscall/unix", "", "Utimensat", disk_write).
+-- the host's time zone, loaded once from TZ and /etc/localtime by whatever first needs it
+go_seed("time", "", "initLocal", os_info).
+-- a client sends through its transport, a RoundTripper the sources cannot follow
+go_seed("net/http", "Client", "Do", net_request). go_seed("net/http", "Client", "Get", net_request).
+go_seed("net/http", "Client", "Head", net_request). go_seed("net/http", "Client", "Post", net_request).
+go_seed("net/http", "Client", "PostForm", net_request). go_seed("net/http", "Transport", "RoundTrip", net_request).
+-- random bytes from the kernel are one act, whatever the fallback to /dev/urandom and the warning timer do on the way
+go_seed("crypto/internal/sysrand", "", "Read", random).
+-- a name looked up by the resolver: the system's files and a server asked are one act, the lookup
+go_seed("net", "Resolver", "lookupHost", dns). go_seed("net", "Resolver", "lookupIP", dns).
+go_seed("net", "Resolver", "lookupIPAddr", dns). go_seed("net", "Resolver", "lookupAddr", dns).
+go_seed("net", "Resolver", "lookupCNAME", dns). go_seed("net", "Resolver", "lookupMX", dns).
+go_seed("net", "Resolver", "lookupNS", dns). go_seed("net", "Resolver", "lookupSRV", dns).
+go_seed("net", "Resolver", "lookupTXT", dns). go_seed("net", "Resolver", "lookupPort", dns).
+go_seed("net", "Resolver", "internetAddrList", dns).
+-- starting a process is one act whatever the fork, the exec, the pipes and the wait do on the way
+go_seed("syscall", "", "forkExec", proc_spawn). go_seed("os/exec", "Cmd", "Start", proc_spawn).
+go_seed("os/exec", "Cmd", "Wait", proc_spawn).
+-- the environment, copied once from what the runtime was given (copyenv is a variable, the function sync.OnceFunc made)
+go_seed("syscall", "", "copyenv", env_read).
+-- a function only a branch the build closes calls: Linux creates with the sticky bit (supportsCreateWithStickyBit),
+-- so OpenFile never sets it after; the scan closes the branch, not the flag it sets
+edb(go_quiet).
+go_quiet("os", "", "setStickyBit").
+go_seeded(P, R, F) :- go_seed(P, R, F, _).
+go_seeded(P, R, F) :- go_quiet(P, R, F).
+
+-- THE TYPES: a method of a type, declared on it or on a type it embeds; a field, its own or an embedded type's
+go_fn(P, R, F) :- go_func(P, R, F, _, _, _).
+go_mset(P, T, M, P, T) :- go_func(P, T, M, _, _, _), T != "".
+go_mset(P, T, M, P2, T2) :- go_embed(P, T, EP, ET), go_mset(EP, ET, M, P2, T2), not go_fn(P, T, M).
+go_fty(P, T, G, FP, FT) :- go_field(P, T, G, FP, FT).
+go_fty(P, T, G, FP, FT) :- go_embed(P, T, EP, ET), go_fty(EP, ET, G, FP, FT), not go_ownf(P, T, G).
+go_ownf(P, T, G) :- go_field(P, T, G, _, _).
+go_ret(P, R, F, TP, TT) :- go_result(P, R, F, 0, TP, TT).
+go_gty(P, V, TP, TT) :- go_gvar(P, V, TP, TT).
+go_gty(P, V, TP, TT) :- go_gvar_call(P, V, CP, CF), go_ret(CP, "", CF, TP, TT).
+
+-- THE TYPE OF A VARIABLE a body calls a method of: as the scan says it, or what a function, a field or a method gives it
+go_vty(P, R, F, V, TP, TT) :- go_vtype(P, R, F, V, TP, TT).
+go_vty(P, R, F, V, TP, TT) :- go_vcalled(P, R, F, V, CP, CF), go_ret(CP, "", CF, TP, TT).
+go_vty(P, R, F, V, TP, TT) :- go_vfield(P, R, F, V, Y, G), go_vty(P, R, F, Y, YP, YT), go_fty(YP, YT, G, TP, TT).
+go_vty(P, R, F, V, TP, TT) :- go_vmcalled(P, R, F, V, Y, M), go_vty(P, R, F, Y, YP, YT), go_mset(YP, YT, M, P2, T2),
+                              go_ret(P2, T2, M, TP, TT).
+go_local(P, R, F, V) :- go_vtype(P, R, F, V, _, _).
+go_local(P, R, F, V) :- go_vcalled(P, R, F, V, _, _).
+go_local(P, R, F, V) :- go_vfield(P, R, F, V, _, _).
+go_local(P, R, F, V) :- go_vmcalled(P, R, F, V, _, _).
+go_vty(P, R, F, V, TP, TT) :- go_lcall(P, R, F, V, _, _), not go_local(P, R, F, V), go_gty(P, V, TP, TT).
+
+-- THE CALL GRAPH
+go_edge(P, R, F, CP, "", CF) :- go_call(P, R, F, CP, CF, _), go_fn(CP, "", CF).
+go_edge(P, R, F, CP, "", CF) :- go_ref(P, R, F, CP, CF), go_fn(CP, "", CF).
+go_edge(P, R, F, CP, "", CF) :- go_call(P, R, F, P, V, _), go_fnvar(P, V, CP, CF), go_fn(CP, "", CF).
+-- a seed may name a package's variable that holds a function (`copyenv()`)
+go_edge(P, R, F, CP, "", CF) :- go_call(P, R, F, CP, CF, _), go_seed(CP, "", CF, _), not go_fn(CP, "", CF).
+go_edge(P, R, F, P2, T2, M) :- go_lcall(P, R, F, V, M, _), go_vty(P, R, F, V, TP, TT), go_mset(TP, TT, M, P2, T2).
+go_edge(P, R, F, P2, T2, M) :- go_fcall(P, R, F, TP, TT, G, M, _), go_fty(TP, TT, G, FP, FT), go_mset(FP, FT, M, P2, T2).
+
+-- THE EFFECTS: a seed's, a system call's its body names, and what its calls reach
+go_eff(P, R, F, E) :- go_seed(P, R, F, E).
+go_eff(P, R, F, E) :- go_sys(P, R, F, S), go_sys_effect(S, E), not go_seeded(P, R, F).
+go_eff(P, R, F, E) :- go_edge(P, R, F, P2, R2, F2), not go_seeded(P, R, F), go_eff(P2, R2, F2, E).
+
+-- WHERE A PROGRAM'S CALL MEETS THEM: the packages a program can import (not internal, not a vendored copy) and what
+-- they export
+go_public(P) :- go_func(P, _, _, _, _, _), not go_hidden(P).
+go_hidden(P) :- go_func(P, _, _, _, _, _), N is str_segs(P, "internal"), N > 1.
+go_hidden(P) :- go_func(P, _, _, _, _, _), H is str_pre(P, "/"), H = "golang.org".
+go_name(S) :- go_func(_, _, S, _, _, _), S != "".
+go_name(S) :- go_func(_, S, _, _, _, _), S != "".
+go_name(S) :- go_struct(_, S).
+go_exp(S) :- go_name(S), C is str_sub(S, 0, 1), go_upper(C).
+edb(go_upper).
+go_upper("A"). go_upper("B"). go_upper("C"). go_upper("D"). go_upper("E"). go_upper("F"). go_upper("G"). go_upper("H").
+go_upper("I"). go_upper("J"). go_upper("K"). go_upper("L"). go_upper("M"). go_upper("N"). go_upper("O"). go_upper("P").
+go_upper("Q"). go_upper("R"). go_upper("S"). go_upper("T"). go_upper("U"). go_upper("V"). go_upper("W"). go_upper("X").
+go_upper("Y"). go_upper("Z").
+-- the root a program reads a function under: its package's path; a method, under "path.Type"
+go_api(P, "", F, P) :- go_public(P), go_fn(P, "", F), F != "", go_exp(F).
+go_api(P, T, F, Root) :- go_public(P), go_mtype(P, T), go_mset(P, T, F, _, _), go_exp(F), Root is concat(P, concat(".", T)).
+go_mtype(P, T) :- go_struct(P, T), go_exp(T).
+go_mtype(P, T) :- go_func(P, T, _, _, _, _), T != "", go_exp(T).
+go_at(P, "", F, P, "") :- go_api(P, "", F, _).
+go_at(P, T, F, P2, T2) :- go_api(P, T, F, _), T != "", go_mset(P, T, F, P2, T2).
+go_api_eff(Root, F, E) :- go_api(P, T, F, Root), go_at(P, T, F, P2, T2), go_eff(P2, T2, F, E).
+go_api_loud(Root, F) :- go_api_eff(Root, F, _).
+-- the table's rows win: a key it says an effect of is not derived again (a key it says nothing of is the same either way)
+go_tsaid(R, K) :- api_effect(go, R, K, _).
+api_none(go, Root, F) :- go_api(_, _, F, Root), not go_api_loud(Root, F), not go_tsaid(Root, F).
+-- a type converted to (`time.Duration(n)`, `fs.FileMode(m)`) is a value, no call
+api_none(go, P, T) :- go_public(P), go_mtype(P, T), not go_fn(P, "", T), not go_tsaid(P, T).
+-- a loud one by every number of arguments it can be given: its parameters, and up to eight more where it is variadic
+go_arity(P, T, F, N) :- go_api(P, T, F, _), go_at(P, T, F, P2, T2), go_func(P2, T2, F, N, fixed, _).
+go_arity(P, T, F, M) :- go_api(P, T, F, _), go_at(P, T, F, P2, T2), go_func(P2, T2, F, N, variadic, _), go_more(I), M is N - 1 + I.
+edb(go_more).
+go_more(0). go_more(1). go_more(2). go_more(3). go_more(4). go_more(5). go_more(6). go_more(7). go_more(8).
+api_argc(go, Root, F, N, E) :- go_api(P, T, F, Root), go_api_eff(Root, F, E), not go_tsaid(Root, F), go_arity(P, T, F, N).
+-- a value a function or a method returns is of its type, its methods read under it: `time.Now().Format(l)` is Format
+-- of "time.Time", `strings.NewReader(s)` gives a "strings.Reader"
+api_returns(go, Root, F, Ty) :- go_api(P, T, F, Root), go_at(P, T, F, P2, T2), go_ret(P2, T2, F, TP, TT), go_public(TP),
+                                go_mtype(TP, TT), Ty is concat(TP, concat(".", TT)).
+
+-- THE WORK LIST: an exported function of a public package that no row says and the derivation leaves loud
+go_unsaid[effect](Root, F) :- go_api_loud(Root, F), not go_tsaid(Root, F).

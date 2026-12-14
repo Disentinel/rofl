@@ -1,0 +1,81 @@
+-- expected.rofl — THE ORACLE OF @c, written before the model was asked: what each function of src/ does outside the
+-- program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/c/oracle.rofl).
+-- C as musl 1.2.6 does it on Linux: the locale is "C" until the program sets one, so ctype, strtod, mbstowcs and
+-- strerror read no host; a stream opened on memory (fmemopen) writes no file; gmtime, timegm and strftime of a struct
+-- given read no zone, while localtime and mktime read TZ and the zone file it names (/etc/localtime by default):
+-- env_read and disk_read; setlocale(LC_ALL, "") reads LC_ALL, LC_* and LANG and, where MUSL_LOCPATH is set, a locale
+-- file; getpwuid and getpwnam read /etc/passwd and, for a name it does not hold, ask nscd over its socket
+-- (net_connect); sysconf(_SC_NPROCESSORS_ONLN) asks the kernel for the CPUs (os_info); gethostname is uname.
+edb(expect). edb(quiet).
+-- textutil.c: text, numbers, dates given, memory, searching and encodings, memory only
+quiet("textutil.c:slugify").
+quiet("textutil.c:sort_ints").
+quiet("textutil.c:find_int").
+quiet("textutil.c:parse_port").
+quiet("textutil.c:average").
+quiet("textutil.c:hypotenuse").
+quiet("textutil.c:parse_amount").
+quiet("textutil.c:join_words").
+quiet("textutil.c:copy_upper").
+quiet("textutil.c:count_words").
+quiet("textutil.c:same_word").
+quiet("textutil.c:format_money").
+quiet("textutil.c:parse_pair").
+quiet("textutil.c:is_email").
+quiet("textutil.c:iso_day").
+quiet("textutil.c:utc_seconds").
+quiet("textutil.c:days_between").
+quiet("textutil.c:wide_length").
+quiet("textutil.c:parse_ip").
+quiet("textutil.c:net_port").
+quiet("textutil.c:describe_error").
+quiet("textutil.c:grow").
+quiet("textutil.c:print_to_memory").
+-- sysutil.c: each reaches the disk, the environment, a process, the clock, the network, a stream or the host
+expect("sysutil.c:read_config", disk_read).
+expect("sysutil.c:write_lines", disk_write).
+expect("sysutil.c:home_dir", env_read).
+expect("sysutil.c:set_debug", env_write).
+expect("sysutil.c:now_secs", clock).
+expect("sysutil.c:elapsed", clock).
+expect("sysutil.c:cpu_used", clock).
+expect("sysutil.c:today", clock).
+expect("sysutil.c:today", env_read).
+expect("sysutil.c:today", disk_read).
+expect("sysutil.c:local_midnight", env_read).
+expect("sysutil.c:local_midnight", disk_read).
+expect("sysutil.c:banner", stdout).
+expect("sysutil.c:say", stdout).
+expect("sysutil.c:warn", stderr).
+expect("sysutil.c:die", stderr).
+expect("sysutil.c:die", proc_exit).
+expect("sysutil.c:read_line", stdin).
+expect("sysutil.c:next_char", stdin).
+expect("sysutil.c:run_make", proc_spawn).
+expect("sysutil.c:git_head", proc_spawn).
+expect("sysutil.c:resolve", dns).
+expect("sysutil.c:dial", net_connect).
+expect("sysutil.c:serve", net_listen).
+expect("sysutil.c:my_pid", os_info).
+expect("sysutil.c:host_name", os_info).
+expect("sysutil.c:cpu_count", os_info).
+expect("sysutil.c:user_name", os_info).
+expect("sysutil.c:user_name", disk_read).
+expect("sysutil.c:user_name", net_connect).
+expect("sysutil.c:root_home", disk_read).
+expect("sysutil.c:root_home", net_connect).
+expect("sysutil.c:nap", sleep).
+expect("sysutil.c:random_bytes", random).
+expect("sysutil.c:remove_file", disk_delete).
+expect("sysutil.c:make_dir", disk_write).
+expect("sysutil.c:exists", disk_meta).
+expect("sysutil.c:count_entries", disk_meta).
+expect("sysutil.c:where_am_i", disk_meta).
+expect("sysutil.c:go_to", proc_state).
+expect("sysutil.c:stop", proc_signal).
+expect("sysutil.c:on_term", proc_signal).
+expect("sysutil.c:scratch", disk_write).
+expect("sysutil.c:use_host_locale", env_read).
+expect("sysutil.c:use_host_locale", disk_read).
+expect("sysutil.c:renamed", disk_write).

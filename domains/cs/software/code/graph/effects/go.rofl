@@ -445,3 +445,11 @@ api_none(go, "time", "ParseInLocation").  api_none(go, "sync/atomic", "StoreInt3
 api_none(go, "strings", "EqualFold").  api_none(go, "strings", "Cut").  api_none(go, "strconv", "ParseUint").
 api_none(go, "strconv", "FormatInt").  api_none(go, "reflect.New", "Elem").  api_none(go, "recover", "").
 api_none(go, "net/url", "QueryUnescape").  api_none(go, "net/url", "QueryEscape").  api_none(go, "net/http", "HandlerFunc").
+-- the rest of the builtins and the conversions to the predeclared types (the spec's Universe block); print and println
+-- write to standard error
+api_none(go, "close", "").  api_none(go, "delete", "").  api_none(go, "cap", "").  api_none(go, "clear", "").
+api_none(go, "max", "").  api_none(go, "complex", "").  api_none(go, "real", "").  api_none(go, "imag", "").
+api_none(go, "byte", "").  api_none(go, "rune", "").  api_none(go, "uint32", "").  api_none(go, "int16", "").
+api_none(go, "uintptr", "").  api_none(go, "bool", "").  api_none(go, "complex64", "").  api_none(go, "complex128", "").
+api_none(go, "any", "").
+api_effect(go, "print", "", stderr).  api_effect(go, "println", "", stderr).

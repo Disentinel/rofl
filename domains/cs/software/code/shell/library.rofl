@@ -1,0 +1,11 @@
+-- SHELL, ITS RUNTIME: what `@shell` names (docs/cli.md, *Model libraries*). @graph reads a script (tree-sitter-bash, which
+-- reads POSIX sh too) and its calls; this library adds what bash 5.3's builtins and GNU's userland (coreutils, findutils,
+-- sed, grep, gzip, tar, diffutils) do, read from their own C down to musl's (facts/userland-surface.rofl, written by
+-- scanner/userland.ts over scanner/userland.rofl and scanner/link.rofl, with @c), how a script's words, redirections
+-- and pipes decide it (shell-effects.rofl), and the oracle it is checked against (examples/shell/oracle).
+library(shell, "1.0.0").
+needs_engine(shell, "1.8.1").
+needs(shell, "cs/software/code/graph", "^1.0").
+files(shell, "shell.files").
+-- what turns a directory of scripts into the facts the model reads: @graph's scanner
+scanner(shell, "ts_tree", text).

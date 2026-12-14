@@ -1,0 +1,189 @@
+-- link.rofl — WHAT EACH COMMAND OF THE USERLAND DOES, joined as its linker joins it and followed down to the C library.
+-- Read with the rows scanner/userland.rofl wrote of bash and GNU's sources and with @c (what musl's own functions do);
+-- scanner/userland.ts asks the sh_ relations here and writes them to facts/userland-surface.rofl, which a script's world
+-- reads. Every effect of a command is one of musl's, met where a call of the command leaves its package.
+--
+--   sh_cmd(N, K)            N is a command: K builtin (bash runs it in its own process) or utility (a program of PATH)
+--   sh_eff(N, E)            N has E whatever its options
+--   sh_eff_if(N, E, O)      N has E where the option O is given (a letter, or the name a long-only option is switched by),
+--                           or, O "%Ch", where a text it is given holds the character Ch (`printf '%(%F)T'`, sed's `w`)
+--   sh_eff_unless(N, E, O)  N has E unless the option O is given (of several such options for one E, unless any is given)
+--   sh_long(N, L, O)        `--L` is the option O of N
+--   sh_optstr(N, S)         the short options of N, as its option loop is given them ("dfirvIR"; `x:` takes an argument)
+--   sh_env(N, V)            N reads the environment variable V (getenv ("V")), whatever its options
+--   sh_via(N, E, Fn)        a function of the C library that gives N the effect E (the first step of `rofl why`)
+--   sh_libc_unsaid(Fn)      a function a command calls that neither its package nor musl defines: the work list
+--
+-- What is not followed (sh_cut): what every utility does to start (its locale, its message catalog, reading its options:
+-- glibc's getopt reads POSIXLY_CORRECT), the report of a failure (error, die, usage), the closing of the standard
+-- streams at exit (the bytes were written where they were written), the shell running code it is given (what that code
+-- does is the script's to say), and a fork: a copy of the program doing its own work is no program started; exec is.
+-- A utility's own exit and working directory are its process's, not the script's: a utility says neither.
+
+-- THE COMMANDS: a utility enters at main of its own files; a builtin at the function its .def names
+edb(u_lib). edb(u_pkg). edb(u_file). edb(u_version). edb(sh_builtin).
+cmd_prog(N, N, utility) :- u_pkg(N, K), K != "bash".
+cmd_prog(N, "bash", builtin) :- sh_builtin(N, _).
+cmd_entry(N, F, L) :- cmd_prog(N, P, utility), u_file(P, F), src_def(F, L, "main").
+cmd_entry(N, F, L) :- sh_builtin(N, Fn), u_file("bash", F), src_def(F, L, Fn).
+sh_cmd(N, K) :- cmd_prog(N, _, K), cmd_entry(N, _, _).
+
+-- WHAT IS NOT FOLLOWED
+edb(sh_cut).
+sh_cut("setlocale"). sh_cut("bindtextdomain"). sh_cut("textdomain"). sh_cut("set_program_name"). sh_cut("initialize_main").
+sh_cut("getopt"). sh_cut("getopt_long"). sh_cut("getopt_long_only"). sh_cut("internal_getopt"). sh_cut("argp_parse").
+sh_cut("error"). sh_cut("error_at_line"). sh_cut("die"). sh_cut("usage"). sh_cut("emit_try_help"). sh_cut("emit_ancillary_info").
+sh_cut("version_etc"). sh_cut("version_etc_arn"). sh_cut("version_etc_va"). sh_cut("parse_long_options").
+sh_cut("parse_gnu_standard_options_only"). sh_cut("xalloc_die"). sh_cut("abort"). sh_cut("__assert_fail").
+sh_cut("close_stdout"). sh_cut("close_stdin"). sh_cut("close_stream"). sh_cut("close_stdout_set_file_name").
+sh_cut("builtin_error"). sh_cut("builtin_usage"). sh_cut("builtin_warning"). sh_cut("internal_error"). sh_cut("internal_warning").
+sh_cut("report_error"). sh_cut("programming_error"). sh_cut("fatal_error"). sh_cut("sh_invalidopt"). sh_cut("sh_needarg").
+sh_cut("sh_invalidid"). sh_cut("sh_invalidnum"). sh_cut("sh_erange"). sh_cut("sh_neednumarg"). sh_cut("sh_badopt").
+sh_cut("sh_notfound"). sh_cut("sh_readonly"). sh_cut("sh_wrerror"). sh_cut("sh_chkwrite"). sh_cut("file_error").
+sh_cut("jump_to_top_level"). sh_cut("throw_to_top_level"). sh_cut("sys_error"). sh_cut("err_badarraysub"). sh_cut("err_unboundvar").
+sh_cut("parse_and_execute"). sh_cut("execute_command"). sh_cut("execute_command_internal"). sh_cut("evalstring").
+sh_cut("execute_shell_function"). sh_cut("run_pending_traps"). sh_cut("run_exit_trap"). sh_cut("run_trap_cleanup").
+sh_cut("builtin_help"). sh_cut("CHECK_HELPOPT"). sh_cut("argmatch_valid"). sh_cut("argmatch_die"). sh_cut("internal_debug"). sh_cut("error_prolog"). sh_cut("posix2_version").
+sh_cut("getenv_quoting_style"). sh_cut("fd_ring_check"). sh_cut("c_stack_action"). sh_cut("stackoverflow_install_handler"). sh_cut("stdopen").
+sh_cut("_"). sh_cut("gettext"). sh_cut("dgettext"). sh_cut("dcgettext"). sh_cut("ngettext"). sh_cut("dngettext"). sh_cut("N_").
+sh_cut("case_GETOPT_VERSION_CHAR"). sh_cut("case_GETOPT_HELP_CHAR").
+sh_cut("fork"). sh_cut("vfork"). sh_cut("clone"). sh_cut("__clone"). sh_cut("make_child").
+-- bash running shell code a builtin meets (a word to expand, a string to parse, a command to execute, a trap, a
+-- redirection, the history and the mail it keeps for a person at a prompt): what that code does, the script says
+edb(sh_runs). sh_runs("expand_"). sh_runs("execute_"). sh_runs("parse_"). sh_runs("xparse_"). sh_runs("yy"). sh_runs("run_").
+sh_runs("exp_jump"). sh_runs("exit_shell"). sh_runs("do_redirection"). sh_runs("cleanup_redirects"). sh_runs("undo_partial_redirects").
+sh_runs("maybe_save_shell_history"). sh_runs("check_mail"). sh_runs("prompt_again"). sh_runs("call_expand"). sh_runs("command_substitute").
+sh_runs("process_substitute"). sh_runs("bash_logout"). sh_runs("maybe_execute_file"). sh_runs("throw_to_top_level").
+sh_runs("jump_to_top_level"). sh_runs("top_level_cleanup"). sh_runs("unlink_fifo"). sh_runs("skip"). sh_runs("extract_").
+sh_runs("bash_tilde_expand"). sh_runs("tilde_expand"). sh_runs("locale_expand"). sh_runs("dispose_"). sh_runs("reset_parser").
+sh_runs("xtrace_"). sh_runs("itrace"). sh_runs("check_signals"). sh_runs("change_flag"). sh_runs("decode_prompt_string"). sh_runs("exit_or_logout"). sh_runs("make_child"). sh_runs("stupidly_hack_special_variables").
+bash_name(N) :- u_file("bash", F), src_call(F, _, N, _).
+bash_name(N) :- u_lib("bash", F), src_call(F, _, N, _).
+bash_runs_name(N) :- bash_name(N), sh_runs(Pre), LP is str_len(Pre), LN is str_len(N), LN >= LP, H is str_sub(N, 0, LP), H = Pre.
+bash_runs(C, N) :- cmd_prog(C, "bash", _), bash_runs_name(N).
+-- what every utility reads of the environment to start: the locale, and how to read its options
+edb(sh_start_env).
+sh_start_env("POSIXLY_CORRECT"). sh_start_env("LANG"). sh_start_env("LANGUAGE"). sh_start_env("LC_ALL"). sh_start_env("LC_CTYPE").
+sh_start_env("LC_MESSAGES"). sh_start_env("LC_COLLATE"). sh_start_env("LC_NUMERIC").
+
+-- THE LINK: a function of the caller's own file, else one of the command's files, else one of its package's library
+-- (a header's function is every file's), else the C library's
+lib_static(F, L) :- src_static(F, L), LF is str_len(F), A is LF - 2, X is str_sub(F, A, 2), X != ".h".
+-- a library function named as the C library's is a replacement gnulib builds only where the C library lacks it
+-- (rpl_nl_langinfo, rpl_open): on Linux the C library's own is linked
+replaced(F, L, N) :- src_def(F, L, N), c_pub_name(N), not src_static(F, L).
+def_in(F, N, L) :- src_def(F, L, N), not replaced(F, L, N).
+has_def_in(F, N) :- def_in(F, N, _).
+pdef(P, N, F, L) :- u_file(P, F), src_def(F, L, N), not lib_static(F, L), not replaced(F, L, N).
+has_pdef(P, N) :- pdef(P, N, _, _).
+ldef(K, N, F, L) :- u_lib(K, F), src_def(F, L, N), not lib_static(F, L), not replaced(F, L, N).
+has_ldef(K, N) :- ldef(K, N, _, _).
+
+reach(C, F, L) :- cmd_entry(C, F, L).
+call_at(C, F, L, X, N) :- reach(C, F, L), src_call(F, L, N, X), not sh_cut(N), not bash_runs(C, N).
+call_at(C, F, L, "", N) :- reach(C, F, L), src_fnarg(F, L, N), not sh_cut(N), not bash_runs(C, N).
+to(C, F, L, X, F, L2) :- call_at(C, F, L, X, N), def_in(F, N, L2).
+to(C, F, L, X, F2, L2) :- call_at(C, F, L, X, N), not has_def_in(F, N), cmd_prog(C, P, _), pdef(P, N, F2, L2).
+to(C, F, L, X, F2, L2) :- call_at(C, F, L, X, N), not has_def_in(F, N), cmd_prog(C, P, _), not has_pdef(P, N), u_pkg(P, K),
+                          ldef(K, N, F2, L2).
+reach(C, F2, L2) :- to(C, _, _, _, F2, L2).
+libc_at(C, F, L, X, N) :- call_at(C, F, L, X, N), not has_def_in(F, N), cmd_prog(C, P, _), not has_pdef(P, N), u_pkg(P, K),
+                          not has_ldef(K, N).
+
+-- WHAT THE C LIBRARY SAYS of a function (@c), an open by the mode its call gives
+-- a call on a descriptor or a stream already open does nothing more: opening it was the act (the stream named in the
+-- call, `fputs (s, stdout)`, is said where it is named)
+edb(on_open).
+on_open("read"). on_open("write"). on_open("pread"). on_open("pwrite"). on_open("readv"). on_open("writev"). on_open("close").
+on_open("lseek"). on_open("fstat"). on_open("fstatat"). on_open("fsync"). on_open("fdatasync"). on_open("ioctl"). on_open("fcntl").
+on_open("dup"). on_open("dup2"). on_open("splice"). on_open("copy_file_range"). on_open("sendfile"). on_open("ftruncate").
+on_open("fread"). on_open("fwrite"). on_open("fgets"). on_open("fgetc"). on_open("getc"). on_open("ungetc"). on_open("fputs").
+on_open("fputc"). on_open("putc"). on_open("fprintf"). on_open("vfprintf"). on_open("fflush"). on_open("fclose"). on_open("getline").
+on_open("getdelim"). on_open("fscanf"). on_open("readdir"). on_open("closedir"). on_open("fseeko"). on_open("ftello").
+on_open("fseek"). on_open("ftell"). on_open("fileno"). on_open("feof"). on_open("ferror"). on_open("clearerr"). on_open("setvbuf").
+on_open("fchmod"). on_open("fchown"). on_open("futimens"). on_open("fstatfs"). on_open("posix_fadvise"). on_open("fpurge").
+on_open("getc_unlocked"). on_open("putc_unlocked"). on_open("fwrite_unlocked"). on_open("fread_unlocked"). on_open("fputs_unlocked").
+on_open("fflush_unlocked"). on_open("fgets_unlocked"). on_open("fputc_unlocked"). on_open("fgetc_unlocked").
+c_row(N, E) :- api_effect(c, N, "", E), not on_open(N).
+c_row(N, E) :- api_argc(c, N, "", _, E), not on_open(N).
+open_like(N) :- api_effect(c, N, "", disk_read), api_effect(c, N, "", disk_write).
+edb(mode_effect). mode_effect(read, disk_read). mode_effect(write, disk_write). mode_effect(dir, disk_meta).
+has_mode(X) :- src_mode(X, _).
+libc_eff(X, N, E) :- libc_at(_, _, _, X, N), c_row(N, E), not open_like(N), not start_env_read(X, N).
+libc_eff(X, N, E) :- libc_at(_, _, _, X, N), open_like(N), src_mode(X, M), mode_effect(M, E), not dir_open(X, M).
+-- a directory opened to read its names is that, whatever else its flags say
+dir_open(X, read) :- src_mode(X, dir).
+libc_eff(X, N, E) :- libc_at(_, _, _, X, N), open_like(N), not has_mode(X), not src_parg(X), c_row(N, E).
+-- a mode a variable of a file's scope holds (`ck_fopen (name, read_mode, ..)`)
+has_mode(X) :- src_idarg(X, V), src_gmode(V, _).
+src_mode(X, M) :- src_idarg(X, V), src_gmode(V, M).
+-- AN OPEN HANDED ITS MODE BY ITS CALLER (`ck_fopen (name, mode, fail)` calls `fopen (name, mode)`): the function opens
+-- for what its caller's call says, and that call hands it on in turn where it too has a parameter for it
+mode_fn(C, F, L) :- libc_at(C, F, L, X, N), open_like(N), src_parg(X), not has_mode(X).
+mode_fn(C, F, L) :- to(C, F, L, X, F2, L2), mode_fn(C, F2, L2), src_parg(X), not has_mode(X).
+open_at(C, F, L, X) :- to(C, F, L, X, F2, L2), mode_fn(C, F2, L2).
+act(C, F, L, X, E) :- open_at(C, F, L, X), src_mode(X, M), mode_effect(M, E), not dir_open(X, M).
+act(C, F, L, X, disk_read) :- open_at(C, F, L, X), not has_mode(X), not src_parg(X).
+act(C, F, L, X, disk_write) :- open_at(C, F, L, X), not has_mode(X), not src_parg(X).
+start_env_read(X, "getenv") :- src_lit(X, S), sh_start_env(S).
+edb(name_effect).
+name_effect("stdout", stdout). name_effect("STDOUT_FILENO", stdout). name_effect("stderr", stderr).
+name_effect("STDERR_FILENO", stderr). name_effect("stdin", stdin). name_effect("STDIN_FILENO", stdin).
+name_effect("environ", env_read).
+-- a utility's handlers for its own signals, and a signal it raises to itself, are its process's
+edb(own_signal). own_signal("sigaction"). own_signal("signal"). own_signal("sigprocmask"). own_signal("pthread_sigmask").
+own_signal("raise"). own_signal("sigaltstack"). own_signal("getpagesize"). own_signal("siginterrupt").
+act(C, F, L, X, E) :- libc_at(C, F, L, X, N), libc_eff(X, N, E), not own_signal(N).
+act(C, F, L, X, E) :- libc_at(C, F, L, X, N), libc_eff(X, N, E), own_signal(N), cmd_prog(C, _, builtin).
+act(C, F, L, X, E) :- reach(C, F, L), src_names(F, L, S, X), name_effect(S, E).
+
+-- WHICH OPTION DECIDES: a node in the case of option O ("-O"), or under a condition on a variable an option sets on and
+-- that does not start on
+case_opt(G, O) :- src_guard(_, G, _), H is str_sub(G, 0, 1), H = "-", LG is str_len(G), N is LG - 1, O is str_sub(G, 1, N).
+opt_file(C, F) :- cmd_prog(C, P, utility), u_file(P, F).
+opt_file(C, F) :- cmd_prog(C, _, builtin), cmd_entry(C, F, _).
+starts_on(C, G) :- opt_file(C, F), src_init(F, G, on).
+optvar(C, G, O) :- opt_file(C, F), src_opt(F, O, G, on), not starts_on(C, G).
+char_opt(G) :- src_guard(_, G, _), H is str_sub(G, 0, 1), H = "%".
+cond_of(C, X, G, P) :- act(C, _, _, X, _), src_guard(X, G, P), char_opt(G).
+cond_of(C, X, G, P) :- to(C, _, _, X, _, _), src_guard(X, G, P), char_opt(G).
+cond_of(C, X, O, P) :- act(C, _, _, X, _), src_guard(X, G, P), case_opt(G, O).
+cond_of(C, X, O, P) :- act(C, _, _, X, _), src_guard(X, G, P), optvar(C, G, O).
+cond_of(C, X, O, P) :- to(C, _, _, X, _, _), src_guard(X, G, P), case_opt(G, O).
+cond_of(C, X, O, P) :- to(C, _, _, X, _, _), src_guard(X, G, P), optvar(C, G, O).
+conditioned(C, X) :- cond_of(C, X, _, _).
+
+-- THE EFFECTS, each with the option it waits on ("" none)
+eff(C, F, L, E, "", none) :- act(C, F, L, X, E), not conditioned(C, X).
+eff(C, F, L, E, O, P) :- act(C, F, L, X, E), cond_of(C, X, O, P).
+eff(C, F, L, E, O, P) :- to(C, F, L, _, F2, L2), eff(C, F2, L2, E, O, P), O != "".
+eff(C, F, L, E, "", none) :- to(C, F, L, X, F2, L2), eff(C, F2, L2, E, "", none), not conditioned(C, X).
+eff(C, F, L, E, O, P) :- to(C, F, L, X, F2, L2), eff(C, F2, L2, E, "", none), cond_of(C, X, O, P).
+
+-- WHAT A COMMAND SAYS
+edb(own_process). own_process(proc_exit). own_process(proc_state).
+said(C, E, O, P) :- cmd_entry(C, F, L), eff(C, F, L, E, O, P), cmd_prog(C, _, builtin).
+said(C, E, O, P) :- cmd_entry(C, F, L), eff(C, F, L, E, O, P), cmd_prog(C, _, utility), not own_process(E).
+-- what a command writes to stderr whatever its options is its diagnostics (a warning, a failure): not said; an option
+-- that asks for it (`read -p` prompts, `rm -i` asks) is
+said_kept(C, E, O, P) :- said(C, E, O, P), E != stderr.
+said_kept(C, stderr, O, pos) :- said(C, stderr, O, pos).
+-- bash's `read` and `mapfile` read descriptor 0 by a variable (`fd = 0`, `-u` another): no name says stdin in their C
+edb(fd0_reader). fd0_reader("read"). fd0_reader("mapfile"). fd0_reader("readarray").
+said_kept(C, stdin, "", none) :- fd0_reader(C), cmd_prog(C, _, builtin).
+-- `exit` and `logout` leave by a long jump to the top level, which exits: no call says it
+edb(exits_by_jump). exits_by_jump("exit"). exits_by_jump("logout").
+said_kept(C, proc_exit, "", none) :- exits_by_jump(C), cmd_prog(C, _, builtin).
+-- an effect both with an option and without it is had either way
+said_kept(C, E, "", none) :- said_kept(C, E, O, pos), said_kept(C, E, O, neg).
+sh_eff(C, E) :- said_kept(C, E, "", none).
+sh_eff_if(C, E, O) :- said_kept(C, E, O, pos), not sh_eff(C, E).
+sh_eff_unless(C, E, O) :- said_kept(C, E, O, neg), not sh_eff(C, E).
+sh_long(C, L, O) :- opt_file(C, F), src_long(F, L, O).
+sh_optstr(C, S) :- opt_file(C, F), cmd_entry(C, _, _), src_optstr(F, S).
+sh_via(C, E, N) :- libc_at(C, _, _, X, N), libc_eff(X, N, E).
+sh_env(C, V) :- sh_cmd(C, _), libc_at(C, _, _, X, "getenv"), src_lit(X, V), not sh_start_env(V).
+c_known(N) :- c_row(N, _).
+c_known(N) :- api_none(c, N, "").
+c_known(N) :- c_def(_, _, N, _, _, _).
+sh_libc_unsaid(N) :- libc_at(_, _, _, _, N), not c_known(N).

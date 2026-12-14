@@ -3,7 +3,8 @@
 -- `::open`, `std::filesystem::remove`, `std::this_thread::sleep_for` are fopen, open, remove, sleep_for of ""); a namespace alias (`fs::remove`) reads the same.
 -- `std::T(x)` and `new std::T(x)` is T of ""; a method of a value declared `std::T` is the key of root "T" and of "std.T".
 -- A declaration that constructs (`std::ifstream in(p);`, `std::thread t(f);`, `std::random_device rd;`) is the constructor, T of "".
--- Not read: `std::cout << x` (an operator), a call of a variable (`rd()`), the type of a `auto`. The libc rows are those of c.rofl,
+-- `cout << x` and `in >> w` on a name are the member "<<" or ">>" of what it names, `rd()` on a variable is its "()" (rows for
+-- them: @cpp). A declaration also constructs by its argument count (api_argc of T, ""). Not read: the type of an `auto`. The libc rows are those of c.rofl,
 -- so the notes there hold (the mode of fopen and the stream of fprintf decide).
 -- A name the corpus defines anywhere hides the library's: `now`, `remove`, `exists`, `open` of a program that declares them.
 -- `remove` is told by its arguments (api_argc): one or two (a path, an error code) delete, three is the algorithm std::remove.
@@ -149,6 +150,7 @@ api_effect(cpp, "exit", "", proc_exit).
 api_effect(cpp, "_exit", "", proc_exit).
 api_effect(cpp, "_Exit", "", proc_exit).
 api_effect(cpp, "abort", "", proc_exit).
+api_effect(cpp, "terminate", "", proc_exit).
 api_effect(cpp, "quick_exit", "", proc_exit).
 api_effect(cpp, "kill", "", proc_signal).
 api_effect(cpp, "killpg", "", proc_signal).
