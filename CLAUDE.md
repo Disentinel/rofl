@@ -98,7 +98,8 @@ exits 0, and CI runs it on every push and pull request (job `clippy`, the toolch
 
 **A pull request lands by the merge train, not by hand** (owner, 2026-11-15). Label it `queue` right after the push
 that makes it whole, with its checks still running, and stop: do not wait for them. The train waits for the fast
-checks of the head itself (it starts when CI finishes and every 20 minutes), says once on the request when one is red
+checks of the head itself (it starts when the label is set, when CI finishes, when a train ends with requests still
+waiting, and on a schedule GitHub keeps only every few hours), says once on the request when one is red
 on that head and keeps it labelled, so a fix pushed to the branch is taken without labelling again. To hold a request
 back take the label off: a train that already took it then does not land it, nor a head other than the one it stacked.
 .github/workflows/merge-train.yml (scripts/merge_train.ts) takes every request so labelled,

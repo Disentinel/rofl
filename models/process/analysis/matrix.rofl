@@ -59,7 +59,7 @@ evidence(summaries, typescript, "rules_js-dataflow"). evidence(summaries, python
 evidence(value_flow, java, "java_flow").
 evidence(value_flow, csharp, "csharp_flow").
 evidence(taint, typescript, "js_taint").
-evidence(control_flow, typescript, "rules_js-controlflow"). evidence(control_flow, rust, "rust_oracle"). evidence(control_flow, python, "python_control").
+evidence(control_flow, typescript, "rules_js-controlflow"). evidence(control_flow, rust, "rust_oracle"). evidence(control_flow, python, "python_control"). evidence(control_flow, java, "java_control").
 
 -- WHAT STANDS WITHOUT A WORLD OF ITS OWN: partial
 partly(value_flow, L, "@graph's assign and passes: a value through a name, no parameter or field") :- graph_world(L, _), L != typescript.

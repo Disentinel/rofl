@@ -7,7 +7,8 @@ Asks the world (with FACTS.rofl and domains/cs/software/repo/scan.rofl among its
 scans each, writes FACTS.rofl and asks again, until nothing is wanted or a round brings nothing new. The kinds and the
 facts written are scan.rofl's. Clones are kept under $XDG_CACHE_HOME/rofl/repo-scan (else ~/.cache): a history as a
 shallow clone of the window with no trees, the tags as each tag's own commit with no trees, a tree as one commit with no
-blobs, a library's sources as one commit checked out, read by domains/cs/software/code/c/scanner/clib.ts.
+blobs, a library's sources as one commit checked out (or a release tarball, where the project keeps no public git), read by
+domains/cs/software/code/c/scanner/clib.ts.
 """
 import argparse, collections, hashlib, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -40,6 +41,12 @@ def clone(url, kind, since=None):
     d = os.path.join(CACHE, kind, hashlib.sha1(url.encode()).hexdigest()[:16])
     if os.path.isdir(d): return d
     os.makedirs(os.path.dirname(d), exist_ok=True)
+    if kind == 'api' and re.search(r'\.(tar\.gz|tgz|tar\.xz)$', url):
+        os.makedirs(d)
+        r = subprocess.run(f'curl -sfL {url!r} | tar -x -C {d!r} --strip-components=1 -' +
+                           ('J' if url.endswith('xz') else 'z') + 'f -', shell=True)
+        if r.returncode: subprocess.run(['rm', '-rf', d]); return None
+        return d
     args = ['clone', '-q'] + ({'history': ['--bare', '--filter=tree:0', f'--shallow-since={since}'],
                                'paths': ['--bare', '--filter=blob:none', '--depth', '1'], 'api': ['--depth', '1']}[kind])
     r = git(*args, url, d)
@@ -97,26 +104,48 @@ def api(rid, url, defines):
     return [l for l in r.stdout.splitlines() if l.strip()] + [f'scanned(api, {rid}).']
 
 
-def paths(rid, url, tokens):
+SOURCE = re.compile(r'\.(c|cc|cpp|h|hh|hpp|S|s)$')
+
+
+def sources(url):
+    d = clone(url, 'paths')
+    if not d or d == 'empty': return set()
+    return {p.rsplit('/', 1)[-1] for p in git('ls-tree', '-r', '--name-only', 'HEAD', cwd=d).stdout.splitlines()
+            if SOURCE.search(p)}
+
+
+def paths(rid, url, tokens, twins):
     d = clone(url, 'paths')
     if not d: return []
-    found = {}
+    hits = collections.defaultdict(set)
     prefixes = [(t, ks) for t, ks in tokens.items() if '/' in t]
-    def take(key, hit):
-        if key not in found or len(hit) < len(found[key]): found[key] = hit
-    for p in git('ls-tree', '-r', '--name-only', 'HEAD', cwd=d).stdout.splitlines():
+    tree = git('ls-tree', '-r', '--name-only', 'HEAD', cwd=d).stdout.splitlines()
+    for p in tree:
         parts = p.split('/')
         if SKIP_DIRS & set(parts[:-1]): continue
         for i, c in enumerate(parts):
-            for key in tokens.get(c, ()): take(key, '/'.join(parts[:i + 1]))
+            for key in tokens.get(c, ()): hits[key].add('/'.join(parts[:i + 1]))
         for t, ks in prefixes:
             if p == t or p.startswith(t + '/'):
-                for key in ks: take(key, t)
-    return [f'path_found({rid}, {k}, {q(v)}).' for k, v in found.items()] + [f'scanned(paths, {rid}).']
+                for key in ks: hits[key].add(t)
+    # of the paths that name a library, the one holding most source files named as in the library's own tree (a copy
+    # holds some, a wrapper of the system's library none), then the shortest
+    def shared(k, v):
+        if k not in twins: return 0
+        return len({p.rsplit('/', 1)[-1] for p in tree if (p == v or p.startswith(v + '/')) and SOURCE.search(p)} & twins[k])
+    files = set(tree)
+    out = []
+    for k, vs in hits.items():
+        n, v = max((shared(k, v), -len(v), v) for v in vs)[0::2]
+        out.append(f'path_found({rid}, {k}, {q(v)}).')
+        if k in twins:
+            total = 1 if v in files else sum(1 for p in tree if p.startswith(v + '/') and SOURCE.search(p))
+            out.append(f'path_shares({rid}, {k}, {n}, {total}, {"file" if v in files else "dir"}).')
+    return out + [f'scanned(paths, {rid}).']
 
 
 def owned(line, kind, rid):
-    heads = {'history': ('git_history(',), 'paths': ('path_found(',), 'tags': ('git_tags(',),
+    heads = {'history': ('git_history(',), 'paths': ('path_found(', 'path_shares('), 'tags': ('git_tags(',),
              'api': ('lib_api(', 'lib_eff(')}[kind] + (f'scanned({kind}, ',)
     return any(line.startswith(h) and line[len(h):].split(',')[0].strip(' ).') == rid for h in heads)
 
@@ -144,6 +173,10 @@ def main():
         since, until = (win[0]['F'], win[0]['T']) if win else ('1970-01-01', '2999-01-01')
         tokens = collections.defaultdict(set)
         for r in ask(files, 'scan_token(X, T)'): tokens[r['T']].add(r['X'])
+        twin_urls = {r['X']: r['U'] for r in ask(files, 'scan_twin(X, U)')}
+        print(f'  {len(twin_urls)} libraries to compare a found path with', file=sys.stderr)
+        with ThreadPoolExecutor(8) as ex:
+            twins = dict(zip(twin_urls, ex.map(sources, twin_urls.values()))) if any(t['K'] == 'paths' for t in todo) else {}
         defines = collections.defaultdict(list)
         for r in ask(files, 'scan_define(I, N)'): defines[r['I']].append(r['N'])
         print(f'round {rnd + 1}: {len(todo)} scans', file=sys.stderr)
@@ -152,7 +185,7 @@ def main():
             if k == 'history': return history(i, u, since, until)
             if k == 'tags': return tags(i, u, since, until)
             if k == 'api': return api(i, u, defines)
-            return paths(i, u, tokens)
+            return paths(i, u, tokens, twins)
         with ThreadPoolExecutor(8) as ex:
             new = [l for ls in ex.map(one, todo) for l in ls]
         failed = [t['I'] for t in todo if f"scanned({t['K']}, {t['I']})." not in new]
