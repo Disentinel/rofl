@@ -17,6 +17,9 @@
 --                            element is the parser's, already started, and what it would run never runs
 --   src_resource(T, X)       getResource makes a T a resource of the document, created anew, when the prop X is given
 --                            (`pendingProps.async`, `pendingProps.src`): a script with both runs
+--   src_deps_hook(K, C, D)   the hook K React exports (ReactHooks.js) takes a list of dependencies as its D-th argument
+--                            (the parameter `deps`, which the reconciler compares with the last render's,
+--                            areHookInputsEqual) and the function that list guards as the argument before it
 imports(main, ast_oxc).
 
 k(X, K) :- node[ast_oxc](X, K, _).
@@ -98,3 +101,8 @@ src_inert(T) :- runs("createInstance", T, X), k(X, assignment_expression), child
                 child[ast_oxc](L, property, 0, P), nm(P, "innerHTML").
 src_resource(T, Pr) :- src_inert(T), runs("getResource", T, X), k(X, static_member_expression), child[ast_oxc](X, object, 0, O),
                        nm(O, "pendingProps"), child[ast_oxc](X, property, 0, P), nm(P, Pr).
+
+-- THE HOOKS THAT TAKE DEPENDENCIES: an exported `function useX(create, deps)`
+src_deps_hook(K, C, D) :- k(E, export_declaration), child[ast_oxc](E, declaration, 0, Fn), fn_named(Fn, K),
+                          child[ast_oxc](Fn, params, 0, Ps), child[ast_oxc](Ps, items, D, P), child[ast_oxc](P, pattern, 0, B),
+                          nm(B, "deps"), D > 0, C is D - 1.

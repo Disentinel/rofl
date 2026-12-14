@@ -83,13 +83,19 @@ has_attr[html](E, L, "?") :- alive[react](E), prop_expr[react](E, P, X), react_u
                              attr_of[react](P, A), lower[react](A, L), not fn_given[react](X).
 known[react](E, P) :- prop_lit[react](E, P, V), string is type_of(V).
 
--- ON AN EVENT, AFTER COMMIT: the functions an element or a component's hooks hand to React
+-- ON AN EVENT, AFTER COMMIT: the functions an element or a component's hooks hand to React. A function given to a
+-- component's event prop (`<Button onClick={save}>`) is said of that element too, run on the user's action as the
+-- component's own element would run it (a component not in the sources hands it on unseen)
 fn_given[react](X) :- node_of[flow](X, F), fn_node[code](F).
 fn_given[react](X) :- fn_node[code](X).
 handler[react](E, F) :- prop_expr[react](E, P, X), react_event(P), node_of[flow](X, F), fn_node[code](F).
 handler[react](E, X) :- prop_expr[react](E, P, X), react_event(P), fn_node[code](X).
 handler[react](E, F) :- prop_expr[react](E, P, X), react_fn_prop(P), node_of[flow](X, F), fn_node[code](F).
 handler[react](E, X) :- prop_expr[react](E, P, X), react_fn_prop(P), fn_node[code](X).
+-- a function a component is given as a prop and hands on to its element (`<button onClick={onClick}>`)
+handler[react](E, F) :- host_prop[react](E, P, X), react_event(P), may_be[flow](X, input, pfield(param(Fc, 0), Q)),
+                        pval[flow](param(Fc, 0), Q, node, F), fn_node[code](F).
+host_prop[react](E, P, X) :- prop_expr[react](E, P, X), host[react](E, _).
 edb(react_hook).
 -- the hooks whose function React runs after it commits what a component rendered, as the app mounts
 react_hook("useEffect"). react_hook("useLayoutEffect"). react_hook("useInsertionEffect").

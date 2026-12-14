@@ -6041,10 +6041,88 @@ check_file("react_oracle", "domains/cs/software/code/html/facts/whatwg-surface.r
 check_file("react_oracle", "domains/cs/software/code/html/html-effects.rofl").
 check_file("react_oracle", "domains/cs/software/code/react/facts/react-dom-surface.rofl").
 check_file("react_oracle", "domains/cs/software/code/react/react-effects.rofl").
+check_file("react_oracle", "domains/cs/software/code/react/react-deps.rofl").
 check_file("react_oracle", "domains/cs/software/code/react/oracle.rofl").
 check_file("react_oracle", "examples/react/oracle/expected.rofl").
 check_file("react_oracle", "examples/react/oracle/facts.rofl").
 check_opt("react_oracle", one_engine, rust).
+check_world("react_deps").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("react_deps", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("react_deps", "domains/cs/software/code/roles/roles.rofl").
+check_file("react_deps", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("react_deps", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("react_deps", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("react_deps", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("react_deps", "domains/cs/software/code/html/facts/whatwg-surface.rofl").
+check_file("react_deps", "domains/cs/software/code/html/html-effects.rofl").
+check_file("react_deps", "domains/cs/software/code/react/facts/react-dom-surface.rofl").
+check_file("react_deps", "domains/cs/software/code/react/react-effects.rofl").
+check_file("react_deps", "domains/cs/software/code/react/react-deps.rofl").
+check_file("react_deps", "domains/cs/software/code/react/lint-oracle.rofl").
+check_file("react_deps", "examples/react/deps/expected.rofl").
+check_file("react_deps", "examples/react/deps/facts.rofl").
+check_opt("react_deps", one_engine, rust).
+check_opt("react_deps", space, 1000000).
+check_world("react_cross").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("react_cross", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("react_cross", "domains/cs/software/code/roles/roles.rofl").
+check_file("react_cross", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("react_cross", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("react_cross", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("react_cross", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("react_cross", "domains/cs/software/code/html/facts/whatwg-surface.rofl").
+check_file("react_cross", "domains/cs/software/code/html/html-effects.rofl").
+check_file("react_cross", "domains/cs/software/code/react/facts/react-dom-surface.rofl").
+check_file("react_cross", "domains/cs/software/code/react/react-effects.rofl").
+check_file("react_cross", "domains/cs/software/code/react/react-deps.rofl").
+check_file("react_cross", "domains/cs/software/code/react/cross-oracle.rofl").
+check_file("react_cross", "examples/react/deps-cross/expected.rofl").
+check_file("react_cross", "examples/react/deps-cross/facts.rofl").
+check_opt("react_cross", one_engine, rust).
 
 -- WHERE MESH TAKES A CHANGE BY DELTA AND WHERE IT DOES NOT, found 2026-12-08 (models/engine/delta-declines.rofl over
 -- what scripts/mesh_hold.ts --facts wrote): unanswered and wrong are empty; a decline the sweep meets anew is answered

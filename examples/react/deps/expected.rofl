@@ -1,0 +1,499 @@
+-- expected.rofl — what React's linter says of each case of src/ (eslint-plugin-react-hooks, exhaustive-deps): written by
+--   node --experimental-strip-types domains/cs/software/code/react/scanner/lint_cases.ts ESLintRuleExhaustiveDeps-test.js examples/react/deps
+-- The cases of src/ are those tests' code (facebook/react, Meta Platforms, Inc., MIT license), with the import added.
+edb(lint_case). edb(lint_missing). edb(lint_unstable). edb(lint_other).
+lint_case("c001.jsx").
+lint_case("c002.jsx").
+lint_case("c003.jsx").
+lint_case("c004.jsx").
+lint_case("c005.jsx").
+lint_case("c006.jsx").
+lint_case("c007.jsx").
+lint_case("c008.jsx").
+lint_case("c009.jsx").
+lint_case("c010.jsx").
+lint_case("c011.jsx").
+lint_case("c012.jsx").
+lint_case("c013.jsx").
+lint_case("c014.jsx").
+lint_case("c015.jsx").
+lint_case("c016.jsx").
+lint_case("c017.jsx").
+lint_case("c018.jsx").
+lint_case("c019.jsx").
+lint_case("c020.jsx").
+lint_case("c021.jsx").
+lint_case("c022.jsx").
+lint_case("c023.jsx").
+lint_case("c024.jsx").
+lint_case("c025.jsx").
+lint_case("c026.jsx").
+lint_case("c027.jsx").
+lint_case("c028.jsx").
+lint_case("c029.jsx").
+lint_case("c030.jsx").
+lint_case("c031.jsx").
+lint_case("c032.jsx").
+lint_case("c033.jsx").
+lint_case("c034.jsx").
+lint_case("c035.jsx").
+lint_case("c036.jsx").
+lint_case("c037.jsx").
+lint_case("c038.jsx").
+lint_case("c039.jsx").
+lint_case("c040.jsx").
+lint_case("c041.jsx").
+lint_case("c042.jsx").
+lint_case("c043.jsx").
+lint_case("c044.jsx").
+lint_case("c045.jsx").
+lint_case("c046.jsx").
+lint_case("c047.jsx").
+lint_case("c048.jsx").
+lint_case("c049.jsx").
+lint_case("c050.jsx").
+lint_case("c051.jsx").
+lint_case("c052.jsx").
+lint_case("c053.jsx").
+lint_case("c054.jsx").
+lint_case("c055.jsx").
+lint_case("c056.jsx").
+lint_case("c057.jsx").
+lint_case("c058.jsx").
+lint_case("c059.jsx").
+lint_case("c060.jsx").
+lint_case("c061.jsx").
+lint_case("c062.jsx").
+lint_case("c063.jsx").
+lint_case("c064.jsx").
+lint_case("c065.jsx").
+lint_case("c066.jsx").
+lint_case("c067.jsx").
+lint_case("c068.jsx").
+lint_case("c069.jsx").
+lint_case("c070.jsx").
+lint_case("c071.jsx").
+lint_case("c072.jsx").
+lint_case("c073.jsx").
+lint_case("c074.jsx").
+lint_case("c075.jsx").
+lint_case("c076.jsx").
+lint_case("c077.jsx").
+lint_case("c078.jsx").
+lint_case("c079.jsx").
+lint_case("c080.jsx").
+lint_case("c081.jsx").
+lint_case("c082.jsx").
+lint_case("c083.jsx").
+lint_case("c084.jsx").
+lint_case("c085.jsx").
+lint_case("c086.jsx").
+lint_case("c087.jsx").
+lint_case("c088.jsx").
+lint_case("c089.jsx").
+lint_case("c090.jsx").
+lint_case("c091.jsx").
+lint_case("c092.jsx").
+lint_case("c093.jsx").
+lint_case("c094.jsx").
+lint_case("c095.jsx").
+lint_case("c096.jsx").
+lint_case("c097.jsx").
+lint_case("c098.jsx").
+lint_case("c099.jsx").
+lint_case("c100.jsx").
+lint_case("c101.jsx").
+lint_case("c102.jsx").
+lint_case("c103.jsx").
+lint_case("c104.jsx").
+lint_case("c105.jsx").
+lint_case("c106.jsx").
+lint_missing("c106.jsx", "props.foo").
+lint_case("c107.jsx").
+lint_missing("c107.jsx", "dispatch3").
+lint_missing("c107.jsx", "dispatch4").
+lint_case("c108.jsx").
+lint_missing("c108.jsx", "props.foo?.bar.baz").
+lint_case("c109.jsx").
+lint_missing("c109.jsx", "props.foo?.bar?.baz").
+lint_case("c110.jsx").
+lint_missing("c110.jsx", "props.foo?.bar").
+lint_case("c111.jsx").
+lint_missing("c111.jsx", "local").
+lint_case("c112.jsx").
+lint_missing("c112.jsx", "setCount").
+lint_case("c113.jsx").
+lint_missing("c113.jsx", "local").
+lint_case("c114.jsx").
+lint_missing("c114.jsx", "local").
+lint_case("c115.jsx").
+lint_other("c115.jsx").
+lint_case("c116.jsx").
+lint_other("c116.jsx").
+lint_case("c117.jsx").
+lint_other("c117.jsx").
+lint_case("c118.jsx").
+lint_missing("c118.jsx", "local").
+lint_case("c119.jsx").
+lint_missing("c119.jsx", "local").
+lint_case("c120.jsx").
+lint_missing("c120.jsx", "local").
+lint_case("c121.jsx").
+lint_missing("c121.jsx", "local1").
+lint_missing("c121.jsx", "local2").
+lint_case("c122.jsx").
+lint_missing("c122.jsx", "local2").
+lint_case("c123.jsx").
+lint_other("c123.jsx").
+lint_case("c124.jsx").
+lint_missing("c124.jsx", "local2").
+lint_case("c125.jsx").
+lint_missing("c125.jsx", "local").
+lint_case("c126.jsx").
+lint_other("c126.jsx").
+lint_case("c127.jsx").
+lint_other("c127.jsx").
+lint_case("c128.jsx").
+lint_other("c128.jsx").
+lint_case("c129.jsx").
+lint_missing("c129.jsx", "history").
+lint_case("c130.jsx").
+lint_missing("c130.jsx", "history.foo").
+lint_case("c131.jsx").
+lint_missing("c131.jsx", "history?.foo").
+lint_case("c132.jsx").
+lint_other("c132.jsx").
+lint_case("c133.jsx").
+lint_other("c133.jsx").
+lint_missing("c133.jsx", "bar").
+lint_missing("c133.jsx", "baz").
+lint_missing("c133.jsx", "foo").
+lint_case("c134.jsx").
+lint_other("c134.jsx").
+lint_missing("c134.jsx", "bar").
+lint_missing("c134.jsx", "baz").
+lint_missing("c134.jsx", "foo").
+lint_case("c135.jsx").
+lint_other("c135.jsx").
+lint_case("c136.jsx").
+lint_other("c136.jsx").
+lint_missing("c136.jsx", "local").
+lint_case("c137.jsx").
+lint_other("c137.jsx").
+lint_missing("c137.jsx", "local").
+lint_case("c138.jsx").
+lint_other("c138.jsx").
+lint_case("c139.jsx").
+lint_other("c139.jsx").
+lint_missing("c139.jsx", "local").
+lint_case("c140.jsx").
+lint_other("c140.jsx").
+lint_missing("c140.jsx", "props.items").
+lint_case("c141.jsx").
+lint_other("c141.jsx").
+lint_case("c142.jsx").
+lint_other("c142.jsx").
+lint_missing("c142.jsx", "items").
+lint_case("c143.jsx").
+lint_other("c143.jsx").
+lint_case("c144.jsx").
+lint_other("c144.jsx").
+lint_case("c145.jsx").
+lint_missing("c145.jsx", "props.bar").
+lint_missing("c145.jsx", "props.foo").
+lint_case("c146.jsx").
+lint_missing("c146.jsx", "local").
+lint_case("c147.jsx").
+lint_missing("c147.jsx", "local").
+lint_case("c148.jsx").
+lint_other("c148.jsx").
+lint_case("c149.jsx").
+lint_missing("c149.jsx", "props.foo.bar.baz").
+lint_case("c150.jsx").
+lint_missing("c150.jsx", "color").
+lint_case("c151.jsx").
+lint_other("c151.jsx").
+lint_case("c152.jsx").
+lint_missing("c152.jsx", "props.foo.bar.baz").
+lint_missing("c152.jsx", "props.foo.fizz.bizz").
+lint_case("c153.jsx").
+lint_missing("c153.jsx", "props.foo.bar").
+lint_case("c154.jsx").
+lint_missing("c154.jsx", "props").
+lint_case("c155.jsx").
+lint_other("c155.jsx").
+lint_case("c156.jsx").
+lint_other("c156.jsx").
+lint_case("c157.jsx").
+lint_other("c157.jsx").
+lint_case("c158.jsx").
+lint_missing("c158.jsx", "props.foo").
+lint_case("c159.jsx").
+lint_missing("c159.jsx", "props.bar").
+lint_missing("c159.jsx", "props.foo").
+lint_case("c160.jsx").
+lint_missing("c160.jsx", "b").
+lint_missing("c160.jsx", "d").
+lint_missing("c160.jsx", "e").
+lint_missing("c160.jsx", "f").
+lint_case("c161.jsx").
+lint_missing("c161.jsx", "b").
+lint_missing("c161.jsx", "d").
+lint_missing("c161.jsx", "e").
+lint_missing("c161.jsx", "f").
+lint_case("c162.jsx").
+lint_missing("c162.jsx", "a").
+lint_missing("c162.jsx", "b").
+lint_missing("c162.jsx", "c").
+lint_missing("c162.jsx", "d").
+lint_missing("c162.jsx", "e").
+lint_missing("c162.jsx", "f").
+lint_missing("c162.jsx", "g").
+lint_case("c163.jsx").
+lint_missing("c163.jsx", "local").
+lint_missing("c163.jsx", "props.bar").
+lint_missing("c163.jsx", "props.foo").
+lint_case("c164.jsx").
+lint_missing("c164.jsx", "local").
+lint_case("c165.jsx").
+lint_missing("c165.jsx", "props.foo").
+lint_case("c166.jsx").
+lint_other("c166.jsx").
+lint_missing("c166.jsx", "local").
+lint_case("c167.jsx").
+lint_other("c167.jsx").
+lint_missing("c167.jsx", "local").
+lint_case("c168.jsx").
+lint_other("c168.jsx").
+lint_case("c169.jsx").
+lint_other("c169.jsx").
+lint_case("c170.jsx").
+lint_missing("c170.jsx", "state").
+lint_case("c171.jsx").
+lint_missing("c171.jsx", "state").
+lint_case("c172.jsx").
+lint_missing("c172.jsx", "props.color").
+lint_missing("c172.jsx", "props.someOtherRefs").
+lint_case("c173.jsx").
+lint_other("c173.jsx").
+lint_case("c174.jsx").
+lint_other("c174.jsx").
+lint_case("c175.jsx").
+lint_other("c175.jsx").
+lint_case("c176.jsx").
+lint_other("c176.jsx").
+lint_case("c177.jsx").
+lint_other("c177.jsx").
+lint_case("c178.jsx").
+lint_other("c178.jsx").
+lint_case("c179.jsx").
+lint_missing("c179.jsx", "props.hello").
+lint_case("c180.jsx").
+lint_missing("c180.jsx", "props").
+lint_case("c181.jsx").
+lint_missing("c181.jsx", "props").
+lint_case("c182.jsx").
+lint_missing("c182.jsx", "props").
+lint_case("c183.jsx").
+lint_missing("c183.jsx", "props.foo").
+lint_case("c184.jsx").
+lint_missing("c184.jsx", "props").
+lint_case("c185.jsx").
+lint_missing("c185.jsx", "props").
+lint_case("c186.jsx").
+lint_missing("c186.jsx", "props").
+lint_missing("c186.jsx", "skillsCount").
+lint_case("c187.jsx").
+lint_missing("c187.jsx", "props").
+lint_case("c188.jsx").
+lint_missing("c188.jsx", "props").
+lint_case("c189.jsx").
+lint_other("c189.jsx").
+lint_case("c190.jsx").
+lint_other("c190.jsx").
+lint_case("c191.jsx").
+lint_other("c191.jsx").
+lint_case("c192.jsx").
+lint_other("c192.jsx").
+lint_case("c193.jsx").
+lint_other("c193.jsx").
+lint_case("c194.jsx").
+lint_other("c194.jsx").
+lint_case("c195.jsx").
+lint_other("c195.jsx").
+lint_case("c196.jsx").
+lint_other("c196.jsx").
+lint_case("c197.jsx").
+lint_missing("c197.jsx", "local4").
+lint_case("c198.jsx").
+lint_other("c198.jsx").
+lint_case("c199.jsx").
+lint_other("c199.jsx").
+lint_case("c200.jsx").
+lint_other("c200.jsx").
+lint_case("c201.jsx").
+lint_other("c201.jsx").
+lint_case("c202.jsx").
+lint_other("c202.jsx").
+lint_case("c203.jsx").
+lint_other("c203.jsx").
+lint_case("c204.jsx").
+lint_missing("c204.jsx", "handleNext1").
+lint_missing("c204.jsx", "handleNext2").
+lint_missing("c204.jsx", "handleNext3").
+lint_case("c205.jsx").
+lint_missing("c205.jsx", "handleNext1").
+lint_missing("c205.jsx", "handleNext2").
+lint_missing("c205.jsx", "handleNext3").
+lint_case("c206.jsx").
+lint_missing("c206.jsx", "handleNext1").
+lint_missing("c206.jsx", "handleNext2").
+lint_missing("c206.jsx", "handleNext3").
+lint_case("c207.jsx").
+lint_unstable("c207.jsx", "handleNext").
+lint_case("c208.jsx").
+lint_unstable("c208.jsx", "handleNext").
+lint_case("c209.jsx").
+lint_unstable("c209.jsx", "handleNext").
+lint_case("c210.jsx").
+lint_unstable("c210.jsx", "handleNext1").
+lint_unstable("c210.jsx", "handleNext2").
+lint_unstable("c210.jsx", "handleNext3").
+lint_case("c211.jsx").
+lint_unstable("c211.jsx", "handleNext1").
+lint_unstable("c211.jsx", "handleNext2").
+lint_unstable("c211.jsx", "handleNext3").
+lint_case("c212.jsx").
+lint_unstable("c212.jsx", "handleNext1").
+lint_unstable("c212.jsx", "handleNext2").
+lint_unstable("c212.jsx", "handleNext3").
+lint_case("c213.jsx").
+lint_unstable("c213.jsx", "handleNext1").
+lint_unstable("c213.jsx", "handleNext2").
+lint_case("c214.jsx").
+lint_unstable("c214.jsx", "handleNext").
+lint_case("c215.jsx").
+lint_unstable("c215.jsx", "handleNext").
+lint_case("c216.jsx").
+lint_missing("c216.jsx", "count").
+lint_case("c217.jsx").
+lint_missing("c217.jsx", "count").
+lint_missing("c217.jsx", "increment").
+lint_case("c218.jsx").
+lint_missing("c218.jsx", "increment").
+lint_case("c219.jsx").
+lint_missing("c219.jsx", "increment").
+lint_case("c220.jsx").
+lint_missing("c220.jsx", "increment").
+lint_case("c221.jsx").
+lint_unstable("c221.jsx", "increment").
+lint_case("c222.jsx").
+lint_missing("c222.jsx", "increment").
+lint_case("c223.jsx").
+lint_missing("c223.jsx", "tick").
+lint_case("c224.jsx").
+lint_missing("c224.jsx", "podcasts").
+lint_case("c225.jsx").
+lint_missing("c225.jsx", "fetchPodcasts").
+lint_case("c226.jsx").
+lint_missing("c226.jsx", "fetchPodcasts").
+lint_case("c227.jsx").
+lint_missing("c227.jsx", "fetchPodcasts").
+lint_missing("c227.jsx", "fetchPodcasts2").
+lint_case("c228.jsx").
+lint_missing("c228.jsx", "fetchPodcasts").
+lint_case("c229.jsx").
+lint_missing("c229.jsx", "fetchPodcasts").
+lint_case("c230.jsx").
+lint_other("c230.jsx").
+lint_case("c231.jsx").
+lint_other("c231.jsx").
+lint_case("c232.jsx").
+lint_other("c232.jsx").
+lint_case("c233.jsx").
+lint_other("c233.jsx").
+lint_case("c234.jsx").
+lint_other("c234.jsx").
+lint_case("c235.jsx").
+lint_other("c235.jsx").
+lint_case("c236.jsx").
+lint_other("c236.jsx").
+lint_case("c237.jsx").
+lint_other("c237.jsx").
+lint_case("c238.jsx").
+lint_missing("c238.jsx", "prop").
+lint_case("c239.jsx").
+lint_missing("c239.jsx", "local").
+lint_case("c240.jsx").
+lint_missing("c240.jsx", "local").
+lint_case("c241.jsx").
+lint_missing("c241.jsx", "local").
+lint_case("c242.jsx").
+lint_missing("c242.jsx", "otherThing").
+lint_case("c243.jsx").
+lint_missing("c243.jsx", "myEffect").
+lint_case("c244.jsx").
+lint_missing("c244.jsx", "myEffect").
+lint_case("c245.jsx").
+lint_other("c245.jsx").
+lint_case("c246.jsx").
+lint_other("c246.jsx").
+lint_case("c247.jsx").
+lint_missing("c247.jsx", "foo.bar").
+lint_missing("c247.jsx", "props.foo.bar").
+lint_case("c248.jsx").
+lint_unstable("c248.jsx", "foo").
+lint_case("c249.jsx").
+lint_unstable("c249.jsx", "foo").
+lint_case("c250.jsx").
+lint_unstable("c250.jsx", "foo").
+lint_case("c251.jsx").
+lint_unstable("c251.jsx", "foo").
+lint_case("c252.jsx").
+lint_unstable("c252.jsx", "foo").
+lint_case("c253.jsx").
+lint_unstable("c253.jsx", "foo").
+lint_case("c254.jsx").
+lint_unstable("c254.jsx", "foo").
+lint_case("c255.jsx").
+lint_unstable("c255.jsx", "foo").
+lint_case("c256.jsx").
+lint_unstable("c256.jsx", "foo").
+lint_case("c257.jsx").
+lint_unstable("c257.jsx", "foo").
+lint_case("c258.jsx").
+lint_unstable("c258.jsx", "foo").
+lint_case("c259.jsx").
+lint_unstable("c259.jsx", "foo").
+lint_case("c260.jsx").
+lint_unstable("c260.jsx", "foo").
+lint_case("c261.jsx").
+lint_unstable("c261.jsx", "foo").
+lint_case("c262.jsx").
+lint_unstable("c262.jsx", "foo").
+lint_case("c263.jsx").
+lint_unstable("c263.jsx", "foo").
+lint_case("c264.jsx").
+lint_unstable("c264.jsx", "foo").
+lint_case("c265.jsx").
+lint_unstable("c265.jsx", "foo").
+lint_case("c266.jsx").
+lint_unstable("c266.jsx", "foo").
+lint_case("c267.jsx").
+lint_unstable("c267.jsx", "foo").
+lint_case("c268.jsx").
+lint_unstable("c268.jsx", "foo").
+lint_case("c269.jsx").
+lint_unstable("c269.jsx", "foo").
+lint_case("c270.jsx").
+lint_unstable("c270.jsx", "foo").
+lint_case("c271.jsx").
+lint_unstable("c271.jsx", "foo").
+lint_case("c272.jsx").
+lint_unstable("c272.jsx", "Bar").
+lint_case("c273.jsx").
+lint_unstable("c273.jsx", "foo").
+lint_case("c274.jsx").
+lint_other("c274.jsx").
+lint_case("c275.jsx").
+lint_other("c275.jsx").

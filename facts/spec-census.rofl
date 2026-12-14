@@ -1070,6 +1070,8 @@ check[checks]("facts/goldens.rofl", "python_control", world).
 check[checks]("facts/goldens.rofl", "python_flow", world).
 check[checks]("facts/goldens.rofl", "python_oracle", world).
 check[checks]("facts/goldens.rofl", "python_summaries", world).
+check[checks]("facts/goldens.rofl", "react_cross", world).
+check[checks]("facts/goldens.rofl", "react_deps", world).
 check[checks]("facts/goldens.rofl", "react_oracle", world).
 check[checks]("facts/goldens.rofl", "readiness_atlas", world).
 check[checks]("facts/goldens.rofl", "readiness_rofl", world).

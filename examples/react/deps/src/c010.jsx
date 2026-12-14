@@ -1,0 +1,7 @@
+import { useEffect } from 'react';
+function MyComponent() {
+  const local = someFunc();
+  useEffect(() => {
+    console.log(local);
+  }, [,,,local,,,]);
+}
