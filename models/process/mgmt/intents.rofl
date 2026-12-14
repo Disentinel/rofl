@@ -342,7 +342,7 @@ result(t_cell_vflow_cs, m_analysis_cells, 95, 96).
 bet(t_cell_cflow_java, "control flow in Java: guards, switch groups and fall-through, labelled break, try/catch/finally and try-with-resources with the JDK's classes of exceptions, methods that never return, reached from static main, private methods nothing names (java/control.rofl, world java_control)").  aims_at(t_cell_cflow_java, stdlib).  forecast(t_cell_cflow_java, m_analysis_cells, up).  runs(pr_472, t_cell_cflow_java).
 result(t_cell_cflow_java, m_analysis_cells, 96, 97).
 learned(k_a_try_with_resources_is_a_finally_the_code_does_not_write, t_cell_cflow_java).
-bet(t_cell_summaries_java, "summaries in Java: what a method hands from a parameter, a varargs element or a field it reads to its result, a field or an effect's argument, crossing each call by the summary of what it runs: the overload of its arity, every override below the method placed, a lambda (java/summaries.rofl over flows[java], world java_summaries)").  aims_at(t_cell_summaries_java, stdlib).  forecast(t_cell_summaries_java, m_analysis_cells, up).
+bet(t_cell_summaries_java, "summaries in Java: what a method hands from a parameter, a varargs element or a field it reads to its result, a field or an effect's argument, crossing each call by the summary of what it runs: the overload of its arity, every override below the method placed, a lambda (java/summaries.rofl over flows[java], world java_summaries)").  aims_at(t_cell_summaries_java, stdlib).  forecast(t_cell_summaries_java, m_analysis_cells, up).  runs(pr_490, t_cell_summaries_java).
 result(t_cell_summaries_java, m_analysis_cells, 98, 99).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
