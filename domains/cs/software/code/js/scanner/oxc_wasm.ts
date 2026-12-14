@@ -13,6 +13,10 @@ export async function loadWasm(bytes: BufferSource): Promise<void> { wasm = (awa
 /** Where no wasm is, node's own: the native oxc_scan run on the file (`--no-start`, the same facts byte for byte). */
 let native: ((src: string, file: string) => string) | undefined;
 
+/** Many files' facts at once in the column form (docs/cli.md, the scanner's contract), a table a file in their order, by the native scanner on
+ *  every core: node's, where the binary is. */
+export let scanAll: ((files: [src: string, file: string][]) => string) | undefined;
+
 /** One file's facts, or its `parse_error` fact: oxc_scan's text. */
 export function scanText(src: string, file: string): string {
   if (!wasm && native) return native(src, file);
@@ -38,19 +42,23 @@ if (node) {
     cp.spawnSync('cargo', ['build', '--release', '-q', '--lib', '--target', 'wasm32-unknown-unknown', '--manifest-path', manifest], { stdio: ['ignore', 2, 2] });
   const file = [built, beside].find((f) => fs.existsSync(f));
   if (file) useWasm(fs.readFileSync(file));
-  else {
-    const exe = `oxc_scan${process.platform === 'win32' ? '.exe' : ''}`;
-    const bin = [path.join(here, 'oxc_scan/target/release', exe), path.join(root, 'bin', exe)].find((f) => fs.existsSync(f));
-    if (bin) native = (src, name) => {
-      const dir = fs.mkdtempSync(path.join((node('node:os') as typeof import('node:os')).tmpdir(), 'oxc-'));
-      try {
+  const exe = `oxc_scan${process.platform === 'win32' ? '.exe' : ''}`;
+  const bin = [path.join(here, 'oxc_scan/target/release', exe), path.join(root, 'bin', exe)].find((f) => fs.existsSync(f));
+  const run = (files: [string, string][], columns = false): string => {
+    const dir = fs.mkdtempSync(path.join((node('node:os') as typeof import('node:os')).tmpdir(), 'oxc-'));
+    try {
+      for (const [src, name] of files) {
         const target = path.join(dir, name);
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, src);
-        const r = cp.spawnSync(bin, ['--no-start', dir, name], { encoding: 'utf8', maxBuffer: 1 << 30 });
-        if (r.status !== 0) throw new Error(`oxc_scan: ${r.stderr.trim() || `exit ${r.status}`}`);
-        return r.stdout;
-      } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-    };
+      }
+      const r = cp.spawnSync(bin!, ['--no-start', ...columns ? ['--columns'] : [], dir, ...files.map(([, name]) => name)], { encoding: 'utf8', maxBuffer: 1 << 30 });
+      if (r.status !== 0 && r.status !== 2) throw new Error(`oxc_scan: ${r.stderr.trim() || `exit ${r.status}`}`);
+      return r.stdout;
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  };
+  if (bin) {
+    if (!file) native = (src, name) => run([[src, name]]);
+    scanAll = (files) => run(files, true);
   }
 }

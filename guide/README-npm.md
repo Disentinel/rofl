@@ -69,6 +69,9 @@ the snippet for a project's `CLAUDE.md` and the shape of `--json`.
 
 The first run starts a kept kernel (the model loads once, 10 to 20 s);
 later runs take seconds. `ROFL_NB_DAEMON=0` runs in the calling process.
+The evaluated world is kept on disk under the notebook's path
+(`~/.cache/rofl/worlds`, as `rofl ask` keeps its own), so a new process
+takes it on by delta.
 
 `rofl-lsp --stdio` is a language server for `.rofl` and `.rofl.md` for any
 editor. It reads only the open files, the model and the notebooks named

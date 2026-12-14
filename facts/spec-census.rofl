@@ -198,6 +198,7 @@ check[checks]("rust/rofl/tests/mesh_spill.rs", "a_world_in_columns_answers_as_it
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_cluster_spills_each_process_on_its_own", test).
 check[checks]("rust/rofl/tests/mesh_spill.rs", "a_killed_spill_leaves_no_file", test).
 check[checks]("rust/rofl/tests/mesh_witnesses.rs", "derivations_kept_only_for_a_reader", test).
+check[checks]("rust/rofl/tests/named.rs", "a_world_kept_by_name_is_raised_unchanged_and_evaluated_on_a_change", test).
 check[checks]("rust/rofl/tests/openapi.rs", "a_regenerated_book_differs_by_exactly_the_changed_operation", test).
 check[checks]("rust/rofl/tests/openapi.rs", "a_get_want_is_answered_from_the_service_and_a_post_waits_for_its_permit", test).
 check[checks]("rust/rofl/tests/openapi.rs", "an_mcp_server_over_http_is_read_and_called", test).
@@ -1148,6 +1149,7 @@ test_file[checks]("rust/rofl/tests/mesh_cluster.rs").
 test_file[checks]("rust/rofl/tests/mesh_lan.rs").
 test_file[checks]("rust/rofl/tests/mesh_spill.rs").
 test_file[checks]("rust/rofl/tests/mesh_witnesses.rs").
+test_file[checks]("rust/rofl/tests/named.rs").
 test_file[checks]("rust/rofl/tests/openapi.rs").
 test_file[checks]("rust/rofl/tests/post.rs").
 test_file[checks]("rust/rofl/tests/profile.rs").

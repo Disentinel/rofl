@@ -717,7 +717,9 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image) -> bool {
     }
     let mut told = Vec::new();
     for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
-        let Some(a) = rofl::mesh::ask::answer(&rels, img.coned, false, l) else { return false };
+        // (under a cone the rows hold `scan_failed` only where a scan failed: every run asks it, `--asked`)
+        let a = rofl::mesh::ask::answer(&rels, img.coned, false, l).or_else(|| (l == SCAN_FAILED && img.coned).then(|| rofl::mesh::ask::empty(l)).flatten());
+        let Some(a) = a else { return false };
         let at = rofl::mesh::ask::places(&rels, &a);
         told.push((l.to_string(), a, at));
     }
@@ -1039,7 +1041,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         asked.push("--fill".into());
     }
     if o.propose { asked.extend(["--propose".into(), o.min_rows.to_string()]); } else if o.state || o.qs.is_empty() { asked.push("--hand-state".into()); }
-    asked.extend(["--question".to_string(), SCAN_FAILED.to_string()]);
+    // (every run asks it: under a cone it is asked too, or the rows answer no question and the world is evaluated again)
+    asked.extend(["--asked".to_string(), "scan_failed".to_string(), "--question".to_string(), SCAN_FAILED.to_string()]);
     let b = WhynotBounds::clamped(o.depth, o.nodes);
     asked.extend(["--whynot-bounds".to_string(), b.max_depth.to_string(), b.max_nodes.to_string()]);
     for q in &o.qs {
