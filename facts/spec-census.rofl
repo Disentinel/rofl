@@ -463,6 +463,7 @@ check[checks]("facts/goldens.rofl", "visual_coverage", world).
 check[checks]("facts/goldens.rofl", "visual_delivery-night", world).
 check[checks]("facts/goldens.rofl", "visual_deploy-argument", world).
 check[checks]("facts/goldens.rofl", "visual_family-tree", world).
+check[checks]("facts/goldens.rofl", "visual_flowchart-merge-train", world).
 check[checks]("facts/goldens.rofl", "visual_genui", world).
 check[checks]("facts/goldens.rofl", "visual_layout-words", world).
 check[checks]("facts/goldens.rofl", "visual_lesson-drift", world).
