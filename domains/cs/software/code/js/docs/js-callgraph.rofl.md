@@ -630,6 +630,14 @@ A call resolves to F if all of:
   - [`fn_value`](js-surface.rofl.md#fn_value)(F);
   - [the callee](#callee_of) of it is a node N.
 
+> `new F()` of a plain function (the constructor before `class`) calls F as surely as `F()` does.
+
+A call resolves to F if all of:
+  - [`construct`](#construct)(it);
+  - [`callee`](#callee)(it, N);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(N, F);
+  - [`fn_value`](js-surface.rofl.md#fn_value)(F).
+
 In the audit:
 
 <a id="ambiguous_call"></a>A call has two callees F and G if it [resolves to](#resolves) F, it [resolves to](#resolves) G, and F differs from G.

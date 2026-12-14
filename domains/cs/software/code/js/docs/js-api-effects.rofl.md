@@ -24,22 +24,26 @@ Reads:
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
 - from js-callgraph, in the code: [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
-- from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
+- from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
 - from js-dataflow, in the flow: [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
-- from js-modules, in the code: [spec_imported](js-modules.rofl.md#spec_imported)
+- from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
 - from outside these files, in the main:
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
+  - <a id="fn_invoker"></a>`fn_invoker`
   - <a id="host_type_extends"></a>`host_type_extends`
   - <a id="host_type_member"></a>`host_type_member`
+  - <a id="host_type_prim"></a>`host_type_prim`
   - <a id="lib_instance_member"></a>`lib_instance_member`
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
 - from outside these files, in the value:
+  - <a id="assign"></a>`assign`
   - <a id="callee"></a>`callee`
   - <a id="construct"></a>`construct`
   - <a id="extends"></a>`extends`
+  - <a id="gives"></a>`gives`
   - <a id="member"></a>`member`
   - <a id="pattern_prop"></a>`pattern_prop`
   - <a id="super"></a>`super`
@@ -99,6 +103,26 @@ Reads:
    - [`lib_spec`](#lib_spec)(S, R);
 3. if O [refers to the free](js-dataflow.rofl.md#free_global) R in some file and N is "".
 
+> ...and a value that may be the global the table says, from where it was taken (`module.exports = typeof URL ===
+> "function" ? URL : require("url").URL`, then `new (require("./url"))(s)` in another file)
+
+`api_root`(O, Name, "") if all of:
+  - [`node_of`](js-dataflow.rofl.md#node_of)(O, C);
+  - a node C [is a require site](js-modules.rofl.md#require_site);
+  - C [means the file](js-modules.rofl.md#module_target) T;
+  - [`exported_global`](#exported_global)(T, Name);
+  - [`api_table_root`](#api_table_root)(Name).
+
+<a id="exported_global"></a>`exported_global`(F, Name) if all of:
+  - a node L [is module exports in](js-dataflow.rofl.md#cjs_module_exports) a file F;
+  - [`assign`](#assign)(something, L, R);
+  - [`gives_global`](#gives_global)(R, Name).
+
+<a id="gives_global"></a>`gives_global`(V, Name) either:
+
+1. if [`may_be`](#may_be)(V, `global`, Name);
+2. if [`gives`](#gives)(V, X) and [`gives_global`](#gives_global)(X, Name).
+
 > a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
 
 `api_root`(E, R, Key) if all of:
@@ -114,7 +138,9 @@ Reads:
 1. if [`member`](#member)(O, X, something) and [`api_root`](#api_root)(X, R, something);
 2. if [`member`](#member)(O, X, something) and [`api_via`](#api_via)(X, R).
 
-<a id="ext_site"></a>`ext_site`(C) if [`callee`](#callee)(C, something), unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function.
+> a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
+
+<a id="ext_site"></a>`ext_site`(C) if [`callee`](#callee)(C, something), unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function or C [means the file](js-modules.rofl.md#module_target) some file.
 
 <a id="api_call"></a>`api_call`(C, R, K) if [`ext_site`](#ext_site)(C), [`callee`](#callee)(C, F), and [`api_root`](#api_root)(F, R, K).
 
@@ -136,7 +162,27 @@ Reads:
   - [`ext_site`](#ext_site)(C);
   - [`callee`](#callee)(C, F);
   - [`member`](#member)(F, X, Key);
-  - [`api_via`](#api_via)(X, R).
+  - [`api_via`](#api_via)(X, R);
+  - unless [`fn_invoker`](#fn_invoker)(Key).
+
+> `EE.prototype.on.call(body, ...)`: call/apply run the method they are read from
+
+`api_call`(C, R, K) either:
+
+1. if all of:
+   - [`ext_site`](#ext_site)(C);
+   - [`callee`](#callee)(C, F);
+   - [`member`](#member)(F, X, M);
+   - [`fn_invoker`](#fn_invoker)(M);
+   - [`member`](#member)(X, Y, K);
+   - [`api_via`](#api_via)(Y, R);
+2. if all of:
+   - [`ext_site`](#ext_site)(C);
+   - [`callee`](#callee)(C, F);
+   - [`member`](#member)(F, X, M);
+   - [`fn_invoker`](#fn_invoker)(M);
+   - [`member`](#member)(X, Y, K);
+   - [`api_root`](#api_root)(Y, R, "").
 
 > ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
 > is also write of "process.stderr", which the table tells from `process.stdout.write`
@@ -204,7 +250,37 @@ In the flow:
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - unless Name [is a global](#lib_global) since some release with some form.
 
+> a string, number or boolean property of such a value (`new URL(s).pathname`) is a value of the language: its methods
+> are the language's String, Number or Boolean members (lib_instance_member) and do nothing outside
+
 In the effect:
+
+<a id="prim_read"></a>`prim_read`(X, T2) if all of:
+  - [`member`](#member)(X, Y, K);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(Y, V);
+  - [`made_as`](#made_as)(V, T);
+  - [`host_prim_root`](#host_prim_root)(T, K, T2).
+
+In the main:
+
+<a id="host_prim_root"></a>`host_prim_root`(T, K, T2) if [`host_type_prim`](#host_type_prim)(something, T, K, something) and T2 is concat(T, concat(".", K)).
+
+<a id="prim_root_type"></a>`prim_root_type`(T2, G) if [`host_type_prim`](#host_type_prim)(something, T, K, G) and [`host_prim_root`](#host_prim_root)(T, K, T2).
+
+In the effect:
+
+<a id="api_said"></a>`api_said`(C) if all of:
+  - [`api_mcall`](#api_mcall)(C, T, K);
+  - [`prim_root_type`](#prim_root_type)(T, G);
+  - [`lib_instance_member`](#lib_instance_member)(G, K);
+  - unless [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, K, something).
+
+`api_mcall`(C, T, M) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, X, M);
+  - [`prim_read`](#prim_read)(X, T);
+  - unless [`api_call`](#api_call)(C, something, something).
 
 <a id="api_at"></a>`api_at`(C, R, K) either:
 
@@ -224,7 +300,7 @@ In the effect:
 
 <a id="area_of"></a>`area_of`(F, X) if [the effect](#effect_of) of F is an effect E and [`effect`](#effect)(E, X).
 
-<a id="api_said"></a>`api_said`(C) either:
+`api_said`(C) either:
 
 1. if [`call_effect`](#call_effect)(C, something);
 2. if [`api_at`](#api_at)(C, R, K) and [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K).

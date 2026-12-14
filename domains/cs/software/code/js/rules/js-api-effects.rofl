@@ -25,6 +25,13 @@ api_root[effect](O, R, "") :- node_of[flow](O, S), lib_spec[effect](S, R).
 api_root[effect](O, R, K)  :- node_of[flow](O, Sp), external_import[code](Sp, _, S, _), spec_imported[code](Sp, K),
                               lib_spec[effect](S, R).
 api_root[effect](O, Name, "") :- free_global[code](O, Name, _).
+-- ...and a value that may be the global the table says, from where it was taken (`module.exports = typeof URL ===
+-- "function" ? URL : require("url").URL`, then `new (require("./url"))(s)` in another file)
+api_root[effect](O, Name, "") :- node_of[flow](O, C), require_site[code](C), module_target[code](C, T),
+                                 exported_global[effect](T, Name), api_table_root(Name).
+exported_global[effect](F, Name) :- cjs_module_exports[code](L, F), assign[value](_, L, R), gives_global[effect](R, Name).
+gives_global[effect](V, Name) :- may_be[flow](V, global, Name).
+gives_global[effect](V, Name) :- gives[value](V, X), gives_global[effect](X, Name).
 -- a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
 api_root[effect](E, R, Key) :- pat_local[code](D, Local, T, File), pattern_prop[value](P, Key, T), api_root[effect](P, R, ""),
                                binder_read[code](D, Local, File, E).
@@ -32,12 +39,19 @@ api_root[effect](E, R, Key) :- pat_local[code](D, Local, T, File), pattern_prop[
 api_via[effect](O, R) :- member[value](O, X, _), api_root[effect](X, R, _).
 api_via[effect](O, R) :- member[value](O, X, _), api_via[effect](X, R).
 
-ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _).
+-- a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
+ext_site[effect](C) :- callee[value](C, _), not runs[code](C, _), not module_target[code](C, _).
 api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), api_root[effect](F, R, K).
 api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_root[effect](X, R, "").
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key),
                                api_root[effect](X, R, K), K != "", T is concat(R, concat(".", K)).
-api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R).
+api_call[effect](C, R, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), api_via[effect](X, R),
+                               not fn_invoker(Key).
+-- `EE.prototype.on.call(body, ...)`: call/apply run the method they are read from
+api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), fn_invoker(M),
+                               member[value](X, Y, K), api_via[effect](Y, R).
+api_call[effect](C, R, K)   :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), fn_invoker(M),
+                               member[value](X, Y, K), api_root[effect](Y, R, "").
 -- ...and, where the table has rows for the member it went through, as a member of that member too: `process.stderr.write`
 -- is also write of "process.stderr", which the table tells from `process.stdout.write`
 api_call[effect](C, T, Key) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, Key), member[value](X, Y, K1),
@@ -58,6 +72,14 @@ api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[v
 -- `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
 may_be[flow](X, node, X) :- construct[value](X), callee[value](X, N), free_global[code](N, Name, _), not lib_global(Name, _, _).
 
+-- a string, number or boolean property of such a value (`new URL(s).pathname`) is a value of the language: its methods
+-- are the language's String, Number or Boolean members (lib_instance_member) and do nothing outside
+prim_read[effect](X, T2) :- member[value](X, Y, K), node_of[flow](Y, V), made_as[effect](V, T), host_prim_root(T, K, T2).
+host_prim_root(T, K, T2) :- host_type_prim(_, T, K, _), T2 is concat(T, concat(".", K)).
+prim_root_type(T2, G) :- host_type_prim(_, T, K, G), host_prim_root(T, K, T2).
+api_said[effect](C) :- api_mcall[effect](C, T, K), prim_root_type(T, G), lib_instance_member(G, K), not api_effect(javascript, T, K, _).
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), prim_read[effect](X, T),
+                              not api_call[effect](C, _, _).
 api_at[effect](C, R, K) :- api_call[effect](C, R, K).
 api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E).
