@@ -1,0 +1,46 @@
+-- summaries.rofl — WHAT A METHOD OF JAVA DOES WITH ITS INPUTS, said once for every call of it, over flows[java]
+-- (flow.rofl) and the effects of @graph (graph/effects.rofl).
+--
+--   summary[java](F, In, Out)   the value the input In of the method, constructor or lambda F is given may be,
+--                               unchanged, Out: In a parameter var(S, Name), elem(P) for what a varargs parameter P
+--                               collects, or fld(C, Key) for a field F reads; Out res(F) its result, fld(C, Key) a field
+--                               of any instance of C (or a static one), or eff(E, I) the argument I of a call with the
+--                               effect E
+--
+-- A summary is read inside its function only: a call in it is crossed by the summary of what the call runs (flow.rofl's
+-- java_runs: the overload of its arity, every override a virtual call may reach, a lambda that reaches its receiver,
+-- `super(..)` and `this(..)`), never by its body, so a summary composes through its callees and a recursion is a
+-- fixpoint. A lambda is a function of its own; what the method that holds it does with it is the lambda's call.
+-- The same file is read as a world of its own by examples/java/summaries, whose expected summaries were written first.
+
+imports(java, effect).
+
+-- ===================================================================== INPUTS
+java_in[java](F, P) :- java_param[java](F, J, P), not java_varargs[java](F, J).
+java_in[java](F, elem(P)) :- java_vparam[java](F, P).
+java_in[java](F, fld(C, Key)) :- flows[java](fld(C, Key), N), java_fn_at[java](F, N).
+
+-- ===================================================================== INSIDE ONE FUNCTION
+-- a step stays in F: a node of F (not of a lambda in it), a name of a scope of F, F's result
+java_scope_fn[java](F, F) :- java_fn[java](F).
+java_scope_fn[java](S, F) :- ts_scope_node[ast_ts](S), not java_fn[java](S), java_fn_at[java](F, S).
+java_reach[java](F, In, In) :- java_in[java](F, In).
+java_reach[java](F, In, Y) :- java_reach[java](F, In, X), java_step[java](X, Y, F).
+java_step[java](X, Y, F) :- flows[java](X, Y), java_fn_at[java](F, Y).
+java_reach[java](F, In, var(S, N)) :- java_reach[java](F, In, X), flows[java](X, var(S, N)), java_scope_fn[java](S, F).
+java_reach[java](F, In, res(F)) :- java_reach[java](F, In, X), flows[java](X, res(F)).
+-- a call crossed by its callee's summary: the argument A of the call C lands on the input P of G
+java_site[java](C, A) :- arg_node[code](C, _, A).
+java_site[java](E, A) :- java_eargs[java](E, _, A).
+java_cross[java](A, C, G, P) :- java_site[java](C, A), flows[java](A, P), java_in[java](G, P).
+java_reach[java](F, In, C) :- java_reach[java](F, In, A), java_cross[java](A, C, G, P), summary[java](G, P, res(G)),
+                              flows[java](res(G), C).
+java_reach[java](F, fld(K, Key), C) :- java_runs[java](C, G), java_fn_at[java](F, C), summary[java](G, fld(K, Key), res(G)),
+                                       flows[java](res(G), C).
+
+-- ===================================================================== THE SUMMARY
+summary[java](F, In, res(F)) :- java_reach[java](F, In, res(F)).
+summary[java](F, In, fld(C, Key)) :- java_reach[java](F, In, X), flows[java](X, fld(C, Key)).
+summary[java](F, In, eff(E, I)) :- java_reach[java](F, In, A), arg_node[code](C, I, A), call_effect[effect](C, E).
+summary[java](F, In, fld(C, Key)) :- java_reach[java](F, In, A), java_cross[java](A, _, G, P), summary[java](G, P, fld(C, Key)).
+summary[java](F, In, eff(E, I)) :- java_reach[java](F, In, A), java_cross[java](A, _, G, P), summary[java](G, P, eff(E, I)).
