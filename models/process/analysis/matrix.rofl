@@ -58,7 +58,7 @@ evidence(value_flow, typescript, "rules_js-dataflow"). evidence(value_flow, rust
 evidence(summaries, typescript, "rules_js-dataflow"). evidence(summaries, python, "python_summaries").
 evidence(value_flow, java, "java_flow"). evidence(summaries, java, "java_summaries").
 evidence(value_flow, csharp, "csharp_flow").
-evidence(taint, typescript, "js_taint").
+evidence(taint, typescript, "js_taint"). evidence(taint, python, "python_taint").
 evidence(control_flow, typescript, "rules_js-controlflow"). evidence(control_flow, rust, "rust_oracle"). evidence(control_flow, python, "python_control"). evidence(control_flow, java, "java_control").
 
 -- WHAT STANDS WITHOUT A WORLD OF ITS OWN: partial
