@@ -16,6 +16,7 @@
 //   node --experimental-strip-types scripts/merge_train.ts features        what each request did, by feature, for land to say
 //   node --experimental-strip-types scripts/merge_train.ts land            each request merged in turn
 //   node --experimental-strip-types scripts/merge_train.ts fail            the train is red: say so on its requests
+//   node --experimental-strip-types scripts/merge_train.ts next            requests still wait: dispatch the next train
 //   node --experimental-strip-types scripts/merge_train.ts rerun RUN       a run lost to its machine, run again once
 //
 // GITHUB_TOKEN and GITHUB_REPOSITORY from Actions; the state between steps is .cache/train/state.json.
@@ -66,9 +67,8 @@ const saidRed = async (n: number, sha: string): Promise<boolean> =>
 const read = (): State => JSON.parse(fs.readFileSync(STATE, 'utf8')) as State;
 const write = (s: State): void => { fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s, null, 2)); };
 
-/** The open requests labelled `queue` whose fast checks are green on their head, oldest first; one alone after a red
- *  train of several. */
-async function pick(): Promise<void> {
+/** The open requests labelled `queue` whose fast checks are green on their head, oldest first. */
+async function waiting(): Promise<Pr[]> {
   const open = await gh<any[]>('GET', '/pulls?state=open&base=main&per_page=100&sort=created&direction=asc');
   const ready: Pr[] = [];
   for (const p of open) {
@@ -93,6 +93,12 @@ async function pick(): Promise<void> {
     }
     ready.push({ number: p.number, title: p.title, ref: p.head.ref, head: p.head.sha, base: '', labels });
   }
+  return ready;
+}
+
+/** What waits, for this train: one alone after a red train of several. */
+async function pick(): Promise<void> {
+  const ready = await waiting();
   const solo = ready.some((p) => p.labels.includes(RED));
   const take = solo ? ready.filter((p) => p.labels.includes(RED)).slice(0, 1) : ready;
   write({ main: '', solo, stacked: [], returned: [] });
@@ -295,6 +301,14 @@ async function fail(): Promise<void> {
   else for (const p of s.stacked) await returnPr(p, `The train is red on this alone: ${reason}`);
 }
 
+/** A train that leaves requests waiting dispatches the next; a dispatch by the workflow's token starts a run. */
+async function next(): Promise<void> {
+  const left = await waiting();
+  if (!left.length) return void console.log('nothing waits: no next train');
+  await gh('POST', '/actions/workflows/merge-train.yml/dispatches', { ref: 'main' });
+  console.log(`${left.map((p) => `#${p.number}`).join(' ')} wait: the next train is called`);
+}
+
 /** A run whose jobs were cancelled while its commit is still the head of its branch was not superseded: its machine
  *  went away. Run its failed and cancelled jobs again, once. */
 async function rerun(id: string): Promise<void> {
@@ -314,7 +328,7 @@ async function rerun(id: string): Promise<void> {
 const [cmd, arg] = process.argv.slice(2);
 const steps: Record<string, () => unknown> = {
   pick, stack, regenerate, features, land, judge: () => { process.exitCode = judge(); },
-  fail, rerun: () => rerun(arg),
+  fail, next, rerun: () => rerun(arg),
 };
 if (!steps[cmd]) { console.error(`merge_train: ${Object.keys(steps).join(' | ')}`); process.exit(2); }
 await steps[cmd]();
