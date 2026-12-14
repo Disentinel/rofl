@@ -1744,6 +1744,10 @@ the file. So a world is raised and lowered as a database is: a process that ends
 or `ROFL_NB_DAEMON=0`) the rules of the next run evaluate only the edit (`model: edited` in `--json`'s `ms`); reading
 the texts and handing the world back to the session still cost what they cost (hono/src, 157 files, 2026-12-14: 22 s
 whole and 22 s by delta, of which the rules 3 s). A world not named is kept, as before, only while its session lives.
+An evaluated world's session is filled with every row and derivation only by the first read that needs them (`rows`
+of a relation it holds rows of, `fact`, `cell`, `why`, `whynot`, a question its kept rows do not answer); `ask`
+answers from the rows mesh kept, and a relation no rule concludes (`edb`) from the facts given: the same notebook,
+evaluate 22 -> 11 s, the whole run 37-41 -> 27-29 s, answers byte for byte.
 
 **An edit in one request.** `{"op":"edit","session":S,"out":["q(a)","q(b)"],"rofl":"q(c).\n"}` takes the base
 facts `out` names out in one pass by delta (what rests on them is overdeleted and what another firing still makes

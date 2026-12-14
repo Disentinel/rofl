@@ -132,6 +132,8 @@ static LIMIT_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64:
 static NEXT_DIR: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const DEFAULT_SPACE: i64 = if cfg!(feature = "breaks") { 500_000 } else { i64::MAX };
 /// What `full` says of a change to a world mesh evaluated.
+/// What the kernel writes of a world's evaluation, which no rule concludes.
+const KERNEL_WRITES: [&str; 7] = ["hole", "derived_by", "shrug", "unknown", "stratum", "unstratified", "dominated_by"];
 const WHOLE: &str = "mesh evaluated the world whole again";
 
 fn str_of<'a>(r: &'a Value, k: &str, missing: &'static str) -> Result<&'a str, &'static str> {
@@ -235,6 +237,8 @@ struct World {
     last: Value,
     /// how many times it changed or was evaluated: what a watcher was last told of
     version: u64,
+    /// whether `seen` holds every row and derivation (`Held::fill`): filled on the first read that needs it
+    filled: bool,
     /// the name its caller keeps it under among the kept worlds (`kept::slot`): its evaluation is taken on by delta
     /// from what any process last kept under that name, and kept there again
     name: Option<String>,
@@ -246,14 +250,14 @@ struct World {
 
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
-        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, name: None, kept: None, whole: None }
+        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None }
     }
 
     /// A text loaded or asserted: the facts and rules it states are no longer out.
     fn given(&mut self, text: &str) {
         let Some(t) = self.texts.as_mut() else { return };
         let s = &mut self.front;
-        if let Ok((ids, _, _)) = s.facts_of(text) {
+        if let Some(Ok((ids, _, _))) = (!t.out.is_empty()).then(|| s.facts_of(text)) {
             for f in ids {
                 t.out.remove(&s.eval.store.key(&s.eval.h, f));
             }
@@ -293,8 +297,16 @@ impl World {
         Ok(())
     }
 
-    /// The world evaluated, by mesh, where a change left it to be.
+    /// The world evaluated, by mesh, where a change left it to be, its session filled.
     fn settle(&mut self) -> Result<&mut Session, String> {
+        self.evaluated()?;
+        self.full();
+        Ok(self.seen.as_mut().unwrap())
+    }
+
+    /// The world evaluated, by mesh, where a change left it to be; its session is filled only by a read that needs
+    /// it (`full`).
+    fn evaluated(&mut self) -> Result<(), String> {
         if self.seen.is_none() {
             let t = std::time::Instant::now();
             let named = self.named();
@@ -342,6 +354,7 @@ impl World {
                     s
                 }
             };
+            self.filled = ran.held.is_none();
             self.held = ran.held;
             let space = self.front.eval.space;
             self.last = json!({
@@ -353,7 +366,7 @@ impl World {
             self.seen = Some(s);
             self.version += 1;
         }
-        Ok(self.seen.as_mut().unwrap())
+        Ok(())
     }
 
     /// Where the world of the name it is kept under lies, its walls beside the name; none for a world not named or
@@ -370,7 +383,7 @@ impl World {
     fn run(&mut self, extra: &[String]) -> Result<Ran, String> {
         let e = &self.front.eval;
         let workers = if e.budget < DEFAULT_BUDGET { 1 } else { std::thread::available_parallelism().map_or(1, |n| n.get()) };
-        let mut args = vec!["-w".to_string(), workers.to_string(), "--world".into(), "--fill".into()];
+        let mut args = vec!["-w".to_string(), workers.to_string(), "--world".into()];
         if e.budget != DEFAULT_BUDGET {
             args.extend(["--budget".into(), e.budget.to_string()]);
         }
@@ -423,7 +436,29 @@ impl World {
 
     /// The world as it stands: evaluated, or as given where it is not yet.
     fn now(&mut self) -> &mut Session {
+        self.full();
         self.seen.as_mut().unwrap_or(&mut self.front)
+    }
+
+    /// Whether the relation `q` asks is one no rule concludes: its rows are the facts given, which the session
+    /// holds before it is filled.
+    fn given_only(&mut self, q: &str) -> bool {
+        let Some(s) = self.seen.as_mut() else { return false };
+        let name = q.split(['(', '[']).next().unwrap_or("").trim();
+        // (what the kernel writes of an evaluation, a hole or a derivation, is put in the session as it is filled)
+        if KERNEL_WRITES.contains(&name) || name.starts_with("agg_") || name.starts_with("lattice_") {
+            return false;
+        }
+        let rel = s.eval.h.intern(name);
+        !s.eval.rules.iter().any(|r| r.clause.head.rel == rel) && !s.eval.view_names().iter().any(|v| v == name)
+    }
+
+    /// The world evaluated, its session filled with every row and derivation where it was not yet.
+    fn full(&mut self) {
+        if let (false, Some(s), Some(h)) = (self.filled, self.seen.as_mut(), self.held.as_ref()) {
+            h.fill(s);
+        }
+        self.filled = true;
     }
 
     /// The front took an addition: a world evaluated is evaluated again now, one not yet is left to be. What
@@ -647,7 +682,7 @@ impl Server {
             }
             "evaluate" => {
                 let w = self.world(r)?;
-                w.settle()?;
+                w.evaluated()?;
                 Ok(w.last.clone())
             }
             "resume" => {
@@ -836,7 +871,12 @@ impl Server {
             None => Vec::new(),
         };
         let persp = r.get("persp").and_then(|v| v.as_str()).map(|p| p.to_string());
-        let s = self.now(r)?;
+        let w = self.world(r)?;
+        // (a relation the kept rows hold none of is read without filling the session)
+        if !w.filled && w.held.as_ref().and_then(|h| h.count(&rel, persp.as_deref())) == Some(0) {
+            return Ok(json!({ "facts": [] }));
+        }
+        let s = w.now();
         Ok(json!({ "facts": facts_of_rel(s, &rel, persp.as_deref(), &at) }))
     }
 
@@ -1044,8 +1084,12 @@ impl Server {
     fn op_ask(&mut self, r: &Value) -> Result<Value, String> {
         let q = str_of(r, "query", "ask needs `query`")?.to_string();
         let w = self.world(r)?;
-        w.settle()?;
+        w.evaluated()?;
+        // (answered from the rows mesh kept, the session is not filled; else it is, and answers)
         let told = w.held.as_ref().and_then(|h| h.ask(&q));
+        if told.is_none() && !w.given_only(&q) {
+            w.full();
+        }
         let s = w.seen.as_mut().unwrap();
         let (a, places) = match told {
             Some((_, a, at)) => {
@@ -1059,10 +1103,11 @@ impl Server {
             }
         };
         let keys = if r.get("keys").and_then(|v| v.as_bool()).unwrap_or(false) { json!(a.keys) } else { Value::Null };
-        let unpopulatable = s.unpopulatable(&q).unwrap_or(false);
+        let partial = a.partial || s.eval.store.partial_eval;
+        let unpopulatable = w.front.unpopulatable(&q).unwrap_or(false);
         Ok(json!({
             "vars": a.vars, "rows": a.rows, "keys": keys, "unpopulatable": unpopulatable, "places": crate::place::json(&places),
-            "scanned": a.scanned, "probed": a.probed, "micros": a.micros, "partial": a.partial || s.eval.store.partial_eval,
+            "scanned": a.scanned, "probed": a.probed, "micros": a.micros, "partial": partial,
             "shrugs": a.shrugs.iter().map(|(row, line)| json!({ "row": row, "line": line })).collect::<Vec<_>>(),
         }))
     }
