@@ -6,6 +6,8 @@
 --                  a visibility macro clib.ts read), not named with a leading underscore (C's word for "not yours")
 --   cl_eff(N, E)   calling N can have the effect E: a call it reaches of the C library that @c says has E (an open by
 --                  the mode its call gives, or its caller's where it hands its own on), or a standard stream it names
+-- A function of the library that ends the process (calls exit or abort) reports a failure (readline's xmalloc running out
+-- of memory): what it does is not followed into its callers, as @c does not follow musl's own failure reports.
 -- A function of the library that only another of its functions defines elsewhere is linked as the linker links it: one
 -- of the caller's own file first, then one of any file not static to its own.
 
@@ -26,6 +28,8 @@ call_at(F, L, "", N) :- src_fnarg(F, L, N).
 to(F, L, X, F, L2) :- call_at(F, L, X, N), def_in(F, N, L2).
 to(F, L, X, F2, L2) :- call_at(F, L, X, N), not has_def_in(F, N), gdef(N, F2, L2).
 libc_at(F, L, X, N) :- call_at(F, L, X, N), not has_def_in(F, N), not has_gdef(N).
+edb(dies). dies("exit"). dies("_exit"). dies("_Exit"). dies("abort").
+fails(F, L) :- libc_at(F, L, _, N), dies(N).
 
 -- WHAT THE C LIBRARY SAYS of a call: a call on a descriptor or a stream already open does nothing more (opening it was
 -- the act); an open by the mode its call gives
@@ -61,5 +65,5 @@ act(F, L, E) :- src_names(F, L, S, _), name_effect(S, E).
 
 -- A FUNCTION HAS WHAT IT DOES AND WHAT WHAT IT CALLS DOES
 eff(F, L, E) :- act(F, L, E).
-eff(F, L, E) :- to(F, L, _, F2, L2), eff(F2, L2, E).
+eff(F, L, E) :- to(F, L, _, F2, L2), eff(F2, L2, E), not fails(F2, L2).
 cl_eff(N, E) :- cl_api(N), gdef(N, F, L), eff(F, L, E).

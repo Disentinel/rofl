@@ -97,3 +97,6 @@ tech(mpdecimal, library, "mpdecimal"). lib_token(mpdecimal, "libmpdec").
 tech(libjpeg, library, "IJG libjpeg"). lib_token(libjpeg, "libjavajpeg").
 tech(editline, library, "editline"). maintained_in(editline, editline_repo).
 repo_src(editline_repo, "https://github.com/troglobit/editline").
+maintained_in(bzip2, bzip2_sourceware). repo_src(bzip2_sourceware, "https://sourceware.org/git/bzip2.git"). -- the stable 1.0 line
+tech(libedit, library, "libedit (NetBSD's line editor)"). maintained_in(libedit, libedit_src).
+repo_src(libedit_src, "https://thrysoee.dk/editline/libedit-20260512-3.1.tar.gz"). -- no public git: the portable release
