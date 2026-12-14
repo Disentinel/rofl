@@ -465,3 +465,4 @@ runs(pr_447, t_ci_waste).
 result(t_ci_waste, m_ci_waste_min, 882, 583).
 learned(k_ci_waste_is_still_mostly_runs_cancelled_by_the_next_push, t_ci_waste).
 runs(pr_465, t_cell_taint_ts).
+runs(pr_491, t_cell_errors_ts).
