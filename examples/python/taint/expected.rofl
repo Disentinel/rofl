@@ -39,6 +39,7 @@ reached("tainted_getenv_remove", path, env).
 reached("tainted_helper", command, stdin).
 reached("tainted_input_eval", code, stdin).
 reached("tainted_list_args", command, argv).
+reached("tainted_method_chain", command, stdin).
 reached("tainted_network_open", path, network).
 reached("tainted_path_join", path, stdin).
 reached("tainted_quote_path", path, stdin).

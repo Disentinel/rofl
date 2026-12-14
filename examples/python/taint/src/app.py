@@ -76,7 +76,7 @@ def tainted_network_open():
 
 
 def tainted_method_chain():
-    name = input().strip().lower()
+    name = input().strip().replace("..", "")
     os.system("rm " + name)
 
 
