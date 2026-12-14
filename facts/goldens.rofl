@@ -6,7 +6,7 @@
 -- this replaced regenerated its expectation before every run, so no change
 -- to any `.rofl` could turn it red.
 --
--- 801 worlds.
+-- 802 worlds.
 
 edb(golden_state).
 edb(golden_rel).
@@ -814,6 +814,7 @@ golden_state("why_forest", "b2e7e360823de375", 961).
 golden_state("why_height", "ec7d91012b5b90a8", 860).
 golden_state("whynot_near", "33ad23c0a48f1718", 1201).
 golden_state("whynot_unloaded", "8f6d5b234ced0464", 706).
+golden_state("archify_flowchart", "96d4c5a1575a9a99", 1535).
 
 golden_host("nope", "01a3cc5e8d9555dd", 0, 175).
 golden_host("sus", "1f5b4a224e269910", 0, 332).
@@ -1636,6 +1637,7 @@ golden_cost("why_forest", 193, 801).
 golden_cost("why_height", 169, 728).
 golden_cost("whynot_near", 193, 919).
 golden_cost("whynot_unloaded", 132, 621).
+golden_cost("archify_flowchart", 324, 1269).
 
 golden_rel("aka", "@cell", 21).
 golden_rel("aka", "@mem", 43).
@@ -63103,3 +63105,57 @@ golden_rel("whynot_unloaded", "unit_concludes[main]", 2).
 golden_rel("whynot_unloaded", "uses_builtin[$kernel]", 3).
 golden_rel("whynot_unloaded", "writes_to[$kernel]", 34).
 golden_rel("whynot_unloaded", "wu_site[main]", 1).
+golden_rel("archify_flowchart", "@other", 9).
+golden_rel("archify_flowchart", "@wit", 221).
+golden_rel("archify_flowchart", "asserted_by[$kernel]", 58).
+golden_rel("archify_flowchart", "authority[main]", 5).
+golden_rel("archify_flowchart", "boot_rank[main]", 10).
+golden_rel("archify_flowchart", "concludes[$kernel]", 72).
+golden_rel("archify_flowchart", "conclusion_lit[$kernel]", 72).
+golden_rel("archify_flowchart", "conclusion_tense[$kernel]", 72).
+golden_rel("archify_flowchart", "derived_by[$kernel]", 228).
+golden_rel("archify_flowchart", "edb[main]", 49).
+golden_rel("archify_flowchart", "entered[main]", 6).
+golden_rel("archify_flowchart", "flow[main]", 4).
+golden_rel("archify_flowchart", "flow_col[main]", 7).
+golden_rel("archify_flowchart", "flow_kind[main]", 7).
+golden_rel("archify_flowchart", "flow_lane[main]", 7).
+golden_rel("archify_flowchart", "flow_note[main]", 7).
+golden_rel("archify_flowchart", "flow_start[main]", 1).
+golden_rel("archify_flowchart", "flowchart_edge[main]", 7).
+golden_rel("archify_flowchart", "flowchart_lane[main]", 3).
+golden_rel("archify_flowchart", "flowchart_main[main]", 6).
+golden_rel("archify_flowchart", "flowchart_node[main]", 7).
+golden_rel("archify_flowchart", "flows_to[main]", 4).
+golden_rel("archify_flowchart", "goes[main]", 2).
+golden_rel("archify_flowchart", "goes_any[main]", 7).
+golden_rel("archify_flowchart", "goes_when[main]", 5).
+golden_rel("archify_flowchart", "has_conclusion[$kernel]", 72).
+golden_rel("archify_flowchart", "has_kind[main]", 5).
+golden_rel("archify_flowchart", "has_lane[main]", 7).
+golden_rel("archify_flowchart", "has_note[main]", 6).
+golden_rel("archify_flowchart", "has_premise[$kernel]", 118).
+golden_rel("archify_flowchart", "imports[main]", 3).
+golden_rel("archify_flowchart", "lane[main]", 3).
+golden_rel("archify_flowchart", "lattice_decl[$kernel]", 1).
+golden_rel("archify_flowchart", "mode[main]", 19).
+golden_rel("archify_flowchart", "negated_under[main]", 19).
+golden_rel("archify_flowchart", "on_main[main]", 6).
+golden_rel("archify_flowchart", "perspective[main]", 3).
+golden_rel("archify_flowchart", "placed[main]", 7).
+golden_rel("archify_flowchart", "premise_lit[$kernel]", 118).
+golden_rel("archify_flowchart", "premise_neg[$kernel]", 24).
+golden_rel("archify_flowchart", "premise_pos[$kernel]", 88).
+golden_rel("archify_flowchart", "reads_from[$kernel]", 77).
+golden_rel("archify_flowchart", "reserved[main]", 37).
+golden_rel("archify_flowchart", "rule[$kernel]", 72).
+golden_rel("archify_flowchart", "rule_known[main]", 72).
+golden_rel("archify_flowchart", "sees[main]", 6).
+golden_rel("archify_flowchart", "step[main]", 7).
+golden_rel("archify_flowchart", "step_in[main]", 7).
+golden_rel("archify_flowchart", "step_kind[main]", 5).
+golden_rel("archify_flowchart", "step_note[main]", 6).
+golden_rel("archify_flowchart", "stratum[main]", 10).
+golden_rel("archify_flowchart", "undefined_premise[audit]", 13).
+golden_rel("archify_flowchart", "uses_builtin[$kernel]", 6).
+golden_rel("archify_flowchart", "writes_to[$kernel]", 72).

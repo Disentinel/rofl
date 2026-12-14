@@ -138,6 +138,7 @@
     "course": "node --experimental-strip-types scripts/course.ts",
     "showcase": "node --experimental-strip-types scripts/showcase.ts",
     "site": "node --experimental-strip-types scripts/site.ts",
+    "archify": "node --experimental-strip-types scripts/archify.ts",
     "bench": "node --experimental-strip-types scripts/bench.ts"
   },
   "devDependencies": {

@@ -1,0 +1,21 @@
+-- The areas of a JS/TS project as an architecture: a part per top folder (the files at the root are `entry`), a link
+-- from A to B where code of A calls a function of B, drawn for each area's strongest link only (Archify refuses a
+-- layout where a link crosses a part, so a dense graph is not drawn):
+--   npm run scan -- DIR --out F.rofl
+--   npm run archify -- architecture @js F.rofl domains/cs/hci/archify/examples/js-areas.rofl --title DIR
+file_in(F) :- flows[code](F, _).
+file_in(T) :- flows[code](_, T).
+area(F, A) :- file_in(F), N is str_segs(F, "/"), N > 1, A is str_seg(F, "/", 0).
+area(F, "entry") :- file_in(F), N is str_segs(F, "/"), N = 1.
+area_of(A) :- area(_, A).
+files(A, N) :- area_of(A), N is count(F : area(F, A)).
+uses(F, A, B) :- flows[code](F, T), area(F, A), area(T, B), A != B.
+reads(A, B, N) :- uses(_, A, B), N is count(F : uses(F, A, B)).
+lattice strongest(A, max N).
+strongest(A, N) :- reads(A, _, N).
+
+part(A, A) :- area_of(A).
+part_note(A, N) :- files(A, N).
+count_word("files").
+part_kind("entry", frontend).
+link_says(A, B, N) :- strongest(A, N), reads(A, B, N).

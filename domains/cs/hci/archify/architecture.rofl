@@ -1,0 +1,18 @@
+-- AN ARCHITECTURE, said as parts and links; `npm run archify -- architecture FILES` draws it with Archify's
+-- architecture renderer, which lays the parts out itself and refuses a layout where a link must cross a part.
+--   part(P, Label)            a part;  part_kind(P, Kind) as step_kind of the flowchart (backend)
+--   part_note(P, Text)        a line under the label
+--   link(A, B), link_says(A, B, Label)    A talks to B
+
+has_part_kind(P) :- part_kind(P, _).
+arch_kind(P, K) :- part_kind(P, K).
+arch_kind(P, "backend") :- part(P, _), not has_part_kind(P).
+has_part_note(P) :- part_note(P, _).
+arch_note(P, N) :- part_note(P, N).
+arch_note(P, "") :- part(P, _), not has_part_note(P).
+architecture_part(P, K, T, N) :- part(P, T), arch_kind(P, K), arch_note(P, N).
+said_link(A, B) :- link_says(A, B, _).
+architecture_link(A, B, W) :- link_says(A, B, W).
+architecture_link(A, B, "") :- link(A, B), not said_link(A, B).
+architecture_problem(A, "a link from no part") :- architecture_link(A, _, _), not part(A, _).
+architecture_problem(B, "a link to no part") :- architecture_link(_, B, _), not part(B, _).

@@ -69,6 +69,13 @@ check_opt("budget_wall", one_engine, ts).
 -- models/process/ci/cost.rofl since the domains moved (#392); the reference does not have to run it.
 check_opt("visual_terrain-island", one_engine, rust).
 
+-- the flowchart and architecture words of @archify (domains/cs/hci/archify) over the merge train: a step's
+-- column by a min lattice, the lanes, kinds and notes defaulted, the problems that refuse a chart
+check_world("archify_flowchart").
+check_file("archify_flowchart", "domains/cs/hci/archify/flowchart.rofl").
+check_file("archify_flowchart", "domains/cs/hci/archify/architecture.rofl").
+check_file("archify_flowchart", "domains/cs/hci/archify/examples/merge-train.rofl").
+
 -- ================================================ DEMOS THAT ARE NOT GOLDENS
 -- `npm run test:hosts` hashes each demo's output, because 21 of 23 demos call
 -- `why`, `whynot`, `excise`, `retract`, `fromSnapshot` or `tickAdvance` — the
