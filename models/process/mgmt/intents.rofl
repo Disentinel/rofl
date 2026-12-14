@@ -235,7 +235,7 @@ learned(k_a_library_written_over_its_c_runtime_is_read_through_it, t_lang_13).
 -- the fourteenth: React (the library most JavaScript apps are written in; its runtime the browser through react-dom),
 -- over @js and @html: what react-dom does with a host element's props read from react-dom 19.3.1's own sources
 bet(t_lang_react, "React as a language of the stdlib: @react, what JSX makes the browser do, each host element handed to @html as react-dom 19.3.1 makes it (its props read from react-dom's own sources), components, handlers and effect hooks through @js, an oracle of 21 elements of two apps run in Chromium").  aims_at(t_lang_react, stdlib).  forecast(t_lang_react, m_lang_ready, up).
-runs(pr_492, t_lang_react).
+runs(pr_493, t_lang_react).
 result(t_lang_react, m_lang_ready, 13, 14).
 learned(k_a_library_is_read_from_the_code_that_runs_it, t_lang_react).
 -- the same library closes the matrix cell stdlib x swift (after #472 says 97)
