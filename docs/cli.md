@@ -1073,6 +1073,18 @@ given may be unchanged its result `res(F)`, an attribute `fld(C, Key)`, or argum
 function held by a value (passed by name, given to a decorator) is what the call of that value runs, and `f(*a, **kw)`
 hands the elements on. Checked by `npm test` as `python_summaries` (`examples/python/summaries`, `expected.rofl` written
 before the rules and confirmed by Python running `trace.py`; `sum_score(Hit, Missed, Wrong, N)`, 22, 0, 0 of 22).
+**Taint in Python** (an outside input that reaches a sink) is `domains/cs/software/code/python/taint.rofl`, part of
+`@python`, in the words of `@js`'s: `rofl ask 'tainted[taint](Sink, Source, Kind)' @python code.rofl`, and `rofl why` of
+it is the path. Both ends are the effect table: an input is a call or a read of `env_read`, `disk_read`, `stdin`,
+`net_request` (`os.environ[...]`, `os.getenv`, `input()`, `open(p).read()`, `urlopen`) or `sys.argv`; a sink is the argument
+of `proc_spawn` (`command`, every argument), `disk_*` (`path`), `net_request` (`request`), `execute` of a database the table
+names (`sql`) or `eval`/`exec`/`compile` (`code`). Inside a function the value goes where `flows[py]` moves it and through
+`+`, `%`, an f-string, an attribute, an element or a method of it, a list that holds it and a library call with no effect
+(`os.path.join`, `"{}".format`); `int`, `len` cut it, `shlex.quote` cleans it for `command` only (still a `path`). A call of
+the corpus is crossed by what the callee says once of its parameters: `sinks_arg[taint](F, P, Sink, Kind)`, F hands its
+parameter P to the sink. +1.5 % steps on 1000 files of Django, time and memory in noise. Checked by `npm test` as
+`python_taint` (`examples/python/taint`: Python ran every case with each input marked and an audit hook on every sink,
+`trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 16, 0, 0 of 16, no path from the 7 clean cases).
 **Where a value of Java goes**: `flows[java](X, Y)` of `@java` (`domains/cs/software/code/java/flow.rofl`), the value at X
 may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity the call
 has (varargs into its elements), a result into its call, a constructor's argument (`new`, `super(..)`, `this(..)`), a field
