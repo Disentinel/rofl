@@ -1,0 +1,143 @@
+-- taint.rofl — AN OUTSIDE INPUT OF JAVA THAT REACHES A SINK, in the words of @js's js-taint.rofl and @python's taint.rofl:
+-- what came in from outside the program (the environment, a file, the network, stdin, main's argv) and where it goes out
+-- again as a command, a path, a request, SQL, a class name or a stream deserialized. Both ends are the effects of @graph
+-- (graph/effects.rofl over graph/effects/java.rofl and what jdk-effects.rofl derives from the JDK's sources): a call
+-- that takes from outside is an input, a call that acts outside is a sink at the argument that says what it does, or at
+-- its receiver where the value says it (`pb.start()`, `url.openStream()`). Between them the value is carried where
+-- flows[java] (flow.rofl) moves it inside a method, and through what computes a new value from it: `+`, an array that
+-- holds it, an element or a field read off it, a method of the library called on it, a call of the library with no
+-- effect (`String.format`, `new ProcessBuilder(cmd)`), and a value of the library it is added to (`sb.append(x)`,
+-- `list.add(x)`). A call of the corpus is crossed by what its callee says once of its parameters: which of them its
+-- result carries, which of them reach a sink, which of them it stores into a field.
+--
+--   tainted[taint](S, Src, K)      the sink call S is handed what the input Src gave; K what kind of sink
+--   sinks_arg[taint](F, P, S, K)   the method F hands its parameter P (var(S, Name), elem(P) for varargs) to the sink S
+--   java_carries[java](X, O)       the place or node X may hold what O gave, O src(S) or arg(F, P)
+--
+-- A call of the JDK whose every overload returns a number or a boolean (`Integer.parseInt`, `s.length()`, `s.equals(t)`)
+-- carries nothing: the return types are read from the JDK's sources (facts/jdk-surface.rofl). A field is one place for
+-- every instance (flow.rofl). A lambda the library runs (`xs.forEach(x -> ..)`) is not followed.
+
+imports(taint, java). imports(taint, effect). imports(taint, main). imports(main, taint). imports(java, taint).
+
+-- ===================================================================== WHAT COMES IN AND WHAT GOES OUT
+edb(java_taint_source). edb(java_taint_sink). edb(java_taint_input_member). edb(java_taint_recv). edb(java_taint_named).
+edb(java_taint_sql_key). edb(java_taint_sql_at). edb(java_taint_number).
+java_taint_source(env_read, env). java_taint_source(disk_read, file). java_taint_source(stdin, stdin).
+java_taint_source(net_request, network).
+java_taint_sink(proc_spawn, command). java_taint_sink(disk_write, path). java_taint_sink(disk_read, path).
+java_taint_sink(disk_delete, path). java_taint_sink(net_request, request). java_taint_sink(net_connect, request).
+-- the kinds whose call says what it does by the value it is made on: a ProcessBuilder started, a URL opened
+java_taint_recv(command). java_taint_recv(request).
+-- the standard input, a value the table reads as System's member in
+java_taint_input_member("System", "in", stdin).
+-- what loads a class by its name and what makes an object of a stream; the table leaves them unsaid
+java_taint_named("Class", "forName", 0, code). java_taint_named("ClassLoader", "loadClass", 0, code).
+java_taint_named("java/io.ObjectInputStream", "readObject", recv, deserialize).
+java_taint_named("java/io.ObjectInputStream", "readUnshared", recv, deserialize).
+java_taint_named("ObjectInputStream", "readObject", recv, deserialize).
+java_taint_named("ObjectInputStream", "readUnshared", recv, deserialize).
+-- a call of JDBC whose first argument is SQL
+java_taint_sql_key("executeQuery"). java_taint_sql_key("executeUpdate"). java_taint_sql_key("executeLargeUpdate").
+java_taint_sql_key("addBatch"). java_taint_sql_key("prepareStatement"). java_taint_sql_key("prepareCall").
+java_taint_sql_at("Statement", "execute"). java_taint_sql_at("PreparedStatement", "execute").
+java_taint_sql_at("CallableStatement", "execute").
+-- the types of a value that holds no text
+java_taint_number("int"). java_taint_number("long"). java_taint_number("short"). java_taint_number("byte").
+java_taint_number("char"). java_taint_number("float"). java_taint_number("double"). java_taint_number("boolean").
+java_taint_number("Integer"). java_taint_number("Long"). java_taint_number("Short"). java_taint_number("Byte").
+java_taint_number("Float"). java_taint_number("Double"). java_taint_number("Boolean").
+
+-- ===================================================================== THE INPUTS
+java_source[java](C, K) :- call_effect[effect](C, E), java_taint_source(E, K), not java_handle[java](C).
+java_source[java](O, K) :- root_read[effect](O, R, Key), java_taint_input_member(R, Key, K).
+java_source[java](P, argv) :- symbol[graph](F, method, "main"), java_param[java](F, 0, P), java_arity[java](F, 1).
+java_carries[java](S, src(S)) :- java_source[java](S, _).
+-- a call that makes a handle gives no input yet, what its methods read does: a value of a type whose methods the table
+-- says (`url.openConnection()`), unless it is a stream or a reader (`new FileInputStream(f)` is the file's content)
+java_handle[java](C) :- api_tyobj[effect](C, Ty), java_handle_type[java](Ty).
+java_handle[java](C) :- api_at[effect](C, R, K), K != "", T is concat(R, concat(".", K)), java_handle_type[java](T).
+java_handle[java](C) :- java_jdk_at[java](C, P, Cl, K), jdk_returns(P, Cl, K, Ty), jdk_sees(P, Cl, P2, C2), jdk_tname_is(Ty, C2),
+                        jdk_row_root(P2, C2, T), java_handle_type[java](T).
+java_handle_type[java](T) :- api_effect(java, T, _, _), not java_stream_root[java](T).
+java_stream_root[java](T) :- jdk_tname(P, C, T), jdk_anc(P, C, "java/io", "InputStream").
+java_stream_root[java](T) :- jdk_tname(P, C, T), jdk_anc(P, C, "java/io", "Reader").
+-- a parameter is its method's own label
+java_carries[java](P, arg(F, P)) :- java_param[java](F, J, P), not java_varargs[java](F, J).
+java_carries[java](elem(P), arg(F, elem(P))) :- java_vparam[java](F, P).
+
+-- ===================================================================== WHERE IT GOES INSIDE A METHOD
+-- flows[java], but into a callee's parameter or out of its result: those the callee's summary says, below
+java_carries[java](Y, L) :- java_carries[java](X, L), flows[java](X, Y), not java_xcall[java](X, Y).
+java_xcall[java](A, P) :- java_cross[java](A, _, _, P).
+java_xcall[java](res(G), C) :- java_runs[java](C, G), flows[java](res(G), C).
+java_carries[java](E, L) :- java_carries[java](X, L), passes[value](E, X).
+
+-- ===================================================================== WHAT IS MADE FROM IT
+java_carries[java](B, L) :- java_carries[java](X, L), java_operand[java](B, X).
+java_operand[java](B, X) :- ts_k[ast_ts](B, java, binary_expression), attr[ast_ts](B, operator, "+"), child[ast_ts](B, left, 0, X).
+java_operand[java](B, X) :- ts_k[ast_ts](B, java, binary_expression), attr[ast_ts](B, operator, "+"), child[ast_ts](B, right, 0, X).
+-- an array that holds it, an element of it, a field read off it
+java_operand[java](L, X) :- ts_k[ast_ts](L, java, array_initializer), child[ast_ts](L, c, _, X).
+java_operand[java](N, L) :- ts_k[ast_ts](N, java, array_creation_expression), child[ast_ts](N, value, 0, L).
+java_operand[java](N, X) :- ts_k[ast_ts](N, java, array_access), child[ast_ts](N, array, 0, X).
+java_operand[java](M, O) :- member[value](M, O, _), not callee[value](_, M).
+-- a method of the library called on it, unless it makes a number
+java_operand[java](C, O) :- callee[value](C, M), member[value](M, O, _), not java_call[java](C), not java_counts[java](C).
+-- a call of the library that takes nothing in from outside and puts nothing out hands on what its arguments carry
+-- (`String.format` reads the host's locale and still makes its text of them)
+java_lib_arg[java](C, A) :- arg_node[code](C, _, A), not java_call[java](C), not java_io_call[java](C),
+                            not java_explicit[java](C, _).
+java_io_call[java](C) :- call_effect[effect](C, E), java_taint_source(E, _).
+java_io_call[java](C) :- call_effect[effect](C, E), java_taint_sink(E, _).
+java_operand[java](C, A) :- java_lib_arg[java](C, A), not java_counts[java](C).
+-- and into the value it is called on, where that value keeps it: a collection or a map it is added to, a builder or
+-- an Appendable (`list.add(x)`, `sb.append(x)`), a method that answers its own type (`pb.command(x)`), not of a text
+java_carries[java](P, L) :- java_lib_arg[java](C, A), java_keeps[java](C), callee[value](C, M), member[value](M, O, _),
+                            java_place[java](O, P), java_carries[java](A, L).
+java_keeps[java](C) :- java_jdk_at[java](C, P, Cl, _), java_holds[java](P, Cl).
+java_keeps[java](C) :- java_jdk_at[java](C, P, Cl, K), jdk_returns(P, Cl, K, Cl), not java_text[java](P, Cl).
+java_holds[java](P, Cl) :- jdk_anc(P, Cl, "java/util", "Collection").
+java_holds[java](P, Cl) :- jdk_anc(P, Cl, "java/util", "Map").
+java_holds[java](P, Cl) :- jdk_anc(P, Cl, "java/lang", "Appendable").
+java_text[java](P, Cl) :- jdk_anc(P, Cl, "java/lang", "CharSequence"), not java_holds[java](P, Cl).
+-- the JDK's class and member a call of the library is, by the name the table reads it under
+java_jdk_at[java](C, P, Cl, K) :- api_at[effect](C, R, K), jdk_tname(P, Cl, R).
+-- a call of the JDK every overload of which returns a number or a boolean
+java_counts[java](C) :- java_jdk_at[java](C, P, Cl, K), jdk_returns(P, Cl, K, T), java_taint_number(T),
+                        not java_text_ret[java](P, Cl, K).
+java_text_ret[java](P, Cl, K) :- jdk_returns(P, Cl, K, T), not java_taint_number(T).
+
+-- ===================================================================== ACROSS A CALL OF THE CORPUS, by what the callee says
+java_ret[java](G, P) :- java_carries[java](res(G), arg(G, P)).
+java_carries[java](C, L) :- java_cross[java](A, C, G, P), java_ret[java](G, P), java_carries[java](A, L).
+java_carries[java](C, src(S)) :- java_carries[java](res(G), src(S)), java_runs[java](C, G), flows[java](res(G), C).
+-- a parameter the callee stores into a field: the field holds what the argument does
+java_carries[java](fld(K, Key), L) :- java_carries[java](fld(K, Key), arg(G, P)), java_cross[java](A, _, G, P),
+                                      java_carries[java](A, L).
+
+-- ===================================================================== THE SINKS
+-- a path where the call names the file (`Files.delete(p)`, `new FileWriter(p)`), not a method of what it opened
+java_sink_arg[java](C, A, path) :- call_effect[effect](C, E), java_taint_sink(E, path), api_call[effect](C, _, _),
+                                   arg_node[code](C, 0, A).
+java_sink_arg[java](C, A, request) :- call_effect[effect](C, E), java_taint_sink(E, request), arg_node[code](C, 0, A),
+                                      not java_sql[java](C).
+java_sink_arg[java](C, A, command) :- call_effect[effect](C, proc_spawn), arg_node[code](C, _, A).
+java_sink_arg[java](C, O, K) :- call_effect[effect](C, E), java_taint_sink(E, K), java_taint_recv(K), callee[value](C, M),
+                                member[value](M, O, _), not java_sql[java](C).
+java_sink_arg[java](C, A, K) :- api_at[effect](C, R, Key), java_taint_named(R, Key, I, K), I != recv, arg_node[code](C, I, A).
+java_sink_arg[java](C, O, K) :- api_at[effect](C, R, Key), java_taint_named(R, Key, recv, K), callee[value](C, M),
+                                member[value](M, O, _).
+java_sink_arg[java](C, A, sql) :- java_sql[java](C), arg_node[code](C, 0, A).
+java_sql[java](C) :- api_at[effect](C, _, Key), java_taint_sql_key(Key), call_effect[effect](C, _).
+java_sql[java](C) :- api_at[effect](C, R, Key), java_taint_sql_at(R, Key), call_effect[effect](C, _).
+java_hit[java](S, O, K) :- java_sink_arg[java](S, A, K), java_carries[java](A, O).
+
+-- the method F hands its parameter P to the sink S, through what it calls too
+java_sinks[java](F, P, S, K) :- java_hit[java](S, arg(F, P), K).
+java_sinks[java](G, Q, S, K) :- java_sinks[java](F, P, S, K), java_cross[java](A, _, F, P), java_carries[java](A, arg(G, Q)).
+java_into[java](S, Src, K) :- java_sinks[java](F, P, S, K), java_cross[java](A, _, F, P), java_carries[java](A, src(Src)).
+
+tainted[taint](S, Src, K) :- java_hit[java](S, src(Src), K).
+tainted[taint](S, Src, K) :- java_into[java](S, Src, K).
+sinks_arg[taint](F, P, S, K) :- java_sinks[java](F, P, S, K).

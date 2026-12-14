@@ -346,6 +346,7 @@ bet(t_cell_errors_ts, "errors in @js: what may throw or reject (a throw, a libra
 -- errors in @js (world js_errors 34 of 34 cases, ESM and CommonJS); webpack/lib 450 files 19.0 s / 3.34 GB with it and
 -- without, +0.3 % steps: 1 815 entries, 241 let a failure out, 20 rethrows, 5 empty handlers, 1 dropped promise
 observed(m_analysis_cells, 100, 20261214, "errors in TypeScript/JS done (js_errors: what throws or rejects, where it is caught, what an entry lets out, a promise nobody waits for, an empty handler, a rethrow; 34 of 34 cases, 0 wrong)").
+observed(m_analysis_cells, 102, 20261214, "taint in Java done (world java_taint: 16 of 16 paths Java saw under strace said, 0 false alarms of 9 clean cases: argv, stdin, the environment, a file and a response into a command, a path, a request, SQL, a class name and a stream deserialized; through a helper, a lambda, a field, a StringBuilder and a list; Integer.parseInt and length() cut, a PreparedStatement parameter clean)").
 result(t_cell_errors_ts, m_analysis_cells, 99, 100).
 learned(k_a_raise_is_an_edge_of_control_flow, t_cell_cflow_py).
 bet(t_cell_vflow_cs, "value flow in C#: assignment, arguments into the overload of the call's arity by position or name, defaults, out and ref back to the caller, results, constructors and : base(..) / : this(..), fields and auto-properties through this, an instance, the class or a bare name, a property's setter and getter, lambdas run as delegates (csharp/flow.rofl, world csharp_flow)").  aims_at(t_cell_vflow_cs, stdlib).  forecast(t_cell_vflow_cs, m_analysis_cells, up).  runs(pr_471, t_cell_vflow_cs).
@@ -359,6 +360,8 @@ result(t_cell_taint_py, m_analysis_cells, 98, 99).
 learned(k_a_try_with_resources_is_a_finally_the_code_does_not_write, t_cell_cflow_java).
 bet(t_cell_summaries_java, "summaries in Java: what a method hands from a parameter, a varargs element or a field it reads to its result, a field or an effect's argument, crossing each call by the summary of what it runs: the overload of its arity, every override below the method placed, a lambda (java/summaries.rofl over flows[java], world java_summaries)").  aims_at(t_cell_summaries_java, stdlib).  forecast(t_cell_summaries_java, m_analysis_cells, up).  runs(pr_490, t_cell_summaries_java).
 result(t_cell_summaries_java, m_analysis_cells, 99, 100).
+bet(t_cell_taint_java, "taint in Java: inputs and sinks by the effect tables and the JDK's own sources (a handle like a URLConnection is no input yet, a stream is; a JDK call returning a number or a boolean carries nothing), carried by flows[java] inside a method and by what each method says of its parameters across calls: its result, a sink, a field (java/taint.rofl, world java_taint)").  aims_at(t_cell_taint_java, stdlib).  forecast(t_cell_taint_java, m_analysis_cells, up).
+result(t_cell_taint_java, m_analysis_cells, 101, 102).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").

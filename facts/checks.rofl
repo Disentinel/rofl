@@ -5507,6 +5507,46 @@ check_file("java_summaries", "domains/cs/software/code/java/summaries-oracle.rof
 check_file("java_summaries", "examples/java/summaries/expected.rofl").
 check_file("java_summaries", "examples/java/summaries/facts.rofl").
 check_opt("java_summaries", one_engine, rust).
+-- taint in Java (java/taint.rofl, tainted[taint]) against examples/java/taint: which outside input reaches which sink,
+-- said in expected.rofl by Java running every case under strace with each input marked (trace.py, verify/Run.java):
+-- the environment, stdin, argv, a file, a response into a command, a path, a request, SQL, a class name, a stream
+-- deserialized; numbers and booleans carry nothing. taint_score(H, M, W, N). Rust only, as java_summaries
+check_world("java_taint").
+check_file("java_taint", "domains/cs/software/code/roles/roles.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/graph.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/effects.rofl").
+check_file("java_taint", "domains/cs/software/code/graph/effects/java.rofl").
+check_file("java_taint", "domains/cs/software/code/java/facts/jdk-surface.rofl").
+check_file("java_taint", "domains/cs/software/code/java/jdk-effects.rofl").
+check_file("java_taint", "domains/cs/software/code/java/flow.rofl").
+check_file("java_taint", "domains/cs/software/code/java/summaries.rofl").
+check_file("java_taint", "domains/cs/software/code/java/taint.rofl").
+check_file("java_taint", "domains/cs/software/code/java/taint-oracle.rofl").
+check_file("java_taint", "examples/java/taint/expected.rofl").
+check_file("java_taint", "examples/java/taint/facts.rofl").
+check_opt("java_taint", one_engine, rust).
 -- control flow in Python (python/control.rofl) against examples/python/control: whether each probe `seen("Tag")` of src/ runs
 -- always, maybe or never, and which functions raise, are reached or unreached, said in expected.rofl before the rules and
 -- checked by Python running it (trace.py); cf_score(R, L, W, N) and fn_score(H, M, W, N). Rust only, as graph_py
