@@ -1,0 +1,24 @@
+-- summaries-oracle.rofl — summary[csharp] (summaries.rofl) AGAINST A FIXTURE THAT SAYS BEFOREHAND WHAT EACH METHOD DOES
+-- WITH ITS INPUTS: sums(M, In, Out) and never(M, In, Out) of its expected.rofl, named as its header says.
+--   sum_seen(M, In, Out)       the model says it
+--   sum_missed(M, In, Out)     expected and not said: the model is unsound there
+--   sum_wrong(M, In, Out)      said where the fixture says it is not
+--   sum_extra(M, In, Out)      said and not named by the fixture: imprecise, not wrong
+--   sum_score(H, M, W, N)      of the N expected, H said and M missed; W said where never
+imports(main, csharp). imports(main, graph). imports(main, ast_ts).
+sum_qn(F, Text) :- qname[graph](F, Q), 2 is str_segs(Q, ":"), Text is str_seg(Q, ":", 1).
+sum_qn(A, Text) :- csf_acc[csharp](A, P, _), sum_qn(P, Text).
+sum_in(F, var(S, Name), Name) :- summary[csharp](F, var(S, Name), _).
+sum_in(F, elem(var(S, Name)), Text) :- summary[csharp](F, elem(var(S, Name)), _), Text is concat(Name, "[]").
+sum_in(F, fld(C, Key), Text) :- summary[csharp](F, fld(C, Key), _), sum_qn(C, Q), Text is concat(Q, concat(".", Key)).
+sum_out(F, res(F), "result") :- summary[csharp](F, _, res(F)).
+sum_out(F, fld(C, Key), Text) :- summary[csharp](F, _, fld(C, Key)), sum_qn(C, Q), Text is concat(Q, concat(".", Key)).
+sum_out(F, eff(E, I), eff(E, I)) :- summary[csharp](F, _, eff(E, I)).
+sum_out(F, var(S, Name), Name) :- summary[csharp](F, _, var(S, Name)).
+sum_seen(Fn, In, Out) :- summary[csharp](F, I, O), sum_qn(F, Fn), sum_in(F, I, In), sum_out(F, O, Out).
+sum_missed(F, I, O) :- sums(F, I, O), not sum_seen(F, I, O).
+sum_wrong(F, I, O) :- never(F, I, O), sum_seen(F, I, O).
+sum_extra(F, I, O) :- sum_seen(F, I, O), not sums(F, I, O), not never(F, I, O).
+sum_hit(F, I, O) :- sums(F, I, O), sum_seen(F, I, O).
+sum_score(H, M, W, N) :- H is count(F, I, O : sum_hit(F, I, O)), M is count(F2, I2, O2 : sum_missed(F2, I2, O2)),
+                         W is count(F3, I3, O3 : sum_wrong(F3, I3, O3)), N is count(F4, I4, O4 : sums(F4, I4, O4)).
