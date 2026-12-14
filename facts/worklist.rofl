@@ -4554,7 +4554,7 @@ work_state(w_lang_css, open).
 work_needs(w_lang_css, w_lang_html).
 work(w_lang_react,
   "REACT, A LIBRARY OVER @js: what JSX makes the browser do, by react-dom's own sources (which props become which attributes, what a host component of each tag is), handing each host element to @html's effects; when: render, after commit (useEffect, useLayoutEffect), on an event (onClick...). ORACLE: a small app rendered in Chromium, its requests recorded. Answers of the JS model may move: the PR goes to the owner.").
-work_state(w_lang_react, open).
+work_state(w_lang_react, done).
 work_needs(w_lang_react, w_lang_html).
 work(w_lang_sql, "SQL (Stack Overflow 2025 #3): a grammar in ts_tree, @graph roles, and its runtime's effects (a statement that reads, writes, drops, calls out: COPY TO, pg_read_file, LOAD_FILE) derived from one engine's sources, PostgreSQL first (SQLite second); oracle of statements.").
 work_state(w_lang_sql, open).

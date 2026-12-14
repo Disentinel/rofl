@@ -1,0 +1,108 @@
+-- react-dom.rofl — WHAT REACT-DOM DOES WITH A HOST ELEMENT'S PROPS, read from react-dom's own sources as oxc writes their
+-- trees ([ast_oxc]), after scanner/react_dom.ts has taken Flow's types out. react_dom.ts asks these over the sources of
+-- one release and writes facts/react-dom-surface.rofl; the model reads that file, never the sources.
+--
+--   src_prop_attr(P, A)      the prop P is set as the attribute A: a case of setProp's switch on the prop's name (or a
+--                            case it falls through to) calls a set...Attribute with A, or with the name itself (`key`)
+--   src_url_prop(P)          the case of P runs the value through sanitizeURL: React reads it as a URL
+--   src_fn_prop(P)           the case of P asks first whether the value is a function (`typeof value === 'function'`):
+--                            a function given there is kept to be called (a form's action), no attribute holds it
+--   src_cased(P)             P has a case of its own: what the default does with a prop is not P's
+--   src_event_char(I, C)     the default case returns, setting nothing, for a prop whose I-th character is C (`key[0] ===
+--                            'o'`): the event props
+--   src_event(P)             the name of an event a listener is registered for (registerTwoPhaseEvent('onChange', ..),
+--                            and each name of the list a loop registers, 'on' before it in capitals: 'click' -> onClick)
+--   src_alias(P, A)          the default sets a prop as the attribute its alias map names (getAttributeAlias), else as P
+--   src_inert(T)             createInstance makes a T by the fragment parser (`div.innerHTML = '<script>...'`): the
+--                            element is the parser's, already started, and what it would run never runs
+--   src_resource(T, X)       getResource makes a T a resource of the document, created anew, when the prop X is given
+--                            (`pendingProps.async`, `pendingProps.src`): a script with both runs
+--   src_deps_hook(K, C, D)   the hook K React exports (ReactHooks.js) takes a list of dependencies as its D-th argument
+--                            (the parameter `deps`, which the reconciler compares with the last render's,
+--                            areHookInputsEqual) and the function that list guards as the argument before it
+imports(main, ast_oxc).
+
+k(X, K) :- node[ast_oxc](X, K, _).
+nm(X, S) :- attr[ast_oxc](X, name, S).
+str(X, S) :- node[ast_oxc](X, string_literal, _), attr[ast_oxc](X, value, S).
+fn_named(Fn, F) :- k(Fn, function), child[ast_oxc](Fn, id, 0, I), nm(I, F).
+
+-- THE SWITCHES: of setProp, of createInstance and of getResource, each on the name it is given
+sw(F, S) :- fn_named(Fn, F), sw_fn(F), in_fn(Fn, S), k(S, switch_statement).
+edb(sw_fn). sw_fn("setProp"). sw_fn("createInstance"). sw_fn("getResource").
+case_of(F, C, I, V) :- sw(F, S), child[ast_oxc](S, cases, I, C), child[ast_oxc](C, test, 0, T), str(T, V).
+default_of(F, C) :- sw(F, S), child[ast_oxc](S, cases, _, C), k(C, switch_case), not tested(C).
+tested(C) :- k(C, switch_case), child[ast_oxc](C, test, 0, _).
+-- a case falls through to the next where its last statement (or a block's last) does not leave the switch
+case_at(F, C, I) :- sw(F, S), child[ast_oxc](S, cases, I, C).
+last(C, X) :- case_at(_, C, _), child[ast_oxc](C, consequent, I, X), J is I + 1, not child[ast_oxc](C, consequent, J, _).
+ends(C, X) :- last(C, X), not k(X, block_statement).
+ends(C, Y) :- last(C, X), k(X, block_statement), child[ast_oxc](X, body, I, Y), J is I + 1, not child[ast_oxc](X, body, J, _).
+leaves(C) :- ends(C, X), k(X, break_statement).
+leaves(C) :- ends(C, X), k(X, return_statement).
+reach(F, C, C) :- case_at(F, C, _).
+reach(F, C, D) :- reach(F, C, D0), not leaves(D0), case_at(F, D0, I), J is I + 1, case_at(F, D, J).
+-- the nodes of a case
+under(C, X) :- case_at(_, C, _), child[ast_oxc](C, consequent, _, X).
+under(C, Y) :- under(C, X), child[ast_oxc](X, _, _, Y).
+runs(F, V, X) :- case_of(F, C, _, V), reach(F, C, D), under(D, X).
+
+-- SETPROP: the attribute a prop is set as, and how
+calls_named(X, N) :- k(X, call_expression), child[ast_oxc](X, callee, 0, Ce), nm(Ce, N).
+calls_named(X, N) :- k(X, call_expression), child[ast_oxc](X, callee, 0, Ce), k(Ce, static_member_expression),
+                     child[ast_oxc](Ce, property, 0, P), nm(P, N).
+setter(N) :- calls_named(_, N), P is str_sub(N, 0, 3), P = "set", K is str_segs(N, "Attribute"), K > 1,
+             L is K - 1, E is str_seg(N, "Attribute", L), E = "".
+sets(X, A) :- calls_named(X, N), setter(N), child[ast_oxc](X, arguments, _, Ar), str(Ar, A).
+sets(X, "") :- calls_named(X, N), setter(N), child[ast_oxc](X, arguments, _, Ar), nm(Ar, "key").
+src_prop_attr(P, A) :- runs("setProp", P, X), sets(X, A), A != "".
+src_prop_attr(P, P) :- runs("setProp", P, X), sets(X, "").
+src_url_prop(P) :- runs("setProp", P, X), calls_named(X, "sanitizeURL").
+src_fn_prop(P) :- runs("setProp", P, X), k(X, if_statement), child[ast_oxc](X, test, 0, T), typeof_fn(T).
+typeof_fn(T) :- k(T, binary_expression), attr[ast_oxc](T, operator, "StrictEquality"), child[ast_oxc](T, left, 0, L),
+                attr[ast_oxc](L, operator, "Typeof"), child[ast_oxc](T, right, 0, R), str(R, "function").
+src_cased(P) :- case_of("setProp", _, _, P).
+
+-- THE DEFAULT: a prop whose characters are those the default's test returns on is an event's; any other is set as its alias
+dflt(X) :- default_of("setProp", C), under(C, X).
+src_event_char(I, Ch) :- dflt(X), k(X, binary_expression), attr[ast_oxc](X, operator, "StrictEquality"),
+                         child[ast_oxc](X, left, 0, L), k(L, computed_member_expression), child[ast_oxc](L, object, 0, O),
+                         nm(O, "key"), child[ast_oxc](L, expression, 0, N), attr[ast_oxc](N, value, I),
+                         child[ast_oxc](X, right, 0, R), str(R, Ch).
+-- the function the default calls: one of its file, or the default export of the module it imports it from by that name
+alias_fn(Fn) :- dflt(X), calls_named(X, F), fn_named(Fn, F).
+alias_fn(Fn) :- dflt(X), calls_named(X, F), node[ast_oxc](X, _, File), node[ast_oxc](I, import_declaration, File),
+                child[ast_oxc](I, specifiers, _, Sp), k(Sp, import_default_specifier), child[ast_oxc](Sp, local, 0, L), nm(L, F),
+                child[ast_oxc](I, source, 0, S), str(S, Path), K is str_segs(Path, "/"), J is K - 1, B is str_seg(Path, "/", J),
+                G is concat(B, ".js"), node[ast_oxc](E, export_default_declaration, G), child[ast_oxc](E, declaration, 0, Fn).
+alias_map(M) :- in_fn(Fn, X), alias_fn(Fn), k(X, static_member_expression), child[ast_oxc](X, property, 0, P), nm(P, "get"),
+                child[ast_oxc](X, object, 0, O), nm(O, M).
+src_alias(P, A) :- alias_map(M), k(D, variable_declarator), child[ast_oxc](D, id, 0, I), nm(I, M), child[ast_oxc](D, init, 0, Ne),
+                   k(Ne, new_expression), child[ast_oxc](Ne, arguments, 0, Ar), child[ast_oxc](Ar, elements, _, Pr),
+                   child[ast_oxc](Pr, elements, 0, X), str(X, P), child[ast_oxc](Pr, elements, 1, Y), str(Y, A).
+
+-- THE EVENTS: names a register...Event call is given, and the names of a list a function registers one by one
+registers(X) :- calls_named(X, N), P is str_sub(N, 0, 8), P = "register", K is str_segs(N, "Event"), K > 1.
+src_event(P) :- registers(X), child[ast_oxc](X, arguments, _, A), str(A, P), H is str_sub(P, 0, 2), H = "on".
+in_fn(Fn, X) :- k(Fn, function), child[ast_oxc](Fn, body, 0, X).
+in_fn(Fn, Y) :- in_fn(Fn, X), child[ast_oxc](X, _, _, Y).
+listed(L) :- in_fn(Fn, X), registers(X), in_fn(Fn, M), k(M, computed_member_expression), child[ast_oxc](M, object, 0, O), nm(O, L).
+src_event(P) :- listed(L), k(D, variable_declarator), child[ast_oxc](D, id, 0, I), nm(I, L), child[ast_oxc](D, init, 0, Ar),
+                child[ast_oxc](Ar, elements, _, X), str(X, E), C is str_char(E, 0), cap(C, U), N is str_len(E), M is N - 1,
+                R is str_sub(E, 1, M), P is concat("on", concat(U, R)).
+edb(cap).
+cap("a", "A"). cap("b", "B"). cap("c", "C"). cap("d", "D"). cap("e", "E"). cap("f", "F"). cap("g", "G"). cap("h", "H").
+cap("i", "I"). cap("j", "J"). cap("k", "K"). cap("l", "L"). cap("m", "M"). cap("n", "N"). cap("o", "O"). cap("p", "P").
+cap("q", "Q"). cap("r", "R"). cap("s", "S"). cap("t", "T"). cap("u", "U"). cap("v", "V"). cap("w", "W"). cap("x", "X").
+cap("y", "Y"). cap("z", "Z").
+
+-- THE ELEMENTS REACT MAKES OTHERWISE: by the fragment parser, or as a resource of the document
+src_inert(T) :- runs("createInstance", T, X), k(X, assignment_expression), child[ast_oxc](X, left, 0, L),
+                child[ast_oxc](L, property, 0, P), nm(P, "innerHTML").
+src_resource(T, Pr) :- src_inert(T), runs("getResource", T, X), k(X, static_member_expression), child[ast_oxc](X, object, 0, O),
+                       nm(O, "pendingProps"), child[ast_oxc](X, property, 0, P), nm(P, Pr).
+
+-- THE HOOKS THAT TAKE DEPENDENCIES: an exported `function useX(create, deps)`
+src_deps_hook(K, C, D) :- k(E, export_declaration), child[ast_oxc](E, declaration, 0, Fn), fn_named(Fn, K),
+                          child[ast_oxc](Fn, params, 0, Ps), child[ast_oxc](Ps, items, D, P), child[ast_oxc](P, pattern, 0, B),
+                          nm(B, "deps"), D > 0, C is D - 1.

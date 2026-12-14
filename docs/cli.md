@@ -1374,6 +1374,34 @@ still said to run), a button's `formaction` over its form's `action`, `ping` (hy
 `input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
 web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
 
+**React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask
+'effect_of[react](N, E, W)' @js @html @react code.rofl`, where code.rofl is what `npm run scan -- DIR` wrote of the app
+(.jsx and .tsx read with JSX on). E and W are @html's (net_request, navigate, run_script; load, view, user) and @js's
+for what a handler or a hook calls (fetch, location.assign, the clock ...). A host element (`<img>`, `<a>`, `<form>`) is
+handed to @html as the element react-dom makes of it: which prop is set as which attribute, which is a URL, which is an
+event, which tag React makes inert (`<script>` but an async one with a src) is read from react-dom 19.3.1's own sources
+by `domains/cs/software/code/react/scanner/react_dom.ts REACT_SRC` (run where flow-remove-types is installed) and
+`domains/cs/software/code/react/scanner/react-dom.rofl` into `domains/cs/software/code/react/facts/react-dom-surface.rofl`. A component is called with its props as the fields of its first parameter, so @js
+follows `function Avatar({ src })`; a handler (`onClick`, a form's `action={fn}`) has what @js says the function does,
+on `user`; a function given to useEffect, useLayoutEffect or useInsertionEffect runs on `load`, said of the elements the
+component returns. `element_key[react](N, Page, Id)` names an element by the page its file is built into and its id.
+Checked by `npm test` as `react_oracle` (`examples/react/oracle`: two apps, 17 components, run in Chromium by
+`domains/cs/software/code/react/scanner/pages.ts` and @html's recorder first): 20 right, 1 wrong (a lazy `<img>` React makes loads at once). Not said: a
+branch never taken, props spread, a component held in a variable, onLoad/onError on load. excalidraw (834 files): @js
+25.9 s, 4.7 GB; with @html and @react 27.1 s, 4.8 GB (fast build), 169 effects of 1 898 host elements.
+
+@react also answers what a React developer asks of hooks and renders, across components (`domains/cs/software/code/react/react-deps.rofl`):
+`dep_missing[react](C, S)`, the dependency S (`props.foo`) the list of the hook call C misses, as React's linter says
+it (`react_deps`: the 275 cases of eslint-plugin-react-hooks's exhaustive-deps tests, written as files by
+`domains/cs/software/code/react/scanner/lint_cases.ts`, 275 agree); `dep_fresh[react](C, S, N, How)`, an item of the list made anew on
+every render at N, `here` (what the linter says too) or `given` (by the parent's JSX through a prop, by a hook or a
+helper the render calls: what one component at a time cannot see); `effect_loop[react](C, X)`, an effect that runs for
+ever through the state set at X, its own component's or a parent's through a callback prop; `renders_again[react](X,
+F, W)`, the setter call X renders the component F again, on `user` or `load`. Which hooks take a list is read from
+React's ReactHooks.js (`react_deps_hook`); which values React keeps across renders is a hand list (`react_stable`).
+Checked by `react_cross` (`examples/react/deps-cross`, answers written by hand: 14 agree). excalidraw: no time added,
++0.1 GB.
+
 **Swift's standard library** is the library `@swift` (`domains/cs/software/code/swift/`), over `@graph`'s Swift and its
 effect table and over `@c` for the C library beneath: `rofl ask 'effect_named[effect](Fn, E)' @swift code.rofl`, where
 code.rofl is what `ts_tree DIR` wrote. The runtime is Swift 6.4.3 on x86_64 Linux (no LTS line; the current release):

@@ -232,6 +232,12 @@ bet(t_lang_13, "the thirteenth language of the stdlib: @swift, Swift 6.4.3's sta
 runs(pr_475, t_lang_13).
 result(t_lang_13, m_lang_ready, 12, 13).
 learned(k_a_library_written_over_its_c_runtime_is_read_through_it, t_lang_13).
+-- the fourteenth: React (the library most JavaScript apps are written in; its runtime the browser through react-dom),
+-- over @js and @html: what react-dom does with a host element's props read from react-dom 19.3.1's own sources
+bet(t_lang_react, "React as a language of the stdlib: @react, what JSX makes the browser do, each host element handed to @html as react-dom 19.3.1 makes it (its props read from react-dom's own sources), components, handlers and effect hooks through @js, an oracle of 21 elements of two apps run in Chromium").  aims_at(t_lang_react, stdlib).  forecast(t_lang_react, m_lang_ready, up).
+runs(pr_493, t_lang_react).
+result(t_lang_react, m_lang_ready, 13, 14).
+learned(k_a_library_is_read_from_the_code_that_runs_it, t_lang_react).
 -- the same library closes the matrix cell stdlib x swift (after #472 says 97)
 bet(t_cell_stdlib_swift, "the standard library of Swift: @swift, effects of 5 451 functions and 4 934 getters derived from Swift 6.4.3's own sources over @c (world swift_oracle)").  aims_at(t_cell_stdlib_swift, stdlib).  forecast(t_cell_stdlib_swift, m_analysis_cells, up).  runs(pr_475, t_cell_stdlib_swift).
 observed(m_analysis_cells, 98, 20261214, "stdlib in Swift done (swift_oracle: Swift 6.4.3's library and Foundation read from their sources over @c, 39 pass, 10 unknown, 5 wrong of 54)").
@@ -283,6 +289,7 @@ observed(m_lang_ready, 10, 20261213, "@js, @python, @rust_std, @java, @csharp, @
 observed(m_lang_ready, 11, 20261213, "@js, @python, @rust_std, @java, @csharp, @php, @cpp, @go, @c, @kotlin (#450) and @shell (Octoverse 2025 #7, Linguist's sh, bash and zsh; Bash 5.3 and the GNU userland, no LTS line: the current releases; 179 commands, 65 of them builtins, from 3 860 C files over musl; oracle shell_oracle 21 pass, 0 unknown, 24 wrong of 45)").
 observed(m_lang_ready, 12, 20261213, "the eleven and @html (#462; HTML/CSS ranks above Kotlin in the Stack Overflow Developer Survey 2025, as #450 read it; its runtime the browser; the WHATWG HTML standard at 3ef9c3c read as algorithms; oracle html_oracle 42 pass of 53 elements recorded in Chromium)").
 observed(m_lang_ready, 13, 20261213, "the twelve and @swift (Swift 6.4.3, no LTS line: the current release; the standard library, Concurrency, Synchronization and Foundation for Linux, 5 451 functions and 4 934 getters, 22 692 surface rows from their sources over @c; oracle swift_oracle 39 pass, 10 unknown, 5 wrong of 54)").
+observed(m_lang_ready, 14, 20261214, "the thirteen and @react (React 19.3.1, the browser its runtime through react-dom: 331 rows of what react-dom does with a prop, read from its own sources; oracle react_oracle 20 pass, 0 unknown, 1 wrong of 21 elements recorded in Chromium)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").

@@ -3,6 +3,8 @@
 -- js-api-effects.rofl, both over the tables of this folder. effect(E, Area): Area is what a person asks about.
 edb(effect). edb(api_effect).
 effect(net_connect, net).   effect(net_listen, net).   effect(net_request, net).  effect(dns, net).
+-- a page leaves its document for the one a URL names (location.assign, a link followed): the browser requests it
+effect(navigate, net).
 effect(disk_read, disk).    effect(disk_write, disk).  effect(disk_delete, disk). effect(disk_meta, disk).
 effect(proc_spawn, os).     effect(proc_exit, os).     effect(proc_signal, os).   effect(env_read, os).
 effect(env_write, os).      effect(os_info, os).

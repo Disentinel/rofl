@@ -277,6 +277,7 @@ check[checks]("rust/rofl/tests/tree.rs", "an_edge_relation_the_closure_is_conclu
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_where_no_witness_is_kept_evaluates_again", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_answers_the_closure_from_its_tree", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
+check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
 check[checks]("rust/rofl/tests/volume.rs", "a_world_kept_as_a_volume_opens_as_itself", test).
 check[checks]("rust/rofl/tests/volume.rs", "edits_kept_as_overlays_open_as_the_fresh_world", test).
 check[checks]("rust/rofl/tests/want.rs", "a_want_is_its_rows", test).
@@ -1073,6 +1074,9 @@ check[checks]("facts/goldens.rofl", "python_flow", world).
 check[checks]("facts/goldens.rofl", "python_oracle", world).
 check[checks]("facts/goldens.rofl", "python_summaries", world).
 check[checks]("facts/goldens.rofl", "python_taint", world).
+check[checks]("facts/goldens.rofl", "react_cross", world).
+check[checks]("facts/goldens.rofl", "react_deps", world).
+check[checks]("facts/goldens.rofl", "react_oracle", world).
 check[checks]("facts/goldens.rofl", "readiness_atlas", world).
 check[checks]("facts/goldens.rofl", "readiness_rofl", world).
 check[checks]("facts/goldens.rofl", "refactoring_queue", world).
