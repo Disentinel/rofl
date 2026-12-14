@@ -1091,6 +1091,14 @@ has (varargs into its elements), a result into its call, a constructor's argumen
 written and read through `this`, an instance, the class or a bare name, a lambda run by the call of its interface. A place
 with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by `npm test` as `java_flow`
 (`examples/java/flow`, its `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 47, 0, 0 of 47).
+**What a Java method does with its inputs**: `summary[java](F, In, Out)` of `@java`
+(`domains/cs/software/code/java/summaries.rofl`, over `flows[java]`), said once for every call of F: the value its input
+In (a parameter `var(S, Name)`, `elem(P)` for what a varargs parameter collects, a field `fld(C, Key)` it reads) is given
+may be unchanged its result `res(F)`, a field `fld(C, Key)`, or argument I of a call with the effect E, `eff(E, I)`. A
+call inside F is crossed by the summary of what it runs (the overload of its arity, every override below the method
+placed, a lambda that reaches its receiver, `super(..)`), so summaries compose and a recursion is a fixpoint. Checked by
+`npm test` as `java_summaries` (`examples/java/summaries`, `expected.rofl` written before the rules and asserted by
+`verify/Verify.java` under `java -ea`; `sum_score(Hit, Missed, Wrong, N)`, 34, 0, 0 of 34).
 **Whether Python code runs**: `control.rofl` of `@python` (`domains/cs/software/code/python/control.rofl`), in the words of
 js-controlflow: `guarded[py](X)` a call or statement may not run when its def runs (an arm of if/elif/else, a case, a loop's body,
 a handler, the right of and/or, `?:`, a comprehension, a lambda, a step after one that may leave), `dead[py](X)` it never runs

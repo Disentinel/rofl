@@ -56,7 +56,7 @@ evidence(guards, csharp, "csharp_oracle"). evidence(guards, php, "php_oracle"). 
 evidence(guards, cpp, "cpp_oracle"). evidence(guards, java, "java_oracle").
 evidence(value_flow, typescript, "rules_js-dataflow"). evidence(value_flow, rust, "rust_oracle"). evidence(value_flow, python, "python_flow").
 evidence(summaries, typescript, "rules_js-dataflow"). evidence(summaries, python, "python_summaries").
-evidence(value_flow, java, "java_flow").
+evidence(value_flow, java, "java_flow"). evidence(summaries, java, "java_summaries").
 evidence(value_flow, csharp, "csharp_flow").
 evidence(taint, typescript, "js_taint"). evidence(taint, python, "python_taint").
 evidence(errors, typescript, "js_errors").
