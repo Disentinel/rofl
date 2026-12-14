@@ -4567,7 +4567,9 @@ work_state(w_lang_r, open).
 work(w_stdlib_swift, "Swift (Octoverse rank 14): its stdlib and Foundation (swift-corelibs-foundation) from their sources, replacing @graph's hand table as the source of its effects; oracle, m_lang_ready.").
 work_state(w_stdlib_swift, open).
 work(w_stdlib_ruby, "Ruby (rank 15): core and stdlib from the CRuby sources (Ruby code down to its C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
-work_state(w_stdlib_ruby, open).
+work_state(w_stdlib_ruby, done).
+work(w_stdlib_ruby_lib, "@ruby, its second half: the standard library written in Ruby (lib/: open3, fileutils, net/http, open-uri, securerandom, tempfile, tmpdir, uri, shellwords) read by @graph over the C core of facts/mri-surface.rofl to a fixpoint (as @kotlin and @swift), so its rows of graph/effects/ruby.rofl are derived, not written; the oracle units host (URI) and capture (Open3) then stand on it.").
+work_state(w_stdlib_ruby_lib, open).
 work(w_stdlib_dart, "Dart (rank 16): dart:core, dart:io and the rest from the Dart SDK sources (down to its natives), replacing @graph's hand table; oracle, m_lang_ready.").
 work_state(w_stdlib_dart, open).
 work(w_stdlib_scala, "Scala (rank 17): the Scala library from its sources over @java, as @kotlin reads kotlin-stdlib over the JDK; oracle, m_lang_ready.").
