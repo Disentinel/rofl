@@ -241,10 +241,10 @@ learned(k_a_library_is_read_from_the_code_that_runs_it, t_lang_react).
 -- the fifteenth: Ruby (Linguist's Ruby; the brief's t_lang_14, fifteenth since @react landed), Ruby 4.0.10's core read
 -- from MRI's C and builtin .rb by ROFL rules through @c for the C library beneath
 bet(t_lang_15, "the fifteenth language of the stdlib: @ruby, Ruby 4.0.10's core (MRI: the C of its classes, its builtin .rb, socket, etc, pty, stringio, io/console, json) read from its own sources by ROFL rules, effects derived through its C call graph over @c, an oracle of 65 functions").  aims_at(t_lang_15, stdlib).  forecast(t_lang_15, m_lang_ready, up).
-runs(pr_PRNUM, t_lang_15).
+runs(pr_497, t_lang_15).
 result(t_lang_15, m_lang_ready, 14, 15).
 -- the same library closes the matrix cell stdlib x ruby
-bet(t_cell_stdlib_ruby, "the standard library of Ruby: @ruby, effects of 5 240 methods of 271 classes and modules derived from MRI 4.0.10's own sources over @c (world ruby_oracle)").  aims_at(t_cell_stdlib_ruby, stdlib).  forecast(t_cell_stdlib_ruby, m_analysis_cells, up).  runs(pr_PRNUM, t_cell_stdlib_ruby).
+bet(t_cell_stdlib_ruby, "the standard library of Ruby: @ruby, effects of 5 240 methods of 271 classes and modules derived from MRI 4.0.10's own sources over @c (world ruby_oracle)").  aims_at(t_cell_stdlib_ruby, stdlib).  forecast(t_cell_stdlib_ruby, m_analysis_cells, up).  runs(pr_497, t_cell_stdlib_ruby).
 observed(m_analysis_cells, 101, 20261214, "stdlib in Ruby done (ruby_oracle: Ruby 4.0.10's core read from MRI's sources over @c, 63 pass, 2 unknown, 0 wrong of 65)").
 result(t_cell_stdlib_ruby, m_analysis_cells, 100, 101).
 -- the same library closes the matrix cell stdlib x swift (after #472 says 97)
