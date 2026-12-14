@@ -1,0 +1,16 @@
+-- What `rofl bugreport` keeps of each token the engine said (docs/cli.md, *A bug report*). A token is a word, a
+-- rule's id (a hash of its text, always hidden), a path or a number of the command, its trace and its errors. Public is what the tree this rofl came with
+-- already says: the engine's words, the libraries' relations and words, the files of the tree. The rest is the
+-- person's own (their relations, identifiers, the words of their strings, their paths) and is hidden behind a stable pseudonym.
+
+edb(token).
+edb(public).
+edb(in_tree).
+edb(long).
+
+-- a count, a size, a time; not a number of more digits than any count has: a hash, a value's code in the dictionary
+kept(T) :- token(T, number), not long(T).
+kept(T) :- token(T, path), in_tree(T).
+kept(T) :- token(T, name), public(T).
+
+hidden(T, K) :- token(T, K), not kept(T).

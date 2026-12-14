@@ -22,6 +22,7 @@ rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the wal
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
 rofl load                        boot.rofl world.rofl    # the whole state: every fact, one line each, sorted; --ticks, --retract, --below as well
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
+rofl bugreport VERB ARGS... > report.md                  # the command run fresh with its trace, reported with your words and paths hidden (*A bug report*)
 rofl checkpoint drop F...                                # take out the state a stopped run left at F (--checkpoint F, or F.layers for --kept F)
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
@@ -714,6 +715,29 @@ past it: explain such a world on a part of its files, or with `--ask`.
 
 `--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
 into it; until then they stand.
+
+## A bug report: `rofl bugreport`
+
+`rofl bugreport VERB ARGS...` runs `rofl VERB ARGS...` as you would (the same files, flags, libraries, directory and
+environment), with `MESH_TRACE` on and fresh: no kept world is read and none is written, so the trace is of a whole
+evaluation. It prints on stdout a Markdown report to send with an issue: the version and build, the operating system,
+cores and memory, the command, the `ROFL_*` and `MESH_*` variables set, the exit (or the signal, Ctrl-C, or SIGKILL
+for the system out of memory), the time, the peak resident memory, and the whole of stderr: the trace (each layer's
+rounds with their news, firings and reads; the census of what a layer holds; the plans that read the most, with their
+rules), `cost:`, `hot:`, the walls, the errors. The answers on stdout are counted, never included. Ctrl-C stops the
+command, not the report: what it said until then is reported. `rofl bugreport explain FILES...` reports the profile of
+*Why a world is slow* as well.
+
+Nothing the person wrote is left in it. Every word, the words of a string one by one, and every path of the command,
+the variables, the trace and the profile is a token; a token is kept when the tree this `rofl` came with already says
+it (a word some `.rofl` or `.md` of the tree has: the engine's words and every library's relations; a path to a file
+of the tree, written `<rofl>/...`), a number is kept, and every other one is replaced by a pseudonym, `name7` or
+`path2` (`rule3` for the engine's id of a rule, a hash of its text), the same token by the same pseudonym throughout. So a rule of the person's model reads
+`name4(X, Z) :- name9(Y, X), name4(Y, Z).`, its shape and counts intact, and the rules of `@js` read as written. The
+policy is a ROFL world, `rust/rofl/src/bin/rofl/redact.rofl` (`hidden(T, K)`), evaluated by the engine over the
+tokens. Past 4000 round lines the trace is thinned to one round in every few and the last of each layer, said in the
+report. A word of the person's that the tree happens to use too (`user`, `owed`) is kept: it was public already.
+Read the report before sending it; the guide's chapter is guide/BUGREPORT.md.
 
 ## Exit codes
 

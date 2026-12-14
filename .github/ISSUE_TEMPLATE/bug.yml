@@ -14,9 +14,9 @@ body:
       description: The smallest world and the command, e.g. `rofl ask 'q(X)' world.rofl`, with its output and exit code.
       render: shell
     validations: { required: true }
-  - type: input
-    id: version
+  - type: textarea
+    id: report
     attributes:
-      label: Version
-      description: "`rofl --version`, or the commit of `main`; and the OS"
+      label: The report
+      description: "`rofl bugreport` and the command as you ran it after `rofl`, e.g. `rofl bugreport ask 'q(X)' world.rofl > report.md`: the version, the machine, the time, the memory and the engine's trace, your own names and paths hidden (guide/BUGREPORT.md). Read it, then paste it or attach the file. Without it: the version (the commit of `main`, or the npm package's) and the OS"
     validations: { required: true }
