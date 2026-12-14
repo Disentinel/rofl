@@ -328,6 +328,8 @@ bet(t_cell_vflow_cs, "value flow in C#: assignment, arguments into the overload 
 -- 951 files: 24.7 s / 3.2 GB with it, 24.1 s / 3.0 GB without, fast build, 221k flows)
 result(t_cell_vflow_cs, m_analysis_cells, 95, 96).
 bet(t_cell_cflow_java, "control flow in Java: guards, switch groups and fall-through, labelled break, try/catch/finally and try-with-resources with the JDK's classes of exceptions, methods that never return, reached from static main, private methods nothing names (java/control.rofl, world java_control)").  aims_at(t_cell_cflow_java, stdlib).  forecast(t_cell_cflow_java, m_analysis_cells, up).  runs(pr_472, t_cell_cflow_java).
+result(t_cell_cflow_java, m_analysis_cells, 96, 97).
+learned(k_a_try_with_resources_is_a_finally_the_code_does_not_write, t_cell_cflow_java).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").
@@ -443,4 +445,7 @@ improve(m_ci_red_noise, down, 1).
 -- is left is a request's branch pushed again (124), a train pass that landed nothing (84), run again (25).
 bet(t_ci_waste, "CI on main queued, not cancelled by the next landing; a job no runner took is a wait, not runner time").  aims_at(t_ci_waste, maintenance).  forecast(t_ci_waste, m_ci_waste_min, down).
 runs(pr_447, t_ci_waste).
+-- judged on the first full day after #447 (12-13: 784 runs, twice 12-12's, 51 landed vs 25): 882 -> 583 runner minutes; forecast ~236 not met, cancelled runs still 504 of 583
+result(t_ci_waste, m_ci_waste_min, 882, 583).
+learned(k_ci_waste_is_still_mostly_runs_cancelled_by_the_next_push, t_ci_waste).
 runs(pr_465, t_cell_taint_ts).
