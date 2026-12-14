@@ -357,6 +357,12 @@ result(t_cell_cflow_java, m_analysis_cells, 96, 97).
 bet(t_cell_taint_py, "taint in Python: inputs and sinks by the effect tables, carried by flows[py] inside a function and by what each function says of its parameters across calls, a sanitizer cleaning for one kind of sink (python/taint.rofl, world python_taint)").  aims_at(t_cell_taint_py, stdlib).  forecast(t_cell_taint_py, m_analysis_cells, up).  runs(pr_489, t_cell_taint_py).
 result(t_cell_taint_py, m_analysis_cells, 98, 99).
 learned(k_a_try_with_resources_is_a_finally_the_code_does_not_write, t_cell_cflow_java).
+bet(t_cell_cflow_cs, "control flow in C#: guards (if, switch sections and `when`, switch expressions and patterns, &&, ||, ??, ?.), statement order after return, throw, goto and yield break, a step after a yield return, try/catch with filters/finally and using, async methods and iterators that never throw at their call, methods that never return (a throw on every way, Environment.Exit, .NET's [DoesNotReturn]), what Main and top-level statements reach, private methods nothing names, regions of #if (csharp/control.rofl, world csharp_control)").  aims_at(t_cell_cflow_cs, stdlib).  forecast(t_cell_cflow_cs, m_analysis_cells, up).
+-- control flow in C# (world csharp_control: 95 of 100 probes right, 5 loose, 0 wrong; 43 of 45 methods, 2 missed, 0 wrong;
+-- .NET ran the fixture 4 times and refuted none of what expected.rofl says)
+observed(m_analysis_cells, 102, 20261214, "control flow in C# done (csharp_control: guards, switch sections and patterns, ?. and ??, try with filters, using, yield and async, Environment.Exit, Main and top-level statements, private methods nothing names, #if regions; 95 of 100 probes right, 0 wrong)").
+result(t_cell_cflow_cs, m_analysis_cells, 101, 102).
+learned(k_a_region_of_if_is_code_a_build_may_leave_out, t_cell_cflow_cs).
 bet(t_cell_summaries_java, "summaries in Java: what a method hands from a parameter, a varargs element or a field it reads to its result, a field or an effect's argument, crossing each call by the summary of what it runs: the overload of its arity, every override below the method placed, a lambda (java/summaries.rofl over flows[java], world java_summaries)").  aims_at(t_cell_summaries_java, stdlib).  forecast(t_cell_summaries_java, m_analysis_cells, up).  runs(pr_490, t_cell_summaries_java).
 result(t_cell_summaries_java, m_analysis_cells, 99, 100).
 

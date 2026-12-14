@@ -1115,6 +1115,19 @@ auto-property written and read through `this`, an instance, the class or a bare 
 setter's `value` and its getter's result, a lambda run as a delegate (`f(x)`, `f.Invoke(x)`). A place with no node is a
 term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`. Checked by `npm test` as `csharp_flow` (`examples/csharp/flow`, its
 `expected.rofl` written before the rules and run by `dotnet run` in `verify/`; `flow_score(Hit, Missed, Wrong, N)`, 73, 0, 0 of 73).
+**Whether C# code runs**: `control.rofl` of `@csharp` (`domains/cs/software/code/csharp/control.rofl`), in the words of
+@java's: `guarded[csharp](X)` a call or statement may not run when its method runs (an arm of `if`, a section of `switch`
+or an arm of a switch expression, a loop's body, a handler, the right of `&&`, `||`, `??`, what follows `?.`, `?:`, a
+lambda, a region of `#if`, a step after one that may leave or after a `yield return`), `dead[csharp](X)` it never runs
+(after a return, throw, goto, `yield break` or a call that never returns; in a handler nothing reaches; in `if (false)`;
+in a method nothing runs), `ends[csharp](S)`, `never_returns[csharp](F)` (a throw on every way out, `Environment.Exit`,
+a method of .NET marked `[DoesNotReturn]`; never an `async` method or an iterator), `f_raises[csharp](F, Class)` with
+.NET's classes of exceptions from its sources, `reached[csharp](F)` (runs on every run from `static Main` or the top-level
+statements; a `using` runs its `Dispose`), `unreached[csharp](F)` (private, no attribute, named nowhere). A file the
+grammar could not read whole (a `#if` between two sections of a switch) is judged neither dead nor unreached. Checked
+by `npm test` as `csharp_control` (`examples/csharp/control`, its `expected.rofl` written before the rules and checked by
+.NET running the program, `verify/run.sh` writing `runs.rofl`; `cf_score(Right, Loose, Wrong, N)` 95, 5, 0 of 100,
+`fn_score` 43, 2, 0 of 45, `run_refutes` empty).
 
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of

@@ -1,0 +1,431 @@
+-- control.rofl — WHETHER C# CODE RUNS AT ALL, in the words of @java's control.rofl, read from tree-sitter's tree (ast_ts)
+-- and @graph's calls (call_to):
+--
+--   guarded[csharp](X)         X may not run when the method around it runs (a MAY: never "never runs")
+--   dead[csharp](X)            X never runs: after a call that never returns, in a handler nothing can reach, in
+--                              `if (false)`, after a `yield break`, in a method nothing runs
+--   ends[csharp](S)            the statement S never completes normally: it returns, throws, breaks, continues, jumps
+--                              (`goto`), ends an iterator (`yield break`) or never stops
+--   never_returns[csharp](F)   the method, constructor or local function F never returns: every way through its body
+--                              throws, ends the process (`Environment.Exit`, `Environment.FailFast`, a method of .NET
+--                              marked [DoesNotReturn], a call of such a method) or loops for ever; an `async` method
+--                              or an iterator returns its task or its enumerator whatever its body does, so never
+--   f_raises[csharp](F, C)     an exception of the class named C leaves F by a throw of its own or a call that never
+--                              returns
+--   reached[csharp](F)         F runs on every run: called from `static Main` or from the top-level statements, each
+--                              call on the way unguarded; a `using` runs its resource's `Dispose`
+--   unreached[csharp](F)       nothing runs F: a private method (`private`, or no access written), not an explicit
+--                              implementation of an interface, with no attribute, whose name is read nowhere in the
+--                              corpus (a call, a method group, a string or a `nameof` a reflective lookup could pass)
+--
+-- What guards a statement: an arm of `if` (but `if (true)`), a section of `switch` (default too), a loop's body (but a
+-- do's, and `while (true)`'s or `for (;;)`'s), a handler (but the first, when the body starts with a throw it surely
+-- catches; never one with a filter `when`), every statement after one that MAY leave its block (a return, a throw
+-- nothing around it surely catches, a break, continue or goto, a call that never returns) and every statement after a
+-- `yield return`, where the one who enumerates may stop. Inside a statement: the right of `&&`, `||` and `??`, the arms
+-- of `?:` and of a switch expression, what follows a `?.`, a lambda's body. A lambda's body is judged against the
+-- method that writes it; a local function's against itself.
+--
+-- Only explicit leaving counts: any call may throw, and a guard after each would guard all. A call counts as never
+-- returning only when it runs one known method: not virtual, abstract nor an override (or sealed), of a class or a
+-- struct, a constructor or a local function; on no object, on `this` or `base`, on a class by its name or on a value
+-- just constructed; never one @graph found by its name alone. The compiler refuses nothing after a call, so what is
+-- dead here is past what it warns of.
+--
+-- The classes of exceptions: .NET's by its own sources (bcl_base of facts/bcl-surface.rofl), the corpus's by @graph's
+-- inherits. Read as a world of its own by examples/csharp/control, where .NET ran the fixture (verify/run.sh).
+
+imports(csharp, value). imports(csharp, tree). imports(csharp, code). imports(csharp, graph). imports(csharp, ast_ts). imports(csharp, main).
+imports(main, csharp).
+
+-- ===================================================================== STATEMENTS
+-- a statement of a block, of a switch's section or of the top of a file, in order; a statement written alone where a
+-- block may stand (`if (c) return;`, `else if`, a loop's body) is a block of its own
+edb(cc_stmt). cc_stmt(block). cc_stmt(expression_statement). cc_stmt(local_declaration_statement). cc_stmt(if_statement).
+cc_stmt(switch_statement). cc_stmt(while_statement). cc_stmt(do_statement). cc_stmt(for_statement). cc_stmt(foreach_statement).
+cc_stmt(try_statement). cc_stmt(throw_statement). cc_stmt(return_statement). cc_stmt(break_statement). cc_stmt(continue_statement).
+cc_stmt(goto_statement). cc_stmt(yield_statement). cc_stmt(using_statement). cc_stmt(lock_statement). cc_stmt(checked_statement).
+cc_stmt(unsafe_statement). cc_stmt(fixed_statement). cc_stmt(labeled_statement). cc_stmt(empty_statement).
+-- a region of conditional compilation (`#if`, `#elif`, `#else`) holds statements a build may leave out: a step of its
+-- own, whose statements are guarded and never surely leave
+cc_stmt(preproc_if). cc_stmt(preproc_elif). cc_stmt(preproc_else).
+edb(cc_cpp_kind). cc_cpp_kind(preproc_if). cc_cpp_kind(preproc_elif). cc_cpp_kind(preproc_else).
+edb(cc_seq_kind). cc_seq_kind(block). cc_seq_kind(switch_section). cc_seq_kind(preproc_if). cc_seq_kind(preproc_elif).
+cc_seq_kind(preproc_else).
+cc_seq[csharp](B, I, S) :- ts_k[ast_ts](B, csharp, K), cc_seq_kind(K), child[ast_ts](B, c, I, S), ts_k[ast_ts](S, csharp, SK), cc_stmt(SK).
+cc_seq[csharp](U, I, S) :- ts_k[ast_ts](U, csharp, compilation_unit), child[ast_ts](U, c, I, G), ts_k[ast_ts](G, csharp, global_statement),
+                           child[ast_ts](G, c, 0, S).
+edb(cc_slot_field). cc_slot_field(if_statement, consequence). cc_slot_field(if_statement, alternative).
+cc_slot_field(while_statement, body). cc_slot_field(for_statement, body). cc_slot_field(foreach_statement, body).
+cc_slot_field(do_statement, body).
+cc_slot[csharp](P, Fd, X) :- ts_k[ast_ts](P, csharp, K), cc_slot_field(K, Fd), child[ast_ts](P, Fd, 0, X).
+cc_slot[csharp](P, c, X) :- ts_k[ast_ts](P, csharp, labeled_statement), child[ast_ts](P, c, 1, X).
+cc_seq[csharp](X, 0, X) :- cc_slot[csharp](_, _, X), ts_k[ast_ts](X, csharp, K), not cc_seq_kind(K).
+cc_step[csharp](S) :- cc_seq[csharp](_, _, S).
+cc_block_of[csharp](S, B) :- cc_seq[csharp](B, _, S).
+nearest cc_in[csharp](S, X) of edge[tree](S, X) where cc_step[csharp](S).
+-- the body of a method, a constructor, a local function, a lambda, and the top-level statements of a file: nothing
+-- climbs out of it
+edb(cc_fn_kind). cc_fn_kind(method_declaration). cc_fn_kind(constructor_declaration). cc_fn_kind(local_function_statement).
+cc_def[csharp](F) :- ts_k[ast_ts](F, csharp, K), cc_fn_kind(K).
+cc_def[csharp](U) :- cc_top[csharp](U).
+cc_top[csharp](U) :- ts_k[ast_ts](U, csharp, compilation_unit), child[ast_ts](U, c, _, G), ts_k[ast_ts](G, csharp, global_statement).
+cc_fn_body[csharp](F, B) :- cc_def[csharp](F), child[ast_ts](F, body, 0, B), ts_k[ast_ts](B, csharp, block).
+cc_fn_body[csharp](U, U) :- cc_top[csharp](U).
+cc_lam_body[csharp](L, B) :- ts_k[ast_ts](L, csharp, lambda_expression), child[ast_ts](L, body, 0, B).
+cc_lam_body[csharp](L, B) :- ts_k[ast_ts](L, csharp, anonymous_method_expression), child[ast_ts](L, c, _, B), ts_k[ast_ts](B, csharp, block).
+cc_body[csharp](B) :- cc_fn_body[csharp](_, B).
+cc_body[csharp](B) :- cc_lam_body[csharp](_, B).
+-- a block written as a statement of another is the statement its own statements climb to
+cc_nested[csharp](B) :- cc_seq[csharp](P, _, B), P != B, ts_k[ast_ts](B, csharp, block).
+cc_up[csharp](S, S2) :- cc_block_of[csharp](S, B), not cc_body[csharp](B), not cc_nested[csharp](B), cc_in[csharp](S2, B).
+cc_up[csharp](S, B) :- cc_block_of[csharp](S, B), cc_nested[csharp](B).
+cc_nested[csharp](B) :- cc_seq[csharp](_, _, B), ts_k[ast_ts](B, csharp, K), cc_cpp_kind(K).
+-- what a guard or a death crosses: a lambda's body too, to the statement that writes the lambda
+cc_wrap[csharp](S, S2) :- cc_up[csharp](S, S2).
+cc_wrap[csharp](S, S2) :- cc_block_of[csharp](S, B), cc_lam_body[csharp](_, B), cc_in[csharp](S2, B).
+-- the method a statement is written in, a lambda's statements in the method that writes the lambda
+cc_step_def[csharp](S, F) :- cc_block_of[csharp](S, B), cc_fn_body[csharp](F, B).
+cc_step_def[csharp](S, F) :- cc_wrap[csharp](S, S2), cc_step_def[csharp](S2, F).
+-- an `async` method and an iterator (a `yield` of its own) hand their body to a task or an enumerator
+cc_async[csharp](F) :- cc_def[csharp](F), child[ast_ts](F, c, _, M), ts_k[ast_ts](M, csharp, modifier), ts_text[ast_ts](M, "async").
+cc_deferred[csharp](F) :- cc_async[csharp](F).
+cc_deferred[csharp](F) :- ts_k[ast_ts](Y, csharp, yield_statement), cc_in[csharp](S, Y), cc_step_def[csharp](S, F).
+
+-- ===================================================================== CLASSES OF EXCEPTIONS
+-- the class a type names: `C`, `A.B.C`, `C<T>`
+cc_tname[csharp](T, C) :- ts_k[ast_ts](T, csharp, identifier), ts_text[ast_ts](T, C).
+cc_tname[csharp](T, C) :- ts_k[ast_ts](T, csharp, qualified_name), child[ast_ts](T, name, 0, X), cc_tname[csharp](X, C).
+cc_tname[csharp](T, C) :- ts_k[ast_ts](T, csharp, generic_name), child[ast_ts](T, c, 0, X), cc_tname[csharp](X, C).
+-- `throw new C(...)` throws C; `throw;` in a handler what the handler names; any other throw a class not known: any
+cc_throw_cls[csharp](X, C) :- ts_k[ast_ts](X, csharp, throw_statement), child[ast_ts](X, c, 0, E),
+                              ts_k[ast_ts](E, csharp, object_creation_expression), child[ast_ts](E, type, 0, T), cc_tname[csharp](T, C).
+cc_throw_cls[csharp](X, C) :- cc_rethrow[csharp](X, H), cc_hname[csharp](H, C).
+cc_rethrow[csharp](X, H) :- ts_k[ast_ts](X, csharp, throw_statement), not child[ast_ts](X, c, _, _), cc_hof[csharp](X, H).
+cc_hof[csharp](S, H) :- cc_block_of[csharp](S, B), cc_hblock[csharp](H, B).
+cc_hof[csharp](S, H) :- cc_up[csharp](S, S2), cc_hof[csharp](S2, H).
+cc_throw_any[csharp](X) :- ts_k[ast_ts](X, csharp, throw_statement), not cc_throw_cls[csharp](X, _).
+-- a class's direct base: .NET's from its sources, the corpus's from @graph
+cc_base[csharp](C, B) :- bcl_base(_, C, B).
+cc_base[csharp](C, B) :- inherits[graph](K, D, _), symbol[graph](K, _, C), symbol[graph](D, _, B).
+-- the ancestors of each class thrown or named by a handler, itself among them; a class whose chain reaches Exception
+-- is known
+cc_exc_up[csharp](C, C) :- cc_raised[csharp](C), C != any.
+cc_exc_up[csharp](C, A) :- cc_exc_up[csharp](C, B), cc_base[csharp](B, A).
+cc_known[csharp](C) :- cc_exc_up[csharp](C, "Exception").
+
+-- the class a handler names (`catch (C e)`); a handler with no class (`catch { }`) catches any; one with a filter
+-- (`when (...)`) may let any pass
+cc_try[csharp](T) :- ts_k[ast_ts](T, csharp, try_statement).
+cc_handler[csharp](T, H) :- cc_try[csharp](T), child[ast_ts](T, c, _, H), ts_k[ast_ts](H, csharp, catch_clause).
+cc_hblock[csharp](H, B) :- cc_handler[csharp](_, H), child[ast_ts](H, body, 0, B).
+cc_hname[csharp](H, N) :- cc_handler[csharp](_, H), child[ast_ts](H, c, _, D), ts_k[ast_ts](D, csharp, catch_declaration),
+                          child[ast_ts](D, type, 0, T), cc_tname[csharp](T, N).
+cc_hclass[csharp](H) :- cc_hname[csharp](H, _).
+cc_filtered[csharp](H) :- cc_handler[csharp](_, H), child[ast_ts](H, c, _, F), ts_k[ast_ts](F, csharp, catch_filter_clause).
+-- H surely catches a throw of C: it names C or an ancestor of it (Exception, or no class, catches any) and has no
+-- filter; H may catch it with a filter too, and besides where the class or its chain is not known
+cc_sure_catch[csharp](H, C) :- cc_hname[csharp](H, N), cc_exc_up[csharp](C, N), not cc_filtered[csharp](H).
+cc_sure_catch[csharp](H, any) :- cc_hname[csharp](H, "Exception"), not cc_filtered[csharp](H).
+cc_sure_catch[csharp](H, C) :- cc_handler[csharp](_, H), not cc_hclass[csharp](H), not cc_filtered[csharp](H), cc_raised[csharp](C).
+cc_may_catch[csharp](H, any) :- cc_handler[csharp](_, H).
+cc_may_catch[csharp](H, C) :- cc_hname[csharp](H, N), cc_exc_up[csharp](C, N).
+cc_may_catch[csharp](H, C) :- cc_hname[csharp](H, "Exception"), cc_raised[csharp](C).
+cc_may_catch[csharp](H, C) :- cc_handler[csharp](_, H), not cc_hclass[csharp](H), cc_raised[csharp](C).
+cc_may_catch[csharp](H, C) :- cc_handler[csharp](_, H), cc_raised[csharp](C), C != any, not cc_known[csharp](C).
+
+-- ===================================================================== WHAT LEAVES
+-- a leaving point and how: return, `yield break` (ret), break, continue, goto, throw (with the class), halt (the
+-- process ends: nothing catches it), and a `yield return` (pause: the one who enumerates may not ask for more).
+-- cc_lp0 are written in the code; cc_lp1 are calls that never return
+cc_lp0[csharp](X, ret, none) :- ts_k[ast_ts](X, csharp, return_statement).
+cc_lp0[csharp](X, ret, none) :- ts_k[ast_ts](X, csharp, yield_statement), attr[ast_ts](X, text, "yield break;").
+cc_lp0[csharp](X, pause, none) :- ts_k[ast_ts](X, csharp, yield_statement), not attr[ast_ts](X, text, "yield break;").
+cc_lp0[csharp](X, brk, none) :- ts_k[ast_ts](X, csharp, break_statement).
+cc_lp0[csharp](X, cont, none) :- ts_k[ast_ts](X, csharp, continue_statement).
+cc_lp0[csharp](X, goto, none) :- ts_k[ast_ts](X, csharp, goto_statement).
+cc_lp0[csharp](X, raise, C) :- cc_throw_cls[csharp](X, C).
+cc_lp0[csharp](X, raise, any) :- cc_throw_any[csharp](X).
+cc_raised[csharp](C) :- cc_throw_cls[csharp](_, C).
+cc_raised[csharp](C) :- cc_hname[csharp](_, C).
+cc_raised[csharp](any).
+-- the calls that end the process: Environment.Exit and FailFast; and a static method of .NET marked [DoesNotReturn],
+-- of its name and as many parameters as the call has arguments
+edb(cc_exit_call). cc_exit_call("Environment", "Exit"). cc_exit_call("Environment", "FailFast").
+cc_call_on[csharp](X, R, M) :- ts_k[ast_ts](X, csharp, invocation_expression), child[ast_ts](X, function, 0, A),
+                               ts_k[ast_ts](A, csharp, member_access_expression), child[ast_ts](A, name, 0, N), ts_text[ast_ts](N, M),
+                               child[ast_ts](A, expression, 0, O), cc_tname[csharp](O, R).
+cc_call_on[csharp](X, R, M) :- ts_k[ast_ts](X, csharp, invocation_expression), child[ast_ts](X, function, 0, A),
+                               ts_k[ast_ts](A, csharp, member_access_expression), child[ast_ts](A, name, 0, N), ts_text[ast_ts](N, M),
+                               child[ast_ts](A, expression, 0, O), ts_k[ast_ts](O, csharp, member_access_expression),
+                               child[ast_ts](O, name, 0, ON), ts_text[ast_ts](ON, R).
+cc_div_call[csharp](X, halt) :- cc_call_on[csharp](X, R, M), cc_exit_call(R, M).
+cc_div_call[csharp](X, any) :- cc_bcl_noret[csharp](R, M, N), cc_call_on[csharp](X, R, M), argc[code](X, N), not cc_corpus_type[csharp](R).
+cc_bcl_noret[csharp](R, M, N) :- bcl_noreturn(Id), bcl_member(_, R, M, N, _, Id, public, static).
+cc_corpus_type[csharp](R) :- symbol[graph](_, K, R), cc_holder_kind(K).
+edb(cc_holder_kind). cc_holder_kind(class). cc_holder_kind(struct). cc_holder_kind(record). cc_holder_kind(interface). cc_holder_kind(enum).
+-- a call that runs one known method: one no override can take the place of
+cc_mod[csharp](F, M) :- cc_def[csharp](F), child[ast_ts](F, c, _, Ms), ts_k[ast_ts](Ms, csharp, modifier), ts_text[ast_ts](Ms, M).
+edb(cc_open_mod). cc_open_mod("virtual"). cc_open_mod("abstract"). cc_open_mod("override").
+cc_open[csharp](F) :- cc_mod[csharp](F, M), cc_open_mod(M), not cc_mod[csharp](F, "sealed").
+cc_open[csharp](F) :- cc_def[csharp](F), contains[graph](K, F), symbol[graph](K, interface, _).
+cc_fixed[csharp](F) :- cc_def[csharp](F), not cc_open[csharp](F).
+-- the methods a call runs: one found by scope, import, member or `this`; a constructor of the class constructed, of as
+-- many parameters as the call has arguments
+cc_nargs[csharp](X, N) :- child[ast_ts](X, arguments, 0, A), N is count(I : child[ast_ts](A, c, I, Y), ts_k[ast_ts](Y, csharp, argument)).
+cc_nparams[csharp](F, N) :- cc_def[csharp](F), child[ast_ts](F, parameters, 0, P),
+                            N is count(I : child[ast_ts](P, c, I, Y), ts_k[ast_ts](Y, csharp, parameter)).
+cc_runs[csharp](X, G, H) :- call_to[graph](X, G, H), cc_def[csharp](G).
+cc_runs[csharp](X, G, construct) :- call_to[graph](X, K, construct), contains[graph](K, G),
+                                    ts_k[ast_ts](G, csharp, constructor_declaration), cc_nargs[csharp](X, N), cc_nparams[csharp](G, N).
+-- a call @graph puts on one method alone, of the arity the call has, on no object, on `this` or `base`, on a class by
+-- its name or on a value just constructed: where it names several (an overload) or reads a value whose class it
+-- guesses, the method run may be another, one that returns
+cc_known_recv[csharp](X) :- ts_k[ast_ts](X, csharp, invocation_expression), child[ast_ts](X, function, 0, F),
+                            ts_k[ast_ts](F, csharp, identifier).
+cc_known_recv[csharp](X) :- ts_k[ast_ts](X, csharp, invocation_expression), child[ast_ts](X, function, 0, F), attr[ast_ts](F, expression, W),
+                            cc_self(W).
+cc_known_recv[csharp](X) :- ts_k[ast_ts](X, csharp, invocation_expression), child[ast_ts](X, function, 0, F),
+                            child[ast_ts](F, expression, 0, O), ts_k[ast_ts](O, csharp, K), cc_exact_kind(K).
+cc_known_recv[csharp](X) :- cc_call_on[csharp](X, R, _), cc_corpus_type[csharp](R).
+edb(cc_self). cc_self("this"). cc_self("base").
+edb(cc_exact_kind). cc_exact_kind(object_creation_expression). cc_exact_kind(this_expression). cc_exact_kind(base_expression).
+cc_ntargets[csharp](X, N) :- call_to[graph](X, _, _), N is count(G : call_to[graph](X, G, _)).
+cc_fits[csharp](X, G) :- cc_runs[csharp](X, G, _), argc[code](X, N), arity[code](G, Lo, Hi), Lo <= N, N <= Hi.
+cc_fits[csharp](X, G) :- cc_runs[csharp](X, G, _), argc[code](X, N), arity_from[code](G, Lo), Lo <= N.
+cc_fits[csharp](X, G) :- cc_runs[csharp](X, G, _), cc_nargs[csharp](X, N), cc_nparams[csharp](G, N).
+cc_one[csharp](X, G) :- cc_runs[csharp](X, G, H), H != by_name, cc_ntargets[csharp](X, 1), cc_fits[csharp](X, G), cc_fixed[csharp](G),
+                        cc_known_recv[csharp](X).
+-- by its name alone, but on the class that holds it (`App.Program.Main(args)`, a namespace written before the class)
+cc_one[csharp](X, G) :- cc_runs[csharp](X, G, by_name), cc_call_on[csharp](X, R, _), contains[graph](K, G), symbol[graph](K, _, R),
+                        cc_ntargets[csharp](X, 1), cc_fits[csharp](X, G), cc_fixed[csharp](G).
+cc_div_call[csharp](X, C) :- cc_one[csharp](X, G), never_returns[csharp](G), f_raises[csharp](G, C).
+cc_div_call[csharp](X, halt) :- cc_one[csharp](X, G), never_returns[csharp](G), cc_f_halts[csharp](G).
+cc_lp1[csharp](X, raise, C) :- cc_div_call[csharp](X, C), C != halt.
+cc_lp1[csharp](X, halt, none) :- cc_div_call[csharp](X, halt).
+
+-- a leaving point climbs from its statement to the ones around it until something stops it: a method's or lambda's
+-- body stops all; a loop's body a break or continue; a switch's section a break or a goto (`goto case`); a try's body
+-- a throw one of its handlers surely catches
+cc_loop[csharp](L) :- ts_k[ast_ts](L, csharp, K), cc_loop_kind(K).
+edb(cc_loop_kind). cc_loop_kind(while_statement). cc_loop_kind(for_statement). cc_loop_kind(foreach_statement). cc_loop_kind(do_statement).
+cc_loop_body[csharp](L, B) :- cc_loop[csharp](L), child[ast_ts](L, body, 0, B).
+cc_section[csharp](G, Sw) :- ts_k[ast_ts](Sw, csharp, switch_statement), child[ast_ts](Sw, body, 0, SB), cc_sw_child[csharp](SB, G),
+                             ts_k[ast_ts](G, csharp, switch_section).
+cc_sw_child[csharp](SB, G) :- ts_k[ast_ts](SB, csharp, switch_body), child[ast_ts](SB, c, _, G).
+cc_sw_child[csharp](SB, G) :- cc_sw_child[csharp](SB, P), ts_k[ast_ts](P, csharp, K), cc_cpp_kind(K), child[ast_ts](P, _, _, G).
+cc_try_body[csharp](T, B) :- cc_try[csharp](T), child[ast_ts](T, body, 0, B).
+cc_stops[csharp](brk, none, B) :- cc_loop_body[csharp](_, B).
+cc_stops[csharp](cont, none, B) :- cc_loop_body[csharp](_, B).
+cc_stops[csharp](brk, none, G) :- cc_section[csharp](G, _).
+cc_stops[csharp](goto, none, G) :- cc_section[csharp](G, _).
+cc_stops[csharp](raise, C, B) :- cc_try_body[csharp](T, B), cc_handler[csharp](T, H), cc_sure_catch[csharp](H, C).
+cc_esc0[csharp](X, X, H, C) :- cc_lp0[csharp](X, H, C).
+cc_esc0[csharp](X, S2, H, C) :- cc_esc0[csharp](X, S, H, C), cc_block_of[csharp](S, B), not cc_stops[csharp](H, C, B), cc_up[csharp](S, S2).
+cc_esc1[csharp](X, S, H, C) :- cc_lp1[csharp](X, H, C), cc_in[csharp](S, X).
+cc_esc1[csharp](X, S2, H, C) :- cc_esc1[csharp](X, S, H, C), cc_block_of[csharp](S, B), not cc_stops[csharp](H, C, B), cc_up[csharp](S, S2).
+cc_esc[csharp](X, S, H, C) :- cc_esc0[csharp](X, S, H, C).
+cc_esc[csharp](X, S, H, C) :- cc_esc1[csharp](X, S, H, C).
+cc_body_raises[csharp](F, C) :- cc_esc[csharp](_, S, raise, C), cc_block_of[csharp](S, B), cc_fn_body[csharp](F, B).
+f_raises[csharp](F, C) :- cc_body_raises[csharp](F, C), not cc_deferred[csharp](F).
+-- `void Fail() => throw new C();`
+f_raises[csharp](F, C) :- cc_arrow_throw[csharp](F, C).
+cc_arrow_throw[csharp](F, C) :- cc_def[csharp](F), child[ast_ts](F, body, 0, A), ts_k[ast_ts](A, csharp, arrow_expression_clause),
+                                child[ast_ts](A, c, 0, E), ts_k[ast_ts](E, csharp, throw_expression), child[ast_ts](E, c, 0, N),
+                                ts_k[ast_ts](N, csharp, object_creation_expression), child[ast_ts](N, type, 0, T), cc_tname[csharp](T, C),
+                                not cc_deferred[csharp](F).
+cc_f_halts[csharp](F) :- cc_esc[csharp](_, S, halt, _), cc_block_of[csharp](S, B), cc_fn_body[csharp](F, B), not cc_deferred[csharp](F).
+-- statement I of block B may leave it; a statement after it may not run
+cc_may_leave[csharp](B, I) :- cc_esc[csharp](_, S, _, _), cc_seq[csharp](B, I, S).
+cc_after_leave[csharp](S) :- cc_may_leave[csharp](B, I), cc_seq[csharp](B, J, S), I < J.
+-- statement I of block B may leave the block by return, break, continue, goto or yield
+cc_quiet_leave[csharp](B, I) :- cc_esc0[csharp](_, S, H, _), H != raise, cc_seq[csharp](B, I, S).
+cc_quiet_upto[csharp](B, I) :- cc_quiet_leave[csharp](B, J), cc_seq[csharp](B, I, _), J <= I.
+
+-- ===================================================================== WHAT SURELY LEAVES
+-- cc_done[csharp](ends, S): S never completes normally; cc_done[csharp](div, S): and never by return, break, continue,
+-- goto or yield
+edb(cc_mode). cc_mode(ends). cc_mode(div).
+cc_done[csharp](ends, S) :- cc_lp0[csharp](S, H, _), H != pause.
+cc_done[csharp](div, S) :- cc_lp0[csharp](S, raise, _).
+cc_done[csharp](M, S) :- cc_mode(M), ts_k[ast_ts](S, csharp, expression_statement), child[ast_ts](S, c, 0, X), cc_div_call[csharp](X, _).
+cc_done[csharp](ends, B) :- cc_seq[csharp](B, _, S), cc_done[csharp](ends, S).
+cc_done[csharp](div, B) :- cc_seq[csharp](B, I, S), cc_done[csharp](div, S), not cc_quiet_upto[csharp](B, I).
+cc_done[csharp](M, P) :- ts_k[ast_ts](P, csharp, labeled_statement), child[ast_ts](P, c, 1, B), cc_done[csharp](M, B).
+-- a statement that runs a block and then goes on: lock, using, checked, unsafe, fixed
+edb(cc_wrapper). cc_wrapper(lock_statement). cc_wrapper(using_statement). cc_wrapper(checked_statement). cc_wrapper(unsafe_statement).
+cc_wrapper(fixed_statement).
+cc_done[csharp](M, P) :- cc_mode(M), ts_k[ast_ts](P, csharp, K), cc_wrapper(K), child[ast_ts](P, _, _, B), ts_k[ast_ts](B, csharp, block),
+                         cc_done[csharp](M, B).
+-- a condition that is a literal: `(true)`, `(false)`; a `for (;;)`
+cc_cond[csharp](P, V) :- child[ast_ts](P, condition, 0, L), ts_k[ast_ts](L, csharp, boolean_literal), ts_text[ast_ts](L, V).
+cc_cond[csharp](P, "true") :- ts_k[ast_ts](P, csharp, for_statement), not child[ast_ts](P, condition, _, _).
+-- a loop that runs for ever: `while (true)`, `for (;;)`, `do ... while (true)`, with no break or goto of its own
+cc_brk_out[csharp](B) :- cc_esc0[csharp](_, S, brk, _), cc_block_of[csharp](S, B), cc_stops[csharp](brk, none, B).
+cc_goto_in[csharp](L) :- cc_loop_body[csharp](L, B), cc_esc0[csharp](_, S, goto, _), cc_block_of[csharp](S, B).
+cc_own_break[csharp](L) :- cc_loop_body[csharp](L, B), cc_brk_out[csharp](B).
+cc_own_break[csharp](L) :- cc_goto_in[csharp](L).
+cc_forever[csharp](L) :- cc_loop[csharp](L), cc_cond[csharp](L, "true"), not cc_own_break[csharp](L).
+cc_done[csharp](M, L) :- cc_mode(M), cc_forever[csharp](L).
+-- a do whose body surely leaves, with no break or continue of its own
+cc_own_cont[csharp](L) :- cc_loop_body[csharp](L, B), cc_esc0[csharp](_, S, cont, _), cc_block_of[csharp](S, B).
+cc_done[csharp](M, L) :- ts_k[ast_ts](L, csharp, do_statement), cc_loop_body[csharp](L, B), cc_done[csharp](M, B),
+                         not cc_own_break[csharp](L), not cc_own_cont[csharp](L).
+-- an if whose both arms surely leave
+cc_done[csharp](M, P) :- ts_k[ast_ts](P, csharp, if_statement), child[ast_ts](P, consequence, 0, B), cc_done[csharp](M, B),
+                         child[ast_ts](P, alternative, 0, E), cc_done[csharp](M, E).
+-- a switch with a default whose every section surely leaves before a break that leaves the switch (C# lets no
+-- section fall into the next; a `goto case` goes to another section, which leaves or breaks itself), for div before
+-- any return, break, continue or goto
+cc_default[csharp](Sw) :- cc_section[csharp](G, Sw), attr[ast_ts](G, token, "default").
+cc_sec_brk_upto[csharp](G, I) :- cc_section[csharp](G, _), cc_esc0[csharp](_, S, brk, _), cc_seq[csharp](G, J, S), cc_seq[csharp](G, I, _),
+                                 J <= I.
+cc_sec_done[csharp](ends, G) :- cc_section[csharp](G, _), cc_seq[csharp](G, I, S), cc_done[csharp](ends, S),
+                                not cc_sec_brk_upto[csharp](G, I).
+cc_sec_done[csharp](div, G) :- cc_section[csharp](G, _), cc_done[csharp](div, G).
+cc_sec_ok[csharp](M, Sw, 0) :- cc_mode(M), cc_default[csharp](Sw).
+cc_sec_ok[csharp](M, Sw, I2) :- cc_sec_ok[csharp](M, Sw, I), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, I, G),
+                                cc_sec_done[csharp](M, G), I2 is I + 1.
+cc_done[csharp](M, Sw) :- cc_sec_ok[csharp](M, Sw, N), child[ast_ts](Sw, body, 0, SB), not child[ast_ts](SB, c, N, _).
+-- a try: its finally surely leaves, or its body does and every handler that may run surely leaves too. A handler may
+-- run when the body may throw what it catches: anything, where the body holds more than quiet statements (a
+-- declaration of literals or names, an empty statement, break, continue, a return of a literal or a name, a throw of
+-- a known class with such arguments)
+edb(cc_quiet_kind). cc_quiet_kind(identifier). cc_quiet_kind(string_literal). cc_quiet_kind(integer_literal). cc_quiet_kind(real_literal).
+cc_quiet_kind(character_literal). cc_quiet_kind(null_literal). cc_quiet_kind(boolean_literal). cc_quiet_kind(verbatim_string_literal).
+cc_quiet_arg[csharp](A) :- ts_k[ast_ts](A, csharp, K), cc_quiet_kind(K).
+cc_quiet_arg[csharp](A) :- ts_k[ast_ts](A, csharp, argument), child[ast_ts](A, c, 0, V), ts_k[ast_ts](V, csharp, K), cc_quiet_kind(K).
+cc_loud_decl[csharp](S) :- ts_k[ast_ts](S, csharp, local_declaration_statement), child[ast_ts](S, c, _, D), child[ast_ts](D, c, _, Dr),
+                           ts_k[ast_ts](Dr, csharp, variable_declarator), child[ast_ts](Dr, c, _, V), not cc_quiet_arg[csharp](V).
+cc_loud_decl[csharp](S) :- ts_k[ast_ts](S, csharp, local_declaration_statement), attr[ast_ts](S, token, "using").
+cc_loud_throw[csharp](X) :- cc_throw_cls[csharp](X, _), child[ast_ts](X, c, 0, E), child[ast_ts](E, arguments, 0, Args),
+                            child[ast_ts](Args, c, _, A), not cc_quiet_arg[csharp](A).
+cc_quiet_step[csharp](S) :- cc_throw_cls[csharp](S, C), cc_known[csharp](C), not cc_loud_throw[csharp](S), not cc_rethrow[csharp](S, _).
+cc_quiet_step[csharp](S) :- ts_k[ast_ts](S, csharp, local_declaration_statement), not cc_loud_decl[csharp](S).
+cc_quiet_step[csharp](S) :- ts_k[ast_ts](S, csharp, K), cc_quiet_stmt(K).
+cc_quiet_step[csharp](S) :- ts_k[ast_ts](S, csharp, return_statement), not child[ast_ts](S, c, _, _).
+cc_quiet_step[csharp](S) :- ts_k[ast_ts](S, csharp, return_statement), child[ast_ts](S, c, 0, A), cc_quiet_arg[csharp](A).
+edb(cc_quiet_stmt). cc_quiet_stmt(break_statement). cc_quiet_stmt(continue_statement). cc_quiet_stmt(empty_statement).
+cc_noisy_try[csharp](T) :- cc_try_body[csharp](T, B), cc_seq[csharp](B, _, S), not cc_quiet_step[csharp](S).
+cc_live_handler[csharp](T, H) :- cc_handler[csharp](T, H), cc_noisy_try[csharp](T).
+cc_live_handler[csharp](T, H) :- cc_handler[csharp](T, H), cc_try_body[csharp](T, B), cc_esc0[csharp](_, S, raise, C), cc_seq[csharp](B, _, S),
+                                 cc_may_catch[csharp](H, C).
+cc_handler_ok[csharp](M, T, I) :- cc_mode(M), cc_try_body[csharp](T, _), child[ast_ts](T, c, I, X), not cc_live_handler[csharp](T, X).
+cc_handler_ok[csharp](M, T, I) :- cc_live_handler[csharp](T, X), cc_hblock[csharp](X, B), cc_done[csharp](M, B), child[ast_ts](T, c, I, X).
+cc_try_ok[csharp](M, T, 0) :- cc_mode(M), cc_try_body[csharp](T, _).
+cc_try_ok[csharp](M, T, I2) :- cc_try_ok[csharp](M, T, I), cc_handler_ok[csharp](M, T, I), I2 is I + 1.
+cc_try_all[csharp](M, T) :- cc_try_ok[csharp](M, T, N), not child[ast_ts](T, c, N, _).
+cc_done[csharp](M, T) :- cc_try_body[csharp](T, B), cc_done[csharp](M, B), cc_try_all[csharp](M, T).
+cc_done[csharp](M, T) :- cc_mode(M), cc_try[csharp](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, csharp, finally_clause),
+                         child[ast_ts](F, c, _, B), cc_done[csharp](M, B).
+ends[csharp](S) :- cc_done[csharp](ends, S), cc_step[csharp](S).
+never_returns[csharp](F) :- cc_fn_body[csharp](F, B), cc_done[csharp](div, B), not cc_deferred[csharp](F), not cc_top[csharp](F),
+                            not cc_broken[csharp](F).
+-- a file the grammar could not read whole (a `#if` between two sections of a switch): what it holds is not judged
+-- dead, never returning or unreached, for the part it lost may be what runs or names it
+cc_broken_file[csharp](P) :- parse_error[ast_ts](N, _), node[ast_ts](N, csharp, _, P).
+cc_broken[csharp](X) :- node[ast_ts](X, csharp, _, P), cc_broken_file[csharp](P), cc_judged[csharp](X).
+cc_judged[csharp](X) :- cc_def[csharp](X).
+cc_judged[csharp](X) :- cc_asked[csharp](X).
+never_returns[csharp](F) :- cc_arrow_throw[csharp](F, _).
+
+-- ===================================================================== GUARDED AND DEAD
+-- a handler surely runs when it is the first and the body starts with a throw it surely catches, or a call that never
+-- returns whose every class it surely catches
+cc_first_raises[csharp](T, C) :- cc_try_body[csharp](T, B), cc_seq[csharp](B, 0, S), cc_lp0[csharp](S, raise, C).
+cc_first_raises[csharp](T, C) :- cc_try_body[csharp](T, B), cc_seq[csharp](B, 0, S), ts_k[ast_ts](S, csharp, expression_statement),
+                                 child[ast_ts](S, c, 0, X), cc_lp1[csharp](X, raise, C).
+cc_first_halts[csharp](T) :- cc_try_body[csharp](T, B), cc_seq[csharp](B, 0, S), ts_k[ast_ts](S, csharp, expression_statement),
+                             child[ast_ts](S, c, 0, X), cc_lp1[csharp](X, halt, _).
+cc_first_missed[csharp](T, H) :- cc_first_raises[csharp](T, C), cc_handler[csharp](T, H), not cc_sure_catch[csharp](H, C).
+cc_sure_handler[csharp](H) :- cc_first_raises[csharp](T, _), cc_handler[csharp](T, H), not cc_first_missed[csharp](T, H),
+                              not cc_first_halts[csharp](T), not cc_earlier_handler[csharp](T, H).
+cc_earlier_handler[csharp](T, H) :- cc_handler[csharp](T, H), child[ast_ts](T, c, I, H), child[ast_ts](T, c, J, H0), J < I,
+                                    cc_handler[csharp](T, H0), cc_first_raises[csharp](T, C), cc_may_take[csharp](H0, C).
+cc_may_take[csharp](H, C) :- cc_handler[csharp](_, H), cc_first_raises[csharp](_, C), not cc_sure_miss[csharp](H, C).
+-- a handler of a class that is no ancestor of a known class thrown surely misses it
+cc_sure_miss[csharp](H, C) :- cc_hname[csharp](H, N), cc_known[csharp](C), cc_first_raises[csharp](_, C), not cc_exc_up[csharp](C, N),
+                              N != "Exception".
+cc_guard_block[csharp](B) :- ts_k[ast_ts](P, csharp, if_statement), child[ast_ts](P, consequence, 0, B), not cc_cond[csharp](P, "true").
+cc_guard_block[csharp](B) :- ts_k[ast_ts](P, csharp, if_statement), child[ast_ts](P, alternative, 0, B).
+cc_guard_block[csharp](G) :- cc_section[csharp](G, _).
+cc_guard_block[csharp](B) :- cc_loop_body[csharp](L, B), not ts_k[ast_ts](L, csharp, do_statement), not cc_cond[csharp](L, "true").
+cc_guard_block[csharp](B) :- cc_hblock[csharp](H, B), not cc_sure_handler[csharp](H).
+cc_guard_block[csharp](B) :- cc_seq[csharp](B, _, _), ts_k[ast_ts](B, csharp, K), cc_cpp_kind(K).
+-- what nothing can reach: a handler, `if (false)`'s arm; a statement after one that ends, unless a label a goto may
+-- jump to stands between
+cc_dead_block[csharp](B) :- cc_handler[csharp](T, H), not cc_live_handler[csharp](T, H), cc_hblock[csharp](H, B).
+cc_dead_block[csharp](B) :- ts_k[ast_ts](P, csharp, if_statement), cc_cond[csharp](P, "false"), child[ast_ts](P, consequence, 0, B).
+cc_label_at[csharp](B, K) :- cc_seq[csharp](B, K, S), ts_k[ast_ts](S, csharp, labeled_statement).
+cc_ends_at[csharp](B, I) :- cc_seq[csharp](B, I, S0), ends[csharp](S0).
+cc_revived[csharp](B, I, J) :- cc_ends_at[csharp](B, I), cc_label_at[csharp](B, K), cc_seq[csharp](B, J, _), I < K, K <= J.
+cc_dead_root[csharp](S) :- cc_ends_at[csharp](B, I), cc_seq[csharp](B, J, S), I < J, not cc_revived[csharp](B, I, J).
+cc_dead_root[csharp](S) :- cc_block_of[csharp](S, B), cc_dead_block[csharp](B).
+cc_guard_root[csharp](S) :- cc_after_leave[csharp](S).
+cc_guard_root[csharp](S) :- cc_block_of[csharp](S, B), cc_guard_block[csharp](B).
+cc_sguard[csharp](S) :- cc_guard_root[csharp](S).
+cc_sguard[csharp](S) :- cc_wrap[csharp](S, S2), cc_sguard[csharp](S2).
+cc_sdead[csharp](S) :- cc_dead_root[csharp](S).
+cc_sdead[csharp](S) :- cc_wrap[csharp](S, S2), cc_sdead[csharp](S2).
+-- inside a statement: the right of &&, || and ??, the arms of ?: and of a switch expression, a call after `?.` and its
+-- arguments, a lambda's body
+edb(cc_short_op). cc_short_op("&&"). cc_short_op("||"). cc_short_op("??").
+cc_earm[csharp](A) :- ts_k[ast_ts](P, csharp, binary_expression), attr[ast_ts](P, operator, Op), cc_short_op(Op), child[ast_ts](P, right, 0, A).
+cc_earm[csharp](A) :- ts_k[ast_ts](P, csharp, assignment_expression), attr[ast_ts](P, operator, "??="), child[ast_ts](P, right, 0, A).
+cc_earm[csharp](A) :- ts_k[ast_ts](P, csharp, conditional_expression), child[ast_ts](P, consequence, 0, A).
+cc_earm[csharp](A) :- ts_k[ast_ts](P, csharp, conditional_expression), child[ast_ts](P, alternative, 0, A).
+cc_earm[csharp](A) :- ts_k[ast_ts](P, csharp, switch_expression_arm), child[ast_ts](P, c, I, A), I > 0.
+cc_earm[csharp](X) :- ts_k[ast_ts](X, csharp, invocation_expression), child[ast_ts](X, function, 0, F),
+                      ts_k[ast_ts](F, csharp, conditional_access_expression).
+cc_earm[csharp](A) :- cc_lam_body[csharp](_, A).
+nearest cc_earm_of[csharp](A, X) of edge[tree](A, X) where cc_earm[csharp](A).
+-- what is asked of a node: a call, a construction, a statement
+cc_asked[csharp](X) :- mark[value](X, call), ts_k[ast_ts](X, csharp, _).
+cc_asked[csharp](X) :- mark[value](X, construct), ts_k[ast_ts](X, csharp, _).
+cc_asked[csharp](X) :- cc_step[csharp](X).
+cc_at[csharp](X, X) :- cc_asked[csharp](X), cc_step[csharp](X).
+cc_at[csharp](X, S) :- cc_asked[csharp](X), not cc_step[csharp](X), cc_in[csharp](S, X).
+guarded[csharp](X) :- cc_at[csharp](X, S), cc_sguard[csharp](S).
+guarded[csharp](X) :- cc_asked[csharp](X), cc_earm_of[csharp](_, X).
+guarded[csharp](X) :- cc_asked[csharp](X), cc_earm[csharp](X).
+dead[csharp](X) :- cc_at[csharp](X, S), cc_sdead[csharp](S), not cc_broken[csharp](X).
+dead[csharp](X) :- cc_at[csharp](X, S), cc_step_def[csharp](S, F), unreached[csharp](F).
+
+-- ===================================================================== WHICH METHODS RUN
+-- an entry: `static Main` of no parameter or one, and the top-level statements of a file
+cc_name[csharp](F, Name) :- cc_def[csharp](F), child[ast_ts](F, name, 0, N), ts_text[ast_ts](N, Name).
+cc_entry[csharp](F) :- cc_name[csharp](F, "Main"), cc_mod[csharp](F, "static"), cc_nparams[csharp](F, N), N <= 1.
+cc_entry[csharp](U) :- cc_top[csharp](U).
+reached[csharp](F) :- cc_entry[csharp](F).
+reached[csharp](G) :- cc_runs[csharp](X, G, _), not guarded[csharp](X), not dead[csharp](X), cc_at[csharp](X, S), cc_step_def[csharp](S, H),
+                      reached[csharp](H).
+-- a `using` disposes its resource: the `Dispose()` of the class it declares or constructs
+cc_res_type[csharp](T, Ty) :- ts_k[ast_ts](T, csharp, using_statement), child[ast_ts](T, c, _, D), ts_k[ast_ts](D, csharp, variable_declaration),
+                              child[ast_ts](D, type, 0, Ty).
+cc_res_type[csharp](T, Ty) :- ts_k[ast_ts](T, csharp, local_declaration_statement), attr[ast_ts](T, token, "using"), child[ast_ts](T, c, 0, D),
+                              child[ast_ts](D, type, 0, Ty).
+cc_res_class[csharp](T, C) :- cc_res_type[csharp](T, Ty), not ts_k[ast_ts](Ty, csharp, implicit_type), cc_tname[csharp](Ty, C).
+cc_res_class[csharp](T, C) :- cc_res_type[csharp](T, Ty), ts_k[ast_ts](Ty, csharp, implicit_type), child[ast_ts](D, type, 0, Ty),
+                              child[ast_ts](D, c, _, Dr), ts_k[ast_ts](Dr, csharp, variable_declarator), child[ast_ts](Dr, c, _, E),
+                              ts_k[ast_ts](E, csharp, object_creation_expression), child[ast_ts](E, type, 0, N), cc_tname[csharp](N, C).
+cc_disposes[csharp](T, G) :- cc_res_class[csharp](T, C), symbol[graph](K, _, C), contains[graph](K, G), cc_name[csharp](G, "Dispose"),
+                             cc_nparams[csharp](G, 0).
+reached[csharp](G) :- cc_disposes[csharp](T, G), not cc_sguard[csharp](T), not cc_sdead[csharp](T), cc_step_def[csharp](T, H),
+                      reached[csharp](H).
+-- live: what may run. A private method is live when it is an explicit implementation of an interface, carries an
+-- attribute, or its name is read anywhere, in a region of `#if` too: a call, a method group (`list.ForEach(Helper)`),
+-- a string, a `nameof`
+edb(cc_access). cc_access("public"). cc_access("protected"). cc_access("internal"). cc_access("private").
+cc_written_access[csharp](F) :- cc_mod[csharp](F, M), cc_access(M), M != "private".
+cc_private[csharp](F) :- ts_k[ast_ts](F, csharp, method_declaration), not cc_written_access[csharp](F),
+                         not cc_mod[csharp](F, "partial"), not cc_mod[csharp](F, "extern").
+cc_live[csharp](F) :- cc_private[csharp](F), child[ast_ts](F, c, _, A), ts_k[ast_ts](A, csharp, attribute_list).
+cc_live[csharp](F) :- cc_private[csharp](F), child[ast_ts](F, c, _, A), ts_k[ast_ts](A, csharp, explicit_interface_specifier).
+cc_live[csharp](F) :- cc_entry[csharp](F).
+cc_live[csharp](F) :- cc_private[csharp](F), cc_name[csharp](F, Name), cc_mentioned[csharp](Name).
+-- a name is read where an identifier of that text stands that names no method, in the code or in a string
+cc_pname[csharp](Name) :- cc_private[csharp](F), cc_name[csharp](F, Name).
+cc_decl_name[csharp](N) :- cc_def[csharp](F), child[ast_ts](F, name, 0, N).
+cc_mentioned[csharp](Name) :- cc_pname[csharp](Name), ts_text[ast_ts](N, Name), ts_k[ast_ts](N, csharp, identifier), not cc_decl_name[csharp](N).
+cc_mentioned[csharp](Name) :- cc_pname[csharp](Name), ts_text[ast_ts](S, Name), ts_k[ast_ts](S, csharp, string_literal_content).
+unreached[csharp](F) :- cc_private[csharp](F), not cc_live[csharp](F), not cc_broken[csharp](F).
