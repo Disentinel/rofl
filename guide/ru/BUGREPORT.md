@@ -37,6 +37,7 @@ rofl bugreport explain @js code.rofl > report.md      # медленно: зао
 |---|---|
 | слово, которое дерево уже говорит (`layer`, `reads`, `calls`, `may_be`) | остаётся |
 | ваше отношение, идентификатор, слово вашей строки | `name7` |
+| id правила в движке (хэш его текста) | `rule3` |
 | ваш путь | `path2` |
 | путь к файлу библиотеки из дерева | `<rofl>/domains/...` |
 | счётчик, размер, время | остаётся |
@@ -52,15 +53,15 @@ Z).`, и сколько строк прочла каждая посылка. П�
 ```
 - rofl 2.0.1 (release build), linux x86_64, 4 cores, 16 GB of memory
 - command: `rofl ask name1(X, Y) path1`
-- exit 0 after 0.1 s, 48 MB at most resident
+- exit 0 after 0.1 s, 49 MB at most resident
 - stdout: 2 lines, not included (the answers are the world's)
-- hidden: 48 words, 1 paths, 1 numbers of more than 12 digits; kept: the other numbers, and the words and files of the tree rofl came with
+- hidden: 5 words, 43 rule ids, 1 paths, 1 numbers of more than 12 digits; kept: the other numbers, and the words and files of the tree rofl came with
 ```
 
 и строка его трассировки — правило этого мира и что оно прочло:
 
 ```
-1 reads, plan 2 from Some("name44[main]"): name45 name1[main](?X,?Z)@now :- name44[main](?Y,?X)@now, name1[main](?Y,?Z)@now
+1 reads, plan 2 from Some("name4[main]"): rule41 name1[main](?X,?Z)@now :- name4[main](?Y,?X)@now, name1[main](?Y,?Z)@now
 ```
 
 Ваше слово, которое случайно есть и в дереве (`user`, `count`), остаётся: о

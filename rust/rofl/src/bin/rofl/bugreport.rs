@@ -16,6 +16,7 @@ const ROUNDS_KEPT: usize = 4000;
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Kind {
     Name,
+    Rule,
     Path,
     Number,
 }
@@ -24,6 +25,7 @@ impl Kind {
     fn word(self) -> &'static str {
         match self {
             Kind::Name => "name",
+            Kind::Rule => "rule",
             Kind::Path => "path",
             Kind::Number => "number",
         }
@@ -97,8 +99,9 @@ pub fn main(args: Vec<String>) {
         report.push_str(&format!("- stdout: {answers} lines, not included (the answers are the world's)\n"));
     }
     report.push_str(&format!(
-        "- hidden: {} words, {} paths, {} numbers of more than 12 digits; kept: the other numbers, and the words and files of the tree rofl came with\n",
+        "- hidden: {} words, {} rule ids, {} paths, {} numbers of more than 12 digits; kept: the other numbers, and the words and files of the tree rofl came with\n",
         counts.get(&Kind::Name).unwrap_or(&0),
+        counts.get(&Kind::Rule).unwrap_or(&0),
         counts.get(&Kind::Path).unwrap_or(&0),
         counts.get(&Kind::Number).unwrap_or(&0)
     ));
@@ -244,7 +247,7 @@ fn tokens(text: &str) -> Vec<Seg> {
                 while k < j && (cs[k].is_alphanumeric() || cs[k] == '_' || cs[k] == '$' || (cs[k] == '.' && cs[i].is_ascii_digit() && k + 1 < j && cs[k + 1].is_ascii_digit())) { k += 1; }
                 let w: String = cs[i..k].iter().collect();
                 flush(&mut lit, &mut segs);
-                segs.push(Seg::Tok(if number(&w) { Kind::Number } else { Kind::Name }, w));
+                segs.push(Seg::Tok(if number(&w) { Kind::Number } else if rule_id(&w) { Kind::Rule } else { Kind::Name }, w));
                 i = k;
             } else {
                 lit.push(c);
@@ -265,6 +268,12 @@ fn strip_line(core: &str) -> &str {
         }
     }
     c
+}
+
+/// The engine's id of a rule, a hash of its text: `r` and eight hex digits, `_vN` for a copy.
+fn rule_id(w: &str) -> bool {
+    let h = w.strip_prefix('r').map(|r| r.split("_v").next().unwrap_or(r)).unwrap_or("");
+    h.len() == 8 && h.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// Digits, a point, and a unit of three letters at most (`12.5ms`, `3GB`, `1e9`).
@@ -311,6 +320,7 @@ fn redact(pieces: &[Vec<Seg>], tree: Option<&Path>) -> (Vec<String>, HashMap<Kin
             *n += 1;
             shown_as[i] = Some(match k {
                 Kind::Name => format!("name{n}"),
+                Kind::Rule => format!("rule{n}"),
                 Kind::Path => format!("path{n}"),
                 Kind::Number => format!("number{n}"),
             });

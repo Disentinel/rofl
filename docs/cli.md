@@ -732,7 +732,7 @@ Nothing the person wrote is left in it. Every word, the words of a string one by
 the variables, the trace and the profile is a token; a token is kept when the tree this `rofl` came with already says
 it (a word some `.rofl` or `.md` of the tree has: the engine's words and every library's relations; a path to a file
 of the tree, written `<rofl>/...`), a number is kept, and every other one is replaced by a pseudonym, `name7` or
-`path2`, the same token by the same pseudonym throughout. So a rule of the person's model reads
+`path2` (`rule3` for the engine's id of a rule, a hash of its text), the same token by the same pseudonym throughout. So a rule of the person's model reads
 `name4(X, Z) :- name9(Y, X), name4(Y, Z).`, its shape and counts intact, and the rules of `@js` read as written. The
 policy is a ROFL world, `rust/rofl/src/bin/rofl/redact.rofl` (`hidden(T, K)`), evaluated by the engine over the
 tokens. Past 4000 round lines the trace is thinned to one round in every few and the last of each layer, said in the

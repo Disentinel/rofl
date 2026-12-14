@@ -36,6 +36,7 @@ relations of `@js` and the other libraries, the paths of their files):
 |---|---|
 | a word the tree already says (`layer`, `reads`, `calls`, `may_be`) | kept |
 | your relation, identifier, a word of your string | `name7` |
+| the engine's id of a rule (a hash of its text) | `rule3` |
 | your path | `path2` |
 | a path to a library file of the tree | `<rofl>/domains/...` |
 | a count, a size, a time | kept |
@@ -51,15 +52,15 @@ The head of a report of a small world of three relations:
 ```
 - rofl 2.0.1 (release build), linux x86_64, 4 cores, 16 GB of memory
 - command: `rofl ask name1(X, Y) path1`
-- exit 0 after 0.1 s, 48 MB at most resident
+- exit 0 after 0.1 s, 49 MB at most resident
 - stdout: 2 lines, not included (the answers are the world's)
-- hidden: 48 words, 1 paths, 1 numbers of more than 12 digits; kept: the other numbers, and the words and files of the tree rofl came with
+- hidden: 5 words, 43 rule ids, 1 paths, 1 numbers of more than 12 digits; kept: the other numbers, and the words and files of the tree rofl came with
 ```
 
 and a line of its trace, a rule of that world and what it read:
 
 ```
-1 reads, plan 2 from Some("name44[main]"): name45 name1[main](?X,?Z)@now :- name44[main](?Y,?X)@now, name1[main](?Y,?Z)@now
+1 reads, plan 2 from Some("name4[main]"): rule41 name1[main](?X,?Z)@now :- name4[main](?Y,?X)@now, name1[main](?Y,?Z)@now
 ```
 
 A word of yours that the tree happens to use too (`user`, `count`) is kept:

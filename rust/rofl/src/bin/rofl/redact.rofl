@@ -1,5 +1,5 @@
 -- What `rofl bugreport` keeps of each token the engine said (docs/cli.md, *A bug report*). A token is a word, a
--- path or a number of the command, its trace and its errors. Public is what the tree this rofl came with
+-- rule's id (a hash of its text, always hidden), a path or a number of the command, its trace and its errors. Public is what the tree this rofl came with
 -- already says: the engine's words, the libraries' relations and words, the files of the tree. The rest is the
 -- person's own (their relations, identifiers, the words of their strings, their paths) and is hidden behind a stable pseudonym.
 
