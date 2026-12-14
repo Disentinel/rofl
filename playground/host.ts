@@ -178,7 +178,9 @@ const ground = (lit: string, b: Record<string, string>): string => lit.replace(/
 
 const relOf = (key: string) => key.slice(0, key.search(/[[(]/));
 /** What the host reads of a run's world after its lines: the imports that name no file, and a screen's relations. */
-const AFTER = ['unresolved_relative', ...SCREEN_RELS];
+const AFTER = ['unresolved_relative'];
+/** A world that wants something drawn (src/want.ts) or names a screen's parts: its screen's relations are read after it too. */
+const screened = (text: string) => /^\s*want\s|\b(?:adapter|capability|component)\(/m.test(text);
 /** The holes the rules a world ran left, read from its store: a question about `hole` in a world asked a cone is refused, since it would speak
  *  of every rule's. */
 const holesOf = (w: Rofl): { H: string; R: string }[] => w.store.relPersp('hole', '$kernel').flatMap((f) => f.args.length === 2 ? [{ H: canonTerm(f.args[0]), R: canonTerm(f.args[1]) }] : []);
@@ -414,7 +416,7 @@ export class Host {
     // any of them after the run, so without it they all stay. An excise or a picture reads the whole world.
     const live = asks.flatMap((as, i) => refused.has(i) ? [] : as);
     const cone = live.some((a) => a.kind === 'excise' || a.kind === 'draw') ? undefined
-      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : selfAsked.size ? selfAsked : heads), ...AFTER].filter((r) => /^[a-z_]\w*$/.test(r)));
+      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : selfAsked.size ? selfAsked : heads), ...AFTER, ...(screened(this.model) || texts.some(screened) ? SCREEN_RELS : [])].filter((r) => /^[a-z_]\w*$/.test(r)));
     let unresolved: string[] = [], partial = false, model: RunOut['model'];
     let evaluatedWorld: Rofl | undefined;
     // a wall of the clock or the heap says itself; the engine's own, the step budget, is the hole its evaluation left
