@@ -230,9 +230,9 @@ learned(k_a_standard_written_as_algorithms_is_a_call_graph, t_lang_html).
 -- standard library and Foundation read from their own sources by @graph, over @c for the Glibc beneath
 bet(t_lang_13, "the thirteenth language of the stdlib: @swift, Swift 6.4.3's standard library, Concurrency, Synchronization and Foundation (swift-foundation, swift-corelibs-foundation) read from their own sources by @graph over @c, effects derived to a fixpoint, an oracle of 54 functions").  aims_at(t_lang_13, stdlib).  forecast(t_lang_13, m_lang_ready, up).
 runs(pr_475, t_lang_13).
--- the same library closes the matrix cell stdlib x swift (after #471 says 96)
+-- the same library closes the matrix cell stdlib x swift (after #472 says 97)
 bet(t_cell_stdlib_swift, "the standard library of Swift: @swift, effects of 5 451 functions and 4 934 getters derived from Swift 6.4.3's own sources over @c (world swift_oracle)").  aims_at(t_cell_stdlib_swift, stdlib).  forecast(t_cell_stdlib_swift, m_analysis_cells, up).  runs(pr_475, t_cell_stdlib_swift).
-observed(m_analysis_cells, 97, 20261213, "stdlib in Swift done (swift_oracle: Swift 6.4.3's library and Foundation read from their sources over @c, 39 pass, 10 unknown, 5 wrong of 54)").
+observed(m_analysis_cells, 98, 20261214, "stdlib in Swift done (swift_oracle: Swift 6.4.3's library and Foundation read from their sources over @c, 39 pass, 10 unknown, 5 wrong of 54)").
 -- #441 (27a4af0e): @php is the sixth language: php-src stubs and the C beneath them, effects derived up the C call
 -- graph with guards read from the C (an argument left out, a boolean given, a flag passed), oracle 32/0/2 of 34
 result(t_lang_6, m_lang_ready, 5, 6).
@@ -299,6 +299,7 @@ observed(m_analysis_cells, 93, 20261213, "summaries in Python done (world python
 observed(m_analysis_cells, 94, 20261213, "value flow in Java done (world java_flow: 47 of 47 expected flows seen, 0 wrong: an overload by arity, a field set in a constructor, a lambda run through its interface, super(..)); summaries in Java now ready").
 observed(m_analysis_cells, 95, 20261213, "control flow in Python (python_control): what is guarded, after a return or a raise, a function that never returns, a def nothing reaches; errors in Python now ready").
 observed(m_analysis_cells, 96, 20261213, "value flow in C# done (world csharp_flow: 73 of 73 expected flows seen, 0 wrong: an overload by arity, named and optional arguments, out and ref, a property setter, : base(..) and : this(..), a lambda run as a delegate); summaries in C# now ready").
+observed(m_analysis_cells, 97, 20261213, "control flow in Java (java_control): guards, switch fall-through, labelled breaks, try-with-resources, methods that never return, what main reaches, private methods nothing names; 64 of 68 probes right, 0 wrong; errors in Java now ready").
 bet(t_builtins_aim, "JS builtins' effects from lib.d.ts, PR #386").  aims_at(t_builtins_aim, stdlib).  forecast(t_builtins_aim, m_lang_ready, up).
 bet(t_pkg_kb, "npm top 100: effects from the package's own code + OSV, books on the node by lockfile").  aims_at(t_pkg_kb, stdlib).  forecast(t_pkg_kb, m_pkg_kb, up).
 
@@ -328,10 +329,13 @@ bet(t_cell_vflow_java, "value flow in Java: assignment, arguments into the overl
 -- commons-lang3, 1 140 files: 40.7 s / 5.9 GB with it, 38.1 s / 5.6 GB without, fast build, 202k flows)
 result(t_cell_vflow_java, m_analysis_cells, 93, 94).
 bet(t_cell_cflow_py, "control flow in Python: guards, statement order after return/raise/sys.exit, try/except/finally and suppress, functions that never return, reached from the module top and __main__, private defs nothing names (python/control.rofl, world python_control)").  aims_at(t_cell_cflow_py, stdlib).  forecast(t_cell_cflow_py, m_analysis_cells, up).  runs(pr_470, t_cell_cflow_py).
+result(t_cell_cflow_py, m_analysis_cells, 94, 95).
+learned(k_a_raise_is_an_edge_of_control_flow, t_cell_cflow_py).
 bet(t_cell_vflow_cs, "value flow in C#: assignment, arguments into the overload of the call's arity by position or name, defaults, out and ref back to the caller, results, constructors and : base(..) / : this(..), fields and auto-properties through this, an instance, the class or a bare name, a property's setter and getter, lambdas run as delegates (csharp/flow.rofl, world csharp_flow)").  aims_at(t_cell_vflow_cs, stdlib).  forecast(t_cell_vflow_cs, m_analysis_cells, up).  runs(pr_471, t_cell_vflow_cs).
 -- value flow in C#, flows[csharp] over @graph's roles (world csharp_flow 73/73, 0 wrong, 14 extra; Newtonsoft.Json,
 -- 951 files: 24.7 s / 3.2 GB with it, 24.1 s / 3.0 GB without, fast build, 221k flows)
 result(t_cell_vflow_cs, m_analysis_cells, 95, 96).
+bet(t_cell_cflow_java, "control flow in Java: guards, switch groups and fall-through, labelled break, try/catch/finally and try-with-resources with the JDK's classes of exceptions, methods that never return, reached from static main, private methods nothing names (java/control.rofl, world java_control)").  aims_at(t_cell_cflow_java, stdlib).  forecast(t_cell_cflow_java, m_analysis_cells, up).  runs(pr_472, t_cell_cflow_java).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").

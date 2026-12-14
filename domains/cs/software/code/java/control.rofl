@@ -1,0 +1,354 @@
+-- control.rofl — WHETHER JAVA CODE RUNS AT ALL, in the words of @python's control.rofl, the JS model's js-controlflow.rofl
+-- and @rust's guards.rofl, read from tree-sitter's tree (ast_ts) and @graph's calls (call_to):
+--
+--   guarded[java](X)         X may not run when the method around it runs (a MAY: never "never runs")
+--   dead[java](X)            X never runs: after a call that never returns, in a handler nothing can reach, in
+--                            `if (false)`, in a method nothing runs
+--   ends[java](S)            the statement S never completes normally: it returns, throws, breaks, continues, yields or
+--                            never stops
+--   never_returns[java](F)   the method or constructor F never returns: every way through its body throws, ends the
+--                            process (`System.exit`, `Runtime.halt`, a call of such a method) or loops for ever
+--   f_raises[java](F, C)     an exception of the class named C leaves F by a throw of its own or a call that never returns
+--   reached[java](F)         F runs on every run: called from a `static main`, each call on the way unguarded; a
+--                            try-with-resources runs its resource's `close`
+--   unreached[java](F)       nothing runs F: a private method, not annotated, not a hook the JVM calls by name
+--                            (writeObject, readResolve...), whose name is read nowhere in the corpus (a call, a method
+--                            reference, a string a reflective lookup could pass)
+--
+-- What guards a statement: an arm of `if` (but `if (true)`), a group or rule of `switch` (default too), a loop's body
+-- (but a do's, and `while (true)`'s or `for (;;)`'s), a handler (but the first, when the body starts with a throw it
+-- surely catches), and every statement after one that MAY leave its block (a return, a throw nothing around it surely
+-- catches, a break or continue of a loop around the block, labelled or not, a call that never returns). Inside a
+-- statement: the right of `&&` and `||`, the arms of `?:`, a lambda's body. A lambda's body is judged against the method
+-- that writes it; a return in it leaves the lambda, not the method.
+--
+-- Only explicit leaving counts: any call may throw, and a guard after each would guard all. A call counts as never
+-- returning only when it runs one known method: static, private, final, of a final class or a constructor (an
+-- instance method may be overridden); never one @graph found by its name alone. Javac refuses a statement after a
+-- return, a throw or a loop that never ends, so what is dead here is past what javac sees.
+--
+-- The classes of exceptions: the JDK's by its own sources (jdk_base of facts/jdk-surface.rofl), the corpus's by
+-- @graph's inherits. Read as a world of its own by examples/java/control, where the JVM ran the fixture (Trace.java).
+
+imports(java, value). imports(java, tree). imports(java, code). imports(java, graph). imports(java, ast_ts). imports(java, main).
+imports(main, java).
+
+-- ===================================================================== STATEMENTS
+-- a statement of a block, a constructor's body, a switch's group or rule, in order; a statement written alone where a
+-- block may stand (`if (c) return;`, `else if`, a loop's body) is a block of its own
+edb(jc_seq_kind). jc_seq_kind(block). jc_seq_kind(constructor_body). jc_seq_kind(switch_block_statement_group).
+jc_seq_kind(switch_rule).
+edb(jc_not_step). jc_not_step(switch_label). jc_not_step(line_comment). jc_not_step(block_comment). jc_not_step("{").
+jc_not_step("}").
+jc_seq[java](B, I, S) :- ts_k[ast_ts](B, java, K), jc_seq_kind(K), child[ast_ts](B, c, I, S), ts_k[ast_ts](S, java, SK),
+                         not jc_not_step(SK).
+edb(jc_slot_field). jc_slot_field(if_statement, consequence). jc_slot_field(if_statement, alternative).
+jc_slot_field(while_statement, body). jc_slot_field(for_statement, body). jc_slot_field(enhanced_for_statement, body).
+jc_slot_field(do_statement, body).
+jc_slot[java](P, Fd, X) :- ts_k[ast_ts](P, java, K), jc_slot_field(K, Fd), child[ast_ts](P, Fd, 0, X).
+jc_slot[java](P, c, X) :- ts_k[ast_ts](P, java, labeled_statement), child[ast_ts](P, c, 1, X).
+jc_seq[java](X, 0, X) :- jc_slot[java](_, _, X), ts_k[ast_ts](X, java, K), not jc_seq_kind(K).
+jc_step[java](S) :- jc_seq[java](_, _, S).
+jc_block_of[java](S, B) :- jc_seq[java](B, _, S).
+nearest jc_in[java](S, X) of edge[tree](S, X) where jc_step[java](S).
+-- the body of a method, a constructor or a lambda: nothing climbs out of it
+edb(jc_fn_kind). jc_fn_kind(method_declaration). jc_fn_kind(constructor_declaration). jc_fn_kind(compact_constructor_declaration).
+jc_def[java](F) :- ts_k[ast_ts](F, java, K), jc_fn_kind(K).
+jc_fn_body[java](F, B) :- jc_def[java](F), child[ast_ts](F, body, 0, B).
+jc_lam_body[java](L, B) :- ts_k[ast_ts](L, java, lambda_expression), child[ast_ts](L, body, 0, B).
+jc_body[java](B) :- jc_fn_body[java](_, B).
+jc_body[java](B) :- jc_lam_body[java](_, B).
+-- a block written as a statement of another is the statement its own statements climb to
+jc_nested[java](B) :- jc_seq[java](P, _, B), P != B, ts_k[ast_ts](B, java, block).
+jc_up[java](S, S2) :- jc_block_of[java](S, B), not jc_body[java](B), not jc_nested[java](B), jc_in[java](S2, B).
+jc_up[java](S, B) :- jc_block_of[java](S, B), jc_nested[java](B).
+-- what a guard or a death crosses: a lambda's body too, to the statement that writes the lambda
+jc_wrap[java](S, S2) :- jc_up[java](S, S2).
+jc_wrap[java](S, S2) :- jc_block_of[java](S, B), jc_lam_body[java](_, B), jc_in[java](S2, B).
+-- the method a statement is written in, a lambda's statements in the method that writes the lambda
+jc_step_def[java](S, F) :- jc_block_of[java](S, B), jc_fn_body[java](F, B).
+jc_step_def[java](S, F) :- jc_wrap[java](S, S2), jc_step_def[java](S2, F).
+
+-- ===================================================================== CLASSES OF EXCEPTIONS
+-- the class a type names: `C`, `a.b.C`, `C<T>`
+jc_tname[java](T, C) :- ts_k[ast_ts](T, java, type_identifier), ts_text[ast_ts](T, C).
+jc_tname[java](T, C) :- ts_k[ast_ts](T, java, scoped_type_identifier), child[ast_ts](T, c, N, X), N2 is N + 1,
+                        not child[ast_ts](T, c, N2, _), jc_tname[java](X, C).
+jc_tname[java](T, C) :- ts_k[ast_ts](T, java, generic_type), child[ast_ts](T, c, 0, X), jc_tname[java](X, C).
+-- `throw new C(...)` throws C; any other throw (`throw e`, `throw wrap(e)`) a class not known: any
+jc_throw_cls[java](X, C) :- ts_k[ast_ts](X, java, throw_statement), child[ast_ts](X, c, 0, E),
+                            ts_k[ast_ts](E, java, object_creation_expression), child[ast_ts](E, type, 0, T), jc_tname[java](T, C).
+jc_throw_any[java](X) :- ts_k[ast_ts](X, java, throw_statement), not jc_throw_cls[java](X, _).
+-- a class's direct base: the JDK's from its sources, the corpus's from @graph
+jc_base[java](C, B) :- jdk_base(_, C, B).
+jc_base[java](C, B) :- inherits[graph](K, D, _), symbol[graph](K, _, C), symbol[graph](D, _, B).
+jc_base[java](C, B) :- extends[value](K, E), symbol[graph](K, _, C), ts_k[ast_ts](E, java, _), jc_tname[java](E, B).
+-- the ancestors of each class thrown, itself among them; a class whose chain reaches Throwable is known
+jc_exc_up[java](C, C) :- jc_raised[java](C), C != any.
+jc_exc_up[java](C, A) :- jc_exc_up[java](C, B), jc_base[java](B, A).
+jc_known[java](C) :- jc_exc_up[java](C, "Throwable").
+
+-- the classes a handler names (`catch (A | B e)`)
+edb(jc_try_kind). jc_try_kind(try_statement). jc_try_kind(try_with_resources_statement).
+jc_try[java](T) :- ts_k[ast_ts](T, java, K), jc_try_kind(K).
+jc_handler[java](T, H) :- jc_try[java](T), child[ast_ts](T, c, _, H), ts_k[ast_ts](H, java, catch_clause).
+jc_hblock[java](H, B) :- jc_handler[java](_, H), child[ast_ts](H, body, 0, B).
+jc_hname[java](H, N) :- jc_handler[java](_, H), child[ast_ts](H, c, _, P), ts_k[ast_ts](P, java, catch_formal_parameter),
+                        child[ast_ts](P, c, _, CT), ts_k[ast_ts](CT, java, catch_type), child[ast_ts](CT, c, _, T), jc_tname[java](T, N).
+-- H surely catches a throw of C: it names C or an ancestor of it (Throwable catches any); H may catch it besides
+-- where the class or its chain is not known
+jc_sure_catch[java](H, C) :- jc_hname[java](H, N), jc_exc_up[java](C, N).
+jc_sure_catch[java](H, any) :- jc_hname[java](H, "Throwable").
+jc_may_catch[java](H, C) :- jc_sure_catch[java](H, C).
+jc_may_catch[java](H, any) :- jc_handler[java](_, H).
+jc_may_catch[java](H, C) :- jc_handler[java](_, H), jc_raised[java](C), C != any, not jc_known[java](C).
+
+-- ===================================================================== WHAT LEAVES
+-- a leaving point and how: return, break and continue (with their label, or none), yield, throw (with the class), halt
+-- (System.exit: nothing catches it). jc_lp0 are written in the code; jc_lp1 are calls that never return
+jc_label_of[java](X, L) :- child[ast_ts](X, c, 0, I), ts_k[ast_ts](I, java, identifier), ts_text[ast_ts](I, L).
+jc_lp0[java](X, ret, none) :- ts_k[ast_ts](X, java, return_statement).
+jc_lp0[java](X, yield, none) :- ts_k[ast_ts](X, java, yield_statement).
+jc_lp0[java](X, brk, L) :- ts_k[ast_ts](X, java, break_statement), jc_label_of[java](X, L).
+jc_lp0[java](X, brk, none) :- ts_k[ast_ts](X, java, break_statement), not jc_label_of[java](X, _).
+jc_lp0[java](X, cont, L) :- ts_k[ast_ts](X, java, continue_statement), jc_label_of[java](X, L).
+jc_lp0[java](X, cont, none) :- ts_k[ast_ts](X, java, continue_statement), not jc_label_of[java](X, _).
+jc_lp0[java](X, raise, C) :- jc_throw_cls[java](X, C).
+jc_lp0[java](X, raise, any) :- jc_throw_any[java](X).
+jc_raised[java](C) :- jc_throw_cls[java](_, C).
+jc_raised[java](any).
+-- the calls that end the process: System.exit, Runtime.getRuntime().exit and .halt
+edb(jc_exit_call). jc_exit_call("System", "exit"). jc_exit_call("Runtime", "exit"). jc_exit_call("Runtime", "halt").
+jc_recv_name[java](X, R) :- child[ast_ts](X, object, 0, O), ts_k[ast_ts](O, java, identifier), ts_text[ast_ts](O, R).
+jc_recv_name[java](X, "Runtime") :- child[ast_ts](X, object, 0, O), ts_k[ast_ts](O, java, method_invocation),
+                                    jc_recv_name[java](O, "Runtime"), child[ast_ts](O, name, 0, N), ts_text[ast_ts](N, "getRuntime").
+jc_div_call[java](X, halt) :- ts_k[ast_ts](X, java, method_invocation), child[ast_ts](X, name, 0, N), ts_text[ast_ts](N, M),
+                              jc_recv_name[java](X, R), jc_exit_call(R, M).
+-- a call that runs one known method: one no override can take the place of
+jc_mods[java](F, M) :- jc_def[java](F), child[ast_ts](F, c, _, Ms), ts_k[ast_ts](Ms, java, modifiers), attr[ast_ts](Ms, token, M).
+edb(jc_fixed_mod). jc_fixed_mod("static"). jc_fixed_mod("private"). jc_fixed_mod("final").
+jc_fixed[java](F) :- jc_mods[java](F, M), jc_fixed_mod(M).
+jc_fixed[java](F) :- ts_k[ast_ts](F, java, constructor_declaration).
+jc_fixed[java](F) :- jc_def[java](F), contains[graph](K, F), child[ast_ts](K, c, _, Ms), ts_k[ast_ts](Ms, java, modifiers),
+                     attr[ast_ts](Ms, token, "final").
+-- the methods a call runs: one found by scope, import, member or `this`; a constructor of the class constructed,
+-- of as many parameters as the call has arguments
+jc_nargs[java](X, N) :- child[ast_ts](X, arguments, 0, A), N is count(I : child[ast_ts](A, c, I, _)).
+jc_nparams[java](F, N) :- jc_def[java](F), child[ast_ts](F, parameters, 0, P), N is count(I : child[ast_ts](P, c, I, _)).
+jc_runs[java](X, G, H) :- call_to[graph](X, G, H), jc_def[java](G).
+jc_runs[java](X, G, construct) :- call_to[graph](X, K, construct), contains[graph](K, G),
+                                  ts_k[ast_ts](G, java, constructor_declaration), jc_nargs[java](X, N), jc_nparams[java](G, N).
+-- a call @graph puts on one method alone, of as many parameters as the call has arguments (or a varargs one), on no
+-- object, on `this` or `super`, on a class by its name or on a value just constructed: where it names several (an
+-- overload) or reads a value whose class it guesses (`builder.put(k, v)` of a nested Builder put on its outer class's
+-- final put that throws), the method run may be another, one that returns
+jc_known_recv[java](X) :- ts_k[ast_ts](X, java, method_invocation), not child[ast_ts](X, object, _, _).
+jc_known_recv[java](X) :- child[ast_ts](X, object, 0, O), ts_k[ast_ts](O, java, K), jc_exact_kind(K).
+jc_known_recv[java](X) :- child[ast_ts](X, object, 0, O), ts_k[ast_ts](O, java, identifier), ts_text[ast_ts](O, N),
+                          symbol[graph](_, class, N).
+jc_known_recv[java](X) :- ts_k[ast_ts](X, java, object_creation_expression).
+edb(jc_exact_kind). jc_exact_kind(this). jc_exact_kind(super). jc_exact_kind(object_creation_expression).
+jc_ntargets[java](X, N) :- call_to[graph](X, _, _), N is count(G : call_to[graph](X, G, _)).
+jc_varargs[java](F) :- jc_def[java](F), child[ast_ts](F, parameters, 0, P), child[ast_ts](P, c, _, A), ts_k[ast_ts](A, java, spread_parameter).
+jc_fits[java](X, G) :- jc_runs[java](X, G, _), jc_nargs[java](X, N), jc_nparams[java](G, N).
+jc_fits[java](X, G) :- jc_runs[java](X, G, _), jc_varargs[java](G).
+jc_one[java](X, G) :- jc_runs[java](X, G, H), H != by_name, jc_ntargets[java](X, 1), jc_fits[java](X, G), jc_fixed[java](G),
+                      jc_known_recv[java](X).
+jc_div_call[java](X, C) :- jc_one[java](X, G), never_returns[java](G), f_raises[java](G, C).
+jc_div_call[java](X, halt) :- jc_one[java](X, G), never_returns[java](G), jc_f_halts[java](G).
+jc_lp1[java](X, raise, C) :- jc_div_call[java](X, C), C != halt.
+jc_lp1[java](X, halt, none) :- jc_div_call[java](X, halt).
+
+-- a leaving point climbs from its statement to the ones around it until something stops it: a method's or lambda's body
+-- stops all; a loop's body a break or continue of its own (no label, or the loop's label); a switch's group or rule a
+-- break or yield of no label; a labelled block a break of its label; a try's body a throw one of its handlers surely
+-- catches
+jc_loop[java](L) :- ts_k[ast_ts](L, java, K), jc_loop_kind(K).
+edb(jc_loop_kind). jc_loop_kind(while_statement). jc_loop_kind(for_statement). jc_loop_kind(enhanced_for_statement).
+jc_loop_kind(do_statement).
+jc_loop_body[java](L, B) :- jc_loop[java](L), child[ast_ts](L, body, 0, B).
+jc_labelled[java](X, Lab) :- ts_k[ast_ts](P, java, labeled_statement), child[ast_ts](P, c, 0, I), ts_text[ast_ts](I, Lab),
+                             child[ast_ts](P, c, 1, X).
+jc_group[java](G, Sw) :- child[ast_ts](Sw, body, 0, SB), ts_k[ast_ts](SB, java, switch_block), child[ast_ts](SB, c, _, G),
+                         ts_k[ast_ts](G, java, K), jc_seq_kind(K).
+jc_try_body[java](T, B) :- jc_try[java](T), child[ast_ts](T, body, 0, B).
+jc_stops[java](brk, none, B) :- jc_loop_body[java](_, B).
+jc_stops[java](cont, none, B) :- jc_loop_body[java](_, B).
+jc_stops[java](brk, Lab, B) :- jc_loop_body[java](L, B), jc_labelled[java](L, Lab).
+jc_stops[java](cont, Lab, B) :- jc_loop_body[java](L, B), jc_labelled[java](L, Lab).
+jc_stops[java](brk, Lab, B) :- jc_labelled[java](B, Lab), ts_k[ast_ts](B, java, block).
+jc_stops[java](brk, none, G) :- jc_group[java](G, _).
+jc_stops[java](yield, none, G) :- jc_group[java](G, _).
+jc_stops[java](raise, C, B) :- jc_try_body[java](T, B), jc_handler[java](T, H), jc_sure_catch[java](H, C).
+jc_esc0[java](X, X, H, C) :- jc_lp0[java](X, H, C).
+jc_esc0[java](X, S2, H, C) :- jc_esc0[java](X, S, H, C), jc_block_of[java](S, B), not jc_stops[java](H, C, B), jc_up[java](S, S2).
+jc_esc1[java](X, S, H, C) :- jc_lp1[java](X, H, C), jc_in[java](S, X).
+jc_esc1[java](X, S2, H, C) :- jc_esc1[java](X, S, H, C), jc_block_of[java](S, B), not jc_stops[java](H, C, B), jc_up[java](S, S2).
+jc_esc[java](X, S, H, C) :- jc_esc0[java](X, S, H, C).
+jc_esc[java](X, S, H, C) :- jc_esc1[java](X, S, H, C).
+f_raises[java](F, C) :- jc_esc[java](_, S, raise, C), jc_block_of[java](S, B), jc_fn_body[java](F, B).
+jc_f_halts[java](F) :- jc_esc[java](_, S, halt, _), jc_block_of[java](S, B), jc_fn_body[java](F, B).
+-- statement I of block B may leave it; a statement after it may not run
+jc_may_leave[java](B, I) :- jc_esc[java](_, S, _, _), jc_seq[java](B, I, S).
+jc_after_leave[java](S) :- jc_may_leave[java](B, I), jc_seq[java](B, J, S), I < J.
+-- statement I of block B may leave the block by return, break, continue or yield
+jc_quiet_leave[java](B, I) :- jc_esc0[java](_, S, H, _), H != raise, jc_seq[java](B, I, S).
+jc_quiet_upto[java](B, I) :- jc_quiet_leave[java](B, J), jc_seq[java](B, I, _), J <= I.
+
+-- ===================================================================== WHAT SURELY LEAVES
+-- jc_done[java](ends, S): S never completes normally; jc_done[java](div, S): and never by return, break, continue or yield
+edb(jc_mode). jc_mode(ends). jc_mode(div).
+jc_done[java](ends, S) :- jc_lp0[java](S, _, _).
+jc_done[java](div, S) :- jc_lp0[java](S, raise, _).
+jc_done[java](M, S) :- jc_mode(M), ts_k[ast_ts](S, java, expression_statement), child[ast_ts](S, c, 0, X), jc_div_call[java](X, _).
+jc_done[java](ends, B) :- jc_seq[java](B, _, S), jc_done[java](ends, S).
+jc_done[java](div, B) :- jc_seq[java](B, I, S), jc_done[java](div, S), not jc_quiet_upto[java](B, I).
+jc_done[java](M, P) :- ts_k[ast_ts](P, java, labeled_statement), child[ast_ts](P, c, 1, B), jc_done[java](M, B),
+                       not jc_own_break[java](B).
+jc_done[java](M, P) :- jc_mode(M), ts_k[ast_ts](P, java, synchronized_statement), child[ast_ts](P, body, 0, B), jc_done[java](M, B).
+-- a condition that is a literal: `(true)`, `(false)`
+jc_cond[java](P, V) :- child[ast_ts](P, condition, 0, C), ts_k[ast_ts](C, java, parenthesized_expression), child[ast_ts](C, c, 0, L),
+                       ts_k[ast_ts](L, java, V), jc_bool(V).
+jc_cond[java](P, true) :- ts_k[ast_ts](P, java, for_statement), not child[ast_ts](P, condition, _, _).
+jc_cond[java](P, V) :- ts_k[ast_ts](P, java, for_statement), child[ast_ts](P, condition, 0, L), ts_k[ast_ts](L, java, V), jc_bool(V).
+edb(jc_bool). jc_bool(true). jc_bool(false).
+-- a loop that runs for ever: `while (true)`, `for (;;)`, `do ... while (true)`, with no break of its own
+jc_brk_out[java](B) :- jc_esc0[java](_, S, brk, Lab), jc_block_of[java](S, B), jc_stops[java](brk, Lab, B).
+jc_own_break[java](L) :- jc_loop_body[java](L, B), jc_brk_out[java](B).
+jc_own_break[java](B) :- jc_labelled[java](B, _), ts_k[ast_ts](B, java, block), jc_brk_out[java](B).
+jc_forever[java](L) :- jc_loop[java](L), jc_cond[java](L, true), not jc_own_break[java](L).
+jc_done[java](M, L) :- jc_mode(M), jc_forever[java](L).
+-- a do whose body surely leaves, with no break or continue of its own
+jc_own_cont[java](L) :- jc_loop_body[java](L, B), jc_esc0[java](_, S, cont, _), jc_block_of[java](S, B).
+jc_done[java](M, L) :- ts_k[ast_ts](L, java, do_statement), jc_loop_body[java](L, B), jc_done[java](M, B), not jc_own_break[java](L),
+                       not jc_own_cont[java](L).
+-- an if whose both arms surely leave
+jc_done[java](M, P) :- ts_k[ast_ts](P, java, if_statement), child[ast_ts](P, consequence, 0, B), jc_done[java](M, B),
+                       child[ast_ts](P, alternative, 0, E), jc_done[java](M, E).
+-- a switch with a default whose last group or rule surely leaves, every rule too (a group that does not falls into
+-- the next), with no break of its own; and for div, no return, continue or break out of it
+jc_default[java](Sw) :- jc_group[java](G, Sw), child[ast_ts](G, c, _, L), ts_k[ast_ts](L, java, switch_label),
+                        attr[ast_ts](L, token, "default").
+jc_last_group[java](Sw, G) :- jc_group[java](G, Sw), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, I, G), I2 is I + 1,
+                              not child[ast_ts](SB, c, I2, _).
+jc_sw_ok[java](M, Sw, 0) :- jc_mode(M), jc_default[java](Sw).
+jc_sw_ok[java](M, Sw, I2) :- jc_sw_ok[java](M, Sw, I), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, I, G),
+                             ts_k[ast_ts](G, java, switch_block_statement_group), I2 is I + 1.
+jc_sw_ok[java](M, Sw, I2) :- jc_sw_ok[java](M, Sw, I), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, I, G),
+                             ts_k[ast_ts](G, java, switch_rule), jc_done[java](M, G), I2 is I + 1.
+jc_sw_all[java](M, Sw) :- jc_sw_ok[java](M, Sw, N), child[ast_ts](Sw, body, 0, SB), not child[ast_ts](SB, c, N, _).
+jc_sw_brk[java](Sw) :- jc_group[java](G, Sw), jc_brk_out[java](G).
+jc_sw_quiet[java](Sw) :- jc_group[java](G, Sw), jc_esc0[java](_, S, H, _), H != raise, jc_block_of[java](S, G), not jc_stops[java](H, none, G).
+jc_done[java](M, Sw) :- jc_mode(M), jc_default[java](Sw), jc_last_group[java](Sw, G), jc_done[java](M, G), jc_sw_all[java](M, Sw),
+                        not jc_sw_brk[java](Sw), jc_div_ok[java](M, Sw).
+jc_div_ok[java](ends, Sw) :- jc_default[java](Sw).
+jc_div_ok[java](div, Sw) :- jc_default[java](Sw), not jc_sw_quiet[java](Sw).
+-- a try: its finally surely leaves, or its body does and every handler that may run surely leaves too. A handler may
+-- run when the body may throw what it catches: anything, where the body holds more than quiet statements (a
+-- declaration of literals or names, an empty statement, break, continue, a return of a literal or a name, a throw
+-- of a known class with such arguments)
+edb(jc_quiet_kind). jc_quiet_kind(identifier). jc_quiet_kind(string_literal). jc_quiet_kind(decimal_integer_literal).
+jc_quiet_kind(decimal_floating_point_literal). jc_quiet_kind(character_literal). jc_quiet_kind(null_literal). jc_quiet_kind(true).
+jc_quiet_kind(false). jc_quiet_kind(this).
+jc_quiet_arg[java](A) :- ts_k[ast_ts](A, java, K), jc_quiet_kind(K).
+jc_loud_decl[java](S) :- ts_k[ast_ts](S, java, local_variable_declaration), child[ast_ts](S, declarator, _, D),
+                         child[ast_ts](D, value, 0, V), not jc_quiet_arg[java](V).
+jc_loud_throw[java](X) :- jc_throw_cls[java](X, _), child[ast_ts](X, c, 0, E), child[ast_ts](E, arguments, 0, Args),
+                          child[ast_ts](Args, c, _, A), not jc_quiet_arg[java](A).
+jc_quiet_step[java](S) :- jc_throw_cls[java](S, C), jc_known[java](C), not jc_loud_throw[java](S).
+jc_quiet_step[java](S) :- ts_k[ast_ts](S, java, local_variable_declaration), not jc_loud_decl[java](S).
+jc_quiet_step[java](S) :- ts_k[ast_ts](S, java, K), jc_quiet_stmt(K).
+jc_quiet_step[java](S) :- ts_k[ast_ts](S, java, return_statement), not child[ast_ts](S, c, _, _).
+jc_quiet_step[java](S) :- ts_k[ast_ts](S, java, return_statement), child[ast_ts](S, c, 0, A), jc_quiet_arg[java](A).
+edb(jc_quiet_stmt). jc_quiet_stmt(break_statement). jc_quiet_stmt(continue_statement). jc_quiet_stmt(";").
+jc_noisy_try[java](T) :- jc_try_body[java](T, B), jc_seq[java](B, _, S), not jc_quiet_step[java](S).
+jc_noisy_try[java](T) :- ts_k[ast_ts](T, java, try_with_resources_statement).
+jc_live_handler[java](T, H) :- jc_handler[java](T, H), jc_noisy_try[java](T).
+jc_live_handler[java](T, H) :- jc_handler[java](T, H), jc_try_body[java](T, B), jc_esc0[java](_, S, raise, C), jc_seq[java](B, _, S),
+                               jc_may_catch[java](H, C).
+jc_handler_ok[java](M, T, I) :- jc_mode(M), jc_try_body[java](T, _), child[ast_ts](T, c, I, X), not jc_live_handler[java](T, X).
+jc_handler_ok[java](M, T, I) :- jc_live_handler[java](T, X), jc_hblock[java](X, B), jc_done[java](M, B), child[ast_ts](T, c, I, X).
+jc_try_ok[java](M, T, 0) :- jc_mode(M), jc_try_body[java](T, _).
+jc_try_ok[java](M, T, I2) :- jc_try_ok[java](M, T, I), jc_handler_ok[java](M, T, I), I2 is I + 1.
+jc_try_all[java](M, T) :- jc_try_ok[java](M, T, N), not child[ast_ts](T, c, N, _).
+jc_done[java](M, T) :- jc_try_body[java](T, B), jc_done[java](M, B), jc_try_all[java](M, T).
+jc_done[java](M, T) :- jc_mode(M), jc_try[java](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, java, finally_clause),
+                       child[ast_ts](F, c, _, B), jc_done[java](M, B).
+ends[java](S) :- jc_done[java](ends, S), jc_step[java](S).
+never_returns[java](F) :- jc_fn_body[java](F, B), jc_done[java](div, B).
+
+-- ===================================================================== GUARDED AND DEAD
+-- a handler surely runs when it is the first and the body starts with a throw it surely catches, or a call that never
+-- returns whose every class it surely catches
+jc_first_raises[java](T, C) :- jc_try_body[java](T, B), jc_seq[java](B, 0, S), jc_lp0[java](S, raise, C).
+jc_first_raises[java](T, C) :- jc_try_body[java](T, B), jc_seq[java](B, 0, S), ts_k[ast_ts](S, java, expression_statement),
+                               child[ast_ts](S, c, 0, X), jc_lp1[java](X, raise, C).
+jc_first_halts[java](T) :- jc_try_body[java](T, B), jc_seq[java](B, 0, S), ts_k[ast_ts](S, java, expression_statement),
+                           child[ast_ts](S, c, 0, X), jc_lp1[java](X, halt, _).
+jc_first_missed[java](T, H) :- jc_first_raises[java](T, C), jc_handler[java](T, H), not jc_sure_catch[java](H, C).
+jc_sure_handler[java](H) :- jc_first_raises[java](T, _), jc_handler[java](T, H), child[ast_ts](T, c, 0, H),
+                            not jc_first_missed[java](T, H), not jc_first_halts[java](T), not ts_k[ast_ts](T, java, try_with_resources_statement).
+jc_guard_block[java](B) :- ts_k[ast_ts](P, java, if_statement), child[ast_ts](P, consequence, 0, B), not jc_cond[java](P, true).
+jc_guard_block[java](B) :- ts_k[ast_ts](P, java, if_statement), child[ast_ts](P, alternative, 0, B).
+jc_guard_block[java](G) :- jc_group[java](G, _).
+jc_guard_block[java](B) :- jc_loop_body[java](L, B), not ts_k[ast_ts](L, java, do_statement), not jc_cond[java](L, true).
+jc_guard_block[java](B) :- jc_hblock[java](H, B), not jc_sure_handler[java](H).
+-- what nothing can reach: a handler, `if (false)`'s arm
+jc_dead_block[java](B) :- jc_handler[java](T, H), not jc_live_handler[java](T, H), jc_hblock[java](H, B).
+jc_dead_block[java](B) :- ts_k[ast_ts](P, java, if_statement), jc_cond[java](P, false), child[ast_ts](P, consequence, 0, B).
+jc_dead_root[java](S) :- jc_seq[java](B, I, S0), ends[java](S0), jc_seq[java](B, J, S), I < J.
+jc_dead_root[java](S) :- jc_block_of[java](S, B), jc_dead_block[java](B).
+jc_guard_root[java](S) :- jc_after_leave[java](S).
+jc_guard_root[java](S) :- jc_block_of[java](S, B), jc_guard_block[java](B).
+jc_sguard[java](S) :- jc_guard_root[java](S).
+jc_sguard[java](S) :- jc_wrap[java](S, S2), jc_sguard[java](S2).
+jc_sdead[java](S) :- jc_dead_root[java](S).
+jc_sdead[java](S) :- jc_wrap[java](S, S2), jc_sdead[java](S2).
+-- inside a statement: the right of && and ||, the arms of ?:, a lambda's body
+edb(jc_short_op). jc_short_op("&&"). jc_short_op("||").
+jc_earm[java](A) :- ts_k[ast_ts](P, java, binary_expression), attr[ast_ts](P, operator, Op), jc_short_op(Op), child[ast_ts](P, right, 0, A).
+jc_earm[java](A) :- ts_k[ast_ts](P, java, ternary_expression), child[ast_ts](P, consequence, 0, A).
+jc_earm[java](A) :- ts_k[ast_ts](P, java, ternary_expression), child[ast_ts](P, alternative, 0, A).
+jc_earm[java](A) :- jc_lam_body[java](_, A).
+nearest jc_earm_of[java](A, X) of edge[tree](A, X) where jc_earm[java](A).
+-- what is asked of a node: a call, a construction, a statement
+jc_asked[java](X) :- mark[value](X, call), ts_k[ast_ts](X, java, _).
+jc_asked[java](X) :- mark[value](X, construct), ts_k[ast_ts](X, java, _).
+jc_asked[java](X) :- jc_step[java](X).
+jc_at[java](X, X) :- jc_asked[java](X), jc_step[java](X).
+jc_at[java](X, S) :- jc_asked[java](X), not jc_step[java](X), jc_in[java](S, X).
+guarded[java](X) :- jc_at[java](X, S), jc_sguard[java](S).
+guarded[java](X) :- jc_asked[java](X), jc_earm_of[java](_, X).
+guarded[java](X) :- jc_asked[java](X), jc_earm[java](X).
+dead[java](X) :- jc_at[java](X, S), jc_sdead[java](S).
+dead[java](X) :- jc_at[java](X, S), jc_step_def[java](S, F), unreached[java](F).
+
+-- ===================================================================== WHICH METHODS RUN
+-- an entry: `static void main` of one parameter
+jc_name[java](F, Name) :- jc_def[java](F), child[ast_ts](F, name, 0, N), ts_text[ast_ts](N, Name).
+jc_entry[java](F) :- jc_name[java](F, "main"), jc_mods[java](F, "static"), jc_nparams[java](F, 1).
+reached[java](F) :- jc_entry[java](F).
+reached[java](G) :- jc_runs[java](X, G, _), not guarded[java](X), not dead[java](X), jc_at[java](X, S), jc_step_def[java](S, H),
+                    reached[java](H).
+-- a try-with-resources closes each resource: the `close` of the class it declares
+jc_closes[java](T, G) :- ts_k[ast_ts](T, java, try_with_resources_statement), child[ast_ts](T, resources, 0, RS),
+                         child[ast_ts](RS, c, _, R), child[ast_ts](R, type, 0, Ty), jc_tname[java](Ty, C), symbol[graph](K, _, C),
+                         contains[graph](K, G), jc_name[java](G, "close"), jc_nparams[java](G, 0).
+reached[java](G) :- jc_closes[java](T, G), not jc_sguard[java](T), not jc_sdead[java](T), jc_step_def[java](T, H), reached[java](H).
+-- live: what may run. A method is live when it is not private, annotated, a hook the JVM calls by its name, or its name
+-- is read anywhere: a call, a method reference (`this::helper`), a string (`getDeclaredMethod("helper")`)
+jc_private[java](F) :- jc_mods[java](F, "private"), ts_k[ast_ts](F, java, method_declaration).
+jc_annotated[java](F) :- jc_def[java](F), child[ast_ts](F, c, _, Ms), ts_k[ast_ts](Ms, java, modifiers), child[ast_ts](Ms, c, _, A),
+                         ts_k[ast_ts](A, java, K), jc_annotation(K).
+edb(jc_annotation). jc_annotation(marker_annotation). jc_annotation(annotation).
+edb(jc_jvm_hook). jc_jvm_hook("writeObject"). jc_jvm_hook("readObject"). jc_jvm_hook("readObjectNoData").
+jc_jvm_hook("writeReplace"). jc_jvm_hook("readResolve").
+jc_mentioned[java](Name) :- ref[value](_, Name).
+jc_mentioned[java](Name) :- member[value](_, _, Name).
+jc_mentioned[java](Name) :- ts_k[ast_ts](R, java, method_reference), child[ast_ts](R, c, _, I), ts_k[ast_ts](I, java, identifier),
+                            ts_text[ast_ts](I, Name).
+jc_mentioned[java](Name) :- ts_k[ast_ts](S, java, string_fragment), ts_text[ast_ts](S, Name).
+jc_live[java](F) :- jc_private[java](F), jc_annotated[java](F).
+jc_live[java](F) :- jc_private[java](F), jc_name[java](F, Name), jc_jvm_hook(Name).
+jc_live[java](F) :- jc_private[java](F), jc_name[java](F, Name), jc_mentioned[java](Name).
+unreached[java](F) :- jc_private[java](F), not jc_live[java](F).
