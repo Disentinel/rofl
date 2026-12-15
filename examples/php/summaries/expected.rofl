@@ -1,0 +1,52 @@
+-- expected.rofl — WHAT EACH FUNCTION OF src/ DOES WITH ITS INPUTS, written before the rules of
+-- domains/cs/software/code/php/summaries.rofl. sums(M, In, Out): the value the input In of the function or method M is
+-- given may be, unchanged, its result (`result`), a property or static property of the class that declares it (`C.p`),
+-- a by-reference parameter (its name: what the caller's variable holds after the call) or argument I of a call with the
+-- effect E (eff(E, I)). M is `C.m` or a function's name `f`; In a parameter, `p[]` for an element of a variadic p, or
+-- `C.p` for a property M reads. never(M, In, Out): it is not. opens(M): M calls what PHP's magic (__call, __get)
+-- answers, so what it does with its inputs is not said, neither yes nor no.
+-- verify/verify.php runs every function under `php -d zend.assertions=1` with inputs of their own and asserts each sums
+-- and never one run can show (unlink is disk_delete, file_put_contents disk_write as graph/effects/php.rofl says them).
+edb(sums). edb(never). edb(opens).
+-- a parameter into the result; one that is not; through a local
+sums("Basic.ident", "x", "result"). sums("Basic.pick", "b", "result"). never("Basic.pick", "a", "result").
+-- through the summary of a callee: a result kept, a result dropped, a library call's result (another value)
+sums("Basic.via", "y", "result"). never("Basic.drop", "z", "result"). never("Basic.upper", "s", "result").
+-- a default fills what the call leaves out; arguments by name land by name
+sums("Basic.opt", "b", "result"). never("Basic.opt", "a", "result"). never("Basic.optVia", "w", "result").
+sums("Basic.named", "first", "result"). never("Basic.named", "second", "result").
+sums("Basic.swapped", "v", "result"). never("Basic.swapped", "u", "result").
+-- a variadic: an element read out, and the arguments a call packs into it
+sums("Basic.firstOf", "xs[]", "result"). sums("Basic.packVia", "p", "result"). sums("Basic.packVia", "q", "result").
+-- by reference: into the parameter the caller gets back, and through it into the caller's variable
+sums("Basic.set", "v", "out"). never("Basic.set", "v", "result"). sums("Basic.setVia", "r", "result").
+-- a static property written with self::, read with static::
+sums("Basic.store", "y", "Basic.last"). never("Basic.store", "y", "result"). sums("Basic.recall", "Basic.last", "result").
+-- ?? hands either side
+sums("Basic.nullish", "a", "result"). sums("Basic.nullish", "b", "result").
+-- recursion, self and mutual: the accumulator reaches the result, the counter (n - 1 is another value) does not
+sums("Basic.last", "acc", "result"). never("Basic.last", "n", "result").
+sums("Basic.even", "v", "result"). sums("Basic.odd", "v", "result"). never("Basic.even", "n", "result").
+-- a closure: what use() hands it, an arrow function seeing the variable around it, an arrow function's own parameter
+sums("Basic.closure", "c", "result"). sums("Basic.arrow", "m", "result"). sums("Basic.lambdaArg", "k", "result").
+-- callables: a function named by a string, a static method named by [class, name], call_user_func
+sums("Basic.byString", "s", "result"). sums("Basic.byArray", "s", "result"). sums("Basic.byUserFunc", "s", "result").
+sums("helper", "h", "result").
+-- into the argument of an effect, directly and through a callee
+sums("remove", "p", eff(disk_delete, 0)). sums("clean", "q", eff(disk_delete, 0)). never("clean", "q", "result").
+sums("save", "path", eff(disk_write, 0)). sums("save", "data", eff(disk_write, 1)). never("save", "path", eff(disk_write, 1)).
+-- a constructor into properties, a promoted parameter, a factory through `new`, the properties read back
+sums("Box.__construct", "val", "Box.val"). sums("Box.__construct", "item", "Box.item").
+never("Box.__construct", "val", "Box.item").
+sums("Box.get", "Box.val", "result"). sums("Box.take", "Box.item", "result"). sums("Box.put", "i", "Box.item").
+never("Box.put", "i", "result").
+sums("Box.make", "m", "Box.val"). never("Box.make", "m", "result"). never("Box.make", "m", "Box.item").
+sums("Crate.__construct", "inner", "Crate.inner"). sums("Crate.inner", "Crate.inner", "result").
+-- a method of its own class through $this
+sums("Box.twice", "v", "result"). sums("Box.wrap", "w", "result").
+-- late static binding: static::shape runs the override of the class called, here Child's
+sums("Base.create", "v", "result"). sums("Child.shape", "v", "result"). never("Base.shape", "v", "result").
+-- a call through an interface reaches its implementation
+sums("describe", "x", "result"). sums("Plain.name", "x", "result").
+-- magic: __call and __get answer what the class does not declare; not guessed
+opens("viaCall"). opens("viaGet"). sums("Magic.__get", "key", "result").
