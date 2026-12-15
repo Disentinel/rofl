@@ -1,0 +1,10 @@
+-- RUBY, ITS CORE AND STANDARD LIBRARY: what `@ruby` names (docs/cli.md, *Model libraries*). @graph reads Ruby's code
+-- (tree-sitter) and its effects (graph/effects.rofl, the table graph/effects/ruby.rofl); this library adds what Ruby
+-- 4.0's own methods do, read from MRI's sources down to the C library they call, through @c at the scan (facts/mri-surface.rofl,
+-- scanner/mri.ts over scanner/mri.rofl and scanner/link.rofl), and the oracle it is checked against (examples/ruby/oracle).
+library(ruby, "1.0.0").
+needs_engine(ruby, "1.8.1").
+needs(ruby, "cs/software/code/graph", "^1.0").
+files(ruby, "ruby.files").
+-- what turns a directory of Ruby into the facts the model reads: @graph's scanner
+scanner(ruby, "ts_tree", text).

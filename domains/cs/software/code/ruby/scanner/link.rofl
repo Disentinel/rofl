@@ -1,0 +1,207 @@
+-- link.rofl — WHAT EACH METHOD OF RUBY'S CORE DOES, joined as MRI's linker joins its C and followed down to the C
+-- library. Read with the rows scanner/mri.rofl and shell/scanner/userland.rofl wrote of MRI's sources and with @c (what
+-- musl's own functions do); scanner/mri.ts asks the rb_ relations here and writes them to facts/mri-surface.rofl, which
+-- a program's world reads. Every effect of a method is one of musl's, met where a call of MRI's C leaves MRI, or one of
+-- the standard streams, met where MRI names the one of its process (rb_ractor_stdout ..).
+--
+--   rb_meth(R, K, Kind, Lo, Hi, S)  the method K of R (R a class or module, K its name; a function of Kernel is also R its
+--                                   name and K ""; `R.new` is K "", its initialize), Kind single (called on R), inst
+--                                   (on a value of R) or priv (a private one, called bare inside R), called with Lo to Hi arguments (Hi -1: any), S free or effect
+--   rb_eff(R, K, Kind, E)           it has the effect E
+--   rb_up(C, U)                     the class C's superclass, or a module it is under
+--   rb_libc_unsaid(N)               a function MRI calls that neither MRI nor musl defines: the work list
+--
+-- What is not followed (rb_cut): a failure reported (an exception raised, a warning, a bug), the program called back (a
+-- block yielded to, a method called by its name: what that code does, the program says), the VM, the collector and the
+-- interrupts it checks (a trap handler, a finalizer: the program's), and code loaded as it runs (a feature required, an
+-- encoding's library loaded once): the runtime's own start, not the call's.
+
+-- THE CLASSES: a class by its variable, its name under the one it is defined under
+edb(boot_class).
+boot_class("rb_cBasicObject", "BasicObject"). boot_class("rb_cObject", "Object"). boot_class("rb_cModule", "Module").
+boot_class("rb_cClass", "Class").
+-- (three deep: `Process::Status`, `Socket::Option`, `Etc::Passwd`, `JSON::Ext::Parser`)
+cls0(V, N) :- boot_class(V, N).
+cls0(V, N) :- src_rbclass(V, N, _), not src_rbunder(V, _).
+cls1(V, N) :- src_rbclass(V, N0, _), src_rbunder(V, O), cls0(O, ON), N is concat(ON, concat("::", N0)).
+cls2(V, N) :- src_rbclass(V, N0, _), src_rbunder(V, O), cls1(O, ON), N is concat(ON, concat("::", N0)).
+cls(V, N) :- cls0(V, N).
+cls(V, N) :- cls1(V, N).
+cls(V, N) :- cls2(V, N).
+-- a constant of the process that is one object, its methods its own (ENV)
+cls(V, N) :- src_rbconst(N, V), not src_rbclass(V, _, _), single_obj(V).
+single_obj(V) :- src_rbdef(_, V, single, _, _, _).
+rb_up(N, U) :- src_rbclass(V, _, UV), cls(V, N), cls(UV, U).
+rb_up(N, U) :- src_rbunder(V, O), cls(V, N), cls(O, U), not src_rbclass(V, _, _).
+
+-- THE METHODS, each with the C function it is and the file that says so
+mdef(F, Nm, K, Name, Fn, A) :- src_rbdef(F, V, K, Name, Fn, A), cls(V, Nm).
+mdef(F, Nm, K, New, Fn, A) :- src_rbalias(V, New, Old), cls(V, Nm), mdef(F, Nm, K, Old, Fn, A).
+-- a method written in Ruby runs the C its `Primitive` calls name (the builtin .rb's file is beside the .rbinc of its C)
+rdef_c(Nm, K, Name, P) :- src_rprim(_, Nm, Name, K, P, _).
+-- THE KEYS a program's call meets: under its class or module; a module function under the module and on a value that
+-- includes it; a global function bare and under Kernel; a method of Kernel's own bare too (Kernel is in every object)
+dkey(Nm, Name, single, F, Fn, A) :- mdef(F, Nm, single, Name, Fn, A).
+dkey(Nm, Name, single, F, Fn, A) :- mdef(F, Nm, modfn, Name, Fn, A).
+dkey(Nm, Name, priv, F, Fn, A) :- mdef(F, Nm, modfn, Name, Fn, A).
+dkey(Nm, Name, inst, F, Fn, A) :- mdef(F, Nm, inst, Name, Fn, A).
+dkey(Nm, Name, priv, F, Fn, A) :- mdef(F, Nm, priv, Name, Fn, A).
+dkey(Name, "", single, F, Fn, A) :- mdef(F, "Kernel", global, Name, Fn, A).
+dkey("Kernel", Name, single, F, Fn, A) :- mdef(F, "Kernel", global, Name, Fn, A).
+dkey(Name, "", single, F, Fn, A) :- mdef(F, "Kernel", inst, Name, Fn, A).
+dkey(Name, "", single, F, Fn, A) :- mdef(F, "Kernel", priv, Name, Fn, A).
+dkey(Nm, Name, K, "", P, -1) :- rdef_c(Nm, K, Name, P).
+dkey(Name, "", single, "", P, -1) :- rdef_c("Kernel", inst, Name, P).
+
+key(Nm, Name, K, F, Fn, A) :- dkey(Nm, Name, K, F, Fn, A).
+-- inherited: a method of the nearest superclass that defines it, where the class does not
+sup(C, U) :- src_rbclass(V, _, UV), cls(V, C), cls(UV, U).
+anc(C, U) :- sup(C, U).
+anc(C, U) :- anc(C, M), sup(M, U).
+own(Nm, Name, K) :- dkey(Nm, Name, K, _, _, _).
+nearer(C, U, Name, K) :- anc(C, M), anc(M, U), own(M, Name, K).
+key(C, Name, K, F, Fn, A) :- anc(C, U), dkey(U, Name, K, F, Fn, A), Name != "", not own(C, Name, K), not nearer(C, U, Name, K).
+
+-- `X.new(..)` makes a value and runs its initialize
+key(Nm, "", single, F, Fn, A) :- key(Nm, "initialize", priv, F, Fn, A), Nm != "".
+key(Nm, "", single, F, Fn, A) :- key(Nm, "initialize", inst, F, Fn, A), Nm != "".
+
+-- THE LINK: the caller's own file first (a static function, or one an .rbinc's C shares with the .c that includes it),
+-- else a function another file defines (a header's static inline is every file's)
+hdr(F) :- src_def(F, _, _), LF is str_len(F), A is LF - 2, X is str_sub(F, A, 2), X = ".h".
+lstatic(F, L) :- src_static(F, L), not hdr(F).
+def_in(F, N, L) :- src_def(F, L, N).
+has_def_in(F, N) :- def_in(F, N, _).
+gdef(N, F, L) :- src_def(F, L, N), not lstatic(F, L).
+has_gdef(N) :- gdef(N, _, _).
+inc(F) :- src_def(F, _, _), LF is str_len(F), A is LF - 6, X is str_sub(F, A, 6), X = ".rbinc".
+sdef(N, F, L) :- src_def(F, L, N), lstatic(F, L).
+-- a method's entry: its C function in the file that names it, else anywhere
+entry(R, K, Kind, F, L) :- key(R, K, Kind, F0, Fn, _), def_in(F0, Fn, L), F = F0.
+entry(R, K, Kind, F, L) :- key(R, K, Kind, F0, Fn, _), not has_def_in(F0, Fn), gdef(Fn, F, L).
+entry(R, K, Kind, F, L) :- key(R, K, Kind, F0, Fn, _), not has_def_in(F0, Fn), not has_gdef(Fn), sdef(Fn, F, L).
+
+-- WHAT IS NOT FOLLOWED: by the head of a name
+edb(rb_cut_pre).
+rb_cut_pre("rb_raise"). rb_cut_pre("rb_sys_fail"). rb_cut_pre("rb_syserr"). rb_cut_pre("rb_exc_"). rb_cut_pre("rb_bug").
+rb_cut_pre("rb_fatal"). rb_cut_pre("rb_error_"). rb_cut_pre("rb_warn"). rb_cut_pre("rb_warning"). rb_cut_pre("rb_category_warn").
+rb_cut_pre("rb_compile_"). rb_cut_pre("rb_name_err"). rb_cut_pre("rb_enc_raise"). rb_cut_pre("rb_frozen_error").
+rb_cut_pre("rb_memerror"). rb_cut_pre("rb_notimplement"). rb_cut_pre("rb_readwrite_"). rb_cut_pre("rb_mod_sys_fail").
+rb_cut_pre("rb_iter_break"). rb_cut_pre("rb_throw"). rb_cut_pre("rb_jump_tag"). rb_cut_pre("rb_interrupt"). rb_cut_pre("rb_eof_error").
+rb_cut_pre("rb_cmperr"). rb_cut_pre("rb_num_zerodiv"). rb_cut_pre("rb_out_of_"). rb_cut_pre("rb_invalid_str"). rb_cut_pre("rb_loaderror").
+rb_cut_pre("rb_unexpected_"). rb_cut_pre("unexpected_type"). rb_cut_pre("rb_check_frozen"). rb_cut_pre("rb_check_arity").
+rb_cut_pre("rb_argument_error"). rb_cut_pre("rb_key_err"). rb_cut_pre("rb_syntax_error"). rb_cut_pre("rb_assert_failure").
+rb_cut_pre("rb_report_bug"). rb_cut_pre("rb_print_"). rb_cut_pre("rb_ec_error_print"). rb_cut_pre("rb_frame_").
+rb_cut_pre("sys_fail"). rb_cut_pre("rb_async_bug"). rb_cut_pre("raise_"). rb_cut_pre("argument_"). rb_cut_pre("rb_vraise").
+-- the program called back: a block, a method by its name, a proc, a super method
+rb_cut_pre("rb_funcall"). rb_cut_pre("rb_check_funcall"). rb_cut_pre("rb_call_super"). rb_cut_pre("rb_yield").
+rb_cut_pre("rb_proc_call"). rb_cut_pre("rb_method_call"). rb_cut_pre("rb_obj_call_init"). rb_cut_pre("rb_block_call").
+rb_cut_pre("rb_iterate"). rb_cut_pre("rb_eval_"). rb_cut_pre("rb_vm_invoke"). rb_cut_pre("rb_apply"). rb_cut_pre("rb_obj_method").
+rb_cut_pre("rb_class_new_instance"). rb_cut_pre("rb_lambda_call"). rb_cut_pre("rb_exec_recursive"). rb_cut_pre("rb_catch").
+rb_cut_pre("rb_respond_to"). rb_cut_pre("rb_obj_respond_to"). rb_cut_pre("rb_convert_type"). rb_cut_pre("rb_check_convert_type").
+rb_cut_pre("rb_to_int"). rb_cut_pre("rb_check_to_"). rb_cut_pre("rb_equal"). rb_cut_pre("rb_eql"). rb_cut_pre("rb_inspect").
+rb_cut_pre("rb_obj_as_string"). rb_cut_pre("rb_hash("). rb_cut_pre("rb_any_hash"). rb_cut_pre("rb_cmpint"). rb_cut_pre("rb_obj_is_proc").
+rb_cut_pre("vm_"). rb_cut_pre("rb_vm_"). rb_cut_pre("invoke_"). rb_cut_pre("rb_ec_"). rb_cut_pre("rb_protect"). rb_cut_pre("rb_rescue").
+rb_cut_pre("rb_ensure"). rb_cut_pre("rb_sym_proc_call"). rb_cut_pre("rb_dbl_cmp"). rb_cut_pre("rb_to_float").
+-- the collector, the interrupts and the threads' scheduling, code loaded as it runs
+rb_cut_pre("rb_gc"). rb_cut_pre("gc_"). rb_cut_pre("rb_objspace"). rb_cut_pre("objspace_"). rb_cut_pre("rb_thread_check_ints").
+rb_cut_pre("rb_threadptr_"). rb_cut_pre("RUBY_VM_CHECK_INTS"). rb_cut_pre("rb_postponed_job"). rb_cut_pre("rb_require").
+rb_cut_pre("require_"). rb_cut_pre("rb_load"). rb_cut_pre("load_encoding"). rb_cut_pre("rb_autoload"). rb_cut_pre("rb_const_get").
+rb_cut_pre("rb_path2class"). rb_cut_pre("rb_f_require"). rb_cut_pre("rb_feature"). rb_cut_pre("rb_define_"). rb_cut_pre("rb_set_errinfo").
+rb_cut_pre("rb_ractor_make_shareable"). rb_cut_pre("rb_obj_free"). rb_cut_pre("rb_free_"). rb_cut_pre("ruby_xfree").
+rb_cut_pre("rb_sigwait"). rb_cut_pre("rb_signal_exec"). rb_cut_pre("rb_trap_exit"). rb_cut_pre("rb_exec_end_proc").
+rb_cut_pre("rb_hook_"). rb_cut_pre("exec_hooks"). rb_cut_pre("rb_tracepoint"). rb_cut_pre("rb_exec_event_hook").
+rb_cut_pre("ruby_memerror"). rb_cut_pre("ruby_debug"). rb_cut_pre("rb_obj_info"). rb_cut_pre("rb_iseq_"). rb_cut_pre("iseq_").
+rb_cut_pre("rb_parser_"). rb_cut_pre("parser_"). rb_cut_pre("yy"). rb_cut_pre("compile_"). rb_cut_pre("rb_compile").
+rb_cut_pre("eval_make"). rb_cut_pre("rb_thread_call_with_gvl"). rb_cut_pre("ruby_stop"). 
+cut_len(H, L) :- rb_cut_pre(P), L is str_len(P), H is str_sub(P, 0, 3).
+called(N) :- src_call(_, _, N, _).
+called(N) :- src_fnarg(_, _, N).
+c_head3(N, H) :- called(N), LN is str_len(N), LN >= 3, H is str_sub(N, 0, 3).
+rb_cut(N) :- c_head3(N, H), cut_len(H, LP), LN is str_len(N), LN >= LP, S is str_sub(N, 0, LP), rb_cut_pre(S), not rb_seed(N, _).
+-- what every method does on the way that is the runtime's own: the stack checked, an object allocated
+edb(rb_quiet). rb_quiet("ruby_stack_check"). rb_quiet("stack_check"). rb_quiet("rb_ec_stack_check").
+-- a wait for a descriptor, a lock or a thread: the clock it reads is for the deadline the program gave (as @c's __timedwait)
+rb_quiet("rb_hrtime_now").
+rb_cut(N) :- rb_quiet(N).
+
+-- THE STANDARD STREAMS OF THE PROCESS, as MRI names them
+edb(rb_stream).
+rb_stream("rb_ractor_stdout", stdout). rb_stream("rb_ractor_stderr", stderr). rb_stream("rb_ractor_stdin", stdin).
+-- ONE ACT a body does on the way, its body not followed: a seed drawn for a generator is the system's randomness, whatever
+-- else it mixes in (the time, the pid)
+edb(rb_seed).
+rb_seed(N, E) :- rb_stream(N, E).
+rb_seed("fill_random_seed", random).
+-- `exit` raises SystemExit, which ends the process where nothing rescues it
+rb_seed("rb_exit", proc_exit).
+
+reach(F, L) :- entry(_, _, _, F, L).
+call_at(F, L, X, N) :- reach(F, L), src_call(F, L, N, X), not rb_cut(N), not src_dead(X).
+call_at(F, L, "", N) :- reach(F, L), src_fnarg(F, L, N), not rb_cut(N), not src_typearg(F, L, N).
+to(F, L, X, F, L2) :- call_at(F, L, X, N), not rb_seed(N, _), def_in(F, N, L2).
+to(F, L, X, F2, L2) :- call_at(F, L, X, N), not rb_seed(N, _), not has_def_in(F, N), gdef(N, F2, L2).
+to(F, L, X, F2, L2) :- inc(F), call_at(F, L, X, N), not has_def_in(F, N), not has_gdef(N), sdef(N, F2, L2).
+reach(F2, L2) :- to(_, _, _, F2, L2).
+-- a class's method called by its name written out (`rb_funcallv_kw(rb_cDir, rb_intern("open"), ..)`)
+to(F, L, "", F2, L2) :- reach(F, L), src_rbsend(F, L, V, M), cls(V, Nm), entry(Nm, M, single, F2, L2).
+mri_has(N) :- has_gdef(N).
+mri_has(N) :- sdef(N, _, _).
+libc_at(F, L, X, N) :- call_at(F, L, X, N), not has_def_in(F, N), not mri_has(N), not rb_seed(N, _).
+
+-- WHAT THE C LIBRARY SAYS of a function (@c), an open by the mode its call gives: a call on a descriptor or a stream
+-- already open does nothing more, opening it was the act
+edb(on_open).
+on_open("read"). on_open("write"). on_open("pread"). on_open("pwrite"). on_open("readv"). on_open("writev"). on_open("close").
+on_open("lseek"). on_open("fstat"). on_open("fsync"). on_open("fdatasync"). on_open("ioctl"). on_open("fcntl").
+on_open("dup"). on_open("dup2"). on_open("dup3"). on_open("splice"). on_open("copy_file_range"). on_open("sendfile"). on_open("ftruncate").
+on_open("fread"). on_open("fwrite"). on_open("fgets"). on_open("fgetc"). on_open("getc"). on_open("ungetc"). on_open("fputs").
+on_open("fputc"). on_open("putc"). on_open("fprintf"). on_open("vfprintf"). on_open("fflush"). on_open("fclose"). on_open("getline").
+on_open("readdir"). on_open("closedir"). on_open("fileno"). on_open("fchmod"). on_open("fchown"). on_open("futimens"). on_open("fstatfs").
+on_open("posix_fadvise"). on_open("recv"). on_open("recvfrom"). on_open("recvmsg"). on_open("send"). on_open("sendto"). on_open("sendmsg").
+on_open("shutdown"). on_open("getsockopt"). on_open("setsockopt"). on_open("getsockname"). on_open("getpeername"). on_open("poll").
+on_open("ppoll"). on_open("select"). on_open("epoll_wait"). on_open("flock"). on_open("fdopendir"). on_open("dirfd"). on_open("telldir").
+on_open("seekdir"). on_open("rewinddir"). on_open("tcgetattr"). on_open("tcsetattr"). on_open("isatty"). on_open("ttyname").
+on_open("fchdir"). on_open("posix_fallocate"). on_open("fallocate"). on_open("mmap"). on_open("mmap64"). on_open("munmap").
+c_row(N, E) :- api_effect(c, N, "", E), not on_open(N).
+c_row(N, E) :- api_argc(c, N, "", _, E), not on_open(N).
+open_like(N) :- api_effect(c, N, "", disk_read), api_effect(c, N, "", disk_write).
+edb(mode_effect). mode_effect(read, disk_read). mode_effect(write, disk_write). mode_effect(dir, disk_meta).
+has_mode(X) :- src_mode(X, _).
+libc_eff(X, N, E) :- libc_at(_, _, X, N), c_row(N, E), not open_like(N).
+libc_eff(X, N, E) :- libc_at(_, _, X, N), open_like(N), src_mode(X, M), mode_effect(M, E).
+libc_eff(X, N, E) :- libc_at(_, _, X, N), open_like(N), not has_mode(X), not src_parg(X), c_row(N, E).
+-- AN OPEN HANDED ITS MODE BY ITS CALLER (`rb_cloexec_open(path, flags, mode)` calls `open(path, flags, mode)`): the function
+-- opens for what its caller's call says, and that call hands it on in turn where it too has a parameter for it
+mode_fn(F, L) :- libc_at(F, L, X, N), open_like(N), src_parg(X), not has_mode(X).
+mode_fn(F, L) :- to(F, L, X, F2, L2), mode_fn(F2, L2), src_parg(X), not has_mode(X).
+open_at(F, L, X) :- to(F, L, X, F2, L2), mode_fn(F2, L2).
+act(F, L, E) :- open_at(F, L, X), src_mode(X, M), mode_effect(M, E).
+act(F, L, disk_read) :- open_at(F, L, X), not has_mode(X), not src_parg(X).
+act(F, L, disk_write) :- open_at(F, L, X), not has_mode(X), not src_parg(X).
+edb(name_effect).
+name_effect("stdout", stdout). name_effect("STDOUT_FILENO", stdout). name_effect("stderr", stderr).
+name_effect("STDERR_FILENO", stderr). name_effect("stdin", stdin). name_effect("STDIN_FILENO", stdin).
+name_effect("environ", env_read).
+-- the signal handlers MRI keeps for its own process (its timer thread, SIGCHLD) are the process's
+edb(own_signal). own_signal("sigaction"). own_signal("signal"). own_signal("sigprocmask"). own_signal("pthread_sigmask").
+own_signal("sigaltstack"). own_signal("getpagesize").
+act(F, L, E) :- libc_at(F, L, X, N), libc_eff(X, N, E), not own_signal(N).
+act(F, L, E) :- reach(F, L), src_rbuse(F, L, N), rb_stream(N, E).
+act(F, L, E) :- reach(F, L), src_call(F, L, N, _), rb_seed(N, E), not rb_stream(N, _).
+act(F, L, E) :- reach(F, L), src_names(F, L, S, X), name_effect(S, E), not src_dead(X).
+eff(F, L, E) :- act(F, L, E).
+eff(F, L, E) :- to(F, L, _, F2, L2), eff(F2, L2, E).
+
+-- WHAT A METHOD SAYS
+meff(R, K, Kind, E) :- entry(R, K, Kind, F, L), eff(F, L, E).
+rb_eff(R, K, Kind, E) :- meff(R, K, Kind, E).
+rb_some(R, K, Kind) :- meff(R, K, Kind, _).
+ar(R, K, Kind, A, A) :- key(R, K, Kind, _, _, A), A >= 0.
+ar(R, K, Kind, 0, -1) :- key(R, K, Kind, _, _, A), A < 0.
+rb_meth(R, K, Kind, Lo, Hi, effect) :- ar(R, K, Kind, Lo, Hi), rb_some(R, K, Kind).
+rb_meth(R, K, Kind, Lo, Hi, free) :- ar(R, K, Kind, Lo, Hi), entry(R, K, Kind, _, _), not rb_some(R, K, Kind).
+c_known(N) :- c_row(N, _).
+c_known(N) :- api_none(c, N, "").
+c_known(N) :- c_def(_, _, N, _, _, _).
+rb_libc_unsaid(N) :- libc_at(_, _, _, N), not c_known(N).

@@ -6181,6 +6181,42 @@ check_file("swift_oracle", "examples/swift/oracle/expected.rofl").
 check_file("swift_oracle", "examples/swift/oracle/facts.rofl").
 check_opt("swift_oracle", one_engine, rust).
 check_opt("swift_oracle", space, 2000000).
+-- RUBY'S CORE (@ruby over @graph, read through @c): the 65 functions of examples/ruby/oracle with their effects said before
+-- the model was asked; Ruby 4.0.10 (MRI) on Linux, its C core and builtin .rb read from its sources over the C library
+-- (scanner/mri.ts -> facts/mri-surface.rofl)
+check_world("ruby_oracle").
+check_file("ruby_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/graph/effects/ruby.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/ruby/facts/mri-surface.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/ruby/ruby-effects.rofl").
+check_file("ruby_oracle", "domains/cs/software/code/ruby/oracle.rofl").
+check_file("ruby_oracle", "examples/ruby/oracle/expected.rofl").
+check_file("ruby_oracle", "examples/ruby/oracle/facts.rofl").
+check_opt("ruby_oracle", one_engine, rust).
 
 -- HTML, ITS RUNTIME THE BROWSER (@html): the 53 elements with an id of examples/html/oracle's two pages, what Chromium did
 -- for each said before the model was asked; the WHATWG HTML standard's own algorithms read as a call graph (html-effects.rofl)

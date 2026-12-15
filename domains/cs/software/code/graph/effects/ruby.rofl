@@ -25,9 +25,17 @@ api_effect(ruby, "getc", "", stdin).
 api_effect(ruby, "sleep", "", sleep).
 api_effect(ruby, "rand", "", random).
 api_effect(ruby, "srand", "", random).
+-- a command not written as a path is looked up in PATH (MRI process.c, dln_find.c: getenv, then eaccess of each
+-- candidate); Open3 spawns so and waits on a thread (lib/open3.rb: Process.detach)
 api_effect(ruby, "system", "", proc_spawn).
+api_effect(ruby, "system", "", env_read).
+api_effect(ruby, "system", "", disk_meta).
 api_effect(ruby, "spawn", "", proc_spawn).
+api_effect(ruby, "spawn", "", env_read).
+api_effect(ruby, "spawn", "", disk_meta).
 api_effect(ruby, "exec", "", proc_spawn).
+api_effect(ruby, "exec", "", env_read).
+api_effect(ruby, "exec", "", disk_meta).
 api_effect(ruby, "fork", "", proc_spawn).
 api_effect(ruby, "exit", "", proc_exit).
 api_effect(ruby, "exit!", "", proc_exit).
@@ -40,8 +48,14 @@ api_effect(ruby, "Kernel", "rand", random).
 api_effect(ruby, "Kernel", "srand", random).
 api_effect(ruby, "Kernel", "sleep", sleep).
 api_effect(ruby, "Kernel", "system", proc_spawn).
+api_effect(ruby, "Kernel", "system", env_read).
+api_effect(ruby, "Kernel", "system", disk_meta).
 api_effect(ruby, "Kernel", "spawn", proc_spawn).
+api_effect(ruby, "Kernel", "spawn", env_read).
+api_effect(ruby, "Kernel", "spawn", disk_meta).
 api_effect(ruby, "Kernel", "exec", proc_spawn).
+api_effect(ruby, "Kernel", "exec", env_read).
+api_effect(ruby, "Kernel", "exec", disk_meta).
 api_effect(ruby, "Kernel", "fork", proc_spawn).
 api_effect(ruby, "Kernel", "exit", proc_exit).
 api_effect(ruby, "Kernel", "exit!", proc_exit).
@@ -171,9 +185,10 @@ api_effect(ruby, "Dir", "mkdir", disk_write).
 api_effect(ruby, "Dir", "rmdir", disk_delete).
 api_effect(ruby, "Dir", "delete", disk_delete).
 api_effect(ruby, "Dir", "unlink", disk_delete).
-api_effect(ruby, "Dir", "pwd", os_info).
-api_effect(ruby, "Dir", "getwd", os_info).
+api_effect(ruby, "Dir", "pwd", disk_meta).
+api_effect(ruby, "Dir", "getwd", disk_meta).
 api_effect(ruby, "Dir", "home", env_read).
+api_effect(ruby, "Dir", "home", os_info).
 api_effect(ruby, "Dir", "tmpdir", env_read).
 api_effect(ruby, "Dir", "mktmpdir", env_read).
 api_effect(ruby, "Dir", "mktmpdir", disk_write).
@@ -248,9 +263,13 @@ api_effect(ruby, "CSV", "open", disk_write).
 
 -- process, OS, clock, random
 api_effect(ruby, "Process", "spawn", proc_spawn).
+api_effect(ruby, "Process", "spawn", env_read).
+api_effect(ruby, "Process", "spawn", disk_meta).
 api_effect(ruby, "Process", "fork", proc_spawn).
 api_effect(ruby, "Process", "daemon", proc_spawn).
 api_effect(ruby, "Process", "exec", proc_spawn).
+api_effect(ruby, "Process", "exec", env_read).
+api_effect(ruby, "Process", "exec", disk_meta).
 api_effect(ruby, "Process", "detach", proc_spawn).
 api_effect(ruby, "Process", "wait", proc_spawn).
 api_effect(ruby, "Process", "wait2", proc_spawn).
@@ -286,16 +305,49 @@ api_effect(ruby, "Etc", "systmpdir", os_info).
 api_effect(ruby, "Etc", "passwd", os_info).
 api_effect(ruby, "Etc", "group", os_info).
 api_effect(ruby, "Open3", "capture2", proc_spawn).
+api_effect(ruby, "Open3", "capture2", env_read).
+api_effect(ruby, "Open3", "capture2", disk_meta).
+api_effect(ruby, "Open3", "capture2", thread_start).
 api_effect(ruby, "Open3", "capture2e", proc_spawn).
+api_effect(ruby, "Open3", "capture2e", env_read).
+api_effect(ruby, "Open3", "capture2e", disk_meta).
+api_effect(ruby, "Open3", "capture2e", thread_start).
 api_effect(ruby, "Open3", "capture3", proc_spawn).
+api_effect(ruby, "Open3", "capture3", env_read).
+api_effect(ruby, "Open3", "capture3", disk_meta).
+api_effect(ruby, "Open3", "capture3", thread_start).
 api_effect(ruby, "Open3", "popen2", proc_spawn).
+api_effect(ruby, "Open3", "popen2", env_read).
+api_effect(ruby, "Open3", "popen2", disk_meta).
+api_effect(ruby, "Open3", "popen2", thread_start).
 api_effect(ruby, "Open3", "popen2e", proc_spawn).
+api_effect(ruby, "Open3", "popen2e", env_read).
+api_effect(ruby, "Open3", "popen2e", disk_meta).
+api_effect(ruby, "Open3", "popen2e", thread_start).
 api_effect(ruby, "Open3", "popen3", proc_spawn).
+api_effect(ruby, "Open3", "popen3", env_read).
+api_effect(ruby, "Open3", "popen3", disk_meta).
+api_effect(ruby, "Open3", "popen3", thread_start).
 api_effect(ruby, "Open3", "pipeline", proc_spawn).
+api_effect(ruby, "Open3", "pipeline", env_read).
+api_effect(ruby, "Open3", "pipeline", disk_meta).
+api_effect(ruby, "Open3", "pipeline", thread_start).
 api_effect(ruby, "Open3", "pipeline_r", proc_spawn).
+api_effect(ruby, "Open3", "pipeline_r", env_read).
+api_effect(ruby, "Open3", "pipeline_r", disk_meta).
+api_effect(ruby, "Open3", "pipeline_r", thread_start).
 api_effect(ruby, "Open3", "pipeline_rw", proc_spawn).
+api_effect(ruby, "Open3", "pipeline_rw", env_read).
+api_effect(ruby, "Open3", "pipeline_rw", disk_meta).
+api_effect(ruby, "Open3", "pipeline_rw", thread_start).
 api_effect(ruby, "Open3", "pipeline_w", proc_spawn).
+api_effect(ruby, "Open3", "pipeline_w", env_read).
+api_effect(ruby, "Open3", "pipeline_w", disk_meta).
+api_effect(ruby, "Open3", "pipeline_w", thread_start).
 api_effect(ruby, "Open3", "pipeline_start", proc_spawn).
+api_effect(ruby, "Open3", "pipeline_start", env_read).
+api_effect(ruby, "Open3", "pipeline_start", disk_meta).
+api_effect(ruby, "Open3", "pipeline_start", thread_start).
 api_effect(ruby, "PTY", "spawn", proc_spawn).
 api_effect(ruby, "PTY", "open", proc_spawn).
 api_effect(ruby, "Signal", "trap", proc_signal).
@@ -358,7 +410,9 @@ api_effect(ruby, "ARGF", "readlines", disk_read).
 
 -- sockets (socket stdlib): `TCPSocket.new(h, p)` reads as root TCPSocket key "", `Socket.tcp(...)` as Socket tcp
 api_effect(ruby, "TCPSocket", "", net_connect).
+api_effect(ruby, "TCPSocket", "", dns).
 api_effect(ruby, "TCPSocket", "open", net_connect).
+api_effect(ruby, "TCPSocket", "open", dns).
 api_effect(ruby, "TCPSocket", "gethostbyname", dns).
 api_effect(ruby, "TCPServer", "", net_listen).
 api_effect(ruby, "TCPServer", "open", net_listen).
