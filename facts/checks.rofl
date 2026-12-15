@@ -6138,6 +6138,42 @@ check_file("php_summaries", "domains/cs/software/code/php/summaries-oracle.rofl"
 check_file("php_summaries", "examples/php/summaries/expected.rofl").
 check_file("php_summaries", "examples/php/summaries/facts.rofl").
 check_opt("php_summaries", one_engine, rust).
+check_world("php_taint").
+check_file("php_taint", "domains/cs/software/code/roles/roles.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/graph.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/effects.rofl").
+check_file("php_taint", "domains/cs/software/code/graph/effects/php.rofl").
+check_file("php_taint", "domains/cs/software/code/php/facts/php-surface.rofl").
+check_file("php_taint", "domains/cs/software/code/php/php-effects.rofl").
+check_file("php_taint", "domains/cs/software/code/php/flow.rofl").
+check_file("php_taint", "domains/cs/software/code/php/summaries.rofl").
+check_file("php_taint", "domains/cs/software/code/php/taint.rofl").
+check_file("php_taint", "domains/cs/software/code/php/taint-oracle.rofl").
+check_file("php_taint", "examples/php/taint/expected.rofl").
+check_file("php_taint", "examples/php/taint/facts.rofl").
+check_opt("php_taint", one_engine, rust).
 -- control flow in PHP (php/control.rofl) against examples/php/control: whether each probe of src/ runs, said in
 -- expected.rofl before the rules and checked by PHP running the program 4 times (verify/run.sh writes runs.rofl;
 -- run_refutes must be empty); switch fall-through and match, ?-> and ??=, try with class chains and finally, a rethrow,
