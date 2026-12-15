@@ -3982,6 +3982,44 @@ check_file("js_errors", "domains/cs/software/code/js/rules/js-errors.rofl").
 check_file("js_errors", "examples/checks/js-errors-facts.rofl").
 check_file("js_errors", "examples/checks/js-errors-check.rofl").
 check_opt("js_errors", one_engine, rust).
+-- concurrency (models/process/analysis/matrix.rofl, cell concurrency x typescript): what runs as a task of its own and
+-- what two tasks share (domains/cs/software/code/js/rules/js-concurrency.rofl), over examples/checks/concurrency/src:
+-- each case owes what its name says (floating, race, loop, serial, detached, shared, thread) and its twin the absence:
+-- conc_missing and conc_extra are empty, and so are oracle_missing and oracle_extra against ESLint's lines
+check_world("js_concurrency").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_concurrency", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_concurrency", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_concurrency", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_concurrency", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_concurrency", "examples/checks/js-concurrency-facts.rofl").
+check_file("js_concurrency", "examples/checks/js-concurrency-check.rofl").
+check_opt("js_concurrency", one_engine, rust).
 
 -- w_concat_value: a string built from parts (rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- w_concat_value: a string built from parts (domains/cs/software/code/js/rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
