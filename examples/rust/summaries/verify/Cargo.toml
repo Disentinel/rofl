@@ -1,0 +1,15 @@
+[package]
+name = "summ-verify"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "summ"
+path = "../src/lib.rs"
+
+[[bin]]
+name = "verify"
+path = "verify.rs"
+
+[workspace]
