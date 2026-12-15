@@ -1,0 +1,50 @@
+-- js-types-check.rofl — which method a typed receiver runs (world js_types), over examples/checks/types/src: a call
+-- through an interface with its implementations, a class and the class below it that overrides, a method inherited,
+-- generics (a class's own `Box<T>`, `Pair<A, B>`, `Map<K, V>.get`, an element of `T[]`), a union narrowed by
+-- `instanceof` both ways, a guard that says `x is T`, a field a constructor was handed, a result, a cast, and `any`.
+-- `said(Line, "Class.method")` is what the model runs at a call of that line (values and types alike).
+said(L, M) :- member_call[flow](C, _, _), resolves[code](C, F), at[tree](C, _, L), key[value](F, K),
+              class_method_of[flow](CD, F), type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)).
+unknown_said(L) :- unknown_call[typed](C, any), at[tree](C, _, L).
+-- THE ORACLE: TypeScript 5.9's own language service, "go to implementation" at the method name of every member call
+-- (examples/checks/types/oracle.mjs prints these rows); a line it answers with no method of src/ is ts_none
+ts_none(10).
+ts_impl(50, "DiskStore.save").
+ts_impl(50, "MemStore.save").
+ts_impl(54, "LruCache.drop").
+ts_none(55).
+ts_impl(59, "Base.run").
+ts_impl(59, "Sub.run").
+ts_impl(63, "Base.name").
+ts_impl(67, "DiskStore.load").
+ts_impl(67, "MemStore.load").
+ts_impl(67, "Box.get").
+ts_impl(71, "Base.run").
+ts_impl(71, "Sub.run").
+ts_impl(71, "Pair.second").
+ts_impl(75, "Base.run").
+ts_impl(75, "Sub.run").
+ts_none(75).
+ts_impl(80, "Sub.run").
+ts_impl(86, "Sub.run").
+ts_impl(88, "DiskStore.save").
+ts_impl(93, "Base.run").
+ts_impl(93, "Sub.run").
+ts_impl(98, "DiskStore.save").
+ts_impl(98, "MemStore.save").
+ts_impl(106, "DiskStore.load").
+ts_impl(106, "MemStore.load").
+ts_impl(111, "LruCache.drop").
+ts_none(115).
+ts_impl(123, "DiskStore.save").
+ts_impl(123, "MemStore.save").
+-- where the oracle is short, and why: TypeScript looks for `load` among Cache's own implementers' own members and
+-- does not climb to the method LruCache inherits from MemStore, which is what runs
+oracle_short(55, "MemStore.load", "Cache's implementer LruCache inherits load from MemStore").
+-- both must be empty
+types_missing(L, M) :- ts_impl(L, M), not said(L, M).
+types_extra(L, M) :- said(L, M), not ts_impl(L, M), not oracle_short(L, M, _).
+-- a call of `any` the model must say unknown, and nothing it says unknown that TypeScript answers
+types_unknown_missing(L) :- ts_none(L), any_line(L), not unknown_said(L).
+types_unknown_extra(L) :- unknown_said(L), ts_impl(L, _).
+any_line(115).

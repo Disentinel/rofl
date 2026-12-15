@@ -44,6 +44,9 @@ edb(lib_global_prototype).
 -- a function (`Array.from(xs, fn)`, `new Promise(executor)` with Member "", `xs.forEach(fn)`): the member calls it.
 -- `lib_instance_returns(Global, Member, Made)` — the same for a member of the value a constructor global makes.
 edb(lib_instance_returns).
+-- `lib_returns_arg(Global, Member, I)` — the member hands back the I-th type argument of the value (`Map<K, V>.get`
+-- 1, `Array<T>.pop` 0); Member "" is what iterating the value gives.
+edb(lib_returns_arg).
 -- `lib_global_callable(G)`, `lib_global_newable(G)` — the constructor interface has a call, a construct signature
 -- (`Map()` and `new Symbol()` are TypeErrors); `lib_call_returns(G, Made)` — what calling it returns.
 edb(lib_global_callable).
@@ -2040,3 +2043,14 @@ lib_call_returns("Symbol", "Symbol").
 lib_call_returns("SyntaxError", "SyntaxError").
 lib_call_returns("TypeError", "TypeError").
 lib_call_returns("URIError", "URIError").
+
+lib_returns_arg("Array", "", 0).
+lib_returns_arg("Array", "at", 0).
+lib_returns_arg("Array", "find", 0).
+lib_returns_arg("Array", "findLast", 0).
+lib_returns_arg("Array", "pop", 0).
+lib_returns_arg("Array", "shift", 0).
+lib_returns_arg("Map", "get", 1).
+lib_returns_arg("Set", "", 0).
+lib_returns_arg("WeakMap", "get", 1).
+lib_returns_arg("WeakRef", "deref", 0).
