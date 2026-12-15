@@ -5726,6 +5726,47 @@ check_file("csharp_summaries", "domains/cs/software/code/csharp/summaries-oracle
 check_file("csharp_summaries", "examples/csharp/summaries/expected.rofl").
 check_file("csharp_summaries", "examples/csharp/summaries/facts.rofl").
 check_opt("csharp_summaries", one_engine, rust).
+-- taint in C# (csharp/taint.rofl, tainted[taint]) against examples/csharp/taint: which outside input reaches which sink,
+-- said in expected.rofl by .NET running every case under strace with each input marked (trace.py, verify/Run.cs): the
+-- environment, stdin, Main's args, a file, a response into a command, a path, a request, SQL, a type name, a document
+-- deserialized; numbers and booleans carry nothing. taint_score(H, M, W, N). Rust only, as csharp_summaries
+check_world("csharp_taint").
+check_file("csharp_taint", "domains/cs/software/code/roles/roles.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/graph.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/effects.rofl").
+check_file("csharp_taint", "domains/cs/software/code/graph/effects/csharp.rofl").
+check_file("csharp_taint", "domains/cs/software/code/csharp/facts/bcl-surface.rofl").
+check_file("csharp_taint", "domains/cs/software/code/csharp/bcl-effects.rofl").
+check_file("csharp_taint", "domains/cs/software/code/csharp/flow.rofl").
+check_file("csharp_taint", "domains/cs/software/code/csharp/summaries.rofl").
+check_file("csharp_taint", "domains/cs/software/code/csharp/taint.rofl").
+check_file("csharp_taint", "domains/cs/software/code/csharp/taint-oracle.rofl").
+check_file("csharp_taint", "examples/csharp/taint/expected.rofl").
+check_file("csharp_taint", "examples/csharp/taint/facts.rofl").
+check_opt("csharp_taint", one_engine, rust).
+check_opt("csharp_taint", space, 8000000).
 -- a PyPI project's members read by @python (python/packages/derive.rofl, scanners/pypi_kb.py derive) over a fixture:
 -- a class whose `__init__` is inherited, one constructed through a corpus class that connects, `with open(...) as f`
 check_world("pypi_derive").
