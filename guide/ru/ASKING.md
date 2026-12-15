@@ -99,12 +99,11 @@ F = na31b9c7ff583580b_dhkic1pficov8
 $ rofl why 'risky("checkout")' @js shop.rofl | head -23
 risky[main]("checkout")  <= re667b5bf @tick 0
   fn_name[code](n017f49dbfbe9e0a8_en4a19n90pa5f,"checkout")  <= rb448fa01 @tick 0
-    fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r631ec945 @tick 0
-      body[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_einjg9erj696f) [lemma checkout.js:4]
+    fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f) [lemma checkout.js:4]
     target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
     binds[value](n017f49dbfbe9e0a8_5dtpbvqf99hq1,"checkout") [lemma checkout.js:4]
   exported_fn[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= rd74f8890 @tick 0
-    fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f) [above]
+    fn_node[code](n017f49dbfbe9e0a8_en4a19n90pa5f) [lemma checkout.js:4]
     not nearest_v[flow](?0,n017f49dbfbe9e0a8_en4a19n90pa5f) [finite failure]
     declares_export[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r7ff59e95 @tick 0
       target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
@@ -113,13 +112,14 @@ risky[main]("checkout")  <= re667b5bf @tick 0
     may_throw[code](na31b9c7ff583580b_dhkic1pficov8)  <= r8e0a1ee0 @tick 0
       throws_outright[code](na31b9c7ff583580b_dhkic1pficov8)  <= rde74ed90 @tick 0
         exits[value](na31b9c7ff583580b_a2a7u8cieruj4,throw) [lemma pay.js:2]
-        nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_a2a7u8cieruj4)  <= rf6b53ca0 @tick 0
-          nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_bbaoood0fis3a)  <= rf6b53ca0 @tick 0
-            nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= r6ea33687 @tick 0
-              parent[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= ree69eb84 @tick 0
-                up_role[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4)  <= r41b8c7ec @tick 0
-                  edge[tree](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_nnei6rrkp21r4) [lemma pay.js:1]
-                  plays[tree](na31b9c7ff583580b_dhkic1pficov8)  <= rab3f3b76 @tick 0
+        nearest_v[flow](na31b9c7ff583580b_dhkic1pficov8,na31b9c7ff583580b_a2a7u8cieruj4) [lemma pay.js:1]
+        not caught_here[code](na31b9c7ff583580b_a2a7u8cieruj4) [finite failure]
+          whynot caught_here[code](na31b9c7ff583580b_a2a7u8cieruj4):
+            rule r6b59516e: caught_here[code](?N)@now :- try_walk[code](?_$0,?N)@now
+              failed premise: try_walk[code](?_$0#0,na31b9c7ff583580b_a2a7u8cieruj4)
+    sync_body[code](na31b9c7ff583580b_dhkic1pficov8)  <= r18fb09a7 @tick 0
+      fn_node[code](na31b9c7ff583580b_dhkic1pficov8) [lemma pay.js:1]
+      not deferred_body[code](na31b9c7ff583580b_dhkic1pficov8) [finite failure]
 ```
 <!-- END run -->
 
