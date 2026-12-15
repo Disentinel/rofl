@@ -1149,6 +1149,20 @@ a missing attribute, a closure, a library's callback. Ask `rofl ask 'escapes[err
 of it is the chain down to the site. +1.3 % steps on 1000 files of Django, time and memory in noise. Checked by
 `npm test` as `python_errors` (`examples/python/errors`: Python ran every case, `trace.py`; `err_score(Kind, Hit,
 Missed, Wrong, N)`, 41 of 41 over escapes, handled, rethrown, swallowed and unhandled, 0 wrong).
+**What runs apart in Python and what it loses**: `concurrency.rofl` of `@python`
+(`domains/cs/software/code/python/concurrency.rofl`, book `[task]`, the words of `@js`'s `js-concurrency.rofl`):
+`task[task](F, async|thread|process|callback)`, `starts[task](X, F, How)` (the call that hands F to a thread, an
+executor, a pool, `asyncio.to_thread`, `loop.call_soon`), `thread[task](C)`, `floating[task](X)` (a coroutine or a
+task dropped), `never_runs[task](X)` (a coroutine nobody awaits), `detached[task](F, X)` (an `async def` handed where
+nobody awaits it), `race[task](W, Await)` (read before the await, written after it, outside the function: a module's
+name, `global`, `self.attr`, `d[k]`), `unlocked[task](W, Place)` (a thread's write with no `with lock:`),
+`loop_wait[task](Await, Loop)`, `serial[task](A, B)`, `shared[task](Place, F)`. What the library does is read from
+typeshed's stubs (`py_async`, `py_takes_fn`, `py_alias` of `domains/cs/software/code/python/facts/stdlib-surface.rofl`); where a handed function runs is
+the table `conc_where` of the file, by class. Not followed: a write by a method call (`d.update`), `acquire()` and
+`release()` as calls, what a thread's target calls, `loop.create_task`. Ask `rofl ask 'race[task](W, A)' @python
+code.rofl`. +0.5 % steps on 1000 files of Django, memory in noise. Checked by `npm test` as `python_concurrency`
+(`examples/python/concurrency`: Python ran every case, `trace.py`, each race twice at once and one after the other;
+`conc_score(Kind, Hit, Missed, Wrong, N)`, 23 of 23, 0 wrong).
 **Where a value of C# goes**: `flows[csharp](X, Y)` of `@csharp` (`domains/cs/software/code/csharp/flow.rofl`), the value
 at X may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity
 the call has, by position or by name, a default where the call leaves one out, a `ref` or `out` parameter back into the

@@ -1,0 +1,60 @@
+-- expected.rofl — WHAT RUNS APART IN src/app.py AND WHAT IT LOSES, written before the rules of
+-- domains/cs/software/code/python/concurrency.rofl. Every function fail_*, ok_*, race_*, calm_*, thread_*, loop_* and
+-- serial_* of app.py is a case, run with no argument. Python ran it: `python3 -I trace.py src` prints these lines:
+--   never_ran(Case, Line)  a coroutine the case made at Line of app.py was never awaited (Python warned as it collected it)
+--   never_ran(Case, Name)  the coroutine of the `async def` Name, made by a library the case handed it to, never awaited
+--   unkept(Case, Line)     a task the case made at Line: nobody awaited it, asked its result or hung a callback on it
+--   lost(Case)             run twice at once (two tasks of a race_/calm_ case; the threads a thread_ case starts), the
+--                          module's state differs from the two run one after the other: an update was lost
+-- Read off the code, not the run: loop_wait(Case) and serial(Case), awaits one after another that need nothing of the one
+-- before; runs_as(Name, How), the functions the library is handed to run in a thread, a process or the event loop.
+edb(ran). edb(never_ran). edb(unkept). edb(lost). edb(loop_wait). edb(serial). edb(runs_as).
+loop_wait("loop_fetch"). serial("serial_two").
+runs_as("bump", thread). runs_as("bump_locked", thread). runs_as("count_key", thread). runs_as("square", thread).
+runs_as("save", thread). runs_as("bump", process). runs_as("square", callback).
+ran("calm_local").
+ran("calm_lock").
+ran("calm_loop_carried").
+ran("calm_read_after").
+ran("calm_serial_needed").
+ran("fail_executor_runs_async").
+never_ran("fail_executor_runs_async", "save").
+ran("fail_forgot_await").
+never_ran("fail_forgot_await", 23).
+ran("fail_forgot_sleep").
+never_ran("fail_forgot_sleep", 27).
+ran("fail_future_dropped").
+unkept("fail_future_dropped", 50).
+ran("fail_task_dropped").
+unkept("fail_task_dropped", 45).
+ran("fail_thread_runs_async").
+never_ran("fail_thread_runs_async", "save").
+ran("loop_fetch").
+ran("ok_awaited").
+ran("ok_callback_later").
+ran("ok_gather").
+ran("ok_returned_awaited").
+ran("ok_task_group").
+ran("ok_task_in_set").
+ran("ok_task_kept").
+ran("ok_to_thread").
+ran("race_attr").
+lost("race_attr").
+ran("race_cache_count").
+lost("race_cache_count").
+ran("race_dict").
+lost("race_dict").
+ran("race_global").
+lost("race_global").
+ran("race_method").
+lost("race_method").
+ran("serial_two").
+ran("thread_calm_local").
+ran("thread_calm_lock").
+ran("thread_calm_process").
+ran("thread_race_counter").
+lost("thread_race_counter").
+ran("thread_race_dict").
+lost("thread_race_dict").
+ran("thread_race_executor").
+lost("thread_race_executor").
