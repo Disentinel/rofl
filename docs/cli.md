@@ -1316,7 +1316,7 @@ throw), `swallowed[error](H)` (a `catch` with no statement, a `finally` that ret
 same|wrapped|hidden)` (`throw e`, `throw new X(e)`, a new one that drops it), `declared_quiet[error](F, Class)` (a
 `throws` nothing in the method throws, every call in it followed, overrides left out), `checked[error](Class)`,
 `ends_process[error](X)`. A failure starts at a `throw`, a call of the JDK whose member throws by its own sources
-(`jdk_throws` of `facts/jdk-surface.rofl`: what its `throws` names and what its body throws outside every try; the
+(`jdk_throws` of `domains/cs/software/code/java/facts/jdk-surface.rofl`: what its `throws` names and what its body throws outside every try; the
 overload by arity, varargs and a string literal), or a call of the corpus whose method may throw or says so in its
 `throws` (every override below the one named), and climbs to the first `catch` of a try whose body or resources hold
 it that names its class or a base (the JDK's and the corpus's), or a `finally` that returns; `throw e` lets out only
