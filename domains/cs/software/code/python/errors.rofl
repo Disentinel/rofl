@@ -1,0 +1,156 @@
+-- errors.rofl — WHAT MAY FAIL IN PYTHON, WHERE IT IS CAUGHT, AND WHAT NOBODY CATCHES, in the words of @js's js-errors.rofl,
+-- over control.rofl's steps and handlers, flow.rofl's calls and the effect table. A failure starts at a site: a `raise`, a
+-- library call that raises on bad input (`int("x")`, `json.loads`, a row of err_lib below), a call that fails when the
+-- disk, the network or a child process does (OSError), `sys.exit` (SystemExit), or a call of a function that may raise.
+-- It climbs the steps around it to its function's body and is stopped by the first handler of a try whose body holds it
+-- and that names its class or a base of it (`except LookupError` takes a KeyError, `except Exception` all but SystemExit,
+-- KeyboardInterrupt and GeneratorExit, a bare `except` all), by `with contextlib.suppress(C)`, by a `with` of a class of
+-- the corpus whose `__exit__` returns True, and by a `finally` that returns, breaks or continues. What the model answers:
+--
+--   fail_at[error](X, How)       X is where a failure starts or passes: raise, builtin, io, exit, call
+--   raises[error](F, C)          calling F may raise an exception of the class named C (any: a class the code does not name)
+--   caught_at[error](X, H)       the handler H (an `except`, a suppressing `with`, a returning `finally`) takes what X raises
+--   escapes[error](F, C)         a public function (not `_name`, not nested) lets C out to whoever calls it
+--   unhandled[error](F, thread)  F is a thread's target and may raise: the thread dies and nobody hears of it
+--   swallowed[error](H)          the handler does nothing (`pass`, `...`, `continue`) or a `finally` returns: the failure
+--                                is dropped with no trace
+--   rethrown[error](H, X, How)   the handler H lets a failure out at X: the one it took (`same`: `raise`, `raise e`), a new
+--                                one `from` it (`chained`), `from None` (`hidden`), or a new one raised while it handles
+--                                (`wrapped`, as Python sets __context__)
+--   ends_process[error](X)       X ends the process: `sys.exit`, `exit`, `os._exit`, `os.abort`
+--
+-- `rofl why 'escapes[error](F, C)'` is the chain from the function down to the site. What it does not follow: `d[k]` and
+-- `xs[i]` (every subscript may raise; said, it would say every function fails), an attribute that is missing, a callback a
+-- library runs, a closure. Checked by examples/python/errors, where Python ran every case (trace.py).
+
+imports(error, py). imports(error, graph). imports(error, code). imports(error, value). imports(error, ast_ts).
+imports(error, effect). imports(error, main). imports(main, error).
+
+-- ===================================================================== WHAT FAILS OUTSIDE
+-- err_lib(Root, Key, Class): a library call that raises Class on bad input, rooted as the effect table roots it (a
+-- builtin is its name and ""); err_lib_exc(Class, Base) for the classes of the table that are not builtins. typeshed's
+-- stubs say what a function takes and returns, not what it raises: this table is written by hand
+edb(err_lib). edb(err_lib_exc). edb(err_io).
+err_lib("int", "", "ValueError"). err_lib("float", "", "ValueError"). err_lib("complex", "", "ValueError").
+err_lib("next", "", "StopIteration"). err_lib("json", "loads", "JSONDecodeError"). err_lib("json", "load", "JSONDecodeError").
+err_lib("subprocess", "check_output", "CalledProcessError"). err_lib("subprocess", "check_call", "CalledProcessError").
+err_lib("importlib", "import_module", "ModuleNotFoundError"). err_lib("shlex", "split", "ValueError").
+err_lib("base64", "b64decode", "ValueError"). err_lib("ipaddress", "ip_address", "ValueError").
+err_lib("ipaddress", "ip_network", "ValueError"). err_lib("uuid", "UUID", "ValueError").
+err_lib("decimal", "Decimal", "InvalidOperation"). err_lib("pickle", "loads", "UnpicklingError").
+err_lib("pickle", "load", "UnpicklingError"). err_lib("tomllib", "loads", "TOMLDecodeError").
+err_lib("tomllib", "load", "TOMLDecodeError"). err_lib("unicodedata", "lookup", "KeyError").
+err_lib_exc("JSONDecodeError", "ValueError"). err_lib_exc("CalledProcessError", "SubprocessError").
+err_lib_exc("TimeoutExpired", "SubprocessError"). err_lib_exc("SubprocessError", "Exception").
+err_lib_exc("InvalidOperation", "ArithmeticError"). err_lib_exc("UnpicklingError", "PickleError").
+err_lib_exc("PickleError", "Exception"). err_lib_exc("TOMLDecodeError", "ValueError").
+-- the effects whose call fails when the world does: OSError and its kin (URLError, socket.timeout are OSErrors)
+err_io(disk_read). err_io(disk_write). err_io(disk_delete). err_io(net_connect). err_io(net_listen). err_io(net_request).
+err_io(dns). err_io(proc_spawn).
+
+-- ===================================================================== CLASSES
+-- the classes the code can raise: named by a raise, by the table, OSError, SystemExit, and any; a name a raise gives
+-- that is no class known (`raise exc`, `raise self.error()`) is any
+err_known(C) :- py_builtin_exc(C).
+err_known(C) :- err_lib_exc(C, _).
+err_known(C) :- symbol[graph](_, class, C).
+err_cls(C) :- py_raise_cls[py](_, C), err_known(C).
+err_cls(C) :- err_lib(_, _, C).
+err_cls("OSError"). err_cls("SystemExit"). err_cls(any).
+-- a base of a class: a builtin's, the table's, a class of the corpus by the name its base is written as
+err_base(C, B) :- py_exc(C, B).
+err_base(C, B) :- err_lib_exc(C, B).
+err_base(C, B) :- symbol[graph](K, class, C), extends[value](K, E), py_name_of[py](E, B).
+err_anc(C, C) :- err_cls(C).
+err_anc(C, A) :- err_anc(C, B), err_base(B, A).
+-- what a name in a handler (or in suppress) takes: the class or a subclass of it; Exception all but the classes under
+-- BaseException alone, which BaseException takes too
+err_hname(N) :- py_hname[py](_, N).
+err_hname(N) :- py_suppress_arg[py](_, N).
+err_beyond(C) :- err_anc(C, A), py_not_exception(A).
+err_takes(N, C) :- err_hname(N), err_anc(C, N).
+err_takes("Exception", C) :- err_hname("Exception"), err_cls(C), not err_beyond(C).
+err_takes("BaseException", C) :- err_hname("BaseException"), err_cls(C).
+-- the handler H takes C: a bare one all; and it is the first of its try that does
+err_htakes(H, C) :- py_handler[py](_, H), not py_hnames[py](H), err_cls(C).
+err_htakes(H, C) :- py_hname[py](H, N), err_takes(N, C).
+err_hidx(T, H, I) :- py_handler[py](T, H), child[ast_ts](T, c, I, H).
+err_shadowed(H, C) :- err_hidx(T, H, I), err_hidx(T, H2, I2), I2 < I, err_htakes(H2, C), err_htakes(H, C).
+err_first(H, C) :- err_htakes(H, C), not err_shadowed(H, C).
+
+-- ===================================================================== WHAT STOPS A FAILURE
+-- B is a block of steps; err_stop(B, C, H): a failure of class C that leaves a step of B is taken by H
+err_stop(B, C, H) :- py_try_body[py](T, B), py_handler[py](T, H), err_first(H, C).
+err_stop(B, C, W) :- py_suppress[py](W, B), py_suppress_arg[py](B, N), err_takes(N, C).
+-- `with Quiet():` whose class's `__exit__` returns True
+err_with_call(W, B, X) :- ts_k[ast_ts](W, python, with_statement), child[ast_ts](W, body, 0, B), child[ast_ts](W, c, 0, WC),
+                          child[ast_ts](WC, c, _, WI), child[ast_ts](WI, value, 0, X), ts_k[ast_ts](X, python, call).
+err_exit_true(K) :- contains[graph](K, M), symbol[graph](M, method, "__exit__"), returns[value](R, E), ts_fn[ast_ts](M, R),
+                    ts_k[ast_ts](E, python, true).
+err_stop(B, C, W) :- err_with_call(W, B, X), call_to[graph](X, K, _), err_exit_true(K), err_cls(C).
+-- a `finally` that returns, breaks or continues drops what its try's body, handlers and else raise
+err_leaves(S) :- ts_k[ast_ts](S, python, return_statement).
+err_leaves(S) :- ts_k[ast_ts](S, python, break_statement).
+err_leaves(S) :- ts_k[ast_ts](S, python, continue_statement).
+err_fin(T, F, FB) :- ts_k[ast_ts](T, python, try_statement), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, python, finally_clause),
+                     child[ast_ts](F, c, _, FB), ts_k[ast_ts](FB, python, block).
+err_fin_drops(T, F) :- err_fin(T, F, FB), py_seq[py](FB, _, S), err_leaves(S).
+err_stop(B, C, F) :- err_fin_drops(T, F), py_within[py](T, B), py_block_of[py](_, B), not err_fin(T, F, B), err_cls(C).
+err_stops(B, C) :- err_stop(B, C, _).
+
+-- ===================================================================== WHERE A FAILURE STARTS
+-- a raise in a handler: of what it took (bare, or of the name `as` gave it) is of the classes it names
+err_in_h(S, H) :- py_block_of[py](S, B), py_hblock[py](H, B).
+err_in_h(S, H) :- py_outer[py](S, S2), err_in_h(S2, H).
+err_as(H, Name) :- py_handler[py](_, H), child[ast_ts](H, value, 0, P), ts_k[ast_ts](P, python, as_pattern),
+                   child[ast_ts](P, alias, 0, A), child[ast_ts](A, c, 0, I), ts_text[ast_ts](I, Name).
+err_from(X) :- ts_k[ast_ts](X, python, raise_statement), child[ast_ts](X, cause, 0, _).
+err_again(X, H) :- py_raise_any[py](X), err_in_h(X, H).
+err_again(X, H) :- ts_k[ast_ts](X, python, raise_statement), not err_from(X), child[ast_ts](X, c, 0, E),
+                   ts_k[ast_ts](E, python, identifier), ts_text[ast_ts](E, Name), err_in_h(X, H), err_as(H, Name).
+err_site(X, raise, C) :- py_raise_cls[py](X, C), err_known(C), not err_again(X, _).
+err_site(X, raise, any) :- py_raise_cls[py](X, C), not err_known(C), not err_again(X, _).
+err_site(X, raise, any) :- py_raise_any[py](X), not err_again(X, _).
+err_site(X, raise, C) :- err_again(X, H), py_hname[py](H, C), err_cls(C).
+err_site(X, raise, any) :- err_again(X, H), py_hname[py](H, C), not err_cls(C).
+err_site(X, raise, any) :- err_again(X, H), not py_hnames[py](H).
+err_site(X, builtin, C) :- api_at[effect](X, R, K), err_lib(R, K, C).
+err_site(X, io, "OSError") :- call_effect[effect](X, E), err_io(E).
+err_site(X, exit, "SystemExit") :- py_div_call[py](X, "SystemExit"), not py_runs[py](X, _, _).
+err_site(X, call, C) :- py_call[py](X, G, _), raises[error](G, C).
+fail_at[error](X, How) :- err_site(X, How, _).
+
+-- ===================================================================== CLIMBING TO THE FUNCTION
+-- from the site's step up the steps around it, until a block stops it or the function's body is reached
+err_up(X, X, C) :- err_site(X, _, C), py_step[py](X).
+err_up(X, S, C) :- err_site(X, _, C), not py_step[py](X), py_within[py](S, X).
+err_up(X, S2, C) :- err_up(X, S, C), py_block_of[py](S, B), not err_stops(B, C), py_outer[py](S, S2).
+caught_at[error](X, H) :- err_up(X, S, C), py_block_of[py](S, B), err_stop(B, C, H).
+raises[error](F, C) :- err_up(_, S, C), py_block_of[py](S, B), py_fn_body[py](F, B).
+
+-- ===================================================================== WHAT GETS OUT
+-- an entry: a def that is not private and not inside another def (a method of a class counts)
+err_nested(F) :- py_def[py](F), py_within[py](S, F), py_step_def[py](S, _).
+err_nested(F) :- py_def[py](F), py_within[py](S, F), py_def[py](S).
+err_entry(F) :- py_def[py](F), not py_private[py](F), not err_nested(F).
+escapes[error](F, C) :- err_entry(F), raises[error](F, C).
+-- `threading.Thread(target=f)`: what f raises ends the thread
+err_thread(X) :- ts_k[ast_ts](X, python, call), child[ast_ts](X, function, 0, F), py_name_of[py](F, "Thread").
+unhandled[error](G, thread) :- err_thread(X), kw_arg[code](X, "target", A), py_fhold[py](A, G), raises[error](G, _).
+ends_process[error](X) :- py_div_call[py](X, C), not py_runs[py](X, _, _).
+
+-- ===================================================================== WHAT A HANDLER DOES WITH IT
+-- nothing: every step of its block is `pass`, `...` or `continue`; a finally that returns, breaks or continues
+err_idle(S) :- ts_k[ast_ts](S, python, pass_statement).
+err_idle(S) :- ts_k[ast_ts](S, python, continue_statement).
+err_idle(S) :- ts_k[ast_ts](S, python, comment).
+err_idle(S) :- ts_k[ast_ts](S, python, expression_statement), child[ast_ts](S, c, 0, E), ts_k[ast_ts](E, python, ellipsis).
+err_busy(H) :- py_hblock[py](H, B), py_seq[py](B, _, S), not err_idle(S).
+swallowed[error](H) :- py_hblock[py](H, _), not err_busy(H).
+swallowed[error](F) :- err_fin_drops(_, F).
+-- lets a failure out: a site whose failure climbs to a step of the handler's block and on out of it
+err_out_of(H, X) :- err_up(X, S, C), py_block_of[py](S, B), py_hblock[py](H, B), not err_stops(B, C).
+rethrown[error](H, X, same) :- err_out_of(H, X), err_again(X, H).
+rethrown[error](H, X, hidden) :- err_out_of(H, X), err_from(X), child[ast_ts](X, cause, 0, N), ts_k[ast_ts](N, python, none).
+rethrown[error](H, X, chained) :- err_out_of(H, X), err_from(X), child[ast_ts](X, cause, 0, N), not ts_k[ast_ts](N, python, none).
+rethrown[error](H, X, wrapped) :- err_out_of(H, X), not err_again(X, _), not err_from(X).
