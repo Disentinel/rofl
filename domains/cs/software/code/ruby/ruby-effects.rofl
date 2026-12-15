@@ -1,0 +1,72 @@
+-- ruby-effects.rofl — WHAT RUBY'S CORE DOES OUTSIDE THE PROGRAM, read from MRI's own sources (facts/mri-surface.rofl,
+-- written by scanner/mri.ts over Ruby 4.0's C and its builtin .rb, followed down to musl's C as @c reads it) instead of
+-- typed method by method. Here those rows become the table's words where a program's call meets them:
+--   a method of a class or a module         under it (`File.exist?(p)`: "File", "exist?"; `s = TCPSocket.new(h, p)`:
+--                                           "TCPSocket", ""); a value's methods under its class
+--   a function of Kernel                    bare (`format(..)`, `Integer(s)`: the root, key "")
+-- A key is quiet (api_none) where every method under it is free, and has an effect (api_argc, by its numbers of
+-- arguments) where one has it. A row of graph/effects/ruby.rofl wins over every derived one of its key. A call on a value
+-- of no known type (`s.downcase`, `xs.map(&:upcase)`) is quiet where every method of that name in the core is free and no
+-- table gives the name an effect (rb_quiet_name), unless the program defines a method of it; it has the effects every
+-- method of the name has where each has one (`xs.shuffle`: random).
+
+edb(rb_meth). edb(rb_eff). edb(rb_up). edb(rb_libc_unsaid). edb(rb_n).
+rb_n(0). rb_n(1). rb_n(2). rb_n(3). rb_n(4). rb_n(5). rb_n(6). rb_n(7). rb_n(8).
+
+-- THE KEYS
+rb_typed(R, K) :- api_effect(ruby, R, K, _).
+rb_loud(R, K) :- rb_meth(R, K, _, _, _, effect).
+rb_derived_none(R, K) :- rb_meth(R, K, _, _, _, free), not rb_loud(R, K).
+api_none(ruby, R, K) :- rb_derived_none(R, K), not api_effect(ruby, R, K, _).
+rb_count(L, H, C) :- rb_meth(_, _, _, L, H, effect), rb_n(C), C >= L, C <= H.
+rb_count(L, -1, C) :- rb_meth(_, _, _, L, -1, effect), rb_n(C), C >= L.
+api_argc(ruby, R, K, C, E) :- rb_eff(R, K, Kind, E), rb_meth(R, K, Kind, L, H, effect), rb_count(L, H, C), not rb_typed(R, K).
+
+-- A CALL ON A VALUE OF NO KNOWN TYPE, by its name: quiet where every method of the name is free and no table row gives it
+-- an effect, unless the program defines a method of that name
+-- a value is an instance: what a class or a module does called itself (`File.size(p)`, `ENV.keys`) is not what a value's
+-- method of that name does (`xs.size`, `h.keys`); a table row under a class's name is the class's own
+rb_name(K) :- rb_meth(_, K, inst, _, _, _), K != "".
+rb_name_loud(K) :- rb_meth(_, K, inst, _, _, effect).
+rb_class(R) :- rb_meth(R, _, _, _, _, _).
+rb_name_loud(K) :- rb_typed_name(K).
+-- a table row under a value the core makes (an open file, `f = File.open(p)`, Kernel#open's, a Tempfile's, a standard
+-- stream) is said of that value where the program's call meets it; a value of no known type is read by what the core's
+-- methods do (its descriptor already open, @c's reading: the open was the act). A row under any other value (a library's
+-- object, `Net::IMAP#select`) leaves the name to that library
+rb_head(R, H) :- api_effect(ruby, R, _, _), H is str_pre(R, "."), H != "".
+rb_head(R, R) :- api_effect(ruby, R, _, _), H is str_pre(R, "."), H = "".
+edb(rb_handle). rb_handle("open"). rb_handle("Tempfile"). rb_handle("STDIN"). rb_handle("STDOUT"). rb_handle("STDERR").
+rb_handle("$stdin"). rb_handle("$stdout"). rb_handle("$stderr"). rb_handle("ARGF").
+rb_core_root(R) :- rb_head(R, H), rb_class(H).
+rb_core_root(R) :- rb_head(R, H), rb_handle(H).
+rb_typed_name(K) :- api_effect(ruby, R, K, _), not rb_core_root(R).
+rb_quiet_name(K) :- rb_name(K), not rb_name_loud(K).
+-- (a method the program defines in a class or module: a method defined at the top is private to Object, called bare)
+rb_own(K) :- symbol[graph](_, method, K).
+rb_site(C, R, K) :- api_at[effect](C, R, K), lang_of_site[effect](C, ruby).
+api_none(ruby, R, K) :- rb_site(_, R, K), K != "", rb_quiet_name(K), not rb_typed(R, K), not rb_own(K).
+rb_keyless(C, K) :- ext_site[effect](C), callee[value](C, F), member[value](F, _, K), file_of[code](C, P), file[ast_ts](P, _, ruby),
+                    not api_at[effect](C, _, _).
+decided[effect](C) :- rb_keyless(C, K), rb_quiet_name(K), not rb_own(K).
+-- or, by the number of arguments it is given, where every method of the name that takes that many is free (`n.to_s(16)`
+-- is Integer's, whose to_s takes a base; Time's takes none)
+rb_takes(K, N, S) :- rb_meth(_, K, inst, L, H, S), rb_n(N), N >= L, N <= H.
+rb_takes(K, N, S) :- rb_meth(_, K, inst, L, -1, S), rb_n(N), N >= L.
+rb_argc_loud(K, N) :- rb_takes(K, N, effect).
+rb_argc_quiet(K, N) :- rb_takes(K, N, free), not rb_argc_loud(K, N).
+rb_argc(C, N) :- rb_keyless(C, _), argc[code](C, N).
+rb_argc(C, N) :- rb_keyless(C, _), arg_node[code](C, _, _), not argc[code](C, _), N is count(I : arg_node[code](C, I, _)).
+rb_argc(C, 0) :- rb_keyless(C, _), not argc[code](C, _), not arg_node[code](C, _, _).
+decided[effect](C) :- rb_keyless(C, K), rb_argc(C, N), rb_argc_quiet(K, N), not rb_own(K), not rb_typed_name(K).
+api_none(ruby, R, K) :- rb_site(C, R, K), eff_argc[effect](C, N), rb_argc_quiet(K, N), not rb_typed(R, K), not rb_own(K),
+                        not rb_typed_name(K).
+
+-- and has every effect the methods of the name have, where each has one
+rb_name_tame(K) :- rb_meth(_, K, inst, _, _, free).
+rb_name_said(K, E) :- rb_eff(_, K, inst, E).
+decided_effect[effect](C, E) :- rb_keyless(C, K), rb_name_loud(K), not rb_name_tame(K), not rb_own(K), rb_name_said(K, E),
+                                not rb_typed_name(K).
+
+-- THE WORK LIST: a function of the C library MRI calls that neither MRI nor @c says
+rb_unsaid[effect](N) :- rb_libc_unsaid(N).

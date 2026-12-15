@@ -1,0 +1,75 @@
+-- expected.rofl — THE ORACLE OF @ruby, written before the model was asked: what each function of src/ does outside the
+-- program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/ruby/oracle.rofl).
+-- Ruby 4.0.10 (MRI) on Linux, as its own sources say, over musl's C library as @c reads it. Strings, numbers, arrays,
+-- hashes, ranges, rationals, pack/unpack, format and Shellwords work in memory; downcase and upcase are Unicode's, no
+-- locale; URI.parse parses. File.read opens the file to read, File.write and a mode "a" to write; File.exist? and
+-- File.size stat; Dir.children reads the directory, Dir.glob reads it and stats the base path, Dir.pwd asks the current
+-- directory (getcwd). Dir.home reads HOME and, where it is not set, the login name (LOGNAME), the uid and the password
+-- database (/etc/passwd, then nscd over its socket). Time.now and Process.clock_gettime read the clock; sleep sleeps;
+-- rand, Array#shuffle and SecureRandom draw from the system's generator (the default one is seeded from getrandom on its
+-- first use). puts, p and print write $stdout, warn and $stderr.puts write $stderr, $stdin.gets reads stdin, exit ends
+-- the process. system and Process.spawn start a process and, for a command not written as a path, look it up in PATH
+-- (getenv, then access/stat of each candidate); Open3.capture2 spawns so and waits for the child and reads its output on
+-- threads (Process.detach, Thread.new). Process.pid, Socket.gethostname (uname) and Etc.nprocessors ask the host;
+-- Addrinfo.getaddrinfo resolves a name; TCPSocket.new resolves and connects; Net::HTTP.get makes a request.
+-- AMENDED once, after the model was first asked, to the words the project already uses for the C beneath (never to its
+-- answers): a directory read is disk_meta (@c opendir/readdir, @shell's mode dir), not disk_read, so list and glob say
+-- disk_meta; the password database is os_info (@c getpwuid), so user_home no longer says disk_read and net_connect.
+edb(expect). edb(quiet).
+-- text_util.rb: text, numbers, collections, encodings, memory only
+
+quiet("text_util.rb:slugify").  quiet("text_util.rb:word_counts").  quiet("text_util.rb:average").  quiet("text_util.rb:parse_port").
+quiet("text_util.rb:pad_left").  quiet("text_util.rb:sorted_keys").  quiet("text_util.rb:join_upper").  quiet("text_util.rb:hex").
+quiet("text_util.rb:fib").  quiet("text_util.rb:clamp").  quiet("text_util.rb:lines").  quiet("text_util.rb:emails").
+quiet("text_util.rb:squeezed").  quiet("text_util.rb:replaced").  quiet("text_util.rb:encode64").  quiet("text_util.rb:decode64").
+quiet("text_util.rb:money").  quiet("text_util.rb:uniq").  quiet("text_util.rb:evens").  quiet("text_util.rb:reversed").
+quiet("text_util.rb:total").  quiet("text_util.rb:third").  quiet("text_util.rb:words").  quiet("text_util.rb:host").
+quiet("text_util.rb:ratio").  quiet("text_util.rb:grouped").  quiet("text_util.rb:frozen").  quiet("text_util.rb:digits").
+-- sys_util.rb: each reaches the disk, the environment, the host, the clock, the generator, the console, a process or the network
+expect("sys_util.rb:read_config", disk_read).
+expect("sys_util.rb:read_lines", disk_read).
+expect("sys_util.rb:save", disk_write).
+expect("sys_util.rb:append", disk_write).
+expect("sys_util.rb:exists", disk_meta).
+expect("sys_util.rb:size_of", disk_meta).
+expect("sys_util.rb:remove", disk_delete).
+expect("sys_util.rb:make_dir", disk_write).
+expect("sys_util.rb:list", disk_meta).
+expect("sys_util.rb:glob", disk_meta).
+expect("sys_util.rb:cwd", disk_meta).
+expect("sys_util.rb:user_home", env_read).
+expect("sys_util.rb:user_home", os_info).
+expect("sys_util.rb:home", env_read).
+expect("sys_util.rb:set_flag", env_write).
+expect("sys_util.rb:path_env", env_read).
+expect("sys_util.rb:now", clock).
+expect("sys_util.rb:tick", clock).
+expect("sys_util.rb:nap", sleep).
+expect("sys_util.rb:roll", random).
+expect("sys_util.rb:shuffled", random).
+expect("sys_util.rb:token", random).
+expect("sys_util.rb:say", stdout).
+expect("sys_util.rb:show", stdout).
+expect("sys_util.rb:out", stdout).
+expect("sys_util.rb:note", stderr).
+expect("sys_util.rb:err", stderr).
+expect("sys_util.rb:ask", stdin).
+expect("sys_util.rb:quit", proc_exit).
+expect("sys_util.rb:run", proc_spawn).
+expect("sys_util.rb:run", env_read).
+expect("sys_util.rb:run", disk_meta).
+expect("sys_util.rb:start", proc_spawn).
+expect("sys_util.rb:start", env_read).
+expect("sys_util.rb:start", disk_meta).
+expect("sys_util.rb:capture", proc_spawn).
+expect("sys_util.rb:capture", env_read).
+expect("sys_util.rb:capture", disk_meta).
+expect("sys_util.rb:capture", thread_start).
+expect("sys_util.rb:pid", os_info).
+expect("sys_util.rb:host_name", os_info).
+expect("sys_util.rb:cores", os_info).
+expect("sys_util.rb:resolve", dns).
+expect("sys_util.rb:dial", dns).
+expect("sys_util.rb:dial", net_connect).
+expect("sys_util.rb:fetch", net_request).

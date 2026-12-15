@@ -1437,6 +1437,27 @@ library makes loud. A 1 000-file Swift project (SwiftPM, swift-nio, swift-argume
 cores) costs 47 s and 5.2 GB with @swift, 48 s and 4.9 GB with @graph's table alone, nearly all of it @graph reading the
 tree; library calls said 4 107 -> 5 934 of 31 906.
 
+**Ruby's core** is the library `@ruby` (`domains/cs/software/code/ruby/`), over `@graph`'s Ruby and its effect table:
+`rofl ask 'effect_named[effect](Fn, E)' @ruby code.rofl`, where code.rofl is what `ts_tree DIR` wrote. The runtime is
+Ruby 4.0.10 (MRI) on x86_64 Linux (no LTS line; the current release, the tarball of cache.ruby-lang.org): the C of its
+classes and modules, its builtin .rb (kernel.rb, dir.rb, timev.rb, ..) and the extensions socket, etc, pty, stringio,
+io/console and json. `scanner/mri.ts SRC` decides the preprocessor as a Linux build does (the `HAVE_*` that `./configure`
+defines there, `scanner/have-linux.txt`; build options off by default and debug switches nobody defines are not built,
+asserts dropped), reads the C with `ts_tree` and `scanner/mri.rofl` (which C function each `rb_define_*` makes which
+method of which class, a `Primitive.f` of a builtin .rb, a class's method called by its name from C) and links it in
+`scanner/link.rofl` over `@c`'s rows for the C library (an open by its mode, a call on an open descriptor saying
+nothing more; failure reporting, callbacks, the VM, GC and loading cut), writing
+`domains/cs/software/code/ruby/facts/mri-surface.rofl`: 5 240
+methods of 271 classes and modules, 4 241 free and 999 with an effect, inherited along the superclasses, about 15 s.
+`ruby-effects.rofl` says a call by them: a typed key by its row, a method name no class makes loud quiet on a value of no
+known type (`xs.map`, `n.to_s(16)` by its argument count), never a name the program defines itself. Rows of
+graph/effects/ruby.rofl win per key, and some were corrected by these sources (a command looked up in PATH, Dir.pwd's
+getcwd, Dir.home's password database, TCPSocket's name lookup). The standard library written in Ruby (lib/: open3,
+net/http, fileutils, ..) is still the table's (w_stdlib_ruby_lib). Checked by `npm test` as `ruby_oracle`
+(`examples/ruby/oracle`, `oracle.rofl`): 63 pass, 2 unknown, 0 wrong of 65 (the table alone 31 / 25 / 9). Unknown: a
+`select` some library class of the table makes loud, a URI object's host (lib/). rubocop's lib/ (962 files, fast
+build, 4 cores) costs 6 s and 1.36 GB with and without @ruby; library calls said 2 812 -> 10 033 of 40 344.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:

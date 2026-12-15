@@ -238,6 +238,15 @@ bet(t_lang_react, "React as a language of the stdlib: @react, what JSX makes the
 runs(pr_493, t_lang_react).
 result(t_lang_react, m_lang_ready, 13, 14).
 learned(k_a_library_is_read_from_the_code_that_runs_it, t_lang_react).
+-- the fifteenth: Ruby (Linguist's Ruby; the brief's t_lang_14, fifteenth since @react landed), Ruby 4.0.10's core read
+-- from MRI's C and builtin .rb by ROFL rules through @c for the C library beneath
+bet(t_lang_15, "the fifteenth language of the stdlib: @ruby, Ruby 4.0.10's core (MRI: the C of its classes, its builtin .rb, socket, etc, pty, stringio, io/console, json) read from its own sources by ROFL rules, effects derived through its C call graph over @c, an oracle of 65 functions").  aims_at(t_lang_15, stdlib).  forecast(t_lang_15, m_lang_ready, up).
+runs(pr_497, t_lang_15).
+result(t_lang_15, m_lang_ready, 14, 15).
+-- the same library closes the matrix cell stdlib x ruby
+bet(t_cell_stdlib_ruby, "the standard library of Ruby: @ruby, effects of 5 240 methods of 271 classes and modules derived from MRI 4.0.10's own sources over @c (world ruby_oracle)").  aims_at(t_cell_stdlib_ruby, stdlib).  forecast(t_cell_stdlib_ruby, m_analysis_cells, up).  runs(pr_497, t_cell_stdlib_ruby).
+observed(m_analysis_cells, 102, 20261214, "stdlib in Ruby done (ruby_oracle: Ruby 4.0.10's core read from MRI's sources over @c, 63 pass, 2 unknown, 0 wrong of 65)").
+result(t_cell_stdlib_ruby, m_analysis_cells, 101, 102).
 -- the same library closes the matrix cell stdlib x swift (after #472 says 97)
 bet(t_cell_stdlib_swift, "the standard library of Swift: @swift, effects of 5 451 functions and 4 934 getters derived from Swift 6.4.3's own sources over @c (world swift_oracle)").  aims_at(t_cell_stdlib_swift, stdlib).  forecast(t_cell_stdlib_swift, m_analysis_cells, up).  runs(pr_475, t_cell_stdlib_swift).
 observed(m_analysis_cells, 98, 20261214, "stdlib in Swift done (swift_oracle: Swift 6.4.3's library and Foundation read from their sources over @c, 39 pass, 10 unknown, 5 wrong of 54)").
@@ -290,6 +299,7 @@ observed(m_lang_ready, 11, 20261213, "@js, @python, @rust_std, @java, @csharp, @
 observed(m_lang_ready, 12, 20261213, "the eleven and @html (#462; HTML/CSS ranks above Kotlin in the Stack Overflow Developer Survey 2025, as #450 read it; its runtime the browser; the WHATWG HTML standard at 3ef9c3c read as algorithms; oracle html_oracle 42 pass of 53 elements recorded in Chromium)").
 observed(m_lang_ready, 13, 20261213, "the twelve and @swift (Swift 6.4.3, no LTS line: the current release; the standard library, Concurrency, Synchronization and Foundation for Linux, 5 451 functions and 4 934 getters, 22 692 surface rows from their sources over @c; oracle swift_oracle 39 pass, 10 unknown, 5 wrong of 54)").
 observed(m_lang_ready, 14, 20261214, "the thirteen and @react (React 19.3.1, the browser its runtime through react-dom: 331 rows of what react-dom does with a prop, read from its own sources; oracle react_oracle 20 pass, 0 unknown, 1 wrong of 21 elements recorded in Chromium)").
+observed(m_lang_ready, 15, 20261214, "the fourteen and @ruby (Ruby 4.0.10, no LTS line: the current release; MRI's core and 8 extensions, 306 files, 5 240 methods of 271 classes and modules, 4 241 free and 999 with an effect, from its sources over @c; oracle ruby_oracle 63 pass, 2 unknown, 0 wrong of 65)").
 measure(m_pkg_kb, stdlib, "of the 100 most downloaded packages of each covered ecosystem, how many have effect and security facts (security read from OSV, not guessed)").
 observed(m_pkg_kb, 0, 20261211, "tables cover standard libraries only").
 observed(m_pkg_kb, 100, 20261212, "npm top 100 (November 2026): effects derived by @js from each package's code, OSV read; Disentinel/rofl-packages, 1659 of 2393 members closed").
