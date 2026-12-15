@@ -1,0 +1,118 @@
+-- mri.rofl — WHAT RUBY'S METHODS ARE, read from MRI's own sources as ts_tree writes their trees ([ast_ts]) after
+-- scanner/mri.ts has said the C preprocessor's forms plainly (domains/cs/software/code/c/scanner/plain.ts). Read beside
+-- shell/scanner/userland.rofl, which reads any C body (src_def, src_call, src_names, ..); here is what is Ruby's own:
+-- which C function each method of a class or a module is, and which C a method written in Ruby (the builtin .rb of the
+-- core: kernel.rb, timev.rb, warning.rb, ..) reaches by its `Primitive` calls. scanner/mri.ts asks these, a directory at a
+-- time, and hands them on to scanner/link.rofl; the model reads only what link.rofl writes.
+--
+-- the C (`Init_X` of each file and extension):
+--   src_rbclass(V, Name, Up)        the C variable V holds the class or module Name (`rb_cFile = rb_define_class("File",
+--                                   rb_cIO)`); Up the variable of its superclass ("" none), of the one it is under for
+--                                   `rb_define_class_under(rb_cProcess, "Status", ..)`, whose Name is then "Process::Status"
+--   src_rbunder(V, Out)             the class V is defined under the class or module Out
+--   src_rbdef(F, V, Kind, Name, Fn, A)  in the file F, the method Name of V is the C function Fn, called with A arguments
+--                                   (-1 any: argc, argv; -2 an array of them); Kind inst (`rb_define_method`), priv
+--                                   (`rb_define_private_method`), single (`rb_define_singleton_method`), modfn (`rb_define_module_function`: both) or global
+--                                   (`rb_define_global_function`: a module function of Kernel, called bare)
+--   src_rbalias(V, New, Old)        `rb_define_alias(V, "New", "Old")`
+--   src_rbsend(F, L, V, M)          the body at F:L calls the method M of the class V by its name (`rb_funcall(V, rb_intern("M"), ..)`)
+--   src_rbconst(Name, V)            `rb_define_global_const("ENV", envtbl)`: the constant Name is the value V holds
+--   src_typearg(F, L, S)            the body at F:L gives S to a macro that takes a type: S is no function handed on
+--   src_dead(X)                     the call X is never made: it stands under `if (OPT ..)`, OPT a build option off by default
+--   src_rbuse(F, L, N)              the body at F:L uses what the call of N gives as a value, not only to compare it with
+--                                   another or to look at it (`r_stdout = rb_ractor_stdout(); .. forward(r_stdout, ..)`, but
+--                                   not `if (io != rb_ractor_stderr())` nor `rb_io_flush(rb_ractor_stdout())`)
+-- the Ruby (the builtin .rb):
+--   src_rdef(F, Owner, Name, Kind)  the method Name of the class or module Owner, written in F; Kind inst or single
+--   src_rprim(F, Owner, Name, Kind, P, L)  its body calls `Primitive.P` at the line L: P names the C function it runs, or
+--                                   is `cexpr!`/`cstmt!`, the C written inline, compiled by MRI into the function
+--                                   `builtin_inline_*_L` of F's .rbinc
+imports(main, ast_ts).
+
+-- THE C ---------------------------------------------------------------------------------------------------------------
+rcall(X, N) :- node[ast_ts](X, c, call_expression, _), child[ast_ts](X, function, _, F), node[ast_ts](F, c, identifier, _),
+               attr[ast_ts](F, text, N).
+rarg(X, I, A) :- rcall(X, _), child[ast_ts](X, arguments, _, As), child[ast_ts](As, c, I, A).
+-- an argument read as a name: an identifier, through a cast or `&`
+rname(A, S) :- node[ast_ts](A, c, identifier, _), attr[ast_ts](A, text, S).
+rname(A, S) :- node[ast_ts](A, c, cast_expression, _), child[ast_ts](A, value, _, B), rname(B, S).
+rname(A, S) :- node[ast_ts](A, c, pointer_expression, _), child[ast_ts](A, argument, _, B), rname(B, S).
+rname(A, S) :- node[ast_ts](A, c, parenthesized_expression, _), child[ast_ts](A, c, _, B), rname(B, S).
+rstr(A, S) :- node[ast_ts](A, c, string_literal, _), child[ast_ts](A, c, _, B), node[ast_ts](B, c, string_content, _), attr[ast_ts](B, text, S).
+rnum(A, N) :- node[ast_ts](A, c, number_literal, _), attr[ast_ts](A, text, T), num_text(T, N).
+rnum(A, N) :- node[ast_ts](A, c, unary_expression, _), attr[ast_ts](A, operator, "-"), child[ast_ts](A, argument, _, B),
+              attr[ast_ts](B, text, T), num_text(T, M), N is 0 - M.
+edb(num_text).
+num_text("0", 0). num_text("1", 1). num_text("2", 2). num_text("3", 3). num_text("4", 4). num_text("5", 5). num_text("6", 6).
+num_text("7", 7). num_text("8", 8). num_text("9", 9). num_text("-1", -1). num_text("-2", -2). num_text("10", 10). num_text("11", 11). num_text("12", 12). num_text("15", 15).
+-- the variable a call's value is put in: `V = call(..)`
+assigned(X, V) :- node[ast_ts](A, c, assignment_expression, _), child[ast_ts](A, right, _, X), child[ast_ts](A, left, _, L), rname(L, V).
+assigned(X, V) :- node[ast_ts](I, c, init_declarator, _), child[ast_ts](I, value, _, X), child[ast_ts](I, declarator, _, L), rname(L, V).
+
+edb(top_class). top_class("rb_define_class"). top_class("rb_define_module").
+edb(under_class). under_class("rb_define_class_under"). under_class("rb_define_module_under").
+src_rbclass(V, Name, Up) :- rcall(X, K), top_class(K), assigned(X, V), rarg(X, 0, A), rstr(A, Name), rarg(X, 1, B), rname(B, Up).
+src_rbclass(V, Name, "") :- rcall(X, K), top_class(K), assigned(X, V), rarg(X, 0, A), rstr(A, Name), not rarg(X, 1, _).
+src_rbclass(V, Name, Up) :- rcall(X, K), under_class(K), assigned(X, V), rarg(X, 1, A), rstr(A, Name), rarg(X, 2, B), rname(B, Up).
+src_rbclass(V, Name, "") :- rcall(X, K), under_class(K), assigned(X, V), rarg(X, 1, A), rstr(A, Name), not rarg(X, 2, _).
+src_rbunder(V, Out) :- rcall(X, K), under_class(K), assigned(X, V), rarg(X, 0, A), rname(A, Out).
+
+edb(def_kind).
+def_kind("rb_define_method", inst). def_kind("rb_define_private_method", priv). def_kind("rb_define_protected_method", inst).
+def_kind("rb_define_singleton_method", single). def_kind("rb_define_module_function", modfn).
+src_rbdef(F, V, Kind, Name, Fn, N) :- rcall(X, K), def_kind(K, Kind), rarg(X, 0, A), rname(A, V), rarg(X, 1, B), rstr(B, Name),
+                                      rarg(X, 2, C), rname(C, Fn), rarg(X, 3, D), rnum(D, N), node[ast_ts](X, c, _, F).
+src_rbdef(F, "rb_mKernel", global, Name, Fn, N) :- rcall(X, "rb_define_global_function"), rarg(X, 0, B), rstr(B, Name),
+                                                   rarg(X, 1, C), rname(C, Fn), rarg(X, 2, D), rnum(D, N), node[ast_ts](X, c, _, F).
+src_rbalias(V, New, Old) :- rcall(X, "rb_define_alias"), rarg(X, 0, A), rname(A, V), rarg(X, 1, B), rstr(B, New), rarg(X, 2, C),
+                            rstr(C, Old).
+-- `rb_funcallv_kw(rb_cDir, rb_intern("open"), ..)`: a call of a class's method by its name, written out
+edb(send_fn). send_fn("rb_funcall"). send_fn("rb_funcallv"). send_fn("rb_funcallv_kw"). send_fn("rb_funcallv_public").
+edb(intern_fn). intern_fn("rb_intern"). intern_fn("rb_intern_const").
+src_rbsend(F, L, V, M) :- at(D, F, L), bin(D, X), rcall(X, K), send_fn(K), rarg(X, 0, A), rname(A, V), rarg(X, 1, B), rcall(B, I),
+                          intern_fn(I), rarg(B, 0, C), rstr(C, M).
+src_rbconst(Name, V) :- rcall(X, "rb_define_global_const"), rarg(X, 0, A), rstr(A, Name), rarg(X, 1, B), rname(B, V).
+
+-- the value of a call only compared or looked at
+edb(look). look("rb_io_flush"). look("io_flush"). look("RB_TYPE_P"). look("rb_obj_is_kind_of"). look("rb_io_check_io").
+look("rb_io_get_io"). look("rb_io_check_closed"). look("GetOpenFile"). look("RFILE"). look("rb_io_get_fptr"). look("rb_io_flush_raw").
+look("rb_io_check_char_readable"). look("rb_io_tty_p"). look("rb_io_isatty"). look("io_fflush"). look("rb_stderr_tty_p").
+looked(X) :- node[ast_ts](B, c, binary_expression, _), attr[ast_ts](B, operator, O), cmp_op(O), child[ast_ts](B, _, _, X).
+looked(X) :- rcall(Y, N), look(N), rarg(Y, _, X).
+edb(cmp_op). cmp_op("=="). cmp_op("!=").
+src_rbuse(F, L, N) :- at(D, F, L), bin(D, X), rcall(X, N), not looked(X).
+
+-- a call under `if (OPT && ..)` where OPT is a build option off by default (scanner/mri.ts: `#define CASEMAP_DEBUG 0`)
+dead_cond(C) :- node[ast_ts](C, c, identifier, _), attr[ast_ts](C, text, S), off_opt(S).
+dead_cond(C) :- node[ast_ts](C, c, parenthesized_expression, _), child[ast_ts](C, c, _, X), dead_cond(X).
+dead_cond(C) :- node[ast_ts](C, c, binary_expression, _), attr[ast_ts](C, operator, "&&"), child[ast_ts](C, left, _, X), dead_cond(X).
+dead_in(B) :- node[ast_ts](S, c, if_statement, _), child[ast_ts](S, condition, _, C), dead_cond(C), child[ast_ts](S, consequence, _, B).
+dead_in(Y) :- dead_in(X), child[ast_ts](X, _, _, Y).
+src_dead(X) :- dead_in(X), rcall(X, _).
+src_dead(X) :- dead_in(X), node[ast_ts](X, c, identifier, _), attr[ast_ts](X, text, S), stream_name(S).
+
+-- a name given to a macro that takes a type (`TypedData_Get_Struct(self, struct rb_stat, ..)`, `ALLOC_N(VALUE, n)`): a type,
+-- not a function handed on to be called
+edb(type_taker).
+type_taker("TypedData_"). type_taker("Data_Get"). type_taker("Data_Make"). type_taker("Data_Wrap"). type_taker("ALLOC").
+type_taker("ZALLOC"). type_taker("REALLOC"). type_taker("MEMCPY"). type_taker("MEMZERO"). type_taker("MEMMOVE"). type_taker("MEMCMP").
+type_taker("RB_ALLOC"). type_taker("RB_ZALLOC"). type_taker("RB_REALLOC"). type_taker("SIZED_"). type_taker("rb_xmalloc_mul").
+taker(N) :- rcall(_, N), type_taker(P), LP is str_len(P), LN is str_len(N), LN >= LP, S is str_sub(N, 0, LP), S = P.
+src_typearg(F, L, S) :- at(D, F, L), bin(D, X), rcall(X, N), taker(N), rarg(X, _, A), rname(A, S).
+
+-- THE RUBY -----------------------------------------------------------------------------------------------------------
+rk(X, K) :- node[ast_ts](X, ruby, K, _).
+rtext(X, S) :- attr[ast_ts](X, text, S).
+-- the class or module whose body holds a node, and whether a `class << self` stands between
+edb(holder_kind). holder_kind(class). holder_kind(module).
+holder(H, Name) :- rk(H, K), holder_kind(K), child[ast_ts](H, name, _, N), rtext(N, Name).
+in_body(H, X, inst) :- holder(H, _), child[ast_ts](H, body, _, B), child[ast_ts](B, _, _, X).
+in_body(H, X, single) :- in_body(H, S, inst), rk(S, singleton_class), child[ast_ts](S, body, _, B), child[ast_ts](B, _, _, X).
+rdef(D, F, O, N, K) :- in_body(H, D, K), rk(D, method), holder(H, O), child[ast_ts](D, name, _, X), rtext(X, N), node[ast_ts](D, ruby, _, F).
+rdef(D, F, O, N, single) :- in_body(H, D, _), rk(D, singleton_method), holder(H, O), child[ast_ts](D, name, _, X), rtext(X, N),
+                            node[ast_ts](D, ruby, _, F).
+src_rdef(F, O, N, K) :- rdef(_, F, O, N, K).
+rin(D, Y) :- rdef(D, _, _, _, _), child[ast_ts](D, _, _, Y).
+rin(D, Y) :- rin(D, X), child[ast_ts](X, _, _, Y), not rk(X, method), not rk(X, singleton_method).
+src_rprim(F, O, N, K, P, L) :- rdef(D, F, O, N, K), rin(D, X), rk(X, call), child[ast_ts](X, receiver, _, R), rtext(R, "Primitive"),
+                               child[ast_ts](X, method, _, M), rtext(M, P), line[ast_ts](X, L).
