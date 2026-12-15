@@ -1,0 +1,79 @@
+-- expected.rofl — WHAT REACHES A SINK IN src/App/, written before the rules of domains/cs/software/code/php/taint.rofl.
+-- Every public static method tainted* or clean* of App\Cases is a case: reached(Case, SinkKind, SourceKind) says that an
+-- input of the kind SourceKind read in Case reaches a sink of the kind SinkKind (in Case or in a function it calls); a
+-- case named by no reached reaches none. PHP ran it: `python3 -I trace.py` runs every case in a process of its own under
+-- strace with each outside input marked (the environment, a request's query, body, cookies and headers, stdin, a file)
+-- and prints these lines: a command is a marker in the text a shell is handed outside single quotes, a path one in an
+-- open, unlink or rename; verify/run.php sees SQL (sqlite's error names the marker), code (eval'd code throws on it, an
+-- include fails to open it), a document deserialized, a header, a request and the page (markup printed unescaped).
+edb(ran). edb(reached).
+ran("cleanCast").
+ran("cleanConst").
+ran("cleanEscapeshellarg").
+ran("cleanHelperDrop").
+ran("cleanHtml").
+ran("cleanIntval").
+ran("cleanOtherField").
+ran("cleanParameter").
+ran("cleanPrepared").
+ran("cleanReturnHelper").
+ran("cleanStrlen").
+ran("taintedArray").
+ran("taintedArrow").
+ran("taintedByRef").
+ran("taintedCallable").
+ran("taintedClosure").
+ran("taintedCookieBacktick").
+ran("taintedCurl").
+ran("taintedEcho").
+ran("taintedEnvExec").
+ran("taintedEnvSqlite").
+ran("taintedEnvWrite").
+ran("taintedEval").
+ran("taintedField").
+ran("taintedFileSql").
+ran("taintedHeader").
+ran("taintedHeaderExecHelper").
+ran("taintedHeredoc").
+ran("taintedHtmlThenExec").
+ran("taintedInclude").
+ran("taintedPrintf").
+ran("taintedProcOpen").
+ran("taintedQuerySystem").
+ran("taintedRefHelper").
+ran("taintedReturnHelper").
+ran("taintedSinkHelper").
+ran("taintedStatic").
+ran("taintedStdin").
+ran("taintedUnlink").
+ran("taintedUnserialize").
+reached("taintedArray", command, network).
+reached("taintedArrow", command, env).
+reached("taintedByRef", command, env).
+reached("taintedCallable", command, network).
+reached("taintedClosure", command, network).
+reached("taintedCookieBacktick", command, network).
+reached("taintedCurl", request, env).
+reached("taintedEcho", html, network).
+reached("taintedEnvExec", command, env).
+reached("taintedEnvSqlite", sql, env).
+reached("taintedEnvWrite", path, env).
+reached("taintedEval", code, network).
+reached("taintedField", command, network).
+reached("taintedFileSql", sql, file).
+reached("taintedHeader", header, network).
+reached("taintedHeaderExecHelper", command, network).
+reached("taintedHeredoc", html, network).
+reached("taintedHtmlThenExec", command, network).
+reached("taintedInclude", code, network).
+reached("taintedInclude", path, network).
+reached("taintedPrintf", html, network).
+reached("taintedProcOpen", command, network).
+reached("taintedQuerySystem", command, network).
+reached("taintedRefHelper", command, env).
+reached("taintedReturnHelper", command, network).
+reached("taintedSinkHelper", html, network).
+reached("taintedStatic", command, env).
+reached("taintedStdin", command, stdin).
+reached("taintedUnlink", path, network).
+reached("taintedUnserialize", deserialize, network).
