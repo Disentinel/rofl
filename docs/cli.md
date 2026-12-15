@@ -1137,6 +1137,20 @@ run by a call of the variable holding it, `??` and `?:`, an array's elements (`[
 `list(..) =`, `foreach`). A place with no node is a term: `var(F, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by
 `npm test` as `php_flow` (`examples/php/flow`, its `expected.rofl` written before the rules and run by
 `php -d zend.assertions=1 verify/verify.php`; `flow_score(Hit, Missed, Wrong, N)`, 79, 0, 0 of 79).
+**Whether PHP code runs**: `control.rofl` of `@php` (`domains/cs/software/code/php/control.rofl`), in the words of
+@csharp's: `guarded[php](X)` a call or statement may not run when its function runs (an arm of `if`, `elseif` and `else`,
+a section of `switch`, an arm of `match`, a loop's body, a handler, the right of `&&`, `||`, `and`, `or`, `??`, `??=`,
+`?:`, a call after `?->`, a closure's body, a step after one that may leave, after a `yield`, or after a call of one known
+function whose own throw may leave it), `dead[php](X)` never (after `exit`, `die`, a throw or a call that never returns,
+`if (false)`, a handler the body cannot reach or one that surely misses what the body's first statement throws, a private
+method nothing names), `ends[php](S)`, `never_returns[php](F)` (a throw on every way out, `exit`, `die`, a loop with no
+way out, a call of such a function, or the return type `never`; a generator never), `f_raises[php](F, C)` (classes by
+their chains: php-src's stubs, the corpus's `extends` and `implements`, `throw $e` in a handler what it names),
+`reached[php](F)` (called, unguarded, from a file's top-level code) and `unreached[php](F)` (private, not magic, its name
+read nowhere: not in a call, a string, a callable). A switch counts as a loop for `break` and `continue`; `break 2` is
+followed to the function's body. Checked by `npm test` as `php_control` (`examples/php/control`, its `expected.rofl`
+written before the rules and checked by PHP running the program, `verify/run.sh` writing `runs.rofl`;
+`cf_score(Right, Loose, Wrong, N)` 85, 1, 0 of 86, `fn_score` 28, 1, 0 of 29, `run_refutes` empty).
 **Whether C# code runs**: `control.rofl` of `@csharp` (`domains/cs/software/code/csharp/control.rofl`), in the words of
 @java's: `guarded[csharp](X)` a call or statement may not run when its method runs (an arm of `if`, a section of `switch`
 or an arm of a switch expression, a loop's body, a handler, the right of `&&`, `||`, `??`, what follows `?.`, `?:`, a
