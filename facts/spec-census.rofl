@@ -914,7 +914,6 @@ check[checks]("facts/goldens.rofl", "cost_shapes_model", world).
 check[checks]("facts/goldens.rofl", "cpp_oracle", world).
 check[checks]("facts/goldens.rofl", "crates_derive", world).
 check[checks]("facts/goldens.rofl", "csharp_control", world).
-check[checks]("facts/goldens.rofl", "php_control", world).
 check[checks]("facts/goldens.rofl", "csharp_flow", world).
 check[checks]("facts/goldens.rofl", "csharp_oracle", world).
 check[checks]("facts/goldens.rofl", "csharp_summaries", world).
@@ -1061,6 +1060,7 @@ check[checks]("facts/goldens.rofl", "parity_rs_instances", world).
 check[checks]("facts/goldens.rofl", "parity_rs_keyed", world).
 check[checks]("facts/goldens.rofl", "parity_rs_service", world).
 check[checks]("facts/goldens.rofl", "parity_rs_strings", world).
+check[checks]("facts/goldens.rofl", "php_control", world).
 check[checks]("facts/goldens.rofl", "php_flow", world).
 check[checks]("facts/goldens.rofl", "php_oracle", world).
 check[checks]("facts/goldens.rofl", "plan_dp", world).
