@@ -23,6 +23,7 @@
 --   src_doc(Cls, M, Tag, V)          a tag of its docblock (`@alias date_format`: alias, "date_format"); Cls "" for a function
 --   src_param(Cls, M, I, P, O)       its I-th parameter P, O req, opt (has a default) or rest (variadic)
 --   src_returns(Cls, M, T)           the class it returns, by the name written (`DateTime`, `?Engine` is Engine)
+--   src_scalar(Cls, M)               it returns no text: a number or a boolean (`int`, `?float`, `int|false`, `bool`)
 imports(main, ast_ts).
 
 -- THE C -----------------------------------------------------------------------------------------------------------
@@ -151,3 +152,10 @@ src_param(C, N, I, P, O) :- callable(F, C, N), pparam(F, I, X), pname(X, P), pop
 rtype(T, S) :- pnode(T, named_type), child[ast_ts](T, c, _, X), base_name(X, S).
 rtype(T, S) :- pnode(T, optional_type), child[ast_ts](T, c, _, Y), rtype(Y, S).
 src_returns(C, N, S) :- callable(F, C, N), child[ast_ts](F, return_type, _, T), rtype(T, S).
+edb(scalar_word). scalar_word("int"). scalar_word("float"). scalar_word("bool"). scalar_word("false"). scalar_word("true").
+scalar_word("null"). scalar_word("void"). scalar_word("never").
+scalar_leaf(T) :- pnode(T, primitive_type), attr[ast_ts](T, text, S), scalar_word(S).
+scalar_leaf(T) :- pnode(T, optional_type), child[ast_ts](T, c, _, Y), scalar_leaf(Y).
+union_text(T) :- pnode(T, union_type), child[ast_ts](T, c, _, Y), not scalar_leaf(Y).
+src_scalar(C, N) :- callable(F, C, N), child[ast_ts](F, return_type, _, T), scalar_leaf(T).
+src_scalar(C, N) :- callable(F, C, N), child[ast_ts](F, return_type, _, T), pnode(T, union_type), not union_text(T).

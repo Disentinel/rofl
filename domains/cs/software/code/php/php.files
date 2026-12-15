@@ -6,3 +6,4 @@ php-effects.rofl
 flow.rofl
 summaries.rofl
 control.rofl
+taint.rofl

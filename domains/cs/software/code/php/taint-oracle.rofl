@@ -1,0 +1,20 @@
+-- taint-oracle.rofl — tainted[taint] (taint.rofl) AGAINST A FIXTURE PHP RAN: ran(Case) and reached(Case, Sink, Source)
+-- of its expected.rofl. A case is a method of the fixture; a path is the case's when its input is read and its sink
+-- reached in it, in a closure it makes or in a function it calls (a property is one place for every instance: what one
+-- case stores another may read).
+--   taint_seen(Case, Sink, Source)   the model says an input of Source read in Case reaches a sink of kind Sink
+--   taint_missed(Case, Sink, Source) PHP saw it and the model does not: unsound there
+--   taint_wrong(Case, Sink, Source)  the model says it of a case PHP saw reach nothing: a false alarm
+--   taint_score(H, M, W, N)          of the N paths PHP saw, H said and M missed; W false alarms
+imports(main, php). imports(main, graph). imports(main, taint).
+taint_fn(F, Name) :- symbol[graph](F, method, Name), ran(Name).
+taint_fn(L, Name) :- taint_fn(F, Name), phf_lam[php](L), phf_owner[php](F, L).
+taint_fn(G, Name) :- taint_fn(F, Name), phf_runs[php](C, G), phf_owner[php](F, C).
+taint_fn(G, Name) :- taint_fn(F, Name), phf_ufunc[php](C, G), phf_owner[php](F, C).
+taint_case(Src, Name) :- phf_owner[php](F, Src), taint_fn(F, Name).
+taint_seen(Case, K, SK) :- tainted[taint](S, Src, K), pht_source[php](Src, SK), taint_case(Src, Case), taint_case(S, Case).
+taint_missed(C, K, S) :- reached(C, K, S), not taint_seen(C, K, S).
+taint_wrong(C, K, S) :- taint_seen(C, K, S), not reached(C, K, S).
+taint_hit(C, K, S) :- reached(C, K, S), taint_seen(C, K, S).
+taint_score(H, M, W, N) :- H is count(C, K, S : taint_hit(C, K, S)), M is count(C2, K2, S2 : taint_missed(C2, K2, S2)),
+                           W is count(C3, K3, S3 : taint_wrong(C3, K3, S3)), N is count(C4, K4, S4 : reached(C4, K4, S4)).
