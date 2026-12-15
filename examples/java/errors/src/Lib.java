@@ -30,14 +30,14 @@ public class Lib {
             return 80;
         }
     }
+}
 
-    public interface Parser {
-        int parse(String s);
-    }
+interface Parser {
+    int parse(String s);
+}
 
-    public static class Strict implements Parser {
-        public int parse(String s) {
-            return Integer.parseInt(s);
-        }
+class Strict implements Parser {
+    public int parse(String s) {
+        return Integer.parseInt(s);
     }
 }

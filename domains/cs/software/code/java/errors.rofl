@@ -1,0 +1,179 @@
+-- errors.rofl — WHAT MAY FAIL IN JAVA, WHERE IT IS CAUGHT, AND WHAT NOBODY CATCHES, in the words of @js's js-errors.rofl
+-- and @python's errors.rofl, over control.rofl's statements and handlers, flow.rofl's calls and the JDK's own sources.
+-- A failure starts at a site: a `throw`, a call of the JDK whose member says it throws (facts/jdk-surface.rofl:
+-- jdk_throws, what its `throws` names and what its body throws itself: `Integer.parseInt` a NumberFormatException,
+-- `new FileInputStream(f)` a FileNotFoundException, `Files.readString` an IOException, `Objects.requireNonNull` a
+-- NullPointerException), or a call of the corpus whose method may throw or says it does in its `throws` (every
+-- override below the one named: an interface's method says what its implementations may throw). It
+-- climbs the statements around it to its method's body and is stopped by the first handler of a try whose body (or
+-- resources) holds it that names its class or a base of it (the JDK's bases from its sources, the corpus's from
+-- @graph), and by a `finally` that returns, breaks or continues. What the model answers:
+--
+--   fail_at[error](X, How)          X is where a failure starts or passes: throw, builtin (a call of the JDK), call
+--   raises[error](F, C)             calling the method or constructor F may throw an exception of the class named C (any:
+--                                   a throw of a value whose class the code does not say)
+--   caught_at[error](X, H)          the handler H (a `catch`, a `finally` that returns) takes what X throws
+--   escapes[error](F, C)            a public method or constructor lets C out to whoever calls it
+--   unhandled[error](F, thread)     F is what a thread runs (a lambda, a Runnable's run, a Thread's run) and may throw:
+--                                   the thread dies alone; unhandled[error](F, main): F is a `static main` and may
+--                                   throw: the program ends with it
+--   swallowed[error](H)             the handler does nothing (an empty body, comments alone) or a `finally` returns: the
+--                                   failure is dropped with no trace
+--   rethrown[error](H, X, How)      the handler H lets a failure out at X: the one it took (`same`: `throw e`), a new one
+--                                   that holds it (`wrapped`: `throw new X(e)`), a new one that drops it (`hidden`)
+--   declared_quiet[error](F, C)     F declares `throws C`, nothing in it can throw a C and every call in it is followed
+--   checked[error](C)               C is a checked exception: under Exception, not under RuntimeException
+--   ends_process[error](X)          X ends the process: `System.exit`, `Runtime.exit`, `Runtime.halt`
+--
+-- `rofl why 'escapes[error](F, C)'` is the chain from the method down to the site. What it does not follow: what a
+-- `close()` of a resource throws, an array index or a field of null (every access may throw; said, every method
+-- would), what the JDK's members throw through the members they call, a lambda a library runs, an Executor's task.
+-- Checked by examples/java/errors, where the JVM ran every case (Trace.java).
+
+imports(error, java). imports(error, effect). imports(error, graph). imports(error, ast_ts). imports(error, main). imports(java, error). imports(java, effect).
+imports(main, error).
+
+-- ===================================================================== CLASSES
+-- the classes in play: thrown, named by a handler or a `throws`, thrown by a member of the JDK the corpus calls; a
+-- class's ancestors by the bases the JDK and the corpus say, itself among them
+je_named[java](C) :- jc_throw_cls[java](_, C).
+je_named[java](C) :- jc_hname[java](_, C).
+je_named[java](C) :- je_says[java](_, C).
+je_named[java](C) :- je_jdk_throws[java](_, C).
+je_anc[java](C, C) :- je_named[java](C).
+je_anc[java](C, A) :- je_anc[java](C, B), jc_base[java](B, A).
+-- a class whose chain does not reach Throwable is one whose bases are not all known: a handler of Exception may take it
+je_known[java](C) :- je_anc[java](C, "Throwable").
+checked[error](C) :- je_anc[java](C, "Exception"), not je_anc[java](C, "RuntimeException").
+-- what a handler takes: the classes under the one it names; Exception and Throwable also any and a class not known
+je_takes[java](H, C) :- jc_hname[java](H, N), je_anc[java](C, N).
+je_takes[java](H, any) :- jc_hname[java](H, N), je_wide(N).
+je_takes[java](H, C) :- jc_hname[java](H, N), je_wide(N), je_named[java](C), not je_known[java](C).
+edb(je_wide). je_wide("Exception"). je_wide("Throwable").
+-- the first handler of its try that takes it
+je_hidx[java](T, H, I) :- jc_handler[java](T, H), child[ast_ts](T, c, I, H).
+je_shadowed[java](H, C) :- je_hidx[java](T, H, I), je_hidx[java](T, H2, I2), I2 < I, je_takes[java](H2, C), je_takes[java](H, C).
+je_first[java](H, C) :- je_takes[java](H, C), not je_shadowed[java](H, C).
+
+-- ===================================================================== WHAT STOPS A FAILURE
+-- je_stop(B, C, H): a failure of class C that leaves a statement of the block B is taken by H
+je_stop[java](B, C, H) :- jc_try_body[java](T, B), jc_handler[java](T, H), je_first[java](H, C).
+-- a `finally` that returns, breaks or continues drops what its try's body and handlers let out
+je_fin[java](T, F, FB) :- jc_try[java](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, java, finally_clause), child[ast_ts](F, c, _, FB),
+                          ts_k[ast_ts](FB, java, block).
+edb(je_leave_kind). je_leave_kind(return_statement). je_leave_kind(break_statement). je_leave_kind(continue_statement).
+je_fin_drops[java](T, F) :- je_fin[java](T, F, FB), jc_seq[java](FB, _, S), ts_k[ast_ts](S, java, K), je_leave_kind(K).
+je_guarded_by[java](T, B) :- jc_try_body[java](T, B).
+je_guarded_by[java](T, B) :- jc_handler[java](T, H), jc_hblock[java](H, B).
+je_stop[java](B, C, F) :- je_fin_drops[java](T, F), je_guarded_by[java](T, B), je_named[java](C).
+je_stop[java](B, any, F) :- je_fin_drops[java](T, F), je_guarded_by[java](T, B).
+je_stops[java](B, C) :- je_stop[java](B, C, _).
+
+-- ===================================================================== WHERE A FAILURE STARTS
+-- the name a handler gives what it took, and a throw in its block of that name: the same one again
+je_pname[java](H, Name) :- jc_handler[java](_, H), child[ast_ts](H, c, _, P), ts_k[ast_ts](P, java, catch_formal_parameter),
+                           child[ast_ts](P, name, 0, N), ts_text[ast_ts](N, Name).
+je_in_h[java](S, H) :- jc_block_of[java](S, B), jc_hblock[java](H, B).
+je_in_h[java](S, H) :- jc_up[java](S, S2), je_in_h[java](S2, H).
+je_again[java](X, H) :- ts_k[ast_ts](X, java, throw_statement), child[ast_ts](X, c, 0, E), ts_k[ast_ts](E, java, identifier),
+                        ts_text[ast_ts](E, Name), je_in_h[java](X, H), je_pname[java](H, Name).
+-- a call of the JDK (not one @graph puts on a class of the corpus of the same name): the class and member the effect
+-- table reads it as (graph/effects.rofl, jdk-effects.rofl), a `new`
+-- of a class of the JDK its constructor; the member of that class or of a base of it that the call can mean: as many
+-- parameters as the call has arguments (a varargs one at least all but the last), a String where a string is given
+je_jdk_at[java](X, P, Cl, K) :- api_at[effect](X, R, K), jdk_tname(P, Cl, R), not java_runs[java](X, _).
+je_jdk_at[java](X, P, Cl, "<init>") :- api_at[effect](X, P, Cl), ts_k[ast_ts](X, java, object_creation_expression), jdk_cls(P, Cl),
+                                       not java_runs[java](X, _).
+je_jdk_fits[java](X, P, Cl, K, L) :- je_jdk_at[java](X, P0, Cl0, K), jdk_anc(P0, Cl0, P, Cl), jdk_member(P, Cl, K, N, L, public, _),
+                                     jc_nargs[java](X, N).
+je_jdk_fits[java](X, P, Cl, K, L) :- je_jdk_at[java](X, P0, Cl0, K), jdk_anc(P0, Cl0, P, Cl), jdk_member(P, Cl, K, N, L, public, _),
+                                     jdk_varargs(P, Cl, K, L), jc_nargs[java](X, M), M >= N - 1.
+edb(je_str_type). je_str_type("String"). je_str_type("Object"). je_str_type("CharSequence").
+je_jdk_misfit[java](X, P, Cl, K, L) :- je_jdk_fits[java](X, P, Cl, K, L), child[ast_ts](X, arguments, 0, As), child[ast_ts](As, c, I, A),
+                                       ts_k[ast_ts](A, java, string_literal), jdk_param(P, Cl, K, L, I, T), not je_str_type(T).
+je_jdk_throws[java](X, E) :- je_jdk_fits[java](X, P, Cl, K, L), not je_jdk_misfit[java](X, P, Cl, K, L), jdk_throws(P, Cl, K, L, E, _).
+je_site[java](X, throw, C) :- jc_throw_cls[java](X, C), not je_again[java](X, _).
+je_site[java](X, throw, any) :- jc_throw_any[java](X), not je_again[java](X, _).
+je_site[java](X, throw, C) :- je_again[java](X, H), je_took[java](H, C).
+je_site[java](X, builtin, C) :- je_jdk_throws[java](X, C).
+je_site[java](X, call, C) :- java_runs[java](X, G), raises[error](G, C).
+je_site[java](X, call, C) :- java_runs[java](X, G), je_says[java](G, C).
+fail_at[error](X, How) :- je_site[java](X, How, _).
+
+-- ===================================================================== CLIMBING TO THE METHOD
+-- from the site's statement up the statements around it, until a block stops it or the body of a method, a
+-- constructor or a lambda is reached. A site in the resources of a try is in its try: its handlers take it. A site in
+-- a lambda whose body is an expression is the lambda's
+je_lam_expr[java](L) :- jc_lam_body[java](L, B), not ts_k[ast_ts](B, java, block).
+je_in_lam_expr[java](X, L) :- java_fn_at[java](L, X), je_lam_expr[java](L).
+je_res[java](T, RS) :- ts_k[ast_ts](T, java, try_with_resources_statement), child[ast_ts](T, resources, 0, RS).
+je_resnode[java](RS) :- je_res[java](_, RS).
+nearest je_res_of[java](RS, X) of edge[tree](RS, X) where je_resnode[java](RS).
+je_in_res[java](X, T) :- jc_in[java](T, X), je_res_of[java](RS, X), je_res[java](T, RS).
+je_res_take[java](X, C, H) :- je_in_res[java](X, T), jc_handler[java](T, H), je_first[java](H, C).
+je_res_stopped[java](X, C) :- je_res_take[java](X, C, _).
+je_up[java](X, X, C) :- je_site[java](X, _, C), jc_step[java](X).
+je_up[java](X, S, C) :- je_site[java](X, _, C), not jc_step[java](X), not je_in_lam_expr[java](X, _), jc_in[java](S, X),
+                        not je_res_stopped[java](X, C).
+je_up[java](X, S2, C) :- je_up[java](X, S, C), jc_block_of[java](S, B), not je_stops[java](B, C), jc_up[java](S, S2).
+caught_at[error](X, H) :- je_up[java](X, S, C), jc_block_of[java](S, B), je_stop[java](B, C, H).
+-- what a handler took: the classes that reach it, so that `throw e` of a `catch (IOException | RuntimeException e)` lets
+-- out only what the try's body throws of them
+je_took[java](H, C) :- je_up[java](_, S, C), jc_block_of[java](S, B), je_stop[java](B, C, H).
+je_took[java](H, C) :- je_site[java](X, _, C), je_res_take[java](X, C, H).
+caught_at[error](X, H) :- je_site[java](X, _, C), je_res_take[java](X, C, H).
+raises[error](F, C) :- je_up[java](_, S, C), jc_block_of[java](S, B), jc_fn_body[java](F, B).
+-- what a lambda lets out to whoever runs it
+je_lraises[java](L, C) :- je_up[java](_, S, C), jc_block_of[java](S, B), jc_lam_body[java](L, B).
+je_lraises[java](L, C) :- je_site[java](X, _, C), je_in_lam_expr[java](X, L).
+
+-- ===================================================================== WHAT GETS OUT
+-- an entry: a public method or constructor
+je_entry[java](F) :- jc_mods[java](F, "public").
+escapes[error](F, C) :- je_entry[java](F), raises[error](F, C).
+unhandled[error](F, main) :- jc_entry[java](F), raises[error](F, _).
+-- a thread: `new Thread(r)` of a lambda, or of an object of the corpus whose `run` may throw; a class under Thread
+je_thread_arg[java](A) :- ts_k[ast_ts](X, java, object_creation_expression), child[ast_ts](X, type, 0, T), jc_tname[java](T, "Thread"),
+                          child[ast_ts](X, arguments, 0, As), child[ast_ts](As, c, _, A).
+je_run_of[java](K, G) :- contains[graph](K, G), jc_name[java](G, "run"), jc_nparams[java](G, 0).
+unhandled[error](L, thread) :- je_thread_arg[java](L), je_lraises[java](L, _).
+unhandled[error](G, thread) :- je_thread_arg[java](A), ts_k[ast_ts](A, java, object_creation_expression), child[ast_ts](A, type, 0, T),
+                               jc_tname[java](T, N), symbol[graph](K, _, N), je_run_of[java](K, G), raises[error](G, _).
+je_thread_cls[java](N) :- jc_base[java](N, "Thread").
+je_thread_cls[java](N) :- jc_base[java](N, B), je_thread_cls[java](B).
+unhandled[error](G, thread) :- je_thread_cls[java](N), symbol[graph](K, class, N), je_run_of[java](K, G), raises[error](G, _).
+ends_process[error](X) :- jc_div_call[java](X, halt).
+
+-- ===================================================================== WHAT A HANDLER DOES WITH IT
+-- nothing: no statement in its block but comments; a finally that returns, breaks or continues
+je_busy[java](H) :- jc_hblock[java](H, B), jc_seq[java](B, _, _).
+swallowed[error](H) :- jc_hblock[java](H, _), not je_busy[java](H).
+swallowed[error](F) :- je_fin_drops[java](_, F).
+-- lets a failure out: a site whose failure climbs to a statement of the handler's block and on out of it; a new one
+-- holds the one taken when the name the handler gave it is an argument of the `new`
+je_out_of[java](H, X) :- je_up[java](X, S, C), jc_block_of[java](S, B), jc_hblock[java](H, B), not je_stops[java](B, C).
+je_holds[java](X, H) :- child[ast_ts](X, c, 0, E), ts_k[ast_ts](E, java, object_creation_expression), child[ast_ts](E, arguments, 0, As),
+                        child[ast_ts](As, c, _, A), ts_k[ast_ts](A, java, identifier), ts_text[ast_ts](A, Name), je_pname[java](H, Name).
+rethrown[error](H, X, same) :- je_out_of[java](H, X), je_again[java](X, H).
+rethrown[error](H, X, wrapped) :- je_out_of[java](H, X), je_holds[java](X, H).
+rethrown[error](H, X, hidden) :- je_out_of[java](H, X), not je_again[java](X, H), not je_holds[java](X, H).
+
+-- ===================================================================== WHAT IS SAID AND NEVER DONE
+-- `throws C` of a method with a body, nothing in which may throw a C, a subclass of it, a base of it or a class not known,
+-- and no call in which goes where the model cannot follow (a receiver whose class it does not know, `super(..)`). An
+-- override is left out: what it declares its base allows
+je_says[java](F, C) :- jc_def[java](F), child[ast_ts](F, c, _, T), ts_k[ast_ts](T, java, throws), child[ast_ts](T, c, _, X),
+                       jc_tname[java](X, C).
+je_declares[java](F, C) :- je_says[java](F, C), jc_fn_body[java](F, _).
+edb(je_call_kind). je_call_kind(method_invocation). je_call_kind(object_creation_expression).
+je_call_kind(explicit_constructor_invocation).
+je_followed[java](X) :- je_jdk_at[java](X, _, _, _).
+je_followed[java](X) :- java_runs[java](X, _).
+je_blind[java](F) :- je_declares[java](F, _), ts_k[ast_ts](X, java, K), je_call_kind(K), java_fn_at[java](F, X), not je_followed[java](X).
+je_override[java](F) :- je_declares[java](F, _), child[ast_ts](F, c, _, Ms), ts_k[ast_ts](Ms, java, modifiers), child[ast_ts](Ms, c, _, A),
+                        ts_k[ast_ts](A, java, marker_annotation), child[ast_ts](A, name, 0, N), ts_text[ast_ts](N, "Override").
+je_loud[java](F, C) :- je_declares[java](F, C), raises[error](F, R), je_anc[java](R, C).
+je_loud[java](F, C) :- je_declares[java](F, C), raises[error](F, R), je_anc[java](C, R).
+je_loud[java](F, C) :- je_declares[java](F, C), raises[error](F, any).
+je_loud[java](F, C) :- je_declares[java](F, C), raises[error](F, R), R != any, not je_known[java](R).
+declared_quiet[error](F, C) :- je_declares[java](F, C), not je_loud[java](F, C), not je_blind[java](F), not je_override[java](F).

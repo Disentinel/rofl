@@ -53,7 +53,7 @@ public class App {
     }
 
     public static void failVirtual() {
-        Lib.Parser p = new Lib.Strict();
+        Parser p = new Strict();
         p.parse("x");
     }
 

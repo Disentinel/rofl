@@ -15,7 +15,7 @@ import java.nio.file.*;
 import java.util.*;
 
 public class Trace {
-    static final Set<String> SRC = Set.of("App", "Lib", "Tool", "AppError", "ConfigError", "Lib$Strict");
+    static final Set<String> SRC = Set.of("App", "Lib", "Tool", "AppError", "ConfigError", "Strict");
     static final Map<String, List<String>> lines = new HashMap<>();
     static final Set<String> out = new TreeSet<>();
 

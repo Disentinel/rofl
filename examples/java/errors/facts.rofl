@@ -836,47 +836,33 @@ child[ast_ts]("nd112ccaebd4bddd3_5481efb2009c", body, 0, "nd112ccaebd4bddd3_278e
 node[ast_ts]("nd112ccaebd4bddd3_278e42c0403a", java, block, "App.java").
 line[ast_ts]("nd112ccaebd4bddd3_278e42c0403a", 55).
 last[ast_ts]("nd112ccaebd4bddd3_278e42c0403a", 58).
-child[ast_ts]("nd112ccaebd4bddd3_278e42c0403a", c, 0, "nd112ccaebd4bddd3_e45e18d94f58").
-node[ast_ts]("nd112ccaebd4bddd3_e45e18d94f58", java, local_variable_declaration, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_e45e18d94f58", 56).
-child[ast_ts]("nd112ccaebd4bddd3_e45e18d94f58", type, 0, "nd112ccaebd4bddd3_00a78ae5eaff").
-node[ast_ts]("nd112ccaebd4bddd3_00a78ae5eaff", java, scoped_type_identifier, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_00a78ae5eaff", 56).
-child[ast_ts]("nd112ccaebd4bddd3_00a78ae5eaff", c, 0, "nd112ccaebd4bddd3_d77310aa61a3").
-node[ast_ts]("nd112ccaebd4bddd3_d77310aa61a3", java, type_identifier, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_d77310aa61a3", 56).
-attr[ast_ts]("nd112ccaebd4bddd3_d77310aa61a3", text, "Lib").
-child[ast_ts]("nd112ccaebd4bddd3_00a78ae5eaff", c, 1, "nd112ccaebd4bddd3_54402af63d85").
-node[ast_ts]("nd112ccaebd4bddd3_54402af63d85", java, type_identifier, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_54402af63d85", 56).
-attr[ast_ts]("nd112ccaebd4bddd3_54402af63d85", text, "Parser").
-child[ast_ts]("nd112ccaebd4bddd3_e45e18d94f58", declarator, 0, "nd112ccaebd4bddd3_392a8aa1be6a").
-node[ast_ts]("nd112ccaebd4bddd3_392a8aa1be6a", java, variable_declarator, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_392a8aa1be6a", 56).
-child[ast_ts]("nd112ccaebd4bddd3_392a8aa1be6a", name, 0, "nd112ccaebd4bddd3_20dd1ae6c02b").
-node[ast_ts]("nd112ccaebd4bddd3_20dd1ae6c02b", java, identifier, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_20dd1ae6c02b", 56).
-attr[ast_ts]("nd112ccaebd4bddd3_20dd1ae6c02b", text, "p").
-attr[ast_ts]("nd112ccaebd4bddd3_392a8aa1be6a", token, "=").
-child[ast_ts]("nd112ccaebd4bddd3_392a8aa1be6a", value, 0, "nd112ccaebd4bddd3_cb85ab520d37").
-node[ast_ts]("nd112ccaebd4bddd3_cb85ab520d37", java, object_creation_expression, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_cb85ab520d37", 56).
-attr[ast_ts]("nd112ccaebd4bddd3_cb85ab520d37", token, "new").
-child[ast_ts]("nd112ccaebd4bddd3_cb85ab520d37", type, 0, "nd112ccaebd4bddd3_9425c58fb8a6").
-node[ast_ts]("nd112ccaebd4bddd3_9425c58fb8a6", java, scoped_type_identifier, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_9425c58fb8a6", 56).
-child[ast_ts]("nd112ccaebd4bddd3_9425c58fb8a6", c, 0, "nd112ccaebd4bddd3_49200534610f").
-node[ast_ts]("nd112ccaebd4bddd3_49200534610f", java, type_identifier, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_49200534610f", 56).
-attr[ast_ts]("nd112ccaebd4bddd3_49200534610f", text, "Lib").
-child[ast_ts]("nd112ccaebd4bddd3_9425c58fb8a6", c, 1, "nd112ccaebd4bddd3_dff41670c7f6").
-node[ast_ts]("nd112ccaebd4bddd3_dff41670c7f6", java, type_identifier, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_dff41670c7f6", 56).
-attr[ast_ts]("nd112ccaebd4bddd3_dff41670c7f6", text, "Strict").
-child[ast_ts]("nd112ccaebd4bddd3_cb85ab520d37", arguments, 0, "nd112ccaebd4bddd3_66a648c009d1").
-node[ast_ts]("nd112ccaebd4bddd3_66a648c009d1", java, argument_list, "App.java").
-line[ast_ts]("nd112ccaebd4bddd3_66a648c009d1", 56).
-attr[ast_ts]("nd112ccaebd4bddd3_66a648c009d1", text, "()").
+child[ast_ts]("nd112ccaebd4bddd3_278e42c0403a", c, 0, "nd112ccaebd4bddd3_20f95c6693fb").
+node[ast_ts]("nd112ccaebd4bddd3_20f95c6693fb", java, local_variable_declaration, "App.java").
+line[ast_ts]("nd112ccaebd4bddd3_20f95c6693fb", 56).
+child[ast_ts]("nd112ccaebd4bddd3_20f95c6693fb", type, 0, "nd112ccaebd4bddd3_df26b06d150e").
+node[ast_ts]("nd112ccaebd4bddd3_df26b06d150e", java, type_identifier, "App.java").
+line[ast_ts]("nd112ccaebd4bddd3_df26b06d150e", 56).
+attr[ast_ts]("nd112ccaebd4bddd3_df26b06d150e", text, "Parser").
+child[ast_ts]("nd112ccaebd4bddd3_20f95c6693fb", declarator, 0, "nd112ccaebd4bddd3_5aab2dde5fdb").
+node[ast_ts]("nd112ccaebd4bddd3_5aab2dde5fdb", java, variable_declarator, "App.java").
+line[ast_ts]("nd112ccaebd4bddd3_5aab2dde5fdb", 56).
+child[ast_ts]("nd112ccaebd4bddd3_5aab2dde5fdb", name, 0, "nd112ccaebd4bddd3_c0dd1eb2e7f4").
+node[ast_ts]("nd112ccaebd4bddd3_c0dd1eb2e7f4", java, identifier, "App.java").
+line[ast_ts]("nd112ccaebd4bddd3_c0dd1eb2e7f4", 56).
+attr[ast_ts]("nd112ccaebd4bddd3_c0dd1eb2e7f4", text, "p").
+attr[ast_ts]("nd112ccaebd4bddd3_5aab2dde5fdb", token, "=").
+child[ast_ts]("nd112ccaebd4bddd3_5aab2dde5fdb", value, 0, "nd112ccaebd4bddd3_e19b115c7ab8").
+node[ast_ts]("nd112ccaebd4bddd3_e19b115c7ab8", java, object_creation_expression, "App.java").
+line[ast_ts]("nd112ccaebd4bddd3_e19b115c7ab8", 56).
+attr[ast_ts]("nd112ccaebd4bddd3_e19b115c7ab8", token, "new").
+child[ast_ts]("nd112ccaebd4bddd3_e19b115c7ab8", type, 0, "nd112ccaebd4bddd3_12551d4c0f43").
+node[ast_ts]("nd112ccaebd4bddd3_12551d4c0f43", java, type_identifier, "App.java").
+line[ast_ts]("nd112ccaebd4bddd3_12551d4c0f43", 56).
+attr[ast_ts]("nd112ccaebd4bddd3_12551d4c0f43", text, "Strict").
+child[ast_ts]("nd112ccaebd4bddd3_e19b115c7ab8", arguments, 0, "nd112ccaebd4bddd3_42be37845866").
+node[ast_ts]("nd112ccaebd4bddd3_42be37845866", java, argument_list, "App.java").
+line[ast_ts]("nd112ccaebd4bddd3_42be37845866", 56).
+attr[ast_ts]("nd112ccaebd4bddd3_42be37845866", text, "()").
 child[ast_ts]("nd112ccaebd4bddd3_278e42c0403a", c, 1, "nd112ccaebd4bddd3_b40728a9db88").
 node[ast_ts]("nd112ccaebd4bddd3_b40728a9db88", java, expression_statement, "App.java").
 line[ast_ts]("nd112ccaebd4bddd3_b40728a9db88", 57).
@@ -3033,7 +3019,7 @@ attr[ast_ts]("nf01d7ae5433b23b3_2417926fe417", text, "m").
 child[ast_ts]("nf01d7ae5433b23b3_root", c, 5, "nf01d7ae5433b23b3_1122f61bf540").
 node[ast_ts]("nf01d7ae5433b23b3_1122f61bf540", java, class_declaration, "Lib.java").
 line[ast_ts]("nf01d7ae5433b23b3_1122f61bf540", 17).
-last[ast_ts]("nf01d7ae5433b23b3_1122f61bf540", 43).
+last[ast_ts]("nf01d7ae5433b23b3_1122f61bf540", 33).
 child[ast_ts]("nf01d7ae5433b23b3_1122f61bf540", c, 0, "nf01d7ae5433b23b3_1425dc4a76e9").
 node[ast_ts]("nf01d7ae5433b23b3_1425dc4a76e9", java, modifiers, "Lib.java").
 line[ast_ts]("nf01d7ae5433b23b3_1425dc4a76e9", 17).
@@ -3046,7 +3032,7 @@ attr[ast_ts]("nf01d7ae5433b23b3_a4d4c3631bff", text, "Lib").
 child[ast_ts]("nf01d7ae5433b23b3_1122f61bf540", body, 0, "nf01d7ae5433b23b3_e2e2935f1715").
 node[ast_ts]("nf01d7ae5433b23b3_e2e2935f1715", java, class_body, "Lib.java").
 line[ast_ts]("nf01d7ae5433b23b3_e2e2935f1715", 17).
-last[ast_ts]("nf01d7ae5433b23b3_e2e2935f1715", 43).
+last[ast_ts]("nf01d7ae5433b23b3_e2e2935f1715", 33).
 child[ast_ts]("nf01d7ae5433b23b3_e2e2935f1715", c, 0, "nf01d7ae5433b23b3_d0c4536adb97").
 node[ast_ts]("nf01d7ae5433b23b3_d0c4536adb97", java, method_declaration, "Lib.java").
 line[ast_ts]("nf01d7ae5433b23b3_d0c4536adb97", 18).
@@ -3302,132 +3288,121 @@ child[ast_ts]("nf01d7ae5433b23b3_2d35f97e7be6", c, 0, "nf01d7ae5433b23b3_9eb8335
 node[ast_ts]("nf01d7ae5433b23b3_9eb8335a1f12", java, decimal_integer_literal, "Lib.java").
 line[ast_ts]("nf01d7ae5433b23b3_9eb8335a1f12", 30).
 attr[ast_ts]("nf01d7ae5433b23b3_9eb8335a1f12", text, "80").
-child[ast_ts]("nf01d7ae5433b23b3_e2e2935f1715", c, 3, "nf01d7ae5433b23b3_4c3532fa76ae").
-node[ast_ts]("nf01d7ae5433b23b3_4c3532fa76ae", java, interface_declaration, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_4c3532fa76ae", 34).
-last[ast_ts]("nf01d7ae5433b23b3_4c3532fa76ae", 36).
-child[ast_ts]("nf01d7ae5433b23b3_4c3532fa76ae", c, 0, "nf01d7ae5433b23b3_3068f9046b7f").
-node[ast_ts]("nf01d7ae5433b23b3_3068f9046b7f", java, modifiers, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_3068f9046b7f", 34).
-attr[ast_ts]("nf01d7ae5433b23b3_3068f9046b7f", text, "public").
-attr[ast_ts]("nf01d7ae5433b23b3_3068f9046b7f", token, "public").
-child[ast_ts]("nf01d7ae5433b23b3_4c3532fa76ae", name, 0, "nf01d7ae5433b23b3_6b45e833a86f").
-node[ast_ts]("nf01d7ae5433b23b3_6b45e833a86f", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_6b45e833a86f", 34).
-attr[ast_ts]("nf01d7ae5433b23b3_6b45e833a86f", text, "Parser").
-child[ast_ts]("nf01d7ae5433b23b3_4c3532fa76ae", body, 0, "nf01d7ae5433b23b3_cd63f691a23c").
-node[ast_ts]("nf01d7ae5433b23b3_cd63f691a23c", java, interface_body, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_cd63f691a23c", 34).
-last[ast_ts]("nf01d7ae5433b23b3_cd63f691a23c", 36).
-child[ast_ts]("nf01d7ae5433b23b3_cd63f691a23c", c, 0, "nf01d7ae5433b23b3_0d35f87021e0").
-node[ast_ts]("nf01d7ae5433b23b3_0d35f87021e0", java, method_declaration, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_0d35f87021e0", 35).
-child[ast_ts]("nf01d7ae5433b23b3_0d35f87021e0", type, 0, "nf01d7ae5433b23b3_7ca0331a2a40").
-node[ast_ts]("nf01d7ae5433b23b3_7ca0331a2a40", java, integral_type, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_7ca0331a2a40", 35).
-attr[ast_ts]("nf01d7ae5433b23b3_7ca0331a2a40", text, "int").
-child[ast_ts]("nf01d7ae5433b23b3_0d35f87021e0", name, 0, "nf01d7ae5433b23b3_26d28d72ad78").
-node[ast_ts]("nf01d7ae5433b23b3_26d28d72ad78", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_26d28d72ad78", 35).
-attr[ast_ts]("nf01d7ae5433b23b3_26d28d72ad78", text, "parse").
-child[ast_ts]("nf01d7ae5433b23b3_0d35f87021e0", parameters, 0, "nf01d7ae5433b23b3_346920d937a5").
-node[ast_ts]("nf01d7ae5433b23b3_346920d937a5", java, formal_parameters, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_346920d937a5", 35).
-child[ast_ts]("nf01d7ae5433b23b3_346920d937a5", c, 0, "nf01d7ae5433b23b3_baceef994a1d").
-node[ast_ts]("nf01d7ae5433b23b3_baceef994a1d", java, formal_parameter, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_baceef994a1d", 35).
-child[ast_ts]("nf01d7ae5433b23b3_baceef994a1d", type, 0, "nf01d7ae5433b23b3_119711ff98c8").
-node[ast_ts]("nf01d7ae5433b23b3_119711ff98c8", java, type_identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_119711ff98c8", 35).
-attr[ast_ts]("nf01d7ae5433b23b3_119711ff98c8", text, "String").
-child[ast_ts]("nf01d7ae5433b23b3_baceef994a1d", name, 0, "nf01d7ae5433b23b3_2939c6ef7442").
-node[ast_ts]("nf01d7ae5433b23b3_2939c6ef7442", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_2939c6ef7442", 35).
-attr[ast_ts]("nf01d7ae5433b23b3_2939c6ef7442", text, "s").
-child[ast_ts]("nf01d7ae5433b23b3_e2e2935f1715", c, 4, "nf01d7ae5433b23b3_d2c21a4f6943").
-node[ast_ts]("nf01d7ae5433b23b3_d2c21a4f6943", java, class_declaration, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_d2c21a4f6943", 38).
-last[ast_ts]("nf01d7ae5433b23b3_d2c21a4f6943", 42).
-child[ast_ts]("nf01d7ae5433b23b3_d2c21a4f6943", c, 0, "nf01d7ae5433b23b3_9e0b1d068f11").
-node[ast_ts]("nf01d7ae5433b23b3_9e0b1d068f11", java, modifiers, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_9e0b1d068f11", 38).
-attr[ast_ts]("nf01d7ae5433b23b3_9e0b1d068f11", text, "public static").
-attr[ast_ts]("nf01d7ae5433b23b3_9e0b1d068f11", token, "public").
-attr[ast_ts]("nf01d7ae5433b23b3_9e0b1d068f11", token, "static").
-child[ast_ts]("nf01d7ae5433b23b3_d2c21a4f6943", name, 0, "nf01d7ae5433b23b3_fcde718b01e1").
-node[ast_ts]("nf01d7ae5433b23b3_fcde718b01e1", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_fcde718b01e1", 38).
-attr[ast_ts]("nf01d7ae5433b23b3_fcde718b01e1", text, "Strict").
-child[ast_ts]("nf01d7ae5433b23b3_d2c21a4f6943", interfaces, 0, "nf01d7ae5433b23b3_43c336044def").
-node[ast_ts]("nf01d7ae5433b23b3_43c336044def", java, super_interfaces, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_43c336044def", 38).
-child[ast_ts]("nf01d7ae5433b23b3_43c336044def", c, 0, "nf01d7ae5433b23b3_a405f4c16b00").
-node[ast_ts]("nf01d7ae5433b23b3_a405f4c16b00", java, type_list, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_a405f4c16b00", 38).
-child[ast_ts]("nf01d7ae5433b23b3_a405f4c16b00", c, 0, "nf01d7ae5433b23b3_25012df1355e").
-node[ast_ts]("nf01d7ae5433b23b3_25012df1355e", java, type_identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_25012df1355e", 38).
-attr[ast_ts]("nf01d7ae5433b23b3_25012df1355e", text, "Parser").
-child[ast_ts]("nf01d7ae5433b23b3_d2c21a4f6943", body, 0, "nf01d7ae5433b23b3_8d80f0dd9154").
-node[ast_ts]("nf01d7ae5433b23b3_8d80f0dd9154", java, class_body, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_8d80f0dd9154", 38).
-last[ast_ts]("nf01d7ae5433b23b3_8d80f0dd9154", 42).
-child[ast_ts]("nf01d7ae5433b23b3_8d80f0dd9154", c, 0, "nf01d7ae5433b23b3_bc012e72f44e").
-node[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", java, method_declaration, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", 39).
-last[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", 41).
-child[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", c, 0, "nf01d7ae5433b23b3_c1c4bc8572e8").
-node[ast_ts]("nf01d7ae5433b23b3_c1c4bc8572e8", java, modifiers, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_c1c4bc8572e8", 39).
-attr[ast_ts]("nf01d7ae5433b23b3_c1c4bc8572e8", text, "public").
-attr[ast_ts]("nf01d7ae5433b23b3_c1c4bc8572e8", token, "public").
-child[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", type, 0, "nf01d7ae5433b23b3_bd6c203842c4").
-node[ast_ts]("nf01d7ae5433b23b3_bd6c203842c4", java, integral_type, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_bd6c203842c4", 39).
-attr[ast_ts]("nf01d7ae5433b23b3_bd6c203842c4", text, "int").
-child[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", name, 0, "nf01d7ae5433b23b3_d44859bb2fe4").
-node[ast_ts]("nf01d7ae5433b23b3_d44859bb2fe4", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_d44859bb2fe4", 39).
-attr[ast_ts]("nf01d7ae5433b23b3_d44859bb2fe4", text, "parse").
-child[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", parameters, 0, "nf01d7ae5433b23b3_24584b410b29").
-node[ast_ts]("nf01d7ae5433b23b3_24584b410b29", java, formal_parameters, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_24584b410b29", 39).
-child[ast_ts]("nf01d7ae5433b23b3_24584b410b29", c, 0, "nf01d7ae5433b23b3_05cd89e67d8b").
-node[ast_ts]("nf01d7ae5433b23b3_05cd89e67d8b", java, formal_parameter, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_05cd89e67d8b", 39).
-child[ast_ts]("nf01d7ae5433b23b3_05cd89e67d8b", type, 0, "nf01d7ae5433b23b3_94e8bb0db911").
-node[ast_ts]("nf01d7ae5433b23b3_94e8bb0db911", java, type_identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_94e8bb0db911", 39).
-attr[ast_ts]("nf01d7ae5433b23b3_94e8bb0db911", text, "String").
-child[ast_ts]("nf01d7ae5433b23b3_05cd89e67d8b", name, 0, "nf01d7ae5433b23b3_f20918ff5da7").
-node[ast_ts]("nf01d7ae5433b23b3_f20918ff5da7", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_f20918ff5da7", 39).
-attr[ast_ts]("nf01d7ae5433b23b3_f20918ff5da7", text, "s").
-child[ast_ts]("nf01d7ae5433b23b3_bc012e72f44e", body, 0, "nf01d7ae5433b23b3_e43f20fdd4fe").
-node[ast_ts]("nf01d7ae5433b23b3_e43f20fdd4fe", java, block, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_e43f20fdd4fe", 39).
-last[ast_ts]("nf01d7ae5433b23b3_e43f20fdd4fe", 41).
-child[ast_ts]("nf01d7ae5433b23b3_e43f20fdd4fe", c, 0, "nf01d7ae5433b23b3_4d420acd315a").
-node[ast_ts]("nf01d7ae5433b23b3_4d420acd315a", java, return_statement, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_4d420acd315a", 40).
-child[ast_ts]("nf01d7ae5433b23b3_4d420acd315a", c, 0, "nf01d7ae5433b23b3_f0e6ebc59e9a").
-node[ast_ts]("nf01d7ae5433b23b3_f0e6ebc59e9a", java, method_invocation, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_f0e6ebc59e9a", 40).
-child[ast_ts]("nf01d7ae5433b23b3_f0e6ebc59e9a", object, 0, "nf01d7ae5433b23b3_19bb821a0747").
-node[ast_ts]("nf01d7ae5433b23b3_19bb821a0747", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_19bb821a0747", 40).
-attr[ast_ts]("nf01d7ae5433b23b3_19bb821a0747", text, "Integer").
-child[ast_ts]("nf01d7ae5433b23b3_f0e6ebc59e9a", name, 0, "nf01d7ae5433b23b3_2a5d77aa113a").
-node[ast_ts]("nf01d7ae5433b23b3_2a5d77aa113a", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_2a5d77aa113a", 40).
-attr[ast_ts]("nf01d7ae5433b23b3_2a5d77aa113a", text, "parseInt").
-child[ast_ts]("nf01d7ae5433b23b3_f0e6ebc59e9a", arguments, 0, "nf01d7ae5433b23b3_a7b2051d8c86").
-node[ast_ts]("nf01d7ae5433b23b3_a7b2051d8c86", java, argument_list, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_a7b2051d8c86", 40).
-child[ast_ts]("nf01d7ae5433b23b3_a7b2051d8c86", c, 0, "nf01d7ae5433b23b3_b1c606ae8d4b").
-node[ast_ts]("nf01d7ae5433b23b3_b1c606ae8d4b", java, identifier, "Lib.java").
-line[ast_ts]("nf01d7ae5433b23b3_b1c606ae8d4b", 40).
-attr[ast_ts]("nf01d7ae5433b23b3_b1c606ae8d4b", text, "s").
+child[ast_ts]("nf01d7ae5433b23b3_root", c, 6, "nf01d7ae5433b23b3_a1db90bdb6ab").
+node[ast_ts]("nf01d7ae5433b23b3_a1db90bdb6ab", java, interface_declaration, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_a1db90bdb6ab", 35).
+last[ast_ts]("nf01d7ae5433b23b3_a1db90bdb6ab", 37).
+child[ast_ts]("nf01d7ae5433b23b3_a1db90bdb6ab", name, 0, "nf01d7ae5433b23b3_6f08ff3270d5").
+node[ast_ts]("nf01d7ae5433b23b3_6f08ff3270d5", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_6f08ff3270d5", 35).
+attr[ast_ts]("nf01d7ae5433b23b3_6f08ff3270d5", text, "Parser").
+child[ast_ts]("nf01d7ae5433b23b3_a1db90bdb6ab", body, 0, "nf01d7ae5433b23b3_07411d6c2f7a").
+node[ast_ts]("nf01d7ae5433b23b3_07411d6c2f7a", java, interface_body, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_07411d6c2f7a", 35).
+last[ast_ts]("nf01d7ae5433b23b3_07411d6c2f7a", 37).
+child[ast_ts]("nf01d7ae5433b23b3_07411d6c2f7a", c, 0, "nf01d7ae5433b23b3_a9cfe2708197").
+node[ast_ts]("nf01d7ae5433b23b3_a9cfe2708197", java, method_declaration, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_a9cfe2708197", 36).
+child[ast_ts]("nf01d7ae5433b23b3_a9cfe2708197", type, 0, "nf01d7ae5433b23b3_a5ffb04a4e13").
+node[ast_ts]("nf01d7ae5433b23b3_a5ffb04a4e13", java, integral_type, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_a5ffb04a4e13", 36).
+attr[ast_ts]("nf01d7ae5433b23b3_a5ffb04a4e13", text, "int").
+child[ast_ts]("nf01d7ae5433b23b3_a9cfe2708197", name, 0, "nf01d7ae5433b23b3_8cb61c36c805").
+node[ast_ts]("nf01d7ae5433b23b3_8cb61c36c805", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_8cb61c36c805", 36).
+attr[ast_ts]("nf01d7ae5433b23b3_8cb61c36c805", text, "parse").
+child[ast_ts]("nf01d7ae5433b23b3_a9cfe2708197", parameters, 0, "nf01d7ae5433b23b3_181b989496da").
+node[ast_ts]("nf01d7ae5433b23b3_181b989496da", java, formal_parameters, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_181b989496da", 36).
+child[ast_ts]("nf01d7ae5433b23b3_181b989496da", c, 0, "nf01d7ae5433b23b3_8309994f7d54").
+node[ast_ts]("nf01d7ae5433b23b3_8309994f7d54", java, formal_parameter, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_8309994f7d54", 36).
+child[ast_ts]("nf01d7ae5433b23b3_8309994f7d54", type, 0, "nf01d7ae5433b23b3_2392b1b3ceca").
+node[ast_ts]("nf01d7ae5433b23b3_2392b1b3ceca", java, type_identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_2392b1b3ceca", 36).
+attr[ast_ts]("nf01d7ae5433b23b3_2392b1b3ceca", text, "String").
+child[ast_ts]("nf01d7ae5433b23b3_8309994f7d54", name, 0, "nf01d7ae5433b23b3_668b6b18d7a4").
+node[ast_ts]("nf01d7ae5433b23b3_668b6b18d7a4", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_668b6b18d7a4", 36).
+attr[ast_ts]("nf01d7ae5433b23b3_668b6b18d7a4", text, "s").
+child[ast_ts]("nf01d7ae5433b23b3_root", c, 7, "nf01d7ae5433b23b3_2762c6c6b76e").
+node[ast_ts]("nf01d7ae5433b23b3_2762c6c6b76e", java, class_declaration, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_2762c6c6b76e", 39).
+last[ast_ts]("nf01d7ae5433b23b3_2762c6c6b76e", 43).
+child[ast_ts]("nf01d7ae5433b23b3_2762c6c6b76e", name, 0, "nf01d7ae5433b23b3_e0ad81f34203").
+node[ast_ts]("nf01d7ae5433b23b3_e0ad81f34203", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_e0ad81f34203", 39).
+attr[ast_ts]("nf01d7ae5433b23b3_e0ad81f34203", text, "Strict").
+child[ast_ts]("nf01d7ae5433b23b3_2762c6c6b76e", interfaces, 0, "nf01d7ae5433b23b3_eac33bf5735d").
+node[ast_ts]("nf01d7ae5433b23b3_eac33bf5735d", java, super_interfaces, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_eac33bf5735d", 39).
+child[ast_ts]("nf01d7ae5433b23b3_eac33bf5735d", c, 0, "nf01d7ae5433b23b3_20d560ca416e").
+node[ast_ts]("nf01d7ae5433b23b3_20d560ca416e", java, type_list, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_20d560ca416e", 39).
+child[ast_ts]("nf01d7ae5433b23b3_20d560ca416e", c, 0, "nf01d7ae5433b23b3_64208b1facd7").
+node[ast_ts]("nf01d7ae5433b23b3_64208b1facd7", java, type_identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_64208b1facd7", 39).
+attr[ast_ts]("nf01d7ae5433b23b3_64208b1facd7", text, "Parser").
+child[ast_ts]("nf01d7ae5433b23b3_2762c6c6b76e", body, 0, "nf01d7ae5433b23b3_401cfaf120ae").
+node[ast_ts]("nf01d7ae5433b23b3_401cfaf120ae", java, class_body, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_401cfaf120ae", 39).
+last[ast_ts]("nf01d7ae5433b23b3_401cfaf120ae", 43).
+child[ast_ts]("nf01d7ae5433b23b3_401cfaf120ae", c, 0, "nf01d7ae5433b23b3_dad2e831cf73").
+node[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", java, method_declaration, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", 40).
+last[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", 42).
+child[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", c, 0, "nf01d7ae5433b23b3_9de9f4a8134a").
+node[ast_ts]("nf01d7ae5433b23b3_9de9f4a8134a", java, modifiers, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_9de9f4a8134a", 40).
+attr[ast_ts]("nf01d7ae5433b23b3_9de9f4a8134a", text, "public").
+attr[ast_ts]("nf01d7ae5433b23b3_9de9f4a8134a", token, "public").
+child[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", type, 0, "nf01d7ae5433b23b3_619b2abe4f1a").
+node[ast_ts]("nf01d7ae5433b23b3_619b2abe4f1a", java, integral_type, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_619b2abe4f1a", 40).
+attr[ast_ts]("nf01d7ae5433b23b3_619b2abe4f1a", text, "int").
+child[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", name, 0, "nf01d7ae5433b23b3_96a4eb45df46").
+node[ast_ts]("nf01d7ae5433b23b3_96a4eb45df46", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_96a4eb45df46", 40).
+attr[ast_ts]("nf01d7ae5433b23b3_96a4eb45df46", text, "parse").
+child[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", parameters, 0, "nf01d7ae5433b23b3_6b93b446ff4b").
+node[ast_ts]("nf01d7ae5433b23b3_6b93b446ff4b", java, formal_parameters, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_6b93b446ff4b", 40).
+child[ast_ts]("nf01d7ae5433b23b3_6b93b446ff4b", c, 0, "nf01d7ae5433b23b3_943fbeb92b10").
+node[ast_ts]("nf01d7ae5433b23b3_943fbeb92b10", java, formal_parameter, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_943fbeb92b10", 40).
+child[ast_ts]("nf01d7ae5433b23b3_943fbeb92b10", type, 0, "nf01d7ae5433b23b3_6cc58a5598ad").
+node[ast_ts]("nf01d7ae5433b23b3_6cc58a5598ad", java, type_identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_6cc58a5598ad", 40).
+attr[ast_ts]("nf01d7ae5433b23b3_6cc58a5598ad", text, "String").
+child[ast_ts]("nf01d7ae5433b23b3_943fbeb92b10", name, 0, "nf01d7ae5433b23b3_52cb7f7fae53").
+node[ast_ts]("nf01d7ae5433b23b3_52cb7f7fae53", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_52cb7f7fae53", 40).
+attr[ast_ts]("nf01d7ae5433b23b3_52cb7f7fae53", text, "s").
+child[ast_ts]("nf01d7ae5433b23b3_dad2e831cf73", body, 0, "nf01d7ae5433b23b3_ee771447d318").
+node[ast_ts]("nf01d7ae5433b23b3_ee771447d318", java, block, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_ee771447d318", 40).
+last[ast_ts]("nf01d7ae5433b23b3_ee771447d318", 42).
+child[ast_ts]("nf01d7ae5433b23b3_ee771447d318", c, 0, "nf01d7ae5433b23b3_798e65f54815").
+node[ast_ts]("nf01d7ae5433b23b3_798e65f54815", java, return_statement, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_798e65f54815", 41).
+child[ast_ts]("nf01d7ae5433b23b3_798e65f54815", c, 0, "nf01d7ae5433b23b3_92871b7c04f7").
+node[ast_ts]("nf01d7ae5433b23b3_92871b7c04f7", java, method_invocation, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_92871b7c04f7", 41).
+child[ast_ts]("nf01d7ae5433b23b3_92871b7c04f7", object, 0, "nf01d7ae5433b23b3_fbc77ac1eab1").
+node[ast_ts]("nf01d7ae5433b23b3_fbc77ac1eab1", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_fbc77ac1eab1", 41).
+attr[ast_ts]("nf01d7ae5433b23b3_fbc77ac1eab1", text, "Integer").
+child[ast_ts]("nf01d7ae5433b23b3_92871b7c04f7", name, 0, "nf01d7ae5433b23b3_d600c7e45170").
+node[ast_ts]("nf01d7ae5433b23b3_d600c7e45170", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_d600c7e45170", 41).
+attr[ast_ts]("nf01d7ae5433b23b3_d600c7e45170", text, "parseInt").
+child[ast_ts]("nf01d7ae5433b23b3_92871b7c04f7", arguments, 0, "nf01d7ae5433b23b3_638e002af720").
+node[ast_ts]("nf01d7ae5433b23b3_638e002af720", java, argument_list, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_638e002af720", 41).
+child[ast_ts]("nf01d7ae5433b23b3_638e002af720", c, 0, "nf01d7ae5433b23b3_90b81d4895ce").
+node[ast_ts]("nf01d7ae5433b23b3_90b81d4895ce", java, identifier, "Lib.java").
+line[ast_ts]("nf01d7ae5433b23b3_90b81d4895ce", 41).
+attr[ast_ts]("nf01d7ae5433b23b3_90b81d4895ce", text, "s").
 file[ast_ts]("n03d46735cf54de84_root", "Tool.java", java).
 node[ast_ts]("n03d46735cf54de84_root", java, program, "Tool.java").
 line[ast_ts]("n03d46735cf54de84_root", 1).

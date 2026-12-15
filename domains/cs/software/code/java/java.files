@@ -7,3 +7,4 @@ flow.rofl
 control.rofl
 summaries.rofl
 taint.rofl
+errors.rofl

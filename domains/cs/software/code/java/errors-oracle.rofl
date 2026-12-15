@@ -1,0 +1,37 @@
+-- errors-oracle.rofl — errors.rofl AGAINST A FIXTURE THE JVM RAN: escaped, rethrown, handled, unhandled, swallowed and
+-- declared_quiet of its expected.rofl. A case is a method of the fixture that the JVM ran; what the model says of a
+-- handler, a site or a lambda is the case's when it is written in the case's method.
+--   err_said(Kind, X)           escapes, rethrown(How), unhandled(Way), swallowed, declared_quiet as the model says them
+--                               of a case; handled: at(File, Line), the `catch` at Line of File takes an exception in
+--   err_missed(Kind, X)         the JVM saw it (or the code says it, for swallowed and declared_quiet), the model does not
+--   err_wrong(Kind, X)          the model says it and it was not seen
+--   err_score(Kind, H, M, W, N) of the N seen, H said and M missed; W said and not seen
+--   err_class_off(Case, C)      the model says C leaves the case and no exception of C left it: a MAY that did not happen
+imports(main, java). imports(main, graph). imports(main, error). imports(main, ast_ts).
+err_case(F, Name) :- symbol[graph](F, method, Name), ran(Name).
+err_in_case(X, Name) :- child[ast_ts](P, _, _, X), java_fn_at[java](F, P), err_case(F, Name).
+-- what the JVM saw, as one relation
+err_seen(escapes, C) :- escaped(C, _).
+err_seen(rethrown(How), C) :- rethrown(C, How).
+err_seen(unhandled(W), C) :- unhandled(C, W).
+err_seen(swallowed, C) :- swallowed(C).
+err_seen(handled, at(File, L)) :- handled(File, L).
+err_seen(declared_quiet, at(C, Cl)) :- declared_quiet(C, Cl).
+-- what the model says
+err_says_esc(Case, C) :- escapes[error](F, C), err_case(F, Case).
+err_said(escapes, Case) :- err_says_esc(Case, _).
+err_said(rethrown(How), Case) :- rethrown[error](H, _, How), err_in_case(H, Case).
+err_said(unhandled(thread), Case) :- unhandled[error](L, thread), err_in_case(L, Case).
+err_said(unhandled(main), Case) :- unhandled[error](F, main), err_case(F, Case).
+err_said(swallowed, Case) :- swallowed[error](H), err_in_case(H, Case).
+err_said(handled, at(File, L)) :- caught_at[error](_, H), ts_k[ast_ts](H, java, catch_clause), line[ast_ts](H, L),
+                                  node[ast_ts](H, java, _, File).
+err_said(declared_quiet, at(Case, C)) :- declared_quiet[error](F, C), err_case(F, Case).
+err_kind(K) :- err_seen(K, _).
+err_kind(K) :- err_said(K, _).
+err_hit(K, X) :- err_seen(K, X), err_said(K, X).
+err_missed(K, X) :- err_seen(K, X), not err_said(K, X).
+err_wrong(K, X) :- err_said(K, X), not err_seen(K, X).
+err_score(K, H, M, W, N) :- err_kind(K), H is count(X : err_hit(K, X)), M is count(X2 : err_missed(K, X2)),
+                            W is count(X3 : err_wrong(K, X3)), N is count(X4 : err_seen(K, X4)).
+err_class_off(Case, C) :- err_says_esc(Case, C), C != any, escaped(Case, _), not escaped(Case, C).
