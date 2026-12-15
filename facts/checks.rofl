@@ -5612,6 +5612,42 @@ check_file("csharp_flow", "domains/cs/software/code/csharp/flow-oracle.rofl").
 check_file("csharp_flow", "examples/csharp/flow/expected.rofl").
 check_file("csharp_flow", "examples/csharp/flow/facts.rofl").
 check_opt("csharp_flow", one_engine, rust).
+-- control flow in C# (csharp/control.rofl) against examples/csharp/control: whether each probe of src/ runs, said in
+-- expected.rofl before the rules and checked by .NET running the program 4 times (verify/run.sh writes runs.rofl;
+-- run_refutes must be empty); switch sections and patterns, ?. and ??, try with a filter, using, yield and async,
+-- Environment.Exit, Main and top-level statements, private methods nothing names, a region of #if. Rust only, as java_control
+check_world("csharp_control").
+check_file("csharp_control", "domains/cs/software/code/roles/roles.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("csharp_control", "domains/cs/software/code/graph/graph.rofl").
+check_file("csharp_control", "domains/cs/software/code/csharp/facts/bcl-surface.rofl").
+check_file("csharp_control", "domains/cs/software/code/csharp/control.rofl").
+check_file("csharp_control", "domains/cs/software/code/csharp/control-oracle.rofl").
+check_file("csharp_control", "examples/csharp/control/expected.rofl").
+check_file("csharp_control", "examples/csharp/control/facts.rofl").
+check_file("csharp_control", "examples/csharp/control/runs.rofl").
+check_opt("csharp_control", one_engine, rust).
+check_opt("csharp_control", space, 8000000).
 -- what a C# method does with its inputs (csharp/summaries.rofl, summary[csharp]) against examples/csharp/summaries: each
 -- sums and never said in expected.rofl before the rules and asserted by verify/ under dotnet run; overloads, named and
 -- default arguments, params, out and ref, async, an extension, a property's setter and getter, : base(..), a virtual call

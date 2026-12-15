@@ -1,0 +1,77 @@
+-- expected.rofl — WHETHER EACH PROBE OF src/ RUNS, written before the rules of domains/cs/software/code/csharp/control.rofl
+-- and checked by .NET running it (verify/run.sh: the program with x of 0, 1, 2, 6, every probe it passed in runs.rofl).
+-- A probe is a call `Probe.Seen("Tag")`; it is judged against the method around it (a lambda's body against the method
+-- that writes the lambda, a local function's against itself, the top-level statements against the program):
+--   always(Tag)   it runs whenever its method runs
+--   maybe(Tag)    it may not: an arm of `if`, `&&`, `||`, `??`, `?.`, `?:`, a section of `switch` or an arm of a switch
+--                 expression, a loop's body, a handler, a lambda's body, a step after one that may leave or after a
+--                 `yield return`
+--   never(Tag)    it never runs: after a call of a method that never returns (`Environment.Exit`, a throw on every way
+--                 out), in a handler nothing can reach, in `if (false)`, after a `yield break`, in a method nothing runs
+-- and each method by its name `Namespace.Class.Inner.Method` (a constructor by its class's name):
+--   never_returns(Fn)   every way through Fn's body throws or ends the process; an async method or an iterator never
+--   reached(Fn)         Fn runs on every run of the program: called from the top-level statements or `Main`, each call
+--                       on the way unguarded, or disposed by a `using` so reached
+--   unreached(Fn)       nothing runs Fn: private (written so, or no access written), and its name is read nowhere
+-- The lists of methods are whole: a method of src/ the model says never_returns, reached or unreached and the list
+-- does not name is a wrong answer. The compiler refuses no statement after a call, so every `never` here past one is
+-- past what it warns of.
+edb(always). edb(maybe). edb(never). edb(never_returns). edb(reached). edb(unreached).
+-- the top-level statements: Main never returns
+always("A0"). never("N0").
+-- Main: a handler of a call that may throw; an iterator enumerated and not; an async method that throws later; a call
+-- that surely throws, caught by its class and by Exception; lock; after a call that exits
+always("A1"). maybe("M1"). maybe("M2"). always("A2"). always("A3"). always("A4"). always("A5"). always("A6"). always("A7").
+never("N1").
+-- if/else, &&, ||, ?:, ??, ?., for, foreach, while, a do-while's body runs once, `if (false)`, after them all
+always("A8"). maybe("M3"). maybe("M4"). maybe("M5"). maybe("M6"). maybe("M7"). maybe("M8"). maybe("M9"). maybe("M10").
+maybe("M11"). maybe("M12"). maybe("M13"). always("A9"). never("N2"). always("A10").
+-- a call of a method that always throws, under a guard: the rest of the arm never runs, the step after the if may not
+always("A11"). never("N3"). maybe("M14").
+-- try: a step after a throw that may happen, its handler, finally; a throw its handler surely catches
+-- (ArgumentNullException is an ArgumentException); a handler of a body that cannot throw; a call that surely throws,
+-- the step after it, a handler with a filter and a general one after it; a rethrow caught outside, the step after it
+always("A12"). maybe("M15"). maybe("M16"). always("A13"). always("A14"). always("A15"). never("N4"). never("N5"). maybe("M33").
+maybe("M34"). always("A17"). always("A18"). never("N7"). always("A19").
+-- using: the body, after it, a using declaration
+always("A20"). always("A41"). always("A21").
+-- switch: sections, a case that jumps to another, a block, a guard `when`, default, a switch expression's arm, after an
+-- early return
+maybe("M18"). maybe("M19"). maybe("M20"). maybe("M21"). maybe("M22"). maybe("M23"). always("A22"). maybe("M24").
+-- patterns: `is` with &&, `is not null`, a switch expression's arms
+always("A23"). maybe("M25"). maybe("M26"). maybe("M27"). maybe("M28"). always("A24").
+-- while (true) and for (;;) with a break of their own
+always("A25"). always("A26").
+-- a lambda called under a guard; one ForEach calls on every run (the model may say maybe: loose); a local function
+maybe("M29"). always("M30"). always("A27"). always("A28").
+-- an iterator: before the first yield, after a yield return, after yield break
+always("A29"). maybe("M31"). never("N8").
+-- async methods
+always("A45"). always("A32"). always("A33").
+-- a handler that does not catch what the call throws (the model may say maybe: loose), after it
+always("A46"). never("N9"). never("N10").
+-- sections that each throw or call a method that does
+always("A50"). maybe("M32").
+-- before and after a call that exits
+always("A34"). never("N11").
+-- methods nothing calls
+never("N12"). never("N13"). never("N14"). never("N31").
+-- Box, Bag, Res, Dis
+always("A35"). always("A36"). always("A37"). always("A47"). always("A38"). always("A48"). always("A49"). always("A39"). always("A40").
+-- Util
+always("A42"). always("A43"). always("A30"). never("N30"). always("A44"). always("A31").
+-- a method that returns from a region of `#if` the build keeps
+always("A51").
+
+never_returns("Util.Fail"). never_returns("Util.FailIo"). never_returns("Util.Stop"). never_returns("Util.IoFail").
+never_returns("Program.Main"). never_returns("Program.Uncaught"). never_returns("Program.AlwaysThrows"). never_returns("Program.Exits").
+never_returns("Program.Bag.Add").
+reached("Program.Main"). reached("Program.Branches"). reached("Program.CallsFail"). reached("Program.Tries").
+reached("Program.Usings"). reached("Program.Switches"). reached("Program.Patterns"). reached("Program.Loops").
+reached("Program.Lambdas"). reached("Program.Lambdas.Local"). reached("Program.Numbers"). reached("Program.FailsLater").
+reached("Program.Awaits"). reached("Program.Uncaught"). reached("Program.AlwaysThrows"). reached("Program.Exits").
+reached("Program.Box.Box"). reached("Program.Box.Run"). reached("Program.Box.Helper"). reached("Program.Bag.Add").
+reached("Program.Bag.Builder.Add"). reached("Program.Res.Res"). reached("Program.Res.Use"). reached("Program.Res.Dispose").
+reached("Program.Dis.Dispose"). reached("Util.Fail"). reached("Util.FailIo"). reached("Util.Stop"). reached("Util.IoFail").
+reached("Util.PublicApi"). reached("Util.Built"). reached("Probe.Seen").
+unreached("Program.NeverCalled"). unreached("Program.AlsoNeverCalled"). unreached("Program.Box.Unused"). unreached("Util.Orphan").
