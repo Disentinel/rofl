@@ -1119,6 +1119,21 @@ runs), `never_returns[py](F)`, `f_raises[py](F, Class)`, `reached[py](F)` (runs 
 `__main__` block), `unreached[py](F)` (private and named nowhere). Checked by `npm test` as `python_control`
 (`examples/python/control`, its `expected.rofl` written before the rules and checked by `python3 trace.py`;
 `cf_score(Right, Loose, Wrong, N)` 54, 0, 0 of 54, `fn_score` 24, 0, 0 of 24).
+**What may fail in Python and where it is caught**: `errors.rofl` of `@python`
+(`domains/cs/software/code/python/errors.rofl`, book `[error]`, the words of `@js`'s `js-errors.rofl`):
+`fail_at[error](X, How)` (raise, builtin, io, exit, call), `raises[error](F, Class)`, `caught_at[error](X, Handler)`,
+`escapes[error](F, Class)` (a public def that is not nested lets it out), `unhandled[error](F, thread)` (a
+`threading.Thread` target that may raise), `swallowed[error](H)` (an `except` that only passes, a `finally` that
+returns), `rethrown[error](H, X, same|chained|hidden|wrapped)`, `ends_process[error](X)`. A failure starts at a `raise`,
+a library call that raises on bad input (`int`, `json.loads`, `subprocess.check_output`: the table `err_lib` of the
+file, written by hand since typeshed says no raises), a call with an effect of the disk, the network or a child process
+(OSError), `sys.exit` (SystemExit) or a call of a function that may raise, and climbs to the first handler that takes
+its class or a base (builtins, the table's classes and the corpus's own by their bases), a `contextlib.suppress`, a
+`with` of a class whose `__exit__` returns True, a `finally` that returns. Not followed: `d[k]` (every subscript),
+a missing attribute, a closure, a library's callback. Ask `rofl ask 'escapes[error](F, C)' @python code.rofl`; `rofl why`
+of it is the chain down to the site. +1.3 % steps on 1000 files of Django, time and memory in noise. Checked by
+`npm test` as `python_errors` (`examples/python/errors`: Python ran every case, `trace.py`; `err_score(Kind, Hit,
+Missed, Wrong, N)`, 41 of 41 over escapes, handled, rethrown, swallowed and unhandled, 0 wrong).
 **Where a value of C# goes**: `flows[csharp](X, Y)` of `@csharp` (`domains/cs/software/code/csharp/flow.rofl`), the value
 at X may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity
 the call has, by position or by name, a default where the call leaves one out, a `ref` or `out` parameter back into the
