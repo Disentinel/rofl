@@ -5626,6 +5626,46 @@ check_file("java_taint", "domains/cs/software/code/java/taint-oracle.rofl").
 check_file("java_taint", "examples/java/taint/expected.rofl").
 check_file("java_taint", "examples/java/taint/facts.rofl").
 check_opt("java_taint", one_engine, rust).
+-- errors in Java (java/errors.rofl, book [error]) against examples/java/errors: what leaves each case and of which class,
+-- the catch clauses that took one, a rethrow the same, wrapped or hidden, a handler that drops it, a thread that dies, a
+-- main that lets one out, a throws nothing throws, said in expected.rofl by the JVM running every case under JDI
+-- (Trace.java). err_score(Kind, H, M, W, N). Rust only, as java_taint
+check_world("java_errors").
+check_file("java_errors", "domains/cs/software/code/roles/roles.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/graph.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/effects.rofl").
+check_file("java_errors", "domains/cs/software/code/graph/effects/java.rofl").
+check_file("java_errors", "domains/cs/software/code/java/facts/jdk-surface.rofl").
+check_file("java_errors", "domains/cs/software/code/java/jdk-effects.rofl").
+check_file("java_errors", "domains/cs/software/code/java/flow.rofl").
+check_file("java_errors", "domains/cs/software/code/java/control.rofl").
+check_file("java_errors", "domains/cs/software/code/java/errors.rofl").
+check_file("java_errors", "domains/cs/software/code/java/errors-oracle.rofl").
+check_file("java_errors", "examples/java/errors/expected.rofl").
+check_file("java_errors", "examples/java/errors/facts.rofl").
+check_opt("java_errors", one_engine, rust).
 -- control flow in Python (python/control.rofl) against examples/python/control: whether each probe `seen("Tag")` of src/ runs
 -- always, maybe or never, and which functions raise, are reached or unreached, said in expected.rofl before the rules and
 -- checked by Python running it (trace.py); cf_score(R, L, W, N) and fn_score(H, M, W, N). Rust only, as graph_py
@@ -6489,6 +6529,8 @@ check_file("kotlin_oracle", "domains/cs/software/code/kotlin/oracle.rofl").
 check_file("kotlin_oracle", "examples/kotlin/oracle/expected.rofl").
 check_file("kotlin_oracle", "examples/kotlin/oracle/facts.rofl").
 check_opt("kotlin_oracle", one_engine, rust).
+-- the JDK's surface (jdk_throws, jdk_varargs for @java's errors) took it past the harness's 500 000 rows: its rows, not its meaning
+check_opt("kotlin_oracle", space, 1000000).
 -- SWIFT'S STANDARD LIBRARY (@swift over @graph and @c): the 54 functions of examples/swift/oracle with their effects said before
 -- the model was asked; Swift 6.4's runtime on Linux (the standard library, swift-foundation, swift-corelibs-foundation) read from
 -- its sources over the C library (swift-effects.rofl)
