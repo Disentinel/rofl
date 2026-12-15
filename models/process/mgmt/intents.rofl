@@ -534,7 +534,11 @@ improve(m_ci_red_noise, down, 1).
 bet(t_ci_waste, "CI on main queued, not cancelled by the next landing; a job no runner took is a wait, not runner time").  aims_at(t_ci_waste, maintenance).  forecast(t_ci_waste, m_ci_waste_min, down).
 runs(pr_447, t_ci_waste).
 -- judged on the first full day after #447 (12-13: 784 runs, twice 12-12's, 51 landed vs 25): 882 -> 583 runner minutes; forecast ~236 not met, cancelled runs still 504 of 583
-result(t_ci_waste, m_ci_waste_min, 882, 583).
+-- 12-13 was not a whole day after it (#447 landed 08:24Z). 12-14, the first whole day (330 runs, 22 landed): 442.
+-- What the bet aimed at went: ci.yml on main cancelled 0 min (main_cut_total 0, was 485). The miss of ~206 against the
+-- forecast is in kinds the bet left alone: a request's branch pushed again 224 (124 on 12-12), run again 160 (65 of it
+-- the tag rofl-nb-2.0.1 run again), a train pass that landed nothing 55
+result(t_ci_waste, m_ci_waste_min, 882, 442).
 learned(k_ci_waste_is_still_mostly_runs_cancelled_by_the_next_push, t_ci_waste).
 runs(pr_465, t_cell_taint_ts).
 runs(pr_491, t_cell_errors_ts).
