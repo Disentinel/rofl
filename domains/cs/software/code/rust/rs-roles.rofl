@@ -446,7 +446,8 @@ spread_props[value](W, 0, P) :- rs_k[ast_rs](W, use_wildcard), not child[ast_rs]
 -- a generic applied is a call in the world of types
 mark[type](G, call)  :- rs_k[ast_rs](G, generic_type).
 callee[type](G, T)   :- rs_k[ast_rs](G, generic_type), child[ast_rs](G, type, 0, T).
-unary[type](R, "&", T)    :- rs_k[ast_rs](R, reference_type), child[ast_rs](R, type, 0, T).
+unary[type](R, "&", T)    :- rs_k[ast_rs](R, reference_type), child[ast_rs](R, type, 0, T), not attr[ast_rs](R, token, "mut").
+unary[type](R, "&mut", T) :- rs_k[ast_rs](R, reference_type), child[ast_rs](R, type, 0, T), attr[ast_rs](R, token, "mut").
 unary[type](R, "*", T)    :- rs_k[ast_rs](R, pointer_type), child[ast_rs](R, type, 0, T).
 unary[type](R, "dyn", T)  :- rs_k[ast_rs](R, dynamic_type), child[ast_rs](R, trait, 0, T).
 unary[type](R, "impl", T) :- rs_k[ast_rs](R, abstract_type), child[ast_rs](R, trait, 0, T).

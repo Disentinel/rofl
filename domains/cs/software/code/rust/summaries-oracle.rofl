@@ -1,0 +1,23 @@
+-- summaries-oracle.rofl — summary[rust] (summaries.rofl) AGAINST A FIXTURE THAT SAYS BEFOREHAND WHAT EACH FUNCTION DOES
+-- WITH ITS INPUTS: sums(Fn, In, Out) and never(Fn, In, Out) of its expected.rofl, named as its header says.
+--   sum_seen(Fn, In, Out)      the model says it
+--   sum_missed(Fn, In, Out)    expected and not said: the model is unsound there
+--   sum_wrong(Fn, In, Out)     said where the fixture says it is not
+--   sum_extra(Fn, In, Out)     said and not named by the fixture: imprecise, not wrong
+--   sum_score(H, M, W, N)      of the N expected, H said and M missed; W said where never
+imports(main, rust).
+sum_ty(S, Name) :- target[type](S, N), binds[type](N, Name).
+sum_place(F, F, "self") :- fn_item[rust](F), binds[value](F, "self").
+sum_place(F, P, Name) :- rs_fparam[rust](F, _, P), named[rust](P, Name).
+sum_place(F, fld(S, Key), Text) :- summary[rust](F, fld(S, Key), _), sum_ty(S, T), Text is concat(T, concat(".", Key)).
+sum_place(F, fld(S, Key), Text) :- summary[rust](F, _, fld(S, Key)), sum_ty(S, T), Text is concat(T, concat(".", Key)).
+sum_out(F, res(F), "result") :- summary[rust](F, _, res(F)).
+sum_out(F, eff(E, I), eff(E, I)) :- summary[rust](F, _, eff(E, I)).
+sum_out(F, O, Text) :- summary[rust](F, _, O), sum_place(F, O, Text).
+sum_seen(Fn, In, Out) :- summary[rust](F, I, O), fn_q[rust](F, Fn), sum_place(F, I, In), sum_out(F, O, Out).
+sum_missed(F, I, O) :- sums(F, I, O), not sum_seen(F, I, O).
+sum_wrong(F, I, O) :- never(F, I, O), sum_seen(F, I, O).
+sum_extra(F, I, O) :- sum_seen(F, I, O), not sums(F, I, O), not never(F, I, O).
+sum_hit(F, I, O) :- sums(F, I, O), sum_seen(F, I, O).
+sum_score(H, M, W, N) :- H is count(F, I, O : sum_hit(F, I, O)), M is count(F2, I2, O2 : sum_missed(F2, I2, O2)),
+                         W is count(F3, I3, O3 : sum_wrong(F3, I3, O3)), N is count(F4, I4, O4 : sums(F4, I4, O4)).
