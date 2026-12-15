@@ -1218,6 +1218,21 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
+**An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
+`@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,
+`net_request`), and what such a call writes into a `&mut` argument (`stdin().read_line(&mut s)`). Sinks: a command (the
+`Command` a `.output()`, `.spawn()` or `.status()` runs), a path (the first argument of a call of `std::fs` or `File`
+that reads, writes or deletes), a request (`TcpStream::connect`'s address), a foreign call (any argument of a function an
+`extern` block declares). Carried by summaries.rofl's edges inside a function (copies, `?`, `Some`, a `Vec`, an
+iterator's closures, a field of its type), by `+`, a macro (`format!`, an inline `{name}`), a call of the library with no
+effect (`Command::new(x)`, `.arg(x)`, `.trim()`), into the value it is called on where that value keeps it (a type std
+makes `Extend`, a method answering its own type: `c.arg(x)`), and across a call of the crate by what its function says
+of its parameters (its result, a sink, a field). A number carries nothing: a method every return of which std's surface
+types a number or a bool (`s.len()`), a comparison, `parse::<u32>()`, a local declared a number. Ask `rofl ask
+'tainted[taint](S, Src, K)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_taint` (`examples/rust/taint`:
+the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 20, 0,
+0 of 20, no path from 10 clean cases).
 
 **Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.

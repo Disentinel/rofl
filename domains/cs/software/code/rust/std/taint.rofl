@@ -1,0 +1,116 @@
+-- taint.rofl — AN OUTSIDE INPUT OF RUST THAT REACHES A SINK, in the words of @js, @python, @java and @csharp: what came
+-- in from outside the program (the environment, argv, a file, the network, stdin) and where it goes out again as a
+-- command, a path, a request or a foreign call. Both ends are @rust_std's effects (std-effects.rofl, read from
+-- rust-src): a call with an effect that takes from outside is an input, and so is what it writes into a `&mut` argument
+-- (`stdin().read_line(&mut s)`, `f.read_to_string(&mut s)`); a sink is a Command run (`.output()`, `.spawn()`, the
+-- value it is called on), the path a call of std::fs or File names, the address TcpStream::connect is given, any
+-- argument of a function declared in an `extern` block. Between them the value is carried where summaries.rofl's
+-- rs_edge moves it inside a function (flow.rofl's copies and wraps, a closure's result, a field of its type), and
+-- through what computes a new value from it: `+`, a macro (`format!`, an inline `{name}`), a call or a method of the
+-- library with no effect (`Command::new(x)`, `.arg(x)`, `.trim()`), which also puts what it is given into the value it
+-- is called on where that value keeps it: a type std makes `Extend` (a Vec, a String, a map) or a method answering its
+-- own type (`c.arg(x)` on a Command). A call of the crate is crossed by what its callee says once of its parameters:
+-- which of them its result carries, which of them reach a sink, which of them it stores into a field.
+--
+--   tainted[taint](S, Src, K)      the sink call S is handed what the input Src gave; K what kind of sink
+--   sinks_arg[taint](F, P, S, K)   the function F hands its parameter P (its pattern, or F for `self`) to the sink S
+--   rs_carries[rust](X, O)         the place or node X may hold what O gave, O src(S) or arg(F, P)
+--
+-- A value of a number carries nothing: a method of std every return of which (by the receiver's type where it is
+-- known, else by the method's name) is a number or a bool (`s.len()`, `s == t`), a turbofish `parse::<u32>()`, a local
+-- declared a number (`let n: u64 = ..`); the types are std's own (facts/std-surface.rofl).
+
+imports(taint, rust). imports(taint, effect). imports(taint, main). imports(main, taint). imports(rust, taint).
+
+-- ===================================================================== WHAT COMES IN AND WHAT GOES OUT
+edb(rs_taint_source). edb(rs_taint_argv). edb(rs_taint_path). edb(rs_taint_num).
+rs_taint_source(env_read, env). rs_taint_source(disk_read, file). rs_taint_source(stdin, stdin).
+rs_taint_source(net_request, network).
+-- of std::env's reads, those that give the program's own arguments
+rs_taint_argv("args"). rs_taint_argv("args_os").
+rs_taint_path(disk_write). rs_taint_path(disk_read). rs_taint_path(disk_delete).
+rs_taint_num("u8"). rs_taint_num("u16"). rs_taint_num("u32"). rs_taint_num("u64"). rs_taint_num("u128").
+rs_taint_num("usize"). rs_taint_num("i8"). rs_taint_num("i16"). rs_taint_num("i32"). rs_taint_num("i64").
+rs_taint_num("i128"). rs_taint_num("isize"). rs_taint_num("f32"). rs_taint_num("f64"). rs_taint_num("bool").
+
+-- ===================================================================== THE INPUTS
+rs_argv_call[rust](C) :- call_at(C, "std::env", K), rs_taint_argv(K).
+rs_source[rust](C, argv) :- rs_argv_call[rust](C).
+rs_source[rust](C, K) :- call_effect[effect](C, E), rs_taint_source(E, K), not rs_argv_call[rust](C).
+rs_carries[rust](S, src(S)) :- rs_source[rust](S, _), not rs_counts[rust](S).
+rs_carries[rust](B, src(S)) :- rs_source[rust](S, _), rs_mut_arg[rust](S, B).
+-- `&mut x` handed to a call: the place x is
+rs_mut_arg[rust](C, B) :- nth[tree](C, _, A), rs_k[ast_rs](A, reference_expression), attr[ast_rs](A, token, "mut"),
+                          unary[value](A, _, X), place_of[rust](X, B).
+-- a parameter is its function's own label, and so is `self`
+rs_carries[rust](P, arg(F, P)) :- rs_fparam[rust](F, _, P).
+rs_carries[rust](F, arg(F, F)) :- binds[value](F, "self"), fn_item[rust](F).
+
+-- ===================================================================== WHERE IT GOES, AND WHAT IS MADE FROM IT
+-- what an input gave goes everywhere; a parameter's own label stays in its function, where a field written ends it
+rs_carries[rust](Y, src(S)) :- rs_carries[rust](X, src(S)), rs_step[rust](X, Y), not rs_counts[rust](Y).
+rs_carries[rust](Y, arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_step[rust](X, Y), rs_in_fn[rust](F, Y), not rs_counts[rust](Y).
+rs_carries[rust](fld(K, Key), arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_step[rust](X, fld(K, Key)).
+rs_in_fn[rust](F, Y) :- fn_around[rust](F, Y).
+rs_in_fn[rust](F, res(F)) :- fn_item[rust](F).
+rs_in_fn[rust](F, res(Cl)) :- rs_closure[rust](F, Cl).
+rs_step[rust](X, Y) :- rs_edge[rust](X, Y).
+rs_step[rust](X, B) :- binary[value](B, "+", X, _).
+rs_step[rust](X, B) :- binary[value](B, "+", _, X).
+rs_step[rust](D, M) :- hole_arg[rust](M, _, D).
+-- a call of the library that takes nothing in from outside and puts nothing out: its arguments and its receiver
+rs_step[rust](A, C) :- rs_lib_arg[rust](C, A).
+rs_lib_call[rust](C) :- mark[value](C, call), not own_call(C), not rs_io_call[rust](C).
+rs_io_call[rust](C) :- call_effect[effect](C, E), rs_taint_source(E, _).
+rs_io_call[rust](C) :- rs_sink_arg[rust](C, _, _).
+rs_lib_arg[rust](C, A) :- rs_lib_call[rust](C), nth[tree](C, _, A).
+rs_lib_arg[rust](C, R) :- rs_lib_call[rust](C), mcall(C, R, _).
+-- and into the value it is called on, where that value keeps it
+rs_step[rust](A, B) :- rs_keeps[rust](C, R), rs_lib_arg[rust](C, A), A != R, place_of[rust](R, B).
+rs_keeps[rust](C, R) :- mcall(C, R, N), rt(R, T), std_impl(_, T, "Extend"), not rs_counts[rust](C).
+rs_keeps[rust](C, R) :- mcall(C, R, N), rt(R, T), std_ret(_, T, N, T).
+-- a number: by the receiver's type, by the name, by a turbofish, by a local's declared type
+rs_counts[rust](C) :- mcall(C, R, N), rt(R, T), rs_typed_ret[rust](T, N), not rs_typed_text[rust](T, N).
+rs_counts[rust](C) :- mcall(C, R, N), not rs_typed[rust](C), rs_named_num[rust](N), not rs_named_text[rust](N).
+rs_counts[rust](C) :- binary[value](C, Op, _, _), rs_compare(Op).
+rs_counts[rust](C) :- child[ast_rs](C, function, 0, G), rs_k[ast_rs](G, generic_function), child[ast_rs](G, type_arguments, 0, TA),
+                      child[ast_rs](TA, c, _, Ty), rs_text[ast_rs](Ty, T), rs_taint_num(T).
+rs_counts[rust](B) :- local[rust](B), declared[value](B, Ty), type_word[rust](Ty, T), rs_taint_num(T).
+rs_typed[rust](C) :- mcall(C, R, N), rt(R, T), rs_typed_ret[rust](T, N).
+rs_typed_ret[rust](T, N) :- std_ret(_, T, N, Ty), not holder(Ty).
+rs_typed_text[rust](T, N) :- std_ret(_, T, N, Ty), not holder(Ty), not rs_taint_num(Ty).
+rs_named_num[rust](N) :- std_ret(_, _, N, Ty), rs_taint_num(Ty).
+rs_named_text[rust](N) :- rs_typed_text[rust](_, N).
+edb(rs_compare).
+rs_compare("=="). rs_compare("!="). rs_compare("<"). rs_compare(">"). rs_compare("<="). rs_compare(">=").
+
+-- ===================================================================== ACROSS A CALL OF THE CRATE, by what the callee says
+rs_ret[rust](G, P) :- rs_carries[rust](res(G), arg(G, P)), fn_item[rust](G).
+rs_carries[rust](C, L) :- rs_cross[rust](A, C, G, P), rs_ret[rust](G, P), rs_carries[rust](A, L).
+rs_carries[rust](C, src(S)) :- rs_carries[rust](res(G), src(S)), ran[rust](C, G), fn_item[rust](G).
+-- a parameter the callee stores into a field: the field holds what the argument does
+rs_carries[rust](fld(K, Key), L) :- rs_carries[rust](fld(K, Key), arg(G, P)), rs_cross[rust](A, _, G, P), rs_carries[rust](A, L).
+
+-- ===================================================================== THE SINKS
+-- a Command run: the value it is run on
+rs_sink_arg[rust](C, R, command) :- mcall(C, R, N), rt(R, T), api_effect(rust, T, N, proc_spawn).
+-- the file a call of std::fs or of File names, the address a socket connects to
+rs_sink_arg[rust](C, A, path) :- call_at(C, R, K), api_effect(rust, R, K, E), rs_taint_path(E), nth[tree](C, 0, A).
+rs_sink_arg[rust](C, A, request) :- call_at(C, R, K), api_effect(rust, R, K, net_connect), nth[tree](C, 0, A).
+-- a function an `extern` block declares, foreign to Rust, called by its name (the roles bind no name there)
+rs_foreign_mod[rust](M) :- rs_k[ast_rs](M, foreign_mod_item).
+nearest rs_in_foreign[rust](M, N) of parent[tree](M, N) where rs_foreign_mod[rust](M).
+rs_foreign_fn[rust](Name) :- rs_k[ast_rs](S, function_signature_item), rs_in_foreign[rust](_, S), child[ast_rs](S, name, 0, N),
+                             rs_text[ast_rs](N, Name).
+rs_sink_arg[rust](C, A, ffi) :- callee[value](C, F), ref[value](F, Name), rs_foreign_fn[rust](Name), not denoted[rust](F),
+                                nth[tree](C, _, A).
+rs_hit[rust](S, O, K) :- rs_sink_arg[rust](S, A, K), rs_carries[rust](A, O).
+
+-- the function F hands its parameter P to the sink S, through what it calls too
+rs_sinks[rust](F, P, S, K) :- rs_hit[rust](S, arg(F, P), K).
+rs_sinks[rust](G, Q, S, K) :- rs_sinks[rust](F, P, S, K), rs_cross[rust](A, _, F, P), rs_carries[rust](A, arg(G, Q)).
+rs_into[rust](S, Src, K) :- rs_sinks[rust](F, P, S, K), rs_cross[rust](A, _, F, P), rs_carries[rust](A, src(Src)).
+
+tainted[taint](S, Src, K) :- rs_hit[rust](S, src(Src), K).
+tainted[taint](S, Src, K) :- rs_into[rust](S, Src, K).
+sinks_arg[taint](F, P, S, K) :- rs_sinks[rust](F, P, S, K).
