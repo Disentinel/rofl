@@ -1783,10 +1783,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", sub_type).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", below).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", own_method).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", impl).
-unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", own_key).
+unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", owns_key).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", targ_at).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", targ).
-unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", ret_param).
+unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", returns_param).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", declared).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", lib_proto_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-types.rofl", union_at).
