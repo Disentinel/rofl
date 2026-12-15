@@ -1,0 +1,63 @@
+-- expected.rofl — WHERE EACH TAGGED STRING OF src/ GOES WHEN App\Main::run() RUNS, written before the rules of
+-- domains/cs/software/code/php/flow.rofl. reaches(Tag, Place): the literal Tag may be the value at Place, where a
+-- Place is `C.m.x` (the variable or parameter $x of the method m of the class C, a closure's or an arrow function's
+-- counted in the method that holds it; `f.x` of the function f), `C.p` (the property or constant p, of any instance of
+-- C or static), `C.m()` and `f()` (what m or f returns), `C.m.x[]` (an element of the array $x). never(Tag, Place): the
+-- value is never there. verify/verify.php runs the same calls under `php -d zend.assertions=1` and asserts what each gives.
+edb(reaches). edb(never).
+-- assignment
+reaches("T1", "Main.run.t1"). reaches("T1", "Main.run.a"). reaches("T2", "Main.run.b").
+never("T2", "Main.run.a"). never("T1", "Main.run.b").
+-- a static method of another namespace: argument into parameter, result into the call
+reaches("T1", "Util.ident.x"). reaches("T1", "Util.ident()"). reaches("T1", "Main.run.c").
+-- a constructor: argument into its parameter, the property it sets through $this, read by a method
+reaches("T1", "Box.__construct.val"). reaches("T1", "Box.val"). reaches("T1", "Box.get()"). reaches("T1", "Main.run.d").
+reaches("T1", "Main.run()").
+-- a default where the call leaves the parameter out; arguments by name
+reaches("T2", "Util.pick.a"). reaches("T7", "Util.pick.b"). reaches("T7", "Util.pick()"). reaches("T7", "Main.run.e").
+never("T2", "Util.pick.b"). never("T2", "Main.run.e").
+reaches("T3", "Util.pick.a"). reaches("T4", "Util.pick.b"). reaches("T4", "Main.run.e2").
+never("T3", "Util.pick.b"). never("T4", "Util.pick.a"). never("T3", "Main.run.e2").
+-- a method setting a property another reads through $this; a promoted constructor parameter is the property
+reaches("T5", "Box.put.item"). reaches("T5", "Box.item"). reaches("T5", "Box.take()"). reaches("T5", "Main.run.g").
+never("T5", "Box.val").
+reaches("T16", "Box.__construct.item"). reaches("T16", "Box.item"). reaches("T16", "Main.run.m").
+reaches("T17", "Box.val"). never("T17", "Box.item").
+-- a class constant
+reaches("T6", "Util.NAME"). reaches("T6", "Main.run.n").
+-- a method calling another of its own class through $this
+reaches("T8", "Box.twice.v"). reaches("T8", "Box.wrap.w"). reaches("T8", "Box.wrap()"). reaches("T8", "Box.twice()").
+reaches("T8", "Main.run.s").
+-- a closure passed to a function and called through the variable that holds it
+reaches("T10", "apply.s"). reaches("T10", "Main.run.z"). reaches("T10", "apply()"). reaches("T10", "Main.run.r").
+never("T10", "apply.f").
+-- a private property written by one method, read by another
+reaches("T11", "Box.setTag.t"). reaches("T11", "Box.tag"). reaches("T11", "Box.show()"). reaches("T11", "Main.run.h").
+-- a property's initializer, read from outside
+reaches("T12", "Box.mode"). reaches("T12", "Main.run.i").
+-- a subclass's constructor handing its argument to parent::__construct, an inherited method reading the property
+reaches("T13", "Crate.__construct.v"). reaches("T13", "Box.__construct.val"). reaches("T13", "Box.val").
+reaches("T13", "Main.run.k").
+-- a static property written through self:: and read through static::
+reaches("T14", "Util.keep.y"). reaches("T14", "Util.last"). reaches("T14", "Util.last()"). reaches("T14", "Main.run.l").
+-- a parameter by reference: what the function leaves in it is the caller's variable
+reaches("T18", "Util.set.v"). reaches("T18", "Util.set.out"). reaches("T18", "Main.run.out"). reaches("T18", "Main.run.o").
+-- a variadic parameter collects its arguments as elements; an element read out of it
+reaches("T19", "Util.first.xs[]"). reaches("T19", "Util.first()"). reaches("T19", "Main.run.f").
+never("T19", "Util.first.xs").
+-- an array spread into the arguments
+reaches("T21", "Main.run.args[]"). reaches("T21", "Util.ident.x"). reaches("T21", "Main.run.j").
+-- an element put in an array, by its literal or by `[] =`, and read out of it
+reaches("T22", "Main.run.arr[]"). reaches("T22", "Main.run.v"). never("T22", "Main.run.arr").
+reaches("T23", "Main.run.list[]"). reaches("T23", "Main.run.w").
+-- an array a function returns, taken apart by `[$a, $b] =`
+reaches("T24", "pair.u"). reaches("T24", "Main.run.p1"). reaches("T25", "pair.w"). reaches("T25", "Main.run.p2").
+-- a closure sees only what `use` hands it; an arrow function sees every variable around it
+reaches("T26", "Main.run.pre"). reaches("T26", "Main.run.y").
+reaches("T27", "Main.run.q"). reaches("T27", "Main.run.y1").
+reaches("T28", "Main.run.mm"). reaches("T28", "Main.run.y2").
+reaches("T29", "Main.run.hidden"). never("T29", "Main.run.y3").
+-- a variable is the function's, not the block's
+reaches("T30", "Main.run.inner"). reaches("T30", "Main.run.after").
+-- a method nothing calls still moves its values
+reaches("T15", "Main.quiet()"). never("T1", "Main.quiet.q").
