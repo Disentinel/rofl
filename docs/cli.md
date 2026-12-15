@@ -1181,6 +1181,18 @@ standard stream has the effect `rs_io` gives. A method call is typed from what m
 type, `?`, a local, a parameter's or a field's declared type), else said by its name only when no std owner of the name
 is loud and no library outside std made the value. `rs_unsaid[effect](Mod, Owner, Name)` is the work list. Checked by
 `npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 0 wrong of 21.
+**What a Rust function does with its inputs**: `summary[rust](F, In, Out)` of `@rust`
+(`domains/cs/software/code/rust/summaries.rofl`, over flow.rofl's `copy` and `wrap`), said once for every call of F: the
+value its input In (a parameter's pattern, `self` as F itself, a field `fld(S, Key)` it reads) is given may be, unchanged
+or inside a container of the standard library (`Some`, `Ok`, a `Vec`, an iterator chain's closures), its result `res(F)`, a
+field `fld(S, Key)`, a `&mut` parameter (what the caller's place holds after the call), or argument I of a call with the
+effect E, `eff(E, I)` (effects from `@rust_std`; without it none). A closure written in F is part of F; a call of the
+crate is crossed by the summary of every function it may run (a path, the type the receiver holds, every impl of a trait
+through `dyn` or a bound), and a closure handed to a function of the crate that calls it by that function's
+`darg(P, I)` and `dres(P)`, so summaries compose and a recursion is a fixpoint:
+`rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
+(`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
+`sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
 
 **Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.
