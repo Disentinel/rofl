@@ -1188,7 +1188,7 @@ and the page (`echo`, `print`, and a call whose C in php-src writes PHP's output
 the text). Carried by `flows[php]` inside a function, by `.`, `.=`, a string, a heredoc or backticks it is written into,
 a cast to text, an array, an element or a library property read off it, a call of the library, and across a call of the
 corpus by its summary (its result, a property, a by-reference parameter, a closure's `use()`); a call whose stub in
-php-src returns a number or a boolean (`intval`, `strlen`, `count`: `php_scalar` of `facts/php-surface.rofl`) or a cast
+php-src returns a number or a boolean (`intval`, `strlen`, `count`: `php_scalar` of `domains/cs/software/code/php/facts/php-surface.rofl`) or a cast
 to int, float or bool carries nothing, and `escapeshellarg`, `htmlspecialchars`, a driver's `quote` clean a value for
 their kind of sink. Ask `rofl ask 'tainted[taint](S, Src, K)' @php code.rofl`. Checked by `npm test` as `php_taint`
 (`examples/php/taint`: PHP ran every case under strace with each input marked, `trace.py` and `verify/run.php`;
