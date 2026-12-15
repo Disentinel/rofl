@@ -5923,6 +5923,38 @@ check_file("php_oracle", "domains/cs/software/code/php/oracle.rofl").
 check_file("php_oracle", "examples/php/oracle/expected.rofl").
 check_file("php_oracle", "examples/php/oracle/facts.rofl").
 check_opt("php_oracle", one_engine, rust).
+-- value flow in PHP (php/flow.rofl, flows[php]) against examples/php/flow: where each tagged string of src/ goes, said
+-- in expected.rofl before the rules (verify/verify.php runs the same calls under php with assertions on); named arguments
+-- and defaults, by reference, variadics and spread, promoted properties, self::/static::, closures and use, array elements
+check_world("php_flow").
+check_file("php_flow", "domains/cs/software/code/roles/roles.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("php_flow", "domains/cs/software/code/graph/graph.rofl").
+check_file("php_flow", "domains/cs/software/code/php/flow.rofl").
+check_file("php_flow", "domains/cs/software/code/php/flow-oracle.rofl").
+check_file("php_flow", "examples/php/flow/expected.rofl").
+check_file("php_flow", "examples/php/flow/facts.rofl").
+check_opt("php_flow", one_engine, rust).
 -- a Packagist package's members read by @php (php/packages/derive.rofl, scanners/packagist_kb.py derive) over a fixture:
 -- a private and a protected method left out, `new self`, a class extending a builtin, functions of a namespace and global ones,
 -- a global one called from a namespace, a callable handed in, an abstract method called (open, never none)
