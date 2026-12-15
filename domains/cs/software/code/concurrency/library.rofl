@@ -1,0 +1,5 @@
+-- WHAT A RACE COSTS, IN NO LANGUAGE'S WORDS: what `@concurrency` names (docs/cli.md, *Model libraries*). A language's
+-- model writes the roles of races.rofl from its own tree; the kinds and what they harm are said here once.
+library(concurrency, "1.0.0").
+needs_engine(concurrency, "1.8.1").
+files(concurrency, "concurrency.files").

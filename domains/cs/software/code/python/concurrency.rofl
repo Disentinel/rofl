@@ -1,0 +1,246 @@
+-- concurrency.rofl — WHAT RUNS APART IN PYTHON, AND WHAT TWO OF THEM SHARE, in the words of @js's js-concurrency.rofl.
+-- A call of an `async def` makes a coroutine, which runs only when something awaits it; two coroutines meet where one
+-- waits (`await`), and the code between two awaits runs whole. A thread runs beside the others and may be switched
+-- out between any two steps; a process shares nothing. What runs where is read from typeshed's stubs
+-- (facts/stdlib-surface.rofl): which functions of the library are `async def` (py_async), which parameter is a
+-- function the library will call (py_takes_fn), what class a call makes (py_returns, py_alias). Where that function
+-- runs (a thread, a process, the event loop) no stub says: the table conc_where, by class. What the model answers:
+--
+--   task[task](F, How)        F runs as a task of its own: async (each call of an `async def`), thread, process,
+--                             callback (the event loop calls it later)
+--   starts[task](X, F, How)   the call X hands F to the library, which runs it as How (`Thread(target=f)`,
+--                             `ex.submit(f)`, `asyncio.to_thread(f)`, `loop.call_soon(f)`, `Pool().map(f, xs)`)
+--   thread[task](C)           C starts code that runs beside this one (the effect thread_start)
+--   floating[task](X)         what X makes is dropped: a coroutine nobody awaits, or a task or future nobody keeps
+--                             (`asyncio.create_task(f())` as a step: the loop holds it weakly, it may vanish mid-way)
+--   never_runs[task](X)       X makes a coroutine that is dropped: its body never runs (Python warns as it collects it)
+--   detached[task](F, X)      the `async def` F is handed to X, which calls it and drops the coroutine: F never runs
+--   race_at[race](W, A)       in an `async def`, W writes a place outside it and the task read it before the await A
+--                             (`x += await f()`, `n = d[k]; await ...; d[k] = n + 1`), and the other roles of
+--                             ../concurrency/races.rofl, which says race, race_kind, repeats and harms from them in no
+--                             language's words: feeds (the read is in the value, or a name it bound is), anew (`+=`, or the
+--                             value reads the place again), guard (the condition of an `if` that holds the write or returns
+--                             before the await reads the place: `>`, `<`, `>=`, `<=`, `==`, `!=` ask a value, anything else,
+--                             `is None`, `in`, `not x`, `isinstance`, asks done; so does a try whose body reads the place
+--                             and whose handler writes it), work (the awaited call's effect, a library
+--                             call's own or a corpus function's effect_of)
+--   unlocked[task](W, P)      W, in a function a thread runs, writes the place P outside it with no lock held
+--   loop_wait[task](A, L)     the await A waits on every turn of the `for` loop L and no turn needs what the last gave
+--   serial[task](A, B)        `x = await f()` then an await B that reads no name the first step gave: one gather
+--   shared[task](P, F)        the place P is touched by the task F and written by another task, or the other way
+--
+-- A PLACE outside a function: a name of the module or of a function around it (`global x` makes a name the module's), an
+-- attribute of an instance of a class of the corpus (`self.n`), a key of either (`d[k]` is the place of d). A lock is a
+-- value of a class whose stub has acquire (`threading.Lock`, `asyncio.Lock`, `Semaphore`), held by `with` and `async
+-- with`. Order is by lines; a write whose value holds the await (`x = x + await f()`) reads before it waits. Not
+-- followed: a write by a method call (`d.update`, `xs.append`), lock.acquire() and release() as calls, a function a
+-- thread's target calls, `loop.create_task` (a method: typeshed's methods carry no return type in the surface).
+
+imports(task, py). imports(task, graph). imports(task, code). imports(task, value). imports(task, ast_ts). imports(task, effect).
+imports(task, main). imports(main, task).
+imports(race, py). imports(race, ast_ts). imports(race, value). imports(race, effect). imports(race, main). imports(main, race).
+
+-- ===================================================================== WHERE A HANDED FUNCTION RUNS
+-- conc_where(Top, Class, How): what the stubs cannot say; a method's own row overrides its class's
+edb(conc_where). edb(conc_where_fn).
+conc_where("threading", "Thread", thread). conc_where("threading", "Timer", thread). conc_where("_thread", "", thread).
+conc_where("concurrent", "ThreadPoolExecutor", thread). conc_where("concurrent", "ProcessPoolExecutor", process).
+conc_where("multiprocessing", "BaseProcess", process). conc_where("multiprocessing", "Pool", process).
+conc_where("multiprocessing", "ThreadPool", thread). conc_where("asyncio", "", thread).
+conc_where("asyncio", "AbstractEventLoop", callback). conc_where("asyncio", "Future", callback).
+conc_where_fn("asyncio", "AbstractEventLoop", "run_in_executor", thread).
+
+-- ===================================================================== THE LIBRARY BY ITS STUBS
+-- a root as the code writes it ("asyncio", "concurrent/futures", "asyncio.new_event_loop") is served by the stub
+-- module of its name where that declares the member, else by the modules of its top package: typeshed re-exports a
+-- package's names from its submodules, which the surface does not follow
+conc_mod(S) :- py_member(S, _, _).
+conc_top(S, T) :- conc_mod(S), T is str_seg(S, "/", 0).
+conc_rtop(R, T) :- api_at[effect](_, R, _), T is str_seg(str_seg(R, ".", 0), "/", 0).
+-- a class a call of the code makes, and the classes it extends, by name within its top package
+conc_kin(T, S, C, S, C) :- conc_call_makes(_, S, C), conc_top(S, T).
+conc_kin(T, S, C, S3, B) :- conc_kin(T, S, C, S2, C2), py_base(S2, C2, B), py_class(S3, B), conc_top(S3, T).
+-- a class a module takes from another (`from multiprocessing.context import Process as Process`) is that one, whose
+-- bases its own module says
+conc_kin(T, S, C, S3, C2) :- conc_kin(T, S, C, S2, C2), not conc_based(S2, C2), py_class(S3, C2), conc_top(S3, T), S3 != S2.
+conc_based(S, C) :- py_base(S, C, _).
+-- what a method of a class does by its stubs: async, or takes a function to call as its N-th argument or by keyword
+conc_meth(T, S, C, M, async) :- conc_kin(T, S, C, S2, B), py_async(S2, B, M).
+conc_meth(T, S, C, M, fn(N, P)) :- conc_kin(T, S, C, S2, B), py_takes_fn(S2, B, M, N, P).
+conc_fun(T, K, async) :- py_async(S, "", K), conc_top(S, T).
+conc_fun(T, K, fn(N, P)) :- py_takes_fn(S, "", K, N, P), conc_top(S, T).
+-- the class whose instance a call makes: a class constructed, a value that is a class (`threading.Lock`), what a
+-- function is declared to return (`asyncio.new_event_loop()`, `asyncio.create_task(c)`); by the module the root names
+-- where it declares the name, else by the top package
+conc_made_in(S, K, S, K) :- py_class(S, K).
+conc_made_in(S, K, S2, C) :- py_alias(S, K, S2, C).
+conc_made_in(S, K, S2, Ty) :- py_returns(S, K, A, Ty), py_class(A, Ty), S2 = A.
+conc_made_in(S, K, S2, Ty) :- py_returns(S, K, A, Ty), not py_class(A, Ty), conc_top(S, T), py_class(S2, Ty), conc_top(S2, T).
+conc_made(R, K, S, C) :- api_at[effect](_, R, K), py_member(R, K, _), conc_made_in(R, K, S, C).
+conc_made(R, K, S, C) :- api_at[effect](_, R, K), not py_member(R, K, _), conc_rtop(R, T), conc_made_in(S0, K, S, C), conc_top(S0, T).
+conc_call_makes(X, S, C) :- api_at[effect](X, R, K), conc_made(R, K, S, C).
+-- a method called on a value a call made, rooted "R.K"
+conc_inst(V, T, S, C) :- conc_made(R, K, S, C), conc_top(S, T), V is concat(R, concat(".", K)).
+-- what a call of the library does: a function of a module, a method of a value, a class's __init__
+conc_lib(X, T, "", What) :- api_at[effect](X, R, K), conc_module(R), conc_rtop(R, T), conc_fun(T, K, What).
+conc_lib(X, T, C, What) :- api_at[effect](X, V, M), conc_inst(V, T, S, C), conc_meth(T, S, C, M, What).
+conc_lib(X, T, C, What) :- conc_call_makes(X, S, C), api_at[effect](X, _, C), conc_top(S, T), conc_meth(T, S, C, "__init__", What).
+-- a root that is a module, not a value: no `.` in it
+conc_module(R) :- conc_rtop(R, _), N is str_segs(R, "."), N = 1.
+conc_lib_m(X, M) :- api_at[effect](X, _, M).
+
+-- ===================================================================== FUNCTIONS, AWAITS, PLACES
+-- the nodes of a function that runs as a task: an `async def`, a function handed to a thread, a process, the loop
+conc_async(F) :- py_def[py](F), attr[ast_ts](F, token, "async").
+conc_task_fn(F) :- conc_async(F).
+conc_task_fn(F) :- starts[task](_, F, _).
+conc_fn(X, F) :- conc_task_fn(F), py_step_def[py](S, F), py_within[py](S, X).
+conc_fn(S, F) :- conc_task_fn(F), py_step_def[py](S, F).
+conc_await(A, F, L) :- ts_k[ast_ts](A, python, await), conc_fn(A, F), line[ast_ts](A, L).
+-- `global x` in F: x in F is the module's
+conc_global(F, Name) :- ts_k[ast_ts](G, python, global_statement), conc_fn(G, F), child[ast_ts](G, c, _, I), ts_text[ast_ts](I, Name).
+-- the place a node of F names, outside F
+conc_place(N, F, var(S, Name)) :- py_look[py](N, S, Name), py_writes[py](S, Name), conc_fn(N, F), S != F, not conc_global(F, Name).
+conc_place(N, F, var(Root, Name)) :- conc_global(F, Name), conc_fn(N, F), ts_k[ast_ts](N, python, identifier), ts_text[ast_ts](N, Name),
+                                     node[ast_ts](N, python, _, File), node[ast_ts](Root, python, module, File).
+conc_place(N, F, fld(C, Key)) :- member[value](N, O, Key), py_inst[py](O, C), conc_fn(N, F).
+conc_place(N, F, P) :- member[value](N, O, _), not py_inst[py](O, _), conc_place(O, F, P).
+conc_place(N, F, P) :- member_expr[value](N, O, _), conc_place(O, F, P).
+-- a write: the target of `=` or of `+=`; a read: any other node naming the place (the target of `+=` is read too)
+conc_assign(W, T) :- conc_fn(W, _), ts_k[ast_ts](W, python, assignment), child[ast_ts](W, left, 0, T).
+conc_assign(W, T) :- conc_fn(W, _), ts_k[ast_ts](W, python, augmented_assignment), child[ast_ts](W, left, 0, T).
+conc_write(W, F, P, L) :- conc_assign(W, T), conc_place(T, F, P), line[ast_ts](W, L).
+conc_lhs(T) :- conc_assign(W, T), ts_k[ast_ts](W, python, assignment).
+conc_read(R, F, P, L) :- conc_place(R, F, P), not conc_lhs(R), line[ast_ts](R, L).
+
+-- ===================================================================== LOCKS
+conc_lock_cls(S, C) :- conc_kin(_, S, C, S2, B), py_method(S2, B, "acquire").
+conc_lock_call(X) :- conc_call_makes(X, S, C), conc_lock_cls(S, C).
+conc_lock_place(P) :- conc_lock_call(X), flows[py](X, P).
+-- `with lock:` and `async with lock:`: the steps of its body, and of the blocks inside it, hold the lock
+conc_with_lock(Wt, B) :- ts_k[ast_ts](Wt, python, with_statement), child[ast_ts](Wt, c, 0, WC), child[ast_ts](WC, c, _, WI),
+                         child[ast_ts](WI, value, 0, X), flows[py](P, X), conc_lock_place(P), child[ast_ts](Wt, body, 0, B).
+conc_held(S, Wt) :- py_block_of[py](S, B), conc_with_lock(Wt, B).
+conc_held(S, Wt) :- py_outer[py](S, S2), conc_held(S2, Wt).
+conc_locked(X, Wt) :- py_within[py](S, X), conc_held(S, Wt).
+
+-- ===================================================================== THE TASKS
+starts[task](X, G, How) :- conc_lib(X, T, C, fn(_, P)), P >= 0, arg_node[code](X, P, A), py_fhold[py](A, G), conc_how(X, T, C, How).
+starts[task](X, G, How) :- conc_lib(X, T, C, fn(N, _)), kw_arg[code](X, N, A), py_fhold[py](A, G), conc_how(X, T, C, How).
+conc_how(X, T, C, How) :- conc_lib(X, T, C, fn(_, _)), conc_lib_m(X, M), conc_where_fn(T, C, M, How).
+conc_how(X, T, C, How) :- conc_lib(X, T, C, fn(_, _)), conc_lib_m(X, M), not conc_where_fn(T, C, M, _), conc_kin_where(T, C, How).
+conc_kin_where(T, "", How) :- conc_where(T, "", How).
+conc_kin_where(T, C, How) :- conc_kin(T, S, C, _, B), conc_where(T, B, How), py_class(S, C).
+task[task](F, async) :- conc_async(F).
+task[task](F, How) :- starts[task](_, F, How).
+thread[task](C) :- call_effect[effect](C, thread_start).
+
+-- ===================================================================== WHAT IS DROPPED
+-- a coroutine: a call of an `async def` of the corpus or of the library; a task or a future: a function of the library
+-- declared to return one (asyncio.create_task, ensure_future, gather)
+conc_coro(X) :- py_call[py](X, G, _), conc_async(G).
+conc_coro(X) :- conc_lib(X, _, _, async).
+conc_pending(X) :- api_at[effect](X, R, K), conc_module(R), conc_rtop(R, T), py_returns(S, K, _, Ty), conc_top(S, T), conc_pending_ty(Ty).
+conc_dropped(X) :- conc_coro(X), child[ast_ts](E, c, 0, X), ts_k[ast_ts](E, python, expression_statement), not child[ast_ts](E, c, 1, _).
+conc_dropped(X) :- conc_pending(X), child[ast_ts](E, c, 0, X), ts_k[ast_ts](E, python, expression_statement), not child[ast_ts](E, c, 1, _).
+edb(conc_pending_ty). conc_pending_ty("Task"). conc_pending_ty("Future").
+never_runs[task](X) :- conc_coro(X), conc_dropped(X).
+floating[task](X) :- never_runs[task](X).
+floating[task](X) :- conc_pending(X), conc_dropped(X).
+detached[task](F, X) :- starts[task](X, F, _), conc_async(F).
+
+-- ===================================================================== A RACE ACROSS AN AWAIT
+conc_race(W, A, R) :- conc_async(F), conc_read(R, F, P, LR), conc_await(A, F, LA), LR < LA, conc_write(W, F, P, LW), LA < LW.
+-- the await in the value written: `x += await f()`, `d[k] = d[k] + await f()`
+conc_wait_in(W, A) :- conc_assign(W, _), child[ast_ts](W, right, 0, V), py_within[py](S, A), py_within[py](S, W), conc_under(V, A).
+conc_under(V, X) :- child[ast_ts](V, _, _, X), conc_awaits_below(V).
+conc_under(V, Y) :- conc_under(V, X), child[ast_ts](X, _, _, Y).
+conc_awaits_below(V) :- conc_assign(W, _), child[ast_ts](W, right, 0, V), py_within[py](S, W), conc_await(A, _, _), py_within[py](S, A).
+conc_race(W, A, W) :- conc_wait_in(W, A), ts_k[ast_ts](W, python, augmented_assignment), conc_write(W, F, _, _), conc_async(F).
+conc_race(W, A, R) :- conc_wait_in(W, A), conc_write(W, F, P, _), conc_async(F), child[ast_ts](W, right, 0, V), conc_under(V, R),
+                      conc_read(R, F, P, _).
+-- a read on an earlier line and the await in the value: `if x is None: x = await f()`
+conc_race(W, A, R) :- conc_wait_in(W, A), conc_write(W, F, P, LW), conc_async(F), conc_read(R, F, P, LR), LR < LW.
+conc_both_held(W, R) :- conc_locked(W, Wt), conc_locked(R, Wt).
+conc_race_on(W, A, R) :- conc_race(W, A, R), not conc_both_held(W, R).
+race_at[race](W, A) :- conc_race_on(W, A, _).
+
+-- ===================================================================== WHAT A RACE COSTS
+-- the nodes of the value a racing write writes
+conc_wv(W, V) :- conc_race_on(W, _, _), child[ast_ts](W, right, 0, V).
+conc_in_wv(W, V) :- conc_wv(W, V).
+conc_in_wv(W, Y) :- conc_in_wv(W, X), child[ast_ts](X, _, _, Y).
+-- the read is in the value, or in a step that names what it read and the value reads that name
+conc_feeds(W, R) :- conc_race_on(W, _, R), conc_in_wv(W, R).
+conc_feeds(W, W) :- conc_race_on(W, _, W).
+conc_feeds(W, R) :- conc_race_on(W, _, R), py_within[py](S, R), child[ast_ts](S, c, 0, X), ts_k[ast_ts](X, python, assignment),
+                    child[ast_ts](X, left, 0, T), binds[value](T, Name), conc_in_wv(W, N), ref[value](N, Name).
+-- a read of the place decides: it is in the condition of an `if` (or a name it bound is) that holds the write in its
+-- body or returns before the await
+conc_gread(W, R) :- conc_race_on(W, _, _), conc_write(W, F, P, _), conc_read(R, F, P, _).
+conc_cond(I, R) :- conc_gread(_, R), py_within[py](I, R), ts_k[ast_ts](I, python, if_statement).
+conc_cond(I, R) :- conc_gread(_, R), py_within[py](S, R), child[ast_ts](S, c, 0, X), ts_k[ast_ts](X, python, assignment),
+                   child[ast_ts](X, left, 0, T), binds[value](T, Name), py_block_of[py](S, B), py_seq[py](B, _, I),
+                   ts_k[ast_ts](I, python, if_statement), child[ast_ts](I, condition, 0, C), conc_cond_reads(C, Name).
+conc_cond_reads(C, Name) :- conc_named_if(C), ref[value](C, Name).
+conc_cond_reads(C, Name) :- conc_named_if(C), child[ast_ts](C, _, _, X), ref[value](X, Name).
+conc_named_if(C) :- conc_gread(_, R), py_within[py](S, R), py_block_of[py](S, B), py_seq[py](B, _, I),
+                    ts_k[ast_ts](I, python, if_statement), child[ast_ts](I, condition, 0, C).
+conc_up(S, S) :- conc_race_on(W, _, _), py_within[py](S, W).
+conc_up(S, S2) :- conc_up(S, S1), py_outer[py](S1, S2).
+conc_holds(I, W) :- conc_race_on(W, _, _), py_within[py](S, W), conc_up(S, S1), py_block_of[py](S1, B),
+                    child[ast_ts](I, consequence, 0, B), ts_k[ast_ts](I, python, if_statement).
+conc_returns(I) :- conc_cond(I, _), child[ast_ts](I, consequence, 0, B), py_seq[py](B, _, X), ts_k[ast_ts](X, python, return_statement).
+conc_guard(W, A, I) :- conc_race_on(W, A, _), conc_gread(W, R), conc_cond(I, R), conc_holds(I, W).
+conc_guard(W, A, I) :- conc_race_on(W, A, _), conc_gread(W, R), conc_cond(I, R), conc_returns(I), line[ast_ts](I, LI), conc_await(A, _, LA), LI < LA.
+-- a guard that compares a value (`<`, `>=`, `==`, `!=`) asks how much; any other (`is None`, `in`, `not x`,
+-- `isinstance`) asks whether the work is done yet
+conc_value_op(">"). conc_value_op("<"). conc_value_op(">="). conc_value_op("<="). conc_value_op("=="). conc_value_op("!=").
+edb(conc_value_op).
+conc_value_test(I) :- conc_guard(_, _, I), child[ast_ts](I, condition, 0, C), attr[ast_ts](C, operators, Op), conc_value_op(Op).
+guard[race](W, A, done) :- conc_guard(W, A, I), not conc_value_test(I).
+-- `try: return self.x` then `except AttributeError: self.x = await f()`: the read failing asks whether it is done
+guard[race](W, A, done) :- conc_race_on(W, A, _), conc_gread(W, R), py_within[py](S, R), py_block_of[py](S, BT),
+                           child[ast_ts](T, body, 0, BT), py_handler[py](T, H), py_within[py](SW, W), conc_up(SW, S1),
+                           py_block_of[py](S1, BH), child[ast_ts](H, _, _, BH).
+guard[race](W, A, value) :- conc_guard(W, A, I), conc_value_test(I).
+feeds[race](W) :- conc_feeds(W, _).
+-- the write takes the place anew: `+=`, or its value reads the place after the await
+anew[race](W) :- conc_race_on(W, _, _), ts_k[ast_ts](W, python, augmented_assignment).
+anew[race](W) :- conc_race_on(W, _, _), conc_write(W, F, P, _), conc_in_wv(W, N), conc_read(N, F, P, _).
+-- what the await waits for: the call it awaits, a library call by its effect, a call of the corpus by its function's
+conc_awaited(A, C) :- conc_race_on(_, A, _), child[ast_ts](A, _, _, C), ts_k[ast_ts](C, python, call).
+work[race](A, E) :- conc_awaited(A, C), call_effect[effect](C, E).
+work[race](A, E) :- conc_awaited(A, C), py_call[py](C, G, _), effect_of[effect](G, E).
+
+-- ===================================================================== A THREAD WITH NO LOCK
+unlocked[task](W, P) :- starts[task](_, F, thread), conc_write(W, F, P, _), not conc_locked(W, _).
+
+-- ===================================================================== AWAITS ONE AFTER ANOTHER
+conc_in_loop(S, L) :- conc_fn(L, F), conc_async(F), ts_k[ast_ts](L, python, for_statement), not attr[ast_ts](L, token, "async"),
+                      child[ast_ts](L, body, 0, B), py_block_of[py](S, B).
+conc_in_loop(S, L) :- py_outer[py](S, S2), conc_in_loop(S2, L).
+conc_leaves(L) :- conc_in_loop(S, L), ts_k[ast_ts](S, python, break_statement).
+conc_leaves(L) :- conc_in_loop(S, L), ts_k[ast_ts](S, python, return_statement).
+conc_loop_await(A, L, S) :- conc_await(A, F, _), conc_async(F), py_within[py](S, A), conc_in_loop(S, L).
+-- carried: the await reads a name the loop's body writes, so a turn needs the last
+conc_loop_under(A, X) :- conc_loop_await(A, _, _), child[ast_ts](A, _, _, X).
+conc_loop_under(A, Y) :- conc_loop_under(A, X), child[ast_ts](X, _, _, Y).
+conc_body_binds(L, Name) :- conc_loop_await(_, L, _), conc_in_loop(S, L), py_within[py](S, B), binds[value](B, Name).
+conc_carried(A, L) :- conc_loop_await(A, L, _), conc_loop_under(A, N), ref[value](N, Name), conc_body_binds(L, Name).
+loop_wait[task](A, L) :- conc_loop_await(A, L, _), not conc_carried(A, L), not conc_leaves(L).
+
+-- `x = await f()` and the next step awaits too, reading none of the names the first bound
+conc_kept_await(S, A) :- conc_await(A, F, _), conc_async(F), py_seq[py](_, _, S), child[ast_ts](S, c, 0, W),
+                         ts_k[ast_ts](W, python, assignment), child[ast_ts](W, right, 0, A).
+conc_gives(S, Name) :- conc_kept_await(S, _), child[ast_ts](S, c, 0, W), child[ast_ts](W, left, 0, T), binds[value](T, Name).
+conc_next_await(S, T, B) :- conc_kept_await(S, _), py_seq[py](Q, I, S), J is I + 1, py_seq[py](Q, J, T), conc_await(B, _, _),
+                            py_within[py](T, B).
+conc_reads_given(S, T) :- conc_next_await(S, T, _), conc_gives(S, Name), py_within[py](T, N), ref[value](N, Name).
+serial[task](A, B) :- conc_kept_await(S, A), conc_next_await(S, T, B), not conc_reads_given(S, T).
+
+-- ===================================================================== SHARED
+conc_touch(F, P, write) :- task[task](F, _), conc_write(_, F, P, _).
+conc_touch(F, P, read) :- task[task](F, _), conc_read(_, F, P, _).
+shared[task](P, F) :- conc_touch(F, P, _), conc_touch(G, P, write), G != F.
+shared[task](P, F) :- conc_touch(F, P, write), conc_touch(G, P, _), G != F.
