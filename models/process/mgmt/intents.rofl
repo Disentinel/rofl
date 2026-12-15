@@ -421,6 +421,13 @@ bet(t_cell_cflow_php, "control flow in PHP: guards (if, elseif, else, switch sec
 -- fast build); 81 functions that never return, 28 577 calls and statements guarded, none dead or unreached
 observed(m_analysis_cells, 113, 20261215, "control flow in PHP done (world php_control: guards, switch fall-through, match, ?->, ??=, try with class chains and finally, a rethrow, exit and die, break 2, generators, functions that never return by body or by the type never, what top-level code reaches, private methods nothing names; 85 of 86 probes right, 0 wrong)").
 result(t_cell_cflow_php, m_analysis_cells, 112, 113).
+bet(t_cell_taint_php, "taint in PHP: what a request (the superglobals), the environment, a file, stdin or a response gives, carried by flows[php] and what is made of it (., .=, a string, a heredoc, a cast to text, an array, a call of the library) and across a call by its summary (its result, a property, a by-reference parameter, a closure's use()), into a command (exec, backticks), a path, SQL (PDO, mysqli, SQLite3), code (eval, include), unserialize, a header, a URL and the page (echo, print and what php-src's C writes to the output); a number by the stubs' return types and escapeshellarg, htmlspecialchars, a driver's quote clean (php/taint.rofl, world php_taint)").  aims_at(t_cell_taint_php, stdlib).  forecast(t_cell_taint_php, m_analysis_cells, up).  runs(pr_507, t_cell_taint_php).
+-- taint in PHP (world php_taint: 30 of 30 paths PHP showed under strace and its own errors said, 0 wrong, none from 13
+-- clean cases); Laravel 12.40 src/Illuminate, 14 packages, 1 154 files: 371.8 -> 385.4 M steps (+3.7 %), 41.2 -> 43.8 s,
+-- 4.57 -> 4.67 GB (rofl explain over @php, fast build); 35 paths, all a path or an include from $_ENV/$_SERVER or
+-- getenv, 358 functions that hand an input to a sink
+observed(m_analysis_cells, 114, 20261215, "taint in PHP done (world php_taint: 30 of 30 paths PHP showed said, 0 wrong, none from 13 clean cases: the superglobals, getenv, a file, STDIN into exec, system, backticks, proc_open, a path, include, eval, PDO and SQLite3, unserialize, header, curl_init and the page by echo, print, a heredoc and printf; through a helper in another file, a by-reference parameter, a closure's use(), an arrow function, a promoted property, a static property, call_user_func; intval, a cast, strlen, escapeshellarg, htmlspecialchars, a prepared statement clean)").
+result(t_cell_taint_php, m_analysis_cells, 113, 114).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").

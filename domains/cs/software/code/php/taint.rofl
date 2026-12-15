@@ -1,0 +1,183 @@
+-- taint.rofl — AN OUTSIDE INPUT OF PHP THAT REACHES A SINK, in the words of @js's js-taint.rofl, @python's, @java's,
+-- @csharp's and @rust's: what came in from outside the program (a request's query, body, cookies and headers, the
+-- environment, a file, stdin, a response) and where it goes out again as a command, a path, SQL, code, a document
+-- deserialized, a header, a request or the page. The inputs and most sinks are the effects of @graph (graph/effects.rofl
+-- over graph/effects/php.rofl and what php-effects.rofl derives from php-src): a call that takes from outside is an
+-- input, a call that runs a command or names a file is a sink at the argument that says which; the page is what reaches
+-- PHP's output writer in its C (printf, print_r), besides `echo` and `print`. What the language itself does is read off
+-- the tree: the superglobals ($_GET, $_POST, $_COOKIE, $_REQUEST, $_FILES, $_SERVER, $_ENV), `eval`, `include` and
+-- `require`, backticks. Between them the value is carried where flows[php] (flow.rofl) moves it inside a function, and
+-- through what computes a new value from it: `.` and `.=`, a string or heredoc it is written into, a cast to a string,
+-- an array that holds it, an element or a property of the library read off it, a call of the library with no effect
+-- (`sprintf`, `trim`, `implode`). A call of the corpus is crossed by what its callee says once of its inputs
+-- (summaries.rofl's phs_cross): which its result carries, which reach a sink, which it stores into a property or leaves
+-- in a by-reference parameter.
+--
+--   tainted[taint](S, Src, K)            the sink S is handed what the input Src gave; K what kind of sink
+--   sinks_arg[taint](F, P, S, K)         the function F hands its input P (var(F, Name), elem(P), a variable a closure
+--                                        sees) to the sink S
+--   pht_carries[php](X, lab(O, Cut))     the place or node X may hold what O gave, O src(S) or arg(F, P), cleaned for
+--                                        the sink kind Cut (`none`; `command` after escapeshellarg, `html` after
+--                                        htmlspecialchars, `sql` after a driver's quote)
+--
+-- A call of PHP whose stub returns a number or a boolean (`intval`, `strlen`, `count`; php_scalar of php-src's stubs)
+-- carries nothing, nor a cast to int, float or bool. A label of a function's input stays in that function; what leaves
+-- it is said by its summary.
+
+imports(taint, php). imports(taint, effect). imports(taint, main). imports(main, taint). imports(php, taint).
+
+-- ===================================================================== WHAT COMES IN AND WHAT GOES OUT
+edb(pht_source_eff). edb(pht_sink_eff). edb(pht_global). edb(pht_stream). edb(pht_named). edb(pht_cut). edb(pht_cut_kind).
+edb(pht_number_cast). edb(pht_include).
+pht_source_eff(env_read, env). pht_source_eff(disk_read, file). pht_source_eff(stdin, stdin).
+pht_source_eff(net_request, network).
+pht_sink_eff(proc_spawn, command). pht_sink_eff(disk_write, path). pht_sink_eff(disk_read, path).
+pht_sink_eff(disk_delete, path). pht_sink_eff(net_connect, request).
+-- what PHP hands a script of the request and of its process
+pht_global("_GET", network). pht_global("_POST", network). pht_global("_COOKIE", network). pht_global("_REQUEST", network).
+pht_global("_FILES", network). pht_global("_SERVER", network). pht_global("_ENV", env).
+-- a stream read by name is not a file
+pht_stream("php://stdin", stdin). pht_stream("php://input", network).
+-- the sinks the effects do not say: what is SQL, code, a document made into objects, a header, a URL fetched; Root a
+-- function ("", the argument by position) or a class and its method
+pht_named("mysqli_query", "", 1, sql). pht_named("mysqli_real_query", "", 1, sql). pht_named("mysqli_multi_query", "", 1, sql).
+pht_named("mysqli_prepare", "", 1, sql). pht_named("pg_query", "", 1, sql). pht_named("pg_send_query", "", 1, sql).
+pht_named("PDO", "query", 0, sql). pht_named("PDO", "exec", 0, sql). pht_named("PDO", "prepare", 0, sql).
+pht_named("mysqli", "query", 0, sql). pht_named("mysqli", "real_query", 0, sql). pht_named("mysqli", "multi_query", 0, sql).
+pht_named("mysqli", "prepare", 0, sql). pht_named("SQLite3", "query", 0, sql). pht_named("SQLite3", "exec", 0, sql).
+pht_named("SQLite3", "querySingle", 0, sql). pht_named("SQLite3", "prepare", 0, sql).
+pht_named("unserialize", "", 0, deserialize). pht_named("header", "", 0, header). pht_named("curl_init", "", 0, request).
+-- what cleans a value for one kind of sink
+pht_cut("escapeshellarg", "", command). pht_cut("escapeshellcmd", "", command). pht_cut("htmlspecialchars", "", html).
+pht_cut("htmlentities", "", html). pht_cut("strip_tags", "", html). pht_cut("mysqli_real_escape_string", "", sql).
+pht_cut("mysqli", "real_escape_string", sql). pht_cut("PDO", "quote", sql). pht_cut("SQLite3", "escapeString", sql).
+pht_cut("pg_escape_string", "", sql). pht_cut("pg_escape_literal", "", sql).
+pht_cut_kind(none). pht_cut_kind(command). pht_cut_kind(html). pht_cut_kind(sql).
+pht_number_cast("int"). pht_number_cast("integer"). pht_number_cast("float"). pht_number_cast("double").
+pht_number_cast("bool"). pht_number_cast("boolean").
+pht_include(include_expression). pht_include(include_once_expression). pht_include(require_expression).
+pht_include(require_once_expression).
+-- the cut a value has after another: the later one
+pht_join(A, none, A) :- pht_cut_kind(A).
+pht_join(A, B, B) :- pht_cut_kind(A), pht_cut_kind(B), B != none.
+
+-- the root a call is read under, without the `\` of the global namespace
+pht_bare[php](R, B) :- api_at[effect](_, R, _), H is str_sub(R, 0, 1), H = "\\", L is str_len(R), N is L - 1,
+                       B is str_sub(R, 1, N).
+pht_bare[php](R, R) :- api_at[effect](_, R, _), H is str_sub(R, 0, 1), H != "\\".
+pht_at[php](C, B, K) :- api_at[effect](C, R, K), pht_bare[php](R, B).
+pht_arg[php](C, I, X) :- phf_arg[php](C, I, A), phf_argv[php](A, X).
+pht_lit[php](X, T) :- ts_k[ast_ts](X, php, string), child[ast_ts](X, c, 0, Ct), ts_text[ast_ts](Ct, T).
+pht_lit[php](X, T) :- ts_k[ast_ts](X, php, encapsed_string), child[ast_ts](X, c, 0, Ct), ts_text[ast_ts](Ct, T), not child[ast_ts](X, c, 1, _).
+
+-- ===================================================================== THE INPUTS
+-- a call that takes from outside, unless it answers a number; a read of the stream php://stdin or STDIN is stdin
+pht_source[php](C, K) :- call_effect[effect](C, E), pht_source_eff(E, K), not pht_number[php](C), not pht_named_stream[php](C, _).
+pht_source[php](C, K) :- pht_named_stream[php](C, K), not pht_number[php](C).
+pht_named_stream[php](C, K) :- call_effect[effect](C, disk_read), pht_arg[php](C, 0, X), pht_lit[php](X, T), pht_stream(T, K).
+pht_named_stream[php](C, stdin) :- call_effect[effect](C, disk_read), pht_arg[php](C, 0, X), ts_k[ast_ts](X, php, name),
+                                   ts_text[ast_ts](X, "STDIN").
+pht_source[php](N, K) :- phf_vname[php](N, Name), pht_global(Name, K).
+pht_carries[php](S, lab(src(S), none)) :- pht_source[php](S, _).
+-- an input of a function is its own label: a parameter, the elements of a variadic one, a variable a closure sees
+pht_carries[php](P, lab(arg(F, P), none)) :- phf_pplace[php](F, J, P), not phf_vpar[php](F, J).
+pht_carries[php](elem(P), lab(arg(F, elem(P)), none)) :- phf_vpar[php](F, J), phf_pplace[php](F, J, P).
+pht_carries[php](P, lab(arg(L, P), none)) :- phs_cap[php](L, P, _).
+
+-- ===================================================================== WHERE IT GOES INSIDE A FUNCTION
+-- flows[php], but into a callee's input or out of its result: those the callee's summary says, below; a label of an
+-- input stays in its function (a property is every function's, and holds it for the summary of what is stored)
+pht_carries[php](Y, lab(src(S), C)) :- pht_carries[php](X, lab(src(S), C)), flows[php](X, Y), not pht_xcall[php](X, Y).
+pht_carries[php](Y, lab(arg(F, P), C)) :- pht_carries[php](X, lab(arg(F, P), C)), flows[php](X, Y), not pht_xcall[php](X, Y),
+                                          pht_in[php](F, Y).
+pht_xcall[php](A, P) :- phs_cross[php](A, _, _, P).
+pht_xcall[php](res(G), C) :- phs_ret[php](C, G), flows[php](res(G), C).
+pht_in[php](F, Y) :- phf_owner[php](F, Y).
+pht_in[php](F, elem(Y)) :- phf_owner[php](F, Y).
+pht_in[php](F, var(F, N)) :- phf_place[php](_, var(F, N)).
+pht_in[php](F, elem(var(F, N))) :- phf_place[php](_, var(F, N)).
+pht_in[php](F, res(F)) :- phs_fn[php](F).
+pht_carries[php](fld(C, K), lab(arg(F, P), Cut)) :- pht_carries[php](X, lab(arg(F, P), Cut)), flows[php](X, fld(C, K)).
+
+-- ===================================================================== WHAT IS MADE FROM IT
+pht_carries[php](B, L) :- pht_carries[php](X, L), pht_operand[php](B, X).
+pht_operand[php](B, X) :- ts_k[ast_ts](B, php, binary_expression), attr[ast_ts](B, operator, "."), ts_c[ast_ts](B, left, 0, X).
+pht_operand[php](B, X) :- ts_k[ast_ts](B, php, binary_expression), attr[ast_ts](B, operator, "."), ts_c[ast_ts](B, right, 0, X).
+-- `$s .= $x`: the variable after holds what it held and what is appended
+pht_carries[php](P, L) :- ts_k[ast_ts](A, php, augmented_assignment_expression), ts_c[ast_ts](A, right, 0, V),
+                          ts_c[ast_ts](A, left, 0, X), phf_place[php](X, P), pht_carries[php](V, L).
+-- a string, a heredoc and a shell command it is written into
+pht_operand[php](S, X) :- ts_k[ast_ts](S, php, K), pht_text_kind(K), ts_c[ast_ts](S, c, _, X).
+edb(pht_text_kind). pht_text_kind(encapsed_string). pht_text_kind(heredoc_body). pht_text_kind(shell_command_expression).
+pht_operand[php](H, B) :- ts_k[ast_ts](H, php, heredoc), ts_c[ast_ts](H, value, 0, B).
+-- a cast, but to a number
+pht_operand[php](N, X) :- ts_k[ast_ts](N, php, cast_expression), ts_c[ast_ts](N, value, 0, X), child[ast_ts](N, type, 0, T),
+                          ts_text[ast_ts](T, Ty), not pht_number_cast(Ty).
+-- an array that holds it, an element of it, a property of the library read off it
+pht_carries[php](P, L) :- phf_put[php](V, P), pht_carries[php](V, L).
+pht_operand[php](S, B) :- phf_sub[php](S, B), ts_k[ast_ts](S, php, subscript_expression), not phf_assign[php](_, S, _).
+pht_operand[php](M, O) :- member[value](M, O, _), not callee[value](_, M), not phf_place[php](M, _).
+-- a call of the library that takes nothing in from outside and puts nothing out hands on what its arguments and the
+-- value it is called on carry, unless it makes a number; one that cleans hands it on cleaned
+pht_lib[php](C) :- phf_alist[php](C, _), not phf_runs[php](C, _), not phf_ufunc[php](C, _), not pht_io[php](C), not pht_number[php](C).
+pht_io[php](C) :- call_effect[effect](C, E), pht_source_eff(E, _).
+pht_io[php](C) :- call_effect[effect](C, E), pht_sink_eff(E, _).
+pht_io[php](C) :- pht_named_at[php](C, _, _).
+pht_io[php](C) :- pht_eval[php](C).
+pht_operand[php](C, X) :- pht_lib[php](C), pht_arg[php](C, _, X), not pht_cuts[php](C, _).
+pht_operand[php](C, O) :- pht_lib[php](C), callee[value](C, M), member[value](M, O, _), not pht_cuts[php](C, _).
+pht_cuts[php](C, K) :- pht_at[php](C, R, Key), pht_cut(R, Key, K).
+pht_carries[php](C, lab(O, Cut2)) :- pht_lib[php](C), pht_cuts[php](C, K), pht_arg[php](C, _, X), pht_carries[php](X, lab(O, Cut)),
+                                     pht_join(Cut, K, Cut2).
+-- a call whose stub (php-src) says it returns a number or a boolean
+pht_number[php](C) :- pht_at[php](C, B, ""), php_scalar("", B).
+pht_number[php](C) :- pht_at[php](C, B, K), K != "", php_scalar(B, K).
+
+-- ===================================================================== ACROSS A CALL OF THE CORPUS, by what the callee says
+pht_ret[php](G, P, Cut) :- pht_carries[php](res(G), lab(arg(G, P), Cut)).
+pht_carries[php](C, lab(O, Cut2)) :- phs_cross[php](A, C, G, P), phs_ret[php](C, G), pht_ret[php](G, P, Cut1),
+                                     pht_carries[php](A, lab(O, Cut0)), pht_join(Cut0, Cut1, Cut2).
+pht_carries[php](C, lab(src(S), Cut)) :- pht_carries[php](res(G), lab(src(S), Cut)), phs_ret[php](C, G), flows[php](res(G), C).
+-- a property the callee stores its input into, and a by-reference parameter it leaves it in
+pht_carries[php](fld(K, Key), lab(O, Cut2)) :- pht_carries[php](fld(K, Key), lab(arg(G, P), Cut1)), phs_cross[php](A, _, G, P),
+                                               pht_carries[php](A, lab(O, Cut0)), pht_join(Cut0, Cut1, Cut2).
+pht_carries[php](Q, lab(O, Cut2)) :- phs_back[php](G, B), pht_carries[php](B, lab(arg(G, P), Cut1)), phs_cross[php](A, _, G, P),
+                                     pht_carries[php](A, lab(O, Cut0)), pht_join(Cut0, Cut1, Cut2), flows[php](B, Q),
+                                     not phf_owner[php](G, Q).
+
+-- ===================================================================== THE SINKS
+-- a command run, a file named (by a function, not by a method of what it opened), a host connected to
+pht_sink_arg[php](C, X, command) :- call_effect[effect](C, proc_spawn), pht_arg[php](C, 0, X).
+pht_sink_arg[php](S, S, command) :- ts_k[ast_ts](S, php, shell_command_expression).
+pht_sink_arg[php](C, X, K) :- call_effect[effect](C, E), pht_sink_eff(E, K), K != command, pht_at[php](C, _, ""),
+                              pht_arg[php](C, 0, X).
+pht_sink_arg[php](C, X, K) :- pht_named_at[php](C, I, K), pht_arg[php](C, I, X).
+pht_named_at[php](C, I, K) :- pht_at[php](C, R, Key), pht_named(R, Key, I, K).
+-- code: `eval`, and a file included, which is a path too
+pht_eval[php](C) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), ts_text[ast_ts](F, "eval").
+pht_sink_arg[php](C, X, code) :- pht_eval[php](C), pht_arg[php](C, 0, X).
+pht_sink_arg[php](N, X, code) :- ts_k[ast_ts](N, php, K), pht_include(K), ts_c[ast_ts](N, c, 0, X).
+pht_sink_arg[php](N, X, path) :- ts_k[ast_ts](N, php, K), pht_include(K), ts_c[ast_ts](N, c, 0, X).
+-- the page: `echo`, `print`, and a call of the library whose C writes PHP's output (not a log the table says by hand)
+pht_echoed[php](E, X) :- ts_k[ast_ts](E, php, echo_statement), ts_c[ast_ts](E, c, _, X).
+pht_echoed[php](E, Y) :- pht_echoed[php](E, X), ts_k[ast_ts](X, php, sequence_expression), ts_c[ast_ts](X, c, _, Y).
+pht_sink_arg[php](E, X, html) :- pht_echoed[php](E, X), not ts_k[ast_ts](X, php, sequence_expression).
+pht_sink_arg[php](N, X, html) :- ts_k[ast_ts](N, php, print_intrinsic), ts_c[ast_ts](N, c, 0, X).
+pht_sink_arg[php](C, X, html) :- call_effect[effect](C, stdout), api_at[effect](C, R, K), not api_effect(php, R, K, stdout),
+                                 pht_arg[php](C, _, X), not pht_returned[php](C).
+-- (`var_export($v, true)`, `print_r($v, true)` answer the text instead of printing it)
+edb(pht_return_flag). pht_return_flag("var_export", 1). pht_return_flag("print_r", 1). pht_return_flag("highlight_string", 1).
+pht_return_flag("highlight_file", 1).
+pht_returned[php](C) :- pht_at[php](C, R, ""), pht_return_flag(R, I), pht_arg[php](C, I, _).
+pht_hit[php](S, O, K, Cut) :- pht_sink_arg[php](S, X, K), pht_carries[php](X, lab(O, Cut)), Cut != K.
+
+-- the function F hands its input P to the sink S, through what it calls too
+pht_sinks[php](F, P, S, K, Cut) :- pht_hit[php](S, arg(F, P), K, Cut).
+pht_sinks[php](G, Q, S, K, Cut2) :- pht_sinks[php](F, P, S, K, Cut1), phs_cross[php](A, _, F, P), pht_carries[php](A, lab(arg(G, Q), Cut0)),
+                                    pht_join(Cut0, Cut1, Cut2), Cut2 != K.
+pht_into[php](S, Src, K) :- pht_sinks[php](F, P, S, K, Cut1), phs_cross[php](A, _, F, P), pht_carries[php](A, lab(src(Src), Cut0)),
+                            pht_join(Cut0, Cut1, Cut2), Cut2 != K.
+
+tainted[taint](S, Src, K) :- pht_hit[php](S, src(Src), K, _).
+tainted[taint](S, Src, K) :- pht_into[php](S, Src, K).
+sinks_arg[taint](F, P, S, K) :- pht_sinks[php](F, P, S, K, _).

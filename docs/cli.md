@@ -1177,6 +1177,22 @@ the class called; a closure; a callable named by a string, `[C::class, 'm']` or 
 a call or a read that `__call`, `__callStatic` or `__get` answers, `summary_open[php](F, In, C)` says so instead of a
 guess. Checked by `npm test` as `php_summaries` (`examples/php/summaries`, `expected.rofl` written before the rules and
 asserted by `verify/verify.php` under php; `sum_score(Hit, Missed, Wrong, N)`, 44, 0, 0 of 44).
+**An outside input of PHP that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@php` (`domains/cs/software/code/php/taint.rofl`), the words of `@js`, `@python`, `@java`, `@csharp` and
+`@rust`. Inputs are the effects (`env_read`, `disk_read`, `stdin`, `net_request`; a read of `STDIN` or `php://stdin` is
+stdin, `php://input` the request) and the superglobals (`$_GET`, `$_POST`, `$_COOKIE`, `$_REQUEST`, `$_FILES`, `$_SERVER`
+the request, `$_ENV` the environment). Sinks: a command (the first argument of a `proc_spawn`, backticks), a path (the
+first argument of a function that reads, writes or deletes a file; `include` and `require`, which are code too), code
+(`eval`), SQL (`PDO`, `mysqli`, `SQLite3` and `mysqli_query`, `pg_query`), `unserialize`, `header`, `curl_init`'s URL,
+and the page (`echo`, `print`, and a call whose C in php-src writes PHP's output: `printf`, `print_r` unless it returns
+the text). Carried by `flows[php]` inside a function, by `.`, `.=`, a string, a heredoc or backticks it is written into,
+a cast to text, an array, an element or a library property read off it, a call of the library, and across a call of the
+corpus by its summary (its result, a property, a by-reference parameter, a closure's `use()`); a call whose stub in
+php-src returns a number or a boolean (`intval`, `strlen`, `count`: `php_scalar` of `domains/cs/software/code/php/facts/php-surface.rofl`) or a cast
+to int, float or bool carries nothing, and `escapeshellarg`, `htmlspecialchars`, a driver's `quote` clean a value for
+their kind of sink. Ask `rofl ask 'tainted[taint](S, Src, K)' @php code.rofl`. Checked by `npm test` as `php_taint`
+(`examples/php/taint`: PHP ran every case under strace with each input marked, `trace.py` and `verify/run.php`;
+`taint_score(Hit, Missed, Wrong, N)`, 30, 0, 0 of 30, no path from 13 clean cases).
 **Whether PHP code runs**: `control.rofl` of `@php` (`domains/cs/software/code/php/control.rofl`), in the words of
 @csharp's: `guarded[php](X)` a call or statement may not run when its function runs (an arm of `if`, `elseif` and `else`,
 a section of `switch`, an arm of `match`, a loop's body, a handler, the right of `&&`, `||`, `and`, `or`, `??`, `??=`,
