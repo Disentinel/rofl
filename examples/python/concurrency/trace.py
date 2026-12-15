@@ -6,6 +6,8 @@
 #   lost(Case)              run twice at once (two tasks of a `race_`/`calm_` case gathered; the threads a `thread_`
 #                           case starts), it leaves the module's state other than run one after the other (the
 #                           threads run in turn, an executor of one worker): an update was lost
+#   twice(Case)             run so, it starts the functions of store.py more often than one after the other: work was
+#                           done twice where the second run would have found it done
 import asyncio, concurrent.futures, gc, importlib, inspect, os, sys, threading, traceback, warnings
 src = os.path.abspath(sys.argv[1])
 sys.path.insert(0, src)
@@ -60,6 +62,24 @@ def value(v):
 def state(m):
     return {k: value(v) for k, v in vars(m).items() if not k.startswith("_")}
 
+STORE = os.path.join(src, "store.py")
+starts = [0]
+def on_start(code, offset):
+    if code.co_filename == STORE:
+        starts[0] += 1
+mon = sys.monitoring
+mon.use_tool_id(mon.PROFILER_ID, "concurrency-trace")
+mon.register_callback(mon.PROFILER_ID, mon.events.PY_START, on_start)
+
+def counted(name, serial):
+    starts[0] = 0
+    mon.set_events(mon.PROFILER_ID, mon.events.PY_START)
+    try:
+        st = twice(name, serial)
+    finally:
+        mon.set_events(mon.PROFILER_ID, 0)
+    return st, starts[0]
+
 def twice(name, serial):
     m = importlib.reload(app)
     fn = getattr(m, name)
@@ -108,6 +128,9 @@ for name in sorted(vars(app)):
         if not t.kept and t.line:
             out.append(f'unkept("{name}", {t.line}).')
     if name.startswith(("race_", "calm_", "thread_")):
-        if twice(name, False) != twice(name, True):
+        (both, n_both), (one, n_one) = counted(name, False), counted(name, True)
+        if both != one:
             out.append(f'lost("{name}").')
+        if n_both > n_one:
+            out.append(f'twice("{name}").')
 print("\n".join(sorted(set(out), key=out.index)))

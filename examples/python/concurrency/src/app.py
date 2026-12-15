@@ -4,7 +4,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from store import Account, fetch, load, save, work
+from store import Account, fetch, load, save, to_list, work
 
 hits = {}
 total = 0
@@ -116,6 +116,41 @@ async def race_cache_count():
     if "k" not in cache:
         cache["k"] = 0
     cache["k"] = cache["k"] + await load("k")
+
+
+async def calm_memo():
+    if "m" not in cache:
+        v = await load("m")
+        cache["m"] = v
+
+
+async def calm_memo_return():
+    if account.cached is not None:
+        return account.cached
+    n = await load("n")
+    account.cached = n
+    return n
+
+
+async def calm_convert():
+    if not isinstance(account.cached, list):
+        account.cached = await to_list(account.cached)
+
+
+async def calm_named_check():
+    got = cache.get("s")
+    if got:
+        return got
+    v = await load("s")
+    cache["s"] = v
+    return v
+
+
+async def calm_blind():
+    seen = hits.get("b")
+    await asyncio.sleep(0)
+    hits["b"] = 7
+    return seen
 
 
 async def calm_lock():

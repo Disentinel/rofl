@@ -6,15 +6,25 @@
 --   unkept(Case, Line)     a task the case made at Line: nobody awaited it, asked its result or hung a callback on it
 --   lost(Case)             run twice at once (two tasks of a race_/calm_ case; the threads a thread_ case starts), the
 --                          module's state differs from the two run one after the other: an update was lost
+--   twice(Case)            run so, it starts the functions of store.py more often: work was done twice
 -- Read off the code, not the run: loop_wait(Case) and serial(Case), awaits one after another that need nothing of the one
 -- before; runs_as(Name, How), the functions the library is handed to run in a thread, a process or the event loop.
-edb(ran). edb(never_ran). edb(unkept). edb(lost). edb(loop_wait). edb(serial). edb(runs_as).
+edb(ran). edb(never_ran). edb(unkept). edb(lost). edb(twice). edb(loop_wait). edb(serial). edb(runs_as).
 loop_wait("loop_fetch"). serial("serial_two").
 runs_as("bump", thread). runs_as("bump_locked", thread). runs_as("count_key", thread). runs_as("square", thread).
 runs_as("save", thread). runs_as("bump", process). runs_as("square", callback).
+ran("calm_blind").
+ran("calm_convert").
+twice("calm_convert").
 ran("calm_local").
 ran("calm_lock").
 ran("calm_loop_carried").
+ran("calm_memo").
+twice("calm_memo").
+ran("calm_memo_return").
+twice("calm_memo_return").
+ran("calm_named_check").
+twice("calm_named_check").
 ran("calm_read_after").
 ran("calm_serial_needed").
 ran("fail_executor_runs_async").

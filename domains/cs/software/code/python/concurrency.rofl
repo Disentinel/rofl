@@ -17,6 +17,17 @@
 --   detached[task](F, X)      the `async def` F is handed to X, which calls it and drops the coroutine: F never runs
 --   race[task](W, A)          in an `async def`, W writes a place outside it from what was read of it before the await
 --                             A: a task that ran during A wrote in vain (`x += await f()`, `n = d[k]; await ...; d[k] = n + 1`)
+--   race_kind[task](W, A, K) what the race costs: lost_update (the value written is made of what was read before the
+--                             await: `n = d[k]; await ...; d[k] = n + 1`), stale_check (what was read decides whether
+--                             to write, and the write takes the place's value anew: `if self.n >= a: await ...;
+--                             self.n -= a` overdraws), done_twice (what was read decides, the value written owes nothing
+--                             to the place: `if c is None: c = await load()`, two tasks both load, the state is the same),
+--                             blind (what was read neither decides nor is written: the last write wins, as it would anyway).
+--                             The first two lose state; the last two only spend work. What decides is the condition of an
+--                             `if` that holds the write or returns before the await: one asking whether the work is done
+--                             (`is None`, `in`, `not x`, `isinstance`) makes it done_twice even where the value is made of
+--                             what was read (`if not isinstance(xs, list): xs = await list_of(xs)`); one comparing a value
+--                             (`>=`, `==`) makes a write that takes the place anew stale_check
 --   unlocked[task](W, P)      W, in a function a thread runs, writes the place P outside it with no lock held
 --   loop_wait[task](A, L)     the await A waits on every turn of the `for` loop L and no turn needs what the last gave
 --   serial[task](A, B)        `x = await f()` then an await B that reads no name the first step gave: one gather
@@ -152,7 +163,55 @@ conc_race(W, A, W) :- conc_wait_in(W, A), ts_k[ast_ts](W, python, augmented_assi
 conc_race(W, A, R) :- conc_wait_in(W, A), conc_write(W, F, P, _), conc_async(F), child[ast_ts](W, right, 0, V), conc_under(V, R),
                       conc_read(R, F, P, _).
 conc_both_held(W, R) :- conc_locked(W, Wt), conc_locked(R, Wt).
-race[task](W, A) :- conc_race(W, A, R), not conc_both_held(W, R).
+conc_race_on(W, A, R) :- conc_race(W, A, R), not conc_both_held(W, R).
+race[task](W, A) :- conc_race_on(W, A, _).
+
+-- ===================================================================== WHAT A RACE COSTS
+-- the nodes of the value a racing write writes
+conc_wv(W, V) :- conc_race_on(W, _, _), child[ast_ts](W, right, 0, V).
+conc_in_wv(W, V) :- conc_wv(W, V).
+conc_in_wv(W, Y) :- conc_in_wv(W, X), child[ast_ts](X, _, _, Y).
+-- the read is in the value, or in a step that names what it read and the value reads that name
+conc_feeds(W, R) :- conc_race_on(W, _, R), conc_in_wv(W, R).
+conc_feeds(W, W) :- conc_race_on(W, _, W).
+conc_feeds(W, R) :- conc_race_on(W, _, R), py_within[py](S, R), child[ast_ts](S, c, 0, X), ts_k[ast_ts](X, python, assignment),
+                    child[ast_ts](X, left, 0, T), binds[value](T, Name), conc_in_wv(W, N), ref[value](N, Name).
+-- a read of the place decides: it is in the condition of an `if` (or a name it bound is) that holds the write in its
+-- body or returns before the await
+conc_gread(W, R) :- conc_race_on(W, _, _), conc_write(W, F, P, _), conc_read(R, F, P, _).
+conc_cond(I, R) :- conc_gread(_, R), py_within[py](I, R), ts_k[ast_ts](I, python, if_statement).
+conc_cond(I, R) :- conc_gread(_, R), py_within[py](S, R), child[ast_ts](S, c, 0, X), ts_k[ast_ts](X, python, assignment),
+                   child[ast_ts](X, left, 0, T), binds[value](T, Name), py_block_of[py](S, B), py_seq[py](B, _, I),
+                   ts_k[ast_ts](I, python, if_statement), child[ast_ts](I, condition, 0, C), conc_cond_reads(C, Name).
+conc_cond_reads(C, Name) :- conc_named_if(C), ref[value](C, Name).
+conc_cond_reads(C, Name) :- conc_named_if(C), child[ast_ts](C, _, _, X), ref[value](X, Name).
+conc_named_if(C) :- conc_gread(_, R), py_within[py](S, R), py_block_of[py](S, B), py_seq[py](B, _, I),
+                    ts_k[ast_ts](I, python, if_statement), child[ast_ts](I, condition, 0, C).
+conc_up(S, S) :- conc_race_on(W, _, _), py_within[py](S, W).
+conc_up(S, S2) :- conc_up(S, S1), py_outer[py](S1, S2).
+conc_holds(I, W) :- conc_race_on(W, _, _), py_within[py](S, W), conc_up(S, S1), py_block_of[py](S1, B),
+                    child[ast_ts](I, consequence, 0, B), ts_k[ast_ts](I, python, if_statement).
+conc_returns(I) :- conc_cond(I, _), child[ast_ts](I, consequence, 0, B), py_seq[py](B, _, X), ts_k[ast_ts](X, python, return_statement).
+conc_guard(W, A, I) :- conc_race_on(W, A, _), conc_gread(W, R), conc_cond(I, R), conc_holds(I, W).
+conc_guard(W, A, I) :- conc_race_on(W, A, _), conc_gread(W, R), conc_cond(I, R), conc_returns(I), line[ast_ts](I, LI), conc_await(A, _, LA), LI < LA.
+-- a guard that compares a value (`<`, `>=`, `==`, `!=`) asks how much; any other (`is None`, `in`, `not x`,
+-- `isinstance`) asks whether the work is done yet
+conc_value_op(">"). conc_value_op("<"). conc_value_op(">="). conc_value_op("<="). conc_value_op("=="). conc_value_op("!=").
+edb(conc_value_op).
+conc_value_test(I) :- conc_guard(_, _, I), child[ast_ts](I, condition, 0, C), attr[ast_ts](C, operators, Op), conc_value_op(Op).
+conc_done_guard(W, A) :- conc_guard(W, A, I), not conc_value_test(I).
+conc_value_guard(W, A) :- conc_guard(W, A, I), conc_value_test(I).
+-- the write takes the place anew: `+=`, or its value reads the place after the await
+conc_anew(W) :- conc_race_on(W, _, _), ts_k[ast_ts](W, python, augmented_assignment).
+conc_anew(W) :- conc_race_on(W, _, _), conc_write(W, F, P, _), conc_in_wv(W, N), conc_read(N, F, P, _).
+conc_twice(W, A) :- conc_done_guard(W, A).
+conc_lost(W, A) :- conc_race_on(W, A, R), conc_feeds(W, R), not conc_done_guard(W, A).
+conc_stale(W, A) :- conc_value_guard(W, A), conc_anew(W), not conc_done_guard(W, A), not conc_lost(W, A).
+conc_twice(W, A) :- conc_value_guard(W, A), not conc_anew(W), not conc_lost(W, A).
+race_kind[task](W, A, lost_update) :- conc_lost(W, A).
+race_kind[task](W, A, stale_check) :- conc_stale(W, A).
+race_kind[task](W, A, done_twice) :- conc_twice(W, A).
+race_kind[task](W, A, blind) :- conc_race_on(W, A, _), not conc_lost(W, A), not conc_stale(W, A), not conc_twice(W, A).
 
 -- ===================================================================== A THREAD WITH NO LOCK
 unlocked[task](W, P) :- starts[task](_, F, thread), conc_write(W, F, P, _), not conc_locked(W, _).

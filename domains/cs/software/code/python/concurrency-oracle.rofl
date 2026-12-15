@@ -2,7 +2,7 @@
 -- with loop_wait, serial and runs_as read off the code. A case is a function of the fixture that Python ran; what the
 -- model says of a node is the case's when the node is written in the case, and a race is the case's when it is written in
 -- the case or in a function the case calls, or in a function a thread the case starts runs.
---   conc_said(Kind, X)         never_runs, floating, detached, lost, loop_wait, serial (of a case); task(How) (of a name)
+--   conc_said(Kind, X)         never_runs, floating, detached, lost (a race_kind that loses state), twice (done_twice), loop_wait, serial (of a case); task(How) (of a name)
 --   conc_missed(Kind, X)       Python saw it, the model does not say it
 --   conc_wrong(Kind, X)        the model says it, Python did not see it
 --   conc_score(Kind, H, M, W, N) of the N Python saw, H said and M missed; W said and not seen
@@ -16,6 +16,7 @@ conc_seen(never_runs, C) :- never_ran(C, L), int is type_of(L).
 conc_seen(detached, C) :- never_ran(C, N), string is type_of(N).
 conc_seen(floating, C) :- unkept(C, _).
 conc_seen(lost, C) :- lost(C).
+conc_seen(twice, C) :- twice(C).
 conc_seen(loop_wait, C) :- loop_wait(C).
 conc_seen(serial, C) :- serial(C).
 conc_seen(task(How), N) :- runs_as(N, How).
@@ -25,7 +26,9 @@ conc_said(floating, C) :- floating[task](X), not never_runs[task](X), conc_in_ca
 conc_said(detached, C) :- detached[task](_, X), conc_in_case(X, C).
 conc_reaches(C, F) :- conc_case(F, C).
 conc_reaches(C, G) :- conc_case(F, C), conc_of(X, F), py_call[py](X, G, _).
-conc_said(lost, C) :- race[task](W, _), conc_of(W, G), conc_reaches(C, G).
+conc_said(lost, C) :- race_kind[task](W, _, K), conc_loses(K), conc_of(W, G), conc_reaches(C, G).
+conc_said(twice, C) :- race_kind[task](W, _, done_twice), conc_of(W, G), conc_reaches(C, G).
+conc_loses(lost_update). conc_loses(stale_check).
 conc_said(lost, C) :- unlocked[task](W, _), conc_of(W, G), starts[task](X, G, thread), conc_in_case(X, C).
 conc_said(loop_wait, C) :- loop_wait[task](A, _), conc_in_case(A, C).
 conc_said(serial, C) :- serial[task](A, _), conc_in_case(A, C).
