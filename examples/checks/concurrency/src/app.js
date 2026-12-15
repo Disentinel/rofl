@@ -180,3 +180,26 @@ export async function alone_tally() {
 export function thread_worker(file) {
   return new Worker(file);
 }
+
+// what a race costs (concurrency/races.rofl): a value check gone stale, an act outside done twice, a read done twice
+let balance = 100;
+let sent = false;
+let conf = null;
+export async function race_stale(n) {
+  if (balance >= n) {
+    await load('a');
+    balance -= n;
+  }
+}
+export async function race_mail(p) {
+  if (!sent) {
+    await save(p, 'hi');
+    sent = true;
+  }
+}
+export async function race_conf(p) {
+  if (conf === null) {
+    conf = await load(p);
+  }
+  return conf;
+}

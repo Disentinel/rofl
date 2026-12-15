@@ -4,7 +4,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from store import Account, fetch, load, save, to_list, work
+from store import Account, fetch, load, notify, read_conf, save, to_list, work
 
 hits = {}
 total = 0
@@ -281,3 +281,24 @@ def ok_callback_later():
     loop.call_soon(square, 3)
     loop.run_until_complete(asyncio.sleep(0))
     loop.close()
+
+
+# ---------------------------------------------------------------- work done twice: outside the program, or not
+
+async def race_notify():
+    if not account.notified:
+        await notify("hi")
+        account.notified = True
+
+
+async def calm_read_conf():
+    if account.conf is None:
+        account.conf = await read_conf()
+
+
+async def calm_try_load():
+    try:
+        return account.loaded
+    except AttributeError:
+        account.loaded = await load("t")
+        return account.loaded

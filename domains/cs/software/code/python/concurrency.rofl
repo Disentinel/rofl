@@ -15,19 +15,15 @@
 --                             (`asyncio.create_task(f())` as a step: the loop holds it weakly, it may vanish mid-way)
 --   never_runs[task](X)       X makes a coroutine that is dropped: its body never runs (Python warns as it collects it)
 --   detached[task](F, X)      the `async def` F is handed to X, which calls it and drops the coroutine: F never runs
---   race[task](W, A)          in an `async def`, W writes a place outside it from what was read of it before the await
---                             A: a task that ran during A wrote in vain (`x += await f()`, `n = d[k]; await ...; d[k] = n + 1`)
---   race_kind[task](W, A, K) what the race costs: lost_update (the value written is made of what was read before the
---                             await: `n = d[k]; await ...; d[k] = n + 1`), stale_check (what was read decides whether
---                             to write, and the write takes the place's value anew: `if self.n >= a: await ...;
---                             self.n -= a` overdraws), done_twice (what was read decides, the value written owes nothing
---                             to the place: `if c is None: c = await load()`, two tasks both load, the state is the same),
---                             blind (what was read neither decides nor is written: the last write wins, as it would anyway).
---                             The first two lose state; the last two only spend work. What decides is the condition of an
---                             `if` that holds the write or returns before the await: one asking whether the work is done
---                             (`is None`, `in`, `not x`, `isinstance`) makes it done_twice even where the value is made of
---                             what was read (`if not isinstance(xs, list): xs = await list_of(xs)`); one comparing a value
---                             (`>=`, `==`) makes a write that takes the place anew stale_check
+--   race_at[race](W, A)       in an `async def`, W writes a place outside it and the task read it before the await A
+--                             (`x += await f()`, `n = d[k]; await ...; d[k] = n + 1`), and the other roles of
+--                             ../concurrency/races.rofl, which says race, race_kind, repeats and harms from them in no
+--                             language's words: feeds (the read is in the value, or a name it bound is), anew (`+=`, or the
+--                             value reads the place again), guard (the condition of an `if` that holds the write or returns
+--                             before the await reads the place: `>`, `<`, `>=`, `<=`, `==`, `!=` ask a value, anything else,
+--                             `is None`, `in`, `not x`, `isinstance`, asks done; so does a try whose body reads the place
+--                             and whose handler writes it), work (the awaited call's effect, a library
+--                             call's own or a corpus function's effect_of)
 --   unlocked[task](W, P)      W, in a function a thread runs, writes the place P outside it with no lock held
 --   loop_wait[task](A, L)     the await A waits on every turn of the `for` loop L and no turn needs what the last gave
 --   serial[task](A, B)        `x = await f()` then an await B that reads no name the first step gave: one gather
@@ -42,6 +38,7 @@
 
 imports(task, py). imports(task, graph). imports(task, code). imports(task, value). imports(task, ast_ts). imports(task, effect).
 imports(task, main). imports(main, task).
+imports(race, py). imports(race, ast_ts). imports(race, value). imports(race, effect). imports(race, main). imports(main, race).
 
 -- ===================================================================== WHERE A HANDED FUNCTION RUNS
 -- conc_where(Top, Class, How): what the stubs cannot say; a method's own row overrides its class's
@@ -162,9 +159,11 @@ conc_awaits_below(V) :- conc_assign(W, _), child[ast_ts](W, right, 0, V), py_wit
 conc_race(W, A, W) :- conc_wait_in(W, A), ts_k[ast_ts](W, python, augmented_assignment), conc_write(W, F, _, _), conc_async(F).
 conc_race(W, A, R) :- conc_wait_in(W, A), conc_write(W, F, P, _), conc_async(F), child[ast_ts](W, right, 0, V), conc_under(V, R),
                       conc_read(R, F, P, _).
+-- a read on an earlier line and the await in the value: `if x is None: x = await f()`
+conc_race(W, A, R) :- conc_wait_in(W, A), conc_write(W, F, P, LW), conc_async(F), conc_read(R, F, P, LR), LR < LW.
 conc_both_held(W, R) :- conc_locked(W, Wt), conc_locked(R, Wt).
 conc_race_on(W, A, R) :- conc_race(W, A, R), not conc_both_held(W, R).
-race[task](W, A) :- conc_race_on(W, A, _).
+race_at[race](W, A) :- conc_race_on(W, A, _).
 
 -- ===================================================================== WHAT A RACE COSTS
 -- the nodes of the value a racing write writes
@@ -199,19 +198,20 @@ conc_guard(W, A, I) :- conc_race_on(W, A, _), conc_gread(W, R), conc_cond(I, R),
 conc_value_op(">"). conc_value_op("<"). conc_value_op(">="). conc_value_op("<="). conc_value_op("=="). conc_value_op("!=").
 edb(conc_value_op).
 conc_value_test(I) :- conc_guard(_, _, I), child[ast_ts](I, condition, 0, C), attr[ast_ts](C, operators, Op), conc_value_op(Op).
-conc_done_guard(W, A) :- conc_guard(W, A, I), not conc_value_test(I).
-conc_value_guard(W, A) :- conc_guard(W, A, I), conc_value_test(I).
+guard[race](W, A, done) :- conc_guard(W, A, I), not conc_value_test(I).
+-- `try: return self.x` then `except AttributeError: self.x = await f()`: the read failing asks whether it is done
+guard[race](W, A, done) :- conc_race_on(W, A, _), conc_gread(W, R), py_within[py](S, R), py_block_of[py](S, BT),
+                           child[ast_ts](T, body, 0, BT), py_handler[py](T, H), py_within[py](SW, W), conc_up(SW, S1),
+                           py_block_of[py](S1, BH), child[ast_ts](H, _, _, BH).
+guard[race](W, A, value) :- conc_guard(W, A, I), conc_value_test(I).
+feeds[race](W) :- conc_feeds(W, _).
 -- the write takes the place anew: `+=`, or its value reads the place after the await
-conc_anew(W) :- conc_race_on(W, _, _), ts_k[ast_ts](W, python, augmented_assignment).
-conc_anew(W) :- conc_race_on(W, _, _), conc_write(W, F, P, _), conc_in_wv(W, N), conc_read(N, F, P, _).
-conc_twice(W, A) :- conc_done_guard(W, A).
-conc_lost(W, A) :- conc_race_on(W, A, R), conc_feeds(W, R), not conc_done_guard(W, A).
-conc_stale(W, A) :- conc_value_guard(W, A), conc_anew(W), not conc_done_guard(W, A), not conc_lost(W, A).
-conc_twice(W, A) :- conc_value_guard(W, A), not conc_anew(W), not conc_lost(W, A).
-race_kind[task](W, A, lost_update) :- conc_lost(W, A).
-race_kind[task](W, A, stale_check) :- conc_stale(W, A).
-race_kind[task](W, A, done_twice) :- conc_twice(W, A).
-race_kind[task](W, A, blind) :- conc_race_on(W, A, _), not conc_lost(W, A), not conc_stale(W, A), not conc_twice(W, A).
+anew[race](W) :- conc_race_on(W, _, _), ts_k[ast_ts](W, python, augmented_assignment).
+anew[race](W) :- conc_race_on(W, _, _), conc_write(W, F, P, _), conc_in_wv(W, N), conc_read(N, F, P, _).
+-- what the await waits for: the call it awaits, a library call by its effect, a call of the corpus by its function's
+conc_awaited(A, C) :- conc_race_on(_, A, _), child[ast_ts](A, _, _, C), ts_k[ast_ts](C, python, call).
+work[race](A, E) :- conc_awaited(A, C), call_effect[effect](C, E).
+work[race](A, E) :- conc_awaited(A, C), py_call[py](C, G, _), effect_of[effect](G, E).
 
 -- ===================================================================== A THREAD WITH NO LOCK
 unlocked[task](W, P) :- starts[task](_, F, thread), conc_write(W, F, P, _), not conc_locked(W, _).

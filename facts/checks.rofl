@@ -4016,6 +4016,7 @@ check_file("js_concurrency", "domains/cs/software/code/js/rules/js-api-effects.r
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_concurrency", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-facts.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-check.rofl").
@@ -5554,6 +5555,7 @@ check_file("python_concurrency", "domains/cs/software/code/python/stdlib-effects
 check_file("python_concurrency", "domains/cs/software/code/python/flow.rofl").
 check_file("python_concurrency", "domains/cs/software/code/python/summaries.rofl").
 check_file("python_concurrency", "domains/cs/software/code/python/control.rofl").
+check_file("python_concurrency", "domains/cs/software/code/concurrency/races.rofl").
 check_file("python_concurrency", "domains/cs/software/code/python/concurrency.rofl").
 check_file("python_concurrency", "domains/cs/software/code/python/concurrency-oracle.rofl").
 check_file("python_concurrency", "examples/python/concurrency/expected.rofl").

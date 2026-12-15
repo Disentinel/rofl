@@ -8,8 +8,11 @@
 #                           threads run in turn, an executor of one worker): an update was lost
 #   twice(Case)             run so, it starts the functions of store.py more often than one after the other: work was
 #                           done twice where the second run would have found it done
-import asyncio, concurrent.futures, gc, importlib, inspect, os, sys, threading, traceback, warnings
+#   acted(Case)             run so, it appends more lines to store.py's outbox than one after the other: an act
+#                           outside the program was done twice
+import asyncio, concurrent.futures, gc, importlib, inspect, os, sys, tempfile, threading, traceback, warnings
 src = os.path.abspath(sys.argv[1])
+os.chdir(tempfile.mkdtemp())
 sys.path.insert(0, src)
 APP = os.path.join(src, "app.py")
 sys.set_coroutine_origin_tracking_depth(8)
@@ -71,14 +74,23 @@ mon = sys.monitoring
 mon.use_tool_id(mon.PROFILER_ID, "concurrency-trace")
 mon.register_callback(mon.PROFILER_ID, mon.events.PY_START, on_start)
 
+def outbox():
+    try:
+        with open("outbox.txt") as f:
+            return len(f.readlines())
+    except FileNotFoundError:
+        return 0
+
 def counted(name, serial):
     starts[0] = 0
+    if os.path.exists("outbox.txt"):
+        os.remove("outbox.txt")
     mon.set_events(mon.PROFILER_ID, mon.events.PY_START)
     try:
         st = twice(name, serial)
     finally:
         mon.set_events(mon.PROFILER_ID, 0)
-    return st, starts[0]
+    return st, starts[0], outbox()
 
 def twice(name, serial):
     m = importlib.reload(app)
@@ -128,9 +140,11 @@ for name in sorted(vars(app)):
         if not t.kept and t.line:
             out.append(f'unkept("{name}", {t.line}).')
     if name.startswith(("race_", "calm_", "thread_")):
-        (both, n_both), (one, n_one) = counted(name, False), counted(name, True)
+        (both, n_both, o_both), (one, n_one, o_one) = counted(name, False), counted(name, True)
         if both != one:
             out.append(f'lost("{name}").')
         if n_both > n_one:
             out.append(f'twice("{name}").')
+        if o_both > o_one:
+            out.append(f'acted("{name}").')
 print("\n".join(sorted(set(out), key=out.index)))
