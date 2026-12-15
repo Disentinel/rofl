@@ -406,6 +406,11 @@ bet(t_cell_summaries_php, "summaries in PHP: what a function, method or closure 
 -- (fast build), 7 945 summaries over 3 766 functions, 250 with an input open to magic
 observed(m_analysis_cells, 110, 20261215, "summaries in PHP done (world php_summaries: 44 of 44 expected summaries said, 0 wrong, 0 extra: named and default arguments, variadics, by reference, static properties, ??, recursion self and mutual, closures with use() and arrow functions, a callable by a string, by [C::class, 'm'] and call_user_func, effects through a callee, constructors and promoted properties, static:: late binding, an interface; __call and __get said open)").
 result(t_cell_summaries_php, m_analysis_cells, 109, 110).
+-- concurrency in @js, the first concurrency cell (world js_concurrency: 35 cases, 0 missing, 0 wrong; ESLint's
+-- require-atomic-updates and no-await-in-loop agree line by line); webpack/lib 450 files +0.14 % steps, the same memory
+observed(m_analysis_cells, 111, 20261215, "concurrency in TypeScript/JS done (js_concurrency: the tasks (async, microtask, macrotask, io callback, a worker's thread), a promise nobody waits for, a value read before an await and written after it, an await on every turn of a loop, two awaits that could be one Promise.all, an async callback nobody waits for, a binding two tasks share; 35 of 35 cases, 0 wrong, ESLint agrees on every race and loop)").
+bet(t_cell_conc_ts, "concurrency in @js: what runs as a task of its own and when, a floating promise, a read-modify-write across an await, an await in a loop whose turns do not need each other, two awaits in a row that could run together, an async callback whose caller drops its promise, a binding one task writes and another touches (domains/cs/software/code/js/rules/js-concurrency.rofl, world js_concurrency)").  aims_at(t_cell_conc_ts, stdlib).  forecast(t_cell_conc_ts, m_analysis_cells, up).  runs(pr_504, t_cell_conc_ts).
+result(t_cell_conc_ts, m_analysis_cells, 110, 111).
 
 -- owner, 2026-12-11 15:24: domains/ paths by OECD FOS + ACM CCS, the long words shortened (models/process/mgmt/fos-short.rofl)
 decided(d_domains, vadim, 20261211, "domains/ paths by OECD FOS + ACM CCS, long words shortened").

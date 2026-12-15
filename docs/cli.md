@@ -1038,6 +1038,21 @@ an async callback of a timer or an emitter that may reject (`rejection`), a sync
 `process.exit`. Not followed: a promise kept in a variable and awaited later, `new Promise` whose executor rejects. It
 costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
 Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
+**Concurrency** (what runs as a task of its own and what two tasks share) is
+`domains/cs/software/code/js/rules/js-concurrency.rofl`, part of `@js`: `rofl ask 'race[task](W, A)' @js code.rofl`
+names each write W of a binding that lives outside its async function (a module's `let`, a closure's) made from what was
+read of it before the await A (`x += await f()`, `if (!c) c = await f()`): another task may write it during A.
+`floating[task](X)`: a promise nobody waits for (`load(p);`, `p.then(f)`; `.catch(f)`, `.then(f, g)` and `void p`
+are waited for). `loop_wait[task](A, L)`: an await on every turn of the loop L whose result no later turn needs.
+`serial[task](A, B)`: `const x = await f()` and right after it an await that reads none of what it declared, one
+`Promise.all`. `detached[task](F, C)`: an async callback whose caller drops its promise (`forEach`, `filter`, a timer,
+an outside call's callback). `task[task](F, How)` (async, microtask, macrotask, io), `thread[task](C)` (`new Worker`),
+`shared[task](D, F)`: a binding one task writes and another touches. Not followed: the fields of `this` and of objects,
+an emitter's callbacks, a worklist a loop mutates through an object (it is not seen as carried). It costs +0.14 % steps
+and no memory over `@js` without it (webpack/lib, 450 files: 0 races, 10 loops ESLint's `no-await-in-loop` names too,
+2 serial pairs, 10 floating promises, 6 shared bindings). Checked by `npm test` as `js_concurrency` over
+`examples/checks/concurrency/src`: each case owes what its name says, and ESLint's `require-atomic-updates` and
+`no-await-in-loop` agree line by line.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
