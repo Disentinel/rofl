@@ -1160,6 +1160,21 @@ overload of its arity and names, every override below the method placed, a lambd
 property's getter and setter), so summaries compose and a recursion is a fixpoint. Checked by `npm test` as
 `csharp_summaries` (`examples/csharp/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under
 `dotnet run`; `sum_score(Hit, Missed, Wrong, N)`, 50, 0, 0 of 50).
+**An outside input of C# that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@csharp` (`domains/cs/software/code/csharp/taint.rofl`), the words of `@js`, `@python` and `@java`. Inputs are
+the effects (`env_read`, `disk_read`, `stdin`, `net_request`) and `Main`'s args; a read that answers a number
+(`reader.Read(buf, 0, n)`) gives none. Sinks: a command (any argument of a `proc_spawn`, or the `Process` started), a path
+(the file a static call or a constructor names), a request (only where @graph's table says the call is one:
+`client.GetStringAsync(url)`, not `writer.Write(s)`), SQL (a command's `CommandText`, `new SqlCommand(sql, ..)`), a type
+name (`Type.GetType`, `Assembly.Load`), a document deserialized (`DataContractSerializer.ReadObject`,
+`XmlSerializer.Deserialize`, `BinaryFormatter.Deserialize`). Carried by `flows[csharp]` inside a method, by `+`, `??`,
+`?:`, interpolation, arrays, a library call, an object initializer of the library, what is added to a collection or a
+member answering its own type (`sb.Append(x)`, `p.StartInfo.ArgumentList.Add(x)`), and across a call of the corpus by
+what its method says of its parameters (its result, a sink, a field); a call or a property of .NET every member of
+which by that name returns a number or a boolean (`int.Parse`, `s.Length`, `s.Equals`) carries nothing, read from .NET's
+sources. Ask `rofl ask 'tainted[taint](S, Src, K)' @csharp code.rofl`. Checked by `npm test` as `csharp_taint`
+(`examples/csharp/taint`: .NET ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed,
+Wrong, N)`, 18, 0, 0 of 18, no path from 9 clean cases).
 
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
