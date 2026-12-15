@@ -1127,6 +1127,16 @@ auto-property written and read through `this`, an instance, the class or a bare 
 setter's `value` and its getter's result, a lambda run as a delegate (`f(x)`, `f.Invoke(x)`). A place with no node is a
 term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`. Checked by `npm test` as `csharp_flow` (`examples/csharp/flow`, its
 `expected.rofl` written before the rules and run by `dotnet run` in `verify/`; `flow_score(Hit, Missed, Wrong, N)`, 73, 0, 0 of 73).
+**Where a value of PHP goes**: `flows[php](X, Y)` of `@php` (`domains/cs/software/code/php/flow.rofl`), the value at X may
+be the value at Y unchanged: a variable read or assigned (a variable is the whole function's; an arrow function sees those
+around it, a closure only its parameters and what `use` hands it), an argument into its parameter by position or by name, a
+default where the call leaves one out, the rest into a variadic one's elements, `...$a` spread into the parameters, a
+by-reference parameter back into the caller's variable, a result into its call, `new` and `parent::__construct`, a promoted
+parameter into its property, a property or constant through `$this`, an instance, `self::`, `static::` or the class, a closure
+run by a call of the variable holding it, `??` and `?:`, an array's elements (`[..]`, `$a[] =`, `$a[k]`, `[$x, $y] =`,
+`list(..) =`, `foreach`). A place with no node is a term: `var(F, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by
+`npm test` as `php_flow` (`examples/php/flow`, its `expected.rofl` written before the rules and run by
+`php -d zend.assertions=1 verify/verify.php`; `flow_score(Hit, Missed, Wrong, N)`, 79, 0, 0 of 79).
 **Whether C# code runs**: `control.rofl` of `@csharp` (`domains/cs/software/code/csharp/control.rofl`), in the words of
 @java's: `guarded[csharp](X)` a call or statement may not run when its method runs (an arm of `if`, a section of `switch`
 or an arm of a switch expression, a loop's body, a handler, the right of `&&`, `||`, `??`, what follows `?.`, `?:`, a
