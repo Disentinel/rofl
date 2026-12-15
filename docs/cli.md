@@ -1352,6 +1352,25 @@ counts as never returning only where @graph puts it on one static, private, fina
 `expected.rofl` written before the rules and checked by `Trace.java`, the JVM under JDI; `cf_score(Right, Loose, Wrong,
 N)` 64, 4, 0 of 68, `fn_score` 37, 2, 0 of 39).
 
+**What may fail in Java and where it is caught**: `errors.rofl` of `@java` (`domains/cs/software/code/java/errors.rofl`,
+book `[error]`, the words of `@js` and `@python`): `fail_at[error](X, How)` (throw, builtin, call), `raises[error](F,
+Class)`, `caught_at[error](X, Handler)`, `escapes[error](F, Class)` (a public method or constructor lets it out),
+`unhandled[error](F, thread|main)` (a thread's lambda, a Runnable's or a Thread's `run`, a `static main` that may
+throw), `swallowed[error](H)` (a `catch` with no statement, a `finally` that returns), `rethrown[error](H, X,
+same|wrapped|hidden)` (`throw e`, `throw new X(e)`, a new one that drops it), `declared_quiet[error](F, Class)` (a
+`throws` nothing in the method throws, every call in it followed, overrides left out), `checked[error](Class)`,
+`ends_process[error](X)`. A failure starts at a `throw`, a call of the JDK whose member throws by its own sources
+(`jdk_throws` of `domains/cs/software/code/java/facts/jdk-surface.rofl`: what its `throws` names and what its body throws outside every try; the
+overload by arity, varargs and a string literal), or a call of the corpus whose method may throw or says so in its
+`throws` (every override below the one named), and climbs to the first `catch` of a try whose body or resources hold
+it that names its class or a base (the JDK's and the corpus's), or a `finally` that returns; `throw e` lets out only
+what the handler took. Not followed: a resource's `close()`, an array index or a null field, what the JDK throws
+through the members it calls, an Executor's task. Ask `rofl ask 'escapes[error](F, C)' @java code.rofl`. +3.0 %
+steps on the 1 140 files of Guava, commons-io and commons-lang3. Checked by `npm test` as `java_errors`
+(`examples/java/errors`: the JVM ran every case under JDI, `Trace.java`; `err_score(Kind, Hit, Missed, Wrong, N)`, 40
+of 40 over escapes, handled, rethrown, swallowed, unhandled and declared_quiet; 2 said that did not happen, a
+`t.join()` that may be interrupted).
+
 **C#'s standard library** is the library `@csharp` (`domains/cs/software/code/csharp/`), over `@graph`'s C# and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @csharp code.rofl`. What .NET 10's base class library declares
 and does is read from dotnet/runtime's own sources (tag v10.0.9), not listed: `scanner/bcl.ts RUNTIME` scans the Linux
