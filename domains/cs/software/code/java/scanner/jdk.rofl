@@ -19,6 +19,10 @@
 --                                                (`Locale.getDefault()`; `new Formatter()` is "<init>" of Formatter)
 --   src_arg(X, I, Type)                          the I-th argument of X is of the class Type, by its form
 --   src_arg_call(X, I, Recv, Name)               the I-th argument of X is the call Name of the type Recv
+--   src_varargs(Pkg, Cls, Name, L)              the member Name at line L takes its last parameters as varargs
+--   src_throws(Pkg, Cls, Name, L, Exc, How)      the member Name at line L may throw the class Exc, by simple name: its
+--                                                `throws` names it (declared), or its body throws it itself, `throw new
+--                                                Exc(..)` outside every try, lambda and class written in it (body)
 imports(main, ast_ts).
 
 edb(src_up). edb(src_kind).
@@ -79,6 +83,7 @@ st(M, inst) :- mem(_, M), not stat(M).
 mparam(M, X) :- mem(_, M), child[ast_ts](M, parameters, _, Ps), child[ast_ts](Ps, c, _, X), node[ast_ts](X, java, formal_parameter, _).
 mparam(M, X) :- mem(_, M), child[ast_ts](M, parameters, _, Ps), child[ast_ts](Ps, c, _, X), node[ast_ts](X, java, spread_parameter, _).
 arity(M, N) :- mem(_, M), N is count(X : mparam(M, X)).
+src_varargs(P, C, Name, L) :- member(D, M, Name, _), cls(D, P, C), line[ast_ts](M, L), mparam(M, X), node[ast_ts](X, java, spread_parameter, _).
 member(D, M, Name, N) :- mname(M, Name), arity(M, N), mem(D, M).
 src_member(P, C, Name, N, L, V, S) :- member(D, M, Name, N), cls(D, P, C), vis(D, M, V), st(M, S), line[ast_ts](M, L).
 -- the type of each parameter, by simple name, where it is a class (`String s`, `List<T> xs`), not a primitive
@@ -123,3 +128,13 @@ arg_name(M, X, I, V) :- calls(M, X, _, _, _), arg(X, I, A), node[ast_ts](A, java
 param_type(M, V, T) :- mparam(M, F), child[ast_ts](F, name, _, Nm), attr[ast_ts](Nm, text, V), child[ast_ts](F, type, _, Y), tname(Y, T).
 src_arg(X, I, T) :- arg_name(M, X, I, V), param_type(M, V, T).
 src_arg_call(X, I, R, Name) :- arg(X, I, A), recv(A, R), child[ast_ts](A, name, _, N), attr[ast_ts](N, text, Name).
+
+-- WHAT A MEMBER MAY THROW: what its `throws` names, and what its own body throws where nothing of it can catch it
+src_throws(P, C, Name, L, E, declared) :- member(D, M, Name, _), cls(D, P, C), line[ast_ts](M, L), child[ast_ts](M, c, _, T),
+                                          node[ast_ts](T, java, throws, _), child[ast_ts](T, c, _, X), tname(X, E).
+edb(fence). fence(try_statement). fence(try_with_resources_statement). fence(lambda_expression). fence(class_body).
+open_at(M, B) :- mem(_, M), child[ast_ts](M, body, _, B).
+open_at(M, Y) :- open_at(M, X), child[ast_ts](X, _, _, Y), node[ast_ts](Y, java, K, _), not fence(K).
+src_throws(P, C, Name, L, E, body) :- open_at(M, X), node[ast_ts](X, java, throw_statement, _), child[ast_ts](X, c, 0, N),
+                                      node[ast_ts](N, java, object_creation_expression, _), child[ast_ts](N, type, _, Y), tname(Y, E),
+                                      member(D, M, Name, _), cls(D, P, C), line[ast_ts](M, L).

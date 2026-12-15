@@ -1,0 +1,138 @@
+-- expected.rofl — WHAT FAILS IN src/ AND WHERE IT IS CAUGHT, written before the rules of
+-- domains/cs/software/code/java/errors.rofl. Every public static method of App with no parameter is a case, and Tool's
+-- main (run with no argument) is the case "main". The JVM ran them: `javac -d /tmp/je src/*.java verify/Run.java &&
+-- java -cp /tmp/je Trace.java src` prints these lines but swallowed and declared_quiet:
+--   escaped(Case, Class)    the exception that left the case is of Class (its class and each base, to Throwable)
+--   rethrown(Case, How)     it left from a handler of the case: the exception the handler took (same), a new one with it
+--                           as its cause (wrapped), a new one that drops it (hidden)
+--   handled(File, Line)     the `catch` at Line of File took an exception: its body ran
+--   unhandled(Case, thread) an exception ended a thread the case started; unhandled(main, main): it left a program's main
+-- A case named by no escaped lets nothing out. Read off the code, not the run:
+--   swallowed(Case)              a handler of the case does nothing (an empty body, a comment alone) or a `finally`
+--                                returns while an exception is on its way
+--   declared_quiet(Case, Class)  the case declares `throws Class` and nothing in it can throw one: the whole list
+edb(ran). edb(escaped). edb(rethrown). edb(handled). edb(unhandled). edb(swallowed). edb(declared_quiet).
+swallowed("okSwallowed"). swallowed("okIgnored"). swallowed("okFinallyReturn").
+declared_quiet("okDeclared", "IOException").
+escaped("failChecked", "Exception").
+escaped("failChecked", "IOException").
+escaped("failChecked", "Throwable").
+escaped("failCustom", "AppError").
+escaped("failCustom", "ConfigError").
+escaped("failCustom", "Exception").
+escaped("failCustom", "RuntimeException").
+escaped("failCustom", "Throwable").
+escaped("failHelper", "Exception").
+escaped("failHelper", "IllegalArgumentException").
+escaped("failHelper", "RuntimeException").
+escaped("failHelper", "Throwable").
+escaped("failHidden", "Exception").
+escaped("failHidden", "IllegalStateException").
+escaped("failHidden", "RuntimeException").
+escaped("failHidden", "Throwable").
+escaped("failLoad", "Exception").
+escaped("failLoad", "FileSystemException").
+escaped("failLoad", "IOException").
+escaped("failLoad", "NoSuchFileException").
+escaped("failLoad", "Throwable").
+escaped("failMultiRethrow", "Exception").
+escaped("failMultiRethrow", "FileSystemException").
+escaped("failMultiRethrow", "IOException").
+escaped("failMultiRethrow", "NoSuchFileException").
+escaped("failMultiRethrow", "Throwable").
+escaped("failNestedTry", "Exception").
+escaped("failNestedTry", "IllegalArgumentException").
+escaped("failNestedTry", "NumberFormatException").
+escaped("failNestedTry", "RuntimeException").
+escaped("failNestedTry", "Throwable").
+escaped("failNull", "Exception").
+escaped("failNull", "NullPointerException").
+escaped("failNull", "RuntimeException").
+escaped("failNull", "Throwable").
+escaped("failOpen", "Exception").
+escaped("failOpen", "FileNotFoundException").
+escaped("failOpen", "IOException").
+escaped("failOpen", "Throwable").
+escaped("failParse", "Exception").
+escaped("failParse", "IllegalArgumentException").
+escaped("failParse", "NumberFormatException").
+escaped("failParse", "RuntimeException").
+escaped("failParse", "Throwable").
+escaped("failRead", "Exception").
+escaped("failRead", "FileSystemException").
+escaped("failRead", "IOException").
+escaped("failRead", "NoSuchFileException").
+escaped("failRead", "Throwable").
+escaped("failRethrow", "Exception").
+escaped("failRethrow", "IllegalArgumentException").
+escaped("failRethrow", "RuntimeException").
+escaped("failRethrow", "Throwable").
+escaped("failThrow", "Exception").
+escaped("failThrow", "IllegalStateException").
+escaped("failThrow", "RuntimeException").
+escaped("failThrow", "Throwable").
+escaped("failVirtual", "Exception").
+escaped("failVirtual", "IllegalArgumentException").
+escaped("failVirtual", "NumberFormatException").
+escaped("failVirtual", "RuntimeException").
+escaped("failVirtual", "Throwable").
+escaped("failWrapped", "Exception").
+escaped("failWrapped", "RuntimeException").
+escaped("failWrapped", "Throwable").
+escaped("failWrapped", "UncheckedIOException").
+escaped("failWrongCatch", "Exception").
+escaped("failWrongCatch", "IllegalArgumentException").
+escaped("failWrongCatch", "RuntimeException").
+escaped("failWrongCatch", "Throwable").
+escaped("main", "Exception").
+escaped("main", "IllegalArgumentException").
+escaped("main", "RuntimeException").
+escaped("main", "Throwable").
+handled("App.java", 102).
+handled("App.java", 110).
+handled("App.java", 119).
+handled("App.java", 127).
+handled("App.java", 135).
+handled("App.java", 143).
+handled("App.java", 151).
+handled("App.java", 164).
+handled("App.java", 171).
+handled("App.java", 203).
+handled("App.java", 85).
+handled("App.java", 94).
+handled("Lib.java", 29).
+ran("failChecked").
+ran("failCustom").
+ran("failHelper").
+ran("failHidden").
+ran("failLoad").
+ran("failMultiRethrow").
+ran("failNestedTry").
+ran("failNull").
+ran("failOpen").
+ran("failParse").
+ran("failRead").
+ran("failRethrow").
+ran("failThrow").
+ran("failVirtual").
+ran("failWrapped").
+ran("failWrongCatch").
+ran("main").
+ran("okCatchBase").
+ran("okCatchException").
+ran("okCatchJdkBase").
+ran("okCaught").
+ran("okDeclared").
+ran("okFinallyReturn").
+ran("okIgnored").
+ran("okInCallee").
+ran("okResource").
+ran("okSwallowed").
+ran("threadDies").
+ran("threadOk").
+rethrown("failHidden", hidden).
+rethrown("failMultiRethrow", same).
+rethrown("failRethrow", same).
+rethrown("failWrapped", wrapped).
+unhandled("main", main).
+unhandled("threadDies", thread).
