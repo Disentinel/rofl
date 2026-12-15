@@ -1167,6 +1167,16 @@ run by a call of the variable holding it, `??` and `?:`, an array's elements (`[
 `list(..) =`, `foreach`). A place with no node is a term: `var(F, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by
 `npm test` as `php_flow` (`examples/php/flow`, its `expected.rofl` written before the rules and run by
 `php -d zend.assertions=1 verify/verify.php`; `flow_score(Hit, Missed, Wrong, N)`, 79, 0, 0 of 79).
+**What a PHP function does with its inputs**: `summary[php](F, In, Out)` of `@php`
+(`domains/cs/software/code/php/summaries.rofl`, over `flows[php]`), said once for every call of F (a function, a method,
+a closure, an arrow function): the value its input In (a parameter `var(F, Name)`, `elem(P)` for what a variadic P
+collects, a property `fld(C, Key)` it reads, a variable a closure sees) is given may be unchanged its result `res(F)`, a
+property `fld(C, Key)`, a by-reference parameter `var(F, Name)`, or argument I of a call with the effect E, `eff(E, I)`.
+A call inside F is crossed by the summary of what it runs (every override below the method placed, so `static::` reaches
+the class called; a closure; a callable named by a string, `[C::class, 'm']` or `call_user_func`). Where an input reaches
+a call or a read that `__call`, `__callStatic` or `__get` answers, `summary_open[php](F, In, C)` says so instead of a
+guess. Checked by `npm test` as `php_summaries` (`examples/php/summaries`, `expected.rofl` written before the rules and
+asserted by `verify/verify.php` under php; `sum_score(Hit, Missed, Wrong, N)`, 44, 0, 0 of 44).
 **Whether C# code runs**: `control.rofl` of `@csharp` (`domains/cs/software/code/csharp/control.rofl`), in the words of
 @java's: `guarded[csharp](X)` a call or statement may not run when its method runs (an arm of `if`, a section of `switch`
 or an arm of a switch expression, a loop's body, a handler, the right of `&&`, `||`, `??`, what follows `?.`, `?:`, a

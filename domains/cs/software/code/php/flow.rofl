@@ -152,10 +152,30 @@ phf_ctor[php](K, G) :- phf_own_ctor[php](K, G).
 phf_ctor[php](K, G) :- holder[graph](K), inherits[graph](K, B, extends), phf_ctor[php](B, G), not phf_has_ctor[php](K).
 phf_runs[php](C, G) :- phf_mruns[php](C, G).
 phf_runs[php](C, L) :- phf_lam_call[php](C, L).
+phf_runs[php](C, G) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), phf_cb_at[php](G, F).
 -- a closure handed to a place, run by a call of a value that place gives: `$f(..)`
 phf_lam_at[php](L, P) :- phf_lam[php](L), flows[php](L, P).
 phf_lam_at[php](L, Q) :- phf_lam_at[php](L, P), flows[php](P, Q).
 phf_lam_call[php](C, L) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), phf_lam_at[php](L, F).
+-- a callable named: a string that names a function (`'Ns\\f'`), `[C::class, 'm']` or `[$o, 'm']`, run by `$f(..)` where it
+-- comes and by `call_user_func($f, ..)`, whose arguments after the first are the callee's
+phf_cb[php](V, G) :- ts_k[ast_ts](V, php, string), child[ast_ts](V, c, 0, X), ts_text[ast_ts](X, T), K is str_segs(T, "\\"),
+                     J is K - 1, Name is str_seg(T, "\\", J), symbol[graph](G, function, Name).
+phf_cb[php](L, G) :- phf_init[php](L, E0), child[ast_ts](L, c, I0, E0), phf_init[php](L, E1), child[ast_ts](L, c, I1, E1), I1 > I0,
+                     ts_c[ast_ts](E0, c, 0, X0), phf_cb_cls[php](X0, C), ts_c[ast_ts](E1, c, 0, S), ts_k[ast_ts](S, php, string),
+                     child[ast_ts](S, c, 0, N), ts_text[ast_ts](N, Name), phf_meth[php](C, Name, M), phf_override[php](M, G).
+phf_cb_cls[php](X, C) :- ts_k[ast_ts](X, php, class_constant_access_expression), child[ast_ts](X, c, 0, N), child[ast_ts](X, c, 1, K),
+                         ts_text[ast_ts](K, "class"), phf_of[php](N, C).
+phf_cb_cls[php](X, C) :- phf_of[php](X, C).
+phf_cb_at[php](G, P) :- phf_cb[php](V, G), flows[php](V, P).
+phf_cb_at[php](G, Q) :- phf_cb_at[php](G, P), flows[php](P, Q).
+phf_ufunc[php](C, G) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), ts_text[ast_ts](F, "call_user_func"),
+                        phf_arg[php](C, 0, A), phf_argv[php](A, X), phf_cb_at[php](G, X).
+phf_ufunc[php](C, G) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), ts_text[ast_ts](F, "call_user_func"),
+                        phf_arg[php](C, 0, A), phf_argv[php](A, X), phf_cb[php](X, G).
+phf_step[php](X, P) :- phf_ufunc[php](C, G), phf_arg[php](C, I, A), I > 0, phf_argv[php](A, X), J is I - 1, phf_pplace[php](G, J, P),
+                       not phf_vpar[php](G, J).
+phf_step[php](res(G), C) :- phf_ufunc[php](C, G).
 -- what `use ($x)` hands a closure is the variable $x around it; `use (&$x)` hands it back
 phf_use[php](L, N, Name) :- phf_lam[php](L), child[ast_ts](L, c, _, U), ts_k[ast_ts](U, php, anonymous_function_use_clause),
                             ts_c[ast_ts](U, c, _, N), phf_vname[php](N, Name).
