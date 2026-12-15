@@ -1099,6 +1099,18 @@ call inside F is crossed by the summary of what it runs (the overload of its ari
 placed, a lambda that reaches its receiver, `super(..)`), so summaries compose and a recursion is a fixpoint. Checked by
 `npm test` as `java_summaries` (`examples/java/summaries`, `expected.rofl` written before the rules and asserted by
 `verify/Verify.java` under `java -ea`; `sum_score(Hit, Missed, Wrong, N)`, 34, 0, 0 of 34).
+**An outside input of Java that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@java` (`domains/cs/software/code/java/taint.rofl`), the words of `@js` and `@python`. Inputs are the effects
+(`env_read`, `disk_read`, `stdin`, `net_request`), `System.in` and `main`'s argv; a call that makes a handle the table says
+methods of (`url.openConnection()`) is no input yet, a stream is. Sinks: a command (any argument of a `proc_spawn`, or the
+`ProcessBuilder` started), a path (the file a static call or a constructor names), a request (the argument, or the `URL`
+opened), SQL (JDBC's `executeQuery`, `prepareStatement`...), a class name (`Class.forName`, `loadClass`), a stream
+deserialized (`readObject`). Carried by `flows[java]` inside a method, by `+`, arrays, a library call, what is added to a
+collection or a builder, and across a call of the corpus by what its method says of its parameters (its result, a sink, a
+field); a JDK call whose every overload returns a number or a boolean carries nothing. Ask
+`rofl ask 'tainted[taint](S, Src, K)' @java code.rofl`. Checked by `npm test` as `java_taint` (`examples/java/taint`: Java
+ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 16, 0, 0 of 16, no
+path from 9 clean cases).
 **Whether Python code runs**: `control.rofl` of `@python` (`domains/cs/software/code/python/control.rofl`), in the words of
 js-controlflow: `guarded[py](X)` a call or statement may not run when its def runs (an arm of if/elif/else, a case, a loop's body,
 a handler, the right of and/or, `?:`, a comprehension, a lambda, a step after one that may leave), `dead[py](X)` it never runs

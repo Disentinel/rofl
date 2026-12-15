@@ -171,6 +171,13 @@ jdk_root("java/lang", C, C) :- jdk_quiet_cls("java/lang", C).
 jdk_fn_type(P, C, F, P2, C2) :- jdk_has(P, C, F, _, P1, C1, _), jdk_returns(P1, C1, F, Ty), jdk_sees(P1, C1, P2, C2),
                                jdk_tname_is(Ty, C2), jdk_quiet_cls(P2, C2).
 api_returns(java, T, F, Ty) :- jdk_root(P, C, T), jdk_fn_type(P, C, F, P2, C2), Ty is concat(P2, concat(".", C2)).
+-- and a type that is not quiet, under the name the table writes its rows: `URI.create(u).toURL().openStream()` is
+-- openStream of "URL"
+jdk_row_root(P, C, T) :- jdk_tname(P, C, T), api_effect(java, T, _, _), not jdk_quiet_cls(P, C).
+jdk_row_cls(P, C) :- jdk_row_root(P, C, _).
+jdk_fn_loud(P, C, F, P2, C2) :- jdk_row_cls(P2, C2), jdk_tname_is(Ty, C2), jdk_returns(P1, C1, F, Ty), jdk_sees(P1, C1, P2, C2),
+                               jdk_has(P, C, F, _, P1, C1, _).
+api_returns(java, T, F, Ty) :- jdk_root(P, C, T), jdk_fn_loud(P, C, F, P2, C2), jdk_row_root(P2, C2, Ty).
 -- a member and the numbers of arguments it is called with: said by count where its body reaches an effect
 -- (`toLowerCase()` the locale, `toLowerCase(Locale.ROOT)` nothing), and quiet where none of its counts does
 jdk_at(T, M, N, P, C) :- jdk_root(P, C, T), jdk_has(P, C, M, N, _, _, _), M != "<init>".

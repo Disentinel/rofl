@@ -1,0 +1,15 @@
+-- taint-oracle.rofl — tainted[taint] (taint.rofl) AGAINST A FIXTURE JAVA RAN: ran(Case) and reached(Case, Sink, Source)
+-- of its expected.rofl. A case is a method of the fixture; a path is the case's when its input is read in it.
+--   taint_seen(Case, Sink, Source)   the model says an input of Source read in Case reaches a sink of kind Sink
+--   taint_missed(Case, Sink, Source) Java saw it and the model does not: unsound there
+--   taint_wrong(Case, Sink, Source)  the model says it of a case Java saw reach nothing: a false alarm
+--   taint_score(H, M, W, N)          of the N paths Java saw, H said and M missed; W false alarms
+imports(main, java). imports(main, graph). imports(main, taint).
+taint_case(Src, Name) :- java_fn_at[java](F, Src), symbol[graph](F, method, Name), ran(Name).
+taint_case(var(S, N), Name) :- java_param[java](F, _, var(S, N)), symbol[graph](F, method, Name), ran(Name).
+taint_seen(Case, K, SK) :- tainted[taint](_, Src, K), java_source[java](Src, SK), taint_case(Src, Case).
+taint_missed(C, K, S) :- reached(C, K, S), not taint_seen(C, K, S).
+taint_wrong(C, K, S) :- taint_seen(C, K, S), not reached(C, K, S).
+taint_hit(C, K, S) :- reached(C, K, S), taint_seen(C, K, S).
+taint_score(H, M, W, N) :- H is count(C, K, S : taint_hit(C, K, S)), M is count(C2, K2, S2 : taint_missed(C2, K2, S2)),
+                           W is count(C3, K3, S3 : taint_wrong(C3, K3, S3)), N is count(C4, K4, S4 : reached(C4, K4, S4)).
