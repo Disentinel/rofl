@@ -1026,11 +1026,11 @@ check[checks]("facts/goldens.rofl", "intents_rofl", world).
 check[checks]("facts/goldens.rofl", "intents_screen", world).
 check[checks]("facts/goldens.rofl", "intents_sql", world).
 check[checks]("facts/goldens.rofl", "java_control", world).
+check[checks]("facts/goldens.rofl", "java_errors", world).
 check[checks]("facts/goldens.rofl", "java_flow", world).
 check[checks]("facts/goldens.rofl", "java_oracle", world).
 check[checks]("facts/goldens.rofl", "java_summaries", world).
 check[checks]("facts/goldens.rofl", "java_taint", world).
-check[checks]("facts/goldens.rofl", "java_errors", world).
 check[checks]("facts/goldens.rofl", "jodit_fixture", world).
 check[checks]("facts/goldens.rofl", "join_through_constants", world).
 check[checks]("facts/goldens.rofl", "js_api_effects", world).
