@@ -1,0 +1,16 @@
+-- taint-oracle.rofl — tainted[taint] (taint.rofl) AGAINST A FIXTURE THE PROGRAM RAN: ran(Case) and reached(Case, Sink,
+-- Source) of its expected.rofl. A case is a function of the fixture; a path is the case's when its input is read in it or in a function it calls.
+--   taint_seen(Case, Sink, Source)   the model says an input of Source read in Case reaches a sink of kind Sink
+--   taint_missed(Case, Sink, Source) the program showed it and the model does not: unsound there
+--   taint_wrong(Case, Sink, Source)  the model says it of a case the program showed reach nothing: a false alarm
+--   taint_score(H, M, W, N)          of the N paths the program showed, H said and M missed; W false alarms
+imports(main, rust). imports(main, taint).
+taint_case(Src, Name) :- fn_around[rust](G, Src), taint_under(F, G), target[value](F, N), binds[value](N, Name), ran(Name).
+taint_under(F, F) :- fn_item[rust](F).
+taint_under(F, H) :- taint_under(F, G), fn_calls[rust](G, H).
+taint_seen(Case, K, SK) :- tainted[taint](_, Src, K), rs_source[rust](Src, SK), taint_case(Src, Case).
+taint_missed(C, K, S) :- reached(C, K, S), not taint_seen(C, K, S).
+taint_wrong(C, K, S) :- taint_seen(C, K, S), not reached(C, K, S).
+taint_hit(C, K, S) :- reached(C, K, S), taint_seen(C, K, S).
+taint_score(H, M, W, N) :- H is count(C, K, S : taint_hit(C, K, S)), M is count(C2, K2, S2 : taint_missed(C2, K2, S2)),
+                           W is count(C3, K3, S3 : taint_wrong(C3, K3, S3)), N is count(C4, K4, S4 : reached(C4, K4, S4)).

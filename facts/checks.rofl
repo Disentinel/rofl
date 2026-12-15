@@ -5901,6 +5901,30 @@ check_file("rust_summaries", "domains/cs/software/code/rust/summaries-oracle.rof
 check_file("rust_summaries", "examples/rust/summaries/expected.rofl").
 check_file("rust_summaries", "examples/rust/summaries/facts.rofl").
 check_opt("rust_summaries", one_engine, rust).
+-- taint in Rust (rust/std/taint.rofl, tainted[taint]) against examples/rust/taint: which outside input reaches which
+-- sink, said in expected.rofl by the program running every case under strace with each input marked (trace.py,
+-- verify/run.rs): the environment, argv, stdin, a file, what a server sends into a command, a path, a request, a foreign
+-- call; numbers carry nothing. taint_score(H, M, W, N). Rust only, as rust_summaries
+check_world("rust_taint").
+check_file("rust_taint", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/effects.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/strings.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/guards.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/summaries.rofl").
+check_file("rust_taint", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/std/taint.rofl").
+check_file("rust_taint", "domains/cs/software/code/rust/std/taint-oracle.rofl").
+check_file("rust_taint", "examples/rust/taint/expected.rofl").
+check_file("rust_taint", "examples/rust/taint/facts.rofl").
+check_opt("rust_taint", one_engine, rust).
 -- @java against its oracle: methods of examples/java/oracle/src whose effects were written beforehand
 check_world("java_oracle").
 check_file("java_oracle", "domains/cs/software/code/roles/roles.rofl").

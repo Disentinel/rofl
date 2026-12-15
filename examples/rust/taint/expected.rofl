@@ -1,0 +1,59 @@
+-- expected.rofl — WHAT REACHES A SINK IN src/, written before the rules of domains/cs/software/code/rust/std/taint.rofl.
+-- Every pub fn tainted_* or clean_* of src/cases.rs is a case: reached(Case, SinkKind, SourceKind) says that an input
+-- of the kind SourceKind read in Case reaches a sink of the kind SinkKind (in Case or in a function it calls); a case
+-- named by no reached reaches none. The program ran it: `python3 -I trace.py` runs every case in a process of its own
+-- under strace with each input marked (the environment, argv, stdin, a file, what a local server sends) and prints
+-- these lines: a command is a marker in an execve's argv, a path one in an open, unlink or mkdir, a request a connect
+-- to the port the environment names, a foreign call a marker the foreign function verify/run.rs defines was handed.
+edb(ran). edb(reached).
+crate_name("lib.rs", "tnt").
+ran("clean_body").
+ran("clean_const").
+ran("clean_equals").
+ran("clean_field_other").
+ran("clean_helper_drop").
+ran("clean_len").
+ran("clean_other_arg").
+ran("clean_parse").
+ran("clean_parse_typed").
+ran("clean_stdout").
+ran("tainted_args_closure").
+ran("tainted_args_exec").
+ran("tainted_args_loop").
+ran("tainted_builder").
+ran("tainted_env_delete").
+ran("tainted_env_exec").
+ran("tainted_env_path").
+ran("tainted_env_request").
+ran("tainted_ffi").
+ran("tainted_field").
+ran("tainted_file_buffer").
+ran("tainted_file_exec").
+ran("tainted_helper").
+ran("tainted_helper_sink").
+ran("tainted_net_exec").
+ran("tainted_option").
+ran("tainted_stdin_lines").
+ran("tainted_stdin_shell").
+ran("tainted_try").
+ran("tainted_vec").
+reached("tainted_args_closure", command, argv).
+reached("tainted_args_exec", command, argv).
+reached("tainted_args_loop", path, argv).
+reached("tainted_builder", command, env).
+reached("tainted_env_delete", path, env).
+reached("tainted_env_exec", command, env).
+reached("tainted_env_path", path, env).
+reached("tainted_env_request", request, env).
+reached("tainted_ffi", ffi, env).
+reached("tainted_field", command, env).
+reached("tainted_file_buffer", path, file).
+reached("tainted_file_exec", command, file).
+reached("tainted_helper", command, env).
+reached("tainted_helper_sink", command, env).
+reached("tainted_net_exec", command, network).
+reached("tainted_option", path, env).
+reached("tainted_stdin_lines", path, stdin).
+reached("tainted_stdin_shell", command, stdin).
+reached("tainted_try", path, env).
+reached("tainted_vec", command, env).
