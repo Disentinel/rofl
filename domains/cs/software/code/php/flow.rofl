@@ -159,8 +159,10 @@ phf_lam_at[php](L, Q) :- phf_lam_at[php](L, P), flows[php](P, Q).
 phf_lam_call[php](C, L) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), phf_lam_at[php](L, F).
 -- a callable named: a string that names a function (`'Ns\\f'`), `[C::class, 'm']` or `[$o, 'm']`, run by `$f(..)` where it
 -- comes and by `call_user_func($f, ..)`, whose arguments after the first are the callee's
-phf_cb[php](V, G) :- ts_k[ast_ts](V, php, string), child[ast_ts](V, c, 0, X), ts_text[ast_ts](X, T), K is str_segs(T, "\\"),
-                     J is K - 1, Name is str_seg(T, "\\", J), symbol[graph](G, function, Name).
+phf_cb[php](V, G) :- ts_k[ast_ts](V, php, string), child[ast_ts](V, c, I, X), not phf_str_more[php](V, I), ts_text[ast_ts](X, T),
+                     K is str_segs(T, "\\"), J is K - 1, Name is str_seg(T, "\\", J), symbol[graph](G, function, Name).
+-- (written with `\\`, the name is the text after the last escape)
+phf_str_more[php](V, I) :- ts_k[ast_ts](V, php, string), child[ast_ts](V, c, I, _), child[ast_ts](V, c, J, _), J > I.
 phf_cb[php](L, G) :- phf_init[php](L, E0), child[ast_ts](L, c, I0, E0), phf_init[php](L, E1), child[ast_ts](L, c, I1, E1), I1 > I0,
                      ts_c[ast_ts](E0, c, 0, X0), phf_cb_cls[php](X0, C), ts_c[ast_ts](E1, c, 0, S), ts_k[ast_ts](S, php, string),
                      child[ast_ts](S, c, 0, N), ts_text[ast_ts](N, Name), phf_meth[php](C, Name, M), phf_override[php](M, G).
