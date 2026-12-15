@@ -72,10 +72,19 @@ partly(errors, rust, "guards.rofl: always_throws (panic!), completes_abruptly").
 partly(errors, cpp, "cpp-effects.rofl cuts the calls that only report a failure (__throw_*, terminate)").
 partly(concurrency, L, "a thread or a task started is the effect thread_start, nothing of what it runs") :- graph_world(L, _).
 
+-- A FEATURE SAID ONCE FOR EVERY LANGUAGE: its package reads roles a language's model writes, and a cell of it is done
+-- only by a world that loads the package (facts/checks.rofl), so a language's model writes the roles and keeps no
+-- kinds of its own (Vadim 2026-12-15: «убедись что остальные модели языков тоже будут туда писать»)
+shared_package(concurrency, "domains/cs/software/code/concurrency/races.rofl").
+edb(shared_package).
+off_package(F, L, W) :- evidence(F, L, W), shared_package(F, P), not check_file(W, P).
+proven(F, L) :- evidence(F, L, W), not off_package(F, L, W).
+
 -- THE CELLS
-cell(F, L, done) :- feature(F, _, _), lang(L, _), evidence(F, L, _).
-cell(F, L, partial) :- feature(F, _, _), lang(L, _), not evidence(F, L, _), partly(F, L, _).
-cell(F, L, open) :- feature(F, _, _), lang(L, _), not evidence(F, L, _), not partly(F, L, _).
+cell(F, L, done) :- feature(F, _, _), lang(L, _), proven(F, L).
+cell(F, L, partial) :- feature(F, _, _), lang(L, _), not proven(F, L), partly(F, L, _).
+cell(F, L, partial) :- feature(F, _, _), lang(L, _), not proven(F, L), off_package(F, L, _).
+cell(F, L, open) :- feature(F, _, _), lang(L, _), not proven(F, L), not partly(F, L, _), not off_package(F, L, _).
 cell_is(F, L) :- cell(F, L, done).
 cells_all(N) :- N is count(F, L : feature(F, _, _), lang(L, _)).
 cells_done(N) :- N is count(F, L : cell_is(F, L)).
