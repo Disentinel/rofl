@@ -45,7 +45,7 @@ pub fn main(args: Vec<String>) {
     let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("rofl"));
     let start = std::time::Instant::now();
     // a world kept by an earlier run would be answered without evaluating, and say nothing: the run is fresh and keeps nothing
-    let cache = std::env::temp_dir().join(format!("rofl-bugreport-{}", std::process::id()));
+    let cache = rofl::tmp::at("bugreport");
     let mut child = match Command::new(&exe).args(&args).env("MESH_TRACE", "1").env("XDG_CACHE_HOME", &cache).env("ROFL_CACHE_GB", "0").stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
         Ok(c) => c,
         Err(e) => {

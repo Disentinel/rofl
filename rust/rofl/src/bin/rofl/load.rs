@@ -248,6 +248,7 @@ struct Opts {
     within: Option<String>,
     /// `rofl why --summary`: a proof said as the source lines it touches
     summary: bool,
+    out: Option<String>,
     kept: Option<String>,
     anew: bool,
     world_given: bool,
@@ -289,6 +290,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
     let (mut depth, mut nodes): (Option<i64>, Option<i64>) = (None, None);
     let mut within: Option<String> = None;
     let mut summary = false;
+    let mut out = None::<String>;
     let (mut kept, mut anew, mut world_given) = (None::<String>, false, false);
     let mut i = 0;
     while i < args.len() {
@@ -317,6 +319,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
             "--strata" => strata = true,
             "--explain" => explain = true,
             "--summary" => summary = true,
+            "--out" => out = Some(value(&mut i)),
             "--save" => save = Some(value(&mut i)),
             "--below" => below.push(value(&mut i)),
             "--retain" => retain = Some(number("--retain", value(&mut i), "a count of ticks")),
@@ -343,7 +346,7 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
         }
         i += 1;
     }
-    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, state, propose, min_rows, depth, nodes, within, summary, kept, anew, world_given }
+    Opts { json, implicit, ticks, budget, files, strata, explain, save, space, below, retain, retracts, qs, state, propose, min_rows, depth, nodes, within, summary, out, kept, anew, world_given }
 }
 
 /// The walls and files of a world, canonical: what a kept world is kept from.
@@ -390,6 +393,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     if sarif() && (o.qs.is_empty() || o.qs.iter().any(|q| !matches!(q, Q::Ask(_)))) {
         fail(json, USAGE, "--sarif writes the rows of asks as findings: give it only `ask` questions");
     }
+    if o.out.is_some() && (o.qs.is_empty() || o.qs.iter().any(|q| !matches!(q, Q::Ask(_))) || o.json) {
+        fail(json, USAGE, "--out F writes the rows of asks as a volume of facts: give it only `ask` questions, and no --json or --sarif");
+    }
     let world = world_words(&o);
     if o.anew && o.kept.is_none() { fail(json, USAGE, "--anew computes a kept world anew: name it with --kept F"); }
     let mut opened = None;
@@ -408,6 +414,10 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             *rofl::mesh::CHECKPOINT.lock().unwrap() = Some(format!("{k}.layers"));
             if exists && !o.anew {
                 let img = open_image(&o, &world, k);
+                if raise(&o) {
+                    eprintln!("{k} is fresh: {}", rows_said(&img));
+                    return;
+                }
                 if ask_image(&o, &img, image_record(k).ok().as_ref()) {
                     let (refused, partial) = answers(&mut Session::fresh(o.budget), &o, false, None);
                     if refused { std::process::exit(QUESTION_REFUSED); }
@@ -458,7 +468,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         let own = || RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && took.iter().all(|t| rofl::mesh::facts_alone(t)));
         // (a live world reads its files and runs no scan: a world that scans is not started live)
         let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
-        if (!o.state && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && own() && !scans() && from_live(&o, p, true)) {
+        if (!o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
@@ -509,7 +519,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     }
     if o.propose { propose_report(&mut s, o.min_rows); return; }
     if let Some(t) = s.eval.heap_said() { eprintln!("{t}"); }
-    let said_state = o.qs.is_empty() || o.state;
+    let said_state = (o.qs.is_empty() && !raise(&o)) || o.state;
     if !from_disk && said_state { eprintln!("cost: {} steps, {} rows at peak", rofl::session::STEPS.load(std::sync::atomic::Ordering::Relaxed), s.eval.peak_rows); }
     let cut = s.eval.store.partial_eval;
     if said_state {
@@ -681,10 +691,21 @@ fn keep_image() {
     // the cache's)
     let words = rofl::mesh::image::encode(&img.note, img.coned, &img.rows(), &img.state);
     match crate::kept::keep_words(&p, &words, !named) {
-        Ok(n) if named => eprintln!("kept {p}: {n} bytes"),
+        Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) => {}
         Err(e) => eprintln!("the world is not kept: {e}"),
     }
+}
+
+/// A run that raises a world kept at F and asks nothing of it: it says what F holds, never the state (`--state`).
+fn raise(o: &Opts) -> bool {
+    o.qs.is_empty() && o.kept.is_some() && !o.state && !o.propose
+}
+
+/// What a kept world holds, said in a line: its relations and their rows, the kernel's own left out.
+fn rows_said(img: &rofl::mesh::image::Image) -> String {
+    let own: Vec<_> = img.own().into_iter().filter(|r| r.n > 0).collect();
+    format!("{} relations, {} rows", own.len(), own.iter().map(|r| r.n).sum::<usize>())
 }
 
 /// The record of the world kept as mesh's rows at `k`, or why it is refused.
@@ -715,6 +736,10 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
         return false;
     }
     let rels = img.rows();
+    if let Some(f) = &o.out {
+        *VOLUME_WRITTEN.lock().unwrap() = Some(volume_to(o, f, &rels));
+        return true;
+    }
     if o.state {
         let all: Vec<(&str, usize, usize, &[u64])> = rels.iter().map(|r| (r.name, r.arity, r.n, r.rows)).collect();
         *rofl::mesh::HANDED_STATE.lock().unwrap() = Some(rofl::mesh::state_text(&all));
@@ -1042,17 +1067,18 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         asked.extend([if beside { "--resume-beside" } else { "--resume" }.into(), p.clone()]);
     }
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
-    if o.qs.is_empty() || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
+    if (o.qs.is_empty() && !raise(o)) || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
         asked.push("--fill".into());
     }
-    if o.propose { asked.extend(["--propose".into(), o.min_rows.to_string()]); } else if o.state || o.qs.is_empty() { asked.push("--hand-state".into()); }
+    if o.propose { asked.extend(["--propose".into(), o.min_rows.to_string()]); } else if o.state || (o.qs.is_empty() && !raise(o)) { asked.push("--hand-state".into()); }
     // (every run asks it: under a cone it is asked too, or the rows answer no question and the world is evaluated again)
     asked.extend(["--asked".to_string(), "scan_failed".to_string(), "--question".to_string(), SCAN_FAILED.to_string()]);
     let b = WhynotBounds::clamped(o.depth, o.nodes);
     asked.extend(["--whynot-bounds".to_string(), b.max_depth.to_string(), b.max_nodes.to_string()]);
     for q in &o.qs {
         match q {
-            Q::Ask(l) => asked.extend(["--question".to_string(), l.clone()]),
+            // (a volume written takes the rows whole: the answer's text is not made)
+            Q::Ask(l) if o.out.is_none() => asked.extend(["--question".to_string(), l.clone()]),
             Q::Excise(l) => asked.extend(["--excise".to_string(), l.clone()]),
             Q::Why(l) => asked.extend(["--why".to_string(), l.clone()]),
             Q::WhyAll(l) => asked.extend(["--why-all".to_string(), l.clone()]),
@@ -1064,6 +1090,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let s = rofl::mesh::evaluate(asked);
     match (rofl::mesh::RESUMED.lock().unwrap().take(), resume) {
         (Some(Ok(rules)), Some((_, files))) => eprintln!("took {} by delta: {}{rules}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
+        // (a world kept of other files, the nearest, stays kept as it was: this world is kept beside it)
+        (Some(Err(e)), Some((p, _))) if slot.as_deref().is_none_or(|s| image_path(s) != *p) => eprintln!("computed anew: the nearest world kept, of other files, is too far to take on ({e}); it stays kept beside this one ({p})"),
         (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on ({e}): computed anew"),
         _ => {}
     }
@@ -1106,7 +1134,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                 Ok(c) => c,
                 Err(_) => return false,
             };
-            eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta");
+            eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
             loop {
                 if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
                     break c;
@@ -1350,6 +1378,9 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     let mut sources = None;
     // (the files the world's scans read: this run's, and a kept world's as its record says)
     let mut found = Vec::new();
+    if let Some(f) = &o.out {
+        return (write_volume(o, f, kept.as_deref()), partial);
+    }
     let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
     let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
     for q in &o.qs {
@@ -1370,6 +1401,46 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     }
     if partial && failed.is_empty() { say_narrowing(o); }
     (refused, partial)
+}
+
+/// The rows the asks name, whole, written at `f` as a volume of base facts in the column form, which a world names
+/// beside its other files and reads without the lexer (docs/cli.md, *A volume of conclusions*). Whether it was refused.
+fn write_volume(o: &Opts, f: &str, kept: Option<&str>) -> bool {
+    if let Some(refused) = VOLUME_WRITTEN.lock().unwrap().take() {
+        return refused;
+    }
+    let held = rofl::mesh::HANDED_ROWS.lock().unwrap();
+    let read;
+    let rels = match held.as_ref() {
+        Some(img) => img.rows(),
+        None => {
+            let world = world_words(o);
+            let Some(p) = o.kept.clone().or_else(|| kept.map(String::from)).or_else(|| question_slot(o, &world).map(|p| image_path(&p))) else {
+                eprintln!("error: --out found no rows of the world to write");
+                return true;
+            };
+            read = match rofl::mesh::image::read(&p) {
+                Ok(img) => img,
+                Err(e) => { eprintln!("error: --out found no rows of the world to write: {p}: {e}"); return true; }
+            };
+            read.rows()
+        }
+    };
+    volume_to(o, f, &rels)
+}
+
+/// The volume `--out` wrote from the rows of a kept world, where they answered the run: whether it was refused.
+static VOLUME_WRITTEN: std::sync::Mutex<Option<bool>> = std::sync::Mutex::new(None);
+
+fn volume_to(o: &Opts, f: &str, rels: &[rofl::mesh::ask::Rows]) -> bool {
+    let qs: Vec<&str> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.as_str()) } else { None }).collect();
+    match rofl::mesh::ask::volume(rels, &qs) {
+        Ok((text, n)) => match std::fs::write(f, text) {
+            Ok(()) => { eprintln!("wrote {f}: {n} rows"); false }
+            Err(e) => { eprintln!("error: {f}: {e}"); true }
+        },
+        Err(e) => { eprintln!("error: {e}"); true }
+    }
 }
 
 /// A proof said for a reviewer: its fact, then the source lines it touches in the order the proof meets them, each
@@ -1491,7 +1562,7 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
     if let Some(rels) = question_rels(o) {
-        let f = std::env::temp_dir().join(format!("explain-asks-{}.rofl", std::process::id()));
+        let f = rofl::tmp::at("explain-asks.rofl");
         std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
         args.push(f.to_string_lossy().into_owned());
     }
