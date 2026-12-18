@@ -25,6 +25,14 @@ worker(claude, anthropic).  worker(codex, openai).
 takes(claude, build).  takes(claude, review).  takes(claude, usability).
 takes(codex, review).  takes(codex, usability).  takes(codex, check).
 window(claude, h5).  window(claude, week).  window(codex, h5).  window(codex, week).
+-- Codex's meter as its app showed it to the owner (2026-12-18 07:58Z: 84 % of five hours left, 98 % of the week)
+meter(codex, h5, 16, 2026121807, app).  meter(codex, week, 2, 2026121807, app).
+-- Codex's first bets: a fresh-agent run of codex-kit/run.sh over the release with #518 (Codex's own forecast of what
+-- one run of the brief takes), and an outside reading of the week's pull requests
+bet(t_codex_stumbles, "a fresh Codex agent runs the 2 GB brief over the release with rofl --help, stumbles counted as in run 3").  aims_at(t_codex_stumbles, agents_love).  forecast(t_codex_stumbles, m_fresh_agent_stumbles, down).
+kind(t_codex_stumbles, usability).  takes_of(t_codex_stumbles, h5, 50).  takes_of(t_codex_stumbles, week, 15).
+bet(t_codex_review, "Codex reads the week's pull requests (#516, #517, #519, #522) from outside: what an agent new to ROFL would misread").  aims_at(t_codex_review, agents_love).
+kind(t_codex_review, review).  takes_of(t_codex_review, h5, 30).  takes_of(t_codex_review, week, 8).
 
 -- ======================================================================= INTENTS
 intent(proof, "a model of a large codebase answers with proof: why, whynot, excise, unknown and why").  settles(d_goal, proof).
