@@ -1,6 +1,7 @@
 //! A WORLD MESH EVALUATED, KEPT FOR QUESTIONS ASKED OF IT AFTER (`rofl serve`): its program, the sets the workers
 //! handed over and its rows, answered as the questions of a run are (`ask`, `why`, `whynot` of mod.rs's hand).
 
+use super::store::Shard;
 use super::plan::Program;
 use super::store::Set;
 use super::{ask, image, why, wn};
@@ -39,9 +40,11 @@ impl Held {
     /// and where each was reached from, put in its store. What a question the rows do not answer reads.
     pub fn fill(&self, s: &mut crate::session::Session) {
         let sets = self.sets.lock().unwrap();
-        super::whynot::fill(s, &self.prog, &sets, &self.staged);
+        let shards = Shard::of(&sets);
+        super::whynot::fill(s, &self.prog, &shards, &self.staged);
         super::whynot::unknowns(s, &self.prog, &self.unk);
-        super::whynot::vias(s, &self.prog, &sets);
+        let shards = Shard::of(&sets);
+        super::whynot::vias(s, &self.prog, &shards);
         super::whynot::marks(s, &self.prog);
         s.eval.store.dirty = false;
     }
@@ -78,7 +81,8 @@ impl Held {
             return None;
         }
         let sets = self.sets.lock().unwrap();
-        let (text, holds) = self.tagged(|| why::Why::with(&self.prog, &sets, why::At::of(&sets), Some(s)).ask(f, all));
+        let shards = Shard::of(&sets);
+        let (text, holds) = self.tagged(|| why::Why::with(&self.prog, &shards, why::At::of_shards(&shards), Some(s)).ask(f, all));
         Some((text.strip_suffix("\n\n").or_else(|| text.strip_suffix('\n')).unwrap_or(&text).to_string(), holds))
     }
 
@@ -92,7 +96,8 @@ impl Held {
         }
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
-        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, &self.unk);
+        let shards = Shard::of(&sets);
+        let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &shards, open, &self.unk);
         let (holds, text) = self.tagged(|| crate::wn::whynot(&mut rows, &lit, b, Some(f.trim()))).ok()?;
         Some((holds, text.strip_suffix("\n\n").unwrap_or(&text).to_string()))
     }
@@ -101,7 +106,8 @@ impl Held {
     pub fn whynot_files(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit, b: &crate::engine::WhynotBounds, vols: &[(String, String)], only: Option<&str>) -> Option<Vec<crate::engine::WhynotFile>> {
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
-        let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);
+        let shards = Shard::of(&sets);
+        let mut rows = wn::Rows::new(e, &self.prog, &shards, open, &self.unk);
         self.tagged(|| crate::wn::whynot_files(&mut rows, lit, b, vols, only)).ok()
     }
 }
@@ -115,7 +121,8 @@ impl Held {
         let (rid, body) = {
             let sets = self.sets.lock().unwrap();
             let open = !self.prog.conflicts.lock().unwrap().is_empty();
-            let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &sets, open, &self.unk);
+            let shards = Shard::of(&sets);
+            let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &shards, open, &self.unk);
             let mut counter = rows.e.rename_counter;
             let p = self.tagged(|| crate::wn::proof(&mut rows, lit, &mut counter)).ok()??;
             rows.e.rename_counter = counter;
@@ -146,7 +153,8 @@ impl Held {
                     out.push(format!("{pad}  not {k} [finite failure]"));
                     let t = {
                         let sets = self.sets.lock().unwrap();
-                        self.tagged(|| why::neg_demo(&mut s.eval, &k, &self.prog, &sets)).unwrap_or_default()
+                        let shards = Shard::of(&sets);
+                        self.tagged(|| why::neg_demo(&mut s.eval, &k, &self.prog, &shards)).unwrap_or_default()
                     };
                     out.extend(t.lines().filter(|x| !x.is_empty()).map(|x| format!("{pad}    {x}")));
                 }
@@ -165,7 +173,8 @@ impl Held {
     pub fn answers(&self, e: &mut crate::engine::Eval, lit: &crate::reflect::Lit) -> Option<crate::wn::Answers> {
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
-        let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);
+        let shards = Shard::of(&sets);
+        let mut rows = wn::Rows::new(e, &self.prog, &shards, open, &self.unk);
         self.tagged(|| crate::wn::answers(&mut rows, lit)).ok()
     }
 
@@ -173,7 +182,8 @@ impl Held {
     pub fn solutions(&self, e: &mut crate::engine::Eval, c: &crate::reflect::Clause, s0: crate::term::Subst) -> Option<Vec<crate::term::Subst>> {
         let sets = self.sets.lock().unwrap();
         let open = !self.prog.conflicts.lock().unwrap().is_empty();
-        let mut rows = wn::Rows::new(e, &self.prog, &sets, open, &self.unk);
+        let shards = Shard::of(&sets);
+        let mut rows = wn::Rows::new(e, &self.prog, &shards, open, &self.unk);
         self.tagged(|| crate::wn::solutions(&mut rows, c, s0)).ok()
     }
 }
