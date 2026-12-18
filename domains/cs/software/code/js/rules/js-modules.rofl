@@ -214,13 +214,14 @@ module_target[code](I, T) :- bare_resolved[code](I, T).
 -- jsconfig.json, else a package of the corpus by the name its package.json gives (a workspace, which node reaches
 -- through node_modules). The manifests are the host's facts (domains/cs/software/code/js/scanner/host_facts.ts):
 -- `pkg_name[fs](Dir, Name)`, `pkg_target[fs](Dir, Subpath, Rank, Path)` for every target its `exports` (else
--- `source`, `module`, `main`) names under any condition (a subpath without its leading `.`), `ts_config[fs](Dir)` and `ts_path[fs](Dir, Pattern,
--- Rank, Path)`, each Path from the root with its `*` kept. Of the targets the first in the order written that names a
+-- `source`, `module`, `main`) names under any condition (a subpath without its leading `.`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the
+-- deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)`, each Path from the root with its `*` kept. Of the targets the first in the order written that names a
 -- file of the corpus is the one: the corpus is the source, so a condition whose file is a build output that was
 -- not scanned is passed over. A bare specifier that names nothing here stays external (js-dataflow.rofl).
 edb(pkg_name).
 edb(pkg_target).
 edb(ts_config).
+edb(ts_scope).
 edb(ts_path).
 
 -- The resolution is of a text in a file, below the module graph: the texts are what the files write as a specifier
@@ -245,12 +246,8 @@ bare_pkg[code](S, Name, Rest) :- bare_text[code](S), C is str_char(S, 0), C = "@
                                  Ka is str_len(A), Kb is str_len(B), K is Ka + Kb + 1, Name is str_sub(S, 0, K),
                                  pkg_name[fs](_, Name), L is str_len(S), R is L - K, Rest is str_sub(S, K, R).
 
--- the tsconfig that holds a file: the deepest whose directory is above it
-ts_above[code](F, ".") :- bare_spec[code](F, _), ts_config[fs](".").
-ts_above[code](F, D)   :- bare_spec[code](F, _), ts_config[fs](D), D != ".",
-                          Dd is concat(D, "/"), K is str_len(Dd), L is str_len(F), L > K, P is str_sub(F, 0, K), P = Dd.
-ts_deeper[code](F, D)  :- ts_above[code](F, D), ts_above[code](F, E), Le is str_len(E), Ld is str_len(D), Le > Ld.
-ts_scope[code](F, D)   :- ts_above[code](F, D), not ts_deeper[code](F, D).
+-- the tsconfig that holds a file, the deepest above it, as the scanner found it
+ts_scope[code](F, D)   :- ts_scope[fs](F, D).
 
 -- a pattern against a text: its one `*` standing for what lies between its prefix and its suffix
 glob_try[code](Pat, S)   :- bare_spec[code](F, S), bare_text[code](S), ts_scope[code](F, D), ts_path[fs](D, Pat, _, _).

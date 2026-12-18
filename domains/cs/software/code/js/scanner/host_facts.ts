@@ -1,6 +1,5 @@
 // The host facts of the JS scanner: the paths, which no AST can see.
 
-import { posix } from 'node:path';
 
 /** What the host tells the module graph and a scanner cannot: the files and directories there are. A string a file
  *  holds is cut by the rules themselves (domains/cs/software/code/js/rules/js-modules.rofl), so it stays a fact of that file. */
@@ -20,13 +19,14 @@ export function hostFacts(paths: string[]): string[] {
  *  files its `exports` (else `source`, `module`, `main`) name, a subpath without its leading `.` (`.` is "", `./x` is `/x`), and the `paths` of a tsconfig.json or jsconfig.json
  *  (with `extends` followed). Every target is a path from the root, a `*` kept for the rules to fill
  *  (domains/cs/software/code/js/rules/js-modules.rofl, section 3c); a rank keeps the order the manifest wrote them in. */
-export function manifestFacts(root: string, manifests: string[], read: (p: string) => string | undefined): string[] {
+export function manifestFacts(root: string, manifests: string[], read: (p: string) => string | undefined, files: string[] = []): string[] {
   const q = (x: string) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"', out: string[] = [];
-  const norm = (p: string) => { const n = posix.normalize(p).replace(/\/$/, ''); return n === '' ? '.' : n; };
+  const norm = (p: string) => { const n = normalize(p); return n === '' ? '.' : n; };
   const dirOf = (p: string) => { const i = p.lastIndexOf('/'); return i < 0 ? '.' : p.slice(0, i); };
   const under = (d: string, t: string) => norm(d === '.' ? t : `${d}/${t}`);
   const json = (p: string): any => { const t = read(p); if (t === undefined) return undefined;
     try { return JSON.parse(t); } catch { try { return JSON.parse(t.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/.*$/gm, '$1').replace(/,(\s*[}\]])/g, '$1')); } catch { return undefined; } } };
+  const configs = new Set<string>();
   for (const m of manifests) {
     const dir = dirOf(m), base = m.slice(m.lastIndexOf('/') + 1);
     if (base === 'package.json') {
@@ -59,6 +59,7 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
         at = ext && !ext.endsWith('.json') ? `${ext}.json` : ext as string;
       }
       out.push(`ts_config[fs](${q(dir)}).`);
+      configs.add(dir);
       let rank = 0;
       for (const [pat, ts] of Object.entries(paths ?? {})) for (const t of Array.isArray(ts) ? ts : [])
         if (typeof t === 'string') out.push(`ts_path[fs](${q(dir)}, ${q(pat)}, ${rank++}, ${q(under(base ?? dir, t))}).`);
@@ -66,5 +67,20 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
       if (base !== undefined) out.push(`ts_path[fs](${q(dir)}, "*", ${rank++}, ${q(under(base, '*'))}).`);
     }
   }
+  // the tsconfig that holds a file: the deepest whose directory is above it
+  for (const f of files) for (let d = dirOf(f); ; d = dirOf(d)) {
+    if (configs.has(d)) { out.push(`ts_scope[fs](${q(f)}, ${q(d)}).`); break; }
+    if (d === '.') break;
+  }
   return out;
+}
+
+function normalize(p: string): string {
+  const out: string[] = [];
+  for (const part of p.split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..' && out.length && out[out.length - 1] !== '..') out.pop();
+    else out.push(part);
+  }
+  return out.join('/');
 }

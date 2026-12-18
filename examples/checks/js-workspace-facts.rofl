@@ -543,7 +543,7 @@ d d d d d
 R file ast_oxc 2 1
 0
 2
-T 51
+T 52
 s packages/app/src
 s lib
 s packages/app
@@ -595,6 +595,7 @@ s legacy-lib
 s packages/legacy/lib/index.js
 s packages/legacy/index
 s packages/legacy/*
+s packages/app/src/lib/local.ts
 R has_dir fs 2 8
 0 2 4 6 7 4 9 4
 1 3 5 4 3 8 1 a
@@ -616,3 +617,6 @@ R ts_path fs 4 2
 y s
 o r
 z x
+R ts_scope fs 2 2
+1f u
+2 2

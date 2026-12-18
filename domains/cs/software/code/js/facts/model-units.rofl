@@ -1434,8 +1434,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", module_targe
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_spec).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_text).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_pkg).
-unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_above).
-unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_deeper).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_scope).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", glob_try).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", glob_fill).

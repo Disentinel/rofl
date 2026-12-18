@@ -219,9 +219,9 @@ In the flow:
 
 <a id="has_lit"></a>`has_lit`(E) if [`lit_of`](#lit_of)(E, something).
 
-> the same for an object: `node_of` read where a rule asks, `has_node` whether there is one, `may_be_node` the answer
-
-`node_of` of A and B is read through its rules and never stored.
+> the same for an object: `node_of`, `has_node` whether there is one, `may_be_node` the answer. `node_of` is kept,
+> not a view: some hundred rules read it, and unfolded in each of them a parameter a helper of every package is
+> handed (packages/math of excalidraw: 194 arrays) was joined again in every one (f_node_of_is_kept_not_unfolded)
 
 <a id="node_of"></a>`node_of`(E, N) either:
 
@@ -5839,8 +5839,6 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 > `member_via`, it is read through the label: the summary of the function the label's call ran, with that
 > call's own argument where the summary says a parameter. The instance stores nothing. What asks of the object
 > itself (is the member set, changed outside, written) reads both: `member_any`, `member_obj_any`.
-
-`bare_node` of A and B is read through its rules and never stored.
 
 <a id="bare_node"></a>`bare_node`(E, N) either:
 

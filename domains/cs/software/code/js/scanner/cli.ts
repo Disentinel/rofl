@@ -88,7 +88,7 @@ for await (const chunk of child.stdout as AsyncIterable<Buffer>) {
 }
 if (previous !== undefined) await put(inheritText(Buffer.concat(held).toString('utf8'), previous));
 const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return undefined; } };
-const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt)];
+const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files)];
 await put(columns ? toColumns(host) : host.join('\n') + '\n');
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;
