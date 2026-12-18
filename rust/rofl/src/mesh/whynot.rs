@@ -3,7 +3,7 @@
 
 use crate::mesh::plan::Program;
 use crate::mesh::HashMap;
-use crate::mesh::store::Set;
+use crate::mesh::store::Shard;
 use crate::mesh::val::{self, Entry, Val};
 use crate::session::Session;
 use crate::term::{Heap, Term};
@@ -36,7 +36,7 @@ pub(crate) struct TextOrder {
 }
 
 impl TextOrder {
-    pub(crate) fn new(prog: &Program, sets: &[Vec<Set>]) -> TextOrder {
+    pub(crate) fn new(prog: &Program, sets: &[Shard]) -> TextOrder {
         let mut vals: crate::mesh::HashSet<Val> = crate::mesh::HashSet::default();
         for sh in sets {
             for (rel, set) in sh.iter().enumerate() {
@@ -82,7 +82,7 @@ impl TextOrder {
 /// with the firings that derived it: a premise the store holds, by its fact.
 /// A fact a past tick staged is concluded by `p@next` from its fact of `p@next[book]`, as the current engine keeps it;
 /// `staged`: those facts by the relation they were staged into, rows sorted and concatenated.
-pub fn fill(s: &mut Session, prog: &Program, sets: &[Vec<Set>], staged: &std::collections::BTreeMap<String, Vec<u64>>) {
+pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::collections::BTreeMap<String, Vec<u64>>) {
     let mut ids: crate::mesh::HashMap<u64, u32> = crate::mesh::HashMap::default();
     // a value's term, once: the same values recur across a world's facts
     let mut terms: crate::mesh::HashMap<Val, Term> = crate::mesh::HashMap::default();
@@ -422,7 +422,7 @@ pub fn resolved(prog: &Program) -> HashMap<U, (U, u64)> {
 }
 
 /// Where each unknown was reached from, so that a whynot walks back to the fault.
-pub fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
+pub fn vias(s: &mut Session, prog: &Program, sets: &[Shard]) {
     let d = val::dict();
     let split = |n: &str| n.strip_suffix(']').and_then(|n| n.split_once('[')).map(|(a, b)| (a.trim_end_matches("@next").to_string(), b.to_string()));
     for (to, (from, rule)) in via_list(prog, sets) {
@@ -437,7 +437,7 @@ pub fn vias(s: &mut Session, prog: &Program, sets: &[Vec<Set>]) {
 
 /// Where each unknown (a tuple, a cell, every cell of a relation) was reached from and by which rule: the first way
 /// noted, and a lattice cell by the cell its hole came from.
-pub fn via_map(prog: &Program, sets: &[Vec<Set>]) -> HashMap<U, (U, Val)> {
+pub fn via_map(prog: &Program, sets: &[Shard]) -> HashMap<U, (U, Val)> {
     let mut out: HashMap<U, (U, Val)> = HashMap::default();
     for (to, via) in via_list(prog, sets) {
         out.entry(to).or_insert(via);
@@ -448,7 +448,7 @@ pub fn via_map(prog: &Program, sets: &[Vec<Set>]) -> HashMap<U, (U, Val)> {
     out
 }
 
-fn via_list(prog: &Program, sets: &[Vec<Set>]) -> Vec<(U, (U, Val))> {
+fn via_list(prog: &Program, sets: &[Shard]) -> Vec<(U, (U, Val))> {
     let d = val::dict();
     let mut all: Vec<(U, (U, Val))> = resolved(prog).into_iter().collect();
 

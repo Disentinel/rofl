@@ -183,10 +183,13 @@ question reads the rows of the relations it names and the values of the rows it
 answers with, and each part it reads is checked against the sum written with it
 (the callers of one function in excalidraw, 842 files, from a world of 3.9 GB:
 0.06 s, against 10 s when the file was read whole). A `why` or `whynot` walks the derivations, which the
-file keeps with the workers' state: the world is raised from that state, nothing evaluated, and stderr says
-`raised from the kept world ...: nothing evaluated` (a why in excalidraw: 28 s and 8.5 GB, against 92 s and
-14 GB evaluating it; a whynot 20 s against 56 s; a world kept without its state, `sealed(provenance)`, is
-evaluated again).
+file keeps with the workers' state, and an index of every fact by its id: where nothing changed, the walk
+reads the file in place, only the facts the answer goes through, the files of facts not read but what shapes
+the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
+excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s). A part read
+that is not as written, or a run asking more than a walk, raises the world from its state instead
+(`raised from the kept world ...: nothing evaluated`); a world kept without its state, `sealed(provenance)`, is
+evaluated again.
 When something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
