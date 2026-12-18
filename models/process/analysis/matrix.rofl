@@ -52,7 +52,7 @@ evidence(stdlib, kotlin, "kotlin_oracle"). evidence(stdlib, bash, "shell_oracle"
 evidence(stdlib, ruby, "ruby_oracle"). evidence(stdlib, dart, "dart_oracle").
 evidence(guards, bash, "shell_oracle"). evidence(guards, bash, "shell_inline").
 evidence(types, java, "java_oracle"). evidence(types, csharp, "csharp_oracle"). evidence(types, cpp, "cpp_oracle").
-evidence(types, go, "go_oracle"). evidence(types, kotlin, "kotlin_oracle").
+evidence(types, go, "go_oracle"). evidence(types, kotlin, "kotlin_oracle"). evidence(types, typescript, "js_types").
 evidence(guards, csharp, "csharp_oracle"). evidence(guards, php, "php_oracle"). evidence(guards, python, "python_oracle").
 evidence(guards, cpp, "cpp_oracle"). evidence(guards, java, "java_oracle"). evidence(guards, typescript, "js_guards").
 evidence(value_flow, typescript, "rules_js-dataflow"). evidence(value_flow, rust, "rust_oracle"). evidence(value_flow, python, "python_flow").

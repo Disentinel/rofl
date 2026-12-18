@@ -30,4 +30,5 @@ rules/js-errors.rofl
 ../concurrency/races.rofl
 rules/js-concurrency.rofl
 rules/js-guards.rofl
+rules/js-types.rofl
 oxc-roles.rofl
