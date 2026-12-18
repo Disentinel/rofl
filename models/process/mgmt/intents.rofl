@@ -543,6 +543,24 @@ forecast(t_ux_model, m_ux_hits, up).
 improve(m_ux_hits, up, 1).
 decided(d_measures_1212, vadim, 20261212, "m_ux_hits and m_ci_red_noise as proposed, ok").  settles(d_measures_1212, m_ux_hits).  settles(d_measures_1212, m_ci_red_noise).
 
+-- ======================================================================= THE WEEK'S SPRINT (2026-12-18)
+-- Vadim 06:41Z, after using ROFL at work against codegraph and its kind: this week is quality assurance, quality of
+-- life and the features that put the neighbours of the segment behind, not speed and not library coverage; no new
+-- threads beyond the four of the sprint (06:46Z: «Можно так же 4 треда»). The gaps are his list, counted as they close.
+decided(d_sprint_1218, vadim, 20261218, "this week: QA, QoL and the features that beat codegraph-like tools; matrix cells and stdlib coverage wait").
+intent(compete, "ROFL не хуже codegraph и соседей по сегменту там, где агент выбирает инструмент: удобно, дёшево, понятно").  settles(d_sprint_1218, compete).
+part_of(compete, usable).
+pushes(vadim, compete, 20261218).
+measure(m_rival_gaps, compete, "of the five gaps Vadim met on 2026-12-18 (the tree-sitter model is not minimal; conclusions are not kept in a form fast to read; a package's surface does not tell an agent how to use it well; no lemma cut by files chosen by hand; several kept volumes cannot be loaded into one world), how many are closed, each shown by a world or a scenario").  settles(d_sprint_1218, m_rival_gaps).
+target(m_rival_gaps, at_least, 5).
+observed(m_rival_gaps, 0, 20261218, "Vadim's list, 06:41Z; none closed: PRs 516, 517, 518, 519 open").
+bet(t_db_world, "ROFL as a database: raise a world quietly, ask it, lower it; conclusions kept as volumes fast to read; several volumes in one world (thread «Сделать ROFL удобной базой данных»)").  aims_at(t_db_world, compete).  forecast(t_db_world, m_rival_gaps, up).  runs(pr_516, t_db_world).
+bet(t_small_box, "a trimmed model on a machine of a few cores and 2 GB: the sources and facts cut by hand, a call graph at least (thread «Урезать модель под слабую машину»)").  aims_at(t_small_box, compete).  forecast(t_small_box, m_rival_gaps, up).  runs(pr_519, t_small_box).
+bet(t_rivals, "how codegraph and its kind answer and what stops ROFL being no worse; first, calls across a monorepo's packages (excalidraw: callers of mutateElement in 11 files vs codegraph's 47) (thread «Догнать codegraph и конкурентов по подходу»)").  aims_at(t_rivals, compete).  forecast(t_rivals, m_rival_gaps, up).  runs(pr_517, t_rivals).
+bet(t_agent_pkg, "a package's surface tells an agent which model to load and what it costs (stand of 2 cores, 2 GB: 140 -> 94 min) (thread «Научить агента работать с пакетом ROFL»)").  aims_at(t_agent_pkg, compete).  forecast(t_agent_pkg, m_rival_gaps, up).  runs(pr_518, t_agent_pkg).
+-- the ratchet of the matrix keeps its bar while the sprint runs: no new cell or language threads (coordinator, 07:42Z)
+bar(m_analysis_cells, 118, 20261218).
+
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
 capacity(threads, 4).  settles(d_slots, threads).
