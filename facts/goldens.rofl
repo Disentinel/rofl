@@ -235,7 +235,7 @@ golden_state("rules_stage-plan", "4ea7dbc095e24e89", 954).
 golden_state("rules_strata", "f434c33b241d1c3f", 1903).
 golden_state("rules_swarm", "f5d428a93521a712", 772).
 golden_state("rules_untyped", "13b0f271b37fa618", 1035).
-golden_state("rules_worklist", "25c29a4e60e79b83", 5140).
+golden_state("rules_worklist", "2f37793cce1fc233", 5140).
 golden_state("rules_worlds", "950917ae32fb8e1f", 1329).
 golden_state("rules_net_net-access", "f198e335eda3c3d0", 934).
 golden_state("rules_net_net-addr", "42373cf39274e1fb", 2647).
@@ -777,7 +777,7 @@ golden_state("php_taint", "c9dcaa2883056e52", 195321).
 golden_state("plan_dp", "1d17b56627b27f50", 32725).
 golden_state("plan_given", "060bc0325cb227c6", 6781).
 golden_state("premise_arity", "091aab29a3c3cbd5", 664).
-golden_state("product_rofl", "9afb650f4376827e", 8473).
+golden_state("product_rofl", "754f1c57f7f8e9ba", 8473).
 golden_state("profile_model", "73494505e0b074e1", 16130).
 golden_state("prov_lazy", "0ff021adef07afec", 966).
 golden_state("prov_lazy_lattice", "00908e78806bb9ea", 709).
@@ -798,7 +798,7 @@ golden_state("react_deps", "d23895f43a296bbc", 722470).
 golden_state("react_oracle", "f4e0157d18226f24", 436148).
 golden_state("readiness_atlas", "1309005100b386dc", 1995).
 golden_state("readiness_rofl", "ffd5b05d9b78d008", 2352).
-golden_state("refactoring_queue", "0ab6812ae02dda0b", 5212).
+golden_state("refactoring_queue", "de3706355b6b13ee", 5212).
 golden_state("refused", "a6b0fb000465ef2b", 664).
 golden_state("retract_again", "1dcf62b77bcbb9ef", 532).
 golden_state("retract_last", "ab9799b26928c8c0", 683).
