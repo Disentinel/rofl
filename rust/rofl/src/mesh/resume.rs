@@ -306,6 +306,12 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
             }
             h.fresh = fresh.clone();
         }
+        // a group's owner is said by the store its aggregate reads, whose place the rules come or gone may move
+        let folded: Vec<_> = held.iter_mut().flat_map(|h| std::mem::take(&mut h.folded)).collect();
+        for ((rel, key), v) in folded {
+            let o = group_owner(prog, rel, &key, workers).ok_or("a group folded is of no aggregate of this run")?;
+            held[o].folded.insert((rel, key), v);
+        }
         return Ok((sets, held, (come.len(), rule_to.iter().filter(|r| r.is_none()).count())));
     }
     let mut ids: crate::mesh::HashMap<u64, u64> = Default::default();
