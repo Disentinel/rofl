@@ -11,6 +11,7 @@ export const MODEL_FILES = ['boot.rofl', 'domains/cs/software/code/roles/roles.r
   'domains/cs/software/code/graph/effects/vocabulary.rofl', 'domains/cs/software/code/graph/effects/typescript.rofl', 'domains/cs/software/code/js/rules/js-api-effects.rofl',
   'domains/cs/software/code/js/rules/js-es-effects.rofl',
   'domains/cs/software/code/js/rules/js-taint.rofl', 'domains/cs/software/code/js/rules/js-errors.rofl',
+  'domains/cs/software/code/concurrency/races.rofl',
   'domains/cs/software/code/js/rules/js-concurrency.rofl',
   'domains/cs/software/code/js/oxc-roles.rofl'];
 /** What a notebook host loads: the model, and oxc-to-code.rofl so a cell's own rules may still name ast_node, ast_child, ast_attr, ast_line and ast_file. */

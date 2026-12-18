@@ -1,0 +1,45 @@
+-- concurrency-oracle.rofl — concurrency.rofl AGAINST A FIXTURE PYTHON RAN: never_ran, unkept and lost of its expected.rofl,
+-- with loop_wait, serial and runs_as read off the code. A case is a function of the fixture that Python ran; what the
+-- model says of a node is the case's when the node is written in the case, and a race is the case's when it is written in
+-- the case or in a function the case calls, or in a function a thread the case starts runs.
+--   conc_said(Kind, X)         never_runs, floating, detached, lost (a race_kind that loses state), twice (done_twice or effect_twice), acted (effect_twice), loop_wait, serial (of a case); task(How) (of a name)
+--   conc_missed(Kind, X)       Python saw it, the model does not say it
+--   conc_wrong(Kind, X)        the model says it, Python did not see it
+--   conc_score(Kind, H, M, W, N) of the N Python saw, H said and M missed; W said and not seen
+imports(main, py). imports(main, graph). imports(main, code). imports(main, task). imports(main, ast_ts).
+conc_case(F, Name) :- symbol[graph](F, function, Name), ran(Name).
+conc_of(X, F) :- py_within[py](S, X), py_step_def[py](S, F).
+conc_in_case(X, Name) :- conc_of(X, F), conc_case(F, Name).
+conc_name(F, Name) :- py_def[py](F), child[ast_ts](F, name, 0, I), ts_text[ast_ts](I, Name).
+-- what Python saw, as one relation
+conc_seen(never_runs, C) :- never_ran(C, L), int is type_of(L).
+conc_seen(detached, C) :- never_ran(C, N), string is type_of(N).
+conc_seen(floating, C) :- unkept(C, _).
+conc_seen(lost, C) :- lost(C).
+conc_seen(twice, C) :- twice(C).
+conc_seen(acted, C) :- acted(C).
+conc_seen(loop_wait, C) :- loop_wait(C).
+conc_seen(serial, C) :- serial(C).
+conc_seen(task(How), N) :- runs_as(N, How).
+-- what the model says
+conc_said(never_runs, C) :- never_runs[task](X), conc_in_case(X, C).
+conc_said(floating, C) :- floating[task](X), not never_runs[task](X), conc_in_case(X, C).
+conc_said(detached, C) :- detached[task](_, X), conc_in_case(X, C).
+conc_reaches(C, F) :- conc_case(F, C).
+conc_reaches(C, G) :- conc_case(F, C), conc_of(X, F), py_call[py](X, G, _).
+conc_said(lost, C) :- race_kind[task](W, _, K), conc_loses(K), conc_of(W, G), conc_reaches(C, G).
+conc_said(twice, C) :- race_kind[task](W, _, K), conc_twice_kind(K), conc_of(W, G), conc_reaches(C, G).
+conc_said(acted, C) :- race_kind[task](W, _, effect_twice), conc_of(W, G), conc_reaches(C, G).
+conc_twice_kind(done_twice). conc_twice_kind(effect_twice).
+conc_loses(lost_update). conc_loses(stale_check).
+conc_said(lost, C) :- unlocked[task](W, _), conc_of(W, G), starts[task](X, G, thread), conc_in_case(X, C).
+conc_said(loop_wait, C) :- loop_wait[task](A, _), conc_in_case(A, C).
+conc_said(serial, C) :- serial[task](A, _), conc_in_case(A, C).
+conc_said(task(How), N) :- task[task](F, How), How != async, conc_name(F, N).
+conc_kind(K) :- conc_seen(K, _).
+conc_kind(K) :- conc_said(K, _).
+conc_hit(K, X) :- conc_seen(K, X), conc_said(K, X).
+conc_missed(K, X) :- conc_seen(K, X), not conc_said(K, X).
+conc_wrong(K, X) :- conc_said(K, X), not conc_seen(K, X).
+conc_score(K, H, M, W, N) :- conc_kind(K), H is count(X : conc_hit(K, X)), M is count(X2 : conc_missed(K, X2)),
+                             W is count(X3 : conc_wrong(K, X3)), N is count(X4 : conc_seen(K, X4)).
