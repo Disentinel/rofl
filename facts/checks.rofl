@@ -4022,6 +4022,47 @@ check_file("js_concurrency", "examples/checks/js-concurrency-facts.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-check.rofl").
 check_opt("js_concurrency", one_engine, rust).
 
+-- guards (models/process/analysis/matrix.rofl, cell guards x typescript): when an effect happens
+-- (domains/cs/software/code/js/rules/js-guards.rofl, and the outside calls an argument decides in js-api-effects.rofl),
+-- over examples/checks/guards/src: each case owes what its name says (off, on, if, open, always, dead, lib) and its
+-- twin the absence: guards_missing and guards_extra are empty
+check_world("js_guards").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_guards", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_guards", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_guards", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_guards", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_guards", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-guards.rofl").
+check_file("js_guards", "examples/checks/js-guards-facts.rofl").
+check_file("js_guards", "examples/checks/js-guards-check.rofl").
+check_opt("js_guards", one_engine, rust).
+
 -- w_concat_value: a string built from parts (rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- w_concat_value: a string built from parts (domains/cs/software/code/js/rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- the cap and the widening; every text, form and cut literal named in the check
@@ -6570,6 +6611,38 @@ check_file("shell_inline", "domains/cs/software/code/shell/shell-effects.rofl").
 check_file("shell_inline", "examples/shell/inline/facts.rofl").
 check_file("shell_inline", "examples/shell/inline/inline.rofl").
 check_opt("shell_inline", one_engine, rust).
+-- value flow in Bash (shell/flow.rofl, flows[sh]) against examples/shell/flow: where each tagged word of src/ goes, said in
+-- expected.rofl before the rules (verify/verify.sh runs main.sh under bash with a DEBUG trap); positional parameters,
+-- shift and "$@", locals and dynamic scope, a sourced file, $( ) and <( ), a pipe and a here-string into read, arrays
+check_world("shell_flow").
+check_file("shell_flow", "domains/cs/software/code/roles/roles.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("shell_flow", "domains/cs/software/code/graph/graph.rofl").
+check_file("shell_flow", "domains/cs/software/code/shell/flow.rofl").
+check_file("shell_flow", "domains/cs/software/code/shell/flow-oracle.rofl").
+check_file("shell_flow", "examples/shell/flow/expected.rofl").
+check_file("shell_flow", "examples/shell/flow/facts.rofl").
+check_opt("shell_flow", one_engine, rust).
 
 -- KOTLIN'S STANDARD LIBRARY (@kotlin over @graph and @java): the 46 functions of examples/kotlin/oracle with their effects said
 -- before the model was asked; kotlin-stdlib 2.5's effects derived from its sources over the JDK (kotlin-effects.rofl)
