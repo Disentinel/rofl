@@ -633,8 +633,8 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     let on = went_on.as_ref().map(|st| {
         static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let f = std::env::temp_dir().join(format!("rofl-tick-{}-{n}.rofl", std::process::id()));
-        let cf = std::env::temp_dir().join(format!("rofl-tick-{}-{n}.carried", std::process::id()));
+        let f = crate::tmp::at(&format!("rofl-tick-{n}.rofl"));
+        let cf = crate::tmp::at(&format!("rofl-tick-{n}.carried"));
         std::fs::write(&f, &st.staged).and_then(|_| std::fs::write(&cf, &st.carried)).expect("the tick a session reached written for mesh");
         (f, cf, st.at)
     });
@@ -736,7 +736,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     s.eval.mesh_kept = match (&s.eval.held, state) {
         (Some(h), Some(Ok(st))) if !st.is_empty() => {
             static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-            let p = std::env::temp_dir().join(format!("rofl-kept-{}-{}.mesh", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+            let p = crate::tmp::at(&format!("rofl-kept-{}.mesh", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
             match h.keep(&p.to_string_lossy(), &st) {
                 true => Ok(Arc::new(held::Kept(p))),
                 false => Err("its rows were not kept"),
@@ -1258,7 +1258,7 @@ pub fn main(args: Vec<String>) {
     let given_profile = facts.iter().any(|f| prof::asked(&f.0) && !f.2.is_empty());
     let reads_profile = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, plan::RB::Pos(l) | plan::RB::Neg(l) if prof::asked(&l.rel))));
     if reads_profile && !given_profile && use_world && profile_child.is_none() && cells_child.is_none() && shrug_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && widen_child.is_none() {
-        let out = std::env::temp_dir().join(format!("mesh-profile-{}.rofl", std::process::id()));
+        let out = crate::tmp::at("mesh-profile.rofl");
         if hand {
             let code = inside(argv().chain(["--profile-round".to_string(), out.to_string_lossy().into_owned()]).collect());
             if code != 0 {
@@ -2718,7 +2718,7 @@ pub fn main(args: Vec<String>) {
             for (r, k) in moot.iter().chain(prog.moot.iter()).collect::<std::collections::BTreeSet<_>>() {
                 all.entry((format!("!{}", prog.rels[*r].name), k.len())).or_default().extend_from_slice(k);
             }
-            let f = std::env::temp_dir().join(format!("mesh-holed-{}", std::process::id()));
+            let f = crate::tmp::at("mesh-holed");
             wfs::write(f.to_str().unwrap(), all.iter().map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows)));
             let mut args: Vec<String> = Vec::new();
             let mut it = argv();
@@ -2936,7 +2936,7 @@ pub fn main(args: Vec<String>) {
             s.captured = Some(String::new());
             match s.requests_round() {
                 Ok(n) if n > 0 => {
-                    let f = std::env::temp_dir().join(format!("mesh-answers-{}-{round}.rofl", std::process::id()));
+                    let f = crate::tmp::at(&format!("mesh-answers-{round}.rofl"));
                     let text = s.captured.take().unwrap_or_default();
                     if std::env::var_os("MESH_TRACE").is_some() {
                         eprintln!("answers of round {round}:\n{text}");
@@ -3274,7 +3274,7 @@ pub fn main(args: Vec<String>) {
                 out.push_str(".\n");
             }
         }
-        let f = std::env::temp_dir().join(format!("mesh-staged-{}-{ticks}.rofl", std::process::id()));
+        let f = crate::tmp::at(&format!("mesh-staged-{ticks}.rofl"));
         std::fs::write(&f, out).unwrap();
         let mut args: Vec<String> = Vec::new();
         let mut it = argv();
@@ -3323,7 +3323,7 @@ pub fn main(args: Vec<String>) {
             }
         }
         // the cells of this tick's aggregates stay, named by their tick
-        let cf = std::env::temp_dir().join(format!("mesh-carried-{}-{ticks}", std::process::id()));
+        let cf = crate::tmp::at(&format!("mesh-carried-{ticks}"));
         // and the facts themselves, unknown in the next tick
         let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
         for (rel, row, _) in next_holes.lock().unwrap().iter() {
@@ -3405,7 +3405,7 @@ pub fn main(args: Vec<String>) {
             }
         }
         // the world again, with the answers as facts its rules read
-        let f = std::env::temp_dir().join(format!("mesh-explained-{}", std::process::id()));
+        let f = crate::tmp::at("mesh-explained");
         std::fs::write(&f, out).unwrap();
         let mut args: Vec<String> = argv().filter(|a| a != "--explain").collect();
         for r in requests.chunks(2) {

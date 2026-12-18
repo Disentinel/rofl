@@ -1972,7 +1972,7 @@ impl Session {
     fn cool_round(&mut self) -> Result<(), String> {
         static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let path = std::env::temp_dir().join(format!("rofl-round-{}-{n}.vol", std::process::id())).to_string_lossy().to_string();
+        let path = crate::tmp::at(&format!("rofl-round-{n}.vol")).to_string_lossy().to_string();
         let watched = crate::watch::leave(self);
         self.keep_volume(&path).map_err(|e| format!("{path}: {e}"))?;
         let opened = Session::open_volume(&path, self.eval.budget);

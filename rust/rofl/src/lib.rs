@@ -76,6 +76,7 @@ pub mod structures;
 /// Semiring tags: the declarations, and the clauses the engine runs for them.
 pub mod tag;
 pub mod term;
+pub mod tmp;
 
 use engine::{Eval, Halt, Mode};
 use reflect::{bootstrap_kernel, Vocab};
