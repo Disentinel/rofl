@@ -37,6 +37,13 @@ mod seed;
 mod serve;
 mod wire;
 
+/// `rofl --help` and `rofl VERB --help`: the section of help.txt under `== VERB`, the whole engine's under `== rofl`.
+fn help(verb: &str) -> String {
+    let text = include_str!("help.txt");
+    let section = |v: &str| text.split("== ").find_map(|s| s.strip_prefix(v).and_then(|r| r.strip_prefix('\n')).map(str::trim_end));
+    section(verb).map_or_else(|| format!("rofl: no verb {verb}\n\n{}", section("rofl").unwrap_or_default()), String::from)
+}
+
 const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl bugreport VERB ARGS... > report.md | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
 /// `@LIST` replaced by the files it names; every `@LIBRARY` of the command resolved together, their files where the first stood.
@@ -185,7 +192,7 @@ fn main() {
     seed::init_spill();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") || args.first().is_some_and(|a| a == "help") {
-        println!("{USAGE}\n\nEvery verb and flag, kept worlds, exit codes and `rofl serve`: docs/cli.md (CLI.md in the npm package).");
+        println!("{}", help(args.iter().find(|a| !a.starts_with('-') && *a != "help").map_or("rofl", String::as_str)));
         std::process::exit(0);
     }
     if args.first().is_some_and(|a| a == "bugreport") {

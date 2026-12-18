@@ -30,6 +30,10 @@ The engine comes in a package of its own for each platform
     rofl ask 'depends[code](F, G)' @js code.rofl         # the rows, one a line; --json for one JSON line
     rofl why 'flows[code]("api/server.js", "api/users.js")' @js code.rofl
     rofl ask 'call_effect[effect](C, E)' @js code.rofl   # what each call does outside: disk_write, proc_spawn, net_listen, ...
+    rofl scan src --out g.rofl @cs/software/code/graph                # the lighter code graph, 22 languages by tree-sitter
+    rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph g.rofl
+
+`rofl --help` says which model to take and what each costs; [AGENTS.md](AGENTS.md) the way of working.
 
 `@js` is the JS model this package carries, from any directory.
 A world is kept under `~/.cache/rofl/worlds`: the same files asked again

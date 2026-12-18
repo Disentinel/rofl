@@ -47,7 +47,13 @@ function scanner(): string {
 }
 
 const argv = process.argv.slice(2);
-const USAGE = 'usage: rofl scan DIR [FILE] [--out OUT]   (npm run scan -- ... in the repository): the facts of the JS/TS files under DIR, then `rofl ask L @js OUT`';
+const USAGE = `usage: rofl scan DIR [FILE] [--out OUT]
+  the facts of the JS/TS files under DIR (node_modules, dot-directories, .d.ts and .min.js left out) for @js;
+  then \`rofl ask 'calls[code](A, B)' @js OUT\`. FILE, a path under DIR: only it is parsed.
+usage: rofl scan DIR [PREFIX] --out OUT @cs/software/code/graph [--lang L,...]
+  tree-sitter's facts of every file under DIR in 22 languages, for the lighter code graph (\`rofl scan --langs @cs/software/code/graph\`);
+  then \`rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph OUT\`.
+Memory follows the facts the scan says it wrote: \`rofl --help\` has what each model cost on 2 GB.`;
 if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); process.exit(0); }
 const at = argv.indexOf('--out');
 const out = at >= 0 ? argv.splice(at, 2)[1] : undefined;

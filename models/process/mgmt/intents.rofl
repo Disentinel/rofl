@@ -577,3 +577,14 @@ bet(t_cell_vflow_sh, "value flow in Bash: assignment, globals of every sourced f
 -- (acme.sh, bash-completion, kubernetes): 164.4 -> 177.5 M steps (+7.9 %), 16.5 -> 17.1 s, 1.22 -> 1.29 GB (fast build), 192k flows
 observed(m_analysis_cells, 117, 20261218, "value flow in Bash done (world shell_flow: 57 of 57 expected flows seen, 0 wrong: positional parameters, shift and \"$@\", locals and a caller's local, a sourced file's global, $( ) and <( ), a pipe and a here-string into read, arrays, ${x:-d}, printf -v)").
 result(t_cell_vflow_sh, m_analysis_cells, 116, 117).
+
+-- ======================================================================= WORKERS OF TWO VENDORS (DRAFTED 2026-12-18)
+-- The owner asked 2026-12-18 that the work be handed out between Claude and Codex, by role, within each one's limits.
+-- The roles below are a DRAFT for the owner to correct: Claude builds (threads, the engine, the models); Codex, the
+-- second vendor on ChatGPT Plus, reviews and tests as an outside agent and runs small checks on its own schedule. Both
+-- vendors meter a five-hour window and a week, in percent; a meter is written as the vendor's app shows it.
+decided(d_vendors, vadim, 20261218, "hand out work between Claude and Codex by role, within each one's limits").
+worker(claude, anthropic).  worker(codex, openai).
+takes(claude, build).  takes(claude, review).  takes(claude, usability).
+takes(codex, review).  takes(codex, usability).  takes(codex, check).
+window(claude, h5).  window(claude, week).  window(codex, h5).  window(codex, week).

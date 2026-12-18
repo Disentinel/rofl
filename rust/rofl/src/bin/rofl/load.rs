@@ -87,6 +87,10 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
     rows.join("\n")
 }
 
+/// Every answer of the run is on stdout (1 whole, 2 partial): memory running out after it, keeping the world, does
+/// not take it back.
+pub static ANSWERED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
 /// The first line of a partial answer (src/repl.ts says the same).
 pub const PARTIAL_HEAD: &str = "[partial answer: the rows below may be short of the whole answer]";
 
@@ -1363,6 +1367,9 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
         let asked: Vec<String> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.clone()) } else { None }).collect();
         println!("{}", crate::sarif::log(&asked, found, partial));
     }
+    use std::io::Write;
+    let _ = std::io::stdout().flush();
+    if !o.qs.is_empty() { ANSWERED.store(if partial { 2 } else { 1 }, std::sync::atomic::Ordering::SeqCst); }
     if partial && failed.is_empty() { say_narrowing(o); }
     (refused, partial)
 }

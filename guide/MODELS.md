@@ -1,5 +1,8 @@
 # Models
 
+The language models `rofl-nb translate` talks to. The models of code (`@js`, `@cs/software/code/graph`) are in
+[AGENTS.md](AGENTS.md), *The engine: which model, what it costs*.
+
 `translate` sends a natural cell to a model and offers it none of its own tools.
 
 In VS Code, **ROFL: Choose model** sets `rofl.model`. By default Translate uses a

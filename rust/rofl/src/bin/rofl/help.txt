@@ -1,0 +1,95 @@
+== rofl
+rofl: a model of a codebase, asked with proof. `rofl VERB --help` for one verb; the whole manual is
+docs/cli.md (CLI.md in the npm package), the way of working in AGENTS.md beside it.
+
+A world is the files after the flags. `@NAME` is a model library: `@js` (JS/TS, precise: values, effects,
+flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: symbols, calls, imports; light).
+
+  rofl scan DIR --out code.rofl                                 JS/TS facts for @js
+  rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript    tree-sitter facts for the code graph
+                                                                (every language under DIR without --lang)
+  rofl ask 'calls[code](A, B)' @js code.rofl                    who calls whom, each node with File:Line
+  rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
+  rofl ask 'call_effect[effect](C, E)' @js code.rofl            what each call does outside: proc_spawn, disk_write, ...
+  rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
+                                 the functions that reach an effect through their calls (G: domains/cs/software/code/graph
+                                 in the package)
+  rofl why 'L' ...  |  rofl whynot 'L' ...  |  rofl excise 'F' ...    the proof, the missing fact, what F holds up
+
+What it costs (2 cores, a 2 GB cgroup, vscode src/vs/base, 2026-12-18):
+  @cs/software/code/graph  23 files: 0.35 GB, 1 s;  160 files: 1.97 GB;  522 files: does not fit
+  @js                      23 files: 0.52 GB, 2 s;   98 files: 1.99 GB;  160 files: does not fit
+  memory follows the facts a scan writes (it says how many), not the files: base/common's 160 files hold 15x the
+  facts of base/node's 23. 2 GB holds about 900 000 scanned facts for the graph, 450 000 for @js. A world that does
+  not fit stops with exit 5 and says so; ask over fewer files. Scan slices with a PREFIX (`rofl scan base/node
+  --out node.rofl node/ @cs/software/code/graph`) so their names stay apart when their answers are put together.
+
+The first question over a set of files evaluates the world (only the rules the question reaches) and keeps it under
+~/.cache/rofl/worlds; another question over the same files is answered from it in about a second, said on stderr.
+An edited file is taken by delta. Opening a kept world costs about 3x its size on disk in memory.
+
+Exit 0 whole, 2 a file refused, 3 the world, 4 the question, 5 partial (the rows open with
+`[partial answer: ...]` and close with why), 70 a defect, 127 no engine for this platform.
+
+Verbs: scan ask why whynot excise load explain serve render nb bugreport checkpoint adapter mesh
+== ask
+rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` for none; each node said under its row
+                                 as File:Line and the line's text. One literal: a join is a rule in a file, asked by name.
+  --json                         one JSON line: {"ok","vars","rows","keys","shrugs","places","partial"}
+  --sarif                        the rows as one SARIF 2.1.0 log
+  --budget N | 90s | 30m         stop after N steps (200 000 000 by default) or that time, and say what was reached
+  --space N                      stop past N rows
+  --kept F [--anew]              keep the world at F (else under ~/.cache/rofl/worlds) / evaluate it again over F
+A bare relation is read in any book: write the book, `calls[code](A, B)`. docs/cli.md: *A world kept on disk*,
+*A partial answer reads as one*, *JS code, through the Rust engine*, *A code graph of any language*.
+== why
+rofl why 'L' [FLAGS] FILE...     what proves L: each step the rule and the facts it used, a code fact as
+                                 [lemma File:Line]
+  --summary                      for a reviewer: the fact, then the source lines the proof touches, in order
+  --all                          every member of every cell
+  --json                         {"ok","text"}
+A world declaring sealed(provenance) keeps no witness and refuses why. docs/cli.md: the verbs, at the top.
+== whynot
+rofl whynot 'L' [FLAGS] FILE...  what stops L: the nearest failure, one chain of rule and failed premise
+  --all                          every failure the walk met
+  --depth N --nodes N            bound the walk (after the literal)
+  --in NODE                      over a corpus, the walk in the file of NODE (an open question answers a table of files)
+  --json                         {"ok","holds","text"}
+docs/cli.md: *A whynot prints the nearest failure*, *An open whynot over a corpus is a table of files*.
+== excise
+rofl excise 'F' FILE...          what taking the base fact F out changes: `- fact` gone, `+ fact` new. F must be given
+                                 by a file of the world; a fact the rules derive is refused (exit 4), say which file.
+  --json                         {"ok","removed","added"}
+== load
+rofl load [FLAGS] FILE...        the whole state, every fact a line, sorted (`--state` beside a question)
+  --ask L --why L --whynot L --excise F    several questions in one evaluation, in that order
+  --kept F [--anew]              evaluate once, keep at F; later runs answer from F, refuse it if a file changed
+  --budget N --space N --ticks N --retract L --below FILE
+  --seed SEED.json [--bytes] [--derivations]
+docs/cli.md: *A world kept on disk*, *A corpus larger than one heap*.
+== explain
+rofl explain FILE... [--ask L] [--json]   which rules the evaluation spent itself on, where each is written, and a
+                                 rewrite. Run it after changing rules, before the first evaluation of a world.
+docs/cli.md: *Why a world is slow: rofl explain*.
+== serve
+rofl serve [FILE...]             one JSON request a line on stdin, one answer a line; the files are session 1.
+docs/cli.md: *rofl serve, the protocol*.
+== render
+rofl render --out DIR FILE...    the sentence form of the files; a .rofl.md back into rules. --facts prints the facts.
+== nb
+rofl nb [--cell N] [--all] NOTEBOOK.rofl.md   run a notebook; `rofl-nb` is the full notebook command (rofl-nb --help).
+== bugreport
+rofl bugreport VERB ARGS... > report.md    the command run again with its trace, your words and paths hidden.
+== checkpoint
+rofl checkpoint drop F...        take out the state a stopped run left at F.
+== adapter
+rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]
+docs/cli.md and docs/intents.md.
+== mesh
+rofl mesh ...                    the evaluator behind every verb, run by itself (a live world, several engines).
+docs/cli.md: *A world kept live*, *One world on several engines*.
+== scan
+rofl scan DIR [FILE] --out OUT                        (the npm package's `rofl`) JS/TS facts for @js
+rofl scan DIR [PREFIX] --out OUT @cs/software/code/graph [--lang L,...]   tree-sitter facts for the code graph
+`rofl scan --help` from the npm package says more. In the repository: `npm run scan -- DIR --out OUT`, and
+domains/cs/software/code/graph/scanner/ts_tree for the graph.
