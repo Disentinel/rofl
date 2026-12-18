@@ -13,6 +13,7 @@ mod rx;
 mod say;
 pub mod vocab;
 pub mod nb;
+pub mod code;
 pub mod libs;
 
 use reader::{read_md, R};
@@ -74,7 +75,10 @@ fn lib_files(root: &Path, path: &str, front: &Front) -> Result<(Vec<PathBuf>, Ve
     if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("domains/cs/software/code/js/facts/js-phrases.rofl"); }
     if rx::test(r"(^|\/)docs\/rings\/", path) { phrases.push("facts/kernel-phrases.rofl"); phrases.push("facts/ring1-phrases.rofl"); }
     let model = if front.js {
-        libs::files_of(&libs::resolve(&[libs::parse_ask("js")?], &[root.to_path_buf()], engine_version())?)?
+        let mut m = libs::files_of(&libs::resolve(&[libs::parse_ask("js")?], &[root.to_path_buf()], engine_version())?)?;
+        // a cell's own rules may still name ast_node, ast_child, ast_attr, ast_line and ast_file (notebook/front.ts NB_MODEL_FILES)
+        m.push(root.join("domains/cs/software/code/js/oxc-to-code.rofl"));
+        m
     } else { vec![root.join("boot.rofl")] };
     Ok((model, phrases.iter().map(|f| root.join(f)).collect()))
 }
@@ -436,7 +440,7 @@ fn normal(p: &Path) -> PathBuf {
     }
     out
 }
-fn absolute(p: &Path) -> PathBuf { if p.is_absolute() { normal(p) } else { normal(&std::env::current_dir().unwrap_or_default().join(p)) } }
+pub(crate) fn absolute(p: &Path) -> PathBuf { if p.is_absolute() { normal(p) } else { normal(&std::env::current_dir().unwrap_or_default().join(p)) } }
 /// `path.relative(from, to)` for two absolute paths.
 fn relative(from: &Path, to: &Path) -> String {
     let (a, b): (Vec<_>, Vec<_>) = (from.components().collect(), to.components().collect());
