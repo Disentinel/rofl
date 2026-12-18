@@ -590,6 +590,13 @@ learned(k_a_world_as_a_database_is_raised_quietly_and_its_conclusions_kept_as_vo
 -- stumbles barely moved, the time did
 result(t_agent_pkg, m_rival_gaps, 3, 4).
 learned(k_an_agent_finds_the_package_faster_by_help_but_stumbles_as_often, t_agent_pkg).
+-- #517 landed 16:48Z: bare imports resolved through workspace packages and tsconfig paths (world js_workspace 5/5); on a
+-- 146-file slice of excalidraw the callers of mutateElement went from no answer in 120 s to 10 of 21 files in 16.7 s. It
+-- closed none of the five gaps on the list: it was the approach, not a gap
+result(t_rivals, m_rival_gaps, 4, 4).
+learned(k_a_monorepo_call_graph_needs_the_manifests_read_as_facts, t_rivals).
+-- gap 1 (the model not minimal): #519 showed the weight is in the scanned facts, not the rules (thread «Сократить дерево сканера под вопрос», 18:33Z)
+bet(t_minimal_tree, "the scanner writes only what the asked model's rules can read, derived from their premises; answers byte-equal on hono and excalidraw, facts, time and peak memory before and after, also in a 2 core, 2 GB cgroup").  aims_at(t_minimal_tree, compete).  forecast(t_minimal_tree, m_rival_gaps, up).
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
 bar(m_pr_to_main_min, 36, 20261218).
