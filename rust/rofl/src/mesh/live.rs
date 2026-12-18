@@ -5,7 +5,7 @@
 //!   {"op":"rows","rel":"name[book]"}    every row the relation holds, each as `rofl load` prints it
 //!   {"op":"ask","q":L}                  one literal answered as `rofl ask --json` answers it
 //!   {"op":"census"}                     each relation's count and hash, as `rofl mesh` prints them
-//!   {"op":"steps"}                      the steps every worker fired since the world began
+//!   {"op":"steps"}                      the steps every worker fired since the world began, and the rows they read
 //!   {"op":"sync"}                       every file whose text on disk moved, taken as an edit -> {"ok",edited,ms}
 //!   {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone a change, found at S too
 //!   {"op":"close"}                      the world ends, its memory given back (`rofl down`) -> {"ok",pid}
@@ -179,6 +179,11 @@ fn steps_since(s0: i64) -> i64 {
     steps_now() - s0
 }
 
+/// The rows the joins of every worker read so far.
+fn reads_now() -> i64 {
+    crate::engine::READS_DONE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 fn stamp(f: &str) -> Option<(u64, std::time::SystemTime)> {
     let m = std::fs::metadata(f).ok()?;
     let t = m.modified().ok()?;
@@ -266,7 +271,7 @@ impl Live {
                 }
                 Some("rows") => serde_json::json!({ "ok": true, "rows": self.rows(r["rel"].as_str().unwrap_or("")) }),
                 Some("census") => serde_json::json!({ "ok": true, "census": self.census() }),
-                Some("steps") => serde_json::json!({ "ok": true, "steps": steps_now() }),
+                Some("steps") => serde_json::json!({ "ok": true, "steps": steps_now(), "reads": reads_now() }),
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
                 Some("close") => {
                     self.broken = true;
@@ -313,7 +318,7 @@ impl Live {
 
     fn edit(&mut self, path: &str, text: &str, temps: &mut Vec<std::path::PathBuf>) -> serde_json::Value {
         let t0 = std::time::Instant::now();
-        let s0 = steps_now();
+        let (s0, r0) = (steps_now(), reads_now());
         let real = |f: &str| std::fs::canonicalize(f).ok();
         let Some(at) = self.files.iter().position(|f| f == path || real(f).is_some_and(|r| Some(r) == real(path))) else {
             return serde_json::json!({ "ok": false, "error": format!("{path} is no file of the world") });
@@ -377,7 +382,7 @@ impl Live {
             }
             (vols, _) => *vols = Reading::No("an edit read the whole world".into()),
         }
-        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "read_ms": read_ms, "steps": steps_since(s0) })
+        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "read_ms": read_ms, "steps": steps_since(s0), "reads": reads_now() - r0 })
     }
 
     /// The world's files now those `args` names (its command line's files and libraries): a file gone takes out the
@@ -385,7 +390,7 @@ impl Live {
     /// world is asked there from now on.
     fn refile(&mut self, args: &[String], socket: Option<&str>) -> serde_json::Value {
         let t0 = std::time::Instant::now();
-        let s0 = steps_now();
+        let (s0, r0) = (steps_now(), reads_now());
         let no = |e: String| serde_json::json!({ "ok": false, "error": e });
         let files = match world_files(args) {
             Ok(f) => f,
@@ -486,7 +491,7 @@ impl Live {
                 }
             }
         }
-        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "steps": steps_since(s0) })
+        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "steps": steps_since(s0), "reads": reads_now() - r0 })
     }
 
     /// The files read alone, once the reading begun beside the first evaluation is done.
@@ -507,6 +512,9 @@ impl Live {
 
     /// The world now this many facts fewer and more, evaluated by delta, or why it can not be.
     fn give_change(&mut self, out: &Facts, add: &Facts) -> Result<(), serde_json::Value> {
+        if self.evals > super::eval::epoch_of(u64::MAX) {
+            return Err(serde_json::json!({ "ok": false, "error": format!("the live world took {} changes, the most its clock counts: start it again", self.evals - 1) }));
+        }
         let mut rels: [Vec<usize>; 2] = Default::default();
         for (k, (n, a, _)) in out.iter().map(|x| (0, x)).chain(add.iter().map(|x| (1, x))) {
             match self.prog.rel_ix.get(&(n.clone(), *a)) {

@@ -583,6 +583,8 @@ pub fn no_room_for(dirty: usize) -> bool {
 }
 /// The steps every evaluation of the process has taken, told a thousand at a time: what a run's progress line says moved.
 pub static STEPS_DONE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+/// The rows the joins of every worker read so far, beside `STEPS_DONE`: what a firing cost to find.
+pub static READS_DONE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 
 #[derive(Clone)]
 pub struct Eval {

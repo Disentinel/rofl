@@ -277,6 +277,8 @@ pub struct Stats {
     pub firings: u64,
     /// Firings already added to `engine::STEPS_DONE`, which a run's progress and a live world's change say.
     pub said: u64,
+    /// Reads already added to `engine::READS_DONE`.
+    pub read_said: u64,
     pub derived: u64,
     /// Firings not yet charged to the budget, which counts steps.
     pub charged: u64,
@@ -4288,6 +4290,9 @@ impl Worker {
         let f = self.cx.stats.firings;
         crate::engine::STEPS_DONE.fetch_add(f.saturating_sub(self.cx.stats.said) as i64, std::sync::atomic::Ordering::Relaxed);
         self.cx.stats.said = f;
+        let read = self.cx.stats.reads;
+        crate::engine::READS_DONE.fetch_add(read.saturating_sub(self.cx.stats.read_said) as i64, std::sync::atomic::Ordering::Relaxed);
+        self.cx.stats.read_said = read;
         if self.cx.me == 0 {
             let mut by = vec![0usize; prog.rels.len()];
             for (rel, _) in &news {

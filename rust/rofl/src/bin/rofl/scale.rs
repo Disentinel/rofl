@@ -98,6 +98,8 @@ struct Live {
     base: Vec<String>,
     /// the source files in the world now, as the first so many of the scale's
     at: usize,
+    /// the rows its joins read while it moved
+    reads: u64,
 }
 
 impl Live {
@@ -107,7 +109,11 @@ impl Live {
         self.input.flush().ok()?;
         let mut line = String::new();
         self.output.read_line(&mut line).ok()?;
-        serde_json::from_str(&line).ok()
+        let a = serde_json::from_str(&line).ok();
+        if a.is_none() {
+            eprintln!("rofl explain --scale: the live world answered no request ({:?}): each point is explained afresh", line.chars().take(200).collect::<String>());
+        }
+        a
     }
 
     fn start(base: Vec<String>, facts: &[PathBuf], n: usize) -> Option<(Live, u64)> {
@@ -118,7 +124,7 @@ impl Live {
         args.extend(facts[..n].iter().map(|f| f.display().to_string()));
         let mut child = std::process::Command::new(exe).args(&args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
         let (input, output) = (child.stdin.take()?, std::io::BufReader::new(child.stdout.take()?));
-        let mut l = Live { child, input, output, base, at: n };
+        let mut l = Live { child, input, output, base, at: n, reads: 0 };
         let steps = l.ask(serde_json::json!({ "op": "steps" }))?["steps"].as_u64()?;
         Some((l, steps))
     }
@@ -131,12 +137,21 @@ impl Live {
             let next = if n > self.at { (self.at + by).min(n) } else { self.at.saturating_sub(by).max(n) };
             let mut files = self.base.clone();
             files.extend(facts[..next].iter().map(|f| f.display().to_string()));
-            let a = self.ask(serde_json::json!({ "op": "files", "files": files }))?;
+            let mut a = self.ask(serde_json::json!({ "op": "files", "files": files.clone() }))?;
+            if a["ok"] != true {
+                // (a live world counts its changes on a clock of its own: one that refuses is started again where it
+                // stands, and asked once more)
+                let reads = self.reads;
+                *self = Live::start(self.base.clone(), facts, self.at)?.0;
+                self.reads = reads;
+                a = self.ask(serde_json::json!({ "op": "files", "files": files }))?;
+            }
             if a["ok"] != true {
                 eprintln!("rofl explain --scale: the live world refused a change ({}): each point is explained afresh", a["error"].as_str().unwrap_or(""));
                 return None;
             }
             steps += a["steps"].as_u64().unwrap_or(0);
+            self.reads += a["reads"].as_u64().unwrap_or(0);
             self.at = next;
         }
         Some(steps)
@@ -253,6 +268,7 @@ struct Meter<'a> {
     memo: std::collections::BTreeMap<usize, u64>,
     /// what the n-th file cost added to the first n - 1, where the live world took the files one at a time
     each: std::collections::BTreeMap<usize, u64>,
+    took: std::collections::BTreeMap<usize, (f64, u64)>,
 }
 
 /// A step of the curve of no more files than this is walked one file at a time in the live world.
@@ -275,7 +291,7 @@ impl Meter<'_> {
                 },
             };
             if let (Some(mut l), Some((&m, &sm))) = (live, self.memo.range(..=n).next_back()) {
-                let each = &mut self.each;
+                let (each, took) = (&mut self.each, &mut self.took);
                 let moved = l.to(facts, m).and_then(|_| {
                     let t0 = std::time::Instant::now();
                     if !one || n <= m {
@@ -283,7 +299,9 @@ impl Meter<'_> {
                     }
                     let mut sum = 0;
                     for i in m + 1..=n {
+                        let (t1, r1) = (std::time::Instant::now(), l.reads);
                         let d = l.to(facts, i)?;
+                        took.insert(i, (t1.elapsed().as_secs_f64(), l.reads - r1));
                         each.insert(i, d);
                         sum += d;
                     }
@@ -365,7 +383,7 @@ pub fn main(args: Vec<String>) {
         b
     });
     let facts = base.as_ref().and_then(|_| scan_alone(&scans, &config, &code));
-    let mut sl = Meter { sl, live: None, base: base.zip(facts), memo: Default::default(), each: Default::default() };
+    let mut sl = Meter { sl, live: None, base: base.zip(facts), memo: Default::default(), each: Default::default(), took: Default::default() };
     if !json {
         println!("{} files the scans of {} read; {}", code.len(), world.display(), if sl.base.is_some() { "the first point evaluated, the rest taken by delta in it kept live" } else { "each point explained afresh under the clock" });
     }
@@ -379,6 +397,12 @@ pub fn main(args: Vec<String>) {
         }
         let one = curve.last().is_some_and(|b| n - b.n <= WALK);
         let pt = sl.point(&code, n, one);
+        // (a curve is said in one unit: where the live world gave out, the points before are explained afresh too)
+        if curve.last().is_some_and(|b| unit(b) != unit(&pt)) {
+            for b in curve.iter_mut() {
+                *b = sl.sl.point(&code[..b.n]);
+            }
+        }
         let from = curve.last().map_or(0, |b| b.n);
         let k = curve.last().map(|b| (steps(&pt) as f64 / steps(b) as f64).ln() / (n as f64 / b.n as f64).ln());
         let came: Vec<String> = code[from..n].iter().map(rel).collect();
@@ -496,6 +520,7 @@ pub fn main(args: Vec<String>) {
     let _ = std::fs::remove_dir_all(&sl.sl.tmp);
     let _ = std::fs::remove_file(&lw);
     if json {
-        println!("{}", serde_json::json!({ "files": code.len(), "points": said, "culprit": culprit }));
+        let each: Vec<_> = sl.each.iter().map(|(&j, &d)| serde_json::json!([rel(&code[j - 1]), d, sl.took.get(&j).map(|t| t.0), sl.took.get(&j).map(|t| t.1)])).collect();
+        println!("{}", serde_json::json!({ "files": code.len(), "points": said, "culprit": culprit, "each": each }));
     }
 }

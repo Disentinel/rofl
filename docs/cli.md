@@ -832,13 +832,19 @@ dearest files are said; a step too long to walk is walked again from its start i
 then explained afresh without the dearest file and with it, and the rules whose steps it raised most are said, each
 with its new facts and its steps for a new fact. The file only sets the rule off; the answer is the rule: a rule
 explodes on what files meet, so no file is asked alone. Where the live world refuses a change, every point is
-explained afresh under the clock of `--budget`, the steepest part halved with every file before it in the world.
+explained afresh under the clock of `--budget`, the steepest part halved with every file before it in the world, and
+the points before it explained afresh too, so that a curve is said in one unit; a live world that has taken as many
+changes as its clock counts is started again where it stands. Planted faults (excalidraw, the first 652 files, the rule
+`asked` or `key_on` put back as they were before their fixes): both made the world only 0.5 % and 5 % dearer in rows
+read, so no file's cost showed them; the rules diff named each first, by 6 and 44 times the next rule where the file
+explained was the one the halving found (18 minutes), by 1.4 to 1.6 times where it was the dearest file of a last short
+step walked one file at a time (8 minutes).
 Over excalidraw's packages, 568 -> 652 files (all 84 that come in are tests): the method took 20 minutes explaining
 each point afresh, 9.5 once a world that scans stopped filling the old store, 12.8 halving in the live world (going
 back takes files out, dearer than putting them in), 5.7 walking forward; the dearest file was the tests' helper
 excalidraw/tests/helpers/api.ts (8.6 M firings), the rules it set off `member_value` through a spread, `asked`
 (f_asked_met_every_call_o_came_through) and `via_sum`. `--json` gives `points` (`files`, `steps`, `unit`, `seconds`,
-`peak_mb`, `k`, `stopped`, `came_in`) and `culprit` (`file`, `dearest`, `firings_by_delta`, `steps_without`,
+`peak_mb`, `k`, `stopped`, `came_in`), `each` (every file walked: its path, firings, seconds and rows read) and `culprit` (`file`, `dearest`, `firings_by_delta`, `steps_without`,
 `steps_with`, `rules` with `rule`, `more_steps`, `more_new`). `rofl explain --json` alone gives `by_rule` beside
 `rules`: every rule's text, steps and new facts.
 
@@ -2217,9 +2223,13 @@ line on stdin, one answer a line on stdout.
     {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
     {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
-    {"op":"steps"}                       the steps every worker fired since the world began; an edit's and files' answer says its own as `steps`
+    {"op":"steps"}                       the steps every worker fired since the world began and the rows their joins read; an edit's and files' answer says its own as `steps` and `reads`
     {"op":"sync"}                        every file whose text on disk is not the one the world holds, taken as an edit
     {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone taken by delta; found at S too
+
+A live world counts its changes on a clock of 255: the 256th change answers `"ok":false` ("start it again") and the
+world stays as it was, still answering; a client that walks further starts it again over the files it has then
+(`rofl explain --scale` does so by itself).
 
 An edit is evaluated by delta: what the file no longer gives is taken out by its grounds, what it gives anew is added,
 and the census after it is the census of the world evaluated afresh with the new text (checked over vs_common with the
