@@ -114,3 +114,5 @@ shape_ok(bare_node, twin_bodies, "alias_of_a_derived: a view, no rows kept: the 
 shape_ok(walked, twin_bodies, "small_set: the expressions something walks (for-of, spread, a host walk), the demand of iter_elem; without it every alias of a large array took each of its elements and tailwindcss ran out of memory (f_silence_has_few_roots_and_they_close)").
 shape_ok(recv_obj, twin_bodies, "alias_of_a_derived: the objects a receiver is where the call says which (its own, a parameter's, a hop's); a this-field is left out on purpose, it is the method's input").
 shape_ok(code_node, twin_bodies, "small_set: the nodes of the tree that are code (a function, a class, a program, an outside module or import), one row each, which a parameter unfolds to every read of it (f_node_of_is_kept_not_unfolded)").
+shape_ok(data_of, twin_bodies, "alias_of_a_derived: a view, unfolded in each reader; node_of with the data a parameter is handed (f_node_of_is_kept_not_unfolded)").
+shape_ok(bare_data, twin_bodies, "alias_of_a_derived: a view, unfolded in each reader; data_of without a call's label, so a template is read through key_on").

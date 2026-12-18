@@ -676,7 +676,10 @@ may_be[flow](R, input, S) :- declarator_id[code](D, R), pat_in[code](R, _, _), d
 may_be[flow](R, input, S) :- input_param[flow](S, F, I), param[value](F, I, R), pat_in[code](R, _, _).
 may_be[flow](R, node, N) :- assign_pat[code](_, R, Src), own_node[flow](Src, N).
 may_be[flow](R, input, S) :- assign_pat[code](_, R, Src), may_be[flow](Src, input, S).
-pat_arr[flow](T, I, A) :- pattern_elem[value](P, I, T), pat_in[code](_, P, T), data_of[flow](P, A).
+pat_arr[flow](T, I, A) :- pattern_elem[value](P, I, T), pat_in[code](_, P, T), bare_data[flow](P, A).
+-- an array a call hands out is read through the call's label, its inputs mapped to the call's arguments
+key_wanted[flow](P, I)    :- pattern_elem[value](P, I, T), pat_in[code](_, P, T), may_be[flow](P, inst, via(_, _)).
+may_be[flow](T, VK, X)    :- pattern_elem[value](P, I, T), pat_in[code](_, P, T), key_on[flow](P, I, VK, X).
 may_be[flow](T, node, N) :- pat_arr[flow](T, I, A), array_elem[flow](A, I, V), own_node[flow](V, N).
 may_be[flow](T, input, S) :- pat_arr[flow](T, I, A), array_elem[flow](A, I, V), may_be[flow](V, input, S).
 may_be[flow](T, lit, L)   :- pat_arr[flow](T, I, A), array_elem[flow](A, I, V), may_be[flow](V, lit, L).
@@ -799,7 +802,7 @@ set_from[flow](X, Arr) :- es_instance[flow](X, "Set", _), arg_at[flow](X, 0, A),
 member_value[flow](O, Key, V) :- obj_prop[code](O, P, V), key_expr[value](P, E), lit_of[flow](E, Key),
                                  string is type_of(Key).
 
-may_be[flow](E, node, N) :- decl_value[flow](D, Init), data_of[flow](Init, A), array_elem[flow](A, Index, V),
+may_be[flow](E, node, N) :- decl_value[flow](D, Init), bare_data[flow](Init, A), array_elem[flow](A, Index, V),
                             destructures_at[code](D, Local, Index, File),
                             own_node[flow](V, N),
                             binder_read[code](D, Local, File, E).
@@ -1064,6 +1067,7 @@ may_be[flow](C, lit, V) :- resolves[code](C, F), sx_ret_own[flow](F, lit, V).
 -- The label is carried where a value of any kind is (the rules over `VK`); a reader that wants the object reads
 -- `may_be_node`, and one that passes it on by kind hands the object on without its label, which is the general case.
 born_tmpl[code](O)      :- obj_lit[code](O), in_fn[code](O).
+born_tmpl[code](O)      :- array[value](O), in_fn[code](O).
 may_be[flow](C, inst, via(C, O))            :- resolves[code](C, F), sx_ret_own[flow](F, node, O), born_tmpl[code](O).
 may_be[flow](C, inst, via(C, M))            :- resolves[code](C, F), sx_ret_own[flow](F, node, M), made_of[flow](M, _).
 may_be[flow](C, node, inst(CD))             :- resolves[code](C, F), sx_ret_own[flow](F, node, inst(CD)).
@@ -1844,13 +1848,13 @@ member_value[flow](O, Key, V) :- sx_mwrite[flow](O, Key, V).
 -- the input is at each call, the receiver or the argument, and nowhere else. A value that is the function's own
 -- input is named apart (`sx_wsum_in`) and becomes this call's argument; a write onto the caller's input is the
 -- caller's summary in turn, so a summary composes through its callees and a recursion is a fixpoint.
-sx_wsum[flow](G, S, Key, node, X)  :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum[flow](G, S, Key, node, X)  :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                          own_node[flow](V, X).
-sx_wsum[flow](G, S, Key, lit, X)   :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum[flow](G, S, Key, lit, X)   :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                          may_be[flow](V, lit, X).
-sx_wsum[flow](G, S, Key, input, X) :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum[flow](G, S, Key, input, X) :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                          may_be[flow](V, input, X), not input_of[flow](X, G).
-sx_wsum_in[flow](G, S, Key, X)     :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wsum_in[flow](G, S, Key, X)     :- mwrite_sum[flow](Obj, Key, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                          may_be[flow](V, input, X), input_of[flow](X, G).
 -- A KEY THE CODE COMPUTES is kept as the key, not as each literal it may be. A parameter (`target[key] =
 -- clone(source[key])`) is the caller's to say: the summary keeps it (`sx_wk`), a value read off an input at the same
@@ -1879,24 +1883,24 @@ mwrite_k[flow](Obj, KV, V) :- object_of[code](L, Obj), key_param[flow](L, KV),
 -- the value read off a parameter at the key parameter: what `sx_wkp` keeps paired with the key
 pf_keyed[flow](pfield(S, KV)) :- key_param[flow](N, KV), object_of[code](N, O), param_use[flow](F, Name, O),
                                  param_of[flow](F, I, Name), input_param[flow](S, F, I).
-sx_wk[flow](G, S, KV, node, X)  :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), own_node[flow](V, X).
-sx_wk[flow](G, S, KV, lit, X)   :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), may_be[flow](V, lit, X).
+sx_wk[flow](G, S, KV, node, X)  :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj), own_node[flow](V, X).
+sx_wk[flow](G, S, KV, lit, X)   :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj), may_be[flow](V, lit, X).
 -- the value written, an input of another function: a parameter, a `this`, a field, a hop; or what an input holds at
 -- a key, but not an input read at this key, whose literal reads it already stands for
-sx_wk[flow](G, S, KV, input, param(F, I)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wk[flow](G, S, KV, input, param(F, I)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                    may_be[flow](V, input, param(F, I)), not input_of[flow](param(F, I), G).
-sx_wk[flow](G, S, KV, input, this(M)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wk[flow](G, S, KV, input, this(M)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                    may_be[flow](V, input, this(M)), not input_of[flow](this(M), G).
-sx_wk[flow](G, S, KV, input, field(M, K)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wk[flow](G, S, KV, input, field(M, K)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                    may_be[flow](V, input, field(M, K)), not input_of[flow](field(M, K), G).
-sx_wk[flow](G, S, KV, input, hop(A, B, D)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wk[flow](G, S, KV, input, hop(A, B, D)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                    may_be[flow](V, input, hop(A, B, D)).
-sx_wk[flow](G, S, KV, input, pfield(Src, K)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wk[flow](G, S, KV, input, pfield(Src, K)) :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                    may_be[flow](V, input, pfield(Src, K)), not kread_src[flow](Src, KV).
 kread_src[flow](Src, KV) :- pf_keyed[flow](pfield(Src, KV)).
-sx_wkp[flow](G, S, KV, Src)     :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wkp[flow](G, S, KV, Src)     :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                    may_be[flow](V, input, pfield(Src, KV)).
-sx_wk_in[flow](G, S, KV, X)     :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G),
+sx_wk_in[flow](G, S, KV, X)     :- mwrite_k[flow](Obj, KV, V), may_be[flow](Obj, input, S), input_of[flow](S, G), inside[tree](G, Obj),
                                    may_be[flow](V, input, X), input_of[flow](X, G).
 winput[flow](G, S)  :- sx_wk[flow](G, S, _, _, _).
 winput[flow](G, KV) :- sx_wk[flow](G, _, KV, _, _), input_param[flow](KV, _, _).
@@ -2231,6 +2235,11 @@ code_node[code](N)      :- program[tree](N, _).
 code_node[code](N)      :- external_module[code](N).
 code_node[code](N)      :- external_import[code](N, _, _, _).
 view data_of(A, B).
+-- the same without what a call's label holds (`via_node`): a template's own contents are its inputs, which a call
+-- maps to its arguments only through the label (`key_on`)
+view bare_data(A, B).
+bare_data[flow](E, N)   :- bare_node[flow](E, N).
+bare_data[flow](E, N)   :- may_be[flow](E, input, S), input_data[flow](S, N).
 data_of[flow](E, N)     :- node_of[flow](E, N).
 data_of[flow](E, N)     :- may_be[flow](E, input, S), input_data[flow](S, N).
 input_data[flow](S, N)  :- input_node[flow](S, N), at[tree](N, _, _), not code_node[code](N).
@@ -2404,6 +2413,7 @@ ret_bare[flow](F, O)                 :- ret_node[flow](F, O), born_tmpl[code](O)
 ret_bare[flow](F, M)                 :- ret_node[flow](F, M), made_of[flow](M, _).
 ret_via[flow](F, C, O)               :- call_returns[flow](F, E), may_be[flow](E, inst, via(C, O)).
 sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O), member_plain[flow](O, Key, V), may_be[flow](V, VK, X).
+sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O), array_elem[flow](O, Key, V), may_be[flow](V, VK, X).
 sx_holds[flow](F, O, Key, VK, X)  :- asked[flow](F, O, Key), ret_bare[flow](F, O), sx_mset[flow](O, Key, VK, X), holds_members[flow](O).
 sx_holds[flow](F, O, Key, VK, X)  :- ret_via[flow](F, C, O), asked[flow](F, O, Key), via_holds[flow](C, O, Key, VK, X).
 -- via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the
