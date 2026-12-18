@@ -16,9 +16,10 @@ import { pictures as scene3d } from './pic-scene.ts';
 import { pictures as lessons } from './pic-lesson.ts';
 import { pictures as stages } from './pic-stage.ts';
 import { pictures as terrains } from './pic-terrain.ts';
+import { pictures as flowcharts } from './pic-flowchart.ts';
 import { pictures as owns } from './pic-own.ts';
 
-export const PICTURES: Picture[] = [...graph, ...time, ...table, ...space, ...notation, ...moments, ...charts, ...dialects, ...blocks, ...scene3d, ...lessons, ...stages, ...terrains, ...owns];
+export const PICTURES: Picture[] = [...graph, ...time, ...table, ...space, ...notation, ...moments, ...charts, ...dialects, ...blocks, ...scene3d, ...lessons, ...stages, ...terrains, ...flowcharts, ...owns];
 /** Pictures a page brings, without a release: one named as a kind of the notebook's own (@kind) draws that kind; one named as a shipped kind
  *  draws it instead of the shipped picture. The last registered wins. */
 export function register(...ps: Picture[]): void { PICTURES.unshift(...[...ps].reverse()); }

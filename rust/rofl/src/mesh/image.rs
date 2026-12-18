@@ -31,6 +31,12 @@ impl Image {
         Image { note: String::new(), coned: prog.coned.is_some(), rels, state: Vec::new() }
     }
 
+    /// How many rows the world holds of `rel`, in `persp` or every book; None where it holds no such relation.
+    pub fn count(&self, rel: &str, persp: Option<&str>) -> Option<usize> {
+        let of: Vec<_> = self.rels.iter().filter(|r| r.0.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)))).collect();
+        (!of.is_empty()).then(|| of.iter().map(|r| r.3).sum())
+    }
+
     pub fn rows(&self) -> Vec<Rows<'_>> {
         self.rels.iter().map(|(name, arity, plain, n, rows)| Rows { name, arity: *arity, plain: *plain, n: *n, rows }).collect()
     }

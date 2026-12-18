@@ -1,0 +1,395 @@
+-- control.rofl — WHETHER PHP CODE RUNS AT ALL, in the words of @csharp's control.rofl, read from tree-sitter's tree
+-- (ast_ts) and @graph's calls (call_to):
+--
+--   guarded[php](X)         X may not run when the function around it runs (a MAY: never "never runs")
+--   dead[php](X)            X never runs: after `exit`, `die`, a throw or a call that never returns, in a handler
+--                           nothing can reach, in `if (false)`, in a private method nothing names
+--   ends[php](S)            the statement S never completes normally: it returns, throws, breaks, continues, jumps
+--                           (`goto`), ends the process or never stops
+--   never_returns[php](F)   the function or method F never returns: every way through its body throws, ends the
+--                           process (`exit`, `die`, a call of such a function) or loops for ever, or its return type
+--                           is `never`; a generator (a `yield` of its own) returns its generator whatever its body does
+--   f_raises[php](F, C)     an exception of the class named C leaves F by a throw of its own or a call that never returns
+--   reached[php](F)         F runs on every run: called from a file's top-level code, each call on the way unguarded
+--   unreached[php](F)       nothing runs F: a private method, not a magic one (`__construct`, `__get`), whose name is
+--                           read nowhere in the corpus (a call, a string a callable `[$this, 'm']` or `call_user_func`
+--                           could pass, a first-class callable)
+--
+-- What guards a statement: an arm of `if`, `elseif` and `else` (but `if (true)`), a section of `switch` (default too),
+-- a loop's body (but a do's, and `while (true)`'s or `for (;;)`'s), a handler (but one that surely runs: the body's
+-- first statement throws what it surely catches), every statement after one that MAY leave its block (a return, a
+-- throw nothing around it surely catches, a break, continue or goto, a call that never returns, a call of one known
+-- function whose own throw may leave it) and every statement after a `yield`. Inside a statement: the right of `&&`,
+-- `||`, `and`, `or`, `??`, `??=`, `?:`, the arms of `? :` and of `match`, a call after `?->` and its arguments, a
+-- closure's or an arrow function's body, judged against the function that writes it.
+--
+-- A call counts as running one known function when @graph puts it on one alone (PHP has no overloads) and the call
+-- names it so that no override can take its place: a function, `self::`, `parent::` or a class by its name, `new`, a
+-- method of `$this` that is private or final or of a final class. `break 2` and `continue 2` leave more than one loop
+-- and are followed to the function's body: what follows them is guarded, never dead.
+--
+-- The classes of exceptions: PHP's by php-src's stubs (php_base of facts/php-surface.rofl), the corpus's by the names
+-- its classes extend and implement, by their last part (`\RuntimeException` is RuntimeException). Read as a world of
+-- its own by examples/php/control, where PHP ran the fixture (verify/run.sh).
+
+imports(php, value). imports(php, tree). imports(php, code). imports(php, graph). imports(php, ast_ts). imports(php, main).
+imports(main, php).
+
+-- ===================================================================== STATEMENTS
+-- a statement of a block, of a switch's section or of a file's top, in order; a statement written alone where a block
+-- may stand (`if ($c) return;`, a loop's body) is a block of its own
+edb(pc_stmt). pc_stmt(compound_statement). pc_stmt(expression_statement). pc_stmt(if_statement). pc_stmt(switch_statement).
+pc_stmt(while_statement). pc_stmt(do_statement). pc_stmt(for_statement). pc_stmt(foreach_statement). pc_stmt(try_statement).
+pc_stmt(return_statement). pc_stmt(break_statement). pc_stmt(continue_statement). pc_stmt(goto_statement). pc_stmt(exit_statement).
+pc_stmt(echo_statement). pc_stmt(unset_statement). pc_stmt(global_declaration). pc_stmt(function_static_declaration).
+pc_stmt(named_label_statement). pc_stmt(empty_statement). pc_stmt(declare_statement). pc_stmt(const_declaration).
+pc_stmt(function_definition). pc_stmt(class_declaration). pc_stmt(interface_declaration). pc_stmt(trait_declaration).
+pc_stmt(enum_declaration). pc_stmt(namespace_definition). pc_stmt(namespace_use_declaration). pc_stmt(inline_html).
+edb(pc_seq_kind). pc_seq_kind(compound_statement). pc_seq_kind(case_statement). pc_seq_kind(default_statement). pc_seq_kind(program).
+pc_seq[php](B, I, S) :- pc_seq_kind(K), ts_k[ast_ts](B, php, K), child[ast_ts](B, c, I, S), ts_k[ast_ts](S, php, SK), pc_stmt(SK).
+-- the arms of an if are its body, each `elseif`'s and the `else`'s
+pc_slot[php](P, X) :- pc_loop_kind(K), ts_k[ast_ts](P, php, K), child[ast_ts](P, body, 0, X).
+pc_slot[php](P, X) :- ts_k[ast_ts](P, php, if_statement), child[ast_ts](P, body, 0, X).
+pc_slot[php](A, X) :- pc_alt[php](_, A), child[ast_ts](A, body, 0, X).
+pc_alt[php](P, A) :- ts_k[ast_ts](P, php, if_statement), child[ast_ts](P, alternative, _, A).
+pc_seq[php](X, 0, X) :- pc_slot[php](_, X), ts_k[ast_ts](X, php, K), not pc_seq_kind(K).
+pc_step[php](S) :- pc_seq[php](_, _, S).
+pc_block_of[php](S, B) :- pc_seq[php](B, _, S).
+nearest pc_in[php](S, X) of edge[tree](S, X) where pc_step[php](S).
+-- the body of a function, a method, and a file's top: nothing climbs out of it
+edb(pc_fn_kind). pc_fn_kind(method_declaration). pc_fn_kind(function_definition).
+pc_def[php](F) :- pc_fn_kind(K), ts_k[ast_ts](F, php, K).
+pc_def[php](U) :- ts_k[ast_ts](U, php, program).
+pc_fn_body[php](F, B) :- pc_fn_kind(K), ts_k[ast_ts](F, php, K), child[ast_ts](F, body, 0, B).
+pc_fn_body[php](U, U) :- ts_k[ast_ts](U, php, program).
+edb(pc_lam_kind). pc_lam_kind(anonymous_function). pc_lam_kind(arrow_function).
+pc_lam_body[php](L, B) :- pc_lam_kind(K), ts_k[ast_ts](L, php, K), child[ast_ts](L, body, 0, B).
+pc_body[php](B) :- pc_fn_body[php](_, B).
+pc_body[php](B) :- pc_lam_body[php](_, B).
+-- a block written as a statement of another is the statement its own statements climb to
+pc_nested[php](B) :- pc_seq[php](P, _, B), P != B, ts_k[ast_ts](B, php, compound_statement).
+pc_up[php](S, S2) :- pc_block_of[php](S, B), not pc_body[php](B), not pc_nested[php](B), pc_in[php](S2, B).
+pc_up[php](S, B) :- pc_block_of[php](S, B), pc_nested[php](B).
+-- what a guard or a death crosses: a closure's body too, to the statement that writes the closure
+pc_wrap[php](S, S2) :- pc_up[php](S, S2).
+pc_wrap[php](S, S2) :- pc_block_of[php](S, B), pc_lam_body[php](_, B), pc_in[php](S2, B).
+-- the function a statement is written in, a closure's statements in the function that writes the closure
+pc_step_def[php](S, F) :- pc_block_of[php](S, B), pc_fn_body[php](F, B).
+pc_step_def[php](S, F) :- pc_wrap[php](S, S2), pc_step_def[php](S2, F).
+-- a generator: a `yield` in a statement of its own body
+pc_yield_step[php](S) :- ts_k[ast_ts](Y, php, yield_expression), pc_in[php](S, Y).
+pc_deferred[php](F) :- pc_yield_step[php](S), pc_own_def[php](S, F).
+pc_own_def[php](S, F) :- pc_block_of[php](S, B), pc_fn_body[php](F, B).
+pc_own_def[php](S, F) :- pc_up[php](S, S2), pc_own_def[php](S2, F).
+
+-- ===================================================================== CLASSES OF EXCEPTIONS
+-- the class a name stands for, by its last part: `C`, `\C`, `A\B\C`
+pc_tname[php](T, C) :- ts_k[ast_ts](T, php, name), ts_text[ast_ts](T, C).
+pc_tname[php](T, C) :- ts_k[ast_ts](T, php, qualified_name), child[ast_ts](T, c, _, X), ts_k[ast_ts](X, php, name), ts_text[ast_ts](X, C).
+pc_tname[php](T, C) :- ts_k[ast_ts](T, php, named_type), child[ast_ts](T, c, 0, X), pc_tname[php](X, C).
+-- `throw new C(..)` throws C; `throw $e` in a handler of `catch (A | B $e)` what the handler names; any other throw a
+-- class not known: any
+pc_throw[php](S, E) :- ts_k[ast_ts](S, php, expression_statement), child[ast_ts](S, c, 0, E), ts_k[ast_ts](E, php, throw_expression).
+pc_throw_cls[php](S, C) :- pc_throw[php](S, E), child[ast_ts](E, c, 0, N), ts_k[ast_ts](N, php, object_creation_expression),
+                           child[ast_ts](N, c, 0, T), pc_tname[php](T, C).
+pc_throw_cls[php](S, C) :- pc_rethrow[php](S, H), pc_hname[php](H, C).
+pc_rethrow[php](S, H) :- pc_throw[php](S, E), child[ast_ts](E, c, 0, V), ts_k[ast_ts](V, php, variable_name), child[ast_ts](V, c, 0, VN),
+                         ts_text[ast_ts](VN, Name), pc_hof[php](S, H), pc_hvar[php](H, Name).
+pc_hof[php](S, H) :- pc_block_of[php](S, B), pc_hblock[php](H, B).
+pc_hof[php](S, H) :- pc_up[php](S, S2), pc_hof[php](S2, H).
+pc_throw_any[php](S) :- pc_throw[php](S, _), not pc_throw_cls[php](S, _).
+-- a class's direct bases: PHP's from its stubs, the corpus's from what it extends and implements
+pc_base[php](C, B) :- php_base(C, B).
+pc_base[php](C, B) :- pc_class_kind(K), ts_k[ast_ts](D, php, K), child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, C), child[ast_ts](D, c, _, L),
+                      ts_k[ast_ts](L, php, LK), pc_base_kind(LK), child[ast_ts](L, c, _, T), pc_tname[php](T, B).
+edb(pc_class_kind). pc_class_kind(class_declaration). pc_class_kind(interface_declaration). pc_class_kind(enum_declaration).
+edb(pc_base_kind). pc_base_kind(base_clause). pc_base_kind(class_interface_clause).
+-- the ancestors of each class thrown or named by a handler, itself among them; a class whose chain reaches Throwable is
+-- known
+pc_exc_up[php](C, C) :- pc_raised[php](C), C != any.
+pc_exc_up[php](C, A) :- pc_exc_up[php](C, B), pc_base[php](B, A).
+pc_known[php](C) :- pc_exc_up[php](C, "Throwable").
+
+-- the classes a handler names (`catch (A | B $e)`); one of Throwable catches any
+pc_try[php](T) :- ts_k[ast_ts](T, php, try_statement).
+pc_handler[php](T, H) :- pc_try[php](T), child[ast_ts](T, c, _, H), ts_k[ast_ts](H, php, catch_clause).
+pc_hblock[php](H, B) :- pc_handler[php](_, H), child[ast_ts](H, body, 0, B).
+pc_hname[php](H, N) :- pc_handler[php](_, H), child[ast_ts](H, type, 0, L), child[ast_ts](L, c, _, T), pc_tname[php](T, N).
+pc_hvar[php](H, Name) :- pc_handler[php](_, H), child[ast_ts](H, name, 0, V), child[ast_ts](V, c, 0, N), ts_text[ast_ts](N, Name).
+-- H surely catches a throw of C: it names C or an ancestor of it (Throwable catches any); H may catch it besides where
+-- the class or its chain is not known
+pc_sure_catch[php](H, C) :- pc_hname[php](H, N), pc_exc_up[php](C, N).
+pc_sure_catch[php](H, any) :- pc_hname[php](H, "Throwable").
+pc_may_catch[php](H, C) :- pc_sure_catch[php](H, C).
+pc_may_catch[php](H, any) :- pc_handler[php](_, H).
+pc_may_catch[php](H, C) :- pc_handler[php](_, H), pc_raised[php](C), C != any, not pc_known[php](C).
+
+-- ===================================================================== WHAT LEAVES
+-- a leaving point and how: return (ret), break, continue, one that leaves more than one loop (far), goto, throw (with
+-- the class), halt (the process ends: nothing catches it), and a `yield` (pause: the one who iterates may not ask for
+-- more). pc_lp0 are written in the code; pc_lp1 are calls that never return
+pc_lp0[php](X, ret, none) :- ts_k[ast_ts](X, php, return_statement).
+pc_lp0[php](X, pause, none) :- pc_yield_step[php](X).
+pc_lp0[php](X, brk, none) :- ts_k[ast_ts](X, php, break_statement), not pc_far[php](X).
+pc_lp0[php](X, cont, none) :- ts_k[ast_ts](X, php, continue_statement), not pc_far[php](X).
+pc_lp0[php](X, far, none) :- pc_far[php](X).
+pc_lp0[php](X, goto, none) :- ts_k[ast_ts](X, php, goto_statement).
+pc_lp0[php](X, raise, C) :- pc_throw_cls[php](X, C).
+pc_lp0[php](X, raise, any) :- pc_throw_any[php](X).
+pc_lp0[php](X, halt, none) :- ts_k[ast_ts](X, php, exit_statement).
+pc_lp0[php](X, halt, none) :- ts_k[ast_ts](X, php, expression_statement), child[ast_ts](X, c, 0, E), pc_die[php](E).
+pc_far[php](X) :- pc_level_stmt(K), ts_k[ast_ts](X, php, K), child[ast_ts](X, c, 0, N), ts_k[ast_ts](N, php, integer), ts_text[ast_ts](N, T),
+                  T != "1".
+edb(pc_level_stmt). pc_level_stmt(break_statement). pc_level_stmt(continue_statement).
+pc_die[php](E) :- ts_k[ast_ts](E, php, function_call_expression), child[ast_ts](E, function, 0, N), ts_k[ast_ts](N, php, name),
+                  ts_text[ast_ts](N, T), pc_die_name(T).
+edb(pc_die_name). pc_die_name("die"). pc_die_name("exit").
+pc_raised[php](C) :- pc_throw_cls[php](_, C).
+pc_raised[php](C) :- pc_hname[php](_, C).
+pc_raised[php](any).
+-- the functions a call runs, `new C` C's constructor
+pc_runs[php](X, G) :- call_to[graph](X, G, H), H != construct, pc_def[php](G).
+pc_runs[php](X, G) :- call_to[graph](X, K, construct), contains[graph](K, G), pc_name[php](G, "__construct").
+-- a call @graph puts on one function alone, named so that no override can take its place
+pc_ntargets[php](X, N) :- call_to[graph](X, _, _), N is count(G : call_to[graph](X, G, _)).
+pc_mod[php](F, M) :- pc_def[php](F), child[ast_ts](F, c, _, Ms), ts_text[ast_ts](Ms, M).
+pc_final_class[php](F) :- ts_k[ast_ts](F, php, method_declaration), contains[graph](K, F), child[ast_ts](K, c, _, M),
+                          ts_k[ast_ts](M, php, final_modifier).
+pc_closed[php](F) :- pc_mod[php](F, "private").
+pc_closed[php](F) :- pc_mod[php](F, "final").
+pc_closed[php](F) :- pc_final_class[php](F).
+pc_fixed_call[php](X, G) :- pc_runs[php](X, G), ts_k[ast_ts](X, php, function_call_expression).
+pc_fixed_call[php](X, G) :- pc_runs[php](X, G), ts_k[ast_ts](X, php, scoped_call_expression), child[ast_ts](X, scope, 0, S),
+                            pc_class_ref(K), ts_k[ast_ts](S, php, K), not ts_text[ast_ts](S, "static").
+edb(pc_class_ref). pc_class_ref(name). pc_class_ref(qualified_name). pc_class_ref(relative_scope).
+pc_fixed_call[php](X, G) :- pc_runs[php](X, G), ts_k[ast_ts](X, php, object_creation_expression).
+pc_fixed_call[php](X, G) :- pc_runs[php](X, G), ts_k[ast_ts](X, php, member_call_expression), child[ast_ts](X, object, 0, O),
+                            pc_this[php](O), pc_closed[php](G).
+pc_this[php](O) :- ts_k[ast_ts](O, php, variable_name), child[ast_ts](O, c, 0, N), ts_text[ast_ts](N, "this").
+pc_fixed_call[php](X, G) :- pc_runs[php](X, G), ts_k[ast_ts](X, php, scoped_call_expression), pc_closed[php](G).
+pc_one[php](X, G) :- pc_fixed_call[php](X, G), pc_ntargets[php](X, 1).
+pc_div_call[php](X, C) :- pc_one[php](X, G), never_returns[php](G), f_raises[php](G, C).
+pc_div_call[php](X, halt) :- pc_one[php](X, G), never_returns[php](G), pc_f_halts[php](G).
+-- one whose body comes, with nothing that may leave before it, to a loop that runs for ever: nothing catches that
+pc_div_call[php](X, halt) :- pc_one[php](X, G), pc_spins[php](G).
+pc_spins[php](G) :- pc_spin_at[php](G, B, I), not pc_left_before[php](B, I), not pc_deferred[php](G).
+pc_spin_at[php](G, B, I) :- pc_forever[php](L), pc_seq[php](B, I, L), pc_fn_body[php](G, B).
+pc_left_before[php](B, I) :- pc_spin_at[php](_, B, I), pc_seq[php](B, J, S), J < I, pc_esc0[php](_, S, _, _).
+-- one declared `never` that writes no throw nor exit of its own may throw anything
+pc_div_call[php](X, any) :- pc_one[php](X, G), pc_declared_never[php](G), not pc_own_leave[php](G).
+pc_own_leave[php](G) :- pc_lp0[php](S, H, _), pc_hard(H), pc_own_def[php](S, G).
+edb(pc_hard). pc_hard(raise). pc_hard(halt).
+pc_lp1[php](X, raise, C) :- pc_div_call[php](X, C), C != halt.
+pc_lp1[php](X, halt, none) :- pc_div_call[php](X, halt).
+-- a call of one known function whose own throw may leave it: the statements after it may not run (a call of a call
+-- that may throw does not count: any call may throw, and a guard after each would guard all)
+pc_lp2[php](X, raise, C) :- pc_one[php](X, G), pc_own_raise[php](G, C), not never_returns[php](G).
+
+-- a leaving point climbs from its statement to the ones around it until something stops it: a function's or closure's
+-- body stops all; a loop's body a break or continue; a switch's section a break or continue too (PHP counts a switch
+-- as a loop); a try's body a throw one of its handlers surely catches
+edb(pc_loop_kind). pc_loop_kind(while_statement). pc_loop_kind(for_statement). pc_loop_kind(foreach_statement). pc_loop_kind(do_statement).
+pc_loop[php](L) :- pc_loop_kind(K), ts_k[ast_ts](L, php, K).
+pc_loop_body[php](L, B) :- pc_loop[php](L), child[ast_ts](L, body, 0, B).
+pc_section[php](G, Sw) :- ts_k[ast_ts](Sw, php, switch_statement), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, _, G),
+                          pc_seq_kind(K), ts_k[ast_ts](G, php, K).
+pc_try_body[php](T, B) :- pc_try[php](T), child[ast_ts](T, body, 0, B).
+pc_stops[php](brk, none, B) :- pc_loop_body[php](_, B).
+pc_stops[php](cont, none, B) :- pc_loop_body[php](_, B).
+pc_stops[php](brk, none, G) :- pc_section[php](G, _).
+pc_stops[php](cont, none, G) :- pc_section[php](G, _).
+pc_stops[php](raise, C, B) :- pc_try_body[php](T, B), pc_handler[php](T, H), pc_sure_catch[php](H, C).
+pc_esc0[php](X, X, H, C) :- pc_lp0[php](X, H, C).
+pc_esc0[php](X, S2, H, C) :- pc_esc0[php](X, S, H, C), pc_block_of[php](S, B), not pc_stops[php](H, C, B), pc_up[php](S, S2).
+pc_esc1[php](X, S, H, C) :- pc_lp1[php](X, H, C), pc_in[php](S, X).
+pc_esc1[php](X, S2, H, C) :- pc_esc1[php](X, S, H, C), pc_block_of[php](S, B), not pc_stops[php](H, C, B), pc_up[php](S, S2).
+pc_esc2[php](X, S, H, C) :- pc_lp2[php](X, H, C), pc_in[php](S, X).
+pc_esc2[php](X, S2, H, C) :- pc_esc2[php](X, S, H, C), pc_block_of[php](S, B), not pc_stops[php](H, C, B), pc_up[php](S, S2).
+pc_esc[php](X, S, H, C) :- pc_esc0[php](X, S, H, C).
+pc_esc[php](X, S, H, C) :- pc_esc1[php](X, S, H, C).
+pc_body_raises[php](F, C) :- pc_esc[php](_, S, raise, C), pc_block_of[php](S, B), pc_fn_body[php](F, B).
+f_raises[php](F, C) :- pc_body_raises[php](F, C), not pc_deferred[php](F), ts_k[ast_ts](F, php, K), pc_fn_kind(K).
+-- a throw of F's own that may leave it; not one of a call inside it, or every call would guard what follows it
+pc_own_raise[php](F, C) :- pc_esc0[php](_, S, raise, C), pc_block_of[php](S, B), pc_fn_body[php](F, B), not pc_deferred[php](F),
+                           ts_k[ast_ts](F, php, K), pc_fn_kind(K).
+pc_f_halts[php](F) :- pc_esc[php](_, S, halt, _), pc_block_of[php](S, B), pc_fn_body[php](F, B), not pc_deferred[php](F).
+-- statement I of block B may leave it; a statement after it may not run
+pc_may_leave[php](B, I) :- pc_esc[php](_, S, _, _), pc_seq[php](B, I, S).
+pc_may_leave[php](B, I) :- pc_esc2[php](_, S, _, _), pc_seq[php](B, I, S).
+pc_after_leave[php](S) :- pc_may_leave[php](B, I), pc_seq[php](B, J, S), I < J.
+-- statement I of block B may leave the block by return, break, continue, goto or yield
+pc_quiet_leave[php](B, I) :- pc_esc0[php](_, S, H, _), H != raise, H != halt, pc_seq[php](B, I, S).
+pc_quiet_upto[php](B, I) :- pc_quiet_leave[php](B, J), pc_seq[php](B, I, _), J <= I.
+
+-- ===================================================================== WHAT SURELY LEAVES
+-- pc_done[php](ends, S): S never completes normally; pc_done[php](div, S): and never by return, break, continue, goto
+-- or yield
+edb(pc_mode). pc_mode(ends). pc_mode(div).
+pc_done[php](ends, S) :- pc_lp0[php](S, H, _), H != pause.
+pc_done[php](div, S) :- pc_lp0[php](S, raise, _).
+pc_done[php](div, S) :- pc_lp0[php](S, halt, _).
+pc_done[php](M, S) :- pc_mode(M), ts_k[ast_ts](S, php, expression_statement), child[ast_ts](S, c, 0, X), pc_div_call[php](X, _).
+pc_done[php](ends, B) :- pc_seq[php](B, _, S), pc_done[php](ends, S).
+pc_done[php](div, B) :- pc_seq[php](B, I, S), pc_done[php](div, S), not pc_quiet_upto[php](B, I).
+-- a condition that is a literal: `(true)`, `(false)`; a `for (;;)`
+pc_cond[php](P, V) :- child[ast_ts](P, condition, 0, C), ts_k[ast_ts](C, php, parenthesized_expression), child[ast_ts](C, c, 0, L),
+                      ts_k[ast_ts](L, php, boolean), ts_text[ast_ts](L, T), pc_bool(T, V).
+edb(pc_bool). pc_bool("true", "true"). pc_bool("TRUE", "true"). pc_bool("True", "true"). pc_bool("false", "false").
+pc_bool("FALSE", "false"). pc_bool("False", "false").
+pc_cond[php](P, "true") :- ts_k[ast_ts](P, php, for_statement), not child[ast_ts](P, condition, _, _).
+-- a loop that runs for ever: `while (true)`, `for (;;)`, `do ... while (true)`, with no break, `break 2` or goto of its
+-- own
+pc_own_break[php](L) :- pc_loop_body[php](L, B), pc_esc0[php](_, S, brk, _), pc_block_of[php](S, B).
+pc_own_break[php](L) :- pc_loop_body[php](L, B), pc_esc0[php](_, S, H, _), pc_jump(H), pc_block_of[php](S, B).
+edb(pc_jump). pc_jump(far). pc_jump(goto).
+pc_forever[php](L) :- pc_loop[php](L), pc_cond[php](L, "true"), not pc_own_break[php](L).
+pc_done[php](M, L) :- pc_mode(M), pc_forever[php](L).
+-- a do whose body surely leaves, with no break or continue of its own
+pc_own_cont[php](L) :- pc_loop_body[php](L, B), pc_esc0[php](_, S, cont, _), pc_block_of[php](S, B).
+pc_done[php](M, L) :- ts_k[ast_ts](L, php, do_statement), pc_loop_body[php](L, B), pc_done[php](M, B), not pc_own_break[php](L),
+                      not pc_own_cont[php](L).
+-- an if whose every arm surely leaves, an else among them: its body, then each `elseif` and the `else` in order
+pc_has_else[php](P) :- pc_alt[php](P, A), ts_k[ast_ts](A, php, else_clause).
+pc_if_ok[php](M, P, 0) :- pc_has_else[php](P), child[ast_ts](P, body, 0, B), pc_done[php](M, B).
+pc_if_ok[php](M, P, I2) :- pc_if_ok[php](M, P, I), child[ast_ts](P, alternative, I, A), child[ast_ts](A, body, 0, B), pc_done[php](M, B),
+                           I2 is I + 1.
+pc_done[php](M, P) :- pc_if_ok[php](M, P, N), not child[ast_ts](P, alternative, N, _).
+-- a switch with a default whose every section surely leaves before a break or continue that leaves the switch; a
+-- section with no statement falls into the next
+pc_default[php](Sw) :- pc_section[php](G, Sw), ts_k[ast_ts](G, php, default_statement).
+pc_sec_brk_upto[php](G, I) :- pc_section[php](G, _), pc_esc0[php](_, S, H, _), pc_sec_jump(H), pc_seq[php](G, J, S), pc_seq[php](G, I, _),
+                              J <= I.
+edb(pc_sec_jump). pc_sec_jump(brk). pc_sec_jump(cont).
+pc_sec_done[php](ends, G) :- pc_section[php](G, _), pc_seq[php](G, I, S), pc_done[php](ends, S), not pc_sec_brk_upto[php](G, I).
+pc_sec_done[php](div, G) :- pc_section[php](G, _), pc_done[php](div, G).
+pc_sec_done[php](M, G) :- pc_mode(M), pc_section[php](G, Sw), not pc_seq[php](G, _, _), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, I, G),
+                          I2 is I + 1, child[ast_ts](SB, c, I2, _).
+pc_sec_ok[php](M, Sw, 0) :- pc_mode(M), pc_default[php](Sw).
+pc_sec_ok[php](M, Sw, I2) :- pc_sec_ok[php](M, Sw, I), child[ast_ts](Sw, body, 0, SB), child[ast_ts](SB, c, I, G), pc_sec_done[php](M, G),
+                             I2 is I + 1.
+pc_done[php](M, Sw) :- pc_sec_ok[php](M, Sw, N), child[ast_ts](Sw, body, 0, SB), not child[ast_ts](SB, c, N, _).
+-- a try: its finally surely leaves, or its body does and every handler that may run surely leaves too. A handler may
+-- run when the body may throw what it catches: anything, where the body holds more than quiet statements (an
+-- assignment of a literal or a variable, break, continue, a return of one, a throw of a known class with such
+-- arguments)
+edb(pc_quiet_kind). pc_quiet_kind(variable_name). pc_quiet_kind(string). pc_quiet_kind(integer). pc_quiet_kind(float).
+pc_quiet_kind(boolean). pc_quiet_kind(null). pc_quiet_kind(encapsed_string).
+pc_quiet_arg[php](A) :- pc_quiet_kind(K), ts_k[ast_ts](A, php, K).
+pc_quiet_arg[php](A) :- ts_k[ast_ts](A, php, argument), child[ast_ts](A, c, 0, V), ts_k[ast_ts](V, php, K), pc_quiet_kind(K).
+pc_loud_throw[php](X) :- pc_throw_cls[php](X, _), pc_throw[php](X, E), child[ast_ts](E, c, 0, N), child[ast_ts](N, c, _, Args),
+                         ts_k[ast_ts](Args, php, arguments), child[ast_ts](Args, c, _, A), not pc_quiet_arg[php](A).
+pc_quiet_step[php](S) :- pc_throw_cls[php](S, C), pc_known[php](C), not pc_loud_throw[php](S), not pc_rethrow[php](S, _).
+pc_quiet_step[php](S) :- ts_k[ast_ts](S, php, expression_statement), child[ast_ts](S, c, 0, E), ts_k[ast_ts](E, php, assignment_expression),
+                         child[ast_ts](E, left, 0, L), ts_k[ast_ts](L, php, variable_name), child[ast_ts](E, right, 0, R), pc_quiet_arg[php](R).
+pc_quiet_step[php](S) :- pc_quiet_stmt(K), ts_k[ast_ts](S, php, K).
+pc_quiet_step[php](S) :- ts_k[ast_ts](S, php, return_statement), not child[ast_ts](S, c, _, _).
+pc_quiet_step[php](S) :- ts_k[ast_ts](S, php, return_statement), child[ast_ts](S, c, 0, A), pc_quiet_arg[php](A).
+edb(pc_quiet_stmt). pc_quiet_stmt(break_statement). pc_quiet_stmt(continue_statement). pc_quiet_stmt(empty_statement).
+pc_noisy_try[php](T) :- pc_try_body[php](T, B), pc_seq[php](B, _, S), not pc_quiet_step[php](S).
+pc_live_handler[php](T, H) :- pc_handler[php](T, H), pc_noisy_try[php](T).
+pc_live_handler[php](T, H) :- pc_handler[php](T, H), pc_try_body[php](T, B), pc_esc0[php](_, S, raise, C), pc_seq[php](B, _, S),
+                              pc_may_catch[php](H, C).
+pc_handler_ok[php](M, T, I) :- pc_mode(M), pc_try_body[php](T, _), child[ast_ts](T, c, I, X), not pc_live_handler[php](T, X).
+pc_handler_ok[php](M, T, I) :- pc_live_handler[php](T, X), pc_hblock[php](X, B), pc_done[php](M, B), child[ast_ts](T, c, I, X).
+pc_try_ok[php](M, T, 0) :- pc_try_body[php](T, B), pc_done[php](M, B).
+pc_try_ok[php](M, T, I2) :- pc_try_ok[php](M, T, I), pc_handler_ok[php](M, T, I), I2 is I + 1.
+pc_done[php](M, T) :- pc_try_ok[php](M, T, N), not child[ast_ts](T, c, N, _).
+pc_done[php](M, T) :- pc_mode(M), pc_try[php](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, php, finally_clause),
+                      child[ast_ts](F, body, 0, B), pc_done[php](M, B).
+ends[php](S) :- pc_done[php](ends, S), pc_step[php](S).
+pc_declared_never[php](F) :- pc_def[php](F), child[ast_ts](F, return_type, 0, T), ts_k[ast_ts](T, php, bottom_type).
+pc_body_never[php](F) :- pc_fn_body[php](F, B), pc_done[php](div, B), not pc_deferred[php](F), not pc_broken[php](F),
+                         ts_k[ast_ts](F, php, K), pc_fn_kind(K).
+never_returns[php](F) :- pc_body_never[php](F).
+never_returns[php](F) :- pc_declared_never[php](F), not pc_deferred[php](F).
+
+-- a file the grammar could not read whole: what it holds is not judged dead, never returning or unreached, for the
+-- part it lost may be what runs or names it
+pc_broken_file[php](P) :- parse_error[ast_ts](N, _), node[ast_ts](N, php, _, P).
+pc_broken[php](X) :- node[ast_ts](X, php, _, P), pc_broken_file[php](P), pc_judged[php](X).
+pc_judged[php](X) :- pc_def[php](X).
+pc_judged[php](X) :- pc_asked[php](X).
+
+-- ===================================================================== GUARDED AND DEAD
+-- a handler surely runs when the body starts with a throw of one class, or a call that surely throws it, that the
+-- handler surely catches and no handler before it may take; a handler that surely misses that class is dead
+pc_first_raises[php](T, C) :- pc_try_body[php](T, B), pc_seq[php](B, 0, S), pc_lp0[php](S, raise, C).
+pc_first_raises[php](T, C) :- pc_try_body[php](T, B), pc_seq[php](B, 0, S), ts_k[ast_ts](S, php, expression_statement),
+                              child[ast_ts](S, c, 0, X), pc_lp1[php](X, raise, C).
+pc_first_halts[php](T) :- pc_try_body[php](T, B), pc_seq[php](B, 0, S), pc_lp0[php](S, halt, _).
+pc_first_halts[php](T) :- pc_try_body[php](T, B), pc_seq[php](B, 0, S), ts_k[ast_ts](S, php, expression_statement),
+                          child[ast_ts](S, c, 0, X), pc_lp1[php](X, halt, _).
+pc_first_classes[php](T, N) :- pc_try_body[php](T, _), N is count(C : pc_first_raises[php](T, C)).
+pc_first_one[php](T, C) :- pc_first_raises[php](T, C), pc_first_classes[php](T, 1), not pc_first_halts[php](T).
+pc_sure_miss[php](H, C) :- pc_first_one[php](T, C), pc_known[php](C), pc_hname[php](H, _), pc_handler[php](T, H), not pc_names_up[php](H, C).
+pc_names_up[php](H, C) :- pc_first_one[php](T, C), pc_handler[php](T, H), pc_hname[php](H, N), pc_exc_up[php](C, N).
+pc_names_up[php](H, C) :- pc_first_one[php](T, C), pc_handler[php](T, H), pc_hname[php](H, "Throwable").
+pc_missed_handler[php](T, H) :- pc_first_one[php](T, C), pc_handler[php](T, H), pc_sure_miss[php](H, C).
+pc_earlier_taker[php](T, H) :- pc_first_one[php](T, _), pc_handler[php](T, H), child[ast_ts](T, c, I, H), child[ast_ts](T, c, J, H0), J < I,
+                               pc_handler[php](T, H0), not pc_missed_handler[php](T, H0).
+pc_sure_handler[php](H) :- pc_first_one[php](T, C), pc_handler[php](T, H), pc_sure_catch[php](H, C), not pc_earlier_taker[php](T, H).
+pc_guard_block[php](B) :- ts_k[ast_ts](P, php, if_statement), child[ast_ts](P, body, 0, B), not pc_cond[php](P, "true").
+pc_guard_block[php](B) :- pc_alt[php](_, A), child[ast_ts](A, body, 0, B).
+pc_guard_block[php](G) :- pc_section[php](G, _).
+pc_guard_block[php](B) :- pc_loop_body[php](L, B), not ts_k[ast_ts](L, php, do_statement), not pc_cond[php](L, "true").
+pc_guard_block[php](B) :- pc_hblock[php](H, B), not pc_sure_handler[php](H).
+-- what nothing can reach: a handler, `if (false)`'s arm; a statement after one that ends, unless a label a goto may
+-- jump to stands between
+pc_dead_block[php](B) :- pc_handler[php](T, H), not pc_live_handler[php](T, H), pc_hblock[php](H, B).
+pc_dead_block[php](B) :- pc_missed_handler[php](_, H), pc_hblock[php](H, B).
+pc_dead_block[php](B) :- ts_k[ast_ts](P, php, if_statement), pc_cond[php](P, "false"), child[ast_ts](P, body, 0, B).
+pc_label_at[php](B, K) :- pc_seq[php](B, K, S), ts_k[ast_ts](S, php, named_label_statement).
+pc_ends_at[php](B, I) :- pc_seq[php](B, I, S0), ends[php](S0).
+pc_revived[php](B, I, J) :- pc_ends_at[php](B, I), pc_label_at[php](B, K), pc_seq[php](B, J, _), I < K, K <= J.
+pc_dead_root[php](S) :- pc_ends_at[php](B, I), pc_seq[php](B, J, S), I < J, not pc_revived[php](B, I, J).
+pc_dead_root[php](S) :- pc_block_of[php](S, B), pc_dead_block[php](B).
+pc_guard_root[php](S) :- pc_after_leave[php](S).
+pc_guard_root[php](S) :- pc_block_of[php](S, B), pc_guard_block[php](B).
+pc_sguard[php](S) :- pc_guard_root[php](S).
+pc_sguard[php](S) :- pc_wrap[php](S, S2), pc_sguard[php](S2).
+pc_sdead[php](S) :- pc_dead_root[php](S).
+pc_sdead[php](S) :- pc_wrap[php](S, S2), pc_sdead[php](S2).
+-- inside a statement: the right of &&, ||, and, or, ??, ??= and ?:, the arms of ? : and of match, a call after `?->`
+-- and its arguments, a closure's body
+edb(pc_short_op). pc_short_op("&&"). pc_short_op("||"). pc_short_op("and"). pc_short_op("or"). pc_short_op("??").
+pc_earm[php](A) :- ts_k[ast_ts](P, php, binary_expression), attr[ast_ts](P, operator, Op), pc_short_op(Op), child[ast_ts](P, right, 0, A).
+pc_earm[php](A) :- ts_k[ast_ts](P, php, augmented_assignment_expression), attr[ast_ts](P, operator, "??="), child[ast_ts](P, right, 0, A).
+pc_earm[php](A) :- ts_k[ast_ts](P, php, conditional_expression), child[ast_ts](P, body, 0, A).
+pc_earm[php](A) :- ts_k[ast_ts](P, php, conditional_expression), child[ast_ts](P, alternative, 0, A).
+pc_earm[php](A) :- pc_match_arm(K), ts_k[ast_ts](P, php, K), child[ast_ts](P, return_expression, 0, A).
+edb(pc_match_arm). pc_match_arm(match_conditional_expression). pc_match_arm(match_default_expression).
+pc_earm[php](X) :- ts_k[ast_ts](X, php, nullsafe_member_call_expression).
+pc_earm[php](A) :- pc_lam_body[php](_, A).
+nearest pc_earm_of[php](A, X) of edge[tree](A, X) where pc_earm[php](A).
+-- what is asked of a node: a call, a construction, a statement
+pc_asked[php](X) :- mark[value](X, call), ts_k[ast_ts](X, php, _).
+pc_asked[php](X) :- mark[value](X, construct), ts_k[ast_ts](X, php, _).
+pc_asked[php](X) :- pc_step[php](X).
+pc_at[php](X, X) :- pc_asked[php](X), pc_step[php](X).
+pc_at[php](X, S) :- pc_asked[php](X), not pc_step[php](X), pc_in[php](S, X).
+guarded[php](X) :- pc_at[php](X, S), pc_sguard[php](S).
+guarded[php](X) :- pc_asked[php](X), pc_earm_of[php](_, X).
+guarded[php](X) :- pc_asked[php](X), pc_earm[php](X).
+dead[php](X) :- pc_at[php](X, S), pc_sdead[php](S), not pc_broken[php](X).
+dead[php](X) :- pc_at[php](X, S), pc_step_def[php](S, F), unreached[php](F).
+
+-- ===================================================================== WHICH FUNCTIONS RUN
+-- an entry: a file whose top holds code that runs, not declarations alone
+pc_name[php](F, Name) :- pc_def[php](F), child[ast_ts](F, name, 0, N), ts_text[ast_ts](N, Name).
+edb(pc_decl_stmt). pc_decl_stmt(function_definition). pc_decl_stmt(class_declaration). pc_decl_stmt(interface_declaration).
+pc_decl_stmt(trait_declaration). pc_decl_stmt(enum_declaration). pc_decl_stmt(namespace_definition). pc_decl_stmt(namespace_use_declaration).
+pc_decl_stmt(declare_statement). pc_decl_stmt(const_declaration). pc_decl_stmt(inline_html). pc_decl_stmt(empty_statement).
+pc_entry[php](U) :- pc_seq[php](U, _, S), ts_k[ast_ts](U, php, program), ts_k[ast_ts](S, php, K), not pc_decl_stmt(K).
+reached[php](F) :- pc_entry[php](F).
+reached[php](G) :- pc_runs[php](X, G), not guarded[php](X), not dead[php](X), pc_at[php](X, S), pc_step_def[php](S, H), reached[php](H).
+-- live: what may run. A private method is live when it is magic (`__construct`) or its name is read anywhere: a call,
+-- a string, a first-class callable
+pc_private[php](F) :- ts_k[ast_ts](F, php, method_declaration), pc_mod[php](F, "private"), pc_name[php](F, Name), not pc_magic[php](Name).
+pc_magic[php](Name) :- pc_name[php](_, Name), "" is str_seg(Name, "__", 0).
+pc_live[php](F) :- pc_private[php](F), pc_name[php](F, Name), pc_mentioned[php](Name).
+-- a name is read where a name of that text stands that names no function, in the code or in a string
+pc_pname[php](Name) :- pc_private[php](F), pc_name[php](F, Name).
+pc_decl_name[php](N) :- pc_def[php](F), child[ast_ts](F, name, 0, N).
+pc_mentioned[php](Name) :- pc_pname[php](Name), ts_text[ast_ts](N, Name), ts_k[ast_ts](N, php, name), not pc_decl_name[php](N).
+pc_mentioned[php](Name) :- pc_pname[php](Name), ts_text[ast_ts](S, Name), ts_k[ast_ts](S, php, string_content).
+unreached[php](F) :- pc_private[php](F), not pc_live[php](F), not pc_broken[php](F).

@@ -1,0 +1,21 @@
+-- cross-oracle.rofl — @react's dependency rules ACROSS COMPONENTS, against examples/react/deps-cross/expected.rofl: what
+-- the code does where a value crosses a component, a hook or a prop, which the linter (one component at a time) cannot see.
+--   cross_said(File, Line, Dep, How)   the model says the item Dep of the hook at Line is made anew on every render
+--   cross_said_loop(File, Line)        the model says the effect at Line runs for ever
+--   cross_said_renders(File, Line, Comp, When)   the model says the setter called at Line renders Comp again, When
+--   cross_score(P, W, N)               of the N things the oracle and the model say, P agree, W do not
+cross_said(F, L, S, How) :- dep_fresh[react](C, S, _, How), node[ast_oxc](C, _, P), F is str_seg(P, "/", 1), line[ast_oxc](C, L).
+cross_said_loop(F, L) :- effect_loop[react](C, _), node[ast_oxc](C, _, P), F is str_seg(P, "/", 1), line[ast_oxc](C, L).
+cross_said_renders(F, L, Nm, W) :- renders_again[react](X, Fn, W), node[ast_oxc](X, _, P), F is str_seg(P, "/", 1),
+                                   line[ast_oxc](X, L), fn_name[code](Fn, Nm).
+cross_item(r(F, L, Nm, W)) :- cross_renders(F, L, Nm, W).
+cross_item(r(F, L, Nm, W)) :- cross_said_renders(F, L, Nm, W).
+cross_ok(r(F, L, Nm, W)) :- cross_renders(F, L, Nm, W), cross_said_renders(F, L, Nm, W).
+cross_item(k(F, L, S, H)) :- cross_fresh(F, L, S, H).
+cross_item(k(F, L, S, H)) :- cross_said(F, L, S, H).
+cross_item(l(F, L)) :- cross_loop(F, L).
+cross_item(l(F, L)) :- cross_said_loop(F, L).
+cross_ok(k(F, L, S, H)) :- cross_fresh(F, L, S, H), cross_said(F, L, S, H).
+cross_ok(l(F, L)) :- cross_loop(F, L), cross_said_loop(F, L).
+cross_bad(I) :- cross_item(I), not cross_ok(I).
+cross_score(P, W, N) :- P is count(I : cross_ok(I)), W is count(J : cross_bad(J)), N is count(K : cross_item(K)).

@@ -1,0 +1,46 @@
+-- expected.rofl — WHAT REACHES A SINK IN src/app.py, written before the rules of domains/cs/software/code/python/taint.rofl.
+-- Every function tainted_* or clean_* of app.py is a case: reached(Case, SinkKind, SourceKind) says that an input of the
+-- kind SourceKind read in Case reaches a sink of the kind SinkKind (in Case or in a function it calls, helpers.py too);
+-- a case named by no reached reaches none. Python ran it: `python3 -I trace.py src` runs every case with each outside input
+-- marked (the environment, argv, stdin, a file, a response) and an audit hook on every sink, and prints these lines; a
+-- command counts what the shell reads as a command, not what shlex.quote made a word of.
+edb(ran). edb(reached).
+ran("clean_const").
+ran("clean_field_other").
+ran("clean_helper_drop").
+ran("clean_int").
+ran("clean_len").
+ran("clean_other_arg").
+ran("clean_quote").
+ran("tainted_args").
+ran("tainted_argv_system").
+ran("tainted_env_open").
+ran("tainted_field").
+ran("tainted_file_sql").
+ran("tainted_format_request").
+ran("tainted_fstring_shell").
+ran("tainted_getenv_remove").
+ran("tainted_helper").
+ran("tainted_input_eval").
+ran("tainted_list_args").
+ran("tainted_method_chain").
+ran("tainted_network_open").
+ran("tainted_path_join").
+ran("tainted_quote_path").
+ran("tainted_wrap").
+reached("tainted_args", command, stdin).
+reached("tainted_argv_system", command, argv).
+reached("tainted_env_open", path, env).
+reached("tainted_field", command, stdin).
+reached("tainted_file_sql", sql, file).
+reached("tainted_format_request", request, stdin).
+reached("tainted_fstring_shell", command, stdin).
+reached("tainted_getenv_remove", path, env).
+reached("tainted_helper", command, stdin).
+reached("tainted_input_eval", code, stdin).
+reached("tainted_list_args", command, argv).
+reached("tainted_method_chain", command, stdin).
+reached("tainted_network_open", path, network).
+reached("tainted_path_join", path, stdin).
+reached("tainted_quote_path", path, stdin).
+reached("tainted_wrap", command, env).

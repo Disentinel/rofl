@@ -18,7 +18,7 @@ export const plainC = (t: string) => t
 // of any other conditional the first part is kept, except one only a build option the sources never define switches on,
 // where `unset` (a library's scan) says so
 const notLinux = /^(__cplusplus|O_XATTR|_WIN32|__WIN32__|WIN32|__CYGWIN__|__MSDOS__|__DJGPP__|__EMX__|__OS2__|_AIX|__hpux|__sun|__APPLE__|__NetBSD__|__OpenBSD__|__FreeBSD__|__QNX__|__minix|__ANDROID__|MSDOS|VMS|__VMS)$/;
-export const linuxOnly = (t: string, unset: (name: string) => boolean = () => false) => {
+export const linuxOnly = (t: string, unset: (name: string) => boolean = () => false, set: (name: string) => boolean = () => false) => {
   const out: string[] = [];
   const stack: { off: boolean; mine: boolean }[] = [];
   const off = () => stack.some(s => s.off);
@@ -31,7 +31,7 @@ export const linuxOnly = (t: string, unset: (name: string) => boolean = () => fa
         // `A && B` is off where one of its terms, said as it is, is off
         const term = (s: string) => /^\s*(?:defined\s*\(?\s*)?(\w+)\s*\)?\s*$/.exec(s)?.[1];
         const offTerm = (x?: string) => x !== undefined && x !== '0' && (notLinux.test(x) || unset(x)) || x === '0';
-        const mine = d !== 'ifndef' && (/^\s*0\s*(\/[*/].*)?$/.test(rest) ||
+        const mine = d === 'ifndef' ? names.length === 1 && set(names[0]) : (/^\s*0\s*(\/[*/].*)?$/.test(rest) ||
           names.length > 0 && !/[!&]/.test(rest) && names.every(x => notLinux.test(x) || unset(x)) ||
           !/\|\|/.test(rest) && /&&/.test(rest) && rest.replace(/\/[*/].*$/, '').split('&&').some(s => offTerm(term(s))));
         stack.push({ off: mine, mine });

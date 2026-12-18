@@ -1,0 +1,142 @@
+-- js-concurrency.rofl — WHAT RUNS APART, AND WHAT TWO OF THEM SHARE. JavaScript runs one turn at a time, so two tasks
+-- meet only where one waits: an `await` hands the turn to whatever else is ready, and a callback of a timer, an
+-- emitter or a promise runs in a turn of its own. Each call of an async function is a task: it runs until its first
+-- await, and the rest runs later, between other tasks. A worker runs beside them in a thread of its own. What the
+-- model answers:
+--
+--   task[task](F, How)        F runs as a task of its own: async (each call), microtask (a promise's callback,
+--                             queueMicrotask, nextTick), macrotask (a timer), io (a callback of an outside call)
+--   thread[task](C)           C starts code that runs beside this one (`new Worker`)
+--   floating[task](X)         the promise X is dropped: nobody waits for it, what follows runs before it is done
+--   race_at[race](W, A)       W writes a value another task may write, and the task read it before the await A
+--                             (`x += await f()`, `if (!c) c = await f()`), with the other roles of
+--                             ../../concurrency/races.rofl, which says race, race_kind, acts_twice and harms from them:
+--                             feeds (the read is in the value, or in the value of a binding the value reads), anew
+--                             (`x += ...`, or the value reads the binding again), guard (the condition the write executes
+--                             on, or one that returns before the await, reads the binding: `<`, `>`, `<=`, `>=` ask a
+--                             value, `==`/`!=` too unless the other side is null or undefined, anything else asks done),
+--                             work (the awaited call's effect, a library call's own or the function's it resolves to)
+--   loop_wait[task](A, L)     the await A waits on every turn of the loop L, and no turn needs what the last gave:
+--                             the turns could run together
+--   serial[task](A, B)        the await B comes right after the await A and uses nothing A's step gave: the two
+--                             could be one `Promise.all`
+--   detached[task](F, C)      the async F is run by C, which does not wait for its promise (`forEach`, `filter`,
+--                             a timer): F's work and its failure belong to nobody
+--   shared[task](D, F)        the binding D is touched by the task F and written by another task, or written by F and
+--                             touched by another
+--
+-- A value is shared when it lives outside the function that touches it (a module's `let`, a closure's): the
+-- function's own bindings are new on every call. The order of a read, an await and a write is their lines, and a
+-- write whose value holds the await (`x = x + await f()`, `x += await f()`) reads before it waits. Not followed: the
+-- fields of `this` and of objects, callbacks of emitters (no row says when `on` calls back), a sync helper that
+-- touches shared state for the task that calls it.
+
+imports(task, value). imports(task, code). imports(task, flow). imports(task, tree). imports(task, effect).
+imports(task, error). imports(main, task).
+imports(race, task). imports(race, flow). imports(race, value). imports(race, tree). imports(race, code).
+imports(race, effect). imports(race, main). imports(main, race).
+
+-- WHEN A CALLBACK RUNS: the host's callers that run it later, by the turn they run it in
+edb(task_turn). edb(task_drops).
+task_turn(promise, microtask). task_turn("queueMicrotask", microtask). task_turn("process", microtask).
+task_turn("setTimeout", macrotask). task_turn("setInterval", macrotask). task_turn("setImmediate", macrotask).
+-- the callers that run a callback at once and throw away what it gives: an async callback's promise is lost there
+task_drops("forEach"). task_drops("filter"). task_drops("some"). task_drops("every"). task_drops("find").
+task_drops("findIndex"). task_drops("findLast"). task_drops("findLastIndex"). task_drops("sort"). task_drops("toSorted").
+
+-- THE TASKS
+task[task](F, async) :- async_body[code](F).
+task[task](F, How)   :- calls_back[code](C, F, later), callback_site[code](C, O, _), task_turn(O, How).
+task[task](F, io)    :- calls_back[code](C, F, later), callback_site[code](C, O, _), not task_turn(O, _).
+thread[task](C)      :- call_effect[effect](C, thread_start).
+
+-- A PROMISE: a call of an async function, a chain of `.then`/`.catch`/`.finally`, `new Promise` and its statics, an
+-- outside call that waits on the world and takes no callback (`fs.promises.writeFile`, `fetch`)
+promise[task](C) :- resolves[code](C, G), async_body[code](G).
+promise[task](C) :- promise_call[error](C, _, _).
+promise[task](C) :- callback_site[code](C, "Promise", _).
+promise[task](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
+-- a chain that ends in a handler (`.catch(f)`, `.then(f, g)`) is waited for by the handler
+handled[task](X) :- promise_call[error](X, _, "catch").
+handled[task](X) :- promise_call[error](X, _, "then"), arg_count[code](X, 2).
+floating[task](X) :- promise[task](X), discards[value](_, X), not handled[task](X).
+
+-- A RACE: in the task F, a binding that lives outside F is read, F waits, and then writes it
+outside[task](D, F) :- write_of[flow](D, W), home_of[flow](W, F), not bhome[flow](D, F).
+waits_in[task](A, F, L) :- suspends[value](A, F, later), at[tree](A, _, L).
+-- a read is a name read for its value: the target of `x = v` names the place and reads nothing
+read_before[task](D, F, A) :- outside[task](D, F), read_of[flow](D, R), home_of[flow](R, F), not assign[value](_, R, _),
+                              at[tree](R, _, LR), waits_in[task](A, F, LA), LR < LA.
+race_at[race](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), home_of[flow](W, F), at[tree](W, _, LW),
+                    waits_in[task](A, F, LA), LA < LW.
+race_at[race](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), inside[tree](W, A).
+-- `x = x + await f()`: the left operand is read before the right one waits
+inline_wait[task](D, L, A, W) :- outside[task](D, F), write_of[flow](D, W), home_of[flow](W, F), suspends[value](A, F, later),
+                                 inside[tree](W, A), binary[value](N, _, L, A), inside[tree](W, N).
+inline_wait[task](D, L, A, W) :- outside[task](D, F), write_of[flow](D, W), home_of[flow](W, F), suspends[value](A, F, later),
+                                 inside[tree](W, A), binary[value](N, _, L, Rt), inside[tree](Rt, A), inside[tree](W, N).
+race_at[race](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, L).
+race_at[race](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, R), inside[tree](L, R).
+race_at[race](W, A) :- cw_binder[code](W, D), outside[task](D, F), home_of[flow](W, F), suspends[value](A, F, later),
+                    inside[tree](W, A).
+
+-- WHAT A RACE COSTS: the roles of ../../concurrency/races.rofl
+race_on[task](W, D, F) :- race_at[race](W, _), write_of[flow](D, W), home_of[flow](W, F), outside[task](D, F).
+in_value[task](W, V) :- race_on[task](W, _, _), assign[value](W, _, V), V != W.
+in_value[task](W, N) :- in_value[task](W, V), inside[tree](V, N).
+feeds[race](W) :- race_at[race](W, A), assign[value](W, _, W), inside[tree](W, A).
+feeds[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
+feeds[race](W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), assign[value](X, T, V), local_init[task](V, R),
+                  binds[value](T, Name), home_of[flow](X, F), in_value[task](W, R2), ref[value](R2, Name).
+local_init[task](V, V) :- race_on[task](_, D, _), read_of[flow](D, V).
+local_init[task](V, R) :- race_on[task](_, D, _), read_of[flow](D, R), inside[tree](V, R).
+anew[race](W) :- race_on[task](W, _, _), assign[value](W, _, W).
+anew[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
+-- a condition that reads the binding: the write executes on it, or a return executes on it before the await
+cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), executes_if[value](_, G, _), inside[tree](G, R).
+cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, G), home_of[flow](G, F), executes_if[value](_, G, _).
+guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), inside[tree](N, W).
+guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), exits[value](J, return),
+                         inside[tree](N, J), at[tree](G, _, LG), at[tree](A, _, LA), LG < LA.
+guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](J, G, _), exits[value](J, return),
+                         at[tree](G, _, LG), at[tree](A, _, LA), LG < LA.
+edb(value_cmp). edb(eq_cmp).
+value_cmp("<"). value_cmp(">"). value_cmp("<="). value_cmp(">=").
+eq_cmp("=="). eq_cmp("!="). eq_cmp("==="). eq_cmp("!==").
+value_test[task](G) :- guards[task](_, _, G), binary[value](G, Op, _, _), value_cmp(Op).
+value_test[task](G) :- guards[task](_, _, G), binary[value](G, Op, L, R), eq_cmp(Op), not literal[value](L, null),
+                       not ref[value](L, "undefined"), not literal[value](R, null), not ref[value](R, "undefined").
+guard[race](W, A, value) :- guards[task](W, A, G), value_test[task](G).
+guard[race](W, A, done) :- guards[task](W, A, G), not value_test[task](G).
+work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), call_effect[effect](X, E).
+work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), resolves[code](X, G), effect_of[effect](G, E).
+
+-- A LOOP THAT WAITS: an await in the body of a loop of the same function, unless what it gives goes to a binding the
+-- next turn reads (it is declared outside the loop)
+loop_wait[task](A, L) :- suspends[value](A, F, later), repeats[value](L, B), inside[tree](B, A), home_of[flow](L, F),
+                         not carried[task](A, L).
+carried[task](A, L) :- repeats[value](L, B), inside[tree](B, A), suspends[value](A, _, later), write_of[flow](D, W),
+                       inside[tree](W, A), not inside[tree](L, D).
+
+-- TWO AWAITS IN A ROW: a step declares what an await gives (`const x = await f()`), the next step awaits too and
+-- reads none of the names the first declared
+kept_await[task](S, A) :- suspends[value](A, F, later), var_decl[code](D), assign[value](D, _, A), inside[tree](S, D),
+                          nth[tree](_, _, S), home_of[flow](S, F).
+gives_name[task](S, Name) :- kept_await[task](S, _), inside[tree](S, B), binds[value](B, Name).
+next_await[task](S, T, B) :- kept_await[task](S, _), nth[tree](Q, I, S), nth[tree](Q, J, T), J is I + 1,
+                             suspends[value](B, F, later), inside[tree](T, B), home_of[flow](T, F).
+reads_given[task](S, T) :- next_await[task](S, T, _), gives_name[task](S, Name), inside[tree](T, E), ref[value](E, Name).
+serial[task](A, B) :- kept_await[task](S, A), next_await[task](S, T, B), not reads_given[task](S, T).
+
+-- AN ASYNC CALLBACK NOBODY WAITS FOR: run later by a timer or an outside call, or at once by a caller that drops
+-- what it gives; a promise's own callbacks are the chain's. The dropping callers go by the method's name alone: the
+-- receiver of `items.forEach(async ...)` is a parameter more often than a value the model knows as an array
+detached[task](F, C) :- calls_back[code](C, F, later), async_body[code](F), not promise_call[error](C, _, _).
+detached[task](F, C) :- callee_of[code](C, N), selects[flow](N, Key), task_drops(Key), arg_at[flow](C, _, A),
+                        node_of[flow](A, F), async_body[code](F).
+
+-- SHARED: what a task reads or writes of a binding outside it
+touches[task](F, D, write) :- task[task](F, _), outside[task](D, F).
+touches[task](F, D, read)  :- task[task](F, _), read_of[flow](D, R), home_of[flow](R, F), not bhome[flow](D, F).
+shared[task](D, F) :- touches[task](F, D, _), touches[task](G, D, write), G != F.
+shared[task](D, F) :- touches[task](F, D, write), touches[task](G, D, _), G != F.

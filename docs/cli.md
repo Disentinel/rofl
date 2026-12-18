@@ -13,7 +13,7 @@ no engine of this package's version is installed for this platform, said on
 stderr with the package to install.
 
 ```sh
-rofl ask    'reaches(a, X)'      boot.rofl world.rofl    # the rows, one per line
+rofl ask    'reaches(a, X)'      boot.rofl world.rofl    # the rows, one per line; --json as `rofl serve` answers, --sarif as one SARIF log
 rofl why    'reaches(a, c)'      boot.rofl world.rofl    # what proves it
 rofl why --all 'total(a, 7)'     boot.rofl world.rofl    # every member of every cell
 rofl why --summary 'reaches(a, c)' boot.rofl world.rofl  # for a reviewer: the fact, the source lines the proof touches in order (File:Line and text), the negations counted
@@ -22,6 +22,7 @@ rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the wal
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
 rofl load                        boot.rofl world.rofl    # the whole state: every fact, one line each, sorted; --ticks, --retract, --below as well
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
+rofl bugreport VERB ARGS... > report.md                  # the command run fresh with its trace, reported with your words and paths hidden (*A bug report*)
 rofl checkpoint drop F...                                # take out the state a stopped run left at F (--checkpoint F, or F.layers for --kept F)
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
@@ -115,6 +116,14 @@ byte over every world `npm test` loads, refusals included.
 refused question. With no question it prints `{"ok":true,"state","partial"}`.
 A run that ends before answering prints `{"ok":false,"error","exit"}`.
 
+**`--sarif`** prints the rows of every ask of the run as ONE SARIF 2.1.0 log, for what reads code-scanning reports
+(GitHub code scanning, an editor's SARIF viewer, Archify's Code Analysis atlas as an external source): a rule per
+relation asked, a result per row, its message the row's bindings (`reach: F = `request(options, cb) {` (adapters/http.js:727), A = net`),
+its location the first value the world places at a file and a line (as `places` of `--json`), the other placed values
+its related locations; a row that places nothing is a result with no location. `invocations[0].properties.partial`
+says a partial answer. Only asks: with a why, whynot or excise it exits 1. A run that ends before answering prints
+`{"ok":false,"error","exit"}` as `--json` does. `rofl ask 'reach(F, A)' @js scan.rofl effects.rofl --sarif > rofl.sarif`.
+
 **A `.rofl.md` file** is a world written as executable Markdown: wherever a file is named, the
 binary reads it into rules natively, after the worlds its `reads:` names, as `scripts/read.ts` does
 (`npm run mdcheck` holds the two to the byte). Its vocabulary comes from the tree: the nearest directory
@@ -193,8 +202,8 @@ nothing under the cache; a larger cap keeps it. Each process writes under a
 name of its own and renames it into place, so cold runs of one question at once
 keep one world; what a process killed while it wrote leaves is removed by the
 next run that keeps a world, before it starts to write, and the cap counts every
-file of the directory. `rofl load`, `rofl serve` and every harness never read nor
-write them: a gate computes. Nothing to turn on or off; the cap is the one knob.
+file of the directory. `rofl load` and every harness never read nor write them: a gate computes. `rofl serve`
+keeps there only a world its caller names (`name` of `fresh` or `fork`, below), as `rofl-nb` names each notebook's. Nothing to turn on or off; the cap is the one knob.
 (The old engine stopped such a world at the cap and went on from the cut under a larger cap, w_disk_wall; it was
 deleted in 2.0, 2026-12-11.)
 
@@ -715,6 +724,29 @@ past it: explain such a world on a part of its files, or with `--ask`.
 `--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
 into it; until then they stand.
 
+## A bug report: `rofl bugreport`
+
+`rofl bugreport VERB ARGS...` runs `rofl VERB ARGS...` as you would (the same files, flags, libraries, directory and
+environment), with `MESH_TRACE` on and fresh: no kept world is read and none is written, so the trace is of a whole
+evaluation. It prints on stdout a Markdown report to send with an issue: the version and build, the operating system,
+cores and memory, the command, the `ROFL_*` and `MESH_*` variables set, the exit (or the signal, Ctrl-C, or SIGKILL
+for the system out of memory), the time, the peak resident memory, and the whole of stderr: the trace (each layer's
+rounds with their news, firings and reads; the census of what a layer holds; the plans that read the most, with their
+rules), `cost:`, `hot:`, the walls, the errors. The answers on stdout are counted, never included. Ctrl-C stops the
+command, not the report: what it said until then is reported. `rofl bugreport explain FILES...` reports the profile of
+*Why a world is slow* as well.
+
+Nothing the person wrote is left in it. Every word, the words of a string one by one, and every path of the command,
+the variables, the trace and the profile is a token; a token is kept when the tree this `rofl` came with already says
+it (a word some `.rofl` or `.md` of the tree has: the engine's words and every library's relations; a path to a file
+of the tree, written `<rofl>/...`), a number is kept, and every other one is replaced by a pseudonym, `name7` or
+`path2` (`rule3` for the engine's id of a rule, a hash of its text), the same token by the same pseudonym throughout. So a rule of the person's model reads
+`name4(X, Z) :- name9(Y, X), name4(Y, Z).`, its shape and counts intact, and the rules of `@js` read as written. The
+policy is a ROFL world, `rust/rofl/src/bin/rofl/redact.rofl` (`hidden(T, K)`), evaluated by the engine over the
+tokens. Past 4000 round lines the trace is thinned to one round in every few and the last of each layer, said in the
+report. A word of the person's that the tree happens to use too (`user`, `owed`) is kept: it was public already.
+Read the report before sending it; the guide's chapter is guide/BUGREPORT.md.
+
 ## Exit codes
 
 | code | meaning |
@@ -744,6 +776,7 @@ of its own and a manifest, `library.rofl`:
 | library | folder | needs |
 |---|---|---|
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
+| `concurrency` | `domains/cs/software/code/concurrency/` | what a race across a wait costs, from roles a language's model writes (`race_at`, `feeds`, `anew`, `guard`, `work`): `race_kind`, `acts_twice`, `harms` (*What a race costs, in any language*, below); `@python` and `@js` read its file |
 | `js` | `domains/cs/software/code/js/` | `roles` |
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
@@ -993,6 +1026,51 @@ or a method of it, an object or array that holds it, and an outside function wit
 in another file applies. Not followed: `this` and the fields of instances, an outside library with no row. It costs
 +2 % steps and +0.5 % memory over `@js` without it (webpack/lib, 450 files: 37 s, 4.7 GB on the fast build). Checked by `npm test`
 as `js_taint` over `examples/checks/taint/src`: every `tainted_*` case has a path, no `clean_*` case has one.
+**Errors** (what may fail, where it is caught, what nobody catches) is `domains/cs/software/code/js/rules/js-errors.rofl`,
+part of `@js`: `rofl ask 'escapes[error](F, How)' @js code.rofl` names each entry (an exported function, or what
+`module.exports` is and the functions it holds) that lets a failure out, `How` `throws` or `rejects`, and
+`rofl why 'escapes[error](F, throws)' ...` is the chain down to the site. A failure starts at `fail_at[error](N, How)`:
+a `throw`, a library call that throws on its own (`JSON.parse`, `new URL`, `assert`, what the ES lattice says `exn`),
+a sync outside call (`readFileSync`: disk, net, a process), an awaited promise that may reject, a call of a function
+that may fail (`may_fail[error](F)`; an async F rejects). `caught_at[error](N, Try)` is the try that catches it.
+`unhandled[error](X, How)`: a promise that may reject dropped as a statement (`load(p);`, `p.then(f)`, `Promise.reject`),
+an async callback of a timer or an emitter that may reject (`rejection`), a sync one that may throw (`uncaught`).
+`swallowed[error](Try)`: an empty handler; `rethrown[error](Try, S, same|wrapped)`; `ends_process[error](C)`:
+`process.exit`. Not followed: a promise kept in a variable and awaited later, `new Promise` whose executor rejects. It
+costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
+Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
+**Concurrency** (what runs as a task of its own and what two tasks share) is
+`domains/cs/software/code/js/rules/js-concurrency.rofl`, part of `@js`: `rofl ask 'race[task](W, A)' @js code.rofl`
+names each write W of a binding that lives outside its async function (a module's `let`, a closure's) made from what was
+read of it before the await A (`x += await f()`, `if (!c) c = await f()`): another task may write it during A.
+`floating[task](X)`: a promise nobody waits for (`load(p);`, `p.then(f)`; `.catch(f)`, `.then(f, g)` and `void p`
+are waited for). `loop_wait[task](A, L)`: an await on every turn of the loop L whose result no later turn needs.
+`serial[task](A, B)`: `const x = await f()` and right after it an await that reads none of what it declared, one
+`Promise.all`. `detached[task](F, C)`: an async callback whose caller drops its promise (`forEach`, `filter`, a timer,
+an outside call's callback). `task[task](F, How)` (async, microtask, macrotask, io), `thread[task](C)` (`new Worker`),
+`shared[task](D, F)`: a binding one task writes and another touches. Not followed: the fields of `this` and of objects,
+an emitter's callbacks, a worklist a loop mutates through an object (it is not seen as carried). It costs +0.14 % steps
+and no memory over `@js` without it (webpack/lib, 450 files: 0 races, 10 loops ESLint's `no-await-in-loop` names too,
+2 serial pairs, 10 floating promises, 6 shared bindings). Checked by `npm test` as `js_concurrency` over
+`examples/checks/concurrency/src`: each case owes what its name says, and ESLint's `require-atomic-updates` and
+`no-await-in-loop` agree line by line.
+
+**Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
+`rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
+`always`, or only when a value is `truthy` or `falsy`: F's parameter Who (Key `""`) or its option field Key
+(`if (opts.write) fs.writeFileSync(...)`, `if (dry) return;` before it, `if (!o.silent)`, `opts && opts.sync`), or the
+environment variable Who (`if (process.env.DEBUG)`); `open` where a callee's condition takes an argument the model
+cannot read. A call carries its callee's ways: a literal argument decides (`save(p, d, { write: false })`), the
+caller's own parameter or its field carries the condition one function up. `effect_if[gate](F, E)`: F has E only under
+a condition. `effect_off[gate](S, E)` (`effect_off_at(File, Line, E)` by line): the call S turns off an effect its
+callee may have; `rofl why` names the argument. `effect_dead[gate](C, E)`: an outside call under a literal test
+(`if (false)`), which js-dataflow.rofl now reads as a dead arm. Of the outside calls, an argument decides the effect
+where Node says so (`api_arg_guard` in js-api-effects.rofl): `fs.open`'s flags (`'r'` reads, `'w'`/`'a'` write, `+`
+both, none `'r'`), a descriptor written 1, 2 or 0 (`fs.writeSync(1, s)` is standard output, `fs.readFileSync(0)`
+standard input), `process.kill(pid, 0)`; any other value keeps the table's rows. A test the model cannot read
+(`opts.mode === 'w'`) is no condition: the way stays `always`. It costs +1.8 % steps and no memory over `@js` without it
+(webpack/lib, 450 files: 31 functions whose effect only a condition opens). Checked by `npm test` as `js_guards` over
+`examples/checks/guards/src`: each case owes what its name says.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
@@ -1028,12 +1106,44 @@ given may be unchanged its result `res(F)`, an attribute `fld(C, Key)`, or argum
 function held by a value (passed by name, given to a decorator) is what the call of that value runs, and `f(*a, **kw)`
 hands the elements on. Checked by `npm test` as `python_summaries` (`examples/python/summaries`, `expected.rofl` written
 before the rules and confirmed by Python running `trace.py`; `sum_score(Hit, Missed, Wrong, N)`, 22, 0, 0 of 22).
+**Taint in Python** (an outside input that reaches a sink) is `domains/cs/software/code/python/taint.rofl`, part of
+`@python`, in the words of `@js`'s: `rofl ask 'tainted[taint](Sink, Source, Kind)' @python code.rofl`, and `rofl why` of
+it is the path. Both ends are the effect table: an input is a call or a read of `env_read`, `disk_read`, `stdin`,
+`net_request` (`os.environ[...]`, `os.getenv`, `input()`, `open(p).read()`, `urlopen`) or `sys.argv`; a sink is the argument
+of `proc_spawn` (`command`, every argument), `disk_*` (`path`), `net_request` (`request`), `execute` of a database the table
+names (`sql`) or `eval`/`exec`/`compile` (`code`). Inside a function the value goes where `flows[py]` moves it and through
+`+`, `%`, an f-string, an attribute, an element or a method of it, a list that holds it and a library call with no effect
+(`os.path.join`, `"{}".format`); `int`, `len` cut it, `shlex.quote` cleans it for `command` only (still a `path`). A call of
+the corpus is crossed by what the callee says once of its parameters: `sinks_arg[taint](F, P, Sink, Kind)`, F hands its
+parameter P to the sink. +1.5 % steps on 1000 files of Django, time and memory in noise. Checked by `npm test` as
+`python_taint` (`examples/python/taint`: Python ran every case with each input marked and an audit hook on every sink,
+`trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 16, 0, 0 of 16, no path from the 7 clean cases).
 **Where a value of Java goes**: `flows[java](X, Y)` of `@java` (`domains/cs/software/code/java/flow.rofl`), the value at X
 may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity the call
 has (varargs into its elements), a result into its call, a constructor's argument (`new`, `super(..)`, `this(..)`), a field
 written and read through `this`, an instance, the class or a bare name, a lambda run by the call of its interface. A place
 with no node is a term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by `npm test` as `java_flow`
 (`examples/java/flow`, its `expected.rofl` written before the rules; `flow_score(Hit, Missed, Wrong, N)`, 47, 0, 0 of 47).
+**What a Java method does with its inputs**: `summary[java](F, In, Out)` of `@java`
+(`domains/cs/software/code/java/summaries.rofl`, over `flows[java]`), said once for every call of F: the value its input
+In (a parameter `var(S, Name)`, `elem(P)` for what a varargs parameter collects, a field `fld(C, Key)` it reads) is given
+may be unchanged its result `res(F)`, a field `fld(C, Key)`, or argument I of a call with the effect E, `eff(E, I)`. A
+call inside F is crossed by the summary of what it runs (the overload of its arity, every override below the method
+placed, a lambda that reaches its receiver, `super(..)`), so summaries compose and a recursion is a fixpoint. Checked by
+`npm test` as `java_summaries` (`examples/java/summaries`, `expected.rofl` written before the rules and asserted by
+`verify/Verify.java` under `java -ea`; `sum_score(Hit, Missed, Wrong, N)`, 34, 0, 0 of 34).
+**An outside input of Java that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@java` (`domains/cs/software/code/java/taint.rofl`), the words of `@js` and `@python`. Inputs are the effects
+(`env_read`, `disk_read`, `stdin`, `net_request`), `System.in` and `main`'s argv; a call that makes a handle the table says
+methods of (`url.openConnection()`) is no input yet, a stream is. Sinks: a command (any argument of a `proc_spawn`, or the
+`ProcessBuilder` started), a path (the file a static call or a constructor names), a request (the argument, or the `URL`
+opened), SQL (JDBC's `executeQuery`, `prepareStatement`...), a class name (`Class.forName`, `loadClass`), a stream
+deserialized (`readObject`). Carried by `flows[java]` inside a method, by `+`, arrays, a library call, what is added to a
+collection or a builder, and across a call of the corpus by what its method says of its parameters (its result, a sink, a
+field); a JDK call whose every overload returns a number or a boolean carries nothing. Ask
+`rofl ask 'tainted[taint](S, Src, K)' @java code.rofl`. Checked by `npm test` as `java_taint` (`examples/java/taint`: Java
+ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 16, 0, 0 of 16, no
+path from 9 clean cases).
 **Whether Python code runs**: `control.rofl` of `@python` (`domains/cs/software/code/python/control.rofl`), in the words of
 js-controlflow: `guarded[py](X)` a call or statement may not run when its def runs (an arm of if/elif/else, a case, a loop's body,
 a handler, the right of and/or, `?:`, a comprehension, a lambda, a step after one that may leave), `dead[py](X)` it never runs
@@ -1042,6 +1152,48 @@ runs), `never_returns[py](F)`, `f_raises[py](F, Class)`, `reached[py](F)` (runs 
 `__main__` block), `unreached[py](F)` (private and named nowhere). Checked by `npm test` as `python_control`
 (`examples/python/control`, its `expected.rofl` written before the rules and checked by `python3 trace.py`;
 `cf_score(Right, Loose, Wrong, N)` 54, 0, 0 of 54, `fn_score` 24, 0, 0 of 24).
+**What may fail in Python and where it is caught**: `errors.rofl` of `@python`
+(`domains/cs/software/code/python/errors.rofl`, book `[error]`, the words of `@js`'s `js-errors.rofl`):
+`fail_at[error](X, How)` (raise, builtin, io, exit, call), `raises[error](F, Class)`, `caught_at[error](X, Handler)`,
+`escapes[error](F, Class)` (a public def that is not nested lets it out), `unhandled[error](F, thread)` (a
+`threading.Thread` target that may raise), `swallowed[error](H)` (an `except` that only passes, a `finally` that
+returns), `rethrown[error](H, X, same|chained|hidden|wrapped)`, `ends_process[error](X)`. A failure starts at a `raise`,
+a library call that raises on bad input (`int`, `json.loads`, `subprocess.check_output`: the table `err_lib` of the
+file, written by hand since typeshed says no raises), a call with an effect of the disk, the network or a child process
+(OSError), `sys.exit` (SystemExit) or a call of a function that may raise, and climbs to the first handler that takes
+its class or a base (builtins, the table's classes and the corpus's own by their bases), a `contextlib.suppress`, a
+`with` of a class whose `__exit__` returns True, a `finally` that returns. Not followed: `d[k]` (every subscript),
+a missing attribute, a closure, a library's callback. Ask `rofl ask 'escapes[error](F, C)' @python code.rofl`; `rofl why`
+of it is the chain down to the site. +1.3 % steps on 1000 files of Django, time and memory in noise. Checked by
+`npm test` as `python_errors` (`examples/python/errors`: Python ran every case, `trace.py`; `err_score(Kind, Hit,
+Missed, Wrong, N)`, 41 of 41 over escapes, handled, rethrown, swallowed and unhandled, 0 wrong).
+**What runs apart in Python and what it loses**: `concurrency.rofl` of `@python`
+(`domains/cs/software/code/python/concurrency.rofl`, book `[task]`, the words of `@js`'s `js-concurrency.rofl`):
+`task[task](F, async|thread|process|callback)`, `starts[task](X, F, How)` (the call that hands F to a thread, an
+executor, a pool, `asyncio.to_thread`, `loop.call_soon`), `thread[task](C)`, `floating[task](X)` (a coroutine or a
+task dropped), `never_runs[task](X)` (a coroutine nobody awaits), `detached[task](F, X)` (an `async def` handed where
+nobody awaits it), `race[task](W, Await)` (read before the await, written after it, outside the function: a module's
+name, `global`, `self.attr`, `d[k]`), and what it costs from `@concurrency` (below), `unlocked[task](W, Place)` (a thread's write with no `with lock:`),
+`loop_wait[task](Await, Loop)`, `serial[task](A, B)`, `shared[task](Place, F)`. What the library does is read from
+typeshed's stubs (`py_async`, `py_takes_fn`, `py_alias` of `domains/cs/software/code/python/facts/stdlib-surface.rofl`); where a handed function runs is
+the table `conc_where` of the file, by class. Not followed: a write by a method call (`d.update`), `acquire()` and
+`release()` as calls, what a thread's target calls, `loop.create_task`. Ask `rofl ask 'race[task](W, A)' @python
+code.rofl`. +0.5 % steps on 1000 files of Django, memory in noise. Checked by `npm test` as `python_concurrency`
+(`examples/python/concurrency`: Python ran every case, `trace.py`, each race twice at once and one after the other;
+`conc_score(Kind, Hit, Missed, Wrong, N)`, 31 of 31 over 43 cases, 0 wrong; a lost update is seen as a state that
+differs from the runs one after the other, work done twice as more calls, an act done twice as more lines in a file).
+**What a race costs, in any language**: `@concurrency` (`domains/cs/software/code/concurrency/races.rofl`) says it once
+from roles a language's model writes in book `[race]` (as `@roles` is one vocabulary for every parser): `race_at(W, Await)`,
+`feeds(W)` (the value written is made of what was read before the wait), `anew(W)` (`x -= a`), `guard(W, Await,
+done|value)` (a check of the place decides the write: is it there yet, or how much), `work(Await, Effect)` (the effect
+of what is awaited). It answers `race[task](W, A)`, `race_kind[task](W, A, lost_update|stale_check|effect_twice|done_twice|blind)`,
+`acts_twice[task](W, A, Effect)` (a done check lets two tasks both do an act outside that is not idempotent: write,
+send, spawn, print; reading the disk, the clock, the environment is) and `harms[task](W, A)` (lost_update, stale_check,
+effect_twice: state lost or an act repeated; done_twice and blind only spend work). `@python` (`concurrency.rofl`) and
+`@js` (`js-concurrency.rofl`) both write the roles; `rofl ask 'harms[task](W, A)' @python code.rofl`. Checked by
+`python_concurrency` (Python ran it) and `js_concurrency` (`kind_missing`, `kind_extra` by hand per case; ESLint's
+require-atomic-updates does not see a stale check, `balance -= n` after `if (balance >= n) await ...`). Django 1000
+files: 1 lost update (sessions `apop`), 7 done twice, no act twice; cost in noise.
 **Where a value of C# goes**: `flows[csharp](X, Y)` of `@csharp` (`domains/cs/software/code/csharp/flow.rofl`), the value
 at X may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity
 the call has, by position or by name, a default where the call leaves one out, a `ref` or `out` parameter back into the
@@ -1050,6 +1202,94 @@ auto-property written and read through `this`, an instance, the class or a bare 
 setter's `value` and its getter's result, a lambda run as a delegate (`f(x)`, `f.Invoke(x)`). A place with no node is a
 term: `var(Scope, Name)`, `fld(Class, Key)`, `res(F)`. Checked by `npm test` as `csharp_flow` (`examples/csharp/flow`, its
 `expected.rofl` written before the rules and run by `dotnet run` in `verify/`; `flow_score(Hit, Missed, Wrong, N)`, 73, 0, 0 of 73).
+**Where a value of PHP goes**: `flows[php](X, Y)` of `@php` (`domains/cs/software/code/php/flow.rofl`), the value at X may
+be the value at Y unchanged: a variable read or assigned (a variable is the whole function's; an arrow function sees those
+around it, a closure only its parameters and what `use` hands it), an argument into its parameter by position or by name, a
+default where the call leaves one out, the rest into a variadic one's elements, `...$a` spread into the parameters, a
+by-reference parameter back into the caller's variable, a result into its call, `new` and `parent::__construct`, a promoted
+parameter into its property, a property or constant through `$this`, an instance, `self::`, `static::` or the class, a closure
+run by a call of the variable holding it, `??` and `?:`, an array's elements (`[..]`, `$a[] =`, `$a[k]`, `[$x, $y] =`,
+`list(..) =`, `foreach`). A place with no node is a term: `var(F, Name)`, `fld(Class, Key)`, `res(F)`, `elem(P)`. Checked by
+`npm test` as `php_flow` (`examples/php/flow`, its `expected.rofl` written before the rules and run by
+`php -d zend.assertions=1 verify/verify.php`; `flow_score(Hit, Missed, Wrong, N)`, 79, 0, 0 of 79).
+**What a PHP function does with its inputs**: `summary[php](F, In, Out)` of `@php`
+(`domains/cs/software/code/php/summaries.rofl`, over `flows[php]`), said once for every call of F (a function, a method,
+a closure, an arrow function): the value its input In (a parameter `var(F, Name)`, `elem(P)` for what a variadic P
+collects, a property `fld(C, Key)` it reads, a variable a closure sees) is given may be unchanged its result `res(F)`, a
+property `fld(C, Key)`, a by-reference parameter `var(F, Name)`, or argument I of a call with the effect E, `eff(E, I)`.
+A call inside F is crossed by the summary of what it runs (every override below the method placed, so `static::` reaches
+the class called; a closure; a callable named by a string, `[C::class, 'm']` or `call_user_func`). Where an input reaches
+a call or a read that `__call`, `__callStatic` or `__get` answers, `summary_open[php](F, In, C)` says so instead of a
+guess. Checked by `npm test` as `php_summaries` (`examples/php/summaries`, `expected.rofl` written before the rules and
+asserted by `verify/verify.php` under php; `sum_score(Hit, Missed, Wrong, N)`, 44, 0, 0 of 44).
+**An outside input of PHP that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@php` (`domains/cs/software/code/php/taint.rofl`), the words of `@js`, `@python`, `@java`, `@csharp` and
+`@rust`. Inputs are the effects (`env_read`, `disk_read`, `stdin`, `net_request`; a read of `STDIN` or `php://stdin` is
+stdin, `php://input` the request) and the superglobals (`$_GET`, `$_POST`, `$_COOKIE`, `$_REQUEST`, `$_FILES`, `$_SERVER`
+the request, `$_ENV` the environment). Sinks: a command (the first argument of a `proc_spawn`, backticks), a path (the
+first argument of a function that reads, writes or deletes a file; `include` and `require`, which are code too), code
+(`eval`), SQL (`PDO`, `mysqli`, `SQLite3` and `mysqli_query`, `pg_query`), `unserialize`, `header`, `curl_init`'s URL,
+and the page (`echo`, `print`, and a call whose C in php-src writes PHP's output: `printf`, `print_r` unless it returns
+the text). Carried by `flows[php]` inside a function, by `.`, `.=`, a string, a heredoc or backticks it is written into,
+a cast to text, an array, an element or a library property read off it, a call of the library, and across a call of the
+corpus by its summary (its result, a property, a by-reference parameter, a closure's `use()`); a call whose stub in
+php-src returns a number or a boolean (`intval`, `strlen`, `count`: `php_scalar` of `domains/cs/software/code/php/facts/php-surface.rofl`) or a cast
+to int, float or bool carries nothing, and `escapeshellarg`, `htmlspecialchars`, a driver's `quote` clean a value for
+their kind of sink. Ask `rofl ask 'tainted[taint](S, Src, K)' @php code.rofl`. Checked by `npm test` as `php_taint`
+(`examples/php/taint`: PHP ran every case under strace with each input marked, `trace.py` and `verify/run.php`;
+`taint_score(Hit, Missed, Wrong, N)`, 30, 0, 0 of 30, no path from 13 clean cases).
+**Whether PHP code runs**: `control.rofl` of `@php` (`domains/cs/software/code/php/control.rofl`), in the words of
+@csharp's: `guarded[php](X)` a call or statement may not run when its function runs (an arm of `if`, `elseif` and `else`,
+a section of `switch`, an arm of `match`, a loop's body, a handler, the right of `&&`, `||`, `and`, `or`, `??`, `??=`,
+`?:`, a call after `?->`, a closure's body, a step after one that may leave, after a `yield`, or after a call of one known
+function whose own throw may leave it), `dead[php](X)` never (after `exit`, `die`, a throw or a call that never returns,
+`if (false)`, a handler the body cannot reach or one that surely misses what the body's first statement throws, a private
+method nothing names), `ends[php](S)`, `never_returns[php](F)` (a throw on every way out, `exit`, `die`, a loop with no
+way out, a call of such a function, or the return type `never`; a generator never), `f_raises[php](F, C)` (classes by
+their chains: php-src's stubs, the corpus's `extends` and `implements`, `throw $e` in a handler what it names),
+`reached[php](F)` (called, unguarded, from a file's top-level code) and `unreached[php](F)` (private, not magic, its name
+read nowhere: not in a call, a string, a callable). A switch counts as a loop for `break` and `continue`; `break 2` is
+followed to the function's body. Checked by `npm test` as `php_control` (`examples/php/control`, its `expected.rofl`
+written before the rules and checked by PHP running the program, `verify/run.sh` writing `runs.rofl`;
+`cf_score(Right, Loose, Wrong, N)` 85, 1, 0 of 86, `fn_score` 28, 1, 0 of 29, `run_refutes` empty).
+**Whether C# code runs**: `control.rofl` of `@csharp` (`domains/cs/software/code/csharp/control.rofl`), in the words of
+@java's: `guarded[csharp](X)` a call or statement may not run when its method runs (an arm of `if`, a section of `switch`
+or an arm of a switch expression, a loop's body, a handler, the right of `&&`, `||`, `??`, what follows `?.`, `?:`, a
+lambda, a region of `#if`, a step after one that may leave or after a `yield return`), `dead[csharp](X)` it never runs
+(after a return, throw, goto, `yield break` or a call that never returns; in a handler nothing reaches; in `if (false)`;
+in a method nothing runs), `ends[csharp](S)`, `never_returns[csharp](F)` (a throw on every way out, `Environment.Exit`,
+a method of .NET marked `[DoesNotReturn]`; never an `async` method or an iterator), `f_raises[csharp](F, Class)` with
+.NET's classes of exceptions from its sources, `reached[csharp](F)` (runs on every run from `static Main` or the top-level
+statements; a `using` runs its `Dispose`), `unreached[csharp](F)` (private, no attribute, named nowhere). A file the
+grammar could not read whole (a `#if` between two sections of a switch) is judged neither dead nor unreached. Checked
+by `npm test` as `csharp_control` (`examples/csharp/control`, its `expected.rofl` written before the rules and checked by
+.NET running the program, `verify/run.sh` writing `runs.rofl`; `cf_score(Right, Loose, Wrong, N)` 95, 5, 0 of 100,
+`fn_score` 43, 2, 0 of 45, `run_refutes` empty).
+**What a C# method does with its inputs**: `summary[csharp](F, In, Out)` of `@csharp`
+(`domains/cs/software/code/csharp/summaries.rofl`, over `flows[csharp]`), said once for every call of F (a method, a
+constructor, an accessor, a lambda): the value its input In (a parameter `var(S, Name)`, an extension's receiver, a
+setter's `value`, `elem(P)` for what a `params` P collects, a field `fld(C, Key)` it reads) is given may be unchanged its
+result `res(F)` (of an async method what its task gives), a field `fld(C, Key)`, a `ref` or `out` parameter `var(S, Name)`,
+or argument I of a call with the effect E, `eff(E, I)`. A call inside F is crossed by the summary of what it runs (the
+overload of its arity and names, every override below the method placed, a lambda run as a delegate, `: base(..)`, a
+property's getter and setter), so summaries compose and a recursion is a fixpoint. Checked by `npm test` as
+`csharp_summaries` (`examples/csharp/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under
+`dotnet run`; `sum_score(Hit, Missed, Wrong, N)`, 50, 0, 0 of 50).
+**An outside input of C# that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@csharp` (`domains/cs/software/code/csharp/taint.rofl`), the words of `@js`, `@python` and `@java`. Inputs are
+the effects (`env_read`, `disk_read`, `stdin`, `net_request`) and `Main`'s args; a read that answers a number
+(`reader.Read(buf, 0, n)`) gives none. Sinks: a command (any argument of a `proc_spawn`, or the `Process` started), a path
+(the file a static call or a constructor names), a request (only where @graph's table says the call is one:
+`client.GetStringAsync(url)`, not `writer.Write(s)`), SQL (a command's `CommandText`, `new SqlCommand(sql, ..)`), a type
+name (`Type.GetType`, `Assembly.Load`), a document deserialized (`DataContractSerializer.ReadObject`,
+`XmlSerializer.Deserialize`, `BinaryFormatter.Deserialize`). Carried by `flows[csharp]` inside a method, by `+`, `??`,
+`?:`, interpolation, arrays, a library call, an object initializer of the library, what is added to a collection or a
+member answering its own type (`sb.Append(x)`, `p.StartInfo.ArgumentList.Add(x)`), and across a call of the corpus by
+what its method says of its parameters (its result, a sink, a field); a call or a property of .NET every member of
+which by that name returns a number or a boolean (`int.Parse`, `s.Length`, `s.Equals`) carries nothing, read from .NET's
+sources. Ask `rofl ask 'tainted[taint](S, Src, K)' @csharp code.rofl`. Checked by `npm test` as `csharp_taint`
+(`examples/csharp/taint`: .NET ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed,
+Wrong, N)`, 18, 0, 0 of 18, no path from 9 clean cases).
 
 **Rust's standard library** is the library `@rust_std` (`domains/cs/software/code/rust/std/`), over `@rust`:
 `rofl ask 'effect_named[effect](Fn, E)' @rust_std code.rofl crate.rofl`, where code.rofl is what `rs_tree DIR ""` wrote of
@@ -1066,6 +1306,33 @@ standard stream has the effect `rs_io` gives. A method call is typed from what m
 type, `?`, a local, a parameter's or a field's declared type), else said by its name only when no std owner of the name
 is loud and no library outside std made the value. `rs_unsaid[effect](Mod, Owner, Name)` is the work list. Checked by
 `npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 0 wrong of 21.
+**What a Rust function does with its inputs**: `summary[rust](F, In, Out)` of `@rust`
+(`domains/cs/software/code/rust/summaries.rofl`, over flow.rofl's `copy` and `wrap`), said once for every call of F: the
+value its input In (a parameter's pattern, `self` as F itself, a field `fld(S, Key)` it reads) is given may be, unchanged
+or inside a container of the standard library (`Some`, `Ok`, a `Vec`, an iterator chain's closures), its result `res(F)`, a
+field `fld(S, Key)`, a `&mut` parameter (what the caller's place holds after the call), or argument I of a call with the
+effect E, `eff(E, I)` (effects from `@rust_std`; without it none). A closure written in F is part of F; a call of the
+crate is crossed by the summary of every function it may run (a path, the type the receiver holds, every impl of a trait
+through `dyn` or a bound), and a closure handed to a function of the crate that calls it by that function's
+`darg(P, I)` and `dres(P)`, so summaries compose and a recursion is a fixpoint:
+`rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
+(`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
+`sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
+**An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
+Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
+`@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,
+`net_request`), and what such a call writes into a `&mut` argument (`stdin().read_line(&mut s)`). Sinks: a command (the
+`Command` a `.output()`, `.spawn()` or `.status()` runs), a path (the first argument of a call of `std::fs` or `File`
+that reads, writes or deletes), a request (`TcpStream::connect`'s address), a foreign call (any argument of a function an
+`extern` block declares). Carried by summaries.rofl's edges inside a function (copies, `?`, `Some`, a `Vec`, an
+iterator's closures, a field of its type), by `+`, a macro (`format!`, an inline `{name}`), a call of the library with no
+effect (`Command::new(x)`, `.arg(x)`, `.trim()`), into the value it is called on where that value keeps it (a type std
+makes `Extend`, a method answering its own type: `c.arg(x)`), and across a call of the crate by what its function says
+of its parameters (its result, a sink, a field). A number carries nothing: a method every return of which std's surface
+types a number or a bool (`s.len()`), a comparison, `parse::<u32>()`, a local declared a number. Ask `rofl ask
+'tainted[taint](S, Src, K)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_taint` (`examples/rust/taint`:
+the program ran every case under strace with each input marked, `trace.py`; `taint_score(Hit, Missed, Wrong, N)`, 20, 0,
+0 of 20, no path from 10 clean cases).
 
 **Java's standard library** is the library `@java` (`domains/cs/software/code/java/`), over `@graph`'s Java and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @java code.rofl`, where code.rofl is what `ts_tree DIR` wrote.
@@ -1101,6 +1368,25 @@ counts as never returning only where @graph puts it on one static, private, fina
 `this`, a class or a value just constructed. Checked by `npm test` as `java_control` (`examples/java/control`, its
 `expected.rofl` written before the rules and checked by `Trace.java`, the JVM under JDI; `cf_score(Right, Loose, Wrong,
 N)` 64, 4, 0 of 68, `fn_score` 37, 2, 0 of 39).
+
+**What may fail in Java and where it is caught**: `errors.rofl` of `@java` (`domains/cs/software/code/java/errors.rofl`,
+book `[error]`, the words of `@js` and `@python`): `fail_at[error](X, How)` (throw, builtin, call), `raises[error](F,
+Class)`, `caught_at[error](X, Handler)`, `escapes[error](F, Class)` (a public method or constructor lets it out),
+`unhandled[error](F, thread|main)` (a thread's lambda, a Runnable's or a Thread's `run`, a `static main` that may
+throw), `swallowed[error](H)` (a `catch` with no statement, a `finally` that returns), `rethrown[error](H, X,
+same|wrapped|hidden)` (`throw e`, `throw new X(e)`, a new one that drops it), `declared_quiet[error](F, Class)` (a
+`throws` nothing in the method throws, every call in it followed, overrides left out), `checked[error](Class)`,
+`ends_process[error](X)`. A failure starts at a `throw`, a call of the JDK whose member throws by its own sources
+(`jdk_throws` of `domains/cs/software/code/java/facts/jdk-surface.rofl`: what its `throws` names and what its body throws outside every try; the
+overload by arity, varargs and a string literal), or a call of the corpus whose method may throw or says so in its
+`throws` (every override below the one named), and climbs to the first `catch` of a try whose body or resources hold
+it that names its class or a base (the JDK's and the corpus's), or a `finally` that returns; `throw e` lets out only
+what the handler took. Not followed: a resource's `close()`, an array index or a null field, what the JDK throws
+through the members it calls, an Executor's task. Ask `rofl ask 'escapes[error](F, C)' @java code.rofl`. +3.0 %
+steps on the 1 140 files of Guava, commons-io and commons-lang3. Checked by `npm test` as `java_errors`
+(`examples/java/errors`: the JVM ran every case under JDI, `Trace.java`; `err_score(Kind, Hit, Missed, Wrong, N)`, 40
+of 40 over escapes, handled, rethrown, swallowed, unhandled and declared_quiet; 2 said that did not happen, a
+`t.join()` that may be interrupted).
 
 **C#'s standard library** is the library `@csharp` (`domains/cs/software/code/csharp/`), over `@graph`'s C# and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @csharp code.rofl`. What .NET 10's base class library declares
@@ -1291,6 +1577,17 @@ of 45 (the table alone 12 / 1 / 32). WRONG: mostly over-approximation, an effect
 does not take (gzip on standard input, tar's remote archive, `sort`'s threads and temporary files, `rm`'s prompt by an
 enum, sed's `e` and `w` read as struct fields, find's `-exec` is no getopt option and is missed); `cp` and `mv`
 read SIMPLE_BACKUP_SUFFIX at every call (set_simple_backup_suffix), which the oracle did not expect.
+**Where a value of a shell script goes**: `flows[sh](X, Y)` of `@shell` (`domains/cs/software/code/shell/flow.rofl`), the
+value at X may be the value at Y unchanged: a variable read or assigned (`x=$y`, `x="$y"`, `local`, `declare`, `export`),
+an argument into a function's positional parameter, `shift` moving `$2` to `$1`, `"$@"` and `$*` handing them all on, what
+a function or `echo`/`printf` writes to its stdout into the `$( )` or `<( )` that captures it (`> f` and `>&2` take it
+away), the next part of a pipe, a here-string or a `< <( )` into what `read` and `mapfile` set, `printf -v`, `for`, the
+default of `${x:-d}`, an array's elements (`a=(..)`, `a+=(..)`, `a[i]=`, `${a[i]}`, `${a[@]}`). A place with no node is a
+term: `gvar(Name)`, the global of every file the script sources; `var(F, Name)`, a local of F; `pos(F, I)`; `res(F)`, what
+F writes to its stdout; `elem(P)`. Bash scopes dynamically: a name a function does not declare local is the global and the
+local of that name of each function that calls it. Checked by `npm test` as `shell_flow` (`examples/shell/flow`, its
+`expected.rofl` written before the rules and run under bash by `verify/verify.sh`; `flow_score(Hit, Missed, Wrong, N)`, 57,
+0, 0 of 57).
 
 **HTML, whose runtime is the browser**, is the library `@html` (`domains/cs/software/code/html/`): `rofl ask
 'effect_of[html](N, E, W)' @html page.rofl`, where page.rofl is what `ts_tree DIR` wrote of the .html files (ts_tree reads
@@ -1308,6 +1605,34 @@ are read from the steps; `loading=lazy` moves load to view, a `#fragment` URL ma
 still said to run), a button's `formaction` over its form's `action`, `ping` (hyperlink auditing), `embed`, `object` and
 `input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
 web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
+
+**React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask
+'effect_of[react](N, E, W)' @js @html @react code.rofl`, where code.rofl is what `npm run scan -- DIR` wrote of the app
+(.jsx and .tsx read with JSX on). E and W are @html's (net_request, navigate, run_script; load, view, user) and @js's
+for what a handler or a hook calls (fetch, location.assign, the clock ...). A host element (`<img>`, `<a>`, `<form>`) is
+handed to @html as the element react-dom makes of it: which prop is set as which attribute, which is a URL, which is an
+event, which tag React makes inert (`<script>` but an async one with a src) is read from react-dom 19.3.1's own sources
+by `domains/cs/software/code/react/scanner/react_dom.ts REACT_SRC` (run where flow-remove-types is installed) and
+`domains/cs/software/code/react/scanner/react-dom.rofl` into `domains/cs/software/code/react/facts/react-dom-surface.rofl`. A component is called with its props as the fields of its first parameter, so @js
+follows `function Avatar({ src })`; a handler (`onClick`, a form's `action={fn}`) has what @js says the function does,
+on `user`; a function given to useEffect, useLayoutEffect or useInsertionEffect runs on `load`, said of the elements the
+component returns. `element_key[react](N, Page, Id)` names an element by the page its file is built into and its id.
+Checked by `npm test` as `react_oracle` (`examples/react/oracle`: two apps, 17 components, run in Chromium by
+`domains/cs/software/code/react/scanner/pages.ts` and @html's recorder first): 20 right, 1 wrong (a lazy `<img>` React makes loads at once). Not said: a
+branch never taken, props spread, a component held in a variable, onLoad/onError on load. excalidraw (834 files): @js
+25.9 s, 4.7 GB; with @html and @react 27.1 s, 4.8 GB (fast build), 169 effects of 1 898 host elements.
+
+@react also answers what a React developer asks of hooks and renders, across components (`domains/cs/software/code/react/react-deps.rofl`):
+`dep_missing[react](C, S)`, the dependency S (`props.foo`) the list of the hook call C misses, as React's linter says
+it (`react_deps`: the 275 cases of eslint-plugin-react-hooks's exhaustive-deps tests, written as files by
+`domains/cs/software/code/react/scanner/lint_cases.ts`, 275 agree); `dep_fresh[react](C, S, N, How)`, an item of the list made anew on
+every render at N, `here` (what the linter says too) or `given` (by the parent's JSX through a prop, by a hook or a
+helper the render calls: what one component at a time cannot see); `effect_loop[react](C, X)`, an effect that runs for
+ever through the state set at X, its own component's or a parent's through a callback prop; `renders_again[react](X,
+F, W)`, the setter call X renders the component F again, on `user` or `load`. Which hooks take a list is read from
+React's ReactHooks.js (`react_deps_hook`); which values React keeps across renders is a hand list (`react_stable`).
+Checked by `react_cross` (`examples/react/deps-cross`, answers written by hand: 14 agree). excalidraw: no time added,
++0.1 GB.
 
 **Swift's standard library** is the library `@swift` (`domains/cs/software/code/swift/`), over `@graph`'s Swift and its
 effect table and over `@c` for the C library beneath: `rofl ask 'effect_named[effect](Fn, E)' @swift code.rofl`, where
@@ -1333,6 +1658,27 @@ open, `Data(contentsOf:)` is said to write too (a branch it does not take), File
 library makes loud. A 1 000-file Swift project (SwiftPM, swift-nio, swift-argument-parser: 976 files, fast build, 4
 cores) costs 47 s and 5.2 GB with @swift, 48 s and 4.9 GB with @graph's table alone, nearly all of it @graph reading the
 tree; library calls said 4 107 -> 5 934 of 31 906.
+
+**Ruby's core** is the library `@ruby` (`domains/cs/software/code/ruby/`), over `@graph`'s Ruby and its effect table:
+`rofl ask 'effect_named[effect](Fn, E)' @ruby code.rofl`, where code.rofl is what `ts_tree DIR` wrote. The runtime is
+Ruby 4.0.10 (MRI) on x86_64 Linux (no LTS line; the current release, the tarball of cache.ruby-lang.org): the C of its
+classes and modules, its builtin .rb (kernel.rb, dir.rb, timev.rb, ..) and the extensions socket, etc, pty, stringio,
+io/console and json. `scanner/mri.ts SRC` decides the preprocessor as a Linux build does (the `HAVE_*` that `./configure`
+defines there, `scanner/have-linux.txt`; build options off by default and debug switches nobody defines are not built,
+asserts dropped), reads the C with `ts_tree` and `scanner/mri.rofl` (which C function each `rb_define_*` makes which
+method of which class, a `Primitive.f` of a builtin .rb, a class's method called by its name from C) and links it in
+`scanner/link.rofl` over `@c`'s rows for the C library (an open by its mode, a call on an open descriptor saying
+nothing more; failure reporting, callbacks, the VM, GC and loading cut), writing
+`domains/cs/software/code/ruby/facts/mri-surface.rofl`: 5 240
+methods of 271 classes and modules, 4 241 free and 999 with an effect, inherited along the superclasses, about 15 s.
+`ruby-effects.rofl` says a call by them: a typed key by its row, a method name no class makes loud quiet on a value of no
+known type (`xs.map`, `n.to_s(16)` by its argument count), never a name the program defines itself. Rows of
+graph/effects/ruby.rofl win per key, and some were corrected by these sources (a command looked up in PATH, Dir.pwd's
+getcwd, Dir.home's password database, TCPSocket's name lookup). The standard library written in Ruby (lib/: open3,
+net/http, fileutils, ..) is still the table's (w_stdlib_ruby_lib). Checked by `npm test` as `ruby_oracle`
+(`examples/ruby/oracle`, `oracle.rofl`): 63 pass, 2 unknown, 0 wrong of 65 (the table alone 31 / 25 / 9). Unknown: a
+`select` some library class of the table makes loud, a URI object's host (lib/). rubocop's lib/ (962 files, fast
+build, 4 cores) costs 6 s and 1.36 GB with and without @ruby; library calls said 2 812 -> 10 033 of 40 344.
 
 ## JS code, through the Rust engine
 
@@ -1733,6 +2079,30 @@ image or a volume), `fresh`, `fork`, `load` and `assert` (by delta), `retract`, 
 `close`, and `spans` (no session: `{"op":"spans","text":MD}` answers `{"spans":[[a,b],...]}`,
 the lines [a,b) of a `.rofl.md` the reader reads as sentences, and each prose
 line that asks; the VS Code extension cuts its bare cells by it). Any request may carry `"limit":{"ms":n,"bytes":n}`.
+
+**A world kept by name, like a database's.** `fresh` and `fork` take `"name":TEXT`: the session's world is then kept,
+evaluated, among the kept worlds of the question verbs (`~/.cache/rofl/worlds`, under `ROFL_CACHE_GB`), by the name and
+the walls, and each `evaluate` of it, in this process or a new one, is taken on by delta from what was last kept there:
+mesh compares the facts and rules it is given with those it kept and evaluates only the change (or evaluates whole,
+when the change is one a delta cannot take, and says why). `evaluate` answers `"by":"kept"|"delta"|"whole"` and
+`"kept"`, the file. Given the same texts as the world last kept under its name, it is raised from the rows kept
+beside it (`<slot>.rows.mesh`, without the workers' state) and nothing is evaluated (`"by":"kept"`): `ask` and an empty
+`rows` answer from them, a relation no rule concludes from the facts given; anything else (`why`, `whynot`, a
+question the rows do not answer) or a change evaluates the world then, by delta from what was kept
+(rust/rofl/tests/named.rs). hono/src, 245 files, a new process: the notebook 15.1 -> 9.5 s, evaluate 0.6 s. So a world is raised and lowered as a database is: a process that ends loses nothing but its memory.
+`rofl-nb` names its world by the notebook's absolute path, so after a kernel that stopped (idle, killed by its clock,
+or `ROFL_NB_DAEMON=0`) the rules of the next run evaluate only the edit (`model: edited` in `--json`'s `ms`); reading
+the texts and handing the world back to the session still cost what they cost (hono/src, 157 files, 2026-12-14: 22 s
+whole and 22 s by delta, of which the rules 3 s). A world not named is kept, as before, only while its session lives.
+An evaluated world's session is filled with every row and derivation only by the first read that needs them (`rows`
+of a relation it holds rows of, `fact`, `cell`, `why`, `whynot`, a question its kept rows do not answer); `ask`
+answers from the rows mesh kept, and a relation no rule concludes (`edb`) from the facts given: the same notebook,
+evaluate 22 -> 11 s, the whole run 37-41 -> 27-29 s, answers byte for byte.
+`rofl-nb` in node scans a notebook's code with the native oxc_scan, every file in one run on every core, in the column
+form (the scanner's contract, above), and asserts that form: neither node nor the engine cuts the text of the facts.
+A file's nodes are read off its block only when an answer or a proof names one. hono/src, 245 files, the whole
+process 27-29 -> 16-20 s (scan 5 -> 0.8 s, assert and evaluate 14.7 -> 10.2 s), answers byte for byte; where no native
+scanner is (a browser page), each file is scanned alone by the wasm build, as before.
 
 **An edit in one request.** `{"op":"edit","session":S,"out":["q(a)","q(b)"],"rofl":"q(c).\n"}` takes the base
 facts `out` names out in one pass by delta (what rests on them is overdeleted and what another firing still makes

@@ -104,6 +104,31 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
 }
 
+/// The answer of a question no relation of `prog` can hold, whatever its book: none, the cone or no cone.
+pub fn unheld(prog: &Program, q: &str) -> Option<Answer> {
+    let name = q.split(['(', '[']).next()?.trim();
+    if prog.rel_ix.keys().any(|(n, _)| n.split('[').next() == Some(name)) {
+        return None;
+    }
+    empty(q)
+}
+
+/// The answer that holds no row, its variables as `q` names them.
+pub fn empty(q: &str) -> Option<Answer> {
+    let mut h = Heap::default();
+    let cs = rofl_parse::parse(&mut h, &format!("{}.", q.trim().trim_end_matches('.'))).ok()?;
+    let mut vars: Vec<String> = Vec::new();
+    for a in &cs.first()?.head.args {
+        if let TermK::Var(s) = a.kind() {
+            let n = h.name(s).to_string();
+            if !vars.contains(&n) {
+                vars.push(n);
+            }
+        }
+    }
+    Some(Answer { vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: 0, shrugs: Vec::new(), partial: false })
+}
+
 /// Where the world's `site[fixpointplan]` places each value of the answer: its file and line, as the session's
 /// `places` says them.
 pub fn places(rels: &[Rows], a: &Answer) -> Vec<(String, Vec<String>)> {

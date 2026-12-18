@@ -36,6 +36,8 @@ export class Kernel {
   private vocab?: { key: string; sentences: string[] };
   private whole: boolean;
   private wall?: () => Stop;
+  /** the name the notebook's world is kept under, by the engine, between runs and processes: its absolute path where the host knows it */
+  keepAs?: string;
 
   /** `whole`: every run evaluates the model, the code and the cells as one world, never the cells alone over the model kept from the last run. `all`: every answer of a line, not the first fifty.
    *  `wall`: a run's stop, made as the run starts; a run it stops answers what it found and its status is `cut`.
@@ -76,6 +78,7 @@ export class Kernel {
     const cells = cellsOf(text);
     const runs = cells.filter((c) => c.kind !== 'natural');
     this.host.pictures = world.pictures;
+    this.host.keepAs = this.keepAs ?? path;
     const out = this.host.run(input.code, runs.map(asCell), input.data, this.wall?.());
     this.nodes = out.nodes;
     for (const [f, e] of Object.entries(out.parseErrors)) errors.push(`${f}: not parsed: ${e}`);

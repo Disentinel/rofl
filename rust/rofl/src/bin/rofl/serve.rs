@@ -36,6 +36,8 @@
 //!     `open` and `fresh` also take the walls a snapshot does not carry:
 //!     `space` (rows), `retainTicks` and `mode` ("rounds" or "strata")
 //!   {"op":"fork","session":1}                -> {"ok":true,"session":2}
+//!     `fresh` and `fork` take `name`: the world is kept by it among the kept worlds (kept.rs `slot`), and each
+//!     evaluation, in any process, is taken on by delta from what was last kept there (docs/cli.md)
 //!   {"op":"assert","session":2,"rofl":"p(a)."}     -> {"added":n,"full":null|"why"}: into an evaluated
 //!                                                        world by delta (Session::assert_delta), else evaluated again
 //!   {"op":"load","session":2,"path":"pack.rofl"}      -> {"admitted":n,"full":null|"why"}: the same for facts and rules
@@ -130,6 +132,8 @@ static LIMIT_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64:
 static NEXT_DIR: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 const DEFAULT_SPACE: i64 = if cfg!(feature = "breaks") { 500_000 } else { i64::MAX };
 /// What `full` says of a change to a world mesh evaluated.
+/// What the kernel writes of a world's evaluation, which no rule concludes.
+const KERNEL_WRITES: [&str; 7] = ["hole", "derived_by", "shrug", "unknown", "stratum", "unstratified", "dominated_by"];
 const WHOLE: &str = "mesh evaluated the world whole again";
 
 fn str_of<'a>(r: &'a Value, k: &str, missing: &'static str) -> Result<&'a str, &'static str> {
@@ -158,6 +162,11 @@ struct Keys {
     cells: Option<HashMap<String, u32>>,
     /// the live facts by each atom (true) and string (false) anywhere in their terms, in the store's order
     holding: Option<HashMap<(bool, u32), Vec<rofl::store::FactId>>>,
+}
+
+/// Where the rows alone of the named world kept at `p` lie, beside it.
+fn rows_beside(p: &std::path::Path) -> String {
+    format!("{}.rows.mesh", p.to_string_lossy().strip_suffix(".mesh").unwrap_or(&p.to_string_lossy()))
 }
 
 /// What a world was given, as texts: mesh reads them as the files of `rofl load`, and a round mesh runs in a child
@@ -233,22 +242,63 @@ struct World {
     last: Value,
     /// how many times it changed or was evaluated: what a watcher was last told of
     version: u64,
+    /// whether `seen` holds every row and derivation (`Held::fill`): filled on the first read that needs it
+    filled: bool,
+    /// the name its caller keeps it under among the kept worlds (`kept::slot`): its evaluation is taken on by delta
+    /// from what any process last kept under that name, and kept there again
+    name: Option<String>,
     /// the world as mesh last kept it with its workers' state, which a change is taken on from by delta
     kept: Option<std::path::PathBuf>,
     /// how the last change was taken: None by delta, else why the world was evaluated whole
     whole: Option<String>,
+    /// the rows of a named world raised as it was kept, its texts unchanged since: questions its rows answer are
+    /// answered from them, and anything else evaluates it (`evaluated`), by delta from what was kept
+    raised: Option<(String, rofl::mesh::image::Image)>,
+}
+
+/// The kept state a world leaves in the temporary directory goes with it.
+impl Drop for World {
+    fn drop(&mut self) {
+        if let Some(k) = self.kept.take() {
+            let _ = std::fs::remove_file(k);
+        }
+    }
+}
+
+/// What servers that are gone left in the temporary directory (a kernel stopped by its clock is killed, and drops
+/// nothing): `rofl-serve-PID-N.mesh` and `rofl-serve-PID-N/` of a process no longer running.
+fn sweep_left() {
+    let Ok(rd) = std::fs::read_dir(std::env::temp_dir()) else { return };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let Some(pid) = name.strip_prefix("rofl-serve-").and_then(|r| r.split('-').next()).and_then(|p| p.parse::<u32>().ok()) else { continue };
+        if pid == std::process::id() || alive(pid) { continue; }
+        let p = e.path();
+        let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+    }
+}
+
+#[cfg(unix)]
+fn alive(pid: u32) -> bool {
+    // SAFETY: signal 0 sends nothing; it asks only whether the process exists.
+    unsafe { libc::kill(pid as libc::pid_t, 0) == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM) }
+}
+
+#[cfg(not(unix))]
+fn alive(_: u32) -> bool {
+    true
 }
 
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
-        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, kept: None, whole: None }
+        World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None }
     }
 
     /// A text loaded or asserted: the facts and rules it states are no longer out.
     fn given(&mut self, text: &str) {
         let Some(t) = self.texts.as_mut() else { return };
         let s = &mut self.front;
-        if let Ok((ids, _, _)) = s.facts_of(text) {
+        if let Some(Ok((ids, _, _))) = (!t.out.is_empty()).then(|| s.facts_of(text)) {
             for f in ids {
                 t.out.remove(&s.eval.store.key(&s.eval.h, f));
             }
@@ -288,11 +338,21 @@ impl World {
         Ok(())
     }
 
-    /// The world evaluated, by mesh, where a change left it to be.
+    /// The world evaluated, by mesh, where a change left it to be, its session filled.
     fn settle(&mut self) -> Result<&mut Session, String> {
+        self.evaluated()?;
+        self.full();
+        Ok(self.seen.as_mut().unwrap())
+    }
+
+    /// The world evaluated, by mesh, where a change left it to be; its session is filled only by a read that needs
+    /// it (`full`).
+    fn evaluated(&mut self) -> Result<(), String> {
         if self.seen.is_none() {
+            self.raised = None;
             let t = std::time::Instant::now();
-            let kept = self.kept.take().filter(|_| self.texts.is_some());
+            let named = self.named();
+            let kept = self.kept.take().filter(|_| self.texts.is_some()).or_else(|| named.clone().filter(|p| p.exists()));
             let mut extra = vec!["--keep-state".to_string()];
             if let Some(k) = &kept {
                 extra.extend(["--resume".to_string(), k.to_string_lossy().into_owned()]);
@@ -308,7 +368,7 @@ impl World {
                 }
                 r => r,
             };
-            if let Some(k) = &kept {
+            if let Some(k) = kept.as_ref().filter(|k| Some(*k) != named.as_ref()) {
                 let _ = std::fs::remove_file(k);
             }
             let ran = ran?;
@@ -317,7 +377,11 @@ impl World {
                 Some(Err(e)) => Some(format!("{WHOLE}: {e}")),
                 None => Some(WHOLE.to_string()),
             };
-            if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
+            if let (Some(h), Some(st), Some(p)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty()), &named) {
+                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), &w, true)) {
+                    eprintln!("the world {} is not kept: {e}", self.name.as_deref().unwrap_or_default());
+                }
+            } else if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
                 let p = std::env::temp_dir().join(format!("rofl-serve-{}-{}.mesh", std::process::id(), NEXT_DIR.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
                 if h.keep(&p.to_string_lossy(), st) {
                     self.kept = Some(p);
@@ -332,24 +396,81 @@ impl World {
                     s
                 }
             };
+            self.filled = ran.held.is_none();
             self.held = ran.held;
             let space = self.front.eval.space;
             self.last = json!({
                 "partial": s.eval.store.partial_eval, "staged": false, "steps": 0, "peakRows": s.eval.store.fact_count(),
                 "space": (space != i64::MAX).then_some(space), "flying": 0, "again": [], "hot": [],
-                "ms": t.elapsed().as_millis() as u64,
+                "ms": t.elapsed().as_millis() as u64, "by": if self.whole.is_none() { "delta" } else { "whole" },
+                "kept": named.filter(|p| p.exists()).map(|p| p.to_string_lossy().into_owned()),
             });
+            if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| p.exists()), self.sum()) {
+                let note = format!("{sum}\n{}", self.last);
+                if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), &w, true)) {
+                    eprintln!("the rows of the world {} are not kept: {e}", self.name.as_deref().unwrap_or_default());
+                }
+            }
             self.seen = Some(s);
             self.version += 1;
         }
-        Ok(self.seen.as_mut().unwrap())
+        Ok(())
+    }
+
+    /// The world evaluated, or a named one whose texts did not change since it was kept raised from its rows alone:
+    /// nothing is read or evaluated until a question its rows do not answer.
+    fn evaluated_or_raised(&mut self) -> Result<(), String> {
+        if self.seen.is_some() || self.raised.is_some() {
+            return Ok(());
+        }
+        let t = std::time::Instant::now();
+        let raised = self.named().zip(self.sum()).and_then(|(p, sum)| {
+            let rows = rows_beside(&p);
+            let note = rofl::mesh::image::note(&rows).ok()?;
+            let (kept, last) = note.split_once('\n')?;
+            let last: Value = serde_json::from_str(last).ok().filter(|_| kept == sum && p.exists())?;
+            Some((rofl::mesh::image::read(&rows).ok()?, last))
+        });
+        let Some((img, mut last)) = raised else { return self.evaluated() };
+        last["ms"] = json!(t.elapsed().as_millis() as u64);
+        last["by"] = json!("kept");
+        self.last = last;
+        self.raised = self.sum().map(|sum| (sum, img));
+        self.version += 1;
+        Ok(())
+    }
+
+    /// The rows of the world raised, while what it was given is what they were kept from.
+    fn raised(&mut self) -> Option<&rofl::mesh::image::Image> {
+        if self.seen.is_some() || self.raised.as_ref().is_some_and(|(sum, _)| Some(sum) != self.sum().as_ref()) {
+            self.raised = None;
+        }
+        self.raised.as_ref().map(|(_, img)| img)
+    }
+
+    /// What the world was given, summed: a world kept with the same sum is the one these texts evaluate to.
+    fn sum(&self) -> Option<String> {
+        let t = self.texts.as_ref()?;
+        let all: Vec<&str> = t.texts.iter().map(String::as_str).chain(["\0out"]).chain(t.out.iter().map(String::as_str))
+            .chain(["\0rules out"]).chain(t.rules_out.iter().map(String::as_str)).collect();
+        Some(rofl::store::fnv64(&all.join("\0")))
+    }
+
+    /// Where the world of the name it is kept under lies, its walls beside the name; none for a world not named or
+    /// not given as texts.
+    fn named(&self) -> Option<std::path::PathBuf> {
+        let name = self.name.as_ref().filter(|_| self.texts.is_some())?;
+        let e = &self.front.eval;
+        let key = [format!("serve:{name}"), e.budget.to_string(), e.space.to_string(), matches!(e.mode, rofl::engine::Mode::Strata).to_string()];
+        let slot = crate::kept::slot(&key, &[])?;
+        Some(std::path::PathBuf::from(format!("{}.mesh", slot.strip_suffix(".vol").unwrap_or(&slot))))
     }
 
     /// One evaluation of the world on mesh, `extra` beside its walls; a refusal ends it, not the server, and says why.
     fn run(&mut self, extra: &[String]) -> Result<Ran, String> {
         let e = &self.front.eval;
         let workers = if e.budget < DEFAULT_BUDGET { 1 } else { std::thread::available_parallelism().map_or(1, |n| n.get()) };
-        let mut args = vec!["-w".to_string(), workers.to_string(), "--world".into(), "--fill".into()];
+        let mut args = vec!["-w".to_string(), workers.to_string(), "--world".into()];
         if e.budget != DEFAULT_BUDGET {
             args.extend(["--budget".into(), e.budget.to_string()]);
         }
@@ -402,13 +523,40 @@ impl World {
 
     /// The world as it stands: evaluated, or as given where it is not yet.
     fn now(&mut self) -> &mut Session {
+        if self.raised.is_some() && self.seen.is_none() {
+            if let Err(e) = self.evaluated() {
+                eprintln!("{e}");
+            }
+        }
+        self.full();
         self.seen.as_mut().unwrap_or(&mut self.front)
+    }
+
+    /// Whether the relation `q` asks is one no rule concludes: its rows are the facts given, which the session
+    /// holds before it is filled.
+    fn given_only(&mut self, q: &str) -> bool {
+        let s = self.seen.as_mut().unwrap_or(&mut self.front);
+        let name = q.split(['(', '[']).next().unwrap_or("").trim();
+        // (what the kernel writes of an evaluation, a hole or a derivation, is put in the session as it is filled)
+        if KERNEL_WRITES.contains(&name) || name.starts_with("agg_") || name.starts_with("lattice_") {
+            return false;
+        }
+        let rel = s.eval.h.intern(name);
+        !s.eval.rules.iter().any(|r| r.clause.head.rel == rel) && !s.eval.view_names().iter().any(|v| v == name)
+    }
+
+    /// The world evaluated, its session filled with every row and derivation where it was not yet.
+    fn full(&mut self) {
+        if let (false, Some(s), Some(h)) = (self.filled, self.seen.as_mut(), self.held.as_ref()) {
+            h.fill(s);
+        }
+        self.filled = true;
     }
 
     /// The front took an addition: a world evaluated is evaluated again now, one not yet is left to be. What
     /// `full` says.
     fn added(&mut self) -> Result<Option<String>, String> {
-        if self.seen.is_none() {
+        if self.seen.is_none() && self.raised.is_none() {
             self.version += 1;
             return Ok(None);
         }
@@ -418,7 +566,7 @@ impl World {
     /// The front changed by a fact or rule out: the world evaluated again now. What `full` says.
     fn changed(&mut self) -> Result<Option<String>, String> {
         self.version += 1;
-        let was = self.seen.take().is_some();
+        let was = self.seen.take().is_some() | self.raised.take().is_some();
         self.held = None;
         self.settle()?;
         Ok(if was { self.whole.clone() } else { None })
@@ -529,6 +677,14 @@ impl Server {
         Ok(())
     }
 
+    /// The name a world is kept under among the kept worlds, where the request gives one (`name`).
+    fn name_of(r: &Value) -> Result<Option<String>, String> {
+        match r.get("name").filter(|v| !v.is_null()) {
+            None => Ok(None),
+            Some(v) => v.as_str().filter(|n| !n.is_empty()).map(|n| Some(n.to_string())).ok_or_else(|| "`name` is the text a world is kept under".into()),
+        }
+    }
+
     fn handle(&mut self, r: &Value) -> Result<Value, String> {
         let op = str_of(r, "op", "`op` is required")?;
         if op != "close" && rofl::engine::MEMORY_FULL.load(std::sync::atomic::Ordering::Relaxed) {
@@ -562,7 +718,9 @@ impl Server {
                 let mut s = Session::fresh(budget);
                 Self::walls(r, &mut s)?;
                 let facts = s.eval.store.fact_count();
-                let id = self.keep(World::of(s, Some(Texts::default())));
+                let mut w = World::of(s, Some(Texts::default()));
+                w.name = Self::name_of(r)?;
+                let id = self.keep(w);
                 Ok(json!({ "session": id, "facts": facts, "dangling": 0 }))
             }
             "spans" => {
@@ -574,7 +732,9 @@ impl Server {
                 let w = self.world(r)?;
                 let (f, texts) = (w.front.fork(), w.texts.clone());
                 let facts = f.eval.store.fact_count();
-                let id = self.keep(World::of(f, texts));
+                let mut w = World::of(f, texts);
+                w.name = Self::name_of(r)?;
+                let id = self.keep(w);
                 Ok(json!({ "session": id, "facts": facts }))
             }
             // Written to a path unless the caller insists. See the module note:
@@ -614,7 +774,7 @@ impl Server {
             }
             "evaluate" => {
                 let w = self.world(r)?;
-                w.settle()?;
+                w.evaluated_or_raised()?;
                 Ok(w.last.clone())
             }
             "resume" => {
@@ -803,7 +963,13 @@ impl Server {
             None => Vec::new(),
         };
         let persp = r.get("persp").and_then(|v| v.as_str()).map(|p| p.to_string());
-        let s = self.now(r)?;
+        let w = self.world(r)?;
+        // (a relation the kept rows hold none of is read without filling the session)
+        let raised = w.raised().and_then(|img| img.count(&rel, persp.as_deref()));
+        if raised == Some(0) || !w.filled && w.held.as_ref().and_then(|h| h.count(&rel, persp.as_deref())) == Some(0) {
+            return Ok(json!({ "facts": [] }));
+        }
+        let s = w.now();
         Ok(json!({ "facts": facts_of_rel(s, &rel, persp.as_deref(), &at) }))
     }
 
@@ -1011,8 +1177,37 @@ impl Server {
     fn op_ask(&mut self, r: &Value) -> Result<Value, String> {
         let q = str_of(r, "query", "ask needs `query`")?.to_string();
         let w = self.world(r)?;
-        w.settle()?;
+        if let Some(img) = w.raised() {
+            let rels = img.rows();
+            let told = rofl::mesh::ask::answer(&rels, img.coned, false, &q).map(|a| {
+                let at = rofl::mesh::ask::places(&rels, &a);
+                (a, crate::place::Sources::of(&[], &[]).placed(at))
+            });
+            let told = match told {
+                Some(t) => Some(t),
+                None if w.given_only(&q) => w.front.ask_given(&q).ok().map(|a| {
+                    let places = crate::place::Sources::of(&[], &[]).places(&mut w.front, &a);
+                    (a, places)
+                }),
+                None => None,
+            };
+            if let Some((a, places)) = told {
+                let keys = if r.get("keys").and_then(|v| v.as_bool()).unwrap_or(false) { json!(a.keys) } else { Value::Null };
+                let partial = a.partial || w.last["partial"].as_bool().unwrap_or(false);
+                let unpopulatable = w.front.unpopulatable(&q).unwrap_or(false);
+                return Ok(json!({
+                    "vars": a.vars, "rows": a.rows, "keys": keys, "unpopulatable": unpopulatable, "places": crate::place::json(&places),
+                    "scanned": a.scanned, "probed": a.probed, "micros": a.micros, "partial": partial,
+                    "shrugs": a.shrugs.iter().map(|(row, line)| json!({ "row": row, "line": line })).collect::<Vec<_>>(),
+                }));
+            }
+        }
+        w.evaluated()?;
+        // (answered from the rows mesh kept, the session is not filled; else it is, and answers)
         let told = w.held.as_ref().and_then(|h| h.ask(&q));
+        if told.is_none() && !w.given_only(&q) {
+            w.full();
+        }
         let s = w.seen.as_mut().unwrap();
         let (a, places) = match told {
             Some((_, a, at)) => {
@@ -1026,10 +1221,11 @@ impl Server {
             }
         };
         let keys = if r.get("keys").and_then(|v| v.as_bool()).unwrap_or(false) { json!(a.keys) } else { Value::Null };
-        let unpopulatable = s.unpopulatable(&q).unwrap_or(false);
+        let partial = a.partial || s.eval.store.partial_eval;
+        let unpopulatable = w.front.unpopulatable(&q).unwrap_or(false);
         Ok(json!({
             "vars": a.vars, "rows": a.rows, "keys": keys, "unpopulatable": unpopulatable, "places": crate::place::json(&places),
-            "scanned": a.scanned, "probed": a.probed, "micros": a.micros, "partial": a.partial || s.eval.store.partial_eval,
+            "scanned": a.scanned, "probed": a.probed, "micros": a.micros, "partial": partial,
             "shrugs": a.shrugs.iter().map(|(row, line)| json!({ "row": row, "line": line })).collect::<Vec<_>>(),
         }))
     }
@@ -1091,7 +1287,7 @@ impl Server {
         let s = w.seen.as_mut().unwrap();
         if let Some(v) = r.get("files") {
             let vols: Vec<(String, String)> = serde_json::from_value(v.clone()).map_err(|_| "whynot `files` takes [[prefix, file], ...]".to_string())?;
-            let rows = s.whynot_files(&q, &b, &vols)?;
+            let rows = s.whynot_files_over(w.held.as_ref(), &q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
         }
         let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
@@ -1149,6 +1345,7 @@ impl Server {
 /// `rofl serve FILE...` serves a world: the files loaded and evaluated as session 1 before the first request, which
 /// another world's `rofl` adapter asks (src/adapter.rs `Served`).
 pub fn main(files: Vec<String>) {
+    sweep_left();
     // a refusal of mesh's ends the evaluation of one world, not the server: answered, and quiet on stderr
     let said = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
@@ -1227,3 +1424,4 @@ pub fn main(files: Vec<String>) {
         let _ = out.flush();
     }
 }
+

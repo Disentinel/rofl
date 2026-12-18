@@ -22,6 +22,9 @@ ts_call_on(php, scoped_call_expression, scope, name).
 ts_new(php, object_creation_expression, c).
 ts_member(php, member_access_expression, object, name).  ts_member(php, nullsafe_member_access_expression, object, name).
 ts_member(php, class_constant_access_expression, c, c).
+-- `C::K` reads the class C (its first name is no key)
+ref[value](N, T) :- ts_k[ast_ts](S, php, class_constant_access_expression), child[ast_ts](S, c, 0, N), ts_k[ast_ts](N, php, name),
+                    ts_text[ast_ts](N, T).
 ts_extends(php, class_declaration, c, extends).  ts_extends(php, interface_declaration, c, extends).
 ts_extends(php, enum_declaration, c, implements).
 ts_list(php, base_clause).  ts_list(php, class_interface_clause).
@@ -83,7 +86,8 @@ ts_path_type(php, qualified_name).
 -- `self` and `static` (`new self`, `self::f()`, `static::f()`) are the class around the method; `parent` the class it extends
 php_rel[ast_ts](N, T) :- ts_k[ast_ts](N, php, relative_scope), ts_text[ast_ts](N, T).
 php_rel[ast_ts](N, T) :- ts_k[ast_ts](O, php, object_creation_expression), child[ast_ts](O, c, 0, N), ts_k[ast_ts](N, php, name),
-                         ts_text[ast_ts](N, T).
+                         ts_text[ast_ts](N, T), php_rel_word(T).
+php_rel_word("self"). php_rel_word("static"). php_rel_word("parent").
 php_rel_in[ast_ts](N, F) :- php_rel[ast_ts](N, _), fn_of[code](N, F).
 php_rel_in[ast_ts](N, F) :- php_rel[ast_ts](N, _), member[value](M, N, _), fn_of[code](M, F).
 found[graph](N, D, this) :- php_rel[ast_ts](N, T), T != "parent", php_rel_in[ast_ts](N, F), has[value](D, F), holder[graph](D).

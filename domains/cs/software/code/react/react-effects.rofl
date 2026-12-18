@@ -1,0 +1,137 @@
+-- react-effects.rofl — WHAT A REACT APP MAKES THE BROWSER DO, and when: JSX read over @js, each host element handed to
+-- @html as the element react-dom makes of it (facts/react-dom-surface.rofl, read from react-dom's own sources), each
+-- component's effects through the values @js follows.
+--   a host element (<img>, <a>, <form>)   is an element of @html: html_tag, and has_attr[html] for each prop react-dom
+--                                         sets as an attribute (react_prop_attr, else the alias or the prop's own name,
+--                                         as setAttribute writes it in an HTML document: lower case); a prop of an event,
+--                                         or one a case of setProp keeps for itself (children, style), sets none. A tag
+--                                         react-dom makes by the fragment parser (react_inert: <script>) is no element of
+--                                         the browser's that runs, unless it has every prop that makes it a resource
+--                                         (async and src)
+--   a component (<Avatar src=..>)          renders the JSX it returns; a prop it is given is the value its parameter's
+--                                         pattern takes of that name (`function Avatar({ src })`), as @js follows a
+--                                         parameter's fields
+--   rendered                               a JSX element outside every component (the root's render(<App />)), and what
+--                                         a rendered component renders
+--   on an event (onClick, onSubmit)        a function given to a prop react-dom registers a listener for (react_event),
+--                                         or to a prop it keeps a function for (react_fn_prop: a form's action), runs on
+--                                         the user's action: it has what @js says the function has (effect_of[effect])
+--   after commit (useEffect ...)           a function given to an effect hook of React's runs once the app is mounted;
+--                                         its effects are said of the host elements the component returns
+--   effect_of[react](N, E, W)              the JSX element N makes the browser do E when W (load, view, user)
+--   element_key[react](N, Page, Id)        the page the .jsx file is built into ("page.html") and the element's id
+-- Not said yet: a branch the app never takes (`show ? <img/> : <p/>` with show false: both are rendered here), props
+-- spread (`{...props}`), `props.src` read off the parameter whole, a component held in a variable or passed as a prop,
+-- an event a browser fires by itself (onLoad, onError run on load, not on a click), dangerouslySetInnerHTML.
+
+imports(react, main). imports(react, ast_oxc). imports(react, tree). imports(react, value). imports(react, code).
+imports(react, flow). imports(react, effect). imports(main, react).
+
+-- JSX, as oxc writes it: an element, its name (a JSXIdentifier is a host tag; a component is a reference @js resolves)
+jsx[react](E, Nm) :- node[ast_oxc](E, jsxelement, _), child[ast_oxc](E, opening_element, 0, O), child[ast_oxc](O, name, 0, Nm).
+host[react](E, T) :- jsx[react](E, Nm), node[ast_oxc](Nm, jsxidentifier, _), attr[ast_oxc](Nm, name, T).
+comp_ref[react](E, Nm) :- jsx[react](E, Nm), node[ast_oxc](Nm, identifier_reference, _).
+prop_node[react](E, P, A) :- child[ast_oxc](E, opening_element, 0, O), child[ast_oxc](O, attributes, _, A),
+                             node[ast_oxc](A, jsxattribute, _), child[ast_oxc](A, name, 0, N), attr[ast_oxc](N, name, P).
+-- a prop's value: a string, an expression, or none (`async`: true)
+prop_expr[react](E, P, X) :- prop_node[react](E, P, A), child[ast_oxc](A, value, 0, C), node[ast_oxc](C, jsxexpression_container, _),
+                             child[ast_oxc](C, expression, 0, X).
+str_prop[react](E, P, S, V) :- prop_node[react](E, P, A), child[ast_oxc](A, value, 0, S), node[ast_oxc](S, string_literal, _),
+                               attr[ast_oxc](S, value, V).
+bare_prop[react](E, P) :- prop_node[react](E, P, A), not child[ast_oxc](A, value, 0, _).
+-- a fragment's elements, and the file an element is written in
+frag[react](Fr, E) :- node[ast_oxc](Fr, jsxfragment, _), child[ast_oxc](Fr, children, _, E), node[ast_oxc](E, jsxelement, _).
+jsx_file[react](E, F) :- node[ast_oxc](E, jsxelement, F).
+prop_lit[react](E, P, V) :- str_prop[react](E, P, _, V).
+prop_lit[react](E, P, "") :- bare_prop[react](E, P).
+prop_lit[react](E, P, V) :- prop_expr[react](E, P, X), lit_of[flow](X, V).
+
+-- A COMPONENT: the function a JSX name resolves to, called with its props as the fields of its first parameter: what @js
+-- then follows of a parameter's field (`function Avatar({ src })`, `props.src`) is the value the element gives
+comp[react](E, F) :- comp_ref[react](E, Nm), node_of[flow](Nm, F), fn_node[code](F).
+prop_val[react](E, P, X) :- prop_expr[react](E, P, X).
+prop_val[react](E, P, S) :- str_prop[react](E, P, S, _).
+pval[flow](param(F, 0), P, K, V) :- comp[react](E, F), prop_val[react](E, P, X), may_be[flow](X, K, V).
+pval[flow](param(F, 0), P, lit, true) :- comp[react](E, F), bare_prop[react](E, P).
+
+-- RENDERED: what no component holds, and what a rendered component returns
+in_comp[react](E) :- jsx[react](E, _), nearest_v[flow](F, E), comp[react](_, F).
+rendered[react](E) :- jsx[react](E, _), not in_comp[react](E).
+rendered[react](E) :- jsx[react](E, _), nearest_v[flow](F, E), comp[react](C, F), rendered[react](C).
+-- what a component returns at its top: the host elements a caller sees first (through fragments and components)
+top[react](F, E) :- returns[value](R, E), nearest_v[flow](F, R), jsx[react](E, _).
+top[react](F, E) :- returns[value](F, E), jsx[react](E, _).
+top[react](F, E) :- returns[value](R, Fr), nearest_v[flow](F, R), frag[react](Fr, E).
+root[react](F, H) :- top[react](F, H), host[react](H, _).
+root[react](F, H) :- top[react](F, C), comp[react](C, G), root[react](G, H).
+
+-- A HOST ELEMENT FOR @html: its tag and the attributes react-dom sets
+alive[react](E) :- host[react](E, T), rendered[react](E), not react_inert(T).
+alive[react](E) :- host[react](E, T), rendered[react](E), react_inert(T), not lacks_resource[react](E, T).
+lacks_resource[react](E, T) :- host[react](E, T), react_resource(T, P), not prop_node[react](E, P, _).
+html_tag(E, T) :- alive[react](E), host[react](E, T).
+attr_of[react](P, A) :- react_prop_attr(P, A).
+attr_of[react](P, A) :- prop_node[react](_, P, _), not react_cased(P), not event_prop[react](P), react_alias(P, A).
+attr_of[react](P, P) :- prop_node[react](_, P, _), not react_cased(P), not event_prop[react](P), not aliased[react](P).
+aliased[react](P) :- react_alias(P, _).
+event_prop[react](P) :- prop_node[react](_, P, _), L is str_len(P), L > 2, C0 is str_char(P, 0), react_event_char(0, C0),
+                        C1 is str_char(P, 1), react_event_char(1, C1).
+has_attr[html](E, L, V) :- alive[react](E), prop_lit[react](E, P, V), string is type_of(V), attr_of[react](P, A),
+                           lower[react](A, L).
+-- a URL prop whose value @js does not know is still set: the element has it, to a URL the model cannot read
+has_attr[html](E, L, "?") :- alive[react](E), prop_expr[react](E, P, X), react_url_prop(P), not known[react](E, P),
+                             attr_of[react](P, A), lower[react](A, L), not fn_given[react](X).
+known[react](E, P) :- prop_lit[react](E, P, V), string is type_of(V).
+
+-- ON AN EVENT, AFTER COMMIT: the functions an element or a component's hooks hand to React. A function given to a
+-- component's event prop (`<Button onClick={save}>`) is said of that element too, run on the user's action as the
+-- component's own element would run it (a component not in the sources hands it on unseen)
+fn_given[react](X) :- node_of[flow](X, F), fn_node[code](F).
+fn_given[react](X) :- fn_node[code](X).
+handler[react](E, F) :- prop_expr[react](E, P, X), react_event(P), node_of[flow](X, F), fn_node[code](F).
+handler[react](E, X) :- prop_expr[react](E, P, X), react_event(P), fn_node[code](X).
+handler[react](E, F) :- prop_expr[react](E, P, X), react_fn_prop(P), node_of[flow](X, F), fn_node[code](F).
+handler[react](E, X) :- prop_expr[react](E, P, X), react_fn_prop(P), fn_node[code](X).
+-- a function a component is given as a prop and hands on to its element (`<button onClick={onClick}>`)
+handler[react](E, F) :- host_prop[react](E, P, X), react_event(P), may_be[flow](X, input, pfield(param(Fc, 0), Q)),
+                        pval[flow](param(Fc, 0), Q, node, F), fn_node[code](F).
+host_prop[react](E, P, X) :- prop_expr[react](E, P, X), host[react](E, _).
+edb(react_hook).
+-- the hooks whose function React runs after it commits what a component rendered, as the app mounts
+react_hook("useEffect"). react_hook("useLayoutEffect"). react_hook("useInsertionEffect").
+hook_fn[react](F, G) :- api_call[effect](C, "react", K), react_hook(K), nearest_v[flow](F, C), arg_at[flow](C, 0, X),
+                        node_of[flow](X, G), fn_node[code](G).
+hook_fn[react](F, X) :- api_call[effect](C, "react", K), react_hook(K), nearest_v[flow](F, C), arg_at[flow](C, 0, X), fn_node[code](X).
+
+effect_of[react](E, Ef, W) :- effect_of[html](E, Ef, W), host[react](E, _).
+effect_of[react](E, Ef, user) :- handler[react](E, F), rendered[react](E), effect_of[effect](F, Ef).
+effect_of[react](H, Ef, load) :- hook_fn[react](F, G), root[react](F, H), rendered[react](H), effect_of[effect](G, Ef).
+
+-- NAMES: the page a .jsx file is built into, and the element's id
+element_key[react](E, Pg, I) :- host[react](E, _), prop_lit[react](E, "id", I), string is type_of(I), jsx_file[react](E, F), page[react](F, Pg).
+page[react](F, Pg) :- jsx_file[react](_, F), N is str_segs(F, "/"), J is N - 1, B is str_seg(F, "/", J), K is str_pre(B, "."),
+                      Pg is concat(K, ".html").
+
+-- setAttribute in an HTML document writes the name in lower case: the prop's attribute is the standard's attribute of the
+-- same letters, case aside (formAction is formaction), or itself where it has no capital
+used[react](A) :- attr_of[react](P, A), prop_node[react](_, P, _).
+lc[react](C, D) :- react_cap(D, C).
+lc[react](C, C) :- used[react](A), react_upto(I), N is str_len(A), I < N, C is str_char(A, I), not react_cap(_, C).
+same_len[react](A, H) :- used[react](A), N is str_len(A), html_has_attr(_, _, H), M is str_len(H), N = M, C is str_char(A, 0),
+                         lc[react](C, D), E is str_char(H, 0), D = E.
+differ[react](A, H) :- same_len[react](A, H), react_upto(I), N is str_len(A), I < N, C is str_char(A, I), lc[react](C, D),
+                       E is str_char(H, I), D != E.
+lower[react](A, H) :- same_len[react](A, H), not differ[react](A, H).
+lower[react](A, A) :- used[react](A), not capital[react](A).
+capital[react](A) :- used[react](A), react_upto(I), N is str_len(A), I < N, C is str_char(A, I), react_cap(_, C).
+edb(react_upto).
+react_upto(0). react_upto(1). react_upto(2). react_upto(3). react_upto(4). react_upto(5). react_upto(6). react_upto(7).
+react_upto(8). react_upto(9). react_upto(10). react_upto(11). react_upto(12). react_upto(13). react_upto(14). react_upto(15).
+react_upto(16). react_upto(17). react_upto(18). react_upto(19). react_upto(20). react_upto(21). react_upto(22). react_upto(23).
+react_upto(24). react_upto(25). react_upto(26). react_upto(27). react_upto(28). react_upto(29). react_upto(30). react_upto(31).
+edb(react_cap).
+react_cap("a", "A"). react_cap("b", "B"). react_cap("c", "C"). react_cap("d", "D"). react_cap("e", "E"). react_cap("f", "F").
+react_cap("g", "G"). react_cap("h", "H"). react_cap("i", "I"). react_cap("j", "J"). react_cap("k", "K"). react_cap("l", "L").
+react_cap("m", "M"). react_cap("n", "N"). react_cap("o", "O"). react_cap("p", "P"). react_cap("q", "Q"). react_cap("r", "R").
+react_cap("s", "S"). react_cap("t", "T"). react_cap("u", "U"). react_cap("v", "V"). react_cap("w", "W"). react_cap("x", "X").
+react_cap("y", "Y"). react_cap("z", "Z").

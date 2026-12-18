@@ -1,0 +1,24 @@
+-- js-errors-check.rofl — what may fail and where it is caught (world js_errors), over examples/checks/errors/src: each
+-- function a module hands out (app.js exports, cjs.js's module.exports) is a case and the word before `_` in its name says what it owes: `escapes` a failure
+-- out of it, `caught` none, `swallowed` an empty handler, `rethrown` a handler that throws again, `unhandled` a
+-- rejection or a callback's throw nobody is there for, `handled` none, `ends` a call that ends the process.
+case_fn(F, Name) :- fn_name[code](F, Name), err_entry[error](F).
+owes(Name, P) :- case_fn(_, Name), P is str_pre(Name, "_").
+in_case(N, Name) :- inside[tree](F, N), case_fn(F, Name).
+found(Name, escapes) :- escapes[error](F, _), case_fn(F, Name).
+found(Name, swallowed) :- swallowed[error](T), in_case(T, Name).
+found(Name, rethrown) :- rethrown[error](T, _, _), in_case(T, Name).
+found(Name, unhandled) :- unhandled[error](X, _), in_case(X, Name).
+found(Name, ends) :- ends_process[error](C), in_case(C, Name).
+-- the cases that owe the absence of what their twin owes
+owes_none(Name, escapes) :- owes(Name, "caught").
+owes_none(Name, unhandled) :- owes(Name, "handled").
+-- both must be empty
+errors_missing(Name, P) :- owes(Name, S), owes_word(S, P), not found(Name, P).
+errors_extra(Name, P) :- owes_none(Name, P), found(Name, P).
+owes_word("escapes", escapes). owes_word("swallowed", swallowed). owes_word("rethrown", rethrown).
+owes_word("unhandled", unhandled). owes_word("ends", ends).
+-- what each case is told, for the reader
+error_seen(Name, How, Line) :- escapes[error](F, How), case_fn(F, Name), at[tree](F, _, Line).
+error_seen(Name, How, Line) :- unhandled[error](X, How), in_case(X, Name), at[tree](X, _, Line).
+error_seen(Name, How, Line) :- rethrown[error](_, S, How), in_case(S, Name), at[tree](S, _, Line).

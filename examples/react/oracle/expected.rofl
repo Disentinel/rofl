@@ -1,0 +1,33 @@
+-- expected.rofl — THE ORACLE OF @react, said by Chromium before the model was asked: the apps of src/ bundled with React
+-- 19.3.1 (domains/cs/software/code/react/scanner/pages.ts) and opened in a real browser by @html's recorder
+-- (domains/cs/software/code/html/scanner/chromium.ts), each URL an app names /r/<id>/..., <id> the id of the host element
+-- it is said of: an element's own URL, or for a component's effects (useEffect, useLayoutEffect) the element it returns.
+-- expect(El, E, W): the element El ("page.html#id", page the .jsx file) made the browser do E when W: load (as the app
+-- mounted), view (once scrolled into view), user (when clicked); quiet(El): an element with an id that made nothing
+-- happen. The page's own <div id="root"> is left out: it is no element of the app. Written again by
+--   (cd DIR-WITH-react-react-dom-esbuild && node --experimental-strip-types .../react/scanner/pages.ts examples/react/oracle/src OUT)
+--   node --experimental-strip-types domains/cs/software/code/html/scanner/chromium.ts OUT | grep -v '#root"'
+-- Chromium as Playwright 1.63 pins it (chromium-1243).
+edb(expect). edb(quiet).
+expect("click.html#go", navigate, user).
+expect("click.html#link", navigate, user).
+expect("click.html#load", net_request, user).
+expect("click.html#navlink", navigate, user).
+expect("click.html#save", net_request, user).
+expect("click.html#search", navigate, user).
+expect("click.html#subscribe", net_request, user).
+expect("mount.html#asyncscript", net_request, load).
+expect("mount.html#asyncscript", run_script, load).
+expect("mount.html#avatar", net_request, load).
+expect("mount.html#feed", net_request, load).
+expect("mount.html#frame", navigate, load).
+expect("mount.html#lazy", net_request, load).
+expect("mount.html#measure", net_request, load).
+expect("mount.html#photo", net_request, load).
+expect("mount.html#style", net_request, load).
+quiet("click.html#count").
+quiet("click.html#searchbutton").
+quiet("click.html#subscribebutton").
+quiet("click.html#top").
+quiet("mount.html#nothing").
+quiet("mount.html#script").

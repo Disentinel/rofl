@@ -1,0 +1,40 @@
+-- expected.rofl — WHAT EACH METHOD OF src/ DOES WITH ITS INPUTS, written before the rules of
+-- domains/cs/software/code/java/summaries.rofl. sums(M, In, Out): the value the input In of the method or constructor M
+-- is given may be, unchanged, its result (`result`), a field of an instance or a static one (`C.f`, the class that
+-- declares it) or argument I of a call with the effect E (eff(E, I)). M is `C.m` (a constructor `C.C`); In a parameter,
+-- `p[]` for an element of a varargs p, or `C.f` for a field M reads. never(M, In, Out): it is not.
+-- verify/Verify.java runs every method under `java -ea` with inputs of their own identity and asserts each sums and
+-- never below that one run can show (Files.delete is disk_delete; Files.copy disk_read and disk_write, as
+-- graph/effects/java.rofl says them: a call with both effects has both for each argument).
+edb(sums). edb(never).
+-- a parameter into the result; one that is not; through a local
+sums("Basic.ident", "x", "result"). sums("Basic.pick", "a", "result"). never("Basic.pick", "b", "result").
+-- through the summary of a callee: a result kept, a result dropped, a library call's result (another value)
+sums("Basic.via", "y", "result"). never("Basic.drop", "z", "result"). never("Basic.upper", "s", "result").
+-- an overload chosen by arity: the one-argument over returns its argument, the two-argument one its second
+sums("Basic.over", "a", "result"). sums("Basic.over", "b", "result"). never("Basic.over", "k", "result").
+sums("Basic.overOne", "o", "result"). sums("Basic.overTwo", "p", "result"). never("Basic.overTwo", "o", "result").
+-- varargs: an element read out of the array, and the arguments a call packs into it
+sums("Basic.first", "xs[]", "result"). sums("Basic.firstOf", "u", "result"). sums("Basic.firstOf", "v", "result").
+-- into the argument of an effect, directly and through a callee
+sums("Basic.remove", "p", eff(disk_delete, 0)). sums("Basic.clean", "q", eff(disk_delete, 0)). never("Basic.clean", "q", "result").
+sums("Basic.backup", "src", eff(disk_read, 0)). sums("Basic.backup", "src", eff(disk_write, 0)).
+sums("Basic.backup", "dst", eff(disk_read, 1)). sums("Basic.backup", "dst", eff(disk_write, 1)).
+never("Basic.backup", "src", eff(disk_write, 1)). never("Basic.backup", "dst", eff(disk_read, 0)).
+-- recursion, self and mutual: the accumulator reaches the result, the counter (n - 1 is another value) does not
+sums("Basic.last", "acc", "result"). never("Basic.last", "n", "result").
+sums("Basic.even", "v", "result"). sums("Basic.odd", "v", "result"). never("Basic.even", "n", "result").
+-- a constructor that stores into a field, a getter out of it, a method that stores through another of its class
+sums("Box.Box", "v", "Box.val"). never("Box.Box", "v", "result"). sums("Box.get", "Box.val", "result").
+sums("Box.put", "item", "Box.item"). never("Box.put", "item", "result"). sums("Box.take", "Box.item", "result").
+sums("Box.keep", "k", "Box.item"). never("Box.keep", "k", "Box.val").
+sums("Box.twice", "t", "result"). sums("Box.wrap", "w", "result").
+-- a factory: what it gives `new` is the field, not the result (the result is the object)
+sums("Box.make", "m", "Box.val"). never("Box.make", "m", "result").
+-- super(..): a subclass's constructor into the base's field; the field read back through an inherited getter
+sums("Crate.Crate", "c", "Box.val"). sums("Names.crateVal", "c", "Box.val"). sums("Names.crateVal", "Box.val", "result").
+-- a virtual call through an interface: whatever implementation runs; one returns its argument, the other a constant
+sums("Plain.name", "s", "result"). never("Fixed.name", "s", "result"). sums("Names.describe", "v", "result").
+never("Names.describe", "n", "result").
+-- a lambda passed and run through its functional interface
+sums("Names.apply", "s", "result"). never("Names.apply", "f", "result"). sums("Names.run", "r", "result").

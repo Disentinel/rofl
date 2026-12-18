@@ -3,12 +3,12 @@
 import { ICON_MAX, ICONS, isColour } from './icons.ts';
 
 export type DrawKind = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'timeline' | 'timing' | 'chart' | 'heatmap' | 'upset' | 'euler' | 'decision'
-  | 'architecture' | 'state' | 'process' | 'causal' | 'proof' | 'blocks' | 'scene' | 'lesson' | 'stage' | 'terrain' | 'own';
-type Family = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'blocks' | 'scene' | 'lesson' | 'stage' | 'terrain' | 'own';
+  | 'architecture' | 'state' | 'process' | 'causal' | 'proof' | 'blocks' | 'scene' | 'lesson' | 'stage' | 'terrain' | 'flowchart' | 'own';
+type Family = 'graph' | 'time' | 'table' | 'argument' | 'space' | 'notation' | 'blocks' | 'scene' | 'lesson' | 'stage' | 'terrain' | 'flowchart' | 'own';
 /** A kind's family: the relations it reads, and the picture and text it falls back to when it has none of its own. */
 export const FAMILY: Record<DrawKind, Family> = { graph: 'graph', time: 'time', table: 'table', argument: 'argument', space: 'space', notation: 'notation',
   timeline: 'time', timing: 'time', chart: 'table', heatmap: 'table', upset: 'table', euler: 'table', decision: 'table',
-  architecture: 'graph', state: 'graph', process: 'graph', causal: 'graph', proof: 'graph', blocks: 'blocks', scene: 'scene', lesson: 'lesson', stage: 'stage', terrain: 'terrain', own: 'own' };
+  architecture: 'graph', state: 'graph', process: 'graph', causal: 'graph', proof: 'graph', blocks: 'blocks', scene: 'scene', lesson: 'lesson', stage: 'stage', terrain: 'terrain', flowchart: 'flowchart', own: 'own' };
 /** The kinds a `draw` line names; `own` is what a kind of a notebook's own (@kind) is drawn as when it is drawn like none of them. */
 export const KINDS: DrawKind[] = (Object.keys(FAMILY) as DrawKind[]).filter((k) => k !== 'own');
 /** The graph and its dialects: the graph's words, a dialect's tags, its own layout and notation. */
@@ -42,6 +42,7 @@ const RELS: Record<Family, [string, number][]> = {
   stage: [['piece_text', 2], ['stage_view', 1], ['view_kind', 2], ['view_gap', 2], ['piece_at', 4], ['cell_at', 4], ['stands_for', 2], ['block_at', 3], ['arrow', 3], ['boxed', 1], ['says', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['motion_of', 3], ['motion_order', 2]],
   scene: [['scene_node', 3], ['scene_layer', 3], ['shape', 2], ['node_height', 2], ['link', 2], ['link_tagged', 3], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   terrain: [['terrain_land', 2], ['terrain_height', 3], ['terrain_river', 3], ['terrain_lake', 3], ['terrain_site', 4], ['terrain_summit', 4], ['terrain_leg', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
+  flowchart: [['flowchart_step', 4], ['flowchart_link', 3], ['flowchart_main', 2], ['flowchart_back', 2], ['flowchart_lane', 3], ['subtitled', 2], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   blocks: [['block_xyz', 4], ['block_whd', 4], ['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2]],
   own: [['tagged', 2], ['labelled', 2], ['tag_colour', 2], ['frame', 2], ['icon', 2], ['icon_drawing', 2]],
   space: [['at', 3], ['box', 5], ['corner', 4], ['link', 2], ['inside', 2], ['tagged', 2], ['labelled', 2], ['axis', 2], ['projection', 1], ['frame', 2], ['collapsed', 1], ['icon', 2], ['icon_drawing', 2], ['tag_colour', 2]],
@@ -96,6 +97,7 @@ export function collect(kind: DrawKind, w: World, own?: OwnKind): View {
   if (fam === 'notation') for (const f of facts) { mark(f.args[0], f); if (f.rel === 'partner' || f.rel === 'child') mark(f.args[1], f); }
   if (fam === 'blocks') for (const f of is('block_xyz')) mark(f.args[0], f);
   if (fam === 'lesson') for (const f of is('lesson_node')) mark(f.args[0], f);
+  if (fam === 'flowchart') for (const f of is('flowchart_step')) mark(f.args[0], f);
   if (fam === 'stage') { for (const f of is('piece_text')) mark(f.args[0], f); for (const f of is('block_at')) mark(f.args[0], f); }
   if (fam === 'terrain') { for (const r of ['terrain_site', 'terrain_summit', 'terrain_leg']) for (const f of is(r)) mark(f.args[0], f); }
   if (fam === 'scene') { for (const f of is('scene_layer')) mark(f.args[0], f); for (const f of is('scene_node')) mark(f.args[0], f); for (const f of is('link')) for (const end of f.args) if (!marks[end]) tag(mark(end), 'dangling'); }

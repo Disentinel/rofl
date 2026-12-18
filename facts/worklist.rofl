@@ -4554,7 +4554,7 @@ work_state(w_lang_css, open).
 work_needs(w_lang_css, w_lang_html).
 work(w_lang_react,
   "REACT, A LIBRARY OVER @js: what JSX makes the browser do, by react-dom's own sources (which props become which attributes, what a host component of each tag is), handing each host element to @html's effects; when: render, after commit (useEffect, useLayoutEffect), on an event (onClick...). ORACLE: a small app rendered in Chromium, its requests recorded. Answers of the JS model may move: the PR goes to the owner.").
-work_state(w_lang_react, open).
+work_state(w_lang_react, done).
 work_needs(w_lang_react, w_lang_html).
 work(w_lang_sql, "SQL (Stack Overflow 2025 #3): a grammar in ts_tree, @graph roles, and its runtime's effects (a statement that reads, writes, drops, calls out: COPY TO, pg_read_file, LOAD_FILE) derived from one engine's sources, PostgreSQL first (SQLite second); oracle of statements.").
 work_state(w_lang_sql, open).
@@ -4567,7 +4567,9 @@ work_state(w_lang_r, open).
 work(w_stdlib_swift, "Swift (Octoverse rank 14): its stdlib and Foundation (swift-corelibs-foundation) from their sources, replacing @graph's hand table as the source of its effects; oracle, m_lang_ready.").
 work_state(w_stdlib_swift, open).
 work(w_stdlib_ruby, "Ruby (rank 15): core and stdlib from the CRuby sources (Ruby code down to its C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").
-work_state(w_stdlib_ruby, open).
+work_state(w_stdlib_ruby, done).
+work(w_stdlib_ruby_lib, "@ruby, its second half: the standard library written in Ruby (lib/: open3, fileutils, net/http, open-uri, securerandom, tempfile, tmpdir, uri, shellwords) read by @graph over the C core of facts/mri-surface.rofl to a fixpoint (as @kotlin and @swift), so its rows of graph/effects/ruby.rofl are derived, not written; the oracle units host (URI) and capture (Open3) then stand on it.").
+work_state(w_stdlib_ruby_lib, open).
 work(w_stdlib_dart, "Dart (rank 16): dart:core, dart:io and the rest from the Dart SDK sources (down to its natives), replacing @graph's hand table; oracle, m_lang_ready.").
 work_state(w_stdlib_dart, open).
 work(w_stdlib_scala, "Scala (rank 17): the Scala library from its sources over @java, as @kotlin reads kotlin-stdlib over the JDK; oracle, m_lang_ready.").
@@ -4595,3 +4597,11 @@ work_state(w_lang_rofl, open).
 work(w_fd_effects_other_langs,
   "READS AND WRITES ON A FILE OR SOCKET ALREADY OPEN ARE EFFECTS (owner, 2026-12-13): @csharp counts them since f_csharp_false_quiet_on_open_streams (FileStream.Write is disk_write, Socket.Send net_request); @c, @go, @java (and @python, @rust_std, @php, @cpp, @kotlin where they follow the same rule) still say opening is the effect and a descriptor already open is quiet (c_sys_effect, go_sys_effect, jdk_quiet_type InputStream/OutputStream), so a library function handed an open stream is a false nothing in a package base. Move each to the C# rule: the read/write/fsync/send/recv calls by the kind of descriptor where the source tells (a file, the console, a socket), and an oracle case per language of a function given an open stream.").
 work_state(w_fd_effects_other_langs, open).
+work(w_nb_one_engine, "ONE ENGINE, ONE PLACE FOR THE WORLD (owner 2026-12-14, f_a_notebook_world_is_kept_by_its_name). Done: rofl-nb keeps its world by the notebook's path beside rofl ask's (serve `name`). LEFT: (1) an unchanged notebook world raised from its kept rows without reading the texts or filling a session (hono 157 files: 22 s today, rules 3 s of it); (2) an edit read as the edit (the serve front and mesh each parse every text); (3) `rofl nb` native for a notebook over code and draw, then rofl-nb a thin wrapper of it and the node daemon only where an editor needs it.").
+work_state(w_nb_one_engine, open).
+-- Owner, 2026-12-14 20:36-20:50Z (thread «Добавить ошибки в JS-модель»): three branches each wrote
+-- observed(m_analysis_cells, 99); the number belongs to the merge, not to a branch. Not an invariant in intents.rofl
+-- («не то»): a job for the Grafema team server, to think through before building
+work(w_team_server_branches,
+  "MANY BRANCHES AND AGENT SESSIONS AT ONCE, NEAR REAL TIME (owner 2026-12-14; to think through first). The use: a dozen worktrees, branches and agent sessions on one repo; a hook tells an agent «that one is changing the same thing». The owner's split: (1) a branch over main is a PERSPECTIVE (the Enox notion), not new machinery: main and each branch's facts, a question asked in one or a combination (`cells_done` in main + #489 + #491: 98 / 99 / 101; a measure is a question, no branch types its number); (2) the hook is INTENTS, SCANNERS and `want`: an edit is scanned into its branch's perspective, the answer comes back as an intent to the session; (3) THE OPEN PART, the rules of «the same thing» by meaning: not the same file or symbol but an edit reaching another branch's by calls, values, errors (js-errors.rofl escapes/may_fail), effects, taint, each answer with `why` tagged by branch. Prior art: speculative merging (Crystal, FSE 2011), concurrent edit detection (ConE), Uber SubmitQueue's conflict analysis: all by build and tests, none by a model and proof. Picture /mnt/project-files/analysis-matrix/team-server.png (shared folder, not the repo).").
+work_state(w_team_server_branches, open).

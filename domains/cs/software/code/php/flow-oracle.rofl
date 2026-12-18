@@ -1,0 +1,34 @@
+-- flow-oracle.rofl — flows[php] (flow.rofl) AGAINST A FIXTURE THAT SAYS BEFOREHAND WHERE EACH TAGGED STRING GOES:
+-- reaches(Tag, Place) and never(Tag, Place) of its expected.rofl, a Place written as flow.rofl's places are named here.
+--   flow_seen(Tag, Place)      the literal Tag may be the value at the place so named
+--   flow_missed(Tag, Place)    expected and not seen: the model is unsound there
+--   flow_wrong(Tag, Place)     seen where the fixture says the value never is
+--   flow_extra(Tag, Place)     seen at a place the fixture does not name for it: imprecise, not wrong
+--   flow_score(H, M, W, N)     of the N expected, H seen and M missed; W seen where never
+imports(main, php). imports(main, graph). imports(main, code). imports(main, value). imports(main, ast_ts).
+flow_tag(T) :- reaches(T, _).
+flow_tag(T) :- never(T, _).
+flow_lit(V, T) :- ts_k[ast_ts](V, php, string), child[ast_ts](V, c, 0, X), ts_text[ast_ts](X, T), flow_tag(T).
+flow_held(T, P) :- flow_lit(V, T), flows[php](V, P).
+flow_held(T, Q) :- flow_held(T, P), flows[php](P, Q).
+-- the names of the places: `Class.member` or `function` as qname[graph] says it without the file
+flow_qn(F, Text) :- qname[graph](F, Q), 2 is str_segs(Q, ":"), Text is str_seg(Q, ":", 1).
+-- a variable of a closure or an arrow function is named by the method or function around it
+flow_named_fn(F) :- flow_qn(F, _), phf_owner_node[php](F).
+flow_owner(F, F) :- flow_named_fn(F).
+flow_owner(F, M) :- flow_owner_up(F), not flow_named_fn(F), phf_owner[php](G, F), flow_owner(G, M).
+flow_owner_up(F) :- flow_held(_, var(F, _)).
+flow_owner_up(F) :- flow_held(_, elem(var(F, _))).
+flow_owner_up(G) :- flow_owner_up(F), not flow_named_fn(F), phf_owner[php](G, F).
+flow_name(var(F, Name), Text) :- flow_held(_, var(F, Name)), flow_owner(F, M), flow_qn(M, Q), Text is concat(Q, concat(".", Name)).
+flow_name(fld(C, Key), Text) :- flow_held(_, fld(C, Key)), flow_qn(C, Q), Text is concat(Q, concat(".", Key)).
+flow_name(res(F), Text) :- flow_held(_, res(F)), flow_qn(F, Q), Text is concat(Q, "()").
+flow_name(elem(var(F, Name)), Text) :- flow_held(_, elem(var(F, Name))), flow_owner(F, M), flow_qn(M, Q),
+                                       Text is concat(Q, concat(".", concat(Name, "[]"))).
+flow_seen(T, Text) :- flow_held(T, P), flow_name(P, Text).
+flow_missed(T, P) :- reaches(T, P), not flow_seen(T, P).
+flow_wrong(T, P) :- never(T, P), flow_seen(T, P).
+flow_extra(T, P) :- flow_seen(T, P), not reaches(T, P), not never(T, P).
+flow_hit(T, P) :- reaches(T, P), flow_seen(T, P).
+flow_score(H, M, W, N) :- H is count(T, P : flow_hit(T, P)), M is count(T2, P2 : flow_missed(T2, P2)),
+                          W is count(T3, P3 : flow_wrong(T3, P3)), N is count(T4, P4 : reaches(T4, P4)).

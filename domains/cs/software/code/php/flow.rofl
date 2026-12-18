@@ -1,0 +1,221 @@
+-- flow.rofl — WHERE A VALUE OF PHP GOES UNCHANGED, read from the roles of @graph (lang/php.rofl, graph.rofl) and the tree.
+--
+--   flows[php](X, Y)   the value at X may be the value at Y, the same value: a variable read or assigned, an argument
+--                      into its parameter (by position or by name, a default where the call leaves one out, the rest
+--                      into a variadic one's elements, an array spread into them), what a by-reference parameter is
+--                      left holding back to the caller's variable, a result into its call, a constructor's argument
+--                      (`new`, `parent::__construct`, a promoted parameter into its property), a property or a class
+--                      constant written and read through `$this`, an instance, `self::`, `static::` or the class, a
+--                      closure run by a call of the variable that holds it (what `use` hands it, an arrow function
+--                      seeing every variable around it), `??` and `?:`, an element put in an array and read out of it
+--                      (`[..]`, `$a[] =`, `$a[k]`, `[$x, $y] =`, `list(..) =`, `foreach`)
+--
+-- A PLACE is a node where the code has one (an expression) and a term where it has none: var(F, Name), the variable
+-- $Name of the function, method, closure or file F (PHP gives a variable to the whole function, not to a block; an arrow
+-- function reads the variables of the function around it, a closure only its parameters and what `use` hands it);
+-- fld(C, Key), the property or constant Key of the class C that declares it, of any instance of C and of every class
+-- below it, static or not; res(F), what F returns; elem(P), an element of the array P holds, one place for every key.
+-- A function is one place for every call of it and a property one for every instance: a value that enters either is
+-- seen at every reader.
+--
+-- Only copies: a value built from another (`$a . $b`, a call of the library) is another value. An array is a value
+-- whose elements are one level deep: an array put in an array is a value there, its own elements are not followed.
+-- The same file is read as a world of its own by examples/php/flow, whose expected flows were written first.
+
+imports(php, value). imports(php, tree). imports(php, code). imports(php, graph). imports(php, ast_ts). imports(php, main).
+imports(main, php).
+
+-- ===================================================================== WHAT HOLDS A BODY
+-- a function, a method, a closure, an arrow function, and a file's top; the nearest one above a node
+phf_owner_node[php](F) :- ts_k[ast_ts](F, php, K), phf_fn_kind(K).
+phf_owner_node[php](P) :- file[ast_ts](P, _, php).
+edb(phf_fn_kind).
+phf_fn_kind(method_declaration). phf_fn_kind(function_definition). phf_fn_kind(anonymous_function). phf_fn_kind(arrow_function).
+nearest phf_owner[php](F, N) of edge[tree](F, N) where phf_owner_node[php](F).
+phf_arrow[php](F) :- ts_k[ast_ts](F, php, arrow_function).
+phf_lam[php](L) :- ts_k[ast_ts](L, php, anonymous_function).
+phf_lam[php](L) :- phf_arrow[php](L).
+
+-- ===================================================================== VARIABLES
+-- `$Name` is read at its name leaf; it is the variable of the nearest function, past every arrow function that does
+-- not take it as a parameter
+phf_vname[php](N, Name) :- ts_k[ast_ts](V, php, variable_name), child[ast_ts](V, c, 0, N), ts_text[ast_ts](N, Name), Name != "this".
+phf_at[php](N, F, Name) :- phf_vname[php](N, Name), phf_owner[php](F, N).
+phf_at[php](N, G, Name) :- phf_at[php](N, F, Name), phf_arrow[php](F), not phf_aparam[php](F, Name), phf_owner[php](G, F).
+phf_aparam[php](F, Name) :- phf_arrow[php](F), phf_param[php](F, _, _, N), ts_text[ast_ts](N, Name).
+phf_place[php](N, var(F, Name)) :- phf_at[php](N, F, Name), not phf_arrow[php](F).
+phf_place[php](N, var(F, Name)) :- phf_at[php](N, F, Name), phf_aparam[php](F, Name).
+-- a place is read where it is not written: the left of `=`, a parameter, a name `use` or `foreach` or `[..] =` writes
+phf_step[php](P, N) :- phf_place[php](N, P), not phf_written[php](N).
+phf_written[php](X) :- phf_assign[php](_, X, _).
+phf_written[php](N) :- phf_param[php](_, _, _, N).
+phf_written[php](N) :- phf_use[php](_, N, _).
+phf_written[php](X) :- phf_lhs[php](_, X).
+phf_written[php](X) :- phf_each[php](_, X).
+
+-- ===================================================================== PROPERTIES AND CONSTANTS
+-- what a class, a trait or an enum declares, and the class whose member Key a member of C reads: C's own, else its
+-- base's (a trait it uses is one)
+phf_member[php](C, Key, G) :- holder[graph](C), contains[graph](C, G), symbol[graph](G, var, Key).
+phf_member[php](C, Key, G) :- holder[graph](C), contains[graph](C, G), symbol[graph](G, const, Key).
+phf_member[php](C, Key, X) :- phf_param[php](F, _, X, N), ts_k[ast_ts](X, php, property_promotion_parameter), contains[graph](C, F),
+                              ts_text[ast_ts](N, Key).
+phf_has[php](C, Key) :- phf_member[php](C, Key, _).
+phf_field_of[php](C, Key, C) :- phf_has[php](C, Key).
+phf_field_of[php](C, Key, D) :- holder[graph](C), inherits[graph](C, B, extends), phf_field_of[php](B, Key, D), not phf_has[php](C, Key).
+-- an initializer: `public $p = v;`, `const K = v;`
+phf_step[php](V, fld(C, Key)) :- phf_member[php](C, Key, G), ts_k[ast_ts](G, php, property_element), ts_c[ast_ts](G, default_value, 0, V).
+phf_step[php](V, fld(C, Key)) :- phf_member[php](C, Key, G), ts_k[ast_ts](G, php, const_element), ts_c[ast_ts](G, c, 1, V).
+-- the class a value is of: `$this` and an instance by @graph, a class named, `self`, `static`, `parent`
+phf_of[php](O, C) :- denotes[graph](O, inst(C)).
+phf_of[php](O, C) :- denotes[graph](O, C), holder[graph](C).
+phf_of[php](O, C) :- ts_k[ast_ts](O, php, relative_scope), ts_text[ast_ts](O, T), T != "parent", phf_class_at[php](C, O).
+phf_of[php](O, B) :- ts_k[ast_ts](O, php, relative_scope), ts_text[ast_ts](O, "parent"), phf_class_at[php](C, O), inherits[graph](C, B, extends).
+nearest phf_class_at[php](C, N) of edge[tree](C, N) where holder[graph](C).
+-- `$o->key`, `$o?->key`; `C::$key`, `self::$key`; `C::KEY`
+phf_place[php](N, fld(D, Key)) :- member[value](N, O, Key), ts_k[ast_ts](N, php, K), phf_prop_kind(K), phf_of[php](O, C),
+                                  phf_field_of[php](C, Key, D).
+edb(phf_prop_kind). phf_prop_kind(member_access_expression). phf_prop_kind(nullsafe_member_access_expression).
+phf_place[php](S, fld(D, Key)) :- ts_k[ast_ts](S, php, scoped_property_access_expression), child[ast_ts](S, scope, 0, X), phf_of[php](X, C),
+                                  child[ast_ts](S, name, 0, V), child[ast_ts](V, c, 0, KN), ts_text[ast_ts](KN, Key),
+                                  phf_field_of[php](C, Key, D).
+phf_place[php](S, fld(D, Key)) :- ts_k[ast_ts](S, php, class_constant_access_expression), child[ast_ts](S, c, 0, X), phf_of[php](X, C),
+                                  child[ast_ts](S, c, 1, KN), ts_text[ast_ts](KN, Key), phf_field_of[php](C, Key, D).
+
+-- ===================================================================== ASSIGNMENT
+phf_assign[php](A, X, V) :- ts_k[ast_ts](A, php, K), phf_assign_kind(K), ts_c[ast_ts](A, left, 0, X), ts_c[ast_ts](A, right, 0, V).
+edb(phf_assign_kind). phf_assign_kind(assignment_expression). phf_assign_kind(reference_assignment_expression).
+phf_step[php](V, P) :- phf_assign[php](_, X, V), phf_place[php](X, P).
+-- `$a ?? $b`, `$c ? $a : $b`, `$a ?: $b`
+phf_step[php](X, B) :- ts_k[ast_ts](B, php, binary_expression), attr[ast_ts](B, operator, "??"), ts_c[ast_ts](B, F, 0, X), phf_side(F).
+edb(phf_side). phf_side(left). phf_side(right).
+phf_step[php](X, B) :- ts_k[ast_ts](B, php, conditional_expression), ts_c[ast_ts](B, F, 0, X), phf_branch(F).
+phf_step[php](X, B) :- ts_k[ast_ts](B, php, conditional_expression), ts_c[ast_ts](B, condition, 0, X), not child[ast_ts](B, body, _, _).
+edb(phf_branch). phf_branch(body). phf_branch(alternative).
+
+-- ===================================================================== ARRAYS
+-- an element put: by a literal (`[v]`, `[k => v]`), `$a[] = v`, `$a[k] = v`; an element taken: `$a[k]`, `[$x, $y] =`,
+-- `list($x, $y) =`, `foreach ($a as $v)`, `foreach ($a as $k => $v)`; the elements of one array made those of another:
+-- `[...$a]`
+phf_init[php](L, E) :- ts_k[ast_ts](L, php, array_creation_expression), child[ast_ts](L, c, _, E), ts_k[ast_ts](E, php, array_element_initializer).
+phf_put[php](V, L) :- phf_init[php](L, E), ts_c[ast_ts](E, c, 1, V).
+phf_put[php](V, L) :- phf_init[php](L, E), ts_c[ast_ts](E, c, 0, V), not child[ast_ts](E, c, 1, _), not ts_k[ast_ts](V, php, variadic_unpacking).
+phf_move[php](B, L) :- phf_init[php](L, E), ts_c[ast_ts](E, c, 0, U), ts_k[ast_ts](U, php, variadic_unpacking), ts_c[ast_ts](U, c, 0, B).
+phf_sub[php](S, B) :- ts_k[ast_ts](S, php, subscript_expression), ts_c[ast_ts](S, c, 0, B).
+phf_put[php](V, P) :- phf_assign[php](_, S, V), phf_sub[php](S, B), phf_place[php](B, P).
+phf_take[php](B, S) :- phf_sub[php](S, B), not phf_assign[php](_, S, _).
+phf_lhs[php](L, X) :- ts_k[ast_ts](L, php, list_literal), ts_c[ast_ts](L, c, _, X).
+phf_take[php](V, P) :- phf_assign[php](_, L, V), phf_lhs[php](L, X), phf_place[php](X, P).
+phf_each[php](S, X) :- ts_k[ast_ts](S, php, foreach_statement), ts_c[ast_ts](S, c, 1, X).
+phf_each[php](S, X) :- ts_k[ast_ts](S, php, foreach_statement), child[ast_ts](S, c, 1, W), ts_k[ast_ts](W, php, K), phf_each_at(K, I),
+                       ts_c[ast_ts](W, c, I, X).
+edb(phf_each_at). phf_each_at(pair, 1). phf_each_at(by_ref, 0).
+phf_take[php](A, P) :- phf_each[php](S, X), ts_c[ast_ts](S, c, 0, A), phf_place[php](X, P).
+
+-- ===================================================================== CALLS
+-- the parameters of a function by position: X the parameter, N its name leaf; a variadic one, a default, by reference
+phf_param[php](F, J, X, N) :- phf_owner_node[php](F), child[ast_ts](F, parameters, 0, Ps), child[ast_ts](Ps, c, J, X),
+                              child[ast_ts](X, name, 0, V), child[ast_ts](V, c, 0, N).
+phf_pplace[php](F, J, P) :- phf_param[php](F, J, _, N), phf_place[php](N, P).
+phf_pname[php](F, Name, J) :- phf_param[php](F, J, _, N), ts_text[ast_ts](N, Name).
+phf_vpar[php](F, J) :- phf_param[php](F, J, X, _), ts_k[ast_ts](X, php, variadic_parameter).
+phf_byref[php](F, J) :- phf_param[php](F, J, X, _), child[ast_ts](X, reference_modifier, 0, _).
+phf_default[php](F, J, D) :- phf_param[php](F, J, X, _), ts_c[ast_ts](X, default_value, 0, D).
+-- a promoted constructor parameter is the property of its name
+phf_step[php](P, fld(C, Name)) :- phf_param[php](F, J, X, N), ts_k[ast_ts](X, php, property_promotion_parameter), contains[graph](C, F),
+                                  ts_text[ast_ts](N, Name), phf_pplace[php](F, J, P).
+-- the arguments of a call and of `new`: by position, or by the name written before them; `...$a` spreads $a
+phf_alist[php](C, AL) :- ts_k[ast_ts](C, php, K), phf_call_kind(K), child[ast_ts](C, arguments, 0, AL).
+phf_alist[php](C, AL) :- ts_k[ast_ts](C, php, object_creation_expression), child[ast_ts](C, c, _, AL), ts_k[ast_ts](AL, php, arguments).
+edb(phf_call_kind).
+phf_call_kind(function_call_expression). phf_call_kind(member_call_expression). phf_call_kind(nullsafe_member_call_expression).
+phf_call_kind(scoped_call_expression).
+phf_arg[php](C, I, A) :- phf_alist[php](C, AL), child[ast_ts](AL, c, I, A), ts_k[ast_ts](A, php, argument).
+phf_argv[php](A, X) :- phf_arg[php](_, _, A), ts_c[ast_ts](A, c, 0, X).
+phf_named[php](A, Name) :- phf_arg[php](_, _, A), child[ast_ts](A, name, 0, N), ts_text[ast_ts](N, Name).
+phf_spread[php](A, B) :- phf_argv[php](A, U), ts_k[ast_ts](U, php, variadic_unpacking), ts_c[ast_ts](U, c, 0, B).
+-- the function a call runs: one @graph placed it on, or an override of it below its class; the constructor a `new`
+-- runs, the class's own or its nearest base's; a closure the callee holds
+phf_fn[php](G) :- ts_k[ast_ts](G, php, method_declaration).
+phf_fn[php](G) :- ts_k[ast_ts](G, php, function_definition).
+phf_mruns[php](C, G) :- call_to[graph](C, M, How), How != construct, phf_fn[php](M), phf_override[php](M, G).
+phf_mruns[php](C, G) :- call_to[graph](C, K, construct), holder[graph](K), phf_ctor[php](K, G).
+phf_override[php](M, M) :- phf_fn[php](M).
+phf_override[php](M, G) :- phf_meth[php](T, Name, M), phf_sub[php](T, D), phf_meth[php](D, Name, G).
+phf_meth[php](D, Name, G) :- holder[graph](D), contains[graph](D, G), ts_k[ast_ts](G, php, method_declaration), child[ast_ts](G, name, 0, N),
+                             ts_text[ast_ts](N, Name).
+phf_sub[php](T, D) :- inherits[graph](D, T, How), How != imports.
+phf_sub[php](T, D) :- phf_sub[php](T, B), inherits[graph](D, B, How), How != imports.
+phf_own_ctor[php](K, G) :- phf_meth[php](K, "__construct", G).
+phf_has_ctor[php](K) :- phf_own_ctor[php](K, _).
+phf_ctor[php](K, G) :- phf_own_ctor[php](K, G).
+phf_ctor[php](K, G) :- holder[graph](K), inherits[graph](K, B, extends), phf_ctor[php](B, G), not phf_has_ctor[php](K).
+phf_runs[php](C, G) :- phf_mruns[php](C, G).
+phf_runs[php](C, L) :- phf_lam_call[php](C, L).
+phf_runs[php](C, G) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), phf_cb_at[php](G, F).
+-- a closure handed to a place, run by a call of a value that place gives: `$f(..)`
+phf_lam_at[php](L, P) :- phf_lam[php](L), flows[php](L, P).
+phf_lam_at[php](L, Q) :- phf_lam_at[php](L, P), flows[php](P, Q).
+phf_lam_call[php](C, L) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), phf_lam_at[php](L, F).
+-- a callable named: a string that names a function (`'Ns\\f'`), `[C::class, 'm']` or `[$o, 'm']`, run by `$f(..)` where it
+-- comes and by `call_user_func($f, ..)`, whose arguments after the first are the callee's
+phf_cb[php](V, G) :- ts_k[ast_ts](V, php, string), child[ast_ts](V, c, I, X), not phf_str_more[php](V, I), ts_text[ast_ts](X, T),
+                     K is str_segs(T, "\\"), J is K - 1, Name is str_seg(T, "\\", J), symbol[graph](G, function, Name).
+-- (written with `\\`, the name is the text after the last escape)
+phf_str_more[php](V, I) :- ts_k[ast_ts](V, php, string), child[ast_ts](V, c, I, _), child[ast_ts](V, c, J, _), J > I.
+phf_cb[php](L, G) :- phf_init[php](L, E0), child[ast_ts](L, c, I0, E0), phf_init[php](L, E1), child[ast_ts](L, c, I1, E1), I1 > I0,
+                     ts_c[ast_ts](E0, c, 0, X0), phf_cb_cls[php](X0, C), ts_c[ast_ts](E1, c, 0, S), ts_k[ast_ts](S, php, string),
+                     child[ast_ts](S, c, 0, N), ts_text[ast_ts](N, Name), phf_meth[php](C, Name, M), phf_override[php](M, G).
+phf_cb_cls[php](X, C) :- ts_k[ast_ts](X, php, class_constant_access_expression), child[ast_ts](X, c, 0, N), child[ast_ts](X, c, 1, K),
+                         ts_text[ast_ts](K, "class"), phf_of[php](N, C).
+phf_cb_cls[php](X, C) :- phf_of[php](X, C).
+phf_cb_at[php](G, P) :- phf_cb[php](V, G), flows[php](V, P).
+phf_cb_at[php](G, Q) :- phf_cb_at[php](G, P), flows[php](P, Q).
+phf_ufunc[php](C, G) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), ts_text[ast_ts](F, "call_user_func"),
+                        phf_arg[php](C, 0, A), phf_argv[php](A, X), phf_cb_at[php](G, X).
+phf_ufunc[php](C, G) :- ts_k[ast_ts](C, php, function_call_expression), ts_c[ast_ts](C, function, 0, F), ts_text[ast_ts](F, "call_user_func"),
+                        phf_arg[php](C, 0, A), phf_argv[php](A, X), phf_cb[php](X, G).
+phf_step[php](X, P) :- phf_ufunc[php](C, G), phf_arg[php](C, I, A), I > 0, phf_argv[php](A, X), J is I - 1, phf_pplace[php](G, J, P),
+                       not phf_vpar[php](G, J).
+phf_step[php](res(G), C) :- phf_ufunc[php](C, G).
+-- what `use ($x)` hands a closure is the variable $x around it; `use (&$x)` hands it back
+phf_use[php](L, N, Name) :- phf_lam[php](L), child[ast_ts](L, c, _, U), ts_k[ast_ts](U, php, anonymous_function_use_clause),
+                            ts_c[ast_ts](U, c, _, N), phf_vname[php](N, Name).
+phf_use[php](L, N, Name) :- phf_use_ref[php](L, N, Name).
+phf_use_ref[php](L, N, Name) :- phf_lam[php](L), child[ast_ts](L, c, _, U), ts_k[ast_ts](U, php, anonymous_function_use_clause),
+                                child[ast_ts](U, c, _, R), ts_k[ast_ts](R, php, by_ref), ts_c[ast_ts](R, c, 0, N), phf_vname[php](N, Name).
+phf_step[php](var(O, Name), var(L, Name)) :- phf_use[php](L, _, Name), phf_owner[php](O, L).
+phf_step[php](var(L, Name), var(O, Name)) :- phf_use_ref[php](L, _, Name), phf_owner[php](O, L).
+-- arguments into parameters: by position, the rest into a variadic one's elements, by name, a default where none is
+-- given; a spread array's elements into the parameters from its position on
+phf_pos[php](C, G, I, X) :- phf_runs[php](C, G), phf_arg[php](C, I, A), not phf_named[php](A, _), phf_argv[php](A, X), not phf_spread[php](A, _).
+phf_step[php](X, P) :- phf_pos[php](_, G, I, X), phf_pplace[php](G, I, P), not phf_vpar[php](G, I).
+phf_put[php](X, P) :- phf_pos[php](_, G, I, X), phf_vpar[php](G, J), I >= J, phf_pplace[php](G, J, P).
+phf_key[php](C, G, J, X) :- phf_runs[php](C, G), phf_arg[php](C, _, A), phf_named[php](A, Name), phf_argv[php](A, X), phf_pname[php](G, Name, J).
+phf_step[php](X, P) :- phf_key[php](_, G, J, X), phf_pplace[php](G, J, P).
+phf_take[php](B, P) :- phf_runs[php](C, G), phf_arg[php](C, I, A), phf_spread[php](A, B), phf_pplace[php](G, J, P), J >= I,
+                       not phf_vpar[php](G, J).
+phf_move[php](B, P) :- phf_runs[php](C, G), phf_arg[php](C, I, A), phf_spread[php](A, B), phf_vpar[php](G, J), phf_pplace[php](G, J, P).
+-- (a closure takes no default here: a call of one is found through flows, which a default would read under its negation)
+phf_given[php](C, J) :- phf_mruns[php](C, _), phf_arg[php](C, J, A), not phf_named[php](A, _).
+phf_given[php](C, J) :- phf_mruns[php](C, G), phf_arg[php](C, _, A), phf_named[php](A, Name), phf_pname[php](G, Name, J).
+phf_given[php](C, J) :- phf_mruns[php](C, G), phf_arg[php](C, I, A), phf_spread[php](A, _), phf_param[php](G, J, _, _), J >= I.
+phf_step[php](D, P) :- phf_mruns[php](C, G), phf_default[php](G, J, D), phf_pplace[php](G, J, P), not phf_given[php](C, J).
+-- `&$x`: what the function leaves in the parameter is the caller's variable after the call
+phf_step[php](P, Q) :- phf_pos[php](_, G, J, X), phf_byref[php](G, J), phf_pplace[php](G, J, P), phf_place[php](X, Q).
+phf_step[php](P, Q) :- phf_key[php](_, G, J, X), phf_byref[php](G, J), phf_pplace[php](G, J, P), phf_place[php](X, Q).
+-- results: what a function returns (an arrow function's expression), into each call that runs it; `new` is the object
+phf_step[php](E, res(F)) :- returns[value](R, E), phf_owner[php](F, R).
+phf_step[php](E, res(L)) :- phf_arrow[php](L), ts_c[ast_ts](L, body, 0, E).
+phf_step[php](res(G), C) :- phf_runs[php](C, G), not ts_k[ast_ts](C, php, object_creation_expression).
+
+-- ===================================================================== THE FLOWS
+-- a copy; an element put, taken, and the elements of whatever holds some carried along each copy of it
+flows[php](X, Y) :- phf_step[php](X, Y).
+flows[php](V, elem(P)) :- phf_put[php](V, P).
+flows[php](elem(B), N) :- phf_take[php](B, N).
+flows[php](elem(B), elem(P)) :- phf_move[php](B, P).
+phf_holds[php](P) :- phf_put[php](_, P).
+phf_holds[php](P) :- phf_move[php](_, P).
+phf_holds[php](Y) :- phf_holds[php](X), phf_step[php](X, Y).
+flows[php](elem(X), elem(Y)) :- phf_holds[php](X), phf_step[php](X, Y).

@@ -10,7 +10,9 @@ export const MODEL_FILES = ['boot.rofl', 'domains/cs/software/code/roles/roles.r
   'domains/cs/software/code/js/rules/js-concat.rofl', 'domains/cs/software/code/js/rules/js-surface.rofl',
   'domains/cs/software/code/graph/effects/vocabulary.rofl', 'domains/cs/software/code/graph/effects/typescript.rofl', 'domains/cs/software/code/js/rules/js-api-effects.rofl',
   'domains/cs/software/code/js/rules/js-es-effects.rofl',
-  'domains/cs/software/code/js/rules/js-taint.rofl',
+  'domains/cs/software/code/js/rules/js-taint.rofl', 'domains/cs/software/code/js/rules/js-errors.rofl',
+  'domains/cs/software/code/concurrency/races.rofl',
+  'domains/cs/software/code/js/rules/js-concurrency.rofl', 'domains/cs/software/code/js/rules/js-guards.rofl',
   'domains/cs/software/code/js/oxc-roles.rofl'];
 /** What a notebook host loads: the model, and oxc-to-code.rofl so a cell's own rules may still name ast_node, ast_child, ast_attr, ast_line and ast_file. */
 export const NB_MODEL_FILES = [...MODEL_FILES, 'domains/cs/software/code/js/oxc-to-code.rofl'];
@@ -19,7 +21,7 @@ export const PHRASE_FILES = ['facts/phrases.rofl', 'domains/cs/software/code/js/
 /** The libraries of pictures ROFL ships, each at its version: domains/cs/hci/visual/NAME holds its manifest (library.rofl), NAME.files and NAME.rofl.md,
  *  the words a notebook draws `draw NAME` in. `reads:` names one as `'@NAME'`, `'@cs/hci/visual/NAME'` or with a requirement, `'@NAME@^1.0'`, as
  *  `rofl ask` names a model library; scripts/goldens.ts holds this list to the manifests. */
-export const VIEW_LIBRARIES: Record<string, string> = Object.fromEntries(['ask', 'atlas', 'blocks', 'graph', 'kind', 'lesson', 'motion', 'notation', 'scene', 'space', 'stage', 'style', 'table', 'terrain', 'time', 'tour', 'viewpoints'].map((v) => [v, '1.0.0']));
+export const VIEW_LIBRARIES: Record<string, string> = Object.fromEntries(['ask', 'atlas', 'blocks', 'flowchart', 'graph', 'kind', 'lesson', 'motion', 'notation', 'scene', 'space', 'stage', 'style', 'table', 'terrain', 'time', 'tour', 'viewpoints'].map((v) => [v, '1.0.0']));
 /** What ROFL ships for a notebook to read: the picture libraries, and the inquiry rules named as `rofl:rules/inquiry/epistemic.rofl`, that file
  *  of the tree or of the installed package. */
 export const SHIPPED = [...Object.keys(VIEW_LIBRARIES).map((v) => `domains/cs/hci/visual/${v}/${v}.rofl.md`),

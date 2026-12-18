@@ -36,14 +36,14 @@ py_seq[py](B, I, S) :- ts_k[ast_ts](B, python, block), child[ast_ts](B, c, I, S)
 py_seq[py](B, I, S) :- ts_k[ast_ts](B, python, module), child[ast_ts](B, c, I, S).
 py_step[py](S) :- py_seq[py](_, _, S).
 py_block_of[py](S, B) :- py_seq[py](B, _, S).
-nearest py_in[py](S, X) of edge[tree](S, X) where py_step[py](S).
+nearest py_within[py](S, X) of edge[tree](S, X) where py_step[py](S).
 py_fn_body[py](F, B) :- ts_k[ast_ts](F, python, function_definition), child[ast_ts](F, body, 0, B).
-py_up[py](S, S2) :- py_block_of[py](S, B), not py_fn_body[py](_, B), py_in[py](S2, B).
+py_outer[py](S, S2) :- py_block_of[py](S, B), not py_fn_body[py](_, B), py_within[py](S2, B).
 py_kind[py](X, K) :- ts_k[ast_ts](X, python, K).
 -- the def a step is written in, climbing the steps
 py_def[py](F) :- ts_k[ast_ts](F, python, function_definition).
 py_step_def[py](S, F) :- py_block_of[py](S, B), py_fn_body[py](F, B).
-py_step_def[py](S, F) :- py_up[py](S, S2), py_step_def[py](S2, F).
+py_step_def[py](S, F) :- py_outer[py](S, S2), py_step_def[py](S2, F).
 
 -- ===================================================================== NAMES OF CLASSES
 -- the class a raise names: `raise E`, `raise E(...)`, `raise m.E(...)`; any, where it names none (a bare re-raise)
@@ -145,9 +145,9 @@ py_stops[py](cont, none, B) :- py_loop_body[py](B).
 py_stops[py](raise, C, B) :- py_try_body[py](T, B), py_handler[py](T, H), py_sure_catch[py](H, C).
 py_stops[py](raise, C, B) :- py_suppresses[py](B, C).
 py_esc0[py](X, X, H, C) :- py_lp0[py](X, H, C).
-py_esc0[py](X, S2, H, C) :- py_esc0[py](X, S, H, C), py_block_of[py](S, B), not py_stops[py](H, C, B), py_up[py](S, S2).
-py_esc1[py](X, S, H, C) :- py_lp1[py](X, H, C), py_in[py](S, X).
-py_esc1[py](X, S2, H, C) :- py_esc1[py](X, S, H, C), py_block_of[py](S, B), not py_stops[py](H, C, B), py_up[py](S, S2).
+py_esc0[py](X, S2, H, C) :- py_esc0[py](X, S, H, C), py_block_of[py](S, B), not py_stops[py](H, C, B), py_outer[py](S, S2).
+py_esc1[py](X, S, H, C) :- py_lp1[py](X, H, C), py_within[py](S, X).
+py_esc1[py](X, S2, H, C) :- py_esc1[py](X, S, H, C), py_block_of[py](S, B), not py_stops[py](H, C, B), py_outer[py](S, S2).
 py_esc[py](X, S, H, C) :- py_esc0[py](X, S, H, C).
 py_esc[py](X, S, H, C) :- py_esc1[py](X, S, H, C).
 f_raises[py](F, C) :- py_esc[py](_, S, raise, C), py_block_of[py](S, B), py_fn_body[py](F, B).
@@ -170,7 +170,7 @@ py_done[py](div, B) :- py_seq[py](B, I, S), py_done[py](div, S), not py_quiet_up
 py_loop[py](L) :- ts_k[ast_ts](L, python, for_statement).
 py_loop[py](L) :- ts_k[ast_ts](L, python, while_statement).
 py_brk_up[py](X, X) :- ts_k[ast_ts](X, python, break_statement).
-py_brk_up[py](X, S2) :- py_brk_up[py](X, S), py_block_of[py](S, B), not py_loop_body[py](B), py_up[py](S, S2).
+py_brk_up[py](X, S2) :- py_brk_up[py](X, S), py_block_of[py](S, B), not py_loop_body[py](B), py_outer[py](S, S2).
 py_own_break[py](L) :- py_brk_up[py](_, S), py_block_of[py](S, B), child[ast_ts](L, body, 0, B), py_loop[py](L).
 py_while_true[py](L) :- ts_k[ast_ts](L, python, while_statement), child[ast_ts](L, condition, 0, C), ts_k[ast_ts](C, python, true).
 py_done[py](M, L) :- py_mode(M), py_while_true[py](L), not py_own_break[py](L).
@@ -214,7 +214,7 @@ py_done[py](ends, W) :- ts_k[ast_ts](W, python, with_statement), child[ast_ts](W
 ends[py](S) :- py_done[py](ends, S), py_step[py](S).
 -- a generator or a coroutine returns at once when called: its body runs when it is iterated or awaited
 py_lazy[py](F) :- py_def[py](F), attr[ast_ts](F, token, "async").
-py_lazy[py](F) :- ts_k[ast_ts](Y, python, yield), py_in[py](S, Y), py_step_def[py](S, F).
+py_lazy[py](F) :- ts_k[ast_ts](Y, python, yield), py_within[py](S, Y), py_step_def[py](S, F).
 never_returns[py](F) :- py_fn_body[py](F, B), py_done[py](div, B), not py_lazy[py](F).
 
 -- ===================================================================== GUARDED AND DEAD
@@ -244,9 +244,9 @@ py_guard_root[py](S) :- py_after_leave[py](S).
 py_guard_root[py](S) :- py_block_of[py](S, B), py_guard_block[py](B).
 -- a step is guarded or dead when it or a step around it is, up to its def
 py_sguard[py](S) :- py_guard_root[py](S).
-py_sguard[py](S) :- py_up[py](S, S2), py_sguard[py](S2).
+py_sguard[py](S) :- py_outer[py](S, S2), py_sguard[py](S2).
 py_sdead[py](S) :- py_dead_root[py](S).
-py_sdead[py](S) :- py_up[py](S, S2), py_sdead[py](S2).
+py_sdead[py](S) :- py_outer[py](S, S2), py_sdead[py](S2).
 -- inside a step: the right of and/or, the arms of `?:`, a comprehension's element and filters, a lambda's body
 py_earm[py](A) :- ts_k[ast_ts](P, python, boolean_operator), child[ast_ts](P, right, 0, A).
 py_earm[py](A) :- ts_k[ast_ts](P, python, conditional_expression), child[ast_ts](P, c, 0, A).
@@ -260,18 +260,18 @@ nearest py_earm_of[py](A, X) of edge[tree](A, X) where py_earm[py](A).
 -- what is asked of a node: a call, a statement
 py_asked[py](X) :- mark[value](X, call).
 py_asked[py](X) :- py_step[py](X).
-py_at[py](X, X) :- py_asked[py](X), py_step[py](X).
-py_at[py](X, S) :- py_asked[py](X), not py_step[py](X), py_in[py](S, X).
-guarded[py](X) :- py_at[py](X, S), py_sguard[py](S).
+py_asked_at[py](X, X) :- py_asked[py](X), py_step[py](X).
+py_asked_at[py](X, S) :- py_asked[py](X), not py_step[py](X), py_within[py](S, X).
+guarded[py](X) :- py_asked_at[py](X, S), py_sguard[py](S).
 guarded[py](X) :- py_asked[py](X), py_earm_of[py](_, X).
 guarded[py](X) :- py_asked[py](X), py_earm[py](X).
-dead[py](X) :- py_at[py](X, S), py_sdead[py](S).
+dead[py](X) :- py_asked_at[py](X, S), py_sdead[py](S).
 dead[py](X) :- py_holder[py](X, F), unreached[py](F).
 
 -- ===================================================================== WHICH FUNCTIONS RUN
 -- the def a node is in, or the module's root where it is in none
-py_holder[py](X, F) :- py_at[py](X, S), py_step_def[py](S, F).
-py_holder[py](X, P) :- py_at[py](X, S), not py_step_def[py](S, _), node[ast_ts](X, python, _, File), file[ast_ts](P, File, python).
+py_holder[py](X, F) :- py_asked_at[py](X, S), py_step_def[py](S, F).
+py_holder[py](X, P) :- py_asked_at[py](X, S), not py_step_def[py](S, _), node[ast_ts](X, python, _, File), file[ast_ts](P, File, python).
 py_root[py](P) :- file[ast_ts](P, _, python).
 reached[py](P) :- py_root[py](P).
 reached[py](G) :- py_runs[py](X, G, _), not guarded[py](X), not dead[py](X), py_holder[py](X, H), reached[py](H), not py_lazy[py](G).

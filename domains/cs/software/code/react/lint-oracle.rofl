@@ -1,0 +1,16 @@
+-- lint-oracle.rofl — @react's dependency rule AGAINST REACT'S LINTER: examples/react/deps/expected.rofl says, for each
+-- case of eslint-plugin-react-hooks's exhaustive-deps tests, the dependencies the linter says a hook misses.
+--   lint_said(F, S)     the model says a hook of the case F misses S
+--   lint_said_unstable(F, S)   the model says the item S of a hook's list is made anew by the render that calls it,
+--                       of a case where the linter says no other fault first (it says this one only then)
+--   lint_pass(F)        the model says what the linter says, no more and no less
+--   lint_score(P, W, N) of the N cases, P pass, W are wrong
+lint_said(F, S) :- dep_missing[react](C, S), node[ast_oxc](C, _, P), F is str_seg(P, "/", 1), lint_case(F).
+lint_said_unstable(F, S) :- dep_fresh[react](C, S, _, here), node[ast_oxc](C, _, P), F is str_seg(P, "/", 1), lint_case(F),
+                            not lint_other(F), not lint_missing(F, _).
+lint_wrong(F) :- lint_unstable(F, S), not lint_said_unstable(F, S).
+lint_wrong(F) :- lint_said_unstable(F, S), not lint_unstable(F, S).
+lint_wrong(F) :- lint_missing(F, S), not lint_said(F, S).
+lint_wrong(F) :- lint_said(F, S), not lint_missing(F, S).
+lint_pass(F) :- lint_case(F), not lint_wrong(F).
+lint_score(P, W, N) :- P is count(F : lint_pass(F)), W is count(F2 : lint_wrong(F2)), N is count(G : lint_case(G)).

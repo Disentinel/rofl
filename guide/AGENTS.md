@@ -31,6 +31,7 @@ ROFL_NB_DAEMON=0         run in this process; by default runs go to a kept kerne
                          (the model loads once, 10 to 20 s; later runs take seconds)
 ROFL_NB_TIMEOUT=<s>      how long to wait for the kept kernel; by default ROFL_NB_LIMIT + 180
 ROFL_NB_IDLE=900         seconds the kept kernel waits for a run before it exits
+                         (the evaluated world stays on disk, ~/.cache/rofl/worlds, ROFL_CACHE_GB)
 ROFL_NB_MODEL_CMD=<sh>   a command that reads the prompt on stdin and prints the answer (the harness named command)
 ROFL_NB_<NAME>=<path>    the binary of that harness, e.g. ROFL_NB_CLAUDE=/opt/claude
 ROFL_NB_ALLOW_TOOLS=1    run a harness that cannot be run without tools (codex, copilot, hermes)
@@ -39,6 +40,14 @@ ROFL_NB_READ_ROUNDS=6    rounds the model may read the workspace's files before 
 ROFL_NB_UNTRACKED_COMMAND=<sh>  prints the files your version control tracks, for untracked_by(command) in .rofl/read.rofl
 ```
 <!-- END run -->
+
+## Where the world lives
+
+`rofl-nb`, `rofl ask` and `rofl why` keep the world they evaluated in one place, `~/.cache/rofl/worlds`
+(`$XDG_CACHE_HOME/rofl/worlds`), at most `ROFL_CACHE_GB` gigabytes (50) together. A notebook's world is kept
+under the notebook's path: a new process, a kernel that went idle or was stopped by its clock, or
+`ROFL_NB_DAEMON=0` takes it on from there, the rules running only for what the edit changed (`--json`:
+`ms.model` is `edited`). `rofl ask` over the same files answers from its kept world without evaluating.
 
 ## Exit codes
 

@@ -1146,6 +1146,27 @@ impl Session {
         Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs, partial })
     }
 
+    /// A relation no rule concludes asked of the facts as given, without evaluating: what a world raised from its
+    /// kept rows answers of the facts the rows do not hold.
+    pub fn ask_given(&mut self, query: &str) -> Result<Answer, String> {
+        let t0 = std::time::Instant::now();
+        let src = format!("{}.", query.trim().trim_end_matches('.'));
+        let cs = rofl_parse::parse(&mut self.eval.h, &src)?;
+        if cs.len() != 1 || !cs[0].body.is_empty() || cs[0].lattice.is_some() {
+            return Err("ask takes exactly one literal".into());
+        }
+        let lit = &cs[0].head;
+        let (rel, persp, args) = self.lit_terms(lit)?;
+        let persp_opt = match lit.book {
+            Book::Bare => None,
+            _ => Some(persp),
+        };
+        let b = Bindings::of(&self.eval.h, &args);
+        let question = Question { query, rel, persp, persp_opt, args, b };
+        let found = self.scan_stored(&question);
+        Ok(Answer { vars: question.b.vars, rows: found.rows, keys: found.keys, scanned: found.scanned, probed: found.probed, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    }
+
     /// The world mesh evaluated and holds; a world opened from an image or a volume, which holds none, is evaluated
     /// again on mesh once, as it was kept.
     fn held(&mut self) -> Option<std::sync::Arc<crate::mesh::held::Held>> {
@@ -2071,10 +2092,21 @@ impl Session {
     /// `whynot` by file (`Eval::whynot_files`): a row for each file of `vols`,
     /// a key prefix and the file's name. A wall met is no table.
     pub fn whynot_files(&mut self, query: &str, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, String> {
+        self.whynot_files_over(None, query, b, vols)
+    }
+
+    /// `whynot_files` over the rows of `held`, the world's own evaluation, where one is given: a session filled
+    /// from it holds the facts given natively (in the column form) as no base fact, and an evaluation again of it
+    /// would not find them.
+    pub fn whynot_files_over(&mut self, held: Option<&crate::mesh::held::Held>, query: &str, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
-        self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
+        let rows = match held {
+            Some(h) => h.whynot_files(&mut self.eval, &lit, b, vols, None),
+            None => self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)),
+        };
+        rows.ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 
     /// `whynot` in one file of a corpus (`Eval::whynot_in`): the file by its node prefix.

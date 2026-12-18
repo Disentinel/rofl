@@ -241,6 +241,20 @@ fn the_question_verbs_answer_as_load_does() {
     assert_eq!(Command::new(env!("CARGO_BIN_EXE_rofl")).arg("why").output().unwrap().status.code(), Some(1));
 }
 
+/// `--sarif`: the rows of every ask of the run as the results of one SARIF 2.1.0 log, a rule per relation asked; a
+/// question other than an ask is refused (exit 1).
+#[test]
+fn sarif_writes_the_rows_of_the_asks_as_one_log() {
+    let (out, code) = run("ask", &["reaches(a, X)", "--sarif"]);
+    let log: Value = serde_json::from_str(&out).unwrap();
+    assert_eq!((log["version"].clone(), code), (json!("2.1.0"), 0));
+    let r = &log["runs"][0];
+    assert_eq!(r["tool"]["driver"]["rules"][0]["id"], json!("reaches"));
+    let said: Vec<&str> = r["results"].as_array().unwrap().iter().map(|x| x["message"]["text"].as_str().unwrap()).collect();
+    assert_eq!(said, ["reaches: X = b", "reaches: X = c"]);
+    assert_eq!(run("why", &["reaches(a, c)", "--sarif"]).1, 1);
+}
+
 /// A question verb over a world whose sums are stratified by their data answers it: the rounds that settle the cells
 /// run in the verb's own process (before, its live world declined them as rounds of processes of their own).
 #[test]

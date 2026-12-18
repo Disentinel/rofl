@@ -2,7 +2,7 @@
 // Runs the same in a worker, in a page and under node.
 import { Rofl } from '../src/api.ts';
 import type { WhynotFile } from '../src/aggeval.ts';
-import { parseLiteral, parseProgram } from '../src/parser.ts';
+import { COLUMNS, fromColumns, parseLiteral, parseProgram } from '../src/parser.ts';
 import { KERNEL_BOOK, RESERVED, STR_ARITY, ruleIdOf } from '../src/reflect.ts';
 import { fold, keyOf, type Step } from './fold.ts';
 import { chainOf } from './chain.ts';
@@ -11,7 +11,7 @@ import { collect, diff, ownKind, scoped, status, KINDS, VIEW_RELS, unquote as te
 import { Vocabulary } from '../src/say.ts';
 import { BOOK_ROWS } from '../src/want.ts';
 import { hostFacts } from '../domains/cs/software/code/js/scanner/host_facts.ts';
-import { scanText } from '../domains/cs/software/code/js/scanner/oxc_wasm.ts';
+import { scanAll, scanText } from '../domains/cs/software/code/js/scanner/oxc_wasm.ts';
 import { readBook, homeOf, booksOf, OWN, PIC, pictured, type Ask, type Cell, type Kind } from '../notebook/book.ts';
 import { plural, theVariable, type Question } from '../scripts/read_md.ts';
 import { ARITH_OPS, varsOf, canonTerm, mka, litsOf, termsOf, type Clause, type Lit, type Term } from '../src/unify.ts';
@@ -100,41 +100,99 @@ function factLines(text: string): string[] {
   return out;
 }
 
-/** The facts of the code: oxc's tree of each file (domains/cs/software/code/js/scanner/oxc_wasm.ts, the scan of `rofl scan --no-start`), and the host's of the paths and of every string a file holds. */
-export function codeFacts(files: Record<string, string>, data: string[] = [], kept?: Map<string, { src: string; lines: string[] }>): { facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; host: string[] } {
-  const facts: string[] = [], nodes: Record<string, Node> = {}, parseErrors: Record<string, string> = {};
-  const kind = new Map<string, string>(), kid = new Map<string, string>(), attr = new Map<string, string>();
-  for (const [path, src] of Object.entries(files)) {
-    // a file scanned before with the same text is not scanned again
-    let lines = kept?.get(path)?.src === src ? kept.get(path)!.lines : undefined;
-    if (!lines) { lines = factLines(scanText(src, path)); kept?.set(path, { src, lines }); }
-    for (const l of lines) {
-      if (!l || l.startsWith('--')) continue;
-      facts.push(l);
-      let m = /^node\[ast_oxc\]\((\w+), (\w+), "((?:[^"\\]|\\.)*)"\)\.$/.exec(l);
-      if (m) { kind.set(m[1], m[2]); nodes[m[1]] = { kind: m[2], file: unquote(`"${m[3]}"`), line: 0, label: '' }; continue; }
-      m = /^line\[ast_oxc\]\((\w+), (\d+)\)\.$/.exec(l);
-      if (m) { if (nodes[m[1]]) nodes[m[1]].line = Number(m[2]); continue; }
-      m = /^child\[ast_oxc\]\((\w+), (\w+), 0, (\w+)\)\.$/.exec(l);
-      if (m) { kid.set(`${m[1]} ${m[2]}`, m[3]); continue; }
-      m = /^attr\[ast_oxc\]\((\w+), (\w+), ([\s\S]*)\)\.$/.exec(l);
-      if (m) { attr.set(`${m[1]} ${m[2]}`, m[3].startsWith('"') ? unquote(m[3]) : m[3]); continue; }
-      m = /^parse_error\[ast_oxc\]\("((?:[^"\\]|\\.)*)", "(.*)"\)\.$/.exec(l);
-      if (m) parseErrors[path] = m[2];
-    }
+/** One file's scan, the same string while its text is: its facts a line each (oxc_wasm.ts `scanText`), or its block of the column form, a
+ *  table and the rows (docs/cli.md, the scanner's contract) when the native scanner read every file at once. */
+type FileScan = { src: string; unit: string; columns: boolean };
+
+/** The files a run of the native scanner over them all reads, each file's block apart (one table a file, in their order); undefined where
+ *  there is no native scanner, one file only, or the text does not part so. */
+function scanMany(todo: [string, string][]): Map<string, FileScan> | undefined {
+  if (!scanAll || todo.length < 2) return undefined;
+  const text = scanAll(todo.map(([path, src]) => [src, path])), at = text.search(/^T \d+$/m);
+  const blocks = at < 0 ? [] : text.slice(at).split(/\n(?=T \d+\n)/);
+  return blocks.length === todo.length ? new Map(todo.map(([path, src], i) => [path, { src, unit: blocks[i], columns: true }])) : undefined;
+}
+
+/** A file's facts, a line each. */
+const factsOf = (f: FileScan): string[] => factLines(f.columns ? fromColumns(f.unit) : f.unit).filter((l) => l && !l.startsWith('--'));
+
+/** Where a file's nodes and its parse error go as its facts are read, and the tree its labels are read from. */
+type Tree = { nodes: Record<string, Node>; parseErrors: Record<string, string>; kind: Map<string, string>; kid: Map<string, string>; attr: Map<string, string> };
+
+/** oxc's tree of a file read off its facts: its nodes by kind, file and line, a child by its field, a scalar by its key, or its parse error. */
+function treeOf(path: string, facts: string[], t: Tree): void {
+  for (const l of facts) {
+    let m = /^node\[ast_oxc\]\((\w+), (\w+), "((?:[^"\\]|\\.)*)"\)\.$/.exec(l);
+    if (m) { t.kind.set(m[1], m[2]); t.nodes[m[1]] = { kind: m[2], file: unquote(`"${m[3]}"`), line: 0, label: '' }; continue; }
+    m = /^line\[ast_oxc\]\((\w+), (\d+)\)\.$/.exec(l);
+    if (m) { if (t.nodes[m[1]]) t.nodes[m[1]].line = Number(m[2]); continue; }
+    m = /^child\[ast_oxc\]\((\w+), (\w+), 0, (\w+)\)\.$/.exec(l);
+    if (m) { t.kid.set(`${m[1]} ${m[2]}`, m[3]); continue; }
+    m = /^attr\[ast_oxc\]\((\w+), (\w+), ([\s\S]*)\)\.$/.exec(l);
+    if (m) { t.attr.set(`${m[1]} ${m[2]}`, m[3].startsWith('"') ? unquote(m[3]) : m[3]); continue; }
+    m = /^parse_error\[ast_oxc\]\("((?:[^"\\]|\\.)*)", "(.*)"\)\.$/.exec(l);
+    if (m) t.parseErrors[path] = m[2];
   }
-  if (kept) for (const p of [...kept.keys()]) if (!(p in files)) kept.delete(p);
-  labelNodes(kind, kid, attr, nodes);
-  return { facts, nodes, parseErrors, host: hostFacts([...Object.keys(files), ...data]) };
+}
+
+/** The facts of the code: oxc's tree of each file (domains/cs/software/code/js/scanner/oxc_wasm.ts, the scan of `rofl scan --no-start`), and the
+ *  host's of the paths and of every string a file holds. A file scanned before with the same text is not scanned again. A file in the column
+ *  form is read for its nodes only when a node of it is looked up (an answer or a proof names it), and for its parse error only if it has one. */
+function codeFacts(files: Record<string, string>, data: string[], kept: Map<string, FileScan>): Omit<Scanned, 'files' | 'data'> {
+  const many = scanMany(Object.entries(files).filter(([path, src]) => kept.get(path)?.src !== src));
+  const byFile = new Map<string, FileScan>();
+  for (const [path, src] of Object.entries(files)) {
+    let f = kept.get(path);
+    if (f?.src !== src) f = many?.get(path) ?? { src, unit: scanText(src, path), columns: false };
+    kept.set(path, f); byFile.set(path, f);
+  }
+  for (const p of [...kept.keys()]) if (!(p in files)) kept.delete(p);
+  const t: Tree = { nodes: {}, parseErrors: {}, kind: new Map(), kid: new Map(), attr: new Map() }, rels = new Set<string>(), lazy = new Map<string, string>();
+  let count = 0;
+  for (const [path, f] of byFile) {
+    if (f.columns) {
+      for (const m of f.unit.matchAll(/^R (\w+) (\S+) \d+ (\d+)$/gm)) { rels.add(m[1]); count += Number(m[3]); }
+      const prefix = /^a (n[0-9a-f]{16})_/m.exec(f.unit)?.[1];
+      if (prefix) lazy.set(prefix, path);
+      if (/^R parse_error /m.test(f.unit)) treeOf(path, factsOf(f), t);
+      continue;
+    }
+    const facts = factsOf(f);
+    count += facts.length;
+    for (const l of facts) rels.add(relOf(l));
+    treeOf(path, facts, t);
+  }
+  labelNodes(t.kind, t.kid, t.attr, t.nodes);
+  const vols = [...new Map([...Object.entries(t.nodes).map(([id, n]) => [id.slice(0, id.lastIndexOf('_')), n.file] as const), ...lazy])];
+  const host = hostFacts([...Object.keys(files), ...data]);
+  for (const l of host) rels.add(relOf(l));
+  const read = (id: string) => {
+    const path = lazy.get(id.slice(0, 17));
+    if (path === undefined) return;
+    lazy.delete(id.slice(0, 17));
+    const one: Tree = { nodes: {}, parseErrors: {}, kind: new Map(), kid: new Map(), attr: new Map() };
+    treeOf(path, factsOf(byFile.get(path)!), one);
+    labelNodes(one.kind, one.kid, one.attr, one.nodes);
+    Object.assign(t.nodes, one.nodes);
+  };
+  const nodes = !lazy.size ? t.nodes : new Proxy(t.nodes, {
+    get: (o, id) => { if (typeof id === 'string' && !(id in o)) read(id); return Reflect.get(o, id); },
+    has: (o, id) => { if (typeof id === 'string' && !(id in o)) read(id); return id in o; },
+  });
+  // the column form first, so that a chunk of what the engine is given that starts there is read as columns (src/parser.ts isColumns)
+  const units = [...byFile.values()], lines = [...units.filter((f) => f.columns).map((f) => `${COLUMNS}\n${f.unit}`), ...units.filter((f) => !f.columns).map((f) => f.unit), ...host];
+  return { nodes, parseErrors: t.parseErrors, count, lines, rels, byFile, host, vols };
 }
 
 /** The code's facts that moved between two scans, as the text that goes and the text that comes: each edited file whole (an engine that cut a
- *  book reads a file's cut lines whole, for the lemmas they prove) and the host's lines that moved; a line that goes and is still the code's comes too. */
+ *  book reads a file's cut lines whole, for the lemmas they prove) and the host's lines that moved; a line that goes and is still the code's comes too
+ *  (a file's facts name its own nodes, so only the edited files' and the host's can). */
 function moved(was: Scanned, now: Scanned): [string, string] {
-  const paths = new Set([...was.byFile.keys(), ...now.byFile.keys()].filter((p) => was.byFile.get(p) !== now.byFile.get(p)));
-  const all = new Set(now.lines), hostWas = new Set(was.host), hostNow = new Set(now.host);
-  const gone = [...[...paths].flatMap((p) => was.byFile.get(p) ?? []), ...was.host.filter((l) => !hostNow.has(l))];
-  const come = [...[...paths].flatMap((p) => now.byFile.get(p) ?? []), ...now.host.filter((l) => !hostWas.has(l)), ...gone.filter((l) => all.has(l))];
+  const paths = [...new Set([...was.byFile.keys(), ...now.byFile.keys()])].filter((p) => was.byFile.get(p)?.unit !== now.byFile.get(p)?.unit);
+  const lines = (sc: Scanned) => paths.flatMap((p) => { const f = sc.byFile.get(p); return f ? factsOf(f) : []; });
+  const hostWas = new Set(was.host), hostNow = new Set(now.host), comes = lines(now), all = new Set([...comes, ...now.host]);
+  const gone = [...lines(was), ...was.host.filter((l) => !hostNow.has(l))];
+  const come = [...comes, ...now.host.filter((l) => !hostWas.has(l)), ...gone.filter((l) => all.has(l))];
   return [gone.join('\n'), come.join('\n')];
 }
 
@@ -178,7 +236,9 @@ const ground = (lit: string, b: Record<string, string>): string => lit.replace(/
 
 const relOf = (key: string) => key.slice(0, key.search(/[[(]/));
 /** What the host reads of a run's world after its lines: the imports that name no file, and a screen's relations. */
-const AFTER = ['unresolved_relative', ...SCREEN_RELS];
+const AFTER = ['unresolved_relative'];
+/** A world that wants something drawn (src/want.ts) or names a screen's parts: its screen's relations are read after it too. */
+const screened = (text: string) => /^\s*want\s|\b(?:adapter|capability|component)\(/m.test(text);
 /** The holes the rules a world ran left, read from its store: a question about `hole` in a world asked a cone is refused, since it would speak
  *  of every rule's. */
 const holesOf = (w: Rofl): { H: string; R: string }[] => w.store.relPersp('hole', '$kernel').flatMap((f) => f.args.length === 2 ? [{ H: canonTerm(f.args[0]), R: canonTerm(f.args[1]) }] : []);
@@ -192,8 +252,9 @@ const plain = (s: string) => s.replace(/\b(?:nb|pic)__/g, '');
 const WRITTEN = new Set([...[...RESERVED].filter((r) => !KERNEL_BOOK.has(r)), ...BOOK_ROWS, 'phrase', 'sig', 'fun_phrase', 'asks']);
 const NODE = /\bn[0-9a-f]{16}_[0-9a-z]+\b/g;
 type Concerns = { rules: Record<string, string>; rels: Record<string, string> };
-type Scanned = { files: Record<string, string>; data: string[]; facts: string[]; nodes: Record<string, Node>; parseErrors: Record<string, string>; lines: string[]; rels: Set<string>;
-  /** each file's scan, the same array while its text is */ byFile: Map<string, string[]>; host: string[] };
+type Scanned = { files: Record<string, string>; data: string[]; /** how many facts */ count: number; nodes: Record<string, Node>; parseErrors: Record<string, string>;
+  /** what an engine is given */ lines: string[]; rels: Set<string>; byFile: Map<string, FileScan>; host: string[];
+  /** each file's node prefix and its path: the files a whynot is asked by */ vols: [string, string][] };
 
 /** Every relation the clauses conclude or read. */
 function relsOf(program: Clause[], into = new Set<string>()): Set<string> {
@@ -269,9 +330,11 @@ export class Host {
   private reown = (t: string) => t;      // a literal as the writer sees it, back to the name the last run gave it
   /** The pictures' words the model names too, which the notebook writes as the picture's (notebook/world.ts clashes). */
   pictures: string[] = [];
+  /** the name the engine keeps the world under between runs and processes (playground/engine.ts Walls) */
+  keepAs?: string;
   private modelRels = new Set<string>();
   private scanned: Scanned | null = null;
-  private fileScans = new Map<string, { src: string; lines: string[] }>();
+  private fileScans = new Map<string, FileScan>();
   private base: Rofl | null = null;
   private baseAsks: Set<string> | undefined;   // what the kept base was asked; undefined: every rule
   private baseOf: Scanned | null = null;   // the code the kept base was evaluated over
@@ -323,7 +386,7 @@ export class Host {
     let mark = performance.now();
     const lap = (name: string) => { const now = performance.now(); phases[name] = Math.round(now - mark); mark = now; };
     const sc = this.code(files, data);
-    const { facts, nodes, parseErrors } = sc;
+    const { count, nodes, parseErrors } = sc;
     lap('scan');
     const { parts, read, learned, vocab: allVocab, close, closeAt } = readBook(cells, this.phrases, readHome, true);
     lap('read');
@@ -412,7 +475,7 @@ export class Host {
     // any of them after the run, so without it they all stay. An excise or a picture reads the whole world.
     const live = asks.flatMap((as, i) => refused.has(i) ? [] : as);
     const cone = live.some((a) => a.kind === 'excise' || a.kind === 'draw') ? undefined
-      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : selfAsked.size ? selfAsked : heads), ...AFTER].filter((r) => /^[a-z_]\w*$/.test(r)));
+      : new Set([...live.flatMap((a) => [a.lit, a.q?.blank ? owned(a.q.blank.lit) : '']).map(relOf), ...(layered ? over : selfAsked.size ? selfAsked : heads), ...AFTER, ...(screened(this.model) || texts.some(screened) ? SCREEN_RELS : [])].filter((r) => /^[a-z_]\w*$/.test(r)));
     let unresolved: string[] = [], partial = false, model: RunOut['model'];
     let evaluatedWorld: Rofl | undefined;
     // a wall of the clock or the heap says itself; the engine's own, the step budget, is the hole its evaluation left
@@ -427,7 +490,7 @@ export class Host {
       const ws = [...new Set([base, evaluatedWorld].filter((w): w is Rofl => !!w))].map((w) => w.spent());
       return ws.length ? { steps: ws.reduce((a, w) => a + w.steps, 0), peakRows: Math.max(...ws.map((w) => w.peakRows)) } : undefined;
     };
-    const done = (error?: string): RunOut => ({ parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model, cost: costOf() });
+    const done = (error?: string): RunOut => ({ parseErrors, facts: count, ms: Math.round(performance.now() - t), phases, learned, cells: outs, nodes, unresolved, error, partial, cut: cutBy(), model, cost: costOf() });
     let base: Rofl | null = null;
     if (layered) {
       try { base = this.evaluated(sc, cone, stop); model = this.how; partial = base.store.partialEval; } catch (e) { return done((e as Error).message); }
@@ -438,15 +501,15 @@ export class Host {
     let f: Rofl;
     if (!base) {
       try {
-        const r = this.engine.withCells(this.core!, this.model, [...Object.keys(files).length ? sc.lines : [], ...cone ? [asksOf(cone)] : []], texts, { budget: BUDGET, stop });
+        const r = this.engine.withCells(this.core!, this.model, [...Object.keys(files).length ? sc.lines : [], ...cone ? [asksOf(cone)] : []], texts, { budget: BUDGET, stop, name: this.keepAs });
         r.errors.forEach((e, i) => outs[i].errors.push(...e));
-        f = r.world; partial ||= f.store.partialEval;
+        f = r.world; partial ||= f.store.partialEval; model = r.how;
       } catch (e) { return done((e as Error).message); }
       lap('fork'); lap('load');
     } else {
       f = this.shell!.fork();
       const given = copyFacts(base, f, over);
-      if (!given.ok) return { parseErrors, facts: facts.length, ms: Math.round(performance.now() - t), phases, learned: [], cells: cells.map((c) => ({ id: c.id, errors: [], notes: [], lines: [] })), nodes, unresolved, error: `the code's facts were refused, so nothing was asked: ${given.diagnostics[0]}` };
+      if (!given.ok) return { parseErrors, facts: count, ms: Math.round(performance.now() - t), phases, learned: [], cells: cells.map((c) => ({ id: c.id, errors: [], notes: [], lines: [] })), nodes, unresolved, error: `the code's facts were refused, so nothing was asked: ${given.diagnostics[0]}` };
       lap('fork');
       if (all.trim() && !f.load(all, { budget: BUDGET }).ok) {
         texts.forEach((x, i) => { if (!x.trim()) return; const l = f.load(x, { budget: BUDGET }); if (!l.ok) outs[i].errors.push(...l.diagnostics); });
@@ -459,7 +522,7 @@ export class Host {
     // a proof reads the cells' facts in their world and the model's in the kept one, so a why walks down into the model without evaluating it again
     const w = base ? proofs(base.store, f.store, heads, this.kernelRels, new Set(over)) : f;
     // a whynot over more than one file is also a table of the files: a file is the key prefix of its nodes
-    const vols = [...new Map(Object.entries(nodes).map(([id, n]) => [id.slice(0, id.lastIndexOf('_')), n.file]))];
+    const vols = sc.vols;
     const byFile = (lit: string): FileRow[] | undefined => {
       if (new Set(vols.map(([, f]) => f)).size < 2) return;
       let rows: WhynotFile[];
@@ -752,16 +815,13 @@ export class Host {
   private code(files: Record<string, string>, data: string[]): Scanned {
     const same = this.scanned && sameText(this.scanned.files, files) && this.scanned.data.join('\0') === data.join('\0');
     if (same) return this.scanned!;
-    const { facts, nodes, parseErrors, host } = codeFacts(files, data, this.fileScans);
-    const all = [...facts, ...host];
-    const byFile = new Map(Object.keys(files).map((p) => [p, this.fileScans.get(p)!.lines]));
-    return this.scanned = { files: { ...files }, data: [...data], facts, nodes, parseErrors, lines: all, rels: new Set(all.map(relOf)), byFile, host };
+    return this.scanned = { files: { ...files }, data: [...data], ...codeFacts(files, data, this.fileScans) };
   }
 
   /** The model evaluated over the code, asked `cone` (undefined: every rule), once per text of the files: a kept world asked less answers as it is,
    *  one asked more grows its cone over what it holds. */
   private evaluated(sc: Scanned, cone: Set<string> | undefined, stop?: Stop): Rofl {
-    const walls = { budget: BUDGET, stop }, had = this.baseAsks, was = this.baseOf;
+    const walls = { budget: BUDGET, stop, name: this.keepAs }, had = this.baseAsks, was = this.baseOf;
     let kept = was === sc ? this.base : this.base && was && this.engine.edited ? this.engine.edited(this.base, ...moved(was, sc), walls) ?? null : null;
     this.base = null;
     if (kept?.store.partialEval) kept = null;

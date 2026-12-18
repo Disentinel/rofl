@@ -141,13 +141,13 @@ impl Eval {
 
     /// The rule with every read of a view unfolded: one rule per combination of the views' rules that unify.
     fn view_copies(&mut self, r: &DRule, views: &HashMap<Sym, Vec<DRule>>) -> Vec<DRule> {
-        if !r.clause.body.iter().any(|b| b.lit().is_some_and(|l| views.contains_key(&l.rel))) {
+        if !r.clause.body.iter().any(|b| b.lit().is_some_and(|l| self.unfolds(l, views))) {
             return vec![r.clone()];
         }
         let mut done: Vec<Clause> = Vec::new();
         let mut work: Vec<Clause> = vec![r.clause.clone()];
         while let Some(c) = work.pop() {
-            let Some(i) = c.body.iter().position(|b| b.lit().is_some_and(|l| views.contains_key(&l.rel))) else {
+            let Some(i) = c.body.iter().position(|b| b.lit().is_some_and(|l| self.unfolds(l, views))) else {
                 done.push(c);
                 continue;
             };
@@ -183,6 +183,12 @@ impl Eval {
             let id = if k == 0 { r.id } else { self.h.intern(&format!("{}_v{k}", self.h.name(r.id))) };
             DRule { id, clause, canon: format!("{}~view{k}", r.canon) }
         }).collect()
+    }
+
+    /// Whether a read is of a view's rows: of its relation, in a book one of its rules concludes. The same name read in
+    /// another book (`step_in[whatwg]` beside a view `step_in[code]`) is another relation's facts, read as they are stored.
+    fn unfolds(&self, l: &Lit, views: &HashMap<Sym, Vec<DRule>>) -> bool {
+        views.get(&l.rel).is_some_and(|ds| ds.iter().any(|d| unify_into(&self.h, l.persp, d.clause.head.persp, &mut Vec::new())))
     }
 
     /// A view's rule with every variable renamed to one no other clause holds.

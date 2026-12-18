@@ -1,0 +1,117 @@
+-- taint.rofl — AN OUTSIDE INPUT OF PYTHON THAT REACHES A SINK, in the words of the JS model's js-taint.rofl: what came in
+-- from outside the program (the environment, a file, the network, argv, stdin) and where it goes out again as a command,
+-- code, a path, a request or an SQL string. Both ends are the effects of @graph (graph/effects.rofl over the table
+-- graph/effects/python.rofl): a call or a read that takes from outside is an input, a call that acts outside is a sink at
+-- the argument that says what it does. Between them the value is carried where flows[py] (flow.rofl) moves it inside a
+-- function, and through what computes a new value from it: `+` and `%`, an f-string, an attribute or an element read off
+-- it, a method called on it, a call of the library with no effect (`os.path.join`, `str`, `"{}".format`), a list that
+-- holds it. A call of the corpus is crossed by what its function says once of its parameters (summaries.rofl's
+-- py_pass): which of them its result carries, which of them reach a sink.
+--
+--   tainted[taint](S, Src, K)      the sink call S is handed what the input Src gave; K what kind of sink
+--   sinks_arg[taint](F, P, S, K)   the function F hands its parameter P (var(F, Name), elem(...) for *args) to the sink S
+--   py_carries[py](X, lab(O, Cut)) the place X may hold what O gave, O src(S) or arg(F, P), cleaned for the sink kind Cut
+--                                  (`none`; `command` after shlex.quote: still a path, no longer a command)
+--
+-- A value that becomes a number (`int`, `len`, `x.count(...)`) carries nothing. A library with no row carries what it is
+-- handed into its result; a closure and an argument of an unknown callee's callback are not followed.
+
+imports(taint, py). imports(taint, effect). imports(taint, main). imports(main, taint).
+imports(py, taint).
+
+-- ===================================================================== WHAT COMES IN AND WHAT GOES OUT
+edb(taint_source). edb(taint_sink). edb(taint_input_member). edb(taint_code_global). edb(py_taint_sql_key).
+edb(py_taint_cut). edb(py_taint_op). edb(py_taint_number_key). edb(py_cut_join).
+taint_source(env_read, env). taint_source(disk_read, file). taint_source(stdin, stdin). taint_source(net_request, network).
+taint_sink(proc_spawn, command). taint_sink(disk_write, path). taint_sink(disk_read, path). taint_sink(disk_delete, path).
+taint_sink(net_request, request). taint_sink(net_connect, request).
+-- the command line, which the table says as os_info
+taint_input_member("sys", "argv", argv).
+-- what runs a string as code; the table leaves them unsaid
+taint_code_global("eval"). taint_code_global("exec"). taint_code_global("compile").
+-- a database call of the table whose first argument is SQL
+py_taint_sql_key("execute"). py_taint_sql_key("executemany"). py_taint_sql_key("executescript").
+-- what makes a number of anything (all), and what makes a word of a command (command)
+py_taint_cut("int", "", all). py_taint_cut("float", "", all). py_taint_cut("bool", "", all). py_taint_cut("len", "", all).
+py_taint_cut("abs", "", all). py_taint_cut("round", "", all). py_taint_cut("ord", "", all). py_taint_cut("hash", "", all).
+py_taint_cut("id", "", all).
+py_taint_cut("shlex", "quote", command). py_taint_cut("pipes", "quote", command). py_taint_cut("shlex", "join", command).
+py_taint_number_key("count"). py_taint_number_key("index"). py_taint_number_key("find"). py_taint_number_key("rfind").
+py_taint_number_key("startswith"). py_taint_number_key("endswith"). py_taint_number_key("isdigit").
+py_taint_number_key("isalpha"). py_taint_number_key("isalnum"). py_taint_number_key("isnumeric").
+py_taint_op("+"). py_taint_op("%").
+py_cut_join(none, none, none). py_cut_join(none, command, command). py_cut_join(command, none, command).
+py_cut_join(command, command, command).
+
+-- ===================================================================== THE INPUTS
+py_source[py](C, K) :- call_effect[effect](C, E), taint_source(E, K).
+py_source[py](O, K) :- read_effect[effect](O, E), taint_source(E, K).
+py_source[py](O, K) :- root_read[effect](O, R, Key), taint_input_member(R, Key, K).
+py_carries[py](S, lab(src(S), none)) :- py_source[py](S, _).
+-- a parameter is its function's own label (not a method's receiver: what self holds is its attributes)
+py_carries[py](P, lab(arg(F, P), none)) :- py_named[py](F, _, P), not py_receiver[py](F, P).
+py_carries[py](elem(P), lab(arg(F, elem(P)), none)) :- py_rest[py](F, _, P).
+py_carries[py](elem(P), lab(arg(F, elem(P)), none)) :- py_kwrest[py](F, P).
+py_receiver[py](F, P) :- symbol[graph](F, method, _), py_param[py](F, 0, P).
+
+-- ===================================================================== WHERE IT GOES INSIDE A FUNCTION
+-- flows[py], but into a callee's parameter or out of its result: those the callee's summary says, below
+py_carries[py](Y, L) :- py_carries[py](X, L), flows[py](X, Y), not py_xcall[py](X, Y).
+py_xcall[py](A, P) :- py_pass[py](_, A, _, P).
+py_xcall[py](res(G), C) :- py_runs[py](C, G, _), flows[py](res(G), C).
+-- *args or **kwargs whole holds what its elements do
+py_carries[py](P, L) :- py_carries[py](elem(P), L).
+py_carries[py](E, L) :- py_carries[py](X, L), passes[value](E, X).
+
+-- ===================================================================== WHAT IS MADE FROM IT
+py_carries[py](B, L) :- py_carries[py](X, L), py_operand[py](B, X).
+py_operand[py](B, X) :- ts_k[ast_ts](B, python, binary_operator), attr[ast_ts](B, operator, Op), py_taint_op(Op),
+                        child[ast_ts](B, left, 0, X).
+py_operand[py](B, X) :- ts_k[ast_ts](B, python, binary_operator), attr[ast_ts](B, operator, Op), py_taint_op(Op),
+                        child[ast_ts](B, right, 0, X).
+-- an f-string, and strings written side by side
+py_operand[py](S, X) :- ts_k[ast_ts](I, python, interpolation), child[ast_ts](I, expression, 0, X), child[ast_ts](S, c, _, I).
+py_operand[py](S, X) :- ts_k[ast_ts](S, python, concatenated_string), child[ast_ts](S, c, _, X).
+-- what holds it: a list, a tuple, a set, a dict's value
+py_operand[py](L, X) :- py_holder[py](L), child[ast_ts](L, c, _, X).
+py_operand[py](D, X) :- ts_k[ast_ts](D, python, dictionary), child[ast_ts](D, c, _, Pr), ts_k[ast_ts](Pr, python, pair),
+                        child[ast_ts](Pr, value, 0, X).
+edb(py_holder_kind). py_holder_kind(list). py_holder_kind(tuple). py_holder_kind(set). py_holder_kind(expression_list).
+py_holder[py](L) :- py_holder_kind(K), ts_k[ast_ts](L, python, K).
+-- an attribute or an element read off it, a method of the library called on it
+py_operand[py](M, O) :- member[value](M, O, _), not callee[value](_, M).
+py_operand[py](N, O) :- member_expr[value](N, O, _).
+py_operand[py](C, O) :- callee[value](C, M), member[value](M, O, Key), not py_call[py](C, _, _), not py_taint_number_key(Key).
+-- a call of the library with no effect hands on what its arguments carry; a cut cleans it
+py_lib_arg[py](C, A) :- arg_node[code](C, _, A), not py_call[py](C, _, _), not call_effect[effect](C, _).
+py_lib_arg[py](C, A) :- kw_arg[code](C, _, A), not py_call[py](C, _, _), not call_effect[effect](C, _).
+py_cuts[py](C, K) :- api_at[effect](C, R, Key), py_taint_cut(R, Key, K).
+py_operand[py](C, A) :- py_lib_arg[py](C, A), not py_cuts[py](C, _).
+py_carries[py](C, lab(O, Cut2)) :- py_lib_arg[py](C, A), py_cuts[py](C, K), K != all, py_carries[py](A, lab(O, Cut)),
+                                   py_cut_join(Cut, K, Cut2).
+
+-- ===================================================================== ACROSS A CALL OF THE CORPUS, by the callee's summary
+py_ret[py](G, P, Cut) :- py_carries[py](res(G), lab(arg(G, P), Cut)).
+py_carries[py](C, lab(O, Cut2)) :- py_pass[py](C, A, G, P), py_ret[py](G, P, Cut1), py_carries[py](A, lab(O, Cut0)),
+                                   py_cut_join(Cut0, Cut1, Cut2).
+py_carries[py](C, lab(src(S), Cut)) :- py_carries[py](res(G), lab(src(S), Cut)), py_call[py](C, G, _).
+
+-- ===================================================================== THE SINKS
+py_sink_arg[py](C, A, K) :- call_effect[effect](C, E), taint_sink(E, K), K != command, arg_node[code](C, 0, A),
+                            not py_sql[py](C).
+py_sink_arg[py](C, A, command) :- call_effect[effect](C, proc_spawn), arg_node[code](C, _, A).
+py_sink_arg[py](C, A, code) :- api_at[effect](C, G, ""), taint_code_global(G), arg_node[code](C, 0, A).
+py_sink_arg[py](C, A, sql) :- py_sql[py](C), arg_node[code](C, 0, A).
+py_sql[py](C) :- api_at[effect](C, _, Key), py_taint_sql_key(Key), call_effect[effect](C, _).
+py_hit[py](S, O, K, Cut) :- py_sink_arg[py](S, A, K), py_carries[py](A, lab(O, Cut)), Cut != K.
+
+-- the function F hands its parameter P to the sink S, through what it calls too
+py_sinks[py](F, P, S, K, Cut) :- py_hit[py](S, arg(F, P), K, Cut).
+py_sinks[py](G, Q, S, K, Cut2) :- py_sinks[py](F, P, S, K, Cut1), py_pass[py](_, A, F, P), py_carries[py](A, lab(arg(G, Q), Cut0)),
+                                  py_cut_join(Cut0, Cut1, Cut2), Cut2 != K.
+py_into[py](S, Src, K) :- py_sinks[py](F, P, S, K, Cut1), py_pass[py](_, A, F, P), py_carries[py](A, lab(src(Src), Cut0)),
+                          py_cut_join(Cut0, Cut1, Cut2), Cut2 != K.
+
+tainted[taint](S, Src, K) :- py_hit[py](S, src(Src), K, _).
+tainted[taint](S, Src, K) :- py_into[py](S, Src, K).
+sinks_arg[taint](F, P, S, K) :- py_sinks[py](F, P, S, K, _).

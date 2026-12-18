@@ -90,6 +90,7 @@ no example shows **none**.
 | `lesson` | `"@lesson"` | [lesson-drift](../../../../examples/visual/lesson-drift.rofl.md), [lesson-fixpoint](../../../../examples/visual/lesson-fixpoint.rofl.md), [lesson-request](../../../../examples/visual/lesson-request.rofl.md) |  |
 | `stage` | `"@stage"` | [stage-code-to-scheme](../../../../examples/visual/stage-code-to-scheme.rofl.md) |  |
 | `terrain` | `"@terrain"` | [terrain-island](../../../../examples/visual/terrain-island.rofl.md) |  |
+| `flowchart` | `"@flowchart"` | [flowchart-merge-train](../../../../examples/visual/flowchart-merge-train.rofl.md) |  |
 
 ### `"@ask"`: Ask
 
@@ -139,6 +140,31 @@ no example shows **none**.
 - `rests_on_itself`: A block M rests on itself
 - `block_xyz`: A block M is drawn at X Y Z
 - `block_whd`: A block M is drawn W by D by H
+
+### `"@flowchart"`: The flowchart view
+
+[domains/cs/hci/visual/flowchart/flowchart.rofl.md](../../../../domains/cs/hci/visual/flowchart/flowchart.rofl.md), drawn by `draw flowchart`; read by 1 notebook of examples/.
+
+- `step`: A mark M is a step
+- `goes`: After a mark M comes a mark N
+- `goes_when`: After a mark M comes a mark N when S
+- `starts`: A mark M starts the flow
+- `lane`: The lane L is called S
+- `lane_order`: The lane L stands at the place I
+- `in_lane`: A mark M runs in the lane L
+- `step_kind`: A mark M is a step of the kind K
+- `on_main`: A mark M is on the main path
+- `subtitled`: A mark M is subtitled S
+- `tagged`: A mark M is tagged a tag K
+- `labelled`: A mark M is labelled S
+- `tag_colour`: A tag K is coloured C
+- `flowchart_step`: A mark M is drawn in the lane L at the column C as K
+- `flowchart_link`: The flowchart goes from a mark M to a mark N saying S
+- `flowchart_main`: The main path goes from a mark M to a mark N
+- `flowchart_back`: The way from a mark M to a mark N goes back
+- `flowchart_lane`: The lane L is drawn as S at the place I
+- `unreached`: No start reaches a mark M
+- `lane_unnamed`: No lane is called L
 
 ### `"@graph"`: The graph view
 
@@ -361,7 +387,7 @@ no example shows **none**.
 
 ### `"@tour"`: The tour view
 
-[domains/cs/hci/visual/tour/tour.rofl.md](../../../../domains/cs/hci/visual/tour/tour.rofl.md); read by 36 notebooks of examples/.
+[domains/cs/hci/visual/tour/tour.rofl.md](../../../../domains/cs/hci/visual/tour/tour.rofl.md); read by 37 notebooks of examples/.
 
 - `tour`: A tour T is titled S
 - `tour_step`: The tour T at its step N is titled S and says X

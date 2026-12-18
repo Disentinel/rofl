@@ -8,7 +8,7 @@ export type EngineName = 'rust' | 'typescript';
 export type Limit = { ms?: number; bytes?: number };
 /** A run's stop: true when the clock or the heap says so, and then `cause` says which. `left`: what remains of each; `said`: an engine stopped by one. */
 export type Stop = (() => boolean) & { cause?: string; left?: () => Limit; said?: (by: 'clock' | 'heap') => void };
-export type Walls = { budget: number; space?: number; stop?: Stop };
+export type Walls = { budget: number; space?: number; stop?: Stop; /** the name the world is kept under between runs and processes, an engine that keeps worlds taking the next run on from it by delta */ name?: string };
 export interface Engine {
   readonly name: EngineName;
   /** The model loaded in the engine and kept for the runs over it, and whether the engine took it; where it is not, the host loads it itself to say why at
@@ -17,7 +17,7 @@ export interface Engine {
   /** `core`, the model `model` loaded and not evaluated, over the code's facts `code`, one clause a line, evaluated: a world whose store says `partialEval` when it was cut short. */
   evaluated(core: Rofl, model: string, code: readonly string[], walls: Walls): Rofl;
   /** The same with the cells' texts loaded beside the code, in a world of its own; a text the engine refuses is said in `errors` at its place and left out. */
-  withCells(core: Rofl, model: string, code: readonly string[], texts: string[], walls: Walls): { world: Rofl; errors: string[][] };
+  withCells(core: Rofl, model: string, code: readonly string[], texts: string[], walls: Walls): { world: Rofl; errors: string[][]; /** raised unchanged from the world kept under `walls.name`, taken on by delta from it, or evaluated whole */ how?: 'evaluated' | 'edited' | 'kept' };
   /** A world this engine evaluated, with the base facts `lits` taken out and evaluated again, in a world of its own; a fact it cannot take out is said in `errors`. */
   excised(world: Rofl, lits: string[], walls: Walls): { world: Rofl; errors: string[] };
   /** A world this engine evaluated, asked `rels` besides what it asks: the rules the larger cone adds run over its store (docs/demand-cones.md). */

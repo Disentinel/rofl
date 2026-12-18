@@ -1,0 +1,31 @@
+<?php
+// php -d zend.assertions=1 verify/verify.php: the calls of src/App/Main.php run, and what each name holds asserted against expected.rofl
+foreach (['Util/Util.php', 'Util/Box.php', 'Util/Crate.php'] as $f) require __DIR__ . '/../src/' . $f;
+use Util\Util; use Util\Box; use Util\Crate;
+use function Util\apply; use function Util\pair;
+ini_set('assert.exception', 1);
+$box = new Box(Util::ident('T1'));
+assert($box->get() === 'T1');
+assert(Util::pick('T2') === 'T7');
+assert(Util::pick(b: 'T4', a: 'T3') === 'T4');
+$box->put('T5'); assert($box->take() === 'T5');
+assert(Util::NAME === 'T6');
+assert($box->twice('T8') === 'T8');
+assert(apply(function ($z) { return $z; }, 'T10') === 'T10');
+$box->setTag('T11'); assert($box->show() === 'T11');
+assert($box->mode === 'T12');
+assert((new Crate('T13'))->get() === 'T13');
+Util::keep('T14'); assert(Util::last() === 'T14');
+assert((new Box('T17', 'T16'))->take() === 'T16');
+Util::set($out, 'T18'); assert($out === 'T18');
+assert(Util::first('T19', 'T20') === 'T19');
+$args = ['T21']; assert(Util::ident(...$args) === 'T21');
+$arr = ['k' => 'T22']; assert($arr['k'] === 'T22');
+$list = []; $list[] = 'T23'; assert($list[0] === 'T23');
+[$p1, $p2] = pair('T24', 'T25'); assert($p1 === 'T24' && $p2 === 'T25');
+$pre = 'T26'; $fn = function () use ($pre) { return $pre; }; assert($fn() === 'T26');
+$af = fn($q) => $q; assert($af('T27') === 'T27');
+$mm = 'T28'; $g2 = fn() => $mm; assert($g2() === 'T28');
+$hidden = 'T29'; $nf = function () { return $hidden ?? null; }; assert($nf() === null);
+if (true) { $inner = 'T30'; } assert($inner === 'T30');
+echo "ok\n";

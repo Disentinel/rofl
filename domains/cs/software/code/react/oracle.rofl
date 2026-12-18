@@ -1,0 +1,18 @@
+-- oracle.rofl — @react AGAINST ITS ORACLE: examples/react/oracle/expected.rofl says what Chromium did for each element of
+-- the oracle's apps; here is where the model agrees and where it does not. Read with the apps' facts and @react.
+--   oracle_missed(El, E, W)   the browser did E when W and the model does not say it
+--   oracle_extra(El, E, W)    the model says E when W and the browser did not
+--   oracle_pass(El)           an element the oracle names whose effects are as the browser's
+--   oracle_score(P, W, N)     of the N elements, P pass, W are wrong
+edb(oracle_seen).
+oracle_seen(net_request). oracle_seen(navigate). oracle_seen(run_script).
+oracle_fn(El) :- expect(El, _, _).
+oracle_fn(El) :- quiet(El).
+oracle_said(El, E, W) :- oracle_fn(El), Pg is str_pre(El, "#"), I is str_seg(El, "#", 1), element_key[react](N, Pg, I),
+                         effect_of[react](N, E, W), oracle_seen(E).
+oracle_missed(El, E, W) :- expect(El, E, W), not oracle_said(El, E, W).
+oracle_extra(El, E, W) :- oracle_said(El, E, W), oracle_fn(El), not expect(El, E, W).
+oracle_wrong(El) :- oracle_missed(El, _, _).
+oracle_wrong(El) :- oracle_extra(El, _, _).
+oracle_pass(El) :- oracle_fn(El), not oracle_wrong(El).
+oracle_score(P, W, N) :- P is count(F : oracle_pass(F)), W is count(F2 : oracle_wrong(F2)), N is count(G : oracle_fn(G)).
