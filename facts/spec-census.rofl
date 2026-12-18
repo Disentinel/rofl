@@ -1107,6 +1107,7 @@ check[checks]("facts/goldens.rofl", "sealed_retract", world).
 check[checks]("facts/goldens.rofl", "sensors_t3", world).
 check[checks]("facts/goldens.rofl", "services", world).
 check[checks]("facts/goldens.rofl", "set_spelling", world).
+check[checks]("facts/goldens.rofl", "shell_flow", world).
 check[checks]("facts/goldens.rofl", "shell_inline", world).
 check[checks]("facts/goldens.rofl", "shell_oracle", world).
 check[checks]("facts/goldens.rofl", "spec_coverage", world).
