@@ -776,6 +776,7 @@ of its own and a manifest, `library.rofl`:
 | library | folder | needs |
 |---|---|---|
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
+| `concurrency` | `domains/cs/software/code/concurrency/` | what a race across a wait costs, from roles a language's model writes (`race_at`, `feeds`, `anew`, `guard`, `work`): `race_kind`, `acts_twice`, `harms` (*What a race costs, in any language*, below); `@python` and `@js` read its file |
 | `js` | `domains/cs/software/code/js/` | `roles` |
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
@@ -1166,6 +1167,33 @@ a missing attribute, a closure, a library's callback. Ask `rofl ask 'escapes[err
 of it is the chain down to the site. +1.3 % steps on 1000 files of Django, time and memory in noise. Checked by
 `npm test` as `python_errors` (`examples/python/errors`: Python ran every case, `trace.py`; `err_score(Kind, Hit,
 Missed, Wrong, N)`, 41 of 41 over escapes, handled, rethrown, swallowed and unhandled, 0 wrong).
+**What runs apart in Python and what it loses**: `concurrency.rofl` of `@python`
+(`domains/cs/software/code/python/concurrency.rofl`, book `[task]`, the words of `@js`'s `js-concurrency.rofl`):
+`task[task](F, async|thread|process|callback)`, `starts[task](X, F, How)` (the call that hands F to a thread, an
+executor, a pool, `asyncio.to_thread`, `loop.call_soon`), `thread[task](C)`, `floating[task](X)` (a coroutine or a
+task dropped), `never_runs[task](X)` (a coroutine nobody awaits), `detached[task](F, X)` (an `async def` handed where
+nobody awaits it), `race[task](W, Await)` (read before the await, written after it, outside the function: a module's
+name, `global`, `self.attr`, `d[k]`), and what it costs from `@concurrency` (below), `unlocked[task](W, Place)` (a thread's write with no `with lock:`),
+`loop_wait[task](Await, Loop)`, `serial[task](A, B)`, `shared[task](Place, F)`. What the library does is read from
+typeshed's stubs (`py_async`, `py_takes_fn`, `py_alias` of `domains/cs/software/code/python/facts/stdlib-surface.rofl`); where a handed function runs is
+the table `conc_where` of the file, by class. Not followed: a write by a method call (`d.update`), `acquire()` and
+`release()` as calls, what a thread's target calls, `loop.create_task`. Ask `rofl ask 'race[task](W, A)' @python
+code.rofl`. +0.5 % steps on 1000 files of Django, memory in noise. Checked by `npm test` as `python_concurrency`
+(`examples/python/concurrency`: Python ran every case, `trace.py`, each race twice at once and one after the other;
+`conc_score(Kind, Hit, Missed, Wrong, N)`, 31 of 31 over 43 cases, 0 wrong; a lost update is seen as a state that
+differs from the runs one after the other, work done twice as more calls, an act done twice as more lines in a file).
+**What a race costs, in any language**: `@concurrency` (`domains/cs/software/code/concurrency/races.rofl`) says it once
+from roles a language's model writes in book `[race]` (as `@roles` is one vocabulary for every parser): `race_at(W, Await)`,
+`feeds(W)` (the value written is made of what was read before the wait), `anew(W)` (`x -= a`), `guard(W, Await,
+done|value)` (a check of the place decides the write: is it there yet, or how much), `work(Await, Effect)` (the effect
+of what is awaited). It answers `race[task](W, A)`, `race_kind[task](W, A, lost_update|stale_check|effect_twice|done_twice|blind)`,
+`acts_twice[task](W, A, Effect)` (a done check lets two tasks both do an act outside that is not idempotent: write,
+send, spawn, print; reading the disk, the clock, the environment is) and `harms[task](W, A)` (lost_update, stale_check,
+effect_twice: state lost or an act repeated; done_twice and blind only spend work). `@python` (`concurrency.rofl`) and
+`@js` (`js-concurrency.rofl`) both write the roles; `rofl ask 'harms[task](W, A)' @python code.rofl`. Checked by
+`python_concurrency` (Python ran it) and `js_concurrency` (`kind_missing`, `kind_extra` by hand per case; ESLint's
+require-atomic-updates does not see a stale check, `balance -= n` after `if (balance >= n) await ...`). Django 1000
+files: 1 lost update (sessions `apop`), 7 done twice, no act twice; cost in noise.
 **Where a value of C# goes**: `flows[csharp](X, Y)` of `@csharp` (`domains/cs/software/code/csharp/flow.rofl`), the value
 at X may be the value at Y unchanged: a name read or assigned, an argument into the parameter of the overload whose arity
 the call has, by position or by name, a default where the call leaves one out, a `ref` or `out` parameter back into the

@@ -1,6 +1,6 @@
 ---
 world: js-concurrency
-books: code, effect, error, flow, main, task, tree, value
+books: code, effect, error, flow, main, race, task, tree, value
 default: task
 ---
 
@@ -16,8 +16,14 @@ default: task
 >                             queueMicrotask, nextTick), macrotask (a timer), io (a callback of an outside call)
 >   thread[task](C)           C starts code that runs beside this one (`new Worker`)
 >   floating[task](X)         the promise X is dropped: nobody waits for it, what follows runs before it is done
->   race[task](W, A)          W writes a value another task may write, from what was read of it before the await A:
->                             a task that ran during A wrote in vain (`x += await f()`, `if (!c) c = await f()`)
+>   race_at[race](W, A)       W writes a value another task may write, and the task read it before the await A
+>                             (`x += await f()`, `if (!c) c = await f()`), with the other roles of
+>                             ../../concurrency/races.rofl, which says race, race_kind, acts_twice and harms from them:
+>                             feeds (the read is in the value, or in the value of a binding the value reads), anew
+>                             (`x += ...`, or the value reads the binding again), guard (the condition the write executes
+>                             on, or one that returns before the await, reads the binding: `<`, `>`, `<=`, `>=` ask a
+>                             value, `==`/`!=` too unless the other side is null or undefined, anything else asks done),
+>                             work (the awaited call's effect, a library call's own or the function's it resolves to)
 >   loop_wait[task](A, L)     the await A waits on every turn of the loop L, and no turn needs what the last gave:
 >                             the turns could run together
 >   serial[task](A, B)        the await B comes right after the await A and uses nothing A's step gave: the two
@@ -35,7 +41,7 @@ default: task
 
 Reads:
 
-- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect), [effect_of](js-api-effects.rofl.md#effect_of)
 - from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [resolves](js-callgraph.rofl.md#resolves)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
@@ -51,8 +57,12 @@ Reads:
   - <a id="binary"></a>`binary`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
+  - <a id="awaits"></a>`awaits`
   - <a id="binds"></a>`binds`
   - <a id="discards"></a>`discards`
+  - <a id="executes_if"></a>`executes_if`
+  - <a id="exits"></a>`exits`
+  - <a id="literal"></a>`literal`
   - <a id="ref"></a>`ref`
   - <a id="repeats"></a>`repeats`
 
@@ -67,6 +77,14 @@ Reads:
 | `task` | `effect` |
 | `task` | `error` |
 | `main` | `task` |
+| `race` | `task` |
+| `race` | `flow` |
+| `race` | `value` |
+| `race` | `tree` |
+| `race` | `code` |
+| `race` | `effect` |
+| `race` | `main` |
+| `main` | `race` |
 
 > WHEN A CALLBACK RUNS: the host's callers that run it later, by the turn they run it in
 
@@ -152,7 +170,9 @@ Declared as facts:
   - LR < LA;
   - unless [`assign`](#assign)(something, R, something).
 
-<a id="race"></a>`race`(W, X) either:
+In the race:
+
+<a id="race_at"></a>`race_at`(W, X) either:
 
 1. if all of:
    - [`read_before`](#read_before)(D, F, X);
@@ -167,6 +187,8 @@ Declared as facts:
    - [`inside`](#inside)(W, X).
 
 > `x = x + await f()`: the left operand is read before the right one waits
+
+In the task:
 
 <a id="inline_wait"></a>`inline_wait`(D, L, X, W) either:
 
@@ -188,7 +210,9 @@ Declared as facts:
    - [`inside`](#inside)(Rt, X);
    - [`inside`](#inside)(W, N).
 
-`race`(W, X) either:
+In the race:
+
+`race_at`(W, X) either:
 
 1. if [`inline_wait`](#inline_wait)(D, L, X, W) and [`read_of`](js-dataflow.rofl.md#read_of)(D, L);
 2. if all of:
@@ -202,8 +226,156 @@ Declared as facts:
    - [`suspends`](js-controlflow.rofl.md#suspends)(X, F, `later`) in the value;
    - [`inside`](#inside)(W, X).
 
+> WHAT A RACE COSTS: the roles of ../../concurrency/races.rofl
+
+In the task:
+
+<a id="race_on"></a>`race_on`(W, D, F) if all of:
+  - [`race_at`](#race_at)(W, something);
+  - [`write_of`](js-dataflow.rofl.md#write_of)(D, W);
+  - [`home_of`](js-dataflow.rofl.md#home_of)(W, F);
+  - [`outside`](#outside)(D, F).
+
+<a id="in_value"></a>`in_value`(W, V) if all of:
+  - [`race_on`](#race_on)(W, something, something);
+  - [`assign`](#assign)(W, something, V);
+  - V differs from W.
+
+`in_value`(W, N) if [`in_value`](#in_value)(W, V) and [`inside`](#inside)(V, N).
+
+In the race:
+
+<a id="feeds"></a>`feeds`(W) either:
+
+1. if [`race_at`](#race_at)(W, Y), [`assign`](#assign)(W, something, W), and [`inside`](#inside)(W, Y);
+2. if all of:
+   - [`race_on`](#race_on)(W, D, something);
+   - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
+   - [`in_value`](#in_value)(W, R);
+3. if all of:
+   - [`race_on`](#race_on)(W, D, F);
+   - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
+   - [`home_of`](js-dataflow.rofl.md#home_of)(R, F);
+   - [`assign`](#assign)(X, T, V);
+   - [`local_init`](#local_init)(V, R);
+   - [`binds`](#binds)(T, Name);
+   - [`home_of`](js-dataflow.rofl.md#home_of)(X, F);
+   - [`in_value`](#in_value)(W, R2);
+   - [`ref`](#ref)(R2, Name).
+
+In the task:
+
+<a id="local_init"></a>`local_init`(V, N) either:
+
+1. if all of:
+   - [`race_on`](#race_on)(something, D, something);
+   - [`read_of`](js-dataflow.rofl.md#read_of)(D, V);
+   - N is V;
+2. if all of:
+   - [`race_on`](#race_on)(something, D, something);
+   - [`read_of`](js-dataflow.rofl.md#read_of)(D, N);
+   - [`inside`](#inside)(V, N).
+
+In the race:
+
+<a id="anew"></a>`anew`(W) either:
+
+1. if [`race_on`](#race_on)(W, something, something) and [`assign`](#assign)(W, something, W);
+2. if all of:
+   - [`race_on`](#race_on)(W, D, something);
+   - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
+   - [`in_value`](#in_value)(W, R).
+
+> a condition that reads the binding: the write executes on it, or a return executes on it before the await
+
+In the task:
+
+<a id="cond_reads"></a>`cond_reads`(G, W) either:
+
+1. if all of:
+   - [`race_on`](#race_on)(W, D, F);
+   - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
+   - [`home_of`](js-dataflow.rofl.md#home_of)(R, F);
+   - [`executes_if`](#executes_if)(something, G, something);
+   - [`inside`](#inside)(G, R);
+2. if all of:
+   - [`race_on`](#race_on)(W, D, F);
+   - [`read_of`](js-dataflow.rofl.md#read_of)(D, G);
+   - [`home_of`](js-dataflow.rofl.md#home_of)(G, F);
+   - [`executes_if`](#executes_if)(something, G, something).
+
+<a id="guards"></a>`guards`(W, X, G) either:
+
+1. if all of:
+   - [`race_at`](#race_at)(W, X);
+   - [`cond_reads`](#cond_reads)(G, W);
+   - [`executes_if`](#executes_if)(N, G, something);
+   - [`inside`](#inside)(N, W);
+2. if all of:
+   - [`race_at`](#race_at)(W, X);
+   - [`cond_reads`](#cond_reads)(G, W);
+   - [`executes_if`](#executes_if)(N, G, something);
+   - [`exits`](#exits)(J, `return`);
+   - [`inside`](#inside)(N, J);
+   - [`at`](#at)(G, something, LG);
+   - [`at`](#at)(X, something, LA);
+   - LG < LA;
+3. if all of:
+   - [`race_at`](#race_at)(W, X);
+   - [`cond_reads`](#cond_reads)(G, W);
+   - [`executes_if`](#executes_if)(J, G, something);
+   - [`exits`](#exits)(J, `return`);
+   - [`at`](#at)(G, something, LG);
+   - [`at`](#at)(X, something, LA);
+   - LG < LA.
+
+`value_cmp` includes "<", ">", "<=", ">=".
+
+`eq_cmp` includes "==", "!=", "===", "!==".
+
+<a id="value_test"></a>`value_test`(G) either:
+
+1. if all of:
+   - [`guards`](#guards)(something, something, G);
+   - [`binary`](#binary)(G, Op, something, something) in the value;
+   - [`value_cmp`](#value_cmp)(Op);
+2. if all of:
+   - [`guards`](#guards)(something, something, G);
+   - [`binary`](#binary)(G, Op, L, R) in the value;
+   - [`eq_cmp`](#eq_cmp)(Op);
+   - unless [`literal`](#literal)(L, `null`);
+   - unless [`ref`](#ref)(L, "undefined");
+   - unless [`literal`](#literal)(R, `null`);
+   - unless [`ref`](#ref)(R, "undefined").
+
+In the race:
+
+<a id="guard"></a>`guard`(W, X, N) either:
+
+1. if [`guards`](#guards)(W, X, G), [`value_test`](#value_test)(G), and N is `value`;
+2. if [`guards`](#guards)(W, X, G) and N is `done`, unless [`value_test`](#value_test)(G).
+
+<a id="work"></a>`work`(Y, E) either:
+
+1. if all of:
+   - [`race_at`](#race_at)(something, Y);
+   - [`awaits`](#awaits)(Y, X);
+   - [`call_effect`](js-api-effects.rofl.md#call_effect)(X, E);
+2. if all of:
+   - [`race_at`](#race_at)(something, Y);
+   - [`awaits`](#awaits)(Y, X);
+   - a call X [resolves to](js-callgraph.rofl.md#resolves) G;
+   - [the effect](js-api-effects.rofl.md#effect_of) of G is E.
+
+Declared as facts:
+
+- <a id="value_cmp"></a>`value_cmp` — rows in this file
+- <a id="eq_cmp"></a>`eq_cmp` — rows in this file
+
 > A LOOP THAT WAITS: an await in the body of a loop of the same function, unless what it gives goes to a binding the
 > next turn reads (it is declared outside the loop)
+
+In the task:
 
 <a id="loop_wait"></a>`loop_wait`(X, L) if all of:
   - [`suspends`](js-controlflow.rofl.md#suspends)(X, F, `later`) in the value;
