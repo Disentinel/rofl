@@ -131,3 +131,20 @@ fn a_lattice_and_a_threshold_are_taken_on_by_delta_from_the_kept_world() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A delta every worker declines (the change made unknowns) runs the world anew once: the answer is said once,
+/// not once a worker.
+#[test]
+fn a_delta_every_worker_declines_answers_once() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-decline-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let cache = dir.join("cache");
+    std::fs::write(dir.join("a.rofl"), "edb(cw_v).\n").unwrap();
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/checks/agg-carry-plain-data.rofl");
+    std::fs::copy(data, dir.join("b.rofl")).unwrap();
+    rofl(&dir, &cache, &["why", "edb(cw_v)", "a.rofl"]);
+    let (out, said) = rofl(&dir, &cache, &["why", "edb(cw_v)", "b.rofl"]);
+    assert_eq!(out.matches("[axiom]").count(), 1, "{out}\n{said}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
