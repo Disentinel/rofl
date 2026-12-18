@@ -1071,6 +1071,19 @@ standard input), `process.kill(pid, 0)`; any other value keeps the table's rows.
 (`opts.mode === 'w'`) is no condition: the way stays `always`. It costs +1.8 % steps and no memory over `@js` without it
 (webpack/lib, 450 files: 31 functions whose effect only a condition opens). Checked by `npm test` as `js_guards` over
 `examples/checks/guards/src`: each case owes what its name says.
+**Types** (which method a typed receiver runs) is `domains/cs/software/code/js/rules/js-types.rofl`, part of `@js`:
+where the values do not reach a receiver (a parameter of an exported function, a field a constructor was handed, a
+result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` (also `resolves[code](C, M)`, so the
+call graph, effects, taint and errors see it) is every method the call may run: the type's own and those of every class
+below it, an interface's implementations, each by its own method or the nearest inherited one. Type arguments travel
+(`targ[typed](E, I, T)`): a class's method returning its type parameter (`Box<Store>.get()`), a library member that
+returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`). A union
+is read part by part and narrowed by `instanceof` both ways and by a guard whose function says `x is T`;
+`unknown_call[typed](C, any)` is a call on `any`, said unknown rather than guessed. Checked by `npm test` as `js_types`
+over `examples/checks/types/src` against TypeScript's own language service (`examples/checks/types/oracle.mjs`, "go to
+implementation"). vscode's src/vs/base (309 files): call edges 15.9 K -> 25.2 K (4 735 calls no value reached), steps
++7.8 %, time +4 %, the heap 5.2 -> 7.4 GB: the call graph's closure (`eff_reaches`, stored on mesh) grows 2.8 -> 6.9 M
+pairs, mostly `dispose()` on an `IDisposable`, which every disposable class implements.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
@@ -1699,6 +1712,30 @@ net/http, fileutils, ..) is still the table's (w_stdlib_ruby_lib). Checked by `n
 (`examples/ruby/oracle`, `oracle.rofl`): 63 pass, 2 unknown, 0 wrong of 65 (the table alone 31 / 25 / 9). Unknown: a
 `select` some library class of the table makes loud, a URI object's host (lib/). rubocop's lib/ (962 files, fast
 build, 4 cores) costs 6 s and 1.36 GB with and without @ruby; library calls said 2 812 -> 10 033 of 40 344.
+
+**Dart's libraries** are the library `@dart` (`domains/cs/software/code/dart/`), over `@graph`'s Dart and its effect
+table: `rofl ask 'effect_named[effect](Fn, E)' @dart code.rofl`, where code.rofl is what `ts_tree DIR` wrote. The runtime
+is Dart 3.14.4 (the current stable) on the VM on x86_64 Linux: sdk/lib (core, async, collection, convert, io, isolate,
+math, typed_data, _http, _internal) with the VM's patches of sdk/lib/_internal/vm applied as the compiler applies them
+(`scanner/patch.ts`: an `@patch` class's members replace the `external` ones of the library's class), and the natives
+those patches name (`@pragma("vm:external-name", "File_Open")`) in C++ under runtime/bin, runtime/lib and runtime/vm's
+OS layer, read by `scanner/natives.ts` (its own `#if` of a Linux x64 build) as a call graph over `@cpp` and `@c`
+(`scanner/natives.rofl`; an IO service request `_IOService.fileOpen` is the handler `File::OpenRequest` of
+runtime/bin/io_service.h). `scanner/dart_sdk.ts SDK` reads the Dart with `@graph` and `scanner/stdlib.rofl` in passes to
+a fixpoint (the first optimistic, as @kotlin and @swift; five passes of about 12 s, 1.5 GB), writing
+`domains/cs/software/code/dart/facts/dart-surface.rofl`: 5 091 functions, 4 237 free, 336 with an effect, 518 open. A
+member a `final` class declares without a body (String's `codeUnitAt`) is what its implementations below it do (the VM's
+_OneByteString and _TwoByteString), a recognized native (`vm:recognized`) is the compiler's and calls nothing.
+`dart-effects.rofl` says a call by them: a typed key by its row, a public type by the hidden one its constructors make
+(`File` by `_File`), a top-level getter by its type (`utf8.encode`), a name no function makes loud quiet on a value of no
+known type; a FileMode decides `open`/`openSync` (read, write, append, writeOnly as File::Open's flags), the parameter's
+default when the call gives none. Rows of graph/effects/dart.rofl win per key, and some were corrected by these sources
+(Directory.list reads metadata, Process.run and start read the environment and start a thread). Checked by `npm test`
+as `dart_oracle` (`examples/dart/oracle`, `oracle.rofl`): 52 pass, 10 unknown, 0 wrong of 62 (the table alone 23 / 24 /
+15). Unknown: Uri.parse, padLeft, split, toStringAsFixed, jsonDecode, join, fromMillisecondsSinceEpoch, each down to a
+member called on a value of no type the SDK writes (w_stdlib_dart_rest). dart-lang/pub and dart-lang/test (1 109 files,
+fast build, 4 cores) cost 20.2 s and 2.24 GB without @dart, 19.6 s and 2.25 GB with it (noise); library calls said 1 110 of 9 317 ->
+4 921 of 9 600.
 
 ## JS code, through the Rust engine
 

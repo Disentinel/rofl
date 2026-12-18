@@ -1,0 +1,54 @@
+-- natives.rofl — WHAT EACH NATIVE OF THE DART VM AND EACH REQUEST OF ITS IO SERVICE DOES, read with @cpp's derivation
+-- (cpp/cpp-effects.rofl: a body's effects up its call graph from the C library's functions) over the rows
+-- scanner/natives.ts wrote of the VM's C++, and with @c for what the C library's functions do. natives.ts asks the dt_
+-- relations here and hands them to dart_sdk.ts, which writes them into facts/dart-surface.rofl.
+--
+--   dt_native(N, E)     the native N (`@pragma("vm:external-name", "File_Open")` in the Dart) has the effect E
+--   dt_native_def(N)    the native N has a body here (one with no effect does nothing outside)
+--   dt_io(K, E)         the request `_IOService.K` (fileOpen) has the effect E, as io_service.cc hands it to `File::OpenRequest`
+--   dt_io_def(K)        the request K has a body here
+--   dt_libc_unsaid(N)   a function the VM calls that neither the VM nor musl defines: the work list
+
+-- THE C LIBRARY BENEATH, as @c says it of musl's functions (glibc's names the VM calls are musl's too); a call on a
+-- descriptor already open (read, write, fstat, a socket's recv) does nothing more: opening it was the act
+edb(dt_on_open).
+dt_on_open("read"). dt_on_open("write"). dt_on_open("pread"). dt_on_open("pwrite"). dt_on_open("pread64"). dt_on_open("pwrite64").
+dt_on_open("readv"). dt_on_open("writev"). dt_on_open("close"). dt_on_open("lseek"). dt_on_open("lseek64"). dt_on_open("fstat").
+dt_on_open("fstat64"). dt_on_open("fsync"). dt_on_open("fdatasync"). dt_on_open("ioctl"). dt_on_open("fcntl"). dt_on_open("dup").
+dt_on_open("dup2"). dt_on_open("dup3"). dt_on_open("ftruncate"). dt_on_open("ftruncate64"). dt_on_open("flock").
+dt_on_open("recv"). dt_on_open("recvfrom"). dt_on_open("recvmsg"). dt_on_open("send"). dt_on_open("sendto"). dt_on_open("sendmsg").
+dt_on_open("shutdown"). dt_on_open("getsockopt"). dt_on_open("setsockopt"). dt_on_open("getsockname"). dt_on_open("getpeername").
+dt_on_open("poll"). dt_on_open("epoll_wait"). dt_on_open("epoll_ctl"). dt_on_open("readdir"). dt_on_open("readdir64").
+dt_on_open("closedir"). dt_on_open("fdopendir"). dt_on_open("isatty"). dt_on_open("tcgetattr"). dt_on_open("tcsetattr").
+dt_on_open("mmap"). dt_on_open("munmap"). dt_on_open("fchmod"). dt_on_open("futimens"). dt_on_open("accept"). dt_on_open("accept4").
+dt_on_open("fwrite"). dt_on_open("fflush"). dt_on_open("fputs"). dt_on_open("fputc"). dt_on_open("fclose").
+-- the glibc names of the large-file calls are musl's plain ones (`open64` is open, `stat64` stat)
+dt_c_name(N, N) :- dt_free_name(N).
+dt_free_name(N) :- cxx_free(_, _, _, N, _).
+dt_c_name(N, B) :- dt_free_name(N), L is str_len(N), L >= 3, L2 is L - 2, T is str_sub(N, L2, 2), T = "64",
+                   B is str_sub(N, 0, L2).
+dt_c_row(N, E) :- dt_c_name(N, B), api_effect(c, B, "", E), not dt_on_open(B), not api_effect(cpp, N, "", _).
+dt_c_row(N, E) :- dt_c_name(N, B), api_argc(c, B, "", _, E), not dt_on_open(B), not api_effect(cpp, N, "", _).
+cxx_edge_eff(N, E) :- dt_c_row(N, E).
+-- `environ` named (natives.ts writes it as a call): the process's environment read
+cxx_edge_eff("__environ_read", env_read).
+-- the system's generator opened by its device (natives.ts writes `open("/dev/urandom", ..)` as a call of its own)
+cxx_edge_eff("__dev_random", random).
+
+-- THE EMBEDDER'S HOOKS: the VM calls back what the embedder handed it when it started (runtime/bin/main_impl.cc:
+-- `init_params.entropy_source = DartUtils::EntropySource`), so a call of the hook does what that function does
+edb(dt_hook). dt_hook("entropy_source_callback", "DartUtils", "EntropySource").
+cxx_eff(F, L, E) :- cxx_free(F, L, _, N, _), dt_hook(N, C, M), cxx_def(F2, L2, C, M, _, _), cxx_eff(F2, L2, E).
+
+-- WHAT A NATIVE AND A REQUEST DO
+dt_native(N, E) :- cxx_def(F, L, "", N, _, _), cxx_eff(F, L, E).
+dt_native_def(N) :- cxx_def(_, _, "", N, _, _).
+dt_io(K, E) :- dt_io_req(K, T, M), cxx_def(F, L, T, M, _, _), cxx_eff(F, L, E).
+dt_io_def(K) :- dt_io_req(K, T, M), cxx_def(_, _, T, M, _, _).
+
+-- THE WORK LIST
+dt_known(N) :- dt_c_name(N, B), api_none(c, B, "").
+dt_known(N) :- dt_c_row(N, _).
+dt_known(N) :- api_effect(cpp, N, "", _).
+dt_known(N) :- cxx_def(_, _, _, N, _, _).
+dt_libc_unsaid(N) :- cxx_free(_, _, _, N, _), not dt_known(N).
