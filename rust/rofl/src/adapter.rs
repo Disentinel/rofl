@@ -273,8 +273,12 @@ impl Session {
     }
 
     fn send(&mut self, journal: Option<&Path>) -> Result<usize, String> {
-        // (what is wanted is read off the world settled: an addition not taken by delta left it to evaluate)
-        self.eval.ensure().map_err(|h| crate::describe(&h))?;
+        // (what is wanted is read off the world settled: an addition not taken by delta left it to evaluate; where no
+        // rule concludes a want, the given ones are all there are, and nothing is evaluated for them)
+        let want = self.eval.h.intern("want_of");
+        if self.eval.rules.iter().any(|r| r.clause.head.rel == want) {
+            self.eval.ensure().map_err(|h| crate::describe(&h))?;
+        }
         let wants = rows(self, "want_of", 2);
         if wants.is_empty() {
             return Ok(0);

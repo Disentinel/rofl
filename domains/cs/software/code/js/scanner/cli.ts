@@ -1,4 +1,6 @@
-// npm run scan -- DIR [FILE] [--out OUT]   a directory of JS/TS in, the facts the JS model reads out (docs/cli.md)
+// npm run scan -- DIR [FILE] [--out OUT] [--skip GLOB]...   a directory of JS/TS in, the facts the JS model reads out
+// (docs/cli.md); `--skip` leaves out the paths a glob names, as oxc_scan reads it (`*`, `?`, `**`; a pattern without `/` a
+// name at any depth)
 //
 // With FILE, a path from DIR, only that file is parsed and every path under DIR is still told: what a world's
 // `scanner(js, "node domains/cs/software/code/js/scanner/cli.ts DIR")` runs for each file it asks for.
@@ -25,10 +27,18 @@ const NOT_CODE = /\.d\.[mc]?ts$|\.min\.js$/;
 
 const MANIFEST = /^(package|tsconfig|jsconfig)\.json$/;
 
-function walk(root: string, dir: string, out: string[], manifests: string[] = []): void {
+/** A glob of `--skip`, read as oxc_scan reads it: tested on the path from DIR when it holds a `/`, else on the name. */
+function glob(p: string): (rel: string, name: string) => boolean {
+  const re = p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/|\*\*|\*|\?/g, (m) => ({ '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' } as Record<string, string>)[m]);
+  const g = new RegExp(`^${re}$`);
+  return p.includes('/') ? (rel) => g.test(rel) : (_, name) => g.test(name);
+}
+
+function walk(root: string, dir: string, out: string[], skip: ((rel: string, name: string) => boolean)[], manifests: string[] = []): void {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const rel = dir ? `${dir}/${e.name}` : e.name;
-    if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(root, rel, out, manifests); }
+    if (skip.some((g) => g(rel, e.name))) continue;
+    if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(root, rel, out, skip, manifests); }
     else if (CODE.test(e.name) && !NOT_CODE.test(e.name)) out.push(rel);
     else if (MANIFEST.test(e.name)) manifests.push(rel);
   }
@@ -50,14 +60,20 @@ function scanner(): string {
 }
 
 const argv = process.argv.slice(2);
-const USAGE = 'usage: rofl scan DIR [FILE] [--out OUT]   (npm run scan -- ... in the repository): the facts of the JS/TS files under DIR, then `rofl ask L @js OUT`';
+const USAGE = 'usage: rofl scan DIR [FILE] [--out OUT] [--skip GLOB]...   (npm run scan -- ... in the repository): the facts of the JS/TS files under DIR, then `rofl ask L @js OUT`';
 if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); process.exit(0); }
 const at = argv.indexOf('--out');
 const out = at >= 0 ? argv.splice(at, 2)[1] : undefined;
+const skips: string[] = [];
+for (let i = argv.indexOf('--skip'); i >= 0; i = argv.indexOf('--skip')) {
+  const g = argv.splice(i, 2)[1];
+  if (!g) { console.error(USAGE); process.exit(1); }
+  skips.push(g);
+}
 if (argv.length < 1 || argv.length > 2 || (at >= 0 && !out)) { console.error(USAGE); process.exit(1); }
 const [root, one] = argv;
 const files: string[] = [], manifests: string[] = [];
-walk(root, '', files, manifests);
+walk(root, '', files, skips.map(glob), manifests);
 const bin = scanner();
 const sink = out ? fs.createWriteStream(out) : process.stdout;
 const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.write(text)) done(); else sink.once('drain', () => done()); });
@@ -72,7 +88,7 @@ const previous = kept !== undefined && isColumns(kept) ? fromColumns(kept) : kep
 // the column form (docs/cli.md, Model libraries) unless a kept world asks to inherit ids from its previous scan, which
 // is read as text
 const columns = prev === undefined;
-const child = spawn(bin, ['--no-start', ...(columns ? ['--columns'] : []), root, ...(one === undefined ? [] : [one])], { stdio: ['ignore', 'pipe', 'inherit'] });
+const child = spawn(bin, ['--no-start', ...(columns ? ['--columns'] : []), ...skips.flatMap((g) => ['--skip', g]), root, ...(one === undefined ? [] : [one])], { stdio: ['ignore', 'pipe', 'inherit'] });
 const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
 // the text goes through in chunks, cut at a line, and only its facts are counted
 const held: Buffer[] = [];
