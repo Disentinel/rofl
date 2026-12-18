@@ -19,6 +19,7 @@ Three levels of demand, told apart by what the answer to a question must hold:
 | relation | every rule of every relation a question reaches | built, below |
 | column | a relation without the columns nobody reads | not built; measured below |
 | fact (pattern) | the instances a question reaches, by sideways information passing | not built; measured below: 70-72% of the relation cone on the JS model |
+| fact (constant) | the base facts some premise of the cone can match by its constants, carried down through views and aliases (`Program::read_patterns`, mesh) | built for the question verbs; hono's tree under `calls`: attributes 83 K -> 62 K, node, line and child read whole by the roles |
 
 A notebook asks by itself (`playground/host.ts`, `f_a_notebook_asks_the_cone_of_its_lines`): the
 world of the model over the code is asked the relations of every `?`, `never`, `unsure`, `why` and

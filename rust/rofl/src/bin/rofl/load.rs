@@ -1079,6 +1079,10 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if excises {
         args.push("--keys".into());
     }
+    // the cone of the question, where the session did not load the world to say it
+    for r in question_rels(o).into_iter().flatten() {
+        args.extend(["--asks".to_string(), r]);
+    }
     args.extend(o.files.iter().cloned());
     *MESH_ARGS.lock().unwrap() = Some(args.clone());
     let mut asked = args.clone();
