@@ -1,0 +1,46 @@
+-- js-guards-check.rofl — when an effect happens (world js_guards), over examples/checks/guards/src: each function the
+-- module exports is a case and the word before `_` in its name says what it owes: `off` a call in it whose arguments
+-- turn its callee's effect off and none let through, `on` one let through and none off, `if` an effect it has only
+-- under a condition, `open` an effect under an argument the model cannot read, `always` an effect with a way under no
+-- condition, `dead` an effect no way of it reaches.
+case_fn(F, Name) :- fn_name[code](F, Name), exported_fn(F).
+exported_fn(F) :- entry_point[code](F).
+owes(Name, P) :- case_fn(_, Name), P is str_pre(Name, "_").
+in_case(N, Name) :- inside[tree](F, N), case_fn(F, Name).
+found(Name, "off") :- effect_off[gate](S, _), in_case(S, Name).
+found(Name, "on") :- effect_at[gate](S, _), runs_now[code](S, H), effect_if[gate](H, _), in_case(S, Name).
+found(Name, "if") :- effect_if[gate](F, _), case_fn(F, Name).
+found(Name, "open") :- effect_when[gate](F, _, open, _, _, _), case_fn(F, Name).
+found(Name, "always") :- effect_when[gate](F, _, always, _, _, _), case_fn(F, Name).
+found(Name, "dead") :- effect_dead_in[gate](F, _), case_fn(F, Name).
+-- what each kind must not be told
+owes_none(Name, "on") :- owes(Name, "off").
+owes_none(Name, "off") :- owes(Name, "on").
+owes_none(Name, "always") :- owes(Name, "if").
+owes_none(Name, "always") :- owes(Name, "off").
+owes_none(Name, "if") :- owes(Name, "open").
+owes_none(Name, "if") :- owes(Name, "always").
+-- both must be empty
+guards_missing(Name, P) :- owes(Name, P), not found(Name, P).
+guards_extra(Name, P) :- owes_none(Name, P), found(Name, P).
+-- what each case is told, for the reader
+guard_seen(Name, E, Kind, W, K, How) :- effect_when[gate](F, E, Kind, W, K, How), case_fn(F, Name).
+guard_off(Name, E, Line) :- effect_off[gate](S, E), in_case(S, Name), at[tree](S, _, Line).
+-- the `lib` cases, effect by effect: lib_has what the case must have, lib_lacks what it must not
+edb(lib_has). edb(lib_lacks).
+lib_has("lib_open_read", disk_read). lib_lacks("lib_open_read", disk_write).
+lib_has("lib_open_write", disk_write). lib_lacks("lib_open_write", disk_read).
+lib_has("lib_open_both", disk_write). lib_has("lib_open_both", disk_read).
+lib_has("lib_open_default", disk_read). lib_lacks("lib_open_default", disk_write).
+lib_has("lib_open_unread", disk_write). lib_has("lib_open_unread", disk_read).
+lib_has("lib_stdout", stdout). lib_lacks("lib_stdout", disk_write).
+lib_has("lib_stderr", stderr). lib_lacks("lib_stderr", disk_write).
+lib_has("lib_file", disk_write). lib_lacks("lib_file", stdout).
+lib_has("lib_stdin", stdin). lib_lacks("lib_stdin", disk_read).
+lib_has("lib_ping", os_info). lib_lacks("lib_ping", proc_signal).
+lib_has("lib_kill", proc_signal).
+lib_seen(Name, E) :- effect_of[effect](F, E), case_fn(F, Name).
+guards_missing(Name, E) :- lib_has(Name, E), not lib_seen(Name, E).
+guards_extra(Name, E) :- lib_lacks(Name, E), lib_seen(Name, E).
+owes(Name, "lib") :- lib_has(Name, _).
+found(Name, "lib") :- lib_has(Name, _).
