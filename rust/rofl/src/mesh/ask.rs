@@ -61,7 +61,8 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
                     }
                 }
             }
-            _ => bound.push((i, h.canon(*a))),
+            // (a value's number is made from its text, so the rows are told by number, read as text only where kept)
+            _ => bound.push((i, super::wn::val_of(&h, *a))),
         }
     }
     let asked: Vec<&Rows> = rels.iter()
@@ -90,7 +91,7 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
         }
         for row in vals.chunks(arity) {
             scanned += 1;
-            if same.iter().any(|&(a, b)| row[a] != row[b]) || bound.iter().any(|(c, t)| text(row[*c]) != *t) {
+            if same.iter().any(|&(a, b)| row[a] != row[b]) || bound.iter().any(|(c, v)| row[*c] != *v) {
                 continue;
             }
             rows.push(col.iter().map(|&c| text(row[c])).collect());
@@ -141,12 +142,14 @@ pub fn places(rels: &[Rows], a: &Answer) -> Vec<(String, Vec<String>)> {
             s
         }
     };
+    // (a node is an atom, its number made from its text: only the rows of the answer's nodes are read as text)
+    let want: std::collections::HashSet<u64> = a.rows.iter().flatten().map(|v| d.atom(v)).collect();
     let rows = |name: &str, arity: usize| rels.iter().find(|r| r.name == name && r.arity == arity).map(|r| r.rows);
     let sites: Vec<String> = rows("site[fixpointplan]", 2).map_or_else(Vec::new, |v| v.chunks(2).map(|r| format!("{}[{}]", text(r[0]), text(r[1]))).collect());
     let mut at: std::collections::HashMap<String, Vec<String>> = Default::default();
     for s in &sites {
         for r in rows(s, 3).into_iter().flat_map(|v| v.chunks(3)) {
-            if val::is_atom(r[0]) {
+            if want.contains(&r[0]) {
                 at.entry(text(r[0])).or_insert_with(|| r[1..].iter().map(|&v| text(v)).collect());
             }
         }

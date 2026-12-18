@@ -424,7 +424,7 @@ fn fits(p: &Pat, v: Val, bound: &mut Vec<(Sym, Val)>) -> bool {
 }
 
 /// A ground term as a value of the workers, made where it is not held yet.
-fn val_of(h: &Heap, t: Term) -> Val {
+pub(crate) fn val_of(h: &Heap, t: Term) -> Val {
     let d = val::dict();
     match t.kind() {
         TermK::Int(n) => val::int(n),
