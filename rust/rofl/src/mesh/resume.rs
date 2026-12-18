@@ -237,7 +237,7 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
         for s in &mut sh {
             let at = &ws[i.min(ws.len())..];
             let n = s.read_words(at).ok_or(damaged)?;
-            if !summed(at).is_some_and(|k| k == n) {
+            if summed(at).is_none_or(|k| k != n) {
                 return Err(damaged.into());
             }
             i += n + 1;
