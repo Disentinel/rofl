@@ -34,10 +34,11 @@ mod remote;
 mod render;
 mod sarif;
 mod seed;
+mod scale;
 mod serve;
 mod wire;
 
-const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl bugreport VERB ARGS... > report.md | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
+const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--budget 2m] [--json] | rofl explain --scale[=N,...,all] world.rofl | rofl bugreport VERB ARGS... > report.md | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
 /// `@LIST` replaced by the files it names; every `@LIBRARY` of the command resolved together, their files where the first stood.
 fn listed(args: Vec<String>) -> Vec<String> {
@@ -85,6 +86,10 @@ fn listed(args: Vec<String>) -> Vec<String> {
 
 /// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
 fn run(args: Vec<String>) {
+    // (the curve cuts the world file's own scans, so it reads the world file before it is named by its files)
+    if args.first().is_some_and(|a| a == "explain") && args.iter().any(|a| a.starts_with("--scale")) {
+        return scale::main(args[1..].to_vec());
+    }
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
     match cmd.as_str() {

@@ -6379,13 +6379,15 @@ In the flow:
 
 `input_node`(T, X) if [`hop_node`](#hop_node)(T, X).
 
-`key_on`(R, Key, N, E) either:
+`key_on`(R, Key, `input`, field(M, Key)) if [`key_this`](#key_this)(R, Key, M).
 
-1. if [`key_this`](#key_this)(R, Key, M), N is `input`, and E is field(M, Key);
-2. if all of:
-   - [`key_wanted`](#key_wanted)(R, Key);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O));
-   - [`via_holds`](#via_holds)(C, O, Key, N, E).
+> (an instance is held by every expression that reads it: a key the instance holds is met with the expressions that
+> want that key by an index on the key, not with every holder of the instance and then a check of the key,
+> f_key_on_met_every_holder_of_an_instance)
+
+<a id="wanted_inst"></a>`wanted_inst`(R, C, O, Key) if [`key_wanted`](#key_wanted)(R, Key) and [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
+
+`key_on`(R, Key, VK, X) if [`wanted_inst`](#wanted_inst)(R, C, O, Key) and [`via_holds`](#via_holds)(C, O, Key, VK, X).
 
 <a id="via_obj"></a>`via_obj`(a [member access](#member_node_v) N, O, C, Obj) if [`may_be`](js-api-effects.rofl.md#may_be)(O, `inst`, via(C, Obj)) and [`object_of`](js-structure.rofl.md#object_of)(N, O).
 

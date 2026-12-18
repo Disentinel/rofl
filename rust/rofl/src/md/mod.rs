@@ -677,22 +677,11 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     out.extend(loads.iter().map(|l| normal(&dir.join(&l[0]))));
     for p in &packages { out.extend(package_books(path, &dir, p)?); }
     out.push(absolute(path));
-    let skips: Vec<Vec<String>> = facts("skip").into_iter().filter(|g| g.len() == 2).collect();
-    if let Some(g) = skips.iter().find(|g| !roots.iter().any(|r| r.first() == g.first())) {
-        return Err(format!("{}: skip({}, ..) names no scan_root({}, ..) of this world", path.display(), g[0], g[0]));
-    }
-    if !roots.is_empty() {
+    let scans = scans_of(path, &dir, &roots, &facts("skip"), &scanners)?;
+    if !scans.is_empty() {
         let mut req = String::from("-- the scans of a world file, written by the engine\n");
-        for r in roots.iter().filter(|r| r.len() == 2) {
-            let mut cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
-            for g in skips.iter().filter(|g| g[0] == r[0]) {
-                if g[1].is_empty() || g[1].contains(char::is_whitespace) {
-                    return Err(format!("{}: skip({}, {:?}): a glob is one word, no spaces", path.display(), g[0], g[1]));
-                }
-                cmd += &format!(" --skip {}", g[1]);
-            }
-            let root = normal(&dir.join(&r[1]));
-            req += &format!("scanner({}, {:?}).\nscan_request({}, {:?}).\n", r[0], cmd, r[0], root.display().to_string());
+        for (name, cmd, root) in &scans {
+            req += &format!("scanner({name}, {cmd:?}).\nscan_request({name}, {:?}).\n", root.display().to_string());
         }
         let at = cache_home().join("rofl/worlds").join(format!("{}.scan.rofl", crate::store::fnv64(&format!("{}", absolute(path).display()))));
         std::fs::create_dir_all(at.parent().unwrap_or(Path::new("."))).map_err(|e| format!("{}: {e}", at.display()))?;
@@ -702,6 +691,50 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         out.push(at);
     }
     Ok(Some(out))
+}
+
+/// Each `scan_root(NAME, DIR)` of a world file as the scan it asks for: the library, the scanner's command with its
+/// `--skip GLOB` words, and the folder.
+fn scans_of(path: &Path, dir: &Path, roots: &[Vec<String>], skips: &[Vec<String>], scanners: &[(String, String)]) -> Result<Vec<(String, String, PathBuf)>, String> {
+    let skips: Vec<&Vec<String>> = skips.iter().filter(|g| g.len() == 2).collect();
+    if let Some(g) = skips.iter().find(|g| !roots.iter().any(|r| r.first() == g.first())) {
+        return Err(format!("{}: skip({}, ..) names no scan_root({}, ..) of this world", path.display(), g[0], g[0]));
+    }
+    let mut out = Vec::new();
+    for r in roots.iter().filter(|r| r.len() == 2) {
+        let mut cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
+        for g in skips.iter().filter(|g| g[0] == r[0]) {
+            if g[1].is_empty() || g[1].contains(char::is_whitespace) {
+                return Err(format!("{}: skip({}, {:?}): a glob is one word, no spaces", path.display(), g[0], g[1]));
+            }
+            cmd += &format!(" --skip {}", g[1]);
+        }
+        out.push((r[0].clone(), cmd, normal(&dir.join(&r[1]))));
+    }
+    Ok(out)
+}
+
+/// The scans a world file asks for (`scan_root`), each as its library, the scanner's command and the folder: what
+/// `rofl explain --scale` cuts into slices.
+pub fn world_scans(path: &Path) -> Result<Vec<(String, String, PathBuf)>, String> {
+    let text = read_file(path)?;
+    let mut h = crate::term::Heap::default();
+    let clauses = crate::rofl_parse::parse(&mut h, &text).map_err(|e| format!("{}: {e:?}", path.display()))?;
+    let facts = |rel: &str| -> Vec<Vec<String>> {
+        clauses.iter().filter(|c| c.body.is_empty() && h.name(c.head.rel) == rel).map(|c| {
+            c.head.args.iter().map(|t| match t.kind() { crate::term::TermK::Atom(s) | crate::term::TermK::Str(s) => h.name(s).to_string(), _ => h.canon(*t) }).collect()
+        }).collect()
+    };
+    let uses = facts("uses");
+    let mut scanners: Vec<(String, String)> = facts("scanner").into_iter().filter(|a| a.len() == 2).map(|a| (a[0].clone(), a[1].clone())).collect();
+    if !uses.is_empty() {
+        let asks: Vec<(String, libs::Req)> = uses.iter().map(|u| Ok((u[0].clone(), u.get(1).map_or(Ok(libs::Req::any()), |r| libs::Req::parse(r))?))).collect::<Result<_, String>>()?;
+        for l in &libs::resolve(&asks, &tree_roots(), engine_version())? {
+            if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
+        }
+    }
+    let dir = absolute(path.parent().unwrap_or(Path::new("")));
+    scans_of(path, &dir, &facts("scan_root"), &facts("skip"), &scanners)
 }
 
 /// `packages(npm, "package-lock.json", "enox://HOST/IDENTITY")`: the book of each package and version the lockfile

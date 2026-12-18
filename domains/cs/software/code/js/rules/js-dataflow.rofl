@@ -2382,7 +2382,11 @@ hop_node[flow](hop(M, K, M2), X)        :- hop_val[flow](M, K, M2, inst, via(_, 
 hop_node[flow](hop(M, K, M2), X)        :- hop_val[flow](M, K, M2, input, T), input_node[flow](T, X).
 input_node[flow](T, X)                  :- hop_node[flow](T, X).
 key_on[flow](R, Key, input, field(M, Key)) :- key_this[flow](R, Key, M).
-key_on[flow](R, Key, VK, X)             :- key_wanted[flow](R, Key), may_be[flow](R, inst, via(C, O)), via_holds[flow](C, O, Key, VK, X).
+-- (an instance is held by every expression that reads it: a key the instance holds is met with the expressions that
+-- want that key by an index on the key, not with every holder of the instance and then a check of the key,
+-- f_key_on_met_every_holder_of_an_instance)
+wanted_inst[flow](R, C, O, Key)         :- key_wanted[flow](R, Key), may_be[flow](R, inst, via(C, O)).
+key_on[flow](R, Key, VK, X)             :- wanted_inst[flow](R, C, O, Key), via_holds[flow](C, O, Key, VK, X).
 via_obj[flow](N, O, C, Obj)          :- may_be[flow](O, inst, via(C, Obj)), object_of[code](N, O), member_node_v[flow](N).
 member_via[flow](N, O, C, Obj, Key)  :- via_obj[flow](N, O, C, Obj), selects[flow](N, Key).
 may_be[flow](N, VK, X)               :- member_via[flow](N, _, C, Obj, Key), via_holds[flow](C, Obj, Key, VK, X).

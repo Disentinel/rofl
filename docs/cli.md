@@ -754,13 +754,25 @@ time doubles: the news of its last 4 rounds are no fewer than of the 4 before.
 growing: layer 51 has run 23 s and 58 rounds, its news not falling (202492 -> 407673 over the last 4 rounds), 6970 MB resident; most new: wput[flow] 228732, bare_node[flow] 5286, via_sum[flow] 3943, via_holds[flow] 3924 (series: ~/.cache/rofl/runs/1797586283-25584.jsonl)
 ```
 
-**How a question's cost grows with the code**: `npm run scale -- DIR [--ask L] [--points 100,200,450,all] [--limit 2m]
-[FILE...]` takes the first N JS/TS files of DIR in path order (with every package.json and tsconfig of DIR), scans
-them and asks `rofl ask L @js FILE... SLICE --budget LIMIT` afresh for each point, and prints files, facts, seconds,
-the most the run was resident and `k`, the exponent of seconds against the point before (seconds ~ files^k; 1 is
-linear). A point that meets the limit ends the curve. excalidraw's packages, 2026-12-18 (fast build, 4 cores):
-50/100/200/400 files 2.9/5.8/11.7/15.1 s (k 1.00, 1.00, 0.37), 736 files stopped at the 60 s limit after 96 s, 13.5 GB
-(k >= 3.04).
+**Which rule makes a world explode: `rofl explain --scale world.rofl`.** Over a world file that scans a folder
+(`scan_root`, *A world file*), `rofl explain --scale[=N,N,...,all] [--budget 2m] [--ask L] world.rofl` takes the files
+the scanner reads in path order and explains the world afresh over the first N of each point (100, 200, 400 and all
+by default; the configuration it reads, package.json, tsconfig.json, Cargo.toml, in every point), each under the
+clock of `--budget` (2 minutes where none is given). Each point says its steps, seconds, the most it was resident,
+the exponent k of its seconds against the point before (seconds ~ files^k), what came in since (its tests and its
+folders) and its longest layer with the relations that led it; a point stopped at the clock ends the curve. Then, within
+the steepest step of the curve (the most steps a file that came in brought; a stop at the clock the steepest), the
+first file at which the world tips (stops at the clock where the step's end stopped, else passes half the step's
+steps) is found by halving, every file before it in the world: a rule explodes on what files meet, so a file alone
+is not asked. The world is explained without that file and with it, and the rules whose steps it raised most are
+said, each with its new facts and its steps for a new fact. The file only sets the rule off; the answer is the rule.
+Halving a file alone (keeping the half that costs more) was tried first over excalidraw and ended on a file that
+added 0.2 % of the steps: no file alone explodes, the tests do with the helpers they call. `--json` gives `points`, each with
+`files`, `steps`, `seconds`, `peak_mb`, `k`, `stopped`, `came_in` and `longest_layer`, and `culprit` with `file`,
+`steps_without`, `steps_with` and `rules` (`rule`, `more_steps`, `more_new`). `rofl explain --json` alone gives
+`by_rule` beside `rules`: every rule's text, steps and new facts. Over excalidraw's packages the curve is linear to
+400 files and bends past them, where 145 of the 336 files that come in are tests: the same 549 files without the
+tests answer in 23 s and 7 GB, with them the world runs past 96 s.
 
 ## A bug report: `rofl bugreport`
 

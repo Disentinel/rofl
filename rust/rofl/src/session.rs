@@ -2204,6 +2204,15 @@ fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
 /// The world evaluated is a kept one taken on by delta: its scans run again are told their stale output, as `rescan`.
 pub static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// What a scanner read under `root` when run over it (its `-- reads: PATH` lines), the files alone, by path.
+pub fn scanned_files(cmd: &str, root: &std::path::Path) -> Result<Vec<std::path::PathBuf>, String> {
+    let out = run_program(cmd, Some(&root.display().to_string()), None, false)?;
+    let mut files: Vec<std::path::PathBuf> = out.lines().filter_map(|l| l.strip_prefix("-- reads: ")).map(std::path::PathBuf::from).filter(|p| p.starts_with(root) && p.is_file()).collect();
+    files.sort();
+    files.dedup();
+    Ok(files)
+}
+
 /// One scan run: the storeroom's answer while every stamp holds, else the command run with the path last.
 fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, String> {
     run_program(cmd.ok_or("no scanner(Kind, Command) for this kind")?, Some(path), None, inherit)

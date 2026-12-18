@@ -60,12 +60,17 @@ pub fn main(args: Vec<String>) {
     let budget: u64 = all.iter().map(|c| c.budget).sum();
     if json {
         let holed: Vec<serde_json::Value> = holes.iter().map(|(r, why)| serde_json::json!({ "id": s.eval.h.name(*r), "where": at.get(r).map(|w| format!("{}:{}", w.file, w.line)), "hole": s.eval.h.name(*why) })).collect();
+        // every rule's steps and new facts, by its text: what `--scale` sets a world against another with
+        let by_rule: Vec<serde_json::Value> = all.iter().filter(|c| c.work > 0).map(|c| {
+            let text = s.eval.rules.iter().find(|r| r.id == c.rule).map_or_else(|| s.eval.h.name(c.rule).to_string(), |r| rofl::reflect::canon_clause(&s.eval.h, &r.clause));
+            serde_json::json!([text, c.work, c.new])
+        }).collect();
         let layers: Vec<serde_json::Value> = rofl::mesh::series_layers().iter().map(|l| {
             let mut by: Vec<(&String, &usize)> = l.by.iter().collect();
             by.sort_by_key(|x| std::cmp::Reverse(*x.1));
             serde_json::json!({ "layer": l.layer, "seconds": l.to - l.from, "rounds": l.rounds, "news": l.news, "growing": l.growing, "most": by.iter().take(5).map(|(n, c)| serde_json::json!([n, c])).collect::<Vec<_>>() })
         }).collect();
-        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules, "layers": layers }));
+        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules, "layers": layers, "by_rule": by_rule }));
     } else {
         match &stopped {
             Some(w) => {

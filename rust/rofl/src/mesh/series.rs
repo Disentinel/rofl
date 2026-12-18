@@ -144,7 +144,7 @@ pub fn round(layer: u64, round: u64, news: usize, top: &[(&str, usize)], firings
         l.to = t;
         l.rounds += 1;
         l.news += news;
-        l.growing = not_falling;
+        l.growing = not_falling && in_layer >= LAYER_SAID;
         for (name, c) in top {
             *l.by.entry(name.to_string()).or_default() += c;
         }
