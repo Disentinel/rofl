@@ -1,6 +1,7 @@
 // oxc_scan — JS/TS source through oxc, its tree as facts in the [ast_oxc] perspective, without judgement.
 //
-//   oxc_scan DIR [FILE...] [--out OUT] [--no-start]  every JS/TS file under DIR (or the FILEs alone, paths from DIR), facts on stdout, the same bytes
+//   oxc_scan DIR [FILE...] [--out OUT] [--no-start] [--skip GLOB]...  every JS/TS file under DIR but those a glob skips
+//                                      (or the FILEs alone, paths from DIR), facts on stdout, the same bytes
 //                                      for the same tree; a file oxc refuses is named on stderr and the exit code is 2
 //
 // The tree is oxc_ast's own (the Rust structs, not oxc's ESTree output), read through the Debug that oxc derives on
@@ -25,16 +26,37 @@ use std::io::Write as _;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-fn walk(root: &Path, dir: &str, files: &mut Vec<String>, dirs: &mut Vec<String>) {
+/// `--skip GLOB`: a path under DIR left out, as .gitignore reads a pattern: `*` and `?` within a name, `**` across
+/// folders; a pattern without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from DIR
+/// (`src/**/gen`). A folder skipped is not walked.
+fn skipped(rel: &str, skip: &[String]) -> bool {
+    fn glob(p: &[u8], s: &[u8]) -> bool {
+        match p {
+            [] => s.is_empty(),
+            [b'*', b'*', b'/', rest @ ..] => glob(rest, s) || (0..s.len()).any(|i| s[i] == b'/' && glob(rest, &s[i + 1..])),
+            [b'*', b'*', rest @ ..] => (0..=s.len()).any(|i| glob(rest, &s[i..])),
+            [b'*', rest @ ..] => (0..=s.len()).take_while(|&i| i == 0 || s[i - 1] != b'/').any(|i| glob(rest, &s[i..])),
+            [b'?', rest @ ..] => s.first().is_some_and(|&c| c != b'/') && glob(rest, &s[1..]),
+            [c, rest @ ..] => s.first() == Some(c) && glob(rest, &s[1..]),
+        }
+    }
+    let name = rel.rsplit('/').next().unwrap_or(rel);
+    skip.iter().any(|p| if p.contains('/') { glob(p.as_bytes(), rel.as_bytes()) } else { glob(p.as_bytes(), name.as_bytes()) })
+}
+
+fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: &mut Vec<String>) {
     dirs.push(dir.to_string());
     let mut es: Vec<_> = std::fs::read_dir(root.join(dir)).unwrap().filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
     for e in es {
         let name = e.file_name().to_string_lossy().to_string();
         let rel = if dir.is_empty() { name.clone() } else { format!("{dir}/{name}") };
+        if skipped(&rel, skip) {
+            continue;
+        }
         if e.file_type().map(|t| t.is_dir()).unwrap_or(false) {
             if name != "node_modules" && !name.starts_with('.') {
-                walk(root, &rel, files, dirs);
+                walk(root, &rel, skip, files, dirs);
             }
         } else if [".js", ".ts", ".tsx", ".mjs", ".cjs", ".jsx", ".mts", ".cts"].iter().any(|x| name.ends_with(x))
             && ![".d.ts", ".d.mts", ".d.cts", ".min.js"].iter().any(|x| name.ends_with(x))
@@ -55,13 +77,18 @@ fn main() {
         args.remove(i);
         args.remove(i)
     });
+    let mut skip = Vec::new();
+    while let Some(i) = args.iter().position(|a| a == "--skip") {
+        args.remove(i);
+        skip.push(args.remove(i));
+    }
     if args.is_empty() {
-        eprintln!("usage: oxc_scan DIR [FILE...] [--out OUT]");
+        eprintln!("usage: oxc_scan DIR [FILE...] [--out OUT] [--skip GLOB]...");
         std::process::exit(1);
     }
     let root = Path::new(&args[0]);
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
-    walk(root, "", &mut files, &mut dirs);
+    walk(root, "", &skip, &mut files, &mut dirs);
     let parsed: Vec<String> = if args.len() > 1 { args[1..].to_vec() } else { files };
     let mut w: Box<dyn std::io::Write> = match &out {
         Some(o) => Box::new(std::io::BufWriter::new(std::fs::File::create(o).unwrap())),
