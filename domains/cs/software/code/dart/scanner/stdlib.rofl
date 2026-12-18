@@ -1,0 +1,159 @@
+-- stdlib.rofl — WHAT DART'S CORE LIBRARIES DO, read from their own sources: the libraries of sdk/lib the VM builds
+-- (dart:core, async, collection, convert, io, isolate, math, typed_data, _http, _internal, cli, concurrent) with the VM's
+-- patches over them (sdk/lib/_internal/vm and vm_shared), read by @graph as one corpus of Dart, and the natives they call
+-- (facts the pass is handed: dt_native, dt_io, from scanner/natives.ts over the VM's C++). scanner/dart_sdk.ts asks these,
+-- a pass at a time, with dart-effects.rofl over the rows the pass before wrote, and writes facts/dart-surface.rofl; the
+-- model reads that file, never the sources.
+--
+--   src_fn(Owner, Name, Lo, Hi, State)  a function with a body: a member of the class, mixin, enum or extension Owner
+--                                    ("" at the top), Name "" for an unnamed constructor (`File(path)`), called with Lo to Hi
+--                                    arguments; State free, effect or open as @graph derived it
+--   src_effect(Owner, Name, Lo, Hi, E)  an effect it has, by a proof through its body
+--   src_up(Type, Super)              the type extends, implements or mixes in Super (`class _File extends FileSystemEntity
+--                                    implements File`): what the public type promises, the private one does
+--   src_get(Owner, Name, State)      a getter, or a static field with an initializer (`static final localHostname =
+--   src_get_effect(Owner, Name, E)   _Platform.localHostname`, run on its first read): reading it runs that code
+--   src_ret(Owner, Name, Type)       the type a function, a getter or a field declares, by its last name: what the value it
+--                                    gives is read as
+--   src_mode(Owner, Name, Default)   the function takes a named `mode` of the type FileMode, Default when it is not given
+--   src_quiet_name(Name)             every function and getter of that name is free, and no table says an effect for it: a
+--                                    call of it on a value of no known type is quiet
+--   src_hope_name(Name)              no function of that name has an effect (some may be open): the first pass's hope
+dt_scanning(yes).
+-- an `external` function at the top of a file (`external bool identical(..)`) is a function too: the VM gives its body
+ts_def(dart, external_function_declaration, function, signature).
+
+-- THE TYPE A DECLARATION IS A MEMBER OF: the class, mixin, enum or extension whose body holds it (an extension's members are
+-- of the type it is `on`), or "" at the top of a file
+edb(ds_type_kind).
+ds_type_kind(class_declaration). ds_type_kind(mixin_declaration). ds_type_kind(enum_declaration).
+ds_type_kind(extension_type_declaration).
+ds_tname(E, T) :- ts_k[ast_ts](E, dart, K), ds_type_kind(K), child[ast_ts](E, name, 0, X), ts_text[ast_ts](X, T).
+ds_tname(E, T) :- ts_k[ast_ts](E, dart, extension_declaration), child[ast_ts](E, class, 0, X), ts_leaf[ast_ts](X, L), ts_text[ast_ts](L, T).
+ds_in(D, T) :- ds_tname(E, T), child[ast_ts](E, body, 0, B), child[ast_ts](B, c, _, M), ts_k[ast_ts](M, dart, member_declaration),
+               child[ast_ts](M, c, _, D).
+ds_in(D, T) :- ds_tname(E, T), child[ast_ts](E, body, 0, B), child[ast_ts](B, c, _, D), ts_k[ast_ts](D, dart, enum_constant).
+ds_in(D, "") :- child[ast_ts](R, c, _, D), ts_k[ast_ts](R, dart, source_file).
+-- what a type extends, implements or mixes in
+edb(ds_up_field).
+ds_up_field(superclass). ds_up_field(interfaces). ds_up_field(mixins).
+ds_upnode(E, U) :- child[ast_ts](E, F, _, L), ds_up_field(F), child[ast_ts](L, c, _, U).
+ds_upnode(E, U) :- child[ast_ts](E, superclass, _, S), child[ast_ts](S, c, _, M), ts_k[ast_ts](M, dart, mixins), child[ast_ts](M, c, _, U).
+src_up(T, P) :- ds_tname(E, T), ts_k[ast_ts](E, dart, K), K != extension_declaration, ds_upnode(E, U), ts_k[ast_ts](U, dart, type_identifier),
+                ts_text[ast_ts](U, P), T != P.
+src_up(T, P) :- ds_tname(E, T), ts_k[ast_ts](E, dart, K), K != extension_declaration, ds_upnode(E, U), ts_leaf[ast_ts](U, L),
+                ts_text[ast_ts](L, P), T != P.
+
+-- THE CONSTRUCTORS: `File(path)`, `factory File(path)` and `File._(..)` are functions here too, the calls in their bodies (and
+-- in their initializer lists) their calls; an unnamed one is the type called (key "")
+ds_ctor_sig(D, S) :- ts_k[ast_ts](D, dart, method_declaration), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, _, S),
+                     ts_k[ast_ts](S, dart, K), dart_ctor_kind(K).
+ds_ctor_sig(D, S) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, S), ts_k[ast_ts](S, dart, K), dart_ctor_kind(K).
+ds_unnamed(D) :- ds_ctor_sig(D, S), not child[ast_ts](S, name, 1, _).
+ts_fn_node[ast_ts](D) :- ds_unnamed(D).
+-- THE FUNCTIONS
+ds_fname(D, "") :- ds_unnamed(D).
+ds_fname(D, N) :- fn[graph](D), name_of[graph](D, N), not ds_unnamed(D).
+ds_body(D) :- child[ast_ts](D, body, 0, _).
+ds_body(D) :- ds_ctor_sig(D, S), child[ast_ts](S, c, _, I), ts_k[ast_ts](I, dart, initializers).
+ds_fn(D, O, N) :- ds_fname(D, N), ds_in(D, O), ds_body(D).
+-- an unnamed constructor with neither a body nor an initializer list (`const Duration({..})` assigns its fields) does nothing
+ds_fn(D, O, "") :- ds_unnamed(D), ds_in(D, O), not ds_body(D).
+ds_state(D, effect) :- ds_fn(D, _, _), effect_of[effect](D, _).
+ds_state(D, open) :- ds_fn(D, _, _), effect_open[effect](D), not effect_of[effect](D, _).
+ds_state(D, free) :- ds_fn(D, _, _), not effect_of[effect](D, _), not effect_open[effect](D).
+ds_ar(D, L, H) :- ds_fn(D, _, _), arity[code](D, L, H).
+ds_ar(D, L, -1) :- ds_fn(D, _, _), arity_from[code](D, L).
+ds_ar(D, 0, 9) :- ds_fn(D, _, _), not arity[code](D, _, _), not arity_from[code](D, _).
+src_fn(O, N, L, H, S) :- ds_fn(D, O, N), ds_ar(D, L, H), ds_state(D, S).
+src_effect(O, N, L, H, E) :- ds_fn(D, O, N), ds_ar(D, L, H), effect_of[effect](D, E).
+-- a class that declares no constructor has the default one, which does nothing
+ds_has_ctor(T) :- ds_ctor_sig(D, _), ds_in(D, T).
+src_fn(T, "", 0, 0, free) :- ds_tname(E, T), ts_k[ast_ts](E, dart, class_declaration), not ds_has_ctor(T).
+
+-- THE GETTERS AND THE FIELDS THAT RUN CODE: a getter is a function of the graph's already; a static field's initializer runs
+-- on its first read, a function here
+ds_field(S, N) :- ts_k[ast_ts](S, dart, static_final_declaration), child[ast_ts](S, name, 0, X), ts_text[ast_ts](X, N),
+                  child[ast_ts](S, value, 0, _).
+ts_fn_node[ast_ts](S) :- ds_field(S, _).
+ds_field_in(S, O) :- ds_field(S, _), child[ast_ts](L, c, _, S), child[ast_ts](D, c, _, L), ds_in(D, O).
+ds_getter(D) :- ts_k[ast_ts](D, dart, method_declaration), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, _, G),
+                ts_k[ast_ts](G, dart, getter_signature).
+ds_getter(D) :- ts_k[ast_ts](D, dart, function_declaration), child[ast_ts](D, signature, 0, G), ts_k[ast_ts](G, dart, getter_signature).
+ds_get(D, O, N) :- ds_getter(D), ds_in(D, O), ds_fname(D, N), ds_body(D).
+ds_get(S, O, N) :- ds_field(S, N), ds_field_in(S, O).
+ds_gstate(G, effect) :- ds_get(G, _, _), effect_of[effect](G, _).
+ds_gstate(G, open) :- ds_get(G, _, _), effect_open[effect](G), not effect_of[effect](G, _).
+ds_gstate(G, free) :- ds_get(G, _, _), not effect_of[effect](G, _), not effect_open[effect](G).
+src_get(O, N, S) :- ds_get(G, O, N), ds_gstate(G, S).
+src_get_effect(O, N, E) :- ds_get(G, O, N), effect_of[effect](G, E).
+-- the type each declares
+src_ret(O, N, T) :- ds_fn(D, O, N), N != "", ts_ret[ast_ts](D, X), ts_leaf[ast_ts](X, L), ts_text[ast_ts](L, T).
+src_ret(O, N, T) :- ds_getter(D), ds_in(D, O), ds_fname(D, N), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, _, G),
+                    child[ast_ts](G, return_type, 0, X), ts_leaf[ast_ts](X, L), ts_text[ast_ts](L, T).
+src_ret(O, N, T) :- ds_field_in(S, O), ds_field(S, N), child[ast_ts](L0, c, _, S), child[ast_ts](P, c, _, L0), child[ast_ts](P, _, _, X),
+                    ts_k[ast_ts](X, dart, type), ts_leaf[ast_ts](X, L), ts_text[ast_ts](L, T).
+-- a field whose value is a type's constructor called (`static final stdout = Stdout._(..)`) is of that type
+src_ret(O, N, T) :- ds_field_in(S, O), ds_field(S, N), child[ast_ts](S, value, 0, V), callee[value](V, F), ts_text[ast_ts](F, T), ds_type(T).
+ds_type(T) :- ds_tname(_, T).
+
+-- A MODE THAT DECIDES: a named parameter `mode` of the type FileMode, and the mode it takes when the call gives none
+ds_mode_param(D, Dv) :- ds_fn(D, _, _), child[ast_ts](D, signature, 0, M), ds_under(M, P), ts_k[ast_ts](P, dart, formal_parameter),
+                        child[ast_ts](P, name, 0, X), ts_text[ast_ts](X, "mode"), child[ast_ts](P, c, 0, Ty), ts_leaf[ast_ts](Ty, TL),
+                        ts_text[ast_ts](TL, "FileMode"), child[ast_ts](Q, c, _, P), child[ast_ts](Q, c, _, V), member[value](V, _, Dv).
+ds_under(M, X) :- child[ast_ts](M, _, _, X), not ts_k[ast_ts](X, dart, function_body).
+ds_under(M, Y) :- ds_under(M, X), child[ast_ts](X, _, _, Y).
+src_mode(O, N, Dv) :- ds_fn(D, O, N), ds_mode_param(D, Dv).
+
+-- WHAT THE VM DOES BENEATH: an `external` function the VM implements in C++ (`@pragma("vm:external-name", "File_Open")`) does
+-- what that native does (dt_native); one with no body there is open; an `external` declaration a patch fills (`@patch`
+-- beside it, the same name in the same type) does what the patch's body does
+ds_pragma(D, X) :- ds_annot(D, A), child[ast_ts](A, name, 0, P), ts_text[ast_ts](P, "pragma"), child[ast_ts](A, c, _, Args),
+                   ds_strs(Args, 1, "vm:external-name"), ds_strs(Args, 2, X).
+ds_annot(D, A) :- child[ast_ts](M, c, _, D), ts_k[ast_ts](M, dart, member_declaration), child[ast_ts](M, c, _, A), ts_k[ast_ts](A, dart, annotation).
+ds_annot(D, A) :- ts_k[ast_ts](D, dart, external_function_declaration), child[ast_ts](D, c, _, A), ts_k[ast_ts](A, dart, annotation).
+ds_strs(Args, I, S) :- child[ast_ts](Args, c, I, L), ts_k[ast_ts](L, dart, string_literal), child[ast_ts](L, c, 0, Q), child[ast_ts](Q, c, 0, T),
+                       ts_text[ast_ts](T, S).
+ds_extern(D, X) :- ds_pragma(D, X).
+effect_of[effect](D, E) :- ds_extern(D, X), dt_native(X, E).
+effect_open[effect](D) :- ds_extern(D, X), not dt_native_def(X).
+ds_bare(D) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, X), ts_k[ast_ts](X, dart, external), not ds_extern(D, _).
+ds_bare(D) :- ts_k[ast_ts](D, dart, external_function_declaration), not ds_extern(D, _).
+ds_patched(D, P) :- ds_bare(D), ds_in(D, O), ds_fname(D, N), ds_fn(P, O, N).
+effect_of[effect](D, E) :- ds_patched(D, P), effect_of[effect](P, E).
+effect_open[effect](D) :- ds_patched(D, P), effect_open[effect](P).
+-- a request to the IO service (`_dispatchWithNamespace(_IOService.fileOpen, ..)`) does what the service's handler of it does
+ds_io_use(F, K) :- member[value](O, X, K), ts_text[ast_ts](X, "_IOService"), fn_of[code](O, F).
+effect_of[effect](F, E) :- ds_io_use(F, K), dt_io(K, E).
+
+-- A NAME QUIET WHATEVER IT IS CALLED ON: every function and getter of the name is free, none open or loud, and no row of
+-- the table names it with an effect
+ds_name(N) :- ds_fn(_, _, N), N != "".
+ds_name(N) :- ds_get(_, _, N).
+ds_name_loud(N) :- ds_fn(D, _, N), ds_state(D, effect).
+ds_name_loud(N) :- ds_fn(D, _, N), ds_state(D, open).
+ds_name_loud(N) :- ds_get(G, _, N), ds_gstate(G, effect).
+ds_name_loud(N) :- ds_get(G, _, N), ds_gstate(G, open).
+ds_name_loud(N) :- api_effect(dart, _, N, _).
+src_quiet_name(N) :- ds_name(N), not ds_name_loud(N).
+ds_name_said(N) :- ds_fn(D, _, N), ds_state(D, effect).
+ds_name_said(N) :- ds_get(G, _, N), ds_gstate(G, effect).
+ds_name_said(N) :- api_effect(dart, _, N, _).
+src_hope_name(N) :- ds_name(N), not ds_name_said(N).
+
+-- WHAT THE LIBRARY'S OWN BODIES CALL THAT IS NOT THEIRS TO SAY: a function given as a parameter (`onData(event)`,
+-- `compare(a, b)`) or a field holding one: the caller's, said where it is written
+ds_param_name(B) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, name, 0, B).
+decided[effect](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), ds_param_name(B).
+-- A CALL THE GRAPH FINDS SEVERAL PLACES FOR (a member of a value whose type it does not know): by its name where every
+-- function of the name in the library is free
+ds_amb(C) :- unresolved[graph](C, ambiguous).
+decided[effect](C) :- ds_amb(C), callee_name[graph](C, K), dt_quiet_name(K).
+
+-- THE HIDDEN IMPLEMENTATION OF A PUBLIC TYPE: what the type's constructors make (`factory File(String path) { .. return
+-- _File(path); }`) where that is a type below it, or the hidden type of its own name (`_Platform` beside `Platform`)
+ds_below(T, P) :- src_up(T, P).
+ds_below(T, P) :- ds_below(T, Q), src_up(Q, P).
+ds_ctor_of(D, P) :- ds_ctor_sig(D, _), ds_in(D, P).
+src_impl(P, O) :- ds_ctor_of(D, P), caller[graph](D, C), callee[value](C, F), ts_text[ast_ts](F, O), ds_below(O, P).
+src_impl(P, O) :- ds_type(P), O is concat("_", P), ds_type(O).
