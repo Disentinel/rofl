@@ -919,6 +919,7 @@ check[checks]("facts/goldens.rofl", "csharp_flow", world).
 check[checks]("facts/goldens.rofl", "csharp_oracle", world).
 check[checks]("facts/goldens.rofl", "csharp_summaries", world).
 check[checks]("facts/goldens.rofl", "csharp_taint", world).
+check[checks]("facts/goldens.rofl", "dart_oracle", world).
 check[checks]("facts/goldens.rofl", "delta_declines", world).
 check[checks]("facts/goldens.rofl", "demand_asked_hole", world).
 check[checks]("facts/goldens.rofl", "demand_chain", world).
@@ -1099,7 +1100,6 @@ check[checks]("facts/goldens.rofl", "retract_last", world).
 check[checks]("facts/goldens.rofl", "retract_last_read", world).
 check[checks]("facts/goldens.rofl", "roles_oxc", world).
 check[checks]("facts/goldens.rofl", "ruby_oracle", world).
-check[checks]("facts/goldens.rofl", "dart_oracle", world).
 check[checks]("facts/goldens.rofl", "rust_oracle", world).
 check[checks]("facts/goldens.rofl", "rust_summaries", world).
 check[checks]("facts/goldens.rofl", "rust_taint", world).
