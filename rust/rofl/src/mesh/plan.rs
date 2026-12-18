@@ -1148,6 +1148,96 @@ impl Program {
         self.coned = Some(need);
     }
 
+    /// THE ROWS A RULE CAN EVER READ, by the constants in its premises: per relation, `None` where a reader may see any
+    /// row (a premise with no constant, an aggregate, a tree, a lattice, what the host reads: `host`), else the
+    /// patterns its rows must match, a row no pattern matches being one no rule can read nor any reader see through a
+    /// rule. A pattern a rule's head is read by is carried down into its premises through the variables they share, so
+    /// a view or an alias (`oxc_name(N, V) is attr(N, name, V)`) reads its relation by the readers' constants.
+    pub fn read_patterns(&self, host: &[usize]) -> Vec<Option<Vec<Vec<Option<Val>>>>> {
+        type Pats = Option<Vec<Vec<Option<Val>>>>;
+        let mut out: Vec<Pats> = vec![Some(Vec::new()); self.rels.len()];
+        let mut whole: Vec<usize> = host.to_vec();
+        for (i, r) in self.rels.iter().enumerate() {
+            if r.lat.is_some() || r.tree.is_some() || r.open || r.thr.is_some() || r.name.starts_with('$') || r.name.contains('$') || r.name.contains('@') {
+                whole.push(i);
+            }
+        }
+        whole.extend(self.aggs.iter().flat_map(|a| [a.of, a.into]));
+        whole.extend(self.trees.iter().flat_map(|t| [t.rel, t.of]));
+        whole.extend(self.thrs.iter().flat_map(|t| [t.of, t.cnt]));
+        whole.extend(self.dom_reads.iter().flat_map(|&(a, b)| [a, b]));
+        whole.extend(self.doms.keys().copied());
+        // a conclusion no rule reads is read by the kernel or the host (a refusal, a shrug, what is unknown): whole
+        let mut read = vec![false; self.rels.len()];
+        for b in self.rules.iter().flat_map(|r| &r.body) {
+            if let B::Pos(a) | B::Neg(a) = b {
+                read[a.rel] = true;
+            }
+        }
+        whole.extend(self.rules.iter().map(|r| r.head.rel).filter(|&h| !read[h]));
+        for &r in &whole {
+            out[r] = None;
+        }
+        // (past this many patterns a relation is read whole: a pattern is a cut, not a copy of the data)
+        const MOST: usize = 64;
+        let add = |out: &mut Vec<Pats>, rel: usize, pat: Vec<Option<Val>>| -> bool {
+            match &mut out[rel] {
+                None => false,
+                Some(_) if pat.iter().all(|c| c.is_none()) => {
+                    out[rel] = None;
+                    true
+                }
+                Some(ps) if ps.contains(&pat) => false,
+                Some(ps) if ps.len() >= MOST => {
+                    out[rel] = None;
+                    true
+                }
+                Some(ps) => {
+                    ps.push(pat);
+                    true
+                }
+            }
+        };
+        loop {
+            let mut grew = false;
+            for rule in &self.rules {
+                // the bindings each way the head is read gives its variables: none where it is read whole
+                let heads: Vec<Vec<(u16, Val)>> = match &out[rule.head.rel] {
+                    None => vec![Vec::new()],
+                    Some(ps) => ps
+                        .iter()
+                        .filter_map(|p| {
+                            let mut bind = Vec::new();
+                            for (t, c) in rule.head.args.iter().zip(p) {
+                                match (t, c) {
+                                    (T::Var(v), Some(c)) => bind.push((*v, *c)),
+                                    (T::Const(k), Some(c)) if k != c => return None,
+                                    _ => {}
+                                }
+                            }
+                            Some(bind)
+                        })
+                        .collect(),
+                };
+                for bind in &heads {
+                    for b in &rule.body {
+                        if let B::Pos(a) | B::Neg(a) = b {
+                            let pat: Vec<Option<Val>> = a.args.iter().map(|t| match t {
+                                T::Const(c) => Some(*c),
+                                T::Var(v) => bind.iter().find(|x| x.0 == *v).map(|x| x.1),
+                                T::Func(..) => None,
+                            }).collect();
+                            grew |= add(&mut out, a.rel, pat);
+                        }
+                    }
+                }
+            }
+            if !grew {
+                return out;
+            }
+        }
+    }
+
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.
     /// `reads_holes`: a rule the front end's cone left out reads `hole`, as the whole world's do.
     pub fn build(facts: &[(String, usize)], rules: &[RRule], trees: &[(String, String, String, String)], lattices: &[(String, usize, String)], doms: &[Dom], ask: &[String], reads_holes: bool) -> Result<Program, String> {

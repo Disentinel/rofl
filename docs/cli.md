@@ -149,7 +149,9 @@ their question names (`asks(R)`), so only the rules those reach run; asked later
 about a relation outside what its kept world asked, that world grows its cone by
 delta; a world that dropped what is below a plan's cut (`cut[fixpointplan]`) proves
 the lemmas the grown cone needs again from its files, by their lower stage alone,
-and takes them in with the asks, said on stderr. `rofl excise`, `--state`, `--ticks`, `--retract` and `--explain` keep every
+and takes them in with the asks, said on stderr. Under that cone a fact no premise of its rules can match (by the
+constants the premises name, carried down through a view or an alias: `attr[ast_oxc](N, name, V)` keeps the `name`
+rows only) is left out as it is loaded; the scanned file stays whole for the next question. `rofl excise`, `--state`, `--ticks`, `--retract` and `--explain` keep every
 rule, and so does `rofl load`, whose answers whycheck holds to the reference. At
 700 vscode files with the JS model: 49 s and 2.1 GB against 104 s and 3.4 GB.
 A world is kept only when the memory the process may still use holds about three
