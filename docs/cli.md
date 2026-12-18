@@ -1401,6 +1401,26 @@ steps on the 1 140 files of Guava, commons-io and commons-lang3. Checked by `npm
 of 40 over escapes, handled, rethrown, swallowed, unhandled and declared_quiet; 2 said that did not happen, a
 `t.join()` that may be interrupted).
 
+**What may fail in C# and where it is caught**: `errors.rofl` of `@csharp` (`domains/cs/software/code/csharp/errors.rofl`,
+book `[error]`, the words of `@java`): `fail_at[error](X, How)` (throw, builtin, call), `raises[error](F, Class)` (of an
+async method, what its task fails with), `caught_at[error](X, Handler)`, `escapes[error](F, Class)`,
+`unhandled[error](F, main|thread|async_void)` (a `static Main` or top-level statements, what `new Thread(..)` runs, an
+`async void` method that may throw: each ends the process), `lost[error](X)` (the task of an async method that may
+fail, dropped: a statement of its own or `_ = ..`), `swallowed[error](H)`, `rethrown[error](H, X,
+same|reset|wrapped|hidden)` (`throw;`, `throw e;`, `throw new X(.., e)`, a new one that drops it),
+`ends_process[error](X)`. A failure starts at a `throw` (a statement or an expression), a call of .NET whose member
+throws by the sources of dotnet/runtime (`bcl_throw`, `bcl_throw_call`, `bcl_tmakes` of
+`domains/cs/software/code/csharp/facts/bcl-surface.rofl`: what a body throws outside a try that keeps it, and what the
+members it surely calls throw; a precondition, an argument or a state, only where it is checked or a [DoesNotReturn]
+helper throws it; a throw on a null parameter only where the call gives one that may be null), or a call of the corpus,
+and climbs to the first `catch` that surely takes it: its class or a base, a bare `catch`, a filter `when (e is T)`; any
+other filter only may. Not followed: an index (`d[k]`), a member of null, a cast, `Dispose`, a task of `Task.Run`.
+Ask `rofl ask 'escapes[error](F, C)' @csharp code.rofl`. +5.9 % steps on the 933 files of Newtonsoft.Json. Checked by
+`npm test` as `csharp_errors` (`examples/csharp/errors`: .NET ran every case in a process of its own, its handlers
+instrumented, `verify/run.sh`; `err_score(Kind, Hit, Missed, Wrong, N)`, 44 of 45 over escapes, handled, rethrown,
+swallowed, unhandled and lost; missed: `d["k"]`, an index; 10 said that did not happen, each a class .NET may throw there
+and did not on that input: `int.Parse("x")` an OverflowException, a file an UnauthorizedAccessException).
+
 **C#'s standard library** is the library `@csharp` (`domains/cs/software/code/csharp/`), over `@graph`'s C# and its
 effect table: `rofl ask 'effect_named[effect](Fn, E)' @csharp code.rofl`. What .NET 10's base class library declares
 and does is read from dotnet/runtime's own sources (tag v10.0.9), not listed: `scanner/bcl.ts RUNTIME` scans the Linux
