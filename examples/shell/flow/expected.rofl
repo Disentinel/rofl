@@ -1,0 +1,43 @@
+-- expected.rofl — WHERE EACH TAGGED WORD OF src/ GOES WHEN main.sh RUNS, written before the rules of
+-- domains/cs/software/code/shell/flow.rofl. reaches(Tag, Place): the word Tag may be the value at Place, where a Place is
+-- `x` (the global variable x, of every file the script sources), `f.x` (the local x of the function f), `f.$1` (f's
+-- first positional parameter), `f()` (what f writes to its stdout), `arr[]` (an element of the array arr). never(Tag,
+-- Place): the value is never there. verify/verify.sh runs main.sh under bash with a DEBUG trap and checks every
+-- variable and parameter named here (a result by the variable that captures it).
+edb(reaches). edb(never).
+-- assignment
+reaches("T1", "a"). reaches("T1", "b"). reaches("T1", "c"). never("T1", "d").
+-- arguments into positional parameters, locals of the function, a global it sets
+reaches("T2", "greet.$1"). reaches("T1", "greet.$2"). reaches("T2", "greet.who"). reaches("T1", "greet.what").
+reaches("T1", "msg"). never("T1", "greet.who"). never("T2", "greet.what"). never("T2", "msg").
+-- what a function echoes is its command substitution's value; `$(echo ..)` too
+reaches("T3", "echo_back.$1"). reaches("T3", "echo_back()"). reaches("T3", "r"). reaches("T1", "e").
+-- shift
+reaches("T4", "second_of.$1"). reaches("T5", "second_of.$2"). reaches("T5", "second_of.$1"). reaches("T4", "second_of.first").
+reaches("T5", "second_of.second"). reaches("T5", "second_of()"). reaches("T5", "s"). never("T4", "second_of.$2").
+-- "$@"
+reaches("T7", "fwd.$1"). reaches("T7", "echo_back.$1"). reaches("T7", "echo_back()"). reaches("T7", "fwd()"). reaches("T7", "f").
+never("T7", "greet.$1").
+-- a global of a sourced file
+reaches("T6", "LIB_NAME"). reaches("T6", "n").
+-- a local hides the global of its name
+reaches("T8", "x"). reaches("T9", "shadow.x"). reaches("T9", "y"). never("T9", "x"). never("T8", "y"). never("T8", "shadow.x").
+-- a function sees its caller's locals
+reaches("T10", "outer.z"). reaches("T10", "seen").
+-- here-strings
+reaches("T11", "h"). reaches("T12", "w"). reaches("T12", "h2"). never("T11", "h2").
+-- a pipe into while read, a process substitution into while read
+reaches("T13", "line"). reaches("T13", "last"). reaches("T14", "item"). reaches("T14", "got"). never("T13", "item").
+-- arrays
+reaches("T15", "arr[]"). reaches("T16", "arr[]"). reaches("T17", "arr[]"). reaches("T15", "el"). reaches("T17", "el").
+reaches("T16", "picked"). reaches("T17", "picked"). reaches("T16", "one").
+-- for over words
+reaches("T18", "k"). reaches("T19", "k"). reaches("T19", "key").
+-- a default
+reaches("T20", "dflt").
+-- export, declare
+reaches("T21", "EXP"). reaches("T21", "copy"). reaches("T22", "ro"). reaches("T22", "ro2").
+-- printf -v
+reaches("T1", "pv").
+-- a value sent to /dev/null is not the function's
+reaches("T24", "quiet()"). reaches("T24", "q"). never("T23", "quiet()"). never("T23", "q").

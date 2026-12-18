@@ -1,0 +1,11 @@
+-- DART, ITS STANDARD LIBRARY: what `@dart` names (docs/cli.md, *Model libraries*). @graph reads Dart's code (tree-sitter)
+-- and its effects (graph/effects.rofl, the table graph/effects/dart.rofl); this library adds what Dart 3.14's own libraries
+-- and VM do on Linux, read from the SDK's sources: sdk/lib with the VM's patches, and the natives of runtime/ in C++ over
+-- the C library (@cpp, @c) they call (facts/dart-surface.rofl, scanner/dart_sdk.ts over scanner/stdlib.rofl and
+-- scanner/natives.rofl), and the oracle it is checked against (examples/dart/oracle).
+library(dart, "1.0.0").
+needs_engine(dart, "1.8.1").
+needs(dart, "cs/software/code/graph", "^1.0").
+files(dart, "dart.files").
+-- what turns a directory of Dart into the facts the model reads: @graph's scanner
+scanner(dart, "ts_tree", text).

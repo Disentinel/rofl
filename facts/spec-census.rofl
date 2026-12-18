@@ -556,6 +556,7 @@ check[checks]("facts/goldens.rofl", "rules_js-env", world).
 check[checks]("facts/goldens.rofl", "rules_js-errors", world).
 check[checks]("facts/goldens.rofl", "rules_js-es-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-globals", world).
+check[checks]("facts/goldens.rofl", "rules_js-guards", world).
 check[checks]("facts/goldens.rofl", "rules_js-host", world).
 check[checks]("facts/goldens.rofl", "rules_js-model", world).
 check[checks]("facts/goldens.rofl", "rules_js-modules", world).
@@ -563,6 +564,7 @@ check[checks]("facts/goldens.rofl", "rules_js-resolve", world).
 check[checks]("facts/goldens.rofl", "rules_js-structure", world).
 check[checks]("facts/goldens.rofl", "rules_js-surface", world).
 check[checks]("facts/goldens.rofl", "rules_js-taint", world).
+check[checks]("facts/goldens.rofl", "rules_js-types", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
 check[checks]("facts/goldens.rofl", "rules_web_service", world).
 check[checks]("facts/goldens.rofl", "rules_js_express", world).
@@ -919,6 +921,7 @@ check[checks]("facts/goldens.rofl", "csharp_flow", world).
 check[checks]("facts/goldens.rofl", "csharp_oracle", world).
 check[checks]("facts/goldens.rofl", "csharp_summaries", world).
 check[checks]("facts/goldens.rofl", "csharp_taint", world).
+check[checks]("facts/goldens.rofl", "dart_oracle", world).
 check[checks]("facts/goldens.rofl", "delta_declines", world).
 check[checks]("facts/goldens.rofl", "demand_asked_hole", world).
 check[checks]("facts/goldens.rofl", "demand_chain", world).
@@ -1039,9 +1042,11 @@ check[checks]("facts/goldens.rofl", "js_concurrency", world).
 check[checks]("facts/goldens.rofl", "js_default_export", world).
 check[checks]("facts/goldens.rofl", "js_errors", world).
 check[checks]("facts/goldens.rofl", "js_es_effects", world).
+check[checks]("facts/goldens.rofl", "js_guards", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_taint", world).
+check[checks]("facts/goldens.rofl", "js_types", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
 check[checks]("facts/goldens.rofl", "kotlin_oracle", world).
 check[checks]("facts/goldens.rofl", "lifecycle_clean", world).
@@ -1108,6 +1113,7 @@ check[checks]("facts/goldens.rofl", "sealed_retract", world).
 check[checks]("facts/goldens.rofl", "sensors_t3", world).
 check[checks]("facts/goldens.rofl", "services", world).
 check[checks]("facts/goldens.rofl", "set_spelling", world).
+check[checks]("facts/goldens.rofl", "shell_flow", world).
 check[checks]("facts/goldens.rofl", "shell_inline", world).
 check[checks]("facts/goldens.rofl", "shell_oracle", world).
 check[checks]("facts/goldens.rofl", "spec_coverage", world).
