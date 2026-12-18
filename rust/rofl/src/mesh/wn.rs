@@ -1,7 +1,7 @@
 //! The facts whynot's walk (`crate::wn`) reads, off the workers' rows: no store of the current engine filled.
 
 use crate::mesh::plan::Program;
-use crate::mesh::store::Set;
+use crate::mesh::store::Shard;
 use crate::mesh::val::{self, Val};
 use crate::mesh::HashMap;
 use crate::engine::{ERule, Eval};
@@ -13,7 +13,7 @@ use std::sync::Arc;
 pub struct Rows<'a> {
     pub e: &'a mut Eval,
     pub prog: &'a Program,
-    pub sets: &'a [Vec<Set>],
+    pub sets: &'a [Shard<'a>],
     /// The world holds what the walk does not say: a lattice's marks.
     pub open: bool,
     /// The tuples a hole left unknown, by relation, and the targets shrugs name (a relation alone: every tuple of
@@ -312,7 +312,7 @@ impl<'a> Rows<'a> {
         self.rels.get(name)?.first().copied()
     }
 
-    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Vec<Set>], open: bool, unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
+    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Shard<'a>], open: bool, unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
         let mut unknown: HashMap<usize, Vec<u64>> = HashMap::default();
         let mut noted: HashMap<usize, Vec<u64>> = HashMap::default();
         for (i, rows) in unk {
@@ -703,7 +703,7 @@ impl Facts for Rows<'_> {
                 }
             }
         }
-        let at = self.at.get_or_insert_with(|| crate::mesh::why::At::of(self.sets)).clone();
+        let at = self.at.get_or_insert_with(|| crate::mesh::why::At::of_shards(self.sets)).clone();
         let mut w = crate::mesh::why::Why::with(self.prog, self.sets, at, None);
         let groups: Vec<(Vec<Val>, Vec<(u32, Vec<Val>)>)> = keys.into_iter().map(|g| { let ms = w.members_of(t, &g); (g, ms) }).collect();
         let h = &mut self.e.h;
@@ -841,7 +841,7 @@ fn unknown_in(v: Val) -> bool {
     }
 }
 
-pub fn shrugged(prog: &Program, sets: &[Vec<Set>]) -> Vec<(String, Option<Vec<Val>>)> {
+pub fn shrugged(prog: &Program, sets: &[Shard]) -> Vec<(String, Option<Vec<Val>>)> {
     let d = val::dict();
     let mut out = Vec::new();
     for (i, _) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("shrug[")) {

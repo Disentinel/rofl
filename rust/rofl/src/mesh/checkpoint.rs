@@ -127,7 +127,7 @@ impl Ckpt {
         }
         put(&head);
         let held = Held { founded: std::mem::take(&mut cx.founded), folded: std::mem::take(&mut cx.folded), counts: std::mem::take(&mut cx.counts), ..Default::default() };
-        resume::put(prog, &Vec::new(), &[cx.sets.as_slice()], &[&held], false, &mut put);
+        resume::put(prog, &Vec::new(), &[cx.sets.as_slice()], &[&held], false, &mut put, &mut Vec::new());
         (cx.founded, cx.folded, cx.counts) = (held.founded, held.folded, held.counts);
         err?;
         f.into_inner().map_err(|e| e.into_error())?.sync_all()?;

@@ -143,6 +143,13 @@ impl Image {
         self.state.1.is_none_or(|s| sum(w) == s).then_some(w)
     }
 
+    /// The workers' state as the file holds it, read in place for the rest of the process and not checked whole:
+    /// its parts carry their own sums (mesh/resume.rs `View`).
+    pub fn state_in_place(&self) -> &'static [u64] {
+        let words: &'static Arc<Words> = Box::leak(Box::new(Arc::clone(&self.words)));
+        &words.all()[self.state.0.clone()]
+    }
+
     pub fn set_state(&mut self, state: Vec<u64>) {
         self.owned_state = Some(state);
     }
@@ -214,7 +221,7 @@ pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64>
 
 /// The sum of a part's words: a file cut short or with a byte changed is told from the one written. Four lanes, so
 /// that it runs at the speed memory is read.
-fn sum(words: &[u64]) -> u64 {
+pub(crate) fn sum(words: &[u64]) -> u64 {
     let mut s = [0x243F_6A88_85A3_08D3u64, 0x1319_8A2E_0370_7344, 0xA409_3822_299F_31D0, 0x082E_FA98_EC4E_6C89];
     let mut it = words.chunks_exact(4);
     for c in &mut it {
