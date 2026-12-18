@@ -250,10 +250,11 @@ result(t_cell_stdlib_ruby, m_analysis_cells, 101, 102).
 -- the sixteenth: Dart (Linguist's Dart), Dart 3.14.4's libraries read from the SDK's sources with the VM's patches applied
 -- as its compiler does, and the VM's natives in C++ read as a call graph over @cpp and @c down to the C library
 bet(t_lang_16, "the sixteenth language of the stdlib: @dart, Dart 3.14.4's libraries (core, async, collection, convert, io, isolate, math, typed_data, http, internal) and the VM's natives in C++ read from the SDK's own sources by ROFL rules, effects derived through the natives' call graph over @cpp and @c, an oracle of 62 functions").  aims_at(t_lang_16, stdlib).  forecast(t_lang_16, m_lang_ready, up).
+runs(pr_514, t_lang_16).
 result(t_lang_16, m_lang_ready, 15, 16).
 observed(m_lang_ready, 16, 20261218, "the fifteen and @dart (Dart 3.14.4, the current stable; sdk/lib with the VM's patches, 210 files, and the natives of runtime/ in C++, 152 files; 5 091 functions, 4 237 free, 336 with an effect, 518 open, from its sources over @cpp and @c; oracle dart_oracle 52 pass, 10 unknown, 0 wrong of 62)").
 -- the same library closes the matrix cell stdlib x dart
-bet(t_cell_stdlib_dart, "the standard library of Dart: @dart, effects of 5 091 functions of Dart 3.14.4's libraries derived from the SDK's own sources and its VM's natives over @cpp and @c (world dart_oracle)").  aims_at(t_cell_stdlib_dart, stdlib).  forecast(t_cell_stdlib_dart, m_analysis_cells, up).
+bet(t_cell_stdlib_dart, "the standard library of Dart: @dart, effects of 5 091 functions of Dart 3.14.4's libraries derived from the SDK's own sources and its VM's natives over @cpp and @c (world dart_oracle)").  aims_at(t_cell_stdlib_dart, stdlib).  forecast(t_cell_stdlib_dart, m_analysis_cells, up).  runs(pr_514, t_cell_stdlib_dart).
 observed(m_analysis_cells, 117, 20261218, "stdlib in Dart done (dart_oracle: Dart 3.14.4's libraries and VM natives read from the SDK's sources over @cpp and @c, 52 pass, 10 unknown, 0 wrong of 62)").
 result(t_cell_stdlib_dart, m_analysis_cells, 116, 117).
 -- the same library closes the matrix cell stdlib x swift (after #472 says 97)
