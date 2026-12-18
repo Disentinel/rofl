@@ -4,7 +4,8 @@
 // scanned (`npm run scan`) and asked `rofl ask L @js FILE... SLICE --budget LIMIT` afresh. Each point prints its files,
 // facts, seconds, the most it was resident and the exponent k of its seconds against the point before (seconds grow
 // as files^k: about 1 linear, 2 quadratic), so a curve that bends is seen on its first points. A point that meets
-// the limit ends the curve. Each run is also a line of ~/.cache/rofl/runs/runs.jsonl (the engine writes it).
+// the limit ends the curve. Each point says what came in since the one before (its tests and its directories): the
+// files, not their count, decide the cost. Each run is also a line of ~/.cache/rofl/runs/runs.jsonl (the engine writes it).
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -74,6 +75,11 @@ for (const p of points) {
   const k = before ? Math.log(seconds / before.seconds) / Math.log(n / before.files) : NaN;
   done.push({ files: n, facts: lines, seconds, peakMb: r.peakKb >> 10, stopped });
   console.log(`${String(n).padEnd(8)}${String(lines).padEnd(12)}${seconds.toFixed(1).padStart(7)}  ${String(r.peakKb >> 10).padStart(7)}  ${Number.isNaN(k) ? '' : k.toFixed(2)}${stopped ? '  stopped at the limit' : ''}`);
+  const came = code.slice(before?.files ?? 0, n).map((f) => path.relative(dir, f));
+  const by = new Map<string, number>();
+  for (const f of came) { const d = path.dirname(f).split('/').slice(0, 3).join('/'); by.set(d, (by.get(d) ?? 0) + 1); }
+  const tests = came.filter((f) => /(^|\/)(tests?|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/.test(f)).length;
+  console.log(`        came in: ${came.length} files, ${tests} of them tests; ${[...by].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d, c]) => `${d} ${c}`).join(', ')}`);
   for (const g of r.stderr.split('\n').filter((l) => l.startsWith('growing:'))) console.log(`        ${g.slice(0, 240)}`);
   fs.rmSync(slice, { recursive: true, force: true });
   if (stopped) break;
