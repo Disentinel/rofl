@@ -30,7 +30,11 @@ package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
 - **The second question is cheap.** The first question over a set of files evaluates the rules it reaches and
   keeps the world under `~/.cache/rofl/worlds`; any other question over the same files is answered from it in
   about a second (`answered from the kept world` on stderr). Opening it costs about three times its size on disk.
-  An edited file is taken by delta.
+  An edited file is taken by delta. The world stays live in memory for 10 minutes after the last question; on a
+  small machine `rofl down` gives the memory back at once.
+- **Keep conclusions, not the world.** `rofl ask L FILES --out V.rofl` writes the rows as a volume of facts instead
+  of printing them; a world file with `loads("vols/")` loads a folder of such volumes, so the next session asks
+  over the conclusions alone, without the code facts they came from.
 - **A join is a rule.** `rofl ask` takes one literal. Write `edge(F, C, G) :- nearest_fn[code](F, C),
   runs[code](C, G).` in a file of the world and ask `edge(F, C, G)`: caller, call site, callee.
 - **Name your own relations apart from the model's.** A rule of yours named like a relation the library declares a

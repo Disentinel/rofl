@@ -123,6 +123,8 @@ fn run(args: Vec<String>) {
             load::verb(args)
         }
         "explain" => explain::main(args),
+        #[cfg(unix)]
+        "down" => kept::down(),
         "mesh" => rofl::mesh::main(args),
         "checkpoint" if args.len() > 1 && args[0] == "drop" => {
             let mut refused = false;
@@ -190,6 +192,7 @@ fn main() {
     let _ = rofl::engine::ON_DISK.set(seed::on_disk);
     #[cfg(unix)]
     seed::init_spill();
+    rofl::tmp::sweep();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") || args.first().is_some_and(|a| a == "help") {
         println!("{}", help(args.iter().find(|a| !a.starts_with('-') && *a != "help").map_or("rofl", String::as_str)));
@@ -214,4 +217,5 @@ fn main() {
             Err(_) => std::process::exit(load::DEFECT),
         }
     }
+    rofl::tmp::leave();
 }

@@ -109,7 +109,8 @@ fn engine() -> String {
 }
 
 /// What the kept worlds of the question verbs may hold on disk together, in GB, unless `ROFL_CACHE_GB` says
-/// otherwise: a safety net, and a hard one. Two worlds of the reference scale (11 100 JS/TS files, ~23 GB of
+/// otherwise, and no more than a tenth of the disk they are kept on (a laptop's disk is not the cache's): a safety
+/// net, and a hard one. Two worlds of the reference scale (11 100 JS/TS files, ~23 GB of
 /// memory evaluated) fit: a volume was measured at 0.36 and 0.80 of the evaluation's peak memory (cost_shapes_model
 /// 27.7 MB of 77 MB, 89 bytes a fact; agg_minmax_strata 58.2 MB of 72 MB, 76 bytes a fact), the fixed part of the
 /// memory weighing less the larger the world, so up to about 23 GB each (docs/cli.md).
@@ -127,66 +128,43 @@ fn size(bytes: u64) -> String {
 }
 
 fn cap() -> u64 {
-    let gb = std::env::var("ROFL_CACHE_GB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|g| *g >= 0.0).unwrap_or(CACHE_GB);
-    (gb * GB) as u64
+    if let Some(gb) = std::env::var("ROFL_CACHE_GB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|g| *g >= 0.0) {
+        return (gb * GB) as u64;
+    }
+    let tenth = cache_home().and_then(|h| h.ancestors().find_map(disk)).map_or(u64::MAX, |d| d.1 / 10);
+    ((CACHE_GB * GB) as u64).min(tenth)
 }
 
 /// The bytes free to this process on the disk holding `dir`.
-#[cfg(unix)]
 fn free(dir: &Path) -> Option<u64> {
+    disk(dir).map(|d| d.0)
+}
+
+/// The bytes free to this process on the disk holding `dir`, and the disk's size.
+#[cfg(unix)]
+fn disk(dir: &Path) -> Option<(u64, u64)> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
     let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
     // SAFETY: a NUL-terminated path and a struct statvfs fills
-    (unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0).then(|| s.f_bavail as u64 * s.f_frsize as u64)
+    (unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0).then(|| (s.f_bavail as u64 * s.f_frsize as u64, s.f_blocks as u64 * s.f_frsize as u64))
 }
 
 #[cfg(windows)]
-fn free(dir: &Path) -> Option<u64> {
+fn disk(dir: &Path) -> Option<(u64, u64)> {
     use std::os::windows::ffi::OsStrExt;
     let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
     let (mut avail, mut total, mut all) = (0u64, 0u64, 0u64);
     // SAFETY: a NUL-terminated wide path and three counters the call fills
-    (unsafe { win::GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut all) } != 0).then_some(avail)
+    (unsafe { win::GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut all) } != 0).then_some((avail, total))
 }
 
-/// Is the process `pid` alive (a writer whose temp file is not to be taken from under it)?
-#[cfg(unix)]
-fn alive(pid: u32) -> bool {
-    // SAFETY: signal 0 only asks whether the process exists
-    let r = unsafe { libc::kill(pid as libc::pid_t, 0) };
-    r == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
-}
-
-#[cfg(windows)]
-fn alive(pid: u32) -> bool {
-    const QUERY: u32 = 0x1000; // PROCESS_QUERY_LIMITED_INFORMATION
-    const STILL_ACTIVE: u32 = 259;
-    const ACCESS_DENIED: i32 = 5;
-    // SAFETY: a handle opened here is closed here; the exit code is a u32 the call fills
-    unsafe {
-        let h = win::OpenProcess(QUERY, 0, pid);
-        if h.is_null() {
-            // a process that exists and is not ours to ask is alive; one that does not exist is not
-            return std::io::Error::last_os_error().raw_os_error() == Some(ACCESS_DENIED);
-        }
-        let mut code = 0u32;
-        let ok = win::GetExitCodeProcess(h, &mut code) != 0;
-        win::CloseHandle(h);
-        !ok || code == STILL_ACTIVE
-    }
-}
-
-/// The three kernel32 calls the cache needs, declared here rather than through a crate.
+/// The kernel32 call the cache needs, declared here rather than through a crate.
 #[cfg(windows)]
 mod win {
-    use std::ffi::c_void;
     #[link(name = "kernel32")]
     extern "system" {
         pub fn GetDiskFreeSpaceExW(dir: *const u16, avail: *mut u64, total: *mut u64, free: *mut u64) -> i32;
-        pub fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
-        pub fn GetExitCodeProcess(h: *mut c_void, code: *mut u32) -> i32;
-        pub fn CloseHandle(h: *mut c_void) -> i32;
     }
 }
 
@@ -204,7 +182,7 @@ pub fn most(kept: &str) -> Result<u64, String> {
 /// What processes writing a kept world beside `dir`'s worlds have written so far; `live`, only those still alive
 /// (what a dead one left goes before a world is written: `sweep_orphans`).
 fn writing(dir: &Path, live: bool) -> u64 {
-    let dead = |name: &str| name.split_once(".vol.").and_then(|(_, r)| r.split('.').next()?.parse::<u32>().ok()).is_some_and(|pid| pid != std::process::id() && !alive(pid));
+    let dead = |name: &str| name.split_once(".vol.").and_then(|(_, r)| r.split('.').next()?.parse::<u32>().ok()).is_some_and(|pid| pid != std::process::id() && !rofl::tmp::alive(pid));
     std::fs::read_dir(dir).map(|rd| rd.flatten().filter(|e| e.path().extension().is_none_or(|x| x != "vol"))
         .filter(|e| !live || !dead(&e.file_name().to_string_lossy())).filter_map(|e| e.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum()).unwrap_or(0)
 }
@@ -436,7 +414,7 @@ pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String
     let dir = Path::new(kept).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let bytes = words.len() as u64 * 8;
-    if capped && rofl::brk!("kept_orphans_ignored" => false; true) {
+    if rofl::brk!("kept_orphans_ignored" => false; true) {
         sweep_orphans(dir);
     }
     if capped {
@@ -462,7 +440,9 @@ fn make_room(dir: &Path, kept: &str, new: &str, bytes: u64, chain: &[rofl::volum
     let (cap, ignored) = (cap(), rofl::brk!("kept_cap_ignored" => true; false));
     // every file of the directory counts, a world another process is writing too
     let (mut older, mut others): (Vec<(std::time::SystemTime, u64, PathBuf)>, u64) = (Vec::new(), 0);
-    for e in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten() {
+    // the storeroom of scans beside the cache's worlds is under the same cap: a scan pushed out is run again
+    let scans = (dir.file_name().is_some_and(|n| n == "worlds")).then(|| dir.with_file_name("scans")).and_then(|d| std::fs::read_dir(d).ok());
+    for e in std::fs::read_dir(dir).map_err(|e| e.to_string())?.flatten().chain(scans.into_iter().flatten().flatten()) {
         let (p, Ok(m)) = (e.path(), e.metadata()) else { continue };
         if chain.iter().any(|b| p == Path::new(&b.path)) {
             others += m.len();
@@ -471,7 +451,7 @@ fn make_room(dir: &Path, kept: &str, new: &str, bytes: u64, chain: &[rofl::volum
         if p == Path::new(kept) || p == Path::new(&new) || !m.is_file() {
             continue;
         }
-        if p.extension().is_some_and(|x| x == "vol" || x == "mesh") {
+        if p.extension().is_some_and(|x| x == "vol" || x == "mesh") || p.parent().and_then(Path::file_name).is_some_and(|d| d == "scans") {
             older.push((m.modified().unwrap_or(std::time::UNIX_EPOCH), m.len(), p));
         } else if orphans {
             others += m.len();
@@ -501,12 +481,19 @@ fn sweep_orphans(dir: &Path) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
+        // what a live world said on stderr, the world gone
+        if let Some(sock) = name.strip_suffix(".live.err") {
+            if !dir.join(format!("{sock}.live")).exists() {
+                let _ = std::fs::remove_file(e.path());
+            }
+            continue;
+        }
         let Some((_, rest)) = name.split_once(".vol.").or_else(|| name.split_once(".mesh.")) else { continue };
         let Some(pid) = rest.split('.').next().and_then(|p| p.parse::<u32>().ok()) else { continue };
         if !(name.ends_with(".new") || name.ends_with(".part")) || pid == std::process::id() {
             continue;
         }
-        if !alive(pid) {
+        if !rofl::tmp::alive(pid) {
             let _ = std::fs::remove_file(e.path());
         }
     }
@@ -531,6 +518,30 @@ pub fn touch(kept: &str) {
 /// Where the volumes found whole are noted (`volume::check_seen`): beside the kept worlds.
 pub fn seen() -> Option<PathBuf> {
     Some(cache_home()?.join("rofl/seen"))
+}
+
+/// `rofl down`: every world a question verb left live under the cache (`<slot>.mesh.live`) told to end, its memory
+/// given back; a socket no world answers is taken out. What it ended, a line each.
+#[cfg(unix)]
+pub fn down() {
+    use std::io::{BufRead, Write};
+    let Some(dir) = cache_home().map(|h| h.join("rofl/worlds")) else { return };
+    let mut n = 0;
+    for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.extension().is_none_or(|x| x != "live") { continue; }
+        let Ok(mut c) = std::os::unix::net::UnixStream::connect(&p) else {
+            let _ = std::fs::remove_file(&p);
+            continue;
+        };
+        let mut line = String::new();
+        let said = writeln!(c, "{{\"op\":\"close\"}}").is_ok() && c.try_clone().is_ok_and(|r| std::io::BufReader::new(r).read_line(&mut line).is_ok());
+        if said {
+            n += 1;
+            eprintln!("lowered {}", p.display());
+        }
+    }
+    eprintln!("{n} live world{} lowered", if n == 1 { "" } else { "s" });
 }
 
 fn cache_home() -> Option<PathBuf> {

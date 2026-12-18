@@ -27,12 +27,13 @@ What it costs (2 cores, a 2 GB cgroup, vscode src/vs/base, 2026-12-18):
 
 The first question over a set of files evaluates the world (only the rules the question reaches) and keeps it under
 ~/.cache/rofl/worlds; another question over the same files is answered from it in about a second, said on stderr.
-An edited file is taken by delta. Opening a kept world costs about 3x its size on disk in memory.
+An edited file is taken by delta; the world stays live 10 minutes after the last question, `rofl down` lowers it
+at once. Opening a kept world costs about 3x its size on disk in memory.
 
 Exit 0 whole, 2 a file refused, 3 the world, 4 the question, 5 partial (the rows open with
 `[partial answer: ...]` and close with why), 70 a defect, 127 no engine for this platform.
 
-Verbs: scan ask why whynot excise load explain serve render nb bugreport checkpoint adapter mesh
+Verbs: scan ask why whynot excise load down explain serve render nb bugreport checkpoint adapter mesh
 == ask
 rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` for none; each node said under its row
                                  as File:Line and the line's text. One literal: a join is a rule in a file, asked by name.
@@ -41,6 +42,8 @@ rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` 
   --budget N | 90s | 30m         stop after N steps (200 000 000 by default) or that time, and say what was reached
   --space N                      stop past N rows
   --kept F [--anew]              keep the world at F (else under ~/.cache/rofl/worlds) / evaluate it again over F
+  --out V                        the rows written at V as a volume of facts, not printed; `loads("vols/")` in a world
+                                 file loads a folder of such volumes
 A bare relation is read in any book: write the book, `calls[code](A, B)`. docs/cli.md: *A world kept on disk*,
 *A partial answer reads as one*, *JS code, through the Rust engine*, *A code graph of any language*.
 == why
@@ -64,10 +67,14 @@ rofl excise 'F' FILE...          what taking the base fact F out changes: `- fac
 == load
 rofl load [FLAGS] FILE...        the whole state, every fact a line, sorted (`--state` beside a question)
   --ask L --why L --whynot L --excise F    several questions in one evaluation, in that order
-  --kept F [--anew]              evaluate once, keep at F; later runs answer from F, refuse it if a file changed
+  --kept F [--anew]              raise the world: evaluate once, keep at F, one line on stderr, no state; later runs
+                                 answer from F, refuse it if a file changed
   --budget N --space N --ticks N --retract L --below FILE
   --seed SEED.json [--bytes] [--derivations]
 docs/cli.md: *A world kept on disk*, *A corpus larger than one heap*.
+== down
+rofl down                        lower every world a question verb left live (each stays 10 minutes after its last
+                                 question), its memory given back, and say each it lowered
 == explain
 rofl explain FILE... [--ask L] [--json]   which rules the evaluation spent itself on, where each is written, and a
                                  rewrite. Run it after changing rules, before the first evaluation of a world.
