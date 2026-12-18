@@ -1638,7 +1638,8 @@ pub fn main(args: Vec<String>) {
                 return Err("the world says what it does not know".into());
             }
             let img = image::read(f)?;
-            let st = resume::decode(&prog, workers, &img.state)?;
+            img.define_all();
+            let st = resume::decode(&prog, workers, img.state().ok_or("the state kept is damaged: its bytes are not the ones written")?)?;
             // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
             // stands on a tree there is no more)
             // (a pair is three words, the tree and its two ends, which are values and may have any bit)
