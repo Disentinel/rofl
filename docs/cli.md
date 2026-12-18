@@ -21,6 +21,8 @@ rofl whynot 'reaches(c, a)'      boot.rofl world.rofl    # what stops it: the ne
 rofl whynot --all 'reaches(c, a)' boot.rofl world.rofl   # every failure the walk met
 rofl excise 'calls(a, b)'        boot.rofl world.rofl    # what taking the base fact out changes: - gone, + new
 rofl load                        boot.rofl world.rofl    # the whole state: every fact, one line each, sorted; --ticks, --retract, --below as well
+rofl load --kept F               boot.rofl world.rofl    # raise the world: evaluated and kept at F (or found fresh there), one line of what it holds, no state
+rofl ask 'calls(A, B)' --out V   boot.rofl world.rofl    # the rows asked, whole, written at V as a volume of facts (column form), not printed
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
 rofl bugreport VERB ARGS... > report.md                  # the command run fresh with its trace, reported with your words and paths hidden (*A bug report*)
 rofl checkpoint drop F...                                # take out the state a stopped run left at F (--checkpoint F, or F.layers for --kept F)
@@ -531,6 +533,37 @@ bench commit, 250 files, kept whole (fast build, 2026-11-19): evaluated 82 s;
 the 13 assumptions put in 3.4 s, taken out 2.6 s, each the answer of the files
 evaluated anew. A file whose facts the lower stage reads goes by delta too, its
 lower stage proved again for the parts it moved (*Lemma stages*, below).
+
+## A world as a database: raised, asked, its conclusions kept as volumes
+
+**Raise** a world with `rofl load --kept F FILES`: it is evaluated and kept at F, and stderr says what it holds
+(`kept F: 3 relations, 6998755 rows, 537607280 bytes`); stdout says nothing. Raised again over files that have not
+moved, F is checked and not evaluated (`F is fresh: ...`, 0.28 s at a million rows). `--state` prints every fact,
+as `rofl load` without `--kept` does. **Ask** it with `rofl ask L --kept F` (answered from its rows); **lower** it by
+letting the process end: F stays on disk and holds every row, base and derived. A file of F's world edited is
+refused until `--anew` evaluates it again; the world a question verb keeps by itself takes the edit by delta.
+
+**A volume of conclusions.** `--out V` on `rofl ask` (or `rofl load --ask L ...`, several asks into one volume)
+writes the rows the asks name, every argument of each, as base facts in the column form a scanner writes
+(*The scanner's contract*, below), and prints none: `rofl ask 'edge2(A, B)' cols.rofl rules.rofl --out e2.rofl`. A
+value that is no atom, string or integer goes as a fact of text beside the columns. Any world reads V without the
+lexer, so a conclusion computed once is a base fact of the next world: a million rows of facts take 1.0 s to read in
+columns against 4.7 s in text, the export itself 0.24 s (fast build, 2026-12-18). From a kept world
+(`--kept F`, or the one a question verb kept) the rows are written without evaluating. Only `ask` takes `--out`.
+
+**Several volumes, one world.** Volumes are files of a world like any other: name them, or list them in a world
+file. `loads(DIR)` in a world file loads every `.rofl` file under DIR, its subfolders too, by path, so a folder of
+volumes is a collection:
+
+```rofl
+-- db.world.rofl
+loads("vols/").
+loads("rules.rofl").
+```
+
+`rofl ask 'callers_of(n5_7, A)' db.world.rofl`: 2000 volumes of 500 rows each, 3.8 s the first question, 1.1 s the
+next; a volume added to the folder is taken by delta by the world kept (6.2 s there, more than evaluating anew: the
+delta from a kept state reads the whole state, *A world kept on disk*). A volume written again is read again.
 
 ## A world kept in a shared store
 
@@ -1827,7 +1860,7 @@ manifest, or the world file's own `scanner(NAME, Command)`, which wins. The scan
 worlds, so the world is kept and asked again like any other: an edit of a rule file goes by delta, and a source file
 edited is scanned again and its facts taken by delta (hono's 189 files without tests: 15.7 s the first question, 0.23 s
 the next, 4.6 s after one file was edited, of which the scan of the whole folder again is about 1 s). A scanner names
-what it read (`-- reads: PATH`), or the world is not kept. `uses(NAME)` is `@NAME`, and `uses(NAME, "^1")` is
+what it read (`-- reads: PATH`), or the world is not kept. `loads(DIR)`, a folder, loads every `.rofl` file under it by path (*A world as a database*). `uses(NAME)` is `@NAME`, and `uses(NAME, "^1")` is
 `@NAME@^1` (*Model libraries*). The folder is one scan request, so an
 edit scans it whole again; a request a file is to come.
 

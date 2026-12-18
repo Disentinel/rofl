@@ -37,6 +37,17 @@ impl Image {
         (!of.is_empty()).then(|| of.iter().map(|r| r.3).sum())
     }
 
+    /// The relations of the world's own: plain rows, none of the kernel's (a `$` book, or a name `reserved` lists).
+    pub fn own(&self) -> Vec<Rows<'_>> {
+        let d = val::dict();
+        let reserved: std::collections::HashSet<String> = self.rels.iter().filter(|r| r.0 == "reserved[main]" && r.1 == 1).flat_map(|r| r.4.iter().map(|&v| {
+            let mut s = String::new();
+            d.canon(v, &mut s);
+            s
+        })).collect();
+        self.rows().into_iter().filter(|r| r.plain && !r.name.contains('$') && !reserved.contains(r.name.split('[').next().unwrap_or(r.name))).collect()
+    }
+
     pub fn rows(&self) -> Vec<Rows<'_>> {
         self.rels.iter().map(|(name, arity, plain, n, rows)| Rows { name, arity: *arity, plain: *plain, n: *n, rows }).collect()
     }

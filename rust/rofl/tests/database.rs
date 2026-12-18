@@ -1,0 +1,66 @@
+//! ROFL AS A DATABASE (docs/cli.md, *A world raised, a volume of conclusions*): `rofl load --kept F FILES` raises a
+//! world and says what it holds, not every fact; `--out V` writes the rows an ask names, whole, as a volume of base
+//! facts in the column form; several volumes named beside a rule file are one world, answered as the world the
+//! conclusions came from; a volume written again is taken by the world that names it.
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const WORLD: &str = "edge(a, b). edge(b, c). edge(c, \"d e\"). edge(c, 42). edge(x, f(y)).\n\
+reach(X, Y) :- edge(X, Y).\nreach(X, Z) :- reach(X, Y), edge(Y, Z).\n\
+calls[code](m, n, \"src/a.ts\").\ndone() :- edge(a, b).\n";
+
+fn rofl(dir: &Path, args: &[&str]) -> (String, String) {
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(dir).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
+    assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
+    (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap())
+}
+
+#[test]
+fn a_world_is_raised_and_its_conclusions_kept_as_volumes() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-database-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("w.rofl"), WORLD).unwrap();
+
+    // raised: nothing on stdout, a line of what it holds; raised again, checked and not evaluated
+    let (out, err) = rofl(&dir, &["load", "--kept", "w.mesh", "w.rofl"]);
+    assert!(out.is_empty() && err.contains("kept w.mesh: 4 relations, 17 rows"), "{out:?} {err:?}");
+    let (out, err) = rofl(&dir, &["load", "--kept", "w.mesh", "w.rofl"]);
+    assert!(out.is_empty() && err.contains("w.mesh is fresh: 4 relations, 17 rows"), "{out:?} {err:?}");
+    assert!(rofl(&dir, &["load", "--kept", "w.mesh", "--state", "w.rofl"]).0.contains("reach[main](a,b)"));
+
+    // the conclusions, whole: a compound value as text, the rest in columns, a bound argument filtering
+    let whole = rofl(&dir, &["ask", "reach(X, Y)", "w.rofl"]).0;
+    rofl(&dir, &["ask", "reach(X, Y)", "w.rofl", "--out", "reach.rofl"]);
+    let v = std::fs::read_to_string(dir.join("reach.rofl")).unwrap();
+    assert!(v.starts_with("-- rofl columns 1\n") && v.contains("R reach - 2 9\n") && v.contains("reach[main](x, f(y)).\n"), "{v}");
+    assert_eq!(rofl(&dir, &["ask", "reach(X, Y)", "reach.rofl"]).0, whole);
+    rofl(&dir, &["load", "--ask", "calls[code](A, B, F)", "--ask", "done()", "--ask", "reach(a, Y)", "w.rofl", "--out", "more.rofl"]);
+    assert_eq!(rofl(&dir, &["ask", "reach(X, Y)", "more.rofl"]).0, rofl(&dir, &["ask", "reach(a, Y)", "w.rofl"]).0.replace("Y = ", "X = a, Y = "));
+    // from the world kept: the same volume
+    rofl(&dir, &["ask", "reach(X, Y)", "--kept", "w.mesh", "--out", "kept.rofl"]);
+    assert_eq!(rofl(&dir, &["ask", "reach(X, Y)", "kept.rofl"]).0, whole);
+
+    // two volumes and a rule file, one world; a volume written again is the world's next answer
+    std::fs::write(dir.join("use.rofl"), "far(X) :- reach(a, X).\ncallee(B) :- calls[code](A, B, F).\nboth(B) :- far(B), callee(B).\n").unwrap();
+    let ask = |q: &str| rofl(&dir, &["ask", q, "reach.rofl", "more.rofl", "use.rofl"]).0;
+    assert_eq!(ask("far(X)"), "X = \"d e\"\nX = 42\nX = b\nX = c\n\n");
+    assert_eq!(ask("callee(B)"), "B = n\n\n");
+    assert_eq!(ask("both(B)"), "(empty)\n\n");
+    std::fs::write(dir.join("w.rofl"), format!("{WORLD}edge(c, n).\n")).unwrap();
+    rofl(&dir, &["ask", "reach(X, Y)", "w.rofl", "--out", "reach.rofl"]);
+    assert_eq!(ask("both(B)"), "B = n\n\n");
+
+    // a folder of volumes, loaded whole by a world file: a volume come is in the next answer
+    std::fs::create_dir_all(dir.join("vols/more")).unwrap();
+    std::fs::copy(dir.join("reach.rofl"), dir.join("vols/reach.rofl")).unwrap();
+    std::fs::write(dir.join("db.world.rofl"), "loads(\"vols/\").\nloads(\"use.rofl\").\n").unwrap();
+    assert_eq!(rofl(&dir, &["ask", "both(B)", "db.world.rofl"]).0, "(empty)\n\n");
+    std::fs::copy(dir.join("more.rofl"), dir.join("vols/more/more.rofl")).unwrap();
+    assert_eq!(rofl(&dir, &["ask", "both(B)", "db.world.rofl"]).0, "B = n\n\n");
+
+    // --out takes asks alone
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["why", "reach(a, b)", "w.rofl", "--out", "x.rofl"]).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
+    assert!(!o.status.success() && !dir.join("x.rofl").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

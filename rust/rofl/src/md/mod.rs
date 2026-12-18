@@ -645,7 +645,7 @@ fn tree_roots() -> Vec<PathBuf> {
 }
 
 /// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
-/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder, and `scan_root(NAME,
+/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder (a folder: every `.rofl` file under it, by path), and `scan_root(NAME,
 /// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by
 /// the scan the world asks for its own input with. The files to load in order: the libraries, the files loaded, the
 /// world file itself and, where it scans, the requests written beside the kept worlds. None for a file that is no
@@ -673,7 +673,10 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
             if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
         }
     }
-    out.extend(loads.iter().map(|l| normal(&dir.join(&l[0]))));
+    for l in &loads {
+        let at = normal(&dir.join(&l[0]));
+        if at.is_dir() { out.extend(rofl_files(&at)?) } else { out.push(at) }
+    }
     for p in &packages { out.extend(package_books(path, &dir, p)?); }
     out.push(absolute(path));
     if !roots.is_empty() {
@@ -691,6 +694,20 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         out.push(at);
     }
     Ok(Some(out))
+}
+
+/// Every `.rofl` file under `dir`, in its subfolders too, by path: a folder of volumes a world file loads whole.
+fn rofl_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut out = Vec::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        for e in std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))? {
+            let p = e.map_err(|e| format!("{}: {e}", d.display()))?.path();
+            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "rofl") { out.push(p) }
+        }
+    }
+    out.sort();
+    Ok(out)
 }
 
 /// `packages(npm, "package-lock.json", "enox://HOST/IDENTITY")`: the book of each package and version the lockfile
