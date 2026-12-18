@@ -210,7 +210,7 @@ ts_extends(dart, mixin_declaration, c, extends).
 -- a member no type of the corpus up the chain holds is the library supertype's (graph.rofl, super_lib)
 lib_supers[code](P) :- file[ast_ts](P, _, dart).
 -- CASCADES: `Stopwatch()..start()` calls start on the value before the `..`, and is that value
-dart_cascade_call[ast_ts](CC, O, N) :- ts_k[ast_ts](S, dart, cascade), child[ast_ts](S, c, 0, O), child[ast_ts](S, c, _, Sec),
+dart_cascade_call[ast_ts](CC, O, N) :- ts_k[ast_ts](S, dart, cascade), ts_c[ast_ts](S, c, 0, O), child[ast_ts](S, c, _, Sec),
                                        ts_k[ast_ts](Sec, dart, cascade_section), child[ast_ts](Sec, c, _, CC),
                                        ts_k[ast_ts](CC, dart, cascade_call_expression), child[ast_ts](CC, property, 0, N).
 mark[value](CC, call) :- dart_cascade_call[ast_ts](CC, _, _).
@@ -218,9 +218,11 @@ callee[value](CC, N) :- dart_cascade_call[ast_ts](CC, _, N).
 member[value](N, O, Key) :- dart_cascade_call[ast_ts](_, O, N), ts_text[ast_ts](N, Key).
 ts_place[ast_ts](N) :- dart_cascade_call[ast_ts](_, _, N).
 ts_args(dart, cascade_call_expression, arguments).
-passes[value](S, O) :- ts_k[ast_ts](S, dart, cascade), child[ast_ts](S, c, 0, O).
+passes[value](S, O) :- ts_k[ast_ts](S, dart, cascade), ts_c[ast_ts](S, c, 0, O).
 -- a literal, and a name given one (`static const _T = "..."`), is an instance of the literal's type where the corpus
 -- declares it (the SDK's own String, read with its sources)
 dart_lit[graph](N, T) :- literal_type[code](N, T), ts_k[ast_ts](N, dart, _).
 dart_lit[graph](B, T) :- assign[value](_, B, V), dart_lit[graph](V, T), not declared[value](B, _).
 denotes[graph](N, inst(D)) :- dart_lit[graph](N, T), name_of[graph](D, T), holder[graph](D).
+-- `(buffer ??= StringBuffer())..write(s)`: an assignment is a value of what it assigns to
+passes[value](A, L) :- ts_k[ast_ts](A, dart, assignment_expression), ts_c[ast_ts](A, left, 0, L).

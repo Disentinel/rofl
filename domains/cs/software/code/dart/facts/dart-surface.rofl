@@ -2234,7 +2234,6 @@ dt_fn("","LinkedHashMap",0,9,open).
 dt_fn("","LinkedHashSet",0,9,open).
 dt_fn("","List",0,9,free).
 dt_fn("","String",0,9,free).
-dt_fn("","String",0,9,open).
 dt_fn("","_addErrorWithReplacement",0,9,free).
 dt_fn("","_asyncStarMoveNextHelper",0,9,free).
 dt_fn("","_beforeScheduleMicrotaskCallback",0,9,free).
@@ -3938,7 +3937,7 @@ dt_fn("Timer","run",0,9,free).
 dt_fn("TlsException","",0,9,free).
 dt_fn("TlsException","toString",0,9,free).
 dt_fn("TlsProtocolVersion","_fromProtocolVersionConstant",0,9,free).
-dt_fn("TransferableTypedData","fromList",0,9,open).
+dt_fn("TransferableTypedData","fromList",0,9,free).
 dt_fn("Type","",0,0,free).
 dt_fn("TypeError","",0,0,free).
 dt_fn("TypeTest","",0,0,free).
@@ -5105,7 +5104,7 @@ dt_fn("_GrowableList","_ofGrowableList",0,9,open).
 dt_fn("_GrowableList","_ofOther",0,9,free).
 dt_fn("_GrowableList","_shrink",0,9,free).
 dt_fn("_GrowableList","add",0,9,free).
-dt_fn("_GrowableList","addAll",0,9,open).
+dt_fn("_GrowableList","addAll",0,9,free).
 dt_fn("_GrowableList","clear",0,9,free).
 dt_fn("_GrowableList","elementAt",0,9,free).
 dt_fn("_GrowableList","empty",0,9,free).
@@ -5118,7 +5117,7 @@ dt_fn("_GrowableList","insertAll",0,9,free).
 dt_fn("_GrowableList","isEmpty",0,9,free).
 dt_fn("_GrowableList","isNotEmpty",0,9,free).
 dt_fn("_GrowableList","iterator",0,9,free).
-dt_fn("_GrowableList","join",0,9,open).
+dt_fn("_GrowableList","join",0,9,free).
 dt_fn("_GrowableList","last",0,9,free).
 dt_fn("_GrowableList","of",0,9,open).
 dt_fn("_GrowableList","remove",0,9,free).
@@ -5900,8 +5899,8 @@ dt_fn("_List","empty",0,9,free).
 dt_fn("_List","filled",0,9,free).
 dt_fn("_List","generate",0,9,free).
 dt_fn("_List","of",0,9,free).
-dt_fn("_List","setAll",0,9,open).
-dt_fn("_List","setRange",0,9,open).
+dt_fn("_List","setAll",0,9,free).
+dt_fn("_List","setRange",0,9,free).
 dt_fn("_List","sublist",0,9,open).
 dt_fn("_ListIndicesIterable","",0,9,free).
 dt_fn("_ListIndicesIterable","elementAt",0,9,free).
@@ -6098,7 +6097,7 @@ dt_fn("_Platform","version",0,9,free).
 dt_fn("_PlatformUri","",0,0,free).
 dt_fn("_Process","",0,0,free).
 dt_fn("_ProcessImpl","",0,9,effect).
-dt_fn("_ProcessImpl","_getShellArguments",0,9,open).
+dt_fn("_ProcessImpl","_getShellArguments",0,9,free).
 dt_fn("_ProcessImpl","_getShellCommand",0,9,free).
 dt_fn("_ProcessImpl","_intFromBytes",0,9,free).
 dt_fn("_ProcessImpl","_modeHasStdio",0,9,free).
@@ -6196,7 +6195,7 @@ dt_fn("_RawReceivePort","",0,9,free).
 dt_fn("_RawReceivePort","_handleMessage",0,9,open).
 dt_fn("_RawReceivePort","_lookupHandler",0,9,free).
 dt_fn("_RawReceivePort","_lookupOpenPorts",0,9,free).
-dt_fn("_RawReceivePort","hashCode",0,9,open).
+dt_fn("_RawReceivePort","hashCode",0,9,free).
 dt_fn("_RawReceivePort","keepIsolateAlive",0,9,free).
 dt_fn("_RawSecureSocket","",0,9,free).
 dt_fn("_RawSecureSocket","",0,9,open).
@@ -6586,8 +6585,8 @@ dt_fn("_StdIOUtils","_getStdioOutputStream",0,9,free).
 dt_fn("_StdIOUtils","_nativeSocketType",0,9,free).
 dt_fn("_StdIOUtils","_socketType",0,9,free).
 dt_fn("_StdSink","",0,9,free).
-dt_fn("_StdSink","_convertToWindowsLineTerminators",0,9,open).
-dt_fn("_StdSink","_write",0,9,open).
+dt_fn("_StdSink","_convertToWindowsLineTerminators",0,9,free).
+dt_fn("_StdSink","_write",0,9,free).
 dt_fn("_StdSink","add",0,9,free).
 dt_fn("_StdSink","addError",0,9,free).
 dt_fn("_StdSink","addStream",0,9,free).
@@ -6596,10 +6595,10 @@ dt_fn("_StdSink","done",0,9,free).
 dt_fn("_StdSink","encoding",0,9,free).
 dt_fn("_StdSink","flush",0,9,free).
 dt_fn("_StdSink","lineTerminator",0,9,free).
-dt_fn("_StdSink","write",0,9,open).
-dt_fn("_StdSink","writeAll",0,9,open).
-dt_fn("_StdSink","writeCharCode",0,9,open).
-dt_fn("_StdSink","writeln",0,9,open).
+dt_fn("_StdSink","write",0,9,free).
+dt_fn("_StdSink","writeAll",0,9,free).
+dt_fn("_StdSink","writeCharCode",0,9,free).
+dt_fn("_StdSink","writeln",0,9,free).
 dt_fn("_StdStream","",0,9,free).
 dt_fn("_StdStream","listen",0,9,free).
 dt_fn("_StreamBindTransformer","",0,9,free).
@@ -6690,7 +6689,7 @@ dt_fn("_StringBase","_createStringFromIterable",0,9,free).
 dt_fn("_StringBase","_firstNonWhitespace",0,9,free).
 dt_fn("_StringBase","_interpolate",0,9,open).
 dt_fn("_StringBase","_interpolateSingle",0,9,free).
-dt_fn("_StringBase","_isOneByte",0,9,open).
+dt_fn("_StringBase","_isOneByte",0,9,free).
 dt_fn("_StringBase","_isOneByteWhitespace",0,9,free).
 dt_fn("_StringBase","_isTwoByteWhitespace",0,9,free).
 dt_fn("_StringBase","_joinReplaceAllOneByteResult",0,9,free).
@@ -6706,7 +6705,7 @@ dt_fn("_StringBase","allMatches",0,9,free).
 dt_fn("_StringBase","codeUnits",0,9,free).
 dt_fn("_StringBase","compareTo",0,9,free).
 dt_fn("_StringBase","contains",0,9,free).
-dt_fn("_StringBase","createFromCharCodes",0,9,open).
+dt_fn("_StringBase","createFromCharCodes",0,9,free).
 dt_fn("_StringBase","endsWith",0,9,free).
 dt_fn("_StringBase","indexOf",0,9,free).
 dt_fn("_StringBase","isEmpty",0,9,free).
@@ -6715,11 +6714,11 @@ dt_fn("_StringBase","lastIndexOf",0,9,free).
 dt_fn("_StringBase","matchAsPrefix",0,9,free).
 dt_fn("_StringBase","padLeft",0,9,free).
 dt_fn("_StringBase","padRight",0,9,free).
-dt_fn("_StringBase","replaceAll",0,9,open).
-dt_fn("_StringBase","replaceAllMapped",0,9,open).
-dt_fn("_StringBase","replaceFirst",0,9,open).
-dt_fn("_StringBase","replaceFirstMapped",0,9,open).
-dt_fn("_StringBase","replaceRange",0,9,open).
+dt_fn("_StringBase","replaceAll",0,9,free).
+dt_fn("_StringBase","replaceAllMapped",0,9,free).
+dt_fn("_StringBase","replaceFirst",0,9,free).
+dt_fn("_StringBase","replaceFirstMapped",0,9,free).
+dt_fn("_StringBase","replaceRange",0,9,free).
 dt_fn("_StringBase","runes",0,9,free).
 dt_fn("_StringBase","split",0,9,free).
 dt_fn("_StringBase","splitMapJoin",0,9,open).
@@ -6791,27 +6790,27 @@ dt_fn("_TakeStream","_createSubscription",0,9,free).
 dt_fn("_TakeStream","_handleData",0,9,free).
 dt_fn("_TakeWhileStream","",0,9,free).
 dt_fn("_TakeWhileStream","_handleData",0,9,free).
-dt_fn("_Timer","",0,9,open).
+dt_fn("_Timer","",0,9,free).
 dt_fn("_Timer","_advanceWakeupTime",0,9,free).
 dt_fn("_Timer","_cancelWakeup",0,9,free).
 dt_fn("_Timer","_compareTo",0,9,free).
-dt_fn("_Timer","_createTimer",0,9,open).
-dt_fn("_Timer","_createTimerHandler",0,9,open).
-dt_fn("_Timer","_enqueue",0,9,open).
-dt_fn("_Timer","_factory",0,9,open).
+dt_fn("_Timer","_createTimer",0,9,free).
+dt_fn("_Timer","_createTimerHandler",0,9,free).
+dt_fn("_Timer","_enqueue",0,9,free).
+dt_fn("_Timer","_factory",0,9,free).
 dt_fn("_Timer","_handleMessage",0,9,open).
 dt_fn("_Timer","_isInHeap",0,9,free).
 dt_fn("_Timer","_nextId",0,9,free).
-dt_fn("_Timer","_notifyEventHandler",0,9,open).
-dt_fn("_Timer","_notifyZeroHandler",0,9,open).
+dt_fn("_Timer","_notifyEventHandler",0,9,free).
+dt_fn("_Timer","_notifyZeroHandler",0,9,free).
 dt_fn("_Timer","_queueFromTimeoutEvent",0,9,free).
 dt_fn("_Timer","_queueFromZeroEvent",0,9,free).
 dt_fn("_Timer","_runTimers",0,9,open).
-dt_fn("_Timer","_scheduleWakeup",0,9,open).
+dt_fn("_Timer","_scheduleWakeup",0,9,free).
 dt_fn("_Timer","_shutdownTimerHandler",0,9,free).
-dt_fn("_Timer","cancel",0,9,open).
+dt_fn("_Timer","cancel",0,9,free).
 dt_fn("_Timer","isActive",0,9,free).
-dt_fn("_Timer","periodic",0,9,open).
+dt_fn("_Timer","periodic",0,9,free).
 dt_fn("_Timer","tick",0,9,free).
 dt_fn("_TimerHeap","",0,9,free).
 dt_fn("_TimerHeap","_bubbleDown",0,9,free).
@@ -7086,7 +7085,7 @@ dt_fn("_Uri","_makeScheme",0,9,free).
 dt_fn("_Uri","_makeUserInfo",0,9,open).
 dt_fn("_Uri","_makeWindowsFileUrl",0,9,open).
 dt_fn("_Uri","_mayContainDotSegments",0,9,open).
-dt_fn("_Uri","_mergePaths",0,9,open).
+dt_fn("_Uri","_mergePaths",0,9,free).
 dt_fn("_Uri","_normalize",0,9,open).
 dt_fn("_Uri","_normalizeEscape",0,9,open).
 dt_fn("_Uri","_normalizeOrSubstring",0,9,open).
@@ -9586,7 +9585,7 @@ dt_get("_RawDatagramSocket","port",open).
 dt_get("_RawDatagramSocket","readEventsEnabled",free).
 dt_get("_RawDatagramSocket","writeEventsEnabled",free).
 dt_get("_RawReceivePort","_portMap",free).
-dt_get("_RawReceivePort","hashCode",open).
+dt_get("_RawReceivePort","hashCode",free).
 dt_get("_RawReceivePort","keepIsolateAlive",free).
 dt_get("_RawSecureSocket","_closedReadEventSent",free).
 dt_get("_RawSecureSocket","bufferCount",free).
@@ -9767,7 +9766,7 @@ dt_get("_StreamSinkWrapper","done",free).
 dt_get("_StringAllMatchesIterable","first",open).
 dt_get("_StringAllMatchesIterable","iterator",free).
 dt_get("_StringAllMatchesIterator","current",free).
-dt_get("_StringBase","_isOneByte",open).
+dt_get("_StringBase","_isOneByte",free).
 dt_get("_StringBase","_lengthBits",free).
 dt_get("_StringBase","_lengthMask",free).
 dt_get("_StringBase","_maxJoinReplaceOneByteStringLength",free).
@@ -10839,6 +10838,7 @@ dt_quiet_name("STR_U").
 dt_quiet_name("STR_U_COUNT_SHIFT").
 dt_quiet_name("STR_U_VALUE_SHIFT").
 dt_quiet_name("SWITCHING_PROTOCOLS").
+dt_quiet_name("String").
 dt_quiet_name("T").
 dt_quiet_name("TAB").
 dt_quiet_name("TEMPORARY_REDIRECT").
@@ -11170,6 +11170,7 @@ dt_quiet_name("_controller").
 dt_quiet_name("_convU32").
 dt_quiet_name("_convert").
 dt_quiet_name("_convertInvalid").
+dt_quiet_name("_convertToWindowsLineTerminators").
 dt_quiet_name("_copyNode").
 dt_quiet_name("_countMask").
 dt_quiet_name("_createAsyncCallbacks").
@@ -11186,6 +11187,8 @@ dt_quiet_name("_createPeriodicTimerZoned").
 dt_quiet_name("_createServerResponseHeader").
 dt_quiet_name("_createStringFromIterable").
 dt_quiet_name("_createSubscription").
+dt_quiet_name("_createTimer").
+dt_quiet_name("_createTimerHandler").
 dt_quiet_name("_createTimerZoned").
 dt_quiet_name("_currentIsolate").
 dt_quiet_name("_dayFromYear").
@@ -11235,6 +11238,7 @@ dt_quiet_name("_encodePaddingState").
 dt_quiet_name("_encodeState").
 dt_quiet_name("_end").
 dt_quiet_name("_endIndex").
+dt_quiet_name("_enqueue").
 dt_quiet_name("_ensureCapacity").
 dt_quiet_name("_ensureDecoder").
 dt_quiet_name("_ensureDoneFuture").
@@ -11285,6 +11289,7 @@ dt_quiet_name("_eventScheduled").
 dt_quiet_name("_expect").
 dt_quiet_name("_expectHexDigit").
 dt_quiet_name("_expectsEvent").
+dt_quiet_name("_factory").
 dt_quiet_name("_fail").
 dt_quiet_name("_failedTryParse").
 dt_quiet_name("_falseFuture").
@@ -11330,6 +11335,7 @@ dt_quiet_name("_getHttpEnableTimelineLogging").
 dt_quiet_name("_getIsolateScheduleImmediateClosure").
 dt_quiet_name("_getNextId").
 dt_quiet_name("_getOptionValue").
+dt_quiet_name("_getShellArguments").
 dt_quiet_name("_getShellCommand").
 dt_quiet_name("_getStartMainIsolateFunction").
 dt_quiet_name("_getStdioInputStream").
@@ -11432,6 +11438,7 @@ dt_quiet_name("_isIntrinsified").
 dt_quiet_name("_isLeadSurrogate").
 dt_quiet_name("_isLeapYear").
 dt_quiet_name("_isOWS").
+dt_quiet_name("_isOneByte").
 dt_quiet_name("_isOneByteWhitespace").
 dt_quiet_name("_isPackage").
 dt_quiet_name("_isPaused").
@@ -11541,6 +11548,7 @@ dt_quiet_name("_mayComplete").
 dt_quiet_name("_mayResumeInput").
 dt_quiet_name("_maybePerformCleanup").
 dt_quiet_name("_maybeScheduleData").
+dt_quiet_name("_mergePaths").
 dt_quiet_name("_messageString").
 dt_quiet_name("_min").
 dt_quiet_name("_minInt").
@@ -11587,6 +11595,8 @@ dt_quiet_name("_noop").
 dt_quiet_name("_normalized").
 dt_quiet_name("_notNull").
 dt_quiet_name("_notSimpleIndex").
+dt_quiet_name("_notifyEventHandler").
+dt_quiet_name("_notifyZeroHandler").
 dt_quiet_name("_nullDataHandler").
 dt_quiet_name("_nullDoneHandler").
 dt_quiet_name("_nullErrorHandler").
@@ -11750,6 +11760,7 @@ dt_quiet_name("_scheduleAsyncCallback").
 dt_quiet_name("_scheduleImmediate").
 dt_quiet_name("_scheduleMicrotaskZoned").
 dt_quiet_name("_schedulePriorityAsyncCallback").
+dt_quiet_name("_scheduleWakeup").
 dt_quiet_name("_schemeEndIndex").
 dt_quiet_name("_schemeMask").
 dt_quiet_name("_schemeStart").
@@ -11963,6 +11974,7 @@ dt_quiet_name("_withType").
 dt_quiet_name("_withUtc").
 dt_quiet_name("_withoutSpecification").
 dt_quiet_name("_wordToBytes").
+dt_quiet_name("_write").
 dt_quiet_name("_writeAuthority").
 dt_quiet_name("_writePipe").
 dt_quiet_name("_writeReplacementCharacter").
@@ -12090,6 +12102,7 @@ dt_quiet_name("bytesToString").
 dt_quiet_name("c").
 dt_quiet_name("cacheControlHeader").
 dt_quiet_name("call").
+dt_quiet_name("cancel").
 dt_quiet_name("cancelSchedule").
 dt_quiet_name("capacity").
 dt_quiet_name("carriageReturn").
@@ -12192,6 +12205,7 @@ dt_quiet_name("copyRange").
 dt_quiet_name("copyRangeFromUint8ListToOneByteString").
 dt_quiet_name("cos").
 dt_quiet_name("createError").
+dt_quiet_name("createFromCharCodes").
 dt_quiet_name("createOneByteStringFromCharacters").
 dt_quiet_name("createPeriodicTimer").
 dt_quiet_name("createSentinel").
@@ -12393,6 +12407,7 @@ dt_quiet_name("friday").
 dt_quiet_name("fromBytes").
 dt_quiet_name("fromFile").
 dt_quiet_name("fromHeader").
+dt_quiet_name("fromList").
 dt_quiet_name("fromPoints").
 dt_quiet_name("fromRawDatagramSocket").
 dt_quiet_name("fromRawReceivePort").
@@ -12892,6 +12907,11 @@ dt_quiet_name("removeFragment").
 dt_quiet_name("removeLast").
 dt_quiet_name("removeOnExitListener").
 dt_quiet_name("removeRange").
+dt_quiet_name("replaceAll").
+dt_quiet_name("replaceAllMapped").
+dt_quiet_name("replaceFirst").
+dt_quiet_name("replaceFirstMapped").
+dt_quiet_name("replaceRange").
 dt_quiet_name("reportError").
 dt_quiet_name("requestEntityTooLarge").
 dt_quiet_name("requestHeaderFieldsTooLarge").
@@ -12956,6 +12976,7 @@ dt_quiet_name("serializeHttpProfileRequests").
 dt_quiet_name("serverHeader").
 dt_quiet_name("serviceUnavailable").
 dt_quiet_name("session").
+dt_quiet_name("setAll").
 dt_quiet_name("setAlpnProtocols").
 dt_quiet_name("setClientAuthorities").
 dt_quiet_name("setCookieHeader").

@@ -117,7 +117,11 @@ ds_strs(Args, I, S) :- child[ast_ts](Args, c, I, L), ts_k[ast_ts](L, dart, strin
                        ts_text[ast_ts](T, S).
 ds_extern(D, X) :- ds_pragma(D, X).
 effect_of[effect](D, E) :- ds_extern(D, X), dt_native(X, E).
-effect_open[effect](D) :- ds_extern(D, X), not dt_native_def(X).
+-- a native the VM's compiler itself makes (`@pragma("vm:recognized", ..)` beside it, ClassID_getID) has no body in
+-- runtime/ and calls none: it reads the object it is given
+ds_recognized(D) :- ds_annot(D, A), child[ast_ts](A, name, 0, P), ts_text[ast_ts](P, "pragma"), child[ast_ts](A, c, _, Args),
+                    ds_strs(Args, 1, "vm:recognized").
+effect_open[effect](D) :- ds_extern(D, X), not dt_native_def(X), not ds_recognized(D).
 ds_bare(D) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, X), ts_k[ast_ts](X, dart, external), not ds_extern(D, _).
 ds_bare(D) :- ts_k[ast_ts](D, dart, external_function_declaration), not ds_extern(D, _).
 ds_patched(D, P) :- ds_bare(D), ds_in(D, O), ds_fname(D, N), ds_fn(P, O, N).
@@ -159,6 +163,10 @@ src_hope_name(N) :- ds_name(N), not ds_name_said(N).
 -- `compare(a, b)`) or a field holding one: the caller's, said where it is written
 ds_param_name(B) :- ts_k[ast_ts](P, dart, formal_parameter), child[ast_ts](P, name, 0, B).
 decided[effect](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), ds_param_name(B).
+-- a field whose declared type is a function (`final Object? Function(Object?, Object?)? reviver;`) holds one given
+ds_fnfield(B) :- declared[value](B, X), ts_k[ast_ts](X, dart, type), child[ast_ts](X, c, _, F), ts_k[ast_ts](F, dart, function_type).
+decided[effect](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _), ds_fnfield(B).
+decided[effect](C) :- site[graph](C), callee[value](C, F), found[graph](F, D, _), target[value](D, B), ds_fnfield(B).
 -- A CALL THE GRAPH FINDS SEVERAL PLACES FOR (a member of a value whose type it does not know): by its name where every
 -- function of the name in the library is free
 ds_amb(C) :- unresolved[graph](C, ambiguous).
