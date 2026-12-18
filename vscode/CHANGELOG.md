@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2 (preview, ROFL 2.0.2)
+
+- The kernel is ROFL 2.0.2: `rofl --help` says which code model fits a machine and what it costs, a kept world is asked in place.
+
 ## 2.0.1 (preview, ROFL 2.0.1)
 
 - The kernel is ROFL 2.0.1: the engine's manual in the npm package (CLI.md), `--help` on every verb.
