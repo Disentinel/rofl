@@ -125,8 +125,14 @@ impl Live {
         let mut child = std::process::Command::new(exe).args(&args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
         let (input, output) = (child.stdin.take()?, std::io::BufReader::new(child.stdout.take()?));
         let mut l = Live { child, input, output, base, at: n, reads: 0 };
-        let steps = l.ask(serde_json::json!({ "op": "steps" }))?["steps"].as_u64()?;
-        Some((l, steps))
+        let a = l.ask(serde_json::json!({ "op": "steps" }))?;
+        match a["steps"].as_u64() {
+            Some(steps) => Some((l, steps)),
+            None => {
+                eprintln!("rofl explain --scale: the live world over {n} files did not start ({a}): each point is explained afresh");
+                None
+            }
+        }
     }
 
     /// The world moved to the first `n` files, a few at a time as a live world takes them: the steps it took.
@@ -144,6 +150,7 @@ impl Live {
                 let reads = self.reads;
                 *self = Live::start(self.base.clone(), facts, self.at)?.0;
                 self.reads = reads;
+                self.ask(serde_json::json!({ "op": "rules", "top": 0 }))?;
                 a = self.ask(serde_json::json!({ "op": "files", "files": files }))?;
             }
             if a["ok"] != true {
@@ -269,6 +276,8 @@ struct Meter<'a> {
     /// what the n-th file cost added to the first n - 1, where the live world took the files one at a time
     each: std::collections::BTreeMap<usize, u64>,
     took: std::collections::BTreeMap<usize, (f64, u64)>,
+    /// the rules whose joins read most while the n-th file came in, as the live world says them
+    rules: std::collections::BTreeMap<usize, Vec<(String, u64)>>,
 }
 
 /// A step of the curve of no more files than this is walked one file at a time in the live world.
@@ -290,19 +299,23 @@ impl Meter<'_> {
                     None => None,
                 },
             };
-            if let (Some(mut l), Some((&m, &sm))) = (live, self.memo.range(..=n).next_back()) {
-                let (each, took) = (&mut self.each, &mut self.took);
+            if let (Some(mut l), Some((&m, &sm))) = (live, if one { self.memo.range(..n) } else { self.memo.range(..=n) }.next_back()) {
+                let (each, took, rules) = (&mut self.each, &mut self.took, &mut self.rules);
                 let moved = l.to(facts, m).and_then(|_| {
                     let t0 = std::time::Instant::now();
                     if !one || n <= m {
                         return l.to(facts, n).map(|d| (d, t0.elapsed().as_secs_f64()));
                     }
                     let mut sum = 0;
+                    l.ask(serde_json::json!({ "op": "rules", "top": 0 }));
                     for i in m + 1..=n {
                         let (t1, r1) = (std::time::Instant::now(), l.reads);
                         let d = l.to(facts, i)?;
                         took.insert(i, (t1.elapsed().as_secs_f64(), l.reads - r1));
                         each.insert(i, d);
+                        if let Some(a) = l.ask(serde_json::json!({ "op": "rules", "top": 5 })) {
+                            rules.insert(i, a["rules"].as_array().into_iter().flatten().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_u64()?))).collect());
+                        }
                         sum += d;
                     }
                     Some((sum, t0.elapsed().as_secs_f64()))
@@ -383,7 +396,7 @@ pub fn main(args: Vec<String>) {
         b
     });
     let facts = base.as_ref().and_then(|_| scan_alone(&scans, &config, &code));
-    let mut sl = Meter { sl, live: None, base: base.zip(facts), memo: Default::default(), each: Default::default(), took: Default::default() };
+    let mut sl = Meter { sl, live: None, base: base.zip(facts), memo: Default::default(), each: Default::default(), took: Default::default(), rules: Default::default() };
     if !json {
         println!("{} files the scans of {} read; {}", code.len(), world.display(), if sl.base.is_some() { "the first point evaluated, the rest taken by delta in it kept live" } else { "each point explained afresh under the clock" });
     }
@@ -453,74 +466,91 @@ pub fn main(args: Vec<String>) {
             sl.point(&code, b, true);
         }
         let walked = sl.base.is_some() && (a + 1..=b).all(|j| sl.each.contains_key(&j));
-        let mut dear: Vec<(usize, u64)> = (a + 1..=b).filter_map(|j| sl.each.get(&j).map(|&d| (j, d))).collect();
+        // (a file's cost is the rows its rules read where the live world counted them, its firings else)
+        let read = |j: usize| sl.took.get(&j).map(|t| t.1).filter(|&r| r > 0);
+        let mut dear: Vec<(usize, u64)> = (a + 1..=b).filter_map(|j| sl.each.get(&j).map(|&d| (j, read(j).unwrap_or(d)))).collect();
         dear.sort_by_key(|x| std::cmp::Reverse(x.1));
+        let cost = if dear.first().is_some_and(|x| read(x.0).is_some()) { "rows read" } else { "firings" };
         if walked && !json {
             println!("  each file taken alone into the live world, every file before it there; the dearest:");
             for (j, d) in dear.iter().take(5) {
-                println!("    {d} firings: {}", rel(&code[j - 1]));
+                println!("    {d} {cost}: {}", rel(&code[j - 1]));
             }
         }
-        // the files in path order from `lo` to `hi` are the steepest part found so far: halved, the half whose steps
-        // rise more a file is kept (a half that stopped at the clock rose at least to where it stopped), down to one
-        let (mut lo, mut hi) = match dear.first() {
-            Some(&(j, _)) if walked => (j - 1, j),
-            _ => (base_n, curve[i].n),
-        };
-        let (mut s_lo, mut s_hi, mut stop_hi) = (base_steps, steps(&curve[i]), curve[i].stopped);
-        let mut held: Option<Point> = None;
-        while hi - lo > 1 {
-            let mid = (lo + hi) / 2;
-            let p = sl.point(&code, mid, false);
-            let s_mid = steps(&p);
-            let left = (s_mid.saturating_sub(s_lo)) as f64 / (mid - lo) as f64;
-            let right = (s_hi.saturating_sub(s_mid)) as f64 / (hi - mid) as f64;
-            let go_left = p.stopped || left >= right;
-            let u = unit(&p).to_string();
+        // where the live world said which rules each file cost, the dearest file's are the answer: no world explained
+        // afresh, whose clock an exploding world stops before it says anything
+        if let Some((j, rs)) = dear.first().filter(|_| walked).and_then(|&(j, _)| Some((j, sl.rules.get(&j)?.clone()))) {
+            let f = rel(&code[j - 1]);
+            culprit = serde_json::json!({ "file": f, "base_files": j - 1, "cost": cost, "dearest": dear.iter().take(5).map(|(j, d)| serde_json::json!({ "file": rel(&code[j - 1]), cost: d })).collect::<Vec<_>>(), "rules": rs.iter().map(|r| serde_json::json!({ "rule": r.0, "rows_read": r.1 })).collect::<Vec<_>>() });
             if !json {
-                println!("  the first {mid} files: {s_mid} {u}, {:.1} s{}; a file {:.0} {u} before, {:.0}{} after -> the {} part", p.secs, if p.stopped { ", stopped" } else { "" }, left, right, if stop_hi { " at least" } else { "" }, if go_left { "first" } else { "second" });
+                println!("\nthe file that sets it off: {f}, with the {} files before it in the live world", j - 1);
+                println!("the rules whose joins it made read most:");
+                for r in &rs {
+                    println!("  {} rows: {}", r.1, r.0);
+                }
             }
-            if go_left {
-                hi = mid;
-                s_hi = s_mid;
-                stop_hi = p.stopped;
-            } else {
-                lo = mid;
-                s_lo = s_mid;
-                held = Some(p);
+        } else {
+            // the files in path order from `lo` to `hi` are the steepest part found so far: halved, the half whose steps
+            // rise more a file is kept (a half that stopped at the clock rose at least to where it stopped), down to one
+            let (mut lo, mut hi) = match dear.first() {
+                Some(&(j, _)) if walked => (j - 1, j),
+                _ => (base_n, curve[i].n),
+            };
+            let (mut s_lo, mut s_hi, mut stop_hi) = (base_steps, steps(&curve[i]), curve[i].stopped);
+            let mut held: Option<Point> = None;
+            while hi - lo > 1 {
+                let mid = (lo + hi) / 2;
+                let p = sl.point(&code, mid, false);
+                let s_mid = steps(&p);
+                let left = (s_mid.saturating_sub(s_lo)) as f64 / (mid - lo) as f64;
+                let right = (s_hi.saturating_sub(s_mid)) as f64 / (hi - mid) as f64;
+                let go_left = p.stopped || left >= right;
+                let u = unit(&p).to_string();
+                if !json {
+                    println!("  the first {mid} files: {s_mid} {u}, {:.1} s{}; a file {:.0} {u} before, {:.0}{} after -> the {} part", p.secs, if p.stopped { ", stopped" } else { "" }, left, right, if stop_hi { " at least" } else { "" }, if go_left { "first" } else { "second" });
+                }
+                if go_left {
+                    hi = mid;
+                    s_hi = s_mid;
+                    stop_hi = p.stopped;
+                } else {
+                    lo = mid;
+                    s_lo = s_mid;
+                    held = Some(p);
+                }
             }
-        }
-        let base_n = lo;
-        // (the rules' steps are an explanation's: the two worlds explained afresh)
-        let delta = sl.each.get(&hi).copied().or_else(|| sl.memo.get(&hi).zip(sl.memo.get(&lo)).map(|(h, l)| h.saturating_sub(*l)));
-        sl.live = None;
-        let without = match held {
-            Some(p) if p.n == lo && !p.v["by_rule"].is_null() => p,
-            _ => sl.sl.point(&code[..lo]),
-        };
-        let base_steps = steps(&without);
-        let f = code[hi - 1].clone();
-        let with = sl.sl.point(&code[..hi]);
-        let (b, w) = (by_rule(&without), by_rule(&with));
-        let mut grew: Vec<(String, u64, u64, u64)> = w.iter().map(|(r, &(s, n))| {
-            let (s0, n0) = b.get(r).copied().unwrap_or((0, 0));
-            (r.clone(), s.saturating_sub(s0), n.saturating_sub(n0), s)
-        }).filter(|x| x.1 > 0).collect();
-        grew.sort_by_key(|x| std::cmp::Reverse(x.1));
-        grew.truncate(5);
-        culprit = serde_json::json!({ "file": rel(&f), "base_files": base_n, "firings_by_delta": delta, "dearest": dear.iter().take(5).map(|(j, d)| serde_json::json!({ "file": rel(&code[j - 1]), "firings": d })).collect::<Vec<_>>(), "steps_without": base_steps, "steps_with": steps(&with), "stopped": with.stopped, "rules": grew.iter().map(|g| serde_json::json!({ "rule": g.0, "more_steps": g.1, "more_new": g.2 })).collect::<Vec<_>>() });
-        if !json {
-            println!("\nthe file that sets it off: {} ({} -> {} steps over the first {base_n} files{})", rel(&f), base_steps, steps(&with), if with.stopped { ", stopped at the clock" } else { "" });
-            println!("the rules it made dearest:");
-            for g in &grew {
-                println!("  +{} steps for +{} new facts{}: {}", g.1, g.2, g.1.checked_div(g.2).map_or(String::new(), |k| format!(", {k} a fact")), g.0);
+            let base_n = lo;
+            // (the rules' steps are an explanation's: the two worlds explained afresh)
+            let delta = sl.each.get(&hi).copied().or_else(|| sl.memo.get(&hi).zip(sl.memo.get(&lo)).map(|(h, l)| h.saturating_sub(*l)));
+            sl.live = None;
+            let without = match held {
+                Some(p) if p.n == lo && !p.v["by_rule"].is_null() => p,
+                _ => sl.sl.point(&code[..lo]),
+            };
+            let base_steps = steps(&without);
+            let f = code[hi - 1].clone();
+            let with = sl.sl.point(&code[..hi]);
+            let (b, w) = (by_rule(&without), by_rule(&with));
+            let mut grew: Vec<(String, u64, u64, u64)> = w.iter().map(|(r, &(s, n))| {
+                let (s0, n0) = b.get(r).copied().unwrap_or((0, 0));
+                (r.clone(), s.saturating_sub(s0), n.saturating_sub(n0), s)
+            }).filter(|x| x.1 > 0).collect();
+            grew.sort_by_key(|x| std::cmp::Reverse(x.1));
+            grew.truncate(5);
+            culprit = serde_json::json!({ "file": rel(&f), "base_files": base_n, "firings_by_delta": delta, "dearest": dear.iter().take(5).map(|(j, d)| serde_json::json!({ "file": rel(&code[j - 1]), "firings": d })).collect::<Vec<_>>(), "steps_without": base_steps, "steps_with": steps(&with), "stopped": with.stopped, "rules": grew.iter().map(|g| serde_json::json!({ "rule": g.0, "more_steps": g.1, "more_new": g.2 })).collect::<Vec<_>>() });
+            if !json {
+                println!("\nthe file that sets it off: {} ({} -> {} steps over the first {base_n} files{})", rel(&f), base_steps, steps(&with), if with.stopped { ", stopped at the clock" } else { "" });
+                println!("the rules it made dearest:");
+                for g in &grew {
+                    println!("  +{} steps for +{} new facts{}: {}", g.1, g.2, g.1.checked_div(g.2).map_or(String::new(), |k| format!(", {k} a fact")), g.0);
+                }
             }
         }
     }
     let _ = std::fs::remove_dir_all(&sl.sl.tmp);
     let _ = std::fs::remove_file(&lw);
     if json {
-        let each: Vec<_> = sl.each.iter().map(|(&j, &d)| serde_json::json!([rel(&code[j - 1]), d, sl.took.get(&j).map(|t| t.0), sl.took.get(&j).map(|t| t.1)])).collect();
+        let each: Vec<_> = sl.each.iter().map(|(&j, &d)| serde_json::json!([rel(&code[j - 1]), d, sl.took.get(&j).map(|t| t.0), sl.took.get(&j).map(|t| t.1), sl.rules.get(&j).and_then(|r| r.first()).map(|r| &r.0)])).collect();
         println!("{}", serde_json::json!({ "files": code.len(), "points": said, "culprit": culprit, "each": each }));
     }
 }

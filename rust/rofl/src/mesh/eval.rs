@@ -310,6 +310,10 @@ pub struct Prof {
 }
 
 pub static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// A world kept live counts the rows each rule's joins read, so that a change says which rules it cost.
+pub static BY_RULE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The rows each rule read since the live world last told them, the workers' counts added at the end of a round.
+pub static RULE_READS: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
 
 impl Prof {
     pub fn new(prog: &Program) -> Prof {
@@ -1675,7 +1679,7 @@ impl Cx {
             out_hop: vec![Vec::new(); peers],
             out_round: vec![Vec::new(); peers],
             stats: Stats {
-                by_plan: if trace() { vec![0; prog.plans.len()] } else { Vec::new() },
+                by_plan: if trace() || BY_RULE.load(std::sync::atomic::Ordering::Relaxed) { vec![0; prog.plans.len()] } else { Vec::new() },
                 prof: PROFILE.load(std::sync::atomic::Ordering::Relaxed).then(|| Box::new(Prof::new(prog))),
                 ..Stats::default()
             },
@@ -2719,9 +2723,6 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 probe(prog, cx, p, k, slots, o);
                 return;
             }
-            if let Some(c) = cx.stats.by_plan.get_mut(p) {
-                *c += 1;
-            }
             let a = &arrs[o][st];
             let rel = prog.arrs[*arr].rel;
             let open = prog.arrs[*arr].open;
@@ -2756,6 +2757,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let sk = seek.as_ref().and_then(|(cv, cu, t)| Some((perm.iter().position(|c| c == cv)?, perm.iter().position(|c| c == cu)?, int_of(t, slots)?)));
             let mut each = |row: &[Val]| {
                 cx.stats.reads += 1;
+                if let Some(c) = cx.stats.by_plan.get_mut(p) {
+                    *c += 1;
+                }
                 nr += 1;
                 if open && row.contains(&any()) {
                     return;
@@ -2796,6 +2800,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             let mut nr = 0u64;
             ix.each(up, down, before, |pv, dv| {
                 cx.stats.reads += 1;
+                if let Some(c) = cx.stats.by_plan.get_mut(p) {
+                    *c += 1;
+                }
                 nr += 1;
                 if matches(&acts[0], pv, slots) && matches(&acts[1], dv, slots) {
                     cx.prem[*at] = Prem::Pair(*tree as u32, pv, dv);
@@ -4293,6 +4300,13 @@ impl Worker {
         let read = self.cx.stats.reads;
         crate::engine::READS_DONE.fetch_add(read.saturating_sub(self.cx.stats.read_said) as i64, std::sync::atomic::Ordering::Relaxed);
         self.cx.stats.read_said = read;
+        if !trace() && !self.cx.stats.by_plan.is_empty() {
+            let mut all = RULE_READS.lock().unwrap();
+            all.resize(prog.rules.len(), 0);
+            for (p, c) in self.cx.stats.by_plan.iter_mut().enumerate().filter(|x| *x.1 > 0) {
+                all[prog.plans[p].rule] += std::mem::take(c);
+            }
+        }
         if self.cx.me == 0 {
             let mut by = vec![0usize; prog.rels.len()];
             for (rel, _) in &news {

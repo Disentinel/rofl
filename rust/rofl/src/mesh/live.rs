@@ -6,6 +6,7 @@
 //!   {"op":"ask","q":L}                  one literal answered as `rofl ask --json` answers it
 //!   {"op":"census"}                     each relation's count and hash, as `rofl mesh` prints them
 //!   {"op":"steps"}                      the steps every worker fired since the world began, and the rows they read
+//!   {"op":"rules","top":N}              the N rules whose joins read the most rows since the last time asked -> {"ok",rules:[[text,rows]]}
 //!   {"op":"sync"}                       every file whose text on disk moved, taken as an edit -> {"ok",edited,ms}
 //!   {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone a change, found at S too
 //!   {"op":"close"}                      the world ends, its memory given back (`rofl down`) -> {"ok",pid}
@@ -272,12 +273,19 @@ impl Live {
                 Some("rows") => serde_json::json!({ "ok": true, "rows": self.rows(r["rel"].as_str().unwrap_or("")) }),
                 Some("census") => serde_json::json!({ "ok": true, "census": self.census() }),
                 Some("steps") => serde_json::json!({ "ok": true, "steps": steps_now(), "reads": reads_now() }),
+                Some("rules") => {
+                    let by = std::mem::take(&mut *super::eval::RULE_READS.lock().unwrap());
+                    let mut top: Vec<(usize, u64)> = by.into_iter().enumerate().filter(|x| x.1 > 0).collect();
+                    top.sort_by_key(|x| std::cmp::Reverse(x.1));
+                    let n = r["top"].as_u64().unwrap_or(10) as usize;
+                    serde_json::json!({ "ok": true, "rules": top.iter().take(n).map(|&(i, c)| serde_json::json!([self.prog.rules[i].text, c])).collect::<Vec<_>>() })
+                }
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
                 Some("close") => {
                     self.broken = true;
                     serde_json::json!({ "ok": true, "pid": std::process::id() })
                 }
-                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows, census and close" }),
+                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows, census, steps, rules and close" }),
             };
             let _ = writeln!(out, "{answer}");
             let _ = out.flush();
