@@ -39,7 +39,7 @@ impl Held {
     /// and where each was reached from, put in its store. What a question the rows do not answer reads.
     pub fn fill(&self, s: &mut crate::session::Session) {
         let sets = self.sets.lock().unwrap();
-        super::whynot::fill(s, &self.prog, &sets, &self.staged, None);
+        super::whynot::fill(s, &self.prog, &sets, &self.staged);
         super::whynot::unknowns(s, &self.prog, &self.unk);
         super::whynot::vias(s, &self.prog, &sets);
         super::whynot::marks(s, &self.prog);

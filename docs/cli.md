@@ -180,7 +180,12 @@ without evaluating, and without reading it whole: the file is read in place, a
 question reads the rows of the relations it names and the values of the rows it
 answers with, and each part it reads is checked against the sum written with it
 (the callers of one function in excalidraw, 842 files, from a world of 3.9 GB:
-0.06 s, against 10 s when the file was read whole); when something it was computed from has changed, the run
+0.06 s, against 10 s when the file was read whole). A `why` or `whynot` walks the derivations, which the
+file keeps with the workers' state: the world is raised from that state, nothing evaluated, and stderr says
+`raised from the kept world ...: nothing evaluated` (a why in excalidraw: 28 s and 8.5 GB, against 92 s and
+14 GB evaluating it; a whynot 20 s against 56 s; a world kept without its state, `sealed(provenance)`, is
+evaluated again).
+When something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
 new world over the old. A world that cannot be kept (a cache that cannot be

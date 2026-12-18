@@ -33,8 +33,6 @@ pub struct Why<'a> {
     heights: HashMap<u64, u32>,
     /// The current engine's world with what was derived, which says why a negated fact does not hold.
     session: Option<&'a mut crate::session::Session>,
-    /// Where only asked which relations its negations name: those, and no negation's text.
-    negs: Option<std::rc::Rc<std::cell::RefCell<Vec<usize>>>>,
     /// The aggregate about to be told, as its rule reads it here.
     agg_text: Option<String>,
     /// A shared group's cells as the firings read them, by the group's row: the subject and its value, in order.
@@ -277,22 +275,13 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, negs: None, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
     pub fn past(mut self) -> Self {
         self.past = true;
         self
-    }
-
-    /// The relations the negations of the answer name, whose texts the session must hold the facts to say.
-    pub fn negated(mut self, ask: &str, all: bool) -> Vec<usize> {
-        let negs = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-        self.negs = Some(negs.clone());
-        self.past = true;
-        let _ = self.ask(ask, all);
-        negs.take()
     }
 
     /// The answer, and whether the fact holds.
@@ -1410,9 +1399,7 @@ impl<'a> Why<'a> {
                 B::Neg(a) => {
                     let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
                     me.line(depth, &format!("not {fact} [finite failure]"));
-                    if let Some(n) = &me.negs {
-                        n.borrow_mut().push(a.rel);
-                    } else if let Some(s) = me.session.as_deref_mut().filter(|_| !me.past) {
+                    if let Some(s) = me.session.as_deref_mut().filter(|_| !me.past) {
                         let t = if fact.contains('?') { String::new() } else { neg_demo(&mut s.eval, &fact, prog, me.sets).unwrap_or_default() };
                         for l in t.lines().filter(|l| !l.is_empty()) {
                             me.line(depth + 1, l);
