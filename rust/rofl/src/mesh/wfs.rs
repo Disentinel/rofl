@@ -133,8 +133,7 @@ fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
 }
 
 fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
-    let dir = std::env::temp_dir();
-    let (a, o) = (dir.join(format!("mesh{flag}-{}-{n}-in", std::process::id())), dir.join(format!("mesh{flag}-{}-{n}-out", std::process::id())));
+    let (a, o) = (crate::tmp::at(&format!("mesh{flag}-{n}-in")), crate::tmp::at(&format!("mesh{flag}-{n}-out")));
     std::fs::write(&a, text_of(given)).map_err(|e| e.to_string())?;
     // a world below is fed with the rest of what a round is given, not evaluated again
     let mut argv: Vec<String> = Vec::new();
@@ -306,8 +305,7 @@ pub fn drive(w: &Wfs, facts: &[(String, usize, Vec<Val>)], fed: &[(String, usize
 pub const BELOW_CUT: &str = "$below_cut";
 
 pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
-    let dir = std::env::temp_dir();
-    let (r, o) = (dir.join(format!("mesh-below-{}-rules", std::process::id())), dir.join(format!("mesh-below-{}-out", std::process::id())));
+    let (r, o) = (crate::tmp::at("mesh-below-rules"), crate::tmp::at("mesh-below-out"));
     let texts: Vec<&str> = ours.iter().map(|x| x.text.as_str()).collect();
     std::fs::write(&r, texts.join("\n")).map_err(|e| e.to_string())?;
     let boot = files.iter().find(|x| x.ends_with("boot.rofl")).cloned().unwrap_or_else(|| "boot.rofl".to_string());

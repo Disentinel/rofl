@@ -854,7 +854,7 @@ mod pypi_lock_tests {
 
     #[test]
     fn reads_composer_lock() {
-        let at = std::env::temp_dir().join(format!("composer-{}.lock", std::process::id()));
+        let at = crate::tmp::at("composer.lock");
         std::fs::write(&at, r#"{"packages":[{"name":"Symfony/Console","version":"v7.4.0"}],"packages-dev":[{"name":"psr/log","version":"3.0.2"}]}"#).unwrap();
         let held: Vec<_> = super::composer_lock(&at).unwrap().into_iter().collect();
         let _ = std::fs::remove_file(&at);
@@ -863,7 +863,7 @@ mod pypi_lock_tests {
 
     #[test]
     fn reads_nuget_lock() {
-        let at = std::env::temp_dir().join(format!("packages-{}.lock.json", std::process::id()));
+        let at = crate::tmp::at("packages.lock.json");
         std::fs::write(&at, r#"{"version":1,"dependencies":{"net8.0":{"Newtonsoft.Json":{"type":"Direct","requested":"[13.0.4, )","resolved":"13.0.4"},"App.Core":{"type":"Project"}},"net10.0":{"Serilog":{"type":"Transitive","resolved":"4.4.2"}}}}"#).unwrap();
         let held: Vec<_> = super::nuget_lock(&at).unwrap().into_iter().collect();
         let _ = std::fs::remove_file(&at);

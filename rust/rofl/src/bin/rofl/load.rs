@@ -1557,7 +1557,7 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
     if let Some(rels) = question_rels(o) {
-        let f = std::env::temp_dir().join(format!("explain-asks-{}.rofl", std::process::id()));
+        let f = rofl::tmp::at("explain-asks.rofl");
         std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
         args.push(f.to_string_lossy().into_owned());
     }

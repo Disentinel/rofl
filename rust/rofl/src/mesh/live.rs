@@ -307,7 +307,7 @@ impl Live {
             return serde_json::json!({ "ok": false, "error": format!("{path} is no file of the world") });
         };
         let ext = if path.ends_with(".rofl.md") { "rofl.md" } else { "rofl" };
-        let tmp = std::env::temp_dir().join(format!("mesh-live-{}-{}.{ext}", std::process::id(), temps.len()));
+        let tmp = crate::tmp::at(&format!("mesh-live-{}.{ext}", temps.len()));
         if let Err(e) = std::fs::write(&tmp, text) {
             return serde_json::json!({ "ok": false, "error": e.to_string() });
         }

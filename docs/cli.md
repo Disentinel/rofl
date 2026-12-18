@@ -181,7 +181,15 @@ at 0.36 and 0.80 of the evaluation's peak memory, 89 and 76 bytes a fact on
 cost_shapes_model and agg_minmax_strata, so up to ~23 GB for a world evaluated
 in ~23 GB): a world kept pushes out the older ones, least recently used first;
 the volume is written no further than the cap and than the disk can give above
-a 5 GB floor.
+a 5 GB floor. The scans kept beside them (`rofl/scans`) are under the same cap,
+pushed out with the worlds and run again when asked; what a live world said on
+stderr (`<slot>.mesh.live.err`) goes once that world has ended.
+
+**What a run leaves in the temporary directory.** A process keeps its
+temporary files (a world `rofl serve` holds, the rounds of a scanning world,
+the files a live world was edited by) in `$TMPDIR/rofl-PID/`, each removed when
+done. A process killed, or stopped by its clock, removes nothing; every run of
+`rofl` first takes away the `rofl-PID/` of a process no longer running.
 
 **The world is written behind the answer** (on Unix; elsewhere it is kept
 before the answer). A question verb answers, and a child it leaves behind

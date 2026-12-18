@@ -77,3 +77,26 @@ fn a_world_is_raised_and_its_conclusions_kept_as_volumes() {
     assert!(err.contains("lowered") && !live(&dir), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// What a process killed left in its temporary directory (`$TMPDIR/rofl-PID/`, src/tmp.rs) goes with the next run of
+/// `rofl`; the directory of a process still running stays.
+#[test]
+fn a_killed_process_leaves_nothing_the_next_run_keeps() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-tmpsweep-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("tmp")).unwrap();
+    std::fs::write(dir.join("w.rofl"), WORLD).unwrap();
+    let mut gone = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("--help").stdout(std::process::Stdio::null()).spawn().unwrap();
+    let dead = gone.id();
+    gone.wait().unwrap();
+    let (left, running) = (dir.join(format!("tmp/rofl-{dead}")), dir.join(format!("tmp/rofl-{}", std::process::id())));
+    for d in [&left, &running] {
+        std::fs::create_dir_all(d).unwrap();
+        std::fs::write(d.join("serve-1.mesh"), "a world held").unwrap();
+    }
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "reach(a, X)", "w.rofl"]).current_dir(&dir)
+        .env("XDG_CACHE_HOME", dir.join("cache")).env("TMPDIR", dir.join("tmp")).output().unwrap();
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    assert!(!left.exists() && running.join("serve-1.mesh").exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}

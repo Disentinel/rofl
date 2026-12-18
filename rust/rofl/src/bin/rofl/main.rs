@@ -185,6 +185,7 @@ fn main() {
     let _ = rofl::engine::ON_DISK.set(seed::on_disk);
     #[cfg(unix)]
     seed::init_spill();
+    rofl::tmp::sweep();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") || args.first().is_some_and(|a| a == "help") {
         println!("{USAGE}\n\nEvery verb and flag, kept worlds, exit codes and `rofl serve`: docs/cli.md (CLI.md in the npm package).");
@@ -209,4 +210,5 @@ fn main() {
             Err(_) => std::process::exit(load::DEFECT),
         }
     }
+    rofl::tmp::leave();
 }
