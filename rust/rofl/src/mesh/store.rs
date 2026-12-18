@@ -25,7 +25,7 @@ impl Hasher for Same {
 #[derive(Default)]
 pub struct Set {
     pub w: usize,
-    pub rows: Vec<Val>,
+    pub rows: Words,
     pub n: usize,
     table: HashTable<u32>,
     /// THE TABLE SPILLED (mesh/spill.rs): past the memory wall the places the table held go to runs on disk, each
@@ -33,9 +33,9 @@ pub struct Set {
     /// the table, then by halving each run.
     frozen: Vec<Vec<[u64; 2]>>,
     /// Per row, where its last derivation is in `wits` (1 more than the place; 0 for none).
-    heads: Vec<u64>,
+    heads: Words,
     /// The derivations: [the one before's place + 1, rule | premise words << 32, premise ids...].
-    wits: Vec<u64>,
+    wits: Words,
     /// How many derivations `wits` holds.
     wit_n: usize,
     /// An order lattice: its order, and per key (every column but the last) the row of its value now.
@@ -44,8 +44,58 @@ pub struct Set {
     /// Per row of a lattice, the row its cell held before it (`u32::MAX` for none): every value a cell held.
     prev: Vec<u32>,
     /// The rows a change took out, by their place: a bit each.
-    dead: Vec<u64>,
+    dead: Words,
     pub dead_n: usize,
+}
+
+/// A set's words: its own, or read in place from a kept world's image, its own from the first change.
+#[derive(Clone)]
+pub enum Words {
+    Own(Vec<u64>),
+    Kept(&'static [u64]),
+}
+
+impl Default for Words {
+    fn default() -> Self {
+        Words::Own(Vec::new())
+    }
+}
+
+impl std::ops::Deref for Words {
+    type Target = [u64];
+    #[inline]
+    fn deref(&self) -> &[u64] {
+        match self {
+            Words::Own(v) => v,
+            Words::Kept(s) => s,
+        }
+    }
+}
+
+impl std::ops::DerefMut for Words {
+    fn deref_mut(&mut self) -> &mut [u64] {
+        self.vec()
+    }
+}
+
+impl Words {
+    /// Its own words, copied from the image the first time.
+    pub fn vec(&mut self) -> &mut Vec<u64> {
+        if let Words::Kept(s) = *self {
+            *self = Words::Own(s.to_vec());
+        }
+        match self {
+            Words::Own(v) => v,
+            Words::Kept(_) => unreachable!(),
+        }
+    }
+
+    pub fn capacity(&self) -> usize {
+        match self {
+            Words::Own(v) => v.capacity(),
+            Words::Kept(_) => 0,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -88,16 +138,16 @@ impl Set {
     #[inline]
     fn grow(&mut self, row: &[Val]) {
         if self.rows.capacity() < self.rows.len() + row.len() {
-            crate::mesh::spill::column(|| self.rows.reserve(row.len()));
+            crate::mesh::spill::column(|| self.rows.vec().reserve(row.len()));
         }
-        self.rows.extend_from_slice(row);
+        self.rows.vec().extend_from_slice(row);
     }
 
     /// Its columns (rows, derivations) given to `f`, which moves them to disk (`spill::sets`).
     pub fn spill(&mut self, f: &mut dyn FnMut(&mut Vec<u64>)) {
-        f(&mut self.rows);
-        f(&mut self.heads);
-        f(&mut self.wits);
+        f(self.rows.vec());
+        f(self.heads.vec());
+        f(self.wits.vec());
         self.freeze();
     }
 
@@ -220,14 +270,27 @@ impl Set {
     pub fn witness(&mut self, i: usize, w: &[u64]) {
         self.wit_n += 1;
         if self.heads.len() <= i {
-            crate::mesh::spill::column(|| self.heads.resize(i + 1, 0));
+            crate::mesh::spill::column(|| self.heads.vec().resize(i + 1, 0));
         }
         let next = std::mem::replace(&mut self.heads[i], self.wits.len() as u64 + 1);
         if self.wits.capacity() < self.wits.len() + 1 + w.len() {
-            crate::mesh::spill::column(|| self.wits.reserve(1 + w.len()));
+            crate::mesh::spill::column(|| self.wits.vec().reserve(1 + w.len()));
         }
-        self.wits.push(next);
-        self.wits.extend_from_slice(w);
+        let wits = self.wits.vec();
+        wits.push(next);
+        wits.extend_from_slice(w);
+    }
+
+    /// Each derivation of row `i` given its rule anew by `to` (its rule and premise words as kept; the rule it is now).
+    pub fn map_rules(&mut self, i: usize, mut to: impl FnMut(&[u64]) -> u64) {
+        let mut at = self.heads.get(i).copied().unwrap_or(0);
+        while at > 0 {
+            let a = at as usize - 1;
+            let n = (self.wits[a + 1] >> 32) as usize;
+            let r = to(&self.wits[a + 1..a + 2 + n]);
+            self.wits[a + 1] = self.wits[a + 1] & !0xffff_ffff | r;
+            at = self.wits[a];
+        }
     }
 
     /// Each derivation of row `i`: the rule and premise ids.
@@ -321,7 +384,7 @@ impl Set {
         if let Some(x) = self.heads.get_mut(i) {
             *x = 0;
         }
-        set_bit(&mut self.dead, i);
+        set_bit(self.dead.vec(), i);
         self.dead_n += 1;
     }
 
@@ -373,6 +436,46 @@ impl Set {
     }
 }
 
+/// The sets of one worker, read as a question walks them: held, or each made from a kept world's file when first
+/// read (mesh/resume.rs `View`).
+pub trait Sets: Sync {
+    fn set(&self, rel: usize) -> &Set;
+    fn len(&self) -> usize;
+}
+
+#[derive(Clone, Copy)]
+pub enum Shard<'a> {
+    Own(&'a [Set]),
+    Lazy(&'a dyn Sets),
+}
+
+impl<'a> Shard<'a> {
+    pub fn of(sets: &'a [Vec<Set>]) -> Vec<Shard<'a>> {
+        sets.iter().map(|s| Shard::Own(s)).collect()
+    }
+
+    fn len(&self) -> usize {
+        match self {
+            Shard::Own(s) => s.len(),
+            Shard::Lazy(l) => l.len(),
+        }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Set> + '_ {
+        (0..self.len()).map(|r| &self[r])
+    }
+}
+
+impl std::ops::Index<usize> for Shard<'_> {
+    type Output = Set;
+    fn index(&self, rel: usize) -> &Set {
+        match self {
+            Shard::Own(s) => &s[rel],
+            Shard::Lazy(l) => l.set(rel),
+        }
+    }
+}
+
 impl Set {
     /// Its state as words, for a world kept to be taken on by delta (mesh/resume.rs): the rows, the derivations, the
     /// rows taken out. The tables are made again from the rows.
@@ -391,12 +494,38 @@ impl Set {
         }
     }
 
+    /// The pieces `put_words` put at the head of `ws`, each as it was put.
+    pub fn pieces(ws: &[u64]) -> Option<Vec<std::ops::Range<usize>>> {
+        let mut out = Vec::with_capacity(15);
+        let mut at = 0;
+        for k in 0..6 {
+            if k == 4 {
+                out.push(at..at + 3);
+                at += 3;
+            }
+            let n = *ws.get(at)? as usize;
+            out.extend([at..at + 1, at + 1..at + 1 + n]);
+            at += 1 + n;
+        }
+        (at <= ws.len()).then_some(out)
+    }
+
     /// The state `words` wrote, read into this set (made for its relation, empty): returns the words read.
     pub fn read_words(&mut self, ws: &[u64]) -> Option<usize> {
+        self.read(ws, |v| Words::Own(v.to_vec()), true)
+    }
+
+    /// The same, its words read where they lie in a kept world's image: a set only walked, as a why walks it, finds
+    /// no row by its value.
+    pub fn read_kept(&mut self, ws: &'static [u64]) -> Option<usize> {
+        self.read(ws, Words::Kept, false)
+    }
+
+    fn read<'w>(&mut self, ws: &'w [u64], words: impl Fn(&'w [u64]) -> Words, index: bool) -> Option<usize> {
         let mut at = 0;
-        let take = |at: &mut usize| -> Option<Vec<u64>> {
+        let take = |at: &mut usize| -> Option<Words> {
             let n = *ws.get(*at)? as usize;
-            let v = ws.get(*at + 1..*at + 1 + n)?.to_vec();
+            let v = words(ws.get(*at + 1..*at + 1 + n)?);
             *at += 1 + n;
             Some(v)
         };
@@ -411,16 +540,16 @@ impl Set {
         }
         at += 3;
         let w = self.w;
-        for i in (0..self.n).filter(|&i| !bit(&self.dead, i)) {
+        for i in (0..self.n).filter(|&i| !bit(&self.dead, i)).take(if index { usize::MAX } else { 0 }) {
             let rows = &self.rows;
             let row = &rows[i * w..(i + 1) * w];
             self.table.insert_unique(crate::mesh::val::hash_row(0, row), i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
         }
         let cells = take(&mut at)?;
-        self.prev = take(&mut at)?.into_iter().map(|j| j as u32).collect();
+        self.prev = take(&mut at)?.iter().map(|&j| j as u32).collect();
         if self.lat.is_some() {
             let rows = &self.rows;
-            for &i in &cells {
+            for &i in cells.iter() {
                 let i = i as usize;
                 let key = rows.get(i * w..i * w + w - 1)?;
                 self.cells.insert_unique(crate::mesh::val::hash_row(2, key), i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));

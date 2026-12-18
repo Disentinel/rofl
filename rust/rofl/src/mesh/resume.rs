@@ -8,7 +8,7 @@ use super::plan::Program;
 use super::store::Set;
 use super::val;
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshstt3");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshstt4");
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands
@@ -82,13 +82,46 @@ pub fn text(out: &mut Vec<u64>, s: &str) {
 pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) -> Vec<u64> {
     let mut out = Vec::new();
     let sets: Vec<&[Set]> = sets.iter().map(|s| s.as_slice()).collect();
-    put(prog, base, &sets, &held.iter().collect::<Vec<_>>(), true, &mut |w| out.extend_from_slice(w));
+    let mut places = Vec::new();
+    put(prog, base, &sets, &held.iter().collect::<Vec<_>>(), true, &mut |w| out.extend_from_slice(w), &mut places);
+    // (then where each set lies and where the index begins, read by a walk in place without reading the sets)
+    let at = out.len() as u64;
+    put_at(&sets, &mut out);
+    let table = out.len() as u64;
+    out.push(at);
+    out.extend(places.iter().flat_map(|r| [r.start as u64, r.len() as u64]));
+    out.push(table);
     out
+}
+
+/// Every fact of the sets by its id, as a why looks a premise up (why::At): pairs `[id << 1 | superseded, place]`
+/// sorted, then the sum of each of the 256 parts the id's top byte cuts them into.
+fn put_at(sets: &[&[Set]], out: &mut Vec<u64>) {
+    let at = super::why::At::of_shards(&sets.iter().map(|s| super::store::Shard::Own(s)).collect::<Vec<_>>());
+    let pairs = at.pairs();
+    out.push(pairs.len() as u64);
+    let from = out.len();
+    out.extend(pairs.iter().flatten());
+    let sums: Vec<u64> = (0..256).map(|b| super::image::sum(&out[from..][At::part(pairs, b)])).collect();
+    out.extend(sums);
+}
+
+use super::why::At;
+
+/// The sum of a set's words as `Set::put_words` put them, piece by piece.
+fn set_sum(acc: u64, piece: &[u64]) -> u64 {
+    (acc ^ super::image::sum(piece)).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29)
 }
 
 /// The words of `encode`, each piece handed to `out` as it comes: a state larger than the heap is written as it is
 /// read. Without `values` the values its rows name are left out, for a reader that has them from elsewhere.
-pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values: bool, out: &mut dyn FnMut(&[u64])) {
+/// `places` gets where each set's words lie among the words put, worker by worker.
+pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values: bool, out: &mut dyn FnMut(&[u64]), places: &mut Vec<std::ops::Range<usize>>) {
+    let n = std::cell::Cell::new(0);
+    let out = &mut |w: &[u64]| {
+        n.set(n.get() + w.len());
+        out(w)
+    };
     let mut head = vec![MAGIC, sets.len() as u64];
     shape(prog, &mut head);
     out(&head);
@@ -97,7 +130,7 @@ pub fn put(prog: &Program, base: &Facts, sets: &[&[Set]], held: &[&Held], values
     } else {
         put_values(base, sets, held, out);
     }
-    put_rest(base, sets, held, out);
+    put_rest(base, sets, held, out, &n, places);
 }
 
 fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64])) {
@@ -123,7 +156,7 @@ fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut
     out(&vals);
 }
 
-fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64])) {
+fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64]), n: &std::cell::Cell<usize>, places: &mut Vec<std::ops::Range<usize>>) {
     out(&[base.len() as u64]);
     for (n, a, rows) in base {
         let mut w = Vec::new();
@@ -134,7 +167,14 @@ fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&
     }
     for (sh, h) in sets.iter().zip(held) {
         for s in sh.iter() {
-            s.put_words(out);
+            let mut acc = 0;
+            let from = n.get();
+            s.put_words(&mut |p| {
+                acc = set_sum(acc, p);
+                out(p);
+            });
+            out(&[acc]);
+            places.push(from..n.get());
         }
         let mut w = vec![h.founded.len() as u64];
         w.extend(h.founded.iter().flat_map(|(k, v)| [*k, *v]));
@@ -195,7 +235,12 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
         let mut fresh: Vec<Option<Set>> = super::eval::fresh_sets(prog).into_iter().map(Some).collect();
         let mut sh: Vec<Set> = rels.iter().map(|r| prog.rel_ix.get(r).and_then(|&k| fresh[k].take()).unwrap_or_else(|| Set::new(r.1))).collect();
         for s in &mut sh {
-            i += s.read_words(&ws[i.min(ws.len())..]).ok_or(damaged)?;
+            let at = &ws[i.min(ws.len())..];
+            let n = s.read_words(at).ok_or(damaged)?;
+            if summed(at).is_none_or(|k| k != n) {
+                return Err(damaged.into());
+            }
+            i += n + 1;
         }
         sets.push(sh);
         let mut h = Held::default();
@@ -267,6 +312,53 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     if !super::delta::can_add(prog, &heads, &heads, false) {
         return Err("a rule come or gone reaches what a delta cannot change".into());
     }
+    let rule_now = |w0: u64| {
+        let rule = w0 & 0xffff_ffff;
+        if rule == AXIOM || rule == FOLDED { rule } else { rule_to[rule as usize].map_or(REMOVED, |r| r as u64) }
+    };
+    // the relations as they were, on as many workers: every row stays where it is under the id it had, and only the
+    // rule each derivation names is said anew
+    if sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len() {
+        let mut sets = sets;
+        let mut held = held;
+        for (sh, h) in sets.iter_mut().zip(held.iter_mut()) {
+            sh.extend(super::eval::fresh_sets(prog).into_iter().skip(sh.len()));
+            for (r, s) in sh.iter_mut().enumerate() {
+                for i in 0..s.n {
+                    if s.superseded(i) {
+                        continue;
+                    }
+                    let f = if h.founded.is_empty() { 0 } else { fid(r, s.row(i)) };
+                    let first = h.founded.get(&f).copied();
+                    let (mut gone, mut founded) = (false, None);
+                    s.map_rules(i, |w| {
+                        let now = rule_now(w[0]);
+                        gone |= now == REMOVED;
+                        if first.is_some() && first == Some(super::eval::broken_key(f, w)) {
+                            let mut nw = w.to_vec();
+                            nw[0] = nw[0] & !0xffff_ffff | now;
+                            founded = Some(super::eval::broken_key(f, &nw));
+                        }
+                        now
+                    });
+                    if gone {
+                        h.removed.push((r as u32, i as u32));
+                    }
+                    if let Some(k) = founded {
+                        h.founded.insert(f, k);
+                    }
+                }
+            }
+            h.fresh = fresh.clone();
+        }
+        // a group's owner is said by the store its aggregate reads, whose place the rules come or gone may move
+        let folded: Vec<_> = held.iter_mut().flat_map(|h| std::mem::take(&mut h.folded)).collect();
+        for ((rel, key), v) in folded {
+            let o = group_owner(prog, rel, &key, workers).ok_or("a group folded is of no aggregate of this run")?;
+            held[o].folded.insert((rel, key), v);
+        }
+        return Ok((sets, held, (come.len(), rule_to.iter().filter(|r| r.is_none()).count())));
+    }
     let mut ids: crate::mesh::HashMap<u64, u64> = Default::default();
     for sh in &sets {
         for (r, s) in sh.iter().enumerate() {
@@ -279,8 +371,7 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     let mut out: Vec<Vec<Set>> = (0..workers).map(|_| super::eval::fresh_sets(prog)).collect();
     let mut kept: Vec<Held> = vec![Held::default(); workers];
     let again = |w: &[u64]| -> Vec<u64> {
-        let rule = w[0] & 0xffff_ffff;
-        let rule = if rule == AXIOM || rule == FOLDED { rule } else { rule_to[rule as usize].map_or(REMOVED, |r| r as u64) };
+        let rule = rule_now(w[0]);
         let mut out = vec![w[0] & !0xffff_ffff | rule];
         let mut j = 1;
         while j < w.len() {
@@ -332,4 +423,169 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
         k.fresh = fresh.clone();
     }
     Ok((out, kept, (come.len(), rule_to.iter().filter(|r| r.is_none()).count())))
+}
+
+/// The words of the set at the head of `ws`, where the sum written after them is theirs.
+fn summed(ws: &[u64]) -> Option<usize> {
+    let ps = Set::pieces(ws)?;
+    let n = ps.last()?.end;
+    let acc = ps.into_iter().fold(0, |a, p| set_sum(a, &ws[p]));
+    (ws.get(n) == Some(&acc)).then_some(n)
+}
+
+/// A KEPT WORLD WALKED IN PLACE: a why or a whynot over a world kept with its state, nothing changed since, reads the
+/// sets it walks from the file as it walks them (each made from its words when first read, its sum checked then)
+/// and looks its facts up in the index kept beside them (`put_at`). Nothing else of the state is read.
+pub struct View {
+    ws: &'static [u64],
+    /// Per worker, each relation's words.
+    blocks: Vec<Vec<std::ops::Range<usize>>>,
+    made: Vec<Vec<std::sync::OnceLock<Set>>>,
+    fresh: std::sync::Mutex<Vec<Vec<Option<Set>>>>,
+    pub at: std::sync::Arc<At>,
+    /// The sets read, summed beside the walk.
+    sums: std::sync::Mutex<Option<std::sync::mpsc::Sender<&'static [u64]>>>,
+    summers: Vec<std::thread::JoinHandle<()>>,
+}
+
+/// A part of a kept world's file a walk read and found not as it was written.
+pub static DAMAGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub struct Worker<'a>(&'a View, usize);
+
+impl Sets for Worker<'_> {
+    fn set(&self, rel: usize) -> &Set {
+        let (v, w) = (self.0, self.1);
+        v.made[w][rel].get_or_init(|| {
+            let mut s = v.fresh.lock().unwrap()[w][rel].take().expect("a set made once");
+            let at: &'static [u64] = &v.ws[v.blocks[w][rel].clone()];
+            if s.read_kept(at).is_none() {
+                DAMAGED.store(true, std::sync::atomic::Ordering::Relaxed);
+                return Set::new(s.w);
+            }
+            if let Some(sums) = v.sums.lock().unwrap().as_ref() {
+                let _ = sums.send(at);
+            }
+            s
+        })
+    }
+
+    fn len(&self) -> usize {
+        self.0.blocks[self.1].len()
+    }
+}
+
+use super::store::Sets;
+
+impl View {
+    /// Whether every set read was as it was written: waits for the sums made beside the walk.
+    pub fn whole(mut self) -> bool {
+        self.sums.lock().unwrap().take();
+        for h in std::mem::take(&mut self.summers) {
+            let _ = h.join();
+        }
+        !DAMAGED.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub fn workers(&self) -> Vec<Worker<'_>> {
+        (0..self.blocks.len()).map(|w| Worker(self, w)).collect()
+    }
+}
+
+/// The state `ws` kept by this program, to be walked in place; an error where it was kept by another program or
+/// holds no index of its facts.
+pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
+    let mut c = Cursor(ws, 0);
+    if c.word()? != MAGIC {
+        return Err("the world was kept without its state".into());
+    }
+    let workers = c.word()? as usize;
+    let nr = c.word()? as usize;
+    let mut same = nr == prog.rels.len();
+    for r in 0..nr {
+        let (n, a) = (c.text()?, c.word()? as usize);
+        same &= prog.rels.get(r).is_some_and(|x| x.name == n && x.arity == a);
+    }
+    let nu = c.word()? as usize;
+    same &= nu == prog.rules.len();
+    for k in 0..nu {
+        let t = c.text()?;
+        same &= prog.rules.get(k).is_some_and(|r| r.text == t);
+    }
+    if !same {
+        return Err("it was kept by other rules".into());
+    }
+    // (the values the sets name, found when the dictionary is asked for one it does not hold)
+    let n = c.word()? as usize;
+    let vals = c.take(n)?;
+    let mut by: crate::mesh::HashMap<u64, u32> = Default::default();
+    let mut j = vals.start;
+    while j + 1 < vals.end {
+        let (v, h) = (ws[j], ws[j + 1]);
+        by.insert(v, (j - vals.start) as u32);
+        j += entry_len(h);
+    }
+    let start = vals.start;
+    val::dict().lazily(Box::new(move |v| {
+        let s = start + *by.get(&v)? as usize;
+        Some(ws[s..s + entry_len(ws[s + 1])].to_vec())
+    }));
+    // (where each set lies and where the index of the facts begins, from the table at the end)
+    let table = ws.last().map(|&t| t as usize).filter(|&t| t + 2 + 2 * workers * nr == ws.len()).ok_or("the world was kept without the places of its sets")?;
+    let blocks: Vec<Vec<std::ops::Range<usize>>> = (0..workers).map(|w| (0..nr).map(|r| {
+        let k = table + 1 + 2 * (w * nr + r);
+        let (from, len) = (ws[k] as usize, ws[k + 1] as usize);
+        (from.checked_add(len).is_some_and(|e| e <= table)).then_some(from..from + len).ok_or_else(Cursor::damaged)
+    }).collect::<Result<_, _>>()).collect::<Result<_, String>>()?;
+    let mut c = Cursor(ws, ws[table] as usize);
+    let np = c.word()? as usize;
+    let pairs = c.take(2 * np)?;
+    let sums = c.take(256)?;
+    let at = At::of_map(&ws[pairs], &ws[sums]);
+    let fresh = (0..workers).map(|_| super::eval::fresh_sets(prog).into_iter().map(Some).collect()).collect();
+    let made = (0..workers).map(|_| (0..nr).map(|_| std::sync::OnceLock::new()).collect()).collect();
+    let (sums, read) = std::sync::mpsc::channel::<&'static [u64]>();
+    let read = std::sync::Arc::new(std::sync::Mutex::new(read));
+    let summers = (0..std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1))).map(|_| {
+        let read = read.clone();
+        std::thread::spawn(move || {
+            while let Ok(at) = read.lock().unwrap().recv() {
+                if summed(at).is_none() {
+                    DAMAGED.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            }
+        })
+    }).collect();
+    Ok(View { ws, blocks, made, fresh: std::sync::Mutex::new(fresh), at, sums: std::sync::Mutex::new(Some(sums)), summers })
+}
+
+fn entry_len(h: u64) -> usize {
+    let n = (h >> 3) as usize;
+    if h & 7 == val::FUNC { 3 + n } else { 2 + n.div_ceil(8) }
+}
+
+struct Cursor(&'static [u64], usize);
+
+impl Cursor {
+    fn damaged() -> String {
+        "the state kept is damaged".into()
+    }
+
+    fn take(&mut self, n: usize) -> Result<std::ops::Range<usize>, String> {
+        let r = self.1..self.1.checked_add(n).filter(|&e| e <= self.0.len()).ok_or_else(Cursor::damaged)?;
+        self.1 = r.end;
+        Ok(r)
+    }
+
+    fn word(&mut self) -> Result<u64, String> {
+        let r = self.take(1)?;
+        Ok(self.0[r.start])
+    }
+
+    fn text(&mut self) -> Result<String, String> {
+        let n = self.word()? as usize;
+        let r = self.take(n.div_ceil(8))?;
+        let b: Vec<u8> = self.0[r].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
+        String::from_utf8(b).map_err(|e| e.to_string())
+    }
 }

@@ -19,7 +19,7 @@ Reads:
 - from js-callgraph: [await_arg](js-callgraph.rofl.md#await_arg), [call_site](js-callgraph.rofl.md#call_site), [fn_node](js-callgraph.rofl.md#fn_node), [for_of_iterates](js-callgraph.rofl.md#for_of_iterates), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [field_init](js-callgraph.rofl.md#field_init)
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [export_local](js-dataflow.rofl.md#export_local), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_rest](js-dataflow.rofl.md#obj_rest), [pat_in](js-dataflow.rofl.md#pat_in), [pattern_source](js-dataflow.rofl.md#pattern_source), [pattern_takes](js-dataflow.rofl.md#pattern_takes), [private_binds](js-dataflow.rofl.md#private_binds), [spread_of](js-dataflow.rofl.md#spread_of)
-- from js-dataflow, in the flow: [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [decl_value](js-dataflow.rofl.md#decl_value), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow, in the flow: [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
 - from js-modules: [export_default_site](js-modules.rofl.md#export_default_site)
 - from js-structure: [conditional_write](js-structure.rofl.md#conditional_write), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in)
@@ -419,7 +419,7 @@ In the flow:
 
 <a id="accessor_recv"></a>`accessor_recv`(a [member access](js-dataflow.rofl.md#member_node_v) N, Obj) if all of:
   - [`accessor_obj`](#accessor_obj)(Obj);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(O, Obj);
+  - [`data_of`](js-dataflow.rofl.md#data_of)(O, Obj);
   - [`object_of`](js-structure.rofl.md#object_of)(N, O).
 
 > A read runs the getter, `o.p = v` the setter, `o.p += v` and `o.p++` both.
@@ -479,12 +479,12 @@ A node is a site if it [reads through the accessor](#accessor_read) some node.
 
 In the flow:
 
-<a id="pat_obj"></a>`pat_obj`(P, Obj) if [the pattern source](js-dataflow.rofl.md#pattern_source) of a node P is a node Init and [`node_of`](js-dataflow.rofl.md#node_of)(Init, Obj).
+<a id="pat_obj"></a>`pat_obj`(P, Obj) if [the pattern source](js-dataflow.rofl.md#pattern_source) of a node P is a node Init and [`data_of`](js-dataflow.rofl.md#data_of)(Init, Obj).
 
 <a id="spread_obj"></a>`spread_obj`(X, Obj) if all of:
   - [`spread_props`](#spread_props)(O, something, X);
   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, Obj).
+  - [`data_of`](js-dataflow.rofl.md#data_of)(X, Obj).
 
 In the code:
 
@@ -496,7 +496,7 @@ In the code:
 A node destructures through the accessor M if all of:
   - a pattern P [holds the object rest](js-dataflow.rofl.md#obj_rest) it taken from a node Src;
   - [the pattern source](js-dataflow.rofl.md#pattern_source) of P is Src;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(Src, Obj);
+  - [`data_of`](js-dataflow.rofl.md#data_of)(Src, Obj);
   - [the accessor](#accessor_of) of a node Obj at Key is M;
   - unless P [takes the key](js-dataflow.rofl.md#pattern_takes) Key.
 
@@ -515,7 +515,7 @@ X destructures through the accessor M if [the accessor](#accessor_of) of a node 
 1. if [`iterates`](#iterates)(P, P, something) and P [iterates through](js-callgraph.rofl.md#for_of_iterates) M;
 2. if all of:
    - P [is iterated](#spread_iterated);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(P, Obj);
+   - [`data_of`](js-dataflow.rofl.md#data_of)(P, Obj);
    - [the member](js-dataflow.rofl.md#member_value) `symbol_iterator` of a node Obj holds M;
    - [`fn_value`](js-surface.rofl.md#fn_value)(M).
 
@@ -604,7 +604,7 @@ A node
 
 - <a id="hidden_call_builtin"></a>hides a builtin call on a node O if all of:
   - [the hidden call source](#hidden_call_src) of it is a node Src;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(Src, O);
+  - [`data_of`](js-dataflow.rofl.md#data_of)(Src, O);
   - unless it [fires a hidden call](#hidden_call_fires).
 - <a id="hidden_call_primitive"></a>hides a call on the primitive V if all of:
   - [the hidden call source](#hidden_call_src) of it is a node Src;
@@ -613,7 +613,7 @@ A node
 
 In the code:
 
-<a id="hidden_call_traced"></a>A node has a traced hidden call if [the hidden call source](#hidden_call_src) of it is a node Src and [`node_of`](js-dataflow.rofl.md#node_of)(Src, something).
+<a id="hidden_call_traced"></a>A node has a traced hidden call if [the hidden call source](#hidden_call_src) of it is a node Src and [`has_node`](js-dataflow.rofl.md#has_node)(Src).
 
 In the flow:
 

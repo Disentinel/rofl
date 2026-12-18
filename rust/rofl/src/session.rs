@@ -107,6 +107,10 @@ pub enum Retraction {
     Full(String),
 }
 
+/// What is loaded while `captured` is set is only written down, for an evaluation of its own to load (mesh's rounds of
+/// requests: the scans' facts went into this store and were loaded again by the next round).
+pub static CAPTURE_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// What [`Session::assert_delta`] and [`Session::load_delta`] did: the world brought to its new state, or why it
 /// is evaluated again instead.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -479,6 +483,9 @@ impl Session {
         if let Some(c) = self.captured.as_mut() {
             c.push_str(src);
             c.push('\n');
+            if CAPTURE_ONLY.load(std::sync::atomic::Ordering::Relaxed) {
+                return Ok((0, Addition::Full("captured for the next evaluation".into())));
+            }
         }
         self.told(crate::journal::Verb::LoadDelta, |s| s.load_delta_untold(src, who, given))
     }
@@ -2203,6 +2210,20 @@ fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
 
 /// The world evaluated is a kept one taken on by delta: its scans run again are told their stale output, as `rescan`.
 pub static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// What a scanner writes when run over `root`, the storeroom answering while what it read holds.
+pub fn scan_text(cmd: &str, root: &std::path::Path) -> Result<String, String> {
+    run_program(cmd, Some(&root.display().to_string()), None, false)
+}
+
+/// What a scanner read under `root` when run over it (its `-- reads: PATH` lines), the files alone, by path.
+pub fn scanned_files(cmd: &str, root: &std::path::Path) -> Result<Vec<std::path::PathBuf>, String> {
+    let out = run_program(cmd, Some(&root.display().to_string()), None, false)?;
+    let mut files: Vec<std::path::PathBuf> = out.lines().filter_map(|l| l.strip_prefix("-- reads: ")).map(std::path::PathBuf::from).filter(|p| p.starts_with(root) && p.is_file()).collect();
+    files.sort();
+    files.dedup();
+    Ok(files)
+}
 
 /// One scan run: the storeroom's answer while every stamp holds, else the command run with the path last.
 fn run_scan(cmd: Option<&str>, path: &str, inherit: bool) -> Result<String, String> {

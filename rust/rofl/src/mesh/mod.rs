@@ -17,6 +17,8 @@ mod resume;
 pub mod checkpoint;
 mod prof;
 mod shrug;
+mod series;
+pub use series::{layers as series_layers, Layer as SeriesLayer};
 mod spill;
 mod store;
 mod survey;
@@ -28,6 +30,7 @@ mod whynot;
 mod wn;
 mod world;
 
+use store::Shard;
 use eval::{epoch_of, round_of, stratum_of, time, Msg, Worker};
 use plan::{Piece, Program};
 use std::collections::BTreeMap;
@@ -408,11 +411,67 @@ pub(crate) static INNER: std::sync::atomic::AtomicUsize = std::sync::atomic::Ato
 
 /// What taking base fact `l` out of the world takes out and gives, by delta (delta.rs): the keys as `--keys` says
 /// them; None where the delta declines.
+/// Each whynot walked over the rows of the sets: its text and whether the fact holds, or None where the walk cannot
+/// tell it.
+fn walk_whynots(s: &mut crate::session::Session, prog: &Program, shards: &[Shard], unk: &[(usize, Vec<u64>)], staged: &std::collections::BTreeMap<String, Vec<u64>>, whynots: &[(String, bool)], bounds: &crate::engine::WhynotBounds) -> Vec<Option<(String, bool)>> {
+    let lits: Vec<Option<crate::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
+    let bare: Vec<Option<String>> = lits.iter().map(|l| l.as_ref().filter(|l| !l.persp_explicit).and_then(|l| held::bare_name_in_other_books(prog, s.eval.h.name(l.rel)))).collect();
+    let open = !prog.conflicts.lock().unwrap().is_empty();
+    let mut rows = wn::Rows::new(&mut s.eval, prog, shards, open, unk).staged(staged);
+    let mut native = vec![None; whynots.len()];
+    for (i, (f, all)) in whynots.iter().enumerate() {
+        let Some(lit) = &lits[i] else { continue };
+        if let Some(t) = &bare[i] {
+            native[i] = Some((format!("{t}\n\n"), false));
+            continue;
+        }
+        let b = crate::engine::WhynotBounds { all: *all, ..*bounds };
+        if let Ok((holds, text)) = crate::wn::whynot(&mut rows, lit, &b, Some(f.trim())) {
+            native[i] = Some((format!("{text}\n\n"), holds));
+        }
+    }
+    native
+}
+
+/// A WORLD KEPT, WALKED IN PLACE: the whys and whynots of a world kept with its state, nothing changed since it was
+/// kept, told from the sets as the file holds them (resume::View), each read when the walk first reads it; the
+/// engine is not run. An error where it cannot be: the world is then taken on as any world kept.
+fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool)], whynots: &[(String, bool)], bounds: &crate::engine::WhynotBounds, session: &mut Option<crate::session::Session>) -> Result<(), String> {
+    let s = session.as_mut().ok_or("no session")?;
+    let img = image::read(f)?;
+    let rels = img.rows_for(&questions.iter().map(String::as_str).collect::<Vec<_>>());
+    let mut asked = Vec::new();
+    for q in questions {
+        let a = ask::answer(&rels, img.coned, false, q).or_else(|| ask::unheld(prog, q)).ok_or_else(|| format!("{q} is not in its rows"))?;
+        let at = ask::places(&rels, &a);
+        asked.push((q.clone(), a, at));
+    }
+    let view = resume::view(prog, img.state_in_place())?;
+    let workers = view.workers();
+    let shards: Vec<Shard> = workers.iter().map(|w| Shard::Lazy(w)).collect();
+    if prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
+        return Err("it holds unknowns".into());
+    }
+    let native = walk_whynots(s, prog, &shards, &[], &Default::default(), whynots, bounds);
+    whynot::vias(s, prog, &shards);
+    whynot::marks(s, prog);
+    let told: Vec<_> = whys.iter().map(|(q, all)| ((q.clone(), *all), why::Why::with(prog, &shards, view.at.clone(), Some(&mut *s)).ask(q, *all))).collect();
+    drop(shards);
+    drop(workers);
+    if !view.whole() {
+        return Err("a part of it read is damaged".into());
+    }
+    *HANDED_WHY.lock().unwrap() = told;
+    *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native).collect();
+    *HANDED_ASK.lock().unwrap() = asked;
+    Ok(())
+}
+
 /// The rows of every relation as the detection report reads them: a fact given when the world gave it, its
 /// derivations those its rules found, the bytes the workers' tables hold.
 fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec<u64>)], h: &mut crate::term::Heap) -> crate::structures::Census {
     let given: HashSet<(&str, &[u64])> = base0.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).filter(|_| *a > 0).map(move |r| (n.as_str(), r))).collect();
-    let order = whynot::TextOrder::new(prog, sets, None);
+    let order = whynot::TextOrder::new(prog, &Shard::of(sets));
     let mut facts = Vec::new();
     let mut bytes = 0;
     for (rel, r) in prog.rels.iter().enumerate() {
@@ -525,7 +584,7 @@ fn added(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>
 
 /// Whether the facts of relation `n` shape the program itself (its cone, its strata, its walls, what the engine says
 /// of itself): a change to them is no delta.
-fn shapes(n: &str) -> bool {
+pub(crate) fn shapes(n: &str) -> bool {
     ["asks[", "authority[", "edb[", "semantics[", "sealed[", "explain_request[", "stratum[", "unknown[", "shrug[", "scan_request[", "want_key["].iter().any(|p| n.starts_with(p)) || n.contains("[$") || n.contains("[profile]") || n.starts_with('?')
 }
 
@@ -746,6 +805,23 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
     s.eval
 }
 
+/// Whether the rows ask nothing more of the outside: no want, and every scan requested done or failed. The session is
+/// then not filled with every row only to be told so (excalidraw 220 files: 25 s of 37).
+fn asks_nothing(prog: &Program, results: &[(usize, u64, Vec<u64>)]) -> bool {
+    fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)], base: &'static str) -> impl Iterator<Item = (&'a str, usize, &'a Vec<u64>)> + 'a {
+        prog.rels.iter().enumerate().filter_map(move |(i, r)| {
+            let (name, book) = r.name.strip_suffix(']')?.split_once('[')?;
+            (name == base).then(|| (book, r.arity.max(1), &results[r.fin.unwrap_or(i)].2))
+        })
+    }
+    let rows = |base| rows(prog, results, base);
+    if rows("want_of").chain(rows("want_key")).any(|(_, _, v)| !v.is_empty()) {
+        return false;
+    }
+    let done: std::collections::HashSet<(&str, u64, u64)> = rows("scan_done").chain(rows("scan_failed")).filter(|x| x.1 >= 2).flat_map(|(b, a, v)| v.chunks(a).map(move |r| (b, r[0], r[1]))).collect();
+    rows("scan_request").filter(|x| x.1 == 2).all(|(b, a, v)| v.chunks(a).all(|r| done.contains(&(b, r[0], r[1]))))
+}
+
 /// The profile of an evaluation handed back (`--profile-hand`).
 pub static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -803,7 +879,12 @@ fn me(kind: &str) -> std::process::Command {
 const STAGED_COUNT: &str = "__staged_count";
 const STAGED_FIRING: &str = "staged__firing(";
 
+/// What `RESUMED` says of a world walked in place, its image read only where the answer goes.
+pub const IN_PLACE: &str = "in place";
+
+
 pub fn main(args: Vec<String>) {
+    let given_args = args.clone();
     *ARGV.lock().unwrap() = args;
     // past the memory wall this process spills, the kernel's evaluation of the world it loads included
     if !spill::off() {
@@ -824,6 +905,7 @@ pub fn main(args: Vec<String>) {
     // `--then F`: the facts F adds given after the fixpoint, evaluated by delta (a check's oracle)
     let mut then: Option<String> = None;
     let mut resume_from: Option<String> = None;
+    let mut raise = false;
     let mut keep_state = false;
     let mut checkpoint: Option<String> = None;
     let mut beside = false;
@@ -917,6 +999,11 @@ pub fn main(args: Vec<String>) {
             "--then" => then = Some(args.next().expect("--then FILE")),
             // `--resume F`: the world kept at F, its state taken on by delta where its rules are this run's
             "--resume" => resume_from = Some(args.next().expect("--resume F")),
+            // `--raise F`: the world kept at F, nothing it was computed from changed since
+            "--raise" => {
+                resume_from = Some(args.next().expect("--raise F"));
+                raise = true;
+            }
             // `--resume-beside F`: the same, F kept from other files, so no base where the facts gone are many
             "--resume-beside" => {
                 resume_from = Some(args.next().expect("--resume-beside F"));
@@ -1015,10 +1102,13 @@ pub fn main(args: Vec<String>) {
     let mut staged_in: std::collections::BTreeMap<String, Vec<u64>> = Default::default();
     // the same questions that keep the current engine's world below (a world that asks the outside is read again)
     // (a whynot walks the rows; where it falls back to the store, the fill puts the base rows there too)
-    let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || !whys.is_empty() || explain || cells_child.is_some() || profile_child.is_some() || strata;
+    let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty());
+    world::SKIM.store(in_place_tried, std::sync::atomic::Ordering::Relaxed);
+    let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         let w = world::load(&files, &retract, staged.is_some().then_some(false));
+        world::SKIM.store(false, std::sync::atomic::Ordering::Relaxed);
         if eval::trace() {
             eprintln!("rss with the world loaded: {} MB, dictionary {:?}", rss_mb(), val::dict().len());
         }
@@ -1623,6 +1713,25 @@ pub fn main(args: Vec<String>) {
     ); }
     let gate = delta::Gate::new(&prog, false);
     // a world kept with its state is taken on by delta: what its files give now against what it was given
+    // (a why or a whynot of a world nothing changed in is walked over its image in place; where it can not be, the
+    // world is raised from its state, its files read whole)
+    if let (Some(f), true) = (resume_from.as_deref(), in_place_tried) {
+        let eligible = !fill && !hand_state && propose.is_none() && !explain && ticks == 0 && staged.is_none() && wfs.is_none() && prog.wit && resume::refused(&prog).is_none() && std::env::var_os("ROFL_NODE").is_none() && !facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty());
+        match if eligible { in_place(f, &prog, &questions, &whys, &whynots, &bounds, &mut session) } else { Err("the run asks more than a walk".into()) } {
+            Ok(()) => {
+                *RESUMED.lock().unwrap() = Some(Ok(IN_PLACE.into()));
+                *HANDED.lock().unwrap() = session.take();
+                return;
+            }
+            Err(e) => {
+                if eval::trace() {
+                    eprintln!("not walked in place: {e}");
+                }
+                let again = given_args.into_iter().map(|a| if a == "--raise" { "--resume".to_string() } else { a }).collect();
+                return main(again);
+            }
+        }
+    }
     if let Some(f) = resume_from.as_deref() {
         // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
         crate::session::SCANS_INHERIT.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1631,7 +1740,7 @@ pub fn main(args: Vec<String>) {
                 return Err(why.into());
             }
             // (a wall the change meets declines it: the world is evaluated whole)
-            if ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || std::env::var_os("ROFL_NODE").is_some() {
+            if ticks > 0 || staged.is_some() || wfs.is_some() || explain || std::env::var_os("ROFL_NODE").is_some() {
                 return Err("the run has ticks or a question that walks the world".into());
             }
             if facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty()) {
@@ -1669,6 +1778,11 @@ pub fn main(args: Vec<String>) {
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             if beside && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
                 return Err("the facts it would lose are more than an eighth of it".into());
+            }
+            // (a world kept with its scans' answers, taken up in the round before they answer: all they gave reads as
+            // gone, to be given again a round later; the round they answer takes it up)
+            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
+                return Err("its scans answer first".into());
             }
             for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
                 // (the rules said as facts move with the rules, which the state was placed by again; which relations
@@ -1799,7 +1913,7 @@ pub fn main(args: Vec<String>) {
         if delta::history_read(&prog, &gate, &moved) {
             declined("a lattice keeps the history of a superseded value");
         }
-        if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
+        if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || (!whys.is_empty() || !whynots.is_empty()) && resume_from.is_none() || explain {
             declined("the world has a wall, ticks or a question that walks it");
         }
         if prog.rels.iter().any(|r| r.name.contains("[profile]")) {
@@ -1968,8 +2082,10 @@ pub fn main(args: Vec<String>) {
         }
         Some(Arc::new(checkpoint::Ckpt::new(f, of, workers, if resumed.is_some() { resume_at } else { 0 })))
     });
+    // (a world raised as it was kept, no fact nor rule changed, joins nothing: its indexes are not made again)
+    let still = then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
     let resumed = resumed.map(|st| {
-        if resume_at == prog.strata as u64 {
+        if resume_at == prog.strata as u64 && !still {
             eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
         }
         st.sets.into_iter().zip(st.held).map(Mutex::new).collect::<Vec<_>>()
@@ -2274,7 +2390,7 @@ pub fn main(args: Vec<String>) {
                                             let p = Arc::clone(&wk.prog);
                                             wk.cx.prune_witnesses(&p);
                                         }
-                                        if epoch_of(t) > 0 && (wk.cx.usets.iter().any(|u| u.n > 0) || !wk.cx.next_holes.is_empty()) {
+                                        if epoch_of(t) > 0 && !still && (wk.cx.usets.iter().any(|u| u.n > 0) || !wk.cx.next_holes.is_empty()) {
                                             declined("the change made unknowns");
                                         }
                                         if resident && epoch_of(t) > 0 {
@@ -2536,6 +2652,7 @@ pub fn main(args: Vec<String>) {
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
     let fired = sum(|s| s.firings) as i64;
+    series::done(workers, stats.iter().map(|s| s.rounds).max().unwrap_or(0), sum(|s| s.firings), sum(|s| s.derived));
     if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,
@@ -2870,7 +2987,8 @@ pub fn main(args: Vec<String>) {
     if let Some((_, out)) = &cells_child {
         let sets = kept_sets.lock().unwrap();
         let asked = asked.lock().unwrap();
-        let mut w = why::Why::new(&prog, &sets, session.as_mut());
+        let shards = Shard::of(&sets);
+        let mut w = why::Why::new(&prog, &shards, session.as_mut());
         let now = w.cells(false, &asked);
         let lat = w.lattice_members();
         let next = w.cells(true, &asked);
@@ -2917,7 +3035,7 @@ pub fn main(args: Vec<String>) {
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
     if asks_out && ticks == 0 && !ROUNDS_BY_CALLER.load(std::sync::atomic::Ordering::Relaxed) {
         let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0).max(REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed));
-        if let (Some(s), true) = (session.as_mut(), round < 32) {
+        if let (Some(s), true, false) = (session.as_mut(), round < 32, asks_nothing(&prog, &results)) {
             for (i, r) in prog.rels.iter().enumerate() {
                 let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
                 if name.starts_with('$') || book.starts_with('$') || r.arity == 0 {
@@ -2932,7 +3050,10 @@ pub fn main(args: Vec<String>) {
                 }
             }
             s.captured = Some(String::new());
-            match s.requests_round() {
+            crate::session::CAPTURE_ONLY.store(true, std::sync::atomic::Ordering::Relaxed);
+            let asked = s.requests_round();
+            crate::session::CAPTURE_ONLY.store(false, std::sync::atomic::Ordering::Relaxed);
+            match asked {
                 Ok(n) if n > 0 => {
                     let f = crate::tmp::at(&format!("mesh-answers-{round}.rofl"));
                     let text = s.captured.take().unwrap_or_default();
@@ -3038,38 +3159,22 @@ pub fn main(args: Vec<String>) {
     let mut native: Vec<Option<(String, bool)>> = vec![None; whynots.len()];
     if !whynots.is_empty() && !explain {
         if let Some(s) = session.as_mut() {
-            let lits: Vec<Option<crate::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
-            let bare: Vec<Option<String>> = lits.iter().map(|l| l.as_ref().filter(|l| !l.persp_explicit).and_then(|l| held::bare_name_in_other_books(&prog, s.eval.h.name(l.rel)))).collect();
             let sets = kept_sets.lock().unwrap();
-            let open = !prog.conflicts.lock().unwrap().is_empty();
-            let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
-            for (i, (f, all)) in whynots.iter().enumerate() {
-                let Some(lit) = &lits[i] else { continue };
-                if let Some(t) = &bare[i] {
-                    native[i] = Some((format!("{t}\n\n"), false));
-                    continue;
-                }
-                let b = crate::engine::WhynotBounds { all: *all, ..bounds };
-                let r = crate::wn::whynot(&mut rows, lit, &b, Some(f.trim()));
-                if let Ok((holds, text)) = r {
-                    native[i] = Some((format!("{text}\n\n"), holds));
-                }
-            }
+            native = walk_whynots(s, &prog, &Shard::of(&sets), &unk_rows.lock().unwrap(), &staged_in, &whynots, &bounds);
         }
     }
     if (hand && fill) || !whys.is_empty() || explain {
         if let Some(s) = session.as_mut() {
-            // a why alone walks no more than its negations read: the session holds those relations and what they read
-            let only: Option<crate::mesh::HashSet<usize>> = (!(hand && fill) && whynots.is_empty() && !explain && prog.wit).then(|| {
-                let sets = kept_sets.lock().unwrap();
-                let at = why::At::of(&sets);
-                let negs: Vec<usize> = whys.iter().flat_map(|(f, all)| why::Why::with(&prog, &sets, at.clone(), None).negated(f, *all)).collect();
-                *WHY_AT.lock().unwrap() = Some(at);
-                prog.read_by(&negs)
-            });
-            whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in, only.as_ref());
+            // (a why alone tells its negations from mesh's own rows, why::neg_demo: the session holds no facts for it)
+            if (hand && fill) || !whynots.is_empty() || explain || !prog.wit {
+                let held_sets = kept_sets.lock().unwrap();
+                let shards = Shard::of(&held_sets);
+                whynot::fill(s, &prog, &shards, &staged_in);
+            }
             whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
-            whynot::vias(s, &prog, &kept_sets.lock().unwrap());
+            let held_sets = kept_sets.lock().unwrap();
+            let shards = Shard::of(&held_sets);
+            whynot::vias(s, &prog, &shards);
             whynot::marks(s, &prog);
         }
     }
@@ -3153,7 +3258,8 @@ pub fn main(args: Vec<String>) {
         if prog.wit && !whys.is_empty() {
             let sets = kept_sets.lock().unwrap();
             let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
-            let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::with(&prog, &sets, at.clone(), session.as_mut()).ask(f, *all))).collect();
+            let shards = Shard::of(&sets);
+            let told: Vec<_> = whys.iter().map(|(f, all)| ((f.clone(), *all), why::Why::with(&prog, &shards, at.clone(), session.as_mut()).ask(f, *all))).collect();
             *HANDED_WHY.lock().unwrap() = told;
         }
         *HANDED_WHYNOT.lock().unwrap() = whynots.iter().cloned().zip(native.iter().cloned()).collect();
@@ -3169,8 +3275,8 @@ pub fn main(args: Vec<String>) {
             *HANDED_PROPOSE.lock().unwrap() = Some(crate::structures::propose(&census, &s.eval.h, &crate::structures::Options { min_rows }).render(min_rows));
         }
         let holed = prog.hole.is_some_and(|h| results[prog.rels[h].fin.unwrap_or(h)].0 > 0);
-        // a kept world holds no unknowns: a change taken on from it that has some made them
-        if holed && resume_from.is_some() {
+        // a kept world holds no unknowns but those it was kept with: a change taken on from it that has some made them
+        if holed && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) && !still {
             declined("the change made unknowns");
         }
         if keep_state {
@@ -3182,7 +3288,14 @@ pub fn main(args: Vec<String>) {
             }
             .into();
         }
-        let img = (!cut).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
+        // (a world raised as it was kept is not kept again: its rows make no image, and what it holds is left to the
+        // process's end rather than freed piece by piece)
+        let raised = still && !HOLD.load(std::sync::atomic::Ordering::Relaxed);
+        if raised {
+            std::mem::forget(Arc::clone(&kept_sets));
+            std::mem::forget(std::mem::take(&mut *results));
+        }
+        let img = (!cut && !raised).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
             *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone() });
@@ -3219,7 +3332,8 @@ pub fn main(args: Vec<String>) {
         }
         let at = WHY_AT.lock().unwrap().take().unwrap_or_else(|| why::At::of(&sets));
         for (f, all) in &whys {
-            let (text, holds) = why::Why::with(&prog, &sets, at.clone(), session.as_mut()).ask(f, *all);
+            let shards = Shard::of(&sets);
+            let (text, holds) = why::Why::with(&prog, &shards, at.clone(), session.as_mut()).ask(f, *all);
             print!("{text}");
             if !holds {
                 code = 4;
@@ -3312,7 +3426,8 @@ pub fn main(args: Vec<String>) {
                 for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
                     let t = why::text(&prog, i, row);
                     for all in [false, true] {
-                        let (txt, _) = why::Why::new(&prog, &sets, session.as_mut()).past().ask(&t, all);
+                        let shards = Shard::of(&sets);
+                        let (txt, _) = why::Why::new(&prog, &shards, session.as_mut()).past().ask(&t, all);
                         if let Some((k, c)) = why::carried(&txt, at) {
                             whys_past.extend([d.str(&why::past_key(&k, all)), d.str(&c)]);
                         }
@@ -3370,20 +3485,22 @@ pub fn main(args: Vec<String>) {
         let d = val::dict();
         let mut out = String::new();
         let sets = kept_sets.lock().unwrap();
+        let shards = Shard::of(&sets);
         {
             for r in requests.chunks(2) {
                 let (kind, mut q) = (d.text(r[0]).unwrap_or_default(), String::new());
                 d.show(r[1], &mut q);
                 let (text, ok) = match kind.as_str() {
                     // a fact that does not hold, or is a shrug, is answered all the same
-                    "why" | "why_all" => (why::Why::new(&prog, &sets, session.as_mut()).ask(&q, kind == "why_all").0, true),
+                    "why" | "why_all" => (why::Why::new(&prog, &shards, session.as_mut()).ask(&q, kind == "why_all").0, true),
                     "whynot" => match session.as_mut() {
                         Some(s) => {
                             let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
                             // walked over the rows, as a run's whynot is; the current engine's store where the walk cannot read it
                             let walked = s.eval.parse_lit(&q).ok().and_then(|lit| {
                                 let open = !prog.conflicts.lock().unwrap().is_empty();
-                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &sets, open, &unk_rows.lock().unwrap()).staged(&staged_in);
+                                let shards = Shard::of(&sets);
+                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &shards, open, &unk_rows.lock().unwrap()).staged(&staged_in);
                                 crate::wn::whynot(&mut rows, &lit, &b, Some(q.trim())).ok()
                             });
                             match walked {

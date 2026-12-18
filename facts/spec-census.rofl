@@ -34,6 +34,7 @@ check[checks]("rust/rofl/tests/asks_cone.rs", "an_explain_request_asserted_on_a_
 check[checks]("rust/rofl/tests/bugreport.rs", "a_report_keeps_the_trace_and_hides_what_the_person_wrote", test).
 check[checks]("rust/rofl/tests/database.rs", "a_world_is_raised_and_its_conclusions_kept_as_volumes", test).
 check[checks]("rust/rofl/tests/database.rs", "a_killed_process_leaves_nothing_the_next_run_keeps", test).
+check[checks]("rust/rofl/tests/database.rs", "a_why_is_told_from_the_world_kept", test).
 check[checks]("rust/rofl/tests/datastrat_scale.rs", "a_chain_of_sums_is_fired_once_per_sum", test).
 check[checks]("rust/rofl/tests/datastrat_scale.rs", "a_layer_that_fires_an_instance_again_spends_the_budget", test).
 check[checks]("rust/rofl/tests/demand_fixpoint.rs", "an_unbounded_fixpoint_meets_the_step_wall", test).
@@ -1052,6 +1053,7 @@ check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_taint", world).
 check[checks]("facts/goldens.rofl", "js_types", world).
+check[checks]("facts/goldens.rofl", "js_workspace", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
 check[checks]("facts/goldens.rofl", "kotlin_oracle", world).
 check[checks]("facts/goldens.rofl", "lifecycle_clean", world).

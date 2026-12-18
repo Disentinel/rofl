@@ -100,3 +100,45 @@ fn a_killed_process_leaves_nothing_the_next_run_keeps() {
     assert!(!left.exists() && running.join("serve-1.mesh").exists());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A why and a whynot over a world kept are told from the derivations kept with it: the world is raised, nothing
+/// evaluated, and the text is the one a world evaluated anew tells; a file edited since is taken by delta first.
+#[test]
+fn a_why_is_told_from_the_world_kept() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-keptwhy-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("w.rofl"), WORLD).unwrap();
+    std::fs::write(dir.join("r.rofl"), "far(X) :- reach(a, X), not edge(X, b).\n").unwrap();
+    let anew = |args: &[&str]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("fresh")).output().unwrap();
+        let _ = std::fs::remove_dir_all(dir.join("fresh"));
+        String::from_utf8(o.stdout).unwrap()
+    };
+    let asks: [&[&str]; 3] = [&["why", "far(c)", "w.rofl", "r.rofl"], &["why", "--all", "reach(a, c)", "w.rofl", "r.rofl"], &["whynot", "far(x)", "w.rofl", "r.rofl"]];
+    rofl(&dir, &["ask", "far(X)", "w.rofl", "r.rofl"]);
+    for a in asks {
+        let (out, err) = rofl(&dir, a);
+        assert!(err.contains("raised from the kept world") && err.contains("in place: nothing evaluated"), "{a:?}: {err}");
+        assert_eq!(out, anew(a), "{a:?}");
+    }
+    // --kept F
+    rofl(&dir, &["load", "--kept", "w.mesh", "w.rofl", "r.rofl"]);
+    let (out, err) = rofl(&dir, &["why", "far(c)", "--kept", "w.mesh"]);
+    assert!(err.contains("raised from the kept world w.mesh in place"), "{err}");
+    assert_eq!(out, anew(asks[0]));
+    // a part of the image damaged: the walk is not taken, the answer is the same
+    let mut bytes = std::fs::read(dir.join("w.mesh")).unwrap();
+    let k = bytes.len() - 100;
+    bytes[k] ^= 0xff;
+    std::fs::write(dir.join("w.mesh"), bytes).unwrap();
+    let (out, _) = rofl(&dir, &["why", "far(c)", "--kept", "w.mesh"]);
+    assert_eq!(out, anew(asks[0]));
+    // a file edited: taken by delta, then told
+    std::fs::write(dir.join("w.rofl"), format!("{WORLD}edge(b, n).\n")).unwrap();
+    let a: &[&str] = &["why", "far(n)", "w.rofl", "r.rofl"];
+    let (out, err) = rofl(&dir, a);
+    assert!(err.contains("took 1 file by delta"), "{err}");
+    assert_eq!(out, anew(a));
+    let _ = std::fs::remove_dir_all(&dir);
+}

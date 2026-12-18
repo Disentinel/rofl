@@ -60,7 +60,17 @@ pub fn main(args: Vec<String>) {
     let budget: u64 = all.iter().map(|c| c.budget).sum();
     if json {
         let holed: Vec<serde_json::Value> = holes.iter().map(|(r, why)| serde_json::json!({ "id": s.eval.h.name(*r), "where": at.get(r).map(|w| format!("{}:{}", w.file, w.line)), "hole": s.eval.h.name(*why) })).collect();
-        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules }));
+        // every rule's steps and new facts, by its text: what `--scale` sets a world against another with
+        let by_rule: Vec<serde_json::Value> = all.iter().filter(|c| c.work > 0).map(|c| {
+            let text = s.eval.rules.iter().find(|r| r.id == c.rule).map_or_else(|| s.eval.h.name(c.rule).to_string(), |r| rofl::reflect::canon_clause(&s.eval.h, &r.clause));
+            serde_json::json!([text, c.work, c.new])
+        }).collect();
+        let layers: Vec<serde_json::Value> = rofl::mesh::series_layers().iter().map(|l| {
+            let mut by: Vec<(&String, &usize)> = l.by.iter().collect();
+            by.sort_by_key(|x| std::cmp::Reverse(*x.1));
+            serde_json::json!({ "layer": l.layer, "seconds": l.to - l.from, "rounds": l.rounds, "news": l.news, "growing": l.growing, "most": by.iter().take(5).map(|(n, c)| serde_json::json!([n, c])).collect::<Vec<_>>() })
+        }).collect();
+        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules, "layers": layers, "by_rule": by_rule }));
     } else {
         match &stopped {
             Some(w) => {
@@ -96,7 +106,28 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    if !json {
+        layers_said(&rofl::mesh::series_layers());
+    }
     if stopped.is_some() { std::process::exit(load::WORLD_REFUSED); }
+}
+
+/// Where the time went, by layer of rules: the five longest, each with its rounds, its news, the relations that led
+/// its rounds, and whether its news were still not falling as it ended (a layer that would not end).
+fn layers_said(ls: &[rofl::mesh::SeriesLayer]) {
+    let mut by: Vec<&rofl::mesh::SeriesLayer> = ls.iter().collect();
+    by.sort_by(|a, b| (b.to - b.from).total_cmp(&(a.to - a.from)));
+    if by.is_empty() {
+        return;
+    }
+    println!("\nthe layers that took longest, round by round (worker 0's share of the news):");
+    for l in by.iter().take(5) {
+        let mut most: Vec<(&String, &usize)> = l.by.iter().collect();
+        most.sort_by_key(|x| std::cmp::Reverse(*x.1));
+        let most: Vec<String> = most.iter().take(5).map(|(r, c)| format!("{r} {}", n(**c as u64))).collect();
+        let still = if l.growing { ", its news still not falling as it ended" } else { "" };
+        println!("  layer {}: {:.1} s, {} rounds, {} news{still}; most: {}", l.layer, l.to - l.from, l.rounds, n(l.news as u64), most.join(", "));
+    }
 }
 
 /// Each of the rules `ids`, by the file and line it is written at: only a clause with the head and the body's length of

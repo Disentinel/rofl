@@ -428,8 +428,12 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
                     if partial { std::process::exit(PARTIAL); }
                     return;
                 }
-                // (a question the rows do not answer evaluates the world again, and leaves it kept as it is)
+                // (a question the rows do not answer evaluates the world again, a why raises it from the state kept; it
+                // stays kept as it is)
                 KEPT_AS_IS.store(true, std::sync::atomic::Ordering::Relaxed);
+                if !o.qs.iter().all(|q| matches!(q, Q::Ask(_))) {
+                    *RESUME_FROM.lock().unwrap() = Some((k.clone(), Vec::new()));
+                }
             }
         } else if !o.world_given {
             // no files and no walls: the world is the one the kept file was kept from
@@ -456,7 +460,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             eprintln!("{e}; the world is taken as it is here");
         }
     }
-    if let (true, Some(p)) = (mesh_keeps(&o, &slot) && o.qs.iter().all(|q| matches!(q, Q::Ask(_))), &slot) {
+    if let (true, Some(p)) = (mesh_keeps(&o, &slot), &slot) {
         // (a live world says no state: a run that prints it reads the kept rows)
         if !std::path::Path::new(&image_path(p)).exists() {
             *RESUME_FROM.lock().unwrap() = image_beside(p, &world[..world.len() - o.files.len()], files_of(&o, &world));
@@ -472,7 +476,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         let own = || RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && took.iter().all(|t| rofl::mesh::facts_alone(t)));
         // (a live world reads its files and runs no scan: a world that scans is not started live)
         let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
-        if (!o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
+        let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
+        if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (asks && !o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
@@ -673,6 +678,10 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
         return;
     }
     if let (true, Some(p)) = (mesh_keeps(o, slot), slot) {
+        if RAISED.load(std::sync::atomic::Ordering::Relaxed) {
+            crate::kept::touch(&image_path(p));
+            return;
+        }
         match crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), None) {
             Ok(note) => *IMAGE_DUE.lock().unwrap() = Some((image_path(p), note, false)),
             Err(e) => eprintln!("the world is not kept: {e}"),
@@ -762,6 +771,9 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
     *rofl::mesh::HANDED_ASK.lock().unwrap() = told;
     true
 }
+
+/// A kept world raised from its state as it was kept, nothing taken on: it is not written again.
+static RAISED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A kept world opened that the questions of this run evaluate again: it stays as it was kept.
 static KEPT_AS_IS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -966,7 +978,7 @@ fn on_mesh(o: &Opts) -> bool {
 
 /// Whether the world of a question verb is kept as mesh's rows (mesh/image.rs): its questions are ones mesh answers.
 fn mesh_keeps(o: &Opts, slot: &Option<String>) -> bool {
-    on_mesh(o) && slot.is_some() && o.kept.is_none() && !o.qs.is_empty() && o.qs.iter().all(|q| matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_)))
+    on_mesh(o) && slot.is_some() && o.kept.is_none() && !o.qs.is_empty() && o.qs.iter().all(|q| matches!(q, Q::Ask(_) | Q::Why(_) | Q::WhyAll(_)) || matches!(q, Q::Whynot(_) | Q::WhynotAll(_)) && walked(o))
 }
 
 /// Where the world of a slot is kept as mesh's rows.
@@ -990,6 +1002,11 @@ fn from_image(o: &Opts, slot: &str) -> bool {
             return false;
         }
         None => return false,
+    }
+    if !o.qs.iter().all(|q| matches!(q, Q::Ask(_))) {
+        // (a why walks the derivations: the world is raised from the state kept, and nothing evaluated again)
+        *RESUME_FROM.lock().unwrap() = Some((p, Vec::new()));
+        return false;
     }
     let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
     let img = match rofl::mesh::image::read(&p).and_then(|i| i.whole_for(&asked).map(|_| i)) {
@@ -1071,7 +1088,9 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let resume = RESUME_FROM.lock().unwrap().take().filter(|_| std::env::var_os("ROFL_MESH_ANEW").is_none());
     if let Some((p, took)) = &resume {
         let beside = took.iter().any(|f| f.ends_with(" (gone)")) || !std::path::Path::new(&image_path(slot.as_deref().unwrap_or(""))).exists();
-        asked.extend([if beside { "--resume-beside" } else { "--resume" }.into(), p.clone()]);
+        // (nothing changed since it was kept: a why or a whynot walks it in place)
+        let flag = if took.is_empty() { "--raise" } else if beside { "--resume-beside" } else { "--resume" };
+        asked.extend([flag.into(), p.clone()]);
     }
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
     if (o.qs.is_empty() && !raise(o)) || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
@@ -1096,7 +1115,16 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     }
     let s = rofl::mesh::evaluate(asked);
     match (rofl::mesh::RESUMED.lock().unwrap().take(), resume) {
+        (Some(Ok(how)), Some((p, files))) if files.is_empty() => {
+            if how == rofl::mesh::IN_PLACE {
+                eprintln!("raised from the kept world {p} in place: nothing evaluated, only what the answer goes through read");
+            } else {
+                eprintln!("raised from the kept world {p}: nothing evaluated");
+            }
+            RAISED.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         (Some(Ok(rules)), Some((_, files))) => eprintln!("took {} by delta: {}{rules}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
+        (Some(Err(e)), Some((p, files))) if files.is_empty() => eprintln!("the kept world {p} is not raised ({e}): computed anew"),
         // (a world kept of other files, the nearest, stays kept as it was: this world is kept beside it)
         (Some(Err(e)), Some((p, _))) if slot.as_deref().is_none_or(|s| image_path(s) != *p) => eprintln!("computed anew: the nearest world kept, of other files, is too far to take on ({e}); it stays kept beside this one ({p})"),
         (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on ({e}): computed anew"),
@@ -1571,6 +1599,8 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
     if let Some(rels) = question_rels(o) {
         let f = rofl::tmp::at("explain-asks.rofl");
         std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
@@ -1579,6 +1609,6 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     args.extend(o.files.iter().cloned());
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
     let profile = rofl::mesh::PROFILED.lock().unwrap().take();
-    let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
+    let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) { Some(format!("the clock, after {} s", clock.div_ceil(1000))) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
     (s, texts, stopped, profile)
 }
