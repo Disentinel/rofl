@@ -577,6 +577,7 @@ bet(t_db_world, "ROFL as a database: raise a world quietly, ask it, lower it; co
 bet(t_small_box, "a trimmed model on a machine of a few cores and 2 GB: the sources and facts cut by hand, a call graph at least (thread «Урезать модель под слабую машину»)").  aims_at(t_small_box, compete).  forecast(t_small_box, m_rival_gaps, up).  runs(pr_519, t_small_box).
 bet(t_rivals, "how codegraph and its kind answer and what stops ROFL being no worse; first, calls across a monorepo's packages (excalidraw: callers of mutateElement in 11 files vs codegraph's 47) (thread «Догнать codegraph и конкурентов по подходу»)").  aims_at(t_rivals, compete).  forecast(t_rivals, m_rival_gaps, up).  runs(pr_517, t_rivals).
 bet(t_agent_pkg, "a package's surface tells an agent which model to load and what it costs (stand of 2 cores, 2 GB: 140 -> 94 min) (thread «Научить агента работать с пакетом ROFL»)").  aims_at(t_agent_pkg, compete).  forecast(t_agent_pkg, m_rival_gaps, up).  runs(pr_518, t_agent_pkg).
+runs(pr_530, t_minimal_tree).
 -- the ratchet of the matrix keeps its bar while the sprint runs: no new cell or language threads (coordinator, 07:42Z)
 bar(m_analysis_cells, 118, 20261218).
 -- judged 2026-12-18 10:42Z by the steering thread. On a 2 core, 2 GB cgroup the call graph of hono had no answer in 2 min;
