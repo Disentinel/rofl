@@ -49,10 +49,10 @@ evidence(stdlib, typescript, "js_es_effects"). evidence(stdlib, python, "python_
 evidence(stdlib, java, "java_oracle"). evidence(stdlib, csharp, "csharp_oracle"). evidence(stdlib, php, "php_oracle").
 evidence(stdlib, cpp, "cpp_oracle"). evidence(stdlib, go, "go_oracle"). evidence(stdlib, c, "c_oracle").
 evidence(stdlib, kotlin, "kotlin_oracle"). evidence(stdlib, bash, "shell_oracle"). evidence(stdlib, swift, "swift_oracle").
-evidence(stdlib, ruby, "ruby_oracle").
+evidence(stdlib, ruby, "ruby_oracle"). evidence(stdlib, dart, "dart_oracle").
 evidence(guards, bash, "shell_oracle"). evidence(guards, bash, "shell_inline").
 evidence(types, java, "java_oracle"). evidence(types, csharp, "csharp_oracle"). evidence(types, cpp, "cpp_oracle").
-evidence(types, go, "go_oracle"). evidence(types, kotlin, "kotlin_oracle").
+evidence(types, go, "go_oracle"). evidence(types, kotlin, "kotlin_oracle"). evidence(types, typescript, "js_types").
 evidence(guards, csharp, "csharp_oracle"). evidence(guards, php, "php_oracle"). evidence(guards, python, "python_oracle").
 evidence(guards, cpp, "cpp_oracle"). evidence(guards, java, "java_oracle"). evidence(guards, typescript, "js_guards").
 evidence(value_flow, typescript, "rules_js-dataflow"). evidence(value_flow, rust, "rust_oracle"). evidence(value_flow, python, "python_flow").
@@ -62,7 +62,7 @@ evidence(value_flow, csharp, "csharp_flow"). evidence(summaries, csharp, "csharp
 evidence(value_flow, php, "php_flow"). evidence(summaries, php, "php_summaries").
 evidence(value_flow, bash, "shell_flow").
 evidence(taint, typescript, "js_taint"). evidence(taint, python, "python_taint"). evidence(taint, java, "java_taint"). evidence(taint, csharp, "csharp_taint"). evidence(taint, rust, "rust_taint"). evidence(taint, php, "php_taint").
-evidence(errors, typescript, "js_errors"). evidence(concurrency, typescript, "js_concurrency"). evidence(errors, python, "python_errors"). evidence(errors, java, "java_errors").
+evidence(errors, typescript, "js_errors"). evidence(concurrency, typescript, "js_concurrency"). evidence(errors, python, "python_errors"). evidence(errors, java, "java_errors"). evidence(errors, csharp, "csharp_errors").
 evidence(concurrency, python, "python_concurrency").
 evidence(control_flow, typescript, "rules_js-controlflow"). evidence(control_flow, rust, "rust_oracle"). evidence(control_flow, python, "python_control"). evidence(control_flow, java, "java_control"). evidence(control_flow, csharp, "csharp_control"). evidence(control_flow, php, "php_control").
 

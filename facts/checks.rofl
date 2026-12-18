@@ -4063,6 +4063,46 @@ check_file("js_guards", "examples/checks/js-guards-facts.rofl").
 check_file("js_guards", "examples/checks/js-guards-check.rofl").
 check_opt("js_guards", one_engine, rust).
 
+-- types (models/process/analysis/matrix.rofl, cell types x typescript): which method a typed receiver runs
+-- (domains/cs/software/code/js/rules/js-types.rofl), over examples/checks/types/src, against TypeScript's own language
+-- service ("go to implementation"): types_missing, types_extra, types_unknown_missing and types_unknown_extra are empty
+check_world("js_types").
+check_file("js_types", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_types", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_types", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_types", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_types", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_types", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_types", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_types", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_types", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_types", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_types", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_types", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_types", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_types", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_types", "examples/checks/js-types-facts.rofl").
+check_file("js_types", "examples/checks/js-types-check.rofl").
+check_opt("js_types", one_engine, rust).
+
 -- w_concat_value: a string built from parts (rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- w_concat_value: a string built from parts (domains/cs/software/code/js/rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- the cap and the widening; every text, form and cut literal named in the check
@@ -5892,6 +5932,43 @@ check_opt("csharp_summaries", one_engine, rust).
 -- said in expected.rofl by .NET running every case under strace with each input marked (trace.py, verify/Run.cs): the
 -- environment, stdin, Main's args, a file, a response into a command, a path, a request, SQL, a type name, a document
 -- deserialized; numbers and booleans carry nothing. taint_score(H, M, W, N). Rust only, as csharp_summaries
+check_world("csharp_errors").
+check_file("csharp_errors", "domains/cs/software/code/roles/roles.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/graph.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/effects.rofl").
+check_file("csharp_errors", "domains/cs/software/code/graph/effects/csharp.rofl").
+check_file("csharp_errors", "domains/cs/software/code/csharp/facts/bcl-surface.rofl").
+check_file("csharp_errors", "domains/cs/software/code/csharp/bcl-effects.rofl").
+check_file("csharp_errors", "domains/cs/software/code/csharp/flow.rofl").
+check_file("csharp_errors", "domains/cs/software/code/csharp/control.rofl").
+check_file("csharp_errors", "domains/cs/software/code/csharp/errors.rofl").
+check_file("csharp_errors", "domains/cs/software/code/csharp/errors-oracle.rofl").
+check_file("csharp_errors", "examples/csharp/errors/expected.rofl").
+check_file("csharp_errors", "examples/csharp/errors/facts.rofl").
+check_opt("csharp_errors", one_engine, rust).
+check_opt("csharp_errors", space, 8000000).
 check_world("csharp_taint").
 check_file("csharp_taint", "domains/cs/software/code/roles/roles.rofl").
 check_file("csharp_taint", "domains/cs/software/code/graph/ts-roles.rofl").
@@ -6723,6 +6800,43 @@ check_file("ruby_oracle", "domains/cs/software/code/ruby/oracle.rofl").
 check_file("ruby_oracle", "examples/ruby/oracle/expected.rofl").
 check_file("ruby_oracle", "examples/ruby/oracle/facts.rofl").
 check_opt("ruby_oracle", one_engine, rust).
+
+-- DART'S LIBRARIES AND VM (@dart over @graph): the 62 functions of examples/dart/oracle with their effects said before the
+-- model was asked; Dart 3.14.4 on the VM on Linux, sdk/lib with the VM's patches and the natives of runtime/ in C++ over the C
+-- library read from its sources (scanner/dart_sdk.ts -> facts/dart-surface.rofl)
+check_world("dart_oracle").
+check_file("dart_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/effects/dart.rofl").
+check_file("dart_oracle", "domains/cs/software/code/dart/facts/dart-surface.rofl").
+check_file("dart_oracle", "domains/cs/software/code/dart/dart-effects.rofl").
+check_file("dart_oracle", "domains/cs/software/code/dart/oracle.rofl").
+check_file("dart_oracle", "examples/dart/oracle/expected.rofl").
+check_file("dart_oracle", "examples/dart/oracle/facts.rofl").
+check_opt("dart_oracle", one_engine, rust).
 
 -- HTML, ITS RUNTIME THE BROWSER (@html): the 53 elements with an id of examples/html/oracle's two pages, what Chromium did
 -- for each said before the model was asked; the WHATWG HTML standard's own algorithms read as a call graph (html-effects.rofl)
