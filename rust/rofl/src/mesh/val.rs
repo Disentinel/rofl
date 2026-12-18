@@ -305,6 +305,30 @@ impl Dict {
     /// The values process `from` told this one of, as `encode` wrote them. Those new here are noted as from it: a
     /// row naming one may go on to a third process, which `from` never told, and this process tells it then.
     pub fn define_from(&self, words: &[u64], from: u32) {
+        // (a long table is defined on threads, cut where a value starts)
+        let parts = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
+        if parts == 1 || words.len() < 1 << 16 {
+            return self.define_run(words, from);
+        }
+        let (step, mut cuts, mut i) = (words.len() / parts, vec![0], 0);
+        while i + 1 < words.len() {
+            if i >= cuts[cuts.len() - 1] + step {
+                cuts.push(i);
+            }
+            let h = words[i + 1];
+            let n = (h >> 3) as usize;
+            i += 2 + if h & 7 == FUNC { 1 + n } else { n.div_ceil(8) };
+        }
+        cuts.push(words.len());
+        std::thread::scope(|sc| {
+            for w in cuts.windows(2) {
+                let part = &words[w[0]..w[1].min(words.len())];
+                sc.spawn(move || self.define_run(part, from));
+            }
+        });
+    }
+
+    fn define_run(&self, words: &[u64], from: u32) {
         FROM.with(|q| q.set(from));
         let mut i = 0;
         while i + 1 < words.len() {

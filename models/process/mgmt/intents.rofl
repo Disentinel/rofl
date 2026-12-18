@@ -605,6 +605,9 @@ bet(t_minimal_tree, "the scanner writes only what the asked model's rules can re
 observed(m_rival_gaps, 5, 20261218, "gap 1 closed by #530: a question runs its cone and reads only the facts its premises can match; what is left of the tree, the roles read whole").
 result(t_minimal_tree, m_rival_gaps, 4, 5).
 learned(k_the_weight_was_the_rules_outside_the_question_not_the_tree, t_minimal_tree).
+-- Vadim's item 2 of the sprint, kept worlds as a database (thread «Сделать ROFL удобной базой данных»): a volume added to a
+-- kept world cost more than the world anew (2000 volumes x 500 rows: 3.1 s by delta, 1.6 s anew, release)
+bet(t_volume_add, "a volume added to a kept world costs no more than evaluating the world anew: one diff of the facts given against the kept ones that looks only for the rows come, the state read on threads; 2000 volumes of 500 rows and one more, before and after, answers equal").  aims_at(t_volume_add, compete).  forecast(t_volume_add, m_edit_overhead_ms, down).
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
 bar(m_pr_to_main_min, 36, 20261218).
