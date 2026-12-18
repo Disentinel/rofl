@@ -4,7 +4,8 @@
 // (process.execve): nothing stands between the caller and the engine, so killing either kills the one process. Elsewhere it
 // runs as a child: the signals this process gets are passed on, and an engine killed by a signal kills this process by it.
 // The engine is called by a path inside this package, so it reads `@js` and a notebook's vocabulary from here.
-// `rofl scan DIR [FILE] [--out F]` is the JS scanner (domains/cs/software/code/js/scanner/cli.ts), the one command the engine does not carry;
+// `rofl scan DIR [FILE] [--out F]` is the JS scanner (domains/cs/software/code/js/scanner/cli.ts), the one command the engine does not carry
+// (with `@cs/software/code/graph`, tree-sitter's: ts_tree, in the engine's package);
 // `rofl --version` is this package's version and the engine binary it runs, which engine() has held to that version.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -14,7 +15,17 @@ import { fileURLToPath } from 'node:url';
 import { engine, ROOT } from './platform.ts';
 
 const args = process.argv.slice(2);
-if (args[0] === 'scan') {
+// `rofl scan DIR --out F @cs/software/code/graph`: the facts for the model named, tree-sitter's (ts_tree, beside the engine)
+const graph = args[0] === 'scan' ? args.indexOf('@cs/software/code/graph') : -1;
+if (graph > 0) {
+  const found = engine();
+  if ('error' in found) { console.error(`rofl: ${found.error}`); process.exit(127); }
+  const bin = path.join(path.dirname(found.bin), `ts_tree${process.platform === 'win32' ? '.exe' : ''}`);
+  const rest = args.slice(1).filter((_, i) => i + 1 !== graph);
+  const child = spawn(bin, rest.includes('--help') || rest.includes('-h') ? ['--help'] : rest, { stdio: 'inherit' });
+  child.on('error', (e) => { console.error(`rofl: ${bin}: ${e.message}`); process.exit(127); });
+  child.on('exit', (code) => process.exit(code ?? 1));
+} else if (args[0] === 'scan') {
   const scanner = new URL('../domains/cs/software/code/js/scanner/cli.ts', import.meta.url);
   process.argv = [process.argv[0], fileURLToPath(scanner), ...args.slice(1)];
   await import(scanner.href);

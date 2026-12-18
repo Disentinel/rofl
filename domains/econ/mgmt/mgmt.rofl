@@ -7,6 +7,7 @@
 --   ? owes(Who, Rule, X)  todo(Who, Rule, X, Do)  owed(Who, N)  ready(Who, Rule, X)  priority(Who, Rule, X, P)  next_intent(Who, Do, Rule, X)
 --   ? active(T)  slots(Cap, Active, Free)  free_slot(F)  waiting_bet(B)  active_bet(B)
 --   ? pushing(Who, I)  pushed(Who, I, Words)  agents_push(I, N)  on_focus(I)  off_focus(B)  aligned(Side, N)
+--   ? used(W, Win, P)  headroom(W, Win, H)  can_take(W, B)  offer(B, W)  unassigned(B)  no_taker(B)  miscast(B, W)  over_meter(W, Win)
 
 -- ======================================================================= WHAT IS WRITTEN
 -- by the owner (a decision each)
@@ -148,6 +149,40 @@ thread_awaits(T)    :- thread(T, working), runs(T, B), waiting_bet(B).     -- it
 slots(Cap, N, F)    :- capacity(threads, Cap), thread(_, _), N is count(T : active(T)), F is Cap - N.
 free_slot(F)        :- slots(_, _, F), F > 0.
 
+-- ======================================================================= WHO RUNS A BET: AGENTS OF SEVERAL VENDORS
+-- A worker is an agent of one vendor (claude, codex) on the owner's subscription, which meters it by windows (five
+-- hours, a week) in percent, as the vendor's own meter shows. A bet of a kind goes to a worker whose role takes that
+-- kind and whose windows, less what its recurring tasks and its running bets already take, hold the bet's forecast.
+edb(worker).      -- (worker, vendor)
+edb(takes).       -- (worker, kind): its role, the kinds of work the owner gives it
+edb(kind).        -- (bet, kind)
+edb(window).      -- (worker, window): a window its vendor meters
+edb(meter).       -- (worker, window, percent used, yyyymmddhh, source): the vendor's meter, observed
+edb(takes_of).    -- (bet, window, percent): what the bet forecasts it takes of a window of its worker
+edb(recurs).      -- (worker, task, window, percent): a task on the worker's own schedule, and what it takes of each window
+edb(assigned).    -- (bet, worker)
+
+meter_at(W, Win, T) :- window(W, Win), T is max(X : meter(W, Win, _, X, _)).
+used(W, Win, P)     :- meter_at(W, Win, T), meter(W, Win, P, T, _).
+metered(W, Win)     :- used(W, Win, _).
+unmetered(W, Win)   :- window(W, Win), not metered(W, Win).
+recurring(W, Win, N) :- window(W, Win), N is sum(C ; T : recurs(W, T, Win, C)).
+running_on(W, Win, N) :- window(W, Win), N is sum(C ; B : assigned(B, W), active_bet(B), takes_of(B, Win, C)).
+headroom(W, Win, H) :- used(W, Win, U), recurring(W, Win, R), running_on(W, Win, N), H is 100 - U - R - N.
+over_meter(W, Win)  :- headroom(W, Win, H), H < 0.
+is_assigned(B)      :- assigned(B, _).
+costed(B)           :- takes_of(B, _, _).
+-- a worker can take a bet when its role takes the kind and every window it meters holds what the bet takes of it
+short(W, B)         :- takes_of(B, Win, C), headroom(W, Win, H), C > H.
+blind_window(W, B)  :- takes_of(B, Win, _), unmetered(W, Win).
+can_take(W, B)      :- kind(B, K), takes(W, K), costed(B), not short(W, B), not blind_window(W, B).
+offer(B, W)         :- open_bet(B), kind(B, _), not is_assigned(B), can_take(W, B).
+has_offer(B)        :- offer(B, _).
+unassigned(B)       :- open_bet(B), kind(B, _), not is_assigned(B).
+no_taker(B)         :- unassigned(B), costed(B), not has_offer(B).
+miscast(B, W)       :- assigned(B, W), kind(B, K), not takes(W, K).
+uncosted(B)         :- open_bet(B), kind(B, _), not costed(B).
+
 -- ======================================================================= WHAT WAKES THE STEERING AGENT
 -- what the agent that steers the project is woken for at once, not at its next round: a finished bet to set against
 -- its forecast, a gap no running bet aims at (FKTS: library.ts sync --wake NAME makes each an intent for NAME)
@@ -171,6 +206,12 @@ owes(coordinator, overspent, R)   :- overspent(R, _, _).
 owes(coordinator, entropy, A)     :- entropy(A).
 owes(coordinator, unpushed, F)    :- unpushed(F).
 owes(coordinator, free_slot, F)   :- free_slot(F).
+owes(coordinator, unassigned, B)  :- unassigned(B), has_offer(B).
+owes(coordinator, miscast, B)     :- miscast(B, _).
+owes(coordinator, over_meter, W)  :- over_meter(W, _).
+owes(owner, no_taker, B)          :- no_taker(B).
+owes(agent, unmetered, W)         :- unmetered(W, _).
+owes(thread, uncosted, B)         :- uncosted(B).
 owes(thread, blind, B)            :- blind(B).
 owes(thread, unjudged, B)         :- unjudged(B, _).
 owes(thread, owes_knowledge, B)   :- owes_knowledge(B, _).
@@ -190,6 +231,12 @@ does(overspent, "pause the newest bet on the resource").
 does(entropy, "delete it, mark it history, or say which intent it serves").
 does(free_slot, "an empty slot is a debt: start a bet from the owner's focus, then from the agent's queue, within the cap").
 does(unpushed, "start one bet on what the owner pushes now, within the cap: stop an off-focus one first if the cap is full").
+does(unassigned, "give the bet to a worker it is offered to (offer(B, W)): the role takes its kind, the windows hold it").
+does(miscast, "give the bet to a worker whose role takes its kind, or ask the owner to widen the role").
+does(over_meter, "pause the newest bet of the worker, or move it to another worker that can take it").
+does(no_taker, "widen a role to take this kind, or wait for a window to open; say which").
+does(unmetered, "read the vendor's meter of the window (its app or CLI) and write it, or the owner writes it once").
+does(uncosted, "forecast what the bet takes of each window of its worker, in percent").
 does(blind, "write the forecast: which measure moves, up or down").
 does(unjudged, "measure after the bet and write its result").
 does(owes_knowledge, "write a finding: why the forecast missed").

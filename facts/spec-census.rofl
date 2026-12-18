@@ -1059,6 +1059,7 @@ check[checks]("facts/goldens.rofl", "lifecycle_forgetful", world).
 check[checks]("facts/goldens.rofl", "lifecycle_leaky", world).
 check[checks]("facts/goldens.rofl", "lifecycle_overwrites", world).
 check[checks]("facts/goldens.rofl", "mgmt_awaits", world).
+check[checks]("facts/goldens.rofl", "mgmt_workers", world).
 check[checks]("facts/goldens.rofl", "net", world).
 check[checks]("facts/goldens.rofl", "not_as_a_name", world).
 check[checks]("facts/goldens.rofl", "nuget_derive", world).

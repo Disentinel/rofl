@@ -406,8 +406,16 @@ fn main() {
         }
         return;
     }
+    const USAGE: &str = "usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...] [--skip GLOB]...   every file under DIR a grammar reads, as facts for\n\
+        \x20      @cs/software/code/graph (`rofl scan DIR --out OUT @cs/software/code/graph` from the npm package); then\n\
+        \x20      rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph OUT\n\
+        \x20      ts_tree --langs   the languages and their extensions   |   ts_tree --kinds   every kind each grammar writes";
+    if args.first().is_some_and(|a| a == "--help" || a == "-h") {
+        println!("{USAGE}");
+        return;
+    }
     if args.is_empty() {
-        eprintln!("usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...] [--skip GLOB]...   |   ts_tree --langs   |   ts_tree --kinds");
+        eprintln!("{USAGE}");
         std::process::exit(1);
     }
     if let Some(l) = langs.iter().find(|l| language(l).is_none()) {
@@ -452,7 +460,8 @@ fn main() {
             eprintln!("ts_tree: {prefix}{}:{l}: the grammar could not read this; the tree holds an ERROR node here ({} in the file)", files[*i].0, errs.len());
         }
     }
-    eprintln!("ts_tree: {} files, {} with a part the grammar could not read", files.len(), unread);
+    let facts: usize = done.iter().map(|(_, t, _)| t.bytes().filter(|&b| b == b'\n').count()).sum();
+    eprintln!("ts_tree: {} files, {facts} facts, {} with a part the grammar could not read", files.len(), unread);
     // what was read, so that a kept world knows when the scan is stale: each file, and each folder for a file added
     let abs = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let write = |w: &mut dyn std::io::Write| {

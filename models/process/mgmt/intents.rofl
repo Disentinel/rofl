@@ -15,6 +15,17 @@ decided(d_threads, vadim, 20261211, "limit threads: a cap, not a floor").
 decided(d_lean, vadim, 20261211, "parts of the tree current and consistent, the stale deleted").
 decided(d_speed, vadim, 20261211, "whole world in 5 minutes is not the main blocker: world and cluster undefined").
 
+-- ======================================================================= WORKERS OF TWO VENDORS (DRAFTED 2026-12-18)
+-- The owner asked 2026-12-18 that the work be handed out between Claude and Codex, by role, within each one's limits.
+-- The roles below are a DRAFT for the owner to correct: Claude builds (threads, the engine, the models); Codex, the
+-- second vendor on ChatGPT Plus, reviews and tests as an outside agent and runs small checks on its own schedule. Both
+-- vendors meter a five-hour window and a week, in percent; a meter is written as the vendor's app shows it.
+decided(d_vendors, vadim, 20261218, "hand out work between Claude and Codex by role, within each one's limits").
+worker(claude, anthropic).  worker(codex, openai).
+takes(claude, build).  takes(claude, review).  takes(claude, usability).
+takes(codex, review).  takes(codex, usability).  takes(codex, check).
+window(claude, h5).  window(claude, week).  window(codex, h5).  window(codex, week).
+
 -- ======================================================================= INTENTS
 intent(proof, "a model of a large codebase answers with proof: why, whynot, excise, unknown and why").  settles(d_goal, proof).
 intent(first_eval, "the first whole evaluation of the work codebase within 5 minutes").                settles(d_goal, first_eval).
@@ -553,13 +564,23 @@ part_of(compete, usable).
 pushes(vadim, compete, 20261218).
 measure(m_rival_gaps, compete, "of the five gaps Vadim met on 2026-12-18 (the tree-sitter model is not minimal; conclusions are not kept in a form fast to read; a package's surface does not tell an agent how to use it well; no lemma cut by files chosen by hand; several kept volumes cannot be loaded into one world), how many are closed, each shown by a world or a scenario").  settles(d_sprint_1218, m_rival_gaps).
 target(m_rival_gaps, at_least, 5).
-observed(m_rival_gaps, 0, 20261218, "Vadim's list, 06:41Z; none closed: PRs 516, 517, 518, 519 open").
+observed(m_rival_gaps, 3, 20261218, "Vadim's list, 06:41Z, none closed then; by 10:35Z three: 4 (skip(NAME, GLOB) in world.rofl, #519), 2 (conclusions written as volumes by --out, #516) and 5 (a folder of volumes in one world, loads(\"vols/\"), #516); 1 and 3 open").
 bet(t_db_world, "ROFL as a database: raise a world quietly, ask it, lower it; conclusions kept as volumes fast to read; several volumes in one world (thread «Сделать ROFL удобной базой данных»)").  aims_at(t_db_world, compete).  forecast(t_db_world, m_rival_gaps, up).  runs(pr_516, t_db_world).
 bet(t_small_box, "a trimmed model on a machine of a few cores and 2 GB: the sources and facts cut by hand, a call graph at least (thread «Урезать модель под слабую машину»)").  aims_at(t_small_box, compete).  forecast(t_small_box, m_rival_gaps, up).  runs(pr_519, t_small_box).
 bet(t_rivals, "how codegraph and its kind answer and what stops ROFL being no worse; first, calls across a monorepo's packages (excalidraw: callers of mutateElement in 11 files vs codegraph's 47) (thread «Догнать codegraph и конкурентов по подходу»)").  aims_at(t_rivals, compete).  forecast(t_rivals, m_rival_gaps, up).  runs(pr_517, t_rivals).
 bet(t_agent_pkg, "a package's surface tells an agent which model to load and what it costs (stand of 2 cores, 2 GB: 140 -> 94 min) (thread «Научить агента работать с пакетом ROFL»)").  aims_at(t_agent_pkg, compete).  forecast(t_agent_pkg, m_rival_gaps, up).  runs(pr_518, t_agent_pkg).
 -- the ratchet of the matrix keeps its bar while the sprint runs: no new cell or language threads (coordinator, 07:42Z)
 bar(m_analysis_cells, 118, 20261218).
+-- judged 2026-12-18 10:42Z by the steering thread. On a 2 core, 2 GB cgroup the call graph of hono had no answer in 2 min;
+-- with the tests skipped it takes 13.5 s and 1.16 GB (tests were 74 % of the facts). A shorter rule list gave almost
+-- nothing: @js loads in 1 s and a question computes its cone only. So gap 1 (the model not minimal) is not closed by this bet
+result(t_small_box, m_rival_gaps, 0, 1).
+learned(k_a_small_machine_is_saved_by_the_sources_cut_not_by_the_rules_cut, t_small_box).
+result(t_db_world, m_rival_gaps, 1, 3).
+learned(k_a_world_as_a_database_is_raised_quietly_and_its_conclusions_kept_as_volumes, t_db_world).
+-- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
+bar(m_npm_day, 34, 20261218).
+bar(m_pr_to_main_min, 36, 20261218).
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
