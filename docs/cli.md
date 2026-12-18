@@ -1577,6 +1577,17 @@ of 45 (the table alone 12 / 1 / 32). WRONG: mostly over-approximation, an effect
 does not take (gzip on standard input, tar's remote archive, `sort`'s threads and temporary files, `rm`'s prompt by an
 enum, sed's `e` and `w` read as struct fields, find's `-exec` is no getopt option and is missed); `cp` and `mv`
 read SIMPLE_BACKUP_SUFFIX at every call (set_simple_backup_suffix), which the oracle did not expect.
+**Where a value of a shell script goes**: `flows[sh](X, Y)` of `@shell` (`domains/cs/software/code/shell/flow.rofl`), the
+value at X may be the value at Y unchanged: a variable read or assigned (`x=$y`, `x="$y"`, `local`, `declare`, `export`),
+an argument into a function's positional parameter, `shift` moving `$2` to `$1`, `"$@"` and `$*` handing them all on, what
+a function or `echo`/`printf` writes to its stdout into the `$( )` or `<( )` that captures it (`> f` and `>&2` take it
+away), the next part of a pipe, a here-string or a `< <( )` into what `read` and `mapfile` set, `printf -v`, `for`, the
+default of `${x:-d}`, an array's elements (`a=(..)`, `a+=(..)`, `a[i]=`, `${a[i]}`, `${a[@]}`). A place with no node is a
+term: `gvar(Name)`, the global of every file the script sources; `var(F, Name)`, a local of F; `pos(F, I)`; `res(F)`, what
+F writes to its stdout; `elem(P)`. Bash scopes dynamically: a name a function does not declare local is the global and the
+local of that name of each function that calls it. Checked by `npm test` as `shell_flow` (`examples/shell/flow`, its
+`expected.rofl` written before the rules and run under bash by `verify/verify.sh`; `flow_score(Hit, Missed, Wrong, N)`, 57,
+0, 0 of 57).
 
 **HTML, whose runtime is the browser**, is the library `@html` (`domains/cs/software/code/html/`): `rofl ask
 'effect_of[html](N, E, W)' @html page.rofl`, where page.rofl is what `ts_tree DIR` wrote of the .html files (ts_tree reads
