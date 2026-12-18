@@ -1,0 +1,98 @@
+-- dart-effects.rofl — WHAT DART'S CORE LIBRARIES DO OUTSIDE THE PROGRAM, read from their own sources
+-- (facts/dart-surface.rofl, written by scanner/dart_sdk.ts over the SDK's sdk/lib with the VM's patches and the natives in
+-- the VM's C++) instead of typed function by function. Here those rows become the table's words where a program's call
+-- meets them:
+--   a function at the top                  bare (`sleep`, `exit`: the root, key "")
+--   a member of a type                     under the type and every type below it (`Stream.toList` is a Socket's too)
+--   a member of a hidden implementation    under the public type it implements, where it is that type's own (`_File` is
+--                                          what `File(path)` makes: File.readAsStringSync is _File's)
+--   a getter or a static field             api_read_effect where reading it has an effect (`Platform.localHostname`)
+--   the type a function returns            api_returns, so the methods of the value it makes are read under it
+-- A key is quiet (api_none) where every function under it is free, and has an effect (api_argc, by its numbers of
+-- arguments) where one has it; a key one open function meets stays open. A row of graph/effects/dart.rofl wins over every
+-- derived one of its key. A call on a value of no known type is quiet where every function and getter of that name is
+-- free and no table gives the name an effect (dt_quiet_name), unless the program defines a function of it.
+
+edb(dt_fn). edb(dt_effect). edb(dt_up). edb(dt_impl). edb(dt_get). edb(dt_get_effect). edb(dt_ret). edb(dt_mode). edb(dt_quiet_name).
+edb(dt_native). edb(dt_native_def). edb(dt_io). edb(dt_io_def). edb(dt_n). edb(dt_scanning).
+dt_n(0). dt_n(1). dt_n(2). dt_n(3). dt_n(4). dt_n(5). dt_n(6). dt_n(7). dt_n(8).
+
+-- THE KEYS A FUNCTION IS MET BY: its type and name; every type below the type (a member of Stream is a Socket's); the
+-- public type a hidden one implements (dt_impl: `factory File(path)` makes a `_File`); a top function bare
+dt_below(T, P) :- dt_up(T, P).
+dt_below(T, P) :- dt_below(T, Q), dt_up(Q, P).
+dt_owner(T, O) :- dt_fn(O, _, _, _, _), O != "", T = O.
+dt_owner(T, O) :- dt_below(T, O).
+dt_owner(P, O) :- dt_impl(P, O).
+dt_owner(P, O) :- dt_impl(P, I), dt_below(I, O).
+dt_key(T, N, O, N) :- dt_fn(O, N, _, _, _), O != "", dt_owner(T, O).
+dt_key(N, "", "", N) :- dt_fn("", N, _, _, _).
+-- a key the type itself writes is the type's: one it inherits or one its implementation has is not looked for past it
+dt_own(T, N) :- dt_fn(T, N, _, _, _).
+dt_kfn(T, N, O) :- dt_key(T, N, O, N), O = T.
+dt_kfn(T, N, O) :- dt_key(T, N, O, N), not dt_own(T, N).
+dt_kstate(T, K, S) :- dt_kfn(T, K, O), dt_fn(O, K, _, _, S).
+dt_kstate(N, "", S) :- dt_fn("", N, _, _, S).
+dt_typed(T, K) :- api_effect(dart, T, K, _).
+dt_said(T, K) :- dt_typed(T, K).
+dt_said(T, K) :- dt_kstate(T, K, effect).
+dt_said(T, K) :- dt_kstate(T, K, open).
+api_none(dart, T, K) :- dt_kstate(T, K, free), not dt_said(T, K).
+dt_count(L, H, C) :- dt_fn(_, _, L, H, _), dt_n(C), C >= L, C <= H.
+dt_count(L, -1, C) :- dt_fn(_, _, L, -1, _), dt_n(C), C >= L.
+dt_keff(T, K, L, H, E) :- dt_kfn(T, K, O), dt_effect(O, K, L, H, E), T != "".
+dt_keff(N, "", L, H, E) :- dt_effect("", N, L, H, E).
+api_argc(dart, T, K, C, E) :- dt_keff(T, K, L, H, E), dt_count(L, H, C), not dt_typed(T, K), not dt_moded(T, K, E).
+api_returns(dart, T, K, Ty) :- dt_kfn(T, K, O), dt_ret(O, K, Ty), dt_ret_type(Ty).
+dt_ret_type(Ty) :- dt_fn(Ty, _, _, _, _).
+dt_ret_type(Ty) :- dt_get(Ty, _, _).
+
+-- THE GETTERS AND STATIC FIELDS: a read of one with an effect has it; one free is quiet
+dt_gkey(T, N, O) :- dt_get(O, N, _), O != "", dt_owner(T, O).
+dt_gkey(T, N, O) :- dt_get(O, N, _), O != "", T = O.
+api_read_effect(dart, T, K, E) :- dt_gkey(T, K, O), dt_get_effect(O, K, E), not dt_typed(T, K).
+read_effect[effect](O, E) :- api_read[effect](O, R, K), lang_of_read[effect](O, dart), api_read_effect(dart, R, K, E).
+api_returns(dart, T, K, Ty) :- dt_gkey(T, K, O), dt_ret(O, K, Ty), dt_ret_type(Ty).
+-- a top-level getter (`stdout`, `stdin`, `pid`) is the root a program names
+api_read_effect(dart, N, "", E) :- dt_get_effect("", N, E).
+api_returns(dart, N, "", Ty) :- dt_get("", N, _), dt_ret("", N, Ty), dt_ret_type(Ty).
+
+-- A MODE THAT DECIDES (dt_mode): where a call both reads and writes a file by what the sources or the table say, the
+-- FileMode it is given says which (FileMode.read opens O_RDONLY, write and append O_RDWR, writeOnly and writeOnlyAppend
+-- O_WRONLY, as runtime/bin/file_linux.cc's File::Open turns file.dart's modes into flags), and the parameter's default
+-- where it gives none (`openSync()` reads)
+edb(dt_file_mode).
+dt_file_mode("read", disk_read). dt_file_mode("write", disk_read). dt_file_mode("write", disk_write).
+dt_file_mode("append", disk_read). dt_file_mode("append", disk_write). dt_file_mode("writeOnly", disk_write).
+dt_file_mode("writeOnlyAppend", disk_write).
+dt_rw(T, K) :- api_effect(dart, T, K, disk_read), api_effect(dart, T, K, disk_write).
+dt_rw(T, K) :- dt_keff(T, K, _, _, disk_read), dt_keff(T, K, _, _, disk_write), not dt_typed(T, K).
+dt_mode_key(T, K, Dv) :- dt_rw(T, K), dt_kfn(T, K, O), dt_mode(O, K, Dv).
+dt_mode_key(T, K, Dv) :- dt_rw(T, K), api_effect(dart, T, K, _), dt_mode(O, K, Dv), dt_owner(T, O).
+dt_moded(T, K, disk_read) :- dt_mode_key(T, K, _).
+dt_moded(T, K, disk_write) :- dt_mode_key(T, K, _).
+dt_mode_site(C, Dv) :- api_at[effect](C, R, K), lang_of_site[effect](C, dart), dt_mode_key(R, K, Dv).
+dt_mode_given(C, M) :- dt_mode_site(C, _), kw_arg[code](C, "mode", X), member[value](X, _, M).
+dt_mode_any(C) :- dt_mode_site(C, _), kw_arg[code](C, "mode", _).
+dt_mode_given(C, Dv) :- dt_mode_site(C, Dv), not dt_mode_any(C).
+decided_effect[effect](C, E) :- dt_mode_given(C, M), dt_file_mode(M, E).
+-- a mode the model cannot say (a variable) leaves both
+decided_effect[effect](C, E) :- dt_mode_site(C, _), dt_mode_any(C), not dt_mode_given(C, _), dt_file_mode("write", E).
+
+-- A CALL ON A VALUE OF NO KNOWN TYPE, by its name
+dt_site(R, K) :- api_at[effect](C, R, K), lang_of_site[effect](C, dart).
+dt_own_name(K) :- symbol[graph](_, _, K), not dt_scanning(yes).
+api_none(dart, R, K) :- dt_site(R, K), K != "", dt_quiet_name(K), not dt_typed(R, K), not dt_own_name(K), not dt_kstate(R, K, _).
+dt_keyless(C, K) :- ext_site[effect](C), callee[value](C, F), member[value](F, _, K), file_of[code](C, P), file[ast_ts](P, _, dart),
+                    not api_at[effect](C, _, _).
+decided[effect](C) :- dt_keyless(C, K), dt_quiet_name(K), not dt_own_name(K).
+
+-- THE WORK LIST: a function of the library left open by its own sources, and a native the VM's C++ here does not show
+dt_unsaid[effect](O, N) :- dt_fn(O, N, _, _, open).
+
+-- A TOP-LEVEL GETTER IS A VALUE OF ITS TYPE: `utf8.encode(s)` is encode of the Utf8Codec utf8 returns
+dt_gtype(R, Ty) :- dt_get("", R, _), dt_ret("", R, Ty), dt_ret_type(Ty).
+api_none(dart, R, K) :- dt_gtype(R, Ty), api_none(dart, Ty, K).
+api_argc(dart, R, K, C, E) :- dt_gtype(R, Ty), api_argc(dart, Ty, K, C, E).
+api_effect(dart, R, K, E) :- dt_gtype(R, Ty), api_effect(dart, Ty, K, E).
+api_returns(dart, R, K, T) :- dt_gtype(R, Ty), api_returns(dart, Ty, K, T), K != "".
