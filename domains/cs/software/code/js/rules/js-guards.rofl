@@ -1,0 +1,130 @@
+-- js-guards.rofl — WHEN AN EFFECT HAPPENS. An effect of a function (effect_of[effect]) may hang on what the function
+-- is given: `if (opts.write) fs.writeFileSync(...)` writes only when the caller's options say so, `if (!dry) rm(p)`
+-- deletes only when the flag is off, `if (process.env.DEBUG) log(...)` only when the environment has it, and code
+-- under a test that is a literal (`if (false)`) never runs. A condition is read in the function that holds the call
+-- (an `if`, `?:`, `&&` / `||`, a `switch` case, the statements after `if (...) return`), and carried to each call of
+-- the function: an argument the caller writes as a literal decides it, one the caller takes from its own parameter
+-- carries it one function up, and one the model cannot read leaves the effect open. What the model answers:
+--
+--   effect_when[gate](F, E, Kind, Who, Key, How)   a way F has E: `always`, or only when the value Kind names
+--                                                  (`param` Who its index and Key the option field or ""; `env` Who
+--                                                  the variable) is `truthy` or `falsy`; `open`: under an argument the
+--                                                  model cannot read
+--   effect_if[gate](F, E)                          F has E only under a condition: no way of it is `always` or `open`
+--   effect_at[gate](S, E)                          the call S of a function of the program has E, as S calls it
+--   effect_off[gate](S, E)                         the call S does not have E that its callee may: S's arguments turn
+--                                                  it off
+--   effect_dead[gate](C, E)                        the outside call C has E but sits where nothing runs (`if (false)`)
+--
+-- `rofl why 'effect_off(S, E)'` and `rofl whynot 'effect_at(S, E)'` say which argument turned it off. A test the model
+-- cannot read (`opts.mode === 'w'`, a call) is no condition: the effect stays a way `always` there, a MAY as the
+-- effects are.
+
+imports(gate, effect). imports(gate, code). imports(gate, flow). imports(gate, value). imports(gate, tree).
+imports(gate, main). imports(main, gate).
+
+edb(gate_flip).
+gate_flip(truthy, falsy). gate_flip(falsy, truthy).
+
+-- A TEST, read as the conditions it puts on its arm, in the function F that holds it: F's parameter (`dry`) or its
+-- field (`opts.write`), a variable of the environment (`process.env.CI`); `!` turned over, each side of `a && b` taken
+-- truthy, each of `a || b` falsy
+gate_root[gate](T, How, T, How) :- arm_under[code](_, T, How), gate_flip(How, _).
+gate_root[gate](T, How, T, How) :- after_return[gate](_, T, How).
+gate_root[gate](T0, H0, X, H2)  :- gate_root[gate](T0, H0, T, How), un_op[code](T, "!", X), gate_flip(How, H2).
+gate_root[gate](T0, H0, X, truthy) :- gate_root[gate](T0, H0, T, truthy), logic_op[code](T, "&&", X, _).
+gate_root[gate](T0, H0, X, truthy) :- gate_root[gate](T0, H0, T, truthy), logic_op[code](T, "&&", _, X).
+gate_root[gate](T0, H0, X, falsy)  :- gate_root[gate](T0, H0, T, falsy), logic_op[code](T, "||", X, _).
+gate_root[gate](T0, H0, X, falsy)  :- gate_root[gate](T0, H0, T, falsy), logic_op[code](T, "||", _, X).
+gate_on[gate](T0, H0, F, param, I, "", How) :- gate_root[gate](T0, H0, T, How), param_read[flow](F, I, T), nearest_v[flow](F, T0).
+gate_on[gate](T0, H0, F, param, I, K, How)  :- gate_root[gate](T0, H0, T, How), member[value](T, O, K), param_read[flow](F, I, O),
+                                               nearest_v[flow](F, T0).
+gate_on[gate](T0, H0, F, env, N, "", How)   :- gate_root[gate](T0, H0, T, How), env_read[flow](T, N), nearest_v[flow](F, T0).
+
+-- the statements after `if (T) return` (or throw, break, continue) run only when T is falsy
+after_return[gate](S, T, falsy) :- seq_at[code](B, I, S1), executes_if[value](A, T, truthy), parent[tree](S1, A),
+                                   parent[tree](S1, T), completes_abruptly[code](A), not falls_on[gate](S1, T),
+                                   seq_at[code](B, J, S), I < J.
+falls_on[gate](S1, T) :- executes_if[value](A, T, falsy), parent[tree](S1, A), parent[tree](S1, T).
+
+-- A SITE'S CONDITIONS: every test above it in its own function, and every `if ... return` before it there
+site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), arm_under[code](A, T, H0), inside[tree](A, X), gate_on[gate](T, H0, F, Kind, W, K, How).
+site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), arm_under[code](X, T, H0), gate_on[gate](T, H0, F, Kind, W, K, How).
+site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), after_return[gate](S, T, H0), inside[tree](S, X), gate_on[gate](T, H0, F, Kind, W, K, How).
+site_gate[gate](X, Kind, W, K, How) :- gate_src[gate](X, F), after_return[gate](X, T, H0), gate_on[gate](T, H0, F, Kind, W, K, How).
+site_gated[gate](X) :- site_gate[gate](X, _, _, _, _).
+-- a site is asked of only where it has an effect: an outside call that has one, or a call of a function of the program
+gate_src[gate](X, F) :- call_effect[effect](X, _), nearest_v[flow](F, X).
+gate_src[gate](X, F) :- runs_now[code](X, H), effect_of[effect](H, _), nearest_v[flow](F, X).
+
+-- A WAY OF AN EFFECT AT A SITE: its own conditions, or `always`; where the site calls a function of the program, the
+-- callee's ways through it: one under the callee's parameter is decided by the argument the site gives there
+own_way[gate](X, E, Kind, W, K, How) :- site_way[gate](X, E), site_gate[gate](X, Kind, W, K, How).
+own_way[gate](X, E, always, 0, "", always) :- site_free[gate](X, E), not site_gated[gate](X).
+site_way[gate](X, E) :- site_free[gate](X, E).
+site_way[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, Kind, _, _, _), gate_kept(Kind), not dead_site[code](X).
+site_free[gate](X, E) :- call_effect[effect](X, E), not dead_site[code](X).
+site_free[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, always, _, _, _), not dead_site[code](X).
+site_free[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, How), arg_on[gate](X, J, K, How), not dead_site[code](X).
+edb(gate_kept).
+gate_kept(env). gate_kept(open).
+way_at[gate](X, E, Kind, W, K, How) :- own_way[gate](X, E, Kind, W, K, How).
+-- a condition of the callee's that the site does not decide stays one: the environment's, or the argument the model
+-- cannot read (open), or the caller's own parameter the site hands on (carried)
+way_at[gate](X, E, env, N, "", How) :- runs_now[code](X, H), effect_when[gate](H, E, env, N, _, How), not dead_site[code](X).
+way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, open, _, _, _), not dead_site[code](X).
+way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, _, _), arg_opaque[gate](X, J),
+                                         not dead_site[code](X).
+way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, _), field_opaque[gate](X, J, K),
+                                         not dead_site[code](X).
+way_at[gate](X, E, param, I, K2, How) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, How), arg_from[gate](X, J, K, I, K2),
+                                         not dead_site[code](X).
+
+-- WHAT A SITE GIVES a callee's parameter J (Key "") or its field K: a literal (arg_val), the caller's own parameter or
+-- its field (arg_from), or what the model cannot read (arg_unread). Left out, or a field an object literal does not
+-- write, it is `undefined`.
+arg_val[gate](X, J, "", V) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), lit_of[flow](A, V).
+arg_val[gate](X, J, K, V)  :- gate_arg[gate](X, J, K), K != "", arg_at[flow](X, J, A), node_of[flow](A, O), member_value[flow](O, K, N), lit_of[flow](N, V).
+arg_val[gate](X, J, "", true) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), node_of[flow](A, O), obj_lit[code](O).
+arg_val[gate](X, J, K, undefined) :- gate_arg[gate](X, J, K), not call_passes[code](X, J), not call_spreads[code](X).
+arg_val[gate](X, J, K, undefined) :- gate_arg[gate](X, J, K), K != "", arg_at[flow](X, J, A), node_of[flow](A, O), obj_lit[code](O),
+                                     not member_value[flow](O, K, _), not spread_props[value](O, _, _).
+arg_from[gate](X, J, K, I, K)  :- gate_arg[gate](X, J, K), arg_at[flow](X, J, A), param_read[flow](F, I, A), nearest_v[flow](F, X).
+arg_from[gate](X, J, "", I, K) :- gate_arg[gate](X, J, ""), arg_at[flow](X, J, A), member[value](A, O, K), param_read[flow](F, I, O),
+                                  nearest_v[flow](F, X).
+arg_from[gate](X, J, K, I, "") :- gate_arg[gate](X, J, K), K != "", argument_at[code](X, J, A), obj_lit[code](A), has[value](A, P),
+                                  key[value](P, K), value[value](P, V), param_read[flow](F, I, V), nearest_v[flow](F, X).
+arg_from[gate](X, J, K, I, K2) :- gate_arg[gate](X, J, K), K != "", argument_at[code](X, J, A), obj_lit[code](A), has[value](A, P),
+                                  key[value](P, K), value[value](P, V), member[value](V, O, K2), param_read[flow](F, I, O),
+                                  nearest_v[flow](F, X).
+-- what the model cannot read, said of every argument and field and not only of the ones a condition asks (the
+-- condition is the conclusion the reading feeds): an argument that is no literal, no object written in place and no
+-- parameter of the caller's; a field written in place whose value is none of these either
+arg_known[gate](A) :- lit_of[flow](A, _).
+arg_known[gate](A) :- node_of[flow](A, O), obj_lit[code](O).
+arg_known[gate](A) :- param_read[flow](_, _, A).
+arg_known[gate](A) :- member[value](A, O, _), param_read[flow](_, _, O).
+arg_opaque[gate](X, J) :- arg_at[flow](X, J, A), runs_now[code](X, _), not arg_known[gate](A).
+field_opaque[gate](X, J, K) :- argument_at[code](X, J, A), runs_now[code](X, _), obj_lit[code](A), has[value](A, P), key[value](P, K),
+                               value[value](P, V), not arg_known[gate](V).
+gate_arg[gate](X, J, K) :- runs_now[code](X, H), effect_when[gate](H, _, param, J, K, _).
+-- the argument lets the way through: a literal of the truth the condition asks
+arg_on[gate](X, J, K, truthy) :- arg_val[gate](X, J, K, V), not falsy_value(V).
+arg_on[gate](X, J, K, falsy)  :- arg_val[gate](X, J, K, V), falsy_value(V).
+
+-- A FUNCTION'S WAYS are its sites' ways; code at a file's top is the file's
+effect_when[gate](F, E, Kind, W, K, How) :- nearest_fn[code](F, X), way_at[gate](X, E, Kind, W, K, How).
+effect_when[gate](R, E, Kind, W, K, How) :- top_call[code](X, R), way_at[gate](X, E, Kind, W, K, How).
+
+effect_free_way[gate](F, E) :- effect_when[gate](F, E, always, _, _, _).
+effect_free_way[gate](F, E) :- effect_when[gate](F, E, open, _, _, _).
+effect_if[gate](F, E) :- effect_when[gate](F, E, _, _, _, _), not effect_free_way[gate](F, E).
+effect_at[gate](S, E) :- runs_now[code](S, H), effect_of[effect](H, _), way_at[gate](S, E, _, _, _, _).
+effect_off[gate](S, E) :- runs_now[code](S, H), effect_when[gate](H, E, _, _, _, _), not effect_at[gate](S, E), not dead_site[code](S).
+effect_dead[gate](C, E) :- call_effect[effect](C, E), dead_site[code](C).
+-- an effect a function has by effect_of[effect] that no way of it reaches: only from where nothing runs
+effect_dead_in[gate](F, E) :- effect_of[effect](F, E), not effect_when[gate](F, E, _, _, _, _).
+
+-- by name and line, for a person
+effect_if_named[gate](Name, E, Kind, W, K, How) :- effect_if[gate](F, E), fn_name[code](F, Name), effect_when[gate](F, E, Kind, W, K, How).
+effect_off_at[gate](File, Line, E) :- effect_off[gate](S, E), at[tree](S, File, _), at[tree](S, _, Line).

@@ -2470,50 +2470,70 @@ Declared as facts:
    - a node O [is read at the top of](#top_read) Local and File;
    - [`prop_name`](js-structure.rofl.md#prop_name)(E, O, Name).
 
-<a id="decided"></a>`decided`(E, N) either:
+<a id="decided"></a>`decided`(E, `false`) if [`assumed_read`](#assumed_read)(E, V) and [`falsy_value`](#falsy_value)(V).
 
-1. if [`assumed_read`](#assumed_read)(E, V), [`falsy_value`](#falsy_value)(V), and N is `false`;
-2. if [`assumed_read`](#assumed_read)(E, V) and N is `true`, unless [`falsy_value`](#falsy_value)(V);
-3. if [`un_op`](#un_op)(E, "!", X), [`decided`](#decided)(X, C), and [`truth_not`](#truth_not)(C, N);
-4. if all of:
+Declared as facts:
+
+- <a id="assumed_env"></a>`assumed_env` — no rows: declared so a rule may read it
+- <a id="assumed_export"></a>`assumed_export` — no rows: declared so a rule may read it
+
+> ...and a test that is a literal (`if (false)`, `while (0)`, `false && f()`) decides itself
+
+`decided`(E, N) either:
+
+1. if [`lit_test`](#lit_test)(E, V), [`falsy_value`](#falsy_value)(V), and N is `false`;
+2. if [`lit_test`](#lit_test)(E, V) and N is `true`, unless [`falsy_value`](#falsy_value)(V).
+
+<a id="lit_test"></a>`lit_test`(E, V) if all of:
+  - [`executes_if`](#executes_if)(something, E, How);
+  - [`literal`](#literal)(E, V);
+  - [`lit_how`](#lit_how)(How).
+
+<a id="lit_how"></a>`lit_how` includes `truthy`, `falsy`.
+
+`decided`(E, N) either:
+
+1. if [`assumed_read`](#assumed_read)(E, V) and N is `true`, unless [`falsy_value`](#falsy_value)(V);
+2. if [`un_op`](#un_op)(E, "!", X), [`decided`](#decided)(X, C), and [`truth_not`](#truth_not)(C, N);
+3. if all of:
    - [`bin_op`](#bin_op)(E, Op, L, R);
    - [`strict_eq`](#strict_eq)(Op, N);
    - [`assumed_read`](#assumed_read)(L, V);
    - [`literal`](#literal)(R, V);
-5. if all of:
+4. if all of:
    - [`bin_op`](#bin_op)(E, Op, L, R);
    - [`strict_eq`](#strict_eq)(Op, N);
    - [`assumed_read`](#assumed_read)(R, V);
    - [`literal`](#literal)(L, V);
-6. if all of:
+5. if all of:
    - [`bin_op`](#bin_op)(E, Op, L, R);
    - [`strict_eq`](#strict_eq)(Op, C);
    - [`assumed_read`](#assumed_read)(L, V);
    - [`literal`](#literal)(R, W);
    - V differs from W;
    - [`truth_not`](#truth_not)(C, N);
-7. if all of:
+6. if all of:
    - [`bin_op`](#bin_op)(E, Op, L, R);
    - [`strict_eq`](#strict_eq)(Op, C);
    - [`assumed_read`](#assumed_read)(R, V);
    - [`literal`](#literal)(L, W);
    - V differs from W;
    - [`truth_not`](#truth_not)(C, N);
-8. if all of:
+7. if all of:
    - [`logic_op`](#logic_op)(E, "&&", L, something);
    - [`decided`](#decided)(L, `false`);
    - N is `false`;
-9. if all of:
+8. if all of:
    - [`logic_op`](#logic_op)(E, "&&", something, R);
    - [`decided`](#decided)(R, `false`);
    - N is `false`;
-10. if all of:
+9. if all of:
    - [`logic_op`](#logic_op)(E, "&&", L, R);
    - [`decided`](#decided)(L, `true`);
    - [`decided`](#decided)(R, N);
-11. if [`logic_op`](#logic_op)(E, "||", L, something), [`decided`](#decided)(L, `true`), and N is `true`;
-12. if [`logic_op`](#logic_op)(E, "||", something, R), [`decided`](#decided)(R, `true`), and N is `true`;
-13. if all of:
+10. if [`logic_op`](#logic_op)(E, "||", L, something), [`decided`](#decided)(L, `true`), and N is `true`;
+11. if [`logic_op`](#logic_op)(E, "||", something, R), [`decided`](#decided)(R, `true`), and N is `true`;
+12. if all of:
    - [`logic_op`](#logic_op)(E, "||", L, R);
    - [`decided`](#decided)(L, `false`);
    - [`decided`](#decided)(R, N).
@@ -2559,11 +2579,6 @@ Declared as facts:
 <a id="dead_fn"></a>`dead_fn`(F) if [`mention`](#mention)(F, something), unless [`live_mention`](#live_mention)(F).
 
 `dead_site`(C) if [`call_like`](#call_like)(C), [`inside`](#inside)(F, C), and [`dead_fn`](#dead_fn)(F).
-
-Declared as facts:
-
-- <a id="assumed_env"></a>`assumed_env` — no rows: declared so a rule may read it
-- <a id="assumed_export"></a>`assumed_export` — no rows: declared so a rule may read it
 
 > Argument into parameter by INDEX. A spread destroys the correspondence for
 > everything after it, and a may-set may be silent but not wrong, so `arg_at`
