@@ -1163,7 +1163,7 @@ impl Server {
         let q = str_of(r, "query", "ask needs `query`")?.to_string();
         let w = self.world(r)?;
         if let Some(img) = w.raised() {
-            let rels = img.rows();
+            let rels = img.rows_for(&[&q]);
             let told = rofl::mesh::ask::answer(&rels, img.coned, false, &q).map(|a| {
                 let at = rofl::mesh::ask::places(&rels, &a);
                 (a, crate::place::Sources::of(&[], &[]).placed(at))

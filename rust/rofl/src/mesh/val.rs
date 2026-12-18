@@ -8,7 +8,7 @@ pub type Val = u64;
 
 const ATOM: u64 = 1;
 const STR: u64 = 2;
-const FUNC: u64 = 3;
+pub const FUNC: u64 = 3;
 const INT: u64 = 4;
 
 #[inline]
@@ -189,6 +189,10 @@ impl Shard {
     }
 }
 
+/// Where values not yet defined are found (`Dict::lazily`).
+#[allow(clippy::type_complexity)]
+static LAZY: Mutex<Vec<Box<dyn Fn(Val) -> Option<Vec<u64>> + Send>>> = Mutex::new(Vec::new());
+
 pub fn dict() -> &'static Dict {
     static D: OnceLock<Dict> = OnceLock::new();
     D.get_or_init(|| Dict((0..SHARDS).map(|_| Mutex::new(Shard::default())).collect()))
@@ -327,7 +331,18 @@ impl Dict {
     }
 
     pub fn get(&self, v: Val) -> Option<Entry> {
+        if let Some(e) = self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, Entry::clone) {
+            return Some(e);
+        }
+        // a value of a world read from disk is defined when it is first asked for (mesh/image.rs)
+        let words = LAZY.lock().unwrap().iter().find_map(|f| f(v))?;
+        self.define(&words);
         self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, Entry::clone)
+    }
+
+    /// `find` asked for a value this process does not hold: the words `encode` wrote of it, where it has them.
+    pub fn lazily(&self, find: Box<dyn Fn(Val) -> Option<Vec<u64>> + Send>) {
+        LAZY.lock().unwrap().push(find);
     }
 
     /// The values of every shard moved to disk where a shard holds `min` or more (`spill`): how many moved.

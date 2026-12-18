@@ -690,10 +690,10 @@ fn keep_image() {
         return;
     };
     img.note = note;
-    img.state = rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default();
+    img.set_state(rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default());
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
-    let words = rofl::mesh::image::encode(&img.note, img.coned, &img.rows(), &img.state);
+    let words = rofl::mesh::image::encode(&img.note, img.coned, &img.rows(), img.state().unwrap_or_default());
     match crate::kept::keep_words(&p, &words, !named) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) => {}
@@ -729,7 +729,8 @@ fn open_image(o: &Opts, world: &[String], k: &str) -> rofl::mesh::image::Image {
     if let Some(m) = crate::kept::moved(&r, true) {
         fail(json, FILE_REFUSED, &format!("{k} is stale: {m}; run again with --anew to compute it anew"));
     }
-    rofl::mesh::image::read(k).unwrap_or_else(|e| fail(json, FILE_REFUSED, &format!("{k} is damaged: {e}")))
+    let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
+    rofl::mesh::image::read(k).and_then(|i| i.whole_for(&asked).map(|_| i)).unwrap_or_else(|e| fail(json, FILE_REFUSED, &format!("{k} is damaged: {e}")))
 }
 
 /// The questions answered from the rows of a kept world, where each is one they answer.
@@ -739,7 +740,8 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
     if o.qs.is_empty() || !o.qs.iter().all(|q| matches!(q, Q::Ask(_))) {
         return false;
     }
-    let rels = img.rows();
+    let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
+    let rels = if o.out.is_some() || o.state { img.rows() } else { img.rows_for(&asked) };
     if let Some(f) = &o.out {
         *VOLUME_WRITTEN.lock().unwrap() = Some(volume_to(o, f, &rels));
         return true;
@@ -989,7 +991,8 @@ fn from_image(o: &Opts, slot: &str) -> bool {
         }
         None => return false,
     }
-    let img = match rofl::mesh::image::read(&p) {
+    let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
+    let img = match rofl::mesh::image::read(&p).and_then(|i| i.whole_for(&asked).map(|_| i)) {
         Ok(i) => i,
         Err(e) => {
             eprintln!("{p} is damaged: {e}; computed anew");
