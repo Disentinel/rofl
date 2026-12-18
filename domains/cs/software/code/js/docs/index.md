@@ -26,9 +26,10 @@
 | [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 34 | 16 | 4 | 31 | 0 |
 | [js-surface](js-surface.rofl.md) | 108 | 62 | 1 | 60 | 3 | 200 | 15 | 1 | 12 | 0 |
 | [js-taint](js-taint.rofl.md) | 83 | 21 | 0 | 13 | 1 | 105 | 7 | 6 | 6 | 0 |
+| [js-types](js-types.rofl.md) | 51 | 23 | 1 | 21 | 1 | 101 | 10 | 1 | 21 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-908 heads without a phrase across these files.
+927 heads without a phrase across these files.
 
 ## Proposed renames
 

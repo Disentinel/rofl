@@ -1071,6 +1071,19 @@ standard input), `process.kill(pid, 0)`; any other value keeps the table's rows.
 (`opts.mode === 'w'`) is no condition: the way stays `always`. It costs +1.8 % steps and no memory over `@js` without it
 (webpack/lib, 450 files: 31 functions whose effect only a condition opens). Checked by `npm test` as `js_guards` over
 `examples/checks/guards/src`: each case owes what its name says.
+**Types** (which method a typed receiver runs) is `domains/cs/software/code/js/rules/js-types.rofl`, part of `@js`:
+where the values do not reach a receiver (a parameter of an exported function, a field a constructor was handed, a
+result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` (also `resolves[code](C, M)`, so the
+call graph, effects, taint and errors see it) is every method the call may run: the type's own and those of every class
+below it, an interface's implementations, each by its own method or the nearest inherited one. Type arguments travel
+(`targ[typed](E, I, T)`): a class's method returning its type parameter (`Box<Store>.get()`), a library member that
+returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`). A union
+is read part by part and narrowed by `instanceof` both ways and by a guard whose function says `x is T`;
+`unknown_call[typed](C, any)` is a call on `any`, said unknown rather than guessed. Checked by `npm test` as `js_types`
+over `examples/checks/types/src` against TypeScript's own language service (`examples/checks/types/oracle.mjs`, "go to
+implementation"). vscode's src/vs/base (309 files): call edges 15.9 K -> 25.2 K (4 735 calls no value reached), steps
++7.8 %, time +4 %, the heap 5.2 -> 7.4 GB: the call graph's closure (`eff_reaches`, stored on mesh) grows 2.8 -> 6.9 M
+pairs, mostly `dispose()` on an `IDisposable`, which every disposable class implements.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
