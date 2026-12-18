@@ -275,6 +275,8 @@ pub struct Pass {
 pub struct Stats {
     pub rounds: u64,
     pub firings: u64,
+    /// Firings already added to `engine::STEPS_DONE`, which a run's progress and a live world's change say.
+    pub said: u64,
     pub derived: u64,
     /// Firings not yet charged to the budget, which counts steps.
     pub charged: u64,
@@ -4283,6 +4285,9 @@ impl Worker {
         }
         self.cx.resumed = false;
         let prog = Arc::clone(&self.prog);
+        let f = self.cx.stats.firings;
+        crate::engine::STEPS_DONE.fetch_add(f.saturating_sub(self.cx.stats.said) as i64, std::sync::atomic::Ordering::Relaxed);
+        self.cx.stats.said = f;
         if self.cx.me == 0 {
             let mut by = vec![0usize; prog.rels.len()];
             for (rel, _) in &news {

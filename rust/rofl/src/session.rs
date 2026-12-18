@@ -2211,6 +2211,11 @@ fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
 /// The world evaluated is a kept one taken on by delta: its scans run again are told their stale output, as `rescan`.
 pub static SCANS_INHERIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// What a scanner writes when run over `root`, the storeroom answering while what it read holds.
+pub fn scan_text(cmd: &str, root: &std::path::Path) -> Result<String, String> {
+    run_program(cmd, Some(&root.display().to_string()), None, false)
+}
+
 /// What a scanner read under `root` when run over it (its `-- reads: PATH` lines), the files alone, by path.
 pub fn scanned_files(cmd: &str, root: &std::path::Path) -> Result<Vec<std::path::PathBuf>, String> {
     let out = run_program(cmd, Some(&root.display().to_string()), None, false)?;

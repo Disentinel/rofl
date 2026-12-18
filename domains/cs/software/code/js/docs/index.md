@@ -11,7 +11,7 @@
 | [js-concat](js-concat.rofl.md) | 193 | 63 | 0 | 52 | 2 | 316 | 23 | 7 | 11 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 135 | 17 | 2 | 13 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 227 | 86 | 69 | 8 | 11 | 227 | 22 | 5 | 33 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1700 | 672 | 137 | 518 | 48 | 3310 | 313 | 13 | 87 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1699 | 672 | 137 | 518 | 48 | 3310 | 313 | 13 | 87 | 0 |
 | [js-effects](js-effects.rofl.md) | 230 | 128 | 111 | 13 | 6 | 327 | 25 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |

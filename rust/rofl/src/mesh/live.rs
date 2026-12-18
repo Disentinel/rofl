@@ -1,10 +1,11 @@
 //! A WORLD KEPT LIVE (`rofl mesh --live`): the workers stay after the fixpoint, each change of the base facts given
 //! to them is evaluated by delta (eval::epoch_pass), and between changes the world is read from the sets they hand
 //! over. Requests come one JSON line each on stdin, answers one line each on stdout:
-//!   {"op":"edit","path":F,"rofl":TEXT}  file F now reads TEXT: what it gives and takes is a change -> {"ok",out,added,ms}
+//!   {"op":"edit","path":F,"rofl":TEXT}  file F now reads TEXT: what it gives and takes is a change -> {"ok",out,added,ms,steps}
 //!   {"op":"rows","rel":"name[book]"}    every row the relation holds, each as `rofl load` prints it
 //!   {"op":"ask","q":L}                  one literal answered as `rofl ask --json` answers it
 //!   {"op":"census"}                     each relation's count and hash, as `rofl mesh` prints them
+//!   {"op":"steps"}                      the steps every worker fired since the world began
 //!   {"op":"sync"}                       every file whose text on disk moved, taken as an edit -> {"ok",edited,ms}
 //!   {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone a change, found at S too
 //!   {"op":"close"}                      the world ends, its memory given back (`rofl down`) -> {"ok",pid}
@@ -169,6 +170,15 @@ pub struct Live {
 
 /// A file's length and change time, where the time is a second past: a file changed within the clock's tick of its
 /// last change keeps its time, so a stamp taken then could vouch for bytes written after it.
+/// The steps every worker fired so far, and since `s0`: what a change cost, in the units of `rofl load`'s cost.
+fn steps_now() -> i64 {
+    crate::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+fn steps_since(s0: i64) -> i64 {
+    steps_now() - s0
+}
+
 fn stamp(f: &str) -> Option<(u64, std::time::SystemTime)> {
     let m = std::fs::metadata(f).ok()?;
     let t = m.modified().ok()?;
@@ -256,6 +266,7 @@ impl Live {
                 }
                 Some("rows") => serde_json::json!({ "ok": true, "rows": self.rows(r["rel"].as_str().unwrap_or("")) }),
                 Some("census") => serde_json::json!({ "ok": true, "census": self.census() }),
+                Some("steps") => serde_json::json!({ "ok": true, "steps": steps_now() }),
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
                 Some("close") => {
                     self.broken = true;
@@ -302,6 +313,7 @@ impl Live {
 
     fn edit(&mut self, path: &str, text: &str, temps: &mut Vec<std::path::PathBuf>) -> serde_json::Value {
         let t0 = std::time::Instant::now();
+        let s0 = steps_now();
         let real = |f: &str| std::fs::canonicalize(f).ok();
         let Some(at) = self.files.iter().position(|f| f == path || real(f).is_some_and(|r| Some(r) == real(path))) else {
             return serde_json::json!({ "ok": false, "error": format!("{path} is no file of the world") });
@@ -365,7 +377,7 @@ impl Live {
             }
             (vols, _) => *vols = Reading::No("an edit read the whole world".into()),
         }
-        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "read_ms": read_ms })
+        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "read_ms": read_ms, "steps": steps_since(s0) })
     }
 
     /// The world's files now those `args` names (its command line's files and libraries): a file gone takes out the
@@ -373,6 +385,7 @@ impl Live {
     /// world is asked there from now on.
     fn refile(&mut self, args: &[String], socket: Option<&str>) -> serde_json::Value {
         let t0 = std::time::Instant::now();
+        let s0 = steps_now();
         let no = |e: String| serde_json::json!({ "ok": false, "error": e });
         let files = match world_files(args) {
             Ok(f) => f,
@@ -473,7 +486,7 @@ impl Live {
                 }
             }
         }
-        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64 })
+        serde_json::json!({ "ok": true, "out": count(&out), "added": count(&add), "ms": t0.elapsed().as_millis() as u64, "steps": steps_since(s0) })
     }
 
     /// The files read alone, once the reading begun beside the first evaluation is done.

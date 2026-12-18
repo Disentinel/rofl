@@ -6420,9 +6420,9 @@ In the flow:
   - [`wants`](#wants)(C, O, Key);
   - [`ret_via`](#ret_via)(F, B, O).
 
-> Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside.
-
-`ret_holds` of A and B is read through its rules and never stored.
+> Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside. Kept, not a view: as a
+> view every call F hands O out through was a row of its own, met by every key wanted of O
+> (f_asked_met_every_call_o_came_through).
 
 <a id="ret_holds"></a>`ret_holds`(F, O) either:
 

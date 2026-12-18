@@ -6,6 +6,10 @@
 // files^k), what came in since the point before (its tests and its directories) and the layer that took longest with
 // the relations that led it. A point stopped at the clock ends the curve.
 //
+// The points after the first are taken by delta in one world kept live (`rofl mesh --live`): each file scanned
+// alone, with the configuration beside it, and the world moved from point to point by the files that come and go,
+// its steps those the files added cost. Where the live world cannot take a change, each point is explained afresh.
+//
 // Then the rule that makes the curve bend: the steepest step of the curve is halved down to its steepest file, the
 // half whose steps rise more a file kept, every file before it in the world, since a rule explodes on what files
 // meet, not on one file alone; the world without that file and with it are explained,
@@ -81,6 +85,114 @@ fn rooted(text: &str, to: &[(String, PathBuf)]) -> String {
 }
 
 
+/// The world file's text with no `scan_root` and no `skip`: the rest of the world, which the files scanned alone join.
+fn unrooted(text: &str) -> String {
+    text.lines().filter(|l| !l.trim_start().starts_with("scan_root(") && !l.trim_start().starts_with("skip(")).map(|l| format!("{l}\n")).collect()
+}
+
+/// A world kept live (`rofl mesh --live`) over the rest of the world and one file of facts for each source file.
+struct Live {
+    child: std::process::Child,
+    input: std::process::ChildStdin,
+    output: std::io::BufReader<std::process::ChildStdout>,
+    base: Vec<String>,
+    /// the source files in the world now, as the first so many of the scale's
+    at: usize,
+}
+
+impl Live {
+    fn ask(&mut self, r: serde_json::Value) -> Option<serde_json::Value> {
+        use std::io::{BufRead, Write};
+        writeln!(self.input, "{r}").ok()?;
+        self.input.flush().ok()?;
+        let mut line = String::new();
+        self.output.read_line(&mut line).ok()?;
+        serde_json::from_str(&line).ok()
+    }
+
+    fn start(base: Vec<String>, facts: &[PathBuf], n: usize) -> Option<(Live, u64)> {
+        let exe = std::env::current_exe().ok()?;
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).to_string();
+        let mut args: Vec<String> = vec!["mesh".into(), "--live".into(), "-w".into(), workers, "--world".into()];
+        args.extend(base.iter().cloned());
+        args.extend(facts[..n].iter().map(|f| f.display().to_string()));
+        let mut child = std::process::Command::new(exe).args(&args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().ok()?;
+        let (input, output) = (child.stdin.take()?, std::io::BufReader::new(child.stdout.take()?));
+        let mut l = Live { child, input, output, base, at: n };
+        let steps = l.ask(serde_json::json!({ "op": "steps" }))?["steps"].as_u64()?;
+        Some((l, steps))
+    }
+
+    /// The world moved to the first `n` files, a few at a time as a live world takes them: the steps it took.
+    fn to(&mut self, facts: &[PathBuf], n: usize) -> Option<u64> {
+        let mut steps = 0;
+        while self.at != n {
+            let by = 8.max(self.at.min(n) / 8);
+            let next = if n > self.at { (self.at + by).min(n) } else { self.at.saturating_sub(by).max(n) };
+            let mut files = self.base.clone();
+            files.extend(facts[..next].iter().map(|f| f.display().to_string()));
+            let a = self.ask(serde_json::json!({ "op": "files", "files": files }))?;
+            if a["ok"] != true {
+                eprintln!("rofl explain --scale: the live world refused a change ({}): each point is explained afresh", a["error"].as_str().unwrap_or(""));
+                return None;
+            }
+            steps += a["steps"].as_u64().unwrap_or(0);
+            self.at = next;
+        }
+        Some(steps)
+    }
+
+    /// The most the live world was resident, in MB (Linux; 0 elsewhere).
+    fn peak(&self) -> u64 {
+        std::fs::read_to_string(format!("/proc/{}/status", self.child.id())).ok().and_then(|s| s.lines().find_map(|l| l.strip_prefix("VmHWM:").and_then(|v| v.trim().trim_end_matches("kB").trim().parse::<u64>().ok()))).map_or(0, |kb| kb >> 10)
+    }
+}
+
+impl Drop for Live {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// Each source file scanned alone, the configuration beside it, into a file of facts of its own: in a folder kept
+/// by the scanned folder's path, so that the scanner's storeroom answers a file not changed since.
+fn scan_alone(scans: &[(String, String, PathBuf)], config: &[(usize, PathBuf)], code: &[(usize, PathBuf)]) -> Option<Vec<PathBuf>> {
+    let dir = std::env::temp_dir().join("rofl-scale");
+    let jobs = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let out: Vec<std::sync::Mutex<Option<PathBuf>>> = code.iter().map(|_| std::sync::Mutex::new(None)).collect();
+    std::thread::scope(|sc| {
+        for _ in 0..jobs {
+            sc.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let Some((k, f)) = code.get(i) else { break };
+                let (_, cmd, root) = &scans[*k];
+                let rel = f.strip_prefix(root).unwrap_or(f);
+                let mut h = std::collections::hash_map::DefaultHasher::new();
+                std::hash::Hash::hash(&(root, rel), &mut h);
+                let at = dir.join(format!("{:016x}", std::hash::Hasher::finish(&h)));
+                for c in config.iter().filter(|c| c.0 == *k).map(|c| &c.1).chain([f]) {
+                    let to = at.join(c.strip_prefix(root).unwrap_or(c));
+                    let _ = std::fs::create_dir_all(to.parent().unwrap_or(&at));
+                    // (a copy the same as the file keeps its time, and the storeroom's stamp holds)
+                    if std::fs::read(&to).ok() != std::fs::read(c).ok() {
+                        let _ = std::fs::copy(c, &to);
+                    }
+                }
+                let facts = at.with_extension("rofl");
+                if let Ok(text) = rofl::session::scan_text(cmd, &at) {
+                    if std::fs::read_to_string(&facts).ok().as_deref() != Some(text.as_str()) && std::fs::write(&facts, &text).is_err() {
+                        continue;
+                    }
+                    *out[i].lock().unwrap() = Some(facts);
+                }
+            });
+        }
+    });
+    out.into_iter().map(|m| m.into_inner().ok().flatten()).collect()
+}
+
 struct Point {
     n: usize,
     secs: f64,
@@ -131,8 +243,74 @@ impl Slicer<'_> {
     }
 }
 
+/// A point measured: by delta in the live world where it holds one, from the nearest point below already measured;
+/// afresh otherwise.
+struct Meter<'a> {
+    sl: Slicer<'a>,
+    live: Option<Live>,
+    /// the files the live world would start with, and each source file's facts; none where it is not to be tried
+    base: Option<(Vec<String>, Vec<PathBuf>)>,
+    memo: std::collections::BTreeMap<usize, u64>,
+    /// what the n-th file cost added to the first n - 1, where the live world took the files one at a time
+    each: std::collections::BTreeMap<usize, u64>,
+}
+
+/// A step of the curve of no more files than this is walked one file at a time in the live world.
+const WALK: usize = 128;
+
+impl Meter<'_> {
+    fn point(&mut self, code: &[(usize, PathBuf)], n: usize, one: bool) -> Point {
+        if let Some((base, facts)) = &self.base {
+            let t0 = std::time::Instant::now();
+            let live = match self.live.take() {
+                Some(l) => Some(l),
+                None => match Live::start(base.clone(), facts, n) {
+                    Some((l, steps)) => {
+                        self.memo.insert(n, steps);
+                        let p = Point { n, secs: t0.elapsed().as_secs_f64(), peak: l.peak(), stopped: false, v: serde_json::json!({ "steps": steps, "unit": "firings" }) };
+                        self.live = Some(l);
+                        return p;
+                    }
+                    None => None,
+                },
+            };
+            if let (Some(mut l), Some((&m, &sm))) = (live, self.memo.range(..=n).next_back()) {
+                let each = &mut self.each;
+                let moved = l.to(facts, m).and_then(|_| {
+                    let t0 = std::time::Instant::now();
+                    if !one || n <= m {
+                        return l.to(facts, n).map(|d| (d, t0.elapsed().as_secs_f64()));
+                    }
+                    let mut sum = 0;
+                    for i in m + 1..=n {
+                        let d = l.to(facts, i)?;
+                        each.insert(i, d);
+                        sum += d;
+                    }
+                    Some((sum, t0.elapsed().as_secs_f64()))
+                });
+                if let Some((d, secs)) = moved {
+                    self.memo.insert(n, sm + d);
+                    let p = Point { n, secs, peak: l.peak(), stopped: false, v: serde_json::json!({ "steps": sm + d, "unit": "firings" }) };
+                    self.live = Some(l);
+                    return p;
+                }
+            }
+            self.base = None;
+        }
+        let p = self.sl.point(&code[..n]);
+        self.memo.insert(n, steps(&p));
+        p
+    }
+}
+
 fn steps(p: &Point) -> u64 {
     p.v["steps"].as_u64().unwrap_or(0).max(p.v["budget"].as_u64().unwrap_or(0))
+}
+
+/// What a point's steps count: an explanation's steps, or the firings of the live world.
+fn unit(p: &Point) -> &str {
+    p.v["unit"].as_str().unwrap_or("steps")
 }
 
 fn by_rule(p: &Point) -> std::collections::HashMap<String, (u64, u64)> {
@@ -178,9 +356,18 @@ pub fn main(args: Vec<String>) {
     }
     code.sort_by(|a, b| a.1.cmp(&b.1));
     let rel = |(k, f): &(usize, PathBuf)| f.strip_prefix(&scans[*k].2).unwrap_or(f).display().to_string();
-    let mut sl = Slicer { rest: &rest, wi, world: &world, text: &text, scans: &scans, config: &config, tmp: std::env::temp_dir().join(format!("rofl-scale-{}", std::process::id())), runs: 0 };
+    let sl = Slicer { rest: &rest, wi, world: &world, text: &text, scans: &scans, config: &config, tmp: std::env::temp_dir().join(format!("rofl-scale-{}", std::process::id())), runs: 0 };
+    // the rest of the world, which the files scanned alone join in the live world
+    let lw = world.with_file_name(format!(".scale-{}-live.world.rofl", std::process::id()));
+    let base = std::fs::write(&lw, unrooted(&text)).ok().and_then(|_| rofl::md::world_file(&lw).ok().flatten()).map(|fs| {
+        let mut b: Vec<String> = fs.iter().map(|f| f.display().to_string()).collect();
+        b.extend(rest.iter().enumerate().filter(|(i, a)| *i != wi && !a.starts_with('-') && Path::new(a.as_str()).is_file()).map(|(_, a)| a.clone()));
+        b
+    });
+    let facts = base.as_ref().and_then(|_| scan_alone(&scans, &config, &code));
+    let mut sl = Meter { sl, live: None, base: base.zip(facts), memo: Default::default(), each: Default::default() };
     if !json {
-        println!("{} files the scans of {} read; each point explained afresh under the clock", code.len(), world.display());
+        println!("{} files the scans of {} read; {}", code.len(), world.display(), if sl.base.is_some() { "the first point evaluated, the rest taken by delta in it kept live" } else { "each point explained afresh under the clock" });
     }
     // the curve
     let mut curve: Vec<Point> = Vec::new();
@@ -190,9 +377,10 @@ pub fn main(args: Vec<String>) {
         if n == 0 || curve.last().is_some_and(|b| b.n >= n) {
             continue;
         }
-        let pt = sl.point(&code[..n]);
+        let one = curve.last().is_some_and(|b| n - b.n <= WALK);
+        let pt = sl.point(&code, n, one);
         let from = curve.last().map_or(0, |b| b.n);
-        let k = curve.last().map(|b| (pt.secs / b.secs).ln() / (n as f64 / b.n as f64).ln());
+        let k = curve.last().map(|b| (steps(&pt) as f64 / steps(b) as f64).ln() / (n as f64 / b.n as f64).ln());
         let came: Vec<String> = code[from..n].iter().map(rel).collect();
         let tests = came.iter().filter(|f| is_test(f)).count();
         let mut by: std::collections::BTreeMap<String, usize> = Default::default();
@@ -205,10 +393,10 @@ pub fn main(args: Vec<String>) {
         dirs.truncate(5);
         let layer = pt.v["layers"].as_array().and_then(|ls| ls.iter().max_by(|a, b| a["seconds"].as_f64().unwrap_or(0.0).total_cmp(&b["seconds"].as_f64().unwrap_or(0.0)))).cloned().unwrap_or(serde_json::Value::Null);
         if json {
-            said.push(serde_json::json!({ "files": n, "steps": steps(&pt), "seconds": pt.secs, "peak_mb": pt.peak, "k": k, "stopped": pt.stopped, "came_in": { "files": came.len(), "tests": tests, "dirs": dirs }, "longest_layer": layer }));
+            said.push(serde_json::json!({ "files": n, "steps": steps(&pt), "unit": unit(&pt), "seconds": pt.secs, "peak_mb": pt.peak, "k": k, "stopped": pt.stopped, "came_in": { "files": came.len(), "tests": tests, "dirs": dirs }, "longest_layer": layer }));
         } else {
             let k = k.map_or(String::new(), |k| format!(", k {k:.2}"));
-            println!("\n{n} files: {} steps, {:.1} s, {} MB at most{k}{}", steps(&pt), pt.secs, pt.peak, if pt.stopped { ", stopped at the clock" } else { "" });
+            println!("\n{n} files: {} {}, {:.1} s, {} MB at most{k}{}", steps(&pt), unit(&pt), pt.secs, pt.peak, if pt.stopped { ", stopped at the clock" } else { "" });
             println!("  came in: {} files, {tests} of them tests; {}", came.len(), dirs.iter().map(|(d, c)| format!("{d} {c}")).collect::<Vec<_>>().join(", "));
             if !layer.is_null() {
                 let most: Vec<String> = layer["most"].as_array().into_iter().flatten().take(4).map(|m| format!("{} {}", m[0].as_str().unwrap_or(""), m[1])).collect();
@@ -231,22 +419,42 @@ pub fn main(args: Vec<String>) {
         let base_n = curve[i - 1].n;
         let base_steps = steps(&curve[i - 1]);
         if !json {
-            println!("\nthe steepest step is {base_n} -> {} files; its steepest part, by halving:", curve[i].n);
+            println!("\nthe steepest step is {base_n} -> {} files; its steepest part:", curve[i].n);
+        }
+        // in the live world each file of the step is taken alone, every file before it in the world: the dearest is it
+        let (a, b) = (base_n, curve[i].n);
+        if sl.base.is_some() && !(a + 1..=b).all(|j| sl.each.contains_key(&j)) {
+            sl.live = None;
+            sl.point(&code, a, false);
+            sl.point(&code, b, true);
+        }
+        let walked = sl.base.is_some() && (a + 1..=b).all(|j| sl.each.contains_key(&j));
+        let mut dear: Vec<(usize, u64)> = (a + 1..=b).filter_map(|j| sl.each.get(&j).map(|&d| (j, d))).collect();
+        dear.sort_by_key(|x| std::cmp::Reverse(x.1));
+        if walked && !json {
+            println!("  each file taken alone into the live world, every file before it there; the dearest:");
+            for (j, d) in dear.iter().take(5) {
+                println!("    {d} firings: {}", rel(&code[j - 1]));
+            }
         }
         // the files in path order from `lo` to `hi` are the steepest part found so far: halved, the half whose steps
         // rise more a file is kept (a half that stopped at the clock rose at least to where it stopped), down to one
-        let (mut lo, mut hi) = (base_n, curve[i].n);
+        let (mut lo, mut hi) = match dear.first() {
+            Some(&(j, _)) if walked => (j - 1, j),
+            _ => (base_n, curve[i].n),
+        };
         let (mut s_lo, mut s_hi, mut stop_hi) = (base_steps, steps(&curve[i]), curve[i].stopped);
         let mut held: Option<Point> = None;
         while hi - lo > 1 {
             let mid = (lo + hi) / 2;
-            let p = sl.point(&code[..mid]);
+            let p = sl.point(&code, mid, false);
             let s_mid = steps(&p);
             let left = (s_mid.saturating_sub(s_lo)) as f64 / (mid - lo) as f64;
             let right = (s_hi.saturating_sub(s_mid)) as f64 / (hi - mid) as f64;
             let go_left = p.stopped || left >= right;
+            let u = unit(&p).to_string();
             if !json {
-                println!("  the first {mid} files: {s_mid} steps, {:.1} s{}; a file {:.0} steps before, {:.0}{} after -> the {} part", p.secs, if p.stopped { ", stopped" } else { "" }, left, right, if stop_hi { " at least" } else { "" }, if go_left { "first" } else { "second" });
+                println!("  the first {mid} files: {s_mid} {u}, {:.1} s{}; a file {:.0} {u} before, {:.0}{} after -> the {} part", p.secs, if p.stopped { ", stopped" } else { "" }, left, right, if stop_hi { " at least" } else { "" }, if go_left { "first" } else { "second" });
             }
             if go_left {
                 hi = mid;
@@ -259,13 +467,16 @@ pub fn main(args: Vec<String>) {
             }
         }
         let base_n = lo;
+        // (the rules' steps are an explanation's: the two worlds explained afresh)
+        let delta = sl.each.get(&hi).copied().or_else(|| sl.memo.get(&hi).zip(sl.memo.get(&lo)).map(|(h, l)| h.saturating_sub(*l)));
+        sl.live = None;
         let without = match held {
-            Some(p) if p.n == lo => p,
-            _ => sl.point(&code[..lo]),
+            Some(p) if p.n == lo && !p.v["by_rule"].is_null() => p,
+            _ => sl.sl.point(&code[..lo]),
         };
         let base_steps = steps(&without);
         let f = code[hi - 1].clone();
-        let with = sl.point(&code[..hi]);
+        let with = sl.sl.point(&code[..hi]);
         let (b, w) = (by_rule(&without), by_rule(&with));
         let mut grew: Vec<(String, u64, u64, u64)> = w.iter().map(|(r, &(s, n))| {
             let (s0, n0) = b.get(r).copied().unwrap_or((0, 0));
@@ -273,7 +484,7 @@ pub fn main(args: Vec<String>) {
         }).filter(|x| x.1 > 0).collect();
         grew.sort_by_key(|x| std::cmp::Reverse(x.1));
         grew.truncate(5);
-        culprit = serde_json::json!({ "file": rel(&f), "base_files": base_n, "steps_without": base_steps, "steps_with": steps(&with), "stopped": with.stopped, "rules": grew.iter().map(|g| serde_json::json!({ "rule": g.0, "more_steps": g.1, "more_new": g.2 })).collect::<Vec<_>>() });
+        culprit = serde_json::json!({ "file": rel(&f), "base_files": base_n, "firings_by_delta": delta, "dearest": dear.iter().take(5).map(|(j, d)| serde_json::json!({ "file": rel(&code[j - 1]), "firings": d })).collect::<Vec<_>>(), "steps_without": base_steps, "steps_with": steps(&with), "stopped": with.stopped, "rules": grew.iter().map(|g| serde_json::json!({ "rule": g.0, "more_steps": g.1, "more_new": g.2 })).collect::<Vec<_>>() });
         if !json {
             println!("\nthe file that sets it off: {} ({} -> {} steps over the first {base_n} files{})", rel(&f), base_steps, steps(&with), if with.stopped { ", stopped at the clock" } else { "" });
             println!("the rules it made dearest:");
@@ -282,7 +493,8 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
-    let _ = std::fs::remove_dir_all(&sl.tmp);
+    let _ = std::fs::remove_dir_all(&sl.sl.tmp);
+    let _ = std::fs::remove_file(&lw);
     if json {
         println!("{}", serde_json::json!({ "files": code.len(), "points": said, "culprit": culprit }));
     }

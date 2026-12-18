@@ -807,24 +807,28 @@ growing: layer 51 has run 23 s and 58 rounds, its news not falling (202492 -> 40
 ```
 
 **Which rule makes a world explode: `rofl explain --scale world.rofl`.** Over a world file that scans a folder
-(`scan_root`, *A world file*), `rofl explain --scale[=N,N,...,all] [--budget 2m] [--ask L] world.rofl` takes the files
-the scanner reads in path order and explains the world afresh over the first N of each point (100, 200, 400 and all
-by default; the configuration it reads, package.json, tsconfig.json, Cargo.toml, in every point), each under the
-clock of `--budget` (2 minutes where none is given). Each point says its steps, seconds, the most it was resident,
-the exponent k of its seconds against the point before (seconds ~ files^k), what came in since (its tests and its
-folders) and its longest layer with the relations that led it; a point stopped at the clock ends the curve. Then, within
-the steepest step of the curve (the most steps a file that came in brought; a stop at the clock the steepest), the
-first file at which the world tips (stops at the clock where the step's end stopped, else passes half the step's
-steps) is found by halving, every file before it in the world: a rule explodes on what files meet, so a file alone
-is not asked. The world is explained without that file and with it, and the rules whose steps it raised most are
-said, each with its new facts and its steps for a new fact. The file only sets the rule off; the answer is the rule.
-Halving a file alone (keeping the half that costs more) was tried first over excalidraw and ended on a file that
-added 0.2 % of the steps: no file alone explodes, the tests do with the helpers they call. `--json` gives `points`, each with
-`files`, `steps`, `seconds`, `peak_mb`, `k`, `stopped`, `came_in` and `longest_layer`, and `culprit` with `file`,
-`steps_without`, `steps_with` and `rules` (`rule`, `more_steps`, `more_new`). `rofl explain --json` alone gives
-`by_rule` beside `rules`: every rule's text, steps and new facts. Over excalidraw's packages the curve is linear to
-400 files and bends past them, where 145 of the 336 files that come in are tests: the same 549 files without the
-tests answer in 23 s and 7 GB, with them the world runs past 96 s.
+(`scan_root`, *A world file*), `rofl explain --scale[=N,N,...,all] [--budget 2m] world.rofl` takes the files the
+scanner reads in path order, each scanned alone with the configuration it reads beside it (package.json,
+tsconfig.json, Cargo.toml) into a file of facts of its own (under the temporary folder's `rofl-scale/`, where the
+scanner's storeroom answers a file not changed since). The first point (100, 200, 400 and all by default) is
+evaluated in a world kept live (`rofl mesh --live`, *A world kept live*), and each next point takes the files that come
+by delta: a step of no more than 128 files one file at a time, so that each file's cost is what it added with every
+file before it in the world, said in the live world's firings. Each point says its firings, seconds, the most the
+live world was resident, the exponent k of its firings against the point before (firings ~ files^k) and what came in
+since (its tests and its folders). Within the steepest step (the most firings a file that came in brought) the five
+dearest files are said; a step too long to walk is walked again from its start in a new live world. The world is
+then explained afresh without the dearest file and with it, and the rules whose steps it raised most are said, each
+with its new facts and its steps for a new fact. The file only sets the rule off; the answer is the rule: a rule
+explodes on what files meet, so no file is asked alone. Where the live world refuses a change, every point is
+explained afresh under the clock of `--budget`, the steepest part halved with every file before it in the world.
+Over excalidraw's packages, 568 -> 652 files (all 84 that come in are tests): the method took 20 minutes explaining
+each point afresh, 9.5 once a world that scans stopped filling the old store, 12.8 halving in the live world (going
+back takes files out, dearer than putting them in), 5.7 walking forward; the dearest file was the tests' helper
+excalidraw/tests/helpers/api.ts (8.6 M firings), the rules it set off `member_value` through a spread, `asked`
+(f_asked_met_every_call_o_came_through) and `via_sum`. `--json` gives `points` (`files`, `steps`, `unit`, `seconds`,
+`peak_mb`, `k`, `stopped`, `came_in`) and `culprit` (`file`, `dearest`, `firings_by_delta`, `steps_without`,
+`steps_with`, `rules` with `rule`, `more_steps`, `more_new`). `rofl explain --json` alone gives `by_rule` beside
+`rules`: every rule's text, steps and new facts.
 
 ## A bug report: `rofl bugreport`
 
@@ -2201,6 +2205,7 @@ line on stdin, one answer a line on stdout.
     {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
     {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
+    {"op":"steps"}                       the steps every worker fired since the world began; an edit's and files' answer says its own as `steps`
     {"op":"sync"}                        every file whose text on disk is not the one the world holds, taken as an edit
     {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone taken by delta; found at S too
 

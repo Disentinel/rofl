@@ -2401,8 +2401,9 @@ member_any[flow](N, O, Obj, Key)     :- member_via[flow](N, O, _, Obj, Key).
 wants[flow](C, O, Key)               :- member_via[flow](_, _, C, O, Key).
 wants[flow](C, O, Key)               :- key_wanted[flow](R, Key), may_be[flow](R, inst, via(C, O)).
 wants[flow](B, O, Key)               :- resolves[code](C, F), wants[flow](C, O, Key), ret_via[flow](F, B, O).
--- Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside.
-view ret_holds(A, B).
+-- Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside. Kept, not a view: as a
+-- view every call F hands O out through was a row of its own, met by every key wanted of O
+-- (f_asked_met_every_call_o_came_through).
 ret_holds[flow](F, O)                :- ret_bare[flow](F, O).
 ret_holds[flow](F, O)                :- ret_via[flow](F, _, O).
 asked[flow](F, O, Key)               :- wants[flow](C, O, Key), resolves[code](C, F), ret_holds[flow](F, O).
