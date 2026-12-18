@@ -17,6 +17,8 @@ mod resume;
 pub mod checkpoint;
 mod prof;
 mod shrug;
+mod series;
+pub use series::{layers as series_layers, Layer as SeriesLayer};
 mod spill;
 mod store;
 mod survey;
@@ -2535,6 +2537,7 @@ pub fn main(args: Vec<String>) {
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
     let fired = sum(|s| s.firings) as i64;
+    series::done(workers, stats.iter().map(|s| s.rounds).max().unwrap_or(0), sum(|s| s.firings), sum(|s| s.derived));
     if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,

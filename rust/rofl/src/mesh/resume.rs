@@ -267,6 +267,47 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     if !super::delta::can_add(prog, &heads, &heads, false) {
         return Err("a rule come or gone reaches what a delta cannot change".into());
     }
+    let rule_now = |w0: u64| {
+        let rule = w0 & 0xffff_ffff;
+        if rule == AXIOM || rule == FOLDED { rule } else { rule_to[rule as usize].map_or(REMOVED, |r| r as u64) }
+    };
+    // the relations as they were, on as many workers: every row stays where it is under the id it had, and only the
+    // rule each derivation names is said anew
+    if sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len() {
+        let mut sets = sets;
+        let mut held = held;
+        for (sh, h) in sets.iter_mut().zip(held.iter_mut()) {
+            sh.extend(super::eval::fresh_sets(prog).into_iter().skip(sh.len()));
+            for (r, s) in sh.iter_mut().enumerate() {
+                for i in 0..s.n {
+                    if s.superseded(i) {
+                        continue;
+                    }
+                    let f = if h.founded.is_empty() { 0 } else { fid(r, s.row(i)) };
+                    let first = h.founded.get(&f).copied();
+                    let (mut gone, mut founded) = (false, None);
+                    s.map_rules(i, |w| {
+                        let now = rule_now(w[0]);
+                        gone |= now == REMOVED;
+                        if first.is_some() && first == Some(super::eval::broken_key(f, w)) {
+                            let mut nw = w.to_vec();
+                            nw[0] = nw[0] & !0xffff_ffff | now;
+                            founded = Some(super::eval::broken_key(f, &nw));
+                        }
+                        now
+                    });
+                    if gone {
+                        h.removed.push((r as u32, i as u32));
+                    }
+                    if let Some(k) = founded {
+                        h.founded.insert(f, k);
+                    }
+                }
+            }
+            h.fresh = fresh.clone();
+        }
+        return Ok((sets, held, (come.len(), rule_to.iter().filter(|r| r.is_none()).count())));
+    }
     let mut ids: crate::mesh::HashMap<u64, u64> = Default::default();
     for sh in &sets {
         for (r, s) in sh.iter().enumerate() {
@@ -279,8 +320,7 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     let mut out: Vec<Vec<Set>> = (0..workers).map(|_| super::eval::fresh_sets(prog)).collect();
     let mut kept: Vec<Held> = vec![Held::default(); workers];
     let again = |w: &[u64]| -> Vec<u64> {
-        let rule = w[0] & 0xffff_ffff;
-        let rule = if rule == AXIOM || rule == FOLDED { rule } else { rule_to[rule as usize].map_or(REMOVED, |r| r as u64) };
+        let rule = rule_now(w[0]);
         let mut out = vec![w[0] & !0xffff_ffff | rule];
         let mut j = 1;
         while j < w.len() {

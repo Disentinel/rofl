@@ -421,7 +421,12 @@ one beside the old for a moment and the cone of `asks` never shrinks under it; a
 rule the cone of `asks` no longer reaches once one is out goes with it. A
 declaration changed or gone, or a rule the engine takes out only whole (it
 aggregates, stages `@next`, concludes a lattice or a closure), evaluates whole.
-A kept world holds the height of each fact (the lowest of its firings, one more
+A rule edited costs the opening of the world as well as its delta: the rows and derivations read back, the
+indexes built again and the world written again behind the answer. Over 146 excalidraw files with `@js` (3.7 M facts,
+17 M derivations, 2026-12-18) a fresh run took 13.9 s, a question answered from the kept world 2.5 s, and a rule edited,
+in the question's file or in js-dataflow.rofl, 12.5 s, of which the delta itself 0.07 s (before, 20 s: a rule come or gone
+placed every row and derivation again by the ids of the new program, 9.5 s; now where the relations are as they were
+only the rule a derivation names is said anew). A kept world holds the height of each fact (the lowest of its firings, one more
 than its highest premise), so what a fact taken out reaches is judged lowest
 first: a fact that keeps a firing whose premises stand and are lower than it
 stands and sends nothing on, and only what goes is derived again where a firing
@@ -723,6 +728,39 @@ past it: explain such a world on a part of its files, or with `--ask`.
 
 `--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
 into it; until then they stand.
+
+**A world too large to wait for is explained by the clock**: `rofl explain --budget 2m --ask L FILES` stops the
+world after two minutes (`the world stopped at a wall: the clock, after 120 s`) and says the rules it spent the
+time on, as at any wall, and then the layers that took longest, round by round: each layer's seconds, rounds and
+news, the relations that led its rounds, and whether its news were still not falling as it ended (a layer that would
+not end). `--json` gives them as `layers`. Over the whole of excalidraw's packages (736 files, 2026-12-18, 40 s):
+`layer 51: 30.0 s, 95 rounds, 3.7 M news; most: may_be[flow] 531.3 K, wput[flow] 351.7 K, ...`.
+
+## A run over time: the series and `growing:`
+
+Every evaluation that runs past 5 seconds leaves, with no flag, its series: one JSON line a round in
+`~/.cache/rofl/runs/<start>-<pid>.jsonl` (`$XDG_CACHE_HOME` if set): `t` seconds since the evaluation began, `layer`,
+`round`, `news` (worker 0's share of the round's new facts), `rss_mb`, `firings` and `reads` so far, and `top`, the
+four relations that made most of the round's news. The file is flushed twice a second, so a run killed by a timeout
+leaves what it did up to then. A run's end is a line of `~/.cache/rofl/runs/runs.jsonl`: its `args`, `cwd`, the
+`engine` binary and when it was `built`, `workers`, `seconds`, `rounds`, `steps`, `rows`, `peak_rss_mb` and the
+`series` file, so runs of several sizes or builds are set side by side with `jq`. A run shorter than 5 seconds leaves
+nothing (`npm test` evaluates some 1 500 such worlds).
+
+A layer whose news stop falling is said on stderr while it runs, once it has run 10 seconds and again each time its
+time doubles: the news of its last 4 rounds are no fewer than of the 4 before.
+
+```
+growing: layer 51 has run 23 s and 58 rounds, its news not falling (202492 -> 407673 over the last 4 rounds), 6970 MB resident; most new: wput[flow] 228732, bare_node[flow] 5286, via_sum[flow] 3943, via_holds[flow] 3924 (series: ~/.cache/rofl/runs/1797586283-25584.jsonl)
+```
+
+**How a question's cost grows with the code**: `npm run scale -- DIR [--ask L] [--points 100,200,450,all] [--limit 2m]
+[FILE...]` takes the first N JS/TS files of DIR in path order (with every package.json and tsconfig of DIR), scans
+them and asks `rofl ask L @js FILE... SLICE --budget LIMIT` afresh for each point, and prints files, facts, seconds,
+the most the run was resident and `k`, the exponent of seconds against the point before (seconds ~ files^k; 1 is
+linear). A point that meets the limit ends the curve. excalidraw's packages, 2026-12-18 (fast build, 4 cores):
+50/100/200/400 files 2.9/5.8/11.7/15.1 s (k 1.00, 1.00, 0.37), 736 files stopped at the 60 s limit after 96 s, 13.5 GB
+(k >= 3.04).
 
 ## A bug report: `rofl bugreport`
 

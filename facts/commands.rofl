@@ -82,6 +82,9 @@ command_note("course", "`[-- --standalone] [--out DIR]`   the interactive course
 command_shown("showcase", 35).
 command_note("showcase", "`[-- --standalone] [--out DIR]`   every picture kind, each drawn live by its own example of examples/visual/, in the course's shell (showcase/dist); first examples/visual/genui.rofl.md, what the kinds can do: before the page is built each example is opened in Chromium (Playwright) and what it did is written into that notebook as facts (drawn or broken, the marks a tour can light, the share of its cell it fills, whether it spills at phone width, the texts it writes), its rules say it by kind as a heatmap and its `never` checks name the holes; without Playwright the facts already there stay").
 
+command_shown("scale", 36).
+command_note("scale", "`-- <dir> [--ask L] [--points N,...,all] [--limit T] [FILE...]`   how a question's cost grows with the code: the first N JS/TS files of the directory (with its package.json and tsconfig files) scanned and asked afresh per point, each with its seconds, peak and the exponent k (seconds ~ files^k); a long evaluation also leaves its series of rounds under ~/.cache/rofl/runs and a line of runs.jsonl, and a layer whose news stop falling is said on stderr as `growing:` (docs/cli.md, *A run over time*)").
+
 command_shown("conform", 18).
 command_note("conform", "`-- [--break sign|escape|rank|book|refusal] [files]`   the host of ring 1 checked against examples/ring1/host.rofl, clause by clause; `--break` spoils one duty so the check is seen to fail").
 

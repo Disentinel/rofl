@@ -4283,6 +4283,16 @@ impl Worker {
         }
         self.cx.resumed = false;
         let prog = Arc::clone(&self.prog);
+        if self.cx.me == 0 {
+            let mut by = vec![0usize; prog.rels.len()];
+            for (rel, _) in &news {
+                by[(*rel & !UNEWS & !NNEWS & !PNEWS & !FNEWS & !RNEWS) as usize] += 1;
+            }
+            let mut top: Vec<(&str, usize)> = by.iter().enumerate().filter(|x| *x.1 > 0).map(|(r, &n)| (prog.rels[r].name.as_str(), n)).collect();
+            top.sort_unstable_by_key(|x| std::cmp::Reverse(x.1));
+            top.truncate(4);
+            super::series::round(stratum_of(r), (r >> 8) & 0xffffffff, news.len(), &top, self.cx.stats.firings, self.cx.stats.reads);
+        }
         if trace() && self.cx.me == 0 {
             let mut by: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
             for (rel, _) in &news {
