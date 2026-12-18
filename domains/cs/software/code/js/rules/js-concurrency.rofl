@@ -8,8 +8,14 @@
 --                             queueMicrotask, nextTick), macrotask (a timer), io (a callback of an outside call)
 --   thread[task](C)           C starts code that runs beside this one (`new Worker`)
 --   floating[task](X)         the promise X is dropped: nobody waits for it, what follows runs before it is done
---   race[task](W, A)          W writes a value another task may write, from what was read of it before the await A:
---                             a task that ran during A wrote in vain (`x += await f()`, `if (!c) c = await f()`)
+--   race_at[race](W, A)       W writes a value another task may write, and the task read it before the await A
+--                             (`x += await f()`, `if (!c) c = await f()`), with the other roles of
+--                             ../../concurrency/races.rofl, which says race, race_kind, acts_twice and harms from them:
+--                             feeds (the read is in the value, or in the value of a binding the value reads), anew
+--                             (`x += ...`, or the value reads the binding again), guard (the condition the write executes
+--                             on, or one that returns before the await, reads the binding: `<`, `>`, `<=`, `>=` ask a
+--                             value, `==`/`!=` too unless the other side is null or undefined, anything else asks done),
+--                             work (the awaited call's effect, a library call's own or the function's it resolves to)
 --   loop_wait[task](A, L)     the await A waits on every turn of the loop L, and no turn needs what the last gave:
 --                             the turns could run together
 --   serial[task](A, B)        the await B comes right after the await A and uses nothing A's step gave: the two
@@ -27,6 +33,8 @@
 
 imports(task, value). imports(task, code). imports(task, flow). imports(task, tree). imports(task, effect).
 imports(task, error). imports(main, task).
+imports(race, task). imports(race, flow). imports(race, value). imports(race, tree). imports(race, code).
+imports(race, effect). imports(race, main). imports(main, race).
 
 -- WHEN A CALLBACK RUNS: the host's callers that run it later, by the turn they run it in
 edb(task_turn). edb(task_drops).
@@ -59,18 +67,49 @@ waits_in[task](A, F, L) :- suspends[value](A, F, later), at[tree](A, _, L).
 -- a read is a name read for its value: the target of `x = v` names the place and reads nothing
 read_before[task](D, F, A) :- outside[task](D, F), read_of[flow](D, R), home_of[flow](R, F), not assign[value](_, R, _),
                               at[tree](R, _, LR), waits_in[task](A, F, LA), LR < LA.
-race[task](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), home_of[flow](W, F), at[tree](W, _, LW),
+race_at[race](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), home_of[flow](W, F), at[tree](W, _, LW),
                     waits_in[task](A, F, LA), LA < LW.
-race[task](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), inside[tree](W, A).
+race_at[race](W, A) :- read_before[task](D, F, A), write_of[flow](D, W), inside[tree](W, A).
 -- `x = x + await f()`: the left operand is read before the right one waits
 inline_wait[task](D, L, A, W) :- outside[task](D, F), write_of[flow](D, W), home_of[flow](W, F), suspends[value](A, F, later),
                                  inside[tree](W, A), binary[value](N, _, L, A), inside[tree](W, N).
 inline_wait[task](D, L, A, W) :- outside[task](D, F), write_of[flow](D, W), home_of[flow](W, F), suspends[value](A, F, later),
                                  inside[tree](W, A), binary[value](N, _, L, Rt), inside[tree](Rt, A), inside[tree](W, N).
-race[task](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, L).
-race[task](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, R), inside[tree](L, R).
-race[task](W, A) :- cw_binder[code](W, D), outside[task](D, F), home_of[flow](W, F), suspends[value](A, F, later),
+race_at[race](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, L).
+race_at[race](W, A) :- inline_wait[task](D, L, A, W), read_of[flow](D, R), inside[tree](L, R).
+race_at[race](W, A) :- cw_binder[code](W, D), outside[task](D, F), home_of[flow](W, F), suspends[value](A, F, later),
                     inside[tree](W, A).
+
+-- WHAT A RACE COSTS: the roles of ../../concurrency/races.rofl
+race_on[task](W, D, F) :- race_at[race](W, _), write_of[flow](D, W), home_of[flow](W, F), outside[task](D, F).
+in_value[task](W, V) :- race_on[task](W, _, _), assign[value](W, _, V), V != W.
+in_value[task](W, N) :- in_value[task](W, V), inside[tree](V, N).
+feeds[race](W) :- race_at[race](W, A), assign[value](W, _, W), inside[tree](W, A).
+feeds[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
+feeds[race](W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), assign[value](X, T, V), local_init[task](V, R),
+                  binds[value](T, Name), home_of[flow](X, F), in_value[task](W, R2), ref[value](R2, Name).
+local_init[task](V, V) :- race_on[task](_, D, _), read_of[flow](D, V).
+local_init[task](V, R) :- race_on[task](_, D, _), read_of[flow](D, R), inside[tree](V, R).
+anew[race](W) :- race_on[task](W, _, _), assign[value](W, _, W).
+anew[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
+-- a condition that reads the binding: the write executes on it, or a return executes on it before the await
+cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), executes_if[value](_, G, _), inside[tree](G, R).
+cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, G), home_of[flow](G, F), executes_if[value](_, G, _).
+guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), inside[tree](N, W).
+guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](N, G, _), exits[value](J, return),
+                         inside[tree](N, J), at[tree](G, _, LG), at[tree](A, _, LA), LG < LA.
+guards[task](W, A, G) :- race_at[race](W, A), cond_reads[task](G, W), executes_if[value](J, G, _), exits[value](J, return),
+                         at[tree](G, _, LG), at[tree](A, _, LA), LG < LA.
+edb(value_cmp). edb(eq_cmp).
+value_cmp("<"). value_cmp(">"). value_cmp("<="). value_cmp(">=").
+eq_cmp("=="). eq_cmp("!="). eq_cmp("==="). eq_cmp("!==").
+value_test[task](G) :- guards[task](_, _, G), binary[value](G, Op, _, _), value_cmp(Op).
+value_test[task](G) :- guards[task](_, _, G), binary[value](G, Op, L, R), eq_cmp(Op), not literal[value](L, null),
+                       not ref[value](L, "undefined"), not literal[value](R, null), not ref[value](R, "undefined").
+guard[race](W, A, value) :- guards[task](W, A, G), value_test[task](G).
+guard[race](W, A, done) :- guards[task](W, A, G), not value_test[task](G).
+work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), call_effect[effect](X, E).
+work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), resolves[code](X, G), effect_of[effect](G, E).
 
 -- A LOOP THAT WAITS: an await in the body of a loop of the same function, unless what it gives goes to a binding the
 -- next turn reads (it is declared outside the loop)

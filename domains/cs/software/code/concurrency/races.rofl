@@ -1,0 +1,50 @@
+-- races.rofl — WHAT A RACE ACROSS A WAIT COSTS, said once for every language (as roles.rofl is one vocabulary for
+-- every parser). Two tasks meet where one waits. A task that read a place before it waited and writes the place after
+-- may write over what another wrote meanwhile; whether that loses anything depends on what the read was for, and
+-- whether running the work twice is harmless depends on what the work does outside the program.
+--
+-- THE ROLES a language's model writes, book [race]; each is certain from its tree:
+--   race_at[race](W, A)        in a task, W writes a place another task may write, and the task read that place before
+--                              the wait A, which comes before W (or is inside W's value: `x = x + await f()`)
+--   feeds[race](W)             the value W writes is made of what was read before the wait (`n = d[k]; ...; d[k] = n + 1`)
+--   anew[race](W)              W takes the place's value as it writes (`x -= a`, `x = x - a`)
+--   guard[race](W, A, Test)    a check of the place decides whether W runs: it holds W, or leaves before A. Test is
+--                              done (is it there yet: `is None`, `in`, `!x`, `isinstance`) or value (how much: `>=`, `==`)
+--   work[race](A, E)           what the wait A waits for has the outside effect E (graph/effects/vocabulary.rofl)
+--
+-- WHAT IS SAID, book [task]:
+--   race[task](W, A)           the write W races across the wait A
+--   race_kind[task](W, A, K)   lost_update: the value is made of the old read, another task's write is lost;
+--                              stale_check: a value check went stale, the write takes the place anew past the check
+--                              (`if n >= a: await ...; n -= a` overdraws);
+--                              effect_twice: a done check let two tasks both do work that acts outside twice
+--                              (`if not sent: await mail(); sent = True` mails twice);
+--                              done_twice: a done check let two tasks both do work that changes nothing outside, the
+--                              state ends the same (`if c is None: c = await load()`);
+--                              blind: the read neither decides nor is written, the last write wins as it would anyway
+--   acts_twice[task](W, A, E)  the outside effect E is done twice: E is not idempotent
+--   harms[task](W, A)          the race loses state or repeats an outside act: lost_update, stale_check, effect_twice
+--
+-- IDEMPOTENT: doing it again changes nothing outside the program. Reading the disk, the clock, the environment or a
+-- name does; writing, deleting, sending, spawning, printing do not say so: a write of the same bytes is idempotent and
+-- an append is not, and the effect does not tell them apart.
+
+imports(task, race). imports(race, effect). imports(task, effect). imports(task, main). imports(race, main).
+
+edb(idempotent). edb(harmful).
+idempotent(disk_read). idempotent(disk_meta). idempotent(dns). idempotent(env_read). idempotent(os_info).
+idempotent(clock). idempotent(random). idempotent(sleep).
+harmful(lost_update). harmful(stale_check). harmful(effect_twice).
+
+race[task](W, A) :- race_at[race](W, A).
+race_lost(W, A) :- race_at[race](W, A), feeds[race](W), not guard[race](W, A, done).
+race_twice(W, A) :- guard[race](W, A, done).
+race_twice(W, A) :- guard[race](W, A, value), not anew[race](W), not race_lost(W, A).
+race_stale(W, A) :- guard[race](W, A, value), anew[race](W), not guard[race](W, A, done), not race_lost(W, A).
+acts_twice[task](W, A, E) :- race_twice(W, A), work[race](A, E), not idempotent(E).
+race_kind[task](W, A, lost_update) :- race_lost(W, A).
+race_kind[task](W, A, stale_check) :- race_stale(W, A).
+race_kind[task](W, A, effect_twice) :- acts_twice[task](W, A, _).
+race_kind[task](W, A, done_twice) :- race_twice(W, A), not acts_twice[task](W, A, _).
+race_kind[task](W, A, blind) :- race_at[race](W, A), not race_lost(W, A), not race_stale(W, A), not race_twice(W, A).
+harms[task](W, A) :- race_kind[task](W, A, K), harmful(K).

@@ -1080,6 +1080,7 @@ check[checks]("facts/goldens.rofl", "prov_lazy_retain", world).
 check[checks]("facts/goldens.rofl", "prov_lazy_retract", world).
 check[checks]("facts/goldens.rofl", "provenance_relational", world).
 check[checks]("facts/goldens.rofl", "pypi_derive", world).
+check[checks]("facts/goldens.rofl", "python_concurrency", world).
 check[checks]("facts/goldens.rofl", "python_control", world).
 check[checks]("facts/goldens.rofl", "python_errors", world).
 check[checks]("facts/goldens.rofl", "python_flow", world).
