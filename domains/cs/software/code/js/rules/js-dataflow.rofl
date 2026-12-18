@@ -50,8 +50,9 @@ lit_of[flow](E, V)      :- may_be[flow](E, lit, V).
 lit_of[flow](E, V)      :- may_be[flow](E, input, S), input_lit[flow](S, V).
 has_lit[flow](E)        :- lit_of[flow](E, _).
 may_be_lit[flow](E, V)  :- lit_of[flow](E, V).
--- the same for an object: `node_of` read where a rule asks, `has_node` whether there is one, `may_be_node` the answer
-view node_of(A, B).
+-- the same for an object: `node_of`, `has_node` whether there is one, `may_be_node` the answer. `node_of` is kept,
+-- not a view: some hundred rules read it, and unfolded in each of them a parameter a helper of every package is
+-- handed (packages/math of excalidraw: 194 arrays) was joined again in every one (f_node_of_is_kept_not_unfolded)
 node_of[flow](E, N)     :- via_node[flow](E, N).
 node_of[flow](E, N)     :- bare_node[flow](E, N).
 has_node[flow](E)       :- may_be[flow](E, node, _).
@@ -2212,7 +2213,6 @@ may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj
 -- `member_via`, it is read through the label: the summary of the function the label's call ran, with that
 -- call's own argument where the summary says a parameter. The instance stores nothing. What asks of the object
 -- itself (is the member set, changed outside, written) reads both: `member_any`, `member_obj_any`.
-view bare_node(A, B).
 bare_node[flow](E, N)   :- may_be[flow](E, node, N).
 bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N).
 -- A READ OFF A PARAMETER IS THE FUNCTION'S INPUT TOO: `pfield(S, Key)`, the Key of what the parameter S is handed.
