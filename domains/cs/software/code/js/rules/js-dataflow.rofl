@@ -608,7 +608,7 @@ kind_proto[flow](E, boolean) :- literal[value](E, false).
 prototype_of[flow](E, P) :- kind_proto[flow](E, P).
 prototype_of[flow](E, P) :- node_of[flow](E, N), kind_proto[flow](N, P).
 prototype_of[flow](E, P) :- may_be[flow](E, input, S), input_proto[flow](S, P).
-input_proto[flow](S, P)  :- input_node[flow](S, N), data_node[code](N), kind_proto[flow](N, P).
+input_proto[flow](S, P)  :- input_data[flow](S, N), kind_proto[flow](N, P).
 
 edb(builtin_prototype).
 builtin_prototype(array).
@@ -2204,7 +2204,7 @@ member_plain[flow](P, Key, V) :- module_object[flow](P, _),
 class_member_static[flow](CD, Key, V) :- class_like[flow](CD), sx_mwrite[flow](CD, Key, V).
 
 member_obj[flow](N, O, Obj)      :- bare_node[flow](O, Obj), object_of[code](N, O), member_node_v[flow](N).
-member_obj[flow](N, O, Obj)      :- may_be[flow](O, input, S), input_node[flow](S, Obj), data_node[code](Obj), object_of[code](N, O), member_node_v[flow](N).
+member_obj[flow](N, O, Obj)      :- may_be[flow](O, input, S), input_data[flow](S, Obj), object_of[code](N, O), member_node_v[flow](N).
 member_at[flow](N, O, Obj, Key)  :- member_obj[flow](N, O, Obj), selects[flow](N, Key).
 may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
 may_be[flow](N, VK, Val) :- member_via[flow](N, _, _, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
@@ -2217,15 +2217,23 @@ may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj
 -- call's own argument where the summary says a parameter. The instance stores nothing. What asks of the object
 -- itself (is the member set, changed outside, written) reads both: `member_any`, `member_obj_any`.
 bare_node[flow](E, N)   :- may_be[flow](E, node, N).
-bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), not data_node[code](N).
--- An object or an array a parameter is handed stays the parameter's (`input`) in `node_of`: a helper every package
--- calls is handed thousands, and each expression reading the parameter took them all (f_node_of_is_kept_not_unfolded).
--- A reader that walks the data itself (its elements, its keys) asks `data_of`, which unfolds them where it asks.
-data_node[code](N)      :- obj_lit[code](N).
-data_node[code](N)      :- array[value](N).
+bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), code_node[code](N).
+bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), not at[tree](N, _, _).
+bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), external_value[flow](N, _).
+bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), fn_value[flow](N).
+-- What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
+-- module) and a value that is no node of the tree (an instance): a helper every package calls is handed thousands
+-- of values, and each expression reading the parameter took them all (f_node_of_is_kept_not_unfolded). A reader that walks the data itself (its elements, its keys) asks `data_of`,
+-- which unfolds them where it asks.
+code_node[code](N)      :- fn_node[code](N).
+code_node[code](N)      :- class[value](N).
+code_node[code](N)      :- program[tree](N, _).
+code_node[code](N)      :- external_module[code](N).
+code_node[code](N)      :- external_import[code](N, _, _, _).
 view data_of(A, B).
 data_of[flow](E, N)     :- node_of[flow](E, N).
-data_of[flow](E, N)     :- may_be[flow](E, input, S), input_node[flow](S, N), data_node[code](N).
+data_of[flow](E, N)     :- may_be[flow](E, input, S), input_data[flow](S, N).
+input_data[flow](S, N)  :- input_node[flow](S, N), at[tree](N, _, _), not code_node[code](N).
 -- A READ OFF A PARAMETER IS THE FUNCTION'S INPUT TOO: `pfield(S, Key)`, the Key of what the parameter S is handed.
 -- In the body it is the general case, what any caller's object holds under Key, said once for the parameter and
 -- the Key (`pval`) and not copied into every read of it: the read holds the input, and a rule that asks what it

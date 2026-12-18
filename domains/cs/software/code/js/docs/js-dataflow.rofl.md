@@ -1655,10 +1655,7 @@ In the flow:
 2. if [`node_of`](#node_of)(E, N) and [`kind_proto`](#kind_proto)(N, P);
 3. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_proto`](#input_proto)(S, P).
 
-<a id="input_proto"></a>`input_proto`(S, P) if all of:
-  - [`input_node`](#input_node)(S, N);
-  - [`data_node`](#data_node)(N);
-  - [`kind_proto`](#kind_proto)(N, P).
+<a id="input_proto"></a>`input_proto`(S, P) if [`input_data`](#input_data)(S, N) and [`kind_proto`](#kind_proto)(N, P).
 
 `builtin_prototype` includes `array`, `string`, `number`, `boolean`, `regexp`, `bigint`, `promise`, `map`, `set`, `weakmap`, `weakset`.
 
@@ -5825,8 +5822,7 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
    - N is a [member access](#member_node_v);
 2. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
-   - [`input_node`](#input_node)(S, Obj);
-   - [`data_node`](#data_node)(Obj);
+   - [`input_data`](#input_data)(S, Obj);
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - N is a [member access](#member_node_v).
 
@@ -5863,18 +5859,34 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 2. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
    - [`input_node`](#input_node)(S, N);
-   - unless [`data_node`](#data_node)(N).
+   - [`code_node`](#code_node)(N);
+3. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - unless [`at`](#at)(N, something, something);
+4. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - N [comes out of](#external_value) some module;
+5. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - [`fn_value`](js-surface.rofl.md#fn_value)(N).
 
-> An object or an array a parameter is handed stays the parameter's (`input`) in `node_of`: a helper every package
-> calls is handed thousands, and each expression reading the parameter took them all (f_node_of_is_kept_not_unfolded).
-> A reader that walks the data itself (its elements, its keys) asks `data_of`, which unfolds them where it asks.
+> What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
+> module) and a value that is no node of the tree (an instance): a helper every package calls is handed thousands
+> of values, and each expression reading the parameter took them all (f_node_of_is_kept_not_unfolded). A reader that walks the data itself (its elements, its keys) asks `data_of`,
+> which unfolds them where it asks.
 
 In the code:
 
-<a id="data_node"></a>`data_node`(N) either:
+<a id="code_node"></a>`code_node`(N) either:
 
-1. if [`obj_lit`](#obj_lit)(N);
-2. if [`array`](#array)(N).
+1. if N is a [function](js-callgraph.rofl.md#fn_node);
+2. if [`class`](#class)(N);
+3. if [`program`](#program)(N, something);
+4. if N [is an external module](#external_module);
+5. if N [imports from outside](#external_import) some name from some module in some file.
 
 `data_of` of A and B is read through its rules and never stored.
 
@@ -5883,10 +5895,12 @@ In the flow:
 <a id="data_of"></a>`data_of`(E, N) either:
 
 1. if [`node_of`](#node_of)(E, N);
-2. if all of:
-   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
-   - [`input_node`](#input_node)(S, N);
-   - [`data_node`](#data_node)(N).
+2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_data`](#input_data)(S, N).
+
+<a id="input_data"></a>`input_data`(S, N) if all of:
+  - [`input_node`](#input_node)(S, N);
+  - [`at`](#at)(N, something, something);
+  - unless [`code_node`](#code_node)(N).
 
 > A READ OFF A PARAMETER IS THE FUNCTION'S INPUT TOO: `pfield(S, Key)`, the Key of what the parameter S is handed.
 > In the body it is the general case, what any caller's object holds under Key, said once for the parameter and

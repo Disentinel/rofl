@@ -658,8 +658,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", class_membe
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_obj).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_at).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", bare_node).
-unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", data_node).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", code_node).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", data_of).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", input_data).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_cp).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pread).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", preadk).
@@ -929,6 +930,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", receivable
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", surveyed).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", holds_in_place).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", placed).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", input_surveyed).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", in_place).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", held).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", literal_part).
@@ -1193,6 +1195,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_key
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_object).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_call).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_overridden).
+unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_input).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_default).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_primitive).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_untraced).

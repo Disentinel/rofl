@@ -58,7 +58,7 @@ plus_operand[code](C, X) :- plus_site[code](C, X, _).
 plus_operand[code](C, X) :- plus_site[code](C, _, X).
 
 composed[flow](C) :- plus_operand[code](C, X), lit_of[flow](X, V), str_value[flow](V).
-composed[flow](C) :- plus_operand[code](C, X), node_of[flow](X, D), composed[flow](D).
+composed[flow](C) :- plus_operand[code](C, X), data_of[flow](X, D), composed[flow](D).
 
 may_be[flow](C, node, C) :- composed[flow](C).
 
@@ -220,7 +220,7 @@ part_lit[flow](C, I, ",") :- join_sep[flow](C, I), not argument_at[code](C, 0, _
 -- What a part may be, for a reader of the answer.
 part_value[flow](C, I, V) :- part_lit[flow](C, I, V).
 part_value[flow](C, I, V) :- parts[flow](C, I, P), lit_of[flow](P, V).
-part_value[flow](C, I, V) :- parts[flow](C, I, P), node_of[flow](P, V).
+part_value[flow](C, I, V) :- parts[flow](C, I, P), data_of[flow](P, V).
 
 -- =========================================================================
 -- 5. THE TEXTS. A slot's PIECES: a literal (exact), a node with no text
@@ -245,7 +245,7 @@ textable[flow](C) :- last_slot[flow](C, L), N is count(I : slot[flow](C, I)), M 
 edb(ambient_module).
 summarized[flow](X) :- composed[flow](X), at[tree](X, File, _), ambient_module(File, _).
 plain_valued[flow](P) :- parts[flow](_, _, P), lit_of[flow](P, _).
-plain_valued[flow](P) :- parts[flow](_, _, P), node_of[flow](P, X), not summarized[flow](X).
+plain_valued[flow](P) :- parts[flow](_, _, P), data_of[flow](P, X), not summarized[flow](X).
 
 str_piece[flow](V, yes) :- str_value[flow](V).
 lit_piece[flow](C, I, V) :- part_lit[flow](C, I, V).
@@ -253,12 +253,12 @@ lit_piece[flow](C, I, V) :- parts[flow](C, I, P), lit_of[flow](P, V).
 
 basic_piece[flow](C, I, V, lit, S)  :- lit_piece[flow](C, I, V), str_piece[flow](V, S).
 basic_piece[flow](C, I, V, lit, no) :- lit_piece[flow](C, I, V), not str_value[flow](V).
-basic_piece[flow](C, I, node(X), open, no) :- parts[flow](C, I, P), node_of[flow](P, X), not composed[flow](X).
-basic_piece[flow](C, I, node(X), open, yes) :- parts[flow](C, I, P), node_of[flow](P, X), composed[flow](X),
+basic_piece[flow](C, I, node(X), open, no) :- parts[flow](C, I, P), data_of[flow](P, X), not composed[flow](X).
+basic_piece[flow](C, I, node(X), open, yes) :- parts[flow](C, I, P), data_of[flow](P, X), composed[flow](X),
                                               not textable[flow](X), not summarized[flow](X).
 basic_piece[flow](C, I, ref(P), open, no)  :- parts[flow](C, I, P), not plain_valued[flow](P).
 
-comp_of[flow](C, I, D) :- parts[flow](C, I, P), node_of[flow](P, D), textable[flow](D), not summarized[flow](D).
+comp_of[flow](C, I, D) :- parts[flow](C, I, P), data_of[flow](P, D), textable[flow](D), not summarized[flow](D).
 slot_n[flow](C, I, N) :- slot[flow](C, I), N is count(T : basic_piece[flow](C, I, T, _, _)).
 ncomp[flow](C, I, M)  :- slot[flow](C, I), M is count(D : comp_of[flow](C, I, D)).
 comp1[flow](C, I, D)  :- ncomp[flow](C, I, 1), comp_of[flow](C, I, D).

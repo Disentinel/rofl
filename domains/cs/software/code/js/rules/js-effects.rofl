@@ -341,11 +341,15 @@ eff_conv_key(symbol_to_primitive).
 eff_conv_key("valueOf").
 eff_conv_key("toString").
 
-eff_conv_object[flow](N, X)     :- coerces[execution](N, X), node_of[flow](X, _).
+eff_conv_object[flow](N, X)     :- coerces[execution](N, X), has_node[flow](X).
 eff_conv_call[flow](N, M)       :- eff_conv_key(Key), member_value[flow](O, Key, M), node_of[flow](X, O),
                                    coerces[execution](N, X).
 eff_conv_overridden[flow](N, X) :- eff_conv_key(Key), member_value[flow](O, Key, _), node_of[flow](X, O),
                                    coerces[execution](N, X).
+-- what a parameter is handed is asked once, at the parameter, whether it converts itself
+eff_conv_input[flow](S, M)      :- input_data[flow](S, O), eff_conv_key(Key), member_value[flow](O, Key, M).
+eff_conv_call[flow](N, M)       :- coerces[execution](N, X), may_be[flow](X, input, S), eff_conv_input[flow](S, M).
+eff_conv_overridden[flow](N, X) :- coerces[execution](N, X), may_be[flow](X, input, S), eff_conv_input[flow](S, _).
 eff_conv_default[flow](N, X)    :- eff_conv_object[flow](N, X), not eff_conv_overridden[flow](N, X).
 eff_conv_primitive[flow](N, X)  :- coerces[execution](N, X), lit_of[flow](X, _),
                                    not eff_conv_object[flow](N, X).
