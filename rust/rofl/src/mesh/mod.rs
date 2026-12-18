@@ -585,6 +585,13 @@ fn given_at_once(prog: &plan::Program, rows: &[(String, usize, Vec<u64>)], remov
 pub fn declined(why: &str) -> ! {
     // a verb's kept world taken on by delta, declined only as the change is evaluated: the run is made again anew
     if HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) {
+        // (every worker meets the decline: the first runs the world anew, the rest wait for the process to end)
+        static ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if ONCE.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            loop {
+                std::thread::park();
+            }
+        }
         eprintln!("the kept world is not taken on ({why}): computed anew");
         let st = std::process::Command::new(std::env::current_exe().expect("the binary")).args(std::env::args().skip(1)).env("ROFL_MESH_ANEW", "1").status();
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
