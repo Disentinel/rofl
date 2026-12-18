@@ -230,6 +230,18 @@ impl Set {
         self.wits.extend_from_slice(w);
     }
 
+    /// Each derivation of row `i` given its rule anew by `to` (its rule and premise words as kept; the rule it is now).
+    pub fn map_rules(&mut self, i: usize, mut to: impl FnMut(&[u64]) -> u64) {
+        let mut at = self.heads.get(i).copied().unwrap_or(0);
+        while at > 0 {
+            let a = at as usize - 1;
+            let n = (self.wits[a + 1] >> 32) as usize;
+            let r = to(&self.wits[a + 1..a + 2 + n]);
+            self.wits[a + 1] = self.wits[a + 1] & !0xffff_ffff | r;
+            at = self.wits[a];
+        }
+    }
+
     /// Each derivation of row `i`: the rule and premise ids.
     pub fn witnesses(&self, i: usize) -> Vec<&[u64]> {
         let mut out = Vec::new();

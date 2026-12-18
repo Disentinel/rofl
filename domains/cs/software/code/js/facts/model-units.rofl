@@ -277,6 +277,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_unsc
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_reaches_unscoped).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", kind_proto).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", prototype_of).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", input_proto).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", builtin_prototype).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pat_in).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pat_place).
@@ -284,6 +285,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pat_step).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", assign_pat).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pat_computed).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pat_arr).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", key_wanted).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pat_local).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", decl_value).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", destructures_at).
@@ -658,6 +660,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", class_membe
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_obj).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_at).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", bare_node).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", code_node).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", data_of).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", bare_data).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", input_data).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_cp).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pread).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", preadk).
@@ -673,7 +679,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", field_node)
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", at_field_isa).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", recv_of).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", key_call).
-unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", key_wanted).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", ret_key_at).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", ret_kx).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", has_recv).
@@ -690,6 +695,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", ret_of).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", field_holds).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", hop_val).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", hop_node).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", wanted_inst).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", via_obj).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_via).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_obj_any).
@@ -927,6 +933,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", receivable
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", surveyed).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", holds_in_place).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", placed).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", input_surveyed).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", in_place).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", held).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", literal_part).
@@ -1191,6 +1198,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_key
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_object).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_call).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_overridden).
+unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_input).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_default).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_primitive).
 unit_concludes("domains/cs/software/code/js/rules/js-effects.rofl", eff_conv_untraced).
@@ -1432,6 +1440,18 @@ unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_candidate
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_passed_over).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_resolved).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", module_target).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_spec).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_text).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_pkg).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_scope).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", glob_try).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", glob_fill).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_path).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_probe).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_cand).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_passed).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_file).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_resolved).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", import_specifier_node).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", import_spec).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", spec_local).

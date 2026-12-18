@@ -1,0 +1,12 @@
+-- js-workspace-check.rofl — a bare specifier that names the corpus itself (world js_workspace), over
+-- examples/checks/workspace: `run` in packages/app/src/main.ts calls one function through each way a bare
+-- specifier reaches a file of a monorepo (domains/cs/software/code/js/rules/js-modules.rofl, section 3c):
+-- a package's `exports` under a source condition (`mutate`), its `./*` pattern with `.js` written for `.ts`
+-- (`helper`), an exact subpath over the pattern (`special`, not `notSpecial`), a tsconfig `paths` pattern
+-- (`local`), a package's `main` (`old`). `react` names no package of the corpus and stays external.
+ws_expected("mutate"). ws_expected("helper"). ws_expected("special"). ws_expected("local"). ws_expected("old").
+ws_called(Name) :- fn_name[code](R, "run"), calls[code](R, G), fn_name[code](G, Name).
+ws_external(S) :- external_module[code](S).
+-- both must be empty
+ws_missing(Name) :- ws_expected(Name), not ws_called(Name).
+ws_extra(Name)   :- ws_called(Name), not ws_expected(Name).

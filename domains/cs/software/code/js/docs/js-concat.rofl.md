@@ -50,7 +50,7 @@ Reads:
 
 - from js-ambient, in the main: [surface_origin](js-ambient.rofl.md#surface_origin)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [binds_name](js-dataflow.rofl.md#binds_name), [call_like](js-dataflow.rofl.md#call_like), [exports_name](js-dataflow.rofl.md#exports_name), [free_global](js-dataflow.rofl.md#free_global), [interpolated](js-dataflow.rofl.md#interpolated), [sees_binder](js-dataflow.rofl.md#sees_binder), [spread_arg](js-dataflow.rofl.md#spread_arg)
-- from js-dataflow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects)
+- from js-dataflow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [data_of](js-dataflow.rofl.md#data_of), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects)
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype)
 - from js-host: [builtin_member](js-host.rofl.md#builtin_member), [builtin_ns](js-host.rofl.md#builtin_ns)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of)
@@ -123,7 +123,7 @@ In the flow:
    - [`str_value`](#str_value)(V);
 2. if all of:
    - [`plus_operand`](#plus_operand)(C, X);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(X, D);
+   - [`data_of`](js-dataflow.rofl.md#data_of)(X, D);
    - [`composed`](#composed)(D).
 
 `may_be`(C, `node`, C) if [`composed`](#composed)(C).
@@ -511,7 +511,7 @@ Declared as facts:
 
 1. if [`part_lit`](#part_lit)(C, I, V);
 2. if [`parts`](#parts)(C, I, P) and [`lit_of`](js-dataflow.rofl.md#lit_of)(P, V);
-3. if [`parts`](#parts)(C, I, P) and [`node_of`](js-dataflow.rofl.md#node_of)(P, V).
+3. if [`parts`](#parts)(C, I, P) and [`data_of`](js-dataflow.rofl.md#data_of)(P, V).
 
 ## 5. THE TEXTS. A slot's PIECES: a literal (exact), a node with no text
 
@@ -555,7 +555,7 @@ Declared as facts:
 1. if [`parts`](#parts)(something, something, P) and [`lit_of`](js-dataflow.rofl.md#lit_of)(P, something);
 2. if all of:
    - [`parts`](#parts)(something, something, P);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(P, X);
+   - [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
    - unless [`summarized`](#summarized)(X).
 
 <a id="str_piece"></a>`str_piece`(V, `yes`) if [`str_value`](#str_value)(V).
@@ -575,14 +575,14 @@ Declared as facts:
    - unless [`str_value`](#str_value)(V);
 3. if all of:
    - [`parts`](#parts)(C, I, P);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(P, X);
+   - [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
    - V is node(X);
    - N is `open`;
    - S is `no`;
    - unless [`composed`](#composed)(X);
 4. if all of:
    - [`parts`](#parts)(C, I, P);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(P, X);
+   - [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
    - [`composed`](#composed)(X);
    - V is node(X);
    - N is `open`;
@@ -598,7 +598,7 @@ Declared as facts:
 
 <a id="comp_of"></a>`comp_of`(C, I, D) if all of:
   - [`parts`](#parts)(C, I, P);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(P, D);
+  - [`data_of`](js-dataflow.rofl.md#data_of)(P, D);
   - [`textable`](#textable)(D);
   - unless [`summarized`](#summarized)(D).
 

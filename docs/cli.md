@@ -447,7 +447,12 @@ one beside the old for a moment and the cone of `asks` never shrinks under it; a
 rule the cone of `asks` no longer reaches once one is out goes with it. A
 declaration changed or gone, or a rule the engine takes out only whole (it
 aggregates, stages `@next`, concludes a lattice or a closure), evaluates whole.
-A kept world holds the height of each fact (the lowest of its firings, one more
+A rule edited costs the opening of the world as well as its delta: the rows and derivations read back, the
+indexes built again and the world written again behind the answer. Over 146 excalidraw files with `@js` (3.7 M facts,
+17 M derivations, 2026-12-18) a fresh run took 13.9 s, a question answered from the kept world 2.5 s, and a rule edited,
+in the question's file or in js-dataflow.rofl, 12.5 s, of which the delta itself 0.07 s (before, 20 s: a rule come or gone
+placed every row and derivation again by the ids of the new program, 9.5 s; now where the relations are as they were
+only the rule a derivation names is said anew). A kept world holds the height of each fact (the lowest of its firings, one more
 than its highest premise), so what a fact taken out reaches is judged lowest
 first: a fact that keeps a firing whose premises stand and are lower than it
 stands and sends nothing on, and only what goes is derived again where a firing
@@ -784,6 +789,55 @@ past it: explain such a world on a part of its files, or with `--ask`.
 
 `--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
 into it; until then they stand.
+
+**A world too large to wait for is explained by the clock**: `rofl explain --budget 2m --ask L FILES` stops the
+world after two minutes (`the world stopped at a wall: the clock, after 120 s`) and says the rules it spent the
+time on, as at any wall, and then the layers that took longest, round by round: each layer's seconds, rounds and
+news, the relations that led its rounds, and whether its news were still not falling as it ended (a layer that would
+not end). `--json` gives them as `layers`. Over the whole of excalidraw's packages (736 files, 2026-12-18, 40 s):
+`layer 51: 30.0 s, 95 rounds, 3.7 M news; most: may_be[flow] 531.3 K, wput[flow] 351.7 K, ...`.
+
+## A run over time: the series and `growing:`
+
+Every evaluation that runs past 5 seconds leaves, with no flag, its series: one JSON line a round in
+`~/.cache/rofl/runs/<start>-<pid>.jsonl` (`$XDG_CACHE_HOME` if set): `t` seconds since the evaluation began, `layer`,
+`round`, `news` (worker 0's share of the round's new facts), `rss_mb`, `firings` and `reads` so far, and `top`, the
+four relations that made most of the round's news. The file is flushed twice a second, so a run killed by a timeout
+leaves what it did up to then. A run's end is a line of `~/.cache/rofl/runs/runs.jsonl`: its `args`, `cwd`, the
+`engine` binary and when it was `built`, `workers`, `seconds`, `rounds`, `steps`, `rows`, `peak_rss_mb` and the
+`series` file, so runs of several sizes or builds are set side by side with `jq`. A run shorter than 5 seconds leaves
+nothing (`npm test` evaluates some 1 500 such worlds).
+
+A layer whose news stop falling is said on stderr while it runs, once it has run 10 seconds and again each time its
+time doubles: the news of its last 4 rounds are no fewer than of the 4 before.
+
+```
+growing: layer 51 has run 23 s and 58 rounds, its news not falling (202492 -> 407673 over the last 4 rounds), 6970 MB resident; most new: wput[flow] 228732, bare_node[flow] 5286, via_sum[flow] 3943, via_holds[flow] 3924 (series: ~/.cache/rofl/runs/1797586283-25584.jsonl)
+```
+
+**Which rule makes a world explode: `rofl explain --scale world.rofl`.** Over a world file that scans a folder
+(`scan_root`, *A world file*), `rofl explain --scale[=N,N,...,all] [--budget 2m] world.rofl` takes the files the
+scanner reads in path order, each scanned alone with the configuration it reads beside it (package.json,
+tsconfig.json, Cargo.toml) into a file of facts of its own (under the temporary folder's `rofl-scale/`, where the
+scanner's storeroom answers a file not changed since). The first point (100, 200, 400 and all by default) is
+evaluated in a world kept live (`rofl mesh --live`, *A world kept live*), and each next point takes the files that come
+by delta: a step of no more than 128 files one file at a time, so that each file's cost is what it added with every
+file before it in the world, said in the live world's firings. Each point says its firings, seconds, the most the
+live world was resident, the exponent k of its firings against the point before (firings ~ files^k) and what came in
+since (its tests and its folders). Within the steepest step (the most firings a file that came in brought) the five
+dearest files are said; a step too long to walk is walked again from its start in a new live world. The world is
+then explained afresh without the dearest file and with it, and the rules whose steps it raised most are said, each
+with its new facts and its steps for a new fact. The file only sets the rule off; the answer is the rule: a rule
+explodes on what files meet, so no file is asked alone. Where the live world refuses a change, every point is
+explained afresh under the clock of `--budget`, the steepest part halved with every file before it in the world.
+Over excalidraw's packages, 568 -> 652 files (all 84 that come in are tests): the method took 20 minutes explaining
+each point afresh, 9.5 once a world that scans stopped filling the old store, 12.8 halving in the live world (going
+back takes files out, dearer than putting them in), 5.7 walking forward; the dearest file was the tests' helper
+excalidraw/tests/helpers/api.ts (8.6 M firings), the rules it set off `member_value` through a spread, `asked`
+(f_asked_met_every_call_o_came_through) and `via_sum`. `--json` gives `points` (`files`, `steps`, `unit`, `seconds`,
+`peak_mb`, `k`, `stopped`, `came_in`) and `culprit` (`file`, `dearest`, `firings_by_delta`, `steps_without`,
+`steps_with`, `rules` with `rule`, `more_steps`, `more_new`). `rofl explain --json` alone gives `by_rule` beside
+`rules`: every rule's text, steps and new facts.
 
 ## A bug report: `rofl bugreport`
 
@@ -1816,7 +1870,7 @@ its own input names it as its scanner: `scanner(js, "rofl scan path/to/src")`.
 |---|---|---|---|
 | `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts` and `.min.js` left out, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
 | the scanner | `domains/cs/software/code/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/js/scanner/oxc_scan/src/main.rs` |
-| the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta |
+| the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta ; and what the manifests under the directory say about a bare specifier: `pkg_name[fs](Dir, Name)` and `pkg_target[fs](Dir, Subpath, Rank, Path)` of each `package.json` (its `exports` under every condition, else `source`, `module`, `main`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)` of each `tsconfig.json` or `jsconfig.json` (`paths` and `baseUrl`, `extends` followed), so that `import x from "@acme/core"` in a monorepo, or `"@/lib/x"` by a tsconfig pattern, names the file of the corpus it means (`bare_file[code](File, Spec, Target)`, js-modules.rofl section 3c; world js_workspace) and not an outside package |
 | the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/js/docs/` renders each file of it in sentences). `domains/cs/software/code/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |
 
 `npm run scan` prints the facts to stdout without `--out`, names every file no
@@ -2160,6 +2214,7 @@ line on stdin, one answer a line on stdout.
     {"op":"rows","rel":"name"}           every row of the relation (`name` or `name[book]`), as `rofl load` prints it
     {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
+    {"op":"steps"}                       the steps every worker fired since the world began; an edit's and files' answer says its own as `steps`
     {"op":"sync"}                        every file whose text on disk is not the one the world holds, taken as an edit
     {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone taken by delta; found at S too
 

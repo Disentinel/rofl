@@ -440,7 +440,236 @@ A site
 <a id="module_target"></a>A site I means the file T either:
 
 1. if I [resolves to the file](#resolved_import) T;
-2. if I [names under typescript](#ts_resolved) T, unless I [resolves to the file](#resolved_import) some file.
+2. if I [names under typescript](#ts_resolved) T, unless I [resolves to the file](#resolved_import) some file;
+3. if [`bare_resolved`](#bare_resolved)(I, T).
+
+## 3c. A BARE SPECIFIER THAT NAMES THE CORPUS ITSELF: a `paths` pattern of the nearest tsconfig.json or
+
+> jsconfig.json, else a package of the corpus by the name its package.json gives (a workspace, which node reaches
+> through node_modules). The manifests are the host's facts (domains/cs/software/code/js/scanner/host_facts.ts):
+> `pkg_name[fs](Dir, Name)`, `pkg_target[fs](Dir, Subpath, Rank, Path)` for every target its `exports` (else
+> `source`, `module`, `main`) names under any condition (a subpath without its leading `.`), `ts_config[fs](Dir)`, `ts_scope[fs](File, Dir)` (the
+> deepest tsconfig above a file) and `ts_path[fs](Dir, Pattern, Rank, Path)`, each Path from the root with its `*` kept. Of the targets the first in the order written that names a
+> file of the corpus is the one: the corpus is the source, so a condition whose file is a build output that was
+> not scanned is passed over. A bare specifier that names nothing here stays external (js-dataflow.rofl).
+
+Declared as facts:
+
+- <a id="pkg_name"></a>`pkg_name` — no rows: declared so a rule may read it
+- <a id="pkg_target"></a>`pkg_target` — no rows: declared so a rule may read it
+- <a id="ts_config"></a>`ts_config` — no rows: declared so a rule may read it
+- <a id="ts_scope"></a>`ts_scope` — rows from the rules in this file
+- <a id="ts_path"></a>`ts_path` — no rows: declared so a rule may read it
+
+> The resolution is of a text in a file, below the module graph: the texts are what the files write as a specifier
+> (`module_ref`: an import's or export's source, `import(s)`; the first argument of a call of `require`), read off
+> the roles and not off `site_source`, so the paths it makes with `concat` are made outside the recursion the
+> module graph is in (safety.rofl, unbounded_in_recursion).
+
+<a id="bare_spec"></a>`bare_spec`(F, S) either:
+
+1. if [`module_ref`](#module_ref)(X, S) and [`at`](#at)(X, F, something);
+2. if [`module_ref`](#module_ref)(X, S) in the type and [`at`](#at)(X, F, something);
+3. if all of:
+   - [`ref`](#ref)(N, "require");
+   - [`callee`](#callee)(C, N);
+   - [`nth`](#nth)(C, 0, Y);
+   - [`literal`](#literal)(Y, S);
+   - `string` is type_of(S);
+   - [`at`](#at)(C, F, something).
+
+<a id="bare_text"></a>`bare_text`(S) if all of:
+  - [`bare_spec`](#bare_spec)(something, S);
+  - L is the length of S;
+  - L > 0;
+  - C is the character 0 of S;
+  - C differs from ".";
+  - C differs from "/";
+  - C differs from "#".
+
+> the package a text names, and the subpath under it without its leading `.`: `@s/p/x/y` is `@s/p` and `/x/y`,
+> as the host writes a subpath of `exports` (`.` is "", `./*` is "/*")
+
+<a id="bare_pkg"></a>`bare_pkg`(S, E, X) either:
+
+1. if all of:
+   - [`bare_text`](#bare_text)(S);
+   - C is the character 0 of S;
+   - C differs from "@";
+   - N is the number of segments of S split by "/";
+   - N is 1;
+   - E is S;
+   - X is "";
+2. if all of:
+   - [`bare_text`](#bare_text)(S);
+   - C is the character 0 of S;
+   - C differs from "@";
+   - N is the number of segments of S split by "/";
+   - N > 1;
+   - E is the segment 0 of S split by "/";
+   - [`pkg_name`](#pkg_name)(something, E);
+   - L is the length of S;
+   - K is the length of E;
+   - R is L - K;
+   - X is the substring of S from K of length R;
+3. if all of:
+   - [`bare_text`](#bare_text)(S);
+   - C is the character 0 of S;
+   - C is "@";
+   - N is the number of segments of S split by "/";
+   - N is 2;
+   - E is S;
+   - X is "";
+4. if all of:
+   - [`bare_text`](#bare_text)(S);
+   - C is the character 0 of S;
+   - C is "@";
+   - N is the number of segments of S split by "/";
+   - N > 2;
+   - Y is the segment 0 of S split by "/";
+   - B is the segment 1 of S split by "/";
+   - Ka is the length of Y;
+   - Kb is the length of B;
+   - K is Ka + Kb + 1;
+   - E is the substring of S from 0 of length K;
+   - [`pkg_name`](#pkg_name)(something, E);
+   - L is the length of S;
+   - R is L - K;
+   - X is the substring of S from K of length R.
+
+> the tsconfig that holds a file, the deepest above it, as the scanner found it
+
+`ts_scope`(F, D) if [`ts_scope`](#ts_scope)(F, D) in the fs.
+
+> a pattern against a text: its one `*` standing for what lies between its prefix and its suffix
+
+<a id="glob_try"></a>`glob_try`(Pat, S) either:
+
+1. if all of:
+   - [`bare_spec`](#bare_spec)(F, S);
+   - [`bare_text`](#bare_text)(S);
+   - [`ts_scope`](#ts_scope)(F, D);
+   - [`ts_path`](#ts_path)(D, Pat, something, something);
+2. if all of:
+   - [`bare_pkg`](#bare_pkg)(something, Name, S);
+   - [`pkg_name`](#pkg_name)(Dir, Name);
+   - [`pkg_target`](#pkg_target)(Dir, Pat, something, something).
+
+<a id="glob_fill"></a>`glob_fill`(Pat, Text, Star) if all of:
+  - [`glob_try`](#glob_try)(Pat, Text);
+  - N is the number of segments of Pat split by "*";
+  - N is 2;
+  - Pre is the prefix of Pat before "*";
+  - Suf is the segment 1 of Pat split by "*";
+  - Lp is the length of Pre;
+  - Ls is the length of Suf;
+  - Lt is the length of Text;
+  - M is Lp + Ls;
+  - Lt >= M;
+  - P2 is the substring of Text from 0 of length Lp;
+  - P2 is Pre;
+  - Ks is Lt - Ls;
+  - S2 is the substring of Text from Ks of length Ls;
+  - S2 is Suf;
+  - Lm is Lt - Lp - Ls;
+  - Star is the substring of Text from Lp of length Lm.
+
+> the paths a text in a file may mean, ranked: a tsconfig's before a package's, an exact pattern before a `*`
+
+<a id="bare_path"></a>`bare_path`(F, S, R, T) if all of:
+  - [`bare_spec`](#bare_spec)(F, S);
+  - [`bare_text`](#bare_text)(S);
+  - [`ts_scope`](#ts_scope)(F, D);
+  - [`ts_path`](#ts_path)(D, S, R, T).
+
+`bare_path`(F, S, R2, P) if all of:
+  - [`bare_spec`](#bare_spec)(F, S);
+  - [`bare_text`](#bare_text)(S);
+  - [`ts_scope`](#ts_scope)(F, D);
+  - [`ts_path`](#ts_path)(D, Pat, R, T);
+  - [`glob_fill`](#glob_fill)(Pat, S, Star);
+  - N is the number of segments of T split by "*";
+  - N is 2;
+  - X is the prefix of T before "*";
+  - B is the segment 1 of T split by "*";
+  - AS is concat(X, Star);
+  - P is concat(AS, B);
+  - R2 is R + 100000.
+
+`bare_path`(F, S, R2, T) if all of:
+  - [`bare_spec`](#bare_spec)(F, S);
+  - [`bare_pkg`](#bare_pkg)(S, Name, Sub);
+  - [`pkg_name`](#pkg_name)(Dir, Name);
+  - [`pkg_target`](#pkg_target)(Dir, Sub, R, T);
+  - R2 is R + 1000000.
+
+`bare_path`(F, S, R2, P) if all of:
+  - [`bare_spec`](#bare_spec)(F, S);
+  - [`bare_pkg`](#bare_pkg)(S, Name, Sub);
+  - [`pkg_name`](#pkg_name)(Dir, Name);
+  - [`pkg_target`](#pkg_target)(Dir, Pat, R, T);
+  - [`glob_fill`](#glob_fill)(Pat, Sub, Star);
+  - N is the number of segments of T split by "*";
+  - N is 2;
+  - X is the prefix of T before "*";
+  - B is the segment 1 of T split by "*";
+  - AS is concat(X, Star);
+  - P is concat(AS, B);
+  - R2 is R + 2000000.
+
+> a path names a file as TypeScript reads it: `.js` written for `.ts`, itself, an extension left out, a folder's index
+
+<a id="bare_probe"></a>`bare_probe` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "" | 3 |
+| ".ts" | 10 |
+| ".tsx" | 11 |
+| ".js" | 12 |
+| ".jsx" | 13 |
+| ".mjs" | 14 |
+| ".cjs" | 15 |
+| "/index.ts" | 20 |
+| "/index.tsx" | 21 |
+| "/index.js" | 22 |
+| "/index.jsx" | 23 |
+
+<a id="bare_cand"></a>`bare_cand`(F, S, T, R2) either:
+
+1. if all of:
+   - [`bare_path`](#bare_path)(F, S, R, P);
+   - [`bare_probe`](#bare_probe)(X, K);
+   - a file T is concat(P, X);
+   - some directory [holds the file](#file_at) some text being T;
+   - R2 is R * 100 + K;
+2. if all of:
+   - [`bare_path`](#bare_path)(F, S, R, P);
+   - N is the number of segments of P split by ".";
+   - N > 1;
+   - K is N - 1;
+   - Es is the segment K of P split by ".";
+   - Es [is written for](#ts_ext) Et at a rank J;
+   - L is the length of P;
+   - Le is the length of Es;
+   - Lb is L - Le;
+   - B is the substring of P from 0 of length Lb;
+   - a file T is concat(B, Et);
+   - some directory [holds the file](#file_at) some text being T;
+   - R2 is R * 100 + 1 + J.
+
+<a id="bare_passed"></a>`bare_passed`(F, S, R) if all of:
+  - [`bare_cand`](#bare_cand)(F, S, something, R);
+  - [`bare_cand`](#bare_cand)(F, S, something, R2);
+  - R2 < R.
+
+<a id="bare_file"></a>`bare_file`(F, S, T) if [`bare_cand`](#bare_cand)(F, S, T, R), unless [`bare_passed`](#bare_passed)(F, S, R).
+
+<a id="bare_resolved"></a>`bare_resolved`(I, T) if all of:
+  - [the site shape](#site_shape) of a site I is `bare`;
+  - [the source text](#site_source) of I is S;
+  - I [sits in](#site_file) a file F;
+  - [`bare_file`](#bare_file)(F, S, T).
 
 ## 4. IMPORT BINDINGS — the four specifier kinds. `imported` may be a
 

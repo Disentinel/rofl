@@ -17,6 +17,8 @@ mod resume;
 pub mod checkpoint;
 mod prof;
 mod shrug;
+mod series;
+pub use series::{layers as series_layers, Layer as SeriesLayer};
 mod spill;
 mod store;
 mod survey;
@@ -744,6 +746,23 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         _ => Err("it was evaluated in ticks or as the kernel's own"),
     };
     s.eval
+}
+
+/// Whether the rows ask nothing more of the outside: no want, and every scan requested done or failed. The session is
+/// then not filled with every row only to be told so (excalidraw 220 files: 25 s of 37).
+fn asks_nothing(prog: &Program, results: &[(usize, u64, Vec<u64>)]) -> bool {
+    fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)], base: &'static str) -> impl Iterator<Item = (&'a str, usize, &'a Vec<u64>)> + 'a {
+        prog.rels.iter().enumerate().filter_map(move |(i, r)| {
+            let (name, book) = r.name.strip_suffix(']')?.split_once('[')?;
+            (name == base).then(|| (book, r.arity.max(1), &results[r.fin.unwrap_or(i)].2))
+        })
+    }
+    let rows = |base| rows(prog, results, base);
+    if rows("want_of").chain(rows("want_key")).any(|(_, _, v)| !v.is_empty()) {
+        return false;
+    }
+    let done: std::collections::HashSet<(&str, u64, u64)> = rows("scan_done").chain(rows("scan_failed")).filter(|x| x.1 >= 2).flat_map(|(b, a, v)| v.chunks(a).map(move |r| (b, r[0], r[1]))).collect();
+    rows("scan_request").filter(|x| x.1 == 2).all(|(b, a, v)| v.chunks(a).all(|r| done.contains(&(b, r[0], r[1]))))
 }
 
 /// The profile of an evaluation handed back (`--profile-hand`).
@@ -1670,6 +1689,11 @@ pub fn main(args: Vec<String>) {
             if beside && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
                 return Err("the facts it would lose are more than an eighth of it".into());
             }
+            // (a world kept with its scans' answers, taken up in the round before they answer: all they gave reads as
+            // gone, to be given again a round later; the round they answer takes it up)
+            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
+                return Err("its scans answer first".into());
+            }
             for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
                 // (the rules said as facts move with the rules, which the state was placed by again; which relations
                 // are given and who may write a book check a world, and evaluate nothing)
@@ -2538,6 +2562,7 @@ pub fn main(args: Vec<String>) {
     // what `rofl load` says the evaluation cost, the units its walls count: firings, and the rows the world holds
     let cost = format!("cost: {} steps, {} rows at peak", sum(|s| s.firings), sum(|s| s.derived));
     let fired = sum(|s| s.firings) as i64;
+    series::done(workers, stats.iter().map(|s| s.rounds).max().unwrap_or(0), sum(|s| s.firings), sum(|s| s.derived));
     if !HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 { eprintln!(
         "evaluated: {:.2} s on {} workers; rounds {}, firings {}, facts {}, sent {}, probes {}, reads {}, seal {:.2} s",
         wall,
@@ -2919,7 +2944,7 @@ pub fn main(args: Vec<String>) {
     // what the world asked of the outside: its answers loaded, the world evaluated again with them, until it asks nothing more
     if asks_out && ticks == 0 && !ROUNDS_BY_CALLER.load(std::sync::atomic::Ordering::Relaxed) {
         let round: u32 = std::env::var("MESH_REQ_ROUND").ok().and_then(|r| r.parse().ok()).unwrap_or(0).max(REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed));
-        if let (Some(s), true) = (session.as_mut(), round < 32) {
+        if let (Some(s), true, false) = (session.as_mut(), round < 32, asks_nothing(&prog, &results)) {
             for (i, r) in prog.rels.iter().enumerate() {
                 let Some((name, book)) = r.name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
                 if name.starts_with('$') || book.starts_with('$') || r.arity == 0 {
@@ -2934,7 +2959,10 @@ pub fn main(args: Vec<String>) {
                 }
             }
             s.captured = Some(String::new());
-            match s.requests_round() {
+            crate::session::CAPTURE_ONLY.store(true, std::sync::atomic::Ordering::Relaxed);
+            let asked = s.requests_round();
+            crate::session::CAPTURE_ONLY.store(false, std::sync::atomic::Ordering::Relaxed);
+            match asked {
                 Ok(n) if n > 0 => {
                     let f = crate::tmp::at(&format!("mesh-answers-{round}.rofl"));
                     let text = s.captured.take().unwrap_or_default();

@@ -1593,6 +1593,8 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
     if let Some(rels) = question_rels(o) {
         let f = rofl::tmp::at("explain-asks.rofl");
         std::fs::write(&f, asks_text(&rels)).unwrap_or_else(|e| fail(o.json, USAGE, &e.to_string()));
@@ -1601,6 +1603,6 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     args.extend(o.files.iter().cloned());
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
     let profile = rofl::mesh::PROFILED.lock().unwrap().take();
-    let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
+    let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) { Some(format!("the clock, after {} s", clock.div_ceil(1000))) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
     (s, texts, stopped, profile)
 }

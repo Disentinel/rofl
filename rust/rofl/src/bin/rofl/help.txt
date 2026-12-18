@@ -76,9 +76,12 @@ docs/cli.md: *A world kept on disk*, *A corpus larger than one heap*.
 rofl down                        lower every world a question verb left live (each stays 10 minutes after its last
                                  question), its memory given back, and say each it lowered
 == explain
-rofl explain FILE... [--ask L] [--json]   which rules the evaluation spent itself on, where each is written, and a
-                                 rewrite. Run it after changing rules, before the first evaluation of a world.
-docs/cli.md: *Why a world is slow: rofl explain*.
+rofl explain FILE... [--ask L] [--budget 2m] [--json]   which rules the evaluation spent itself on, where each is
+                                 written, and a rewrite. Run it after changing rules, before the first evaluation of
+                                 a world. --budget stops it by the clock and says what it saw so far.
+rofl explain --scale[=N,...,all] [--budget 45s] world.rofl   the world on its first N files, then more: where the
+                                 cost bends, halved down to the one file that bends it, and the rules it made dearest.
+docs/cli.md: *Why a world is slow: rofl explain*, *Which rule makes a world explode*.
 == serve
 rofl serve [FILE...]             one JSON request a line on stdin, one answer a line; the files are session 1.
 docs/cli.md: *rofl serve, the protocol*.

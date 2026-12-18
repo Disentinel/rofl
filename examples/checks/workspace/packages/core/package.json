@@ -1,0 +1,8 @@
+{
+  "name": "@acme/core",
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./*": { "source": "./src/*.js", "default": "./dist/*.js" },
+    "./special": "./src/special-entry.ts"
+  }
+}

@@ -193,7 +193,7 @@ accessor_as[flow](Obj, Key, M, "set") :- member_value[flow](Obj, Key, M), setter
 view accessor_of(A, B, C).
 accessor_of[flow](Obj, Key, M) :- accessor_as[flow](Obj, Key, M, _).
 accessor_obj[flow](Obj) :- accessor_of[flow](Obj, _, _).
-accessor_recv[flow](N, Obj) :- accessor_obj[flow](Obj), node_of[flow](O, Obj),
+accessor_recv[flow](N, Obj) :- accessor_obj[flow](Obj), data_of[flow](O, Obj),
                                object_of[code](N, O), member_node_v[flow](N).
 -- A read runs the getter, `o.p = v` the setter, `o.p += v` and `o.p++` both.
 accessor_read[code](N, M) :- accessor_recv[flow](N, Obj), accessor_as[flow](Obj, Key, M, "get"),
@@ -224,10 +224,10 @@ site[code](N) :- accessor_read[code](N, _).
 -- The objects a pattern or a spread may read are joined once, by the pattern:
 -- a getter joined to every value of an object everything flows into reads
 -- them all for each getter.
-pat_obj[flow](P, Obj)    :- pattern_source[code](P, Init), node_of[flow](Init, Obj).
-spread_obj[flow](A, Obj) :- spread_props[value](O, _, A), obj_lit[code](O), node_of[flow](A, Obj).
+pat_obj[flow](P, Obj)    :- pattern_source[code](P, Init), data_of[flow](Init, Obj).
+spread_obj[flow](A, Obj) :- spread_props[value](O, _, A), obj_lit[code](O), data_of[flow](A, Obj).
 pattern_accessor[code](P, M) :- accessor_of[flow](Obj, Key, M), pat_obj[flow](P, Obj), pattern_takes[code](P, Key).
-pattern_accessor[code](R, M) :- obj_rest[code](P, R, Src), pattern_source[code](P, Src), node_of[flow](Src, Obj),
+pattern_accessor[code](R, M) :- obj_rest[code](P, R, Src), pattern_source[code](P, Src), data_of[flow](Src, Obj),
                                 accessor_of[flow](Obj, Key, M), not pattern_takes[code](P, Key).
 pattern_accessor[code](A, M) :- accessor_of[flow](Obj, Key, M), spread_obj[flow](A, Obj).
 
@@ -237,7 +237,7 @@ spread_iterated[code](A) :- spread_elems[value](_, _, A).
 spread_iterated[code](A) :- spread_args[value](_, _, A).
 
 pattern_iterates[code](P, M) :- iterates[value](P, P, _), for_of_iterates[code](P, M).
-pattern_iterates[code](A, M) :- spread_iterated[code](A), node_of[flow](A, Obj),
+pattern_iterates[code](A, M) :- spread_iterated[code](A), data_of[flow](A, Obj),
                                 member_value[flow](Obj, symbol_iterator, M), fn_value[flow](M).
 
 -- The two sides reach the call graph differently. An iterable position has one
@@ -290,12 +290,12 @@ hidden_call_user[flow](X, M) :- for_of_iterates[code](X, M).
 hidden_call_fires[code](N)   :- hidden_call_user[flow](N, _).
 
 hidden_call_builtin[flow](N, O) :- hidden_call_src[code](N, Src),
-                                   node_of[flow](Src, O),
+                                   data_of[flow](Src, O),
                                    not hidden_call_fires[code](N).
 hidden_call_primitive[flow](N, V) :- hidden_call_src[code](N, Src),
                                      lit_of[flow](Src, V),
                                      not hidden_call_traced[code](N).
-hidden_call_traced[code](N)       :- hidden_call_src[code](N, Src), node_of[flow](Src, _).
+hidden_call_traced[code](N)       :- hidden_call_src[code](N, Src), has_node[flow](Src).
 hidden_call_untraced[flow](N, Src) :- hidden_call_src[code](N, Src),
                                       not has_lit[flow](Src),
                                       not has_node[flow](Src).

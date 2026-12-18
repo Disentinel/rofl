@@ -152,7 +152,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 - <a id="ident"></a>N reads Name if N [reads](#ident_in) Name in some file.
 - <a id="may_be_lit"></a>A node may be the literal V if [`lit_of`](#lit_of)(it, V).
-- <a id="may_be_node"></a>A node points to a node N if [`node_of`](#node_of)(it, N).
+- <a id="may_be_node"></a>A node points to a node N if [`data_of`](#data_of)(it, N).
 - <a id="named_decl"></a>A node declares the name Name in File if it [carries its own name](#own_name) Name and File and `around`.
 - <a id="scoped_name"></a>Name is declared in a scope in File if some scope [declares](#scope_declares) Name in File.
 - <a id="spread_arg"></a>An invocation has a spread at an index I if [`spread_args`](#spread_args)(it, I, something).
@@ -219,9 +219,9 @@ In the flow:
 
 <a id="has_lit"></a>`has_lit`(E) if [`lit_of`](#lit_of)(E, something).
 
-> the same for an object: `node_of` read where a rule asks, `has_node` whether there is one, `may_be_node` the answer
-
-`node_of` of A and B is read through its rules and never stored.
+> the same for an object: `node_of`, `has_node` whether there is one, `may_be_node` the answer. `node_of` is kept,
+> not a view: some hundred rules read it, and unfolded in each of them a parameter a helper of every package is
+> handed (packages/math of excalidraw: 194 arrays) was joined again in every one (f_node_of_is_kept_not_unfolded)
 
 <a id="node_of"></a>`node_of`(E, N) either:
 
@@ -1652,7 +1652,10 @@ In the flow:
 <a id="prototype_of"></a>The prototype of a node E is P either:
 
 1. if [`kind_proto`](#kind_proto)(E, P);
-2. if [`node_of`](#node_of)(E, N) and [`kind_proto`](#kind_proto)(N, P).
+2. if [`node_of`](#node_of)(E, N) and [`kind_proto`](#kind_proto)(N, P);
+3. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_proto`](#input_proto)(S, P).
+
+<a id="input_proto"></a>`input_proto`(S, P) if [`input_data`](#input_data)(S, N) and [`kind_proto`](#kind_proto)(N, P).
 
 `builtin_prototype` includes `array`, `string`, `number`, `boolean`, `regexp`, `bigint`, `promise`, `map`, `set`, `weakmap`, `weakset`.
 
@@ -1794,26 +1797,37 @@ In the flow:
 <a id="pat_arr"></a>`pat_arr`(T, I, X) if all of:
   - [`pattern_elem`](#pattern_elem)(P, I, T);
   - [`pat_in`](#pat_in)(something, P, T);
-  - [`node_of`](#node_of)(P, X).
+  - [`bare_data`](#bare_data)(P, X).
 
-`may_be`(T, E, N) either:
+> an array a call hands out is read through the call's label, its inputs mapped to the call's arguments
+
+<a id="key_wanted"></a>`key_wanted`(P, I) if all of:
+  - [`pattern_elem`](#pattern_elem)(P, I, T);
+  - [`pat_in`](#pat_in)(something, P, T);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(P, `inst`, via(something, something)).
+
+`may_be`(T, VK, X) either:
 
 1. if all of:
-   - [`pat_arr`](#pat_arr)(T, I, Y);
-   - [`array_elem`](#array_elem)(Y, I, V);
-   - [`own_node`](#own_node)(V, N);
-   - E is `node`;
+   - [`pattern_elem`](#pattern_elem)(P, I, T);
+   - [`pat_in`](#pat_in)(something, P, T);
+   - [`key_on`](#key_on)(P, I, VK, X);
 2. if all of:
    - [`pat_arr`](#pat_arr)(T, I, Y);
    - [`array_elem`](#array_elem)(Y, I, V);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, N);
-   - E is `input`;
+   - [`own_node`](#own_node)(V, X);
+   - VK is `node`;
 3. if all of:
    - [`pat_arr`](#pat_arr)(T, I, Y);
    - [`array_elem`](#array_elem)(Y, I, V);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `lit`, N);
-   - E is `lit`;
-4. if [`pat_arr`](#pat_arr)(T, something, Y) and [`elem_value`](#elem_value)(Y, E, N).
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, X);
+   - VK is `input`;
+4. if all of:
+   - [`pat_arr`](#pat_arr)(T, I, Y);
+   - [`array_elem`](#array_elem)(Y, I, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `lit`, X);
+   - VK is `lit`;
+5. if [`pat_arr`](#pat_arr)(T, something, Y) and [`elem_value`](#elem_value)(Y, VK, X).
 
 > an array pattern over what is not an array literal walks an iterator (a generator, a Set, a string) the model does
 > not follow, and a computed key names a member it may not know: such targets are open
@@ -1904,7 +1918,7 @@ In the flow:
 
 `elem_at` of X, I and E is read through its rules and never stored.
 
-<a id="elem_at"></a>The element I of a node X is a node E if [`node_of`](#node_of)(X, Y) and [`array_elem`](#array_elem)(Y, I, E).
+<a id="elem_at"></a>The element I of a node X is a node E if [`data_of`](#data_of)(X, Y) and [`array_elem`](#array_elem)(Y, I, E).
 
 > `list[0]`: a read by an index the layer knows is the element at that index
 
@@ -1940,7 +1954,7 @@ In the flow:
 1. if [`array_elem`](#array_elem)(X, something, E);
 2. if [`elem_somewhere`](#elem_somewhere)(X, E).
 
-<a id="host_on"></a>`host_on`(C, What, X) if [`host_src`](#host_src)(C, What, R) and [`node_of`](#node_of)(R, X).
+<a id="host_on"></a>`host_on`(C, What, X) if [`host_src`](#host_src)(C, What, R) and [`data_of`](#data_of)(R, X).
 
 `may_be`(C, VK, V) either:
 
@@ -2084,7 +2098,7 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
 1. if all of:
    - [`host_on`](#host_on)(something, `from_entries`, X);
    - [`elem_any`](#elem_any)(X, E);
-   - [`node_of`](#node_of)(E, Pair);
+   - [`data_of`](#data_of)(E, Pair);
 2. if [`keyed_made_elem`](#keyed_made_elem)(E, something) and [`node_of`](#node_of)(E, Pair).
 
 <a id="pair_key"></a>`pair_key`(Pair, K) if all of:
@@ -2102,9 +2116,9 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
 
 <a id="define_desc_arg"></a>`define_desc_arg`(D, C) if [`host_call_on`](#host_call_on)(C, "Object", "defineProperty", something) and an invocation C [passes](#arg_at) a node D at 2.
 
-<a id="define_on"></a>`define_on`(C, O) if [`define_on_arg`](#define_on_arg)(R, C) and [`node_of`](#node_of)(R, O).
+<a id="define_on"></a>`define_on`(C, O) if [`define_on_arg`](#define_on_arg)(R, C) and [`data_of`](#data_of)(R, O).
 
-<a id="define_desc"></a>`define_desc`(C, DO) if [`define_desc_arg`](#define_desc_arg)(D, C) and [`node_of`](#node_of)(D, DO).
+<a id="define_desc"></a>`define_desc`(C, DO) if [`define_desc_arg`](#define_desc_arg)(D, C) and [`data_of`](#data_of)(D, DO).
 
 The member Key of a node O holds a node V if all of:
   - [`define_on`](#define_on)(C, O);
@@ -2120,14 +2134,14 @@ The member Key of a node O holds a node V if all of:
 <a id="puts_on"></a>`puts_on`(C, X) if all of:
   - [`host_call_on`](#host_call_on)(C, O, Key, R);
   - [`host_puts`](#host_puts)(O, Key);
-  - [`node_of`](#node_of)(R, X).
+  - [`data_of`](#data_of)(R, X).
 
 `elem_somewhere`(X, E) if [`set_from`](#set_from)(X, Arr) and [`elem_any`](#elem_any)(Arr, E).
 
 <a id="set_from"></a>`set_from`(X, Arr) if all of:
   - an invocation X [is an instance](js-globals.rofl.md#es_instance) of "Set" from some release;
   - X [passes](#arg_at) a node Y at 0;
-  - [`node_of`](#node_of)(Y, Arr).
+  - [`data_of`](#data_of)(Y, Arr).
 
 > `{ [k]: v }`: a computed key whose value is known
 
@@ -2139,7 +2153,7 @@ The member Key of a node O holds a node V if all of:
 
 `may_be`(E, `node`, N) if all of:
   - D [takes its value from](#decl_value) a node Init;
-  - [`node_of`](#node_of)(Init, X);
+  - [`bare_data`](#bare_data)(Init, X);
   - [`array_elem`](#array_elem)(X, Index, V);
   - D [destructures](#destructures_at) Local at Index in File;
   - [`own_node`](#own_node)(V, N);
@@ -2252,7 +2266,7 @@ In the flow:
 
 > the object a rest reads, kept: a new member is matched by its object in one read, not through every `node_of` of it
 
-<a id="rest_obj"></a>`rest_obj`(P, R, Obj) if a pattern P [holds the object rest](#obj_rest) R taken from a node Src and [`node_of`](#node_of)(Src, Obj).
+<a id="rest_obj"></a>`rest_obj`(P, R, Obj) if a pattern P [holds the object rest](#obj_rest) R taken from a node Src and [`data_of`](#data_of)(Src, Obj).
 
 The member Key of a node R holds a node V if all of:
   - [`rest_obj`](#rest_obj)(P, R, Obj);
@@ -2263,7 +2277,7 @@ The plain member Key of a node R is a node V if some pattern [holds the object r
 
 `array_elem`(R, K, E) if all of:
   - an index I [holds the array rest](#arr_rest) R taken from a node Src;
-  - [`node_of`](#node_of)(Src, X);
+  - [`data_of`](#data_of)(Src, X);
   - [`array_elem`](#array_elem)(X, J, E);
   - J >= I;
   - K is J - I.
@@ -2277,11 +2291,11 @@ In the code:
 
 In the flow:
 
-<a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and [`node_of`](#node_of)(X, Src).
+<a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and [`data_of`](#data_of)(X, Src).
 
 The member Key of a node O holds a node V if all of:
   - [`spread_of`](#spread_of)(O, X);
-  - [`node_of`](#node_of)(X, Src);
+  - [`data_of`](#data_of)(X, Src);
   - [the member](#member_value) Key of a node Src holds V;
   - unless [`spread_hidden`](#spread_hidden)(O, X, Key).
 
@@ -2739,7 +2753,10 @@ In the flow:
 
 In the code:
 
-<a id="born_tmpl"></a>`born_tmpl`(O) if [`obj_lit`](#obj_lit)(O) and a node O [is inside a function](js-controlflow.rofl.md#in_fn).
+<a id="born_tmpl"></a>`born_tmpl`(O) either:
+
+1. if [`obj_lit`](#obj_lit)(O) and a node O [is inside a function](js-controlflow.rofl.md#in_fn);
+2. if [`array`](#array)(O) and a node O [is inside a function](js-controlflow.rofl.md#in_fn).
 
 In the flow:
 
@@ -4828,18 +4845,21 @@ The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_
    - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`own_node`](#own_node)(V, X);
    - N is `node`;
 2. if all of:
    - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `lit`, X);
    - N is `lit`;
 3. if all of:
    - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, X);
    - N is `input`;
    - unless [`input_of`](#input_of)(X, G).
@@ -4848,6 +4868,7 @@ The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_
   - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
   - [`input_of`](#input_of)(S, G);
+  - [`inside`](#inside)(G, Obj);
   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, X);
   - [`input_of`](#input_of)(X, G).
 
@@ -4931,12 +4952,14 @@ In the flow:
    - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`own_node`](#own_node)(V, X);
    - N is `node`;
 2. if all of:
    - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `lit`, X);
    - N is `lit`.
 
@@ -4949,6 +4972,7 @@ In the flow:
    - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, param(F, I));
    - N is `input`;
    - E is param(F, I);
@@ -4957,6 +4981,7 @@ In the flow:
    - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, this(M));
    - N is `input`;
    - E is this(M);
@@ -4965,6 +4990,7 @@ In the flow:
    - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, field(M, K));
    - N is `input`;
    - E is field(M, K);
@@ -4973,6 +4999,7 @@ In the flow:
    - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, hop(A, B, D));
    - N is `input`;
    - E is hop(A, B, D);
@@ -4980,6 +5007,7 @@ In the flow:
    - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
+   - [`inside`](#inside)(G, Obj);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, pfield(Src, K));
    - N is `input`;
    - E is pfield(Src, K);
@@ -4991,12 +5019,14 @@ In the flow:
   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
   - [`input_of`](#input_of)(S, G);
+  - [`inside`](#inside)(G, Obj);
   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, pfield(Src, KV)).
 
 <a id="sx_wk_in"></a>`sx_wk_in`(G, S, KV, X) if all of:
   - [`mwrite_k`](#mwrite_k)(Obj, KV, V);
   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
   - [`input_of`](#input_of)(S, G);
+  - [`inside`](#inside)(G, Obj);
   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, X);
   - [`input_of`](#input_of)(X, G).
 
@@ -5811,7 +5841,17 @@ The plain member Key of a node X is a node V either:
 
 The static member Key of a class CD is a node V if CD [is a class](#class_like) and [`sx_mwrite`](js-concat.rofl.md#sx_mwrite)(CD, Key, V).
 
-<a id="member_obj"></a>`member_obj`(a [member access](#member_node_v) N, O, Obj) if [`bare_node`](#bare_node)(O, Obj) and [`object_of`](js-structure.rofl.md#object_of)(N, O).
+<a id="member_obj"></a>`member_obj`(N, O, Obj) either:
+
+1. if all of:
+   - [`bare_node`](#bare_node)(O, Obj);
+   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+   - N is a [member access](#member_node_v);
+2. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
+   - [`input_data`](#input_data)(S, Obj);
+   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+   - N is a [member access](#member_node_v).
 
 <a id="member_at"></a>`member_at`(N, O, Obj, Key) if [`member_obj`](#member_obj)(N, O, Obj) and N [selects](#selects) Key.
 
@@ -5840,12 +5880,64 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 > call's own argument where the summary says a parameter. The instance stores nothing. What asks of the object
 > itself (is the member set, changed outside, written) reads both: `member_any`, `member_obj_any`.
 
-`bare_node` of A and B is read through its rules and never stored.
-
 <a id="bare_node"></a>`bare_node`(E, N) either:
 
 1. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `node`, N);
-2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_node`](#input_node)(S, N).
+2. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - [`code_node`](#code_node)(N);
+3. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - unless [`at`](#at)(N, something, something);
+4. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - N [comes out of](#external_value) some module;
+5. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - [`fn_value`](js-surface.rofl.md#fn_value)(N).
+
+> What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
+> module) and a value that is no node of the tree (an instance): a helper every package calls is handed thousands
+> of values, and each expression reading the parameter took them all (f_node_of_is_kept_not_unfolded). A reader that walks the data itself (its elements, its keys) asks `data_of`,
+> which unfolds them where it asks.
+
+In the code:
+
+<a id="code_node"></a>`code_node`(N) either:
+
+1. if N is a [function](js-callgraph.rofl.md#fn_node);
+2. if [`class`](#class)(N);
+3. if [`program`](#program)(N, something);
+4. if N [is an external module](#external_module);
+5. if N [imports from outside](#external_import) some name from some module in some file.
+
+`data_of` of A and B is read through its rules and never stored.
+
+> the same without what a call's label holds (`via_node`): a template's own contents are its inputs, which a call
+> maps to its arguments only through the label (`key_on`)
+
+`bare_data` of A and B is read through its rules and never stored.
+
+In the flow:
+
+<a id="bare_data"></a>`bare_data`(E, N) either:
+
+1. if [`bare_node`](#bare_node)(E, N);
+2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_data`](#input_data)(S, N).
+
+<a id="data_of"></a>`data_of`(E, N) either:
+
+1. if [`node_of`](#node_of)(E, N);
+2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_data`](#input_data)(S, N).
+
+<a id="input_data"></a>`input_data`(S, N) if all of:
+  - [`input_node`](#input_node)(S, N);
+  - [`at`](#at)(N, something, something);
+  - unless [`code_node`](#code_node)(N).
 
 > A READ OFF A PARAMETER IS THE FUNCTION'S INPUT TOO: `pfield(S, Key)`, the Key of what the parameter S is handed.
 > In the body it is the general case, what any caller's object holds under Key, said once for the parameter and
@@ -6063,7 +6155,7 @@ In the flow:
   - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(F, Key);
   - [`recv_of`](#recv_of)(C, R).
 
-<a id="key_wanted"></a>`key_wanted`(R, Key) if [`key_call`](#key_call)(something, R, Key).
+`key_wanted`(R, Key) if [`key_call`](#key_call)(something, R, Key).
 
 > the call of a function that hands out a Key of its parameter: the Key read off this call's argument
 
@@ -6287,13 +6379,15 @@ In the flow:
 
 `input_node`(T, X) if [`hop_node`](#hop_node)(T, X).
 
-`key_on`(R, Key, N, E) either:
+`key_on`(R, Key, `input`, field(M, Key)) if [`key_this`](#key_this)(R, Key, M).
 
-1. if [`key_this`](#key_this)(R, Key, M), N is `input`, and E is field(M, Key);
-2. if all of:
-   - [`key_wanted`](#key_wanted)(R, Key);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O));
-   - [`via_holds`](#via_holds)(C, O, Key, N, E).
+> (an instance is held by every expression that reads it: a key the instance holds is met with the expressions that
+> want that key by an index on the key, not with every holder of the instance and then a check of the key,
+> f_key_on_met_every_holder_of_an_instance)
+
+<a id="wanted_inst"></a>`wanted_inst`(R, C, O, Key) if [`key_wanted`](#key_wanted)(R, Key) and [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
+
+`key_on`(R, Key, VK, X) if [`wanted_inst`](#wanted_inst)(R, C, O, Key) and [`via_holds`](#via_holds)(C, O, Key, VK, X).
 
 <a id="via_obj"></a>`via_obj`(a [member access](#member_node_v) N, O, C, Obj) if [`may_be`](js-api-effects.rofl.md#may_be)(O, `inst`, via(C, Obj)) and [`object_of`](js-structure.rofl.md#object_of)(N, O).
 
@@ -6326,9 +6420,9 @@ In the flow:
   - [`wants`](#wants)(C, O, Key);
   - [`ret_via`](#ret_via)(F, B, O).
 
-> Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside.
-
-`ret_holds` of A and B is read through its rules and never stored.
+> Asked only of an F that hands O out, bare or through a call: what sx_holds reads it beside. Kept, not a view: as a
+> view every call F hands O out through was a row of its own, met by every key wanted of O
+> (f_asked_met_every_call_o_came_through).
 
 <a id="ret_holds"></a>`ret_holds`(F, O) either:
 
@@ -6372,9 +6466,14 @@ In the flow:
 2. if all of:
    - [`asked`](#asked)(F, O, Key);
    - [`ret_bare`](#ret_bare)(F, O);
+   - [`array_elem`](#array_elem)(O, Key, V);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, X);
+3. if all of:
+   - [`asked`](#asked)(F, O, Key);
+   - [`ret_bare`](#ret_bare)(F, O);
    - [`sx_mset`](#sx_mset)(O, Key, VK, X);
    - [`holds_members`](#holds_members)(O);
-3. if all of:
+4. if all of:
    - [`ret_via`](#ret_via)(F, C, O);
    - [`asked`](#asked)(F, O, Key);
    - [`via_holds`](#via_holds)(C, O, Key, VK, X).
@@ -7571,10 +7670,13 @@ The plain member X of a node N is a node E either:
 
 <a id="iter_elem"></a>A node X has an element E either:
 
-1. if [`walked`](#walked)(X) and [the element](#elem_at) some index of X is E;
+1. if all of:
+   - [`walked`](#walked)(X);
+   - [`data_of`](#data_of)(X, Y);
+   - [`array_elem`](#array_elem)(Y, something, E);
 2. if [`walks`](#walks)(X, Y) and [`elem_somewhere`](#elem_somewhere)(Y, E).
 
-<a id="walks"></a>`walks`(X, Y) if [`walked`](#walked)(X) and [`node_of`](#node_of)(X, Y).
+<a id="walks"></a>`walks`(X, Y) if [`walked`](#walked)(X) and [`data_of`](#data_of)(X, Y).
 
 A node has an element E if all of:
   - [`walked`](#walked)(it);
