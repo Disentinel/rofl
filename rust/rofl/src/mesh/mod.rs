@@ -1649,10 +1649,6 @@ pub fn main(args: Vec<String>) {
             if let Some(why) = resume::refused(&prog) {
                 return Err(why.into());
             }
-            // (the world kept was given its scans' answers: before they answer, everything they gave reads as gone)
-            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() {
-                return Err("its scans answer first".into());
-            }
             // (a wall the change meets declines it: the world is evaluated whole)
             if ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || std::env::var_os("ROFL_NODE").is_some() {
                 return Err("the run has ticks or a question that walks the world".into());
@@ -1692,6 +1688,11 @@ pub fn main(args: Vec<String>) {
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             if beside && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
                 return Err("the facts it would lose are more than an eighth of it".into());
+            }
+            // (a world kept with its scans' answers, taken up in the round before they answer: all they gave reads as
+            // gone, to be given again a round later; the round they answer takes it up)
+            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
+                return Err("its scans answer first".into());
             }
             for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
                 // (the rules said as facts move with the rules, which the state was placed by again; which relations
