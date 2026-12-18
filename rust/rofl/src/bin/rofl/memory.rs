@@ -162,6 +162,11 @@ pub fn watch(answers: Option<bool>) {
                 MEMORY_FULL.store(used >= may, Relaxed);
                 if used >= may && used + leap >= edge {
                     let gb = crate::load::gb;
+                    let answered = crate::load::ANSWERED.load(Relaxed);
+                    if answered > 0 {
+                        eprintln!("{}; the answers above are all there are{}, and the memory ran out after them, while the world was being kept: it is not kept, the next run evaluates it again", rofl::engine::memory_said(), if answered == 2 { " (partial, as they say)" } else { "" });
+                        std::process::exit(if answered == 2 { crate::load::PARTIAL } else { 0 });
+                    }
                     eprintln!("{}; the world did not stop before the edge where the system kills it ({}, rising up to {} between two looks): the process ends here, without an answer", rofl::engine::memory_said(), gb(edge), gb(leap));
                     if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
                     match answers {

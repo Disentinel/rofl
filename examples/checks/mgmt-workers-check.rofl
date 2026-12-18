@@ -1,0 +1,39 @@
+-- examples/checks/mgmt-workers-check.rofl — mgmt_workers: bets handed out between agents of two vendors by role and by
+-- what is left of each one's metered windows. claude builds; codex reviews and tests as an outside agent. codex has
+-- used 70% of its five hours and a daily check takes 10% of each: a review forecast at 15% fits, a usability run at
+-- 30% does not. A bet given to a worker whose role does not take its kind is miscast; claude's week, past 100%, is
+-- over its meter; a kind no role takes has no taker; a bet with no forecast is uncosted.
+capacity(threads, 4).
+worker(claude, anthropic).  worker(codex, openai).
+takes(claude, build).  takes(codex, review).  takes(codex, usability).
+window(claude, h5).  window(claude, week).  window(codex, h5).  window(codex, week).
+meter(claude, h5, 20, 2026121808, app).  meter(claude, week, 60, 2026121808, app).  meter(claude, week, 95, 2026121810, app).
+meter(codex, h5, 70, 2026121808, app).   meter(codex, week, 30, 2026121808, app).
+recurs(codex, daily_check, h5, 10).  recurs(codex, daily_check, week, 2).
+
+bet(b_review, "review a pull request as a second vendor").  kind(b_review, review).
+takes_of(b_review, h5, 15).  takes_of(b_review, week, 3).
+bet(b_usab, "run the usability brief as an outside agent").  kind(b_usab, usability).
+takes_of(b_usab, h5, 30).  takes_of(b_usab, week, 8).
+bet(b_build, "build a feature").  kind(b_build, build).  takes_of(b_build, h5, 10).  takes_of(b_build, week, 10).
+assigned(b_build, claude).  runs(t_build, b_build).  thread(t_build, working).
+bet(b_wrong, "a build given to the reviewer").  kind(b_wrong, build).  takes_of(b_wrong, h5, 5).  assigned(b_wrong, codex).
+runs(t_wrong, b_wrong).  thread(t_wrong, working).
+bet(b_design, "a design nobody's role takes").  kind(b_design, design).  takes_of(b_design, h5, 5).
+bet(b_nocost, "a review with no forecast").  kind(b_nocost, review).
+
+mgmt_workers_wrong(used)          :- not used(claude, week, 95).
+mgmt_workers_wrong(codex_room)    :- not headroom(codex, h5, 15).
+mgmt_workers_wrong(review_offer)  :- not offer(b_review, codex).
+mgmt_workers_wrong(review_claude) :- offer(b_review, claude).
+mgmt_workers_wrong(usab_fits)     :- can_take(codex, b_usab).
+mgmt_workers_wrong(usab_taker)    :- not no_taker(b_usab).
+mgmt_workers_wrong(miscast)       :- not miscast(b_wrong, codex).
+mgmt_workers_wrong(over)          :- not over_meter(claude, week).
+mgmt_workers_wrong(over_codex)    :- over_meter(codex, _).
+mgmt_workers_wrong(design)        :- not no_taker(b_design).
+mgmt_workers_wrong(uncosted)      :- not uncosted(b_nocost).
+mgmt_workers_wrong(build_owed)    :- owes(coordinator, unassigned, b_build).
+mgmt_workers_wrong(review_owed)   :- not todo(coordinator, unassigned, b_review, "give the bet to a worker it is offered to (offer(B, W)): the role takes its kind, the windows hold it").
+mgmt_workers_wrong(owner_owed)    :- not owes(owner, no_taker, b_design).
+alarm(mgmt_workers_wrong).

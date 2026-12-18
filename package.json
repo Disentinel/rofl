@@ -33,8 +33,7 @@
     "policy.rofl",
     "safety.rofl",
     "LICENSE",
-    "README.md",
-    "LIMITS.md"
+    "README.md"
   ],
   "repository": {
     "type": "git",
