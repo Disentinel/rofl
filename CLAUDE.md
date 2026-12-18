@@ -64,7 +64,7 @@ Before a brief goes to a worker, the coordinator answers these in it:
     npm run findings         the ledger, rendered
     npm run features         what the system can do, which demo shows it, what promises it
     npm run repl             `? L`, `why L`, `whynot L`, `excise F`, `budget N { CMD }`; answers in sentences where a phrase exists, asks in them, loads a `.rofl.md` world
-    npm run scan             -- <dir> [--out F]   a directory of JS/TS in, oxc's tree (domains/cs/software/code/js/scanner/oxc_scan, [ast_oxc]) and the host's path and string facts out; then `rofl why L @js F`, whose domains/cs/software/code/js/oxc-roles.rofl reads the tree into the roles (docs/cli.md). The notebook host still scans with Babel
+    npm run scan             -- <dir> [--out F] [--skip GLOB]...   a directory of JS/TS in, oxc's tree (domains/cs/software/code/js/scanner/oxc_scan, [ast_oxc]) and the host's path and string facts out; then `rofl why L @js F`, whose domains/cs/software/code/js/oxc-roles.rofl reads the tree into the roles (docs/cli.md). The notebook host still scans with Babel
     npm run report           -- <files>   the epistemic report over a set of packs
     npm run depends          · cleanliness · layering · nullary — the models over the tree itself
     npm run speccheck        every duty in facts/spec.rofl, and which check stands for it; `-- --write` rewrites the [checks] book

@@ -312,6 +312,8 @@ check[checks]("rust/rofl/tests/whynot_rows.rs", "a_name_of_two_arities_is_read_a
 check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_a_quantile_that_holds_stops_nowhere", test).
 check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_each_file_says_where_it_stops", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_loads_its_rules_scans_its_root_and_takes_an_edit_by_delta", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_hands_its_scanner_the_paths_to_skip", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_sealed_world_file_that_scans_answers_the_same_when_asked_again", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
 check[checks]("facts/goldens.rofl", "blam", world).

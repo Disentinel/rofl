@@ -647,7 +647,8 @@ fn tree_roots() -> Vec<PathBuf> {
 /// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
 /// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder (a folder: every `.rofl` file under it, by path), and `scan_root(NAME,
 /// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by
-/// the scan the world asks for its own input with. The files to load in order: the libraries, the files loaded, the
+/// the scan the world asks for its own input with; `skip(NAME, GLOB)` hands that scanner `--skip GLOB`, a path it leaves
+/// out. The files to load in order: the libraries, the files loaded, the
 /// world file itself and, where it scans, the requests written beside the kept worlds. None for a file that is no
 /// world file.
 pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
@@ -679,10 +680,20 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     }
     for p in &packages { out.extend(package_books(path, &dir, p)?); }
     out.push(absolute(path));
+    let skips: Vec<Vec<String>> = facts("skip").into_iter().filter(|g| g.len() == 2).collect();
+    if let Some(g) = skips.iter().find(|g| !roots.iter().any(|r| r.first() == g.first())) {
+        return Err(format!("{}: skip({}, ..) names no scan_root({}, ..) of this world", path.display(), g[0], g[0]));
+    }
     if !roots.is_empty() {
         let mut req = String::from("-- the scans of a world file, written by the engine\n");
         for r in roots.iter().filter(|r| r.len() == 2) {
-            let cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
+            let mut cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
+            for g in skips.iter().filter(|g| g[0] == r[0]) {
+                if g[1].is_empty() || g[1].contains(char::is_whitespace) {
+                    return Err(format!("{}: skip({}, {:?}): a glob is one word, no spaces", path.display(), g[0], g[1]));
+                }
+                cmd += &format!(" --skip {}", g[1]);
+            }
             let root = normal(&dir.join(&r[1]));
             req += &format!("scanner({}, {:?}).\nscan_request({}, {:?}).\n", r[0], cmd, r[0], root.display().to_string());
         }

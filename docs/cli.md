@@ -1797,7 +1797,7 @@ its own input names it as its scanner: `scanner(js, "rofl scan path/to/src")`.
 
 | stage | runs on | reads | writes |
 |---|---|---|---|
-| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts` and `.min.js` left out | `code.rofl` |
+| `npm run scan` | node: `domains/cs/software/code/js/scanner/cli.ts` | every `.js .ts .tsx .mjs .cjs .jsx .mts .cts` under the directory, `node_modules`, dot directories, `.d.ts` and `.min.js` left out, and the paths each `--skip GLOB` names (*A world file*, `skip`) | `code.rofl` |
 | the scanner | `domains/cs/software/code/js/scanner/oxc_scan` (oxc, parallel; built by cargo on first use, else the one beside the installed engine) | one file's text, named by its path from the directory | `node[ast_oxc](Id, Kind, File)`, `line[ast_oxc](Id, Line)`, `start[ast_oxc](Id, Offset)`, `child[ast_oxc](Parent, Field, Index, Child)`, `attr[ast_oxc](Id, Key, Value)`, `file[ast_oxc](Root, File)`, `parse_error[ast_oxc](File, Message)`; the contract is the header of `domains/cs/software/code/js/scanner/oxc_scan/src/main.rs` |
 | the host facts | `domains/cs/software/code/js/scanner/host_facts.ts` `hostFacts` | the paths | `has_file[fs](Dir, Name)` and `has_dir[fs](Parent, Name)` (the files and directories in their own ledger, a directory named by its path, `"."` the root; the model joins a path with `concat`); a specifier is cut by the model itself (`str_segs[code]`, `str_seg[code]`, `str_char0[code]`, `str_scheme[code]` in domains/cs/software/code/js/rules/js-modules.rofl), so editing a string is an edit of its file alone and is taken by delta |
 | the model | `rofl`, Rust | `@js` and `code.rofl` | the model's relations: `calls`, `flows`, `effect_of`, ... (`domains/cs/software/code/js/docs/` renders each file of it in sentences). `domains/cs/software/code/js/oxc-roles.rofl` reads the raw tree into the roles of `roles.rofl`; the rules read the roles |
@@ -1950,6 +1950,7 @@ A file named `world.rofl` or `NAME.world.rofl` is the entry point of a world, wr
 uses(js).                    -- the library js, as @js loads it
 loads("rules/mine.rofl").    -- a file of rules, from the world file's folder
 scan_root(js, "src/").       -- the facts of a folder, by the library's scanner
+skip(js, "*.test.ts").       -- a path under it the scanner leaves out
 ```
 
 `rofl ask L world.rofl` loads the libraries, then the files, then the world file itself, and asks the scanner of each
@@ -1961,6 +1962,17 @@ the next, 4.6 s after one file was edited, of which the scan of the whole folder
 what it read (`-- reads: PATH`), or the world is not kept. `loads(DIR)`, a folder, loads every `.rofl` file under it by path (*A world as a database*). `uses(NAME)` is `@NAME`, and `uses(NAME, "^1")` is
 `@NAME@^1` (*Model libraries*). The folder is one scan request, so an
 edit scans it whole again; a request a file is to come.
+
+**Fewer sources: `skip(NAME, GLOB)`.** Each `skip` hands the scanner of `scan_root(NAME, ..)` the words `--skip GLOB`,
+and the scanner leaves out every path under the folder the glob names, as `.gitignore` reads one: `*` and `?` within a
+name, `**` across folders; a glob without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from
+the folder (`vendor/**`); a folder skipped is not walked. `rofl scan` (oxc) and `ts_tree` (@graph) take `--skip GLOB`
+on their own command line too. A glob is one word; a `skip` whose library the world scans nothing of is refused. What it
+saves is the facts of the files left out and the work over them, which grows faster than they do: hono's `src` is 268
+files and 1.68 M facts, its tests 111 files and 74 % of the facts; `calls[code]` over @js on 2 cores in a cgroup of 2 GB
+has no answer after 2 minutes with the tests; with `skip(js, "*.test.ts")`, `skip(js, "*.test.tsx")` and
+`sealed(provenance)` it answers in 14 s and 1.2 GB, `@cs/software/code/graph`'s `call_named` in 12 s and 1.4 GB
+(`rust/rofl/tests/world_file.rs` holds the words a scanner is given).
 
 **The packages a program uses.** `packages(npm, "package-lock.json", "enox://rofl.enox.dev/packages.rofl.enox.dev")`
 in a world file reads the lockfile and loads, from that Enox node, the book of each package and version it holds

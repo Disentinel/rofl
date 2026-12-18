@@ -418,7 +418,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
                     eprintln!("{k} is fresh: {}", rows_said(&img));
                     return;
                 }
-                if ask_image(&o, &img) {
+                if ask_image(&o, &img, image_record(k).ok().as_ref()) {
                     let (refused, partial) = answers(&mut Session::fresh(o.budget), &o, false, None);
                     if refused { std::process::exit(QUESTION_REFUSED); }
                     if partial { std::process::exit(PARTIAL); }
@@ -466,7 +466,9 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // edit, where one taken on from the kept state reads and writes the whole world again; rules edited, files
         // come or gone, or a world live can not start, are taken on from the kept state)
         let own = || RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && took.iter().all(|t| rofl::mesh::facts_alone(t)));
-        if (!o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && o.out.is_none() && own() && from_live(&o, p, true)) {
+        // (a live world reads its files and runs no scan: a world that scans is not started live)
+        let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
+        if (!o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (!o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
             let (refused, partial) = answers(&mut s, &o, false, None);
@@ -727,7 +729,9 @@ fn open_image(o: &Opts, world: &[String], k: &str) -> rofl::mesh::image::Image {
 }
 
 /// The questions answered from the rows of a kept world, where each is one they answer.
-fn ask_image(o: &Opts, img: &rofl::mesh::image::Image) -> bool {
+/// `scan_failed` is answered from the record where the image does not hold it (a sealed world lets go of what no rule
+/// reads): no row where no scan of the record failed.
+fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::kept::Record>) -> bool {
     if o.qs.is_empty() || !o.qs.iter().all(|q| matches!(q, Q::Ask(_))) {
         return false;
     }
@@ -743,7 +747,8 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image) -> bool {
     let mut told = Vec::new();
     for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
         // (under a cone the rows hold `scan_failed` only where a scan failed: every run asks it, `--asked`)
-        let a = rofl::mesh::ask::answer(&rels, img.coned, false, l).or_else(|| (l == SCAN_FAILED && img.coned).then(|| rofl::mesh::ask::empty(l)).flatten());
+        let none_failed = record.is_some_and(|r| r.scans.iter().all(|sc| !sc.failed));
+        let a = rofl::mesh::ask::answer(&rels, img.coned, false, l).or_else(|| (l == SCAN_FAILED && (img.coned || none_failed)).then(|| rofl::mesh::ask::empty(l)).flatten());
         let Some(a) = a else { return false };
         let at = rofl::mesh::ask::places(&rels, &a);
         told.push((l.to_string(), a, at));
@@ -987,7 +992,7 @@ fn from_image(o: &Opts, slot: &str) -> bool {
             return false;
         }
     };
-    if !ask_image(o, &img) { return false; }
+    if !ask_image(o, &img, crate::kept::parse(&note).as_ref()) { return false; }
     crate::kept::touch(&p);
     let size = std::fs::metadata(&p).map_or(String::new(), |m| format!(", {:.1} MB", m.len() as f64 / 1e6));
     eprintln!("answered from the kept world {p}{size}: nothing evaluated");
