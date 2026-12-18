@@ -59,6 +59,15 @@ fn a_world_is_raised_and_its_conclusions_kept_as_volumes() {
     std::fs::copy(dir.join("more.rofl"), dir.join("vols/more/more.rofl")).unwrap();
     assert_eq!(rofl(&dir, &["ask", "both(B)", "db.world.rofl"]).0, "B = n\n\n");
 
+    // the places of the values exported go with them: the answer read from the volume says file and line
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/a.ts"), "x\nx\ncall a()\n").unwrap();
+    std::fs::write(dir.join("p.rofl"), "site[fixpointplan](at, tree).\nat[tree](n1, \"src/a.ts\", 3).\nat[tree](n9, \"src/a.ts\", 1).\nuses(n1, n2).\n").unwrap();
+    rofl(&dir, &["ask", "uses(A, B)", "p.rofl", "--out", "placed.rofl"]);
+    let v = std::fs::read_to_string(dir.join("placed.rofl")).unwrap();
+    assert!(v.contains("R at tree 3 1\n") && !v.contains("n9"), "{v}");
+    assert_eq!(rofl(&dir, &["ask", "uses(A, B)", "placed.rofl"]).0, "A = n1, B = n2\n  A: src/a.ts:3  call a()\n\n");
+
     // --out takes asks alone
     let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["why", "reach(a, b)", "w.rofl", "--out", "x.rofl"]).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
     assert!(!o.status.success() && !dir.join("x.rofl").exists());

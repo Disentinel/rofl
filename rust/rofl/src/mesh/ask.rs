@@ -170,6 +170,7 @@ pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
     let mut out = format!("{}\n", rofl_parse::COLUMNS);
     let (mut facts, mut total) = (String::new(), 0);
     let mut seen: std::collections::HashSet<(String, usize)> = Default::default();
+    let mut blocks: Vec<(&str, usize, Vec<&[u64]>)> = Vec::new();
     for q in qs {
         let mut h = Heap::default();
         let cs = rofl_parse::parse(&mut h, &format!("{}.", q.trim().trim_end_matches('.'))).map_err(|e| format!("{q}: {}", e))?;
@@ -205,48 +206,68 @@ pub fn volume(rels: &[Rows], qs: &[&str]) -> Result<(String, usize), String> {
             let rows: Vec<&[u64]> = if arity == 0 { (0..r.n.min(1)).map(|_| &[][..]).collect() } else {
                 r.rows.chunks(arity).filter(|row| same.iter().all(|&(a, b)| row[a] == row[b]) && bound.iter().all(|(c, t)| text(row[*c]) == *t)).collect()
             };
-            let (rel, bk) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((r.name, "main"));
-            // the rows whose values are all atoms, strings or integers go in columns, the rest as text; each value
-            // looked up once: its number in the table, or None where it is written as text
-            let (mut table, mut terms): (crate::mesh::HashMap<u64, Option<usize>>, String) = (Default::default(), String::new());
-            let mut size = 0;
-            let mut cols: Vec<&[u64]> = Vec::new();
-            for row in rows {
-                let mut simple = arity > 0;
-                for &v in row {
-                    let k = *table.entry(v).or_insert_with(|| {
-                        let term = match (val::as_int(v), d.get(v)) {
-                            (Some(i), _) => format!("i {i}\n"),
-                            (_, Some(val::Entry::Atom(a))) if !a.contains(['\n', '\r']) => format!("a {a}\n"),
-                            (_, Some(val::Entry::Str(s))) => format!("s {}\n", esc(&s)),
-                            _ => return None,
-                        };
-                        terms.push_str(&term);
-                        size += 1;
-                        Some(size - 1)
-                    });
-                    simple &= k.is_some();
-                }
-                if simple {
-                    cols.push(row);
-                } else {
-                    let args: Vec<String> = row.iter().map(|&v| text(v)).collect();
-                    facts.push_str(&if args.is_empty() { format!("{rel}[{bk}]().\n") } else { format!("{rel}[{bk}]({}).\n", args.join(", ")) });
-                    total += 1;
-                }
+            blocks.push((r.name, arity, rows));
+        }
+    }
+    // the rows that place each value exported (`site[fixpointplan](R, B)`: `R[B](N, File, Line)`), and the site
+    // itself, so that the world that reads the volume says where each answer is
+    let find = |name: &str, arity: usize| rels.iter().find(|r| r.name == name && r.arity == arity && r.plain);
+    if let Some(site) = find("site[fixpointplan]", 2) {
+        let named: crate::mesh::HashSet<u64> = blocks.iter().flat_map(|b| b.2.iter().flat_map(|r| r.iter().copied())).collect();
+        let sites: Vec<&[u64]> = site.rows.chunks(2).collect();
+        let placing: Vec<(&str, Vec<&[u64]>)> = sites.iter().filter_map(|r| {
+            let p = find(&format!("{}[{}]", text(r[0]), text(r[1])), 3)?;
+            Some((p.name, p.rows.chunks(3).filter(|x| named.contains(&x[0])).collect::<Vec<_>>()))
+        }).filter(|(_, rows)| !rows.is_empty()).collect();
+        if !placing.is_empty() {
+            blocks.push((site.name, 2, sites));
+            for (name, rows) in placing {
+                blocks.push((name, 3, rows));
             }
-            total += cols.len();
-            if cols.is_empty() {
-                continue;
+        }
+    }
+    for (name, arity, rows) in blocks {
+        let (rel, bk) = name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((name, "main"));
+        // the rows whose values are all atoms, strings or integers go in columns, the rest as text; each value
+        // looked up once: its number in the table, or None where it is written as text
+        let (mut table, mut terms): (crate::mesh::HashMap<u64, Option<usize>>, String) = (Default::default(), String::new());
+        let mut size = 0;
+        let mut cols: Vec<&[u64]> = Vec::new();
+        for row in rows {
+            let mut simple = arity > 0;
+            for &v in row {
+                let k = *table.entry(v).or_insert_with(|| {
+                    let term = match (val::as_int(v), d.get(v)) {
+                        (Some(i), _) => format!("i {i}\n"),
+                        (_, Some(val::Entry::Atom(a))) if !a.contains(['\n', '\r']) => format!("a {a}\n"),
+                        (_, Some(val::Entry::Str(s))) => format!("s {}\n", esc(&s)),
+                        _ => return None,
+                    };
+                    terms.push_str(&term);
+                    size += 1;
+                    Some(size - 1)
+                });
+                simple &= k.is_some();
             }
-            out.push_str(&format!("T {size}\n{terms}R {rel} {} {arity} {}\n", if bk == "main" { "-" } else { bk }, cols.len()));
-            for j in 0..arity {
-                for (k, row) in cols.iter().enumerate() {
-                    if k > 0 { out.push(' '); }
-                    radix36(table[&row[j]].unwrap_or_default(), &mut out);
-                }
-                out.push('\n');
+            if simple {
+                cols.push(row);
+            } else {
+                let args: Vec<String> = row.iter().map(|&v| text(v)).collect();
+                facts.push_str(&if args.is_empty() { format!("{rel}[{bk}]().\n") } else { format!("{rel}[{bk}]({}).\n", args.join(", ")) });
+                total += 1;
             }
+        }
+        total += cols.len();
+        if cols.is_empty() {
+            continue;
+        }
+        out.push_str(&format!("T {size}\n{terms}R {rel} {} {arity} {}\n", if bk == "main" { "-" } else { bk }, cols.len()));
+        for j in 0..arity {
+            for (k, row) in cols.iter().enumerate() {
+                if k > 0 { out.push(' '); }
+                radix36(table[&row[j]].unwrap_or_default(), &mut out);
+            }
+            out.push('\n');
         }
     }
     out.push_str(&facts);

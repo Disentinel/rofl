@@ -546,7 +546,9 @@ refused until `--anew` evaluates it again; the world a question verb keeps by it
 **A volume of conclusions.** `--out V` on `rofl ask` (or `rofl load --ask L ...`, several asks into one volume)
 writes the rows the asks name, every argument of each, as base facts in the column form a scanner writes
 (*The scanner's contract*, below), and prints none: `rofl ask 'edge2(A, B)' cols.rofl rules.rofl --out e2.rofl`. A
-value that is no atom, string or integer goes as a fact of text beside the columns. Any world reads V without the
+value that is no atom, string or integer goes as a fact of text beside the columns. The rows that place a value
+exported (`site[fixpointplan](at, tree)`: `at[tree](N, File, Line)` of the JS and Rust models) go with it, and the
+site, so an answer read from the volume names `File:Line` and its text as one from the world did. Any world reads V without the
 lexer, so a conclusion computed once is a base fact of the next world: a million rows of facts take 1.0 s to read in
 columns against 4.7 s in text, the export itself 0.24 s (fast build, 2026-12-18). From a kept world
 (`--kept F`, or the one a question verb kept) the rows are written without evaluating. Only `ask` takes `--out`.
