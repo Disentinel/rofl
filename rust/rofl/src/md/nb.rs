@@ -1,9 +1,10 @@
-//! A notebook run natively: the port of notebook/kernel.ts and playground/host.ts for a notebook over no code, which prints as
-//! `npm run nb -- FILE` does (`print`). What a notebook asks is `? L`, `never L`, `unsure L`, `why L`, `whynot L`, `excise F`, `extends R`,
-//! and a line in English; `draw` and a notebook over code (`model: js`, `code:`) are not native yet and are refused, said so.
+//! A notebook run natively: the port of notebook/kernel.ts and playground/host.ts, which prints as `npm run nb -- FILE` does
+//! (`print`). What a notebook asks is `? L`, `never L`, `unsure L`, `why L`, `whynot L`, `excise F`, `extends R`, and a line in
+//! English; a notebook over code (`model: js`, `code:`) reads its files through md/code.rs; `draw` is not native yet and is refused.
 use super::reader::{plural, Question, R};
 use super::rx::{self, g};
 use super::vocab::Vocabulary;
+use super::code::{Node, Nodes};
 use super::{assemble, cells_of, home_of, prose_split, read_book, split, Assembled, Kind, PartC, OWN};
 use crate::engine::WhynotBounds;
 use crate::rofl_parse::{self, Book, Elem};
@@ -35,7 +36,7 @@ pub struct NbLine { pub line: usize, pub kind: String, pub text: String, pub ver
     pub note: Option<String>, pub why: Option<String>, pub unasked: Option<String>, pub chain: Option<Vec<String>>, pub brief: Option<String>,
     pub read_as: Option<String>, pub headline: Option<String>, pub cut: bool }
 pub struct NbCell { pub index: usize, pub kind: &'static str, pub line: usize, pub errors: Vec<String>, pub notes: Vec<String>, pub lines: Vec<NbLine> }
-pub struct NbResult { pub status: &'static str, pub cut: Option<String>, pub cells: Vec<NbCell>, pub errors: Vec<String> }
+pub struct NbResult { pub status: &'static str, pub cut: Option<String>, pub cells: Vec<NbCell>, pub errors: Vec<String>, pub unresolved: Vec<String> }
 
 // ------------------------------------------------------------------ proofs as a person reads them
 fn re_sub(js: &str, s: &str, all: bool, f: impl FnMut(&regex::Captures) -> String) -> String { rx::replace(js, s, all, f) }
@@ -96,9 +97,27 @@ pub fn folded(text: &str) -> String {
     out.join("\n")
 }
 
-/// The chain of a value, if the proof has one (playground/chain.ts `chainOf`). A notebook has no code, so no step is a node of it and only the
-/// answer's own step, and the steps of the `sx_*` relations, are written.
-fn chain_of(raw: &str, say: &dyn Fn(&str) -> String) -> Vec<String> {
+/// What a step of the value layer stands for, by the first premise relation named here (playground/chain.ts `ROLE`).
+const ROLE: [(&str, &str); 57] = [
+    ("literal_kind", "the literal"), ("interpolated", "a template"), ("node_value_kind", "the value"), ("ext_member", "read from outside the code"),
+    ("ext_call", "made outside the code"), ("external_import", "imported from outside the code"), ("external_destructured", "imported from outside the code"),
+    ("external_value", "from outside the code"), ("free_global", "a global"), ("es_instance", "a built-in object"), ("caught_value", "caught"),
+    ("callback_param", "the callback's parameter"), ("fallback", "the parameter's default"), ("param_of", "=param"), ("rest_binds", "the rest"),
+    ("for_of_use", "an element of the loop"), ("iter_elem", "an element"), ("elem_at", "an element"), ("destructures", "destructured"),
+    ("destructures_at", "destructured"), ("assigned", "assigned"), ("assign_binder", "assigned"), ("assign_param", "assigned"), ("plain_assign", "assigned"),
+    ("assign_reaches_unscoped", "assigned"), ("module_target", "=module"), ("imports_name", "imported"), ("imports_default", "imported"),
+    ("imports_ns", "imported"), ("require_site", "required"), ("cjs_exports", "module.exports"), ("cjs_module_exports", "module.exports"),
+    ("module_object", "the module"), ("binder", "=reads"), ("ident_in", "=reads"), ("sx_ret_param", "=ret_param"), ("ret_plain", "returned"),
+    ("ret_param", "returned"), ("ret_node_any", "returned"), ("next_send", "sent to next()"), ("this_host", "this"), ("class_receiver", "this"),
+    ("super_of", "super"), ("class_field_this", "a field"), ("class_method_of", "a method"), ("obj_method_of", "a method"),
+    ("class_member_static", "a member"), ("class_member_proto", "a member"), ("member_value", "a member"), ("member_plain", "a member"),
+    ("member_at", "a member"), ("class_named", "the class"), ("decorated_by", "decorated"), ("value_transparent", "passed through"),
+    ("keyed_read_ordered", "got, put before it"), ("keyed_read_unordered", "got, put in an order not known"), ("resolves", "=call"),
+];
+
+/// The chain of a value, if the proof has one (playground/chain.ts `chainOf`): from where the value is written to the answer, one line per
+/// step, where, the code, what the step is. `node`: the node of the code by that id.
+fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) -> Option<Node>) -> Vec<String> {
     let mut kids: HashMap<String, Vec<String>> = HashMap::new();
     let mut stack: Vec<(i64, String)> = Vec::new();
     let mut top = String::new();
@@ -117,7 +136,6 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String) -> Vec<String> {
     let rel_of = |k: &str| -> String { let r = &k[..k.find('(').unwrap_or(k.len())]; rx::sub(r"\[\w+\]$", &rx::sub("^(?:nb|pic)__", r, false, ""), false, "") };
     let args_of = |k: &str| -> Vec<String> { let from = k.find('(').map(|i| i + 1).unwrap_or(0); rx::all(r#""(?:[^"\\]|\\.)*"|[^,]+"#, &k[from..k.len().saturating_sub(1).max(from)]) };
     let value = |k: &str| rx::test("^(may_be_|sx_)", &rel_of(k));
-    let unq = |s: &str| if s.starts_with('"') && s.len() > 1 { s[1..s.len() - 1].to_string() } else { s.to_string() };
     let mut steps: Vec<String> = Vec::new();
     let mut seen = HashSet::new();
     let mut k = Some(top);
@@ -129,25 +147,71 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String) -> Vec<String> {
         k = carries.iter().find(|x| value(x)).or(carries.first()).cloned();
     }
     if steps.len() < 2 { return Vec::new(); }
-    let said = |k: &str| rx::sub(r", in the \w+$", &say(k), false, "");
-    let mut lines: Vec<(String, String)> = Vec::new();
+    let mut nodes: HashMap<String, Node> = HashMap::new();
+    for id in rx::all(r"n[0-9a-f]{8,16}_[0-9a-z]+", raw) {
+        if let std::collections::hash_map::Entry::Vacant(e) = nodes.entry(id) { if let Some(n) = node(e.key()) { e.insert(n); } }
+    }
+    let get = |t: &str| -> Option<&Node> { if rx::test(super::code::NODE_ID, t) { nodes.get(t) } else { None } };
+    let unq = |t: &str| if t.starts_with('"') { super::code::unquote(t) } else { t.to_string() };
+    let label = |t: &str| match get(t) { Some(n) => format!("{} at {}:{}", n.label, n.file, n.line), None => unq(t) };
+    let said = |k: &str, at: Option<&str>| rx::replace(r"`?(n[0-9a-f]{8,16}_[0-9a-z]+)`?", &rx::sub(r", in the \w+$", &say(k), false, ""), true, |c| {
+        if Some(&c[1]) == at { "it".to_string() } else if nodes.contains_key(&c[1]) { format!("[{}]", label(&c[1])) } else { c[0].to_string() }
+    });
+    let kid = |k: &str, rel: &str| kids.get(k).and_then(|ks| ks.iter().find(|x| rel_of(x) == rel)).cloned();
+    struct L { file: String, place: String, code: String, what: String }
+    let mut lines: Vec<L> = Vec::new();
+    let mut last: Option<String> = None;
     for (i, k) in steps.iter().enumerate() {
         let rel = rel_of(k);
         let a = args_of(k);
         let arg = |n: usize| a.get(n).cloned().unwrap_or_else(|| "undefined".into());
-        let (code, what) = if i == 0 {
-            let at = kids.get(k).and_then(|ks| ks.iter().find(|x| rel_of(x) == "arg_at"));
-            (String::new(), match at { Some(x) => format!("argument {} at the answer", args_of(x).get(1).cloned().unwrap_or_else(|| "undefined".into())), None => said(k) })
-        } else if rx::test("^sx_arg_", &rel) { (String::new(), format!("argument {} of {}", arg(1), unq(&arg(0))))
-        } else if rx::test("^sx_ret", &rel) { (String::new(), "returned".into())
-        } else if rx::test("^sx_export_", &rel) { (unq(&arg(1)), "exported".into())
-        } else if rx::test("^sx_", &rel) { (String::new(), "handed on".into())
-        } else { continue };
-        lines.push((code, what));
+        let ks = kids.get(k).cloned().unwrap_or_default();
+        let mut at: Option<String> = a.iter().find(|t| get(t).is_some()).cloned();
+        let mut code: Option<String> = None;
+        let what = if i == 0 {
+            match kid(k, "arg_at") { Some(x) => format!("argument {} at the answer", args_of(&x).get(1).cloned().unwrap_or_else(|| "undefined".into())), None => said(k, at.as_deref()) }
+        } else if rx::test("^sx_arg_", &rel) {
+            if let Some(c) = kid(k, "resolves") { at = args_of(&c).first().cloned(); }
+            format!("argument {} of {}", arg(1), label(&arg(0)))
+        } else if rx::test("^sx_ret", &rel) { "returned".into()
+        } else if rx::test("^sx_export_", &rel) {
+            at = ks.iter().map(|x| args_of(x)).find(|x| x.first().is_some_and(|t| get(t).is_some())).and_then(|x| x.first().cloned());
+            code = Some(unq(&arg(1)));
+            "exported".into()
+        } else if rx::test("^sx_", &rel) { "handed on".into()
+        } else if value(k) {
+            match ROLE.iter().find(|(r, _)| ks.iter().any(|x| rel_of(x) == *r)) {
+                Some((r, w)) => {
+                    let x = args_of(ks.iter().find(|x| rel_of(x) == *r).unwrap());
+                    let xa = |n: usize| x.get(n).cloned().unwrap_or_else(|| "undefined".into());
+                    match *w {
+                        "=param" => format!("the parameter {}", unq(&xa(2))),
+                        "=module" => format!("imported from {}", unq(&xa(1))),
+                        "=reads" => format!("reads {}", unq(&xa(1))),
+                        "=ret_param" => format!("returned by {}, its argument {}", label(&xa(0)), xa(1)),
+                        "=call" => format!("the call of {}", label(&xa(1))),
+                        w => w.to_string(),
+                    }
+                }
+                None => "flows".into(),
+            }
+        } else { said(k, at.as_deref()) };
+        let sx = rx::test("^sx_", &rel);
+        if i > 0 && at == last && !sx { continue; }
+        if !sx { last = at.clone(); }
+        let n = at.as_deref().and_then(get);
+        lines.push(L { file: n.map(|n| n.file.clone()).unwrap_or_default(), place: n.map(|n| format!("{}:{}", n.file, n.line)).unwrap_or_default(),
+            code: code.or_else(|| n.map(|n| n.label.clone())).unwrap_or_default(), what });
     }
     lines.reverse();
-    let w1 = lines.iter().map(|l| l.0.chars().count()).max().unwrap_or(0);
-    lines.iter().map(|(code, what)| format!("  {code:<w1$}  {what}").trim_end().to_string()).collect()
+    for i in 1..lines.len() {
+        if !lines[i].file.is_empty() && !lines[i - 1].file.is_empty() && lines[i].file != lines[i - 1].file { lines[i].what = format!("across files: {}", lines[i].what); }
+    }
+    let w = |s: &str| s.encode_utf16().count();
+    let w0 = lines.iter().map(|l| w(&l.place)).max().unwrap_or(0);
+    let w1 = lines.iter().map(|l| w(&l.code)).max().unwrap_or(0);
+    let pad = |s: &str, n: usize| format!("{s}{}", " ".repeat(n.saturating_sub(w(s))));
+    lines.iter().map(|l| format!("{}  {}  {}", pad(&l.place, w0), pad(&l.code, w1), l.what).trim_end().to_string()).collect()
 }
 
 // ------------------------------------------------------------------ what a notebook says about itself
@@ -328,10 +392,10 @@ fn query(s: &mut Session, lit: &str) -> Q {
             // the rows as src/api.ts `query` orders them: one for each text of its bindings, the variables by name, sorted
             let mut named: Vec<usize> = (0..a.vars.len()).collect();
             named.sort_by(|x, y| crate::term::cmp_js(&a.vars[*x], &a.vars[*y]));
-            let mut got: Vec<(String, Vec<String>)> = Vec::new();
+            let (mut got, mut seen): (Vec<(String, Vec<String>)>, HashSet<String>) = (Vec::new(), HashSet::new());
             for r in a.rows {
                 let text = if a.vars.is_empty() { "true".to_string() } else { named.iter().map(|&i| format!("{} = {}", a.vars[i], r[i])).collect::<Vec<_>>().join(", ") };
-                if !got.iter().any(|g| g.0 == text) { got.push((text, r)); }
+                if seen.insert(text.clone()) { got.push((text, r)); }
             }
             got.sort_by(|x, y| crate::term::cmp_js(&x.0, &y.0));
             Q { vars: a.vars, rows: got.into_iter().map(|g| g.1).collect(), error: None, partial: a.partial, unpopulatable }
@@ -403,16 +467,6 @@ struct A { kind: String, lit: String, text: String, q: Option<Question>, unread:
 
 const LITERAL: &str = r"^[a-z_]\w*(?:\[\w+\])?\(";
 
-fn atoms_in_keys(keys: &[String]) -> HashSet<String> {
-    let mut out = HashSet::new();
-    for k in keys {
-        let Some(open) = k.find('(') else { continue };
-        let args = rx::sub(r#""(?:[^"\\]|\\.)*""#, &k[open..], true, "\"\"");
-        for t in rx::all(r"\$?[a-z_][A-Za-z0-9_]*\(?", &args) { if !t.ends_with('(') { out.insert(t); } }
-    }
-    out
-}
-
 struct Kernel { said: HashSet<String>, written: HashSet<String>, foreign: HashSet<String>, world_rels: HashSet<String>, model_rels: HashSet<String> }
 
 struct Reading {
@@ -437,35 +491,64 @@ struct Cx<'a> {
     rows_kept: usize,
     rests_on: &'a dyn Fn(&str) -> Option<String>,
     foreign: &'a HashSet<String>,
+    nodes: &'a std::cell::RefCell<Nodes>,
+    coded: bool,
 }
 
-pub fn run(file: &Path, all_rows: bool) -> Result<NbResult, String> {
+/// How a world given its texts is evaluated: the session given them, and the texts in the order given; the session it evaluated, filled.
+pub type Evaluate<'a> = &'a mut dyn FnMut(Session, Vec<String>) -> Result<Session, String>;
+
+pub fn run(file: &Path, all_rows: bool, evaluate: Option<Evaluate>) -> Result<NbResult, String> {
     let a = assemble(file)?;
-    if a.front.js || !a.front.code.is_empty() { return Err("a notebook over code (`model: js`, `code:`) is not native yet; npm run nb reads it".into()); }
     let cells = cells_of(&a.text);
     let runs: Vec<&super::Cell> = cells.iter().filter(|c| c.kind != Kind::Natural).collect();
     let mut parts: Vec<PartC> = runs.iter().map(|c| match c.kind { Kind::Prose => prose_split(&c.text), Kind::Datalog => split(&c.text, false), _ => split(&c.text, true) }).collect();
     if parts.iter().any(|p| p.asks.iter().any(|x| x.kind == "draw")) { return Err("`draw` is not native yet; npm run nb draws".into()); }
-    let mut core = match load_model(&a) { Ok(core) => core, Err(refused) => return Ok(refused) };
+    let coded = a.front.js || !a.front.code.is_empty();
+    let code = coded.then(|| super::code::code_of(&super::absolute(file), &a.front.code, &a.front.reads, &a.root));
+    let mut errors: Vec<String> = code.as_ref().map(|c| c.errors.clone()).unwrap_or_default();
+    if let Some(c) = code.as_ref().filter(|c| !c.outside.is_empty()) { eprintln!("{}: note: reads files outside this notebook's folder: {}", file.display(), c.outside.join(", ")); }
+    errors.extend(a.errors.iter().cloned());
+    let mut core = match load_model(&a) { Ok(core) => core, Err(mut refused) => { refused.errors.splice(0..0, code.map(|c| c.errors).unwrap_or_default()); return Ok(refused) } };
     let k = kernel_names(&a);
     let mut rd = read_cells(&a, &runs, &mut parts, &k);
     let deps = cell_deps(&rd.texts);
     let all = rd.texts.iter().filter(|x| !x.trim().is_empty()).cloned().collect::<Vec<_>>().join("\n");
-    let mut f = load_world(&mut core, &rd.texts, &all, &mut rd.outs);
-    let mut partial = match evaluate_world(&mut f) {
+    let mut f = core.fork();
+    let mut texts = vec![a.model.clone()];
+    if let Some(c) = &code {
+        let given = given_code(&a, c, &rd);
+        if let Err(e) = given.and_then(|t| t.into_iter().try_for_each(|t| { f.assert(&t)?; texts.push(t); Ok(()) })) {
+            errors.push(format!("the code's facts were refused, so nothing was asked: {e}"));
+            let cells = result_cells(&cells, &runs, rd.outs, &a, &mut None, &rd.book.learned, false, &mut |s| s.to_string(), None);
+            return Ok(NbResult { status: "unread", cut: None, cells, errors, unresolved: vec![] });
+        }
+    }
+    texts.extend(load_cells(&mut f, &rd.texts, &all, &mut rd.outs));
+    let evaluated = match evaluate {
+        Some(ev) => ev(f, texts).map(|s| { let p = s.eval.store.partial_eval; (s, p) }),
+        None => evaluate_world(&mut f).map(|p| (f, p)),
+    };
+    let (mut f, mut partial) = match evaluated {
         Ok(partial) => partial,
         Err(e) => {
-            let cells = result_cells(&cells, &runs, rd.outs, &a, &mut None, &rd.book.learned, false);
-            return Ok(NbResult { status: "unread", cut: None, cells, errors: vec![e] });
+            errors.push(e);
+            let cells = result_cells(&cells, &runs, rd.outs, &a, &mut None, &rd.book.learned, false, &mut |s| s.to_string(), None);
+            return Ok(NbResult { status: "unread", cut: None, cells, errors, unresolved: vec![] });
         }
     };
+    let unresolved = if let Some(c) = &code {
+        errors.extend(parse_errors(&mut f, c));
+        unresolved(&mut f)
+    } else { Vec::new() };
     let unread: Vec<Option<String>> = rd.outs.iter().map(|o| (!o.errors.is_empty()).then(|| "part of this cell was not read (its errors above)".to_string())).collect();
     let declared: HashSet<String> = query(&mut f, "edb(R)").rows.into_iter().filter_map(|r| r.into_iter().next()).collect();
     let rests = |rel: &str| undefined_base(rel, &deps, &a, &k.model_rels, &declared);
     let model_and_cells = format!("{}\n{all}", a.model);
-    arity_notes(&mut f, &rd.texts, &model_and_cells, &mut rd.outs);
-    let cx = Cx { a: &a, vocab: &rd.vocab, names: &rd.names, model_and_cells: &model_and_cells, rows_kept: if all_rows { usize::MAX } else { 50 }, rests_on: &rests, foreign: &k.foreign };
-    let mut atoms: Option<HashSet<String>> = None;
+    arity_notes(&mut f, &rd.texts, &model_and_cells, coded, &mut rd.outs);
+    let nodes = std::cell::RefCell::new(Nodes::default());
+    let cx = Cx { a: &a, vocab: &rd.vocab, names: &rd.names, model_and_cells: &model_and_cells, rows_kept: if all_rows { usize::MAX } else { 50 }, rests_on: &rests, foreign: &k.foreign, nodes: &nodes, coded: code.as_ref().is_some_and(|c| !c.files.is_empty()) };
+    let mut atoms: Option<HashSet<crate::term::Sym>> = None;
     for (i, list) in rd.asks.iter().enumerate() {
         if rd.refused.contains(&i) { continue; }
         for x in list { answer(&mut f, &mut atoms, &cx, x, &unread[i], &mut rd.outs[i]); }
@@ -473,9 +556,75 @@ pub fn run(file: &Path, all_rows: bool) -> Result<NbResult, String> {
     partial |= excise_lines(&mut f, &rd.asks, &rd.refused, &rd.vocab, &unread, &mut rd.outs);
     let cut = if partial { cut_reason(&mut f) } else { None };
     let mut vocab_cache: Option<Vec<String>> = None;
-    let cells_out = result_cells(&cells, &runs, rd.outs, &a, &mut vocab_cache, &rd.book.learned, partial);
-    let status = status_of(partial, &a, &cells_out);
-    Ok(NbResult { status, cut: if status == "cut" { cut } else { None }, cells: cells_out, errors: a.errors.clone() })
+    let lost = (!unresolved.is_empty()).then(|| format!("{}: {}{}", unresolved_said(unresolved.len()), unresolved.iter().take(5).cloned().collect::<Vec<_>>().join(", "), if unresolved.len() > 5 { ", …" } else { "" }));
+    let mut lab = |s: &str| if coded { nodes.borrow_mut().labelled(&mut f, s) } else { s.to_string() };
+    let cells_out = result_cells(&cells, &runs, rd.outs, &a, &mut vocab_cache, &rd.book.learned, partial, &mut lab, lost);
+    let status = status_of(partial, &errors, &cells_out);
+    Ok(NbResult { status, cut: if status == "cut" { cut } else { None }, cells: cells_out, errors, unresolved })
+}
+
+pub fn unresolved_said(n: usize) -> String { format!("{n} relative {} not resolved", if n == 1 { "import or require was" } else { "imports or requires were" }) }
+
+/// What the run reads of the model (playground/host.ts `cone`): the relations its lines ask, the cells' own (or those a cell says it `asks`),
+/// and what is read after; none where a line excises, which reads the whole world.
+fn cone_of(a: &Assembled, rd: &Reading) -> Option<Vec<String>> {
+    let live: Vec<&A> = rd.asks.iter().enumerate().filter(|(i, _)| !rd.refused.contains(i)).flat_map(|(_, l)| l.iter()).collect();
+    if live.iter().any(|x| x.kind == "excise" || x.kind == "draw") { return None; }
+    let rel = |lit: &str| lit[..lit.find(['[', '(']).unwrap_or(lit.len().saturating_sub(1))].to_string();
+    let (mut heads, mut own_asked) = (Vec::new(), Vec::new());
+    for (i, t) in rd.texts.iter().enumerate() {
+        if rd.refused.contains(&i) || t.trim().is_empty() { continue; }
+        let Ok(pr) = program(t) else { continue };
+        for cl in &pr.clauses {
+            let h = pr.h.name(cl.head.rel).to_string();
+            if h == "asks" && cl.body.is_empty() && cl.head.args.first().is_some_and(|t| !matches!(t.kind(), TermK::Var(_))) { own_asked.push(pr.term(cl.head.args[0])); }
+            heads.push(h);
+        }
+    }
+    let screened = |t: &str| rx::test(r"(?m)^\s*want\s|\b(?:adapter|capability|component)\(", t);
+    let mut out: Vec<String> = Vec::new();
+    let lits = live.iter().flat_map(|x| [rel(&x.lit), x.q.as_ref().and_then(|q| q.blank.as_ref()).map(|b| rel(&owned(&b.lit, &rd.names))).unwrap_or_default()]);
+    let screen = (screened(&a.model) || rd.texts.iter().any(|t| screened(t))).then_some(SCREEN_RELS).into_iter().flatten().map(|s| s.to_string());
+    for r in lits.chain(if own_asked.is_empty() { heads } else { own_asked }).chain(AFTER.iter().map(|s| s.to_string())).chain(screen) {
+        if rx::test(r"^[a-z_]\w*$", &r) && !out.contains(&r) { out.push(r); }
+    }
+    Some(out)
+}
+
+const AFTER: [&str; 1] = ["unresolved_relative"];
+const SCREEN_RELS: [&str; 6] = ["adapter", "capability", "component", "arg", "want_arg", "want_of"];
+
+/// The facts of the code a run is given (playground/host.ts `codeFacts`): oxc's tree of every file, the host's of their paths, and the cone.
+fn given_code(a: &Assembled, c: &super::code::Code, rd: &Reading) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    if !c.files.is_empty() {
+        out.push(super::code::scan(&a.root, &c.files)?);
+        out.push(super::code::host_facts(&c.files.iter().map(|f| f.0.clone()).chain(c.data.iter().cloned()).collect::<Vec<_>>()));
+    }
+    if let Some(cone) = cone_of(a, rd) { out.push(cone.iter().map(|r| format!("asks({r}).")).collect::<Vec<_>>().join("\n")); }
+    Ok(out.into_iter().filter(|t| !t.trim().is_empty()).collect())
+}
+
+/// A file oxc could not parse, said as `F: not parsed: E`, in the order of the files.
+fn parse_errors(f: &mut Session, c: &super::code::Code) -> Vec<String> {
+    let q = query(f, "parse_error[ast_oxc](F, M)");
+    let mut out: Vec<(usize, String)> = q.rows.iter().filter(|r| r.len() == 2).map(|r| {
+        let file = super::code::unquote(&r[0]);
+        let m = r[1].strip_prefix('"').and_then(|m| m.strip_suffix('"')).unwrap_or(&r[1]).to_string();
+        (c.files.iter().position(|x| x.0 == file).unwrap_or(usize::MAX), format!("{file}: not parsed: {m}"))
+    }).collect();
+    out.sort_by_key(|x| x.0);
+    out.into_iter().map(|x| x.1).collect()
+}
+
+/// The relative imports and requires that name no file of the code, as `file:line 'spec'`.
+fn unresolved(f: &mut Session) -> Vec<String> {
+    let q = query(f, "unresolved_relative[code](F, L, S)");
+    let (fi, li, si) = (q.vars.iter().position(|v| v == "F"), q.vars.iter().position(|v| v == "L"), q.vars.iter().position(|v| v == "S"));
+    let (Some(fi), Some(li), Some(si)) = (fi, li, si) else { return Vec::new() };
+    let mut out: Vec<String> = q.rows.iter().map(|r| format!("{}:{} {}", super::code::unquote(&r[fi]), r[li], r[si])).collect();
+    out.sort_by(|x, y| crate::term::cmp_js(x, y));
+    out
 }
 
 fn load_model(a: &Assembled) -> Result<Session, NbResult> {
@@ -484,7 +633,7 @@ fn load_model(a: &Assembled) -> Result<Session, NbResult> {
         Ok(_) => Ok(core),
         Err(d) => {
             let errors = a.errors.iter().cloned().chain(d.iter().take(5).map(|d| rx::replace(r"^line (\d+)", d, false, |c| a.source(c[1].parse().unwrap_or(0))))).collect();
-            Err(NbResult { status: "unread", cut: None, cells: vec![], errors })
+            Err(NbResult { status: "unread", cut: None, cells: vec![], errors, unresolved: vec![] })
         }
     }
 }
@@ -667,12 +816,15 @@ fn reader_error(e: String, text: &str, read: bool) -> String {
     }
 }
 
-fn load_world(core: &mut Session, texts: &[String], all: &str, outs: &mut [Out]) -> Session {
-    let mut f = core.fork();
-    if !all.trim().is_empty() && f.load(all, None).is_err() {
-        for (i, x) in texts.iter().enumerate().filter(|(_, x)| !x.trim().is_empty()) { if let Err(d) = f.load(x, None) { outs[i].errors.extend(d); } }
+/// The cells loaded together, each alone only when that is refused, to say which; the texts loaded.
+fn load_cells(f: &mut Session, texts: &[String], all: &str, outs: &mut [Out]) -> Vec<String> {
+    if all.trim().is_empty() { return Vec::new(); }
+    if f.load(all, None).is_ok() { return vec![all.to_string()]; }
+    let mut loaded = Vec::new();
+    for (i, x) in texts.iter().enumerate().filter(|(_, x)| !x.trim().is_empty()) {
+        match f.load(x, None) { Ok(_) => loaded.push(x.clone()), Err(d) => outs[i].errors.extend(d) }
     }
-    f
+    loaded
 }
 
 fn evaluate_world(f: &mut Session) -> Result<bool, String> {
@@ -687,8 +839,18 @@ fn undefined_base(rel: &str, deps: &[(String, Vec<String>)], a: &Assembled, mode
     under(rel, deps, &|r| (!deps.iter().any(|d| d.0 == r) && !a.home.contains_key(r) && !model_rels.contains(r) && !declared.contains(r)).then(|| format!("it rests on {}, which nothing defines", spaced(r))), false, &mut seen)
 }
 
+/// A view's rules are kept apart from those the evaluation runs, and a view is solved where it is read: in a world asked a cone, one of
+/// the book and arity asked is no relation nothing can put a row in (the serve front refuses to say, the view's rows not kept there).
+fn viewed(f: &mut Session, rel: &str, book: Option<&str>, arity: usize) -> bool {
+    let r = f.eval.h.intern(rel);
+    if !f.eval.is_view(r) { return false; }
+    let book = book.map(|b| f.eval.h.intern(b));
+    let args: Vec<Term> = (0..arity).map(|i| f.eval.h.var(&format!("V_{i}"))).collect();
+    !f.eval.view_bodies(r, book, &args).is_empty()
+}
+
 /// A rule reading a relation at an arity or in a book nothing writes is empty for no reason in the code: said where the rule is.
-fn arity_notes(f: &mut Session, texts: &[String], model_and_cells: &str, outs: &mut [Out]) {
+fn arity_notes(f: &mut Session, texts: &[String], model_and_cells: &str, coned: bool, outs: &mut [Out]) {
     for (i, x) in texts.iter().enumerate() {
         let Ok(pr) = program(x) else { continue };
         let mut warned: Vec<String> = Vec::new();
@@ -697,7 +859,7 @@ fn arity_notes(f: &mut Session, texts: &[String], model_and_cells: &str, outs: &
                 let book = match l.book { Book::Named(b) => format!("[{}]", pr.h.name(b)), _ => String::new() };
                 let name = format!("{}{book}", pr.h.name(l.rel));
                 let lit = format!("{name}({})", vec!["_"; l.args.len()].join(", "));
-                if warned.contains(&lit) || !f.unpopulatable(&lit).unwrap_or(false) { continue; }
+                if warned.contains(&lit) || coned && viewed(f, pr.h.name(l.rel), match l.book { Book::Named(b) => Some(pr.h.name(b)), _ => None }, l.args.len()) || !f.unpopulatable(&lit).unwrap_or(false) { continue; }
                 let n = l.args.len();
                 outs[i].notes.push(format!("the rule for {} reads {} with {n} argument{}, and nothing in the model can put a row there: {}",
                     spaced(pr.h.name(cl.head.rel)), plain(&name), if n == 1 { "" } else { "s" }, elsewhere(&format!("{name}("), model_and_cells).unwrap_or_else(|| "check the name, the book and the number of arguments".into())));
@@ -715,7 +877,7 @@ fn under(rel: &str, deps: &[(String, Vec<String>)], say: &dyn Fn(&str) -> Option
     None
 }
 
-fn answer(f: &mut Session, atoms: &mut Option<HashSet<String>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
+fn answer(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
     if x.lit.is_empty() { out.errors.push(unanswerable(x, cx.vocab)); return; }
     if x.q.is_none() { out.notes.extend(blank_name_notes(f, atoms, x)); }
     if x.kind == "excise" { return; }
@@ -738,7 +900,7 @@ fn unanswerable(x: &A, vocab: &Vocabulary) -> String {
     format!("{}: {why}", x.text)
 }
 
-fn blank_name_notes(f: &mut Session, atoms: &mut Option<HashSet<String>>, x: &A) -> Vec<String> {
+fn blank_name_notes(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, x: &A) -> Vec<String> {
     let stripped = rx::sub(r#"`[^`]*`|"[^"]*""#, &x.text, true, "");
     let mut notes = Vec::new();
     for m in rx::all(r"\b[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*\b", &stripped) {
@@ -767,37 +929,37 @@ fn english_of(x: &A) -> Option<(String, Option<String>, Option<String>)> {
     x.q.as_ref().map(|q| (q.line.clone(), q.note.clone(), None))
 }
 
-fn why_line(f: &mut Session, atoms: &mut Option<HashSet<String>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
+fn why_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
     let english = english_of(x);
     match f.why(&x.lit) {
         Ok(t) => {
             let say = |k: &str| plain(&cx.vocab.say(k).unwrap_or_else(|| k.to_string()));
-            let note = nameless(f, atoms, &x.lit);
-            out.lines.push(HLine { kind: "why".into(), text: x.text.clone(), ok: true, why: Some(plain(&cx.vocab.say_all(&t))), chain: chain_of(&t, &say), unasked: unread.clone(), note, english, ..Default::default() });
+            let note = nameless(f, atoms, cx, &x.lit, &x.text);
+            out.lines.push(HLine { kind: "why".into(), text: x.text.clone(), ok: true, why: Some(plain(&cx.vocab.say_all(&t))), chain: chain_of(&t, &say, &mut |id| cx.nodes.borrow_mut().get(f, id)), unasked: unread.clone(), note, english, ..Default::default() });
         }
         Err(e) => {
-            let note = nameless(f, atoms, &x.lit);
+            let note = nameless(f, atoms, cx, &x.lit, &x.text);
             out.lines.push(HLine { kind: "why".into(), text: x.text.clone(), ok: false, why: Some(plain(&cx.vocab.say_all(&e))), unasked: unread.clone(), note, english, ..Default::default() });
         }
     }
 }
 
-fn whynot_line(f: &mut Session, atoms: &mut Option<HashSet<String>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
+fn whynot_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
     match f.whynot(&x.lit, &WhynotBounds { all: cx.rows_kept == usize::MAX, ..WhynotBounds::default() }) {
         Ok((holds, t)) => {
-            let note = nameless(f, atoms, &x.lit);
+            let note = nameless(f, atoms, cx, &x.lit, &x.text);
             out.lines.push(HLine { kind: "whynot".into(), text: x.text.clone(), ok: !holds, why: Some(plain(&cx.vocab.say_all(&t))), unasked: unread.clone(), note, english: english_of(x), ..Default::default() });
         }
         Err(e) => out.errors.push(format!("{}: {e}", x.text)),
     }
 }
 
-fn rows_line(f: &mut Session, atoms: &mut Option<HashSet<String>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
+fn rows_line(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx: &Cx, x: &A, unread: &Option<String>, out: &mut Out) {
     let q = query(f, &x.lit);
     if let Some(e) = &q.error { out.errors.push(format!("{}: {e}", x.text)); return; }
     let rows: Vec<Row> = q.rows.iter().take(cx.rows_kept).map(|r| { let lit = ground(&x.lit, &q.bindings(r)); Row { literal: plain(&lit), sentence: plain(&cx.vocab.say(&lit).unwrap_or_else(|| lit.clone())) } }).collect();
     let note = if q.unpopulatable { Some(format!("nothing in the model can put a row here: {}", elsewhere(&x.lit, cx.model_and_cells).unwrap_or_else(|| "check the name, the book and the number of arguments".into()))) }
-        else { (x.kind != "unsure").then(|| nameless(f, atoms, &x.lit)).flatten().or_else(|| q.partial.then(|| "the budget ran out before every answer was found".to_string())) };
+        else { (x.kind != "unsure").then(|| nameless(f, atoms, cx, &x.lit, &x.text)).flatten().or_else(|| q.partial.then(|| "the budget ran out before every answer was found".to_string())) };
     if x.kind == "unsure" && out.lines.last().is_some_and(|l| l.kind == "never") {
         let above = out.lines.last_mut().unwrap();
         above.unsure = Some(HUnsure { text: x.text.clone(), rows, total: q.rows.len() });
@@ -870,9 +1032,9 @@ fn cut_reason(f: &mut Session) -> Option<String> {
     else { None }
 }
 
-fn status_of(partial: bool, a: &Assembled, cells: &[NbCell]) -> &'static str {
+fn status_of(partial: bool, errors: &[String], cells: &[NbCell]) -> &'static str {
     if partial { "cut" }
-    else if !a.errors.is_empty() || cells.iter().any(|c| !c.errors.is_empty() || c.lines.iter().any(|l| l.verdict == "unasked")) { "unread" }
+    else if !errors.is_empty() || cells.iter().any(|c| !c.errors.is_empty() || c.lines.iter().any(|l| l.verdict == "unasked")) { "unread" }
     else if cells.iter().any(|c| c.lines.iter().any(|l| l.verdict == "fails")) { "fails" }
     else if cells.iter().any(|c| c.lines.iter().any(|l| l.verdict == "blind")) { "blind" }
     else { "ok" }
@@ -883,7 +1045,9 @@ fn not_ours(rel: &str, home: &HashMap<String, String>) -> String {
 }
 
 /// notebook/kernel.ts `run`: what each cell said, as lines a person reads.
-fn result_cells(cells: &[super::Cell], runs: &[&super::Cell], outs: Vec<Out>, a: &super::Assembled, vocab: &mut Option<Vec<String>>, learned: &[String], partial: bool) -> Vec<NbCell> {
+#[allow(clippy::too_many_arguments)]
+fn result_cells(cells: &[super::Cell], runs: &[&super::Cell], outs: Vec<Out>, a: &super::Assembled, vocab: &mut Option<Vec<String>>, learned: &[String], partial: bool,
+    lab: &mut dyn FnMut(&str) -> String, lost: Option<String>) -> Vec<NbCell> {
     let kind = |k: Kind| match k { Kind::Prose => "prose", Kind::Rofl => "rofl", Kind::Datalog => "datalog", Kind::Natural => "natural" };
     let mut outs: Vec<Option<Out>> = outs.into_iter().map(Some).collect();
     cells.iter().enumerate().map(|(index, c)| {
@@ -911,15 +1075,17 @@ fn result_cells(cells: &[super::Cell], runs: &[&super::Cell], outs: Vec<Out>, a:
             else { o.errors.iter().map(|e| hint(e, vocab, &a.model, &a.phrases, learned)).collect() };
         let lines = o.lines.into_iter().map(|l| {
             let why = l.why.as_ref().map(|w| legible(w));
-            let mut line = NbLine { line: line_of(&l.text), kind: l.kind.clone(), text: l.text.clone(), verdict: if l.unasked.is_some() { "unasked".into() } else { verdict(&l) }, total: l.total, answers: l.rows.clone(),
-                note: l.note.clone(), why: why.clone(), unasked: l.unasked.clone(), ..Default::default() };
-            if let (false, Some(w)) = (l.chain.is_empty(), &why) { line.chain = Some(l.chain.clone()); line.brief = Some(folded(w)); }
+            let answers = |rows: &[Row], lab: &mut dyn FnMut(&str) -> String| rows.iter().map(|r| Row { sentence: lab(&r.sentence), literal: r.literal.clone() }).collect::<Vec<_>>();
+            let mut line = NbLine { line: line_of(&l.text), kind: l.kind.clone(), text: l.text.clone(), verdict: if l.unasked.is_some() { "unasked".into() } else { verdict(&l) }, total: l.total, answers: answers(&l.rows, lab),
+                note: l.note.as_ref().map(|n| lab(n)), why: if l.kind == "whynot" { why.as_ref().map(|w| lab(w)) } else { why.clone() }, unasked: l.unasked.clone(), ..Default::default() };
+            if let (false, Some(w)) = (l.chain.is_empty(), &why) { line.chain = Some(l.chain.clone()); line.brief = Some(lab(&folded(w))); }
+            if let Some(lost) = lost.as_ref().filter(|_| line.verdict == "holds") { line.verdict = "blind".into(); line.note = Some(lost.clone()); }
             if let Some((rl, note, headline)) = &l.english { line.read_as = Some(format!("{rl}{}", note.as_ref().map(|n| format!(" ({n})")).unwrap_or_default())); line.headline = headline.clone(); }
             if partial {
                 line.cut = true;
                 if matches!(line.verdict.as_str(), "holds" | "blind") || matches!(line.headline.as_deref(), Some("no") | Some("none")) { line.verdict = "unknown".into(); }
             }
-            if let Some(u) = &l.unsure { line_of(&u.text); line.unsure = Some(NbUnsure { text: u.text.clone(), total: u.total, answers: u.rows.clone() }); }
+            if let Some(u) = &l.unsure { line_of(&u.text); line.unsure = Some(NbUnsure { text: u.text.clone(), total: u.total, answers: answers(&u.rows, lab) }); }
             line
         }).collect();
         NbCell { index, kind: kind(c.kind), line: c.line, errors, notes: o.notes, lines }
@@ -1017,6 +1183,10 @@ pub fn print(file: &str, r: &NbResult, only: Option<usize>, all: bool) -> String
     let shown = if all { usize::MAX } else { SHOWN };
     let mut out: Vec<String> = Vec::new();
     for e in &r.errors { out.push(format!("{file}: error: {e}")); }
+    if !r.unresolved.is_empty() {
+        out.push(format!("{file}: note: {}, so a never holds only as far as the model sees:", unresolved_said(r.unresolved.len())));
+        out.extend(r.unresolved.iter().map(|u| format!("  {u}")));
+    }
     for c in &r.cells {
         if only.is_some_and(|o| o != c.index) { continue; }
         if c.kind == "prose" && c.errors.is_empty() && c.notes.is_empty() && c.lines.is_empty() && only.is_none() { continue; }
@@ -1042,10 +1212,24 @@ pub fn print(file: &str, r: &NbResult, only: Option<usize>, all: bool) -> String
     out.join("\n")
 }
 
-fn named(f: &mut Session, atoms: &mut Option<HashSet<String>>, x: &str) -> bool { atoms.get_or_insert_with(|| atoms_in_keys(&f.fact_keys(None))).contains(x) }
+/// Whether a fact of the world mentions the atom `x`: every atom the facts hold, gathered once.
+fn named(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, x: &str) -> bool {
+    fn held(h: &Heap, t: Term, out: &mut HashSet<crate::term::Sym>) {
+        match t.kind() { TermK::Atom(a) => { out.insert(a); } TermK::Func(i) => h.fargs(i).iter().for_each(|a| held(h, *a, out)), _ => {} }
+    }
+    let set = atoms.get_or_insert_with(|| {
+        f.eval.settle_provenance();
+        let e = &f.eval;
+        let mut out = HashSet::new();
+        for id in e.store.live_ids() { for a in e.store.args(id) { held(&e.h, *a, &mut out); } }
+        out
+    });
+    let sym = f.eval.h.intern(x);
+    set.contains(&sym)
+}
 
 /// An atom a question names that no fact of the world mentions: the line matches nothing.
-fn nameless(f: &mut Session, atoms: &mut Option<HashSet<String>>, lit: &str) -> Option<String> {
+fn nameless(f: &mut Session, atoms: &mut Option<HashSet<crate::term::Sym>>, cx: &Cx, lit: &str, text: &str) -> Option<String> {
     fn walk(p: &Program, t: Term, out: &mut Vec<String>) {
         match t.kind() { TermK::Atom(s) => { let n = p.h.name(s).to_string(); if !out.contains(&n) { out.push(n); } } TermK::Func(i) => for a in p.h.fargs(i).to_vec() { walk(p, a, out); }, _ => {} }
     }
@@ -1053,5 +1237,24 @@ fn nameless(f: &mut Session, atoms: &mut Option<HashSet<String>>, lit: &str) -> 
     let mut want: Vec<String> = Vec::new();
     for t in &p.clauses.first()?.head.args { walk(&p, *t, &mut want); }
     let name = want.into_iter().find(|n| !named(f, atoms, n))?;
-    Some(format!("`{name}` names nothing in the model, so this line cannot match: check the spelling"))
+    if !cx.coded { return Some(format!("`{name}` names nothing in the model, so this line cannot match: check the spelling")); }
+    let by = by_name(f, cx, &name).map_or_else(|| "with a sentence npm run nb -- vocab lists".to_string(), |s| format!("as in: {s}"));
+    Some(format!("`{name}` names nothing in the model, so this line cannot match: a thing of the code is a node, not its name; ask with a variable ({}) or by name, {by}", text.split(&format!("`{name}`")).collect::<Vec<_>>().join("X")))
+}
+
+/// The sentence that names a node of the code by `name`, the shortest that has one, with blanks for the rest (playground/host.ts `nameless`).
+fn by_name(f: &mut Session, cx: &Cx, name: &str) -> Option<String> {
+    let quoted = format!("\"{name}\"");
+    let args_of = |k: &str| -> Vec<String> { let from = k.find('(').map(|i| i + 1).unwrap_or(0); rx::all(r#""(?:[^"\\]|\\.)*"|[^,]+"#, &k[from..k.len().saturating_sub(1).max(from)]).into_iter().map(|a| a.trim().to_string()).collect() };
+    let mut best: Option<(usize, String)> = None;
+    for k in f.fact_keys(None).into_iter().filter(|k| k.contains(&quoted)) {
+        let a = args_of(&k);
+        if !a.contains(&quoted) || best.as_ref().is_some_and(|b| b.0 <= a.len()) || cx.vocab.say(&k).is_none() { continue; }
+        if !a.iter().any(|t| rx::test(super::code::NODE_ID, t) && cx.nodes.borrow_mut().get(f, t).is_some()) { continue; }
+        best = Some((a.len(), k));
+    }
+    let (_, k) = best?;
+    let v = ['F', 'G', 'H', 'J', 'K'];
+    let blanks: Vec<String> = args_of(&k).iter().enumerate().map(|(j, t)| if *t == quoted { t.clone() } else { v.get(j).map_or(format!("X{j}"), |c| c.to_string()) }).collect();
+    cx.vocab.say(&format!("{}({})", &k[..k.find('(')?], blanks.join(", ")))
 }

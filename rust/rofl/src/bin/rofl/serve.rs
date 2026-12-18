@@ -228,6 +228,15 @@ struct Ran {
     resumed: Option<Result<String, String>>,
 }
 
+/// A world given `texts` over `front` evaluated as `rofl serve` evaluates one kept under `name` (on every core, taken on by delta from
+/// what any process last kept under that name, and kept there again), its session filled: what `rofl nb` asks.
+pub fn evaluated_named(front: Session, texts: Vec<String>, name: String) -> Result<Session, String> {
+    let mut w = World::of(front, Some(Texts { texts, ..Texts::default() }));
+    w.name = Some(name);
+    w.settle()?;
+    Ok(w.seen.take().expect("a world settled holds its session"))
+}
+
 /// A session's world: what it was given, its program and base facts as the front end reads them and never evaluated,
 /// and what mesh evaluated of them, held until the next change.
 struct World {

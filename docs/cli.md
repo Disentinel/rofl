@@ -131,8 +131,11 @@ above the file holding `boot.rofl` and `facts/phrases.rofl`, else the tree the c
 is a document and is refused (exit 2).
 
 **`rofl nb`** runs a notebook the way `npm run nb -- FILE` does and prints the same text and exit code
-(0 ok, 1 a never fails, 2 not everything was read, 3 blind or cut), with `--cell N` and `--all`. `draw`, a
-notebook over code (`code:`, `model: js`) and `--json` are not native yet: it says so on stderr and exits 2.
+(0 ok, 1 a never fails, 2 not everything was read, 3 blind or cut), with `--cell N` and `--all`. A notebook over
+code (`code:`, `model: js`) is native: its files scanned by `oxc_scan --columns` in one run, nodes said by their
+label and line (`[load() at small.js:7]`), and its world evaluated on every core and kept on disk by the notebook's
+path (`PATH#cells`, the name `rofl-nb` keeps it under), so the next run takes it on by delta. `draw` and `--json`
+are not native yet: it says so on stderr and exits 2.
 `npm run nbcheck` holds it to the TypeScript kernel byte for byte over every notebook in its slice.
 `npm run nb` evaluates only the cone of what a notebook's lines ask (docs/demand-cones.md); it has no setting.
 `rofl ask`, `rofl why` and `rofl whynot` do the same: the world asks the relations
