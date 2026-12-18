@@ -176,7 +176,11 @@ and `excise` with no `--kept` keep the world they evaluated under
 `$XDG_CACHE_HOME/rofl/worlds` (else `~/.cache/rofl/worlds`, beside the kept
 scans), named by its walls and files, the environment the engine reads and the
 engine. The same question, or another, over the same files is answered from it
-without evaluating; when something it was computed from has changed, the run
+without evaluating, and without reading it whole: the file is read in place, a
+question reads the rows of the relations it names and the values of the rows it
+answers with, and each part it reads is checked against the sum written with it
+(the callers of one function in excalidraw, 842 files, from a world of 3.9 GB:
+0.06 s, against 10 s when the file was read whole); when something it was computed from has changed, the run
 says so in one line on stderr (`the kept world ... is stale: rules/x.rofl
 changed since it was kept; computed anew`), evaluates, answers, and keeps the
 new world over the old. A world that cannot be kept (a cache that cannot be

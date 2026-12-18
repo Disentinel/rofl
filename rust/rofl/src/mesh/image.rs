@@ -1,20 +1,54 @@
 //! A WORLD MESH EVALUATED, KEPT ON DISK: the note of what it was kept from (kept.rs), every value its rows name, and
 //! each relation's rows; a question over the same files is answered from it without evaluating again.
+//!
+//! The file is read in place (mapped): a question reads the rows of the relations it names and the values of the rows
+//! it answers with, not the world. Each part carries the sum of its words, checked when the part is first read.
 
 use super::ask::Rows;
 use super::val;
 use std::io::{Read, Write};
+use std::ops::Range;
+use std::sync::{Arc, OnceLock};
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshimg2");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshimg3");
+
+enum Words {
+    Own(Vec<u64>),
+    Map(memmap2::Mmap),
+}
+
+impl Words {
+    fn all(&self) -> &[u64] {
+        match self {
+            Words::Own(w) => w,
+            // SAFETY: a map starts on a page, so on a word; its length is checked a multiple of 8 when it is made
+            Words::Map(m) => unsafe { std::slice::from_raw_parts(m.as_ptr().cast::<u64>(), m.len() / 8) },
+        }
+    }
+}
+
+struct Rel {
+    name: String,
+    arity: usize,
+    plain: bool,
+    n: usize,
+    at: Range<usize>,
+    sum: Option<u64>,
+    whole: OnceLock<bool>,
+}
 
 /// A world read back: the note, whether it was asked under a cone, and each relation's name, arity, plainness, count
 /// and rows.
 pub struct Image {
     pub note: String,
     pub coned: bool,
-    rels: Vec<(String, usize, bool, usize, Vec<u64>)>,
-    /// The workers' state, where the world was kept to be taken on by delta (mesh/resume.rs); empty else.
-    pub state: Vec<u64>,
+    words: Arc<Words>,
+    rels: Vec<Rel>,
+    /// The workers' state, where the world was kept to be taken on by delta (mesh/resume.rs): its words and sum.
+    state: (Range<usize>, Option<u64>),
+    owned_state: Option<Vec<u64>>,
+    /// The values the file holds: their words, where the world was read from a file.
+    vals: Option<Range<usize>>,
 }
 
 impl Image {
@@ -23,24 +57,27 @@ impl Image {
         let plain: Vec<bool> = super::ask::rows(prog, &results).iter().map(|r| r.plain).collect();
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
         let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
+        let mut words = Vec::new();
         let rels = prog.rels.iter().enumerate().map(|(i, r)| {
             let n = results[r.fin.unwrap_or(i)].0;
             let rows = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));
-            (r.name.clone(), r.arity, plain[i], n, rows)
+            let at = words.len()..words.len() + rows.len();
+            words.extend_from_slice(&rows);
+            Rel { name: r.name.clone(), arity: r.arity, plain: plain[i], n, at, sum: None, whole: OnceLock::new() }
         }).collect();
-        Image { note: String::new(), coned: prog.coned.is_some(), rels, state: Vec::new() }
+        Image { note: String::new(), coned: prog.coned.is_some(), words: Arc::new(Words::Own(words)), rels, state: (0..0, None), owned_state: None, vals: None }
     }
 
     /// How many rows the world holds of `rel`, in `persp` or every book; None where it holds no such relation.
     pub fn count(&self, rel: &str, persp: Option<&str>) -> Option<usize> {
-        let of: Vec<_> = self.rels.iter().filter(|r| r.0.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)))).collect();
-        (!of.is_empty()).then(|| of.iter().map(|r| r.3).sum())
+        let of: Vec<_> = self.rels.iter().filter(|r| r.name.split_once('[').is_some_and(|(n, b)| n == rel && persp.is_none_or(|p| b.strip_suffix(']') == Some(p)))).collect();
+        (!of.is_empty()).then(|| of.iter().map(|r| r.n).sum())
     }
 
     /// The relations of the world's own: plain rows, none of the kernel's (a `$` book, or a name `reserved` lists).
     pub fn own(&self) -> Vec<Rows<'_>> {
         let d = val::dict();
-        let reserved: std::collections::HashSet<String> = self.rels.iter().filter(|r| r.0 == "reserved[main]" && r.1 == 1).flat_map(|r| r.4.iter().map(|&v| {
+        let reserved: std::collections::HashSet<String> = self.rows_of(|n| n == "reserved[main]").iter().filter(|r| r.arity == 1).flat_map(|r| r.rows.iter().map(|&v| {
             let mut s = String::new();
             d.canon(v, &mut s);
             s
@@ -48,8 +85,74 @@ impl Image {
         self.rows().into_iter().filter(|r| r.plain && !r.name.contains('$') && !reserved.contains(r.name.split('[').next().unwrap_or(r.name))).collect()
     }
 
+    /// Every relation's rows.
     pub fn rows(&self) -> Vec<Rows<'_>> {
-        self.rels.iter().map(|(name, arity, plain, n, rows)| Rows { name, arity: *arity, plain: *plain, n: *n, rows }).collect()
+        self.rows_of(|_| true)
+    }
+
+    /// The rows of the relations whose name (with its book) `keep` takes; only those are read from the file.
+    pub fn rows_of(&self, keep: impl Fn(&str) -> bool) -> Vec<Rows<'_>> {
+        let all = self.words.all();
+        self.rels.iter().filter(|r| keep(&r.name)).map(|r| {
+            let rows = &all[r.at.clone()];
+            if let Some(s) = r.sum {
+                // (a part the sum does not hold was damaged after it was written: what it says is not trusted)
+                assert!(*r.whole.get_or_init(|| sum(rows) == s), "{}: the rows of {} are damaged: their bytes are not the ones written", self.note.lines().next().unwrap_or(""), r.name);
+            }
+            Rows { name: &r.name, arity: r.arity, plain: r.plain, n: r.n, rows }
+        }).collect()
+    }
+
+    /// Whether the rows a question over `qs` reads are the ones written; why not.
+    pub fn whole_for(&self, qs: &[&str]) -> Result<(), String> {
+        let keep = self.read_for(qs);
+        let all = self.words.all();
+        match self.rels.iter().filter(|r| keep(&r.name)).find(|r| r.sum.is_some_and(|s| !*r.whole.get_or_init(|| sum(&all[r.at.clone()]) == s))) {
+            Some(r) => Err(format!("the file is damaged: the rows of {} are not the ones written", r.name)),
+            None => Ok(()),
+        }
+    }
+
+    /// The rows a question over the relations `qs` name reads: theirs in every book, what says the world was cut
+    /// (`shrug`), and where values were placed (`site[fixpointplan]` and the relations it names), for its places.
+    pub fn rows_for(&self, qs: &[&str]) -> Vec<Rows<'_>> {
+        self.rows_of(self.read_for(qs))
+    }
+
+    fn read_for(&self, qs: &[&str]) -> impl Fn(&str) -> bool {
+        let named = |n: &str| n.split('[').next().unwrap_or(n).to_string();
+        let asked: std::collections::HashSet<String> = qs.iter().map(|q| named(q.split('(').next().unwrap_or(q).trim())).collect();
+        let d = val::dict();
+        let canon = |v: u64| {
+            let mut s = String::new();
+            d.canon(v, &mut s);
+            s
+        };
+        let sites: std::collections::HashSet<String> = self.rows_of(|n| n == "site[fixpointplan]").iter().filter(|r| r.arity == 2)
+            .flat_map(|r| r.rows.chunks(2).map(|p| format!("{}[{}]", canon(p[0]), canon(p[1])))).collect();
+        move |n: &str| n.starts_with("shrug[") || n == "site[fixpointplan]" || sites.contains(n) || asked.contains(&named(n))
+    }
+
+    /// The workers' state kept with the world (mesh/resume.rs); empty where it was kept without; None where its words
+    /// are not the ones written.
+    pub fn state(&self) -> Option<&[u64]> {
+        if let Some(s) = &self.owned_state {
+            return Some(s);
+        }
+        let w = &self.words.all()[self.state.0.clone()];
+        self.state.1.is_none_or(|s| sum(w) == s).then_some(w)
+    }
+
+    pub fn set_state(&mut self, state: Vec<u64>) {
+        self.owned_state = Some(state);
+    }
+
+    /// Every value of the file defined in this process, not each when first asked for: for a world evaluated on from
+    /// the file, whose workers read values past the dictionary's `get`.
+    pub fn define_all(&self) {
+        if let Some(v) = &self.vals {
+            val::dict().define(&self.words.all()[v.clone()]);
+        }
     }
 }
 
@@ -62,7 +165,8 @@ fn text(out: &mut Vec<u64>, s: &str) {
     }));
 }
 
-/// The words of the file of a world: its note, its values, its rows, and the workers' state where it was kept.
+/// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
+/// starts, its rows, and the workers' state where it was kept; each part after its sum.
 pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
     let mut head = vec![MAGIC];
     text(&mut head, note);
@@ -70,8 +174,8 @@ pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64>
     // every value the rows name, and every value those name, once
     let d = val::dict();
     let mut seen: crate::mesh::HashSet<u64> = Default::default();
-    let mut vals = Vec::new();
     let mut todo: Vec<u64> = rels.iter().flat_map(|r| r.rows.iter().copied()).filter(|v| val::as_int(*v).is_none()).collect();
+    let mut ids = Vec::new();
     while let Some(v) = todo.pop() {
         if !seen.insert(v) {
             continue;
@@ -80,27 +184,48 @@ pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64>
             todo.push(n);
             todo.extend(args);
         }
-        d.encode(v, &mut vals);
+        ids.push(v);
     }
-    head.push(vals.len() as u64);
+    ids.sort_unstable();
+    let (mut vals, mut index) = (Vec::new(), Vec::with_capacity(ids.len() * 2));
+    for v in ids {
+        let at = vals.len() as u64;
+        d.encode(v, &mut vals);
+        if vals.len() as u64 > at {
+            index.extend([v, at]);
+        }
+    }
+    head.extend([index.len() as u64 / 2, vals.len() as u64]);
+    let s = head.len();
+    head.extend(index);
     head.extend(vals);
+    let s = sum(&head[s..]);
+    head.push(s);
     head.push(rels.len() as u64);
     for r in rels {
         text(&mut head, r.name);
-        head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64]);
+        head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64, sum(r.rows)]);
         head.extend_from_slice(r.rows);
     }
-    if !state.is_empty() {
-        head.push(state.len() as u64);
-        head.extend_from_slice(state);
-    }
-    head.push(sum(&head));
+    head.extend([state.len() as u64, sum(state)]);
+    head.extend_from_slice(state);
     head
 }
 
-/// The sum of a file's words, its last word: a file cut short or with a byte changed is told from the one written.
+/// The sum of a part's words: a file cut short or with a byte changed is told from the one written. Four lanes, so
+/// that it runs at the speed memory is read.
 fn sum(words: &[u64]) -> u64 {
-    words.iter().fold(0x243F_6A88_85A3_08D3, |s, &w| (s ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29))
+    let mut s = [0x243F_6A88_85A3_08D3u64, 0x1319_8A2E_0370_7344, 0xA409_3822_299F_31D0, 0x082E_FA98_EC4E_6C89];
+    let mut it = words.chunks_exact(4);
+    for c in &mut it {
+        for k in 0..4 {
+            s[k] = (s[k] ^ c[k]).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
+        }
+    }
+    for (k, &w) in it.remainder().iter().enumerate() {
+        s[k] = (s[k] ^ w).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
+    }
+    s.iter().fold(words.len() as u64, |a, &b| (a ^ b).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29))
 }
 
 /// The words written at `path`, synced. The bytes written.
@@ -131,47 +256,67 @@ pub fn note(path: &str) -> Result<String, String> {
     String::from_utf8(b).map_err(|e| e.to_string())
 }
 
-/// The world at `path`, its values defined again in this process.
+/// The world at `path`, read in place: its values are defined in this process as a question first names them, the
+/// rows of a relation are checked when they are first read.
 pub fn read(path: &str) -> Result<Image, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-    let words: Vec<u64> = bytes.chunks_exact(8).map(|c| u64::from_le_bytes(c.try_into().unwrap())).collect();
-    match words.split_last() {
-        Some((&s, body)) if bytes.len() % 8 == 0 && sum(body) == s => {}
-        _ => return Err("the file is damaged: its bytes are not the ones written".into()),
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    // SAFETY: a kept world is written whole beside its place and renamed into it; it is not written in place
+    let map = unsafe { memmap2::Mmap::map(&file) }.map_err(|e| e.to_string())?;
+    if map.len() % 8 != 0 || cfg!(target_endian = "big") {
+        return Err("the file is damaged: its bytes are not the ones written".into());
     }
-    let mut i = 0;
-    let mut next = || -> Result<u64, String> {
-        let w = *words.get(i).ok_or("the world kept ends early")?;
-        i += 1;
-        Ok(w)
+    let words = Arc::new(Words::Map(map));
+    let all = words.all();
+    let mut i: usize = 0;
+    let mut take = |n: usize| -> Result<Range<usize>, String> {
+        let r = i..i.checked_add(n).filter(|&e| e <= all.len()).ok_or("the world kept ends early")?;
+        i = r.end;
+        Ok(r)
     };
-    if next()? != MAGIC {
-        return Err("not a world mesh kept".into());
-    }
-    let take_text = |next: &mut dyn FnMut() -> Result<u64, String>| -> Result<String, String> {
-        let n = next()? as usize;
-        let b: Vec<u8> = (0..n.div_ceil(8)).map(|_| next()).collect::<Result<Vec<_>, _>>()?.into_iter().flat_map(u64::to_le_bytes).take(n).collect();
+    let word = |r: Range<usize>| all[r.start];
+    let text = |take: &mut dyn FnMut(usize) -> Result<Range<usize>, String>| -> Result<String, String> {
+        let n = word(take(1)?) as usize;
+        let b: Vec<u8> = all[take(n.div_ceil(8))?].iter().flat_map(|w| w.to_le_bytes()).take(n).collect();
         String::from_utf8(b).map_err(|e| e.to_string())
     };
-    let note = take_text(&mut next)?;
-    let coned = next()? != 0;
-    let nv = next()? as usize;
-    let vals: Vec<u64> = (0..nv).map(|_| next()).collect::<Result<_, _>>()?;
-    val::dict().define(&vals);
-    let nr = next()? as usize;
-    let mut rels = Vec::with_capacity(nr);
-    for _ in 0..nr {
-        let name = take_text(&mut next)?;
-        let (arity, plain, n, len) = (next()? as usize, next()? != 0, next()? as usize, next()? as usize);
-        let rows: Vec<u64> = (0..len).map(|_| next()).collect::<Result<_, _>>()?;
-        rels.push((name, arity, plain, n, rows));
+    if word(take(1)?) != MAGIC {
+        return Err("not a world mesh kept".into());
     }
-    // (the last word is the sum: a word before it is the state's length)
-    let state = if i + 1 < words.len() {
-        let n = words[i] as usize;
-        words.get(i + 1..i + 1 + n).ok_or("the state kept ends early")?.to_vec()
-    } else {
-        Vec::new()
-    };
-    Ok(Image { note, coned, rels, state })
+    let note = text(&mut take)?;
+    let coned = word(take(1)?) != 0;
+    let (nv, lv) = (word(take(1)?) as usize, word(take(1)?) as usize);
+    let index = take(nv * 2)?;
+    let vals = take(lv)?;
+    if sum(&all[index.start..vals.end]) != word(take(1)?) {
+        return Err("the file is damaged: its values are not the ones written".into());
+    }
+    let nr = word(take(1)?) as usize;
+    let mut rels = Vec::with_capacity(nr.min(1 << 20));
+    for _ in 0..nr {
+        let name = text(&mut take)?;
+        let (arity, plain, n, len, s) = (word(take(1)?) as usize, word(take(1)?) != 0, word(take(1)?) as usize, word(take(1)?) as usize, word(take(1)?));
+        rels.push(Rel { name, arity, plain, n, at: take(len)?, sum: Some(s), whole: OnceLock::new() });
+    }
+    let (ns, ss) = (word(take(1)?) as usize, word(take(1)?));
+    let state = take(ns)?;
+    // the values, found by their numbers in the index when the dictionary is asked for one it does not hold
+    let (w, ix, vs) = (words.clone(), index.clone(), vals.start);
+    val::dict().lazily(Box::new(move |v| {
+        let all = w.all();
+        let ix = &all[ix.clone()];
+        let (mut lo, mut hi) = (0, ix.len() / 2);
+        while lo < hi {
+            let mid = (lo + hi) / 2;
+            if ix[2 * mid] < v { lo = mid + 1 } else { hi = mid }
+        }
+        if ix.get(2 * lo) != Some(&v) {
+            return None;
+        }
+        let s = vs + ix[2 * lo + 1] as usize;
+        let h = *all.get(s + 1)?;
+        let n = (h >> 3) as usize;
+        let len = if h & 7 == val::FUNC { 3 + n } else { 2 + n.div_ceil(8) };
+        all.get(s..s + len).map(<[u64]>::to_vec)
+    }));
+    Ok(Image { note, coned, words, rels, state: (state, Some(ss)), owned_state: None, vals: Some(vals) })
 }
