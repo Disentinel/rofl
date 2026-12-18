@@ -575,8 +575,8 @@ result(t_cell_conc_py, m_analysis_cells, 115, 116).
 bet(t_cell_vflow_sh, "value flow in Bash: assignment, globals of every sourced file, locals and dynamic scope, positional parameters, shift and \"$@\", what a function or echo/printf writes to stdout into $( ) and <( ), a pipe, a here-string and < <( ) into read and mapfile, printf -v, for, ${x:-d}, arrays (shell/flow.rofl, world shell_flow)").  aims_at(t_cell_vflow_sh, stdlib).  forecast(t_cell_vflow_sh, m_analysis_cells, up).  runs(pr_512, t_cell_vflow_sh).
 -- value flow in Bash, flows[sh] over the tree and @graph's calls (world shell_flow 57/57, 0 wrong, 21 extra); 1 000 scripts
 -- (acme.sh, bash-completion, kubernetes): 164.4 -> 177.5 M steps (+7.9 %), 16.5 -> 17.1 s, 1.22 -> 1.29 GB (fast build), 192k flows
-observed(m_analysis_cells, 117, 20261218, "value flow in Bash done (world shell_flow: 57 of 57 expected flows seen, 0 wrong: positional parameters, shift and \"$@\", locals and a caller's local, a sourced file's global, $( ) and <( ), a pipe and a here-string into read, arrays, ${x:-d}, printf -v)").
-result(t_cell_vflow_sh, m_analysis_cells, 116, 117).
+observed(m_analysis_cells, 118, 20261218, "value flow in Bash done (world shell_flow: 57 of 57 expected flows seen, 0 wrong: positional parameters, shift and \"$@\", locals and a caller's local, a sourced file's global, $( ) and <( ), a pipe and a here-string into read, arrays, ${x:-d}, printf -v)").
+result(t_cell_vflow_sh, m_analysis_cells, 117, 118).
 
 -- ======================================================================= WORKERS OF TWO VENDORS (DRAFTED 2026-12-18)
 -- The owner asked 2026-12-18 that the work be handed out between Claude and Codex, by role, within each one's limits.
