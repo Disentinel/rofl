@@ -23,9 +23,9 @@ Reads:
 
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
-- from js-callgraph, in the code: [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
+- from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
-- from js-dataflow, in the flow: [class_method_of](js-dataflow.rofl.md#class_method_of), [node_of](js-dataflow.rofl.md#node_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
 - from outside these files, in the main:
@@ -289,7 +289,10 @@ In the effect:
 
 <a id="call_effect"></a>`call_effect`(C, E) either:
 
-1. if [`api_at`](#api_at)(C, R, K) and [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, E);
+1. if all of:
+   - [`api_at`](#api_at)(C, R, K);
+   - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, E);
+   - unless [`arg_decides`](#arg_decides)(C);
 2. if [`api_at`](#api_at)(C, R, something) and [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, "*", E).
 
 <a id="effect_of"></a>The effect of F is an effect E either:
@@ -338,4 +341,122 @@ In the effect:
   - [`api_at`](#api_at)(C, R, K);
   - N is the number of C2 such that ([`api_at`](#api_at)(C2, R, K));
   - unless [`api_said`](#api_said)(C).
+
+## AN OUTSIDE CALL WHOSE ARGUMENT SAYS WHAT IT DOES, as Node's documentation says it: the flags of `fs.open` (`'r'`
+
+> reads, `'w'` and `'a'` write, `+` both; none is `'r'`), a descriptor written as a number (`fs.writeSync(1, s)` is
+> standard output, `fs.readFileSync(0)` standard input), `process.kill(pid, 0)` that sends no signal and only asks
+> whether the process is there. Where the argument is one of these, the call has what the row says instead of its
+> table's rows; another value, or one the model cannot read, keeps the table's rows.
+>   api_arg_guard(R, K, I, V, E)   arg I of R.K written V gives E ("" for V: left out)
+
+`gate_open_mod` includes "fs", "fs/promises", "fs.promises".
+
+In the main:
+
+`api_arg_guard`(M, N, X, V, Y) either:
+
+1. if all of:
+   - [`gate_open_mod`](#gate_open_mod)(M);
+   - [`open_flag`](#open_flag)(V, `r` or `rw`);
+   - N is "open";
+   - X is 1;
+   - Y is `disk_read`;
+2. if all of:
+   - [`gate_open_mod`](#gate_open_mod)(M);
+   - [`open_flag`](#open_flag)(V, `w` or `rw`);
+   - N is "open";
+   - X is 1;
+   - Y is `disk_write`;
+3. if [`api_arg_guard`](#api_arg_guard)("fs", "open", 1, V, Y), M is "fs", N is "openSync", and X is 1.
+
+`open_flag` lists:
+
+| arg 1 | arg 2 |
+|---|---|
+| "" | `r` |
+| "r" | `r` |
+| "rs" | `r` |
+| "sr" | `r` |
+| "r+" | `rw` |
+| "rs+" | `rw` |
+| "sr+" | `rw` |
+| "w" | `w` |
+| "wx" | `w` |
+| "xw" | `w` |
+| "a" | `w` |
+| "ax" | `w` |
+| "xa" | `w` |
+| "as" | `w` |
+| "w+" | `rw` |
+| "wx+" | `rw` |
+| "xw+" | `rw` |
+| "a+" | `rw` |
+| "ax+" | `rw` |
+| "xa+" | `rw` |
+| "as+" | `rw` |
+
+`gate_fd_write` includes "write", "writeSync", "writeFile", "writeFileSync", "appendFile", "appendFileSync".
+
+`api_arg_guard`(N, K, E, X, Y) either:
+
+1. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is 1, and Y is `stdout`;
+2. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is 2, and Y is `stderr`;
+3. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is "/dev/stdout", and Y is `stdout`;
+4. if [`gate_fd_write`](#gate_fd_write)(K), N is "fs", E is 0, X is "/dev/stderr", and Y is `stderr`.
+
+`gate_fd_read` includes "read", "readSync", "readFile", "readFileSync".
+
+`api_arg_guard`(N, K, E, X, Y) either:
+
+1. if [`gate_fd_read`](#gate_fd_read)(K), N is "fs", E is 0, X is 0, and Y is `stdin`;
+2. if [`gate_fd_read`](#gate_fd_read)(K), N is "fs", E is 0, X is "/dev/stdin", and Y is `stdin`.
+
+`api_arg_guard` lists:
+
+| arg 1 | arg 2 | arg 3 | arg 4 | arg 5 |
+|---|---|---|---|---|
+| "process" | "kill" | 1 | 0 | `os_info` |
+
+In the effect:
+
+<a id="arg_guard_at"></a>`arg_guard_at`(C, R, K, I) if [`api_at`](#api_at)(C, R, K) and [`api_arg_guard`](#api_arg_guard)(R, K, I, something, something).
+
+<a id="arg_guard_val"></a>`arg_guard_val`(C, I, V) either:
+
+1. if all of:
+   - [`arg_guard_at`](#arg_guard_at)(C, something, something, I);
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V);
+2. if all of:
+   - [`arg_guard_at`](#arg_guard_at)(C, something, something, I);
+   - V is "";
+   - unless [`call_passes`](js-callgraph.rofl.md#call_passes)(C, I);
+   - unless [`call_spreads`](js-callgraph.rofl.md#call_spreads)(C).
+
+Declared as facts:
+
+- <a id="api_arg_guard"></a>`api_arg_guard` — rows in this file
+- <a id="gate_open_mod"></a>`gate_open_mod` — rows in this file
+- <a id="open_flag"></a>`open_flag` — rows in this file
+- <a id="gate_fd_write"></a>`gate_fd_write` — rows in this file
+- <a id="gate_fd_read"></a>`gate_fd_read` — rows in this file
+
+> the argument is one value, and a row says it
+
+<a id="arg_guard_hit"></a>`arg_guard_hit`(C, E) if all of:
+  - [`arg_guard_at`](#arg_guard_at)(C, R, K, I);
+  - [`arg_guard_val`](#arg_guard_val)(C, I, V);
+  - [`api_arg_guard`](#api_arg_guard)(R, K, I, V, E).
+
+<a id="arg_guard_miss"></a>`arg_guard_miss`(C) if all of:
+  - [`arg_guard_at`](#arg_guard_at)(C, R, K, I);
+  - [`arg_guard_val`](#arg_guard_val)(C, I, V);
+  - unless [`api_arg_guard`](#api_arg_guard)(R, K, I, V, something).
+
+<a id="arg_guard_read"></a>`arg_guard_read`(C) if [`arg_guard_val`](#arg_guard_val)(C, something, something).
+
+<a id="arg_decides"></a>`arg_decides`(C) if [`arg_guard_hit`](#arg_guard_hit)(C, something), unless [`arg_guard_miss`](#arg_guard_miss)(C).
+
+`call_effect`(C, E) if [`arg_decides`](#arg_decides)(C) and [`arg_guard_hit`](#arg_guard_hit)(C, E).
 

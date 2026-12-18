@@ -4022,6 +4022,47 @@ check_file("js_concurrency", "examples/checks/js-concurrency-facts.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-check.rofl").
 check_opt("js_concurrency", one_engine, rust).
 
+-- guards (models/process/analysis/matrix.rofl, cell guards x typescript): when an effect happens
+-- (domains/cs/software/code/js/rules/js-guards.rofl, and the outside calls an argument decides in js-api-effects.rofl),
+-- over examples/checks/guards/src: each case owes what its name says (off, on, if, open, always, dead, lib) and its
+-- twin the absence: guards_missing and guards_extra are empty
+check_world("js_guards").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_guards", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_guards", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_guards", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_guards", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_guards", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_guards", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_guards", "domains/cs/software/code/js/rules/js-guards.rofl").
+check_file("js_guards", "examples/checks/js-guards-facts.rofl").
+check_file("js_guards", "examples/checks/js-guards-check.rofl").
+check_opt("js_guards", one_engine, rust).
+
 -- w_concat_value: a string built from parts (rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- w_concat_value: a string built from parts (domains/cs/software/code/js/rules/js-concat.rofl), every entry point over examples/concat/src/entry.ts,
 -- the cap and the widening; every text, form and cut literal named in the check
