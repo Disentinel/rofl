@@ -3,7 +3,7 @@
 use crate::mesh::eval::{AXIOM, FOLDED, NONE, PAIR};
 use crate::mesh::plan::{B, T};
 use crate::mesh::plan::Program;
-use crate::mesh::store::Set;
+use crate::mesh::store::{Set, Shard};
 use crate::mesh::val;
 use crate::mesh::{HashMap, HashSet};
 
@@ -24,7 +24,7 @@ pub struct Why<'a> {
     /// The dominators of each recursion's derivations, by stratum.
     doms: HashMap<u32, Option<Doms>>,
     prog: &'a Program,
-    sets: &'a [Vec<Set>],
+    sets: &'a [Shard<'a>],
     /// Each fact by its id: worker, relation, row.
     at: std::sync::Arc<At>,
     seen: HashSet<u64>,
@@ -57,7 +57,7 @@ pub struct Why<'a> {
     /// Every fact's height settled at once.
     whole: bool,
     /// Where the plan's `site[fixpointplan]` places each value: `File:Line`.
-    sites: Option<HashMap<val::Val, String>>,
+    sites: Option<HashMap<val::Val, (val::Val, val::Val)>>,
     /// The lattice facts whose members chosen above cited each other round: each said by its lowest derivation.
     lowered: HashSet<u64>,
     /// The telling the running one waits for: a derivation is told on the heap, a frame a future, not a call.
@@ -270,11 +270,11 @@ fn normal(ask: &str) -> String {
 }
 
 impl<'a> Why<'a> {
-    pub fn new(prog: &'a Program, sets: &'a [Vec<Set>], session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why::with(prog, sets, At::of(sets), session)
+    pub fn new(prog: &'a Program, sets: &'a [Shard<'a>], session: Option<&'a mut crate::session::Session>) -> Why<'a> {
+        Why::with(prog, sets, At::of_shards(sets), session)
     }
 
-    pub fn with(prog: &'a Program, sets: &'a [Vec<Set>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
+    pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
         Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, shared: HashMap::default(), cyclic: false, rounds: None, query: String::new(), past: false, joins: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: HashSet::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
@@ -294,9 +294,10 @@ impl<'a> Why<'a> {
             s.eval.renames_from(0);
         }
         let name = want.split('(').next().unwrap();
-        let found = self.at.iter().find(|&(f, w, rel, i)| {
+        let direct = self.direct(&want);
+        let found = direct.or_else(|| self.at.iter().find(|&(f, w, rel, i)| {
             self.prog.rels[rel as usize].name == name && !self.sets[w as usize][rel as usize].superseded(i as usize) && self.show(f) == want
-        }).map(|(f, _, rel, _)| (f, rel));
+        }).map(|(f, _, rel, _)| (f, rel)));
         match found {
             Some((_, rel)) if self.prog.rels[rel as usize].lat.is_none() && PAST.get().is_some_and(|m| m.contains_key(&past_key(&want, all))) => (PAST.get().unwrap()[&past_key(&want, all)].clone() + "\n", true),
             Some((f, _)) => {
@@ -317,6 +318,27 @@ impl<'a> Why<'a> {
                 None => (format!("{want} does not hold; try: whynot {want}\n\n"), false),
             },
         }
+    }
+
+    /// The fact asked, found by its id where it is ground: a value's number is made from its text.
+    fn direct(&self, want: &str) -> Option<(u64, u32)> {
+        use crate::rofl_parse::{self, Book};
+        let mut h = crate::term::Heap::default();
+        let cs = rofl_parse::parse(&mut h, &format!("{want}.")).ok()?;
+        let [c] = cs.as_slice() else { return None };
+        let Book::Named(b) = c.head.book else { return None };
+        let name = format!("{}[{}]", h.name(c.head.rel), h.name(b));
+        let &rel = self.prog.rel_ix.get(&(name, c.head.args.len()))?;
+        let mut row = Vec::with_capacity(c.head.args.len());
+        for a in &c.head.args {
+            if matches!(a.kind(), crate::term::TermK::Var(_)) {
+                return None;
+            }
+            row.push(super::wn::val_of(&h, *a));
+        }
+        let f = crate::mesh::eval::fid(rel, &row);
+        let (w, r, i) = self.at.get(f)?;
+        (!self.sets[w as usize][r as usize].superseded(i as usize) && self.show(f) == want).then_some((f, r))
     }
 
     fn shrug(&self, want: &str) -> Option<String> {
@@ -2369,27 +2391,28 @@ impl<'a> Why<'a> {
     /// Where the plan's `site[fixpointplan](Rel, Book)` places a value: the other places of the first row of
     /// `Rel[Book]` it is the first of, joined by `:` (`at[tree](N, File, Line)`: `File:Line`).
     fn site(&mut self, v: val::Val) -> Option<String> {
+        let d = val::dict();
+        let text = |v: val::Val| {
+            let mut s = String::new();
+            d.show(v, &mut s);
+            s.trim_matches('"').to_string()
+        };
         if self.sites.is_none() {
-            let d = val::dict();
-            let text = |v: val::Val| {
-                let mut s = String::new();
-                d.show(v, &mut s);
-                s.trim_matches('"').to_string()
-            };
             let rows = |name: &str, arity: usize| -> Vec<val::Val> {
                 let Some(r) = self.prog.rels.iter().position(|r| r.name == name && r.arity == arity) else { return Vec::new() };
                 self.sets.iter().flat_map(|w| w[r].rows[..w[r].n * w[r].w].to_vec()).collect()
             };
-            let mut at: HashMap<val::Val, String> = HashMap::default();
+            // (the texts are made of the value asked alone: a kept world's values are defined as they are shown)
+            let mut at: HashMap<val::Val, (val::Val, val::Val)> = HashMap::default();
             for s in rows("site[fixpointplan]", 2).chunks(2) {
                 let name = format!("{}[{}]", text(s[0]), text(s[1]));
                 for r in rows(&name, 3).chunks(3) {
-                    at.entry(r[0]).or_insert_with(|| format!("{}:{}", text(r[1]), text(r[2])));
+                    at.entry(r[0]).or_insert((r[1], r[2]));
                 }
             }
             self.sites = Some(at);
         }
-        self.sites.as_ref().and_then(|m| m.get(&v).cloned())
+        self.sites.as_ref().and_then(|m| m.get(&v)).map(|&(f, l)| format!("{}:{}", text(f), text(l)))
     }
 
     fn walked(&self, want: &str) -> Option<(usize, val::Val, val::Val)> {
@@ -3018,11 +3041,19 @@ fn extreme_of(op: &str) -> bool {
 }
 
 /// Each fact of a world by its id (worker, relation, row), sorted by id and read by halving: a column, so past the
-/// memory wall it lies on disk; made once for the whys asked of one evaluation.
-pub struct At(Vec<[u64; 2]>);
+/// memory wall it lies on disk; made once for the whys asked of one evaluation, or read in place from a world kept
+/// (mesh/resume.rs `View`), each of its 256 parts checked against its sum when first read.
+pub struct At {
+    own: Vec<[u64; 2]>,
+    kept: Option<(&'static [[u64; 2]], &'static [u64], Vec<std::sync::OnceLock<bool>>)>,
+}
 
 impl At {
     pub fn of(sets: &[Vec<Set>]) -> std::sync::Arc<At> {
+        At::of_shards(&Shard::of(sets))
+    }
+
+    pub fn of_shards(sets: &[Shard]) -> std::sync::Arc<At> {
         let n: usize = sets.iter().flat_map(|sh| sh.iter().map(|s| s.n)).sum();
         // a value held live somewhere stands for its superseded copies: sorted before them, the first kept
         let mut v: Vec<[u64; 2]> = crate::arena::appended(|| Vec::with_capacity(n));
@@ -3037,7 +3068,24 @@ impl At {
         }
         v.sort_unstable();
         v.dedup_by_key(|x| x[0] >> 1);
-        std::sync::Arc::new(At(v))
+        std::sync::Arc::new(At { own: v, kept: None })
+    }
+
+    /// The index kept in a file: its pairs and the sums of its parts.
+    pub fn of_map(pairs: &'static [u64], sums: &'static [u64]) -> std::sync::Arc<At> {
+        // SAFETY: two words make a pair, laid out as the words are and aligned as they are
+        let pairs = unsafe { std::slice::from_raw_parts(pairs.as_ptr().cast::<[u64; 2]>(), pairs.len() / 2) };
+        std::sync::Arc::new(At { own: Vec::new(), kept: Some((pairs, sums, (0..256).map(|_| std::sync::OnceLock::new()).collect())) })
+    }
+
+    pub fn pairs(&self) -> &[[u64; 2]] {
+        self.kept.as_ref().map_or(&self.own, |k| k.0)
+    }
+
+    /// The words of the part of `pairs` whose ids begin with the byte `b`.
+    pub fn part(pairs: &[[u64; 2]], b: usize) -> std::ops::Range<usize> {
+        let top = |x: &[u64; 2]| (x[0] >> 56) as usize;
+        2 * pairs.partition_point(|x| top(x) < b)..2 * pairs.partition_point(|x| top(x) <= b)
     }
 
     fn place(x: u64) -> (u32, u32, u32) {
@@ -3045,12 +3093,25 @@ impl At {
     }
 
     pub fn get(&self, f: u64) -> Option<(u32, u32, u32)> {
-        let i = self.0.partition_point(|x| x[0] >> 1 < f);
-        self.0.get(i).filter(|x| x[0] >> 1 == f).map(|x| At::place(x[1]))
+        let pairs = self.pairs();
+        if let Some((p, sums, checked)) = &self.kept {
+            let b = (f >> 55) as usize;
+            let whole = *checked[b].get_or_init(|| {
+                // SAFETY: the pairs are words, two to a pair
+                let words = unsafe { std::slice::from_raw_parts(p.as_ptr().cast::<u64>(), p.len() * 2) };
+                crate::mesh::image::sum(&words[At::part(p, b)]) == sums[b]
+            });
+            if !whole {
+                crate::mesh::resume::DAMAGED.store(true, std::sync::atomic::Ordering::Relaxed);
+                return None;
+            }
+        }
+        let i = pairs.partition_point(|x| x[0] >> 1 < f);
+        pairs.get(i).filter(|x| x[0] >> 1 == f).map(|x| At::place(x[1]))
     }
 
     pub fn iter(&self) -> impl Iterator<Item = (u64, u32, u32, u32)> + '_ {
-        self.0.iter().map(|x| {
+        self.pairs().iter().map(|x| {
             let (w, rel, i) = At::place(x[1]);
             (x[0] >> 1, w, rel, i)
         })
@@ -3058,7 +3119,7 @@ impl At {
 }
 
 /// The shrug rows, `[target, reason, meta]`.
-fn shrugs(prog: &Program, sets: &[Vec<Set>]) -> Vec<[val::Val; 3]> {
+fn shrugs(prog: &Program, sets: &[Shard]) -> Vec<[val::Val; 3]> {
     let Some(&rel) = prog.rel_ix.get(&("shrug[$kernel]".to_string(), 3)) else { return Vec::new() };
     sets.iter().flat_map(|sh| (0..sh[rel].n).filter(move |&i| !sh[rel].dead(i)).map(move |i| {
         let r = sh[rel].row(i);
@@ -3067,7 +3128,7 @@ fn shrugs(prog: &Program, sets: &[Vec<Set>]) -> Vec<[val::Val; 3]> {
 }
 
 /// A fact that is a shrug, and the roots it rests on, as `rofl why` says them.
-pub fn shrug_text(prog: &Program, sets: &[Vec<Set>], want: &str) -> Option<String> {
+pub fn shrug_text(prog: &Program, sets: &[Shard], want: &str) -> Option<String> {
     let rows = shrugs(prog, sets);
     let d = val::dict();
     let key = |t: val::Val| -> String {
@@ -3136,7 +3197,7 @@ pub fn widened_lines(prog: &Program, target: val::Val, pad: &str) -> String {
 
 /// The single-step whynot a why inlines under a negation that held, walked over the rows, its variables numbered on
 /// from the engine's.
-pub(crate) fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Vec<Set>]) -> Option<String> {
+pub(crate) fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Shard]) -> Option<String> {
     let lit = e.parse_lit(key).ok()?;
     let b = crate::engine::WhynotBounds { max_depth: 1, max_nodes: 64, all: true };
     let mut counter = e.rename_counter;

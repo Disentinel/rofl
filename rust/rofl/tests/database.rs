@@ -119,13 +119,20 @@ fn a_why_is_told_from_the_world_kept() {
     rofl(&dir, &["ask", "far(X)", "w.rofl", "r.rofl"]);
     for a in asks {
         let (out, err) = rofl(&dir, a);
-        assert!(err.contains("raised from the kept world") && err.contains("nothing evaluated"), "{a:?}: {err}");
+        assert!(err.contains("raised from the kept world") && err.contains("in place: nothing evaluated"), "{a:?}: {err}");
         assert_eq!(out, anew(a), "{a:?}");
     }
     // --kept F
     rofl(&dir, &["load", "--kept", "w.mesh", "w.rofl", "r.rofl"]);
     let (out, err) = rofl(&dir, &["why", "far(c)", "--kept", "w.mesh"]);
-    assert!(err.contains("raised from the kept world w.mesh"), "{err}");
+    assert!(err.contains("raised from the kept world w.mesh in place"), "{err}");
+    assert_eq!(out, anew(asks[0]));
+    // a part of the image damaged: the walk is not taken, the answer is the same
+    let mut bytes = std::fs::read(dir.join("w.mesh")).unwrap();
+    let k = bytes.len() - 100;
+    bytes[k] ^= 0xff;
+    std::fs::write(dir.join("w.mesh"), bytes).unwrap();
+    let (out, _) = rofl(&dir, &["why", "far(c)", "--kept", "w.mesh"]);
     assert_eq!(out, anew(asks[0]));
     // a file edited: taken by delta, then told
     std::fs::write(dir.join("w.rofl"), format!("{WORLD}edge(b, n).\n")).unwrap();

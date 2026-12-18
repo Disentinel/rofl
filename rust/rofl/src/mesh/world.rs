@@ -277,25 +277,33 @@ pub static SESSION_WHOLE: std::sync::atomic::AtomicBool = std::sync::atomic::Ato
 /// comments and lines of clauses) for the session.
 fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<String, String> {
     let d = val::dict();
-    let (mut text, mut table) = (String::new(), Vec::<Val>::new());
+    let skim = SKIM.load(std::sync::atomic::Ordering::Relaxed);
+    let (mut text, mut table, mut terms) = (String::new(), Vec::<Val>::new(), Vec::<(usize, &str)>::new());
     let mut lines = src.lines().enumerate();
     let bad = |n: usize, why: &str| format!("line {}: {why}", n + 1);
+    let term = |n: usize, t: &str| -> Result<Val, String> {
+        let (k, v) = t.split_at(t.len().min(2));
+        Ok(match k {
+            "a " => d.atom(v),
+            "s " => d.str(&crate::rofl_parse::unescape_col(v)),
+            "i " => v.parse::<i64>().ok().filter(|i| crate::term::Term::try_int(*i).is_some()).map(val::int).ok_or_else(|| bad(n, "not an integer term"))?,
+            _ => return Err(bad(n, "a term is `a NAME`, `s TEXT` or `i N`")),
+        })
+    };
     while let Some((n, l)) = lines.next() {
         let mut w = l.split(' ');
         match w.next() {
             Some("T") => {
                 let size: usize = w.next().and_then(|x| x.parse().ok()).ok_or_else(|| bad(n, "T takes the number of terms"))?;
                 table.clear();
-                table.reserve(size);
+                terms.clear();
                 for _ in 0..size {
                     let (n, t) = lines.next().ok_or_else(|| bad(n, "the table ends early"))?;
-                    let (k, v) = t.split_at(t.len().min(2));
-                    table.push(match k {
-                        "a " => d.atom(v),
-                        "s " => d.str(&crate::rofl_parse::unescape_col(v)),
-                        "i " => v.parse::<i64>().ok().filter(|i| crate::term::Term::try_int(*i).is_some()).map(val::int).ok_or_else(|| bad(n, "not an integer term"))?,
-                        _ => return Err(bad(n, "a term is `a NAME`, `s TEXT` or `i N`")),
-                    });
+                    if skim {
+                        terms.push((n, t));
+                    } else {
+                        table.push(term(n, t)?);
+                    }
                 }
             }
             Some("R") => {
@@ -306,12 +314,24 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
                 if rows > 0 {
                     by.entry(("edb[main]".to_string(), 1)).or_default().push(d.atom(rel));
                 }
+                let name = rel_name(rel, if book == "-" { "main" } else { book });
+                // (a world walked in place has its rows in its image: what shapes the program is read all the same)
+                if skim && !super::shapes(&name) {
+                    by.entry((name, arity)).or_default();
+                    for _ in 0..arity {
+                        lines.next().ok_or_else(|| bad(n, "the block ends early"))?;
+                    }
+                    continue;
+                }
+                if skim && table.len() < terms.len() {
+                    table = terms.iter().map(|&(n, t)| term(n, t)).collect::<Result<_, _>>()?;
+                }
                 // past the memory wall, met as the world is read, its rows go to disk as they are read
                 super::eval::walled();
                 if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) {
                     super::spill::dictionary();
                 }
-                let ent = by.entry((rel_name(rel, if book == "-" { "main" } else { book }), arity)).or_default();
+                let ent = by.entry((name, arity)).or_default();
                 let at = ent.len();
                 super::spill::column(|| ent.resize(at + rows * arity, 0));
                 for j in 0..arity {
@@ -333,6 +353,9 @@ fn columns(src: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> Result<St
     }
     Ok(text)
 }
+
+/// The column form's rows are not read, but those that shape the program: a why walks them in the image kept.
+pub static SKIM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// A ground fact taken out of the rows the column form gave, if it is one of them.
 fn take_out(e: &mut crate::engine::Eval, q: &str, by: &mut BTreeMap<(String, usize), Vec<Val>>) -> bool {

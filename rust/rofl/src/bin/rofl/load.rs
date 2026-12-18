@@ -1088,7 +1088,9 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let resume = RESUME_FROM.lock().unwrap().take().filter(|_| std::env::var_os("ROFL_MESH_ANEW").is_none());
     if let Some((p, took)) = &resume {
         let beside = took.iter().any(|f| f.ends_with(" (gone)")) || !std::path::Path::new(&image_path(slot.as_deref().unwrap_or(""))).exists();
-        asked.extend([if beside { "--resume-beside" } else { "--resume" }.into(), p.clone()]);
+        // (nothing changed since it was kept: a why or a whynot walks it in place)
+        let flag = if took.is_empty() { "--raise" } else if beside { "--resume-beside" } else { "--resume" };
+        asked.extend([flag.into(), p.clone()]);
     }
     // the session is filled where a question or the world kept reads it: what mesh answers itself it does not
     if (o.qs.is_empty() && !raise(o)) || o.state || (slot.is_some() && !mesh_keeps(o, slot)) || o.qs.iter().any(|q| match q { Q::Ask(_) | Q::Why(_) | Q::WhyAll(_) => false, Q::Whynot(_) | Q::WhynotAll(_) => !walked(o), _ => true }) {
@@ -1113,8 +1115,12 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     }
     let s = rofl::mesh::evaluate(asked);
     match (rofl::mesh::RESUMED.lock().unwrap().take(), resume) {
-        (Some(Ok(_)), Some((p, files))) if files.is_empty() => {
-            eprintln!("raised from the kept world {p}: nothing evaluated");
+        (Some(Ok(how)), Some((p, files))) if files.is_empty() => {
+            if how == rofl::mesh::IN_PLACE {
+                eprintln!("raised from the kept world {p} in place: nothing evaluated, only what the answer goes through read");
+            } else {
+                eprintln!("raised from the kept world {p}: nothing evaluated");
+            }
             RAISED.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         (Some(Ok(rules)), Some((_, files))) => eprintln!("took {} by delta: {}{rules}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
