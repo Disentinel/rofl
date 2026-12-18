@@ -21,7 +21,8 @@ What it costs (2 cores, a 2 GB cgroup, vscode src/vs/base, 2026-12-18):
   @js                      23 files: 0.52 GB, 2 s;   98 files: 1.99 GB;  160 files: does not fit
   memory follows the facts a scan writes (it says how many), not the files: base/common's 160 files hold 15x the
   facts of base/node's 23. 2 GB holds about 900 000 scanned facts for the graph, 450 000 for @js. A world that does
-  not fit stops with exit 5 and says so; ask over fewer files. Scan slices with a PREFIX (`rofl scan base/node
+  not fit stops with exit 5 and says so; ask over fewer files. Leave tests and generated code out of the scan
+  (`--skip '*.test.ts' --skip '**/gen'`; a world file says `skip(NAME, GLOB)`). Scan slices with a PREFIX (`rofl scan base/node
   --out node.rofl node/ @cs/software/code/graph`) so their names stay apart when their answers are put together.
 
 The first question over a set of files evaluates the world (only the rules the question reaches) and keeps it under
@@ -89,7 +90,7 @@ docs/cli.md and docs/intents.md.
 rofl mesh ...                    the evaluator behind every verb, run by itself (a live world, several engines).
 docs/cli.md: *A world kept live*, *One world on several engines*.
 == scan
-rofl scan DIR [FILE] --out OUT                        (the npm package's `rofl`) JS/TS facts for @js
-rofl scan DIR [PREFIX] --out OUT @cs/software/code/graph [--lang L,...]   tree-sitter facts for the code graph
+rofl scan DIR [FILE] --out OUT [--skip GLOB]...       (the npm package's `rofl`) JS/TS facts for @js
+rofl scan DIR [PREFIX] --out OUT @cs/software/code/graph [--lang L,...] [--skip GLOB]...   tree-sitter facts for the code graph
 `rofl scan --help` from the npm package says more. In the repository: `npm run scan -- DIR --out OUT`, and
 domains/cs/software/code/graph/scanner/ts_tree for the graph.

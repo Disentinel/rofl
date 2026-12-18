@@ -2,7 +2,8 @@
 // judgement. What a kind of node means is said by the language's description (domains/cs/software/code/<lang>/
 // desc.rofl), read by domains/cs/software/code/roles/ts-roles.rofl; this program knows grammars, not languages.
 //
-//   ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   every file under DIR whose extension a grammar here reads, named
+//   ts_tree DIR [PREFIX] [--out OUT] [--lang L,...] [--skip GLOB]...
+//                                                     every file under DIR whose extension a grammar here reads, named
 //                                                     PREFIX + its path under DIR; facts on stdout, the same bytes for
 //                                                     the same tree, files in parallel on every core
 //                                                     a `.h` is read as the language of most of the scanned
@@ -10,7 +11,8 @@
 //                                                     (m mm) sources: c on a tie with either, cpp on a tie with
 //                                                     objc. `.mm` is Objective-C++, which no grammar here reads: it
 //                                                     is read as objc and counts for objc. The vote is taken before
-//                                                     `--lang`, so `--lang c` over a C++ tree drops its headers
+//                                                     `--lang`, so `--lang c` over a C++ tree drops its headers;
+//                                                     `--skip` leaves out the paths a glob names (`skipped`, below)
 //   ts_tree --langs                                   the languages and the extensions each reads; `h` is listed
 //                                                     under c, its reading when C sources win the vote
 //   ts_tree --kinds                                   every named kind each grammar can write, as grammar_kind(Lang,
@@ -317,7 +319,25 @@ fn header_lang(files: &[(String, &'static str)]) -> &'static str {
     }
 }
 
-fn walk(dir: &Path, rel: &str, files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>) {
+/// `--skip GLOB`: a path under DIR left out, as .gitignore reads a pattern: `*` and `?` within a name, `**` across
+/// folders; a pattern without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from DIR
+/// (`src/**/gen`). A folder skipped is not walked.
+fn skipped(rel: &str, skip: &[String]) -> bool {
+    fn glob(p: &[u8], s: &[u8]) -> bool {
+        match p {
+            [] => s.is_empty(),
+            [b'*', b'*', b'/', rest @ ..] => glob(rest, s) || (0..s.len()).any(|i| s[i] == b'/' && glob(rest, &s[i + 1..])),
+            [b'*', b'*', rest @ ..] => (0..=s.len()).any(|i| glob(rest, &s[i..])),
+            [b'*', rest @ ..] => (0..=s.len()).take_while(|&i| i == 0 || s[i - 1] != b'/').any(|i| glob(rest, &s[i..])),
+            [b'?', rest @ ..] => s.first().is_some_and(|&c| c != b'/') && glob(rest, &s[1..]),
+            [c, rest @ ..] => s.first() == Some(c) && glob(rest, &s[1..]),
+        }
+    }
+    let name = rel.rsplit('/').next().unwrap_or(rel);
+    skip.iter().any(|p| if p.contains('/') { glob(p.as_bytes(), rel.as_bytes()) } else { glob(p.as_bytes(), name.as_bytes()) })
+}
+
+fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'static str)>, dirs: &mut Vec<String>) {
     let Ok(rd) = std::fs::read_dir(dir.join(rel)) else { return };
     dirs.push(rel.to_string());
     let mut es: Vec<_> = rd.filter_map(|e| e.ok()).collect();
@@ -326,9 +346,12 @@ fn walk(dir: &Path, rel: &str, files: &mut Vec<(String, &'static str)>, dirs: &m
         let name = e.file_name().to_string_lossy().to_string();
         let r = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
         let Ok(t) = e.file_type() else { continue };
+        if skipped(&r, skip) {
+            continue;
+        }
         if t.is_dir() {
             if name != "target" && name != "node_modules" && !name.starts_with('.') {
-                walk(dir, &r, files, dirs);
+                walk(dir, &r, skip, files, dirs);
             }
         } else if t.is_file() {
             if let Some(l) = lang_of(&name) {
@@ -345,6 +368,7 @@ fn main() {
         args.remove(i)
     });
     let out = opt("--out");
+    let skip: Vec<String> = std::iter::from_fn(|| opt("--skip")).collect();
     let langs: Vec<String> = opt("--lang").map(|l| l.split(',').map(String::from).collect()).unwrap_or_default();
     if args.first().map(|a| a.as_str()) == Some("--langs") {
         for (l, es) in EXTS {
@@ -382,7 +406,7 @@ fn main() {
         }
         return;
     }
-    const USAGE: &str = "usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...]   every file under DIR a grammar reads, as facts for\n\
+    const USAGE: &str = "usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...] [--skip GLOB]...   every file under DIR a grammar reads, as facts for\n\
         \x20      @cs/software/code/graph (`rofl scan DIR --out OUT @cs/software/code/graph` from the npm package); then\n\
         \x20      rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph OUT\n\
         \x20      ts_tree --langs   the languages and their extensions   |   ts_tree --kinds   every kind each grammar writes";
@@ -401,7 +425,7 @@ fn main() {
     let dir = Path::new(&args[0]);
     let prefix = args.get(1).cloned().unwrap_or_default();
     let (mut files, mut dirs) = (Vec::new(), Vec::new());
-    walk(dir, "", &mut files, &mut dirs);
+    walk(dir, "", &skip, &mut files, &mut dirs);
     let heads = header_lang(&files);
     for (r, l) in files.iter_mut() {
         if r.ends_with(".h") {

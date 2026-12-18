@@ -20,7 +20,8 @@ package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
     rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
 
 - **Forecast by facts.** 2 GB holds about 900 000 scanned facts for the graph and about 450 000 for `@js` (the scan
-  prints its count). Over that, scan a part: one directory, or `--lang`. Scan each part with a PREFIX naming it
+  prints its count). First leave out what no question is about: `--skip '*.test.ts'` (tests were 74 % of hono's
+  facts), `--skip '**/gen'`; a world file says `skip(NAME, GLOB)`. Over that, scan a part: one directory, or `--lang`. Scan each part with a PREFIX naming it
   (`rofl scan src/a --out a.rofl a/ @cs/software/code/graph`) so that the names of two parts never meet.
 
 - **Memory follows the facts, not the files.** The scan says how many facts it wrote; files differ tenfold.
