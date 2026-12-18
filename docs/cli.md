@@ -37,6 +37,9 @@ rofl adapter openapi SPEC [KEY...]                       # the adapter book of a
 rofl adapter login ISSUER [CLIENT_ID]                    # a person signs in at a browser (OAuth 2.1, PKCE); a book's login key sends that token
 ```
 
+`rofl --help` is the short way in: the two code models, what each cost on 2 GB, the kept world; `rofl VERB --help`
+is that verb's flags and the sections of this manual to read (rust/rofl/src/bin/rofl/help.txt).
+
 A question verb is `rofl load` with that one question, so every flag of
 `rofl load` applies to it (`--ticks`, `--budget`, `--space`, `--strata`,
 `--retract`, `--below`, `--kept`). `rofl load --ask L --why L --whynot L --excise F`
@@ -993,7 +996,9 @@ description in `lang/` says (a table of which kinds of its grammar declare,
 call, read a member, inherit, import, and a rule or two where a language does
 more), and `graph.rofl` reads the roles:
 
-From the npm package a `world.rofl` of `uses("cs/software/code/graph").` and
+From the npm package `rofl scan DIR --out code.rofl @cs/software/code/graph` runs `ts_tree` (it ships beside the
+engine) and `rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl` asks it: of the two
+routes the cheaper, 0.35 GB against 1.6 GB on 26 files (2026-12-18). A `world.rofl` of `uses("cs/software/code/graph").` and
 `scan_root(graph, "src").` scans `src/` itself and is kept: `ts_tree` names each
 file and folder it read (`-- reads:`), so an edited or added file is scanned
 again. From the tree:

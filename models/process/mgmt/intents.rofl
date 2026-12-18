@@ -15,6 +15,17 @@ decided(d_threads, vadim, 20261211, "limit threads: a cap, not a floor").
 decided(d_lean, vadim, 20261211, "parts of the tree current and consistent, the stale deleted").
 decided(d_speed, vadim, 20261211, "whole world in 5 minutes is not the main blocker: world and cluster undefined").
 
+-- ======================================================================= WORKERS OF TWO VENDORS (DRAFTED 2026-12-18)
+-- The owner asked 2026-12-18 that the work be handed out between Claude and Codex, by role, within each one's limits.
+-- The roles below are a DRAFT for the owner to correct: Claude builds (threads, the engine, the models); Codex, the
+-- second vendor on ChatGPT Plus, reviews and tests as an outside agent and runs small checks on its own schedule. Both
+-- vendors meter a five-hour window and a week, in percent; a meter is written as the vendor's app shows it.
+decided(d_vendors, vadim, 20261218, "hand out work between Claude and Codex by role, within each one's limits").
+worker(claude, anthropic).  worker(codex, openai).
+takes(claude, build).  takes(claude, review).  takes(claude, usability).
+takes(codex, review).  takes(codex, usability).  takes(codex, check).
+window(claude, h5).  window(claude, week).  window(codex, h5).  window(codex, week).
+
 -- ======================================================================= INTENTS
 intent(proof, "a model of a large codebase answers with proof: why, whynot, excise, unknown and why").  settles(d_goal, proof).
 intent(first_eval, "the first whole evaluation of the work codebase within 5 minutes").                settles(d_goal, first_eval).

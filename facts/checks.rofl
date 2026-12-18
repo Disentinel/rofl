@@ -7025,6 +7025,10 @@ check_file("ux_vadim", "models/process/ux/vadim.rofl").
 check_world("mgmt_awaits").
 check_file("mgmt_awaits", "domains/econ/mgmt/mgmt.rofl").
 check_file("mgmt_awaits", "examples/checks/mgmt-awaits-check.rofl").
+-- @mgmt: bets handed out between agents of two vendors by role and by what is left of their metered windows
+check_world("mgmt_workers").
+check_file("mgmt_workers", "domains/econ/mgmt/mgmt.rofl").
+check_file("mgmt_workers", "examples/checks/mgmt-workers-check.rofl").
 
 -- THE MATRIX OF ANALYSIS (models/process/analysis/matrix.rofl): which feature of analysis each language has, proven by
 -- which world; its counts and next cells are held here, so a cell moves only with its evidence
