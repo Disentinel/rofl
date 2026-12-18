@@ -207,6 +207,88 @@ ts_resolved[code](I, T)    :- ts_candidate[code](I, T, R), not ts_passed_over[co
 
 module_target[code](I, T) :- resolved_import[code](I, T).
 module_target[code](I, T) :- ts_resolved[code](I, T), not resolved_import[code](I, _).
+module_target[code](I, T) :- bare_resolved[code](I, T).
+
+-- =========================================================================
+-- 3c. A BARE SPECIFIER THAT NAMES THE CORPUS ITSELF: a `paths` pattern of the nearest tsconfig.json or
+-- jsconfig.json, else a package of the corpus by the name its package.json gives (a workspace, which node reaches
+-- through node_modules). The manifests are the host's facts (domains/cs/software/code/js/scanner/host_facts.ts):
+-- `pkg_name[fs](Dir, Name)`, `pkg_target[fs](Dir, Subpath, Rank, Path)` for every target its `exports` (else
+-- `source`, `module`, `main`) names under any condition (a subpath without its leading `.`), `ts_config[fs](Dir)` and `ts_path[fs](Dir, Pattern,
+-- Rank, Path)`, each Path from the root with its `*` kept. Of the targets the first in the order written that names a
+-- file of the corpus is the one: the corpus is the source, so a condition whose file is a build output that was
+-- not scanned is passed over. A bare specifier that names nothing here stays external (js-dataflow.rofl).
+edb(pkg_name).
+edb(pkg_target).
+edb(ts_config).
+edb(ts_path).
+
+-- The resolution is of a text in a file, below the module graph: the texts are what the files write as a specifier
+-- (`module_ref`: an import's or export's source, `import(s)`; the first argument of a call of `require`), read off
+-- the roles and not off `site_source`, so the paths it makes with `concat` are made outside the recursion the
+-- module graph is in (safety.rofl, unbounded_in_recursion).
+bare_spec[code](F, S) :- module_ref[value](X, S), at[tree](X, F, _).
+bare_spec[code](F, S) :- module_ref[type](X, S), at[tree](X, F, _).
+bare_spec[code](F, S) :- ref[value](N, "require"), callee[value](C, N), nth[tree](C, 0, A), literal[value](A, S),
+                         string is type_of(S), at[tree](C, F, _).
+bare_text[code](S) :- bare_spec[code](_, S), L is str_len(S), L > 0, C is str_char(S, 0), C != ".", C != "/", C != "#".
+
+-- the package a text names, and the subpath under it without its leading `.`: `@s/p/x/y` is `@s/p` and `/x/y`,
+-- as the host writes a subpath of `exports` (`.` is "", `./*` is "/*")
+bare_pkg[code](S, S, "") :- bare_text[code](S), C is str_char(S, 0), C != "@", N is str_segs(S, "/"), N = 1.
+bare_pkg[code](S, Name, Rest) :- bare_text[code](S), C is str_char(S, 0), C != "@", N is str_segs(S, "/"), N > 1,
+                                 Name is str_seg(S, "/", 0), pkg_name[fs](_, Name),
+                                 L is str_len(S), K is str_len(Name), R is L - K, Rest is str_sub(S, K, R).
+bare_pkg[code](S, S, "") :- bare_text[code](S), C is str_char(S, 0), C = "@", N is str_segs(S, "/"), N = 2.
+bare_pkg[code](S, Name, Rest) :- bare_text[code](S), C is str_char(S, 0), C = "@", N is str_segs(S, "/"), N > 2,
+                                 A is str_seg(S, "/", 0), B is str_seg(S, "/", 1),
+                                 Ka is str_len(A), Kb is str_len(B), K is Ka + Kb + 1, Name is str_sub(S, 0, K),
+                                 pkg_name[fs](_, Name), L is str_len(S), R is L - K, Rest is str_sub(S, K, R).
+
+-- the tsconfig that holds a file: the deepest whose directory is above it
+ts_above[code](F, ".") :- bare_spec[code](F, _), ts_config[fs](".").
+ts_above[code](F, D)   :- bare_spec[code](F, _), ts_config[fs](D), D != ".",
+                          Dd is concat(D, "/"), K is str_len(Dd), L is str_len(F), L > K, P is str_sub(F, 0, K), P = Dd.
+ts_deeper[code](F, D)  :- ts_above[code](F, D), ts_above[code](F, E), Le is str_len(E), Ld is str_len(D), Le > Ld.
+ts_scope[code](F, D)   :- ts_above[code](F, D), not ts_deeper[code](F, D).
+
+-- a pattern against a text: its one `*` standing for what lies between its prefix and its suffix
+glob_try[code](Pat, S)   :- bare_spec[code](F, S), bare_text[code](S), ts_scope[code](F, D), ts_path[fs](D, Pat, _, _).
+glob_try[code](Pat, Sub) :- bare_pkg[code](_, Name, Sub), pkg_name[fs](Dir, Name), pkg_target[fs](Dir, Pat, _, _).
+glob_fill[code](Pat, Text, Star) :- glob_try[code](Pat, Text), N is str_segs(Pat, "*"), N = 2,
+                                    Pre is str_pre(Pat, "*"), Suf is str_seg(Pat, "*", 1),
+                                    Lp is str_len(Pre), Ls is str_len(Suf), Lt is str_len(Text), M is Lp + Ls, Lt >= M,
+                                    P2 is str_sub(Text, 0, Lp), P2 = Pre, Ks is Lt - Ls, S2 is str_sub(Text, Ks, Ls), S2 = Suf,
+                                    Lm is Lt - Lp - Ls, Star is str_sub(Text, Lp, Lm).
+
+-- the paths a text in a file may mean, ranked: a tsconfig's before a package's, an exact pattern before a `*`
+bare_path[code](F, S, R, T) :- bare_spec[code](F, S), bare_text[code](S), ts_scope[code](F, D), ts_path[fs](D, S, R, T).
+bare_path[code](F, S, R2, P) :- bare_spec[code](F, S), bare_text[code](S), ts_scope[code](F, D), ts_path[fs](D, Pat, R, T),
+                                glob_fill[code](Pat, S, Star), N is str_segs(T, "*"), N = 2,
+                                A is str_pre(T, "*"), B is str_seg(T, "*", 1), AS is concat(A, Star), P is concat(AS, B),
+                                R2 is R + 100000.
+bare_path[code](F, S, R2, T) :- bare_spec[code](F, S), bare_pkg[code](S, Name, Sub), pkg_name[fs](Dir, Name),
+                                pkg_target[fs](Dir, Sub, R, T), R2 is R + 1000000.
+bare_path[code](F, S, R2, P) :- bare_spec[code](F, S), bare_pkg[code](S, Name, Sub), pkg_name[fs](Dir, Name),
+                                pkg_target[fs](Dir, Pat, R, T),
+                                glob_fill[code](Pat, Sub, Star), N is str_segs(T, "*"), N = 2,
+                                A is str_pre(T, "*"), B is str_seg(T, "*", 1), AS is concat(A, Star), P is concat(AS, B),
+                                R2 is R + 2000000.
+
+-- a path names a file as TypeScript reads it: `.js` written for `.ts`, itself, an extension left out, a folder's index
+bare_probe("", 3).  bare_probe(".ts", 10).  bare_probe(".tsx", 11).  bare_probe(".js", 12).  bare_probe(".jsx", 13).
+bare_probe(".mjs", 14).  bare_probe(".cjs", 15).
+bare_probe("/index.ts", 20).  bare_probe("/index.tsx", 21).  bare_probe("/index.js", 22).  bare_probe("/index.jsx", 23).
+
+bare_cand[code](F, S, T, R2) :- bare_path[code](F, S, R, P), bare_probe(X, K), T is concat(P, X), file_at[code](_, _, T),
+                                R2 is R * 100 + K.
+bare_cand[code](F, S, T, R2) :- bare_path[code](F, S, R, P), N is str_segs(P, "."), N > 1, K is N - 1, Es is str_seg(P, ".", K),
+                                ts_ext(Es, Et, J), L is str_len(P), Le is str_len(Es), Lb is L - Le, B is str_sub(P, 0, Lb),
+                                T is concat(B, Et), file_at[code](_, _, T), R2 is R * 100 + 1 + J.
+bare_passed[code](F, S, R) :- bare_cand[code](F, S, _, R), bare_cand[code](F, S, _, R2), R2 < R.
+bare_file[code](F, S, T)   :- bare_cand[code](F, S, T, R), not bare_passed[code](F, S, R).
+
+bare_resolved[code](I, T) :- site_shape[code](I, bare), site_source[code](I, S), site_file[code](I, F), bare_file[code](F, S, T).
 
 -- =========================================================================
 -- 4. IMPORT BINDINGS — the four specifier kinds. `imported` may be a

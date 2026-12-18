@@ -1042,6 +1042,7 @@ check[checks]("facts/goldens.rofl", "js_es_effects", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_taint", world).
+check[checks]("facts/goldens.rofl", "js_workspace", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
 check[checks]("facts/goldens.rofl", "kotlin_oracle", world).
 check[checks]("facts/goldens.rofl", "lifecycle_clean", world).

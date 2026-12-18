@@ -14,7 +14,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { hostFacts } from './host_facts.ts';
+import { hostFacts, manifestFacts } from './host_facts.ts';
 import { oxcScan } from './oxc_bin.ts';
 import { inheritText } from './oxc_inherit.ts';
 import { COLUMNS, toColumns, countRows } from './columns.ts';
@@ -23,11 +23,14 @@ import { isColumns, fromColumns } from '../../../../../../src/parser.ts';
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
 const NOT_CODE = /\.d\.[mc]?ts$|\.min\.js$/;
 
-function walk(root: string, dir: string, out: string[]): void {
+const MANIFEST = /^(package|tsconfig|jsconfig)\.json$/;
+
+function walk(root: string, dir: string, out: string[], manifests: string[] = []): void {
   for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
     const rel = dir ? `${dir}/${e.name}` : e.name;
-    if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(root, rel, out); }
+    if (e.isDirectory()) { if (e.name !== 'node_modules' && !e.name.startsWith('.')) walk(root, rel, out, manifests); }
     else if (CODE.test(e.name) && !NOT_CODE.test(e.name)) out.push(rel);
+    else if (MANIFEST.test(e.name)) manifests.push(rel);
   }
 }
 
@@ -53,15 +56,15 @@ const at = argv.indexOf('--out');
 const out = at >= 0 ? argv.splice(at, 2)[1] : undefined;
 if (argv.length < 1 || argv.length > 2 || (at >= 0 && !out)) { console.error(USAGE); process.exit(1); }
 const [root, one] = argv;
-const files: string[] = [];
-walk(root, '', files);
+const files: string[] = [], manifests: string[] = [];
+walk(root, '', files, manifests);
 const bin = scanner();
 const sink = out ? fs.createWriteStream(out) : process.stdout;
 const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.write(text)) done(); else sink.once('drain', () => done()); });
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
 // scanner's own code, so that a scanner changed is a scan stale
 if (process.env.ROFL_SCAN_PREVIOUS === undefined) await put(`${COLUMNS}\n`);
-await put([bin, ...sources(fileURLToPath(import.meta.url))].map((f) => `-- reads: ${f}\n`).join(''));
+await put([bin, ...sources(fileURLToPath(import.meta.url)), ...manifests.map((m) => path.resolve(root, m))].map((f) => `-- reads: ${f}\n`).join(''));
 
 const prev = process.env.ROFL_SCAN_PREVIOUS;
 const kept = prev && fs.existsSync(prev) ? fs.readFileSync(prev, 'utf8') : undefined;
@@ -84,7 +87,8 @@ for await (const chunk of child.stdout as AsyncIterable<Buffer>) {
   for (let i = whole.indexOf('\n'); i >= 0; i = whole.indexOf('\n', i + 1)) facts++;
 }
 if (previous !== undefined) await put(inheritText(Buffer.concat(held).toString('utf8'), previous));
-const host = hostFacts(files);
+const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return undefined; } };
+const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt)];
 await put(columns ? toColumns(host) : host.join('\n') + '\n');
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;

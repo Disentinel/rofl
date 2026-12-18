@@ -1,5 +1,7 @@
 // The host facts of the JS scanner: the paths, which no AST can see.
 
+import { posix } from 'node:path';
+
 /** What the host tells the module graph and a scanner cannot: the files and directories there are. A string a file
  *  holds is cut by the rules themselves (domains/cs/software/code/js/rules/js-modules.rofl), so it stays a fact of that file. */
 export function hostFacts(paths: string[]): string[] {
@@ -11,5 +13,58 @@ export function hostFacts(paths: string[]): string[] {
   const base = (p: string) => p.slice(p.lastIndexOf('/') + 1);
   for (const d of dirs) if (d !== '.') out.push(`has_dir[fs](${q(dirOf(d))}, ${q(base(d))}).`);
   for (const p of paths) out.push(`has_file[fs](${q(dirOf(p))}, ${q(base(p))}).`);
+  return out;
+}
+
+/** What the manifests under the root say about bare specifiers, which no file of code can: a package's name and the
+ *  files its `exports` (else `source`, `module`, `main`) name, a subpath without its leading `.` (`.` is "", `./x` is `/x`), and the `paths` of a tsconfig.json or jsconfig.json
+ *  (with `extends` followed). Every target is a path from the root, a `*` kept for the rules to fill
+ *  (domains/cs/software/code/js/rules/js-modules.rofl, section 3c); a rank keeps the order the manifest wrote them in. */
+export function manifestFacts(root: string, manifests: string[], read: (p: string) => string | undefined): string[] {
+  const q = (x: string) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"', out: string[] = [];
+  const norm = (p: string) => { const n = posix.normalize(p).replace(/\/$/, ''); return n === '' ? '.' : n; };
+  const dirOf = (p: string) => { const i = p.lastIndexOf('/'); return i < 0 ? '.' : p.slice(0, i); };
+  const under = (d: string, t: string) => norm(d === '.' ? t : `${d}/${t}`);
+  const json = (p: string): any => { const t = read(p); if (t === undefined) return undefined;
+    try { return JSON.parse(t); } catch { try { return JSON.parse(t.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/.*$/gm, '$1').replace(/,(\s*[}\]])/g, '$1')); } catch { return undefined; } } };
+  for (const m of manifests) {
+    const dir = dirOf(m), base = m.slice(m.lastIndexOf('/') + 1);
+    if (base === 'package.json') {
+      const pkg = json(m);
+      if (!pkg || typeof pkg.name !== 'string') continue;
+      out.push(`pkg_name[fs](${q(dir)}, ${q(pkg.name)}).`);
+      let rank = 0;
+      const leaves = (v: unknown, sub: string) => {
+        if (typeof v === 'string') out.push(`pkg_target[fs](${q(dir)}, ${q(sub.slice(1))}, ${rank++}, ${q(under(dir, v))}).`);
+        else if (Array.isArray(v)) for (const x of v) leaves(x, sub);
+        else if (v && typeof v === 'object') for (const x of Object.values(v)) leaves(x, sub);
+      };
+      const ex = pkg.exports;
+      if (ex && typeof ex === 'object' && !Array.isArray(ex) && Object.keys(ex).some((k) => k.startsWith('.')))
+        for (const [k, v] of Object.entries(ex)) { if (k.startsWith('.')) leaves(v, k); }
+      else if (ex !== undefined) leaves(ex, '.');
+      else {
+        for (const f of ['source', 'module', 'main']) if (typeof pkg[f] === 'string') leaves(pkg[f], '.');
+        leaves('index', '.');
+        leaves('*', './*');
+      }
+    } else {
+      // a tsconfig's own paths, else the ones it extends, each against the baseUrl of the file that wrote it
+      let paths: Record<string, string[]> | undefined, base: string | undefined, at = m;
+      for (let hop = 0; hop < 8 && at; hop++) {
+        const c = json(at), o = c?.compilerOptions ?? {};
+        if (base === undefined && typeof o.baseUrl === 'string') base = under(dirOf(at), o.baseUrl);
+        if (paths === undefined && o.paths && typeof o.paths === 'object') { paths = o.paths; base ??= dirOf(at); }
+        const ext = typeof c?.extends === 'string' && c.extends.startsWith('.') ? under(dirOf(at), c.extends) : undefined;
+        at = ext && !ext.endsWith('.json') ? `${ext}.json` : ext as string;
+      }
+      out.push(`ts_config[fs](${q(dir)}).`);
+      let rank = 0;
+      for (const [pat, ts] of Object.entries(paths ?? {})) for (const t of Array.isArray(ts) ? ts : [])
+        if (typeof t === 'string') out.push(`ts_path[fs](${q(dir)}, ${q(pat)}, ${rank++}, ${q(under(base ?? dir, t))}).`);
+      // a baseUrl alone names a module by its path from there, after every pattern
+      if (base !== undefined) out.push(`ts_path[fs](${q(dir)}, "*", ${rank++}, ${q(under(base, '*'))}).`);
+    }
+  }
   return out;
 }
