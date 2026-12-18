@@ -13,6 +13,7 @@ mod rx;
 mod say;
 pub mod vocab;
 pub mod nb;
+pub mod code;
 pub mod libs;
 
 use reader::{read_md, R};
@@ -74,7 +75,10 @@ fn lib_files(root: &Path, path: &str, front: &Front) -> Result<(Vec<PathBuf>, Ve
     if front.js || rx::test(r"(^|\/)lang\/js\/docs\/", path) { phrases.push("domains/cs/software/code/js/facts/js-phrases.rofl"); }
     if rx::test(r"(^|\/)docs\/rings\/", path) { phrases.push("facts/kernel-phrases.rofl"); phrases.push("facts/ring1-phrases.rofl"); }
     let model = if front.js {
-        libs::files_of(&libs::resolve(&[libs::parse_ask("js")?], &[root.to_path_buf()], engine_version())?)?
+        let mut m = libs::files_of(&libs::resolve(&[libs::parse_ask("js")?], &[root.to_path_buf()], engine_version())?)?;
+        // a cell's own rules may still name ast_node, ast_child, ast_attr, ast_line and ast_file (notebook/front.ts NB_MODEL_FILES)
+        m.push(root.join("domains/cs/software/code/js/oxc-to-code.rofl"));
+        m
     } else { vec![root.join("boot.rofl")] };
     Ok((model, phrases.iter().map(|f| root.join(f)).collect()))
 }
@@ -436,7 +440,7 @@ fn normal(p: &Path) -> PathBuf {
     }
     out
 }
-fn absolute(p: &Path) -> PathBuf { if p.is_absolute() { normal(p) } else { normal(&std::env::current_dir().unwrap_or_default().join(p)) } }
+pub(crate) fn absolute(p: &Path) -> PathBuf { if p.is_absolute() { normal(p) } else { normal(&std::env::current_dir().unwrap_or_default().join(p)) } }
 /// `path.relative(from, to)` for two absolute paths.
 fn relative(from: &Path, to: &Path) -> String {
     let (a, b): (Vec<_>, Vec<_>) = (from.components().collect(), to.components().collect());
@@ -645,9 +649,10 @@ fn tree_roots() -> Vec<PathBuf> {
 }
 
 /// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
-/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder, and `scan_root(NAME,
+/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder (a folder: every `.rofl` file under it, by path), and `scan_root(NAME,
 /// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by
-/// the scan the world asks for its own input with. The files to load in order: the libraries, the files loaded, the
+/// the scan the world asks for its own input with; `skip(NAME, GLOB)` hands that scanner `--skip GLOB`, a path it leaves
+/// out. The files to load in order: the libraries, the files loaded, the
 /// world file itself and, where it scans, the requests written beside the kept worlds. None for a file that is no
 /// world file.
 pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
@@ -673,13 +678,26 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
             if let Some(c) = l.scanner.clone().filter(|_| !scanners.iter().any(|(k, _)| *k == l.name)) { scanners.push((l.name.clone(), c)); }
         }
     }
-    out.extend(loads.iter().map(|l| normal(&dir.join(&l[0]))));
+    for l in &loads {
+        let at = normal(&dir.join(&l[0]));
+        if at.is_dir() { out.extend(rofl_files(&at)?) } else { out.push(at) }
+    }
     for p in &packages { out.extend(package_books(path, &dir, p)?); }
     out.push(absolute(path));
+    let skips: Vec<Vec<String>> = facts("skip").into_iter().filter(|g| g.len() == 2).collect();
+    if let Some(g) = skips.iter().find(|g| !roots.iter().any(|r| r.first() == g.first())) {
+        return Err(format!("{}: skip({}, ..) names no scan_root({}, ..) of this world", path.display(), g[0], g[0]));
+    }
     if !roots.is_empty() {
         let mut req = String::from("-- the scans of a world file, written by the engine\n");
         for r in roots.iter().filter(|r| r.len() == 2) {
-            let cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
+            let mut cmd = scanners.iter().find(|(k, _)| *k == r[0]).map(|(_, c)| c.clone()).ok_or_else(|| format!("{}: scan_root({}, ..) has no scanner: no library it uses names one, and no scanner({}, Command)", path.display(), r[0], r[0]))?;
+            for g in skips.iter().filter(|g| g[0] == r[0]) {
+                if g[1].is_empty() || g[1].contains(char::is_whitespace) {
+                    return Err(format!("{}: skip({}, {:?}): a glob is one word, no spaces", path.display(), g[0], g[1]));
+                }
+                cmd += &format!(" --skip {}", g[1]);
+            }
             let root = normal(&dir.join(&r[1]));
             req += &format!("scanner({}, {:?}).\nscan_request({}, {:?}).\n", r[0], cmd, r[0], root.display().to_string());
         }
@@ -691,6 +709,20 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
         out.push(at);
     }
     Ok(Some(out))
+}
+
+/// Every `.rofl` file under `dir`, in its subfolders too, by path: a folder of volumes a world file loads whole.
+fn rofl_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut out = Vec::new();
+    let mut todo = vec![dir.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        for e in std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))? {
+            let p = e.map_err(|e| format!("{}: {e}", d.display()))?.path();
+            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "rofl") { out.push(p) }
+        }
+    }
+    out.sort();
+    Ok(out)
 }
 
 /// `packages(npm, "package-lock.json", "enox://HOST/IDENTITY")`: the book of each package and version the lockfile
@@ -837,7 +869,7 @@ mod pypi_lock_tests {
 
     #[test]
     fn reads_composer_lock() {
-        let at = std::env::temp_dir().join(format!("composer-{}.lock", std::process::id()));
+        let at = crate::tmp::at("composer.lock");
         std::fs::write(&at, r#"{"packages":[{"name":"Symfony/Console","version":"v7.4.0"}],"packages-dev":[{"name":"psr/log","version":"3.0.2"}]}"#).unwrap();
         let held: Vec<_> = super::composer_lock(&at).unwrap().into_iter().collect();
         let _ = std::fs::remove_file(&at);
@@ -846,7 +878,7 @@ mod pypi_lock_tests {
 
     #[test]
     fn reads_nuget_lock() {
-        let at = std::env::temp_dir().join(format!("packages-{}.lock.json", std::process::id()));
+        let at = crate::tmp::at("packages.lock.json");
         std::fs::write(&at, r#"{"version":1,"dependencies":{"net8.0":{"Newtonsoft.Json":{"type":"Direct","requested":"[13.0.4, )","resolved":"13.0.4"},"App.Core":{"type":"Project"}},"net10.0":{"Serilog":{"type":"Transitive","resolved":"4.4.2"}}}}"#).unwrap();
         let held: Vec<_> = super::nuget_lock(&at).unwrap().into_iter().collect();
         let _ = std::fs::remove_file(&at);

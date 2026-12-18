@@ -62,7 +62,7 @@ evidence(value_flow, csharp, "csharp_flow"). evidence(summaries, csharp, "csharp
 evidence(value_flow, php, "php_flow"). evidence(summaries, php, "php_summaries").
 evidence(value_flow, bash, "shell_flow").
 evidence(taint, typescript, "js_taint"). evidence(taint, python, "python_taint"). evidence(taint, java, "java_taint"). evidence(taint, csharp, "csharp_taint"). evidence(taint, rust, "rust_taint"). evidence(taint, php, "php_taint").
-evidence(errors, typescript, "js_errors"). evidence(concurrency, typescript, "js_concurrency"). evidence(errors, python, "python_errors"). evidence(errors, java, "java_errors").
+evidence(errors, typescript, "js_errors"). evidence(concurrency, typescript, "js_concurrency"). evidence(errors, python, "python_errors"). evidence(errors, java, "java_errors"). evidence(errors, csharp, "csharp_errors").
 evidence(concurrency, python, "python_concurrency").
 evidence(control_flow, typescript, "rules_js-controlflow"). evidence(control_flow, rust, "rust_oracle"). evidence(control_flow, python, "python_control"). evidence(control_flow, java, "java_control"). evidence(control_flow, csharp, "csharp_control"). evidence(control_flow, php, "php_control").
 

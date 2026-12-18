@@ -628,7 +628,7 @@ pub struct Eval {
     /// The rules the aliases read from their sources lower to (engine/alias.rs), not fired: before they are planned,
     /// and planned; each rewritten reader's body as written; why an alias is rows; the dropped columns named so far.
     alias_drules: Vec<DRule>,
-    view_drules: Vec<DRule>,
+    pub(crate) view_drules: Vec<DRule>,
     view_rels: HashSet<Sym>,
     pub view_reason: Vec<String>,
     alias_rules: Vec<Rc<ERule>>,

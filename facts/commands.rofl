@@ -54,7 +54,7 @@ command_shown("repl", 10).
 command_note("repl", "`? L`, `why L`, `whynot L`, `excise F`, `budget N { CMD }`; answers in sentences where a phrase exists, asks in them, loads a `.rofl.md` world").
 
 command_shown("scan", 11).
-command_note("scan", "-- <dir> [--out F]   a directory of JS/TS in, oxc's tree (domains/cs/software/code/js/scanner/oxc_scan, [ast_oxc]) and the host's path and string facts out; then `rofl why L @js F`, whose domains/cs/software/code/js/oxc-roles.rofl reads the tree into the roles (docs/cli.md). The notebook host still scans with Babel").
+command_note("scan", "-- <dir> [--out F] [--skip GLOB]...   a directory of JS/TS in, oxc's tree (domains/cs/software/code/js/scanner/oxc_scan, [ast_oxc]) and the host's path and string facts out; then `rofl why L @js F`, whose domains/cs/software/code/js/oxc-roles.rofl reads the tree into the roles (docs/cli.md). The notebook host still scans with Babel").
 
 command_shown("report", 12).
 command_note("report", "-- <files>   the epistemic report over a set of packs").
@@ -139,7 +139,7 @@ knob_shown("ROFL_NO_BROWSER", 10).
 knob_note("ROFL_NO_BROWSER", "env", "`1` lets `test:workbench` go without Chrome; without it a missing Chrome is a red").
 
 knob_shown("ROFL_CACHE_GB", 12).
-knob_note("ROFL_CACHE_GB", "env", "the hard cap in GB (default 50) on the worlds `rofl ask|why|whynot|excise` keep by themselves under ~/.cache/rofl/worlds, and `rofl-nb` keeps each notebook's world beside them by its path (`rofl serve`'s `name`); a world over it is answered and not kept, said on stderr").
+knob_note("ROFL_CACHE_GB", "env", "the hard cap in GB (default 50, or a tenth of the disk where less) on the worlds `rofl ask|why|whynot|excise` keep by themselves under ~/.cache/rofl/worlds, and `rofl-nb` keeps each notebook's world beside them by its path (`rofl serve`'s `name`); a world over it is answered and not kept, said on stderr").
 
 knob_shown("ROFL_STORE", 13).
 knob_note("ROFL_STORE", "env", "a directory or `s3://host[:port]/bucket[/prefix]` the question verbs share their kept worlds through, as pages by their hash and a root by the world's name (docs/cli.md, *A world kept in a shared store*); the S3 keys in the standard `AWS_*`; `tcp://HOST:PORT,...` only for the engines of `ROFL_NODE`, which then meet over Timely's channels").
