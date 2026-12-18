@@ -1,5 +1,51 @@
 # For an agent
 
+## The engine: which model, what it costs
+
+`rofl --help` says this in short, and `rofl VERB --help` each verb's flags. Two models read code:
+
+| model | scan | ask | knows | memory on 2 GB, 2 cores |
+|---|---|---|---|---|
+| `@cs/software/code/graph` | `rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript` | `call_named[graph](From, To, How, Line)` | 22 languages by tree-sitter: symbols, calls, imports, inheritance | 23 files 0.35 GB; 160 files 1.97 GB |
+| `@js` | `rofl scan DIR --out code.rofl` | `calls[code](A, B)`, `call_effect[effect](C, E)` | JS/TS: values, flows, effects, what throws | 23 files 0.52 GB; 98 files 1.99 GB |
+
+(Measured 2026-12-18 on vscode src/vs/base in a 2 GB cgroup; neither model holds all 522 files of base there.)
+A call graph is the first; what a call does outside (a process, a file written, a socket) is the second. Without
+`--lang` the graph's scan reads every language under DIR (shell, CSS, ...). Only `@js` places its answers at
+File:Line under each row; the graph's names carry the file (`node/ps.ts:listProcesses`) and `Line` is the call's.
+
+Which functions reach an effect through their calls, in the graph (G is `domains/cs/software/code/graph` of the
+package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
+
+    rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
+
+- **Forecast by facts.** 2 GB holds about 900 000 scanned facts for the graph and about 450 000 for `@js` (the scan
+  prints its count). First leave out what no question is about: `--skip '*.test.ts'` (tests were 74 % of hono's
+  facts), `--skip '**/gen'`; a world file says `skip(NAME, GLOB)`. Over that, scan a part: one directory, or `--lang`. Scan each part with a PREFIX naming it
+  (`rofl scan src/a --out a.rofl a/ @cs/software/code/graph`) so that the names of two parts never meet.
+
+- **Memory follows the facts, not the files.** The scan says how many facts it wrote; files differ tenfold.
+  Ask first over one directory, then grow. A world that does not fit stops with exit 5, says why on stderr,
+  and prints `narrow:` with the directories that hold most of its facts where it can.
+- **The second question is cheap.** The first question over a set of files evaluates the rules it reaches and
+  keeps the world under `~/.cache/rofl/worlds`; any other question over the same files is answered from it in
+  about a second (`answered from the kept world` on stderr). Opening it costs about three times its size on disk.
+  An edited file is taken by delta. The world stays live in memory for 10 minutes after the last question; on a
+  small machine `rofl down` gives the memory back at once.
+- **Keep conclusions, not the world.** `rofl ask L FILES --out V.rofl` writes the rows as a volume of facts instead
+  of printing them; a world file with `loads("vols/")` loads a folder of such volumes, so the next session asks
+  over the conclusions alone, without the code facts they came from.
+- **A join is a rule.** `rofl ask` takes one literal. Write `edge(F, C, G) :- nearest_fn[code](F, C),
+  runs[code](C, G).` in a file of the world and ask `edge(F, C, G)`: caller, call site, callee.
+- **Name your own relations apart from the model's.** A rule of yours named like a relation the library declares a
+  `function` (`callee_of` in `@js`) is refused, and only after the world is evaluated.
+- **Ask several questions in one run** with `rofl load --ask L --ask L2 ...`: one evaluation, the answers in order.
+- **A result for a script** is `--json` (`rows` with node ids, `places` with File:Line and text) or `--sarif`.
+- **Exit codes** are the whole verdict: 0 whole, 2 a file refused, 3 the world, 4 the question, 5 partial (the
+  rows open with `[partial answer: ...]` and close with why), 70 a defect.
+
+## The notebook
+
 Claude Code does not know `rofl-nb` exists. Paste this into the project's
 `CLAUDE.md`:
 
