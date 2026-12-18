@@ -152,7 +152,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 
 - <a id="ident"></a>N reads Name if N [reads](#ident_in) Name in some file.
 - <a id="may_be_lit"></a>A node may be the literal V if [`lit_of`](#lit_of)(it, V).
-- <a id="may_be_node"></a>A node points to a node N if [`node_of`](#node_of)(it, N).
+- <a id="may_be_node"></a>A node points to a node N if [`data_of`](#data_of)(it, N).
 - <a id="named_decl"></a>A node declares the name Name in File if it [carries its own name](#own_name) Name and File and `around`.
 - <a id="scoped_name"></a>Name is declared in a scope in File if some scope [declares](#scope_declares) Name in File.
 - <a id="spread_arg"></a>An invocation has a spread at an index I if [`spread_args`](#spread_args)(it, I, something).
@@ -1652,7 +1652,13 @@ In the flow:
 <a id="prototype_of"></a>The prototype of a node E is P either:
 
 1. if [`kind_proto`](#kind_proto)(E, P);
-2. if [`node_of`](#node_of)(E, N) and [`kind_proto`](#kind_proto)(N, P).
+2. if [`node_of`](#node_of)(E, N) and [`kind_proto`](#kind_proto)(N, P);
+3. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_proto`](#input_proto)(S, P).
+
+<a id="input_proto"></a>`input_proto`(S, P) if all of:
+  - [`input_node`](#input_node)(S, N);
+  - [`data_node`](#data_node)(N);
+  - [`kind_proto`](#kind_proto)(N, P).
 
 `builtin_prototype` includes `array`, `string`, `number`, `boolean`, `regexp`, `bigint`, `promise`, `map`, `set`, `weakmap`, `weakset`.
 
@@ -1794,7 +1800,7 @@ In the flow:
 <a id="pat_arr"></a>`pat_arr`(T, I, X) if all of:
   - [`pattern_elem`](#pattern_elem)(P, I, T);
   - [`pat_in`](#pat_in)(something, P, T);
-  - [`node_of`](#node_of)(P, X).
+  - [`data_of`](#data_of)(P, X).
 
 `may_be`(T, E, N) either:
 
@@ -1904,7 +1910,7 @@ In the flow:
 
 `elem_at` of X, I and E is read through its rules and never stored.
 
-<a id="elem_at"></a>The element I of a node X is a node E if [`node_of`](#node_of)(X, Y) and [`array_elem`](#array_elem)(Y, I, E).
+<a id="elem_at"></a>The element I of a node X is a node E if [`data_of`](#data_of)(X, Y) and [`array_elem`](#array_elem)(Y, I, E).
 
 > `list[0]`: a read by an index the layer knows is the element at that index
 
@@ -1940,7 +1946,7 @@ In the flow:
 1. if [`array_elem`](#array_elem)(X, something, E);
 2. if [`elem_somewhere`](#elem_somewhere)(X, E).
 
-<a id="host_on"></a>`host_on`(C, What, X) if [`host_src`](#host_src)(C, What, R) and [`node_of`](#node_of)(R, X).
+<a id="host_on"></a>`host_on`(C, What, X) if [`host_src`](#host_src)(C, What, R) and [`data_of`](#data_of)(R, X).
 
 `may_be`(C, VK, V) either:
 
@@ -2084,7 +2090,7 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
 1. if all of:
    - [`host_on`](#host_on)(something, `from_entries`, X);
    - [`elem_any`](#elem_any)(X, E);
-   - [`node_of`](#node_of)(E, Pair);
+   - [`data_of`](#data_of)(E, Pair);
 2. if [`keyed_made_elem`](#keyed_made_elem)(E, something) and [`node_of`](#node_of)(E, Pair).
 
 <a id="pair_key"></a>`pair_key`(Pair, K) if all of:
@@ -2102,9 +2108,9 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
 
 <a id="define_desc_arg"></a>`define_desc_arg`(D, C) if [`host_call_on`](#host_call_on)(C, "Object", "defineProperty", something) and an invocation C [passes](#arg_at) a node D at 2.
 
-<a id="define_on"></a>`define_on`(C, O) if [`define_on_arg`](#define_on_arg)(R, C) and [`node_of`](#node_of)(R, O).
+<a id="define_on"></a>`define_on`(C, O) if [`define_on_arg`](#define_on_arg)(R, C) and [`data_of`](#data_of)(R, O).
 
-<a id="define_desc"></a>`define_desc`(C, DO) if [`define_desc_arg`](#define_desc_arg)(D, C) and [`node_of`](#node_of)(D, DO).
+<a id="define_desc"></a>`define_desc`(C, DO) if [`define_desc_arg`](#define_desc_arg)(D, C) and [`data_of`](#data_of)(D, DO).
 
 The member Key of a node O holds a node V if all of:
   - [`define_on`](#define_on)(C, O);
@@ -2120,14 +2126,14 @@ The member Key of a node O holds a node V if all of:
 <a id="puts_on"></a>`puts_on`(C, X) if all of:
   - [`host_call_on`](#host_call_on)(C, O, Key, R);
   - [`host_puts`](#host_puts)(O, Key);
-  - [`node_of`](#node_of)(R, X).
+  - [`data_of`](#data_of)(R, X).
 
 `elem_somewhere`(X, E) if [`set_from`](#set_from)(X, Arr) and [`elem_any`](#elem_any)(Arr, E).
 
 <a id="set_from"></a>`set_from`(X, Arr) if all of:
   - an invocation X [is an instance](js-globals.rofl.md#es_instance) of "Set" from some release;
   - X [passes](#arg_at) a node Y at 0;
-  - [`node_of`](#node_of)(Y, Arr).
+  - [`data_of`](#data_of)(Y, Arr).
 
 > `{ [k]: v }`: a computed key whose value is known
 
@@ -2139,7 +2145,7 @@ The member Key of a node O holds a node V if all of:
 
 `may_be`(E, `node`, N) if all of:
   - D [takes its value from](#decl_value) a node Init;
-  - [`node_of`](#node_of)(Init, X);
+  - [`data_of`](#data_of)(Init, X);
   - [`array_elem`](#array_elem)(X, Index, V);
   - D [destructures](#destructures_at) Local at Index in File;
   - [`own_node`](#own_node)(V, N);
@@ -2252,7 +2258,7 @@ In the flow:
 
 > the object a rest reads, kept: a new member is matched by its object in one read, not through every `node_of` of it
 
-<a id="rest_obj"></a>`rest_obj`(P, R, Obj) if a pattern P [holds the object rest](#obj_rest) R taken from a node Src and [`node_of`](#node_of)(Src, Obj).
+<a id="rest_obj"></a>`rest_obj`(P, R, Obj) if a pattern P [holds the object rest](#obj_rest) R taken from a node Src and [`data_of`](#data_of)(Src, Obj).
 
 The member Key of a node R holds a node V if all of:
   - [`rest_obj`](#rest_obj)(P, R, Obj);
@@ -2263,7 +2269,7 @@ The plain member Key of a node R is a node V if some pattern [holds the object r
 
 `array_elem`(R, K, E) if all of:
   - an index I [holds the array rest](#arr_rest) R taken from a node Src;
-  - [`node_of`](#node_of)(Src, X);
+  - [`data_of`](#data_of)(Src, X);
   - [`array_elem`](#array_elem)(X, J, E);
   - J >= I;
   - K is J - I.
@@ -2277,11 +2283,11 @@ In the code:
 
 In the flow:
 
-<a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and [`node_of`](#node_of)(X, Src).
+<a id="spread_src"></a>`spread_src`(O, Src) if [`spread_of`](#spread_of)(O, X) and [`data_of`](#data_of)(X, Src).
 
 The member Key of a node O holds a node V if all of:
   - [`spread_of`](#spread_of)(O, X);
-  - [`node_of`](#node_of)(X, Src);
+  - [`data_of`](#data_of)(X, Src);
   - [the member](#member_value) Key of a node Src holds V;
   - unless [`spread_hidden`](#spread_hidden)(O, X, Key).
 
@@ -5811,7 +5817,18 @@ The plain member Key of a node X is a node V either:
 
 The static member Key of a class CD is a node V if CD [is a class](#class_like) and [`sx_mwrite`](js-concat.rofl.md#sx_mwrite)(CD, Key, V).
 
-<a id="member_obj"></a>`member_obj`(a [member access](#member_node_v) N, O, Obj) if [`bare_node`](#bare_node)(O, Obj) and [`object_of`](js-structure.rofl.md#object_of)(N, O).
+<a id="member_obj"></a>`member_obj`(N, O, Obj) either:
+
+1. if all of:
+   - [`bare_node`](#bare_node)(O, Obj);
+   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+   - N is a [member access](#member_node_v);
+2. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
+   - [`input_node`](#input_node)(S, Obj);
+   - [`data_node`](#data_node)(Obj);
+   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+   - N is a [member access](#member_node_v).
 
 <a id="member_at"></a>`member_at`(N, O, Obj, Key) if [`member_obj`](#member_obj)(N, O, Obj) and N [selects](#selects) Key.
 
@@ -5843,7 +5860,33 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 <a id="bare_node"></a>`bare_node`(E, N) either:
 
 1. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `node`, N);
-2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_node`](#input_node)(S, N).
+2. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - unless [`data_node`](#data_node)(N).
+
+> An object or an array a parameter is handed stays the parameter's (`input`) in `node_of`: a helper every package
+> calls is handed thousands, and each expression reading the parameter took them all (f_node_of_is_kept_not_unfolded).
+> A reader that walks the data itself (its elements, its keys) asks `data_of`, which unfolds them where it asks.
+
+In the code:
+
+<a id="data_node"></a>`data_node`(N) either:
+
+1. if [`obj_lit`](#obj_lit)(N);
+2. if [`array`](#array)(N).
+
+`data_of` of A and B is read through its rules and never stored.
+
+In the flow:
+
+<a id="data_of"></a>`data_of`(E, N) either:
+
+1. if [`node_of`](#node_of)(E, N);
+2. if all of:
+   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
+   - [`input_node`](#input_node)(S, N);
+   - [`data_node`](#data_node)(N).
 
 > A READ OFF A PARAMETER IS THE FUNCTION'S INPUT TOO: `pfield(S, Key)`, the Key of what the parameter S is handed.
 > In the body it is the general case, what any caller's object holds under Key, said once for the parameter and
@@ -7569,10 +7612,13 @@ The plain member X of a node N is a node E either:
 
 <a id="iter_elem"></a>A node X has an element E either:
 
-1. if [`walked`](#walked)(X) and [the element](#elem_at) some index of X is E;
+1. if all of:
+   - [`walked`](#walked)(X);
+   - [`data_of`](#data_of)(X, Y);
+   - [`array_elem`](#array_elem)(Y, something, E);
 2. if [`walks`](#walks)(X, Y) and [`elem_somewhere`](#elem_somewhere)(Y, E).
 
-<a id="walks"></a>`walks`(X, Y) if [`walked`](#walked)(X) and [`node_of`](#node_of)(X, Y).
+<a id="walks"></a>`walks`(X, Y) if [`walked`](#walked)(X) and [`data_of`](#data_of)(X, Y).
 
 A node has an element E if all of:
   - [`walked`](#walked)(it);

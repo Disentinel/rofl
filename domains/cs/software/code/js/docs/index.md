@@ -11,7 +11,7 @@
 | [js-concat](js-concat.rofl.md) | 193 | 63 | 0 | 52 | 2 | 316 | 23 | 7 | 11 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 135 | 17 | 2 | 13 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 227 | 86 | 69 | 8 | 11 | 227 | 22 | 5 | 33 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1677 | 666 | 137 | 512 | 46 | 3273 | 309 | 13 | 87 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1685 | 669 | 137 | 515 | 47 | 3289 | 312 | 13 | 87 | 0 |
 | [js-effects](js-effects.rofl.md) | 227 | 127 | 111 | 12 | 6 | 318 | 25 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
@@ -28,7 +28,7 @@
 | [js-taint](js-taint.rofl.md) | 83 | 21 | 0 | 13 | 1 | 105 | 7 | 6 | 6 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-919 heads without a phrase across these files.
+922 heads without a phrase across these files.
 
 ## Proposed renames
 

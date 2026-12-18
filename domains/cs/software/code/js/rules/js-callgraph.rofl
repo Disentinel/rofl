@@ -594,7 +594,7 @@ holds_in_place(tsmodule_block, body).
 holds_in_place(object_property, value).
 
 -- asked only of a place that may hold a surveyed object of its own file
-placed[flow](A) :- node_of[flow](A, O), surveyed[flow](O), parent[tree](_, A).
+placed[flow](A) :- data_of[flow](A, O), surveyed[flow](O), parent[tree](_, A).
 -- a node in a place that holds it, read off the raw tree once: a lemma of the tree's stage
 in_place[flow](A) :- child[ast_oxc](P, F, _, A), node[ast_oxc](P, PK, _), holds_in_place(PK, F).
 held[flow](A) :- placed[flow](A), in_place[flow](A).
@@ -607,7 +607,7 @@ held[flow](V) :- placed[flow](V), stored_in[flow](V, _).
 literal_part[flow](O, P) :- obj_lit[code](O), parent[tree](O, P).
 held[flow](P) :- placed[flow](P), literal_part[flow](_, P).
 stored_in[flow](V, H) :- assign_op[code](_, L, V), member_node_v[flow](L), object_of[code](L, HE),
-                         whole_expr[flow](HE), node_of[flow](HE, H).
+                         whole_expr[flow](HE), data_of[flow](HE, H).
 
 -- A member written: by a known key it is had, by an unknown one the object is open.
 member_written[flow](N) :- member_node_v[flow](N), assign[value](_, N, _), not pat_in[code](_, _, N).
@@ -618,10 +618,10 @@ member_written[flow](N) :- member_node_v[flow](N), iterates[value](S, N, _), for
 member_written[flow](N) :- member_node_v[flow](N), enumerates[value](_, N, _).
 sx_mkey[flow](O, Key) :- member_written[flow](N), member_any[flow](N, _, O, Key).
 
-sx_open[flow](O)  :- placed[flow](A), node_of[flow](A, O), surveyed[flow](O), not held[flow](A).
+sx_open[flow](O)  :- placed[flow](A), data_of[flow](A, O), surveyed[flow](O), not held[flow](A).
 sx_open[flow](O)  :- member_written[flow](N), member_obj_any[flow](N, _, O), not selects[flow](N, _).
-sx_open[flow](O)  :- node_of[flow](P, O), literal_part[flow](L, P), sx_open[flow](L).
-sx_open[flow](O)  :- stored_in[flow](V, H), sx_open[flow](H), node_of[flow](V, O).
+sx_open[flow](O)  :- data_of[flow](P, O), literal_part[flow](L, P), sx_open[flow](L).
+sx_open[flow](O)  :- stored_in[flow](V, H), sx_open[flow](H), data_of[flow](V, O).
 -- an object literal with a spread, a computed key or a `__proto__`
 sx_open[flow](O)  :- obj_lit[code](O), spread_props[value](O, _, _).
 sx_open[flow](O)  :- literal_part[flow](O, P), has[value](O, P), not key_name[code](P, _).
@@ -644,7 +644,7 @@ sx_open[flow](I)  :- isa[flow](I, CD), sx_open[flow](CD).
 member_call[flow](C, R, Key) :- call[value](C), callee[value](C, N),
                                 member[value](N, _, _),
                                 selects[flow](N, Key), object_of[code](N, R).
-call_on[flow](C, O, Key) :- member_call[flow](C, R, Key), node_of[flow](R, O).
+call_on[flow](C, O, Key) :- member_call[flow](C, R, Key), data_of[flow](R, O).
 call_finds[flow](C) :- call_on[flow](C, O, Key), member_value[flow](O, Key, _), not class_like[flow](O).
 call_finds[flow](C) :- call_on[flow](C, O, Key), sx_mkey[flow](O, Key).
 call_finds[flow](C) :- call_on[flow](C, O, Key), receivable[flow](O), lib_member(object, Key, _).

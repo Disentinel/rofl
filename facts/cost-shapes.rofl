@@ -113,3 +113,4 @@ shape_ok(own_node, twin_bodies, "alias_of_a_derived: a view, no rows kept: the o
 shape_ok(bare_node, twin_bodies, "alias_of_a_derived: a view, no rows kept: the object without a label, itself or through an input, where a member is read off it").
 shape_ok(walked, twin_bodies, "small_set: the expressions something walks (for-of, spread, a host walk), the demand of iter_elem; without it every alias of a large array took each of its elements and tailwindcss ran out of memory (f_silence_has_few_roots_and_they_close)").
 shape_ok(recv_obj, twin_bodies, "alias_of_a_derived: the objects a receiver is where the call says which (its own, a parameter's, a hop's); a this-field is left out on purpose, it is the method's input").
+shape_ok(data_node, twin_bodies, "small_set: the object and array literals, the arms of receivable that a parameter keeps as its input; a set of the tree's own nodes, one row each").
