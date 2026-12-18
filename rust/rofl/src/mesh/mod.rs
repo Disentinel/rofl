@@ -1025,6 +1025,7 @@ pub fn main(args: Vec<String>) {
             "--live" => {
                 resident = true;
                 use_world = true;
+                eval::BY_RULE.store(true, std::sync::atomic::Ordering::Relaxed);
             }
             "--socket" => socket = Some(args.next().expect("--socket P")),
             "--idle" => idle = args.next().and_then(|n| n.parse().ok()).expect("--idle N"),
