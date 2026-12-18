@@ -1085,6 +1085,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let s = rofl::mesh::evaluate(asked);
     match (rofl::mesh::RESUMED.lock().unwrap().take(), resume) {
         (Some(Ok(rules)), Some((_, files))) => eprintln!("took {} by delta: {}{rules}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
+        // (a world kept of other files, the nearest, stays kept as it was: this world is kept beside it)
+        (Some(Err(e)), Some((p, _))) if slot.as_deref().is_none_or(|s| image_path(s) != *p) => eprintln!("computed anew: the nearest world kept, of other files, is too far to take on ({e}); it stays kept beside this one ({p})"),
         (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on ({e}): computed anew"),
         _ => {}
     }
@@ -1127,7 +1129,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                 Ok(c) => c,
                 Err(_) => return false,
             };
-            eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta");
+            eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
             loop {
                 if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
                     break c;

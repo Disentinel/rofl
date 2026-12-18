@@ -25,6 +25,7 @@ rofl load --kept F               boot.rofl world.rofl    # raise the world: eval
 rofl ask 'calls(A, B)' --out V   boot.rofl world.rofl    # the rows asked, whole, written at V as a volume of facts (column form), not printed
 rofl explain [--ask L] [--json]  boot.rofl world.rofl    # which rules the evaluation spent itself on, where each is written, and a rewrite
 rofl bugreport VERB ARGS... > report.md                  # the command run fresh with its trace, reported with your words and paths hidden (*A bug report*)
+rofl down                                                # lower every world a question verb left live (`rofl mesh --live`), its memory given back
 rofl checkpoint drop F...                                # take out the state a stopped run left at F (--checkpoint F, or F.layers for --kept F)
 rofl serve [FILE...]                                     # one JSON request a line, one answer a line; the files are session 1
 rofl render --out DIR            world.rofl ...          # the sentence form
@@ -541,7 +542,9 @@ lower stage proved again for the parts it moved (*Lemma stages*, below).
 moved, F is checked and not evaluated (`F is fresh: ...`, 0.28 s at a million rows). `--state` prints every fact,
 as `rofl load` without `--kept` does. **Ask** it with `rofl ask L --kept F` (answered from its rows); **lower** it by
 letting the process end: F stays on disk and holds every row, base and derived. A file of F's world edited is
-refused until `--anew` evaluates it again; the world a question verb keeps by itself takes the edit by delta.
+refused until `--anew` evaluates it again; the world a question verb keeps by itself takes the edit by delta. A world a
+question verb left live after an edit (*A world kept live*) holds its memory until ten minutes pass with no question;
+`rofl down` ends every such world under the cache at once and says each it lowered.
 
 **A volume of conclusions.** `--out V` on `rofl ask` (or `rofl load --ask L ...`, several asks into one volume)
 writes the rows the asks name, every argument of each, as base facts in the column form a scanner writes
@@ -2053,7 +2056,7 @@ refused.
 stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live` in the background (its stderr
 in `H.mesh.live.err`), waits for its first evaluation and asks it; the next `rofl ask` over the same files finds it
 running, hands it the files edited since (`{"op":"sync"}`: each file whose text is not the one the world holds, taken
-as an edit) and asks it. It stays until no question came for 10 minutes, or an edit it cannot take by delta, after
+as an edit) and asks it. It stays until no question came for 10 minutes, or `rofl down` (`{"op":"close"}`), or an edit it cannot take by delta, after
 which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are
 evaluated as before. Measured over vs_common with the JS model, a question of 18 937 rows after a source file is
 edited: 12.5 s evaluated anew, 1.1 s from the live world (the edit 0.25 s). A file is read again only where its length

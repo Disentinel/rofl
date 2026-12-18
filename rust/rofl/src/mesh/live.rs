@@ -7,6 +7,7 @@
 //!   {"op":"census"}                     each relation's count and hash, as `rofl mesh` prints them
 //!   {"op":"sync"}                       every file whose text on disk moved, taken as an edit -> {"ok",edited,ms}
 //!   {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone a change, found at S too
+//!   {"op":"close"}                      the world ends, its memory given back (`rofl down`) -> {"ok",pid}
 
 use super::eval::any;
 use super::plan::Program;
@@ -256,7 +257,11 @@ impl Live {
                 Some("rows") => serde_json::json!({ "ok": true, "rows": self.rows(r["rel"].as_str().unwrap_or("")) }),
                 Some("census") => serde_json::json!({ "ok": true, "census": self.census() }),
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
-                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows and census" }),
+                Some("close") => {
+                    self.broken = true;
+                    serde_json::json!({ "ok": true, "pid": std::process::id() })
+                }
+                _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows, census and close" }),
             };
             let _ = writeln!(out, "{answer}");
             let _ = out.flush();

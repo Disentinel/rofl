@@ -533,6 +533,30 @@ pub fn seen() -> Option<PathBuf> {
     Some(cache_home()?.join("rofl/seen"))
 }
 
+/// `rofl down`: every world a question verb left live under the cache (`<slot>.mesh.live`) told to end, its memory
+/// given back; a socket no world answers is taken out. What it ended, a line each.
+#[cfg(unix)]
+pub fn down() {
+    use std::io::{BufRead, Write};
+    let Some(dir) = cache_home().map(|h| h.join("rofl/worlds")) else { return };
+    let mut n = 0;
+    for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.extension().is_none_or(|x| x != "live") { continue; }
+        let Ok(mut c) = std::os::unix::net::UnixStream::connect(&p) else {
+            let _ = std::fs::remove_file(&p);
+            continue;
+        };
+        let mut line = String::new();
+        let said = writeln!(c, "{{\"op\":\"close\"}}").is_ok() && c.try_clone().is_ok_and(|r| std::io::BufReader::new(r).read_line(&mut line).is_ok());
+        if said {
+            n += 1;
+            eprintln!("lowered {}", p.display());
+        }
+    }
+    eprintln!("{n} live world{} lowered", if n == 1 { "" } else { "s" });
+}
+
 fn cache_home() -> Option<PathBuf> {
     std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| Path::new(&h).join(".cache")))
 }

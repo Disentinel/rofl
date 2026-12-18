@@ -71,5 +71,9 @@ fn a_world_is_raised_and_its_conclusions_kept_as_volumes() {
     // --out takes asks alone
     let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["why", "reach(a, b)", "w.rofl", "--out", "x.rofl"]).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
     assert!(!o.status.success() && !dir.join("x.rofl").exists());
+    // lowered: every world left live under the cache ends, its socket gone
+    let (_, err) = rofl(&dir, &["down"]);
+    let live = |d: &Path| std::fs::read_dir(d.join("cache/rofl/worlds")).unwrap().flatten().any(|e| e.path().extension().is_some_and(|x| x == "live"));
+    assert!(err.contains("lowered") && !live(&dir), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }

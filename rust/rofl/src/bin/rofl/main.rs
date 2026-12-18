@@ -116,6 +116,8 @@ fn run(args: Vec<String>) {
             load::verb(args)
         }
         "explain" => explain::main(args),
+        #[cfg(unix)]
+        "down" => kept::down(),
         "mesh" => rofl::mesh::main(args),
         "checkpoint" if args.len() > 1 && args[0] == "drop" => {
             let mut refused = false;
