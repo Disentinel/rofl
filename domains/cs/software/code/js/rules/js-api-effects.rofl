@@ -82,7 +82,7 @@ api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[v
                               not api_call[effect](C, _, _).
 api_at[effect](C, R, K) :- api_call[effect](C, R, K).
 api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
-call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E), not arg_decides[effect](C).
 call_effect[effect](C, E) :- api_at[effect](C, R, _), api_effect(javascript, R, "*", E).
 effect_of[effect](F, E) :- nearest_fn[code](F, C), call_effect[effect](C, E).
 effect_of[effect](P, E) :- top_call[code](C, P), call_effect[effect](C, E).
@@ -103,3 +103,45 @@ host_type_has(T, K) :- host_type_member(_, T, K).
 host_type_has(T, K) :- host_type_extends(_, T, S), host_type_has(S, K).
 api_unknown[effect](javascript, R, K, N) :- api_at[effect](C, R, K), not api_said[effect](C),
                                             N is count(C2 : api_at[effect](C2, R, K)).
+
+-- =========================================================================
+-- AN OUTSIDE CALL WHOSE ARGUMENT SAYS WHAT IT DOES, as Node's documentation says it: the flags of `fs.open` (`'r'`
+-- reads, `'w'` and `'a'` write, `+` both; none is `'r'`), a descriptor written as a number (`fs.writeSync(1, s)` is
+-- standard output, `fs.readFileSync(0)` standard input), `process.kill(pid, 0)` that sends no signal and only asks
+-- whether the process is there. Where the argument is one of these, the call has what the row says instead of its
+-- table's rows; another value, or one the model cannot read, keeps the table's rows.
+--   api_arg_guard(R, K, I, V, E)   arg I of R.K written V gives E ("" for V: left out)
+edb(api_arg_guard). edb(gate_open_mod).
+gate_open_mod("fs"). gate_open_mod("fs/promises"). gate_open_mod("fs.promises").
+api_arg_guard(M, "open", 1, V, disk_read) :- gate_open_mod(M), open_flag(V, r).
+api_arg_guard(M, "open", 1, V, disk_write) :- gate_open_mod(M), open_flag(V, w).
+api_arg_guard(M, "open", 1, V, disk_read) :- gate_open_mod(M), open_flag(V, rw).
+api_arg_guard(M, "open", 1, V, disk_write) :- gate_open_mod(M), open_flag(V, rw).
+api_arg_guard("fs", "openSync", 1, V, E) :- api_arg_guard("fs", "open", 1, V, E).
+edb(open_flag).
+open_flag("", r). open_flag("r", r). open_flag("rs", r). open_flag("sr", r).
+open_flag("r+", rw). open_flag("rs+", rw). open_flag("sr+", rw).
+open_flag("w", w). open_flag("wx", w). open_flag("xw", w). open_flag("a", w). open_flag("ax", w). open_flag("xa", w). open_flag("as", w).
+open_flag("w+", rw). open_flag("wx+", rw). open_flag("xw+", rw). open_flag("a+", rw). open_flag("ax+", rw). open_flag("xa+", rw). open_flag("as+", rw).
+edb(gate_fd_write).
+gate_fd_write("write"). gate_fd_write("writeSync"). gate_fd_write("writeFile"). gate_fd_write("writeFileSync").
+gate_fd_write("appendFile"). gate_fd_write("appendFileSync").
+api_arg_guard("fs", K, 0, 1, stdout) :- gate_fd_write(K).
+api_arg_guard("fs", K, 0, 2, stderr) :- gate_fd_write(K).
+api_arg_guard("fs", K, 0, "/dev/stdout", stdout) :- gate_fd_write(K).
+api_arg_guard("fs", K, 0, "/dev/stderr", stderr) :- gate_fd_write(K).
+edb(gate_fd_read).
+gate_fd_read("read"). gate_fd_read("readSync"). gate_fd_read("readFile"). gate_fd_read("readFileSync").
+api_arg_guard("fs", K, 0, 0, stdin) :- gate_fd_read(K).
+api_arg_guard("fs", K, 0, "/dev/stdin", stdin) :- gate_fd_read(K).
+api_arg_guard("process", "kill", 1, 0, os_info).
+
+arg_guard_at[effect](C, R, K, I) :- api_at[effect](C, R, K), api_arg_guard(R, K, I, _, _).
+arg_guard_val[effect](C, I, V) :- arg_guard_at[effect](C, _, _, I), arg_at[flow](C, I, A), lit_of[flow](A, V).
+arg_guard_val[effect](C, I, "") :- arg_guard_at[effect](C, _, _, I), not call_passes[code](C, I), not call_spreads[code](C).
+-- the argument is one value, and a row says it
+arg_guard_hit[effect](C, E) :- arg_guard_at[effect](C, R, K, I), arg_guard_val[effect](C, I, V), api_arg_guard(R, K, I, V, E).
+arg_guard_miss[effect](C) :- arg_guard_at[effect](C, R, K, I), arg_guard_val[effect](C, I, V), not api_arg_guard(R, K, I, V, _).
+arg_guard_read[effect](C) :- arg_guard_val[effect](C, _, _).
+arg_decides[effect](C) :- arg_guard_hit[effect](C, _), not arg_guard_miss[effect](C).
+call_effect[effect](C, E) :- arg_decides[effect](C), arg_guard_hit[effect](C, E).
