@@ -1,0 +1,22 @@
+-- oracle.rofl — THE MODEL AGAINST ITS ORACLE: a fixture's expected.rofl says beforehand what each function does outside
+-- (expect, quiet); here is where the model agrees and where it does not. Read with the fixture's facts and @dart.
+--   oracle_missed(Fn, E)   an effect expected and not found
+--   oracle_extra(Fn, E)    an effect found and not expected
+--   oracle_open(Fn)        a function expected quiet that the model leaves open: a call it cannot say, an honest
+--                          "unknown" (`rofl why 'effect_open[effect](F)'` names the call), not a wrong answer
+--   oracle_pass(Fn)        a function the oracle names whose answer is as expected
+--   oracle_wrong(Fn)       a function with an effect missed or one too many: the model is wrong, not silent
+--   oracle_score(P, U, W, N)  of the N functions, P pass, U are left unknown, W are wrong
+oracle_fn(Fn) :- expect(Fn, _).
+oracle_fn(Fn) :- quiet(Fn).
+oracle_missed(Fn, E) :- expect(Fn, E), not effect_named[effect](Fn, E).
+oracle_extra(Fn, E)  :- effect_named[effect](Fn, E), oracle_fn(Fn), not expect(Fn, E).
+oracle_open(Fn)      :- quiet(Fn), qname[graph](F, Fn), not effect_free[effect](F).
+oracle_wrong(Fn) :- oracle_missed(Fn, _).
+oracle_wrong(Fn) :- oracle_extra(Fn, _).
+oracle_fails(Fn) :- oracle_wrong(Fn).
+oracle_fails(Fn) :- oracle_open(Fn).
+oracle_pass(Fn)  :- oracle_fn(Fn), not oracle_fails(Fn).
+oracle_unknown(Fn) :- oracle_open(Fn), not oracle_wrong(Fn).
+oracle_score(P, U, W, N) :- P is count(F : oracle_pass(F)), U is count(F2 : oracle_unknown(F2)), W is count(F3 : oracle_wrong(F3)),
+                            N is count(G : oracle_fn(G)).
