@@ -917,6 +917,7 @@ check[checks]("facts/goldens.rofl", "cost_shapes_model", world).
 check[checks]("facts/goldens.rofl", "cpp_oracle", world).
 check[checks]("facts/goldens.rofl", "crates_derive", world).
 check[checks]("facts/goldens.rofl", "csharp_control", world).
+check[checks]("facts/goldens.rofl", "csharp_errors", world).
 check[checks]("facts/goldens.rofl", "csharp_flow", world).
 check[checks]("facts/goldens.rofl", "csharp_oracle", world).
 check[checks]("facts/goldens.rofl", "csharp_summaries", world).
