@@ -4016,6 +4016,7 @@ check_file("js_concurrency", "domains/cs/software/code/js/rules/js-api-effects.r
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_concurrency", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_concurrency", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-facts.rofl").
 check_file("js_concurrency", "examples/checks/js-concurrency-check.rofl").
@@ -4054,6 +4055,7 @@ check_file("js_types", "domains/cs/software/code/js/rules/js-api-effects.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-es-effects.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-taint.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_types", "domains/cs/software/code/concurrency/races.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-concurrency.rofl").
 check_file("js_types", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_types", "examples/checks/js-types-facts.rofl").
@@ -5557,6 +5559,48 @@ check_file("python_errors", "domains/cs/software/code/python/errors-oracle.rofl"
 check_file("python_errors", "examples/python/errors/expected.rofl").
 check_file("python_errors", "examples/python/errors/facts.rofl").
 check_opt("python_errors", one_engine, rust).
+-- what runs apart in Python and what it loses (python/concurrency.rofl, [task]) against examples/python/concurrency: a
+-- coroutine nobody awaits, a task nobody keeps, an async def handed to a thread, an update lost across an await or between
+-- threads with no lock, seen by Python running every case (trace.py: each race_/calm_/thread_ case run twice at once and
+-- one after the other); awaits one after another read off the code; conc_score(Kind, H, M, W, N). Rust only, as python_errors
+check_world("python_concurrency").
+check_file("python_concurrency", "domains/cs/software/code/roles/roles.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/graph.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/effects.rofl").
+check_file("python_concurrency", "domains/cs/software/code/graph/effects/python.rofl").
+check_file("python_concurrency", "domains/cs/software/code/python/facts/stdlib-surface.rofl").
+check_file("python_concurrency", "domains/cs/software/code/python/stdlib-effects.rofl").
+check_file("python_concurrency", "domains/cs/software/code/python/flow.rofl").
+check_file("python_concurrency", "domains/cs/software/code/python/summaries.rofl").
+check_file("python_concurrency", "domains/cs/software/code/python/control.rofl").
+check_file("python_concurrency", "domains/cs/software/code/concurrency/races.rofl").
+check_file("python_concurrency", "domains/cs/software/code/python/concurrency.rofl").
+check_file("python_concurrency", "domains/cs/software/code/python/concurrency-oracle.rofl").
+check_file("python_concurrency", "examples/python/concurrency/expected.rofl").
+check_file("python_concurrency", "examples/python/concurrency/facts.rofl").
+check_opt("python_concurrency", one_engine, rust).
 -- value flow in Java (java/flow.rofl, flows[java]) against examples/java/flow: where each tagged string of src/ goes,
 -- said in expected.rofl before the rules (verify/Verify.java runs the same calls under java -ea); an overload by arity,
 -- a field set in a constructor, a lambda run through its interface, super(..). Rust only, as python_flow
@@ -6804,6 +6848,7 @@ check_file("mgmt_awaits", "examples/checks/mgmt-awaits-check.rofl").
 -- which world; its counts and next cells are held here, so a cell moves only with its evidence
 check_world("analysis_matrix").
 check_file("analysis_matrix", "models/process/analysis/matrix.rofl").
+check_file("analysis_matrix", "facts/checks.rofl").
 
 -- THE TECH TREE (models/process/techtree): what each language stands on, and who keeps the pieces alone; the facts of
 -- repositories are what @repo's scanner brought for the world's own scan_intent (domains/cs/software/repo)

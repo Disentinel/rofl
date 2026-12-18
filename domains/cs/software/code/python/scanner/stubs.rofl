@@ -9,6 +9,13 @@
 --                                           named Type (At is Spec, or the module Spec takes Fn from)
 --   stub_base(Spec, Cls, Base)              Cls of Spec extends the class named Base
 --   stub_import(Spec, Name, From, Orig)     Spec takes Orig of the module From under the name Name
+--   stub_async(Spec, Owner, Fn)             Fn is an `async def` (Owner its class, "" at the top): a call of it makes a
+--                                           coroutine, which runs only when awaited
+--   stub_alias(Spec, Name, At, Cls)        the value Name of Spec is the class Cls of At, by a chain of `Name = m.Other`
+--                                           (`threading.Lock` is `_thread.LockType`, which is `_thread.lock`)
+--   stub_takes_fn(Spec, Owner, Fn, Param, Pos)  the parameter Param of Fn is typed as a Callable: Fn is handed a
+--                                           function to call; Pos its place among the positional ones (self and the
+--                                           separators not counted), -1 where it is taken by keyword alone
 --
 -- A declaration under `if sys.version_info` stands as it does for the runtime the facts are for (py_runtime_minor:
 -- 3.14): `>= (3, 15)` and `< (3, 14)` hold their body out, and their `else` holds it in; any other test (the platform)
@@ -79,6 +86,40 @@ stub_base(Spec, Cls, Base) :- stub_spec(R, Spec), decl_name(R, C, Cls, class), c
                               child[ast_ts](L, c, _, X), node[ast_ts](X, python, subscript, _), child[ast_ts](X, value, _, Y),
                               type_name(Y, Base).
 
+-- an `async def`, and a parameter whose type names Callable anywhere (`Callable[..., object] | None`)
+fn_of(Spec, "", Fn, D) :- stub_spec(R, Spec), decl_name(R, D, Fn, function).
+fn_of(Spec, Cls, Fn, D) :- cls_of(B, Spec, Cls), decl_name(B, D, Fn, function).
+stub_async(Spec, O, Fn) :- fn_of(Spec, O, Fn, D), attr[ast_ts](D, token, "async").
+typed_param(D, I, X, T) :- fn_of(_, _, _, D), child[ast_ts](D, parameters, _, Ps), child[ast_ts](Ps, c, I, X), child[ast_ts](X, type, _, T).
+in_type(T, T) :- typed_param(_, _, _, T).
+in_type(T, Y) :- in_type(T, X), child[ast_ts](X, _, _, Y).
+fn_param(D, I, X) :- typed_param(D, I, X, T), in_type(T, Y), node[ast_ts](Y, python, identifier, _), attr[ast_ts](Y, text, "Callable").
+-- `Name = Other` and `Name = module.Other` at the top of a module, followed to a class
+alias_to(Spec, Name, Spec, T) :- stub_spec(R, Spec), decl_name(R, A, Name, value), child[ast_ts](A, right, _, X),
+                                 node[ast_ts](X, python, identifier, _), attr[ast_ts](X, text, T).
+alias_to(Spec, Name, M, T) :- stub_spec(R, Spec), decl_name(R, A, Name, value), child[ast_ts](A, right, _, X),
+                              node[ast_ts](X, python, attribute, _), child[ast_ts](X, object, _, O), node[ast_ts](O, python, identifier, _),
+                              attr[ast_ts](O, text, M), child[ast_ts](X, attribute, _, Y), attr[ast_ts](Y, text, T).
+stub_alias(Spec, Name, At, C) :- alias_to(Spec, Name, At, C), decl_name(R, _, C, class), stub_spec(R, At).
+stub_alias(Spec, Name, At, C) :- alias_to(Spec, Name, S2, N2), stub_alias(S2, N2, At, C).
+
+-- the parameters of a function handed one, each by its place in the list
+fn_takes(D, Ps) :- fn_param(D, _, _), child[ast_ts](D, parameters, _, Ps).
+in_list(Ps, J, Y) :- fn_takes(_, Ps), child[ast_ts](Ps, c, J, Y).
+param_name(X, N) :- fn_param(_, _, X), child[ast_ts](X, c, 0, Y), node[ast_ts](Y, python, identifier, _), attr[ast_ts](Y, text, N).
+param_name(X, N) :- fn_param(_, _, X), child[ast_ts](X, name, _, Y), attr[ast_ts](Y, text, N).
+-- what is not a place of its own: self and cls, `/`; `*` and `*args` end the positional ones
+unplaced(Y) :- in_list(_, _, Y), attr[ast_ts](Y, text, "self").
+unplaced(Y) :- in_list(_, _, Y), attr[ast_ts](Y, text, "cls").
+unplaced(Y) :- in_list(_, _, Y), node[ast_ts](Y, python, positional_separator, _).
+ends_pos(Y) :- in_list(_, _, Y), node[ast_ts](Y, python, keyword_separator, _).
+ends_pos(Y) :- in_list(_, _, Y), node[ast_ts](Y, python, list_splat_pattern, _).
+ends_pos(Y) :- in_list(_, _, Y), child[ast_ts](Y, c, 0, Z), node[ast_ts](Z, python, list_splat_pattern, _).
+kw_only(D, I) :- fn_param(D, I, _), fn_takes(D, Ps), in_list(Ps, J, Y), J < I, ends_pos(Y).
+pos_of(D, I, P) :- fn_param(D, I, _), not kw_only(D, I), fn_takes(D, Ps), P is count(J : in_list(Ps, J, Y), J < I, not unplaced(Y)).
+pos_of(D, I, -1) :- kw_only(D, I).
+stub_takes_fn(Spec, O, Fn, N, P) :- fn_of(Spec, O, Fn, D), fn_param(D, I, X), param_name(X, N), pos_of(D, I, P).
+
 -- `from a.b import X` and `from a.b import X as Y`, at the top of the module (a relative `from . import x` is left out)
 imp_from(R, I, From) :- stub_spec(R, _), stmt(R, I), node[ast_ts](I, python, import_from_statement, _),
                         child[ast_ts](I, module_name, _, M), node[ast_ts](M, python, dotted_name, _), dotted(M, From).
@@ -111,4 +152,10 @@ stub_member(Spec, Name, K) :- star(Spec, From), stub_member(From, Name, K), C is
 stub_method(Spec, Cls, Name) :- reexport(Spec, Cls, From, Orig), stub_method(From, Orig, Name).
 stub_method(Spec, Cls, Name) :- star(Spec, From), stub_method(From, Cls, Name), C is str_sub(Cls, 0, 1), C != "_".
 stub_returns(Spec, Fn, At, T) :- reexport(Spec, Fn, From, Orig), stub_returns(From, Orig, At, T).
+stub_async(Spec, "", Fn) :- reexport(Spec, Fn, From, Orig), stub_async(From, "", Orig).
+stub_async(Spec, Cls, Fn) :- reexport(Spec, Cls, From, Orig), stub_async(From, Orig, Fn).
+stub_takes_fn(Spec, "", Fn, N, P) :- reexport(Spec, Fn, From, Orig), stub_takes_fn(From, "", Orig, N, P).
+stub_takes_fn(Spec, Cls, Fn, N, P) :- reexport(Spec, Cls, From, Orig), stub_takes_fn(From, Orig, Fn, N, P).
 stub_returns(Spec, Fn, At, T) :- star(Spec, From), stub_returns(From, Fn, At, T).
+stub_async(Spec, O, Fn) :- star(Spec, From), stub_async(From, O, Fn).
+stub_takes_fn(Spec, O, Fn, N, P) :- star(Spec, From), stub_takes_fn(From, O, Fn, N, P).

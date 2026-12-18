@@ -27,6 +27,7 @@ rules/js-api-effects.rofl
 rules/js-es-effects.rofl
 rules/js-taint.rofl
 rules/js-errors.rofl
+../concurrency/races.rofl
 rules/js-concurrency.rofl
 rules/js-types.rofl
 oxc-roles.rofl

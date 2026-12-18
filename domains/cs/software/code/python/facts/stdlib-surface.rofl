@@ -6,7 +6,11 @@
 --   py_returns(Spec, Fn, Type)           the type a function of it returns, by the name the stub writes
 --   py_base(Spec, Cls, Base)             a class a class of it extends, by name
 --   py_import(Spec, Name, From, Orig)    a name it takes from another module, where a type above names it
-edb(py_module). edb(py_member). edb(py_method). edb(py_returns). edb(py_base). edb(py_import).
+--   py_async(Spec, Owner, Fn)            an `async def` (Owner its class, "" at the top): a call makes a coroutine
+--   py_alias(Spec, Name, At, Cls)        the value Name is the class Cls of the module At (`threading.Lock`)
+--   py_takes_fn(Spec, Owner, Fn, Param, Pos)  Fn is handed a function to call as Param, the Pos-th positional one
+--                                        (self not counted; -1 by keyword alone)
+edb(py_module). edb(py_member). edb(py_method). edb(py_returns). edb(py_base). edb(py_import). edb(py_async). edb(py_alias). edb(py_takes_fn).
 py_module("abc").
 py_module("annotationlib").
 py_module("antigravity").
@@ -27027,3 +27031,788 @@ py_import("xxlimited", "Any", "typing", "Any").
 py_import("zipfile/_path", "ZipFile", "zipfile", "ZipFile").
 py_import("zipimport", "_LoaderBasics", "_frozen_importlib_external", "_LoaderBasics").
 py_import("zoneinfo", "tzinfo", "datetime", "tzinfo").
+py_async("asyncio/base_events", "BaseEventLoop", "connect_accepted_socket").
+py_async("asyncio/base_events", "BaseEventLoop", "connect_read_pipe").
+py_async("asyncio/base_events", "BaseEventLoop", "connect_write_pipe").
+py_async("asyncio/base_events", "BaseEventLoop", "create_connection").
+py_async("asyncio/base_events", "BaseEventLoop", "create_datagram_endpoint").
+py_async("asyncio/base_events", "BaseEventLoop", "create_server").
+py_async("asyncio/base_events", "BaseEventLoop", "getaddrinfo").
+py_async("asyncio/base_events", "BaseEventLoop", "getnameinfo").
+py_async("asyncio/base_events", "BaseEventLoop", "sendfile").
+py_async("asyncio/base_events", "BaseEventLoop", "shutdown_asyncgens").
+py_async("asyncio/base_events", "BaseEventLoop", "shutdown_default_executor").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_accept").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_connect").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_recv").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_recv_into").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_recvfrom").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_recvfrom_into").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_sendall").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_sendfile").
+py_async("asyncio/base_events", "BaseEventLoop", "sock_sendto").
+py_async("asyncio/base_events", "BaseEventLoop", "start_tls").
+py_async("asyncio/base_events", "BaseEventLoop", "subprocess_exec").
+py_async("asyncio/base_events", "BaseEventLoop", "subprocess_shell").
+py_async("asyncio/base_events", "Server", "serve_forever").
+py_async("asyncio/base_events", "Server", "start_serving").
+py_async("asyncio/base_events", "Server", "wait_closed").
+py_async("asyncio/events", "AbstractEventLoop", "connect_accepted_socket").
+py_async("asyncio/events", "AbstractEventLoop", "connect_read_pipe").
+py_async("asyncio/events", "AbstractEventLoop", "connect_write_pipe").
+py_async("asyncio/events", "AbstractEventLoop", "create_connection").
+py_async("asyncio/events", "AbstractEventLoop", "create_datagram_endpoint").
+py_async("asyncio/events", "AbstractEventLoop", "create_server").
+py_async("asyncio/events", "AbstractEventLoop", "create_unix_connection").
+py_async("asyncio/events", "AbstractEventLoop", "create_unix_server").
+py_async("asyncio/events", "AbstractEventLoop", "getaddrinfo").
+py_async("asyncio/events", "AbstractEventLoop", "getnameinfo").
+py_async("asyncio/events", "AbstractEventLoop", "sendfile").
+py_async("asyncio/events", "AbstractEventLoop", "shutdown_asyncgens").
+py_async("asyncio/events", "AbstractEventLoop", "shutdown_default_executor").
+py_async("asyncio/events", "AbstractEventLoop", "sock_accept").
+py_async("asyncio/events", "AbstractEventLoop", "sock_connect").
+py_async("asyncio/events", "AbstractEventLoop", "sock_recv").
+py_async("asyncio/events", "AbstractEventLoop", "sock_recv_into").
+py_async("asyncio/events", "AbstractEventLoop", "sock_recvfrom").
+py_async("asyncio/events", "AbstractEventLoop", "sock_recvfrom_into").
+py_async("asyncio/events", "AbstractEventLoop", "sock_sendall").
+py_async("asyncio/events", "AbstractEventLoop", "sock_sendfile").
+py_async("asyncio/events", "AbstractEventLoop", "sock_sendto").
+py_async("asyncio/events", "AbstractEventLoop", "start_tls").
+py_async("asyncio/events", "AbstractEventLoop", "subprocess_exec").
+py_async("asyncio/events", "AbstractEventLoop", "subprocess_shell").
+py_async("asyncio/events", "AbstractServer", "serve_forever").
+py_async("asyncio/events", "AbstractServer", "start_serving").
+py_async("asyncio/events", "AbstractServer", "wait_closed").
+py_async("asyncio/locks", "Barrier", "abort").
+py_async("asyncio/locks", "Barrier", "reset").
+py_async("asyncio/locks", "Barrier", "wait").
+py_async("asyncio/locks", "Condition", "acquire").
+py_async("asyncio/locks", "Condition", "wait").
+py_async("asyncio/locks", "Condition", "wait_for").
+py_async("asyncio/locks", "Event", "wait").
+py_async("asyncio/locks", "Lock", "acquire").
+py_async("asyncio/locks", "Semaphore", "acquire").
+py_async("asyncio/proactor_events", "BaseProactorEventLoop", "sock_recv").
+py_async("asyncio/queues", "Queue", "get").
+py_async("asyncio/queues", "Queue", "join").
+py_async("asyncio/queues", "Queue", "put").
+py_async("asyncio/selector_events", "BaseSelectorEventLoop", "sock_recv").
+py_async("asyncio/staggered", "", "staggered_race").
+py_async("asyncio/streams", "", "open_connection").
+py_async("asyncio/streams", "", "open_unix_connection").
+py_async("asyncio/streams", "", "start_server").
+py_async("asyncio/streams", "", "start_unix_server").
+py_async("asyncio/streams", "StreamReader", "read").
+py_async("asyncio/streams", "StreamReader", "readexactly").
+py_async("asyncio/streams", "StreamReader", "readline").
+py_async("asyncio/streams", "StreamReader", "readuntil").
+py_async("asyncio/streams", "StreamWriter", "drain").
+py_async("asyncio/streams", "StreamWriter", "start_tls").
+py_async("asyncio/streams", "StreamWriter", "wait_closed").
+py_async("asyncio/subprocess", "", "create_subprocess_exec").
+py_async("asyncio/subprocess", "", "create_subprocess_shell").
+py_async("asyncio/subprocess", "Process", "communicate").
+py_async("asyncio/subprocess", "Process", "wait").
+py_async("asyncio/tasks", "", "sleep").
+py_async("asyncio/tasks", "", "wait").
+py_async("asyncio/tasks", "", "wait_for").
+py_async("asyncio/threads", "", "to_thread").
+py_async("asyncio/windows_events", "IocpProactor", "connect_pipe").
+py_async("asyncio/windows_events", "ProactorEventLoop", "create_pipe_connection").
+py_async("asyncio/windows_events", "ProactorEventLoop", "start_serving_pipe").
+py_async("builtins", "", "anext").
+py_async("contextlib", "AsyncExitStack", "aclose").
+py_async("contextlib", "AsyncExitStack", "enter_async_context").
+py_async("pdb", "", "set_trace_async").
+py_async("pdb", "Pdb", "set_trace_async").
+py_async("types", "AsyncGeneratorType", "athrow").
+py_async("unittest", "IsolatedAsyncioTestCase", "asyncSetUp").
+py_async("unittest", "IsolatedAsyncioTestCase", "asyncTearDown").
+py_async("unittest", "IsolatedAsyncioTestCase", "enterAsyncContext").
+py_async("unittest/async_case", "IsolatedAsyncioTestCase", "asyncSetUp").
+py_async("unittest/async_case", "IsolatedAsyncioTestCase", "asyncTearDown").
+py_async("unittest/async_case", "IsolatedAsyncioTestCase", "enterAsyncContext").
+py_alias("array", "ArrayType", "array", "array").
+py_alias("asyncio/unix_events", "EventLoop", "asyncio/unix_events", "_UnixSelectorEventLoop").
+py_alias("asyncio/unix_events", "SelectorEventLoop", "asyncio/unix_events", "_UnixSelectorEventLoop").
+py_alias("asyncio/windows_events", "EventLoop", "asyncio/windows_events", "ProactorEventLoop").
+py_alias("asyncio/windows_events", "SelectorEventLoop", "asyncio/windows_events", "_WindowsSelectorEventLoop").
+py_alias("builtins", "EnvironmentError", "builtins", "OSError").
+py_alias("builtins", "IOError", "builtins", "OSError").
+py_alias("builtins", "WindowsError", "builtins", "OSError").
+py_alias("copy", "error", "copy", "Error").
+py_alias("ctypes", "c_int8", "ctypes", "c_byte").
+py_alias("ctypes", "c_uint8", "ctypes", "c_ubyte").
+py_alias("ctypes", "c_voidp", "ctypes", "c_void_p").
+py_alias("ctypes/wintypes", "LPBOOL", "ctypes/wintypes", "PLONG").
+py_alias("ctypes/wintypes", "LPBYTE", "ctypes/wintypes", "PBYTE").
+py_alias("ctypes/wintypes", "LPCOLORREF", "ctypes/wintypes", "PULONG").
+py_alias("ctypes/wintypes", "LPDWORD", "ctypes/wintypes", "PULONG").
+py_alias("ctypes/wintypes", "LPFILETIME", "ctypes/wintypes", "PFILETIME").
+py_alias("ctypes/wintypes", "LPHANDLE", "ctypes/wintypes", "PHANDLE").
+py_alias("ctypes/wintypes", "LPHKL", "ctypes/wintypes", "PHANDLE").
+py_alias("ctypes/wintypes", "LPINT", "ctypes/wintypes", "PINT").
+py_alias("ctypes/wintypes", "LPLONG", "ctypes/wintypes", "PLONG").
+py_alias("ctypes/wintypes", "LPMSG", "ctypes/wintypes", "PMSG").
+py_alias("ctypes/wintypes", "LPPOINT", "ctypes/wintypes", "PPOINT").
+py_alias("ctypes/wintypes", "LPRECT", "ctypes/wintypes", "PRECT").
+py_alias("ctypes/wintypes", "LPRECTL", "ctypes/wintypes", "PRECT").
+py_alias("ctypes/wintypes", "LPSC_HANDLE", "ctypes/wintypes", "PHANDLE").
+py_alias("ctypes/wintypes", "LPSIZE", "ctypes/wintypes", "PSIZE").
+py_alias("ctypes/wintypes", "LPSIZEL", "ctypes/wintypes", "PSIZE").
+py_alias("ctypes/wintypes", "LPUINT", "ctypes/wintypes", "PUINT").
+py_alias("ctypes/wintypes", "LPWIN32_FIND_DATAA", "ctypes/wintypes", "PWIN32_FIND_DATAA").
+py_alias("ctypes/wintypes", "LPWIN32_FIND_DATAW", "ctypes/wintypes", "PWIN32_FIND_DATAW").
+py_alias("ctypes/wintypes", "LPWORD", "ctypes/wintypes", "PUSHORT").
+py_alias("ctypes/wintypes", "PBOOL", "ctypes/wintypes", "PLONG").
+py_alias("ctypes/wintypes", "PBOOLEAN", "ctypes/wintypes", "PBYTE").
+py_alias("ctypes/wintypes", "PDWORD", "ctypes/wintypes", "PULONG").
+py_alias("ctypes/wintypes", "PHKEY", "ctypes/wintypes", "PHANDLE").
+py_alias("ctypes/wintypes", "PLCID", "ctypes/wintypes", "PULONG").
+py_alias("ctypes/wintypes", "POINTL", "ctypes/wintypes", "POINT").
+py_alias("ctypes/wintypes", "PPOINTL", "ctypes/wintypes", "PPOINT").
+py_alias("ctypes/wintypes", "PRECTL", "ctypes/wintypes", "PRECT").
+py_alias("ctypes/wintypes", "PSIZEL", "ctypes/wintypes", "PSIZE").
+py_alias("ctypes/wintypes", "PWORD", "ctypes/wintypes", "PUSHORT").
+py_alias("ctypes/wintypes", "RECTL", "ctypes/wintypes", "RECT").
+py_alias("ctypes/wintypes", "SIZEL", "ctypes/wintypes", "SIZE").
+py_alias("ctypes/wintypes", "SMALL_RECT", "ctypes/wintypes", "_SMALL_RECT").
+py_alias("ctypes/wintypes", "tagMSG", "ctypes/wintypes", "MSG").
+py_alias("ctypes/wintypes", "tagPOINT", "ctypes/wintypes", "POINT").
+py_alias("ctypes/wintypes", "tagRECT", "ctypes/wintypes", "RECT").
+py_alias("ctypes/wintypes", "tagSIZE", "ctypes/wintypes", "SIZE").
+py_alias("email/errors", "MalformedHeaderDefect", "email/errors", "MissingHeaderBodySeparatorDefect").
+py_alias("enum", "EnumDict", "enum", "_EnumDict").
+py_alias("enum", "EnumType", "enum", "EnumMeta").
+py_alias("getopt", "error", "getopt", "GetoptError").
+py_alias("http/client", "error", "http/client", "HTTPException").
+py_alias("logging/config", "dictConfigClass", "logging/config", "DictConfigurator").
+py_alias("multiprocessing/dummy", "Process", "multiprocessing/dummy", "DummyProcess").
+py_alias("multiprocessing/pool", "AsyncResult", "multiprocessing/pool", "ApplyResult").
+py_alias("optparse", "make_option", "optparse", "Option").
+py_alias("re", "PatternError", "re", "error").
+py_alias("ssl", "CertificateError", "ssl", "SSLCertVerificationError").
+py_alias("threading", "Lock", "_thread", "lock").
+py_alias("threading", "RLock", "_thread", "RLock").
+py_alias("threading", "local", "_thread", "_local").
+py_alias("tkinter", "TclError", "_tkinter", "TclError").
+py_alias("tkinter/ttk", "LabelFrame", "tkinter/ttk", "Labelframe").
+py_alias("tkinter/ttk", "PanedWindow", "tkinter/ttk", "Panedwindow").
+py_alias("turtle", "Pen", "turtle", "Turtle").
+py_alias("turtle", "RawPen", "turtle", "RawTurtle").
+py_alias("types", "BuiltinMethodType", "types", "BuiltinFunctionType").
+py_alias("types", "LambdaType", "types", "FunctionType").
+py_alias("typing_extensions", "Sentinel", "typing_extensions", "sentinel").
+py_alias("unittest/main", "main", "unittest/main", "TestProgram").
+py_alias("weakref", "ref", "weakref", "ReferenceType").
+py_alias("xml/dom/minidom", "AttributeList", "xml/dom/minidom", "NamedNodeMap").
+py_alias("xmlrpc/client", "Server", "xmlrpc/client", "ServerProxy").
+py_alias("zipfile", "BadZipfile", "zipfile", "BadZipFile").
+py_alias("zipfile", "error", "zipfile", "BadZipFile").
+py_takes_fn("_asyncio", "Future", "add_done_callback", "fn", 0).
+py_takes_fn("_asyncio", "Future", "remove_done_callback", "fn", 0).
+py_takes_fn("_contextvars", "Context", "run", "callable", 0).
+py_takes_fn("_frozen_importlib_external", "NamespaceLoader", "__init__", "path_finder", 2).
+py_takes_fn("_lsprof", "Profiler", "__init__", "timer", 0).
+py_takes_fn("_sqlite3", "Connection", "backup", "progress", -1).
+py_takes_fn("_sqlite3", "Connection", "create_aggregate", "aggregate_class", 2).
+py_takes_fn("_sqlite3", "Connection", "create_collation", "callback", 1).
+py_takes_fn("_sqlite3", "Connection", "create_function", "func", 2).
+py_takes_fn("_sqlite3", "Connection", "create_window_function", "aggregate_class", 2).
+py_takes_fn("_sqlite3", "Connection", "cursor", "factory", 0).
+py_takes_fn("_sqlite3", "Connection", "set_authorizer", "authorizer_callback", 0).
+py_takes_fn("_sqlite3", "Connection", "set_progress_handler", "progress_handler", 0).
+py_takes_fn("_sqlite3", "Connection", "set_trace_callback", "trace_callback", 0).
+py_takes_fn("_tkinter", "TkappType", "createcommand", "func", 1).
+py_takes_fn("_tkinter", "TkappType", "createfilehandler", "func", 2).
+py_takes_fn("_tkinter", "TkappType", "createtimerhandler", "func", 1).
+py_takes_fn("abc", "abstractclassmethod", "__init__", "callable", 0).
+py_takes_fn("abc", "abstractstaticmethod", "__init__", "callable", 0).
+py_takes_fn("argparse", "Action", "__init__", "type", 5).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "add_reader", "callback", 1).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "add_signal_handler", "callback", 1).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "add_writer", "callback", 1).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "call_at", "callback", 1).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "call_later", "callback", 1).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "call_soon", "callback", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "call_soon_threadsafe", "callback", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "connect_accepted_socket", "protocol_factory", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "connect_read_pipe", "protocol_factory", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "connect_write_pipe", "protocol_factory", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "create_connection", "protocol_factory", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "create_datagram_endpoint", "protocol_factory", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "run_in_executor", "func", 1).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "subprocess_exec", "protocol_factory", 0).
+py_takes_fn("asyncio/base_events", "BaseEventLoop", "subprocess_shell", "protocol_factory", 0).
+py_takes_fn("asyncio/coroutines", "", "iscoroutinefunction", "func", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "add_reader", "callback", 1).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "add_signal_handler", "callback", 1).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "add_writer", "callback", 1).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "call_at", "callback", 1).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "call_later", "callback", 1).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "call_soon", "callback", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "call_soon_threadsafe", "callback", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "connect_accepted_socket", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "connect_read_pipe", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "connect_write_pipe", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "create_connection", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "create_datagram_endpoint", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "create_unix_connection", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "run_in_executor", "func", 1).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "subprocess_exec", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "AbstractEventLoop", "subprocess_shell", "protocol_factory", 0).
+py_takes_fn("asyncio/events", "Handle", "__init__", "callback", 0).
+py_takes_fn("asyncio/events", "TimerHandle", "__init__", "callback", 1).
+py_takes_fn("asyncio/futures", "Future", "add_done_callback", "fn", 0).
+py_takes_fn("asyncio/futures", "Future", "remove_done_callback", "fn", 0).
+py_takes_fn("asyncio/locks", "Condition", "wait_for", "predicate", 0).
+py_takes_fn("asyncio/runners", "", "run", "loop_factory", -1).
+py_takes_fn("asyncio/runners", "Runner", "__init__", "loop_factory", -1).
+py_takes_fn("asyncio/staggered", "", "staggered_race", "coro_fns", 0).
+py_takes_fn("asyncio/subprocess", "", "create_subprocess_exec", "preexec_fn", -1).
+py_takes_fn("asyncio/subprocess", "", "create_subprocess_shell", "preexec_fn", -1).
+py_takes_fn("asyncio/threads", "", "to_thread", "func", 0).
+py_takes_fn("asyncio/windows_events", "ProactorEventLoop", "create_pipe_connection", "protocol_factory", 0).
+py_takes_fn("asyncio/windows_events", "ProactorEventLoop", "start_serving_pipe", "protocol_factory", 0).
+py_takes_fn("asyncio/windows_utils", "PipeHandle", "close", "CloseHandle", -1).
+py_takes_fn("atexit", "", "register", "func", 0).
+py_takes_fn("atexit", "", "unregister", "func", 0).
+py_takes_fn("bdb", "Bdb", "runcall", "func", 0).
+py_takes_fn("bisect", "", "bisect_left", "key", -1).
+py_takes_fn("bisect", "", "bisect_right", "key", -1).
+py_takes_fn("bisect", "", "insort_left", "key", -1).
+py_takes_fn("bisect", "", "insort_right", "key", -1).
+py_takes_fn("builtins", "", "iter", "object", 0).
+py_takes_fn("builtins", "", "max", "key", -1).
+py_takes_fn("builtins", "", "min", "key", -1).
+py_takes_fn("builtins", "", "sorted", "key", -1).
+py_takes_fn("builtins", "BaseExceptionGroup", "split", "matcher_value", 0).
+py_takes_fn("builtins", "BaseExceptionGroup", "subgroup", "matcher_value", 0).
+py_takes_fn("builtins", "ExceptionGroup", "split", "matcher_value", 0).
+py_takes_fn("builtins", "ExceptionGroup", "subgroup", "matcher_value", 0).
+py_takes_fn("builtins", "classmethod", "__init__", "f", 0).
+py_takes_fn("builtins", "list", "sort", "key", -1).
+py_takes_fn("builtins", "property", "__init__", "fdel", 2).
+py_takes_fn("builtins", "property", "__init__", "fget", 0).
+py_takes_fn("builtins", "property", "__init__", "fset", 1).
+py_takes_fn("builtins", "property", "deleter", "fdel", 0).
+py_takes_fn("builtins", "property", "getter", "fget", 0).
+py_takes_fn("builtins", "property", "setter", "fset", 0).
+py_takes_fn("builtins", "staticmethod", "__init__", "f", 0).
+py_takes_fn("cProfile", "Profile", "runcall", "func", 0).
+py_takes_fn("code", "", "interact", "readfunc", 1).
+py_takes_fn("collections", "UserList", "sort", "key", -1).
+py_takes_fn("collections", "defaultdict", "__init__", "default_factory", 0).
+py_takes_fn("collections", "defaultdict", "__init__", "default_factory", 1).
+py_takes_fn("compression/_common/_streams", "DecompressReader", "__init__", "decomp_factory", 1).
+py_takes_fn("concurrent/futures/_base", "Executor", "map", "fn", 0).
+py_takes_fn("concurrent/futures/_base", "Executor", "submit", "fn", 0).
+py_takes_fn("concurrent/futures/_base", "Future", "add_done_callback", "fn", 0).
+py_takes_fn("concurrent/futures/interpreter", "", "do_call", "func", 1).
+py_takes_fn("concurrent/futures/interpreter", "InterpreterPoolExecutor", "__init__", "initializer", -1).
+py_takes_fn("concurrent/futures/interpreter", "InterpreterPoolExecutor", "__init__", "initializer", 2).
+py_takes_fn("concurrent/futures/interpreter", "InterpreterPoolExecutor", "prepare_context", "initializer", 0).
+py_takes_fn("concurrent/futures/interpreter", "ThreadWorkerContext", "__init__", "initializer", 0).
+py_takes_fn("concurrent/futures/interpreter", "ThreadWorkerContext", "prepare", "initializer", 0).
+py_takes_fn("concurrent/futures/interpreter", "WorkerContext", "prepare", "initializer", 0).
+py_takes_fn("concurrent/futures/process", "ProcessPoolExecutor", "__init__", "initializer", -1).
+py_takes_fn("concurrent/futures/process", "ProcessPoolExecutor", "__init__", "initializer", 2).
+py_takes_fn("concurrent/futures/thread", "ThreadPoolExecutor", "__init__", "initializer", -1).
+py_takes_fn("concurrent/futures/thread", "ThreadPoolExecutor", "__init__", "initializer", 2).
+py_takes_fn("concurrent/futures/thread", "ThreadPoolExecutor", "prepare_context", "initializer", 0).
+py_takes_fn("concurrent/futures/thread", "WorkerContext", "__init__", "initializer", 0).
+py_takes_fn("concurrent/futures/thread", "WorkerContext", "prepare", "initializer", 0).
+py_takes_fn("concurrent/interpreters", "Interpreter", "call", "callable", 0).
+py_takes_fn("concurrent/interpreters", "Interpreter", "call_in_thread", "callable", 0).
+py_takes_fn("concurrent/interpreters", "Interpreter", "exec", "code", 0).
+py_takes_fn("contextlib", "", "asynccontextmanager", "func", 0).
+py_takes_fn("contextlib", "", "contextmanager", "func", 0).
+py_takes_fn("contextlib", "AsyncExitStack", "push_async_callback", "callback", 0).
+py_takes_fn("contextvars", "Context", "run", "callable", 0).
+py_takes_fn("copyreg", "", "constructor", "object", 0).
+py_takes_fn("copyreg", "", "pickle", "constructor_ob", 2).
+py_takes_fn("copyreg", "", "pickle", "pickle_function", 1).
+py_takes_fn("curses", "", "wrapper", "func", 0).
+py_takes_fn("curses/textpad", "Textbox", "edit", "validate", 0).
+py_takes_fn("dataclasses", "", "asdict", "dict_factory", -1).
+py_takes_fn("dataclasses", "", "astuple", "tuple_factory", -1).
+py_takes_fn("dataclasses", "", "field", "default_factory", -1).
+py_takes_fn("dataclasses", "Field", "__init__", "default_factory", 1).
+py_takes_fn("difflib", "", "IS_LINE_JUNK", "pat", 1).
+py_takes_fn("difflib", "", "diff_bytes", "dfunc", 0).
+py_takes_fn("difflib", "", "ndiff", "charjunk", 3).
+py_takes_fn("difflib", "", "ndiff", "linejunk", 2).
+py_takes_fn("difflib", "Differ", "__init__", "charjunk", 1).
+py_takes_fn("difflib", "Differ", "__init__", "linejunk", 0).
+py_takes_fn("difflib", "HtmlDiff", "__init__", "charjunk", 3).
+py_takes_fn("difflib", "HtmlDiff", "__init__", "linejunk", 2).
+py_takes_fn("difflib", "SequenceMatcher", "__init__", "isjunk", 0).
+py_takes_fn("difflib", "SequenceMatcher", "__init__", "isjunk", 1).
+py_takes_fn("doctest", "DocTestCase", "__init__", "setUp", 2).
+py_takes_fn("doctest", "DocTestCase", "__init__", "tearDown", 3).
+py_takes_fn("email", "", "message_from_binary_file", "_class", 1).
+py_takes_fn("email", "", "message_from_bytes", "_class", 1).
+py_takes_fn("email", "", "message_from_file", "_class", 1).
+py_takes_fn("email", "", "message_from_string", "_class", 1).
+py_takes_fn("email/contentmanager", "ContentManager", "add_get_handler", "handler", 1).
+py_takes_fn("email/contentmanager", "ContentManager", "add_set_handler", "handler", 1).
+py_takes_fn("email/feedparser", "BytesFeedParser", "__init__", "_factory", 0).
+py_takes_fn("email/feedparser", "FeedParser", "__init__", "_factory", 0).
+py_takes_fn("email/mime/application", "MIMEApplication", "__init__", "_encoder", 2).
+py_takes_fn("email/mime/audio", "MIMEAudio", "__init__", "_encoder", 2).
+py_takes_fn("email/mime/image", "MIMEImage", "__init__", "_encoder", 2).
+py_takes_fn("email/parser", "BytesFeedParser", "__init__", "_factory", 0).
+py_takes_fn("email/parser", "BytesParser", "__init__", "_class", 0).
+py_takes_fn("email/parser", "FeedParser", "__init__", "_factory", 0).
+py_takes_fn("email/parser", "Parser", "__init__", "_class", 0).
+py_takes_fn("email/policy", "EmailPolicy", "__init__", "header_factory", -1).
+py_takes_fn("email/policy", "EmailPolicy", "clone", "header_factory", -1).
+py_takes_fn("fileinput", "", "input", "openhook", -1).
+py_takes_fn("fileinput", "FileInput", "__init__", "openhook", -1).
+py_takes_fn("ftplib", "FTP", "retrbinary", "callback", 1).
+py_takes_fn("ftplib", "FTP", "retrlines", "callback", 1).
+py_takes_fn("ftplib", "FTP", "storbinary", "callback", 3).
+py_takes_fn("ftplib", "FTP", "storlines", "callback", 2).
+py_takes_fn("functools", "", "cache", "user_function", 0).
+py_takes_fn("functools", "", "cmp_to_key", "mycmp", 0).
+py_takes_fn("functools", "", "lru_cache", "maxsize", 0).
+py_takes_fn("functools", "", "reduce", "function", 0).
+py_takes_fn("functools", "", "singledispatch", "func", 0).
+py_takes_fn("functools", "", "update_wrapper", "wrapped", 1).
+py_takes_fn("functools", "", "update_wrapper", "wrapper", 0).
+py_takes_fn("functools", "", "wraps", "wrapped", 0).
+py_takes_fn("functools", "cached_property", "__init__", "func", 0).
+py_takes_fn("functools", "singledispatchmethod", "__init__", "func", 0).
+py_takes_fn("functools", "singledispatchmethod", "register", "cls", 0).
+py_takes_fn("functools", "singledispatchmethod", "register", "method", 1).
+py_takes_fn("gettext", "", "translation", "class_", -1).
+py_takes_fn("gettext", "", "translation", "class_", 3).
+py_takes_fn("hashlib", "", "file_digest", "digest", 1).
+py_takes_fn("heapq", "", "merge", "key", -1).
+py_takes_fn("heapq", "", "nlargest", "key", 2).
+py_takes_fn("heapq", "", "nsmallest", "key", 2).
+py_takes_fn("http/client", "", "parse_headers", "_class", 1).
+py_takes_fn("http/server", "HTTPSServer", "__init__", "RequestHandlerClass", 1).
+py_takes_fn("imaplib", "IMAP4", "authenticate", "authobject", 1).
+py_takes_fn("importlib/_bootstrap_external", "NamespaceLoader", "__init__", "path_finder", 2).
+py_takes_fn("importlib/machinery", "NamespaceLoader", "__init__", "path_finder", 2).
+py_takes_fn("inspect", "", "formatargvalues", "formatarg", 4).
+py_takes_fn("inspect", "", "formatargvalues", "formatvalue", 7).
+py_takes_fn("inspect", "", "formatargvalues", "formatvarargs", 5).
+py_takes_fn("inspect", "", "formatargvalues", "formatvarkw", 6).
+py_takes_fn("inspect", "", "getcallargs", "func", 0).
+py_takes_fn("inspect", "", "isasyncgenfunction", "obj", 0).
+py_takes_fn("inspect", "", "iscoroutinefunction", "obj", 0).
+py_takes_fn("inspect", "", "isgeneratorfunction", "obj", 0).
+py_takes_fn("inspect", "", "unwrap", "func", 0).
+py_takes_fn("inspect", "", "unwrap", "stop", -1).
+py_takes_fn("json", "", "dump", "default", -1).
+py_takes_fn("json", "", "dumps", "default", -1).
+py_takes_fn("json", "", "load", "object_hook", -1).
+py_takes_fn("json", "", "load", "object_pairs_hook", -1).
+py_takes_fn("json", "", "load", "parse_constant", -1).
+py_takes_fn("json", "", "load", "parse_float", -1).
+py_takes_fn("json", "", "load", "parse_int", -1).
+py_takes_fn("json", "", "loads", "object_hook", -1).
+py_takes_fn("json", "", "loads", "object_pairs_hook", -1).
+py_takes_fn("json", "", "loads", "parse_constant", -1).
+py_takes_fn("json", "", "loads", "parse_float", -1).
+py_takes_fn("json", "", "loads", "parse_int", -1).
+py_takes_fn("json/decoder", "JSONDecoder", "__init__", "object_hook", -1).
+py_takes_fn("json/decoder", "JSONDecoder", "__init__", "object_pairs_hook", -1).
+py_takes_fn("json/decoder", "JSONDecoder", "__init__", "parse_constant", -1).
+py_takes_fn("json/decoder", "JSONDecoder", "__init__", "parse_float", -1).
+py_takes_fn("json/decoder", "JSONDecoder", "__init__", "parse_int", -1).
+py_takes_fn("json/decoder", "JSONDecoder", "decode", "_w", 1).
+py_takes_fn("json/encoder", "JSONEncoder", "__init__", "default", -1).
+py_takes_fn("locale", "", "atof", "func", 1).
+py_takes_fn("logging", "", "setLogRecordFactory", "factory", 0).
+py_takes_fn("logging", "Manager", "setLogRecordFactory", "factory", 0).
+py_takes_fn("logging/config", "", "listen", "verify", 1).
+py_takes_fn("mailbox", "Babyl", "__init__", "factory", 1).
+py_takes_fn("mailbox", "MH", "__init__", "factory", 1).
+py_takes_fn("mailbox", "MMDF", "__init__", "factory", 1).
+py_takes_fn("mailbox", "Mailbox", "__init__", "factory", 1).
+py_takes_fn("mailbox", "Maildir", "__init__", "factory", 1).
+py_takes_fn("mailbox", "mbox", "__init__", "factory", 1).
+py_takes_fn("multiprocessing/context", "BaseContext", "Barrier", "action", 1).
+py_takes_fn("multiprocessing/context", "BaseContext", "Pool", "initializer", 1).
+py_takes_fn("multiprocessing/dummy", "", "Pool", "initializer", 1).
+py_takes_fn("multiprocessing/dummy", "Barrier", "__init__", "action", 1).
+py_takes_fn("multiprocessing/dummy", "Condition", "wait_for", "predicate", 0).
+py_takes_fn("multiprocessing/dummy", "DummyProcess", "__init__", "target", 1).
+py_takes_fn("multiprocessing/managers", "BaseListProxy", "sort", "key", -1).
+py_takes_fn("multiprocessing/managers", "BaseManager", "register", "callable", 1).
+py_takes_fn("multiprocessing/managers", "BaseManager", "start", "initializer", 0).
+py_takes_fn("multiprocessing/managers", "Server", "__init__", "registry", 0).
+py_takes_fn("multiprocessing/managers", "SyncManager", "Barrier", "action", 1).
+py_takes_fn("multiprocessing/managers", "SyncManager", "Pool", "initializer", 1).
+py_takes_fn("multiprocessing/pool", "ApplyResult", "__init__", "callback", 1).
+py_takes_fn("multiprocessing/pool", "ApplyResult", "__init__", "error_callback", 2).
+py_takes_fn("multiprocessing/pool", "MapResult", "__init__", "callback", 3).
+py_takes_fn("multiprocessing/pool", "MapResult", "__init__", "error_callback", 4).
+py_takes_fn("multiprocessing/pool", "Pool", "__init__", "initializer", 1).
+py_takes_fn("multiprocessing/pool", "Pool", "apply", "func", 0).
+py_takes_fn("multiprocessing/pool", "Pool", "apply_async", "callback", 3).
+py_takes_fn("multiprocessing/pool", "Pool", "apply_async", "error_callback", 4).
+py_takes_fn("multiprocessing/pool", "Pool", "apply_async", "func", 0).
+py_takes_fn("multiprocessing/pool", "Pool", "imap", "func", 0).
+py_takes_fn("multiprocessing/pool", "Pool", "imap_unordered", "func", 0).
+py_takes_fn("multiprocessing/pool", "Pool", "map", "func", 0).
+py_takes_fn("multiprocessing/pool", "Pool", "map_async", "callback", 3).
+py_takes_fn("multiprocessing/pool", "Pool", "map_async", "error_callback", 4).
+py_takes_fn("multiprocessing/pool", "Pool", "map_async", "func", 0).
+py_takes_fn("multiprocessing/pool", "Pool", "starmap", "func", 0).
+py_takes_fn("multiprocessing/pool", "Pool", "starmap_async", "callback", 3).
+py_takes_fn("multiprocessing/pool", "Pool", "starmap_async", "error_callback", 4).
+py_takes_fn("multiprocessing/pool", "Pool", "starmap_async", "func", 0).
+py_takes_fn("multiprocessing/pool", "ThreadPool", "__init__", "initializer", 1).
+py_takes_fn("multiprocessing/process", "BaseProcess", "__init__", "target", 1).
+py_takes_fn("multiprocessing/reduction", "ForkingPickler", "register", "reduce", 1).
+py_takes_fn("multiprocessing/synchronize", "Barrier", "__init__", "action", 1).
+py_takes_fn("multiprocessing/synchronize", "Condition", "wait_for", "predicate", 0).
+py_takes_fn("multiprocessing/util", "", "register_after_fork", "func", 1).
+py_takes_fn("multiprocessing/util", "Finalize", "__init__", "callback", 1).
+py_takes_fn("operator", "", "call", "obj", 0).
+py_takes_fn("optparse", "Option", "__init__", "callback", -1).
+py_takes_fn("optparse", "OptionContainer", "add_option", "callback", -1).
+py_takes_fn("os", "", "register_at_fork", "after_in_child", -1).
+py_takes_fn("os", "", "register_at_fork", "after_in_parent", -1).
+py_takes_fn("os", "", "register_at_fork", "before", -1).
+py_takes_fn("pathlib", "Path", "walk", "on_error", 1).
+py_takes_fn("pdb", "", "runcall", "func", 0).
+py_takes_fn("pkgutil", "", "walk_packages", "onerror", 2).
+py_takes_fn("posix", "", "register_at_fork", "after_in_child", -1).
+py_takes_fn("posix", "", "register_at_fork", "after_in_parent", -1).
+py_takes_fn("posix", "", "register_at_fork", "before", -1).
+py_takes_fn("profile", "Profile", "__init__", "timer", 0).
+py_takes_fn("profile", "Profile", "runcall", "func", 0).
+py_takes_fn("pydoc", "HTMLDoc", "markup", "escape", 1).
+py_takes_fn("pydoc", "HTMLDoc", "multicolumn", "format", 1).
+py_takes_fn("pydoc", "ModuleScanner", "run", "callback", 0).
+py_takes_fn("pydoc", "ModuleScanner", "run", "completer", 2).
+py_takes_fn("pydoc", "ModuleScanner", "run", "onerror", 3).
+py_takes_fn("re", "", "sub", "repl", 1).
+py_takes_fn("re", "", "subn", "repl", 1).
+py_takes_fn("re", "Pattern", "sub", "repl", 0).
+py_takes_fn("re", "Pattern", "sub", "repl", 1).
+py_takes_fn("re", "Pattern", "subn", "repl", 0).
+py_takes_fn("re", "Pattern", "subn", "repl", 1).
+py_takes_fn("readline", "", "set_pre_input_hook", "function", 0).
+py_takes_fn("readline", "", "set_startup_hook", "function", 0).
+py_takes_fn("sched", "scheduler", "__init__", "delayfunc", 1).
+py_takes_fn("sched", "scheduler", "__init__", "timefunc", 0).
+py_takes_fn("shutil", "", "copytree", "copy_function", 4).
+py_takes_fn("shutil", "", "copytree", "ignore", 3).
+py_takes_fn("shutil", "", "register_archive_format", "function", 1).
+py_takes_fn("shutil", "", "register_unpack_format", "function", 2).
+py_takes_fn("socketserver", "BaseServer", "__init__", "RequestHandlerClass", 1).
+py_takes_fn("socketserver", "TCPServer", "__init__", "RequestHandlerClass", 1).
+py_takes_fn("socketserver", "UnixDatagramServer", "__init__", "RequestHandlerClass", 1).
+py_takes_fn("socketserver", "UnixStreamServer", "__init__", "RequestHandlerClass", 1).
+py_takes_fn("sqlite3", "Connection", "backup", "progress", -1).
+py_takes_fn("sqlite3", "Connection", "create_aggregate", "aggregate_class", 2).
+py_takes_fn("sqlite3", "Connection", "create_collation", "callback", 1).
+py_takes_fn("sqlite3", "Connection", "create_function", "func", 2).
+py_takes_fn("sqlite3", "Connection", "create_window_function", "aggregate_class", 2).
+py_takes_fn("sqlite3", "Connection", "cursor", "factory", 0).
+py_takes_fn("sqlite3", "Connection", "set_authorizer", "authorizer_callback", 0).
+py_takes_fn("sqlite3", "Connection", "set_progress_handler", "progress_handler", 0).
+py_takes_fn("sqlite3", "Connection", "set_trace_callback", "trace_callback", 0).
+py_takes_fn("sqlite3/dbapi2", "Connection", "backup", "progress", -1).
+py_takes_fn("sqlite3/dbapi2", "Connection", "create_aggregate", "aggregate_class", 2).
+py_takes_fn("sqlite3/dbapi2", "Connection", "create_collation", "callback", 1).
+py_takes_fn("sqlite3/dbapi2", "Connection", "create_function", "func", 2).
+py_takes_fn("sqlite3/dbapi2", "Connection", "create_window_function", "aggregate_class", 2).
+py_takes_fn("sqlite3/dbapi2", "Connection", "cursor", "factory", 0).
+py_takes_fn("sqlite3/dbapi2", "Connection", "set_authorizer", "authorizer_callback", 0).
+py_takes_fn("sqlite3/dbapi2", "Connection", "set_progress_handler", "progress_handler", 0).
+py_takes_fn("sqlite3/dbapi2", "Connection", "set_trace_callback", "trace_callback", 0).
+py_takes_fn("subprocess", "", "call", "preexec_fn", 6).
+py_takes_fn("subprocess", "", "check_call", "preexec_fn", 6).
+py_takes_fn("subprocess", "", "check_output", "preexec_fn", 5).
+py_takes_fn("subprocess", "", "run", "preexec_fn", 6).
+py_takes_fn("subprocess", "Popen", "__init__", "preexec_fn", 7).
+py_takes_fn("sys", "", "addaudithook", "hook", 0).
+py_takes_fn("sys", "", "call_tracing", "func", 0).
+py_takes_fn("tarfile", "TarFile", "add", "filter", -1).
+py_takes_fn("textwrap", "", "indent", "predicate", 2).
+py_takes_fn("threading", "Barrier", "__init__", "action", 1).
+py_takes_fn("threading", "Condition", "wait_for", "predicate", 0).
+py_takes_fn("threading", "Thread", "__init__", "target", 1).
+py_takes_fn("threading", "Timer", "__init__", "function", 1).
+py_takes_fn("timeit", "", "main", "_wrap_timer", -1).
+py_takes_fn("timeit", "Timer", "autorange", "callback", 0).
+py_takes_fn("tkinter", "Button", "__init__", "command", -1).
+py_takes_fn("tkinter", "Button", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Button", "configure", "command", -1).
+py_takes_fn("tkinter", "Button", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Canvas", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Canvas", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Canvas", "__init__", "yscrollcommand", -1).
+py_takes_fn("tkinter", "Canvas", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Canvas", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Canvas", "configure", "yscrollcommand", -1).
+py_takes_fn("tkinter", "Canvas", "tag_bind", "func", 2).
+py_takes_fn("tkinter", "Checkbutton", "__init__", "command", -1).
+py_takes_fn("tkinter", "Checkbutton", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Checkbutton", "configure", "command", -1).
+py_takes_fn("tkinter", "Checkbutton", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Entry", "__init__", "invalidcommand", -1).
+py_takes_fn("tkinter", "Entry", "__init__", "invcmd", -1).
+py_takes_fn("tkinter", "Entry", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Entry", "__init__", "validatecommand", -1).
+py_takes_fn("tkinter", "Entry", "__init__", "vcmd", -1).
+py_takes_fn("tkinter", "Entry", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Entry", "configure", "invalidcommand", -1).
+py_takes_fn("tkinter", "Entry", "configure", "invcmd", -1).
+py_takes_fn("tkinter", "Entry", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Entry", "configure", "validatecommand", -1).
+py_takes_fn("tkinter", "Entry", "configure", "vcmd", -1).
+py_takes_fn("tkinter", "Entry", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Frame", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Frame", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Label", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Label", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "LabelFrame", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "LabelFrame", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Listbox", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Listbox", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Listbox", "__init__", "yscrollcommand", -1).
+py_takes_fn("tkinter", "Listbox", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Listbox", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Listbox", "configure", "yscrollcommand", -1).
+py_takes_fn("tkinter", "Menu", "__init__", "postcommand", -1).
+py_takes_fn("tkinter", "Menu", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Menu", "__init__", "tearoffcommand", -1).
+py_takes_fn("tkinter", "Menu", "add_cascade", "command", -1).
+py_takes_fn("tkinter", "Menu", "add_checkbutton", "command", -1).
+py_takes_fn("tkinter", "Menu", "add_command", "command", -1).
+py_takes_fn("tkinter", "Menu", "add_radiobutton", "command", -1).
+py_takes_fn("tkinter", "Menu", "configure", "postcommand", -1).
+py_takes_fn("tkinter", "Menu", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Menu", "configure", "tearoffcommand", -1).
+py_takes_fn("tkinter", "Menu", "insert_cascade", "command", -1).
+py_takes_fn("tkinter", "Menu", "insert_checkbutton", "command", -1).
+py_takes_fn("tkinter", "Menu", "insert_command", "command", -1).
+py_takes_fn("tkinter", "Menu", "insert_radiobutton", "command", -1).
+py_takes_fn("tkinter", "Menubutton", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Menubutton", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Message", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Message", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Misc", "after", "func", 1).
+py_takes_fn("tkinter", "Misc", "after_idle", "func", 0).
+py_takes_fn("tkinter", "Misc", "bind", "func", 1).
+py_takes_fn("tkinter", "Misc", "bind_all", "func", 1).
+py_takes_fn("tkinter", "Misc", "bind_class", "func", 2).
+py_takes_fn("tkinter", "Misc", "register", "func", 0).
+py_takes_fn("tkinter", "Misc", "register", "subst", 1).
+py_takes_fn("tkinter", "OptionMenu", "__init__", "command", -1).
+py_takes_fn("tkinter", "Radiobutton", "__init__", "command", -1).
+py_takes_fn("tkinter", "Radiobutton", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Radiobutton", "configure", "command", -1).
+py_takes_fn("tkinter", "Radiobutton", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Scale", "__init__", "command", -1).
+py_takes_fn("tkinter", "Scale", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Scale", "configure", "command", -1).
+py_takes_fn("tkinter", "Scale", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Scrollbar", "__init__", "command", -1).
+py_takes_fn("tkinter", "Scrollbar", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Scrollbar", "configure", "command", -1).
+py_takes_fn("tkinter", "Scrollbar", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Spinbox", "__init__", "command", -1).
+py_takes_fn("tkinter", "Spinbox", "__init__", "invalidcommand", -1).
+py_takes_fn("tkinter", "Spinbox", "__init__", "invcmd", -1).
+py_takes_fn("tkinter", "Spinbox", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Spinbox", "__init__", "validatecommand", -1).
+py_takes_fn("tkinter", "Spinbox", "__init__", "vcmd", -1).
+py_takes_fn("tkinter", "Spinbox", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Spinbox", "configure", "command", -1).
+py_takes_fn("tkinter", "Spinbox", "configure", "invalidcommand", -1).
+py_takes_fn("tkinter", "Spinbox", "configure", "invcmd", -1).
+py_takes_fn("tkinter", "Spinbox", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Spinbox", "configure", "validatecommand", -1).
+py_takes_fn("tkinter", "Spinbox", "configure", "vcmd", -1).
+py_takes_fn("tkinter", "Spinbox", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Text", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Text", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Text", "__init__", "yscrollcommand", -1).
+py_takes_fn("tkinter", "Text", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Text", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter", "Text", "configure", "yscrollcommand", -1).
+py_takes_fn("tkinter", "Text", "dump", "command", -1).
+py_takes_fn("tkinter", "Text", "dump", "command", 2).
+py_takes_fn("tkinter", "Text", "tag_bind", "func", 2).
+py_takes_fn("tkinter", "Tk", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Tk", "createcommand", "func", 1).
+py_takes_fn("tkinter", "Tk", "createfilehandler", "func", 2).
+py_takes_fn("tkinter", "Tk", "createtimerhandler", "func", 1).
+py_takes_fn("tkinter", "Toplevel", "__init__", "takefocus", -1).
+py_takes_fn("tkinter", "Toplevel", "configure", "takefocus", -1).
+py_takes_fn("tkinter", "Variable", "trace_add", "callback", 1).
+py_takes_fn("tkinter", "Widget", "bind", "func", 2).
+py_takes_fn("tkinter", "Wm", "wm_protocol", "func", 1).
+py_takes_fn("tkinter/ttk", "Button", "__init__", "command", -1).
+py_takes_fn("tkinter/ttk", "Button", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Button", "configure", "command", -1).
+py_takes_fn("tkinter/ttk", "Button", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Checkbutton", "__init__", "command", -1).
+py_takes_fn("tkinter/ttk", "Checkbutton", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Checkbutton", "configure", "command", -1).
+py_takes_fn("tkinter/ttk", "Checkbutton", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "__init__", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "__init__", "postcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "__init__", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "config", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "config", "postcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "config", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "config", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "config", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "configure", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "configure", "postcommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "configure", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Combobox", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "__init__", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Entry", "__init__", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "config", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "config", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Entry", "config", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "config", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "configure", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Entry", "configure", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Entry", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Frame", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Frame", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Label", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Label", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "LabeledScale", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Labelframe", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Labelframe", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Menubutton", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Menubutton", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Notebook", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Notebook", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "OptionMenu", "__init__", "command", -1).
+py_takes_fn("tkinter/ttk", "Panedwindow", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Panedwindow", "config", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Panedwindow", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Progressbar", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Progressbar", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Radiobutton", "__init__", "command", -1).
+py_takes_fn("tkinter/ttk", "Radiobutton", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Radiobutton", "configure", "command", -1).
+py_takes_fn("tkinter/ttk", "Radiobutton", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Scale", "__init__", "command", -1).
+py_takes_fn("tkinter/ttk", "Scale", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Scale", "config", "command", -1).
+py_takes_fn("tkinter/ttk", "Scale", "config", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Scale", "configure", "command", -1).
+py_takes_fn("tkinter/ttk", "Scale", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Scrollbar", "__init__", "command", -1).
+py_takes_fn("tkinter/ttk", "Scrollbar", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Scrollbar", "config", "command", -1).
+py_takes_fn("tkinter/ttk", "Scrollbar", "config", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Scrollbar", "configure", "command", -1).
+py_takes_fn("tkinter/ttk", "Scrollbar", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Separator", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Separator", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Sizegrip", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Sizegrip", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "__init__", "command", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "__init__", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "__init__", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "configure", "command", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "configure", "invalidcommand", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "configure", "validatecommand", -1).
+py_takes_fn("tkinter/ttk", "Spinbox", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "__init__", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "__init__", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "__init__", "yscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "configure", "takefocus", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "configure", "xscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "configure", "yscrollcommand", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "heading", "command", -1).
+py_takes_fn("tkinter/ttk", "Treeview", "tag_bind", "callback", 2).
+py_takes_fn("tkinter/ttk", "Widget", "instate", "callback", 1).
+py_takes_fn("tokenize", "", "detect_encoding", "readline", 0).
+py_takes_fn("tokenize", "", "generate_tokens", "readline", 0).
+py_takes_fn("tokenize", "", "tokenize", "readline", 0).
+py_takes_fn("tomllib", "", "load", "parse_float", -1).
+py_takes_fn("tomllib", "", "loads", "parse_float", -1).
+py_takes_fn("trace", "Trace", "runfunc", "func", 0).
+py_takes_fn("turtle", "", "onclick", "fun", 0).
+py_takes_fn("turtle", "", "ondrag", "fun", 0).
+py_takes_fn("turtle", "", "onkey", "fun", 0).
+py_takes_fn("turtle", "", "onkeypress", "fun", 0).
+py_takes_fn("turtle", "", "onrelease", "fun", 0).
+py_takes_fn("turtle", "", "ontimer", "fun", 0).
+py_takes_fn("turtle", "RawTurtle", "onclick", "fun", 0).
+py_takes_fn("turtle", "RawTurtle", "ondrag", "fun", 0).
+py_takes_fn("turtle", "RawTurtle", "onrelease", "fun", 0).
+py_takes_fn("turtle", "TurtleScreen", "onclick", "fun", 0).
+py_takes_fn("turtle", "TurtleScreen", "onkey", "fun", 0).
+py_takes_fn("turtle", "TurtleScreen", "onkeypress", "fun", 0).
+py_takes_fn("turtle", "TurtleScreen", "ontimer", "fun", 0).
+py_takes_fn("types", "", "coroutine", "func", 0).
+py_takes_fn("types", "", "new_class", "exec_body", 3).
+py_takes_fn("types", "DynamicClassAttribute", "__init__", "fdel", 2).
+py_takes_fn("types", "DynamicClassAttribute", "__init__", "fget", 0).
+py_takes_fn("types", "DynamicClassAttribute", "__init__", "fset", 1).
+py_takes_fn("types", "DynamicClassAttribute", "deleter", "fdel", 0).
+py_takes_fn("types", "DynamicClassAttribute", "getter", "fget", 0).
+py_takes_fn("types", "DynamicClassAttribute", "setter", "fset", 0).
+py_takes_fn("typing", "", "dataclass_transform", "field_specifiers", -1).
+py_takes_fn("typing", "", "get_overloads", "func", 0).
+py_takes_fn("typing", "", "no_type_check_decorator", "decorator", 0).
+py_takes_fn("typing", "Pattern", "sub", "repl", 0).
+py_takes_fn("typing", "Pattern", "sub", "repl", 1).
+py_takes_fn("typing", "Pattern", "subn", "repl", 0).
+py_takes_fn("typing", "Pattern", "subn", "repl", 1).
+py_takes_fn("typing_extensions", "", "dataclass_transform", "field_specifiers", -1).
+py_takes_fn("typing_extensions", "", "get_overloads", "func", 0).
+py_takes_fn("typing_extensions", "Pattern", "sub", "repl", 0).
+py_takes_fn("typing_extensions", "Pattern", "sub", "repl", 1).
+py_takes_fn("typing_extensions", "Pattern", "subn", "repl", 0).
+py_takes_fn("typing_extensions", "Pattern", "subn", "repl", 1).
+py_takes_fn("unittest", "IsolatedAsyncioTestCase", "addAsyncCleanup", "func", 0).
+py_takes_fn("unittest/async_case", "IsolatedAsyncioTestCase", "addAsyncCleanup", "func", 0).
+py_takes_fn("unittest/case", "", "addModuleCleanup", "function", 0).
+py_takes_fn("unittest/case", "FunctionTestCase", "__init__", "setUp", 1).
+py_takes_fn("unittest/case", "FunctionTestCase", "__init__", "tearDown", 2).
+py_takes_fn("unittest/case", "FunctionTestCase", "__init__", "testFunc", 0).
+py_takes_fn("unittest/case", "TestCase", "addClassCleanup", "function", 0).
+py_takes_fn("unittest/case", "TestCase", "addCleanup", "function", 0).
+py_takes_fn("unittest/case", "TestCase", "addTypeEqualityFunc", "function", 1).
+py_takes_fn("unittest/case", "TestCase", "assertRaises", "callable", 1).
+py_takes_fn("unittest/case", "TestCase", "assertRaisesRegex", "callable", 2).
+py_takes_fn("unittest/case", "TestCase", "assertWarns", "callable", 1).
+py_takes_fn("unittest/case", "TestCase", "assertWarnsRegex", "callable", 2).
+py_takes_fn("unittest/signals", "", "removeHandler", "method", 0).
+py_takes_fn("urllib/request", "", "urlretrieve", "reporthook", 2).
+py_takes_fn("urllib/response", "addclosehook", "__init__", "closehook", 1).
+py_takes_fn("weakref", "", "proxy", "callback", 1).
+py_takes_fn("weakref", "KeyedRef", "__init__", "callback", 1).
+py_takes_fn("weakref", "finalize", "__init__", "func", 1).
+py_takes_fn("webbrowser", "", "register", "klass", 1).
+py_takes_fn("xml/dom/domreg", "", "registerDOMImplementation", "factory", 1).
+py_takes_fn("xml/etree/ElementTree", "C14NWriterTarget", "__init__", "write", 0).
+py_takes_fn("xml/etree/ElementTree", "TreeBuilder", "__init__", "comment_factory", -1).
+py_takes_fn("xml/etree/ElementTree", "TreeBuilder", "__init__", "pi_factory", -1).
+py_takes_fn("xml/etree/cElementTree", "C14NWriterTarget", "__init__", "write", 0).
+py_takes_fn("xml/etree/cElementTree", "TreeBuilder", "__init__", "comment_factory", -1).
+py_takes_fn("xml/etree/cElementTree", "TreeBuilder", "__init__", "pi_factory", -1).
+py_takes_fn("xmlrpc/client", "Marshaller", "dump_struct", "escape", 2).
+py_takes_fn("xmlrpc/client", "Marshaller", "dump_unicode", "escape", 2).
+py_takes_fn("zipapp", "", "create_archive", "filter", 4).
+py_takes_fn("zipfile", "PyZipFile", "writepy", "filterfunc", 2).
