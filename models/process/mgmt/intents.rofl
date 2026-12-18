@@ -589,6 +589,13 @@ learned(k_a_world_as_a_database_is_raised_quietly_and_its_conclusions_kept_as_vo
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
 bar(m_pr_to_main_min, 36, 20261218).
+-- Vadim 2026-12-18 13:22Z, of the research on passing a perspective (thread «Осмыслить ресёрч для библиотеки @ux»,
+-- plan in project files ux-research/plan.md): resources within the project, the week's priority first, this kicked slowly.
+-- One background slot beside the four of the sprint; its bet is off focus, so next_intent puts it after the sprint, and
+-- when the account's limit runs short it is the first to pause
+decided(d_ux_research, vadim, 20261218, "the @ux research runs slowly beside the sprint, below the week's priority").
+capacity(background, 1).  settles(d_ux_research, background).
+bet(t_ux_research, "the research on passing a perspective over @ux: an independent judge first, then several guesses a turn with their confidence, a budget of probes and a stop (thread «Осмыслить ресёрч для библиотеки @ux»)").  aims_at(t_ux_research, useful).  forecast(t_ux_research, m_ux_hits, up).  spends(t_ux_research, background).
 
 -- the cap of threads (Vadim 2026-12-11 14:37Z: limit, 4) and, 2026-12-12 18:20Z: a thread waiting for a decision is not active
 decided(d_slots, vadim, 20261212, "4 threads at most; a thread that waits for a decision does not count as active").
