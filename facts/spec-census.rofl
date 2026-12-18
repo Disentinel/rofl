@@ -921,6 +921,7 @@ check[checks]("facts/goldens.rofl", "csharp_flow", world).
 check[checks]("facts/goldens.rofl", "csharp_oracle", world).
 check[checks]("facts/goldens.rofl", "csharp_summaries", world).
 check[checks]("facts/goldens.rofl", "csharp_taint", world).
+check[checks]("facts/goldens.rofl", "dart_oracle", world).
 check[checks]("facts/goldens.rofl", "delta_declines", world).
 check[checks]("facts/goldens.rofl", "demand_asked_hole", world).
 check[checks]("facts/goldens.rofl", "demand_chain", world).

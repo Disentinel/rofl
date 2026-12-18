@@ -49,7 +49,7 @@ evidence(stdlib, typescript, "js_es_effects"). evidence(stdlib, python, "python_
 evidence(stdlib, java, "java_oracle"). evidence(stdlib, csharp, "csharp_oracle"). evidence(stdlib, php, "php_oracle").
 evidence(stdlib, cpp, "cpp_oracle"). evidence(stdlib, go, "go_oracle"). evidence(stdlib, c, "c_oracle").
 evidence(stdlib, kotlin, "kotlin_oracle"). evidence(stdlib, bash, "shell_oracle"). evidence(stdlib, swift, "swift_oracle").
-evidence(stdlib, ruby, "ruby_oracle").
+evidence(stdlib, ruby, "ruby_oracle"). evidence(stdlib, dart, "dart_oracle").
 evidence(guards, bash, "shell_oracle"). evidence(guards, bash, "shell_inline").
 evidence(types, java, "java_oracle"). evidence(types, csharp, "csharp_oracle"). evidence(types, cpp, "cpp_oracle").
 evidence(types, go, "go_oracle"). evidence(types, kotlin, "kotlin_oracle"). evidence(types, typescript, "js_types").

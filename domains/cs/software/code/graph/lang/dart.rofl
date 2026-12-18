@@ -16,6 +16,14 @@ ts_body(dart, method_declaration, body).  ts_body(dart, function_declaration, bo
 ts_lambda(dart, function_expression, body).
 ts_scope(dart, block).
 ts_call(dart, call_expression, function).
+-- the arguments of a call; `f(x, mode: m)` passes m by the name mode (a label before the value)
+ts_args(dart, call_expression, arguments).
+-- `const Utf8Encoder()`, `new Foo()`: a construction of the type written
+ts_new(dart, const_object_expression, type).  ts_args(dart, const_object_expression, arguments).
+ts_new(dart, new_expression, type).  ts_args(dart, new_expression, arguments).
+ts_kw[ast_ts](X) :- ts_arg[ast_ts](_, _, X), ts_k[ast_ts](X, dart, named_argument).
+kw_arg[code](C, Name, V) :- ts_arg[ast_ts](C, _, X), ts_k[ast_ts](X, dart, named_argument), child[ast_ts](X, c, 0, B),
+                            ts_k[ast_ts](B, dart, label), child[ast_ts](B, c, 0, N), ts_text[ast_ts](N, Name), child[ast_ts](X, c, 1, V).
 ts_member(dart, member_expression, object, property).
 ts_member(dart, null_aware_member_expression, object, property).
 
@@ -81,13 +89,22 @@ passes[value](I, F) :- ts_k[ast_ts](I, dart, instantiation_expression), ts_c[ast
 
 -- the return type is written in the signature of the declaration (a method's is one wrapper deeper)
 dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, function_declaration), child[ast_ts](D, signature, 0, S).
+dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, getter_declaration), child[ast_ts](D, signature, 0, S).
 -- an abstract or external method: a `declaration` of a signature alone
 dart_abstract[ast_ts](D, S) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, S), ts_k[ast_ts](S, dart, function_signature).
 dart_abstract[ast_ts](D, S) :- ts_k[ast_ts](D, dart, declaration), child[ast_ts](D, c, _, S), ts_k[ast_ts](S, dart, getter_signature).
 ts_named[ast_ts](D, function, N, Name) :- dart_abstract[ast_ts](D, S), child[ast_ts](S, name, 0, N), ts_text[ast_ts](N, Name).
 dart_sig[ast_ts](D, S) :- dart_abstract[ast_ts](D, S).
 dart_sig[ast_ts](D, S) :- ts_k[ast_ts](D, dart, method_declaration), child[ast_ts](D, signature, 0, M), child[ast_ts](M, c, 0, S),
-                          ts_k[ast_ts](S, dart, function_signature).
+                          dart_sig_kind(K), ts_k[ast_ts](S, dart, K).
+-- a getter's type is its return type: `JsonEncoder get encoder` reads, bare, as a JsonEncoder
+edb(dart_sig_kind).
+dart_sig_kind(function_signature). dart_sig_kind(getter_signature).
+dart_getter[ast_ts](D) :- dart_sig[ast_ts](D, S), ts_k[ast_ts](S, dart, getter_signature).
+dart_getter_read[graph](N, G) :- found[graph](N, G, _), dart_getter[ast_ts](G).
+dart_getter_read[graph](N, G) :- member[value](N, _, _), denotes[graph](N, G), dart_getter[ast_ts](G).
+tname[graph](N, T) :- dart_getter_read[graph](N, G), returns_type[code](G, X), reads[graph](X, T).
+denotes[graph](N, inst(D)) :- dart_getter_read[graph](N, G), fn_returns[graph](G, D).
 ts_ret[ast_ts](D, T) :- dart_sig[ast_ts](D, S), child[ast_ts](S, return_type, 0, T).
 ts_tparams(dart, type_parameters).
 
@@ -146,6 +163,18 @@ narrowed[code](F, Name) :- dart_subject[ast_ts](N), ts_k[ast_ts](N, dart, identi
 literal_type[code](N, "String") :- ts_k[ast_ts](N, dart, string_literal).
 literal_type[code](N, "int")    :- ts_k[ast_ts](N, dart, decimal_integer_literal).
 literal_type[code](N, "double") :- ts_k[ast_ts](N, dart, decimal_floating_point_literal).
+literal_type[code](N, "List")   :- ts_k[ast_ts](N, dart, list_literal).
+-- `{k: v}` and `{}` are Maps, `{a, b}` and `<T>{}` Sets
+literal_type[code](N, "Map") :- ts_k[ast_ts](N, dart, set_or_map_literal), child[ast_ts](N, c, _, E), ts_k[ast_ts](E, dart, map_element).
+literal_type[code](N, "Map") :- ts_k[ast_ts](N, dart, set_or_map_literal), not dart_elems[ast_ts](N), not dart_targ1[ast_ts](N).
+literal_type[code](N, "Set") :- ts_k[ast_ts](N, dart, set_or_map_literal), not dart_elems[ast_ts](N), dart_targ1[ast_ts](N).
+literal_type[code](N, "Set") :- ts_k[ast_ts](N, dart, set_or_map_literal), child[ast_ts](N, c, _, E), ts_k[ast_ts](E, dart, K), dart_set_elem(K).
+dart_elems[ast_ts](N) :- ts_k[ast_ts](N, dart, set_or_map_literal), child[ast_ts](N, c, _, E), not ts_k[ast_ts](E, dart, type_arguments).
+dart_targ1[ast_ts](N) :- ts_k[ast_ts](N, dart, set_or_map_literal), child[ast_ts](N, c, _, A), ts_k[ast_ts](A, dart, type_arguments),
+                         child[ast_ts](A, c, 0, _), not child[ast_ts](A, c, 1, _).
+edb(dart_set_elem).
+dart_set_elem(identifier). dart_set_elem(string_literal). dart_set_elem(decimal_integer_literal). dart_set_elem(member_expression).
+dart_set_elem(call_expression).
 edb(dart_super).
 dart_super("String", "Object"). dart_super("String", "Comparable"). dart_super("String", "Pattern").
 dart_super("int", "num"). dart_super("int", "Object"). dart_super("int", "Comparable"). dart_super("double", "num"). dart_super("double", "Object").
@@ -180,3 +209,20 @@ ts_extends(dart, mixin_declaration, c, extends).
 
 -- a member no type of the corpus up the chain holds is the library supertype's (graph.rofl, super_lib)
 lib_supers[code](P) :- file[ast_ts](P, _, dart).
+-- CASCADES: `Stopwatch()..start()` calls start on the value before the `..`, and is that value
+dart_cascade_call[ast_ts](CC, O, N) :- ts_k[ast_ts](S, dart, cascade), ts_c[ast_ts](S, c, 0, O), child[ast_ts](S, c, _, Sec),
+                                       ts_k[ast_ts](Sec, dart, cascade_section), child[ast_ts](Sec, c, _, CC),
+                                       ts_k[ast_ts](CC, dart, cascade_call_expression), child[ast_ts](CC, property, 0, N).
+mark[value](CC, call) :- dart_cascade_call[ast_ts](CC, _, _).
+callee[value](CC, N) :- dart_cascade_call[ast_ts](CC, _, N).
+member[value](N, O, Key) :- dart_cascade_call[ast_ts](_, O, N), ts_text[ast_ts](N, Key).
+ts_place[ast_ts](N) :- dart_cascade_call[ast_ts](_, _, N).
+ts_args(dart, cascade_call_expression, arguments).
+passes[value](S, O) :- ts_k[ast_ts](S, dart, cascade), ts_c[ast_ts](S, c, 0, O).
+-- a literal, and a name given one (`static const _T = "..."`), is an instance of the literal's type where the corpus
+-- declares it (the SDK's own String, read with its sources)
+dart_lit[graph](N, T) :- literal_type[code](N, T), ts_k[ast_ts](N, dart, _).
+dart_lit[graph](B, T) :- assign[value](_, B, V), dart_lit[graph](V, T), not declared[value](B, _).
+denotes[graph](N, inst(D)) :- dart_lit[graph](N, T), name_of[graph](D, T), holder[graph](D).
+-- `(buffer ??= StringBuffer())..write(s)`: an assignment is a value of what it assigns to
+passes[value](A, L) :- ts_k[ast_ts](A, dart, assignment_expression), ts_c[ast_ts](A, left, 0, L).
