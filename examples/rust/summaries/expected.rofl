@@ -1,0 +1,51 @@
+-- expected.rofl — WHAT EACH FUNCTION OF src/ DOES WITH ITS INPUTS, written before the rules of
+-- domains/cs/software/code/rust/summaries.rofl. sums(Fn, In, Out): the value the input In of the function Fn is given
+-- may be, unchanged or inside a container of the standard library (`Some`, `Ok`, a `Vec`), its result (`result`), a
+-- field of any value of its type (`Type.field`), a `&mut` parameter (its name: what the caller's place holds after the
+-- call) or argument I of a call with the effect E (eff(E, I)). Fn is its path (`summ::objs::Boxed::put`); In a
+-- parameter by its name, `self`, or `Type.field` for a field Fn reads. never(Fn, In, Out): it is not.
+-- verify/ runs every function with inputs of their own identity (a String's buffer, a file of its own) and asserts
+-- each sums and never that one run can show.
+edb(sums). edb(never).
+crate_name("lib.rs", "summ").
+-- a parameter into the result; one that is not; through a local and a callee; a callee's result dropped; a library
+-- call's result (another value)
+sums("summ::basic::ident", "x", "result"). sums("summ::basic::pick", "a", "result"). never("summ::basic::pick", "b", "result").
+sums("summ::basic::via", "y", "result"). never("summ::basic::drop_it", "z", "result"). never("summ::basic::upper", "s", "result").
+-- generics
+sums("summ::basic::generic", "v", "result"). sums("summ::basic::gen_via", "g", "result").
+-- Option and Result: unwrapped, wrapped, through `?`; out of a loop
+sums("summ::basic::first", "a", "result"). sums("summ::basic::first", "d", "result").
+sums("summ::basic::wrap_ok", "w", "result"). sums("summ::basic::try_via", "r", "result").
+sums("summ::basic::find", "xs", "result"). never("summ::basic::find", "k", "result").
+-- recursion, self and mutual: the accumulator reaches the result, the counter (n - 1 is another value) does not
+sums("summ::basic::last", "acc", "result"). never("summ::basic::last", "n", "result").
+sums("summ::basic::even", "v", "result"). sums("summ::basic::odd", "v", "result"). never("summ::basic::even", "n", "result").
+-- a `&mut` parameter, by a method of its container and by `*p =`; through a callee; into a caller's local
+sums("summ::basic::put", "s", "out"). never("summ::basic::put", "s", "result").
+sums("summ::basic::set", "s", "slot"). sums("summ::basic::put_via", "q", "dst").
+sums("summ::basic::collect_via", "c", "result").
+-- iterator chains: through filter and map's closures, and a map that gives another value
+sums("summ::basic::names", "xs", "result"). never("summ::basic::lens", "ys", "result").
+-- closures: called by a function of the crate it is passed to, and kept in a local
+sums("summ::high::apply_id", "k", "result"). never("summ::high::apply_drop", "m", "result").
+sums("summ::high::local_closure", "c", "result").
+-- a trait's method: each impl alone, through `dyn` and a bound (every impl the trait has), and on Lose alone
+sums("summ::traits::Keep::tag", "t", "result"). never("summ::traits::Lose::tag", "t", "result").
+sums("summ::traits::by_dyn", "d", "result"). sums("summ::traits::by_gen", "e", "result").
+never("summ::traits::only_lose", "u", "result").
+-- fields: a constructor fills one (the result is the struct, not v), methods write and read them, one through another
+sums("summ::objs::Boxed::new", "v", "Boxed.val"). never("summ::objs::Boxed::new", "v", "result").
+sums("summ::objs::Boxed::get", "Boxed.val", "result").
+sums("summ::objs::Boxed::put", "item", "Boxed.items"). never("summ::objs::Boxed::put", "item", "result").
+sums("summ::objs::Boxed::set", "w", "Boxed.val"). sums("summ::objs::Boxed::keep", "k", "Boxed.val").
+never("summ::objs::Boxed::keep", "k", "Boxed.items").
+sums("summ::objs::Boxed::twice", "t", "Boxed.val"). sums("summ::objs::Boxed::twice", "t", "result").
+sums("summ::objs::Boxed::me", "self", "result").
+-- into the argument of an effect, directly and through a callee (std::fs::copy reads its first and writes its second,
+-- and std-effects.rofl says a call of it disk_read and disk_write: each argument has both)
+sums("summ::sys::remove", "p", eff(disk_delete, 0)). sums("summ::sys::clean", "q", eff(disk_delete, 0)).
+never("summ::sys::clean", "q", "result").
+sums("summ::sys::backup", "src", eff(disk_read, 0)). sums("summ::sys::backup", "dst", eff(disk_write, 1)).
+sums("summ::sys::save", "path", eff(disk_write, 0)). sums("summ::sys::save", "body", eff(disk_write, 1)).
+sums("summ::sys::load", "path", eff(disk_read, 0)). never("summ::sys::load", "path", "result").

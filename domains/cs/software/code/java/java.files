@@ -5,3 +5,6 @@ facts/jdk-surface.rofl
 jdk-effects.rofl
 flow.rofl
 control.rofl
+summaries.rofl
+taint.rofl
+errors.rofl

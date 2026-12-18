@@ -1,0 +1,100 @@
+-- js-errors.rofl — WHAT MAY FAIL, WHERE IT IS CAUGHT, AND WHAT NOBODY CATCHES. A failure starts at a site: a `throw`,
+-- a library call that throws (`JSON.parse`, `new URL`, what the ES lattice says `exn`), an outside call that fails when
+-- the disk or the network does (`readFileSync` throws, an awaited `fetch` rejects), or a call of a function that may
+-- fail. A sync function fails by throwing, an async one by rejecting its promise, and the rejection becomes a throw
+-- where the promise is awaited. A `try` with a handler catches what fails in its block and in its own function (not a
+-- closure defined there and run later). What the model answers:
+--
+--   may_fail[error](F)             calling F may throw (sync F) or give a promise that rejects (async F)
+--   fail_at[error](N, How)         N is where a failure starts or passes: throw, builtin, io, call, await
+--   caught_at[error](N, T)         the try T catches what fails at N
+--   escapes[error](F, How)         an entry (exported, or held by `module.exports`) lets a failure out: `throws`
+--                                  or `rejects`
+--   unhandled[error](X, How)       a rejection nobody waits for (`rejection`: a promise dropped, an async callback
+--                                  of a timer or an emitter), or a throw out of a callback the event loop runs (`uncaught`)
+--   swallowed[error](T)            a try whose handler is empty: the failure is dropped with no trace
+--   rethrown[error](T, S, How)     the handler of T throws again at S, the same error (`same`) or a new one (`wrapped`)
+--   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
+--
+-- `rofl why 'escapes(F, throws)'` is the chain from the entry down to the site that fails. A function value the model
+-- does not follow (a callback stored and called later by a library with no row) fails nowhere: what it cannot see it
+-- does not claim.
+
+imports(error, value). imports(error, code). imports(error, flow). imports(error, tree). imports(error, effect).
+imports(error, main). imports(main, error).
+
+-- WHAT FAILS OUTSIDE: the effects whose call fails when the world does, and the library calls that throw on bad input
+-- the ES lattice does not hold (the host's)
+edb(err_io_class). edb(err_io_effect). edb(err_throws). edb(err_promise_key). edb(err_sync_suffix).
+err_io_class(disk). err_io_class(net).
+err_io_effect(proc_spawn).
+err_throws("URL", ""). err_throws("assert", ""). err_throws("assert", "*"). err_throws("node:assert", "").
+err_throws("node:assert", "*"). err_throws("assert/strict", ""). err_throws("assert/strict", "*").
+err_promise_key("then"). err_promise_key("catch"). err_promise_key("finally").
+err_sync_suffix("Sync").
+
+io_effect[error](E) :- effect(E, K), err_io_class(K).
+io_effect[error](E) :- err_io_effect(E).
+io_call[error](C) :- call_effect[effect](C, E), io_effect[error](E).
+-- `readFileSync`: Node's sync forms are named so, and they throw
+sync_io[error](C) :- io_call[error](C), api_at[effect](C, _, K), L is str_len(K), L > 4, S is L - 4,
+                     T is str_sub(K, S, 4), err_sync_suffix(T).
+lib_throws[error](C) :- api_at[effect](C, R, K), err_throws(R, K).
+lib_throws[error](C) :- api_at[effect](C, R, _), err_throws(R, "*").
+
+-- WHERE A FAILURE STARTS
+fail_at[error](T, throw)   :- exits[value](T, throw).
+-- a library call the ES lattice says throws on its own (`exn`), not one that only may when the world does (`io`)
+fail_at[error](C, builtin) :- concrete_effect[flow](C, S, Op), amb_es_label(S, Op, exn).
+fail_at[error](C, builtin) :- lib_throws[error](C).
+fail_at[error](C, io)      :- sync_io[error](C).
+
+-- A FUNCTION FAILS where a failure starts in its own body and no try of its own catches it; a sync callee's failure
+-- is a throw at the call, an async callee's a rejection that becomes a throw where it is awaited
+caught_at[error](N, T) :- fail_at[error](N, _), try_walk[code](T, N).
+uncaught[error](N)     :- fail_at[error](N, _), not caught_here[code](N).
+may_fail[error](F)     :- uncaught[error](N), nearest_v[flow](F, N).
+fail_at[error](C, call) :- may_fail[error](G), sync_body[code](G), runs[code](C, G).
+fail_at[error](A, await) :- await_arg[code](A, X), rejecting[error](X).
+
+-- A PROMISE THAT MAY REJECT: a call of an async function that may fail, an outside call that is not the sync form and
+-- takes no callback, `Promise.reject`, what a sync function returns, and a chain: `.then(f)` passes the rejection on,
+-- and any of `.then`/`.catch`/`.finally` rejects when its callback fails
+rejecting[error](C) :- may_fail[error](G), async_body[code](G), resolves[code](C, G).
+rejecting[error](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
+rejecting[error](C) :- callback_site[code](C, "Promise", "reject").
+rejecting[error](C) :- rejecting[error](X), returns[flow](G, X), sync_body[code](G), resolves[code](C, G).
+rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "then"), arg_count[code](M, 1).
+rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "finally").
+rejecting[error](M) :- promise_call[error](M, _, _), calls_back[code](M, F, later), may_fail[error](F).
+takes_fn[error](C) :- arg_at[flow](C, _, A), node_of[flow](A, F), fn_value[flow](F).
+promise_call[error](M, X, Key) :- callee_of[code](M, N), object_of[code](N, X), selects[flow](N, Key), err_promise_key(Key).
+
+-- WHAT GETS OUT: an entry that fails, a promise dropped on the floor, a callback the event loop runs (a timer, an
+-- emitter) that fails with nobody above it. A callback of `.then`/`.catch` is not one: its failure is the chain's.
+-- An entry is a function a module hands out: exported, or what `module.exports` is and the functions it holds
+err_entry[error](F) :- entry_point[code](F).
+err_entry[error](F) :- cjs_exports[flow](_, F), fn_value[flow](F).
+err_entry[error](M) :- cjs_exports[flow](_, O), member_value[flow](O, _, M), fn_value[flow](M).
+escapes[error](F, throws)  :- err_entry[error](F), may_fail[error](F), sync_body[code](F).
+escapes[error](F, rejects) :- err_entry[error](F), may_fail[error](F), async_body[code](F).
+escapes[error](F, rejects) :- err_entry[error](F), sync_body[code](F), returns[flow](F, X), rejecting[error](X).
+unhandled[error](X, rejection) :- rejecting[error](X), discards[value](_, X).
+unhandled[error](F, rejection) :- calls_back[code](C, F, later), async_body[code](F), may_fail[error](F),
+                                  not promise_call[error](C, _, _).
+unhandled[error](F, uncaught)  :- calls_back[code](C, F, later), sync_body[code](F), may_fail[error](F),
+                                  not promise_call[error](C, _, _).
+
+-- WHAT A HANDLER DOES WITH IT: nothing at all, or throws again
+-- the handler's block is the child of the clause that is not its parameter; empty, it holds no statement
+handler_block[error](T, X) :- catch_of[flow](T, H), parent[tree](H, X), not catch_param[flow](H, X).
+holds_stmt[error](X) :- handler_block[error](_, X), nth[tree](X, _, _).
+swallowed[error](T) :- handler_block[error](T, X), not holds_stmt[error](X).
+handler_throw[error](T, S) :- catch_of[flow](T, H), inside[tree](H, S), exits[value](S, throw),
+                              nearest_v[flow](F, S), nearest_v[flow](F, T).
+throws_param[error](S) :- handler_throw[error](T, S), catch_of[flow](T, H), catch_param[flow](H, P),
+                          binds[value](P, Name), throws[value](S, V), ref[value](V, Name).
+rethrown[error](T, S, same)    :- handler_throw[error](T, S), throws_param[error](S).
+rethrown[error](T, S, wrapped) :- handler_throw[error](T, S), not throws_param[error](S).
+
+ends_process[error](C) :- call_effect[effect](C, proc_exit).

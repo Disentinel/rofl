@@ -1,0 +1,50 @@
+-- control-oracle.rofl — control.rofl AGAINST A FIXTURE THAT SAYS BEFOREHAND WHETHER EACH PROBE RUNS: always, maybe and
+-- never of its expected.rofl for each call `Probe::seen('Tag')`, never_returns, reached and unreached for each method by
+-- its name, and what PHP did running it (runs.rofl, seen(Run, Tag)).
+--   cf_said(Tag, K)          what the model says of the probe: never (dead), maybe (guarded), always (neither)
+--   cf_wrong(Tag, K, S)      expected K, said S, a claim the run refutes (S is not maybe)
+--   cf_loose(Tag, K)         expected K, said maybe: imprecise, not wrong
+--   cf_score(R, L, W, N)     of the N probes, R said right, L loose, W wrong
+--   fn_said(Fn, K)           never_returns, reached, unreached as the model says them of a method of the fixture
+--   fn_missed(Fn, K), fn_wrong(Fn, K), fn_score(H, M, W, N)
+--   run_refutes(What, K)     the runs refute what expected.rofl says: an always probe a run missed, a never probe a
+--                            run passed, a reached method no probe of which a run passed, an unreached one a run entered
+imports(main, php). imports(main, graph). imports(main, ast_ts).
+cf_probe(X, T) :- ts_k[ast_ts](X, php, scoped_call_expression), child[ast_ts](X, scope, 0, O), ts_text[ast_ts](O, "Probe"),
+                  child[ast_ts](X, name, 0, N), ts_text[ast_ts](N, "seen"), child[ast_ts](X, arguments, 0, A), child[ast_ts](A, c, 0, Ar),
+                  child[ast_ts](Ar, c, 0, S), child[ast_ts](S, c, 0, C), ts_text[ast_ts](C, T).
+cf_said(T, never) :- cf_probe(X, T), dead[php](X).
+cf_said(T, maybe) :- cf_probe(X, T), guarded[php](X), not dead[php](X).
+cf_said(T, always) :- cf_probe(X, T), not guarded[php](X), not dead[php](X).
+cf_expect(T, always) :- always(T).
+cf_expect(T, maybe) :- maybe(T).
+cf_expect(T, never) :- never(T).
+cf_right(T) :- cf_expect(T, K), cf_said(T, K).
+cf_loose(T, K) :- cf_expect(T, K), K != maybe, cf_said(T, maybe).
+cf_wrong(T, K, S) :- cf_expect(T, K), cf_said(T, S), S != K, S != maybe.
+cf_unjudged(T) :- cf_probe(_, T), not cf_expect(T, _).
+cf_score(R, L, W, N) :- R is count(T : cf_right(T)), L is count(T2, K2 : cf_loose(T2, K2)), W is count(T3, K3, S3 : cf_wrong(T3, K3, S3)),
+                        N is count(T4, K4 : cf_expect(T4, K4)).
+-- the methods by name: @graph's qname past the file's name
+fn_qn(F, Text) :- qname[graph](F, Q), 2 is str_segs(Q, ":"), Text is str_seg(Q, ":", 1).
+fn_said(N, never_returns) :- never_returns[php](F), fn_qn(F, N).
+fn_said(N, reached) :- reached[php](F), fn_qn(F, N).
+fn_said(N, unreached) :- unreached[php](F), fn_qn(F, N).
+fn_expect(N, never_returns) :- never_returns(N).
+fn_expect(N, reached) :- reached(N).
+fn_expect(N, unreached) :- unreached(N).
+fn_hit(N, K) :- fn_expect(N, K), fn_said(N, K).
+fn_missed(N, K) :- fn_expect(N, K), not fn_said(N, K).
+fn_wrong(N, K) :- fn_said(N, K), not fn_expect(N, K).
+fn_score(H, M, W, N) :- H is count(F, K : fn_hit(F, K)), M is count(F2, K2 : fn_missed(F2, K2)), W is count(F3, K3 : fn_wrong(F3, K3)),
+                        N is count(F4, K4 : fn_expect(F4, K4)).
+-- what the runs say: the method a probe is written in is the nearest def @graph names around it
+cf_fn_node(F) :- qname[graph](F, _), ts_k[ast_ts](F, php, K), cf_fn_kind(K).
+edb(cf_fn_kind). cf_fn_kind(method_declaration). cf_fn_kind(function_definition).
+nearest cf_fn_of(F, X) of edge[tree](F, X) where cf_fn_node(F).
+cf_probe_fn(T, N) :- cf_probe(X, T), cf_fn_of(F, X), fn_qn(F, N).
+cf_ran(R, N) :- seen(R, T), cf_probe_fn(T, N).
+run_refutes(T, always) :- always(T), run(R), not seen(R, T).
+run_refutes(T, never) :- never(T), seen(_, T).
+run_refutes(N, reached) :- reached(N), cf_probe_fn(_, N), run(R), not cf_ran(R, N).
+run_refutes(N, unreached) :- unreached(N), cf_ran(_, N).

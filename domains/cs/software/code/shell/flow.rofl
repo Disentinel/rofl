@@ -1,0 +1,178 @@
+-- flow.rofl — WHERE A VALUE OF A SHELL SCRIPT GOES UNCHANGED, read from tree-sitter-bash's tree and @graph's calls.
+--
+--   flows[sh](X, Y)   the value at X may be the value at Y, the same value: a variable read or assigned (`x=$y`,
+--                     `x="$y"`, `local`, `declare`, `export`), an argument into a function's positional parameter (`$1`),
+--                     `shift` moving `$2` to `$1`, `"$@"` handing them all on, what a function or a command writes to its
+--                     stdout (`echo`, `printf`) into the command substitution or process substitution that captures it,
+--                     the next part of a pipe or a here-string into what `read` and `mapfile` set, `printf -v`, `for`,
+--                     the default of `${x:-d}`, an element put in an array (`a=(..)`, `a+=(..)`, `a[i]=`) and read out
+--                     of it (`${a[i]}`, `${a[@]}`, `$a`)
+--
+-- A PLACE is a node where the script has one (an expansion, a word, a string, a substitution) and a term where it has
+-- none: gvar(Name), the global Name of every file the script sources (@graph makes the Bash files of a corpus one
+-- unit); var(F, Name), the local Name of the function F (`local`, or `declare` in a function without `-g`); pos(F, I),
+-- the positional parameter I of the function or file F; fwd(F), what a caller hands F through `"$@"`, by no position;
+-- res(F), what F writes to its stdout; elem(P), an element of the array at P, one place for every index.
+-- Bash scopes dynamically: a name a function does not declare local is the global and also the local of that name of
+-- every function that calls it, directly or through others.
+--
+-- Only copies: a word built around a value (`"pre$x"`, `${x#p}`, `$((x+1))`) and what a command of the userland makes
+-- are other values. The same file is read as a world of its own by examples/shell/flow, whose expected flows were
+-- written first and run under bash (verify/verify.sh).
+
+imports(sh, value). imports(sh, tree). imports(sh, code). imports(sh, graph). imports(sh, ast_ts). imports(sh, main).
+imports(main, sh).
+
+-- ===================================================================== WHAT HOLDS A BODY
+shf_owner_node[sh](F) :- ts_k[ast_ts](F, bash, function_definition).
+shf_owner_node[sh](P) :- file[ast_ts](P, _, bash).
+-- the nearest one above a node is @graph's scope of Bash, ts_sc[ast_ts] (lang/bash.rofl: a file's top and its functions)
+shf_fn[sh](F) :- ts_k[ast_ts](F, bash, function_definition).
+
+-- ===================================================================== NAMES AND THEIR PLACES
+-- a name the tree writes as a variable, and a word a command writes as one (`read x`, `printf -v x`, `mapfile a`)
+shf_vref[sh](V, Name) :- ts_k[ast_ts](V, bash, variable_name), ts_text[ast_ts](V, Name), not shf_digit(Name, _).
+shf_named_at[sh](V, F, Name) :- shf_vref[sh](V, Name), ts_sc[ast_ts](F, V).
+shf_named_at[sh](W, F, Name) :- shf_wname[sh](W, _), ts_text[ast_ts](W, Name), ts_sc[ast_ts](F, W).
+shf_named[sh](F, Name) :- shf_named_at[sh](_, F, Name).
+-- a local: `local` and `declare` (`typeset`) in a function, not `export`, `readonly` or `declare -g`
+shf_decl[sh](D) :- ts_k[ast_ts](D, bash, declaration_command), not attr[ast_ts](D, token, "export"),
+                   not attr[ast_ts](D, token, "readonly"), not shf_decl_global[sh](D).
+shf_decl_global[sh](D) :- ts_k[ast_ts](D, bash, declaration_command), child[ast_ts](D, c, _, W), ts_k[ast_ts](W, bash, word),
+                          ts_text[ast_ts](W, T), H is str_sub(T, 0, 1), H = "-", K is str_segs(T, "g"), K > 1.
+shf_local[sh](F, Name) :- shf_decl[sh](D), ts_sc[ast_ts](F, D), shf_fn[sh](F), child[ast_ts](D, c, _, A), shf_declares[sh](A, Name).
+shf_declares[sh](A, Name) :- ts_k[ast_ts](A, bash, variable_assignment), child[ast_ts](A, name, 0, N), shf_vref[sh](N, Name).
+shf_declares[sh](A, Name) :- shf_vref[sh](A, Name).
+-- the place a name of F is: F's local, else the global and the local of every caller up to one that declares it
+shf_scope[sh](F, Name, var(F, Name)) :- shf_named[sh](F, Name), shf_local[sh](F, Name).
+shf_scope[sh](F, Name, gvar(Name)) :- shf_named[sh](F, Name), not shf_local[sh](F, Name).
+shf_scope[sh](F, Name, var(G, Name)) :- shf_up[sh](F, Name, G), shf_local[sh](G, Name).
+shf_lname[sh](Name) :- shf_local[sh](_, Name).
+shf_up[sh](F, Name, G) :- shf_named[sh](F, Name), shf_fn[sh](F), shf_lname[sh](Name), not shf_local[sh](F, Name), shf_calls[sh](G, F).
+shf_up[sh](F, Name, H) :- shf_up[sh](F, Name, G), not shf_local[sh](G, Name), shf_calls[sh](H, G).
+shf_calls[sh](G, F) :- shf_call[sh](C, F), ts_sc[ast_ts](G, C), shf_fn[sh](G).
+shf_call[sh](C, F) :- call_to[graph](C, F, _), shf_fn[sh](F), bash_name[ast_ts](C, _).
+shf_place[sh](V, P) :- shf_named_at[sh](V, F, Name), shf_scope[sh](F, Name, P).
+-- `$1`: the positional parameter of the function or the file the name is in
+edb(shf_digit).
+shf_digit("1", 1). shf_digit("2", 2). shf_digit("3", 3). shf_digit("4", 4). shf_digit("5", 5). shf_digit("6", 6).
+shf_digit("7", 7). shf_digit("8", 8). shf_digit("9", 9).
+shf_pos_at[sh](V, F, I) :- ts_k[ast_ts](V, bash, variable_name), ts_text[ast_ts](V, T), shf_digit(T, I), ts_sc[ast_ts](F, V).
+
+-- ===================================================================== READING A NAME
+-- `$x`, `${x}`, `${x:-d}`: the variable, unless an operator makes another value of it; an array's first element too
+edb(shf_keeps_op). shf_keeps_op(":-"). shf_keeps_op("-"). shf_keeps_op(":="). shf_keeps_op("="). shf_keeps_op(":?"). shf_keeps_op("?").
+edb(shf_alt_op). shf_alt_op(":-"). shf_alt_op("-"). shf_alt_op(":="). shf_alt_op("="). shf_alt_op(":+"). shf_alt_op("+").
+shf_exp[sh](E) :- ts_k[ast_ts](E, bash, simple_expansion).
+shf_exp[sh](E) :- ts_k[ast_ts](E, bash, expansion), not attr[ast_ts](E, operator, _).
+shf_exp[sh](E) :- ts_k[ast_ts](E, bash, expansion), attr[ast_ts](E, operator, O), shf_keeps_op(O).
+shf_read[sh](E, V) :- shf_exp[sh](E), child[ast_ts](E, c, 0, V), ts_k[ast_ts](V, bash, variable_name).
+flows[sh](P, E) :- shf_read[sh](E, V), shf_place[sh](V, P).
+flows[sh](elem(P), E) :- shf_read[sh](E, V), shf_place[sh](V, P).
+flows[sh](pos(F, I), E) :- shf_read[sh](E, V), shf_pos_at[sh](V, F, I).
+-- `${a[i]}`, `${a[@]}`: an element
+flows[sh](elem(P), E) :- shf_exp[sh](E), child[ast_ts](E, c, 0, S), ts_k[ast_ts](S, bash, subscript), child[ast_ts](S, name, 0, V),
+                         shf_place[sh](V, P).
+-- the default or the alternative of `${x:-d}`, and `${x:=d}` sets x
+flows[sh](D, E) :- ts_k[ast_ts](E, bash, expansion), attr[ast_ts](E, operator, O), shf_alt_op(O), child[ast_ts](E, c, 1, D).
+flows[sh](D, P) :- ts_k[ast_ts](E, bash, expansion), attr[ast_ts](E, operator, ":="), child[ast_ts](E, c, 1, D), shf_read[sh](E, V),
+                   shf_place[sh](V, P).
+-- `"$@"`, `$*`: every positional parameter, and what the caller handed on
+shf_all[sh](E, F) :- ts_k[ast_ts](E, bash, simple_expansion), child[ast_ts](E, c, 0, S), ts_k[ast_ts](S, bash, special_variable_name),
+                     ts_text[ast_ts](S, T), shf_all_sign(T), ts_sc[ast_ts](F, E).
+shf_all[sh](E, F) :- ts_k[ast_ts](E, bash, expansion), child[ast_ts](E, c, 0, S), ts_k[ast_ts](S, bash, special_variable_name),
+                     ts_text[ast_ts](S, T), shf_all_sign(T), ts_sc[ast_ts](F, E).
+edb(shf_all_sign). shf_all_sign("@"). shf_all_sign("*").
+shf_has_pos[sh](F, I) :- flows[sh](_, pos(F, I)).
+flows[sh](pos(F, I), E) :- shf_all[sh](E, F), shf_has_pos[sh](F, I).
+flows[sh](fwd(F), E) :- shf_all[sh](E, F).
+-- a string of one expansion or substitution and nothing else is that value
+flows[sh](X, S) :- ts_k[ast_ts](S, bash, string), child[ast_ts](S, c, 0, X), not child[ast_ts](S, c, 1, _), shf_one[sh](X).
+edb(shf_one_kind). shf_one_kind(simple_expansion). shf_one_kind(expansion). shf_one_kind(command_substitution).
+shf_one[sh](X) :- ts_k[ast_ts](X, bash, K), shf_one_kind(K).
+
+-- ===================================================================== WRITING A NAME
+-- `x=v`, `local x=v`, `export x=v`; `a=(..)` and `a+=(..)` put elements; `a[i]=v` one; `x+=v` builds another value
+shf_assign[sh](A, N, V) :- ts_k[ast_ts](A, bash, variable_assignment), child[ast_ts](A, name, 0, N), child[ast_ts](A, value, 0, V).
+flows[sh](V, P) :- shf_assign[sh](A, N, V), attr[ast_ts](A, token, "="), not ts_k[ast_ts](V, bash, array), shf_place[sh](N, P).
+flows[sh](X, elem(P)) :- shf_assign[sh](_, N, V), ts_k[ast_ts](V, bash, array), child[ast_ts](V, c, _, X), shf_place[sh](N, P).
+flows[sh](V, elem(P)) :- shf_assign[sh](_, S, V), ts_k[ast_ts](S, bash, subscript), child[ast_ts](S, name, 0, N), shf_place[sh](N, P).
+-- `for x in a b "${arr[@]}"`, and `for x` over "$@"
+flows[sh](X, P) :- ts_k[ast_ts](L, bash, for_statement), child[ast_ts](L, variable, 0, N), child[ast_ts](L, value, _, X), shf_place[sh](N, P).
+flows[sh](pos(F, I), P) :- shf_bare_for[sh](L, F), child[ast_ts](L, variable, 0, N), shf_has_pos[sh](F, I), shf_place[sh](N, P).
+flows[sh](fwd(F), P) :- shf_bare_for[sh](L, F), child[ast_ts](L, variable, 0, N), shf_place[sh](N, P).
+shf_bare_for[sh](L, F) :- ts_k[ast_ts](L, bash, for_statement), not child[ast_ts](L, value, _, _), ts_sc[ast_ts](F, L).
+
+-- ===================================================================== A FUNCTION CALLED
+-- an argument into the positional parameter of its place; `"$@"` into what the callee is handed on, read at each
+-- positional parameter it names; `shift` moves each one down
+flows[sh](A, pos(F, J)) :- shf_call[sh](C, F), child[ast_ts](C, argument, K, A), not shf_hands_all[sh](A), J is K + 1.
+flows[sh](A, fwd(F)) :- shf_call[sh](C, F), child[ast_ts](C, argument, _, A), shf_hands_all[sh](A).
+shf_hands_all[sh](A) :- shf_all[sh](A, _).
+shf_hands_all[sh](A) :- ts_k[ast_ts](A, bash, string), child[ast_ts](A, c, 0, X), not child[ast_ts](A, c, 1, _), shf_all[sh](X, _).
+flows[sh](fwd(F), pos(F, I)) :- flows[sh](_, fwd(F)), shf_pos_at[sh](_, F, I).
+shf_shifts[sh](F) :- bash_name[ast_ts](C, W), ts_text[ast_ts](W, "shift"), ts_sc[ast_ts](F, C).
+flows[sh](pos(F, J), pos(F, I)) :- shf_shifts[sh](F), shf_has_pos[sh](F, J), J > 1, I is J - 1.
+
+-- ===================================================================== STDOUT AND STDIN
+-- what a command writes to its stdout: `echo`'s words, `printf`'s after its format, what a function it calls writes
+shf_cmd[sh](C, N) :- bash_name[ast_ts](C, W), ts_text[ast_ts](W, N).
+shf_out[sh](C, A) :- shf_cmd[sh](C, "echo"), child[ast_ts](C, argument, _, A), not shf_dash[sh](A).
+shf_out[sh](C, A) :- shf_cmd[sh](C, "printf"), not shf_printf_v[sh](C, _), child[ast_ts](C, argument, K, A), K > 0.
+shf_out[sh](C, res(F)) :- shf_call[sh](C, F).
+shf_dash[sh](A) :- ts_k[ast_ts](A, bash, word), ts_text[ast_ts](A, T), H is str_sub(T, 0, 1), H = "-".
+-- `printf -v x FORMAT ARGS`: the arguments into x
+shf_printf_v[sh](C, W) :- shf_cmd[sh](C, "printf"), child[ast_ts](C, argument, 0, O), ts_text[ast_ts](O, "-v"), child[ast_ts](C, argument, 1, W).
+shf_wname[sh](W, scalar) :- shf_printf_v[sh](_, W).
+flows[sh](A, P) :- shf_printf_v[sh](C, W), child[ast_ts](C, argument, K, A), K > 2, shf_place[sh](W, P).
+-- where it goes, walking up from the command: into a file (`> f`, `>&2`: gone), on to the next part of a pipe,
+-- captured by `$( )` or `<( )`, out of a function as what it writes
+shf_emits[sh](C) :- shf_out[sh](C, _).
+shf_out_up[sh](C, C) :- shf_emits[sh](C).
+shf_out_up[sh](C, P) :- shf_out_up[sh](C, X), not shf_out_gone[sh](X), not shf_out_stop[sh](X), child[ast_ts](P, _, _, X),
+                        not shf_pipe_on[sh](P, X).
+shf_out_stop[sh](X) :- shf_owner_node[sh](X).
+shf_out_stop[sh](X) :- shf_catcher[sh](X).
+shf_catcher[sh](X) :- ts_k[ast_ts](X, bash, command_substitution).
+shf_catcher[sh](X) :- ts_k[ast_ts](X, bash, process_substitution).
+shf_out_gone[sh](X) :- child[ast_ts](X, redirect, _, R), ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, T), shf_out_tok(T),
+                       not shf_not_stdout[sh](R).
+shf_not_stdout[sh](R) :- child[ast_ts](R, descriptor, _, D), not ts_text[ast_ts](D, "1").
+edb(shf_out_tok). shf_out_tok(">"). shf_out_tok(">>"). shf_out_tok(">|"). shf_out_tok("&>"). shf_out_tok("&>>"). shf_out_tok(">&").
+shf_pipe_on[sh](P, X) :- ts_k[ast_ts](P, bash, pipeline), child[ast_ts](P, _, I, X), J is I + 1, child[ast_ts](P, _, J, _).
+flows[sh](Y, K) :- shf_out_up[sh](C, K), shf_catcher[sh](K), shf_out[sh](C, Y).
+flows[sh](Y, res(F)) :- shf_out_up[sh](C, F), shf_fn[sh](F), shf_out[sh](C, Y).
+-- the next part of a pipe is fed what the part before writes
+flows[sh](Y, Next) :- shf_out_up[sh](C, X), shf_pipe_on[sh](P, X), child[ast_ts](P, _, I, X), J is I + 1, child[ast_ts](P, _, J, Next),
+                      shf_out[sh](C, Y).
+-- what feeds a command's stdin, walking up from it to a here-string, `< <( )` or a part of a pipe after the first
+shf_in_up[sh](C, C) :- shf_reader[sh](C).
+shf_in_up[sh](C, P) :- shf_in_up[sh](C, X), not shf_fed[sh](X), not shf_owner_node[sh](X), child[ast_ts](P, _, _, X).
+shf_fed[sh](X) :- child[ast_ts](X, redirect, _, R), shf_in_redirect[sh](R).
+shf_fed[sh](X) :- child[ast_ts](P, _, I, X), ts_k[ast_ts](P, bash, pipeline), I > 0.
+shf_in_redirect[sh](R) :- ts_k[ast_ts](R, bash, herestring_redirect).
+shf_in_redirect[sh](R) :- ts_k[ast_ts](R, bash, heredoc_redirect).
+shf_in_redirect[sh](R) :- ts_k[ast_ts](R, bash, file_redirect), attr[ast_ts](R, token, "<").
+shf_fed_by[sh](C, H) :- shf_in_up[sh](C, X), child[ast_ts](X, redirect, _, R), ts_k[ast_ts](R, bash, herestring_redirect),
+                        child[ast_ts](R, c, 0, H).
+shf_fed_by[sh](C, D) :- shf_in_up[sh](C, X), child[ast_ts](X, redirect, _, R), ts_k[ast_ts](R, bash, file_redirect),
+                        attr[ast_ts](R, token, "<"), child[ast_ts](R, destination, 0, D), shf_catcher[sh](D).
+shf_fed_by[sh](C, X) :- shf_in_up[sh](C, X), child[ast_ts](P, _, I, X), ts_k[ast_ts](P, bash, pipeline), I > 0.
+-- `read [-r] [-p prompt] x y`, `read -a arr`, `mapfile [-t] arr`: the variables they set from it
+shf_reader[sh](C) :- shf_cmd[sh](C, N), shf_reads_in(N).
+edb(shf_reads_in). shf_reads_in("read"). shf_reads_in("mapfile"). shf_reads_in("readarray").
+shf_opt_arg[sh](C, K) :- shf_reader[sh](C), child[ast_ts](C, argument, K, A), shf_dash[sh](A), ts_text[ast_ts](A, T), L is str_len(T),
+                         J is L - 1, Ch is str_sub(T, J, 1), shf_takes(Ch).
+edb(shf_takes). shf_takes("a"). shf_takes("d"). shf_takes("i"). shf_takes("n"). shf_takes("N"). shf_takes("p"). shf_takes("t").
+shf_takes("u"). shf_takes("C"). shf_takes("c"). shf_takes("O"). shf_takes("s").
+shf_set_word[sh](C, W, K) :- shf_reader[sh](C), child[ast_ts](C, argument, K, W), ts_k[ast_ts](W, bash, word), not shf_dash[sh](W),
+                             I is K - 1, not shf_opt_arg[sh](C, I).
+shf_set_word[sh](C, W, K) :- shf_reader[sh](C), child[ast_ts](C, argument, K, W), I is K - 1, shf_opt_arg[sh](C, I),
+                             child[ast_ts](C, argument, I, O), ts_text[ast_ts](O, T), L is str_len(T), J is L - 1, Ch is str_sub(T, J, 1), Ch = "a".
+shf_array_word[sh](C, W) :- shf_set_word[sh](C, W, _), shf_cmd[sh](C, N), N != "read".
+shf_array_word[sh](C, W) :- shf_set_word[sh](C, W, K), I is K - 1, child[ast_ts](C, argument, I, O), ts_text[ast_ts](O, T), L is str_len(T),
+                            J is L - 1, Ch is str_sub(T, J, 1), Ch = "a".
+shf_wname[sh](W, scalar) :- shf_set_word[sh](C, W, _), not shf_array_word[sh](C, W).
+shf_wname[sh](W, array) :- shf_array_word[sh](_, W).
+flows[sh](H, P) :- shf_fed_by[sh](C, H), shf_set_word[sh](C, W, _), not shf_array_word[sh](C, W), shf_place[sh](W, P).
+flows[sh](H, elem(P)) :- shf_fed_by[sh](C, H), shf_array_word[sh](C, W), shf_place[sh](W, P).

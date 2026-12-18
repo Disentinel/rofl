@@ -1,0 +1,55 @@
+-- expected.rofl — WHETHER EACH PROBE OF src/ RUNS, written before the rules of domains/cs/software/code/php/control.rofl
+-- and checked by PHP running it (verify/run.sh: src/App/main.php with x of 0, 1, 2, 6, every probe it passed in
+-- runs.rofl). A probe is a call `Probe::seen('Tag')`; it is judged against the function around it (a closure's or an
+-- arrow function's body against the function that writes it, a file's top-level code against the file):
+--   always(Tag)   it runs whenever its function runs
+--   maybe(Tag)    it may not: an arm of `if`, `elseif`, `else`, `&&`, `||`, `and`, `??`, `??=`, `?:`, `?->`, a section
+--                 of `switch` or an arm of `match`, a loop's body, a handler, a closure's body, a step after one that
+--                 may leave or after a `yield`
+--   never(Tag)    it never runs: after `exit`, `die`, a throw or a call of a function that never returns (a throw on
+--                 every way out, `exit`, a loop with no way out), in a handler nothing can reach, in `if (false)`, in
+--                 a private method nothing names
+-- and each function by its name `Class.method` or `function`:
+--   never_returns(Fn)   every way through Fn's body throws, ends the process or loops for ever (a generator never)
+--   reached(Fn)         Fn runs on every run: called from a file's top-level code, each call on the way unguarded
+--   unreached(Fn)       nothing runs Fn: a private method whose name is read nowhere
+-- The lists of functions are whole: one of src/ the model says never_returns, reached or unreached and the list does
+-- not name is a wrong answer. PHP refuses no statement after a throw or `exit`, so every `never` here past one is past
+-- what it warns of.
+edb(always). edb(maybe). edb(never). edb(never_returns). edb(reached). edb(unreached).
+-- the top of main.php: Program::main never returns (exit); the top of an included file
+always("A0"). never("N0"). always("A27").
+-- main: a handler of a call that may throw, after exit
+always("A1"). always("A2"). maybe("M36"). never("N1").
+-- if/elseif/else, &&, ||, ?:, ?:, ??, ?->, and, if (false), if (true), ??=, an if with no braces
+always("A3"). maybe("M1"). maybe("M2"). maybe("M3"). maybe("M4"). maybe("M5"). maybe("M6"). maybe("M7"). maybe("M8").
+maybe("M9"). maybe("M10"). maybe("M11"). never("N2"). always("A4"). maybe("M12"). maybe("M37"). always("A5").
+-- for, foreach, while, do-while's body runs once, while (true) with a break, for (;;), a generator, after them all
+maybe("M13"). maybe("M14"). maybe("M15"). always("A6"). always("A7"). maybe("M16"). always("A8"). always("A9").
+maybe("M35"). always("A10"). always("A26"). maybe("M34").
+-- try: a call that may throw, its handler, finally; a throw its handler surely catches; a handler of a body that cannot
+-- throw; a call that surely throws Failure, a RuntimeException; a rethrow caught outside; a handler that surely
+-- misses and one of Throwable after it
+always("A11"). maybe("M17"). maybe("M18"). always("A12"). never("N3"). always("A13"). never("N4"). never("N5").
+always("A15"). always("A16"). never("N6"). always("A17"). never("N7"). always("A14"). always("A18").
+-- switch: sections, one that falls into the next, default; `continue 2` out of a switch in a loop; an early return;
+-- every section of Util::pick leaves
+maybe("M19"). maybe("M20"). maybe("M21"). maybe("M22"). maybe("M38"). maybe("M39"). maybe("M23"). maybe("M24").
+maybe("M25"). always("A29"). never("N20").
+-- match arms, closures and arrow functions
+maybe("M26"). maybe("M27"). maybe("M28"). always("A19"). maybe("M29"). maybe("M30"). maybe("M31"). always("A20").
+-- guards: after a call of a function that never returns (a throw, die, exit, a call of one, a loop with no way out)
+always("A21"). never("N8"). maybe("M32"). never("N9"). never("N10"). never("N11"). never("N12"). never("N13").
+maybe("M40").
+-- Holder: a constructor, $this's private and protected methods, one called by its name in a string; private ones
+-- nothing names
+always("A22"). always("A23"). always("A24"). always("A25"). always("A28"). never("N14"). never("N21").
+
+never_returns("Util.fail"). never_returns("Util.stop"). never_returns("Util.hop"). never_returns("Util.spin").
+never_returns("abort_with"). never_returns("Program.main"). never_returns("Holder.boom").
+reached("Program.main"). reached("Program.branches"). reached("Program.loops"). reached("Program.tries").
+reached("Program.switches"). reached("Program.matches"). reached("Program.closures"). reached("Program.guards").
+reached("Program.maybe"). reached("Program.gen"). reached("Util.check"). reached("Util.fail"). reached("Util.pick").
+reached("Holder.__construct"). reached("Holder.run"). reached("Holder.helper"). reached("Holder.gone").
+reached("Holder.callIt"). reached("Holder.byString"). reached("Probe.seen").
+unreached("Util.unused"). unreached("Holder.ghost").

@@ -1,0 +1,51 @@
+-- js-concurrency-check.rofl — what runs apart and what two tasks share (world js_concurrency), over
+-- examples/checks/concurrency/src: each exported function is a case and the word before `_` in its name says what it
+-- owes: `floating` a promise nobody waits for, `race` a write from a read made before an await, `loop` an await on
+-- every turn of a loop, `serial` two awaits that could be one, `detached` an async callback nobody waits for,
+-- `shared` a binding another task writes or touches, `thread` code started beside this one. Its twin owes the
+-- absence: `awaited`, `atomic`, `carried`, `dependent`, `waited`, `alone`.
+case_fn(F, Name) :- fn_name[code](F, Name), entry_point[code](F).
+owes(Name, P) :- case_fn(_, Name), P is str_pre(Name, "_").
+in_case(N, Name) :- inside[tree](F, N), case_fn(F, Name).
+found(Name, floating) :- floating[task](X), in_case(X, Name).
+found(Name, race) :- race[task](W, _), in_case(W, Name).
+found(Name, loop) :- loop_wait[task](A, _), in_case(A, Name).
+found(Name, serial) :- serial[task](A, _), in_case(A, Name).
+found(Name, detached) :- detached[task](_, C), in_case(C, Name).
+found(Name, shared) :- shared[task](_, F), case_fn(F, Name).
+found(Name, thread) :- thread[task](C), in_case(C, Name).
+owes_word("floating", floating). owes_word("race", race). owes_word("loop", loop). owes_word("serial", serial).
+owes_word("detached", detached). owes_word("shared", shared). owes_word("thread", thread).
+twin("awaited", floating). twin("atomic", race). twin("carried", loop). twin("dependent", serial).
+twin("waited", detached). twin("alone", shared).
+-- both must be empty
+conc_missing(Name, P) :- owes(Name, S), owes_word(S, P), not found(Name, P).
+conc_extra(Name, P) :- owes(Name, S), twin(S, P), found(Name, P).
+-- what each case is told, for the reader
+conc_seen(Name, floating, Line) :- floating[task](X), in_case(X, Name), at[tree](X, _, Line).
+conc_seen(Name, race, Line) :- race[task](W, _), in_case(W, Name), at[tree](W, _, Line).
+conc_seen(Name, loop, Line) :- loop_wait[task](A, _), in_case(A, Name), at[tree](A, _, Line).
+conc_seen(Name, serial, Line) :- serial[task](_, B), in_case(B, Name), at[tree](B, _, Line).
+conc_seen(Name, detached, Line) :- detached[task](F, C), in_case(C, Name), at[tree](F, _, Line).
+-- THE ORACLE: ESLint 9.39 over the same file (rules require-atomic-updates and no-await-in-loop, sourceType module),
+-- the lines it reports; it agrees with the model but on the loop whose next turn needs what this one gave
+-- (carried_page), which ESLint reports and the model, by design, does not
+eslint_says(60, race). eslint_says(65, race). eslint_says(69, race). eslint_says(74, race).
+eslint_says(94, loop). eslint_says(100, loop). eslint_says(108, loop).
+eslint_not_model(108, loop, "carried_page").
+-- ESLint's rule asks only whether the value written was read before the await: `balance -= n` reads balance as it
+-- writes, so a check made before the await that has gone stale (race_stale overdraws) it does not see
+eslint_says(197, race). eslint_says(202, race).
+model_not_eslint(191, race, "race_stale").
+oracle_missing(Line, P) :- eslint_says(Line, P), not conc_seen(_, P, Line), not eslint_not_model(Line, P, _).
+oracle_extra(Line, P) :- conc_seen(_, P, Line), eslint_word(P), not eslint_says(Line, P), not model_not_eslint(Line, P, _).
+eslint_word(race). eslint_word(loop).
+-- WHAT EACH RACE COSTS (../domains/cs/software/code/concurrency/races.rofl), by hand from the code of each case: two
+-- calls at once lose an update (lost_update), pass a check that no longer holds (stale_check), write a file twice
+-- (effect_twice) or read it twice to the same end (done_twice); both must be empty
+kind_owed("race_add", lost_update). kind_owed("race_lost", lost_update). kind_owed("race_inline", lost_update).
+kind_owed("race_check", done_twice). kind_owed("race_stale", stale_check). kind_owed("race_mail", effect_twice).
+kind_owed("race_conf", done_twice).
+kind_said(Name, K) :- race_kind[task](W, _, K), in_case(W, Name).
+kind_missing(Name, K) :- kind_owed(Name, K), not kind_said(Name, K).
+kind_extra(Name, K) :- kind_said(Name, K), not kind_owed(Name, K).

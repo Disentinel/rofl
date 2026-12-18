@@ -947,6 +947,11 @@ assumed_read[code](E, V) :- assumed_export[assume](T, Name, V), module_target[co
                             imports_ns[code](Local, D, File), top_read[code](O, Local, File), prop_name[code](E, O, Name).
 
 decided[code](E, false) :- assumed_read[code](E, V), falsy_value(V).
+-- ...and a test that is a literal (`if (false)`, `while (0)`, `false && f()`) decides itself
+decided[code](E, false) :- lit_test[code](E, V), falsy_value(V).
+decided[code](E, true)  :- lit_test[code](E, V), not falsy_value(V).
+lit_test[code](E, V) :- executes_if[value](_, E, How), literal[value](E, V), lit_how(How).
+lit_how(truthy). lit_how(falsy).
 decided[code](E, true)  :- assumed_read[code](E, V), not falsy_value(V).
 decided[code](E, B)     :- un_op[code](E, "!", X), decided[code](X, C), truth_not(C, B).
 decided[code](E, B)     :- bin_op[code](E, Op, L, R), strict_eq(Op, B), assumed_read[code](L, V), literal[value](R, V).

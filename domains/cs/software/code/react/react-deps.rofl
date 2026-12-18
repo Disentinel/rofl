@@ -1,0 +1,221 @@
+-- react-deps.rofl — WHAT A HOOK'S DEPENDENCY LIST MISSES. A hook React exports with a list of dependencies
+-- (react_deps_hook, read from ReactHooks.js: useEffect(create, deps), useMemo, useCallback ...) runs its function again
+-- only when an item of the list changed since the last render, so a value of the render the function reads and the
+-- list does not name is read stale: the function keeps the one of the render that last ran it.
+--   dep_call[react](C, F, G, L)   the call C, in the component or hook F, guards the function G by the list L
+--   dep_read[react](C, M, D)      G reads M (a name, or `a.b.c` down to the property the read stops at), a value of
+--                                 the render: its binder D is declared in F, outside G, and is not one React keeps
+--                                 the same across renders
+--   dep_missing[react](C, S)      the list of C misses the dependency S ("props.foo"): no item of it is M or a part
+--                                 of M from its start (`props` covers `props.foo`)
+-- Kept across renders, so no dependency (as the reconciler returns them, kept on the hook: mountRef's ref, the
+-- dispatch a state or reducer queue keeps, startTransition, an effect event): the hand list react_stable below. A
+-- `const` of a string, a number or null never changes either.
+
+imports(react, main). imports(react, ast_oxc). imports(react, tree). imports(react, value). imports(react, code).
+imports(react, flow). imports(react, effect). imports(main, react).
+
+dep_call[react](C, F, G, L) :- deps_arg[react](C, F, X, L), fn_node[code](X), G = X.
+-- a function given by its name: the function the render declares under it is the one React runs
+dep_call[react](C, F, G, L) :- deps_arg[react](C, F, X, L), node[ast_oxc](X, identifier_reference, _), node_of[flow](X, G),
+                               fn_node[code](G), inside[tree](F, G).
+deps_arg[react](C, F, X, L) :- api_call[effect](C, "react", K), react_deps_hook(K, I, J), nearest_v[flow](F, C),
+                               arg_at[flow](C, I, X), arg_at[flow](C, J, L).
+-- any other value given as the function (`debounce(() => ..)` held in a name) is a dependency itself: React runs the
+-- one of the render that last changed the list
+dep_self[react](C, F, X, L) :- deps_arg[react](C, F, X, L), node[ast_oxc](X, identifier_reference, _), not dep_call[react](C, F, _, L).
+-- a read in G of a name F declares
+dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G, R), node[ast_oxc](R, identifier_reference, _),
+                           binder_of[react](R, D, N, O), inside[tree](F, O), O != G, not inside[tree](G, O),
+                           not stable[react](D, N), not written[react](R), not inside[tree](D, C).
+dep_ref[react](C, R, D) :- dep_call[react](C, F, G, _), inside[tree](G, R), node[ast_oxc](R, identifier_reference, _),
+                           binder_of[react](R, D, N, F), not stable[react](D, N), not written[react](R).
+-- a name written, not read: `x = 1`, `x++`
+written[react](R) :- node[ast_oxc](A, assignment_expression, _), child[ast_oxc](A, left, 0, R).
+written[react](R) :- node[ast_oxc](U, update_expression, _), child[ast_oxc](U, argument, 0, R).
+-- a value of the render G assigns: lost after the render, the first fault of the hook, said before what it misses
+dep_lost[react](C, N) :- dep_call[react](C, F, G, _), inside[tree](G, R), written[react](R), binder_of[react](R, D, N, O),
+                         in_render[react](F, G, O).
+lost_call[react](C) :- dep_lost[react](C, _).-- the binder a name is read of, and where it is: a declaration, or a parameter of a function
+binder_of[react](R, D, N, D) :- sees_binder[code](R, D), attr[ast_oxc](R, name, N).
+binder_of[react](R, Fn, N, Fn) :- name_scope[code](R, N, _, S), child[ast_oxc](S, statements, _, Fn),
+                                  node[ast_oxc](Fn, function, _), child[ast_oxc](Fn, id, 0, I), attr[ast_oxc](I, name, N).
+binder_of[react](R, T, N, Fp) :- name_scope[code](R, N, _, Fp), param[value](Fp, _, P), pat_in[code](P, _, T), binds[value](T, N).
+binder_of[react](R, P, N, Fp) :- name_scope[code](R, N, _, Fp), param[value](Fp, _, P), binds[value](P, N).
+-- O belongs to the render of F and not to G: in F, or F itself, and neither G nor in G
+in_render[react](F, G, O) :- dep_call[react](_, F, G, _), inside[tree](F, O), O != G, not inside[tree](G, O).
+in_render[react](F, G, F) :- dep_call[react](_, F, G, _).
+in_render[react](F, F, O) :- dep_self[react](_, F, _, _), inside[tree](F, O).
+in_render[react](F, F, F) :- dep_self[react](_, F, _, _).
+-- what the read depends on: the name, and each property read of it after it (`props.foo.bar`), up to `.current`, a
+-- computed key, or the method a call calls (`props.onChange()` depends on `props`)
+dep_ref[react](C, X, D) :- dep_self[react](C, F, X, _), binder_of[react](X, D, N, D), in_render[react](F, F, D),
+                           not stable[react](D, N).
+dep_up[react](R, R) :- dep_ref[react](_, R, _).
+dep_up[react](R, M) :- dep_up[react](R, X), up1[react](X, M).
+up1[react](X, M) :- child[ast_oxc](M, object, 0, X), node[ast_oxc](M, static_member_expression, _),
+                    child[ast_oxc](M, property, 0, P), attr[ast_oxc](P, name, N), N != "current", not called[react](M).
+called[react](M) :- child[ast_oxc](Cl, callee, 0, M), node[ast_oxc](Cl, call_expression, _).
+has_up[react](X) :- dep_up[react](_, X), up1[react](X, _).
+dep_read[react](C, M, D) :- dep_ref[react](C, R, D), dep_up[react](R, M), not has_up[react](M), not set_member[react](M).
+-- `foo.bar.baz = 1` writes a property of `foo.bar`: that is what it depends on
+dep_read[react](C, O, D) :- dep_ref[react](C, R, D), dep_up[react](R, M), not has_up[react](M), set_member[react](M),
+                            child[ast_oxc](M, object, 0, O).
+set_member[react](M) :- node[ast_oxc](A, assignment_expression, _), child[ast_oxc](A, left, 0, M),
+                        node[ast_oxc](M, static_member_expression, _).
+-- an item of the list covers M when it is M, or M down to fewer properties
+on_path[react](M, M) :- dep_read[react](_, M, _).
+on_path[react](M, A) :- on_path[react](M, X), child[ast_oxc](X, object, 0, A), node[ast_oxc](X, static_member_expression, _).
+want[react](E, A) :- dep_read[react](C, M, _), dep_list[react](C, L), item[react](L, E), on_path[react](M, A).
+dep_list[react](C, L) :- dep_call[react](C, _, _, L).
+dep_list[react](C, L) :- dep_self[react](C, _, _, L).
+item[react](L, E) :- child[ast_oxc](L, elements, _, E), not node[ast_oxc](E, chain_expression, _).
+item[react](L, E) :- child[ast_oxc](L, elements, _, X), node[ast_oxc](X, chain_expression, _), child[ast_oxc](X, expression, 0, E).
+want[react](Eo, Ao) :- want[react](E, A), child[ast_oxc](E, object, 0, Eo), child[ast_oxc](A, object, 0, Ao).
+wl[react](E, id, N) :- want[react](E, _), node[ast_oxc](E, identifier_reference, _), attr[ast_oxc](E, name, N).
+wl[react](E, dot, N) :- want[react](E, _), dot[react](E, _, N, _).
+wr[react](A, id, N) :- want[react](_, A), node[ast_oxc](A, identifier_reference, _), attr[ast_oxc](A, name, N).
+wr[react](A, dot, N) :- want[react](_, A), dot[react](A, _, N, _).
+same[react](E, A) :- want[react](E, A), wl[react](E, id, N), wr[react](A, id, N).
+same[react](E, A) :- want[react](E, A), wl[react](E, dot, N), wr[react](A, dot, N), child[ast_oxc](E, object, 0, Eo),
+                     child[ast_oxc](A, object, 0, Ao), same[react](Eo, Ao).
+covered[react](C, M) :- dep_read[react](C, M, _), dep_list[react](C, L), item[react](L, E), on_path[react](M, A), same[react](E, A).
+-- a missing dependency a missing shorter one holds (`props` holds `props.foo`) is not said again
+lacks[react](C, M, S) :- dep_read[react](C, M, _), not covered[react](C, M), dep_name[react](M, S).
+lacks_name[react](C, S) :- lacks[react](C, _, S).
+held[react](C, M) :- lacks[react](C, M, _), on_path[react](M, A), A != M, dep_name[react](A, S2), lacks_name[react](C, S2).
+dep_missing[react](C, S) :- lacks[react](C, M, S), not held[react](C, M), not lost_call[react](C).
+-- the name of a dependency, as the linter writes it: `a`, `a.b`, down to four properties
+dep_name[react](M, S) :- nameable[react](M), dn0[react](M, S).
+dep_name[react](M, S) :- nameable[react](M), dn1[react](M, S).
+dep_name[react](M, S) :- nameable[react](M), dn2[react](M, S).
+dep_name[react](M, S) :- nameable[react](M), dn3[react](M, S).
+dep_name[react](M, S) :- nameable[react](M), dn4[react](M, S).
+dn0[react](M, S) :- nameable[react](M), node[ast_oxc](M, identifier_reference, _), attr[ast_oxc](M, name, S).
+dn1[react](M, S) :- nameable[react](M), dot[react](M, O, P, D), dn0[react](O, A), string is type_of(P), S is concat(concat(A, D), P).
+dn2[react](M, S) :- nameable[react](M), dot[react](M, O, P, D), dn1[react](O, A), string is type_of(P), S is concat(concat(A, D), P).
+dn3[react](M, S) :- nameable[react](M), dot[react](M, O, P, D), dn2[react](O, A), string is type_of(P), S is concat(concat(A, D), P).
+dn4[react](M, S) :- nameable[react](M), dot[react](M, O, P, D), dn3[react](O, A), string is type_of(P), S is concat(concat(A, D), P).
+nameable[react](M) :- on_path[react](_, M).
+nameable[react](E) :- item[react](_, E).
+nameable[react](O) :- nameable[react](M), child[ast_oxc](M, object, 0, O), node[ast_oxc](M, static_member_expression, _).
+dot[react](M, O, P, ".") :- node[ast_oxc](M, static_member_expression, _), child[ast_oxc](M, object, 0, O),
+                            child[ast_oxc](M, property, 0, Q), attr[ast_oxc](Q, name, P), attr[ast_oxc](M, optional, false).
+dot[react](M, O, P, "?.") :- node[ast_oxc](M, static_member_expression, _), child[ast_oxc](M, object, 0, O),
+                             child[ast_oxc](M, property, 0, Q), attr[ast_oxc](Q, name, P), attr[ast_oxc](M, optional, true).
+
+-- KEPT ACROSS RENDERS: what a hook returns whole (K, whole) or as the I-th item of its pair, and a const literal
+stable[react](V, N) :- kept0[react](V, N).
+stable[react](V, N) :- pure[react](V, N).
+kept0[react](V, N) :- kept[react](V, N), not reassigned[react](V, N).
+-- a function the render declares that reads nothing of the render but what is kept: the same function every render
+pure[react](V, N) :- render_fn[react](F, Fn, V, N), not captures[react](Fn, F).
+render_fn[react](F, Fn, Fn, N) :- dep_call[react](_, F, _, _), child[ast_oxc](F, body, 0, B), child[ast_oxc](B, statements, _, Fn),
+                                  node[ast_oxc](Fn, function, _), child[ast_oxc](Fn, id, 0, I), attr[ast_oxc](I, name, N).
+render_fn[react](F, Fn, V, N) :- dep_call[react](_, F, _, _), child[ast_oxc](F, body, 0, B), child[ast_oxc](B, statements, _, Dl),
+                                 child[ast_oxc](Dl, declarations, _, V), decl_init[react](V, N, Fn), fn_node[code](Fn).
+captures[react](Fn, F) :- render_fn[react](F, Fn, _, _), inside[tree](Fn, R), node[ast_oxc](R, identifier_reference, _),
+                          binder_of[react](R, D, N, O), of_render[react](F, Fn, O), not kept0[react](D, N).
+of_render[react](F, Fn, O) :- render_fn[react](F, Fn, _, _), inside[tree](F, O), O != Fn, not inside[tree](Fn, O).
+of_render[react](F, Fn, F) :- render_fn[react](F, Fn, _, _).
+reassigned[react](V, N) :- node[ast_oxc](A, assignment_expression, _), child[ast_oxc](A, left, 0, L), attr[ast_oxc](L, name, N),
+                           sees_binder[code](L, V).
+kept[react](V, N) :- decl_init[react](V, N, X), api_call[effect](X, "react", K), react_stable(K, whole).
+kept[react](V, N) :- child[ast_oxc](V, id, 0, Ap), node[ast_oxc](Ap, array_pattern, _), child[ast_oxc](Ap, elements, I, B),
+                       attr[ast_oxc](B, name, N), child[ast_oxc](V, init, 0, X), api_call[effect](X, "react", K), react_stable(K, I).
+kept[react](V, N) :- decl_init[react](V, N, X), const_decl[react](V), node[ast_oxc](X, string_literal, _).
+kept[react](V, N) :- decl_init[react](V, N, X), const_decl[react](V), node[ast_oxc](X, numeric_literal, _).
+kept[react](V, N) :- decl_init[react](V, N, X), const_decl[react](V), node[ast_oxc](X, null_literal, _).
+decl_init[react](V, N, X) :- child[ast_oxc](V, id, 0, B), node[ast_oxc](B, binding_identifier, _), attr[ast_oxc](B, name, N),
+                             child[ast_oxc](V, init, 0, X).
+const_decl[react](V) :- child[ast_oxc](Dl, declarations, _, V), attr[ast_oxc](Dl, kind, "Const").
+edb(react_stable).
+react_stable("useRef", whole). react_stable("useEffectEvent", whole). react_stable("useState", 1).
+react_stable("useReducer", 1). react_stable("useActionState", 1). react_stable("useTransition", 1).
+
+-- MADE ANEW EVERY RENDER: an item of a hook's list whose value is an object, an array, a function, a class, an element
+-- or a `new` the render itself makes: the render of the component, or a function the render calls (a custom hook, a
+-- helper), however far. The list then differs on every render and the hook runs every time. `useMemo`/`useCallback`
+-- keep theirs: what is made in their function is made in a function React calls, not the render.
+--   dep_fresh[react](C, S, N, How)   the item S of the list of C is the value made at N, How: here (in the render
+--                                    of the component that calls C) or given (made elsewhere: a parent's JSX that
+--                                    passes it as a prop, a hook the render calls)
+dep_fresh[react](C, S, N, here) :- fresh_item[react](C, F, E, N), made_in[react](N, F), dep_name[react](E, S).
+dep_fresh[react](C, S, N, given) :- fresh_item[react](C, F, E, N), made_in[react](N, Fp), Fp != F, runs_in_render[react](Fp),
+                                    dep_name[react](E, S).
+fresh_item[react](C, F, E, N) :- dep_list[react](C, L), dep_call_in[react](C, F), item[react](L, E), item_node[react](E, N),
+                                 made[react](N), not memo_kept[react](N).
+-- useCallback(fn, deps) returns the function it was first given until the list changes (mountCallback keeps
+-- [callback, deps] on the hook): the function it returns is that one, and the one each render makes again is dropped
+memo_kept[react](G) :- api_call[effect](C, "react", "useCallback"), arg_at[flow](C, 0, G).
+-- what an item holds: a value @js follows to the node that made it, the instance a call returns (a custom hook's object),
+-- or the prop a component's parameter is given (`options` of <Results options={{ page: 1 }} />)
+item_node[react](E, N) :- may_be[flow](E, node, N).
+item_node[react](E, N) :- via_node[flow](E, N).
+item_node[react](E, N) :- may_be[flow](E, input, pfield(param(Fc, 0), P)), pval[flow](param(Fc, 0), P, node, N).
+item_node[react](E, G) :- may_be[flow](E, input, pfield(param(Fc, 0), P)), comp[react](El, Fc), prop_val[react](El, P, X),
+                          callback_of[react](X, G).
+-- the function a name holds that useCallback returned: the one it was given
+callback_of[react](X, G) :- sees_binder[code](X, V), decl_init[react](V, _, I), api_call[effect](I, "react", "useCallback"),
+                            arg_at[flow](I, 0, G), fn_node[code](G).
+-- an element or a fragment @js holds no value of: the name is declared as one
+fresh_item[react](C, F, E, N) :- dep_list[react](C, L), dep_call_in[react](C, F), item[react](L, E), sees_binder[code](E, V),
+                                 decl_init[react](V, _, N), made[react](N).
+dep_call_in[react](C, F) :- dep_call[react](C, F, _, _).
+dep_call_in[react](C, F) :- dep_self[react](C, F, _, _).
+made_in[react](N, Fp) :- made[react](N), nearest_v[flow](Fp, N), Fp != N.
+made_in[react](N, Fp) :- made[react](N), fn_node[code](N), parent[tree](P, N), nearest_v[flow](Fp, P).
+made[react](N) :- node[ast_oxc](N, K, _), made_kind(K).
+edb(made_kind).
+made_kind(object_expression). made_kind(array_expression). made_kind(arrow_function_expression).
+made_kind(function). made_kind(class). made_kind(new_expression). made_kind(jsxelement).
+made_kind(jsxfragment). made_kind(reg_exp_literal).
+-- what runs while a component renders: the component (one JSX names, or one returning JSX), a function calling React's
+-- hooks, and what they call
+runs_in_render[react](F) :- comp[react](_, F).
+runs_in_render[react](F) :- top[react](F, _).
+runs_in_render[react](F) :- api_call[effect](C, "react", _), nearest_v[flow](F, C).
+runs_in_render[react](G) :- runs_in_render[react](F), nearest_v[flow](F, C), resolves[code](C, G), fn_node[code](G).
+
+-- AN EFFECT THAT RUNS FOR EVER: an effect whose list holds a value made anew on every render, and whose function sets,
+-- however far through the functions it calls (a prop's callback of the parent included), a state with a value made
+-- anew (React renders again: a new object is never the last one), of a component whose render makes that value again
+-- and renders the effect's component again. Each run renders, each render changes the list, the effect runs again.
+--   effect_loop[react](C, X)   the effect C runs for ever, through the state set at the call X
+effect_loop[react](C, X) :- api_call[effect](C, "react", K), react_hook(K), dep_fresh[react](C, _, N, _), made_in[react](N, Fp),
+                            dep_call[react](C, F, G, _), calls_far[react](G, H), nearest_v[flow](H, X), sets_new[react](X, P),
+                            rerun[react](P, Fp), rerun[react](P, F).
+-- a call of a setter a component's useState or useReducer gives it, with a value made anew
+sets_new[react](X, P) :- state_setter[react](V, N, P), callee_of[code](X, R), attr[ast_oxc](R, name, N), binder_of[react](R, V, N, _),
+                         arg_at[flow](X, 0, A), new_value[react](A).
+state_setter[react](V, N, P) :- child[ast_oxc](V, id, 0, Ap), node[ast_oxc](Ap, array_pattern, _), child[ast_oxc](Ap, elements, 1, B),
+                          attr[ast_oxc](B, name, N), child[ast_oxc](V, init, 0, I), api_call[effect](I, "react", K),
+                          react_state_hook(K), nearest_v[flow](P, V).
+edb(react_state_hook). react_state_hook("useState"). react_state_hook("useReducer").
+new_value[react](A) :- made[react](A).
+new_value[react](A) :- item_node[react](A, N), made[react](N).
+-- the functions a function calls, however far: by @js's call graph, or a prop's function called by its name
+calls_far[react](G, G) :- dep_call[react](_, _, G, _).
+calls_far[react](G, H2) :- calls_far[react](G, H), nearest_v[flow](H, Y), calls_fn[react](Y, H2).
+calls_fn[react](Y, H) :- resolves[code](Y, H), fn_node[code](H).
+calls_fn[react](Y, H) :- callee_of[code](Y, R), item_node[react](R, H), fn_node[code](H).
+-- what renders again when P's state changes: P, what it renders, what those call while they render
+rerun[react](P, P) :- state_setter[react](_, _, P).
+rerun[react](P, X) :- rerun[react](P, Y), comp[react](E, X), nearest_v[flow](Y, E).
+rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), resolves[code](Z, X), fn_node[code](X).
+
+-- WHY A COMPONENT RENDERS AGAIN: a setter of a component's state called (with any value but the one it holds: React
+-- then renders the component, and every component its render renders, again), and when the call runs: on the user's
+-- action (a handler a host element is given, and what it calls; a component's `onChange` runs where the component
+-- calls it), or after a render commits (an effect's function).
+--   renders_again[react](X, F, W)   the call X of a state setter renders F again, when W (user, load)
+renders_again[react](X, F, W) :- set_call[react](X, P), runs_when[react](X, W), rerun[react](P, F).
+set_call[react](X, P) :- state_setter[react](V, N, P), callee_of[code](X, R), attr[ast_oxc](R, name, N),
+                         binder_of[react](R, V, N, _).
+runs_when[react](X, user) :- handler[react](E, H), host[react](E, _), reaches[react](H, G), nearest_v[flow](G, X), set_call[react](X, _).
+runs_when[react](X, load) :- hook_fn[react](_, H), reaches[react](H, G), nearest_v[flow](G, X), set_call[react](X, _).
+reaches[react](H, H) :- handler[react](E, H), host[react](E, _).
+reaches[react](H, H) :- hook_fn[react](_, H).
+reaches[react](H, G2) :- reaches[react](H, G), nearest_v[flow](G, Y), calls_fn[react](Y, G2).
+-- a function it makes runs later on its behalf (`fetch(..).then(() => setLoaded(true))`, a timer's callback)
+reaches[react](H, G2) :- reaches[react](H, G), fn_node[code](G2), parent[tree](P, G2), nearest_v[flow](G, P).

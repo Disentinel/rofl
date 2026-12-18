@@ -32,6 +32,7 @@ what runs. They are published at
 |---|---|
 | [AGENTS.md](AGENTS.md) | The snippet for a project's `CLAUDE.md`, `rofl-nb --json`, the exit codes |
 | [ADAPTERS.md](ADAPTERS.md) | Writing an adapter: how a world asks the outside, a database, a program, an MCP server or an HTTP API, and gets facts back |
+| [BUGREPORT.md](BUGREPORT.md) | Reporting a bug: `rofl bugreport`, the run's trace and profile with your own names and paths left out |
 
 ## What is new
 

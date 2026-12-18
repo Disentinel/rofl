@@ -169,15 +169,26 @@ fn say_narrowing(o: &Opts) {
 }
 
 pub fn main(args: Vec<String>) {
-    let json = args.iter().any(|a| a == "--json");
-    let args: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
+    let (json, args) = flags(args);
     run(json, args, None, rofl::brk!("kept_load_reads_cache" => true; false))
+}
+
+/// `--sarif`: the rows of the asks written as one SARIF log instead of their text (src/bin/rofl/sarif.rs).
+static SARIF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn sarif() -> bool { SARIF.load(std::sync::atomic::Ordering::Relaxed) }
+
+/// `--json` and `--sarif` taken out of the words of a run: they say how it answers, not which world it asks.
+fn flags(args: Vec<String>) -> (bool, Vec<String>) {
+    let sarif = args.iter().any(|a| a == "--sarif");
+    SARIF.store(sarif, std::sync::atomic::Ordering::Relaxed);
+    let json = sarif || args.iter().any(|a| a == "--json");
+    (json, args.into_iter().filter(|a| a != "--json" && a != "--sarif").collect())
 }
 
 /// A question verb (`rofl ask|why|whynot|excise`): `rofl load` with its question, keeping its world by itself.
 pub fn verb(args: Vec<String>) {
-    let json = args.iter().any(|a| a == "--json");
-    let args: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
+    let (json, args) = flags(args);
     run(json, args, None, rofl::brk!("kept_verbs_compute" => false; true))
 }
 
@@ -376,6 +387,9 @@ fn question_slot(o: &Opts, world: &[String]) -> Option<String> {
 /// A run; `pre` is the kept world's record when the run took its files from it; `implicit`, a question verb's.
 fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record)>, implicit: bool) {
     let o = parse(json, &args, implicit);
+    if sarif() && (o.qs.is_empty() || o.qs.iter().any(|q| !matches!(q, Q::Ask(_)))) {
+        fail(json, USAGE, "--sarif writes the rows of asks as findings: give it only `ask` questions");
+    }
     let world = world_words(&o);
     if o.anew && o.kept.is_none() { fail(json, USAGE, "--anew computes a kept world anew: name it with --kept F"); }
     let mut opened = None;
@@ -1330,6 +1344,7 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     let mut refused = false;
     let mut sources = None;
     // (the files the world's scans read: this run's, and a kept world's as its record says)
+    let mut found = Vec::new();
     let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
     let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
     for q in &o.qs {
@@ -1340,7 +1355,13 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
         refused |= bad;
         partial |= part;
         let text = if o.summary && !bad && matches!(q, Q::Why(_) | Q::WhyAll(_)) { summary(&text, sources.get_or_insert_with(|| crate::place::Sources::of(&o.files, &scanned))) } else { text };
-        if o.json { println!("{js}") } else { println!("{text}\n") }
+        if sarif() {
+            if let Q::Ask(l) = q { if !bad { found.extend(crate::sarif::results(l, &js)); } else { println!("{js}") } }
+        } else if o.json { println!("{js}") } else { println!("{text}\n") }
+    }
+    if sarif() && !refused {
+        let asked: Vec<String> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.clone()) } else { None }).collect();
+        println!("{}", crate::sarif::log(&asked, found, partial));
     }
     if partial && failed.is_empty() { say_narrowing(o); }
     (refused, partial)

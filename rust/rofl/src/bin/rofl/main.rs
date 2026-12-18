@@ -7,6 +7,7 @@
 //!   rofl whynot [--all] L [flags] FILE...       what stops L: the nearest failure, or every one
 //!   rofl excise F [flags] FILE...               what taking the base fact F out changes
 //!   rofl serve [FILE...]                        one JSON request per line in, one answer out; the files are session 1
+//!   rofl bugreport VERB ARGS...                 the command run with its trace, reported with the person's words hidden
 //!   rofl render [--out DIR] FILE...             the sentence form of the files
 //!   rofl nb FILE.rofl.md [--cell N] [--all]     a notebook run, printed as `npm run nb` prints it
 //!   rofl adapter mcp COMMAND... | URL [KEY...]  the adapter book of the MCP server COMMAND runs, or the one at a URL (docs/intents.md)
@@ -20,6 +21,7 @@
 //! `@LIST` stands for the files LIST names, one a line, each from LIST's directory (`@domains/cs/software/code/js/js.files`);
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `enox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/enox.rs).
+mod bugreport;
 mod delta;
 mod explain;
 mod kept;
@@ -30,11 +32,12 @@ mod nb;
 mod place;
 mod remote;
 mod render;
+mod sarif;
 mod seed;
 mod serve;
 mod wire;
 
-const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
+const USAGE: &str = "usage: rofl load|ask|why|whynot|excise ... FILE... | rofl explain FILE... [--ask L] [--json] | rofl bugreport VERB ARGS... > report.md | rofl serve [FILE...] | rofl render ... | rofl nb FILE.rofl.md | rofl adapter mcp COMMAND...|URL [KEY...] | rofl adapter openapi SPEC [KEY...] | rofl adapter login ISSUER [CLIENT_ID]";
 
 /// `@LIST` replaced by the files it names; every `@LIBRARY` of the command resolved together, their files where the first stood.
 fn listed(args: Vec<String>) -> Vec<String> {
@@ -184,6 +187,10 @@ fn main() {
     if args.iter().any(|a| a == "--help" || a == "-h") || args.first().is_some_and(|a| a == "help") {
         println!("{USAGE}\n\nEvery verb and flag, kept worlds, exit codes and `rofl serve`: docs/cli.md (CLI.md in the npm package).");
         std::process::exit(0);
+    }
+    if args.first().is_some_and(|a| a == "bugreport") {
+        bugreport::main(args[1..].to_vec());
+        return;
     }
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));

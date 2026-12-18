@@ -102,7 +102,7 @@ Penrose's Substance/Style split.
 
 ## The typology, updated
 
-**Eight kinds, each a view vocabulary, plus one escape hatch:**
+**Ten kinds, each a view vocabulary, plus one escape hatch:**
 
 | kind | covers | dialects (a dialect is a required tag set + a standard notation) |
 |---|---|---|
@@ -113,6 +113,7 @@ Penrose's Substance/Style split.
 | **blocks** | boxes stacked in 3D, drawn isometric and turned by quarter turns; a block's height on its stack is computed by the vocabulary (`domains/cs/hci/visual/blocks/blocks.rofl.md`, a `max` lattice), never given | release stacks, layered builds, capacity piles |
 | **scene** | a flowchart in three dimensions: nodes on layers stacked one above another, a layer at the side standing upright, links arcing between layers; layer heights and ranks along the flow computed by the vocabulary (`domains/cs/hci/visual/scene/scene.rofl.md`, `max` lattices), drawn with three.js, turned and zoomed by the mouse; a node is a box or the `shape` a fact names (`cylinder`, `sphere`, `cone`, `pyramid`, `torus`), `node_height` units tall, so a height carries a number | layered architecture (infrastructure, application, user), stacks of systems with what watches them |
 | **terrain** | a land in three dimensions: the relief from the peaks a notebook names (each a dome, a cell as high as the highest dome over it, a `max` lattice), the sea under zero, rivers from their springs to the lowest neighbour (a `min` lattice) down to the sea or a lake, places as pins and routes over the ground; tinted by height, lit, turned by the mouse (`domains/cs/hci/visual/terrain/terrain.rofl.md`, three.js) | an island and a walk over it, sites on a terrain, where water runs |
+| **flowchart** | steps in swimlanes: each lane a band with its name, each step a card coloured by its kind (start, end, action, decision, data, wait, external, error), its column the fewest steps from a start (a `min` lattice, so a way back never pushes a step right), the ways square with a condition said on them, a way back run under the lanes, the main path thick with a run along it; a step is a mark a tour lights (`domains/cs/hci/visual/flowchart/flowchart.rofl.md`) | a process with its branches and retries, who does which step, a request's path through a system |
 | **lesson** | a small system on an isometric floor as of one step of a tour: parts drawn as bodies (laptop, server, DNS, database, crowd), requests running along the links, meters over the picture and what changed since the step before; what is shown, each meter's value, the sums and the changes are the vocabulary's rules (`domains/cs/hci/visual/lesson/lesson.rofl.md`) | an interactive system-design lesson, a page load followed hop by hop, a load balancer's shares |
 | **stage** | one set of pieces (names and values of code) in the view a tour step names: lines of text, cut apart, rearranged into facts, or lifted into blocks on a floor in three dimensions where the pieces that stand for one thing meet, with arrows; between steps every piece moves from where it stood (`domains/cs/hci/visual/stage/stage.rofl.md`) | code turning into facts and a scheme, one thing seen from several viewpoints |
 | *notation* | the domain's own format, handed to its engine | SBGN-ML, MusicXML, SMILES, GEDCOM |

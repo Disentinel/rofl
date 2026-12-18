@@ -1,0 +1,54 @@
+-- expected.rofl — WHAT REACHES A SINK IN src/App/, written before the rules of domains/cs/software/code/csharp/taint.rofl.
+-- Every public static method Tainted* or Clean* of App.Cases, and Tool.Main, is a case: reached(Case, SinkKind,
+-- SourceKind) says that an input of the kind SourceKind read in Case reaches a sink of the kind SinkKind (in Case or in a
+-- method it calls); a case named by no reached reaches none. .NET ran it: `python3 -I trace.py` runs every case in a
+-- process of its own under strace with each outside input marked (the environment, argv, stdin, a file, a response of a
+-- local server) and prints these lines: a command is a marker in an execve's argv, a path one in an open, unlink or
+-- mkdir; verify/Run.cs sees SQL (a DbProviderFactory of its own), a request (its own HttpListener), a type name (the
+-- TypeLoadException) and a document deserialized.
+edb(ran). edb(reached).
+ran("CleanConst").
+ran("CleanEquals").
+ran("CleanFieldOther").
+ran("CleanHelperDrop").
+ran("CleanLength").
+ran("CleanOtherArg").
+ran("CleanParameter").
+ran("CleanParseInt").
+ran("CleanStdout").
+ran("Main").
+ran("TaintedBuilder").
+ran("TaintedDeserialize").
+ran("TaintedEnvDelete").
+ran("TaintedEnvExec").
+ran("TaintedEnvPath").
+ran("TaintedField").
+ran("TaintedFileSql").
+ran("TaintedFormatRequest").
+ran("TaintedHelper").
+ran("TaintedInitializer").
+ran("TaintedLambda").
+ran("TaintedList").
+ran("TaintedNetworkExec").
+ran("TaintedStartInfo").
+ran("TaintedStdinShell").
+ran("TaintedTypeName").
+ran("TaintedWrap").
+reached("Main", command, argv).
+reached("TaintedBuilder", command, stdin).
+reached("TaintedDeserialize", deserialize, file).
+reached("TaintedEnvDelete", path, env).
+reached("TaintedEnvExec", command, env).
+reached("TaintedEnvPath", path, env).
+reached("TaintedField", command, stdin).
+reached("TaintedFileSql", sql, file).
+reached("TaintedFormatRequest", request, stdin).
+reached("TaintedHelper", command, env).
+reached("TaintedInitializer", command, stdin).
+reached("TaintedLambda", command, env).
+reached("TaintedList", command, env).
+reached("TaintedNetworkExec", command, network).
+reached("TaintedStartInfo", command, env).
+reached("TaintedStdinShell", command, stdin).
+reached("TaintedTypeName", code, stdin).
+reached("TaintedWrap", command, env).

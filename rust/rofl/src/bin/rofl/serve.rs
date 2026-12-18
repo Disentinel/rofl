@@ -265,6 +265,39 @@ struct World {
     raised: Option<(String, rofl::mesh::image::Image)>,
 }
 
+/// The kept state a world leaves in the temporary directory goes with it.
+impl Drop for World {
+    fn drop(&mut self) {
+        if let Some(k) = self.kept.take() {
+            let _ = std::fs::remove_file(k);
+        }
+    }
+}
+
+/// What servers that are gone left in the temporary directory (a kernel stopped by its clock is killed, and drops
+/// nothing): `rofl-serve-PID-N.mesh` and `rofl-serve-PID-N/` of a process no longer running.
+fn sweep_left() {
+    let Ok(rd) = std::fs::read_dir(std::env::temp_dir()) else { return };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let Some(pid) = name.strip_prefix("rofl-serve-").and_then(|r| r.split('-').next()).and_then(|p| p.parse::<u32>().ok()) else { continue };
+        if pid == std::process::id() || alive(pid) { continue; }
+        let p = e.path();
+        let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+    }
+}
+
+#[cfg(unix)]
+fn alive(pid: u32) -> bool {
+    // SAFETY: signal 0 sends nothing; it asks only whether the process exists.
+    unsafe { libc::kill(pid as libc::pid_t, 0) == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM) }
+}
+
+#[cfg(not(unix))]
+fn alive(_: u32) -> bool {
+    true
+}
+
 impl World {
     fn of(front: Session, texts: Option<Texts>) -> World {
         World { front, texts, seen: None, held: None, last: Value::Null, version: 0, filled: true, name: None, kept: None, whole: None, raised: None }
@@ -1263,7 +1296,7 @@ impl Server {
         let s = w.seen.as_mut().unwrap();
         if let Some(v) = r.get("files") {
             let vols: Vec<(String, String)> = serde_json::from_value(v.clone()).map_err(|_| "whynot `files` takes [[prefix, file], ...]".to_string())?;
-            let rows = s.whynot_files(&q, &b, &vols)?;
+            let rows = s.whynot_files_over(w.held.as_ref(), &q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
         }
         let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
@@ -1321,6 +1354,7 @@ impl Server {
 /// `rofl serve FILE...` serves a world: the files loaded and evaluated as session 1 before the first request, which
 /// another world's `rofl` adapter asks (src/adapter.rs `Served`).
 pub fn main(files: Vec<String>) {
+    sweep_left();
     // a refusal of mesh's ends the evaluation of one world, not the server: answered, and quiet on stderr
     let said = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {

@@ -1,0 +1,26 @@
+-- expected.rofl — what a reader of src/ says of each hook's list, across components: the cases the linter, reading one
+-- component at a time, cannot see. Written by hand from the code; each is the answer of React's own semantics (a list
+-- item that is a new object on every render makes the hook run on every render; a setState of a new object always
+-- renders again).
+--   cross_fresh(File, Line, Dep, How)   the hook called at Line misses no dependency, and Dep is made anew on every
+--                                       render: here (the component that calls the hook) or given (another render:
+--                                       the parent's JSX, a hook it calls)
+--   cross_loop(File, Line)              the effect at Line sets state that renders it again with a new item: it runs
+--                                       for ever
+edb(cross_fresh). edb(cross_loop).
+cross_fresh("options.jsx", 7, "options", given).
+cross_fresh("hook.jsx", 10, "filters", given).
+cross_fresh("loop.jsx", 4, "onChange", given).
+cross_loop("loop.jsx", 4).
+-- cross_renders(File, Line, Comp, When): the setter called at Line renders the component Comp again, when When (user:
+-- a click's handler; load: an effect after the first commit, here once the fetch answers). Static renders Badge too but
+-- is not rendered again by Counter's state.
+edb(cross_renders).
+cross_renders("counter.jsx", 15, "Counter", load). cross_renders("counter.jsx", 15, "Panel", load).
+cross_renders("counter.jsx", 15, "Badge", load).
+cross_renders("counter.jsx", 17, "Counter", user). cross_renders("counter.jsx", 17, "Panel", user).
+cross_renders("counter.jsx", 17, "Badge", user).
+-- the parent's setter Input's effect calls through its onChange prop (each run of the effect): Looping's arrow and
+-- Settled's callback both render their component and Input again
+cross_renders("loop.jsx", 12, "Looping", load). cross_renders("loop.jsx", 12, "Input", load).
+cross_renders("loop.jsx", 17, "Settled", load). cross_renders("loop.jsx", 17, "Input", load).

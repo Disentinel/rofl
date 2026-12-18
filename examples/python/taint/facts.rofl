@@ -1,0 +1,2538 @@
+-- reads: /home/user/rofl/examples/python/taint/src/app.py
+-- reads: /home/user/rofl/examples/python/taint/src/helpers.py
+-- reads: /home/user/rofl/examples/python/taint/src/
+-- reads: /home/user/rofl/examples/python/taint/src/__pycache__
+file[ast_ts]("nde1ce47ba7f4875a_root", "app.py", python).
+node[ast_ts]("nde1ce47ba7f4875a_root", python, module, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_root", 1).
+last[ast_ts]("nde1ce47ba7f4875a_root", 127).
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 0, "nde1ce47ba7f4875a_5a596b114494").
+node[ast_ts]("nde1ce47ba7f4875a_5a596b114494", python, import_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5a596b114494", 1).
+attr[ast_ts]("nde1ce47ba7f4875a_5a596b114494", token, "import").
+child[ast_ts]("nde1ce47ba7f4875a_5a596b114494", name, 0, "nde1ce47ba7f4875a_008830958b99").
+node[ast_ts]("nde1ce47ba7f4875a_008830958b99", python, dotted_name, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_008830958b99", 1).
+child[ast_ts]("nde1ce47ba7f4875a_008830958b99", c, 0, "nde1ce47ba7f4875a_d809244310f4").
+node[ast_ts]("nde1ce47ba7f4875a_d809244310f4", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d809244310f4", 1).
+attr[ast_ts]("nde1ce47ba7f4875a_d809244310f4", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 1, "nde1ce47ba7f4875a_769d371ee7d5").
+node[ast_ts]("nde1ce47ba7f4875a_769d371ee7d5", python, import_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_769d371ee7d5", 2).
+attr[ast_ts]("nde1ce47ba7f4875a_769d371ee7d5", token, "import").
+child[ast_ts]("nde1ce47ba7f4875a_769d371ee7d5", name, 0, "nde1ce47ba7f4875a_a17647d90c38").
+node[ast_ts]("nde1ce47ba7f4875a_a17647d90c38", python, dotted_name, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a17647d90c38", 2).
+child[ast_ts]("nde1ce47ba7f4875a_a17647d90c38", c, 0, "nde1ce47ba7f4875a_81845d720147").
+node[ast_ts]("nde1ce47ba7f4875a_81845d720147", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_81845d720147", 2).
+attr[ast_ts]("nde1ce47ba7f4875a_81845d720147", text, "shlex").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 2, "nde1ce47ba7f4875a_cd773b3a5363").
+node[ast_ts]("nde1ce47ba7f4875a_cd773b3a5363", python, import_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cd773b3a5363", 3).
+attr[ast_ts]("nde1ce47ba7f4875a_cd773b3a5363", token, "import").
+child[ast_ts]("nde1ce47ba7f4875a_cd773b3a5363", name, 0, "nde1ce47ba7f4875a_df8171f1d9b9").
+node[ast_ts]("nde1ce47ba7f4875a_df8171f1d9b9", python, dotted_name, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_df8171f1d9b9", 3).
+child[ast_ts]("nde1ce47ba7f4875a_df8171f1d9b9", c, 0, "nde1ce47ba7f4875a_5acbe1a7d915").
+node[ast_ts]("nde1ce47ba7f4875a_5acbe1a7d915", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5acbe1a7d915", 3).
+attr[ast_ts]("nde1ce47ba7f4875a_5acbe1a7d915", text, "sqlite3").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 3, "nde1ce47ba7f4875a_01c96e51b43a").
+node[ast_ts]("nde1ce47ba7f4875a_01c96e51b43a", python, import_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_01c96e51b43a", 4).
+attr[ast_ts]("nde1ce47ba7f4875a_01c96e51b43a", token, "import").
+child[ast_ts]("nde1ce47ba7f4875a_01c96e51b43a", name, 0, "nde1ce47ba7f4875a_5f9b90eb51c7").
+node[ast_ts]("nde1ce47ba7f4875a_5f9b90eb51c7", python, dotted_name, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5f9b90eb51c7", 4).
+child[ast_ts]("nde1ce47ba7f4875a_5f9b90eb51c7", c, 0, "nde1ce47ba7f4875a_125c63650ec4").
+node[ast_ts]("nde1ce47ba7f4875a_125c63650ec4", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_125c63650ec4", 4).
+attr[ast_ts]("nde1ce47ba7f4875a_125c63650ec4", text, "subprocess").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 4, "nde1ce47ba7f4875a_0c0430bf93ca").
+node[ast_ts]("nde1ce47ba7f4875a_0c0430bf93ca", python, import_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0c0430bf93ca", 5).
+attr[ast_ts]("nde1ce47ba7f4875a_0c0430bf93ca", token, "import").
+child[ast_ts]("nde1ce47ba7f4875a_0c0430bf93ca", name, 0, "nde1ce47ba7f4875a_a2ad7aededed").
+node[ast_ts]("nde1ce47ba7f4875a_a2ad7aededed", python, dotted_name, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a2ad7aededed", 5).
+child[ast_ts]("nde1ce47ba7f4875a_a2ad7aededed", c, 0, "nde1ce47ba7f4875a_6138c1a50d39").
+node[ast_ts]("nde1ce47ba7f4875a_6138c1a50d39", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6138c1a50d39", 5).
+attr[ast_ts]("nde1ce47ba7f4875a_6138c1a50d39", text, "sys").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 5, "nde1ce47ba7f4875a_e94b59191224").
+node[ast_ts]("nde1ce47ba7f4875a_e94b59191224", python, import_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e94b59191224", 6).
+attr[ast_ts]("nde1ce47ba7f4875a_e94b59191224", token, "import").
+child[ast_ts]("nde1ce47ba7f4875a_e94b59191224", name, 0, "nde1ce47ba7f4875a_89fe35f1633b").
+node[ast_ts]("nde1ce47ba7f4875a_89fe35f1633b", python, dotted_name, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_89fe35f1633b", 6).
+child[ast_ts]("nde1ce47ba7f4875a_89fe35f1633b", c, 0, "nde1ce47ba7f4875a_989c9c840db8").
+node[ast_ts]("nde1ce47ba7f4875a_989c9c840db8", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_989c9c840db8", 6).
+attr[ast_ts]("nde1ce47ba7f4875a_989c9c840db8", text, "urllib").
+child[ast_ts]("nde1ce47ba7f4875a_89fe35f1633b", c, 1, "nde1ce47ba7f4875a_581471c66a50").
+node[ast_ts]("nde1ce47ba7f4875a_581471c66a50", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_581471c66a50", 6).
+attr[ast_ts]("nde1ce47ba7f4875a_581471c66a50", text, "request").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 6, "nde1ce47ba7f4875a_096cfce08035").
+node[ast_ts]("nde1ce47ba7f4875a_096cfce08035", python, import_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_096cfce08035", 8).
+attr[ast_ts]("nde1ce47ba7f4875a_096cfce08035", token, "import").
+child[ast_ts]("nde1ce47ba7f4875a_096cfce08035", name, 0, "nde1ce47ba7f4875a_3599bd2ae315").
+node[ast_ts]("nde1ce47ba7f4875a_3599bd2ae315", python, dotted_name, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_3599bd2ae315", 8).
+child[ast_ts]("nde1ce47ba7f4875a_3599bd2ae315", c, 0, "nde1ce47ba7f4875a_15d88c3b00a9").
+node[ast_ts]("nde1ce47ba7f4875a_15d88c3b00a9", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_15d88c3b00a9", 8).
+attr[ast_ts]("nde1ce47ba7f4875a_15d88c3b00a9", text, "helpers").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 7, "nde1ce47ba7f4875a_feb7356c257c").
+node[ast_ts]("nde1ce47ba7f4875a_feb7356c257c", python, class_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_feb7356c257c", 11).
+last[ast_ts]("nde1ce47ba7f4875a_feb7356c257c", 16).
+child[ast_ts]("nde1ce47ba7f4875a_feb7356c257c", name, 0, "nde1ce47ba7f4875a_e7ce3a095d86").
+node[ast_ts]("nde1ce47ba7f4875a_e7ce3a095d86", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e7ce3a095d86", 11).
+attr[ast_ts]("nde1ce47ba7f4875a_e7ce3a095d86", text, "Job").
+child[ast_ts]("nde1ce47ba7f4875a_feb7356c257c", body, 0, "nde1ce47ba7f4875a_7619b8c9aba8").
+node[ast_ts]("nde1ce47ba7f4875a_7619b8c9aba8", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7619b8c9aba8", 12).
+last[ast_ts]("nde1ce47ba7f4875a_7619b8c9aba8", 16).
+child[ast_ts]("nde1ce47ba7f4875a_7619b8c9aba8", c, 0, "nde1ce47ba7f4875a_882e7972045e").
+node[ast_ts]("nde1ce47ba7f4875a_882e7972045e", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_882e7972045e", 12).
+last[ast_ts]("nde1ce47ba7f4875a_882e7972045e", 13).
+attr[ast_ts]("nde1ce47ba7f4875a_882e7972045e", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_882e7972045e", name, 0, "nde1ce47ba7f4875a_be0ad5558daf").
+node[ast_ts]("nde1ce47ba7f4875a_be0ad5558daf", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_be0ad5558daf", 12).
+attr[ast_ts]("nde1ce47ba7f4875a_be0ad5558daf", text, "__init__").
+child[ast_ts]("nde1ce47ba7f4875a_882e7972045e", parameters, 0, "nde1ce47ba7f4875a_c38abd81a92d").
+node[ast_ts]("nde1ce47ba7f4875a_c38abd81a92d", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c38abd81a92d", 12).
+child[ast_ts]("nde1ce47ba7f4875a_c38abd81a92d", c, 0, "nde1ce47ba7f4875a_1e0c5b0bd9ef").
+node[ast_ts]("nde1ce47ba7f4875a_1e0c5b0bd9ef", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1e0c5b0bd9ef", 12).
+attr[ast_ts]("nde1ce47ba7f4875a_1e0c5b0bd9ef", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_c38abd81a92d", c, 1, "nde1ce47ba7f4875a_04424b413503").
+node[ast_ts]("nde1ce47ba7f4875a_04424b413503", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_04424b413503", 12).
+attr[ast_ts]("nde1ce47ba7f4875a_04424b413503", text, "cmd").
+child[ast_ts]("nde1ce47ba7f4875a_882e7972045e", body, 0, "nde1ce47ba7f4875a_65e9dc884264").
+node[ast_ts]("nde1ce47ba7f4875a_65e9dc884264", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_65e9dc884264", 13).
+child[ast_ts]("nde1ce47ba7f4875a_65e9dc884264", c, 0, "nde1ce47ba7f4875a_8cd55244d7e8").
+node[ast_ts]("nde1ce47ba7f4875a_8cd55244d7e8", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8cd55244d7e8", 13).
+child[ast_ts]("nde1ce47ba7f4875a_8cd55244d7e8", c, 0, "nde1ce47ba7f4875a_ab3f34dd5534").
+node[ast_ts]("nde1ce47ba7f4875a_ab3f34dd5534", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ab3f34dd5534", 13).
+child[ast_ts]("nde1ce47ba7f4875a_ab3f34dd5534", left, 0, "nde1ce47ba7f4875a_611bed71a6d7").
+node[ast_ts]("nde1ce47ba7f4875a_611bed71a6d7", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_611bed71a6d7", 13).
+child[ast_ts]("nde1ce47ba7f4875a_611bed71a6d7", object, 0, "nde1ce47ba7f4875a_9b98d17210f2").
+node[ast_ts]("nde1ce47ba7f4875a_9b98d17210f2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9b98d17210f2", 13).
+attr[ast_ts]("nde1ce47ba7f4875a_9b98d17210f2", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_611bed71a6d7", attribute, 0, "nde1ce47ba7f4875a_6fa301b4499b").
+node[ast_ts]("nde1ce47ba7f4875a_6fa301b4499b", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6fa301b4499b", 13).
+attr[ast_ts]("nde1ce47ba7f4875a_6fa301b4499b", text, "cmd").
+attr[ast_ts]("nde1ce47ba7f4875a_ab3f34dd5534", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_ab3f34dd5534", right, 0, "nde1ce47ba7f4875a_ae592d53a9e2").
+node[ast_ts]("nde1ce47ba7f4875a_ae592d53a9e2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ae592d53a9e2", 13).
+attr[ast_ts]("nde1ce47ba7f4875a_ae592d53a9e2", text, "cmd").
+child[ast_ts]("nde1ce47ba7f4875a_7619b8c9aba8", c, 1, "nde1ce47ba7f4875a_cbccab82508a").
+node[ast_ts]("nde1ce47ba7f4875a_cbccab82508a", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cbccab82508a", 15).
+last[ast_ts]("nde1ce47ba7f4875a_cbccab82508a", 16).
+attr[ast_ts]("nde1ce47ba7f4875a_cbccab82508a", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_cbccab82508a", name, 0, "nde1ce47ba7f4875a_8cb35898080f").
+node[ast_ts]("nde1ce47ba7f4875a_8cb35898080f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8cb35898080f", 15).
+attr[ast_ts]("nde1ce47ba7f4875a_8cb35898080f", text, "go").
+child[ast_ts]("nde1ce47ba7f4875a_cbccab82508a", parameters, 0, "nde1ce47ba7f4875a_b4184dedce19").
+node[ast_ts]("nde1ce47ba7f4875a_b4184dedce19", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b4184dedce19", 15).
+child[ast_ts]("nde1ce47ba7f4875a_b4184dedce19", c, 0, "nde1ce47ba7f4875a_17d990c225a7").
+node[ast_ts]("nde1ce47ba7f4875a_17d990c225a7", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_17d990c225a7", 15).
+attr[ast_ts]("nde1ce47ba7f4875a_17d990c225a7", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_cbccab82508a", body, 0, "nde1ce47ba7f4875a_7475926f5d7a").
+node[ast_ts]("nde1ce47ba7f4875a_7475926f5d7a", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7475926f5d7a", 16).
+child[ast_ts]("nde1ce47ba7f4875a_7475926f5d7a", c, 0, "nde1ce47ba7f4875a_83789494a88d").
+node[ast_ts]("nde1ce47ba7f4875a_83789494a88d", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_83789494a88d", 16).
+child[ast_ts]("nde1ce47ba7f4875a_83789494a88d", c, 0, "nde1ce47ba7f4875a_bdcf6e142ef3").
+node[ast_ts]("nde1ce47ba7f4875a_bdcf6e142ef3", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bdcf6e142ef3", 16).
+child[ast_ts]("nde1ce47ba7f4875a_bdcf6e142ef3", function, 0, "nde1ce47ba7f4875a_f8874f7d00bf").
+node[ast_ts]("nde1ce47ba7f4875a_f8874f7d00bf", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f8874f7d00bf", 16).
+child[ast_ts]("nde1ce47ba7f4875a_f8874f7d00bf", object, 0, "nde1ce47ba7f4875a_6b0fadd2d995").
+node[ast_ts]("nde1ce47ba7f4875a_6b0fadd2d995", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6b0fadd2d995", 16).
+attr[ast_ts]("nde1ce47ba7f4875a_6b0fadd2d995", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_f8874f7d00bf", attribute, 0, "nde1ce47ba7f4875a_534ad93ff3cc").
+node[ast_ts]("nde1ce47ba7f4875a_534ad93ff3cc", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_534ad93ff3cc", 16).
+attr[ast_ts]("nde1ce47ba7f4875a_534ad93ff3cc", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_bdcf6e142ef3", arguments, 0, "nde1ce47ba7f4875a_7768ef4eaa85").
+node[ast_ts]("nde1ce47ba7f4875a_7768ef4eaa85", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7768ef4eaa85", 16).
+child[ast_ts]("nde1ce47ba7f4875a_7768ef4eaa85", c, 0, "nde1ce47ba7f4875a_65efae1a931c").
+node[ast_ts]("nde1ce47ba7f4875a_65efae1a931c", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_65efae1a931c", 16).
+child[ast_ts]("nde1ce47ba7f4875a_65efae1a931c", object, 0, "nde1ce47ba7f4875a_c496b22de879").
+node[ast_ts]("nde1ce47ba7f4875a_c496b22de879", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c496b22de879", 16).
+attr[ast_ts]("nde1ce47ba7f4875a_c496b22de879", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_65efae1a931c", attribute, 0, "nde1ce47ba7f4875a_9510c2f1dc02").
+node[ast_ts]("nde1ce47ba7f4875a_9510c2f1dc02", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9510c2f1dc02", 16).
+attr[ast_ts]("nde1ce47ba7f4875a_9510c2f1dc02", text, "cmd").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 8, "nde1ce47ba7f4875a_29507d350aad").
+node[ast_ts]("nde1ce47ba7f4875a_29507d350aad", python, class_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_29507d350aad", 19).
+last[ast_ts]("nde1ce47ba7f4875a_29507d350aad", 26).
+child[ast_ts]("nde1ce47ba7f4875a_29507d350aad", name, 0, "nde1ce47ba7f4875a_68e958f84f18").
+node[ast_ts]("nde1ce47ba7f4875a_68e958f84f18", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_68e958f84f18", 19).
+attr[ast_ts]("nde1ce47ba7f4875a_68e958f84f18", text, "Quiet").
+child[ast_ts]("nde1ce47ba7f4875a_29507d350aad", body, 0, "nde1ce47ba7f4875a_16518ba78e83").
+node[ast_ts]("nde1ce47ba7f4875a_16518ba78e83", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_16518ba78e83", 20).
+last[ast_ts]("nde1ce47ba7f4875a_16518ba78e83", 26).
+child[ast_ts]("nde1ce47ba7f4875a_16518ba78e83", c, 0, "nde1ce47ba7f4875a_065c19dfecf4").
+node[ast_ts]("nde1ce47ba7f4875a_065c19dfecf4", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_065c19dfecf4", 20).
+last[ast_ts]("nde1ce47ba7f4875a_065c19dfecf4", 22).
+attr[ast_ts]("nde1ce47ba7f4875a_065c19dfecf4", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_065c19dfecf4", name, 0, "nde1ce47ba7f4875a_b105b62b6d79").
+node[ast_ts]("nde1ce47ba7f4875a_b105b62b6d79", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b105b62b6d79", 20).
+attr[ast_ts]("nde1ce47ba7f4875a_b105b62b6d79", text, "__init__").
+child[ast_ts]("nde1ce47ba7f4875a_065c19dfecf4", parameters, 0, "nde1ce47ba7f4875a_866a67209707").
+node[ast_ts]("nde1ce47ba7f4875a_866a67209707", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_866a67209707", 20).
+child[ast_ts]("nde1ce47ba7f4875a_866a67209707", c, 0, "nde1ce47ba7f4875a_e348114bf142").
+node[ast_ts]("nde1ce47ba7f4875a_e348114bf142", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e348114bf142", 20).
+attr[ast_ts]("nde1ce47ba7f4875a_e348114bf142", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_866a67209707", c, 1, "nde1ce47ba7f4875a_c08d40f494a5").
+node[ast_ts]("nde1ce47ba7f4875a_c08d40f494a5", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c08d40f494a5", 20).
+attr[ast_ts]("nde1ce47ba7f4875a_c08d40f494a5", text, "name").
+child[ast_ts]("nde1ce47ba7f4875a_065c19dfecf4", body, 0, "nde1ce47ba7f4875a_17734fdcc26e").
+node[ast_ts]("nde1ce47ba7f4875a_17734fdcc26e", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_17734fdcc26e", 21).
+last[ast_ts]("nde1ce47ba7f4875a_17734fdcc26e", 22).
+child[ast_ts]("nde1ce47ba7f4875a_17734fdcc26e", c, 0, "nde1ce47ba7f4875a_341daee87c51").
+node[ast_ts]("nde1ce47ba7f4875a_341daee87c51", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_341daee87c51", 21).
+child[ast_ts]("nde1ce47ba7f4875a_341daee87c51", c, 0, "nde1ce47ba7f4875a_44e290d665e4").
+node[ast_ts]("nde1ce47ba7f4875a_44e290d665e4", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_44e290d665e4", 21).
+child[ast_ts]("nde1ce47ba7f4875a_44e290d665e4", left, 0, "nde1ce47ba7f4875a_76696c8f55b1").
+node[ast_ts]("nde1ce47ba7f4875a_76696c8f55b1", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_76696c8f55b1", 21).
+child[ast_ts]("nde1ce47ba7f4875a_76696c8f55b1", object, 0, "nde1ce47ba7f4875a_34a5755e0df5").
+node[ast_ts]("nde1ce47ba7f4875a_34a5755e0df5", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_34a5755e0df5", 21).
+attr[ast_ts]("nde1ce47ba7f4875a_34a5755e0df5", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_76696c8f55b1", attribute, 0, "nde1ce47ba7f4875a_fa620b2ed3cd").
+node[ast_ts]("nde1ce47ba7f4875a_fa620b2ed3cd", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fa620b2ed3cd", 21).
+attr[ast_ts]("nde1ce47ba7f4875a_fa620b2ed3cd", text, "name").
+attr[ast_ts]("nde1ce47ba7f4875a_44e290d665e4", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_44e290d665e4", right, 0, "nde1ce47ba7f4875a_fd1733b0085d").
+node[ast_ts]("nde1ce47ba7f4875a_fd1733b0085d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fd1733b0085d", 21).
+attr[ast_ts]("nde1ce47ba7f4875a_fd1733b0085d", text, "name").
+child[ast_ts]("nde1ce47ba7f4875a_17734fdcc26e", c, 1, "nde1ce47ba7f4875a_16261d692241").
+node[ast_ts]("nde1ce47ba7f4875a_16261d692241", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_16261d692241", 22).
+child[ast_ts]("nde1ce47ba7f4875a_16261d692241", c, 0, "nde1ce47ba7f4875a_56a3472b1b37").
+node[ast_ts]("nde1ce47ba7f4875a_56a3472b1b37", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_56a3472b1b37", 22).
+child[ast_ts]("nde1ce47ba7f4875a_56a3472b1b37", left, 0, "nde1ce47ba7f4875a_821f6225eed6").
+node[ast_ts]("nde1ce47ba7f4875a_821f6225eed6", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_821f6225eed6", 22).
+child[ast_ts]("nde1ce47ba7f4875a_821f6225eed6", object, 0, "nde1ce47ba7f4875a_35147810bcdb").
+node[ast_ts]("nde1ce47ba7f4875a_35147810bcdb", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_35147810bcdb", 22).
+attr[ast_ts]("nde1ce47ba7f4875a_35147810bcdb", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_821f6225eed6", attribute, 0, "nde1ce47ba7f4875a_97732ebbe3dc").
+node[ast_ts]("nde1ce47ba7f4875a_97732ebbe3dc", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_97732ebbe3dc", 22).
+attr[ast_ts]("nde1ce47ba7f4875a_97732ebbe3dc", text, "cmd").
+attr[ast_ts]("nde1ce47ba7f4875a_56a3472b1b37", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_56a3472b1b37", right, 0, "nde1ce47ba7f4875a_97aec2ce1e03").
+node[ast_ts]("nde1ce47ba7f4875a_97aec2ce1e03", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_97aec2ce1e03", 22).
+child[ast_ts]("nde1ce47ba7f4875a_97aec2ce1e03", c, 0, "nde1ce47ba7f4875a_d6be3c0f04d3").
+node[ast_ts]("nde1ce47ba7f4875a_d6be3c0f04d3", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d6be3c0f04d3", 22).
+attr[ast_ts]("nde1ce47ba7f4875a_d6be3c0f04d3", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_97aec2ce1e03", c, 1, "nde1ce47ba7f4875a_01ccb8a7924c").
+node[ast_ts]("nde1ce47ba7f4875a_01ccb8a7924c", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_01ccb8a7924c", 22).
+attr[ast_ts]("nde1ce47ba7f4875a_01ccb8a7924c", text, "ls").
+child[ast_ts]("nde1ce47ba7f4875a_97aec2ce1e03", c, 2, "nde1ce47ba7f4875a_4b47a72d53ec").
+node[ast_ts]("nde1ce47ba7f4875a_4b47a72d53ec", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4b47a72d53ec", 22).
+attr[ast_ts]("nde1ce47ba7f4875a_4b47a72d53ec", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_16518ba78e83", c, 1, "nde1ce47ba7f4875a_0389697bbcc4").
+node[ast_ts]("nde1ce47ba7f4875a_0389697bbcc4", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0389697bbcc4", 24).
+last[ast_ts]("nde1ce47ba7f4875a_0389697bbcc4", 26).
+attr[ast_ts]("nde1ce47ba7f4875a_0389697bbcc4", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_0389697bbcc4", name, 0, "nde1ce47ba7f4875a_7f21e56684c1").
+node[ast_ts]("nde1ce47ba7f4875a_7f21e56684c1", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7f21e56684c1", 24).
+attr[ast_ts]("nde1ce47ba7f4875a_7f21e56684c1", text, "go").
+child[ast_ts]("nde1ce47ba7f4875a_0389697bbcc4", parameters, 0, "nde1ce47ba7f4875a_7b812278d8c3").
+node[ast_ts]("nde1ce47ba7f4875a_7b812278d8c3", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7b812278d8c3", 24).
+child[ast_ts]("nde1ce47ba7f4875a_7b812278d8c3", c, 0, "nde1ce47ba7f4875a_65dfd0cd237e").
+node[ast_ts]("nde1ce47ba7f4875a_65dfd0cd237e", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_65dfd0cd237e", 24).
+attr[ast_ts]("nde1ce47ba7f4875a_65dfd0cd237e", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_0389697bbcc4", body, 0, "nde1ce47ba7f4875a_7661112399e0").
+node[ast_ts]("nde1ce47ba7f4875a_7661112399e0", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7661112399e0", 25).
+last[ast_ts]("nde1ce47ba7f4875a_7661112399e0", 26).
+child[ast_ts]("nde1ce47ba7f4875a_7661112399e0", c, 0, "nde1ce47ba7f4875a_4de4467f0f01").
+node[ast_ts]("nde1ce47ba7f4875a_4de4467f0f01", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4de4467f0f01", 25).
+child[ast_ts]("nde1ce47ba7f4875a_4de4467f0f01", c, 0, "nde1ce47ba7f4875a_fd1431e2dcde").
+node[ast_ts]("nde1ce47ba7f4875a_fd1431e2dcde", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fd1431e2dcde", 25).
+child[ast_ts]("nde1ce47ba7f4875a_fd1431e2dcde", function, 0, "nde1ce47ba7f4875a_923d98fdea96").
+node[ast_ts]("nde1ce47ba7f4875a_923d98fdea96", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_923d98fdea96", 25).
+attr[ast_ts]("nde1ce47ba7f4875a_923d98fdea96", text, "print").
+child[ast_ts]("nde1ce47ba7f4875a_fd1431e2dcde", arguments, 0, "nde1ce47ba7f4875a_4b4cd67d69ca").
+node[ast_ts]("nde1ce47ba7f4875a_4b4cd67d69ca", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4b4cd67d69ca", 25).
+child[ast_ts]("nde1ce47ba7f4875a_4b4cd67d69ca", c, 0, "nde1ce47ba7f4875a_e557cb47f420").
+node[ast_ts]("nde1ce47ba7f4875a_e557cb47f420", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e557cb47f420", 25).
+child[ast_ts]("nde1ce47ba7f4875a_e557cb47f420", object, 0, "nde1ce47ba7f4875a_f27762b9475d").
+node[ast_ts]("nde1ce47ba7f4875a_f27762b9475d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f27762b9475d", 25).
+attr[ast_ts]("nde1ce47ba7f4875a_f27762b9475d", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_e557cb47f420", attribute, 0, "nde1ce47ba7f4875a_d36a06b6d6f5").
+node[ast_ts]("nde1ce47ba7f4875a_d36a06b6d6f5", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d36a06b6d6f5", 25).
+attr[ast_ts]("nde1ce47ba7f4875a_d36a06b6d6f5", text, "name").
+child[ast_ts]("nde1ce47ba7f4875a_7661112399e0", c, 1, "nde1ce47ba7f4875a_528f90fc2450").
+node[ast_ts]("nde1ce47ba7f4875a_528f90fc2450", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_528f90fc2450", 26).
+child[ast_ts]("nde1ce47ba7f4875a_528f90fc2450", c, 0, "nde1ce47ba7f4875a_fa00b05966da").
+node[ast_ts]("nde1ce47ba7f4875a_fa00b05966da", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fa00b05966da", 26).
+child[ast_ts]("nde1ce47ba7f4875a_fa00b05966da", function, 0, "nde1ce47ba7f4875a_36cde69ef462").
+node[ast_ts]("nde1ce47ba7f4875a_36cde69ef462", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_36cde69ef462", 26).
+child[ast_ts]("nde1ce47ba7f4875a_36cde69ef462", object, 0, "nde1ce47ba7f4875a_d56a4fe9afc2").
+node[ast_ts]("nde1ce47ba7f4875a_d56a4fe9afc2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d56a4fe9afc2", 26).
+attr[ast_ts]("nde1ce47ba7f4875a_d56a4fe9afc2", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_36cde69ef462", attribute, 0, "nde1ce47ba7f4875a_40063199b269").
+node[ast_ts]("nde1ce47ba7f4875a_40063199b269", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_40063199b269", 26).
+attr[ast_ts]("nde1ce47ba7f4875a_40063199b269", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_fa00b05966da", arguments, 0, "nde1ce47ba7f4875a_09493674ddca").
+node[ast_ts]("nde1ce47ba7f4875a_09493674ddca", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_09493674ddca", 26).
+child[ast_ts]("nde1ce47ba7f4875a_09493674ddca", c, 0, "nde1ce47ba7f4875a_d960f13b3ff7").
+node[ast_ts]("nde1ce47ba7f4875a_d960f13b3ff7", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d960f13b3ff7", 26).
+child[ast_ts]("nde1ce47ba7f4875a_d960f13b3ff7", object, 0, "nde1ce47ba7f4875a_bebeee96bb10").
+node[ast_ts]("nde1ce47ba7f4875a_bebeee96bb10", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bebeee96bb10", 26).
+attr[ast_ts]("nde1ce47ba7f4875a_bebeee96bb10", text, "self").
+child[ast_ts]("nde1ce47ba7f4875a_d960f13b3ff7", attribute, 0, "nde1ce47ba7f4875a_206361bcb1a1").
+node[ast_ts]("nde1ce47ba7f4875a_206361bcb1a1", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_206361bcb1a1", 26).
+attr[ast_ts]("nde1ce47ba7f4875a_206361bcb1a1", text, "cmd").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 9, "nde1ce47ba7f4875a_56c43ea72983").
+node[ast_ts]("nde1ce47ba7f4875a_56c43ea72983", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_56c43ea72983", 29).
+last[ast_ts]("nde1ce47ba7f4875a_56c43ea72983", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_56c43ea72983", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_56c43ea72983", name, 0, "nde1ce47ba7f4875a_98a106f1a178").
+node[ast_ts]("nde1ce47ba7f4875a_98a106f1a178", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_98a106f1a178", 29).
+attr[ast_ts]("nde1ce47ba7f4875a_98a106f1a178", text, "tainted_fstring_shell").
+child[ast_ts]("nde1ce47ba7f4875a_56c43ea72983", parameters, 0, "nde1ce47ba7f4875a_77034d489864").
+node[ast_ts]("nde1ce47ba7f4875a_77034d489864", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_77034d489864", 29).
+attr[ast_ts]("nde1ce47ba7f4875a_77034d489864", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_56c43ea72983", body, 0, "nde1ce47ba7f4875a_a1e3c80f0272").
+node[ast_ts]("nde1ce47ba7f4875a_a1e3c80f0272", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a1e3c80f0272", 30).
+last[ast_ts]("nde1ce47ba7f4875a_a1e3c80f0272", 31).
+child[ast_ts]("nde1ce47ba7f4875a_a1e3c80f0272", c, 0, "nde1ce47ba7f4875a_2531226f1a51").
+node[ast_ts]("nde1ce47ba7f4875a_2531226f1a51", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2531226f1a51", 30).
+child[ast_ts]("nde1ce47ba7f4875a_2531226f1a51", c, 0, "nde1ce47ba7f4875a_56680264e73f").
+node[ast_ts]("nde1ce47ba7f4875a_56680264e73f", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_56680264e73f", 30).
+child[ast_ts]("nde1ce47ba7f4875a_56680264e73f", left, 0, "nde1ce47ba7f4875a_ee62a66e4f9a").
+node[ast_ts]("nde1ce47ba7f4875a_ee62a66e4f9a", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ee62a66e4f9a", 30).
+attr[ast_ts]("nde1ce47ba7f4875a_ee62a66e4f9a", text, "name").
+attr[ast_ts]("nde1ce47ba7f4875a_56680264e73f", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_56680264e73f", right, 0, "nde1ce47ba7f4875a_5b5b9693112c").
+node[ast_ts]("nde1ce47ba7f4875a_5b5b9693112c", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5b5b9693112c", 30).
+child[ast_ts]("nde1ce47ba7f4875a_5b5b9693112c", function, 0, "nde1ce47ba7f4875a_69d52dee9e0e").
+node[ast_ts]("nde1ce47ba7f4875a_69d52dee9e0e", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_69d52dee9e0e", 30).
+attr[ast_ts]("nde1ce47ba7f4875a_69d52dee9e0e", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_5b5b9693112c", arguments, 0, "nde1ce47ba7f4875a_46e8bfa37414").
+node[ast_ts]("nde1ce47ba7f4875a_46e8bfa37414", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_46e8bfa37414", 30).
+attr[ast_ts]("nde1ce47ba7f4875a_46e8bfa37414", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_a1e3c80f0272", c, 1, "nde1ce47ba7f4875a_c5ec974bebd4").
+node[ast_ts]("nde1ce47ba7f4875a_c5ec974bebd4", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c5ec974bebd4", 31).
+child[ast_ts]("nde1ce47ba7f4875a_c5ec974bebd4", c, 0, "nde1ce47ba7f4875a_2e7f75f27e73").
+node[ast_ts]("nde1ce47ba7f4875a_2e7f75f27e73", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2e7f75f27e73", 31).
+child[ast_ts]("nde1ce47ba7f4875a_2e7f75f27e73", function, 0, "nde1ce47ba7f4875a_1ba7f6db8c3e").
+node[ast_ts]("nde1ce47ba7f4875a_1ba7f6db8c3e", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1ba7f6db8c3e", 31).
+child[ast_ts]("nde1ce47ba7f4875a_1ba7f6db8c3e", object, 0, "nde1ce47ba7f4875a_ae50bc4b7ee6").
+node[ast_ts]("nde1ce47ba7f4875a_ae50bc4b7ee6", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ae50bc4b7ee6", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_ae50bc4b7ee6", text, "subprocess").
+child[ast_ts]("nde1ce47ba7f4875a_1ba7f6db8c3e", attribute, 0, "nde1ce47ba7f4875a_cb1ea8981fcf").
+node[ast_ts]("nde1ce47ba7f4875a_cb1ea8981fcf", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cb1ea8981fcf", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_cb1ea8981fcf", text, "run").
+child[ast_ts]("nde1ce47ba7f4875a_2e7f75f27e73", arguments, 0, "nde1ce47ba7f4875a_450ace15d061").
+node[ast_ts]("nde1ce47ba7f4875a_450ace15d061", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_450ace15d061", 31).
+child[ast_ts]("nde1ce47ba7f4875a_450ace15d061", c, 0, "nde1ce47ba7f4875a_843be30956a1").
+node[ast_ts]("nde1ce47ba7f4875a_843be30956a1", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_843be30956a1", 31).
+child[ast_ts]("nde1ce47ba7f4875a_843be30956a1", c, 0, "nde1ce47ba7f4875a_cfe86c6b4bc9").
+node[ast_ts]("nde1ce47ba7f4875a_cfe86c6b4bc9", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cfe86c6b4bc9", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_cfe86c6b4bc9", text, "f\"").
+child[ast_ts]("nde1ce47ba7f4875a_843be30956a1", c, 1, "nde1ce47ba7f4875a_9a069421ae83").
+node[ast_ts]("nde1ce47ba7f4875a_9a069421ae83", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9a069421ae83", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_9a069421ae83", text, "ls ").
+child[ast_ts]("nde1ce47ba7f4875a_843be30956a1", c, 2, "nde1ce47ba7f4875a_d089158db4d8").
+node[ast_ts]("nde1ce47ba7f4875a_d089158db4d8", python, interpolation, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d089158db4d8", 31).
+child[ast_ts]("nde1ce47ba7f4875a_d089158db4d8", expression, 0, "nde1ce47ba7f4875a_9938eb0411ec").
+node[ast_ts]("nde1ce47ba7f4875a_9938eb0411ec", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9938eb0411ec", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_9938eb0411ec", text, "name").
+child[ast_ts]("nde1ce47ba7f4875a_843be30956a1", c, 3, "nde1ce47ba7f4875a_6941c4f1b22f").
+node[ast_ts]("nde1ce47ba7f4875a_6941c4f1b22f", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6941c4f1b22f", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_6941c4f1b22f", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_450ace15d061", c, 1, "nde1ce47ba7f4875a_6322724202d1").
+node[ast_ts]("nde1ce47ba7f4875a_6322724202d1", python, keyword_argument, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6322724202d1", 31).
+child[ast_ts]("nde1ce47ba7f4875a_6322724202d1", name, 0, "nde1ce47ba7f4875a_511ac88d381f").
+node[ast_ts]("nde1ce47ba7f4875a_511ac88d381f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_511ac88d381f", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_511ac88d381f", text, "shell").
+attr[ast_ts]("nde1ce47ba7f4875a_6322724202d1", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_6322724202d1", value, 0, "nde1ce47ba7f4875a_240e9fd55a32").
+node[ast_ts]("nde1ce47ba7f4875a_240e9fd55a32", python, true, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_240e9fd55a32", 31).
+attr[ast_ts]("nde1ce47ba7f4875a_240e9fd55a32", text, "True").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 10, "nde1ce47ba7f4875a_558905a94e14").
+node[ast_ts]("nde1ce47ba7f4875a_558905a94e14", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_558905a94e14", 34).
+last[ast_ts]("nde1ce47ba7f4875a_558905a94e14", 35).
+attr[ast_ts]("nde1ce47ba7f4875a_558905a94e14", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_558905a94e14", name, 0, "nde1ce47ba7f4875a_138bedadbfdc").
+node[ast_ts]("nde1ce47ba7f4875a_138bedadbfdc", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_138bedadbfdc", 34).
+attr[ast_ts]("nde1ce47ba7f4875a_138bedadbfdc", text, "tainted_input_eval").
+child[ast_ts]("nde1ce47ba7f4875a_558905a94e14", parameters, 0, "nde1ce47ba7f4875a_d42a1ab654ca").
+node[ast_ts]("nde1ce47ba7f4875a_d42a1ab654ca", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d42a1ab654ca", 34).
+attr[ast_ts]("nde1ce47ba7f4875a_d42a1ab654ca", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_558905a94e14", body, 0, "nde1ce47ba7f4875a_84665a2ab640").
+node[ast_ts]("nde1ce47ba7f4875a_84665a2ab640", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_84665a2ab640", 35).
+child[ast_ts]("nde1ce47ba7f4875a_84665a2ab640", c, 0, "nde1ce47ba7f4875a_e5b8a3d45edf").
+node[ast_ts]("nde1ce47ba7f4875a_e5b8a3d45edf", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e5b8a3d45edf", 35).
+child[ast_ts]("nde1ce47ba7f4875a_e5b8a3d45edf", c, 0, "nde1ce47ba7f4875a_77920779fc5e").
+node[ast_ts]("nde1ce47ba7f4875a_77920779fc5e", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_77920779fc5e", 35).
+child[ast_ts]("nde1ce47ba7f4875a_77920779fc5e", function, 0, "nde1ce47ba7f4875a_88a0a404d382").
+node[ast_ts]("nde1ce47ba7f4875a_88a0a404d382", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_88a0a404d382", 35).
+attr[ast_ts]("nde1ce47ba7f4875a_88a0a404d382", text, "eval").
+child[ast_ts]("nde1ce47ba7f4875a_77920779fc5e", arguments, 0, "nde1ce47ba7f4875a_e6a8c718def5").
+node[ast_ts]("nde1ce47ba7f4875a_e6a8c718def5", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e6a8c718def5", 35).
+child[ast_ts]("nde1ce47ba7f4875a_e6a8c718def5", c, 0, "nde1ce47ba7f4875a_6e9377eb5218").
+node[ast_ts]("nde1ce47ba7f4875a_6e9377eb5218", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6e9377eb5218", 35).
+child[ast_ts]("nde1ce47ba7f4875a_6e9377eb5218", function, 0, "nde1ce47ba7f4875a_0cfa60b38336").
+node[ast_ts]("nde1ce47ba7f4875a_0cfa60b38336", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0cfa60b38336", 35).
+attr[ast_ts]("nde1ce47ba7f4875a_0cfa60b38336", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_6e9377eb5218", arguments, 0, "nde1ce47ba7f4875a_601ce3c29f7c").
+node[ast_ts]("nde1ce47ba7f4875a_601ce3c29f7c", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_601ce3c29f7c", 35).
+attr[ast_ts]("nde1ce47ba7f4875a_601ce3c29f7c", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 11, "nde1ce47ba7f4875a_3a2f59842d85").
+node[ast_ts]("nde1ce47ba7f4875a_3a2f59842d85", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_3a2f59842d85", 38).
+last[ast_ts]("nde1ce47ba7f4875a_3a2f59842d85", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_3a2f59842d85", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_3a2f59842d85", name, 0, "nde1ce47ba7f4875a_bb08332ad183").
+node[ast_ts]("nde1ce47ba7f4875a_bb08332ad183", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bb08332ad183", 38).
+attr[ast_ts]("nde1ce47ba7f4875a_bb08332ad183", text, "tainted_env_open").
+child[ast_ts]("nde1ce47ba7f4875a_3a2f59842d85", parameters, 0, "nde1ce47ba7f4875a_2e6a4d85dce9").
+node[ast_ts]("nde1ce47ba7f4875a_2e6a4d85dce9", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2e6a4d85dce9", 38).
+attr[ast_ts]("nde1ce47ba7f4875a_2e6a4d85dce9", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_3a2f59842d85", body, 0, "nde1ce47ba7f4875a_fe227d03dfc1").
+node[ast_ts]("nde1ce47ba7f4875a_fe227d03dfc1", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fe227d03dfc1", 39).
+child[ast_ts]("nde1ce47ba7f4875a_fe227d03dfc1", c, 0, "nde1ce47ba7f4875a_6437a077935d").
+node[ast_ts]("nde1ce47ba7f4875a_6437a077935d", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6437a077935d", 39).
+child[ast_ts]("nde1ce47ba7f4875a_6437a077935d", c, 0, "nde1ce47ba7f4875a_17b2fe63abc0").
+node[ast_ts]("nde1ce47ba7f4875a_17b2fe63abc0", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_17b2fe63abc0", 39).
+child[ast_ts]("nde1ce47ba7f4875a_17b2fe63abc0", function, 0, "nde1ce47ba7f4875a_350184d235ff").
+node[ast_ts]("nde1ce47ba7f4875a_350184d235ff", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_350184d235ff", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_350184d235ff", text, "open").
+child[ast_ts]("nde1ce47ba7f4875a_17b2fe63abc0", arguments, 0, "nde1ce47ba7f4875a_7a7cfe63165b").
+node[ast_ts]("nde1ce47ba7f4875a_7a7cfe63165b", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7a7cfe63165b", 39).
+child[ast_ts]("nde1ce47ba7f4875a_7a7cfe63165b", c, 0, "nde1ce47ba7f4875a_9480b838bbcf").
+node[ast_ts]("nde1ce47ba7f4875a_9480b838bbcf", python, binary_operator, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9480b838bbcf", 39).
+child[ast_ts]("nde1ce47ba7f4875a_9480b838bbcf", left, 0, "nde1ce47ba7f4875a_090714d19533").
+node[ast_ts]("nde1ce47ba7f4875a_090714d19533", python, subscript, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_090714d19533", 39).
+child[ast_ts]("nde1ce47ba7f4875a_090714d19533", value, 0, "nde1ce47ba7f4875a_403080313b93").
+node[ast_ts]("nde1ce47ba7f4875a_403080313b93", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_403080313b93", 39).
+child[ast_ts]("nde1ce47ba7f4875a_403080313b93", object, 0, "nde1ce47ba7f4875a_5b2d7375681d").
+node[ast_ts]("nde1ce47ba7f4875a_5b2d7375681d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5b2d7375681d", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_5b2d7375681d", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_403080313b93", attribute, 0, "nde1ce47ba7f4875a_e63f6ca4727f").
+node[ast_ts]("nde1ce47ba7f4875a_e63f6ca4727f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e63f6ca4727f", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_e63f6ca4727f", text, "environ").
+child[ast_ts]("nde1ce47ba7f4875a_090714d19533", subscript, 0, "nde1ce47ba7f4875a_9e52b8401b21").
+node[ast_ts]("nde1ce47ba7f4875a_9e52b8401b21", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9e52b8401b21", 39).
+child[ast_ts]("nde1ce47ba7f4875a_9e52b8401b21", c, 0, "nde1ce47ba7f4875a_c474551c5c0e").
+node[ast_ts]("nde1ce47ba7f4875a_c474551c5c0e", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c474551c5c0e", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_c474551c5c0e", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_9e52b8401b21", c, 1, "nde1ce47ba7f4875a_0596f8df0654").
+node[ast_ts]("nde1ce47ba7f4875a_0596f8df0654", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0596f8df0654", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_0596f8df0654", text, "DATA_DIR").
+child[ast_ts]("nde1ce47ba7f4875a_9e52b8401b21", c, 2, "nde1ce47ba7f4875a_8c4419173ad9").
+node[ast_ts]("nde1ce47ba7f4875a_8c4419173ad9", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8c4419173ad9", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_8c4419173ad9", text, "\"").
+attr[ast_ts]("nde1ce47ba7f4875a_9480b838bbcf", operator, "+").
+child[ast_ts]("nde1ce47ba7f4875a_9480b838bbcf", right, 0, "nde1ce47ba7f4875a_e68041fe253d").
+node[ast_ts]("nde1ce47ba7f4875a_e68041fe253d", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e68041fe253d", 39).
+child[ast_ts]("nde1ce47ba7f4875a_e68041fe253d", c, 0, "nde1ce47ba7f4875a_faa080a4364c").
+node[ast_ts]("nde1ce47ba7f4875a_faa080a4364c", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_faa080a4364c", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_faa080a4364c", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_e68041fe253d", c, 1, "nde1ce47ba7f4875a_4273905a7a76").
+node[ast_ts]("nde1ce47ba7f4875a_4273905a7a76", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4273905a7a76", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_4273905a7a76", text, "/x.txt").
+child[ast_ts]("nde1ce47ba7f4875a_e68041fe253d", c, 2, "nde1ce47ba7f4875a_7fd4c1d081b3").
+node[ast_ts]("nde1ce47ba7f4875a_7fd4c1d081b3", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7fd4c1d081b3", 39).
+attr[ast_ts]("nde1ce47ba7f4875a_7fd4c1d081b3", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 12, "nde1ce47ba7f4875a_46c0a5ea0b19").
+node[ast_ts]("nde1ce47ba7f4875a_46c0a5ea0b19", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_46c0a5ea0b19", 42).
+last[ast_ts]("nde1ce47ba7f4875a_46c0a5ea0b19", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_46c0a5ea0b19", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_46c0a5ea0b19", name, 0, "nde1ce47ba7f4875a_525fc4ec8970").
+node[ast_ts]("nde1ce47ba7f4875a_525fc4ec8970", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_525fc4ec8970", 42).
+attr[ast_ts]("nde1ce47ba7f4875a_525fc4ec8970", text, "tainted_getenv_remove").
+child[ast_ts]("nde1ce47ba7f4875a_46c0a5ea0b19", parameters, 0, "nde1ce47ba7f4875a_251bbce84177").
+node[ast_ts]("nde1ce47ba7f4875a_251bbce84177", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_251bbce84177", 42).
+attr[ast_ts]("nde1ce47ba7f4875a_251bbce84177", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_46c0a5ea0b19", body, 0, "nde1ce47ba7f4875a_14add8cdc2ff").
+node[ast_ts]("nde1ce47ba7f4875a_14add8cdc2ff", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_14add8cdc2ff", 43).
+child[ast_ts]("nde1ce47ba7f4875a_14add8cdc2ff", c, 0, "nde1ce47ba7f4875a_1bfa041d9021").
+node[ast_ts]("nde1ce47ba7f4875a_1bfa041d9021", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1bfa041d9021", 43).
+child[ast_ts]("nde1ce47ba7f4875a_1bfa041d9021", c, 0, "nde1ce47ba7f4875a_cfc400e69dda").
+node[ast_ts]("nde1ce47ba7f4875a_cfc400e69dda", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cfc400e69dda", 43).
+child[ast_ts]("nde1ce47ba7f4875a_cfc400e69dda", function, 0, "nde1ce47ba7f4875a_49567ff2325a").
+node[ast_ts]("nde1ce47ba7f4875a_49567ff2325a", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_49567ff2325a", 43).
+child[ast_ts]("nde1ce47ba7f4875a_49567ff2325a", object, 0, "nde1ce47ba7f4875a_2fe4066be1a9").
+node[ast_ts]("nde1ce47ba7f4875a_2fe4066be1a9", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2fe4066be1a9", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_2fe4066be1a9", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_49567ff2325a", attribute, 0, "nde1ce47ba7f4875a_aba68c982b89").
+node[ast_ts]("nde1ce47ba7f4875a_aba68c982b89", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_aba68c982b89", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_aba68c982b89", text, "remove").
+child[ast_ts]("nde1ce47ba7f4875a_cfc400e69dda", arguments, 0, "nde1ce47ba7f4875a_44f20db1a788").
+node[ast_ts]("nde1ce47ba7f4875a_44f20db1a788", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_44f20db1a788", 43).
+child[ast_ts]("nde1ce47ba7f4875a_44f20db1a788", c, 0, "nde1ce47ba7f4875a_a01cff8578e9").
+node[ast_ts]("nde1ce47ba7f4875a_a01cff8578e9", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a01cff8578e9", 43).
+child[ast_ts]("nde1ce47ba7f4875a_a01cff8578e9", function, 0, "nde1ce47ba7f4875a_5774fe9f772c").
+node[ast_ts]("nde1ce47ba7f4875a_5774fe9f772c", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5774fe9f772c", 43).
+child[ast_ts]("nde1ce47ba7f4875a_5774fe9f772c", object, 0, "nde1ce47ba7f4875a_d1913511759f").
+node[ast_ts]("nde1ce47ba7f4875a_d1913511759f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d1913511759f", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_d1913511759f", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_5774fe9f772c", attribute, 0, "nde1ce47ba7f4875a_4af2c37f8313").
+node[ast_ts]("nde1ce47ba7f4875a_4af2c37f8313", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4af2c37f8313", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_4af2c37f8313", text, "getenv").
+child[ast_ts]("nde1ce47ba7f4875a_a01cff8578e9", arguments, 0, "nde1ce47ba7f4875a_86a68a1b5d49").
+node[ast_ts]("nde1ce47ba7f4875a_86a68a1b5d49", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_86a68a1b5d49", 43).
+child[ast_ts]("nde1ce47ba7f4875a_86a68a1b5d49", c, 0, "nde1ce47ba7f4875a_fba8d971f911").
+node[ast_ts]("nde1ce47ba7f4875a_fba8d971f911", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fba8d971f911", 43).
+child[ast_ts]("nde1ce47ba7f4875a_fba8d971f911", c, 0, "nde1ce47ba7f4875a_d95e1883a3fe").
+node[ast_ts]("nde1ce47ba7f4875a_d95e1883a3fe", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d95e1883a3fe", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_d95e1883a3fe", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_fba8d971f911", c, 1, "nde1ce47ba7f4875a_021938e21678").
+node[ast_ts]("nde1ce47ba7f4875a_021938e21678", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_021938e21678", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_021938e21678", text, "TMP_FILE").
+child[ast_ts]("nde1ce47ba7f4875a_fba8d971f911", c, 2, "nde1ce47ba7f4875a_abe37577a909").
+node[ast_ts]("nde1ce47ba7f4875a_abe37577a909", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_abe37577a909", 43).
+attr[ast_ts]("nde1ce47ba7f4875a_abe37577a909", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 13, "nde1ce47ba7f4875a_d9dcb740ff9f").
+node[ast_ts]("nde1ce47ba7f4875a_d9dcb740ff9f", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d9dcb740ff9f", 46).
+last[ast_ts]("nde1ce47ba7f4875a_d9dcb740ff9f", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_d9dcb740ff9f", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_d9dcb740ff9f", name, 0, "nde1ce47ba7f4875a_290dee20d855").
+node[ast_ts]("nde1ce47ba7f4875a_290dee20d855", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_290dee20d855", 46).
+attr[ast_ts]("nde1ce47ba7f4875a_290dee20d855", text, "tainted_argv_system").
+child[ast_ts]("nde1ce47ba7f4875a_d9dcb740ff9f", parameters, 0, "nde1ce47ba7f4875a_56c9b908ceea").
+node[ast_ts]("nde1ce47ba7f4875a_56c9b908ceea", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_56c9b908ceea", 46).
+attr[ast_ts]("nde1ce47ba7f4875a_56c9b908ceea", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_d9dcb740ff9f", body, 0, "nde1ce47ba7f4875a_22517ec26f60").
+node[ast_ts]("nde1ce47ba7f4875a_22517ec26f60", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_22517ec26f60", 47).
+child[ast_ts]("nde1ce47ba7f4875a_22517ec26f60", c, 0, "nde1ce47ba7f4875a_9b881f948828").
+node[ast_ts]("nde1ce47ba7f4875a_9b881f948828", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9b881f948828", 47).
+child[ast_ts]("nde1ce47ba7f4875a_9b881f948828", c, 0, "nde1ce47ba7f4875a_e7414e3783de").
+node[ast_ts]("nde1ce47ba7f4875a_e7414e3783de", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e7414e3783de", 47).
+child[ast_ts]("nde1ce47ba7f4875a_e7414e3783de", function, 0, "nde1ce47ba7f4875a_fad71050a72c").
+node[ast_ts]("nde1ce47ba7f4875a_fad71050a72c", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fad71050a72c", 47).
+child[ast_ts]("nde1ce47ba7f4875a_fad71050a72c", object, 0, "nde1ce47ba7f4875a_f5d2bf9a7be4").
+node[ast_ts]("nde1ce47ba7f4875a_f5d2bf9a7be4", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f5d2bf9a7be4", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_f5d2bf9a7be4", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_fad71050a72c", attribute, 0, "nde1ce47ba7f4875a_4098cc76d03b").
+node[ast_ts]("nde1ce47ba7f4875a_4098cc76d03b", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4098cc76d03b", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_4098cc76d03b", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_e7414e3783de", arguments, 0, "nde1ce47ba7f4875a_cb5a8a0b2e78").
+node[ast_ts]("nde1ce47ba7f4875a_cb5a8a0b2e78", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cb5a8a0b2e78", 47).
+child[ast_ts]("nde1ce47ba7f4875a_cb5a8a0b2e78", c, 0, "nde1ce47ba7f4875a_c2efc7830af3").
+node[ast_ts]("nde1ce47ba7f4875a_c2efc7830af3", python, binary_operator, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c2efc7830af3", 47).
+child[ast_ts]("nde1ce47ba7f4875a_c2efc7830af3", left, 0, "nde1ce47ba7f4875a_cb10ac791aa7").
+node[ast_ts]("nde1ce47ba7f4875a_cb10ac791aa7", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cb10ac791aa7", 47).
+child[ast_ts]("nde1ce47ba7f4875a_cb10ac791aa7", c, 0, "nde1ce47ba7f4875a_1451b3f89079").
+node[ast_ts]("nde1ce47ba7f4875a_1451b3f89079", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1451b3f89079", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_1451b3f89079", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_cb10ac791aa7", c, 1, "nde1ce47ba7f4875a_1a4eb2c9d360").
+node[ast_ts]("nde1ce47ba7f4875a_1a4eb2c9d360", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1a4eb2c9d360", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_1a4eb2c9d360", text, "echo ").
+child[ast_ts]("nde1ce47ba7f4875a_cb10ac791aa7", c, 2, "nde1ce47ba7f4875a_ae97ab01d98e").
+node[ast_ts]("nde1ce47ba7f4875a_ae97ab01d98e", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ae97ab01d98e", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_ae97ab01d98e", text, "\"").
+attr[ast_ts]("nde1ce47ba7f4875a_c2efc7830af3", operator, "+").
+child[ast_ts]("nde1ce47ba7f4875a_c2efc7830af3", right, 0, "nde1ce47ba7f4875a_29cc71d4af86").
+node[ast_ts]("nde1ce47ba7f4875a_29cc71d4af86", python, subscript, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_29cc71d4af86", 47).
+child[ast_ts]("nde1ce47ba7f4875a_29cc71d4af86", value, 0, "nde1ce47ba7f4875a_7bec9d4b451c").
+node[ast_ts]("nde1ce47ba7f4875a_7bec9d4b451c", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7bec9d4b451c", 47).
+child[ast_ts]("nde1ce47ba7f4875a_7bec9d4b451c", object, 0, "nde1ce47ba7f4875a_50f826238721").
+node[ast_ts]("nde1ce47ba7f4875a_50f826238721", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_50f826238721", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_50f826238721", text, "sys").
+child[ast_ts]("nde1ce47ba7f4875a_7bec9d4b451c", attribute, 0, "nde1ce47ba7f4875a_a08439b5d85e").
+node[ast_ts]("nde1ce47ba7f4875a_a08439b5d85e", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a08439b5d85e", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_a08439b5d85e", text, "argv").
+child[ast_ts]("nde1ce47ba7f4875a_29cc71d4af86", subscript, 0, "nde1ce47ba7f4875a_a4b24ed0d5ea").
+node[ast_ts]("nde1ce47ba7f4875a_a4b24ed0d5ea", python, integer, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a4b24ed0d5ea", 47).
+attr[ast_ts]("nde1ce47ba7f4875a_a4b24ed0d5ea", text, "1").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 14, "nde1ce47ba7f4875a_f48ef09e583d").
+node[ast_ts]("nde1ce47ba7f4875a_f48ef09e583d", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f48ef09e583d", 50).
+last[ast_ts]("nde1ce47ba7f4875a_f48ef09e583d", 51).
+attr[ast_ts]("nde1ce47ba7f4875a_f48ef09e583d", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_f48ef09e583d", name, 0, "nde1ce47ba7f4875a_8b3cbd849942").
+node[ast_ts]("nde1ce47ba7f4875a_8b3cbd849942", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8b3cbd849942", 50).
+attr[ast_ts]("nde1ce47ba7f4875a_8b3cbd849942", text, "tainted_helper").
+child[ast_ts]("nde1ce47ba7f4875a_f48ef09e583d", parameters, 0, "nde1ce47ba7f4875a_6d47b58cb2a9").
+node[ast_ts]("nde1ce47ba7f4875a_6d47b58cb2a9", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6d47b58cb2a9", 50).
+attr[ast_ts]("nde1ce47ba7f4875a_6d47b58cb2a9", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_f48ef09e583d", body, 0, "nde1ce47ba7f4875a_55915f3bd101").
+node[ast_ts]("nde1ce47ba7f4875a_55915f3bd101", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_55915f3bd101", 51).
+child[ast_ts]("nde1ce47ba7f4875a_55915f3bd101", c, 0, "nde1ce47ba7f4875a_391c2988e67d").
+node[ast_ts]("nde1ce47ba7f4875a_391c2988e67d", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_391c2988e67d", 51).
+child[ast_ts]("nde1ce47ba7f4875a_391c2988e67d", c, 0, "nde1ce47ba7f4875a_f389411523c4").
+node[ast_ts]("nde1ce47ba7f4875a_f389411523c4", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f389411523c4", 51).
+child[ast_ts]("nde1ce47ba7f4875a_f389411523c4", function, 0, "nde1ce47ba7f4875a_25bdc17423f4").
+node[ast_ts]("nde1ce47ba7f4875a_25bdc17423f4", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_25bdc17423f4", 51).
+child[ast_ts]("nde1ce47ba7f4875a_25bdc17423f4", object, 0, "nde1ce47ba7f4875a_9bb42c1a6f55").
+node[ast_ts]("nde1ce47ba7f4875a_9bb42c1a6f55", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9bb42c1a6f55", 51).
+attr[ast_ts]("nde1ce47ba7f4875a_9bb42c1a6f55", text, "helpers").
+child[ast_ts]("nde1ce47ba7f4875a_25bdc17423f4", attribute, 0, "nde1ce47ba7f4875a_c947b5b03d74").
+node[ast_ts]("nde1ce47ba7f4875a_c947b5b03d74", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c947b5b03d74", 51).
+attr[ast_ts]("nde1ce47ba7f4875a_c947b5b03d74", text, "run").
+child[ast_ts]("nde1ce47ba7f4875a_f389411523c4", arguments, 0, "nde1ce47ba7f4875a_9a8d5b2d8c61").
+node[ast_ts]("nde1ce47ba7f4875a_9a8d5b2d8c61", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9a8d5b2d8c61", 51).
+child[ast_ts]("nde1ce47ba7f4875a_9a8d5b2d8c61", c, 0, "nde1ce47ba7f4875a_e0b7bd9ca420").
+node[ast_ts]("nde1ce47ba7f4875a_e0b7bd9ca420", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e0b7bd9ca420", 51).
+child[ast_ts]("nde1ce47ba7f4875a_e0b7bd9ca420", function, 0, "nde1ce47ba7f4875a_b000bdf83d9f").
+node[ast_ts]("nde1ce47ba7f4875a_b000bdf83d9f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b000bdf83d9f", 51).
+attr[ast_ts]("nde1ce47ba7f4875a_b000bdf83d9f", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_e0b7bd9ca420", arguments, 0, "nde1ce47ba7f4875a_a6d49e6814bb").
+node[ast_ts]("nde1ce47ba7f4875a_a6d49e6814bb", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a6d49e6814bb", 51).
+attr[ast_ts]("nde1ce47ba7f4875a_a6d49e6814bb", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 15, "nde1ce47ba7f4875a_d9bcd21eb3d1").
+node[ast_ts]("nde1ce47ba7f4875a_d9bcd21eb3d1", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d9bcd21eb3d1", 54).
+last[ast_ts]("nde1ce47ba7f4875a_d9bcd21eb3d1", 56).
+attr[ast_ts]("nde1ce47ba7f4875a_d9bcd21eb3d1", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_d9bcd21eb3d1", name, 0, "nde1ce47ba7f4875a_b4453ee35cb2").
+node[ast_ts]("nde1ce47ba7f4875a_b4453ee35cb2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b4453ee35cb2", 54).
+attr[ast_ts]("nde1ce47ba7f4875a_b4453ee35cb2", text, "tainted_wrap").
+child[ast_ts]("nde1ce47ba7f4875a_d9bcd21eb3d1", parameters, 0, "nde1ce47ba7f4875a_d45e1a1ad494").
+node[ast_ts]("nde1ce47ba7f4875a_d45e1a1ad494", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d45e1a1ad494", 54).
+attr[ast_ts]("nde1ce47ba7f4875a_d45e1a1ad494", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_d9bcd21eb3d1", body, 0, "nde1ce47ba7f4875a_6eb23a8de502").
+node[ast_ts]("nde1ce47ba7f4875a_6eb23a8de502", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6eb23a8de502", 55).
+last[ast_ts]("nde1ce47ba7f4875a_6eb23a8de502", 56).
+child[ast_ts]("nde1ce47ba7f4875a_6eb23a8de502", c, 0, "nde1ce47ba7f4875a_8649ecf1a082").
+node[ast_ts]("nde1ce47ba7f4875a_8649ecf1a082", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8649ecf1a082", 55).
+child[ast_ts]("nde1ce47ba7f4875a_8649ecf1a082", c, 0, "nde1ce47ba7f4875a_ba119c739031").
+node[ast_ts]("nde1ce47ba7f4875a_ba119c739031", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ba119c739031", 55).
+child[ast_ts]("nde1ce47ba7f4875a_ba119c739031", left, 0, "nde1ce47ba7f4875a_f6cdc64d16f1").
+node[ast_ts]("nde1ce47ba7f4875a_f6cdc64d16f1", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f6cdc64d16f1", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_f6cdc64d16f1", text, "cmd").
+attr[ast_ts]("nde1ce47ba7f4875a_ba119c739031", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_ba119c739031", right, 0, "nde1ce47ba7f4875a_d5918c6852ef").
+node[ast_ts]("nde1ce47ba7f4875a_d5918c6852ef", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d5918c6852ef", 55).
+child[ast_ts]("nde1ce47ba7f4875a_d5918c6852ef", function, 0, "nde1ce47ba7f4875a_33682a7bb4aa").
+node[ast_ts]("nde1ce47ba7f4875a_33682a7bb4aa", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_33682a7bb4aa", 55).
+child[ast_ts]("nde1ce47ba7f4875a_33682a7bb4aa", object, 0, "nde1ce47ba7f4875a_1dc3a8a77484").
+node[ast_ts]("nde1ce47ba7f4875a_1dc3a8a77484", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1dc3a8a77484", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_1dc3a8a77484", text, "helpers").
+child[ast_ts]("nde1ce47ba7f4875a_33682a7bb4aa", attribute, 0, "nde1ce47ba7f4875a_6d25800f27a2").
+node[ast_ts]("nde1ce47ba7f4875a_6d25800f27a2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6d25800f27a2", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_6d25800f27a2", text, "decorate").
+child[ast_ts]("nde1ce47ba7f4875a_d5918c6852ef", arguments, 0, "nde1ce47ba7f4875a_5bd905be09ed").
+node[ast_ts]("nde1ce47ba7f4875a_5bd905be09ed", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5bd905be09ed", 55).
+child[ast_ts]("nde1ce47ba7f4875a_5bd905be09ed", c, 0, "nde1ce47ba7f4875a_254873d4a0e4").
+node[ast_ts]("nde1ce47ba7f4875a_254873d4a0e4", python, subscript, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_254873d4a0e4", 55).
+child[ast_ts]("nde1ce47ba7f4875a_254873d4a0e4", value, 0, "nde1ce47ba7f4875a_9cf3db89d950").
+node[ast_ts]("nde1ce47ba7f4875a_9cf3db89d950", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9cf3db89d950", 55).
+child[ast_ts]("nde1ce47ba7f4875a_9cf3db89d950", object, 0, "nde1ce47ba7f4875a_74c34905558f").
+node[ast_ts]("nde1ce47ba7f4875a_74c34905558f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_74c34905558f", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_74c34905558f", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_9cf3db89d950", attribute, 0, "nde1ce47ba7f4875a_53f4da76fefd").
+node[ast_ts]("nde1ce47ba7f4875a_53f4da76fefd", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_53f4da76fefd", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_53f4da76fefd", text, "environ").
+child[ast_ts]("nde1ce47ba7f4875a_254873d4a0e4", subscript, 0, "nde1ce47ba7f4875a_a315c867efdb").
+node[ast_ts]("nde1ce47ba7f4875a_a315c867efdb", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a315c867efdb", 55).
+child[ast_ts]("nde1ce47ba7f4875a_a315c867efdb", c, 0, "nde1ce47ba7f4875a_353fdcc90c44").
+node[ast_ts]("nde1ce47ba7f4875a_353fdcc90c44", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_353fdcc90c44", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_353fdcc90c44", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_a315c867efdb", c, 1, "nde1ce47ba7f4875a_82ec22b7945f").
+node[ast_ts]("nde1ce47ba7f4875a_82ec22b7945f", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_82ec22b7945f", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_82ec22b7945f", text, "CMD").
+child[ast_ts]("nde1ce47ba7f4875a_a315c867efdb", c, 2, "nde1ce47ba7f4875a_ba3fe627ef3b").
+node[ast_ts]("nde1ce47ba7f4875a_ba3fe627ef3b", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ba3fe627ef3b", 55).
+attr[ast_ts]("nde1ce47ba7f4875a_ba3fe627ef3b", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_6eb23a8de502", c, 1, "nde1ce47ba7f4875a_01edfc7e890f").
+node[ast_ts]("nde1ce47ba7f4875a_01edfc7e890f", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_01edfc7e890f", 56).
+child[ast_ts]("nde1ce47ba7f4875a_01edfc7e890f", c, 0, "nde1ce47ba7f4875a_0854862ef8bc").
+node[ast_ts]("nde1ce47ba7f4875a_0854862ef8bc", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0854862ef8bc", 56).
+child[ast_ts]("nde1ce47ba7f4875a_0854862ef8bc", function, 0, "nde1ce47ba7f4875a_d43610e9e74d").
+node[ast_ts]("nde1ce47ba7f4875a_d43610e9e74d", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d43610e9e74d", 56).
+child[ast_ts]("nde1ce47ba7f4875a_d43610e9e74d", object, 0, "nde1ce47ba7f4875a_133d8fdbedf9").
+node[ast_ts]("nde1ce47ba7f4875a_133d8fdbedf9", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_133d8fdbedf9", 56).
+attr[ast_ts]("nde1ce47ba7f4875a_133d8fdbedf9", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_d43610e9e74d", attribute, 0, "nde1ce47ba7f4875a_df7f02aa4cf0").
+node[ast_ts]("nde1ce47ba7f4875a_df7f02aa4cf0", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_df7f02aa4cf0", 56).
+attr[ast_ts]("nde1ce47ba7f4875a_df7f02aa4cf0", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_0854862ef8bc", arguments, 0, "nde1ce47ba7f4875a_918c80ab4978").
+node[ast_ts]("nde1ce47ba7f4875a_918c80ab4978", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_918c80ab4978", 56).
+child[ast_ts]("nde1ce47ba7f4875a_918c80ab4978", c, 0, "nde1ce47ba7f4875a_257829939dfb").
+node[ast_ts]("nde1ce47ba7f4875a_257829939dfb", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_257829939dfb", 56).
+attr[ast_ts]("nde1ce47ba7f4875a_257829939dfb", text, "cmd").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 16, "nde1ce47ba7f4875a_f7db82815566").
+node[ast_ts]("nde1ce47ba7f4875a_f7db82815566", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f7db82815566", 59).
+last[ast_ts]("nde1ce47ba7f4875a_f7db82815566", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_f7db82815566", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_f7db82815566", name, 0, "nde1ce47ba7f4875a_1a576d5e5c12").
+node[ast_ts]("nde1ce47ba7f4875a_1a576d5e5c12", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1a576d5e5c12", 59).
+attr[ast_ts]("nde1ce47ba7f4875a_1a576d5e5c12", text, "tainted_args").
+child[ast_ts]("nde1ce47ba7f4875a_f7db82815566", parameters, 0, "nde1ce47ba7f4875a_e1db973de706").
+node[ast_ts]("nde1ce47ba7f4875a_e1db973de706", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e1db973de706", 59).
+attr[ast_ts]("nde1ce47ba7f4875a_e1db973de706", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_f7db82815566", body, 0, "nde1ce47ba7f4875a_62394abc5e04").
+node[ast_ts]("nde1ce47ba7f4875a_62394abc5e04", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_62394abc5e04", 60).
+child[ast_ts]("nde1ce47ba7f4875a_62394abc5e04", c, 0, "nde1ce47ba7f4875a_99bab14b2acc").
+node[ast_ts]("nde1ce47ba7f4875a_99bab14b2acc", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_99bab14b2acc", 60).
+child[ast_ts]("nde1ce47ba7f4875a_99bab14b2acc", c, 0, "nde1ce47ba7f4875a_94497e0336c7").
+node[ast_ts]("nde1ce47ba7f4875a_94497e0336c7", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_94497e0336c7", 60).
+child[ast_ts]("nde1ce47ba7f4875a_94497e0336c7", function, 0, "nde1ce47ba7f4875a_341e878bc857").
+node[ast_ts]("nde1ce47ba7f4875a_341e878bc857", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_341e878bc857", 60).
+child[ast_ts]("nde1ce47ba7f4875a_341e878bc857", object, 0, "nde1ce47ba7f4875a_31b888607379").
+node[ast_ts]("nde1ce47ba7f4875a_31b888607379", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_31b888607379", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_31b888607379", text, "helpers").
+child[ast_ts]("nde1ce47ba7f4875a_341e878bc857", attribute, 0, "nde1ce47ba7f4875a_61cafc85f355").
+node[ast_ts]("nde1ce47ba7f4875a_61cafc85f355", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_61cafc85f355", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_61cafc85f355", text, "spawn").
+child[ast_ts]("nde1ce47ba7f4875a_94497e0336c7", arguments, 0, "nde1ce47ba7f4875a_83e29b87b8ba").
+node[ast_ts]("nde1ce47ba7f4875a_83e29b87b8ba", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_83e29b87b8ba", 60).
+child[ast_ts]("nde1ce47ba7f4875a_83e29b87b8ba", c, 0, "nde1ce47ba7f4875a_471b92e99a92").
+node[ast_ts]("nde1ce47ba7f4875a_471b92e99a92", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_471b92e99a92", 60).
+child[ast_ts]("nde1ce47ba7f4875a_471b92e99a92", c, 0, "nde1ce47ba7f4875a_0773da9f3599").
+node[ast_ts]("nde1ce47ba7f4875a_0773da9f3599", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0773da9f3599", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_0773da9f3599", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_471b92e99a92", c, 1, "nde1ce47ba7f4875a_2f41b5ad5c82").
+node[ast_ts]("nde1ce47ba7f4875a_2f41b5ad5c82", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2f41b5ad5c82", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_2f41b5ad5c82", text, "ls").
+child[ast_ts]("nde1ce47ba7f4875a_471b92e99a92", c, 2, "nde1ce47ba7f4875a_79e11e440bae").
+node[ast_ts]("nde1ce47ba7f4875a_79e11e440bae", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_79e11e440bae", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_79e11e440bae", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_83e29b87b8ba", c, 1, "nde1ce47ba7f4875a_44c50f84bc69").
+node[ast_ts]("nde1ce47ba7f4875a_44c50f84bc69", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_44c50f84bc69", 60).
+child[ast_ts]("nde1ce47ba7f4875a_44c50f84bc69", c, 0, "nde1ce47ba7f4875a_b6b99b550367").
+node[ast_ts]("nde1ce47ba7f4875a_b6b99b550367", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b6b99b550367", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_b6b99b550367", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_44c50f84bc69", c, 1, "nde1ce47ba7f4875a_002269de0f87").
+node[ast_ts]("nde1ce47ba7f4875a_002269de0f87", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_002269de0f87", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_002269de0f87", text, "-l").
+child[ast_ts]("nde1ce47ba7f4875a_44c50f84bc69", c, 2, "nde1ce47ba7f4875a_ade5145ed778").
+node[ast_ts]("nde1ce47ba7f4875a_ade5145ed778", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ade5145ed778", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_ade5145ed778", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_83e29b87b8ba", c, 2, "nde1ce47ba7f4875a_f95a396320bc").
+node[ast_ts]("nde1ce47ba7f4875a_f95a396320bc", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f95a396320bc", 60).
+child[ast_ts]("nde1ce47ba7f4875a_f95a396320bc", function, 0, "nde1ce47ba7f4875a_f24d5c8a8c29").
+node[ast_ts]("nde1ce47ba7f4875a_f24d5c8a8c29", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f24d5c8a8c29", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_f24d5c8a8c29", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_f95a396320bc", arguments, 0, "nde1ce47ba7f4875a_e21cfa65a6a9").
+node[ast_ts]("nde1ce47ba7f4875a_e21cfa65a6a9", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e21cfa65a6a9", 60).
+attr[ast_ts]("nde1ce47ba7f4875a_e21cfa65a6a9", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 17, "nde1ce47ba7f4875a_5962bf39eebe").
+node[ast_ts]("nde1ce47ba7f4875a_5962bf39eebe", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5962bf39eebe", 63).
+last[ast_ts]("nde1ce47ba7f4875a_5962bf39eebe", 66).
+attr[ast_ts]("nde1ce47ba7f4875a_5962bf39eebe", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_5962bf39eebe", name, 0, "nde1ce47ba7f4875a_be1f19afa000").
+node[ast_ts]("nde1ce47ba7f4875a_be1f19afa000", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_be1f19afa000", 63).
+attr[ast_ts]("nde1ce47ba7f4875a_be1f19afa000", text, "tainted_file_sql").
+child[ast_ts]("nde1ce47ba7f4875a_5962bf39eebe", parameters, 0, "nde1ce47ba7f4875a_63def378db5f").
+node[ast_ts]("nde1ce47ba7f4875a_63def378db5f", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_63def378db5f", 63).
+attr[ast_ts]("nde1ce47ba7f4875a_63def378db5f", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_5962bf39eebe", body, 0, "nde1ce47ba7f4875a_ff9a7d1037b7").
+node[ast_ts]("nde1ce47ba7f4875a_ff9a7d1037b7", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ff9a7d1037b7", 64).
+last[ast_ts]("nde1ce47ba7f4875a_ff9a7d1037b7", 66).
+child[ast_ts]("nde1ce47ba7f4875a_ff9a7d1037b7", c, 0, "nde1ce47ba7f4875a_a6b278ff6f84").
+node[ast_ts]("nde1ce47ba7f4875a_a6b278ff6f84", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a6b278ff6f84", 64).
+child[ast_ts]("nde1ce47ba7f4875a_a6b278ff6f84", c, 0, "nde1ce47ba7f4875a_d36a506e2926").
+node[ast_ts]("nde1ce47ba7f4875a_d36a506e2926", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d36a506e2926", 64).
+child[ast_ts]("nde1ce47ba7f4875a_d36a506e2926", left, 0, "nde1ce47ba7f4875a_fd402021b040").
+node[ast_ts]("nde1ce47ba7f4875a_fd402021b040", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fd402021b040", 64).
+attr[ast_ts]("nde1ce47ba7f4875a_fd402021b040", text, "q").
+attr[ast_ts]("nde1ce47ba7f4875a_d36a506e2926", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_d36a506e2926", right, 0, "nde1ce47ba7f4875a_4606119c36b3").
+node[ast_ts]("nde1ce47ba7f4875a_4606119c36b3", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4606119c36b3", 64).
+child[ast_ts]("nde1ce47ba7f4875a_4606119c36b3", function, 0, "nde1ce47ba7f4875a_c0b6f27ed0e3").
+node[ast_ts]("nde1ce47ba7f4875a_c0b6f27ed0e3", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c0b6f27ed0e3", 64).
+child[ast_ts]("nde1ce47ba7f4875a_c0b6f27ed0e3", object, 0, "nde1ce47ba7f4875a_2ac9369faebd").
+node[ast_ts]("nde1ce47ba7f4875a_2ac9369faebd", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2ac9369faebd", 64).
+child[ast_ts]("nde1ce47ba7f4875a_2ac9369faebd", function, 0, "nde1ce47ba7f4875a_cf1fc20e3202").
+node[ast_ts]("nde1ce47ba7f4875a_cf1fc20e3202", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cf1fc20e3202", 64).
+attr[ast_ts]("nde1ce47ba7f4875a_cf1fc20e3202", text, "open").
+child[ast_ts]("nde1ce47ba7f4875a_2ac9369faebd", arguments, 0, "nde1ce47ba7f4875a_2d95d1d127ad").
+node[ast_ts]("nde1ce47ba7f4875a_2d95d1d127ad", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2d95d1d127ad", 64).
+child[ast_ts]("nde1ce47ba7f4875a_2d95d1d127ad", c, 0, "nde1ce47ba7f4875a_ea1e709d43e9").
+node[ast_ts]("nde1ce47ba7f4875a_ea1e709d43e9", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ea1e709d43e9", 64).
+child[ast_ts]("nde1ce47ba7f4875a_ea1e709d43e9", c, 0, "nde1ce47ba7f4875a_7a49968062ea").
+node[ast_ts]("nde1ce47ba7f4875a_7a49968062ea", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7a49968062ea", 64).
+attr[ast_ts]("nde1ce47ba7f4875a_7a49968062ea", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_ea1e709d43e9", c, 1, "nde1ce47ba7f4875a_9960adfbfc69").
+node[ast_ts]("nde1ce47ba7f4875a_9960adfbfc69", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9960adfbfc69", 64).
+attr[ast_ts]("nde1ce47ba7f4875a_9960adfbfc69", text, "q.txt").
+child[ast_ts]("nde1ce47ba7f4875a_ea1e709d43e9", c, 2, "nde1ce47ba7f4875a_c4601bd50e5d").
+node[ast_ts]("nde1ce47ba7f4875a_c4601bd50e5d", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c4601bd50e5d", 64).
+attr[ast_ts]("nde1ce47ba7f4875a_c4601bd50e5d", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_c0b6f27ed0e3", attribute, 0, "nde1ce47ba7f4875a_a1cb02a62759").
+node[ast_ts]("nde1ce47ba7f4875a_a1cb02a62759", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a1cb02a62759", 64).
+attr[ast_ts]("nde1ce47ba7f4875a_a1cb02a62759", text, "read").
+child[ast_ts]("nde1ce47ba7f4875a_4606119c36b3", arguments, 0, "nde1ce47ba7f4875a_11e194c34102").
+node[ast_ts]("nde1ce47ba7f4875a_11e194c34102", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_11e194c34102", 64).
+attr[ast_ts]("nde1ce47ba7f4875a_11e194c34102", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_ff9a7d1037b7", c, 1, "nde1ce47ba7f4875a_e55941d5f14e").
+node[ast_ts]("nde1ce47ba7f4875a_e55941d5f14e", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e55941d5f14e", 65).
+child[ast_ts]("nde1ce47ba7f4875a_e55941d5f14e", c, 0, "nde1ce47ba7f4875a_dc7177e13bce").
+node[ast_ts]("nde1ce47ba7f4875a_dc7177e13bce", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_dc7177e13bce", 65).
+child[ast_ts]("nde1ce47ba7f4875a_dc7177e13bce", left, 0, "nde1ce47ba7f4875a_cc91a38b62e9").
+node[ast_ts]("nde1ce47ba7f4875a_cc91a38b62e9", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cc91a38b62e9", 65).
+attr[ast_ts]("nde1ce47ba7f4875a_cc91a38b62e9", text, "con").
+attr[ast_ts]("nde1ce47ba7f4875a_dc7177e13bce", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_dc7177e13bce", right, 0, "nde1ce47ba7f4875a_0026f7954e44").
+node[ast_ts]("nde1ce47ba7f4875a_0026f7954e44", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0026f7954e44", 65).
+child[ast_ts]("nde1ce47ba7f4875a_0026f7954e44", function, 0, "nde1ce47ba7f4875a_5844135e6192").
+node[ast_ts]("nde1ce47ba7f4875a_5844135e6192", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5844135e6192", 65).
+child[ast_ts]("nde1ce47ba7f4875a_5844135e6192", object, 0, "nde1ce47ba7f4875a_ee6336dbc846").
+node[ast_ts]("nde1ce47ba7f4875a_ee6336dbc846", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ee6336dbc846", 65).
+attr[ast_ts]("nde1ce47ba7f4875a_ee6336dbc846", text, "sqlite3").
+child[ast_ts]("nde1ce47ba7f4875a_5844135e6192", attribute, 0, "nde1ce47ba7f4875a_c18fef9deb85").
+node[ast_ts]("nde1ce47ba7f4875a_c18fef9deb85", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c18fef9deb85", 65).
+attr[ast_ts]("nde1ce47ba7f4875a_c18fef9deb85", text, "connect").
+child[ast_ts]("nde1ce47ba7f4875a_0026f7954e44", arguments, 0, "nde1ce47ba7f4875a_f2af1bf6b595").
+node[ast_ts]("nde1ce47ba7f4875a_f2af1bf6b595", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f2af1bf6b595", 65).
+child[ast_ts]("nde1ce47ba7f4875a_f2af1bf6b595", c, 0, "nde1ce47ba7f4875a_9513f8ae5f29").
+node[ast_ts]("nde1ce47ba7f4875a_9513f8ae5f29", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9513f8ae5f29", 65).
+child[ast_ts]("nde1ce47ba7f4875a_9513f8ae5f29", c, 0, "nde1ce47ba7f4875a_e47f7609a773").
+node[ast_ts]("nde1ce47ba7f4875a_e47f7609a773", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e47f7609a773", 65).
+attr[ast_ts]("nde1ce47ba7f4875a_e47f7609a773", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_9513f8ae5f29", c, 1, "nde1ce47ba7f4875a_5dfa00c193cb").
+node[ast_ts]("nde1ce47ba7f4875a_5dfa00c193cb", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5dfa00c193cb", 65).
+attr[ast_ts]("nde1ce47ba7f4875a_5dfa00c193cb", text, ":memory:").
+child[ast_ts]("nde1ce47ba7f4875a_9513f8ae5f29", c, 2, "nde1ce47ba7f4875a_4c5aa4cfaf0c").
+node[ast_ts]("nde1ce47ba7f4875a_4c5aa4cfaf0c", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4c5aa4cfaf0c", 65).
+attr[ast_ts]("nde1ce47ba7f4875a_4c5aa4cfaf0c", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_ff9a7d1037b7", c, 2, "nde1ce47ba7f4875a_9453ca65b199").
+node[ast_ts]("nde1ce47ba7f4875a_9453ca65b199", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9453ca65b199", 66).
+child[ast_ts]("nde1ce47ba7f4875a_9453ca65b199", c, 0, "nde1ce47ba7f4875a_8109769bf1b3").
+node[ast_ts]("nde1ce47ba7f4875a_8109769bf1b3", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8109769bf1b3", 66).
+child[ast_ts]("nde1ce47ba7f4875a_8109769bf1b3", function, 0, "nde1ce47ba7f4875a_146e9604b033").
+node[ast_ts]("nde1ce47ba7f4875a_146e9604b033", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_146e9604b033", 66).
+child[ast_ts]("nde1ce47ba7f4875a_146e9604b033", object, 0, "nde1ce47ba7f4875a_e045d55744ee").
+node[ast_ts]("nde1ce47ba7f4875a_e045d55744ee", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e045d55744ee", 66).
+attr[ast_ts]("nde1ce47ba7f4875a_e045d55744ee", text, "con").
+child[ast_ts]("nde1ce47ba7f4875a_146e9604b033", attribute, 0, "nde1ce47ba7f4875a_323d5d97cdd4").
+node[ast_ts]("nde1ce47ba7f4875a_323d5d97cdd4", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_323d5d97cdd4", 66).
+attr[ast_ts]("nde1ce47ba7f4875a_323d5d97cdd4", text, "execute").
+child[ast_ts]("nde1ce47ba7f4875a_8109769bf1b3", arguments, 0, "nde1ce47ba7f4875a_890fb093e237").
+node[ast_ts]("nde1ce47ba7f4875a_890fb093e237", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_890fb093e237", 66).
+child[ast_ts]("nde1ce47ba7f4875a_890fb093e237", c, 0, "nde1ce47ba7f4875a_68fb5ce55730").
+node[ast_ts]("nde1ce47ba7f4875a_68fb5ce55730", python, binary_operator, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_68fb5ce55730", 66).
+child[ast_ts]("nde1ce47ba7f4875a_68fb5ce55730", left, 0, "nde1ce47ba7f4875a_25a9c3fff6c3").
+node[ast_ts]("nde1ce47ba7f4875a_25a9c3fff6c3", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_25a9c3fff6c3", 66).
+child[ast_ts]("nde1ce47ba7f4875a_25a9c3fff6c3", c, 0, "nde1ce47ba7f4875a_a711a06e1f10").
+node[ast_ts]("nde1ce47ba7f4875a_a711a06e1f10", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a711a06e1f10", 66).
+attr[ast_ts]("nde1ce47ba7f4875a_a711a06e1f10", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_25a9c3fff6c3", c, 1, "nde1ce47ba7f4875a_5b338fe6fcf8").
+node[ast_ts]("nde1ce47ba7f4875a_5b338fe6fcf8", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5b338fe6fcf8", 66).
+attr[ast_ts]("nde1ce47ba7f4875a_5b338fe6fcf8", text, "SELECT '%s'").
+child[ast_ts]("nde1ce47ba7f4875a_25a9c3fff6c3", c, 2, "nde1ce47ba7f4875a_ae8e0254b44f").
+node[ast_ts]("nde1ce47ba7f4875a_ae8e0254b44f", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ae8e0254b44f", 66).
+attr[ast_ts]("nde1ce47ba7f4875a_ae8e0254b44f", text, "\"").
+attr[ast_ts]("nde1ce47ba7f4875a_68fb5ce55730", operator, "%").
+child[ast_ts]("nde1ce47ba7f4875a_68fb5ce55730", right, 0, "nde1ce47ba7f4875a_2a630ae66805").
+node[ast_ts]("nde1ce47ba7f4875a_2a630ae66805", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2a630ae66805", 66).
+attr[ast_ts]("nde1ce47ba7f4875a_2a630ae66805", text, "q").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 18, "nde1ce47ba7f4875a_1c1f164e7d96").
+node[ast_ts]("nde1ce47ba7f4875a_1c1f164e7d96", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1c1f164e7d96", 69).
+last[ast_ts]("nde1ce47ba7f4875a_1c1f164e7d96", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_1c1f164e7d96", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_1c1f164e7d96", name, 0, "nde1ce47ba7f4875a_47a07ae3e06c").
+node[ast_ts]("nde1ce47ba7f4875a_47a07ae3e06c", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_47a07ae3e06c", 69).
+attr[ast_ts]("nde1ce47ba7f4875a_47a07ae3e06c", text, "tainted_format_request").
+child[ast_ts]("nde1ce47ba7f4875a_1c1f164e7d96", parameters, 0, "nde1ce47ba7f4875a_a2d436878405").
+node[ast_ts]("nde1ce47ba7f4875a_a2d436878405", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a2d436878405", 69).
+attr[ast_ts]("nde1ce47ba7f4875a_a2d436878405", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_1c1f164e7d96", body, 0, "nde1ce47ba7f4875a_85ce545a8b35").
+node[ast_ts]("nde1ce47ba7f4875a_85ce545a8b35", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_85ce545a8b35", 70).
+child[ast_ts]("nde1ce47ba7f4875a_85ce545a8b35", c, 0, "nde1ce47ba7f4875a_8c144cad7a64").
+node[ast_ts]("nde1ce47ba7f4875a_8c144cad7a64", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8c144cad7a64", 70).
+child[ast_ts]("nde1ce47ba7f4875a_8c144cad7a64", c, 0, "nde1ce47ba7f4875a_e6ec63ae7084").
+node[ast_ts]("nde1ce47ba7f4875a_e6ec63ae7084", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e6ec63ae7084", 70).
+child[ast_ts]("nde1ce47ba7f4875a_e6ec63ae7084", function, 0, "nde1ce47ba7f4875a_450aa71865fd").
+node[ast_ts]("nde1ce47ba7f4875a_450aa71865fd", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_450aa71865fd", 70).
+child[ast_ts]("nde1ce47ba7f4875a_450aa71865fd", object, 0, "nde1ce47ba7f4875a_74d5151c2908").
+node[ast_ts]("nde1ce47ba7f4875a_74d5151c2908", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_74d5151c2908", 70).
+child[ast_ts]("nde1ce47ba7f4875a_74d5151c2908", object, 0, "nde1ce47ba7f4875a_7f081c4e1960").
+node[ast_ts]("nde1ce47ba7f4875a_7f081c4e1960", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7f081c4e1960", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_7f081c4e1960", text, "urllib").
+child[ast_ts]("nde1ce47ba7f4875a_74d5151c2908", attribute, 0, "nde1ce47ba7f4875a_c714fc92056d").
+node[ast_ts]("nde1ce47ba7f4875a_c714fc92056d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c714fc92056d", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_c714fc92056d", text, "request").
+child[ast_ts]("nde1ce47ba7f4875a_450aa71865fd", attribute, 0, "nde1ce47ba7f4875a_aee58ba7d3f2").
+node[ast_ts]("nde1ce47ba7f4875a_aee58ba7d3f2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_aee58ba7d3f2", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_aee58ba7d3f2", text, "urlopen").
+child[ast_ts]("nde1ce47ba7f4875a_e6ec63ae7084", arguments, 0, "nde1ce47ba7f4875a_1f78e7e701fc").
+node[ast_ts]("nde1ce47ba7f4875a_1f78e7e701fc", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1f78e7e701fc", 70).
+child[ast_ts]("nde1ce47ba7f4875a_1f78e7e701fc", c, 0, "nde1ce47ba7f4875a_0758cc212400").
+node[ast_ts]("nde1ce47ba7f4875a_0758cc212400", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0758cc212400", 70).
+child[ast_ts]("nde1ce47ba7f4875a_0758cc212400", function, 0, "nde1ce47ba7f4875a_cdae0cde59c6").
+node[ast_ts]("nde1ce47ba7f4875a_cdae0cde59c6", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cdae0cde59c6", 70).
+child[ast_ts]("nde1ce47ba7f4875a_cdae0cde59c6", object, 0, "nde1ce47ba7f4875a_2aeb648cbf64").
+node[ast_ts]("nde1ce47ba7f4875a_2aeb648cbf64", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2aeb648cbf64", 70).
+child[ast_ts]("nde1ce47ba7f4875a_2aeb648cbf64", c, 0, "nde1ce47ba7f4875a_20c66963f41c").
+node[ast_ts]("nde1ce47ba7f4875a_20c66963f41c", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_20c66963f41c", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_20c66963f41c", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_2aeb648cbf64", c, 1, "nde1ce47ba7f4875a_0ba81ceefc5b").
+node[ast_ts]("nde1ce47ba7f4875a_0ba81ceefc5b", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0ba81ceefc5b", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_0ba81ceefc5b", text, "http://example.invalid/?q={}").
+child[ast_ts]("nde1ce47ba7f4875a_2aeb648cbf64", c, 2, "nde1ce47ba7f4875a_1b368221ce03").
+node[ast_ts]("nde1ce47ba7f4875a_1b368221ce03", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1b368221ce03", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_1b368221ce03", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_cdae0cde59c6", attribute, 0, "nde1ce47ba7f4875a_599bd616af17").
+node[ast_ts]("nde1ce47ba7f4875a_599bd616af17", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_599bd616af17", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_599bd616af17", text, "format").
+child[ast_ts]("nde1ce47ba7f4875a_0758cc212400", arguments, 0, "nde1ce47ba7f4875a_fd82464d97ad").
+node[ast_ts]("nde1ce47ba7f4875a_fd82464d97ad", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fd82464d97ad", 70).
+child[ast_ts]("nde1ce47ba7f4875a_fd82464d97ad", c, 0, "nde1ce47ba7f4875a_84e7e10b6574").
+node[ast_ts]("nde1ce47ba7f4875a_84e7e10b6574", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_84e7e10b6574", 70).
+child[ast_ts]("nde1ce47ba7f4875a_84e7e10b6574", function, 0, "nde1ce47ba7f4875a_1e7c4fddafb6").
+node[ast_ts]("nde1ce47ba7f4875a_1e7c4fddafb6", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1e7c4fddafb6", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_1e7c4fddafb6", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_84e7e10b6574", arguments, 0, "nde1ce47ba7f4875a_fd49da5036fc").
+node[ast_ts]("nde1ce47ba7f4875a_fd49da5036fc", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fd49da5036fc", 70).
+attr[ast_ts]("nde1ce47ba7f4875a_fd49da5036fc", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 19, "nde1ce47ba7f4875a_4d95e3bb6588").
+node[ast_ts]("nde1ce47ba7f4875a_4d95e3bb6588", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4d95e3bb6588", 73).
+last[ast_ts]("nde1ce47ba7f4875a_4d95e3bb6588", 75).
+attr[ast_ts]("nde1ce47ba7f4875a_4d95e3bb6588", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_4d95e3bb6588", name, 0, "nde1ce47ba7f4875a_0abb692c7aa7").
+node[ast_ts]("nde1ce47ba7f4875a_0abb692c7aa7", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0abb692c7aa7", 73).
+attr[ast_ts]("nde1ce47ba7f4875a_0abb692c7aa7", text, "tainted_network_open").
+child[ast_ts]("nde1ce47ba7f4875a_4d95e3bb6588", parameters, 0, "nde1ce47ba7f4875a_8c6df45d7a09").
+node[ast_ts]("nde1ce47ba7f4875a_8c6df45d7a09", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8c6df45d7a09", 73).
+attr[ast_ts]("nde1ce47ba7f4875a_8c6df45d7a09", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_4d95e3bb6588", body, 0, "nde1ce47ba7f4875a_b9a6da76cbe1").
+node[ast_ts]("nde1ce47ba7f4875a_b9a6da76cbe1", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b9a6da76cbe1", 74).
+last[ast_ts]("nde1ce47ba7f4875a_b9a6da76cbe1", 75).
+child[ast_ts]("nde1ce47ba7f4875a_b9a6da76cbe1", c, 0, "nde1ce47ba7f4875a_f1c9458b85ea").
+node[ast_ts]("nde1ce47ba7f4875a_f1c9458b85ea", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f1c9458b85ea", 74).
+child[ast_ts]("nde1ce47ba7f4875a_f1c9458b85ea", c, 0, "nde1ce47ba7f4875a_ea3a2bc5d5ad").
+node[ast_ts]("nde1ce47ba7f4875a_ea3a2bc5d5ad", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ea3a2bc5d5ad", 74).
+child[ast_ts]("nde1ce47ba7f4875a_ea3a2bc5d5ad", left, 0, "nde1ce47ba7f4875a_d88bea0a35d5").
+node[ast_ts]("nde1ce47ba7f4875a_d88bea0a35d5", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d88bea0a35d5", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_d88bea0a35d5", text, "data").
+attr[ast_ts]("nde1ce47ba7f4875a_ea3a2bc5d5ad", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_ea3a2bc5d5ad", right, 0, "nde1ce47ba7f4875a_c77909059f0a").
+node[ast_ts]("nde1ce47ba7f4875a_c77909059f0a", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c77909059f0a", 74).
+child[ast_ts]("nde1ce47ba7f4875a_c77909059f0a", function, 0, "nde1ce47ba7f4875a_b4cbd4825488").
+node[ast_ts]("nde1ce47ba7f4875a_b4cbd4825488", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b4cbd4825488", 74).
+child[ast_ts]("nde1ce47ba7f4875a_b4cbd4825488", object, 0, "nde1ce47ba7f4875a_8185db8c9591").
+node[ast_ts]("nde1ce47ba7f4875a_8185db8c9591", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8185db8c9591", 74).
+child[ast_ts]("nde1ce47ba7f4875a_8185db8c9591", function, 0, "nde1ce47ba7f4875a_4408abd65b7b").
+node[ast_ts]("nde1ce47ba7f4875a_4408abd65b7b", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4408abd65b7b", 74).
+child[ast_ts]("nde1ce47ba7f4875a_4408abd65b7b", object, 0, "nde1ce47ba7f4875a_f91e7337cbd7").
+node[ast_ts]("nde1ce47ba7f4875a_f91e7337cbd7", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f91e7337cbd7", 74).
+child[ast_ts]("nde1ce47ba7f4875a_f91e7337cbd7", object, 0, "nde1ce47ba7f4875a_5a7fd34f92dc").
+node[ast_ts]("nde1ce47ba7f4875a_5a7fd34f92dc", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5a7fd34f92dc", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_5a7fd34f92dc", text, "urllib").
+child[ast_ts]("nde1ce47ba7f4875a_f91e7337cbd7", attribute, 0, "nde1ce47ba7f4875a_98ee4214dab1").
+node[ast_ts]("nde1ce47ba7f4875a_98ee4214dab1", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_98ee4214dab1", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_98ee4214dab1", text, "request").
+child[ast_ts]("nde1ce47ba7f4875a_4408abd65b7b", attribute, 0, "nde1ce47ba7f4875a_4d60cfc922bd").
+node[ast_ts]("nde1ce47ba7f4875a_4d60cfc922bd", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4d60cfc922bd", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_4d60cfc922bd", text, "urlopen").
+child[ast_ts]("nde1ce47ba7f4875a_8185db8c9591", arguments, 0, "nde1ce47ba7f4875a_4db100550bad").
+node[ast_ts]("nde1ce47ba7f4875a_4db100550bad", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4db100550bad", 74).
+child[ast_ts]("nde1ce47ba7f4875a_4db100550bad", c, 0, "nde1ce47ba7f4875a_e2ec22672774").
+node[ast_ts]("nde1ce47ba7f4875a_e2ec22672774", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e2ec22672774", 74).
+child[ast_ts]("nde1ce47ba7f4875a_e2ec22672774", c, 0, "nde1ce47ba7f4875a_066563619a5f").
+node[ast_ts]("nde1ce47ba7f4875a_066563619a5f", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_066563619a5f", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_066563619a5f", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_e2ec22672774", c, 1, "nde1ce47ba7f4875a_f9586c6b21d6").
+node[ast_ts]("nde1ce47ba7f4875a_f9586c6b21d6", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f9586c6b21d6", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_f9586c6b21d6", text, "http://example.invalid/").
+child[ast_ts]("nde1ce47ba7f4875a_e2ec22672774", c, 2, "nde1ce47ba7f4875a_2fc6ba9bd3e0").
+node[ast_ts]("nde1ce47ba7f4875a_2fc6ba9bd3e0", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2fc6ba9bd3e0", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_2fc6ba9bd3e0", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_b4cbd4825488", attribute, 0, "nde1ce47ba7f4875a_b82d348381e0").
+node[ast_ts]("nde1ce47ba7f4875a_b82d348381e0", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b82d348381e0", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_b82d348381e0", text, "read").
+child[ast_ts]("nde1ce47ba7f4875a_c77909059f0a", arguments, 0, "nde1ce47ba7f4875a_85d17d35a10c").
+node[ast_ts]("nde1ce47ba7f4875a_85d17d35a10c", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_85d17d35a10c", 74).
+attr[ast_ts]("nde1ce47ba7f4875a_85d17d35a10c", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_b9a6da76cbe1", c, 1, "nde1ce47ba7f4875a_67d511964822").
+node[ast_ts]("nde1ce47ba7f4875a_67d511964822", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_67d511964822", 75).
+child[ast_ts]("nde1ce47ba7f4875a_67d511964822", c, 0, "nde1ce47ba7f4875a_a7761459247c").
+node[ast_ts]("nde1ce47ba7f4875a_a7761459247c", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a7761459247c", 75).
+child[ast_ts]("nde1ce47ba7f4875a_a7761459247c", function, 0, "nde1ce47ba7f4875a_5e25ae1a718f").
+node[ast_ts]("nde1ce47ba7f4875a_5e25ae1a718f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5e25ae1a718f", 75).
+attr[ast_ts]("nde1ce47ba7f4875a_5e25ae1a718f", text, "open").
+child[ast_ts]("nde1ce47ba7f4875a_a7761459247c", arguments, 0, "nde1ce47ba7f4875a_9bb11eb262ae").
+node[ast_ts]("nde1ce47ba7f4875a_9bb11eb262ae", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9bb11eb262ae", 75).
+child[ast_ts]("nde1ce47ba7f4875a_9bb11eb262ae", c, 0, "nde1ce47ba7f4875a_9d47a1330975").
+node[ast_ts]("nde1ce47ba7f4875a_9d47a1330975", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9d47a1330975", 75).
+child[ast_ts]("nde1ce47ba7f4875a_9d47a1330975", function, 0, "nde1ce47ba7f4875a_623252bc454a").
+node[ast_ts]("nde1ce47ba7f4875a_623252bc454a", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_623252bc454a", 75).
+child[ast_ts]("nde1ce47ba7f4875a_623252bc454a", object, 0, "nde1ce47ba7f4875a_cf7f7e432836").
+node[ast_ts]("nde1ce47ba7f4875a_cf7f7e432836", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cf7f7e432836", 75).
+attr[ast_ts]("nde1ce47ba7f4875a_cf7f7e432836", text, "data").
+child[ast_ts]("nde1ce47ba7f4875a_623252bc454a", attribute, 0, "nde1ce47ba7f4875a_1b6a0b60612f").
+node[ast_ts]("nde1ce47ba7f4875a_1b6a0b60612f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1b6a0b60612f", 75).
+attr[ast_ts]("nde1ce47ba7f4875a_1b6a0b60612f", text, "decode").
+child[ast_ts]("nde1ce47ba7f4875a_9d47a1330975", arguments, 0, "nde1ce47ba7f4875a_a038152f3967").
+node[ast_ts]("nde1ce47ba7f4875a_a038152f3967", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a038152f3967", 75).
+attr[ast_ts]("nde1ce47ba7f4875a_a038152f3967", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 20, "nde1ce47ba7f4875a_5d2b52a8af78").
+node[ast_ts]("nde1ce47ba7f4875a_5d2b52a8af78", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5d2b52a8af78", 78).
+last[ast_ts]("nde1ce47ba7f4875a_5d2b52a8af78", 80).
+attr[ast_ts]("nde1ce47ba7f4875a_5d2b52a8af78", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_5d2b52a8af78", name, 0, "nde1ce47ba7f4875a_e35cbc873817").
+node[ast_ts]("nde1ce47ba7f4875a_e35cbc873817", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e35cbc873817", 78).
+attr[ast_ts]("nde1ce47ba7f4875a_e35cbc873817", text, "tainted_method_chain").
+child[ast_ts]("nde1ce47ba7f4875a_5d2b52a8af78", parameters, 0, "nde1ce47ba7f4875a_ce6674325fb9").
+node[ast_ts]("nde1ce47ba7f4875a_ce6674325fb9", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ce6674325fb9", 78).
+attr[ast_ts]("nde1ce47ba7f4875a_ce6674325fb9", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_5d2b52a8af78", body, 0, "nde1ce47ba7f4875a_9c7fb11d5a71").
+node[ast_ts]("nde1ce47ba7f4875a_9c7fb11d5a71", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9c7fb11d5a71", 79).
+last[ast_ts]("nde1ce47ba7f4875a_9c7fb11d5a71", 80).
+child[ast_ts]("nde1ce47ba7f4875a_9c7fb11d5a71", c, 0, "nde1ce47ba7f4875a_624f812b81c6").
+node[ast_ts]("nde1ce47ba7f4875a_624f812b81c6", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_624f812b81c6", 79).
+child[ast_ts]("nde1ce47ba7f4875a_624f812b81c6", c, 0, "nde1ce47ba7f4875a_f8ed37a427bb").
+node[ast_ts]("nde1ce47ba7f4875a_f8ed37a427bb", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f8ed37a427bb", 79).
+child[ast_ts]("nde1ce47ba7f4875a_f8ed37a427bb", left, 0, "nde1ce47ba7f4875a_8da98922cafd").
+node[ast_ts]("nde1ce47ba7f4875a_8da98922cafd", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8da98922cafd", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_8da98922cafd", text, "name").
+attr[ast_ts]("nde1ce47ba7f4875a_f8ed37a427bb", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_f8ed37a427bb", right, 0, "nde1ce47ba7f4875a_ce509e81eefb").
+node[ast_ts]("nde1ce47ba7f4875a_ce509e81eefb", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ce509e81eefb", 79).
+child[ast_ts]("nde1ce47ba7f4875a_ce509e81eefb", function, 0, "nde1ce47ba7f4875a_9f648cb275ac").
+node[ast_ts]("nde1ce47ba7f4875a_9f648cb275ac", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9f648cb275ac", 79).
+child[ast_ts]("nde1ce47ba7f4875a_9f648cb275ac", object, 0, "nde1ce47ba7f4875a_d3ef95280f88").
+node[ast_ts]("nde1ce47ba7f4875a_d3ef95280f88", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d3ef95280f88", 79).
+child[ast_ts]("nde1ce47ba7f4875a_d3ef95280f88", function, 0, "nde1ce47ba7f4875a_0938f612c008").
+node[ast_ts]("nde1ce47ba7f4875a_0938f612c008", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0938f612c008", 79).
+child[ast_ts]("nde1ce47ba7f4875a_0938f612c008", object, 0, "nde1ce47ba7f4875a_84cdd85aa061").
+node[ast_ts]("nde1ce47ba7f4875a_84cdd85aa061", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_84cdd85aa061", 79).
+child[ast_ts]("nde1ce47ba7f4875a_84cdd85aa061", function, 0, "nde1ce47ba7f4875a_761378d3617d").
+node[ast_ts]("nde1ce47ba7f4875a_761378d3617d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_761378d3617d", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_761378d3617d", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_84cdd85aa061", arguments, 0, "nde1ce47ba7f4875a_a7b919b2f98d").
+node[ast_ts]("nde1ce47ba7f4875a_a7b919b2f98d", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a7b919b2f98d", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_a7b919b2f98d", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_0938f612c008", attribute, 0, "nde1ce47ba7f4875a_d97e2626937c").
+node[ast_ts]("nde1ce47ba7f4875a_d97e2626937c", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d97e2626937c", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_d97e2626937c", text, "strip").
+child[ast_ts]("nde1ce47ba7f4875a_d3ef95280f88", arguments, 0, "nde1ce47ba7f4875a_12cf6e8ff9ae").
+node[ast_ts]("nde1ce47ba7f4875a_12cf6e8ff9ae", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_12cf6e8ff9ae", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_12cf6e8ff9ae", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_9f648cb275ac", attribute, 0, "nde1ce47ba7f4875a_1b610a6e22f5").
+node[ast_ts]("nde1ce47ba7f4875a_1b610a6e22f5", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1b610a6e22f5", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_1b610a6e22f5", text, "replace").
+child[ast_ts]("nde1ce47ba7f4875a_ce509e81eefb", arguments, 0, "nde1ce47ba7f4875a_c2c5582a95fd").
+node[ast_ts]("nde1ce47ba7f4875a_c2c5582a95fd", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c2c5582a95fd", 79).
+child[ast_ts]("nde1ce47ba7f4875a_c2c5582a95fd", c, 0, "nde1ce47ba7f4875a_7de29952d42a").
+node[ast_ts]("nde1ce47ba7f4875a_7de29952d42a", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7de29952d42a", 79).
+child[ast_ts]("nde1ce47ba7f4875a_7de29952d42a", c, 0, "nde1ce47ba7f4875a_e7b9325ef833").
+node[ast_ts]("nde1ce47ba7f4875a_e7b9325ef833", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e7b9325ef833", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_e7b9325ef833", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_7de29952d42a", c, 1, "nde1ce47ba7f4875a_5e3ff267cdb6").
+node[ast_ts]("nde1ce47ba7f4875a_5e3ff267cdb6", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5e3ff267cdb6", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_5e3ff267cdb6", text, "..").
+child[ast_ts]("nde1ce47ba7f4875a_7de29952d42a", c, 2, "nde1ce47ba7f4875a_18ae07f0a6cc").
+node[ast_ts]("nde1ce47ba7f4875a_18ae07f0a6cc", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_18ae07f0a6cc", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_18ae07f0a6cc", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_c2c5582a95fd", c, 1, "nde1ce47ba7f4875a_6d595206ce68").
+node[ast_ts]("nde1ce47ba7f4875a_6d595206ce68", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6d595206ce68", 79).
+child[ast_ts]("nde1ce47ba7f4875a_6d595206ce68", c, 0, "nde1ce47ba7f4875a_35ad7a8233cc").
+node[ast_ts]("nde1ce47ba7f4875a_35ad7a8233cc", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_35ad7a8233cc", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_35ad7a8233cc", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_6d595206ce68", c, 1, "nde1ce47ba7f4875a_67f4fe0ef133").
+node[ast_ts]("nde1ce47ba7f4875a_67f4fe0ef133", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_67f4fe0ef133", 79).
+attr[ast_ts]("nde1ce47ba7f4875a_67f4fe0ef133", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_9c7fb11d5a71", c, 1, "nde1ce47ba7f4875a_a2745bc91b3a").
+node[ast_ts]("nde1ce47ba7f4875a_a2745bc91b3a", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a2745bc91b3a", 80).
+child[ast_ts]("nde1ce47ba7f4875a_a2745bc91b3a", c, 0, "nde1ce47ba7f4875a_51c3db5d5257").
+node[ast_ts]("nde1ce47ba7f4875a_51c3db5d5257", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_51c3db5d5257", 80).
+child[ast_ts]("nde1ce47ba7f4875a_51c3db5d5257", function, 0, "nde1ce47ba7f4875a_f566bcf575ac").
+node[ast_ts]("nde1ce47ba7f4875a_f566bcf575ac", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f566bcf575ac", 80).
+child[ast_ts]("nde1ce47ba7f4875a_f566bcf575ac", object, 0, "nde1ce47ba7f4875a_6c899f4fc8c4").
+node[ast_ts]("nde1ce47ba7f4875a_6c899f4fc8c4", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6c899f4fc8c4", 80).
+attr[ast_ts]("nde1ce47ba7f4875a_6c899f4fc8c4", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_f566bcf575ac", attribute, 0, "nde1ce47ba7f4875a_970041b6e59b").
+node[ast_ts]("nde1ce47ba7f4875a_970041b6e59b", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_970041b6e59b", 80).
+attr[ast_ts]("nde1ce47ba7f4875a_970041b6e59b", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_51c3db5d5257", arguments, 0, "nde1ce47ba7f4875a_4aa28c617710").
+node[ast_ts]("nde1ce47ba7f4875a_4aa28c617710", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4aa28c617710", 80).
+child[ast_ts]("nde1ce47ba7f4875a_4aa28c617710", c, 0, "nde1ce47ba7f4875a_bb2b10369c60").
+node[ast_ts]("nde1ce47ba7f4875a_bb2b10369c60", python, binary_operator, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bb2b10369c60", 80).
+child[ast_ts]("nde1ce47ba7f4875a_bb2b10369c60", left, 0, "nde1ce47ba7f4875a_c36eaf8e0df8").
+node[ast_ts]("nde1ce47ba7f4875a_c36eaf8e0df8", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c36eaf8e0df8", 80).
+child[ast_ts]("nde1ce47ba7f4875a_c36eaf8e0df8", c, 0, "nde1ce47ba7f4875a_da8777ec5d2e").
+node[ast_ts]("nde1ce47ba7f4875a_da8777ec5d2e", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_da8777ec5d2e", 80).
+attr[ast_ts]("nde1ce47ba7f4875a_da8777ec5d2e", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_c36eaf8e0df8", c, 1, "nde1ce47ba7f4875a_9508cf1ae5bd").
+node[ast_ts]("nde1ce47ba7f4875a_9508cf1ae5bd", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9508cf1ae5bd", 80).
+attr[ast_ts]("nde1ce47ba7f4875a_9508cf1ae5bd", text, "rm ").
+child[ast_ts]("nde1ce47ba7f4875a_c36eaf8e0df8", c, 2, "nde1ce47ba7f4875a_726f9d5b3ef9").
+node[ast_ts]("nde1ce47ba7f4875a_726f9d5b3ef9", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_726f9d5b3ef9", 80).
+attr[ast_ts]("nde1ce47ba7f4875a_726f9d5b3ef9", text, "\"").
+attr[ast_ts]("nde1ce47ba7f4875a_bb2b10369c60", operator, "+").
+child[ast_ts]("nde1ce47ba7f4875a_bb2b10369c60", right, 0, "nde1ce47ba7f4875a_52053ed3e6cb").
+node[ast_ts]("nde1ce47ba7f4875a_52053ed3e6cb", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_52053ed3e6cb", 80).
+attr[ast_ts]("nde1ce47ba7f4875a_52053ed3e6cb", text, "name").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 21, "nde1ce47ba7f4875a_c4b39ea8b449").
+node[ast_ts]("nde1ce47ba7f4875a_c4b39ea8b449", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c4b39ea8b449", 83).
+last[ast_ts]("nde1ce47ba7f4875a_c4b39ea8b449", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_c4b39ea8b449", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_c4b39ea8b449", name, 0, "nde1ce47ba7f4875a_ddd253c1a19b").
+node[ast_ts]("nde1ce47ba7f4875a_ddd253c1a19b", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ddd253c1a19b", 83).
+attr[ast_ts]("nde1ce47ba7f4875a_ddd253c1a19b", text, "tainted_list_args").
+child[ast_ts]("nde1ce47ba7f4875a_c4b39ea8b449", parameters, 0, "nde1ce47ba7f4875a_51e40e633146").
+node[ast_ts]("nde1ce47ba7f4875a_51e40e633146", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_51e40e633146", 83).
+attr[ast_ts]("nde1ce47ba7f4875a_51e40e633146", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_c4b39ea8b449", body, 0, "nde1ce47ba7f4875a_707c4bf9c9c4").
+node[ast_ts]("nde1ce47ba7f4875a_707c4bf9c9c4", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_707c4bf9c9c4", 84).
+child[ast_ts]("nde1ce47ba7f4875a_707c4bf9c9c4", c, 0, "nde1ce47ba7f4875a_45263de2d92c").
+node[ast_ts]("nde1ce47ba7f4875a_45263de2d92c", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_45263de2d92c", 84).
+child[ast_ts]("nde1ce47ba7f4875a_45263de2d92c", c, 0, "nde1ce47ba7f4875a_06ce63b56986").
+node[ast_ts]("nde1ce47ba7f4875a_06ce63b56986", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_06ce63b56986", 84).
+child[ast_ts]("nde1ce47ba7f4875a_06ce63b56986", function, 0, "nde1ce47ba7f4875a_9ef8dd544805").
+node[ast_ts]("nde1ce47ba7f4875a_9ef8dd544805", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9ef8dd544805", 84).
+child[ast_ts]("nde1ce47ba7f4875a_9ef8dd544805", object, 0, "nde1ce47ba7f4875a_26fb357537c4").
+node[ast_ts]("nde1ce47ba7f4875a_26fb357537c4", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_26fb357537c4", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_26fb357537c4", text, "subprocess").
+child[ast_ts]("nde1ce47ba7f4875a_9ef8dd544805", attribute, 0, "nde1ce47ba7f4875a_1db4960d227d").
+node[ast_ts]("nde1ce47ba7f4875a_1db4960d227d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1db4960d227d", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_1db4960d227d", text, "run").
+child[ast_ts]("nde1ce47ba7f4875a_06ce63b56986", arguments, 0, "nde1ce47ba7f4875a_96fb9cdc722b").
+node[ast_ts]("nde1ce47ba7f4875a_96fb9cdc722b", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_96fb9cdc722b", 84).
+child[ast_ts]("nde1ce47ba7f4875a_96fb9cdc722b", c, 0, "nde1ce47ba7f4875a_ff780c9990cc").
+node[ast_ts]("nde1ce47ba7f4875a_ff780c9990cc", python, list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ff780c9990cc", 84).
+child[ast_ts]("nde1ce47ba7f4875a_ff780c9990cc", c, 0, "nde1ce47ba7f4875a_36bd9b80228e").
+node[ast_ts]("nde1ce47ba7f4875a_36bd9b80228e", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_36bd9b80228e", 84).
+child[ast_ts]("nde1ce47ba7f4875a_36bd9b80228e", c, 0, "nde1ce47ba7f4875a_0962c1171380").
+node[ast_ts]("nde1ce47ba7f4875a_0962c1171380", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0962c1171380", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_0962c1171380", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_36bd9b80228e", c, 1, "nde1ce47ba7f4875a_bc7cc9bb2c17").
+node[ast_ts]("nde1ce47ba7f4875a_bc7cc9bb2c17", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bc7cc9bb2c17", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_bc7cc9bb2c17", text, "grep").
+child[ast_ts]("nde1ce47ba7f4875a_36bd9b80228e", c, 2, "nde1ce47ba7f4875a_b7f50eb0c4bf").
+node[ast_ts]("nde1ce47ba7f4875a_b7f50eb0c4bf", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b7f50eb0c4bf", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_b7f50eb0c4bf", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_ff780c9990cc", c, 1, "nde1ce47ba7f4875a_e768c98ded2f").
+node[ast_ts]("nde1ce47ba7f4875a_e768c98ded2f", python, subscript, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e768c98ded2f", 84).
+child[ast_ts]("nde1ce47ba7f4875a_e768c98ded2f", value, 0, "nde1ce47ba7f4875a_12a4e15d0d4d").
+node[ast_ts]("nde1ce47ba7f4875a_12a4e15d0d4d", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_12a4e15d0d4d", 84).
+child[ast_ts]("nde1ce47ba7f4875a_12a4e15d0d4d", object, 0, "nde1ce47ba7f4875a_e7fb74c96ab5").
+node[ast_ts]("nde1ce47ba7f4875a_e7fb74c96ab5", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e7fb74c96ab5", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_e7fb74c96ab5", text, "sys").
+child[ast_ts]("nde1ce47ba7f4875a_12a4e15d0d4d", attribute, 0, "nde1ce47ba7f4875a_d9d3f644d09a").
+node[ast_ts]("nde1ce47ba7f4875a_d9d3f644d09a", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d9d3f644d09a", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_d9d3f644d09a", text, "argv").
+child[ast_ts]("nde1ce47ba7f4875a_e768c98ded2f", subscript, 0, "nde1ce47ba7f4875a_223e0da5eef9").
+node[ast_ts]("nde1ce47ba7f4875a_223e0da5eef9", python, integer, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_223e0da5eef9", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_223e0da5eef9", text, "1").
+child[ast_ts]("nde1ce47ba7f4875a_ff780c9990cc", c, 2, "nde1ce47ba7f4875a_dbdc307dc557").
+node[ast_ts]("nde1ce47ba7f4875a_dbdc307dc557", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_dbdc307dc557", 84).
+child[ast_ts]("nde1ce47ba7f4875a_dbdc307dc557", c, 0, "nde1ce47ba7f4875a_cb6a552cc3b4").
+node[ast_ts]("nde1ce47ba7f4875a_cb6a552cc3b4", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cb6a552cc3b4", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_cb6a552cc3b4", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_dbdc307dc557", c, 1, "nde1ce47ba7f4875a_04c0293d2270").
+node[ast_ts]("nde1ce47ba7f4875a_04c0293d2270", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_04c0293d2270", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_04c0293d2270", text, "f.txt").
+child[ast_ts]("nde1ce47ba7f4875a_dbdc307dc557", c, 2, "nde1ce47ba7f4875a_4d416379622b").
+node[ast_ts]("nde1ce47ba7f4875a_4d416379622b", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4d416379622b", 84).
+attr[ast_ts]("nde1ce47ba7f4875a_4d416379622b", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 22, "nde1ce47ba7f4875a_d2b81c4c27e9").
+node[ast_ts]("nde1ce47ba7f4875a_d2b81c4c27e9", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d2b81c4c27e9", 87).
+last[ast_ts]("nde1ce47ba7f4875a_d2b81c4c27e9", 88).
+attr[ast_ts]("nde1ce47ba7f4875a_d2b81c4c27e9", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_d2b81c4c27e9", name, 0, "nde1ce47ba7f4875a_821d1f8508a0").
+node[ast_ts]("nde1ce47ba7f4875a_821d1f8508a0", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_821d1f8508a0", 87).
+attr[ast_ts]("nde1ce47ba7f4875a_821d1f8508a0", text, "tainted_field").
+child[ast_ts]("nde1ce47ba7f4875a_d2b81c4c27e9", parameters, 0, "nde1ce47ba7f4875a_bd65e50e4ae4").
+node[ast_ts]("nde1ce47ba7f4875a_bd65e50e4ae4", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bd65e50e4ae4", 87).
+attr[ast_ts]("nde1ce47ba7f4875a_bd65e50e4ae4", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_d2b81c4c27e9", body, 0, "nde1ce47ba7f4875a_4fc7a286a1f2").
+node[ast_ts]("nde1ce47ba7f4875a_4fc7a286a1f2", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4fc7a286a1f2", 88).
+child[ast_ts]("nde1ce47ba7f4875a_4fc7a286a1f2", c, 0, "nde1ce47ba7f4875a_7f2210daac1d").
+node[ast_ts]("nde1ce47ba7f4875a_7f2210daac1d", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7f2210daac1d", 88).
+child[ast_ts]("nde1ce47ba7f4875a_7f2210daac1d", c, 0, "nde1ce47ba7f4875a_95350be9b73a").
+node[ast_ts]("nde1ce47ba7f4875a_95350be9b73a", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_95350be9b73a", 88).
+child[ast_ts]("nde1ce47ba7f4875a_95350be9b73a", function, 0, "nde1ce47ba7f4875a_324419f9860d").
+node[ast_ts]("nde1ce47ba7f4875a_324419f9860d", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_324419f9860d", 88).
+child[ast_ts]("nde1ce47ba7f4875a_324419f9860d", object, 0, "nde1ce47ba7f4875a_632400bd2830").
+node[ast_ts]("nde1ce47ba7f4875a_632400bd2830", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_632400bd2830", 88).
+child[ast_ts]("nde1ce47ba7f4875a_632400bd2830", function, 0, "nde1ce47ba7f4875a_61649fecc527").
+node[ast_ts]("nde1ce47ba7f4875a_61649fecc527", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_61649fecc527", 88).
+attr[ast_ts]("nde1ce47ba7f4875a_61649fecc527", text, "Job").
+child[ast_ts]("nde1ce47ba7f4875a_632400bd2830", arguments, 0, "nde1ce47ba7f4875a_c6bc434f0b9e").
+node[ast_ts]("nde1ce47ba7f4875a_c6bc434f0b9e", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c6bc434f0b9e", 88).
+child[ast_ts]("nde1ce47ba7f4875a_c6bc434f0b9e", c, 0, "nde1ce47ba7f4875a_182eda4f33f6").
+node[ast_ts]("nde1ce47ba7f4875a_182eda4f33f6", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_182eda4f33f6", 88).
+child[ast_ts]("nde1ce47ba7f4875a_182eda4f33f6", function, 0, "nde1ce47ba7f4875a_e2acc8d13c97").
+node[ast_ts]("nde1ce47ba7f4875a_e2acc8d13c97", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e2acc8d13c97", 88).
+attr[ast_ts]("nde1ce47ba7f4875a_e2acc8d13c97", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_182eda4f33f6", arguments, 0, "nde1ce47ba7f4875a_534d4c95b253").
+node[ast_ts]("nde1ce47ba7f4875a_534d4c95b253", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_534d4c95b253", 88).
+attr[ast_ts]("nde1ce47ba7f4875a_534d4c95b253", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_324419f9860d", attribute, 0, "nde1ce47ba7f4875a_2be29cc3cc10").
+node[ast_ts]("nde1ce47ba7f4875a_2be29cc3cc10", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2be29cc3cc10", 88).
+attr[ast_ts]("nde1ce47ba7f4875a_2be29cc3cc10", text, "go").
+child[ast_ts]("nde1ce47ba7f4875a_95350be9b73a", arguments, 0, "nde1ce47ba7f4875a_c0baeafed20d").
+node[ast_ts]("nde1ce47ba7f4875a_c0baeafed20d", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c0baeafed20d", 88).
+attr[ast_ts]("nde1ce47ba7f4875a_c0baeafed20d", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 23, "nde1ce47ba7f4875a_8ba0e6ac47e5").
+node[ast_ts]("nde1ce47ba7f4875a_8ba0e6ac47e5", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8ba0e6ac47e5", 91).
+last[ast_ts]("nde1ce47ba7f4875a_8ba0e6ac47e5", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_8ba0e6ac47e5", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_8ba0e6ac47e5", name, 0, "nde1ce47ba7f4875a_eeb0863e77a7").
+node[ast_ts]("nde1ce47ba7f4875a_eeb0863e77a7", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_eeb0863e77a7", 91).
+attr[ast_ts]("nde1ce47ba7f4875a_eeb0863e77a7", text, "tainted_path_join").
+child[ast_ts]("nde1ce47ba7f4875a_8ba0e6ac47e5", parameters, 0, "nde1ce47ba7f4875a_fc1447025d25").
+node[ast_ts]("nde1ce47ba7f4875a_fc1447025d25", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fc1447025d25", 91).
+attr[ast_ts]("nde1ce47ba7f4875a_fc1447025d25", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_8ba0e6ac47e5", body, 0, "nde1ce47ba7f4875a_db2fbdef8f55").
+node[ast_ts]("nde1ce47ba7f4875a_db2fbdef8f55", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_db2fbdef8f55", 92).
+child[ast_ts]("nde1ce47ba7f4875a_db2fbdef8f55", c, 0, "nde1ce47ba7f4875a_1b770ed363e2").
+node[ast_ts]("nde1ce47ba7f4875a_1b770ed363e2", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1b770ed363e2", 92).
+child[ast_ts]("nde1ce47ba7f4875a_1b770ed363e2", c, 0, "nde1ce47ba7f4875a_6e1537426e3a").
+node[ast_ts]("nde1ce47ba7f4875a_6e1537426e3a", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6e1537426e3a", 92).
+child[ast_ts]("nde1ce47ba7f4875a_6e1537426e3a", function, 0, "nde1ce47ba7f4875a_eef94a8fa943").
+node[ast_ts]("nde1ce47ba7f4875a_eef94a8fa943", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_eef94a8fa943", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_eef94a8fa943", text, "open").
+child[ast_ts]("nde1ce47ba7f4875a_6e1537426e3a", arguments, 0, "nde1ce47ba7f4875a_4d4e05a947d0").
+node[ast_ts]("nde1ce47ba7f4875a_4d4e05a947d0", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4d4e05a947d0", 92).
+child[ast_ts]("nde1ce47ba7f4875a_4d4e05a947d0", c, 0, "nde1ce47ba7f4875a_c3bafbb918e9").
+node[ast_ts]("nde1ce47ba7f4875a_c3bafbb918e9", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c3bafbb918e9", 92).
+child[ast_ts]("nde1ce47ba7f4875a_c3bafbb918e9", function, 0, "nde1ce47ba7f4875a_6753ecf9e5db").
+node[ast_ts]("nde1ce47ba7f4875a_6753ecf9e5db", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6753ecf9e5db", 92).
+child[ast_ts]("nde1ce47ba7f4875a_6753ecf9e5db", object, 0, "nde1ce47ba7f4875a_47a86a1fa690").
+node[ast_ts]("nde1ce47ba7f4875a_47a86a1fa690", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_47a86a1fa690", 92).
+child[ast_ts]("nde1ce47ba7f4875a_47a86a1fa690", object, 0, "nde1ce47ba7f4875a_5f9a8350b7f7").
+node[ast_ts]("nde1ce47ba7f4875a_5f9a8350b7f7", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5f9a8350b7f7", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_5f9a8350b7f7", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_47a86a1fa690", attribute, 0, "nde1ce47ba7f4875a_4dc2d7d089fe").
+node[ast_ts]("nde1ce47ba7f4875a_4dc2d7d089fe", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4dc2d7d089fe", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_4dc2d7d089fe", text, "path").
+child[ast_ts]("nde1ce47ba7f4875a_6753ecf9e5db", attribute, 0, "nde1ce47ba7f4875a_8338ffa4dc1a").
+node[ast_ts]("nde1ce47ba7f4875a_8338ffa4dc1a", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8338ffa4dc1a", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_8338ffa4dc1a", text, "join").
+child[ast_ts]("nde1ce47ba7f4875a_c3bafbb918e9", arguments, 0, "nde1ce47ba7f4875a_51c6d2d9ed34").
+node[ast_ts]("nde1ce47ba7f4875a_51c6d2d9ed34", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_51c6d2d9ed34", 92).
+child[ast_ts]("nde1ce47ba7f4875a_51c6d2d9ed34", c, 0, "nde1ce47ba7f4875a_5520106b6f66").
+node[ast_ts]("nde1ce47ba7f4875a_5520106b6f66", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5520106b6f66", 92).
+child[ast_ts]("nde1ce47ba7f4875a_5520106b6f66", c, 0, "nde1ce47ba7f4875a_559aa329c01e").
+node[ast_ts]("nde1ce47ba7f4875a_559aa329c01e", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_559aa329c01e", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_559aa329c01e", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_5520106b6f66", c, 1, "nde1ce47ba7f4875a_94db8553018a").
+node[ast_ts]("nde1ce47ba7f4875a_94db8553018a", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_94db8553018a", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_94db8553018a", text, "/srv").
+child[ast_ts]("nde1ce47ba7f4875a_5520106b6f66", c, 2, "nde1ce47ba7f4875a_197f5247aea9").
+node[ast_ts]("nde1ce47ba7f4875a_197f5247aea9", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_197f5247aea9", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_197f5247aea9", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_51c6d2d9ed34", c, 1, "nde1ce47ba7f4875a_e636170f1719").
+node[ast_ts]("nde1ce47ba7f4875a_e636170f1719", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e636170f1719", 92).
+child[ast_ts]("nde1ce47ba7f4875a_e636170f1719", function, 0, "nde1ce47ba7f4875a_f473ead8a7c2").
+node[ast_ts]("nde1ce47ba7f4875a_f473ead8a7c2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f473ead8a7c2", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_f473ead8a7c2", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_e636170f1719", arguments, 0, "nde1ce47ba7f4875a_0ce05247a798").
+node[ast_ts]("nde1ce47ba7f4875a_0ce05247a798", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0ce05247a798", 92).
+attr[ast_ts]("nde1ce47ba7f4875a_0ce05247a798", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 24, "nde1ce47ba7f4875a_3782355b712f").
+node[ast_ts]("nde1ce47ba7f4875a_3782355b712f", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_3782355b712f", 95).
+last[ast_ts]("nde1ce47ba7f4875a_3782355b712f", 96).
+attr[ast_ts]("nde1ce47ba7f4875a_3782355b712f", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_3782355b712f", name, 0, "nde1ce47ba7f4875a_79e10fff6e74").
+node[ast_ts]("nde1ce47ba7f4875a_79e10fff6e74", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_79e10fff6e74", 95).
+attr[ast_ts]("nde1ce47ba7f4875a_79e10fff6e74", text, "tainted_quote_path").
+child[ast_ts]("nde1ce47ba7f4875a_3782355b712f", parameters, 0, "nde1ce47ba7f4875a_0332d8a47a61").
+node[ast_ts]("nde1ce47ba7f4875a_0332d8a47a61", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0332d8a47a61", 95).
+attr[ast_ts]("nde1ce47ba7f4875a_0332d8a47a61", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_3782355b712f", body, 0, "nde1ce47ba7f4875a_c28c897fda89").
+node[ast_ts]("nde1ce47ba7f4875a_c28c897fda89", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c28c897fda89", 96).
+child[ast_ts]("nde1ce47ba7f4875a_c28c897fda89", c, 0, "nde1ce47ba7f4875a_865b37b85b9c").
+node[ast_ts]("nde1ce47ba7f4875a_865b37b85b9c", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_865b37b85b9c", 96).
+child[ast_ts]("nde1ce47ba7f4875a_865b37b85b9c", c, 0, "nde1ce47ba7f4875a_6efba5638eb4").
+node[ast_ts]("nde1ce47ba7f4875a_6efba5638eb4", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6efba5638eb4", 96).
+child[ast_ts]("nde1ce47ba7f4875a_6efba5638eb4", function, 0, "nde1ce47ba7f4875a_68382a818480").
+node[ast_ts]("nde1ce47ba7f4875a_68382a818480", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_68382a818480", 96).
+attr[ast_ts]("nde1ce47ba7f4875a_68382a818480", text, "open").
+child[ast_ts]("nde1ce47ba7f4875a_6efba5638eb4", arguments, 0, "nde1ce47ba7f4875a_32f7fe2bafc2").
+node[ast_ts]("nde1ce47ba7f4875a_32f7fe2bafc2", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_32f7fe2bafc2", 96).
+child[ast_ts]("nde1ce47ba7f4875a_32f7fe2bafc2", c, 0, "nde1ce47ba7f4875a_a79bcbb58b19").
+node[ast_ts]("nde1ce47ba7f4875a_a79bcbb58b19", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a79bcbb58b19", 96).
+child[ast_ts]("nde1ce47ba7f4875a_a79bcbb58b19", function, 0, "nde1ce47ba7f4875a_4689afc42adf").
+node[ast_ts]("nde1ce47ba7f4875a_4689afc42adf", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4689afc42adf", 96).
+child[ast_ts]("nde1ce47ba7f4875a_4689afc42adf", object, 0, "nde1ce47ba7f4875a_07bf0049eb6c").
+node[ast_ts]("nde1ce47ba7f4875a_07bf0049eb6c", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_07bf0049eb6c", 96).
+attr[ast_ts]("nde1ce47ba7f4875a_07bf0049eb6c", text, "shlex").
+child[ast_ts]("nde1ce47ba7f4875a_4689afc42adf", attribute, 0, "nde1ce47ba7f4875a_2c0b52d7ed39").
+node[ast_ts]("nde1ce47ba7f4875a_2c0b52d7ed39", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2c0b52d7ed39", 96).
+attr[ast_ts]("nde1ce47ba7f4875a_2c0b52d7ed39", text, "quote").
+child[ast_ts]("nde1ce47ba7f4875a_a79bcbb58b19", arguments, 0, "nde1ce47ba7f4875a_fa299455ed1f").
+node[ast_ts]("nde1ce47ba7f4875a_fa299455ed1f", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fa299455ed1f", 96).
+child[ast_ts]("nde1ce47ba7f4875a_fa299455ed1f", c, 0, "nde1ce47ba7f4875a_4e583c575e36").
+node[ast_ts]("nde1ce47ba7f4875a_4e583c575e36", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4e583c575e36", 96).
+child[ast_ts]("nde1ce47ba7f4875a_4e583c575e36", function, 0, "nde1ce47ba7f4875a_5a747449964f").
+node[ast_ts]("nde1ce47ba7f4875a_5a747449964f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5a747449964f", 96).
+attr[ast_ts]("nde1ce47ba7f4875a_5a747449964f", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_4e583c575e36", arguments, 0, "nde1ce47ba7f4875a_64d63549d24b").
+node[ast_ts]("nde1ce47ba7f4875a_64d63549d24b", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_64d63549d24b", 96).
+attr[ast_ts]("nde1ce47ba7f4875a_64d63549d24b", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 25, "nde1ce47ba7f4875a_2d945cba6ee6").
+node[ast_ts]("nde1ce47ba7f4875a_2d945cba6ee6", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2d945cba6ee6", 99).
+last[ast_ts]("nde1ce47ba7f4875a_2d945cba6ee6", 101).
+attr[ast_ts]("nde1ce47ba7f4875a_2d945cba6ee6", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_2d945cba6ee6", name, 0, "nde1ce47ba7f4875a_efebf94e9912").
+node[ast_ts]("nde1ce47ba7f4875a_efebf94e9912", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_efebf94e9912", 99).
+attr[ast_ts]("nde1ce47ba7f4875a_efebf94e9912", text, "clean_int").
+child[ast_ts]("nde1ce47ba7f4875a_2d945cba6ee6", parameters, 0, "nde1ce47ba7f4875a_e27599391d64").
+node[ast_ts]("nde1ce47ba7f4875a_e27599391d64", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e27599391d64", 99).
+attr[ast_ts]("nde1ce47ba7f4875a_e27599391d64", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_2d945cba6ee6", body, 0, "nde1ce47ba7f4875a_ce7ae3074972").
+node[ast_ts]("nde1ce47ba7f4875a_ce7ae3074972", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ce7ae3074972", 100).
+last[ast_ts]("nde1ce47ba7f4875a_ce7ae3074972", 101).
+child[ast_ts]("nde1ce47ba7f4875a_ce7ae3074972", c, 0, "nde1ce47ba7f4875a_06184bb660e7").
+node[ast_ts]("nde1ce47ba7f4875a_06184bb660e7", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_06184bb660e7", 100).
+child[ast_ts]("nde1ce47ba7f4875a_06184bb660e7", c, 0, "nde1ce47ba7f4875a_a76e39a2f534").
+node[ast_ts]("nde1ce47ba7f4875a_a76e39a2f534", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a76e39a2f534", 100).
+child[ast_ts]("nde1ce47ba7f4875a_a76e39a2f534", left, 0, "nde1ce47ba7f4875a_2c8df0e0308d").
+node[ast_ts]("nde1ce47ba7f4875a_2c8df0e0308d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_2c8df0e0308d", 100).
+attr[ast_ts]("nde1ce47ba7f4875a_2c8df0e0308d", text, "n").
+attr[ast_ts]("nde1ce47ba7f4875a_a76e39a2f534", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_a76e39a2f534", right, 0, "nde1ce47ba7f4875a_35291c007be0").
+node[ast_ts]("nde1ce47ba7f4875a_35291c007be0", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_35291c007be0", 100).
+child[ast_ts]("nde1ce47ba7f4875a_35291c007be0", function, 0, "nde1ce47ba7f4875a_acd919a58d4f").
+node[ast_ts]("nde1ce47ba7f4875a_acd919a58d4f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_acd919a58d4f", 100).
+attr[ast_ts]("nde1ce47ba7f4875a_acd919a58d4f", text, "int").
+child[ast_ts]("nde1ce47ba7f4875a_35291c007be0", arguments, 0, "nde1ce47ba7f4875a_4f0d989e58c9").
+node[ast_ts]("nde1ce47ba7f4875a_4f0d989e58c9", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4f0d989e58c9", 100).
+child[ast_ts]("nde1ce47ba7f4875a_4f0d989e58c9", c, 0, "nde1ce47ba7f4875a_532494546c49").
+node[ast_ts]("nde1ce47ba7f4875a_532494546c49", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_532494546c49", 100).
+child[ast_ts]("nde1ce47ba7f4875a_532494546c49", function, 0, "nde1ce47ba7f4875a_b2de5fcd3002").
+node[ast_ts]("nde1ce47ba7f4875a_b2de5fcd3002", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b2de5fcd3002", 100).
+attr[ast_ts]("nde1ce47ba7f4875a_b2de5fcd3002", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_532494546c49", arguments, 0, "nde1ce47ba7f4875a_6305111042d8").
+node[ast_ts]("nde1ce47ba7f4875a_6305111042d8", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6305111042d8", 100).
+attr[ast_ts]("nde1ce47ba7f4875a_6305111042d8", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_ce7ae3074972", c, 1, "nde1ce47ba7f4875a_f29a9a792b50").
+node[ast_ts]("nde1ce47ba7f4875a_f29a9a792b50", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f29a9a792b50", 101).
+child[ast_ts]("nde1ce47ba7f4875a_f29a9a792b50", c, 0, "nde1ce47ba7f4875a_a6f32eece3b2").
+node[ast_ts]("nde1ce47ba7f4875a_a6f32eece3b2", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a6f32eece3b2", 101).
+child[ast_ts]("nde1ce47ba7f4875a_a6f32eece3b2", function, 0, "nde1ce47ba7f4875a_b10bb854ea03").
+node[ast_ts]("nde1ce47ba7f4875a_b10bb854ea03", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b10bb854ea03", 101).
+child[ast_ts]("nde1ce47ba7f4875a_b10bb854ea03", object, 0, "nde1ce47ba7f4875a_c6d069ecb148").
+node[ast_ts]("nde1ce47ba7f4875a_c6d069ecb148", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c6d069ecb148", 101).
+attr[ast_ts]("nde1ce47ba7f4875a_c6d069ecb148", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_b10bb854ea03", attribute, 0, "nde1ce47ba7f4875a_98929c150b7f").
+node[ast_ts]("nde1ce47ba7f4875a_98929c150b7f", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_98929c150b7f", 101).
+attr[ast_ts]("nde1ce47ba7f4875a_98929c150b7f", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_a6f32eece3b2", arguments, 0, "nde1ce47ba7f4875a_73e3c81651bb").
+node[ast_ts]("nde1ce47ba7f4875a_73e3c81651bb", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_73e3c81651bb", 101).
+child[ast_ts]("nde1ce47ba7f4875a_73e3c81651bb", c, 0, "nde1ce47ba7f4875a_4636ed3e3222").
+node[ast_ts]("nde1ce47ba7f4875a_4636ed3e3222", python, binary_operator, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_4636ed3e3222", 101).
+child[ast_ts]("nde1ce47ba7f4875a_4636ed3e3222", left, 0, "nde1ce47ba7f4875a_c2b0f16e6f95").
+node[ast_ts]("nde1ce47ba7f4875a_c2b0f16e6f95", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c2b0f16e6f95", 101).
+child[ast_ts]("nde1ce47ba7f4875a_c2b0f16e6f95", c, 0, "nde1ce47ba7f4875a_8f9ef4577d56").
+node[ast_ts]("nde1ce47ba7f4875a_8f9ef4577d56", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8f9ef4577d56", 101).
+attr[ast_ts]("nde1ce47ba7f4875a_8f9ef4577d56", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_c2b0f16e6f95", c, 1, "nde1ce47ba7f4875a_a4769f9adab1").
+node[ast_ts]("nde1ce47ba7f4875a_a4769f9adab1", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a4769f9adab1", 101).
+attr[ast_ts]("nde1ce47ba7f4875a_a4769f9adab1", text, "sleep %d").
+child[ast_ts]("nde1ce47ba7f4875a_c2b0f16e6f95", c, 2, "nde1ce47ba7f4875a_bd0f942fd4f1").
+node[ast_ts]("nde1ce47ba7f4875a_bd0f942fd4f1", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bd0f942fd4f1", 101).
+attr[ast_ts]("nde1ce47ba7f4875a_bd0f942fd4f1", text, "\"").
+attr[ast_ts]("nde1ce47ba7f4875a_4636ed3e3222", operator, "%").
+child[ast_ts]("nde1ce47ba7f4875a_4636ed3e3222", right, 0, "nde1ce47ba7f4875a_1cef95b35363").
+node[ast_ts]("nde1ce47ba7f4875a_1cef95b35363", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1cef95b35363", 101).
+attr[ast_ts]("nde1ce47ba7f4875a_1cef95b35363", text, "n").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 26, "nde1ce47ba7f4875a_027396bf70ed").
+node[ast_ts]("nde1ce47ba7f4875a_027396bf70ed", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_027396bf70ed", 104).
+last[ast_ts]("nde1ce47ba7f4875a_027396bf70ed", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_027396bf70ed", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_027396bf70ed", name, 0, "nde1ce47ba7f4875a_9451bb827e4d").
+node[ast_ts]("nde1ce47ba7f4875a_9451bb827e4d", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9451bb827e4d", 104).
+attr[ast_ts]("nde1ce47ba7f4875a_9451bb827e4d", text, "clean_quote").
+child[ast_ts]("nde1ce47ba7f4875a_027396bf70ed", parameters, 0, "nde1ce47ba7f4875a_7e28885d24e7").
+node[ast_ts]("nde1ce47ba7f4875a_7e28885d24e7", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7e28885d24e7", 104).
+attr[ast_ts]("nde1ce47ba7f4875a_7e28885d24e7", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_027396bf70ed", body, 0, "nde1ce47ba7f4875a_38366073de0f").
+node[ast_ts]("nde1ce47ba7f4875a_38366073de0f", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_38366073de0f", 105).
+child[ast_ts]("nde1ce47ba7f4875a_38366073de0f", c, 0, "nde1ce47ba7f4875a_e2e6b0484507").
+node[ast_ts]("nde1ce47ba7f4875a_e2e6b0484507", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e2e6b0484507", 105).
+child[ast_ts]("nde1ce47ba7f4875a_e2e6b0484507", c, 0, "nde1ce47ba7f4875a_f5ba37357ece").
+node[ast_ts]("nde1ce47ba7f4875a_f5ba37357ece", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f5ba37357ece", 105).
+child[ast_ts]("nde1ce47ba7f4875a_f5ba37357ece", function, 0, "nde1ce47ba7f4875a_36763257b87a").
+node[ast_ts]("nde1ce47ba7f4875a_36763257b87a", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_36763257b87a", 105).
+child[ast_ts]("nde1ce47ba7f4875a_36763257b87a", object, 0, "nde1ce47ba7f4875a_83ae93794d91").
+node[ast_ts]("nde1ce47ba7f4875a_83ae93794d91", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_83ae93794d91", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_83ae93794d91", text, "subprocess").
+child[ast_ts]("nde1ce47ba7f4875a_36763257b87a", attribute, 0, "nde1ce47ba7f4875a_bc0576526b7e").
+node[ast_ts]("nde1ce47ba7f4875a_bc0576526b7e", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bc0576526b7e", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_bc0576526b7e", text, "run").
+child[ast_ts]("nde1ce47ba7f4875a_f5ba37357ece", arguments, 0, "nde1ce47ba7f4875a_e754e34ec386").
+node[ast_ts]("nde1ce47ba7f4875a_e754e34ec386", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e754e34ec386", 105).
+child[ast_ts]("nde1ce47ba7f4875a_e754e34ec386", c, 0, "nde1ce47ba7f4875a_dcc0dd7e9088").
+node[ast_ts]("nde1ce47ba7f4875a_dcc0dd7e9088", python, binary_operator, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_dcc0dd7e9088", 105).
+child[ast_ts]("nde1ce47ba7f4875a_dcc0dd7e9088", left, 0, "nde1ce47ba7f4875a_b206a12f92bc").
+node[ast_ts]("nde1ce47ba7f4875a_b206a12f92bc", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b206a12f92bc", 105).
+child[ast_ts]("nde1ce47ba7f4875a_b206a12f92bc", c, 0, "nde1ce47ba7f4875a_d93d0d00a44f").
+node[ast_ts]("nde1ce47ba7f4875a_d93d0d00a44f", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d93d0d00a44f", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_d93d0d00a44f", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_b206a12f92bc", c, 1, "nde1ce47ba7f4875a_b0200d08c61a").
+node[ast_ts]("nde1ce47ba7f4875a_b0200d08c61a", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b0200d08c61a", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_b0200d08c61a", text, "ls ").
+child[ast_ts]("nde1ce47ba7f4875a_b206a12f92bc", c, 2, "nde1ce47ba7f4875a_185f043936d0").
+node[ast_ts]("nde1ce47ba7f4875a_185f043936d0", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_185f043936d0", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_185f043936d0", text, "\"").
+attr[ast_ts]("nde1ce47ba7f4875a_dcc0dd7e9088", operator, "+").
+child[ast_ts]("nde1ce47ba7f4875a_dcc0dd7e9088", right, 0, "nde1ce47ba7f4875a_09913bb91872").
+node[ast_ts]("nde1ce47ba7f4875a_09913bb91872", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_09913bb91872", 105).
+child[ast_ts]("nde1ce47ba7f4875a_09913bb91872", function, 0, "nde1ce47ba7f4875a_844535721729").
+node[ast_ts]("nde1ce47ba7f4875a_844535721729", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_844535721729", 105).
+child[ast_ts]("nde1ce47ba7f4875a_844535721729", object, 0, "nde1ce47ba7f4875a_c87541ab0731").
+node[ast_ts]("nde1ce47ba7f4875a_c87541ab0731", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c87541ab0731", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_c87541ab0731", text, "shlex").
+child[ast_ts]("nde1ce47ba7f4875a_844535721729", attribute, 0, "nde1ce47ba7f4875a_75977aab38ca").
+node[ast_ts]("nde1ce47ba7f4875a_75977aab38ca", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_75977aab38ca", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_75977aab38ca", text, "quote").
+child[ast_ts]("nde1ce47ba7f4875a_09913bb91872", arguments, 0, "nde1ce47ba7f4875a_e237e38c5e65").
+node[ast_ts]("nde1ce47ba7f4875a_e237e38c5e65", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e237e38c5e65", 105).
+child[ast_ts]("nde1ce47ba7f4875a_e237e38c5e65", c, 0, "nde1ce47ba7f4875a_c71fd7b067d0").
+node[ast_ts]("nde1ce47ba7f4875a_c71fd7b067d0", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c71fd7b067d0", 105).
+child[ast_ts]("nde1ce47ba7f4875a_c71fd7b067d0", function, 0, "nde1ce47ba7f4875a_85cce98f2489").
+node[ast_ts]("nde1ce47ba7f4875a_85cce98f2489", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_85cce98f2489", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_85cce98f2489", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_c71fd7b067d0", arguments, 0, "nde1ce47ba7f4875a_67db1c649549").
+node[ast_ts]("nde1ce47ba7f4875a_67db1c649549", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_67db1c649549", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_67db1c649549", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_e754e34ec386", c, 1, "nde1ce47ba7f4875a_677587792a1c").
+node[ast_ts]("nde1ce47ba7f4875a_677587792a1c", python, keyword_argument, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_677587792a1c", 105).
+child[ast_ts]("nde1ce47ba7f4875a_677587792a1c", name, 0, "nde1ce47ba7f4875a_646b87709135").
+node[ast_ts]("nde1ce47ba7f4875a_646b87709135", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_646b87709135", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_646b87709135", text, "shell").
+attr[ast_ts]("nde1ce47ba7f4875a_677587792a1c", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_677587792a1c", value, 0, "nde1ce47ba7f4875a_6e6b0e630f38").
+node[ast_ts]("nde1ce47ba7f4875a_6e6b0e630f38", python, true, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6e6b0e630f38", 105).
+attr[ast_ts]("nde1ce47ba7f4875a_6e6b0e630f38", text, "True").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 27, "nde1ce47ba7f4875a_c064a0097378").
+node[ast_ts]("nde1ce47ba7f4875a_c064a0097378", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c064a0097378", 108).
+last[ast_ts]("nde1ce47ba7f4875a_c064a0097378", 111).
+attr[ast_ts]("nde1ce47ba7f4875a_c064a0097378", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_c064a0097378", name, 0, "nde1ce47ba7f4875a_653c6f206a96").
+node[ast_ts]("nde1ce47ba7f4875a_653c6f206a96", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_653c6f206a96", 108).
+attr[ast_ts]("nde1ce47ba7f4875a_653c6f206a96", text, "clean_const").
+child[ast_ts]("nde1ce47ba7f4875a_c064a0097378", parameters, 0, "nde1ce47ba7f4875a_c67895817206").
+node[ast_ts]("nde1ce47ba7f4875a_c67895817206", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c67895817206", 108).
+attr[ast_ts]("nde1ce47ba7f4875a_c67895817206", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_c064a0097378", body, 0, "nde1ce47ba7f4875a_dc459a95c704").
+node[ast_ts]("nde1ce47ba7f4875a_dc459a95c704", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_dc459a95c704", 109).
+last[ast_ts]("nde1ce47ba7f4875a_dc459a95c704", 111).
+child[ast_ts]("nde1ce47ba7f4875a_dc459a95c704", c, 0, "nde1ce47ba7f4875a_ba75f9761712").
+node[ast_ts]("nde1ce47ba7f4875a_ba75f9761712", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ba75f9761712", 109).
+child[ast_ts]("nde1ce47ba7f4875a_ba75f9761712", c, 0, "nde1ce47ba7f4875a_8a0a205e8fed").
+node[ast_ts]("nde1ce47ba7f4875a_8a0a205e8fed", python, assignment, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8a0a205e8fed", 109).
+child[ast_ts]("nde1ce47ba7f4875a_8a0a205e8fed", left, 0, "nde1ce47ba7f4875a_7b1ccd46698b").
+node[ast_ts]("nde1ce47ba7f4875a_7b1ccd46698b", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7b1ccd46698b", 109).
+attr[ast_ts]("nde1ce47ba7f4875a_7b1ccd46698b", text, "x").
+attr[ast_ts]("nde1ce47ba7f4875a_8a0a205e8fed", token, "=").
+child[ast_ts]("nde1ce47ba7f4875a_8a0a205e8fed", right, 0, "nde1ce47ba7f4875a_747c5b0e1711").
+node[ast_ts]("nde1ce47ba7f4875a_747c5b0e1711", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_747c5b0e1711", 109).
+child[ast_ts]("nde1ce47ba7f4875a_747c5b0e1711", function, 0, "nde1ce47ba7f4875a_310a9cfc34a3").
+node[ast_ts]("nde1ce47ba7f4875a_310a9cfc34a3", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_310a9cfc34a3", 109).
+attr[ast_ts]("nde1ce47ba7f4875a_310a9cfc34a3", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_747c5b0e1711", arguments, 0, "nde1ce47ba7f4875a_72d3b29d2e8f").
+node[ast_ts]("nde1ce47ba7f4875a_72d3b29d2e8f", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_72d3b29d2e8f", 109).
+attr[ast_ts]("nde1ce47ba7f4875a_72d3b29d2e8f", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_dc459a95c704", c, 1, "nde1ce47ba7f4875a_52628643ddad").
+node[ast_ts]("nde1ce47ba7f4875a_52628643ddad", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_52628643ddad", 110).
+child[ast_ts]("nde1ce47ba7f4875a_52628643ddad", c, 0, "nde1ce47ba7f4875a_42fe280e7892").
+node[ast_ts]("nde1ce47ba7f4875a_42fe280e7892", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_42fe280e7892", 110).
+child[ast_ts]("nde1ce47ba7f4875a_42fe280e7892", function, 0, "nde1ce47ba7f4875a_7708efa70b42").
+node[ast_ts]("nde1ce47ba7f4875a_7708efa70b42", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7708efa70b42", 110).
+attr[ast_ts]("nde1ce47ba7f4875a_7708efa70b42", text, "print").
+child[ast_ts]("nde1ce47ba7f4875a_42fe280e7892", arguments, 0, "nde1ce47ba7f4875a_c63d3c9fb39b").
+node[ast_ts]("nde1ce47ba7f4875a_c63d3c9fb39b", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c63d3c9fb39b", 110).
+child[ast_ts]("nde1ce47ba7f4875a_c63d3c9fb39b", c, 0, "nde1ce47ba7f4875a_c6f106466517").
+node[ast_ts]("nde1ce47ba7f4875a_c6f106466517", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c6f106466517", 110).
+attr[ast_ts]("nde1ce47ba7f4875a_c6f106466517", text, "x").
+child[ast_ts]("nde1ce47ba7f4875a_dc459a95c704", c, 2, "nde1ce47ba7f4875a_5d574e383b7f").
+node[ast_ts]("nde1ce47ba7f4875a_5d574e383b7f", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5d574e383b7f", 111).
+child[ast_ts]("nde1ce47ba7f4875a_5d574e383b7f", c, 0, "nde1ce47ba7f4875a_1b2a1e37fb20").
+node[ast_ts]("nde1ce47ba7f4875a_1b2a1e37fb20", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1b2a1e37fb20", 111).
+child[ast_ts]("nde1ce47ba7f4875a_1b2a1e37fb20", function, 0, "nde1ce47ba7f4875a_cfd18b9b30d4").
+node[ast_ts]("nde1ce47ba7f4875a_cfd18b9b30d4", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_cfd18b9b30d4", 111).
+child[ast_ts]("nde1ce47ba7f4875a_cfd18b9b30d4", object, 0, "nde1ce47ba7f4875a_ec1a86a225e3").
+node[ast_ts]("nde1ce47ba7f4875a_ec1a86a225e3", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_ec1a86a225e3", 111).
+attr[ast_ts]("nde1ce47ba7f4875a_ec1a86a225e3", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_cfd18b9b30d4", attribute, 0, "nde1ce47ba7f4875a_9a1491649db2").
+node[ast_ts]("nde1ce47ba7f4875a_9a1491649db2", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9a1491649db2", 111).
+attr[ast_ts]("nde1ce47ba7f4875a_9a1491649db2", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_1b2a1e37fb20", arguments, 0, "nde1ce47ba7f4875a_fdb77a96e5fa").
+node[ast_ts]("nde1ce47ba7f4875a_fdb77a96e5fa", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fdb77a96e5fa", 111).
+child[ast_ts]("nde1ce47ba7f4875a_fdb77a96e5fa", c, 0, "nde1ce47ba7f4875a_a1cda83b3860").
+node[ast_ts]("nde1ce47ba7f4875a_a1cda83b3860", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a1cda83b3860", 111).
+child[ast_ts]("nde1ce47ba7f4875a_a1cda83b3860", c, 0, "nde1ce47ba7f4875a_24219101d117").
+node[ast_ts]("nde1ce47ba7f4875a_24219101d117", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_24219101d117", 111).
+attr[ast_ts]("nde1ce47ba7f4875a_24219101d117", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_a1cda83b3860", c, 1, "nde1ce47ba7f4875a_458e641be7f0").
+node[ast_ts]("nde1ce47ba7f4875a_458e641be7f0", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_458e641be7f0", 111).
+attr[ast_ts]("nde1ce47ba7f4875a_458e641be7f0", text, "ls").
+child[ast_ts]("nde1ce47ba7f4875a_a1cda83b3860", c, 2, "nde1ce47ba7f4875a_98712bd9f928").
+node[ast_ts]("nde1ce47ba7f4875a_98712bd9f928", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_98712bd9f928", 111).
+attr[ast_ts]("nde1ce47ba7f4875a_98712bd9f928", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 28, "nde1ce47ba7f4875a_fa6abd48093c").
+node[ast_ts]("nde1ce47ba7f4875a_fa6abd48093c", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fa6abd48093c", 114).
+last[ast_ts]("nde1ce47ba7f4875a_fa6abd48093c", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_fa6abd48093c", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_fa6abd48093c", name, 0, "nde1ce47ba7f4875a_bf9311d5f77b").
+node[ast_ts]("nde1ce47ba7f4875a_bf9311d5f77b", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bf9311d5f77b", 114).
+attr[ast_ts]("nde1ce47ba7f4875a_bf9311d5f77b", text, "clean_len").
+child[ast_ts]("nde1ce47ba7f4875a_fa6abd48093c", parameters, 0, "nde1ce47ba7f4875a_29633117e9f9").
+node[ast_ts]("nde1ce47ba7f4875a_29633117e9f9", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_29633117e9f9", 114).
+attr[ast_ts]("nde1ce47ba7f4875a_29633117e9f9", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_fa6abd48093c", body, 0, "nde1ce47ba7f4875a_fd9201c9cf31").
+node[ast_ts]("nde1ce47ba7f4875a_fd9201c9cf31", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_fd9201c9cf31", 115).
+child[ast_ts]("nde1ce47ba7f4875a_fd9201c9cf31", c, 0, "nde1ce47ba7f4875a_5ab9bceb9847").
+node[ast_ts]("nde1ce47ba7f4875a_5ab9bceb9847", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5ab9bceb9847", 115).
+child[ast_ts]("nde1ce47ba7f4875a_5ab9bceb9847", c, 0, "nde1ce47ba7f4875a_b4fb2c5e128b").
+node[ast_ts]("nde1ce47ba7f4875a_b4fb2c5e128b", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b4fb2c5e128b", 115).
+child[ast_ts]("nde1ce47ba7f4875a_b4fb2c5e128b", function, 0, "nde1ce47ba7f4875a_694544f07b5e").
+node[ast_ts]("nde1ce47ba7f4875a_694544f07b5e", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_694544f07b5e", 115).
+child[ast_ts]("nde1ce47ba7f4875a_694544f07b5e", object, 0, "nde1ce47ba7f4875a_5c226e17b7cc").
+node[ast_ts]("nde1ce47ba7f4875a_5c226e17b7cc", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5c226e17b7cc", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_5c226e17b7cc", text, "os").
+child[ast_ts]("nde1ce47ba7f4875a_694544f07b5e", attribute, 0, "nde1ce47ba7f4875a_aadd4145c393").
+node[ast_ts]("nde1ce47ba7f4875a_aadd4145c393", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_aadd4145c393", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_aadd4145c393", text, "system").
+child[ast_ts]("nde1ce47ba7f4875a_b4fb2c5e128b", arguments, 0, "nde1ce47ba7f4875a_62c13a1bbbad").
+node[ast_ts]("nde1ce47ba7f4875a_62c13a1bbbad", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_62c13a1bbbad", 115).
+child[ast_ts]("nde1ce47ba7f4875a_62c13a1bbbad", c, 0, "nde1ce47ba7f4875a_a09306cac08f").
+node[ast_ts]("nde1ce47ba7f4875a_a09306cac08f", python, binary_operator, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_a09306cac08f", 115).
+child[ast_ts]("nde1ce47ba7f4875a_a09306cac08f", left, 0, "nde1ce47ba7f4875a_f9e4fb8042f8").
+node[ast_ts]("nde1ce47ba7f4875a_f9e4fb8042f8", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f9e4fb8042f8", 115).
+child[ast_ts]("nde1ce47ba7f4875a_f9e4fb8042f8", c, 0, "nde1ce47ba7f4875a_df0efc13fc77").
+node[ast_ts]("nde1ce47ba7f4875a_df0efc13fc77", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_df0efc13fc77", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_df0efc13fc77", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_f9e4fb8042f8", c, 1, "nde1ce47ba7f4875a_c1e87dd452f6").
+node[ast_ts]("nde1ce47ba7f4875a_c1e87dd452f6", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_c1e87dd452f6", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_c1e87dd452f6", text, "echo ").
+child[ast_ts]("nde1ce47ba7f4875a_f9e4fb8042f8", c, 2, "nde1ce47ba7f4875a_d610d88ad688").
+node[ast_ts]("nde1ce47ba7f4875a_d610d88ad688", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d610d88ad688", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_d610d88ad688", text, "\"").
+attr[ast_ts]("nde1ce47ba7f4875a_a09306cac08f", operator, "+").
+child[ast_ts]("nde1ce47ba7f4875a_a09306cac08f", right, 0, "nde1ce47ba7f4875a_822709952bf6").
+node[ast_ts]("nde1ce47ba7f4875a_822709952bf6", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_822709952bf6", 115).
+child[ast_ts]("nde1ce47ba7f4875a_822709952bf6", function, 0, "nde1ce47ba7f4875a_dfe814d6c9d5").
+node[ast_ts]("nde1ce47ba7f4875a_dfe814d6c9d5", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_dfe814d6c9d5", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_dfe814d6c9d5", text, "str").
+child[ast_ts]("nde1ce47ba7f4875a_822709952bf6", arguments, 0, "nde1ce47ba7f4875a_3e1f005956be").
+node[ast_ts]("nde1ce47ba7f4875a_3e1f005956be", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_3e1f005956be", 115).
+child[ast_ts]("nde1ce47ba7f4875a_3e1f005956be", c, 0, "nde1ce47ba7f4875a_045cf634e9ad").
+node[ast_ts]("nde1ce47ba7f4875a_045cf634e9ad", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_045cf634e9ad", 115).
+child[ast_ts]("nde1ce47ba7f4875a_045cf634e9ad", function, 0, "nde1ce47ba7f4875a_5da35f28a4db").
+node[ast_ts]("nde1ce47ba7f4875a_5da35f28a4db", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5da35f28a4db", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_5da35f28a4db", text, "len").
+child[ast_ts]("nde1ce47ba7f4875a_045cf634e9ad", arguments, 0, "nde1ce47ba7f4875a_54d4247b9fc7").
+node[ast_ts]("nde1ce47ba7f4875a_54d4247b9fc7", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_54d4247b9fc7", 115).
+child[ast_ts]("nde1ce47ba7f4875a_54d4247b9fc7", c, 0, "nde1ce47ba7f4875a_e8e1a03c660f").
+node[ast_ts]("nde1ce47ba7f4875a_e8e1a03c660f", python, subscript, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e8e1a03c660f", 115).
+child[ast_ts]("nde1ce47ba7f4875a_e8e1a03c660f", value, 0, "nde1ce47ba7f4875a_59f354a6ce8c").
+node[ast_ts]("nde1ce47ba7f4875a_59f354a6ce8c", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_59f354a6ce8c", 115).
+child[ast_ts]("nde1ce47ba7f4875a_59f354a6ce8c", object, 0, "nde1ce47ba7f4875a_63173bd2b4b6").
+node[ast_ts]("nde1ce47ba7f4875a_63173bd2b4b6", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_63173bd2b4b6", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_63173bd2b4b6", text, "sys").
+child[ast_ts]("nde1ce47ba7f4875a_59f354a6ce8c", attribute, 0, "nde1ce47ba7f4875a_0b1a7c7ea4d9").
+node[ast_ts]("nde1ce47ba7f4875a_0b1a7c7ea4d9", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0b1a7c7ea4d9", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_0b1a7c7ea4d9", text, "argv").
+child[ast_ts]("nde1ce47ba7f4875a_e8e1a03c660f", subscript, 0, "nde1ce47ba7f4875a_d5512b2074ba").
+node[ast_ts]("nde1ce47ba7f4875a_d5512b2074ba", python, integer, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d5512b2074ba", 115).
+attr[ast_ts]("nde1ce47ba7f4875a_d5512b2074ba", text, "1").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 29, "nde1ce47ba7f4875a_b45e1f8b063d").
+node[ast_ts]("nde1ce47ba7f4875a_b45e1f8b063d", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b45e1f8b063d", 118).
+last[ast_ts]("nde1ce47ba7f4875a_b45e1f8b063d", 119).
+attr[ast_ts]("nde1ce47ba7f4875a_b45e1f8b063d", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_b45e1f8b063d", name, 0, "nde1ce47ba7f4875a_20f53009a831").
+node[ast_ts]("nde1ce47ba7f4875a_20f53009a831", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_20f53009a831", 118).
+attr[ast_ts]("nde1ce47ba7f4875a_20f53009a831", text, "clean_helper_drop").
+child[ast_ts]("nde1ce47ba7f4875a_b45e1f8b063d", parameters, 0, "nde1ce47ba7f4875a_35264244589c").
+node[ast_ts]("nde1ce47ba7f4875a_35264244589c", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_35264244589c", 118).
+attr[ast_ts]("nde1ce47ba7f4875a_35264244589c", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_b45e1f8b063d", body, 0, "nde1ce47ba7f4875a_3bc88fd443da").
+node[ast_ts]("nde1ce47ba7f4875a_3bc88fd443da", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_3bc88fd443da", 119).
+child[ast_ts]("nde1ce47ba7f4875a_3bc88fd443da", c, 0, "nde1ce47ba7f4875a_6b193cb9e821").
+node[ast_ts]("nde1ce47ba7f4875a_6b193cb9e821", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6b193cb9e821", 119).
+child[ast_ts]("nde1ce47ba7f4875a_6b193cb9e821", c, 0, "nde1ce47ba7f4875a_28a60770aca8").
+node[ast_ts]("nde1ce47ba7f4875a_28a60770aca8", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_28a60770aca8", 119).
+child[ast_ts]("nde1ce47ba7f4875a_28a60770aca8", function, 0, "nde1ce47ba7f4875a_48aecf9b8389").
+node[ast_ts]("nde1ce47ba7f4875a_48aecf9b8389", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_48aecf9b8389", 119).
+child[ast_ts]("nde1ce47ba7f4875a_48aecf9b8389", object, 0, "nde1ce47ba7f4875a_1c0b67f80e6a").
+node[ast_ts]("nde1ce47ba7f4875a_1c0b67f80e6a", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_1c0b67f80e6a", 119).
+attr[ast_ts]("nde1ce47ba7f4875a_1c0b67f80e6a", text, "helpers").
+child[ast_ts]("nde1ce47ba7f4875a_48aecf9b8389", attribute, 0, "nde1ce47ba7f4875a_01c4b1db6399").
+node[ast_ts]("nde1ce47ba7f4875a_01c4b1db6399", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_01c4b1db6399", 119).
+attr[ast_ts]("nde1ce47ba7f4875a_01c4b1db6399", text, "ignore").
+child[ast_ts]("nde1ce47ba7f4875a_28a60770aca8", arguments, 0, "nde1ce47ba7f4875a_e288ab0ed08e").
+node[ast_ts]("nde1ce47ba7f4875a_e288ab0ed08e", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_e288ab0ed08e", 119).
+child[ast_ts]("nde1ce47ba7f4875a_e288ab0ed08e", c, 0, "nde1ce47ba7f4875a_7e87d5d7c499").
+node[ast_ts]("nde1ce47ba7f4875a_7e87d5d7c499", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7e87d5d7c499", 119).
+child[ast_ts]("nde1ce47ba7f4875a_7e87d5d7c499", function, 0, "nde1ce47ba7f4875a_55cc774a59e6").
+node[ast_ts]("nde1ce47ba7f4875a_55cc774a59e6", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_55cc774a59e6", 119).
+attr[ast_ts]("nde1ce47ba7f4875a_55cc774a59e6", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_7e87d5d7c499", arguments, 0, "nde1ce47ba7f4875a_7e2c0c5c6b8c").
+node[ast_ts]("nde1ce47ba7f4875a_7e2c0c5c6b8c", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7e2c0c5c6b8c", 119).
+attr[ast_ts]("nde1ce47ba7f4875a_7e2c0c5c6b8c", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 30, "nde1ce47ba7f4875a_5c489a98ea82").
+node[ast_ts]("nde1ce47ba7f4875a_5c489a98ea82", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_5c489a98ea82", 122).
+last[ast_ts]("nde1ce47ba7f4875a_5c489a98ea82", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_5c489a98ea82", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_5c489a98ea82", name, 0, "nde1ce47ba7f4875a_af719e3bb958").
+node[ast_ts]("nde1ce47ba7f4875a_af719e3bb958", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_af719e3bb958", 122).
+attr[ast_ts]("nde1ce47ba7f4875a_af719e3bb958", text, "clean_other_arg").
+child[ast_ts]("nde1ce47ba7f4875a_5c489a98ea82", parameters, 0, "nde1ce47ba7f4875a_6ea23b302971").
+node[ast_ts]("nde1ce47ba7f4875a_6ea23b302971", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6ea23b302971", 122).
+attr[ast_ts]("nde1ce47ba7f4875a_6ea23b302971", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_5c489a98ea82", body, 0, "nde1ce47ba7f4875a_9799787875b9").
+node[ast_ts]("nde1ce47ba7f4875a_9799787875b9", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_9799787875b9", 123).
+child[ast_ts]("nde1ce47ba7f4875a_9799787875b9", c, 0, "nde1ce47ba7f4875a_408d216f7289").
+node[ast_ts]("nde1ce47ba7f4875a_408d216f7289", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_408d216f7289", 123).
+child[ast_ts]("nde1ce47ba7f4875a_408d216f7289", c, 0, "nde1ce47ba7f4875a_25cfb9adc5d1").
+node[ast_ts]("nde1ce47ba7f4875a_25cfb9adc5d1", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_25cfb9adc5d1", 123).
+child[ast_ts]("nde1ce47ba7f4875a_25cfb9adc5d1", function, 0, "nde1ce47ba7f4875a_546b729d9a7e").
+node[ast_ts]("nde1ce47ba7f4875a_546b729d9a7e", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_546b729d9a7e", 123).
+child[ast_ts]("nde1ce47ba7f4875a_546b729d9a7e", object, 0, "nde1ce47ba7f4875a_88ca8468eee3").
+node[ast_ts]("nde1ce47ba7f4875a_88ca8468eee3", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_88ca8468eee3", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_88ca8468eee3", text, "helpers").
+child[ast_ts]("nde1ce47ba7f4875a_546b729d9a7e", attribute, 0, "nde1ce47ba7f4875a_f4cb4e94c8eb").
+node[ast_ts]("nde1ce47ba7f4875a_f4cb4e94c8eb", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_f4cb4e94c8eb", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_f4cb4e94c8eb", text, "run2").
+child[ast_ts]("nde1ce47ba7f4875a_25cfb9adc5d1", arguments, 0, "nde1ce47ba7f4875a_b090acc223f3").
+node[ast_ts]("nde1ce47ba7f4875a_b090acc223f3", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_b090acc223f3", 123).
+child[ast_ts]("nde1ce47ba7f4875a_b090acc223f3", c, 0, "nde1ce47ba7f4875a_90da4ac200b7").
+node[ast_ts]("nde1ce47ba7f4875a_90da4ac200b7", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_90da4ac200b7", 123).
+child[ast_ts]("nde1ce47ba7f4875a_90da4ac200b7", function, 0, "nde1ce47ba7f4875a_22f6fe107917").
+node[ast_ts]("nde1ce47ba7f4875a_22f6fe107917", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_22f6fe107917", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_22f6fe107917", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_90da4ac200b7", arguments, 0, "nde1ce47ba7f4875a_770b6914f9d3").
+node[ast_ts]("nde1ce47ba7f4875a_770b6914f9d3", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_770b6914f9d3", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_770b6914f9d3", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_b090acc223f3", c, 1, "nde1ce47ba7f4875a_6eb8e205b6fd").
+node[ast_ts]("nde1ce47ba7f4875a_6eb8e205b6fd", python, string, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_6eb8e205b6fd", 123).
+child[ast_ts]("nde1ce47ba7f4875a_6eb8e205b6fd", c, 0, "nde1ce47ba7f4875a_0bc9a1cd9db2").
+node[ast_ts]("nde1ce47ba7f4875a_0bc9a1cd9db2", python, string_start, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0bc9a1cd9db2", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_0bc9a1cd9db2", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_6eb8e205b6fd", c, 1, "nde1ce47ba7f4875a_8937b5dbfc7f").
+node[ast_ts]("nde1ce47ba7f4875a_8937b5dbfc7f", python, string_content, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8937b5dbfc7f", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_8937b5dbfc7f", text, "ls").
+child[ast_ts]("nde1ce47ba7f4875a_6eb8e205b6fd", c, 2, "nde1ce47ba7f4875a_0200231cd0f5").
+node[ast_ts]("nde1ce47ba7f4875a_0200231cd0f5", python, string_end, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_0200231cd0f5", 123).
+attr[ast_ts]("nde1ce47ba7f4875a_0200231cd0f5", text, "\"").
+child[ast_ts]("nde1ce47ba7f4875a_root", c, 31, "nde1ce47ba7f4875a_7def08f428be").
+node[ast_ts]("nde1ce47ba7f4875a_7def08f428be", python, function_definition, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7def08f428be", 126).
+last[ast_ts]("nde1ce47ba7f4875a_7def08f428be", 127).
+attr[ast_ts]("nde1ce47ba7f4875a_7def08f428be", token, "def").
+child[ast_ts]("nde1ce47ba7f4875a_7def08f428be", name, 0, "nde1ce47ba7f4875a_03d01b8fefbf").
+node[ast_ts]("nde1ce47ba7f4875a_03d01b8fefbf", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_03d01b8fefbf", 126).
+attr[ast_ts]("nde1ce47ba7f4875a_03d01b8fefbf", text, "clean_field_other").
+child[ast_ts]("nde1ce47ba7f4875a_7def08f428be", parameters, 0, "nde1ce47ba7f4875a_bb5a9ccdbbff").
+node[ast_ts]("nde1ce47ba7f4875a_bb5a9ccdbbff", python, parameters, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_bb5a9ccdbbff", 126).
+attr[ast_ts]("nde1ce47ba7f4875a_bb5a9ccdbbff", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_7def08f428be", body, 0, "nde1ce47ba7f4875a_971a474e6157").
+node[ast_ts]("nde1ce47ba7f4875a_971a474e6157", python, block, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_971a474e6157", 127).
+child[ast_ts]("nde1ce47ba7f4875a_971a474e6157", c, 0, "nde1ce47ba7f4875a_d3d0198c15e8").
+node[ast_ts]("nde1ce47ba7f4875a_d3d0198c15e8", python, expression_statement, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_d3d0198c15e8", 127).
+child[ast_ts]("nde1ce47ba7f4875a_d3d0198c15e8", c, 0, "nde1ce47ba7f4875a_55447b1aa914").
+node[ast_ts]("nde1ce47ba7f4875a_55447b1aa914", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_55447b1aa914", 127).
+child[ast_ts]("nde1ce47ba7f4875a_55447b1aa914", function, 0, "nde1ce47ba7f4875a_031baf19ac72").
+node[ast_ts]("nde1ce47ba7f4875a_031baf19ac72", python, attribute, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_031baf19ac72", 127).
+child[ast_ts]("nde1ce47ba7f4875a_031baf19ac72", object, 0, "nde1ce47ba7f4875a_965c231c4ccd").
+node[ast_ts]("nde1ce47ba7f4875a_965c231c4ccd", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_965c231c4ccd", 127).
+child[ast_ts]("nde1ce47ba7f4875a_965c231c4ccd", function, 0, "nde1ce47ba7f4875a_8e74b5cd190a").
+node[ast_ts]("nde1ce47ba7f4875a_8e74b5cd190a", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8e74b5cd190a", 127).
+attr[ast_ts]("nde1ce47ba7f4875a_8e74b5cd190a", text, "Quiet").
+child[ast_ts]("nde1ce47ba7f4875a_965c231c4ccd", arguments, 0, "nde1ce47ba7f4875a_02bf4cf8f15a").
+node[ast_ts]("nde1ce47ba7f4875a_02bf4cf8f15a", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_02bf4cf8f15a", 127).
+child[ast_ts]("nde1ce47ba7f4875a_02bf4cf8f15a", c, 0, "nde1ce47ba7f4875a_734356f9951b").
+node[ast_ts]("nde1ce47ba7f4875a_734356f9951b", python, call, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_734356f9951b", 127).
+child[ast_ts]("nde1ce47ba7f4875a_734356f9951b", function, 0, "nde1ce47ba7f4875a_8d28aff2766c").
+node[ast_ts]("nde1ce47ba7f4875a_8d28aff2766c", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_8d28aff2766c", 127).
+attr[ast_ts]("nde1ce47ba7f4875a_8d28aff2766c", text, "input").
+child[ast_ts]("nde1ce47ba7f4875a_734356f9951b", arguments, 0, "nde1ce47ba7f4875a_aeaedef03f7e").
+node[ast_ts]("nde1ce47ba7f4875a_aeaedef03f7e", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_aeaedef03f7e", 127).
+attr[ast_ts]("nde1ce47ba7f4875a_aeaedef03f7e", text, "()").
+child[ast_ts]("nde1ce47ba7f4875a_031baf19ac72", attribute, 0, "nde1ce47ba7f4875a_510f89ddd136").
+node[ast_ts]("nde1ce47ba7f4875a_510f89ddd136", python, identifier, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_510f89ddd136", 127).
+attr[ast_ts]("nde1ce47ba7f4875a_510f89ddd136", text, "go").
+child[ast_ts]("nde1ce47ba7f4875a_55447b1aa914", arguments, 0, "nde1ce47ba7f4875a_7be423baa090").
+node[ast_ts]("nde1ce47ba7f4875a_7be423baa090", python, argument_list, "app.py").
+line[ast_ts]("nde1ce47ba7f4875a_7be423baa090", 127).
+attr[ast_ts]("nde1ce47ba7f4875a_7be423baa090", text, "()").
+file[ast_ts]("ndcb4968c3aaca9a8_root", "helpers.py", python).
+node[ast_ts]("ndcb4968c3aaca9a8_root", python, module, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_root", 1).
+last[ast_ts]("ndcb4968c3aaca9a8_root", 24).
+child[ast_ts]("ndcb4968c3aaca9a8_root", c, 0, "ndcb4968c3aaca9a8_70ebf97b6edc").
+node[ast_ts]("ndcb4968c3aaca9a8_70ebf97b6edc", python, import_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_70ebf97b6edc", 1).
+attr[ast_ts]("ndcb4968c3aaca9a8_70ebf97b6edc", token, "import").
+child[ast_ts]("ndcb4968c3aaca9a8_70ebf97b6edc", name, 0, "ndcb4968c3aaca9a8_0ce440ad6588").
+node[ast_ts]("ndcb4968c3aaca9a8_0ce440ad6588", python, dotted_name, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_0ce440ad6588", 1).
+child[ast_ts]("ndcb4968c3aaca9a8_0ce440ad6588", c, 0, "ndcb4968c3aaca9a8_e8e6be23dbe3").
+node[ast_ts]("ndcb4968c3aaca9a8_e8e6be23dbe3", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_e8e6be23dbe3", 1).
+attr[ast_ts]("ndcb4968c3aaca9a8_e8e6be23dbe3", text, "os").
+child[ast_ts]("ndcb4968c3aaca9a8_root", c, 1, "ndcb4968c3aaca9a8_efebb1e534e2").
+node[ast_ts]("ndcb4968c3aaca9a8_efebb1e534e2", python, import_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_efebb1e534e2", 2).
+attr[ast_ts]("ndcb4968c3aaca9a8_efebb1e534e2", token, "import").
+child[ast_ts]("ndcb4968c3aaca9a8_efebb1e534e2", name, 0, "ndcb4968c3aaca9a8_d8210a147424").
+node[ast_ts]("ndcb4968c3aaca9a8_d8210a147424", python, dotted_name, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_d8210a147424", 2).
+child[ast_ts]("ndcb4968c3aaca9a8_d8210a147424", c, 0, "ndcb4968c3aaca9a8_ea04461031e8").
+node[ast_ts]("ndcb4968c3aaca9a8_ea04461031e8", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_ea04461031e8", 2).
+attr[ast_ts]("ndcb4968c3aaca9a8_ea04461031e8", text, "subprocess").
+child[ast_ts]("ndcb4968c3aaca9a8_root", c, 2, "ndcb4968c3aaca9a8_80122a9e5bc8").
+node[ast_ts]("ndcb4968c3aaca9a8_80122a9e5bc8", python, function_definition, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_80122a9e5bc8", 5).
+last[ast_ts]("ndcb4968c3aaca9a8_80122a9e5bc8", 6).
+attr[ast_ts]("ndcb4968c3aaca9a8_80122a9e5bc8", token, "def").
+child[ast_ts]("ndcb4968c3aaca9a8_80122a9e5bc8", name, 0, "ndcb4968c3aaca9a8_459cd1ccec88").
+node[ast_ts]("ndcb4968c3aaca9a8_459cd1ccec88", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_459cd1ccec88", 5).
+attr[ast_ts]("ndcb4968c3aaca9a8_459cd1ccec88", text, "run").
+child[ast_ts]("ndcb4968c3aaca9a8_80122a9e5bc8", parameters, 0, "ndcb4968c3aaca9a8_a67155fc087d").
+node[ast_ts]("ndcb4968c3aaca9a8_a67155fc087d", python, parameters, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_a67155fc087d", 5).
+child[ast_ts]("ndcb4968c3aaca9a8_a67155fc087d", c, 0, "ndcb4968c3aaca9a8_06e2e9538d1c").
+node[ast_ts]("ndcb4968c3aaca9a8_06e2e9538d1c", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_06e2e9538d1c", 5).
+attr[ast_ts]("ndcb4968c3aaca9a8_06e2e9538d1c", text, "cmd").
+child[ast_ts]("ndcb4968c3aaca9a8_80122a9e5bc8", body, 0, "ndcb4968c3aaca9a8_452648c9e7ee").
+node[ast_ts]("ndcb4968c3aaca9a8_452648c9e7ee", python, block, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_452648c9e7ee", 6).
+child[ast_ts]("ndcb4968c3aaca9a8_452648c9e7ee", c, 0, "ndcb4968c3aaca9a8_f49488af6a43").
+node[ast_ts]("ndcb4968c3aaca9a8_f49488af6a43", python, expression_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_f49488af6a43", 6).
+child[ast_ts]("ndcb4968c3aaca9a8_f49488af6a43", c, 0, "ndcb4968c3aaca9a8_3f3778a6cf08").
+node[ast_ts]("ndcb4968c3aaca9a8_3f3778a6cf08", python, call, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_3f3778a6cf08", 6).
+child[ast_ts]("ndcb4968c3aaca9a8_3f3778a6cf08", function, 0, "ndcb4968c3aaca9a8_8b50a0172627").
+node[ast_ts]("ndcb4968c3aaca9a8_8b50a0172627", python, attribute, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_8b50a0172627", 6).
+child[ast_ts]("ndcb4968c3aaca9a8_8b50a0172627", object, 0, "ndcb4968c3aaca9a8_9503326a813b").
+node[ast_ts]("ndcb4968c3aaca9a8_9503326a813b", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_9503326a813b", 6).
+attr[ast_ts]("ndcb4968c3aaca9a8_9503326a813b", text, "subprocess").
+child[ast_ts]("ndcb4968c3aaca9a8_8b50a0172627", attribute, 0, "ndcb4968c3aaca9a8_1d0f21d835bd").
+node[ast_ts]("ndcb4968c3aaca9a8_1d0f21d835bd", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_1d0f21d835bd", 6).
+attr[ast_ts]("ndcb4968c3aaca9a8_1d0f21d835bd", text, "call").
+child[ast_ts]("ndcb4968c3aaca9a8_3f3778a6cf08", arguments, 0, "ndcb4968c3aaca9a8_3e33caf6f351").
+node[ast_ts]("ndcb4968c3aaca9a8_3e33caf6f351", python, argument_list, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_3e33caf6f351", 6).
+child[ast_ts]("ndcb4968c3aaca9a8_3e33caf6f351", c, 0, "ndcb4968c3aaca9a8_815645c8a0da").
+node[ast_ts]("ndcb4968c3aaca9a8_815645c8a0da", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_815645c8a0da", 6).
+attr[ast_ts]("ndcb4968c3aaca9a8_815645c8a0da", text, "cmd").
+child[ast_ts]("ndcb4968c3aaca9a8_3e33caf6f351", c, 1, "ndcb4968c3aaca9a8_f99eec7cab2d").
+node[ast_ts]("ndcb4968c3aaca9a8_f99eec7cab2d", python, keyword_argument, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_f99eec7cab2d", 6).
+child[ast_ts]("ndcb4968c3aaca9a8_f99eec7cab2d", name, 0, "ndcb4968c3aaca9a8_e9e4324f9fe6").
+node[ast_ts]("ndcb4968c3aaca9a8_e9e4324f9fe6", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_e9e4324f9fe6", 6).
+attr[ast_ts]("ndcb4968c3aaca9a8_e9e4324f9fe6", text, "shell").
+attr[ast_ts]("ndcb4968c3aaca9a8_f99eec7cab2d", token, "=").
+child[ast_ts]("ndcb4968c3aaca9a8_f99eec7cab2d", value, 0, "ndcb4968c3aaca9a8_0b62eee64e79").
+node[ast_ts]("ndcb4968c3aaca9a8_0b62eee64e79", python, true, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_0b62eee64e79", 6).
+attr[ast_ts]("ndcb4968c3aaca9a8_0b62eee64e79", text, "True").
+child[ast_ts]("ndcb4968c3aaca9a8_root", c, 3, "ndcb4968c3aaca9a8_df770dfc5baa").
+node[ast_ts]("ndcb4968c3aaca9a8_df770dfc5baa", python, function_definition, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_df770dfc5baa", 9).
+last[ast_ts]("ndcb4968c3aaca9a8_df770dfc5baa", 10).
+attr[ast_ts]("ndcb4968c3aaca9a8_df770dfc5baa", token, "def").
+child[ast_ts]("ndcb4968c3aaca9a8_df770dfc5baa", name, 0, "ndcb4968c3aaca9a8_592cab46d1ff").
+node[ast_ts]("ndcb4968c3aaca9a8_592cab46d1ff", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_592cab46d1ff", 9).
+attr[ast_ts]("ndcb4968c3aaca9a8_592cab46d1ff", text, "decorate").
+child[ast_ts]("ndcb4968c3aaca9a8_df770dfc5baa", parameters, 0, "ndcb4968c3aaca9a8_7d8ce23ab133").
+node[ast_ts]("ndcb4968c3aaca9a8_7d8ce23ab133", python, parameters, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_7d8ce23ab133", 9).
+child[ast_ts]("ndcb4968c3aaca9a8_7d8ce23ab133", c, 0, "ndcb4968c3aaca9a8_41d3f0b763e0").
+node[ast_ts]("ndcb4968c3aaca9a8_41d3f0b763e0", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_41d3f0b763e0", 9).
+attr[ast_ts]("ndcb4968c3aaca9a8_41d3f0b763e0", text, "c").
+child[ast_ts]("ndcb4968c3aaca9a8_df770dfc5baa", body, 0, "ndcb4968c3aaca9a8_a64c7f600970").
+node[ast_ts]("ndcb4968c3aaca9a8_a64c7f600970", python, block, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_a64c7f600970", 10).
+child[ast_ts]("ndcb4968c3aaca9a8_a64c7f600970", c, 0, "ndcb4968c3aaca9a8_1779d52e8f80").
+node[ast_ts]("ndcb4968c3aaca9a8_1779d52e8f80", python, return_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_1779d52e8f80", 10).
+child[ast_ts]("ndcb4968c3aaca9a8_1779d52e8f80", c, 0, "ndcb4968c3aaca9a8_6e85c8daffff").
+node[ast_ts]("ndcb4968c3aaca9a8_6e85c8daffff", python, binary_operator, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_6e85c8daffff", 10).
+child[ast_ts]("ndcb4968c3aaca9a8_6e85c8daffff", left, 0, "ndcb4968c3aaca9a8_de704adf60bf").
+node[ast_ts]("ndcb4968c3aaca9a8_de704adf60bf", python, string, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_de704adf60bf", 10).
+child[ast_ts]("ndcb4968c3aaca9a8_de704adf60bf", c, 0, "ndcb4968c3aaca9a8_e12a2ec598f4").
+node[ast_ts]("ndcb4968c3aaca9a8_e12a2ec598f4", python, string_start, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_e12a2ec598f4", 10).
+attr[ast_ts]("ndcb4968c3aaca9a8_e12a2ec598f4", text, "\"").
+child[ast_ts]("ndcb4968c3aaca9a8_de704adf60bf", c, 1, "ndcb4968c3aaca9a8_f56d7e4462cd").
+node[ast_ts]("ndcb4968c3aaca9a8_f56d7e4462cd", python, string_content, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_f56d7e4462cd", 10).
+attr[ast_ts]("ndcb4968c3aaca9a8_f56d7e4462cd", text, "nice ").
+child[ast_ts]("ndcb4968c3aaca9a8_de704adf60bf", c, 2, "ndcb4968c3aaca9a8_003e3c2fef6b").
+node[ast_ts]("ndcb4968c3aaca9a8_003e3c2fef6b", python, string_end, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_003e3c2fef6b", 10).
+attr[ast_ts]("ndcb4968c3aaca9a8_003e3c2fef6b", text, "\"").
+attr[ast_ts]("ndcb4968c3aaca9a8_6e85c8daffff", operator, "+").
+child[ast_ts]("ndcb4968c3aaca9a8_6e85c8daffff", right, 0, "ndcb4968c3aaca9a8_85904ca3f5d3").
+node[ast_ts]("ndcb4968c3aaca9a8_85904ca3f5d3", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_85904ca3f5d3", 10).
+attr[ast_ts]("ndcb4968c3aaca9a8_85904ca3f5d3", text, "c").
+child[ast_ts]("ndcb4968c3aaca9a8_root", c, 4, "ndcb4968c3aaca9a8_e8c3ac54ca56").
+node[ast_ts]("ndcb4968c3aaca9a8_e8c3ac54ca56", python, function_definition, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_e8c3ac54ca56", 13).
+last[ast_ts]("ndcb4968c3aaca9a8_e8c3ac54ca56", 14).
+attr[ast_ts]("ndcb4968c3aaca9a8_e8c3ac54ca56", token, "def").
+child[ast_ts]("ndcb4968c3aaca9a8_e8c3ac54ca56", name, 0, "ndcb4968c3aaca9a8_c2f848290a94").
+node[ast_ts]("ndcb4968c3aaca9a8_c2f848290a94", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_c2f848290a94", 13).
+attr[ast_ts]("ndcb4968c3aaca9a8_c2f848290a94", text, "spawn").
+child[ast_ts]("ndcb4968c3aaca9a8_e8c3ac54ca56", parameters, 0, "ndcb4968c3aaca9a8_1117e642ff57").
+node[ast_ts]("ndcb4968c3aaca9a8_1117e642ff57", python, parameters, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_1117e642ff57", 13).
+child[ast_ts]("ndcb4968c3aaca9a8_1117e642ff57", c, 0, "ndcb4968c3aaca9a8_8a92c839b95b").
+node[ast_ts]("ndcb4968c3aaca9a8_8a92c839b95b", python, list_splat_pattern, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_8a92c839b95b", 13).
+attr[ast_ts]("ndcb4968c3aaca9a8_8a92c839b95b", token, "*").
+child[ast_ts]("ndcb4968c3aaca9a8_8a92c839b95b", c, 0, "ndcb4968c3aaca9a8_ca0f9b745d4a").
+node[ast_ts]("ndcb4968c3aaca9a8_ca0f9b745d4a", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_ca0f9b745d4a", 13).
+attr[ast_ts]("ndcb4968c3aaca9a8_ca0f9b745d4a", text, "args").
+child[ast_ts]("ndcb4968c3aaca9a8_e8c3ac54ca56", body, 0, "ndcb4968c3aaca9a8_4db3529e80fb").
+node[ast_ts]("ndcb4968c3aaca9a8_4db3529e80fb", python, block, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_4db3529e80fb", 14).
+child[ast_ts]("ndcb4968c3aaca9a8_4db3529e80fb", c, 0, "ndcb4968c3aaca9a8_06bb652b84af").
+node[ast_ts]("ndcb4968c3aaca9a8_06bb652b84af", python, expression_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_06bb652b84af", 14).
+child[ast_ts]("ndcb4968c3aaca9a8_06bb652b84af", c, 0, "ndcb4968c3aaca9a8_dd0500dc069d").
+node[ast_ts]("ndcb4968c3aaca9a8_dd0500dc069d", python, call, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_dd0500dc069d", 14).
+child[ast_ts]("ndcb4968c3aaca9a8_dd0500dc069d", function, 0, "ndcb4968c3aaca9a8_bf473c46c967").
+node[ast_ts]("ndcb4968c3aaca9a8_bf473c46c967", python, attribute, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_bf473c46c967", 14).
+child[ast_ts]("ndcb4968c3aaca9a8_bf473c46c967", object, 0, "ndcb4968c3aaca9a8_5b26b4594178").
+node[ast_ts]("ndcb4968c3aaca9a8_5b26b4594178", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_5b26b4594178", 14).
+attr[ast_ts]("ndcb4968c3aaca9a8_5b26b4594178", text, "subprocess").
+child[ast_ts]("ndcb4968c3aaca9a8_bf473c46c967", attribute, 0, "ndcb4968c3aaca9a8_e40a3444de51").
+node[ast_ts]("ndcb4968c3aaca9a8_e40a3444de51", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_e40a3444de51", 14).
+attr[ast_ts]("ndcb4968c3aaca9a8_e40a3444de51", text, "run").
+child[ast_ts]("ndcb4968c3aaca9a8_dd0500dc069d", arguments, 0, "ndcb4968c3aaca9a8_15e0f20f0c9e").
+node[ast_ts]("ndcb4968c3aaca9a8_15e0f20f0c9e", python, argument_list, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_15e0f20f0c9e", 14).
+child[ast_ts]("ndcb4968c3aaca9a8_15e0f20f0c9e", c, 0, "ndcb4968c3aaca9a8_6e1b384c4719").
+node[ast_ts]("ndcb4968c3aaca9a8_6e1b384c4719", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_6e1b384c4719", 14).
+attr[ast_ts]("ndcb4968c3aaca9a8_6e1b384c4719", text, "args").
+child[ast_ts]("ndcb4968c3aaca9a8_root", c, 5, "ndcb4968c3aaca9a8_b7066ada94cd").
+node[ast_ts]("ndcb4968c3aaca9a8_b7066ada94cd", python, function_definition, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_b7066ada94cd", 17).
+last[ast_ts]("ndcb4968c3aaca9a8_b7066ada94cd", 19).
+attr[ast_ts]("ndcb4968c3aaca9a8_b7066ada94cd", token, "def").
+child[ast_ts]("ndcb4968c3aaca9a8_b7066ada94cd", name, 0, "ndcb4968c3aaca9a8_289bbb955009").
+node[ast_ts]("ndcb4968c3aaca9a8_289bbb955009", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_289bbb955009", 17).
+attr[ast_ts]("ndcb4968c3aaca9a8_289bbb955009", text, "ignore").
+child[ast_ts]("ndcb4968c3aaca9a8_b7066ada94cd", parameters, 0, "ndcb4968c3aaca9a8_e2cf8dda74d6").
+node[ast_ts]("ndcb4968c3aaca9a8_e2cf8dda74d6", python, parameters, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_e2cf8dda74d6", 17).
+child[ast_ts]("ndcb4968c3aaca9a8_e2cf8dda74d6", c, 0, "ndcb4968c3aaca9a8_bdd56766a350").
+node[ast_ts]("ndcb4968c3aaca9a8_bdd56766a350", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_bdd56766a350", 17).
+attr[ast_ts]("ndcb4968c3aaca9a8_bdd56766a350", text, "x").
+child[ast_ts]("ndcb4968c3aaca9a8_b7066ada94cd", body, 0, "ndcb4968c3aaca9a8_b9e19331e0d7").
+node[ast_ts]("ndcb4968c3aaca9a8_b9e19331e0d7", python, block, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_b9e19331e0d7", 18).
+last[ast_ts]("ndcb4968c3aaca9a8_b9e19331e0d7", 19).
+child[ast_ts]("ndcb4968c3aaca9a8_b9e19331e0d7", c, 0, "ndcb4968c3aaca9a8_2e5a429d08ba").
+node[ast_ts]("ndcb4968c3aaca9a8_2e5a429d08ba", python, expression_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_2e5a429d08ba", 18).
+child[ast_ts]("ndcb4968c3aaca9a8_2e5a429d08ba", c, 0, "ndcb4968c3aaca9a8_a5b39c5152c0").
+node[ast_ts]("ndcb4968c3aaca9a8_a5b39c5152c0", python, call, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_a5b39c5152c0", 18).
+child[ast_ts]("ndcb4968c3aaca9a8_a5b39c5152c0", function, 0, "ndcb4968c3aaca9a8_f7492cf6935d").
+node[ast_ts]("ndcb4968c3aaca9a8_f7492cf6935d", python, attribute, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_f7492cf6935d", 18).
+child[ast_ts]("ndcb4968c3aaca9a8_f7492cf6935d", object, 0, "ndcb4968c3aaca9a8_fb0217b0cf89").
+node[ast_ts]("ndcb4968c3aaca9a8_fb0217b0cf89", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_fb0217b0cf89", 18).
+attr[ast_ts]("ndcb4968c3aaca9a8_fb0217b0cf89", text, "os").
+child[ast_ts]("ndcb4968c3aaca9a8_f7492cf6935d", attribute, 0, "ndcb4968c3aaca9a8_a14f5aa74940").
+node[ast_ts]("ndcb4968c3aaca9a8_a14f5aa74940", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_a14f5aa74940", 18).
+attr[ast_ts]("ndcb4968c3aaca9a8_a14f5aa74940", text, "system").
+child[ast_ts]("ndcb4968c3aaca9a8_a5b39c5152c0", arguments, 0, "ndcb4968c3aaca9a8_1006923980d1").
+node[ast_ts]("ndcb4968c3aaca9a8_1006923980d1", python, argument_list, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_1006923980d1", 18).
+child[ast_ts]("ndcb4968c3aaca9a8_1006923980d1", c, 0, "ndcb4968c3aaca9a8_71f827c67c92").
+node[ast_ts]("ndcb4968c3aaca9a8_71f827c67c92", python, string, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_71f827c67c92", 18).
+child[ast_ts]("ndcb4968c3aaca9a8_71f827c67c92", c, 0, "ndcb4968c3aaca9a8_686af39e9a3a").
+node[ast_ts]("ndcb4968c3aaca9a8_686af39e9a3a", python, string_start, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_686af39e9a3a", 18).
+attr[ast_ts]("ndcb4968c3aaca9a8_686af39e9a3a", text, "\"").
+child[ast_ts]("ndcb4968c3aaca9a8_71f827c67c92", c, 1, "ndcb4968c3aaca9a8_c3b018e54d27").
+node[ast_ts]("ndcb4968c3aaca9a8_c3b018e54d27", python, string_content, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_c3b018e54d27", 18).
+attr[ast_ts]("ndcb4968c3aaca9a8_c3b018e54d27", text, "ls").
+child[ast_ts]("ndcb4968c3aaca9a8_71f827c67c92", c, 2, "ndcb4968c3aaca9a8_6ad00dbb896d").
+node[ast_ts]("ndcb4968c3aaca9a8_6ad00dbb896d", python, string_end, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_6ad00dbb896d", 18).
+attr[ast_ts]("ndcb4968c3aaca9a8_6ad00dbb896d", text, "\"").
+child[ast_ts]("ndcb4968c3aaca9a8_b9e19331e0d7", c, 1, "ndcb4968c3aaca9a8_7cff3894e3d7").
+node[ast_ts]("ndcb4968c3aaca9a8_7cff3894e3d7", python, return_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_7cff3894e3d7", 19).
+child[ast_ts]("ndcb4968c3aaca9a8_7cff3894e3d7", c, 0, "ndcb4968c3aaca9a8_8215f99851a3").
+node[ast_ts]("ndcb4968c3aaca9a8_8215f99851a3", python, call, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_8215f99851a3", 19).
+child[ast_ts]("ndcb4968c3aaca9a8_8215f99851a3", function, 0, "ndcb4968c3aaca9a8_65daab524afd").
+node[ast_ts]("ndcb4968c3aaca9a8_65daab524afd", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_65daab524afd", 19).
+attr[ast_ts]("ndcb4968c3aaca9a8_65daab524afd", text, "len").
+child[ast_ts]("ndcb4968c3aaca9a8_8215f99851a3", arguments, 0, "ndcb4968c3aaca9a8_49f5dea998c7").
+node[ast_ts]("ndcb4968c3aaca9a8_49f5dea998c7", python, argument_list, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_49f5dea998c7", 19).
+child[ast_ts]("ndcb4968c3aaca9a8_49f5dea998c7", c, 0, "ndcb4968c3aaca9a8_a6a05b472cbc").
+node[ast_ts]("ndcb4968c3aaca9a8_a6a05b472cbc", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_a6a05b472cbc", 19).
+attr[ast_ts]("ndcb4968c3aaca9a8_a6a05b472cbc", text, "x").
+child[ast_ts]("ndcb4968c3aaca9a8_root", c, 6, "ndcb4968c3aaca9a8_d5de6d362f30").
+node[ast_ts]("ndcb4968c3aaca9a8_d5de6d362f30", python, function_definition, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_d5de6d362f30", 22).
+last[ast_ts]("ndcb4968c3aaca9a8_d5de6d362f30", 24).
+attr[ast_ts]("ndcb4968c3aaca9a8_d5de6d362f30", token, "def").
+child[ast_ts]("ndcb4968c3aaca9a8_d5de6d362f30", name, 0, "ndcb4968c3aaca9a8_0769c6ef10e9").
+node[ast_ts]("ndcb4968c3aaca9a8_0769c6ef10e9", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_0769c6ef10e9", 22).
+attr[ast_ts]("ndcb4968c3aaca9a8_0769c6ef10e9", text, "run2").
+child[ast_ts]("ndcb4968c3aaca9a8_d5de6d362f30", parameters, 0, "ndcb4968c3aaca9a8_d82e3f0f51c8").
+node[ast_ts]("ndcb4968c3aaca9a8_d82e3f0f51c8", python, parameters, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_d82e3f0f51c8", 22).
+child[ast_ts]("ndcb4968c3aaca9a8_d82e3f0f51c8", c, 0, "ndcb4968c3aaca9a8_e36d3f754ce9").
+node[ast_ts]("ndcb4968c3aaca9a8_e36d3f754ce9", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_e36d3f754ce9", 22).
+attr[ast_ts]("ndcb4968c3aaca9a8_e36d3f754ce9", text, "label").
+child[ast_ts]("ndcb4968c3aaca9a8_d82e3f0f51c8", c, 1, "ndcb4968c3aaca9a8_162e4c053492").
+node[ast_ts]("ndcb4968c3aaca9a8_162e4c053492", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_162e4c053492", 22).
+attr[ast_ts]("ndcb4968c3aaca9a8_162e4c053492", text, "cmd").
+child[ast_ts]("ndcb4968c3aaca9a8_d5de6d362f30", body, 0, "ndcb4968c3aaca9a8_773d669d83ba").
+node[ast_ts]("ndcb4968c3aaca9a8_773d669d83ba", python, block, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_773d669d83ba", 23).
+last[ast_ts]("ndcb4968c3aaca9a8_773d669d83ba", 24).
+child[ast_ts]("ndcb4968c3aaca9a8_773d669d83ba", c, 0, "ndcb4968c3aaca9a8_c4a5869ce7d2").
+node[ast_ts]("ndcb4968c3aaca9a8_c4a5869ce7d2", python, expression_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_c4a5869ce7d2", 23).
+child[ast_ts]("ndcb4968c3aaca9a8_c4a5869ce7d2", c, 0, "ndcb4968c3aaca9a8_3ddcbeb342c9").
+node[ast_ts]("ndcb4968c3aaca9a8_3ddcbeb342c9", python, call, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_3ddcbeb342c9", 23).
+child[ast_ts]("ndcb4968c3aaca9a8_3ddcbeb342c9", function, 0, "ndcb4968c3aaca9a8_94b3dddeb00e").
+node[ast_ts]("ndcb4968c3aaca9a8_94b3dddeb00e", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_94b3dddeb00e", 23).
+attr[ast_ts]("ndcb4968c3aaca9a8_94b3dddeb00e", text, "print").
+child[ast_ts]("ndcb4968c3aaca9a8_3ddcbeb342c9", arguments, 0, "ndcb4968c3aaca9a8_98f27625e70c").
+node[ast_ts]("ndcb4968c3aaca9a8_98f27625e70c", python, argument_list, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_98f27625e70c", 23).
+child[ast_ts]("ndcb4968c3aaca9a8_98f27625e70c", c, 0, "ndcb4968c3aaca9a8_bc36883df128").
+node[ast_ts]("ndcb4968c3aaca9a8_bc36883df128", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_bc36883df128", 23).
+attr[ast_ts]("ndcb4968c3aaca9a8_bc36883df128", text, "label").
+child[ast_ts]("ndcb4968c3aaca9a8_773d669d83ba", c, 1, "ndcb4968c3aaca9a8_cd64a4e96648").
+node[ast_ts]("ndcb4968c3aaca9a8_cd64a4e96648", python, expression_statement, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_cd64a4e96648", 24).
+child[ast_ts]("ndcb4968c3aaca9a8_cd64a4e96648", c, 0, "ndcb4968c3aaca9a8_9c5314b3f896").
+node[ast_ts]("ndcb4968c3aaca9a8_9c5314b3f896", python, call, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_9c5314b3f896", 24).
+child[ast_ts]("ndcb4968c3aaca9a8_9c5314b3f896", function, 0, "ndcb4968c3aaca9a8_ff00a854e005").
+node[ast_ts]("ndcb4968c3aaca9a8_ff00a854e005", python, attribute, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_ff00a854e005", 24).
+child[ast_ts]("ndcb4968c3aaca9a8_ff00a854e005", object, 0, "ndcb4968c3aaca9a8_f362459da1b9").
+node[ast_ts]("ndcb4968c3aaca9a8_f362459da1b9", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_f362459da1b9", 24).
+attr[ast_ts]("ndcb4968c3aaca9a8_f362459da1b9", text, "os").
+child[ast_ts]("ndcb4968c3aaca9a8_ff00a854e005", attribute, 0, "ndcb4968c3aaca9a8_074ede18cb30").
+node[ast_ts]("ndcb4968c3aaca9a8_074ede18cb30", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_074ede18cb30", 24).
+attr[ast_ts]("ndcb4968c3aaca9a8_074ede18cb30", text, "system").
+child[ast_ts]("ndcb4968c3aaca9a8_9c5314b3f896", arguments, 0, "ndcb4968c3aaca9a8_9e1bca48b4c0").
+node[ast_ts]("ndcb4968c3aaca9a8_9e1bca48b4c0", python, argument_list, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_9e1bca48b4c0", 24).
+child[ast_ts]("ndcb4968c3aaca9a8_9e1bca48b4c0", c, 0, "ndcb4968c3aaca9a8_ec6da5fe3f5b").
+node[ast_ts]("ndcb4968c3aaca9a8_ec6da5fe3f5b", python, identifier, "helpers.py").
+line[ast_ts]("ndcb4968c3aaca9a8_ec6da5fe3f5b", 24).
+attr[ast_ts]("ndcb4968c3aaca9a8_ec6da5fe3f5b", text, "cmd").

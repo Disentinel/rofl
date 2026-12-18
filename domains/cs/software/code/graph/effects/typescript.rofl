@@ -387,9 +387,9 @@ api_effect(javascript, "window", "alert", stdout). api_effect(typescript, "windo
 api_effect(javascript, "window", "confirm", stdout). api_effect(typescript, "window", "confirm", stdout).
 api_effect(javascript, "document", "write", stdout). api_effect(typescript, "document", "write", stdout).
 api_effect(javascript, "document", "writeln", stdout). api_effect(typescript, "document", "writeln", stdout).
-api_effect(javascript, "location", "reload", net_request). api_effect(typescript, "location", "reload", net_request).
-api_effect(javascript, "location", "assign", net_request). api_effect(typescript, "location", "assign", net_request).
-api_effect(javascript, "location", "replace", net_request). api_effect(typescript, "location", "replace", net_request).
+api_effect(javascript, "location", "reload", navigate). api_effect(typescript, "location", "reload", navigate).
+api_effect(javascript, "location", "assign", navigate). api_effect(typescript, "location", "assign", navigate).
+api_effect(javascript, "location", "replace", navigate). api_effect(typescript, "location", "replace", navigate).
 -- methods of a value an outside call made (root is Root.Key of that call)
 api_effect(javascript, "net.createConnection", "write", net_request). api_effect(typescript, "net.createConnection", "write", net_request).
 api_effect(javascript, "net.createConnection", "end", net_request). api_effect(typescript, "net.createConnection", "end", net_request).

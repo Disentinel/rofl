@@ -6,7 +6,8 @@
 --                         variable, a result into its call, a constructor's argument (`new`, `: base(..)`, `: this(..)`),
 --                         a field or an auto-property written and read through `this`, an instance, its class or its
 --                         bare name, a property with a body through its setter's `value` and its getter's result, a
---                         lambda run by a call of the delegate that holds it
+--                         lambda run by a call of the delegate that holds it, what a call gives a `params` array its
+--                         element and an element read out of it, the task an `await` waits on
 --
 -- A PLACE is a node where the code has one (an expression) and a term where it has none: var(S, Name), the local or
 -- parameter Name declared in the scope S (a block, a method, a lambda; `value` in its setter); fld(C, Key), the field or
@@ -103,6 +104,9 @@ csf_param[csharp](F, J, P) :- csf_owner_node[csharp](F), child[ast_ts](F, parame
                               ts_k[ast_ts](X, csharp, parameter), child[ast_ts](X, name, 0, N), csf_bind[csharp](N, P),
                               csf_skip[csharp](F, S), J is I - S, J >= 0.
 csf_param[csharp](L, 0, P) :- csf_lam[csharp](L), child[ast_ts](L, parameters, 0, B), csf_bind[csharp](B, P).
+-- `params T[] xs` (the grammar gives it no node: its name stands in the list) after the J parameters before it
+csf_vparam[csharp](F, J, P) :- csf_owner_node[csharp](F), child[ast_ts](F, parameters, 0, Ps), child[ast_ts](Ps, name, 0, N),
+                               csf_bind[csharp](N, P), csf_hi[csharp](F, J).
 csf_skip[csharp](F, 1) :- csf_owner_node[csharp](F), cs_ext[ast_ts](F, _).
 csf_skip[csharp](F, 0) :- csf_owner_node[csharp](F), not cs_ext[ast_ts](F, _).
 csf_pname[csharp](F, Name, P) :- csf_param[csharp](F, _, P), csf_bind[csharp](N, P), ts_text[ast_ts](N, Name).
@@ -120,17 +124,26 @@ csf_argn[csharp](C, I, A) :- csf_alist[csharp](C, AL), child[ast_ts](AL, c, I, A
 csf_argv[csharp](A, X) :- csf_argn[csharp](_, _, A), ts_c[ast_ts](A, c, _, X).
 csf_named[csharp](A, Name) :- csf_argn[csharp](_, _, A), child[ast_ts](A, name, 0, N), ts_text[ast_ts](N, Name).
 csf_argc[csharp](C, N) :- csf_alist[csharp](C, _), N is count(I : csf_argn[csharp](C, I, _)).
--- the function a call runs: a method placed by @graph, the constructors of the class a `new` makes or an initializer
--- names, a lambda the callee holds; not a method a call of a library's type was only matched to by its name; of
+-- the function a call runs: a method placed by @graph or an override of it, the constructors of the class a `new` makes
+-- (inside that class @graph places it on a constructor itself) or an initializer names, a lambda the callee holds; not a method a call of a library's type was only matched to by its name; of
 -- these, those that take as many arguments as the call gives
-csf_cand[csharp](C, G) :- call_to[graph](C, G, How), How != construct, symbol[graph](G, method, _), not csf_lib_recv[csharp](C, How).
+csf_cand[csharp](C, G) :- call_to[graph](C, M, How), How != construct, csf_override[csharp](M, G), not csf_lib_recv[csharp](C, How).
 csf_cand[csharp](C, G) :- call_to[graph](C, K, construct), csf_ctor[csharp](K, G).
+csf_cand[csharp](C, G) :- call_to[graph](C, G, construct), ts_k[ast_ts](G, csharp, constructor_declaration).
 csf_cand[csharp](E, G) :- csf_init[csharp](E, K), csf_ctor[csharp](K, G).
 csf_mruns[csharp](C, G) :- csf_cand[csharp](C, G), csf_argc[csharp](C, N), csf_lo[csharp](G, Lo), csf_hi[csharp](G, Hi), N >= Lo, N <= Hi.
+csf_mruns[csharp](C, G) :- csf_cand[csharp](C, G), csf_vparam[csharp](G, _, _), csf_argc[csharp](C, N), csf_lo[csharp](G, Lo), N >= Lo.
 csf_runs[csharp](C, G) :- csf_mruns[csharp](C, G).
 csf_runs[csharp](C, L) :- csf_lam_call[csharp](C, L), csf_argc[csharp](C, N), csf_hi[csharp](L, N).
 csf_lib_recv[csharp](C, by_name) :- callee[value](C, M), member[value](M, O, _), tname[graph](O, T), not type_decl[graph](T).
 csf_ctor[csharp](K, G) :- csf_class_scope[csharp](K), contains[graph](K, G), ts_k[ast_ts](G, csharp, constructor_declaration).
+-- a call of a method runs it or any override of it below its type: an implementation of an interface's, a class's below
+csf_override[csharp](M, M) :- symbol[graph](M, method, _).
+csf_override[csharp](M, G) :- csf_meth[csharp](T, Name, M), csf_sub[csharp](T, D), csf_meth[csharp](D, Name, G).
+csf_meth[csharp](D, Name, G) :- csf_class_scope[csharp](D), contains[graph](D, G), symbol[graph](G, method, Name),
+                                ts_k[ast_ts](G, csharp, method_declaration).
+csf_sub[csharp](T, D) :- inherits[graph](D, T, How), How != imports.
+csf_sub[csharp](T, D) :- csf_sub[csharp](T, B), inherits[graph](D, B, How), How != imports.
 -- `: base(..)` runs a constructor of the base, `: this(..)` another of the same class
 csf_init_in[csharp](E, D) :- ts_k[ast_ts](E, csharp, constructor_initializer), child[ast_ts](F, c, _, E), contains[graph](D, F).
 csf_init[csharp](E, D) :- csf_init_in[csharp](E, D), attr[ast_ts](E, token, "this").
@@ -146,6 +159,10 @@ csf_key[csharp](C, G, P, X) :- csf_runs[csharp](C, G), csf_argn[csharp](C, _, A)
                                csf_pname[csharp](G, Name, P).
 flows[csharp](X, P) :- csf_pos[csharp](C, G, J, X), csf_param[csharp](G, J, P).
 flows[csharp](X, P) :- csf_key[csharp](_, _, P, X).
+-- what a call gives at and past the `params` is an element of its array; an element read out of it, `xs[i]`
+flows[csharp](X, elem(P)) :- csf_pos[csharp](_, G, I, X), csf_vparam[csharp](G, J, P), I >= J.
+flows[csharp](elem(P), E) :- ts_k[ast_ts](E, csharp, element_access_expression), child[ast_ts](E, expression, 0, X),
+                             csf_place[csharp](X, P), csf_vparam[csharp](_, _, P).
 -- (a lambda takes no default here: a call of one is found through flows, which a default would read under its negation)
 csf_given[csharp](C, J) :- csf_mruns[csharp](C, _), csf_argn[csharp](C, J, A), not csf_named[csharp](A, _).
 csf_given[csharp](C, J) :- csf_mruns[csharp](C, G), csf_argn[csharp](C, _, A), csf_named[csharp](A, Name), csf_pname[csharp](G, Name, P),
@@ -168,3 +185,5 @@ flows[csharp](E, res(F)) :- returns[value](R, E), csf_owner[csharp](F, R), not c
 flows[csharp](E, res(B)) :- returns[value](B, E), csf_acc[csharp](B, _, _).
 flows[csharp](E, res(L)) :- csf_lam[csharp](L), child[ast_ts](L, body, 0, E), not ts_k[ast_ts](E, csharp, block).
 flows[csharp](res(G), C) :- csf_runs[csharp](C, G), not ts_k[ast_ts](G, csharp, constructor_declaration).
+-- `await t`: what the task of an async method gives is what the method returns
+flows[csharp](E, W) :- ts_k[ast_ts](W, csharp, await_expression), ts_c[ast_ts](W, _, 0, E).

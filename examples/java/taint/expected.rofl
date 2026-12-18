@@ -1,0 +1,50 @@
+-- expected.rofl — WHAT REACHES A SINK IN src/app/, written before the rules of domains/cs/software/code/java/taint.rofl.
+-- Every public static method tainted* or clean* of a class of src/app, and Tool.main, is a case: reached(Case, SinkKind,
+-- SourceKind) says that an input of the kind SourceKind read in Case reaches a sink of the kind SinkKind (in Case or in a
+-- method it calls); a case named by no reached reaches none. Java ran it: `python3 -I trace.py` runs every case in a JVM of
+-- its own under strace with each outside input marked (the environment, argv, stdin, a file, a response of a local
+-- server) and prints these lines: a command is a marker in an execve's argv, a path one in an open, unlink or mkdir;
+-- verify/Run.java sees an SQL string (a JDBC driver of its own), a request (its own HTTP server), a class name and a
+-- deserialized object.
+edb(ran). edb(reached).
+ran("cleanConst").
+ran("cleanEquals").
+ran("cleanFieldOther").
+ran("cleanHelperDrop").
+ran("cleanLength").
+ran("cleanOtherArg").
+ran("cleanParseInt").
+ran("cleanPrepared").
+ran("cleanStdout").
+ran("main").
+ran("taintedBuilder").
+ran("taintedClassName").
+ran("taintedDeserialize").
+ran("taintedEnvExec").
+ran("taintedEnvPath").
+ran("taintedField").
+ran("taintedFileSql").
+ran("taintedFormatRequest").
+ran("taintedGetenvDelete").
+ran("taintedHelper").
+ran("taintedLambda").
+ran("taintedList").
+ran("taintedNetworkExec").
+ran("taintedStdinShell").
+ran("taintedWrap").
+reached("main", command, argv).
+reached("taintedBuilder", command, stdin).
+reached("taintedClassName", code, stdin).
+reached("taintedDeserialize", deserialize, file).
+reached("taintedEnvExec", command, env).
+reached("taintedEnvPath", path, env).
+reached("taintedField", command, stdin).
+reached("taintedFileSql", sql, file).
+reached("taintedFormatRequest", request, stdin).
+reached("taintedGetenvDelete", path, env).
+reached("taintedHelper", command, env).
+reached("taintedLambda", command, env).
+reached("taintedList", command, env).
+reached("taintedNetworkExec", command, network).
+reached("taintedStdinShell", command, stdin).
+reached("taintedWrap", command, env).

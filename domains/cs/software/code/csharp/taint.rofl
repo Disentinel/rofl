@@ -1,0 +1,163 @@
+-- taint.rofl — AN OUTSIDE INPUT OF C# THAT REACHES A SINK, in the words of @js's js-taint.rofl, @python's and @java's
+-- taint.rofl: what came in from outside the program (the environment, a file, the network, stdin, Main's args) and where
+-- it goes out again as a command, a path, a request, SQL, a type name or a document deserialized. Both ends are the
+-- effects of @graph (graph/effects.rofl over graph/effects/csharp.rofl and what bcl-effects.rofl derives from .NET's
+-- sources): a call that takes from outside is an input, a call that acts outside is a sink at the argument that says what
+-- it does, or at its receiver where the value says it (`p.Start()`). Between them the value is carried where
+-- flows[csharp] (flow.rofl) moves it inside a method, and through what computes a new value from it: `+`, `??`, `?:`, an
+-- interpolated string, an array that holds it, an element or a member read off it, a method of the library called on it,
+-- a call of the library with no effect (`string.Format`, `Path.Combine`, `new ProcessStartInfo(f, args)`), and a value of
+-- the library it is added to (`sb.Append(x)`, `list.Add(x)`). A call of the corpus is crossed by what its callee says
+-- once of its parameters (summaries.rofl's cs_cross): which of them its result carries, which reach a sink, which it
+-- stores into a field.
+--
+--   tainted[taint](S, Src, K)      the sink S is handed what the input Src gave; K what kind of sink
+--   sinks_arg[taint](F, P, S, K)   the method F hands its parameter P (var(S, Name), elem(P) for `params`) to the sink S
+--   cs_carries[csharp](X, O)       the place or node X may hold what O gave, O src(S) or arg(F, P)
+--
+-- A call or a property of .NET whose every member of that name returns a number or a boolean (`int.Parse`, `s.Length`,
+-- `s.Equals(t)`) carries nothing: the return types are read from .NET's sources (facts/bcl-surface.rofl). A field is one
+-- place for every instance (flow.rofl). A lambda the library runs (`xs.ForEach(x => ..)`) is not followed.
+
+imports(taint, csharp). imports(taint, effect). imports(taint, main). imports(main, taint). imports(csharp, taint).
+
+-- ===================================================================== WHAT COMES IN AND WHAT GOES OUT
+edb(cs_taint_source). edb(cs_taint_sink). edb(cs_taint_recv). edb(cs_taint_named). edb(cs_taint_sql_ctor).
+edb(cs_taint_sql_member). edb(cs_taint_number). edb(cs_taint_text).
+cs_taint_source(env_read, env). cs_taint_source(disk_read, file). cs_taint_source(stdin, stdin).
+cs_taint_source(net_request, network).
+cs_taint_sink(proc_spawn, command). cs_taint_sink(disk_write, path). cs_taint_sink(disk_read, path).
+cs_taint_sink(disk_delete, path). cs_taint_sink(net_request, request). cs_taint_sink(net_connect, request).
+-- the kind whose call says what it does by the value it is made on: a Process started
+cs_taint_recv(command).
+-- what loads a type or an assembly by its name and what makes objects of a stream; the table leaves them unsaid
+cs_taint_named("Type", "GetType", 0, code). cs_taint_named("Assembly", "Load", 0, code).
+cs_taint_named("Assembly", "LoadFrom", 0, code). cs_taint_named("Assembly", "LoadFile", 0, code).
+cs_taint_named("DataContractSerializer", "ReadObject", 0, deserialize).
+cs_taint_named("DataContractJsonSerializer", "ReadObject", 0, deserialize).
+cs_taint_named("XmlSerializer", "Deserialize", 0, deserialize).
+cs_taint_named("BinaryFormatter", "Deserialize", 0, deserialize).
+cs_taint_named("SoapFormatter", "Deserialize", 0, deserialize).
+cs_taint_named("LosFormatter", "Deserialize", 0, deserialize).
+cs_taint_named("ObjectStateFormatter", "Deserialize", 0, deserialize).
+-- ADO.NET: SQL is the text a command is given, written to its CommandText or to the constructor of a provider's command
+cs_taint_sql_member("CommandText").
+cs_taint_sql_ctor("SqlCommand"). cs_taint_sql_ctor("SqliteCommand"). cs_taint_sql_ctor("NpgsqlCommand").
+cs_taint_sql_ctor("MySqlCommand"). cs_taint_sql_ctor("OracleCommand"). cs_taint_sql_ctor("OleDbCommand").
+cs_taint_sql_ctor("OdbcCommand").
+-- the types of a value that holds no text, as .NET's sources write them
+cs_taint_number("int"). cs_taint_number("long"). cs_taint_number("short"). cs_taint_number("byte").
+cs_taint_number("sbyte"). cs_taint_number("uint"). cs_taint_number("ulong"). cs_taint_number("ushort").
+cs_taint_number("char"). cs_taint_number("float"). cs_taint_number("double"). cs_taint_number("decimal").
+cs_taint_number("bool"). cs_taint_number("nint"). cs_taint_number("nuint").
+-- a text keeps nothing it is given: `s.Replace(a, b)` answers a new string
+cs_taint_text("String").
+
+-- ===================================================================== THE INPUTS
+-- (a read that answers how much it read, `reader.Read(buf, 0, n)`, gives a number)
+cs_source[csharp](C, K) :- call_effect[effect](C, E), cs_taint_source(E, K), not cs_counts[csharp](C).
+cs_source[csharp](P, argv) :- symbol[graph](F, method, "Main"), csf_param[csharp](F, 0, P), csf_hi[csharp](F, 1).
+cs_source[csharp](C, argv) :- api_at[effect](C, "Environment", "GetCommandLineArgs").
+cs_carries[csharp](S, src(S)) :- cs_source[csharp](S, _).
+-- a parameter is its method's own label
+cs_carries[csharp](P, arg(F, P)) :- csf_param[csharp](F, _, P).
+cs_carries[csharp](elem(P), arg(F, elem(P))) :- csf_vparam[csharp](F, _, P).
+
+-- ===================================================================== WHERE IT GOES INSIDE A METHOD
+-- flows[csharp], but into a callee's parameter or out of its result: those the callee's summary says, below
+cs_carries[csharp](Y, L) :- cs_carries[csharp](X, L), flows[csharp](X, Y), not cs_xcall[csharp](X, Y).
+cs_xcall[csharp](A, P) :- cs_cross[csharp](A, _, _, P).
+cs_xcall[csharp](res(G), C) :- cs_ret[csharp](C, G), flows[csharp](res(G), C).
+cs_carries[csharp](E, L) :- cs_carries[csharp](X, L), passes[value](E, X).
+
+-- ===================================================================== WHAT IS MADE FROM IT
+cs_carries[csharp](B, L) :- cs_carries[csharp](X, L), cs_operand[csharp](B, X).
+cs_operand[csharp](B, X) :- ts_k[ast_ts](B, csharp, binary_expression), attr[ast_ts](B, operator, Op), cs_taint_join(Op),
+                            child[ast_ts](B, left, 0, X).
+cs_operand[csharp](B, X) :- ts_k[ast_ts](B, csharp, binary_expression), attr[ast_ts](B, operator, Op), cs_taint_join(Op),
+                            child[ast_ts](B, right, 0, X).
+edb(cs_taint_join). cs_taint_join("+"). cs_taint_join("??").
+cs_operand[csharp](B, X) :- ts_k[ast_ts](B, csharp, conditional_expression), child[ast_ts](B, consequence, 0, X).
+cs_operand[csharp](B, X) :- ts_k[ast_ts](B, csharp, conditional_expression), child[ast_ts](B, alternative, 0, X).
+cs_operand[csharp](S, X) :- ts_k[ast_ts](S, csharp, interpolated_string_expression), child[ast_ts](S, c, _, I),
+                            ts_k[ast_ts](I, csharp, interpolation), child[ast_ts](I, c, _, X), not ts_k[ast_ts](X, csharp, interpolation_brace).
+-- an array that holds it, an element of it, a member read off it, unless the member is a number
+cs_operand[csharp](L, X) :- ts_k[ast_ts](L, csharp, initializer_expression), child[ast_ts](L, c, _, X).
+cs_operand[csharp](N, L) :- ts_k[ast_ts](N, csharp, array_creation_expression), child[ast_ts](N, c, _, L),
+                            ts_k[ast_ts](L, csharp, initializer_expression).
+cs_operand[csharp](N, L) :- ts_k[ast_ts](N, csharp, implicit_array_creation_expression), child[ast_ts](N, c, _, L),
+                            ts_k[ast_ts](L, csharp, initializer_expression).
+cs_operand[csharp](N, X) :- ts_k[ast_ts](N, csharp, element_access_expression), child[ast_ts](N, expression, 0, X).
+cs_operand[csharp](M, O) :- member[value](M, O, Key), not callee[value](_, M), not cs_counts_read[csharp](M, O, Key).
+-- a method of the library called on it, unless it makes a number
+cs_operand[csharp](C, O) :- callee[value](C, M), member[value](M, O, _), not csf_cand[csharp](C, _), not cs_counts[csharp](C).
+-- a call of the library that takes nothing in from outside and puts nothing out hands on what its arguments carry
+-- (`string.Format` reads the host's culture and still makes its text of them)
+cs_arg[csharp](C, I, X) :- csf_argn[csharp](C, I, A), csf_argv[csharp](A, X).
+cs_lib_arg[csharp](C, X) :- cs_arg[csharp](C, _, X), not csf_cand[csharp](C, _), not csf_runs[csharp](C, _),
+                            not cs_io_call[csharp](C), not csf_init[csharp](C, _).
+cs_io_call[csharp](C) :- call_effect[effect](C, E), cs_taint_source(E, _).
+cs_io_call[csharp](C) :- call_effect[effect](C, E), cs_taint_sink(E, _).
+cs_operand[csharp](C, X) :- cs_lib_arg[csharp](C, X), not cs_counts[csharp](C).
+-- and into the value it is called on, where that value keeps it: a collection or a dictionary it is added to, a member
+-- that answers its own type (`sb.Append(x)`), not of a text; a value of the library kept in a member of another
+-- (`p.StartInfo.ArgumentList.Add(x)`) is kept by the variable that holds the outer one
+cs_carries[csharp](P, L) :- cs_lib_arg[csharp](C, A), cs_keeps[csharp](C), callee[value](C, M), member[value](M, O, _),
+                            cs_root[csharp](O, P), cs_carries[csharp](A, L).
+cs_root[csharp](O, P) :- csf_place[csharp](O, P).
+cs_root[csharp](O, P) :- member[value](O, O2, _), not callee[value](_, O), not csf_place[csharp](O, _), cs_root[csharp](O2, P).
+cs_keeps[csharp](C) :- cs_recv_at[csharp](C, P, Cl, _), cs_holds[csharp](P, Cl).
+cs_keeps[csharp](C) :- cs_recv_at[csharp](C, P, Cl, K), bcl_member(P, Cl, K, _, _, Mi, public, _), bcl_returns(Mi, Cl),
+                       not cs_taint_text(Cl).
+-- the type of the value a call is made on: the one the table reads it under, or one a property of such a value answers
+cs_recv_at[csharp](C, P, Cl, K) :- cs_bcl_at[csharp](C, P, Cl, K).
+cs_recv_at[csharp](C, P, Cl, K) :- callee[value](C, M), member[value](M, O, K), cs_prop_ty[csharp](O, Ty), bcl_root(P, Cl, Ty).
+cs_prop_ty[csharp](M, Ty2) :- member[value](M, O, Key), not callee[value](_, M), api_tyobj[effect](O, Ty), api_returns(csharp, Ty, Key, Ty2).
+cs_prop_ty[csharp](M, Ty2) :- member[value](M, O, Key), not callee[value](_, M), cs_prop_ty[csharp](O, Ty), api_returns(csharp, Ty, Key, Ty2).
+cs_holds[csharp](P, Cl) :- bcl_anc(P, Cl, "System/Collections/Generic", "ICollection").
+cs_holds[csharp](P, Cl) :- bcl_anc(P, Cl, "System/Collections", "ICollection").
+-- an object initializer of the library sets a member of the value it makes (`new ProcessStartInfo { Arguments = x }`)
+cs_operand[csharp](N, V) :- ts_k[ast_ts](N, csharp, object_creation_expression), child[ast_ts](N, initializer, 0, I),
+                            child[ast_ts](I, c, _, A), ts_k[ast_ts](A, csharp, assignment_expression), child[ast_ts](A, right, 0, V),
+                            not csf_cand[csharp](N, _).
+-- the .NET type and member a call of the library is, by the name the table reads it under
+cs_bcl_at[csharp](C, P, Cl, K) :- api_at[effect](C, R, K), bcl_root(P, Cl, R).
+-- a call of .NET every member of which by that name returns a number or a boolean, and a property so read
+cs_counts[csharp](C) :- api_at[effect](C, R, K), bcl_api(R, K, _, _, Mi), bcl_returns(Mi, T), cs_taint_number(T),
+                        not cs_text_ret[csharp](R, K).
+cs_text_ret[csharp](R, K) :- api_at[effect](_, R, K), bcl_api(R, K, _, _, Mi), bcl_returns(Mi, T), not cs_taint_number(T).
+cs_counts_read[csharp](M, O, Key) :- member[value](M, O, Key), api_tyobj[effect](O, Ty), bcl_prop_at(Ty, Key, Mi),
+                                     bcl_returns(Mi, T), cs_taint_number(T).
+
+-- ===================================================================== ACROSS A CALL OF THE CORPUS, by what the callee says
+cs_tret[csharp](G, P) :- cs_carries[csharp](res(G), arg(G, P)).
+cs_carries[csharp](C, L) :- cs_cross[csharp](A, C, G, P), cs_tret[csharp](G, P), cs_carries[csharp](A, L).
+cs_carries[csharp](C, src(S)) :- cs_carries[csharp](res(G), src(S)), cs_ret[csharp](C, G), flows[csharp](res(G), C).
+-- a parameter the callee stores into a field: the field holds what the argument does
+cs_carries[csharp](fld(K, Key), L) :- cs_carries[csharp](fld(K, Key), arg(G, P)), cs_cross[csharp](A, _, G, P),
+                                      cs_carries[csharp](A, L).
+
+-- ===================================================================== THE SINKS
+-- a path where the call names the file (`File.Delete(p)`, `new FileStream(p, ..)`), not a method of what it opened
+cs_sink_arg[csharp](C, A, path) :- call_effect[effect](C, E), cs_taint_sink(E, path), api_call[effect](C, _, _),
+                                   cs_arg[csharp](C, 0, A).
+-- a request where @graph's table says the call is one (`client.GetStringAsync(url)`), not a write a stream of the library
+-- may send (`writer.Write(s)`: data, not where it goes)
+cs_sink_arg[csharp](C, A, request) :- call_effect[effect](C, E), cs_taint_sink(E, request), api_at[effect](C, R, K),
+                                      api_effect(csharp, R, K, E), cs_arg[csharp](C, 0, A).
+cs_sink_arg[csharp](C, A, command) :- call_effect[effect](C, proc_spawn), cs_arg[csharp](C, _, A).
+cs_sink_arg[csharp](C, O, K) :- call_effect[effect](C, E), cs_taint_sink(E, K), cs_taint_recv(K), callee[value](C, M),
+                                member[value](M, O, _).
+cs_sink_arg[csharp](C, A, K) :- api_at[effect](C, R, Key), cs_taint_named(R, Key, I, K), cs_arg[csharp](C, I, A).
+cs_sink_arg[csharp](X, V, sql) :- assign[value](_, X, V), member[value](X, _, Key), cs_taint_sql_member(Key).
+cs_sink_arg[csharp](C, A, sql) :- api_at[effect](C, R, ""), cs_taint_sql_ctor(R), cs_arg[csharp](C, 0, A).
+cs_hit[csharp](S, O, K) :- cs_sink_arg[csharp](S, A, K), cs_carries[csharp](A, O).
+
+-- the method F hands its parameter P to the sink S, through what it calls too
+cs_sinks[csharp](F, P, S, K) :- cs_hit[csharp](S, arg(F, P), K).
+cs_sinks[csharp](G, Q, S, K) :- cs_sinks[csharp](F, P, S, K), cs_cross[csharp](A, _, F, P), cs_carries[csharp](A, arg(G, Q)).
+cs_into[csharp](S, Src, K) :- cs_sinks[csharp](F, P, S, K), cs_cross[csharp](A, _, F, P), cs_carries[csharp](A, src(Src)).
+
+tainted[taint](S, Src, K) :- cs_hit[csharp](S, src(Src), K).
+tainted[taint](S, Src, K) :- cs_into[csharp](S, Src, K).
+sinks_arg[taint](F, P, S, K) :- cs_sinks[csharp](F, P, S, K).

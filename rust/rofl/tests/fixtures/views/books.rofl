@@ -1,0 +1,8 @@
+-- a view in one book (step_in[code]) beside facts of the same name in another (step_in[doc]): a rule reading the
+-- facts reads them as they are stored; it is no copy of the view's rules
+view step_in(S, X).
+seq[code](1, 2).
+step_in[code](S, X) :- seq[code](S, X).
+step_in[doc](10, 11).
+step_in[doc](10, 12).
+reads(P, X) :- step_in[doc](P, X).

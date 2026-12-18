@@ -2092,10 +2092,21 @@ impl Session {
     /// `whynot` by file (`Eval::whynot_files`): a row for each file of `vols`,
     /// a key prefix and the file's name. A wall met is no table.
     pub fn whynot_files(&mut self, query: &str, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, String> {
+        self.whynot_files_over(None, query, b, vols)
+    }
+
+    /// `whynot_files` over the rows of `held`, the world's own evaluation, where one is given: a session filled
+    /// from it holds the facts given natively (in the column form) as no base fact, and an evaluation again of it
+    /// would not find them.
+    pub fn whynot_files_over(&mut self, held: Option<&crate::mesh::held::Held>, query: &str, b: &WhynotBounds, vols: &[(String, String)]) -> Result<Vec<WhynotFile>, String> {
         self.explaining()?;
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
-        self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
+        let rows = match held {
+            Some(h) => h.whynot_files(&mut self.eval, &lit, b, vols, None),
+            None => self.held().and_then(|h| h.whynot_files(&mut self.eval, &lit, b, vols, None)),
+        };
+        rows.ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 
     /// `whynot` in one file of a corpus (`Eval::whynot_in`): the file by its node prefix.

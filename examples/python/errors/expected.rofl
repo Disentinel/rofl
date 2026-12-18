@@ -1,0 +1,123 @@
+-- expected.rofl — WHAT FAILS IN src/app.py AND WHERE IT IS CAUGHT, written before the rules of
+-- domains/cs/software/code/python/errors.rofl. Every function fail_*, ok_* and thread_* of app.py is a case, run with no
+-- argument. Python ran it: `python3 -I trace.py src` prints these lines but swallowed:
+--   escaped(Case, Class)    the exception that left the case is of Class (its class and each base, to BaseException)
+--   rethrown(Case, How)     it left from a handler: the one the handler took (same), one raised `from` it (chained), or
+--                           one raised while handling it (wrapped)
+--   handled(File, Line)     the `except` at Line of File took an exception in: its body ran
+--   unhandled(Case, thread) an exception ended a thread the case started
+-- A case named by no escaped lets nothing out. swallowed(Case) is read off the code, not the run: a handler of the case
+-- that does nothing (`pass`) or a `finally` that returns while an exception is on its way.
+edb(ran). edb(escaped). edb(rethrown). edb(handled). edb(unhandled). edb(swallowed).
+swallowed("ok_exception"). swallowed("ok_bare"). swallowed("ok_finally_return").
+ran("fail_chained").
+escaped("fail_chained", "RuntimeError").
+escaped("fail_chained", "Exception").
+escaped("fail_chained", "BaseException").
+rethrown("fail_chained", chained).
+ran("fail_custom").
+escaped("fail_custom", "ConfigError").
+escaped("fail_custom", "AppError").
+escaped("fail_custom", "Exception").
+escaped("fail_custom", "BaseException").
+ran("fail_exit").
+escaped("fail_exit", "SystemExit").
+escaped("fail_exit", "BaseException").
+ran("fail_helper").
+escaped("fail_helper", "ValueError").
+escaped("fail_helper", "Exception").
+escaped("fail_helper", "BaseException").
+ran("fail_in_handler").
+escaped("fail_in_handler", "FileNotFoundError").
+escaped("fail_in_handler", "OSError").
+escaped("fail_in_handler", "Exception").
+escaped("fail_in_handler", "BaseException").
+rethrown("fail_in_handler", wrapped).
+ran("fail_int").
+escaped("fail_int", "ValueError").
+escaped("fail_int", "Exception").
+escaped("fail_int", "BaseException").
+ran("fail_json").
+escaped("fail_json", "JSONDecodeError").
+escaped("fail_json", "ValueError").
+escaped("fail_json", "Exception").
+escaped("fail_json", "BaseException").
+ran("fail_method").
+escaped("fail_method", "FileNotFoundError").
+escaped("fail_method", "OSError").
+escaped("fail_method", "Exception").
+escaped("fail_method", "BaseException").
+ran("fail_nested_try").
+escaped("fail_nested_try", "ValueError").
+escaped("fail_nested_try", "Exception").
+escaped("fail_nested_try", "BaseException").
+ran("fail_next").
+escaped("fail_next", "StopIteration").
+escaped("fail_next", "Exception").
+escaped("fail_next", "BaseException").
+ran("fail_open").
+escaped("fail_open", "FileNotFoundError").
+escaped("fail_open", "OSError").
+escaped("fail_open", "Exception").
+escaped("fail_open", "BaseException").
+ran("fail_past_finally").
+escaped("fail_past_finally", "ValueError").
+escaped("fail_past_finally", "Exception").
+escaped("fail_past_finally", "BaseException").
+ran("fail_raise").
+escaped("fail_raise", "ValueError").
+escaped("fail_raise", "Exception").
+escaped("fail_raise", "BaseException").
+ran("fail_rethrow").
+escaped("fail_rethrow", "ValueError").
+escaped("fail_rethrow", "Exception").
+escaped("fail_rethrow", "BaseException").
+rethrown("fail_rethrow", same).
+ran("fail_rethrow_name").
+escaped("fail_rethrow_name", "JSONDecodeError").
+escaped("fail_rethrow_name", "ValueError").
+escaped("fail_rethrow_name", "Exception").
+escaped("fail_rethrow_name", "BaseException").
+rethrown("fail_rethrow_name", same).
+ran("fail_subprocess").
+escaped("fail_subprocess", "CalledProcessError").
+escaped("fail_subprocess", "SubprocessError").
+escaped("fail_subprocess", "Exception").
+escaped("fail_subprocess", "BaseException").
+ran("fail_wrapped").
+escaped("fail_wrapped", "AppError").
+escaped("fail_wrapped", "Exception").
+escaped("fail_wrapped", "BaseException").
+rethrown("fail_wrapped", wrapped).
+ran("fail_wrong_handler").
+escaped("fail_wrong_handler", "ValueError").
+escaped("fail_wrong_handler", "Exception").
+escaped("fail_wrong_handler", "BaseException").
+ran("ok_bare").
+ran("ok_base").
+ran("ok_caught").
+ran("ok_custom_base").
+ran("ok_exception").
+ran("ok_finally_return").
+ran("ok_helper_catches").
+ran("ok_lookup_base").
+ran("ok_outer_catches").
+ran("ok_quiet_cm").
+ran("ok_suppress").
+ran("ok_tuple").
+ran("thread_fails").
+unhandled("thread_fails", thread).
+handled("app.py", 51).
+handled("app.py", 59).
+handled("app.py", 66).
+handled("app.py", 73).
+handled("app.py", 80).
+handled("app.py", 116).
+handled("app.py", 123).
+handled("app.py", 130).
+handled("app.py", 137).
+handled("app.py", 144).
+handled("app.py", 151).
+handled("app.py", 158).
+handled("app.py", 189).
+handled("lib.py", 29).

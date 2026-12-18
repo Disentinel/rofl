@@ -1,0 +1,44 @@
+<?php
+// php -d zend.assertions=1 verify/verify.php: every function of src/ run with inputs of its own, and each sums and never
+// of expected.rofl that one run can show asserted
+foreach (['Basic.php', 'Box.php', 'Magic.php'] as $f) require __DIR__ . '/../src/Lib/' . $f;
+use Lib\Basic; use Lib\Box; use Lib\Crate; use Lib\Base; use Lib\Child; use Lib\Plain; use Lib\Magic;
+ini_set('assert.exception', 1);
+assert(Basic::ident('X') === 'X');
+assert(Basic::pick('A', 'B') === 'B');
+assert(Basic::via('Y') === 'Y');
+assert(Basic::drop('Z') === 'none');
+assert(Basic::upper('s') === 'S');
+assert(Basic::opt('A') === 'd' && Basic::opt('A', 'B') === 'B');
+assert(Basic::optVia('W') === 'd');
+assert(Basic::named('F', 'S') === 'F');
+assert(Basic::swapped('U', 'V') === 'V');
+assert(Basic::firstOf('E') === 'E');
+assert(Basic::packVia('P', 'Q') === 'P');
+Basic::set($o, 'V'); assert($o === 'V');
+assert(Basic::setVia('R') === 'R');
+Basic::store('L'); assert(Basic::$last === 'L'); assert(Basic::recall() === 'L');
+assert(Basic::nullish('A', 'B') === 'A' && Basic::nullish(null, 'B') === 'B');
+assert(Basic::last(3, 'ACC') === 'ACC');
+assert(Basic::even(2, 'V') === 'V' && Basic::odd(1, 'V') === 'V');
+assert(Basic::closure('C') === 'C');
+assert(Basic::arrow('M') === 'M');
+assert(Basic::lambdaArg('K') === 'K');
+assert(Basic::byString('S1') === 'S1');
+assert(Basic::byArray('S2') === 'S2');
+assert(Basic::byUserFunc('S3') === 'S3');
+assert(Lib\helper('H') === 'H');
+$dir = sys_get_temp_dir() . '/phpsumm' . getmypid(); @mkdir($dir);
+Lib\save("$dir/a", 'DATA'); assert(file_get_contents("$dir/a") === 'DATA');
+Lib\remove("$dir/a"); assert(!file_exists("$dir/a"));
+file_put_contents("$dir/b", ''); assert(Lib\clean("$dir/b") === true && !file_exists("$dir/b"));
+rmdir($dir);
+$b = new Box('V1', 'I1'); assert($b->val === 'V1' && $b->take() === 'I1' && $b->get() === 'V1');
+assert($b->put('I2') === $b && $b->take() === 'I2');
+$m = Box::make('M1'); assert($m->val === 'M1' && $m->take() === null);
+assert((new Crate('IN'))->inner() === 'IN');
+assert($b->twice('T') === 'T' && $b->wrap('W') === 'W');
+assert(Child::create('V') === 'V' && Base::create('V') === 'base');
+assert(Lib\describe(new Plain(), 'X') === 'X');
+assert(Lib\viaCall(new Magic(), 'X') === 'X' && Lib\viaGet(new Magic()) === 'whatever');
+echo "ok\n";
