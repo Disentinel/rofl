@@ -1055,6 +1055,23 @@ and no memory over `@js` without it (webpack/lib, 450 files: 0 races, 10 loops E
 `examples/checks/concurrency/src`: each case owes what its name says, and ESLint's `require-atomic-updates` and
 `no-await-in-loop` agree line by line.
 
+**Guards** (when an effect happens) is `domains/cs/software/code/js/rules/js-guards.rofl`, part of `@js`:
+`rofl ask 'effect_when[gate](F, E, Kind, Who, Key, How)' @js code.rofl` gives each way by which F has the effect E:
+`always`, or only when a value is `truthy` or `falsy`: F's parameter Who (Key `""`) or its option field Key
+(`if (opts.write) fs.writeFileSync(...)`, `if (dry) return;` before it, `if (!o.silent)`, `opts && opts.sync`), or the
+environment variable Who (`if (process.env.DEBUG)`); `open` where a callee's condition takes an argument the model
+cannot read. A call carries its callee's ways: a literal argument decides (`save(p, d, { write: false })`), the
+caller's own parameter or its field carries the condition one function up. `effect_if[gate](F, E)`: F has E only under
+a condition. `effect_off[gate](S, E)` (`effect_off_at(File, Line, E)` by line): the call S turns off an effect its
+callee may have; `rofl why` names the argument. `effect_dead[gate](C, E)`: an outside call under a literal test
+(`if (false)`), which js-dataflow.rofl now reads as a dead arm. Of the outside calls, an argument decides the effect
+where Node says so (`api_arg_guard` in js-api-effects.rofl): `fs.open`'s flags (`'r'` reads, `'w'`/`'a'` write, `+`
+both, none `'r'`), a descriptor written 1, 2 or 0 (`fs.writeSync(1, s)` is standard output, `fs.readFileSync(0)`
+standard input), `process.kill(pid, 0)`; any other value keeps the table's rows. A test the model cannot read
+(`opts.mode === 'w'`) is no condition: the way stays `always`. It costs +1.8 % steps and no memory over `@js` without it
+(webpack/lib, 450 files: 31 functions whose effect only a condition opens). Checked by `npm test` as `js_guards` over
+`examples/checks/guards/src`: each case owes what its name says.
+
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what
 `ts_tree DIR` wrote. What CPython 3.14's modules declare is read from typeshed's stubs, not typed member by member:

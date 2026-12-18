@@ -54,7 +54,7 @@ evidence(guards, bash, "shell_oracle"). evidence(guards, bash, "shell_inline").
 evidence(types, java, "java_oracle"). evidence(types, csharp, "csharp_oracle"). evidence(types, cpp, "cpp_oracle").
 evidence(types, go, "go_oracle"). evidence(types, kotlin, "kotlin_oracle").
 evidence(guards, csharp, "csharp_oracle"). evidence(guards, php, "php_oracle"). evidence(guards, python, "python_oracle").
-evidence(guards, cpp, "cpp_oracle"). evidence(guards, java, "java_oracle").
+evidence(guards, cpp, "cpp_oracle"). evidence(guards, java, "java_oracle"). evidence(guards, typescript, "js_guards").
 evidence(value_flow, typescript, "rules_js-dataflow"). evidence(value_flow, rust, "rust_oracle"). evidence(value_flow, python, "python_flow").
 evidence(summaries, typescript, "rules_js-dataflow"). evidence(summaries, python, "python_summaries").
 evidence(value_flow, java, "java_flow"). evidence(summaries, java, "java_summaries").
