@@ -240,3 +240,5 @@ effect_open[effect](F) :- dart_getter_read[graph](O, G), fn_of[code](O, F), effe
 -- `import 'dart:math' as math;`: the prefix is no root of its own, `math.Random()` is Random as `Random()` is
 dart_sdk_prefix[ast_ts](B) :- dart_uri[ast_ts](I, _, T), P is str_pre(T, ":"), P = "dart", child[ast_ts](I, alias, 0, B).
 api_root[effect](E, K, "") :- member[value](E, X, K), found[graph](X, B, _), dart_sdk_prefix[ast_ts](B).
+-- `const T(..)` is made by the compiler, its arguments constants and a const constructor's body empty: it runs nothing
+decided[effect](C) :- ts_k[ast_ts](C, dart, const_object_expression).

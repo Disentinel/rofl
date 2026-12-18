@@ -1652,6 +1652,30 @@ net/http, fileutils, ..) is still the table's (w_stdlib_ruby_lib). Checked by `n
 `select` some library class of the table makes loud, a URI object's host (lib/). rubocop's lib/ (962 files, fast
 build, 4 cores) costs 6 s and 1.36 GB with and without @ruby; library calls said 2 812 -> 10 033 of 40 344.
 
+**Dart's libraries** are the library `@dart` (`domains/cs/software/code/dart/`), over `@graph`'s Dart and its effect
+table: `rofl ask 'effect_named[effect](Fn, E)' @dart code.rofl`, where code.rofl is what `ts_tree DIR` wrote. The runtime
+is Dart 3.14.4 (the current stable) on the VM on x86_64 Linux: sdk/lib (core, async, collection, convert, io, isolate,
+math, typed_data, _http, _internal) with the VM's patches of sdk/lib/_internal/vm applied as the compiler applies them
+(`scanner/patch.ts`: an `@patch` class's members replace the `external` ones of the library's class), and the natives
+those patches name (`@pragma("vm:external-name", "File_Open")`) in C++ under runtime/bin, runtime/lib and runtime/vm's
+OS layer, read by `scanner/natives.ts` (its own `#if` of a Linux x64 build) as a call graph over `@cpp` and `@c`
+(`scanner/natives.rofl`; an IO service request `_IOService.fileOpen` is the handler `File::OpenRequest` of
+runtime/bin/io_service.h). `scanner/dart_sdk.ts SDK` reads the Dart with `@graph` and `scanner/stdlib.rofl` in passes to
+a fixpoint (the first optimistic, as @kotlin and @swift; five passes of about 12 s, 1.5 GB), writing
+`domains/cs/software/code/dart/facts/dart-surface.rofl`: 5 091 functions, 4 237 free, 336 with an effect, 518 open. A
+member a `final` class declares without a body (String's `codeUnitAt`) is what its implementations below it do (the VM's
+_OneByteString and _TwoByteString), a recognized native (`vm:recognized`) is the compiler's and calls nothing.
+`dart-effects.rofl` says a call by them: a typed key by its row, a public type by the hidden one its constructors make
+(`File` by `_File`), a top-level getter by its type (`utf8.encode`), a name no function makes loud quiet on a value of no
+known type; a FileMode decides `open`/`openSync` (read, write, append, writeOnly as File::Open's flags), the parameter's
+default when the call gives none. Rows of graph/effects/dart.rofl win per key, and some were corrected by these sources
+(Directory.list reads metadata, Process.run and start read the environment and start a thread). Checked by `npm test`
+as `dart_oracle` (`examples/dart/oracle`, `oracle.rofl`): 52 pass, 10 unknown, 0 wrong of 62 (the table alone 23 / 24 /
+15). Unknown: Uri.parse, padLeft, split, toStringAsFixed, jsonDecode, join, fromMillisecondsSinceEpoch, each down to a
+member called on a value of no type the SDK writes (w_stdlib_dart_rest). dart-lang/pub and dart-lang/test (1 109 files,
+fast build, 4 cores) cost 20.2 s and 2.24 GB without @dart, 19.6 s and 2.25 GB with it (noise); library calls said 1 110 of 9 317 ->
+4 921 of 9 600.
+
 ## JS code, through the Rust engine
 
 Two commands, a directory of JS or TS in, an answer out:
