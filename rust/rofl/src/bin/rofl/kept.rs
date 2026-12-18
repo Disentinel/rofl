@@ -109,7 +109,8 @@ fn engine() -> String {
 }
 
 /// What the kept worlds of the question verbs may hold on disk together, in GB, unless `ROFL_CACHE_GB` says
-/// otherwise: a safety net, and a hard one. Two worlds of the reference scale (11 100 JS/TS files, ~23 GB of
+/// otherwise, and no more than a tenth of the disk they are kept on (a laptop's disk is not the cache's): a safety
+/// net, and a hard one. Two worlds of the reference scale (11 100 JS/TS files, ~23 GB of
 /// memory evaluated) fit: a volume was measured at 0.36 and 0.80 of the evaluation's peak memory (cost_shapes_model
 /// 27.7 MB of 77 MB, 89 bytes a fact; agg_minmax_strata 58.2 MB of 72 MB, 76 bytes a fact), the fixed part of the
 /// memory weighing less the larger the world, so up to about 23 GB each (docs/cli.md).
@@ -127,27 +128,35 @@ fn size(bytes: u64) -> String {
 }
 
 fn cap() -> u64 {
-    let gb = std::env::var("ROFL_CACHE_GB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|g| *g >= 0.0).unwrap_or(CACHE_GB);
-    (gb * GB) as u64
+    if let Some(gb) = std::env::var("ROFL_CACHE_GB").ok().and_then(|v| v.parse::<f64>().ok()).filter(|g| *g >= 0.0) {
+        return (gb * GB) as u64;
+    }
+    let tenth = cache_home().and_then(|h| h.ancestors().find_map(disk)).map_or(u64::MAX, |d| d.1 / 10);
+    ((CACHE_GB * GB) as u64).min(tenth)
 }
 
 /// The bytes free to this process on the disk holding `dir`.
-#[cfg(unix)]
 fn free(dir: &Path) -> Option<u64> {
+    disk(dir).map(|d| d.0)
+}
+
+/// The bytes free to this process on the disk holding `dir`, and the disk's size.
+#[cfg(unix)]
+fn disk(dir: &Path) -> Option<(u64, u64)> {
     use std::os::unix::ffi::OsStrExt;
     let c = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
     let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
     // SAFETY: a NUL-terminated path and a struct statvfs fills
-    (unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0).then(|| s.f_bavail as u64 * s.f_frsize as u64)
+    (unsafe { libc::statvfs(c.as_ptr(), &mut s) } == 0).then(|| (s.f_bavail as u64 * s.f_frsize as u64, s.f_blocks as u64 * s.f_frsize as u64))
 }
 
 #[cfg(windows)]
-fn free(dir: &Path) -> Option<u64> {
+fn disk(dir: &Path) -> Option<(u64, u64)> {
     use std::os::windows::ffi::OsStrExt;
     let wide: Vec<u16> = dir.as_os_str().encode_wide().chain([0]).collect();
     let (mut avail, mut total, mut all) = (0u64, 0u64, 0u64);
     // SAFETY: a NUL-terminated wide path and three counters the call fills
-    (unsafe { win::GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut all) } != 0).then_some(avail)
+    (unsafe { win::GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, &mut total, &mut all) } != 0).then_some((avail, total))
 }
 
 /// The kernel32 call the cache needs, declared here rather than through a crate.

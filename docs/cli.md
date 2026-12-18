@@ -176,7 +176,7 @@ changed since it was kept; computed anew`), evaluates, answers, and keeps the
 new world over the old. A world that cannot be kept (a cache that cannot be
 written, a scanner that named nothing it read) is answered all the same, with a
 line on stderr. The kept worlds together never hold more than `ROFL_CACHE_GB`
-gigabytes (50 by default, two worlds of the reference scale: a volume measured
+gigabytes (by default 50, or a tenth of the disk they are kept on where that is less; 50 holds two worlds of the reference scale: a volume measured
 at 0.36 and 0.80 of the evaluation's peak memory, 89 and 76 bytes a fact on
 cost_shapes_model and agg_minmax_strata, so up to ~23 GB for a world evaluated
 in ~23 GB): a world kept pushes out the older ones, least recently used first;
