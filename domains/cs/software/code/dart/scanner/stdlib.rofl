@@ -100,7 +100,8 @@ ds_type(T) :- ds_tname(_, T).
 -- A MODE THAT DECIDES: a named parameter `mode` of the type FileMode, and the mode it takes when the call gives none
 ds_mode_param(D, Dv) :- ds_fn(D, _, _), child[ast_ts](D, signature, 0, M), ds_under(M, P), ts_k[ast_ts](P, dart, formal_parameter),
                         child[ast_ts](P, name, 0, X), ts_text[ast_ts](X, "mode"), child[ast_ts](P, c, 0, Ty), ts_leaf[ast_ts](Ty, TL),
-                        ts_text[ast_ts](TL, "FileMode"), child[ast_ts](Q, c, _, P), child[ast_ts](Q, c, _, V), member[value](V, _, Dv).
+                        ts_text[ast_ts](TL, "FileMode"), child[ast_ts](Q, c, _, P), child[ast_ts](Q, default_value, _, V),
+                        child[ast_ts](V, object, 0, VO), ts_text[ast_ts](VO, "FileMode"), member[value](V, _, Dv).
 ds_under(M, X) :- child[ast_ts](M, _, _, X), not ts_k[ast_ts](X, dart, function_body).
 ds_under(M, Y) :- ds_under(M, X), child[ast_ts](X, _, _, Y).
 src_mode(O, N, Dv) :- ds_fn(D, O, N), ds_mode_param(D, Dv).
@@ -122,6 +123,19 @@ ds_bare(D) :- ts_k[ast_ts](D, dart, external_function_declaration), not ds_exter
 ds_patched(D, P) :- ds_bare(D), ds_in(D, O), ds_fname(D, N), ds_fn(P, O, N).
 effect_of[effect](D, E) :- ds_patched(D, P), effect_of[effect](P, E).
 effect_open[effect](D) :- ds_patched(D, P), effect_open[effect](P).
+-- A MEMBER DECLARED WITHOUT A BODY in a `final` or `sealed` class (`int codeUnitAt(int index);` of String) does what the
+-- members that implement it below its type do: no library but its own implements it, so the VM's _OneByteString and
+-- _TwoByteString are the Strings there are. Of a class others may implement (Stream) it is what the caller's value does
+ds_closed(T) :- attr[ast_ts](T, token, "final").
+ds_closed(T) :- attr[ast_ts](T, token, "sealed").
+ds_abs(G, T, K) :- dart_abstract[ast_ts](G, _), own_member[graph](T, K, G), ds_closed(T).
+ds_sub(S, T) :- inherits[graph](S, T, H), H != imports.
+ds_sub(S, T) :- ds_sub(S, M), inherits[graph](M, T, H), H != imports.
+src_impl(P, O) :- ds_closed(T), ds_sub(S, T), name_of[graph](T, P), name_of[graph](S, O), not ds_abstract_class(S).
+ds_abstract_class(S) :- attr[ast_ts](S, token, "abstract").
+ds_impl_of(G, G2) :- ds_abs(G, T, K), ds_sub(S, T), own_member[graph](S, K, G2), not dart_abstract[ast_ts](G2, _).
+effect_of[effect](G, E) :- ds_impl_of(G, G2), effect_of[effect](G2, E).
+effect_open[effect](G) :- ds_impl_of(G, G2), effect_open[effect](G2).
 -- a request to the IO service (`_dispatchWithNamespace(_IOService.fileOpen, ..)`) does what the service's handler of it does
 ds_io_use(F, K) :- member[value](O, X, K), ts_text[ast_ts](X, "_IOService"), fn_of[code](O, F).
 effect_of[effect](F, E) :- ds_io_use(F, K), dt_io(K, E).
@@ -149,6 +163,12 @@ decided[effect](C) :- site[graph](C), callee[value](C, F), found[graph](F, B, _)
 -- function of the name in the library is free
 ds_amb(C) :- unresolved[graph](C, ambiguous).
 decided[effect](C) :- ds_amb(C), callee_name[graph](C, K), dt_quiet_name(K).
+-- and where no function of the name has an effect (the pass before found them) and no row of the table gives one: a member
+-- of a value the library does not know (`element.toString()` of an Iterable's join) is the caller's, said where the caller
+-- made the value, as @kotlin says it
+ds_told(K) :- api_effect(dart, _, K, _).
+ds_told(K) :- dt_effect(_, K, _, _, _).
+decided[effect](C) :- ds_amb(C), callee_name[graph](C, K), not ds_told(K).
 
 -- THE HIDDEN IMPLEMENTATION OF A PUBLIC TYPE: what the type's constructors make (`factory File(String path) { .. return
 -- _File(path); }`) where that is a type below it, or the hidden type of its own name (`_Platform` beside `Platform`)

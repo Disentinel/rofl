@@ -89,3 +89,10 @@ decided[effect](C) :- dt_keyless(C, K), dt_quiet_name(K), not dt_own_name(K).
 
 -- THE WORK LIST: a function of the library left open by its own sources, and a native the VM's C++ here does not show
 dt_unsaid[effect](O, N) :- dt_fn(O, N, _, _, open).
+
+-- A TOP-LEVEL GETTER IS A VALUE OF ITS TYPE: `utf8.encode(s)` is encode of the Utf8Codec utf8 returns
+dt_gtype(R, Ty) :- dt_get("", R, _), dt_ret("", R, Ty), dt_ret_type(Ty).
+api_none(dart, R, K) :- dt_gtype(R, Ty), api_none(dart, Ty, K).
+api_argc(dart, R, K, C, E) :- dt_gtype(R, Ty), api_argc(dart, Ty, K, C, E).
+api_effect(dart, R, K, E) :- dt_gtype(R, Ty), api_effect(dart, Ty, K, E).
+api_returns(dart, R, K, T) :- dt_gtype(R, Ty), api_returns(dart, Ty, K, T), K != "".

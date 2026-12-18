@@ -47,8 +47,8 @@ api_effect(dart, "File", "stat", disk_meta).
 api_effect(dart, "File", "statSync", disk_meta).
 api_effect(dart, "File", "resolveSymbolicLinks", disk_meta).
 api_effect(dart, "File", "resolveSymbolicLinksSync", disk_meta).
-api_effect(dart, "Directory", "list", disk_read).
-api_effect(dart, "Directory", "listSync", disk_read).
+api_effect(dart, "Directory", "list", disk_meta).
+api_effect(dart, "Directory", "listSync", disk_meta).
 api_effect(dart, "Directory", "create", disk_write).
 api_effect(dart, "Directory", "createSync", disk_write).
 api_effect(dart, "Directory", "createTemp", disk_write).
@@ -112,9 +112,11 @@ api_effect(dart, "RandomAccessFile", "truncateSync", disk_write).
 api_effect(dart, "RandomAccessFile", "flush", disk_write).
 api_effect(dart, "RandomAccessFile", "flushSync", disk_write).
 -- dart:io processes and the platform: Platform.environment is a property read by index, no call, and reaches no row
-api_effect(dart, "Process", "run", proc_spawn).
-api_effect(dart, "Process", "runSync", proc_spawn).
-api_effect(dart, "Process", "start", proc_spawn).
+-- a process is started with the parent's environment (runtime/bin/process_linux.cc reads environ) and its output is
+-- read on a thread of its own (Process_Wait's thread, or _runNonInteractiveProcess's isolate)
+api_effect(dart, "Process", "run", proc_spawn).  api_effect(dart, "Process", "run", env_read).  api_effect(dart, "Process", "run", thread_start).
+api_effect(dart, "Process", "runSync", proc_spawn).  api_effect(dart, "Process", "runSync", env_read).  api_effect(dart, "Process", "runSync", thread_start).
+api_effect(dart, "Process", "start", proc_spawn).  api_effect(dart, "Process", "start", env_read).  api_effect(dart, "Process", "start", thread_start).
 api_effect(dart, "Process", "killPid", proc_signal).
 api_effect(dart, "Process", "kill", proc_signal).
 api_effect(dart, "exit", "", proc_exit).
@@ -231,3 +233,10 @@ api_obj[effect](O, R, K) :- found[graph](O, D, _), target[value](D, B), dart_lib
 
 -- a generator made with a seed repeats: `Random()` reads entropy, `Random(seed)` and its methods do not (api_seed)
 api_argc(dart, "Random", "", 0, random).  api_seed(dart, "Random", "", 1).
+
+-- a getter of the corpus read runs it: `w.elapsedMicroseconds` does what its body does, as a call would
+effect_of[effect](F, E) :- dart_getter_read[graph](O, G), fn_of[code](O, F), effect_of[effect](G, E).
+effect_open[effect](F) :- dart_getter_read[graph](O, G), fn_of[code](O, F), effect_open[effect](G).
+-- `import 'dart:math' as math;`: the prefix is no root of its own, `math.Random()` is Random as `Random()` is
+dart_sdk_prefix[ast_ts](B) :- dart_uri[ast_ts](I, _, T), P is str_pre(T, ":"), P = "dart", child[ast_ts](I, alias, 0, B).
+api_root[effect](E, K, "") :- member[value](E, X, K), found[graph](X, B, _), dart_sdk_prefix[ast_ts](B).

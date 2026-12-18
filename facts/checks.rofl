@@ -6608,6 +6608,43 @@ check_file("ruby_oracle", "examples/ruby/oracle/expected.rofl").
 check_file("ruby_oracle", "examples/ruby/oracle/facts.rofl").
 check_opt("ruby_oracle", one_engine, rust).
 
+-- DART'S LIBRARIES AND VM (@dart over @graph): the 62 functions of examples/dart/oracle with their effects said before the
+-- model was asked; Dart 3.14.4 on the VM on Linux, sdk/lib with the VM's patches and the natives of runtime/ in C++ over the C
+-- library read from its sources (scanner/dart_sdk.ts -> facts/dart-surface.rofl)
+check_world("dart_oracle").
+check_file("dart_oracle", "domains/cs/software/code/roles/roles.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/ts-roles.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/python.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/go.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/java.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/csharp.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/ruby.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/php.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/typescript.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/c.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/cpp.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/kotlin.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/scala.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/lua.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/bash.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/swift.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/dart.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/elixir.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/haskell.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/ocaml.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/zig.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/lang/objc.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/graph.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/effects.rofl").
+check_file("dart_oracle", "domains/cs/software/code/graph/effects/dart.rofl").
+check_file("dart_oracle", "domains/cs/software/code/dart/facts/dart-surface.rofl").
+check_file("dart_oracle", "domains/cs/software/code/dart/dart-effects.rofl").
+check_file("dart_oracle", "domains/cs/software/code/dart/oracle.rofl").
+check_file("dart_oracle", "examples/dart/oracle/expected.rofl").
+check_file("dart_oracle", "examples/dart/oracle/facts.rofl").
+check_opt("dart_oracle", one_engine, rust).
+
 -- HTML, ITS RUNTIME THE BROWSER (@html): the 53 elements with an id of examples/html/oracle's two pages, what Chromium did
 -- for each said before the model was asked; the WHATWG HTML standard's own algorithms read as a call graph (html-effects.rofl)
 check_world("html_oracle").
