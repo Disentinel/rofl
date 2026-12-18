@@ -4571,7 +4571,9 @@ work_state(w_stdlib_ruby, done).
 work(w_stdlib_ruby_lib, "@ruby, its second half: the standard library written in Ruby (lib/: open3, fileutils, net/http, open-uri, securerandom, tempfile, tmpdir, uri, shellwords) read by @graph over the C core of facts/mri-surface.rofl to a fixpoint (as @kotlin and @swift), so its rows of graph/effects/ruby.rofl are derived, not written; the oracle units host (URI) and capture (Open3) then stand on it.").
 work_state(w_stdlib_ruby_lib, open).
 work(w_stdlib_dart, "Dart (rank 16): dart:core, dart:io and the rest from the Dart SDK sources (down to its natives), replacing @graph's hand table; oracle, m_lang_ready.").
-work_state(w_stdlib_dart, open).
+work_state(w_stdlib_dart, done).
+work(w_stdlib_dart_rest, "@dart, its 10 unknown of dart_oracle: Uri.parse, String's padLeft and split, double's toStringAsFixed, jsonDecode, Iterable.join, DateTime.fromMillisecondsSinceEpoch, each open in facts/dart-surface.rofl down to a member called on a value whose type the SDK's code does not write (an element of a generic collection, a `toString` of an interpolation, a local function held in a variable); type those values in @graph's Dart (type arguments, for-in elements) and the scan settles them.").
+work_state(w_stdlib_dart_rest, open).
 work(w_stdlib_scala, "Scala (rank 17): the Scala library from its sources over @java, as @kotlin reads kotlin-stdlib over the JDK; oracle, m_lang_ready.").
 work_state(w_stdlib_scala, open).
 work(w_stdlib_lua, "Lua (rank 18): the standard libraries from the Lua 5.4 sources (C, read by @c), replacing @graph's hand table; oracle, m_lang_ready.").

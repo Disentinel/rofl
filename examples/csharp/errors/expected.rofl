@@ -1,0 +1,139 @@
+-- expected.rofl — WHAT FAILS IN src/ AND WHERE IT IS CAUGHT, WRITTEN BY verify/run.sh before the rules of
+-- domains/cs/software/code/csharp/errors.rofl. Every public static method of App with no parameter is a case, and
+-- Tool's Main (run with no argument) is the case "main". .NET ran each in a process of its own:
+--   escaped(Case, Class)     the exception that left the case is of Class (its class and each base, to Exception)
+--   rethrown(Case, How)      it left from a handler of the case: the exception the handler took, its trace kept by
+--                            `throw;` (same) or started again by `throw e;` (reset), a new one with it inside (wrapped),
+--                            a new one that drops it (hidden)
+--   handled(File, Line)      the `catch` at Line of File took an exception: its body ran
+--   unhandled(Case, Way)     an exception ended the process from a thread the case started (thread), from an `async
+--                            void` method it called (async_void), from Main (main)
+--   lost(Case)               a task the case started failed and nobody looked: .NET said it unobserved
+-- Read off the code, not the run:
+--   swallowed(Case)          a handler of the case does nothing (an empty body, a comment alone)
+edb(ran). edb(escaped). edb(rethrown). edb(handled). edb(unhandled). edb(lost). edb(swallowed).
+swallowed("OkSwallowed"). swallowed("OkIgnored").
+escaped("FailAwait", "Exception").
+escaped("FailAwait", "InvalidDataException").
+escaped("FailAwait", "SystemException").
+escaped("FailCustom", "AppError").
+escaped("FailCustom", "ConfigError").
+escaped("FailCustom", "Exception").
+escaped("FailFiltered", "DirectoryNotFoundException").
+escaped("FailFiltered", "Exception").
+escaped("FailFiltered", "IOException").
+escaped("FailFiltered", "SystemException").
+escaped("FailFirst", "Exception").
+escaped("FailFirst", "InvalidOperationException").
+escaped("FailFirst", "SystemException").
+escaped("FailHelper", "ArgumentException").
+escaped("FailHelper", "ArgumentOutOfRangeException").
+escaped("FailHelper", "Exception").
+escaped("FailHelper", "SystemException").
+escaped("FailHidden", "Exception").
+escaped("FailHidden", "InvalidOperationException").
+escaped("FailHidden", "SystemException").
+escaped("FailKey", "Exception").
+escaped("FailKey", "KeyNotFoundException").
+escaped("FailKey", "SystemException").
+escaped("FailLoad", "DirectoryNotFoundException").
+escaped("FailLoad", "Exception").
+escaped("FailLoad", "IOException").
+escaped("FailLoad", "SystemException").
+escaped("FailNestedTry", "Exception").
+escaped("FailNestedTry", "FormatException").
+escaped("FailNestedTry", "SystemException").
+escaped("FailNull", "ArgumentException").
+escaped("FailNull", "ArgumentNullException").
+escaped("FailNull", "Exception").
+escaped("FailNull", "SystemException").
+escaped("FailOpen", "DirectoryNotFoundException").
+escaped("FailOpen", "Exception").
+escaped("FailOpen", "IOException").
+escaped("FailOpen", "SystemException").
+escaped("FailParse", "Exception").
+escaped("FailParse", "FormatException").
+escaped("FailParse", "SystemException").
+escaped("FailRead", "DirectoryNotFoundException").
+escaped("FailRead", "Exception").
+escaped("FailRead", "IOException").
+escaped("FailRead", "SystemException").
+escaped("FailRethrow", "ArgumentException").
+escaped("FailRethrow", "ArgumentOutOfRangeException").
+escaped("FailRethrow", "Exception").
+escaped("FailRethrow", "SystemException").
+escaped("FailRethrowReset", "ArgumentException").
+escaped("FailRethrowReset", "ArgumentOutOfRangeException").
+escaped("FailRethrowReset", "Exception").
+escaped("FailRethrowReset", "SystemException").
+escaped("FailThrow", "Exception").
+escaped("FailThrow", "InvalidOperationException").
+escaped("FailThrow", "SystemException").
+escaped("FailVirtual", "Exception").
+escaped("FailVirtual", "FormatException").
+escaped("FailVirtual", "SystemException").
+escaped("FailWrapped", "Exception").
+escaped("FailWrapped", "InvalidOperationException").
+escaped("FailWrapped", "SystemException").
+escaped("FailWrongCatch", "ArgumentException").
+escaped("FailWrongCatch", "Exception").
+escaped("FailWrongCatch", "SystemException").
+handled("App/App.cs", 137).
+handled("App/App.cs", 150).
+handled("App/App.cs", 162).
+handled("App/App.cs", 174).
+handled("App/App.cs", 194).
+handled("App/App.cs", 206).
+handled("App/App.cs", 218).
+handled("App/App.cs", 230).
+handled("App/App.cs", 242).
+handled("App/App.cs", 255).
+handled("App/App.cs", 267).
+handled("App/App.cs", 284).
+handled("App/App.cs", 297).
+handled("App/App.cs", 308).
+handled("App/App.cs", 330).
+handled("Lib/Lib.cs", 36).
+lost("TaskLost").
+ran("AsyncVoidDies").
+ran("FailAwait").
+ran("FailCustom").
+ran("FailFiltered").
+ran("FailFirst").
+ran("FailHelper").
+ran("FailHidden").
+ran("FailKey").
+ran("FailLoad").
+ran("FailNestedTry").
+ran("FailNull").
+ran("FailOpen").
+ran("FailParse").
+ran("FailRead").
+ran("FailRethrow").
+ran("FailRethrowReset").
+ran("FailThrow").
+ran("FailVirtual").
+ran("FailWrapped").
+ran("FailWrongCatch").
+ran("OkAwaitCaught").
+ran("OkCatchAll").
+ran("OkCatchBase").
+ran("OkCatchBclBase").
+ran("OkCatchException").
+ran("OkCaught").
+ran("OkFiltered").
+ran("OkIgnored").
+ran("OkInCallee").
+ran("OkSwallowed").
+ran("OkUsing").
+ran("TaskLost").
+ran("ThreadDies").
+ran("ThreadOk").
+ran("main").
+rethrown("FailHidden", hidden).
+rethrown("FailRethrow", same).
+rethrown("FailRethrowReset", reset).
+rethrown("FailWrapped", wrapped).
+unhandled("AsyncVoidDies", async_void).
+unhandled("ThreadDies", thread).
+unhandled("main", main).

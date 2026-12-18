@@ -1,0 +1,238 @@
+-- errors.rofl — WHAT MAY FAIL IN C#, WHERE IT IS CAUGHT, AND WHAT NOBODY CATCHES, in the words of @java's errors.rofl,
+-- over control.rofl's statements and handlers, flow.rofl's calls and the sources of .NET itself.
+-- A failure starts at a site: a `throw` (a statement or an expression), a call of .NET whose member's body throws
+-- (facts/bcl-surface.rofl: bcl_throw, bcl_throw_call, read from dotnet/runtime; `int.Parse` a FormatException,
+-- `File.ReadAllText` an IOException, `ArgumentNullException.ThrowIfNull(v)` an ArgumentNullException where v may be
+-- null, `xs.First()` an InvalidOperationException), or a call of the corpus whose method may throw (every override
+-- below the one placed: an interface's method may throw what its implementations do). It climbs the statements around
+-- it to its method's body and is stopped by the first handler of a try whose body holds it that surely takes it: one
+-- that names its class or a base of it (.NET's bases from its sources, the corpus's from @graph), a bare `catch`, one
+-- whose filter is `when (e is T)` for a T it is. A handler with any other filter may take it and may let it pass.
+-- What the model answers:
+--
+--   fail_at[error](X, How)          X is where a failure starts or passes: throw, builtin (a call of .NET), call
+--   raises[error](F, C)             calling the method, constructor, accessor or lambda F may throw an exception of the
+--                                   class named C (any: a throw of a value whose class the code does not say); of an
+--                                   async method, its task may fail with C
+--   caught_at[error](X, H)          the handler H may take what X throws
+--   escapes[error](F, C)            a public method or constructor lets C out to whoever calls it
+--   unhandled[error](F, Way)        F may throw and nothing can catch it: the process ends. Way main: F is a `static
+--                                   Main` or the top-level statements of a file; thread: F is what `new Thread(..)`
+--                                   runs; async_void: F is an `async void` method
+--   lost[error](X)                  X calls an async method that may fail and drops its task: nobody awaits it, the
+--                                   failure is never seen
+--   swallowed[error](H)             the handler does nothing (an empty body, comments alone): the failure is dropped with
+--                                   no trace
+--   rethrown[error](H, X, How)      the handler H lets a failure out at X: the one it took, its trace kept (`same`:
+--                                   `throw;`) or started again (`reset`: `throw e;`), a new one that holds it (`wrapped`:
+--                                   `throw new X(.., e)`), a new one that drops it (`hidden`)
+--   ends_process[error](X)          X ends the process: `Environment.Exit`, `Environment.FailFast`
+--
+-- What a member of .NET throws is what its body throws outside a try that has a catch, and what the members it calls
+-- throw (a [DoesNotReturn] helper too: `ThrowHelper.ThrowArgumentNullException(..)`, and the exception a helper builds
+-- for a throw to give, `throw GetArgumentException(..)`), but not past a call of a member that is abstract, virtual
+-- or an interface's. A throw that runs only where a parameter is null (`if (s is null) ..`) throws only where the call
+-- gives that parameter a value it cannot say is not null.
+-- `rofl why 'escapes[error](F, C)'` is the chain from the method down to the site. What it does not follow: an index
+-- (`d[k]`, `xs[i]`), a field or a member of null, a cast, an overflow in `checked` (every such step may throw; said,
+-- every method would), what `Dispose` throws, a delegate a library runs, a task started by `Task.Run`.
+-- Checked by examples/csharp/errors, where .NET ran every case (verify/run.sh).
+
+imports(error, csharp). imports(error, effect). imports(error, graph). imports(error, ast_ts). imports(error, main).
+imports(csharp, error). imports(main, error).
+
+-- ===================================================================== WHAT .NET'S MEMBERS THROW
+-- a throw of `new T(..)`; of what a helper of its own type, or of a type its namespace sees, builds
+ce_bt_type(M, R, P) :- bcl_throw_call(M, _, R, _), R != "", bcl_owner(M, P, _), bcl_cls(P, R).
+ce_bt_type(M, R, A) :- bcl_throw_call(M, _, R, _), R != "", bcl_owner(M, P, _), not bcl_cls(P, R), bcl_ns_in(P, A), bcl_cls(A, R).
+ce_bt_type(M, R, "") :- bcl_throw_call(M, _, R, _), R != "", bcl_cls("", R).
+ce_bt_maker(X, Mk) :- bcl_throw_call(M, X, "", N), bcl_owner(M, P, C), bcl_member(P, C, N, _, _, Mk, _, _).
+ce_bt_maker(X, Mk) :- bcl_throw_call(M, X, R, N), ce_bt_type(M, R, P), bcl_member(P, R, N, _, _, Mk, _, _).
+ce_bt_site(M, X, T) :- bcl_throw(M, X, T), not bcl_tried(X).
+ce_bt_site(M, X, T) :- bcl_throw_call(M, X, _, _), not bcl_tried(X), ce_bt_maker(X, Mk), bcl_tmakes(Mk, T).
+-- where the grammar cannot read a source (System/Number.Parsing.cs), what its members that the readable ones call throw
+edb(ce_bt_unread).
+ce_bt_unread("Number", "ParseBinaryInteger", "FormatException"). ce_bt_unread("Number", "ParseBinaryInteger", "OverflowException").
+ce_bt_unread("Number", "ParseFloat", "FormatException"). ce_bt_unread("Number", "ParseDecimal", "FormatException").
+ce_bt_unread("Number", "ParseDecimal", "OverflowException").
+ce_bt_site(M, X, T) :- bcl_call(M, X, R, Y, _), not bcl_tried(X), ce_bt_unread(R, Y, T).
+ce_bt_raise(M, T) :- ce_bt_site(M, X, T), not bcl_tguard(X, _), not bcl_guard(X, _).
+ce_bt_null(M, J, T) :- ce_bt_site(M, X, T), bcl_guard(X, J).
+ce_bt_null(M, J, T) :- ce_bt_site(M, X, T), bcl_tguard(X, J).
+-- through a call: a member it surely runs (not abstract, virtual nor an interface's, nor the constructor of an exception),
+-- a [DoesNotReturn] helper too. A precondition a member checks (an argument out of range, an object disposed or in the
+-- wrong state, a feature the platform lacks, a deserialization under way) is the member's own: a caller of .NET that gives the callee what it
+-- checked does not fail with it, so it passes a call only into a [DoesNotReturn] helper, or by the parameter that is null
+ce_bt_open(Mi) :- bcl_virt(Mi).
+ce_bt_open(Mi) :- bcl_owner(Mi, P, C), bcl_type(P, C, interface, _).
+ce_bt_open(Mi) :- bcl_member(P, C, "<init>", _, _, Mi, _, _), bcl_anc(P, C, "System", "Exception").
+ce_bt_open(Mi) :- bcl_param(Mi, _, "SerializationInfo").
+-- the overloads the types of its arguments leave; where they leave none (an argument of a type the sources do not say
+-- converts: a `string` given for an `object`), every overload of that name and number
+ce_bt_typed(X, Mi) :- bcl_cand(X, Mi), not bcl_misfit(X, Mi).
+ce_bt_fitted(X) :- ce_bt_typed(X, _).
+ce_bt_fit(X, Mi) :- ce_bt_typed(X, Mi).
+ce_bt_fit(X, Mi) :- bcl_cand(X, Mi), not ce_bt_fitted(X).
+ce_bt_callee(X, Mi) :- ce_bt_fit(X, Mi), not bcl_debug(Mi), not ce_bt_open(Mi).
+ce_bt_cls(T) :- bcl_throw(_, _, T).
+ce_bt_cls(T) :- bcl_tmakes(_, T).
+ce_bt_anc(T, T) :- ce_bt_cls(T).
+ce_bt_anc(T, A) :- ce_bt_anc(T, B), bcl_base(_, B, A).
+edb(ce_pre_root). ce_pre_root("ArgumentException"). ce_pre_root("ObjectDisposedException"). ce_pre_root("InvalidOperationException").
+ce_pre_root("NotSupportedException"). ce_pre_root("NotImplementedException"). ce_pre_root("SerializationException").
+ce_bt_pre(T) :- ce_bt_anc(T, A), ce_pre_root(A).
+ce_bt_through(X, Mi, T) :- ce_bt_callee(X, Mi), ce_bt_raise(Mi, T), not ce_bt_pre(T).
+ce_bt_through(X, Mi, T) :- ce_bt_callee(X, Mi), ce_bt_raise(Mi, T), bcl_noreturn(Mi).
+ce_bt_raise(M, T) :- bcl_call(M, X, _, _, _), not bcl_tried(X), not bcl_guard(X, _), ce_bt_through(X, _, T).
+ce_bt_null(M, J, T) :- bcl_call(M, X, _, _, _), not bcl_tried(X), bcl_guard(X, J), ce_bt_through(X, _, T).
+ce_bt_raise(M, T) :- bcl_call(M, X, _, _, _), not bcl_tried(X), not bcl_guard(X, _), ce_bt_callee(X, Mi), ce_bt_null(Mi, J, T),
+                     not bcl_given(X, J).
+ce_bt_null(M, J, T) :- bcl_call(M, X, _, _, _), not bcl_tried(X), not bcl_guard(X, _), ce_bt_callee(X, Mi), ce_bt_null(Mi, J2, T),
+                       bcl_arg_param(X, J2, J), not bcl_sure(X, J2).
+
+-- ===================================================================== A CALL OF .NET
+-- a call @graph puts on a type of .NET (not one of the corpus): the members of that name and number of arguments it
+-- can mean, as bcl-effects.rofl reads them; what each throws, and what it throws where an argument may be null: one
+-- not given, or one given that is not a literal, a constant, a `new`, `this`, a lambda, nor a string made in place
+ce_bcl_at[csharp](X, Mi, N) :- api_at[effect](X, R, K), cc_nargs[csharp](X, N), bcl_argn(R, K, N, Mi), not csf_runs[csharp](X, _).
+ce_bcl_at[csharp](X, Mi, 0) :- api_at[effect](X, R, K), ts_k[ast_ts](X, csharp, invocation_expression), not cc_nargs[csharp](X, _),
+                               bcl_argn(R, K, 0, Mi), not csf_runs[csharp](X, _).
+edb(ce_sure_kind). ce_sure_kind(string_literal). ce_sure_kind(verbatim_string_literal). ce_sure_kind(integer_literal).
+ce_sure_kind(real_literal). ce_sure_kind(character_literal). ce_sure_kind(boolean_literal). ce_sure_kind(object_creation_expression).
+ce_sure_kind(this_expression). ce_sure_kind(interpolated_string_expression). ce_sure_kind(array_creation_expression).
+ce_sure_kind(lambda_expression). ce_sure_kind(anonymous_method_expression).
+ce_sure_arg[csharp](X, J) :- ce_arg_v[csharp](X, J, V), ts_k[ast_ts](V, csharp, K), ce_sure_kind(K).
+-- and the name of a constant (`const string Path = "..";`)
+ce_sure_arg[csharp](X, J) :- ce_arg_v[csharp](X, J, V), ts_k[ast_ts](V, csharp, identifier), ts_text[ast_ts](V, N), ce_const[csharp](N).
+ce_arg_v[csharp](X, J, V) :- ce_bcl_at[csharp](X, _, _), child[ast_ts](X, arguments, 0, As), child[ast_ts](As, c, J, A), child[ast_ts](A, c, 0, V).
+ce_const[csharp](N) :- ts_k[ast_ts](F, csharp, field_declaration), child[ast_ts](F, c, _, M), ts_k[ast_ts](M, csharp, modifier),
+                       ts_text[ast_ts](M, "const"), child[ast_ts](F, c, _, D), ts_k[ast_ts](D, csharp, variable_declaration),
+                       child[ast_ts](D, c, _, V), ts_k[ast_ts](V, csharp, variable_declarator), child[ast_ts](V, name, 0, Nm), ts_text[ast_ts](Nm, N).
+ce_bcl_throws[csharp](X, T) :- ce_bcl_at[csharp](X, Mi, _), ce_bt_raise(Mi, T).
+ce_bcl_throws[csharp](X, T) :- ce_bcl_at[csharp](X, Mi, N), ce_bt_null(Mi, J, T), J >= N.
+ce_bcl_throws[csharp](X, T) :- ce_bcl_at[csharp](X, Mi, N), ce_bt_null(Mi, J, T), J < N, not ce_sure_arg[csharp](X, J).
+
+-- ===================================================================== CLASSES
+-- the classes in play: thrown, named by a handler or its filter, thrown by a member of .NET the corpus calls; a
+-- class's ancestors by the bases .NET and the corpus say, itself among them
+ce_named[csharp](C) :- ce_throw_cls[csharp](_, C).
+ce_named[csharp](C) :- cc_hname[csharp](_, C).
+ce_named[csharp](C) :- ce_filter_is[csharp](_, C).
+ce_named[csharp](C) :- ce_bcl_throws[csharp](_, C).
+ce_anc[csharp](C, C) :- ce_named[csharp](C).
+ce_anc[csharp](C, A) :- ce_anc[csharp](C, B), cc_base[csharp](B, A).
+-- a class whose chain does not reach Exception is one whose bases are not all known: a handler of Exception may take it
+ce_known[csharp](C) :- ce_anc[csharp](C, "Exception").
+-- a filter `when (e is T)` on the name the handler gives what it took
+ce_pname[csharp](H, Name) :- cc_handler[csharp](_, H), child[ast_ts](H, c, _, D), ts_k[ast_ts](D, csharp, catch_declaration),
+                             child[ast_ts](D, name, 0, N), ts_text[ast_ts](N, Name).
+ce_filter_is[csharp](H, T) :- cc_handler[csharp](_, H), child[ast_ts](H, c, _, F), ts_k[ast_ts](F, csharp, catch_filter_clause),
+                              child[ast_ts](F, c, 0, E), ts_k[ast_ts](E, csharp, is_pattern_expression), child[ast_ts](E, expression, 0, L),
+                              ts_text[ast_ts](L, Name), ce_pname[csharp](H, Name), child[ast_ts](E, pattern, 0, P), child[ast_ts](P, c, 0, R),
+                              cc_tname[csharp](R, T).
+-- what a handler surely takes: the classes under the one it names (and under its filter's); a bare `catch` and one of
+-- Exception also any and a class not known. One with another filter only may take them
+ce_wide[csharp](H) :- cc_hname[csharp](H, "Exception").
+ce_wide[csharp](H) :- cc_handler[csharp](_, H), not cc_hclass[csharp](H).
+ce_can[csharp](H, C) :- cc_hname[csharp](H, N), ce_anc[csharp](C, N).
+ce_can[csharp](H, any) :- ce_wide[csharp](H).
+ce_can[csharp](H, C) :- ce_wide[csharp](H), ce_named[csharp](C), not ce_known[csharp](C).
+ce_takes[csharp](H, C) :- ce_can[csharp](H, C), not cc_filtered[csharp](H).
+ce_takes[csharp](H, C) :- ce_can[csharp](H, C), ce_filter_is[csharp](H, T), ce_anc[csharp](C, T).
+ce_maybe[csharp](H, C) :- ce_can[csharp](H, C), cc_filtered[csharp](H), not ce_filter_is[csharp](H, _).
+ce_maybe[csharp](H, C) :- ce_filter_is[csharp](H, T), ce_anc[csharp](T, C), C != T, ce_can[csharp](H, C).
+ce_maybe[csharp](H, any) :- ce_filter_is[csharp](H, _), ce_can[csharp](H, any).
+-- the first handler of its try that surely takes it
+ce_hidx[csharp](T, H, I) :- cc_handler[csharp](T, H), child[ast_ts](T, c, I, H).
+ce_shadowed[csharp](H, C) :- ce_hidx[csharp](T, H, I), ce_hidx[csharp](T, H2, I2), I2 < I, ce_takes[csharp](H2, C),
+                             ce_takes[csharp](H, C).
+ce_first[csharp](H, C) :- ce_takes[csharp](H, C), not ce_shadowed[csharp](H, C).
+
+-- ===================================================================== WHAT STOPS A FAILURE
+-- ce_stop(B, C, H): a failure of class C that leaves a statement of the try's body B is taken by H; ce_pass: H may take
+-- it, and it may go on
+ce_stop[csharp](B, C, H) :- cc_try_body[csharp](T, B), cc_handler[csharp](T, H), ce_first[csharp](H, C).
+ce_pass[csharp](B, C, H) :- cc_try_body[csharp](T, B), cc_handler[csharp](T, H), ce_maybe[csharp](H, C).
+ce_stops[csharp](B, C) :- ce_stop[csharp](B, C, _).
+
+-- ===================================================================== WHERE A FAILURE STARTS
+-- `throw;` and `throw e;` in a handler that took e: the same one again
+ce_in_h[csharp](S, H) :- cc_hof[csharp](S, H).
+ce_again[csharp](X, H) :- cc_rethrow[csharp](X, H).
+ce_again[csharp](X, H) :- ts_k[ast_ts](X, csharp, throw_statement), child[ast_ts](X, c, 0, E), ts_k[ast_ts](E, csharp, identifier),
+                          ts_text[ast_ts](E, Name), ce_in_h[csharp](X, H), ce_pname[csharp](H, Name).
+ce_reset[csharp](X) :- ce_again[csharp](X, _), child[ast_ts](X, c, 0, _).
+-- a throw of `new T(..)`, a statement or an expression (`x ?? throw new ArgumentNullException(..)`)
+ce_throw_cls[csharp](X, C) :- cc_throw_cls[csharp](X, C), not ce_again[csharp](X, _).
+ce_throw_cls[csharp](X, C) :- ts_k[ast_ts](X, csharp, throw_expression), child[ast_ts](X, c, 0, E),
+                              ts_k[ast_ts](E, csharp, object_creation_expression), child[ast_ts](E, type, 0, T), cc_tname[csharp](T, C).
+ce_site[csharp](X, throw, C) :- ce_throw_cls[csharp](X, C).
+ce_site[csharp](X, throw, any) :- cc_throw_any[csharp](X), not ce_again[csharp](X, _).
+ce_site[csharp](X, throw, C) :- ce_again[csharp](X, H), ce_took[csharp](H, C).
+ce_site[csharp](X, builtin, C) :- ce_bcl_throws[csharp](X, C).
+-- a call of the corpus: what its method may throw; of an async method, only where its task is awaited or waited for
+ce_task_m[csharp](G) :- cc_async[csharp](G), not ce_void[csharp](G).
+ce_void[csharp](G) :- cc_def[csharp](G), child[ast_ts](G, returns, 0, T), ts_text[ast_ts](T, "void").
+ce_waited[csharp](X) :- child[ast_ts](A, c, 0, X), ts_k[ast_ts](A, csharp, await_expression).
+ce_waited[csharp](X) :- child[ast_ts](M, expression, 0, X), ts_k[ast_ts](M, csharp, member_access_expression), child[ast_ts](M, name, 0, N),
+                        ts_text[ast_ts](N, W), ce_wait_word(W).
+edb(ce_wait_word). ce_wait_word("GetAwaiter"). ce_wait_word("Wait"). ce_wait_word("Result").
+ce_site[csharp](X, call, C) :- csf_runs[csharp](X, G), raises[error](G, C), not cc_async[csharp](G).
+ce_site[csharp](X, call, C) :- csf_runs[csharp](X, G), raises[error](G, C), ce_task_m[csharp](G), ce_waited[csharp](X).
+fail_at[error](X, How) :- ce_site[csharp](X, How, _).
+
+-- ===================================================================== CLIMBING TO THE METHOD
+-- from the site's statement up the statements around it, until a try's body stops it or the body of a method, a
+-- constructor, an accessor or a lambda is reached. A site written where no statement is between it and its function
+-- (`int P(string s) => int.Parse(s);`, `() => throw ..`) is its function's
+ce_expr_fn[csharp](F) :- child[ast_ts](F, body, 0, A), ts_k[ast_ts](A, csharp, arrow_expression_clause).
+ce_expr_fn[csharp](L) :- cc_lam_body[csharp](L, B), not ts_k[ast_ts](B, csharp, block).
+ce_expr_fn[csharp](A) :- csf_acc[csharp](A, _, _), not cc_fn_body[csharp](A, _).
+edb(ce_site_kind). ce_site_kind(throw_statement). ce_site_kind(throw_expression). ce_site_kind(invocation_expression).
+ce_site_kind(object_creation_expression).
+ce_direct[csharp](X, F) :- ts_k[ast_ts](X, csharp, K), ce_site_kind(K), csf_owner[csharp](F, X), ce_expr_fn[csharp](F).
+ce_up[csharp](X, X, C) :- ce_site[csharp](X, _, C), cc_step[csharp](X).
+ce_up[csharp](X, S, C) :- ce_site[csharp](X, _, C), not cc_step[csharp](X), not ce_direct[csharp](X, _), cc_in[csharp](S, X).
+ce_up[csharp](X, S2, C) :- ce_up[csharp](X, S, C), cc_block_of[csharp](S, B), not ce_stops[csharp](B, C), cc_up[csharp](S, S2).
+ce_at[csharp](X, B, C) :- ce_up[csharp](X, S, C), cc_block_of[csharp](S, B).
+caught_at[error](X, H) :- ce_at[csharp](X, B, C), ce_stop[csharp](B, C, H).
+caught_at[error](X, H) :- ce_at[csharp](X, B, C), ce_pass[csharp](B, C, H).
+-- what a handler took: the classes that reach it, so that `throw;` lets out only those
+ce_took[csharp](H, C) :- ce_at[csharp](_, B, C), ce_stop[csharp](B, C, H).
+ce_took[csharp](H, C) :- ce_at[csharp](_, B, C), ce_pass[csharp](B, C, H).
+raises[error](F, C) :- ce_at[csharp](_, B, C), cc_fn_body[csharp](F, B).
+raises[error](L, C) :- ce_at[csharp](_, B, C), cc_lam_body[csharp](L, B).
+raises[error](A, C) :- ce_at[csharp](_, B, C), csf_acc[csharp](A, _, _), child[ast_ts](A, body, 0, B).
+raises[error](F, C) :- ce_direct[csharp](X, F), ce_site[csharp](X, _, C).
+
+-- ===================================================================== WHAT GETS OUT
+escapes[error](F, C) :- cc_mod[csharp](F, "public"), raises[error](F, C), not ce_void_async[csharp](F).
+ce_void_async[csharp](F) :- cc_async[csharp](F), ce_void[csharp](F).
+ce_main[csharp](F) :- cc_def[csharp](F), cc_mod[csharp](F, "static"), child[ast_ts](F, name, 0, N), ts_text[ast_ts](N, "Main").
+ce_main[csharp](U) :- cc_top[csharp](U).
+unhandled[error](F, main) :- ce_main[csharp](F), raises[error](F, _).
+unhandled[error](F, async_void) :- ce_void_async[csharp](F), raises[error](F, _).
+-- a thread: `new Thread(..)` of a lambda, or of a method of the corpus by its name
+ce_thread_arg[csharp](A) :- ts_k[ast_ts](X, csharp, object_creation_expression), child[ast_ts](X, type, 0, T), cc_tname[csharp](T, "Thread"),
+                            child[ast_ts](X, arguments, 0, As), child[ast_ts](As, c, 0, G), child[ast_ts](G, c, 0, A).
+unhandled[error](L, thread) :- ce_thread_arg[csharp](L), raises[error](L, _).
+-- a task dropped: the call of an async method that may fail is a statement of its own, or given to `_`
+ce_dropped[csharp](X) :- child[ast_ts](S, c, 0, X), ts_k[ast_ts](S, csharp, expression_statement).
+ce_dropped[csharp](X) :- ts_k[ast_ts](A, csharp, assignment_expression), child[ast_ts](A, left, 0, L), ts_text[ast_ts](L, "_"),
+                         child[ast_ts](A, right, 0, X).
+lost[error](X) :- ce_dropped[csharp](X), csf_runs[csharp](X, G), ce_task_m[csharp](G), raises[error](G, _).
+ends_process[error](X) :- cc_div_call[csharp](X, halt).
+
+-- ===================================================================== WHAT A HANDLER DOES WITH IT
+-- nothing: no statement in its block, but comments
+ce_busy[csharp](H) :- cc_hblock[csharp](H, B), cc_seq[csharp](B, _, _).
+swallowed[error](H) :- cc_hblock[csharp](H, _), not ce_busy[csharp](H).
+-- lets a failure out: a site whose failure climbs to a statement of the handler's block and on out of it; a new one
+-- holds the one taken when the name the handler gave it is an argument of the `new`
+ce_out_of[csharp](H, X) :- ce_at[csharp](X, B, C), cc_hblock[csharp](H, B), not ce_stops[csharp](B, C).
+ce_holds[csharp](X, H) :- ce_throw_cls[csharp](X, _), child[ast_ts](X, c, 0, E), child[ast_ts](E, arguments, 0, As), child[ast_ts](As, c, _, A),
+                          child[ast_ts](A, c, 0, V), ts_k[ast_ts](V, csharp, identifier), ts_text[ast_ts](V, Name), ce_pname[csharp](H, Name).
+rethrown[error](H, X, same) :- ce_out_of[csharp](H, X), ce_again[csharp](X, H), not ce_reset[csharp](X).
+rethrown[error](H, X, reset) :- ce_out_of[csharp](H, X), ce_again[csharp](X, H), ce_reset[csharp](X).
+rethrown[error](H, X, wrapped) :- ce_out_of[csharp](H, X), ce_holds[csharp](X, H).
+rethrown[error](H, X, hidden) :- ce_out_of[csharp](H, X), not ce_again[csharp](X, H), not ce_holds[csharp](X, H).
