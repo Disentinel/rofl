@@ -1,0 +1,71 @@
+-- expected.rofl — THE ORACLE OF @dart, written before the model was asked: what each function of src/ does outside the
+-- program, by its qualified name. expect(Fn, E) is an effect it has; quiet(Fn) says it has none at all. A function the
+-- oracle names gets exactly the effects it expects, no more and no fewer (domains/cs/software/code/dart/oracle.rofl).
+-- Dart 3.14.4 on the VM on Linux, as its own sources say: the libraries in sdk/lib with the VM's patches
+-- (sdk/lib/_internal/vm) and the natives they call in runtime/bin and runtime/lib, over the C library as @c reads it.
+-- toLowerCase and toUpperCase are Unicode's, no locale; JSON, base64, UTF-8, LineSplitter, RegExp, Uri.parse and a UTC
+-- DateTime are memory only; Random(42) is a generator with a seed given, which repeats. readAsStringSync, readAsLines and
+-- openSync() (FileMode.read by default) open a file to read; writeAsStringSync, a mode FileMode.append and
+-- openSync(mode: FileMode.writeOnly) open it to write; existsSync and lengthSync stat it; deleteSync unlinks it;
+-- Directory(p).createSync() is mkdir alone (no `recursive`); listSync reads the directory (opendir/readdir, disk_meta as
+-- @c says) and stats its entries. Directory.systemTemp reads TMPDIR (then TMP); Directory.current asks getcwd;
+-- Platform.environment copies environ; Platform.localHostname is gethostname, numberOfProcessors sysconf,
+-- operatingSystemVersion uname; Platform.operatingSystem is a name the VM was built with, no call. DateTime.now() and a
+-- started Stopwatch read the clock; sleep sleeps; Random() draws its seed from the system's generator and Random.secure()
+-- its bytes. print writes stdout, stderr.writeln stderr, stdin.readLineSync reads stdin, exit ends the process.
+-- Process.runSync forks and execs (execvp, which passes on environ and looks the name up in PATH) and starts the VM's
+-- exit-code thread on the first process; runInShell runs /bin/sh -c by its path, which execvp still hands environ.
+-- HttpClient().getUrl makes a request; Socket.connect to an address connects (no lookup); ServerSocket.bind on
+-- anyIPv4 listens; InternetAddress.lookup resolves; Isolate.spawn starts the isolate on a thread of the VM's pool;
+-- Process.killPid sends a signal.
+edb(expect). edb(quiet).
+-- text_util.dart: text, numbers, collections, encodings, dates and durations given, memory only
+quiet("text_util.dart:slugify").  quiet("text_util.dart:wordCounts").  quiet("text_util.dart:average").
+quiet("text_util.dart:parsePort").  quiet("text_util.dart:padLeft").  quiet("text_util.dart:sortedKeys").
+quiet("text_util.dart:joinUpper").  quiet("text_util.dart:hex").  quiet("text_util.dart:fib").  quiet("text_util.dart:clampIt").
+quiet("text_util.dart:lines").  quiet("text_util.dart:emails").  quiet("text_util.dart:trimmed").
+quiet("text_util.dart:encode").  quiet("text_util.dart:decodeB64").  quiet("text_util.dart:toJson").
+quiet("text_util.dart:fromJson").  quiet("text_util.dart:host").  quiet("text_util.dart:query").
+quiet("text_util.dart:epoch").  quiet("text_util.dart:timeout").  quiet("text_util.dart:money").
+quiet("text_util.dart:bytes").  quiet("text_util.dart:root").  quiet("text_util.dart:seeded").  quiet("text_util.dart:uniq").
+-- sys_util.dart: each reaches the disk, the environment, the host, the clock, the generator, the console, a process or the network
+expect("sys_util.dart:readConfig", disk_read).
+expect("sys_util.dart:readLines", disk_read).
+expect("sys_util.dart:saveText", disk_write).
+expect("sys_util.dart:appendLog", disk_write).
+expect("sys_util.dart:exists", disk_meta).
+expect("sys_util.dart:size", disk_meta).
+expect("sys_util.dart:remove", disk_delete).
+expect("sys_util.dart:makeDir", disk_write).
+expect("sys_util.dart:listDir", disk_meta).
+expect("sys_util.dart:tmpDir", env_read).
+expect("sys_util.dart:cwd", disk_meta).
+expect("sys_util.dart:home", env_read).
+expect("sys_util.dart:hostName", os_info).
+expect("sys_util.dart:cores", os_info).
+expect("sys_util.dart:osVersion", os_info).
+quiet("sys_util.dart:osName").
+expect("sys_util.dart:now", clock).
+expect("sys_util.dart:elapsed", clock).
+expect("sys_util.dart:nap", sleep).
+expect("sys_util.dart:roll", random).
+expect("sys_util.dart:secureByte", random).
+expect("sys_util.dart:say", stdout).
+expect("sys_util.dart:warn", stderr).
+expect("sys_util.dart:ask", stdin).
+expect("sys_util.dart:run", proc_spawn).
+expect("sys_util.dart:run", env_read).
+expect("sys_util.dart:run", thread_start).
+expect("sys_util.dart:shell", proc_spawn).
+expect("sys_util.dart:shell", env_read).
+expect("sys_util.dart:shell", thread_start).
+expect("sys_util.dart:quit", proc_exit).
+expect("sys_util.dart:fetch", net_request).
+expect("sys_util.dart:connect", net_connect).
+expect("sys_util.dart:listen", net_listen).
+expect("sys_util.dart:lookup", dns).
+expect("sys_util.dart:spawnWorker", thread_start).
+quiet("sys_util.dart:work").
+expect("sys_util.dart:killIt", proc_signal).
+expect("sys_util.dart:openRead", disk_read).
+expect("sys_util.dart:openWrite", disk_write).
