@@ -577,6 +577,7 @@ bet(t_db_world, "ROFL as a database: raise a world quietly, ask it, lower it; co
 bet(t_small_box, "a trimmed model on a machine of a few cores and 2 GB: the sources and facts cut by hand, a call graph at least (thread «Урезать модель под слабую машину»)").  aims_at(t_small_box, compete).  forecast(t_small_box, m_rival_gaps, up).  runs(pr_519, t_small_box).
 bet(t_rivals, "how codegraph and its kind answer and what stops ROFL being no worse; first, calls across a monorepo's packages (excalidraw: callers of mutateElement in 11 files vs codegraph's 47) (thread «Догнать codegraph и конкурентов по подходу»)").  aims_at(t_rivals, compete).  forecast(t_rivals, m_rival_gaps, up).  runs(pr_517, t_rivals).
 bet(t_agent_pkg, "a package's surface tells an agent which model to load and what it costs (stand of 2 cores, 2 GB: 140 -> 94 min) (thread «Научить агента работать с пакетом ROFL»)").  aims_at(t_agent_pkg, compete).  forecast(t_agent_pkg, m_rival_gaps, up).  runs(pr_518, t_agent_pkg).
+runs(pr_530, t_minimal_tree).
 -- the ratchet of the matrix keeps its bar while the sprint runs: no new cell or language threads (coordinator, 07:42Z)
 bar(m_analysis_cells, 118, 20261218).
 -- judged 2026-12-18 10:42Z by the steering thread. On a 2 core, 2 GB cgroup the call graph of hono had no answer in 2 min;
@@ -597,6 +598,13 @@ result(t_rivals, m_rival_gaps, 4, 4).
 learned(k_a_monorepo_call_graph_needs_the_manifests_read_as_facts, t_rivals).
 -- gap 1 (the model not minimal): #519 showed the weight is in the scanned facts, not the rules (thread «Сократить дерево сканера под вопрос», 18:33Z)
 bet(t_minimal_tree, "the scanner writes only what the asked model's rules can read, derived from their premises; answers byte-equal on hono and excalidraw, facts, time and peak memory before and after, also in a 2 core, 2 GB cgroup").  aims_at(t_minimal_tree, compete).  forecast(t_minimal_tree, m_rival_gaps, up).
+-- #530 landed 21:17Z: on mesh a question did not cone its world at all (asks were said only when the session loaded the
+-- files); now it does, and drops base facts no premise can match (hono whole, calls: 26.5 s/8.5 GB -> 19.3 s/5.2 GB, the
+-- answer byte for byte). The tree itself is read whole by the roles (at, edge): 78 % of nodes reach a conclusion of calls,
+-- only attributes go (-26 %). Open: the peak after an evaluation under the wall is not spilled (excalidraw whole)
+observed(m_rival_gaps, 5, 20261218, "gap 1 closed by #530: a question runs its cone and reads only the facts its premises can match; what is left of the tree, the roles read whole").
+result(t_minimal_tree, m_rival_gaps, 4, 5).
+learned(k_the_weight_was_the_rules_outside_the_question_not_the_tree, t_minimal_tree).
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
 bar(m_pr_to_main_min, 36, 20261218).

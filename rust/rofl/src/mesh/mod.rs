@@ -933,6 +933,7 @@ pub fn main(args: Vec<String>) {
     let mut pick_pre: Option<String> = None;
     let mut drop_fresh = false;
     let mut asked_also: Vec<String> = Vec::new();
+    let mut asks_given: Vec<String> = Vec::new();
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
     let mut space = 0u64;
@@ -1024,6 +1025,7 @@ pub fn main(args: Vec<String>) {
             "--live" => {
                 resident = true;
                 use_world = true;
+                eval::BY_RULE.store(true, std::sync::atomic::Ordering::Relaxed);
             }
             "--socket" => socket = Some(args.next().expect("--socket P")),
             "--idle" => idle = args.next().and_then(|n| n.parse().ok()).expect("--idle N"),
@@ -1040,6 +1042,7 @@ pub fn main(args: Vec<String>) {
                 drop_fresh = true;
             }
             "--asked" => asked_also.push(args.next().expect("--asked REL")),
+            "--asks" => asks_given.push(args.next().expect("--asks REL")),
             "--strata" => strata = true,
             // `--budget 1h` (s, m, h): the clock wall, the world stopped there as at the step wall, what it derived printed
             "--budget" => match args.next().as_deref().map(clock_ms) {
@@ -1425,6 +1428,8 @@ pub fn main(args: Vec<String>) {
                 ask.extend(rows.iter().filter_map(|v| d.text(*v)));
             }
         }
+        // and what the question verbs ask of a world they did not load into the session themselves
+        ask.append(&mut asks_given);
         // what a world asks is read before its rules run: a rule that concludes it keeps every rule
         if rules.iter().any(|r| r.head.rel == "asks[main]") {
             ask.clear();
@@ -1439,6 +1444,12 @@ pub fn main(args: Vec<String>) {
         }
         if !ask.is_empty() {
             ask.append(&mut asked_also);
+            // the plan's site places a value of the answer, whatever is asked
+            for (n, a, rows) in &facts {
+                if n == "site[fixpointplan]" && *a == 2 {
+                    ask.extend(rows.chunks(2).filter_map(|r| d.text(r[0])));
+                }
+            }
             for (n, a, rows) in &facts {
                 if n == "explain_request[main]" && *a == 2 {
                     ask.extend(rows.chunks(2).map(|r| {
@@ -1663,6 +1674,19 @@ pub fn main(args: Vec<String>) {
                     quit(2, format!("refused: {e}"));
                 }
             },
+        }
+    }
+    // under a cone, a fact no premise of its rules can match is never read: it is left out before it is stored,
+    // where the run answers questions and does not print the world
+    if prog.coned.is_some() && !state && !hand_state {
+        // (what the host reads is asked: the questions, what places their values)
+        let host: Vec<usize> = (0..prog.rels.len()).filter(|&i| ask.iter().any(|a| *a == prog.rels[i].name || prog.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
+        let pats = prog.read_patterns(&host);
+        for (name, ar, rows) in facts.iter_mut() {
+            let Some(&i) = prog.rel_ix.get(&(name.clone(), *ar)) else { continue };
+            let Some(ps) = pats[i].as_ref().filter(|p| !p.is_empty() && *ar > 0) else { continue };
+            let kept: Vec<u64> = rows.chunks(*ar).filter(|row| ps.iter().any(|p| p.iter().zip(row.iter()).all(|(c, v)| c.is_none_or(|c| c == *v)))).flatten().copied().collect();
+            *rows = kept;
         }
     }
     let prog = Arc::new(prog);
