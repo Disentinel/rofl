@@ -37,6 +37,14 @@
 --                                         value's own type
 --   src_guard(X, J)                       X runs only where the J-th parameter of its member is null: the right of
 --                                         `p ?? ..`, `p ??= ..`, the side of `p == null ? .. : ..`, `if (p is null) ..`
+--   src_throw(M, X, Type)                 the body of M throws at X a `new Type(..)` (a statement or an expression)
+--   src_throw_call(M, X, Recv, Callee)    the body of M throws at X what the call of Callee on Recv (as src_call writes it)
+--                                         gives: `throw GetArgumentException(..)`
+--   src_tmakes(M, Type)                   M, whose type is an exception's (`Exception`, `IOException`), builds a `new Type(..)`:
+--                                         what it gives to a throw
+--   src_tried(X)                          the throw or the call X is in the body of a try that has a catch, one that does
+--                                         not throw again what it took (`throw;`)
+--   src_tguard(X, J)                      the throw X runs only where the J-th parameter of its member is null, as src_guard
 imports(main, ast_ts).
 
 edb(src_up). edb(src_kind).
@@ -289,3 +297,26 @@ eside(M, J, V, S) :- inside(M, C), k(C, binary_expression), attr[ast_ts](C, oper
 ein(M, J, V, X) :- eside(M, J, V, X).
 ein(M, J, V, Y) :- ein(M, J, V, X), child[ast_ts](X, _, _, Y).
 src_eguard(X, J, V) :- ein(M, J, V, X), calls(M, X, _, _, _), mem(_, M).
+
+-- WHAT A BODY THROWS: `throw new T(..)`, `throw H(..)`; inside a try with a catch, it may be taken there
+thr(M, X) :- inside(M, P), child[ast_ts](P, _, _, X), k(X, throw_statement).
+thr(M, X) :- inside(M, P), child[ast_ts](P, _, _, X), k(X, throw_expression).
+thrown(X, E) :- thr(_, X), child[ast_ts](X, c, 0, E).
+src_throw(M, X, T) :- thr(M, X), mem(_, M), thrown(X, E), k(E, object_creation_expression), child[ast_ts](E, type, _, Y), tname(Y, T).
+src_throw_call(M, X, "", Name) :- thr(M, X), mem(_, M), thrown(X, E), k(E, invocation_expression), child[ast_ts](E, function, _, F),
+                                  cname(F, Name).
+src_throw_call(M, X, R, Name) :- thr(M, X), mem(_, M), thrown(X, E), k(E, invocation_expression), child[ast_ts](E, function, _, A),
+                                 recv(A, R), child[ast_ts](A, name, _, F), cname(F, Name).
+exc_name(T) :- tname(_, T), L is str_len(T), L >= 9, L9 is L - 9, S is str_sub(T, L9, 9), S = "Exception".
+src_tmakes(M, T) :- mem(_, M), k(M, method_declaration), child[ast_ts](M, returns, _, RY), tname(RY, R), exc_name(R), inside(M, E),
+                    k(E, object_creation_expression), child[ast_ts](E, type, _, Y), tname(Y, T).
+-- a catch that ends with `throw;` lets it out again: only a try with another catch may take it
+tryb(B) :- k(T, try_statement), child[ast_ts](T, body, _, B), child[ast_ts](T, c, _, C), k(C, catch_clause), not passes(C).
+cdesc(C, Y) :- k(C, catch_clause), child[ast_ts](C, body, _, Y).
+cdesc(C, Z) :- cdesc(C, Y), child[ast_ts](Y, _, _, Z).
+passes(C) :- cdesc(C, X), k(X, throw_statement), not child[ast_ts](X, _, _, _).
+intry(Y) :- tryb(B), child[ast_ts](B, _, _, Y).
+intry(Z) :- intry(Y), child[ast_ts](Y, _, _, Z).
+src_tried(X) :- intry(X), thr(M, X), mem(_, M).
+src_tried(X) :- intry(X), calls(M, X, _, _, _), mem(_, M).
+src_tguard(X, J) :- thr(M, X), gin(M, J, X), mem(_, M).

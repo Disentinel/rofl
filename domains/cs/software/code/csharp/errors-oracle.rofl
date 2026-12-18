@@ -1,0 +1,41 @@
+-- errors-oracle.rofl — errors.rofl AGAINST A FIXTURE .NET RAN: escaped, rethrown, handled, unhandled, lost and swallowed
+-- of its expected.rofl. A case is a method of the fixture that .NET ran (Main is the case "main"); what the model says
+-- of a handler, a site or a lambda is the case's when it is written in the case's method.
+--   err_said(Kind, X)           escapes, rethrown(How), unhandled(Way), lost, swallowed as the model says them of a
+--                               case; handled: at(File, Line), the `catch` at Line of File may take an exception
+--   err_missed(Kind, X)         .NET saw it (or the code says it, for swallowed), the model does not
+--   err_wrong(Kind, X)          the model says it and it was not seen
+--   err_score(Kind, H, M, W, N) of the N seen, H said and M missed; W said and not seen
+--   err_class_off(Case, C)      the model says C leaves the case and no exception of C left it: a MAY that did not happen
+imports(main, csharp). imports(main, graph). imports(main, error). imports(main, ast_ts).
+err_name(Name, Name) :- ran(Name).
+err_name("Main", "main") :- ran("main").
+err_case(F, Case) :- symbol[graph](F, method, Name), err_name(Name, Case).
+err_fn_node(F) :- symbol[graph](F, method, _).
+nearest err_fn_of(F, X) of edge[tree](F, X) where err_fn_node(F).
+err_in_case(X, Case) :- err_fn_of(F, X), err_case(F, Case).
+-- what .NET saw, as one relation
+err_seen(escapes, C) :- escaped(C, _).
+err_seen(rethrown(How), C) :- rethrown(C, How).
+err_seen(unhandled(W), C) :- unhandled(C, W).
+err_seen(lost, C) :- lost(C).
+err_seen(swallowed, C) :- swallowed(C).
+err_seen(handled, at(File, L)) :- handled(File, L).
+-- what the model says
+err_says_esc(Case, C) :- escapes[error](F, C), err_case(F, Case).
+err_said(escapes, Case) :- err_says_esc(Case, _).
+err_said(rethrown(How), Case) :- rethrown[error](H, _, How), err_in_case(H, Case).
+err_said(unhandled(main), Case) :- unhandled[error](F, main), err_case(F, Case).
+err_said(unhandled(W), Case) :- unhandled[error](L, W), W != main, err_in_case(L, Case).
+err_said(unhandled(W), Case) :- unhandled[error](G, W), W != main, call_to[graph](X, G, _), err_in_case(X, Case).
+err_said(lost, Case) :- lost[error](X), err_in_case(X, Case).
+err_said(swallowed, Case) :- swallowed[error](H), err_in_case(H, Case).
+err_said(handled, at(File, L)) :- caught_at[error](_, H), line[ast_ts](H, L), node[ast_ts](H, csharp, _, File).
+err_kind(K) :- err_seen(K, _).
+err_kind(K) :- err_said(K, _).
+err_hit(K, X) :- err_seen(K, X), err_said(K, X).
+err_missed(K, X) :- err_seen(K, X), not err_said(K, X).
+err_wrong(K, X) :- err_said(K, X), not err_seen(K, X).
+err_score(K, H, M, W, N) :- err_kind(K), H is count(X : err_hit(K, X)), M is count(X2 : err_missed(K, X2)),
+                            W is count(X3 : err_wrong(K, X3)), N is count(X4 : err_seen(K, X4)).
+err_class_off(Case, C) :- err_says_esc(Case, C), C != any, escaped(Case, _), not escaped(Case, C).
