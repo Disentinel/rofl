@@ -107,6 +107,10 @@ pub enum Retraction {
     Full(String),
 }
 
+/// What is loaded while `captured` is set is only written down, for an evaluation of its own to load (mesh's rounds of
+/// requests: the scans' facts went into this store and were loaded again by the next round).
+pub static CAPTURE_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// What [`Session::assert_delta`] and [`Session::load_delta`] did: the world brought to its new state, or why it
 /// is evaluated again instead.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -479,6 +483,9 @@ impl Session {
         if let Some(c) = self.captured.as_mut() {
             c.push_str(src);
             c.push('\n');
+            if CAPTURE_ONLY.load(std::sync::atomic::Ordering::Relaxed) {
+                return Ok((0, Addition::Full("captured for the next evaluation".into())));
+            }
         }
         self.told(crate::journal::Verb::LoadDelta, |s| s.load_delta_untold(src, who, given))
     }
