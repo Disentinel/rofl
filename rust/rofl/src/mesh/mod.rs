@@ -412,7 +412,7 @@ pub(crate) static INNER: std::sync::atomic::AtomicUsize = std::sync::atomic::Ato
 /// derivations those its rules found, the bytes the workers' tables hold.
 fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec<u64>)], h: &mut crate::term::Heap) -> crate::structures::Census {
     let given: HashSet<(&str, &[u64])> = base0.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).filter(|_| *a > 0).map(move |r| (n.as_str(), r))).collect();
-    let order = whynot::TextOrder::new(prog, sets, None);
+    let order = whynot::TextOrder::new(prog, sets);
     let mut facts = Vec::new();
     let mut bytes = 0;
     for (rel, r) in prog.rels.iter().enumerate() {
@@ -1631,7 +1631,7 @@ pub fn main(args: Vec<String>) {
                 return Err(why.into());
             }
             // (a wall the change meets declines it: the world is evaluated whole)
-            if ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain || std::env::var_os("ROFL_NODE").is_some() {
+            if ticks > 0 || staged.is_some() || wfs.is_some() || explain || std::env::var_os("ROFL_NODE").is_some() {
                 return Err("the run has ticks or a question that walks the world".into());
             }
             if facts.iter().any(|(n, _, rows)| n.starts_with('?') && !rows.is_empty()) {
@@ -1799,7 +1799,7 @@ pub fn main(args: Vec<String>) {
         if delta::history_read(&prog, &gate, &moved) {
             declined("a lattice keeps the history of a superseded value");
         }
-        if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || !whys.is_empty() || !whynots.is_empty() || explain {
+        if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || (!whys.is_empty() || !whynots.is_empty()) && resume_from.is_none() || explain {
             declined("the world has a wall, ticks or a question that walks it");
         }
         if prog.rels.iter().any(|r| r.name.contains("[profile]")) {
@@ -1968,8 +1968,10 @@ pub fn main(args: Vec<String>) {
         }
         Some(Arc::new(checkpoint::Ckpt::new(f, of, workers, if resumed.is_some() { resume_at } else { 0 })))
     });
+    // (a world raised as it was kept, no fact nor rule changed, joins nothing: its indexes are not made again)
+    let still = then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
     let resumed = resumed.map(|st| {
-        if resume_at == prog.strata as u64 {
+        if resume_at == prog.strata as u64 && !still {
             eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
         }
         st.sets.into_iter().zip(st.held).map(Mutex::new).collect::<Vec<_>>()
@@ -2274,7 +2276,7 @@ pub fn main(args: Vec<String>) {
                                             let p = Arc::clone(&wk.prog);
                                             wk.cx.prune_witnesses(&p);
                                         }
-                                        if epoch_of(t) > 0 && (wk.cx.usets.iter().any(|u| u.n > 0) || !wk.cx.next_holes.is_empty()) {
+                                        if epoch_of(t) > 0 && !still && (wk.cx.usets.iter().any(|u| u.n > 0) || !wk.cx.next_holes.is_empty()) {
                                             declined("the change made unknowns");
                                         }
                                         if resident && epoch_of(t) > 0 {
@@ -3059,15 +3061,10 @@ pub fn main(args: Vec<String>) {
     }
     if (hand && fill) || !whys.is_empty() || explain {
         if let Some(s) = session.as_mut() {
-            // a why alone walks no more than its negations read: the session holds those relations and what they read
-            let only: Option<crate::mesh::HashSet<usize>> = (!(hand && fill) && whynots.is_empty() && !explain && prog.wit).then(|| {
-                let sets = kept_sets.lock().unwrap();
-                let at = why::At::of(&sets);
-                let negs: Vec<usize> = whys.iter().flat_map(|(f, all)| why::Why::with(&prog, &sets, at.clone(), None).negated(f, *all)).collect();
-                *WHY_AT.lock().unwrap() = Some(at);
-                prog.read_by(&negs)
-            });
-            whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in, only.as_ref());
+            // (a why alone tells its negations from mesh's own rows, why::neg_demo: the session holds no facts for it)
+            if (hand && fill) || !whynots.is_empty() || explain || !prog.wit {
+                whynot::fill(s, &prog, &kept_sets.lock().unwrap(), &staged_in);
+            }
             whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
             whynot::vias(s, &prog, &kept_sets.lock().unwrap());
             whynot::marks(s, &prog);
@@ -3169,8 +3166,8 @@ pub fn main(args: Vec<String>) {
             *HANDED_PROPOSE.lock().unwrap() = Some(crate::structures::propose(&census, &s.eval.h, &crate::structures::Options { min_rows }).render(min_rows));
         }
         let holed = prog.hole.is_some_and(|h| results[prog.rels[h].fin.unwrap_or(h)].0 > 0);
-        // a kept world holds no unknowns: a change taken on from it that has some made them
-        if holed && resume_from.is_some() {
+        // a kept world holds no unknowns but those it was kept with: a change taken on from it that has some made them
+        if holed && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) && !still {
             declined("the change made unknowns");
         }
         if keep_state {
@@ -3182,7 +3179,14 @@ pub fn main(args: Vec<String>) {
             }
             .into();
         }
-        let img = (!cut).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
+        // (a world raised as it was kept is not kept again: its rows make no image, and what it holds is left to the
+        // process's end rather than freed piece by piece)
+        let raised = still && !HOLD.load(std::sync::atomic::Ordering::Relaxed);
+        if raised {
+            std::mem::forget(Arc::clone(&kept_sets));
+            std::mem::forget(std::mem::take(&mut *results));
+        }
+        let img = (!cut && !raised).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
             *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone() });
