@@ -29,6 +29,10 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
                                  the functions that reach an effect through their calls (G: domains/cs/software/code/graph
                                  in the package)
+  rofl ask 'unused_export[code](Name, "src/utils.ts", At, How)' @js code.rofl   the exports no file imports, through
+                                 barrels and re-exports: How `unused` nobody can, `public` only a package's entry offers it
+  rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl   where each `throw` in f is caught, up the calls;
+                                 `throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above
   rofl why 'L' ...  |  rofl whynot 'L' ...  |  rofl excise 'F' ...    the proof, the missing fact, what F holds up
 
 What it costs (2 cores, a 2 GB cgroup, vscode src/vs/base, 2026-12-18):
