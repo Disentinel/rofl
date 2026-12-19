@@ -1054,6 +1054,7 @@ check[checks]("facts/goldens.rofl", "js_guards", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_taint", world).
+check[checks]("facts/goldens.rofl", "js_typed_shapes", world).
 check[checks]("facts/goldens.rofl", "js_types", world).
 check[checks]("facts/goldens.rofl", "js_workspace", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).

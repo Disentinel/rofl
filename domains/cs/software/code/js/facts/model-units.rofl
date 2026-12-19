@@ -992,6 +992,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", sx_method_
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", sx_method_lib).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", declared).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", declared_lib).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", pat_type).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", fn_typed).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", ctx_param).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", new_of).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", cast).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", fn_ret_at).
