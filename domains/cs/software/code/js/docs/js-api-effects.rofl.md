@@ -23,11 +23,12 @@ Reads:
 
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
-- from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [calls](js-callgraph.rofl.md#calls), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
+- from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [callee_of](js-callgraph.rofl.md#callee_of), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [obj_member_fn](js-callgraph.rofl.md#obj_member_fn), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [input_node](js-dataflow.rofl.md#input_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
+- from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
 - from outside these files, in the main:
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
@@ -313,9 +314,114 @@ In the effect:
 
 1. if F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C and [`call_effect`](#call_effect)(C, E);
 2. if a node C [runs at the top of](js-callgraph.rofl.md#top_call) F and [`call_effect`](#call_effect)(C, E);
-3. if F [calls](js-callgraph.rofl.md#calls) G and [the effect](#effect_of) of G is E.
+3. if all of:
+   - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
+   - [the effect](#effect_of) of G is E;
+   - unless [`handed_run`](#handed_run)(C, G);
+4. if all of:
+   - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - C [runs at the top of](js-callgraph.rofl.md#top_call) F;
+   - [the effect](#effect_of) of G is E;
+   - unless [`handed_run`](#handed_run)(C, G).
+
+> A function that runs what it is handed (`promiseTry(fn)` calls `fn()`, `executeAction(action)` calls
+> `action.perform()`) does not do what every function anyone hands it does: the call that hands it a function does
+> that function's effects, and the higher-order function's other callers do not.
+
+<a id="handed_run"></a>`handed_run`(C, G) if [`handed_in`](#handed_in)(C, G, something, something).
+
+> (a function a caller hands, or a method of an object a caller hands; a method the parameter's declared type names is
+> not handed, and runs as any call does)
+
+<a id="handed_in"></a>`handed_in`(C, G, F, I) either:
+
+1. if all of:
+   - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - [the callee](js-callgraph.rofl.md#callee_of) of C is a node N;
+   - [`may_be`](#may_be)(N, `input`, S);
+   - [`input_node`](js-dataflow.rofl.md#input_node)(S, G);
+   - [`input_param`](js-dataflow.rofl.md#input_param)(S, F, I);
+2. if all of:
+   - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - [the callee](js-callgraph.rofl.md#callee_of) of C is a node M;
+   - [`member`](#member)(M, X, K);
+   - [`may_be`](#may_be)(X, `input`, S);
+   - [`input_node`](js-dataflow.rofl.md#input_node)(S, O);
+   - O [has the member function](js-callgraph.rofl.md#obj_member_fn) G at a key K;
+   - [`input_param`](js-dataflow.rofl.md#input_param)(S, F, I).
+
+> ...the parameter I of F is run as G, there or where F hands it on as an argument of its own call
+
+<a id="runs_input"></a>`runs_input`(F, I, G) either:
+
+1. if [`handed_in`](#handed_in)(something, G, F, I);
+2. if all of:
+   - an invocation D [runs before it returns](js-callgraph.rofl.md#runs_now) H;
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) D;
+   - D [passes](js-dataflow.rofl.md#arg_at) a node X at an index J;
+   - [`may_be`](#may_be)(X, `input`, S);
+   - [`input_param`](js-dataflow.rofl.md#input_param)(S, F, I);
+   - [`runs_input`](#runs_input)(H, J, G).
+
+> ...and the call that hands G (or an object whose method G is) to such a parameter, not itself handed it, does G's effects
+
+<a id="hands_run"></a>`hands_run`(D, G) either:
+
+1. if all of:
+   - an invocation D [runs before it returns](js-callgraph.rofl.md#runs_now) H;
+   - D [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, G);
+   - [`runs_input`](#runs_input)(H, I, G);
+   - unless [`may_be`](#may_be)(X, `input`, something);
+2. if all of:
+   - an invocation D [runs before it returns](js-callgraph.rofl.md#runs_now) H;
+   - D [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
+   - O [has the member function](js-callgraph.rofl.md#obj_member_fn) G at some key;
+   - [`runs_input`](#runs_input)(H, I, G);
+   - unless [`may_be`](#may_be)(X, `input`, something).
+
+The effect of F is an effect E either:
+
+1. if all of:
+   - [`hands_run`](#hands_run)(D, G);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node D;
+   - [the effect](#effect_of) of G is E;
+2. if all of:
+   - [`hands_run`](#hands_run)(D, G);
+   - a node D [runs at the top of](js-callgraph.rofl.md#top_call) F;
+   - [the effect](#effect_of) of G is E.
 
 <a id="area_of"></a>`area_of`(F, X) if [the effect](#effect_of) of F is an effect E and [`effect`](#effect)(E, X).
+
+> the calls of a global or of a library's member, asked by its name as a function of the corpus is
+> (js-callgraph.rofl): `callers[code]("fetch", Site, Caller)`, "setTimeout", "setItem" or "localStorage.setItem";
+> `callees[code]("f", Site, "fetch")` names the outside call by the same name
+
+<a id="api_named"></a>`api_named`(C, R) if [`api_at`](#api_at)(C, R, "").
+
+`api_named`(C, K) if [`api_at`](#api_at)(C, something, K) and K differs from "".
+
+`api_named`(C, T) if [`api_at`](#api_at)(C, R, K), K differs from "", and T is concat(R, concat(".", K)).
+
+<a id="api_full"></a>`api_full`(C, R) if [`api_at`](#api_at)(C, R, "").
+
+`api_full`(C, T) if [`api_at`](#api_at)(C, R, K), K differs from "", and T is concat(R, concat(".", K)).
+
+In the code:
+
+<a id="callers"></a>`callers`(N, C, X) either:
+
+1. if [`api_named`](#api_named)(C, N) and X [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+2. if [`api_named`](#api_named)(C, N) and a node C [runs at the top of](js-callgraph.rofl.md#top_call) X.
+
+<a id="callees"></a>`callees`(Y, C, T) if all of:
+  - [`fn_label`](js-surface.rofl.md#fn_label)(X, Y);
+  - [`inside`](#inside)(X, C);
+  - [`api_full`](#api_full)(C, T).
+
+In the effect:
 
 `api_said`(C) either:
 

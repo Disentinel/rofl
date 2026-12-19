@@ -602,10 +602,11 @@ impl Live {
             }
         };
         let mut results: Vec<(usize, u64, Vec<u64>)> = vec![(0, 0, Vec::new()); self.prog.rels.len()];
-        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "site[fixpointplan]");
+        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
         // where the world places a value: the relations its sites name
         let d = val::dict();
-        let sites: Vec<String> = self.prog.rels.iter().enumerate().filter(|(_, r)| r.name == "site[fixpointplan]" && r.arity == 2).flat_map(|(i, _)| results[i].2.chunks(2).map(|r| {
+        let sites: Vec<String> = self.prog.rels.iter().enumerate().filter(|(_, r)| (r.name == "site[fixpointplan]" && r.arity == 2) || (r.name == "whole[fixpointplan]" && r.arity == 4)).flat_map(|(i, x)| results[i].2.chunks(x.arity).map(|r| {
+            let r = &r[r.len() - 2..];
             let mut s = String::new();
             d.canon(r[0], &mut s);
             s.push('[');
@@ -616,7 +617,7 @@ impl Live {
         fill(&mut results, &|n| sites.iter().any(|s| s == n));
         let rels = super::ask::rows(&self.prog, &results);
         match super::ask::answer(&rels, self.prog.coned.is_some(), false, q) {
-            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a) }),
+            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a, q) }),
             None => serde_json::json!({ "ok": false, "error": "a question of one literal over a relation the world holds as rows" }),
         }
     }

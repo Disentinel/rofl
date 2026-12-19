@@ -10,6 +10,7 @@
 //
 //   node[ast_oxc](Id, Kind, File)                one per oxc node
 //   line[ast_oxc](Id, Line)                      the line it starts on
+//   end[ast_oxc](Id, Line)                       the line it ends on, for a node that declares (a function, a class, ...)
 //   start[ast_oxc](Id, Offset)                   where it starts, in UTF-16 code units as a JS parser counts (left out by --no-start:
 //                                                every edit above a node moves it, and only the parity check reads it)
 //   child[ast_oxc](Parent, Field, Index, Child)  the tree; Index over the raw Vec, a None keeps its place

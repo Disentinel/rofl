@@ -3,10 +3,15 @@
 use std::collections::HashMap;
 use std::io::BufRead;
 
+/// A definition up to this many lines is said whole; a longer one by its signature.
+const SHORT: usize = 30;
+
 /// A place: the site's arguments (`[File, Line]`) and the text of its line where the file was found.
 pub struct Place {
     pub at: Vec<String>,
     pub text: Option<String>,
+    /// the last line of a definition said whole
+    pub end: Option<usize>,
 }
 
 /// The files the world's scans read, each named by a `-- reads: PATH` line at the head of a file of facts or by a scan
@@ -48,22 +53,40 @@ impl Sources {
         self.placed(s.places(a))
     }
 
-    /// Each value at its place, with the line of the file there.
+    /// Lines `from..=to` of `file` as written, indentation kept; None where the file is not found.
+    fn lines(&mut self, file: &str, from: usize, to: usize) -> Option<String> {
+        self.text(file, from)?;
+        let ls = self.lines[file].as_ref()?;
+        Some(ls.get(from.checked_sub(1)?..to.min(ls.len()))?.join("\n"))
+    }
+
+    /// Each value at its place, with the line of the file there; a definition (`[File, Line, Body, End]`) with its
+    /// lines: whole up to SHORT lines, else its signature (the lines before its body opens, and that line) and how
+    /// many lines follow.
     pub fn placed(&mut self, at: Vec<(String, Vec<String>)>) -> HashMap<String, Place> {
         at.into_iter().map(|(v, at)| {
-            let text = match &at[..] {
-                [f, l] => l.parse().ok().and_then(|l| self.text(f, l)),
-                _ => None,
+            let (text, end) = match &at[..] {
+                [f, l] => (l.parse().ok().and_then(|l| self.text(f, l)), None),
+                [f, l, b, e] => match (l.parse::<usize>(), b.parse::<usize>(), e.parse::<usize>()) {
+                    (Ok(l), Ok(_), Ok(e)) if e < l + SHORT => (self.lines(f, l, e), Some(e)),
+                    (Ok(l), Ok(b), Ok(e)) => {
+                        let b = b.clamp(l, e);
+                        (self.lines(f, l, b).map(|t| format!("{t}\n… {} lines more, to line {e}", e - b)), Some(e))
+                    }
+                    _ => (None, None),
+                },
+                _ => (None, None),
             };
-            (v, Place { at, text })
+            (v, Place { at: at.into_iter().take(2).collect(), text, end })
         }).collect()
     }
 }
 
-/// A place as the text answer says it: `File:Line  text`.
+/// A place as the text answer says it: `File:Line  text`; a definition `File:Line-End` and its lines under it.
 pub fn said(p: &Place) -> String {
-    match &p.text {
-        Some(t) if !t.is_empty() => format!("{}  {t}", p.at.join(":")),
+    match (&p.text, p.end) {
+        (Some(t), Some(e)) => format!("{}-{e}\n{}", p.at.join(":"), t.lines().map(|l| format!("    {l}")).collect::<Vec<_>>().join("\n")),
+        (Some(t), None) if !t.is_empty() => format!("{}  {t}", p.at.join(":")),
         _ => p.at.join(":"),
     }
 }
@@ -77,6 +100,7 @@ pub fn json(places: &HashMap<String, Place>) -> serde_json::Value {
             _ => serde_json::json!({ "at": p.at.join(":") }),
         };
         if let Some(t) = &p.text { o["text"] = serde_json::json!(t); }
+        if let Some(e) = p.end { o["end"] = serde_json::json!(e); }
         (v.clone(), o)
     }).collect::<serde_json::Map<_, _>>().into()
 }

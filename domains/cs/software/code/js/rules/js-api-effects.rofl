@@ -89,8 +89,41 @@ call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, 
 call_effect[effect](C, E) :- api_at[effect](C, R, _), api_effect(javascript, R, "*", E).
 effect_of[effect](F, E) :- nearest_fn[code](F, C), call_effect[effect](C, E).
 effect_of[effect](P, E) :- top_call[code](C, P), call_effect[effect](C, E).
-effect_of[effect](F, E) :- calls[code](F, G), effect_of[effect](G, E).
+effect_of[effect](F, E) :- runs_now[code](C, G), not handed_run[effect](C, G), nearest_fn[code](F, C), effect_of[effect](G, E).
+effect_of[effect](P, E) :- runs_now[code](C, G), not handed_run[effect](C, G), top_call[code](C, P), effect_of[effect](G, E).
+-- A function that runs what it is handed (`promiseTry(fn)` calls `fn()`, `executeAction(action)` calls
+-- `action.perform()`) does not do what every function anyone hands it does: the call that hands it a function does
+-- that function's effects, and the higher-order function's other callers do not.
+handed_run[effect](C, G) :- handed_in[effect](C, G, _, _).
+-- (a function a caller hands, or a method of an object a caller hands; a method the parameter's declared type names is
+-- not handed, and runs as any call does)
+handed_in[effect](C, G, F, I) :- runs_now[code](C, G), callee_of[code](C, N), may_be[flow](N, input, S), input_node[flow](S, G),
+                                 input_param[flow](S, F, I).
+handed_in[effect](C, G, F, I) :- runs_now[code](C, G), callee_of[code](C, M), member[value](M, X, K), may_be[flow](X, input, S),
+                                 input_node[flow](S, O), obj_member_fn[code](O, K, G), input_param[flow](S, F, I).
+-- ...the parameter I of F is run as G, there or where F hands it on as an argument of its own call
+runs_input[effect](F, I, G) :- handed_in[effect](_, G, F, I).
+runs_input[effect](F, I, G) :- runs_now[code](D, H), nearest_fn[code](F, D), arg_at[flow](D, J, A), may_be[flow](A, input, S),
+                               input_param[flow](S, F, I), runs_input[effect](H, J, G).
+-- ...and the call that hands G (or an object whose method G is) to such a parameter, not itself handed it, does G's effects
+hands_run[effect](D, G) :- runs_now[code](D, H), arg_at[flow](D, I, A), not may_be[flow](A, input, _), node_of[flow](A, G),
+                           runs_input[effect](H, I, G).
+hands_run[effect](D, G) :- runs_now[code](D, H), arg_at[flow](D, I, A), not may_be[flow](A, input, _), node_of[flow](A, O),
+                           obj_member_fn[code](O, _, G), runs_input[effect](H, I, G).
+effect_of[effect](F, E) :- hands_run[effect](D, G), nearest_fn[code](F, D), effect_of[effect](G, E).
+effect_of[effect](P, E) :- hands_run[effect](D, G), top_call[code](D, P), effect_of[effect](G, E).
 area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
+-- the calls of a global or of a library's member, asked by its name as a function of the corpus is
+-- (js-callgraph.rofl): `callers[code]("fetch", Site, Caller)`, "setTimeout", "setItem" or "localStorage.setItem";
+-- `callees[code]("f", Site, "fetch")` names the outside call by the same name
+api_named[effect](C, R) :- api_at[effect](C, R, "").
+api_named[effect](C, K) :- api_at[effect](C, _, K), K != "".
+api_named[effect](C, T) :- api_at[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
+api_full[effect](C, R)  :- api_at[effect](C, R, "").
+api_full[effect](C, T)  :- api_at[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
+callers[code](N, C, X)  :- api_named[effect](C, N), nearest_fn[code](X, C).
+callers[code](N, C, P)  :- api_named[effect](C, N), top_call[code](C, P).
+callees[code](A, C, T)  :- fn_label[flow](X, A), inside[tree](X, C), api_full[effect](C, T).
 
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).

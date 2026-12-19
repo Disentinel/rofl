@@ -1,0 +1,23 @@
+-- js-definitions-globals-check.rofl — a definition asked by name, the calls of a global by name, and the effects of a
+-- function that runs what it is handed (world js_definitions_globals), over examples/checks/definitions-globals/src/a.ts:
+-- `defined[code]("f", D)` names a function, a method, a class, an interface, a type and an arrow by its lines
+-- (`span[tree]`, so the answer says it whole); `callers[code]("fetch", S, C)` finds fetch, setTimeout and
+-- window.requestAnimationFrame as a function of the corpus is found; and `effect_of[effect](F, net_request)` names the
+-- functions that hand promiseTry, wrap or executeAction what fetches (a1, b1, c1's perform), not those that hand them
+-- what does not (a2, b2, c2) nor the higher-order functions themselves (domains/cs/software/code/js/rules/js-callgraph.rofl
+-- section 5, js-api-effects.rofl).
+dg_def("save", 1, 1). dg_def("save", 3, 5). dg_def("Store", 2, 6). dg_def("Shape", 7, 10). dg_def("Pt", 11, 11).
+dg_def("getBounds", 12, 17).
+dg_def_at(N, L, E) :- dg_def(N, _, _), defined[code](N, D), span[tree](D, "src/a.ts", L, _, E).
+dg_call("fetch", 23). dg_call("fetch", 28). dg_call("fetch", 36). dg_call("setTimeout", 21).
+dg_call("requestAnimationFrame", 22). dg_call("window.requestAnimationFrame", 22).
+dg_call_at(N, L) :- dg_call(N, _), callers[code](N, S, _), at[tree](S, "src/a.ts", L).
+dg_net(18). dg_net(28). dg_net(30). dg_net(33). dg_net(36).
+dg_net_at(L) :- effect_of[effect](F, net_request), at[tree](F, "src/a.ts", L).
+-- all six must be empty
+dg_def_missing(N, L) :- dg_def(N, L, E), not dg_def_at(N, L, E).
+dg_def_extra(N, L)   :- dg_def_at(N, L, _), not dg_def(N, L, _).
+dg_call_missing(N, L) :- dg_call(N, L), not dg_call_at(N, L).
+dg_call_extra(N, L)   :- dg_call_at(N, L), not dg_call(N, L).
+dg_net_missing(L) :- dg_net(L), not dg_net_at(L).
+dg_net_extra(L)   :- dg_net_at(L), not dg_net(L).
