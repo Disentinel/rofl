@@ -21,12 +21,17 @@ default: error
 >   unhandled[error](X, How)       a rejection nobody waits for (`rejection`: a promise dropped, an async callback
 >                                  of a timer or an emitter), or a throw out of a callback the event loop runs (`uncaught`)
 >   swallowed[error](T)            a try whose handler is empty: the failure is dropped with no trace
->   rethrown[error](T, S, How)     the handler of T throws again at S, the same error (`same`) or a new one (`wrapped`)
+>   rethrown[error](T, S, How)     the handler of T throws again at S, the same error (`same`) or a new one (`wrapped`),
+>                                  or hands it to the `reject` of the `new Promise` it is in
 >   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
 >   throw_caught[error](Fn, S, T)  the `throw` at S, in the function named Fn, is caught by the try T: in its own
 >                                  body or in a function that calls it (an awaited async one too), at any depth
 >   throw_out[error](Fn, S, Out)   the `throw` at S gets out of Out with no try above it: Out is an entry, or a
->                                  function nothing in the corpus calls (a handler, a callback run later)
+>                                  function nothing in the corpus calls (a handler, a callback run later), or a
+>                                  promise dropped on the floor
+>                                  A `reject(e)` in the executor of `new Promise` is a throw here too: it travels
+>                                  through what returns the promise, `await`, `.then`, and is caught by a try around
+>                                  the `await`, `.catch(h)` or `.then(f, h)`
 > 
 > `rofl why 'escapes(F, throws)'` is the chain from the entry down to the site that fails. A function value the model
 > does not follow (a callback stored and called later by a library with no row) fails nowhere: what it cannot see it
@@ -37,7 +42,7 @@ Reads:
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [call_effect](js-api-effects.rofl.md#call_effect)
 - from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [entry_point](js-controlflow.rofl.md#entry_point), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
-- from js-controlflow, in the flow: [thrown_by](js-controlflow.rofl.md#thrown_by)
+- from js-controlflow, in the flow: [reject_call](js-controlflow.rofl.md#reject_call), [rejected_by](js-controlflow.rofl.md#rejected_by), [rejects_with](js-controlflow.rofl.md#rejects_with), [takes_rejection](js-controlflow.rofl.md#takes_rejection), [thrown_by](js-controlflow.rofl.md#thrown_by)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
 - from js-es-effects, in the main: [amb_es_label](js-es-effects.rofl.md#amb_es_label)
@@ -290,6 +295,29 @@ Declared as facts:
    - N is `wrapped`;
    - unless [`throws_param`](#throws_param)(S).
 
+> a handler inside the executor of `new Promise` that hands the error to `reject` passes it on as a throw would
+
+<a id="handler_reject"></a>`handler_reject`(T, S) if all of:
+  - [the catch](js-dataflow.rofl.md#catch_of) of T is H;
+  - [`inside`](#inside)(H, S);
+  - [`reject_call`](js-controlflow.rofl.md#reject_call)(something, S).
+
+<a id="rejects_param"></a>`rejects_param`(S) if all of:
+  - [`handler_reject`](#handler_reject)(T, S);
+  - [the catch](js-dataflow.rofl.md#catch_of) of T is H;
+  - [the param](js-dataflow.rofl.md#catch_param) of H is a node P;
+  - [`binds`](#binds)(P, Name);
+  - [`rejects_with`](js-controlflow.rofl.md#rejects_with)(S, V);
+  - [`ref`](#ref)(V, Name).
+
+`rethrown`(T, S, N) either:
+
+1. if [`handler_reject`](#handler_reject)(T, S), [`rejects_param`](#rejects_param)(S), and N is `same`;
+2. if all of:
+   - [`handler_reject`](#handler_reject)(T, S);
+   - N is `wrapped`;
+   - unless [`rejects_param`](#rejects_param)(S).
+
 <a id="ends_process"></a>`ends_process`(C) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, `proc_exit`).
 
 > WHERE ONE THROW ENDS: the thrown value travels up the calls as `thrown_by` (js-controlflow.rofl) carries it, and is
@@ -310,6 +338,14 @@ Declared as facts:
   - G [is nearest to](#nearest_v) a node S;
   - [`thrower_name`](#thrower_name)(G, N).
 
+> a `reject(V)` in the executor of `new Promise` is a throw too, said in the function that makes the promise
+
+`throw_fn`(S, V, N) if all of:
+  - [`reject_call`](js-controlflow.rofl.md#reject_call)(C, S);
+  - [`rejects_with`](js-controlflow.rofl.md#rejects_with)(S, V);
+  - G [is nearest to](#nearest_v) a node C;
+  - [`thrower_name`](#thrower_name)(G, N).
+
 <a id="throw_caught"></a>`throw_caught`(Fn, S, T) either:
 
 1. if [`throw_fn`](#throw_fn)(S, something, Fn) and [`caught_at`](#caught_at)(S, T);
@@ -326,6 +362,20 @@ Declared as facts:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
    - X [awaits](js-callgraph.rofl.md#await_arg) C;
    - [`try_walk`](js-controlflow.rofl.md#try_walk)(T, X).
+
+> a rejected promise is caught where it is awaited in a try, and by `.catch(h)` or `.then(f, h)`
+
+`throw_caught`(Fn, S, T) either:
+
+1. if all of:
+   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - [`rejected_by`](js-controlflow.rofl.md#rejected_by)(X, V);
+   - Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
+   - [`try_walk`](js-controlflow.rofl.md#try_walk)(T, Y);
+2. if all of:
+   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - [`rejected_by`](js-controlflow.rofl.md#rejected_by)(X, V);
+   - [`takes_rejection`](js-controlflow.rofl.md#takes_rejection)(T, X).
 
 > a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
 > may be run under a try there, and is claimed neither way
@@ -350,4 +400,11 @@ Declared as facts:
    - [`throw_fn`](#throw_fn)(S, V, Fn);
    - G [throws out](js-controlflow.rofl.md#thrown_by) a node V;
    - unless [`called_in_corpus`](#called_in_corpus)(G).
+
+> ...and gets out of a promise nobody waits for: dropped, not awaited, returned, chained or kept
+
+`throw_out`(Fn, S, X) if all of:
+  - [`throw_fn`](#throw_fn)(S, V, Fn);
+  - [`rejected_by`](js-controlflow.rofl.md#rejected_by)(X, V);
+  - [`discards`](#discards)(something, X).
 

@@ -1093,6 +1093,14 @@ unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", caught_h
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", throws_outright).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", may_throw).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", thrown_by).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", executor).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", reject_call).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", rejects_with).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", rejected_by).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", then_call).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", then_key).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", passes_rejection).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", takes_rejection).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", caught_value).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", try_stops).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", guarded_call).
@@ -1814,6 +1822,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", swallowed).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", handler_throw).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", throws_param).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", rethrown).
+unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", handler_reject).
+unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", rejects_param).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", ends_process).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", thrower_name).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", named_thrower).
@@ -1932,7 +1942,13 @@ unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", form_entry).
 unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", fields_here).
 unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", call_name).
 unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", sends_top).
+unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", sends_at).
 unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", sends).
+unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", param_name).
+unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", named_arg).
+unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", arg_param).
+unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", passes_at).
+unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", passes).
 unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", field_site).
 unit_concludes("domains/cs/software/code/js/rules/js-fields.rofl", writes_field).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", imports).
