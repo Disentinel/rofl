@@ -18,6 +18,9 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
                                  the functions that reach an effect through their calls (G: domains/cs/software/code/graph
                                  in the package)
+  The words of @js by task, one short chunk each (names, calls, outside, values, writes, modules, errors,
+  effects), with rules to copy and change: domains/cs/software/code/js/glossary/README.md in the package.
+  A rule of your own goes in a .rofl file beside code.rofl: `rofl ask 'mine(X)' @js mine.rofl code.rofl`.
   rofl why 'L' ...  |  rofl whynot 'L' ...  |  rofl excise 'F' ...    the proof, the missing fact, what F holds up
 
 What it costs (2 cores, a 2 GB cgroup, vscode src/vs/base, 2026-12-18):

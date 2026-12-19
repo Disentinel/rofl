@@ -712,3 +712,6 @@ observed(m_agent_warmup_s, 51, 20261219, "ROFL: rofl scan 1.5 s + the first two 
 observed(m_agent_query_cost, 214, 20261219, "query phase, warm, 21 tasks, thousands of tokens: ROFL 214 K, 37 calls, 334 s; codegraph 159 K, 17 calls, 121 s; no tool 158 K, 25 calls, 112 s").
 measure(m_agent_warmup_s, compete, "seconds to make the tool ready once for questions over excalidraw packages without tests (index, scan, first evaluation)").
 measure(m_agent_query_cost, compete, "thousands of tokens a fresh agent spends on the 21 typical coding tasks with ROFL, warm-up excluded").
+measure(m_lost_tasks_calls, compete, "tool calls a fresh agent makes on the 9 coding tasks ROFL lost on excalidraw (definition text, hash by meaning, throw caught, FormData fields, fetch headers, fetch sites, unused exports, isDeleted writes, timers), rules of its own allowed, warm world").  target(m_lost_tasks_calls, at_most, 9).
+observed(m_lost_tasks_calls, 26, 20261219, "Sonnet, rules allowed, no glossary: 93 K tokens, 26 calls, 276 s, 10 rules, 11 greps or reads").
+observed(m_lost_tasks_calls, 8, 20261219, "Sonnet, rules allowed, glossary domains/cs/software/code/js/glossary/ named by rofl --help: 75 K tokens, 8 calls, 118 s, 8 rules, 3 greps or reads; misses getOwnerWindow().requestAnimationFrame (a timer called off a returned window)").

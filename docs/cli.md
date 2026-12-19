@@ -116,6 +116,8 @@ nodes, so each is said under its row at `File:Line` with its line's text, and in
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
 name. `effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration.
+Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
+copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
 
 **`undefined`** in an answer of the JS model is the JS value, the atom
 `undefined` (the string `"undefined"` is another): the global of that name,
