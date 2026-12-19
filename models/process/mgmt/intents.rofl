@@ -609,10 +609,19 @@ learned(k_the_weight_was_the_rules_outside_the_question_not_the_tree, t_minimal_
 -- kept world cost more than the world anew (2000 volumes x 500 rows: 3.1 s by delta, 1.6 s anew, release)
 bet(t_volume_add, "a volume added to a kept world costs no more than evaluating the world anew: one diff of the facts given against the kept ones that looks only for the rows come, the state read on threads; 2000 volumes of 500 rows and one more, before and after, answers equal").  aims_at(t_volume_add, compete).  forecast(t_volume_add, m_edit_overhead_ms, down).
 runs(pr_536, t_volume_add).
+-- judged by the steering thread 2026-12-19: #536 landed 00:56Z. The case is a volume added to a kept world (2000 volumes of
+-- 500 rows and one more, release, median of 3), not the comment edit m_edit_overhead_ms observes on python_oracle, which was
+-- not measured again: 3120 -> 1440 ms by delta against 1600 ms anew, answers byte-equal
+result(t_volume_add, m_edit_overhead_ms, 3120, 1440).
+learned(k_a_delta_of_given_facts_looks_only_for_the_rows_that_came, t_volume_add).
 -- the steering thread 22:43Z: the method that finds the exploding rule names the relation it swelled too
 measure(m_blowup_named, compete, "of the planted faults on excalidraw's packages (asked, key_on, node_of unfolded), how many rofl explain --scale names by the file, the rule and, where it explodes, the relation it swelled").  target(m_blowup_named, at_least, 3).
 observed(m_blowup_named, 2, 20261218, "#532: asked and key_on named by rule (×1.4-1.6 the next, the walk); the explosion by file (api.ts) and the rule reading node_of (may_resolve), not node_of itself").
 bet(t_blowup_relation, "rofl explain --scale names the relation that swelled, not only the rule that read it: of the dearest rule's premises, the one the dearest file made gain most facts (planted explosion, files 600 -> 610: node_of +2.8 M, +146 %; clean rules: eff_latent +3 K, +8 %)").  aims_at(t_blowup_relation, compete).  forecast(t_blowup_relation, m_blowup_named, up).  runs(pr_535, t_blowup_relation).
+-- #535 landed 00:07Z: on the planted explosion --scale names node_of[flow], +2.8 M facts, +146 %; the three faults named
+observed(m_blowup_named, 3, 20261219, "#535: asked and key_on by rule, the explosion by file, rule and the relation it swelled (node_of[flow] +146 %)").
+result(t_blowup_relation, m_blowup_named, 2, 3).
+learned(k_the_swollen_relation_is_the_premise_the_dearest_file_grew_most, t_blowup_relation).
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
 bar(m_pr_to_main_min, 36, 20261218).
