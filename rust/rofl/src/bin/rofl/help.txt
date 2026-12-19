@@ -11,6 +11,10 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'calls[code](A, B)' @js code.rofl                    who calls whom, each node with File:Line
   rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
   rofl ask 'call_effect[effect](C, E)' @js code.rofl            what each call does outside: proc_spawn, disk_write, ...
+  rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl     what each call is handed field by field: method,
+                                 headers.Accept, body.title (a FormData's append, JSON.stringify's object), two deep
+  rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl   where a field is written with a value:
+                                 `o.k = v`, `{ k: v }` (beside a spread, handed to an updater), the value through flow
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
                                  the functions that reach an effect through their calls (G: domains/cs/software/code/graph
                                  in the package)

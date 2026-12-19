@@ -17,6 +17,7 @@
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
 | [js-errors](js-errors.rofl.md) | 80 | 33 | 0 | 27 | 1 | 120 | 13 | 2 | 10 | 0 |
 | [js-es-effects](js-es-effects.rofl.md) | 185 | 37 | 2 | 25 | 0 | 91 | 17 | 5 | 18 | 0 |
+| [js-fields](js-fields.rofl.md) | 32 | 12 | 0 | 9 | 0 | 50 | 6 | 1 | 6 | 0 |
 | [js-globals](js-globals.rofl.md) | 31 | 18 | 15 | 1 | 0 | 33 | 0 | 1 | 6 | 0 |
 | [js-guards](js-guards.rofl.md) | 74 | 30 | 0 | 27 | 0 | 151 | 12 | 2 | 10 | 0 |
 | [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
@@ -29,7 +30,7 @@
 | [js-types](js-types.rofl.md) | 51 | 23 | 1 | 21 | 1 | 101 | 10 | 1 | 21 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-967 heads without a phrase across these files.
+975 heads without a phrase across these files.
 
 ## Proposed renames
 
