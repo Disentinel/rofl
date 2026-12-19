@@ -685,7 +685,8 @@ call_finds[flow](C) :- call_on[flow](C, O, Key), ns_key[code](O, Key).
 -- the model cannot see: `export *` of a module it does not resolve or of an open
 -- one, `export =`, CommonJS.
 whole_expr[flow](E) :- imports_ns[code](Local, D, File), module_target[code](D, _), top_read[code](E, Local, File).
-export_key[code](File, Name) :- program[tree](P, File), has[value](P, M), key[value](M, Name).
+export_member[code](File, Name, M) :- program[tree](P, File), has[value](P, M), key[value](M, Name).
+export_key[code](File, Name) :- export_member[code](File, Name, _).
 export_key[code](File, Name) :- reexport_site[code](E, reexport_all), at[tree](E, File, _), module_target[code](E, T),
                                 export_key[code](T, Name), Name != "default".
 ns_open_file[code](File) :- reexport_site[code](E, reexport_all), at[tree](E, File, _), not module_target[code](E, _).
