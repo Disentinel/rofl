@@ -2,16 +2,25 @@
 -- The acceptance of the first UX model: 20 turns here score better than 15 of 23 (talk-1212.rofl).
 --   rofl ask 'score(fwd, Good, All)' @ux models/process/ux/talk-forward.rofl     rofl ask 'step(fwd, O)' ...
 edb(heard).
-turn(fwd, 1, ordering).  heard(fwd, 1, "Давай делать").  used(fwd, 1, localize).  used(fwd, 1, contrast).  got(fwd, 1, chose).
+turn(fwd, 1, stable).  acted(fwd, 1, ordering).  heard(fwd, 1, "Давай делать").  used(fwd, 1, localize).  used(fwd, 1, contrast).  got(fwd, 1, chose).
 -- turn 2 is not judged: the card's first option said PR 386 awaited him, and it had landed by the train the day
 -- before with no review (the agent took it from a stale note and did not look). A choice made on a false fact of the
 -- agent's is no evidence for the table, so it has no `got`.
-turn(fwd, 2, asking).  heard(fwd, 2, "Что дальше?").  used(fwd, 2, contrast).
+turn(fwd, 2, stable).  acted(fwd, 2, asking).  heard(fwd, 2, "Что дальше?").  used(fwd, 2, contrast).
 -- turn 3 is not judged either: the card that named the first miss carried a second one. It said no person had looked
 -- at PR 386; the owner had been shown it twice and had approved it in its thread before it was queued. The agent had
 -- read GitHub and not the thread. He took the first option, on a card that was again false in a fact: no `got`.
-turn(fwd, 3, asking).  heard(fwd, 3, "выбрал: разобрать 386 постфактум").  used(fwd, 3, contradict).  used(fwd, 3, contrast).
+turn(fwd, 3, stable).  acted(fwd, 3, ordering).  heard(fwd, 3, "выбрал: разобрать 386 постфактум").  used(fwd, 3, contradict).  used(fwd, 3, contrast).
 -- turn 4: a change he never looked at, so no place to start from. One point shown (the time zone read by Date said
--- to do nothing outside), a picture of it, a pair to choose. The row no_entry: localize was never tried before.
-turn(fwd, 4, no_entry).  heard(fwd, 4, "выбрал: разобрать 386 постфактум").  used(fwd, 4, localize).  used(fwd, 4, translate).  used(fwd, 4, contrast).  got(fwd, 4, chose).
+-- to do nothing outside), a picture of it, a pair to choose.
+turn(fwd, 4, no_entry).  acted(fwd, 4, ordering).  heard(fwd, 4, "выбрал: разобрать 386 постфактум").  used(fwd, 4, localize).  used(fwd, 4, translate).  used(fwd, 4, contrast).  got(fwd, 4, chose).
 -- what the card of turn 4 stood on was measured (the same probe asked before and after the change), so it is judged
+-- turns 5 to 11, the night of 2026-12-12: he asked what the UX model is at all, doubted it, and took it apart. The
+-- states and acts are the agent's reading, and so are the outcomes: each is his next message, quoted in `heard`.
+turn(fwd, 5, no_frame).  acted(fwd, 5, asking).  heard(fwd, 5, "ЧТО ЭТО ТАКОЕ ВООБЩЕ").  used(fwd, 5, localize).  used(fwd, 5, decompose).  got(fwd, 5, led_on).
+turn(fwd, 6, shaken).  acted(fwd, 6, objecting).  heard(fwd, 6, "не попытка ли закостылить то, что и так заложено в модель").  used(fwd, 6, steelman).  used(fwd, 6, segregate).  got(fwd, 6, chose).
+turn(fwd, 7, stable).  acted(fwd, 7, ordering).  heard(fwd, 7, "Ну попробуй").  used(fwd, 7, localize).  used(fwd, 7, translate).  got(fwd, 7, led_on).
+turn(fwd, 8, stable).  acted(fwd, 8, asking).  heard(fwd, 8, "А какие слова остаются?").  used(fwd, 8, filter).  got(fwd, 8, not_that).
+turn(fwd, 9, shaken).  acted(fwd, 9, ordering).  heard(fwd, 9, "ощущается неполным, поищи в психологии").  used(fwd, 9, translate).  used(fwd, 9, contrast).  got(fwd, 9, own_word).
+turn(fwd, 10, emerging).  acted(fwd, 10, fitting).  heard(fwd, 10, "как анимации у персонажа в игре, и граф переходов").  used(fwd, 10, unfold).  used(fwd, 10, translate).  got(fwd, 10, own_word).
+turn(fwd, 11, emerging).  acted(fwd, 11, fitting).  heard(fwd, 11, "примерять и возражать это скорее операции чем состояния").  used(fwd, 11, segregate).  used(fwd, 11, analogy).  got(fwd, 11, led_on).
