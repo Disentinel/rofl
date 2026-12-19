@@ -106,6 +106,42 @@ of each source named; mesh keeps a cut book, so the site's rows are in the store
 with what to do instead, a rule in a file of the world (`q(X) :- a(X), b(X).`)
 asked as `q(X)`.
 
+**A call graph by name, each call at its place.** `@js` answers the questions an agent asks of a call graph
+by a function's name, so that no answer has to be looked for with grep:
+`rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl` is every call of a function named f (a free function
+and a method alike), the site and the function it stands in (a file's program at its top level), and
+`rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
+included. All three are
+nodes, so each is said under its row at `File:Line` with its line's text, and in `places` of `--json`. Over
+excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
+`calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
+name. A global or a library's member is asked by its name the same way (`callers[code]("fetch", Site, Caller)`,
+`"setTimeout"`, `"requestAnimationFrame"`, `"setItem"` or `"localStorage.setItem"`, from `api_at[effect]`), and `callees`
+names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself or through its calls,
+at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
+`action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
+378 functions through promiseTry and is 32.
+
+**A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
+method, class, interface or type named f. A model's plan says which question is answered whole
+(`whole[fixpointplan](defined, code, span, tree)`: the nodes of an answer of `defined[code]` are placed by
+`span[tree](N, File, Line, Body, End)`, which oxc's scan gives by `end[ast_oxc]`), and such a node is said as
+`File:Line-End` with its lines under it: whole up to 30 lines, else its signature (the lines up to where its body opens)
+and how many lines follow; `--json` carries `"end"` beside `"line"` in `places`, the lines in `"text"`.
+
+**A function is found by what its body does** (domains/cs/software/code/js/rules/js-search.rofl). The question is a
+fact the asker writes, `seek[search]("hash string").`, in a file of the world; `rofl ask 'does[search](Q, Rank, F)'
+@js code.rofl q.rofl` is the ten functions whose words best match it, each said whole as a definition is
+(`whole[fixpointplan](does, search, span, tree)`). A function's words are those of its name, the names it binds, reads
+and reaches as members, its types, its strings and its operators, cut at a change of case and at any sign; a word
+weighs about log2 of the functions over those that hold it, three times in the name and twice as a binding. No
+embedding: what is not written in the code is not found (a comment is not yet in the bag). The question is not a
+constant of the asked literal because an aggregate cannot be unfolded at a call site; a file of questions is taken by
+delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
+
+Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
+copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
+
 **`undefined`** in an answer of the JS model is the JS value, the atom
 `undefined` (the string `"undefined"` is another): the global of that name,
 `void`, a `let` or `var` with no initialiser where it is read, a parameter a call
@@ -1141,7 +1177,7 @@ most called first. Checked by `npm test` as `graph_effects` over
 The JS model writes the same words over the same table (`effects/vocabulary.rofl`, `effects/typescript.rofl`) with
 `domains/cs/software/code/js/rules/js-api-effects.rofl`, part of `@js`: the root of an outside call is found by the flow
 of values (the module a value came out of, a name an import takes from it, a runtime global), so
-`rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. `call_effect[effect]`, `effect_of[effect]`,
+`rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. A global read off the global object (`window`, `self`, `globalThis`, `global`) is that global: `window.localStorage.setItem` writes to disk as `localStorage.setItem` does. `call_effect[effect]`, `effect_of[effect]`,
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
 `graph_effects`'s TypeScript.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a

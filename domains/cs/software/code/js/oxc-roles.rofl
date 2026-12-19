@@ -10,11 +10,11 @@ cut[fixpointplan](ast_oxc).
 site[fixpointplan](at, tree).
 -- every node of the tree is named by its file, so what is concluded of the nodes of one file is that file's lemma
 own[fixpointplan](node, 0). own[fixpointplan](line, 0). own[fixpointplan](start, 0). own[fixpointplan](file, 0).
-own[fixpointplan](attr, 0). own[fixpointplan](child, 0). own[fixpointplan](child, 3).
+own[fixpointplan](attr, 0). own[fixpointplan](child, 0). own[fixpointplan](child, 3). own[fixpointplan](end, 0).
 
 -- the raw tree, under short names
 alias oxc_k(N, K) is node(N, K, _).
-edb(node). edb(line). edb(start). edb(child). edb(attr). edb(file).
+edb(node). edb(line). edb(start). edb(child). edb(attr). edb(file). edb(end).
 imports(ast_oxc, main). imports(ast_oxc, value). imports(ast_oxc, type). imports(ast_oxc, tree).
 imports(value, ast_oxc). imports(type, ast_oxc). imports(tree, ast_oxc). imports(value, tree).
 imports(value, main). imports(type, main). imports(tree, main).
@@ -34,6 +34,13 @@ alias oxc_name(N, V) is attr(N, name, V).
 
 at[tree](N, File, Line)  :- node[ast_oxc](N, _, File), line[ast_oxc](N, Line).
 program[tree](P, File)   :- node[ast_oxc](P, program, File).
+-- a definition's lines: where it starts, where its body opens (the signature is the lines before) and where it ends
+span[tree](N, File, Line, Body, End) :- end[ast_oxc](N, End), at[tree](N, File, Line), ox_body(N, B), line[ast_oxc](B, Body).
+span[tree](N, File, Line, Line, End) :- end[ast_oxc](N, End), at[tree](N, File, Line), not ox_bodied(N).
+-- (a method's body is its function's)
+ox_body(N, B) :- end[ast_oxc](N, _), child[ast_oxc](N, body, 0, B).
+ox_body(N, B) :- end[ast_oxc](N, _), child[ast_oxc](N, value, 0, F), child[ast_oxc](F, body, 0, B).
+ox_bodied(N) :- ox_body(N, _).
 pos[tree](N, O)          :- start[ast_oxc](N, O).
 
 -- the edge `inside` closes over: the raw parent, so a node under a wrapper is still inside

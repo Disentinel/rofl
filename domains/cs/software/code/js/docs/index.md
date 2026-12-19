@@ -5,9 +5,9 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1056 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 13 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 119 | 36 | 1 | 30 | 0 | 124 | 15 | 3 | 17 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 143 | 45 | 1 | 38 | 0 | 180 | 20 | 3 | 17 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
-| [js-callgraph](js-callgraph.rofl.md) | 570 | 194 | 90 | 96 | 31 | 812 | 83 | 7 | 65 | 0 |
+| [js-callgraph](js-callgraph.rofl.md) | 576 | 198 | 90 | 99 | 31 | 822 | 85 | 8 | 65 | 0 |
 | [js-concat](js-concat.rofl.md) | 193 | 63 | 0 | 52 | 2 | 316 | 23 | 7 | 11 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 135 | 17 | 2 | 13 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 228 | 86 | 69 | 8 | 11 | 232 | 22 | 5 | 33 | 0 |
@@ -24,13 +24,14 @@
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 254 | 139 | 104 | 30 | 0 | 353 | 39 | 5 | 22 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
+| [js-search](js-search.rofl.md) | 211 | 44 | 0 | 35 | 2 | 95 | 13 | 4 | 9 | 0 |
 | [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 34 | 16 | 4 | 31 | 0 |
 | [js-surface](js-surface.rofl.md) | 108 | 62 | 1 | 60 | 3 | 200 | 15 | 1 | 12 | 0 |
 | [js-taint](js-taint.rofl.md) | 83 | 21 | 0 | 13 | 1 | 105 | 7 | 6 | 6 | 0 |
 | [js-types](js-types.rofl.md) | 51 | 23 | 1 | 21 | 1 | 101 | 10 | 1 | 21 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-975 heads without a phrase across these files.
+1019 heads without a phrase across these files.
 
 ## Proposed renames
 

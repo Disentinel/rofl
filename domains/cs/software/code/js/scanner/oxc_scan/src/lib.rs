@@ -10,6 +10,8 @@
 //
 //   node[ast_oxc](Id, Kind, File)                one per oxc node
 //   line[ast_oxc](Id, Line)                      the line it starts on
+//   end[ast_oxc](Id, Line)                       the line it ends on, for a node that declares (ENDS: a function, a method, a class,
+//                                                an interface, a type, an enum), so an answer can say its text whole
 //   start[ast_oxc](Id, Offset)                   where it starts, in UTF-16 code units as a JS parser counts (left out by --no-start:
 //                                                every edit above a node moves it, and only the parity check reads it)
 //   child[ast_oxc](Parent, Field, Index, Child)  the tree; Index over the raw Vec, a None keeps its place
@@ -35,6 +37,8 @@ pub const P: &str = "ast_oxc";
 const READ: [&str; 22] = ["accessibility", "async", "await", "computed", "declare", "delegate", "elements_len", "export_kind", "generator", "import_kind", "kind", "method", "name", "operator", "optional", "prefix", "readonly", "static", "tail", "type", "value", "value_cooked"];
 static NO_START: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The kinds whose last line is written (`end`): what an answer names as a definition.
+const ENDS: [&str; 9] = ["Function", "ArrowFunctionExpression", "MethodDefinition", "Class", "TSInterfaceDeclaration", "TSInterfaceBody", "TSTypeAliasDeclaration", "TSTypeLiteral", "TSEnumDeclaration"];
 /// The scan for the model: no `start`, and only the attributes in READ.
 pub fn set_no_start() {
     NO_START.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -58,6 +62,7 @@ struct Node {
     kind: String,
     variant: Option<String>,
     start: u32,
+    end: u32,
     fields: Vec<(String, V)>,
     shallow: u64,
 }
@@ -190,16 +195,16 @@ impl<'a> Rd<'a> {
         let span = fields.iter().position(|(f, _)| f == "span");
         let Some(at) = span else { return Ok(V::Rec(fields)) };
         let (_, sv) = fields.remove(at);
-        let start = match sv {
+        let at = |key: &str| match &sv {
             V::Rec(s) => s.iter().find_map(|(f, v)| match (f.as_str(), v) {
-                ("start", V::Num(n)) => n.parse().ok(),
+                (k, V::Num(n)) if k == key => n.parse().ok(),
                 _ => None,
             }),
             _ => None,
-        }
-        .unwrap_or(0);
+        };
+        let (start, end) = (at("start").unwrap_or(0), at("end").unwrap_or(0));
         fields.retain(|(f, _)| f != "source_text");
-        Ok(V::Node(Box::new(Node { kind: name, variant: None, start, fields, shallow: 0 })))
+        Ok(V::Node(Box::new(Node { kind: name, variant: None, start, end, fields, shallow: 0 })))
     }
     fn tuple(&mut self, name: String) -> R<V> {
         let open = self.i;
@@ -412,6 +417,9 @@ impl Scan<'_> {
         let kind = atomise(&n.kind);
         writeln!(self.out, "node[{P}]({me}, {kind}, {}).", self.file).unwrap();
         writeln!(self.out, "line[{P}]({me}, {}).", self.line(n.start)).unwrap();
+        if ENDS.contains(&n.kind.as_str()) {
+            writeln!(self.out, "end[{P}]({me}, {}).", self.line(n.end.saturating_sub(1).max(n.start))).unwrap();
+        }
         let at = if self.utf16.is_empty() { n.start } else { self.utf16[n.start as usize] };
         if !NO_START.load(Ordering::Relaxed) {
             writeln!(self.out, "start[{P}]({me}, {at}).").unwrap();

@@ -128,9 +128,10 @@ impl Image {
             d.canon(v, &mut s);
             s
         };
-        let sites: std::collections::HashSet<String> = self.rows_of(|n| n == "site[fixpointplan]").iter().filter(|r| r.arity == 2)
-            .flat_map(|r| r.rows.chunks(2).map(|p| format!("{}[{}]", canon(p[0]), canon(p[1])))).collect();
-        move |n: &str| n.starts_with("shrug[") || n == "site[fixpointplan]" || sites.contains(n) || asked.contains(&named(n))
+        let plan = self.rows_of(|n| n == "site[fixpointplan]" || n == "whole[fixpointplan]");
+        let sites: std::collections::HashSet<String> = plan.iter().filter(|r| r.arity == 2 || r.arity == 4)
+            .flat_map(|r| r.rows.chunks(r.arity).map(|p| format!("{}[{}]", canon(p[r.arity - 2]), canon(p[r.arity - 1])))).collect();
+        move |n: &str| n.starts_with("shrug[") || n == "site[fixpointplan]" || n == "whole[fixpointplan]" || sites.contains(n) || asked.contains(&named(n))
     }
 
     /// The workers' state kept with the world (mesh/resume.rs); empty where it was kept without; None where its words

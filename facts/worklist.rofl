@@ -4636,3 +4636,32 @@ work_state(w_peak_by_phase, open).
 work(w_js_type_reexport_precedence,
   "False method targets through TypeScript re-exports (QA 2026-12-19, #538, 0aee94fc). In domains/cs/software/code/js/rules/js-callgraph.rofl, sx_export_type[flow] carries default through export * and keeps a star candidate even when the barrel explicitly exports the same name. Two independent four-file cases: a.ts and b.ts each export a class with hit(). index.ts has export * from './a' and (1) export { default } from './b' for default classes Hidden and Real, or (2) export { Thing } from './b' for two named classes Thing. In call.ts import the corresponding type from './index' and call x.hit() on a parameter of that type. TypeScript getResolvedSignature selects b.ts alone in both cases. ROFL resolves to both files on a fresh world. Make both cases regression checks beside js_typed_shapes: require the b.ts target and forbid a.ts by declaration file, keep all nine existing calls and an unshadowed named star export.").
 work_state(w_js_type_reexport_precedence, open).
+
+work(w_js_search_comments,
+  "A FUNCTION'S COMMENTS AS WORDS (js-search.rofl, does[search]). oxc_scan keeps no comment, so a body found by what it does is found only by the words of its code: excalidraw's hashString is found by its name, but a function whose only word for what it does is its JSDoc (`/** 32-bit FNV-1a over UTF-16 code units */`) is found only through its body's names. Write each comment's text and lines from oxc's program.comments, give it to the function whose span holds it or that it stands right above, and add it to sr_text as `text`. Measure: the rank of the right function for the four bench questions of thread «Искать функцию по тому, что делает её тело» before and after, and the cost of the scan.").
+work_state(w_js_search_comments, open).
+
+work(w_js_callers_of_a_member_on_a_local,
+  "A BROWSER API CALLED ON A LOCAL IS NO CALLER (bench D2, 2026-12-19). In excalidraw's data/filesystem.ts:114-119 `const win = ownerWindow as Window & {...}; win.showSaveFilePicker(...)` names no caller for `callers[code](\"showSaveFilePicker\", S, C)`: callers of a global come from api_at[effect], which knows window members through the global, not through a local cast from a parameter. The agent then said the API is never called, and listed every caller of fileSave as a saver. Name such a call by its member when the receiver's declared type is Window (or the receiver is any value and the member is a known global's), measured on the question \"which functions save a file to disk\".").
+work_state(w_js_callers_of_a_member_on_a_local, open).
+-- Owner, 2026-12-19 («Записывай всё в worklist»): what a weak model (Qwen) found on the 2.0.2 package running the same
+-- brief on the owner's Mac (thread «Подключить Qwen из neuraldeep для тестов»; ~/rofl-codex-run/20261219-144606 there)
+work(w_engine_obeys_outside_cap,
+  "THE ENGINE IGNORES A MEMORY CAP SET FROM OUTSIDE (Qwen run 2026-12-19). Under a 2 GB box the engine said «5.0 GB of the 12.8 GB» and grew to 6.6 GB: it reads the machine's memory, not the limit its process lives under. Take the lowest of the machine, the cgroup (v1 and v2), RLIMIT_AS/RLIMIT_DATA, and on macOS what the process may use, say it on stderr, and stop or spill under it.").
+work_state(w_engine_obeys_outside_cap, open).
+work(w_loads_reads_vol_files,
+  "loads(\"dir/\") SKIPS .vol FILES SILENTLY (Qwen run 2026-12-19). A volume written by `rofl ask L --out X.vol` is left out by loads(DIR), which takes only .rofl, and nothing says so. Either loads(DIR) takes every volume --out writes, or --out refuses a name loads will not read; a file skipped under DIR is said on stderr.").
+work_state(w_loads_reads_vol_files, open).
+work(w_kept_refusal_reasons,
+  "A KEPT WORLD OR A DELTA REFUSED WITHOUT A REASON AN AGENT CAN ACT ON (Qwen run 2026-12-19). When a kept world is not taken or an edit is not taken by delta, stderr names neither the file nor the rule nor what to do. Each refusal says what changed (which file, which rule), why it cannot be a delta, and the command that goes on (--anew, a narrower world).").
+work_state(w_kept_refusal_reasons, open).
+work(w_slices_drop_cross_edges,
+  "ASKS PER SLICE LOSE THE CALLS BETWEEN SLICES, AND THE DOCS DO NOT SAY SO (Qwen run 2026-12-19). Scanning vscode base by slices and asking each alone, 257 of 5 313 call edges crossed slices and were missing from the joined answer. rofl --help and AGENTS.md advise PREFIX slices without saying what a slice cannot see: say it, and give the way to keep them (the volumes of conclusions of each slice joined in one world with the names of the others, or a world over the slice plus the definitions it calls).").
+work_state(w_slices_drop_cross_edges, open).
+work(w_help_cost_table_phases,
+  "THE COST TABLE OF rofl --help DOES NOT SAY WHICH PHASE (Qwen run 2026-12-19; Codex s1 too). «23 files: 0.35 GB, 1 s» reads as scan or ask, and the first ask's time is given for the smallest slice only. Say scan and first ask apart for each row (time, peak), and the repeated ask from the kept world.").
+work_state(w_help_cost_table_phases, open).
+work_state(w_help_cost_table_phases, open).
+work(w_graph_by_name_unstable,
+  "BY-NAME EDGES OF THE CODE GRAPH ARE NEITHER STABLE NOR RIGHT (check of the Qwen run 2026-12-19, vscode base, 2.0.2). call_named[graph] over node.rofl and common.rofl together gives 265 new edges (263 node -> common, expected) but LOSES 8 that each slice alone had, mostly by_name: adding files changes which name a call resolves to. And by_name invents edges: node/id.ts:_isVirtualMachineMacAddress -> common/ternarySearchTree.ts:TernarySearchTree.findSubstr. Data on the owner's Mac: ~/grafema-cloud/efforts/codex-kit/runs/qwen-144606/work (calls_node.txt, calls_common.txt, vols_db/calls.rofl). A by_name edge may only add as the world grows (monotone), never pick one candidate over another silently; say a by_name edge as a guess with its candidates, and resolve a method name only against the receiver's type or import where the tree shows one (with w_graph_default_param_calls).").
+work_state(w_graph_by_name_unstable, open).
