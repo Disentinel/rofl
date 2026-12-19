@@ -766,7 +766,7 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
         let none_failed = record.is_some_and(|r| r.scans.iter().all(|sc| !sc.failed));
         let a = rofl::mesh::ask::answer(&rels, img.coned, false, l).or_else(|| (l == SCAN_FAILED && (img.coned || none_failed)).then(|| rofl::mesh::ask::empty(l)).flatten());
         let Some(a) = a else { return false };
-        let at = rofl::mesh::ask::places(&rels, &a);
+        let at = rofl::mesh::ask::places(&rels, &a, l);
         told.push((l.to_string(), a, at));
     }
     *rofl::mesh::HANDED_ASK.lock().unwrap() = told;
@@ -1498,9 +1498,9 @@ fn summary(proof: &str, src: &mut crate::place::Sources) -> String {
         let Some(at) = l.split("[lemma ").nth(1).and_then(|r| r.split(']').next()) else { continue };
         let Some((f, n)) = at.rsplit_once(':') else { continue };
         if !seen.insert(at.to_string()) { continue; }
-        let place = crate::place::Place { at: vec![f.to_string(), n.to_string()], text: None };
+        let place = crate::place::Place { at: vec![f.to_string(), n.to_string()], text: None, end: None };
         let text = src.placed(vec![(String::new(), place.at.clone())]).into_values().next().and_then(|p| p.text);
-        lines.push(crate::place::said(&crate::place::Place { at: place.at, text }));
+        lines.push(crate::place::said(&crate::place::Place { at: place.at, text, end: None }));
     }
     out.push_str(&format!("touches {} source line{}, {} negation{} that hold counted:\n", lines.len(), if lines.len() == 1 { "" } else { "s" }, negations, if negations == 1 { "" } else { "s" }));
     for l in lines { out.push_str("  "); out.push_str(&l); out.push('\n'); }

@@ -7,7 +7,7 @@
 | model | scan | ask | knows | memory on 2 GB, 2 cores |
 |---|---|---|---|---|
 | `@cs/software/code/graph` | `rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript` | `call_named[graph](From, To, How, Line)` | 22 languages by tree-sitter: symbols, calls, imports, inheritance | 23 files 0.35 GB; 160 files 1.97 GB |
-| `@js` | `rofl scan DIR --out code.rofl` | `callers[code]("f", Site, Caller)`, `callees[code]("f", Site, Callee)`, `effect_of[effect](F, disk_write)` | JS/TS: values, flows, effects, what throws | 23 files 0.52 GB; 98 files 1.99 GB |
+| `@js` | `rofl scan DIR --out code.rofl` | `defined[code]("f", D)`, `callers[code]("f", Site, Caller)`, `callees[code]("f", Site, Callee)`, `effect_of[effect](F, disk_write)` | JS/TS: values, flows, effects, what throws | 23 files 0.52 GB; 98 files 1.99 GB |
 
 (Measured 2026-12-18 on vscode src/vs/base in a 2 GB cgroup; neither model holds all 522 files of base there.)
 A call graph is the first; what a call does outside (a process, a file written, a socket) is the second. Without
@@ -24,6 +24,44 @@ File:Line under each row; the graph's names carry the file (`node/ps.ts:listProc
 
 `callers` and `callees` take a function by its name (every function so named: a free function and a method alike);
 the site is the call, the caller the function the call stands in (a file's program for a call at its top level).
+A global or a library's member is asked the same way: `callers[code]("fetch", Site, Caller)`, `"setTimeout"`,
+`"requestAnimationFrame"`, `"setItem"` or `"localStorage.setItem"`; `callees` names such a call by that name
+(`Callee = "fetch"`).
+
+**A definition comes with its text: do not open the file for it.** `defined[code]("f", D)` is each function, method,
+class, interface or type named f, said by its lines: whole up to 30 lines, else its signature and how many lines
+follow (`--json`: `places` has `"line"`, `"end"` and the lines in `"text"`):
+
+    $ rofl ask 'defined[code]("getCommonBounds", D)' @js code.rofl
+    D = n9e1…_nni5ep8dpnvsf
+      D: packages/element/src/bounds.ts:1324-1348
+        export const getCommonBounds = (
+          elements: ElementsMapOrArray,
+        ...
+**A function found by what it does: ask before you grep.** Write the question as words in a file and ask
+`does[search]`: each function's bag is its name, its parameters and locals, the names it calls and the members it
+reaches, its types, strings and operators, cut into words (`hashFontFamily` is hash, font, family), and the best ten
+come with their text. Several questions in one file are answered in one run; a new question is taken by delta in
+about 0.1 s.
+
+    $ echo 'seek[search]("hash string").' > q.rofl
+    $ rofl ask 'does[search](Q, Rank, F)' @js code.rofl q.rofl
+    Q = "hash string", Rank = 1, F = n4d81…_78rk0de5an9ma
+      F: packages/element/src/sceneElements.ts:38-45
+        export const hashString = (s: string): number => {
+        ...
+
+Words match regardless of case and with an ending (`hashed` meets `hash`); an operator is a word (`"<< charCodeAt"`).
+`word_in[search](Q, Word, F, From)` says which words each answer holds and as what (name, local, use, type, text, op).
+Comments are not words yet. A tie too wide at the tenth place is left out: ask with more words.
+
+`effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration (E a word
+of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a file and `localStorage` alike, `net_request`,
+`proc_spawn`, ...). A function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
+`action.perform()`) does not take on the effects of all it is ever handed: the call that hands it a function does
+that function's effects;
+`call_effect[effect](C, E)` the call that does it. Read the code at the place given only when the line is not enough.
+
 `effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration (E a word
 of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a file and `localStorage` alike, `net_request`,
 `proc_spawn`, ...);
