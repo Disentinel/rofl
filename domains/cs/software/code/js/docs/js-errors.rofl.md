@@ -23,6 +23,10 @@ default: error
 >   swallowed[error](T)            a try whose handler is empty: the failure is dropped with no trace
 >   rethrown[error](T, S, How)     the handler of T throws again at S, the same error (`same`) or a new one (`wrapped`)
 >   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
+>   throw_caught[error](Fn, S, T)  the `throw` at S, in the function named Fn, is caught by the try T: in its own
+>                                  body or in a function that calls it (an awaited async one too), at any depth
+>   throw_out[error](Fn, S, Out)   the `throw` at S gets out of Out with no try above it: Out is an entry, or a
+>                                  function nothing in the corpus calls (a handler, a callback run later)
 > 
 > `rofl why 'escapes(F, throws)'` is the chain from the entry down to the site that fails. A function value the model
 > does not follow (a callback stored and called later by a library with no row) fails nowhere: what it cannot see it
@@ -31,8 +35,9 @@ default: error
 Reads:
 
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [call_effect](js-api-effects.rofl.md#call_effect)
-- from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
+- from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [entry_point](js-controlflow.rofl.md#entry_point), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
+- from js-controlflow, in the flow: [thrown_by](js-controlflow.rofl.md#thrown_by)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
 - from js-es-effects, in the main: [amb_es_label](js-es-effects.rofl.md#amb_es_label)
@@ -40,7 +45,7 @@ Reads:
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from outside these files, in the flow:
-  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
+  - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
   - <a id="effect"></a>`effect`
 - from outside these files, in the tree:
@@ -53,6 +58,14 @@ Reads:
   - <a id="exits"></a>`exits`
   - <a id="ref"></a>`ref`
   - <a id="throws"></a>`throws`
+
+## Words
+
+What this file calls a node, and what each word stands for:
+
+| word | stands for |
+|---|---|
+| a function | a node [`fn_node`](js-callgraph.rofl.md#fn_node) holds of |
 
 `imports` lists:
 
@@ -278,4 +291,63 @@ Declared as facts:
    - unless [`throws_param`](#throws_param)(S).
 
 <a id="ends_process"></a>`ends_process`(C) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, `proc_exit`).
+
+> WHERE ONE THROW ENDS: the thrown value travels up the calls as `thrown_by` (js-controlflow.rofl) carries it, and is
+> caught at the first try around a call it passes; a function with no name is `(anonymous)`
+
+<a id="thrower_name"></a>`thrower_name`(G, N) either:
+
+1. if G [answers to](js-callgraph.rofl.md#fn_name) a name N;
+2. if all of:
+   - G is a [function](js-callgraph.rofl.md#fn_node);
+   - N is "(anonymous)";
+   - unless [`named_thrower`](#named_thrower)(G).
+
+<a id="named_thrower"></a>`named_thrower`(G) if G [answers to](js-callgraph.rofl.md#fn_name) some name.
+
+<a id="throw_fn"></a>`throw_fn`(S, V, N) if all of:
+  - [`throws`](#throws)(S, V);
+  - G [is nearest to](#nearest_v) a node S;
+  - [`thrower_name`](#thrower_name)(G, N).
+
+<a id="throw_caught"></a>`throw_caught`(Fn, S, T) either:
+
+1. if [`throw_fn`](#throw_fn)(S, something, Fn) and [`caught_at`](#caught_at)(S, T);
+2. if all of:
+   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - G [throws out](js-controlflow.rofl.md#thrown_by) a node V;
+   - G [runs its body at once](js-controlflow.rofl.md#sync_body);
+   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
+   - [`try_walk`](js-controlflow.rofl.md#try_walk)(T, C);
+3. if all of:
+   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - G [throws out](js-controlflow.rofl.md#thrown_by) a node V;
+   - G [is async](js-controlflow.rofl.md#async_body);
+   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
+   - X [awaits](js-callgraph.rofl.md#await_arg) C;
+   - [`try_walk`](js-controlflow.rofl.md#try_walk)(T, X).
+
+> a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
+> may be run under a try there, and is claimed neither way
+
+<a id="called_in_corpus"></a>`called_in_corpus`(G) either:
+
+1. if some invocation [runs the function](js-callgraph.rofl.md#runs) G;
+2. if some call [resolves to](js-callgraph.rofl.md#resolves) G;
+3. if some invocation [passes](js-dataflow.rofl.md#arg_at) a node X at some index and [`node_of`](js-dataflow.rofl.md#node_of)(X, G).
+
+<a id="throw_out"></a>`throw_out`(Fn, S, G) either:
+
+1. if all of:
+   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - G [throws out](js-controlflow.rofl.md#thrown_by) a node V;
+   - [`err_entry`](#err_entry)(G);
+2. if all of:
+   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - G [throws out](js-controlflow.rofl.md#thrown_by) a node V;
+   - some call [calls back](js-callgraph.rofl.md#calls_back) G `later`;
+3. if all of:
+   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - G [throws out](js-controlflow.rofl.md#thrown_by) a node V;
+   - unless [`called_in_corpus`](#called_in_corpus)(G).
 

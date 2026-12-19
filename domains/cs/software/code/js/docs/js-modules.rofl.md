@@ -28,7 +28,7 @@ default: code
 Reads:
 
 - from js-callgraph, in the audit: [shape_verdict](js-callgraph.rofl.md#shape_verdict)
-- from js-callgraph: [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
+- from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
 - from js-dataflow: [free_global](js-dataflow.rofl.md#free_global)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
 - from outside these files, in the ast_oxc:
@@ -1115,6 +1115,112 @@ In the audit:
 <a id="import_attr_unsited"></a>X is unsited if [`node`](#node)(X, `import_attribute`, something), unless some node [has the import attribute](#import_attr_of) X.
 
 <a id="import_attr_unread"></a>X is unread if [`node`](#node)(X, `import_attribute`, something), unless X [carries](#import_attr) some key holding some text.
+
+## 10. AN EXPORT NOBODY IMPORTS. A name a file exports is used where a file of the corpus imports it from there:
+
+> by name, as the default, or through a file that re-exports it (`export { a as b } from`, `export * from`), the use
+> carried back by name. A file read whole (`import * as ns`, `import()`, `require`, `export * as ns from`) has every
+> export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
+> the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
+>   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
+>                                              `unused` nobody can, `public` only a package's entry offers it
+
+In the code:
+
+<a id="export_at"></a>`export_at`(File, Name, M) either:
+
+1. if [`export_member`](js-callgraph.rofl.md#export_member)(File, Name, M);
+2. if all of:
+   - [`program`](#program)(P, File);
+   - [`has`](#has)(P, M) in the type;
+   - [`key`](#key)(M, Name) in the type.
+
+<a id="import_of"></a>`import_of`(T, Name) if all of:
+  - a site D [has the import specifier](#import_spec) Sp;
+  - Sp [imports the name](#spec_imported) Name;
+  - Name differs from "*";
+  - D [means the file](#module_target) T.
+
+<a id="whole_import"></a>`whole_import`(T) either:
+
+1. if all of:
+   - a site D [has the import specifier](#import_spec) Sp;
+   - Sp [imports the name](#spec_imported) "*";
+   - D [means the file](#module_target) T;
+2. if a node I [is an import site](#import_site) of `dynamic_import` and I [means the file](#module_target) T;
+3. if a node I [is a require site](#require_site) and I [means the file](#module_target) T;
+4. if all of:
+   - a node E [is a reexport site](#reexport_site) of `reexport_named`;
+   - E [has the export specifier](#export_spec) Sp;
+   - Sp [exports the local](#spec_internal) "*";
+   - E [means the file](#module_target) T.
+
+> a re-export hands the name it offers back to the file it names
+
+<a id="reexport_name"></a>`reexport_name`(F, Ext, T, Int) if all of:
+  - a node E [is a reexport site](#reexport_site) of `reexport_named`;
+  - E [has the export specifier](#export_spec) Sp;
+  - Sp [exports as](#spec_external) Ext;
+  - Sp [exports the local](#spec_internal) Int;
+  - Int differs from "*";
+  - E [means the file](#module_target) T;
+  - E [sits in](#site_file) a file F.
+
+<a id="reexport_whole"></a>`reexport_whole`(F, T) if all of:
+  - a node E [is a reexport site](#reexport_site) of `reexport_all`;
+  - E [means the file](#module_target) T;
+  - E [sits in](#site_file) a file F.
+
+<a id="entry_file"></a>`entry_file`(T) if all of:
+  - [`pkg_target`](#pkg_target)(something, Sub, something, P);
+  - N is the number of segments of Sub split by "*";
+  - N is 1;
+  - [`bare_probe`](#bare_probe)(X, something);
+  - a file T is concat(P, X);
+  - some directory [holds the file](#file_at) some text being T.
+
+<a id="export_used"></a>`export_used`(T, Name, `corpus`) if [`import_of`](#import_of)(T, Name).
+
+> an entry offers every name it exports, and every name but the default of a file it re-exports whole
+
+<a id="offers_all"></a>`offers_all`(F) if [`entry_file`](#entry_file)(F).
+
+`offers_all`(T) if [`offers_all`](#offers_all)(F) and [`reexport_whole`](#reexport_whole)(F, T).
+
+`export_used`(F, Name, `public`) if [`entry_file`](#entry_file)(F) and [`export_at`](#export_at)(F, Name, something).
+
+`export_used`(T, Name, `public`) if all of:
+  - [`offers_all`](#offers_all)(F);
+  - [`reexport_whole`](#reexport_whole)(F, T);
+  - [`export_at`](#export_at)(T, Name, something);
+  - Name differs from "default".
+
+`export_used`(T, Int, How) if [`export_used`](#export_used)(F, Ext, How) and [`reexport_name`](#reexport_name)(F, Ext, T, Int).
+
+`export_used`(T, Name, How) if all of:
+  - [`export_used`](#export_used)(F, Name, How);
+  - [`reexport_whole`](#reexport_whole)(F, T);
+  - Name differs from "default".
+
+<a id="used_by_corpus"></a>`used_by_corpus`(F, Name) either:
+
+1. if [`export_used`](#export_used)(F, Name, `corpus`);
+2. if [`whole_import`](#whole_import)(F) and [`export_at`](#export_at)(F, Name, something).
+
+<a id="used_by_outside"></a>`used_by_outside`(F, Name) if [`export_used`](#export_used)(F, Name, `public`).
+
+<a id="unused_export"></a>`unused_export`(Name, File, At, N) either:
+
+1. if all of:
+   - [`export_at`](#export_at)(File, Name, At);
+   - N is `unused`;
+   - unless [`used_by_corpus`](#used_by_corpus)(File, Name);
+   - unless [`used_by_outside`](#used_by_outside)(File, Name);
+2. if all of:
+   - [`export_at`](#export_at)(File, Name, At);
+   - [`used_by_outside`](#used_by_outside)(File, Name);
+   - N is `public`;
+   - unless [`used_by_corpus`](#used_by_corpus)(File, Name).
 
 > 1 trailing comments on rule lines are not carried over.
 

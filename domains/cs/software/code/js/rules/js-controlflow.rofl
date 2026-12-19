@@ -351,6 +351,9 @@ thrown_by[flow](F, V) :- thrown_by[flow](G, V), sync_body[code](G), runs[code](C
                          nearest_fn[code](F, C), not caught_here[code](C).
 thrown_by[flow](F, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[code](C, G),
                          await_arg[code](A, C), nearest_v[flow](F, A), not caught_here[code](A).
+-- an async function that returns the promise of an async callee (`return load(f)`, not awaited) rejects with it
+thrown_by[flow](F, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[code](C, G), returns[flow](F, C),
+                         async_body[code](F).
 caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
                             try_walk[code](T, C), runs[code](C, G),
                             sync_body[code](G), thrown_by[flow](G, V).
