@@ -4657,3 +4657,7 @@ work_state(w_slices_drop_cross_edges, open).
 work(w_help_cost_table_phases,
   "THE COST TABLE OF rofl --help DOES NOT SAY WHICH PHASE (Qwen run 2026-12-19; Codex s1 too). «23 files: 0.35 GB, 1 s» reads as scan or ask, and the first ask's time is given for the smallest slice only. Say scan and first ask apart for each row (time, peak), and the repeated ask from the kept world.").
 work_state(w_help_cost_table_phases, open).
+work_state(w_help_cost_table_phases, open).
+work(w_graph_by_name_unstable,
+  "BY-NAME EDGES OF THE CODE GRAPH ARE NEITHER STABLE NOR RIGHT (check of the Qwen run 2026-12-19, vscode base, 2.0.2). call_named[graph] over node.rofl and common.rofl together gives 265 new edges (263 node -> common, expected) but LOSES 8 that each slice alone had, mostly by_name: adding files changes which name a call resolves to. And by_name invents edges: node/id.ts:_isVirtualMachineMacAddress -> common/ternarySearchTree.ts:TernarySearchTree.findSubstr. Data on the owner's Mac: ~/grafema-cloud/efforts/codex-kit/runs/qwen-144606/work (calls_node.txt, calls_common.txt, vols_db/calls.rofl). A by_name edge may only add as the world grows (monotone), never pick one candidate over another silently; say a by_name edge as a guess with its candidates, and resolve a method name only against the receiver's type or import where the tree shows one (with w_graph_default_param_calls).").
+work_state(w_graph_by_name_unstable, open).
