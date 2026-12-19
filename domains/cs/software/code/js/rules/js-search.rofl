@@ -1,0 +1,139 @@
+-- js-search.rofl — A FUNCTION FOUND BY WHAT ITS BODY DOES. Words, not embeddings: each function has a bag of the
+-- words the model already holds of it, and a question's words are matched against every bag, each word weighed by
+-- how few functions hold it.
+--
+--   seek[search](Q)                    a question, a fact the asker writes: `seek[search]("hash string").`
+--   does[search](Q, Rank, F)           F is among the ten functions whose bags best match Q's words, Rank 1 the best;
+--                                      F is said at File:Line with its text (whole up to 30 lines, else its signature)
+--   word_in[search](Q, Word, F, From)  which of Q's words F holds, and as what: name, local, use, type, text, op
+--
+-- A function's bag: its name, the names it binds (its parameters and locals), the names it reads and the members it
+-- reaches (`charCodeAt`, `digest`), the types it writes, its strings, and its operators (`<<`, `>>>`, `%`). A name is
+-- cut into words at a change to upper case, at `_`, `-` and any other sign: `hashFontFamily` is hash, font, family;
+-- `CSS_FONT` is css, font; `toBase64` is to, base64. A question is cut the same way, so `hashString` asks hash and
+-- string. Words are equal regardless of case, and a word of 3 letters or more also meets itself with an ending (s, es,
+-- ed, d, r, er, ers, ing, ion): `hashed` meets `hash`, `encode` meets `encoder`. What a function's nested functions
+-- hold is theirs, not its own. Comments are not in the bag: the scanner keeps none.
+--
+-- The weight of a word is about log2 of how many functions there are over how many hold it, times 3 where it is in
+-- the function's name and 2 where it is a name the function binds. Of two functions that score alike the shorter
+-- ranks first. A tie at the tenth place wider than the answer can hold (a word held by hundreds of functions alike)
+-- is left out: ask with more words.
+
+imports(search, value). imports(search, type). imports(search, code). imports(search, flow). imports(search, tree).
+imports(search, main). imports(main, search).
+
+-- THE TEXTS OF A FUNCTION, each with where it comes from
+sr_text[search](F, S, name)  :- fn_name[code](F, S).
+sr_text[search](F, S, local) :- binds[value](N, S), nearest_v[flow](F, N).
+sr_text[search](F, S, use)   :- ref[value](N, S), nearest_v[flow](F, N).
+sr_text[search](F, S, use)   :- member[value](N, _, S), nearest_v[flow](F, N).
+sr_text[search](F, S, type)  :- ref[type](N, S), nearest_v[flow](F, N).
+sr_text[search](F, S, text)  :- literal[value](N, S), string is type_of(S), L is str_len(S), L > 1, L < 41,
+                                nearest_v[flow](F, N).
+sr_op[search](F, Op) :- binary[value](N, Op, _, _), nearest_v[flow](F, N).
+sr_op[search](F, Op) :- unary[value](N, Op, _), nearest_v[flow](F, N).
+
+-- THE WORDS OF A TEXT: a word starts at a letter or digit after a sign, at an upper case letter after a lower case
+-- one or a digit, and at the last upper case letter of a run followed by a lower case one (`URLParser`: URL, Parser)
+sr_src[search](S) :- sr_text[search](_, S, _).
+sr_src[search](S) :- seek[search](S).
+sr_ix[search](S, 0) :- sr_src[search](S).
+sr_ix[search](S, J) :- sr_ix[search](S, I), J is I + 1, L is str_len(S), J < L.
+sr_ch[search](S, I, K) :- sr_ix[search](S, I), C is str_char(S, I), sr_class(C, K).
+sr_word_ch[search](S, I) :- sr_ch[search](S, I, _).
+sr_start[search](S, 0) :- sr_ch[search](S, 0, _).
+sr_start[search](S, I) :- sr_ch[search](S, I, _), I > 0, P is I - 1, not sr_word_ch[search](S, P).
+sr_start[search](S, I) :- sr_ch[search](S, I, upper), P is I - 1, sr_ch[search](S, P, lower).
+sr_start[search](S, I) :- sr_ch[search](S, I, upper), P is I - 1, sr_ch[search](S, P, digit).
+sr_start[search](S, I) :- sr_ch[search](S, I, upper), P is I - 1, sr_ch[search](S, P, upper),
+                          J is I + 1, sr_ch[search](S, J, lower).
+-- where a word stops: the next start, a sign, the end
+sr_cut[search](S, I) :- sr_start[search](S, I), I > 0.
+sr_cut[search](S, I) :- sr_ix[search](S, I), not sr_word_ch[search](S, I).
+sr_cut[search](S, L) :- sr_src[search](S), L is str_len(S).
+sr_word[search](S, I, N) :- sr_start[search](S, I), E is min(J : sr_cut[search](S, J), J > I), N is E - I.
+-- a word by its length and first letter in lower case, which is how a question's word finds its like
+sr_key[search](S, I, N, C) :- sr_word[search](S, I, N), N > 1, X is str_char(S, I), sr_lower(X, C).
+
+-- A QUESTION'S WORDS, and the words of the texts they are equal to (regardless of case), or equal to with an ending
+sr_q[search](Q, I, N) :- seek[search](Q), sr_word[search](Q, I, N), N > 1.
+sr_pair[search](Q, I, S, J, M) :- sr_q[search](Q, I, N), X is str_char(Q, I), sr_lower(X, C),
+                                  sr_key[search](S, J, M, C), S != Q, sr_close(N, M).
+sr_short[search](N, M, N) :- sr_close(N, M), N <= M.
+sr_short[search](N, M, M) :- sr_close(N, M), M < N.
+sr_differ[search](Q, I, S, J) :- sr_pair[search](Q, I, S, J, M), sr_q[search](Q, I, N), sr_short[search](N, M, K),
+                                 sr_upto(K, P), A is I + P, B is J + P, X is str_char(Q, A), Y is str_char(S, B),
+                                 sr_lower(X, CX), sr_lower(Y, CY), CX != CY.
+sr_ends_well[search](Q, I, S, J) :- sr_pair[search](Q, I, S, J, M), sr_q[search](Q, I, M).
+sr_ends_well[search](Q, I, S, J) :- sr_pair[search](Q, I, S, J, M), sr_q[search](Q, I, N), M > N, N > 2,
+                                    A is J + N, D is M - N, T is str_sub(S, A, D), sr_ending(T).
+sr_ends_well[search](Q, I, S, J) :- sr_pair[search](Q, I, S, J, M), sr_q[search](Q, I, N), N > M, M > 2,
+                                    A is I + M, D is N - M, T is str_sub(Q, A, D), sr_ending(T).
+sr_meets[search](Q, I, S) :- sr_ends_well[search](Q, I, S, J), not sr_differ[search](Q, I, S, J).
+-- an operator is its own word, written as in the code
+sr_meets_op[search](Q, I, Op) :- sr_q_op[search](Q, I, Op).
+-- (numbered past any word, by where it stands and how long it is: `>>` and `>>>` stand at one place)
+sr_q_op[search](Q, I, Op) :- seek[search](Q), sr_op_word(Op), N is str_segs(Q, Op), N > 1, B is str_pre(Q, Op),
+                             P is str_len(B), L is str_len(Op), I is 100000 + P * 10 + L.
+
+-- WHO HOLDS EACH WORD, and its weight there
+sr_holds[search](Q, I, F, K) :- sr_meets[search](Q, I, S), sr_text[search](F, S, K).
+sr_holds[search](Q, I, F, op) :- sr_meets_op[search](Q, I, Op), sr_op[search](F, Op).
+sr_df[search](Q, I, N) :- sr_holds[search](Q, I, _, _), N is count(F : sr_holds[search](Q, I, F, _)).
+sr_fns[search](N) :- N is count(F : fn_node[code](F)).
+sr_log[search](N, B) :- sr_df[search](_, _, N), B is count(P : sr_pow(P), P <= N).
+sr_log[search](N, B) :- sr_fns[search](N), B is count(P : sr_pow(P), P <= N).
+sr_idf[search](Q, I, D) :- sr_df[search](Q, I, N), sr_log[search](N, A), sr_fns[search](T), sr_log[search](T, B),
+                           D is B - A + 1.
+sr_best[search](Q, I, F, W) :- sr_holds[search](Q, I, F, _), W is max(X : sr_holds[search](Q, I, F, K), sr_from(K, X)).
+sr_part[search](Q, I, F, P) :- sr_best[search](Q, I, F, W), sr_idf[search](Q, I, D), P is W * D.
+sr_score[search](Q, F, S) :- sr_part[search](Q, _, F, _), S is sum(P ; I : sr_part[search](Q, I, F, P)).
+-- of two functions that hold the words alike, the shorter is first: its body is more about them
+sr_lines[search](F, N) :- fn_node[code](F), span[tree](F, _, L, _, E), N is E - L + 1, N < 1000.
+sr_lines[search](F, 999) :- fn_node[code](F), span[tree](F, _, L, _, E), N is E - L + 1, N >= 1000.
+sr_neg[search](Q, F, V) :- sr_score[search](Q, F, S), sr_lines[search](F, N), V is N - S * 1000.
+sr_neg[search](Q, F, V) :- sr_score[search](Q, F, S), not sr_lines[search](F, _), V is 999 - S * 1000.
+-- the ten best, and those tied with the tenth unless the tie is wide (a word held by hundreds of functions alike)
+sr_tie[search](Q, V, N) :- sr_neg[search](Q, _, V), N is count(F : sr_neg[search](Q, F, V)).
+sr_above[search](Q, V, B) :- sr_tie[search](Q, V, _), B is count(F : sr_neg[search](Q, F, X), X < V).
+does[search](Q, R, F) :- sr_neg[search](Q, F, V), sr_above[search](Q, V, B), B < 10, sr_tie[search](Q, V, N),
+                         T is B + N, T <= 25, R is B + 1.
+word_in[search](Q, W, F, K) :- does[search](Q, _, F), sr_holds[search](Q, I, F, K), sr_q[search](Q, I, N),
+                           W is str_sub(Q, I, N).
+word_in[search](Q, Op, F, op) :- does[search](Q, _, F), sr_holds[search](Q, I, F, op), sr_q_op[search](Q, I, Op).
+
+-- an answer says each function whole (bin/rofl/place.rs)
+whole[fixpointplan](does, search, span, tree).
+
+-- TABLES
+edb(sr_digit). edb(sr_lower). edb(sr_ending). edb(sr_from). edb(sr_pow). edb(sr_len). edb(sr_op_word).
+sr_from(name, 3). sr_from(local, 2). sr_from(use, 1). sr_from(type, 1). sr_from(text, 1). sr_from(op, 1).
+sr_ending("s"). sr_ending("es"). sr_ending("ed"). sr_ending("d"). sr_ending("r").
+sr_ending("er"). sr_ending("ers"). sr_ending("ing"). sr_ending("ion").
+sr_op_word("<<"). sr_op_word(">>"). sr_op_word(">>>"). sr_op_word("%"). sr_op_word("^"). sr_op_word("&").
+sr_op_word("|"). sr_op_word("**"). sr_op_word("~").
+sr_pow(1). sr_pow(2). sr_pow(4). sr_pow(8). sr_pow(16). sr_pow(32). sr_pow(64). sr_pow(128). sr_pow(256). sr_pow(512).
+sr_pow(1024). sr_pow(2048). sr_pow(4096). sr_pow(8192). sr_pow(16384). sr_pow(32768). sr_pow(65536). sr_pow(131072).
+sr_pow(262144). sr_pow(524288). sr_pow(1048576).
+sr_upto(N, P) :- sr_len(N), sr_len(P1), P1 <= N, P is P1 - 1.
+sr_close(N, M) :- sr_len(N), sr_len(M), D is N - M, D < 4, D > -4.
+sr_len(1). sr_len(2). sr_len(3). sr_len(4). sr_len(5). sr_len(6). sr_len(7). sr_len(8). sr_len(9). sr_len(10).
+sr_len(11). sr_len(12). sr_len(13). sr_len(14). sr_len(15). sr_len(16). sr_len(17). sr_len(18). sr_len(19). sr_len(20).
+sr_digit("0"). sr_digit("1"). sr_digit("2"). sr_digit("3"). sr_digit("4"). sr_digit("5"). sr_digit("6"). sr_digit("7").
+sr_digit("8"). sr_digit("9").
+sr_class(C, digit) :- sr_digit(C).
+sr_class(C, lower) :- sr_lower(C, C), not sr_digit(C).
+sr_class(C, upper) :- sr_lower(C, L), C != L.
+sr_lower("a", "a"). sr_lower("b", "b"). sr_lower("c", "c"). sr_lower("d", "d"). sr_lower("e", "e"). sr_lower("f", "f").
+sr_lower("g", "g"). sr_lower("h", "h"). sr_lower("i", "i"). sr_lower("j", "j"). sr_lower("k", "k"). sr_lower("l", "l").
+sr_lower("m", "m"). sr_lower("n", "n"). sr_lower("o", "o"). sr_lower("p", "p"). sr_lower("q", "q"). sr_lower("r", "r").
+sr_lower("s", "s"). sr_lower("t", "t"). sr_lower("u", "u"). sr_lower("v", "v"). sr_lower("w", "w"). sr_lower("x", "x").
+sr_lower("y", "y"). sr_lower("z", "z").
+sr_lower("A", "a"). sr_lower("B", "b"). sr_lower("C", "c"). sr_lower("D", "d"). sr_lower("E", "e"). sr_lower("F", "f").
+sr_lower("G", "g"). sr_lower("H", "h"). sr_lower("I", "i"). sr_lower("J", "j"). sr_lower("K", "k"). sr_lower("L", "l").
+sr_lower("M", "m"). sr_lower("N", "n"). sr_lower("O", "o"). sr_lower("P", "p"). sr_lower("Q", "q"). sr_lower("R", "r").
+sr_lower("S", "s"). sr_lower("T", "t"). sr_lower("U", "u"). sr_lower("V", "v"). sr_lower("W", "w"). sr_lower("X", "x").
+sr_lower("Y", "y"). sr_lower("Z", "z").
+sr_lower("0", "0"). sr_lower("1", "1"). sr_lower("2", "2"). sr_lower("3", "3"). sr_lower("4", "4"). sr_lower("5", "5").
+sr_lower("6", "6"). sr_lower("7", "7"). sr_lower("8", "8"). sr_lower("9", "9").

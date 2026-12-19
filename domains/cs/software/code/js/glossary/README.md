@@ -6,6 +6,7 @@ one rule checked on excalidraw's packages (549 files). Every node in an answer i
 | chunk | for a question like |
 |---|---|
 | [names.md](names.md) | where is f defined; a name half remembered or misspelt |
+| [search.md](search.md) | where is X done, when the name is not known ("where is a string hashed") |
 | [calls.md](calls.md) | who calls f, what f calls, what a change of f touches |
 | [outside.md](outside.md) | every `fetch`, `setTimeout`, `localStorage` call: a global or a library API |
 | [values.md](values.md) | the arguments of a call, the fields of an object passed, a literal's value |
