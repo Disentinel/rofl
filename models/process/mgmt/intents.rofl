@@ -629,6 +629,7 @@ observed(m_first_index_s, 27, 20261219, "26.8 s, main 3957b9e, 656 files without
 bet(t_first_index, "the copies made after an evaluation (the state kept, the image's rows) go to disk past the wall and the image is written without a copy: the whole excalidraw answers on a 2 core, 2 GB box, slower rather than dead, the answers byte-equal").  aims_at(t_first_index, compete).  forecast(t_first_index, m_first_index_s, down).
 observed(m_first_index_s, 26, 20261219, "25.6 s, the branch of t_first_index: 6.6 GB peak; in 2 GB on 2 cores 50.5 s, answered, 0.18 s again from the kept world; 65 answers equal").
 result(t_first_index, m_first_index_s, 27, 26).
+runs(pr_539, t_first_index).
 learned(k_the_peak_after_an_evaluation_was_its_copies_not_its_witnesses, t_first_index).
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
