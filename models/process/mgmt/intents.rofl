@@ -728,6 +728,9 @@ result(t_definitions_globals, m_tasks_won, 10, 13).
 bet(t_body_search, "a function is found by what its body does through the words the model already holds of it (its name, bindings, the names it calls and the members it reaches, types, strings, operators), ranked by how rare each word is, the best ten with their text: does[search], no embeddings (js-search.rofl, world js_search)").  aims_at(t_body_search, compete).  forecast(t_body_search, m_tasks_won, up).  runs(pr_549, t_body_search).
 result(t_body_search, m_tasks_won, 13, 14).
 observed(m_tasks_won, 14, 20261219, "on #544's tree: A3 (where is a string hashed) won by does[search] alone: fresh Sonnet ROFL 61 K tokens, 3 calls, no grep, hashString 1, hashFontFamily 2, hashToInteger 4 and getColorOffset 10 (codegraph 60 K with a grep and reads, three of four). Own tasks, rank of the right function: cloneJSON 3 (JSON parse stringify), fileSave 1 (save file), colorToHex 1 and rgbToHex 4 (color hex)").
+measure(m_lost_tasks_calls, compete, "tool calls a fresh agent makes on the 9 coding tasks ROFL lost on excalidraw (definition text, hash by meaning, throw caught, FormData fields, fetch headers, fetch sites, unused exports, isDeleted writes, timers), rules of its own allowed, warm world").  target(m_lost_tasks_calls, at_most, 9).
+observed(m_lost_tasks_calls, 26, 20261219, "Sonnet, rules allowed, no glossary: 93 K tokens, 26 calls, 276 s, 10 rules, 11 greps or reads").
+observed(m_lost_tasks_calls, 8, 20261219, "Sonnet, rules allowed, glossary domains/cs/software/code/js/glossary/ named by rofl --help: 75 K tokens, 8 calls, 118 s, 8 rules, 3 greps or reads; misses getOwnerWindow().requestAnimationFrame (a timer called off a returned window)").
 -- request fields and field writes (brief sprint-bench21-losses, section B: tasks B1 FormData fields, B2 headers and body of
 -- a POST, B5 where isDeleted = true); excalidraw packages without tests (549 files), fresh Sonnet, both tools warm
 bet(t_field_words, "two words over the value flow: sends[field](Name, Call, Path, Value), what a call is handed field by field two deep (an options literal, one built in the same function, a FormData filled by append, JSON.stringify's object), and writes_field[field](Key, Value, Site), where a field is written with a value (o.k = v, { k: v } beside a spread or handed to an updater, the value through flow); world js_fields").  aims_at(t_field_words, compete).  forecast(t_field_words, m_tasks_won, up).  runs(pr_543, t_field_words).
@@ -737,3 +740,10 @@ bet(t_graph_words, "words for two tasks an agent grepped: an export no file impo
 observed(m_tasks_won, 13, 20261219, "t_graph_words after t_field_words (12): Sonnet told to use the tool first, excalidraw packages without tests: B4 won, ROFL 17 of 17 dead exports of common/src/utils.ts in 4 calls, 60 K tokens, 80 s (codegraph's agent 16, by grep, 5 calls, 62 K, 24 s); A9 not won: ROFL's agent named the 5 tries that catch parseFileContents' throw in 5 calls, 66 K, 90 s, codegraph's agent traced deeper by hand (9 calls, 76 K, 53 s) through `reject(e)` in a new Promise executor, which the model does not follow").
 learned(k_an_agent_asks_a_tool_only_when_told_to_ask_it_first, t_graph_words).
 result(t_graph_words, m_tasks_won, 12, 13).
+
+-- 2026-12-19 11:46-11:48Z: the sprint is judged by a broad bench of typical coding tasks, not by narrow measures.
+decided(d_bench_1219, vadim, 20261219, "the sprint compete is judged by a couple of dozen typical coding tasks (search by name, by a misspelt name, a value traced, an exception traced, the fields of a request); warm-up and query are two phases, and indexing once ahead is not counted in the query").
+settles(d_bench_1219, m_tasks_won).
+decided(d_narrow_1219, vadim, 20261219, "not that: callers of three symbols, the time of a first question and what explain names are not the sprint's yardstick").
+-- what d_narrow_1219 declines, said for when mgmt.rofl lets a proposed measure be retired (today `retired` is read for intents only):
+retired(m_callers_recall, d_narrow_1219).  retired(m_blowup_named, d_narrow_1219).  retired(m_first_index_s, d_narrow_1219).

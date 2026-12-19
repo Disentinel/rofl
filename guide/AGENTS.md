@@ -62,6 +62,18 @@ of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a fi
 that function's effects;
 `call_effect[effect](C, E)` the call that does it. Read the code at the place given only when the line is not enough.
 
+`effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration (E a word
+of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a file and `localStorage` alike, `net_request`,
+`proc_spawn`, ...);
+`call_effect[effect](C, E)` the call that does it. Read the code at the place given only when the line is not enough.
+
+**When no relation answers the task, write the rule.** The words of `@js` are in short chunks by task, so read the
+index and the one chunk the task needs: domains/cs/software/code/js/glossary/README.md (names, calls, outside calls
+such as `fetch` and timers, values and request fields, field writes, imports and exports, throws and catches,
+effects). Each chunk has rules checked on a real repository to copy and change. Put yours in a file beside the scan
+and ask it with the world: `rofl ask 'mine(X)' @js mine.rofl code.rofl`; the first ask of a new rule file costs
+about as much as a fresh question on that world (25 s on 549 files), every next one is read from the kept world.
+
 Which functions reach an effect through their calls, in the graph (G is `domains/cs/software/code/graph` of the
 package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
 

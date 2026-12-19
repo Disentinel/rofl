@@ -139,6 +139,9 @@ embedding: what is not written in the code is not found (a comment is not yet in
 constant of the asked literal because an aggregate cannot be unfolded at a call site; a file of questions is taken by
 delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
 
+Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
+copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
+
 **`undefined`** in an answer of the JS model is the JS value, the atom
 `undefined` (the string `"undefined"` is another): the global of that name,
 `void`, a `let` or `var` with no initialiser where it is read, a parameter a call
