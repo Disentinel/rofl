@@ -40,6 +40,20 @@ package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
 
     rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
 
+Dead exports and where a throw ends are words of `@js` too, each row at its File:Line:
+
+    rofl ask 'unused_export[code](Name, "src/utils.ts", At, How)' @js code.rofl
+    rofl ask 'throw_caught[error]("parseFile", Throw, Try)' @js code.rofl
+    rofl ask 'throw_out[error]("parseFile", Throw, Out)' @js code.rofl
+
+`unused_export` is an export no file of the corpus imports, by name, as the default, or through a barrel
+(`export *`, `export { a as b } from`); `How` is `unused` (nobody can) or `public` (a package's entry, its
+`exports`/`main`, offers it to the outside, and nothing inside uses it). A file imported whole (`import * as ns`,
+`import()`, `require`) has every export used. `throw_caught` names the try that catches each `throw` written in the
+function, in its own body or around a call of it at any depth (an awaited async one too); `throw_out` the function it
+gets out of with no try above: an exported one, a callback the event loop runs, or one nothing calls. A function
+handed to a call the model does not see into is claimed neither way.
+
 - **Forecast by facts.** 2 GB holds about 900 000 scanned facts for the graph and about 450 000 for `@js` (the scan
   prints its count). First leave out what no question is about: `--skip '*.test.ts'` (tests were 74 % of hono's
   facts), `--skip '**/gen'`; a world file says `skip(NAME, GLOB)`. Over that, scan a part: one directory, or `--lang`. Scan each part with a PREFIX naming it

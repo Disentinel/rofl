@@ -1,0 +1,2 @@
+{ "name": "@demo/lib", "type": "module", "main": "./dist/index.js",
+  "exports": { ".": { "source": "./src/index.ts", "default": "./dist/index.js" } } }
