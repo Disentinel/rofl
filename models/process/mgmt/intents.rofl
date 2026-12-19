@@ -697,3 +697,7 @@ result(t_cell_errors_cs, m_analysis_cells, 119, 120).
 -- (548 files, 72 caller files); codegraph 1.6.7 finds 62 and 2 false
 measure(m_callers_recall, compete, "files that call the probe symbols found by ROFL, of those grep truth names, whole excalidraw, percent").  target(m_callers_recall, at_least, 86).
 observed(m_callers_recall, 85, 20261219, "main 3957b9e: 61 of 72 (mutateElement 12/12, Scene.mutateElement 26/37, useApp 23/23), 0 false, 30 s and 4.3 GB on 4 cores; codegraph 62 of 72 (86 %), 2 false").
+bet(t_callers_recall, "a call on a receiver only a TypeScript type names is resolved in the shapes excalidraw writes it: a type a package index re-exports, props taken apart, parameters a function type alias gives, a member type by its key through a default import (11 files of Scene.mutateElement)").  aims_at(t_callers_recall, compete).  forecast(t_callers_recall, m_callers_recall, up).  runs(pr_538, t_callers_recall).
+observed(m_callers_recall, 100, 20261219, "#538: 72 of 72 (Scene.mutateElement 37/37), 0 false, 29 s and 4.3 GB on 4 cores; world js_typed_shapes").
+result(t_callers_recall, m_callers_recall, 85, 100).
+learned(k_typed_receivers_hide_in_how_typescript_states_a_type_not_in_the_call, t_callers_recall).
