@@ -551,6 +551,63 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     Some((removed, Vec::new()))
 }
 
+/// The facts `after` gives that `before` did not, and those `before` gave that `after` does not: `added` both
+/// ways; a relation whose rows now are its rows then and more has none gone, and only its new rows are looked for.
+fn diff(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)]) -> (Vec<(String, usize, Vec<u64>)>, Vec<(String, usize, Vec<u64>)>) {
+    let side = |fs: &[(String, usize, Vec<u64>)]| -> Vec<(String, usize)> {
+        let mut keys: Vec<(String, usize)> = fs.iter().map(|(n, a, _)| (n.clone(), *a)).collect();
+        keys.sort();
+        keys.dedup();
+        keys
+    };
+    let rows_of = |fs: &[(String, usize, Vec<u64>)], n: &str, a: usize| -> Vec<u64> {
+        let parts: Vec<&Vec<u64>> = fs.iter().filter(|x| x.0 == n && x.1 == a).map(|x| &x.2).collect();
+        if parts.len() == 1 { parts[0].clone() } else { parts.into_iter().flatten().copied().collect() }
+    };
+    let (mut come, mut went) = (Vec::new(), Vec::new());
+    let mut keys = side(before);
+    keys.extend(side(after));
+    keys.sort();
+    keys.dedup();
+    for (n, a) in keys {
+        let (was, now) = (rows_of(before, &n, a), rows_of(after, &n, a));
+        let had = before.iter().any(|x| x.0 == n && x.1 == a);
+        let has = after.iter().any(|x| x.0 == n && x.1 == a);
+        if a == 0 {
+            // a fact of no argument is the relation's entry itself
+            if has && !had { come.push((n.clone(), 0, Vec::new())); }
+            if had && !has { went.push((n.clone(), 0, Vec::new())); }
+            continue;
+        }
+        if was == now {
+            continue;
+        }
+        let new_of = |from: &[u64], held: &[u64]| -> Vec<u64> {
+            let held: crate::mesh::HashSet<&[u64]> = held.chunks(a).collect();
+            let mut seen: crate::mesh::HashSet<&[u64]> = Default::default();
+            from.chunks(a).filter(|r| !held.contains(r) && seen.insert(r)).flatten().copied().collect()
+        };
+        // (rows then, and after them the rows come: only these are looked for among the rows then)
+        let (c, g) = match now.strip_prefix(was.as_slice()) {
+            Some(tail) => {
+                // (the few rows come looked for among the many there were, not these among those)
+                let mut t: crate::mesh::HashSet<&[u64]> = tail.chunks(a).collect();
+                for r in was.chunks(a) {
+                    if t.is_empty() {
+                        break;
+                    }
+                    t.remove(r);
+                }
+                (tail.chunks(a).filter(|r| t.remove(r)).flatten().copied().collect(), Vec::new())
+            }
+            None => (new_of(&now, &was), new_of(&was, &now)),
+        };
+        if !c.is_empty() { come.push((n.clone(), a, c)); }
+        if !g.is_empty() { went.push((n, a, g)); }
+    }
+    (come, went)
+}
+
 /// The rows `after` gives that `before` does not, by relation.
 fn added(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)]) -> Vec<(String, usize, Vec<u64>)> {
     let mut by: crate::mesh::HashMap<(&str, usize), Vec<&Vec<u64>>> = Default::default();
@@ -1430,6 +1487,13 @@ pub fn main(args: Vec<String>) {
         }
         // and what the question verbs ask of a world they did not load into the session themselves
         ask.append(&mut asks_given);
+        // (a world taken on from one kept under a cone keeps that cone and widens it by the question's: its rules are
+        // the ones kept, and a why walks it in place)
+        if !ask.is_empty() {
+            if let Some(heads) = resume_from.as_deref().and_then(|f| image::read(f).ok()).and_then(|img| resume::heads(img.state_in_place()).ok()) {
+                ask.extend(heads);
+            }
+        }
         // what a world asks is read before its rules run: a rule that concludes it keeps every rule
         if rules.iter().any(|r| r.head.rel == "asks[main]") {
             ask.clear();
@@ -1447,6 +1511,8 @@ pub fn main(args: Vec<String>) {
             // the plan's site places a value of the answer, whatever is asked
             for (n, a, rows) in &facts {
                 if n == "site[fixpointplan]" && *a == 2 {
+                    // (and the site itself, which a volume of the answer carries beside the rows that place it)
+                    ask.push("site".to_string());
                     ask.extend(rows.chunks(2).filter_map(|r| d.text(r[0])));
                 }
             }
@@ -1766,7 +1832,7 @@ pub fn main(args: Vec<String>) {
     if let Some(f) = resume_from.as_deref() {
         // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
         crate::session::SCANS_INHERIT.store(true, std::sync::atomic::Ordering::Relaxed);
-        let r = (|| -> Result<resume::State, String> {
+        let r = (|| -> Result<(resume::State, resume::Facts, resume::Facts), String> {
             if let Some(why) = resume::refused(&prog) {
                 return Err(why.into());
             }
@@ -1779,7 +1845,16 @@ pub fn main(args: Vec<String>) {
             }
             let img = image::read(f)?;
             img.define_all();
-            let st = resume::decode(&prog, workers, img.state().ok_or("the state kept is damaged: its bytes are not the ones written")?)?;
+            // (the state summed whole beside its reading)
+            let (ws, sum) = img.state_unchecked();
+            let st = std::thread::scope(|sc| {
+                let whole = sc.spawn(|| sum.is_none_or(|s| image::sum(ws) == s));
+                let st = resume::decode(&prog, workers, ws);
+                if !whole.join().unwrap_or(false) {
+                    return Err("the state kept is damaged: its bytes are not the ones written".to_string());
+                }
+                st
+            })?;
             // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
             // stands on a tree there is no more)
             // (a pair is three words, the tree and its two ends, which are values and may have any bit)
@@ -1797,7 +1872,12 @@ pub fn main(args: Vec<String>) {
                 }
                 false
             };
-            if st.sets.iter().flatten().any(|s| (0..s.n).any(|i| !s.dead(i) && s.witnesses(i).iter().any(|w| gone(w)))) {
+            let gone = &gone;
+            let walked = std::thread::scope(|sc| {
+                let ts: Vec<_> = st.sets.iter().map(|sh| sc.spawn(move || sh.iter().any(|s| (0..s.n).any(|i| !s.dead(i) && s.witnesses(i).iter().any(|w| gone(w)))))).collect();
+                ts.into_iter().any(|t| t.join().unwrap_or(true))
+            });
+            if walked {
                 return Err("a tree it walked is not walked now".into());
             }
             // (rows a change took out are kept as places: past half as many as stand, the world is evaluated whole)
@@ -1807,15 +1887,16 @@ pub fn main(args: Vec<String>) {
             }
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
-            if beside && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
+            let (come, went) = diff(&st.base, &facts);
+            if beside && count(&went) * 8 > count(&st.base) {
                 return Err("the facts it would lose are more than an eighth of it".into());
             }
             // (a world kept with its scans' answers, taken up in the round before they answer: all they gave reads as
             // gone, to be given again a round later; the round they answer takes it up)
-            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() && count(&added(&facts, &st.base)) * 8 > count(&st.base) {
+            if asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none() && count(&went) * 8 > count(&st.base) {
                 return Err("its scans answer first".into());
             }
-            for (n, a, _) in added(&st.base, &facts).iter().chain(&added(&facts, &st.base)) {
+            for (n, a, _) in come.iter().chain(&went) {
                 // (the rules said as facts move with the rules, which the state was placed by again; which relations
                 // are given and who may write a book check a world, and evaluate nothing)
                 let said = n.ends_with("[$kernel]") || n.starts_with("edb[") || n.starts_with("authority[");
@@ -1825,12 +1906,12 @@ pub fn main(args: Vec<String>) {
                     _ => return Err(format!("{n} shapes the program or reaches what a delta cannot change")),
                 }
             }
-            Ok(st)
+            Ok((st, come, went))
         })();
         match r {
-            Ok(st) => {
-                then_rows = added(&st.base, &facts);
-                gone_rows = added(&facts, &st.base);
+            Ok((st, come, went)) => {
+                then_rows = come;
+                gone_rows = went;
                 then_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
                 gone_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
                 then = Some(String::new());

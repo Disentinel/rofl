@@ -600,8 +600,9 @@ loads("rules.rofl").
 ```
 
 `rofl ask 'callers_of(n5_7, A)' db.world.rofl`: 2000 volumes of 500 rows each, 3.8 s the first question, 1.1 s the
-next; a volume added to the folder is taken by delta by the world kept (6.2 s there, more than evaluating anew: the
-delta from a kept state reads the whole state, *A world kept on disk*). A volume written again is read again.
+next; a volume added to the folder is taken by delta by the world kept, no dearer than evaluating anew (2000 volumes of
+500 rows and one more: 1.4 s by delta, 1.6 s anew; the delta from a kept state still reads and writes the whole state,
+*A world kept on disk*, so its gain is in the rules it does not run again). A volume written again is read again.
 
 ## A world kept in a shared store
 

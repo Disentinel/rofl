@@ -143,6 +143,15 @@ impl Image {
         self.state.1.is_none_or(|s| sum(w) == s).then_some(w)
     }
 
+    /// The workers' state as the file holds it and the sum it was written with, for a reader that checks it beside
+    /// reading it.
+    pub fn state_unchecked(&self) -> (&[u64], Option<u64>) {
+        match &self.owned_state {
+            Some(s) => (s, None),
+            None => (&self.words.all()[self.state.0.clone()], self.state.1),
+        }
+    }
+
     /// The workers' state as the file holds it, read in place for the rest of the process and not checked whole:
     /// its parts carry their own sums (mesh/resume.rs `View`).
     pub fn state_in_place(&self) -> &'static [u64] {

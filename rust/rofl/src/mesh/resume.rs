@@ -229,20 +229,16 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
         let rows: Vec<u64> = (0..len).map(|_| next()).collect::<Result<_, _>>()?;
         base.push((n, a, rows));
     }
-    let (mut sets, mut held) = (Vec::with_capacity(kept_workers), Vec::with_capacity(kept_workers));
+    // where each worker's sets lie, walked by their heads alone; then the sets read and summed, a worker a thread
+    let (mut blocks, mut held) = (Vec::with_capacity(kept_workers), Vec::with_capacity(kept_workers));
     for _ in 0..kept_workers {
-        // (a relation of this run's program is made as it makes it: a lattice's cells are read with its rows)
-        let mut fresh: Vec<Option<Set>> = super::eval::fresh_sets(prog).into_iter().map(Some).collect();
-        let mut sh: Vec<Set> = rels.iter().map(|r| prog.rel_ix.get(r).and_then(|&k| fresh[k].take()).unwrap_or_else(|| Set::new(r.1))).collect();
-        for s in &mut sh {
-            let at = &ws[i.min(ws.len())..];
-            let n = s.read_words(at).ok_or(damaged)?;
-            if summed(at).is_none_or(|k| k != n) {
-                return Err(damaged.into());
-            }
+        let mut sh = Vec::with_capacity(rels.len());
+        for _ in &rels {
+            let n = Set::pieces(ws.get(i..).ok_or(damaged)?).and_then(|p| p.last().map(|r| r.end)).ok_or(damaged)?;
+            sh.push(i..i + n + 1);
             i += n + 1;
         }
-        sets.push(sh);
+        blocks.push(sh);
         let mut h = Held::default();
         let n = *ws.get(i).ok_or(damaged)? as usize;
         let pairs = ws.get(i + 1..i + 1 + 2 * n).ok_or(damaged)?;
@@ -266,6 +262,21 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
         }
         held.push(h);
     }
+    let read = |sh: &Vec<std::ops::Range<usize>>| -> Option<Vec<Set>> {
+        // (a relation of this run's program is made as it makes it: a lattice's cells are read with its rows)
+        let mut fresh: Vec<Option<Set>> = super::eval::fresh_sets(prog).into_iter().map(Some).collect();
+        rels.iter().zip(sh).map(|(r, at)| {
+            let mut s = prog.rel_ix.get(r).and_then(|&k| fresh[k].take()).unwrap_or_else(|| Set::new(r.1));
+            let at = &ws[at.clone()];
+            let n = s.read_words(at)?;
+            (summed(at) == Some(n)).then_some(s)
+        }).collect()
+    };
+    let read = &read;
+    let sets = std::thread::scope(|sc| {
+        let ts: Vec<_> = blocks.iter().map(|sh| sc.spawn(move || read(sh))).collect();
+        ts.into_iter().map(|t| t.join().ok().flatten()).collect::<Option<Vec<_>>>()
+    }).ok_or(damaged)?;
     let same = kept_workers == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.iter().eq(prog.rules.iter().map(|r| &r.text));
     if same {
         return Ok(State { base, sets, held, rules: (0, 0) });
@@ -490,6 +501,25 @@ impl View {
     pub fn workers(&self) -> Vec<Worker<'_>> {
         (0..self.blocks.len()).map(|w| Worker(self, w)).collect()
     }
+}
+
+/// The relations the rules of the state `ws` conclude, by their names without their book: a world kept under the
+/// cone of one question is the cone of these.
+pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
+    let mut c = Cursor(ws, 0);
+    if c.word()? != MAGIC {
+        return Err("the world was kept without its state".into());
+    }
+    c.word()?;
+    for _ in 0..c.word()? {
+        c.text()?;
+        c.word()?;
+    }
+    let mut out: Vec<String> = (0..c.word()?).map(|_| c.text()).collect::<Result<Vec<_>, _>>()?.iter()
+        .filter_map(|t| t.split_once(' ').and_then(|(_, h)| h.split(['[', '(']).next()).map(str::to_string)).collect();
+    out.sort();
+    out.dedup();
+    Ok(out)
 }
 
 /// The state `ws` kept by this program, to be walked in place; an error where it was kept by another program or
