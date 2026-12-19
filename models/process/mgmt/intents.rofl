@@ -741,6 +741,11 @@ observed(m_tasks_won, 13, 20261219, "t_graph_words after t_field_words (12): Son
 learned(k_an_agent_asks_a_tool_only_when_told_to_ask_it_first, t_graph_words).
 result(t_graph_words, m_tasks_won, 12, 13).
 
+-- 2026-12-19 section F of the round 2 brief (thread «Довести ничьи бенча: reject, аргументы, заголовки»)
+bet(t_bench_draws, "the three draws of the bench closed by the model: a reject in a new Promise executor followed as a throw through await, .then, .catch (rejected_by[flow], throw_caught/throw_out), the values each call hands a parameter with where each is made (passes[field]), and a sent field said with each literal it may be and where its value is made (sends[field])").  aims_at(t_bench_draws, compete).  forecast(t_bench_draws, m_tasks_won, up).  runs(pr_552, t_bench_draws).
+observed(m_tasks_won, 16, 202612191800, "t_bench_draws on main's 14: fresh Sonnet, ROFL vs codegraph, excalidraw packages + app without tests (591 files). A8 won: passes[field] names all 8 calls of insertBeforeOrAfterIndex with findLastIndex as each value's origin, the agent read nothing for it (codegraph's agent read the source). B2 won: sends[field] gives the four POSTs' headers and body fields and names payload's compressData line; codegraph has no word for it and grepped. A9 not won: ROFL's agent named the tries (library.ts reject relay included) but not the try at excalidraw-app/App.tsx:309 (the app imports the package by its npm name) nor handleAppOnDrop's wrap and rethrow; codegraph's agent read deeper. ROFL 76 K tokens, 7 calls, 38 s; codegraph 80 K, 10 calls, 49 s").
+result(t_bench_draws, m_tasks_won, 14, 16).
+
 -- 2026-12-19 11:46-11:48Z: the sprint is judged by a broad bench of typical coding tasks, not by narrow measures.
 decided(d_bench_1219, vadim, 20261219, "the sprint compete is judged by a couple of dozen typical coding tasks (search by name, by a misspelt name, a value traced, an exception traced, the fields of a request); warm-up and query are two phases, and indexing once ahead is not counted in the query").
 settles(d_bench_1219, m_tasks_won).
