@@ -880,6 +880,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", ambiguous_call).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_named).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_in).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callers).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callees).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", passes_function).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", written_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callback_site).
@@ -1681,6 +1683,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", imports)
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", lib_spec).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", spec_once).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_root).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", edb).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", global_object).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", exported_global).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", gives_global).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_via).
@@ -1702,7 +1706,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", area_of)
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_typed).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_type_has).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_unknown).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", edb).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", gate_open_mod).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_arg_guard).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", open_flag).
