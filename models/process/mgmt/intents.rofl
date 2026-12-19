@@ -701,3 +701,8 @@ bet(t_callers_recall, "a call on a receiver only a TypeScript type names is reso
 observed(m_callers_recall, 100, 20261219, "#538: 72 of 72 (Scene.mutateElement 37/37), 0 false, 29 s and 4.3 GB on 4 cores; world js_typed_shapes").
 result(t_callers_recall, m_callers_recall, 85, 100).
 learned(k_typed_receivers_hide_in_how_typescript_states_a_type_not_in_the_call, t_callers_recall).
+measure(m_agent_bench_calls, compete, "tool calls a fresh agent spends on the three excalidraw questions with ROFL").  target(m_agent_bench_calls, at_most, 7).
+observed(m_agent_bench_calls, 21, 20261219, "main 900d386, Sonnet, excalidraw packages without tests (549 files): 99 K tokens, 21 calls, 195 s, 5 greps; it wrote its own join rule; codegraph 1.6.7 72 K, 7, 49 s, 2 greps; no tool 91 K, 13, 91 s, 9").
+bet(t_agent_answers, "an agent asks the call graph by a function's name and gets each call at File:Line with its line (callers[code], callees[code]), and window.localStorage is an effect, so it needs no join of its own and no grep for a place").  aims_at(t_agent_answers, compete).  forecast(t_agent_answers, m_agent_bench_calls, down).  runs(pr_540, t_agent_answers).
+observed(m_agent_bench_calls, 13, 20261219, "#540: 97 K tokens, 13 calls, 163 s, 1 grep (it guessed the effect word storage_write); all 162 calls of mutateElement, 22 callees of restoreElements; left to codegraph: 25 K tokens, 6 calls, 114 s, mostly the first evaluation of each question").
+result(t_agent_answers, m_agent_bench_calls, 21, 13).
