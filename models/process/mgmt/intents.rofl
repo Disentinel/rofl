@@ -733,6 +733,13 @@ bet(t_graph_words, "words for two tasks an agent grepped: an export no file impo
 observed(m_tasks_won, 13, 20261219, "t_graph_words after t_field_words (12): Sonnet told to use the tool first, excalidraw packages without tests: B4 won, ROFL 17 of 17 dead exports of common/src/utils.ts in 4 calls, 60 K tokens, 80 s (codegraph's agent 16, by grep, 5 calls, 62 K, 24 s); A9 not won: ROFL's agent named the 5 tries that catch parseFileContents' throw in 5 calls, 66 K, 90 s, codegraph's agent traced deeper by hand (9 calls, 76 K, 53 s) through `reject(e)` in a new Promise executor, which the model does not follow").
 learned(k_an_agent_asks_a_tool_only_when_told_to_ask_it_first, t_graph_words).
 result(t_graph_words, m_tasks_won, 12, 13).
+
+-- 2026-12-19 11:46-11:48Z: the sprint is judged by a broad bench of typical coding tasks, not by narrow measures.
+decided(d_bench_1219, vadim, 20261219, "the sprint compete is judged by a couple of dozen typical coding tasks (search by name, by a misspelt name, a value traced, an exception traced, the fields of a request); warm-up and query are two phases, and indexing once ahead is not counted in the query").
+settles(d_bench_1219, m_tasks_won).
+decided(d_narrow_1219, vadim, 20261219, "not that: callers of three symbols, the time of a first question and what explain names are not the sprint's yardstick").
+-- what d_narrow_1219 declines, said for when mgmt.rofl lets a proposed measure be retired (today `retired` is read for intents only):
+retired(m_callers_recall, d_narrow_1219).  retired(m_blowup_named, d_narrow_1219).  retired(m_first_index_s, d_narrow_1219).
 bet(t_definitions_globals, "a definition is answered with its text, the calls of a global (fetch, timers) are asked by name as a function's are, and a function that runs what it is handed passes on only what each call hands it, so the agent opens no file and greps for no global").  aims_at(t_definitions_globals, compete).  forecast(t_definitions_globals, m_tasks_won, up).  runs(pr_544, t_definitions_globals).
 observed(m_tasks_won, 16, 20261219, "#544 (on #540), after #542 said 13: +3, A1 definition text, B3 calls of fetch (8 of 9 by the tool; the 9th calls a parameter named fetch), B10 timers in common (5 of 6, codegraph 4 of 6) won by the tool alone; A6 effect_of(F, net_request) 378 -> 246, 157 -> 28 outside the woff2 glue. Fresh Sonnet on the four: ROFL 66 K tokens, 5 calls, 25 s, no grep; codegraph 64 K, 10 calls, 31 s with grep").
 result(t_definitions_globals, m_tasks_won, 13, 16).

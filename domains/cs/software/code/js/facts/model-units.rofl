@@ -882,8 +882,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_name
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_in).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callers).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callees).
-unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", defined).
-unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", whole).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", passes_function).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", written_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callback_site).
@@ -1704,15 +1702,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_said
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_at).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", call_effect).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", effect_of).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", handed_run).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", handed_in).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", runs_input).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", hands_run).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", area_of).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_named).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_full).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", callers).
-unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", callees).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_typed).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_type_has).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_unknown).
@@ -1948,9 +1938,6 @@ unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", oxc_a).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", oxc_name).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", at).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", program).
-unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", span).
-unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_body).
-unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_bodied).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", pos).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", edge).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_moved_type).

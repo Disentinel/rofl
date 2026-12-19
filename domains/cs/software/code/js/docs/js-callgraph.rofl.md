@@ -1,6 +1,6 @@
 ---
 world: js-callgraph
-books: ast_oxc, audit, code, execution, fixpointplan, flow, main, tree, type, value
+books: ast_oxc, audit, code, execution, flow, main, tree, type, value
 default: flow
 ---
 
@@ -683,7 +683,7 @@ In the code:
 > written in a function named f, in its callbacks too. All three are nodes, so the answer says each at File:Line
 > with the line's text.
 
-`callers`(B, C, X) either:
+<a id="callers"></a>`callers`(B, C, X) either:
 
 1. if all of:
    - an invocation C [runs before it returns](#runs_now) Y;
@@ -694,24 +694,10 @@ In the code:
    - [`fn_label`](js-surface.rofl.md#fn_label)(Y, B);
    - C [runs at the top of](#top_call) X.
 
-`callees`(Z, C, Y) if all of:
+<a id="callees"></a>`callees`(Z, C, Y) if all of:
   - [`fn_label`](js-surface.rofl.md#fn_label)(X, Z);
   - [`inside`](#inside)(X, C);
   - an invocation C [runs before it returns](#runs_now) Y.
-
-> `defined[code]("f", D)`: where a function, class, interface or type named f is written; the answer says each whole,
-> its signature and its body when short (`whole[fixpointplan]`, oxc-roles.rofl)
-
-<a id="defined"></a>`defined`(Name, D) either:
-
-1. if D [answers to](#fn_name) Name;
-2. if [`type_decl`](#type_decl)(D, Name, something).
-
-<a id="whole"></a>`whole` lists:
-
-| arg 1 | arg 2 | arg 3 | arg 4 |
-|---|---|---|---|
-| `defined` | `code` | `span` | `tree` |
 
 <a id="passes_function"></a>A call passes the function F named Name at an index I if all of:
   - it [passes](js-dataflow.rofl.md#arg_at) a node X at I;
