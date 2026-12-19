@@ -26,7 +26,7 @@ impl Held {
         let img = self.rows.as_ref()?;
         let rels = img.rows();
         let a = ask::answer(&rels, img.coned, false, q)?;
-        let at = ask::places(&rels, &a);
+        let at = ask::places(&rels, &a, q);
         Some((q.to_string(), a, at))
     }
 

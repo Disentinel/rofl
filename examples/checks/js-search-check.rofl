@@ -1,0 +1,13 @@
+-- js-search-check.rofl — a function found by what its body does (world js_search), over
+-- examples/checks/search/src/a.ts: the best of `does[search](Q, Rank, F)` for each question below. A question's words
+-- are cut as a name is (`colorToHex` asks color, to, hex), match regardless of case (`json` meets `JSON`) and with an
+-- ending (`hashed` meets `hash`); an operator is a word (`<<`); and what a nested function holds is its own (`inner`
+-- holds `part`, not parseURLParams).
+seek[search]("hash string"). seek[search]("hashed"). seek[search]("<< charCodeAt"). seek[search]("json copy").
+seek[search]("colorToHex"). seek[search]("split part").
+sc_best("hash string", 1). sc_best("hashed", 1). sc_best("<< charCodeAt", 1). sc_best("<< charCodeAt", 9).
+sc_best("json copy", 20). sc_best("colorToHex", 17). sc_best("split part", 23).
+sc_best_at(Q, L) :- does[search](Q, 1, F), at[tree](F, "src/a.ts", L).
+-- both must be empty
+sc_missing(Q, L) :- sc_best(Q, L), not sc_best_at(Q, L).
+sc_extra(Q, L)   :- sc_best_at(Q, L), not sc_best(Q, L).

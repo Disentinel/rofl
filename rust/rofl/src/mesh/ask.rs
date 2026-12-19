@@ -131,8 +131,10 @@ pub fn empty(q: &str) -> Option<Answer> {
 }
 
 /// Where the world's `site[fixpointplan]` places each value of the answer: its file and line, as the session's
-/// `places` says them.
-pub fn places(rels: &[Rows], a: &Answer) -> Vec<(String, Vec<String>)> {
+/// `places` says them. Where the plan says the question's relation is answered whole (`whole[fixpointplan](Rel, Book,
+/// Span, SpanBook)`, a definition), a node `Span[SpanBook](N, File, Line, Body, End)` names is placed by its lines:
+/// `[File, Line, Body, End]`, the signature the lines before `Body`.
+pub fn places(rels: &[Rows], a: &Answer, q: &str) -> Vec<(String, Vec<String>)> {
     let d = val::dict();
     let text = |v: u64| match d.get(v) {
         Some(val::Entry::Str(s)) => s,
@@ -153,6 +155,17 @@ pub fn places(rels: &[Rows], a: &Answer) -> Vec<(String, Vec<String>)> {
         for r in rows(s, 3).into_iter().flat_map(|v| v.chunks(3)) {
             if let Some(v) = want.get(&r[0]) {
                 at.entry((*v).clone()).or_insert_with(|| r[1..].iter().map(|&v| text(v)).collect());
+            }
+        }
+    }
+    let asked = q.split('(').next().unwrap_or("").trim();
+    for w in rows("whole[fixpointplan]", 4).into_iter().flat_map(|v| v.chunks(4)) {
+        if format!("{}[{}]", text(w[0]), text(w[1])) != asked {
+            continue;
+        }
+        for r in rows(&format!("{}[{}]", text(w[2]), text(w[3])), 5).into_iter().flat_map(|v| v.chunks(5)) {
+            if let Some(v) = want.get(&r[0]) {
+                at.insert((*v).clone(), r[1..].iter().map(|&v| text(v)).collect());
             }
         }
     }

@@ -328,6 +328,11 @@ calls_in[code](File, top, B) :- calls[code](R, Y), program[tree](R, File),
 callers[code](B, C, X) :- runs_now[code](C, Y), fn_label[flow](Y, B), nearest_fn[code](X, C).
 callers[code](B, C, R) :- runs_now[code](C, Y), fn_label[flow](Y, B), top_call[code](C, R).
 callees[code](A, C, Y) :- fn_label[flow](X, A), inside[tree](X, C), runs_now[code](C, Y).
+-- `defined[code]("f", D)`: where a function, class, interface or type named f is written; the answer says each whole,
+-- its signature and its body when short (`whole[fixpointplan]`, oxc-roles.rofl)
+defined[code](Name, D) :- fn_name[code](D, Name).
+defined[code](Name, D) :- type_decl[code](D, Name, _).
+whole[fixpointplan](defined, code, span, tree).
 
 passes_function[code](C, I, F, Name) :- arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F),
                                         ref[value](A, Name).

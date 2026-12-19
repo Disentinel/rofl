@@ -1165,7 +1165,7 @@ impl Server {
         if let Some(img) = w.raised() {
             let rels = img.rows_for(&[&q]);
             let told = rofl::mesh::ask::answer(&rels, img.coned, false, &q).map(|a| {
-                let at = rofl::mesh::ask::places(&rels, &a);
+                let at = rofl::mesh::ask::places(&rels, &a, &q);
                 (a, crate::place::Sources::of(&[], &[]).placed(at))
             });
             let told = match told {

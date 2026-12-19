@@ -32,4 +32,5 @@ rules/js-concurrency.rofl
 rules/js-guards.rofl
 rules/js-types.rofl
 rules/js-fields.rofl
+rules/js-search.rofl
 oxc-roles.rofl

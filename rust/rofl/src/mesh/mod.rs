@@ -443,7 +443,7 @@ fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool
     let mut asked = Vec::new();
     for q in questions {
         let a = ask::answer(&rels, img.coned, false, q).or_else(|| ask::unheld(prog, q)).ok_or_else(|| format!("{q} is not in its rows"))?;
-        let at = ask::places(&rels, &a);
+        let at = ask::places(&rels, &a, q);
         asked.push((q.clone(), a, at));
     }
     let view = resume::view(prog, img.state_in_place())?;
@@ -1514,6 +1514,11 @@ pub fn main(args: Vec<String>) {
                     // (and the site itself, which a volume of the answer carries beside the rows that place it)
                     ask.push("site".to_string());
                     ask.extend(rows.chunks(2).filter_map(|r| d.text(r[0])));
+                }
+                // (and the lines a definition is answered whole by)
+                if n == "whole[fixpointplan]" && *a == 4 {
+                    ask.push("whole".to_string());
+                    ask.extend(rows.chunks(4).filter_map(|r| d.text(r[2])));
                 }
             }
             for (n, a, rows) in &facts {
@@ -3261,7 +3266,7 @@ pub fn main(args: Vec<String>) {
         // (a view's rows are never stored: the session solves its rules' bodies over the rows)
         let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
         let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split('(').next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
-            let at = ask::places(&rels, &a);
+            let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();
         fill |= told.len() < questions.len();
