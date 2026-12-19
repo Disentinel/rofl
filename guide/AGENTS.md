@@ -38,6 +38,23 @@ follow (`--json`: `places` has `"line"`, `"end"` and the lines in `"text"`):
         export const getCommonBounds = (
           elements: ElementsMapOrArray,
         ...
+**A function found by what it does: ask before you grep.** Write the question as words in a file and ask
+`does[search]`: each function's bag is its name, its parameters and locals, the names it calls and the members it
+reaches, its types, strings and operators, cut into words (`hashFontFamily` is hash, font, family), and the best ten
+come with their text. Several questions in one file are answered in one run; a new question is taken by delta in
+about 0.1 s.
+
+    $ echo 'seek[search]("hash string").' > q.rofl
+    $ rofl ask 'does[search](Q, Rank, F)' @js code.rofl q.rofl
+    Q = "hash string", Rank = 1, F = n4d81…_78rk0de5an9ma
+      F: packages/element/src/sceneElements.ts:38-45
+        export const hashString = (s: string): number => {
+        ...
+
+Words match regardless of case and with an ending (`hashed` meets `hash`); an operator is a word (`"<< charCodeAt"`).
+`word_in[search](Q, Word, F, From)` says which words each answer holds and as what (name, local, use, type, text, op).
+Comments are not words yet. A tie too wide at the tenth place is left out: ask with more words.
+
 `effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration (E a word
 of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a file and `localStorage` alike, `net_request`,
 `proc_spawn`, ...). A function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running

@@ -8,6 +8,10 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl scan DIR --out code.rofl                                 JS/TS facts for @js
   rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript    tree-sitter facts for the code graph
                                                                 (every language under DIR without --lang)
+  echo 'seek[search]("hash string").' > q.rofl          WHERE IS X DONE, by words, instead of grep: the ten
+  rofl ask 'does[search](Q, Rank, F)' @js code.rofl q.rofl   functions whose names, calls, members, strings and
+                                 operators best match, each with its text (q.rofl: one such line a question, the dot
+                                 included; several questions in one run)
   rofl ask 'defined[code]("f", D)' @js code.rofl              where f is defined, with its text: whole up to 30 lines,
                                  else its signature (a function, method, class, interface, type)
   rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl   every call of a function named f and the function it
