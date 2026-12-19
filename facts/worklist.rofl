@@ -4673,16 +4673,20 @@ work(w_graph_by_name_unstable,
 work_state(w_graph_by_name_unstable, open).
 work(w_search_walks_text_by_rounds,
   "BODY SEARCH MAKES A WORLD NEVER FINISH (held-out bench, trpc, 2026-12-19). js-search.rofl cuts words one character per round: sr_ix[search](S, J) :- sr_ix[search](S, I), J is I + 1, J < str_len(S). Some name or type text of trpc's 182 files is over 100K characters, so layer 34 runs 100K+ rounds of 4 new facts each; `rofl ask effect_of[effect](F, net_request)` did not finish in 10 min (twice), and fresh agents' callees, writes_field and effect_why asks timed out (6 tasks answered by reading instead). callers is coned away from it (3 s). Next: cut a text into words in one step (a builtin or a bounded text), and bound which texts enter the bag. /mnt/project-files/agent-answers/heldout/").
-work_state(w_search_walks_text_by_rounds, open).
+work_state(w_search_walks_text_by_rounds, done).
 work(w_js_package_imports_field,
   "PACKAGE.JSON IMPORTS (#ALIAS) ARE NOT RESOLVED (held-out bench, Actual Budget client, 2026-12-19). The client imports its own files as `#util/versions`, `#components/reports/setSessionReport` through the `imports` field of its package.json; @js reads tsconfig paths and workspace packages (#517) but not this, so callers[code] found 1 of 4 calls of cmpSemanticVersion and missed CustomReport.tsx for setSessionReport (Q4, Q7), and gave nothing for getLatestVersion, setAccountsSyncing, popoverSelectors. Next: the scanner writes the imports map (with conditions: default), js-modules.rofl resolves a `#` specifier by it.").
-work_state(w_js_package_imports_field, open).
+work_state(w_js_package_imports_field, done).
 work(w_js_function_as_value_is_use,
   "A FUNCTION PASSED AS A VALUE IS NO USE (held-out bench, trpc, 2026-12-19). `getUrl` handed as an object property (httpLink.ts:57, :70), `getBody` (httpBatchStreamLink.ts:117) and `opts.retryDelayMs ?? exponentialBackoff` are not calls, so callers[code] leaves them out and the agent said httpLink needs no change on a signature change (P7), getBody is used nowhere else (P16), and missed exponentialBackoff's use (P2). Impact and unused-export questions are about every reference. Next: a word for the references of a function (call, value, property, default) beside callers, named in the ask-first lines for impact.").
-work_state(w_js_function_as_value_is_use, open).
+work_state(w_js_function_as_value_is_use, done).
 work(w_effect_why_through_framework_calls,
   "EFFECT_WHY SAYS NOTHING THROUGH REDUX AND RPC CALLS (held-out bench, Actual client Q18, 2026-12-19). For useAutomaticBankSync it gave no \"does\" row: dispatch(sync()) (a thunk), send('accounts-get') (the app's RPC to its backend) and react-query's mutate are each \"unknown\" or \"nothing outside\"; the agent read the code. Also a WebSocket's send (ws.send, this.activeConnection.ws.send in trpc's client, P18) is no effect word. Next: a thunk handed to dispatch runs; a call to a backend by message is outside; WebSocket send is net_send.").
 work_state(w_effect_why_through_framework_calls, open).
+-- 2026-12-19: a value declared as a runtime type of the table (`ws: WebSocket`) now has its methods' effects (wsClient.ts:637, wsConnection.ts:46 net_request). Left: a socket made by `new this.WebSocketPonyfill(url)` and handed through a promise (wsConnection.ts:250), `this.send` in a listener whose `this` is the socket (:218), a getter typed by a generic (`this.activeConnection.ws`, wsClient.ts:967); redux dispatch(thunk), send(), mutate.
 work(w_heldout_bench_does_not_separate,
   "A HELD-OUT BENCH OF THIS SIZE DOES NOT SEPARATE TOOLS (2026-12-19). On trpc (182 files) and Actual's client (975 files) the agent with no tool answered 40 of 40 at the lowest cost (162 s against codegraph's 196 and ROFL's 998); codegraph 39. Tasks of one or two hops are grep's. Next held-out round: tasks where grep drowns (transitive effects, a value through 3+ calls, a callback chain), on a repo of several thousand files, frozen before the run as this one was.").
 work_state(w_heldout_bench_does_not_separate, open).
+work(w_agents_skip_the_world,
+  "FRESH AGENTS DO NOT ASK ROFL ON CODE THEY HAVE NOT SEEN (held-out rerun, 2026-12-19). Of 8 Sonnet agents given the ask-first lines in CLAUDE.md, 5 answered by reading and grep alone; 3 said .rofl/code.rofl is not in the tree (a dot-directory their file listing hides), one scanned again to /tmp. All 40 answers were right, so the cost of ROFL here is only its warm-up and the agents that use it. Next: keep the world where a listing shows it (or say the path is hidden and still there), and measure the ask rate per agent as m_tool_first does on excalidraw.").
+work_state(w_agents_skip_the_world, open).
