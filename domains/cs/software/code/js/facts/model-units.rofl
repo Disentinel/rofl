@@ -1822,6 +1822,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", swallowed).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", handler_throw).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", throws_param).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", rethrown).
+unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", handler_reject).
+unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", rejects_param).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", ends_process).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", thrower_name).
 unit_concludes("domains/cs/software/code/js/rules/js-errors.rofl", named_thrower).
