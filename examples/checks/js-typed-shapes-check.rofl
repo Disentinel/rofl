@@ -1,0 +1,13 @@
+-- js-typed-shapes-check.rofl — the shapes a typed receiver comes in through (world js_typed_shapes), over
+-- examples/checks/typed-shapes/src: `calls.ts` calls `Scene.mutateElement` once a line, the line's number its argument,
+-- each through one way TypeScript states the receiver: a type a package index re-exports (`export * from`), props
+-- taken apart by an interface or an object type, a local taken apart, parameters typed by a function type alias or
+-- a function type in place, a member's type by its key (`App["scene"]`) through a named and a default import, and a
+-- pattern inside a pattern (domains/cs/software/code/js/rules/js-callgraph.rofl, section 9).
+ts_expected(4). ts_expected(5). ts_expected(6). ts_expected(7). ts_expected(8). ts_expected(9). ts_expected(10).
+ts_expected(11). ts_expected(12).
+ts_called(L) :- member_call[flow](C, _, "mutateElement"), at[tree](C, "src/calls.ts", L), resolves[code](C, M),
+                class_method_of[flow](CD, M), type_decl[code](CD, "Scene", _).
+-- both must be empty
+ts_missing(L) :- ts_expected(L), not ts_called(L).
+ts_extra(L)   :- ts_called(L), not ts_expected(L).
