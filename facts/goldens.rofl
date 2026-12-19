@@ -822,7 +822,7 @@ golden_state("ruby_oracle", "3bab46787ac4d545", 88973).
 golden_state("rust_oracle", "3ffdc1d695022677", 105155).
 golden_state("rust_summaries", "2e2c0ac4120de0d5", 110257).
 golden_state("rust_taint", "3994328bca720efe", 113408).
-golden_state("scan_requests", "6a43fe2ca2c0c3b3", 115944).
+golden_state("scan_requests", "d12597c48018951e", 115952).
 golden_state("sealed_provenance", "09cfc3daf0e67184", 682).
 golden_state("sealed_retract", "ecb16ec913531fb1", 656).
 golden_state("sensors_t3", "59b51847eef167dd", 1018).
@@ -1686,7 +1686,7 @@ golden_cost("ruby_oracle", 80696, 97715).
 golden_cost("rust_oracle", 139308, 112162).
 golden_cost("rust_summaries", 146651, 120272).
 golden_cost("rust_taint", 180232, 148749).
-golden_cost("scan_requests", 47054, 115923).
+golden_cost("scan_requests", 47060, 115931).
 golden_cost("sealed_provenance", 163, 669).
 golden_cost("sealed_retract", 145, 668).
 golden_cost("sensors_t3", 200, 718).
@@ -76038,7 +76038,7 @@ golden_rel("rust_taint", "world[main]", 3).
 golden_rel("rust_taint", "wrap[rust]", 74).
 golden_rel("rust_taint", "writes_macro[main]", 2).
 golden_rel("rust_taint", "writes_to[$kernel]", 1342).
-golden_rel("scan_requests", "@other", 394).
+golden_rel("scan_requests", "@other", 396).
 golden_rel("scan_requests", "abrupt_at[code]", 2).
 golden_rel("scan_requests", "abrupt_kind[main]", 4).
 golden_rel("scan_requests", "accounted[audit]", 4).
@@ -76433,6 +76433,8 @@ golden_rel("scan_requests", "own[fixpointplan]", 8).
 golden_rel("scan_requests", "own_name[code]", 2).
 golden_rel("scan_requests", "ox_access_word[main]", 3).
 golden_rel("scan_requests", "ox_bind_site[main]", 6).
+golden_rel("scan_requests", "ox_bodied[main]", 2).
+golden_rel("scan_requests", "ox_body[main]", 2).
 golden_rel("scan_requests", "ox_both_worlds_decl[main]", 4).
 golden_rel("scan_requests", "ox_call_like[main]", 4).
 golden_rel("scan_requests", "ox_chain_link[main]", 4).
@@ -76588,6 +76590,7 @@ golden_rel("scan_requests", "site_source_node[code]", 2).
 golden_rel("scan_requests", "slot[flow]", 3).
 golden_rel("scan_requests", "slot_k[flow]", 12).
 golden_rel("scan_requests", "slot_n[flow]", 3).
+golden_rel("scan_requests", "span[tree]", 2).
 golden_rel("scan_requests", "spec_imported[code]", 2).
 golden_rel("scan_requests", "spec_local[code]", 2).
 golden_rel("scan_requests", "src_shape[code]", 55).
