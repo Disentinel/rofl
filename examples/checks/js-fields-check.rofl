@@ -12,10 +12,19 @@ fld_send("fetch", 9, "body", 12). fld_send("fetch", 9, "body.messages", 12).
 fld_send("mutateElement", 17, "isDeleted", 17). fld_send("stringify", 12, "messages", 12).
 -- an options object built in the function and passed by name is read; one handed in from a caller is not opened
 fld_send("fetch", 23, "method", 22). fld_send("fetch", 23, "body", 22). fld_send("relay", 28, "method", 28).
+-- a value the flow says is an object built elsewhere is said there too: the FormData, the payload a helper makes
+fld_send("fetch", 6, "body", 3). fld_send("fetch", 34, "method", 34). fld_send("fetch", 34, "body", 34).
+fld_send("fetch", 34, "body", 30).
 fld_write(true, 17). fld_write(true, 18). fld_write(false, 19).
 fld_send_at(N, L, P, VL) :- sends[field](N, C, P, V), at[tree](C, "src/a.ts", L), at[tree](V, "src/a.ts", VL).
+-- what each call of `at` hands its `index`: the literal a constant holds, else the argument
+fld_pass(40, 0). fld_pass(41, 41). fld_pass(42, 42).
+fld_pass_at(L, V) :- passes[field]("at", "index", C, V), at[tree](C, "src/a.ts", L), int is type_of(V).
+fld_pass_at(L, VL) :- passes[field]("at", "index", C, V), at[tree](C, "src/a.ts", L), at[tree](V, "src/a.ts", VL).
+fld_pass_missing(L, V) :- fld_pass(L, V), not fld_pass_at(L, V).
+fld_pass_extra(L, V) :- fld_pass_at(L, V), not fld_pass(L, V).
 fld_write_at(V, L) :- writes_field[field]("isDeleted", V, S), at[tree](S, "src/a.ts", L).
--- all four must be empty
+-- all six must be empty
 fld_send_missing(N, L, P, VL) :- fld_send(N, L, P, VL), not fld_send_at(N, L, P, VL).
 fld_send_extra(N, L, P, VL)   :- fld_send_at(N, L, P, VL), not fld_send(N, L, P, VL).
 fld_write_missing(V, L) :- fld_write(V, L), not fld_write_at(V, L).

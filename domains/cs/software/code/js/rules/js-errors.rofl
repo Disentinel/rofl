@@ -13,12 +13,17 @@
 --   unhandled[error](X, How)       a rejection nobody waits for (`rejection`: a promise dropped, an async callback
 --                                  of a timer or an emitter), or a throw out of a callback the event loop runs (`uncaught`)
 --   swallowed[error](T)            a try whose handler is empty: the failure is dropped with no trace
---   rethrown[error](T, S, How)     the handler of T throws again at S, the same error (`same`) or a new one (`wrapped`)
+--   rethrown[error](T, S, How)     the handler of T throws again at S, the same error (`same`) or a new one (`wrapped`),
+--                                  or hands it to the `reject` of the `new Promise` it is in
 --   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
 --   throw_caught[error](Fn, S, T)  the `throw` at S, in the function named Fn, is caught by the try T: in its own
 --                                  body or in a function that calls it (an awaited async one too), at any depth
 --   throw_out[error](Fn, S, Out)   the `throw` at S gets out of Out with no try above it: Out is an entry, or a
---                                  function nothing in the corpus calls (a handler, a callback run later)
+--                                  function nothing in the corpus calls (a handler, a callback run later), or a
+--                                  promise dropped on the floor
+--                                  A `reject(e)` in the executor of `new Promise` is a throw here too: it travels
+--                                  through what returns the promise, `await`, `.then`, and is caught by a try around
+--                                  the `await`, `.catch(h)` or `.then(f, h)`
 --
 -- `rofl why 'escapes(F, throws)'` is the chain from the entry down to the site that fails. A function value the model
 -- does not follow (a callback stored and called later by a library with no row) fails nowhere: what it cannot see it
@@ -100,6 +105,12 @@ throws_param[error](S) :- handler_throw[error](T, S), catch_of[flow](T, H), catc
                           binds[value](P, Name), throws[value](S, V), ref[value](V, Name).
 rethrown[error](T, S, same)    :- handler_throw[error](T, S), throws_param[error](S).
 rethrown[error](T, S, wrapped) :- handler_throw[error](T, S), not throws_param[error](S).
+-- a handler inside the executor of `new Promise` that hands the error to `reject` passes it on as a throw would
+handler_reject[error](T, S) :- catch_of[flow](T, H), inside[tree](H, S), reject_call[flow](_, S).
+rejects_param[error](S) :- handler_reject[error](T, S), catch_of[flow](T, H), catch_param[flow](H, P),
+                           binds[value](P, Name), rejects_with[flow](S, V), ref[value](V, Name).
+rethrown[error](T, S, same)    :- handler_reject[error](T, S), rejects_param[error](S).
+rethrown[error](T, S, wrapped) :- handler_reject[error](T, S), not rejects_param[error](S).
 
 ends_process[error](C) :- call_effect[effect](C, proc_exit).
 
@@ -109,11 +120,16 @@ thrower_name[error](G, N) :- fn_name[code](G, N).
 thrower_name[error](G, "(anonymous)") :- fn_node[code](G), not named_thrower[error](G).
 named_thrower[error](G) :- fn_name[code](G, _).
 throw_fn[error](S, V, N) :- throws[value](S, V), nearest_v[flow](G, S), thrower_name[error](G, N).
+-- a `reject(V)` in the executor of `new Promise` is a throw too, said in the function that makes the promise
+throw_fn[error](S, V, N) :- reject_call[flow](C, S), rejects_with[flow](S, V), nearest_v[flow](G, C), thrower_name[error](G, N).
 throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), caught_at[error](S, T).
 throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), sync_body[code](G), runs[code](C, G),
                                  try_walk[code](T, C).
 throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), async_body[code](G),
                                  resolves[code](C, G), await_arg[code](A, C), try_walk[code](T, A).
+-- a rejected promise is caught where it is awaited in a try, and by `.catch(h)` or `.then(f, h)`
+throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), await_arg[code](A, X), try_walk[code](T, A).
+throw_caught[error](Fn, S, M) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), takes_rejection[flow](M, X).
 -- a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
 -- may be run under a try there, and is claimed neither way
 called_in_corpus[error](G) :- runs[code](_, G).
@@ -122,3 +138,5 @@ called_in_corpus[error](G) :- arg_at[flow](_, _, A), node_of[flow](A, G).
 throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), err_entry[error](G).
 throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), calls_back[code](_, G, later).
 throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), not called_in_corpus[error](G).
+-- ...and gets out of a promise nobody waits for: dropped, not awaited, returned, chained or kept
+throw_out[error](Fn, S, X) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), discards[value](_, X).

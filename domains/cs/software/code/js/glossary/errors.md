@@ -1,7 +1,10 @@
 # Errors
 
 Ask first the ready words: `throw_caught[error]("f", Throw, Try)` where each `throw` in f is caught up the calls,
-`throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above.
+`throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above. A `reject(e)` in the
+`new Promise` that f makes is one of f's throws, followed through `await`, `.then`, `.catch(h)` and `.then(f, h)`.
+
+- `rejected_by[flow](X, V)`: the promise X rejects with V (`new Promise`, an async call, a chain of `.then`).
 
 - `fail_at[error](N, How)`: N may fail: `throw`, a `builtin` that throws, synchronous `io`, a `call` of a function
   that may fail, an `await` of a promise that may reject.

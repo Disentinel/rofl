@@ -32,13 +32,13 @@ Reads:
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [assigned](js-dataflow.rofl.md#assigned), [bare_binder](js-dataflow.rofl.md#bare_binder), [bin_op](js-dataflow.rofl.md#bin_op), [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [free_global](js-dataflow.rofl.md#free_global), [obj_prop](js-dataflow.rofl.md#obj_prop), [pat_in](js-dataflow.rofl.md#pat_in), [pat_local](js-dataflow.rofl.md#pat_local)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [decl_value](js-dataflow.rofl.md#decl_value), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [pat_src](js-dataflow.rofl.md#pat_src), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
 - from outside these files, in the value:
   - <a id="awaits"></a>`awaits`
   - <a id="callee"></a>`callee`
   - <a id="gives"></a>`gives`
   - <a id="member"></a>`member`
-  - <a id="passes"></a>`passes`
   - <a id="template_part"></a>`template_part`
 
 ## Words
@@ -212,7 +212,7 @@ Declared as facts:
    - Y [is written into a parameter of](js-dataflow.rofl.md#assign_param) F;
    - F [uses](js-dataflow.rofl.md#param_use) Name at E;
 4. if [`carries`](#carries)(Src, L) and E [may hold by name alone](js-dataflow.rofl.md#assign_reaches_unscoped) what node a Src Src;
-5. if [`carries`](#carries)(X, L) and [`passes`](#passes)(E, X);
+5. if [`carries`](#carries)(X, L) and [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
 6. if [`carries`](#carries)(X, L) and [`gives`](#gives)(E, X);
 7. if [`carries`](#carries)(X, L) and [`awaits`](#awaits)(E, X);
 8. if all of:
