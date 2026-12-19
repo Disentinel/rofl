@@ -6,7 +6,8 @@
 //!   {"op":"ask","q":L}                  one literal answered as `rofl ask --json` answers it
 //!   {"op":"census"}                     each relation's count and hash, as `rofl mesh` prints them
 //!   {"op":"steps"}                      the steps every worker fired since the world began, and the rows they read
-//!   {"op":"rules","top":N}              the N rules whose joins read the most rows since the last time asked -> {"ok",rules:[[text,rows]]}
+//!   {"op":"rules","top":N,"relations":M}  the N rules whose joins read the most rows, and the M (N) relations that gained the most facts,
+//!                                       since the last time asked -> {"ok",rules:[[text,rows]],relations:[[name,facts,held]],read:[[name,rows]]}
 //!   {"op":"sync"}                       every file whose text on disk moved, taken as an edit -> {"ok",edited,ms}
 //!   {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone a change, found at S too
 //!   {"op":"close"}                      the world ends, its memory given back (`rofl down`) -> {"ok",pid}
@@ -278,7 +279,19 @@ impl Live {
                     let mut top: Vec<(usize, u64)> = by.into_iter().enumerate().filter(|x| x.1 > 0).collect();
                     top.sort_by_key(|x| std::cmp::Reverse(x.1));
                     let n = r["top"].as_u64().unwrap_or(10) as usize;
-                    serde_json::json!({ "ok": true, "rules": top.iter().take(n).map(|&(i, c)| serde_json::json!([self.prog.rules[i].text, c])).collect::<Vec<_>>() })
+                    let by = std::mem::take(&mut *super::eval::REL_ROWS.lock().unwrap());
+                    let mut rels: Vec<(usize, u64)> = by.into_iter().enumerate().filter(|x| x.1 > 0).collect();
+                    rels.sort_by_key(|x| std::cmp::Reverse(x.1));
+                    let rel = |i: usize| self.prog.rels[i].name.clone();
+                    let by = std::mem::take(&mut *super::eval::REL_READS.lock().unwrap());
+                    let mut read: Vec<(usize, u64)> = by.into_iter().enumerate().filter(|x| x.1 > 0).collect();
+                    read.sort_by_key(|x| std::cmp::Reverse(x.1));
+                    let grown: Vec<serde_json::Value> = {
+                        let sets = self.sets.lock().unwrap();
+                        let held = |i: usize| sets.iter().map(|sh| sh[i].n.saturating_sub(sh[i].dead_n) as u64).sum::<u64>();
+                        rels.iter().take(r["relations"].as_u64().map_or(n, |m| m as usize)).map(|&(i, c)| serde_json::json!([rel(i), c, held(i)])).collect()
+                    };
+                    serde_json::json!({ "ok": true, "rules": top.iter().take(n).map(|&(i, c)| serde_json::json!([self.prog.rules[i].text, c])).collect::<Vec<_>>(), "relations": grown, "read": read.iter().take(n).map(|&(i, c)| serde_json::json!([rel(i), c])).collect::<Vec<_>>() })
                 }
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
                 Some("close") => {

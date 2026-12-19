@@ -278,6 +278,10 @@ struct Meter<'a> {
     took: std::collections::BTreeMap<usize, (f64, u64)>,
     /// the rules whose joins read most while the n-th file came in, as the live world says them
     rules: std::collections::BTreeMap<usize, Vec<(String, u64)>>,
+    /// the relations that gained most facts while the n-th file came in
+    grew: std::collections::BTreeMap<usize, Vec<(String, u64, u64)>>,
+    /// the relations whose rows the joins read most while the n-th file came in
+    read: std::collections::BTreeMap<usize, Vec<(String, u64)>>,
 }
 
 /// A step of the curve of no more files than this is walked one file at a time in the live world.
@@ -300,7 +304,7 @@ impl Meter<'_> {
                 },
             };
             if let (Some(mut l), Some((&m, &sm))) = (live, if one { self.memo.range(..n) } else { self.memo.range(..=n) }.next_back()) {
-                let (each, took, rules) = (&mut self.each, &mut self.took, &mut self.rules);
+                let (each, took, rules, grew, read) = (&mut self.each, &mut self.took, &mut self.rules, &mut self.grew, &mut self.read);
                 let moved = l.to(facts, m).and_then(|_| {
                     let t0 = std::time::Instant::now();
                     if !one || n <= m {
@@ -313,8 +317,11 @@ impl Meter<'_> {
                         let d = l.to(facts, i)?;
                         took.insert(i, (t1.elapsed().as_secs_f64(), l.reads - r1));
                         each.insert(i, d);
-                        if let Some(a) = l.ask(serde_json::json!({ "op": "rules", "top": 5 })) {
-                            rules.insert(i, a["rules"].as_array().into_iter().flatten().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_u64()?))).collect());
+                        if let Some(a) = l.ask(serde_json::json!({ "op": "rules", "top": 5, "relations": 1000 })) {
+                            let pairs = |k: &str| a[k].as_array().into_iter().flatten().filter_map(|r| Some((r[0].as_str()?.to_string(), r[1].as_u64()?, r[2].as_u64().unwrap_or(0)))).collect::<Vec<_>>();
+                            rules.insert(i, pairs("rules").into_iter().map(|r| (r.0, r.1)).collect());
+                            grew.insert(i, pairs("relations"));
+                            read.insert(i, pairs("read").into_iter().map(|r| (r.0, r.1)).collect());
                         }
                         sum += d;
                     }
@@ -396,7 +403,7 @@ pub fn main(args: Vec<String>) {
         b
     });
     let facts = base.as_ref().and_then(|_| scan_alone(&scans, &config, &code));
-    let mut sl = Meter { sl, live: None, base: base.zip(facts), memo: Default::default(), each: Default::default(), took: Default::default(), rules: Default::default() };
+    let mut sl = Meter { sl, live: None, base: base.zip(facts), memo: Default::default(), each: Default::default(), took: Default::default(), rules: Default::default(), grew: Default::default(), read: Default::default() };
     if !json {
         println!("{} files the scans of {} read; {}", code.len(), world.display(), if sl.base.is_some() { "the first point evaluated, the rest taken by delta in it kept live" } else { "each point explained afresh under the clock" });
     }
@@ -481,12 +488,32 @@ pub fn main(args: Vec<String>) {
         // afresh, whose clock an exploding world stops before it says anything
         if let Some((j, rs)) = dear.first().filter(|_| walked).and_then(|&(j, _)| Some((j, sl.rules.get(&j)?.clone()))) {
             let f = rel(&code[j - 1]);
-            culprit = serde_json::json!({ "file": f, "base_files": j - 1, "cost": cost, "dearest": dear.iter().take(5).map(|(j, d)| serde_json::json!({ "file": rel(&code[j - 1]), cost: d })).collect::<Vec<_>>(), "rules": rs.iter().map(|r| serde_json::json!({ "rule": r.0, "rows_read": r.1 })).collect::<Vec<_>>() });
+            let all = sl.grew.get(&j).cloned().unwrap_or_default();
+            // the relation that swelled: of what the dearest rule reads (not under `not`), the one that gained most
+            let swollen = rs.first().and_then(|r| {
+                let reads = premises(&r.0);
+                all.iter().find(|g| reads.contains(&g.0)).cloned()
+            });
+            let gs: Vec<_> = all.into_iter().take(5).collect();
+            let rd = sl.read.get(&j).cloned().unwrap_or_default();
+            let pct = |g: &(String, u64, u64)| 100.0 * g.1 as f64 / g.2.saturating_sub(g.1).max(1) as f64;
+            culprit = serde_json::json!({ "swollen": swollen.as_ref().map(|g| serde_json::json!({ "relation": g.0, "new_facts": g.1, "held": g.2 })), "file": f, "base_files": j - 1, "cost": cost, "dearest": dear.iter().take(5).map(|(j, d)| serde_json::json!({ "file": rel(&code[j - 1]), cost: d })).collect::<Vec<_>>(), "rules": rs.iter().map(|r| serde_json::json!({ "rule": r.0, "rows_read": r.1 })).collect::<Vec<_>>(), "relations": gs.iter().map(|g| serde_json::json!({ "relation": g.0, "new_facts": g.1, "held": g.2 })).collect::<Vec<_>>(), "read": rd.iter().map(|g| serde_json::json!({ "relation": g.0, "rows_read": g.1 })).collect::<Vec<_>>() });
             if !json {
                 println!("\nthe file that sets it off: {f}, with the {} files before it in the live world", j - 1);
                 println!("the rules whose joins it made read most:");
                 for r in &rs {
                     println!("  {} rows: {}", r.1, r.0);
+                }
+                println!("the relations whose rows its rules read most:");
+                for g in &rd {
+                    println!("  {} rows: {}", g.1, g.0);
+                }
+                println!("the relations it made gain most facts, and by how much of what each held before:");
+                for g in &gs {
+                    println!("  {} facts, +{:.0} %: {}", g.1, pct(g), g.0);
+                }
+                if let Some(g) = &swollen {
+                    println!("the relation that swelled under the dearest rule: {}, {} facts more, +{:.0} % of what it held", g.0, g.1, pct(g));
                 }
             }
         } else {
@@ -550,7 +577,22 @@ pub fn main(args: Vec<String>) {
     let _ = std::fs::remove_dir_all(&sl.sl.tmp);
     let _ = std::fs::remove_file(&lw);
     if json {
-        let each: Vec<_> = sl.each.iter().map(|(&j, &d)| serde_json::json!([rel(&code[j - 1]), d, sl.took.get(&j).map(|t| t.0), sl.took.get(&j).map(|t| t.1), sl.rules.get(&j).and_then(|r| r.first()).map(|r| &r.0)])).collect();
+        let each: Vec<_> = sl.each.iter().map(|(&j, &d)| serde_json::json!([rel(&code[j - 1]), d, sl.took.get(&j).map(|t| t.0), sl.took.get(&j).map(|t| t.1), sl.rules.get(&j).and_then(|r| r.first()).map(|r| &r.0), sl.grew.get(&j).and_then(|r| r.first()).map(|r| &r.0)])).collect();
         println!("{}", serde_json::json!({ "files": code.len(), "points": said, "culprit": culprit, "each": each }));
     }
+}
+
+/// The relations a rule's text reads, `name[book]` before each `(` of its body, those under `not` left out.
+fn premises(rule: &str) -> Vec<String> {
+    let body = rule.split_once(":-").map_or("", |b| b.1);
+    let mut out = Vec::new();
+    for (k, _) in body.match_indices("](") {
+        let Some(open) = body[..k].rfind('[') else { continue };
+        let name = body[..open].rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
+        let before = body[..open - name.len()].trim_end();
+        if !name.is_empty() && !before.ends_with("not") {
+            out.push(format!("{name}{}", &body[open..=k]));
+        }
+    }
+    out
 }
