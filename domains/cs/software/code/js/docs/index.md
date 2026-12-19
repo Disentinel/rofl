@@ -5,9 +5,9 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1056 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 13 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 149 | 46 | 1 | 39 | 0 | 204 | 21 | 3 | 17 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 150 | 46 | 1 | 39 | 0 | 208 | 21 | 3 | 17 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
-| [js-callgraph](js-callgraph.rofl.md) | 576 | 198 | 90 | 99 | 31 | 828 | 85 | 8 | 64 | 0 |
+| [js-callgraph](js-callgraph.rofl.md) | 582 | 201 | 91 | 101 | 31 | 837 | 86 | 8 | 64 | 0 |
 | [js-concat](js-concat.rofl.md) | 193 | 63 | 0 | 52 | 2 | 316 | 23 | 7 | 11 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 135 | 17 | 2 | 13 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 250 | 94 | 69 | 15 | 11 | 279 | 27 | 5 | 33 | 0 |
@@ -22,16 +22,16 @@
 | [js-guards](js-guards.rofl.md) | 74 | 30 | 0 | 27 | 0 | 151 | 12 | 2 | 10 | 0 |
 | [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| [js-modules](js-modules.rofl.md) | 254 | 139 | 104 | 30 | 0 | 353 | 39 | 5 | 22 | 0 |
+| [js-modules](js-modules.rofl.md) | 261 | 140 | 104 | 31 | 0 | 367 | 39 | 5 | 22 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
-| [js-search](js-search.rofl.md) | 211 | 44 | 0 | 35 | 2 | 95 | 13 | 4 | 9 | 0 |
+| [js-search](js-search.rofl.md) | 223 | 47 | 0 | 37 | 2 | 99 | 12 | 4 | 9 | 0 |
 | [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 34 | 16 | 4 | 31 | 0 |
 | [js-surface](js-surface.rofl.md) | 108 | 62 | 1 | 60 | 3 | 200 | 15 | 1 | 12 | 0 |
 | [js-taint](js-taint.rofl.md) | 83 | 21 | 0 | 13 | 1 | 106 | 7 | 6 | 5 | 0 |
 | [js-types](js-types.rofl.md) | 51 | 23 | 1 | 21 | 1 | 102 | 10 | 1 | 20 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-1035 heads without a phrase across these files.
+1040 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1885,5 +1885,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `field_init` in the flow and in the code
 - `new_of` in the code and in the flow
 - `effect_of` in the effect and in the flow
+- `uses` in the code and in the audit
 - `arg_at` in the flow and in the main
 

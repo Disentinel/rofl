@@ -35,6 +35,7 @@ Reads:
   - <a id="kind_needs"></a>A kind K needs a feature F in a language L (`kind_needs(L, K, F)`)
   - <a id="provides"></a>A release P provides the feature F (`provides(P, F)`)
   - <a id="release"></a>A release R is a release (`release(R)`)
+- from js-callgraph, in the code: [uses](js-callgraph.rofl.md#uses)
 - from js-model, in the code: [ast_node](js-model.rofl.md#ast_node)
 - from js-structure, in the code: [ast_name](js-structure.rofl.md#ast_name)
 - from outside these files, in the code:
@@ -54,7 +55,7 @@ Reads:
 
 Phrases this file defines in one step, each by the sentence it stands for:
 
-- <a id="used_feature"></a>A feature is used if some node [uses the feature](#uses) it.
+- <a id="used_feature"></a>A feature is used if [`uses`](js-callgraph.rofl.md#uses)(something, it) in the audit.
 - <a id="unsupported_in"></a>File fails somewhere in an environment E for a feature F if File [fails](#unsupported_at) at some line in E for F.
 - <a id="lost_feature"></a>A feature is lost between an environment From and To if some node [is lost](#lost) from From to To by it.
 - <a id="any_env_has"></a>A feature is supported somewhere if some environment [supports](#env_has) it.
@@ -96,38 +97,37 @@ Phrases this file defines in one step, each by the sentence it stands for:
 > can tell ES2015 from ES2020. Top-level `await` is decided by an ancestor:
 > `ast_attr(F, async, true)` marks every function form the scanner emits.
 
-<a id="uses"></a>A node N uses the feature F either:
+`uses`(N, F), in the audit either:
 
 1. if all of:
-   - N [is of kind](js-model.rofl.md#ast_node) K;
+   - a node N [is of kind](js-model.rofl.md#ast_node) K;
    - a language L [is the environment language](#env_lang);
-   - K [needs](#kind_needs) F in L;
+   - K [needs](#kind_needs) a feature F in L;
 2. if all of:
-   - N [is of kind](js-model.rofl.md#ast_node) K;
+   - a node N [is of kind](js-model.rofl.md#ast_node) K;
    - a language L [is the environment language](#env_lang);
    - [`attr_needs`](#attr_needs)(L, K, Key, V, F);
    - [the attribute](#ast_attr) Key of N is V;
 3. if all of:
-   - N [is of kind](js-model.rofl.md#ast_node) K;
+   - a node N [is of kind](js-model.rofl.md#ast_node) K;
    - a language L [is the environment language](#env_lang);
-   - K [needs at](#child_needs) a field Field holding Name F in L;
+   - K [needs at](#child_needs) a field Field holding Name a feature F in L;
    - the Field of N [is named](js-structure.rofl.md#ast_name) Name.
 
 > Order is for cost: the two-row table binds Key and V, `ast_attr` is probed
 > by the rare `async=true`, and only then does `ast_within` walk down. The
 > negation goes last with N bound.
 
-A node
-
-- <a id="within_attr"></a>contains the attribute Key holding V if all of:
+<a id="within_attr"></a>A node contains the attribute Key holding V if all of:
   - [`outside_attr_needs`](#outside_attr_needs)(something, something, Key, V, something);
   - [the attribute](#ast_attr) Key of a node X is V;
   - [`inside`](#inside)(X, it).
-- uses the feature F if all of:
-  - it [is of kind](js-model.rofl.md#ast_node) K;
+
+`uses`(N, F), in the audit if all of:
+  - a node N [is of kind](js-model.rofl.md#ast_node) K;
   - a language L [is the environment language](#env_lang);
   - [`outside_attr_needs`](#outside_attr_needs)(L, K, Key, V, F);
-  - unless it [contains the attribute](#within_attr) Key holding V.
+  - unless N [contains the attribute](#within_attr) Key holding V.
 
 ## 3. THE VERDICT. `unsupported` is the whole answer; everything below is a
 
@@ -136,7 +136,7 @@ A node
 
 <a id="unsupported"></a>A node fails in an environment E for a feature F if all of:
   - E [is an environment](#environment);
-  - it [uses the feature](#uses) F;
+  - [`uses`](js-callgraph.rofl.md#uses)(it, F) in the audit;
   - unless E [supports](#env_has) F.
 
 <a id="unsupported_at"></a>File fails at Line in an environment E for a feature F if all of:
@@ -145,11 +145,11 @@ A node
   - [`at`](#at)(N, something, Line).
 
 <a id="uses_at"></a>File uses the feature F at Line if all of:
-  - a node N [uses the feature](#uses) F;
+  - [`uses`](js-callgraph.rofl.md#uses)(N, F) in the audit;
   - [`at`](#at)(N, File, something);
   - [`at`](#at)(N, something, Line).
 
-<a id="uses_kind"></a>A kind K is seen using a feature F if a node N [uses the feature](#uses) F and N [is of kind](js-model.rofl.md#ast_node) K.
+<a id="uses_kind"></a>A kind K is seen using a feature F if [`uses`](js-callgraph.rofl.md#uses)(N, F) in the audit and a node N [is of kind](js-model.rofl.md#ast_node) K.
 
 > «Валидна ли эта программа в окружении X?» — total over the files scanned,
 > so a clean file produces a POSITIVE row: a silence cannot be told from a
