@@ -104,6 +104,20 @@ Reads:
    - [`lib_spec`](#lib_spec)(S, R);
 3. if O [refers to the free](js-dataflow.rofl.md#free_global) R in some file and N is "".
 
+> a global read off the global object is that global: `window.localStorage` is `localStorage`
+
+`api_root`(O, K, "") if all of:
+  - [`member`](#member)(O, G, K);
+  - a node G [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
+  - [`global_object`](#global_object)(Name);
+  - [`api_table_root`](#api_table_root)(K).
+
+`global_object` includes "window", "self", "globalThis", "global".
+
+Declared as facts:
+
+- <a id="global_object"></a>`global_object` — rows in this file
+
 > ...and a value that may be the global the table says, from where it was taken (`module.exports = typeof URL ===
 > "function" ? URL : require("url").URL`, then `new (require("./url"))(s)` in another file)
 

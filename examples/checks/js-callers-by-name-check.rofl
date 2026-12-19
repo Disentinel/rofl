@@ -1,0 +1,19 @@
+-- js-callers-by-name-check.rofl — the call graph asked by a function's name, each call at its line (world
+-- js_callers_by_name), over examples/checks/callers-by-name/src/a.ts: `callers[code]("save", Site, Caller)` finds the
+-- free function's calls and the method's alike, one made in a callback and one at the top of the file;
+-- `callees[code]("run", Site, Callee)` finds the calls written in `run`, its callback's too; `window.localStorage` is
+-- `localStorage`, so `remember` writes to disk and `later` through it (domains/cs/software/code/js/rules/js-callgraph.rofl,
+-- section 5; js-api-effects.rofl).
+cbn_caller(4). cbn_caller(5). cbn_caller(6). cbn_caller(8).
+cbn_callee(4). cbn_callee(5). cbn_callee(6).
+cbn_writer(9). cbn_writer(10).
+cbn_caller_at(L) :- callers[code]("save", S, _), at[tree](S, "src/a.ts", L).
+cbn_callee_at(L) :- callees[code]("run", S, _), at[tree](S, "src/a.ts", L).
+cbn_writer_at(L) :- effect_of[effect](F, disk_write), at[tree](F, "src/a.ts", L).
+-- all six must be empty
+cbn_caller_missing(L) :- cbn_caller(L), not cbn_caller_at(L).
+cbn_caller_extra(L)   :- cbn_caller_at(L), not cbn_caller(L).
+cbn_callee_missing(L) :- cbn_callee(L), not cbn_callee_at(L).
+cbn_callee_extra(L)   :- cbn_callee_at(L), not cbn_callee(L).
+cbn_writer_missing(L) :- cbn_writer(L), not cbn_writer_at(L).
+cbn_writer_extra(L)   :- cbn_writer_at(L), not cbn_writer(L).
