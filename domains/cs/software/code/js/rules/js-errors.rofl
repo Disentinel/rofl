@@ -15,6 +15,10 @@
 --   swallowed[error](T)            a try whose handler is empty: the failure is dropped with no trace
 --   rethrown[error](T, S, How)     the handler of T throws again at S, the same error (`same`) or a new one (`wrapped`)
 --   ends_process[error](C)         C ends the process (`process.exit`, `abort`)
+--   throw_caught[error](Fn, S, T)  the `throw` at S, in the function named Fn, is caught by the try T: in its own
+--                                  body or in a function that calls it (an awaited async one too), at any depth
+--   throw_out[error](Fn, S, Out)   the `throw` at S gets out of Out with no try above it: Out is an entry, or a
+--                                  function nothing in the corpus calls (a handler, a callback run later)
 --
 -- `rofl why 'escapes(F, throws)'` is the chain from the entry down to the site that fails. A function value the model
 -- does not follow (a callback stored and called later by a library with no row) fails nowhere: what it cannot see it
@@ -98,3 +102,23 @@ rethrown[error](T, S, same)    :- handler_throw[error](T, S), throws_param[error
 rethrown[error](T, S, wrapped) :- handler_throw[error](T, S), not throws_param[error](S).
 
 ends_process[error](C) :- call_effect[effect](C, proc_exit).
+
+-- WHERE ONE THROW ENDS: the thrown value travels up the calls as `thrown_by` (js-controlflow.rofl) carries it, and is
+-- caught at the first try around a call it passes; a function with no name is `(anonymous)`
+thrower_name[error](G, N) :- fn_name[code](G, N).
+thrower_name[error](G, "(anonymous)") :- fn_node[code](G), not named_thrower[error](G).
+named_thrower[error](G) :- fn_name[code](G, _).
+throw_fn[error](S, V, N) :- throws[value](S, V), nearest_v[flow](G, S), thrower_name[error](G, N).
+throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), caught_at[error](S, T).
+throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), sync_body[code](G), runs[code](C, G),
+                                 try_walk[code](T, C).
+throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), async_body[code](G),
+                                 resolves[code](C, G), await_arg[code](A, C), try_walk[code](T, A).
+-- a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
+-- may be run under a try there, and is claimed neither way
+called_in_corpus[error](G) :- runs[code](_, G).
+called_in_corpus[error](G) :- resolves[code](_, G).
+called_in_corpus[error](G) :- arg_at[flow](_, _, A), node_of[flow](A, G).
+throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), err_entry[error](G).
+throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), calls_back[code](_, G, later).
+throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), not called_in_corpus[error](G).
