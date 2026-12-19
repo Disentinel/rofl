@@ -35,6 +35,13 @@ package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
 - **Keep conclusions, not the world.** `rofl ask L FILES --out V.rofl` writes the rows as a volume of facts instead
   of printing them; a world file with `loads("vols/")` loads a folder of such volumes, so the next session asks
   over the conclusions alone, without the code facts they came from.
+- **A request and a state change, by field.** `rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl` gives,
+  for every call written `fetch` (or any name: `post`, `mutateElement`), each field of the objects it is handed and
+  the expression that fills it: `method`, `headers.Content-Type`, `body.title` where the body is a FormData filled by
+  `append` or `JSON.stringify({...})`. `rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl` gives each
+  place the field is written with that value, `o.k = v` or `{ k: v }`, the value followed through variables; leave
+  the value open (`V`) to see every value it is written with. Both read the objects through the value flow, so an
+  options object built elsewhere and passed by name is read the same.
 - **A join is a rule.** `rofl ask` takes one literal. Write `edge(F, C, G) :- nearest_fn[code](F, C),
   runs[code](C, G).` in a file of the world and ask `edge(F, C, G)`: caller, call site, callee.
 - **Name your own relations apart from the model's.** A rule of yours named like a relation the library declares a
