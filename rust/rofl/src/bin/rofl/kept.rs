@@ -410,10 +410,10 @@ fn keep_bounded(s: &mut rofl::session::Session, kept: &str, note: &str, chain: &
 
 /// A world of mesh's rows (mesh/image.rs) kept at `kept`, written beside it and renamed over it once whole; `capped`,
 /// a question verb's, under the cache's cap, the older worlds pushed out. The bytes written.
-pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String> {
+pub fn keep_words<W: AsRef<[u64]>>(kept: &str, words: &[W], capped: bool) -> Result<u64, String> {
     let dir = Path::new(kept).parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let bytes = words.len() as u64 * 8;
+    let bytes = words.iter().map(|w| w.as_ref().len() as u64 * 8).sum();
     if rofl::brk!("kept_orphans_ignored" => false; true) {
         sweep_orphans(dir);
     }
@@ -421,7 +421,7 @@ pub fn keep_words(kept: &str, words: &[u64], capped: bool) -> Result<u64, String
         fits(kept, bytes)?;
     }
     let new = rofl::brk!("kept_shared_temp" => format!("{kept}.part"); format!("{kept}.{}.part", std::process::id()));
-    rofl::mesh::image::write_words(&new, words).map_err(|e| {
+    rofl::mesh::image::write_parts(&new, words).map_err(|e| {
         let _ = std::fs::remove_file(&new);
         format!("{kept}: {e}")
     })?;

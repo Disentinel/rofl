@@ -144,8 +144,8 @@ export function inheritText(text: string, previous: string): string {
   let skip = false;
   for (const l of text.split('\n')) {
     const m = /^(?:node|line|start|child|attr|file)\[ast_oxc\]\((n[0-9a-f]{16}_)/.exec(l);
-    if (m && to.has(m[1])) { skip = true; if (!done.has(m[1])) { done.add(m[1]); out.push(...to.get(m[1])!); } continue; }
-    if (skip && !m && !/^(--|\w+(\[\w+\])?\()/.test(l) && l !== '') continue;
+    if (m && to.has(m[1])) { skip = true; if (!done.has(m[1])) { done.add(m[1]); for (const f of to.get(m[1])!) out.push(f); } continue; }
+    if (skip && !m && !/^(--|\w+(\[\w+\])?\()/.test(l)) continue;
     skip = false;
     out.push(l);
   }

@@ -622,6 +622,15 @@ bet(t_blowup_relation, "rofl explain --scale names the relation that swelled, no
 observed(m_blowup_named, 3, 20261219, "#535: asked and key_on by rule, the explosion by file, rule and the relation it swelled (node_of[flow] +146 %)").
 result(t_blowup_relation, m_blowup_named, 2, 3).
 learned(k_the_swollen_relation_is_the_premise_the_dearest_file_grew_most, t_blowup_relation).
+-- the brief sprint-first-index (thread «Проиндексировать excalidraw быстро на слабой машине», 2026-12-19): the whole of
+-- excalidraw on Vadim's work box (2 cores, 2 GB) died after its evaluation, the copies made for the kept world in the heap
+measure(m_first_index_s, compete, "first callers ask over the whole excalidraw, release, 4 cores, seconds").
+observed(m_first_index_s, 27, 20261219, "26.8 s, main 3957b9e, 656 files without tests, calls_in[code] of mutateElement, 9.1 GB peak; in 2 GB on 2 cores dead at 35.9 s; codegraph 1.6.7 10.0 s / 1.3 GB").
+bet(t_first_index, "the copies made after an evaluation (the state kept, the image's rows) go to disk past the wall and the image is written without a copy: the whole excalidraw answers on a 2 core, 2 GB box, slower rather than dead, the answers byte-equal").  aims_at(t_first_index, compete).  forecast(t_first_index, m_first_index_s, down).
+observed(m_first_index_s, 26, 20261219, "25.6 s, the branch of t_first_index: 6.6 GB peak; in 2 GB on 2 cores 50.5 s, answered, 0.18 s again from the kept world; 65 answers equal").
+result(t_first_index, m_first_index_s, 27, 26).
+runs(pr_539, t_first_index).
+learned(k_the_peak_after_an_evaluation_was_its_copies_not_its_witnesses, t_first_index).
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
 bar(m_pr_to_main_min, 36, 20261218).
@@ -692,3 +701,18 @@ bet(t_cell_errors_cs, "errors in C#: what may throw (a throw, a call of .NET who
 -- 54 rethrow (8 same, 17 wrapped, 29 hidden), 3 123 calls of .NET may throw
 observed(m_analysis_cells, 120, 20261218, "errors in C# done (world csharp_errors: what leaves 19 failing cases and of which class, by a throw, a .NET call that throws by the runtime's own sources or a call of the corpus; 16 handlers that took one, a filter when (e is T), rethrown same, reset, wrapped and hidden, Main, a thread and an async void that end the process, a task dropped; 44 of 45, 0 wrong classes but MAYs)").
 result(t_cell_errors_cs, m_analysis_cells, 119, 120).
+-- callers on the whole excalidraw against codegraph (brief sprint-callers-recall, 2026-12-19): three probe symbols, the
+-- function mutateElement, the method Scene.mutateElement, the hook useApp; truth by grep over packages/ without tests
+-- (548 files, 72 caller files); codegraph 1.6.7 finds 62 and 2 false
+measure(m_callers_recall, compete, "files that call the probe symbols found by ROFL, of those grep truth names, whole excalidraw, percent").  target(m_callers_recall, at_least, 86).
+observed(m_callers_recall, 85, 20261219, "main 3957b9e: 61 of 72 (mutateElement 12/12, Scene.mutateElement 26/37, useApp 23/23), 0 false, 30 s and 4.3 GB on 4 cores; codegraph 62 of 72 (86 %), 2 false").
+bet(t_callers_recall, "a call on a receiver only a TypeScript type names is resolved in the shapes excalidraw writes it: a type a package index re-exports, props taken apart, parameters a function type alias gives, a member type by its key through a default import (11 files of Scene.mutateElement)").  aims_at(t_callers_recall, compete).  forecast(t_callers_recall, m_callers_recall, up).  runs(pr_538, t_callers_recall).
+observed(m_callers_recall, 100, 20261219, "#538: 72 of 72 (Scene.mutateElement 37/37), 0 false, 29 s and 4.3 GB on 4 cores; world js_typed_shapes").
+result(t_callers_recall, m_callers_recall, 85, 100).
+learned(k_typed_receivers_hide_in_how_typescript_states_a_type_not_in_the_call, t_callers_recall).
+-- request fields and field writes (brief sprint-bench21-losses, section B: tasks B1 FormData fields, B2 headers and body of
+-- a POST, B5 where isDeleted = true); excalidraw packages without tests (549 files), fresh Sonnet, both tools warm
+measure(m_tasks_won, compete, "of the ~20 typical coding tasks on excalidraw, how many a fresh agent with ROFL answers right at no more query cost than with codegraph; warm-up (indexing once) counted apart").  target(m_tasks_won, at_least, 21).
+bet(t_field_words, "two words over the value flow: sends[field](Name, Call, Path, Value), what a call is handed field by field two deep (an options literal, one built in the same function, a FormData filled by append, JSON.stringify's object), and writes_field[field](Key, Value, Site), where a field is written with a value (o.k = v, { k: v } beside a spread or handed to an updater, the value through flow); world js_fields").  aims_at(t_field_words, compete).  forecast(t_field_words, m_tasks_won, up).  runs(pr_543, t_field_words).
+observed(m_tasks_won, 12, 20261219, "B1, B5 won, B2 even (js-fields.rofl): ROFL answered all three through the tool, sends[field](\"fetch\", ...) once for B1 and B2, writes_field[field](\"isDeleted\", true, S) for B5 (18 of 18 grep sites, and 2 the flow says may be true): 66 K tokens, 3 calls, 17 s; codegraph 65 K, 4 calls, 21 s, B2 by its explore, B1 by sed, B5 by grep; warm-up of the two words 36 s + 30 s, 6.5 GB heap (the value flow's own cost), then 0 s a question").
+result(t_field_words, m_tasks_won, 10, 12).
