@@ -115,4 +115,18 @@ await put(columns ? toColumns(host) : host.join('\n') + '\n');
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);
+if (out && code === 0) askFirst(out);
 process.exitCode = code;
+
+/** An agent reads the project's CLAUDE.md before its first search and nothing of rofl's: where neither it nor
+ * AGENTS.md says `rofl ask`, the lines for it (the block at the top of AGENTS.md), over the file just written. */
+function askFirst(file: string) {
+  const said = ['CLAUDE.md', 'AGENTS.md'].some((f) => { try { return fs.readFileSync(f, 'utf8').includes('rofl ask'); } catch { return false; } });
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const guide = [path.resolve(here, '../../../../../../AGENTS.md'), path.resolve(here, '../../../../../../guide/AGENTS.md')].find((f) => fs.existsSync(f));
+  if (said || !guide) return;
+  const text = fs.readFileSync(guide, 'utf8'), at = text.indexOf('## Paste this into');
+  const block = text.slice(at, text.indexOf('\n## ', at + 1)).split('\n').filter((l) => l.startsWith('    ')).map((l) => l.slice(4));
+  const rel = path.relative(process.cwd(), path.resolve(file)) || file;
+  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${block.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}`)}\n`);
+}

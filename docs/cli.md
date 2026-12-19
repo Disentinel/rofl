@@ -120,7 +120,7 @@ name. A global or a library's member is asked by its name the same way (`callers
 names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself or through its calls,
 at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
-378 functions through promiseTry and is 32.
+378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
 
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
 method, class, interface or type named f. A model's plan says which question is answered whole
@@ -1179,7 +1179,11 @@ The JS model writes the same words over the same table (`effects/vocabulary.rofl
 of values (the module a value came out of, a name an import takes from it, a runtime global), so
 `rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. A global read off the global object (`window`, `self`, `globalThis`, `global`) is that global: `window.localStorage.setItem` writes to disk as `localStorage.setItem` does. `call_effect[effect]`, `effect_of[effect]`,
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
-`graph_effects`'s TypeScript.
+`graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
+each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
+(a function of the program it runs has What), `"nothing outside"` (What the API or the function of the program, which
+has none) or `"unknown"` (What the API no table says, `""` where the model does not know what the call runs); an empty
+`effect_of` is read so without reading the code.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
