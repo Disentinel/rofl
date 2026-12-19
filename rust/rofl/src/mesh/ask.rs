@@ -145,14 +145,16 @@ pub fn places(rels: &[Rows], a: &Answer, q: &str) -> Vec<(String, Vec<String>)> 
         }
     };
     // (a node is an atom, its number made from its text: only the rows of the answer's nodes are read as text)
-    let want: std::collections::HashSet<u64> = a.rows.iter().flatten().map(|v| d.atom(v)).collect();
+    // (a node a scanner names by a string, as rs_tree does, is said quoted)
+    let quoted = |v: &str| v.strip_prefix('"').and_then(|q| q.strip_suffix('"')).map(str::to_string);
+    let want: std::collections::HashMap<u64, &String> = a.rows.iter().flatten().map(|v| (quoted(v).map_or_else(|| d.atom(v), |q| d.str(&q)), v)).collect();
     let rows = |name: &str, arity: usize| rels.iter().find(|r| r.name == name && r.arity == arity).map(|r| r.rows);
     let sites: Vec<String> = rows("site[fixpointplan]", 2).map_or_else(Vec::new, |v| v.chunks(2).map(|r| format!("{}[{}]", text(r[0]), text(r[1]))).collect());
     let mut at: std::collections::HashMap<String, Vec<String>> = Default::default();
     for s in &sites {
         for r in rows(s, 3).into_iter().flat_map(|v| v.chunks(3)) {
-            if want.contains(&r[0]) {
-                at.entry(text(r[0])).or_insert_with(|| r[1..].iter().map(|&v| text(v)).collect());
+            if let Some(v) = want.get(&r[0]) {
+                at.entry((*v).clone()).or_insert_with(|| r[1..].iter().map(|&v| text(v)).collect());
             }
         }
     }
@@ -162,8 +164,8 @@ pub fn places(rels: &[Rows], a: &Answer, q: &str) -> Vec<(String, Vec<String>)> 
             continue;
         }
         for r in rows(&format!("{}[{}]", text(w[2]), text(w[3])), 5).into_iter().flat_map(|v| v.chunks(5)) {
-            if want.contains(&r[0]) {
-                at.insert(text(r[0]), r[1..].iter().map(|&v| text(v)).collect());
+            if let Some(v) = want.get(&r[0]) {
+                at.insert((*v).clone(), r[1..].iter().map(|&v| text(v)).collect());
             }
         }
     }

@@ -421,7 +421,54 @@ In the code:
   - [`inside`](#inside)(X, C);
   - [`api_full`](#api_full)(C, T).
 
+> why a function named Name has the effects it has, or none: each call written in it and what the model says of it, so
+> that an empty effect_of is read without reading the code. Says: "does" (What the effect), "does through" (a function
+> of the program it runs has What), "nothing outside" (What the API, or the function of the program it runs, has none),
+> "unknown" (What the API no table says, or "" where the model does not know what the call runs)
+
 In the effect:
+
+<a id="effect_why"></a>`effect_why`(Name, C, N, E) either:
+
+1. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - [`call_effect`](#call_effect)(C, E);
+   - N is "does";
+2. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - C [runs the function](js-callgraph.rofl.md#runs) G;
+   - [the effect](#effect_of) of G is E;
+   - N is "does through";
+3. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - C [runs the function](js-callgraph.rofl.md#runs) E;
+   - N is "nothing outside";
+   - unless [the effect](#effect_of) of E is some effect;
+4. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - [`api_at`](#api_at)(C, R, K);
+   - [`api_said`](#api_said)(C);
+   - E is concat(R, concat(".", K));
+   - N is "nothing outside";
+   - unless [`call_effect`](#call_effect)(C, something);
+5. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - [`api_at`](#api_at)(C, R, K);
+   - E is concat(R, concat(".", K));
+   - N is "unknown";
+   - unless [`api_said`](#api_said)(C);
+6. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - [`ext_site`](#ext_site)(C);
+   - N is "unknown";
+   - E is "";
+   - unless [`api_at`](#api_at)(C, something, something).
 
 `api_said`(C) either:
 

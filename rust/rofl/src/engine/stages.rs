@@ -168,7 +168,7 @@ impl Eval {
     /// Where the plan's `site[fixpointplan](Rel, Book)` places a term: the other arguments of the first fact of
     /// `Rel[Book]` whose first argument it is (`at[tree](N, File, Line)`: `[File, Line]`); none for a term no site names.
     pub fn site_of(&mut self, a: Term) -> Option<Vec<String>> {
-        a.as_atom()?;
+        if !matches!(a.kind(), TermK::Atom(_) | TermK::Str(_)) { return None; }
         let (rel, book) = (self.h.intern("site"), self.h.intern("fixpointplan"));
         let site: Vec<(Sym, Sym)> = self
             .store
@@ -194,7 +194,14 @@ impl Eval {
 
     /// Where the plan's site places each of these names (`site_of`): mesh keeps the cut book, so the store holds them.
     pub fn sites_of(&mut self, names: &[String]) -> Vec<(String, Vec<String>)> {
-        names.iter().filter_map(|v| self.h.syms.find(v).and_then(|s| self.site_of(Term::atom(s))).map(|at| (v.clone(), at))).collect()
+        // (a node a scanner names by a string, as rs_tree does, is said quoted in the answer)
+        names.iter().filter_map(|v| {
+            let t = match v.strip_prefix('"').and_then(|q| q.strip_suffix('"')) {
+                Some(q) => Term::str(self.h.syms.find(q)?),
+                None => Term::atom(self.h.syms.find(v)?),
+            };
+            self.site_of(t).map(|at| (v.clone(), at))
+        }).collect()
     }
 
     /// Why a retraction is refused here: the world cut a book and holds lemmas, given facts no file names, whose proof

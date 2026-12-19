@@ -8,6 +8,9 @@
 --                         its receiver holds), `local` (a closure kept in a local); `by_name`, weaker, where the
 --                         receiver holds nothing known and one method of the crate has the name
 --   fn_around[rust](F, N)     F is the function item N is written in (a closure belongs to the function around it)
+--   fn_name[rust](F, Name)    the function or method F is named Name
+--   callers[rust](Name, C, F) every call C of a function or method named Name, in the function F
+--   callees[rust](Name, C, G) every call C written in a function named Name, and the function G it runs
 --
 -- THE ABSTRACTION: a type of the standard library is a container without a face. What is inside `Option`, `Vec`,
 -- `Rc<RefCell<..>>`, a tuple or a reference is held by the whole, and a method the held type does not have
@@ -18,6 +21,10 @@
 
 fn_item[rust](F) :- decl[value](F, function).
 nearest fn_around[rust](F, N) of parent[tree](F, N) where fn_item[rust](F).
+fn_name[rust](F, Name) :- fn_item[rust](F), target[value](F, B), named[rust](B, Name).
+fn_name[rust](F, Name) :- method_name[rust](Name, F).
+callers[rust](Name, C, F) :- fn_name[rust](G, Name), runs[rust](C, G), fn_around[rust](F, C).
+callees[rust](Name, C, G) :- fn_name[rust](F, Name), fn_around[rust](F, C), runs[rust](C, G).
 
 -- ===================================================================== TYPES WRITTEN
 ty_named[rust](T) :- ref[type](T, _).
