@@ -571,3 +571,49 @@ import_attr_unsited[audit](A) :- node[ast_oxc](A, import_attribute, _),
 
 import_attr_unread[audit](A) :- node[ast_oxc](A, import_attribute, _),
                                 not import_attr[code](A, _, _).
+
+-- =========================================================================
+-- 10. AN EXPORT NOBODY IMPORTS. A name a file exports is used where a file of the corpus imports it from there:
+-- by name, as the default, or through a file that re-exports it (`export { a as b } from`, `export * from`), the use
+-- carried back by name. A file read whole (`import * as ns`, `import()`, `require`, `export * as ns from`) has every
+-- export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
+-- the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
+--   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
+--                                              `unused` nobody can, `public` only a package's entry offers it
+export_at[code](File, Name, M) :- export_member[code](File, Name, M).
+export_at[code](File, Name, M) :- program[tree](P, File), has[type](P, M), key[type](M, Name).
+
+import_of[code](T, Name) :- import_spec[code](D, Sp), spec_imported[code](Sp, Name), Name != "*",
+                            module_target[code](D, T).
+whole_import[code](T) :- import_spec[code](D, Sp), spec_imported[code](Sp, "*"), module_target[code](D, T).
+whole_import[code](T) :- import_site[code](I, dynamic_import), module_target[code](I, T).
+whole_import[code](T) :- require_site[code](I), module_target[code](I, T).
+whole_import[code](T) :- reexport_site[code](E, reexport_named), export_spec[code](E, Sp), spec_internal[code](Sp, "*"),
+                         module_target[code](E, T).
+
+-- a re-export hands the name it offers back to the file it names
+reexport_name[code](F, Ext, T, Int) :- reexport_site[code](E, reexport_named), export_spec[code](E, Sp),
+                                       spec_external[code](Sp, Ext), spec_internal[code](Sp, Int), Int != "*",
+                                       module_target[code](E, T), site_file[code](E, F).
+reexport_whole[code](F, T) :- reexport_site[code](E, reexport_all), module_target[code](E, T), site_file[code](E, F).
+
+entry_file[code](T) :- pkg_target[fs](_, Sub, _, P), N is str_segs(Sub, "*"), N = 1, bare_probe(X, _),
+                       T is concat(P, X), file_at[code](_, _, T).
+
+export_used[code](T, Name, corpus) :- import_of[code](T, Name).
+-- an entry offers every name it exports, and every name but the default of a file it re-exports whole
+offers_all[code](F) :- entry_file[code](F).
+offers_all[code](T) :- offers_all[code](F), reexport_whole[code](F, T).
+export_used[code](F, Name, public) :- entry_file[code](F), export_at[code](F, Name, _).
+export_used[code](T, Name, public) :- offers_all[code](F), reexport_whole[code](F, T), export_at[code](T, Name, _),
+                                      Name != "default".
+export_used[code](T, Int, How)     :- export_used[code](F, Ext, How), reexport_name[code](F, Ext, T, Int).
+export_used[code](T, Name, How)    :- export_used[code](F, Name, How), reexport_whole[code](F, T), Name != "default".
+used_by_corpus[code](F, Name) :- export_used[code](F, Name, corpus).
+used_by_corpus[code](F, Name) :- whole_import[code](F), export_at[code](F, Name, _).
+used_by_outside[code](F, Name) :- export_used[code](F, Name, public).
+
+unused_export[code](Name, File, At, unused) :- export_at[code](File, Name, At), not used_by_corpus[code](File, Name),
+                                               not used_by_outside[code](File, Name).
+unused_export[code](Name, File, At, public) :- export_at[code](File, Name, At), not used_by_corpus[code](File, Name),
+                                               used_by_outside[code](File, Name).
