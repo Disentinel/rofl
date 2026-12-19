@@ -4644,3 +4644,20 @@ work_state(w_js_search_comments, open).
 work(w_js_callers_of_a_member_on_a_local,
   "A BROWSER API CALLED ON A LOCAL IS NO CALLER (bench D2, 2026-12-19). In excalidraw's data/filesystem.ts:114-119 `const win = ownerWindow as Window & {...}; win.showSaveFilePicker(...)` names no caller for `callers[code](\"showSaveFilePicker\", S, C)`: callers of a global come from api_at[effect], which knows window members through the global, not through a local cast from a parameter. The agent then said the API is never called, and listed every caller of fileSave as a saver. Name such a call by its member when the receiver's declared type is Window (or the receiver is any value and the member is a known global's), measured on the question \"which functions save a file to disk\".").
 work_state(w_js_callers_of_a_member_on_a_local, open).
+-- Owner, 2026-12-19 («Записывай всё в worklist»): what a weak model (Qwen) found on the 2.0.2 package running the same
+-- brief on the owner's Mac (thread «Подключить Qwen из neuraldeep для тестов»; ~/rofl-codex-run/20261219-144606 there)
+work(w_engine_obeys_outside_cap,
+  "THE ENGINE IGNORES A MEMORY CAP SET FROM OUTSIDE (Qwen run 2026-12-19). Under a 2 GB box the engine said «5.0 GB of the 12.8 GB» and grew to 6.6 GB: it reads the machine's memory, not the limit its process lives under. Take the lowest of the machine, the cgroup (v1 and v2), RLIMIT_AS/RLIMIT_DATA, and on macOS what the process may use, say it on stderr, and stop or spill under it.").
+work_state(w_engine_obeys_outside_cap, open).
+work(w_loads_reads_vol_files,
+  "loads(\"dir/\") SKIPS .vol FILES SILENTLY (Qwen run 2026-12-19). A volume written by `rofl ask L --out X.vol` is left out by loads(DIR), which takes only .rofl, and nothing says so. Either loads(DIR) takes every volume --out writes, or --out refuses a name loads will not read; a file skipped under DIR is said on stderr.").
+work_state(w_loads_reads_vol_files, open).
+work(w_kept_refusal_reasons,
+  "A KEPT WORLD OR A DELTA REFUSED WITHOUT A REASON AN AGENT CAN ACT ON (Qwen run 2026-12-19). When a kept world is not taken or an edit is not taken by delta, stderr names neither the file nor the rule nor what to do. Each refusal says what changed (which file, which rule), why it cannot be a delta, and the command that goes on (--anew, a narrower world).").
+work_state(w_kept_refusal_reasons, open).
+work(w_slices_drop_cross_edges,
+  "ASKS PER SLICE LOSE THE CALLS BETWEEN SLICES, AND THE DOCS DO NOT SAY SO (Qwen run 2026-12-19). Scanning vscode base by slices and asking each alone, 257 of 5 313 call edges crossed slices and were missing from the joined answer. rofl --help and AGENTS.md advise PREFIX slices without saying what a slice cannot see: say it, and give the way to keep them (the volumes of conclusions of each slice joined in one world with the names of the others, or a world over the slice plus the definitions it calls).").
+work_state(w_slices_drop_cross_edges, open).
+work(w_help_cost_table_phases,
+  "THE COST TABLE OF rofl --help DOES NOT SAY WHICH PHASE (Qwen run 2026-12-19; Codex s1 too). «23 files: 0.35 GB, 1 s» reads as scan or ask, and the first ask's time is given for the smallest slice only. Say scan and first ask apart for each row (time, peak), and the repeated ask from the kept world.").
+work_state(w_help_cost_table_phases, open).
