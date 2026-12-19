@@ -3,8 +3,8 @@
 concern(c_map, ann, unclear, nowhere, "I do not know what I am looking at").
 concern(c_sum, ann, wrong, "report, line 3", "this total is not what I counted").
 closed(c_sum, "the two counts side by side", 20261212).
-turn(t1, 1, no_frame).    used(t1, 1, freeze).      got(t1, 1, aha).
-turn(t1, 2, groping).     used(t1, 2, abstract).    got(t1, 2, flat).
-turn(t1, 3, objecting).   used(t1, 3, contradict).  got(t1, 3, own_word).
-turn(t1, 4, leading).
+turn(t1, 1, no_frame).    acted(t1, 1, asking).      used(t1, 1, freeze).      got(t1, 1, aha).
+turn(t1, 2, stable).      acted(t1, 2, groping).      used(t1, 2, abstract).    got(t1, 2, flat).
+turn(t1, 3, shaken).      acted(t1, 3, objecting).   used(t1, 3, contradict).  got(t1, 3, own_word).
+turn(t1, 4, emerging).    acted(t1, 4, fitting).
 in_state(c_map, no_frame).
