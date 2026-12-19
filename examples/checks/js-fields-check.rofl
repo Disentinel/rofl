@@ -1,0 +1,22 @@
+-- js-fields-check.rofl — what a call is handed, field by field, and where a field is written (world js_fields), over
+-- examples/checks/fields/src/a.ts (domains/cs/software/code/js/rules/js-fields.rofl): `sends[field]` reads the
+-- options of fetch to two levels, a FormData filled by append as the body's fields and `JSON.stringify(o)` as o's;
+-- `writes_field[field]` finds `isDeleted` written in a literal handed to an updater (its value through a const), by
+-- an assignment and beside a spread, each with its value; an options object built in the same function and passed by name is read, one
+-- handed in by a caller is not opened.
+fld_send("fetch", 6, "method", 6). fld_send("fetch", 6, "body", 6).
+fld_send("fetch", 6, "body.title", 4). fld_send("fetch", 6, "body.excalidrawLib", 5).
+fld_send("fetch", 9, "method", 10). fld_send("fetch", 9, "headers", 11).
+fld_send("fetch", 9, "headers.Accept", 11). fld_send("fetch", 9, "headers.Content-Type", 11).
+fld_send("fetch", 9, "body", 12). fld_send("fetch", 9, "body.messages", 12).
+fld_send("mutateElement", 17, "isDeleted", 17). fld_send("stringify", 12, "messages", 12).
+-- an options object built in the function and passed by name is read; one handed in from a caller is not opened
+fld_send("fetch", 23, "method", 22). fld_send("fetch", 23, "body", 22). fld_send("relay", 28, "method", 28).
+fld_write(true, 17). fld_write(true, 18). fld_write(false, 19).
+fld_send_at(N, L, P, VL) :- sends[field](N, C, P, V), at[tree](C, "src/a.ts", L), at[tree](V, "src/a.ts", VL).
+fld_write_at(V, L) :- writes_field[field]("isDeleted", V, S), at[tree](S, "src/a.ts", L).
+-- all four must be empty
+fld_send_missing(N, L, P, VL) :- fld_send(N, L, P, VL), not fld_send_at(N, L, P, VL).
+fld_send_extra(N, L, P, VL)   :- fld_send_at(N, L, P, VL), not fld_send(N, L, P, VL).
+fld_write_missing(V, L) :- fld_write(V, L), not fld_write_at(V, L).
+fld_write_extra(V, L)   :- fld_write_at(V, L), not fld_write(V, L).

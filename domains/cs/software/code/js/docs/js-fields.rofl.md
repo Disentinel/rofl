@@ -1,0 +1,166 @@
+---
+world: js-fields
+books: code, execution, field, flow, main, value
+default: field
+---
+
+# js-fields
+
+> js-fields.rofl — WHAT A CALL IS HANDED, FIELD BY FIELD, AND WHERE A FIELD IS WRITTEN. Two words over the value
+> layer (js-dataflow.rofl), for the questions an agent asks of a request and of a state change:
+> 
+>   sends[field](Name, Call, Path, Value)   a call of a function written `Name` (`fetch`, `post`, `mutateElement`)
+>                                           is handed, in an argument, an object whose field Path holds the
+>                                           expression Value: `method`, `headers.Accept`, `body.title` (a FormData
+>                                           or URLSearchParams filled by `append`/`set`, or `JSON.stringify(o)`, is
+>                                           read as its fields); two levels deep
+>   writes_field[field](Key, Value, Site)   the field Key is written at Site: `o.k = v`, `{ k: v }` (a spread
+>                                           around it, or handed to an updater, alike); Value is each literal the
+>                                           value may be (`true`, `"post"`), however it got there, and where the
+>                                           model knows none, the expression itself
+> 
+> Every Call, Value and Site is a node, so an answer says each at File:Line with its text. The object is followed
+> through the value layer as far as the function that calls: `const opts = {...}; fetch(u, opts)` and a FormData
+> filled in other statements read the same as one written in place, but an object a caller handed in is named and
+> not opened (an element passed down through every helper would name all its fields at each). Only objects the
+> program builds are read (object literals, the forms), not class instances: `f(this)` names no fields.
+
+Reads:
+
+- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of)
+- from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
+- from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [obj_lit](js-dataflow.rofl.md#obj_lit)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
+- from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
+- from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
+- from outside these files, in the flow:
+  - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
+- from outside these files, in the value:
+  - <a id="assign"></a>`assign`
+  - <a id="callee"></a>`callee`
+  - <a id="has"></a>`has`
+  - <a id="ref"></a>`ref`
+  - <a id="value"></a>`value`
+
+`imports` lists:
+
+| book | book |
+|---|---|
+| `field` | `value` |
+| `field` | `code` |
+| `field` | `flow` |
+| `field` | `tree` |
+| `field` | `execution` |
+| `field` | `main` |
+| `main` | `field` |
+| `flow` | `field` |
+
+> A FORM: `new FormData()`, `new URLSearchParams()`, `new Headers()` (the web's, not the language's: no lib_global)
+> holds what `append`/`set` put on it, and what the object it is made with holds
+
+`form_global` includes "FormData", "URLSearchParams", "Headers".
+
+`form_put` includes "append", "set".
+
+<a id="form_new"></a>`form_new`(X) if all of:
+  - a node X [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
+  - [`callee`](#callee)(X, N);
+  - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
+  - [`form_global`](#form_global)(Name).
+
+In the flow:
+
+`may_be`(X, `node`, X) if [`form_new`](#form_new)(X).
+
+In the field:
+
+<a id="form_entry"></a>`form_entry`(X, Key, V) either:
+
+1. if all of:
+   - [`form_new`](#form_new)(X);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(O, X);
+   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+   - [the callee](js-callgraph.rofl.md#callee_of) of a call C is a node N;
+   - N [selects](js-dataflow.rofl.md#selects) Put;
+   - [`form_put`](#form_put)(Put);
+   - C [passes](js-dataflow.rofl.md#arg_at) a node K at 0;
+   - [`lit_of`](js-dataflow.rofl.md#lit_of)(K, Key);
+   - C [passes](js-dataflow.rofl.md#arg_at) a node V at 1;
+2. if all of:
+   - [`form_new`](#form_new)(X);
+   - X [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
+   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, O);
+   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node V.
+
+Declared as facts:
+
+- <a id="form_global"></a>`form_global` — rows in this file
+- <a id="form_put"></a>`form_put` — rows in this file
+
+> what an expression holds as fields where it is written: an object literal, a form it may be (filled anywhere), and
+> `JSON.stringify(o)` as o
+
+<a id="fields_here"></a>`fields_here`(E, Key, V) either:
+
+1. if [`obj_lit`](js-dataflow.rofl.md#obj_lit)(E) and [the member](js-dataflow.rofl.md#member_value) Key of a node E holds a node V;
+2. if [`node_of`](js-dataflow.rofl.md#node_of)(E, X) and [`form_entry`](#form_entry)(X, Key, V);
+3. if all of:
+   - a call E [calls the static](js-globals.rofl.md#es_static_call) "stringify" of "JSON" from some release;
+   - E [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
+   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, O);
+   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node V.
+
+> the name a call is written with: `f(...)` and `x.f(...)`
+
+<a id="call_name"></a>`call_name`(C, Name) either:
+
+1. if [the callee](js-callgraph.rofl.md#callee_of) of a call C is a node N and [`ref`](#ref)(N, Name);
+2. if [the callee](js-callgraph.rofl.md#callee_of) of a call C [selects](js-dataflow.rofl.md#selects) Name and `string` is type_of(Name).
+
+> an argument's fields: what is written in it, and an object literal built in the same function and passed by name
+> (`const opts = { ... }; fetch(url, opts)`). An object that came from elsewhere is not opened: an element handed
+> down through every helper would name all its fields at each of them
+
+<a id="sends_top"></a>`sends_top`(C, Key, V) either:
+
+1. if an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index and [`fields_here`](#fields_here)(X, Key, V);
+2. if all of:
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
+   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - F [is nearest to](#nearest_v) a node O;
+   - F [is nearest to](#nearest_v) C;
+   - [the member](js-dataflow.rofl.md#member_value) Key of O holds V.
+
+<a id="sends"></a>`sends`(Name, C, Key, V) if [`sends_top`](#sends_top)(C, Key, V) and [`call_name`](#call_name)(C, Name).
+
+`sends`(Name, C, Path, V2) if all of:
+  - [`sends_top`](#sends_top)(C, Key, V);
+  - [`fields_here`](#fields_here)(V, K2, V2);
+  - [`call_name`](#call_name)(C, Name);
+  - `string` is type_of(K2);
+  - P0 is concat(Key, ".");
+  - Path is concat(P0, K2).
+
+> A WRITE: a property of an object literal, and an assignment to a member
+
+<a id="field_site"></a>`field_site`(Key, V, P) either:
+
+1. if all of:
+   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - [`has`](#has)(O, P);
+   - [`value`](#value)(P, V);
+   - a node P [spells](js-structure.rofl.md#key_name) Key;
+2. if all of:
+   - [`object_of`](js-structure.rofl.md#object_of)(L, something);
+   - L [selects](js-dataflow.rofl.md#selects) Key;
+   - [`assign`](#assign)(P, L, V);
+   - P [is plain](js-dataflow.rofl.md#plain_assign).
+
+<a id="writes_field"></a>`writes_field`(Key, Lit, S) either:
+
+1. if [`field_site`](#field_site)(Key, V, S) and [`lit_of`](js-dataflow.rofl.md#lit_of)(V, Lit);
+2. if [`field_site`](#field_site)(Key, Lit, S), unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Lit).
+
