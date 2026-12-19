@@ -161,10 +161,10 @@ writeFileSync(path.join(VISUAL, 'package.json'), JSON.stringify({
 // the library's types (its JavaScript is the commands' own, above) and what the engine reads from its tree: domains/cs/software/code/js/js.files names the model from domains/cs/software/code/js/
 execFileSync(process.execPath, [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', path.join(ROOT, 'tsconfig.build.json'), '--outDir', path.join(PKG, 'dist')], { stdio: 'inherit' });
 for (const f of root.files.filter((f: string) => f !== 'dist/' && f !== 'README.md')) cpSync(path.join(ROOT, f), path.join(PKG, f), { recursive: true });
-// every library of the tree whole: each .rofl, .rofl.md and list of its folder but the scanners' sources (the tables a library
+// every library of the tree whole: each .rofl, .rofl.md and list of its folder and its agent glossary/ but the scanners' sources (the tables a library
 // keeps beside its list, as graph/effects/, are loaded by a path), and each file its list names, wherever it is
 for (const lib of LIBRARIES) {
-  for (const f of (readdirSync(path.join(ROOT, lib.dir), { recursive: true }) as string[]).filter((f) => !f.split(path.sep).includes('scanner') && /\.(rofl|rofl\.md|files)$/.test(f))) {
+  for (const f of (readdirSync(path.join(ROOT, lib.dir), { recursive: true }) as string[]).filter((f) => !f.split(path.sep).includes('scanner') && (/\.(rofl|rofl\.md|files)$/.test(f) || f.startsWith(`glossary${path.sep}`)))) {
     mkdirSync(path.dirname(path.join(PKG, lib.dir, f)), { recursive: true });
     cpSync(path.join(ROOT, lib.dir, f), path.join(PKG, lib.dir, f));
   }
