@@ -847,14 +847,18 @@ step walked one file at a time (8 minutes). Planted an exploding fault (`node_of
 parameter is handed, the cause of f_node_of_is_kept_not_unfolded): the walk of every file (`--scale=1,128,...,652`,
 12 minutes) and the curve with its steepest step walked (`--scale=100,200,400,652`, 16 minutes) both name
 excalidraw/tests/helpers/api.ts, 2.7 G rows read against 0.22 G with the rules as they are, and first the rule that
-reads the unfolded `node_of`, `may_resolve` (0.4 G rows).
+reads the unfolded `node_of`, `may_resolve` (0.4 G rows). Beside the rules it names the relation that swelled: of the
+relations the dearest rule reads (not under `not`), the one the file made gain most facts, with how much of what it held
+before. Planted, files 600 -> 610: `node_of[flow]`, 2.8 M facts more, +146 %; with the rules as they are the same place
+says `eff_latent[flow]`, 3 K more, +8 %: nothing swelled. Neither the most facts gained in the world (`may_be`, the
+recursion `node_of` feeds) nor the most rows read (`may_be`, `member_obj`) names it first: a hub file grows everything.
 Over excalidraw's packages, 568 -> 652 files (all 84 that come in are tests): the method took 20 minutes explaining
 each point afresh, 9.5 once a world that scans stopped filling the old store, 12.8 halving in the live world (going
 back takes files out, dearer than putting them in), 5.7 walking forward; the dearest file was the tests' helper
 excalidraw/tests/helpers/api.ts (8.6 M firings), the rules it set off `member_value` through a spread, `asked`
 (f_asked_met_every_call_o_came_through) and `via_sum`. `--json` gives `points` (`files`, `steps`, `unit`, `seconds`,
-`peak_mb`, `k`, `stopped`, `came_in`), `each` (every file walked: its path, firings, seconds, rows read and the rule that read most) and `culprit` (`file`, `dearest`, `firings_by_delta`, `steps_without`,
-`steps_with`, `rules` with `rule`, `more_steps`, `more_new`). `rofl explain --json` alone gives `by_rule` beside
+`peak_mb`, `k`, `stopped`, `came_in`), `each` (every file walked: its path, firings, seconds, rows read, the rule that read most and the relation that gained most) and `culprit` (`file`, `dearest`, `firings_by_delta`, `steps_without`,
+`steps_with`, `rules` with `rule`, `more_steps`, `more_new`; from a walk `rules` with `rule`, `rows_read`, `relations` and `swollen` with `relation`, `new_facts`, `held`, `read` with `relation`, `rows_read`). `rofl explain --json` alone gives `by_rule` beside
 `rules`: every rule's text, steps and new facts.
 
 ## A bug report: `rofl bugreport`
@@ -2233,7 +2237,7 @@ line on stdin, one answer a line on stdout.
     {"op":"ask","q":L}                   one literal, as `rofl ask --json` answers it (vars, rows, keys)
     {"op":"census"}                      each relation's count and hash, as `rofl mesh` prints them
     {"op":"steps"}                       the steps every worker fired since the world began and the rows their joins read; an edit's and files' answer says its own as `steps` and `reads`
-    {"op":"rules","top":N}               the N rules whose joins read the most rows since the last time this was asked: `rules`, each `[text, rows]`
+    {"op":"rules","top":N,"relations":M} since the last time this was asked: the N rules whose joins read the most rows, `rules`, each `[text, rows]`; the M (N) relations that gained most facts, `relations`, each `[name, facts, held]`; the N relations whose rows the joins read most, `read`, each `[name, rows]`
     {"op":"sync"}                        every file whose text on disk is not the one the world holds, taken as an edit
     {"op":"files","files":[..],"socket":S}  the world's files now: those come and gone taken by delta; found at S too
 

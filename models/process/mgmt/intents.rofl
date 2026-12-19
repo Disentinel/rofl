@@ -572,7 +572,7 @@ part_of(compete, usable).
 pushes(vadim, compete, 20261218).
 measure(m_rival_gaps, compete, "of the five gaps Vadim met on 2026-12-18 (the tree-sitter model is not minimal; conclusions are not kept in a form fast to read; a package's surface does not tell an agent how to use it well; no lemma cut by files chosen by hand; several kept volumes cannot be loaded into one world), how many are closed, each shown by a world or a scenario").  settles(d_sprint_1218, m_rival_gaps).
 target(m_rival_gaps, at_least, 5).
-observed(m_rival_gaps, 4, 20261218, "Vadim's list, 06:41Z, none closed then; by 11:50Z four: 4 (skip(NAME, GLOB) in world.rofl, #519), 2 (conclusions written as volumes by --out, #516), 5 (a folder of volumes in one world, loads(\"vols/\"), #516) and 3 (rofl --help, VERB --help, AGENTS.md: which model, what it costs, #518); 1 open").
+-- by 11:50Z four of the gaps were closed (4 by #519, 2 and 5 by #516, 3 by #518); one observation a day, so the day's value is the 5 below
 bet(t_db_world, "ROFL as a database: raise a world quietly, ask it, lower it; conclusions kept as volumes fast to read; several volumes in one world (thread «Сделать ROFL удобной базой данных»)").  aims_at(t_db_world, compete).  forecast(t_db_world, m_rival_gaps, up).  runs(pr_516, t_db_world).
 bet(t_small_box, "a trimmed model on a machine of a few cores and 2 GB: the sources and facts cut by hand, a call graph at least (thread «Урезать модель под слабую машину»)").  aims_at(t_small_box, compete).  forecast(t_small_box, m_rival_gaps, up).  runs(pr_519, t_small_box).
 bet(t_rivals, "how codegraph and its kind answer and what stops ROFL being no worse; first, calls across a monorepo's packages (excalidraw: callers of mutateElement in 11 files vs codegraph's 47) (thread «Догнать codegraph и конкурентов по подходу»)").  aims_at(t_rivals, compete).  forecast(t_rivals, m_rival_gaps, up).  runs(pr_517, t_rivals).
@@ -609,6 +609,10 @@ learned(k_the_weight_was_the_rules_outside_the_question_not_the_tree, t_minimal_
 -- kept world cost more than the world anew (2000 volumes x 500 rows: 3.1 s by delta, 1.6 s anew, release)
 bet(t_volume_add, "a volume added to a kept world costs no more than evaluating the world anew: one diff of the facts given against the kept ones that looks only for the rows come, the state read on threads; 2000 volumes of 500 rows and one more, before and after, answers equal").  aims_at(t_volume_add, compete).  forecast(t_volume_add, m_edit_overhead_ms, down).
 runs(pr_536, t_volume_add).
+-- the steering thread 22:43Z: the method that finds the exploding rule names the relation it swelled too
+measure(m_blowup_named, compete, "of the planted faults on excalidraw's packages (asked, key_on, node_of unfolded), how many rofl explain --scale names by the file, the rule and, where it explodes, the relation it swelled").  target(m_blowup_named, at_least, 3).
+observed(m_blowup_named, 2, 20261218, "#532: asked and key_on named by rule (×1.4-1.6 the next, the walk); the explosion by file (api.ts) and the rule reading node_of (may_resolve), not node_of itself").
+bet(t_blowup_relation, "rofl explain --scale names the relation that swelled, not only the rule that read it: of the dearest rule's premises, the one the dearest file made gain most facts (planted explosion, files 600 -> 610: node_of +2.8 M, +146 %; clean rules: eff_latent +3 K, +8 %)").  aims_at(t_blowup_relation, compete).  forecast(t_blowup_relation, m_blowup_named, up).  runs(pr_535, t_blowup_relation).
 -- the ratchets met (node, 2026-12-18): npm downloads a day 21 -> 34, queue to main 52 -> 36 min
 bar(m_npm_day, 34, 20261218).
 bar(m_pr_to_main_min, 36, 20261218).
