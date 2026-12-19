@@ -26,3 +26,17 @@ export function relay(url: string, init: object) {
   return fetch(url, init);
 }
 export const caller = () => relay("/x", { method: "GET" });
+function encode(text: string) {
+  return { version: 2, data: text };
+}
+export async function upload(text: string) {
+  const payload = encode(text);
+  return fetch("/post", { method: "POST", body: payload });
+}
+function at(list: number[], index: number) {
+  return list[index];
+}
+const START = 0;
+export function first(xs: number[]) { return at(xs, START); }
+export function pick(xs: number[], i: number) { return at(xs, i); }
+export const last = (xs: number[]) => at(xs, xs.length - 1);

@@ -106,8 +106,11 @@ Dead exports and where a throw ends are words of `@js` too, each row at its File
 `exports`/`main`, offers it to the outside, and nothing inside uses it). A file imported whole (`import * as ns`,
 `import()`, `require`) has every export used. `throw_caught` names the try that catches each `throw` written in the
 function, in its own body or around a call of it at any depth (an awaited async one too); `throw_out` the function it
-gets out of with no try above: an exported one, a callback the event loop runs, or one nothing calls. A function
-handed to a call the model does not see into is claimed neither way.
+gets out of with no try above: an exported one, a callback the event loop runs, or one nothing calls. A `reject(e)`
+in the executor of a `new Promise` that f makes (or a throw there) is one of f's throws: it is followed through what
+returns the promise, `await`, `.then`, and caught by a try around the `await`, by `.catch(h)` or `.then(f, h)`; a
+promise dropped on the floor lets it out. A function handed to a call the model does not see into is claimed
+neither way.
 
 - **Forecast by facts.** 2 GB holds about 900 000 scanned facts for the graph and about 450 000 for `@js` (the scan
   prints its count). First leave out what no question is about: `--skip '*.test.ts'` (tests were 74 % of hono's
@@ -128,7 +131,10 @@ handed to a call the model does not see into is claimed neither way.
 - **A request and a state change, by field.** `rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl` gives,
   for every call written `fetch` (or any name: `post`, `mutateElement`), each field of the objects it is handed and
   the expression that fills it: `method`, `headers.Content-Type`, `body.title` where the body is a FormData filled by
-  `append` or `JSON.stringify({...})`. `rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl` gives each
+  `append` or `JSON.stringify({...})`; beside the expression, each literal it may be and where its value is made
+  (`body: payload.buffer` also names the line `const payload = await compressData(...)`).
+  `rofl ask 'passes[field]("at", "index", C, V)' @js code.rofl` gives what each call of `at` hands its parameter
+  `index`: each literal it may be, else the argument and where its value is made, each at File:Line. `rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl` gives each
   place the field is written with that value, `o.k = v` or `{ k: v }`, the value followed through variables; leave
   the value open (`V`) to see every value it is written with. Both read the objects through the value flow, so an
   options object built elsewhere and passed by name is read the same.

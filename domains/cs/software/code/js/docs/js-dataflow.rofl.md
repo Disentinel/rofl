@@ -39,6 +39,7 @@ Reads:
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-controlflow: [caught_value](js-controlflow.rofl.md#caught_value)
 - from js-effects, in the code: [eff_calls](js-effects.rofl.md#eff_calls), [eff_loop](js-effects.rofl.md#eff_loop)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_global_construct](js-globals.rofl.md#es_global_construct), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [builtin_canonical](js-modules.rofl.md#builtin_canonical), [default_declaration](js-modules.rofl.md#default_declaration), [export_spec](js-modules.rofl.md#export_spec), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [require_site](js-modules.rofl.md#require_site), [site_file](js-modules.rofl.md#site_file), [site_shape](js-modules.rofl.md#site_shape), [site_source](js-modules.rofl.md#site_source), [spec_imported](js-modules.rofl.md#spec_imported), [spec_local](js-modules.rofl.md#spec_local), [str_char0](js-modules.rofl.md#str_char0), [str_seg](js-modules.rofl.md#str_seg), [type_only_site](js-modules.rofl.md#type_only_site), [value_binding](js-modules.rofl.md#value_binding)
@@ -110,7 +111,6 @@ Reads:
   - <a id="object"></a>`object`
   - <a id="optional"></a>`optional`
   - <a id="param"></a>`param`
-  - <a id="passes"></a>`passes`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="pattern_prop"></a>`pattern_prop`
   - <a id="private"></a>`private`
@@ -818,7 +818,7 @@ In the flow:
    - Y [takes apart on the left](#assign_pat) R the some value;
    - [`pat_in`](#pat_in)(R, something, T);
    - [`own_write`](#own_write)(D, T);
-5. if [`passes`](#passes)(Y, X) and [`surely_base`](#surely_base)(D, X).
+5. if [`passes`](js-fields.rofl.md#passes)(Y, X) in the value and [`surely_base`](#surely_base)(D, X).
 
 <a id="surely"></a>`surely`(D, X) if [`surely_base`](#surely_base)(D, X).
 
@@ -863,7 +863,7 @@ In the code:
 1. if [`callee`](#callee)(C, G) and G is a [function](js-callgraph.rofl.md#fn_node);
 2. if all of:
    - [`callee`](#callee)(C, N);
-   - [`passes`](#passes)(N, G);
+   - [`passes`](js-fields.rofl.md#passes)(N, G) in the value;
    - G is a [function](js-callgraph.rofl.md#fn_node);
 3. if all of:
    - [`callee`](#callee)(C, N);
@@ -886,7 +886,7 @@ In the flow:
 
 `surely`(D, P) either:
 
-1. if [`passes`](#passes)(P, X) and [`surely`](#surely)(D, X);
+1. if [`passes`](js-fields.rofl.md#passes)(P, X) in the value and [`surely`](#surely)(D, X);
 2. if all of:
    - [`sure_arm`](#sure_arm)(D, P);
    - [`nth`](#nth)(something, something, P);
@@ -1614,7 +1614,7 @@ In the flow:
 > change nothing about the value (`passes`); the call graph lists them as shapes and
 > this layer does not.
 
-`may_be`(E, VK, V) if [`passes`](#passes)(E, X) and [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V).
+`may_be`(E, VK, V) if [`passes`](js-fields.rofl.md#passes)(E, X) in the value and [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V).
 
 ## 5. WHICH PROTOTYPE A VALUE HAS — from the KIND of a receiver written in
 
@@ -7524,7 +7524,7 @@ In the code:
 8. if X [refers to the free](#free_global) "undefined" in some file and N is `falsy`;
 9. if [`literal`](#literal)(X, `null`) and N is `nullish`;
 10. if X [refers to the free](#free_global) "undefined" in some file and N is `nullish`;
-11. if [`passes`](#passes)(X, Y) and [`truth_of`](#truth_of)(Y, N);
+11. if [`passes`](js-fields.rofl.md#passes)(X, Y) in the value and [`truth_of`](#truth_of)(Y, N);
 12. if [`fixed_read`](#fixed_read)(X, Init) and [`truth_of`](#truth_of)(Init, N).
 
 > a read of a `const` or `let` that nothing writes again: its initialiser (a read before it throws)

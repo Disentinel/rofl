@@ -5,7 +5,11 @@
 --                                           is handed, in an argument, an object whose field Path holds the
 --                                           expression Value: `method`, `headers.Accept`, `body.title` (a FormData
 --                                           or URLSearchParams filled by `append`/`set`, or `JSON.stringify(o)`, is
---                                           read as its fields); two levels deep
+--                                           read as its fields); two levels deep; Value is the expression, each
+--                                           literal it may be and each object it holds built elsewhere
+--   passes[field](Name, Param, Call, Value)  a call of a function written `Name` hands its parameter Param (the
+--                                           name, or the place from 0 where the callee is not seen) Value: each
+--                                           literal the argument may be, else the argument and the object it holds
 --   writes_field[field](Key, Value, Site)   the field Key is written at Site: `o.k = v`, `{ k: v }` (a spread
 --                                           around it, or handed to an updater, alike); Value is each literal the
 --                                           value may be (`true`, `"post"`), however it got there, and where the
@@ -51,9 +55,29 @@ call_name[field](C, Name) :- callee_of[code](C, N), selects[flow](N, Name), stri
 sends_top[field](C, Key, V) :- arg_at[flow](C, _, A), fields_here[field](A, Key, V).
 sends_top[field](C, Key, V) :- arg_at[flow](C, _, A), node_of[flow](A, O), obj_lit[code](O), nearest_v[flow](F, O),
                                nearest_v[flow](F, C), member_value[flow](O, Key, V).
-sends[field](Name, C, Key, V) :- sends_top[field](C, Key, V), call_name[field](C, Name).
-sends[field](Name, C, Path, V2) :- sends_top[field](C, Key, V), fields_here[field](V, K2, V2), call_name[field](C, Name),
-                                   string is type_of(K2), P0 is concat(Key, "."), Path is concat(P0, K2).
+sends_at[field](Name, C, Key, V) :- sends_top[field](C, Key, V), call_name[field](C, Name).
+sends_at[field](Name, C, Path, V2) :- sends_top[field](C, Key, V), fields_here[field](V, K2, V2), call_name[field](C, Name),
+                                      string is type_of(K2), P0 is concat(Key, "."), Path is concat(P0, K2).
+-- a field's value is said as the expression, each literal it may be, and each object the flow says it holds that is
+-- built elsewhere (`body: payload.buffer`, where the payload is made): what the agent read the helper for
+sends[field](Name, C, Path, V) :- sends_at[field](Name, C, Path, V).
+sends[field](Name, C, Path, L) :- sends_at[field](Name, C, Path, V), lit_of[flow](V, L).
+sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), node_of[flow](V, N), N != V.
+sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), object_of[code](V, X), node_of[flow](X, N).
+
+-- A HANDED VALUE: what each call of a function written `Name` hands its parameter Param (its name, where the call
+-- reaches a function the model sees; its place from 0 where not): each literal the argument may be, however it got
+-- there, and where the model knows none, the argument itself, and the object it holds if built elsewhere
+param_name[field](G, I, Name) :- param[value](G, I, P), binds[value](P, Name).
+named_arg[field](C, I) :- resolves[code](C, G), param_name[field](G, I, _).
+arg_param[field](C, I, Param) :- resolves[code](C, G), param_name[field](G, I, Param).
+arg_param[field](C, I, I) :- arg_at[flow](C, I, _), not named_arg[field](C, I).
+passes_at[field](Name, Param, C, A) :- call_name[field](C, Name), arg_at[flow](C, I, A), arg_param[field](C, I, Param).
+passes[field](Name, Param, C, L) :- passes_at[field](Name, Param, C, A), lit_of[flow](A, L).
+passes[field](Name, Param, C, A) :- passes_at[field](Name, Param, C, A), not has_lit[flow](A).
+passes[field](Name, Param, C, N) :- passes_at[field](Name, Param, C, A), not has_lit[flow](A), node_of[flow](A, N), N != A.
+passes[field](Name, Param, C, N) :- passes_at[field](Name, Param, C, A), not has_lit[flow](A), object_of[code](A, X),
+                                     node_of[flow](X, N).
 
 -- A WRITE: a property of an object literal, and an assignment to a member
 field_site[field](Key, V, P) :- obj_lit[code](O), has[value](O, P), value[value](P, V), key_name[code](P, Key).

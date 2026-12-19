@@ -9,6 +9,7 @@ the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each 
   rofl ask 'effect_of[effect](F, net_request)' @js code.rofl          what reaches the network (disk_write, sleep, ...)
   rofl ask 'effect_why[effect]("f", Site, Says, What)' @js code.rofl  what f does outside, call by call, or why nothing
   rofl ask 'sends[field]("fetch", Call, Path, Value)' @js code.rofl    what a request sends, field by field
+  rofl ask 'passes[field]("at", "index", Call, Value)' @js code.rofl  what each call hands a parameter
   rofl ask 'writes_field[field]("isDeleted", true, Site)' @js code.rofl  where a field is set to a value
 
 The lines for a project's CLAUDE.md or AGENTS.md, so that its agent asks first, are at the top of AGENTS.md (in the
@@ -38,7 +39,8 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'unused_export[code](Name, "src/utils.ts", At, How)' @js code.rofl   the exports no file imports, through
                                  barrels and re-exports: How `unused` nobody can, `public` only a package's entry offers it
   rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl   where each `throw` in f is caught, up the calls;
-                                 `throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above
+                                 `throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above;
+                                 a `reject(e)` in the `new Promise` that f makes is a throw too (.catch, .then(f, h))
   The words of @js by task, one short chunk each (names, calls, outside, values, writes, modules, errors,
   effects), with rules to copy and change: domains/cs/software/code/js/glossary/README.md in the package.
   A rule of your own goes in a .rofl file beside code.rofl: `rofl ask 'mine(X)' @js mine.rofl code.rofl`.
