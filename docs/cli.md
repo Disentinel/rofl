@@ -1196,7 +1196,11 @@ checked by `npm test` as `js_es_effects`, one function per surface.
 `domains/cs/software/code/js/rules/js-fields.rofl`, part of `@js`. `rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl`:
 each call written with that name (`fetch`, `x.post`, `mutateElement`), and for each object it is handed (an object
 literal, a `FormData`/`URLSearchParams`/`Headers` filled by `append` or `set`, `JSON.stringify(o)` read as o) each
-field Path, two levels deep (`method`, `headers.Accept`, `body.title`), and the expression V that fills it.
+field Path, two levels deep (`method`, `headers.Accept`, `body.title`), and the expression V that fills it, each
+literal it may be, and the object the flow says it holds where that is made elsewhere (`body: payload.buffer` names
+`const payload = await compressData(...)` too). `rofl ask 'passes[field]("at", "index", C, V)' @js code.rofl`: each
+call of a function written `at` and what it hands the parameter `index` (the name where the callee is seen, else its
+place from 0): each literal the argument may be, else the argument and where its value is made.
 `rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl`: each place S the field is written, `o.k = v` or a
 property `{ k: v }` (beside a spread, or handed to an updater), with each literal the value may be through the flow,
 and the expression itself where none is known. Checked by `npm test` as `js_fields`.
@@ -1223,14 +1227,17 @@ that may fail (`may_fail[error](F)`; an async F rejects). `caught_at[error](N, T
 `unhandled[error](X, How)`: a promise that may reject dropped as a statement (`load(p);`, `p.then(f)`, `Promise.reject`),
 an async callback of a timer or an emitter that may reject (`rejection`), a sync one that may throw (`uncaught`).
 `swallowed[error](Try)`: an empty handler; `rethrown[error](Try, S, same|wrapped)`; `ends_process[error](C)`:
-`process.exit`. Not followed: a promise kept in a variable and awaited later, `new Promise` whose executor rejects. It
+`process.exit`. Not followed: a promise kept in a variable and awaited later. It
 costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
 Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
 Where one `throw` ends: `rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl` names the try that catches
 each `throw` written in the function f (an anonymous one is `(anonymous)`), in its own body or around a call of f at any
 depth, an awaited async call too; `throw_out[error]("f", Throw, Out)` each function the throw gets out of with no try
-above: an exported one, a callback the event loop runs (`setTimeout`), or one nothing in the corpus calls. A function
-handed to a call the model does not see into is claimed neither way. It rides `thrown_by[flow]` and adds no costly rule
+above: an exported one, a callback the event loop runs (`setTimeout`), or one nothing in the corpus calls. A
+`reject(e)` in the executor of a `new Promise` f makes, or a throw there, is one of f's throws: `rejected_by[flow](X, V)`
+follows the promise through what returns it, `await` and `.then`/`.finally`, and a try around the `await`, `.catch(h)`
+or `.then(f, h)` catches it; a promise dropped on the floor lets it out. A function handed to a call the model does
+not see into is claimed neither way. It rides `thrown_by[flow]` and adds no costly rule
 (`rofl explain`); on excalidraw's 549 files it answers 181 throws in 25 s cold, 1 s from the live world. Checked by
 `npm test` as `js_throws` over `examples/checks/throws/src`.
 **Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask

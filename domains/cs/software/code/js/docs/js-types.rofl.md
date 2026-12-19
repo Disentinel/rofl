@@ -29,6 +29,7 @@ Reads:
 - from js-callgraph, in the flow: [declared](js-callgraph.rofl.md#declared), [declared_call](js-callgraph.rofl.md#declared_call), [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call), [member_type_at](js-callgraph.rofl.md#member_type_at), [method_ret_at](js-callgraph.rofl.md#method_ret_at), [names_type](js-callgraph.rofl.md#names_type), [type_base](js-callgraph.rofl.md#type_base), [type_owner](js-callgraph.rofl.md#type_owner)
 - from js-dataflow, in the code: [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
@@ -51,7 +52,6 @@ Reads:
   - <a id="iterates"></a>`iterates`
   - <a id="key"></a>`key`
   - <a id="param"></a>`param`
-  - <a id="passes"></a>`passes`
   - <a id="private"></a>`private`
   - <a id="ref"></a>`ref`
   - <a id="static"></a>`static`
@@ -154,7 +154,7 @@ In the typed:
    - [`member_type_at`](js-callgraph.rofl.md#member_type_at)(H, Key, Y);
    - [`targ_at`](#targ_at)(Y, I, T);
 4. if all of:
-   - [`passes`](#passes)(U, X);
+   - [`passes`](js-fields.rofl.md#passes)(U, X) in the value;
    - [`targ`](#targ)(X, I, T);
    - unless [`cast`](js-callgraph.rofl.md#cast)(U);
 5. if [`cast`](js-callgraph.rofl.md#cast)(U) and [`targ_at`](#targ_at)(U, I, T);

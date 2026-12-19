@@ -86,3 +86,54 @@ export async function outer() {
     return 0;
   }
 }
+
+// a promise that rejects: `reject(e)` in the executor of `new Promise`, or a throw there, is said in the function that
+// makes the promise, and is caught where the promise is awaited in a try, by `.catch(h)` or by `.then(f, h)`
+function buffer_caught(b: any): Promise<number> {
+  return new Promise((resolve, reject) => {
+    b.onload = (e: any) => {
+      if (!e) return reject(new Error("empty"));
+      resolve(1);
+    };
+  });
+}
+export async function digest(b: any) {
+  try {
+    return await buffer_caught(b);
+  } catch {
+    return 0;
+  }
+}
+
+async function dataUrl_caught(f: any): Promise<string> {
+  return new Promise((resolve, reject) => {
+    f.onerror = (err: any) => reject(err);
+  });
+}
+export function readIt(f: any) {
+  return dataUrl_caught(f).then((u) => u.length).catch(() => 0);
+}
+
+export function useExec() {
+  return new Promise(function exec_caught(resolve) {
+    throw new Error("in executor");
+  }).then(null, () => 0);
+}
+
+function dropped_out() {
+  return new Promise((_, reject) => reject());
+}
+export function fire() {
+  dropped_out();
+}
+
+// a try in an executor that hands what it caught to `reject`: caught there, and passed on to the promise's `.catch`
+export function relayed_caught() {
+  return new Promise(async (resolve, reject) => {
+    try {
+      resolve(await load_caught(""));
+    } catch (e) {
+      reject(e);
+    }
+  }).catch(() => 0);
+}

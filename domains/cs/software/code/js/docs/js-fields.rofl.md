@@ -13,7 +13,11 @@ default: field
 >                                           is handed, in an argument, an object whose field Path holds the
 >                                           expression Value: `method`, `headers.Accept`, `body.title` (a FormData
 >                                           or URLSearchParams filled by `append`/`set`, or `JSON.stringify(o)`, is
->                                           read as its fields); two levels deep
+>                                           read as its fields); two levels deep; Value is the expression, each
+>                                           literal it may be and each object it holds built elsewhere
+>   passes[field](Name, Param, Call, Value)  a call of a function written `Name` hands its parameter Param (the
+>                                           name, or the place from 0 where the callee is not seen) Value: each
+>                                           literal the argument may be, else the argument and the object it holds
 >   writes_field[field](Key, Value, Site)   the field Key is written at Site: `o.k = v`, `{ k: v }` (a spread
 >                                           around it, or handed to an updater, alike); Value is each literal the
 >                                           value may be (`true`, `"post"`), however it got there, and where the
@@ -27,7 +31,7 @@ default: field
 
 Reads:
 
-- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of)
+- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [resolves](js-callgraph.rofl.md#resolves)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [obj_lit](js-dataflow.rofl.md#obj_lit)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
@@ -37,8 +41,10 @@ Reads:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
+  - <a id="binds"></a>`binds`
   - <a id="callee"></a>`callee`
   - <a id="has"></a>`has`
+  - <a id="param"></a>`param`
   - <a id="ref"></a>`ref`
   - <a id="value"></a>`value`
 
@@ -134,15 +140,68 @@ Declared as facts:
    - F [is nearest to](#nearest_v) C;
    - [the member](js-dataflow.rofl.md#member_value) Key of O holds V.
 
-<a id="sends"></a>`sends`(Name, C, Key, V) if [`sends_top`](#sends_top)(C, Key, V) and [`call_name`](#call_name)(C, Name).
+<a id="sends_at"></a>`sends_at`(Name, C, Key, V) if [`sends_top`](#sends_top)(C, Key, V) and [`call_name`](#call_name)(C, Name).
 
-`sends`(Name, C, Path, V2) if all of:
+`sends_at`(Name, C, Path, V2) if all of:
   - [`sends_top`](#sends_top)(C, Key, V);
   - [`fields_here`](#fields_here)(V, K2, V2);
   - [`call_name`](#call_name)(C, Name);
   - `string` is type_of(K2);
   - P0 is concat(Key, ".");
   - Path is concat(P0, K2).
+
+> a field's value is said as the expression, each literal it may be, and each object the flow says it holds that is
+> built elsewhere (`body: payload.buffer`, where the payload is made): what the agent read the helper for
+
+<a id="sends"></a>`sends`(Name, C, Path, V) if [`sends_at`](#sends_at)(Name, C, Path, V).
+
+`sends`(Name, C, Path, L) if [`sends_at`](#sends_at)(Name, C, Path, V) and [`lit_of`](js-dataflow.rofl.md#lit_of)(V, L).
+
+`sends`(Name, C, Path, N) if all of:
+  - [`sends_at`](#sends_at)(Name, C, Path, V);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(V, N);
+  - N differs from V.
+
+`sends`(Name, C, Path, N) if all of:
+  - [`sends_at`](#sends_at)(Name, C, Path, V);
+  - [`object_of`](js-structure.rofl.md#object_of)(V, X);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(X, N).
+
+> A HANDED VALUE: what each call of a function written `Name` hands its parameter Param (its name, where the call
+> reaches a function the model sees; its place from 0 where not): each literal the argument may be, however it got
+> there, and where the model knows none, the argument itself, and the object it holds if built elsewhere
+
+<a id="param_name"></a>`param_name`(G, I, Name) if [`param`](#param)(G, I, P) and [`binds`](#binds)(P, Name).
+
+<a id="named_arg"></a>`named_arg`(C, I) if a call C [resolves to](js-callgraph.rofl.md#resolves) G and [`param_name`](#param_name)(G, I, something).
+
+<a id="arg_param"></a>`arg_param`(C, I, Param) either:
+
+1. if a call C [resolves to](js-callgraph.rofl.md#resolves) G and [`param_name`](#param_name)(G, I, Param);
+2. if all of:
+   - an invocation C [passes](js-dataflow.rofl.md#arg_at) some node at I;
+   - Param is I;
+   - unless [`named_arg`](#named_arg)(C, I).
+
+<a id="passes_at"></a>`passes_at`(Name, Param, C, X) if all of:
+  - [`call_name`](#call_name)(C, Name);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
+  - [`arg_param`](#arg_param)(C, I, Param).
+
+<a id="passes"></a>`passes`(Name, Param, C, L) either:
+
+1. if [`passes_at`](#passes_at)(Name, Param, C, Y) and [`lit_of`](js-dataflow.rofl.md#lit_of)(Y, L);
+2. if [`passes_at`](#passes_at)(Name, Param, C, L), unless [`has_lit`](js-dataflow.rofl.md#has_lit)(L);
+3. if all of:
+   - [`passes_at`](#passes_at)(Name, Param, C, Y);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, L);
+   - L differs from Y;
+   - unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Y);
+4. if all of:
+   - [`passes_at`](#passes_at)(Name, Param, C, Y);
+   - [`object_of`](js-structure.rofl.md#object_of)(Y, X);
+   - [`node_of`](js-dataflow.rofl.md#node_of)(X, L);
+   - unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Y).
 
 > A WRITE: a property of an object literal, and an assignment to a member
 

@@ -29,6 +29,7 @@ Reads:
 - from js-dataflow: [applies](js-dataflow.rofl.md#applies), [arg_at](js-dataflow.rofl.md#arg_at), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [class_like](js-dataflow.rofl.md#class_like), [class_member_static](js-dataflow.rofl.md#class_member_static), [class_method_of](js-dataflow.rofl.md#class_method_of), [ctor_of](js-dataflow.rofl.md#ctor_of), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_node](js-dataflow.rofl.md#has_node), [input_data](js-dataflow.rofl.md#input_data), [invoked](js-dataflow.rofl.md#invoked), [isa](js-dataflow.rofl.md#isa), [kind_proto](js-dataflow.rofl.md#kind_proto), [lit_of](js-dataflow.rofl.md#lit_of), [member_any](js-dataflow.rofl.md#member_any), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_obj_any](js-dataflow.rofl.md#member_obj_any), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [prototype_of](js-dataflow.rofl.md#prototype_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of), [this_host](js-dataflow.rofl.md#this_host), [yields](js-dataflow.rofl.md#yields)
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype), [lib_member](js-dataflow.rofl.md#lib_member)
 - from js-es-effects, in the main: [host_calls_back](js-es-effects.rofl.md#host_calls_back)
+- from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_global](js-globals.rofl.md#es_global), [es_static](js-globals.rofl.md#es_static)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
 - from js-host, in the code: [host_site](js-host.rofl.md#host_site)
@@ -89,7 +90,6 @@ Reads:
   - <a id="object"></a>`object`
   - <a id="optional"></a>`optional`
   - <a id="param"></a>`param`
-  - <a id="passes"></a>`passes`
   - <a id="pattern_prop"></a>`pattern_prop`
   - <a id="private"></a>`private`
   - <a id="ref"></a>`ref`
@@ -222,7 +222,7 @@ Declared as facts:
    - unless [`hoisted`](#hoisted)(N, something);
    - unless [`member`](#member)(N, something, something);
 3. if [`super`](#super)(N) and E is `e_super`;
-4. if [`passes`](#passes)(N, something) and E is `e_passes`;
+4. if [`passes`](js-fields.rofl.md#passes)(N, something) in the value and E is `e_passes`;
 5. if [`call`](#call)(N) and E is `e_call`, unless [`construct`](#construct)(N);
 6. if [`construct`](#construct)(N) and E is `e_new`;
 7. if [`yields`](js-dataflow.rofl.md#yields)(N, something) in the value and E is `e_yield`;
@@ -1106,7 +1106,7 @@ In the flow:
 2. if [`class`](#class)(E), unless [`hoisted`](#hoisted)(E, something);
 3. if E [is an instance](js-globals.rofl.md#es_instance) of some name from some release;
 4. if [`construct`](#construct)(E), [`callee`](#callee)(E, CE), and [`whole_expr`](#whole_expr)(CE);
-5. if [`passes`](#passes)(E, X) and [`whole_expr`](#whole_expr)(X);
+5. if [`passes`](js-fields.rofl.md#passes)(E, X) in the value and [`whole_expr`](#whole_expr)(X);
 6. if all of:
    - E [sees](js-dataflow.rofl.md#sees_binder) D;
    - D [binds](js-dataflow.rofl.md#binder) some name to a node Init in some file;
@@ -1685,7 +1685,7 @@ Declared as facts:
 
 1. if all of:
    - [`type_at`](#type_at)(Y, X);
-   - [`passes`](#passes)(X, N) in the type;
+   - [`passes`](js-fields.rofl.md#passes)(X, N) in the type;
    - [`ref`](#ref)(N, Name) in the type;
    - [`at`](#at)(X, File, something);
 2. if all of:
@@ -2176,13 +2176,19 @@ In the flow:
 
 In the code:
 
-<a id="cast"></a>`cast`(E) if [`passes`](#passes)(E, something) and [`declared`](#declared)(E, something) in the value.
+<a id="cast"></a>`cast`(E) if [`passes`](js-fields.rofl.md#passes)(E, something) in the value and [`declared`](#declared)(E, something) in the value.
 
 In the flow:
 
-`declared`(E, T) if [`passes`](#passes)(E, X) and [`declared`](#declared)(X, T), unless [`cast`](#cast)(E).
+`declared`(E, T) if all of:
+  - [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
+  - [`declared`](#declared)(X, T);
+  - unless [`cast`](#cast)(E).
 
-`declared_lib`(E, P) if [`passes`](#passes)(E, X) and [`declared_lib`](#declared_lib)(X, P), unless [`cast`](#cast)(E).
+`declared_lib`(E, P) if all of:
+  - [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
+  - [`declared_lib`](#declared_lib)(X, P);
+  - unless [`cast`](#cast)(E).
 
 > `super` in an instance method is declared as the base class
 
