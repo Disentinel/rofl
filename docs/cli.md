@@ -120,7 +120,7 @@ name. A global or a library's member is asked by its name the same way (`callers
 names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself or through its calls,
 at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
-378 functions through promiseTry and is 32.
+378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
 
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
 method, class, interface or type named f. A model's plan says which question is answered whole
