@@ -30,7 +30,7 @@
 | [js-types](js-types.rofl.md) | 51 | 23 | 1 | 21 | 1 | 101 | 10 | 1 | 21 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-957 heads without a phrase across these files.
+959 heads without a phrase across these files.
 
 ## Proposed renames
 
