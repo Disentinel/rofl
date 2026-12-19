@@ -692,3 +692,8 @@ bet(t_cell_errors_cs, "errors in C#: what may throw (a throw, a call of .NET who
 -- 54 rethrow (8 same, 17 wrapped, 29 hidden), 3 123 calls of .NET may throw
 observed(m_analysis_cells, 120, 20261218, "errors in C# done (world csharp_errors: what leaves 19 failing cases and of which class, by a throw, a .NET call that throws by the runtime's own sources or a call of the corpus; 16 handlers that took one, a filter when (e is T), rethrown same, reset, wrapped and hidden, Main, a thread and an async void that end the process, a task dropped; 44 of 45, 0 wrong classes but MAYs)").
 result(t_cell_errors_cs, m_analysis_cells, 119, 120).
+-- callers on the whole excalidraw against codegraph (brief sprint-callers-recall, 2026-12-19): three probe symbols, the
+-- function mutateElement, the method Scene.mutateElement, the hook useApp; truth by grep over packages/ without tests
+-- (548 files, 72 caller files); codegraph 1.6.7 finds 62 and 2 false
+measure(m_callers_recall, compete, "files that call the probe symbols found by ROFL, of those grep truth names, whole excalidraw, percent").  target(m_callers_recall, at_least, 86).
+observed(m_callers_recall, 85, 20261219, "main 3957b9e: 61 of 72 (mutateElement 12/12, Scene.mutateElement 26/37, useApp 23/23), 0 false, 30 s and 4.3 GB on 4 cores; codegraph 62 of 72 (86 %), 2 false").

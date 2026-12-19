@@ -773,9 +773,29 @@ sx_export_type[flow](File, Name, T) :- type_decl[code](T, Name, File), parent[tr
                                           has[type](_, I).
 sx_export_type[flow](File, Ext, T)  :- export_local[code](L, Ext, File), ref[value](L, Local),
                                           type_decl[code](T, Local, File).
+sx_export_type[flow](File, Name, X) :- assign[type](A, A, X), object[type](X), type_decl[code](X, Name, File),
+                                          parent[tree](A, I), binds[type](I, Name), has[type](_, I).
+-- `export default App` and `export default class App`: the class under the name `default`
+sx_export_type[flow](File, "default", T) :- default_declaration[code](E, X), at[tree](E, File, _), ref[value](X, Name),
+                                               type_decl[code](T, Name, File).
+sx_export_type[flow](File, "default", D) :- default_declaration[code](E, D), at[tree](E, File, _), type_decl[code](D, _, File).
+-- a type re-exported: `export * from "./Scene"` (a package's index) and `export { type Scene as S } from "./Scene"`
+sx_export_type[flow](File, Name, T) :- reexport_site[code](E, reexport_all), at[tree](E, File, _),
+                                          module_target[code](E, Target), sx_export_type[flow](Target, Name, T).
+sx_export_type[flow](File, Ext, T)  :- reexport_spec[code](E, Sp), spec_external[code](Sp, Ext),
+                                          spec_internal[code](Sp, Int), module_target[code](E, Target),
+                                          at[tree](E, File, _), sx_export_type[flow](Target, Int, T).
 names_type[flow](A, T) :- type_name_at[code](A, Name, File), type_decl[code](T, Name, File).
 names_type[flow](A, T) :- type_name_at[code](A, Name, File), imports_name[code](Name, Orig, D, File),
                           module_target[code](D, Target), sx_export_type[flow](Target, Orig, T).
+-- `import type App from "./App"`: the type the other module exports as its default
+names_type[flow](A, T) :- type_name_at[code](A, Name, File), binding[code](D, Sp, Name, "default"),
+                          import_ident_key[code](Sp, "default"), at[tree](D, File, _), module_target[code](D, Target),
+                          sx_export_type[flow](Target, "default", T).
+-- the type of a member by its key, `App["scene"]`: what the member of the type is declared as
+type_at[code](O, O) :- type_at[code](_, X), member[type](X, O, _).
+names_type[flow](A, T2) :- type_at[code](A, X), member[type](X, O, Key), names_type[flow](O, T),
+                           member_type_at[flow](T, Key, S), names_type[flow](S, T2).
 -- a library type by its prototype (`m: Map<K, V>`), where the corpus declares no such name
 names_lib[flow](A, P)  :- type_name_at[code](A, Name, File), lib_global_prototype(Name, P),
                           not type_decl[code](_, Name, File), not imports_name[code](Name, _, _, File).
@@ -863,6 +883,32 @@ declared[flow](U, T)   :- param_of[flow](F, I, Name), param[value](F, I, X), nam
 declared_lib[flow](U, L) :- param_of[flow](F, I, Name), param[value](F, I, X), names_lib[flow](X, L),
                           param_use[flow](F, Name, U).
 declared[flow](E, T)   :- declarator_id[code](D, I), names_type[flow](I, T), sees_binder[code](E, D).
+-- a name a typed pattern takes out: `({ scene }: Props) =>`, `({ scene }: { scene: Scene }) =>`, `const { scene } = props`
+-- with `props: Props`, and a pattern inside one by the member it takes
+type_owner[flow](X) :- declared[value](R, X), pattern_prop[value](R, _, _), object[type](X).
+pat_type[flow](R, T) :- pattern_prop[value](R, _, _), names_type[flow](R, T).
+pat_type[flow](R, X) :- pattern_prop[value](R, _, _), declared[value](R, X), object[type](X).
+pat_type[flow](R, T) :- pattern_prop[value](R, _, _), declarator_id[code](D, R), decl_value[flow](D, X), declared[flow](X, T).
+pat_type[flow](Q, T2) :- pat_type[flow](P, T), pattern_prop[value](P, Key, Q), member_type[flow](T, Key, T2).
+declared[flow](U, T)   :- param_local[code](F, Name, B), pat_type[flow](B, T), param_use[flow](F, Name, U).
+declared[flow](E, T)   :- pat_local[code](D, Local, B, File), pat_type[flow](B, T), binder_read[code](D, Local, File, E).
+-- a function a declarator's type gives its parameters: `const f: Cb<P> = ({ scene }) => ...` with
+-- `type Cb<P> = (props: { scene: Scene }) => void`, or the function type written in place
+type_decl[code](A, Name, File) :- assign[type](A, A, FT), param[type](FT, _, _), parent[tree](A, I), binds[type](I, Name),
+                                  at[tree](A, File, _).
+-- `type Props = { scene: Scene }`: the object type is what the name declares
+type_decl[code](X, Name, File) :- assign[type](A, A, X), object[type](X), parent[tree](A, I), binds[type](I, Name),
+                                  at[tree](A, File, _).
+fn_typed[flow](F, FT) :- declarator_id[code](D, I), names_type[flow](I, A), assign[type](A, A, FT), var_decl[code](D),
+                         assign[value](D, _, F), fn_node[code](F).
+fn_typed[flow](F, FT) :- declarator_id[code](D, I), type_at[code](I, FT), param[type](FT, _, _), var_decl[code](D),
+                         assign[value](D, _, F), fn_node[code](F).
+ctx_param[flow](F, J, P) :- fn_typed[flow](F, FT), param[type](FT, J, P).
+type_owner[flow](X) :- ctx_param[flow](_, _, P), declared[type](P, X), object[type](X).
+pat_type[flow](R, T) :- ctx_param[flow](F, J, P), param[value](F, J, R), pattern_prop[value](R, _, _), names_type[flow](P, T).
+pat_type[flow](R, X) :- ctx_param[flow](F, J, P), param[value](F, J, R), pattern_prop[value](R, _, _), declared[type](P, X),
+                        object[type](X).
+declared[flow](U, T)   :- ctx_param[flow](F, J, P), param_of[flow](F, J, Name), names_type[flow](P, T), param_use[flow](F, Name, U).
 declared_lib[flow](E, L) :- declarator_id[code](D, I), names_lib[flow](I, L), sees_binder[code](E, D).
 declared[flow](T, CD)  :- class_method_of[flow](CD, M), not static[value](M), this_host[flow](M, T).
 declared[flow](N, T2)  :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T),
