@@ -747,6 +747,4 @@ settles(d_bench_1219, m_tasks_won).
 decided(d_narrow_1219, vadim, 20261219, "not that: callers of three symbols, the time of a first question and what explain names are not the sprint's yardstick").
 -- what d_narrow_1219 declines, said for when mgmt.rofl lets a proposed measure be retired (today `retired` is read for intents only):
 retired(m_callers_recall, d_narrow_1219).  retired(m_blowup_named, d_narrow_1219).  retired(m_first_index_s, d_narrow_1219).
-bet(t_definitions_globals, "a definition is answered with its text, the calls of a global (fetch, timers) are asked by name as a function's are, and a function that runs what it is handed passes on only what each call hands it, so the agent opens no file and greps for no global").  aims_at(t_definitions_globals, compete).  forecast(t_definitions_globals, m_tasks_won, up).  runs(pr_544, t_definitions_globals).
-observed(m_tasks_won, 16, 20261219, "#544 (on #540), after #542 said 13: +3, A1 definition text, B3 calls of fetch (8 of 9 by the tool; the 9th calls a parameter named fetch), B10 timers in common (5 of 6, codegraph 4 of 6) won by the tool alone; A6 effect_of(F, net_request) 378 -> 246, 157 -> 28 outside the woff2 glue. Fresh Sonnet on the four: ROFL 66 K tokens, 5 calls, 25 s, no grep; codegraph 64 K, 10 calls, 31 s with grep").
-result(t_definitions_globals, m_tasks_won, 13, 16).
+observed(m_tasks_won, 17, 202612191700, "#544: A1 definition text, B3 calls of fetch, B10 timers in common won by the tool alone, on top of 14 (#540, #542, the field words, #549's A3)").
