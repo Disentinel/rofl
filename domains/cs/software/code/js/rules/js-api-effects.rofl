@@ -89,6 +89,22 @@ effect_of[effect](P, E) :- top_call[code](C, P), call_effect[effect](C, E).
 effect_of[effect](F, E) :- calls[code](F, G), effect_of[effect](G, E).
 area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
 
+-- why a function named Name has the effects it has, or none: each call written in it and what the model says of it, so
+-- that an empty effect_of is read without reading the code. Says: "does" (What the effect), "does through" (a function
+-- of the program it runs has What), "nothing outside" (What the API, or the function of the program it runs, has none),
+-- "unknown" (What the API no table says, or "" where the model does not know what the call runs)
+effect_why[effect](Name, C, "does", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), call_effect[effect](C, E).
+effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs[code](C, G),
+                                                  effect_of[effect](G, E).
+effect_why[effect](Name, C, "nothing outside", G) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs[code](C, G),
+                                                     not effect_of[effect](G, _).
+effect_why[effect](Name, C, "nothing outside", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), api_at[effect](C, R, K),
+                                                     api_said[effect](C), not call_effect[effect](C, _), T is concat(R, concat(".", K)).
+effect_why[effect](Name, C, "unknown", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), api_at[effect](C, R, K),
+                                             not api_said[effect](C), T is concat(R, concat(".", K)).
+effect_why[effect](Name, C, "unknown", "") :- fn_label[flow](F, Name), nearest_fn[code](F, C), ext_site[effect](C),
+                                              not api_at[effect](C, _, _).
+
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).
 -- Object.prototype's own members (`toString`, `valueOf`, `hasOwnProperty`) of a value an outside call made

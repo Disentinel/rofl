@@ -1,6 +1,18 @@
 == rofl
-rofl: a model of a codebase, asked with proof. `rofl VERB --help` for one verb; the whole manual is
-docs/cli.md (CLI.md in the npm package), the way of working in AGENTS.md beside it.
+rofl: a model of a codebase, asked with proof. Ask it before you grep: one question replaces a grep loop and finds
+the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each row at File:Line with its line.
+
+  rofl scan src --out code.rofl                                       once; the first ask ~30 s, then ~1 s
+  rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl           who calls f; what a change of f touches
+  rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl           what f calls
+  rofl ask 'fn_label[flow](F, "f")' @js code.rofl                     where f is defined
+  rofl ask 'effect_of[effect](F, net_request)' @js code.rofl          what reaches the network (disk_write, sleep, ...)
+  rofl ask 'effect_why[effect]("f", Site, Says, What)' @js code.rofl  what f does outside, call by call, or why nothing
+  rofl ask 'sends[field]("fetch", Call, Path, Value)' @js code.rofl    what a request sends, field by field
+  rofl ask 'writes_field[field]("isDeleted", true, Site)' @js code.rofl  where a field is set to a value
+
+The lines for a project's CLAUDE.md or AGENTS.md, so that its agent asks first, are at the top of AGENTS.md (in the
+npm package). `rofl VERB --help` for one verb; the whole manual is docs/cli.md (CLI.md in the npm package).
 
 A world is the files after the flags. `@NAME` is a model library: `@js` (JS/TS, precise: values, effects,
 flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: symbols, calls, imports; light).
@@ -11,10 +23,6 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'calls[code](A, B)' @js code.rofl                    who calls whom, each node with File:Line
   rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
   rofl ask 'call_effect[effect](C, E)' @js code.rofl            what each call does outside: proc_spawn, disk_write, ...
-  rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl     what each call is handed field by field: method,
-                                 headers.Accept, body.title (a FormData's append, JSON.stringify's object), two deep
-  rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl   where a field is written with a value:
-                                 `o.k = v`, `{ k: v }` (beside a spread, handed to an updater), the value through flow
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
                                  the functions that reach an effect through their calls (G: domains/cs/software/code/graph
                                  in the package)
