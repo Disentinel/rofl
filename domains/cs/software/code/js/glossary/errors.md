@@ -1,5 +1,8 @@
 # Errors
 
+Ask first the ready words: `throw_caught[error]("f", Throw, Try)` where each `throw` in f is caught up the calls,
+`throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above.
+
 - `fail_at[error](N, How)`: N may fail: `throw`, a `builtin` that throws, synchronous `io`, a `call` of a function
   that may fail, an `await` of a promise that may reject.
 - `caught_at[error](N, Try)`: the failure at N is caught by the `try` Try around it.

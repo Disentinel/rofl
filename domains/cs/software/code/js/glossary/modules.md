@@ -1,5 +1,8 @@
 # Modules: exports and imports
 
+Ask first the ready word: `unused_export[code](Name, "src/utils.ts", At, How)` is each export of a file no file imports,
+through barrels and re-exports (How `unused`, or `public` where only a package's entry offers it).
+
 - `exports_name[code](F, Name, File)`: File exports Name, defined by node F.
 - `imports_name[code](Local, Name, Decl, File)`: File imports Name (as Local).
 - `export_spec[code](E, Spec)`, `import_local[code](Local, Decl, File)`: the import and export statements.

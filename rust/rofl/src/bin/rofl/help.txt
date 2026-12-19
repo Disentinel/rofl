@@ -22,6 +22,10 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
                                  the functions that reach an effect through their calls (G: domains/cs/software/code/graph
                                  in the package)
+  rofl ask 'unused_export[code](Name, "src/utils.ts", At, How)' @js code.rofl   the exports no file imports, through
+                                 barrels and re-exports: How `unused` nobody can, `public` only a package's entry offers it
+  rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl   where each `throw` in f is caught, up the calls;
+                                 `throw_out[error]("f", Throw, Out)` the functions it gets out of with no try above
   The words of @js by task, one short chunk each (names, calls, outside, values, writes, modules, errors,
   effects), with rules to copy and change: domains/cs/software/code/js/glossary/README.md in the package.
   A rule of your own goes in a .rofl file beside code.rofl: `rofl ask 'mine(X)' @js mine.rofl code.rofl`.

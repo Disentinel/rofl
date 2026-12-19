@@ -1465,9 +1465,11 @@ In the flow:
 
 In the code:
 
+<a id="export_member"></a>`export_member`(File, Name, M) if [`program`](#program)(P, File), [`has`](#has)(P, M), and [`key`](#key)(M, Name).
+
 <a id="export_key"></a>`export_key`(File, Name) either:
 
-1. if [`program`](#program)(P, File), [`has`](#has)(P, M), and [`key`](#key)(M, Name);
+1. if [`export_member`](#export_member)(File, Name, something);
 2. if all of:
    - a node E [is a reexport site](js-modules.rofl.md#reexport_site) of `reexport_all`;
    - [`at`](#at)(E, File, something);

@@ -1199,6 +1199,21 @@ an async callback of a timer or an emitter that may reject (`rejection`), a sync
 `process.exit`. Not followed: a promise kept in a variable and awaited later, `new Promise` whose executor rejects. It
 costs +0.3 % steps and no time or memory over `@js` without it (webpack/lib, 450 files: 19 s, 3.3 GB on the fast build).
 Checked by `npm test` as `js_errors` over `examples/checks/errors/src`: each case owes what its name says.
+Where one `throw` ends: `rofl ask 'throw_caught[error]("f", Throw, Try)' @js code.rofl` names the try that catches
+each `throw` written in the function f (an anonymous one is `(anonymous)`), in its own body or around a call of f at any
+depth, an awaited async call too; `throw_out[error]("f", Throw, Out)` each function the throw gets out of with no try
+above: an exported one, a callback the event loop runs (`setTimeout`), or one nothing in the corpus calls. A function
+handed to a call the model does not see into is claimed neither way. It rides `thrown_by[flow]` and adds no costly rule
+(`rofl explain`); on excalidraw's 549 files it answers 181 throws in 25 s cold, 1 s from the live world. Checked by
+`npm test` as `js_throws` over `examples/checks/throws/src`.
+**Dead exports** are section 10 of `domains/cs/software/code/js/rules/js-modules.rofl`: `rofl ask
+'unused_export[code](Name, File, At, How)' @js code.rofl` names each export no file of the corpus imports, by name,
+as the default, or through a file that re-exports it (`export *`, `export { a as b } from`), with `How` `unused`
+(nobody can) or `public` (a package's entry offers it: a target its manifest names exactly under `exports`, `source`
+or `main` that is a file of the corpus; a `./*` pattern makes no entry). A file imported whole (`import * as ns`,
+`import()`, `require`, `export * as ns from`) has every export used; a use inside the file itself is not a use of the
+export. On excalidraw's 549 files: 647 exports, 268 `unused`, 379 `public`, 23 s cold. Checked by `npm test` as
+`js_deadcode` over the monorepo `examples/checks/deadcode`.
 **Concurrency** (what runs as a task of its own and what two tasks share) is
 `domains/cs/software/code/js/rules/js-concurrency.rofl`, part of `@js`: `rofl ask 'race[task](W, A)' @js code.rofl`
 names each write W of a binding that lives outside its async function (a module's `let`, a closure's) made from what was

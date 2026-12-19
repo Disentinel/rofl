@@ -1,0 +1,15 @@
+-- js-throws-check.rofl — where one `throw` ends (world js_throws), over examples/checks/throws/src: the word before
+-- `_` in the name of the function that throws says what it owes: `caught` a try above it catches it and nothing lets
+-- it out, `out` it gets out and no try catches it, `both` one caller catches it and another lets it out, `none`
+-- neither is claimed (handed to a call the model does not see into).
+thr_owes(Fn, P) :- throw_fn[error](_, _, Fn), P is str_pre(Fn, "_").
+thr_found(Fn, caught) :- throw_caught[error](Fn, _, _).
+thr_found(Fn, out) :- throw_out[error](Fn, _, _).
+thr_needs("caught", caught). thr_needs("out", out). thr_needs("both", caught). thr_needs("both", out).
+thr_bars("caught", out). thr_bars("out", caught). thr_bars("none", caught). thr_bars("none", out).
+-- both must be empty
+throws_missing(Fn, K) :- thr_owes(Fn, P), thr_needs(P, K), not thr_found(Fn, K).
+throws_extra(Fn, K)   :- thr_owes(Fn, P), thr_bars(P, K), thr_found(Fn, K).
+-- what each throw is told, for the reader
+throw_seen(Fn, caught, Line) :- throw_caught[error](Fn, _, T), at[tree](T, _, Line).
+throw_seen(Fn, out, Line)    :- throw_out[error](Fn, _, G), at[tree](G, _, Line).
