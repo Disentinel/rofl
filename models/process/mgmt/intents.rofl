@@ -742,6 +742,7 @@ observed(m_tool_first, 1, 20261219, "npm 2.0.2, excalidraw's own CLAUDE.md: 1 of
 observed(m_tool_first, 6, 20261219, "with the lines rofl scan prints in CLAUDE.md: 6 of 6 asked rofl first (callers, writes_field, sends, effect_of, effect_why, callers); 16 calls, 9 grep or reads, mostly one grep to confirm, 108 s; B9 answered by effect_why alone, every call of serializeAsJSON said \"nothing outside\", no code read").
 observed(m_tasks_won, 14, 20261219, "B9 won (was even): effect_why[effect](\"serializeAsJSON\", ...) said each of its 5 calls does nothing outside, the agent answered in 1 call and 9 s without reading the code; codegraph's agent read the code in 4 calls, 13 s").
 result(t_tool_first, m_tool_first, 1, 6).
+observed(m_tool_first, 0, 20261219, "ROFL's own tree, the block at the top of its 35 KB CLAUDE.md, six call-graph tasks on rust/rofl/src: 0 of 6 asked rofl (0 of 6 before the block, 0 of 3 with 'before any grep'); grep whole in 3 to 6 calls, the model 8 of 10 on places (w_rofl_block_drowns_in_own_claude_md)").
 
 -- 2026-12-19 11:46-11:48Z: the sprint is judged by a broad bench of typical coding tasks, not by narrow measures.
 decided(d_bench_1219, vadim, 20261219, "the sprint compete is judged by a couple of dozen typical coding tasks (search by name, by a misspelt name, a value traced, an exception traced, the fields of a request); warm-up and query are two phases, and indexing once ahead is not counted in the query").

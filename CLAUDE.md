@@ -3,6 +3,24 @@
 The map of the tree is README.md, *What is in the tree*. Design decisions are
 in `docs/`. Everything ever learned here is in `facts/findings.rofl`.
 
+## Code questions about this tree: ask rofl before grep
+
+The engine's own code is a world ROFL answers. Scan it once (3 s; build the scanner once with
+`cargo build --release` in domains/cs/software/code/rust/scanner/rs_tree):
+
+    mkdir -p .rofl && domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree rust/rofl/src rust/rofl/src/ > .rofl/engine.rofl
+    echo 'extern_crate("rofl", "rust/rofl/src/lib.rs").' >> .rofl/engine.rofl
+
+then, before any grep for a function's callers or callees, ask by name (`rofl` is on PATH: the npm package, or
+rust/target/release/rofl; each row prints File:Line and the line's text):
+
+    rofl ask 'callers[rust]("cut_why", Site, Caller)' @rust .rofl/engine.rofl    every call of a fn or method so named, and the fn it is in
+    rofl ask 'callees[rust]("cut_why", Site, Callee)' @rust .rofl/engine.rofl    every call written in it, and where the callee is defined
+
+Same-named functions are told apart by the type of the receiver and the path, where grep lists every `fill(`.
+The first question of a kind takes about 30 s, the next ones 0.1 s. TypeScript (src/, scripts/): `rofl scan src
+--out .rofl/ts.rofl`, then `callers[code]`/`callees[code]` with `@js` (guide/AGENTS.md).
+
 ## The goal
 
 Decided by the owner, 2026-10-21. Every brief and every acceptance is checked
