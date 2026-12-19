@@ -36,10 +36,11 @@ sr_op[search](F, Op) :- unary[value](N, Op, _), nearest_v[flow](F, N).
 
 -- THE WORDS OF A TEXT: a word starts at a letter or digit after a sign, at an upper case letter after a lower case
 -- one or a digit, and at the last upper case letter of a run followed by a lower case one (`URLParser`: URL, Parser)
-sr_src[search](S) :- sr_text[search](_, S, _).
-sr_src[search](S) :- seek[search](S).
-sr_ix[search](S, 0) :- sr_src[search](S).
-sr_ix[search](S, J) :- sr_ix[search](S, I), J is I + 1, L is str_len(S), J < L.
+-- A text is cut in one step, each place of it by its length, not one place a round: a text longer than 99 signs (a
+-- type written out whole, a generated name) is no word of a bag, and a question is asked in fewer
+sr_src[search](S) :- sr_text[search](_, S, _), string is type_of(S), L is str_len(S), L < 100.
+sr_src[search](S) :- seek[search](S), L is str_len(S), L < 100.
+sr_ix[search](S, I) :- sr_src[search](S), L is str_len(S), sr_below(L, I).
 sr_ch[search](S, I, K) :- sr_ix[search](S, I), C is str_char(S, I), sr_class(C, K).
 sr_word_ch[search](S, I) :- sr_ch[search](S, I, _).
 sr_start[search](S, 0) :- sr_ch[search](S, 0, _).
@@ -107,7 +108,7 @@ word_in[search](Q, Op, F, op) :- does[search](Q, _, F), sr_holds[search](Q, I, F
 whole[fixpointplan](does, search, span, tree).
 
 -- TABLES
-edb(sr_digit). edb(sr_lower). edb(sr_ending). edb(sr_from). edb(sr_pow). edb(sr_len). edb(sr_op_word).
+edb(sr_digit). edb(sr_lower). edb(sr_ending). edb(sr_from). edb(sr_pow). edb(sr_len). edb(sr_op_word). edb(sr_d).
 sr_from(name, 3). sr_from(local, 2). sr_from(use, 1). sr_from(type, 1). sr_from(text, 1). sr_from(op, 1).
 sr_ending("s"). sr_ending("es"). sr_ending("ed"). sr_ending("d"). sr_ending("r").
 sr_ending("er"). sr_ending("ers"). sr_ending("ing"). sr_ending("ion").
@@ -116,6 +117,9 @@ sr_op_word("|"). sr_op_word("**"). sr_op_word("~").
 sr_pow(1). sr_pow(2). sr_pow(4). sr_pow(8). sr_pow(16). sr_pow(32). sr_pow(64). sr_pow(128). sr_pow(256). sr_pow(512).
 sr_pow(1024). sr_pow(2048). sr_pow(4096). sr_pow(8192). sr_pow(16384). sr_pow(32768). sr_pow(65536). sr_pow(131072).
 sr_pow(262144). sr_pow(524288). sr_pow(1048576).
+sr_d(0). sr_d(1). sr_d(2). sr_d(3). sr_d(4). sr_d(5). sr_d(6). sr_d(7). sr_d(8). sr_d(9).
+sr_at(I) :- sr_d(A), sr_d(B), I is A * 10 + B.
+sr_below(L, I) :- sr_at(L), sr_at(I), I < L.
 sr_upto(N, P) :- sr_len(N), sr_len(P1), P1 <= N, P is P1 - 1.
 sr_close(N, M) :- sr_len(N), sr_len(M), D is N - M, D < 4, D > -4.
 sr_len(1). sr_len(2). sr_len(3). sr_len(4). sr_len(5). sr_len(6). sr_len(7). sr_len(8). sr_len(9). sr_len(10).

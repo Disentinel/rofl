@@ -72,6 +72,10 @@ made_as[effect](C, R) :- api_call[effect](C, R, K), K = "".
 made_as[effect](C, T) :- api_call[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
 api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), node_of[flow](X, V),
                               made_as[effect](V, T), not api_call[effect](C, _, _).
+-- a value the program declares to be a runtime type the table has rows for (`ws: WebSocket`, a field `ws: WebSocket |
+-- null`, wherever the object came from: a ponyfill handed in, a constructor of the caller's): its methods are that API's
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), declared_lib[flow](X, T),
+                              api_effect(javascript, T, M, _), not api_call[effect](C, _, _).
 -- `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
 may_be[flow](X, node, X) :- construct[value](X), callee[value](X, N), free_global[code](N, Name, _), not lib_global(Name, _, _).
 

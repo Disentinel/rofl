@@ -328,6 +328,16 @@ calls_in[code](File, top, B) :- calls[code](R, Y), program[tree](R, File),
 callers[code](B, C, X) :- runs_now[code](C, Y), fn_label[flow](Y, B), nearest_fn[code](X, C).
 callers[code](B, C, R) :- runs_now[code](C, Y), fn_label[flow](Y, B), top_call[code](C, R).
 callees[code](A, C, Y) :- fn_label[flow](X, A), inside[tree](X, C), runs_now[code](C, Y).
+-- `uses[code]("f", Site, User)`: every call of f, and every place f is written as a value and not called: handed to a
+-- call (`retry(f)`), put in an object (`{ getUrl }`, `export default { f }`), given as a default (`o.x ?? f`). What a
+-- change of f touches, and whether f is used at all, is these places, not only its calls.
+value_use[code](B, N)  :- ref[value](N, B), node_of[flow](N, F), fn_value[flow](F), fn_label[flow](F, B),
+                          not callee_of[code](_, N).
+view enclosed_use(A).
+enclosed_use[code](N)  :- value_use[code](_, N), nearest_v[flow](_, N).
+uses[code](B, C, X)    :- callers[code](B, C, X).
+uses[code](B, N, X)    :- value_use[code](B, N), nearest_v[flow](X, N).
+uses[code](B, N, R)    :- value_use[code](B, N), not enclosed_use[code](N), at[tree](N, File, _), program[tree](R, File).
 -- `defined[code]("f", D)`: where a function, class, interface or type named f is written; the answer says each whole,
 -- its signature and its body when short (`whole[fixpointplan]`, oxc-roles.rofl)
 defined[code](Name, D) :- fn_name[code](D, Name).

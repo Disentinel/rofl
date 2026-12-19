@@ -3,7 +3,9 @@ rofl: a model of a codebase, asked with proof. Ask it before you grep: one quest
 the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each row at File:Line with its line.
 
   rofl scan src --out code.rofl                                       once; the first ask ~30 s, then ~1 s
-  rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl           who calls f; what a change of f touches
+  rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl           who calls f
+  rofl ask 'uses[code]("f", Site, User)' @js code.rofl                what a change of f touches: its calls and
+                                                                      each place f is handed on as a value
   rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl           what f calls
   rofl ask 'fn_label[flow](F, "f")' @js code.rofl                     where f is defined
   rofl ask 'effect_of[effect](F, net_request)' @js code.rofl          what reaches the network (disk_write, sleep, ...)
@@ -30,7 +32,9 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl   every call of a function named f and the function it
                                  stands in, each at File:Line with the line's text; a global or library member too
                                  ("fetch", "setTimeout", "localStorage.setItem"); `callees[code]("f", Site, Callee)`
-                                 every call written in f; `calls[code](A, B)` the whole call graph by node
+                                 every call written in f; `calls[code](A, B)` the whole call graph by node;
+                                 `uses[code]("f", Site, User)` the calls and every place f is written as a value and
+                                 not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`): what a change of f touches
   rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
   rofl ask 'call_effect[effect](C, E)' @js code.rofl            what each call does outside: proc_spawn, disk_write, ...
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
