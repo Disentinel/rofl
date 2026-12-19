@@ -1152,6 +1152,14 @@ program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, 
 `new Date(y, m, d)`: the host's time zone, `os_info` as the locale is); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
 lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
 checked by `npm test` as `js_es_effects`, one function per surface.
+**Fields** (what a call is handed, field by field, and where a field is written) are
+`domains/cs/software/code/js/rules/js-fields.rofl`, part of `@js`. `rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl`:
+each call written with that name (`fetch`, `x.post`, `mutateElement`), and for each object it is handed (an object
+literal, a `FormData`/`URLSearchParams`/`Headers` filled by `append` or `set`, `JSON.stringify(o)` read as o) each
+field Path, two levels deep (`method`, `headers.Accept`, `body.title`), and the expression V that fills it.
+`rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl`: each place S the field is written, `o.k = v` or a
+property `{ k: v }` (beside a spread, or handed to an updater), with each literal the value may be through the flow,
+and the expression itself where none is known. Checked by `npm test` as `js_fields`.
 **Taint** (an outside input that reaches a sink) is `domains/cs/software/code/js/rules/js-taint.rofl`, part of `@js`:
 `rofl ask 'tainted[taint](Sink, Source, Kind)' @js code.rofl`, and
 `rofl why 'tainted[taint](S, Src, K)' ...` is the path. Both ends are the effect tables: a call that reads from outside
