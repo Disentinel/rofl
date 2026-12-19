@@ -25,6 +25,9 @@ api_root[effect](O, R, "") :- node_of[flow](O, S), lib_spec[effect](S, R).
 api_root[effect](O, R, K)  :- node_of[flow](O, Sp), external_import[code](Sp, _, S, _), spec_imported[code](Sp, K),
                               lib_spec[effect](S, R).
 api_root[effect](O, Name, "") :- free_global[code](O, Name, _).
+-- a global read off the global object is that global: `window.localStorage` is `localStorage`
+api_root[effect](O, K, "") :- member[value](O, G, K), free_global[code](G, Name, _), global_object(Name), api_table_root(K).
+edb(global_object). global_object("window"). global_object("self"). global_object("globalThis"). global_object("global").
 -- ...and a value that may be the global the table says, from where it was taken (`module.exports = typeof URL ===
 -- "function" ? URL : require("url").URL`, then `new (require("./url"))(s)` in another file)
 api_root[effect](O, Name, "") :- node_of[flow](O, C), require_site[code](C), module_target[code](C, T),

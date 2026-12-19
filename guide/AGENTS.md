@@ -7,12 +7,27 @@
 | model | scan | ask | knows | memory on 2 GB, 2 cores |
 |---|---|---|---|---|
 | `@cs/software/code/graph` | `rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript` | `call_named[graph](From, To, How, Line)` | 22 languages by tree-sitter: symbols, calls, imports, inheritance | 23 files 0.35 GB; 160 files 1.97 GB |
-| `@js` | `rofl scan DIR --out code.rofl` | `calls[code](A, B)`, `call_effect[effect](C, E)` | JS/TS: values, flows, effects, what throws | 23 files 0.52 GB; 98 files 1.99 GB |
+| `@js` | `rofl scan DIR --out code.rofl` | `callers[code]("f", Site, Caller)`, `callees[code]("f", Site, Callee)`, `effect_of[effect](F, disk_write)` | JS/TS: values, flows, effects, what throws | 23 files 0.52 GB; 98 files 1.99 GB |
 
 (Measured 2026-12-18 on vscode src/vs/base in a 2 GB cgroup; neither model holds all 522 files of base there.)
 A call graph is the first; what a call does outside (a process, a file written, a socket) is the second. Without
 `--lang` the graph's scan reads every language under DIR (shell, CSS, ...). Only `@js` places its answers at
 File:Line under each row; the graph's names carry the file (`node/ps.ts:listProcesses`) and `Line` is the call's.
+
+**An answer of `@js` is already at its place: do not grep for it.** Each node of a row is said under the row as
+`File:Line` and the text of that line, and `--json` carries the same in `places` (`{"file", "line", "text"}` by node):
+
+    $ rofl ask 'callers[code]("mutateElement", Site, Caller)' @js code.rofl
+    Site = n03d2…_d8g00g8hodu88, Caller = n03d2…_lqcal9mjq2are
+      Site: packages/excalidraw/actions/actionBoundText.tsx:228  app.scene.mutateElement(textElement, {
+      Caller: packages/excalidraw/actions/actionBoundText.tsx:220  export const bindTextToContainer = (
+
+`callers` and `callees` take a function by its name (every function so named: a free function and a method alike);
+the site is the call, the caller the function the call stands in (a file's program for a call at its top level).
+`effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration (E a word
+of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a file and `localStorage` alike, `net_request`,
+`proc_spawn`, ...);
+`call_effect[effect](C, E)` the call that does it. Read the code at the place given only when the line is not enough.
 
 Which functions reach an effect through their calls, in the graph (G is `domains/cs/software/code/graph` of the
 package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
@@ -36,7 +51,8 @@ package, `$(npm root -g)/@grafema/rofl/domains/cs/software/code/graph`):
   of printing them; a world file with `loads("vols/")` loads a folder of such volumes, so the next session asks
   over the conclusions alone, without the code facts they came from.
 - **A join is a rule.** `rofl ask` takes one literal. Write `edge(F, C, G) :- nearest_fn[code](F, C),
-  runs[code](C, G).` in a file of the world and ask `edge(F, C, G)`: caller, call site, callee.
+  runs[code](C, G).` in a file of the world and ask `edge(F, C, G)`: caller, call site, callee. A rule's nodes are
+  placed as the model's are.
 - **Name your own relations apart from the model's.** A rule of yours named like a relation the library declares a
   `function` (`callee_of` in `@js`) is refused, and only after the world is evaluated.
 - **Ask several questions in one run** with `rofl load --ask L --ask L2 ...`: one evaluation, the answers in order.

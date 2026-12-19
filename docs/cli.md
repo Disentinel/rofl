@@ -106,6 +106,17 @@ of each source named; mesh keeps a cut book, so the site's rows are in the store
 with what to do instead, a rule in a file of the world (`q(X) :- a(X), b(X).`)
 asked as `q(X)`.
 
+**A call graph by name, each call at its place.** `@js` answers the questions an agent asks of a call graph
+by a function's name, so that no answer has to be looked for with grep:
+`rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl` is every call of a function named f (a free function
+and a method alike), the site and the function it stands in (a file's program at its top level), and
+`rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
+included. All three are
+nodes, so each is said under its row at `File:Line` with its line's text, and in `places` of `--json`. Over
+excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
+`calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
+name. `effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration.
+
 **`undefined`** in an answer of the JS model is the JS value, the atom
 `undefined` (the string `"undefined"` is another): the global of that name,
 `void`, a `let` or `var` with no initialiser where it is read, a parameter a call
@@ -1141,7 +1152,7 @@ most called first. Checked by `npm test` as `graph_effects` over
 The JS model writes the same words over the same table (`effects/vocabulary.rofl`, `effects/typescript.rofl`) with
 `domains/cs/software/code/js/rules/js-api-effects.rofl`, part of `@js`: the root of an outside call is found by the flow
 of values (the module a value came out of, a name an import takes from it, a runtime global), so
-`rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. `call_effect[effect]`, `effect_of[effect]`,
+`rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. A global read off the global object (`window`, `self`, `globalThis`, `global`) is that global: `window.localStorage.setItem` writes to disk as `localStorage.setItem` does. `call_effect[effect]`, `effect_of[effect]`,
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
 `graph_effects`'s TypeScript.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a

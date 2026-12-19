@@ -321,6 +321,14 @@ calls_in[code](File, A, B)   :- calls[code](X, Y), at[tree](X, File, _),
 calls_in[code](File, top, B) :- calls[code](R, Y), program[tree](R, File),
                                 fn_label[flow](Y, B).
 
+-- By name, each call at its place: `callers[code]("f", Site, Caller)` every call of a function named f and the
+-- function it stands in (a file's program for a call at its top), `callees[code]("f", Site, Callee)` every call
+-- written in a function named f, in its callbacks too. All three are nodes, so the answer says each at File:Line
+-- with the line's text.
+callers[code](B, C, X) :- runs_now[code](C, Y), fn_label[flow](Y, B), nearest_fn[code](X, C).
+callers[code](B, C, R) :- runs_now[code](C, Y), fn_label[flow](Y, B), top_call[code](C, R).
+callees[code](A, C, Y) :- fn_label[flow](X, A), inside[tree](X, C), runs_now[code](C, Y).
+
 passes_function[code](C, I, F, Name) :- arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F),
                                         ref[value](A, Name).
 -- an element of another file's array spread into the call is named by its own file

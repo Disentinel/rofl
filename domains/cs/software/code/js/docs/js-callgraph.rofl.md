@@ -678,6 +678,27 @@ In the code:
    - [`fn_label`](js-surface.rofl.md#fn_label)(Y, B);
    - Z is `top`.
 
+> By name, each call at its place: `callers[code]("f", Site, Caller)` every call of a function named f and the
+> function it stands in (a file's program for a call at its top), `callees[code]("f", Site, Callee)` every call
+> written in a function named f, in its callbacks too. All three are nodes, so the answer says each at File:Line
+> with the line's text.
+
+<a id="callers"></a>`callers`(B, C, X) either:
+
+1. if all of:
+   - an invocation C [runs before it returns](#runs_now) Y;
+   - [`fn_label`](js-surface.rofl.md#fn_label)(Y, B);
+   - X [is the nearest function of](#nearest_fn) C;
+2. if all of:
+   - an invocation C [runs before it returns](#runs_now) Y;
+   - [`fn_label`](js-surface.rofl.md#fn_label)(Y, B);
+   - C [runs at the top of](#top_call) X.
+
+<a id="callees"></a>`callees`(Z, C, Y) if all of:
+  - [`fn_label`](js-surface.rofl.md#fn_label)(X, Z);
+  - [`inside`](#inside)(X, C);
+  - an invocation C [runs before it returns](#runs_now) Y.
+
 <a id="passes_function"></a>A call passes the function F named Name at an index I if all of:
   - it [passes](js-dataflow.rofl.md#arg_at) a node X at I;
   - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);

@@ -8,9 +8,13 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl scan DIR --out code.rofl                                 JS/TS facts for @js
   rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript    tree-sitter facts for the code graph
                                                                 (every language under DIR without --lang)
-  rofl ask 'calls[code](A, B)' @js code.rofl                    who calls whom, each node with File:Line
+  rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl   every call of a function named f and the function it
+                                 stands in, each at File:Line with the line's text; `callees[code]("f", Site, Callee)`
+                                 every call written in f; `calls[code](A, B)` the whole call graph by node
   rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
   rofl ask 'call_effect[effect](C, E)' @js code.rofl            what each call does outside: proc_spawn, disk_write, ...
+  rofl ask 'effect_of[effect](F, disk_write)' @js code.rofl     the functions that do it, through their calls too
+                                 (localStorage and files: disk_read, disk_write, disk_delete; net_request, ...)
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
                                  the functions that reach an effect through their calls (G: domains/cs/software/code/graph
                                  in the package)
