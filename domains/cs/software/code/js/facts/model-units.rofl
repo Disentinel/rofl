@@ -1721,6 +1721,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_name
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_full).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", callers).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", callees).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", effect_why).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_typed).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_type_has).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_unknown).

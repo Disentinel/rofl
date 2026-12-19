@@ -33,6 +33,9 @@ The engine comes in a package of its own for each platform
     rofl scan src --out g.rofl @cs/software/code/graph                # the lighter code graph, 22 languages by tree-sitter
     rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph g.rofl
 
+An agent told only that rofl is installed greps and never asks it. `rofl scan` prints the lines for the project's
+`CLAUDE.md` or `AGENTS.md` that make it ask first (the top of [AGENTS.md](AGENTS.md)): who calls f, what f calls, what
+f does outside or why nothing, what a request sends, where a field is set, each a question.
 `rofl --help` says which model to take and what each costs; [AGENTS.md](AGENTS.md) the way of working.
 
 `@js` is the JS model this package carries, from any directory.
