@@ -4322,6 +4322,47 @@ check_file("js_definitions_globals", "examples/checks/js-definitions-globals-fac
 check_file("js_definitions_globals", "examples/checks/js-definitions-globals-check.rofl").
 check_opt("js_definitions_globals", one_engine, rust).
 
+-- js_heldout_fixes: what the held-out bench lost (examples/checks/js-heldout-fixes-check.rofl): a `#` specifier by the
+-- package.json's `imports`, a function handed on as a value a use (`uses[code]`), a value declared `WebSocket` sending;
+-- hf_missing and hf_extra must be empty.
+check_world("js_heldout_fixes").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_heldout_fixes", "domains/cs/software/code/js/rules/js-search.rofl").
+check_file("js_heldout_fixes", "examples/checks/js-heldout-fixes-facts.rofl").
+check_file("js_heldout_fixes", "examples/checks/js-heldout-fixes-check.rofl").
+check_opt("js_heldout_fixes", one_engine, rust).
+
 -- js_search: a function found by what its body does, words over the model's own facts (`does[search]`,
 -- domains/cs/software/code/js/rules/js-search.rofl; examples/checks/js-search-check.rofl); sc_missing and sc_extra must
 -- be empty.

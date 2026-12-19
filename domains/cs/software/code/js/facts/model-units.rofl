@@ -882,6 +882,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_name
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", calls_in).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callers).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", callees).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", value_use).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", enclosed_use).
+unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", uses).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", defined).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", whole).
 unit_concludes("domains/cs/software/code/js/rules/js-callgraph.rofl", passes_function).
@@ -1460,6 +1463,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_spec).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_text).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_pkg).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", ts_scope).
+unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", hash_text).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", glob_try).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", glob_fill).
 unit_concludes("domains/cs/software/code/js/rules/js-modules.rofl", bare_path).
@@ -1991,6 +1995,9 @@ unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_from).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_ending).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_op_word).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_pow).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_d).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_at).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_below).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_upto).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_close).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_len).

@@ -1,0 +1,17 @@
+-- js-heldout-fixes-check.rofl — what the held-out bench (trpc, Actual's client) lost, over examples/checks/heldout:
+-- a `#` specifier resolved by the `imports` of the package.json above the file (`#util/*`, `#ws`), a function handed
+-- on as a value (`opts.delay ?? backoff`) a use of it, and a value declared `WebSocket` whose `send` goes out.
+hf_want(call, "cmp", "src/app.ts", 3).
+hf_want(use, "backoff", "src/app.ts", 5).
+hf_want(call, "sendPing", "src/app.ts", 6).
+hf_want(unused, "never", "src/util/versions.ts", 3).
+hf_want(net, "ws.send", "src/ws.ts", 2).
+hf_name(N) :- hf_want(_, N, _, _).
+hf_got(call, N, F, L)   :- hf_name(N), callers[code](N, S, _), at[tree](S, F, L).
+hf_got(use, N, F, L)    :- hf_name(N), uses[code](N, S, _), at[tree](S, F, L), not callers[code](N, S, _).
+hf_got(unused, N, "src/util/versions.ts", L) :- unused_export[code](N, "src/util/versions.ts", At, unused),
+                                                at[tree](At, _, L).
+hf_got(net, "ws.send", F, L) :- call_effect[effect](C, net_request), at[tree](C, F, L).
+-- both must be empty
+hf_missing(K, N, F, L) :- hf_want(K, N, F, L), not hf_got(K, N, F, L).
+hf_extra(K, N, F, L)   :- hf_got(K, N, F, L), not hf_want(K, N, F, L).
