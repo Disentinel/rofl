@@ -1143,7 +1143,11 @@ The JS model writes the same words over the same table (`effects/vocabulary.rofl
 of values (the module a value came out of, a name an import takes from it, a runtime global), so
 `rofl ask 'area_of[effect](F, A)' @js code.rofl` needs nothing more. `call_effect[effect]`, `effect_of[effect]`,
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
-`graph_effects`'s TypeScript.
+`graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
+each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
+(a function of the program it runs has What), `"nothing outside"` (What the API or the function of the program, which
+has none) or `"unknown"` (What the API no table says, `""` where the model does not know what the call runs); an empty
+`effect_of` is read so without reading the code.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the

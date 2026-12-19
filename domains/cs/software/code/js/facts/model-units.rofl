@@ -1687,6 +1687,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_at).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", call_effect).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", effect_of).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", area_of).
+unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", effect_why).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_typed).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", host_type_has).
 unit_concludes("domains/cs/software/code/js/rules/js-api-effects.rofl", api_unknown).
