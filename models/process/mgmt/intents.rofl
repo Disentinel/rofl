@@ -768,3 +768,4 @@ retired(m_callers_recall, d_narrow_1219).  retired(m_blowup_named, d_narrow_1219
 observed(m_tasks_won, 14, 202612191645, "the same day summed on main: 10 at the bench (#540) + B1, B5 (#543) + B4 (#542) + A3 (#549 does[search]) = 14; A1, B3, B10 of #544 count when it lands (17)").
 observed(m_tasks_won, 17, 202612191700, "#544: A1 definition text, B3 calls of fetch, B10 timers in common won by the tool alone, on top of 14 (#540, #542, the field words, #549's A3)").
 observed(m_tasks_won, 18, 202612191810, "17 (#544 on top of 14) + B9 by #548 (effect_why says why effect_of is empty, observed as 15 on the day line)").
+observed(m_tasks_won, 20, 202612191930, "18 (#552) + A8 passes[field], B2 sends[field] with where the value is made (#553, observed 16 on its base of 14); left A9: the app's try behind a package imported by its npm name, a wrapped rethrow").
