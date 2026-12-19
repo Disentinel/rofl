@@ -363,7 +363,7 @@ impl World {
                 None => Some(WHOLE.to_string()),
             };
             if let (Some(h), Some(st), Some(p)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty()), &named) {
-                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), &w, true)) {
+                if let Some(Err(e)) = h.words(st).map(|w| crate::kept::keep_words(&p.to_string_lossy(), &[w], true)) {
                     eprintln!("the world {} is not kept: {e}", self.name.as_deref().unwrap_or_default());
                 }
             } else if let (Some(h), Some(st)) = (&ran.held, ran.state.as_ref().filter(|st| !st.is_empty())) {
@@ -392,7 +392,7 @@ impl World {
             });
             if let (Some(h), Some(p), Some(sum)) = (&self.held, self.named().filter(|p| p.exists()), self.sum()) {
                 let note = format!("{sum}\n{}", self.last);
-                if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), &w, true)) {
+                if let Some(Err(e)) = h.rows_words(&note).map(|w| crate::kept::keep_words(&rows_beside(&p), &[w], true)) {
                     eprintln!("the rows of the world {} are not kept: {e}", self.name.as_deref().unwrap_or_default());
                 }
             }

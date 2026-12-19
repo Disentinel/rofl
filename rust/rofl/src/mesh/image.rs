@@ -185,6 +185,13 @@ fn text(out: &mut Vec<u64>, s: &str) {
 /// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
 /// starts, its rows, and the workers' state where it was kept; each part after its sum.
 pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
+    parts(note, coned, rels, state).concat()
+}
+
+/// The words of `encode` in pieces, the rows and the state lent where they lie: a world larger than the heap is
+/// written as it is held, never copied whole.
+pub fn parts<'a>(note: &str, coned: bool, rels: &[Rows<'a>], state: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
+    use std::borrow::Cow;
     let mut head = vec![MAGIC];
     text(&mut head, note);
     head.push(coned as u64);
@@ -219,14 +226,17 @@ pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64>
     let s = sum(&head[s..]);
     head.push(s);
     head.push(rels.len() as u64);
+    let mut out = Vec::with_capacity(2 * rels.len() + 3);
     for r in rels {
         text(&mut head, r.name);
         head.extend([r.arity as u64, r.plain as u64, r.n as u64, r.rows.len() as u64, sum(r.rows)]);
-        head.extend_from_slice(r.rows);
+        out.push(Cow::Owned(std::mem::take(&mut head)));
+        out.push(Cow::Borrowed(r.rows));
     }
     head.extend([state.len() as u64, sum(state)]);
-    head.extend_from_slice(state);
-    head
+    out.push(Cow::Owned(head));
+    out.push(Cow::Borrowed(state));
+    out
 }
 
 /// The sum of a part's words: a file cut short or with a byte changed is told from the one written. Four lanes, so
@@ -247,15 +257,22 @@ pub(crate) fn sum(words: &[u64]) -> u64 {
 
 /// The words written at `path`, synced. The bytes written.
 pub fn write_words(path: &str, head: &[u64]) -> std::io::Result<u64> {
+    write_parts(path, &[head])
+}
+
+/// The pieces of words written at `path` one after another, synced. The bytes written.
+pub fn write_parts<W: AsRef<[u64]>>(path: &str, parts: &[W]) -> std::io::Result<u64> {
     if let Some(dir) = std::path::Path::new(path).parent() {
         std::fs::create_dir_all(dir)?;
     }
-    let mut f = std::io::BufWriter::new(std::fs::File::create(path)?);
-    for w in head {
+    let mut f = std::io::BufWriter::with_capacity(1 << 20, std::fs::File::create(path)?);
+    let mut n = 0;
+    for w in parts.iter().flat_map(|p| p.as_ref()) {
         f.write_all(&w.to_le_bytes())?;
+        n += 8;
     }
     f.into_inner().map_err(|e| e.into_error())?.sync_all()?;
-    Ok(head.len() as u64 * 8)
+    Ok(n)
 }
 
 /// The note of the world at `path` alone, or why it cannot be read.

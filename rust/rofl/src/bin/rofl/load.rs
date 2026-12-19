@@ -702,7 +702,8 @@ fn keep_image() {
     img.set_state(rofl::mesh::HANDED_RESUME.lock().unwrap().take().and_then(Result::ok).unwrap_or_default());
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
-    let words = rofl::mesh::image::encode(&img.note, img.coned, &img.rows(), img.state().unwrap_or_default());
+    let rows = img.rows();
+    let words = rofl::mesh::image::parts(&img.note, img.coned, &rows, img.state().unwrap_or_default());
     match crate::kept::keep_words(&p, &words, !named) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
         Ok(_) => {}

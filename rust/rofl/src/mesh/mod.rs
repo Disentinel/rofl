@@ -3401,7 +3401,11 @@ pub fn main(args: Vec<String>) {
                 (true, _) => Err("a wall cut it"),
                 _ if holed => Err("it holds unknowns, which a delta does not yet say again"),
                 (_, Some(why)) => Err(why),
-                _ => Ok(resume::encode(&prog, &base0, &kept_sets.lock().unwrap(), &kept_founded.lock().unwrap())),
+                _ => {
+                    let sets = kept_sets.lock().unwrap();
+                    let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
+                    Ok(spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())))
+                }
             }
             .into();
         }
@@ -3412,7 +3416,10 @@ pub fn main(args: Vec<String>) {
             std::mem::forget(Arc::clone(&kept_sets));
             std::mem::forget(std::mem::take(&mut *results));
         }
-        let img = (!cut && !raised).then(|| image::Image::of(&prog, std::mem::take(&mut *results)));
+        let img = (!cut && !raised).then(|| {
+            let bytes = results.iter().map(|r| r.2.len() * 8).sum();
+            spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)))
+        });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
             *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone() });

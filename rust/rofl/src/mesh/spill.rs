@@ -166,6 +166,18 @@ pub fn column<R>(f: impl FnOnce() -> R) -> R {
     crate::arena::appended(f)
 }
 
+/// `f`, a copy of `bytes` made after the evaluation (the state kept, the rows of the image): a column, on disk where
+/// the spill has started or where the copy would pass the memory it may use. The evaluation's own walls are no longer
+/// looked at then, and a copy that passed them would meet the edge where the system kills.
+pub fn copy<R>(bytes: usize, f: impl FnOnce() -> R) -> R {
+    use crate::engine::{DATA_ON_DISK, MEMORY_LIMIT, MEMORY_USED};
+    let may = MEMORY_LIMIT.load(Relaxed);
+    if !DATA_ON_DISK.load(Relaxed) && may > 0 && MEMORY_USED.load(Relaxed).saturating_add(bytes as i64) >= may {
+        press();
+    }
+    column(f)
+}
+
 /// Room for `n` more in `v`, a buffer a round fills: past the wall it grows as a column, on disk.
 #[inline]
 pub fn room<T>(v: &mut Vec<T>, n: usize) {
