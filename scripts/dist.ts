@@ -164,7 +164,7 @@ for (const f of root.files.filter((f: string) => f !== 'dist/' && f !== 'README.
 // every library of the tree whole: each .rofl, .rofl.md and list of its folder and its agent glossary/ but the scanners' sources (the tables a library
 // keeps beside its list, as graph/effects/, are loaded by a path), and each file its list names, wherever it is
 for (const lib of LIBRARIES) {
-  for (const f of (readdirSync(path.join(ROOT, lib.dir), { recursive: true }) as string[]).filter((f) => !f.split(path.sep).includes('scanner') && (/\.(rofl|rofl\.md|files)$/.test(f) || f.split(path.sep)[0] === 'glossary'))) {
+  for (const f of (readdirSync(path.join(ROOT, lib.dir), { recursive: true }) as string[]).filter((f) => !f.split(path.sep).includes('scanner') && (/\.(rofl|rofl\.md|files)$/.test(f) || f.startsWith(`glossary${path.sep}`)))) {
     mkdirSync(path.dirname(path.join(PKG, lib.dir, f)), { recursive: true });
     cpSync(path.join(ROOT, lib.dir, f), path.join(PKG, lib.dir, f));
   }
