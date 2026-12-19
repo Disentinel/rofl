@@ -120,7 +120,7 @@ name. A global or a library's member is asked by its name the same way (`callers
 names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself or through its calls,
 at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
-378 functions through promiseTry and is 32.
+378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
 
 **A definition is answered with its text.** `rofl ask 'defined[code]("f", D)' @js code.rofl` is each function,
 method, class, interface or type named f. A model's plan says which question is answered whole
@@ -128,6 +128,8 @@ method, class, interface or type named f. A model's plan says which question is 
 `span[tree](N, File, Line, Body, End)`, which oxc's scan gives by `end[ast_oxc]`), and such a node is said as
 `File:Line-End` with its lines under it: whole up to 30 lines, else its signature (the lines up to where its body opens)
 and how many lines follow; `--json` carries `"end"` beside `"line"` in `places`, the lines in `"text"`.
+Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
+copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
 
 **`undefined`** in an answer of the JS model is the JS value, the atom
 `undefined` (the string `"undefined"` is another): the global of that name,
