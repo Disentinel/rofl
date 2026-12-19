@@ -1,5 +1,26 @@
 # For an agent
 
+## Paste this into the project's CLAUDE.md or AGENTS.md
+
+An agent told only that rofl is installed greps and never asks it (measured: 1 of 6 tasks, 2026-12-19): the
+project's own CLAUDE.md is the one thing it reads before its first search. `rofl scan` prints these lines with its
+output file filled in; paste them there.
+
+    ## Code questions: ask rofl before grep
+    rofl keeps a model of this code in .rofl/code.rofl (`rofl scan DIR --out .rofl/code.rofl` again after large
+    changes; an edited file is taken by itself). One question replaces a grep loop: every call
+    through aliases, re-exports, typed receivers and callbacks, each row at File:Line with its line. Ask first, then
+    read code only at the rows it gives. The first question takes ~30 s, later ones ~1 s.
+    - who calls f, what a change of f touches: rofl ask 'callers[code]("f", Site, Caller)' @js .rofl/code.rofl
+    - what f calls: rofl ask 'callees[code]("f", Site, Callee)' @js .rofl/code.rofl
+    - where f is defined, a misspelt name: rofl ask 'fn_label[flow](F, "f")' @js .rofl/code.rofl
+    - what reaches the network (disk_write, sleep, ...): rofl ask 'effect_of[effect](F, net_request)' @js .rofl/code.rofl
+    - what f does outside, or why nothing: rofl ask 'effect_why[effect]("f", Site, Says, What)' @js .rofl/code.rofl
+      (each call in f: "does" E, "does through" E, "nothing outside", "unknown"; no "does" row means f has none)
+    - what a request sends: rofl ask 'sends[field]("fetch", Call, Path, Value)' @js .rofl/code.rofl
+    - where a field is set: rofl ask 'writes_field[field]("isDeleted", true, Site)' @js .rofl/code.rofl
+    - anything else: a rule in a file of your own, asked with the world (`rofl --help`, the glossary of @js).
+
 ## The engine: which model, what it costs
 
 `rofl --help` says this in short, and `rofl VERB --help` each verb's flags. Two models read code:
