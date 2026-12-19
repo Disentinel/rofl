@@ -1,0 +1,63 @@
+-- js-fields.rofl — WHAT A CALL IS HANDED, FIELD BY FIELD, AND WHERE A FIELD IS WRITTEN. Two words over the value
+-- layer (js-dataflow.rofl), for the questions an agent asks of a request and of a state change:
+--
+--   sends[field](Name, Call, Path, Value)   a call of a function written `Name` (`fetch`, `post`, `mutateElement`)
+--                                           is handed, in an argument, an object whose field Path holds the
+--                                           expression Value: `method`, `headers.Accept`, `body.title` (a FormData
+--                                           or URLSearchParams filled by `append`/`set`, or `JSON.stringify(o)`, is
+--                                           read as its fields); two levels deep
+--   writes_field[field](Key, Value, Site)   the field Key is written at Site: `o.k = v`, `{ k: v }` (a spread
+--                                           around it, or handed to an updater, alike); Value is each literal the
+--                                           value may be (`true`, `"post"`), however it got there, and where the
+--                                           model knows none, the expression itself
+--
+-- Every Call, Value and Site is a node, so an answer says each at File:Line with its text. The object is followed
+-- through the value layer as far as the function that calls: `const opts = {...}; fetch(u, opts)` and a FormData
+-- filled in other statements read the same as one written in place, but an object a caller handed in is named and
+-- not opened (an element passed down through every helper would name all its fields at each). Only objects the
+-- program builds are read (object literals, the forms), not class instances: `f(this)` names no fields.
+
+imports(field, value). imports(field, code). imports(field, flow). imports(field, tree). imports(field, execution).
+imports(field, main). imports(main, field). imports(flow, field).
+
+-- A FORM: `new FormData()`, `new URLSearchParams()`, `new Headers()` (the web's, not the language's: no lib_global)
+-- holds what `append`/`set` put on it, and what the object it is made with holds
+edb(form_global). edb(form_put).
+form_global("FormData"). form_global("URLSearchParams"). form_global("Headers").
+form_put("append"). form_put("set").
+form_new[field](X) :- transfers[execution](X, new_expression), callee[value](X, N), free_global[code](N, Name, _),
+                      form_global(Name).
+may_be[flow](X, node, X) :- form_new[field](X).
+form_entry[field](X, Key, V) :- form_new[field](X), node_of[flow](O, X), object_of[code](N, O), callee_of[code](C, N),
+                                selects[flow](N, Put), form_put(Put), arg_at[flow](C, 0, K), lit_of[flow](K, Key),
+                                arg_at[flow](C, 1, V).
+form_entry[field](X, Key, V) :- form_new[field](X), arg_at[flow](X, 0, A), node_of[flow](A, O), obj_lit[code](O),
+                                member_value[flow](O, Key, V).
+
+-- what an expression holds as fields where it is written: an object literal, a form it may be (filled anywhere), and
+-- `JSON.stringify(o)` as o
+fields_here[field](E, Key, V) :- obj_lit[code](E), member_value[flow](E, Key, V).
+fields_here[field](E, Key, V) :- node_of[flow](E, X), form_entry[field](X, Key, V).
+fields_here[field](E, Key, V) :- es_static_call[code](E, "JSON", "stringify", _), arg_at[flow](E, 0, A),
+                                 node_of[flow](A, O), obj_lit[code](O), member_value[flow](O, Key, V).
+
+-- the name a call is written with: `f(...)` and `x.f(...)`
+call_name[field](C, Name) :- callee_of[code](C, N), ref[value](N, Name).
+call_name[field](C, Name) :- callee_of[code](C, N), selects[flow](N, Name), string is type_of(Name).
+
+-- an argument's fields: what is written in it, and an object literal built in the same function and passed by name
+-- (`const opts = { ... }; fetch(url, opts)`). An object that came from elsewhere is not opened: an element handed
+-- down through every helper would name all its fields at each of them
+sends_top[field](C, Key, V) :- arg_at[flow](C, _, A), fields_here[field](A, Key, V).
+sends_top[field](C, Key, V) :- arg_at[flow](C, _, A), node_of[flow](A, O), obj_lit[code](O), nearest_v[flow](F, O),
+                               nearest_v[flow](F, C), member_value[flow](O, Key, V).
+sends[field](Name, C, Key, V) :- sends_top[field](C, Key, V), call_name[field](C, Name).
+sends[field](Name, C, Path, V2) :- sends_top[field](C, Key, V), fields_here[field](V, K2, V2), call_name[field](C, Name),
+                                   string is type_of(K2), P0 is concat(Key, "."), Path is concat(P0, K2).
+
+-- A WRITE: a property of an object literal, and an assignment to a member
+field_site[field](Key, V, P) :- obj_lit[code](O), has[value](O, P), value[value](P, V), key_name[code](P, Key).
+field_site[field](Key, V, A) :- object_of[code](L, _), selects[flow](L, Key), assign[value](A, L, V),
+                                plain_assign[flow](A).
+writes_field[field](Key, Lit, S) :- field_site[field](Key, V, S), lit_of[flow](V, Lit).
+writes_field[field](Key, V, S)   :- field_site[field](Key, V, S), not has_lit[flow](V).

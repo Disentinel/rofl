@@ -968,7 +968,7 @@ of its own and a manifest, `library.rofl`:
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
 | `web_rust` | `domains/cs/software/web/rust/` | `rust`, `web`: axum and reqwest |
 | `control` | `domains/eng/control/` | the controller, once: a loop is `wanted(L, X)`, `sensed(L, X)` and `closes(L, Who, Do)`, filled by a rule each; `error(L, X)`, `task(Who, L, X, Do)`, `quiet(L)` are the library's (models/process/mgmt/tree.rofl and unreached.rofl are loops of it) |
-| `ux` | `domains/cs/hci/ux/` | `control`: a UX model, an interface said by what the person goes through: `concern(C, Whose, Kind, Where, Words)` closed only by their yes, a talk as `turn`, `used`, `got`, the table `moves(State, Operation)`; `step(T, O)` is the next operation, `score(T, Good, All)` the talk's count, `backed`, `shaky`, `unbacked` the table against the talks (models/process/ux/: the first one) |
+| `ux` | `domains/cs/hci/ux/` | `control`: a UX model, an interface said by what the person goes through: `concern(C, Whose, Kind, Where, Words)` closed only by their yes, a talk as `turn` (the state of the person's picture: stable, shaken, aporia and its kinds, emerging, lost), `acted` (what they do: asking, ordering, objecting, fitting, ...), `used`, `got`, the table `moves(State, Act, Operation)` with `any` for the wider row; `step(T, O)` is the next operation, `score(T, Good, All)` the talk's count, `backed`, `shaky`, `unbacked` the table against the talks (models/process/ux/: the first one) |
 
 The JS model's folder holds its rules (`rules/`), their tables (`facts/`), its
 converter (`oxc-roles.rofl`), its scanner (`scanner/`: oxc_scan and the host
@@ -1185,6 +1185,14 @@ program (`api_none`), but `Math.random`, `Date.now`, `Date()` with no argument, 
 `new Date(y, m, d)`: the host's time zone, `os_info` as the locale is); `eval`, `Function`, `WeakRef` and `FinalizationRegistry` are left unknown. `api_host_unsaid[effect](Root, Key)`
 lists the members of node's globals (`console`, `process`, `Buffer`) no row of the table says, whatever a program calls;
 checked by `npm test` as `js_es_effects`, one function per surface.
+**Fields** (what a call is handed, field by field, and where a field is written) are
+`domains/cs/software/code/js/rules/js-fields.rofl`, part of `@js`. `rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl`:
+each call written with that name (`fetch`, `x.post`, `mutateElement`), and for each object it is handed (an object
+literal, a `FormData`/`URLSearchParams`/`Headers` filled by `append` or `set`, `JSON.stringify(o)` read as o) each
+field Path, two levels deep (`method`, `headers.Accept`, `body.title`), and the expression V that fills it.
+`rofl ask 'writes_field[field]("isDeleted", true, S)' @js code.rofl`: each place S the field is written, `o.k = v` or a
+property `{ k: v }` (beside a spread, or handed to an updater), with each literal the value may be through the flow,
+and the expression itself where none is known. Checked by `npm test` as `js_fields`.
 **Taint** (an outside input that reaches a sink) is `domains/cs/software/code/js/rules/js-taint.rofl`, part of `@js`:
 `rofl ask 'tainted[taint](Sink, Source, Kind)' @js code.rofl`, and
 `rofl why 'tainted[taint](S, Src, K)' ...` is the path. Both ends are the effect tables: a call that reads from outside
