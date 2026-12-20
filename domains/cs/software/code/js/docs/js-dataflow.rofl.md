@@ -2742,7 +2742,10 @@ In the flow:
    - F [is nearest to](#nearest_v) a node R;
 2. if F is a [function](js-callgraph.rofl.md#fn_node) and [`returns`](#returns)(F, E) in the value.
 
-`may_be`(C, `lit`, V) if a call C [resolves to](js-callgraph.rofl.md#resolves) F and [`sx_ret_own`](js-surface.rofl.md#sx_ret_own)(F, `lit`, V).
+`may_be`(C, `lit`, V) if all of:
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`sx_ret_own`](js-surface.rofl.md#sx_ret_own)(F, `lit`, V);
+  - unless [`this_call`](#this_call)(C, something, something).
 
 > AN OBJECT BORN IN A FUNCTION AND HANDED OUT IS A TEMPLATE, AND A CALL IS AN INSTANCE OF IT, as a `new` is of a
 > class (`made`, section 12). What the call gets is `via(C, O)`: the O that THIS call handed out. The label is one
@@ -2768,23 +2771,27 @@ In the flow:
    - [`born_tmpl`](#born_tmpl)(O);
    - N is `inst`;
    - E is via(C, O);
+   - unless [`this_call`](#this_call)(C, something, something);
 2. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`sx_ret_own`](js-surface.rofl.md#sx_ret_own)(F, `node`, M);
    - [`made_of`](#made_of)(M, something);
    - N is `inst`;
    - E is via(C, M);
+   - unless [`this_call`](#this_call)(C, something, something);
 3. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`sx_ret_own`](js-surface.rofl.md#sx_ret_own)(F, `node`, inst(CD));
    - N is `node`;
    - E is inst(CD);
+   - unless [`this_call`](#this_call)(C, something, something);
 4. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`sx_ret_own`](js-surface.rofl.md#sx_ret_own)(F, `node`, E);
    - [`at`](#at)(E, something, something);
    - N is `node`;
    - unless [`born_tmpl`](#born_tmpl)(E);
+   - unless [`this_call`](#this_call)(C, something, something);
 5. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
    - [`sx_ret_input`](js-surface.rofl.md#sx_ret_input)(F, I);
@@ -6388,6 +6395,83 @@ In the flow:
 
 `input_node`(T, X) if [`hop_node`](#hop_node)(T, X).
 
+> A CALL OF A FUNCTION `this` HOLDS (`this._computeFn(this)`) is the method's input too: `fcall(M, K)`, what the
+> function the instance's K holds returns. Which function that is, is the instance's to say: read off the receiver
+> of a call of M (`key_on`), off an instance M's writes land on (`key_of`), or off the label of the call that made
+> it (`via_holds`). Read as every function any instance holds, one `new Derived` in derived() held the values of
+> every derived of vscode, and the whole of src/vs did not converge
+> (f_one_new_in_a_shared_factory_holds_every_callers_values). In the body it is the general case, as `field` is.
+
+In the code:
+
+<a id="this_call"></a>`this_call`(C, M, K) if [`call`](#call)(C), [`callee`](#callee)(C, N), and [`this_read`](#this_read)(N, M, K).
+
+In the flow:
+
+`may_be`(C, `input`, fcall(M, K)) if [`this_call`](#this_call)(C, M, K).
+
+<a id="fcall_ret"></a>`fcall_ret`(G, N, V) either:
+
+1. if [`sx_ret_own`](js-surface.rofl.md#sx_ret_own)(G, `lit`, V) and N is `lit`;
+2. if [`sx_ret_own`](js-surface.rofl.md#sx_ret_own)(G, `node`, V) and N is `node`.
+
+<a id="fcall_fn"></a>`fcall_fn`(M, K, G) if [`this_call`](#this_call)(something, M, K) and [`this_val`](#this_val)(M, K, `node`, G).
+
+`input_lit`(fcall(M, K), V) if [`fcall_fn`](#fcall_fn)(M, K, G) and [`fcall_ret`](#fcall_ret)(G, `lit`, V).
+
+`input_node`(fcall(M, K), X) if [`fcall_fn`](#fcall_fn)(M, K, G) and [`fcall_ret`](#fcall_ret)(G, `node`, X).
+
+<a id="sx_ret_fcall"></a>`sx_ret_fcall`(F, K) if F [returns to its call](js-surface.rofl.md#call_returns) E and [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, fcall(F, K)).
+
+<a id="fcall_call"></a>`fcall_call`(C, R, K) if all of:
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`sx_ret_fcall`](#sx_ret_fcall)(F, K);
+  - [`recv_of`](#recv_of)(C, R).
+
+`key_wanted`(R, K) if [`fcall_call`](#fcall_call)(something, R, K).
+
+<a id="fcall_on"></a>`fcall_on`(C, G) either:
+
+1. if [`fcall_call`](#fcall_call)(C, R, K) and [`key_on`](#key_on)(R, K, `node`, G);
+2. if all of:
+   - [`fcall_call`](#fcall_call)(C, R, K);
+   - [`key_on`](#key_on)(R, K, `input`, T);
+   - [`input_node`](#input_node)(T, G).
+
+`may_be`(C, VK, X) if [`fcall_on`](#fcall_on)(C, G) and [`fcall_ret`](#fcall_ret)(G, VK, X).
+
+`key_ask`(I, K) if [`key_of`](#key_of)(I, something, `input`, fcall(something, K)).
+
+<a id="fcall_held"></a>`fcall_held`(I, K, G) either:
+
+1. if [`key_of`](#key_of)(I, something, `input`, fcall(something, K)) and [`key_of`](#key_of)(I, K, `node`, G);
+2. if all of:
+   - [`key_of`](#key_of)(I, something, `input`, fcall(something, K));
+   - [`key_of`](#key_of)(I, K, `input`, T);
+   - [`input_node`](#input_node)(T, G).
+
+`key_of`(I, Key, VK, X) if all of:
+  - [`key_of`](#key_of)(I, Key, `input`, fcall(something, K));
+  - [`fcall_held`](#fcall_held)(I, K, G);
+  - [`fcall_ret`](#fcall_ret)(G, VK, X).
+
+<a id="wants"></a>`wants`(C, O, K) if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)).
+
+<a id="via_fn"></a>`via_fn`(C, O, K, G) either:
+
+1. if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)) and [`via_holds`](#via_holds)(C, O, K, `node`, G);
+2. if all of:
+   - [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K));
+   - [`via_holds`](#via_holds)(C, O, K, `input`, T);
+   - [`input_node`](#input_node)(T, G).
+
+<a id="via_holds"></a>`via_holds`(C, O, Key, VK, X) if all of:
+  - [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(something, K));
+  - [`via_fn`](#via_fn)(C, O, K, G);
+  - [`fcall_ret`](#fcall_ret)(G, VK, X).
+
+`sx_mset`(I, Key, `input`, fcall(M, K)) if [`lands`](#lands)(I, M, SM) and [`sx_wsum`](#sx_wsum)(M, SM, Key, `input`, fcall(M, K)).
+
 `key_on`(R, Key, `input`, field(M, Key)) if [`key_this`](#key_this)(R, Key, M).
 
 > (an instance is held by every expression that reads it: a key the instance holds is met with the expressions that
@@ -6420,7 +6504,7 @@ In the flow:
 
 > Only what a read asks: `wants(C, O, Key)` is a read of Key through the label of C, and through the labels behind it.
 
-<a id="wants"></a>`wants`(C, O, Key) if [`member_via`](#member_via)(something, something, C, O, Key).
+`wants`(C, O, Key) if [`member_via`](#member_via)(something, something, C, O, Key).
 
 `wants`(C, O, Key) if [`key_wanted`](#key_wanted)(R, Key) and [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
 
@@ -6495,7 +6579,7 @@ In the flow:
   - [`sx_holds`](#sx_holds)(F, O, Key, VK, X);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F.
 
-<a id="via_holds"></a>`via_holds`(C, O, Key, N, X) either:
+`via_holds`(C, O, Key, N, X) either:
 
 1. if [`via_sum`](#via_sum)(C, O, Key, `lit`, X) and N is `lit`;
 2. if [`via_sum`](#via_sum)(C, O, Key, `node`, X) and N is `node`;
