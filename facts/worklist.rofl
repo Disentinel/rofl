@@ -4702,7 +4702,10 @@ work(w_misspelt_name_question,
 work_state(w_misspelt_name_question, open).
 work(w_hard_bench_capacity,
   "ROFL DOES NOT HOLD THE SLICE OF VSCODE WHERE GREP WOULD STRAIN (hard bench, 2026-12-20). src/vs/base + platform without tests, 1736 files: the first question ran 572 s and stopped at the 10 GB cap on a 4-core 15 GB container; without platform/agentHost, 1018 files, it answers in 86 s at a 15.1 GB heap peak (12.7 GB resident), the second kind of question 98 s more to go live. codegraph indexes the same in 13 s. Next: what of the 15 GB is the JS model rules and what the tree (rofl explain on the 1018-file world), and the spill path for the 1736 files.").
-work_state(w_hard_bench_capacity, open).
+work_state(w_hard_bench_capacity, done).
+work(w_whole_src_vs_converges,
+  "THE WHOLE OF VSCODE/SRC/VS DOES NOT CONVERGE IN THE CONTAINER (2026-12-20, f_the_whole_of_src_vs_does_not_converge). 1736 files now answer (186 s, sealed 84 s); 6336 run 41 min alive and stall in layer 51 on instances through call labels (wants, asked, sx_holds, via_sum, key_of; one round 18 G rows read). Next: MESH_TRACE per-plan looks on those rounds (a slice with workbench, so they come sooner), the hub that feeds wants; and the process killed at the disk full instead of answering partial.").
+work_state(w_whole_src_vs_converges, open).
 work(w_hard_bench_does_not_separate,
   "MANY-HOP TASKS ON 1-1.5K FILES DO NOT SEPARATE THE TOOLS (hard bench, 2026-12-20). 40 frozen tasks (taint env to spawn, value paths across layers, exceptions to the user, signature impact through DI and re-exports, emitters and queues, dead code) on vscode (1018 files) and twenty (1494): no tool right 38, codegraph 40, ROFL 40, and no tool was cheapest (795K tokens, 655 s). Sonnet with 11-23 greps a batch copes. Next: the same kinds on a slice grep cannot read in a batch (blocked by w_hard_bench_capacity), or tasks whose answer is a set grep cannot bound (every effect reached, every caller through DI).").
 work_state(w_hard_bench_does_not_separate, open).
