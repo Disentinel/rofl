@@ -4360,6 +4360,13 @@ impl Worker {
             if now >= LAST.load(std::sync::atomic::Ordering::Relaxed) + 60 {
                 LAST.store(now, std::sync::atomic::Ordering::Relaxed);
                 self.census(stratum_of(r));
+                let by = &self.cx.stats.by_plan;
+                let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
+                top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
+                for &i in top.iter().take(12) {
+                    let pl = &self.prog.plans[i];
+                    eprintln!("  so far looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(200)]);
+                }
             }
             if std::env::var("MESH_UNK").is_ok() {
                 for (rel, i) in news.iter().filter(|x| x.0 & UNEWS != 0).take(3) {
@@ -4587,7 +4594,7 @@ impl Worker {
             let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
             let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
             top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
-            for &i in top.iter().take(5) {
+            for &i in top.iter().take(25) {
                 let pl = &self.prog.plans[i];
                 eprintln!("  looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(200)]);
             }
