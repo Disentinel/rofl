@@ -4772,16 +4772,18 @@ The member Key of a node I holds a node V if [`isa`](#isa)(I, CD) and [the insta
   - [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V).
 
 > `super.m` in an instance method is m of the base class's prototype
+> (the read and the base class joined once, by the key: from each new member of a class, the reads were walked again)
 
-`may_be`(N, `node`, V) if all of:
+<a id="super_read"></a>`super_read`(N, B, Key) if all of:
   - [`super`](#super)(S);
   - [`object_of`](js-structure.rofl.md#object_of)(N, S);
-  - N [selects](#selects) Key;
   - [`inside`](#inside)(M, S);
   - a class CD [has the method](#class_method_of) M;
   - [the super](#super_of) of CD is a class B;
-  - [the instance member](#class_member_proto) Key of B is a node V;
+  - N [selects](#selects) Key;
   - unless [`static`](#static)(M).
+
+`may_be`(N, `node`, V) if [`super_read`](#super_read)(N, B, Key) and [the instance member](#class_member_proto) Key of a class B is a node V.
 
 The plain member Key of a node I is a node V if [`isa`](#isa)(I, something) and [the member](#member_value) Key of I holds V.
 
@@ -5093,7 +5095,7 @@ In the flow:
 5. if [`sx_wcls_in`](#sx_wcls_in)(G, S, something, something, something);
 6. if [`sx_wcls_in`](#sx_wcls_in)(G, something, something, something, S);
 7. if [`sx_runs`](#sx_runs)(G, S, something, something);
-8. if [`sx_runs_c`](#sx_runs_c)(G, S, something, something, something).
+8. if [`on_in`](#on_in)(G, S, something).
 
 <a id="sx_wparam"></a>`sx_wparam`(G, S, I) if [`winput`](#winput)(G, S) and [`input_param`](#input_param)(S, G, I).
 
@@ -5106,7 +5108,7 @@ In the flow:
 3. if [`sx_wcls`](#sx_wcls)(G, S, something, Key, something, something);
 4. if [`sx_wcls_in`](#sx_wcls_in)(G, S, something, Key, something);
 5. if [`sx_runs`](#sx_runs)(G, S, M, SM) and [`sx_wsum`](#sx_wsum)(M, SM, Key, something, something);
-6. if [`sx_runs_c`](#sx_runs_c)(G, S, something, M, SM) and [`sx_wsum`](#sx_wsum)(M, SM, Key, something, something).
+6. if [`on_in`](#on_in)(G, S, MKey) and [`key_runs`](#key_runs)(MKey, Key).
 
 > What the callee's input is at THIS call: the argument; the instance a `new` makes; the caller's own `this` for
 > `super`; at a call on a receiver (`r.m()`, a getter), each instance `r` may be whose class finds the callee under
@@ -5207,8 +5209,8 @@ In the flow:
 <a id="lands_isa"></a>`lands_isa`(I, M, SM, CD) if [`lands`](#lands)(I, M, SM) and [`isa`](#isa)(I, CD).
 
 > What a callee writes that its inputs do not decide (a node or a literal of its own) is not copied into the caller:
-> the caller's summary says which function's own writes land on which of its inputs (`sx_runs`, per class where a
-> call on the input decides the method, `sx_runs_c`), and an instance reads them where they were written.
+> the caller's summary says which function's own writes land on which of its inputs (`sx_runs`; where a
+> call on the input decides the method, the key in `on_in` and the class in `cls_runs`), and an instance reads them where they were written.
 
 <a id="sx_wconst"></a>`sx_wconst`(G, S) if [`sx_wsum`](#sx_wsum)(G, S, something, `node` or `lit`, something).
 
@@ -5222,32 +5224,39 @@ In the flow:
   - [`at_call`](#at_call)(C, S, `input`, T);
   - [`input_of`](#input_of)(T, H).
 
-<a id="sx_runs_c"></a>`sx_runs_c`(H, T, CD, M, SM) if all of:
-  - [`applies`](#applies)(C, G);
-  - [`sx_runs_c`](#sx_runs_c)(G, S, CD, M, SM);
-  - [`at_call`](#at_call)(C, S, `input`, T);
-  - [`input_of`](#input_of)(T, H).
+> Where a call on the input decides the method, the input says only the key it is called with (`on_in`), and the
+> class says what its method under that key runs (`cls_runs`); the two meet where an instance lands. Said per class
+> in every function that hands the input on, `dispose` of every class reached every helper that disposes an
+> argument: over the whole of vscode/src/vs the world did not converge (f_runs_by_class_were_copied_into_every_caller).
 
-<a id="runs_recv"></a>`runs_recv`(C, T, G, S) if all of:
-  - [`recv_key`](#recv_key)(C, R, MKey);
-  - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
-  - [`applies`](#applies)(C, G);
-  - [`sx_wthis`](#sx_wthis)(G, S).
-
-`sx_runs_c`(H, T, CD, M, SM) either:
+<a id="on_in"></a>`on_in`(H, T, MKey) either:
 
 1. if all of:
-   - [`runs_recv`](#runs_recv)(C, T, G, S);
-   - [`sx_runs`](#sx_runs)(G, S, M, SM);
-   - [`recv_key`](#recv_key)(C, something, MKey);
-   - [`sx_lookup`](#sx_lookup)(CD, MKey, G);
+   - [`recv_key`](#recv_key)(C, R, MKey);
+   - [`runs_key`](#runs_key)(MKey);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
    - [`input_of`](#input_of)(T, H);
 2. if all of:
-   - [`runs_recv`](#runs_recv)(C, T, G, S);
-   - [`sx_runs_c`](#sx_runs_c)(G, S, CD, M, SM);
-   - [`recv_key`](#recv_key)(C, something, MKey);
-   - [`sx_lookup`](#sx_lookup)(CD, MKey, G);
+   - [`applies`](#applies)(C, G);
+   - [`on_in`](#on_in)(G, S, MKey);
+   - [`at_call`](#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H).
+
+<a id="cls_runs"></a>`cls_runs`(CD, MKey, M, SM) either:
+
+1. if all of:
+   - [`sx_lookup`](#sx_lookup)(CD, MKey, G);
+   - [`input_this`](#input_this)(S, G);
+   - [`sx_runs`](#sx_runs)(G, S, M, SM);
+2. if all of:
+   - [`sx_lookup`](#sx_lookup)(CD, MKey, G);
+   - [`input_this`](#input_this)(S, G);
+   - [`on_in`](#on_in)(G, S, K);
+   - [`cls_runs`](#cls_runs)(CD, K, M, SM).
+
+<a id="runs_key"></a>`runs_key`(MKey) if [`cls_runs`](#cls_runs)(something, MKey, something, something).
+
+<a id="key_runs"></a>`key_runs`(MKey, Key) if [`cls_runs`](#cls_runs)(something, MKey, M, SM) and [`sx_wsum`](#sx_wsum)(M, SM, Key, something, something).
 
 <a id="lands"></a>`lands`(I, M, SM) if all of:
   - [`applies`](#applies)(C, G);
@@ -5256,8 +5265,9 @@ In the flow:
 
 `lands`(I, M, SM) if all of:
   - [`applies`](#applies)(C, G);
-  - [`sx_runs_c`](#sx_runs_c)(G, S, CD, M, SM);
-  - [`at_call_isa`](#at_call_isa)(C, S, I, CD).
+  - [`on_in`](#on_in)(G, S, MKey);
+  - [`at_call_isa`](#at_call_isa)(C, S, I, CD);
+  - [`cls_runs`](#cls_runs)(CD, MKey, M, SM).
 
 `lands`(I, M2, SM2) if all of:
   - [`meth_on`](#meth_on)(I, something, M);
@@ -5267,7 +5277,8 @@ In the flow:
 `lands`(I, M2, SM2) if all of:
   - [`meth_on`](#meth_on)(I, C, M);
   - [`sx_wthis`](#sx_wthis)(M, S);
-  - [`sx_runs_c`](#sx_runs_c)(M, S, C, M2, SM2).
+  - [`on_in`](#on_in)(M, S, MKey);
+  - [`cls_runs`](#cls_runs)(C, MKey, M2, SM2).
 
 `sx_mset`(I, Key, N, X) either:
 
@@ -5894,7 +5905,7 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 4. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
    - [`input_node`](#input_node)(S, N);
-   - N [comes out of](#external_value) some module;
+   - N [imports from outside](#external_import) some name from some module in some file;
 5. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
    - [`input_node`](#input_node)(S, N);
@@ -5989,36 +6000,19 @@ In the flow:
 
 `pkey`(S, Key) if [`pread`](#pread)(something, S, Key).
 
-<a id="pobj"></a>`pobj`(S, Key, I) if [`pkey`](#pkey)(S, Key) and [`input_node`](#input_node)(S, I).
+> what a handed object holds under the key is the object's (`key_of`, asked once for the object and the key), not
+> the parameter's: kept for each parameter, key and object, every helper along a chain of calls kept the same
+> objects again (over vscode/src/vs 2 M a round, f_a_parameter_kept_every_object_for_every_key_it_reads)
 
-`pval`(S, Key, VK, X) either:
+<a id="key_ask"></a>`key_ask`(I, Key) either:
 
-1. if all of:
-   - [`pobj`](#pobj)(S, Key, I);
-   - [the plain member](#member_plain) Key of a node I is a node V;
-   - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, X);
-   - unless [`getter`](#getter)(V, V);
-   - unless [`setter`](#setter)(V, V);
-2. if all of:
-   - [`pobj`](#pobj)(S, Key, I);
-   - [the static member](#class_member_static) Key of a class I is a node V;
-   - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, X);
-3. if all of:
-   - [`pobj`](#pobj)(S, Key, I);
-   - [`sx_mset`](#sx_mset)(I, Key, VK, X);
-   - [`holds_members`](#holds_members)(I);
-4. if all of:
-   - [`pobj`](#pobj)(S, Key, Y);
-   - [`array_elem`](#array_elem)(Y, Key, E);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, X);
-5. if [`pobj`](#pobj)(S, Key, Y), `int` is type_of(Key), and [`elem_value`](#elem_value)(Y, VK, X);
-6. if all of:
-   - [`pobj`](#pobj)(S, Key, Y);
-   - `int` is type_of(Key);
-   - [`lit_somewhere`](#lit_somewhere)(Y, X);
-   - VK is `lit`.
+1. if [`pkey`](#pkey)(S, Key), [`input_node`](#input_node)(S, I), and [`has_key`](#has_key)(I, Key);
+2. if [`pkey`](#pkey)(S, Key), `int` is type_of(Key), and [`input_node`](#input_node)(S, I).
 
-`indexed`(X) if [`pobj`](#pobj)(something, Key, X) and `int` is type_of(Key).
+`pval`(S, Key, VK, X) if all of:
+  - [`pkey`](#pkey)(S, Key);
+  - [`input_node`](#input_node)(S, I);
+  - [`key_of`](#key_of)(I, Key, VK, X).
 
 `input_lit`(N, V) either:
 
@@ -6225,13 +6219,28 @@ In the flow:
 3. if [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T) and [`hop_node`](#hop_node)(T, I);
 4. if [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T) and [`pnode`](#pnode)(T, I).
 
-<a id="key_ask"></a>`key_ask`(I, Key) either:
+`key_ask`(I, Key) either:
 
 1. if [`key_wanted`](#key_wanted)(R, Key) and [`recv_obj`](#recv_obj)(R, I);
 2. if all of:
    - [`this_key`](#this_key)(M, Key);
    - [`input_this`](#input_this)(S, M);
+   - [`input_node`](#input_node)(S, I);
+   - [`has_key`](#has_key)(I, Key);
+3. if all of:
+   - [`this_key`](#this_key)(M, Key);
+   - `int` is type_of(Key);
+   - [`input_this`](#input_this)(S, M);
    - [`input_node`](#input_node)(S, I).
+
+> the keys an object has, for an ask that would otherwise be made of every object for every key a reader reads
+
+<a id="has_key"></a>`has_key`(I, Key) either:
+
+1. if [the member](#member_value) Key of a node I holds some node;
+2. if [the static member](#class_member_static) Key of a class I is some node;
+3. if [`sx_mset`](#sx_mset)(I, Key, something, something);
+4. if [`array_elem`](#array_elem)(I, Key, something).
 
 <a id="key_of"></a>`key_of`(I, Key, VK, X) either:
 
@@ -7181,6 +7190,24 @@ A node comes out of a module Spec if it [is an external member of](#ext_member) 
 
 `may_be`(M, `node`, M) if M [is an external member of](#ext_member) some module.
 
+> An external value a parameter (any input) is handed stays the input's: what is called or read off the input is
+> external of the same origin, said once for each origin (`input_ext`) and not for each value. Copied into every
+> read of a helper's parameter, every SDK object and call result agentHost hands base's helpers was taken by every
+> read in them: vscode base+platform did not converge (f_external_values_were_copied_into_every_read_of_a_parameter).
+
+<a id="input_ext"></a>`input_ext`(S, Spec) if [`input_node`](#input_node)(S, N) and a node N [comes out of](#external_value) a module Spec.
+
+An invocation is an external call of a module Spec if all of:
+  - [`input_ext`](#input_ext)(S, Spec);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(F, `input`, S);
+  - [`callee`](#callee)(it, F);
+  - [`call_like`](#call_like)(it).
+
+A [member access](#member_node_v) is an external member of a module Spec if all of:
+  - [`input_ext`](#input_ext)(S, Spec);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
+  - [`object_of`](js-structure.rofl.md#object_of)(it, O).
+
 > The corpus writes members onto an external value (`app.handler = f`) and
 > reads them back like any plain object's.
 
@@ -7189,10 +7216,16 @@ The plain member Key of a node X is a node V if X [comes out of](#external_value
 > A pattern off an external value: each name is a member of it (ext_member), the rest is
 > another object of the same origin.
 
-A node comes out of a module Spec if all of:
-  - some pattern [holds the object rest](#obj_rest) it taken from a node Src;
-  - [`node_of`](#node_of)(Src, X);
-  - a node X [comes out of](#external_value) Spec.
+A node R comes out of a module Spec either:
+
+1. if all of:
+   - some pattern [holds the object rest](#obj_rest) R taken from a node Src;
+   - [`node_of`](#node_of)(Src, X);
+   - a node X [comes out of](#external_value) Spec;
+2. if all of:
+   - some pattern [holds the object rest](#obj_rest) R taken from a node Src;
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Src, `input`, S);
+   - [`input_ext`](#input_ext)(S, Spec).
 
 > WHICH PACKAGE an external value came from: a bare specifier's first segment,
 > its first two for a scoped one (`@scope/pkg/sub` is `@scope/pkg`), and a
