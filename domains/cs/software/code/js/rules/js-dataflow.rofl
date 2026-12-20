@@ -1059,7 +1059,7 @@ input_lit[flow](S, K)  :- input_param[flow](S, F, I), host_index[flow](F, I, K).
 returns[flow](F, E) :- exits[value](R, return), returns[value](R, E), nearest_v[flow](F, R).
 returns[flow](F, E) :- fn_node[code](F), returns[value](F, E).
 
-may_be[flow](C, lit, V) :- resolves[code](C, F), sx_ret_own[flow](F, lit, V).
+may_be[flow](C, lit, V) :- resolves[code](C, F), sx_ret_own[flow](F, lit, V), not this_call[code](C, _, _).
 -- AN OBJECT BORN IN A FUNCTION AND HANDED OUT IS A TEMPLATE, AND A CALL IS AN INSTANCE OF IT, as a `new` is of a
 -- class (`made`, section 12). What the call gets is `via(C, O)`: the O that THIS call handed out. The label is one
 -- call, the one the holder sees; what stands behind it (a wrapper over a wrapper, a recursion) is the called
@@ -1068,11 +1068,11 @@ may_be[flow](C, lit, V) :- resolves[code](C, F), sx_ret_own[flow](F, lit, V).
 -- `may_be_node`, and one that passes it on by kind hands the object on without its label, which is the general case.
 born_tmpl[code](O)      :- obj_lit[code](O), in_fn[code](O).
 born_tmpl[code](O)      :- array[value](O), in_fn[code](O).
-may_be[flow](C, inst, via(C, O))            :- resolves[code](C, F), sx_ret_own[flow](F, node, O), born_tmpl[code](O).
-may_be[flow](C, inst, via(C, M))            :- resolves[code](C, F), sx_ret_own[flow](F, node, M), made_of[flow](M, _).
-may_be[flow](C, node, inst(CD))             :- resolves[code](C, F), sx_ret_own[flow](F, node, inst(CD)).
+may_be[flow](C, inst, via(C, O))            :- resolves[code](C, F), sx_ret_own[flow](F, node, O), born_tmpl[code](O), not this_call[code](C, _, _).
+may_be[flow](C, inst, via(C, M))            :- resolves[code](C, F), sx_ret_own[flow](F, node, M), made_of[flow](M, _), not this_call[code](C, _, _).
+may_be[flow](C, node, inst(CD))             :- resolves[code](C, F), sx_ret_own[flow](F, node, inst(CD)), not this_call[code](C, _, _).
 may_be[flow](C, node, V)                    :- resolves[code](C, F), sx_ret_own[flow](F, node, V), at[tree](V, _, _),
-                                               not born_tmpl[code](V).
+                                               not born_tmpl[code](V), not this_call[code](C, _, _).
 may_be[flow](C, VK, V) :- resolves[code](C, F), sx_ret_input[flow](F, I), arg_at[flow](C, I, A), may_be[flow](A, VK, V).
 -- `Promise.resolve(x)` is read as x, as an async call is read as what it returns and `await` as what it awaits
 may_be[flow](C, VK, V) :- callee_of[code](C, M), object_of[code](M, P), free_global[code](P, "Promise", _),
@@ -2390,6 +2390,34 @@ hop_node[flow](hop(M, K, M2), X)        :- hop_val[flow](M, K, M2, node, X).
 hop_node[flow](hop(M, K, M2), X)        :- hop_val[flow](M, K, M2, inst, via(_, X)).
 hop_node[flow](hop(M, K, M2), X)        :- hop_val[flow](M, K, M2, input, T), input_node[flow](T, X).
 input_node[flow](T, X)                  :- hop_node[flow](T, X).
+-- A CALL OF A FUNCTION `this` HOLDS (`this._computeFn(this)`) is the method's input too: `fcall(M, K)`, what the
+-- function the instance's K holds returns. Which function that is, is the instance's to say: read off the receiver
+-- of a call of M (`key_on`), off an instance M's writes land on (`key_of`), or off the label of the call that made
+-- it (`via_holds`). Read as every function any instance holds, one `new Derived` in derived() held the values of
+-- every derived of vscode, and the whole of src/vs did not converge
+-- (f_one_new_in_a_shared_factory_holds_every_callers_values). In the body it is the general case, as `field` is.
+this_call[code](C, M, K)                :- call[value](C), callee[value](C, N), this_read[code](N, M, K).
+may_be[flow](C, input, fcall(M, K))     :- this_call[code](C, M, K).
+fcall_ret[flow](G, lit, V)              :- sx_ret_own[flow](G, lit, V).
+fcall_ret[flow](G, node, X)             :- sx_ret_own[flow](G, node, X).
+fcall_fn[flow](M, K, G)                 :- this_call[code](_, M, K), this_val[flow](M, K, node, G).
+input_lit[flow](fcall(M, K), V)         :- fcall_fn[flow](M, K, G), fcall_ret[flow](G, lit, V).
+input_node[flow](fcall(M, K), X)        :- fcall_fn[flow](M, K, G), fcall_ret[flow](G, node, X).
+sx_ret_fcall[flow](F, K)                :- call_returns[flow](F, E), may_be[flow](E, input, fcall(F, K)).
+fcall_call[flow](C, R, K)               :- resolves[code](C, F), sx_ret_fcall[flow](F, K), recv_of[flow](C, R).
+key_wanted[flow](R, K)                  :- fcall_call[flow](_, R, K).
+fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_on[flow](R, K, node, G).
+fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_on[flow](R, K, input, T), input_node[flow](T, G).
+may_be[flow](C, VK, X)                  :- fcall_on[flow](C, G), fcall_ret[flow](G, VK, X).
+key_ask[flow](I, K)                     :- key_of[flow](I, _, input, fcall(_, K)).
+fcall_held[flow](I, K, G)               :- key_of[flow](I, _, input, fcall(_, K)), key_of[flow](I, K, node, G).
+fcall_held[flow](I, K, G)               :- key_of[flow](I, _, input, fcall(_, K)), key_of[flow](I, K, input, T), input_node[flow](T, G).
+key_of[flow](I, Key, VK, X)             :- key_of[flow](I, Key, input, fcall(_, K)), fcall_held[flow](I, K, G), fcall_ret[flow](G, VK, X).
+wants[flow](C, O, K)                    :- via_sum[flow](C, O, _, input, fcall(_, K)).
+via_fn[flow](C, O, K, G)                :- via_sum[flow](C, O, _, input, fcall(_, K)), via_holds[flow](C, O, K, node, G).
+via_fn[flow](C, O, K, G)                :- via_sum[flow](C, O, _, input, fcall(_, K)), via_holds[flow](C, O, K, input, T), input_node[flow](T, G).
+via_holds[flow](C, O, Key, VK, X)       :- via_sum[flow](C, O, Key, input, fcall(_, K)), via_fn[flow](C, O, K, G), fcall_ret[flow](G, VK, X).
+sx_mset[flow](I, Key, input, fcall(M, K)) :- lands[flow](I, M, SM), sx_wsum[flow](M, SM, Key, input, fcall(M, K)).
 key_on[flow](R, Key, input, field(M, Key)) :- key_this[flow](R, Key, M).
 -- (an instance is held by every expression that reads it: a key the instance holds is met with the expressions that
 -- want that key by an index on the key, not with every holder of the instance and then a check of the key,
