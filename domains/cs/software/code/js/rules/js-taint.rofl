@@ -12,6 +12,9 @@
 --                              the parameter I of the function F E is in
 --   tainted[taint](S, Src, K)  the sink call S is handed what the input Src gave; K what kind of sink
 --   sinks_arg[taint](F, I, S, K)  the function F hands its parameter I to the sink S (through what it calls too)
+--   config_read[taint](Name, R)   R reads the setting or environment variable Name
+--   config_use[taint](Name, R, U) the value R read goes to U: a call handed it, a test of it, a field holding it read back
+--   config_set[taint](Name, V)    V is put under the name Name (`env[NAME] = V`, `{ NAME: V }`)
 --
 -- `rofl why 'tainted(S, Src, K)'` is the path. A value that becomes a number (`Number(x)`, `parseInt`, `x.length`,
 -- `a - b`) carries nothing: those cut the path. An outside library with no row in the tables carries nothing either,
@@ -106,3 +109,52 @@ sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), resolves[code](C, 
                                 carries[taint](A, arg(G, J)).
 tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), resolves[code](C, F), arg_at[flow](C, I, A),
                              carries[taint](A, src(Src)).
+
+-- A SETTING BY ITS NAME: where the value the environment or the configuration holds under a name is read
+-- (`process.env.NAME`, `env["NAME"]` of an alias, a getter called with the name or a constant of it:
+-- `config.get("STORAGE_LOCAL_PATH")`, `getValue("update.mode")`), and each place the value then goes: a call it is
+-- handed to, a comparison that tests it, and a field read back where it was put: a field of an object literal
+-- (`new LocalDriver({ storagePath })`), a field of `this` one method sets and another reads
+-- (`this.options.storagePath`). A number made of it (`parseInt`) and what a function returns of it are still the
+-- setting. A constructor handed it is followed into (an instance keeps its settings); any other function handed it is
+-- a use, not followed (a logger or `resolve(p)` would carry it everywhere they are called). Its own labels, so what
+-- `tainted` says does not move: `cfg(R)` where it is read and returned, `cfgin(R)` inside an instance, which does not
+-- go back out through a return.
+edb(config_getter).
+config_getter("get"). config_getter("getValue"). config_getter("getOrThrow"). config_getter("getOrDefault").
+config_getter("inspect").
+edb(config_test).
+config_test("==="). config_test("!=="). config_test("=="). config_test("!="). config_test("<"). config_test(">").
+config_test("<="). config_test(">=").
+config_read[taint](Name, M) :- object_of[code](M, O), carries[taint](O, src(S)), source_read[taint](S, env),
+                               selects[flow](M, Name), not callee[value](_, M), not cfg_key_param[taint](M).
+config_read[taint](Name, C) :- member_call[flow](C, _, G), config_getter(G), arg_at[flow](C, 0, A), cfg_key[taint](A, Name).
+-- the name is written at the read or is a constant's; a getter's own body (`process.env[key]`, `cache.get(this.key)`)
+-- reads whatever name it is handed: the read is its call
+cfg_key[taint](A, Name) :- literal[value](A, Name), string is type_of(Name).
+cfg_key[taint](A, Name) :- ref[value](A, _), not param_use[flow](_, _, A), node_of[flow](A, L), literal[value](L, Name),
+                           string is type_of(Name).
+cfg_key[taint](A, Name) :- member[value](A, O, _), not this[value](O), not param_use[flow](_, _, O), node_of[flow](A, L),
+                           literal[value](L, Name), string is type_of(Name).
+cfg_key_param[taint](M) :- member_expr[value](M, _, K), param_use[flow](_, _, K).
+-- where a value is put under the name, in an environment built for a child or a settings object
+config_set[taint](Name, V) :- member_value[flow](_, Name, V), string is type_of(Name).
+
+carries[taint](R, cfg(R)) :- config_read[taint](_, R).
+cfg_at[taint](E, S) :- carries[taint](E, cfg(S)).
+cfg_at[taint](E, S) :- carries[taint](E, cfgin(S)).
+carries[taint](C, cfg(S)) :- resolves[code](C, F), returns[flow](F, E), carries[taint](E, cfg(S)).
+carries[taint](C, cfg(S)) :- carries[taint](A, cfg(S)), arg_at[flow](C, _, A), api_at[effect](C, R, K), taint_cut(R, K).
+carries[taint](U, cfgin(S)) :- cfg_at[taint](A, S), arg_at[flow](C, I, A), construct[value](C), resolves[code](C, F),
+                               param_of[flow](F, I, Name), param_use[flow](F, Name, U).
+cfg_field[taint](R, S) :- cfg_at[taint](V, S), member_value[flow](O, Key, V), node_of[flow](X, O),
+                          object_of[code](R, X), selects[flow](R, Key), not callee[value](_, R).
+cfg_this_set[taint](CD, Key, S) :- cfg_at[taint](V, S), assign_op[code](_, L, V), member[value](L, T, Key), this[value](T),
+                                   this_host[flow](M, T), class_method_of[flow](CD, M).
+cfg_field[taint](R, S) :- cfg_this_set[taint](CD, Key, S), class_method_of[flow](CD, M), this_host[flow](M, T),
+                          member[value](R, T, Key), not assign_op[code](_, R, _).
+carries[taint](R, cfgin(S)) :- cfg_field[taint](R, S).
+config_use[taint](Name, R, C) :- config_read[taint](Name, R), cfg_at[taint](A, R), arg_at[flow](C, _, A).
+config_use[taint](Name, R, E) :- config_read[taint](Name, R), cfg_at[taint](X, R), bin_op[code](E, Op, X, _), config_test(Op).
+config_use[taint](Name, R, E) :- config_read[taint](Name, R), cfg_at[taint](X, R), bin_op[code](E, Op, _, X), config_test(Op).
+config_use[taint](Name, R, U) :- config_read[taint](Name, R), cfg_field[taint](U, R).

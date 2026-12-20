@@ -588,8 +588,8 @@ import_attr_unread[audit](A) :- node[ast_oxc](A, import_attribute, _),
 -- =========================================================================
 -- 10. AN EXPORT NOBODY IMPORTS. A name a file exports is used where a file of the corpus imports it from there:
 -- by name, as the default, or through a file that re-exports it (`export { a as b } from`, `export * from`), the use
--- carried back by name. A file read whole (`import * as ns`, `import()`, `require`, `export * as ns from`) has every
--- export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
+-- carried back by name. A namespace (`import * as ns`) uses the names read off it, and every name once ns is read any other way; a
+-- file read whole (`import()`, `require`, `export * as ns from`) has every export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
 -- the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
 --   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
 --                                              `unused` nobody can, `public` only a package's entry offers it
@@ -598,8 +598,18 @@ export_at[code](File, Name, M) :- program[tree](P, File), has[type](P, M), key[t
 
 import_of[code](T, Name) :- import_spec[code](D, Sp), spec_imported[code](Sp, Name), Name != "*",
                             module_target[code](D, T).
-whole_import[code](T) :- import_spec[code](D, Sp), spec_imported[code](Sp, "*"), module_target[code](D, T).
-whole_import[code](T) :- import_site[code](I, dynamic_import), module_target[code](I, T).
+-- `import * as ns` uses what is read off it (`ns.f`); ns read any other way (handed on, spread, `ns[k]`) uses it whole
+ns_read[code](D, T, E) :- imports_ns[code](Local, D, File), module_target[code](D, T), top_read[code](E, Local, File),
+                          not inside[tree](D, E).
+ns_key_read[code](E)   :- ns_read[code](_, _, E), member[value](_, E, _).
+import_of[code](T, Key) :- ns_read[code](_, T, E), member[value](_, E, Key).
+whole_import[code](T) :- ns_read[code](_, T, E), not ns_key_read[code](E).
+-- `const { Promises } = await import("./pfs")` uses the names it takes apart
+dyn_key[code](I, Key) :- import_site[code](I, dynamic_import), awaits[value](A, I), decl_value[flow](D, A),
+                         declarator_id[code](D, R), pattern_prop[value](R, Key, _).
+dyn_taken[code](I)    :- dyn_key[code](I, _).
+import_of[code](T, Key) :- dyn_key[code](I, Key), module_target[code](I, T).
+whole_import[code](T) :- import_site[code](I, dynamic_import), module_target[code](I, T), not dyn_taken[code](I).
 whole_import[code](T) :- require_site[code](I), module_target[code](I, T).
 whole_import[code](T) :- reexport_site[code](E, reexport_named), export_spec[code](E, Sp), spec_internal[code](Sp, "*"),
                          module_target[code](E, T).
