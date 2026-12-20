@@ -4689,4 +4689,14 @@ work(w_heldout_bench_does_not_separate,
 work_state(w_heldout_bench_does_not_separate, open).
 work(w_agents_skip_the_world,
   "FRESH AGENTS DO NOT ASK ROFL ON CODE THEY HAVE NOT SEEN (held-out rerun, 2026-12-19). Of 8 Sonnet agents given the ask-first lines in CLAUDE.md, 5 answered by reading and grep alone; 3 said .rofl/code.rofl is not in the tree (a dot-directory their file listing hides), one scanned again to /tmp. All 40 answers were right, so the cost of ROFL here is only its warm-up and the agents that use it. Next: keep the world where a listing shows it (or say the path is hidden and still there), and measure the ask rate per agent as m_tool_first does on excalidraw.").
-work_state(w_agents_skip_the_world, open).
+work_state(w_agents_skip_the_world, done).
+-- 2026-12-20: `rofl ask L` with no library and no world named asks .rofl/world.rofl here or in the nearest folder above (as git finds .git); `rofl scan DIR --out .rofl/F` writes it (uses(js), loads("F")); the CLAUDE.md lines name no path. Clean rerun (trpc + Actual, 24 Sonnet agents): no agent said the world was missing (was 3 of 8). A live world started with a world file loaded its library twice (every structure refused, a question 131 s): fixed, a file is listed once.
+work(w_one_live_world_for_two_projects,
+  "ONE LIVE WORLD SERVES TWO PROJECTS AND SWAPS ITS FILES (held-out clean run, 2026-12-20). Two projects scanned with the same library on one machine (trpc, Actual's client) share the slot of the live world: a question in the other project makes it take that project's files, 75 to 120 s, and the next question back costs the same again. Agents in two projects at once would pay it on every switch. Next: a live world per world file (or per set of data files), as many as memory holds, the oldest stopped first.").
+work_state(w_one_live_world_for_two_projects, open).
+work(w_agents_skip_rofl_on_flow_questions,
+  "AGENTS ASK ROFL ON NAME QUESTIONS AND GREP THE REST (held-out clean run, 2026-12-20). With the world found by itself, 3 of 8 ROFL agents asked rofl first (both name-definition-callers batches, one effects batch), against 6 of 8 codegraph agents with a 6-line block; the batches of exceptions, request fields, field writes, dead code, effects and timers were answered by grep and reading, right. The ROFL block is 17 lines, codegraph's 6. Next: measure a short block (four questions, the rest in `rofl --help`) and one that names the kinds of question grep answers badly.").
+work_state(w_agents_skip_rofl_on_flow_questions, open).
+work(w_misspelt_name_question,
+  "NO QUESTION FINDS A MISSPELT NAME (held-out clean run, 2026-12-20). The ask-first lines said fn_label[flow] finds 'a misspelt name'; it matches exactly, so `fn_label[flow](F, \"exponentalBackof\")` is empty and every agent fell back to grep -i. codegraph query finds it. The line no longer says so. Next: a near-name question (edit distance or the words of does[search]) over fn_label.").
+work_state(w_misspelt_name_question, open).

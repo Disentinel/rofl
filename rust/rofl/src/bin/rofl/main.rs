@@ -60,6 +60,7 @@ fn listed(args: Vec<String>) -> Vec<String> {
     };
     // a file two lists or libraries name is read once, where it first stood
     let mut seen = std::collections::HashSet::<std::path::PathBuf>::new();
+    let mut once = std::collections::HashSet::<std::path::PathBuf>::new();
     args.into_iter().flat_map(|a| match a.strip_prefix('@') {
         None if a.starts_with("enox://") => match rofl::enox::fetch(&a) {
             Ok((file, note)) => {
@@ -88,7 +89,17 @@ fn listed(args: Vec<String>) -> Vec<String> {
             text.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| dir.join(l).to_string_lossy().into_owned())
                 .filter(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect()
         }
-    }).collect()
+    }).collect::<Vec<String>>()
+    // a file read once, where it first stood: a world file's own list named again (a live world started with it) is
+    // not its libraries twice
+    .into_iter().filter(|f| f.starts_with('-') || !std::path::Path::new(f).is_file() || once.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect()
+}
+
+/// The project's world, for a question that names no file: `.rofl/world.rofl` in this directory or the nearest above
+/// it, as git finds `.git`.
+fn project_world() -> Option<String> {
+    let here = std::env::current_dir().ok()?;
+    here.ancestors().map(|d| d.join(".rofl/world.rofl")).find(|w| w.is_file()).map(|w| w.to_string_lossy().into_owned())
 }
 
 /// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
@@ -97,6 +108,7 @@ fn run(args: Vec<String>) {
     if args.first().is_some_and(|a| a == "explain") && args.iter().any(|a| a.starts_with("--scale")) {
         return scale::main(args[1..].to_vec());
     }
+    let named_world = args.iter().any(|a| a.starts_with('@') || a.starts_with("enox://") || a == "world.rofl" || a.ends_with("/world.rofl") || a.ends_with(".world.rofl"));
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
     match cmd.as_str() {
@@ -122,6 +134,17 @@ fn run(args: Vec<String>) {
             if args.is_empty() {
                 eprintln!("rofl {cmd} needs the question first, then the files");
                 std::process::exit(load::USAGE);
+            }
+            // a question that names no library and no world is asked of the project's, the files it names after the world's
+            if !named_world {
+                match project_world() {
+                    Some(w) => { let world = listed(vec![w]); args.splice(1..1, world); }
+                    None if !args.iter().any(|a| std::path::Path::new(a).is_file()) => {
+                        eprintln!("rofl {cmd}: no file named, and no .rofl/world.rofl here or above: `rofl scan DIR --out .rofl/code.rofl` writes one");
+                        std::process::exit(load::USAGE);
+                    }
+                    None => {}
+                }
             }
             let flag = if all { format!("--{cmd}-all") } else { format!("--{cmd}") };
             args.insert(0, flag);

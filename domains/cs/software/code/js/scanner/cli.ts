@@ -81,6 +81,7 @@ const [root, one] = argv;
 const files: string[] = [], manifests: string[] = [];
 walk(root, '', files, skips.map(glob), manifests);
 const bin = scanner();
+if (out) fs.mkdirSync(path.dirname(out), { recursive: true });
 const sink = out ? fs.createWriteStream(out) : process.stdout;
 const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.write(text)) done(); else sink.once('drain', () => done()); });
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
@@ -115,12 +116,24 @@ await put(columns ? toColumns(host) : host.join('\n') + '\n');
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);
-if (out && code === 0) askFirst(out);
+const world = out && code === 0 ? projectWorld(out) : undefined;
+if (out && code === 0) askFirst(out, world);
 process.exitCode = code;
+
+/** Facts written into a folder named `.rofl` are the project's world: `.rofl/world.rofl` loads them with @js, and
+ * `rofl ask L` with no file finds it from that folder's parent and every folder under it (docs/cli.md, *A world file*). */
+function projectWorld(file: string): string | undefined {
+  const dir = path.dirname(path.resolve(file));
+  if (path.basename(dir) !== '.rofl') return undefined;
+  const world = path.join(dir, 'world.rofl'), line = `loads(${JSON.stringify(path.basename(file))}).`;
+  const text = fs.existsSync(world) ? fs.readFileSync(world, 'utf8') : 'uses(js).\n';
+  if (!text.includes(line)) fs.writeFileSync(world, `${text}${line}\n`);
+  return world;
+}
 
 /** An agent reads the project's CLAUDE.md before its first search and nothing of rofl's: where neither it nor
  * AGENTS.md says `rofl ask`, the lines for it (the block at the top of AGENTS.md), over the file just written. */
-function askFirst(file: string) {
+function askFirst(file: string, world: string | undefined) {
   const said = ['CLAUDE.md', 'AGENTS.md'].some((f) => { try { return fs.readFileSync(f, 'utf8').includes('rofl ask'); } catch { return false; } });
   const here = path.dirname(fileURLToPath(import.meta.url));
   const guide = [path.resolve(here, '../../../../../../AGENTS.md'), path.resolve(here, '../../../../../../guide/AGENTS.md')].find((f) => fs.existsSync(f));
@@ -128,5 +141,7 @@ function askFirst(file: string) {
   const text = fs.readFileSync(guide, 'utf8'), at = text.indexOf('## Paste this into');
   const block = text.slice(at, text.indexOf('\n## ', at + 1)).split('\n').filter((l) => l.startsWith('    ')).map((l) => l.slice(4));
   const rel = path.relative(process.cwd(), path.resolve(file)) || file;
-  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${block.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}`)}\n`);
+  // a world found by itself needs no path; facts kept anywhere else are named on every question
+  const lines = block.map((l) => (world ? l : l.replace(/(rofl ask '[^']*')/, `$1 @js ${rel}`)));
+  console.error(`\nPaste these lines into this project's CLAUDE.md or AGENTS.md, so that its agent asks rofl before it greps:\n\n${lines.join('\n').replaceAll('.rofl/code.rofl', rel).replace('scan DIR', `scan ${path.relative(process.cwd(), root) || '.'}`)}\n`);
 }
