@@ -11,7 +11,9 @@ output file filled in; paste them there.
     changes; an edited file is taken by itself). One question replaces a grep loop: every call
     through aliases, re-exports, typed receivers and callbacks, each row at File:Line with its line. Ask first, then
     read code only at the rows it gives. The first question takes ~30 s, later ones ~1 s.
-    - who calls f, what a change of f touches: rofl ask 'callers[code]("f", Site, Caller)' @js .rofl/code.rofl
+    - who calls f: rofl ask 'callers[code]("f", Site, Caller)' @js .rofl/code.rofl
+    - what a change of f touches, is f used at all: rofl ask 'uses[code]("f", Site, User)' @js .rofl/code.rofl
+      (its calls, and each place f is handed on as a value: `retry(f)`, `{ getUrl }`, `o.x ?? f`)
     - what f calls: rofl ask 'callees[code]("f", Site, Callee)' @js .rofl/code.rofl
     - where f is defined, a misspelt name: rofl ask 'fn_label[flow](F, "f")' @js .rofl/code.rofl
     - what reaches the network (disk_write, sleep, ...): rofl ask 'effect_of[effect](F, net_request)' @js .rofl/code.rofl

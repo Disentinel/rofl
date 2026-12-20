@@ -223,6 +223,8 @@ edb(pkg_target).
 edb(ts_config).
 edb(ts_scope).
 edb(ts_path).
+edb(pkg_import).
+edb(pkg_scope).
 
 -- The resolution is of a text in a file, below the module graph: the texts are what the files write as a specifier
 -- (`module_ref`: an import's or export's source, `import(s)`; the first argument of a call of `require`), read off
@@ -249,9 +251,14 @@ bare_pkg[code](S, Name, Rest) :- bare_text[code](S), C is str_char(S, 0), C = "@
 -- the tsconfig that holds a file, the deepest above it, as the scanner found it
 ts_scope[code](F, D)   :- ts_scope[fs](F, D).
 
+-- a `#` specifier is the package's own (`imports` of the package.json that holds the file, `pkg_import[fs](Dir, Key,
+-- Rank, Path)`, `pkg_scope[fs](File, Dir)`): a key written exactly, else a `#x/*` pattern, the longest prefix first
+hash_text[code](S) :- bare_spec[code](_, S), L is str_len(S), L > 1, C is str_char(S, 0), C = "#".
+
 -- a pattern against a text: its one `*` standing for what lies between its prefix and its suffix
 glob_try[code](Pat, S)   :- bare_spec[code](F, S), bare_text[code](S), ts_scope[code](F, D), ts_path[fs](D, Pat, _, _).
 glob_try[code](Pat, Sub) :- bare_pkg[code](_, Name, Sub), pkg_name[fs](Dir, Name), pkg_target[fs](Dir, Pat, _, _).
+glob_try[code](Pat, S)   :- bare_spec[code](F, S), hash_text[code](S), pkg_scope[fs](F, D), pkg_import[fs](D, Pat, _, _).
 glob_fill[code](Pat, Text, Star) :- glob_try[code](Pat, Text), N is str_segs(Pat, "*"), N = 2,
                                     Pre is str_pre(Pat, "*"), Suf is str_seg(Pat, "*", 1),
                                     Lp is str_len(Pre), Ls is str_len(Suf), Lt is str_len(Text), M is Lp + Ls, Lt >= M,
@@ -271,6 +278,11 @@ bare_path[code](F, S, R2, P) :- bare_spec[code](F, S), bare_pkg[code](S, Name, S
                                 glob_fill[code](Pat, Sub, Star), N is str_segs(T, "*"), N = 2,
                                 A is str_pre(T, "*"), B is str_seg(T, "*", 1), AS is concat(A, Star), P is concat(AS, B),
                                 R2 is R + 2000000.
+bare_path[code](F, S, R, T) :- bare_spec[code](F, S), hash_text[code](S), pkg_scope[fs](F, D), pkg_import[fs](D, S, R, T).
+bare_path[code](F, S, R2, P) :- bare_spec[code](F, S), hash_text[code](S), pkg_scope[fs](F, D), pkg_import[fs](D, Pat, R, T),
+                                glob_fill[code](Pat, S, Star), N is str_segs(T, "*"), N = 2,
+                                A is str_pre(T, "*"), B is str_seg(T, "*", 1), AS is concat(A, Star), P is concat(AS, B),
+                                Lp is str_pre(Pat, "*"), K is str_len(Lp), D2 is 1000 - K, R2 is R + 100000 + D2 * 1000.
 
 -- a path names a file as TypeScript reads it: `.js` written for `.ts`, itself, an extension left out, a folder's index
 bare_probe("", 3).  bare_probe(".ts", 10).  bare_probe(".tsx", 11).  bare_probe(".js", 12).  bare_probe(".jsx", 13).
@@ -286,6 +298,7 @@ bare_passed[code](F, S, R) :- bare_cand[code](F, S, _, R), bare_cand[code](F, S,
 bare_file[code](F, S, T)   :- bare_cand[code](F, S, T, R), not bare_passed[code](F, S, R).
 
 bare_resolved[code](I, T) :- site_shape[code](I, bare), site_source[code](I, S), site_file[code](I, F), bare_file[code](F, S, T).
+bare_resolved[code](I, T) :- site_shape[code](I, subpath), site_source[code](I, S), site_file[code](I, F), bare_file[code](F, S, T).
 
 -- =========================================================================
 -- 4. IMPORT BINDINGS — the four specifier kinds. `imported` may be a

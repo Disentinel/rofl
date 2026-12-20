@@ -23,6 +23,7 @@ Reads:
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
+- from js-api-effects, in the code: [callers](js-api-effects.rofl.md#callers)
 - from js-api-effects: [may_be](js-api-effects.rofl.md#may_be)
 - from js-controlflow, in the code: [pattern_accessor](js-controlflow.rofl.md#pattern_accessor), [pattern_next](js-controlflow.rofl.md#pattern_next)
 - from js-dataflow, in the code: [assign_binder](js-dataflow.rofl.md#assign_binder), [assigned](js-dataflow.rofl.md#assigned), [binder](js-dataflow.rofl.md#binder), [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [class_or_namespace](js-dataflow.rofl.md#class_or_namespace), [class_slot](js-dataflow.rofl.md#class_slot), [decl_at_top](js-dataflow.rofl.md#decl_at_top), [declarator_id](js-dataflow.rofl.md#declarator_id), [export_local](js-dataflow.rofl.md#export_local), [free_global](js-dataflow.rofl.md#free_global), [ident_in](js-dataflow.rofl.md#ident_in), [imports_name](js-dataflow.rofl.md#imports_name), [imports_ns](js-dataflow.rofl.md#imports_ns), [keyed_quiet](js-dataflow.rofl.md#keyed_quiet), [logic_op](js-dataflow.rofl.md#logic_op), [named_decl](js-dataflow.rofl.md#named_decl), [obj_lit](js-dataflow.rofl.md#obj_lit), [obj_method](js-dataflow.rofl.md#obj_method), [obj_prop](js-dataflow.rofl.md#obj_prop), [own_name](js-dataflow.rofl.md#own_name), [param_local](js-dataflow.rofl.md#param_local), [param_wrap](js-dataflow.rofl.md#param_wrap), [pat_in](js-dataflow.rofl.md#pat_in), [pat_local](js-dataflow.rofl.md#pat_local), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl), [top_read](js-dataflow.rofl.md#top_read), [ts_namespace](js-dataflow.rofl.md#ts_namespace), [var_decl](js-dataflow.rofl.md#var_decl)
@@ -698,6 +699,31 @@ In the code:
   - [`fn_label`](js-surface.rofl.md#fn_label)(X, Z);
   - [`inside`](#inside)(X, C);
   - an invocation C [runs before it returns](#runs_now) Y.
+
+> `uses[code]("f", Site, User)`: every call of f, and every place f is written as a value and not called: handed to a
+> call (`retry(f)`), put in an object (`{ getUrl }`, `export default { f }`), given as a default (`o.x ?? f`). What a
+> change of f touches, and whether f is used at all, is these places, not only its calls.
+
+<a id="value_use"></a>`value_use`(B, N) if all of:
+  - [`ref`](#ref)(N, B);
+  - [`node_of`](js-dataflow.rofl.md#node_of)(N, F);
+  - [`fn_value`](js-surface.rofl.md#fn_value)(F);
+  - [`fn_label`](js-surface.rofl.md#fn_label)(F, B);
+  - unless [the callee](#callee_of) of some call is a node N.
+
+`enclosed_use` of A is read through its rules and never stored.
+
+<a id="enclosed_use"></a>`enclosed_use`(N) if [`value_use`](#value_use)(something, N) and some function [is nearest to](#nearest_v) a node N.
+
+<a id="uses"></a>`uses`(B, C, X) either:
+
+1. if [`callers`](js-api-effects.rofl.md#callers)(B, C, X);
+2. if [`value_use`](#value_use)(B, C) and X [is nearest to](#nearest_v) C;
+3. if all of:
+   - [`value_use`](#value_use)(B, C);
+   - [`at`](#at)(C, File, something);
+   - [`program`](#program)(X, File);
+   - unless [`enclosed_use`](#enclosed_use)(C).
 
 > `defined[code]("f", D)`: where a function, class, interface or type named f is written; the answer says each whole,
 > its signature and its body when short (`whole[fixpointplan]`, oxc-roles.rofl)

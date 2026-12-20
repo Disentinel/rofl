@@ -460,6 +460,8 @@ Declared as facts:
 - <a id="ts_config"></a>`ts_config` — no rows: declared so a rule may read it
 - <a id="ts_scope"></a>`ts_scope` — rows from the rules in this file
 - <a id="ts_path"></a>`ts_path` — no rows: declared so a rule may read it
+- <a id="pkg_import"></a>`pkg_import` — no rows: declared so a rule may read it
+- <a id="pkg_scope"></a>`pkg_scope` — no rows: declared so a rule may read it
 
 > The resolution is of a text in a file, below the module graph: the texts are what the files write as a specifier
 > (`module_ref`: an import's or export's source, `import(s)`; the first argument of a call of `require`), read off
@@ -541,6 +543,16 @@ Declared as facts:
 
 `ts_scope`(F, D) if [`ts_scope`](#ts_scope)(F, D) in the fs.
 
+> a `#` specifier is the package's own (`imports` of the package.json that holds the file, `pkg_import[fs](Dir, Key,
+> Rank, Path)`, `pkg_scope[fs](File, Dir)`): a key written exactly, else a `#x/*` pattern, the longest prefix first
+
+<a id="hash_text"></a>`hash_text`(S) if all of:
+  - [`bare_spec`](#bare_spec)(something, S);
+  - L is the length of S;
+  - L > 1;
+  - C is the character 0 of S;
+  - C is "#".
+
 > a pattern against a text: its one `*` standing for what lies between its prefix and its suffix
 
 <a id="glob_try"></a>`glob_try`(Pat, S) either:
@@ -553,7 +565,12 @@ Declared as facts:
 2. if all of:
    - [`bare_pkg`](#bare_pkg)(something, Name, S);
    - [`pkg_name`](#pkg_name)(Dir, Name);
-   - [`pkg_target`](#pkg_target)(Dir, Pat, something, something).
+   - [`pkg_target`](#pkg_target)(Dir, Pat, something, something);
+3. if all of:
+   - [`bare_spec`](#bare_spec)(F, S);
+   - [`hash_text`](#hash_text)(S);
+   - [`pkg_scope`](#pkg_scope)(F, D);
+   - [`pkg_import`](#pkg_import)(D, Pat, something, something).
 
 <a id="glob_fill"></a>`glob_fill`(Pat, Text, Star) if all of:
   - [`glob_try`](#glob_try)(Pat, Text);
@@ -617,6 +634,29 @@ Declared as facts:
   - P is concat(AS, B);
   - R2 is R + 2000000.
 
+`bare_path`(F, S, R, T) if all of:
+  - [`bare_spec`](#bare_spec)(F, S);
+  - [`hash_text`](#hash_text)(S);
+  - [`pkg_scope`](#pkg_scope)(F, D);
+  - [`pkg_import`](#pkg_import)(D, S, R, T).
+
+`bare_path`(F, S, R2, P) if all of:
+  - [`bare_spec`](#bare_spec)(F, S);
+  - [`hash_text`](#hash_text)(S);
+  - [`pkg_scope`](#pkg_scope)(F, D);
+  - [`pkg_import`](#pkg_import)(D, Pat, R, T);
+  - [`glob_fill`](#glob_fill)(Pat, S, Star);
+  - N is the number of segments of T split by "*";
+  - N is 2;
+  - X is the prefix of T before "*";
+  - B is the segment 1 of T split by "*";
+  - AS is concat(X, Star);
+  - P is concat(AS, B);
+  - Lp is the prefix of Pat before "*";
+  - K is the length of Lp;
+  - D2 is 1000 - K;
+  - R2 is R + 100000 + D2 * 1000.
+
 > a path names a file as TypeScript reads it: `.js` written for `.ts`, itself, an extension left out, a folder's index
 
 <a id="bare_probe"></a>`bare_probe` lists:
@@ -666,7 +706,7 @@ Declared as facts:
 <a id="bare_file"></a>`bare_file`(F, S, T) if [`bare_cand`](#bare_cand)(F, S, T, R), unless [`bare_passed`](#bare_passed)(F, S, R).
 
 <a id="bare_resolved"></a>`bare_resolved`(I, T) if all of:
-  - [the site shape](#site_shape) of a site I is `bare`;
+  - [the site shape](#site_shape) of a site I is `bare` or `subpath`;
   - [the source text](#site_source) of I is S;
   - I [sits in](#site_file) a file F;
   - [`bare_file`](#bare_file)(F, S, T).

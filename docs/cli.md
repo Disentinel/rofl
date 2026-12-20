@@ -111,7 +111,8 @@ by a function's name, so that no answer has to be looked for with grep:
 `rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl` is every call of a function named f (a free function
 and a method alike), the site and the function it stands in (a file's program at its top level), and
 `rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
-included. All three are
+included; `rofl ask 'uses[code]("f", Site, User)' @js code.rofl` is those calls and every place f is written as a
+value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. All three are
 nodes, so each is said under its row at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no

@@ -24,6 +24,7 @@ Reads:
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
 - from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [callee_of](js-callgraph.rofl.md#callee_of), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [obj_member_fn](js-callgraph.rofl.md#obj_member_fn), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
+- from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [input_node](js-dataflow.rofl.md#input_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
@@ -253,6 +254,17 @@ In the effect:
   - [`member`](#member)(F, X, M);
   - [`node_of`](js-dataflow.rofl.md#node_of)(X, V);
   - [`made_as`](#made_as)(V, T);
+  - unless [`api_call`](#api_call)(C, something, something).
+
+> a value the program declares to be a runtime type the table has rows for (`ws: WebSocket`, a field `ws: WebSocket |
+> null`, wherever the object came from: a ponyfill handed in, a constructor of the caller's): its methods are that API's
+
+`api_mcall`(C, T, M) if all of:
+  - [`ext_site`](#ext_site)(C);
+  - [`callee`](#callee)(C, F);
+  - [`member`](#member)(F, X, M);
+  - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, T);
+  - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, M, something);
   - unless [`api_call`](#api_call)(C, something, something).
 
 > `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own

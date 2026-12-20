@@ -91,16 +91,19 @@ What this file calls a node, and what each word stands for:
 
 > THE WORDS OF A TEXT: a word starts at a letter or digit after a sign, at an upper case letter after a lower case
 > one or a digit, and at the last upper case letter of a run followed by a lower case one (`URLParser`: URL, Parser)
+> A text is cut in one step, each place of it by its length, not one place a round: a text longer than 99 signs (a
+> type written out whole, a generated name) is no word of a bag, and a question is asked in fewer
 
 <a id="sr_src"></a>`sr_src`(S) either:
 
-1. if [`sr_text`](#sr_text)(something, S, something);
-2. if [`seek`](#seek)(S).
+1. if all of:
+   - [`sr_text`](#sr_text)(something, S, something);
+   - `string` is type_of(S);
+   - L is the length of S;
+   - L < 100;
+2. if [`seek`](#seek)(S), L is the length of S, and L < 100.
 
-<a id="sr_ix"></a>`sr_ix`(S, N) either:
-
-1. if [`sr_src`](#sr_src)(S) and N is 0;
-2. if [`sr_ix`](#sr_ix)(S, I), N is I + 1, L is the length of S, and N < L.
+<a id="sr_ix"></a>`sr_ix`(S, I) if [`sr_src`](#sr_src)(S), L is the length of S, and [`sr_below`](#sr_below)(L, I).
 
 <a id="sr_ch"></a>`sr_ch`(S, I, K) if [`sr_ix`](#sr_ix)(S, I), C is the character I of S, and [`sr_class`](#sr_class)(C, K).
 
@@ -311,7 +314,13 @@ What this file calls a node, and what each word stands for:
 
 `sr_pow` includes 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576.
 
+`sr_d` includes 0, 1, 2, 3, 4, 5, 6, 7, 8, 9.
+
 In the main:
+
+<a id="sr_at"></a>`sr_at`(I) if [`sr_d`](#sr_d)(X), [`sr_d`](#sr_d)(B), and I is X * 10 + B.
+
+<a id="sr_below"></a>`sr_below`(L, I) if [`sr_at`](#sr_at)(L), [`sr_at`](#sr_at)(I), and I < L.
 
 <a id="sr_upto"></a>`sr_upto`(N, P) if [`sr_len`](#sr_len)(N), [`sr_len`](#sr_len)(P1), P1 <= N, and P is P1 - 1.
 
@@ -403,4 +412,5 @@ Declared as facts:
 - <a id="sr_pow"></a>`sr_pow` — rows in this file
 - <a id="sr_len"></a>`sr_len` — rows in this file
 - <a id="sr_op_word"></a>`sr_op_word` — rows in this file
+- <a id="sr_d"></a>`sr_d` — rows in this file
 
