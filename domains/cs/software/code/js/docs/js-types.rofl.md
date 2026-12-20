@@ -19,13 +19,14 @@ default: typed
 >   impl[typed](K, Key, M)      the method M a value of class K runs for Key: its own or the nearest inherited
 >   targ[typed](E, I, T)        the I-th type argument of what E is declared as names the corpus type T
 >   dispatch[typed](C, M)       the call C on a typed receiver runs M (also resolves[code](C, M))
+>   owner_call[typed](C, Q)     the call C may run the method Q, said "Type.method" (also callers[code](Q, C, _))
 >   unknown_call[typed](C, any) the receiver of C is declared `any`: no type says what runs
 
 Reads:
 
 - from domains/cs/software/code/js/facts/js-globals.rofl, in the main:
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
-- from js-callgraph, in the code: [cast](js-callgraph.rofl.md#cast), [inferred_init](js-callgraph.rofl.md#inferred_init), [resolves](js-callgraph.rofl.md#resolves), [type_at](js-callgraph.rofl.md#type_at), [type_decl](js-callgraph.rofl.md#type_decl), [type_name_at](js-callgraph.rofl.md#type_name_at), [union_part](js-callgraph.rofl.md#union_part), [union_parts](js-callgraph.rofl.md#union_parts)
+- from js-callgraph, in the code: [cast](js-callgraph.rofl.md#cast), [inferred_init](js-callgraph.rofl.md#inferred_init), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call), [type_at](js-callgraph.rofl.md#type_at), [type_decl](js-callgraph.rofl.md#type_decl), [type_name_at](js-callgraph.rofl.md#type_name_at), [union_part](js-callgraph.rofl.md#union_part), [union_parts](js-callgraph.rofl.md#union_parts)
 - from js-callgraph, in the flow: [declared](js-callgraph.rofl.md#declared), [declared_call](js-callgraph.rofl.md#declared_call), [declared_lib](js-callgraph.rofl.md#declared_lib), [member_call](js-callgraph.rofl.md#member_call), [member_type_at](js-callgraph.rofl.md#member_type_at), [method_ret_at](js-callgraph.rofl.md#method_ret_at), [names_type](js-callgraph.rofl.md#names_type), [type_base](js-callgraph.rofl.md#type_base), [type_owner](js-callgraph.rofl.md#type_owner)
 - from js-dataflow, in the code: [declarator_id](js-dataflow.rofl.md#declarator_id), [ident_in](js-dataflow.rofl.md#ident_in), [sees_binder](js-dataflow.rofl.md#sees_binder), [sees_decl](js-dataflow.rofl.md#sees_decl)
 - from js-dataflow, in the flow: [class_like](js-dataflow.rofl.md#class_like), [class_method_of](js-dataflow.rofl.md#class_method_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of)
@@ -295,7 +296,32 @@ In the typed:
    - unless [`narrowed_to`](#narrowed_to)(R);
    - unless [`narrowed`](#narrowed)(R, T, `falsy`).
 
+> A BASE'S TYPE ARGUMENTS: `class Files extends DriverFactoryBase<StorageDriver>` makes the base's type parameter 0
+> StorageDriver in Files, so `files.getCurrentDriver()` (declared `TDriver` in the base) is a StorageDriver
+
+In the code:
+
+`type_at`(Y, Y) if [`oxc_c`](#oxc_c)(something, `heritage_type_arguments`, 0, Ps) and [`oxc_c`](#oxc_c)(Ps, `params`, something, Y).
+
+In the typed:
+
+<a id="base_targ"></a>`base_targ`(K, B, I, T) if all of:
+  - [the super](js-dataflow.rofl.md#super_of) of a class K is a class B;
+  - [`oxc_c`](#oxc_c)(K, `heritage_type_arguments`, 0, Ps);
+  - [`oxc_c`](#oxc_c)(Ps, `params`, I, Y);
+  - [`names_type`](js-callgraph.rofl.md#names_type)(Y, T).
+
+In the flow:
+
+`declared`(C, T) if all of:
+  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, K, Key);
+  - [`below`](#below)(K2, K);
+  - [`base_targ`](#base_targ)(K2, B, I, T);
+  - [`returns_param`](#returns_param)(B, Key, I).
+
 > THE CALLS: every implementation the receiver's type stands for
+
+In the typed:
 
 <a id="dispatch"></a>`dispatch`(C, M) either:
 
@@ -310,6 +336,35 @@ In the typed:
    - [`impl`](#impl)(K, Key, M).
 
 In the code:
+
+> A METHOD BY ITS OWNER: `callers[code]("StorageDriver.delete", Site, Caller)` is every call that may run delete of
+> StorageDriver: one the values or a declared receiver resolve to the method of a class it stands for, and every one on a
+> receiver declared as it or as a type below it (an interface no class of the corpus implements too). A bare
+> "delete" asks every function so named.
+
+In the typed:
+
+<a id="owner_label"></a>`owner_label`(M, Q) if all of:
+  - [`impl`](#impl)(K, Key, M);
+  - [`below`](#below)(T, K);
+  - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
+  - Q is concat(Name, concat(".", Key)).
+
+<a id="owner_call"></a>`owner_call`(C, Q) either:
+
+1. if an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) M and [`owner_label`](#owner_label)(M, Q);
+2. if all of:
+   - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, K, Key);
+   - [`below`](#below)(T, K);
+   - [`type_decl`](js-callgraph.rofl.md#type_decl)(T, Name, something);
+   - Q is concat(Name, concat(".", Key)).
+
+In the code:
+
+`callers`(Q, C, X) either:
+
+1. if [`owner_call`](#owner_call)(C, Q) and X [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+2. if [`owner_call`](#owner_call)(C, Q) and a node C [runs at the top of](js-callgraph.rofl.md#top_call) X.
 
 > `any` lets every call through: nothing to say what runs
 

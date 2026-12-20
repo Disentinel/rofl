@@ -11,6 +11,7 @@
 --   impl[typed](K, Key, M)      the method M a value of class K runs for Key: its own or the nearest inherited
 --   targ[typed](E, I, T)        the I-th type argument of what E is declared as names the corpus type T
 --   dispatch[typed](C, M)       the call C on a typed receiver runs M (also resolves[code](C, M))
+--   owner_call[typed](C, Q)     the call C may run the method Q, said "Type.method" (also callers[code](Q, C, _))
 --   unknown_call[typed](C, any) the receiver of C is declared `any`: no type says what runs
 
 imports(typed, flow). imports(typed, code). imports(typed, value). imports(typed, type). imports(typed, tree).
@@ -79,10 +80,30 @@ narrowed_to[typed](R) :- narrowed[typed](R, _, truthy).
 part_at[typed](R, T) :- narrowed[typed](R, T, truthy).
 part_at[typed](R, T) :- part[typed](R, T), not narrowed_to[typed](R), not narrowed[typed](R, T, falsy).
 
+-- A BASE'S TYPE ARGUMENTS: `class Files extends DriverFactoryBase<StorageDriver>` makes the base's type parameter 0
+-- StorageDriver in Files, so `files.getCurrentDriver()` (declared `TDriver` in the base) is a StorageDriver
+type_at[code](Y, Y) :- oxc_c[ast_oxc](_, heritage_type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, _, Y).
+base_targ[typed](K, B, I, T) :- super_of[flow](K, B), oxc_c[ast_oxc](K, heritage_type_arguments, 0, Ps),
+                                oxc_c[ast_oxc](Ps, params, I, Y), names_type[flow](Y, T).
+declared[flow](C, T) :- declared_call[flow](C, K, Key), below[typed](K2, K), base_targ[typed](K2, B, I, T),
+                        returns_param[typed](B, Key, I).
+
 -- THE CALLS: every implementation the receiver's type stands for
 dispatch[typed](C, M) :- declared_call[flow](C, T, Key), below[typed](T, K), impl[typed](K, Key, M).
 dispatch[typed](C, M) :- member_call[flow](C, R, Key), part_at[typed](R, T), below[typed](T, K), impl[typed](K, Key, M).
 resolves[code](C, M) :- dispatch[typed](C, M).
+
+-- A METHOD BY ITS OWNER: `callers[code]("StorageDriver.delete", Site, Caller)` is every call that may run delete of
+-- StorageDriver: one the values or a declared receiver resolve to the method of a class it stands for, and every one on a
+-- receiver declared as it or as a type below it (an interface no class of the corpus implements too). A bare
+-- "delete" asks every function so named.
+owner_label[typed](M, Q) :- impl[typed](K, Key, M), below[typed](T, K), type_decl[code](T, Name, _),
+                            Q is concat(Name, concat(".", Key)).
+owner_call[typed](C, Q) :- runs_now[code](C, M), owner_label[typed](M, Q).
+owner_call[typed](C, Q) :- declared_call[flow](C, K, Key), below[typed](T, K), type_decl[code](T, Name, _),
+                           Q is concat(Name, concat(".", Key)).
+callers[code](Q, C, X) :- owner_call[typed](C, Q), nearest_fn[code](X, C).
+callers[code](Q, C, R) :- owner_call[typed](C, Q), top_call[code](C, R).
 
 -- `any` lets every call through: nothing to say what runs
 any_at[typed](A) :- type_at[code](A, X), ref[type](X, "any").

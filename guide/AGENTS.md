@@ -7,21 +7,19 @@ project's own CLAUDE.md is the one thing it reads before its first search. `rofl
 output file filled in; paste them there.
 
     ## Code questions: ask rofl before grep
-    rofl keeps a model of this code (`rofl scan DIR --out .rofl/code.rofl` again after large changes; an edited
-    file is taken by itself), and `rofl ask` finds it from any folder of the project. One question replaces a grep loop: every call
-    through aliases, re-exports, typed receivers and callbacks, each row at File:Line with its line. Ask first, then
-    read code only at the rows it gives. The first question takes ~30 s, later ones ~1 s.
-    - who calls f: rofl ask 'callers[code]("f", Site, Caller)'
-    - what a change of f touches, is f used at all: rofl ask 'uses[code]("f", Site, User)'
-      (its calls, and each place f is handed on as a value: `retry(f)`, `{ getUrl }`, `o.x ?? f`)
-    - what f calls: rofl ask 'callees[code]("f", Site, Callee)'
-    - where f is defined: rofl ask 'fn_label[flow](F, "f")'
-    - what reaches the network (disk_write, sleep, ...): rofl ask 'effect_of[effect](F, net_request)'
-    - what f does outside, or why nothing: rofl ask 'effect_why[effect]("f", Site, Says, What)'
-      (each call in f: "does" E, "does through" E, "nothing outside", "unknown"; no "does" row means f has none)
-    - what a request sends: rofl ask 'sends[field]("fetch", Call, Path, Value)'
-    - where a field is set: rofl ask 'writes_field[field]("isDeleted", true, Site)'
-    - anything else: a rule in a file of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).
+    `rofl ask` answers from a model of this code that is already built; name no file, it finds the model itself.
+    Every call through aliases, re-exports, typed receivers and callbacks, each row at File:Line with its line. Ask
+    first, then read code only at its rows. Later questions take ~1 s (rebuild only after large changes:
+    `rofl scan DIR --out .rofl/code.rofl`).
+    - who calls f: rofl ask 'callers[code]("f", Site, Caller)'; only the f of one type: "IFoo.f"
+    - what a change of f touches (calls, `retry(f)`, `{ f }`): rofl ask 'uses[code]("f", Site, User)'
+    - dead code, exports no file imports: rofl ask 'unused_export[code](Name, File, At, How)'
+    - where a setting or env var goes: rofl ask 'config_use[taint]("STORAGE_PATH", Read, Use)'
+    - what f calls: rofl ask 'callees[code]("f", Site, Callee)'; where it is: 'defined[code]("f", D)'
+    - what reaches the network (disk_write, ...): rofl ask 'effect_of[effect](F, net_request)'
+    - what f does outside, call by call: rofl ask 'effect_why[effect]("f", Site, Says, What)'
+    - what a request sends: rofl ask 'sends[field]("fetch", Call, Path, Value)'; a field set: 'writes_field[field]("x", true, Site)'
+    - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).
 
 ## The engine: which model, what it costs
 

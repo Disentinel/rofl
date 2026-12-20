@@ -116,7 +116,13 @@ value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a cha
 nodes, so each is said under its row at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
-name. A global or a library's member is asked by its name the same way (`callers[code]("fetch", Site, Caller)`,
+name. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
+that may run the delete of StorageDriver or of a class below it, and none of a `delete` of another type; the receiver
+is known by its values or its declaration, a field a constructor is handed (`@IFoo private readonly foo: IFoo`), and
+what a factory's base returns (`getCurrentDriver(): TDriver` of `DriverFactoryBase<StorageDriver>`). Where a setting
+or an environment variable goes is `config_use[taint]("STORAGE_LOCAL_PATH", Read, Use)`: each read (`process.env.X`,
+`config.get("X")`, `getValue("update.mode")`) and each call it is handed to, comparison that tests it, and field of an
+object it was put in read back (`this.options.storagePath`). A global or a library's member is asked by its name the same way (`callers[code]("fetch", Site, Caller)`,
 `"setTimeout"`, `"requestAnimationFrame"`, `"setItem"` or `"localStorage.setItem"`, from `api_at[effect]`), and `callees`
 names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself or through its calls,
 at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running

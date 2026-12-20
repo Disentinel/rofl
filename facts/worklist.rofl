@@ -4708,10 +4708,22 @@ work(w_hard_bench_does_not_separate,
 work_state(w_hard_bench_does_not_separate, open).
 work(w_callers_same_name_flood,
   "CALLERS OF A COMMON METHOD NAME GIVE EVERY METHOD SO NAMED (hard bench, 2026-12-20). callers[code] and uses[code] of delete, add, request, send returned rows for every method of that name; the driver from getCurrentDriver() (a factory return) and services injected under many field names (deleteCascadeMessageQueueService, workspaceQueueService) were not narrowed to StorageDriver.delete or MessageQueueService.add, so agents filtered by grep and the ROFL batches cost 22-29 % more tokens than codegraph's (tw b3, b4, vs b3). Next: a question by Class.method that follows constructor-injected field types and factory return types.").
-work_state(w_callers_same_name_flood, open).
+work_state(w_callers_same_name_flood, done).
 work(w_config_value_path,
   "NO QUESTION FOLLOWS A CONFIG VALUE TO ITS USES (hard bench, 2026-12-20). STORAGE_LOCAL_PATH, CAPTCHA_MIN_SCORE, OUTBOUND_HTTP_SAFE_MODE_ENABLED: twentyConfigService.get('X') to the constructor option, the field and every operation that reads it; the ROFL agent of twenty batch 3 asked rofl 22 times and grepped the rest (140K tokens, 149 s, against codegraph 109K, 98 s). Next: a word value_uses(Key, Site) over get('K') calls, options objects and this.options fields.").
-work_state(w_config_value_path, open).
+work_state(w_config_value_path, done).
 work(w_unused_export_not_in_block,
   "DEAD-CODE TASKS NEVER ASK unused_export (hard bench, 2026-12-20). On V7, V8, W9, W10 every ROFL agent wrote a grep loop; one said rofl has no export-use relation, though unused_export[code] exists (#542). The CLAUDE.md lines name eight questions and not this one. The truth of V7 was itself made by grep -w and missed four unused exports whose names other files use for other things (electron-utility RequestService, the free function lookupKerberosAuthorization). Next: name it in the lines, check it against these four.").
-work_state(w_unused_export_not_in_block, open).
+work_state(w_unused_export_not_in_block, done).
+work(w_explicit_world_file_evaluates_anew,
+  "NAMING THE PROJECT'S OWN WORLD FILE EVALUATES A SECOND WORLD (hard bench rerun, 2026-12-20). `rofl ask L @js .rofl/code.rofl` in a directory whose .rofl/world.rofl loads the same code.rofl is another file list, so it evaluates a new world next to the live one: on the 1018-file vscode slice the second world ran out of memory and the agent fell back to grep (vscode batch 3 lost, 204 s). The CLAUDE lines now say name no file. Next: an explicit list equal to the project world's files answers from that world.").
+work_state(w_explicit_world_file_evaluates_anew, open).
+work(w_callers_event_once_listener,
+  "CALLERS MISS A LISTENER SUBSCRIBED THROUGH Event.once (hard bench rerun, 2026-12-20). On vscode batch 3 the ROFL agent found by grep 2 onWillShutdown listeners (Event.once(lifecycle.onWillShutdown)(...), a globalKeybindings listener) that callers and uses did not name: the event is handed to a wrapper and the listener is called by what the wrapper returns. Next: follow an event handed to Event.once/Event.map/Event.filter to the listener given to the result.").
+work_state(w_callers_event_once_listener, open).
+work(w_config_use_whole_object,
+  "config_use OF A SETTING KEPT IN A WHOLE OPTIONS OBJECT REACHES EVERY FIELD (hard bench rerun, 2026-12-20). Where a value read from config is put into an options object handed on whole, the object is marked and every later read of any of its fields is a use (secretKey beside storagePath; VSCODE_RECONNECT_GRACE_TIME 60 rows, some noise). Next: follow the key into the object (member_value) and count only reads of that key.").
+work_state(w_config_use_whole_object, open).
+work(w_dead_code_agent_rechecks_by_grep,
+  "THE DEAD-CODE BATCH STAYS DEARER: THE AGENT RE-CHECKS EVERY unused_export BY GREP (hard bench rerun, 2026-12-20). vscode batch 2: ROFL's V7/V8 lists are complete (codegraph's agent missed RequestService, lookupKerberosAuthorization, configureFlushOnWrite, writeFileSync), but 85.7K tokens vs 73.9K (+16 %): the agent grepped each name to confirm. Next: unused_export rows say why the name is unused (no importer; the same name used elsewhere is another symbol) so the agent need not confirm.").
+work_state(w_dead_code_agent_rechecks_by_grep, open).

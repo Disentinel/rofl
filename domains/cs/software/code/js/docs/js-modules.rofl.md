@@ -1,6 +1,6 @@
 ---
 world: js-modules
-books: ast_oxc, audit, code, fs, main, tree, type, value
+books: ast_oxc, audit, code, flow, fs, main, tree, type, value
 default: code
 ---
 
@@ -29,7 +29,8 @@ Reads:
 
 - from js-callgraph, in the audit: [shape_verdict](js-callgraph.rofl.md#shape_verdict)
 - from js-callgraph: [export_member](js-callgraph.rofl.md#export_member), [has_shape](js-callgraph.rofl.md#has_shape), [resolved_site](js-callgraph.rofl.md#resolved_site)
-- from js-dataflow: [free_global](js-dataflow.rofl.md#free_global)
+- from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
+- from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
 - from outside these files, in the ast_oxc:
   - <a id="attr"></a>`attr`
@@ -37,11 +38,13 @@ Reads:
   - <a id="node"></a>`node`
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
+  - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
   - <a id="program"></a>`program`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
+  - <a id="awaits"></a>`awaits`
   - <a id="binds"></a>`binds`
   - <a id="call"></a>`call`
   - <a id="callee"></a>`callee`
@@ -49,6 +52,7 @@ Reads:
   - <a id="has"></a>`has`
   - <a id="key"></a>`key`
   - <a id="literal"></a>`literal`
+  - <a id="member"></a>`member`
   - <a id="module_expr"></a>`module_expr`
   - <a id="module_ref"></a>`module_ref`
   - <a id="pattern_prop"></a>`pattern_prop`
@@ -1159,8 +1163,8 @@ In the audit:
 ## 10. AN EXPORT NOBODY IMPORTS. A name a file exports is used where a file of the corpus imports it from there:
 
 > by name, as the default, or through a file that re-exports it (`export { a as b } from`, `export * from`), the use
-> carried back by name. A file read whole (`import * as ns`, `import()`, `require`, `export * as ns from`) has every
-> export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
+> carried back by name. A namespace (`import * as ns`) uses the names read off it, and every name once ns is read any other way; a
+> file read whole (`import()`, `require`, `export * as ns from`) has every export used. A package's entry (a target its manifest names exactly, `exports`/`source`/`main`, that is a file of
 > the corpus) offers its names to the outside. What a file only uses itself is not a use of the export.
 >   unused_export[code](Name, File, At, How)   At exports Name from File and no file of the corpus imports it:
 >                                              `unused` nobody can, `public` only a package's entry offers it
@@ -1181,15 +1185,41 @@ In the code:
   - Name differs from "*";
   - D [means the file](#module_target) T.
 
-<a id="whole_import"></a>`whole_import`(T) either:
+> `import * as ns` uses what is read off it (`ns.f`); ns read any other way (handed on, spread, `ns[k]`) uses it whole
+
+<a id="ns_read"></a>`ns_read`(D, T, E) if all of:
+  - Local [imports the namespace](js-dataflow.rofl.md#imports_ns) at a site D in File;
+  - D [means the file](#module_target) T;
+  - a node E [is read at the top of](js-dataflow.rofl.md#top_read) Local and File;
+  - unless [`inside`](#inside)(D, E).
+
+<a id="ns_key_read"></a>`ns_key_read`(E) if [`ns_read`](#ns_read)(something, something, E) and [`member`](#member)(something, E, something).
+
+`import_of`(T, Key) if [`ns_read`](#ns_read)(something, T, E) and [`member`](#member)(something, E, Key).
+
+<a id="whole_import"></a>`whole_import`(T) if [`ns_read`](#ns_read)(something, T, E), unless [`ns_key_read`](#ns_key_read)(E).
+
+> `const { Promises } = await import("./pfs")` uses the names it takes apart
+
+<a id="dyn_key"></a>`dyn_key`(I, Key) if all of:
+  - a node I [is an import site](#import_site) of `dynamic_import`;
+  - [`awaits`](#awaits)(X, I);
+  - D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
+  - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, R);
+  - [`pattern_prop`](#pattern_prop)(R, Key, something).
+
+<a id="dyn_taken"></a>`dyn_taken`(I) if [`dyn_key`](#dyn_key)(I, something).
+
+`import_of`(T, Key) if [`dyn_key`](#dyn_key)(I, Key) and a site I [means the file](#module_target) T.
+
+`whole_import`(T) either:
 
 1. if all of:
-   - a site D [has the import specifier](#import_spec) Sp;
-   - Sp [imports the name](#spec_imported) "*";
-   - D [means the file](#module_target) T;
-2. if a node I [is an import site](#import_site) of `dynamic_import` and I [means the file](#module_target) T;
-3. if a node I [is a require site](#require_site) and I [means the file](#module_target) T;
-4. if all of:
+   - a node I [is an import site](#import_site) of `dynamic_import`;
+   - I [means the file](#module_target) T;
+   - unless [`dyn_taken`](#dyn_taken)(I);
+2. if a node I [is a require site](#require_site) and I [means the file](#module_target) T;
+3. if all of:
    - a node E [is a reexport site](#reexport_site) of `reexport_named`;
    - E [has the export specifier](#export_spec) Sp;
    - Sp [exports the local](#spec_internal) "*";
