@@ -2,10 +2,10 @@
 -- each export is named for what it owes, by its first word: `used` (or `usedX`, `wholeX`, `onlyItsOwn`, `shout`,
 -- `Shape`) a file of the corpus imports it, by name, through a barrel's `export *`, a renamed re-export, a
 -- namespace import, or as a type; `publicOnly`, `usedOnlyHere`, `viaLocal` only the package's entry offers it;
--- every other one nobody imports.
+-- every other one nobody imports, wholeB too: the namespace `whole` is read only for wholeA.
 dc_public("publicOnly"). dc_public("usedOnlyHere"). dc_public("viaLocal").
 dc_unused("deadHidden"). dc_unused("default"). dc_unused("deadLocal"). dc_unused("DeadClass"). dc_unused("deadConst").
-dc_unused("whisper"). dc_unused("Unseen"). dc_unused("run").
+dc_unused("whisper"). dc_unused("Unseen"). dc_unused("run"). dc_unused("wholeB").
 dc_expected(N, public) :- dc_public(N).
 dc_expected(N, unused) :- dc_unused(N).
 dc_found(N, H) :- unused_export[code](N, _, _, H).

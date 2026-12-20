@@ -117,9 +117,9 @@ risky[main]("checkout")  <= re667b5bf @tick 0
           whynot caught_here[code](na31b9c7ff583580b_a2a7u8cieruj4):
             rule r6b59516e: caught_here[code](?N)@now :- try_walk[code](?_$0,?N)@now
               failed premise: try_walk[code](?_$0#0,na31b9c7ff583580b_a2a7u8cieruj4)
-    sync_body[code](na31b9c7ff583580b_dhkic1pficov8)  <= r18fb09a7 @tick 0
-      fn_node[code](na31b9c7ff583580b_dhkic1pficov8) [lemma pay.js:1]
-      not deferred_body[code](na31b9c7ff583580b_dhkic1pficov8) [finite failure]
+    sync_body[code](na31b9c7ff583580b_dhkic1pficov8) [lemma pay.js:1]
+    runs[code](n017f49dbfbe9e0a8_llehla2jem5te,na31b9c7ff583580b_dhkic1pficov8) [lemma checkout.js:6]
+    nearest_fn[code](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_llehla2jem5te) [lemma checkout.js:4]
 ```
 <!-- END run -->
 

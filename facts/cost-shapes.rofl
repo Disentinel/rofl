@@ -34,6 +34,7 @@ shape_ok(eff_label_unknown, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(eff_moment_unplaced, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(eff_plain_key, project_then_negate, "one_row_per_key: 2 ms sealed / 4 default").
 shape_ok(export_binding_missing, project_then_negate, "one_row_per_key: 1 ms").
+shape_ok(whole_import, project_then_negate, "one_row_per_key: a namespace read is a handful a file, 0 ms on the vscode slice").
 shape_ok(export_internal_homeless, project_then_negate, "one_row_per_key: 1 ms").
 shape_ok(host_effect_undeclared, project_then_negate, "one_row_per_key: 0 ms").
 shape_ok(mechanism_unanswered, project_then_negate, "one_row_per_key: 0 ms").

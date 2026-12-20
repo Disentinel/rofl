@@ -125,10 +125,10 @@ checkout.rofl.md:13: cell 1 · rofl
             exits[value]([throw at pay.js:2],throw) (a lemma, pay.js:2)
             [function charge() at pay.js:1] is nearest to [throw at pay.js:2], in the flow (a lemma, pay.js:1)
             + 1 side condition holds (nothing says otherwise)
-        [function charge() at pay.js:1] runs its body at once, in the code, because
-          [function charge() at pay.js:1] is a function, in the code (a lemma, pay.js:1)
-          + 1 side condition holds (nothing says otherwise)
-        [charge() at checkout.js:6] runs the function [function charge() at pay.js:1], in the code, because
+        [function charge() at pay.js:1] runs its body at once, in the code (a lemma, pay.js:1)
+        [charge() at checkout.js:6] runs the function [function charge() at pay.js:1], in the code (a lemma, checkout.js:6)
+        [function checkout() at checkout.js:4] is the nearest function of [charge() at checkout.js:6], in the code (a lemma, checkout.js:4)
+        + 1 side condition holds (nothing says otherwise)
 ```
 <!-- END run -->
 

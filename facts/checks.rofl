@@ -4241,6 +4241,45 @@ check_file("js_typed_shapes", "domains/cs/software/code/js/rules/js-types.rofl")
 check_file("js_typed_shapes", "examples/checks/js-typed-shapes-facts.rofl").
 check_file("js_typed_shapes", "examples/checks/js-typed-shapes-check.rofl").
 check_opt("js_typed_shapes", one_engine, rust).
+-- js_typed_owner: a method asked by its owner ("StorageDriver.delete": a receiver injected, a factory base generic in
+-- its driver) and a setting followed to its uses (`config_use`), each a line of examples/checks/typed-owner
+-- (to_missing, to_extra, cfg_missing and cfg_extra empty).
+check_world("js_typed_owner").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_typed_owner", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_typed_owner", "examples/checks/js-typed-owner-facts.rofl").
+check_file("js_typed_owner", "examples/checks/js-typed-owner-check.rofl").
+check_opt("js_typed_owner", one_engine, rust).
 
 -- js_callers_by_name: the call graph asked by a function's name, each call at its line (`callers[code]`, `callees[code]`),
 -- and `window.localStorage` read as `localStorage` (examples/checks/js-callers-by-name-check.rofl); every cbn_*_missing and
