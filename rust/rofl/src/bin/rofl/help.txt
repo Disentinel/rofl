@@ -2,17 +2,18 @@
 rofl: a model of a codebase, asked with proof. Ask it before you grep: one question replaces a grep loop and finds
 the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each row at File:Line with its line.
 
-  rofl scan src --out code.rofl                                       once; the first ask ~30 s, then ~1 s
-  rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl           who calls f
-  rofl ask 'uses[code]("f", Site, User)' @js code.rofl                what a change of f touches: its calls and
-                                                                      each place f is handed on as a value
-  rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl           what f calls
-  rofl ask 'fn_label[flow](F, "f")' @js code.rofl                     where f is defined
-  rofl ask 'effect_of[effect](F, net_request)' @js code.rofl          what reaches the network (disk_write, sleep, ...)
-  rofl ask 'effect_why[effect]("f", Site, Says, What)' @js code.rofl  what f does outside, call by call, or why nothing
-  rofl ask 'sends[field]("fetch", Call, Path, Value)' @js code.rofl    what a request sends, field by field
-  rofl ask 'passes[field]("at", "index", Call, Value)' @js code.rofl  what each call hands a parameter
-  rofl ask 'writes_field[field]("isDeleted", true, Site)' @js code.rofl  where a field is set to a value
+  rofl scan src --out .rofl/code.rofl                          once; the first ask ~30 s, then ~1 s; every ask
+                                                               below finds .rofl/world.rofl from any folder under it
+  rofl ask 'callers[code]("f", Site, Caller)'                  who calls f
+  rofl ask 'uses[code]("f", Site, User)'                       what a change of f touches: its calls and
+                                                               each place f is handed on as a value
+  rofl ask 'callees[code]("f", Site, Callee)'                  what f calls
+  rofl ask 'fn_label[flow](F, "f")'                            where f is defined
+  rofl ask 'effect_of[effect](F, net_request)'                 what reaches the network (disk_write, sleep, ...)
+  rofl ask 'effect_why[effect]("f", Site, Says, What)'         what f does outside, call by call, or why nothing
+  rofl ask 'sends[field]("fetch", Call, Path, Value)'          what a request sends, field by field
+  rofl ask 'passes[field]("at", "index", Call, Value)'         what each call hands a parameter
+  rofl ask 'writes_field[field]("isDeleted", true, Site)'      where a field is set to a value
 
 The lines for a project's CLAUDE.md or AGENTS.md, so that its agent asks first, are at the top of AGENTS.md (in the
 npm package). `rofl VERB --help` for one verb; the whole manual is docs/cli.md (CLI.md in the npm package).
@@ -71,6 +72,9 @@ Verbs: scan ask why whynot excise load down explain serve render nb bugreport ch
 == ask
 rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` for none; each node said under its row
                                  as File:Line and the line's text. One literal: a join is a rule in a file, asked by name.
+                                 With no `@NAME` and no world file named, the world is the project's: .rofl/world.rofl
+                                 here or in the nearest folder above (`rofl scan DIR --out .rofl/code.rofl` writes it),
+                                 with the FILEs named (rules of your own) added to it.
   --json                         one JSON line: {"ok","vars","rows","keys","shrugs","places","partial"}
   --sarif                        the rows as one SARIF 2.1.0 log
   --budget N | 90s | 30m         stop after N steps (200 000 000 by default) or that time, and say what was reached

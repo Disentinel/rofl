@@ -2127,6 +2127,13 @@ what it read (`-- reads: PATH`), or the world is not kept. `loads(DIR)`, a folde
 `@NAME@^1` (*Model libraries*). The folder is one scan request, so an
 edit scans it whole again; a request a file is to come.
 
+**The project's world, found by itself.** A question that names no library and no world file (`rofl ask L`, or
+`rofl ask L mine.rofl` with rules of one's own) is asked of `.rofl/world.rofl` in the current folder or the nearest
+above it, as git finds `.git`; with none and no file named it is refused (exit 1). `rofl scan DIR --out .rofl/F`
+writes that world file (`uses(js).` and `loads("F").`), or adds `loads("F").` to it, so the lines an agent is given
+name no path: a world in a dot-folder was hidden from an agent's file listing and three of eight agents said it did
+not exist (held-out bench, 2026-12-19).
+
 **Fewer sources: `skip(NAME, GLOB)`.** Each `skip` hands the scanner of `scan_root(NAME, ..)` the words `--skip GLOB`,
 and the scanner leaves out every path under the folder the glob names, as `.gitignore` reads one: `*` and `?` within a
 name, `**` across folders; a glob without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from
