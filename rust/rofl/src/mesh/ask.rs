@@ -30,7 +30,7 @@ use crate::term::{Heap, TermK};
 /// the question, a question that does not parse as one literal (the session says why).
 pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> {
     let t0 = std::time::Instant::now();
-    if cut || q.contains('{') || rels.iter().any(|r| r.name.starts_with("shrug[") && r.n > 0) {
+    if cut || q.contains('{') || shrugged(rels) {
         return None;
     }
     let mut h = Heap::default();
@@ -103,6 +103,18 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     by.sort();
     let (keys, rows) = by.into_iter().unzip();
     Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+}
+
+/// Whether the world shrugs at something its rows may stand on. `sealed(provenance)` shrugs at itself (no witness
+/// leaves the world), which no row stands on: counted, it sent every question of a sealed world to the session, which
+/// copied the world into its store to answer it (vscode base+platform: 9 -> 13 GB past the evaluation).
+fn shrugged(rels: &[Rows]) -> bool {
+    let d = val::dict();
+    rels.iter().filter(|r| r.name.starts_with("shrug[") && r.arity > 0).any(|r| r.rows.chunks(r.arity).any(|row| {
+        let mut t = String::new();
+        d.canon(row[0], &mut t);
+        !t.starts_with("$sealed(")
+    }))
 }
 
 /// The answer of a question no relation of `prog` can hold, whatever its book: none, the cone or no cone.

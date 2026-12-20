@@ -1821,9 +1821,10 @@ args_read[flow](N, F, I) :- object_of[code](N, O), ref[value](O, "arguments"), s
                             int is type_of(I), nearest_v[flow](F, N).
 may_be[flow](N, VK, V) :- args_read[flow](N, F, I), applies[flow](C, F), arg_at[flow](C, I, A), may_be[flow](A, VK, V).
 -- `super.m` in an instance method is m of the base class's prototype
-may_be[flow](N, node, V) :- super[value](S), object_of[code](N, S), selects[flow](N, Key), inside[tree](M, S),
-                            class_method_of[flow](CD, M), not static[value](M), super_of[flow](CD, B),
-                            class_member_proto[flow](B, Key, V).
+-- (the read and the base class joined once, by the key: from each new member of a class, the reads were walked again)
+super_read[flow](N, B, Key) :- super[value](S), object_of[code](N, S), inside[tree](M, S), class_method_of[flow](CD, M),
+                               not static[value](M), super_of[flow](CD, B), selects[flow](N, Key).
+may_be[flow](N, node, V) :- super_read[flow](N, B, Key), class_member_proto[flow](B, Key, V).
 member_plain[flow](I, Key, V) :- isa[flow](I, _), member_value[flow](I, Key, V).
 
 member_value[flow](O, Key, V) :- obj_method[code](O, M), key_name[code](M, Key), V = M.
@@ -1933,7 +1934,7 @@ winput[flow](G, S)  :- sx_wcls[flow](G, S, _, _, _, _).
 winput[flow](G, S)  :- sx_wcls_in[flow](G, S, _, _, _).
 winput[flow](G, X)  :- sx_wcls_in[flow](G, _, _, _, X).
 winput[flow](G, S)  :- sx_runs[flow](G, S, _, _).
-winput[flow](G, S)  :- sx_runs_c[flow](G, S, _, _, _).
+winput[flow](G, S)  :- on_in[flow](G, S, _).
 sx_wparam[flow](G, S, I) :- winput[flow](G, S), input_param[flow](S, G, I).
 sx_wthis[flow](G, S)     :- winput[flow](G, S), input_this[flow](S, G).
 sx_wkey[flow](G, S, Key) :- sx_wsum[flow](G, S, Key, _, _).
@@ -1941,7 +1942,7 @@ sx_wkey[flow](G, S, Key) :- sx_wsum_in[flow](G, S, Key, _).
 sx_wkey[flow](G, S, Key) :- sx_wcls[flow](G, S, _, Key, _, _).
 sx_wkey[flow](G, S, Key) :- sx_wcls_in[flow](G, S, _, Key, _).
 sx_wkey[flow](G, S, Key) :- sx_runs[flow](G, S, M, SM), sx_wsum[flow](M, SM, Key, _, _).
-sx_wkey[flow](G, S, Key) :- sx_runs_c[flow](G, S, _, M, SM), sx_wsum[flow](M, SM, Key, _, _).
+sx_wkey[flow](G, S, Key) :- on_in[flow](G, S, MKey), key_runs[flow](MKey, Key).
 
 -- What the callee's input is at THIS call: the argument; the instance a `new` makes; the caller's own `this` for
 -- `super`; at a call on a receiver (`r.m()`, a getter), each instance `r` may be whose class finds the callee under
@@ -1971,8 +1972,8 @@ sx_mset[flow](I, Key, VK, X) :- wputc[flow](C, S, CD, Key, VK, X), at_call_isa[f
 at_call_isa[flow](C, S, I, CD) :- at_call[flow](C, S, node, I), isa[flow](I, CD).
 lands_isa[flow](I, M, SM, CD) :- lands[flow](I, M, SM), isa[flow](I, CD).
 -- What a callee writes that its inputs do not decide (a node or a literal of its own) is not copied into the caller:
--- the caller's summary says which function's own writes land on which of its inputs (`sx_runs`, per class where a
--- call on the input decides the method, `sx_runs_c`), and an instance reads them where they were written.
+-- the caller's summary says which function's own writes land on which of its inputs (`sx_runs`; where a
+-- call on the input decides the method, the key in `on_in` and the class in `cls_runs`), and an instance reads them where they were written.
 sx_wconst[flow](G, S) :- sx_wsum[flow](G, S, _, node, _).
 sx_wconst[flow](G, S) :- sx_wsum[flow](G, S, _, lit, _).
 sx_runs[flow](G, S, G, S) :- sx_wconst[flow](G, S).
@@ -1980,17 +1981,22 @@ sx_wconst[flow](G, S) :- sx_wcls[flow](G, S, _, _, node, _).
 sx_wconst[flow](G, S) :- sx_wcls[flow](G, S, _, _, lit, _).
 sx_runs[flow](H, T, M, SM) :- applies[flow](C, G), sx_runs[flow](G, S, M, SM), at_call[flow](C, S, input, T),
                                  input_of[flow](T, H).
-sx_runs_c[flow](H, T, CD, M, SM) :- applies[flow](C, G), sx_runs_c[flow](G, S, CD, M, SM), at_call[flow](C, S, input, T),
-                                       input_of[flow](T, H).
-runs_recv[flow](C, T, G, S) :- recv_key[flow](C, R, MKey), may_be[flow](R, input, T), applies[flow](C, G), sx_wthis[flow](G, S).
-sx_runs_c[flow](H, T, CD, M, SM) :- runs_recv[flow](C, T, G, S), sx_runs[flow](G, S, M, SM), recv_key[flow](C, _, MKey),
-                                       sx_lookup[flow](CD, MKey, G), input_of[flow](T, H).
-sx_runs_c[flow](H, T, CD, M, SM) :- runs_recv[flow](C, T, G, S), sx_runs_c[flow](G, S, CD, M, SM), recv_key[flow](C, _, MKey),
-                                       sx_lookup[flow](CD, MKey, G), input_of[flow](T, H).
+-- Where a call on the input decides the method, the input says only the key it is called with (`on_in`), and the
+-- class says what its method under that key runs (`cls_runs`); the two meet where an instance lands. Said per class
+-- in every function that hands the input on, `dispose` of every class reached every helper that disposes an
+-- argument: over the whole of vscode/src/vs the world did not converge (f_runs_by_class_were_copied_into_every_caller).
+on_in[flow](H, T, MKey) :- recv_key[flow](C, R, MKey), runs_key[flow](MKey), may_be[flow](R, input, T), input_of[flow](T, H).
+on_in[flow](H, T, MKey) :- applies[flow](C, G), on_in[flow](G, S, MKey), at_call[flow](C, S, input, T),
+                           input_of[flow](T, H).
+cls_runs[flow](CD, MKey, M, SM) :- sx_lookup[flow](CD, MKey, G), input_this[flow](S, G), sx_runs[flow](G, S, M, SM).
+cls_runs[flow](CD, MKey, M, SM) :- sx_lookup[flow](CD, MKey, G), input_this[flow](S, G), on_in[flow](G, S, K),
+                                   cls_runs[flow](CD, K, M, SM).
+runs_key[flow](MKey)        :- cls_runs[flow](_, MKey, _, _).
+key_runs[flow](MKey, Key)   :- cls_runs[flow](_, MKey, M, SM), sx_wsum[flow](M, SM, Key, _, _).
 lands[flow](I, M, SM) :- applies[flow](C, G), sx_runs[flow](G, S, M, SM), at_call[flow](C, S, node, I).
-lands[flow](I, M, SM) :- applies[flow](C, G), sx_runs_c[flow](G, S, CD, M, SM), at_call_isa[flow](C, S, I, CD).
+lands[flow](I, M, SM) :- applies[flow](C, G), on_in[flow](G, S, MKey), at_call_isa[flow](C, S, I, CD), cls_runs[flow](CD, MKey, M, SM).
 lands[flow](I, M2, SM2) :- meth_on[flow](I, _, M), sx_wthis[flow](M, S), sx_runs[flow](M, S, M2, SM2).
-lands[flow](I, M2, SM2) :- meth_on[flow](I, C, M), sx_wthis[flow](M, S), sx_runs_c[flow](M, S, C, M2, SM2).
+lands[flow](I, M2, SM2) :- meth_on[flow](I, C, M), sx_wthis[flow](M, S), on_in[flow](M, S, MKey), cls_runs[flow](C, MKey, M2, SM2).
 sx_mset[flow](I, Key, node, X) :- lands[flow](I, M, SM), sx_wsum[flow](M, SM, Key, node, X).
 sx_mset[flow](I, Key, lit, X)  :- lands[flow](I, M, SM), sx_wsum[flow](M, SM, Key, lit, X).
 sx_mset[flow](I, Key, node, X) :- lands_isa[flow](I, M, SM, CD), sx_wcls[flow](M, SM, CD, Key, node, X).
@@ -2223,7 +2229,7 @@ may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj
 bare_node[flow](E, N)   :- may_be[flow](E, node, N).
 bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), code_node[code](N).
 bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), not at[tree](N, _, _).
-bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), external_value[flow](N, _).
+bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), external_import[code](N, _, _, _).
 bare_node[flow](E, N)   :- may_be[flow](E, input, S), input_node[flow](S, N), fn_value[flow](N).
 -- What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
 -- module) and a value that is no node of the tree (an instance): a helper every package calls is handed thousands
@@ -2261,15 +2267,12 @@ pkey[flow](S, K)              :- preadk[flow](_, S, KV), keylit[flow](KV, K).
 pval[flow](S, KV, VK, X)      :- preadk[flow](_, S, KV), keylit[flow](KV, K), pval[flow](S, K, VK, X).
 may_be[flow](N, input, pfield(S, Key)) :- pread[flow](N, S, Key).
 pkey[flow](S, Key)            :- pread[flow](_, S, Key).
-pobj[flow](S, Key, I)         :- pkey[flow](S, Key), input_node[flow](S, I).
-pval[flow](S, Key, VK, X)     :- pobj[flow](S, Key, I), member_plain[flow](I, Key, V), may_be[flow](V, VK, X),
-                                 not getter[value](V, V), not setter[value](V, V).
-pval[flow](S, Key, VK, X)     :- pobj[flow](S, Key, I), class_member_static[flow](I, Key, V), may_be[flow](V, VK, X).
-pval[flow](S, Key, VK, X)     :- pobj[flow](S, Key, I), sx_mset[flow](I, Key, VK, X), holds_members[flow](I).
-pval[flow](S, Key, VK, X)     :- pobj[flow](S, Key, A), array_elem[flow](A, Key, E), may_be[flow](E, VK, X).
-pval[flow](S, Key, VK, X)     :- pobj[flow](S, Key, A), int is type_of(Key), elem_value[flow](A, VK, X).
-pval[flow](S, Key, lit, K)    :- pobj[flow](S, Key, A), int is type_of(Key), lit_somewhere[flow](A, K).
-indexed[flow](A)              :- pobj[flow](_, Key, A), int is type_of(Key).
+-- what a handed object holds under the key is the object's (`key_of`, asked once for the object and the key), not
+-- the parameter's: kept for each parameter, key and object, every helper along a chain of calls kept the same
+-- objects again (over vscode/src/vs 2 M a round, f_a_parameter_kept_every_object_for_every_key_it_reads)
+key_ask[flow](I, Key)         :- pkey[flow](S, Key), input_node[flow](S, I), has_key[flow](I, Key).
+key_ask[flow](I, Key)         :- pkey[flow](S, Key), int is type_of(Key), input_node[flow](S, I).
+pval[flow](S, Key, VK, X)     :- pkey[flow](S, Key), input_node[flow](S, I), key_of[flow](I, Key, VK, X).
 input_lit[flow](pfield(S, Key), V)  :- pval[flow](S, Key, lit, V).
 input_lit[flow](pfield(S, Key), V)  :- pval[flow](S, Key, input, T), input_lit[flow](T, V).
 pnode[flow](pfield(S, Key), X)      :- pval[flow](S, Key, node, X).
@@ -2338,7 +2341,13 @@ recv_obj[flow](R, I)                    :- may_be[flow](R, input, S), input_para
 recv_obj[flow](R, I)                    :- may_be[flow](R, input, T), hop_node[flow](T, I).
 recv_obj[flow](R, I)                    :- may_be[flow](R, input, T), pnode[flow](T, I).
 key_ask[flow](I, Key)                   :- key_wanted[flow](R, Key), recv_obj[flow](R, I).
-key_ask[flow](I, Key)                   :- this_key[flow](M, Key), input_this[flow](S, M), input_node[flow](S, I).
+key_ask[flow](I, Key)                   :- this_key[flow](M, Key), input_this[flow](S, M), input_node[flow](S, I), has_key[flow](I, Key).
+key_ask[flow](I, Key)                   :- this_key[flow](M, Key), int is type_of(Key), input_this[flow](S, M), input_node[flow](S, I).
+-- the keys an object has, for an ask that would otherwise be made of every object for every key a reader reads
+has_key[flow](I, Key)                   :- member_value[flow](I, Key, _).
+has_key[flow](I, Key)                   :- class_member_static[flow](I, Key, _).
+has_key[flow](I, Key)                   :- sx_mset[flow](I, Key, _, _).
+has_key[flow](I, Key)                   :- array_elem[flow](I, Key, _).
 key_of[flow](I, Key, VK, X)             :- key_ask[flow](I, Key), sx_mset[flow](I, Key, VK, X), holds_members[flow](I).
 key_of[flow](I, Key, VK, X)             :- key_ask[flow](I, Key), member_plain[flow](I, Key, V), may_be[flow](V, VK, X),
                                            not getter[value](V, V), not setter[value](V, V).
@@ -2783,6 +2792,15 @@ ext_member[flow](M, Spec)     :- external_value[flow](X, Spec), node_of[flow](O,
                                  object_of[code](M, O), member_node_v[flow](M).
 external_value[flow](M, Spec) :- ext_member[flow](M, Spec).
 may_be[flow](M, node, M) :- ext_member[flow](M, _).
+-- An external value a parameter (any input) is handed stays the input's: what is called or read off the input is
+-- external of the same origin, said once for each origin (`input_ext`) and not for each value. Copied into every
+-- read of a helper's parameter, every SDK object and call result agentHost hands base's helpers was taken by every
+-- read in them: vscode base+platform did not converge (f_external_values_were_copied_into_every_read_of_a_parameter).
+input_ext[flow](S, Spec)      :- input_node[flow](S, N), external_value[flow](N, Spec).
+ext_call[flow](C, Spec)       :- input_ext[flow](S, Spec), may_be[flow](F, input, S), callee[value](C, F),
+                                 call_like[code](C).
+ext_member[flow](M, Spec)     :- input_ext[flow](S, Spec), may_be[flow](O, input, S),
+                                 object_of[code](M, O), member_node_v[flow](M).
 
 -- The corpus writes members onto an external value (`app.handler = f`) and
 -- reads them back like any plain object's.
@@ -2792,6 +2810,7 @@ member_plain[flow](X, Key, V) :- external_value[flow](X, _), member_value[flow](
 -- another object of the same origin.
 external_value[flow](R, Spec)    :- obj_rest[code](_, R, Src), node_of[flow](Src, X),
                                     external_value[flow](X, Spec).
+external_value[flow](R, Spec)    :- obj_rest[code](_, R, Src), may_be[flow](Src, input, S), input_ext[flow](S, Spec).
 
 -- WHICH PACKAGE an external value came from: a bare specifier's first segment,
 -- its first two for a scoped one (`@scope/pkg/sub` is `@scope/pkg`), and a
