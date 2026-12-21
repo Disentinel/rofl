@@ -6231,15 +6231,38 @@ In the flow:
 
 `recv_obj` of A and B is read through its rules and never stored.
 
-<a id="recv_obj"></a>`recv_obj`(R, I) either:
+`recv_own` of A and B is read through its rules and never stored.
+
+<a id="recv_own"></a>`recv_own`(R, I) either:
 
 1. if [`may_be`](js-api-effects.rofl.md#may_be)(R, `node`, I);
+2. if [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T) and [`hop_node`](#hop_node)(T, I);
+3. if [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T) and [`pnode`](#pnode)(T, I).
+
+<a id="recv_obj"></a>`recv_obj`(R, I) either:
+
+1. if [`recv_own`](#recv_own)(R, I);
 2. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, S);
    - [`input_param`](#input_param)(S, something, something);
-   - [`input_node`](#input_node)(S, I);
-3. if [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T) and [`hop_node`](#hop_node)(T, I);
-4. if [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T) and [`pnode`](#pnode)(T, I).
+   - [`input_node`](#input_node)(S, I).
+
+> a Key read off what a parameter is handed, through a method or a function that hands it out, is the function's
+> input as a read of the parameter is (`pfield`): the caller reads it off its own argument, through the label of
+> the call that made it. Read as every object any caller hands, one helper over observables made every `.get()`
+> of vscode the value of every derived (f_an_instance_keeps_its_label_through_a_field_but_not_through_a_parameter)
+
+<a id="recv_param"></a>`recv_param`(R, S) if [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, S) and [`input_param`](#input_param)(S, something, something).
+
+`pread`(C, S, Key) either:
+
+1. if [`key_call`](#key_call)(C, R, Key) and [`recv_param`](#recv_param)(R, S);
+2. if all of:
+   - C [resolves to](js-callgraph.rofl.md#resolves) F;
+   - [`sx_ret_pfield`](js-surface.rofl.md#sx_ret_pfield)(F, I, Key);
+   - C [passes](#arg_at) a node X at an index I;
+   - [`recv_param`](#recv_param)(X, S);
+3. if [`ret_key_at`](#ret_key_at)(C, something, X, Key) and [`recv_param`](#recv_param)(X, S).
 
 `key_ask`(I, Key) either:
 
@@ -6312,7 +6335,7 @@ In the flow:
 
 <a id="key_on"></a>`key_on`(R, Key, VK, X) if all of:
   - [`key_wanted`](#key_wanted)(R, Key);
-  - [`recv_obj`](#recv_obj)(R, I);
+  - [`recv_own`](#recv_own)(R, I);
   - [`key_of`](#key_of)(I, Key, VK, X).
 
 > A METHOD RUN ON THE OBJECT A FIELD HOLDS (`this.inner.get()`) is the method's input too: `hop(M, K, M2)`, what M2
@@ -6339,18 +6362,28 @@ In the flow:
 
 `this_key`(M, K) if [`hop_at`](#hop_at)(something, M, K, something).
 
-<a id="run"></a>`run`(I, M) if all of:
-  - a call C [resolves to](js-callgraph.rofl.md#resolves) M;
-  - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, something, something);
-  - [`recv_of`](#recv_of)(C, R);
-  - [`recv_obj`](#recv_obj)(R, I).
+<a id="hop_call"></a>`hop_call`(C, R, M) either:
 
-`run`(I2, M2) if all of:
-  - [`run`](#run)(I, M);
-  - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, M2);
-  - [`key_node`](#key_node)(I, K, I2).
+1. if all of:
+   - a call C [resolves to](js-callgraph.rofl.md#resolves) M;
+   - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, something, something);
+   - [`recv_of`](#recv_of)(C, R);
+2. if all of:
+   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+   - [`sx_ret_phop`](#sx_ret_phop)(F, I, M);
+   - C [passes](#arg_at) R at an index I.
 
-`run`(I2, M2) if [`hop_at`](#hop_at)(something, M, K, M2) and [`field_holds`](#field_holds)(M, K, I2).
+<a id="run"></a>`run`(I, M) if [`hop_call`](#hop_call)(something, R, M) and [`recv_obj`](#recv_obj)(R, I).
+
+<a id="lrun"></a>`lrun`(C, O, M) if [`hop_call`](#hop_call)(something, R, M) and [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
+
+`run`(I2, M2) either:
+
+1. if all of:
+   - [`run`](#run)(I, M);
+   - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, M2);
+   - [`key_node`](#key_node)(I, K, I2);
+2. if [`hop_at`](#hop_at)(something, M, K, M2) and [`field_holds`](#field_holds)(M, K, I2).
 
 `key_ask`(I, K) either:
 
@@ -6363,7 +6396,7 @@ In the flow:
 > such call made: `this.obs.get()` read Derived's `_value` as every derived of vscode
 > (f_a_function_an_instance_holds_is_called_per_instance)
 
-<a id="lrun"></a>`lrun`(C, O, M2) if all of:
+`lrun`(C, O, M2) if all of:
   - [`run`](#run)(I, M);
   - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, M2);
   - [`key_of`](#key_of)(I, K, `inst`, via(C, O)).
@@ -6438,12 +6471,44 @@ In the flow:
    - [`key_node`](#key_node)(I, K, I2);
    - [`ret_of`](#ret_of)(I2, M2, VK, X).
 
-`may_be`(C, VK, X) if all of:
-  - a call C [resolves to](js-callgraph.rofl.md#resolves) M;
-  - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, something, something);
-  - [`recv_of`](#recv_of)(C, R);
-  - [`recv_obj`](#recv_obj)(R, I);
+`may_be`(C, VK, X) either:
+
+1. if all of:
+   - [`hop_call`](#hop_call)(C, R, M);
+   - [`recv_own`](#recv_own)(R, I);
+   - [`ret_of`](#ret_of)(I, M, VK, X);
+2. if all of:
+   - [`hop_call`](#hop_call)(C, R, M);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C2, O));
+   - [`lret`](#lret)(C2, O, M, VK, X).
+
+> run on what a parameter is handed: `phop(S, M)`, what M hands out run on it, said once for the parameter in the
+> body and read at the caller off its own argument
+
+<a id="phop_at"></a>`phop_at`(C, S, M) if [`hop_call`](#hop_call)(C, R, M) and [`recv_param`](#recv_param)(R, S).
+
+`may_be`(C, `input`, phop(S, M)) if [`phop_at`](#phop_at)(C, S, M).
+
+<a id="phop_val"></a>`phop_val`(S, M, VK, X) if all of:
+  - [`phop_at`](#phop_at)(something, S, M);
+  - [`input_node`](#input_node)(S, I);
   - [`ret_of`](#ret_of)(I, M, VK, X).
+
+`input_lit`(N, V) either:
+
+1. if [`phop_val`](#phop_val)(S, M, `lit`, V) and N is phop(S, M);
+2. if [`phop_val`](#phop_val)(S, M, `input`, T), [`input_lit`](#input_lit)(T, V), and N is phop(S, M).
+
+`input_node`(N, X) either:
+
+1. if [`phop_val`](#phop_val)(S, M, `node`, X) and N is phop(S, M);
+2. if [`phop_val`](#phop_val)(S, M, `inst`, via(something, X)) and N is phop(S, M);
+3. if [`phop_val`](#phop_val)(S, M, `input`, T), [`input_node`](#input_node)(T, X), and N is phop(S, M).
+
+<a id="sx_ret_phop"></a>`sx_ret_phop`(F, I, M) if all of:
+  - F [returns to its call](js-surface.rofl.md#call_returns) E;
+  - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, phop(S, M));
+  - [`input_param`](#input_param)(S, F, I).
 
 > in the body it is the general case: any object the field may hold
 
@@ -6517,6 +6582,36 @@ In the flow:
    - [`input_node`](#input_node)(T, G).
 
 `may_be`(C, VK, X) if [`fcall_on`](#fcall_on)(C, G) and [`fcall_ret`](#fcall_ret)(G, VK, X).
+
+> the same called on what a parameter is handed (`o.read()`): `pfcall(S, K)`, read at the caller off its argument
+
+`fcall_call`(C, X, K) if all of:
+  - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`sx_ret_pfcall`](#sx_ret_pfcall)(F, I, K);
+  - C [passes](#arg_at) a node X at an index I.
+
+<a id="pfcall_at"></a>`pfcall_at`(C, S, K) if [`fcall_call`](#fcall_call)(C, R, K) and [`recv_param`](#recv_param)(R, S).
+
+`may_be`(C, `input`, pfcall(S, K)) if [`pfcall_at`](#pfcall_at)(C, S, K).
+
+`pkey`(S, K) if [`pfcall_at`](#pfcall_at)(something, S, K).
+
+<a id="pfcall_fn"></a>`pfcall_fn`(S, K, G) either:
+
+1. if [`pfcall_at`](#pfcall_at)(something, S, K) and [`pval`](#pval)(S, K, `node`, G);
+2. if all of:
+   - [`pfcall_at`](#pfcall_at)(something, S, K);
+   - [`pval`](#pval)(S, K, `input`, T);
+   - [`input_node`](#input_node)(T, G).
+
+`input_lit`(pfcall(S, K), V) if [`pfcall_fn`](#pfcall_fn)(S, K, G) and [`fcall_ret`](#fcall_ret)(G, `lit`, V).
+
+`input_node`(pfcall(S, K), X) if [`pfcall_fn`](#pfcall_fn)(S, K, G) and [`fcall_ret`](#fcall_ret)(G, `node`, X).
+
+<a id="sx_ret_pfcall"></a>`sx_ret_pfcall`(F, I, K) if all of:
+  - F [returns to its call](js-surface.rofl.md#call_returns) E;
+  - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, pfcall(S, K));
+  - [`input_param`](#input_param)(S, F, I).
 
 `key_ask`(I, K) if [`key_of`](#key_of)(I, something, `input`, fcall(something, K)).
 

@@ -618,7 +618,7 @@ golden_state("closure_base_fact_strata", "34260ffc8f0a0d45", 608).
 golden_state("concat_builtin", "8ea17a76496ba280", 733).
 golden_state("concat_recursion", "1962afeb9a14292c", 664).
 golden_state("concat_value", "785c5a8e60d7ebc3", 125225).
-golden_state("cost_shapes_model", "fb8a7fd978a73565", 379731).
+golden_state("cost_shapes_model", "3a4a1449e535b852", 379729).
 golden_state("cpp_oracle", "6bb1ee9637fa781b", 681866).
 golden_state("crates_derive", "44615f06bede4155", 102026).
 golden_state("csharp_control", "9a243887d90b01be", 571561).
@@ -1484,7 +1484,7 @@ golden_cost("closure_base_fact_strata", 135, 621).
 golden_cost("concat_builtin", 138, 642).
 golden_cost("concat_recursion", 126, 586).
 golden_cost("concat_value", 62028, 130510).
-golden_cost("cost_shapes_model", 378863, 379859).
+golden_cost("cost_shapes_model", 378861, 379857).
 golden_cost("cpp_oracle", 640529, 699408).
 golden_cost("crates_derive", 134328, 107186).
 golden_cost("csharp_control", 63047, 600196).
@@ -32701,12 +32701,10 @@ golden_rel("cost_shapes_model", "scope[main]", 12).
 golden_rel("cost_shapes_model", "scope_net[main]", 11).
 golden_rel("cost_shapes_model", "sees[main]", 104).
 golden_rel("cost_shapes_model", "sees_first[main]", 7).
-golden_rel("cost_shapes_model", "shape_alarm[main]", 1).
 golden_rel("cost_shapes_model", "shape_excused[main]", 95).
 golden_rel("cost_shapes_model", "shape_hit[main]", 173).
 golden_rel("cost_shapes_model", "shape_hit_head[main]", 169).
 golden_rel("cost_shapes_model", "shape_ok[main]", 95).
-golden_rel("cost_shapes_model", "shape_ok_stale[main]", 1).
 golden_rel("cost_shapes_model", "shape_reason[main]", 7).
 golden_rel("cost_shapes_model", "shape_verdict[audit]", 34).
 golden_rel("cost_shapes_model", "shape_vocab[audit]", 34).
