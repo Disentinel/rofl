@@ -68,6 +68,7 @@ Reads:
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
   - <a id="program"></a>`program`
+  - <a id="span"></a>`span`
   - <a id="strict"></a>`strict`
 - from outside these files, in the type:
   - <a id="access"></a>`access`
@@ -2001,6 +2002,93 @@ In the flow:
 `may_be`(entry_key(C, Key), `lit`, Key) if [`entry_of`](#entry_of)(C, Key, something).
 
 `elem_somewhere`(Y, E) if [`spread_elems`](#spread_elems)(Y, something, X) and a node X [has an element](#iter_elem) E.
+
+> AN OBJECT COPIED ENTRY BY ENTRY: `for (const [k, v] of Object.entries(x)) o[k] = ...v...` and
+> `Object.entries(x).forEach(([k, v]) => { o[k] = ...v... })` put x's value at each of x's keys on o, as `{ ...x }`
+> does: the key and the value of one entry stay paired. Read as two names, each value landed at every key, and every
+> caller's x on one o (vscode's deepClone: 57 K values on one settings object, 77 % of the labels' rows).
+
+In the code:
+
+<a id="entries_of_arg"></a>`entries_of_arg`(C, X) if all of:
+  - [the callee](js-callgraph.rofl.md#callee_of) of a call C is a node M;
+  - [`prop_name`](js-structure.rofl.md#prop_name)(M, G, "entries");
+  - a node G [refers to the free](#free_global) "Object" in some file;
+  - [`argument_at`](js-structure.rofl.md#argument_at)(C, 0, X).
+
+<a id="entries_walk"></a>`entries_walk`(W, P, X) either:
+
+1. if all of:
+   - [`entries_of_arg`](#entries_of_arg)(C, X);
+   - [`iterates`](#iterates)(W, R, C);
+   - [`for_of`](js-structure.rofl.md#for_of)(W);
+   - [`nth`](#nth)(R, something, D);
+   - [`nth`](#nth)(D, something, P);
+   - [`pattern_elem`](#pattern_elem)(P, 0, something);
+2. if all of:
+   - [`entries_of_arg`](#entries_of_arg)(C, X);
+   - [`object_of`](js-structure.rofl.md#object_of)(M, C);
+   - [`prop_name`](js-structure.rofl.md#prop_name)(M, C, "forEach");
+   - [the callee](js-callgraph.rofl.md#callee_of) of a call FE is a node M;
+   - [`argument_at`](js-structure.rofl.md#argument_at)(FE, 0, W);
+   - [`param`](#param)(W, 0, P).
+
+<a id="entry_names"></a>`entry_names`(W, K, V, X) if all of:
+  - [`entries_walk`](#entries_walk)(W, P, X);
+  - [`pattern_elem`](#pattern_elem)(P, 0, KT);
+  - [`binds`](#binds)(KT, K);
+  - [`pattern_elem`](#pattern_elem)(P, 1, VT);
+  - [`binds`](#binds)(VT, V).
+
+> (a for-of has no end of its own: its lines run from it to the end of the function it is in)
+
+<a id="entry_lines"></a>`entry_lines`(W, File, L1, L2) either:
+
+1. if [`entry_names`](#entry_names)(W, something, something, something) and [`span`](#span)(W, File, L1, something, L2);
+2. if all of:
+   - [`entry_names`](#entry_names)(W, something, something, something);
+   - [`for_of`](js-structure.rofl.md#for_of)(W);
+   - [`at`](#at)(W, File, L1);
+   - [`inside`](#inside)(G, W);
+   - [`span`](#span)(G, File, something, something, L2).
+
+<a id="entry_key_at"></a>`entry_key_at`(L, V, X, File) if all of:
+  - [`entry_names`](#entry_names)(W, K, V, X);
+  - [`entry_lines`](#entry_lines)(W, File, L1, L2);
+  - [`ref`](#ref)(KR, K);
+  - [`at`](#at)(KR, File, LK);
+  - LK >= L1;
+  - LK <= L2;
+  - [`computed_key`](#computed_key)(L, KR).
+
+<a id="entry_rhs"></a>`entry_rhs`(L, V, X, File, R1, R2) either:
+
+1. if all of:
+   - [`entry_key_at`](#entry_key_at)(L, V, X, File);
+   - [`assign`](#assign)(something, L, R);
+   - [`span`](#span)(R, File, R1, something, R2);
+2. if all of:
+   - [`entry_key_at`](#entry_key_at)(L, V, X, File);
+   - [`assign`](#assign)(something, L, R);
+   - [`at`](#at)(R, File, R1);
+   - R2 is R1.
+
+<a id="entry_write"></a>`entry_write`(L, X) if all of:
+  - [`entry_rhs`](#entry_rhs)(L, V, X, File, R1, R2);
+  - [`ref`](#ref)(U, V);
+  - [`at`](#at)(U, File, LU);
+  - LU >= R1;
+  - LU <= R2.
+
+In the flow:
+
+<a id="entry_copy"></a>`entry_copy`(O, Src) if all of:
+  - [`entry_write`](#entry_write)(L, X);
+  - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
+  - [`own_node`](#own_node)(Obj, O);
+  - [`data_of`](#data_of)(X, Src).
+
+`sx_mwrite`(O, Key, V) if [`entry_copy`](#entry_copy)(O, Src) and [the member](#member_value) Key of a node Src holds a node V.
 
 `may_be`(N, VK, V) if [`at_index`](#at_index)(N, X) and [`elem_value`](#elem_value)(X, VK, V).
 
@@ -4812,7 +4900,8 @@ The member Key of a node O holds a node V either:
   - L [selects](#selects) Key;
   - [`assign`](#assign)(X, L, V);
   - X [is plain](#plain_assign);
-  - unless [`store_sym`](js-surface.rofl.md#store_sym)(X).
+  - unless [`store_sym`](js-surface.rofl.md#store_sym)(X);
+  - unless [`entry_write`](#entry_write)(L, something).
 
 > `o.k ||= v` (and `&&=`, `??=`) may write v; `[o.k] = xs`, `({ a: o.k } = src)`, `for (o.k of xs)` write what the
 > model does not follow: the member may be open
@@ -4943,6 +5032,7 @@ In the flow:
    - [`assign`](#assign)(X, L, V);
    - X [is plain](#plain_assign);
    - unless [`store_sym`](js-surface.rofl.md#store_sym)(X);
+   - unless [`entry_write`](#entry_write)(L, something);
 2. if all of:
    - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
    - [`sel_sum`](#sel_sum)(L, Key);
@@ -4953,7 +5043,8 @@ In the flow:
   - [`key_param`](#key_param)(L, KV);
   - [`assign`](#assign)(X, L, V);
   - X [is plain](#plain_assign);
-  - unless [`store_sym`](js-surface.rofl.md#store_sym)(X).
+  - unless [`store_sym`](js-surface.rofl.md#store_sym)(X);
+  - unless [`entry_write`](#entry_write)(L, something).
 
 > the value read off a parameter at the key parameter: what `sx_wkp` keeps paired with the key
 

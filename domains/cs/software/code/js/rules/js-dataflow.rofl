@@ -749,6 +749,29 @@ array_elem[flow](entry(C, Key), 0, entry_key(C, Key)) :- entry_of[flow](C, Key, 
 array_elem[flow](entry(C, Key), 1, V) :- entry_of[flow](C, Key, V).
 may_be[flow](entry_key(C, Key), lit, Key) :- entry_of[flow](C, Key, _).
 elem_somewhere[flow](A, E) :- spread_elems[value](A, _, X), iter_elem[flow](X, E).
+-- AN OBJECT COPIED ENTRY BY ENTRY: `for (const [k, v] of Object.entries(x)) o[k] = ...v...` and
+-- `Object.entries(x).forEach(([k, v]) => { o[k] = ...v... })` put x's value at each of x's keys on o, as `{ ...x }`
+-- does: the key and the value of one entry stay paired. Read as two names, each value landed at every key, and every
+-- caller's x on one o (vscode's deepClone: 57 K values on one settings object, 77 % of the labels' rows).
+entries_of_arg[code](C, A) :- callee_of[code](C, M), prop_name[code](M, G, "entries"), free_global[code](G, "Object", _),
+                              argument_at[code](C, 0, A).
+entries_walk[code](W, P, A) :- entries_of_arg[code](C, A), iterates[value](W, R, C), for_of[code](W), nth[tree](R, _, D),
+                               nth[tree](D, _, P), pattern_elem[value](P, 0, _).
+entries_walk[code](F, P, A) :- entries_of_arg[code](C, A), object_of[code](M, C), prop_name[code](M, C, "forEach"),
+                               callee_of[code](FE, M), argument_at[code](FE, 0, F), param[value](F, 0, P).
+entry_names[code](W, K, V, A) :- entries_walk[code](W, P, A), pattern_elem[value](P, 0, KT), binds[value](KT, K),
+                                 pattern_elem[value](P, 1, VT), binds[value](VT, V).
+-- (a for-of has no end of its own: its lines run from it to the end of the function it is in)
+entry_lines[code](W, File, L1, L2) :- entry_names[code](W, _, _, _), span[tree](W, File, L1, _, L2).
+entry_lines[code](W, File, L1, L2) :- entry_names[code](W, _, _, _), for_of[code](W), at[tree](W, File, L1), inside[tree](G, W),
+                                      span[tree](G, File, _, _, L2).
+entry_key_at[code](L, V, A, File) :- entry_names[code](W, K, V, A), entry_lines[code](W, File, L1, L2), ref[value](KR, K),
+                                     at[tree](KR, File, LK), LK >= L1, LK <= L2, computed_key[code](L, KR).
+entry_rhs[code](L, V, A, File, R1, R2) :- entry_key_at[code](L, V, A, File), assign[value](_, L, R), span[tree](R, File, R1, _, R2).
+entry_rhs[code](L, V, A, File, R1, R1) :- entry_key_at[code](L, V, A, File), assign[value](_, L, R), at[tree](R, File, R1).
+entry_write[code](L, A) :- entry_rhs[code](L, V, A, File, R1, R2), ref[value](U, V), at[tree](U, File, LU), LU >= R1, LU <= R2.
+entry_copy[flow](O, Src) :- entry_write[code](L, A), object_of[code](L, Obj), own_node[flow](Obj, O), data_of[flow](A, Src).
+sx_mwrite[flow](O, Key, V) :- entry_copy[flow](O, Src), member_value[flow](Src, Key, V).
 may_be[flow](N, VK, V) :- at_index[flow](N, A), elem_value[flow](A, VK, V).
 -- what any element of an array read by index may be, once for the array and not again for each read
 elem_value[flow](A, VK, V) :- indexed[flow](A), elem_somewhere[flow](A, E), may_be[flow](E, VK, V).
@@ -1835,7 +1858,7 @@ member_value[flow](CD, Key, M) :- class_method[code](CD, M), key_name[code](M, K
 -- over. `plain_assign` is load-bearing: `+=` evaluates to a sum. The object may be
 -- another file's: the write is published for it (domains/cs/software/code/js/rules/js-surface.rofl) and read back.
 mwrite_at[flow](Obj, Key, V) :- object_of[code](L, Obj), selects[flow](L, Key),
-                                assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
+                                assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A), not entry_write[code](L, _).
 -- `o.k ||= v` (and `&&=`, `??=`) may write v; `[o.k] = xs`, `({ a: o.k } = src)`, `for (o.k of xs)` write what the
 -- model does not follow: the member may be open
 mwrite_at[flow](Obj, Key, R) :- object_of[code](L, Obj), selects[flow](L, Key), logical[value](A, _, L, R), assign[value](A, L, _).
@@ -1880,10 +1903,10 @@ sel_sum[flow](N, Key)     :- selects[flow](N, Key), not key_param[flow](N, _).
 sel_param[flow](N, P, Key) :- key_by_param[code](N, P, _), selects[flow](N, Key).
 sel_sum[flow](N, Key)     :- sel_param[flow](N, P, Key), may_be[flow](P, lit, Key).
 mwrite_sum[flow](Obj, Key, V) :- object_of[code](L, Obj), sel_sum[flow](L, Key),
-                                 assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
+                                 assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A), not entry_write[code](L, _).
 mwrite_sum[flow](Obj, Key, A) :- object_of[code](L, Obj), sel_sum[flow](L, Key), open_write[code](A, L).
 mwrite_k[flow](Obj, KV, V) :- object_of[code](L, Obj), key_param[flow](L, KV),
-                              assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A).
+                              assign[value](A, L, V), plain_assign[flow](A), not store_sym[flow](A), not entry_write[code](L, _).
 -- the value read off a parameter at the key parameter: what `sx_wkp` keeps paired with the key
 pf_keyed[flow](pfield(S, KV)) :- key_param[flow](N, KV), object_of[code](N, O), param_use[flow](F, Name, O),
                                  param_of[flow](F, I, Name), input_param[flow](S, F, I).
