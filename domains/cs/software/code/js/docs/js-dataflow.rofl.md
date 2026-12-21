@@ -6531,7 +6531,13 @@ In the flow:
 
 <a id="wanted_own"></a>`wanted_own`(I, Key, R) if [`key_wanted`](#key_wanted)(R, Key) and [`recv_own`](#recv_own)(R, I).
 
-<a id="key_on"></a>`key_on`(R, Key, VK, X) if [`wanted_own`](#wanted_own)(I, Key, R) and [`key_of`](#key_of)(I, Key, VK, X).
+> `key_val` is what an object the receiver holds has under the key; `key_on` adds the field of `this`
+
+`key_val` of A, B, C and D is read through its rules and never stored.
+
+<a id="key_val"></a>`key_val`(R, Key, VK, X) if [`wanted_own`](#wanted_own)(I, Key, R) and [`key_of`](#key_of)(I, Key, VK, X).
+
+<a id="key_on"></a>`key_on`(R, Key, VK, X) if [`key_val`](#key_val)(R, Key, VK, X).
 
 > A METHOD RUN ON THE OBJECT A FIELD HOLDS (`this.inner.get()`) is the method's input too: `hop(M, K, M2)`, what M2
 > hands out when run on the object M's own K holds. Which object that is, is the call's to say: a RUN of a method
@@ -6770,13 +6776,23 @@ In the flow:
 
 <a id="fcall_on"></a>`fcall_on`(C, G) either:
 
-1. if [`fcall_call`](#fcall_call)(C, R, K) and [`key_on`](#key_on)(R, K, `node`, G);
+1. if [`fcall_call`](#fcall_call)(C, R, K) and [`key_val`](#key_val)(R, K, `node`, G);
 2. if all of:
    - [`fcall_call`](#fcall_call)(C, R, K);
-   - [`key_on`](#key_on)(R, K, `input`, T);
+   - [`key_val`](#key_val)(R, K, `input`, T);
    - [`input_node`](#input_node)(T, G).
 
 `may_be`(C, VK, X) if [`fcall_on`](#fcall_on)(C, G) and [`fcall_ret`](#fcall_ret)(G, VK, X).
+
+> where the receiver is `this` (`reader.readObservable(this)` reaching `observable.get()`, a get that calls
+> `this._computeFn`), the call is the enclosing method's input, as `this.K()` written there is: read as every function
+> any instance holds, BaseObservable.read returned the values of every observable of vscode to every `.read()`
+
+<a id="fcall_this"></a>`fcall_this`(C, M, K) if [`fcall_call`](#fcall_call)(C, R, K) and [`key_this`](#key_this)(R, K, M).
+
+`may_be`(C, `input`, fcall(M, K)) if [`fcall_this`](#fcall_this)(C, M, K).
+
+`fcall_fn`(M, K, G) if [`fcall_this`](#fcall_this)(something, M, K) and [`this_val`](#this_val)(M, K, `node`, G).
 
 > the same called on what a parameter is handed (`o.read()`): `pfcall(S, K)`, read at the caller off its argument
 
@@ -6871,7 +6887,7 @@ In the flow:
 
 <a id="wanted_inst"></a>`wanted_inst`(R, C, O, Key) if [`key_wanted`](#key_wanted)(R, Key) and [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
 
-`key_on`(R, Key, VK, X) if [`wanted_inst`](#wanted_inst)(R, C, O, Key) and [`via_holds`](#via_holds)(C, O, Key, VK, X).
+`key_val`(R, Key, VK, X) if [`wanted_inst`](#wanted_inst)(R, C, O, Key) and [`via_holds`](#via_holds)(C, O, Key, VK, X).
 
 <a id="via_obj"></a>`via_obj`(a [member access](#member_node_v) N, O, C, Obj) if [`may_be`](js-api-effects.rofl.md#may_be)(O, `inst`, via(C, Obj)) and [`object_of`](js-structure.rofl.md#object_of)(N, O).
 
