@@ -2439,7 +2439,10 @@ key_of[flow](I, Key, VK, X)             :- key_getter[flow](I, Key, G), sx_ret_f
 -- met by the object and the key, as `wanted_inst` is: a key an object comes to hold is not met with every expression
 -- that holds the object and then checked against the keys each wants
 wanted_own[flow](I, Key, R)             :- key_wanted[flow](R, Key), recv_own[flow](R, I).
-key_on[flow](R, Key, VK, X)             :- wanted_own[flow](I, Key, R), key_of[flow](I, Key, VK, X).
+-- `key_val` is what an object the receiver holds has under the key; `key_on` adds the field of `this`
+view key_val(A, B, C, D).
+key_val[flow](R, Key, VK, X)            :- wanted_own[flow](I, Key, R), key_of[flow](I, Key, VK, X).
+key_on[flow](R, Key, VK, X)             :- key_val[flow](R, Key, VK, X).
 -- A METHOD RUN ON THE OBJECT A FIELD HOLDS (`this.inner.get()`) is the method's input too: `hop(M, K, M2)`, what M2
 -- hands out when run on the object M's own K holds. Which object that is, is the call's to say: a RUN of a method
 -- on an object (`run(I, M)`), asked by a call on an object and by a run that hands on to the object in a field.
@@ -2515,9 +2518,15 @@ input_node[flow](fcall(M, K), X)        :- fcall_fn[flow](M, K, G), fcall_ret[fl
 sx_ret_fcall[flow](F, K)                :- call_returns[flow](F, E), may_be[flow](E, input, fcall(F, K)).
 fcall_call[flow](C, R, K)               :- resolves[code](C, F), sx_ret_fcall[flow](F, K), recv_of[flow](C, R).
 key_wanted[flow](R, K)                  :- fcall_call[flow](_, R, K).
-fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_on[flow](R, K, node, G).
-fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_on[flow](R, K, input, T), input_node[flow](T, G).
+fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_val[flow](R, K, node, G).
+fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_val[flow](R, K, input, T), input_node[flow](T, G).
 may_be[flow](C, VK, X)                  :- fcall_on[flow](C, G), fcall_ret[flow](G, VK, X).
+-- where the receiver is `this` (`reader.readObservable(this)` reaching `observable.get()`, a get that calls
+-- `this._computeFn`), the call is the enclosing method's input, as `this.K()` written there is: read as every function
+-- any instance holds, BaseObservable.read returned the values of every observable of vscode to every `.read()`
+fcall_this[flow](C, M, K)               :- fcall_call[flow](C, R, K), key_this[flow](R, K, M).
+may_be[flow](C, input, fcall(M, K))     :- fcall_this[flow](C, M, K).
+fcall_fn[flow](M, K, G)                 :- fcall_this[flow](_, M, K), this_val[flow](M, K, node, G).
 -- the same called on what a parameter is handed (`o.read()`): `pfcall(S, K)`, read at the caller off its argument
 fcall_call[flow](C, A, K)               :- resolves[code](C, F), sx_ret_pfcall[flow](F, I, K), arg_at[flow](C, I, A).
 pfcall_at[flow](C, S, K)                :- fcall_call[flow](C, R, K), recv_param[flow](R, S).
@@ -2551,7 +2560,7 @@ key_on[flow](R, Key, input, field(M, Key)) :- key_this[flow](R, Key, M).
 -- want that key by an index on the key, not with every holder of the instance and then a check of the key,
 -- f_key_on_met_every_holder_of_an_instance)
 wanted_inst[flow](R, C, O, Key)         :- key_wanted[flow](R, Key), may_be[flow](R, inst, via(C, O)).
-key_on[flow](R, Key, VK, X)             :- wanted_inst[flow](R, C, O, Key), via_holds[flow](C, O, Key, VK, X).
+key_val[flow](R, Key, VK, X)            :- wanted_inst[flow](R, C, O, Key), via_holds[flow](C, O, Key, VK, X).
 via_obj[flow](N, O, C, Obj)          :- may_be[flow](O, inst, via(C, Obj)), object_of[code](N, O), member_node_v[flow](N).
 member_via[flow](N, O, C, Obj, Key)  :- via_obj[flow](N, O, C, Obj), selects[flow](N, Key).
 may_be[flow](N, VK, X)               :- member_via[flow](N, _, C, Obj, Key), via_holds[flow](C, Obj, Key, VK, X).
