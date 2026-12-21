@@ -2504,7 +2504,8 @@ key_ask[flow](I, K)                     :- fcall_k[flow](I, K).
 fcall_held[flow](I, K, G)               :- fcall_k[flow](I, K), key_of[flow](I, K, node, G).
 fcall_held[flow](I, K, G)               :- fcall_k[flow](I, K), key_of[flow](I, K, input, T), input_node[flow](T, G).
 key_of[flow](I, Key, VK, X)             :- key_of[flow](I, Key, input, fcall(_, K)), fcall_held[flow](I, K, G), fcall_ret[flow](G, VK, X).
-via_fk[flow](C, O, K)                   :- via_sum[flow](C, O, _, input, fcall(_, K)).
+via_fkey[flow](C, O, K, Key, M)         :- via_sum[flow](C, O, Key, input, fcall(M, K)).
+via_fk[flow](C, O, K)                   :- via_fkey[flow](C, O, K, _, _).
 wants[flow](C, O, K)                    :- via_fk[flow](C, O, K).
 via_fn[flow](C, O, K, G)                :- via_fk[flow](C, O, K), via_holds[flow](C, O, K, node, G).
 via_fn[flow](C, O, K, G)                :- via_fk[flow](C, O, K), via_holds[flow](C, O, K, input, T),
@@ -2512,9 +2513,9 @@ via_fn[flow](C, O, K, G)                :- via_fk[flow](C, O, K), via_holds[flow
 -- where the function is what an enclosing function was handed (`derived(fn)` making `new Derived(fn)`), the result
 -- waits for that function's caller, as the function does: read here it was every function any caller hands, so every
 -- derived of vscode held the value of every other
-via_holds[flow](C, O, Key, input, fcall(M, K)) :- via_sum[flow](C, O, Key, input, fcall(M, K)), via_holds[flow](C, O, K, input, T),
-                                           input_param[flow](T, _, _).
-via_holds[flow](C, O, Key, VK, X)       :- via_sum[flow](C, O, Key, input, fcall(_, K)), via_fn[flow](C, O, K, G), fcall_ret[flow](G, VK, X).
+via_fpk[flow](C, O, K)                  :- via_fk[flow](C, O, K), via_holds[flow](C, O, K, input, T), input_param[flow](T, _, _).
+via_holds[flow](C, O, Key, input, fcall(M, K)) :- via_fpk[flow](C, O, K), via_fkey[flow](C, O, K, Key, M).
+via_holds[flow](C, O, Key, VK, X)       :- via_fn[flow](C, O, K, G), via_fkey[flow](C, O, K, Key, _), fcall_ret[flow](G, VK, X).
 sx_mset[flow](I, Key, input, fcall(M, K)) :- lands[flow](I, M, SM), sx_wsum[flow](M, SM, Key, input, fcall(M, K)).
 key_on[flow](R, Key, input, field(M, Key)) :- key_this[flow](R, Key, M).
 -- (an instance is held by every expression that reads it: a key the instance holds is met with the expressions that
