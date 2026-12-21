@@ -25,7 +25,24 @@ sx_esc[flow](M) :- sx_esc[flow](N), node_of[flow](N, M).
 sx_esc[flow](V) :- sx_esc[flow](O), member_value[flow](O, _, V).
 sx_esc[flow](E) :- sx_esc[flow](A), array_elem[flow](A, _, E).
 sx_esc[flow](V) :- sx_esc[flow](X), keyed_put[flow](X, _, V).
-sx_esc[flow](V) :- sx_esc[flow](G), thrown_by[flow](G, V).
+-- ... and what an escaping function lets out by a throw: a throw escapes where the way it goes up (the edges
+-- `thrown_by` and `rejected_by` follow, without the value) reaches an escaping function. Read as `thrown_by`, each
+-- of a value's functions up to the top was walked (f_a_catch_read_every_throw_up_to_the_top)
+sx_esc[flow](V) :- throw_origin[flow](N, V), esc_up[flow](N).
+sx_esc[flow](V) :- reject_origin[flow](X, V), esc_up[flow](X).
+-- down from an escaping function along each way a throw goes up, the edge itself unstored
+esc_up[flow](N) :- sx_fn[flow](N).
+esc_up[flow](G) :- esc_up[flow](F), nearest_fn[code](F, C), not caught_here[code](C), runs[code](C, G), sync_body[code](G).
+esc_up[flow](G) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, C),
+                   resolves[code](C, G), async_body[code](G).
+esc_up[flow](G) :- esc_up[flow](F), async_body[code](F), returns[flow](F, C), resolves[code](C, G), async_body[code](G).
+esc_up[flow](X) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, X).
+esc_up[flow](X) :- esc_up[flow](F), async_body[code](F), returns[flow](F, X).
+esc_up[flow](E) :- esc_up[flow](X), executor[flow](X, E).
+esc_up[flow](G) :- esc_up[flow](X), resolves[code](X, G), async_body[code](G).
+esc_up[flow](Y) :- esc_up[flow](X), resolves[code](X, G), sync_body[code](G), returns[flow](G, Y).
+esc_up[flow](Y) :- esc_up[flow](X), passes_rejection[flow](X, Y).
+esc_up[flow](F) :- esc_up[flow](X), then_call[flow](X, _, _), calls_back[code](X, F, later).
 sx_esc[flow](E) :- sx_esc[flow](G), yields[flow](G, E).
 
 -- ---------------------------------------------------------------- an escaping node's facts, and their mirrors
