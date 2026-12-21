@@ -991,6 +991,7 @@ pub fn main(args: Vec<String>) {
     let mut drop_fresh = false;
     let mut asked_also: Vec<String> = Vec::new();
     let mut asks_given: Vec<String> = Vec::new();
+    let mut verb_cone = false;
     let mut whys: Vec<(String, bool)> = Vec::new();
     let mut budget = 0u64;
     let mut space = 0u64;
@@ -1486,6 +1487,7 @@ pub fn main(args: Vec<String>) {
             }
         }
         // and what the question verbs ask of a world they did not load into the session themselves
+        verb_cone = ask.is_empty() && !asks_given.is_empty();
         ask.append(&mut asks_given);
         // (a world taken on from one kept under a cone keeps that cone and widens it by the question's: its rules are
         // the ones kept, and a why walks it in place)
@@ -1747,9 +1749,10 @@ pub fn main(args: Vec<String>) {
             },
         }
     }
-    // under a cone, a fact no premise of its rules can match is never read: it is left out before it is stored,
-    // where the run answers questions and does not print the world
-    if prog.coned.is_some() && !state && !hand_state {
+    // under a cone a question verb asked, a fact no premise of its rules can match is never read: it is left out
+    // before it is stored, where the run answers questions and does not print the world; a world that asks by its own
+    // `asks(R)` is a session's, which answers every relation of the cone whole
+    if verb_cone && prog.coned.is_some() && !state && !hand_state {
         // (what the host reads is asked: the questions, what places their values)
         let host: Vec<usize> = (0..prog.rels.len()).filter(|&i| ask.iter().any(|a| *a == prog.rels[i].name || prog.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
         let pats = prog.read_patterns(&host);
@@ -2225,6 +2228,13 @@ pub fn main(args: Vec<String>) {
     let resumed = resumed.map(|st| {
         if resume_at == prog.strata as u64 && !still {
             eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
+        } else if still && !prog.trees.is_empty() {
+            // (but a tree's edges are, which its walk is made of when the world is read)
+            let mut not_edges = vec![true; prog.rels.len()];
+            for t in &prog.trees {
+                not_edges[t.of] = false;
+            }
+            eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &not_edges);
         }
         st.sets.into_iter().zip(st.held).map(Mutex::new).collect::<Vec<_>>()
     });
@@ -4205,3 +4215,4 @@ extern "C" {
     fn dup(fd: i32) -> i32;
     fn dup2(fd: i32, to: i32) -> i32;
 }
+

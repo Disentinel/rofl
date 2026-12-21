@@ -503,7 +503,7 @@ impl View {
     }
 }
 
-/// The relations the rules of the state `ws` conclude, by their names without their book: a world kept under the
+/// The relations the rules of the state `ws` conclude, each with its book: a world kept under the
 /// cone of one question is the cone of these.
 pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
     let mut c = Cursor(ws, 0);
@@ -516,7 +516,7 @@ pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
         c.word()?;
     }
     let mut out: Vec<String> = (0..c.word()?).map(|_| c.text()).collect::<Result<Vec<_>, _>>()?.iter()
-        .filter_map(|t| t.split_once(' ').and_then(|(_, h)| h.split(['[', '(']).next()).map(str::to_string)).collect();
+        .filter_map(|t| t.split_once(' ').and_then(|(_, h)| h.split('(').next()).map(str::to_string)).collect();
     out.sort();
     out.dedup();
     Ok(out)
