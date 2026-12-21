@@ -4653,6 +4653,10 @@ impl Worker {
         let mut n = 0u32;
         while c.at < naive.len() {
             n += 1;
+            // (a world a wall stopped derives nothing more: a later layer's pass would only read its sets back from disk)
+            if n.is_multiple_of(64) && stopped() {
+                return false;
+            }
             if n.is_multiple_of(64) && self.cx.out_words() > out_cap() {
                 self.cx.pass = Some(c);
                 return true;
