@@ -2343,10 +2343,20 @@ may_be[flow](C, VK, X)                  :- resolves[code](C, F), sx_ret_field[fl
 -- plain, and where the Key is a getter there, what the getter hands out, read off the same object
 -- the objects a receiver is, where the call is to say which: its own, and what callers hand a parameter
 view recv_obj(A, B).
-recv_obj[flow](R, I)                    :- may_be[flow](R, node, I).
+view recv_own(A, B).
+recv_own[flow](R, I)                    :- may_be[flow](R, node, I).
+recv_own[flow](R, I)                    :- may_be[flow](R, input, T), hop_node[flow](T, I).
+recv_own[flow](R, I)                    :- may_be[flow](R, input, T), pnode[flow](T, I).
+recv_obj[flow](R, I)                    :- recv_own[flow](R, I).
 recv_obj[flow](R, I)                    :- may_be[flow](R, input, S), input_param[flow](S, _, _), input_node[flow](S, I).
-recv_obj[flow](R, I)                    :- may_be[flow](R, input, T), hop_node[flow](T, I).
-recv_obj[flow](R, I)                    :- may_be[flow](R, input, T), pnode[flow](T, I).
+-- a Key read off what a parameter is handed, through a method or a function that hands it out, is the function's
+-- input as a read of the parameter is (`pfield`): the caller reads it off its own argument, through the label of
+-- the call that made it. Read as every object any caller hands, one helper over observables made every `.get()`
+-- of vscode the value of every derived (f_an_instance_keeps_its_label_through_a_field_but_not_through_a_parameter)
+recv_param[flow](R, S)                  :- may_be[flow](R, input, S), input_param[flow](S, _, _).
+pread[flow](C, S, Key)                  :- key_call[flow](C, R, Key), recv_param[flow](R, S).
+pread[flow](C, S, Key)                  :- resolves[code](C, F), sx_ret_pfield[flow](F, I, Key), arg_at[flow](C, I, A), recv_param[flow](A, S).
+pread[flow](C, S, K)                    :- ret_key_at[flow](C, _, A, K), recv_param[flow](A, S).
 key_ask[flow](I, Key)                   :- key_wanted[flow](R, Key), recv_obj[flow](R, I).
 key_ask[flow](I, Key)                   :- this_key[flow](M, Key), input_this[flow](S, M), input_node[flow](S, I), has_key[flow](I, Key).
 key_ask[flow](I, Key)                   :- this_key[flow](M, Key), int is type_of(Key), input_this[flow](S, M), input_node[flow](S, I).
@@ -2367,7 +2377,7 @@ indexed[flow](I)                        :- key_ask[flow](I, Key), int is type_of
 key_of[flow](I, Key, VK, X)             :- key_getter[flow](I, Key, G), sx_ret_own[flow](G, VK, X).
 key_ask[flow](I, K2)                    :- key_getter[flow](I, _, G), sx_ret_field[flow](G, K2).
 key_of[flow](I, Key, VK, X)             :- key_getter[flow](I, Key, G), sx_ret_field[flow](G, K2), key_of[flow](I, K2, VK, X).
-key_on[flow](R, Key, VK, X)             :- key_wanted[flow](R, Key), recv_obj[flow](R, I), key_of[flow](I, Key, VK, X).
+key_on[flow](R, Key, VK, X)             :- key_wanted[flow](R, Key), recv_own[flow](R, I), key_of[flow](I, Key, VK, X).
 -- A METHOD RUN ON THE OBJECT A FIELD HOLDS (`this.inner.get()`) is the method's input too: `hop(M, K, M2)`, what M2
 -- hands out when run on the object M's own K holds. Which object that is, is the call's to say: a RUN of a method
 -- on an object (`run(I, M)`), asked by a call on an object and by a run that hands on to the object in a field.
@@ -2377,7 +2387,10 @@ hop_at[flow](C, M, K, M2)               :- resolves[code](C, M2), sx_ret_inst[fl
 hop_at[flow](C, M, K, M3)               :- resolves[code](C, M2), sx_ret_hop[flow](M2, K, M3), recv_of[flow](C, R), may_be[flow](R, input, S), input_this[flow](S, M).
 may_be[flow](C, input, hop(M, K, M2))   :- hop_at[flow](C, M, K, M2).
 this_key[flow](M, K)                    :- hop_at[flow](_, M, K, _).
-run[flow](I, M)                         :- resolves[code](C, M), sx_ret_hop[flow](M, _, _), recv_of[flow](C, R), recv_obj[flow](R, I).
+hop_call[flow](C, R, M)                 :- resolves[code](C, M), sx_ret_hop[flow](M, _, _), recv_of[flow](C, R).
+hop_call[flow](C, A, M)                 :- resolves[code](C, F), sx_ret_phop[flow](F, I, M), arg_at[flow](C, I, A).
+run[flow](I, M)                         :- hop_call[flow](_, R, M), recv_obj[flow](R, I).
+lrun[flow](C, O, M)                     :- hop_call[flow](_, R, M), may_be[flow](R, inst, via(C, O)).
 run[flow](I2, M2)                       :- run[flow](I, M), sx_ret_hop[flow](M, K, M2), key_node[flow](I, K, I2).
 run[flow](I2, M2)                       :- hop_at[flow](_, M, K, M2), field_holds[flow](M, K, I2).
 key_ask[flow](I, K)                     :- run[flow](I, M), sx_ret_hop[flow](M, K, _).
@@ -2402,7 +2415,19 @@ ret_of[flow](I, M, VK, X)               :- run[flow](I, M), sx_ret_hop[flow](M, 
 key_node[flow](I, K, I2)                :- key_of[flow](I, K, input, T), input_node[flow](T, I2).
 ret_of[flow](I, M, VK, X)               :- run[flow](I, M), sx_ret_field[flow](M, Key), key_of[flow](I, Key, VK, X).
 ret_of[flow](I, M, VK, X)               :- run[flow](I, M), sx_ret_hop[flow](M, K, M2), key_node[flow](I, K, I2), ret_of[flow](I2, M2, VK, X).
-may_be[flow](C, VK, X)                  :- resolves[code](C, M), sx_ret_hop[flow](M, _, _), recv_of[flow](C, R), recv_obj[flow](R, I), ret_of[flow](I, M, VK, X).
+may_be[flow](C, VK, X)                  :- hop_call[flow](C, R, M), recv_own[flow](R, I), ret_of[flow](I, M, VK, X).
+may_be[flow](C, VK, X)                  :- hop_call[flow](C, R, M), may_be[flow](R, inst, via(C2, O)), lret[flow](C2, O, M, VK, X).
+-- run on what a parameter is handed: `phop(S, M)`, what M hands out run on it, said once for the parameter in the
+-- body and read at the caller off its own argument
+phop_at[flow](C, S, M)                  :- hop_call[flow](C, R, M), recv_param[flow](R, S).
+may_be[flow](C, input, phop(S, M))      :- phop_at[flow](C, S, M).
+phop_val[flow](S, M, VK, X)             :- phop_at[flow](_, S, M), input_node[flow](S, I), ret_of[flow](I, M, VK, X).
+input_lit[flow](phop(S, M), V)          :- phop_val[flow](S, M, lit, V).
+input_lit[flow](phop(S, M), V)          :- phop_val[flow](S, M, input, T), input_lit[flow](T, V).
+input_node[flow](phop(S, M), X)         :- phop_val[flow](S, M, node, X).
+input_node[flow](phop(S, M), X)         :- phop_val[flow](S, M, inst, via(_, X)).
+input_node[flow](phop(S, M), X)         :- phop_val[flow](S, M, input, T), input_node[flow](T, X).
+sx_ret_phop[flow](F, I, M)              :- call_returns[flow](F, E), may_be[flow](E, input, phop(S, M)), input_param[flow](S, F, I).
 -- in the body it is the general case: any object the field may hold
 field_holds[flow](M, K, I)              :- field_node[flow](field(M, K), I).
 hop_val[flow](M, K, M2, VK, X)          :- hop_at[flow](_, M, K, M2), field_holds[flow](M, K, I2), ret_of[flow](I2, M2, VK, X).
@@ -2431,6 +2456,16 @@ key_wanted[flow](R, K)                  :- fcall_call[flow](_, R, K).
 fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_on[flow](R, K, node, G).
 fcall_on[flow](C, G)                    :- fcall_call[flow](C, R, K), key_on[flow](R, K, input, T), input_node[flow](T, G).
 may_be[flow](C, VK, X)                  :- fcall_on[flow](C, G), fcall_ret[flow](G, VK, X).
+-- the same called on what a parameter is handed (`o.read()`): `pfcall(S, K)`, read at the caller off its argument
+fcall_call[flow](C, A, K)               :- resolves[code](C, F), sx_ret_pfcall[flow](F, I, K), arg_at[flow](C, I, A).
+pfcall_at[flow](C, S, K)                :- fcall_call[flow](C, R, K), recv_param[flow](R, S).
+may_be[flow](C, input, pfcall(S, K))    :- pfcall_at[flow](C, S, K).
+pkey[flow](S, K)                        :- pfcall_at[flow](_, S, K).
+pfcall_fn[flow](S, K, G)                :- pfcall_at[flow](_, S, K), pval[flow](S, K, node, G).
+pfcall_fn[flow](S, K, G)                :- pfcall_at[flow](_, S, K), pval[flow](S, K, input, T), input_node[flow](T, G).
+input_lit[flow](pfcall(S, K), V)        :- pfcall_fn[flow](S, K, G), fcall_ret[flow](G, lit, V).
+input_node[flow](pfcall(S, K), X)       :- pfcall_fn[flow](S, K, G), fcall_ret[flow](G, node, X).
+sx_ret_pfcall[flow](F, I, K)            :- call_returns[flow](F, E), may_be[flow](E, input, pfcall(S, K)), input_param[flow](S, F, I).
 key_ask[flow](I, K)                     :- key_of[flow](I, _, input, fcall(_, K)).
 fcall_held[flow](I, K, G)               :- key_of[flow](I, _, input, fcall(_, K)), key_of[flow](I, K, node, G).
 fcall_held[flow](I, K, G)               :- key_of[flow](I, _, input, fcall(_, K)), key_of[flow](I, K, input, T), input_node[flow](T, G).
