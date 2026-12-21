@@ -5173,29 +5173,44 @@ In the flow:
    - [`applies`](#applies)(C, G);
    - [`sx_wthis`](#sx_wthis)(G, S);
    - [`recv_key`](#recv_key)(C, R, Key);
-   - [`own_node`](#own_node)(R, X);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `node`, X);
    - [`isa`](#isa)(X, CD);
    - [`sx_lookup`](#sx_lookup)(CD, Key, G);
    - VK is `node`;
 3. if all of:
    - [`applies`](#applies)(C, G);
    - [`sx_wthis`](#sx_wthis)(G, S);
-   - [`new_of`](js-callgraph.rofl.md#new_of)(C, CD) in the flow;
-   - VK is `node`;
-   - X is made(C, CD).
+   - [`recv_key`](#recv_key)(C, R, Key);
+   - [`recv_lab`](#recv_lab)(R, C2, O);
+   - [`isa`](#isa)(O, CD);
+   - [`sx_lookup`](#sx_lookup)(CD, Key, G);
+   - VK is `inst`;
+   - X is via(C2, O).
 
-> what a callee writes onto an instance handed to it lands on the object the label names
+`recv_lab` of A, B and C is read through its rules and never stored.
 
-`at_call`(C, S, N, O) either:
+<a id="recv_lab"></a>`recv_lab`(R, C, O) if [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
 
-1. if [`at_call`](#at_call)(C, S, `inst`, via(something, O)) and N is `node`;
-2. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`sx_wthis`](#sx_wthis)(G, S);
-   - [`super_recv`](#super_recv)(C);
-   - H [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
-   - [`input_this`](#input_this)(O, H);
-   - N is `input`.
+`at_call`(C, S, `node`, made(C, CD)) if all of:
+  - [`applies`](#applies)(C, G);
+  - [`sx_wthis`](#sx_wthis)(G, S);
+  - [`new_of`](js-callgraph.rofl.md#new_of)(C, CD) in the flow.
+
+> what a callee writes onto an instance handed to it lands on the object the label names; a value it writes is the
+> instance with its label (`at_call`, `at_tgt` the object), not every instance of the object: `new Box(a)` keeping `a` as the plain object
+> made `this.o.get()` read every derived (f_a_read_through_a_parameter_waits_for_its_caller)
+
+<a id="at_tgt"></a>`at_tgt`(C, S, I) either:
+
+1. if [`at_call`](#at_call)(C, S, `node`, I);
+2. if [`at_call`](#at_call)(C, S, `inst`, via(something, I)).
+
+`at_call`(C, S, `input`, T) if all of:
+  - [`applies`](#applies)(C, G);
+  - [`sx_wthis`](#sx_wthis)(G, S);
+  - [`super_recv`](#super_recv)(C);
+  - H [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+  - [`input_this`](#input_this)(T, H).
 
 > a summary at the call, in the caller's terms; `wputc` holds only for an instance of class CD
 
@@ -5215,12 +5230,70 @@ In the flow:
    - [`sx_wcls_in`](#sx_wcls_in)(G, S, CD, Key, Y);
    - [`at_call`](#at_call)(C, Y, N, X).
 
+> a write onto an instance a call made lands on that call's label (`lset`), read where the label is
+> (`via_holds`), not on the object every such call made: `o.set(v)` on vscode's one `new ObservableValue` made
+> every observable hold every value any was set to; a value that is the callee's input stays on the object
+
 <a id="sx_mset"></a>`sx_mset`(I, Key, VK, X) either:
 
 1. if [`wput`](#wput)(C, S, Key, VK, X) and [`at_call`](#at_call)(C, S, `node`, I);
-2. if [`wputc`](#wputc)(C, S, CD, Key, VK, X) and [`at_call_isa`](#at_call_isa)(C, S, I, CD).
+2. if all of:
+   - [`wput`](#wput)(C, S, Key, `input`, X);
+   - [`at_call`](#at_call)(C, S, `inst`, via(something, I));
+   - VK is `input`;
+   - unless [`input_param`](#input_param)(X, something, something).
+
+> a value the writer was handed: on the label too, read off the argument of each call of the writer, and of its
+> callers' where they hand on what they were handed (`this.state.set(x)` in `update(x)`)
+
+<a id="lset_in"></a>`lset_in`(C2, O, Key, F, I) if all of:
+  - [`wput`](#wput)(C, S, Key, `input`, X);
+  - [`at_call`](#at_call)(C, S, `inst`, via(C2, O));
+  - [`input_param`](#input_param)(X, F, I).
+
+`lset_in`(C2, O, Key, F2, J) if all of:
+  - [`lset_at`](#lset_at)(C3, I, C2, O, Key);
+  - an invocation C3 [passes](#arg_at) a node Y at an index I;
+  - [`may_be`](js-api-effects.rofl.md#may_be)(Y, `input`, T);
+  - [`input_param`](#input_param)(T, F2, J).
+
+<a id="lset_at"></a>`lset_at`(C3, I, C2, O, Key) if [`lset_in`](#lset_in)(C2, O, Key, F, I) and [`applies`](#applies)(C3, F).
+
+<a id="lset"></a>`lset`(C2, O, Key, VK, V) either:
+
+1. if all of:
+   - [`lset_at`](#lset_at)(C3, I, C2, O, Key);
+   - an invocation C3 [passes](#arg_at) a node Y at an index I;
+   - [`may_be`](js-api-effects.rofl.md#may_be)(Y, VK, V);
+   - VK differs from `input`;
+2. if all of:
+   - [`wput`](#wput)(C, S, Key, VK, V);
+   - VK differs from `input`;
+   - [`at_call`](#at_call)(C, S, `inst`, via(C2, O)).
+
+<a id="via_holds"></a>`via_holds`(C, O, Key, VK, X) if [`lset`](#lset)(C, O, Key, VK, X).
+
+`sx_mset`(I, Key, VK, X) if [`wputc`](#wputc)(C, S, CD, Key, VK, X) and [`at_call_isa`](#at_call_isa)(C, S, I, CD).
 
 <a id="at_call_isa"></a>`at_call_isa`(C, S, I, CD) if [`at_call`](#at_call)(C, S, `node`, I) and [`isa`](#isa)(I, CD).
+
+`sx_mset`(O, Key, `input`, X) if all of:
+  - [`wputc`](#wputc)(C, S, CD, Key, `input`, X);
+  - [`at_call`](#at_call)(C, S, `inst`, via(something, O));
+  - [`isa`](#isa)(O, CD);
+  - unless [`input_param`](#input_param)(X, something, something).
+
+`lset`(C2, O, Key, VK, X) if all of:
+  - [`wputc`](#wputc)(C, S, CD, Key, VK, X);
+  - VK differs from `input`;
+  - [`at_call`](#at_call)(C, S, `inst`, via(C2, O));
+  - [`isa`](#isa)(O, CD).
+
+`lset_in`(C2, O, Key, F, I) if all of:
+  - [`wputc`](#wputc)(C, S, CD, Key, `input`, X);
+  - [`at_call`](#at_call)(C, S, `inst`, via(C2, O));
+  - [`isa`](#isa)(O, CD);
+  - [`input_param`](#input_param)(X, F, I).
 
 <a id="lands_isa"></a>`lands_isa`(I, M, SM, CD) if [`lands`](#lands)(I, M, SM) and [`isa`](#isa)(I, CD).
 
@@ -5274,10 +5347,7 @@ In the flow:
 
 <a id="key_runs"></a>`key_runs`(MKey, Key) if [`cls_runs`](#cls_runs)(something, MKey, M, SM) and [`sx_wsum`](#sx_wsum)(M, SM, Key, something, something).
 
-<a id="lands"></a>`lands`(I, M, SM) if all of:
-  - [`applies`](#applies)(C, G);
-  - [`sx_runs`](#sx_runs)(G, S, M, SM);
-  - [`at_call`](#at_call)(C, S, `node`, I).
+<a id="lands"></a>`lands`(I, M, SM) if [`applies`](#applies)(C, G), [`sx_runs`](#sx_runs)(G, S, M, SM), and [`at_tgt`](#at_tgt)(C, S, I).
 
 `lands`(I, M, SM) if all of:
   - [`applies`](#applies)(C, G);
@@ -6116,14 +6186,10 @@ In the flow:
 
 `input_lit`(field(M, Key), V) if [`this_val`](#this_val)(M, Key, `lit`, V).
 
-<a id="field_node"></a>`field_node`(N, X) either:
+<a id="field_node"></a>`field_node`(T, X) either:
 
-1. if [`this_val`](#this_val)(M, Key, `node`, X) and N is field(M, Key);
-2. if [`this_val`](#this_val)(M, Key, `inst`, via(something, X)) and N is field(M, Key);
-3. if all of:
-   - [`this_val`](#this_val)(M, Key, `input`, T);
-   - [`input_node`](#input_node)(T, X);
-   - N is field(M, Key).
+1. if [`field_plain`](#field_plain)(T, X);
+2. if [`field_lab`](#field_lab)(T, something, X).
 
 `input_node`(T, X) if [`field_node`](#field_node)(T, X).
 
@@ -6135,14 +6201,40 @@ In the flow:
   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, T);
   - [`field_node`](#field_node)(T, O).
 
-`at_call`(C, S, `node`, I) if all of:
-  - [`applies`](#applies)(C, G);
-  - [`sx_wthis`](#sx_wthis)(G, S);
-  - [`recv_key`](#recv_key)(C, R, Key);
-  - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
-  - [`field_node`](#field_node)(T, I);
-  - [`isa`](#isa)(I, CD);
-  - [`sx_lookup`](#sx_lookup)(CD, Key, G).
+`at_call`(C, S, N, I) either:
+
+1. if all of:
+   - [`applies`](#applies)(C, G);
+   - [`sx_wthis`](#sx_wthis)(G, S);
+   - [`recv_key`](#recv_key)(C, R, Key);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
+   - [`field_plain`](#field_plain)(T, I);
+   - [`isa`](#isa)(I, CD);
+   - [`sx_lookup`](#sx_lookup)(CD, Key, G);
+   - N is `node`;
+2. if all of:
+   - [`applies`](#applies)(C, G);
+   - [`sx_wthis`](#sx_wthis)(G, S);
+   - [`recv_key`](#recv_key)(C, R, Key);
+   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
+   - [`field_lab`](#field_lab)(T, C2, O);
+   - [`isa`](#isa)(O, CD);
+   - [`sx_lookup`](#sx_lookup)(CD, Key, G);
+   - N is `inst`;
+   - I is via(C2, O).
+
+> what a field holds, the plain objects apart from the instances a call made, kept with their labels: a write through
+> `this.state.set(v)` lands on the label of the call that made what `state` holds (`lset`)
+
+<a id="field_plain"></a>`field_plain`(N, X) either:
+
+1. if [`this_val`](#this_val)(M, Key, `node`, X) and N is field(M, Key);
+2. if all of:
+   - [`this_val`](#this_val)(M, Key, `input`, T);
+   - [`input_node`](#input_node)(T, X);
+   - N is field(M, Key).
+
+<a id="field_lab"></a>`field_lab`(field(M, Key), C, O) if [`this_val`](#this_val)(M, Key, `inst`, via(C, O)).
 
 `sx_mset`(I, Key, VK, X) either:
 
@@ -6333,10 +6425,12 @@ In the flow:
   - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(G, K2);
   - [`key_of`](#key_of)(I, K2, VK, X).
 
-<a id="key_on"></a>`key_on`(R, Key, VK, X) if all of:
-  - [`key_wanted`](#key_wanted)(R, Key);
-  - [`recv_own`](#recv_own)(R, I);
-  - [`key_of`](#key_of)(I, Key, VK, X).
+> met by the object and the key, as `wanted_inst` is: a key an object comes to hold is not met with every expression
+> that holds the object and then checked against the keys each wants
+
+<a id="wanted_own"></a>`wanted_own`(I, Key, R) if [`key_wanted`](#key_wanted)(R, Key) and [`recv_own`](#recv_own)(R, I).
+
+<a id="key_on"></a>`key_on`(R, Key, VK, X) if [`wanted_own`](#wanted_own)(I, Key, R) and [`key_of`](#key_of)(I, Key, VK, X).
 
 > A METHOD RUN ON THE OBJECT A FIELD HOLDS (`this.inner.get()`) is the method's input too: `hop(M, K, M2)`, what M2
 > hands out when run on the object M's own K holds. Which object that is, is the call's to say: a RUN of a method
@@ -6613,13 +6707,15 @@ In the flow:
   - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, pfcall(S, K));
   - [`input_param`](#input_param)(S, F, I).
 
-`key_ask`(I, K) if [`key_of`](#key_of)(I, something, `input`, fcall(something, K)).
+<a id="fcall_k"></a>`fcall_k`(I, K) if [`key_of`](#key_of)(I, something, `input`, fcall(something, K)).
+
+`key_ask`(I, K) if [`fcall_k`](#fcall_k)(I, K).
 
 <a id="fcall_held"></a>`fcall_held`(I, K, G) either:
 
-1. if [`key_of`](#key_of)(I, something, `input`, fcall(something, K)) and [`key_of`](#key_of)(I, K, `node`, G);
+1. if [`fcall_k`](#fcall_k)(I, K) and [`key_of`](#key_of)(I, K, `node`, G);
 2. if all of:
-   - [`key_of`](#key_of)(I, something, `input`, fcall(something, K));
+   - [`fcall_k`](#fcall_k)(I, K);
    - [`key_of`](#key_of)(I, K, `input`, T);
    - [`input_node`](#input_node)(T, G).
 
@@ -6628,20 +6724,35 @@ In the flow:
   - [`fcall_held`](#fcall_held)(I, K, G);
   - [`fcall_ret`](#fcall_ret)(G, VK, X).
 
-`wants`(C, O, K) if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)).
+<a id="via_fk"></a>`via_fk`(C, O, K) if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)).
+
+`wants`(C, O, K) if [`via_fk`](#via_fk)(C, O, K).
 
 <a id="via_fn"></a>`via_fn`(C, O, K, G) either:
 
-1. if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)) and [`via_holds`](#via_holds)(C, O, K, `node`, G);
+1. if [`via_fk`](#via_fk)(C, O, K) and [`via_holds`](#via_holds)(C, O, K, `node`, G);
 2. if all of:
-   - [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K));
+   - [`via_fk`](#via_fk)(C, O, K);
    - [`via_holds`](#via_holds)(C, O, K, `input`, T);
-   - [`input_node`](#input_node)(T, G).
+   - [`input_node`](#input_node)(T, G);
+   - unless [`input_param`](#input_param)(T, something, something).
 
-<a id="via_holds"></a>`via_holds`(C, O, Key, VK, X) if all of:
-  - [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(something, K));
-  - [`via_fn`](#via_fn)(C, O, K, G);
-  - [`fcall_ret`](#fcall_ret)(G, VK, X).
+> where the function is what an enclosing function was handed (`derived(fn)` making `new Derived(fn)`), the result
+> waits for that function's caller, as the function does: read here it was every function any caller hands, so every
+> derived of vscode held the value of every other
+
+`via_holds`(C, O, Key, N, E) either:
+
+1. if all of:
+   - [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(M, K));
+   - [`via_holds`](#via_holds)(C, O, K, `input`, T);
+   - [`input_param`](#input_param)(T, something, something);
+   - N is `input`;
+   - E is fcall(M, K);
+2. if all of:
+   - [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(something, K));
+   - [`via_fn`](#via_fn)(C, O, K, G);
+   - [`fcall_ret`](#fcall_ret)(G, N, E).
 
 `sx_mset`(I, Key, `input`, fcall(M, K)) if [`lands`](#lands)(I, M, SM) and [`sx_wsum`](#sx_wsum)(M, SM, Key, `input`, fcall(M, K)).
 
