@@ -100,6 +100,9 @@ fn cut_why(s: &Session) -> String {
         format!("the world stopped at the memory wall: {}", rofl::engine::memory_said())
     } else if s.eval.disk_cut() {
         "the disk cap of the cache was reached, and the world stopped there".into()
+    } else if rofl::mesh::CLOCK_STOPPED.load(std::sync::atomic::Ordering::Relaxed) {
+        let ms = rofl::mesh::DEADLINE.load(std::sync::atomic::Ordering::Relaxed);
+        format!("the clock wall of {} s that --budget set was met; a longer --budget goes further", ms.div_ceil(1000))
     } else if s.eval.space_cut() {
         format!("the row wall of {} rows that --space set was met; a larger --space goes further while memory holds", s.eval.space)
     } else if rofl::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 > s.eval.budget / 2 && !rofl::mesh::RULE_HOLES.lock().unwrap().is_empty() {
@@ -310,7 +313,11 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
             "--budget" => {
                 // (`1h`, `30m`, `90s`: the clock wall of the world evaluated, on mesh)
                 match rofl::mesh::clock_ms(&value(&mut i)) {
-                    Ok(ms) => rofl::mesh::CLOCK.store(ms, std::sync::atomic::Ordering::Relaxed),
+                    // (the clock runs from here: the scan of the world's files is part of what the caller waits for)
+                    Ok(ms) => {
+                        rofl::mesh::trace_start();
+                        rofl::mesh::CLOCK.store(ms, std::sync::atomic::Ordering::Relaxed)
+                    }
                     Err(n) => budget = n as i64,
                 }
             }
@@ -671,8 +678,14 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     said_columns_moved();
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
     let read: Vec<String> = sources.iter().map(|(f, _)| f.clone()).chain(o.below.iter().cloned()).collect();
+    // (a world a wall cut is not kept: its record, what each scan brought, is not read for nothing)
+    let cut = on_mesh(o) && rofl::mesh::HANDED_ROWS.lock().unwrap().is_none();
     if let (Some(k), true) = (&o.kept, on_mesh(o)) {
         if KEPT_AS_IS.load(std::sync::atomic::Ordering::Relaxed) { return; }
+        if cut {
+            *IMAGE_DUE.lock().unwrap() = Some((k.clone(), String::new(), true));
+            return;
+        }
         let note = crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), None).unwrap_or_else(|e| fail(o.json, FILE_REFUSED, &format!("{k} is not kept: {e}")));
         *IMAGE_DUE.lock().unwrap() = Some((k.clone(), note, true));
         return;
@@ -682,6 +695,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
             crate::kept::touch(&image_path(p));
             return;
         }
+        if cut { return; }
         match crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), None) {
             Ok(note) => *IMAGE_DUE.lock().unwrap() = Some((image_path(p), note, false)),
             Err(e) => eprintln!("the world is not kept: {e}"),
@@ -1072,6 +1086,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
     if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
     if let Some(n) = o.retain { args.extend(["--retain".into(), n.to_string()]); }
     for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }

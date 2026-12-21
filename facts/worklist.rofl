@@ -4738,4 +4738,4 @@ work(w_spill_has_no_disk_floor,
 work_state(w_spill_has_no_disk_floor, open).
 work(w_time_budget_not_met_in_a_long_round,
   "A TIME BUDGET IS NOT MET INSIDE A LONG ROUND (2026-12-21). `rofl ask 'via_sum[flow](C, O, K, VK, X)' world.rofl --budget 15m` over 4263 files of vscode/src/vs ran 25 min with no answer and was killed from outside: layer 51 rounds there take minutes each while spilling (100-300 K steps in 15 s), and the clock is not looked at inside one. A partial answer at the time asked is what an agent needs to see where a world grows. Next: the time wall is checked where the step wall is, or a round is cut when the clock passes.").
-work_state(w_time_budget_not_met_in_a_long_round, open).
+work_state(w_time_budget_not_met_in_a_long_round, done).
