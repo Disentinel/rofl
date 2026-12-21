@@ -151,6 +151,13 @@ pub static WALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 /// The clock wall was met since the caller last took this (rofl serve says `"stopped":"clock"`).
 pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Whether a wall of what the machine gives already stopped the world: walled() met it, nothing measured anew.
+#[inline]
+pub fn stopped() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    MEM_WALL.load(Relaxed) || CLOCK_WALL.load(Relaxed)
+}
+
 /// Whether a wall of what the machine gives (memory, the caller's clock) stops the world here.
 #[inline]
 pub fn walled() -> bool {

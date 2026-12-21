@@ -401,7 +401,9 @@ derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
 relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
-a look at the world, another hour. A layer longer than the time is begun again from its start. `rofl checkpoint drop F...`
+a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
+answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
+from the start of the run, the scan of the world's files included, and a world it cut is not kept. `rofl checkpoint drop F...`
 takes a state out by hand: F, its dictionary, every worker's part and what a write left half done beside them (for
 `--kept F` the state is F.layers); a file at F that is no state is refused and kept (exit 2). It is the way to free
 the disk a stopped run left, not `rm`.
