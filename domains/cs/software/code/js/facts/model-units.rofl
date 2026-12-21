@@ -608,6 +608,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", at_call).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", recv_lab).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", at_tgt).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", wputc).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", wputm).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", sx_mset).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", lset_in).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", lset_at).

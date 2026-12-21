@@ -5313,13 +5313,14 @@ In the flow:
    - [`sx_wsum_in`](#sx_wsum_in)(G, S, Key, Y);
    - [`at_call`](#at_call)(C, Y, N, X).
 
-<a id="wputc"></a>`wputc`(C, S, CD, Key, N, X) either:
+<a id="wputc"></a>`wputc`(C, S, CD, Key, `input`, X) if [`applies`](#applies)(C, G) and [`sx_wcls`](#sx_wcls)(G, S, CD, Key, `input`, X).
 
-1. if [`applies`](#applies)(C, G), [`sx_wcls`](#sx_wcls)(G, S, CD, Key, `input`, X), and N is `input`;
-2. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`sx_wcls_in`](#sx_wcls_in)(G, S, CD, Key, Y);
-   - [`at_call`](#at_call)(C, Y, N, X).
+<a id="wputm"></a>`wputm`(C, S, CD, Key, VK, X) if all of:
+  - [`applies`](#applies)(C, G);
+  - [`sx_wcls_in`](#sx_wcls_in)(G, S, CD, Key, Y);
+  - [`at_call`](#at_call)(C, Y, VK, X).
+
+`wputc`(C, S, CD, Key, VK, X) if [`wputm`](#wputm)(C, S, CD, Key, VK, X).
 
 > a write onto an instance a call made lands on that call's label (`lset`), read where the label is
 > (`via_holds`), not on the object every such call made: `o.set(v)` on vscode's one `new ObservableValue` made
@@ -5396,7 +5397,7 @@ In the flow:
 
 <a id="sx_runs"></a>`sx_runs`(G, S, G, S) if [`sx_wconst`](#sx_wconst)(G, S).
 
-`sx_wconst`(G, S) if [`sx_wcls`](#sx_wcls)(G, S, something, something, `node` or `lit`, something).
+`sx_wconst`(G, S) if [`sx_wcls`](#sx_wcls)(G, S, something, something, `node` or `lit` or `input`, something).
 
 `sx_runs`(H, T, M, SM) if all of:
   - [`applies`](#applies)(C, G);
@@ -5469,7 +5470,12 @@ In the flow:
 5. if all of:
    - [`lands_isa`](#lands_isa)(I, M, SM, CD);
    - [`sx_wcls`](#sx_wcls)(M, SM, CD, Key, `lit`, X);
-   - N is `lit`.
+   - N is `lit`;
+6. if all of:
+   - [`lands_isa`](#lands_isa)(I, M, SM, CD);
+   - [`sx_wcls`](#sx_wcls)(M, SM, CD, Key, `input`, X);
+   - N is `input`;
+   - unless [`input_param`](#input_param)(X, something, something).
 
 > onto the caller's input: the caller's summary
 
@@ -5520,13 +5526,17 @@ In the flow:
    - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
    - [`applies`](#applies)(C, G);
    - [`sx_wthis`](#sx_wthis)(G, S);
-   - [`wputc`](#wputc)(C, S, CD, Key, VK, X);
+   - [`wputm`](#wputm)(C, S, CD, Key, VK, X);
    - [`sx_lookup`](#sx_lookup)(CD, MKey, G).
+
+> a value the callee's own write decides (not one the call hands it, `wputm`) is not copied into the caller: it runs
+> from where it was written (`sx_runs`) and lands where an instance is (`lands_isa`); copied, each write of a
+> symbolic value (`this.x`, a read through a parameter) went into every function above it, per call
 
 <a id="cput"></a>`cput`(C, T, CD, Key, VK, X) either:
 
 1. if [`dput`](#dput)(C, T, CD, Key, VK, X);
-2. if [`wputc`](#wputc)(C, S, CD, Key, VK, X) and [`at_call`](#at_call)(C, S, `input`, T).
+2. if [`wputm`](#wputm)(C, S, CD, Key, VK, X) and [`at_call`](#at_call)(C, S, `input`, T).
 
 <a id="sx_wcls"></a>`sx_wcls`(H, T, CD, Key, N, X) either:
 
