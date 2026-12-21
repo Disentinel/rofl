@@ -1999,7 +1999,8 @@ at_call[flow](C, S, input, T) :- applies[flow](C, G), sx_wthis[flow](G, S), supe
 wput[flow](C, S, Key, input, X) :- applies[flow](C, G), sx_wsum[flow](G, S, Key, input, X).
 wput[flow](C, S, Key, VK, X) :- applies[flow](C, G), sx_wsum_in[flow](G, S, Key, Y), at_call[flow](C, Y, VK, X).
 wputc[flow](C, S, CD, Key, input, X) :- applies[flow](C, G), sx_wcls[flow](G, S, CD, Key, input, X).
-wputc[flow](C, S, CD, Key, VK, X) :- applies[flow](C, G), sx_wcls_in[flow](G, S, CD, Key, Y), at_call[flow](C, Y, VK, X).
+wputm[flow](C, S, CD, Key, VK, X) :- applies[flow](C, G), sx_wcls_in[flow](G, S, CD, Key, Y), at_call[flow](C, Y, VK, X).
+wputc[flow](C, S, CD, Key, VK, X) :- wputm[flow](C, S, CD, Key, VK, X).
 -- a write onto an instance a call made lands on that call's label (`lset`), read where the label is
 -- (`via_holds`), not on the object every such call made: `o.set(v)` on vscode's one `new ObservableValue` made
 -- every observable hold every value any was set to; a value that is the callee's input stays on the object
@@ -2031,6 +2032,7 @@ sx_wconst[flow](G, S) :- sx_wsum[flow](G, S, _, lit, _).
 sx_runs[flow](G, S, G, S) :- sx_wconst[flow](G, S).
 sx_wconst[flow](G, S) :- sx_wcls[flow](G, S, _, _, node, _).
 sx_wconst[flow](G, S) :- sx_wcls[flow](G, S, _, _, lit, _).
+sx_wconst[flow](G, S) :- sx_wcls[flow](G, S, _, _, input, _).
 sx_runs[flow](H, T, M, SM) :- applies[flow](C, G), sx_runs[flow](G, S, M, SM), at_call[flow](C, S, input, T),
                                  input_of[flow](T, H).
 -- Where a call on the input decides the method, the input says only the key it is called with (`on_in`), and the
@@ -2054,6 +2056,7 @@ sx_mset[flow](I, Key, inst, X) :- lands[flow](I, M, SM), sx_wsum[flow](M, SM, Ke
 sx_mset[flow](I, Key, lit, X)  :- lands[flow](I, M, SM), sx_wsum[flow](M, SM, Key, lit, X).
 sx_mset[flow](I, Key, node, X) :- lands_isa[flow](I, M, SM, CD), sx_wcls[flow](M, SM, CD, Key, node, X).
 sx_mset[flow](I, Key, lit, X)  :- lands_isa[flow](I, M, SM, CD), sx_wcls[flow](M, SM, CD, Key, lit, X).
+sx_mset[flow](I, Key, input, X) :- lands_isa[flow](I, M, SM, CD), sx_wcls[flow](M, SM, CD, Key, input, X), not input_param[flow](X, _, _).
 -- onto the caller's input: the caller's summary
 sx_wsum[flow](H, T, Key, node, X)  :- wput[flow](C, S, Key, node, X), at_call[flow](C, S, input, T), input_of[flow](T, H).
 sx_wsum[flow](H, T, Key, inst, X)  :- wput[flow](C, S, Key, inst, X), at_call[flow](C, S, input, T), input_of[flow](T, H).
@@ -2067,9 +2070,12 @@ sx_wsum_in[flow](H, T, Key, X)     :- wput[flow](C, S, Key, input, X), at_call[f
 dput[flow](C, T, CD, Key, VK, X) :- recv_key[flow](C, R, MKey), may_be[flow](R, input, T), applies[flow](C, G),
                                     sx_wthis[flow](G, S), wput[flow](C, S, Key, VK, X), sx_lookup[flow](CD, MKey, G).
 dput[flow](C, T, CD, Key, VK, X) :- recv_key[flow](C, R, MKey), may_be[flow](R, input, T), applies[flow](C, G),
-                                    sx_wthis[flow](G, S), wputc[flow](C, S, CD, Key, VK, X), sx_lookup[flow](CD, MKey, G).
+                                    sx_wthis[flow](G, S), wputm[flow](C, S, CD, Key, VK, X), sx_lookup[flow](CD, MKey, G).
+-- a value the callee's own write decides (not one the call hands it, `wputm`) is not copied into the caller: it runs
+-- from where it was written (`sx_runs`) and lands where an instance is (`lands_isa`); copied, each write of a
+-- symbolic value (`this.x`, a read through a parameter) went into every function above it, per call
 cput[flow](C, T, CD, Key, VK, X) :- dput[flow](C, T, CD, Key, VK, X).
-cput[flow](C, T, CD, Key, VK, X) :- wputc[flow](C, S, CD, Key, VK, X), at_call[flow](C, S, input, T).
+cput[flow](C, T, CD, Key, VK, X) :- wputm[flow](C, S, CD, Key, VK, X), at_call[flow](C, S, input, T).
 sx_wcls[flow](H, T, CD, Key, node, X)  :- cput[flow](_, T, CD, Key, node, X), input_of[flow](T, H).
 sx_wcls[flow](H, T, CD, Key, lit, X)   :- cput[flow](_, T, CD, Key, lit, X), input_of[flow](T, H).
 sx_wcls[flow](H, T, CD, Key, input, X) :- cput[flow](_, T, CD, Key, input, X), input_of[flow](T, H), not input_of[flow](X, H).
