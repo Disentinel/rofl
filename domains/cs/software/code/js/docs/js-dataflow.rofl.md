@@ -4848,15 +4848,24 @@ The member Key of a node O holds a node V if [`sx_mwrite`](js-concat.rofl.md#sx_
 > input is named apart (`sx_wsum_in`) and becomes this call's argument; a write onto the caller's input is the
 > caller's summary in turn, so a summary composes through its callees and a recursion is a fixpoint.
 
-<a id="sx_wsum"></a>`sx_wsum`(G, S, Key, N, X) either:
+<a id="sx_wsum"></a>`sx_wsum`(G, S, Key, `node`, X) if all of:
+  - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
+  - [`input_of`](#input_of)(S, G);
+  - [`inside`](#inside)(G, Obj);
+  - [`may_be`](js-api-effects.rofl.md#may_be)(V, `node`, X).
+
+> an instance a call made is written with its label: kept in a field it is still that call's instance
+
+`sx_wsum`(G, S, Key, N, X) either:
 
 1. if all of:
    - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
    - [`input_of`](#input_of)(S, G);
    - [`inside`](#inside)(G, Obj);
-   - [`own_node`](#own_node)(V, X);
-   - N is `node`;
+   - [`may_be`](js-api-effects.rofl.md#may_be)(V, `inst`, X);
+   - N is `inst`;
 2. if all of:
    - [`mwrite_sum`](#mwrite_sum)(Obj, Key, V);
    - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, S);
@@ -5219,7 +5228,7 @@ In the flow:
 > the caller's summary says which function's own writes land on which of its inputs (`sx_runs`; where a
 > call on the input decides the method, the key in `on_in` and the class in `cls_runs`), and an instance reads them where they were written.
 
-<a id="sx_wconst"></a>`sx_wconst`(G, S) if [`sx_wsum`](#sx_wsum)(G, S, something, `node` or `lit`, something).
+<a id="sx_wconst"></a>`sx_wconst`(G, S) if [`sx_wsum`](#sx_wsum)(G, S, something, `node` or `inst` or `lit`, something).
 
 <a id="sx_runs"></a>`sx_runs`(G, S, G, S) if [`sx_wconst`](#sx_wconst)(G, S).
 
@@ -5290,12 +5299,13 @@ In the flow:
 `sx_mset`(I, Key, N, X) either:
 
 1. if [`lands`](#lands)(I, M, SM), [`sx_wsum`](#sx_wsum)(M, SM, Key, `node`, X), and N is `node`;
-2. if [`lands`](#lands)(I, M, SM), [`sx_wsum`](#sx_wsum)(M, SM, Key, `lit`, X), and N is `lit`;
-3. if all of:
+2. if [`lands`](#lands)(I, M, SM), [`sx_wsum`](#sx_wsum)(M, SM, Key, `inst`, X), and N is `inst`;
+3. if [`lands`](#lands)(I, M, SM), [`sx_wsum`](#sx_wsum)(M, SM, Key, `lit`, X), and N is `lit`;
+4. if all of:
    - [`lands_isa`](#lands_isa)(I, M, SM, CD);
    - [`sx_wcls`](#sx_wcls)(M, SM, CD, Key, `node`, X);
    - N is `node`;
-4. if all of:
+5. if all of:
    - [`lands_isa`](#lands_isa)(I, M, SM, CD);
    - [`sx_wcls`](#sx_wcls)(M, SM, CD, Key, `lit`, X);
    - N is `lit`.
@@ -5310,11 +5320,16 @@ In the flow:
    - [`input_of`](#input_of)(T, H);
    - N is `node`;
 2. if all of:
+   - [`wput`](#wput)(C, S, Key, `inst`, X);
+   - [`at_call`](#at_call)(C, S, `input`, T);
+   - [`input_of`](#input_of)(T, H);
+   - N is `inst`;
+3. if all of:
    - [`wput`](#wput)(C, S, Key, `lit`, X);
    - [`at_call`](#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H);
    - N is `lit`;
-3. if all of:
+4. if all of:
    - [`wput`](#wput)(C, S, Key, `input`, X);
    - [`at_call`](#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H);
@@ -6342,13 +6357,76 @@ In the flow:
 1. if [`run`](#run)(I, M) and [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, something);
 2. if [`run`](#run)(I, M) and [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(M, K).
 
-<a id="key_node"></a>`key_node`(I, K, I2) either:
+<a id="key_node"></a>`key_node`(I, K, I2) if [`key_of`](#key_of)(I, K, `node`, I2).
 
-1. if [`key_of`](#key_of)(I, K, `node`, I2);
-2. if [`key_of`](#key_of)(I, K, `inst`, via(something, I2));
-3. if [`key_of`](#key_of)(I, K, `input`, T) and [`input_node`](#input_node)(T, I2).
+> an instance a call made, kept in a field, is run under the label of that call (`lrun`), not as the object every
+> such call made: `this.obs.get()` read Derived's `_value` as every derived of vscode
+> (f_a_function_an_instance_holds_is_called_per_instance)
 
-<a id="ret_of"></a>`ret_of`(I, M, VK, X) either:
+<a id="lrun"></a>`lrun`(C, O, M2) if all of:
+  - [`run`](#run)(I, M);
+  - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, M2);
+  - [`key_of`](#key_of)(I, K, `inst`, via(C, O)).
+
+`lrun`(C2, O2, M3) if all of:
+  - [`lrun`](#lrun)(C, O, M2);
+  - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M2, K, M3);
+  - [`via_holds`](#via_holds)(C, O, K, `inst`, via(C2, O2)).
+
+`run`(I, M3) if all of:
+  - [`lrun`](#lrun)(C, O, M2);
+  - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M2, K, M3);
+  - [`via_holds`](#via_holds)(C, O, K, `node`, I).
+
+<a id="wants"></a>`wants`(C, O, Key) either:
+
+1. if [`lrun`](#lrun)(C, O, M) and [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(M, Key);
+2. if [`lrun`](#lrun)(C, O, M) and [`sx_ret_fcall`](#sx_ret_fcall)(M, Key);
+3. if [`lrun`](#lrun)(C, O, M) and [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, Key, something).
+
+<a id="lfn"></a>`lfn`(C, O, K, G) either:
+
+1. if all of:
+   - [`lrun`](#lrun)(C, O, M);
+   - [`sx_ret_fcall`](#sx_ret_fcall)(M, K);
+   - [`via_holds`](#via_holds)(C, O, K, `node`, G);
+2. if all of:
+   - [`lrun`](#lrun)(C, O, M);
+   - [`sx_ret_fcall`](#sx_ret_fcall)(M, K);
+   - [`via_holds`](#via_holds)(C, O, K, `input`, T);
+   - [`input_node`](#input_node)(T, G).
+
+<a id="lret"></a>`lret`(C, O, M, VK, X) either:
+
+1. if all of:
+   - [`lrun`](#lrun)(C, O, M);
+   - [`sx_ret_field`](js-surface.rofl.md#sx_ret_field)(M, Key);
+   - [`via_holds`](#via_holds)(C, O, Key, VK, X);
+2. if all of:
+   - [`lrun`](#lrun)(C, O, M);
+   - [`sx_ret_fcall`](#sx_ret_fcall)(M, K);
+   - [`lfn`](#lfn)(C, O, K, G);
+   - [`fcall_ret`](#fcall_ret)(G, VK, X);
+3. if all of:
+   - [`lrun`](#lrun)(C, O, M);
+   - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, M2);
+   - [`via_holds`](#via_holds)(C, O, K, `inst`, via(C2, O2));
+   - [`lret`](#lret)(C2, O2, M2, VK, X);
+4. if all of:
+   - [`lrun`](#lrun)(C, O, M);
+   - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, M2);
+   - [`via_holds`](#via_holds)(C, O, K, `node`, I);
+   - [`ret_of`](#ret_of)(I, M2, VK, X).
+
+<a id="ret_of"></a>`ret_of`(I, M, VK, X) if all of:
+  - [`run`](#run)(I, M);
+  - [`sx_ret_hop`](js-surface.rofl.md#sx_ret_hop)(M, K, M2);
+  - [`key_of`](#key_of)(I, K, `inst`, via(C, O));
+  - [`lret`](#lret)(C, O, M2, VK, X).
+
+`key_node`(I, K, I2) if [`key_of`](#key_of)(I, K, `input`, T) and [`input_node`](#input_node)(T, I2).
+
+`ret_of`(I, M, VK, X) either:
 
 1. if all of:
    - [`run`](#run)(I, M);
@@ -6455,7 +6533,7 @@ In the flow:
   - [`fcall_held`](#fcall_held)(I, K, G);
   - [`fcall_ret`](#fcall_ret)(G, VK, X).
 
-<a id="wants"></a>`wants`(C, O, K) if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)).
+`wants`(C, O, K) if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)).
 
 <a id="via_fn"></a>`via_fn`(C, O, K, G) either:
 
