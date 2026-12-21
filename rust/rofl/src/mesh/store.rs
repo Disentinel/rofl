@@ -893,8 +893,8 @@ impl Arrangement {
         let mut hs = Vec::new();
         let batch = Batch::made(tag, rows, w, &self.ks, Some(&mut hs));
         self.note_keys(hs);
-        // merge what is older than the batch being added
-        while self.batches.len() >= 2 {
+        // merge what is older than the batch being added; a world a wall stopped reads its batches as they are
+        while self.batches.len() >= 2 && !crate::mesh::eval::stopped() {
             let n = self.batches.len();
             // (a change's rows stay apart from what came before it while it is evaluated: read as new against them)
             // (nor is a batch merged whose rows the change took out: read as before it, they are still there)
