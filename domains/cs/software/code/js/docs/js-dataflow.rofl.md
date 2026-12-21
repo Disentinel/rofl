@@ -6724,7 +6724,9 @@ In the flow:
   - [`fcall_held`](#fcall_held)(I, K, G);
   - [`fcall_ret`](#fcall_ret)(G, VK, X).
 
-<a id="via_fk"></a>`via_fk`(C, O, K) if [`via_sum`](#via_sum)(C, O, something, `input`, fcall(something, K)).
+<a id="via_fkey"></a>`via_fkey`(C, O, K, Key, M) if [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(M, K)).
+
+<a id="via_fk"></a>`via_fk`(C, O, K) if [`via_fkey`](#via_fkey)(C, O, K, something, something).
 
 `wants`(C, O, K) if [`via_fk`](#via_fk)(C, O, K).
 
@@ -6741,17 +6743,21 @@ In the flow:
 > waits for that function's caller, as the function does: read here it was every function any caller hands, so every
 > derived of vscode held the value of every other
 
+<a id="via_fpk"></a>`via_fpk`(C, O, K) if all of:
+  - [`via_fk`](#via_fk)(C, O, K);
+  - [`via_holds`](#via_holds)(C, O, K, `input`, T);
+  - [`input_param`](#input_param)(T, something, something).
+
 `via_holds`(C, O, Key, N, E) either:
 
 1. if all of:
-   - [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(M, K));
-   - [`via_holds`](#via_holds)(C, O, K, `input`, T);
-   - [`input_param`](#input_param)(T, something, something);
+   - [`via_fpk`](#via_fpk)(C, O, K);
+   - [`via_fkey`](#via_fkey)(C, O, K, Key, M);
    - N is `input`;
    - E is fcall(M, K);
 2. if all of:
-   - [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(something, K));
    - [`via_fn`](#via_fn)(C, O, K, G);
+   - [`via_fkey`](#via_fkey)(C, O, K, Key, something);
    - [`fcall_ret`](#fcall_ret)(G, N, E).
 
 `sx_mset`(I, Key, `input`, fcall(M, K)) if [`lands`](#lands)(I, M, SM) and [`sx_wsum`](#sx_wsum)(M, SM, Key, `input`, fcall(M, K)).

@@ -728,8 +728,10 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pfcall_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", sx_ret_pfcall).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", fcall_k).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", fcall_held).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", via_fkey).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", via_fk).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", via_fn).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", via_fpk).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", wanted_inst).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", via_obj).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_via).
