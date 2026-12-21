@@ -2116,8 +2116,25 @@ pub fn main(args: Vec<String>) {
             shown[i] |= w.derived.contains(&r.name);
         }
     }
+    // a world handed whole that a wall of the machine stops keeps no image: its rows are gathered for the questions
+    // alone, what places their answers and what the run prints (whole vscode: 5.6 -> 13.2 GB gathering every
+    // relation after the clock, then the kernel's kill)
+    let mut cut_shown = shown.clone();
+    for (i, r) in prog.rels.iter().enumerate() {
+        // (a question names its relation with its book, or without it where the book is the world's own)
+        let asked = questions.iter().any(|q| q.split('(').next().map(str::trim).is_some_and(|n| n == r.name || (!n.contains('[') && r.name.split('[').next() == Some(n))));
+        if asked || r.name.ends_with("[fixpointplan]") || r.name.ends_with("[tree]") {
+            cut_shown[i] = true;
+            if let Some(f) = r.fin {
+                cut_shown[f] = true;
+            }
+        }
+    }
     if state || hand {
         shown.iter_mut().for_each(|s| *s = true);
+    }
+    if state {
+        cut_shown.iter_mut().for_each(|s| *s = true);
     }
     let printed = shown.clone();
     // a promise's rows are gathered to be judged, not printed
@@ -2135,7 +2152,11 @@ pub fn main(args: Vec<String>) {
     for (i, r) in prog.rels.iter().enumerate() {
         shown[i] |= strata && r.name.starts_with("stratum[") || asks_out && !r.name.starts_with('$');
     }
+    for (c, s) in cut_shown.iter_mut().zip(&shown) {
+        *c &= *s;
+    }
     let shown = Arc::new(shown);
+    let cut_shown = Arc::new(cut_shown);
     let stats: Arc<Mutex<Vec<eval::Stats>>> = Arc::new(Mutex::new(Vec::new()));
     // what a round of cells stratified by data left unknown, for the next round
     let unk_rows: Arc<Mutex<Vec<(usize, Vec<u64>)>>> = Arc::new(Mutex::new(Vec::new()));
@@ -2301,6 +2322,7 @@ pub fn main(args: Vec<String>) {
         let keep_all = Arc::clone(&keep_all);
         let results = Arc::clone(&results2);
         let shown = Arc::clone(&shown2);
+        let cut_shown = Arc::clone(&cut_shown);
         let sets_bytes = Arc::clone(&sets_bytes2);
         let wit_bytes = Arc::clone(&wit_bytes2);
         let wit_n = Arc::clone(&wit_n2);
@@ -2529,8 +2551,10 @@ pub fn main(args: Vec<String>) {
                                                 }
                                             }
                                         }
+                                        let stopped = eval::stopped();
                                         for (r, set) in wk.cx.sets.iter().enumerate() {
                                             let e = &mut res[r];
+                                            let gather = if stopped { cut_shown[r] } else { shown[r] };
                                             if wk.cx.gone[r].is_none() && !shown[r] {
                                                 eval::promise_rows(&wk.prog.rels[r].name, r, set, wk.cx.peers);
                                             }
@@ -2548,7 +2572,7 @@ pub fn main(args: Vec<String>) {
                                                 for row in set.held().filter(|row| wk.prog.rels[r].open || !row.contains(&eval::any())) {
                                                     e.0 += 1;
                                                     e.1 = e.1.wrapping_add(val::hash_row(7, row));
-                                                    if shown[r] || wk.prog.rels[r].open {
+                                                    if gather || wk.prog.rels[r].open {
                                                         e.2.extend_from_slice(row);
                                                     }
                                                 }
@@ -2559,7 +2583,7 @@ pub fn main(args: Vec<String>) {
                                                 for row in set.rows.chunks(set.w).filter(|row| !row.contains(&eval::any())) {
                                                     e.0 += 1;
                                                     e.1 = e.1.wrapping_add(val::hash_row(7, row));
-                                                    if shown[r] {
+                                                    if gather {
                                                         e.2.extend_from_slice(row);
                                                     }
                                                 }
@@ -2567,7 +2591,7 @@ pub fn main(args: Vec<String>) {
                                             }
                                             e.0 += set.n;
                                             e.1 = set.rows.chunks(set.w).fold(e.1, |h, row| h.wrapping_add(val::hash_row(7, row)));
-                                            if shown[r] || wk.prog.rels[r].open {
+                                            if gather || wk.prog.rels[r].open {
                                                 e.2.extend_from_slice(&set.rows);
                                             }
                                         }
