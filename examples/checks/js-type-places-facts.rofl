@@ -1411,6 +1411,362 @@ attr[ast_oxc](n6bfea2ec3c1d21c9_bjba00260l3k9, async, false).
 attr[ast_oxc](n6bfea2ec3c1d21c9_bjba00260l3k9, declare, false).
 child[ast_oxc](n6bfea2ec3c1d21c9_0pj23vedr1ivd, declaration, 0, n6bfea2ec3c1d21c9_bjba00260l3k9).
 child[ast_oxc](n6bfea2ec3c1d21c9_root, body, 18, n6bfea2ec3c1d21c9_0pj23vedr1ivd).
+node[ast_oxc](n6bfea2ec3c1d21c9_3u06dasllapl8, export_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_3u06dasllapl8, 26).
+node[ast_oxc](n6bfea2ec3c1d21c9_b8srntknh0e49, tsinterface_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_b8srntknh0e49, 26).
+end[ast_oxc](n6bfea2ec3c1d21c9_b8srntknh0e49, 26).
+node[ast_oxc](n6bfea2ec3c1d21c9_p5t8h5nucu743, binding_identifier, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_p5t8h5nucu743, 26).
+attr[ast_oxc](n6bfea2ec3c1d21c9_p5t8h5nucu743, name, "IFolder").
+child[ast_oxc](n6bfea2ec3c1d21c9_b8srntknh0e49, id, 0, n6bfea2ec3c1d21c9_p5t8h5nucu743).
+node[ast_oxc](n6bfea2ec3c1d21c9_kouqg7a538764, tsinterface_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_kouqg7a538764, 26).
+end[ast_oxc](n6bfea2ec3c1d21c9_kouqg7a538764, 26).
+node[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, tsmethod_signature, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, 26).
+node[ast_oxc](n6bfea2ec3c1d21c9_qqu4jmm8errg4, identifier_name, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_qqu4jmm8errg4, 26).
+attr[ast_oxc](n6bfea2ec3c1d21c9_qqu4jmm8errg4, name, "path").
+child[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, key, 0, n6bfea2ec3c1d21c9_qqu4jmm8errg4).
+node[ast_oxc](n6bfea2ec3c1d21c9_a96jpb7sg6la5, formal_parameters, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_a96jpb7sg6la5, 26).
+attr[ast_oxc](n6bfea2ec3c1d21c9_a96jpb7sg6la5, kind, "Signature").
+child[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, params, 0, n6bfea2ec3c1d21c9_a96jpb7sg6la5).
+node[ast_oxc](n6bfea2ec3c1d21c9_qi0n7ia5tdj27, tstype_annotation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_qi0n7ia5tdj27, 26).
+node[ast_oxc](n6bfea2ec3c1d21c9_83uug8akgb65a, tsstring_keyword, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_83uug8akgb65a, 26).
+child[ast_oxc](n6bfea2ec3c1d21c9_qi0n7ia5tdj27, type_annotation, 0, n6bfea2ec3c1d21c9_83uug8akgb65a).
+child[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, return_type, 0, n6bfea2ec3c1d21c9_qi0n7ia5tdj27).
+attr[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, computed, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, optional, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_hi8pqoul3e0n, kind, "Method").
+child[ast_oxc](n6bfea2ec3c1d21c9_kouqg7a538764, body, 0, n6bfea2ec3c1d21c9_hi8pqoul3e0n).
+child[ast_oxc](n6bfea2ec3c1d21c9_b8srntknh0e49, body, 0, n6bfea2ec3c1d21c9_kouqg7a538764).
+attr[ast_oxc](n6bfea2ec3c1d21c9_b8srntknh0e49, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_3u06dasllapl8, declaration, 0, n6bfea2ec3c1d21c9_b8srntknh0e49).
+child[ast_oxc](n6bfea2ec3c1d21c9_root, body, 19, n6bfea2ec3c1d21c9_3u06dasllapl8).
+node[ast_oxc](n6bfea2ec3c1d21c9_n6b92nt5399s4, export_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_n6b92nt5399s4, 27).
+node[ast_oxc](n6bfea2ec3c1d21c9_edgbshbcdb4jd, tsinterface_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_edgbshbcdb4jd, 27).
+end[ast_oxc](n6bfea2ec3c1d21c9_edgbshbcdb4jd, 27).
+node[ast_oxc](n6bfea2ec3c1d21c9_f0ps4kevre4g4, binding_identifier, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_f0ps4kevre4g4, 27).
+attr[ast_oxc](n6bfea2ec3c1d21c9_f0ps4kevre4g4, name, "IWatched").
+child[ast_oxc](n6bfea2ec3c1d21c9_edgbshbcdb4jd, id, 0, n6bfea2ec3c1d21c9_f0ps4kevre4g4).
+node[ast_oxc](n6bfea2ec3c1d21c9_l0d38t87uf7pb, tsinterface_heritage, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_l0d38t87uf7pb, 27).
+node[ast_oxc](n6bfea2ec3c1d21c9_pg0ece4lg22qc, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_pg0ece4lg22qc, 27).
+attr[ast_oxc](n6bfea2ec3c1d21c9_pg0ece4lg22qc, name, "IFolder").
+child[ast_oxc](n6bfea2ec3c1d21c9_l0d38t87uf7pb, type_name, 0, n6bfea2ec3c1d21c9_pg0ece4lg22qc).
+child[ast_oxc](n6bfea2ec3c1d21c9_edgbshbcdb4jd, extends, 0, n6bfea2ec3c1d21c9_l0d38t87uf7pb).
+node[ast_oxc](n6bfea2ec3c1d21c9_a1vpm068pigfc, tsinterface_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_a1vpm068pigfc, 27).
+end[ast_oxc](n6bfea2ec3c1d21c9_a1vpm068pigfc, 27).
+node[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, tsmethod_signature, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, 27).
+node[ast_oxc](n6bfea2ec3c1d21c9_8kmaud8jf972f, identifier_name, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_8kmaud8jf972f, 27).
+attr[ast_oxc](n6bfea2ec3c1d21c9_8kmaud8jf972f, name, "watch").
+child[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, key, 0, n6bfea2ec3c1d21c9_8kmaud8jf972f).
+node[ast_oxc](n6bfea2ec3c1d21c9_iljk0i8arvll5, formal_parameters, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_iljk0i8arvll5, 27).
+attr[ast_oxc](n6bfea2ec3c1d21c9_iljk0i8arvll5, kind, "Signature").
+child[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, params, 0, n6bfea2ec3c1d21c9_iljk0i8arvll5).
+node[ast_oxc](n6bfea2ec3c1d21c9_ptn7b7moctkr5, tstype_annotation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ptn7b7moctkr5, 27).
+node[ast_oxc](n6bfea2ec3c1d21c9_ro7sh2rm7htv4, tsvoid_keyword, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ro7sh2rm7htv4, 27).
+child[ast_oxc](n6bfea2ec3c1d21c9_ptn7b7moctkr5, type_annotation, 0, n6bfea2ec3c1d21c9_ro7sh2rm7htv4).
+child[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, return_type, 0, n6bfea2ec3c1d21c9_ptn7b7moctkr5).
+attr[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, computed, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, optional, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_iqlqrp6utqad5, kind, "Method").
+child[ast_oxc](n6bfea2ec3c1d21c9_a1vpm068pigfc, body, 0, n6bfea2ec3c1d21c9_iqlqrp6utqad5).
+child[ast_oxc](n6bfea2ec3c1d21c9_edgbshbcdb4jd, body, 0, n6bfea2ec3c1d21c9_a1vpm068pigfc).
+attr[ast_oxc](n6bfea2ec3c1d21c9_edgbshbcdb4jd, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_n6b92nt5399s4, declaration, 0, n6bfea2ec3c1d21c9_edgbshbcdb4jd).
+child[ast_oxc](n6bfea2ec3c1d21c9_root, body, 20, n6bfea2ec3c1d21c9_n6b92nt5399s4).
+node[ast_oxc](n6bfea2ec3c1d21c9_ske8o8muhn2tb, export_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ske8o8muhn2tb, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, tsinterface_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, 28).
+end[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_0k9ibuci3i57c, binding_identifier, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_0k9ibuci3i57c, 28).
+attr[ast_oxc](n6bfea2ec3c1d21c9_0k9ibuci3i57c, name, "IHeld").
+child[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, id, 0, n6bfea2ec3c1d21c9_0k9ibuci3i57c).
+node[ast_oxc](n6bfea2ec3c1d21c9_f0naaetv29sab, tstype_parameter_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_f0naaetv29sab, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_4jlijr7vdo37c, tstype_parameter, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_4jlijr7vdo37c, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_o5npi4v6hdp46, binding_identifier, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_o5npi4v6hdp46, 28).
+attr[ast_oxc](n6bfea2ec3c1d21c9_o5npi4v6hdp46, name, "T").
+child[ast_oxc](n6bfea2ec3c1d21c9_4jlijr7vdo37c, name, 0, n6bfea2ec3c1d21c9_o5npi4v6hdp46).
+child[ast_oxc](n6bfea2ec3c1d21c9_f0naaetv29sab, params, 0, n6bfea2ec3c1d21c9_4jlijr7vdo37c).
+child[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, type_parameters, 0, n6bfea2ec3c1d21c9_f0naaetv29sab).
+node[ast_oxc](n6bfea2ec3c1d21c9_4lu9hnbql90dd, tsinterface_heritage, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_4lu9hnbql90dd, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_s6obqcrjad3u, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_s6obqcrjad3u, 28).
+attr[ast_oxc](n6bfea2ec3c1d21c9_s6obqcrjad3u, name, "IFolder").
+child[ast_oxc](n6bfea2ec3c1d21c9_4lu9hnbql90dd, type_name, 0, n6bfea2ec3c1d21c9_s6obqcrjad3u).
+child[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, extends, 0, n6bfea2ec3c1d21c9_4lu9hnbql90dd).
+node[ast_oxc](n6bfea2ec3c1d21c9_9mb2p4g6os79f, tsinterface_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_9mb2p4g6os79f, 28).
+end[ast_oxc](n6bfea2ec3c1d21c9_9mb2p4g6os79f, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, tsmethod_signature, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_6p7gh7c7in4hc, identifier_name, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_6p7gh7c7in4hc, 28).
+attr[ast_oxc](n6bfea2ec3c1d21c9_6p7gh7c7in4hc, name, "get").
+child[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, key, 0, n6bfea2ec3c1d21c9_6p7gh7c7in4hc).
+node[ast_oxc](n6bfea2ec3c1d21c9_8lul6754uh4u3, formal_parameters, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_8lul6754uh4u3, 28).
+attr[ast_oxc](n6bfea2ec3c1d21c9_8lul6754uh4u3, kind, "Signature").
+child[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, params, 0, n6bfea2ec3c1d21c9_8lul6754uh4u3).
+node[ast_oxc](n6bfea2ec3c1d21c9_0r3jlm4pqa7p8, tstype_annotation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_0r3jlm4pqa7p8, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_2efbqu91rbtge, tstype_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_2efbqu91rbtge, 28).
+node[ast_oxc](n6bfea2ec3c1d21c9_mlevc7ttpn803, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_mlevc7ttpn803, 28).
+attr[ast_oxc](n6bfea2ec3c1d21c9_mlevc7ttpn803, name, "T").
+child[ast_oxc](n6bfea2ec3c1d21c9_2efbqu91rbtge, type_name, 0, n6bfea2ec3c1d21c9_mlevc7ttpn803).
+child[ast_oxc](n6bfea2ec3c1d21c9_0r3jlm4pqa7p8, type_annotation, 0, n6bfea2ec3c1d21c9_2efbqu91rbtge).
+child[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, return_type, 0, n6bfea2ec3c1d21c9_0r3jlm4pqa7p8).
+attr[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, computed, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, optional, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_i7vbbklcg4gu3, kind, "Method").
+child[ast_oxc](n6bfea2ec3c1d21c9_9mb2p4g6os79f, body, 0, n6bfea2ec3c1d21c9_i7vbbklcg4gu3).
+child[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, body, 0, n6bfea2ec3c1d21c9_9mb2p4g6os79f).
+attr[ast_oxc](n6bfea2ec3c1d21c9_ik6iudmkuqs14, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_ske8o8muhn2tb, declaration, 0, n6bfea2ec3c1d21c9_ik6iudmkuqs14).
+child[ast_oxc](n6bfea2ec3c1d21c9_root, body, 21, n6bfea2ec3c1d21c9_ske8o8muhn2tb).
+node[ast_oxc](n6bfea2ec3c1d21c9_mvfnl2792cquc, export_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_mvfnl2792cquc, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, class, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, 29).
+end[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_kllhebda86rh9, binding_identifier, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_kllhebda86rh9, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_kllhebda86rh9, name, "Disk").
+child[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, id, 0, n6bfea2ec3c1d21c9_kllhebda86rh9).
+node[ast_oxc](n6bfea2ec3c1d21c9_bgdmqia19dna3, tsclass_implements, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_bgdmqia19dna3, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_cde3kfjac4k12, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_cde3kfjac4k12, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_cde3kfjac4k12, name, "IWatched").
+child[ast_oxc](n6bfea2ec3c1d21c9_bgdmqia19dna3, expression, 0, n6bfea2ec3c1d21c9_cde3kfjac4k12).
+child[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, implements, 0, n6bfea2ec3c1d21c9_bgdmqia19dna3).
+node[ast_oxc](n6bfea2ec3c1d21c9_vbg6jign9ee83, class_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_vbg6jign9ee83, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, method_definition, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, 29).
+end[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, type, "MethodDefinition").
+attr[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, kind, "Method").
+attr[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, computed, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, static, false).
+node[ast_oxc](n6bfea2ec3c1d21c9_4n81lrrt7al35, identifier_name, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_4n81lrrt7al35, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_4n81lrrt7al35, name, "path").
+child[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, key, 0, n6bfea2ec3c1d21c9_4n81lrrt7al35).
+node[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, function, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, 29).
+end[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_dm64m3hr43ob2, formal_parameters, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_dm64m3hr43ob2, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_dm64m3hr43ob2, kind, "UniqueFormalParameters").
+child[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, params, 0, n6bfea2ec3c1d21c9_dm64m3hr43ob2).
+node[ast_oxc](n6bfea2ec3c1d21c9_ofac5bu0jc7f2, tstype_annotation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ofac5bu0jc7f2, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_hhrbgohnd8e4d, tsstring_keyword, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_hhrbgohnd8e4d, 29).
+child[ast_oxc](n6bfea2ec3c1d21c9_ofac5bu0jc7f2, type_annotation, 0, n6bfea2ec3c1d21c9_hhrbgohnd8e4d).
+child[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, return_type, 0, n6bfea2ec3c1d21c9_ofac5bu0jc7f2).
+node[ast_oxc](n6bfea2ec3c1d21c9_1c8gh402in1k6, function_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_1c8gh402in1k6, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_ka1se9uefns35, return_statement, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ka1se9uefns35, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_4c0mepkgruv47, string_literal, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_4c0mepkgruv47, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_4c0mepkgruv47, value, "disk").
+child[ast_oxc](n6bfea2ec3c1d21c9_ka1se9uefns35, argument, 0, n6bfea2ec3c1d21c9_4c0mepkgruv47).
+child[ast_oxc](n6bfea2ec3c1d21c9_1c8gh402in1k6, statements, 0, n6bfea2ec3c1d21c9_ka1se9uefns35).
+child[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, body, 0, n6bfea2ec3c1d21c9_1c8gh402in1k6).
+attr[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, type, "FunctionExpression").
+attr[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, generator, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, async, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_hncst09c3c97f, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, value, 0, n6bfea2ec3c1d21c9_hncst09c3c97f).
+attr[ast_oxc](n6bfea2ec3c1d21c9_e91g2d1oehqj8, optional, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_vbg6jign9ee83, body, 0, n6bfea2ec3c1d21c9_e91g2d1oehqj8).
+node[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, method_definition, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, 29).
+end[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, type, "MethodDefinition").
+attr[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, kind, "Method").
+attr[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, computed, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, static, false).
+node[ast_oxc](n6bfea2ec3c1d21c9_07gg5rn2alod4, identifier_name, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_07gg5rn2alod4, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_07gg5rn2alod4, name, "watch").
+child[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, key, 0, n6bfea2ec3c1d21c9_07gg5rn2alod4).
+node[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, function, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, 29).
+end[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_3didmnvq4vfs4, formal_parameters, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_3didmnvq4vfs4, 29).
+attr[ast_oxc](n6bfea2ec3c1d21c9_3didmnvq4vfs4, kind, "UniqueFormalParameters").
+child[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, params, 0, n6bfea2ec3c1d21c9_3didmnvq4vfs4).
+node[ast_oxc](n6bfea2ec3c1d21c9_9i7e5522gtev7, tstype_annotation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_9i7e5522gtev7, 29).
+node[ast_oxc](n6bfea2ec3c1d21c9_ce4rmkj6qhaff, tsvoid_keyword, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ce4rmkj6qhaff, 29).
+child[ast_oxc](n6bfea2ec3c1d21c9_9i7e5522gtev7, type_annotation, 0, n6bfea2ec3c1d21c9_ce4rmkj6qhaff).
+child[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, return_type, 0, n6bfea2ec3c1d21c9_9i7e5522gtev7).
+node[ast_oxc](n6bfea2ec3c1d21c9_7ea3r9b1249j5, function_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_7ea3r9b1249j5, 29).
+child[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, body, 0, n6bfea2ec3c1d21c9_7ea3r9b1249j5).
+attr[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, type, "FunctionExpression").
+attr[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, generator, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, async, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_1cl8b38gno4d8, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, value, 0, n6bfea2ec3c1d21c9_1cl8b38gno4d8).
+attr[ast_oxc](n6bfea2ec3c1d21c9_mgkkaijmih109, optional, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_vbg6jign9ee83, body, 1, n6bfea2ec3c1d21c9_mgkkaijmih109).
+child[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, body, 0, n6bfea2ec3c1d21c9_vbg6jign9ee83).
+attr[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, type, "ClassDeclaration").
+attr[ast_oxc](n6bfea2ec3c1d21c9_f8spaqk7bpj71, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_mvfnl2792cquc, declaration, 0, n6bfea2ec3c1d21c9_f8spaqk7bpj71).
+child[ast_oxc](n6bfea2ec3c1d21c9_root, body, 22, n6bfea2ec3c1d21c9_mvfnl2792cquc).
+node[ast_oxc](n6bfea2ec3c1d21c9_pl2i9dfsnuq9c, export_declaration, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_pl2i9dfsnuq9c, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, class, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, 30).
+end[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_4ohbc1rcf4dub, binding_identifier, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_4ohbc1rcf4dub, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_4ohbc1rcf4dub, name, "Cache").
+child[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, id, 0, n6bfea2ec3c1d21c9_4ohbc1rcf4dub).
+node[ast_oxc](n6bfea2ec3c1d21c9_0ege5ru10qege, tsclass_implements, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_0ege5ru10qege, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_o5fb34q6m379f, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_o5fb34q6m379f, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_o5fb34q6m379f, name, "IHeld").
+child[ast_oxc](n6bfea2ec3c1d21c9_0ege5ru10qege, expression, 0, n6bfea2ec3c1d21c9_o5fb34q6m379f).
+node[ast_oxc](n6bfea2ec3c1d21c9_k6cv820nv9mkf, tstype_parameter_instantiation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_k6cv820nv9mkf, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_fmn76ceiuc17b, tstype_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_fmn76ceiuc17b, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_3bet9lrv2emb5, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_3bet9lrv2emb5, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_3bet9lrv2emb5, name, "Key").
+child[ast_oxc](n6bfea2ec3c1d21c9_fmn76ceiuc17b, type_name, 0, n6bfea2ec3c1d21c9_3bet9lrv2emb5).
+child[ast_oxc](n6bfea2ec3c1d21c9_k6cv820nv9mkf, params, 0, n6bfea2ec3c1d21c9_fmn76ceiuc17b).
+child[ast_oxc](n6bfea2ec3c1d21c9_0ege5ru10qege, type_arguments, 0, n6bfea2ec3c1d21c9_k6cv820nv9mkf).
+child[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, implements, 0, n6bfea2ec3c1d21c9_0ege5ru10qege).
+node[ast_oxc](n6bfea2ec3c1d21c9_bmdkidon63gpc, class_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_bmdkidon63gpc, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, method_definition, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, 30).
+end[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, type, "MethodDefinition").
+attr[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, kind, "Method").
+attr[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, computed, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, static, false).
+node[ast_oxc](n6bfea2ec3c1d21c9_33eul45v36tpd, identifier_name, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_33eul45v36tpd, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_33eul45v36tpd, name, "path").
+child[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, key, 0, n6bfea2ec3c1d21c9_33eul45v36tpd).
+node[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, function, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, 30).
+end[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_u1kpnitdtsnd5, formal_parameters, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_u1kpnitdtsnd5, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_u1kpnitdtsnd5, kind, "UniqueFormalParameters").
+child[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, params, 0, n6bfea2ec3c1d21c9_u1kpnitdtsnd5).
+node[ast_oxc](n6bfea2ec3c1d21c9_4aelm1uolvat5, tstype_annotation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_4aelm1uolvat5, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_sc6mnutb61dd2, tsstring_keyword, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_sc6mnutb61dd2, 30).
+child[ast_oxc](n6bfea2ec3c1d21c9_4aelm1uolvat5, type_annotation, 0, n6bfea2ec3c1d21c9_sc6mnutb61dd2).
+child[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, return_type, 0, n6bfea2ec3c1d21c9_4aelm1uolvat5).
+node[ast_oxc](n6bfea2ec3c1d21c9_eq6gout5gvgl5, function_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_eq6gout5gvgl5, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_jpob96m842ia8, return_statement, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_jpob96m842ia8, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_hejp0vo444mnd, string_literal, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_hejp0vo444mnd, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_hejp0vo444mnd, value, "cache").
+child[ast_oxc](n6bfea2ec3c1d21c9_jpob96m842ia8, argument, 0, n6bfea2ec3c1d21c9_hejp0vo444mnd).
+child[ast_oxc](n6bfea2ec3c1d21c9_eq6gout5gvgl5, statements, 0, n6bfea2ec3c1d21c9_jpob96m842ia8).
+child[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, body, 0, n6bfea2ec3c1d21c9_eq6gout5gvgl5).
+attr[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, type, "FunctionExpression").
+attr[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, generator, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, async, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_e6iggjqma9tp, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, value, 0, n6bfea2ec3c1d21c9_e6iggjqma9tp).
+attr[ast_oxc](n6bfea2ec3c1d21c9_m1v7ie7a56su, optional, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_bmdkidon63gpc, body, 0, n6bfea2ec3c1d21c9_m1v7ie7a56su).
+node[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, method_definition, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, 30).
+end[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, type, "MethodDefinition").
+attr[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, kind, "Method").
+attr[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, computed, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, static, false).
+node[ast_oxc](n6bfea2ec3c1d21c9_kkf8bii5lpv43, identifier_name, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_kkf8bii5lpv43, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_kkf8bii5lpv43, name, "get").
+child[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, key, 0, n6bfea2ec3c1d21c9_kkf8bii5lpv43).
+node[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, function, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, 30).
+end[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_6766fam5u5rf5, formal_parameters, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_6766fam5u5rf5, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_6766fam5u5rf5, kind, "UniqueFormalParameters").
+child[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, params, 0, n6bfea2ec3c1d21c9_6766fam5u5rf5).
+node[ast_oxc](n6bfea2ec3c1d21c9_jro3j2j7alqt7, tstype_annotation, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_jro3j2j7alqt7, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_k0dvhlsqrf3d1, tstype_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_k0dvhlsqrf3d1, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_8evk9q2vvu6d8, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_8evk9q2vvu6d8, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_8evk9q2vvu6d8, name, "Key").
+child[ast_oxc](n6bfea2ec3c1d21c9_k0dvhlsqrf3d1, type_name, 0, n6bfea2ec3c1d21c9_8evk9q2vvu6d8).
+child[ast_oxc](n6bfea2ec3c1d21c9_jro3j2j7alqt7, type_annotation, 0, n6bfea2ec3c1d21c9_k0dvhlsqrf3d1).
+child[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, return_type, 0, n6bfea2ec3c1d21c9_jro3j2j7alqt7).
+node[ast_oxc](n6bfea2ec3c1d21c9_ne1nd2a6lssme, function_body, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_ne1nd2a6lssme, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_frtspusl9hhb1, return_statement, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_frtspusl9hhb1, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_7kcm4ctilidkf, new_expression, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_7kcm4ctilidkf, 30).
+node[ast_oxc](n6bfea2ec3c1d21c9_83mhaeul6rtu2, identifier_reference, "src/model.ts").
+line[ast_oxc](n6bfea2ec3c1d21c9_83mhaeul6rtu2, 30).
+attr[ast_oxc](n6bfea2ec3c1d21c9_83mhaeul6rtu2, name, "Key").
+child[ast_oxc](n6bfea2ec3c1d21c9_7kcm4ctilidkf, callee, 0, n6bfea2ec3c1d21c9_83mhaeul6rtu2).
+child[ast_oxc](n6bfea2ec3c1d21c9_frtspusl9hhb1, argument, 0, n6bfea2ec3c1d21c9_7kcm4ctilidkf).
+child[ast_oxc](n6bfea2ec3c1d21c9_ne1nd2a6lssme, statements, 0, n6bfea2ec3c1d21c9_frtspusl9hhb1).
+child[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, body, 0, n6bfea2ec3c1d21c9_ne1nd2a6lssme).
+attr[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, type, "FunctionExpression").
+attr[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, generator, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, async, false).
+attr[ast_oxc](n6bfea2ec3c1d21c9_kkg0ttmea90v7, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, value, 0, n6bfea2ec3c1d21c9_kkg0ttmea90v7).
+attr[ast_oxc](n6bfea2ec3c1d21c9_uqahv7vfk3n16, optional, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_bmdkidon63gpc, body, 1, n6bfea2ec3c1d21c9_uqahv7vfk3n16).
+child[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, body, 0, n6bfea2ec3c1d21c9_bmdkidon63gpc).
+attr[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, type, "ClassDeclaration").
+attr[ast_oxc](n6bfea2ec3c1d21c9_etihfqa0mf53, declare, false).
+child[ast_oxc](n6bfea2ec3c1d21c9_pl2i9dfsnuq9c, declaration, 0, n6bfea2ec3c1d21c9_etihfqa0mf53).
+child[ast_oxc](n6bfea2ec3c1d21c9_root, body, 23, n6bfea2ec3c1d21c9_pl2i9dfsnuq9c).
 file[ast_oxc](n6bfea2ec3c1d21c9_root, "src/model.ts").
 node[ast_oxc](nb806346f997bc11d_root, program, "src/use.ts").
 line[ast_oxc](nb806346f997bc11d_root, 1).
@@ -3312,6 +3668,165 @@ attr[ast_oxc](nb806346f997bc11d_qaohcdjimfvc5, async, true).
 attr[ast_oxc](nb806346f997bc11d_qaohcdjimfvc5, declare, false).
 child[ast_oxc](nb806346f997bc11d_2hkvrvif2dc64, declaration, 0, nb806346f997bc11d_qaohcdjimfvc5).
 child[ast_oxc](nb806346f997bc11d_root, body, 6, nb806346f997bc11d_2hkvrvif2dc64).
+node[ast_oxc](nb806346f997bc11d_h0uqacmukv7e6, export_declaration, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_h0uqacmukv7e6, 53).
+node[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, function, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, 53).
+end[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, 57).
+node[ast_oxc](nb806346f997bc11d_rrc5r5b0eaue2, binding_identifier, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_rrc5r5b0eaue2, 53).
+attr[ast_oxc](nb806346f997bc11d_rrc5r5b0eaue2, name, "places").
+child[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, id, 0, nb806346f997bc11d_rrc5r5b0eaue2).
+node[ast_oxc](nb806346f997bc11d_lgbae2b40ru3, formal_parameters, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_lgbae2b40ru3, 53).
+attr[ast_oxc](nb806346f997bc11d_lgbae2b40ru3, kind, "FormalParameter").
+node[ast_oxc](nb806346f997bc11d_bonmc0bm3fhp1, formal_parameter, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_bonmc0bm3fhp1, 53).
+attr[ast_oxc](nb806346f997bc11d_bonmc0bm3fhp1, optional, false).
+attr[ast_oxc](nb806346f997bc11d_bonmc0bm3fhp1, readonly, false).
+node[ast_oxc](nb806346f997bc11d_g9jj0ir21tn04, binding_identifier, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_g9jj0ir21tn04, 53).
+attr[ast_oxc](nb806346f997bc11d_g9jj0ir21tn04, name, "f").
+child[ast_oxc](nb806346f997bc11d_bonmc0bm3fhp1, pattern, 0, nb806346f997bc11d_g9jj0ir21tn04).
+node[ast_oxc](nb806346f997bc11d_eagtk0gs70it4, tstype_annotation, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_eagtk0gs70it4, 53).
+node[ast_oxc](nb806346f997bc11d_e3s5ghligmr17, tstype_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_e3s5ghligmr17, 53).
+node[ast_oxc](nb806346f997bc11d_lbilm4b8msd07, tsqualified_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_lbilm4b8msd07, 53).
+node[ast_oxc](nb806346f997bc11d_4ag815rjhtkua, identifier_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_4ag815rjhtkua, 53).
+attr[ast_oxc](nb806346f997bc11d_4ag815rjhtkua, name, "model").
+child[ast_oxc](nb806346f997bc11d_lbilm4b8msd07, left, 0, nb806346f997bc11d_4ag815rjhtkua).
+node[ast_oxc](nb806346f997bc11d_0b53cuorh0bb7, identifier_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_0b53cuorh0bb7, 53).
+attr[ast_oxc](nb806346f997bc11d_0b53cuorh0bb7, name, "IFolder").
+child[ast_oxc](nb806346f997bc11d_lbilm4b8msd07, right, 0, nb806346f997bc11d_0b53cuorh0bb7).
+child[ast_oxc](nb806346f997bc11d_e3s5ghligmr17, type_name, 0, nb806346f997bc11d_lbilm4b8msd07).
+child[ast_oxc](nb806346f997bc11d_eagtk0gs70it4, type_annotation, 0, nb806346f997bc11d_e3s5ghligmr17).
+child[ast_oxc](nb806346f997bc11d_bonmc0bm3fhp1, type_annotation, 0, nb806346f997bc11d_eagtk0gs70it4).
+child[ast_oxc](nb806346f997bc11d_lgbae2b40ru3, items, 0, nb806346f997bc11d_bonmc0bm3fhp1).
+node[ast_oxc](nb806346f997bc11d_jlbsrqj6fgsdc, formal_parameter, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_jlbsrqj6fgsdc, 53).
+attr[ast_oxc](nb806346f997bc11d_jlbsrqj6fgsdc, optional, false).
+attr[ast_oxc](nb806346f997bc11d_jlbsrqj6fgsdc, readonly, false).
+node[ast_oxc](nb806346f997bc11d_inqhcc5jrs532, binding_identifier, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_inqhcc5jrs532, 53).
+attr[ast_oxc](nb806346f997bc11d_inqhcc5jrs532, name, "h").
+child[ast_oxc](nb806346f997bc11d_jlbsrqj6fgsdc, pattern, 0, nb806346f997bc11d_inqhcc5jrs532).
+node[ast_oxc](nb806346f997bc11d_r4fpo6nv1qp46, tstype_annotation, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_r4fpo6nv1qp46, 53).
+node[ast_oxc](nb806346f997bc11d_mf086l1dpphaf, tstype_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_mf086l1dpphaf, 53).
+node[ast_oxc](nb806346f997bc11d_ebjf1fnsmhpp5, tsqualified_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_ebjf1fnsmhpp5, 53).
+node[ast_oxc](nb806346f997bc11d_sqonnles6ivac, identifier_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_sqonnles6ivac, 53).
+attr[ast_oxc](nb806346f997bc11d_sqonnles6ivac, name, "model").
+child[ast_oxc](nb806346f997bc11d_ebjf1fnsmhpp5, left, 0, nb806346f997bc11d_sqonnles6ivac).
+node[ast_oxc](nb806346f997bc11d_lqrlnve9rqcn3, identifier_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_lqrlnve9rqcn3, 53).
+attr[ast_oxc](nb806346f997bc11d_lqrlnve9rqcn3, name, "IHeld").
+child[ast_oxc](nb806346f997bc11d_ebjf1fnsmhpp5, right, 0, nb806346f997bc11d_lqrlnve9rqcn3).
+child[ast_oxc](nb806346f997bc11d_mf086l1dpphaf, type_name, 0, nb806346f997bc11d_ebjf1fnsmhpp5).
+node[ast_oxc](nb806346f997bc11d_qsqd22qg3bk13, tstype_parameter_instantiation, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_qsqd22qg3bk13, 53).
+node[ast_oxc](nb806346f997bc11d_h9tn9ovhj5r15, tstype_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_h9tn9ovhj5r15, 53).
+node[ast_oxc](nb806346f997bc11d_oier0b1rn8n3a, identifier_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_oier0b1rn8n3a, 53).
+attr[ast_oxc](nb806346f997bc11d_oier0b1rn8n3a, name, "Key").
+child[ast_oxc](nb806346f997bc11d_h9tn9ovhj5r15, type_name, 0, nb806346f997bc11d_oier0b1rn8n3a).
+child[ast_oxc](nb806346f997bc11d_qsqd22qg3bk13, params, 0, nb806346f997bc11d_h9tn9ovhj5r15).
+child[ast_oxc](nb806346f997bc11d_mf086l1dpphaf, type_arguments, 0, nb806346f997bc11d_qsqd22qg3bk13).
+child[ast_oxc](nb806346f997bc11d_r4fpo6nv1qp46, type_annotation, 0, nb806346f997bc11d_mf086l1dpphaf).
+child[ast_oxc](nb806346f997bc11d_jlbsrqj6fgsdc, type_annotation, 0, nb806346f997bc11d_r4fpo6nv1qp46).
+child[ast_oxc](nb806346f997bc11d_lgbae2b40ru3, items, 1, nb806346f997bc11d_jlbsrqj6fgsdc).
+child[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, params, 0, nb806346f997bc11d_lgbae2b40ru3).
+node[ast_oxc](nb806346f997bc11d_vnov7ab0ik4o, tstype_annotation, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_vnov7ab0ik4o, 53).
+node[ast_oxc](nb806346f997bc11d_4fboanrl8r0a5, tsvoid_keyword, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_4fboanrl8r0a5, 53).
+child[ast_oxc](nb806346f997bc11d_vnov7ab0ik4o, type_annotation, 0, nb806346f997bc11d_4fboanrl8r0a5).
+child[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, return_type, 0, nb806346f997bc11d_vnov7ab0ik4o).
+node[ast_oxc](nb806346f997bc11d_hkmufrc468ou5, function_body, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_hkmufrc468ou5, 53).
+node[ast_oxc](nb806346f997bc11d_7rv0mtbdji2c9, expression_statement, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_7rv0mtbdji2c9, 54).
+node[ast_oxc](nb806346f997bc11d_c1vb9opdhtsi8, call_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_c1vb9opdhtsi8, 54).
+attr[ast_oxc](nb806346f997bc11d_c1vb9opdhtsi8, optional, false).
+node[ast_oxc](nb806346f997bc11d_6eag88g501u2e, static_member_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_6eag88g501u2e, 54).
+attr[ast_oxc](nb806346f997bc11d_6eag88g501u2e, optional, false).
+node[ast_oxc](nb806346f997bc11d_d9o6u40hrvbb8, identifier_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_d9o6u40hrvbb8, 54).
+attr[ast_oxc](nb806346f997bc11d_d9o6u40hrvbb8, name, "f").
+child[ast_oxc](nb806346f997bc11d_6eag88g501u2e, object, 0, nb806346f997bc11d_d9o6u40hrvbb8).
+node[ast_oxc](nb806346f997bc11d_kbbjoqd3hfsad, identifier_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_kbbjoqd3hfsad, 54).
+attr[ast_oxc](nb806346f997bc11d_kbbjoqd3hfsad, name, "path").
+child[ast_oxc](nb806346f997bc11d_6eag88g501u2e, property, 0, nb806346f997bc11d_kbbjoqd3hfsad).
+child[ast_oxc](nb806346f997bc11d_c1vb9opdhtsi8, callee, 0, nb806346f997bc11d_6eag88g501u2e).
+child[ast_oxc](nb806346f997bc11d_7rv0mtbdji2c9, expression, 0, nb806346f997bc11d_c1vb9opdhtsi8).
+child[ast_oxc](nb806346f997bc11d_hkmufrc468ou5, statements, 0, nb806346f997bc11d_7rv0mtbdji2c9).
+node[ast_oxc](nb806346f997bc11d_l84modh2jdde1, expression_statement, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_l84modh2jdde1, 55).
+node[ast_oxc](nb806346f997bc11d_v4hpeko0mavs, call_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_v4hpeko0mavs, 55).
+attr[ast_oxc](nb806346f997bc11d_v4hpeko0mavs, optional, false).
+node[ast_oxc](nb806346f997bc11d_55cmf6hq5bnhd, static_member_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_55cmf6hq5bnhd, 55).
+attr[ast_oxc](nb806346f997bc11d_55cmf6hq5bnhd, optional, false).
+node[ast_oxc](nb806346f997bc11d_s55foo706dd2c, identifier_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_s55foo706dd2c, 55).
+attr[ast_oxc](nb806346f997bc11d_s55foo706dd2c, name, "h").
+child[ast_oxc](nb806346f997bc11d_55cmf6hq5bnhd, object, 0, nb806346f997bc11d_s55foo706dd2c).
+node[ast_oxc](nb806346f997bc11d_d38umns9vo4ve, identifier_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_d38umns9vo4ve, 55).
+attr[ast_oxc](nb806346f997bc11d_d38umns9vo4ve, name, "path").
+child[ast_oxc](nb806346f997bc11d_55cmf6hq5bnhd, property, 0, nb806346f997bc11d_d38umns9vo4ve).
+child[ast_oxc](nb806346f997bc11d_v4hpeko0mavs, callee, 0, nb806346f997bc11d_55cmf6hq5bnhd).
+child[ast_oxc](nb806346f997bc11d_l84modh2jdde1, expression, 0, nb806346f997bc11d_v4hpeko0mavs).
+child[ast_oxc](nb806346f997bc11d_hkmufrc468ou5, statements, 1, nb806346f997bc11d_l84modh2jdde1).
+node[ast_oxc](nb806346f997bc11d_a4l92djj8s2a9, expression_statement, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_a4l92djj8s2a9, 56).
+node[ast_oxc](nb806346f997bc11d_gf5sfdapi2v3a, call_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_gf5sfdapi2v3a, 56).
+attr[ast_oxc](nb806346f997bc11d_gf5sfdapi2v3a, optional, false).
+node[ast_oxc](nb806346f997bc11d_acve7f5tvjfg7, static_member_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_acve7f5tvjfg7, 56).
+attr[ast_oxc](nb806346f997bc11d_acve7f5tvjfg7, optional, false).
+node[ast_oxc](nb806346f997bc11d_k11t8ajrmss6c, call_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_k11t8ajrmss6c, 56).
+attr[ast_oxc](nb806346f997bc11d_k11t8ajrmss6c, optional, false).
+node[ast_oxc](nb806346f997bc11d_g1b9ra0en38da, static_member_expression, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_g1b9ra0en38da, 56).
+attr[ast_oxc](nb806346f997bc11d_g1b9ra0en38da, optional, false).
+node[ast_oxc](nb806346f997bc11d_ic121nfcv33rc, identifier_reference, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_ic121nfcv33rc, 56).
+attr[ast_oxc](nb806346f997bc11d_ic121nfcv33rc, name, "h").
+child[ast_oxc](nb806346f997bc11d_g1b9ra0en38da, object, 0, nb806346f997bc11d_ic121nfcv33rc).
+node[ast_oxc](nb806346f997bc11d_mj7h75a3dn2b2, identifier_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_mj7h75a3dn2b2, 56).
+attr[ast_oxc](nb806346f997bc11d_mj7h75a3dn2b2, name, "get").
+child[ast_oxc](nb806346f997bc11d_g1b9ra0en38da, property, 0, nb806346f997bc11d_mj7h75a3dn2b2).
+child[ast_oxc](nb806346f997bc11d_k11t8ajrmss6c, callee, 0, nb806346f997bc11d_g1b9ra0en38da).
+child[ast_oxc](nb806346f997bc11d_acve7f5tvjfg7, object, 0, nb806346f997bc11d_k11t8ajrmss6c).
+node[ast_oxc](nb806346f997bc11d_2qs4rlogcmumd, identifier_name, "src/use.ts").
+line[ast_oxc](nb806346f997bc11d_2qs4rlogcmumd, 56).
+attr[ast_oxc](nb806346f997bc11d_2qs4rlogcmumd, name, "evaluate").
+child[ast_oxc](nb806346f997bc11d_acve7f5tvjfg7, property, 0, nb806346f997bc11d_2qs4rlogcmumd).
+child[ast_oxc](nb806346f997bc11d_gf5sfdapi2v3a, callee, 0, nb806346f997bc11d_acve7f5tvjfg7).
+child[ast_oxc](nb806346f997bc11d_a4l92djj8s2a9, expression, 0, nb806346f997bc11d_gf5sfdapi2v3a).
+child[ast_oxc](nb806346f997bc11d_hkmufrc468ou5, statements, 2, nb806346f997bc11d_a4l92djj8s2a9).
+child[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, body, 0, nb806346f997bc11d_hkmufrc468ou5).
+attr[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, type, "FunctionDeclaration").
+attr[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, generator, false).
+attr[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, async, false).
+attr[ast_oxc](nb806346f997bc11d_q9esal9r7vuaa, declare, false).
+child[ast_oxc](nb806346f997bc11d_h0uqacmukv7e6, declaration, 0, nb806346f997bc11d_q9esal9r7vuaa).
+child[ast_oxc](nb806346f997bc11d_root, body, 7, nb806346f997bc11d_h0uqacmukv7e6).
 file[ast_oxc](nb806346f997bc11d_root, "src/use.ts").
 has_dir[fs](".", "src").
 has_file[fs]("src", "model.ts").

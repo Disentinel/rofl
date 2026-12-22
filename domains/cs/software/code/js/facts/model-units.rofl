@@ -2157,6 +2157,7 @@ unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_scope_kind).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", mark).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_arrow_expr).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_type_name_field).
+unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_heritage).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_type_ref_site).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ref).
 unit_concludes("domains/cs/software/code/js/oxc-roles.rofl", ox_ts_keyword).

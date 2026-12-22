@@ -50,3 +50,8 @@ export async function waits(p: Promise<Key[]>, q: Promise<Range>): Promise<void>
 	q.then((x) =>
 		x.text());
 }
+export function places(f: model.IFolder, h: model.IHeld<Key>): void {
+	f.path();
+	h.path();
+	h.get().evaluate();
+}

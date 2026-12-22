@@ -27,11 +27,10 @@ Reads:
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
   - <a id="strict"></a>`strict`
-- from outside these files, in the type:
-  - <a id="binary"></a>`binary`
 - from outside these files, in the value:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
+  - <a id="binary"></a>`binary`
   - <a id="binds"></a>`binds`
   - <a id="callee"></a>`callee`
   - <a id="decl"></a>`decl`
@@ -268,11 +267,11 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
 
 1. if [`assign`](#assign)(X, L, R) and [`gives`](#gives)(X, R);
 2. if [`assign`](#assign)(X, L, something) and [`logical`](#logical)(X, something, L, R);
-3. if [`assign`](#assign)(X, L, something) and [`binary`](#binary)(X, something, L, R) in the value.
+3. if [`assign`](#assign)(X, L, something) and [`binary`](#binary)(X, something, L, R).
 
-<a id="value_write"></a>`value_write`(X, L, R) if [`assign_op`](#assign_op)(X, L, R), unless [`binary`](#binary)(X, something, something, something) in the value.
+<a id="value_write"></a>`value_write`(X, L, R) if [`assign_op`](#assign_op)(X, L, R), unless [`binary`](#binary)(X, something, something, something).
 
-<a id="compound_write"></a>`compound_write`(X, L) if [`assign_op`](#assign_op)(X, L, something) and [`binary`](#binary)(X, something, something, something) in the value.
+<a id="compound_write"></a>`compound_write`(X, L) if [`assign_op`](#assign_op)(X, L, something) and [`binary`](#binary)(X, something, something, something).
 
 > a write whose new value the model computes nothing of, `x += v` and `x++`
 

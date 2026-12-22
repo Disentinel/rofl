@@ -57,10 +57,9 @@ Reads:
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="nth"></a>`nth`
-- from outside these files, in the type:
-  - <a id="binary"></a>`binary`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
+  - <a id="binary"></a>`binary`
   - <a id="callee"></a>`callee`
   - <a id="construct"></a>`construct`
   - <a id="literal"></a>`literal`
@@ -105,7 +104,7 @@ In the flow:
 
 In the code:
 
-<a id="plus_site"></a>`plus_site`(C, L, R) if [`binary`](#binary)(C, "+", L, R) in the value.
+<a id="plus_site"></a>`plus_site`(C, L, R) if [`binary`](#binary)(C, "+", L, R).
 
 <a id="plus_operand"></a>`plus_operand`(C, X) either:
 
@@ -134,7 +133,7 @@ In the flow:
 In the code:
 
 <a id="plus_assign"></a>`plus_assign`(X, L, Name, File) if all of:
-  - [`binary`](#binary)(X, "+", L, something) in the value;
+  - [`binary`](#binary)(X, "+", L, something);
   - [`assign`](#assign)(X, L, X);
   - [`ref`](#ref)(L, Name);
   - [`at`](#at)(X, File, something).
@@ -159,7 +158,7 @@ In the flow:
 
 <a id="mwrite"></a>`mwrite`(O, Key, X) if all of:
   - [`composed`](#composed)(X);
-  - [`binary`](#binary)(X, "+", L, something) in the value;
+  - [`binary`](#binary)(X, "+", L, something);
   - [`assign`](#assign)(X, L, X);
   - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
   - [`node_of`](js-dataflow.rofl.md#node_of)(Obj, O);

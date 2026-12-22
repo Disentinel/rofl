@@ -50,11 +50,10 @@ Reads:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
   - <a id="parent"></a>`parent`
-- from outside these files, in the type:
-  - <a id="binary"></a>`binary`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
+  - <a id="binary"></a>`binary`
   - <a id="class"></a>`class`
   - <a id="construct"></a>`construct`
   - <a id="discards"></a>`discards`
@@ -639,14 +638,14 @@ In the code:
 
 <a id="eff_op_inspects"></a>A node N inspects either:
 
-1. if [`binary`](#binary)(N, "===" or "!==", something, something) in the value;
+1. if [`binary`](#binary)(N, "===" or "!==", something, something);
 2. if [`unary`](#unary)(N, "typeof" or "void" or "!", something).
 
 In the flow:
 
 <a id="eff_op_beyond"></a>A node N runs the hook E either:
 
-1. if [`binary`](#binary)(N, "instanceof", something, something) in the value and E is `has_instance`;
+1. if [`binary`](#binary)(N, "instanceof", something, something) and E is `has_instance`;
 2. if [`unary`](#unary)(N, "delete", something) and E is `delete_own`.
 
 In the code:

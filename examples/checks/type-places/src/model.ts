@@ -23,3 +23,8 @@ export abstract class Sync {
 }
 export function sumBy<T>(xs: readonly T[], fn: (x: T) => number): number { return xs.length; }
 export function close<T extends ITextModel>(x: T): T { x.close(); return x; }
+export interface IFolder { path(): string; }
+export interface IWatched extends IFolder { watch(): void; }
+export interface IHeld<T> extends IFolder { get(): T; }
+export class Disk implements IWatched { path(): string { return 'disk'; } watch(): void { } }
+export class Cache implements IHeld<Key> { path(): string { return 'cache'; } get(): Key { return new Key(); } }
