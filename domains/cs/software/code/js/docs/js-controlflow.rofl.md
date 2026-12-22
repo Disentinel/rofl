@@ -24,8 +24,8 @@ Reads:
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
 - from js-modules: [export_default_site](js-modules.rofl.md#export_default_site)
 - from js-structure: [conditional_write](js-structure.rofl.md#conditional_write), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in)
-- from js-surface: [arg_count](js-surface.rofl.md#arg_count)
-- from js-surface, in the flow: [fn_nested](js-surface.rofl.md#fn_nested), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [sx_called](js-surface.rofl.md#sx_called), [sx_reach](js-surface.rofl.md#sx_reach), [sx_reached](js-surface.rofl.md#sx_reached)
+- from js-surface: [arg_count](js-surface.rofl.md#arg_count), [reached_unguarded](js-surface.rofl.md#reached_unguarded)
+- from js-surface, in the flow: [called_fn](js-surface.rofl.md#called_fn), [fn_nested](js-surface.rofl.md#fn_nested), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -83,9 +83,9 @@ Phrases this file defines in one step, each by the sentence it stands for:
 - <a id="hidden_call_sourced"></a>A node has a sourced hidden call if [the hidden call source](#hidden_call_src) of it is some node.
 - <a id="try_catches"></a>A node has a handler if [`tries`](#tries)(it, something).
 - <a id="caught_here"></a>A node is caught here if [`try_walk`](#try_walk)(something, it).
-- <a id="reached_unguarded"></a>F is reached unguarded if [`sx_reached`](js-surface.rofl.md#sx_reached)(F).
 - <a id="in_fn"></a>A node is inside a function if some function [is nearest to](#nearest_v) it.
 - <a id="entry_point"></a>F is an entry point if F [is exported](#exported_fn).
+- <a id="reachable"></a>F is reachable if F [is an entry point](#entry_point).
 
 ## 1. A POSITION THAT ONLY RUNS SOMETIMES — one row per (parent, arm), read from the roles (`executes_if`). `&&`,
 
@@ -1024,10 +1024,10 @@ A node
 
 <a id="guarded_call"></a>A call is a guarded call if it [is a call site](js-callgraph.rofl.md#call_site) in some file and it [is guarded](#guarded).
 
-> Both are the CALLEE's and their support is the callers': each caller publishes the call
-> (domains/cs/software/code/js/rules/js-surface.rofl `sx_called`, `sx_reached`), and the callee's volume reads them.
+> Both are the CALLEE's and their support is the callers' (domains/cs/software/code/js/rules/js-surface.rofl
+> `called_fn`, `reached_unguarded`).
 
-<a id="may_not_run"></a>F may not run if [`sx_called`](js-surface.rofl.md#sx_called)(F), unless F [is reached unguarded](#reached_unguarded).
+<a id="may_not_run"></a>F may not run if [`called_fn`](js-surface.rofl.md#called_fn)(F), unless F [is reached unguarded](js-surface.rofl.md#reached_unguarded).
 
 ## 7. TRANSITIVE REACHABILITY needs an ENTRY POINT: without one the question is
 
@@ -1075,29 +1075,18 @@ A node
    - E [is a default export site](js-modules.rofl.md#export_default_site);
    - unless F [is inside a function](#in_fn).
 
-> `export { f }` may hand on a function of another file: the exporting file publishes it, the function's file reads it
+> `export { f }` may hand on a function of another file
 
-In the flow:
-
-<a id="sx_entry"></a>`sx_entry`(F) if all of:
+F is exported if all of:
   - a node L [is exported locally as](js-dataflow.rofl.md#export_local) some name from some file;
   - [`node_of`](js-dataflow.rofl.md#node_of)(L, F);
   - [`fn_value`](js-surface.rofl.md#fn_value)(F);
   - unless [`fn_nested`](js-surface.rofl.md#fn_nested)(F).
 
-In the code:
+> ...and a top-level call runs on import, with no enclosing function, and so does a call from reachable code
+> (domains/cs/software/code/js/rules/js-surface.rofl).
 
-F is exported if [`sx_entry`](#sx_entry)(F).
-
-> ...and a top-level call runs on import, with no enclosing function. A top-level call and a call from reachable
-> code are published for the callee (`sx_reach`, domains/cs/software/code/js/rules/js-surface.rofl).
-
-<a id="reachable"></a>F is reachable either:
-
-1. if F [is an entry point](#entry_point);
-2. if [`sx_reach`](js-surface.rofl.md#sx_reach)(F).
-
-<a id="may_not_be_reached"></a>F may not be reached if [`sx_called`](js-surface.rofl.md#sx_called)(F), unless F [is reachable](#reachable).
+<a id="may_not_be_reached"></a>F may not be reached if [`called_fn`](js-surface.rofl.md#called_fn)(F), unless F [is reachable](#reachable).
 
 > A file with functions and no entry point reports every function dead — an
 > artefact of the seed, named. `has_entry` is [code]: a denominator, not a gate.

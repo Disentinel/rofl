@@ -1,7 +1,7 @@
 // chain.ts — a value's path above its proof. The engine's `why` writes every premise of every step; a value answer
 // (`side_effect_value(Site, F, V)`, `may_be_lit(E, V)`) is read as the few steps its value took. The step a value
 // took is the premise that carries the same value, its last argument: one of the value layer (may_be_*, the relations of
-// what a file offers, sx_*) first, else any premise relating something to it (a fact of one argument is about its value, not a
+// what a file offers, `HOP`) first, else any premise relating something to it (a fact of one argument is about its value, not a
 // step of it). The engine's text is read as it is, so both engines give one chain.
 // `folded` is the proof with the premises proved by finite failure counted, one line per step, instead of written.
 import type { Node } from './host.ts';
@@ -29,7 +29,8 @@ function factsOf(raw: string): { top: string; facts: Map<string, Fact> } {
 
 const relOf = (k: string) => k.slice(0, k.indexOf('(')).replace(/^nb__/, '').replace(/\[\w+\]$/, '');
 const argsOf = (k: string): string[] => k.slice(k.indexOf('(') + 1, -1).match(/"(?:[^"\\]|\\.)*"|[^,]+/g) ?? [];
-const VALUE = /^(may_be_|sx_)/;
+const HOP = /^(handed_out|open_obj|inst_put|wsum_in|wsum|wthis|wparam|wcls_in|wcls|wk_in|wkp|wkey|wk|wconst|wruns|class_writes|proto_lookup|mwrite|ret_obj_holds|proto_method|ran_out|made_out|out_inst|ancestor|ret_param_at|ret_plain_node|ret_plain_lit|ret_param_node|ret_param_lit|ret_own|ret_hop|ret_field|ret_pfield|ret_fcall|ret_self|ret_inst|ret_input|ret_undef|ret_this|ret_phop|ret_pfcall|gen_ret|gen_rlit|export_type|export_lit|whole_export|module_value|rest_elem|contract_pkg|cb_call|cb_arg|cb_fn|called_fn|handed_node|handed_lit|handed_short|global_open|global_key|mod_open|mod_key|mkey|store_pkey_obj|param_deref|keach|fn_ret_lib|fn_ret|svc_hit|hop_sink|field_sink|param_sink_at)$/;
+const VALUE = (rel: string) => rel.startsWith('may_be_') || HOP.test(rel);
 const NODE = /^n[0-9a-f]{8,16}_[0-9a-z]+$/;
 const unq = (s: string) => s.startsWith('"') ? JSON.parse(s) as string : s;
 
@@ -70,7 +71,7 @@ const ROLE: [string, (a: string[], label: (t?: string) => string) => string][] =
   ['module_object', () => 'the module'],
   ['binder', (a) => `reads ${unq(a[1])}`],
   ['ident_in', (a) => `reads ${unq(a[1])}`],
-  ['sx_ret_param', (a, label) => `returned by ${label(a[0])}, its argument ${a[1]}`],
+  ['ret_param_at', (a, label) => `returned by ${label(a[0])}, its argument ${a[1]}`],
   ['ret_plain', () => 'returned'],
   ['ret_param', () => 'returned'],
   ['ret_node_any', () => 'returned'],
@@ -106,7 +107,7 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
     steps.push(k);
     const v = argsOf(k).at(-1), kids: string[] = facts.get(k)?.kids ?? [];
     const carries: string[] = kids.filter((x) => x !== k && argsOf(x).length > 1 && argsOf(x).at(-1) === v);
-    k = carries.find((x) => VALUE.test(relOf(x))) ?? carries[0];
+    k = carries.find((x) => VALUE(relOf(x))) ?? carries[0];
   }
   if (steps.length < 2) return [];
   const node = (t?: string) => t && NODE.test(t) && nodes[t] ? nodes[t] : undefined;
@@ -122,22 +123,22 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
     if (i === 0) {
       const arg = kid(k, 'arg_at');
       what = arg ? `argument ${argsOf(arg)[1]} at the answer` : said(k, at);
-    } else if (/^sx_arg_/.test(rel)) {
+    } else if (/^handed_(lit|node|short)$/.test(rel)) {
       const call = kid(k, 'resolves');
       at = call ? argsOf(call)[0] : at;
       what = `argument ${a[1]} of ${label(a[0])}`;
-    } else if (/^sx_ret/.test(rel)) what = 'returned';
-    else if (/^sx_export_/.test(rel)) {
+    } else if (/^ret_(param_at|plain_node|plain_lit|param_node|param_lit|own|hop|field|pfield|fcall|self|inst|input|undef|this|phop|pfcall)$/.test(rel)) what = 'returned';
+    else if (/^export_(lit|type)$/.test(rel)) {
       at = kids.map(argsOf).find((x) => node(x[0]))?.[0];
       code = unq(a[1]);
       what = 'exported';
-    } else if (/^sx_/.test(rel)) what = 'handed on';
-    else if (VALUE.test(rel)) {
+    } else if (HOP.test(rel)) what = 'handed on';
+    else if (VALUE(rel)) {
       const role = ROLE.find(([r]) => kids.some((x) => relOf(x) === r));
       what = role ? role[1](argsOf(kids.find((x) => relOf(x) === role[0])!), label) : 'flows';
     } else what = said(k, at);
-    // a step of the same node as the one above it says nothing new; an `sx_*` step is a hop of its own
-    const sx = /^sx_/.test(rel);
+    // a step of the same node as the one above it says nothing new; a `HOP` step is a hop of its own
+    const sx = HOP.test(rel);
     if (i > 0 && at === last && !sx) return;
     if (!sx) last = at;
     const n = node(at);

@@ -107,13 +107,21 @@ const ROLE: [(&str, &str); 57] = [
     ("destructures_at", "destructured"), ("assigned", "assigned"), ("assign_binder", "assigned"), ("assign_param", "assigned"), ("plain_assign", "assigned"),
     ("assign_reaches_unscoped", "assigned"), ("module_target", "=module"), ("imports_name", "imported"), ("imports_default", "imported"),
     ("imports_ns", "imported"), ("require_site", "required"), ("cjs_exports", "module.exports"), ("cjs_module_exports", "module.exports"),
-    ("module_object", "the module"), ("binder", "=reads"), ("ident_in", "=reads"), ("sx_ret_param", "=ret_param"), ("ret_plain", "returned"),
+    ("module_object", "the module"), ("binder", "=reads"), ("ident_in", "=reads"), ("ret_param_at", "=ret_param"), ("ret_plain", "returned"),
     ("ret_param", "returned"), ("ret_node_any", "returned"), ("next_send", "sent to next()"), ("this_host", "this"), ("class_receiver", "this"),
     ("super_of", "super"), ("class_field_this", "a field"), ("class_method_of", "a method"), ("obj_method_of", "a method"),
     ("class_member_static", "a member"), ("class_member_proto", "a member"), ("member_value", "a member"), ("member_plain", "a member"),
     ("member_at", "a member"), ("class_named", "the class"), ("decorated_by", "decorated"), ("value_transparent", "passed through"),
     ("keyed_read_ordered", "got, put before it"), ("keyed_read_unordered", "got, put in an order not known"), ("resolves", "=call"),
 ];
+
+/// The relations a value crosses a function or a file by (playground/chain.ts `HOP`): what a call hands its callee, what it
+/// gets back, what a module exports, and the rest handed on.
+const HOPS: &str = "^(handed_out|open_obj|inst_put|wsum_in|wsum|wthis|wparam|wcls_in|wcls|wk_in|wkp|wkey|wk|wconst|wruns|class_writes|proto_lookup|mwrite|ret_obj_holds|proto_method|ran_out|made_out|out_inst|ancestor|ret_param_at|ret_plain_node|ret_plain_lit|ret_param_node|ret_param_lit|ret_own|ret_hop|ret_field|ret_pfield|ret_fcall|ret_self|ret_inst|ret_input|ret_undef|ret_this|ret_phop|ret_pfcall|gen_ret|gen_rlit|export_type|export_lit|whole_export|module_value|rest_elem|contract_pkg|cb_call|cb_arg|cb_fn|called_fn|handed_node|handed_lit|handed_short|global_open|global_key|mod_open|mod_key|mkey|store_pkey_obj|param_deref|keach|fn_ret_lib|fn_ret|svc_hit|hop_sink|field_sink|param_sink_at)$";
+const ARG_HOP: &str = "^handed_(lit|node|short)$";
+const RET_HOP: &str = "^ret_(param_at|plain_node|plain_lit|param_node|param_lit|own|hop|field|pfield|fcall|self|inst|input|undef|this|phop|pfcall)$";
+const EXPORT_HOP: &str = "^export_(lit|type)$";
+fn hop(rel: &str) -> bool { rx::test(HOPS, rel) }
 
 /// The chain of a value, if the proof has one (playground/chain.ts `chainOf`): from where the value is written to the answer, one line per
 /// step, where, the code, what the step is. `node`: the node of the code by that id.
@@ -135,7 +143,7 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
     if top.is_empty() { return Vec::new(); }
     let rel_of = |k: &str| -> String { let r = &k[..k.find('(').unwrap_or(k.len())]; rx::sub(r"\[\w+\]$", &rx::sub("^(?:nb|pic)__", r, false, ""), false, "") };
     let args_of = |k: &str| -> Vec<String> { let from = k.find('(').map(|i| i + 1).unwrap_or(0); rx::all(r#""(?:[^"\\]|\\.)*"|[^,]+"#, &k[from..k.len().saturating_sub(1).max(from)]) };
-    let value = |k: &str| rx::test("^(may_be_|sx_)", &rel_of(k));
+    let value = |k: &str| { let r = rel_of(k); r.starts_with("may_be_") || hop(&r) };
     let mut steps: Vec<String> = Vec::new();
     let mut seen = HashSet::new();
     let mut k = Some(top);
@@ -170,15 +178,15 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
         let mut code: Option<String> = None;
         let what = if i == 0 {
             match kid(k, "arg_at") { Some(x) => format!("argument {} at the answer", args_of(&x).get(1).cloned().unwrap_or_else(|| "undefined".into())), None => said(k, at.as_deref()) }
-        } else if rx::test("^sx_arg_", &rel) {
+        } else if rx::test(ARG_HOP, &rel) {
             if let Some(c) = kid(k, "resolves") { at = args_of(&c).first().cloned(); }
             format!("argument {} of {}", arg(1), label(&arg(0)))
-        } else if rx::test("^sx_ret", &rel) { "returned".into()
-        } else if rx::test("^sx_export_", &rel) {
+        } else if rx::test(RET_HOP, &rel) { "returned".into()
+        } else if rx::test(EXPORT_HOP, &rel) {
             at = ks.iter().map(|x| args_of(x)).find(|x| x.first().is_some_and(|t| get(t).is_some())).and_then(|x| x.first().cloned());
             code = Some(unq(&arg(1)));
             "exported".into()
-        } else if rx::test("^sx_", &rel) { "handed on".into()
+        } else if hop(&rel) { "handed on".into()
         } else if value(k) {
             match ROLE.iter().find(|(r, _)| ks.iter().any(|x| rel_of(x) == *r)) {
                 Some((r, w)) => {
@@ -196,7 +204,7 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
                 None => "flows".into(),
             }
         } else { said(k, at.as_deref()) };
-        let sx = rx::test("^sx_", &rel);
+        let sx = hop(&rel);
         if i > 0 && at == last && !sx { continue; }
         if !sx { last = at.clone(); }
         let n = at.as_deref().and_then(get);

@@ -38,7 +38,7 @@ Reads:
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [default_declaration](js-modules.rofl.md#default_declaration), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [reexport_spec](js-modules.rofl.md#reexport_spec), [spec_external](js-modules.rofl.md#spec_external), [spec_internal](js-modules.rofl.md#spec_internal)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
-- from js-surface: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [sx_arg_node](js-surface.rofl.md#sx_arg_node), [sx_module](js-surface.rofl.md#sx_module)
+- from js-surface: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [handed_node](js-surface.rofl.md#handed_node), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
 - from outside these files, in the ast_oxc:
   - <a id="child"></a>`child`
   - <a id="node"></a>`node`
@@ -954,7 +954,7 @@ In the code:
 
 In the flow:
 
-<a id="handed_fn"></a>F is handed the function at an index I G if [`sx_arg_node`](js-surface.rofl.md#sx_arg_node)(F, I, G) and [`fn_value`](js-surface.rofl.md#fn_value)(G).
+<a id="handed_fn"></a>F is handed the function at an index I G if [`handed_node`](js-surface.rofl.md#handed_node)(F, I, G) and [`fn_value`](js-surface.rofl.md#fn_value)(G).
 
 In the audit:
 
@@ -1110,7 +1110,7 @@ In the audit:
 > receiver is seen WHOLE: the expression is closed (`whole_expr`: every value
 > it may be is a node named here) and every such value is an object whose
 > members are all written in the corpus or carried by the library surface,
-> and nothing writes it out of sight (`sx_open`). Two answers, never one:
+> and nothing writes it out of sight (`open_obj`). Two answers, never one:
 > `missing_member_call[audit]` where no value has the key and nothing is open,
 > `member_unknown[audit]` where no value seen has it and something is open. A
 > call some value answers is neither. The corpus is the program: an importer
@@ -1306,9 +1306,9 @@ Declared as facts:
    - [`for_of`](js-structure.rofl.md#for_of)(S);
 6. if N is a [member access](js-dataflow.rofl.md#member_node_v) and [`enumerates`](#enumerates)(something, N, something).
 
-<a id="sx_mkey"></a>`sx_mkey`(O, Key) if [`member_written`](#member_written)(N) and [`member_any`](js-dataflow.rofl.md#member_any)(N, something, O, Key).
+<a id="mkey"></a>`mkey`(O, Key) if [`member_written`](#member_written)(N) and [`member_any`](js-dataflow.rofl.md#member_any)(N, something, O, Key).
 
-<a id="sx_open"></a>`sx_open`(O) either:
+<a id="open_obj"></a>`open_obj`(O) either:
 
 1. if all of:
    - [`placed`](#placed)(X);
@@ -1328,25 +1328,25 @@ Declared as facts:
 4. if all of:
    - [`node_of`](js-dataflow.rofl.md#node_of)(P, O);
    - [`literal_part`](#literal_part)(L, P);
-   - [`sx_open`](#sx_open)(L);
+   - [`open_obj`](#open_obj)(L);
 5. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(P, `input`, S);
    - [`literal_part`](#literal_part)(L, P);
-   - [`sx_open`](#sx_open)(L);
+   - [`open_obj`](#open_obj)(L);
    - [`input_data`](js-dataflow.rofl.md#input_data)(S, O);
 6. if all of:
    - [`stored_in`](#stored_in)(V, H);
-   - [`sx_open`](#sx_open)(H);
+   - [`open_obj`](#open_obj)(H);
    - [`node_of`](js-dataflow.rofl.md#node_of)(V, O);
 7. if all of:
    - [`stored_in`](#stored_in)(V, H);
-   - [`sx_open`](#sx_open)(H);
+   - [`open_obj`](#open_obj)(H);
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, `input`, S);
    - [`input_data`](js-dataflow.rofl.md#input_data)(S, O).
 
 > an object literal with a spread, a computed key or a `__proto__`
 
-`sx_open`(O) either:
+`open_obj`(O) either:
 
 1. if [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O) and [`spread_props`](#spread_props)(O, something, something);
 2. if all of:
@@ -1359,7 +1359,7 @@ Declared as facts:
 
 <a id="this_unfollowed"></a>`this_unfollowed`(F) if a node F [hosts](js-dataflow.rofl.md#this_host) some this, unless [`class_method`](js-dataflow.rofl.md#class_method)(something, F).
 
-`sx_open`(O) if all of:
+`open_obj`(O) if all of:
   - [`receivable`](#receivable)(O);
   - [the member](js-dataflow.rofl.md#member_value) some key of a node O holds a node V;
   - [`node_of`](js-dataflow.rofl.md#node_of)(V, F);
@@ -1368,25 +1368,25 @@ Declared as facts:
 > a class whose prototype may change: read as `C.prototype`, decorated, a base not
 > seen or open, a constructor returning a value
 
-`sx_open`(CD) if N [selects](js-dataflow.rofl.md#selects) "prototype" and [`member_obj_any`](js-dataflow.rofl.md#member_obj_any)(N, something, CD).
+`open_obj`(CD) if N [selects](js-dataflow.rofl.md#selects) "prototype" and [`member_obj_any`](js-dataflow.rofl.md#member_obj_any)(N, something, CD).
 
-`sx_open`(CD) if a node CD [is a class](js-dataflow.rofl.md#class_like) and [`decorated`](#decorated)(CD, something).
+`open_obj`(CD) if a node CD [is a class](js-dataflow.rofl.md#class_like) and [`decorated`](#decorated)(CD, something).
 
-`sx_open`(CD) if all of:
+`open_obj`(CD) if all of:
   - a node CD [is a class](js-dataflow.rofl.md#class_like);
   - [`class_slot`](js-dataflow.rofl.md#class_slot)(CD, M);
   - [`decorated`](#decorated)(M, something).
 
-`sx_open`(CD) if a node CD [is a class](js-dataflow.rofl.md#class_like) and [`type_open`](#type_open)(CD).
+`open_obj`(CD) if a node CD [is a class](js-dataflow.rofl.md#class_like) and [`type_open`](#type_open)(CD).
 
-`sx_open`(CD) if [the super](js-dataflow.rofl.md#super_of) of a class CD is a class SD and [`sx_open`](#sx_open)(SD).
+`open_obj`(CD) if [the super](js-dataflow.rofl.md#super_of) of a class CD is a class SD and [`open_obj`](#open_obj)(SD).
 
-`sx_open`(CD) if all of:
+`open_obj`(CD) if all of:
   - a class CD [has the method](js-dataflow.rofl.md#class_method_of) M;
   - M [is a constructor](#ctor_method);
   - M [returns](js-dataflow.rofl.md#returns) some node.
 
-`sx_open`(I) if [`isa`](js-dataflow.rofl.md#isa)(I, CD) and [`sx_open`](#sx_open)(CD).
+`open_obj`(I) if [`isa`](js-dataflow.rofl.md#isa)(I, CD) and [`open_obj`](#open_obj)(CD).
 
 > a value has the key: written in the corpus, or on Object.prototype, or on its library prototype
 
@@ -1405,7 +1405,7 @@ Declared as facts:
    - [`call_on`](#call_on)(C, O, Key);
    - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds some node;
    - unless O [is a class](js-dataflow.rofl.md#class_like);
-2. if [`call_on`](#call_on)(C, O, Key) and [`sx_mkey`](#sx_mkey)(O, Key);
+2. if [`call_on`](#call_on)(C, O, Key) and [`mkey`](#mkey)(O, Key);
 3. if all of:
    - [`call_on`](#call_on)(C, O, Key);
    - [`receivable`](#receivable)(O);
@@ -1434,8 +1434,8 @@ Declared as facts:
 4. if all of:
    - [`call_on`](#call_on)(C, O, something);
    - unless [`surveyed`](#surveyed)(O);
-   - unless [`sx_module`](js-surface.rofl.md#sx_module)(something, O);
-5. if [`call_on`](#call_on)(C, O, something) and [`sx_open`](#sx_open)(O).
+   - unless [`module_value`](js-surface.rofl.md#module_value)(something, O);
+5. if [`call_on`](#call_on)(C, O, something) and [`open_obj`](#open_obj)(O).
 
 > A class object answers its static half, inherited statics included, and what a
 > function has. It is open where it is `declare`d (no body to read) or a function
@@ -1528,13 +1528,13 @@ In the code:
 
 In the flow:
 
-<a id="sx_mod_key"></a>`sx_mod_key`(P, Key) if a node P [is the module object of](js-dataflow.rofl.md#module_object) File and [`export_key`](#export_key)(File, Key).
+<a id="mod_key"></a>`mod_key`(P, Key) if a node P [is the module object of](js-dataflow.rofl.md#module_object) File and [`export_key`](#export_key)(File, Key).
 
-<a id="sx_mod_open"></a>`sx_mod_open`(P) if a node P [is the module object of](js-dataflow.rofl.md#module_object) File and [`ns_open_file`](#ns_open_file)(File).
+<a id="mod_open"></a>`mod_open`(P) if a node P [is the module object of](js-dataflow.rofl.md#module_object) File and [`ns_open_file`](#ns_open_file)(File).
 
-`call_finds`(C) if [`call_on`](#call_on)(C, P, Key) and [`sx_mod_key`](#sx_mod_key)(P, Key).
+`call_finds`(C) if [`call_on`](#call_on)(C, P, Key) and [`mod_key`](#mod_key)(P, Key).
 
-`call_open`(C) if [`call_on`](#call_on)(C, P, something) and [`sx_mod_open`](#sx_mod_open)(P).
+`call_open`(C) if [`call_on`](#call_on)(C, P, something) and [`mod_open`](#mod_open)(P).
 
 > An imported name is whole where its module exports a declaration under it that
 > is declared once and never assigned there.
@@ -1543,7 +1543,7 @@ In the flow:
   - Local [imports](js-dataflow.rofl.md#imports_name) Name at a site D in File;
   - D [means the file](js-modules.rofl.md#module_target) T;
   - a node E [is read at the top of](js-dataflow.rofl.md#top_read) Local and File;
-  - [`sx_whole_export`](#sx_whole_export)(T, Name).
+  - [`whole_export`](#whole_export)(T, Name).
 
 In the code:
 
@@ -1562,7 +1562,7 @@ In the code:
 
 In the flow:
 
-<a id="sx_whole_export"></a>`sx_whole_export`(File, Name) either:
+<a id="whole_export"></a>`whole_export`(File, Name) either:
 
 1. if all of:
    - [`whole_decl`](#whole_decl)(D);
@@ -1572,7 +1572,7 @@ In the flow:
    - [`program`](#program)(P, File);
    - unless [`decl_twice`](#decl_twice)(File, Name);
    - unless [`assigned`](js-dataflow.rofl.md#assigned)(something, something, Name, something, File);
-2. if File [reexports](js-modules.rofl.md#reexport_offers) Int of a file T as Name and [`sx_whole_export`](#sx_whole_export)(T, Int);
+2. if File [reexports](js-modules.rofl.md#reexport_offers) Int of a file T as Name and [`whole_export`](#whole_export)(T, Int);
 3. if a node L [is exported locally as](js-dataflow.rofl.md#export_local) Name from File and [`whole_expr`](#whole_expr)(L).
 
 > An ES global (`Math`, `JSON`, `Object`) has no node: its members are its statics, what
@@ -1587,15 +1587,15 @@ In the flow:
   - Form differs from `plain_value`;
   - unless [`host_extends_global`](#host_extends_global)(Name);
   - unless R [may hold by name alone](js-dataflow.rofl.md#assign_reaches_unscoped) what node some Src;
-  - unless [`sx_global_open`](#sx_global_open)(Name).
+  - unless [`global_open`](#global_open)(Name).
 
-<a id="sx_global_key"></a>`sx_global_key`(Name, Key) if all of:
+<a id="global_key"></a>`global_key`(Name, Key) if all of:
   - [`member_written`](#member_written)(N);
   - [`object_of`](js-structure.rofl.md#object_of)(N, G);
   - a node G [is the global](js-globals.rofl.md#es_global) Name of some release with some form;
   - N [selects](js-dataflow.rofl.md#selects) Key.
 
-<a id="sx_global_open"></a>`sx_global_open`(Name) either:
+<a id="global_open"></a>`global_open`(Name) either:
 
 1. if all of:
    - [`member_written`](#member_written)(N);
@@ -1613,7 +1613,7 @@ In the flow:
 2. if all of:
    - [`member_call`](#member_call)(C, R, Key);
    - a node R [is the global](js-globals.rofl.md#es_global) Name of some release with some form;
-   - [`sx_global_key`](#sx_global_key)(Name, Key);
+   - [`global_key`](#global_key)(Name, Key);
 3. if all of:
    - [`member_call`](#member_call)(C, R, Key);
    - a node R [is the global](js-globals.rofl.md#es_global) some name of some release with `constructor_binding`;
@@ -1714,7 +1714,7 @@ Declared as facts:
 
 In the flow:
 
-<a id="sx_export_type"></a>`sx_export_type`(File, Name, T) either:
+<a id="export_type"></a>`export_type`(File, Name, T) either:
 
 1. if all of:
    - [`type_decl`](#type_decl)(T, Name, File);
@@ -1735,7 +1735,7 @@ In the flow:
 
 > `export default App` and `export default class App`: the class under the name `default`
 
-`sx_export_type`(File, N, T) either:
+`export_type`(File, N, T) either:
 
 1. if all of:
    - [the default declaration](js-modules.rofl.md#default_declaration) of a node E is a node X;
@@ -1751,20 +1751,20 @@ In the flow:
 
 > a type re-exported: `export * from "./Scene"` (a package's index) and `export { type Scene as S } from "./Scene"`
 
-`sx_export_type`(File, Name, T) either:
+`export_type`(File, Name, T) either:
 
 1. if all of:
    - a node E [is a reexport site](js-modules.rofl.md#reexport_site) of `reexport_all`;
    - [`at`](#at)(E, File, something);
    - E [means the file](js-modules.rofl.md#module_target) Target;
-   - [`sx_export_type`](#sx_export_type)(Target, Name, T);
+   - [`export_type`](#export_type)(Target, Name, T);
 2. if all of:
    - a node E [has the reexport specifier](js-modules.rofl.md#reexport_spec) Sp;
    - Sp [exports as](js-modules.rofl.md#spec_external) Name;
    - Sp [exports the local](js-modules.rofl.md#spec_internal) Int;
    - E [means the file](js-modules.rofl.md#module_target) Target;
    - [`at`](#at)(E, File, something);
-   - [`sx_export_type`](#sx_export_type)(Target, Int, T).
+   - [`export_type`](#export_type)(Target, Int, T).
 
 <a id="names_type"></a>`names_type`(X, T) either:
 
@@ -1773,7 +1773,7 @@ In the flow:
    - [`type_name_at`](#type_name_at)(X, Name, File);
    - Name [imports](js-dataflow.rofl.md#imports_name) Orig at a site D in File;
    - D [means the file](js-modules.rofl.md#module_target) Target;
-   - [`sx_export_type`](#sx_export_type)(Target, Orig, T).
+   - [`export_type`](#export_type)(Target, Orig, T).
 
 > `import type App from "./App"`: the type the other module exports as its default
 
@@ -1783,7 +1783,7 @@ In the flow:
   - [`import_ident_key`](js-modules.rofl.md#import_ident_key)(Sp, "default");
   - [`at`](#at)(D, File, something);
   - D [means the file](js-modules.rofl.md#module_target) Target;
-  - [`sx_export_type`](#sx_export_type)(Target, "default", T).
+  - [`export_type`](#export_type)(Target, "default", T).
 
 > the type of a member by its key, `App["scene"]`: what the member of the type is declared as
 
@@ -2150,7 +2150,7 @@ A type owns members declared as types if all of:
    - [`new_of`](#new_of)(E, Name, File);
    - Name [imports](js-dataflow.rofl.md#imports_name) Orig at a site D in File;
    - D [means the file](js-modules.rofl.md#module_target) Target;
-   - [`sx_export_type`](#sx_export_type)(Target, Orig, T).
+   - [`export_type`](#export_type)(Target, Orig, T).
 
 In the code:
 
@@ -2212,9 +2212,9 @@ In the flow:
 
 > a function another module exports, by what its declaration returns
 
-<a id="sx_fn_ret"></a>`sx_fn_ret`(File, Name, T) if [`export_fn_ret`](#export_fn_ret)(File, Name, F) and [`names_type`](#names_type)(F, T).
+<a id="fn_ret"></a>`fn_ret`(File, Name, T) if [`export_fn_ret`](#export_fn_ret)(File, Name, F) and [`names_type`](#names_type)(F, T).
 
-<a id="sx_fn_ret_lib"></a>`sx_fn_ret_lib`(File, Name, P) if [`export_fn_ret`](#export_fn_ret)(File, Name, F) and [`names_lib`](#names_lib)(F, P).
+<a id="fn_ret_lib"></a>`fn_ret_lib`(File, Name, P) if [`export_fn_ret`](#export_fn_ret)(File, Name, F) and [`names_lib`](#names_lib)(F, P).
 
 In the code:
 
@@ -2235,11 +2235,11 @@ In the code:
 
 In the flow:
 
-`declared`(C, T) if [`imported_call`](#imported_call)(C, Orig, Target) and [`sx_fn_ret`](#sx_fn_ret)(Target, Orig, T).
+`declared`(C, T) if [`imported_call`](#imported_call)(C, Orig, Target) and [`fn_ret`](#fn_ret)(Target, Orig, T).
 
 `declared_lib`(C, P) either:
 
-1. if [`imported_call`](#imported_call)(C, Orig, Target) and [`sx_fn_ret_lib`](#sx_fn_ret_lib)(Target, Orig, P);
+1. if [`imported_call`](#imported_call)(C, Orig, Target) and [`fn_ret_lib`](#fn_ret_lib)(Target, Orig, P);
 2. if [`fn_ret_at`](#fn_ret_at)(C, F) and [`names_lib`](#names_lib)(F, P).
 
 In the code:
@@ -2431,7 +2431,7 @@ In the flow:
 
 > the callee's side, published: parameter I of F is read through, untested, at DefFile:DefLine
 
-<a id="sx_param_deref"></a>`sx_param_deref`(F, I, Name, DefFile, DefLine) if all of:
+<a id="param_deref"></a>`param_deref`(F, I, Name, DefFile, DefLine) if all of:
   - F [takes](js-dataflow.rofl.md#param_of) Name at an index I;
   - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
   - [`object_of`](js-structure.rofl.md#object_of)(a [member access](js-dataflow.rofl.md#member_node_v) M, U);
@@ -2443,7 +2443,7 @@ In the flow:
 
 <a id="unpassed_deref_at"></a>`unpassed_deref_at`(File, Line, Name, DefFile, DefLine) if all of:
   - a call C [resolves to](#resolves) F;
-  - [`sx_param_deref`](#sx_param_deref)(F, I, Name, DefFile, DefLine);
+  - [`param_deref`](#param_deref)(F, I, Name, DefFile, DefLine);
   - [`at`](#at)(C, File, something);
   - [`at`](#at)(C, something, Line);
   - unless [`call_passes`](#call_passes)(C, I);
