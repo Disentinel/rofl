@@ -197,6 +197,9 @@ In the flow:
 <a id="sx_module"></a>`sx_module`(File, P) if File [is in the corpus](js-dataflow.rofl.md#corpus_file) and a node P [is the module object of](js-dataflow.rofl.md#module_object) File.
 
 > ---------------------------------------------------------------- what a call hands its callee
+> a view: stored, it was input_lit of the parameter again, row for row, the widest pair of relations over whole vscode
+
+`sx_arg_lit` of A, B and C is read through its rules and never stored.
 
 <a id="sx_arg_lit"></a>`sx_arg_lit`(F, I, V) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;

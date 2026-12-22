@@ -781,7 +781,8 @@ any_value[flow](A, VK, V) :- any_read[flow](A), elem_any[flow](A, E), may_be[flo
 any_read[flow](A) :- host_on[flow](_, element, A).
 any_read[flow](A) :- open_key[flow](_, A).
 may_be[flow](N, lit, K) :- at_index[flow](N, A), lit_somewhere[flow](A, K).
-at_index[flow](N, A) :- member_cp[flow](N, A, I), int is type_of(I).
+at_index[flow](N, A) :- sel_int[flow](N), member_ob[flow](N, A).
+sel_int[flow](N)     :- selects_c[flow](N, I), int is type_of(I).
 -- `Object.freeze(o)` is o; `Object.create(p)` reads p's members; `Object.fromEntries(pairs)` has them
 may_be[flow](C, VK, V) :- host_src[flow](C, same, R), may_be[flow](R, VK, V).
 may_be[flow](C, node, C) :- host_src[flow](C, What, _), host_makes_object(What).
@@ -1056,7 +1057,7 @@ may_be[flow](U, input, S) :- input_param[flow](S, F, I), param_of[flow](F, I, Na
 input_of[flow](S, F) :- input_param[flow](S, F, _).
 input_of[flow](S, F) :- input_this[flow](S, F).
 input_node[flow](S, N) :- input_param[flow](S, F, I), sx_arg_node[flow](F, I, N).
-input_lit[flow](S, V)  :- input_param[flow](S, F, I), sx_arg_lit[flow](F, I, V).
+input_lit[flow](S, V)  :- sx_arg_lit[flow](F, I, V), input_param[flow](S, F, I).
 
 -- what a host hands the function it calls back (domains/cs/software/code/js/facts/js-host.rofl `host_passes`): an element
 -- of the receiver, its index, the receiver itself, what the receiving promise settles to, or an argument of
@@ -2322,9 +2323,14 @@ input_data[flow](S, N)  :- input_node[flow](S, N), at[tree](N, _, _), not code_n
 -- the Key (`pval`) and not copied into every read of it: the read holds the input, and a rule that asks what it
 -- holds reads `input_lit` and `input_node` as for any input. Where the read's object is the function's own, or an
 -- input of another kind, the member is copied as before (`member_cp`).
-member_cp[flow](N, Obj, Key) :- object_of[code](N, O), may_be[flow](O, node, Obj), member_node_v[flow](N), selects[flow](N, Key).
-member_cp[flow](N, Obj, Key) :- object_of[code](N, O), may_be[flow](O, input, S), not input_param[flow](S, _, _), input_node[flow](S, Obj),
-                                member_node_v[flow](N), selects[flow](N, Key).
+member_ob[flow](N, Obj) :- object_of[code](N, O), may_be[flow](O, node, Obj), member_node_v[flow](N).
+member_ob[flow](N, Obj) :- object_of[code](N, O), may_be[flow](O, input, S), not input_param[flow](S, _, _), input_node[flow](S, Obj),
+                           member_node_v[flow](N).
+-- a named key is read off every object the receiver holds; a computed one only at the keys each object has (`has_key`), which is
+-- all a reader of the copy joins: `one[oneKeys[i]]` in vscode's equals (objects.ts:158) was every object by every key
+-- of every object compared, 21 M rows each at 2405 files (f_a_computed_key_stored_every_object_by_every_key)
+member_cp[flow](N, Obj, Key) :- member_ob[flow](N, Obj), prop_name[code](N, _, Key).
+member_cp[flow](N, Obj, Key) :- member_ob[flow](N, Obj), has_key[flow](Obj, Key), selects_c[flow](N, Key).
 pread[flow](N, S, Key)        :- object_of[code](N, O), may_be[flow](O, input, S), input_param[flow](S, _, _), member_node_v[flow](N),
                                  sel_sum[flow](N, Key), not this_reads[code](N).
 -- read at a key that is a parameter: `pfield(S, KV)`, what the input holds at any key KV may be, where a rule asks
@@ -3397,8 +3403,7 @@ may_be[flow](E, VK, V) :- default_import[flow](E, X), may_be[flow](X, VK, V), VK
 -- registry's calls reached `merge`, which took Chart.js from 8 s to 49 s until a read at a computed key became one value
 -- (`key_param`); a function or a class is carried whole (exports_default) (f_a_default_object_is_read_at_its_members)
 default_object[flow](E, D) :- default_import[flow](E, X), node_of[flow](X, D), not fn_node[code](D), not class_or_namespace[code](D).
-member_cp[flow](N, D, Key) :- object_of[code](N, E), default_object[flow](E, D), member_node_v[flow](N),
-                              selects[flow](N, Key).
+member_ob[flow](N, D) :- object_of[code](N, E), default_object[flow](E, D), member_node_v[flow](N).
 may_be[flow](E, open, open) :- default_object[flow](E, _).
 default_import[flow](E, X) :- imports_default[code](Local, D, File), module_target[code](D, Target),
                               default_value[code](X, Target), top_read[code](E, Local, File).

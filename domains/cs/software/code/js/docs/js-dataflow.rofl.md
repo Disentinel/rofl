@@ -2116,7 +2116,9 @@ In the flow:
 
 `may_be`(N, `lit`, K) if [`at_index`](#at_index)(N, X) and [`lit_somewhere`](#lit_somewhere)(X, K).
 
-<a id="at_index"></a>`at_index`(N, X) if [`member_cp`](#member_cp)(N, X, I) and `int` is type_of(I).
+<a id="at_index"></a>`at_index`(N, X) if [`sel_int`](#sel_int)(N) and [`member_ob`](#member_ob)(N, X).
+
+<a id="sel_int"></a>`sel_int`(N) if [`selects_c`](#selects_c)(N, I) and `int` is type_of(I).
 
 > `Object.freeze(o)` is o; `Object.create(p)` reads p's members; `Object.fromEntries(pairs)` has them
 
@@ -2766,7 +2768,7 @@ In the flow:
 
 <a id="input_node"></a>`input_node`(S, N) if [`input_param`](#input_param)(S, F, I) and [`sx_arg_node`](js-surface.rofl.md#sx_arg_node)(F, I, N).
 
-<a id="input_lit"></a>`input_lit`(S, V) if [`input_param`](#input_param)(S, F, I) and [`sx_arg_lit`](js-surface.rofl.md#sx_arg_lit)(F, I, V).
+<a id="input_lit"></a>`input_lit`(S, V) if [`sx_arg_lit`](js-surface.rofl.md#sx_arg_lit)(F, I, V) and [`input_param`](#input_param)(S, F, I).
 
 > what a host hands the function it calls back (domains/cs/software/code/js/facts/js-host.rofl `host_passes`): an element
 > of the receiver, its index, the receiver itself, what the receiving promise settles to, or an argument of
@@ -6165,20 +6167,30 @@ In the flow:
 > holds reads `input_lit` and `input_node` as for any input. Where the read's object is the function's own, or an
 > input of another kind, the member is copied as before (`member_cp`).
 
-<a id="member_cp"></a>`member_cp`(N, Obj, Key) either:
+<a id="member_ob"></a>`member_ob`(N, Obj) either:
 
 1. if all of:
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - [`may_be`](js-api-effects.rofl.md#may_be)(O, `node`, Obj);
    - N is a [member access](#member_node_v);
-   - N [selects](#selects) Key;
 2. if all of:
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
    - [`input_node`](#input_node)(S, Obj);
    - N is a [member access](#member_node_v);
-   - N [selects](#selects) Key;
    - unless [`input_param`](#input_param)(S, something, something).
+
+> a named key is read off every object the receiver holds; a computed one only at the keys each object has (`has_key`), which is
+> all a reader of the copy joins: `one[oneKeys[i]]` in vscode's equals (objects.ts:158) was every object by every key
+> of every object compared, 21 M rows each at 2405 files (f_a_computed_key_stored_every_object_by_every_key)
+
+<a id="member_cp"></a>`member_cp`(N, Obj, Key) either:
+
+1. if [`member_ob`](#member_ob)(N, Obj) and [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key);
+2. if all of:
+   - [`member_ob`](#member_ob)(N, Obj);
+   - [`has_key`](#has_key)(Obj, Key);
+   - [`selects_c`](#selects_c)(N, Key).
 
 <a id="pread"></a>`pread`(a [member access](#member_node_v) N, S, Key) if all of:
   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
@@ -8736,10 +8748,7 @@ In the flow:
   - unless D is a [function](js-callgraph.rofl.md#fn_node);
   - unless [`class_or_namespace`](#class_or_namespace)(D).
 
-`member_cp`(a [member access](#member_node_v) N, D, Key) if all of:
-  - [`object_of`](js-structure.rofl.md#object_of)(N, E);
-  - [`default_object`](#default_object)(E, D);
-  - N [selects](#selects) Key.
+`member_ob`(a [member access](#member_node_v) N, D) if [`object_of`](js-structure.rofl.md#object_of)(N, E) and [`default_object`](#default_object)(E, D).
 
 `may_be`(E, `open`, `open`) if [`default_object`](#default_object)(E, something).
 
