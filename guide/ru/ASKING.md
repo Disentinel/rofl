@@ -80,17 +80,15 @@ $ rofl ask 'risky(N)' --json @js shop.rofl
 <!-- BEGIN run guide/examples/first: rofl ask 'may_throw[code](F)' @js shop.rofl -->
 ```
 $ rofl ask 'may_throw[code](F)' @js shop.rofl
-F = n017f49dbfbe9e0a8_en4a19n90pa5f
-  F: checkout.js:4  export function checkout(cart) {
-F = na31b9c7ff583580b_dhkic1pficov8
-  F: pay.js:1  export function charge(card, amount) {
+F: checkout.js:4  export function checkout(cart) {
+F: pay.js:1  export function charge(card, amount) {
 ```
 <!-- END run -->
 
-Значения — имена, которые модель даёт узлам кода. За каждой строкой идёт
-место её узла: файл, строка и текст этой строки. Имя остаётся в строке
-ответа, так что следующий вопрос может взять его как есть; `--json` отдаёт
-места как `places`: от каждого имени к его `file`, `line` и `text`.
+Значения — куски кода, которые модель называет id. В ответе вместо каждого
+стоит его место: файл, строка и текст этой строки. `--json` несёт id в строках,
+следующий вопрос может их назвать, и `places`: от каждого id к его `file`,
+`line` и `text`.
 
 ## Почему
 
@@ -255,8 +253,7 @@ assumed_env[assume]("NODE_ENV", "production").
 <!-- BEGIN run guide/examples/assume: rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl -->
 ```
 $ rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl
-F = na4c65ede64197e1a_2d456i6b4tf03
-  F: server.js:6  function dump(state) {
+F: server.js:6  function dump(state) {
 ```
 <!-- END run -->
 

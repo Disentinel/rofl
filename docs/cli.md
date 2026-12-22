@@ -88,11 +88,11 @@ a shrug, and when the rows may be short of an answer a first line
 
 **An answer names the place of each node.** A value of a row that the world's
 plan places (`site[fixpointplan](at, tree)`: `at[tree](N, File, Line)` in the JS
-and Rust models, the one a lemma is placed by) is said under its row, the id
-kept for the next question:
+and Rust models, the one a lemma is placed by) is said by its place in the stead of its id, `V: File:Line  text`,
+under the row's other bindings; `--json` and `rofl serve` carry the id, which the next question may name:
 
 ```
-S = n2bf233effbb62ea7_do3ljrh2m5umf, F = fs_mutation
+F = fs_mutation
   S: vs/base/node/pfs.ts:412  return promisify(fs.utimes)(path, atime, mtime);
 ```
 
@@ -113,7 +113,7 @@ and a method alike), the site and the function it stands in (a file's program at
 `rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
 included; `rofl ask 'uses[code]("f", Site, User)' @js code.rofl` is those calls and every place f is written as a
 value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. All three are
-nodes, so each is said under its row at `File:Line` with its line's text, and in `places` of `--json`. Over
+nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
 name. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call

@@ -79,18 +79,15 @@ answer says where it is.
 <!-- BEGIN run guide/examples/first: rofl ask 'may_throw[code](F)' @js shop.rofl -->
 ```
 $ rofl ask 'may_throw[code](F)' @js shop.rofl
-F = n017f49dbfbe9e0a8_en4a19n90pa5f
-  F: checkout.js:4  export function checkout(cart) {
-F = na31b9c7ff583580b_dhkic1pficov8
-  F: pay.js:1  export function charge(card, amount) {
+F: checkout.js:4  export function checkout(cart) {
+F: pay.js:1  export function charge(card, amount) {
 ```
 <!-- END run -->
 
-The values are the model's names for the code's nodes. Each row is followed
-by the place of its node: the file, the line and the text of that line. The
-name stays in the row, so the next question can use it as it is; `--json`
-gives the places as `places`, from each name to its `file`, `line` and
-`text`.
+The values are pieces of the code, which the model names by ids. An answer
+says each by its place instead: the file, the line and the text of that line.
+`--json` carries the ids in its rows, which a next question can name, and
+`places`, from each id to its `file`, `line` and `text`.
 
 ## What the code does outside
 
@@ -265,8 +262,7 @@ not take is never made, and `dump` is dead:
 <!-- BEGIN run guide/examples/assume: rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl -->
 ```
 $ rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl
-F = na4c65ede64197e1a_2d456i6b4tf03
-  F: server.js:6  function dump(state) {
+F: server.js:6  function dump(state) {
 ```
 <!-- END run -->
 
