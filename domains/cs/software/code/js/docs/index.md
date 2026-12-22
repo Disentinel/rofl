@@ -5,7 +5,7 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1056 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 13 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 150 | 46 | 1 | 39 | 0 | 208 | 21 | 3 | 17 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 158 | 49 | 1 | 42 | 0 | 233 | 23 | 3 | 17 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 569 | 195 | 91 | 95 | 31 | 816 | 86 | 8 | 64 | 0 |
 | [js-concat](js-concat.rofl.md) | 187 | 62 | 0 | 51 | 2 | 305 | 22 | 7 | 11 | 0 |
@@ -31,7 +31,7 @@
 | [js-types](js-types.rofl.md) | 59 | 27 | 1 | 25 | 1 | 120 | 12 | 1 | 20 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-1104 heads without a phrase across these files.
+1107 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1882,6 +1882,7 @@ The sentences say the subject first; a question is asked in the order of the col
 
 A relation defined in two books is two relations; a signature reads only at the first.
 
+- `unknown_depth` in the main and in the effect
 - `field_init` in the flow and in the code
 - `new_of` in the code and in the flow
 - `effect_of` in the effect and in the flow

@@ -4708,7 +4708,7 @@ work(w_rejection_through_a_property,
 work_state(w_rejection_through_a_property, open).
 work(w_unknown_does_not_climb_to_the_caller,
   "`effect_why` SAYS \"nothing outside\" OF A CALL WHOSE CALLEE HOLDS AN UNKNOWN ONE (held-out rerun, 2026-12-22, trpc). `fetchHTTPResponse` :240 `getFetch(opts.fetch)(url, ...)` is \"unknown\"; `httpRequest` :253, which calls it, is \"nothing outside\". The same agents saw `useAutomaticBankSync` miss the send and the storage write of a callback handed to setInterval. Next: an unknown below a call is an unknown at it, or the answer says how far it looked.").
-work_state(w_unknown_does_not_climb_to_the_caller, open).
+work_state(w_unknown_does_not_climb_to_the_caller, done).
 work(w_answers_carry_node_ids,
   "AN AGENT PAYS FOR NODE IDS IT CAN NOT USE (bench of 2026-12-22). Each row of `rofl ask` opens with `S = n0748a94b412be726_fa05vis5coii6, C = ...` and says File:Line under it; all 8 agents asked rofl first and spent 631K tokens against 559K of the run where 3 of 8 did. Next: measure how much of an answer is ids, and say the row by its places where every node has one.").
 work_state(w_answers_carry_node_ids, done).
