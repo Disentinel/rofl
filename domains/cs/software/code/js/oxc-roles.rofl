@@ -146,10 +146,12 @@ ox_arrow_expr(F, E) :- oxc_k[ast_oxc](F, arrow_function_expression), oxc_c[ast_o
 -- NAMES AND LITERALS ---------------------------------------------------------------------------------
 
 -- a name read; in a type position it is read in the world of types
-edb(ox_type_name_field).
 ox_type_name_field(tstype_reference, type_name).
-ox_type_name_field(tsclass_implements, expression).
-ox_type_name_field(tsinterface_heritage, expression).
+ox_type_name_field(K, F) :- ox_heritage(K, F).
+-- what `implements` and an interface's `extends` name, and the field oxc writes the name in
+edb(ox_heritage).
+ox_heritage(tsclass_implements, expression).
+ox_heritage(tsinterface_heritage, type_name).
 ox_type_name_field(tsqualified_name, left).
 ox_type_ref_site(N) :- ox_type_name_field(K, F), oxc_k[ast_oxc](P, K), oxc_c[ast_oxc](P, F, 0, N).
 ref[value](N, Name) :- oxc_k[ast_oxc](N, identifier_reference), oxc_name[ast_oxc](N, Name), not ox_type_ref_site(N).
@@ -707,7 +709,10 @@ assign[type](A, A, T) :- oxc_k[ast_oxc](A, tstype_alias_declaration), oxc_c[ast_
 mark[type](R, call)         :- oxc_k[ast_oxc](R, tstype_reference), oxc_c[ast_oxc](R, type_arguments, 0, _).
 callee[type](R, N)    :- mark[type](R, call), oxc_c[ast_oxc](R, type_name, 0, N).
 passes[type](R, N)    :- oxc_k[ast_oxc](R, tstype_reference), oxc_c[ast_oxc](R, type_name, 0, N), not oxc_c[ast_oxc](R, type_arguments, 0, _).
-passes[type](R, N)    :- oxc_k[ast_oxc](R, tsclass_implements), oxc_c[ast_oxc](R, expression, 0, N), not oxc_c[ast_oxc](R, type_arguments, 0, _).
+extends[type](T, H)   :- oxc_k[ast_oxc](T, tsinterface_declaration), oxc_c[ast_oxc](T, extends, _, H).
+mark[type](H, call)   :- ox_heritage(K, _), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, type_arguments, 0, _).
+callee[type](H, N)    :- ox_heritage(K, F), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, F, 0, N), mark[type](H, call).
+passes[type](H, N)    :- ox_heritage(K, F), oxc_k[ast_oxc](H, K), oxc_c[ast_oxc](H, F, 0, N), not mark[type](H, call).
 mark[type](T, call)   :- oxc_k[ast_oxc](T, tsarray_type).
 nth[tree](T, 0, E)    :- oxc_k[ast_oxc](T, tsarray_type), oxc_c[ast_oxc](T, element_type, 0, E).
 nth[tree](R, I, A)    :- mark[type](R, call), oxc_c[ast_oxc](R, type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, I, A).

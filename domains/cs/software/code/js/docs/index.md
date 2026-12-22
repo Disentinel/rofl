@@ -7,7 +7,7 @@
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 13 | 0 |
 | [js-api-effects](js-api-effects.rofl.md) | 158 | 49 | 1 | 42 | 0 | 233 | 23 | 3 | 17 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
-| [js-callgraph](js-callgraph.rofl.md) | 569 | 195 | 91 | 95 | 31 | 816 | 86 | 8 | 64 | 0 |
+| [js-callgraph](js-callgraph.rofl.md) | 615 | 209 | 91 | 107 | 31 | 868 | 94 | 9 | 67 | 0 |
 | [js-concat](js-concat.rofl.md) | 187 | 62 | 0 | 51 | 2 | 305 | 22 | 7 | 11 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 135 | 17 | 2 | 13 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 279 | 99 | 68 | 21 | 11 | 386 | 35 | 5 | 33 | 0 |
@@ -28,10 +28,10 @@
 | [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 34 | 16 | 4 | 31 | 0 |
 | [js-surface](js-surface.rofl.md) | 105 | 52 | 3 | 48 | 3 | 214 | 13 | 1 | 11 | 0 |
 | [js-taint](js-taint.rofl.md) | 119 | 31 | 0 | 21 | 1 | 162 | 10 | 6 | 10 | 0 |
-| [js-types](js-types.rofl.md) | 59 | 27 | 1 | 25 | 1 | 120 | 12 | 1 | 20 | 0 |
+| [js-types](js-types.rofl.md) | 142 | 64 | 2 | 61 | 5 | 332 | 27 | 1 | 30 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-1107 heads without a phrase across these files.
+1151 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1887,5 +1887,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `new_of` in the code and in the flow
 - `effect_of` in the effect and in the flow
 - `uses` in the code and in the audit
+- `lib_call` in the code and in the typed
 - `arg_at` in the flow and in the main
 
