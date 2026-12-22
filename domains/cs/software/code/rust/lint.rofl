@@ -1,0 +1,127 @@
+-- domains/cs/software/code/rust/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THE RUST MODEL.
+lint_instance(ran, 1, 2).        -- a call and the function it runs
+lint_instance(obj_type, 1, 2).   -- an object and its type
+lint_instance(runs, 1, 2).
+lint_in(runs, rust).             -- a host and what it runs is `runs` too (domains/cs/net)
+lint_instance(by_path_self, 1, 2).
+lint_no_instance(std_call, "a call and its receiver, both written at one place").
+lint_plant(F, A) :- runs[rust](C, F), nth[tree](C, _, A).
+lint_plant(F, A) :- by_path_self[rust](C, F), nth[tree](C, _, A).
+lint_plant(F, A) :- ran[rust](C, F), nth[tree](C, _, A).
+lint_plant(S, V) :- obj_type[rust](Ob, S), fv[rust](Ob, _, V).
+
+-- what the terms of the model hold
+lint_inside(T, X) :- cs_part(T), T = darg(X, _).
+lint_inside(T, X) :- cs_part(T), T = darg(_, X).
+lint_inside(T, X) :- cs_part(T), T = dres(X).
+lint_inside(T, X) :- cs_part(T), T = eff(X, _).
+lint_inside(T, X) :- cs_part(T), T = eff(_, X).
+lint_inside(T, X) :- cs_part(T), T = fmt(X).
+lint_inside(T, X) :- cs_part(T), T = h(X, _).
+lint_inside(T, X) :- cs_part(T), T = h(_, X).
+lint_inside(T, X) :- cs_part(T), T = node(X).
+lint_inside(T, X) :- cs_part(T), T = ref(X).
+lint_inside(T, X) :- cs_part(T), T = s(X).
+lint_inside(T, X) :- cs_part(T), T = obj(X).
+lint_inside(T, X) :- cs_part(T), T = oncall(X).
+lint_inside(T, X) :- cs_part(T), T = in(X, _).
+lint_inside(T, X) :- cs_part(T), T = in(_, X).
+lint_inside(T, X) :- cs_part(T), T = inst(X, _).
+lint_inside(T, X) :- cs_part(T), T = inst(_, X).
+lint_inside(T, X) :- cs_part(T), T = inf(X, _, _).
+lint_inside(T, X) :- cs_part(T), T = inf(_, X, _).
+lint_inside(T, X) :- cs_part(T), T = inf(_, _, X).
+lint_inside(T, X) :- cs_part(T), T = res(X).
+lint_inside(T, X) :- cs_part(T), T = str(X).
+lint_inside(T, X) :- cs_part(T), T = f(X).
+lint_inside(T, X) :- cs_part(T), T = p(X).
+lint_inside(T, X) :- cs_part(T), T = prm(X, _).
+lint_inside(T, X) :- cs_part(T), T = prm(_, X).
+lint_inside(T, X) :- cs_part(T), T = fl(X, _).
+lint_inside(T, X) :- cs_part(T), T = fl(_, X).
+lint_inside(T, X) :- cs_part(T), T = sf(X, _).
+lint_inside(T, X) :- cs_part(T), T = sf(_, X).
+lint_inside(T, X) :- cs_part(T), T = fld(X, _).
+lint_inside(T, X) :- cs_part(T), T = fld(_, X).
+lint_inside(T, X) :- cs_part(T), T = loc(X).
+lint_inside(T, X) :- cs_part(T), T = field(X, _).
+lint_inside(T, X) :- cs_part(T), T = field(_, X).
+
+-- where the call or the object is lost, and why it stays
+shape_ok(fn_calls, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call makes it. Read from the text of the rule, rows not measured").
+shape_ok(copy, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
+shape_ok(effect_in, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
+shape_ok(fv, instance_lost, "known_loss: what one call writes on its argument, every object handed there holds, the call dropped. Read from the text of the rule, rows not measured").
+shape_ok(in_lit, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
+shape_ok(in_obj, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
+shape_ok(rs_arg_in, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
+shape_ok(val, instance_lost, "known_loss: a deep field is read by the type of its object, so of every object of the type. Read from the text of the rule, rows not measured").
+shape_ok(want_run, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
+shape_ok(eff_on, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
+shape_ok(field_sub, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
+shape_ok(hands, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
+shape_ok(in_obj, instances_meet, "known_loss: a parameter holds what every call hands it, through a chain of parameters. Read from the text of the rule, rows not measured").
+shape_ok(recv, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
+shape_ok(run, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
+shape_ok(sub, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
+
+-- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
+shape_ok(may_leave, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(comp_of, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(fnat, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(hands, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(hold, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(in_lit, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(in_obj, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(inner_on, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(inner_self, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(karg, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(kput, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(kput_step, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(may_be_lit, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(nat_below, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(obj_type, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(piece, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pval, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(recv, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(rs_fres, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(rs_reach, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(se_val, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(slot_k, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(copy, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(abrupt, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(arg, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(body_owner, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(callee_node, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(concrete, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(const, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(copy, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(cslot, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(fread, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(fwrite, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(guard_root, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(holds, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(inst_of, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(is_obj, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(is_spec, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(keyed_read, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(kput_site, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(leaves_fn, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(loop_node, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(module, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(param_pat, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(passes, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(place_of, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(plain_val, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(ran, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(returns, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(roled, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(rs_arg_in, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(rs_cross, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(rs_edge, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(runs, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(strict, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(sub, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(ty_named, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(type_name, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(val, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

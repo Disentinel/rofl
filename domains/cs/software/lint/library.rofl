@@ -1,0 +1,7 @@
+-- THE LINT OF A MODEL'S RULES: what `@lint` names (docs/cli.md, *Model libraries*; docs/optimising-a-world.md, *The lint*).
+-- It reads the rules a world loads, by the kernel's reflection of them, and no data: the costly shapes (shapes.rofl), what
+-- each column holds (sorts.rofl) and where the values of two calls or two objects meet through shared code (meets.rofl).
+-- What a model says of itself stands beside it, in its lint.rofl; `npm test` lints every library that has the roles so.
+library(lint, "1.0.0").
+needs_engine(lint, "2.0.0").
+files(lint, "lint.files").

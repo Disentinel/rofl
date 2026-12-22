@@ -1,0 +1,9 @@
+-- examples/checks/concat-books.rofl — TWO RELATIONS OF ONE NAME ARE NO RECURSION. `concat` makes `cb_url` from what
+-- `cb_hit` of the network says, and `cb_hit[taint]`, another relation of the same name, reads `cb_url`: by name alone
+-- that is a ring, by name and book it is a chain, and the rule runs. concat-books-refused.rofl is a ring in earnest.
+edb(cb_host). cb_host("a").
+cb_hit(H) :- cb_host(H).
+cb_url(U) :- cb_hit(H), U is concat(H, "/x").
+cb_hit[taint](U) :- cb_url(U).
+alarm(cb_not_made).
+cb_not_made(H) :- cb_host(H), U is concat(H, "/x"), not cb_url(U).

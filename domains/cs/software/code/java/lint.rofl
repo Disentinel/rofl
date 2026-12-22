@@ -1,0 +1,31 @@
+-- domains/cs/software/code/java/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
+
+-- what the terms of the model hold
+lint_inside(T, X) :- cs_part(T), T = elem(X).
+lint_inside(T, X) :- cs_part(T), T = fld(X, _).
+lint_inside(T, X) :- cs_part(T), T = fld(_, X).
+lint_inside(T, X) :- cs_part(T), T = res(X).
+lint_inside(T, X) :- cs_part(T), T = src(X).
+
+-- where the call or the object is lost, and why it stays
+shape_ok(flows, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
+
+-- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
+shape_ok(java_carries, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_done, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_handler_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_live_handler, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_may_catch, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_own_cont, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_sw_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_sw_quiet, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_try_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(je_blind, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(je_stop, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(je_takes, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(caught_at, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_body, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_earm, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(jc_raised, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(je_named, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(je_took, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

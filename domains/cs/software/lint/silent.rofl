@@ -1,0 +1,29 @@
+-- domains/cs/software/lint/silent.rofl — A LINT THAT SAYS NOTHING IS A FINDING TOO.
+-- A model says in its lint.rofl which relation ties a call to what it runs (`lint_instance`), and for each one plants a rule
+-- that loses the call: `lint_plant(F, A) :- runs(C, F), nth[tree](C, _, A).` The detector must see it. So a model that says
+-- nothing, one that names a relation no rule reads, and a detector gone blind are rows here (alarms.rofl), never an empty answer.
+-- And one that has a relation of the kind and did not say so is asked to: by the sorts its column is a call and the other
+-- may be a function, and a rule goes through it and drops the call (`lint_undeclared`). The answer is a `lint_instance`, or
+-- `lint_no_instance(Rel, Why)`.
+edb(lint_plant).
+edb(lint_no_instance).
+lint_here(P)             :- concludes(_, P).
+lint_here(P)             :- cs_pos(R, _, P), concludes(R, H), H != lint_plant.
+lint_blind(P)            :- lint_instance(P, _, _), lint_here(P), not lint_seen(P).
+lint_seen(P)             :- concludes(R, lint_plant), hit_instance_lost(R), cs_pos(R, _, P), lint_instance(P, _, _).
+lint_unread(P)           :- lint_instance(P, _, _), lint_here(P), not lint_reads(P).
+lint_reads(P)            :- cs_pos(R, _, P), lint_instance(P, _, _), concludes(R, H), H != lint_plant.
+lint_silent(no_instance) :- not lint_says(_).
+lint_says(P)             :- lint_instance(P, _, _), lint_here(P).
+
+un_run(P, B, I)          :- column(P, B, I, run), not un_mixed(P, B, I).
+un_mixed(P, B, I)        :- column(P, B, I, S), S != run.
+un_may(P, B, I, J)       :- un_run(P, B, I), column(P, B, J, fn), not column(P, B, J, word), I != J, not lint_tie(P, B, I, J),
+                            not lint_no_instance(P, _).
+un_at(R, K, C, F)        :- cl_prem(R, K, P, B), un_may(P, B, I, J), cs_slot(R, K, I, $var(C)), cs_slot(R, K, J, $var(F)), not cs_kept(R, C),
+                            not cs_asks_inst(R).
+un_side(R, K, code, F)     :- un_at(R, K, _, F).
+un_side(R, K, instance, C) :- un_at(R, K, C, _).
+un_side(R, K, E, Y)      :- un_side(R, K, E, X), not lint_word(R, X), cs_ties(R, K2, X), K2 != K, cs_ties(R, K2, Y).
+lint_undeclared(P)       :- un_side(R, K, code, X), cs_kept(R, X), not un_side(R, K, instance, X), un_side(R, K, instance, Y),
+                            cs_kept(R, Y), not un_side(R, K, code, Y), cs_pos(R, K, P), concludes(R, H), not lint_kernel(H).

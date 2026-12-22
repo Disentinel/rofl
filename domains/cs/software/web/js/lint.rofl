@@ -1,0 +1,3 @@
+-- domains/cs/software/web/js/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF EXPRESS AND FETCH.
+lint_no_instance(ex_fn, "a registration and the handler it is handed, both written at one place: it runs nothing yet").
+lint_no_instance(serves, "an application and the handler of a route, not a call of the handler").

@@ -1,0 +1,44 @@
+-- domains/cs/software/code/php/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
+lint_instance(phf_runs, 1, 2).   -- over call_to by a method that overrides it, a constructor, a callback: no rule keeps both ends
+lint_plant(F, A) :- phf_runs[php](C, F), nth[tree](C, _, A).
+
+-- what the terms of the model hold
+lint_inside(T, X) :- cs_part(T), T = arg(X, _).
+lint_inside(T, X) :- cs_part(T), T = arg(_, X).
+lint_inside(T, X) :- cs_part(T), T = src(X).
+lint_inside(T, X) :- cs_part(T), T = eff(X, _).
+lint_inside(T, X) :- cs_part(T), T = eff(_, X).
+lint_inside(T, X) :- cs_part(T), T = fld(X, _).
+lint_inside(T, X) :- cs_part(T), T = fld(_, X).
+lint_inside(T, X) :- cs_part(T), T = lab(X, _).
+lint_inside(T, X) :- cs_part(T), T = lab(_, X).
+lint_inside(T, X) :- cs_part(T), T = res(X).
+lint_inside(T, X) :- cs_part(T), T = var(X, _).
+lint_inside(T, X) :- cs_part(T), T = var(_, X).
+
+-- where the call or the object is lost, and why it stays
+shape_ok(phf_move, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
+shape_ok(phf_take, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
+
+-- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
+shape_ok(pc_done, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_handler_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_live_handler, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_may_catch, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_own_break, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_own_cont, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_sec_brk_upto, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_sec_done, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_sec_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_sure_miss, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(phs_step, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pht_carries, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(php_unsaid, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_body, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_earm, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_own_def, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(pc_step_def, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(phf_owner_node, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(php_anc, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(php_name, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(phs_fn, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
