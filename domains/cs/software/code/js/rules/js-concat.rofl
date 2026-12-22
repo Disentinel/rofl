@@ -72,7 +72,7 @@ may_be[flow](E, node, A) :- composed[flow](A), plus_assign[code](A, L, Name, Fil
                             binder_read[code](D, Name, File, E).
 may_be[flow](U, node, A) :- composed[flow](A), plus_assign[code](A, L, Name, _),
                             param_use[flow](F, Name, L), param_use[flow](F, Name, U).
-sx_mwrite[flow](O, Key, A) :- composed[flow](A), binary[value](A, "+", L, _), assign[value](A, L, A),
+mwrite[flow](O, Key, A) :- composed[flow](A), binary[value](A, "+", L, _), assign[value](A, L, A),
                                  object_of[code](L, Obj),
 
                                  node_of[flow](Obj, O), selects[flow](L, Key).

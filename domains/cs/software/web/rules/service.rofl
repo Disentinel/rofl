@@ -38,6 +38,6 @@ calls[code](R, H)      :- http_reach(C, H, _), top_call[code](C, R).
 request_lost(C, Why) :- net_lost(C, Why).
 request_no_origin(C) :- http_no_origin(C).
 request_unserved(C, X) :- http_unserved(C, X).
-sx_svc_hit[flow](H) :- http_reach(_, H, _).
+svc_hit[flow](H) :- http_reach(_, H, _).
 svc_route(H) :- serves[flow](_, _, _, H, route).
-route_unreached(H) :- svc_route(H), not sx_svc_hit[flow](H).
+route_unreached(H) :- svc_route(H), not svc_hit[flow](H).

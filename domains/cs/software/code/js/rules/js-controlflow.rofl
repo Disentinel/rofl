@@ -450,10 +450,9 @@ guarded[code](N) :- after_suspend[code](S), inside[tree](S, N).
 -- A function every one of whose sites is guarded may never be entered.
 -- `may_not_run` is LOCAL, one level; the transitive question is reachability.
 guarded_call[code](C)      :- call_site[code](C, _), guarded[code](C).
--- Both are the CALLEE's and their support is the callers': each caller publishes the call
--- (domains/cs/software/code/js/rules/js-surface.rofl `sx_called`, `sx_reached`), and the callee's volume reads them.
-reached_unguarded[code](F) :- sx_reached[flow](F).
-may_not_run[code](F)       :- sx_called[flow](F), not reached_unguarded[code](F).
+-- Both are the CALLEE's and their support is the callers' (domains/cs/software/code/js/rules/js-surface.rofl
+-- `called_fn`, `reached_unguarded`).
+may_not_run[code](F)       :- called_fn[flow](F), not reached_unguarded[code](F).
 
 -- =========================================================================
 -- 7. TRANSITIVE REACHABILITY needs an ENTRY POINT: without one the question is
@@ -478,19 +477,17 @@ exported_fn[code](F) :- fn_node[code](F), not in_fn[code](F), declares_export[co
 exported_fn[code](F) :- fn_node[code](F), not in_fn[code](F), inside[tree](D, F), declares_export[code](D).
 exported_fn[code](F) :- fn_node[code](F), not in_fn[code](F), inside[tree](E, F), export_default_site[code](E).
 
--- `export { f }` may hand on a function of another file: the exporting file publishes it, the function's file reads it
-sx_entry[flow](F) :- export_local[code](L, _, _), node_of[flow](L, F),
+-- `export { f }` may hand on a function of another file
+exported_fn[code](F) :- export_local[code](L, _, _), node_of[flow](L, F),
                         fn_value[flow](F), not fn_nested[flow](F).
-exported_fn[code](F) :- sx_entry[flow](F).
 
 entry_point[code](F) :- exported_fn[code](F).
 
--- ...and a top-level call runs on import, with no enclosing function. A top-level call and a call from reachable
--- code are published for the callee (`sx_reach`, domains/cs/software/code/js/rules/js-surface.rofl).
+-- ...and a top-level call runs on import, with no enclosing function, and so does a call from reachable code
+-- (domains/cs/software/code/js/rules/js-surface.rofl).
 reachable[code](F) :- entry_point[code](F).
-reachable[code](F) :- sx_reach[flow](F).
 
-may_not_be_reached[code](F) :- sx_called[flow](F), not reachable[code](F).
+may_not_be_reached[code](F) :- called_fn[flow](F), not reachable[code](F).
 
 -- A file with functions and no entry point reports every function dead — an
 -- artefact of the seed, named. `has_entry` is [code]: a denominator, not a gate.
