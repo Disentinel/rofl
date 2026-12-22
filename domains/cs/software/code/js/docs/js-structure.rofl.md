@@ -22,6 +22,8 @@ Reads:
 - from js-callgraph: [fn_node](js-callgraph.rofl.md#fn_node)
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_in](js-dataflow.rofl.md#pat_in), [symbol_ref](js-dataflow.rofl.md#symbol_ref)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
+- from js-text, in the walk: [callee](js-text.rofl.md#callee), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
@@ -31,13 +33,9 @@ Reads:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
   - <a id="binary"></a>`binary`
-  - <a id="binds"></a>`binds`
-  - <a id="callee"></a>`callee`
   - <a id="decl"></a>`decl`
   - <a id="discards"></a>`discards`
   - <a id="executes_if"></a>`executes_if`
-  - <a id="gives"></a>`gives`
-  - <a id="has"></a>`has`
   - <a id="hoisted"></a>`hoisted`
   - <a id="import_meta"></a>`import_meta`
   - <a id="iterates"></a>`iterates`
@@ -48,7 +46,6 @@ Reads:
   - <a id="member"></a>`member`
   - <a id="member_expr"></a>`member_expr`
   - <a id="new_target"></a>`new_target`
-  - <a id="param"></a>`param`
   - <a id="pattern_elem"></a>`pattern_elem`
   - <a id="pattern_prop"></a>`pattern_prop`
   - <a id="private"></a>`private`
@@ -116,7 +113,7 @@ What this file calls a node, and what each word stands for:
 
 > the I-th argument of a call, or what it spreads
 
-<a id="argument_at"></a>`argument_at`(C, I, X) if [`callee`](#callee)(C, something) and [`nth`](#nth)(C, I, X).
+<a id="argument_at"></a>`argument_at`(C, I, X) if [`callee`](js-text.rofl.md#callee)(C, something) in the value and [`nth`](#nth)(C, I, X).
 
 > the I-th argument as the tree has it: a spread is its own node, not what it spreads
 
@@ -265,7 +262,7 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
 
 <a id="assign_op"></a>`assign_op`(X, L, R) either:
 
-1. if [`assign`](#assign)(X, L, R) and [`gives`](#gives)(X, R);
+1. if [`assign`](#assign)(X, L, R) and [`gives`](js-walk.rofl.md#gives)(X, R) in the value;
 2. if [`assign`](#assign)(X, L, something) and [`logical`](#logical)(X, something, L, R);
 3. if [`assign`](#assign)(X, L, something) and [`binary`](#binary)(X, something, L, R).
 
@@ -291,12 +288,12 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
 3. if [`pat_computed`](js-dataflow.rofl.md#pat_computed)(P, T, something) and [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, T);
 4. if all of:
    - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(something, P);
-   - unless [`binds`](#binds)(P, something);
+   - unless [`binds`](js-walk.rofl.md#binds)(P, something) in the value;
    - unless [`iterates`](#iterates)(P, P, something);
    - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, something);
 5. if all of:
-   - [`param`](#param)(something, something, P);
-   - unless [`binds`](#binds)(P, something);
+   - [`param`](js-text.rofl.md#param)(something, something, P) in the value;
+   - unless [`binds`](js-walk.rofl.md#binds)(P, something) in the value;
    - unless [`iterates`](#iterates)(P, P, something);
    - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, P, something).
 
@@ -310,7 +307,7 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
 
 `object_pat`(P) if all of:
   - [`pattern_slot`](#pattern_slot)(P);
-  - unless [`binds`](#binds)(P, something);
+  - unless [`binds`](js-walk.rofl.md#binds)(P, something) in the value;
   - unless [`ref`](#ref)(P, something);
   - unless [`member`](#member)(P, something, something);
   - unless [`member_expr`](#member_expr)(P, something, something);
@@ -328,7 +325,7 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
 3. if all of:
    - E is a [function](js-callgraph.rofl.md#fn_node);
    - unless [`hoisted`](#hoisted)(E, something);
-   - unless [`has`](#has)(something, E).
+   - unless [`has`](js-text.rofl.md#has)(something, E) in the value.
 
 > a for-of: the S of iterates that is not the pattern it is
 
@@ -338,7 +335,7 @@ A node spells N if [`key_expr`](#key_expr)(it, E) and a node E [is the well know
 
 1. if [`pattern_prop`](#pattern_prop)(something, something, L);
 2. if [`pattern_elem`](#pattern_elem)(something, something, L);
-3. if [`param`](#param)(something, something, L).
+3. if [`param`](js-text.rofl.md#param)(something, something, L) in the value.
 
 <a id="conditional_write"></a>`conditional_write`(W) either:
 

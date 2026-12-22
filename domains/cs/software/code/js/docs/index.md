@@ -3,36 +3,41 @@
 | file | clauses | heads | phrased | positional | absorbed guards | links | either | tables | not defined here | refused |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| [js-phrases](js-phrases.rofl.md) | 1056 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
-| [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 13 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 158 | 49 | 1 | 42 | 0 | 233 | 23 | 3 | 17 | 0 |
+| [js-phrases](js-phrases.rofl.md) | 1063 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
+| [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 93 | 6 | 2 | 12 | 0 |
+| [js-answers](js-answers.rofl.md) | 26 | 15 | 7 | 8 | 0 | 49 | 9 | 0 | 2 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 151 | 47 | 0 | 41 | 0 | 209 | 19 | 3 | 15 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
-| [js-callgraph](js-callgraph.rofl.md) | 615 | 209 | 91 | 107 | 31 | 868 | 94 | 9 | 67 | 0 |
-| [js-concat](js-concat.rofl.md) | 187 | 62 | 0 | 51 | 2 | 305 | 22 | 7 | 11 | 0 |
-| [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 135 | 17 | 2 | 13 | 0 |
-| [js-controlflow](js-controlflow.rofl.md) | 279 | 99 | 68 | 21 | 11 | 386 | 35 | 5 | 33 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1763 | 710 | 137 | 556 | 49 | 3438 | 327 | 13 | 87 | 0 |
-| [js-effects](js-effects.rofl.md) | 230 | 128 | 111 | 13 | 6 | 327 | 25 | 4 | 32 | 0 |
+| [js-callgraph](js-callgraph.rofl.md) | 620 | 212 | 93 | 108 | 31 | 938 | 96 | 9 | 61 | 0 |
+| [js-concat](js-concat.rofl.md) | 191 | 64 | 0 | 53 | 2 | 318 | 24 | 7 | 10 | 0 |
+| [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 137 | 17 | 2 | 12 | 0 |
+| [js-controlflow](js-controlflow.rofl.md) | 279 | 99 | 68 | 21 | 11 | 394 | 35 | 5 | 30 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1524 | 635 | 137 | 481 | 42 | 2986 | 274 | 13 | 79 | 0 |
+| [js-effects](js-effects.rofl.md) | 227 | 127 | 111 | 12 | 6 | 318 | 25 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
-| [js-errors](js-errors.rofl.md) | 88 | 35 | 0 | 29 | 1 | 142 | 15 | 2 | 10 | 0 |
-| [js-es-effects](js-es-effects.rofl.md) | 185 | 37 | 2 | 25 | 0 | 91 | 17 | 5 | 18 | 0 |
-| [js-fields](js-fields.rofl.md) | 45 | 18 | 0 | 15 | 0 | 78 | 8 | 1 | 8 | 0 |
-| [js-globals](js-globals.rofl.md) | 31 | 18 | 15 | 1 | 0 | 33 | 0 | 1 | 6 | 0 |
-| [js-guards](js-guards.rofl.md) | 74 | 30 | 0 | 27 | 0 | 151 | 12 | 2 | 10 | 0 |
+| [js-errors](js-errors.rofl.md) | 88 | 35 | 0 | 29 | 1 | 144 | 15 | 2 | 9 | 0 |
+| [js-es-effects](js-es-effects.rofl.md) | 186 | 38 | 2 | 26 | 0 | 94 | 17 | 5 | 18 | 0 |
+| [js-fields](js-fields.rofl.md) | 52 | 22 | 0 | 19 | 0 | 93 | 10 | 1 | 5 | 0 |
+| [js-globals](js-globals.rofl.md) | 31 | 18 | 15 | 1 | 0 | 34 | 0 | 1 | 5 | 0 |
+| [js-guards](js-guards.rofl.md) | 74 | 30 | 0 | 27 | 0 | 154 | 12 | 2 | 9 | 0 |
 | [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
-| [js-modules](js-modules.rofl.md) | 267 | 144 | 104 | 35 | 0 | 378 | 39 | 5 | 25 | 0 |
+| [js-modules](js-modules.rofl.md) | 267 | 144 | 104 | 35 | 0 | 392 | 39 | 5 | 22 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
-| [js-search](js-search.rofl.md) | 240 | 58 | 0 | 48 | 2 | 131 | 15 | 4 | 9 | 0 |
-| [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 34 | 16 | 4 | 31 | 0 |
-| [js-surface](js-surface.rofl.md) | 79 | 33 | 3 | 29 | 3 | 148 | 10 | 1 | 11 | 0 |
-| [js-taint](js-taint.rofl.md) | 119 | 31 | 0 | 21 | 1 | 162 | 10 | 6 | 10 | 0 |
-| [js-types](js-types.rofl.md) | 142 | 64 | 2 | 61 | 5 | 332 | 27 | 1 | 30 | 0 |
-| [js-values](js-values.rofl.md) | 84 | 29 | 0 | 29 | 0 | 208 | 17 | 0 | 1 | 0 |
+| [js-search](js-search.rofl.md) | 240 | 58 | 0 | 48 | 2 | 132 | 15 | 4 | 8 | 0 |
+| [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 42 | 16 | 4 | 26 | 0 |
+| [js-surface](js-surface.rofl.md) | 66 | 28 | 3 | 24 | 3 | 137 | 6 | 1 | 6 | 0 |
+| [js-taint](js-taint.rofl.md) | 120 | 32 | 0 | 22 | 1 | 170 | 10 | 6 | 8 | 0 |
+| [js-text](js-text.rofl.md) | 178 | 86 | 2 | 80 | 2 | 270 | 19 | 2 | 18 | 0 |
+| [js-types](js-types.rofl.md) | 142 | 64 | 2 | 61 | 5 | 349 | 27 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
+| [js-walk-effects](js-walk-effects.rofl.md) | 54 | 22 | 0 | 22 | 0 | 111 | 10 | 0 | 1 | 0 |
+| [js-walk-throws](js-walk-throws.rofl.md) | 59 | 19 | 0 | 19 | 0 | 138 | 15 | 0 | 0 | 0 |
+| [js-walk-values](js-walk-values.rofl.md) | 47 | 25 | 2 | 22 | 0 | 67 | 11 | 0 | 4 | 0 |
+| [js-walk](js-walk.rofl.md) | 540 | 182 | 3 | 179 | 0 | 1167 | 110 | 0 | 0 | 0 |
 
-1151 heads without a phrase across these files.
+1342 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -250,6 +255,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `depends` | `depends_on` |
 | `destructures_at` | `destructures` |
 | `dir_at` | `holds_the_directory` |
+| `direct_effect` | `the_direct_effect` |
 | `double_cell` | `is_a_double_cell` |
 | `double_claimed` | `is_double_claimed` |
 | `double_claimed` | `is_double_claimed` |
@@ -428,6 +434,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `expr_class` | `is_of_the_class` |
 | `ext_call` | `is_an_external_call_of` |
 | `ext_member` | `is_an_external_member_of` |
+| `external_call` | `calls_the_library` |
 | `external_import` | `imports_from_outside` |
 | `external_module` | `is_an_external_module` |
 | `external_site` | `is_an_external_site` |
@@ -625,6 +632,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `lib_static` | `has_the_static` |
 | `lib_unsupported` | `is_unsupported_in` |
 | `lit_arg` | `the_argument` |
+| `lit_at` | `is_found_to_be` |
 | `lit_rel` | `the_relation` |
 | `local_export_site` | `is_a_local_export_site` |
 | `lost` | `is_lost` |
@@ -679,6 +687,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `no_entry_point` | `has_no_entry_point` |
 | `no_reexport_specifiers` | `has_no_reexport_specifiers` |
 | `no_specifiers` | `has_no_specifiers` |
+| `node_at` | `is_found_to_point_to` |
 | `node_builtin_bare` | `is_the_bare_name` |
 | `node_kind` | `has_the_node_kind` |
 | `node_prefix_only` | `is_loaded_only_under_its_scheme` |
@@ -785,6 +794,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `rules_verdict` | `the_rules_verdict` |
 | `runs` | `runs_the_function` |
 | `runs_as_script` | `runs_as_the_script` |
+| `runs_here` | `ends_up_running` |
 | `runs_now` | `runs_before_it_returns` |
 | `runs_site` | `runs_its_target` |
 | `runtime` | `is_a_runtime` |
@@ -894,6 +904,7 @@ A signature whose name differs from the relation is a rename waiting to be appli
 | `top_throw` | `throws_at_the_top` |
 | `transfer_mechanism` | `transfers_by` |
 | `transfers` | `is_a_transfer_site` |
+| `transitive_effect` | `the_effect_by_its_calls` |
 | `try_block` | `the_block` |
 | `try_catches` | `has_a_handler` |
 | `try_stops` | `is_stopped_by` |
@@ -1176,6 +1187,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `destructures(declarator, name, key, file)` |
 | `destructures_at(declarator, name, index, file)` |
 | `dir_at(directory, text, directory)` |
+| `direct_effect(function, effect)` |
 | `double_cell(language, kind, layer)` |
 | `double_claimed(language, kind, shape, layer)` |
 | `double_excluded(kind)` |
@@ -1353,6 +1365,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `expr_class(node, class)` |
 | `ext_call(invocation, module)` |
 | `ext_member(member access, module)` |
+| `external_call(invocation, module)` |
 | `external_import(node, name, module, file)` |
 | `external_module(module)` |
 | `external_site(node, module)` |
@@ -1553,6 +1566,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `lib_static(name, key, release)` |
 | `lib_unsupported(environment, call, prototype, key)` |
 | `lit_arg(term, index, term)` |
+| `lit_at(node, value)` |
 | `lit_rel(term, relation)` |
 | `local_export_site(node)` |
 | `lost(environment, environment, node, feature)` |
@@ -1565,6 +1579,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `may_not_be_reached(function)` |
 | `may_not_run(function)` |
 | `may_resolve(call, function)` |
+| `may_run(invocation, function)` |
 | `may_throw(function)` |
 | `may_throw_only(function)` |
 | `mechanism_known(mechanism)` |
@@ -1611,6 +1626,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `no_entry_point(file)` |
 | `no_reexport_specifiers(node)` |
 | `no_specifiers(site)` |
+| `node_at(node, node)` |
 | `node_builtin_bare(text, spec)` |
 | `node_kind(language, kind)` |
 | `node_prefix_only(spec)` |
@@ -1714,6 +1730,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `rules_verdict(site, path)` |
 | `runs(invocation, function)` |
 | `runs_as_script(file)` |
+| `runs_here(invocation, function)` |
 | `runs_now(invocation, function)` |
 | `runs_site(site)` |
 | `runtime(runtime)` |
@@ -1829,6 +1846,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `top_throw(function)` |
 | `transfer_mechanism(kind, mechanism)` |
 | `transfers(node, kind)` |
+| `transitive_effect(function, effect)` |
 | `try_block(try, node)` |
 | `try_catches(node)` |
 | `try_stops(call, try)` |
@@ -1886,8 +1904,29 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `unknown_depth` in the main and in the effect
 - `field_init` in the flow and in the code
 - `new_of` in the code and in the flow
+- `walked` in the code and in the flow
 - `effect_of` in the effect and in the flow
 - `uses` in the code and in the audit
+- `elem_at` in the flow and in the walk
+- `held` in the flow and in the walk
+- `site` in the code and in the walk
+- `field_site` in the field and in the walk
 - `lib_call` in the code and in the typed
 - `arg_at` in the flow and in the main
+- `does` in the search and in the walk
+- `handed_run` in the effect and in the walk
+- `tried` in the flow and in the walk
+- `up` in the typed and in the walk
+- `returns` in the flow and in the walk
+- `whole` in the fixpointplan and in the walk
+- `outside` in the task and in the walk
+- `passes` in the field and in the walk
+- `runs` in the code and in the walk
+- `carries` in the taint and in the walk
+- `lands` in the flow and in the walk
+- `is_param` in the flow and in the walk
+- `own_key` in the flow and in the walk
+- `given` in the typed and in the walk
+- `place` in the typed and in the walk
+- `in_place` in the flow and in the walk
 

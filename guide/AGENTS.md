@@ -73,7 +73,8 @@ Words match regardless of case and with an ending (`hashed` meets `hash`); an op
 `word_in[search](Q, Word, F, From)` says which words each answer holds and as what (name, local, use, type, text, op).
 Comments are not words yet. A tie too wide at the tenth place is left out: ask with more words.
 
-`effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration (E a word
+`effect_of[effect](F, E)` names each function that does E itself (`direct_effect[effect]`) or through its calls
+(`transitive_effect[effect]`), at its declaration (E a word
 of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a file and `localStorage` alike, `net_request`,
 `proc_spawn`, ...). A function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) does not take on the effects of all it is ever handed: the call that hands it a function does

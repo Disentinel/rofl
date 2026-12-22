@@ -140,8 +140,8 @@ or an environment variable goes is `config_use[taint]("STORAGE_LOCAL_PATH", Read
 `config.get("X")`, `getValue("update.mode")`) and each call it is handed to, comparison that tests it, and field of an
 object it was put in read back (`this.options.storagePath`). A global or a library's member is asked by its name the same way (`callers[code]("fetch", Site, Caller)`,
 `"setTimeout"`, `"requestAnimationFrame"`, `"setItem"` or `"localStorage.setItem"`, from `api_at[effect]`), and `callees`
-names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself or through its calls,
-at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
+names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself (`direct_effect[effect]`) or through
+its calls (`transitive_effect[effect]`), at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
 378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
 
@@ -1013,7 +1013,7 @@ facts) and its rendered docs (`docs/`). The manifest is facts:
 
 | fact | says |
 |---|---|
-| `library(js, "1.0.0")` | the library and its version |
+| `library(js, "2.0.0")` | the library and its version |
 | `needs_engine(js, "1.8.1")` | the oldest engine it runs on; an older one refuses it, naming both versions (exit 1) |
 | `needs(js, roles, "^1.0")` | another library it reads, and which versions of it (a requirement as Cargo writes it; none is `*`) |
 | `files(js, "js.files")` | the list of its files in load order, from its folder; `npm test` holds `roles.files` and `js.files` to `notebook/front.ts` `MODEL_FILES` |
@@ -1886,15 +1886,18 @@ still said to run), a button's `formaction` over its form's `action`, `ping` (hy
 `input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
 web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
 
-**Values walked back from their use** are the library `@js_walk` (`domains/cs/software/code/js/walk/`), asked in place of `@js` (never
-beside it) over the same scan: `rofl ask 'callers[code]("save", Site, Caller)' @js_walk F`, `callees`, `throw_caught[error](Fn, Throw, Try)`,
-`effect_of[effect](F, E)`. `@js` carries every value forward from function to function and holds what each parameter may be; `@js_walk`
-starts from a use (`f()`, `x.k()`, `await p`) and walks back to where the value is born, so a value stays with the object and the call
-it came from. Against what the 14 025 tests of vscode ran, over 2405 of its files: calls 31 455 of 32 424 (`@js` 31 195), a throw and
-the try that takes it 314 of 334 (205), a function and its effect 1559 of 1640 (1558), in 105 s and one `rofl mesh -w 4` run, reading the
-files included. It names more effects than `@js` (368 K against 336 K): who listens to an event is said to do what any emitter's options do.
-What it does not answer: a question about a constant or a string that crosses a function (`config_use`, taint), which stays with `@js`.
-The whole of vscode does not converge in it yet (w_js_walk_whole_corpus).
+**How `@js` follows a value across functions.** It starts from a use (`f()`, `x.k()`, `await p`, the address of a request) and walks
+back over the text to where the value is born (`rules/js-walk*.rofl`), so a value stays with the object and the call it came from.
+What stands in one function is read forward, by the text: `may_be[flow]`, `lit_of[flow]`, `resolves[code]`, `runs[code]`. What takes
+another function to know is the walk's: `may_run[code](C, F)` (a call and what it may run), `lit_at[flow](E, V)` and `node_at[flow](E, N)` (what
+the value E is, for each E named by `value_asked[flow](E)`), `external_call[code](C, Spec)` (a call of an outside library, on an object that
+library made as well). `callers`, `callees`, `throw_caught[error](Fn, Throw, Try)`, `config_use[taint]` and the effects read both.
+`direct_effect[effect](F, E)` is what F does by a call written in it, `transitive_effect[effect](F, E)` what it does by a function it runs,
+hands to one that runs it, or waits for; `effect_of[effect]` is either. Against what the 14 025 tests of vscode ran, over 2405 of its files: calls
+31 471 of 32 424, a throw and the try that takes it 317 of 334, a function and its effect 1563 of 1640, in 105 s and one `rofl mesh -w 4`
+run, reading the files included. It names too much where an event is listened to: a listener is said to do what any emitter's options do
+(w_js_walk_event_options). A loop meets the elements of a list only where the list is written in sight or at the very call
+(w_js_loop_over_a_list_handed_in). The whole of vscode does not converge yet (w_js_walk_whole_corpus).
 
 **React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask
 'effect_of[react](N, E, W)' @js @html @react code.rofl`, where code.rofl is what `npm run scan -- DIR` wrote of the app

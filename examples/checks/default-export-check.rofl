@@ -8,8 +8,8 @@
 -- dx_crossed are empty.
 dx_site(C, Name, Line) :- callee[value](C, E), ref[value](E, Name), at[tree](C, "src/b.js", Line).
 dx_site(C, Name, Line) :- callee[value](C, E), member[value](E, _, Name), at[tree](C, "src/b.js", Line).
-dx_runs(Line, Name, File, To) :- dx_site(C, Name, Line), runs[code](C, G), at[tree](G, File, To).
-dx_placed(C) :- dx_site(C, _, _), runs[code](C, _).
+dx_runs(Line, Name, File, To) :- dx_site(C, Name, Line), may_run[code](C, G), at[tree](G, File, To).
+dx_placed(C) :- dx_site(C, _, _), may_run[code](C, _).
 dx_unplaced(Line, Name) :- dx_site(C, Name, Line), not dx_placed(C).
 dx_crossed(Line, Name, To) :- dx_runs(Line, Name, F, To), Name = "x", F = "src/h.js".
 dx_crossed(Line, Name, To) :- dx_runs(Line, Name, F, To), Name = "y", F = "src/g.js".

@@ -40,7 +40,8 @@ Reads:
 - from domains/cs/software/code/js/facts/js-host.rofl:
   - <a id="host_effect_atom"></a>An effect E is a host effect (`host_effect_atom(E)`)
   - <a id="host_global_effect"></a>A host H attributes the global Name to an effect E (`host_global_effect(H, Name, E)`)
-- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
+- from js-answers, in the code: [may_run](js-answers.rofl.md#may_run)
+- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global)
 - from js-dataflow, in the flow: [member_node_v](js-dataflow.rofl.md#member_node_v), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects)
@@ -53,14 +54,13 @@ Reads:
 - from js-host, in the code: [host_module_call](js-host.rofl.md#host_module_call), [member_effect](js-host.rofl.md#member_effect)
 - from js-modules: [host_module](js-modules.rofl.md#host_module)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
+- from js-text, in the walk: [callee](js-text.rofl.md#callee)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files:
   - <a id="host_global_member"></a>`host_global_member`
   - <a id="lib_readonly_member"></a>`lib_readonly_member`
   - <a id="lib_readonly_view"></a>`lib_readonly_view`
-- from outside these files, in the value:
-  - <a id="callee"></a>`callee`
 
 ## Words
 
@@ -279,7 +279,7 @@ A call
 
 <a id="amb_construct"></a>A node constructs the ambient global Name if all of:
   - it [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](#callee)(it, N);
+  - [`callee`](js-text.rofl.md#callee)(it, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - Name [is an ambient global](#ambient_global);
   - unless it [is resolved](js-callgraph.rofl.md#resolved_site).
@@ -449,7 +449,7 @@ A surface
 1. if a call C [is an exception source](#amb_exn_source) and F [is nearest to](#nearest_v) C;
 2. if all of:
    - G [carries an exception](#amb_exn_carrier);
-   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
+   - an invocation C [may run](js-answers.rofl.md#may_run) G;
    - F [is nearest to](#nearest_v) C;
    - unless C [discharges here](js-effects.rofl.md#eff_discharged_at) `exn`.
 

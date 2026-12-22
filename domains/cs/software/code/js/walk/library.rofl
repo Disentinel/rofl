@@ -1,8 +1,0 @@
--- THE JS MODEL WITH VALUES WALKED BACK FROM THEIR USE: what `@js_walk` names. It answers what a call runs (callers,
--- callees), who catches a throw (throw_caught) and what a function does outside (effect_of) as `@js` does, by the walk of
--- walk.rofl in place of the values `@js` carries forward between functions.
-library(js_walk, "0.1.0").
-needs_engine(js_walk, "2.0.0").
-needs(js_walk, roles, "^1.0").
-files(js_walk, "walk.files").
-scanner(js_walk, "rofl scan", columns).

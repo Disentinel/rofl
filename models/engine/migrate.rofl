@@ -29,3 +29,15 @@ mg_short(W, R, H, B) :- mg_out(W, R2), mg_head(R2, H, B), mg_has(W, H, B), mg_re
 mg_torn(H, B, F, G) :- mg_head(R, H, B), mg_head(R2, H, B), mg_moves(R), mg_after(R, F), mg_after(R2, G), F != G.
 mg_stays(H, B)     :- mg_head(R, H, B), not mg_moves(R).
 mg_reader(R, H, B) :- mg_reads(R, H, B), mg_known(H, B), not mg_stays(H, B), not mg_moves(R).
+
+-- WHAT IS LEFT BEHIND, once the rules of a relation are gone (`gone(H)`, said by the plan), and WHO MAY READ THE NEW ANSWER
+--   mg_dead(R, H, B)        the rule R never fires again: it reads H[B], whose rules are gone; once R is taken out, its own
+--                           conclusion may be gone too, and the question is asked again
+--   mg_under(H, B)          the relation the plan names in `rests(H, B)` is concluded from H[B]: a rule of H[B] that read
+--                           the new answer would read itself
+--   mg_switch(R, H, B)      R reads H[B], which the plan says has a new form (`renewed(H, B)`), and may read the new one
+mg_needs(R, H, B)    :- premise_lit(R, _, $lit(H, B, _, _)), rule_at(R, _, _, _).
+mg_dead(R, H, B)     :- mg_needs(R, H, B), gone(H), not mg_known(H, B).
+mg_under(H, B)       :- rests(H, B).
+mg_under(H, B)       :- mg_under(H2, B2), mg_head(R, H2, B2), mg_reads(R, H, B).
+mg_switch(R, H, B)   :- renewed(H, B), mg_reads(R, H, B), mg_head(R, H2, B2), not mg_under(H2, B2).

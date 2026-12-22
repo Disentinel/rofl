@@ -27,14 +27,18 @@ edb(pkg_subpath).
 module_target[code](I, T) :- site_source[code](I, S), pkg_subpath(S, T).
 pkg_obj(O)     :- pkg_entry(File), default_declaration[code](E, X), at[tree](E, File, _), node_of[flow](X, O).
 pkg_cls(K, D)  :- pkg_val(K, D), class_or_namespace[code](D).
-pkg_cls(K, D)  :- pkg_val(K, V), may_be[flow](V, node, D), class_or_namespace[code](D).
+pkg_cls(K, D)  :- pkg_val(K, V), pkg_is(V, D), class_or_namespace[code](D).
 pkg_fn(K, M)   :- pkg_cls(K, D), class_method_of[flow](D, M), ctor_method[code](M).
 pkg_fn(T, M)   :- pkg_cls(K, D), class_method_of[flow](D, M), not ctor_method[code](M), key_name[code](M, N),
                   T is concat(K, concat(".", N)).
 pkg_ctor(K)    :- pkg_cls(K, D), class_method_of[flow](D, M), ctor_method[code](M).
 pkg_none(K)    :- pkg_cls(K, D), decl[value](D, class), not pkg_ctor(K).
 pkg_fn(K, F)   :- pkg_val(K, F), fn_node[code](F).
-pkg_fn(K, F)   :- pkg_val(K, V), may_be[flow](V, node, F), fn_node[code](F).
+pkg_fn(K, F)   :- pkg_val(K, V), pkg_is(V, F), fn_node[code](F).
+-- what an export is where another function of the package made it (`exports.get = make('GET')`)
+value_asked[flow](V) :- pkg_val(_, V).
+pkg_is(V, N)   :- may_be[flow](V, node, N).
+pkg_is(V, N)   :- node_at[flow](V, N).
 
 open_call(F, R, K)  :- nearest_fn[code](F, C), api_at[effect](C, R, K), not api_said[effect](C).
 reach_open(F, R, K) :- open_call(F, R, K).

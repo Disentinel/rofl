@@ -304,7 +304,10 @@ resolves[code](C, F) :- node_of[flow](N, F), fn_value[flow](F), callee_of[code](
 -- `new F()` of a plain function (the constructor before `class`) calls F as surely as `F()` does.
 resolves[code](X, F) :- construct[value](X), callee[value](X, N), node_of[flow](N, F), fn_value[flow](F).
 
-ambiguous_call[audit](C, F, G) :- resolves[code](C, F), resolves[code](C, G), F != G.
+-- the functions a call may run, for a question that goes on through them (js-taint.rofl); the walk of values adds its own
+may_run[code](C, F) :- resolves[code](C, F).
+
+ambiguous_call[audit](C, F, G) :- may_run[code](C, F), may_run[code](C, G), F != G.
 
 -- =========================================================================
 -- 5. THE EDGE — by node, by name (a stack frame carries a name), and by file
@@ -392,7 +395,8 @@ may_be[flow](B, node, B) :- bound_with_args[flow](B, _).
 runs[code](C, F) :- callee[value](C, G), node_of[flow](G, B), bound_with_args[flow](B, F).
 -- `new Promise(executor)` calls the executor at once and catches its throw,
 -- which rejects the promise: the call runs it and does not throw what it throws
-runs_now[code](C, F) :- runs[code](C, F).
+runs_here[code](C, F) :- runs[code](C, F).
+runs_now[code](C, F) :- runs_here[code](C, F).
 runs_now[code](C, F) :- calls_back[code](C, F, at_once_caught).
 calls[code](Caller, F) :- runs_now[code](C, F), nearest_fn[code](Caller, C).
 calls[code](R, F)      :- runs_now[code](C, F), top_call[code](C, R).
@@ -408,7 +412,7 @@ callback_key_unknown[audit](P, Key) :- host_calls_back(P, Key, _, _), builtin_pr
 -- prototype, so the method is not a node in this program" from prose into a
 -- row `w_env_api_surface` reads. `shape_because(Lang, Shape, Layer, Reason)`
 -- is the verdict ledger for SHAPES.
-resolved_site[code](C)      :- resolves[code](C, _).
+resolved_site[code](C)      :- may_run[code](C, _).
 resolved_call[code](C)      :- resolved_site[code](C), call_site[code](C, _).
 unresolved_call[code](C, S) :- shape[code](C, S), not resolved_site[code](C).
 unresolved_shape[audit](S)  :- unresolved_call[code](_, S).
@@ -432,10 +436,12 @@ may_resolve[code](C, F) :- unresolved_call[code](C, s_computed_dynamic_key), cal
 may_call[code](Caller, F) :- may_resolve[code](C, F), nearest_fn[code](Caller, C).
 may_call[code](R, F)      :- may_resolve[code](C, F), top_call[code](C, R).
 
--- A parameter handed more than one function is one place for all of them: what
--- the function does with it (calls it, stores it, hands it on) is answered for
--- their union, not per call. Named, so an answer through it is not taken as exact.
-handed_fn[flow](F, I, G)     :- handed_node[flow](F, I, G), fn_value[flow](G).
+
+-- A parameter handed more than one function is one place for all of them: what the function does with it (calls it, stores
+-- it, hands it on) is answered for their union, not per call. Named, so an answer through it is not taken as exact.
+handed_fn[flow](F, I, G)     :- input_param[flow](S, F, I), handed_in[flow](S, X), node_of[flow](X, G), fn_value[flow](G).
+handed_fn[flow](F, I, G)     :- input_param[flow](S, F, I), handed_in[flow](S, X), may_be[flow](X, input, T),
+                                input_param[flow](T, F2, J), handed_fn[flow](F2, J, G).
 merged_param[audit](F, I, N) :- handed_fn[flow](F, I, _), N is count(G : handed_fn[flow](F, I, G)), N > 1.
 
 -- An unresolved site attributed to the unit that contains it; a missing edge
@@ -469,7 +475,7 @@ shape_vocab[audit](s_optional_member).
 shape_vocab[audit](s_unclassified).
 
 shape_seen[audit](S)     :- shape[code](_, S).
-resolved_shape[audit](S) :- resolves[code](C, _), shape[code](C, S).
+resolved_shape[audit](S) :- may_run[code](C, _), shape[code](C, S).
 
 shape_verdict[audit](S, absent)         :- shape_vocab[audit](S), not shape_seen[audit](S).
 shape_verdict[audit](S, fully_resolved) :- shape_seen[audit](S), not unresolved_shape[audit](S).
@@ -615,9 +621,7 @@ holds_in_place(object_property, value).
 
 -- asked only of a place that may hold a surveyed object of its own file
 placed[flow](A) :- node_of[flow](A, O), surveyed[flow](O), parent[tree](_, A).
-placed[flow](A) :- may_be[flow](A, input, S), input_surveyed[flow](S), parent[tree](_, A).
--- a parameter is asked once whether what it is handed is surveyed, not each read of it (data_of)
-input_surveyed[flow](S) :- input_data[flow](S, O), surveyed[flow](O).
+placed[flow](A) :- may_be[flow](A, input, S), input_param[flow](S, _, _), parent[tree](_, A).
 -- a node in a place that holds it, read off the raw tree once: a lemma of the tree's stage
 in_place[flow](A) :- child[ast_oxc](P, F, _, A), node[ast_oxc](P, PK, _), holds_in_place(PK, F).
 held[flow](A) :- placed[flow](A), in_place[flow](A).
@@ -642,12 +646,16 @@ member_written[flow](N) :- member_node_v[flow](N), enumerates[value](_, N, _).
 mkey[flow](O, Key) :- member_written[flow](N), member_any[flow](N, _, O, Key).
 
 open_obj[flow](O)  :- placed[flow](A), node_of[flow](A, O), surveyed[flow](O), not held[flow](A).
-open_obj[flow](O)  :- placed[flow](A), may_be[flow](A, input, S), not held[flow](A), input_data[flow](S, O), surveyed[flow](O).
+-- what a function lets out of its parameter is let out of what each call hands it there
+open_obj[flow](O)  :- open_in[flow](S), handed_in[flow](S, X), node_of[flow](X, O), surveyed[flow](O).
+open_in[flow](T)   :- open_in[flow](S), handed_in[flow](S, X), may_be[flow](X, input, T).
+open_in[flow](S)   :- placed[flow](A), may_be[flow](A, input, S), not held[flow](A).
+open_in[flow](S)   :- literal_part[flow](L, P), open_obj[flow](L), may_be[flow](P, input, S).
+open_in[flow](S)   :- stored_in[flow](V, H), open_obj[flow](H), may_be[flow](V, input, S).
+handed_in[flow](S, X) :- input_param[flow](S, F, I), may_run[code](C, F), arg_at[flow](C, I, X).
 open_obj[flow](O)  :- member_written[flow](N), member_obj_any[flow](N, _, O), not selects[flow](N, _).
 open_obj[flow](O)  :- node_of[flow](P, O), literal_part[flow](L, P), open_obj[flow](L).
-open_obj[flow](O)  :- may_be[flow](P, input, S), literal_part[flow](L, P), open_obj[flow](L), input_data[flow](S, O).
 open_obj[flow](O)  :- stored_in[flow](V, H), open_obj[flow](H), node_of[flow](V, O).
-open_obj[flow](O)  :- stored_in[flow](V, H), open_obj[flow](H), may_be[flow](V, input, S), input_data[flow](S, O).
 -- an object literal with a spread, a computed key or a `__proto__`
 open_obj[flow](O)  :- obj_lit[code](O), spread_props[value](O, _, _).
 open_obj[flow](O)  :- literal_part[flow](O, P), has[value](O, P), not key_name[code](P, _).
@@ -1098,7 +1106,7 @@ param_deref[flow](F, I, Name, DefFile, DefLine) :- param_of[flow](F, I, Name), n
                                         member_node_v[flow](M), not executes_if[value](M, _, defined),
                                         at[tree](U, DefFile, _), at[tree](U, _, DefLine).
 
-unpassed_deref_at[flow](File, Line, Name, DefFile, DefLine) :- resolves[code](C, F),
+unpassed_deref_at[flow](File, Line, Name, DefFile, DefLine) :- may_run[code](C, F),
                                         param_deref[flow](F, I, Name, DefFile, DefLine),
                                         not call_passes[code](C, I), not call_spreads[code](C),
                                         at[tree](C, File, _), at[tree](C, _, Line).

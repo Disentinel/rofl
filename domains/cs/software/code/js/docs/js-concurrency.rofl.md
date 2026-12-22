@@ -41,14 +41,17 @@ default: task
 
 Reads:
 
-- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect), [effect_of](js-api-effects.rofl.md#effect_of)
-- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [resolves](js-callgraph.rofl.md#resolves)
+- from js-answers, in the code: [may_run](js-answers.rofl.md#may_run)
+- from js-answers, in the effect: [effect_of](js-answers.rofl.md#effect_of)
+- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
+- from js-callgraph, in the code: [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-dataflow, in the code: [cw_binder](js-dataflow.rofl.md#cw_binder), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [bhome](js-dataflow.rofl.md#bhome), [home_of](js-dataflow.rofl.md#home_of), [node_of](js-dataflow.rofl.md#node_of), [read_of](js-dataflow.rofl.md#read_of), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
 - from js-errors, in the error: [io_call](js-errors.rofl.md#io_call), [promise_call](js-errors.rofl.md#promise_call), [sync_io](js-errors.rofl.md#sync_io), [takes_fn](js-errors.rofl.md#takes_fn)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
@@ -57,7 +60,6 @@ Reads:
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
   - <a id="binary"></a>`binary`
-  - <a id="binds"></a>`binds`
   - <a id="discards"></a>`discards`
   - <a id="executes_if"></a>`executes_if`
   - <a id="exits"></a>`exits`
@@ -129,7 +131,7 @@ Declared as facts:
 
 <a id="promise"></a>`promise`(C) either:
 
-1. if a call C [resolves to](js-callgraph.rofl.md#resolves) G and G [is async](js-controlflow.rofl.md#async_body);
+1. if an invocation C [may run](js-answers.rofl.md#may_run) G and G [is async](js-controlflow.rofl.md#async_body);
 2. if [`promise_call`](js-errors.rofl.md#promise_call)(C, something, something);
 3. if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at some key;
 4. if all of:
@@ -257,7 +259,7 @@ In the race:
    - [`home_of`](js-dataflow.rofl.md#home_of)(R, F);
    - [`assign`](#assign)(X, T, V);
    - [`local_init`](#local_init)(V, R);
-   - [`binds`](#binds)(T, Name);
+   - [`binds`](js-walk.rofl.md#binds)(T, Name) in the value;
    - [`home_of`](js-dataflow.rofl.md#home_of)(X, F);
    - [`in_value`](#in_value)(W, R2);
    - [`ref`](#ref)(R2, Name).
@@ -363,8 +365,8 @@ In the race:
 2. if all of:
    - [`race_at`](#race_at)(something, Y);
    - [`awaits`](#awaits)(Y, X);
-   - a call X [resolves to](js-callgraph.rofl.md#resolves) G;
-   - [the effect](js-api-effects.rofl.md#effect_of) of G is E.
+   - an invocation X [may run](js-answers.rofl.md#may_run) G;
+   - [the effect](js-answers.rofl.md#effect_of) of G is E.
 
 Declared as facts:
 
@@ -405,7 +407,7 @@ In the task:
 <a id="gives_name"></a>`gives_name`(S, Name) if all of:
   - [`kept_await`](#kept_await)(S, something);
   - [`inside`](#inside)(S, B);
-  - [`binds`](#binds)(B, Name).
+  - [`binds`](js-walk.rofl.md#binds)(B, Name) in the value.
 
 <a id="next_await"></a>`next_await`(S, T, B) if all of:
   - [`kept_await`](#kept_await)(S, something);

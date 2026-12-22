@@ -4775,14 +4775,32 @@ work(w_js_walk_whole_corpus,
   "THE WALK OF VALUES DOES NOT CONVERGE OVER THE WHOLE OF src/vs (2026-12-22). 2405 files take 105 s; over all of it the text facts took 13 minutes and the walk was stopped at 12, spilling. One job in seven reaches over 1000 places (the median 3): observables handed through one another mix, and the places where they do are not all found. Next: the job that reaches the most, and the first step on its path where two objects become one.").
 work_state(w_js_walk_whole_corpus, open).
 work(w_js_walk_event_options,
-  "WHO LISTENS TO AN EVENT DOES WHAT ANY EMITTER'S OPTIONS DO (2026-12-22). Emitter.event (vscode, base/common/event.ts:1264) calls this._options?.onWillAddFirstListener, and @js_walk says every subscriber has the 18 effects of all such options: 368 K names of effects against 336 K of @js. The option belongs to one emitter: run it on the object, as a function kept in a field is.").
+  "WHO LISTENS TO AN EVENT DOES WHAT ANY EMITTER'S OPTIONS DO (2026-12-22). Emitter.event (vscode, base/common/event.ts:1264) calls this._options?.onWillAddFirstListener, and @js says every subscriber has the 18 effects of all such options: 368 K names of effects against 336 K before the walk. The option belongs to one emitter: run it on the object, as a function kept in a field is.").
 work_state(w_js_walk_event_options, open).
 work(w_js_readers_of_carried_values,
-  "WHAT STILL READS THE VALUES CARRIED BETWEEN FUNCTIONS (2026-12-22). Three readers of @js have the walk (callers and callees, throw_caught, effect_of); constants and strings across a function, taint, config_use and the 1100 rules that rest on may_be do not, so @js keeps js-values.rofl and stays the default. `mg_reader` of models/engine/migrate.rofl lists the rules by name: 130 in js-dataflow, 10 in js-surface, 3 elsewhere. The walk answers what an expression runs or is; it needs a job `lit` (which constant is it) before these can move.").
-work_state(w_js_readers_of_carried_values, open).
+  "WHAT STILL READS THE VALUES CARRIED BETWEEN FUNCTIONS (2026-12-22). Constants and strings across a function, taint, config_use, the fields of a request read what js-values.rofl carried from function to function. They ask the walk now (value_asked, key_asked, this_asked in rules/js-walk-values.rofl), js-values.rofl and what only it fed are deleted, and @js is the walk.").
+work_state(w_js_readers_of_carried_values, done).
 work(w_phrases_of_no_relation,
   "76 of the 905 relations js-phrases.rofl gives a phrase are concluded and given nowhere in the tree (2026-12-22, f_a_phrase_nobody_checks_goes_stale). Take them out, and hold the rest by a check: a phrase whose relation is gone, or whose argument numbers are not 0 to N-1, is red.").
 work_state(w_phrases_of_no_relation, open).
 work(w_lsp_sweep_is_red,
   "`npm run test:lsp` runs in no workflow and its sweep is red without it being said (2026-12-22): on 4 cores a slice takes 55-85 s and is killed at 55, and the notebooks under domains/cs/software/code/js/docs and rust/std/std-effects.rofl have errors its list of refused files does not name. Its other two parts, the planted defects and the server over stdio, are green in 20 s. Next: list or mend those files, then one CI step.").
 work_state(w_lsp_sweep_is_red, open).
+work(w_js_keyed_store_by_a_calls_key,
+  "A MAP PUT AND GOT BY A KEY THAT IS A CALL'S ARGUMENT (2026-12-22). `put(k, v) { this.m.set(k, v) }`: which entry a call puts was told apart by the key that call hands; with the values carried between functions gone, such a map answers with every value put in it (keyed_open in rules/js-dataflow.rofl). Next: the key as an asked value of the walk (key_asked), so that a get with a known key meets only the puts of that key.").
+work_state(w_js_keyed_store_by_a_calls_key, open).
+work(w_js_external_call_through_a_container,
+  "CALLS OF AN OUTSIDE LIBRARY THE WALK LOSES (2026-12-22). Over 1018 files of vscode external_call[code] names 2818 calls against 2505 before; of the 1832 the old rules named exactly 171 are lost: a module from createRequire (sqlite), a function taken out of an array by destructuring, the executor of a Promise. And 865 calls are named with 16 packages at once, where packages meet in one parameter.").
+work_state(w_js_external_call_through_a_container, open).
+work(w_js_taint_and_config_only_the_old_model_said,
+  "WHAT ONLY THE VALUES CARRIED FORWARD ANSWERED (2026-12-22). Over 1018 files of vscode 5 of 25 taints and 135 of 576 config_use rows came only from the deleted rules; the walk adds 108 taints. A sample of the config_use rows was mostly a setting said to go where another setting goes, but they were not all read. Next: read the 5 taints and the rest of the 135, and turn each true one into a world.").
+work_state(w_js_taint_and_config_only_the_old_model_said, open).
+work(w_js_loop_over_a_list_handed_in,
+  "A LOOP OVER A LIST SOMEBODY ELSE MADE (2026-12-22). `for (const x of xs) x.run()` meets the elements of xs only where the list is written in sight or at the very call. With a list from a field or from a parameter's parameter as well, 2405 files did not end: every list met every loop. Next: the list as an object of its own, asked by the loop, the way a function kept in a field is.").
+work_state(w_js_loop_over_a_list_handed_in, open).
+work(w_js_conversion_of_a_handed_object,
+  "A CONVERSION OF AN OBJECT A PARAMETER BROUGHT (2026-12-22). `f(o) { return `${o}` }` runs o's toString. The old rule for it (eff_conv_input) read the values carried between functions and went with them; no world saw it go. Next: ask the walk for the object of a conversion as for the receiver of a call, with a world.").
+work_state(w_js_conversion_of_a_handed_object, open).
+work(w_js_new_this_in_a_static,
+  "`new this()` IN A STATIC METHOD (2026-12-22). `static getInstance(k) { this.instances.set(k, new this(k)); return this.instances.get(k) }` (eslint, source-code-traverser.js:252): the walk does not know that `this` of a static method is the class, so a call on what getInstance gives back runs nothing (9 calls of eslint's lib). Next: `this` of a static method as the class it was called on, and a static Map as a field of the class.").
+work_state(w_js_new_this_in_a_static, open).

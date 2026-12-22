@@ -5,6 +5,6 @@
 -- (examples/react/oracle, scanner/pages.ts and @html's scanner/chromium.ts).
 library(react, "1.0.0").
 needs_engine(react, "1.8.1").
-needs(react, js, "^1.0").
+needs(react, js, "^2.0").
 needs(react, html, "^1.0").
 files(react, "react.files").

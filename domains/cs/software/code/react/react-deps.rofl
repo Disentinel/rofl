@@ -151,8 +151,9 @@ memo_kept[react](G) :- api_call[effect](C, "react", "useCallback"), arg_at[flow]
 -- what an item holds: a value @js follows to the node that made it, the instance a call returns (a custom hook's object),
 -- or the prop a component's parameter is given (`options` of <Results options={{ page: 1 }} />)
 item_node[react](E, N) :- may_be[flow](E, node, N).
+item_node[react](E, N) :- node_at[flow](E, N).
+value_asked[flow](E) :- dep_list[react](_, L), item[react](L, E).
 item_node[react](E, N) :- via_node[flow](E, N).
-item_node[react](E, N) :- may_be[flow](E, input, pfield(param(Fc, 0), P)), pval[flow](param(Fc, 0), P, node, N).
 item_node[react](E, G) :- may_be[flow](E, input, pfield(param(Fc, 0), P)), comp[react](El, Fc), prop_val[react](El, P, X),
                           callback_of[react](X, G).
 -- the function a name holds that useCallback returned: the one it was given
@@ -175,7 +176,7 @@ made_kind(jsxfragment). made_kind(reg_exp_literal).
 runs_in_render[react](F) :- comp[react](_, F).
 runs_in_render[react](F) :- top[react](F, _).
 runs_in_render[react](F) :- api_call[effect](C, "react", _), nearest_v[flow](F, C).
-runs_in_render[react](G) :- runs_in_render[react](F), nearest_v[flow](F, C), resolves[code](C, G), fn_node[code](G).
+runs_in_render[react](G) :- runs_in_render[react](F), nearest_v[flow](F, C), may_run[code](C, G), fn_node[code](G).
 
 -- AN EFFECT THAT RUNS FOR EVER: an effect whose list holds a value made anew on every render, and whose function sets,
 -- however far through the functions it calls (a prop's callback of the parent included), a state with a value made
@@ -197,12 +198,12 @@ new_value[react](A) :- item_node[react](A, N), made[react](N).
 -- the functions a function calls, however far: by @js's call graph, or a prop's function called by its name
 calls_far[react](G, G) :- dep_call[react](_, _, G, _).
 calls_far[react](G, H2) :- calls_far[react](G, H), nearest_v[flow](H, Y), calls_fn[react](Y, H2).
-calls_fn[react](Y, H) :- resolves[code](Y, H), fn_node[code](H).
+calls_fn[react](Y, H) :- may_run[code](Y, H), fn_node[code](H).
 calls_fn[react](Y, H) :- callee_of[code](Y, R), item_node[react](R, H), fn_node[code](H).
 -- what renders again when P's state changes: P, what it renders, what those call while they render
 rerun[react](P, P) :- state_setter[react](_, _, P).
 rerun[react](P, X) :- rerun[react](P, Y), comp[react](E, X), nearest_v[flow](Y, E).
-rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), resolves[code](Z, X), fn_node[code](X).
+rerun[react](P, X) :- rerun[react](P, Y), nearest_v[flow](Y, Z), may_run[code](Z, X), fn_node[code](X).
 
 -- WHY A COMPONENT RENDERS AGAIN: a setter of a component's state called (with any value but the one it holds: React
 -- then renders the component, and every component its render renders, again), and when the call runs: on the user's
