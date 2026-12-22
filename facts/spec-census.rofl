@@ -438,7 +438,6 @@ check[checks]("facts/goldens.rofl", "rip", world).
 check[checks]("facts/goldens.rofl", "rofl-release", world).
 check[checks]("facts/goldens.rofl", "sensors", world).
 check[checks]("facts/goldens.rofl", "sentence", world).
-check[checks]("facts/goldens.rofl", "shapes", world).
 check[checks]("facts/goldens.rofl", "slo", world).
 check[checks]("facts/goldens.rofl", "slop", world).
 check[checks]("facts/goldens.rofl", "spat", world).
@@ -580,6 +579,23 @@ check[checks]("facts/goldens.rofl", "rules_js_express", world).
 check[checks]("facts/goldens.rofl", "rules_js_fetch", world).
 check[checks]("facts/goldens.rofl", "rules_rust_axum-reqwest", world).
 check[checks]("facts/goldens.rofl", "rules_control_control", world).
+check[checks]("facts/goldens.rofl", "lint_c", world).
+check[checks]("facts/goldens.rofl", "lint_cpp", world).
+check[checks]("facts/goldens.rofl", "lint_csharp", world).
+check[checks]("facts/goldens.rofl", "lint_dart", world).
+check[checks]("facts/goldens.rofl", "lint_go", world).
+check[checks]("facts/goldens.rofl", "lint_graph", world).
+check[checks]("facts/goldens.rofl", "lint_java", world).
+check[checks]("facts/goldens.rofl", "lint_js", world).
+check[checks]("facts/goldens.rofl", "lint_kotlin", world).
+check[checks]("facts/goldens.rofl", "lint_php", world).
+check[checks]("facts/goldens.rofl", "lint_python", world).
+check[checks]("facts/goldens.rofl", "lint_react", world).
+check[checks]("facts/goldens.rofl", "lint_ruby", world).
+check[checks]("facts/goldens.rofl", "lint_rust", world).
+check[checks]("facts/goldens.rofl", "lint_rust_std", world).
+check[checks]("facts/goldens.rofl", "lint_shell", world).
+check[checks]("facts/goldens.rofl", "lint_swift", world).
 check[checks]("facts/goldens.rofl", "boot_only", world).
 check[checks]("facts/goldens.rofl", "agg_breaks_census", world).
 check[checks]("facts/goldens.rofl", "agg_carry_budget", world).
@@ -1073,6 +1089,7 @@ check[checks]("facts/goldens.rofl", "lifecycle_clean", world).
 check[checks]("facts/goldens.rofl", "lifecycle_forgetful", world).
 check[checks]("facts/goldens.rofl", "lifecycle_leaky", world).
 check[checks]("facts/goldens.rofl", "lifecycle_overwrites", world).
+check[checks]("facts/goldens.rofl", "lint_silent", world).
 check[checks]("facts/goldens.rofl", "mgmt_awaits", world).
 check[checks]("facts/goldens.rofl", "mgmt_workers", world).
 check[checks]("facts/goldens.rofl", "net", world).
@@ -1134,6 +1151,7 @@ check[checks]("facts/goldens.rofl", "sealed_retract", world).
 check[checks]("facts/goldens.rofl", "sensors_t3", world).
 check[checks]("facts/goldens.rofl", "services", world).
 check[checks]("facts/goldens.rofl", "set_spelling", world).
+check[checks]("facts/goldens.rofl", "shapes", world).
 check[checks]("facts/goldens.rofl", "shell_flow", world).
 check[checks]("facts/goldens.rofl", "shell_inline", world).
 check[checks]("facts/goldens.rofl", "shell_oracle", world).

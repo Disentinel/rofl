@@ -1,4 +1,4 @@
--- examples/linter/shapes.rofl — THE COSTLY SHAPES OF A RULE, as rules over the reflection.
+-- domains/cs/software/lint/shapes.rofl — THE COSTLY SHAPES OF A RULE, as rules over the reflection.
 --
 -- f_costly_rules_are_shapes measured that the time of the JS model is spent in a
 -- dozen ways of WRITING a rule, each with a rewrite that was measured. This file
@@ -22,12 +22,27 @@
 -- itself (`ast_within`) is a model decision.
 --
 -- A finding is `shape_hit(Shape, Rule, Head)`; an ALARM is a finding the register
--- (`shape_ok(Head, Shape, Why)`, facts/cost-shapes.rofl) does not excuse, and a
+-- (`shape_ok(Head, Shape, Why)`, a model's lint.rofl) does not excuse, and a
 -- register row for a finding that is gone is an alarm too. Thresholds are facts.
+
+-- The closed reasons:
+--   product_is_the_output  the head IS the product of two tables, or the pair space is audited
+--   one_row_per_key        the projected key is the premise's own and the rows are few
+--   no_nearest_relation    the nearest is asked of a nesting no `nearest_*` relation exists for
+--   tried_no_net_gain      rewritten and measured: the cost moved to another reader
+--   small_set              the set the shape is feared for is small here
+--   known_loss             instance_lost: the rule does lose the call or the object, and stays until the value flow is replaced
+--   names_the_instance     instance_lost: a head column stands for the call though it is not the call (its argument, its place)
+--   one_fact_of_the_class  instance_lost: the head says one thing of the function, and what is joined to it later is not of one call
+--   alias_of_a_derived     a second name for a derived relation, kept for what the name says (a book,
+--                          a reader's vocabulary); the head's total over all its arms is given
+--   one_to_one             instances_meet: both values are of one instance, though the rule reads as if they were not
+--   unread                 nobody has looked yet: the finding was there when the lint first ran over the model
 
 edb(lint_closure).   -- lint_closure(Rel): a relation the engine reads as a transitive closure
 edb(lint_instance).  -- lint_instance(Rel, I, S): column I is one call (one object) of the code in column S, which many share
 edb(lint_selector).  -- lint_selector(Rel, J): column J only picks a place (an argument's number), it ties nothing together
+edb(lint_word).      -- lint_word(R, V): V holds a text or a number (sorts.rofl): two equal ones tie nothing, they are only carried
 edb(lint_inside).    -- lint_inside(T, X): the term T of a rule holds X, `lint_inside(T, X) :- cs_part(T), T = lit(X).`
 edb(shape_reason).   -- shape_reason(Shape, Text): why the shape costs and what the rewrite is
 edb(shape_ok).       -- shape_ok(Head, Shape, Why): a finding someone decided to keep, with the measurement
@@ -166,20 +181,26 @@ cs_holds(A, X)        :- cs_holds(A, Y), lint_inside(Y, X).
 cs_holds_var(A, V)    :- cs_holds(A, $var(V)), string is type_of(V), 1 is str_segs(V, "_$").
 cs_ties(R, K, V)      :- cs_pos(R, K, Rel), cs_slot(R, K, J, A), cs_holds_var(A, V), not lint_selector(Rel, J).
 cs_kept(R, V)         :- cs_hslot(R, _, A), cs_holds_var(A, V).
-cs_asks_inst(R)       :- cs_pos(R, _, Rel), lint_instance(Rel, _, _).
-cs_inst(R, K, I, S)   :- cs_pos(R, K, Rel), lint_instance(Rel, JI, JS), cs_slot(R, K, JI, $var(I)), cs_slot(R, K, JS, $var(S)),
-                         not cs_kept(R, I).
+-- one name in two books is two relations
+cl_prem(R, K, P, B) :- premise_lit(R, K, L), L = $lit(P, B, _, _), cs_pos(R, K, P).
+cl_head(R, P, B)    :- conclusion_lit(R, 1, $lit(P, B, _, _)).
+-- a relation that keeps both ends of a tie is one too: `ran(C, F) :- calls(C, F), ..` ties the call as `calls` does
+lint_tie(P, B, I, S)  :- cl_prem(_, _, P, B), lint_instance(P, I, S).
+lint_tie(H, D, I, S)  :- cs_tied(R, K, X, Y), cs_hslot(R, I, $var(X)), cs_hslot(R, S, $var(Y)), cl_head(R, H, D).
+cs_tied(R, K, I, S)   :- cl_prem(R, K, P, B), lint_tie(P, B, JI, JS), cs_slot(R, K, JI, $var(I)), cs_slot(R, K, JS, $var(S)).
+cs_asks_inst(R)       :- cl_prem(R, _, P, B), lint_tie(P, B, _, _).
+cs_inst(R, K, I, S)   :- cs_tied(R, K, I, S), not cs_kept(R, I).
 cs_side(R, K, code, S)     :- cs_inst(R, K, _, S).
 cs_side(R, K, instance, I) :- cs_inst(R, K, I, _).
-cs_side(R, K, E, Y)   :- cs_side(R, K, E, X), cs_ties(R, K2, X), K2 != K, cs_ties(R, K2, Y).
+cs_side(R, K, E, Y)   :- cs_side(R, K, E, X), not lint_word(R, X), cs_ties(R, K2, X), K2 != K, cs_ties(R, K2, Y).
 hit_instance_lost(R)  :- cs_side(R, K, code, A), cs_kept(R, A), not cs_side(R, K, instance, A),
                          cs_side(R, K, instance, B), cs_kept(R, B), not cs_side(R, K, code, B).
 
 cs_opened($var(V))    :- cs_part($var(V)).
 cs_opened(A)          :- lint_inside(A, _).
-cs_shut(A)            :- cs_holds(A, X), term is type_of(X), not cs_opened(X).
-lint_unopened(H, A)   :- cs_asks_inst(R), cs_slot(R, _, _, A), cs_shut(A), concludes(R, H), not lint_kernel(H).
-lint_unopened(H, A)   :- cs_asks_inst(R), cs_hslot(R, _, A), cs_shut(A), concludes(R, H), not lint_kernel(H).
+cs_shut(A, X)         :- cs_holds(A, X), term is type_of(X), not cs_opened(X).
+lint_unopened(H, X)   :- cs_asks_inst(R), cs_slot(R, _, _, A), cs_shut(A, X), concludes(R, H), not lint_kernel(H).
+lint_unopened(H, X)   :- cs_asks_inst(R), cs_hslot(R, _, A), cs_shut(A, X), concludes(R, H), not lint_kernel(H).
 
 shape_hit(instance_lost, R) :- hit_instance_lost(R).
 shape_hit(cross_product, R) :- hit_cross_product(R).
@@ -191,8 +212,8 @@ shape_hit(scoped_descent, R) :- hit_scoped_descent(R).
 shape_hit(twin_bodies, R) :- hit_twin_bodies(R).
 
 -- ---------------------------------------------------------------- the verdict --
-shape_hit_head(Shape, R, H) :- shape_hit(Shape, R), concludes(R, H), not lint_kernel(H).
+shape_hit_head(Shape, R, H) :- shape_hit(Shape, R), concludes(R, H), not lint_kernel(H), H != lint_plant.
 shape_excused(H, Shape)  :- shape_ok(H, Shape, _).
 shape_alarm(Shape, H)    :- shape_hit_head(Shape, _, H), not shape_excused(H, Shape).
-shape_ok_stale(H, Shape) :- shape_ok(H, Shape, _), not shape_hit_head(Shape, _, H).
+shape_ok_stale(H, Shape) :- shape_ok(H, Shape, _), concludes(_, H), not shape_hit_head(Shape, _, H).
 

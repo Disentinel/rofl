@@ -475,7 +475,7 @@ bytes written after the sum. A run whose files
 are more than eight away from every kept world's, and more than one in eight of
 the world, is evaluated whole rather than taken by delta from the nearest.
 
-Measured on `cost_shapes_model` (the JS model over `examples/shapes`, 310 368
+Measured on `cost_shapes_model` (the JS model under the lint of rules, 310 368
 facts, release build, three runs each, a loaded machine): a `why` takes 2.9-3.1 s
 from the files and 0.12-0.14 s from the kept world (a 27.7 MB volume), the same
 448 bytes of answer; the run that keeps it, 3.0 s.
@@ -959,6 +959,7 @@ of its own and a manifest, `library.rofl`:
 |---|---|---|
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
 | `concurrency` | `domains/cs/software/code/concurrency/` | what a race across a wait costs, from roles a language's model writes (`race_at`, `feeds`, `anew`, `guard`, `work`): `race_kind`, `acts_twice`, `harms` (*What a race costs, in any language*, below); `@python` and `@js` read its file |
+| `lint` | `domains/cs/software/lint/` | the costly shapes of a model's rules and where a rule loses the call or the object, asked as `shape_alarm(Shape, Head)` over the rules a world loads (docs/optimising-a-world.md, *The lint*); `npm test` lints every language model by it |
 | `js` | `domains/cs/software/code/js/` | `roles` |
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |

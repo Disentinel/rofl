@@ -1,0 +1,3 @@
+-- domains/cs/software/lint/lint.rofl — WHAT THE LINT SAYS OF ITS OWN RULES, which every world it lints loads too.
+shape_ok(cl_table, cross_product, "small_set: a column of the table by the four sorts a node can be").
+shape_ok(cl_allows, cross_product, "small_set: a column of the table by the four sorts a node can be").

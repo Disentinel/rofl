@@ -1,0 +1,3 @@
+-- examples/checks/lint-net.rofl — THE LINT OVER THE NETWORK AND WEB MODELS, beside the part of the JS model they read.
+-- Which excuses are stale is asked in lint_js, over the whole model: some findings need a file this world does not load.
+alarm(shape_alarm). alarm(lint_unopened). alarm(lint_blind). alarm(lint_unread). alarm(lint_silent). alarm(lint_undeclared).

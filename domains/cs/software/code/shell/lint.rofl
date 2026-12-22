@@ -1,0 +1,17 @@
+-- domains/cs/software/code/shell/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
+
+-- what the terms of the model hold
+lint_inside(T, X) :- cs_part(T), T = fwd(X).
+lint_inside(T, X) :- cs_part(T), T = pos(X, _).
+lint_inside(T, X) :- cs_part(T), T = pos(_, X).
+lint_inside(T, X) :- cs_part(T), T = res(X).
+
+-- where the call or the object is lost, and why it stays
+shape_ok(flows, instance_lost, "known_loss: a positional parameter holds what every call hands it. Read from the text of the rule, rows not measured").
+shape_ok(shf_calls, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
+
+-- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
+shape_ok(flows, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(sh_env_name, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(shf_fn, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(shf_owner_node, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

@@ -4742,3 +4742,10 @@ work_state(w_time_budget_not_met_in_a_long_round, done).
 work(w_side_effects_notebook_node_ids_stale,
   "THE SIDE-EFFECT NOTEBOOK ASKS BY NODE IDS THAT NO LONGER NAME ANYTHING (2026-12-22). examples/vscode/side-effects.rofl.md asks `why side_effect_value(nd100d8f9c1968a85_vrukhc1b4n1, ...)` and two more by id; the scanner now gives those nodes other ids (the same call is nd100d8f9c1968a85_5s90vis7e2i58), so each line answers `names nothing in the model` and checks W1-W3 of scripts/nb_check.ts (the value's steps above a why) are red; test:nb is not in CI, so nothing said it. Asked with the current id, the why prints no steps either: its premises are lemmas (`(a lemma, mini/node/pfs.ts:5)`), which the chain does not walk. Next: ask by a sentence or a variable, not an id, and let the chain read a lemma's premises.").
 work_state(w_side_effects_notebook_node_ids_stale, open).
+
+work(w_lint_unread_rows,
+  "The lint of rules first ran over the language models other than JS, and over the JS files it had not read, on 2026-12-22; the costly shapes it found there (cross_product, twin_bodies, project_then_negate and the rest) stand in each lint.rofl with the reason `unread`. Read them model by model: rewrite the rule, or write the reason with its measurement.").
+work_state(w_lint_unread_rows, open).
+work(w_web_js_is_refused,
+  "`rofl ask` over @web_js is refused before it answers: rule r0e1ac515 makes an unbounded value (concat) inside its recursion once js-concat.rofl stands beside the network and web rules. cost_shapes_model leaves js-concat.rofl out for it. Found 2026-12-22 while linting every library.").
+work_state(w_web_js_is_refused, open).

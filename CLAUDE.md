@@ -250,6 +250,11 @@ Decided by the owner, 2026-12-02. After changing the rules of a model, and befor
 names: a rule that spends far more steps on a new fact than the world does, a premise asked often and met seldom, a
 premise read wide with little bound. Take its rewrite or say why not; never leave a costly rule for later.
 
+**A rule speaks of the instance, not the class** (owner, 2026-12-22): where it joins two facts through shared code, both
+are of one call or one object. `npm test` lints every language model for it and the other costly shapes with no list to
+add to (worlds `lint_NAME`; `-- --world lint_python`); an alarm is a rule to rewrite, or a row with its reason in the
+model's `lint.rofl` (docs/optimising-a-world.md, *The lint*).
+
 ## Testing has a hard limit
 
 **No single run longer than two minutes. No more than three turns in a row on
