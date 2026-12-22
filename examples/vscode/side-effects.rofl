@@ -15,6 +15,9 @@
 --                                           unknown (domains/cs/software/code/js/rules/js-concat.rofl: `ref(P)`, `node(X)`); its concrete texts,
 --                                           every part literal, are values; `part_value(V, I, PV)` lists the parts
 --   side_effect_count(Family, Sites, Valued)
+--   side_effect_at(File, Line, Family, Value)  side_effect_value by the site's file and line, a name that holds while the
+--                                           scanner renumbers the nodes: `why side_effect_at("mini/node/pfs.ts", 5, ...)`
+--   part_at(File, Line, I, Part)            part_value of the composed value written at File:Line, by the same name
 --
 -- The fixture world is vscode_side_effects (facts/checks.rofl) over examples/vscode/mini; the notebook
 -- examples/vscode/side-effects.rofl.md asks it with the reasons. The run over vscode is in the work item.
@@ -171,3 +174,6 @@ se_family(F) :- side_effect_site(_, F).
 se_valued(S, F) :- side_effect_value(S, F, _).
 side_effect_count(F, Sites, Valued) :- se_family(F), Sites is count(S : side_effect_site(S, F)),
                                        Valued is count(V : se_valued(V, F)).
+
+side_effect_at(File, Line, F, V) :- side_effect_value(S, F, V), at[tree](S, File, Line).
+part_at(File, Line, I, V) :- part_value[flow](C, I, V), at[tree](C, File, Line).
