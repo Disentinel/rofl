@@ -30,7 +30,7 @@ default: search
 
 Reads:
 
-- from js-callgraph, in the code: [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node)
+- from js-callgraph, in the code: [defined](js-callgraph.rofl.md#defined), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [type_decl](js-callgraph.rofl.md#type_decl)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files:
@@ -287,6 +287,74 @@ What this file calls a node, and what each word stands for:
    - [`sr_q_op`](#sr_q_op)(Q, I, W);
    - K is `op`.
 
+> A NAME MISSPELT: `near_name[code]("handelRequest", Name, D)` is the name of a function, class, interface or type that
+> shares most pairs of letters with Q's, by Dice (2 * shared / both), case aside; all that tie. No bar to pass: the
+> best is the answer, and nothing where Q is itself a name. `rofl ask` says Q itself as the fact `near[search](Q)`.
+> (a name that is a symbol, `[Symbol.iterator]`, is no text to cut)
+
+In the code:
+
+<a id="nn_name"></a>`nn_name`(N) either:
+
+1. if some function [answers to](js-callgraph.rofl.md#fn_name) a name N and `string` is type_of(N);
+2. if [`type_decl`](js-callgraph.rofl.md#type_decl)(something, N, something) and `string` is type_of(N).
+
+> (nothing is cut while no name is asked: a world evaluated whole pays nothing for this)
+
+In the search:
+
+<a id="nn_src"></a>`nn_src`(S) either:
+
+1. if [`nn_asked`](#nn_asked)(something), [`nn_name`](#nn_name)(S), L is the length of S, and L < 100;
+2. if [`nn_asked`](#nn_asked)(S).
+
+<a id="nn_asked"></a>`nn_asked`(Q) if [`near`](#near)(Q), L is the length of Q, and L < 100.
+
+<a id="nn_ch"></a>`nn_ch`(S, I, C) either:
+
+1. if all of:
+   - [`nn_src`](#nn_src)(S);
+   - L is the length of S;
+   - [`sr_below`](#sr_below)(L, I);
+   - X is the character I of S;
+   - [`sr_lower`](#sr_lower)(X, C);
+2. if all of:
+   - [`nn_src`](#nn_src)(S);
+   - L is the length of S;
+   - [`sr_below`](#sr_below)(L, I);
+   - C is the character I of S;
+   - unless [`sr_lower`](#sr_lower)(C, something);
+3. if [`nn_src`](#nn_src)(S), I is -1, and C is "^";
+4. if [`nn_src`](#nn_src)(S), I is the length of S, and C is "$".
+
+<a id="nn_gram"></a>`nn_gram`(S, G) if [`nn_ch`](#nn_ch)(S, I, X), J is I + 1, [`nn_ch`](#nn_ch)(S, J, B), and G is concat(X, B).
+
+<a id="nn_size"></a>`nn_size`(S, N) if [`nn_gram`](#nn_gram)(S, something) and N is the number of G such that ([`nn_gram`](#nn_gram)(S, G)).
+
+<a id="nn_share"></a>`nn_share`(Q, S, G) if all of:
+  - [`nn_asked`](#nn_asked)(Q);
+  - [`nn_gram`](#nn_gram)(Q, G);
+  - [`nn_gram`](#nn_gram)(S, G);
+  - [`nn_name`](#nn_name)(S).
+
+<a id="nn_both"></a>`nn_both`(Q, S, N) if [`nn_share`](#nn_share)(Q, S, something) and N is the number of G such that ([`nn_share`](#nn_share)(Q, S, G)).
+
+<a id="nn_score"></a>`nn_score`(Q, S, V) if all of:
+  - [`nn_both`](#nn_both)(Q, S, K);
+  - [`nn_size`](#nn_size)(Q, X);
+  - [`nn_size`](#nn_size)(S, B);
+  - V is K * 2000 / X + B.
+
+<a id="nn_best"></a>`nn_best`(Q, V) if [`nn_score`](#nn_score)(Q, something, something) and V is the greatest X such that ([`nn_score`](#nn_score)(Q, something, X)).
+
+In the code:
+
+<a id="near_name"></a>`near_name`(Q, Name, D) if all of:
+  - [`nn_best`](#nn_best)(Q, V);
+  - [`nn_score`](#nn_score)(Q, Name, V);
+  - Name differs from Q;
+  - [`defined`](js-callgraph.rofl.md#defined)(Name, D).
+
 > an answer says each function whole (bin/rofl/place.rs)
 
 `whole` lists:
@@ -405,6 +473,7 @@ In the main:
 
 Declared as facts:
 
+- <a id="near"></a>`near` — no rows: declared so a rule may read it
 - <a id="sr_digit"></a>`sr_digit` — rows in this file
 - <a id="sr_lower"></a>`sr_lower` — rows in this file
 - <a id="sr_ending"></a>`sr_ending` — rows in this file

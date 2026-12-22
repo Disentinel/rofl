@@ -743,7 +743,7 @@ golden_state("java_taint", "d16e7dc3f67738f9", 263293).
 golden_state("jodit_fixture", "7db107c8370f2302", 5258).
 golden_state("join_through_constants", "49be40a3e710626c", 6708).
 golden_state("js_api_effects", "d135d595d58d3dda", 219153).
-golden_state("js_assign_order", "0e0b3dabede28016", 130774).
+golden_state("js_assign_order", "18448efc0ac62b2f", 130785).
 golden_state("js_callers_by_name", "64625f779e2ae85a", 216042).
 golden_state("js_concurrency", "01a05eaea86cd0c3", 246945).
 golden_state("js_deadcode", "b527e9bfe36c6248", 216908).
@@ -765,10 +765,10 @@ golden_state("js_types", "bf1ce097467734b2", 227129).
 golden_state("js_workspace", "f86ee0e042512b11", 213001).
 golden_state("keyword_atom", "a36c54dba82246a0", 711).
 golden_state("kotlin_oracle", "dd876029c3096a3b", 312218).
-golden_state("lifecycle_clean", "5daac057f70fb55f", 127559).
-golden_state("lifecycle_forgetful", "025d44a9dd0bbf7d", 126389).
-golden_state("lifecycle_leaky", "6bc4c7dfcbe0c52c", 125748).
-golden_state("lifecycle_overwrites", "3789ecbbdffb4879", 122160).
+golden_state("lifecycle_clean", "15007d337b87ab66", 127570).
+golden_state("lifecycle_forgetful", "fc5af919e0b48437", 126400).
+golden_state("lifecycle_leaky", "e6840b0a63273850", 125759).
+golden_state("lifecycle_overwrites", "1da4360f0de9b512", 122171).
 golden_state("mgmt_awaits", "f3e7bc900b95c5c4", 3505).
 golden_state("mgmt_workers", "9021684657c55778", 3782).
 golden_state("net", "df3da8cf77bdaefe", 8675).
@@ -824,7 +824,7 @@ golden_state("ruby_oracle", "3bab46787ac4d545", 88973).
 golden_state("rust_oracle", "3ffdc1d695022677", 105155).
 golden_state("rust_summaries", "2e2c0ac4120de0d5", 110257).
 golden_state("rust_taint", "3994328bca720efe", 113408).
-golden_state("scan_requests", "00797942aa7c918b", 119697).
+golden_state("scan_requests", "18f2adfb4dab015b", 119708).
 golden_state("sealed_provenance", "09cfc3daf0e67184", 682).
 golden_state("sealed_retract", "ecb16ec913531fb1", 656).
 golden_state("sensors_t3", "59b51847eef167dd", 1018).
@@ -1609,7 +1609,7 @@ golden_cost("java_taint", 376422, 452243).
 golden_cost("jodit_fixture", 988, 3350).
 golden_cost("join_through_constants", 222, 6721).
 golden_cost("js_api_effects", 162870, 220117).
-golden_cost("js_assign_order", 60637, 131672).
+golden_cost("js_assign_order", 60637, 131683).
 golden_cost("js_callers_by_name", 158323, 217938).
 golden_cost("js_concurrency", 190671, 249148).
 golden_cost("js_deadcode", 159385, 217664).
@@ -1631,10 +1631,10 @@ golden_cost("js_types", 175570, 235063).
 golden_cost("js_workspace", 155175, 213461).
 golden_cost("keyword_atom", 133, 624).
 golden_cost("kotlin_oracle", 466810, 537101).
-golden_cost("lifecycle_clean", 56089, 128111).
-golden_cost("lifecycle_forgetful", 54960, 126972).
-golden_cost("lifecycle_leaky", 54122, 126204).
-golden_cost("lifecycle_overwrites", 50259, 122425).
+golden_cost("lifecycle_clean", 56089, 128122).
+golden_cost("lifecycle_forgetful", 54960, 126983).
+golden_cost("lifecycle_leaky", 54122, 126215).
+golden_cost("lifecycle_overwrites", 50259, 122436).
 golden_cost("mgmt_awaits", 624, 3065).
 golden_cost("mgmt_workers", 769, 3204).
 golden_cost("net", 3583, 8688).
@@ -1690,7 +1690,7 @@ golden_cost("ruby_oracle", 80696, 97715).
 golden_cost("rust_oracle", 139308, 112162).
 golden_cost("rust_summaries", 146651, 120272).
 golden_cost("rust_taint", 180232, 148749).
-golden_cost("scan_requests", 48358, 119676).
+golden_cost("scan_requests", 48358, 119687).
 golden_cost("sealed_provenance", 163, 669).
 golden_cost("sealed_retract", 145, 668).
 golden_cost("sensors_t3", 200, 718).
@@ -48383,7 +48383,7 @@ golden_rel("js_assign_order", "un_op[code]", 1).
 golden_rel("js_assign_order", "unary[value]", 1).
 golden_rel("js_assign_order", "undef_binder[code]", 1).
 golden_rel("js_assign_order", "undefined_premise[audit]", 26).
-golden_rel("js_assign_order", "unit_concludes[main]", 2228).
+golden_rel("js_assign_order", "unit_concludes[main]", 2239).
 golden_rel("js_assign_order", "unknown_because[main]", 4).
 golden_rel("js_assign_order", "unknown_type[main]", 5).
 golden_rel("js_assign_order", "unresolved_call[code]", 15).
@@ -63479,7 +63479,7 @@ golden_rel("lifecycle_clean", "truth_not[main]", 2).
 golden_rel("lifecycle_clean", "truth_of[code]", 23).
 golden_rel("lifecycle_clean", "ts_ext[main]", 5).
 golden_rel("lifecycle_clean", "undefined_premise[audit]", 26).
-golden_rel("lifecycle_clean", "unit_concludes[main]", 2228).
+golden_rel("lifecycle_clean", "unit_concludes[main]", 2239).
 golden_rel("lifecycle_clean", "unknown_because[main]", 4).
 golden_rel("lifecycle_clean", "unknown_type[main]", 5).
 golden_rel("lifecycle_clean", "unresolved_call[code]", 20).
@@ -64171,7 +64171,7 @@ golden_rel("lifecycle_forgetful", "truth_of[code]", 21).
 golden_rel("lifecycle_forgetful", "ts_ext[main]", 5).
 golden_rel("lifecycle_forgetful", "unary[value]", 1).
 golden_rel("lifecycle_forgetful", "undefined_premise[audit]", 26).
-golden_rel("lifecycle_forgetful", "unit_concludes[main]", 2228).
+golden_rel("lifecycle_forgetful", "unit_concludes[main]", 2239).
 golden_rel("lifecycle_forgetful", "unknown_because[main]", 4).
 golden_rel("lifecycle_forgetful", "unknown_type[main]", 5).
 golden_rel("lifecycle_forgetful", "unresolved_call[code]", 15).
@@ -64834,7 +64834,7 @@ golden_rel("lifecycle_leaky", "truth_not[main]", 2).
 golden_rel("lifecycle_leaky", "truth_of[code]", 19).
 golden_rel("lifecycle_leaky", "ts_ext[main]", 5).
 golden_rel("lifecycle_leaky", "undefined_premise[audit]", 26).
-golden_rel("lifecycle_leaky", "unit_concludes[main]", 2228).
+golden_rel("lifecycle_leaky", "unit_concludes[main]", 2239).
 golden_rel("lifecycle_leaky", "unknown_because[main]", 4).
 golden_rel("lifecycle_leaky", "unknown_type[main]", 5).
 golden_rel("lifecycle_leaky", "unresolved_call[code]", 13).
@@ -65333,7 +65333,7 @@ golden_rel("lifecycle_overwrites", "truth_not[main]", 2).
 golden_rel("lifecycle_overwrites", "truth_of[code]", 15).
 golden_rel("lifecycle_overwrites", "ts_ext[main]", 5).
 golden_rel("lifecycle_overwrites", "undefined_premise[audit]", 26).
-golden_rel("lifecycle_overwrites", "unit_concludes[main]", 2228).
+golden_rel("lifecycle_overwrites", "unit_concludes[main]", 2239).
 golden_rel("lifecycle_overwrites", "unknown_because[main]", 4).
 golden_rel("lifecycle_overwrites", "unknown_type[main]", 5).
 golden_rel("lifecycle_overwrites", "up_role[tree]", 72).
@@ -77821,7 +77821,7 @@ golden_rel("scan_requests", "truth_not[main]", 2).
 golden_rel("scan_requests", "truth_of[code]", 7).
 golden_rel("scan_requests", "ts_ext[main]", 5).
 golden_rel("scan_requests", "undefined_premise[audit]", 26).
-golden_rel("scan_requests", "unit_concludes[main]", 2228).
+golden_rel("scan_requests", "unit_concludes[main]", 2239).
 golden_rel("scan_requests", "unknown_because[main]", 4).
 golden_rel("scan_requests", "unknown_type[main]", 5).
 golden_rel("scan_requests", "unresolved_call[code]", 2).

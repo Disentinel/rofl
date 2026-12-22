@@ -2044,6 +2044,17 @@ unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_tie).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_above).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", does).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", word_in).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_name).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_src).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_asked).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_ch).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_gram).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_size).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_share).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_both).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_score).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", nn_best).
+unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", near_name).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", whole).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", edb).
 unit_concludes("domains/cs/software/code/js/rules/js-search.rofl", sr_from).
