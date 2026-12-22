@@ -189,6 +189,7 @@ shape_ok(input_node, instances_meet, "known_loss: a parameter unfolded to all it
 shape_ok(hop_node, instances_meet, "known_loss: a parameter unfolded to all it was handed, through a field of a field. Read from the text of the rule, rows not measured").
 shape_ok(recv_own, instances_meet, "known_loss: a parameter unfolded to all it was handed, at every use of it. Read from the text of the rule, rows not measured").
 shape_ok(asked, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
+shape_ok(unknown_below, instance_lost, "one_fact_of_the_class: a function reaches the unknown call through some call in it, whichever. Read from the text of the rule, rows not measured").
 shape_ok(calls, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
 shape_ok(class_construct_eff, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(class_define_eff, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").

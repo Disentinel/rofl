@@ -146,3 +146,9 @@ export function viaLater() { let q; q = later_caught(); q.catch(() => 0); }
 async function handed_caught() { throw new Error('handed'); }
 async function awaits(css) { try { await css; } catch (e) { return e; } }
 export function viaArgument() { awaits(handed_caught()); }
+
+// `why_top` finds no effect below `why_mid`, but a call there goes where the model does not see
+declare const outside: any;
+function why_deep() { outside.launch(); }
+function why_mid() { why_deep(); }
+export function why_top() { why_mid(); }
