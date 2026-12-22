@@ -54,7 +54,6 @@ Reads:
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype)
 - from js-host: [builtin_member](js-host.rofl.md#builtin_member), [builtin_ns](js-host.rofl.md#builtin_ns)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of)
-- from js-surface: [sx_arg_lit](js-surface.rofl.md#sx_arg_lit), [sx_export_lit](js-surface.rofl.md#sx_export_lit), [sx_lit](js-surface.rofl.md#sx_lit), [sx_ret_lit](js-surface.rofl.md#sx_ret_lit), [sx_ret_plit](js-surface.rofl.md#sx_ret_plit)
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="nth"></a>`nth`
@@ -886,22 +885,4 @@ Declared as facts:
 <a id="may_be_text"></a>`may_be_text`(C, T) if [`concat_depth`](#concat_depth)(D) and [`text_at`](#text_at)(C, D, T, `exact` or `lit`).
 
 <a id="may_be_form"></a>`may_be_form`(C, T) if [`concat_depth`](#concat_depth)(D) and [`text_at`](#text_at)(C, D, T, `open`).
-
-## 6. ACROSS FILES (domains/cs/software/code/js/rules/js-surface.rofl). A composed value that leaves its file
-
-> takes what a reader of it needs: that it is composed, whether it can have a
-> text, whether a library module's body built it, its choices and texts at
-> every level. A volume that unfolds another file's value asks that file for its
-> texts (`concat_wanted`, keyed by the node, section 5). A string value that leaves a file says
-> it is a string, for a `+` that reads it elsewhere.
-
-<a id="sx_str"></a>`sx_str`(V) either:
-
-1. if [`sx_lit`](js-surface.rofl.md#sx_lit)(something, V) and [`str_value`](#str_value)(V);
-2. if [`sx_export_lit`](js-surface.rofl.md#sx_export_lit)(something, something, V) and [`str_value`](#str_value)(V);
-3. if [`sx_arg_lit`](js-surface.rofl.md#sx_arg_lit)(something, something, V) and [`str_value`](#str_value)(V);
-4. if [`sx_ret_lit`](js-surface.rofl.md#sx_ret_lit)(something, V) and [`str_value`](#str_value)(V);
-5. if [`sx_ret_plit`](js-surface.rofl.md#sx_ret_plit)(something, V) and [`str_value`](#str_value)(V).
-
-`str_value`(V) if [`sx_str`](#sx_str)(V).
 

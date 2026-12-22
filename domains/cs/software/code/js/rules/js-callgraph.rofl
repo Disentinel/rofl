@@ -346,9 +346,6 @@ whole[fixpointplan](defined, code, span, tree).
 
 passes_function[code](C, I, F, Name) :- arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F),
                                         ref[value](A, Name).
--- an element of another file's array spread into the call is named by its own file
-passes_function[code](C, I, F, Name) :- arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F),
-                                        sx_name[flow](A, Name).
 -- a function written in place is named by its own name, `anonymous` when it has none
 passes_function[code](C, I, A, Name)      :- written_arg[code](C, I, A), fn_node[code](A), fn_name[code](A, Name).
 passes_function[code](C, I, A, anonymous) :- written_arg[code](C, I, A), fn_node[code](A), not fn_name[code](A, _).
@@ -886,19 +883,6 @@ method_type[flow](T, Key, T2) :- method_ret_at[flow](T, Key, A), names_type[flow
 method_type[flow](T, Key, T2) :- type_base[flow](T, B), method_type[flow](B, Key, T2).
 method_lib[flow](T, Key, P)   :- method_ret_at[flow](T, Key, A), names_lib[flow](A, P).
 method_lib[flow](T, Key, P)   :- type_base[flow](T, B), method_lib[flow](B, Key, P).
--- the six, mirrored for a type another file names
-sx_type_member[flow](T, Key)        :- sx_export_type[flow](_, _, T), type_member[flow](T, Key).
-type_member[flow](T, Key)              :- sx_type_member[flow](T, Key).
-sx_type_open[flow](T)               :- sx_export_type[flow](_, _, T), type_open[flow](T).
-type_open[flow](T)                     :- sx_type_open[flow](T).
-sx_member_type[flow](T, Key, T2)    :- sx_export_type[flow](_, _, T), member_type[flow](T, Key, T2).
-member_type[flow](T, Key, T2)          :- sx_member_type[flow](T, Key, T2).
-sx_member_lib[flow](T, Key, P)      :- sx_export_type[flow](_, _, T), member_lib[flow](T, Key, P).
-member_lib[flow](T, Key, P)            :- sx_member_lib[flow](T, Key, P).
-sx_method_type[flow](T, Key, T2)    :- sx_export_type[flow](_, _, T), method_type[flow](T, Key, T2).
-method_type[flow](T, Key, T2)          :- sx_method_type[flow](T, Key, T2).
-sx_method_lib[flow](T, Key, P)      :- sx_export_type[flow](_, _, T), method_lib[flow](T, Key, P).
-method_lib[flow](T, Key, P)            :- sx_method_lib[flow](T, Key, P).
 
 -- the receivers: an annotated parameter, binder or field, `this` in an instance method, and a
 -- member read off a declared receiver

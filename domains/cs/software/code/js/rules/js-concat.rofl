@@ -364,18 +364,3 @@ sub_ex(lit, exact).  sub_ex(exact, exact).  sub_ex(open, open).
 may_be_text[flow](C, T) :- concat_depth(D), text_at[flow](C, D, T, exact).
 may_be_text[flow](C, T) :- concat_depth(D), text_at[flow](C, D, T, lit).
 may_be_form[flow](C, T) :- concat_depth(D), text_at[flow](C, D, T, open).
-
--- =========================================================================
--- 6. ACROSS FILES (domains/cs/software/code/js/rules/js-surface.rofl). A composed value that leaves its file
--- takes what a reader of it needs: that it is composed, whether it can have a
--- text, whether a library module's body built it, its choices and texts at
--- every level. A volume that unfolds another file's value asks that file for its
--- texts (`concat_wanted`, keyed by the node, section 5). A string value that leaves a file says
--- it is a string, for a `+` that reads it elsewhere.
-sx_str[flow](V) :- sx_lit[flow](_, V), str_value[flow](V).
-sx_str[flow](V) :- sx_export_lit[flow](_, _, V), str_value[flow](V).
-sx_str[flow](V) :- sx_arg_lit[flow](_, _, V), str_value[flow](V).
-sx_str[flow](V) :- sx_ret_lit[flow](_, V), str_value[flow](V).
-sx_str[flow](V) :- sx_ret_plit[flow](_, V), str_value[flow](V).
-
-str_value[flow](V)        :- sx_str[flow](V).
