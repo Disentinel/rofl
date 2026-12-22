@@ -4748,7 +4748,7 @@ work(w_lint_unread_rows,
 work_state(w_lint_unread_rows, open).
 work(w_web_js_is_refused,
   "`rofl ask` over @web_js is refused before it answers: rule r0e1ac515 makes an unbounded value (concat) inside its recursion once js-concat.rofl stands beside the network and web rules. cost_shapes_model leaves js-concat.rofl out for it. Found 2026-12-22 while linting every library.").
-work_state(w_web_js_is_refused, open).
+work_state(w_web_js_is_refused, done).
 work_state(w_side_effects_notebook_node_ids_stale, done).
 work(w_nb_check_not_in_ci,
   "THE NOTEBOOK CHECKS ARE NOT IN CI, AND RED BEYOND THE SIDE-EFFECT NOTEBOOK (2026-12-22). `npm run test:nb` (scripts/nb_check.ts, 111 checks in 3 shards) runs in no workflow. Four of its checks (W1-W3, R1) take 70 s on the fast build in the container; shard 1/3 alone passes two minutes and dies on examples/notebook/typed.rofl.md (`nothing asked - not everything was read`, exit 2, then JSON.parse of that text at typedV8). Adding it is not seconds: first make the three shards green, then one CI job per shard beside `model`, a few minutes each. Cost to price before adding: each shard's time on the CI runner.").

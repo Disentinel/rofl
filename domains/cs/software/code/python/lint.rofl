@@ -36,7 +36,6 @@ shape_ok(py_may_catch, cross_product, "unread: found when the lint first ran ove
 shape_ok(py_starts, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_sure_catch, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_try_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(class, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(conc_async, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(conc_made_in, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(err_hname, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
@@ -44,7 +43,6 @@ shape_ok(err_idle, twin_bodies, "unread: found when the lint first ran over this
 shape_ok(err_leaves, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_ancestor, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_asked, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(py_class_scope, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_cname, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_down, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_guard_block, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

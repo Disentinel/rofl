@@ -3218,52 +3218,11 @@ check_file("lint_silent", "domains/cs/software/lint/silent.rofl").
 check_file("lint_silent", "domains/cs/software/lint/lint.rofl").
 check_file("lint_silent", "examples/checks/lint-silent.rofl").
 
--- w_cmp_shape_rewrites: the lint of rules (domains/cs/software/lint) over the network and web models with the JS model they
--- read, without js-concat.rofl, beside which @web_js is refused (w_web_js_is_refused). Every library of a language is
--- linted without a row here: scripts/goldens.ts makes a world lint_NAME of each that has the roles below it
-check_world("cost_shapes_model").
-check_file("cost_shapes_model", "domains/cs/software/lint/shapes.rofl").
-check_file("cost_shapes_model", "domains/cs/software/lint/sorts.rofl").
-check_file("cost_shapes_model", "domains/cs/software/lint/meets.rofl").
-check_file("cost_shapes_model", "domains/cs/software/lint/silent.rofl").
-check_file("cost_shapes_model", "domains/cs/software/lint/lint.rofl").
-check_file("cost_shapes_model", "examples/checks/lint-net.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/roles/lint.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/lint.rofl").
-check_file("cost_shapes_model", "domains/cs/net/lint.rofl").
-check_file("cost_shapes_model", "domains/cs/software/web/js/lint.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-structure.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/roles/roles.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/oxc-roles.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-dataflow.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-model.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-callgraph.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-controlflow.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-effects.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-globals.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-host.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-ambient.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-attrs.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-modules.rofl").
-check_file("cost_shapes_model", "domains/cs/software/code/js/rules/js-surface.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-addr.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-host.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-dns.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-proto.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-tls.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-access.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-http.rofl").
-check_file("cost_shapes_model", "domains/cs/net/rules/net-hops.rofl").
-check_file("cost_shapes_model", "domains/cs/software/web/js/rules/fetch.rofl").
-check_file("cost_shapes_model", "domains/cs/software/web/js/rules/express.rofl").
-check_file("cost_shapes_model", "domains/cs/software/web/rules/service.rofl").
--- ONE ENGINE: the reflection of the model nests `$var` three deep (js-attrs reads rules about rules); the
--- TypeScript engine answers `str_segs` on those with a hole and a different cs_conn, the Rust engine does not.
--- The planted world (shapes) is held on both.
-check_opt("cost_shapes_model", one_engine, rust).
-check_opt("cost_shapes_model", space, 2000000).
-
--- ONE ENGINE for the same reason as cost_shapes_model: the reflection of the model nests `$var` deep.
+-- the check that a rule makes no value inside its recursion asks by name and book (f_a_refusal_took_two_relations_for_one)
+check_world("concat_books").
+check_file("concat_books", "examples/checks/concat-books.rofl").
+check_file("concat_books", "examples/checks/concat-books-refused.rofl").
+check_refuses("concat_books", "concat-books-refused.rofl").
 
 -- w_data_structures: who reads ast_within / ast_in and what each asks of the tree
 check_world("ast_within_readers").

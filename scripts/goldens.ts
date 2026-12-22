@@ -163,9 +163,9 @@ function keptAnswer(engine: 'ts' | 'rust', w: World, keepable: boolean, make: ()
   return { ...a, census: new Map(a.census), state };
 }
 
-/** THE LINT OF RULES OVER EVERY LANGUAGE, WITH NO LIST TO FORGET ONE IN (owner, 2026-12-22): each library of
- *  domains/cs/software/code with the roles below it is a world lint_NAME, its rules and those it needs read by
- *  domains/cs/software/lint, with what each says of itself in its lint.rofl. Rust only: the reflection nests `$var` deep. */
+/** EVERY LIBRARY OF domains/ LOADED, WITH NO LIST TO FORGET ONE IN (owner, 2026-12-22). One with the roles below it is
+ *  a world lint_NAME, its rules and those it needs read by domains/cs/software/lint, with what each says of itself in its
+ *  lint.rofl; any other, but the lint itself, is a world lib_NAME of its rules alone. Rust only: the reflection nests `$var` deep. */
 function linted(dirs: string[]): World[] {
   const lib = dirs.map((dir) => {
     const text = fs.readFileSync(path.join(dir, 'library.rofl'), 'utf8');
@@ -181,10 +181,13 @@ function linted(dirs: string[]): World[] {
   const files = (l: Lib): string[] => fs.readFileSync(path.join(l.dir, l.list), 'utf8').split('\n').map((f) => f.trim())
     .filter((f) => f && !f.startsWith('--') && !f.endsWith('boot.rofl')).map((f) => path.join(l.dir, f));
   const lint = lib.find((l) => l.domain === 'cs/software/lint')!, roles = lib.find((l) => l.domain === 'cs/software/code/roles')!;
-  return lib.filter((l) => l !== roles && l.domain.startsWith('cs/software/code/') && below(l).includes(roles)).map((l) => ({
-    name: `lint_${l.name}`, oneEngine: 'rust' as const, space: 2_000_000,
-    files: [...new Set([...files(lint), ...below(l).map((b) => path.join(b.dir, 'lint.rofl')).filter((f) => fs.existsSync(f)), ...below(l).flatMap(files)])],
-  }));
+  return lib.filter((l) => l !== roles && l !== lint).map((l) => {
+    const all = below(l), judged = all.includes(roles);
+    return {
+      name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 2_000_000,
+      files: [...new Set([...(judged ? [...files(lint), ...all.map((b) => path.join(b.dir, 'lint.rofl')).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
+    };
+  });
 }
 
 /** Every world buildable from `.rofl` text alone. A demo whose world is

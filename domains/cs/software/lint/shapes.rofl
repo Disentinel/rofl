@@ -41,6 +41,7 @@
 
 edb(lint_closure).   -- lint_closure(Rel): a relation the engine reads as a transitive closure
 edb(lint_instance).  -- lint_instance(Rel, I, S): column I is one call (one object) of the code in column S, which many share
+edb(lint_in).        -- lint_in(Rel, B): that is said of the relation in the book B, another model has one of the same name
 edb(lint_selector).  -- lint_selector(Rel, J): column J only picks a place (an argument's number), it ties nothing together
 edb(lint_word).      -- lint_word(R, V): V holds a text or a number (sorts.rofl): two equal ones tie nothing, they are only carried
 edb(lint_inside).    -- lint_inside(T, X): the term T of a rule holds X, `lint_inside(T, X) :- cs_part(T), T = lit(X).`
@@ -155,6 +156,8 @@ cs_differs(A, B) :- cs_same_shape(A, B), cs_pair(A, K, J, K2, J2), not cs_pair(B
 cs_differs(A, B) :- cs_same_shape(A, B), cs_const(A, K, J), cs_slot(A, K, J, X), cs_slot(B, K, J, Y), X != Y.
 cs_differs(A, B) :- cs_same_shape(A, B), cs_const(A, K, J), cs_slot(B, K, J, Y), cs_isvar(Y).
 cs_differs(A, B) :- cs_same_shape(A, B), cs_const(B, K, J), cs_slot(A, K, J, X), cs_isvar(X).
+cs_differs(A, B) :- cs_same_shape(A, B), cl_reads(A, P, D), not cl_reads(B, P, D).
+cl_reads(R, P, D) :- cl_prem(R, _, P, D).
 
 cs_twin(A, B) :- cs_same_shape(A, B), not cs_differs(A, B), not cs_differs(B, A),
                  concludes(A, HA), concludes(B, HB), HA != HB.
@@ -185,7 +188,8 @@ cs_kept(R, V)         :- cs_hslot(R, _, A), cs_holds_var(A, V).
 cl_prem(R, K, P, B) :- premise_lit(R, K, L), L = $lit(P, B, _, _), cs_pos(R, K, P).
 cl_head(R, P, B)    :- conclusion_lit(R, 1, $lit(P, B, _, _)).
 -- a relation that keeps both ends of a tie is one too: `ran(C, F) :- calls(C, F), ..` ties the call as `calls` does
-lint_tie(P, B, I, S)  :- cl_prem(_, _, P, B), lint_instance(P, I, S).
+lint_tie(P, B, I, S)  :- cl_prem(_, _, P, B), lint_instance(P, I, S), not lint_namesake(P, B).
+lint_namesake(P, B)   :- cl_prem(_, _, P, B), lint_in(P, D), B != D.
 lint_tie(H, D, I, S)  :- cs_tied(R, K, X, Y), cs_hslot(R, I, $var(X)), cs_hslot(R, S, $var(Y)), cl_head(R, H, D).
 cs_tied(R, K, I, S)   :- cl_prem(R, K, P, B), lint_tie(P, B, JI, JS), cs_slot(R, K, JI, $var(I)), cs_slot(R, K, JS, $var(S)).
 cs_asks_inst(R)       :- cl_prem(R, _, P, B), lint_tie(P, B, _, _).

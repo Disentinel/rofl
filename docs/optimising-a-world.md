@@ -426,8 +426,9 @@ The library `@lint` (`domains/cs/software/lint`) states nine detectors as rules 
 (`premise_lit`, `conclusion_lit`, `concludes`, `premise_pos/neg`, `uses_builtin`):
 `cross_product`, `closure_wide_end`, `project_then_negate`, `existence_scan`,
 `not_closer`, `scoped_descent`, `twin_bodies`, `instance_lost`, `instances_meet`, each with a `shape_reason`. **`npm test`
-lints every language model by itself**: each library of `domains/cs/software/code` that has
-the roles below it is a world `lint_NAME` (`npm test -- --world lint_python`), with what the
+lints every language model by itself**: each library of `domains/` that has
+the roles below it is a world `lint_NAME` (`npm test -- --world lint_python`; `lint_web_js` lints
+the network and web models too), every other one a world `lib_NAME` of its rules alone, so that a library that does not load is red, with what the
 model says of itself in the `lint.rofl` beside its `library.rofl`; a new library needs no
 row anywhere. Over rules of your own, load it beside them and read `shape_alarm`
 (over a model of the tree, `rofl ask 'shape_alarm(S, H)' @lint @python my.rofl` with the
@@ -458,7 +459,7 @@ excused. **Not detected:** delta behind a prefix (the engine's), the materialise
 closure, premises whose cost is a data distribution (said at run time instead, §1). Worlds: `shapes` (both engines,
 one planted instance of each shape beside the rewrite that is not one), `lint_NAME`
 of each language (Rust only: red on a finding the register does not excuse and on a
-register row whose finding is gone) and `cost_shapes_model` (the network and web models). Findings: `f_costly_rules_are_shapes`,
+register row whose finding is gone). Findings: `f_costly_rules_are_shapes`,
 `f_a_demand_premise_unfolds_a_negation_before_its_round` (the engine oddity the lint's
 first version found).
 

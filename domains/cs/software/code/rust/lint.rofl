@@ -2,6 +2,7 @@
 lint_instance(ran, 1, 2).        -- a call and the function it runs
 lint_instance(obj_type, 1, 2).   -- an object and its type
 lint_instance(runs, 1, 2).
+lint_in(runs, rust).             -- a host and what it runs is `runs` too (domains/cs/net)
 lint_instance(by_path_self, 1, 2).
 lint_no_instance(std_call, "a call and its receiver, both written at one place").
 lint_plant(F, A) :- runs[rust](C, F), nth[tree](C, _, A).
@@ -100,8 +101,6 @@ shape_ok(fread, twin_bodies, "unread: found when the lint first ran over this mo
 shape_ok(fwrite, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(guard_root, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(holds, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(in_body, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(in_owner, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(inst_of, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(is_obj, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(is_spec, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

@@ -31,11 +31,9 @@ shape_ok(js_bare, project_then_negate, "unread: found when the lint first ran ov
 shape_ok(js_pkg1, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(oc_written, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(binds, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(call, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(callee, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(callee_name, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(closed_names, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(construct, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(escapes, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(ex_written, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(explicit_recv, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
@@ -62,9 +60,7 @@ shape_ok(roled, twin_bodies, "unread: found when the lint first ran over this mo
 shape_ok(sc_unit, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(site, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(spread_props, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(super, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(target, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(this, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(ts_leaf, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(ts_named, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(ts_owned, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

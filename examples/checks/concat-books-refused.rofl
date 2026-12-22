@@ -1,0 +1,7 @@
+-- expect-refusal: it makes an unbounded value inside its recursion
+-- examples/checks/concat-books-refused.rofl — A RING THROUGH A BOOK IS A RING: `cbr_url` reads its own answer back from the
+-- book taint, once by its name and once by any book (`[B]`), and is refused.
+edb(cbr_host). cbr_host("a").
+cbr_hit[taint](U) :- cbr_url(U).
+cbr_url(U) :- cbr_host(U).
+cbr_url(U) :- cbr_hit[B](H), U is concat(H, "/x").
