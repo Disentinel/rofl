@@ -95,6 +95,8 @@ try {
   for (const [what, w, why] of [['its own file', world([at('kc-gone.rofl')]), 'is not there'],
     ['a file of the world below', world([put('kc-above.rofl', '-- below: kc-nowhere/below.rofl\nedb(kc_p).\n')]), 'is not there'],
     ['a file it may read', world([locked]), 'may not be read'], ['a file, given a directory', world([at('kc-dir.rofl')]), 'is no file']] as const) {
+    // root reads a file whatever its mode, so there no file is one it may not read (a container's shell)
+    if (w.files[0] === locked && process.getuid?.() === 0) { console.log(`  skip  a world without ${what}: root reads every file`); continue; }
     let said: string | null;
     try { said = checkWorld(w, { hash: '', census: new Map() }, true, 'ts'); } catch (e) { said = `threw ${(e as Error).message.split('\n')[0]}`; }
     if (!said || !said.startsWith('keep_check: it loads ') || !said.endsWith(`, which ${why}`)) bad.push(`BROKEN a world without ${what}: ${said ?? 'passed'}`);
