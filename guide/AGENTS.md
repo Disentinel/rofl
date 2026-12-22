@@ -33,12 +33,11 @@ A call graph is the first; what a call does outside (a process, a file written, 
 `--lang` the graph's scan reads every language under DIR (shell, CSS, ...). Only `@js` places its answers at
 File:Line under each row; the graph's names carry the file (`node/ps.ts:listProcesses`) and `Line` is the call's.
 
-**An answer of `@js` is already at its place: do not grep for it.** Each node of a row is said under the row as
-`File:Line` and the text of that line, and `--json` carries the same in `places` (`{"file", "line", "text"}` by node):
+**An answer of `@js` is already at its place: do not grep for it.** Each node of a row is said as
+`File:Line` and the text of that line; its id is in `--json`, with the same in `places` (`{"file", "line", "text"}` by node):
 
     $ rofl ask 'callers[code]("mutateElement", Site, Caller)' @js code.rofl
-    Site = n03d2…_d8g00g8hodu88, Caller = n03d2…_lqcal9mjq2are
-      Site: packages/excalidraw/actions/actionBoundText.tsx:228  app.scene.mutateElement(textElement, {
+    Site: packages/excalidraw/actions/actionBoundText.tsx:228  app.scene.mutateElement(textElement, {
       Caller: packages/excalidraw/actions/actionBoundText.tsx:220  export const bindTextToContainer = (
 
 `callers` and `callees` take a function by its name (every function so named: a free function and a method alike);

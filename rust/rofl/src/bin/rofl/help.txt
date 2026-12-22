@@ -76,8 +76,8 @@ Exit 0 whole, 2 a file refused, 3 the world, 4 the question, 5 partial (the rows
 
 Verbs: scan ask why whynot excise load down explain serve render nb bugreport checkpoint adapter mesh
 == ask
-rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` for none; each node said under its row
-                                 as File:Line and the line's text. One literal: a join is a rule in a file, asked by name.
+rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` for none; a node said by its place,
+                                 File:Line and the line's text, not by its id (`--json` has both). One literal: a join is a rule in a file, asked by name.
                                  With no `@NAME` and no world file named, the world is the project's: .rofl/world.rofl
                                  here or in the nearest folder above (`rofl scan DIR --out .rofl/code.rofl` writes it),
                                  with the FILEs named (rules of your own) added to it.

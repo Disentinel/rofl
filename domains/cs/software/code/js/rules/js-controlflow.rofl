@@ -372,6 +372,15 @@ rejected_by[flow](C, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[
 rejected_by[flow](C, V) :- rejected_by[flow](X, V), returns[flow](G, X), sync_body[code](G), resolves[code](C, G).
 rejected_by[flow](M, V) :- rejected_by[flow](X, V), passes_rejection[flow](M, X).
 rejected_by[flow](M, V) :- then_call[flow](M, _, _), calls_back[code](M, F, later), thrown_by[flow](F, V).
+-- a promise read through a name rejects as the one put there: `const p = load(); p.catch(h)`, `p = load()` later, and
+-- the argument a parameter is read from, `run(load())` whose `run` awaits it (every write of the name, in no order)
+rejected_by[flow](U, V) :- rejected_by[flow](X, V), binder[code](D, _, X, _), sees_binder[code](U, D).
+rejected_by[flow](U, V) :- rejected_by[flow](X, V), value_write[code](_, L, X), sees_binder[code](L, D), sees_binder[code](U, D).
+rejected_by[flow](U, V) :- rejected_by[flow](X, V), arg_at[flow](C, I, X), resolves[code](C, F),
+                           param_of[flow](F, I, Name), param_use[flow](F, Name, U), settles_here[flow](U).
+-- only where the function itself settles it: a parameter it returns would hand one call\'s rejection to every caller
+settles_here[flow](U) :- await_arg[code](_, U).
+settles_here[flow](U) :- takes_rejection[flow](_, U).
 then_call[flow](M, X, Key) :- callee_of[code](M, N), object_of[code](N, X), selects[flow](N, Key), then_key(Key).
 edb(then_key). then_key("then"). then_key("catch"). then_key("finally").
 passes_rejection[flow](M, X) :- then_call[flow](M, X, "then"), arg_count[code](M, 1).

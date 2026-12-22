@@ -176,6 +176,7 @@ shape_ok(member_field_runs, instance_lost, "one_fact_of_the_class: what a constr
 shape_ok(thrown_by, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call; two arms. Read from the text of the rule, rows not measured").
 shape_ok(thrown_need, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call; two arms. Read from the text of the rule, rows not measured").
 shape_ok(caught_value, instance_lost, "one_fact_of_the_class: a catch gets what any call in its try throws. Read from the text of the rule, rows not measured").
+shape_ok(rejected_by, instance_lost, "one_fact_of_the_class: a parameter the function awaits or catches is rejected by what any call hands it, as caught_value. Read from the text of the rule, rows not measured").
 
 -- where the call or the object is lost, and why it stays
 shape_ok(host_hands, instance_lost, "known_loss: a function given to two host calls gets what each of them passes. Read from the text of the rule, rows not measured").

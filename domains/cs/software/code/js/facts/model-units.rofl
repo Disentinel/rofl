@@ -1146,6 +1146,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", executor
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", reject_call).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", rejects_with).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", rejected_by).
+unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", settles_here).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", then_call).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", then_key).
 unit_concludes("domains/cs/software/code/js/rules/js-controlflow.rofl", passes_rejection).
