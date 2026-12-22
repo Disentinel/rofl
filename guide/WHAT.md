@@ -104,6 +104,7 @@ checkout.rofl.md:13: cell 1 · rofl
     - "checkout" is a risky export
   checkout.rofl.md:16: why "checkout" is a risky export
     the value's steps, from where it is written:
+      checkout.js:4  checkout             binds[value](it,"checkout")
       checkout.js:4  function checkout()  it answers to "checkout"
                                           "checkout" is a risky export
     the proof:
@@ -128,7 +129,6 @@ checkout.rofl.md:13: cell 1 · rofl
         [function charge() at pay.js:1] runs its body at once, in the code (a lemma, pay.js:1)
         [charge() at checkout.js:6] runs the function [function charge() at pay.js:1], in the code (a lemma, checkout.js:6)
         [function checkout() at checkout.js:4] is the nearest function of [charge() at checkout.js:6], in the code (a lemma, checkout.js:4)
-        + 1 side condition holds (nothing says otherwise)
 ```
 <!-- END run -->
 
