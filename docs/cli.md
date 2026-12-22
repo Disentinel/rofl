@@ -1216,8 +1216,9 @@ of values (the module a value came out of, a name an import takes from it, a run
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
 (a function of the program it runs has What), `"nothing outside"` (What the API or the function of the program, which
-has none) or `"unknown"` (What the API no table says, `""` where the model does not know what the call runs); an empty
-`effect_of` is read so without reading the code.
+has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
+`"unknown through"` (no effect found in the function it runs, but a call below it is unknown: What is that call); an
+empty `effect_of` is read so without reading the code.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
@@ -2342,6 +2343,9 @@ without a question, so ~12 GB over the 4 308 files of subset S
 (w_reference_scale_in_five_minutes in facts/findings.rofl).
 
 ## A world kept live: `rofl mesh --live`
+
+`rofl ask` starts one by itself where the kept image is stale; questions asked at once of one world start one between
+them and the rest wait for it.
 
 `rofl mesh --live [-w N] --world FILES...` evaluates the world once on the mesh engine and stays: one JSON request a
 line on stdin, one answer a line on stdout.
