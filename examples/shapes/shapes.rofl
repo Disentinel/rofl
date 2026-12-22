@@ -2,7 +2,7 @@
 --
 -- f_costly_rules_are_shapes measured that the time of the JS model is spent in a
 -- dozen ways of WRITING a rule, each with a rewrite that was measured. This file
--- states seven of them as queries over what a load writes about the rules
+-- states eight of them as queries over what a load writes about the rules
 -- (`premise_lit`, `conclusion_lit`, `concludes`, `premise_pos`, `premise_neg`,
 -- `uses_builtin`), so a new rule that is written the costly way is a row, with
 -- the shape's name and the reason it costs, before anyone profiles it.
@@ -14,6 +14,7 @@
 --   not_closer           the same relation twice and `!=`, read under `not`: nearest-of-all
 --   scoped_descent       a descendant set joined back to `nearest_v` to stay in one function
 --   twin_bodies          one body under two heads (a copy, when the head arguments agree too)
+--   instance_lost        a call (an object) ties two values and is not in the head: a rule speaks of the instance, not the class
 --
 -- The ones that are not here are the engine's: a premise that receives news
 -- standing behind others (DELTA_BEHIND_PREFIX, 49 % of sealed rule time) is
@@ -25,6 +26,9 @@
 -- register row for a finding that is gone is an alarm too. Thresholds are facts.
 
 edb(lint_closure).   -- lint_closure(Rel): a relation the engine reads as a transitive closure
+edb(lint_instance).  -- lint_instance(Rel, I, S): column I is one call (one object) of the code in column S, which many share
+edb(lint_selector).  -- lint_selector(Rel, J): column J only picks a place (an argument's number), it ties nothing together
+edb(lint_labelled). -- lint_labelled(R, I): the head of R keeps the instance I inside a label of the model
 edb(shape_reason).   -- shape_reason(Shape, Text): why the shape costs and what the rewrite is
 edb(shape_ok).       -- shape_ok(Head, Shape, Why): a finding someone decided to keep, with the measurement
 edb(lint_kernel).    -- lint_kernel(Head): a head of boot.rofl, the kernel program every world loads and reflects
@@ -40,6 +44,7 @@ shape_reason(existence_scan, "a nullary head over one wide premise concludes onc
 shape_reason(not_closer, "the nearest is the one no other is closer to, read pairwise over every pair: read the nearest that already exists (nearest_v)").
 shape_reason(scoped_descent, "a closure-sized descendant set is joined back to nearest_v to keep what is in one function: walk down and stop at a function").
 shape_reason(twin_bodies, "one body joined under two heads is joined twice a round: one helper both heads read, or one relation when the head arguments agree too").
+shape_reason(instance_lost, "the call or the object that tied the two values is not in the head, so the next rule joins what came by one call with what came by another: keep the instance in the row, or join where it is still known").
 
 -- ---------------------------------------------------------------- reflection --
 cs_lit(R, K, pos, Rel, As) :- premise_lit(R, K, L), L = $lit(Rel, _, As, _).
@@ -148,6 +153,18 @@ cs_hdiffers(A, B)     :- cs_twin(A, B), cs_hslot(A, HJ, X), not cs_hslot(B, HJ, 
 cs_hdiffers(A, B)     :- cs_twin(A, B), cs_hslot(A, HJ, X), not cs_isvar(X), cs_hslot(B, HJ, Y), X != Y.
 copy_across(A, B)     :- cs_twin(A, B), not cs_hdiffers(A, B), not cs_hdiffers(B, A).
 
+-- instance_lost: from the shared code (S) and from the instance (I), the other premises lead to two head columns,
+-- and the instance is not in the head. A value both sides lead to is no loss.
+cs_ties(R, K, V)      :- cs_slotvar(R, K, J, V), cs_pos(R, K, Rel), not cs_wildname(V), not lint_selector(Rel, J).
+cs_inst(R, K, I, S)   :- cs_pos(R, K, Rel), lint_instance(Rel, JI, JS), cs_slot(R, K, JI, $var(I)), cs_slot(R, K, JS, $var(S)),
+                         not cs_hocc(R, I), not lint_labelled(R, I).
+cs_side(R, K, code, S)     :- cs_inst(R, K, _, S).
+cs_side(R, K, instance, I) :- cs_inst(R, K, I, _).
+cs_side(R, K, E, Y)   :- cs_side(R, K, E, X), cs_ties(R, K2, X), K2 != K, cs_ties(R, K2, Y).
+hit_instance_lost(R)  :- cs_side(R, K, code, A), cs_hocc(R, A), not cs_side(R, K, instance, A),
+                         cs_side(R, K, instance, B), cs_hocc(R, B), not cs_side(R, K, code, B).
+
+shape_hit(instance_lost, R) :- hit_instance_lost(R).
 shape_hit(cross_product, R) :- hit_cross_product(R).
 shape_hit(closure_wide_end, R) :- hit_closure_wide_end(R).
 shape_hit(project_then_negate, R) :- hit_project_then_negate(R).

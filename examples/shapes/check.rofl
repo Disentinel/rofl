@@ -16,14 +16,22 @@ exp(twin_bodies, fx_t2).
 exp(twin_bodies, fx_t3).
 exp(twin_bodies, fx_cc1).
 exp(twin_bodies, fx_cc2).
+exp(instance_lost, fx_il).
+exp(instance_lost, fx_ilo).
+lint_instance(fx_runs, 1, 2).
+lint_instance(fx_new, 1, 2).
+lint_labelled(R, C) :- cs_hslot(R, _, fx_by($var(C))).
+lint_selector(fx_arg, 2).
+lint_selector(fx_par, 2).
 exp_copy(fx_t1, fx_t2).
 exp_copy(fx_t2, fx_t1).
 exp_copy(fx_cc1, fx_cc2).
 exp_copy(fx_cc2, fx_cc1).
 control(fx_cp_ok). control(fx_cw_ok). control(fx_pn_ok). control(fx_ex_ok).
 control(fx_cpt_ok). control(fx_al1). control(fx_al2). control(fx_nv). control(fx_near_ok). control(fx_sd_ok). control(fx_t4). control(fx_key).
+control(fx_il_ok). control(fx_il_lb). control(fx_ilo_ok). control(fx_il_one).
 shape_name(cross_product). shape_name(closure_wide_end). shape_name(project_then_negate).
-shape_name(existence_scan). shape_name(not_closer). shape_name(scoped_descent). shape_name(twin_bodies).
+shape_name(existence_scan). shape_name(not_closer). shape_name(scoped_descent). shape_name(twin_bodies). shape_name(instance_lost).
 
 lx_missed(Shape, H)   :- exp(Shape, H), not shape_alarm(Shape, H).
 lx_unplanted(Shape, H) :- shape_hit_head(Shape, _, H), not exp(Shape, H).

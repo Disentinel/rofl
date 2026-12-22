@@ -14,6 +14,9 @@
 --   no_nearest_relation    the nearest is asked of a nesting no `nearest_*` relation exists for
 --   tried_no_net_gain      rewritten and measured: the cost moved to another reader
 --   small_set              the set the shape is feared for is small here
+--   known_loss             instance_lost: the rule does lose the call or the object, and stays until the value flow is replaced
+--   names_the_instance     instance_lost: a head column stands for the call though it is not the call (its argument, its place)
+--   one_fact_of_the_class  instance_lost: the head says one thing of the function, and what is joined to it later is not of one call
 --   alias_of_a_derived     a second name for a derived relation, kept for what the name says (a book,
 --                          a reader's vocabulary); the head's total over all its arms is given
 
@@ -119,3 +122,29 @@ shape_ok(recv_own, twin_bodies, "alias_of_a_derived: the objects a receiver is w
 shape_ok(code_node, twin_bodies, "small_set: the nodes of the tree that are code (a function, a class, a program, an outside module or import), one row each, which a parameter unfolds to every read of it (f_node_of_is_kept_not_unfolded)").
 shape_ok(data_of, twin_bodies, "alias_of_a_derived: a view, unfolded in each reader; node_of with the data a parameter is handed (f_node_of_is_kept_not_unfolded)").
 shape_ok(bare_data, twin_bodies, "alias_of_a_derived: a view, unfolded in each reader; data_of without a call's label, so a template is read through key_on").
+
+-- instance_lost: which relation ties a call to the function it runs, and an object to its class
+lint_instance(resolves, 1, 2).
+lint_instance(made_of, 1, 2).
+lint_instance(new_of, 1, 2).
+lint_selector(arg_at, 2).
+lint_selector(input_param, 3).
+lint_selector(param_of, 2).
+lint_labelled(R, C) :- cs_hslot(R, _, via($var(C), _)).
+lint_labelled(R, E) :- cs_hslot(R, _, made($var(E), _)).
+
+shape_ok(handed_lit, instance_lost, "known_loss: a parameter holds what every call hands it, 469 K rows of input_lit and input_node at 2405 vscode files (f_a_parameter_takes_every_path_s_values)").
+shape_ok(handed_node, instance_lost, "known_loss: a parameter holds what every call hands it, 469 K rows of input_lit and input_node at 2405 vscode files (f_a_parameter_takes_every_path_s_values)").
+shape_ok(rest_elem, instance_lost, "known_loss: a rest parameter holds what every call hands it, as handed_node. Read from the text of the rule, rows not measured").
+shape_ok(inst_put, instance_lost, "known_loss: what is written on one object of a class is held by every object of it. Read from the text of the rule, rows not measured").
+shape_ok(member_value, instance_lost, "known_loss: two arms, what one object of a class is written or constructed with is held by the class or by every object of it. Read from the text of the rule, rows not measured").
+shape_ok(mwrite, instance_lost, "names_the_instance: the key and the value come by the same call, the object is the function's own. Read from the text of the rule, rows not measured").
+shape_ok(key_wanted, instance_lost, "names_the_instance: the argument is one call's. Read from the text of the rule, rows not measured").
+shape_ok(unpassed_deref_at, instance_lost, "names_the_instance: the file and the line are the call's. Read from the text of the rule, rows not measured").
+shape_ok(may_be, instance_lost, "names_the_instance: of its arms the one of yield*, whose expression holds one call. Read from the text of the rule, rows not measured").
+shape_ok(handed_short, instance_lost, "one_fact_of_the_class: how few arguments some call hands. Read from the text of the rule, rows not measured").
+shape_ok(delegates, instance_lost, "one_fact_of_the_class: an edge from function to function. Read from the text of the rule, rows not measured").
+shape_ok(member_field_runs, instance_lost, "one_fact_of_the_class: what a constructor runs before the field is set. Read from the text of the rule, rows not measured").
+shape_ok(thrown_by, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call; two arms. Read from the text of the rule, rows not measured").
+shape_ok(thrown_need, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call; two arms. Read from the text of the rule, rows not measured").
+shape_ok(caught_value, instance_lost, "one_fact_of_the_class: a catch gets what any call in its try throws. Read from the text of the rule, rows not measured").

@@ -48,3 +48,12 @@ fx_cc1(N)       :- fx_nv[data](_, N).
 fx_cc2(N)       :- fx_nv[data](_, N).
 fx_al1(N)       :- fx_raw[data](_, N, _).
 fx_al2(N)       :- fx_raw[data](_, N, _).
+
+-- instance_lost: the call C ties the parameter to the value and is dropped; the object O likewise.
+-- Kept in the head it is no loss, nor is one fact about the class that ties no second value
+fx_il(P, V)       :- fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, V).
+fx_ilo(D, L)      :- fx_new[data](O, D), fx_adds[data](O, L).
+fx_il_ok(P, V, C) :- fx_runs[data](C, F), fx_par[data](P, I, F), fx_arg[data](C, I, V).
+fx_il_lb(P, V, fx_by(C)) :- fx_arg[data](C, I, V), fx_runs[data](C, F), fx_par[data](P, I, F).
+fx_ilo_ok(L, E)   :- fx_adds[data](O, L), fx_fire[data](O, E).
+fx_il_one(F)      :- fx_runs[data](C, F), fx_top[data](C).

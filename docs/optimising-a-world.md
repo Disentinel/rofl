@@ -422,10 +422,10 @@ had shape 3.0 itself and saved 4%. Lint: `not_closer`.
 
 ### 3.14 The lint
 
-`examples/shapes/shapes.rofl` states seven detectors as rules over the reflection
+`examples/shapes/shapes.rofl` states eight detectors as rules over the reflection
 (`premise_lit`, `conclusion_lit`, `concludes`, `premise_pos/neg`, `uses_builtin`):
 `cross_product`, `closure_wide_end`, `project_then_negate`, `existence_scan`,
-`not_closer`, `scoped_descent`, `twin_bodies`, each with a `shape_reason`. Load it
+`not_closer`, `scoped_descent`, `twin_bodies`, `instance_lost`, each with a `shape_reason`. Load it
 beside your rules and read `shape_alarm`:
 
 ```
@@ -444,7 +444,8 @@ the closures of *your* world (the file ships `lint_closure(ast_within)`), and
 `scoped_descent` looks for `nearest_v` by name. A hit you decide to keep goes in a
 register row `shape_ok(Head, Shape, "reason: measurement")` with one of the closed
 reasons (`product_is_the_output`, `one_row_per_key`, `no_nearest_relation`,
-`tried_no_net_gain`, `small_set`, `alias_of_a_derived`); a row whose finding is gone
+`tried_no_net_gain`, `small_set`, `alias_of_a_derived`, and for `instance_lost`
+`known_loss`, `names_the_instance`, `one_fact_of_the_class`); a row whose finding is gone
 is an alarm (`shape_ok_stale`). The model's register is `facts/cost-shapes.rofl`.
 Over the pre-rewrite rules the detectors found 69 (shape, head) pairs, including
 every rule the rewrites changed; over the rewritten model, 59 findings, all
@@ -455,6 +456,24 @@ one planted instance of each shape beside the rewrite that is not one) and
 on a register row whose finding is gone). Findings: `f_costly_rules_are_shapes`,
 `f_a_demand_premise_unfolds_a_negation_before_its_round` (the engine oddity the lint's
 first version found).
+
+**`instance_lost`: a rule speaks of the instance, not the class** (owner, 2026-12-22,
+`f_a_rule_speaks_of_the_instance`). Where a rule ties two values through shared code,
+both must be of one call or one object of it:
+
+```
+holds(P, V)    :- param(P, F), runs(C, F), hands(C, P, V).   -- C is lost: the next rule pairs every call with every other
+holds(P, V, C) :- param(P, F), runs(C, F), hands(C, P, V).   -- kept: it pairs what came by one call
+```
+
+You say which relation ties an instance to its code, `lint_instance(runs, 1, 2)` (the
+call in column 1, the function in column 2), which columns only pick a place,
+`lint_selector(arg_at, 2)`, and, if a head keeps the instance inside a compound,
+`lint_labelled(R, C) :- cs_hslot(R, _, via($var(C), _)).` Without a `lint_instance` the
+detector is silent. It says where the instance is lost, not that the world explodes:
+one fact that joins nothing may speak of the class, and the register says so. It does
+not see a loss made in two steps. Over the JS model: 18 rules, 5 heads of them kept as
+`known_loss`.
 
 **All eleven rewrites together** (s1-s11, facts identical): sealed eval self 4.98 ->
 4.37 s, mcp 3.91 -> 3.55, cli_exits 6.30 -> 5.71, util 9.40 -> 8.16 (-9..-13%);
