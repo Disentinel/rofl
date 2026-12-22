@@ -75,6 +75,8 @@ dcall[code](F, H)             :- sx_dcall[flow](F, H).
 sx_export_lit[flow](File, Name, V)  :- exports_value[code](X, Name, File), lit_of[flow](X, V).
 sx_module[flow](File, P)            :- corpus_file[code](File), module_object[flow](P, File).
 -- ---------------------------------------------------------------- what a call hands its callee
+-- a view: stored, it was input_lit of the parameter again, row for row, the widest pair of relations over whole vscode
+view sx_arg_lit(A, B, C).
 sx_arg_lit[flow](F, I, V)  :- resolves[code](C, F), arg_at[flow](C, I, A), lit_of[flow](A, V).
 sx_arg_node[flow](F, I, N) :- resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, N).
 view sx_called(A).
