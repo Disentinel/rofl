@@ -492,10 +492,12 @@ pub fn spill_min() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| std::env::var("ROFL_SPILL_MIN").ok().and_then(|v| parse_bytes(&v)).map_or(64 << 10, |n| n.clamp(4096, 1 << 20) as usize))
 }
-/// The free space a spill leaves on its disk: 1 GiB, or `ROFL_SPILL_RESERVE` bytes.
+/// The free space the engine never takes from a disk it writes: a kept world stops above it, and so does the spill.
+pub const DISK_FLOOR: u64 = 5 << 30;
+/// The free space a spill leaves on its disk: `DISK_FLOOR`, or `ROFL_SPILL_RESERVE` bytes.
 pub fn spill_reserve() -> u64 {
     static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    *N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(1 << 30, |n| n.max(0) as u64))
+    *N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(DISK_FLOOR, |n| n.max(0) as u64))
 }
 /// The directory spill files are made in (and unlinked from at once): the temporary one (`TMPDIR`), or `/var/tmp`
 /// where that is a file system in memory.

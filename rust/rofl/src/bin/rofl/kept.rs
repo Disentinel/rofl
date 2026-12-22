@@ -117,7 +117,7 @@ fn engine() -> String {
 const CACHE_GB: f64 = 50.0;
 
 /// The free space a kept world never takes from its disk.
-const FLOOR: u64 = 5 << 30;
+const FLOOR: u64 = rofl::engine::DISK_FLOOR;
 
 const GB: f64 = (1u64 << 30) as f64;
 

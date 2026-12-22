@@ -165,7 +165,7 @@ their sources, their `[[bin]]` entries in `rust/rofl/Cargo.toml` and their rows 
 | `MESH_CHECKPOINT_AT`, `MESH_CHECKPOINT_STOP` | the layer the state is written at, and the run ended once it is | 2026-12-12, `scripts/checkpoint_check.ts` (a run stopped at layer k and taken up answers as one whole) | INTERNAL: the checkpoint's oracles | |
 | `ROFL_SPILL` | `0` turns the spill off: the wall stops the world as before it | `rust/rofl/tests/mesh_spill.rs` (the gate must reject that run) | INTERNAL | |
 | `ROFL_SPILL_FILES` | how many spill files may be made, to plant a full disk | `rust/rofl/tests/mesh_spill.rs` | INTERNAL | |
-| `ROFL_SPILL_MIN`, `ROFL_SPILL_RESERVE` | the smallest column spilled (64 KiB) and the free disk kept (1 GiB) | `rust/rofl/tests/mesh_spill.rs` (a page, none: a tiny world spills) | INTERNAL | |
+| `ROFL_SPILL_MIN`, `ROFL_SPILL_RESERVE` | the smallest column spilled (64 KiB) and the free disk kept (5 GiB, the kept worlds' floor) | `rust/rofl/tests/mesh_spill.rs` (a page, none: a tiny world spills) | INTERNAL | |
 | `ROFL_WATCH_MS` | the memory watcher's interval | `rust/rofl/tests/mesh_spill.rs` (1 ms) | INTERNAL | |
 | `ROFL_FAKE_MANY`, `ROFL_FAKE_WORDS` | steer the fake model of the notebook product check | `scripts/nb_product.ts` | INTERNAL | |
 
