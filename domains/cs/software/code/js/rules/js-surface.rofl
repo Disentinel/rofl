@@ -16,7 +16,7 @@ sx_esc[flow](N) :- sx_gen_ret[flow](_, N).
 sx_esc[flow](N) :- next_send[flow](_, N).
 sx_esc[flow](F) :- sx_cb[flow](F, _).
 sx_esc[flow](A) :- sx_rest_elem[flow](_, _, A).
-sx_esc[flow](I) :- sx_sub_inst[flow](_, I).
+sx_esc[flow](I) :- sx_esc[flow](C), sub_inst[flow](C, I).
 sx_esc[flow](I) :- sx_esc[flow](C), inst_of[flow](I, C).
 sx_esc[flow](C) :- sx_esc[flow](I), inst_of[flow](I, C).
 sx_esc[flow](C) :- sx_esc[flow](I), isa[flow](I, C).
@@ -31,7 +31,7 @@ sx_esc[flow](V) :- sx_esc[flow](X), keyed_put[flow](X, _, V).
 sx_esc[flow](V) :- throw_origin[flow](N, V), esc_up[flow](N).
 sx_esc[flow](V) :- reject_origin[flow](X, V), esc_up[flow](X).
 -- down from an escaping function along each way a throw goes up, the edge itself unstored
-esc_up[flow](N) :- sx_fn[flow](N).
+esc_up[flow](N) :- sx_esc[flow](N), fn_node[code](N).
 esc_up[flow](G) :- esc_up[flow](F), nearest_fn[code](F, C), not caught_here[code](C), runs[code](C, G), sync_body[code](G).
 esc_up[flow](G) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, C),
                    resolves[code](C, G), async_body[code](G).
@@ -45,31 +45,13 @@ esc_up[flow](Y) :- esc_up[flow](X), passes_rejection[flow](X, Y).
 esc_up[flow](F) :- esc_up[flow](X), then_call[flow](X, _, _), calls_back[code](X, F, later).
 sx_esc[flow](E) :- sx_esc[flow](G), yields[flow](G, E).
 
--- ---------------------------------------------------------------- an escaping node's facts, and their mirrors
-sx_node[flow](N, M)       :- sx_esc[flow](N), may_be[flow](N, node, M).
-sx_lit[flow](N, V)        :- sx_esc[flow](N), may_be[flow](N, lit, V).
-sx_elem[flow](A, I, E)    :- sx_esc[flow](A), array_elem[flow](A, I, E).
-sx_name[flow](E, Name)    :- sx_elem[flow](_, _, E), ref[value](E, Name).
-sx_fn[flow](F)            :- sx_esc[flow](F), fn_node[code](F).
-sx_fn_name[flow](F, A)    :- sx_esc[flow](F), fn_name[code](F, A).
-sx_sub_inst[flow](C, I) :- sx_esc[flow](C), sub_inst[flow](C, I).
-sx_drops_any[flow](F) :- sx_esc[flow](F), drops_any[code](F).
-sx_dwalked[flow](H)    :- sx_drops_any[flow](F), dcall[code](F, H).
-sx_dwalked[flow](H)    :- sx_dwalked[flow](F), dcall[code](F, H).
-sx_dcall[flow](F, H)   :- sx_drops_any[flow](F), dcall[code](F, H).
-sx_dcall[flow](F, H)   :- sx_dwalked[flow](F), dcall[code](F, H).
-
-may_be[flow](N, node, M)      :- sx_node[flow](N, M).
-may_be[flow](N, lit, V)       :- sx_lit[flow](N, V).
--- `fn_node`, `fn_name` and `in_fn` are syntax and are negated below the flow, so a function read as a VALUE, which may be
--- another file's, is asked in [flow]: `fn_value`, `fn_label`, `fn_nested`.
+-- ---------------------------------------------------------------- a function as a value
+-- `fn_node`, `fn_name` and `in_fn` are syntax and are negated below the flow, so a function read as a VALUE is asked
+-- in [flow]: `fn_value`, `fn_label`, `fn_nested`.
 view fn_value(A).
 fn_value[flow](F)             :- fn_node[code](F).
-fn_value[flow](F)             :- sx_fn[flow](F).
 fn_label[flow](F, A)          :- fn_name[code](F, A).
-fn_label[flow](F, A)          :- sx_fn_name[flow](F, A).
 fn_nested[flow](F)            :- fn_node[code](F), in_fn[code](F).
-dcall[code](F, H)             :- sx_dcall[flow](F, H).
 
 -- ---------------------------------------------------------------- exports, by the module's path
 sx_export_lit[flow](File, Name, V)  :- exports_value[code](X, Name, File), lit_of[flow](X, V).

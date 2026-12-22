@@ -2668,8 +2668,7 @@ may_be[flow](C, VK, X)   :- invoked[flow](C, F), sx_ret_field[flow](F, Key), thi
 -- a receiver names the instance itself (section 7)
 input_node[flow](S, inst(CD)) :- input_this[flow](S, M), class_method_of[flow](CD, M).
 -- an instance of a subclass runs the parent's methods and constructor with
--- itself as `this`, so `this.m()` there reaches the subclass's override; a
--- subclass of another file's class tells that file (`sx_sub_inst`)
+-- itself as `this`, so `this.m()` there reaches the subclass's override
 sub_inst[flow](SD, I) :- super_of[flow](CD, SD), inst_of[flow](I, CD).
 sub_inst[flow](SD, I) :- super_of[flow](MD, SD), sub_inst[flow](MD, I).
 input_node[flow](S, I) :- input_this[flow](S, M), class_method_of[flow](SD, M), sub_inst[flow](SD, I).
