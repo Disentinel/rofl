@@ -14,12 +14,14 @@ import { translatorVocab } from '../playground/host.ts';
 export type Span = { line: number; col: number; end: number };
 export type Diag = Span & { severity: 1 | 2 | 3; message: string };
 /** `def`: a clause concludes the relation here (a head, a fact, a sentence's anchor); else a premise uses it. */
-export type Site = Span & { rel: string; def: boolean; arity?: number; book?: string };
+export type Site = Span & { rel: string; def: boolean; arity?: number; book?: string; clause?: number; args?: Arg[] };
+/** A variable standing as a whole argument, the `i`th of its literal. */
+export type Arg = Span & { v: string; i: number };
 export type Known = { diags: Diag[]; sites: Site[]; vocab: Vocabulary; sentences: string[]; front?: Front };
 /** undefined: there is no such file; null: there is, and it is not read (lsp/server.ts says which it reads). */
 export type Get = (f: string) => string | undefined | null;
 
-const ERROR = 1, WARNING = 2, INFO = 3;
+const ERROR = 1 as const, WARNING = 2 as const, INFO = 3 as const;
 const BUDGET = 1000;
 
 /** `load`: also offer the text to an engine, which refuses what cannot be stratified or misuses a kernel relation. */
@@ -125,13 +127,13 @@ function scan(text: string, lines: string[], at: number): Site[] {
   let toks: Tok[];
   try { toks = tokenize(text); } catch { return []; }
   const cols = columns(toks, lines, at), out: Site[] = [];
-  let depth = 0, head = true, elem = true;
+  let depth = 0, head = true, elem = true, clause = 0;
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if ('([{'.includes(t.t)) depth++;
     else if (')]}'.includes(t.t)) depth--;
     if (depth !== 0 || t.t === 'eof') continue;
-    if (t.t === '.') { head = elem = true; continue; }
+    if (t.t === '.') { head = elem = true; clause++; continue; }
     if (t.t === ':-' || t.t === ',') { head = t.t === ',' && head; elem = true; continue; }
     if (!elem) continue;
     elem = false;
@@ -139,7 +141,7 @@ function scan(text: string, lines: string[], at: number): Site[] {
     if (t.t === 'ident' && t.v === 'not' && toks[i + 1].t === 'ident') j++;
     if (toks[j].t !== 'ident' || builtin(toks, j)) continue;
     const n = toks[j + 1], book = n.t === '[' ? toks[j + 2].v : undefined, open = n.t === '[' ? j + 4 : j + 1;
-    out.push({ rel: toks[j].v, def: head, line: toks[j].line - 1 + at, col: cols[j], end: cols[j] + toks[j].v.length, arity: arity(toks, open), book });
+    out.push({ rel: toks[j].v, def: head, line: toks[j].line - 1 + at, col: cols[j], end: cols[j] + toks[j].v.length, arity: arity(toks, open), book, clause, args: args(toks, cols, open, at) });
   }
   return out;
 }
@@ -166,6 +168,49 @@ function arity(toks: Tok[], open: number): number {
     else if (t === ',' && d === 0) n++;
   }
   return n;
+}
+
+function args(toks: Tok[], cols: number[], open: number, at: number): Arg[] {
+  const out: Arg[] = [];
+  if (toks[open]?.t !== '(') return out;
+  for (let j = open + 1, d = 0, i = 0; j < toks.length; j++) {
+    const t = toks[j];
+    if ('([{'.includes(t.t)) d++;
+    else if (')]}'.includes(t.t)) { if (d-- === 0) break; }
+    else if (d === 0 && t.t === ',') i++;
+    else if (d === 0 && t.t === 'var' && ',('.includes(toks[j - 1].t) && ',)'.includes(toks[j + 1].t)) out.push({ v: t.v, i, line: t.line - 1 + at, col: cols[j], end: cols[j] + t.v.length });
+  }
+  return out;
+}
+
+/** What the phrases call the variable at a place of its clause: the literal, which argument of it, the noun, the phrase. */
+export function called(k: Known, vocabs: Vocabulary[], line: number, ch: number): { v: string; as: { rel: string; i: number; noun: string; src: string }[] } | undefined {
+  const on = k.sites.flatMap((s) => (s.args ?? []).map((a) => ({ s, a }))).find(({ a }) => a.line === line && a.col <= ch && ch <= a.end);
+  if (!on) return undefined;
+  const as = k.sites.filter((s) => s.clause === on.s.clause).flatMap((s) => (s.args ?? []).filter((a) => a.v === on.a.v).flatMap((a) => {
+    const t = vocabs.flatMap((v) => v.templates).find((t) => t.rel === s.rel && t.arity === s.arity), h = t?.parts.find((p) => p.t === 'hole' && p.i === a.i);
+    return t && h?.t === 'hole' ? [{ rel: s.rel, i: a.i, noun: h.noun, src: t.src }] : [];
+  }));
+  return { v: on.a.v, as };
+}
+
+/** The premises whose name stands nowhere else at hand, where a relation concluded at hand is one slip away: a slip of the hand.
+ * A name read twice is facts the text waits for, and one like none is left alone too: a `.rofl` file does not say what world it is for. */
+export function strangers(k: Known, beside: Known[]): Diag[] {
+  const heads = new Set(beside.flatMap((x) => x.sites.filter((s) => s.def).map((s) => s.rel)));
+  const uses = new Map<string, number>();
+  for (const x of beside) { for (const s of x.sites) uses.set(s.rel, (uses.get(s.rel) ?? 0) + 1); for (const t of x.vocab.templates) uses.set(t.rel, 2); }
+  const near = (rel: string) => rel.length < 5 ? undefined : [...heads].find((h) => slip(rel, h));
+  return k.sites.filter((s) => !s.def && s.clause !== undefined && !heads.has(s.rel) && uses.get(s.rel) === 1 && near(s.rel))
+    .map((s) => ({ line: s.line, col: s.col, end: s.end, severity: INFO, message: `nothing beside this file concludes ${s.rel}, and it stands only here; is it ${near(s.rel)}?` }));
+}
+
+/** One letter changed, added or dropped, or two neighbours swapped, makes `b` of `a`. */
+function slip(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const ra = a.slice(i), rb = b.slice(i);
+  return ra.slice(1) === rb.slice(1) || ra.slice(1) === rb || ra === rb.slice(1) || (ra[0] === rb[1] && ra[1] === rb[0] && ra.slice(2) === rb.slice(2));
 }
 
 /** Each token's column: found on its line after the token before it, a string skipped whole since its text is not the token's. */

@@ -595,7 +595,7 @@ In the flow:
 
 In the code:
 
-<a id="assigned"></a>`assigned`(X, L, Name, Src, File) if all of:
+<a id="assigned"></a>X is written by a target L and Name value a node Src in File if all of:
   - [`value_write`](js-structure.rofl.md#value_write)(X, L, Src);
   - [`at`](#at)(X, File, something);
   - [`ref`](#ref)(L, Name).
@@ -606,17 +606,17 @@ In the code:
 > `let`/`const` above its declaration: it throws, nothing is assigned.
 
 <a id="assign_binder"></a>X is written into D if all of:
-  - [`assigned`](#assigned)(X, L, Name, something, File);
+  - X [is written by](#assigned) a target L and Name value some node in File;
   - D [introduces](#binds_name) Name in File;
-  - a node L [sees](#sees_binder) D.
+  - L [sees](#sees_binder) D.
 
 In the flow:
 
-<a id="assign_param"></a>X is written into a parameter of F if [`assigned`](#assigned)(X, L, Name, something, something) and F [uses](#param_use) Name at a node L.
+<a id="assign_param"></a>X is written into a parameter of F if X [is written by](#assigned) a target L and Name value some node in some file, and F [uses](#param_use) Name at L.
 
 In the code:
 
-<a id="assign_dead"></a>X is written in the dead zone if [`assigned`](#assigned)(X, L, something, something, something) and a node L [is in the dead zone of](#tdz_at) some declarator.
+<a id="assign_dead"></a>X is written in the dead zone if X [is written by](#assigned) a target L and some name value some node in some file, and L [is in the dead zone of](#tdz_at) some declarator.
 
 In the flow:
 
@@ -630,13 +630,13 @@ In the flow:
 
 1. if all of:
    - X [is written into](#assign_binder) D;
-   - [`assigned`](#assigned)(X, something, Name, Src, File);
+   - X [is written by](#assigned) some target and Name value a node Src in File;
    - [`may_be`](js-api-effects.rofl.md#may_be)(Src, VK, V);
    - [`binder_read`](#binder_read)(D, Name, File, E);
    - unless [`write_misses`](#write_misses)(X, E);
 2. if all of:
    - X [is written into a parameter of](#assign_param) F;
-   - [`assigned`](#assigned)(X, something, Name, Src, something);
+   - X [is written by](#assigned) some target and Name value a node Src in some file;
    - [`may_be`](js-api-effects.rofl.md#may_be)(Src, VK, V);
    - F [uses](#param_use) Name at E;
    - unless [`write_misses`](#write_misses)(X, E).
@@ -673,7 +673,7 @@ In the flow:
 
 <a id="param_written"></a>`param_written`(P, X) if all of:
   - X [is written into a parameter of](#assign_param) F;
-  - [`assigned`](#assigned)(X, something, Name, something, something);
+  - X [is written by](#assigned) some target and Name value some node in some file;
   - [`param_node`](#param_node)(F, something, Name, P).
 
 <a id="read_of"></a>`read_of`(D, E) either:
@@ -878,7 +878,7 @@ In the code:
 
 <a id="name_rebound"></a>`name_rebound`(G, Name, File) either:
 
-1. if a node G [carries its own name](#own_name) Name and File and some where, and [`assigned`](#assigned)(something, something, Name, something, File);
+1. if a node G [carries its own name](#own_name) Name and File and some where, and some assignment [is written by](#assigned) some target and Name value some node in File;
 2. if all of:
    - a node G [carries its own name](#own_name) Name and File and some where;
    - a node G2 [carries its own name](#own_name) Name and File and some where;
@@ -1274,7 +1274,7 @@ In the flow:
 2. if all of:
    - [`lkeeps`](#lkeeps)(X, VK, V);
    - X [is written into a parameter of](#assign_param) F;
-   - [`assigned`](#assigned)(X, something, Name, something, something);
+   - X [is written by](#assigned) some target and Name value some node in some file;
    - F [uses](#param_use) Name at E;
    - unless [`write_misses`](#write_misses)(X, E).
 
@@ -1595,19 +1595,19 @@ In the flow:
 > the same lookup: it reaches the reads that find the scope it finds, or, at
 > the top of the file, the reads at the top. `assign_unscoped` is the queue.
 
-<a id="assign_unscoped"></a>X has no decided target if [`assigned`](#assigned)(X, something, something, something, something), unless X [has a decided target](#assign_decided).
+<a id="assign_unscoped"></a>X has no decided target if X [is written by](#assigned) some target and some name value some node in some file, unless X [has a decided target](#assign_decided).
 
 <a id="assign_reaches_unscoped"></a>A node E may hold by name alone what node a Src Src either:
 
 1. if all of:
    - X [has no decided target](#assign_unscoped);
-   - [`assigned`](#assigned)(X, L, Name, Src, File);
-   - a node L [finds its name in](#name_scope) Name in File S;
+   - X [is written by](#assigned) a target L and Name value Src in File;
+   - L [finds its name in](#name_scope) Name in File S;
    - E [finds its name in](#name_scope) Name in File S;
 2. if all of:
    - X [has no decided target](#assign_unscoped);
-   - [`assigned`](#assigned)(X, L, Name, Src, File);
-   - a node L [is read at the top of](#top_read) Name and File;
+   - X [is written by](#assigned) a target L and Name value Src in File;
+   - L [is read at the top of](#top_read) Name and File;
    - E [is read at the top of](#top_read) Name and File.
 
 `may_be`(E, VK, V) if a node E [may hold by name alone](#assign_reaches_unscoped) what node a Src Src and [`may_be`](js-api-effects.rofl.md#may_be)(Src, VK, V).
@@ -1866,20 +1866,20 @@ D is scoped in File if [`pat_local`](#pat_local)(D, something, something, File).
 
 > a name the left of `=` writes through its pattern is assigned the target, as `p = o.p` assigns `o.p`
 
-`assigned`(T, T, Name, T, File) if all of:
+A target is written by it and Name value it in File if all of:
   - some assignment [takes apart on the left](#assign_pat) R the some value;
-  - [`pat_in`](#pat_in)(R, something, T);
-  - [`ref`](#ref)(T, Name);
-  - [`at`](#at)(T, File, something).
+  - [`pat_in`](#pat_in)(R, something, it);
+  - [`ref`](#ref)(it, Name);
+  - [`at`](#at)(it, File, something).
 
 > `[p = d] = o`: the name inside a default is assigned the element, or the default where the element is undefined
 
-`assigned`(W, L, Name, W, File) if all of:
+A node is written by a target L and Name value it in File if all of:
   - some assignment [takes apart on the left](#assign_pat) R the some value;
-  - [`pat_in`](#pat_in)(R, something, W);
-  - [`assign`](#assign)(W, L, something);
+  - [`pat_in`](#pat_in)(R, something, it);
+  - [`assign`](#assign)(it, L, something);
   - [`ref`](#ref)(L, Name);
-  - [`at`](#at)(W, File, something).
+  - [`at`](#at)(it, File, something).
 
 In the flow:
 
@@ -3351,12 +3351,12 @@ In the code:
    - [`ref`](#ref)(E, something);
    - a node E [sees](#sees_binder) D;
    - X [is written into](#assign_binder) D;
-   - [`assigned`](#assigned)(X, something, something, I, something);
+   - X [is written by](#assigned) some target and some name value a node I in some file;
 3. if all of:
    - [`keyed_param`](#keyed_param)(E, G, something);
    - G [uses](#param_use) Name at a node E;
    - X [is written into a parameter of](#assign_param) G;
-   - [`assigned`](#assigned)(X, something, Name, I, something).
+   - X [is written by](#assigned) some target and Name value a node I in some file.
 
 <a id="keyed_arg"></a>`keyed_arg`(U, Q, Pos, X) if all of:
   - [`keyed_param`](#keyed_param)(U, G, Pos);
@@ -3491,8 +3491,8 @@ In the code:
 
 1. if all of:
    - [`keyed_param_name`](#keyed_param_name)(something, G, Name);
-   - [`assigned`](#assigned)(something, L, Name, something, something);
-   - a node L [finds its name in](#name_scope) Name in some file G;
+   - some assignment [is written by](#assigned) a target L and Name value some node in some file;
+   - L [finds its name in](#name_scope) Name in some file G;
 2. if all of:
    - [`keyed_param_name`](#keyed_param_name)(something, G, Name);
    - [`ref`](#ref)(L, Name);

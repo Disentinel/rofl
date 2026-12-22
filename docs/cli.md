@@ -86,6 +86,22 @@ sentences off: `V = x, W = y` a row, sorted, `(empty)` for none, `? row  line`
 a shrug, and when the rows may be short of an answer a first line
 `[partial answer: ...]` and a last `[partial: why]` (*A partial answer reads as one*, below).
 
+**An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
+concludes, no fact has and no `edb(NAME)` declares, a number of arguments or a book the relation does not have, is
+refused (exit 4, `"ok":false`), with the nearest names. So is a question every rule of which reads such a relation,
+however deep, with the rule and its file:
+
+```
+$ rofl ask 'typo(F, A)' my.rofl
+error: typo can hold nothing over these files:
+  there is no relation resolvez: no rule concludes it, no fact has it and no `edb(resolvez)` declares it; the nearest: resolves(_, _)
+    read by typo(F, A) :- resolvez(C, F), callee(C, A).  (my.rofl)
+```
+
+`(empty)` then means the relation is there and holds no such row. A table your facts may leave out is declared,
+`edb(NAME).`. It is not said where a scan or an adapter of the world may bring the relation, and it does not see two
+arguments put in each other's place (src/bin/rofl/cannot.rs).
+
 **An answer names the place of each node.** A value of a row that the world's
 plan places (`site[fixpointplan](at, tree)`: `at[tree](N, File, Line)` in the JS
 and Rust models, the one a lemma is placed by) is said by its place in the stead of its id, `V: File:Line  text`,
@@ -945,7 +961,7 @@ Read the report before sending it; the guide's chapter is guide/BUGREPORT.md.
 | 1 | the call is wrong: a flag, a value, a file that cannot be read |
 | 2 | a file is refused: it does not parse or does not load; or the kept world (`--kept F`) is stale, damaged, or cannot be kept |
 | 3 | the world is refused when evaluated: a broken promise, a negation through a cycle |
-| 4 | a question is refused: not ground for a why, not a base fact for an excise, outside the cone |
+| 4 | a question is refused: not ground for a why, not a base fact for an excise, outside the cone, an ask nothing could ever answer (*An empty answer is never a typo*) |
 | 5 | answered from a world the budget, the space or the memory cut short, or a scan failed, or an ask whose rows may be short |
 | 70 | a defect: the engine failed (a panic, or an evaluation that says `defect:`) |
 
@@ -1200,8 +1216,9 @@ of values (the module a value came out of, a name an import takes from it, a run
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
 (a function of the program it runs has What), `"nothing outside"` (What the API or the function of the program, which
-has none) or `"unknown"` (What the API no table says, `""` where the model does not know what the call runs); an empty
-`effect_of` is read so without reading the code.
+has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
+`"unknown through"` (no effect found in the function it runs, but a call below it is unknown: What is that call); an
+empty `effect_of` is read so without reading the code.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
@@ -2336,6 +2353,9 @@ without a question, so ~12 GB over the 4 308 files of subset S
 (w_reference_scale_in_five_minutes in facts/findings.rofl).
 
 ## A world kept live: `rofl mesh --live`
+
+`rofl ask` starts one by itself where the kept image is stale; questions asked at once of one world start one between
+them and the rest wait for it.
 
 `rofl mesh --live [-w N] --world FILES...` evaluates the world once on the mesh engine and stays: one JSON request a
 line on stdin, one answer a line on stdout.

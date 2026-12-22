@@ -212,12 +212,12 @@ Declared as facts:
    - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, E);
 2. if all of:
    - [`carries`](#carries)(Src, L);
-   - [`assigned`](js-dataflow.rofl.md#assigned)(Y, something, Name, Src, File);
+   - Y [is written by](js-dataflow.rofl.md#assigned) some target and Name value a node Src in File;
    - Y [is written into](js-dataflow.rofl.md#assign_binder) D;
    - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, E);
 3. if all of:
    - [`carries`](#carries)(Src, L);
-   - [`assigned`](js-dataflow.rofl.md#assigned)(Y, something, Name, Src, something);
+   - Y [is written by](js-dataflow.rofl.md#assigned) some target and Name value a node Src in some file;
    - Y [is written into a parameter of](js-dataflow.rofl.md#assign_param) F;
    - F [uses](js-dataflow.rofl.md#param_use) Name at E;
 4. if [`carries`](#carries)(Src, L) and E [may hold by name alone](js-dataflow.rofl.md#assign_reaches_unscoped) what node a Src Src;

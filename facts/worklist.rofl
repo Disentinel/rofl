@@ -4708,7 +4708,13 @@ work(w_rejection_through_a_property,
 work_state(w_rejection_through_a_property, open).
 work(w_unknown_does_not_climb_to_the_caller,
   "`effect_why` SAYS \"nothing outside\" OF A CALL WHOSE CALLEE HOLDS AN UNKNOWN ONE (held-out rerun, 2026-12-22, trpc). `fetchHTTPResponse` :240 `getFetch(opts.fetch)(url, ...)` is \"unknown\"; `httpRequest` :253, which calls it, is \"nothing outside\". The same agents saw `useAutomaticBankSync` miss the send and the storage write of a callback handed to setInterval. Next: an unknown below a call is an unknown at it, or the answer says how far it looked.").
-work_state(w_unknown_does_not_climb_to_the_caller, open).
+work_state(w_unknown_does_not_climb_to_the_caller, done).
+work(w_parallel_asks_start_a_live_world_each,
+  "QUESTIONS ASKED AT ONCE OF ONE WORLD STARTED A LIVE WORLD EACH (2026-12-22, held-out rerun). Four agents over Actual: 2-4 live worlds of one socket, 3.7 GB each at peak, over the 10 GB of the box; the kernel killed rofl twice and a batch took 100-245 s. `rofl down` lowers one per socket, the rest stay ten minutes. Fixed: the start of a live world is under a lock (rust/rofl/tests/live_one.rs).").
+work_state(w_parallel_asks_start_a_live_world_each, done).
+work(w_first_question_of_a_kind_costs_seconds,
+  "THE SECONDS ROFL LOSES TO CODEGRAPH ARE IN QUESTIONS OF A NEW KIND (2026-12-22). The held-out calls replayed: warm, ROFL's tool time is 12 s against 25 s; cold, 78 s against 27 s, 6 first-of-a-kind questions (4-21 s each) holding most of it. Cheapest cut: have the common kinds evaluated before the first question (at scan, or by the live world when it starts), so no agent waits for one; on Actual that holds 5-7 GB.").
+work_state(w_first_question_of_a_kind_costs_seconds, open).
 work(w_answers_carry_node_ids,
   "AN AGENT PAYS FOR NODE IDS IT CAN NOT USE (bench of 2026-12-22). Each row of `rofl ask` opens with `S = n0748a94b412be726_fa05vis5coii6, C = ...` and says File:Line under it; all 8 agents asked rofl first and spent 631K tokens against 559K of the run where 3 of 8 did. Next: measure how much of an answer is ids, and say the row by its places where every node has one.").
 work_state(w_answers_carry_node_ids, done).
@@ -4774,3 +4780,9 @@ work_state(w_js_walk_event_options, open).
 work(w_js_readers_of_carried_values,
   "WHAT STILL READS THE VALUES CARRIED BETWEEN FUNCTIONS (2026-12-22). Three readers of @js have the walk (callers and callees, throw_caught, effect_of); constants and strings across a function, taint, config_use and the 1100 rules that rest on may_be do not, so @js keeps js-values.rofl and stays the default. `mg_reader` of models/engine/migrate.rofl lists the rules by name: 130 in js-dataflow, 10 in js-surface, 3 elsewhere. The walk answers what an expression runs or is; it needs a job `lit` (which constant is it) before these can move.").
 work_state(w_js_readers_of_carried_values, open).
+work(w_phrases_of_no_relation,
+  "76 of the 905 relations js-phrases.rofl gives a phrase are concluded and given nowhere in the tree (2026-12-22, f_a_phrase_nobody_checks_goes_stale). Take them out, and hold the rest by a check: a phrase whose relation is gone, or whose argument numbers are not 0 to N-1, is red.").
+work_state(w_phrases_of_no_relation, open).
+work(w_lsp_sweep_is_red,
+  "`npm run test:lsp` runs in no workflow and its sweep is red without it being said (2026-12-22): on 4 cores a slice takes 55-85 s and is killed at 55, and the notebooks under domains/cs/software/code/js/docs and rust/std/std-effects.rofl have errors its list of refused files does not name. Its other two parts, the planted defects and the server over stdio, are green in 20 s. Next: list or mend those files, then one CI step.").
+work_state(w_lsp_sweep_is_red, open).

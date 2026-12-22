@@ -5,7 +5,7 @@
 | [phrases](phrases.rofl.md) | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
 | [js-phrases](js-phrases.rofl.md) | 1056 | 3 | 0 | 0 | 0 | 0 | 0 | 31 | 0 | 0 |
 | [js-ambient](js-ambient.rofl.md) | 90 | 42 | 38 | 0 | 1 | 92 | 6 | 2 | 13 | 0 |
-| [js-api-effects](js-api-effects.rofl.md) | 150 | 46 | 1 | 39 | 0 | 208 | 21 | 3 | 17 | 0 |
+| [js-api-effects](js-api-effects.rofl.md) | 158 | 49 | 1 | 42 | 0 | 233 | 23 | 3 | 17 | 0 |
 | [js-attrs](js-attrs.rofl.md) | 51 | 39 | 37 | 2 | 0 | 106 | 4 | 0 | 5 | 0 |
 | [js-callgraph](js-callgraph.rofl.md) | 615 | 209 | 91 | 107 | 31 | 868 | 94 | 9 | 67 | 0 |
 | [js-concat](js-concat.rofl.md) | 187 | 62 | 0 | 51 | 2 | 305 | 22 | 7 | 11 | 0 |
@@ -32,7 +32,7 @@
 | [js-values](js-values.rofl.md) | 84 | 29 | 0 | 29 | 0 | 208 | 17 | 0 | 1 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 
-1148 heads without a phrase across these files.
+1151 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1003,7 +1003,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `assign_pat(assignment, pattern, value)` |
 | `assign_reaches_unscoped(node, Src)` |
 | `assign_unscoped(assignment)` |
-| `assigned(assignment, _, target, name, node)` |
+| `assigned(assignment, target, name, node, file)` |
 | `ast_attr(node, attribute, value)` |
 | `ast_child(node, child, index, node)` |
 | `ast_in(node, node)` |
@@ -1167,7 +1167,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `default_export_file(file, default export)` |
 | `default_external(node, name)` |
 | `default_internal(node, name)` |
-| `default_internal_conflict(node, node, node)` |
+| `default_internal_conflict(node, name, name)` |
 | `default_unaccounted(node)` |
 | `deferred_attr(attribute)` |
 | `deferred_body(function)` |
@@ -1330,7 +1330,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `export_bound(node)` |
 | `export_decl_type_only(node)` |
 | `export_default_site(default export)` |
-| `export_internal_conflict(node, node, node)` |
+| `export_internal_conflict(node, name, name)` |
 | `export_internal_elsewhere(file, name, file)` |
 | `export_internal_homeless(node)` |
 | `export_internal_in(node, file)` |
@@ -1883,6 +1883,7 @@ The sentences say the subject first; a question is asked in the order of the col
 
 A relation defined in two books is two relations; a signature reads only at the first.
 
+- `unknown_depth` in the main and in the effect
 - `field_init` in the flow and in the code
 - `new_of` in the code and in the flow
 - `effect_of` in the effect and in the flow

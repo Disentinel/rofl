@@ -88,6 +88,8 @@ rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` 
   --kept F [--anew]              keep the world at F (else under ~/.cache/rofl/worlds) / evaluate it again over F
   --out V                        the rows written at V as a volume of facts, not printed; `loads("vols/")` in a world
                                  file loads a folder of such volumes
+An empty answer nothing could fill (no such relation, a wrong number of arguments or book, asked or read by its rules)
+is refused with the nearest names, exit 4; `(empty)` is a relation that is there. `edb(NAME).` declares a table.
 A bare relation is read in any book: write the book, `calls[code](A, B)`. docs/cli.md: *A world kept on disk*,
 *A partial answer reads as one*, *JS code, through the Rust engine*, *A code graph of any language*.
 == why

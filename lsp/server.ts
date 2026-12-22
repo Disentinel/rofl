@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { know, type Known, type Site } from './know.ts';
+import { called, know, strangers, type Known, type Site } from './know.ts';
 import { builtin, libFiles, NB_MODEL_FILES, PHRASE_FILES } from '../notebook/front.ts';
 import { Vocabulary } from '../src/say.ts';
 
@@ -46,6 +46,7 @@ function analyse(uri: string): Known | undefined {
   let k: Known;
   try { k = know(file, t, lib, readsOf(file)); }
   catch (e) { k = { diags: [{ line: 0, col: 0, end: 1, severity: 1, message: `the language server failed on this text: ${(e as Error).message}` }], sites: [], vocab: new Vocabulary(), sentences: [] }; }
+  if (!k.front && roots.length) k.diags.push(...strangers(k, [...around(uri, k).map(([, x]) => x), PHRASED()]));
   known.set(uri, k);
   notify('textDocument/publishDiagnostics', { uri, diagnostics: k.diags.map((d) => ({ range: range(d), severity: d.severity, source: 'rofl', message: d.message })) });
   return k;
@@ -73,6 +74,15 @@ function around(uri: string, k: Known): [string, Known][] {
 /** The words of the model's phrase files, which a `.rofl` file is read in too. */
 let phrases: Vocabulary | undefined;
 const words = () => { if (!phrases) { phrases = new Vocabulary(); for (const f of LIB) if (f.includes('phrases')) phrases.addText(lib(f) ?? ''); } return phrases; };
+
+const PHRASED = (): Known => ({ diags: [], sites: [], vocab: words(), sentences: [] });
+
+/** What each phrase of the clause calls the variable under the cursor. */
+function hoverVar(uri: string, k: Known, line: number, ch: number): string | undefined {
+  const c = called(k, [...around(uri, k).map(([, x]) => x.vocab), words()], line, ch); if (!c) return undefined;
+  const nouns = [...new Set(c.as.map((a) => a.noun))];
+  return [`**${c.v}**${nouns.length ? `: ${nouns.join(', ')}` : ', which no phrase here names'}`, ...(c.as.length ? [c.as.map((a) => `- ${a.noun}, argument ${a.i + 1} of \`${a.rel}\`: ${a.src}`).join('\n')] : [])].join('\n\n');
+}
 
 const range = (s: { line: number; col: number; end: number }) => ({ start: { line: s.line, character: s.col }, end: { line: s.line, character: s.end } });
 const loc = (file: string, s: Site) => ({ uri: uriOf(file), range: range(s) });
@@ -119,6 +129,8 @@ const handlers: Record<string, (p: any) => unknown> = {
   'textDocument/didClose': ({ textDocument: d }) => { open.delete(fileOf(d.uri)); known.delete(d.uri); clearTimeout(due.get(d.uri)); due.delete(d.uri); notify('textDocument/publishDiagnostics', { uri: d.uri, diagnostics: [] }); },
   'textDocument/hover': ({ textDocument: d, position: p }) => {
     const k = current(d.uri), rel = k && relAt(d.uri, k, p.line, p.character);
+    const v = k && !rel ? hoverVar(d.uri, k, p.line, p.character) : undefined;
+    if (v) return { contents: { kind: 'markdown', value: v } };
     return k && rel ? { contents: { kind: 'markdown', value: hover(d.uri, k, rel) } } : null;
   },
   'textDocument/definition': ({ textDocument: d, position: p }) => {

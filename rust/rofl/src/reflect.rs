@@ -477,6 +477,11 @@ impl Vocab {
     }
 }
 
+/// A name of the kernel's vocabulary: a relation the engine fills or reads by itself.
+pub fn kernel_name(name: &str) -> bool {
+    NAMES.iter().any(|(t, _, _)| *t == name)
+}
+
 /// A kernel LEDGER is spelled with the ring marker; a prefix test, in one
 /// place (`isKernelLedger`, src/reflect.ts:82).
 pub fn is_kernel_ledger(h: &Heap, p: Sym) -> bool {

@@ -1208,7 +1208,11 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let sock = format!("{img}.live");
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
-        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => {
+        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
+            // one run starts it: those asking meanwhile wait here and meet the one started
+            let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
+            if lock.lock().is_err() { return false }
+            if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) { break 'up c }
             let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".into()];
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
@@ -1460,7 +1464,7 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     for f in &failed { eprintln!("a scan failed, so the answers may be short of what it would have brought: {f}"); }
     partial |= !failed.is_empty();
     let mut refused = false;
-    let mut sources = None;
+    let (mut sources, mut texts) = (None, None);
     // (the files the world's scans read: this run's, and a kept world's as its record says)
     let mut found = Vec::new();
     if let Some(f) = &o.out {
@@ -1473,6 +1477,13 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
             scanned.extend(read_kept());
             crate::place::Sources::of(&o.files, &scanned)
         }));
+        let (text, js, bad) = match q {
+            Q::Ask(l) if text == "(empty)" && !partial => match cannot(o, &mut texts, l) {
+                Some(e) => (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e }), true),
+                None => (text, js, bad),
+            },
+            _ => (text, js, bad),
+        };
         refused |= bad;
         partial |= part;
         let text = if o.summary && !bad && matches!(q, Q::Why(_) | Q::WhyAll(_)) { summary(&text, sources.get_or_insert_with(|| crate::place::Sources::of(&o.files, &scanned))) } else { text };
@@ -1492,6 +1503,13 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     if !o.qs.is_empty() { ANSWERED.store(if partial { 2 } else { 1 }, std::sync::atomic::Ordering::SeqCst); }
     if partial && failed.is_empty() { say_narrowing(o); }
     (refused, partial)
+}
+
+/// Why an empty answer could not have been another, read from the files (src/bin/rofl/cannot.rs): the question is
+/// refused then, as a name SQL does not know is, and not answered `(empty)`.
+fn cannot(o: &Opts, texts: &mut Option<Vec<(String, String)>>, q: &str) -> Option<String> {
+    let texts = texts.get_or_insert_with(|| load_sources(o).into_iter().filter_map(|(f, t)| { let t = t.or_else(|| std::fs::read_to_string(&f).ok())?; Some((f, t)) }).collect());
+    crate::cannot::why(texts, q)
 }
 
 /// The rows the asks name, whole, written at `f` as a volume of base facts in the column form, which a world names

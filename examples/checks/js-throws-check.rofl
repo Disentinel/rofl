@@ -10,6 +10,9 @@ thr_bars("caught", out). thr_bars("out", caught). thr_bars("none", caught). thr_
 -- both must be empty
 throws_missing(Fn, K) :- thr_owes(Fn, P), thr_needs(P, K), not thr_found(Fn, K).
 throws_extra(Fn, K)   :- thr_owes(Fn, P), thr_bars(P, K), thr_found(Fn, K).
+-- `effect_why` says the unknown call below a function it found no effect in, never "nothing outside"
+throws_missing(why_top, unknown_through) :- fn_label[flow](_, "why_top"), not effect_why[effect]("why_top", _, "unknown through", _).
+throws_extra(why_top, nothing_outside)   :- effect_why[effect]("why_top", _, "nothing outside", _).
 -- what each throw is told, for the reader
 throw_seen(Fn, caught, Line) :- throw_caught[error](Fn, _, T), at[tree](T, _, Line).
 throw_seen(Fn, out, Line)    :- throw_out[error](Fn, _, G), at[tree](G, _, Line).

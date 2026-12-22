@@ -32,6 +32,8 @@ check[checks]("rust/rofl/tests/asks_cone.rs", "growing_one_cone_never_changes_th
 check[checks]("rust/rofl/tests/asks_cone.rs", "every_derived_relation_asked_answers_as_the_whole_world_or_refuses", test).
 check[checks]("rust/rofl/tests/asks_cone.rs", "an_explain_request_asserted_on_a_cone_world_is_answered", test).
 check[checks]("rust/rofl/tests/bugreport.rs", "a_report_keeps_the_trace_and_hides_what_the_person_wrote", test).
+check[checks]("rust/rofl/tests/cannot.rs", "a_question_that_names_nothing_is_refused_and_says_why", test).
+check[checks]("rust/rofl/tests/cannot.rs", "an_empty_answer_that_could_have_been_another_is_empty", test).
 check[checks]("rust/rofl/tests/database.rs", "a_world_is_raised_and_its_conclusions_kept_as_volumes", test).
 check[checks]("rust/rofl/tests/database.rs", "a_killed_process_leaves_nothing_the_next_run_keeps", test).
 check[checks]("rust/rofl/tests/database.rs", "a_why_is_told_from_the_world_kept", test).
@@ -191,6 +193,7 @@ check[checks]("rust/rofl/tests/libraries.rs", "a_cycle_of_needs_is_refused", tes
 check[checks]("rust/rofl/tests/libraries.rs", "a_library_for_a_newer_engine_is_refused_saying_both", test).
 check[checks]("rust/rofl/tests/libraries.rs", "nothing_by_that_name_or_domain_is_said", test).
 check[checks]("rust/rofl/tests/live_clock.rs", "a_live_world_past_its_last_epoch_refuses_a_change_and_still_answers", test).
+check[checks]("rust/rofl/tests/live_one.rs", "questions_asked_at_once_start_one_live_world", test).
 check[checks]("rust/rofl/tests/login.rs", "a_person_signs_in_once_and_the_token_is_renewed_when_refused", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_regenerated_book_differs_by_exactly_the_changed_tool", test).
 check[checks]("rust/rofl/tests/mcp.rs", "a_reads_tool_is_called_once_per_want_and_answered_by_its_output_schema", test).
@@ -1232,6 +1235,7 @@ test_file[checks]("rust/rofl/tests/adapter.rs").
 test_file[checks]("rust/rofl/tests/agg_worlds.rs").
 test_file[checks]("rust/rofl/tests/asks_cone.rs").
 test_file[checks]("rust/rofl/tests/bugreport.rs").
+test_file[checks]("rust/rofl/tests/cannot.rs").
 test_file[checks]("rust/rofl/tests/database.rs").
 test_file[checks]("rust/rofl/tests/datastrat_scale.rs").
 test_file[checks]("rust/rofl/tests/demand_fixpoint.rs").
@@ -1250,6 +1254,7 @@ test_file[checks]("rust/rofl/tests/kept_delta.rs").
 test_file[checks]("rust/rofl/tests/lattice_scale.rs").
 test_file[checks]("rust/rofl/tests/libraries.rs").
 test_file[checks]("rust/rofl/tests/live_clock.rs").
+test_file[checks]("rust/rofl/tests/live_one.rs").
 test_file[checks]("rust/rofl/tests/login.rs").
 test_file[checks]("rust/rofl/tests/mcp.rs").
 test_file[checks]("rust/rofl/tests/mesh_cluster.rs").

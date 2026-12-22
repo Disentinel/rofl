@@ -55,7 +55,9 @@ fn a_world_is_raised_and_its_conclusions_kept_as_volumes() {
     std::fs::create_dir_all(dir.join("vols/more")).unwrap();
     std::fs::copy(dir.join("reach.rofl"), dir.join("vols/reach.rofl")).unwrap();
     std::fs::write(dir.join("db.world.rofl"), "loads(\"vols/\").\nloads(\"use.rofl\").\n").unwrap();
-    assert_eq!(rofl(&dir, &["ask", "both(B)", "db.world.rofl"]).0, "(empty)\n\n");
+    // (the volume of `calls` not come yet: the question says what it lacks, not `(empty)`)
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "both(B)", "db.world.rofl"]).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).output().unwrap();
+    assert!(o.status.code() == Some(4) && String::from_utf8_lossy(&o.stdout).contains("there is no relation calls"), "{o:?}");
     std::fs::copy(dir.join("more.rofl"), dir.join("vols/more/more.rofl")).unwrap();
     assert_eq!(rofl(&dir, &["ask", "both(B)", "db.world.rofl"]).0, "B = n\n\n");
 

@@ -437,7 +437,8 @@ In the code:
 > why a function named Name has the effects it has, or none: each call written in it and what the model says of it, so
 > that an empty effect_of is read without reading the code. Says: "does" (What the effect), "does through" (a function
 > of the program it runs has What), "nothing outside" (What the API, or the function of the program it runs, has none),
-> "unknown" (What the API no table says, or "" where the model does not know what the call runs)
+> "unknown" (What the API no table says, or "" where the model does not know what the call runs), "unknown through"
+> (no effect found in the function it runs, but below it is a call the model does not know: What is that call)
 
 In the effect:
 
@@ -460,7 +461,15 @@ In the effect:
    - C [runs the function](js-callgraph.rofl.md#runs) E;
    - N is "nothing outside";
    - unless [the effect](#effect_of) of E is some effect;
+   - unless [`unknown_depth`](#unknown_depth)(E, something) in the effect;
 4. if all of:
+   - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - C [runs the function](js-callgraph.rofl.md#runs) G;
+   - [`unknown_below`](#unknown_below)(G, E);
+   - N is "unknown through";
+   - unless [the effect](#effect_of) of G is some effect;
+5. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - [`api_at`](#api_at)(C, R, K);
@@ -468,20 +477,57 @@ In the effect:
    - E is concat(R, concat(".", K));
    - N is "nothing outside";
    - unless [`call_effect`](#call_effect)(C, something);
-5. if all of:
+6. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - [`api_at`](#api_at)(C, R, K);
    - E is concat(R, concat(".", K));
    - N is "unknown";
    - unless [`api_said`](#api_said)(C);
-6. if all of:
+7. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - [`ext_site`](#ext_site)(C);
    - N is "unknown";
    - E is "";
    - unless [`api_at`](#api_at)(C, something, something).
+
+<a id="blind_call"></a>`blind_call`(C) either:
+
+1. if [`api_at`](#api_at)(C, something, something), unless [`api_said`](#api_said)(C);
+2. if [`ext_site`](#ext_site)(C), unless [`api_at`](#api_at)(C, something, something).
+
+> how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
+> function keeps only its nearest ones and not every unknown of the program it reaches
+
+`unknown_depth` keeps the least D for each F.
+
+<a id="unknown_depth"></a>`unknown_depth`(F, N), in the effect either:
+
+1. if all of:
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - [`blind_call`](#blind_call)(C);
+   - N is 0;
+2. if all of:
+   - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
+   - [`unknown_depth`](#unknown_depth)(G, E) in the effect;
+   - N is E + 1;
+   - unless [`handed_run`](#handed_run)(C, G).
+
+<a id="unknown_below"></a>`unknown_below`(F, C) if all of:
+  - [`unknown_depth`](#unknown_depth)(F, 0) in the effect;
+  - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+  - [`blind_call`](#blind_call)(C).
+
+`unknown_below`(F, U) if all of:
+  - [`unknown_depth`](#unknown_depth)(F, D) in the effect;
+  - E is D - 1;
+  - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+  - C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
+  - [`unknown_depth`](#unknown_depth)(G, E) in the effect;
+  - [`unknown_below`](#unknown_below)(G, U);
+  - unless [`handed_run`](#handed_run)(C, G).
 
 `api_said`(C) either:
 

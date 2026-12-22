@@ -256,7 +256,7 @@ In the flow:
 > A return that is the function's own parameter, read as nothing else: a plain identifier parameter, never assigned,
 > not redeclared where it is read. Its value at a call is that call's argument; the other returns are the summary.
 
-<a id="param_assigned"></a>`param_assigned`(F, Name) if X [is written into a parameter of](js-dataflow.rofl.md#assign_param) F and [`assigned`](js-dataflow.rofl.md#assigned)(X, something, Name, something, something).
+<a id="param_assigned"></a>`param_assigned`(F, Name) if X [is written into a parameter of](js-dataflow.rofl.md#assign_param) F, and X [is written by](js-dataflow.rofl.md#assigned) some target and Name value some node in some file.
 
 > A generator's call is a generator object (domains/cs/software/code/js/rules/js-dataflow.rofl, `gen_of`): its `return` is what `yield*` gets, not
 > what the call is.
