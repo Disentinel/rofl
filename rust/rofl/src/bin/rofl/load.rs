@@ -1208,7 +1208,11 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let sock = format!("{img}.live");
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
-        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => {
+        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
+            // one run starts it: those asking meanwhile wait here and meet the one started
+            let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
+            if lock.lock().is_err() { return false }
+            if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) { break 'up c }
             let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".into()];
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }

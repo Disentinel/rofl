@@ -4709,6 +4709,12 @@ work_state(w_rejection_through_a_property, open).
 work(w_unknown_does_not_climb_to_the_caller,
   "`effect_why` SAYS \"nothing outside\" OF A CALL WHOSE CALLEE HOLDS AN UNKNOWN ONE (held-out rerun, 2026-12-22, trpc). `fetchHTTPResponse` :240 `getFetch(opts.fetch)(url, ...)` is \"unknown\"; `httpRequest` :253, which calls it, is \"nothing outside\". The same agents saw `useAutomaticBankSync` miss the send and the storage write of a callback handed to setInterval. Next: an unknown below a call is an unknown at it, or the answer says how far it looked.").
 work_state(w_unknown_does_not_climb_to_the_caller, done).
+work(w_parallel_asks_start_a_live_world_each,
+  "QUESTIONS ASKED AT ONCE OF ONE WORLD STARTED A LIVE WORLD EACH (2026-12-22, held-out rerun). Four agents over Actual: 2-4 live worlds of one socket, 3.7 GB each at peak, over the 10 GB of the box; the kernel killed rofl twice and a batch took 100-245 s. `rofl down` lowers one per socket, the rest stay ten minutes. Fixed: the start of a live world is under a lock (rust/rofl/tests/live_one.rs).").
+work_state(w_parallel_asks_start_a_live_world_each, done).
+work(w_first_question_of_a_kind_costs_seconds,
+  "THE SECONDS ROFL LOSES TO CODEGRAPH ARE IN QUESTIONS OF A NEW KIND (2026-12-22). The held-out calls replayed: warm, ROFL's tool time is 12 s against 25 s; cold, 78 s against 27 s, 6 first-of-a-kind questions (4-21 s each) holding most of it. Cheapest cut: have the common kinds evaluated before the first question (at scan, or by the live world when it starts), so no agent waits for one; on Actual that holds 5-7 GB.").
+work_state(w_first_question_of_a_kind_costs_seconds, open).
 work(w_answers_carry_node_ids,
   "AN AGENT PAYS FOR NODE IDS IT CAN NOT USE (bench of 2026-12-22). Each row of `rofl ask` opens with `S = n0748a94b412be726_fa05vis5coii6, C = ...` and says File:Line under it; all 8 agents asked rofl first and spent 631K tokens against 559K of the run where 3 of 8 did. Next: measure how much of an answer is ids, and say the row by its places where every node has one.").
 work_state(w_answers_carry_node_ids, done).

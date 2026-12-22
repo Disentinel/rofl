@@ -2325,6 +2325,9 @@ without a question, so ~12 GB over the 4 308 files of subset S
 
 ## A world kept live: `rofl mesh --live`
 
+`rofl ask` starts one by itself where the kept image is stale; questions asked at once of one world start one between
+them and the rest wait for it.
+
 `rofl mesh --live [-w N] --world FILES...` evaluates the world once on the mesh engine and stays: one JSON request a
 line on stdin, one answer a line on stdout.
 
