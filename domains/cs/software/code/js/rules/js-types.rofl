@@ -10,17 +10,18 @@
 --   below[typed](T, K)          K is the type T or a class or interface below it (extends, implements)
 --   impl[typed](K, Key, M)      the method M a value of class K runs for Key: its own or the nearest inherited
 --   targ[typed](E, I, T)        the I-th type argument of what E is declared as names the corpus type T
+--   place[typed](E, Y)          E is of the type written at Y, its arguments with it
 --   dispatch[typed](C, M)       the call C on a typed receiver runs M (also resolves[code](C, M))
 --   owner_call[typed](C, Q)     the call C may run the method Q, said "Type.method" (also callers[code](Q, C, _))
 --   unknown_call[typed](C, any) the receiver of C is declared `any`: no type says what runs
 
 imports(typed, flow). imports(typed, code). imports(typed, value). imports(typed, type). imports(typed, tree).
-imports(typed, main). imports(typed, execution).
+imports(typed, main). imports(typed, execution). imports(typed, ast_oxc).
 imports(code, typed). imports(flow, typed). imports(main, typed).
 
 -- WHAT A TYPE STANDS FOR: itself and every type below it; a class's `implements` names its interfaces
 type_at[code](H, H) :- implements[value](_, H).
-sub_type[typed](K, T) :- type_base[flow](K, T).
+sub_type[typed](K, T) :- type_base[flow](K, T), not alias_other[code](K).
 sub_type[typed](K, T) :- implements[value](K, H), names_type[flow](H, T).
 below[typed](T, T) :- type_owner[flow](T).
 below[typed](T, K) :- below[typed](T, B), sub_type[typed](K, B).
@@ -32,35 +33,136 @@ impl[typed](K, Key, M) :- own_method[typed](K, Key, M).
 impl[typed](K, Key, M) :- class_like[flow](K), super_of[flow](K, B), impl[typed](B, Key, M), not owns_key[typed](K, Key).
 owns_key[typed](K, Key) :- own_method[typed](K, Key, _).
 
--- TYPE ARGUMENTS: a type reference's arguments are places of their own, and a place declared `Box<Store>` carries
--- Store as its argument 0, as `declared[flow]` carries Box
-type_at[code](Y, Y) :- type_at[code](_, X), nth[tree](X, _, Y).
-targ_at[typed](A, I, T) :- type_at[code](A, X), nth[tree](X, I, Y), names_type[flow](Y, T).
-targ[typed](U, I, T) :- param_of[flow](F, J, Name), param[value](F, J, X), targ_at[typed](X, I, T), param_use[flow](F, Name, U).
-targ[typed](E, I, T) :- declarator_id[code](D, X), targ_at[typed](X, I, T), sees_binder[code](E, D).
-targ[typed](N, I, T) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, H), selects[flow](N, Key),
-                        member_type_at[flow](H, Key, A), targ_at[typed](A, I, T).
-targ[typed](E, I, T) :- passes[value](E, X), not cast[code](E), targ[typed](X, I, T).
-targ[typed](E, I, T) :- cast[code](E), targ_at[typed](E, I, T).
-targ[typed](E, I, T) :- inferred_init[code](D, X), targ[typed](X, I, T), sees_binder[code](E, D).
-targ[typed](C, I, T) :- declared_call[flow](C, H, Key), method_ret_at[flow](H, Key, F), targ_at[typed](F, I, T).
+-- what a guard says and what bounds a type parameter are written types too
+type_word_at[code](Y) :- guard_type[typed](_, Y).
+-- a union by a name, `type Expr = Key | Not`: each part is one of the types it stands for, and what a part has may be read
+alias_part[typed](A, T) :- alias_other[code](A), assign[type](A, A, U), union_parts[code](U), peel[code](U, Y), names_type[flow](Y, T).
+sub_type[typed](T, A)   :- alias_part[typed](A, T).
+type_base[flow](A, T)   :- alias_part[typed](A, T).
+-- a type parameter is what bounds it (`T extends IDisposable`), in the declaration that writes the parameter
+names_type[flow](Y, T) :- type_name_at[code](Y, Name, File), bounded[typed](Name, File, S, U), inside[tree](S, Y), peel[code](U, B),
+                          names_type[flow](B, T).
+bounded[typed](Name, File, S, U) :- bound[type](P, U), parent[tree](P, I), binds[type](I, Name), at[tree](P, File, _),
+                                    oxc_c[ast_oxc](D, params, _, P), oxc_c[ast_oxc](S, type_parameters, 0, D).
+type_word_at[code](U) :- bound[type](_, U).
+-- `A & B` is both
+names_type[flow](A, T) :- type_at[code](A, X), oxc_k[ast_oxc](X, tsintersection_type), nth[tree](X, _, Y), names_type[flow](Y, T).
+type_word_at[code](Y) :- type_word_at[code](X), oxc_k[ast_oxc](X, tsintersection_type), nth[tree](X, _, Y).
 
--- WHAT HANDS AN ARGUMENT BACK: a method whose return is a type parameter of its class (`get(): T` of `Box<T>`), a
--- library member that returns one (lib_returns_arg: `Map.get`, `Array.pop`), an element of a `for ... of`
-returns_param[typed](H, Key, I) :- method_ret_at[flow](H, Key, F), type_name_at[code](F, Name, _), param[type](H, I, P),
+-- WHERE THE TYPE OF A VALUE IS WRITTEN: the place of the annotation, so that its arguments (`Box<Store>`,
+-- `Map<string, Base[]>`) go with it to what hands one back
+place[typed](U, Y) :- param_of[flow](F, J, Name), param[value](F, J, X), type_at[code](X, Y), param_use[flow](F, Name, U).
+place[typed](E, Y) :- declarator_id[code](D, X), type_at[code](X, Y), sees_binder[code](E, D).
+-- a name another module exports, by its annotation or its initialiser
+place[typed](E, Y)       :- imported_const[typed](E, D), declarator_id[code](D, X), type_at[code](X, Y).
+place[typed](E, Y)       :- imported_const[typed](E, D), inferred_init[code](D, X), place[typed](X, Y).
+declared[flow](E, T)     :- imported_const[typed](E, D), inferred_init[code](D, X), declared[flow](X, T).
+imported_const[typed](E, D) :- top_read[code](E, Name, File), imports_name[code](Name, Orig, I, File), module_target[code](I, Target),
+                               binds_name[code](D, Orig, Target), binder_at_top[code](D), var_decl[code](D).
+place[typed](E, Y) :- inferred_init[code](D, X), place[typed](X, Y), sees_binder[code](E, D).
+place[typed](E, Y) :- cast[code](E), type_at[code](E, Y).
+place[typed](E, Y) :- passes[value](E, X), not cast[code](E), place[typed](X, Y).
+place[typed](E, E) :- construct[value](E), arg_type[code](E, _, _).
+place[typed](N, Y) :- reads_at[typed](N, _, S), stated[typed](S, Y).
+place[typed](C, Y) :- calls_at[typed](C, _, S), stated[typed](S, Y).
+place[typed](C, Y) :- fn_ret_at[code](C, F), type_at[code](F, Y).
+place[typed](C, Y) :- imported_call[code](C, Orig, Target), export_fn_ret[code](Target, Orig, F), type_at[code](F, Y).
+place[typed](E, Y) :- place[typed](E, X), names_type[flow](X, A), alias_body[code](A, Y).
+stated[typed](S, Y) :- declared[value](S, U), peel[code](U, Y).
+stated[typed](S, Y) :- declared[type](S, U), peel[code](U, Y).
+
+-- the member of a type, its own or a base's, where it is declared: read (`c.items`) and called (`c.get()`)
+up[typed](T, T)  :- type_owner[flow](T).
+up[typed](T, B2) :- up[typed](T, B), type_base[flow](B, B2).
+reads_at[typed](N, H, S) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), selects[flow](N, Key),
+                            up[typed](T, H), member_type_at[flow](H, Key, S).
+calls_at[typed](C, H, S) :- declared_call[flow](C, T, Key), up[typed](T, H), method_ret_at[flow](H, Key, S).
+-- a field declared by its initialiser alone
+place[typed](N, Y) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), selects[flow](N, Key),
+                      up[typed](T, H), field_init[flow](H, Key, V), place[typed](V, Y).
+
+-- WHAT HANDS AN ARGUMENT BACK: a member whose type is a type parameter of its class (`get(): T` of `Box<T>`), a
+-- library member that returns one (lib_returns_arg: `Map.get`, `Array.pop`), an element (`xs[0]`, `for ... of`), what
+-- is awaited, and the parameter of a function the library hands one to (`xs.map((x) => ..)`)
+param_named[typed](H, S, I) :- stated[typed](S, Y), passes[type](Y, N), ref[type](N, Name), in_type[typed](H, S), param[type](H, I, P),
                                parent[tree](P, PI), binds[type](PI, Name).
-declared[flow](C, T) :- declared_call[flow](C, H, Key), returns_param[typed](H, Key, I), targ[typed](R, I, T),
-                        member_call[flow](C, R, Key).
+in_type[typed](H, S) :- method_ret_at[flow](H, _, S).
+in_type[typed](H, S) :- member_type_at[flow](H, _, S).
+arg_of[typed](E, I, Z) :- place[typed](E, Y), arg_type[code](Y, I, X), peel[code](X, Z).
+place[typed](C, Z) :- calls_at[typed](C, H, S), param_named[typed](H, S, I), member_call[flow](C, R, _), arg_of[typed](R, I, Z).
+place[typed](N, Z) :- reads_at[typed](N, H, S), param_named[typed](H, S, I), object_of[code](N, R), arg_of[typed](R, I, Z).
+lib_call[typed](C, R, P, Key) :- member_call[flow](C, R, Key), declared_lib[flow](R, P).
 lib_proto_arg[typed](P, Key, I) :- lib_returns_arg(G, Key, I), lib_global_prototype(G, P).
-declared[flow](C, T) :- member_call[flow](C, R, Key), declared_lib[flow](R, P), lib_proto_arg[typed](P, Key, I),
-                        targ[typed](R, I, T).
-declared[flow](E, T) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declared_lib[flow](X, P),
-                        lib_proto_arg[typed](P, "", I), targ[typed](X, I, T), sees_binder[code](E, D).
+lib_proto_callback[typed](P, Key, I, J, K) :- lib_callback_arg(G, Key, I, J, K), lib_global_prototype(G, P).
+lib_proto_same[typed](P, Key) :- lib_returns_same(G, Key), lib_global_prototype(G, P).
+place[typed](C, Z) :- lib_call[typed](C, R, P, Key), lib_proto_arg[typed](P, Key, I), arg_of[typed](R, I, Z).
+place[typed](C, Y) :- lib_call[typed](C, R, P, Key), lib_proto_same[typed](P, Key), place[typed](R, Y).
+place[typed](U, Z) :- lib_call[typed](C, R, P, Key), lib_proto_callback[typed](P, Key, I, J, K), arg_node[code](C, I, F),
+                      bare_param[typed](F, J, Name), arg_of[typed](R, K, Z), param_use[flow](F, Name, U).
+bare_param[typed](F, J, Name) :- fn_node[code](F), param_of[flow](F, J, Name), param[value](F, J, X), not declared[value](X, _).
+place[typed](E, Z) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declared_lib[flow](X, P),
+                      lib_proto_arg[typed](P, "", I), arg_of[typed](X, I, Z), sees_binder[code](E, D).
+place[typed](N, Z) :- computed_key[code](N, _), object_of[code](N, O), declared_lib[flow](O, array), arg_of[typed](O, 0, Z).
+place[typed](E, Z) :- awaits[value](E, X), declared_lib[flow](X, promise), arg_of[typed](X, 0, Z).
+
+-- an entry of a map, `for (const [k, v] of map)`
+place[typed](E, Z) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declared_lib[flow](X, map), declarator_id[code](D, P),
+                      oxc_c[ast_oxc](P, elements, I, B), arg_of[typed](X, I, Z), pat_local[code](D, Local, B, File), binder_read[code](D, Local, File, E).
+-- a key the code computes, of a type that takes any key (`{ [k: string]: X }`, `Record<string, X>`)
+reads_at[typed](N, H, S) :- computed_key[code](N, _), object_of[code](N, O), declared[flow](O, T), up[typed](T, H), any_key[flow](H, S).
+in_type[typed](H, S)     :- any_key[flow](H, S).
+place[typed](N, Z) :- computed_key[code](N, _), object_of[code](N, O), place[typed](O, Y), record_of[typed](Y, X), peel[code](X, Z).
+record_of[typed](Y, X) :- type_word_at[code](Y), callee[type](Y, W), ref[type](W, "Record"), arg_type[code](Y, 1, X).
+record_of[typed](Y, X) :- names_type[flow](Y, A), alias_body[code](A, B), record_of[typed](B, V), names_own[typed](A, V, K), arg_type[code](Y, K, X).
+names_own[typed](A, V, K) :- alias_body[code](A, B), record_of[typed](B, V), passes[type](V, N), ref[type](N, Name), own_param[typed](A, K, Name).
+
+-- THE SIGNATURE A CALL IS CHECKED AGAINST: the function's or method's own, or the call signature of the interface the
+-- callee is declared as (`onDidChange: Event<E>`). What it says of a parameter types a function handed there
+-- (`node.walk((child) => ..)`), and a type parameter of its own is what the call gives it, written
+-- (`Registry.as<IThing>(id)`) or by the argument that is of it (`store.add(x)` is of x's type)
+sig_at[typed](C, S) :- calls_at[typed](C, _, S).
+sig_at[typed](C, F) :- fn_ret_at[code](C, F).
+sig_at[typed](C, F) :- imported_call[code](C, Orig, Target), export_fn_ret[code](Target, Orig, F).
+sig_at[typed](C, S) :- by_iface[typed](C, _, _, S).
+by_iface[typed](C, Y, H, S) :- call[value](C), callee[value](C, N), place[typed](N, Y), names_type[flow](Y, H), call_sig[typed](H, S).
+call_sig[typed](H, S)       :- type_owner[flow](H), has[type](H, S), oxc_k[ast_oxc](S, tscall_signature_declaration).
+sig_param[typed](S, I, X)   :- param[value](S, I, X), declared[value](X, _).
+sig_param[typed](S, I, X)   :- param[type](S, I, X), declared[type](X, _).
+own_param[typed](S, K, Name) :- oxc_c[ast_oxc](S, type_parameters, 0, D), oxc_c[ast_oxc](D, params, K, P), parent[tree](P, PI), binds[type](PI, Name).
+own_param[typed](F, K, Name) :- ox_fn_node(F, S), S != F, own_param[typed](S, K, Name).
+says_own[typed](S, X, K)    :- own_param[typed](S, K, Name), sig_place[typed](S, X), stated[typed](X, Y), passes[type](Y, N), ref[type](N, Name).
+says_in[typed](S, X, J, K)  :- own_param[typed](S, K, Name), sig_param[typed](S, _, X), stated[typed](X, Y), arg_type[code](Y, J, V),
+                               peel[code](V, W), passes[type](W, N), ref[type](N, Name).
+sig_place[typed](S, S)      :- own_param[typed](S, _, _).
+sig_place[typed](S, X)      :- own_param[typed](S, _, _), sig_param[typed](S, _, X).
+sig_place[typed](S, P)      :- own_param[typed](S, _, _), sig_param[typed](S, _, X), fn_type_at[typed](X, FT), sig_param[typed](FT, _, P).
+-- the K-th type parameter of the function C calls, at C
+given[typed](C, K, Z)    :- sig_at[typed](C, S), own_param[typed](S, K, _), arg_type[code](C, K, X), peel[code](X, Z).
+given[typed](C, K, Y)    :- arg_says[typed](C, K, A), place[typed](A, Y).
+given[typed](C, K, Z)    :- sig_at[typed](C, S), says_in[typed](S, X, J, K), sig_param[typed](S, I, X), arg_node[code](C, I, A), arg_of[typed](A, J, Z).
+arg_says[typed](C, K, A) :- sig_at[typed](C, S), says_own[typed](S, X, K), sig_param[typed](S, I, X), arg_node[code](C, I, A).
+place[typed](C, Z)       :- sig_at[typed](C, S), says_own[typed](S, S, K), given[typed](C, K, Z).
+same_as[typed](C, A)     :- sig_at[typed](C, S), says_own[typed](S, S, K), arg_says[typed](C, K, A).
+declared[flow](C, T)     :- same_as[typed](C, A), declared[flow](A, T).
+declared_lib[flow](C, P) :- same_as[typed](C, A), declared_lib[flow](A, P).
+place[typed](U, Z)       :- handed_param[typed](C, U, P), sig_at[typed](C, S), says_own[typed](S, P, K), given[typed](C, K, Z).
+handed_sig[typed](C, F, FT) :- sig_at[typed](C, S), arg_node[code](C, I, F), fn_node[code](F), sig_param[typed](S, I, X), fn_type_at[typed](X, FT).
+fn_type_at[typed](X, Y)  :- stated[typed](X, Y), sig_param[typed](Y, _, _).
+fn_type_at[typed](X, Y)  :- stated[typed](X, Z), names_type[flow](Z, A), assign[type](A, A, Y), sig_param[typed](Y, _, _).
+handed_param[typed](C, U, P) :- handed_sig[typed](C, F, FT), sig_param[typed](FT, J, P), bare_param[typed](F, J, Name), param_use[flow](F, Name, U).
+place[typed](U, Z)       :- handed_param[typed](_, U, P), stated[typed](P, Z).
+place[typed](U, Z)       :- handed_param[typed](C, U, P), by_iface[typed](C, Y, H, _), names_param[typed](H, P, K), arg_type[code](Y, K, X), peel[code](X, Z).
+names_param[typed](H, P, K) :- own_param[typed](H, K, Name), call_sig[typed](H, S), sig_param[typed](S, _, X), fn_type_at[typed](X, FT),
+                               sig_param[typed](FT, _, P), stated[typed](P, Y), passes[type](Y, N), ref[type](N, Name).
+
+declared[flow](E, T)     :- place[typed](E, Y), names_type[flow](Y, T).
+declared_lib[flow](E, P) :- place[typed](E, Y), names_lib[flow](Y, P).
+-- the I-th type argument of what E is declared as
+targ[typed](E, I, T) :- arg_of[typed](E, I, Z), names_type[flow](Z, T).
 
 -- A UNION, part by part (`x: Sub | DiskStore`); `instanceof K` in a test makes x a K where it holds and drops K from
 -- the parts where it fails; a guard whose function says `p is T` makes x a T where it holds
-union_at[typed](A, T) :- declared[value](A, U), union_parts[code](U), union_part[code](U, Y), type_at[code](Y, Y), names_type[flow](Y, T).
-type_at[code](Y, Y) :- declared[value](_, U), union_parts[code](U), union_part[code](U, Y).
+union_at[typed](A, T) :- declared[value](A, U), union_parts[code](U), peel[code](U, Y), names_type[flow](Y, T).
 part[typed](U, T) :- param_of[flow](F, J, Name), param[value](F, J, X), union_at[typed](X, T), param_use[flow](F, Name, U).
 part[typed](E, T) :- declarator_id[code](D, X), union_at[typed](X, T), sees_binder[code](E, D).
 narrowed[typed](R, T, How) :- part[typed](R, _), ident_in[code](R, Name, File), inside[tree](N, R),
@@ -72,25 +174,34 @@ narrowed[typed](R, T, truthy) :- part[typed](R, _), ident_in[code](R, Name, File
                                  guard_of[typed](F, J, T).
 -- `function isStore(x: unknown): x is Store`: the guard's J-th parameter is a T where it returns true
 guard_of[typed](F, J, T) :- declared[value](F, X), oxc_k[ast_oxc](X, tstype_predicate), oxc_c[ast_oxc](X, parameter_name, 0, PN),
-                            ref[type](PN, Name), param_of[flow](F, J, Name), oxc_c[ast_oxc](X, type_annotation, 0, A),
-                            oxc_c[ast_oxc](A, type_annotation, 0, Y), type_at[code](Y, Y), names_type[flow](Y, T).
-type_at[code](Y, Y) :- oxc_k[ast_oxc](X, tstype_predicate), oxc_c[ast_oxc](X, type_annotation, 0, A),
-                       oxc_c[ast_oxc](A, type_annotation, 0, Y).
+                            ref[type](PN, Name), param_of[flow](F, J, Name), guard_type[typed](X, Y), names_type[flow](Y, T).
+guard_type[typed](X, Y) :- oxc_k[ast_oxc](X, tstype_predicate), oxc_c[ast_oxc](X, type_annotation, 0, A),
+                           oxc_c[ast_oxc](A, type_annotation, 0, Y).
 narrowed_to[typed](R) :- narrowed[typed](R, _, truthy).
 part_at[typed](R, T) :- narrowed[typed](R, T, truthy).
 part_at[typed](R, T) :- part[typed](R, T), not narrowed_to[typed](R), not narrowed[typed](R, T, falsy).
 
 -- A BASE'S TYPE ARGUMENTS: `class Files extends DriverFactoryBase<StorageDriver>` makes the base's type parameter 0
 -- StorageDriver in Files, so `files.getCurrentDriver()` (declared `TDriver` in the base) is a StorageDriver
-type_at[code](Y, Y) :- oxc_c[ast_oxc](_, heritage_type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, _, Y).
 base_targ[typed](K, B, I, T) :- super_of[flow](K, B), oxc_c[ast_oxc](K, heritage_type_arguments, 0, Ps),
                                 oxc_c[ast_oxc](Ps, params, I, Y), names_type[flow](Y, T).
 declared[flow](C, T) :- declared_call[flow](C, K, Key), below[typed](K2, K), base_targ[typed](K2, B, I, T),
-                        returns_param[typed](B, Key, I).
+                        method_ret_at[flow](B, Key, S), param_named[typed](B, S, I).
 
 -- THE CALLS: every implementation the receiver's type stands for
 dispatch[typed](C, M) :- declared_call[flow](C, T, Key), below[typed](T, K), impl[typed](K, Key, M).
 dispatch[typed](C, M) :- member_call[flow](C, R, Key), part_at[typed](R, T), below[typed](T, K), impl[typed](K, Key, M).
+-- a member that is a function held in a field (`readonly onDidClose = this.emitter.event`, called `m.onDidClose(cb)`)
+dispatch[typed](C, F) :- declared_call[flow](C, T, Key), below[typed](T, K), field_fn[typed](K, Key, F).
+field_fn[typed](K, Key, F) :- field_of[flow](K, Key, P, V), not static[value](P), node_of[flow](V, F), fn_value[flow](F).
+-- an object literal written where a type is declared is a value of that type (`const log: ILog = { info() {} }`)
+sub_type[typed](O, T) :- obj_lit[code](O), obj_typed[typed](O, X), names_type[flow](X, T).
+obj_typed[typed](O, I) :- declarator_id[code](D, I), assign[value](D, I, O).
+obj_typed[typed](O, S) :- value[value](S, O), declared[value](S, _).
+obj_typed[typed](O, E) :- passes[value](E, O), declared[value](E, _).
+obj_typed[typed](O, F) :- returns[flow](F, O).
+impl[typed](O, Key, M) :- obj_method[code](O, M), key[value](M, Key).
+impl[typed](O, Key, F) :- obj_lit[code](O), has[value](O, P), key[value](P, Key), value[value](P, F), fn_node[code](F).
 resolves[code](C, M) :- dispatch[typed](C, M).
 
 -- A METHOD BY ITS OWNER: `callers[code]("StorageDriver.delete", Site, Caller)` is every call that may run delete of

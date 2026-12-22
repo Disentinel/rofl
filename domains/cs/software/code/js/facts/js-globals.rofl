@@ -47,6 +47,10 @@ edb(lib_instance_returns).
 -- `lib_returns_arg(Global, Member, I)` — the member hands back the I-th type argument of the value (`Map<K, V>.get`
 -- 1, `Array<T>.pop` 0); Member "" is what iterating the value gives.
 edb(lib_returns_arg).
+-- `lib_callback_arg(Global, Member, I, J, K)` — the J-th parameter of the function handed at I is of the K-th type
+-- argument of the value (`xs.map((x) => ..)`); `lib_returns_same(Global, Member)` — the member hands back a value of
+-- the same type arguments (`xs.filter(..)`, `xs.slice()`).
+edb(lib_callback_arg). edb(lib_returns_same).
 -- `lib_global_callable(G)`, `lib_global_newable(G)` — the constructor interface has a call, a construct signature
 -- (`Map()` and `new Symbol()` are TypeErrors); `lib_call_returns(G, Made)` — what calling it returns.
 edb(lib_global_callable).
@@ -2054,3 +2058,97 @@ lib_returns_arg("Map", "get", 1).
 lib_returns_arg("Set", "", 0).
 lib_returns_arg("WeakMap", "get", 1).
 lib_returns_arg("WeakRef", "deref", 0).
+
+lib_callback_arg("Array", "every", 0, 0, 0).
+lib_callback_arg("Array", "filter", 0, 0, 0).
+lib_callback_arg("Array", "find", 0, 0, 0).
+lib_callback_arg("Array", "findIndex", 0, 0, 0).
+lib_callback_arg("Array", "findLast", 0, 0, 0).
+lib_callback_arg("Array", "findLastIndex", 0, 0, 0).
+lib_callback_arg("Array", "flatMap", 0, 1, 0).
+lib_callback_arg("Array", "forEach", 0, 0, 0).
+lib_callback_arg("Array", "map", 0, 0, 0).
+lib_callback_arg("Array", "reduce", 0, 0, 0).
+lib_callback_arg("Array", "reduce", 0, 1, 0).
+lib_callback_arg("Array", "reduceRight", 0, 0, 0).
+lib_callback_arg("Array", "reduceRight", 0, 1, 0).
+lib_callback_arg("Array", "some", 0, 0, 0).
+lib_callback_arg("Array", "sort", 0, 0, 0).
+lib_callback_arg("Array", "sort", 0, 1, 0).
+lib_callback_arg("Array", "toSorted", 0, 0, 0).
+lib_callback_arg("Array", "toSorted", 0, 1, 0).
+lib_callback_arg("Map", "forEach", 0, 0, 1).
+lib_callback_arg("Map", "forEach", 0, 1, 0).
+lib_callback_arg("Promise", "then", 0, 0, 0).
+lib_callback_arg("Set", "forEach", 0, 0, 0).
+lib_callback_arg("Set", "forEach", 0, 1, 0).
+
+lib_returns_same("Array", "concat").
+lib_returns_same("Array", "copyWithin").
+lib_returns_same("Array", "fill").
+lib_returns_same("Array", "filter").
+lib_returns_same("Array", "reverse").
+lib_returns_same("Array", "slice").
+lib_returns_same("Array", "sort").
+lib_returns_same("Array", "splice").
+lib_returns_same("Array", "toReversed").
+lib_returns_same("Array", "toSorted").
+lib_returns_same("Array", "toSpliced").
+lib_returns_same("Array", "with").
+lib_returns_same("BigInt64Array", "copyWithin").
+lib_returns_same("BigInt64Array", "fill").
+lib_returns_same("BigInt64Array", "reverse").
+lib_returns_same("BigInt64Array", "sort").
+lib_returns_same("BigUint64Array", "copyWithin").
+lib_returns_same("BigUint64Array", "fill").
+lib_returns_same("BigUint64Array", "reverse").
+lib_returns_same("BigUint64Array", "sort").
+lib_returns_same("Float32Array", "copyWithin").
+lib_returns_same("Float32Array", "fill").
+lib_returns_same("Float32Array", "reverse").
+lib_returns_same("Float32Array", "sort").
+lib_returns_same("Float32Array", "valueOf").
+lib_returns_same("Float64Array", "copyWithin").
+lib_returns_same("Float64Array", "fill").
+lib_returns_same("Float64Array", "reverse").
+lib_returns_same("Float64Array", "sort").
+lib_returns_same("Float64Array", "valueOf").
+lib_returns_same("Int16Array", "copyWithin").
+lib_returns_same("Int16Array", "fill").
+lib_returns_same("Int16Array", "reverse").
+lib_returns_same("Int16Array", "sort").
+lib_returns_same("Int16Array", "valueOf").
+lib_returns_same("Int32Array", "copyWithin").
+lib_returns_same("Int32Array", "fill").
+lib_returns_same("Int32Array", "reverse").
+lib_returns_same("Int32Array", "sort").
+lib_returns_same("Int32Array", "valueOf").
+lib_returns_same("Int8Array", "copyWithin").
+lib_returns_same("Int8Array", "fill").
+lib_returns_same("Int8Array", "reverse").
+lib_returns_same("Int8Array", "sort").
+lib_returns_same("Int8Array", "valueOf").
+lib_returns_same("Map", "set").
+lib_returns_same("Set", "add").
+lib_returns_same("Uint16Array", "copyWithin").
+lib_returns_same("Uint16Array", "fill").
+lib_returns_same("Uint16Array", "reverse").
+lib_returns_same("Uint16Array", "sort").
+lib_returns_same("Uint16Array", "valueOf").
+lib_returns_same("Uint32Array", "copyWithin").
+lib_returns_same("Uint32Array", "fill").
+lib_returns_same("Uint32Array", "reverse").
+lib_returns_same("Uint32Array", "sort").
+lib_returns_same("Uint32Array", "valueOf").
+lib_returns_same("Uint8Array", "copyWithin").
+lib_returns_same("Uint8Array", "fill").
+lib_returns_same("Uint8Array", "reverse").
+lib_returns_same("Uint8Array", "sort").
+lib_returns_same("Uint8Array", "valueOf").
+lib_returns_same("Uint8ClampedArray", "copyWithin").
+lib_returns_same("Uint8ClampedArray", "fill").
+lib_returns_same("Uint8ClampedArray", "reverse").
+lib_returns_same("Uint8ClampedArray", "sort").
+lib_returns_same("Uint8ClampedArray", "valueOf").
+lib_returns_same("WeakMap", "set").
+lib_returns_same("WeakSet", "add").

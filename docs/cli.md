@@ -1304,7 +1304,10 @@ result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)`
 call graph, effects, taint and errors see it) is every method the call may run: the type's own and those of every class
 below it, an interface's implementations, each by its own method or the nearest inherited one. Type arguments travel
 (`targ[typed](E, I, T)`): a class's method returning its type parameter (`Box<Store>.get()`), a library member that
-returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`). A union
+returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`), an element
+by index, what is awaited, and the parameter of a function handed to the library (`xs.map((x) => ..)`) or to a function
+of the corpus. `place[typed](E, Y)` is where the type of E is written, its arguments with it, at any depth
+(`Promise<Key[]>`); checked as `js_type_places` over `examples/checks/type-places/src` by the same oracle. A union
 is read part by part and narrowed by `instanceof` both ways and by a guard whose function says `x is T`;
 `unknown_call[typed](C, any)` is a call on `any`, said unknown rather than guessed. Checked by `npm test` as `js_types`
 over `examples/checks/types/src` against TypeScript's own language service (`examples/checks/types/oracle.mjs`, "go to

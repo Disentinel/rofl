@@ -37,9 +37,8 @@ Reads:
   - <a id="seek"></a>`seek`
 - from outside these files, in the tree:
   - <a id="span"></a>`span`
-- from outside these files, in the type:
-  - <a id="binary"></a>`binary`
 - from outside these files, in the value:
+  - <a id="binary"></a>`binary`
   - <a id="binds"></a>`binds`
   - <a id="literal"></a>`literal`
   - <a id="member"></a>`member`
@@ -86,7 +85,7 @@ What this file calls a node, and what each word stands for:
 
 <a id="sr_op"></a>`sr_op`(F, Op) either:
 
-1. if [`binary`](#binary)(N, Op, something, something) in the value and F [is nearest to](#nearest_v) a node N;
+1. if [`binary`](#binary)(N, Op, something, something) and F [is nearest to](#nearest_v) a node N;
 2. if [`unary`](#unary)(N, Op, something) and F [is nearest to](#nearest_v) a node N.
 
 > THE WORDS OF A TEXT: a word starts at a letter or digit after a sign, at an upper case letter after a lower case

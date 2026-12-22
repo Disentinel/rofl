@@ -1,12 +1,13 @@
 // The oracle of world js_types: TypeScript's own language service, asked "go to implementation" at the method name
 // of every member call in src/, prints each answer as `ts_impl(Line, "Class.method")` and a call it finds none for
-// as `ts_none(Line)`. Run: node examples/checks/types/oracle.mjs
+// as `ts_none(Line)`. Run: node examples/checks/types/oracle.mjs [DIR]: the calls of DIR/src (examples/checks/types), or of
+// its use.ts alone where it has one
 import ts from "typescript";
 import { readFileSync, readdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dir = join(dirname(fileURLToPath(import.meta.url)), "src");
+const dir = resolve(process.argv[2] ?? dirname(fileURLToPath(import.meta.url)), "src");
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts")).map((f) => join(dir, f));
 const options = { target: ts.ScriptTarget.ES2022, lib: ["lib.es2022.d.ts", "lib.dom.d.ts"], strict: true, noEmit: true };
 const host = {
@@ -21,7 +22,8 @@ const host = {
 };
 const ls = ts.createLanguageService(host);
 const out = [];
-for (const f of files) {
+const asked = files.filter((f) => basename(f) === "use.ts");
+for (const f of asked.length ? asked : files) {
   const sf = ls.getProgram().getSourceFile(f);
   const visit = (n) => {
     if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) {

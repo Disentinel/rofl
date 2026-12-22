@@ -4188,6 +4188,44 @@ check_file("js_types", "domains/cs/software/code/js/rules/js-types.rofl").
 check_file("js_types", "examples/checks/js-types-facts.rofl").
 check_file("js_types", "examples/checks/js-types-check.rofl").
 check_opt("js_types", one_engine, rust).
+-- js_type_places: where the type of a receiver is written and what goes with it to what hands it back, on the ways vscode
+-- writes them, against TypeScript's own language service (examples/checks/types/oracle.mjs examples/checks/type-places)
+check_world("js_type_places").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-callgraph.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-modules.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-effects.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-globals.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-host.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-host-surface.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-lib-surface.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/facts/js-attrs.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-structure.rofl").
+check_file("js_type_places", "domains/cs/software/code/roles/roles.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/oxc-roles.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-dataflow.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-model.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-callgraph.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-controlflow.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-effects.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-globals.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-host.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-ambient.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-attrs.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-modules.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-concat.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-surface.rofl").
+check_file("js_type_places", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("js_type_places", "domains/cs/software/code/graph/effects/typescript.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-api-effects.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-es-effects.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-taint.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-errors.rofl").
+check_file("js_type_places", "domains/cs/software/code/concurrency/races.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-concurrency.rofl").
+check_file("js_type_places", "domains/cs/software/code/js/rules/js-types.rofl").
+check_file("js_type_places", "examples/checks/js-type-places-facts.rofl").
+check_file("js_type_places", "examples/checks/js-type-places-check.rofl").
+check_opt("js_type_places", one_engine, rust).
 -- js_typed_shapes: the shapes a typed receiver comes in through on excalidraw (a type re-exported by `export *`, props
 -- taken apart, a function type alias, `App["scene"]` by a default import), each a line of examples/checks/typed-shapes
 -- (ts_called names every one; ts_missing and ts_extra empty).
