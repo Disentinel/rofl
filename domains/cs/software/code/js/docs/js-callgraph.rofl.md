@@ -1260,7 +1260,7 @@ Declared as facts:
 
 1. if [`placed`](#placed)(X) and [`in_place`](#in_place)(X);
 2. if [`placed`](#placed)(X) and [`discards`](#discards)(something, X);
-3. if [`placed`](#placed)(X) and [`assigned`](js-dataflow.rofl.md#assigned)(something, something, something, X, something);
+3. if [`placed`](#placed)(X), and some assignment [is written by](js-dataflow.rofl.md#assigned) some target and some name value X in some file;
 4. if all of:
    - [`placed`](#placed)(X);
    - [`nth`](#nth)(C, something, X);
@@ -1572,7 +1572,7 @@ In the flow:
    - [`has`](#has)(P, I);
    - [`program`](#program)(P, File);
    - unless [`decl_twice`](#decl_twice)(File, Name);
-   - unless [`assigned`](js-dataflow.rofl.md#assigned)(something, something, Name, something, File);
+   - unless some assignment [is written by](js-dataflow.rofl.md#assigned) some target and Name value some node in File;
 2. if File [reexports](js-modules.rofl.md#reexport_offers) Int of a file T as Name and [`whole_export`](#whole_export)(T, Int);
 3. if a node L [is exported locally as](js-dataflow.rofl.md#export_local) Name from File and [`whole_expr`](#whole_expr)(L).
 

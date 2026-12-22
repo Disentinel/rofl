@@ -1002,7 +1002,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `assign_pat(assignment, pattern, value)` |
 | `assign_reaches_unscoped(node, Src)` |
 | `assign_unscoped(assignment)` |
-| `assigned(assignment, _, target, name, node)` |
+| `assigned(assignment, target, name, node, file)` |
 | `ast_attr(node, attribute, value)` |
 | `ast_child(node, child, index, node)` |
 | `ast_in(node, node)` |
@@ -1166,7 +1166,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `default_export_file(file, default export)` |
 | `default_external(node, name)` |
 | `default_internal(node, name)` |
-| `default_internal_conflict(node, node, node)` |
+| `default_internal_conflict(node, name, name)` |
 | `default_unaccounted(node)` |
 | `deferred_attr(attribute)` |
 | `deferred_body(function)` |
@@ -1329,7 +1329,7 @@ The sentences say the subject first; a question is asked in the order of the col
 | `export_bound(node)` |
 | `export_decl_type_only(node)` |
 | `export_default_site(default export)` |
-| `export_internal_conflict(node, node, node)` |
+| `export_internal_conflict(node, name, name)` |
 | `export_internal_elsewhere(file, name, file)` |
 | `export_internal_homeless(node)` |
 | `export_internal_in(node, file)` |

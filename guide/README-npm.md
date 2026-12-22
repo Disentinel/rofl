@@ -82,4 +82,6 @@ takes it on by delta.
 
 `rofl-lsp --stdio` is a language server for `.rofl` and `.rofl.md` for any
 editor. It reads only the open files, the model and the notebooks named
-under `reads:`; it runs nothing and opens no port.
+under `reads:`; it runs nothing and opens no port. Hovering a relation shows its
+phrase and where it is concluded; hovering a variable of a rule shows what the
+phrases call it (`C: invocation`).

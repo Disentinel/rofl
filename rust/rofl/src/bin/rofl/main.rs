@@ -22,6 +22,7 @@
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `enox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/enox.rs).
 mod bugreport;
+mod cannot;
 mod delta;
 mod explain;
 mod kept;
