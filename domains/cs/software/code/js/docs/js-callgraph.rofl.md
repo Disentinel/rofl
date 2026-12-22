@@ -1376,7 +1376,7 @@ Declared as facts:
 > a class whose prototype may change: read as `C.prototype`, decorated, a base not
 > seen or open, a constructor returning a value
 
-`sx_open`(CD) if [`member_any`](js-dataflow.rofl.md#member_any)(something, something, CD, "prototype").
+`sx_open`(CD) if N [selects](js-dataflow.rofl.md#selects) "prototype" and [`member_obj_any`](js-dataflow.rofl.md#member_obj_any)(N, something, CD).
 
 `sx_open`(CD) if a node CD [is a class](js-dataflow.rofl.md#class_like) and [`decorated`](#decorated)(CD, something).
 

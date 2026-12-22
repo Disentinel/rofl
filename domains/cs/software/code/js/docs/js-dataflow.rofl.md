@@ -5677,7 +5677,7 @@ The member Key of a node J holds a node V if all of:
 1. if a node CD [is a class](#class_like) and N is CD;
 2. if [`sub_inst`](#sub_inst)(N, I) and a node I [stands for an instance of](#inst_of) a class CD.
 
-`changed_outside`(N, Key, M, Where) if [`member_any`](#member_any)(N, something, I, Key) and [`sx_out_inst`](#sx_out_inst)(I, Key, M, Where).
+`changed_outside`(N, Key, M, Where) if [`sx_out_inst`](#sx_out_inst)(I, Key, M, Where) and [`member_any`](#member_any)(N, something, I, Key).
 
 > Inheritance walks `super_of`, and `not own_key` makes it a LOOKUP rather
 > than a union: a subclass declaring `hold` answers with its own. `own_key`
@@ -5709,7 +5709,11 @@ In the code:
 
 In the flow:
 
-N selects Key if [`computed_key`](#computed_key)(N, P) and [`lit_key`](#lit_key)(P, Key).
+N selects Key if [`selects_c`](#selects_c)(N, Key).
+
+> the keys a computed key may select (`o[k]`)
+
+<a id="selects_c"></a>`selects_c`(N, Key) if [`computed_key`](#computed_key)(N, P) and [`lit_key`](#lit_key)(P, Key).
 
 > the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
 > `null` their names, a number that is not an integer and a bigint the property their text names
@@ -5755,7 +5759,7 @@ In the code:
 
 In the flow:
 
-N selects Key if a node P [is the well known symbol](#symbol_ref) Key and [`computed_key`](#computed_key)(N, P).
+`selects_c`(N, Key) if a node P [is the well known symbol](#symbol_ref) Key and [`computed_key`](#computed_key)(N, P).
 
 > a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
 > same value wherever it flows and no other key
@@ -5774,7 +5778,7 @@ In the code:
 
 In the flow:
 
-N selects S if [`computed_key`](#computed_key)(N, P) and [`symbol_key`](#symbol_key)(P, S).
+`selects_c`(N, S) if [`computed_key`](#computed_key)(N, P) and [`symbol_key`](#symbol_key)(P, S).
 
 > WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
 > shows every key it is made with. Read at a key it was not made with and
@@ -5810,10 +5814,11 @@ In the code:
 In the flow:
 
 <a id="member_unset"></a>`member_unset`(N, O, Key) if all of:
-  - [`member_any`](#member_any)(N, something, O, Key);
-  - [`at`](#at)(N, F, something);
   - [`obj_lit`](#obj_lit)(O);
   - [`at`](#at)(O, F, something);
+  - [`member_obj_any`](#member_obj_any)(N, something, O);
+  - [`at`](#at)(N, F, something);
+  - N [selects](#selects) Key;
   - Key differs from "__proto__";
   - unless [`written_target`](#written_target)(N);
   - unless [`obj_open_own`](#obj_open_own)(O);
@@ -6057,7 +6062,18 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - N is a [member access](#member_node_v).
 
-<a id="member_at"></a>`member_at`(N, O, Obj, Key) if [`member_obj`](#member_obj)(N, O, Obj) and N [selects](#selects) Key.
+> stored for a named key; where the key is computed, every object the receiver may hold by every key the expression may select was
+> stored (objects.ts:158 `one[oneKeys[i]]` in vscode's equals: 5.8 K objects by 3.6 K keys, 42 of 44 M rows at 2405
+> files); a reader asks it by the object and the key it holds
+
+`member_at` of A, B, C and D is read through its rules and never stored.
+
+<a id="member_at"></a>`member_at`(N, O, Obj, Key) either:
+
+1. if [`member_at_s`](#member_at_s)(N, O, Obj, Key);
+2. if [`selects_c`](#selects_c)(N, Key) and [`member_obj`](#member_obj)(N, O, Obj).
+
+<a id="member_at_s"></a>`member_at_s`(N, O, Obj, Key) if [`member_obj`](#member_obj)(N, O, Obj) and [`prop_name`](js-structure.rofl.md#prop_name)(N, something, Key).
 
 `may_be`(N, VK, Val) either:
 

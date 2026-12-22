@@ -2125,7 +2125,7 @@ changed_outside[flow](N, Key, M, Where) :- member_any[flow](N, _, I, Key), made_
                                            sx_cwrites[flow](AD, Key, M), sx_ran_out[flow](M, Where).
 sx_ancestor[flow](CD, CD) :- class_like[flow](CD).
 sx_ancestor[flow](CD, SD) :- sub_inst[flow](SD, I), inst_of[flow](I, CD).
-changed_outside[flow](N, Key, M, Where) :- member_any[flow](N, _, I, Key), sx_out_inst[flow](I, Key, M, Where).
+changed_outside[flow](N, Key, M, Where) :- sx_out_inst[flow](I, Key, M, Where), member_any[flow](N, _, I, Key).
 
 -- Inheritance walks `super_of`, and `not own_key` makes it a LOOKUP rather
 -- than a union: a subclass declaring `hold` answers with its own. `own_key`
@@ -2146,7 +2146,9 @@ member_node_v[flow](N)      :- object_of[code](N, _).
 selects[flow](N, Key)       :- prop_name[code](N, _, Key).
 computed_key[code](N, P)    :- member_expr[value](N, _, P).
 computed_key[code](T, E)    :- pat_in[code](_, P, T), pat_computed[code](P, T, E).
-selects[flow](N, Key)       :- computed_key[code](N, P), lit_key[flow](P, Key).
+selects[flow](N, Key)       :- selects_c[flow](N, Key).
+-- the keys a computed key may select (`o[k]`)
+selects_c[flow](N, Key)     :- computed_key[code](N, P), lit_key[flow](P, Key).
 -- the key a value computed as a key names (js-structure.rofl, key_index): a digit string is the index, `true` and
 -- `null` their names, a number that is not an integer and a bigint the property their text names
 lit_key[flow](P, Key)       :- lit_of[flow](P, Key), computed_key[code](_, P), int is type_of(Key).
@@ -2159,12 +2161,12 @@ lit_key[flow](P, V)         :- neg_key[code](P, V), computed_key[code](_, P).
 lit_key[flow](P, Key)       :- lit_of[flow](P, bigint(Key)), computed_key[code](_, P), not key_index[code](Key, _).
 lit_key[flow](P, I)         :- lit_of[flow](P, B), computed_key[code](_, P), big_index[code](B, I).
 big_index[code](B, I)       :- key_index[code](S, I), B = bigint(S).
-selects[flow](N, Key)       :- symbol_ref[code](P, Key), computed_key[code](N, P).
+selects_c[flow](N, Key)     :- symbol_ref[code](P, Key), computed_key[code](N, P).
 -- a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
 -- same value wherever it flows and no other key
 own_symbol[code](S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
 symbol_key[code](P, S) :- sees_binder[code](P, D), assign[value](D, _, S), own_symbol[code](S).
-selects[flow](N, S)         :- computed_key[code](N, P), symbol_key[code](P, S).
+selects_c[flow](N, S)       :- computed_key[code](N, P), symbol_key[code](P, S).
 
 -- WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
 -- shows every key it is made with. Read at a key it was not made with and
@@ -2184,7 +2186,7 @@ written_target[code](N) :- pattern_target[code](N), member[value](N, _, _).
 written_target[code](N) :- pattern_target[code](N), member_expr[value](N, _, _).
 written_target[code](N) :- iterates[value](S, N, _), for_of[code](S).
 written_target[code](N) :- enumerates[value](_, N, _).
-member_unset[flow](N, O, Key) :- member_any[flow](N, _, O, Key), at[tree](N, F, _), obj_lit[code](O), at[tree](O, F, _),
+member_unset[flow](N, O, Key) :- obj_lit[code](O), at[tree](O, F, _), member_obj_any[flow](N, _, O), at[tree](N, F, _), selects[flow](N, Key),
                                  not written_target[code](N), not obj_open_own[code](O), not obj_own_key[code](O, Key),
                                  not lib_member(object, Key, _), Key != "__proto__".
 -- a field the class declares without a value: it exists, and is undefined until something writes it
@@ -2275,7 +2277,13 @@ class_member_static[flow](CD, Key, V) :- class_like[flow](CD), sx_mwrite[flow](C
 
 member_obj[flow](N, O, Obj)      :- bare_node[flow](O, Obj), object_of[code](N, O), member_node_v[flow](N).
 member_obj[flow](N, O, Obj)      :- may_be[flow](O, input, S), input_data[flow](S, Obj), object_of[code](N, O), member_node_v[flow](N).
-member_at[flow](N, O, Obj, Key)  :- member_obj[flow](N, O, Obj), selects[flow](N, Key).
+-- stored for a named key; where the key is computed, every object the receiver may hold by every key the expression may select was
+-- stored (objects.ts:158 `one[oneKeys[i]]` in vscode's equals: 5.8 K objects by 3.6 K keys, 42 of 44 M rows at 2405
+-- files); a reader asks it by the object and the key it holds
+view member_at(A, B, C, D).
+member_at[flow](N, O, Obj, Key)  :- member_at_s[flow](N, O, Obj, Key).
+member_at[flow](N, O, Obj, Key)  :- selects_c[flow](N, Key), member_obj[flow](N, O, Obj).
+member_at_s[flow](N, O, Obj, Key) :- member_obj[flow](N, O, Obj), prop_name[code](N, _, Key).
 may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
 may_be[flow](N, VK, Val) :- member_via[flow](N, _, _, Obj, Key), class_member_static[flow](Obj, Key, V), may_be[flow](V, VK, Val).
 may_be[flow](N, VK, Val) :- member_cp[flow](N, Obj, Key), member_plain[flow](Obj, Key, V), may_be[flow](V, VK, Val),
