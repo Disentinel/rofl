@@ -1869,6 +1869,16 @@ still said to run), a button's `formaction` over its form's `action`, `ping` (hy
 `input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
 web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
 
+**Values walked back from their use** are the library `@js_walk` (`domains/cs/software/code/js/walk/`), asked in place of `@js` (never
+beside it) over the same scan: `rofl ask 'callers[code]("save", Site, Caller)' @js_walk F`, `callees`, `throw_caught[error](Fn, Throw, Try)`,
+`effect_of[effect](F, E)`. `@js` carries every value forward from function to function and holds what each parameter may be; `@js_walk`
+starts from a use (`f()`, `x.k()`, `await p`) and walks back to where the value is born, so a value stays with the object and the call
+it came from. Against what the 14 025 tests of vscode ran, over 2405 of its files: calls 31 455 of 32 424 (`@js` 31 195), a throw and
+the try that takes it 314 of 334 (205), a function and its effect 1559 of 1640 (1558), in 105 s and one `rofl mesh -w 4` run, reading the
+files included. It names more effects than `@js` (368 K against 336 K): who listens to an event is said to do what any emitter's options do.
+What it does not answer: a question about a constant or a string that crosses a function (`config_use`, taint), which stays with `@js`.
+The whole of vscode does not converge in it yet (w_js_walk_whole_corpus).
+
 **React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask
 'effect_of[react](N, E, W)' @js @html @react code.rofl`, where code.rofl is what `npm run scan -- DIR` wrote of the app
 (.jsx and .tsx read with JSX on). E and W are @html's (net_request, navigate, run_script; load, view, user) and @js's

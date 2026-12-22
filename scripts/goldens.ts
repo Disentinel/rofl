@@ -165,7 +165,7 @@ function keptAnswer(engine: 'ts' | 'rust', w: World, keepable: boolean, make: ()
 
 /** EVERY LIBRARY OF domains/ LOADED, WITH NO LIST TO FORGET ONE IN (owner, 2026-12-22). One with the roles below it is
  *  a world lint_NAME, its rules and those it needs read by domains/cs/software/lint, with what each says of itself in its
- *  lint.rofl; any other, but the lint itself, is a world lib_NAME of its rules alone. Rust only: the reflection nests `$var` deep. */
+ *  lint.rofl (a library in another's folder reads that one's too); any other, but the lint itself, is a world lib_NAME of its rules alone. Rust only: the reflection nests `$var` deep. */
 function linted(dirs: string[]): World[] {
   const lib = dirs.map((dir) => {
     const text = fs.readFileSync(path.join(dir, 'library.rofl'), 'utf8');
@@ -185,7 +185,7 @@ function linted(dirs: string[]): World[] {
     const all = below(l), judged = all.includes(roles);
     return {
       name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 2_000_000,
-      files: [...new Set([...(judged ? [...files(lint), ...all.map((b) => path.join(b.dir, 'lint.rofl')).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
+      files: [...new Set([...(judged ? [...files(lint), ...all.flatMap((b) => [path.join(b.dir, '../lint.rofl'), path.join(b.dir, 'lint.rofl')]).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
     };
   });
 }

@@ -250,7 +250,6 @@ shape_ok(after_return, cross_product, "unread: found when the lint first ran ove
 shape_ok(amb_es_row, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(carried, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(cond_reads, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(config_read, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(feeds, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(guards, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(inline_wait, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

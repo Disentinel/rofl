@@ -1,0 +1,14 @@
+-- walk/answers.rofl — THE QUESTIONS OF THE MODEL, ANSWERED BY THE WALK: what a call runs, who catches a throw, what a
+-- function does outside, in the words `@js` answers them with.
+runs_now[code](C, F) :- runs[walk](C, F), callee[walk](C, _), not dead_site[code](C).
+runs_now[code](C, F) :- runs[walk](C, F), new[walk](C, _), not dead_site[code](C).
+runs_now[code](C, F) :- by_slot[walk](C, S), held[walk](S, _), slot_fn[walk](S, F), not dead_site[code](C).
+effect_of[effect](F, E) :- fe[walk](F, E), fn_value[flow](F).
+handed_run[effect](C, G) :- handed_run[walk](C, G).
+-- the way of a throw, from where it stands up to the try that takes it, walked for the throw that is asked
+ends[walk](S, N) :- starts[walk](S, N).
+ends[walk](S, G) :- ends[walk](S, F), up[walk](G, F).
+throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), ends[walk](S, T), is_try[walk](T).
+thrown_by[flow](F, V) :- throws[value](S, V), ends[walk](S, F), fn_value[flow](F).
+called_in_corpus[error](F) :- runs[walk](_, F).
+called_in_corpus[error](F) :- slot_fn[walk](_, F).

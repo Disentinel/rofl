@@ -4765,3 +4765,12 @@ work_state(w_side_effects_notebook_node_ids_stale, done).
 work(w_nb_check_not_in_ci,
   "THE NOTEBOOK CHECKS ARE NOT IN CI, AND RED BEYOND THE SIDE-EFFECT NOTEBOOK (2026-12-22). `npm run test:nb` (scripts/nb_check.ts, 111 checks in 3 shards) runs in no workflow. Four of its checks (W1-W3, R1) take 70 s on the fast build in the container; shard 1/3 alone passes two minutes and dies on examples/notebook/typed.rofl.md (`nothing asked - not everything was read`, exit 2, then JSON.parse of that text at typedV8). Adding it is not seconds: first make the three shards green, then one CI job per shard beside `model`, a few minutes each. Cost to price before adding: each shard's time on the CI runner.").
 work_state(w_nb_check_not_in_ci, open).
+work(w_js_walk_whole_corpus,
+  "THE WALK OF VALUES DOES NOT CONVERGE OVER THE WHOLE OF src/vs (2026-12-22). 2405 files take 105 s; over all of it the text facts took 13 minutes and the walk was stopped at 12, spilling. One job in seven reaches over 1000 places (the median 3): observables handed through one another mix, and the places where they do are not all found. Next: the job that reaches the most, and the first step on its path where two objects become one.").
+work_state(w_js_walk_whole_corpus, open).
+work(w_js_walk_event_options,
+  "WHO LISTENS TO AN EVENT DOES WHAT ANY EMITTER'S OPTIONS DO (2026-12-22). Emitter.event (vscode, base/common/event.ts:1264) calls this._options?.onWillAddFirstListener, and @js_walk says every subscriber has the 18 effects of all such options: 368 K names of effects against 336 K of @js. The option belongs to one emitter: run it on the object, as a function kept in a field is.").
+work_state(w_js_walk_event_options, open).
+work(w_js_readers_of_carried_values,
+  "WHAT STILL READS THE VALUES CARRIED BETWEEN FUNCTIONS (2026-12-22). Three readers of @js have the walk (callers and callees, throw_caught, effect_of); constants and strings across a function, taint, config_use and the 1100 rules that rest on may_be do not, so @js keeps js-values.rofl and stays the default. `mg_reader` of models/engine/migrate.rofl lists the rules by name: 130 in js-dataflow, 10 in js-surface, 3 elsewhere. The walk answers what an expression runs or is; it needs a job `lit` (which constant is it) before these can move.").
+work_state(w_js_readers_of_carried_values, open).
