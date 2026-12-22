@@ -4741,4 +4741,7 @@ work(w_time_budget_not_met_in_a_long_round,
 work_state(w_time_budget_not_met_in_a_long_round, done).
 work(w_side_effects_notebook_node_ids_stale,
   "THE SIDE-EFFECT NOTEBOOK ASKS BY NODE IDS THAT NO LONGER NAME ANYTHING (2026-12-22). examples/vscode/side-effects.rofl.md asks `why side_effect_value(nd100d8f9c1968a85_vrukhc1b4n1, ...)` and two more by id; the scanner now gives those nodes other ids (the same call is nd100d8f9c1968a85_5s90vis7e2i58), so each line answers `names nothing in the model` and checks W1-W3 of scripts/nb_check.ts (the value's steps above a why) are red; test:nb is not in CI, so nothing said it. Asked with the current id, the why prints no steps either: its premises are lemmas (`(a lemma, mini/node/pfs.ts:5)`), which the chain does not walk. Next: ask by a sentence or a variable, not an id, and let the chain read a lemma's premises.").
-work_state(w_side_effects_notebook_node_ids_stale, open).
+work_state(w_side_effects_notebook_node_ids_stale, done).
+work(w_nb_check_not_in_ci,
+  "THE NOTEBOOK CHECKS ARE NOT IN CI, AND RED BEYOND THE SIDE-EFFECT NOTEBOOK (2026-12-22). `npm run test:nb` (scripts/nb_check.ts, 111 checks in 3 shards) runs in no workflow. Four of its checks (W1-W3, R1) take 70 s on the fast build in the container; shard 1/3 alone passes two minutes and dies on examples/notebook/typed.rofl.md (`nothing asked - not everything was read`, exit 2, then JSON.parse of that text at typedV8). Adding it is not seconds: first make the three shards green, then one CI job per shard beside `model`, a few minutes each. Cost to price before adding: each shard's time on the CI runner.").
+work_state(w_nb_check_not_in_ci, open).

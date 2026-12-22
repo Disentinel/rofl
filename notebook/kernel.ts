@@ -191,7 +191,7 @@ function verdict(l: Line): Verdict {
 /** A proof as a person reads it: the same lines, one for one, without the engine's bookkeeping. `whyRaw` keeps what the engine said. */
 export function legible(text: string): string {
   const out = text.split('\n').map((l) => l
-    .replace(/\s+<= r[0-9a-f]+(?: @tick \d+)?$/, ', because')
+    .replace(/\s+<= r[0-9a-f]+(?:_v\d+)?(?: @tick \d+)?$/, ', because')
     .replace(/ ?@(?:tick \d+|now)\b/g, '')
     .replace(/(\w)\[main\]\(/g, '$1(')
     .replace(/, in the main$/, '')
@@ -199,7 +199,7 @@ export function legible(text: string): string {
     .replace(/\?[A-Z][A-Za-z0-9_]*#\d+/g, 'anything')
     .replace(/\?([A-Z][A-Za-z0-9_]*)/g, '$1')
     .replace(/ -- \w+: (.*) holds$/, ', and $1 does')
-    .replace(/^(\s*)rule r[0-9a-f]+: (.*) :- (.*)$/, '$1by the rule: $2 if $3')
+    .replace(/^(\s*)rule r[0-9a-f]+(?:_v\d+)?: (.*) :- (.*)$/, '$1by the rule: $2 if $3')
     .replace(/^(\s*)whynot (.*):$/, '$1why not $2:')
     .replace(/failed premise: /, 'it stops at: ')
     .replace(/ \[axiom\]$/, ' (given)')
