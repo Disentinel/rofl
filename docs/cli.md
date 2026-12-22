@@ -146,6 +146,14 @@ embedding: what is not written in the code is not found (a comment is not yet in
 constant of the asked literal because an aggregate cannot be unfolded at a call site; a file of questions is taken by
 delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
 
+**A name misspelt** (same file): `rofl ask 'near_name[code]("handelRequest", Name, D)'` is the function, class or type
+names that share most pairs of letters with it (Dice, ties all; no bar to pass), each at its definition, and nothing
+where it is itself a name. `rofl ask` writes the name as the fact `near[search]` into `near.rofl` beside the project's
+world (or in the temp folder). A question by name (`callers`, `callees`, `uses`, `defined`, `fn_label`, `effect_why`,
+`throw_caught`, `throw_out`, `passes`) that finds nothing asks it by itself and says the names under `(empty)`; not
+with `--json`. The second question is one more world with one more file: about 5 s on 182 files the first time, then
+0.1 s.
+
 Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
 copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
 

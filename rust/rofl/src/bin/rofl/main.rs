@@ -102,6 +102,34 @@ fn project_world() -> Option<String> {
     here.ancestors().map(|d| d.join(".rofl/world.rofl")).find(|w| w.is_file()).map(|w| w.to_string_lossy().into_owned())
 }
 
+/// The function name a question asks by, where it asks by one.
+fn name_asked(q: &str) -> Option<&str> {
+    const BY_NAME: [&str; 9] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
+        "throw_caught[error](\"", "throw_out[error](\"", "passes[field](\"", "fn_label[flow]("];
+    let rest = BY_NAME.iter().find_map(|r| q.trim().strip_prefix(r))?;
+    let rest = if q.starts_with("fn_label") { rest.split_once('"')?.1 } else { rest };
+    let name = rest.split('"').next()?;
+    (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$')).then_some(name)
+}
+
+/// `near_name[code]("x", ..)` is asked with `x` said as a fact, in a file beside the project's world.
+fn near_file(q: &str, files: &[String]) -> Option<String> {
+    let name = q.trim().strip_prefix("near_name[code](\"")?.split('"').next()?;
+    let dir = match project_world() {
+        Some(w) => std::path::Path::new(&w).parent()?.to_path_buf(),
+        None => {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            files.hash(&mut h);
+            std::env::temp_dir().join(format!("rofl-near-{:016x}", h.finish()))
+        }
+    };
+    let file = dir.join("near.rofl");
+    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("near[search]({name:?}).\n")));
+    written.map_err(|e| eprintln!("{}: {e}", file.display())).ok()?;
+    Some(file.to_string_lossy().into_owned())
+}
+
 /// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
 fn run(args: Vec<String>) {
     // (the curve cuts the world file's own scans, so it reads the world file before it is named by its files)
@@ -144,6 +172,11 @@ fn run(args: Vec<String>) {
                         std::process::exit(load::USAGE);
                     }
                     None => {}
+                }
+            }
+            if cmd == "ask" {
+                if let Some(f) = near_file(&args[0], &args[1..]) {
+                    if !args.contains(&f) { args.push(f); }
                 }
             }
             let flag = if all { format!("--{cmd}-all") } else { format!("--{cmd}") };
