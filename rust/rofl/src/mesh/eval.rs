@@ -187,7 +187,7 @@ pub fn walled() -> bool {
             return false;
         }
         if crate::engine::SPILL_DISK_FULL.load(Relaxed) && !MEM_WALL.load(Relaxed) {
-            eprintln!("spill: the disk under {} is full too (or would keep less than its reserve): the world stops at the memory wall", crate::engine::spill_dir().display());
+            eprintln!("spill: the disk under {} is full too (or would keep less than its {} GiB floor free): the world stops at the memory wall and answers what it has", crate::engine::spill_dir().display(), crate::engine::spill_reserve() >> 30);
         }
         MEM_WALL.store(true, Relaxed);
         crate::engine::MEMORY_STOPPED.store(true, Relaxed);
