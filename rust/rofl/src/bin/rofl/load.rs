@@ -68,18 +68,26 @@ fn refuse(s: &mut Session, json: bool, msg: String) -> ! {
 }
 
 /// An ask in the REPL's words with the sentences off (src/repl.ts `?`): each row's bindings, sorted, `(empty)` for
-/// none, each shrug with its line. A node the world places is said under its row, `  S: File:Line  text`. A partial
-/// answer opens with a line of its own and closes with why it may be short, so that neither its first rows nor its
-/// last read as the whole answer.
+/// none, each shrug with its line. A node the world places is said by its place, `S: File:Line  text`, in the stead of
+/// its id (which `--json` carries): on the row's line when every binding is placed, else under it. A partial answer
+/// opens with a line of its own and closes with why it may be short, so that neither its first rows nor its last read
+/// as the whole answer.
 fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>) -> String {
-    let said = |row: &[String]| if a.vars.is_empty() { "true".to_string() } else { a.vars.iter().zip(row).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ") };
-    let under = |row: &[String]| a.vars.iter().zip(row).filter_map(|(v, x)| places.get(x).map(|p| format!("\n  {v}: {}", crate::place::said(p)))).collect::<String>();
-    let mut rows: Vec<(String, String)> = a.rows.iter().map(|r| (said(r), under(r))).collect();
-    rows.sort_by(|x, y| rofl::term::cmp_js(&x.0, &y.0));
+    let said = |row: &[String]| {
+        if a.vars.is_empty() { return "true".to_string(); }
+        let bound = a.vars.iter().zip(row).filter(|(_, x)| !places.contains_key(*x)).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ");
+        let placed = a.vars.iter().zip(row).filter_map(|(v, x)| places.get(x).map(|p| format!("{v}: {}", crate::place::said(p)))).collect::<Vec<_>>().join("\n  ");
+        match (bound.is_empty(), placed.is_empty()) {
+            (_, true) => bound,
+            (true, false) => placed,
+            (false, false) => format!("{bound}\n  {placed}"),
+        }
+    };
+    let mut rows: Vec<String> = a.rows.iter().map(|r| said(r)).collect();
+    rows.sort_by(|x, y| rofl::term::cmp_js(x, y));
     rows.dedup();
-    let mut rows: Vec<String> = rows.into_iter().map(|(r, u)| r + &u).collect();
     if rows.is_empty() && a.shrugs.is_empty() { rows.push("(empty)".into()); }
-    rows.extend(a.shrugs.iter().map(|(r, line)| format!("? {}  {line}{}", said(r), under(r))));
+    rows.extend(a.shrugs.iter().map(|(r, line)| format!("? {}  {line}", said(r))));
     if !why.is_empty() {
         rows.insert(0, PARTIAL_HEAD.into());
         rows.extend(why.iter().map(|w| format!("[partial: {w}]")));
