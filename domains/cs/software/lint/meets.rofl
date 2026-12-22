@@ -1,0 +1,50 @@
+-- domains/cs/software/lint/meets.rofl — WHERE WHAT CAME BY DIFFERENT CALLS (OR OBJECTS) IS JOINED: the shape instances_meet.
+-- The loss itself is `instance_lost` (shapes.rofl), one rule; the product comes a rule or more later, where two such losses
+-- stand at one piece of shared code. The walk starts at the heads that lose the instance and follows who reads them, unless
+-- the register says the loss is none (`mt_harmless`: its reason is not `known_loss`).
+mt_one(R, V)    :- holds_sort(R, V, S), mt_inst_sort(S), not holds_sort(R, V, place).
+mt_shared(R, V) :- holds_sort(R, V, place).
+mt_shared(R, V) :- holds_sort(R, V, fn), not mt_one(R, V).
+mt_run(R, V)    :- holds_sort(R, V, run), not mt_other(R, V).
+mt_other(R, V)  :- holds_sort(R, V, S), S != run.
+mt_inst_sort(run). mt_inst_sort(thing).
+
+mt_has(R, K, J, V)  :- cs_pos(R, K, _), cs_slot(R, K, J, A), cs_holds_var(A, V), not lint_word(R, V).
+mt_ties(R, K, V)    :- mt_has(R, K, J, V), cs_pos(R, K, P), not lint_selector(P, J).
+mt_names(P, B)      :- lint_tie(P, B, _, _).
+mt_h(R, J, V)       :- cs_hslot(R, J, A), cs_holds_var(A, V), not lint_word(R, V).
+mt_row_run(R, K)    :- mt_has(R, K, _, V), mt_run(R, V), mt_h(R, _, V).
+
+-- a premise that ties shared code (S) to what is outside it (O), the instance not on the row
+mt_link(R, K, S, O) :- cs_inst(R, K, O, S), concludes(R, H), mt_seed(H).
+mt_link(R, K, S, O) :- mt_far(R, K, S, O).
+mt_far(R, K, S, O)  :- cl_prem(R, K, P, B), mt_loss(P, B, JI, JO), mt_has(R, K, JI, S), mt_has(R, K, JO, O), S != O, mt_shared(R, S),
+                       not mt_part(R, S, O).
+-- a place written in a call is that one call's
+mt_part(R, S, O)    :- mt_only_place(R, S), mt_run(R, O).
+mt_only_place(R, S) :- holds_sort(R, S, place), not mt_beyond(R, S).
+mt_beyond(R, S)     :- holds_sort(R, S, T), T != place.
+
+mt_step(R, K, X, Y)      :- mt_ties(R, K, X), mt_ties(R, K, Y), X != Y, cl_prem(R, K, P, B), not mt_names(P, B).
+mt_in(R, K, S)           :- mt_link(R, K, S, _).
+mt_in(R, K, Y)           :- mt_in(R, K, X), mt_step(R, K2, X, Y), K2 != K, mt_shared(R, Y).
+mt_out(R, K, O)          :- mt_link(R, K, _, O).
+mt_out(R, K, Y)          :- mt_out(R, K, X), mt_step(R, K2, X, Y), K2 != K.
+mt_loss(P, B, JI, JO)    :- cl_head(R, P, B), not mt_names(P, B), mt_in(R, K, S), mt_out(R, K, O), S != O, mt_shared(R, S),
+                            mt_h(R, JI, S), mt_h(R, JO, O), not mt_carried(R, K).
+mt_carried(R, K)         :- mt_row_run(R, K), cl_prem(R, K, P, B), not mt_names(P, B).
+
+mt_same(R, K1, K2)       :- mt_has(R, K1, _, V), mt_has(R, K2, _, V), mt_run(R, V), K1 < K2.
+mt_goes(R, K, S, O, J)   :- mt_link(R, K, S, O), mt_h(R, J, O).
+hit_instances_meet(R)    :- mt_goes(R, K1, S, A, J1), mt_goes(R, K2, T, B, J2), K1 < K2, A != B, J1 != J2, mt_shared(R, S), mt_shared(R, T),
+                            mt_joined(R, K1, K2, S, T), not mt_same(R, K1, K2).
+mt_joined(R, K1, K2, S, S) :- mt_link(R, K1, S, _), mt_link(R, K2, S, _), K1 < K2.
+mt_joined(R, K1, K2, S, T) :- mt_walk(R, K1, K2, S, T), mt_link(R, K2, T, _), S != T.
+-- by any number of the other premises: `obj.a = x` ties obj and x through the assignment
+mt_walk(R, K1, K2, S, S) :- mt_link(R, K1, S, _), mt_link(R, K2, _, _), K1 < K2.
+mt_walk(R, K1, K2, S, Y) :- mt_walk(R, K1, K2, S, X), mt_step(R, K, X, Y), K != K1, K != K2, mt_shared(R, Y).
+
+mt_seed(H)               :- hit_instance_lost(R), concludes(R, H), not mt_harmless(H).
+mt_harmless(H)           :- shape_ok(H, instance_lost, Why), W is str_pre(Why, ":"), W != "known_loss".
+shape_hit(instances_meet, R) :- hit_instances_meet(R).
+shape_reason(instances_meet, "two values that came by different calls (or objects) meet through code both share: the rows are the product of all callers; join where the call is still known, or keep it in the row").

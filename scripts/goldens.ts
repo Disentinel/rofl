@@ -163,6 +163,33 @@ function keptAnswer(engine: 'ts' | 'rust', w: World, keepable: boolean, make: ()
   return { ...a, census: new Map(a.census), state };
 }
 
+/** EVERY LIBRARY OF domains/ LOADED, WITH NO LIST TO FORGET ONE IN (owner, 2026-12-22). One with the roles below it is
+ *  a world lint_NAME, its rules and those it needs read by domains/cs/software/lint, with what each says of itself in its
+ *  lint.rofl; any other, but the lint itself, is a world lib_NAME of its rules alone. Rust only: the reflection nests `$var` deep. */
+function linted(dirs: string[]): World[] {
+  const lib = dirs.map((dir) => {
+    const text = fs.readFileSync(path.join(dir, 'library.rofl'), 'utf8');
+    return { dir, domain: path.relative(path.join(ROOT, 'domains'), dir).split(path.sep).join('/'), name: /^library\((\w+),/m.exec(text)![1],
+      list: /^files\(\w+, "([^"]+)"/m.exec(text)![1], needs: [...text.matchAll(/^needs\(\w+, "?([^",]+)"?/gm)].map((m) => m[1]) };
+  });
+  type Lib = typeof lib[number];
+  const below = (l: Lib): Lib[] => [...new Set([...l.needs.flatMap((n) => {
+    const on = lib.find((x) => x.domain === n || x.name === n);
+    if (!on) throw new Error(`${l.domain}/library.rofl needs ${n}, which is no library of domains/`);
+    return below(on);
+  }), l])];
+  const files = (l: Lib): string[] => fs.readFileSync(path.join(l.dir, l.list), 'utf8').split('\n').map((f) => f.trim())
+    .filter((f) => f && !f.startsWith('--') && !f.endsWith('boot.rofl')).map((f) => path.join(l.dir, f));
+  const lint = lib.find((l) => l.domain === 'cs/software/lint')!, roles = lib.find((l) => l.domain === 'cs/software/code/roles')!;
+  return lib.filter((l) => l !== roles && l !== lint).map((l) => {
+    const all = below(l), judged = all.includes(roles);
+    return {
+      name: `${judged ? 'lint' : 'lib'}_${l.name}`, oneEngine: 'rust' as const, space: 2_000_000,
+      files: [...new Set([...(judged ? [...files(lint), ...all.map((b) => path.join(b.dir, 'lint.rofl')).filter((f) => fs.existsSync(f))] : []), ...all.flatMap(files)])],
+    };
+  });
+}
+
 /** Every world buildable from `.rofl` text alone. A demo whose world is
  *  assembled in TypeScript is not here — the check must be reachable from the
  *  files, not from a host program. */
@@ -208,6 +235,7 @@ export function worlds(): World[] {
     const prefix = own.join('/') === 'cs/software/code/js' ? '' : `${own[own.length - 1]}_`;
     pack(path.join(lib, 'rules'), prefix, path.join(lib, 'facts'));
   }
+  out.push(...linted(libs(path.join(ROOT, 'domains'))));
   out.push({ name: 'boot_only', files: [] });
   // A WALKED WORLD DECLARED ONE-ENGINE (check_opt(W, one_engine, rust)): a world found by walking has no check_world
   // block, so the option alone is read for it, and a name that is no world is refused rather than ignored
