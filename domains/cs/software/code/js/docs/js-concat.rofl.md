@@ -157,7 +157,7 @@ In the flow:
    - F [uses](js-dataflow.rofl.md#param_use) Name at E;
    - N is `node`.
 
-<a id="sx_mwrite"></a>`sx_mwrite`(O, Key, X) if all of:
+<a id="mwrite"></a>`mwrite`(O, Key, X) if all of:
   - [`composed`](#composed)(X);
   - [`binary`](#binary)(X, "+", L, something) in the value;
   - [`assign`](#assign)(X, L, X);
