@@ -104,11 +104,35 @@ word_in[search](Q, W, F, K) :- does[search](Q, _, F), sr_holds[search](Q, I, F, 
                            W is str_sub(Q, I, N).
 word_in[search](Q, Op, F, op) :- does[search](Q, _, F), sr_holds[search](Q, I, F, op), sr_q_op[search](Q, I, Op).
 
+-- A NAME MISSPELT: `near_name[code]("handelRequest", Name, D)` is the name of a function, class, interface or type that
+-- shares most pairs of letters with Q's, by Dice (2 * shared / both), case aside; all that tie. No bar to pass: the
+-- best is the answer, and nothing where Q is itself a name. `rofl ask` says Q itself as the fact `near[search](Q)`.
+-- (a name that is a symbol, `[Symbol.iterator]`, is no text to cut)
+nn_name[code](N) :- fn_name[code](_, N), string is type_of(N).
+nn_name[code](N) :- type_decl[code](_, N, _), string is type_of(N).
+-- (nothing is cut while no name is asked: a world evaluated whole pays nothing for this)
+nn_src[search](S) :- nn_asked[search](_), nn_name[code](S), L is str_len(S), L < 100.
+nn_src[search](Q) :- nn_asked[search](Q).
+nn_asked[search](Q) :- near[search](Q), L is str_len(Q), L < 100.
+nn_ch[search](S, I, C) :- nn_src[search](S), L is str_len(S), sr_below(L, I), X is str_char(S, I), sr_lower(X, C).
+nn_ch[search](S, I, X) :- nn_src[search](S), L is str_len(S), sr_below(L, I), X is str_char(S, I), not sr_lower(X, _).
+nn_ch[search](S, -1, "^") :- nn_src[search](S).
+nn_ch[search](S, L, "$") :- nn_src[search](S), L is str_len(S).
+nn_gram[search](S, G) :- nn_ch[search](S, I, A), J is I + 1, nn_ch[search](S, J, B), G is concat(A, B).
+nn_size[search](S, N) :- nn_gram[search](S, _), N is count(G : nn_gram[search](S, G)).
+nn_share[search](Q, S, G) :- nn_asked[search](Q), nn_gram[search](Q, G), nn_gram[search](S, G), nn_name[code](S).
+nn_both[search](Q, S, N) :- nn_share[search](Q, S, _), N is count(G : nn_share[search](Q, S, G)).
+nn_score[search](Q, S, V) :- nn_both[search](Q, S, K), nn_size[search](Q, A), nn_size[search](S, B),
+                             V is K * 2000 / (A + B).
+nn_best[search](Q, V) :- nn_score[search](Q, _, _), V is max(X : nn_score[search](Q, _, X)).
+near_name[code](Q, Name, D) :- nn_best[search](Q, V), nn_score[search](Q, Name, V), Name != Q,
+                               defined[code](Name, D).
+
 -- an answer says each function whole (bin/rofl/place.rs)
 whole[fixpointplan](does, search, span, tree).
 
 -- TABLES
-edb(sr_digit). edb(sr_lower). edb(sr_ending). edb(sr_from). edb(sr_pow). edb(sr_len). edb(sr_op_word). edb(sr_d).
+edb(near). edb(sr_digit). edb(sr_lower). edb(sr_ending). edb(sr_from). edb(sr_pow). edb(sr_len). edb(sr_op_word). edb(sr_d).
 sr_from(name, 3). sr_from(local, 2). sr_from(use, 1). sr_from(type, 1). sr_from(text, 1). sr_from(op, 1).
 sr_ending("s"). sr_ending("es"). sr_ending("ed"). sr_ending("d"). sr_ending("r").
 sr_ending("er"). sr_ending("ers"). sr_ending("ing"). sr_ending("ion").

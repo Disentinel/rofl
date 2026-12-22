@@ -10,6 +10,8 @@ the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each 
                                                                each place f is handed on as a value
   rofl ask 'callees[code]("f", Site, Callee)'                  what f calls
   rofl ask 'fn_label[flow](F, "f")'                            where f is defined
+  rofl ask 'near_name[code]("handelRequest", Name, D)'         a name misspelt (said too under an empty answer)
+  rofl ask 'throw_caught[error]("f", Throw, Try)'              where an error thrown in f is caught
   rofl ask 'effect_of[effect](F, net_request)'                 what reaches the network (disk_write, sleep, ...)
   rofl ask 'effect_why[effect]("f", Site, Says, What)'         what f does outside, call by call, or why nothing
   rofl ask 'sends[field]("fetch", Call, Path, Value)'          what a request sends, field by field
