@@ -377,7 +377,10 @@ rejected_by[flow](M, V) :- then_call[flow](M, _, _), calls_back[code](M, F, late
 rejected_by[flow](U, V) :- rejected_by[flow](X, V), binder[code](D, _, X, _), sees_binder[code](U, D).
 rejected_by[flow](U, V) :- rejected_by[flow](X, V), value_write[code](_, L, X), sees_binder[code](L, D), sees_binder[code](U, D).
 rejected_by[flow](U, V) :- rejected_by[flow](X, V), arg_at[flow](C, I, X), resolves[code](C, F),
-                           param_of[flow](F, I, Name), param_use[flow](F, Name, U).
+                           param_of[flow](F, I, Name), param_use[flow](F, Name, U), settles_here[flow](U).
+-- only where the function itself settles it: a parameter it returns would hand one call\'s rejection to every caller
+settles_here[flow](U) :- await_arg[code](_, U).
+settles_here[flow](U) :- takes_rejection[flow](_, U).
 then_call[flow](M, X, Key) :- callee_of[code](M, N), object_of[code](N, X), selects[flow](N, Key), then_key(Key).
 edb(then_key). then_key("then"). then_key("catch"). then_key("finally").
 passes_rejection[flow](M, X) :- then_call[flow](M, X, "then"), arg_count[code](M, 1).

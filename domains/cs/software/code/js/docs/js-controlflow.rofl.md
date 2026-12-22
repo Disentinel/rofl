@@ -799,7 +799,15 @@ F throws out a node V if all of:
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
    - C [resolves to](js-callgraph.rofl.md#resolves) F;
    - F [takes](js-dataflow.rofl.md#param_of) Name at I;
-   - F [uses](js-dataflow.rofl.md#param_use) Name at a node U.
+   - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
+   - [`settles_here`](#settles_here)(U).
+
+> only where the function itself settles it: a parameter it returns would hand one call\'s rejection to every caller
+
+<a id="settles_here"></a>`settles_here`(U) either:
+
+1. if some await [awaits](js-callgraph.rofl.md#await_arg) a node U;
+2. if [`takes_rejection`](#takes_rejection)(something, U).
 
 <a id="then_call"></a>`then_call`(M, X, Key) if all of:
   - [the callee](js-callgraph.rofl.md#callee_of) of a call M is a node N;
