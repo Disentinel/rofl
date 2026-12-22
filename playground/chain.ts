@@ -15,7 +15,7 @@ function factsOf(raw: string): { top: string; facts: Map<string, Fact> } {
   for (const l of raw.split('\n')) {
     const ind = l.search(/\S/), s = l.trim();
     while (stack.length && stack[stack.length - 1].ind >= ind) stack.pop();
-    const m = /^(\w+(?:\[\w+\])?\(.*\))(?:  <= r[0-9a-f]+(?: @tick \d+)?| \[(axiom|above|past tick)\])$/.exec(s);
+    const m = /^(\w+(?:\[\w+\])?\(.*\))(?:  <= r[0-9a-f]+(?:_v\d+)?(?: @tick \d+)?| \[(axiom|above|past tick)\])$/.exec(s);
     if (!m) { stack.push({ ind, key: '' }); continue; }
     const key = m[1];
     if (!top) top = key;
@@ -30,13 +30,16 @@ function factsOf(raw: string): { top: string; facts: Map<string, Fact> } {
 const relOf = (k: string) => k.slice(0, k.indexOf('(')).replace(/^nb__/, '').replace(/\[\w+\]$/, '');
 const argsOf = (k: string): string[] => k.slice(k.indexOf('(') + 1, -1).match(/"(?:[^"\\]|\\.)*"|[^,]+/g) ?? [];
 const HOP = /^(handed_out|open_obj|inst_put|wsum_in|wsum|wthis|wparam|wcls_in|wcls|wk_in|wkp|wkey|wk|wconst|wruns|class_writes|proto_lookup|mwrite|ret_obj_holds|proto_method|ran_out|made_out|out_inst|ancestor|ret_param_at|ret_plain_node|ret_plain_lit|ret_param_node|ret_param_lit|ret_own|ret_hop|ret_field|ret_pfield|ret_fcall|ret_self|ret_inst|ret_input|ret_undef|ret_this|ret_phop|ret_pfcall|gen_ret|gen_rlit|export_type|export_lit|whole_export|module_value|rest_elem|contract_pkg|cb_call|cb_arg|cb_fn|called_fn|handed_node|handed_lit|handed_short|global_open|global_key|mod_open|mod_key|mkey|store_pkey_obj|param_deref|keach|fn_ret_lib|fn_ret|svc_hit|hop_sink|field_sink|param_sink_at)$/;
-const VALUE = (rel: string) => rel.startsWith('may_be_') || HOP.test(rel);
+// a parameter's input from a call: what the callers hand it, said once at the parameter
+const INPUT = /^input_(lit|node)$/;
+const VALUE = (rel: string) => rel.startsWith('may_be') || INPUT.test(rel) || HOP.test(rel);
 const NODE = /^n[0-9a-f]{8,16}_[0-9a-z]+$/;
 const unq = (s: string) => s.startsWith('"') ? JSON.parse(s) as string : s;
 
 /** What a step of the value layer stands for, by what its rule joined: the first premise relation named here. */
 const ROLE: [string, (a: string[], label: (t?: string) => string) => string][] = [
   ['literal_kind', () => 'the literal'],
+  ['literal', () => 'the literal'],
   ['interpolated', () => 'a template'],
   ['node_value_kind', () => 'the value'],
   ['ext_member', () => 'read from outside the code'],
@@ -109,6 +112,8 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
     const carries: string[] = kids.filter((x) => x !== k && argsOf(x).length > 1 && argsOf(x).at(-1) === v);
     k = carries.find((x) => VALUE(relOf(x))) ?? carries[0];
   }
+  // an answer read off another (a name for it by its place) starts where the value is an argument
+  if (steps.length > 2 && !facts.get(steps[0])?.kids.some((x) => relOf(x) === 'arg_at') && facts.get(steps[1])?.kids.some((x) => relOf(x) === 'arg_at')) steps.shift();
   if (steps.length < 2) return [];
   const node = (t?: string) => t && NODE.test(t) && nodes[t] ? nodes[t] : undefined;
   const label = (t = '') => { const n = node(t); return n ? `${n.label} at ${n.file}:${n.line}` : unq(t); };
@@ -123,6 +128,10 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
     if (i === 0) {
       const arg = kid(k, 'arg_at');
       what = arg ? `argument ${argsOf(arg)[1]} at the answer` : said(k, at);
+    } else if (INPUT.test(rel) && kid(k, 'resolves') && kid(k, 'arg_at')) {
+      const call = argsOf(kid(k, 'resolves')!);
+      at = call[0];
+      what = `argument ${argsOf(kid(k, 'arg_at')!)[1]} of ${label(call[1])}`;
     } else if (/^handed_(lit|node|short)$/.test(rel)) {
       const call = kid(k, 'resolves');
       at = call ? argsOf(call)[0] : at;
@@ -135,10 +144,11 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
     } else if (HOP.test(rel)) what = 'handed on';
     else if (VALUE(rel)) {
       const role = ROLE.find(([r]) => kids.some((x) => relOf(x) === r));
-      what = role ? role[1](argsOf(kids.find((x) => relOf(x) === role[0])!), label) : 'flows';
+      const param = kids.some((x) => relOf(x) === 'may_be' && argsOf(x)[1] === 'input' && argsOf(x)[2]?.startsWith('param('));
+      what = role ? role[1](argsOf(kids.find((x) => relOf(x) === role[0])!), label) : param ? `the parameter ${node(at)?.label ?? ''}`.trimEnd() : 'flows';
     } else what = said(k, at);
     // a step of the same node as the one above it says nothing new; a `HOP` step is a hop of its own
-    const sx = HOP.test(rel);
+    const sx = HOP.test(rel) || INPUT.test(rel);
     if (i > 0 && at === last && !sx) return;
     if (!sx) last = at;
     const n = node(at);

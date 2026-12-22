@@ -336,6 +336,7 @@ impl World {
         if self.seen.is_none() {
             self.raised = None;
             let t = std::time::Instant::now();
+            let s0 = rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed);
             let named = self.named();
             let kept = self.kept.take().filter(|_| self.texts.is_some()).or_else(|| named.clone().filter(|p| p.exists()));
             let mut extra = vec!["--keep-state".to_string()];
@@ -385,7 +386,7 @@ impl World {
             self.held = ran.held;
             let space = self.front.eval.space;
             self.last = json!({
-                "partial": s.eval.store.partial_eval, "staged": false, "steps": 0, "peakRows": s.eval.store.fact_count(),
+                "partial": s.eval.store.partial_eval, "staged": false, "steps": rofl::engine::STEPS_DONE.load(std::sync::atomic::Ordering::Relaxed) - s0, "peakRows": s.eval.store.fact_count(),
                 "space": (space != i64::MAX).then_some(space), "flying": 0, "again": [], "hot": [],
                 "ms": t.elapsed().as_millis() as u64, "by": if self.whole.is_none() { "delta" } else { "whole" },
                 "kept": named.filter(|p| p.exists()).map(|p| p.to_string_lossy().into_owned()),
