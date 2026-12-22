@@ -6,3 +6,5 @@
 -- (`shape_ok_stale`), so an excuse does not outlive the rule it excused.
 alarm(shape_alarm).
 alarm(shape_ok_stale).
+-- a term the register did not open (`lint_inside`) in a rule that asks an instance: what stands in it is not seen
+alarm(lint_unopened).

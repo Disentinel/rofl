@@ -57,3 +57,7 @@ fx_il_ok(P, V, C) :- fx_runs[data](C, F), fx_par[data](P, I, F), fx_arg[data](C,
 fx_il_lb(P, V, fx_by(C)) :- fx_arg[data](C, I, V), fx_runs[data](C, F), fx_par[data](P, I, F).
 fx_ilo_ok(L, E)   :- fx_adds[data](O, L), fx_fire[data](O, E).
 fx_il_one(F)      :- fx_runs[data](C, F), fx_top[data](C).
+-- the same with the value inside a term: a loss too. fx_box is a term the model did not name: said, not passed over
+fx_il_in(P, V)    :- fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, fx_lit(V)).
+fx_il_out(P, fx_lit(V)) :- fx_runs[data](C, F), fx_arg[data](C, I, V), fx_par[data](P, I, F).
+fx_il_shut(P, V)  :- fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, fx_box(V)).

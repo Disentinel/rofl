@@ -130,8 +130,14 @@ lint_instance(new_of, 1, 2).
 lint_selector(arg_at, 2).
 lint_selector(input_param, 3).
 lint_selector(param_of, 2).
-lint_labelled(R, C) :- cs_hslot(R, _, via($var(C), _)).
-lint_labelled(R, E) :- cs_hslot(R, _, made($var(E), _)).
+lint_inside(T, X) :- cs_part(T), T = lit(X).
+lint_inside(T, X) :- cs_part(T), T = inst(X).
+lint_inside(T, X) :- cs_part(T), T = via(X, _).
+lint_inside(T, X) :- cs_part(T), T = via(_, X).
+lint_inside(T, X) :- cs_part(T), T = made(X, _).
+lint_inside(T, X) :- cs_part(T), T = made(_, X).
+lint_inside(T, X) :- cs_part(T), T = param(X, _).
+lint_inside(T, X) :- cs_part(T), T = param(_, X).
 
 shape_ok(handed_lit, instance_lost, "known_loss: a parameter holds what every call hands it, 469 K rows of input_lit and input_node at 2405 vscode files (f_a_parameter_takes_every_path_s_values)").
 shape_ok(handed_node, instance_lost, "known_loss: a parameter holds what every call hands it, 469 K rows of input_lit and input_node at 2405 vscode files (f_a_parameter_takes_every_path_s_values)").

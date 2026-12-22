@@ -468,8 +468,10 @@ holds(P, V, C) :- param(P, F), runs(C, F), hands(C, P, V).   -- kept: it pairs w
 
 You say which relation ties an instance to its code, `lint_instance(runs, 1, 2)` (the
 call in column 1, the function in column 2), which columns only pick a place,
-`lint_selector(arg_at, 2)`, and, if a head keeps the instance inside a compound,
-`lint_labelled(R, C) :- cs_hslot(R, _, via($var(C), _)).` Without a `lint_instance` the
+`lint_selector(arg_at, 2)`, and what stands inside a term of the model,
+`lint_inside(T, X) :- cs_part(T), T = lit(X).`, one line an argument: a value in `lit(L)`
+counts as a bare one, and so does a call kept in the head as `via(C, _)`. A term not named so
+in a rule that asks an instance is said, `lint_unopened`, not passed over. Without a `lint_instance` the
 detector is silent. It says where the instance is lost, not that the world explodes:
 one fact that joins nothing may speak of the class, and the register says so. It does
 not see a loss made in two steps. Over the JS model: 18 rules, 5 heads of them kept as

@@ -28,7 +28,7 @@
 edb(lint_closure).   -- lint_closure(Rel): a relation the engine reads as a transitive closure
 edb(lint_instance).  -- lint_instance(Rel, I, S): column I is one call (one object) of the code in column S, which many share
 edb(lint_selector).  -- lint_selector(Rel, J): column J only picks a place (an argument's number), it ties nothing together
-edb(lint_labelled). -- lint_labelled(R, I): the head of R keeps the instance I inside a label of the model
+edb(lint_inside).    -- lint_inside(T, X): the term T of a rule holds X, `lint_inside(T, X) :- cs_part(T), T = lit(X).`
 edb(shape_reason).   -- shape_reason(Shape, Text): why the shape costs and what the rewrite is
 edb(shape_ok).       -- shape_ok(Head, Shape, Why): a finding someone decided to keep, with the measurement
 edb(lint_kernel).    -- lint_kernel(Head): a head of boot.rofl, the kernel program every world loads and reflects
@@ -154,15 +154,32 @@ cs_hdiffers(A, B)     :- cs_twin(A, B), cs_hslot(A, HJ, X), not cs_isvar(X), cs_
 copy_across(A, B)     :- cs_twin(A, B), not cs_hdiffers(A, B), not cs_hdiffers(B, A).
 
 -- instance_lost: from the shared code (S) and from the instance (I), the other premises lead to two head columns,
--- and the instance is not in the head. A value both sides lead to is no loss.
-cs_ties(R, K, V)      :- cs_slotvar(R, K, J, V), cs_pos(R, K, Rel), not cs_wildname(V), not lint_selector(Rel, J).
+-- and the instance is not in the head. A value both sides lead to is no loss. What stands inside a term (`lit(L)`)
+-- counts as the bare one does; a rule cannot take a term apart without its name, so the model names it by
+-- `lint_inside`, and a term it did not name, in a rule that asks an instance, is `lint_unopened`.
+
+cs_part(A)            :- cs_term(A), term is type_of(A).
+cs_part(A)            :- cs_hslot(_, _, A), term is type_of(A).
+cs_part(X)            :- lint_inside(_, X), term is type_of(X).
+cs_holds(A, A)        :- cs_part(A).
+cs_holds(A, X)        :- cs_holds(A, Y), lint_inside(Y, X).
+cs_holds_var(A, V)    :- cs_holds(A, $var(V)), string is type_of(V), 1 is str_segs(V, "_$").
+cs_ties(R, K, V)      :- cs_pos(R, K, Rel), cs_slot(R, K, J, A), cs_holds_var(A, V), not lint_selector(Rel, J).
+cs_kept(R, V)         :- cs_hslot(R, _, A), cs_holds_var(A, V).
+cs_asks_inst(R)       :- cs_pos(R, _, Rel), lint_instance(Rel, _, _).
 cs_inst(R, K, I, S)   :- cs_pos(R, K, Rel), lint_instance(Rel, JI, JS), cs_slot(R, K, JI, $var(I)), cs_slot(R, K, JS, $var(S)),
-                         not cs_hocc(R, I), not lint_labelled(R, I).
+                         not cs_kept(R, I).
 cs_side(R, K, code, S)     :- cs_inst(R, K, _, S).
 cs_side(R, K, instance, I) :- cs_inst(R, K, I, _).
 cs_side(R, K, E, Y)   :- cs_side(R, K, E, X), cs_ties(R, K2, X), K2 != K, cs_ties(R, K2, Y).
-hit_instance_lost(R)  :- cs_side(R, K, code, A), cs_hocc(R, A), not cs_side(R, K, instance, A),
-                         cs_side(R, K, instance, B), cs_hocc(R, B), not cs_side(R, K, code, B).
+hit_instance_lost(R)  :- cs_side(R, K, code, A), cs_kept(R, A), not cs_side(R, K, instance, A),
+                         cs_side(R, K, instance, B), cs_kept(R, B), not cs_side(R, K, code, B).
+
+cs_opened($var(V))    :- cs_part($var(V)).
+cs_opened(A)          :- lint_inside(A, _).
+cs_shut(A)            :- cs_holds(A, X), term is type_of(X), not cs_opened(X).
+lint_unopened(H, A)   :- cs_asks_inst(R), cs_slot(R, _, _, A), cs_shut(A), concludes(R, H), not lint_kernel(H).
+lint_unopened(H, A)   :- cs_asks_inst(R), cs_hslot(R, _, A), cs_shut(A), concludes(R, H), not lint_kernel(H).
 
 shape_hit(instance_lost, R) :- hit_instance_lost(R).
 shape_hit(cross_product, R) :- hit_cross_product(R).
