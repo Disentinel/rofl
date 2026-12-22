@@ -38,7 +38,7 @@ Reads:
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [default_declaration](js-modules.rofl.md#default_declaration), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [reexport_spec](js-modules.rofl.md#reexport_spec), [spec_external](js-modules.rofl.md#spec_external), [spec_internal](js-modules.rofl.md#spec_internal)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
-- from js-surface: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [sx_arg_node](js-surface.rofl.md#sx_arg_node), [sx_module](js-surface.rofl.md#sx_module), [sx_name](js-surface.rofl.md#sx_name)
+- from js-surface: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [sx_arg_node](js-surface.rofl.md#sx_arg_node), [sx_module](js-surface.rofl.md#sx_module)
 - from outside these files, in the ast_oxc:
   - <a id="child"></a>`child`
   - <a id="node"></a>`node`
@@ -744,14 +744,6 @@ In the code:
   - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
   - [`fn_value`](js-surface.rofl.md#fn_value)(F);
   - [`ref`](#ref)(X, Name).
-
-> an element of another file's array spread into the call is named by its own file
-
-A call passes the function F named Name at an index I if all of:
-  - it [passes](js-dataflow.rofl.md#arg_at) a node X at I;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
-  - [`fn_value`](js-surface.rofl.md#fn_value)(F);
-  - [`sx_name`](js-surface.rofl.md#sx_name)(X, Name).
 
 > a function written in place is named by its own name, `anonymous` when it has none
 
@@ -1997,32 +1989,6 @@ In the flow:
 
 1. if [`method_ret_at`](#method_ret_at)(T, Key, X) and [`names_lib`](#names_lib)(X, P);
 2. if [`type_base`](#type_base)(T, B) and [`method_lib`](#method_lib)(B, Key, P).
-
-> the six, mirrored for a type another file names
-
-<a id="sx_type_member"></a>`sx_type_member`(T, Key) if [`sx_export_type`](#sx_export_type)(something, something, T) and [`type_member`](#type_member)(T, Key).
-
-`type_member`(T, Key) if [`sx_type_member`](#sx_type_member)(T, Key).
-
-<a id="sx_type_open"></a>`sx_type_open`(T) if [`sx_export_type`](#sx_export_type)(something, something, T) and [`type_open`](#type_open)(T).
-
-`type_open`(T) if [`sx_type_open`](#sx_type_open)(T).
-
-<a id="sx_member_type"></a>`sx_member_type`(T, Key, T2) if [`sx_export_type`](#sx_export_type)(something, something, T) and [`member_type`](#member_type)(T, Key, T2).
-
-`member_type`(T, Key, T2) if [`sx_member_type`](#sx_member_type)(T, Key, T2).
-
-<a id="sx_member_lib"></a>`sx_member_lib`(T, Key, P) if [`sx_export_type`](#sx_export_type)(something, something, T) and [`member_lib`](#member_lib)(T, Key, P).
-
-`member_lib`(T, Key, P) if [`sx_member_lib`](#sx_member_lib)(T, Key, P).
-
-<a id="sx_method_type"></a>`sx_method_type`(T, Key, T2) if [`sx_export_type`](#sx_export_type)(something, something, T) and [`method_type`](#method_type)(T, Key, T2).
-
-`method_type`(T, Key, T2) if [`sx_method_type`](#sx_method_type)(T, Key, T2).
-
-<a id="sx_method_lib"></a>`sx_method_lib`(T, Key, P) if [`sx_export_type`](#sx_export_type)(something, something, T) and [`method_lib`](#method_lib)(T, Key, P).
-
-`method_lib`(T, Key, P) if [`sx_method_lib`](#sx_method_lib)(T, Key, P).
 
 > the receivers: an annotated parameter, binder or field, `this` in an instance method, and a
 > member read off a declared receiver

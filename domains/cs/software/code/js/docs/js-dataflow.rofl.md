@@ -7161,8 +7161,7 @@ In the flow:
 `input_node`(S, inst(CD)) if [`input_this`](#input_this)(S, M) and a class CD [has the method](#class_method_of) M.
 
 > an instance of a subclass runs the parent's methods and constructor with
-> itself as `this`, so `this.m()` there reaches the subclass's override; a
-> subclass of another file's class tells that file (`sx_sub_inst`)
+> itself as `this`, so `this.m()` there reaches the subclass's override
 
 <a id="sub_inst"></a>`sub_inst`(SD, I) either:
 

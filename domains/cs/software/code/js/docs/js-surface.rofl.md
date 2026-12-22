@@ -20,7 +20,7 @@ Reads:
 - from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [call_site](js-callgraph.rofl.md#call_site), [call_spreads](js-callgraph.rofl.md#call_spreads), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [guarded](js-controlflow.rofl.md#guarded), [in_fn](js-controlflow.rofl.md#in_fn), [reachable](js-controlflow.rofl.md#reachable), [sync_body](js-controlflow.rofl.md#sync_body)
 - from js-controlflow: [executor](js-controlflow.rofl.md#executor), [passes_rejection](js-controlflow.rofl.md#passes_rejection), [reject_origin](js-controlflow.rofl.md#reject_origin), [then_call](js-controlflow.rofl.md#then_call), [throw_origin](js-controlflow.rofl.md#throw_origin)
-- from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [call_like](js-dataflow.rofl.md#call_like), [computed_key](js-dataflow.rofl.md#computed_key), [corpus_file](js-dataflow.rofl.md#corpus_file), [dcall](js-dataflow.rofl.md#dcall), [drops_any](js-dataflow.rofl.md#drops_any), [exports_default](js-dataflow.rofl.md#exports_default), [exports_name](js-dataflow.rofl.md#exports_name), [exports_value](js-dataflow.rofl.md#exports_value), [param_rest](js-dataflow.rofl.md#param_rest), [param_wrap](js-dataflow.rofl.md#param_wrap), [sees_binder](js-dataflow.rofl.md#sees_binder)
+- from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [call_like](js-dataflow.rofl.md#call_like), [computed_key](js-dataflow.rofl.md#computed_key), [corpus_file](js-dataflow.rofl.md#corpus_file), [exports_default](js-dataflow.rofl.md#exports_default), [exports_name](js-dataflow.rofl.md#exports_name), [exports_value](js-dataflow.rofl.md#exports_value), [param_rest](js-dataflow.rofl.md#param_rest), [param_wrap](js-dataflow.rofl.md#param_wrap), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [entry_misses](js-dataflow.rofl.md#entry_misses), [external_value](js-dataflow.rofl.md#external_value), [input_ext](js-dataflow.rofl.md#input_ext), [input_lit](js-dataflow.rofl.md#input_lit), [input_node](js-dataflow.rofl.md#input_node), [input_of](js-dataflow.rofl.md#input_of), [input_param](js-dataflow.rofl.md#input_param), [input_this](js-dataflow.rofl.md#input_this), [inst_of](js-dataflow.rofl.md#inst_of), [isa](js-dataflow.rofl.md#isa), [keyed_put](js-dataflow.rofl.md#keyed_put), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [next_send](js-dataflow.rofl.md#next_send), [node_of](js-dataflow.rofl.md#node_of), [own_node](js-dataflow.rofl.md#own_node), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [pkey](js-dataflow.rofl.md#pkey), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [sub_inst](js-dataflow.rofl.md#sub_inst), [yields](js-dataflow.rofl.md#yields)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of)
 - from outside these files:
@@ -36,7 +36,6 @@ Reads:
   - <a id="exits"></a>`exits`
   - <a id="generator"></a>`generator`
   - <a id="param"></a>`param`
-  - <a id="ref"></a>`ref`
   - <a id="spread_args"></a>`spread_args`
 
 ## Words
@@ -60,7 +59,7 @@ What this file calls a node, and what each word stands for:
 9. if some function [is sent](js-dataflow.rofl.md#next_send) a node N;
 10. if [`sx_cb`](#sx_cb)(N, something);
 11. if [`sx_rest_elem`](#sx_rest_elem)(something, something, N);
-12. if [`sx_sub_inst`](#sx_sub_inst)(something, N);
+12. if [`sx_esc`](#sx_esc)(C) and [`sub_inst`](js-dataflow.rofl.md#sub_inst)(C, N);
 13. if [`sx_esc`](#sx_esc)(C) and a node N [stands for an instance of](js-dataflow.rofl.md#inst_of) a class C;
 14. if [`sx_esc`](#sx_esc)(I) and a node I [stands for an instance of](js-dataflow.rofl.md#inst_of) a class N;
 15. if [`sx_esc`](#sx_esc)(I) and [`isa`](js-dataflow.rofl.md#isa)(I, N).
@@ -87,7 +86,7 @@ What this file calls a node, and what each word stands for:
 
 <a id="esc_up"></a>`esc_up`(N) either:
 
-1. if [`sx_fn`](#sx_fn)(N);
+1. if [`sx_esc`](#sx_esc)(N) and N is a [function](js-callgraph.rofl.md#fn_node);
 2. if all of:
    - [`esc_up`](#esc_up)(F);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
@@ -134,63 +133,19 @@ What this file calls a node, and what each word stands for:
 
 `sx_esc`(E) if [`sx_esc`](#sx_esc)(G) and G [yields](js-dataflow.rofl.md#yields) a node E.
 
-> ---------------------------------------------------------------- an escaping node's facts, and their mirrors
-
-<a id="sx_node"></a>`sx_node`(N, M) if [`sx_esc`](#sx_esc)(N) and [`may_be`](js-api-effects.rofl.md#may_be)(N, `node`, M).
-
-<a id="sx_lit"></a>`sx_lit`(N, V) if [`sx_esc`](#sx_esc)(N) and [`may_be`](js-api-effects.rofl.md#may_be)(N, `lit`, V).
-
-<a id="sx_elem"></a>`sx_elem`(X, I, E) if [`sx_esc`](#sx_esc)(X) and [`array_elem`](js-dataflow.rofl.md#array_elem)(X, I, E).
-
-<a id="sx_name"></a>`sx_name`(E, Name) if [`sx_elem`](#sx_elem)(something, something, E) and [`ref`](#ref)(E, Name).
-
-<a id="sx_fn"></a>`sx_fn`(a [function](js-callgraph.rofl.md#fn_node) F) if [`sx_esc`](#sx_esc)(F).
-
-<a id="sx_fn_name"></a>`sx_fn_name`(F, X) if [`sx_esc`](#sx_esc)(F) and F [answers to](js-callgraph.rofl.md#fn_name) a name X.
-
-<a id="sx_sub_inst"></a>`sx_sub_inst`(C, I) if [`sx_esc`](#sx_esc)(C) and [`sub_inst`](js-dataflow.rofl.md#sub_inst)(C, I).
-
-<a id="sx_drops_any"></a>`sx_drops_any`(F) if [`sx_esc`](#sx_esc)(F) and [`drops_any`](js-dataflow.rofl.md#drops_any)(F).
-
-<a id="sx_dwalked"></a>`sx_dwalked`(H) either:
-
-1. if [`sx_drops_any`](#sx_drops_any)(F) and [`dcall`](js-dataflow.rofl.md#dcall)(F, H);
-2. if [`sx_dwalked`](#sx_dwalked)(F) and [`dcall`](js-dataflow.rofl.md#dcall)(F, H).
-
-<a id="sx_dcall"></a>`sx_dcall`(F, H) either:
-
-1. if [`sx_drops_any`](#sx_drops_any)(F) and [`dcall`](js-dataflow.rofl.md#dcall)(F, H);
-2. if [`sx_dwalked`](#sx_dwalked)(F) and [`dcall`](js-dataflow.rofl.md#dcall)(F, H).
-
-`may_be`(N, E, M) either:
-
-1. if [`sx_node`](#sx_node)(N, M) and E is `node`;
-2. if [`sx_lit`](#sx_lit)(N, M) and E is `lit`.
-
-> `fn_node`, `fn_name` and `in_fn` are syntax and are negated below the flow, so a function read as a VALUE, which may be
-> another file's, is asked in [flow]: `fn_value`, `fn_label`, `fn_nested`.
+> ---------------------------------------------------------------- a function as a value
+> `fn_node`, `fn_name` and `in_fn` are syntax and are negated below the flow, so a function read as a VALUE is asked
+> in [flow]: `fn_value`, `fn_label`, `fn_nested`.
 
 `fn_value` of A is read through its rules and never stored.
 
-<a id="fn_value"></a>`fn_value`(F) either:
+<a id="fn_value"></a>`fn_value`(a [function](js-callgraph.rofl.md#fn_node) F).
 
-1. if F is a [function](js-callgraph.rofl.md#fn_node);
-2. if [`sx_fn`](#sx_fn)(F).
-
-<a id="fn_label"></a>`fn_label`(F, X) either:
-
-1. if F [answers to](js-callgraph.rofl.md#fn_name) a name X;
-2. if [`sx_fn_name`](#sx_fn_name)(F, X).
+<a id="fn_label"></a>`fn_label`(F, X) if F [answers to](js-callgraph.rofl.md#fn_name) a name X.
 
 <a id="fn_nested"></a>`fn_nested`(a [function](js-callgraph.rofl.md#fn_node) F) if F [is inside a function](js-controlflow.rofl.md#in_fn).
 
-In the code:
-
-`dcall`(F, H) if [`sx_dcall`](#sx_dcall)(F, H).
-
 > ---------------------------------------------------------------- exports, by the module's path
-
-In the flow:
 
 <a id="sx_export_lit"></a>`sx_export_lit`(File, Name, V) if [`exports_value`](js-dataflow.rofl.md#exports_value)(X, Name, File) and [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V).
 
