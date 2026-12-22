@@ -98,9 +98,12 @@ const heads = counter.sites.filter((s) => s.def);
 expect(heads.length > 0 && heads.every((s) => ctext[s.line].slice(s.col, s.end) === s.rel), `every head of counter.rofl is where its name is: ${heads.slice(0, 3).map((s) => `${s.rel}@${s.line}:${s.col}`)}`);
 
 // 3. the server over stdio: a broken file gets its error, a hover and a definition answer; each planted defect must turn this red
-type Rpc = { diags: any[]; hover: any; def: any; refs: any; symbols: any; completion: any };
+// a rule beside the JS model's, one name a letter off and one that is like none there
+const SLIP = 'q(C, F) :- resolvess[code](C, F), arg_at[code](C, A, I), zebra_crossing(I).\n';
+type Rpc = { diags: any[]; slip: any[]; typed: any; hover: any; def: any; refs: any; symbols: any; completion: any };
 async function converse(server: string): Promise<Rpc> {
   const broken = pathToFileURL(path.join(ROOT, 'examples/broken.rofl')).href, rv = pathToFileURL(path.join(ROOT, 'examples/review.rofl.md')).href;
+  const slip = pathToFileURL(path.join(ROOT, 'domains/cs/software/code/js/rules/slip.rofl')).href;
   const msgs = [
     { id: 1, method: 'initialize', params: { rootUri: pathToFileURL(ROOT).href, capabilities: {} } },
     { method: 'textDocument/didOpen', params: { textDocument: { uri: broken, languageId: 'rofl', version: 1, text: 'a(1).\nb(X) :- a(X).\nc(X) :- a(X) b(X).\n' } } },
@@ -110,11 +113,14 @@ async function converse(server: string): Promise<Rpc> {
     { id: 4, method: 'textDocument/references', params: { textDocument: { uri: rv }, position: { line: lineOf('<a id="needs">'), character: 10 }, context: { includeDeclaration: false } } },
     { id: 5, method: 'textDocument/documentSymbol', params: { textDocument: { uri: rv } } },
     { id: 6, method: 'textDocument/completion', params: { textDocument: { uri: broken }, position: { line: 0, character: 0 } } },
+    { method: 'textDocument/didOpen', params: { textDocument: { uri: slip, languageId: 'rofl', version: 1, text: SLIP } } },
+    { id: 8, method: 'textDocument/hover', params: { textDocument: { uri: slip }, position: { line: 0, character: SLIP.indexOf('C') } } },
     { id: 7, method: 'shutdown' }, { method: 'exit' },
   ];
   const got = parse(await node([server, '--stdio'], frames(msgs)));
   const res = (id: number) => got.find((m) => m.id === id)?.result;
-  return { diags: got.filter((m) => m.method === 'textDocument/publishDiagnostics' && m.params.uri === broken).flatMap((m) => m.params.diagnostics), hover: res(2), def: res(3), refs: res(4), symbols: res(5), completion: res(6) };
+  const said = (uri: string) => got.filter((m) => m.method === 'textDocument/publishDiagnostics' && m.params.uri === uri).flatMap((m) => m.params.diagnostics);
+  return { diags: said(broken), slip: said(slip), typed: res(8), hover: res(2), def: res(3), refs: res(4), symbols: res(5), completion: res(6) };
 }
 const frames = (msgs: object[]) => msgs.map((m) => { const b = JSON.stringify({ jsonrpc: '2.0', ...m }); return `Content-Length: ${Buffer.byteLength(b)}\r\n\r\n${b}`; }).join('');
 function parse(out: string): any[] {
@@ -130,6 +136,8 @@ function judge(r: Rpc): string[] {
   const out: string[] = [], line = (x: any) => x?.range?.start?.line;
   if (!(r.diags.length === 1 && line(r.diags[0]) === 2 && r.diags[0].range.start.character === 13)) out.push(`diagnostics: ${JSON.stringify(r.diags)}`);
   if (!/\*\*blocked\*\* — arity 2/.test(r.hover?.contents?.value ?? '') || !r.hover.contents.value.includes(`examples/review.rofl.md:${lineOf('<a id="blocked">') + 1}`)) out.push(`hover: ${JSON.stringify(r.hover)}`);
+  if (!(r.slip.length === 1 && r.slip[0].severity === 3 && r.slip[0].range.start.character === SLIP.indexOf('resolvess') && /is it resolves\?$/.test(r.slip[0].message))) out.push(`a slip in a name: ${JSON.stringify(r.slip)}`);
+  if (!/^\*\*C\*\*: invocation\n\n- invocation, argument 1 of `arg_at`: passes\(/.test(r.typed?.contents?.value ?? '')) out.push(`hover on a variable: ${JSON.stringify(r.typed)}`);
   if (!(r.def?.length === 1 && line(r.def[0]) === lineOf('<a id="needs">'))) out.push(`definition: ${JSON.stringify(r.def)}`);
   if (!(r.refs?.length && r.refs.every((x: any) => x.uri.endsWith('review.rofl.md')) && r.refs.some((x: any) => line(x) === lineOf('<a id="blocked">')))) out.push(`references: ${JSON.stringify(r.refs)}`);
   if (!['owns', 'needs', 'covered', 'blocked', 'mergeable'].every((s) => r.symbols?.some((x: any) => x.name === s))) out.push(`symbols: ${JSON.stringify(r.symbols)}`);
@@ -140,6 +148,8 @@ const SERVER = path.join(ROOT, 'lsp/server.ts');
 const MUTANTS: Record<string, [RegExp, string]> = {
   'drops diagnostics': [/diagnostics: k\.diags\.map/, 'diagnostics: k.diags.slice(0, 0).map'],
   'hover says nothing': [/return k && rel \? \{ contents/, 'return false && rel ? { contents'],
+  'a slip is not said': [/k\.diags\.push\(\.\.\.strangers/, '[].push(...strangers'],
+  'a variable has no type': [/if \(v\) return/, 'if (false) return'],
   'definition takes uses': [/s\.rel === rel && s\.def\)\.map/, 's.rel === rel && !s.def).map'],
   'references give the heads': [/\(!s\.def \|\| context\?\.includeDeclaration\)/, '(s.def || context?.includeDeclaration)'],
   'reads through a link': [/return allowed\(p, file\) \? text\(p\)/, 'return ours(p) ? text(p)'],

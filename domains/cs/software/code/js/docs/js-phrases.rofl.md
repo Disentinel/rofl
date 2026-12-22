@@ -83,7 +83,7 @@ Declared as facts:
 | `tdz_cand` | "is_a_dead_zone_candidate_of(node E, declarator D)" |
 | `tdz_deferred` | "is_deferred_for(node E, declarator D)" |
 | `tdz_at` | "is_in_the_dead_zone_of(node E, declarator D)" |
-| `assigned` | "is_written_by(assignment A, target T:2, name Name:3, value node Src:4, in file File:5)" |
+| `assigned` | "is_written_by(assignment A, target T, name Name, value node Src, in file File)" |
 | `assign_binder` | "is_written_into(assignment A, declarator D)" |
 | `assign_param` | "is_written_into_a_parameter_of(assignment A, function F)" |
 | `assign_dead` | "is_written_in_the_dead_zone(assignment A)" |
@@ -381,10 +381,10 @@ Declared as facts:
 |---|---|
 | `ambiguous_call` | "has_two_callees(call C, function F, function G)" |
 | `default_conflict` | "has_two_default_exports(file F, node A, node B)" |
-| `default_internal_conflict` | "has_two_default_internals(node E, node A, node B)" |
+| `default_internal_conflict` | "has_two_default_internals(node E, name A, name B)" |
 | `eff_mod_two_names` | "has_two_module_effects(file F, effect A, effect B)" |
 | `export_binding_conflict` | "has_two_export_bindings(node Sp, name A, name B)" |
-| `export_internal_conflict` | "has_two_internal_bindings(node Sp, node A, node B)" |
+| `export_internal_conflict` | "has_two_internal_bindings(node Sp, name A, name B)" |
 
 ## THE REST OF THE MODEL, SIGNED BY HAND (Vadim: sign the remaining 543).
 

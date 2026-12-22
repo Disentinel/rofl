@@ -4765,3 +4765,9 @@ work_state(w_side_effects_notebook_node_ids_stale, done).
 work(w_nb_check_not_in_ci,
   "THE NOTEBOOK CHECKS ARE NOT IN CI, AND RED BEYOND THE SIDE-EFFECT NOTEBOOK (2026-12-22). `npm run test:nb` (scripts/nb_check.ts, 111 checks in 3 shards) runs in no workflow. Four of its checks (W1-W3, R1) take 70 s on the fast build in the container; shard 1/3 alone passes two minutes and dies on examples/notebook/typed.rofl.md (`nothing asked - not everything was read`, exit 2, then JSON.parse of that text at typedV8). Adding it is not seconds: first make the three shards green, then one CI job per shard beside `model`, a few minutes each. Cost to price before adding: each shard's time on the CI runner.").
 work_state(w_nb_check_not_in_ci, open).
+work(w_phrases_of_no_relation,
+  "76 of the 905 relations js-phrases.rofl gives a phrase are concluded and given nowhere in the tree (2026-12-22, f_a_phrase_nobody_checks_goes_stale). Take them out, and hold the rest by a check: a phrase whose relation is gone, or whose argument numbers are not 0 to N-1, is red.").
+work_state(w_phrases_of_no_relation, open).
+work(w_lsp_sweep_is_red,
+  "`npm run test:lsp` runs in no workflow and its sweep is red without it being said (2026-12-22): on 4 cores a slice takes 55-85 s and is killed at 55, and the notebooks under domains/cs/software/code/js/docs and rust/std/std-effects.rofl have errors its list of refused files does not name. Its other two parts, the planted defects and the server over stdio, are green in 20 s. Next: list or mend those files, then one CI step.").
+work_state(w_lsp_sweep_is_red, open).
