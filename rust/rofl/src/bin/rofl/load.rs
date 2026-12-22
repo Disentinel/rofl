@@ -91,6 +91,23 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
 /// not take it back.
 pub static ANSWERED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
+/// The name an empty answer asked for, where the question takes a function's name.
+static MISSED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// A question by a name that found nothing is asked the names near it, by the question `near_name[code]` over the
+/// same files, and says them where there are some (there are none where the name is one).
+fn say_near(o: &Opts) {
+    let Some(name) = MISSED.lock().unwrap().take() else { return };
+    if o.json || !o.files.iter().any(|f| f.ends_with("js-search.rofl")) { return }
+    let q = format!("near_name[code](\"{name}\", Name, D)");
+    let exe = std::env::current_exe().unwrap_or_else(|_| "rofl".into());
+    let Ok(out) = std::process::Command::new(exe).arg("ask").arg(&q).args(&o.files).stderr(std::process::Stdio::null()).output() else { return };
+    let near = String::from_utf8_lossy(&out.stdout);
+    if out.status.success() && !near.starts_with("(empty)") {
+        print!("nothing is named \"{name}\"; the nearest names (`rofl ask '{q}'`):\n{near}");
+    }
+}
+
 /// The first line of a partial answer (src/repl.ts says the same).
 pub const PARTIAL_HEAD: &str = "[partial answer: the rows below may be short of the whole answer]";
 
@@ -490,6 +507,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             let (refused, partial) = answers(&mut s, &o, false, None);
             if refused { std::process::exit(QUESTION_REFUSED); }
             if partial { std::process::exit(PARTIAL); }
+            drop(s);
+            say_near(&o);
             return;
         }
     }
@@ -546,6 +565,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     keep_image();
     if refused { std::process::exit(QUESTION_REFUSED); }
     if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
+    drop(s);
+    say_near(&o);
 }
 
 /// The kept world `k`, opened when its files and walls are this run's and nothing it was kept from has moved; else refused.
@@ -1450,6 +1471,9 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
         if sarif() {
             if let Q::Ask(l) = q { if !bad { found.extend(crate::sarif::results(l, &js)); } else { println!("{js}") } }
         } else if o.json { println!("{js}") } else { println!("{text}\n") }
+        if o.qs.len() == 1 && text == "(empty)" {
+            *MISSED.lock().unwrap() = if let Q::Ask(l) = q { crate::name_asked(l).map(String::from) } else { None };
+        }
     }
     if sarif() && !refused {
         let asked: Vec<String> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.clone()) } else { None }).collect();

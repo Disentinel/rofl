@@ -285,3 +285,4 @@ shape_ok(rejecting, twin_bodies, "unread: found when the lint first ran over thi
 shape_ok(source, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(tagged_quasi, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(thrower_name, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(nn_src, cross_product, "small_set: a switch, not a join: near[search] holds the one name the question misspelt, and nothing is read while it holds none").

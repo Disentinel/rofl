@@ -4696,10 +4696,16 @@ work(w_one_live_world_for_two_projects,
 work_state(w_one_live_world_for_two_projects, open).
 work(w_agents_skip_rofl_on_flow_questions,
   "AGENTS ASK ROFL ON NAME QUESTIONS AND GREP THE REST (held-out clean run, 2026-12-20). With the world found by itself, 3 of 8 ROFL agents asked rofl first (both name-definition-callers batches, one effects batch), against 6 of 8 codegraph agents with a 6-line block; the batches of exceptions, request fields, field writes, dead code, effects and timers were answered by grep and reading, right. The ROFL block is 17 lines, codegraph's 6. Next: measure a short block (four questions, the rest in `rofl --help`) and one that names the kinds of question grep answers badly.").
-work_state(w_agents_skip_rofl_on_flow_questions, open).
+work_state(w_agents_skip_rofl_on_flow_questions, done).
 work(w_misspelt_name_question,
   "NO QUESTION FINDS A MISSPELT NAME (held-out clean run, 2026-12-20). The ask-first lines said fn_label[flow] finds 'a misspelt name'; it matches exactly, so `fn_label[flow](F, \"exponentalBackof\")` is empty and every agent fell back to grep -i. codegraph query finds it. The line no longer says so. Next: a near-name question (edit distance or the words of does[search]) over fn_label.").
-work_state(w_misspelt_name_question, open).
+work_state(w_misspelt_name_question, done).
+work(w_throw_caught_misses_catch_of_async,
+  "`throw_caught[error]` DOES NOT FOLLOW A REJECTION INTO `.catch` (held-out tasks on trpc, 2026-12-22). getFetch throws inside async fetchHTTPResponse, the promise goes back through two awaits to `request.catch(...)` at httpLink.ts:158: the answer is `(empty)` and the agent traced it by reading. Also empty for the throw of fetchDirectCss that ThemeInstaller.tsx:130 catches (the promise is passed as an argument and awaited in the callee). `throw_out[error]` says the functions it gets out of. Next: a rejection that reaches `.catch`/`.then(_, f)` or an `await` in a try is caught there.").
+work_state(w_throw_caught_misses_catch_of_async, open).
+work(w_answers_carry_node_ids,
+  "AN AGENT PAYS FOR NODE IDS IT CAN NOT USE (bench of 2026-12-22). Each row of `rofl ask` opens with `S = n0748a94b412be726_fa05vis5coii6, C = ...` and says File:Line under it; all 8 agents asked rofl first and spent 631K tokens against 559K of the run where 3 of 8 did. Next: measure how much of an answer is ids, and say the row by its places where every node has one.").
+work_state(w_answers_carry_node_ids, open).
 work(w_hard_bench_capacity,
   "ROFL DOES NOT HOLD THE SLICE OF VSCODE WHERE GREP WOULD STRAIN (hard bench, 2026-12-20). src/vs/base + platform without tests, 1736 files: the first question ran 572 s and stopped at the 10 GB cap on a 4-core 15 GB container; without platform/agentHost, 1018 files, it answers in 86 s at a 15.1 GB heap peak (12.7 GB resident), the second kind of question 98 s more to go live. codegraph indexes the same in 13 s. Next: what of the 15 GB is the JS model rules and what the tree (rofl explain on the 1018-file world), and the spill path for the 1736 files.").
 work_state(w_hard_bench_capacity, done).
