@@ -40,7 +40,7 @@ other_channel(S, V) :- side_effect_value(S, ipc, V), V != "vscode:hello".
 
 ? port_from_env(S)
 never other_channel(S, V)
-why side_effect_value(n6ce3b3e159e9764b_jn80tseuu4, ipc, "vscode:hello")
+why side_effect_at("mini/node/main.ts", 20, ipc, "vscode:hello")
 ```
 
 > Why a value reaches a site: first the steps the value took, one line each, where the value changes file said so;
@@ -49,17 +49,17 @@ why side_effect_value(n6ce3b3e159e9764b_jn80tseuu4, ipc, "vscode:hello")
 > crosses from the caller's file into `pfs.ts`; the port crosses twice, as an export and as an argument.
 
 ```datalog
-why side_effect_value(nd100d8f9c1968a85_vrukhc1b4n1, fs_mutation, "/tmp/settings.json")
-why side_effect_value(n34efd0fd49e79fa1_9atl92avtk7, listen, 8080)
+why side_effect_at("mini/node/pfs.ts", 5, fs_mutation, "/tmp/settings.json")
+why side_effect_at("mini/node/server.ts", 6, listen, 8080)
 ```
 
 > A path built from parts (`paths.ts`, domains/cs/software/code/js/rules/js-concat.rofl): a `path.join`, a template, a `dirname` and a `+=` in a
 > loop. Where every part is literal the value is its TEXT, a term the host renders (`join(join("/opt/app", "out"),
 > "settings.json")` is `/opt/app/out/settings.json`); where a part is unknown it is a FORM, the part kept as
-> `ref(P)`; the loop unfolds three levels and the rest is the `+=` itself, `node(X)`. `part_value` lists what each
-> part of a composed value may be.
+> `ref(P)`; the loop unfolds three levels and the rest is the `+=` itself, `node(X)`. `part_at` lists what each
+> part of the composed value at a file and line may be.
 
 ```datalog
 ? side_effect_form(S, F, T)
-? part_value[flow](ndbdc6130c943fdee_99vc46l7h86, I, V)
+? part_at("mini/node/paths.ts", 25, I, V)
 ```
