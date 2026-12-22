@@ -773,19 +773,43 @@ member_unknown[audit](C) :- member_call[flow](C, _, _), not call_finds[flow](C),
 type_decl[code](T, Name, File) :- object[type](T), parent[tree](T, I), binds[type](I, Name), at[tree](T, File, _).
 type_decl[code](T, Name, File) :- decl[value](T, class), own_name[code](T, Name, File, around).
 -- the type an annotation states: itself, or the one part of a union that is not `undefined`
--- or `null` (`IFoo | undefined`: a member call throws on either)
+-- or `null` (`IFoo | undefined`: a member call throws on either); a type that is read through to another
+-- (`readonly X[]`, `Readonly<X>`) is peeled first (`peel[code]`)
 edb(nullish_type).
 nullish_type("undefined").
 nullish_type("null").
 -- the type a place is declared as, an annotation or a cast (`x as IFoo`, `<IFoo>x`), in the world of values or of types;
 -- an interface's `extends` states its type in itself.
 nullish[code](Y)           :- ref[type](Y, Name), nullish_type(Name).
-union_part[code](U, Y)     :- binary[type](U, "|", _, _), nth[tree](U, _, Y), not nullish[code](Y).
-union_parts[code](U)       :- union_part[code](U, Y1), union_part[code](U, Y2), Y1 != Y2.
-type_at[code](A, X)        :- declared[value](A, X), not binary[type](X, "|", _, _).
-type_at[code](A, X)        :- declared[type](A, X), not binary[type](X, "|", _, _).
-type_at[code](A, Y)        :- declared[value](A, U), union_part[code](U, Y), not union_parts[code](U).
-type_at[code](A, Y)        :- declared[type](A, U), union_part[code](U, Y), not union_parts[code](U).
+-- WHAT IS WRITTEN AS A TYPE, peeled: the types a type stands for once `readonly`, the library's wrappers that keep
+-- the members (`Readonly<X>`) and the parts `undefined` and `null` are taken off; a union gives each of its parts
+type_word_at[code](X) :- declared[value](_, X).
+type_word_at[code](X) :- declared[type](_, X).
+type_word_at[code](X) :- assign[type](A, A, X).
+type_word_at[code](Z) :- arg_type[code](_, _, Z).
+type_word_at[code](Y) :- oxc_c[ast_oxc](_, heritage_type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, _, Y).
+type_word_at[code](Y) :- type_at[code](Y, Y).
+arg_type[code](X, I, Z) :- type_word_at[code](X), nth[tree](X, I, Z), not union_type[code](X).
+arg_type[code](E, I, Z) :- call_like[code](E), oxc_c[ast_oxc](E, type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, I, Z).
+union_type[code](U) :- oxc_k[ast_oxc](U, tsunion_type), nth[tree](U, 1, _).
+union_part[code](U, Y)  :- union_type[code](U), nth[tree](U, _, Y), not nullish[code](Y).
+union_parts[code](U)    :- union_part[code](U, Y1), union_part[code](U, Y2), Y1 != Y2.
+union_parts[code](U)    :- through[code](U, V), union_parts[code](V).
+edb(keeps_members).
+keeps_members("Readonly"). keeps_members("Partial"). keeps_members("Required"). keeps_members("NonNullable").
+keeps_members("Pick"). keeps_members("Omit").
+through[code](X, Y) :- unary[type](X, "readonly", Y).
+through[code](X, Y) :- callee[type](X, N), ref[type](N, Name), keeps_members(Name), nth[tree](X, 0, Y).
+through[code](X, Y) :- oxc_k[ast_oxc](X, tsparenthesized_type), oxc_c[ast_oxc](X, type_annotation, 0, Y).
+through[code](X, Y) :- union_part[code](X, Y).
+peels[code](X) :- through[code](X, _).
+peel[code](X, X) :- type_word_at[code](X), not peels[code](X).
+peel[code](X, Y) :- type_word_at[code](X), under[code](X, Y), not peels[code](Y).
+under[code](X, Y) :- through[code](X, Y).
+under[code](X, Y) :- through[code](X, Z), under[code](Z, Y).
+type_at[code](A, Y)        :- declared[value](A, U), peel[code](U, Y), not union_parts[code](U).
+type_at[code](A, Y)        :- declared[type](A, U), peel[code](U, Y), not union_parts[code](U).
+type_at[code](Y, Y)        :- peel[code](_, Y).
 type_at[code](H, H)        :- extends[type](_, H).
 -- a name in type position: a type reference, with or without arguments
 type_name_at[code](A, Name, File) :- type_at[code](A, X), passes[type](X, N), ref[type](N, Name), at[tree](X, File, _).
@@ -815,6 +839,17 @@ names_type[flow](A, T) :- type_name_at[code](A, Name, File), binding[code](D, Sp
                           export_type[flow](Target, "default", T).
 -- the type of a member by its key, `App["scene"]`: what the member of the type is declared as
 type_at[code](O, O) :- type_at[code](_, X), member[type](X, O, _).
+-- a name of a module taken whole, `import * as model` and `m: model.ITextModel`
+names_type[flow](A, T) :- space_type[code](A, Name, D), module_target[code](D, Target), export_type[flow](Target, Name, T).
+space_type[code](A, Name, D) :- type_at[code](A, X), type_word[code](X, N), member[type](N, O, Name), ref[type](O, Space),
+                                at[tree](X, File, _), binding[code](D, _, Space, "*"), at[tree](D, File, _).
+type_word[code](X, N) :- passes[type](X, N).
+type_word[code](X, N) :- callee[type](X, N).
+-- a type written in place (`w: { model: Model }`) is the type it writes, and a name of a type that only stands for
+-- another (`type Row = Cell`) names that one too
+names_type[flow](A, X) :- type_at[code](A, X), object[type](X).
+names_type[flow](A, T) :- names_type[flow](A, L), alias_body[code](L, X), names_type[flow](X, T).
+names_lib[flow](A, P)  :- names_type[flow](A, L), alias_body[code](L, X), names_lib[flow](X, P).
 names_type[flow](A, T2) :- type_at[code](A, X), member[type](X, O, Key), names_type[flow](O, T),
                            member_type_at[flow](T, Key, S), names_type[flow](S, T2).
 -- a library type by its prototype (`m: Map<K, V>`), where the corpus declares no such name
@@ -831,6 +866,13 @@ keyword_prototype("number", number).
 keyword_prototype("boolean", boolean).
 keyword_prototype("bigint", bigint).
 keyword_prototype("Array", array).
+-- the library's read-only views of its collections: interfaces with no value of their own
+edb(view_prototype).
+view_prototype("ReadonlyArray", array).
+view_prototype("ReadonlyMap", map).
+view_prototype("ReadonlySet", set).
+names_lib[flow](A, P)  :- type_name_at[code](A, Name, File), view_prototype(Name, P),
+                          not type_decl[code](_, Name, File), not imports_name[code](Name, _, _, File).
 names_lib[flow](A, P)  :- type_at[code](A, X), ref[type](X, Name), keyword_prototype(Name, P).
 
 -- what a type has, and where it cannot be known whole
@@ -843,7 +885,9 @@ param_property[code](P, Key, X) :- has[value](_, P), assign[value](P, P, X), key
 type_base[flow](T, B)     :- extends[type](T, H), names_type[flow](H, B).
 type_base[flow](T, B)     :- super_of[flow](T, B).
 type_member[flow](T, Key) :- type_base[flow](T, B), type_member[flow](B, Key).
-type_open[flow](T)        :- type_decl[code](T, _, _), has[type](T, S), keyed_by[type](S, _).
+type_open[flow](T)        :- any_key[flow](T, _).
+any_key[flow](T, S)       :- type_owner[flow](T), has[type](T, S), keyed_by[type](S, _).
+type_open[flow](T)        :- alias_other[code](T).
 type_open[flow](T)        :- extends[type](T, H), not names_type[flow](H, _).
 type_open[flow](T)        :- class_like[flow](T), extends[value](T, _), not super_of[flow](T, _).
 type_open[flow](T)        :- type_base[flow](T, B), type_open[flow](B).
@@ -852,12 +896,16 @@ type_open[flow](T)        :- type_base[flow](T, B), type_open[flow](B).
 -- A class writes a field it declares in [type] only: `declare x: T`, `abstract x: T`.
 type_owner[flow](T) :- type_decl[code](T, _, _).
 type_owner[flow](T) :- class_like[flow](T).
+type_owner[flow](X) :- peel[code](_, X), object[type](X).
 member_type_at[flow](T, Key, S) :- type_owner[flow](T), has[type](T, S), not value[type](S, _),
                                    not static[value](S), not private[value](S), key[type](S, Key), declared[type](S, _).
 member_type_at[flow](T, Key, S) :- class_like[flow](T), has[value](T, S), not body[value](S, _),
                                    not static[value](S), not private[value](S), key[value](S, Key), declared[value](S, _).
 member_type_at[flow](T, Key, X) :- class_method_of[flow](T, M), ctor_method[code](M),
                                    parent[tree](M, P), param_property[code](P, Key, X), declared[value](X, _).
+-- a getter is read as a member of the type it returns
+member_type_at[flow](T, Key, M) :- class_method_of[flow](T, M), getter[value](M, M), not static[value](M), not private[value](M),
+                                   key[value](M, Key), declared[value](M, _).
 member_type[flow](T, Key, T2) :- member_type_at[flow](T, Key, A), names_type[flow](A, T2).
 member_type[flow](T, Key, T2) :- type_base[flow](T, B), member_type[flow](B, Key, T2).
 member_lib[flow](T, Key, P)   :- member_type_at[flow](T, Key, A), names_lib[flow](A, P).
@@ -907,6 +955,10 @@ type_decl[code](A, Name, File) :- assign[type](A, A, FT), param[type](FT, _, _),
 -- `type Props = { scene: Scene }`: the object type is what the name declares
 type_decl[code](X, Name, File) :- assign[type](A, A, X), object[type](X), parent[tree](A, I), binds[type](I, Name),
                                   at[tree](A, File, _).
+-- a name of any other type: a union (`type Expr = Key | Not`), an intersection, a name of a name (`type Rows = Row[]`)
+alias_other[code](A)           :- assign[type](A, A, X), oxc_k[ast_oxc](A, tstype_alias_declaration), not object[type](X), not param[type](X, _, _).
+type_decl[code](A, Name, File) :- alias_other[code](A), parent[tree](A, I), binds[type](I, Name), at[tree](A, File, _).
+alias_body[code](A, Y)         :- alias_other[code](A), assign[type](A, A, X), peel[code](X, Y), not union_parts[code](X).
 fn_typed[flow](F, FT) :- declarator_id[code](D, I), names_type[flow](I, A), assign[type](A, A, FT), var_decl[code](D),
                          assign[value](D, _, F), fn_node[code](F).
 fn_typed[flow](F, FT) :- declarator_id[code](D, I), type_at[code](I, FT), param[type](FT, _, _), var_decl[code](D),
@@ -919,6 +971,7 @@ pat_type[flow](R, X) :- ctx_param[flow](F, J, P), param[value](F, J, R), pattern
 declared[flow](U, T)   :- ctx_param[flow](F, J, P), param_of[flow](F, J, Name), names_type[flow](P, T), param_use[flow](F, Name, U).
 declared_lib[flow](E, L) :- declarator_id[code](D, I), names_lib[flow](I, L), sees_binder[code](E, D).
 declared[flow](T, CD)  :- class_method_of[flow](CD, M), not static[value](M), this_host[flow](M, T).
+declared[flow](T, CD)  :- class_field_this[flow](CD, P), not static[value](P), this_host[flow](P, T).
 declared[flow](N, T2)  :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T),
                           selects[flow](N, Key), member_type[flow](T, Key, T2).
 declared_lib[flow](N, L) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T),
@@ -932,6 +985,9 @@ declared[flow](E, T)     :- new_of[code](E, Name, File), imports_name[code](Name
                             module_target[code](D, Target), export_type[flow](Target, Orig, T).
 new_of[code](E, Name, File) :- construct[value](E), at[tree](E, File, _), callee[value](E, N),
                                ref[value](N, Name).
+-- `new Map<K, V>()` of the library's own
+declared_lib[flow](E, P) :- new_of[code](E, Name, File), lib_global_prototype(Name, P), not type_decl[code](_, Name, File),
+                            not imports_name[code](Name, _, _, File).
 declared[flow](E, T)     :- cast[code](E), names_type[flow](E, T).
 declared_lib[flow](E, P) :- cast[code](E), names_lib[flow](E, P).
 cast[code](E)            :- passes[value](E, _), declared[value](E, _).

@@ -72,7 +72,6 @@ Reads:
   - <a id="strict"></a>`strict`
 - from outside these files, in the type:
   - <a id="access"></a>`access`
-  - <a id="binary"></a>`binary`
   - <a id="frozen"></a>`frozen`
 - from outside these files, in the value:
   - <a id="ambient"></a>`ambient`
@@ -80,6 +79,7 @@ Reads:
   - <a id="assign"></a>`assign`
   - <a id="async"></a>`async`
   - <a id="awaits"></a>`awaits`
+  - <a id="binary"></a>`binary`
   - <a id="binds"></a>`binds`
   - <a id="body"></a>`body`
   - <a id="call"></a>`call`
@@ -3322,7 +3322,7 @@ In the code:
 3. if [`literal`](#literal)(E, V) and `int` is type_of(V);
 4. if [`literal`](#literal)(E, float(something));
 5. if [`template`](#template)(E);
-6. if [`binary`](#binary)(E, something, something, something) in the value, unless [`assign`](#assign)(E, something, something);
+6. if [`binary`](#binary)(E, something, something, something), unless [`assign`](#assign)(E, something, something);
 7. if [`call`](#call)(E), unless [`construct`](#construct)(E), unless [`optional`](#optional)(E).
 
 <a id="keyed_key_arg"></a>`keyed_key_arg`(C, X) either:
@@ -8282,7 +8282,7 @@ D takes its value from a node E if all of:
 
 In the code:
 
-<a id="bin_op"></a>`bin_op`(E, Op, L, R) if [`binary`](#binary)(E, Op, L, R) in the value, unless [`assign`](#assign)(E, something, something).
+<a id="bin_op"></a>`bin_op`(E, Op, L, R) if [`binary`](#binary)(E, Op, L, R), unless [`assign`](#assign)(E, something, something).
 
 <a id="logic_op"></a>`logic_op`(E, Op, L, R) if [`logical`](#logical)(E, Op, L, R), unless [`assign`](#assign)(E, something, something).
 

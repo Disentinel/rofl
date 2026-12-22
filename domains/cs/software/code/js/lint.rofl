@@ -287,3 +287,10 @@ shape_ok(source, twin_bodies, "unread: found when the lint first ran over this m
 shape_ok(tagged_quasi, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(thrower_name, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(nn_src, cross_product, "small_set: a switch, not a join: near[search] holds the one name the question misspelt, and nothing is read while it holds none").
+lint_no_instance(handed_param, "a call and the uses of a parameter of the function written in it: one place, not what it runs").
+shape_ok(dispatch, instances_meet, "known_loss: a member called on a declared type runs what the field of that name holds in any class below it: the type names the class, not the object. 1018 files of vscode: 36 s with it, 35 s without; 2405: 210 s, 199 s").
+shape_ok(up, twin_bodies, "disjoint: the bases of a type and what stands below it, two closures from one start").
+shape_ok(below, twin_bodies, "disjoint: the bases of a type and what stands below it, two closures from one start").
+shape_ok(declared, twin_bodies, "disjoint: `this` in a field's initialiser, by its class and by the value it holds").
+shape_ok(may_be, twin_bodies, "disjoint: `this` in a field's initialiser, by its class and by the value it holds").
+shape_ok(type_word_at, twin_bodies, "disjoint: the written types, a part of the nodes that hold a role (roled), which counts every kind of node").

@@ -53,11 +53,10 @@ Reads:
   - <a id="at"></a>`at`
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
-- from outside these files, in the type:
-  - <a id="binary"></a>`binary`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
+  - <a id="binary"></a>`binary`
   - <a id="binds"></a>`binds`
   - <a id="discards"></a>`discards`
   - <a id="executes_if"></a>`executes_if`
@@ -198,7 +197,7 @@ In the task:
    - [`home_of`](js-dataflow.rofl.md#home_of)(W, F);
    - [`suspends`](js-controlflow.rofl.md#suspends)(X, F, `later`) in the value;
    - [`inside`](#inside)(W, X);
-   - [`binary`](#binary)(N, something, L, X) in the value;
+   - [`binary`](#binary)(N, something, L, X);
    - [`inside`](#inside)(W, N);
 2. if all of:
    - [`outside`](#outside)(D, F);
@@ -206,7 +205,7 @@ In the task:
    - [`home_of`](js-dataflow.rofl.md#home_of)(W, F);
    - [`suspends`](js-controlflow.rofl.md#suspends)(X, F, `later`) in the value;
    - [`inside`](#inside)(W, X);
-   - [`binary`](#binary)(N, something, L, Rt) in the value;
+   - [`binary`](#binary)(N, something, L, Rt);
    - [`inside`](#inside)(Rt, X);
    - [`inside`](#inside)(W, N).
 
@@ -337,11 +336,11 @@ In the task:
 
 1. if all of:
    - [`guards`](#guards)(something, something, G);
-   - [`binary`](#binary)(G, Op, something, something) in the value;
+   - [`binary`](#binary)(G, Op, something, something);
    - [`value_cmp`](#value_cmp)(Op);
 2. if all of:
    - [`guards`](#guards)(something, something, G);
-   - [`binary`](#binary)(G, Op, L, R) in the value;
+   - [`binary`](#binary)(G, Op, L, R);
    - [`eq_cmp`](#eq_cmp)(Op);
    - unless [`literal`](#literal)(L, `null`);
    - unless [`ref`](#ref)(L, "undefined");
