@@ -21,6 +21,7 @@ rules/js-attrs.rofl
 rules/js-modules.rofl
 rules/js-concat.rofl
 rules/js-surface.rofl
+rules/js-values.rofl
 ../graph/effects/vocabulary.rofl
 ../graph/effects/typescript.rofl
 rules/js-api-effects.rofl

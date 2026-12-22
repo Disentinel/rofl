@@ -1,0 +1,31 @@
+-- models/engine/migrate.rofl — A MOVE OF RULES SAID AS AN INTENT, `migrate(R, To)`: rule R is to stand in the file To.
+-- The rules are read as facts (the kernel's reflection of the files loaded beside this one, scanners/rules_at.ts for where
+-- each is written), and the answer is what the move needs and what it breaks, before a line is moved.
+--
+--   migrate(R, To)          the intent, said by a rule of the plan (models/engine/migrate-flow.rofl)
+--   loads(W, File)          the world W loads File once the move is made
+--   mg_move(R, From, To)    what is left to do: empty when the move is made
+--   mg_gap(W, R, H, B)      in W the rule R reads H[B], which some rule of the model concludes and no rule of W does
+--   mg_short(W, R, H, B)    the same where W still has some rule of H[B], but not all: an answer of W may be fewer
+--   mg_torn(H, B, F, G)     the rules of H[B] end up in two files, F and G
+--   mg_reader(R, H, B)      a rule that stays and reads a relation whose every rule moves: to be switched, or fed anew
+edb(rule_at).
+mg_head(R, H, B)   :- conclusion_lit(R, 1, $lit(H, B, _, _)), rule_at(R, _, _, _).
+mg_reads(R, H, B)  :- premise_lit(R, _, $lit(H, B, _, _)), rule_at(R, _, _, _).
+mg_reads(R, H, B)  :- premise_lit(R, _, $not($lit(H, B, _, _))), rule_at(R, _, _, _).
+mg_moves(R)        :- migrate(R, _).
+mg_after(R, To)    :- migrate(R, To).
+mg_after(R, F)     :- rule_at(R, F, _, _), not mg_moves(R).
+mg_move(R, F, To)  :- migrate(R, To), rule_at(R, F, _, _), F != To.
+
+mg_in(W, R)        :- loads(W, F), mg_after(R, F).
+mg_has(W, H, B)    :- mg_in(W, R), mg_head(R, H, B).
+mg_known(H, B)     :- mg_head(_, H, B).
+mg_lacks(W, H, B)  :- mg_world(W), mg_known(H, B), not mg_has(W, H, B).
+mg_world(W)        :- loads(W, _).
+mg_gap(W, R, H, B) :- mg_in(W, R), mg_reads(R, H, B), mg_lacks(W, H, B).
+mg_out(W, R2)      :- mg_world(W), rule_at(R2, _, _, _), not mg_in(W, R2).
+mg_short(W, R, H, B) :- mg_out(W, R2), mg_head(R2, H, B), mg_has(W, H, B), mg_reads(R, H, B), mg_in(W, R).
+mg_torn(H, B, F, G) :- mg_head(R, H, B), mg_head(R2, H, B), mg_moves(R), mg_after(R, F), mg_after(R2, G), F != G.
+mg_stays(H, B)     :- mg_head(R, H, B), not mg_moves(R).
+mg_reader(R, H, B) :- mg_reads(R, H, B), mg_known(H, B), not mg_stays(H, B), not mg_moves(R).

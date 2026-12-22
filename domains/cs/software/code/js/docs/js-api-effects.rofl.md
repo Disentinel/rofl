@@ -26,10 +26,11 @@ Reads:
 - from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [callee_of](js-callgraph.rofl.md#callee_of), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [obj_member_fn](js-callgraph.rofl.md#obj_member_fn), [runs](js-callgraph.rofl.md#runs), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
 - from js-callgraph, in the flow: [declared_lib](js-callgraph.rofl.md#declared_lib)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [cjs_module_exports](js-dataflow.rofl.md#cjs_module_exports), [external_import](js-dataflow.rofl.md#external_import), [external_module](js-dataflow.rofl.md#external_module), [free_global](js-dataflow.rofl.md#free_global), [pat_local](js-dataflow.rofl.md#pat_local)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [input_node](js-dataflow.rofl.md#input_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [node_of](js-dataflow.rofl.md#node_of)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect), [api_none](js-es-effects.rofl.md#api_none)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target), [require_site](js-modules.rofl.md#require_site), [spec_imported](js-modules.rofl.md#spec_imported)
 - from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label)
+- from js-values, in the flow: [input_node](js-values.rofl.md#input_node)
 - from outside these files, in the main:
   - <a id="api_spec_mark"></a>`api_spec_mark`
   - <a id="effect"></a>`effect`
@@ -352,14 +353,14 @@ In the effect:
    - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
    - [the callee](js-callgraph.rofl.md#callee_of) of C is a node N;
    - [`may_be`](#may_be)(N, `input`, S);
-   - [`input_node`](js-dataflow.rofl.md#input_node)(S, G);
+   - [`input_node`](js-values.rofl.md#input_node)(S, G);
    - [`input_param`](js-dataflow.rofl.md#input_param)(S, F, I);
 2. if all of:
    - an invocation C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
    - [the callee](js-callgraph.rofl.md#callee_of) of C is a node M;
    - [`member`](#member)(M, X, K);
    - [`may_be`](#may_be)(X, `input`, S);
-   - [`input_node`](js-dataflow.rofl.md#input_node)(S, O);
+   - [`input_node`](js-values.rofl.md#input_node)(S, O);
    - O [has the member function](js-callgraph.rofl.md#obj_member_fn) G at a key K;
    - [`input_param`](js-dataflow.rofl.md#input_param)(S, F, I).
 

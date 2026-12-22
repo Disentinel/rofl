@@ -1,0 +1,12 @@
+-- models/engine/migrate-flow.rofl — THE MOVE OF THE JS MODEL'S VALUES BETWEEN FUNCTIONS into a file of their own, so that a
+-- world may load what the text says without them, and the walk of values in their place.
+between(input_node). between(input_lit). between(via_sum). between(via_holds). between(wput). between(wputc). between(wputm).
+between(lset). between(at_call). between(rest_elem). between(handed_node). between(handed_lit).
+between(ret_own). between(ret_hop). between(ret_field). between(ret_pfield). between(ret_fcall). between(ret_phop).
+between(ret_pfcall). between(ret_self). between(ret_inst). between(ret_input). between(ret_undef). between(ret_this).
+between(ret_param_at). between(ret_param_node). between(ret_param_lit). between(ret_plain_node). between(ret_plain_lit).
+migrate(R, "domains/cs/software/code/js/rules/js-values.rofl") :- concludes(R, H), between(H), rule_at(R, _, _, _).
+loads(js, F)      :- rule_at(_, F, _, _).
+loads(js, F)      :- migrate(_, F).
+loads(js_text, F) :- rule_at(_, F, _, _), not mg_new(F).
+mg_new(F)         :- migrate(_, F).

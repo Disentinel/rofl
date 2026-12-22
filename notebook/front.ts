@@ -7,7 +7,7 @@ export const MODEL_FILES = ['boot.rofl', 'domains/cs/software/code/roles/roles.r
   'domains/cs/software/code/js/facts/js-effects.rofl', 'domains/cs/software/code/js/facts/js-globals.rofl', 'domains/cs/software/code/js/facts/js-host.rofl', 'domains/cs/software/code/js/facts/js-host-surface.rofl', 'domains/cs/software/code/js/facts/js-lib-surface.rofl', 'domains/cs/software/code/js/facts/js-attrs.rofl',
   'domains/cs/software/code/js/rules/js-structure.rofl', 'domains/cs/software/code/js/rules/js-dataflow.rofl', 'domains/cs/software/code/js/rules/js-model.rofl', 'domains/cs/software/code/js/rules/js-callgraph.rofl', 'domains/cs/software/code/js/rules/js-controlflow.rofl',
   'domains/cs/software/code/js/rules/js-effects.rofl', 'domains/cs/software/code/js/rules/js-globals.rofl', 'domains/cs/software/code/js/rules/js-host.rofl', 'domains/cs/software/code/js/rules/js-ambient.rofl', 'domains/cs/software/code/js/rules/js-attrs.rofl', 'domains/cs/software/code/js/rules/js-modules.rofl',
-  'domains/cs/software/code/js/rules/js-concat.rofl', 'domains/cs/software/code/js/rules/js-surface.rofl',
+  'domains/cs/software/code/js/rules/js-concat.rofl', 'domains/cs/software/code/js/rules/js-surface.rofl', 'domains/cs/software/code/js/rules/js-values.rofl',
   'domains/cs/software/code/graph/effects/vocabulary.rofl', 'domains/cs/software/code/graph/effects/typescript.rofl', 'domains/cs/software/code/js/rules/js-api-effects.rofl',
   'domains/cs/software/code/js/rules/js-es-effects.rofl',
   'domains/cs/software/code/js/rules/js-taint.rofl', 'domains/cs/software/code/js/rules/js-errors.rofl',

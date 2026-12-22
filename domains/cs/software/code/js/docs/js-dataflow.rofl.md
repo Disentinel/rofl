@@ -45,7 +45,8 @@ Reads:
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [builtin_canonical](js-modules.rofl.md#builtin_canonical), [default_declaration](js-modules.rofl.md#default_declaration), [export_spec](js-modules.rofl.md#export_spec), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [require_site](js-modules.rofl.md#require_site), [site_file](js-modules.rofl.md#site_file), [site_shape](js-modules.rofl.md#site_shape), [site_source](js-modules.rofl.md#site_source), [spec_imported](js-modules.rofl.md#spec_imported), [spec_local](js-modules.rofl.md#spec_local), [str_char0](js-modules.rofl.md#str_char0), [str_seg](js-modules.rofl.md#str_seg), [type_only_site](js-modules.rofl.md#type_only_site), [value_binding](js-modules.rofl.md#value_binding)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
 - from js-structure, in the main: [key_word](js-structure.rofl.md#key_word)
-- from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [handed_lit](js-surface.rofl.md#handed_lit), [handed_node](js-surface.rofl.md#handed_node), [handed_out](js-surface.rofl.md#handed_out), [module_value](js-surface.rofl.md#module_value), [ret_field](js-surface.rofl.md#ret_field), [ret_hop](js-surface.rofl.md#ret_hop), [ret_input](js-surface.rofl.md#ret_input), [ret_inst](js-surface.rofl.md#ret_inst), [ret_node_any](js-surface.rofl.md#ret_node_any), [ret_own](js-surface.rofl.md#ret_own), [ret_param_at](js-surface.rofl.md#ret_param_at), [ret_pfield](js-surface.rofl.md#ret_pfield), [ret_plain](js-surface.rofl.md#ret_plain), [ret_plain_lit](js-surface.rofl.md#ret_plain_lit), [ret_self](js-surface.rofl.md#ret_self), [ret_this](js-surface.rofl.md#ret_this), [store_sym](js-surface.rofl.md#store_sym)
+- from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [handed_out](js-surface.rofl.md#handed_out), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [ret_plain](js-surface.rofl.md#ret_plain), [store_sym](js-surface.rofl.md#store_sym)
+- from js-values: [at_call](js-values.rofl.md#at_call), [input_lit](js-values.rofl.md#input_lit), [input_node](js-values.rofl.md#input_node), [ret_fcall](js-values.rofl.md#ret_fcall), [ret_field](js-values.rofl.md#ret_field), [ret_hop](js-values.rofl.md#ret_hop), [ret_input](js-values.rofl.md#ret_input), [ret_inst](js-values.rofl.md#ret_inst), [ret_own](js-values.rofl.md#ret_own), [ret_param_at](js-values.rofl.md#ret_param_at), [ret_pfcall](js-values.rofl.md#ret_pfcall), [ret_pfield](js-values.rofl.md#ret_pfield), [ret_phop](js-values.rofl.md#ret_phop), [ret_plain_lit](js-values.rofl.md#ret_plain_lit), [ret_self](js-values.rofl.md#ret_self), [ret_this](js-values.rofl.md#ret_this), [via_holds](js-values.rofl.md#via_holds), [via_sum](js-values.rofl.md#via_sum), [wput](js-values.rofl.md#wput), [wputc](js-values.rofl.md#wputc), [wputm](js-values.rofl.md#wputm)
 - from outside these files, in the code:
   - <a id="dreach"></a>`dreach`
   - <a id="eff_reaches"></a>A node F reaches by calling a node G (`eff_reaches(F, G)`)
@@ -216,7 +217,7 @@ In the flow:
 <a id="lit_of"></a>`lit_of`(E, V) either:
 
 1. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `lit`, V);
-2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_lit`](#input_lit)(S, V).
+2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_lit`](js-values.rofl.md#input_lit)(S, V).
 
 <a id="has_lit"></a>`has_lit`(E) if [`lit_of`](#lit_of)(E, something).
 
@@ -235,7 +236,7 @@ In the flow:
 2. if [`via_node`](#via_node)(E, something);
 3. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_has_node`](#input_has_node)(S).
 
-<a id="input_has_node"></a>`input_has_node`(S) if [`input_node`](#input_node)(S, something).
+<a id="input_has_node"></a>`input_has_node`(S) if [`input_node`](js-values.rofl.md#input_node)(S, something).
 
 `may_be`(E, `lit`, V) if [`literal`](#literal)(E, V).
 
@@ -2766,10 +2767,6 @@ In the flow:
 1. if [`input_param`](#input_param)(S, F, something);
 2. if [`input_this`](#input_this)(S, F).
 
-<a id="input_node"></a>`input_node`(S, N) if [`input_param`](#input_param)(S, F, I) and [`handed_node`](js-surface.rofl.md#handed_node)(F, I, N).
-
-<a id="input_lit"></a>`input_lit`(S, V) if [`handed_lit`](js-surface.rofl.md#handed_lit)(F, I, V) and [`input_param`](#input_param)(S, F, I).
-
 > what a host hands the function it calls back (domains/cs/software/code/js/facts/js-host.rofl `host_passes`): an element
 > of the receiver, its index, the receiver itself, what the receiving promise settles to, or an argument of
 > the call (`setTimeout(f, ms, x)`); a promise is read as the value it settles to, as `await` reads it
@@ -2807,19 +2804,6 @@ In the flow:
   - [`node_of`](#node_of)(R, X);
   - [`array_elem`](#array_elem)(X, K, something).
 
-`input_node`(S, N) if all of:
-  - [`input_param`](#input_param)(S, F, I);
-  - [the host hands](#host_hands) F and E at an index I;
-  - [`node_of`](#node_of)(E, N).
-
-`input_lit`(S, V) either:
-
-1. if all of:
-   - [`input_param`](#input_param)(S, F, I);
-   - [the host hands](#host_hands) F and E at an index I;
-   - [`lit_of`](#lit_of)(E, V);
-2. if [`input_param`](#input_param)(S, F, I) and [`host_index`](#host_index)(F, I, V).
-
 > A call is its function's summary applied to THIS call: what the function returns of its own, and what it
 > returns of an input, here this call's argument or receiver (`ret_own`, `ret_input`, `ret_this`,
 > domains/cs/software/code/js/rules/js-surface.rofl). An input of an enclosing function is not this call's to give: the summary holds its values.
@@ -2834,7 +2818,7 @@ In the flow:
 
 `may_be`(C, `lit`, V) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_own`](js-surface.rofl.md#ret_own)(F, `lit`, V);
+  - [`ret_own`](js-values.rofl.md#ret_own)(F, `lit`, V);
   - unless [`this_call`](#this_call)(C, something, something).
 
 > AN OBJECT BORN IN A FUNCTION AND HANDED OUT IS A TEMPLATE, AND A CALL IS AN INSTANCE OF IT, as a `new` is of a
@@ -2857,34 +2841,34 @@ In the flow:
 
 1. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_own`](js-surface.rofl.md#ret_own)(F, `node`, O);
+   - [`ret_own`](js-values.rofl.md#ret_own)(F, `node`, O);
    - [`born_tmpl`](#born_tmpl)(O);
    - N is `inst`;
    - E is via(C, O);
    - unless [`this_call`](#this_call)(C, something, something);
 2. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_own`](js-surface.rofl.md#ret_own)(F, `node`, M);
+   - [`ret_own`](js-values.rofl.md#ret_own)(F, `node`, M);
    - [`made_of`](#made_of)(M, something);
    - N is `inst`;
    - E is via(C, M);
    - unless [`this_call`](#this_call)(C, something, something);
 3. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_own`](js-surface.rofl.md#ret_own)(F, `node`, inst(CD));
+   - [`ret_own`](js-values.rofl.md#ret_own)(F, `node`, inst(CD));
    - N is `node`;
    - E is inst(CD);
    - unless [`this_call`](#this_call)(C, something, something);
 4. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_own`](js-surface.rofl.md#ret_own)(F, `node`, E);
+   - [`ret_own`](js-values.rofl.md#ret_own)(F, `node`, E);
    - [`at`](#at)(E, something, something);
    - N is `node`;
    - unless [`born_tmpl`](#born_tmpl)(E);
    - unless [`this_call`](#this_call)(C, something, something);
 5. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_input`](js-surface.rofl.md#ret_input)(F, I);
+   - [`ret_input`](js-values.rofl.md#ret_input)(F, I);
    - C [passes](#arg_at) a node X at an index I;
    - [`may_be`](js-api-effects.rofl.md#may_be)(X, N, E).
 
@@ -2913,7 +2897,7 @@ In the flow:
 
 `may_be`(C, `node`, I) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_self`](js-surface.rofl.md#ret_self)(F);
+  - [`ret_self`](js-values.rofl.md#ret_self)(F);
   - [`recv_key`](#recv_key)(C, R, Key);
   - [`own_node`](#own_node)(R, I);
   - [`isa`](#isa)(I, CD);
@@ -2921,7 +2905,7 @@ In the flow:
 
 <a id="self_recv"></a>`self_recv`(C, R) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_self`](js-surface.rofl.md#ret_self)(F);
+  - [`ret_self`](js-values.rofl.md#ret_self)(F);
   - [`recv_call`](#recv_call)(C, R).
 
 `may_be`(C, N, T) either:
@@ -2932,7 +2916,7 @@ In the flow:
    - N is `input`;
 2. if all of:
    - C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_this`](js-surface.rofl.md#ret_this)(F, T);
+   - [`ret_this`](js-values.rofl.md#ret_this)(F, T);
    - N is `node`;
    - unless [`recv_call`](#recv_call)(C, something).
 
@@ -3394,9 +3378,9 @@ In the code:
 > that return one value; one another file calls left its file, and its own
 > volume publishes what it found.
 
-<a id="keyed_rets_many"></a>`keyed_rets_many`(a [function](js-callgraph.rofl.md#fn_node) F) if N is the number of V such that ([`ret_plain_lit`](js-surface.rofl.md#ret_plain_lit)(F, V)) and N > 1.
+<a id="keyed_rets_many"></a>`keyed_rets_many`(a [function](js-callgraph.rofl.md#fn_node) F) if N is the number of V such that ([`ret_plain_lit`](js-values.rofl.md#ret_plain_lit)(F, V)) and N > 1.
 
-<a id="keyed_ret_need"></a>`keyed_ret_need`(a [function](js-callgraph.rofl.md#fn_node) F) if [`ret_plain_lit`](js-surface.rofl.md#ret_plain_lit)(F, something), unless [`keyed_rets_many`](#keyed_rets_many)(F).
+<a id="keyed_ret_need"></a>`keyed_ret_need`(a [function](js-callgraph.rofl.md#fn_node) F) if [`ret_plain_lit`](js-values.rofl.md#ret_plain_lit)(F, something), unless [`keyed_rets_many`](#keyed_rets_many)(F).
 
 `keyed_want`(R) if [`keyed_ret_need`](#keyed_ret_need)(F) and [`ret_plain`](js-surface.rofl.md#ret_plain)(F, R).
 
@@ -3431,13 +3415,13 @@ In the code:
 5. if all of:
    - [`keyed_want`](#keyed_want)(C);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_param_at`](js-surface.rofl.md#ret_param_at)(F, I);
+   - [`ret_param_at`](js-values.rofl.md#ret_param_at)(F, I);
    - unless [`argument_at`](js-structure.rofl.md#argument_at)(C, I, something).
 
 `keyed_src`(C, X) if all of:
   - [`keyed_want`](#keyed_want)(C);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_param_at`](js-surface.rofl.md#ret_param_at)(F, I);
+  - [`ret_param_at`](js-values.rofl.md#ret_param_at)(F, I);
   - [`arg_node`](js-structure.rofl.md#arg_node)(C, I, X).
 
 <a id="keyed_fn_need"></a>`keyed_fn_need`(G) if [`keyed_param`](#keyed_param)(something, G, something).
@@ -5004,7 +4988,7 @@ In the flow:
   - unless [`key_by_param`](#key_by_param)(N, P, something);
   - unless [`symbol_key`](#symbol_key)(P, something).
 
-<a id="keylit"></a>`keylit`(KV, K) if [`key_by_param`](#key_by_param)(something, something, KV) and [`input_lit`](#input_lit)(KV, K).
+<a id="keylit"></a>`keylit`(KV, K) if [`key_by_param`](#key_by_param)(something, something, KV) and [`input_lit`](js-values.rofl.md#input_lit)(KV, K).
 
 <a id="kxlit"></a>`kxlit`(P, K) if all of:
   - [`computed_key`](#computed_key)(something, P);
@@ -5152,8 +5136,8 @@ In the flow:
 
 <a id="key_at"></a>`key_at`(C, KV, K) either:
 
-1. if [`at_call`](#at_call)(C, KV, `lit`, K);
-2. if [`at_call`](#at_call)(C, KV, `input`, T) and [`input_lit`](#input_lit)(T, K).
+1. if [`at_call`](js-values.rofl.md#at_call)(C, KV, `lit`, K);
+2. if [`at_call`](js-values.rofl.md#at_call)(C, KV, `input`, T) and [`input_lit`](js-values.rofl.md#input_lit)(T, K).
 
 > a key of the function's own making, or a parameter of a function inside it (`methods.forEach((m) => { this[m] =
 > ... })`), is each literal it may be, whatever the call
@@ -5166,19 +5150,9 @@ In the flow:
 
 `key_at`(C, KV, K) if [`applies`](#applies)(C, G), [`key_own`](#key_own)(G, KV), and [`keylit`](#keylit)(KV, K).
 
-<a id="wput"></a>`wput`(C, S, K, VK, X) if [`applies`](#applies)(C, G), [`wk`](#wk)(G, S, KV, VK, X), and [`key_at`](#key_at)(C, KV, K).
-
 <a id="wkp_at"></a>`wkp_at`(C, S, Src, K) if [`applies`](#applies)(C, G), [`wkp`](#wkp)(G, S, KV, Src), and [`key_at`](#key_at)(C, KV, K).
 
-`wput`(C, S, K, `input`, pfield(Src, K)) if [`wkp_at`](#wkp_at)(C, S, Src, K).
-
 <a id="pkey"></a>`pkey`(Src, K) if [`wkp_at`](#wkp_at)(something, something, Src, K).
-
-`wput`(C, S, K, VK, X) if all of:
-  - [`applies`](#applies)(C, G);
-  - [`wk_in`](#wk_in)(G, S, KV, Y);
-  - [`key_at`](#key_at)(C, KV, K);
-  - [`at_call`](#at_call)(C, Y, VK, X).
 
 <a id="wkey"></a>`wkey`(G, S, K) either:
 
@@ -5246,39 +5220,9 @@ In the flow:
 1. if a call C [resolves to](js-callgraph.rofl.md#resolves) G;
 2. if [`new_of`](js-callgraph.rofl.md#new_of)(C, CD) in the flow and [the constructor](#ctor_of) of a class CD is G.
 
-<a id="at_call"></a>`at_call`(C, S, VK, X) either:
-
-1. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`wparam`](#wparam)(G, S, I);
-   - an invocation C [passes](#arg_at) a node Y at an index I;
-   - [`may_be`](js-api-effects.rofl.md#may_be)(Y, VK, X);
-2. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`wthis`](#wthis)(G, S);
-   - [`recv_key`](#recv_key)(C, R, Key);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `node`, X);
-   - [`isa`](#isa)(X, CD);
-   - [`proto_lookup`](#proto_lookup)(CD, Key, G);
-   - VK is `node`;
-3. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`wthis`](#wthis)(G, S);
-   - [`recv_key`](#recv_key)(C, R, Key);
-   - [`recv_lab`](#recv_lab)(R, C2, O);
-   - [`isa`](#isa)(O, CD);
-   - [`proto_lookup`](#proto_lookup)(CD, Key, G);
-   - VK is `inst`;
-   - X is via(C2, O).
-
 `recv_lab` of A, B and C is read through its rules and never stored.
 
 <a id="recv_lab"></a>`recv_lab`(R, C, O) if [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
-
-`at_call`(C, S, `node`, made(C, CD)) if all of:
-  - [`applies`](#applies)(C, G);
-  - [`wthis`](#wthis)(G, S);
-  - [`new_of`](js-callgraph.rofl.md#new_of)(C, CD) in the flow.
 
 > what a callee writes onto an instance handed to it lands on the object the label names; a value it writes is the
 > instance with its label (`at_call`, `at_tgt` the object), not every instance of the object: `new Box(a)` keeping `a` as the plain object
@@ -5286,34 +5230,8 @@ In the flow:
 
 <a id="at_tgt"></a>`at_tgt`(C, S, I) either:
 
-1. if [`at_call`](#at_call)(C, S, `node`, I);
-2. if [`at_call`](#at_call)(C, S, `inst`, via(something, I)).
-
-`at_call`(C, S, `input`, T) if all of:
-  - [`applies`](#applies)(C, G);
-  - [`wthis`](#wthis)(G, S);
-  - [`super_recv`](#super_recv)(C);
-  - H [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-  - [`input_this`](#input_this)(T, H).
-
-> a summary at the call, in the caller's terms; `wputc` holds only for an instance of class CD
-
-`wput`(C, S, Key, N, X) either:
-
-1. if [`applies`](#applies)(C, G), [`wsum`](#wsum)(G, S, Key, `input`, X), and N is `input`;
-2. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`wsum_in`](#wsum_in)(G, S, Key, Y);
-   - [`at_call`](#at_call)(C, Y, N, X).
-
-<a id="wputc"></a>`wputc`(C, S, CD, Key, `input`, X) if [`applies`](#applies)(C, G) and [`wcls`](#wcls)(G, S, CD, Key, `input`, X).
-
-<a id="wputm"></a>`wputm`(C, S, CD, Key, VK, X) if all of:
-  - [`applies`](#applies)(C, G);
-  - [`wcls_in`](#wcls_in)(G, S, CD, Key, Y);
-  - [`at_call`](#at_call)(C, Y, VK, X).
-
-`wputc`(C, S, CD, Key, VK, X) if [`wputm`](#wputm)(C, S, CD, Key, VK, X).
+1. if [`at_call`](js-values.rofl.md#at_call)(C, S, `node`, I);
+2. if [`at_call`](js-values.rofl.md#at_call)(C, S, `inst`, via(something, I)).
 
 > a write onto an instance a call made lands on that call's label (`lset`), read where the label is
 > (`via_holds`), not on the object every such call made: `o.set(v)` on vscode's one `new ObservableValue` made
@@ -5321,10 +5239,10 @@ In the flow:
 
 <a id="inst_put"></a>`inst_put`(I, Key, VK, X) either:
 
-1. if [`wput`](#wput)(C, S, Key, VK, X) and [`at_call`](#at_call)(C, S, `node`, I);
+1. if [`wput`](js-values.rofl.md#wput)(C, S, Key, VK, X) and [`at_call`](js-values.rofl.md#at_call)(C, S, `node`, I);
 2. if all of:
-   - [`wput`](#wput)(C, S, Key, `input`, X);
-   - [`at_call`](#at_call)(C, S, `inst`, via(something, I));
+   - [`wput`](js-values.rofl.md#wput)(C, S, Key, `input`, X);
+   - [`at_call`](js-values.rofl.md#at_call)(C, S, `inst`, via(something, I));
    - VK is `input`;
    - unless [`input_param`](#input_param)(X, something, something).
 
@@ -5332,8 +5250,8 @@ In the flow:
 > callers' where they hand on what they were handed (`this.state.set(x)` in `update(x)`)
 
 <a id="lset_in"></a>`lset_in`(C2, O, Key, F, I) if all of:
-  - [`wput`](#wput)(C, S, Key, `input`, X);
-  - [`at_call`](#at_call)(C, S, `inst`, via(C2, O));
+  - [`wput`](js-values.rofl.md#wput)(C, S, Key, `input`, X);
+  - [`at_call`](js-values.rofl.md#at_call)(C, S, `inst`, via(C2, O));
   - [`input_param`](#input_param)(X, F, I).
 
 `lset_in`(C2, O, Key, F2, J) if all of:
@@ -5344,39 +5262,19 @@ In the flow:
 
 <a id="lset_at"></a>`lset_at`(C3, I, C2, O, Key) if [`lset_in`](#lset_in)(C2, O, Key, F, I) and [`applies`](#applies)(C3, F).
 
-<a id="lset"></a>`lset`(C2, O, Key, VK, V) either:
+`inst_put`(I, Key, VK, X) if [`wputc`](js-values.rofl.md#wputc)(C, S, CD, Key, VK, X) and [`at_call_isa`](#at_call_isa)(C, S, I, CD).
 
-1. if all of:
-   - [`lset_at`](#lset_at)(C3, I, C2, O, Key);
-   - an invocation C3 [passes](#arg_at) a node Y at an index I;
-   - [`may_be`](js-api-effects.rofl.md#may_be)(Y, VK, V);
-   - VK differs from `input`;
-2. if all of:
-   - [`wput`](#wput)(C, S, Key, VK, V);
-   - VK differs from `input`;
-   - [`at_call`](#at_call)(C, S, `inst`, via(C2, O)).
-
-<a id="via_holds"></a>`via_holds`(C, O, Key, VK, X) if [`lset`](#lset)(C, O, Key, VK, X).
-
-`inst_put`(I, Key, VK, X) if [`wputc`](#wputc)(C, S, CD, Key, VK, X) and [`at_call_isa`](#at_call_isa)(C, S, I, CD).
-
-<a id="at_call_isa"></a>`at_call_isa`(C, S, I, CD) if [`at_call`](#at_call)(C, S, `node`, I) and [`isa`](#isa)(I, CD).
+<a id="at_call_isa"></a>`at_call_isa`(C, S, I, CD) if [`at_call`](js-values.rofl.md#at_call)(C, S, `node`, I) and [`isa`](#isa)(I, CD).
 
 `inst_put`(O, Key, `input`, X) if all of:
-  - [`wputc`](#wputc)(C, S, CD, Key, `input`, X);
-  - [`at_call`](#at_call)(C, S, `inst`, via(something, O));
+  - [`wputc`](js-values.rofl.md#wputc)(C, S, CD, Key, `input`, X);
+  - [`at_call`](js-values.rofl.md#at_call)(C, S, `inst`, via(something, O));
   - [`isa`](#isa)(O, CD);
   - unless [`input_param`](#input_param)(X, something, something).
 
-`lset`(C2, O, Key, VK, X) if all of:
-  - [`wputc`](#wputc)(C, S, CD, Key, VK, X);
-  - VK differs from `input`;
-  - [`at_call`](#at_call)(C, S, `inst`, via(C2, O));
-  - [`isa`](#isa)(O, CD).
-
 `lset_in`(C2, O, Key, F, I) if all of:
-  - [`wputc`](#wputc)(C, S, CD, Key, `input`, X);
-  - [`at_call`](#at_call)(C, S, `inst`, via(C2, O));
+  - [`wputc`](js-values.rofl.md#wputc)(C, S, CD, Key, `input`, X);
+  - [`at_call`](js-values.rofl.md#at_call)(C, S, `inst`, via(C2, O));
   - [`isa`](#isa)(O, CD);
   - [`input_param`](#input_param)(X, F, I).
 
@@ -5395,7 +5293,7 @@ In the flow:
 `wruns`(H, T, M, SM) if all of:
   - [`applies`](#applies)(C, G);
   - [`wruns`](#wruns)(G, S, M, SM);
-  - [`at_call`](#at_call)(C, S, `input`, T);
+  - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
   - [`input_of`](#input_of)(T, H).
 
 > Where a call on the input decides the method, the input says only the key it is called with (`on_in`), and the
@@ -5413,7 +5311,7 @@ In the flow:
 2. if all of:
    - [`applies`](#applies)(C, G);
    - [`on_in`](#on_in)(G, S, MKey);
-   - [`at_call`](#at_call)(C, S, `input`, T);
+   - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H).
 
 <a id="cls_runs"></a>`cls_runs`(CD, MKey, M, SM) either:
@@ -5475,30 +5373,30 @@ In the flow:
 `wsum`(H, T, Key, N, X) either:
 
 1. if all of:
-   - [`wput`](#wput)(C, S, Key, `node`, X);
-   - [`at_call`](#at_call)(C, S, `input`, T);
+   - [`wput`](js-values.rofl.md#wput)(C, S, Key, `node`, X);
+   - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H);
    - N is `node`;
 2. if all of:
-   - [`wput`](#wput)(C, S, Key, `inst`, X);
-   - [`at_call`](#at_call)(C, S, `input`, T);
+   - [`wput`](js-values.rofl.md#wput)(C, S, Key, `inst`, X);
+   - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H);
    - N is `inst`;
 3. if all of:
-   - [`wput`](#wput)(C, S, Key, `lit`, X);
-   - [`at_call`](#at_call)(C, S, `input`, T);
+   - [`wput`](js-values.rofl.md#wput)(C, S, Key, `lit`, X);
+   - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H);
    - N is `lit`;
 4. if all of:
-   - [`wput`](#wput)(C, S, Key, `input`, X);
-   - [`at_call`](#at_call)(C, S, `input`, T);
+   - [`wput`](js-values.rofl.md#wput)(C, S, Key, `input`, X);
+   - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
    - [`input_of`](#input_of)(T, H);
    - N is `input`;
    - unless [`input_of`](#input_of)(X, H).
 
 `wsum_in`(H, T, Key, X) if all of:
-  - [`wput`](#wput)(C, S, Key, `input`, X);
-  - [`at_call`](#at_call)(C, S, `input`, T);
+  - [`wput`](js-values.rofl.md#wput)(C, S, Key, `input`, X);
+  - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
   - [`input_of`](#input_of)(T, H);
   - [`input_of`](#input_of)(X, H).
 
@@ -5512,14 +5410,14 @@ In the flow:
    - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
    - [`applies`](#applies)(C, G);
    - [`wthis`](#wthis)(G, S);
-   - [`wput`](#wput)(C, S, Key, VK, X);
+   - [`wput`](js-values.rofl.md#wput)(C, S, Key, VK, X);
    - [`proto_lookup`](#proto_lookup)(CD, MKey, G);
 2. if all of:
    - [`recv_key`](#recv_key)(C, R, MKey);
    - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
    - [`applies`](#applies)(C, G);
    - [`wthis`](#wthis)(G, S);
-   - [`wputm`](#wputm)(C, S, CD, Key, VK, X);
+   - [`wputm`](js-values.rofl.md#wputm)(C, S, CD, Key, VK, X);
    - [`proto_lookup`](#proto_lookup)(CD, MKey, G).
 
 > a value the callee's own write decides (not one the call hands it, `wputm`) is not copied into the caller: it runs
@@ -5529,7 +5427,7 @@ In the flow:
 <a id="cput"></a>`cput`(C, T, CD, Key, VK, X) either:
 
 1. if [`dput`](#dput)(C, T, CD, Key, VK, X);
-2. if [`wputm`](#wputm)(C, S, CD, Key, VK, X) and [`at_call`](#at_call)(C, S, `input`, T).
+2. if [`wputm`](js-values.rofl.md#wputm)(C, S, CD, Key, VK, X) and [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T).
 
 <a id="wcls"></a>`wcls`(H, T, CD, Key, N, X) either:
 
@@ -5623,7 +5521,7 @@ The member Key of a node J holds a node V if all of:
 
 <a id="this_bound"></a>`this_bound`(C, M) either:
 
-1. if [`at_call`](#at_call)(C, S, something, something) and [`wthis`](#wthis)(M, S);
+1. if [`at_call`](js-values.rofl.md#at_call)(C, S, something, something) and [`wthis`](#wthis)(M, S);
 2. if all of:
    - [`applies`](#applies)(C, M);
    - [`recv_key`](#recv_key)(C, R, something);
@@ -6098,19 +5996,19 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
 1. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `node`, N);
 2. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
-   - [`input_node`](#input_node)(S, N);
+   - [`input_node`](js-values.rofl.md#input_node)(S, N);
    - [`code_node`](#code_node)(N);
 3. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
-   - [`input_node`](#input_node)(S, N);
+   - [`input_node`](js-values.rofl.md#input_node)(S, N);
    - unless [`at`](#at)(N, something, something);
 4. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
-   - [`input_node`](#input_node)(S, N);
+   - [`input_node`](js-values.rofl.md#input_node)(S, N);
    - N [imports from outside](#external_import) some name from some module in some file;
 5. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
-   - [`input_node`](#input_node)(S, N);
+   - [`input_node`](js-values.rofl.md#input_node)(S, N);
    - [`fn_value`](js-surface.rofl.md#fn_value)(N).
 
 > What a parameter is handed stays the parameter's (`input`) in `node_of`, but for code (a function, a class, a
@@ -6148,7 +6046,7 @@ In the flow:
 2. if [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S) and [`input_data`](#input_data)(S, N).
 
 <a id="input_data"></a>`input_data`(S, N) if all of:
-  - [`input_node`](#input_node)(S, N);
+  - [`input_node`](js-values.rofl.md#input_node)(S, N);
   - [`at`](#at)(N, something, something);
   - unless [`code_node`](#code_node)(N).
 
@@ -6167,7 +6065,7 @@ In the flow:
 2. if all of:
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - [`may_be`](js-api-effects.rofl.md#may_be)(O, `input`, S);
-   - [`input_node`](#input_node)(S, Obj);
+   - [`input_node`](js-values.rofl.md#input_node)(S, Obj);
    - N is a [member access](#member_node_v);
    - unless [`input_param`](#input_param)(S, something, something).
 
@@ -6218,26 +6116,28 @@ In the flow:
 
 <a id="key_ask"></a>`key_ask`(I, Key) either:
 
-1. if [`pkey`](#pkey)(S, Key), [`input_node`](#input_node)(S, I), and [`has_key`](#has_key)(I, Key);
-2. if [`pkey`](#pkey)(S, Key), `int` is type_of(Key), and [`input_node`](#input_node)(S, I).
+1. if all of:
+   - [`pkey`](#pkey)(S, Key);
+   - [`input_node`](js-values.rofl.md#input_node)(S, I);
+   - [`has_key`](#has_key)(I, Key);
+2. if all of:
+   - [`pkey`](#pkey)(S, Key);
+   - `int` is type_of(Key);
+   - [`input_node`](js-values.rofl.md#input_node)(S, I).
 
 `pval`(S, Key, VK, X) if all of:
   - [`pkey`](#pkey)(S, Key);
-  - [`input_node`](#input_node)(S, I);
+  - [`input_node`](js-values.rofl.md#input_node)(S, I);
   - [`key_of`](#key_of)(I, Key, VK, X).
-
-`input_lit`(N, V) either:
-
-1. if [`pval`](#pval)(S, Key, `lit`, V) and N is pfield(S, Key);
-2. if [`pval`](#pval)(S, Key, `input`, T), [`input_lit`](#input_lit)(T, V), and N is pfield(S, Key).
 
 <a id="pnode"></a>`pnode`(N, X) either:
 
 1. if [`pval`](#pval)(S, Key, `node`, X) and N is pfield(S, Key);
 2. if [`pval`](#pval)(S, Key, `inst`, via(something, X)) and N is pfield(S, Key);
-3. if [`pval`](#pval)(S, Key, `input`, T), [`input_node`](#input_node)(T, X), and N is pfield(S, Key).
-
-`input_node`(T, X) if [`pnode`](#pnode)(T, X).
+3. if all of:
+   - [`pval`](#pval)(S, Key, `input`, T);
+   - [`input_node`](js-values.rofl.md#input_node)(T, X);
+   - N is pfield(S, Key).
 
 > what the read holds that is no value to name: an open one is said once, from the input; an instance, a global
 > and another input are the read's own
@@ -6301,17 +6201,13 @@ In the flow:
 <a id="this_val"></a>`this_val`(M, Key, VK, X) if all of:
   - [`this_key`](#this_key)(M, Key);
   - [`input_this`](#input_this)(S, M);
-  - [`input_node`](#input_node)(S, I);
+  - [`input_node`](js-values.rofl.md#input_node)(S, I);
   - [`key_of`](#key_of)(I, Key, VK, X).
-
-`input_lit`(field(M, Key), V) if [`this_val`](#this_val)(M, Key, `lit`, V).
 
 <a id="field_node"></a>`field_node`(T, X) either:
 
 1. if [`field_plain`](#field_plain)(T, X);
 2. if [`field_lab`](#field_lab)(T, something, X).
-
-`input_node`(T, X) if [`field_node`](#field_node)(T, X).
 
 > what is done to the object `this.key` holds is done to every object the key may hold, the general case: a
 > write onto it, a method run on it, and a callee's write onto it where it is handed on
@@ -6321,28 +6217,6 @@ In the flow:
   - [`may_be`](js-api-effects.rofl.md#may_be)(Obj, `input`, T);
   - [`field_node`](#field_node)(T, O).
 
-`at_call`(C, S, N, I) either:
-
-1. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`wthis`](#wthis)(G, S);
-   - [`recv_key`](#recv_key)(C, R, Key);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
-   - [`field_plain`](#field_plain)(T, I);
-   - [`isa`](#isa)(I, CD);
-   - [`proto_lookup`](#proto_lookup)(CD, Key, G);
-   - N is `node`;
-2. if all of:
-   - [`applies`](#applies)(C, G);
-   - [`wthis`](#wthis)(G, S);
-   - [`recv_key`](#recv_key)(C, R, Key);
-   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
-   - [`field_lab`](#field_lab)(T, C2, O);
-   - [`isa`](#isa)(O, CD);
-   - [`proto_lookup`](#proto_lookup)(CD, Key, G);
-   - N is `inst`;
-   - I is via(C2, O).
-
 > what a field holds, the plain objects apart from the instances a call made, kept with their labels: a write through
 > `this.state.set(v)` lands on the label of the call that made what `state` holds (`lset`)
 
@@ -6351,7 +6225,7 @@ In the flow:
 1. if [`this_val`](#this_val)(M, Key, `node`, X) and N is field(M, Key);
 2. if all of:
    - [`this_val`](#this_val)(M, Key, `input`, T);
-   - [`input_node`](#input_node)(T, X);
+   - [`input_node`](js-values.rofl.md#input_node)(T, X);
    - N is field(M, Key).
 
 <a id="field_lab"></a>`field_lab`(field(M, Key), C, O) if [`this_val`](#this_val)(M, Key, `inst`, via(C, O)).
@@ -6359,17 +6233,15 @@ In the flow:
 `inst_put`(I, Key, VK, X) either:
 
 1. if all of:
-   - [`wput`](#wput)(C, S, Key, VK, X);
-   - [`at_call`](#at_call)(C, S, `input`, T);
+   - [`wput`](js-values.rofl.md#wput)(C, S, Key, VK, X);
+   - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
    - [`field_node`](#field_node)(T, I);
-2. if [`wputc`](#wputc)(C, S, CD, Key, VK, X) and [`at_field_isa`](#at_field_isa)(C, S, I, CD).
+2. if [`wputc`](js-values.rofl.md#wputc)(C, S, CD, Key, VK, X) and [`at_field_isa`](#at_field_isa)(C, S, I, CD).
 
 <a id="at_field_isa"></a>`at_field_isa`(C, S, I, CD) if all of:
-  - [`at_call`](#at_call)(C, S, `input`, T);
+  - [`at_call`](js-values.rofl.md#at_call)(C, S, `input`, T);
   - [`field_node`](#field_node)(T, I);
   - [`isa`](#isa)(I, CD).
-
-`input_lit`(field(M, Key), V) if [`this_val`](#this_val)(M, Key, `input`, T) and [`input_lit`](#input_lit)(T, V).
 
 > the call of a method that hands out a Key of its `this`: the Key read off this call's receiver
 
@@ -6380,7 +6252,7 @@ In the flow:
 
 <a id="key_call"></a>`key_call`(C, R, Key) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_field`](js-surface.rofl.md#ret_field)(F, Key);
+  - [`ret_field`](js-values.rofl.md#ret_field)(F, Key);
   - [`recv_of`](#recv_of)(C, R).
 
 `key_wanted`(R, Key) if [`key_call`](#key_call)(something, R, Key).
@@ -6389,12 +6261,12 @@ In the flow:
 
 `key_wanted`(X, Key) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_pfield`](js-surface.rofl.md#ret_pfield)(F, I, Key);
+  - [`ret_pfield`](js-values.rofl.md#ret_pfield)(F, I, Key);
   - C [passes](#arg_at) a node X at an index I.
 
 `may_be`(C, VK, X) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_pfield`](js-surface.rofl.md#ret_pfield)(F, I, Key);
+  - [`ret_pfield`](js-values.rofl.md#ret_pfield)(F, I, Key);
   - C [passes](#arg_at) a node Y at an index I;
   - [`key_on`](#key_on)(Y, Key, VK, X).
 
@@ -6402,13 +6274,13 @@ In the flow:
 
 <a id="ret_key_at"></a>`ret_key_at`(C, I, X, K) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_pfield`](js-surface.rofl.md#ret_pfield)(F, I, KV);
+  - [`ret_pfield`](js-values.rofl.md#ret_pfield)(F, I, KV);
   - [`input_param`](#input_param)(KV, F, J);
   - C [passes](#arg_at) a node B at an index J;
   - [`lit_of`](#lit_of)(B, K);
   - C [passes](#arg_at) a node X at an index I.
 
-<a id="ret_kx"></a>`ret_kx`(F, I, K) if [`ret_pfield`](js-surface.rofl.md#ret_pfield)(F, I, KT) and [`kxkey`](#kxkey)(KT, K).
+<a id="ret_kx"></a>`ret_kx`(F, I, K) if [`ret_pfield`](js-values.rofl.md#ret_pfield)(F, I, KT) and [`kxkey`](#kxkey)(KT, K).
 
 `ret_key_at`(C, I, X, K) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
@@ -6433,7 +6305,7 @@ In the flow:
 
 `may_be`(C, VK, X) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_field`](js-surface.rofl.md#ret_field)(F, Key);
+  - [`ret_field`](js-values.rofl.md#ret_field)(F, Key);
   - [`this_val`](#this_val)(F, Key, VK, X);
   - unless [`has_recv`](#has_recv)(C).
 
@@ -6457,7 +6329,7 @@ In the flow:
 2. if all of:
    - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, S);
    - [`input_param`](#input_param)(S, something, something);
-   - [`input_node`](#input_node)(S, I).
+   - [`input_node`](js-values.rofl.md#input_node)(S, I).
 
 > a Key read off what a parameter is handed, through a method or a function that hands it out, is the function's
 > input as a read of the parameter is (`pfield`): the caller reads it off its own argument, through the label of
@@ -6471,7 +6343,7 @@ In the flow:
 1. if [`key_call`](#key_call)(C, R, Key) and [`recv_param`](#recv_param)(R, S);
 2. if all of:
    - C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_pfield`](js-surface.rofl.md#ret_pfield)(F, I, Key);
+   - [`ret_pfield`](js-values.rofl.md#ret_pfield)(F, I, Key);
    - C [passes](#arg_at) a node X at an index I;
    - [`recv_param`](#recv_param)(X, S);
 3. if [`ret_key_at`](#ret_key_at)(C, something, X, Key) and [`recv_param`](#recv_param)(X, S).
@@ -6482,13 +6354,13 @@ In the flow:
 2. if all of:
    - [`this_key`](#this_key)(M, Key);
    - [`input_this`](#input_this)(S, M);
-   - [`input_node`](#input_node)(S, I);
+   - [`input_node`](js-values.rofl.md#input_node)(S, I);
    - [`has_key`](#has_key)(I, Key);
 3. if all of:
    - [`this_key`](#this_key)(M, Key);
    - `int` is type_of(Key);
    - [`input_this`](#input_this)(S, M);
-   - [`input_node`](#input_node)(S, I).
+   - [`input_node`](js-values.rofl.md#input_node)(S, I).
 
 > the keys an object has, for an ask that would otherwise be made of every object for every key a reader reads
 
@@ -6536,13 +6408,13 @@ In the flow:
 
 `indexed`(I) if [`key_ask`](#key_ask)(I, Key) and `int` is type_of(Key).
 
-`key_of`(I, Key, VK, X) if [`key_getter`](#key_getter)(I, Key, G) and [`ret_own`](js-surface.rofl.md#ret_own)(G, VK, X).
+`key_of`(I, Key, VK, X) if [`key_getter`](#key_getter)(I, Key, G) and [`ret_own`](js-values.rofl.md#ret_own)(G, VK, X).
 
-`key_ask`(I, K2) if [`key_getter`](#key_getter)(I, something, G) and [`ret_field`](js-surface.rofl.md#ret_field)(G, K2).
+`key_ask`(I, K2) if [`key_getter`](#key_getter)(I, something, G) and [`ret_field`](js-values.rofl.md#ret_field)(G, K2).
 
 `key_of`(I, Key, VK, X) if all of:
   - [`key_getter`](#key_getter)(I, Key, G);
-  - [`ret_field`](js-surface.rofl.md#ret_field)(G, K2);
+  - [`ret_field`](js-values.rofl.md#ret_field)(G, K2);
   - [`key_of`](#key_of)(I, K2, VK, X).
 
 > met by the object and the key, as `wanted_inst` is: a key an object comes to hold is not met with every expression
@@ -6567,13 +6439,13 @@ In the flow:
 
 <a id="hop_at"></a>`hop_at`(C, M, K, M2) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) M2;
-  - [`ret_inst`](js-surface.rofl.md#ret_inst)(M2);
+  - [`ret_inst`](js-values.rofl.md#ret_inst)(M2);
   - [`recv_of`](#recv_of)(C, R);
   - [`recv_field`](#recv_field)(R, M, K).
 
 `hop_at`(C, M, K, M3) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) M2;
-  - [`ret_hop`](js-surface.rofl.md#ret_hop)(M2, K, M3);
+  - [`ret_hop`](js-values.rofl.md#ret_hop)(M2, K, M3);
   - [`recv_of`](#recv_of)(C, R);
   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, S);
   - [`input_this`](#input_this)(S, M).
@@ -6586,11 +6458,11 @@ In the flow:
 
 1. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) M;
-   - [`ret_hop`](js-surface.rofl.md#ret_hop)(M, something, something);
+   - [`ret_hop`](js-values.rofl.md#ret_hop)(M, something, something);
    - [`recv_of`](#recv_of)(C, R);
 2. if all of:
    - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`ret_phop`](#ret_phop)(F, I, M);
+   - [`ret_phop`](js-values.rofl.md#ret_phop)(F, I, M);
    - C [passes](#arg_at) R at an index I.
 
 <a id="run"></a>`run`(I, M) if [`hop_call`](#hop_call)(something, R, M) and [`recv_obj`](#recv_obj)(R, I).
@@ -6601,14 +6473,14 @@ In the flow:
 
 1. if all of:
    - [`run`](#run)(I, M);
-   - [`ret_hop`](js-surface.rofl.md#ret_hop)(M, K, M2);
+   - [`ret_hop`](js-values.rofl.md#ret_hop)(M, K, M2);
    - [`key_node`](#key_node)(I, K, I2);
 2. if [`hop_at`](#hop_at)(something, M, K, M2) and [`field_holds`](#field_holds)(M, K, I2).
 
 `key_ask`(I, K) either:
 
-1. if [`run`](#run)(I, M) and [`ret_hop`](js-surface.rofl.md#ret_hop)(M, K, something);
-2. if [`run`](#run)(I, M) and [`ret_field`](js-surface.rofl.md#ret_field)(M, K).
+1. if [`run`](#run)(I, M) and [`ret_hop`](js-values.rofl.md#ret_hop)(M, K, something);
+2. if [`run`](#run)(I, M) and [`ret_field`](js-values.rofl.md#ret_field)(M, K).
 
 <a id="key_node"></a>`key_node`(I, K, I2) if [`key_of`](#key_of)(I, K, `node`, I2).
 
@@ -6618,76 +6490,76 @@ In the flow:
 
 `lrun`(C, O, M2) if all of:
   - [`run`](#run)(I, M);
-  - [`ret_hop`](js-surface.rofl.md#ret_hop)(M, K, M2);
+  - [`ret_hop`](js-values.rofl.md#ret_hop)(M, K, M2);
   - [`key_of`](#key_of)(I, K, `inst`, via(C, O)).
 
 `lrun`(C2, O2, M3) if all of:
   - [`lrun`](#lrun)(C, O, M2);
-  - [`ret_hop`](js-surface.rofl.md#ret_hop)(M2, K, M3);
-  - [`via_holds`](#via_holds)(C, O, K, `inst`, via(C2, O2)).
+  - [`ret_hop`](js-values.rofl.md#ret_hop)(M2, K, M3);
+  - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `inst`, via(C2, O2)).
 
 `run`(I, M3) if all of:
   - [`lrun`](#lrun)(C, O, M2);
-  - [`ret_hop`](js-surface.rofl.md#ret_hop)(M2, K, M3);
-  - [`via_holds`](#via_holds)(C, O, K, `node`, I).
+  - [`ret_hop`](js-values.rofl.md#ret_hop)(M2, K, M3);
+  - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `node`, I).
 
 <a id="wants"></a>`wants`(C, O, Key) either:
 
-1. if [`lrun`](#lrun)(C, O, M) and [`ret_field`](js-surface.rofl.md#ret_field)(M, Key);
-2. if [`lrun`](#lrun)(C, O, M) and [`ret_fcall`](#ret_fcall)(M, Key);
-3. if [`lrun`](#lrun)(C, O, M) and [`ret_hop`](js-surface.rofl.md#ret_hop)(M, Key, something).
+1. if [`lrun`](#lrun)(C, O, M) and [`ret_field`](js-values.rofl.md#ret_field)(M, Key);
+2. if [`lrun`](#lrun)(C, O, M) and [`ret_fcall`](js-values.rofl.md#ret_fcall)(M, Key);
+3. if [`lrun`](#lrun)(C, O, M) and [`ret_hop`](js-values.rofl.md#ret_hop)(M, Key, something).
 
 <a id="lfn"></a>`lfn`(C, O, K, G) either:
 
 1. if all of:
    - [`lrun`](#lrun)(C, O, M);
-   - [`ret_fcall`](#ret_fcall)(M, K);
-   - [`via_holds`](#via_holds)(C, O, K, `node`, G);
+   - [`ret_fcall`](js-values.rofl.md#ret_fcall)(M, K);
+   - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `node`, G);
 2. if all of:
    - [`lrun`](#lrun)(C, O, M);
-   - [`ret_fcall`](#ret_fcall)(M, K);
-   - [`via_holds`](#via_holds)(C, O, K, `input`, T);
-   - [`input_node`](#input_node)(T, G).
+   - [`ret_fcall`](js-values.rofl.md#ret_fcall)(M, K);
+   - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `input`, T);
+   - [`input_node`](js-values.rofl.md#input_node)(T, G).
 
 <a id="lret"></a>`lret`(C, O, M, VK, X) either:
 
 1. if all of:
    - [`lrun`](#lrun)(C, O, M);
-   - [`ret_field`](js-surface.rofl.md#ret_field)(M, Key);
-   - [`via_holds`](#via_holds)(C, O, Key, VK, X);
+   - [`ret_field`](js-values.rofl.md#ret_field)(M, Key);
+   - [`via_holds`](js-values.rofl.md#via_holds)(C, O, Key, VK, X);
 2. if all of:
    - [`lrun`](#lrun)(C, O, M);
-   - [`ret_fcall`](#ret_fcall)(M, K);
+   - [`ret_fcall`](js-values.rofl.md#ret_fcall)(M, K);
    - [`lfn`](#lfn)(C, O, K, G);
    - [`fcall_ret`](#fcall_ret)(G, VK, X);
 3. if all of:
    - [`lrun`](#lrun)(C, O, M);
-   - [`ret_hop`](js-surface.rofl.md#ret_hop)(M, K, M2);
-   - [`via_holds`](#via_holds)(C, O, K, `inst`, via(C2, O2));
+   - [`ret_hop`](js-values.rofl.md#ret_hop)(M, K, M2);
+   - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `inst`, via(C2, O2));
    - [`lret`](#lret)(C2, O2, M2, VK, X);
 4. if all of:
    - [`lrun`](#lrun)(C, O, M);
-   - [`ret_hop`](js-surface.rofl.md#ret_hop)(M, K, M2);
-   - [`via_holds`](#via_holds)(C, O, K, `node`, I);
+   - [`ret_hop`](js-values.rofl.md#ret_hop)(M, K, M2);
+   - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `node`, I);
    - [`ret_of`](#ret_of)(I, M2, VK, X).
 
 <a id="ret_of"></a>`ret_of`(I, M, VK, X) if all of:
   - [`run`](#run)(I, M);
-  - [`ret_hop`](js-surface.rofl.md#ret_hop)(M, K, M2);
+  - [`ret_hop`](js-values.rofl.md#ret_hop)(M, K, M2);
   - [`key_of`](#key_of)(I, K, `inst`, via(C, O));
   - [`lret`](#lret)(C, O, M2, VK, X).
 
-`key_node`(I, K, I2) if [`key_of`](#key_of)(I, K, `input`, T) and [`input_node`](#input_node)(T, I2).
+`key_node`(I, K, I2) if [`key_of`](#key_of)(I, K, `input`, T) and [`input_node`](js-values.rofl.md#input_node)(T, I2).
 
 `ret_of`(I, M, VK, X) either:
 
 1. if all of:
    - [`run`](#run)(I, M);
-   - [`ret_field`](js-surface.rofl.md#ret_field)(M, Key);
+   - [`ret_field`](js-values.rofl.md#ret_field)(M, Key);
    - [`key_of`](#key_of)(I, Key, VK, X);
 2. if all of:
    - [`run`](#run)(I, M);
-   - [`ret_hop`](js-surface.rofl.md#ret_hop)(M, K, M2);
+   - [`ret_hop`](js-values.rofl.md#ret_hop)(M, K, M2);
    - [`key_node`](#key_node)(I, K, I2);
    - [`ret_of`](#ret_of)(I2, M2, VK, X).
 
@@ -6711,24 +6583,8 @@ In the flow:
 
 <a id="phop_val"></a>`phop_val`(S, M, VK, X) if all of:
   - [`phop_at`](#phop_at)(something, S, M);
-  - [`input_node`](#input_node)(S, I);
+  - [`input_node`](js-values.rofl.md#input_node)(S, I);
   - [`ret_of`](#ret_of)(I, M, VK, X).
-
-`input_lit`(N, V) either:
-
-1. if [`phop_val`](#phop_val)(S, M, `lit`, V) and N is phop(S, M);
-2. if [`phop_val`](#phop_val)(S, M, `input`, T), [`input_lit`](#input_lit)(T, V), and N is phop(S, M).
-
-`input_node`(N, X) either:
-
-1. if [`phop_val`](#phop_val)(S, M, `node`, X) and N is phop(S, M);
-2. if [`phop_val`](#phop_val)(S, M, `inst`, via(something, X)) and N is phop(S, M);
-3. if [`phop_val`](#phop_val)(S, M, `input`, T), [`input_node`](#input_node)(T, X), and N is phop(S, M).
-
-<a id="ret_phop"></a>`ret_phop`(F, I, M) if all of:
-  - F [returns to its call](js-surface.rofl.md#call_returns) E;
-  - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, phop(S, M));
-  - [`input_param`](#input_param)(S, F, I).
 
 > in the body it is the general case: any object the field may hold
 
@@ -6739,24 +6595,14 @@ In the flow:
   - [`field_holds`](#field_holds)(M, K, I2);
   - [`ret_of`](#ret_of)(I2, M2, VK, X).
 
-`input_lit`(N, V) either:
-
-1. if [`hop_val`](#hop_val)(M, K, M2, `lit`, V) and N is hop(M, K, M2);
-2. if all of:
-   - [`hop_val`](#hop_val)(M, K, M2, `input`, T);
-   - [`input_lit`](#input_lit)(T, V);
-   - N is hop(M, K, M2).
-
 <a id="hop_node"></a>`hop_node`(N, X) either:
 
 1. if [`hop_val`](#hop_val)(M, K, M2, `node`, X) and N is hop(M, K, M2);
 2. if [`hop_val`](#hop_val)(M, K, M2, `inst`, via(something, X)) and N is hop(M, K, M2);
 3. if all of:
    - [`hop_val`](#hop_val)(M, K, M2, `input`, T);
-   - [`input_node`](#input_node)(T, X);
+   - [`input_node`](js-values.rofl.md#input_node)(T, X);
    - N is hop(M, K, M2).
-
-`input_node`(T, X) if [`hop_node`](#hop_node)(T, X).
 
 > A CALL OF A FUNCTION `this` HOLDS (`this._computeFn(this)`) is the method's input too: `fcall(M, K)`, what the
 > function the instance's K holds returns. Which function that is, is the instance's to say: read off the receiver
@@ -6775,20 +6621,14 @@ In the flow:
 
 <a id="fcall_ret"></a>`fcall_ret`(G, N, V) either:
 
-1. if [`ret_own`](js-surface.rofl.md#ret_own)(G, `lit`, V) and N is `lit`;
-2. if [`ret_own`](js-surface.rofl.md#ret_own)(G, `node`, V) and N is `node`.
+1. if [`ret_own`](js-values.rofl.md#ret_own)(G, `lit`, V) and N is `lit`;
+2. if [`ret_own`](js-values.rofl.md#ret_own)(G, `node`, V) and N is `node`.
 
 <a id="fcall_fn"></a>`fcall_fn`(M, K, G) if [`this_call`](#this_call)(something, M, K) and [`this_val`](#this_val)(M, K, `node`, G).
 
-`input_lit`(fcall(M, K), V) if [`fcall_fn`](#fcall_fn)(M, K, G) and [`fcall_ret`](#fcall_ret)(G, `lit`, V).
-
-`input_node`(fcall(M, K), X) if [`fcall_fn`](#fcall_fn)(M, K, G) and [`fcall_ret`](#fcall_ret)(G, `node`, X).
-
-<a id="ret_fcall"></a>`ret_fcall`(F, K) if F [returns to its call](js-surface.rofl.md#call_returns) E and [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, fcall(F, K)).
-
 <a id="fcall_call"></a>`fcall_call`(C, R, K) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_fcall`](#ret_fcall)(F, K);
+  - [`ret_fcall`](js-values.rofl.md#ret_fcall)(F, K);
   - [`recv_of`](#recv_of)(C, R).
 
 `key_wanted`(R, K) if [`fcall_call`](#fcall_call)(something, R, K).
@@ -6799,7 +6639,7 @@ In the flow:
 2. if all of:
    - [`fcall_call`](#fcall_call)(C, R, K);
    - [`key_val`](#key_val)(R, K, `input`, T);
-   - [`input_node`](#input_node)(T, G).
+   - [`input_node`](js-values.rofl.md#input_node)(T, G).
 
 `may_be`(C, VK, X) if [`fcall_on`](#fcall_on)(C, G) and [`fcall_ret`](#fcall_ret)(G, VK, X).
 
@@ -6817,7 +6657,7 @@ In the flow:
 
 `fcall_call`(C, X, K) if all of:
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
-  - [`ret_pfcall`](#ret_pfcall)(F, I, K);
+  - [`ret_pfcall`](js-values.rofl.md#ret_pfcall)(F, I, K);
   - C [passes](#arg_at) a node X at an index I.
 
 <a id="pfcall_at"></a>`pfcall_at`(C, S, K) if [`fcall_call`](#fcall_call)(C, R, K) and [`recv_param`](#recv_param)(R, S).
@@ -6832,16 +6672,7 @@ In the flow:
 2. if all of:
    - [`pfcall_at`](#pfcall_at)(something, S, K);
    - [`pval`](#pval)(S, K, `input`, T);
-   - [`input_node`](#input_node)(T, G).
-
-`input_lit`(pfcall(S, K), V) if [`pfcall_fn`](#pfcall_fn)(S, K, G) and [`fcall_ret`](#fcall_ret)(G, `lit`, V).
-
-`input_node`(pfcall(S, K), X) if [`pfcall_fn`](#pfcall_fn)(S, K, G) and [`fcall_ret`](#fcall_ret)(G, `node`, X).
-
-<a id="ret_pfcall"></a>`ret_pfcall`(F, I, K) if all of:
-  - F [returns to its call](js-surface.rofl.md#call_returns) E;
-  - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, pfcall(S, K));
-  - [`input_param`](#input_param)(S, F, I).
+   - [`input_node`](js-values.rofl.md#input_node)(T, G).
 
 <a id="fcall_k"></a>`fcall_k`(I, K) if [`key_of`](#key_of)(I, something, `input`, fcall(something, K)).
 
@@ -6853,14 +6684,14 @@ In the flow:
 2. if all of:
    - [`fcall_k`](#fcall_k)(I, K);
    - [`key_of`](#key_of)(I, K, `input`, T);
-   - [`input_node`](#input_node)(T, G).
+   - [`input_node`](js-values.rofl.md#input_node)(T, G).
 
 `key_of`(I, Key, VK, X) if all of:
   - [`key_of`](#key_of)(I, Key, `input`, fcall(something, K));
   - [`fcall_held`](#fcall_held)(I, K, G);
   - [`fcall_ret`](#fcall_ret)(G, VK, X).
 
-<a id="via_fkey"></a>`via_fkey`(C, O, K, Key, M) if [`via_sum`](#via_sum)(C, O, Key, `input`, fcall(M, K)).
+<a id="via_fkey"></a>`via_fkey`(C, O, K, Key, M) if [`via_sum`](js-values.rofl.md#via_sum)(C, O, Key, `input`, fcall(M, K)).
 
 <a id="via_fk"></a>`via_fk`(C, O, K) if [`via_fkey`](#via_fkey)(C, O, K, something, something).
 
@@ -6868,11 +6699,11 @@ In the flow:
 
 <a id="via_fn"></a>`via_fn`(C, O, K, G) either:
 
-1. if [`via_fk`](#via_fk)(C, O, K) and [`via_holds`](#via_holds)(C, O, K, `node`, G);
+1. if [`via_fk`](#via_fk)(C, O, K) and [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `node`, G);
 2. if all of:
    - [`via_fk`](#via_fk)(C, O, K);
-   - [`via_holds`](#via_holds)(C, O, K, `input`, T);
-   - [`input_node`](#input_node)(T, G);
+   - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `input`, T);
+   - [`input_node`](js-values.rofl.md#input_node)(T, G);
    - unless [`input_param`](#input_param)(T, something, something).
 
 > where the function is what an enclosing function was handed (`derived(fn)` making `new Derived(fn)`), the result
@@ -6881,20 +6712,8 @@ In the flow:
 
 <a id="via_fpk"></a>`via_fpk`(C, O, K) if all of:
   - [`via_fk`](#via_fk)(C, O, K);
-  - [`via_holds`](#via_holds)(C, O, K, `input`, T);
+  - [`via_holds`](js-values.rofl.md#via_holds)(C, O, K, `input`, T);
   - [`input_param`](#input_param)(T, something, something).
-
-`via_holds`(C, O, Key, N, E) either:
-
-1. if all of:
-   - [`via_fpk`](#via_fpk)(C, O, K);
-   - [`via_fkey`](#via_fkey)(C, O, K, Key, M);
-   - N is `input`;
-   - E is fcall(M, K);
-2. if all of:
-   - [`via_fn`](#via_fn)(C, O, K, G);
-   - [`via_fkey`](#via_fkey)(C, O, K, Key, something);
-   - [`fcall_ret`](#fcall_ret)(G, N, E).
 
 `inst_put`(I, Key, `input`, fcall(M, K)) if [`lands`](#lands)(I, M, SM) and [`wsum`](#wsum)(M, SM, Key, `input`, fcall(M, K)).
 
@@ -6906,13 +6725,13 @@ In the flow:
 
 <a id="wanted_inst"></a>`wanted_inst`(R, C, O, Key) if [`key_wanted`](#key_wanted)(R, Key) and [`may_be`](js-api-effects.rofl.md#may_be)(R, `inst`, via(C, O)).
 
-`key_val`(R, Key, VK, X) if [`wanted_inst`](#wanted_inst)(R, C, O, Key) and [`via_holds`](#via_holds)(C, O, Key, VK, X).
+`key_val`(R, Key, VK, X) if [`wanted_inst`](#wanted_inst)(R, C, O, Key) and [`via_holds`](js-values.rofl.md#via_holds)(C, O, Key, VK, X).
 
 <a id="via_obj"></a>`via_obj`(a [member access](#member_node_v) N, O, C, Obj) if [`may_be`](js-api-effects.rofl.md#may_be)(O, `inst`, via(C, Obj)) and [`object_of`](js-structure.rofl.md#object_of)(N, O).
 
 <a id="member_via"></a>`member_via`(N, O, C, Obj, Key) if [`via_obj`](#via_obj)(N, O, C, Obj) and N [selects](#selects) Key.
 
-`may_be`(N, VK, X) if [`member_via`](#member_via)(N, something, C, Obj, Key) and [`via_holds`](#via_holds)(C, Obj, Key, VK, X).
+`may_be`(N, VK, X) if [`member_via`](#member_via)(N, something, C, Obj, Key) and [`via_holds`](js-values.rofl.md#via_holds)(C, Obj, Key, VK, X).
 
 `member_obj_any` of A, B and C is read through its rules and never stored.
 
@@ -6966,7 +6785,7 @@ In the flow:
    - [`may_be`](js-api-effects.rofl.md#may_be)(E, `input`, S);
    - [`input_of`](#input_of)(S, G);
    - G differs from F;
-   - [`input_node`](#input_node)(S, O).
+   - [`input_node`](js-values.rofl.md#input_node)(S, O).
 
 <a id="ret_bare"></a>`ret_bare`(F, O) either:
 
@@ -6995,38 +6814,7 @@ In the flow:
 4. if all of:
    - [`ret_via`](#ret_via)(F, C, O);
    - [`asked`](#asked)(F, O, Key);
-   - [`via_holds`](#via_holds)(C, O, Key, VK, X).
-
-> via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the
-> callee's `this`, an enclosing function's parameter) stays an input, and reads as whatever any caller hands it.
-
-<a id="via_sum"></a>`via_sum`(C, O, Key, VK, X) if all of:
-  - [`wants`](#wants)(C, O, Key);
-  - [`ret_obj_holds`](#ret_obj_holds)(F, O, Key, VK, X);
-  - a call C [resolves to](js-callgraph.rofl.md#resolves) F.
-
-`via_holds`(C, O, Key, N, X) either:
-
-1. if [`via_sum`](#via_sum)(C, O, Key, `lit`, X) and N is `lit`;
-2. if [`via_sum`](#via_sum)(C, O, Key, `node`, X) and N is `node`;
-3. if [`via_sum`](#via_sum)(C, O, Key, `inst`, X) and N is `inst`;
-4. if all of:
-   - [`via_sum`](#via_sum)(C, O, Key, `input`, param(F, I));
-   - C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - C [passes](#arg_at) a node Y at an index I;
-   - [`may_be`](js-api-effects.rofl.md#may_be)(Y, N, X);
-5. if all of:
-   - [`via_sum`](#via_sum)(C, O, Key, `input`, X);
-   - C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`input_this`](#input_this)(X, F);
-   - N is `input`;
-6. if [`via_sum`](#via_sum)(C, O, Key, `input`, pfield(P, K)), N is `input`, and X is pfield(P, K);
-7. if all of:
-   - [`via_sum`](#via_sum)(C, O, Key, `input`, X);
-   - C [resolves to](js-callgraph.rofl.md#resolves) F;
-   - [`input_of`](#input_of)(X, H);
-   - H differs from F;
-   - N is `input`.
+   - [`via_holds`](js-values.rofl.md#via_holds)(C, O, Key, VK, X).
 
 > A method is a value; a declared function is reached by its name, looked up
 > as any name is.
@@ -7126,8 +6914,6 @@ In the flow:
 
 `input_this`(this(a [function](js-callgraph.rofl.md#fn_node) F), F) if F [hosts](#this_host) some this, unless [`method_fn`](#method_fn)(F).
 
-`input_node`(this(F), N) if [`this_given`](#this_given)(F, X) and [`node_of`](#node_of)(X, N).
-
 > `f.call(t)` and `f.apply(t)` run f (`runs`) and give what f returns of its own, and the members of t it returns
 
 <a id="invoked"></a>`invoked`(C, F) if all of:
@@ -7137,16 +6923,11 @@ In the flow:
 
 `may_be`(C, N, V) either:
 
-1. if [`invoked`](#invoked)(C, F), [`ret_own`](js-surface.rofl.md#ret_own)(F, `lit`, V), and N is `lit`;
+1. if [`invoked`](#invoked)(C, F), [`ret_own`](js-values.rofl.md#ret_own)(F, `lit`, V), and N is `lit`;
 2. if all of:
    - [`invoked`](#invoked)(C, F);
-   - [`ret_field`](js-surface.rofl.md#ret_field)(F, Key);
+   - [`ret_field`](js-values.rofl.md#ret_field)(F, Key);
    - [`this_val`](#this_val)(F, Key, N, V).
-
-> `this` in the body is any instance of the class, `inst(CD)`, which holds what any of them holds; a call on
-> a receiver names the instance itself (section 7)
-
-`input_node`(S, inst(CD)) if [`input_this`](#input_this)(S, M) and a class CD [has the method](#class_method_of) M.
 
 > an instance of a subclass runs the parent's methods and constructor with
 > itself as `this`, so `this.m()` there reaches the subclass's override
@@ -7155,11 +6936,6 @@ In the flow:
 
 1. if [the super](#super_of) of a class CD is a class SD and a node I [stands for an instance of](#inst_of) CD;
 2. if [the super](#super_of) of a class MD is a class SD and [`sub_inst`](#sub_inst)(MD, I).
-
-`input_node`(S, I) if all of:
-  - [`input_this`](#input_this)(S, M);
-  - a class SD [has the method](#class_method_of) M;
-  - [`sub_inst`](#sub_inst)(SD, I).
 
 > a static method's `this` is its class, or a subclass it is called on (`Sub.make()`)
 
@@ -7701,7 +7477,7 @@ A node comes out of a module Spec if it [is an external member of](#ext_member) 
 > read of a helper's parameter, every SDK object and call result agentHost hands base's helpers was taken by every
 > read in them: vscode base+platform did not converge (f_external_values_were_copied_into_every_read_of_a_parameter).
 
-<a id="input_ext"></a>`input_ext`(S, Spec) if [`input_node`](#input_node)(S, N) and a node N [comes out of](#external_value) a module Spec.
+<a id="input_ext"></a>`input_ext`(S, Spec) if [`input_node`](js-values.rofl.md#input_node)(S, N) and a node N [comes out of](#external_value) a module Spec.
 
 An invocation is an external call of a module Spec if all of:
   - [`input_ext`](#input_ext)(S, Spec);

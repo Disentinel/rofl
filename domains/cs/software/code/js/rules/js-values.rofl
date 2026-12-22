@@ -1,0 +1,107 @@
+-- js-values.rofl — VALUES CARRIED BETWEEN FUNCTIONS: what a call hands to a parameter, what a function gives back, what is
+-- written on an object it was handed. A world that loads the model without this file holds what the text says, one function
+-- at a time (models/engine/migrate-flow.rofl says which rules stand here and why).
+
+input_node[flow](S, N) :- input_param[flow](S, F, I), handed_node[flow](F, I, N).
+input_lit[flow](S, V)  :- handed_lit[flow](F, I, V), input_param[flow](S, F, I).
+input_node[flow](S, N) :- input_param[flow](S, F, I), host_hands[flow](F, I, E), node_of[flow](E, N).
+input_lit[flow](S, V)  :- input_param[flow](S, F, I), host_hands[flow](F, I, E), lit_of[flow](E, V).
+input_lit[flow](S, K)  :- input_param[flow](S, F, I), host_index[flow](F, I, K).
+wput[flow](C, S, K, VK, X) :- applies[flow](C, G), wk[flow](G, S, KV, VK, X), key_at[flow](C, KV, K).
+wput[flow](C, S, K, input, pfield(Src, K)) :- wkp_at[flow](C, S, Src, K).
+wput[flow](C, S, K, VK, X) :- applies[flow](C, G), wk_in[flow](G, S, KV, Y), key_at[flow](C, KV, K), at_call[flow](C, Y, VK, X).
+at_call[flow](C, S, VK, X)  :- applies[flow](C, G), wparam[flow](G, S, I), arg_at[flow](C, I, A), may_be[flow](A, VK, X).
+at_call[flow](C, S, node, I) :- applies[flow](C, G), wthis[flow](G, S), recv_key[flow](C, R, Key), may_be[flow](R, node, I),
+                                isa[flow](I, CD), proto_lookup[flow](CD, Key, G).
+at_call[flow](C, S, inst, via(C2, O)) :- applies[flow](C, G), wthis[flow](G, S), recv_key[flow](C, R, Key),
+                                recv_lab[flow](R, C2, O), isa[flow](O, CD), proto_lookup[flow](CD, Key, G).
+at_call[flow](C, S, node, made(C, CD)) :- applies[flow](C, G), wthis[flow](G, S), new_of[flow](C, CD).
+at_call[flow](C, S, input, T) :- applies[flow](C, G), wthis[flow](G, S), super_recv[code](C),
+                                 nearest_fn[code](H, C), input_this[flow](T, H).
+-- a summary at the call, in the caller's terms; `wputc` holds only for an instance of class CD
+wput[flow](C, S, Key, input, X) :- applies[flow](C, G), wsum[flow](G, S, Key, input, X).
+wput[flow](C, S, Key, VK, X) :- applies[flow](C, G), wsum_in[flow](G, S, Key, Y), at_call[flow](C, Y, VK, X).
+wputc[flow](C, S, CD, Key, input, X) :- applies[flow](C, G), wcls[flow](G, S, CD, Key, input, X).
+wputm[flow](C, S, CD, Key, VK, X) :- applies[flow](C, G), wcls_in[flow](G, S, CD, Key, Y), at_call[flow](C, Y, VK, X).
+wputc[flow](C, S, CD, Key, VK, X) :- wputm[flow](C, S, CD, Key, VK, X).
+lset[flow](C2, O, Key, VK, V) :- lset_at[flow](C3, I, C2, O, Key), arg_at[flow](C3, I, A), may_be[flow](A, VK, V), VK != input.
+lset[flow](C2, O, Key, VK, X) :- wput[flow](C, S, Key, VK, X), VK != input, at_call[flow](C, S, inst, via(C2, O)).
+via_holds[flow](C, O, Key, VK, X) :- lset[flow](C, O, Key, VK, X).
+lset[flow](C2, O, Key, VK, X) :- wputc[flow](C, S, CD, Key, VK, X), VK != input, at_call[flow](C, S, inst, via(C2, O)), isa[flow](O, CD).
+input_lit[flow](pfield(S, Key), V)  :- pval[flow](S, Key, lit, V).
+input_lit[flow](pfield(S, Key), V)  :- pval[flow](S, Key, input, T), input_lit[flow](T, V).
+input_node[flow](T, X)              :- pnode[flow](T, X).
+input_lit[flow](field(M, Key), V)       :- this_val[flow](M, Key, lit, V).
+input_node[flow](T, X)                  :- field_node[flow](T, X).
+at_call[flow](C, S, node, I)            :- applies[flow](C, G), wthis[flow](G, S), recv_key[flow](C, R, Key), may_be[flow](R, input, T),
+                                           field_plain[flow](T, I), isa[flow](I, CD), proto_lookup[flow](CD, Key, G).
+at_call[flow](C, S, inst, via(C2, O))   :- applies[flow](C, G), wthis[flow](G, S), recv_key[flow](C, R, Key), may_be[flow](R, input, T),
+                                           field_lab[flow](T, C2, O), isa[flow](O, CD), proto_lookup[flow](CD, Key, G).
+input_lit[flow](field(M, Key), V)       :- this_val[flow](M, Key, input, T), input_lit[flow](T, V).
+input_lit[flow](phop(S, M), V)          :- phop_val[flow](S, M, lit, V).
+input_lit[flow](phop(S, M), V)          :- phop_val[flow](S, M, input, T), input_lit[flow](T, V).
+input_node[flow](phop(S, M), X)         :- phop_val[flow](S, M, node, X).
+input_node[flow](phop(S, M), X)         :- phop_val[flow](S, M, inst, via(_, X)).
+input_node[flow](phop(S, M), X)         :- phop_val[flow](S, M, input, T), input_node[flow](T, X).
+ret_phop[flow](F, I, M)              :- call_returns[flow](F, E), may_be[flow](E, input, phop(S, M)), input_param[flow](S, F, I).
+input_lit[flow](hop(M, K, M2), V)       :- hop_val[flow](M, K, M2, lit, V).
+input_lit[flow](hop(M, K, M2), V)       :- hop_val[flow](M, K, M2, input, T), input_lit[flow](T, V).
+input_node[flow](T, X)                  :- hop_node[flow](T, X).
+input_lit[flow](fcall(M, K), V)         :- fcall_fn[flow](M, K, G), fcall_ret[flow](G, lit, V).
+input_node[flow](fcall(M, K), X)        :- fcall_fn[flow](M, K, G), fcall_ret[flow](G, node, X).
+ret_fcall[flow](F, K)                :- call_returns[flow](F, E), may_be[flow](E, input, fcall(F, K)).
+input_lit[flow](pfcall(S, K), V)        :- pfcall_fn[flow](S, K, G), fcall_ret[flow](G, lit, V).
+input_node[flow](pfcall(S, K), X)       :- pfcall_fn[flow](S, K, G), fcall_ret[flow](G, node, X).
+ret_pfcall[flow](F, I, K)            :- call_returns[flow](F, E), may_be[flow](E, input, pfcall(S, K)), input_param[flow](S, F, I).
+via_holds[flow](C, O, Key, input, fcall(M, K)) :- via_fpk[flow](C, O, K), via_fkey[flow](C, O, K, Key, M).
+via_holds[flow](C, O, Key, VK, X)       :- via_fn[flow](C, O, K, G), via_fkey[flow](C, O, K, Key, _), fcall_ret[flow](G, VK, X).
+
+-- via_holds(C, O, Key, VK, X): the summary seen through the call C. An input that is not this call's to give (the
+-- callee's `this`, an enclosing function's parameter) stays an input, and reads as whatever any caller hands it.
+via_sum[flow](C, O, Key, VK, X)      :- wants[flow](C, O, Key), ret_obj_holds[flow](F, O, Key, VK, X), resolves[code](C, F).
+via_holds[flow](C, O, Key, lit, X)   :- via_sum[flow](C, O, Key, lit, X).
+via_holds[flow](C, O, Key, node, X)  :- via_sum[flow](C, O, Key, node, X).
+via_holds[flow](C, O, Key, inst, X)  :- via_sum[flow](C, O, Key, inst, X).
+via_holds[flow](C, O, Key, VK, X)    :- via_sum[flow](C, O, Key, input, param(F, I)), resolves[code](C, F),
+                                        arg_at[flow](C, I, A), may_be[flow](A, VK, X).
+via_holds[flow](C, O, Key, input, S) :- via_sum[flow](C, O, Key, input, S), resolves[code](C, F), input_this[flow](S, F).
+via_holds[flow](C, O, Key, input, pfield(P, K)) :- via_sum[flow](C, O, Key, input, pfield(P, K)).
+via_holds[flow](C, O, Key, input, S) :- via_sum[flow](C, O, Key, input, S), resolves[code](C, F), input_of[flow](S, H), H != F.
+input_node[flow](this(F), N) :- this_given[flow](F, A), node_of[flow](A, N).
+
+-- `this` in the body is any instance of the class, `inst(CD)`, which holds what any of them holds; a call on
+-- a receiver names the instance itself (section 7)
+input_node[flow](S, inst(CD)) :- input_this[flow](S, M), class_method_of[flow](CD, M).
+input_node[flow](S, I) :- input_this[flow](S, M), class_method_of[flow](SD, M), sub_inst[flow](SD, I).
+
+handed_lit[flow](F, I, V)  :- resolves[code](C, F), arg_at[flow](C, I, A), lit_of[flow](A, V).
+handed_node[flow](F, I, N) :- resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, N).
+rest_elem[flow](R, K, A) :- param_rest[code](F, J, R, _), resolves[code](C, F), arg_at[flow](C, I, A),
+                                  I >= J, K is I - J.
+input_lit[flow](rest_in(R, K), V) :- rest_elem[flow](R, K, A), lit_of[flow](A, V).
+input_node[flow](rest_in(R, K), N) :- rest_elem[flow](R, K, A), node_of[flow](A, N).
+ret_plain_node[flow](F, N)  :- ret_plain[flow](F, E), node_of[flow](E, N).
+ret_plain_lit[flow](F, V)   :- ret_plain[flow](F, E), lit_of[flow](E, V).
+ret_param_node[flow](F, N) :- ret_param[flow](F, _, E), node_of[flow](E, N).
+ret_param_lit[flow](F, V)  :- ret_param[flow](F, _, E), lit_of[flow](E, V).
+ret_param_at[flow](F, I) :- ret_param[flow](F, I, _).
+ret_own[flow](F, node, N) :- call_returns[flow](F, E), own_node[flow](E, N).
+ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, lit, V).
+ret_own[flow](F, node, N) :- call_returns[flow](F, E), may_be[flow](E, input, S), input_of[flow](S, G), G != F,
+                                   input_node[flow](S, N).
+ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, input, S), input_of[flow](S, G), G != F,
+                                   input_lit[flow](S, V).
+ret_input[flow](F, I)     :- call_returns[flow](F, E), may_be[flow](E, input, S), input_param[flow](S, F, I).
+ret_input[flow](F, I)     :- call_returns[flow](F, E), may_be[flow](E, input, rest_in(R, K)), param_rest[code](F, J, R, _),
+                                I is J + K.
+ret_field[flow](F, Key)   :- call_returns[flow](F, E), may_be[flow](E, input, field(F, Key)).
+ret_pfield[flow](F, I, Key) :- call_returns[flow](F, E), may_be[flow](E, input, pfield(S, Key)), input_param[flow](S, F, I).
+ret_own[flow](F, node, N) :- call_returns[flow](F, E), may_be[flow](E, input, T), pfield_of[flow](T, G), G != F, input_node[flow](T, N).
+ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, input, T), pfield_of[flow](T, G), G != F, input_lit[flow](T, V).
+ret_hop[flow](F, K, M2)   :- call_returns[flow](F, E), may_be[flow](E, input, hop(F, K, M2)).
+ret_inst[flow](F)         :- ret_field[flow](F, _).
+ret_inst[flow](F)         :- ret_hop[flow](F, _, _).
+ret_self[flow](F)         :- call_returns[flow](F, E), may_be[flow](E, input, S), input_this[flow](S, F).
+ret_this[flow](F, I)      :- call_returns[flow](F, E), may_be[flow](E, input, S), input_this[flow](S, F),
+                                   input_node[flow](S, I).
+ret_undef[flow](F) :- falls_off[code](F), not generator[value](F), not ctor_method[code](F).

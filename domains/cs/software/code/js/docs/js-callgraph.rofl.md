@@ -38,7 +38,8 @@ Reads:
 - from js-modules: [binding](js-modules.rofl.md#binding), [default_declaration](js-modules.rofl.md#default_declaration), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [reexport_spec](js-modules.rofl.md#reexport_spec), [spec_external](js-modules.rofl.md#spec_external), [spec_internal](js-modules.rofl.md#spec_internal)
 - from js-structure: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [pattern_target](js-structure.rofl.md#pattern_target), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count)
-- from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [handed_node](js-surface.rofl.md#handed_node), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
+- from js-surface, in the flow: [fn_label](js-surface.rofl.md#fn_label), [fn_value](js-surface.rofl.md#fn_value), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
+- from js-values, in the flow: [handed_node](js-values.rofl.md#handed_node)
 - from outside these files, in the ast_oxc:
   - <a id="child"></a>`child`
   - <a id="node"></a>`node`
@@ -955,7 +956,7 @@ In the code:
 
 In the flow:
 
-<a id="handed_fn"></a>F is handed the function at an index I G if [`handed_node`](js-surface.rofl.md#handed_node)(F, I, G) and [`fn_value`](js-surface.rofl.md#fn_value)(G).
+<a id="handed_fn"></a>F is handed the function at an index I G if [`handed_node`](js-values.rofl.md#handed_node)(F, I, G) and [`fn_value`](js-surface.rofl.md#fn_value)(G).
 
 In the audit:
 
