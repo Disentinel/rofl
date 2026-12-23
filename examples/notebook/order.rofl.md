@@ -70,6 +70,8 @@ code:
 seen(Tag, V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
                 arg_at[flow](C, 0, T), ast_value[code](T, Tag),
                 arg_at[flow](C, 1, A), read_holds_lit[flow](A, V).
+value_asked[flow](A) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"), arg_at[flow](C, 1, A).
+extends value_asked
 
 ? seen(Tag, V)
 
@@ -137,12 +139,16 @@ unordered(Tag, undefined) :- call_site[code](C, _), callee_of[code](C, U), ast_n
 > A proof says which. `why` names the read's step: a value put before it, or
 > one put in an order not known. What the read does not see is a fact of its
 > own, with its proof: the put that comes after it, and the put a later call
-> took out. `whynot` says what stops the read nearest: the delete.
+> took out. `whynot` of a value left in the Map says what took it out: the delete.
 
 ```datalog
+left_in(Tag, V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
+                   arg_at[flow](C, 0, T), ast_value[code](T, Tag), arg_at[flow](C, 1, G),
+                   keyed_read[flow](G, P), lit_of[flow](P, V), not keyed_taken_out[code](P, G, _).
+
 why seen("order.two", 2)
 why seen("batch.then", 6)
-whynot seen("order.gone", 2)
+whynot left_in("order.gone", 2)
 
 ? keyed_put_after[code](V, C)
 ? keyed_private_reached[audit](N, G)

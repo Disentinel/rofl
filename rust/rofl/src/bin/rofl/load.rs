@@ -1013,7 +1013,7 @@ fn state_on_mesh(o: &Opts) -> ! {
 /// workers raced to it); a budget above the default is a ceiling, and the world takes every worker.
 fn workers(o: &Opts) -> String {
     if o.budget < 200_000_000 { return "1".into(); }
-    std::thread::available_parallelism().map_or(1, |n| n.get()).to_string()
+    rofl::engine::cores().to_string()
 }
 
 fn on_mesh(o: &Opts) -> bool {
@@ -1213,7 +1213,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
             if lock.lock().is_err() { return false }
             if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) { break 'up c }
-            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".into()];
+            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), rofl::engine::cores().to_string(), "--world".into()];
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }

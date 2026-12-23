@@ -1,3 +1,20 @@
+-- reads: /home/user/rofl/examples/graph/ts/src/a.test.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/alias.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/base.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/cjs.js
+-- reads: /home/user/rofl/examples/graph/ts/src/defaults.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/lib/greet.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/lib/maker.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/lib/util.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/near/checker.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/near/shell.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/server.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/util/a.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/util/checker.ts
+-- reads: /home/user/rofl/examples/graph/ts/src/
+-- reads: /home/user/rofl/examples/graph/ts/src/lib
+-- reads: /home/user/rofl/examples/graph/ts/src/near
+-- reads: /home/user/rofl/examples/graph/ts/src/util
 file[ast_ts]("nc5bd2c9948d33326_root", "a.test.ts", typescript).
 node[ast_ts]("nc5bd2c9948d33326_root", typescript, program, "a.test.ts").
 line[ast_ts]("nc5bd2c9948d33326_root", 1).
@@ -838,6 +855,352 @@ child[ast_ts]("n2c5652f0ac4dc591_25c1d666df10", c, 0, "n2c5652f0ac4dc591_d831c0c
 node[ast_ts]("n2c5652f0ac4dc591_d831c0c35a98", typescript, number, "lib/util.ts").
 line[ast_ts]("n2c5652f0ac4dc591_d831c0c35a98", 1).
 attr[ast_ts]("n2c5652f0ac4dc591_d831c0c35a98", text, "1").
+file[ast_ts]("n5773c0edee0e3767_root", "near/checker.ts", typescript).
+node[ast_ts]("n5773c0edee0e3767_root", typescript, program, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_root", 1).
+last[ast_ts]("n5773c0edee0e3767_root", 5).
+child[ast_ts]("n5773c0edee0e3767_root", c, 0, "n5773c0edee0e3767_a7f9635923a7").
+node[ast_ts]("n5773c0edee0e3767_a7f9635923a7", typescript, export_statement, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_a7f9635923a7", 1).
+attr[ast_ts]("n5773c0edee0e3767_a7f9635923a7", token, "export").
+child[ast_ts]("n5773c0edee0e3767_a7f9635923a7", declaration, 0, "n5773c0edee0e3767_5b792c6aaaf2").
+node[ast_ts]("n5773c0edee0e3767_5b792c6aaaf2", typescript, function_declaration, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_5b792c6aaaf2", 1).
+child[ast_ts]("n5773c0edee0e3767_5b792c6aaaf2", name, 0, "n5773c0edee0e3767_d9bc1625d722").
+node[ast_ts]("n5773c0edee0e3767_d9bc1625d722", typescript, identifier, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_d9bc1625d722", 1).
+attr[ast_ts]("n5773c0edee0e3767_d9bc1625d722", text, "helper").
+child[ast_ts]("n5773c0edee0e3767_5b792c6aaaf2", parameters, 0, "n5773c0edee0e3767_986988e672c9").
+node[ast_ts]("n5773c0edee0e3767_986988e672c9", typescript, formal_parameters, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_986988e672c9", 1).
+attr[ast_ts]("n5773c0edee0e3767_986988e672c9", text, "()").
+child[ast_ts]("n5773c0edee0e3767_5b792c6aaaf2", body, 0, "n5773c0edee0e3767_b79764d5a8a1").
+node[ast_ts]("n5773c0edee0e3767_b79764d5a8a1", typescript, statement_block, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_b79764d5a8a1", 1).
+child[ast_ts]("n5773c0edee0e3767_b79764d5a8a1", c, 0, "n5773c0edee0e3767_6fb8f293878a").
+node[ast_ts]("n5773c0edee0e3767_6fb8f293878a", typescript, return_statement, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_6fb8f293878a", 1).
+child[ast_ts]("n5773c0edee0e3767_6fb8f293878a", c, 0, "n5773c0edee0e3767_a9162736cdf7").
+node[ast_ts]("n5773c0edee0e3767_a9162736cdf7", typescript, string, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_a9162736cdf7", 1).
+child[ast_ts]("n5773c0edee0e3767_a9162736cdf7", c, 0, "n5773c0edee0e3767_008aa6d75cca").
+node[ast_ts]("n5773c0edee0e3767_008aa6d75cca", typescript, string_fragment, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_008aa6d75cca", 1).
+attr[ast_ts]("n5773c0edee0e3767_008aa6d75cca", text, "near").
+child[ast_ts]("n5773c0edee0e3767_root", c, 1, "n5773c0edee0e3767_e1d80b031816").
+node[ast_ts]("n5773c0edee0e3767_e1d80b031816", typescript, export_statement, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_e1d80b031816", 2).
+last[ast_ts]("n5773c0edee0e3767_e1d80b031816", 5).
+attr[ast_ts]("n5773c0edee0e3767_e1d80b031816", token, "export").
+child[ast_ts]("n5773c0edee0e3767_e1d80b031816", declaration, 0, "n5773c0edee0e3767_748cb2297b1a").
+node[ast_ts]("n5773c0edee0e3767_748cb2297b1a", typescript, internal_module, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_748cb2297b1a", 2).
+last[ast_ts]("n5773c0edee0e3767_748cb2297b1a", 5).
+child[ast_ts]("n5773c0edee0e3767_748cb2297b1a", name, 0, "n5773c0edee0e3767_499579a4d068").
+node[ast_ts]("n5773c0edee0e3767_499579a4d068", typescript, identifier, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_499579a4d068", 2).
+attr[ast_ts]("n5773c0edee0e3767_499579a4d068", text, "Box").
+child[ast_ts]("n5773c0edee0e3767_748cb2297b1a", body, 0, "n5773c0edee0e3767_4922a640c04e").
+node[ast_ts]("n5773c0edee0e3767_4922a640c04e", typescript, statement_block, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_4922a640c04e", 2).
+last[ast_ts]("n5773c0edee0e3767_4922a640c04e", 5).
+child[ast_ts]("n5773c0edee0e3767_4922a640c04e", c, 0, "n5773c0edee0e3767_d148f32a9bfa").
+node[ast_ts]("n5773c0edee0e3767_d148f32a9bfa", typescript, function_declaration, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_d148f32a9bfa", 3).
+child[ast_ts]("n5773c0edee0e3767_d148f32a9bfa", name, 0, "n5773c0edee0e3767_9a4b22e33078").
+node[ast_ts]("n5773c0edee0e3767_9a4b22e33078", typescript, identifier, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_9a4b22e33078", 3).
+attr[ast_ts]("n5773c0edee0e3767_9a4b22e33078", text, "inner").
+child[ast_ts]("n5773c0edee0e3767_d148f32a9bfa", parameters, 0, "n5773c0edee0e3767_316197e77f7d").
+node[ast_ts]("n5773c0edee0e3767_316197e77f7d", typescript, formal_parameters, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_316197e77f7d", 3).
+attr[ast_ts]("n5773c0edee0e3767_316197e77f7d", text, "()").
+child[ast_ts]("n5773c0edee0e3767_d148f32a9bfa", body, 0, "n5773c0edee0e3767_149b227ba76d").
+node[ast_ts]("n5773c0edee0e3767_149b227ba76d", typescript, statement_block, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_149b227ba76d", 3).
+child[ast_ts]("n5773c0edee0e3767_149b227ba76d", c, 0, "n5773c0edee0e3767_82a8899e264b").
+node[ast_ts]("n5773c0edee0e3767_82a8899e264b", typescript, return_statement, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_82a8899e264b", 3).
+child[ast_ts]("n5773c0edee0e3767_82a8899e264b", c, 0, "n5773c0edee0e3767_42ecf6503311").
+node[ast_ts]("n5773c0edee0e3767_42ecf6503311", typescript, number, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_42ecf6503311", 3).
+attr[ast_ts]("n5773c0edee0e3767_42ecf6503311", text, "1").
+child[ast_ts]("n5773c0edee0e3767_4922a640c04e", c, 1, "n5773c0edee0e3767_715837210bf5").
+node[ast_ts]("n5773c0edee0e3767_715837210bf5", typescript, export_statement, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_715837210bf5", 4).
+attr[ast_ts]("n5773c0edee0e3767_715837210bf5", token, "export").
+child[ast_ts]("n5773c0edee0e3767_715837210bf5", declaration, 0, "n5773c0edee0e3767_06032fa054b7").
+node[ast_ts]("n5773c0edee0e3767_06032fa054b7", typescript, function_declaration, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_06032fa054b7", 4).
+child[ast_ts]("n5773c0edee0e3767_06032fa054b7", name, 0, "n5773c0edee0e3767_a030b0a8d64c").
+node[ast_ts]("n5773c0edee0e3767_a030b0a8d64c", typescript, identifier, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_a030b0a8d64c", 4).
+attr[ast_ts]("n5773c0edee0e3767_a030b0a8d64c", text, "outer").
+child[ast_ts]("n5773c0edee0e3767_06032fa054b7", parameters, 0, "n5773c0edee0e3767_4c76b47e4746").
+node[ast_ts]("n5773c0edee0e3767_4c76b47e4746", typescript, formal_parameters, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_4c76b47e4746", 4).
+attr[ast_ts]("n5773c0edee0e3767_4c76b47e4746", text, "()").
+child[ast_ts]("n5773c0edee0e3767_06032fa054b7", body, 0, "n5773c0edee0e3767_8ed11ae436fe").
+node[ast_ts]("n5773c0edee0e3767_8ed11ae436fe", typescript, statement_block, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_8ed11ae436fe", 4).
+child[ast_ts]("n5773c0edee0e3767_8ed11ae436fe", c, 0, "n5773c0edee0e3767_89a03b1854a8").
+node[ast_ts]("n5773c0edee0e3767_89a03b1854a8", typescript, return_statement, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_89a03b1854a8", 4).
+child[ast_ts]("n5773c0edee0e3767_89a03b1854a8", c, 0, "n5773c0edee0e3767_c85ae2e9da57").
+node[ast_ts]("n5773c0edee0e3767_c85ae2e9da57", typescript, call_expression, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_c85ae2e9da57", 4).
+child[ast_ts]("n5773c0edee0e3767_c85ae2e9da57", function, 0, "n5773c0edee0e3767_9865819a47a5").
+node[ast_ts]("n5773c0edee0e3767_9865819a47a5", typescript, identifier, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_9865819a47a5", 4).
+attr[ast_ts]("n5773c0edee0e3767_9865819a47a5", text, "inner").
+child[ast_ts]("n5773c0edee0e3767_c85ae2e9da57", arguments, 0, "n5773c0edee0e3767_070589039c95").
+node[ast_ts]("n5773c0edee0e3767_070589039c95", typescript, arguments, "near/checker.ts").
+line[ast_ts]("n5773c0edee0e3767_070589039c95", 4).
+attr[ast_ts]("n5773c0edee0e3767_070589039c95", text, "()").
+file[ast_ts]("nbb4f8ba4cabc5d02_root", "near/shell.ts", typescript).
+node[ast_ts]("nbb4f8ba4cabc5d02_root", typescript, program, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_root", 1).
+last[ast_ts]("nbb4f8ba4cabc5d02_root", 5).
+child[ast_ts]("nbb4f8ba4cabc5d02_root", c, 0, "nbb4f8ba4cabc5d02_9d003e850b95").
+node[ast_ts]("nbb4f8ba4cabc5d02_9d003e850b95", typescript, import_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_9d003e850b95", 1).
+attr[ast_ts]("nbb4f8ba4cabc5d02_9d003e850b95", token, "import").
+child[ast_ts]("nbb4f8ba4cabc5d02_9d003e850b95", c, 0, "nbb4f8ba4cabc5d02_65e218794651").
+node[ast_ts]("nbb4f8ba4cabc5d02_65e218794651", typescript, import_clause, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_65e218794651", 1).
+child[ast_ts]("nbb4f8ba4cabc5d02_65e218794651", c, 0, "nbb4f8ba4cabc5d02_63b433b98c73").
+node[ast_ts]("nbb4f8ba4cabc5d02_63b433b98c73", typescript, named_imports, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_63b433b98c73", 1).
+child[ast_ts]("nbb4f8ba4cabc5d02_63b433b98c73", c, 0, "nbb4f8ba4cabc5d02_f76928132ca3").
+node[ast_ts]("nbb4f8ba4cabc5d02_f76928132ca3", typescript, import_specifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_f76928132ca3", 1).
+child[ast_ts]("nbb4f8ba4cabc5d02_f76928132ca3", name, 0, "nbb4f8ba4cabc5d02_ff79e5a528c9").
+node[ast_ts]("nbb4f8ba4cabc5d02_ff79e5a528c9", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_ff79e5a528c9", 1).
+attr[ast_ts]("nbb4f8ba4cabc5d02_ff79e5a528c9", text, "helper").
+child[ast_ts]("nbb4f8ba4cabc5d02_63b433b98c73", c, 1, "nbb4f8ba4cabc5d02_1330a2d80848").
+node[ast_ts]("nbb4f8ba4cabc5d02_1330a2d80848", typescript, import_specifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_1330a2d80848", 1).
+child[ast_ts]("nbb4f8ba4cabc5d02_1330a2d80848", name, 0, "nbb4f8ba4cabc5d02_5b37374b95ff").
+node[ast_ts]("nbb4f8ba4cabc5d02_5b37374b95ff", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_5b37374b95ff", 1).
+attr[ast_ts]("nbb4f8ba4cabc5d02_5b37374b95ff", text, "Box").
+attr[ast_ts]("nbb4f8ba4cabc5d02_9d003e850b95", token, "from").
+child[ast_ts]("nbb4f8ba4cabc5d02_9d003e850b95", source, 0, "nbb4f8ba4cabc5d02_bd77360ed743").
+node[ast_ts]("nbb4f8ba4cabc5d02_bd77360ed743", typescript, string, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_bd77360ed743", 1).
+child[ast_ts]("nbb4f8ba4cabc5d02_bd77360ed743", c, 0, "nbb4f8ba4cabc5d02_69b01c756221").
+node[ast_ts]("nbb4f8ba4cabc5d02_69b01c756221", typescript, string_fragment, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_69b01c756221", 1).
+attr[ast_ts]("nbb4f8ba4cabc5d02_69b01c756221", text, "./checker").
+child[ast_ts]("nbb4f8ba4cabc5d02_root", c, 1, "nbb4f8ba4cabc5d02_08c873d9b56c").
+node[ast_ts]("nbb4f8ba4cabc5d02_08c873d9b56c", typescript, import_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_08c873d9b56c", 2).
+attr[ast_ts]("nbb4f8ba4cabc5d02_08c873d9b56c", token, "import").
+child[ast_ts]("nbb4f8ba4cabc5d02_08c873d9b56c", c, 0, "nbb4f8ba4cabc5d02_631b4a3d5010").
+node[ast_ts]("nbb4f8ba4cabc5d02_631b4a3d5010", typescript, import_clause, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_631b4a3d5010", 2).
+child[ast_ts]("nbb4f8ba4cabc5d02_631b4a3d5010", c, 0, "nbb4f8ba4cabc5d02_2296786d8f5b").
+node[ast_ts]("nbb4f8ba4cabc5d02_2296786d8f5b", typescript, named_imports, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_2296786d8f5b", 2).
+child[ast_ts]("nbb4f8ba4cabc5d02_2296786d8f5b", c, 0, "nbb4f8ba4cabc5d02_20690ab13595").
+node[ast_ts]("nbb4f8ba4cabc5d02_20690ab13595", typescript, import_specifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_20690ab13595", 2).
+child[ast_ts]("nbb4f8ba4cabc5d02_20690ab13595", name, 0, "nbb4f8ba4cabc5d02_345eb59ba4e9").
+node[ast_ts]("nbb4f8ba4cabc5d02_345eb59ba4e9", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_345eb59ba4e9", 2).
+attr[ast_ts]("nbb4f8ba4cabc5d02_345eb59ba4e9", text, "helper").
+attr[ast_ts]("nbb4f8ba4cabc5d02_20690ab13595", token, "as").
+child[ast_ts]("nbb4f8ba4cabc5d02_20690ab13595", alias, 0, "nbb4f8ba4cabc5d02_4e3f3cf322d6").
+node[ast_ts]("nbb4f8ba4cabc5d02_4e3f3cf322d6", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_4e3f3cf322d6", 2).
+attr[ast_ts]("nbb4f8ba4cabc5d02_4e3f3cf322d6", text, "far").
+attr[ast_ts]("nbb4f8ba4cabc5d02_08c873d9b56c", token, "from").
+child[ast_ts]("nbb4f8ba4cabc5d02_08c873d9b56c", source, 0, "nbb4f8ba4cabc5d02_8d4d3beafc39").
+node[ast_ts]("nbb4f8ba4cabc5d02_8d4d3beafc39", typescript, string, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_8d4d3beafc39", 2).
+child[ast_ts]("nbb4f8ba4cabc5d02_8d4d3beafc39", c, 0, "nbb4f8ba4cabc5d02_2ff45501862a").
+node[ast_ts]("nbb4f8ba4cabc5d02_2ff45501862a", typescript, string_fragment, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_2ff45501862a", 2).
+attr[ast_ts]("nbb4f8ba4cabc5d02_2ff45501862a", text, "../util/checker").
+child[ast_ts]("nbb4f8ba4cabc5d02_root", c, 2, "nbb4f8ba4cabc5d02_3bc894276a1c").
+node[ast_ts]("nbb4f8ba4cabc5d02_3bc894276a1c", typescript, export_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_3bc894276a1c", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_3bc894276a1c", token, "export").
+child[ast_ts]("nbb4f8ba4cabc5d02_3bc894276a1c", declaration, 0, "nbb4f8ba4cabc5d02_36003af09d5f").
+node[ast_ts]("nbb4f8ba4cabc5d02_36003af09d5f", typescript, function_declaration, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_36003af09d5f", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_36003af09d5f", name, 0, "nbb4f8ba4cabc5d02_59a6dcdcc980").
+node[ast_ts]("nbb4f8ba4cabc5d02_59a6dcdcc980", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_59a6dcdcc980", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_59a6dcdcc980", text, "near").
+child[ast_ts]("nbb4f8ba4cabc5d02_36003af09d5f", parameters, 0, "nbb4f8ba4cabc5d02_48e9c8d484f4").
+node[ast_ts]("nbb4f8ba4cabc5d02_48e9c8d484f4", typescript, formal_parameters, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_48e9c8d484f4", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_48e9c8d484f4", text, "()").
+child[ast_ts]("nbb4f8ba4cabc5d02_36003af09d5f", body, 0, "nbb4f8ba4cabc5d02_dae10187f75c").
+node[ast_ts]("nbb4f8ba4cabc5d02_dae10187f75c", typescript, statement_block, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_dae10187f75c", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_dae10187f75c", c, 0, "nbb4f8ba4cabc5d02_a5af71424863").
+node[ast_ts]("nbb4f8ba4cabc5d02_a5af71424863", typescript, expression_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_a5af71424863", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_a5af71424863", c, 0, "nbb4f8ba4cabc5d02_ae797c9fe4b0").
+node[ast_ts]("nbb4f8ba4cabc5d02_ae797c9fe4b0", typescript, call_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_ae797c9fe4b0", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_ae797c9fe4b0", function, 0, "nbb4f8ba4cabc5d02_f39ae821d46f").
+node[ast_ts]("nbb4f8ba4cabc5d02_f39ae821d46f", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_f39ae821d46f", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_f39ae821d46f", text, "helper").
+child[ast_ts]("nbb4f8ba4cabc5d02_ae797c9fe4b0", arguments, 0, "nbb4f8ba4cabc5d02_b9dd4df8a471").
+node[ast_ts]("nbb4f8ba4cabc5d02_b9dd4df8a471", typescript, arguments, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_b9dd4df8a471", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_b9dd4df8a471", text, "()").
+child[ast_ts]("nbb4f8ba4cabc5d02_dae10187f75c", c, 1, "nbb4f8ba4cabc5d02_db5d148c605b").
+node[ast_ts]("nbb4f8ba4cabc5d02_db5d148c605b", typescript, expression_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_db5d148c605b", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_db5d148c605b", c, 0, "nbb4f8ba4cabc5d02_baad4da58fc0").
+node[ast_ts]("nbb4f8ba4cabc5d02_baad4da58fc0", typescript, call_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_baad4da58fc0", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_baad4da58fc0", function, 0, "nbb4f8ba4cabc5d02_718682548e80").
+node[ast_ts]("nbb4f8ba4cabc5d02_718682548e80", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_718682548e80", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_718682548e80", text, "far").
+child[ast_ts]("nbb4f8ba4cabc5d02_baad4da58fc0", arguments, 0, "nbb4f8ba4cabc5d02_a36d1ba9b628").
+node[ast_ts]("nbb4f8ba4cabc5d02_a36d1ba9b628", typescript, arguments, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_a36d1ba9b628", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_a36d1ba9b628", text, "()").
+child[ast_ts]("nbb4f8ba4cabc5d02_dae10187f75c", c, 2, "nbb4f8ba4cabc5d02_dd4d958d027c").
+node[ast_ts]("nbb4f8ba4cabc5d02_dd4d958d027c", typescript, expression_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_dd4d958d027c", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_dd4d958d027c", c, 0, "nbb4f8ba4cabc5d02_af46be747b12").
+node[ast_ts]("nbb4f8ba4cabc5d02_af46be747b12", typescript, call_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_af46be747b12", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_af46be747b12", function, 0, "nbb4f8ba4cabc5d02_01e08737f580").
+node[ast_ts]("nbb4f8ba4cabc5d02_01e08737f580", typescript, member_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_01e08737f580", 3).
+child[ast_ts]("nbb4f8ba4cabc5d02_01e08737f580", object, 0, "nbb4f8ba4cabc5d02_2b749ad97baf").
+node[ast_ts]("nbb4f8ba4cabc5d02_2b749ad97baf", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_2b749ad97baf", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_2b749ad97baf", text, "Box").
+child[ast_ts]("nbb4f8ba4cabc5d02_01e08737f580", property, 0, "nbb4f8ba4cabc5d02_a57553537cbf").
+node[ast_ts]("nbb4f8ba4cabc5d02_a57553537cbf", typescript, property_identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_a57553537cbf", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_a57553537cbf", text, "outer").
+child[ast_ts]("nbb4f8ba4cabc5d02_af46be747b12", arguments, 0, "nbb4f8ba4cabc5d02_4ae2061d374e").
+node[ast_ts]("nbb4f8ba4cabc5d02_4ae2061d374e", typescript, arguments, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_4ae2061d374e", 3).
+attr[ast_ts]("nbb4f8ba4cabc5d02_4ae2061d374e", text, "()").
+child[ast_ts]("nbb4f8ba4cabc5d02_root", c, 3, "nbb4f8ba4cabc5d02_35027b6372f6").
+node[ast_ts]("nbb4f8ba4cabc5d02_35027b6372f6", typescript, export_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_35027b6372f6", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_35027b6372f6", token, "export").
+child[ast_ts]("nbb4f8ba4cabc5d02_35027b6372f6", declaration, 0, "nbb4f8ba4cabc5d02_b159c669a519").
+node[ast_ts]("nbb4f8ba4cabc5d02_b159c669a519", typescript, function_declaration, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_b159c669a519", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_b159c669a519", name, 0, "nbb4f8ba4cabc5d02_967076f684ec").
+node[ast_ts]("nbb4f8ba4cabc5d02_967076f684ec", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_967076f684ec", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_967076f684ec", text, "late").
+child[ast_ts]("nbb4f8ba4cabc5d02_b159c669a519", parameters, 0, "nbb4f8ba4cabc5d02_8e4dd78c00ed").
+node[ast_ts]("nbb4f8ba4cabc5d02_8e4dd78c00ed", typescript, formal_parameters, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_8e4dd78c00ed", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_8e4dd78c00ed", c, 0, "nbb4f8ba4cabc5d02_984ad62d46d5").
+node[ast_ts]("nbb4f8ba4cabc5d02_984ad62d46d5", typescript, required_parameter, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_984ad62d46d5", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_984ad62d46d5", pattern, 0, "nbb4f8ba4cabc5d02_637a61529985").
+node[ast_ts]("nbb4f8ba4cabc5d02_637a61529985", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_637a61529985", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_637a61529985", text, "x").
+child[ast_ts]("nbb4f8ba4cabc5d02_b159c669a519", body, 0, "nbb4f8ba4cabc5d02_15efc403802a").
+node[ast_ts]("nbb4f8ba4cabc5d02_15efc403802a", typescript, statement_block, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_15efc403802a", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_15efc403802a", c, 0, "nbb4f8ba4cabc5d02_210643b36ebe").
+node[ast_ts]("nbb4f8ba4cabc5d02_210643b36ebe", typescript, expression_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_210643b36ebe", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_210643b36ebe", c, 0, "nbb4f8ba4cabc5d02_2353cf5ddeb0").
+node[ast_ts]("nbb4f8ba4cabc5d02_2353cf5ddeb0", typescript, call_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_2353cf5ddeb0", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_2353cf5ddeb0", function, 0, "nbb4f8ba4cabc5d02_bdf863c7e6c7").
+node[ast_ts]("nbb4f8ba4cabc5d02_bdf863c7e6c7", typescript, member_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_bdf863c7e6c7", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_bdf863c7e6c7", object, 0, "nbb4f8ba4cabc5d02_d21bebdc1e33").
+node[ast_ts]("nbb4f8ba4cabc5d02_d21bebdc1e33", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_d21bebdc1e33", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_d21bebdc1e33", text, "x").
+child[ast_ts]("nbb4f8ba4cabc5d02_bdf863c7e6c7", property, 0, "nbb4f8ba4cabc5d02_805a44a6cfe7").
+node[ast_ts]("nbb4f8ba4cabc5d02_805a44a6cfe7", typescript, property_identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_805a44a6cfe7", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_805a44a6cfe7", text, "log").
+child[ast_ts]("nbb4f8ba4cabc5d02_2353cf5ddeb0", arguments, 0, "nbb4f8ba4cabc5d02_e1a94bba2f78").
+node[ast_ts]("nbb4f8ba4cabc5d02_e1a94bba2f78", typescript, arguments, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_e1a94bba2f78", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_e1a94bba2f78", c, 0, "nbb4f8ba4cabc5d02_5c6a8ff24372").
+node[ast_ts]("nbb4f8ba4cabc5d02_5c6a8ff24372", typescript, number, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_5c6a8ff24372", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_5c6a8ff24372", text, "1").
+child[ast_ts]("nbb4f8ba4cabc5d02_15efc403802a", c, 1, "nbb4f8ba4cabc5d02_28ef045920ab").
+node[ast_ts]("nbb4f8ba4cabc5d02_28ef045920ab", typescript, expression_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_28ef045920ab", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_28ef045920ab", c, 0, "nbb4f8ba4cabc5d02_524d8899802a").
+node[ast_ts]("nbb4f8ba4cabc5d02_524d8899802a", typescript, call_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_524d8899802a", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_524d8899802a", function, 0, "nbb4f8ba4cabc5d02_852aadd0f532").
+node[ast_ts]("nbb4f8ba4cabc5d02_852aadd0f532", typescript, member_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_852aadd0f532", 4).
+child[ast_ts]("nbb4f8ba4cabc5d02_852aadd0f532", object, 0, "nbb4f8ba4cabc5d02_303c94ff39de").
+node[ast_ts]("nbb4f8ba4cabc5d02_303c94ff39de", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_303c94ff39de", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_303c94ff39de", text, "x").
+child[ast_ts]("nbb4f8ba4cabc5d02_852aadd0f532", property, 0, "nbb4f8ba4cabc5d02_dc4168cfdacf").
+node[ast_ts]("nbb4f8ba4cabc5d02_dc4168cfdacf", typescript, property_identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_dc4168cfdacf", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_dc4168cfdacf", text, "make").
+child[ast_ts]("nbb4f8ba4cabc5d02_524d8899802a", arguments, 0, "nbb4f8ba4cabc5d02_8fdf60543ab9").
+node[ast_ts]("nbb4f8ba4cabc5d02_8fdf60543ab9", typescript, arguments, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_8fdf60543ab9", 4).
+attr[ast_ts]("nbb4f8ba4cabc5d02_8fdf60543ab9", text, "()").
+child[ast_ts]("nbb4f8ba4cabc5d02_root", c, 4, "nbb4f8ba4cabc5d02_55d867ba11a4").
+node[ast_ts]("nbb4f8ba4cabc5d02_55d867ba11a4", typescript, export_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_55d867ba11a4", 5).
+attr[ast_ts]("nbb4f8ba4cabc5d02_55d867ba11a4", token, "export").
+child[ast_ts]("nbb4f8ba4cabc5d02_55d867ba11a4", declaration, 0, "nbb4f8ba4cabc5d02_3153c74e35d2").
+node[ast_ts]("nbb4f8ba4cabc5d02_3153c74e35d2", typescript, class_declaration, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_3153c74e35d2", 5).
+child[ast_ts]("nbb4f8ba4cabc5d02_3153c74e35d2", name, 0, "nbb4f8ba4cabc5d02_4106e53d21e6").
+node[ast_ts]("nbb4f8ba4cabc5d02_4106e53d21e6", typescript, type_identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_4106e53d21e6", 5).
+attr[ast_ts]("nbb4f8ba4cabc5d02_4106e53d21e6", text, "Pot").
+child[ast_ts]("nbb4f8ba4cabc5d02_3153c74e35d2", body, 0, "nbb4f8ba4cabc5d02_53ba75de4490").
+node[ast_ts]("nbb4f8ba4cabc5d02_53ba75de4490", typescript, class_body, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_53ba75de4490", 5).
+child[ast_ts]("nbb4f8ba4cabc5d02_53ba75de4490", c, 0, "nbb4f8ba4cabc5d02_d0c2e4a72eb8").
+node[ast_ts]("nbb4f8ba4cabc5d02_d0c2e4a72eb8", typescript, method_definition, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_d0c2e4a72eb8", 5).
+child[ast_ts]("nbb4f8ba4cabc5d02_d0c2e4a72eb8", name, 0, "nbb4f8ba4cabc5d02_897a6a430261").
+node[ast_ts]("nbb4f8ba4cabc5d02_897a6a430261", typescript, property_identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_897a6a430261", 5).
+attr[ast_ts]("nbb4f8ba4cabc5d02_897a6a430261", text, "make").
+child[ast_ts]("nbb4f8ba4cabc5d02_d0c2e4a72eb8", parameters, 0, "nbb4f8ba4cabc5d02_ed2110153ffe").
+node[ast_ts]("nbb4f8ba4cabc5d02_ed2110153ffe", typescript, formal_parameters, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_ed2110153ffe", 5).
+attr[ast_ts]("nbb4f8ba4cabc5d02_ed2110153ffe", text, "()").
+child[ast_ts]("nbb4f8ba4cabc5d02_d0c2e4a72eb8", body, 0, "nbb4f8ba4cabc5d02_6191ad30e686").
+node[ast_ts]("nbb4f8ba4cabc5d02_6191ad30e686", typescript, statement_block, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_6191ad30e686", 5).
+child[ast_ts]("nbb4f8ba4cabc5d02_6191ad30e686", c, 0, "nbb4f8ba4cabc5d02_619c05cfe479").
+node[ast_ts]("nbb4f8ba4cabc5d02_619c05cfe479", typescript, return_statement, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_619c05cfe479", 5).
+child[ast_ts]("nbb4f8ba4cabc5d02_619c05cfe479", c, 0, "nbb4f8ba4cabc5d02_2e4a606beb93").
+node[ast_ts]("nbb4f8ba4cabc5d02_2e4a606beb93", typescript, call_expression, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_2e4a606beb93", 5).
+child[ast_ts]("nbb4f8ba4cabc5d02_2e4a606beb93", function, 0, "nbb4f8ba4cabc5d02_89211e40d26b").
+node[ast_ts]("nbb4f8ba4cabc5d02_89211e40d26b", typescript, identifier, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_89211e40d26b", 5).
+attr[ast_ts]("nbb4f8ba4cabc5d02_89211e40d26b", text, "near").
+child[ast_ts]("nbb4f8ba4cabc5d02_2e4a606beb93", arguments, 0, "nbb4f8ba4cabc5d02_c59c4de92608").
+node[ast_ts]("nbb4f8ba4cabc5d02_c59c4de92608", typescript, arguments, "near/shell.ts").
+line[ast_ts]("nbb4f8ba4cabc5d02_c59c4de92608", 5).
+attr[ast_ts]("nbb4f8ba4cabc5d02_c59c4de92608", text, "()").
 file[ast_ts]("n86f44838f737e9a2_root", "server.ts", typescript).
 node[ast_ts]("n86f44838f737e9a2_root", typescript, program, "server.ts").
 line[ast_ts]("n86f44838f737e9a2_root", 1).

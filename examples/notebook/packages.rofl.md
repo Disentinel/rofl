@@ -33,8 +33,9 @@ returns_argument("@acme/etask", "_class", 0).
 
 seen(Tag, V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
                 arg_at[flow](C, 0, T), ast_value[code](T, Tag),
-                arg_at[flow](C, 1, A), may_be_lit[flow](A, V).
-
+                arg_at[flow](C, 1, A), lit_at[flow](A, V).
+value_asked[flow](A) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"), arg_at[flow](C, 1, A).
+extends value_asked
 ? seen(Tag, V)
 ? contract_call[flow](C, Pkg, Key)
 ```

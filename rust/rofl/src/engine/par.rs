@@ -27,7 +27,7 @@ pub struct Split {
 
 impl Default for Split {
     fn default() -> Split {
-        Split { threads: std::thread::available_parallelism().map_or(1, |n| n.get()), sols: 256, rows: 4096, piece: 1024 }
+        Split { threads: super::cores(), sols: 256, rows: 4096, piece: 1024 }
     }
 }
 

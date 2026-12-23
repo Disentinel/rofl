@@ -1200,6 +1200,15 @@ impl<'a> Parts<'a> {
 /// Any other line is text, read as text is: a scanner's facts in columns and a few more of its own beside them.
 pub const COLUMNS: &str = "-- rofl columns 1";
 
+/// Whether the file at `p` is a world's by itself: named `.rofl`, or a volume by its header whatever its name (`--out X.vol`).
+pub fn is_world_text(p: &std::path::Path) -> bool {
+    use std::io::Read;
+    p.extension().is_some_and(|x| x == "rofl") || {
+        let mut head = Vec::new();
+        std::fs::File::open(p).and_then(|f| f.take(1 << 16).read_to_end(&mut head)).is_ok() && is_columns(&String::from_utf8_lossy(&head))
+    }
+}
+
 /// The header among the comments a text opens with (a kept scan's `-- kept:` lines come first).
 pub fn is_columns(src: &str) -> bool {
     src.lines().take_while(|l| l.starts_with("--")).any(|l| l.trim_end() == COLUMNS)

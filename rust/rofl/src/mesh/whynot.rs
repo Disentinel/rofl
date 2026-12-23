@@ -86,7 +86,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
     let mut ids: crate::mesh::HashMap<u64, u32> = crate::mesh::HashMap::default();
     // a value's term, once: the same values recur across a world's facts
     let mut terms: crate::mesh::HashMap<Val, Term> = crate::mesh::HashMap::default();
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let threads = crate::engine::cores();
     let rows: usize = sets.iter().flat_map(|sh| sh.iter().map(|x| x.n)).sum();
     ids.reserve(rows);
     let order = TextOrder::new(prog, sets);

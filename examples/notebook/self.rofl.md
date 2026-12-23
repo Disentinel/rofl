@@ -14,6 +14,7 @@ code:
   - ../../notebook/serve.ts
   - ../../notebook/draw.ts
   - ../../notebook/draw-proof.ts
+  - ../../notebook/screen.ts
   - ../../playground/host.ts
   - ../../playground/engine.ts
   - ../../vscode/extension.ts
@@ -230,7 +231,7 @@ the kernel reaches Spec from File either:
 ? the kernel reaches Spec from File
 ```
 
-> Step 2. What "the kernel" is, as data: the four notebook modules, the
+> Step 2. What "the kernel" is, as data: the five notebook modules, the
 > page's host they run on, and the editor's two pure modules (the cells of a
 > file and back, a result as Markdown). What "I/O" is: a call the JS model gives the host
 > effect `io`, whether by a global (`console`, `process`), a module
@@ -240,8 +241,9 @@ the kernel reaches Spec from File either:
 > this tree's directories into another (`f_a_call_across_directories_is_not_resolved`,
 > repaired by notebook-xdir); it is kept because it is the stronger claim.
 > What it cannot see is every module the kernel imports and nobody scanned:
-> the engine, the reader, the scanner, the proof folder and the value's
-> steps above a proof (`playground/fold.ts`, `chain.ts`).
+> the engine, the process the Rust engine runs in (`playground/rofl-serve.ts`),
+> the reader, the scanner, the proof folder and the value's steps above a
+> proof (`playground/fold.ts`, `chain.ts`).
 
 ```rofl
 `kernel_file` lists:
@@ -252,6 +254,7 @@ the kernel reaches Spec from File either:
 | "notebook/world.ts" |
 | "notebook/book.ts" |
 | "notebook/front.ts" |
+| "notebook/screen.ts" |
 | "playground/host.ts" |
 | "vscode/serial.ts" |
 | "vscode/render.ts" |
@@ -282,7 +285,8 @@ unsure I is out of the kernel's sight at S
 > Step 4. Steps 2 and 3 were green over two planted lines that do I/O, a
 > dynamic `import("node:fs")` and `globalThis["process"].stdout.write`: the
 > first is no static import, the second a computed member on a global, and
-> the model gives neither the effect `io`. What it does give is its own
+> the model gave neither the effect `io` (since @js 2.0 it gives it to the
+> first, and the never fails there). What it does give is its own
 > frontier, a call it could not attribute (`C has no surface`). All of those
 > in the kernel's files are about two hundred: `text.split()` on a parameter
 > the model has no type for. So the frontier here is narrowed by what could
@@ -290,7 +294,8 @@ unsure I is out of the kernel's sight at S
 > whose key is the key of some member the host tables give the effect `io`
 > (`write`, `readFileSync`, `get`), or with no key at all; and any dynamic
 > import. The known rows are Map and engine calls named like I/O
-> (`kid.get()`, `f.assert()`, `this.core.fork()`); `npm run test:nb` pins
+> (`kid.get()`, `f.assert()`, `this.core.fork()`, `serve(bin)(..)`,
+> `this.host.engine.close()`); `npm run test:nb` pins
 > their keys, and a new key or a dynamic import changes the gate. Written in
 > Datalog: the sentence form has no words for "a member with the effect io
 > at some key" that read back unambiguously, and a head over two model
@@ -299,9 +304,9 @@ unsure I is out of the kernel's sight at S
 ```datalog
 io_key(K) :- member_effect[code](_, K, io).
 imported_callee(C) :- callee_of[code](C, N), ident_in[code](N, Local, File), imports_name[code](Local, _, _, File).
-member_call(C) :- callee_of[code](C, N), ast_child[code](N, object, 0, _).
+called_on(C) :- callee_of[code](C, N), ast_child[code](N, object, 0, _).
 unseen(C, K) :- ast_node[code](C, _, F), kernel_file(F), eff_call_unattributed[flow](C), not resolves[code](C, _), callee_of[code](C, N), selects[flow](N, K), io_key(K).
-unseen(C, "()") :- ast_node[code](C, _, F), kernel_file(F), eff_call_unattributed[flow](C), not resolves[code](C, _), not imported_callee(C), not member_call(C).
+unseen(C, "()") :- ast_node[code](C, _, F), kernel_file(F), eff_call_unattributed[flow](C), not resolves[code](C, _), not imported_callee(C), not called_on(C).
 unseen(I, "import()") :- ast_node[code](I, import_expression, F), kernel_file(F).
 phrase(unseen, "<0:node> is out of the kernel's sight, a call of <1:key>").
 kernel_io(C) :- host_call_effect[audit](C, io, _), ast_node[code](C, _, F), kernel_file(F).
