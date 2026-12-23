@@ -22,6 +22,7 @@
 //! a LIST that is no file from the current directory is read from the tree the command came with (md::installed_tree).
 //! `enox://HOST/IDENTITY/BOOK` stands for the book BOOK as IDENTITY signed it on that node, checked (src/enox.rs).
 mod bugreport;
+mod cannot;
 mod delta;
 mod explain;
 mod kept;
@@ -60,6 +61,7 @@ fn listed(args: Vec<String>) -> Vec<String> {
     };
     // a file two lists or libraries name is read once, where it first stood
     let mut seen = std::collections::HashSet::<std::path::PathBuf>::new();
+    let mut once = std::collections::HashSet::<std::path::PathBuf>::new();
     args.into_iter().flat_map(|a| match a.strip_prefix('@') {
         None if a.starts_with("enox://") => match rofl::enox::fetch(&a) {
             Ok((file, note)) => {
@@ -88,7 +90,45 @@ fn listed(args: Vec<String>) -> Vec<String> {
             text.lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| dir.join(l).to_string_lossy().into_owned())
                 .filter(|f| seen.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect()
         }
-    }).collect()
+    }).collect::<Vec<String>>()
+    // a file read once, where it first stood: a world file's own list named again (a live world started with it) is
+    // not its libraries twice
+    .into_iter().filter(|f| f.starts_with('-') || !std::path::Path::new(f).is_file() || once.insert(std::fs::canonicalize(f).unwrap_or_else(|_| f.into()))).collect()
+}
+
+/// The project's world, for a question that names no file: `.rofl/world.rofl` in this directory or the nearest above
+/// it, as git finds `.git`.
+fn project_world() -> Option<String> {
+    let here = std::env::current_dir().ok()?;
+    here.ancestors().map(|d| d.join(".rofl/world.rofl")).find(|w| w.is_file()).map(|w| w.to_string_lossy().into_owned())
+}
+
+/// The function name a question asks by, where it asks by one.
+fn name_asked(q: &str) -> Option<&str> {
+    const BY_NAME: [&str; 9] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
+        "throw_caught[error](\"", "throw_out[error](\"", "passes[field](\"", "fn_label[flow]("];
+    let rest = BY_NAME.iter().find_map(|r| q.trim().strip_prefix(r))?;
+    let rest = if q.starts_with("fn_label") { rest.split_once('"')?.1 } else { rest };
+    let name = rest.split('"').next()?;
+    (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '$')).then_some(name)
+}
+
+/// `near_name[code]("x", ..)` is asked with `x` said as a fact, in a file beside the project's world.
+fn near_file(q: &str, files: &[String]) -> Option<String> {
+    let name = q.trim().strip_prefix("near_name[code](\"")?.split('"').next()?;
+    let dir = match project_world() {
+        Some(w) => std::path::Path::new(&w).parent()?.to_path_buf(),
+        None => {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            files.hash(&mut h);
+            std::env::temp_dir().join(format!("rofl-near-{:016x}", h.finish()))
+        }
+    };
+    let file = dir.join("near.rofl");
+    let written = std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(&file, format!("near[search]({name:?}).\n")));
+    written.map_err(|e| eprintln!("{}: {e}", file.display())).ok()?;
+    Some(file.to_string_lossy().into_owned())
 }
 
 /// What `rofl load` hands the mesh engine: a world whose every flag it evaluates; the rest the old engine still does.
@@ -97,6 +137,7 @@ fn run(args: Vec<String>) {
     if args.first().is_some_and(|a| a == "explain") && args.iter().any(|a| a.starts_with("--scale")) {
         return scale::main(args[1..].to_vec());
     }
+    let named_world = args.iter().any(|a| a.starts_with('@') || a.starts_with("enox://") || a == "world.rofl" || a.ends_with("/world.rofl") || a.ends_with(".world.rofl"));
     let mut args = listed(args);
     let cmd = if args.is_empty() { String::new() } else { args.remove(0) };
     match cmd.as_str() {
@@ -122,6 +163,22 @@ fn run(args: Vec<String>) {
             if args.is_empty() {
                 eprintln!("rofl {cmd} needs the question first, then the files");
                 std::process::exit(load::USAGE);
+            }
+            // a question that names no library and no world is asked of the project's, the files it names after the world's
+            if !named_world {
+                match project_world() {
+                    Some(w) => { let world = listed(vec![w]); args.splice(1..1, world); }
+                    None if !args.iter().any(|a| std::path::Path::new(a).is_file()) => {
+                        eprintln!("rofl {cmd}: no file named, and no .rofl/world.rofl here or above: `rofl scan DIR --out .rofl/code.rofl` writes one");
+                        std::process::exit(load::USAGE);
+                    }
+                    None => {}
+                }
+            }
+            if cmd == "ask" {
+                if let Some(f) = near_file(&args[0], &args[1..]) {
+                    if !args.contains(&f) { args.push(f); }
+                }
             }
             let flag = if all { format!("--{cmd}-all") } else { format!("--{cmd}") };
             args.insert(0, flag);

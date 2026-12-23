@@ -53,8 +53,9 @@ call_effect[effect](C, E) :- api_at[effect](C, R, K), api_argc(javascript, R, K,
 api_said[effect](C)       :- api_at[effect](C, R, K), api_argc(javascript, R, K, _, _).
 -- where a literal argument says what a call does (`process.on('SIGINT', f)`), the table's api_arg_lit; another literal there
 -- does nothing outside, an argument the model cannot read keeps the call unknown
-call_effect[effect](C, E) :- api_at[effect](C, R, K), api_arg_lit(javascript, R, K, I, V, E), arg_at[flow](C, I, A), lit_of[flow](A, V).
-api_said[effect](C)       :- api_at[effect](C, R, K), api_arg_at(R, K, I), arg_at[flow](C, I, A), lit_of[flow](A, _).
+call_effect[effect](C, E) :- api_at[effect](C, R, K), api_arg_lit(javascript, R, K, I, V, E), arg_at[flow](C, I, A), lit_at[flow](A, V).
+api_said[effect](C)       :- api_at[effect](C, R, K), api_arg_at(R, K, I), arg_at[flow](C, I, A), lit_at[flow](A, _).
+value_asked[flow](A)     :- api_at[effect](C, R, K), api_arg_at(R, K, I), arg_at[flow](C, I, A).
 api_arg_at(R, K, I) :- api_arg_lit(javascript, R, K, I, _, _).
 
 -- a member typed in effects/typescript.rofl that the declaration files do not name: a host's extension of a language

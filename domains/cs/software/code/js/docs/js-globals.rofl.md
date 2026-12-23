@@ -35,10 +35,9 @@ Reads:
 - from js-dataflow, in the flow: [node_of](js-dataflow.rofl.md#node_of), [selects](js-dataflow.rofl.md#selects)
 - from js-env: [reaches](js-env.rofl.md#reaches)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of)
+- from js-text, in the walk: [callee](js-text.rofl.md#callee)
 - from outside these files, in the main:
   - <a id="lib_static_shape"></a>`lib_static_shape`
-- from outside these files, in the value:
-  - <a id="callee"></a>`callee`
 
 ## A GLOBAL AS A FACT, not a spelling — the relation the effect layer joins
 
@@ -96,7 +95,7 @@ A call
 
 <a id="es_global_construct"></a>A node constructs the global Name of a release Rel if all of:
   - it [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](#callee)(it, N);
+  - [`callee`](js-text.rofl.md#callee)(it, N) in the value;
   - a node N [is the global](#es_global) Name of Rel with some form.
 
 > `new Math()` is a TypeError and the model says why: `Math` is a

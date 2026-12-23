@@ -18,6 +18,12 @@ resource[lifecycle](E, Kind) :- host_site[code](E, _, O, K), lc_born_by(O, K, Ki
 created_by[lifecycle](E, E)  :- resource[lifecycle](E, _).
 
 lc_holds[lifecycle](X, E) :- resource[lifecycle](E, _), may_be_node[flow](X, E).
+lc_holds[lifecycle](X, E) :- resource[lifecycle](E, _), node_at[flow](X, E).
+-- what a call may end is asked across functions: `close(server)` with `function close(s) { s.close() }`
+value_asked[flow](R) :- callee_of[code](C, N), object_of[code](N, R), selects[flow](N, M), lc_ends_method(M).
+value_asked[flow](A) :- host_site[code](C, _, O, K), lc_killed_by_arg(O, K, _, I), argument_at[code](C, I, A).
+lc_ends_method(M) :- lc_killed_by_method(_, M).
+lc_ends_method(M) :- lc_waits_method(M).
 
 deleted_by[lifecycle](E, C) :- host_site[code](C, _, O, K), lc_killed_by_arg(O, K, Kind, I),
                                argument_at[code](C, I, A), lc_holds[lifecycle](A, E), resource[lifecycle](E, Kind).
@@ -62,7 +68,7 @@ escapes_by[lifecycle](E, R)  :- lc_owner_fn[lifecycle](E, _), lc_holds[lifecycle
 escapes_by[lifecycle](E, A)  :- lc_owner_fn[lifecycle](E, _), lc_holds[lifecycle](X, E), assign[value](A, T, X),
                                 member[value](T, _, _).
 escapes_by[lifecycle](E, C)  :- lc_owner_fn[lifecycle](E, _), lc_holds[lifecycle](X, E), argument_at[code](C, _, X),
-                                not host_site[code](C, _, _, _), not resolves[code](C, _).
+                                not host_site[code](C, _, _, _), not may_run[code](C, _).
 lc_escapes[lifecycle](E) :- escapes_by[lifecycle](E, _).
 lc_killed[lifecycle](E)  :- deleted_by[lifecycle](E, _).
 

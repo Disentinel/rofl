@@ -33,8 +33,9 @@ Reads:
   - <a id="host_module_effect"></a>A host H attributes the module Spec to an effect E (`host_module_effect(H, Spec, E)`)
 - from js-ambient: [amb_not_constructible](js-ambient.rofl.md#amb_not_constructible), [eff_of_label](js-ambient.rofl.md#eff_of_label), [lib_mutator](js-ambient.rofl.md#lib_mutator)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [lit_of](js-dataflow.rofl.md#lit_of)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
+- from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files:
   - <a id="api_arg_lit"></a>`api_arg_lit`
   - <a id="host_global_const"></a>`host_global_const`
@@ -147,13 +148,20 @@ In the effect:
   - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
   - [`api_arg_lit`](#api_arg_lit)(`javascript`, R, K, I, V, E);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V).
+  - X [is found to be](js-walk-values.rofl.md#lit_at) V.
 
 `api_said`(C) if all of:
   - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
   - [`api_arg_at`](#api_arg_at)(R, K, I);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, something).
+  - X [is found to be](js-walk-values.rofl.md#lit_at) some value.
+
+In the flow:
+
+`value_asked`(X) if all of:
+  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - [`api_arg_at`](#api_arg_at)(R, K, I);
+  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.
 
 In the main:
 

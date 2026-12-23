@@ -3,7 +3,7 @@
 -- generics (a class's own `Box<T>`, `Pair<A, B>`, `Map<K, V>.get`, an element of `T[]`), a union narrowed by
 -- `instanceof` both ways, a guard that says `x is T`, a field a constructor was handed, a result, a cast, and `any`.
 -- `said(Line, "Class.method")` is what the model runs at a call of that line (values and types alike).
-said(L, M) :- member_call[flow](C, _, _), resolves[code](C, F), at[tree](C, _, L), key[value](F, K),
+said(L, M) :- member_call[flow](C, _, _), may_run[code](C, F), at[tree](C, _, L), key[value](F, K),
               class_method_of[flow](CD, F), type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)).
 unknown_said(L) :- unknown_call[typed](C, any), at[tree](C, _, L).
 -- THE ORACLE: TypeScript 5.9's own language service, "go to implementation" at the method name of every member call

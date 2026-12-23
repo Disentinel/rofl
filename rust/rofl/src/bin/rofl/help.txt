@@ -2,15 +2,24 @@
 rofl: a model of a codebase, asked with proof. Ask it before you grep: one question replaces a grep loop and finds
 the calls a grep misses (aliases, re-exports, typed receivers, callbacks), each row at File:Line with its line.
 
-  rofl scan src --out code.rofl                                       once; the first ask ~30 s, then ~1 s
-  rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl           who calls f; what a change of f touches
-  rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl           what f calls
-  rofl ask 'fn_label[flow](F, "f")' @js code.rofl                     where f is defined
-  rofl ask 'effect_of[effect](F, net_request)' @js code.rofl          what reaches the network (disk_write, sleep, ...)
-  rofl ask 'effect_why[effect]("f", Site, Says, What)' @js code.rofl  what f does outside, call by call, or why nothing
-  rofl ask 'sends[field]("fetch", Call, Path, Value)' @js code.rofl    what a request sends, field by field
-  rofl ask 'passes[field]("at", "index", Call, Value)' @js code.rofl  what each call hands a parameter
-  rofl ask 'writes_field[field]("isDeleted", true, Site)' @js code.rofl  where a field is set to a value
+  rofl scan src --out .rofl/code.rofl                          once; the first ask ~30 s, then ~1 s; every ask
+                                                               below finds .rofl/world.rofl from any folder under it
+  rofl ask 'callers[code]("f", Site, Caller)'                  who calls f; "IFoo.f" only calls that may run
+                                                               the f of type IFoo (receiver declared, DI, factory)
+  rofl ask 'uses[code]("f", Site, User)'                       what a change of f touches: its calls and
+                                                               each place f is handed on as a value
+  rofl ask 'callees[code]("f", Site, Callee)'                  what f calls
+  rofl ask 'fn_label[flow](F, "f")'                            where f is defined
+  rofl ask 'near_name[code]("handelRequest", Name, D)'         a name misspelt (said too under an empty answer)
+  rofl ask 'throw_caught[error]("f", Throw, Try)'              where an error thrown in f is caught
+  rofl ask 'effect_of[effect](F, net_request)'                 what reaches the network (disk_write, sleep, ...)
+  rofl ask 'effect_why[effect]("f", Site, Says, What)'         what f does outside, call by call, or why nothing
+  rofl ask 'sends[field]("fetch", Call, Path, Value)'          what a request sends, field by field
+  rofl ask 'passes[field]("at", "index", Call, Value)'         what each call hands a parameter
+  rofl ask 'writes_field[field]("isDeleted", true, Site)'      where a field is set to a value
+  rofl ask 'config_use[taint]("STORAGE_PATH", Read, Use)'     where a setting or env var is read and where its
+                                                               value goes (calls, tests, fields read back)
+  rofl ask 'unused_export[code](Name, File, At, How)'          exports no file imports (dead code)
 
 The lines for a project's CLAUDE.md or AGENTS.md, so that its agent asks first, are at the top of AGENTS.md (in the
 npm package). `rofl VERB --help` for one verb; the whole manual is docs/cli.md (CLI.md in the npm package).
@@ -30,7 +39,9 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl   every call of a function named f and the function it
                                  stands in, each at File:Line with the line's text; a global or library member too
                                  ("fetch", "setTimeout", "localStorage.setItem"); `callees[code]("f", Site, Callee)`
-                                 every call written in f; `calls[code](A, B)` the whole call graph by node
+                                 every call written in f; `calls[code](A, B)` the whole call graph by node;
+                                 `uses[code]("f", Site, User)` the calls and every place f is written as a value and
+                                 not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`): what a change of f touches
   rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph code.rofl
   rofl ask 'call_effect[effect](C, E)' @js code.rofl            what each call does outside: proc_spawn, disk_write, ...
   rofl ask 'effect_named[effect](Fn, proc_spawn)' @cs/software/code/graph G/effects.rofl G/effects/typescript.rofl code.rofl
@@ -65,8 +76,11 @@ Exit 0 whole, 2 a file refused, 3 the world, 4 the question, 5 partial (the rows
 
 Verbs: scan ask why whynot excise load down explain serve render nb bugreport checkpoint adapter mesh
 == ask
-rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` for none; each node said under its row
-                                 as File:Line and the line's text. One literal: a join is a rule in a file, asked by name.
+rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` for none; a node said by its place,
+                                 File:Line and the line's text, not by its id (`--json` has both). One literal: a join is a rule in a file, asked by name.
+                                 With no `@NAME` and no world file named, the world is the project's: .rofl/world.rofl
+                                 here or in the nearest folder above (`rofl scan DIR --out .rofl/code.rofl` writes it),
+                                 with the FILEs named (rules of your own) added to it.
   --json                         one JSON line: {"ok","vars","rows","keys","shrugs","places","partial"}
   --sarif                        the rows as one SARIF 2.1.0 log
   --budget N | 90s | 30m         stop after N steps (200 000 000 by default) or that time, and say what was reached
@@ -74,6 +88,8 @@ rofl ask 'L' [FLAGS] FILE...     the rows of one literal, one a line, `(empty)` 
   --kept F [--anew]              keep the world at F (else under ~/.cache/rofl/worlds) / evaluate it again over F
   --out V                        the rows written at V as a volume of facts, not printed; `loads("vols/")` in a world
                                  file loads a folder of such volumes
+An empty answer nothing could fill (no such relation, a wrong number of arguments or book, asked or read by its rules)
+is refused with the nearest names, exit 4; `(empty)` is a relation that is there. `edb(NAME).` declares a table.
 A bare relation is read in any book: write the book, `calls[code](A, B)`. docs/cli.md: *A world kept on disk*,
 *A partial answer reads as one*, *JS code, through the Rust engine*, *A code graph of any language*.
 == why

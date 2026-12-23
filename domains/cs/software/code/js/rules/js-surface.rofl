@@ -2,66 +2,64 @@
 -- nodes that leave their file), as relations of [flow] like any other. There is no book of what crosses files: the
 -- engine finds that from the rules' keys and reads another file's fact as a lemma where a rule reads it
 -- (f_surface_is_replaced_by_lemmas_by_keys). A call of a function whose return is its own parameter takes that call's
--- argument (`sx_ret_param`), not every caller's.
+-- argument (`ret_param_at`), not every caller's.
 
 -- ---------------------------------------------------------------- what escapes
-sx_esc[flow](N) :- exports_name[code](N, _, _).
-sx_esc[flow](N) :- exports_default[code](N, _).
-sx_esc[flow](N) :- cjs_exports[flow](_, N).
-sx_esc[flow](N) :- sx_module[flow](_, N).
-sx_esc[flow](N) :- sx_arg_node[flow](_, _, N).
-sx_esc[flow](N) :- sx_ret_node[flow](_, N).
-sx_esc[flow](N) :- sx_ret_pnode[flow](_, N).
-sx_esc[flow](N) :- sx_gen_ret[flow](_, N).
-sx_esc[flow](N) :- next_send[flow](_, N).
-sx_esc[flow](F) :- sx_cb[flow](F, _).
-sx_esc[flow](A) :- sx_rest_elem[flow](_, _, A).
-sx_esc[flow](I) :- sx_sub_inst[flow](_, I).
-sx_esc[flow](I) :- sx_esc[flow](C), inst_of[flow](I, C).
-sx_esc[flow](C) :- sx_esc[flow](I), inst_of[flow](I, C).
-sx_esc[flow](C) :- sx_esc[flow](I), isa[flow](I, C).
+handed_out[flow](N) :- exports_name[code](N, _, _).
+handed_out[flow](N) :- exports_default[code](N, _).
+handed_out[flow](N) :- cjs_exports[flow](_, N).
+handed_out[flow](N) :- module_value[flow](_, N).
+handed_out[flow](N) :- arg_at[flow](C, _, A), may_run[code](C, _), node_of[flow](A, N).
+handed_out[flow](N) :- returns[flow](_, E), node_of[flow](E, N).
+handed_out[flow](N) :- gen_ret[flow](_, N).
+handed_out[flow](N) :- next_send[flow](_, N).
+handed_out[flow](F) :- cb_fn[flow](F, _).
+handed_out[flow](F) :- external_call[code](C, _), arg_at[flow](C, _, A), node_of[flow](A, F), fn_value[flow](F).
+handed_out[flow](I) :- handed_out[flow](C), sub_inst[flow](C, I).
+handed_out[flow](I) :- handed_out[flow](C), inst_of[flow](I, C).
+handed_out[flow](C) :- handed_out[flow](I), inst_of[flow](I, C).
+handed_out[flow](C) :- handed_out[flow](I), isa[flow](I, C).
 -- ... and what an escaping node holds
-sx_esc[flow](M) :- sx_esc[flow](N), node_of[flow](N, M).
-sx_esc[flow](V) :- sx_esc[flow](O), member_value[flow](O, _, V).
-sx_esc[flow](E) :- sx_esc[flow](A), array_elem[flow](A, _, E).
-sx_esc[flow](V) :- sx_esc[flow](X), keyed_put[flow](X, _, V).
-sx_esc[flow](V) :- sx_esc[flow](G), thrown_by[flow](G, V).
-sx_esc[flow](E) :- sx_esc[flow](G), yields[flow](G, E).
+handed_out[flow](M) :- handed_out[flow](N), node_of[flow](N, M).
+handed_out[flow](V) :- handed_out[flow](O), member_value[flow](O, _, V).
+handed_out[flow](E) :- handed_out[flow](A), array_elem[flow](A, _, E).
+handed_out[flow](V) :- handed_out[flow](X), keyed_put[flow](X, _, V).
+-- ... and what an escaping function lets out by a throw: a throw escapes where the way it goes up (the edges
+-- `thrown_by` and `rejected_by` follow, without the value) reaches an escaping function. Read as `thrown_by`, each
+-- of a value's functions up to the top was walked (f_a_catch_read_every_throw_up_to_the_top)
+handed_out[flow](V) :- throw_origin[flow](N, V), esc_up[flow](N).
+handed_out[flow](V) :- reject_origin[flow](X, V), esc_up[flow](X).
+-- down from an escaping function along each way a throw goes up, the edge itself unstored
+esc_up[flow](N) :- handed_out[flow](N), fn_node[code](N).
+esc_up[flow](G) :- esc_up[flow](F), nearest_fn[code](F, C), not caught_here[code](C), runs_here[code](C, G), sync_body[code](G).
+esc_up[flow](G) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, C),
+                   may_run[code](C, G), async_body[code](G).
+esc_up[flow](G) :- esc_up[flow](F), async_body[code](F), returns[flow](F, C), may_run[code](C, G), async_body[code](G).
+esc_up[flow](X) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, X).
+esc_up[flow](X) :- esc_up[flow](F), async_body[code](F), returns[flow](F, X).
+esc_up[flow](E) :- esc_up[flow](X), executor[flow](X, E).
+esc_up[flow](G) :- esc_up[flow](X), may_run[code](X, G), async_body[code](G).
+esc_up[flow](Y) :- esc_up[flow](X), may_run[code](X, G), sync_body[code](G), returns[flow](G, Y).
+esc_up[flow](Y) :- esc_up[flow](X), passes_rejection[flow](X, Y).
+esc_up[flow](F) :- esc_up[flow](X), then_call[flow](X, _, _), calls_back[code](X, F, later).
+handed_out[flow](E) :- handed_out[flow](G), yields[flow](G, E).
 
--- ---------------------------------------------------------------- an escaping node's facts, and their mirrors
-sx_node[flow](N, M)       :- sx_esc[flow](N), may_be[flow](N, node, M).
-sx_lit[flow](N, V)        :- sx_esc[flow](N), may_be[flow](N, lit, V).
-sx_elem[flow](A, I, E)    :- sx_esc[flow](A), array_elem[flow](A, I, E).
-sx_name[flow](E, Name)    :- sx_elem[flow](_, _, E), ref[value](E, Name).
-sx_fn[flow](F)            :- sx_esc[flow](F), fn_node[code](F).
-sx_fn_name[flow](F, A)    :- sx_esc[flow](F), fn_name[code](F, A).
-sx_sub_inst[flow](C, I) :- sx_esc[flow](C), sub_inst[flow](C, I).
-sx_drops_any[flow](F) :- sx_esc[flow](F), drops_any[code](F).
-sx_dwalked[flow](H)    :- sx_drops_any[flow](F), dcall[code](F, H).
-sx_dwalked[flow](H)    :- sx_dwalked[flow](F), dcall[code](F, H).
-sx_dcall[flow](F, H)   :- sx_drops_any[flow](F), dcall[code](F, H).
-sx_dcall[flow](F, H)   :- sx_dwalked[flow](F), dcall[code](F, H).
-
-may_be[flow](N, node, M)      :- sx_node[flow](N, M).
-may_be[flow](N, lit, V)       :- sx_lit[flow](N, V).
--- `fn_node`, `fn_name` and `in_fn` are syntax and are negated below the flow, so a function read as a VALUE, which may be
--- another file's, is asked in [flow]: `fn_value`, `fn_label`, `fn_nested`.
+-- ---------------------------------------------------------------- a function as a value
+-- `fn_node`, `fn_name` and `in_fn` are syntax and are negated below the flow, so a function read as a VALUE is asked
+-- in [flow]: `fn_value`, `fn_label`, `fn_nested`.
 view fn_value(A).
 fn_value[flow](F)             :- fn_node[code](F).
-fn_value[flow](F)             :- sx_fn[flow](F).
 fn_label[flow](F, A)          :- fn_name[code](F, A).
-fn_label[flow](F, A)          :- sx_fn_name[flow](F, A).
 fn_nested[flow](F)            :- fn_node[code](F), in_fn[code](F).
-dcall[code](F, H)             :- sx_dcall[flow](F, H).
 
 -- ---------------------------------------------------------------- exports, by the module's path
-sx_export_lit[flow](File, Name, V)  :- exports_value[code](X, Name, File), lit_of[flow](X, V).
-sx_module[flow](File, P)            :- corpus_file[code](File), module_object[flow](P, File).
+export_lit[flow](File, Name, V)  :- exports_value[code](X, Name, File), lit_of[flow](X, V).
+module_value[flow](File, P)            :- corpus_file[code](File), module_object[flow](P, File).
 -- ---------------------------------------------------------------- what a call hands its callee
-sx_arg_lit[flow](F, I, V)  :- resolves[code](C, F), arg_at[flow](C, I, A), lit_of[flow](A, V).
-sx_arg_node[flow](F, I, N) :- resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, N).
-view sx_called(A).
-sx_called[flow](F)         :- resolves[code](_, F).
+-- a view: stored, it was input_lit of the parameter again, row for row, the widest pair of relations over whole vscode
+view handed_lit(A, B, C).
+view called_fn(A).
+called_fn[flow](F)         :- may_run[code](_, F).
 -- how many arguments a call hands over, where it is known (no spread): a parameter past them is `undefined`
 view arg_given(A).
 arg_given[code](C)     :- argument_at[code](C, _, _).
@@ -69,32 +67,21 @@ arg_count[code](C, 0)  :- callee[value](C, _), not arg_given[code](C).
 arg_count[code](C, N)  :- argument_at[code](C, I, _), N is I + 1, not argument_at[code](C, N, _),
 
                           not call_spreads[code](C).
-sx_arg_short[flow](F, N) :- resolves[code](C, F), arg_count[code](C, N).
-may_be[flow](U, lit, undefined) :- sx_arg_short[flow](F, N), param_of[flow](F, I, Name), I >= N,
+handed_short[flow](F, N) :- resolves[code](C, F), arg_count[code](C, N).
+may_be[flow](U, lit, undefined) :- handed_short[flow](F, N), param_of[flow](F, I, Name), I >= N,
                                    param_use[flow](F, Name, U), not entry_misses[flow](F, Name, U),
                                    not param_wrap[code](F, I, _, _).
-sx_reached[flow](F)        :- resolves[code](C, F), not guarded[code](C).
-sx_reach[flow](F)          :- resolves[code](C, F), not guarded[code](C), not in_fn[code](C).
-sx_reach[flow](F)          :- reachable[code](G), nearest_v[flow](G, C), resolves[code](C, F), not guarded[code](C).
-sx_rest_elem[flow](R, K, A) :- param_rest[code](F, J, R, _), resolves[code](C, F), arg_at[flow](C, I, A),
-                                  I >= J, K is I - J.
+reached_unguarded[code](F) :- may_run[code](C, F), not guarded[code](C).
+reachable[code](F)         :- may_run[code](C, F), not guarded[code](C), not in_fn[code](C).
+reachable[code](F)         :- reachable[code](G), nearest_v[flow](G, C), may_run[code](C, F), not guarded[code](C).
 -- a function handed to an external call is called back by code the corpus cannot see
 -- (the calls' arguments first, a relation of their own: node_of is a view, and read twice in one rule it was
 -- unfolded into 36 copies that each walked back from every new node_of row; vscode/src/vs/base 347 M steps)
-sx_cb_call[flow](C, Spec)  :- external_value[flow](X, Spec), node_of[flow](G, X), callee[value](C, G).
-sx_cb_arg[flow](A, Spec)   :- sx_cb_call[flow](C, Spec), call_like[code](C),
+cb_call[flow](C, Spec)  :- external_value[flow](X, Spec), node_of[flow](G, X), callee[value](C, G).
+cb_arg[flow](A, Spec)   :- cb_call[flow](C, Spec), call_like[code](C),
                                  nth[tree](C, _, A), not spread_args[value](C, _, A).
-sx_cb[flow](F, Spec)       :- sx_cb_arg[flow](A, Spec), node_of[flow](A, F), fn_value[flow](F).
+cb_fn[flow](F, Spec)       :- cb_arg[flow](A, Spec), node_of[flow](A, F), fn_value[flow](F).
 
--- An element of a rest array is the function's INPUT, as a parameter is (domains/cs/software/code/js/rules/js-dataflow.rofl):
--- what the callers hand it is said once, at `rest_in(R, K)`, not copied into every read of it in the body
--- (`path.join(...paths)` over vscode held every literal of every call at each of 3000 reads)
-array_elem[flow](R, K, rest_in(R, K)) :- sx_rest_elem[flow](R, K, _).
-may_be[flow](rest_in(R, K), input, rest_in(R, K)) :- sx_rest_elem[flow](R, K, _).
-input_lit[flow](rest_in(R, K), V) :- sx_rest_elem[flow](R, K, A), lit_of[flow](A, V).
-input_node[flow](rest_in(R, K), N) :- sx_rest_elem[flow](R, K, A), node_of[flow](A, N).
-may_be[flow](rest_in(R, K), VK, X) :- sx_rest_elem[flow](R, K, A), may_be[flow](A, VK, X),
-                                      VK != lit, VK != node, VK != input.
 
 -- ---------------------------------------------------------------- what a call gets back
 -- A return that is the function's own parameter, read as nothing else: a plain identifier parameter, never assigned,
@@ -106,44 +93,11 @@ call_returns[flow](F, E) :- returns[flow](F, E), not generator[value](F).
 param_read[flow](F, I, E) :- param_use[flow](F, Name, E), param_of[flow](F, I, Name),
                              param[value](F, I, P), parent[tree](F, P), binds[value](P, _),
                              not param_assigned[flow](F, Name), not sees_binder[code](E, _).
-ret_param[flow](F, I, E) :- call_returns[flow](F, E), param_read[flow](F, I, E).
-ret_plain[flow](F, E) :- call_returns[flow](F, E), not ret_param[flow](F, _, E).
 
-sx_ret_node[flow](F, N)  :- ret_plain[flow](F, E), node_of[flow](E, N).
-sx_ret_lit[flow](F, V)   :- ret_plain[flow](F, E), lit_of[flow](E, V).
-sx_ret_pnode[flow](F, N) :- ret_param[flow](F, _, E), node_of[flow](E, N).
-sx_ret_plit[flow](F, V)  :- ret_param[flow](F, _, E), lit_of[flow](E, V).
-sx_ret_param[flow](F, I) :- ret_param[flow](F, I, _).
--- the summary a call applies: what the function returns of its own, and which of its inputs it returns; an input of
--- an enclosing function is returned as the values it holds
-sx_ret_own[flow](F, node, N) :- call_returns[flow](F, E), own_node[flow](E, N).
-sx_ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, lit, V).
-sx_ret_own[flow](F, node, N) :- call_returns[flow](F, E), may_be[flow](E, input, S), input_of[flow](S, G), G != F,
-                                   input_node[flow](S, N).
-sx_ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, input, S), input_of[flow](S, G), G != F,
-                                   input_lit[flow](S, V).
-sx_ret_input[flow](F, I)     :- call_returns[flow](F, E), may_be[flow](E, input, S), input_param[flow](S, F, I).
-sx_ret_input[flow](F, I)     :- call_returns[flow](F, E), may_be[flow](E, input, rest_in(R, K)), param_rest[code](F, J, R, _),
-                                I is J + K.
-sx_ret_field[flow](F, Key)   :- call_returns[flow](F, E), may_be[flow](E, input, field(F, Key)).
-sx_ret_pfield[flow](F, I, Key) :- call_returns[flow](F, E), may_be[flow](E, input, pfield(S, Key)), input_param[flow](S, F, I).
-pfield_of[flow](pfield(S, K), G) :- pkey[flow](S, K), input_param[flow](S, G, _).
-sx_ret_own[flow](F, node, N) :- call_returns[flow](F, E), may_be[flow](E, input, T), pfield_of[flow](T, G), G != F, input_node[flow](T, N).
-sx_ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, input, T), pfield_of[flow](T, G), G != F, input_lit[flow](T, V).
-sx_ret_hop[flow](F, K, M2)   :- call_returns[flow](F, E), may_be[flow](E, input, hop(F, K, M2)).
-sx_ret_inst[flow](F)         :- sx_ret_field[flow](F, _).
-sx_ret_inst[flow](F)         :- sx_ret_hop[flow](F, _, _).
-sx_ret_self[flow](F)         :- call_returns[flow](F, E), may_be[flow](E, input, S), input_this[flow](S, F).
-sx_ret_this[flow](F, I)      :- call_returns[flow](F, E), may_be[flow](E, input, S), input_this[flow](S, F),
-                                   input_node[flow](S, I).
 -- a function that may end without a value: its body may complete normally (`completes_abruptly` names those that
 -- cannot), or a `return` has no argument. Its call is `undefined` there; a constructor's `new` is the instance.
-falls_off[code](F) :- body[value](F, B), not returns[value](F, B), not completes_abruptly[code](B).
-falls_off[code](F) :- exits[value](R, return), not returns[value](R, _), nearest_v[flow](F, R).
-sx_ret_undef[flow](F) :- falls_off[code](F), not generator[value](F), not ctor_method[code](F).
-may_be[flow](C, lit, undefined) :- call_site[code](C, _), resolves[code](C, F), sx_ret_undef[flow](F).
-sx_gen_ret[flow](F, N)   :- returns[flow](F, E), generator[value](F), node_of[flow](E, N).
-sx_gen_rlit[flow](F, V)  :- returns[flow](F, E), generator[value](F), lit_of[flow](E, V).
+gen_ret[flow](F, N)   :- returns[flow](F, E), generator[value](F), node_of[flow](E, N).
+gen_rlit[flow](F, V)  :- returns[flow](F, E), generator[value](F), lit_of[flow](E, V).
 
 -- ---------------------------------------------------------------- what a call writes
 -- `o[k] = v` with k and v the function's own parameters (`on(name, handler)`): at a call, THAT call's value under
@@ -151,15 +105,13 @@ sx_gen_rlit[flow](F, V)  :- returns[flow](F, E), generator[value](F), lit_of[flo
 store_pkey[flow](F, J, I, A) :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, Q),
                                 param_read[flow](F, J, Q), param_read[flow](F, I, V).
 store_sym[flow](A) :- store_pkey[flow](_, _, _, A).
-sx_store_pkey[flow](F, J, I, O) :- store_pkey[flow](F, J, I, A), assign[value](A, L, _),
+store_pkey_obj[flow](F, J, I, O) :- store_pkey[flow](F, J, I, A), assign[value](A, L, _),
                                       object_of[code](L, Obj), node_of[flow](Obj, O).
-sx_mwrite[flow](O, K, A) :- sx_store_pkey[flow](F, J, I, O), resolves[code](C, F),
+mwrite[flow](O, K, A) :- store_pkey_obj[flow](F, J, I, O), resolves[code](C, F),
                                arg_at[flow](C, J, B), lit_of[flow](B, K), arg_at[flow](C, I, A).
 
 -- every value the function's returns may be, whoever called it: the iterator protocol and `yield*` read this
-ret_node_any[flow](F, N) :- sx_ret_node[flow](F, N).
-ret_node_any[flow](F, N) :- sx_ret_pnode[flow](F, N).
-ret_node_any[flow](F, N) :- sx_gen_ret[flow](F, N).
+ret_node_any[flow](F, N) :- gen_ret[flow](F, N).
 
 imports(flow, code).
 

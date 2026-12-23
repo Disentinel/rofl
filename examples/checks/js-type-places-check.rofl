@@ -1,0 +1,49 @@
+-- js-type-places-check.rofl — where the type of a receiver is written, and what goes with it (world js_type_places), over
+-- examples/checks/type-places/src/use.ts: a type of a module taken whole (`model.IFoo`), a type written in place, an element
+-- by index, an alias of a union, of an array and of `Record`, `Readonly<X>`, a base's parameter property and getter, `this`
+-- in a field, an entry of a map, a type that takes any key, the parameter of a function handed to the library or to the
+-- corpus, `await`, and a type parameter given at the call, by its argument or by its bound,
+-- and an interface that extends another, with type arguments or without.
+said(L, M) :- member_call[flow](C, _, _), may_run[code](C, F), at[tree](C, "src/use.ts", L), key[value](F, K),
+              class_method_of[flow](CD, F), type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)).
+-- THE ORACLE: TypeScript's own language service (node examples/checks/types/oracle.mjs examples/checks/type-places)
+ts_impl(8, "URI.with").
+ts_impl(9, "URI.with").
+ts_impl(11, "Model.close").
+ts_impl(12, "Model.close").
+ts_impl(13, "URI.text").
+ts_impl(13, "Uri.text").
+ts_impl(14, "URI.text").
+ts_impl(14, "Uri.text").
+ts_impl(15, "Key.evaluate").
+ts_impl(15, "Not.evaluate").
+ts_impl(16, "Range.text").
+ts_impl(17, "Range.text").
+ts_impl(18, "Range.text").
+ts_impl(20, "Range.text").
+ts_impl(25, "Key.evaluate").
+ts_impl(25, "Not.evaluate").
+ts_impl(26, "Range.text").
+ts_impl(27, "URI.text").
+ts_impl(27, "Uri.text").
+ts_impl(28, "Range.text").
+ts_impl(29, "Key.evaluate").
+ts_impl(33, "Range.text").
+ts_impl(34, "Key.evaluate").
+ts_impl(36, "Key.evaluate").
+ts_impl(37, "Range.text").
+ts_impl(39, "Range.text").
+ts_impl(41, "Key.evaluate").
+ts_impl(43, "Key.evaluate").
+ts_impl(44, "Model.close").
+ts_impl(47, "Key.evaluate").
+ts_impl(49, "Range.text").
+ts_impl(51, "Range.text").
+ts_impl(54, "Disk.path").
+ts_impl(54, "Cache.path").
+ts_impl(55, "Cache.path").
+ts_impl(56, "Key.evaluate").
+ts_impl(56, "Cache.get").
+-- both must be empty
+types_missing(L, M) :- ts_impl(L, M), not said(L, M).
+types_extra(L, M) :- said(L, M), not ts_impl(L, M).

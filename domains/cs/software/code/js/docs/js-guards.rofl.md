@@ -30,7 +30,8 @@ default: gate
 
 Reads:
 
-- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect), [effect_of](js-api-effects.rofl.md#effect_of)
+- from js-answers, in the effect: [effect_of](js-answers.rofl.md#effect_of)
+- from js-api-effects, in the effect: [call_effect](js-api-effects.rofl.md#call_effect)
 - from js-callgraph, in the code: [call_passes](js-callgraph.rofl.md#call_passes), [call_spreads](js-callgraph.rofl.md#call_spreads), [fn_name](js-callgraph.rofl.md#fn_name), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs_now](js-callgraph.rofl.md#runs_now), [top_call](js-callgraph.rofl.md#top_call)
 - from js-controlflow, in the code: [completes_abruptly](js-controlflow.rofl.md#completes_abruptly)
 - from js-dataflow, in the code: [arm_under](js-dataflow.rofl.md#arm_under), [dead_site](js-dataflow.rofl.md#dead_site), [logic_op](js-dataflow.rofl.md#logic_op), [obj_lit](js-dataflow.rofl.md#obj_lit), [un_op](js-dataflow.rofl.md#un_op)
@@ -39,6 +40,7 @@ Reads:
 - from js-host, in the flow: [env_read](js-host.rofl.md#env_read)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [seq_at](js-structure.rofl.md#seq_at)
 - from js-surface, in the flow: [param_read](js-surface.rofl.md#param_read)
+- from js-text, in the walk: [has](js-text.rofl.md#has)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -47,7 +49,6 @@ Reads:
   - <a id="parent"></a>`parent`
 - from outside these files, in the value:
   - <a id="executes_if"></a>`executes_if`
-  - <a id="has"></a>`has`
   - <a id="key"></a>`key`
   - <a id="member"></a>`member`
   - <a id="spread_props"></a>`spread_props`
@@ -167,7 +168,7 @@ Declared as facts:
 1. if [`call_effect`](js-api-effects.rofl.md#call_effect)(X, something) and F [is nearest to](#nearest_v) a node X;
 2. if all of:
    - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-   - [the effect](js-api-effects.rofl.md#effect_of) of H is some effect;
+   - [the effect](js-answers.rofl.md#effect_of) of H is some effect;
    - F [is nearest to](#nearest_v) X.
 
 > A WAY OF AN EFFECT AT A SITE: its own conditions, or `always`; where the site calls a function of the program, the
@@ -318,7 +319,7 @@ Declared as facts:
    - K differs from "";
    - [`argument_at`](js-structure.rofl.md#argument_at)(X, J, Y);
    - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(Y);
-   - [`has`](#has)(Y, P);
+   - [`has`](js-text.rofl.md#has)(Y, P) in the value;
    - [`key`](#key)(P, K);
    - [`value`](#value)(P, V);
    - [`param_read`](js-surface.rofl.md#param_read)(F, I, V);
@@ -329,7 +330,7 @@ Declared as facts:
    - K differs from "";
    - [`argument_at`](js-structure.rofl.md#argument_at)(X, J, Y);
    - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(Y);
-   - [`has`](#has)(Y, P);
+   - [`has`](js-text.rofl.md#has)(Y, P) in the value;
    - [`key`](#key)(P, K);
    - [`value`](#value)(P, V);
    - [`member`](#member)(V, O, N);
@@ -356,7 +357,7 @@ Declared as facts:
   - [`argument_at`](js-structure.rofl.md#argument_at)(X, J, Y);
   - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) some function;
   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(Y);
-  - [`has`](#has)(Y, P);
+  - [`has`](js-text.rofl.md#has)(Y, P) in the value;
   - [`key`](#key)(P, K);
   - [`value`](#value)(P, V);
   - unless [`arg_known`](#arg_known)(V).
@@ -389,7 +390,7 @@ Declared as facts:
 
 <a id="effect_at"></a>`effect_at`(S, E) if all of:
   - an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-  - [the effect](js-api-effects.rofl.md#effect_of) of H is some effect;
+  - [the effect](js-answers.rofl.md#effect_of) of H is some effect;
   - [`way_at`](#way_at)(S, E, something, something, something, something).
 
 <a id="effect_off"></a>`effect_off`(S, E) if all of:
@@ -402,7 +403,7 @@ Declared as facts:
 
 > an effect a function has by effect_of[effect] that no way of it reaches: only from where nothing runs
 
-<a id="effect_dead_in"></a>`effect_dead_in`(F, E) if [the effect](js-api-effects.rofl.md#effect_of) of F is an effect E, unless [`effect_when`](#effect_when)(F, E, something, something, something, something).
+<a id="effect_dead_in"></a>`effect_dead_in`(F, E) if [the effect](js-answers.rofl.md#effect_of) of F is an effect E, unless [`effect_when`](#effect_when)(F, E, something, something, something, something).
 
 > by name and line, for a person
 

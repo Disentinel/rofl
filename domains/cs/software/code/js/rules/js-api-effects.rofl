@@ -7,7 +7,9 @@
 --
 --   api_at[effect](C, Root, Key)   the outside call C is Key of Root as the table writes it ("fs", "readFile")
 --   call_effect[effect](C, E)      the call C has the effect E
---   effect_of[effect](F, E)        the function F (or the file, for code at its top) has E, by a call of its own or a callee
+--   direct_effect[effect](F, E)    the function F (or the file, for code at its top) has E by a call written in it
+--   transitive_effect[effect](F, E)   F has E by a function it runs, hands to one that runs it, or waits for
+--   effect_of[effect](F, E)        either; a function may have E both ways
 --   area_of[effect](F, A)          the same by area: net, disk, os, time, random, io
 --   api_unknown[effect](javascript, R, K, N)   the outside APIs no row says, with how often they are called
 
@@ -72,6 +74,10 @@ made_as[effect](C, R) :- api_call[effect](C, R, K), K = "".
 made_as[effect](C, T) :- api_call[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
 api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), node_of[flow](X, V),
                               made_as[effect](V, T), not api_call[effect](C, _, _).
+-- a value the program declares to be a runtime type the table has rows for (`ws: WebSocket`, a field `ws: WebSocket |
+-- null`, wherever the object came from: a ponyfill handed in, a constructor of the caller's): its methods are that API's
+api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[value](F, X, M), declared_lib[flow](X, T),
+                              api_effect(javascript, T, M, _), not api_call[effect](C, _, _).
 -- `new G()` of a runtime global the language's library does not declare (XMLHttpRequest, WebSocket) is an object of its own
 may_be[flow](X, node, X) :- construct[value](X), callee[value](X, N), free_global[code](N, Name, _), not lib_global(Name, _, _).
 
@@ -85,33 +91,14 @@ api_mcall[effect](C, T, M) :- ext_site[effect](C), callee[value](C, F), member[v
                               not api_call[effect](C, _, _).
 api_at[effect](C, R, K) :- api_call[effect](C, R, K).
 api_at[effect](C, R, K) :- api_mcall[effect](C, R, K).
+-- a host's object that came from another function (`this.fs.readFile(p)`), by the walk back from the call (js-walk-effects.rofl)
+api_at[effect](C, R, K) :- o_site[walk](C, R, K), api_row[effect](R, K), not api_here[effect](C).
+api_row[effect](R, K) :- api_effect(javascript, R, K, _).
+api_row[effect](R, K) :- api_effect(javascript, R, "*", _), o_site[walk](_, R, K).
+api_here[effect](C) :- api_call[effect](C, _, _).
+api_here[effect](C) :- api_mcall[effect](C, _, _).
 call_effect[effect](C, E) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E), not arg_decides[effect](C).
 call_effect[effect](C, E) :- api_at[effect](C, R, _), api_effect(javascript, R, "*", E).
-effect_of[effect](F, E) :- nearest_fn[code](F, C), call_effect[effect](C, E).
-effect_of[effect](P, E) :- top_call[code](C, P), call_effect[effect](C, E).
-effect_of[effect](F, E) :- runs_now[code](C, G), not handed_run[effect](C, G), nearest_fn[code](F, C), effect_of[effect](G, E).
-effect_of[effect](P, E) :- runs_now[code](C, G), not handed_run[effect](C, G), top_call[code](C, P), effect_of[effect](G, E).
--- A function that runs what it is handed (`promiseTry(fn)` calls `fn()`, `executeAction(action)` calls
--- `action.perform()`) does not do what every function anyone hands it does: the call that hands it a function does
--- that function's effects, and the higher-order function's other callers do not.
-handed_run[effect](C, G) :- handed_in[effect](C, G, _, _).
--- (a function a caller hands, or a method of an object a caller hands; a method the parameter's declared type names is
--- not handed, and runs as any call does)
-handed_in[effect](C, G, F, I) :- runs_now[code](C, G), callee_of[code](C, N), may_be[flow](N, input, S), input_node[flow](S, G),
-                                 input_param[flow](S, F, I).
-handed_in[effect](C, G, F, I) :- runs_now[code](C, G), callee_of[code](C, M), member[value](M, X, K), may_be[flow](X, input, S),
-                                 input_node[flow](S, O), obj_member_fn[code](O, K, G), input_param[flow](S, F, I).
--- ...the parameter I of F is run as G, there or where F hands it on as an argument of its own call
-runs_input[effect](F, I, G) :- handed_in[effect](_, G, F, I).
-runs_input[effect](F, I, G) :- runs_now[code](D, H), nearest_fn[code](F, D), arg_at[flow](D, J, A), may_be[flow](A, input, S),
-                               input_param[flow](S, F, I), runs_input[effect](H, J, G).
--- ...and the call that hands G (or an object whose method G is) to such a parameter, not itself handed it, does G's effects
-hands_run[effect](D, G) :- runs_now[code](D, H), arg_at[flow](D, I, A), not may_be[flow](A, input, _), node_of[flow](A, G),
-                           runs_input[effect](H, I, G).
-hands_run[effect](D, G) :- runs_now[code](D, H), arg_at[flow](D, I, A), not may_be[flow](A, input, _), node_of[flow](A, O),
-                           obj_member_fn[code](O, _, G), runs_input[effect](H, I, G).
-effect_of[effect](F, E) :- hands_run[effect](D, G), nearest_fn[code](F, D), effect_of[effect](G, E).
-effect_of[effect](P, E) :- hands_run[effect](D, G), top_call[code](D, P), effect_of[effect](G, E).
 area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
 -- the calls of a global or of a library's member, asked by its name as a function of the corpus is
 -- (js-callgraph.rofl): `callers[code]("fetch", Site, Caller)`, "setTimeout", "setItem" or "localStorage.setItem";
@@ -128,18 +115,33 @@ callees[code](A, C, T)  :- fn_label[flow](X, A), inside[tree](X, C), api_full[ef
 -- why a function named Name has the effects it has, or none: each call written in it and what the model says of it, so
 -- that an empty effect_of is read without reading the code. Says: "does" (What the effect), "does through" (a function
 -- of the program it runs has What), "nothing outside" (What the API, or the function of the program it runs, has none),
--- "unknown" (What the API no table says, or "" where the model does not know what the call runs)
+-- "unknown" (What the API no table says, or "" where the model does not know what the call runs), "unknown through"
+-- (no effect found in the function it runs, but below it is a call the model does not know: What is that call)
 effect_why[effect](Name, C, "does", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), call_effect[effect](C, E).
-effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs[code](C, G),
+effect_why[effect](Name, C, "does through", E) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
                                                   effect_of[effect](G, E).
-effect_why[effect](Name, C, "nothing outside", G) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs[code](C, G),
-                                                     not effect_of[effect](G, _).
+effect_why[effect](Name, C, "nothing outside", G) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
+                                                     not effect_of[effect](G, _), not unknown_depth[effect](G, _).
+effect_why[effect](Name, C, "unknown through", U) :- fn_label[flow](F, Name), nearest_fn[code](F, C), runs_here[code](C, G),
+                                                     not effect_of[effect](G, _), unknown_below[effect](G, U).
 effect_why[effect](Name, C, "nothing outside", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), api_at[effect](C, R, K),
                                                      api_said[effect](C), not call_effect[effect](C, _), T is concat(R, concat(".", K)).
 effect_why[effect](Name, C, "unknown", T) :- fn_label[flow](F, Name), nearest_fn[code](F, C), api_at[effect](C, R, K),
                                              not api_said[effect](C), T is concat(R, concat(".", K)).
 effect_why[effect](Name, C, "unknown", "") :- fn_label[flow](F, Name), nearest_fn[code](F, C), ext_site[effect](C),
                                               not api_at[effect](C, _, _).
+
+blind_call[effect](C) :- api_at[effect](C, _, _), not api_said[effect](C).
+blind_call[effect](C) :- ext_site[effect](C), not api_at[effect](C, _, _).
+-- how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
+-- function keeps only its nearest ones and not every unknown of the program it reaches
+lattice unknown_depth(F, min D).
+unknown_depth[effect](F, 0) :- nearest_fn[code](F, C), blind_call[effect](C).
+unknown_depth[effect](F, D) :- runs_now[code](C, G), not handed_run[effect](C, G), nearest_fn[code](F, C),
+                               unknown_depth[effect](G, E), D is E + 1.
+unknown_below[effect](F, C) :- unknown_depth[effect](F, 0), nearest_fn[code](F, C), blind_call[effect](C).
+unknown_below[effect](F, U) :- unknown_depth[effect](F, D), E is D - 1, nearest_fn[code](F, C), runs_now[code](C, G),
+                               not handed_run[effect](C, G), unknown_depth[effect](G, E), unknown_below[effect](G, U).
 
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).
@@ -189,7 +191,8 @@ api_arg_guard("fs", K, 0, "/dev/stdin", stdin) :- gate_fd_read(K).
 api_arg_guard("process", "kill", 1, 0, os_info).
 
 arg_guard_at[effect](C, R, K, I) :- api_at[effect](C, R, K), api_arg_guard(R, K, I, _, _).
-arg_guard_val[effect](C, I, V) :- arg_guard_at[effect](C, _, _, I), arg_at[flow](C, I, A), lit_of[flow](A, V).
+arg_guard_val[effect](C, I, V) :- arg_guard_at[effect](C, _, _, I), arg_at[flow](C, I, A), lit_at[flow](A, V).
+value_asked[flow](A) :- arg_guard_at[effect](C, _, _, I), arg_at[flow](C, I, A).
 arg_guard_val[effect](C, I, "") :- arg_guard_at[effect](C, _, _, I), not call_passes[code](C, I), not call_spreads[code](C).
 -- the argument is one value, and a row says it
 arg_guard_hit[effect](C, E) :- arg_guard_at[effect](C, R, K, I), arg_guard_val[effect](C, I, V), api_arg_guard(R, K, I, V, E).

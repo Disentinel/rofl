@@ -1,0 +1,15 @@
+-- node.rofl: a talk kept on an FKTS node, a volume to a talk. Not a file of the library in a world of files: there a
+-- talk is written as turn, acted, used and got. On a node (enox, fkts/scripts/library.ts, synced beside ux.rofl) a
+-- turn is the edges of one key K, written by any identity the library's own may read, under the talk's perspective:
+--   {K, "ux:talk", Talk}  {K, "ux:n", N}  {K, "ux:state", State}  {K, "ux:act", Act}  {K, "ux:used", Op}  {K, "ux:got", Out}
+-- The message itself is not written: a volume holds what was read of it.
+said(K, R, W) :- says(R), edge[B](F, K, R, W), asserted[B](F, P, C, S), C > 0.
+says("ux:talk").  says("ux:state").  says("ux:act").  says("ux:used").  says("ux:got").
+at(K, T, N)   :- said(K, "ux:talk", T), edge_num[B](F, K, "ux:n", N), asserted[B](F, P, C, S), C > 0.
+turn(T, N, S)  :- at(K, T, N), said(K, "ux:state", W), S is atom_of(W), state(S, _).
+acted(T, N, A) :- at(K, T, N), said(K, "ux:act", W), A is atom_of(W), act(A, _).
+used(T, N, O)  :- at(K, T, N), said(K, "ux:used", W), O is atom_of(W), operation(O, _).
+got(T, N, O)   :- at(K, T, N), said(K, "ux:got", W), O is atom_of(W), outcome(O, _).
+-- a word the vocabulary does not hold is said, not dropped
+unread(K, R, W) :- said(K, R, W), R != "ux:talk", X is atom_of(W), not word(X).
+word(X) :- state(X, _).  word(X) :- act(X, _).  word(X) :- operation(X, _).  word(X) :- outcome(X, _).

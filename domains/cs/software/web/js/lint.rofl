@@ -1,0 +1,12 @@
+-- domains/cs/software/web/js/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF EXPRESS AND FETCH.
+lint_no_instance(ex_fn, "a registration and the handler it is handed, both written at one place: it runs nothing yet").
+lint_no_instance(serves, "an application and the handler of a route, not a call of the handler").
+-- the lint reads a relation by its name, not its book: `runs` and `holds` of @net (a host and its program, a host and its
+-- address) are met here beside the walk's own (a call and what it runs)
+shape_ok(bound, instance_lost, "another_relation: `holds(H, A)` of @net is a host and its address, not an object and a job").
+shape_ok(hit, instance_lost, "another_relation: `holds(H, A)` of @net is a host and its address, not an object and a job").
+lint_inside(T, X) :- cs_part(T), T = tls(X).
+lint_inside(T, X) :- cs_part(T), T = unresolved(X).
+lint_inside(T, X) :- cs_part(T), T = dns_loop(X).
+lint_inside(T, X) :- cs_part(T), T = nothing_at(X, _).
+lint_inside(T, X) :- cs_part(T), T = nothing_at(_, X).

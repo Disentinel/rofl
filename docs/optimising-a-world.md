@@ -422,14 +422,20 @@ had shape 3.0 itself and saved 4%. Lint: `not_closer`.
 
 ### 3.14 The lint
 
-`examples/shapes/shapes.rofl` states seven detectors as rules over the reflection
+The library `@lint` (`domains/cs/software/lint`) states nine detectors as rules over the reflection
 (`premise_lit`, `conclusion_lit`, `concludes`, `premise_pos/neg`, `uses_builtin`):
 `cross_product`, `closure_wide_end`, `project_then_negate`, `existence_scan`,
-`not_closer`, `scoped_descent`, `twin_bodies`, each with a `shape_reason`. Load it
-beside your rules and read `shape_alarm`:
+`not_closer`, `scoped_descent`, `twin_bodies`, `instance_lost`, `instances_meet`, each with a `shape_reason`. **`npm test`
+lints every language model by itself**: each library of `domains/` that has
+the roles below it is a world `lint_NAME` (`npm test -- --world lint_python`; `lint_web_js` lints
+the network and web models too), every other one a world `lib_NAME` of its rules alone, so that a library that does not load is red, with what the
+model says of itself in the `lint.rofl` beside its `library.rofl`; a new library needs no
+row anywhere. Over rules of your own, load it beside them and read `shape_alarm`
+(over a model of the tree, `rofl ask 'shape_alarm(S, H)' @lint @python my.rofl` with the
+`lint.rofl` of `roles`, `graph` and `python`):
 
 ```
-rofl load boot.rofl examples/shapes/shapes.rofl my-rules.rofl lint-decl.rofl | grep '^shape_alarm'
+rofl load boot.rofl domains/cs/software/lint/shapes.rofl my-rules.rofl lint-decl.rofl | grep '^shape_alarm'
 -- lint-decl.rofl holds:  lint_closure(within).   -- a relation the engine reads as a closure
 -- over the before-forms of 3.6-3.9 and 3.12 (trailing columns dropped):
 shape_alarm[main](closure_wide_end,thrown_b)
@@ -444,17 +450,49 @@ the closures of *your* world (the file ships `lint_closure(ast_within)`), and
 `scoped_descent` looks for `nearest_v` by name. A hit you decide to keep goes in a
 register row `shape_ok(Head, Shape, "reason: measurement")` with one of the closed
 reasons (`product_is_the_output`, `one_row_per_key`, `no_nearest_relation`,
-`tried_no_net_gain`, `small_set`, `alias_of_a_derived`); a row whose finding is gone
-is an alarm (`shape_ok_stale`). The model's register is `facts/cost-shapes.rofl`.
+`tried_no_net_gain`, `small_set`, `alias_of_a_derived`, `alias_of_a_role`, and for `instance_lost`
+`known_loss`, `names_the_instance`, `one_fact_of_the_class`, `one_to_one`; `unread` is a finding nobody has looked at yet); a row whose finding is gone
+is an alarm (`shape_ok_stale`). A model's register is its `lint.rofl`; a library
+in the folder of another reads that one's too and says `lint_part(yes)`, so that a stale row is the whole model's to say.
 Over the pre-rewrite rules the detectors found 69 (shape, head) pairs, including
 every rule the rewrites changed; over the rewritten model, 59 findings, all
 excused. **Not detected:** delta behind a prefix (the engine's), the materialised
 closure, premises whose cost is a data distribution (said at run time instead, §1). Worlds: `shapes` (both engines,
-one planted instance of each shape beside the rewrite that is not one) and
-`cost_shapes_model` (Rust only: red on a finding the register does not excuse and
-on a register row whose finding is gone). Findings: `f_costly_rules_are_shapes`,
+one planted instance of each shape beside the rewrite that is not one), `lint_NAME`
+of each language (Rust only: red on a finding the register does not excuse and on a
+register row whose finding is gone). Findings: `f_costly_rules_are_shapes`,
 `f_a_demand_premise_unfolds_a_negation_before_its_round` (the engine oddity the lint's
 first version found).
+
+**`instance_lost`: a rule speaks of the instance, not the class** (owner, 2026-12-22,
+`f_a_rule_speaks_of_the_instance`). Where a rule ties two values through shared code,
+both must be of one call or one object of it:
+
+```
+holds(P, V)    :- param(P, F), runs(C, F), hands(C, P, V).   -- C is lost: the next rule pairs every call with every other
+holds(P, V, C) :- param(P, F), runs(C, F), hands(C, P, V).   -- kept: it pairs what came by one call
+```
+
+You say which relation ties an instance to its code, `lint_instance(runs, 1, 2)` (the
+call in column 1, the function in column 2); a relation that keeps both ends of a tie is
+one too, so Python's `py_runs` follows from the graph's `call_to` (`lint_tie`). It says
+where the instance is lost, not that the world explodes: one fact that joins nothing may
+speak of the class, and the register says so. **`instances_meet`** is where it does: two such
+losses joined at one piece of shared code, a rule or more later.
+
+What a column holds decides what ties: two equal words tie nothing. `sorts.rofl` carries
+five sorts (`word`, `place`, `fn`, `run`, `thing`) from the roles, whose table is
+`domains/cs/software/code/roles/lint.rofl`, to every column of a model:
+`rofl ask 'column(P, B, J, S)'`; a model adds what the roles do not settle (`sig`). What
+stands inside a term is named by the model, `lint_inside(T, X) :- cs_part(T), T = lit(X).`,
+one line an argument, and so a call kept in the head as `via(C, _)` is kept.
+
+**The lint does not fall silent unsaid** (`silent.rofl`). Red as well: no `lint_instance` at
+all (`lint_silent`), one no rule reads (`lint_unread`), one whose planted losing rule
+(`lint_plant`) is not found (`lint_blind`), a term nobody named (`lint_unopened`), and a
+relation that by its sorts leads from a call to a function, is gone through with the call
+dropped, and is declared neither `lint_instance` nor `lint_no_instance(Rel, Why)`
+(`lint_undeclared`).
 
 **All eleven rewrites together** (s1-s11, facts identical): sealed eval self 4.98 ->
 4.37 s, mcp 3.91 -> 3.55, cli_exits 6.30 -> 5.71, util 9.40 -> 8.16 (-9..-13%);

@@ -80,17 +80,15 @@ $ rofl ask 'risky(N)' --json @js shop.rofl
 <!-- BEGIN run guide/examples/first: rofl ask 'may_throw[code](F)' @js shop.rofl -->
 ```
 $ rofl ask 'may_throw[code](F)' @js shop.rofl
-F = n017f49dbfbe9e0a8_en4a19n90pa5f
-  F: checkout.js:4  export function checkout(cart) {
-F = na31b9c7ff583580b_dhkic1pficov8
-  F: pay.js:1  export function charge(card, amount) {
+F: checkout.js:4  export function checkout(cart) {
+F: pay.js:1  export function charge(card, amount) {
 ```
 <!-- END run -->
 
-Значения — имена, которые модель даёт узлам кода. За каждой строкой идёт
-место её узла: файл, строка и текст этой строки. Имя остаётся в строке
-ответа, так что следующий вопрос может взять его как есть; `--json` отдаёт
-места как `places`: от каждого имени к его `file`, `line` и `text`.
+Значения — куски кода, которые модель называет id. В ответе вместо каждого
+стоит его место: файл, строка и текст этой строки. `--json` несёт id в строках,
+следующий вопрос может их назвать, и `places`: от каждого id к его `file`,
+`line` и `text`.
 
 ## Почему
 
@@ -108,7 +106,7 @@ risky[main]("checkout")  <= re667b5bf @tick 0
     declares_export[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r7ff59e95 @tick 0
       target[value](n017f49dbfbe9e0a8_en4a19n90pa5f,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:4]
       has[value](n017f49dbfbe9e0a8_root,n017f49dbfbe9e0a8_5dtpbvqf99hq1) [lemma checkout.js:1]
-  may_throw[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r254a7401 @tick 0
+  may_throw[code](n017f49dbfbe9e0a8_en4a19n90pa5f)  <= r159c813a @tick 0
     may_throw[code](na31b9c7ff583580b_dhkic1pficov8)  <= r8e0a1ee0 @tick 0
       throws_outright[code](na31b9c7ff583580b_dhkic1pficov8)  <= rde74ed90 @tick 0
         exits[value](na31b9c7ff583580b_a2a7u8cieruj4,throw) [lemma pay.js:2]
@@ -117,9 +115,9 @@ risky[main]("checkout")  <= re667b5bf @tick 0
           whynot caught_here[code](na31b9c7ff583580b_a2a7u8cieruj4):
             rule r6b59516e: caught_here[code](?N)@now :- try_walk[code](?_$0,?N)@now
               failed premise: try_walk[code](?_$0#0,na31b9c7ff583580b_a2a7u8cieruj4)
-    sync_body[code](na31b9c7ff583580b_dhkic1pficov8)  <= r18fb09a7 @tick 0
-      fn_node[code](na31b9c7ff583580b_dhkic1pficov8) [lemma pay.js:1]
-      not deferred_body[code](na31b9c7ff583580b_dhkic1pficov8) [finite failure]
+    sync_body[code](na31b9c7ff583580b_dhkic1pficov8) [lemma pay.js:1]
+    runs_here[code](n017f49dbfbe9e0a8_llehla2jem5te,na31b9c7ff583580b_dhkic1pficov8)  <= r2e3ce597 @tick 0
+      runs[code](n017f49dbfbe9e0a8_llehla2jem5te,na31b9c7ff583580b_dhkic1pficov8) [lemma checkout.js:6]
 ```
 <!-- END run -->
 
@@ -142,7 +140,7 @@ $ rofl whynot 'risky("safeCheckout")' @js shop.rofl
 whynot risky[main]("safeCheckout"):
   rule re667b5bf: risky[main](?N)@now :- fn_name[code](?F,?N)@now, exported_fn[code](?F)@now, may_throw[code](?F)@now
     failed premise: may_throw[code](n017f49dbfbe9e0a8_0o34j1j12he7d)
-      rule r254a7401: may_throw[code](?F)@now :- may_throw[code](?G)@now, sync_body[code](?G)@now, runs[code](?C,?G)@now, nearest_fn[code](?F,?C)@now, not caught_here[code](?C)@now
+      rule r159c813a: may_throw[code](?F)@now :- may_throw[code](?G)@now, sync_body[code](?G)@now, runs_here[code](?C,?G)@now, nearest_fn[code](?F,?C)@now, not caught_here[code](?C)@now
         failed premise: not caught_here[code](n017f49dbfbe9e0a8_fr031il3tivb6) -- blocked: caught_here[code](n017f49dbfbe9e0a8_fr031il3tivb6) holds
   (every failure: --all)
 ```
@@ -255,8 +253,7 @@ assumed_env[assume]("NODE_ENV", "production").
 <!-- BEGIN run guide/examples/assume: rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl -->
 ```
 $ rofl ask 'dead_fn[code](F)' @js server.rofl prod.rofl
-F = na4c65ede64197e1a_2d456i6b4tf03
-  F: server.js:6  function dump(state) {
+F: server.js:6  function dump(state) {
 ```
 <!-- END run -->
 
@@ -320,7 +317,7 @@ the kept world took 1 file by delta: pay.js (scanned again) (1 facts out, 4 over
 ```
 $ rofl ask 'risky(N)' --budget 1000 @js shop.rofl
 [partial answer: the rows below may be short of the whole answer]
-? N = _  $adhoc is a shrug: budget, the evaluation ran out of steps or rows before it could answer; spent(steps, 1001, 1000)
+(empty)
 [partial: the step budget of 1000 steps was spent; --budget sets it, a larger one goes further]
 $ echo $?
 5

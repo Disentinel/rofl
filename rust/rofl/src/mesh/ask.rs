@@ -26,11 +26,13 @@ use crate::session::Answer;
 use crate::term::{Heap, TermK};
 
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
-/// lattice, a tree's closure, an open answer, one of the kernel's), a world with shrugs or cut by its wall, a set in
-/// the question, a question that does not parse as one literal (the session says why).
+/// lattice, a tree's closure, an open answer, one of the kernel's), a world with shrugs, a set in the question, a
+/// question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
+/// reached, partial: handed to the session it was copied into its store first, past the wall that had just stopped
+/// it (whole vscode: 7.5 -> 11.9 GB in 15 s, then the kernel's kill).
 pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> {
     let t0 = std::time::Instant::now();
-    if cut || q.contains('{') || rels.iter().any(|r| r.name.starts_with("shrug[") && r.n > 0) {
+    if q.contains('{') || (!cut && shrugged(rels)) {
         return None;
     }
     let mut h = Heap::default();
@@ -102,7 +104,19 @@ pub fn answer(rels: &[Rows], coned: bool, cut: bool, q: &str) -> Option<Answer> 
     let mut by: Vec<(String, Vec<String>)> = keys.into_iter().zip(rows).collect();
     by.sort();
     let (keys, rows) = by.into_iter().unzip();
-    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: false })
+    Some(Answer { vars, rows, keys, scanned, probed: false, micros: t0.elapsed().as_micros(), shrugs: Vec::new(), partial: cut })
+}
+
+/// Whether the world shrugs at something its rows may stand on. `sealed(provenance)` shrugs at itself (no witness
+/// leaves the world), which no row stands on: counted, it sent every question of a sealed world to the session, which
+/// copied the world into its store to answer it (vscode base+platform: 9 -> 13 GB past the evaluation).
+fn shrugged(rels: &[Rows]) -> bool {
+    let d = val::dict();
+    rels.iter().filter(|r| r.name.starts_with("shrug[") && r.arity > 0).any(|r| r.rows.chunks(r.arity).any(|row| {
+        let mut t = String::new();
+        d.canon(row[0], &mut t);
+        !t.starts_with("$sealed(")
+    }))
 }
 
 /// The answer of a question no relation of `prog` can hold, whatever its book: none, the cone or no cone.

@@ -137,3 +137,18 @@ export function relayed_caught() {
     }
   }).catch(() => 0);
 }
+
+// a promise read through a name: kept in a constant, put there later, handed to a function that awaits it
+async function constant_caught() { throw new Error('constant'); }
+export function viaConstant() { const p = constant_caught(); p.catch(() => 0); }
+async function later_caught() { throw new Error('later'); }
+export function viaLater() { let q; q = later_caught(); q.catch(() => 0); }
+async function handed_caught() { throw new Error('handed'); }
+async function awaits(css) { try { await css; } catch (e) { return e; } }
+export function viaArgument() { awaits(handed_caught()); }
+
+// `why_top` finds no effect below `why_mid`, but a call there goes where the model does not see
+declare const outside: any;
+function why_deep() { outside.launch(); }
+function why_mid() { why_deep(); }
+export function why_top() { why_mid(); }

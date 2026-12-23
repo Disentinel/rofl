@@ -1,0 +1,7 @@
+{
+  "name": "heldout-fixture",
+  "imports": {
+    "#ws": "./src/ws.ts",
+    "#util/*": "./src/util/*.ts"
+  }
+}

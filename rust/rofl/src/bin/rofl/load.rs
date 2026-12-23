@@ -68,18 +68,26 @@ fn refuse(s: &mut Session, json: bool, msg: String) -> ! {
 }
 
 /// An ask in the REPL's words with the sentences off (src/repl.ts `?`): each row's bindings, sorted, `(empty)` for
-/// none, each shrug with its line. A node the world places is said under its row, `  S: File:Line  text`. A partial
-/// answer opens with a line of its own and closes with why it may be short, so that neither its first rows nor its
-/// last read as the whole answer.
+/// none, each shrug with its line. A node the world places is said by its place, `S: File:Line  text`, in the stead of
+/// its id (which `--json` carries): on the row's line when every binding is placed, else under it. A partial answer
+/// opens with a line of its own and closes with why it may be short, so that neither its first rows nor its last read
+/// as the whole answer.
 fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::HashMap<String, crate::place::Place>) -> String {
-    let said = |row: &[String]| if a.vars.is_empty() { "true".to_string() } else { a.vars.iter().zip(row).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ") };
-    let under = |row: &[String]| a.vars.iter().zip(row).filter_map(|(v, x)| places.get(x).map(|p| format!("\n  {v}: {}", crate::place::said(p)))).collect::<String>();
-    let mut rows: Vec<(String, String)> = a.rows.iter().map(|r| (said(r), under(r))).collect();
-    rows.sort_by(|x, y| rofl::term::cmp_js(&x.0, &y.0));
+    let said = |row: &[String]| {
+        if a.vars.is_empty() { return "true".to_string(); }
+        let bound = a.vars.iter().zip(row).filter(|(_, x)| !places.contains_key(*x)).map(|(v, x)| format!("{v} = {x}")).collect::<Vec<_>>().join(", ");
+        let placed = a.vars.iter().zip(row).filter_map(|(v, x)| places.get(x).map(|p| format!("{v}: {}", crate::place::said(p)))).collect::<Vec<_>>().join("\n  ");
+        match (bound.is_empty(), placed.is_empty()) {
+            (_, true) => bound,
+            (true, false) => placed,
+            (false, false) => format!("{bound}\n  {placed}"),
+        }
+    };
+    let mut rows: Vec<String> = a.rows.iter().map(|r| said(r)).collect();
+    rows.sort_by(|x, y| rofl::term::cmp_js(x, y));
     rows.dedup();
-    let mut rows: Vec<String> = rows.into_iter().map(|(r, u)| r + &u).collect();
     if rows.is_empty() && a.shrugs.is_empty() { rows.push("(empty)".into()); }
-    rows.extend(a.shrugs.iter().map(|(r, line)| format!("? {}  {line}{}", said(r), under(r))));
+    rows.extend(a.shrugs.iter().map(|(r, line)| format!("? {}  {line}", said(r))));
     if !why.is_empty() {
         rows.insert(0, PARTIAL_HEAD.into());
         rows.extend(why.iter().map(|w| format!("[partial: {w}]")));
@@ -91,6 +99,23 @@ fn ask_text(a: &rofl::session::Answer, why: &[&str], places: &std::collections::
 /// not take it back.
 pub static ANSWERED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
+/// The name an empty answer asked for, where the question takes a function's name.
+static MISSED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// A question by a name that found nothing is asked the names near it, by the question `near_name[code]` over the
+/// same files, and says them where there are some (there are none where the name is one).
+fn say_near(o: &Opts) {
+    let Some(name) = MISSED.lock().unwrap().take() else { return };
+    if o.json || !o.files.iter().any(|f| f.ends_with("js-search.rofl")) { return }
+    let q = format!("near_name[code](\"{name}\", Name, D)");
+    let exe = std::env::current_exe().unwrap_or_else(|_| "rofl".into());
+    let Ok(out) = std::process::Command::new(exe).arg("ask").arg(&q).args(&o.files).stderr(std::process::Stdio::null()).output() else { return };
+    let near = String::from_utf8_lossy(&out.stdout);
+    if out.status.success() && !near.starts_with("(empty)") {
+        print!("nothing is named \"{name}\"; the nearest names (`rofl ask '{q}'`):\n{near}");
+    }
+}
+
 /// The first line of a partial answer (src/repl.ts says the same).
 pub const PARTIAL_HEAD: &str = "[partial answer: the rows below may be short of the whole answer]";
 
@@ -100,6 +125,9 @@ fn cut_why(s: &Session) -> String {
         format!("the world stopped at the memory wall: {}", rofl::engine::memory_said())
     } else if s.eval.disk_cut() {
         "the disk cap of the cache was reached, and the world stopped there".into()
+    } else if rofl::mesh::CLOCK_STOPPED.load(std::sync::atomic::Ordering::Relaxed) {
+        let ms = rofl::mesh::DEADLINE.load(std::sync::atomic::Ordering::Relaxed);
+        format!("the clock wall of {} s that --budget set was met; a longer --budget goes further", ms.div_ceil(1000))
     } else if s.eval.space_cut() {
         format!("the row wall of {} rows that --space set was met; a larger --space goes further while memory holds", s.eval.space)
     } else if rofl::mesh::CARRIED.load(std::sync::atomic::Ordering::Relaxed) as i64 > s.eval.budget / 2 && !rofl::mesh::RULE_HOLES.lock().unwrap().is_empty() {
@@ -310,7 +338,11 @@ fn parse(json: bool, args: &[String], implicit: bool) -> Opts {
             "--budget" => {
                 // (`1h`, `30m`, `90s`: the clock wall of the world evaluated, on mesh)
                 match rofl::mesh::clock_ms(&value(&mut i)) {
-                    Ok(ms) => rofl::mesh::CLOCK.store(ms, std::sync::atomic::Ordering::Relaxed),
+                    // (the clock runs from here: the scan of the world's files is part of what the caller waits for)
+                    Ok(ms) => {
+                        rofl::mesh::trace_start();
+                        rofl::mesh::CLOCK.store(ms, std::sync::atomic::Ordering::Relaxed)
+                    }
                     Err(n) => budget = n as i64,
                 }
             }
@@ -483,6 +515,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
             let (refused, partial) = answers(&mut s, &o, false, None);
             if refused { std::process::exit(QUESTION_REFUSED); }
             if partial { std::process::exit(PARTIAL); }
+            drop(s);
+            say_near(&o);
             return;
         }
     }
@@ -539,6 +573,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     keep_image();
     if refused { std::process::exit(QUESTION_REFUSED); }
     if partial && !o.qs.is_empty() { std::process::exit(PARTIAL); }
+    drop(s);
+    say_near(&o);
 }
 
 /// The kept world `k`, opened when its files and walls are this run's and nothing it was kept from has moved; else refused.
@@ -671,8 +707,14 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
     said_columns_moved();
     for d in &s.eval.diags { eprintln!("diag: {d}"); }
     let read: Vec<String> = sources.iter().map(|(f, _)| f.clone()).chain(o.below.iter().cloned()).collect();
+    // (a world a wall cut is not kept: its record, what each scan brought, is not read for nothing)
+    let cut = on_mesh(o) && rofl::mesh::HANDED_ROWS.lock().unwrap().is_none();
     if let (Some(k), true) = (&o.kept, on_mesh(o)) {
         if KEPT_AS_IS.load(std::sync::atomic::Ordering::Relaxed) { return; }
+        if cut {
+            *IMAGE_DUE.lock().unwrap() = Some((k.clone(), String::new(), true));
+            return;
+        }
         let note = crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), None).unwrap_or_else(|e| fail(o.json, FILE_REFUSED, &format!("{k} is not kept: {e}")));
         *IMAGE_DUE.lock().unwrap() = Some((k.clone(), note, true));
         return;
@@ -682,6 +724,7 @@ fn build_world(o: &Opts, world: &[String], s: &mut Session, slot: &Option<String
             crate::kept::touch(&image_path(p));
             return;
         }
+        if cut { return; }
         match crate::kept::record(world, files_of(o, world), &[], &read, &scan_units(s), None) {
             Ok(note) => *IMAGE_DUE.lock().unwrap() = Some((image_path(p), note, false)),
             Err(e) => eprintln!("the world is not kept: {e}"),
@@ -1072,6 +1115,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
     if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
     if let Some(n) = o.retain { args.extend(["--retain".into(), n.to_string()]); }
     for r in &o.retracts { args.extend(["--retract".into(), r.clone()]); }
@@ -1163,7 +1208,11 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let sock = format!("{img}.live");
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
-        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => {
+        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
+            // one run starts it: those asking meanwhile wait here and meet the one started
+            let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
+            if lock.lock().is_err() { return false }
+            if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) { break 'up c }
             let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), std::thread::available_parallelism().map_or(1, |n| n.get()).to_string(), "--world".into()];
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
@@ -1415,7 +1464,7 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     for f in &failed { eprintln!("a scan failed, so the answers may be short of what it would have brought: {f}"); }
     partial |= !failed.is_empty();
     let mut refused = false;
-    let mut sources = None;
+    let (mut sources, mut texts) = (None, None);
     // (the files the world's scans read: this run's, and a kept world's as its record says)
     let mut found = Vec::new();
     if let Some(f) = &o.out {
@@ -1428,12 +1477,22 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
             scanned.extend(read_kept());
             crate::place::Sources::of(&o.files, &scanned)
         }));
+        let (text, js, bad) = match q {
+            Q::Ask(l) if text == "(empty)" && !partial => match cannot(o, &mut texts, l) {
+                Some(e) => (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e }), true),
+                None => (text, js, bad),
+            },
+            _ => (text, js, bad),
+        };
         refused |= bad;
         partial |= part;
         let text = if o.summary && !bad && matches!(q, Q::Why(_) | Q::WhyAll(_)) { summary(&text, sources.get_or_insert_with(|| crate::place::Sources::of(&o.files, &scanned))) } else { text };
         if sarif() {
             if let Q::Ask(l) = q { if !bad { found.extend(crate::sarif::results(l, &js)); } else { println!("{js}") } }
         } else if o.json { println!("{js}") } else { println!("{text}\n") }
+        if o.qs.len() == 1 && text == "(empty)" {
+            *MISSED.lock().unwrap() = if let Q::Ask(l) = q { crate::name_asked(l).map(String::from) } else { None };
+        }
     }
     if sarif() && !refused {
         let asked: Vec<String> = o.qs.iter().filter_map(|q| if let Q::Ask(l) = q { Some(l.clone()) } else { None }).collect();
@@ -1444,6 +1503,13 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     if !o.qs.is_empty() { ANSWERED.store(if partial { 2 } else { 1 }, std::sync::atomic::Ordering::SeqCst); }
     if partial && failed.is_empty() { say_narrowing(o); }
     (refused, partial)
+}
+
+/// Why an empty answer could not have been another, read from the files (src/bin/rofl/cannot.rs): the question is
+/// refused then, as a name SQL does not know is, and not answered `(empty)`.
+fn cannot(o: &Opts, texts: &mut Option<Vec<(String, String)>>, q: &str) -> Option<String> {
+    let texts = texts.get_or_insert_with(|| load_sources(o).into_iter().filter_map(|(f, t)| { let t = t.or_else(|| std::fs::read_to_string(&f).ok())?; Some((f, t)) }).collect());
+    crate::cannot::why(texts, q)
 }
 
 /// The rows the asks name, whole, written at `f` as a volume of base facts in the column form, which a world names

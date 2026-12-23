@@ -72,7 +72,7 @@ may_be[flow](E, node, A) :- composed[flow](A), plus_assign[code](A, L, Name, Fil
                             binder_read[code](D, Name, File, E).
 may_be[flow](U, node, A) :- composed[flow](A), plus_assign[code](A, L, Name, _),
                             param_use[flow](F, Name, L), param_use[flow](F, Name, U).
-sx_mwrite[flow](O, Key, A) :- composed[flow](A), binary[value](A, "+", L, _), assign[value](A, L, A),
+mwrite[flow](O, Key, A) :- composed[flow](A), binary[value](A, "+", L, _), assign[value](A, L, A),
                                  object_of[code](L, Obj),
 
                                  node_of[flow](Obj, O), selects[flow](L, Key).
@@ -219,8 +219,8 @@ part_lit[flow](C, I, ",") :- join_sep[flow](C, I), not argument_at[code](C, 0, _
 
 -- What a part may be, for a reader of the answer.
 part_value[flow](C, I, V) :- part_lit[flow](C, I, V).
-part_value[flow](C, I, V) :- parts[flow](C, I, P), lit_of[flow](P, V).
-part_value[flow](C, I, V) :- parts[flow](C, I, P), data_of[flow](P, V).
+part_value[flow](C, I, V) :- parts[flow](C, I, P), part_is_lit[flow](P, V).
+part_value[flow](C, I, V) :- parts[flow](C, I, P), part_is_data[flow](P, V).
 
 -- =========================================================================
 -- 5. THE TEXTS. A slot's PIECES: a literal (exact), a node with no text
@@ -244,21 +244,26 @@ textable[flow](C) :- last_slot[flow](C, L), N is count(I : slot[flow](C, I)), M 
 -- summary of the call.
 edb(ambient_module).
 summarized[flow](X) :- composed[flow](X), at[tree](X, File, _), ambient_module(File, _).
-plain_valued[flow](P) :- parts[flow](_, _, P), lit_of[flow](P, _).
-plain_valued[flow](P) :- parts[flow](_, _, P), data_of[flow](P, X), not summarized[flow](X).
+-- what a part is, by the text or, where the string is asked for its texts, by the walk from it (js-walk-values.rofl)
+part_is_lit[flow](P, V)  :- parts[flow](_, _, P), lit_of[flow](P, V).
+part_is_lit[flow](P, V)  :- parts[flow](_, _, P), lit_at[flow](P, V).
+part_is_data[flow](P, X) :- parts[flow](_, _, P), data_of[flow](P, X).
+part_is_data[flow](P, X) :- parts[flow](_, _, P), node_at[flow](P, X).
+plain_valued[flow](P) :- parts[flow](_, _, P), part_is_lit[flow](P, _).
+plain_valued[flow](P) :- parts[flow](_, _, P), part_is_data[flow](P, X), not summarized[flow](X).
 
 str_piece[flow](V, yes) :- str_value[flow](V).
 lit_piece[flow](C, I, V) :- part_lit[flow](C, I, V).
-lit_piece[flow](C, I, V) :- parts[flow](C, I, P), lit_of[flow](P, V).
+lit_piece[flow](C, I, V) :- parts[flow](C, I, P), part_is_lit[flow](P, V).
 
 basic_piece[flow](C, I, V, lit, S)  :- lit_piece[flow](C, I, V), str_piece[flow](V, S).
 basic_piece[flow](C, I, V, lit, no) :- lit_piece[flow](C, I, V), not str_value[flow](V).
-basic_piece[flow](C, I, node(X), open, no) :- parts[flow](C, I, P), data_of[flow](P, X), not composed[flow](X).
-basic_piece[flow](C, I, node(X), open, yes) :- parts[flow](C, I, P), data_of[flow](P, X), composed[flow](X),
+basic_piece[flow](C, I, node(X), open, no) :- parts[flow](C, I, P), part_is_data[flow](P, X), not composed[flow](X).
+basic_piece[flow](C, I, node(X), open, yes) :- parts[flow](C, I, P), part_is_data[flow](P, X), composed[flow](X),
                                               not textable[flow](X), not summarized[flow](X).
 basic_piece[flow](C, I, ref(P), open, no)  :- parts[flow](C, I, P), not plain_valued[flow](P).
 
-comp_of[flow](C, I, D) :- parts[flow](C, I, P), data_of[flow](P, D), textable[flow](D), not summarized[flow](D).
+comp_of[flow](C, I, D) :- parts[flow](C, I, P), part_is_data[flow](P, D), textable[flow](D), not summarized[flow](D).
 slot_n[flow](C, I, N) :- slot[flow](C, I), N is count(T : basic_piece[flow](C, I, T, _, _)).
 ncomp[flow](C, I, M)  :- slot[flow](C, I), M is count(D : comp_of[flow](C, I, D)).
 comp1[flow](C, I, D)  :- ncomp[flow](C, I, 1), comp_of[flow](C, I, D).
@@ -364,18 +369,3 @@ sub_ex(lit, exact).  sub_ex(exact, exact).  sub_ex(open, open).
 may_be_text[flow](C, T) :- concat_depth(D), text_at[flow](C, D, T, exact).
 may_be_text[flow](C, T) :- concat_depth(D), text_at[flow](C, D, T, lit).
 may_be_form[flow](C, T) :- concat_depth(D), text_at[flow](C, D, T, open).
-
--- =========================================================================
--- 6. ACROSS FILES (domains/cs/software/code/js/rules/js-surface.rofl). A composed value that leaves its file
--- takes what a reader of it needs: that it is composed, whether it can have a
--- text, whether a library module's body built it, its choices and texts at
--- every level. A volume that unfolds another file's value asks that file for its
--- texts (`concat_wanted`, keyed by the node, section 5). A string value that leaves a file says
--- it is a string, for a `+` that reads it elsewhere.
-sx_str[flow](V) :- sx_lit[flow](_, V), str_value[flow](V).
-sx_str[flow](V) :- sx_export_lit[flow](_, _, V), str_value[flow](V).
-sx_str[flow](V) :- sx_arg_lit[flow](_, _, V), str_value[flow](V).
-sx_str[flow](V) :- sx_ret_lit[flow](_, V), str_value[flow](V).
-sx_str[flow](V) :- sx_ret_plit[flow](_, V), str_value[flow](V).
-
-str_value[flow](V)        :- sx_str[flow](V).

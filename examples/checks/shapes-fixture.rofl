@@ -1,6 +1,6 @@
--- examples/shapes/fixture.rofl — one planted instance of each costly shape, and beside it the
+-- examples/checks/shapes-fixture.rofl — one planted instance of each costly shape, and beside it the
 -- rewrite that is not one. Nothing runs: the rules are read about. The expected findings are
--- in examples/shapes/check.rofl.
+-- in examples/checks/shapes-check.rofl.
 
 -- cross_product: fx_big2(Y) shares nothing with fx_big(X)
 fx_cp(X, Y)    :- fx_big[data](X), fx_big2[data](Y), fx_link[data](X, Y).
@@ -48,3 +48,27 @@ fx_cc1(N)       :- fx_nv[data](_, N).
 fx_cc2(N)       :- fx_nv[data](_, N).
 fx_al1(N)       :- fx_raw[data](_, N, _).
 fx_al2(N)       :- fx_raw[data](_, N, _).
+
+-- instance_lost: the call C ties the parameter to the value and is dropped; the object O likewise.
+-- Kept in the head it is no loss, nor is one fact about the class that ties no second value
+fx_il(P, V)       :- fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, V).
+fx_ilo(D, L)      :- fx_new[data](O, D), fx_adds[data](O, L).
+fx_il_ok(P, V, C) :- fx_runs[data](C, F), fx_par[data](P, I, F), fx_arg[data](C, I, V).
+fx_il_lb(P, V, fx_by(C)) :- fx_arg[data](C, I, V), fx_runs[data](C, F), fx_par[data](P, I, F).
+fx_ilo_ok(L, E)   :- fx_adds[data](O, L), fx_fire[data](O, E).
+fx_il_one(F)      :- fx_runs[data](C, F), fx_top[data](C).
+-- the same with the value inside a term: a loss too. fx_box is a term the model did not name: said, not passed over
+fx_il_in(P, V)    :- fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, fx_lit(V)).
+fx_il_out(P, fx_lit(V)) :- fx_runs[data](C, F), fx_arg[data](C, I, V), fx_par[data](P, I, F).
+fx_il_shut(P, V)  :- fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, fx_box(V)).
+
+-- instances_meet: what one call handed a parameter beside what another did. By the call both came by, it is no meeting
+fx_mt(V, W)       :- fx_il(P, V), fx_il(P, W), fx_twain[data](V, W).
+fx_mt_ok(V, W)    :- fx_il_ok(P, V, C), fx_il_ok(P, W, C), fx_twain[data](V, W).
+
+-- the plant of a model (domains/cs/software/lint/silent.rofl): fx_runs has one, fx_new and fx_none have none
+lint_plant(P, V)  :- fx_runs[data](C, F), fx_par[data](P, _, F), fx_arg[data](C, _, V).
+fx_none(C, F)     :- fx_runs[data](C, F), fx_top[data](C).
+-- a relation of the kind the model did not declare: the lint asks for it
+fx_ran2(C, G)     :- fx_go[data](C, G).
+fx_un(P, V)       :- fx_ran2(C, F), fx_par[data](P, I, F), fx_arg[data](C, I, V).

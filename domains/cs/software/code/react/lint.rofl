@@ -1,0 +1,27 @@
+-- domains/cs/software/code/react/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THIS MODEL; the reasons: shapes.rofl there.
+lint_no_instance(dep_read, "a call of a hook and what its dependencies read, both written at one place").
+
+-- where the call or the object is lost, and why it stays
+shape_ok(calls_far, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
+shape_ok(reaches, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
+shape_ok(rerun, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
+
+-- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
+shape_ok(captures, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(dep_lost, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(dep_ref, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(host_global_only_in, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(html_vstep, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(item_node, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(reaches, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(rerun, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(same_len, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(set_call, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(sets_new, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(attr_of, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(html_attr_value, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(deps_arg, scoped_descent, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(hook_fn, scoped_descent, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(runs_in_render, scoped_descent, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(fn_given, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(item_node, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

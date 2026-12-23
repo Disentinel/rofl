@@ -471,7 +471,18 @@ unb_up(H, X)    :- unb_rule(_, H), premise_agg(R, H), concludes(R, X), conclusio
 unb_up(H, Y)    :- unb_up(H, X), premise_pos(R, X), concludes(R, Y), conclusion_tense(R, now).
 unb_up(H, Y)    :- unb_up(H, X), premise_agg(R, X), concludes(R, Y), conclusion_tense(R, now).
 unb_walks_tree(R) :- unb_rule(R, _), premise_pos(R, T), structure_decl(T, _, tree).
-agg_refused(R, unbounded_in_recursion) :- unb_rule(R, H), unb_read(R, P), unb_up(H, P), not unb_walks_tree(R).
+-- By name first, which costs little and clears nearly every rule; then, for a rule it does not clear, by name AND
+-- book: `hit[taint]` and the network's `hit[main]` are two relations, and a chain through both is no recursion. A
+-- book said as a variable is any book. A head said for the next tick closes no recursion of this one.
+unb_near(R)       :- unb_rule(R, H), conclusion_tense(R, now), unb_read(R, P), unb_up(H, P).
+unb_dep(R, X, B)  :- unb_near(R), conclusion_lit(R, _, $lit(X, B, _, _)).
+unb_dep(R, Y, B)  :- unb_meets(R, S), conclusion_tense(S, now), conclusion_lit(S, _, $lit(Y, B, _, _)).
+unb_in(S, X, B)   :- unb_dep(_, X, _), premise_pos(S, X), premise_lit(S, _, $lit(X, B, _, _)).
+unb_in(S, X, B)   :- unb_dep(_, X, _), premise_agg(S, X), agg_inner(S, _, I), premise_lit(I, _, $lit(X, B, _, _)).
+unb_meets(R, S)   :- unb_dep(R, X, B), unb_in(S, X, B).
+unb_meets(R, S)   :- unb_dep(R, X, _), unb_in(S, X, $var(_)).
+unb_meets(R, S)   :- unb_dep(R, X, $var(_)), unb_in(S, X, _).
+agg_refused(R, unbounded_in_recursion) :- unb_meets(R, R), not unb_walks_tree(R).
 
 lat_use(R, K, X, J, S)   :- lat_taint(R, K, X), premise_var(R, J, S, _, X).
 lat_misuse(R)            :- lat_use(R, K, X, J, S), not lat_ok(R, K, X, J, S).
@@ -654,6 +665,10 @@ stratum(unb_rule, 1).
 stratum(unb_read, 1).
 stratum(unb_up, 1).
 stratum(unb_walks_tree, 1).
+stratum(unb_near, 1).
+stratum(unb_dep, 1).
+stratum(unb_in, 1).
+stratum(unb_meets, 1).
 stratum(lattice_any, 1).
 stratum(lattice_member_reader, 1).
 stratum(lattice_refused, 2).

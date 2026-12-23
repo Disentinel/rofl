@@ -151,6 +151,13 @@ pub static WALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 /// The clock wall was met since the caller last took this (rofl serve says `"stopped":"clock"`).
 pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Whether a wall of what the machine gives already stopped the world: walled() met it, nothing measured anew.
+#[inline]
+pub fn stopped() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    MEM_WALL.load(Relaxed) || CLOCK_WALL.load(Relaxed)
+}
+
 /// Whether a wall of what the machine gives (memory, the caller's clock) stops the world here.
 #[inline]
 pub fn walled() -> bool {
@@ -180,7 +187,7 @@ pub fn walled() -> bool {
             return false;
         }
         if crate::engine::SPILL_DISK_FULL.load(Relaxed) && !MEM_WALL.load(Relaxed) {
-            eprintln!("spill: the disk under {} is full too (or would keep less than its reserve): the world stops at the memory wall", crate::engine::spill_dir().display());
+            eprintln!("spill: the disk under {} is full too (or would keep less than its {} GiB floor free): the world stops at the memory wall and answers what it has", crate::engine::spill_dir().display(), crate::engine::spill_reserve() >> 30);
         }
         MEM_WALL.store(true, Relaxed);
         crate::engine::MEMORY_STOPPED.store(true, Relaxed);
@@ -311,6 +318,43 @@ pub struct Prof {
     pub again: Vec<u64>,
     pub fired: crate::mesh::HashSet<(usize, u64, bool)>,
     pub whole: bool,
+    /// per plan and step the keys that read the most rows there, kept by Space-Saving: a key asked N times that reads
+    /// M rows each is the N x M of a join, said with its values
+    pub hot: Vec<Vec<Vec<Hot>>>,
+}
+
+/// A key a step read rows at: its values (the first `HOT_VALS` of them), how often it was asked, the rows read.
+#[derive(Default, Clone)]
+pub struct Hot {
+    pub key: [Val; HOT_VALS],
+    pub n: u8,
+    pub asks: u64,
+    pub rows: u64,
+}
+
+pub const HOT_VALS: usize = 4;
+const HOT_KEPT: usize = 8;
+
+impl Hot {
+    /// Counts `rows` read at `key` among the `HOT_KEPT` heaviest: a new key takes the place of the lightest and its
+    /// count, so a key that reads more than a `HOT_KEPT`-th of the rows is always among them.
+    pub fn note(hot: &mut Vec<Hot>, key: &[Val], rows: u64) {
+        let n = key.len().min(HOT_VALS);
+        if let Some(h) = hot.iter_mut().find(|h| h.n as usize == n && h.key[..n] == key[..n]) {
+            h.asks += 1;
+            h.rows += rows;
+            return;
+        }
+        let mut h = Hot { n: n as u8, asks: 1, rows, ..Hot::default() };
+        h.key[..n].copy_from_slice(&key[..n]);
+        if hot.len() < HOT_KEPT {
+            hot.push(h);
+        } else if let Some(min) = hot.iter_mut().min_by_key(|h| h.rows) {
+            h.rows += min.rows;
+            h.asks += min.asks;
+            *min = h;
+        }
+    }
 }
 
 pub static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -330,6 +374,7 @@ impl Prof {
             conc: vec![0; prog.plans.len()],
             fresh: vec![0; prog.rules.len()],
             again: vec![0; prog.rules.len()],
+            hot: prog.plans.iter().map(|p| vec![Vec::new(); p.steps.len()]).collect(),
             ..Prof::default()
         }
     }
@@ -2537,10 +2582,15 @@ impl Cx {
         self.emit(prog, db, &row, cur, &[AXIOM]);
     }
 
-    fn note_read(&mut self, p: usize, k: usize, n: u64) {
-        if let Some(c) = self.stats.prof.as_deref_mut().and_then(|pf| pf.steps[p].get_mut(k)) {
-            c[1] += n;
-            c[2] = c[2].max(n);
+    fn note_read(&mut self, p: usize, k: usize, n: u64, key: &[Val]) {
+        if let Some(pf) = self.stats.prof.as_deref_mut() {
+            if let Some(c) = pf.steps[p].get_mut(k) {
+                c[1] += n;
+                c[2] = c[2].max(n);
+            }
+            if !key.is_empty() && n > 0 {
+                Hot::note(&mut pf.hot[p][k], key, n);
+            }
         }
     }
 
@@ -2792,7 +2842,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
                 _ => a.look(ki, &kb[..n], ver, vc, &mut each),
             }
-            cx.note_read(p, k, nr);
+            cx.note_read(p, k, nr, &kb[..n]);
         }
         Step::Tree { tree, args, known, acts, neg, at } => {
             let ix = prog.tree(*tree, arrs);
@@ -2828,7 +2878,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             });
-            cx.note_read(p, k, nr);
+            cx.note_read(p, k, nr, &[]);
             // an edge open below a known parent: the parent and its ancestors reach every node
             if !tree_open(prog, arrs, *tree).is_empty() {
                 let opens = tree_open(prog, arrs, *tree);
@@ -4360,6 +4410,13 @@ impl Worker {
             if now >= LAST.load(std::sync::atomic::Ordering::Relaxed) + 60 {
                 LAST.store(now, std::sync::atomic::Ordering::Relaxed);
                 self.census(stratum_of(r));
+                let by = &self.cx.stats.by_plan;
+                let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
+                top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
+                for &i in top.iter().take(12) {
+                    let pl = &self.prog.plans[i];
+                    eprintln!("  so far looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(200)]);
+                }
             }
             if std::env::var("MESH_UNK").is_ok() {
                 for (rel, i) in news.iter().filter(|x| x.0 & UNEWS != 0).take(3) {
@@ -4587,7 +4644,7 @@ impl Worker {
             let by = std::mem::replace(&mut self.cx.stats.by_plan, vec![0; self.prog.plans.len()]);
             let mut top: Vec<usize> = (0..by.len()).filter(|&i| by[i] > 0).collect();
             top.sort_by_key(|&i| std::cmp::Reverse(by[i]));
-            for &i in top.iter().take(5) {
+            for &i in top.iter().take(25) {
                 let pl = &self.prog.plans[i];
                 eprintln!("  looks {} plan {} from {:?}: {}", by[i], i, pl.src.as_ref().map(|x| &self.prog.rels[x.0].name), &self.prog.rules[pl.rule].text[..self.prog.rules[pl.rule].text.len().min(200)]);
             }
@@ -4639,6 +4696,10 @@ impl Worker {
         let mut n = 0u32;
         while c.at < naive.len() {
             n += 1;
+            // (a world a wall stopped derives nothing more: a later layer's pass would only read its sets back from disk)
+            if n.is_multiple_of(64) && stopped() {
+                return false;
+            }
             if n.is_multiple_of(64) && self.cx.out_words() > out_cap() {
                 self.cx.pass = Some(c);
                 return true;

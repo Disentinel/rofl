@@ -12,3 +12,7 @@ A name half remembered (`getNonDeltedElements`):
 
 8 rows on excalidraw, among them `getNonDeletedElements` three times (element/src/sceneElements.ts:59, Scene.ts:54,
 the method Scene.ts:163). The answer gives the place; read the body there when the signature matters.
+
+- `near_name[code](Q, Name, D)`: Q misspelt, asked as `rofl ask 'near_name[code]("handelRequest", Name, D)'`: the
+  function, class or type names that share most pairs of letters with it, each at its definition; none where Q is
+  itself a name. A question by a name that finds nothing says these under `(empty)`.

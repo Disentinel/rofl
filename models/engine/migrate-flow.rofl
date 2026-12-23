@@ -1,0 +1,19 @@
+-- THE PLAN BY WHICH THE JS MODEL WENT OVER TO THE WALK (2026-12-22), for `npm run migrate` and models/engine/migrate.rofl:
+-- `between`, what carried a value from function to function; `gone`, what the walk (rules/js-walk*.rofl) answers now or
+-- nothing read any more; `rests`, what the new rules stand on; `renewed`, the relation of the same name it writes.
+between(input_node). between(input_lit). between(via_sum). between(via_holds). between(wput). between(wputc). between(wputm).
+between(lset). between(at_call). between(rest_elem). between(handed_node). between(handed_lit).
+between(ret_own). between(ret_hop). between(ret_field). between(ret_pfield). between(ret_fcall). between(ret_phop).
+between(ret_pfcall). between(ret_self). between(ret_inst). between(ret_input). between(ret_undef). between(ret_this).
+between(ret_param_at). between(ret_param_node). between(ret_param_lit). between(ret_plain_node). between(ret_plain_lit).
+gone(H) :- between(H).
+rests(runs, walk). rests(does, walk).
+renewed(resolves, code). renewed(runs, code). renewed(calls, code).
+-- the readers of those, and theirs
+gone(at_call_isa). gone(at_field_isa). gone(at_tgt). gone(dput). gone(fcall_call). gone(fcall_ret). gone(hop_at).
+gone(hop_call). gone(input_data). gone(input_ext). gone(input_has_node). gone(key_call). gone(keyed_ret_need). gone(lfn).
+gone(lret). gone(phop_val). gone(ret_kx). gone(ret_of). gone(self_recv). gone(this_val). gone(via_fkey). gone(via_fn).
+gone(via_fpk). gone(cput). gone(eff_conv_input). gone(fcall_fn). gone(fcall_on). gone(fcall_this). gone(field_lab).
+gone(field_plain). gone(hop_val). gone(input_proto). gone(input_surveyed). gone(keyed_ret_known). gone(keyed_ret_open).
+gone(lrun). gone(pfcall_at). gone(phop_at). gone(ret_key_at). gone(run). gone(via_fk). gone(field_node). gone(hop_node).
+gone(pfcall_fn). gone(wcls). gone(wcls_in). gone(field_holds).

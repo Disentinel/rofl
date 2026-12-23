@@ -467,14 +467,18 @@ await import(${JSON.stringify('file://' + path.join(out, 'use.mjs'))}); console.
     const rust = engineOf('rust');
     if (rust.name !== 'rust') return { code: 1, out: 'no Rust engine: cargo build --release --bin rofl in rust/', stdout: '' };
     // what a run spent is each engine's own count, and the Rust engine spends less: it is said, not compared
-    const unspent: string[] = [], on = (f: string, k: Kernel) => {
+    // a proof the Rust engine stops at a lemma is its own (the TypeScript engine keeps none): the answers and chains are compared, not the proof's text
+    const unspent = new Set<string>(), on = (f: string, k: Kernel, proofs: boolean) => {
       const r = runFile(f, k);
-      if (!r.cost?.steps) unspent.push(`${path.basename(f)} on ${k.engine}`);
-      return JSON.stringify(r, (key, v) => key === 'ms' || key === 'cost' ? undefined : v);
+      if (!r.cost?.steps) unspent.add(`${path.basename(f)} on ${k.engine}`);
+      return JSON.stringify(r, (key, v) => key === 'ms' || key === 'cost' || (!proofs && (key === 'why' || key === 'whyRaw' || key === 'brief')) ? undefined : v);
     };
-    const differ = [SIDES, path.join(NB, 'small.rofl.md'), path.join(NB, 'spat.rofl.md')].filter((f) => on(f, new Kernel()) !== on(f, new Kernel({ engine: engineOf('rust') })));
-    const out = [differ.length ? `not the same on the two engines: ${differ.join(', ')}` : 'the same on both engines', ...unspent.length ? [`no cost said: ${unspent.join(', ')}`] : []].join('; ');
-    return { code: differ.length + unspent.length, out, stdout: '' };
+    const differ = [SIDES, path.join(NB, 'small.rofl.md'), path.join(NB, 'spat.rofl.md')].filter((f) => {
+      const rust = on(f, new Kernel({ engine: engineOf('rust') }), true), proofs = !rust.includes('(a lemma');
+      return on(f, new Kernel(), proofs) !== (proofs ? rust : on(f, new Kernel({ engine: engineOf('rust') }), false));
+    });
+    const out = [differ.length ? `not the same on the two engines: ${differ.join(', ')}` : 'the same on both engines', ...unspent.size ? [`no cost said: ${[...unspent].join(', ')}`] : []].join('; ');
+    return { code: differ.length + unspent.size, out, stdout: '' };
   },
 };
 let engines!: Out, review!: Out, small!: Out, orderNb!: Out, self!: Out, reviewJson!: Out, fails!: Out, notRead!: Out, rewrite!: Out, extended!: Out, collided!: Out, recurse!: Out, red!: Out, blind!: Out, unpop!: Out, early!: Out, nat!: Out, trOk!: Out, trBad!: Out, trGone!: Out, unparsedOut!: Out, fr!: Out, badRead!: Out, chained!: Out, lone!: Out, trSlow!: Out, spat!: Out, ex!: Out, wo!: Out, hol!: Out, xdir!: Out, xdirFails!: Out, cjs!: Out, cjsBlind!: Out, external!: Out, decorated!: Out, scoped!: Out, scopedV8!: Out, assign!: Out, guard!: Out, passes!: Out, destructure!: Out, destructureV8!: Out, rest!: Out, restV8!: Out, assigned!: Out, assignedV8!: Out, runs!: Out, runsV8!: Out, handed!: Out, handedV8!: Out, returns!: Out, returnsV8!: Out, puts!: Out, putsV8!: Out, opened!: Out, openedV8!: Out, reached!: Out, reachedV8!: Out, exported!: Out, exportedNode!: Out, settles!: Out, settlesV8!: Out, typed!: Out, typedV8!: Out, orderV8!: Out, missing!: Out, missingV8!: Out, imports!: Out, importsNode!: Out, declared!: Out, declaredTsc!: Out, climb!: Out, heavy!: Out, nmWorld!: Out, out!: Out, three!: Out, part!: Out, nothing!: Out, sides!: Out, sidesAll!: Out, sidesJson!: Out;
@@ -575,14 +579,15 @@ test('E1 a legible proof keeps every line and every fact of the engine\'s', ['re
     && !/@tick|\?_\$|\?\d|#\d|\[main\]/.test(l?.why ?? '');
 })(), () => reviewJson);
 test('W1 a why of a value says first the steps the value took, one line each, where it changes file, and the whole proof is --all', ['sides'], () => is(sides, 0)
-  && has(sides, `why side_effect_value(nd100d8f9c1968a85_vrukhc1b4n1, fs_mutation, "/tmp/settings.json")
+  && has(sides, `why side_effect_at("mini/node/pfs.ts", 5, fs_mutation, "/tmp/settings.json")
     the value's steps, from where it is written:
       mini/node/main.ts:14  "/tmp/settings.json"  the literal
       mini/node/main.ts:14  writeAtomic()         argument 0 of function writeAtomic() at mini/node/pfs.ts:4
       mini/node/pfs.ts:5    path                  across files: the parameter path
       mini/node/pfs.ts:5    fs.writeFileSync()    argument 0 at the answer
     the proof:
-    side_effect_value([fs.writeFileSync() at mini/node/pfs.ts:5],fs_mutation,"/tmp/settings.json"), because`)
+    side_effect_at("mini/node/pfs.ts",5,fs_mutation,"/tmp/settings.json"), because
+      side_effect_value([fs.writeFileSync() at mini/node/pfs.ts:5],fs_mutation,"/tmp/settings.json"), because`)
   && has(sides, `      mini/common/channels.ts:2  8080             the literal
       mini/common/channels.ts:2  DEFAULT_PORT     exported
       mini/node/server.ts:11     DEFAULT_PORT     across files: imported from mini/common/channels.ts
@@ -593,8 +598,10 @@ test('W1 a why of a value says first the steps the value took, one line each, wh
 test('R1 the Rust engine and the TypeScript one say the same, answers, whys and pictures: side effects, small, the excises of spat; each says what its run spent', ['engines'], () => engines.code === 0, () => engines);
 test('W2 the proof under a chain counts its side conditions instead of writing them and names a node by its code and place', ['sidesJson'], () => (() => {
   const ws = whys(sidesJson);
-  return ws.length === 3 && ws.every((l) => l.chain!.length >= 3 && l.brief!.split('\n').length < l.why!.split('\n').length && /side conditions? holds?/.test(l.brief!)
-    && !/\(nothing says so\)|n[0-9a-f]{8,16}_[0-9a-z]+/.test(l.brief!) && /\(nothing says so\)/.test(l.why!));
+  // a proof stopped at lemmas has no side conditions left to count
+  const counted = (l: (typeof ws)[number]) => /\(a lemma/.test(l.why!) && !/\(nothing says so\)/.test(l.why!)
+    || l.brief!.split('\n').length < l.why!.split('\n').length && /side conditions? holds?/.test(l.brief!) && /\(nothing says so\)/.test(l.why!);
+  return ws.length === 3 && ws.every((l) => l.chain!.length >= 3 && counted(l) && !/\(nothing says so\)|n[0-9a-f]{8,16}_[0-9a-z]+/.test(l.brief!));
 })(), () => sidesJson);
 test('W3 --all prints each why whole, the proof as it was before the chain, and no chain', ['sidesAll', 'sidesJson'], () => is(sidesAll, 0) && !has(sidesAll, "the value's steps")
   && whys(sidesJson).every((l) => sidesAll.stdout!.includes(`: ${l.text}\n${l.why!.split('\n').map((x) => `    ${x}`).join('\n')}\n`)), () => sidesAll);

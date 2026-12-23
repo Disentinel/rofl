@@ -1,0 +1,6 @@
+-- examples/checks/lint-silent.rofl — A MODEL THAT SAYS NOTHING OF ITS CALLS IS SAID TO BE SILENT.
+-- domains/cs/software/lint over one rule and no `lint_instance`: no shape is found, and the lint must not pass for that.
+ls_holds(P, V) :- ls_runs[data](C, F), ls_par[data](P, F), ls_arg[data](C, V).
+ls_unsaid(Why) :- ls_expects(Why), not lint_silent(Why).
+ls_expects(no_instance).
+alarm(ls_unsaid).

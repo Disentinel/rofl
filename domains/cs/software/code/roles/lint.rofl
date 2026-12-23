@@ -1,0 +1,65 @@
+-- WHAT A COLUMN MEANS, SAID ONCE FOR THE ROLES (domains/cs/software/code/roles/roles.rofl) and carried by the rules to the rest.
+--   word    a text or a number. Two equal words say nothing of where they came from
+--   place   a piece of the source: one node, run many times. The shared code
+--   fn      a function (a class): shared code too, and a value
+--   run     a call or a `new`: one instance of the function it runs
+--   thing   an object born at a place: `{..}`, `[..]`, a regexp, what `new` gives
+-- The sorts are domains/cs/software/lint/sorts.rofl's, which carries this table to every relation of a model.
+-- role_sort(Role, Column, Sort); `node` is any node of the tree: place, fn, run or thing
+role_sort(at, 1, node). role_sort(at, 2, word). role_sort(at, 3, word).
+role_sort(program, 1, place). role_sort(program, 2, word).
+role_sort(pos, 1, node). role_sort(pos, 2, word).
+role_sort(parent, 1, node). role_sort(parent, 2, node).
+role_sort(inside, 1, node). role_sort(inside, 2, node).
+role_sort(nth, 1, node). role_sort(nth, 2, node). role_sort(nth, 2, word). role_sort(nth, 3, node). role_sort(nth, 3, word).
+role_sort(strict, 1, node).
+role_sort(precedes, 1, node). role_sort(precedes, 2, node).
+role_sort(ref, 1, place). role_sort(ref, 2, word).
+role_sort(binds, 1, node). role_sort(binds, 2, word).
+role_sort(key, 1, node). role_sort(key, 2, word).
+role_sort(key_expr, 1, node). role_sort(key_expr, 2, node).
+role_sort(literal, 1, place). role_sort(literal, 2, word).
+role_sort(template_part, 1, place). role_sort(template_part, 2, word). role_sort(template_part, 3, node).
+role_sort(callee, 1, run). role_sort(callee, 2, node).
+role_sort(tagged, 1, run). role_sort(tagged, 2, node). role_sort(tagged, 3, place).
+role_sort(spread_args, 1, run). role_sort(spread_args, 2, word). role_sort(spread_args, 3, node).
+role_sort(body, 1, fn). role_sort(body, 2, node).
+role_sort(param, 1, fn). role_sort(param, 2, word). role_sort(param, 3, place).
+role_sort(rest_params, 1, fn). role_sort(rest_params, 2, word). role_sort(rest_params, 3, place).
+role_sort(constructs, 1, fn). role_sort(constructs, 2, fn).
+role_sort(getter, 1, place). role_sort(getter, 1, fn). role_sort(getter, 2, fn).
+role_sort(setter, 1, place). role_sort(setter, 1, fn). role_sort(setter, 2, fn).
+role_sort(returns, 1, node). role_sort(returns, 2, node).
+role_sort(yields, 1, place). role_sort(yields, 2, node).
+role_sort(delegates, 1, place). role_sort(delegates, 2, node).
+role_sort(awaits, 1, place). role_sort(awaits, 2, node).
+role_sort(suspends, 1, node). role_sort(suspends, 2, fn). role_sort(suspends, 3, word).
+role_sort(member, 1, place). role_sort(member, 2, node). role_sort(member, 3, word).
+role_sort(member_expr, 1, place). role_sort(member_expr, 2, node). role_sort(member_expr, 3, node).
+role_sort(assign, 1, place). role_sort(assign, 2, node).
+role_sort(decl, 1, node). role_sort(decl, 2, word). role_sort(target, 1, node). role_sort(target, 2, place).
+role_sort(hoisted, 1, node). role_sort(hoisted, 2, fn). role_sort(hoisted, 1, fn). role_sort(hoisted, 2, node).
+role_sort(gives, 1, node). role_sort(gives, 2, node).
+role_sort(discards, 1, node). role_sort(discards, 2, node).
+role_sort(pattern_prop, 1, place). role_sort(pattern_prop, 2, word). role_sort(pattern_prop, 3, place).
+role_sort(pattern_elem, 1, place). role_sort(pattern_elem, 2, word). role_sort(pattern_elem, 3, place).
+role_sort(rest_props, 1, place). role_sort(rest_props, 2, place).
+role_sort(rest_elems, 1, place). role_sort(rest_elems, 2, word). role_sort(rest_elems, 3, place).
+role_sort(has, 1, thing). role_sort(has, 1, fn). role_sort(has, 1, place). role_sort(has, 2, node).
+role_sort(value, 1, node). role_sort(value, 2, node).
+role_sort(extends, 1, fn). role_sort(extends, 2, node).
+role_sort(static_block, 1, fn). role_sort(static_block, 2, place).
+role_sort(spread_props, 1, thing). role_sort(spread_props, 2, word). role_sort(spread_props, 3, node).
+role_sort(spread_elems, 1, thing). role_sort(spread_elems, 2, word). role_sort(spread_elems, 3, node).
+role_sort(passes, 1, place). role_sort(passes, 2, node).
+role_sort(iterates, 1, place). role_sort(iterates, 2, node). role_sort(iterates, 3, node).
+role_sort(enumerates, 1, place). role_sort(enumerates, 2, node). role_sort(enumerates, 3, node).
+role_sort(throws, 1, place). role_sort(throws, 2, node).
+-- a mark says what the node itself is
+mark_sort(call, run). mark_sort(construct, run). mark_sort(construct, thing).
+mark_sort(object, thing). mark_sort(array, thing). mark_sort(regexp, thing).
+mark_sort(class, fn). mark_sort(async, fn). mark_sort(generator, fn).
+mark_sort(this, place). mark_sort(super, place). mark_sort(template, place).
+-- a literal is a word in every model
+lint_inside(T, X) :- cs_part(T), T = lit(X).
+lint_word(R, V)   :- cs_slot(R, _, _, T), T = lit($var(V)).

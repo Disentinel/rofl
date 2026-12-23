@@ -1,0 +1,9 @@
+-- js-walk-check.rofl — a value stays with the object and the call it came from (world js_walk_instances), over
+-- examples/checks/walk/src/a.js: two cells go through the same `map`, so `x.go()` at line 13 runs the `go` of line 10
+-- alone and `y.go()` at line 15 the one of line 11; the `get` a `map` made runs the function handed to that `map`.
+jw_want(12, 4). jw_want(14, 4). jw_want(13, 10). jw_want(15, 11). jw_want(12, 8). jw_want(14, 8). jw_want(18, 17). jw_want(17, 18).
+jw_got(L, M) :- runs_now[code](C, F), at[tree](C, _, L), at[tree](F, _, M), jw_line(L), fn_value[flow](F).
+jw_line(L) :- jw_want(L, _).
+-- both must be empty
+jw_missing(L, M) :- jw_want(L, M), not jw_got(L, M).
+jw_extra(L, M)   :- jw_got(L, M), not jw_want(L, M).

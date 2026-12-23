@@ -142,12 +142,13 @@ export function inheritText(text: string, previous: string): string {
   if (!to.size) return text;
   const out: string[] = [], done = new Set<string>();
   let skip = false;
-  for (const l of text.split('\n')) {
+  const end = text.endsWith('\n') ? '\n' : '';
+  for (const l of (end ? text.slice(0, -1) : text).split('\n')) {
     const m = /^(?:node|line|start|child|attr|file)\[ast_oxc\]\((n[0-9a-f]{16}_)/.exec(l);
     if (m && to.has(m[1])) { skip = true; if (!done.has(m[1])) { done.add(m[1]); for (const f of to.get(m[1])!) out.push(f); } continue; }
     if (skip && !m && !/^(--|\w+(\[\w+\])?\()/.test(l)) continue;
     skip = false;
     out.push(l);
   }
-  return out.join('\n');
+  return out.join('\n') + end;
 }

@@ -1,0 +1,31 @@
+-- js-typed-owner-check.rofl — a method asked by its owner, and a setting followed to its uses (world js_typed_owner),
+-- over examples/checks/typed-owner/src in the shape of a NestJS service: drivers behind an interface, a factory base
+-- generic in its driver (`DriverFactoryBase<StorageDriver>`), queues injected under a decorator, a setting read by a
+-- getter and kept in a driver's options (domains/cs/software/code/js/rules/js-types.rofl, `owner_call`;
+-- js-taint.rofl, `config_use`). Every relation below must be empty.
+to_expected("StorageDriver.delete", 17). to_expected("StorageDriver.delete", 18). to_expected("StorageDriver.delete", 25).
+to_expected("LocalDriver.delete", 17). to_expected("LocalDriver.delete", 18). to_expected("LocalDriver.delete", 25).
+to_expected("LogicDriver.delete", 19).
+to_expected("QueueService.add", 20). to_expected("QueueService.add", 21).
+to_asked(Q) :- to_expected(Q, _).
+to_called(Q, L) :- to_asked(Q), callers[code](Q, C, _), at[tree](C, "src/service.ts", L).
+to_missing(Q, L) :- to_expected(Q, L), not to_called(Q, L).
+to_extra(Q, L)   :- to_called(Q, L), not to_expected(Q, L).
+
+-- STORAGE_LOCAL_PATH is read at factory.ts:15 and goes to the driver's constructor (:16) and, through
+-- `this.options.storagePath`, to the join in delete (drivers.ts:10); GRACE_TIME is read at timeout.ts:2, made a
+-- number (:3) and returned to the timer (:6)
+cfg_expected("STORAGE_LOCAL_PATH", "src/factory.ts", 16). cfg_expected("STORAGE_LOCAL_PATH", "src/drivers.ts", 10).
+cfg_expected("GRACE_TIME", "src/timeout.ts", 3). cfg_expected("GRACE_TIME", "src/timeout.ts", 6).
+cfg_used(Name, F, L) :- config_use[taint](Name, _, U), at[tree](U, F, L).
+cfg_missing(Name, F, L) :- cfg_expected(Name, F, L), not cfg_used(Name, F, L).
+cfg_extra(Name, F, L)   :- cfg_used(Name, F, L), not cfg_expected(Name, F, L).
+
+-- an export read off a namespace (`paths.joinPath`) or taken from a dynamic import (`const { rmPath } = await
+-- import(..)`) is used, the rest of paths.ts is not: the namespace and the import no longer use every export
+-- (js-modules.rofl, `ns_read`, `dyn_key`)
+ue_expected("realPath"). ue_expected("tempPath").
+ue_found(N) :- unused_export[code](N, F, _, _), at_file_suffix(F).
+at_file_suffix(F) :- export_at[code](F, "realPath", _).
+ue_missing(N) :- ue_expected(N), not ue_found(N).
+ue_extra(N)   :- ue_found(N), not ue_expected(N).

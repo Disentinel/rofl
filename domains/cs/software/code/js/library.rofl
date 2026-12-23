@@ -1,6 +1,6 @@
 -- THE JS MODEL AS A LIBRARY OF THE ENGINE: what `@js` names (docs/cli.md, *Model libraries*).
 -- The library has a version of its own and says which engine it needs; an older engine refuses it and says both.
-library(js, "1.0.0").
+library(js, "2.0.0").
 needs_engine(js, "1.8.1").
 -- the vocabulary of roles its converter writes and its rules read
 needs(js, roles, "^1.0").

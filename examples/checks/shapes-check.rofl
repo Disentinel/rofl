@@ -1,0 +1,75 @@
+-- examples/checks/shapes-check.rofl — THE COSTLY-SHAPE LINT, HELD ON A PLANTED FILE.
+-- domains/cs/software/lint/shapes.rofl reads the reflection of examples/checks/shapes-fixture.rofl, which plants one
+-- instance of each costly shape and, beside it, the rewrite that is not one. The register is not
+-- loaded here, so every planted instance is a `shape_alarm`: this is the red the lint shows on a
+-- bad rule. A finding not planted is an alarm of this world, and so is a planted one missed, a
+-- control that is hit, and a shape with no plant at all.
+exp(cross_product, fx_cp).
+exp(cross_product, fx_cpt).
+exp(closure_wide_end, fx_cw).
+exp(project_then_negate, fx_pn).
+exp(existence_scan, fx_ex).
+exp(not_closer, fx_closer).
+exp(scoped_descent, fx_sd).
+exp(twin_bodies, fx_t1).
+exp(twin_bodies, fx_t2).
+exp(twin_bodies, fx_t3).
+exp(twin_bodies, fx_cc1).
+exp(twin_bodies, fx_cc2).
+exp(instance_lost, fx_il).
+exp(instance_lost, fx_ilo).
+exp(instance_lost, fx_il_in).
+exp(instance_lost, fx_il_out).
+lint_instance(fx_runs, 1, 2).
+lint_instance(fx_new, 1, 2).
+lint_instance(fx_none, 1, 2).
+exp(instances_meet, fx_mt).
+sig(fx_par, 1, place). sig(fx_par, 2, word). sig(fx_par, 3, fn).
+sig(fx_runs, 1, run). sig(fx_runs, 2, fn).
+sig(fx_arg, 1, run). sig(fx_arg, 2, word). sig(fx_arg, 3, thing).
+sig(fx_go, 1, run). sig(fx_go, 2, fn).
+sig(fx_twain, 1, thing). sig(fx_twain, 2, thing).
+lint_inside(T, X) :- cs_part(T), T = fx_by(X).
+lint_inside(T, X) :- cs_part(T), T = fx_lit(X).
+exp_unopened(fx_il_shut).
+exp_copy(fx_t1, fx_t2).
+exp_copy(fx_t2, fx_t1).
+exp_copy(fx_cc1, fx_cc2).
+exp_copy(fx_cc2, fx_cc1).
+control(fx_cp_ok). control(fx_cw_ok). control(fx_pn_ok). control(fx_ex_ok).
+control(fx_cpt_ok). control(fx_al1). control(fx_al2). control(fx_nv). control(fx_near_ok). control(fx_sd_ok). control(fx_t4). control(fx_key).
+control(fx_il_ok). control(fx_il_lb). control(fx_ilo_ok). control(fx_il_one). control(fx_il_shut). control(fx_mt_ok).
+shape_name(cross_product). shape_name(closure_wide_end). shape_name(project_then_negate).
+shape_name(existence_scan). shape_name(not_closer). shape_name(scoped_descent). shape_name(twin_bodies). shape_name(instance_lost). shape_name(instances_meet).
+
+lx_missed(Shape, H)   :- exp(Shape, H), not shape_alarm(Shape, H).
+lx_unplanted(Shape, H) :- shape_hit_head(Shape, _, H), not exp(Shape, H), not shape_excused(H, Shape).
+lx_control_hit(H)     :- control(H), shape_hit_head(_, _, H).
+lx_unopened_missed(H)  :- exp_unopened(H), not lint_unopened(H, _).
+lx_unopened_extra(H)   :- lint_unopened(H, _), not exp_unopened(H).
+lx_no_plant(Shape)    :- shape_name(Shape), not exp(Shape, _).
+lx_no_reason(Shape)   :- shape_name(Shape), not shape_reason(Shape, _).
+lx_copy_missed(A, B)  :- exp_copy(A, B), not copy_heads(A, B).
+lx_copy_extra(A, B)   :- copy_heads(A, B), not exp_copy(A, B).
+copy_heads(HA, HB)    :- copy_across(A, B), shape_hit_head(twin_bodies, A, HA), shape_hit_head(twin_bodies, B, HB).
+alarm(lx_missed).
+alarm(lx_unplanted).
+alarm(lx_control_hit).
+alarm(lx_no_plant).
+alarm(lx_no_reason).
+alarm(lx_copy_missed).
+alarm(lx_copy_extra).
+
+-- the lint's own silence: a declared relation with no plant is blind, one no rule reads is unread, the rest is neither
+exp_blind(fx_new). exp_blind(fx_none). exp_unread(fx_none).
+lx_blind_missed(R)  :- exp_blind(R), not lint_blind(R).
+lx_blind_extra(R)   :- lint_blind(R), not exp_blind(R).
+lx_unread_missed(R) :- exp_unread(R), not lint_unread(R).
+lx_unread_extra(R)  :- lint_unread(R), not exp_unread(R).
+lx_silent(R)        :- lint_silent(R).
+alarm(lx_unopened_missed). alarm(lx_unopened_extra).
+alarm(lx_blind_missed). alarm(lx_blind_extra). alarm(lx_unread_missed). alarm(lx_unread_extra). alarm(lx_silent).
+lx_undeclared_missed(R) :- lx_undeclared_exp(R), not lint_undeclared(R).
+lx_undeclared_extra(R)  :- lint_undeclared(R), not lx_undeclared_exp(R).
+lx_undeclared_exp(fx_ran2).
+alarm(lx_undeclared_missed). alarm(lx_undeclared_extra).

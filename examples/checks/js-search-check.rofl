@@ -11,3 +11,8 @@ sc_best_at(Q, L) :- does[search](Q, 1, F), at[tree](F, "src/a.ts", L).
 -- both must be empty
 sc_missing(Q, L) :- sc_best(Q, L), not sc_best_at(Q, L).
 sc_extra(Q, L)   :- sc_best_at(Q, L), not sc_best(Q, L).
+-- a name misspelt says the nearest (`near_name[code]`); a name that is one has no near name. Both must be empty.
+near[search]("hashStrnig"). near[search]("parseUrlParam"). near[search]("colorToHex").
+sc_near("hashStrnig", "hashString"). sc_near("parseUrlParam", "parseURLParams").
+sc_near_missing(Q, N) :- sc_near(Q, N), not near_name[code](Q, N, _).
+sc_near_extra(Q, N)   :- near_name[code](Q, N, _), not sc_near(Q, N).

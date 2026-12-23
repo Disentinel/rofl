@@ -86,13 +86,29 @@ sentences off: `V = x, W = y` a row, sorted, `(empty)` for none, `? row  line`
 a shrug, and when the rows may be short of an answer a first line
 `[partial answer: ...]` and a last `[partial: why]` (*A partial answer reads as one*, below).
 
-**An answer names the place of each node.** A value of a row that the world's
-plan places (`site[fixpointplan](at, tree)`: `at[tree](N, File, Line)` in the JS
-and Rust models, the one a lemma is placed by) is said under its row, the id
-kept for the next question:
+**An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
+concludes, no fact has and no `edb(NAME)` declares, a number of arguments or a book the relation does not have, is
+refused (exit 4, `"ok":false`), with the nearest names. So is a question every rule of which reads such a relation,
+however deep, with the rule and its file:
 
 ```
-S = n2bf233effbb62ea7_do3ljrh2m5umf, F = fs_mutation
+$ rofl ask 'typo(F, A)' my.rofl
+error: typo can hold nothing over these files:
+  there is no relation resolvez: no rule concludes it, no fact has it and no `edb(resolvez)` declares it; the nearest: resolves(_, _)
+    read by typo(F, A) :- resolvez(C, F), callee(C, A).  (my.rofl)
+```
+
+`(empty)` then means the relation is there and holds no such row. A table your facts may leave out is declared,
+`edb(NAME).`. It is not said where a scan or an adapter of the world may bring the relation, and it does not see two
+arguments put in each other's place (src/bin/rofl/cannot.rs).
+
+**An answer names the place of each node.** A value of a row that the world's
+plan places (`site[fixpointplan](at, tree)`: `at[tree](N, File, Line)` in the JS
+and Rust models, the one a lemma is placed by) is said by its place in the stead of its id, `V: File:Line  text`,
+under the row's other bindings; `--json` and `rofl serve` carry the id, which the next question may name:
+
+```
+F = fs_mutation
   S: vs/base/node/pfs.ts:412  return promisify(fs.utimes)(path, atime, mtime);
 ```
 
@@ -111,14 +127,21 @@ by a function's name, so that no answer has to be looked for with grep:
 `rofl ask 'callers[code]("f", Site, Caller)' @js code.rofl` is every call of a function named f (a free function
 and a method alike), the site and the function it stands in (a file's program at its top level), and
 `rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
-included. All three are
-nodes, so each is said under its row at `File:Line` with its line's text, and in `places` of `--json`. Over
+included; `rofl ask 'uses[code]("f", Site, User)' @js code.rofl` is those calls and every place f is written as a
+value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. All three are
+nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
-name. A global or a library's member is asked by its name the same way (`callers[code]("fetch", Site, Caller)`,
+name. A method of one type is asked as `"Type.f"`: `callers[code]("StorageDriver.delete", Site, Caller)` is every call
+that may run the delete of StorageDriver or of a class below it, and none of a `delete` of another type; the receiver
+is known by its values or its declaration, a field a constructor is handed (`@IFoo private readonly foo: IFoo`), and
+what a factory's base returns (`getCurrentDriver(): TDriver` of `DriverFactoryBase<StorageDriver>`). Where a setting
+or an environment variable goes is `config_use[taint]("STORAGE_LOCAL_PATH", Read, Use)`: each read (`process.env.X`,
+`config.get("X")`, `getValue("update.mode")`) and each call it is handed to, comparison that tests it, and field of an
+object it was put in read back (`this.options.storagePath`). A global or a library's member is asked by its name the same way (`callers[code]("fetch", Site, Caller)`,
 `"setTimeout"`, `"requestAnimationFrame"`, `"setItem"` or `"localStorage.setItem"`, from `api_at[effect]`), and `callees`
-names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself or through its calls,
-at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
+names such a call by that name. `effect_of[effect](F, E)` names each function that does E itself (`direct_effect[effect]`) or through
+its calls (`transitive_effect[effect]`), at its declaration; a function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) passes on only what each call hands it: over excalidraw's packages `effect_of(F, net_request)` was
 378 functions through promiseTry and is 246 (157 -> 28 outside the generated woff2 glue).
 
@@ -138,6 +161,14 @@ weighs about log2 of the functions over those that hold it, three times in the n
 embedding: what is not written in the code is not found (a comment is not yet in the bag). The question is not a
 constant of the asked literal because an aggregate cannot be unfolded at a call site; a file of questions is taken by
 delta (0.1 s over excalidraw's 549 files; the first question, with the world, 31 s).
+
+**A name misspelt** (same file): `rofl ask 'near_name[code]("handelRequest", Name, D)'` is the function, class or type
+names that share most pairs of letters with it (Dice, ties all; no bar to pass), each at its definition, and nothing
+where it is itself a name. `rofl ask` writes the name as the fact `near[search]` into `near.rofl` beside the project's
+world (or in the temp folder). A question by name (`callers`, `callees`, `uses`, `defined`, `fn_label`, `effect_why`,
+`throw_caught`, `throw_out`, `passes`) that finds nothing asks it by itself and says the names under `(empty)`; not
+with `--json`. The second question is one more world with one more file: about 5 s on 182 files the first time, then
+0.1 s.
 
 Where no relation answers, an agent writes the rule: the words of `@js` by task, each a short chunk with rules to
 copy, are domains/cs/software/code/js/glossary/README.md (in the npm package too; `rofl --help` names it).
@@ -394,7 +425,9 @@ derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
 relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `--kept F` (or `rofl mesh --checkpoint
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
-a look at the world, another hour. A layer longer than the time is begun again from its start. `rofl checkpoint drop F...`
+a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
+answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
+from the start of the run, the scan of the world's files included, and a world it cut is not kept. `rofl checkpoint drop F...`
 takes a state out by hand: F, its dictionary, every worker's part and what a write left half done beside them (for
 `--kept F` the state is F.layers); a file at F that is no state is refused and kept (exit 2). It is the way to free
 the disk a stopped run left, not `rm`.
@@ -466,7 +499,7 @@ bytes written after the sum. A run whose files
 are more than eight away from every kept world's, and more than one in eight of
 the world, is evaluated whole rather than taken by delta from the nearest.
 
-Measured on `cost_shapes_model` (the JS model over `examples/shapes`, 310 368
+Measured on `cost_shapes_model` (the JS model under the lint of rules, 310 368
 facts, release build, three runs each, a loaded machine): a `why` takes 2.9-3.1 s
 from the files and 0.12-0.14 s from the kept world (a 27.7 MB volume), the same
 448 bytes of answer; the run that keeps it, 3.0 s.
@@ -832,6 +865,8 @@ past it: explain such a world on a part of its files, or with `--ask`.
 `--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
 into it; until then they stand.
 
+**Which join is an N x M**: after the rules, `rofl explain` lists the ten premises, over every rule and not the five dearest only, where one key read the most rows: the key said by the premise's own variables (`T = slot(n…, "warn")`), how often it was asked, the rows a time and its share of what the premise read (`products` in `--json`). A value that is one place for many (a slot, a constant column, a shared field) shows there before anyone writes a probe: over 2405 vscode files with `@js`, `js-types.rofl:109` read 60 M rows at `I = 0` alone (8.5 K asks, 7.1 K rows each) and `js-walk.rofl:296` 7.2 M at `K = "_register"`.
+
 **A world too large to wait for is explained by the clock**: `rofl explain --budget 2m --ask L FILES` stops the
 world after two minutes (`the world stopped at a wall: the clock, after 120 s`) and says the rules it spent the
 time on, as at any wall, and then the layers that took longest, round by round: each layer's seconds, rounds and
@@ -928,7 +963,7 @@ Read the report before sending it; the guide's chapter is guide/BUGREPORT.md.
 | 1 | the call is wrong: a flag, a value, a file that cannot be read |
 | 2 | a file is refused: it does not parse or does not load; or the kept world (`--kept F`) is stale, damaged, or cannot be kept |
 | 3 | the world is refused when evaluated: a broken promise, a negation through a cycle |
-| 4 | a question is refused: not ground for a why, not a base fact for an excise, outside the cone |
+| 4 | a question is refused: not ground for a why, not a base fact for an excise, outside the cone, an ask nothing could ever answer (*An empty answer is never a typo*) |
 | 5 | answered from a world the budget, the space or the memory cut short, or a scan failed, or an ask whose rows may be short |
 | 70 | a defect: the engine failed (a panic, or an evaluation that says `defect:`) |
 
@@ -950,6 +985,7 @@ of its own and a manifest, `library.rofl`:
 |---|---|---|
 | `roles` | `domains/cs/software/code/roles/` | the vocabulary of code roles every language converter writes |
 | `concurrency` | `domains/cs/software/code/concurrency/` | what a race across a wait costs, from roles a language's model writes (`race_at`, `feeds`, `anew`, `guard`, `work`): `race_kind`, `acts_twice`, `harms` (*What a race costs, in any language*, below); `@python` and `@js` read its file |
+| `lint` | `domains/cs/software/lint/` | the costly shapes of a model's rules and where a rule loses the call or the object, asked as `shape_alarm(Shape, Head)` over the rules a world loads (docs/optimising-a-world.md, *The lint*); `npm test` lints every language model by it |
 | `js` | `domains/cs/software/code/js/` | `roles` |
 | `rust` | `domains/cs/software/code/rust/` | `roles` |
 | `graph` | `domains/cs/software/code/graph/` | `roles`: the code graph of Python, Go, Java, C#, Ruby, PHP, TypeScript/JS, C, C++, Kotlin, Scala, Lua, Bash, Swift, Dart, Elixir, Haskell, OCaml, Zig and Objective-C (*A code graph of any language*, below) |
@@ -971,7 +1007,7 @@ of its own and a manifest, `library.rofl`:
 | `web_js` | `domains/cs/software/web/js/` | `js`, `web`: fetch and express |
 | `web_rust` | `domains/cs/software/web/rust/` | `rust`, `web`: axum and reqwest |
 | `control` | `domains/eng/control/` | the controller, once: a loop is `wanted(L, X)`, `sensed(L, X)` and `closes(L, Who, Do)`, filled by a rule each; `error(L, X)`, `task(Who, L, X, Do)`, `quiet(L)` are the library's (models/process/mgmt/tree.rofl and unreached.rofl are loops of it) |
-| `ux` | `domains/cs/hci/ux/` | `control`: a UX model, an interface said by what the person goes through: `concern(C, Whose, Kind, Where, Words)` closed only by their yes, a talk as `turn` (the state of the person's picture: stable, shaken, aporia and its kinds, emerging, lost), `acted` (what they do: asking, ordering, objecting, fitting, ...), `used`, `got`, the table `moves(State, Act, Operation)` with `any` for the wider row; `step(T, O)` is the next operation, `score(T, Good, All)` the talk's count, `backed`, `shaky`, `unbacked` the table against the talks (models/process/ux/: the first one) |
+| `ux` | `domains/cs/hci/ux/` | `control`: a UX model, an interface said by what the person goes through: `concern(C, Whose, Kind, Where, Words)` closed only by their yes, a talk as `turn` (the state of the person's picture: stable, shaken, aporia and its kinds, emerging, lost), `acted` (what they do: asking, ordering, objecting, fitting, ...), `used`, `got`, the table `moves(State, Act, Operation)` with `any` for the wider row; `step(T, O)` is the next operation, `score(T, Good, All)` the talk's count, `backed`, `shaky`, `unbacked` the table against the talks (models/process/ux/: the first one); on an FKTS node a talk is a volume: `node.rofl` beside it (synced with ux.rofl by enox `fkts/scripts/library.ts`, in no world of files) reads a turn written as the edges `ux:talk`, `ux:n`, `ux:state`, `ux:act`, `ux:used`, `ux:got` of one key, and `ux_step(T, O)` is asked of the node; no command of its own |
 
 The JS model's folder holds its rules (`rules/`), their tables (`facts/`), its
 converter (`oxc-roles.rofl`), its scanner (`scanner/`: oxc_scan and the host
@@ -979,7 +1015,7 @@ facts) and its rendered docs (`docs/`). The manifest is facts:
 
 | fact | says |
 |---|---|
-| `library(js, "1.0.0")` | the library and its version |
+| `library(js, "2.0.0")` | the library and its version |
 | `needs_engine(js, "1.8.1")` | the oldest engine it runs on; an older one refuses it, naming both versions (exit 1) |
 | `needs(js, roles, "^1.0")` | another library it reads, and which versions of it (a requirement as Cargo writes it; none is `*`) |
 | `files(js, "js.files")` | the list of its files in load order, from its folder; `npm test` holds `roles.files` and `js.files` to `notebook/front.ts` `MODEL_FILES` |
@@ -1182,8 +1218,9 @@ of values (the module a value came out of, a name an import takes from it, a run
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
 (a function of the program it runs has What), `"nothing outside"` (What the API or the function of the program, which
-has none) or `"unknown"` (What the API no table says, `""` where the model does not know what the call runs); an empty
-`effect_of` is read so without reading the code.
+has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
+`"unknown through"` (no effect found in the function it runs, but a call below it is unknown: What is that call); an
+empty `effect_of` is read so without reading the code.
 What the language's own globals do (`Math`, `JSON`, `Object`, `Promise`, `Map`, `Date`, the typed arrays, `parseInt`, a
 method of a value one of them made: `new Map().get`, `Object.keys(o).sort`) is read from TypeScript's lib.es*.d.ts by
 `domains/cs/software/code/js/rules/js-es-effects.rofl`: every member the declaration files name does nothing outside the
@@ -1286,7 +1323,10 @@ result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)`
 call graph, effects, taint and errors see it) is every method the call may run: the type's own and those of every class
 below it, an interface's implementations, each by its own method or the nearest inherited one. Type arguments travel
 (`targ[typed](E, I, T)`): a class's method returning its type parameter (`Box<Store>.get()`), a library member that
-returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`). A union
+returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`), an element
+by index, what is awaited, and the parameter of a function handed to the library (`xs.map((x) => ..)`) or to a function
+of the corpus. `place[typed](E, Y)` is where the type of E is written, its arguments with it, at any depth
+(`Promise<Key[]>`); checked as `js_type_places` over `examples/checks/type-places/src` by the same oracle. A union
 is read part by part and narrowed by `instanceof` both ways and by a guard whose function says `x is T`;
 `unknown_call[typed](C, any)` is a call on `any`, said unknown rather than guessed. Checked by `npm test` as `js_types`
 over `examples/checks/types/src` against TypeScript's own language service (`examples/checks/types/oracle.mjs`, "go to
@@ -1848,6 +1888,19 @@ still said to run), a button's `formaction` over its form's `action`, `ping` (hy
 `input type=image` (their fetch is in prose), `srcset` and `picture` (the source selection). The 987 files of
 web-platform-tests' html/semantics/embedded-content: 2.7 s, 0.5 GB (fast build).
 
+**How `@js` follows a value across functions.** It starts from a use (`f()`, `x.k()`, `await p`, the address of a request) and walks
+back over the text to where the value is born (`rules/js-walk*.rofl`), so a value stays with the object and the call it came from.
+What stands in one function is read forward, by the text: `may_be[flow]`, `lit_of[flow]`, `resolves[code]`, `runs[code]`. What takes
+another function to know is the walk's: `may_run[code](C, F)` (a call and what it may run), `lit_at[flow](E, V)` and `node_at[flow](E, N)` (what
+the value E is, for each E named by `value_asked[flow](E)`), `external_call[code](C, Spec)` (a call of an outside library, on an object that
+library made as well). `callers`, `callees`, `throw_caught[error](Fn, Throw, Try)`, `config_use[taint]` and the effects read both.
+`direct_effect[effect](F, E)` is what F does by a call written in it, `transitive_effect[effect](F, E)` what it does by a function it runs,
+hands to one that runs it, or waits for; `effect_of[effect]` is either. Against what the 14 025 tests of vscode ran, over 2405 of its files: calls
+31 471 of 32 424, a throw and the try that takes it 317 of 334, a function and its effect 1563 of 1640, in 105 s and one `rofl mesh -w 4`
+run, reading the files included. It names too much where an event is listened to: a listener is said to do what any emitter's options do
+(w_js_walk_event_options). A loop meets the elements of a list only where the list is written in sight or at the very call
+(w_js_loop_over_a_list_handed_in). The whole of vscode does not converge yet (w_js_walk_whole_corpus).
+
 **React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask
 'effect_of[react](N, E, W)' @js @html @react code.rofl`, where code.rofl is what `npm run scan -- DIR` wrote of the app
 (.jsx and .tsx read with JSX on). E and W are @html's (net_request, navigate, run_script; load, view, user) and @js's
@@ -2126,6 +2179,13 @@ what it read (`-- reads: PATH`), or the world is not kept. `loads(DIR)`, a folde
 `@NAME@^1` (*Model libraries*). The folder is one scan request, so an
 edit scans it whole again; a request a file is to come.
 
+**The project's world, found by itself.** A question that names no library and no world file (`rofl ask L`, or
+`rofl ask L mine.rofl` with rules of one's own) is asked of `.rofl/world.rofl` in the current folder or the nearest
+above it, as git finds `.git`; with none and no file named it is refused (exit 1). `rofl scan DIR --out .rofl/F`
+writes that world file (`uses(js).` and `loads("F").`), or adds `loads("F").` to it, so the lines an agent is given
+name no path: a world in a dot-folder was hidden from an agent's file listing and three of eight agents said it did
+not exist (held-out bench, 2026-12-19).
+
 **Fewer sources: `skip(NAME, GLOB)`.** Each `skip` hands the scanner of `scan_root(NAME, ..)` the words `--skip GLOB`,
 and the scanner leaves out every path under the folder the glob names, as `.gitignore` reads one: `*` and `?` within a
 name, `**` across folders; a glob without `/` is a name at any depth (`*.test.ts`, `fixtures`), one with `/` a path from
@@ -2299,6 +2359,9 @@ without a question, so ~12 GB over the 4 308 files of subset S
 
 ## A world kept live: `rofl mesh --live`
 
+`rofl ask` starts one by itself where the kept image is stale; questions asked at once of one world start one between
+them and the rest wait for it.
+
 `rofl mesh --live [-w N] --world FILES...` evaluates the world once on the mesh engine and stays: one JSON request a
 line on stdin, one answer a line on stdout.
 
@@ -2458,7 +2521,7 @@ means the rule reads or concludes a lattice relation, so a rule beside a lattice
 would be without it. Per premise
 `K` (its written position, from 1, as `premise_lit` counts it): `width[profile](R, K, N)` partial rows that reached it, `width_at[profile](R, At, K, N)` the same by the news position `At` the firing was solved from (0 the whole evaluation; a plan is given per `At`, so the refine loop judges it by these),
 `read[profile](R, K, N)` rows read from the store there, `yield[profile](R, K, N)` rows that left it,
-`widest[profile](R, K, N)` its widest single read. Per relation of a user's book: `rows[profile](Rel, Book, N)` live rows
+`widest[profile](R, K, N)` its widest single read, `hot[profile](R, K, Asks, Rows, Key)` the key it read most rows at (`Key` a string of `column=value` pairs, columns from 0; kept among the eight heaviest by Space-Saving, so a key that read more than an eighth of the rows is always found): a join's N x M, the key asked `Asks` times, `Rows` read there in all. Per relation of a user's book: `rows[profile](Rel, Book, N)` live rows
 and `distinct[profile](Rel, Book, Pos, N)` the distinct values at argument `Pos` (from 1), the planner's own measure; a
 relation a rule reads and nothing holds is censused with 0 rows and 0 distinct, so a plan knows it is empty; a constant a rule writes in a column is censused as `selects[profile](Rel, Book, Pos, Const, N)`, the rows that hold it, since the column's average misses the skew a constant picks. A premise writing constants in two columns or more is censused as `picks[profile](R, K, N)`, the rows that hold them all, since the fewest of its columns misses their conjunction.
 **The heap** is the one part that is not: a world with a rule that reads `bytes`, `peak_bytes` or `peak_rule` there is

@@ -1,0 +1,75 @@
+-- domains/cs/software/lint/sorts.rofl — WHAT EACH COLUMN OF A MODEL HOLDS.
+--   word    a text or a number. Two equal words say nothing of where they came from
+--   place   a piece of the source: one node, run many times. The shared code
+--   fn      a function (a class): shared code too, and a value
+--   run     a call or a `new`: one instance of the function it runs
+--   thing   an object born at a place: `{..}`, `[..]`, a regexp, what `new` gives
+-- The roles say it once for every language (`role_sort`, domains/cs/software/code/roles/lint.rofl), a model adds what they do
+-- not settle (`sig`), and the rules carry it: a variable holds what every place it stands at allows, a column what any of
+-- its rules puts there. `rofl ask 'column(P, B, J, S)'` prints it.
+
+-- the sorts, and what `node` stands for
+sort(word). sort(place). sort(fn). sort(run). sort(thing).
+node_sort(place). node_sort(fn). node_sort(run). node_sort(thing).
+const_sort(word).
+other_label_sort(place).
+
+edb(role_sort).  -- role_sort(Role, J, S): what column J of a role holds; `node` is any of place, fn, run, thing
+edb(mark_sort).  -- mark_sort(Mark, S): what a node with this mark is
+edb(sig).        -- sig(Rel, J, S): the same for a relation of the model the roles do not settle
+edb(sig_when).   -- sig_when(Rel, I, A, J, S): where column I is the constant A, column J holds S
+edb(lint_label). -- lint_label(T, S): the term T of a rule names a thing of the sort S, `lint_label(T, thing) :- cs_part(T), T = via(_, _).`
+
+cl_derived(P, B)    :- cl_head(_, P, B).
+cl_node(S)          :- node_sort(S).
+
+-- the table: a role in any book, a signature in the books of the model
+cl_role(P)          :- role_sort(P, _, _).
+cl_signed(P)        :- sig(P, _, _).
+cl_table(P, J, S)   :- role_sort(P, J, S), sort(S).
+cl_table(P, J, S)   :- role_sort(P, J, node), cl_node(S).
+cl_table(P, J, S)   :- sig(P, J, S).
+cl_settled(P)       :- cl_role(P).
+cl_settled(P)       :- cl_signed(P).
+cl_settled(mark).
+
+-- the variables of a premise, and what the premise allows there
+cl_at(R, K, J, V)   :- cs_slotvar(R, K, J, V), cs_pos(R, K, _), not cs_wildname(V).
+cl_when(R, K, J)    :- cl_prem(R, K, P, _), sig_when(P, I, A, J, _), cs_slot(R, K, I, A).
+cl_says(R, K, J)    :- cl_prem(R, K, P, _), cl_at(R, K, J, _), cl_table(P, J, _).
+cl_says(R, K, J)    :- cl_prem(R, K, P, B), cl_at(R, K, J, _), cl_derived(P, B), not cl_settled(P).
+cl_says(R, K, 1)    :- cl_prem(R, K, mark, _), cl_at(R, K, 1, _).
+cl_marked(R, K)     :- cl_prem(R, K, mark, _), cs_slot(R, K, 2, A), mark_sort(A, _).
+
+cl_allows(R, K, J, S) :- cl_when(R, K, J), cl_prem(R, K, P, _), sig_when(P, I, A, J, S), cs_slot(R, K, I, A).
+cl_allows(R, K, J, S) :- cl_says(R, K, J), not cl_when(R, K, J), cl_prem(R, K, P, _), cl_table(P, J, S).
+cl_allows(R, K, 1, S) :- cl_marked(R, K), cs_slot(R, K, 2, A), mark_sort(A, S).
+cl_allows(R, K, 1, S) :- cl_says(R, K, 1), cl_prem(R, K, mark, _), not cl_marked(R, K), cl_node(S).
+cl_allows(R, K, J, S) :- cl_says(R, K, J), not cl_when(R, K, J), cl_prem(R, K, P, B), not cl_settled(P), column(P, B, J, S).
+
+-- what every place allows: walked from the variable's first place to its last
+cl_place(R, V, N)      :- cl_at(R, K, J, V), cl_says(R, K, J), N is K * 100 + J.
+cl_allow(R, V, N, S)   :- cl_at(R, K, J, V), cl_allows(R, K, J, S), N is K * 100 + J.
+cl_before(R, V, M)     :- cl_place(R, V, N), cl_place(R, V, M), N < M.
+cl_after(R, V, N)      :- cl_place(R, V, N), cl_place(R, V, M), N < M.
+cl_between(R, V, N, M) :- cl_place(R, V, N), cl_place(R, V, X), N < X, cl_place(R, V, M), X < M.
+cl_next(R, V, N, M)    :- cl_place(R, V, N), cl_place(R, V, M), N < M, not cl_between(R, V, N, M).
+cl_upto(R, V, N, S)    :- cl_place(R, V, N), not cl_before(R, V, N), cl_allow(R, V, N, S).
+cl_upto(R, V, M, S)    :- cl_upto(R, V, N, S), cl_next(R, V, N, M), cl_allow(R, V, M, S).
+holds_sort(R, V, S)    :- cl_upto(R, V, N, S), not cl_after(R, V, N).
+
+-- a column takes what each rule puts there
+cl_bound(R, V)      :- cl_at(R, _, _, V).
+cl_placed(R, V)     :- cl_place(R, V, _).
+cl_free(P, B)       :- cl_derived(P, B), not cl_settled(P).
+column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, $var(V)), holds_sort(R, V, S).
+column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, $var(V)), not cl_bound(R, V), const_sort(S).
+column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, T), not cs_hvar(T), lint_label(T, S).
+column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, T), not cs_hvar(T), cs_part(T), not cl_labelled(T), other_label_sort(S).
+column(P, B, J, S)  :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, T), not cs_hvar(T), not cs_part(T), const_sort(S).
+cs_hvar(T)          :- cs_hslot(_, _, T), T = $var(_).
+cl_labelled(T)      :- lint_label(T, _).
+-- an answer to read: a column nobody can say anything of
+column_untyped(P, B, J) :- cl_head(R, P, B), cl_free(P, B), cs_hslot(R, J, $var(V)), cl_bound(R, V), not cl_placed(R, V).
+lint_word(R, V)     :- holds_sort(R, V, word), not cl_noded(R, V).
+cl_noded(R, V)      :- holds_sort(R, V, S), cl_node(S).

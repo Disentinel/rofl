@@ -481,6 +481,20 @@ fn walls_name_another_world(brk: Option<&str>) -> Result<(), String> {
     ensure(got.code == want.code && got.out == want.out, || format!("--budget {cut} after the default budget: fresh {} {:?}, got {} {:?}", want.code, want.out, got.code, got.out))
 }
 
+/// A question given a time stops at it: a partial answer that says the clock (exit 5), and no world kept from the cut.
+fn a_time_budget_cuts_a_question(brk: Option<&str>) -> Result<(), String> {
+    let d = Dir::new("clock");
+    let chain: String = (0..4000).map(|i| format!("edge(n{i}, n{}).\n", i + 1)).collect();
+    d.write("long.rofl", &format!("{chain}reach(X, Y) :- edge(X, Y).\nreach(X, Z) :- reach(X, Y), edge(Y, Z).\n"));
+    let t0 = std::time::Instant::now();
+    let r = rofl(&d, brk, &["ask", "reach(n0, n4000)", "--budget", "1s", "long.rofl"]);
+    let took = t0.elapsed().as_secs();
+    ensure(r.code == 5 && r.out.contains("[partial: the clock wall of 1 s"), || format!("after {took} s: {} {:?} {:?}", r.code, r.out, r.err))?;
+    let worlds = d.0.join("cache/rofl/worlds");
+    let kept = std::fs::read_dir(&worlds).map(|rd| rd.flatten().filter(|e| e.file_name().to_string_lossy().ends_with(".mesh")).count()).unwrap_or(0);
+    ensure(kept == 0, || format!("{kept} worlds kept from a cut"))
+}
+
 /// A sealed world kept by itself answers a why from disk as it does fresh: a firing solved again, or a refusal.
 fn a_sealed_world_kept_by_itself_whys_as_fresh(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("implicit-sealed");
@@ -871,7 +885,8 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
 
 type Case = fn(Option<&str>) -> Result<(), String>;
 
-const CASES: [(&str, Case); 32] = [
+const CASES: [(&str, Case); 33] = [
+    ("a_time_budget_cuts_a_question", a_time_budget_cuts_a_question),
     ("answers_as_fresh", answers_as_fresh),
     ("a_rule_file_edited", a_rule_file_edited),
     ("boot_edited", boot_edited),

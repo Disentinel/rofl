@@ -175,7 +175,7 @@ top_throw[code](F)     :- fn_node[code](F), body[value](F, B),
                           parent[tree](B, S), exits[value](S, throw).
 always_throws[code](F) :- top_throw[code](F), not has_return[code](F), not deferred_body[code](F).
 
-throwing_call[code](C) :- always_throws[code](F), resolves[code](C, F),
+throwing_call[code](C) :- always_throws[code](F), may_run[code](C, F),
                           call_site[code](C, _).
 
 -- AN ACCESSOR IS A CALL WEARING A READ'S SYNTAX: `o.p` on a getter transfers
@@ -339,14 +339,17 @@ throws_outright[code](F) :- exits[value](T, throw),
 -- `may_throw` is a handful of rows and binds G, so `resolves` is probed by
 -- callee. The value travels with the throw: `thrown_by`, `caught_value`.
 may_throw[code](F) :- throws_outright[code](F).
-may_throw[code](F) :- may_throw[code](G), sync_body[code](G), runs[code](C, G),
+may_throw[code](F) :- may_throw[code](G), sync_body[code](G), runs_here[code](C, G),
                       nearest_fn[code](F, C), not caught_here[code](C).
 -- an async callee's throw is the rejection of its promise, and comes out where
 -- the promise is awaited
-may_throw[code](F) :- may_throw[code](G), async_body[code](G), resolves[code](C, G),
+may_throw[code](F) :- may_throw[code](G), async_body[code](G), may_run[code](C, G),
                       await_arg[code](A, C), nearest_v[flow](F, A), not caught_here[code](A).
 
-thrown_by[flow](F, V) :- throws[value](T, V), nearest_v[flow](F, T), not caught_here[code](T).
+-- where a throw starts, and a reject, read by every walk of them
+throw_origin[flow](F, V) :- throws[value](T, V), nearest_v[flow](F, T), not caught_here[code](T).
+reject_origin[flow](X, V) :- reject_call[flow](X, S), rejects_with[flow](S, V).
+thrown_by[flow](F, V) :- throw_origin[flow](F, V).
 thrown_by[flow](F, V) :- thrown_by[flow](G, V), sync_body[code](G), runs[code](C, G),
                          nearest_fn[code](F, C), not caught_here[code](C).
 thrown_by[flow](F, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[code](C, G),
@@ -363,12 +366,21 @@ executor[flow](C, E) :- callback_site[code](C, "Promise", itself), calls_back[co
 reject_call[flow](C, S) :- executor[flow](C, E), input_param[flow](P, E, 1), may_be[flow](N, input, P), callee_of[code](S, N).
 rejects_with[flow](S, V) :- reject_call[flow](_, S), arg_at[flow](S, 0, V).
 rejects_with[flow](S, S) :- reject_call[flow](_, S), arg_count[code](S, 0).
-rejected_by[flow](C, V) :- reject_call[flow](C, S), rejects_with[flow](S, V).
+rejected_by[flow](C, V) :- reject_origin[flow](C, V).
 rejected_by[flow](C, V) :- executor[flow](C, E), thrown_by[flow](E, V).
-rejected_by[flow](C, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[code](C, G).
-rejected_by[flow](C, V) :- rejected_by[flow](X, V), returns[flow](G, X), sync_body[code](G), resolves[code](C, G).
+rejected_by[flow](C, V) :- thrown_by[flow](G, V), async_body[code](G), may_run[code](C, G).
+rejected_by[flow](C, V) :- rejected_by[flow](X, V), returns[flow](G, X), sync_body[code](G), may_run[code](C, G).
 rejected_by[flow](M, V) :- rejected_by[flow](X, V), passes_rejection[flow](M, X).
 rejected_by[flow](M, V) :- then_call[flow](M, _, _), calls_back[code](M, F, later), thrown_by[flow](F, V).
+-- a promise read through a name rejects as the one put there: `const p = load(); p.catch(h)`, `p = load()` later, and
+-- the argument a parameter is read from, `run(load())` whose `run` awaits it (every write of the name, in no order)
+rejected_by[flow](U, V) :- rejected_by[flow](X, V), binder[code](D, _, X, _), sees_binder[code](U, D).
+rejected_by[flow](U, V) :- rejected_by[flow](X, V), value_write[code](_, L, X), sees_binder[code](L, D), sees_binder[code](U, D).
+rejected_by[flow](U, V) :- rejected_by[flow](X, V), arg_at[flow](C, I, X), may_run[code](C, F),
+                           param_of[flow](F, I, Name), param_use[flow](F, Name, U), settles_here[flow](U).
+-- only where the function itself settles it: a parameter it returns would hand one call\'s rejection to every caller
+settles_here[flow](U) :- await_arg[code](_, U).
+settles_here[flow](U) :- takes_rejection[flow](_, U).
 then_call[flow](M, X, Key) :- callee_of[code](M, N), object_of[code](N, X), selects[flow](N, Key), then_key(Key).
 edb(then_key). then_key("then"). then_key("catch"). then_key("finally").
 passes_rejection[flow](M, X) :- then_call[flow](M, X, "then"), arg_count[code](M, 1).
@@ -378,14 +390,50 @@ takes_rejection[flow](M, X) :- then_call[flow](M, X, "catch").
 takes_rejection[flow](M, X) :- then_call[flow](M, X, "then"), arg_count[code](M, 2).
 thrown_by[flow](F, V) :- rejected_by[flow](X, V), await_arg[code](A, X), nearest_v[flow](F, A), not caught_here[code](A).
 thrown_by[flow](F, V) :- rejected_by[flow](X, V), returns[flow](F, X), async_body[code](F).
+-- What a catch takes is read off the throws below its try alone (`thrown_need`, `rejected_need`): the throws of the
+-- functions its calls reach, down, not every function's up to the top. `thrown_by` holds what each function lets out,
+-- and a throw in `URI`'s validation reaches 11.7 K of 2405 vscode files' functions: read by the catches, that walk
+-- ran inside the value flow's recursion, again in each of its rounds (f_a_catch_read_every_throw_up_to_the_top).
 caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
-                            try_walk[code](T, A), await_arg[code](A, X), rejected_by[flow](X, V).
+                            try_walk[code](T, A), await_arg[code](A, X), rejected_need[flow](X, V).
 caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
                             try_walk[code](T, C), runs[code](C, G),
-                            sync_body[code](G), thrown_by[flow](G, V).
+                            sync_body[code](G), thrown_need[flow](G, V).
 caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
                             try_walk[code](T, A), await_arg[code](A, C), resolves[code](C, G),
-                            async_body[code](G), thrown_by[flow](G, V).
+                            async_body[code](G), thrown_need[flow](G, V).
+need_thrown[flow](G) :- try_walk[code](_, C), runs[code](C, G), sync_body[code](G).
+need_thrown[flow](G) :- try_walk[code](_, A), await_arg[code](A, C), resolves[code](C, G), async_body[code](G).
+need_rejected[flow](X) :- try_walk[code](_, A), await_arg[code](A, X).
+need_thrown[flow](G) :- need_thrown[flow](F), nearest_fn[code](F, C), runs[code](C, G), sync_body[code](G), not caught_here[code](C).
+need_thrown[flow](G) :- need_thrown[flow](F), nearest_v[flow](F, A), await_arg[code](A, C), resolves[code](C, G),
+                        async_body[code](G), not caught_here[code](A).
+need_thrown[flow](G) :- need_thrown[flow](F), async_body[code](F), returns[flow](F, C), resolves[code](C, G), async_body[code](G).
+need_rejected[flow](X) :- need_thrown[flow](F), nearest_v[flow](F, A), await_arg[code](A, X), not caught_here[code](A).
+need_rejected[flow](X) :- need_thrown[flow](F), async_body[code](F), returns[flow](F, X).
+need_thrown[flow](E) :- need_rejected[flow](X), executor[flow](X, E).
+need_thrown[flow](G) :- need_rejected[flow](X), resolves[code](X, G), async_body[code](G).
+need_rejected[flow](Y) :- need_rejected[flow](X), resolves[code](X, G), sync_body[code](G), returns[flow](G, Y).
+need_rejected[flow](Y) :- need_rejected[flow](X), passes_rejection[flow](X, Y).
+need_thrown[flow](F) :- need_rejected[flow](X), then_call[flow](X, _, _), calls_back[code](X, F, later).
+thrown_need[flow](F, V) :- throw_origin[flow](F, V), need_thrown[flow](F).
+thrown_need[flow](F, V) :- thrown_need[flow](G, V), sync_body[code](G), runs[code](C, G), nearest_fn[code](F, C),
+                           not caught_here[code](C), need_thrown[flow](F).
+thrown_need[flow](F, V) :- thrown_need[flow](G, V), async_body[code](G), resolves[code](C, G), await_arg[code](A, C),
+                           nearest_v[flow](F, A), not caught_here[code](A), need_thrown[flow](F).
+thrown_need[flow](F, V) :- thrown_need[flow](G, V), async_body[code](G), resolves[code](C, G), returns[flow](F, C),
+                           async_body[code](F), need_thrown[flow](F).
+thrown_need[flow](F, V) :- rejected_need[flow](X, V), await_arg[code](A, X), nearest_v[flow](F, A), not caught_here[code](A),
+                           need_thrown[flow](F).
+thrown_need[flow](F, V) :- rejected_need[flow](X, V), returns[flow](F, X), async_body[code](F), need_thrown[flow](F).
+rejected_need[flow](X, V) :- reject_origin[flow](X, V), need_rejected[flow](X).
+rejected_need[flow](X, V) :- thrown_need[flow](E, V), executor[flow](X, E), need_rejected[flow](X).
+rejected_need[flow](X, V) :- thrown_need[flow](G, V), async_body[code](G), resolves[code](X, G), need_rejected[flow](X).
+rejected_need[flow](X, V) :- rejected_need[flow](Y, V), returns[flow](G, Y), sync_body[code](G), resolves[code](X, G),
+                             need_rejected[flow](X).
+rejected_need[flow](X, V) :- rejected_need[flow](Y, V), passes_rejection[flow](X, Y), need_rejected[flow](X).
+rejected_need[flow](X, V) :- thrown_need[flow](F, V), calls_back[code](X, F, later), then_call[flow](X, _, _),
+                             need_rejected[flow](X).
 
 -- A throwing call is an abrupt transfer for every list out to the `try` that
 -- catches it — code after the try runs precisely because the handler caught —
@@ -411,10 +459,9 @@ guarded[code](N) :- after_suspend[code](S), inside[tree](S, N).
 -- A function every one of whose sites is guarded may never be entered.
 -- `may_not_run` is LOCAL, one level; the transitive question is reachability.
 guarded_call[code](C)      :- call_site[code](C, _), guarded[code](C).
--- Both are the CALLEE's and their support is the callers': each caller publishes the call
--- (domains/cs/software/code/js/rules/js-surface.rofl `sx_called`, `sx_reached`), and the callee's volume reads them.
-reached_unguarded[code](F) :- sx_reached[flow](F).
-may_not_run[code](F)       :- sx_called[flow](F), not reached_unguarded[code](F).
+-- Both are the CALLEE's and their support is the callers' (domains/cs/software/code/js/rules/js-surface.rofl
+-- `called_fn`, `reached_unguarded`).
+may_not_run[code](F)       :- called_fn[flow](F), not reached_unguarded[code](F).
 
 -- =========================================================================
 -- 7. TRANSITIVE REACHABILITY needs an ENTRY POINT: without one the question is
@@ -439,19 +486,17 @@ exported_fn[code](F) :- fn_node[code](F), not in_fn[code](F), declares_export[co
 exported_fn[code](F) :- fn_node[code](F), not in_fn[code](F), inside[tree](D, F), declares_export[code](D).
 exported_fn[code](F) :- fn_node[code](F), not in_fn[code](F), inside[tree](E, F), export_default_site[code](E).
 
--- `export { f }` may hand on a function of another file: the exporting file publishes it, the function's file reads it
-sx_entry[flow](F) :- export_local[code](L, _, _), node_of[flow](L, F),
+-- `export { f }` may hand on a function of another file
+exported_fn[code](F) :- export_local[code](L, _, _), node_of[flow](L, F),
                         fn_value[flow](F), not fn_nested[flow](F).
-exported_fn[code](F) :- sx_entry[flow](F).
 
 entry_point[code](F) :- exported_fn[code](F).
 
--- ...and a top-level call runs on import, with no enclosing function. A top-level call and a call from reachable
--- code are published for the callee (`sx_reach`, domains/cs/software/code/js/rules/js-surface.rofl).
+-- ...and a top-level call runs on import, with no enclosing function, and so does a call from reachable code
+-- (domains/cs/software/code/js/rules/js-surface.rofl).
 reachable[code](F) :- entry_point[code](F).
-reachable[code](F) :- sx_reach[flow](F).
 
-may_not_be_reached[code](F) :- sx_called[flow](F), not reachable[code](F).
+may_not_be_reached[code](F) :- called_fn[flow](F), not reachable[code](F).
 
 -- A file with functions and no entry point reports every function dead — an
 -- artefact of the seed, named. `has_entry` is [code]: a denominator, not a gate.

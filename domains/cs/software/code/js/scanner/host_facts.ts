@@ -17,7 +17,7 @@ export function hostFacts(paths: string[]): string[] {
 
 /** What the manifests under the root say about bare specifiers, which no file of code can: a package's name and the
  *  files its `exports` (else `source`, `module`, `main`) name, a subpath without its leading `.` (`.` is "", `./x` is `/x`), and the `paths` of a tsconfig.json or jsconfig.json
- *  (with `extends` followed). Every target is a path from the root, a `*` kept for the rules to fill
+ *  (with `extends` followed), and a package.json's `imports` (`#x`) with the package that holds each file. Every target is a path from the root, a `*` kept for the rules to fill
  *  (domains/cs/software/code/js/rules/js-modules.rofl, section 3c); a rank keeps the order the manifest wrote them in. */
 export function manifestFacts(root: string, manifests: string[], read: (p: string) => string | undefined, files: string[] = []): string[] {
   const q = (x: string) => '"' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"', out: string[] = [];
@@ -26,11 +26,23 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
   const under = (d: string, t: string) => norm(d === '.' ? t : `${d}/${t}`);
   const json = (p: string): any => { const t = read(p); if (t === undefined) return undefined;
     try { return JSON.parse(t); } catch { try { return JSON.parse(t.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/.*$/gm, '$1').replace(/,(\s*[}\]])/g, '$1')); } catch { return undefined; } } };
-  const configs = new Set<string>();
+  const configs = new Set<string>(), packages = new Set<string>(), imports = new Set<string>();
   for (const m of manifests) {
     const dir = dirOf(m), base = m.slice(m.lastIndexOf('/') + 1);
     if (base === 'package.json') {
       const pkg = json(m);
+      packages.add(dir);
+      // `imports`: the package's own `#` specifiers, for the files under it whether or not it has a name
+      if (pkg?.imports && typeof pkg.imports === 'object') {
+        let rank = 0;
+        const leaves = (v: unknown, key: string) => {
+          if (typeof v === 'string') out.push(`pkg_import[fs](${q(dir)}, ${q(key)}, ${rank++}, ${q(under(dir, v))}).`);
+          else if (Array.isArray(v)) for (const x of v) leaves(x, key);
+          else if (v && typeof v === 'object') for (const x of Object.values(v)) leaves(x, key);
+        };
+        for (const [k, v] of Object.entries(pkg.imports)) if (k.startsWith('#')) leaves(v, k);
+        imports.add(dir);
+      }
       if (!pkg || typeof pkg.name !== 'string') continue;
       out.push(`pkg_name[fs](${q(dir)}, ${q(pkg.name)}).`);
       let rank = 0;
@@ -67,11 +79,13 @@ export function manifestFacts(root: string, manifests: string[], read: (p: strin
       if (base !== undefined) out.push(`ts_path[fs](${q(dir)}, "*", ${rank++}, ${q(under(base, '*'))}).`);
     }
   }
-  // the tsconfig that holds a file: the deepest whose directory is above it
-  for (const f of files) for (let d = dirOf(f); ; d = dirOf(d)) {
-    if (configs.has(d)) { out.push(`ts_scope[fs](${q(f)}, ${q(d)}).`); break; }
+  // the tsconfig that holds a file: the deepest whose directory is above it; likewise its package, where that has `imports`
+  const scope = (held: Set<string>, rel: string, kept = held) => { if (kept.size) for (const f of files) for (let d = dirOf(f); ; d = dirOf(d)) {
+    if (held.has(d)) { if (kept.has(d)) out.push(`${rel}[fs](${q(f)}, ${q(d)}).`); break; }
     if (d === '.') break;
-  }
+  } };
+  scope(configs, 'ts_scope');
+  scope(packages, 'pkg_scope', imports);
   return out;
 }
 

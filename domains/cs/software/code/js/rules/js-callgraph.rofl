@@ -304,7 +304,10 @@ resolves[code](C, F) :- node_of[flow](N, F), fn_value[flow](F), callee_of[code](
 -- `new F()` of a plain function (the constructor before `class`) calls F as surely as `F()` does.
 resolves[code](X, F) :- construct[value](X), callee[value](X, N), node_of[flow](N, F), fn_value[flow](F).
 
-ambiguous_call[audit](C, F, G) :- resolves[code](C, F), resolves[code](C, G), F != G.
+-- the functions a call may run, for a question that goes on through them (js-taint.rofl); the walk of values adds its own
+may_run[code](C, F) :- resolves[code](C, F).
+
+ambiguous_call[audit](C, F, G) :- may_run[code](C, F), may_run[code](C, G), F != G.
 
 -- =========================================================================
 -- 5. THE EDGE — by node, by name (a stack frame carries a name), and by file
@@ -328,6 +331,16 @@ calls_in[code](File, top, B) :- calls[code](R, Y), program[tree](R, File),
 callers[code](B, C, X) :- runs_now[code](C, Y), fn_label[flow](Y, B), nearest_fn[code](X, C).
 callers[code](B, C, R) :- runs_now[code](C, Y), fn_label[flow](Y, B), top_call[code](C, R).
 callees[code](A, C, Y) :- fn_label[flow](X, A), inside[tree](X, C), runs_now[code](C, Y).
+-- `uses[code]("f", Site, User)`: every call of f, and every place f is written as a value and not called: handed to a
+-- call (`retry(f)`), put in an object (`{ getUrl }`, `export default { f }`), given as a default (`o.x ?? f`). What a
+-- change of f touches, and whether f is used at all, is these places, not only its calls.
+value_use[code](B, N)  :- ref[value](N, B), node_of[flow](N, F), fn_value[flow](F), fn_label[flow](F, B),
+                          not callee_of[code](_, N).
+view enclosed_use(A).
+enclosed_use[code](N)  :- value_use[code](_, N), nearest_v[flow](_, N).
+uses[code](B, C, X)    :- callers[code](B, C, X).
+uses[code](B, N, X)    :- value_use[code](B, N), nearest_v[flow](X, N).
+uses[code](B, N, R)    :- value_use[code](B, N), not enclosed_use[code](N), at[tree](N, File, _), program[tree](R, File).
 -- `defined[code]("f", D)`: where a function, class, interface or type named f is written; the answer says each whole,
 -- its signature and its body when short (`whole[fixpointplan]`, oxc-roles.rofl)
 defined[code](Name, D) :- fn_name[code](D, Name).
@@ -336,9 +349,6 @@ whole[fixpointplan](defined, code, span, tree).
 
 passes_function[code](C, I, F, Name) :- arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F),
                                         ref[value](A, Name).
--- an element of another file's array spread into the call is named by its own file
-passes_function[code](C, I, F, Name) :- arg_at[flow](C, I, A), node_of[flow](A, F), fn_value[flow](F),
-                                        sx_name[flow](A, Name).
 -- a function written in place is named by its own name, `anonymous` when it has none
 passes_function[code](C, I, A, Name)      :- written_arg[code](C, I, A), fn_node[code](A), fn_name[code](A, Name).
 passes_function[code](C, I, A, anonymous) :- written_arg[code](C, I, A), fn_node[code](A), not fn_name[code](A, _).
@@ -385,7 +395,8 @@ may_be[flow](B, node, B) :- bound_with_args[flow](B, _).
 runs[code](C, F) :- callee[value](C, G), node_of[flow](G, B), bound_with_args[flow](B, F).
 -- `new Promise(executor)` calls the executor at once and catches its throw,
 -- which rejects the promise: the call runs it and does not throw what it throws
-runs_now[code](C, F) :- runs[code](C, F).
+runs_here[code](C, F) :- runs[code](C, F).
+runs_now[code](C, F) :- runs_here[code](C, F).
 runs_now[code](C, F) :- calls_back[code](C, F, at_once_caught).
 calls[code](Caller, F) :- runs_now[code](C, F), nearest_fn[code](Caller, C).
 calls[code](R, F)      :- runs_now[code](C, F), top_call[code](C, R).
@@ -401,7 +412,7 @@ callback_key_unknown[audit](P, Key) :- host_calls_back(P, Key, _, _), builtin_pr
 -- prototype, so the method is not a node in this program" from prose into a
 -- row `w_env_api_surface` reads. `shape_because(Lang, Shape, Layer, Reason)`
 -- is the verdict ledger for SHAPES.
-resolved_site[code](C)      :- resolves[code](C, _).
+resolved_site[code](C)      :- may_run[code](C, _).
 resolved_call[code](C)      :- resolved_site[code](C), call_site[code](C, _).
 unresolved_call[code](C, S) :- shape[code](C, S), not resolved_site[code](C).
 unresolved_shape[audit](S)  :- unresolved_call[code](_, S).
@@ -425,10 +436,12 @@ may_resolve[code](C, F) :- unresolved_call[code](C, s_computed_dynamic_key), cal
 may_call[code](Caller, F) :- may_resolve[code](C, F), nearest_fn[code](Caller, C).
 may_call[code](R, F)      :- may_resolve[code](C, F), top_call[code](C, R).
 
--- A parameter handed more than one function is one place for all of them: what
--- the function does with it (calls it, stores it, hands it on) is answered for
--- their union, not per call. Named, so an answer through it is not taken as exact.
-handed_fn[flow](F, I, G)     :- sx_arg_node[flow](F, I, G), fn_value[flow](G).
+
+-- A parameter handed more than one function is one place for all of them: what the function does with it (calls it, stores
+-- it, hands it on) is answered for their union, not per call. Named, so an answer through it is not taken as exact.
+handed_fn[flow](F, I, G)     :- input_param[flow](S, F, I), handed_in[flow](S, X), node_of[flow](X, G), fn_value[flow](G).
+handed_fn[flow](F, I, G)     :- input_param[flow](S, F, I), handed_in[flow](S, X), may_be[flow](X, input, T),
+                                input_param[flow](T, F2, J), handed_fn[flow](F2, J, G).
 merged_param[audit](F, I, N) :- handed_fn[flow](F, I, _), N is count(G : handed_fn[flow](F, I, G)), N > 1.
 
 -- An unresolved site attributed to the unit that contains it; a missing edge
@@ -462,7 +475,7 @@ shape_vocab[audit](s_optional_member).
 shape_vocab[audit](s_unclassified).
 
 shape_seen[audit](S)     :- shape[code](_, S).
-resolved_shape[audit](S) :- resolves[code](C, _), shape[code](C, S).
+resolved_shape[audit](S) :- may_run[code](C, _), shape[code](C, S).
 
 shape_verdict[audit](S, absent)         :- shape_vocab[audit](S), not shape_seen[audit](S).
 shape_verdict[audit](S, fully_resolved) :- shape_seen[audit](S), not unresolved_shape[audit](S).
@@ -531,7 +544,7 @@ performed_as_edge[audit](Fn, F) :- performed_call[code](A, F),
 -- receiver is seen WHOLE: the expression is closed (`whole_expr`: every value
 -- it may be is a node named here) and every such value is an object whose
 -- members are all written in the corpus or carried by the library surface,
--- and nothing writes it out of sight (`sx_open`). Two answers, never one:
+-- and nothing writes it out of sight (`open_obj`). Two answers, never one:
 -- `missing_member_call[audit]` where no value has the key and nothing is open,
 -- `member_unknown[audit]` where no value seen has it and something is open. A
 -- call some value answers is neither. The corpus is the program: an importer
@@ -608,9 +621,7 @@ holds_in_place(object_property, value).
 
 -- asked only of a place that may hold a surveyed object of its own file
 placed[flow](A) :- node_of[flow](A, O), surveyed[flow](O), parent[tree](_, A).
-placed[flow](A) :- may_be[flow](A, input, S), input_surveyed[flow](S), parent[tree](_, A).
--- a parameter is asked once whether what it is handed is surveyed, not each read of it (data_of)
-input_surveyed[flow](S) :- input_data[flow](S, O), surveyed[flow](O).
+placed[flow](A) :- may_be[flow](A, input, S), input_param[flow](S, _, _), parent[tree](_, A).
 -- a node in a place that holds it, read off the raw tree once: a lemma of the tree's stage
 in_place[flow](A) :- child[ast_oxc](P, F, _, A), node[ast_oxc](P, PK, _), holds_in_place(PK, F).
 held[flow](A) :- placed[flow](A), in_place[flow](A).
@@ -632,32 +643,36 @@ member_written[flow](N) :- member_node_v[flow](N), rest_props[value](_, N), not 
 member_written[flow](N) :- member_node_v[flow](N), rest_elems[value](_, _, N), not pat_in[code](_, _, N).
 member_written[flow](N) :- member_node_v[flow](N), iterates[value](S, N, _), for_of[code](S).
 member_written[flow](N) :- member_node_v[flow](N), enumerates[value](_, N, _).
-sx_mkey[flow](O, Key) :- member_written[flow](N), member_any[flow](N, _, O, Key).
+mkey[flow](O, Key) :- member_written[flow](N), member_any[flow](N, _, O, Key).
 
-sx_open[flow](O)  :- placed[flow](A), node_of[flow](A, O), surveyed[flow](O), not held[flow](A).
-sx_open[flow](O)  :- placed[flow](A), may_be[flow](A, input, S), not held[flow](A), input_data[flow](S, O), surveyed[flow](O).
-sx_open[flow](O)  :- member_written[flow](N), member_obj_any[flow](N, _, O), not selects[flow](N, _).
-sx_open[flow](O)  :- node_of[flow](P, O), literal_part[flow](L, P), sx_open[flow](L).
-sx_open[flow](O)  :- may_be[flow](P, input, S), literal_part[flow](L, P), sx_open[flow](L), input_data[flow](S, O).
-sx_open[flow](O)  :- stored_in[flow](V, H), sx_open[flow](H), node_of[flow](V, O).
-sx_open[flow](O)  :- stored_in[flow](V, H), sx_open[flow](H), may_be[flow](V, input, S), input_data[flow](S, O).
+open_obj[flow](O)  :- placed[flow](A), node_of[flow](A, O), surveyed[flow](O), not held[flow](A).
+-- what a function lets out of its parameter is let out of what each call hands it there
+open_obj[flow](O)  :- open_in[flow](S), handed_in[flow](S, X), node_of[flow](X, O), surveyed[flow](O).
+open_in[flow](T)   :- open_in[flow](S), handed_in[flow](S, X), may_be[flow](X, input, T).
+open_in[flow](S)   :- placed[flow](A), may_be[flow](A, input, S), not held[flow](A).
+open_in[flow](S)   :- literal_part[flow](L, P), open_obj[flow](L), may_be[flow](P, input, S).
+open_in[flow](S)   :- stored_in[flow](V, H), open_obj[flow](H), may_be[flow](V, input, S).
+handed_in[flow](S, X) :- input_param[flow](S, F, I), may_run[code](C, F), arg_at[flow](C, I, X).
+open_obj[flow](O)  :- member_written[flow](N), member_obj_any[flow](N, _, O), not selects[flow](N, _).
+open_obj[flow](O)  :- node_of[flow](P, O), literal_part[flow](L, P), open_obj[flow](L).
+open_obj[flow](O)  :- stored_in[flow](V, H), open_obj[flow](H), node_of[flow](V, O).
 -- an object literal with a spread, a computed key or a `__proto__`
-sx_open[flow](O)  :- obj_lit[code](O), spread_props[value](O, _, _).
-sx_open[flow](O)  :- literal_part[flow](O, P), has[value](O, P), not key_name[code](P, _).
-sx_open[flow](O)  :- literal_part[flow](O, P), key_name[code](P, "__proto__").
+open_obj[flow](O)  :- obj_lit[code](O), spread_props[value](O, _, _).
+open_obj[flow](O)  :- literal_part[flow](O, P), has[value](O, P), not key_name[code](P, _).
+open_obj[flow](O)  :- literal_part[flow](O, P), key_name[code](P, "__proto__").
 -- a member function whose `this` the model does not follow may write onto it
 this_unfollowed[flow](F) :- this_host[flow](F, _), not class_method[code](_, F).
-sx_open[flow](O)  :- receivable[flow](O), member_value[flow](O, _, V), node_of[flow](V, F),
+open_obj[flow](O)  :- receivable[flow](O), member_value[flow](O, _, V), node_of[flow](V, F),
                         this_unfollowed[flow](F).
 -- a class whose prototype may change: read as `C.prototype`, decorated, a base not
 -- seen or open, a constructor returning a value
-sx_open[flow](CD) :- member_any[flow](_, _, CD, "prototype").
-sx_open[flow](CD) :- class_like[flow](CD), decorated[value](CD, _).
-sx_open[flow](CD) :- class_like[flow](CD), class_slot[code](CD, M), decorated[value](M, _).
-sx_open[flow](CD) :- class_like[flow](CD), type_open[flow](CD).
-sx_open[flow](CD) :- super_of[flow](CD, SD), sx_open[flow](SD).
-sx_open[flow](CD) :- class_method_of[flow](CD, M), ctor_method[code](M), returns[flow](M, _).
-sx_open[flow](I)  :- isa[flow](I, CD), sx_open[flow](CD).
+open_obj[flow](CD) :- selects[flow](N, "prototype"), member_obj_any[flow](N, _, CD).
+open_obj[flow](CD) :- class_like[flow](CD), decorated[value](CD, _).
+open_obj[flow](CD) :- class_like[flow](CD), class_slot[code](CD, M), decorated[value](M, _).
+open_obj[flow](CD) :- class_like[flow](CD), type_open[flow](CD).
+open_obj[flow](CD) :- super_of[flow](CD, SD), open_obj[flow](SD).
+open_obj[flow](CD) :- class_method_of[flow](CD, M), ctor_method[code](M), returns[flow](M, _).
+open_obj[flow](I)  :- isa[flow](I, CD), open_obj[flow](CD).
 
 -- a value has the key: written in the corpus, or on Object.prototype, or on its library prototype
 member_call[flow](C, R, Key) :- call[value](C), callee[value](C, N),
@@ -665,7 +680,7 @@ member_call[flow](C, R, Key) :- call[value](C), callee[value](C, N),
                                 selects[flow](N, Key), object_of[code](N, R).
 call_on[flow](C, O, Key) :- member_call[flow](C, R, Key), data_of[flow](R, O).
 call_finds[flow](C) :- call_on[flow](C, O, Key), member_value[flow](O, Key, _), not class_like[flow](O).
-call_finds[flow](C) :- call_on[flow](C, O, Key), sx_mkey[flow](O, Key).
+call_finds[flow](C) :- call_on[flow](C, O, Key), mkey[flow](O, Key).
 call_finds[flow](C) :- call_on[flow](C, O, Key), receivable[flow](O), lib_member(object, Key, _).
 call_finds[flow](C) :- call_on[flow](C, O, Key), kind_proto[flow](O, P), lib_member(P, Key, _).
 call_finds[flow](C) :- call_on[flow](C, O, Key), es_instance[flow](O, Name, _), lib_global_prototype(Name, P),
@@ -673,8 +688,8 @@ call_finds[flow](C) :- call_on[flow](C, O, Key), es_instance[flow](O, Name, _), 
 call_open[flow](C)    :- member_call[flow](C, R, _), not whole_expr[flow](R), not whole_global[flow](R).
 call_open[flow](C)    :- member_call[flow](C, R, _), whole_expr[flow](R), not has_node[flow](R).
 call_open[flow](C)    :- member_call[flow](C, R, _), lit_of[flow](R, _).
-call_open[flow](C)    :- call_on[flow](C, O, _), not surveyed[flow](O), not sx_module[flow](_, O).
-call_open[flow](C)    :- call_on[flow](C, O, _), sx_open[flow](O).
+call_open[flow](C)    :- call_on[flow](C, O, _), not surveyed[flow](O), not module_value[flow](_, O).
+call_open[flow](C)    :- call_on[flow](C, O, _), open_obj[flow](O).
 
 -- A class object answers its static half, inherited statics included, and what a
 -- function has. It is open where it is `declare`d (no body to read) or a function
@@ -708,25 +723,25 @@ ns_open_file[code](File) :- reexport_site[code](E, reexport_all), at[tree](E, Fi
 ns_open_file[code](File) :- namespace[value](_, Ns), assign[value](E, Ns, _), at[tree](E, File, _).
 ns_open_file[code](File) :- free_global[code](_, "exports", File).
 ns_open_file[code](File) :- free_global[code](_, "module", File).
-sx_mod_key[flow](P, Key) :- module_object[flow](P, File), export_key[code](File, Key).
-sx_mod_open[flow](P)     :- module_object[flow](P, File), ns_open_file[code](File).
-call_finds[flow](C) :- call_on[flow](C, P, Key), sx_mod_key[flow](P, Key).
-call_open[flow](C)  :- call_on[flow](C, P, _), sx_mod_open[flow](P).
+mod_key[flow](P, Key) :- module_object[flow](P, File), export_key[code](File, Key).
+mod_open[flow](P)     :- module_object[flow](P, File), ns_open_file[code](File).
+call_finds[flow](C) :- call_on[flow](C, P, Key), mod_key[flow](P, Key).
+call_open[flow](C)  :- call_on[flow](C, P, _), mod_open[flow](P).
 
 -- An imported name is whole where its module exports a declaration under it that
 -- is declared once and never assigned there.
 whole_expr[flow](E) :- imports_name[code](Local, Name, D, File), module_target[code](D, T),
-                       top_read[code](E, Local, File), sx_whole_export[flow](T, Name).
+                       top_read[code](E, Local, File), whole_export[flow](T, Name).
 decl_twice[code](File, Name) :- named_decl[code](A, Name, File), named_decl[code](B, Name, File), A != B,
                                 decl_at_top[code](A), decl_at_top[code](B),
                                 not bodiless[code](A), not bodiless[code](B).
 -- a function declared without a body: an overload signature or `declare function`
 bodiless[code](F) :- decl[value](F, function), ambient[value](F).
-sx_whole_export[flow](File, Name) :- whole_decl[flow](D), own_name[code](D, Name, File, around),
+whole_export[flow](File, Name) :- whole_decl[flow](D), own_name[code](D, Name, File, around),
                                         target[value](D, I), has[value](P, I), program[tree](P, File),
                                         not decl_twice[code](File, Name), not assigned[code](_, _, Name, _, File).
-sx_whole_export[flow](File, Ext) :- reexport_offers[code](File, Ext, T, Int), sx_whole_export[flow](T, Int).
-sx_whole_export[flow](File, Ext) :- export_local[code](L, Ext, File), whole_expr[flow](L).
+whole_export[flow](File, Ext) :- reexport_offers[code](File, Ext, T, Int), whole_export[flow](T, Int).
+whole_export[flow](File, Ext) :- export_local[code](L, Ext, File), whole_expr[flow](L).
 
 -- An ES global (`Math`, `JSON`, `Object`) has no node: its members are its statics, what
 -- every function or object inherits, and what the corpus writes onto it by name. It is
@@ -737,14 +752,14 @@ host_extends_global("Error").
 
 whole_global[flow](R) :- es_global[code](R, Name, _, Form), Form != plain_value,
                          not host_extends_global(Name), not assign_reaches_unscoped[flow](R, _),
-                         not sx_global_open[flow](Name).
-sx_global_key[flow](Name, Key) :- member_written[flow](N), object_of[code](N, G),
+                         not global_open[flow](Name).
+global_key[flow](Name, Key) :- member_written[flow](N), object_of[code](N, G),
                                      es_global[code](G, Name, _, _), selects[flow](N, Key).
-sx_global_open[flow](Name) :- member_written[flow](N), object_of[code](N, G),
+global_open[flow](Name) :- member_written[flow](N), object_of[code](N, G),
                                  es_global[code](G, Name, _, _), not selects[flow](N, _).
-sx_global_open[flow](Name) :- es_global[code](G, Name, _, _), not in_place[flow](G), not discards[value](_, G).
+global_open[flow](Name) :- es_global[code](G, Name, _, _), not in_place[flow](G), not discards[value](_, G).
 call_finds[flow](C) :- callee[value](C, N), es_static[code](N, _, _, _).
-call_finds[flow](C) :- member_call[flow](C, R, Key), es_global[code](R, Name, _, _), sx_global_key[flow](Name, Key).
+call_finds[flow](C) :- member_call[flow](C, R, Key), es_global[code](R, Name, _, _), global_key[flow](Name, Key).
 call_finds[flow](C) :- member_call[flow](C, R, Key), es_global[code](R, _, _, constructor_binding),
                        lib_member(function, Key, _).
 call_finds[flow](C) :- member_call[flow](C, R, Key), es_global[code](R, _, _, _), lib_member(object, Key, _).
@@ -766,48 +781,83 @@ member_unknown[audit](C) :- member_call[flow](C, _, _), not call_finds[flow](C),
 type_decl[code](T, Name, File) :- object[type](T), parent[tree](T, I), binds[type](I, Name), at[tree](T, File, _).
 type_decl[code](T, Name, File) :- decl[value](T, class), own_name[code](T, Name, File, around).
 -- the type an annotation states: itself, or the one part of a union that is not `undefined`
--- or `null` (`IFoo | undefined`: a member call throws on either)
+-- or `null` (`IFoo | undefined`: a member call throws on either); a type that is read through to another
+-- (`readonly X[]`, `Readonly<X>`) is peeled first (`peel[code]`)
 edb(nullish_type).
 nullish_type("undefined").
 nullish_type("null").
 -- the type a place is declared as, an annotation or a cast (`x as IFoo`, `<IFoo>x`), in the world of values or of types;
 -- an interface's `extends` states its type in itself.
 nullish[code](Y)           :- ref[type](Y, Name), nullish_type(Name).
-union_part[code](U, Y)     :- binary[type](U, "|", _, _), nth[tree](U, _, Y), not nullish[code](Y).
-union_parts[code](U)       :- union_part[code](U, Y1), union_part[code](U, Y2), Y1 != Y2.
-type_at[code](A, X)        :- declared[value](A, X), not binary[type](X, "|", _, _).
-type_at[code](A, X)        :- declared[type](A, X), not binary[type](X, "|", _, _).
-type_at[code](A, Y)        :- declared[value](A, U), union_part[code](U, Y), not union_parts[code](U).
-type_at[code](A, Y)        :- declared[type](A, U), union_part[code](U, Y), not union_parts[code](U).
+-- WHAT IS WRITTEN AS A TYPE, peeled: the types a type stands for once `readonly`, the library's wrappers that keep
+-- the members (`Readonly<X>`) and the parts `undefined` and `null` are taken off; a union gives each of its parts
+type_word_at[code](X) :- declared[value](_, X).
+type_word_at[code](X) :- declared[type](_, X).
+type_word_at[code](X) :- assign[type](A, A, X).
+type_word_at[code](Z) :- arg_type[code](_, _, Z).
+type_word_at[code](Y) :- oxc_c[ast_oxc](_, heritage_type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, _, Y).
+type_word_at[code](Y) :- type_at[code](Y, Y).
+arg_type[code](X, I, Z) :- type_word_at[code](X), nth[tree](X, I, Z), not union_type[code](X).
+arg_type[code](E, I, Z) :- call_like[code](E), oxc_c[ast_oxc](E, type_arguments, 0, Ps), oxc_c[ast_oxc](Ps, params, I, Z).
+union_type[code](U) :- oxc_k[ast_oxc](U, tsunion_type), nth[tree](U, 1, _).
+union_part[code](U, Y)  :- union_type[code](U), nth[tree](U, _, Y), not nullish[code](Y).
+union_parts[code](U)    :- union_part[code](U, Y1), union_part[code](U, Y2), Y1 != Y2.
+union_parts[code](U)    :- through[code](U, V), union_parts[code](V).
+edb(keeps_members).
+keeps_members("Readonly"). keeps_members("Partial"). keeps_members("Required"). keeps_members("NonNullable").
+keeps_members("Pick"). keeps_members("Omit").
+through[code](X, Y) :- unary[type](X, "readonly", Y).
+through[code](X, Y) :- callee[type](X, N), ref[type](N, Name), keeps_members(Name), nth[tree](X, 0, Y).
+through[code](X, Y) :- oxc_k[ast_oxc](X, tsparenthesized_type), oxc_c[ast_oxc](X, type_annotation, 0, Y).
+through[code](X, Y) :- union_part[code](X, Y).
+peels[code](X) :- through[code](X, _).
+peel[code](X, X) :- type_word_at[code](X), not peels[code](X).
+peel[code](X, Y) :- type_word_at[code](X), under[code](X, Y), not peels[code](Y).
+under[code](X, Y) :- through[code](X, Y).
+under[code](X, Y) :- through[code](X, Z), under[code](Z, Y).
+type_at[code](A, Y)        :- declared[value](A, U), peel[code](U, Y), not union_parts[code](U).
+type_at[code](A, Y)        :- declared[type](A, U), peel[code](U, Y), not union_parts[code](U).
+type_at[code](Y, Y)        :- peel[code](_, Y).
 type_at[code](H, H)        :- extends[type](_, H).
 -- a name in type position: a type reference, with or without arguments
 type_name_at[code](A, Name, File) :- type_at[code](A, X), passes[type](X, N), ref[type](N, Name), at[tree](X, File, _).
 type_name_at[code](A, Name, File) :- type_at[code](A, X), callee[type](X, N), ref[type](N, Name), at[tree](X, File, _).
-sx_export_type[flow](File, Name, T) :- type_decl[code](T, Name, File), parent[tree](T, I), binds[type](I, Name),
+export_type[flow](File, Name, T) :- type_decl[code](T, Name, File), parent[tree](T, I), binds[type](I, Name),
                                           has[type](_, I).
-sx_export_type[flow](File, Ext, T)  :- export_local[code](L, Ext, File), ref[value](L, Local),
+export_type[flow](File, Ext, T)  :- export_local[code](L, Ext, File), ref[value](L, Local),
                                           type_decl[code](T, Local, File).
-sx_export_type[flow](File, Name, X) :- assign[type](A, A, X), object[type](X), type_decl[code](X, Name, File),
+export_type[flow](File, Name, X) :- assign[type](A, A, X), object[type](X), type_decl[code](X, Name, File),
                                           parent[tree](A, I), binds[type](I, Name), has[type](_, I).
 -- `export default App` and `export default class App`: the class under the name `default`
-sx_export_type[flow](File, "default", T) :- default_declaration[code](E, X), at[tree](E, File, _), ref[value](X, Name),
+export_type[flow](File, "default", T) :- default_declaration[code](E, X), at[tree](E, File, _), ref[value](X, Name),
                                                type_decl[code](T, Name, File).
-sx_export_type[flow](File, "default", D) :- default_declaration[code](E, D), at[tree](E, File, _), type_decl[code](D, _, File).
+export_type[flow](File, "default", D) :- default_declaration[code](E, D), at[tree](E, File, _), type_decl[code](D, _, File).
 -- a type re-exported: `export * from "./Scene"` (a package's index) and `export { type Scene as S } from "./Scene"`
-sx_export_type[flow](File, Name, T) :- reexport_site[code](E, reexport_all), at[tree](E, File, _),
-                                          module_target[code](E, Target), sx_export_type[flow](Target, Name, T).
-sx_export_type[flow](File, Ext, T)  :- reexport_spec[code](E, Sp), spec_external[code](Sp, Ext),
+export_type[flow](File, Name, T) :- reexport_site[code](E, reexport_all), at[tree](E, File, _),
+                                          module_target[code](E, Target), export_type[flow](Target, Name, T).
+export_type[flow](File, Ext, T)  :- reexport_spec[code](E, Sp), spec_external[code](Sp, Ext),
                                           spec_internal[code](Sp, Int), module_target[code](E, Target),
-                                          at[tree](E, File, _), sx_export_type[flow](Target, Int, T).
+                                          at[tree](E, File, _), export_type[flow](Target, Int, T).
 names_type[flow](A, T) :- type_name_at[code](A, Name, File), type_decl[code](T, Name, File).
 names_type[flow](A, T) :- type_name_at[code](A, Name, File), imports_name[code](Name, Orig, D, File),
-                          module_target[code](D, Target), sx_export_type[flow](Target, Orig, T).
+                          module_target[code](D, Target), export_type[flow](Target, Orig, T).
 -- `import type App from "./App"`: the type the other module exports as its default
 names_type[flow](A, T) :- type_name_at[code](A, Name, File), binding[code](D, Sp, Name, "default"),
                           import_ident_key[code](Sp, "default"), at[tree](D, File, _), module_target[code](D, Target),
-                          sx_export_type[flow](Target, "default", T).
+                          export_type[flow](Target, "default", T).
 -- the type of a member by its key, `App["scene"]`: what the member of the type is declared as
 type_at[code](O, O) :- type_at[code](_, X), member[type](X, O, _).
+-- a name of a module taken whole, `import * as model` and `m: model.ITextModel`
+names_type[flow](A, T) :- space_type[code](A, Name, D), module_target[code](D, Target), export_type[flow](Target, Name, T).
+space_type[code](A, Name, D) :- type_at[code](A, X), type_word[code](X, N), member[type](N, O, Name), ref[type](O, Space),
+                                at[tree](X, File, _), binding[code](D, _, Space, "*"), at[tree](D, File, _).
+type_word[code](X, N) :- passes[type](X, N).
+type_word[code](X, N) :- callee[type](X, N).
+-- a type written in place (`w: { model: Model }`) is the type it writes, and a name of a type that only stands for
+-- another (`type Row = Cell`) names that one too
+names_type[flow](A, X) :- type_at[code](A, X), object[type](X).
+names_type[flow](A, T) :- names_type[flow](A, L), alias_body[code](L, X), names_type[flow](X, T).
+names_lib[flow](A, P)  :- names_type[flow](A, L), alias_body[code](L, X), names_lib[flow](X, P).
 names_type[flow](A, T2) :- type_at[code](A, X), member[type](X, O, Key), names_type[flow](O, T),
                            member_type_at[flow](T, Key, S), names_type[flow](S, T2).
 -- a library type by its prototype (`m: Map<K, V>`), where the corpus declares no such name
@@ -824,6 +874,13 @@ keyword_prototype("number", number).
 keyword_prototype("boolean", boolean).
 keyword_prototype("bigint", bigint).
 keyword_prototype("Array", array).
+-- the library's read-only views of its collections: interfaces with no value of their own
+edb(view_prototype).
+view_prototype("ReadonlyArray", array).
+view_prototype("ReadonlyMap", map).
+view_prototype("ReadonlySet", set).
+names_lib[flow](A, P)  :- type_name_at[code](A, Name, File), view_prototype(Name, P),
+                          not type_decl[code](_, Name, File), not imports_name[code](Name, _, _, File).
 names_lib[flow](A, P)  :- type_at[code](A, X), ref[type](X, Name), keyword_prototype(Name, P).
 
 -- what a type has, and where it cannot be known whole
@@ -836,7 +893,9 @@ param_property[code](P, Key, X) :- has[value](_, P), assign[value](P, P, X), key
 type_base[flow](T, B)     :- extends[type](T, H), names_type[flow](H, B).
 type_base[flow](T, B)     :- super_of[flow](T, B).
 type_member[flow](T, Key) :- type_base[flow](T, B), type_member[flow](B, Key).
-type_open[flow](T)        :- type_decl[code](T, _, _), has[type](T, S), keyed_by[type](S, _).
+type_open[flow](T)        :- any_key[flow](T, _).
+any_key[flow](T, S)       :- type_owner[flow](T), has[type](T, S), keyed_by[type](S, _).
+type_open[flow](T)        :- alias_other[code](T).
 type_open[flow](T)        :- extends[type](T, H), not names_type[flow](H, _).
 type_open[flow](T)        :- class_like[flow](T), extends[value](T, _), not super_of[flow](T, _).
 type_open[flow](T)        :- type_base[flow](T, B), type_open[flow](B).
@@ -845,12 +904,16 @@ type_open[flow](T)        :- type_base[flow](T, B), type_open[flow](B).
 -- A class writes a field it declares in [type] only: `declare x: T`, `abstract x: T`.
 type_owner[flow](T) :- type_decl[code](T, _, _).
 type_owner[flow](T) :- class_like[flow](T).
+type_owner[flow](X) :- peel[code](_, X), object[type](X).
 member_type_at[flow](T, Key, S) :- type_owner[flow](T), has[type](T, S), not value[type](S, _),
                                    not static[value](S), not private[value](S), key[type](S, Key), declared[type](S, _).
 member_type_at[flow](T, Key, S) :- class_like[flow](T), has[value](T, S), not body[value](S, _),
                                    not static[value](S), not private[value](S), key[value](S, Key), declared[value](S, _).
 member_type_at[flow](T, Key, X) :- class_method_of[flow](T, M), ctor_method[code](M),
                                    parent[tree](M, P), param_property[code](P, Key, X), declared[value](X, _).
+-- a getter is read as a member of the type it returns
+member_type_at[flow](T, Key, M) :- class_method_of[flow](T, M), getter[value](M, M), not static[value](M), not private[value](M),
+                                   key[value](M, Key), declared[value](M, _).
 member_type[flow](T, Key, T2) :- member_type_at[flow](T, Key, A), names_type[flow](A, T2).
 member_type[flow](T, Key, T2) :- type_base[flow](T, B), member_type[flow](B, Key, T2).
 member_lib[flow](T, Key, P)   :- member_type_at[flow](T, Key, A), names_lib[flow](A, P).
@@ -876,19 +939,6 @@ method_type[flow](T, Key, T2) :- method_ret_at[flow](T, Key, A), names_type[flow
 method_type[flow](T, Key, T2) :- type_base[flow](T, B), method_type[flow](B, Key, T2).
 method_lib[flow](T, Key, P)   :- method_ret_at[flow](T, Key, A), names_lib[flow](A, P).
 method_lib[flow](T, Key, P)   :- type_base[flow](T, B), method_lib[flow](B, Key, P).
--- the six, mirrored for a type another file names
-sx_type_member[flow](T, Key)        :- sx_export_type[flow](_, _, T), type_member[flow](T, Key).
-type_member[flow](T, Key)              :- sx_type_member[flow](T, Key).
-sx_type_open[flow](T)               :- sx_export_type[flow](_, _, T), type_open[flow](T).
-type_open[flow](T)                     :- sx_type_open[flow](T).
-sx_member_type[flow](T, Key, T2)    :- sx_export_type[flow](_, _, T), member_type[flow](T, Key, T2).
-member_type[flow](T, Key, T2)          :- sx_member_type[flow](T, Key, T2).
-sx_member_lib[flow](T, Key, P)      :- sx_export_type[flow](_, _, T), member_lib[flow](T, Key, P).
-member_lib[flow](T, Key, P)            :- sx_member_lib[flow](T, Key, P).
-sx_method_type[flow](T, Key, T2)    :- sx_export_type[flow](_, _, T), method_type[flow](T, Key, T2).
-method_type[flow](T, Key, T2)          :- sx_method_type[flow](T, Key, T2).
-sx_method_lib[flow](T, Key, P)      :- sx_export_type[flow](_, _, T), method_lib[flow](T, Key, P).
-method_lib[flow](T, Key, P)            :- sx_method_lib[flow](T, Key, P).
 
 -- the receivers: an annotated parameter, binder or field, `this` in an instance method, and a
 -- member read off a declared receiver
@@ -913,6 +963,10 @@ type_decl[code](A, Name, File) :- assign[type](A, A, FT), param[type](FT, _, _),
 -- `type Props = { scene: Scene }`: the object type is what the name declares
 type_decl[code](X, Name, File) :- assign[type](A, A, X), object[type](X), parent[tree](A, I), binds[type](I, Name),
                                   at[tree](A, File, _).
+-- a name of any other type: a union (`type Expr = Key | Not`), an intersection, a name of a name (`type Rows = Row[]`)
+alias_other[code](A)           :- assign[type](A, A, X), oxc_k[ast_oxc](A, tstype_alias_declaration), not object[type](X), not param[type](X, _, _).
+type_decl[code](A, Name, File) :- alias_other[code](A), parent[tree](A, I), binds[type](I, Name), at[tree](A, File, _).
+alias_body[code](A, Y)         :- alias_other[code](A), assign[type](A, A, X), peel[code](X, Y), not union_parts[code](X).
 fn_typed[flow](F, FT) :- declarator_id[code](D, I), names_type[flow](I, A), assign[type](A, A, FT), var_decl[code](D),
                          assign[value](D, _, F), fn_node[code](F).
 fn_typed[flow](F, FT) :- declarator_id[code](D, I), type_at[code](I, FT), param[type](FT, _, _), var_decl[code](D),
@@ -925,6 +979,7 @@ pat_type[flow](R, X) :- ctx_param[flow](F, J, P), param[value](F, J, R), pattern
 declared[flow](U, T)   :- ctx_param[flow](F, J, P), param_of[flow](F, J, Name), names_type[flow](P, T), param_use[flow](F, Name, U).
 declared_lib[flow](E, L) :- declarator_id[code](D, I), names_lib[flow](I, L), sees_binder[code](E, D).
 declared[flow](T, CD)  :- class_method_of[flow](CD, M), not static[value](M), this_host[flow](M, T).
+declared[flow](T, CD)  :- class_field_this[flow](CD, P), not static[value](P), this_host[flow](P, T).
 declared[flow](N, T2)  :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T),
                           selects[flow](N, Key), member_type[flow](T, Key, T2).
 declared_lib[flow](N, L) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T),
@@ -935,9 +990,12 @@ declared_lib[flow](N, L) :- member_node_v[flow](N), object_of[code](N, O), decla
 -- initialiser is declared to be
 declared[flow](E, T)     :- new_of[code](E, Name, File), type_decl[code](T, Name, File), decl[value](T, class).
 declared[flow](E, T)     :- new_of[code](E, Name, File), imports_name[code](Name, Orig, D, File),
-                            module_target[code](D, Target), sx_export_type[flow](Target, Orig, T).
+                            module_target[code](D, Target), export_type[flow](Target, Orig, T).
 new_of[code](E, Name, File) :- construct[value](E), at[tree](E, File, _), callee[value](E, N),
                                ref[value](N, Name).
+-- `new Map<K, V>()` of the library's own
+declared_lib[flow](E, P) :- new_of[code](E, Name, File), lib_global_prototype(Name, P), not type_decl[code](_, Name, File),
+                            not imports_name[code](Name, _, _, File).
 declared[flow](E, T)     :- cast[code](E), names_type[flow](E, T).
 declared_lib[flow](E, P) :- cast[code](E), names_lib[flow](E, P).
 cast[code](E)            :- passes[value](E, _), declared[value](E, _).
@@ -952,15 +1010,15 @@ fn_ret_at[code](C, F)    :- call[value](C), not optional[value](C), callee[value
                             sees_decl[code](N, F), declared[value](F, _).
 declared[flow](C, T)     :- fn_ret_at[code](C, F), names_type[flow](F, T).
 -- a function another module exports, by what its declaration returns
-sx_fn_ret[flow](File, Name, T)     :- export_fn_ret[code](File, Name, F), names_type[flow](F, T).
-sx_fn_ret_lib[flow](File, Name, P) :- export_fn_ret[code](File, Name, F), names_lib[flow](F, P).
+fn_ret[flow](File, Name, T)     :- export_fn_ret[code](File, Name, F), names_type[flow](F, T).
+fn_ret_lib[flow](File, Name, P) :- export_fn_ret[code](File, Name, F), names_lib[flow](F, P).
 export_fn_ret[code](File, Name, F)    :- own_name[code](F, Name, File, around), target[value](F, I), has[value](P, I),
                                          program[tree](P, File), declared[value](F, _).
 imported_call[code](C, Orig, Target)  :- call[value](C), not optional[value](C), callee[value](C, N),
                                          top_read[code](N, Name, File), imports_name[code](Name, Orig, D, File),
                                          module_target[code](D, Target).
-declared[flow](C, T)     :- imported_call[code](C, Orig, Target), sx_fn_ret[flow](Target, Orig, T).
-declared_lib[flow](C, P) :- imported_call[code](C, Orig, Target), sx_fn_ret_lib[flow](Target, Orig, P).
+declared[flow](C, T)     :- imported_call[code](C, Orig, Target), fn_ret[flow](Target, Orig, T).
+declared_lib[flow](C, P) :- imported_call[code](C, Orig, Target), fn_ret_lib[flow](Target, Orig, P).
 declared_lib[flow](C, P) :- fn_ret_at[code](C, F), names_lib[flow](F, P).
 inferred_init[code](D, X) :- var_decl[code](D), assign[value](D, I, X), not declared[value](I, _).
 
@@ -1042,14 +1100,14 @@ param_test[code](B, T) :- executes_if[value](_, T, matches), parent[tree](B, T).
 param_tested[flow](F, Name) :- param_use[flow](F, Name, T), param_test[code](_, T).
 
 -- the callee's side, published: parameter I of F is read through, untested, at DefFile:DefLine
-sx_param_deref[flow](F, I, Name, DefFile, DefLine) :- param_of[flow](F, I, Name), not param_defaulted[code](F, I),
+param_deref[flow](F, I, Name, DefFile, DefLine) :- param_of[flow](F, I, Name), not param_defaulted[code](F, I),
                                         not param_tested[flow](F, Name),
                                         param_use[flow](F, Name, U), object_of[code](M, U),
                                         member_node_v[flow](M), not executes_if[value](M, _, defined),
                                         at[tree](U, DefFile, _), at[tree](U, _, DefLine).
 
-unpassed_deref_at[flow](File, Line, Name, DefFile, DefLine) :- resolves[code](C, F),
-                                        sx_param_deref[flow](F, I, Name, DefFile, DefLine),
+unpassed_deref_at[flow](File, Line, Name, DefFile, DefLine) :- may_run[code](C, F),
+                                        param_deref[flow](F, I, Name, DefFile, DefLine),
                                         not call_passes[code](C, I), not call_spreads[code](C),
                                         at[tree](C, File, _), at[tree](C, _, Line).
 

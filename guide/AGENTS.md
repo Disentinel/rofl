@@ -7,19 +7,17 @@ project's own CLAUDE.md is the one thing it reads before its first search. `rofl
 output file filled in; paste them there.
 
     ## Code questions: ask rofl before grep
-    rofl keeps a model of this code in .rofl/code.rofl (`rofl scan DIR --out .rofl/code.rofl` again after large
-    changes; an edited file is taken by itself). One question replaces a grep loop: every call
-    through aliases, re-exports, typed receivers and callbacks, each row at File:Line with its line. Ask first, then
-    read code only at the rows it gives. The first question takes ~30 s, later ones ~1 s.
-    - who calls f, what a change of f touches: rofl ask 'callers[code]("f", Site, Caller)' @js .rofl/code.rofl
-    - what f calls: rofl ask 'callees[code]("f", Site, Callee)' @js .rofl/code.rofl
-    - where f is defined, a misspelt name: rofl ask 'fn_label[flow](F, "f")' @js .rofl/code.rofl
-    - what reaches the network (disk_write, sleep, ...): rofl ask 'effect_of[effect](F, net_request)' @js .rofl/code.rofl
-    - what f does outside, or why nothing: rofl ask 'effect_why[effect]("f", Site, Says, What)' @js .rofl/code.rofl
-      (each call in f: "does" E, "does through" E, "nothing outside", "unknown"; no "does" row means f has none)
-    - what a request sends: rofl ask 'sends[field]("fetch", Call, Path, Value)' @js .rofl/code.rofl
-    - where a field is set: rofl ask 'writes_field[field]("isDeleted", true, Site)' @js .rofl/code.rofl
-    - anything else: a rule in a file of your own, asked with the world (`rofl --help`, the glossary of @js).
+    Where an error is caught, where a value goes, who calls: grep can't follow a promise, an alias or a value through
+    calls. `rofl ask` can, from a model of this code (name no file; ~1 s after the first), each row at File:Line with
+    its line. Ask first, then read only those lines. (After large changes: `rofl scan DIR --out .rofl/code.rofl`.)
+    - a throw in f, where it is caught / what it gets out of: rofl ask 'throw_caught[error]("f", Throw, Try)' / 'throw_out[error]("f", Throw, Out)'
+    - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
+    - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
+    - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'
+    - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`
+    - what f calls 'callees[code]("f", Site, Callee)'; where it is 'defined[code]("f", D)'; a misspelt name gets the nearest
+    - dead code: rofl ask 'unused_export[code](Name, File, At, How)'
+    - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).
 
 ## The engine: which model, what it costs
 
@@ -35,12 +33,11 @@ A call graph is the first; what a call does outside (a process, a file written, 
 `--lang` the graph's scan reads every language under DIR (shell, CSS, ...). Only `@js` places its answers at
 File:Line under each row; the graph's names carry the file (`node/ps.ts:listProcesses`) and `Line` is the call's.
 
-**An answer of `@js` is already at its place: do not grep for it.** Each node of a row is said under the row as
-`File:Line` and the text of that line, and `--json` carries the same in `places` (`{"file", "line", "text"}` by node):
+**An answer of `@js` is already at its place: do not grep for it.** Each node of a row is said as
+`File:Line` and the text of that line; its id is in `--json`, with the same in `places` (`{"file", "line", "text"}` by node):
 
     $ rofl ask 'callers[code]("mutateElement", Site, Caller)' @js code.rofl
-    Site = n03d2…_d8g00g8hodu88, Caller = n03d2…_lqcal9mjq2are
-      Site: packages/excalidraw/actions/actionBoundText.tsx:228  app.scene.mutateElement(textElement, {
+    Site: packages/excalidraw/actions/actionBoundText.tsx:228  app.scene.mutateElement(textElement, {
       Caller: packages/excalidraw/actions/actionBoundText.tsx:220  export const bindTextToContainer = (
 
 `callers` and `callees` take a function by its name (every function so named: a free function and a method alike);
@@ -76,7 +73,8 @@ Words match regardless of case and with an ending (`hashed` meets `hash`); an op
 `word_in[search](Q, Word, F, From)` says which words each answer holds and as what (name, local, use, type, text, op).
 Comments are not words yet. A tie too wide at the tenth place is left out: ask with more words.
 
-`effect_of[effect](F, E)` names each function that does E itself or through its calls, at its declaration (E a word
+`effect_of[effect](F, E)` names each function that does E itself (`direct_effect[effect]`) or through its calls
+(`transitive_effect[effect]`), at its declaration (E a word
 of domains/cs/software/code/graph/effects/vocabulary.rofl: `disk_write` for a file and `localStorage` alike, `net_request`,
 `proc_spawn`, ...). A function that runs what it is handed (`promiseTry(fn)`, `executeAction(action)` running
 `action.perform()`) does not take on the effects of all it is ever handed: the call that hands it a function does
