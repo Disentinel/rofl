@@ -40,6 +40,10 @@ carried[rust](A, D) :- mark[type](A, array), nth[tree](A, _, E), carried[rust](E
 
 field_type[rust](S, Key, T) :- has[type](S, Fd), key[type](Fd, Key), value[type](Fd, T).
 has_field[rust](S, Key)     :- field_type[rust](S, Key, _).
+-- a variant built: a call of it, a literal with fields
+makes_variant[rust](C, V, E) :- callee[value](C, F), denotes[rust](F, V), variant_of[rust](V, E).
+makes_variant[rust](O, V, E) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, V), variant_of[rust](V, E).
+makes_struct[rust](C, S)     :- callee[value](C, F), denotes[rust](F, S), decl[type](S, struct).
 variant_of[rust](V, E)      :- has[type](E, V), decl[type](E, enum).
 
 -- ===================================================================== METHODS
@@ -76,13 +80,17 @@ pat_holds[rust](C, D) :- assign[value](C, N, _), hoisted[value](C, _), declared[
 holds[rust](N, D) :- ref[value](N, _), denotes[rust](N, B), pat_holds[rust](B, D).
 holds[rust](N, E) :- denotes[rust](N, V), variant_of[rust](V, E), not ty_named[rust](N).
 holds[rust](N, D) :- mark[value](N, object), declared[value](N, T), denotes[rust](T, D), own_type[rust](D).
-holds[rust](N, E) :- mark[value](N, object), declared[value](N, T), denotes[rust](T, V), variant_of[rust](V, E).
-holds[rust](C, E) :- callee[value](C, F), denotes[rust](F, V), variant_of[rust](V, E).
-holds[rust](C, S) :- callee[value](C, F), denotes[rust](F, S), decl[type](S, struct).
+holds[rust](N, E) :- makes_variant[rust](N, _, E).
+holds[rust](C, S) :- makes_struct[rust](C, S).
 holds[rust](N, S) :- ref[value](N, _), denotes[rust](N, S), decl[type](S, struct), not callee_node[rust](N), not ty_named[rust](N).
 holds[rust](C, D) :- sure_call[rust](C, G), fn_item[rust](G), declared[value](G, T), carried[rust](T, D).
 holds[rust](C, D) :- sure_call[rust](C, Cl), not fn_item[rust](Cl), holds[rust](Cl, D).
 callee_node[rust](N) :- callee[value](_, N).
+-- N reads or writes the field Key of S: by the type of what stands before the dot, and only where there is none by what it
+-- may hold
+field_at[rust](N, S, Key) :- at_ty[rust](N, T), asks_of[rust](N, _, Key), head_of[rust](T, S), has_field[rust](S, Key).
+field_at[rust](N, S, Key) :- member[value](N, O, Key), not owner_known[rust](N), holds[rust](O, S), has_field[rust](S, Key).
+owner_known[rust](N) :- at_ty[rust](N, _).
 holds[rust](N, D) :- member[value](N, O, Key), holds[rust](O, DO), field_type[rust](DO, Key, T), carried[rust](T, D).
 holds[rust](N, D) :- member[value](N, O, Key), holds[rust](O, D), not has_field[rust](D, Key), not callee_node[rust](N).
 -- a method the held type does not have is the container's
@@ -100,7 +108,6 @@ holds[rust](Cl, D) :- body[value](Cl, B), not fn_item[rust](Cl), holds[rust](B, 
 
 -- ===================================================================== CALLS
 sure_call[rust](C, G)  :- calls[rust](C, G, _).
-calls[rust](C, G, path)  :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](G).
 calls[rust](C, G, typed) :- tcall[rust](C, G).
 calls[rust](C, G, typed) :- callee[value](C, M), member[value](M, Recv, Name), not type_known[rust](C), holds[rust](Recv, D), method[rust](D, Name, G).
 calls[rust](C, G, path)  :- pcall[rust](C, G).

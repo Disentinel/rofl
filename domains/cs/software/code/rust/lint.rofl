@@ -4,10 +4,14 @@ lint_instance(obj_type, 1, 2).   -- an object and its type
 lint_instance(runs, 1, 2).
 lint_in(runs, rust).             -- a host and what it runs is `runs` too (domains/cs/net)
 lint_instance(by_path_self, 1, 2).
+lint_instance(tcall, 1, 2).
+lint_instance(implicit, 1, 2).
 lint_no_instance(std_call, "a call and its receiver, both written at one place").
 lint_plant(F, A) :- runs[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- by_path_self[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- ran[rust](C, F), nth[tree](C, _, A).
+lint_plant(F, A) :- tcall[rust](C, F), nth[tree](C, _, A).
+lint_plant(F, A) :- implicit[rust](C, F, _), nth[tree](C, _, A).
 lint_plant(S, V) :- obj_type[rust](Ob, S), fv[rust](Ob, _, V).
 
 -- what the terms of the model hold
@@ -46,6 +50,25 @@ lint_inside(T, X) :- cs_part(T), T = fld(_, X).
 lint_inside(T, X) :- cs_part(T), T = loc(X).
 lint_inside(T, X) :- cs_part(T), T = field(X, _).
 lint_inside(T, X) :- cs_part(T), T = field(_, X).
+lint_inside(T, X) :- cs_part(T), T = t(X, _).
+lint_inside(T, X) :- cs_part(T), T = t(_, X).
+lint_inside(T, X) :- cs_part(T), T = s(X, _).
+lint_inside(T, X) :- cs_part(T), T = s(_, X).
+lint_inside(T, X) :- cs_part(T), T = a(X).
+lint_inside(T, X) :- cs_part(T), T = te(X).
+lint_inside(T, X) :- cs_part(T), T = m(X, _).
+lint_inside(T, X) :- cs_part(T), T = m(_, X).
+lint_inside(T, X) :- cs_part(T), T = m2(X, _, _).
+lint_inside(T, X) :- cs_part(T), T = m2(_, X, _).
+lint_inside(T, X) :- cs_part(T), T = m2(_, _, X).
+lint_inside(T, X) :- cs_part(T), T = fnt(X).
+lint_inside(T, X) :- cs_part(T), T = cl(X).
+lint_inside(T, X) :- cs_part(T), T = it(X).
+lint_inside(T, X) :- cs_part(T), T = sub(X, _, _).
+lint_inside(T, X) :- cs_part(T), T = sub(_, X, _).
+lint_inside(T, X) :- cs_part(T), T = sub(_, _, X).
+lint_inside(T, X) :- cs_part(T), T = path(X).
+lint_inside(T, X) :- cs_part(T), T = thr(X).
 
 -- where the call or the object is lost, and why it stays
 shape_ok(fn_calls, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call makes it. Read from the text of the rule, rows not measured").

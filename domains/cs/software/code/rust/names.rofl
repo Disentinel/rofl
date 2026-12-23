@@ -126,6 +126,7 @@ read_in[rust](S, Name, N) :- ref[value](N, Name), in_scope[rust](S, N), not path
 read_in[rust](S, path(Name), N) :- ref[value](N, Name), in_scope[rust](S, N), path_head[rust](N).
 -- what stands before `::` is a module or a type, never a local: `live::serve(live)` reads two names
 path_head[rust](P) :- member[value](N, P, _), rs_k[ast_rs](N, scoped_identifier).
+path_head[rust](P) :- member[type](_, P, _), ref[value](P, _).
 scope_bind[rust](S, path(Name), B) :- scope_bind[rust](S, Name, B), item_or_type[rust](B), string is type_of(Name).
 item_or_type[rust](B) :- item_name[rust](B).
 item_or_type[rust](B) :- import_leaf[rust](B).

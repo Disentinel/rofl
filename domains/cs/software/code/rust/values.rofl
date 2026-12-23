@@ -54,10 +54,10 @@ obj_type[rust](obj(O), S)     :- obj_of[rust](O, S).
 obj_type[rust](inst(C, O), S) :- val[rust](_, inst(C, O)), obj_of[rust](O, S).
 
 -- ===================================================================== FIELDS, OBJECT BY OBJECT
-fread[rust](N, O, K) :- member[value](N, O, K), holds[rust](O, S), has_field[rust](S, K).
+fread[rust](N, O, K) :- field_at[rust](N, _, K), member[value](N, O, K).
 -- a struct literal fills its fields; a write fills the field of every object its holder may be
 fv[rust](obj(O), K, V) :- obj_of[rust](O, _), has[value](O, M), key[value](M, K), value[value](M, X), val[rust](X, V).
-fwrite[rust](O, K, X)  :- assign[value](_, T, X), member[value](T, O, K), holds[rust](O, S), has_field[rust](S, K).
+fwrite[rust](O, K, X)  :- assign[value](_, T, X), fread[rust](T, O, K).
 fv[rust](Ob, K, V)     :- fwrite[rust](O, K, X), val[rust](O, Ob), is_obj[rust](Ob), val[rust](X, V).
 -- a write onto a field of what the function was handed lands, at each call, on the objects the argument may be
 wput[rust](F, I, K, W) :- fwrite[rust](O, K, X), val[rust](O, in(F, I)), val[rust](X, W).
@@ -146,13 +146,14 @@ keyed_field[rust](S, Key) :- field_type[rust](S, Key, T), keyed_type[rust](T).
 -- the receiver of a keyed operation, by its form
 krecv[rust](R, loc(B))     :- ref[value](R, _), denotes[rust](R, B), keyed_local[rust](B).
 krecv[rust](R, prm(F, J))  :- ref[value](R, _), denotes[rust](R, P), keyed_param[rust](F, J, P).
-krecv[rust](R, field(O, K)) :- member[value](R, O, K), holds[rust](O, S), keyed_field[rust](S, K).
+krecv[rust](R, field(O, K)) :- field_at[rust](R, S, K), keyed_field[rust](S, K), member[value](R, O, K).
 krecv[rust](R, H)          :- unary[value](R, _, X), krecv[rust](X, H).
 kop[rust](C, R, Name) :- std_call[rust](C, R, Name), krecv[rust](R, _).
 keyed_read[rust](C) :- kop[rust](C, _, "get").
 keyed_read[rust](C) :- kop[rust](C, _, "get_mut").
 keyed_read[rust](C) :- kop[rust](C, _, "entry").
-keyed_read[rust](O) :- std_call[rust](O, E, "or_insert"), kop[rust](E, _, "entry").
+keyed_read[rust](O) :- or_inserts[rust](O).
+or_inserts[rust](O) :- std_call[rust](O, E, "or_insert"), kop[rust](E, _, "entry").
 -- the holder: the form, and for a field the objects its owner may be
 hold[rust](C, loc(B))      :- kop[rust](C, R, _), krecv[rust](R, loc(B)).
 hold[rust](C, prm(F, J))   :- kop[rust](C, R, _), krecv[rust](R, prm(F, J)).
@@ -169,12 +170,15 @@ kget[rust](C, H, Kw) :- kop[rust](C, _, "get_mut"), hold[rust](C, H), nth[tree](
 kget[rust](O, H, Kw) :- std_call[rust](O, E, "or_insert"), kop[rust](E, _, "entry"), hold[rust](E, H),
                         nth[tree](E, 0, Ka), val[rust](Ka, Kw).
 -- a put a function makes on what it was handed lands, at each call, on the caller's holder; the call is its step
-ksub[rust](W, lit(L), lit(L)) :- ran[rust](W, _), kput[rust](_, lit(L), _, _).
-ksub[rust](W, lit(L), lit(L)) :- ran[rust](W, _), kput[rust](_, _, lit(L), _).
-ksub[rust](W, in(F, J), V)    :- ran[rust](W, F), argval[rust](W, J, V).
-kput[rust](fl(Ob, K), K2, V2, W) :- kput[rust](sf(F, K), Kw, Vw, _), ran[rust](W, F), argval[rust](W, self, Ob), is_obj[rust](Ob),
+ksub[rust](W, lit(L), lit(L)) :- kpart[rust](F, lit(L)), ran[rust](W, F).
+ksub[rust](W, in(F, J), V)    :- kpart[rust](F, in(F, J)), ran[rust](W, F), argval[rust](W, J, V).
+kpart[rust](F, Kw) :- kput_by[rust](F, _, Kw, _).
+kpart[rust](F, Vw) :- kput_by[rust](F, _, _, Vw).
+kput_by[rust](F, sf(F, K), Kw, Vw)  :- kput[rust](sf(F, K), Kw, Vw, _).     -- a put the function F makes on what its call hands it
+kput_by[rust](F, prm(F, J), Kw, Vw) :- kput[rust](prm(F, J), Kw, Vw, _).
+kput[rust](fl(Ob, K), K2, V2, W) :- kput_by[rust](F, sf(F, K), Kw, Vw), ran[rust](W, F), argval[rust](W, self, Ob), is_obj[rust](Ob),
                                     ksub[rust](W, Kw, K2), ksub[rust](W, Vw, V2).
-kput[rust](H2, K2, V2, W) :- kput[rust](prm(F, J), Kw, Vw, _), ran[rust](W, F), arg[rust](W, J, A), karg[rust](A, H2),
+kput[rust](H2, K2, V2, W) :- kput_by[rust](F, prm(F, J), Kw, Vw), ran[rust](W, F), arg[rust](W, J, A), karg[rust](A, H2),
                              ksub[rust](W, Kw, K2), ksub[rust](W, Vw, V2).
 karg[rust](A, loc(B)) :- krecv[rust](A, loc(B)).
 karg[rust](A, fl(Ob, K)) :- kfield[rust](A, O, K), val[rust](O, Ob), is_obj[rust](Ob).
@@ -196,9 +200,9 @@ kkill[rust](X, Bp, L)   :- kop[rust](X, R, "insert"), krecv[rust](R, loc(Bp)), s
 kkill[rust](X, Bp, all) :- kop[rust](X, R, "clear"), krecv[rust](R, loc(Bp)).
 kgone[rust](G, S, L) :- kget_loc[rust](G, Bp), kmade_in[rust](Bp, DB), kkill[rust](X, Bp, L), nth[tree](DB, Ik, X),
                         kstep[rust](DB, Ig, G), Ik < Ig, kput_step[rust](Bp, DB, Ip, S), Ip < Ik.
-kput_step[rust](Bp, DB, Ip, S) :- kmade_in[rust](Bp, DB), kput_site[rust](S), kstep[rust](DB, Ip, S).
+kput_step[rust](Bp, DB, Ip, S) :- kmade_in[rust](Bp, DB), kstep[rust](DB, Ip, S), kput_site[rust](S).
 kput_site[rust](S) :- kop[rust](S, _, "insert").
-kput_site[rust](O) :- std_call[rust](O, E, "or_insert"), kop[rust](E, _, "entry").
+kput_site[rust](O) :- or_inserts[rust](O).
 kput_site[rust](W) :- ran[rust](W, _).
 val[rust](G, V) :- kget[rust](G, H, lit(K)), kput[rust](H, lit(K), V, S), not kunseen[rust](G, S), not kgone[rust](G, S, K),
                    not kgone[rust](G, S, all).

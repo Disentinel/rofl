@@ -5,7 +5,7 @@
 --   ty[rust](E, T)              the expression, pattern or binding E has the type T
 --   written[rust](N, T)         the type written at the node N is T
 --   tcall[rust](C, G)           the method call C runs G, a method of the type its receiver has
---   implicit[rust](N, G, How)   the compiler calls G at N: deref, index, operator, iterate, drop, default
+--   implicit[rust](N, G, How)   the compiler calls G at N: deref, index, operator, iterate
 --   std_recv[rust](C, W, Name)  the method Name is called on a value of the type W, which is not of this crate
 --   untyped[audit](C, Name)     the receiver of this method call has no known type
 --
@@ -174,7 +174,9 @@ ty[rust](X, T) :- binary[value](P, Op, _, X), rs_pat_op(Op), ty[rust](P, T).
 ty[rust](N, T) :- ref[value](N, _), denotes[rust](N, B), typed_place[rust](B), ty[rust](B, T).
 typed_place[rust](B) :- named[rust](B, _).
 typed_place[rust](F) :- binds[value](F, "self").
-ty[rust](N, T) :- ref[value](N, _), denotes[rust](N, C), assign[value](C, B, _), hoisted[value](C, _), ty[rust](B, T).
+ty[rust](N, T) :- is_value[rust](N), denotes[rust](N, C), assign[value](C, B, _), hoisted[value](C, _), ty[rust](B, T).
+ty[rust](B, T) :- set_later[rust](B, V), ty[rust](V, T).
+set_later[rust](B, V) :- assign[value](_, P, V), ref[value](P, _), denotes[rust](P, B), target[value](_, B).      -- `let x; x = v`
 ty[rust](N, it(G)) :- ref[value](N, _), denotes[rust](N, G), fn_item[rust](G), not mark[value](N, this).
 ty[rust](N, it(G)) :- member[value](N, _, _), denotes[rust](N, G), fn_item[rust](G).
 ty[rust](N, t(E, none)) :- denotes[rust](N, V), variant_of[rust](V, E), is_value[rust](N).
@@ -182,9 +184,8 @@ ty[rust](N, t(S, none)) :- denotes[rust](N, S), decl[type](S, struct), is_value[
 is_value[rust](N) :- ref[value](N, _).
 is_value[rust](N) :- member[value](N, _, _).
 ty[rust](O, T) :- mark[value](O, object), declared[value](O, N), written[rust](N, T).
-ty[rust](O, t(E, none)) :- mark[value](O, object), declared[value](O, N), denotes[rust](N, V), variant_of[rust](V, E).
-ty[rust](C, t(E, none)) :- callee[value](C, F), denotes[rust](F, V), variant_of[rust](V, E).
-ty[rust](C, t(S, none)) :- callee[value](C, F), denotes[rust](F, S), decl[type](S, struct).
+ty[rust](O, t(E, none)) :- makes_variant[rust](O, _, E).
+ty[rust](C, t(S, none)) :- makes_struct[rust](C, S).
 ty[rust](X, s("str", none))   :- literal[value](X, V), string is type_of(V), not rs_k[ast_rs](X, char_literal).
 ty[rust](X, s("char", none))  :- rs_k[ast_rs](X, char_literal).
 ty[rust](X, s("usize", none)) :- rs_k[ast_rs](X, integer_literal).
@@ -263,7 +264,7 @@ untyped[audit](C, Name) :- method_at[rust](C, _, Name), not type_known[rust](C).
 
 -- ===================================================================== WHAT A CALL GIVES
 pcall[rust](C, G) :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](G).
-pcall[rust](C, G) :- callee[value](C, F), ty[rust](F, it(G)).        -- a function kept in a local: `let t = Term::int; t(1)`
+pcall[rust](C, G) :- callee[value](C, F), ty[rust](F, it(G)), fn_item[rust](G).        -- a function kept in a local: `let t = Term::int; t(1)`
 ty[rust](C, T0) :- crun[rust](C, G), declared[value](G, N), written[rust](N, T0), not open_ty[rust](T0).
 crun[rust](C, G) :- pcall[rust](C, G).
 crun[rust](C, G) :- tcall[rust](C, G).
@@ -299,6 +300,15 @@ handed_to[rust](C, G, Q, T) :- call_arg[rust](C, G, I, Cl), param[value](Cl, J, 
 gen_hands[rust](G, I, J, T) :- gen_arg[rust](G, I, Ft), fn_sig[rust](Ft, S), param[type](S, J, R), written[rust](R, T).
 -- a constructor of another crate: `Vec::new()`, `HashMap::with_capacity(n)`, `String::from(s)`
 ty[rust](C, s(W, none)) :- callee[value](C, F), member[value](F, P, Name), rs_makes(Name), std_owner[rust](P, W), not denoted[rust](F).
+-- `T::default()` where the compiler wrote the impl
+ty[rust](C, t(D, none)) :- callee[value](C, F), member[value](F, P, "default"), not denoted[rust](F), denotes[rust](P, D), own_type[rust](D).
+-- `std::mem::take(&mut x)` gives what was at x
+ty[rust](C, T) :- callee[value](C, F), member[value](F, P, Name), rs_mem(Name), rs_path_end[rust](P, "mem"), not denoted[rust](F),
+                  nth[tree](C, 0, A), ty[rust](A, T).
+rs_path_end[rust](P, W) :- ref[value](P, W).
+rs_path_end[rust](P, W) :- member[value](P, _, W).
+edb(rs_mem).
+rs_mem("take"). rs_mem("replace").
 edb(rs_makes).
 rs_makes("new"). rs_makes("from"). rs_makes("default"). rs_makes("with_capacity"). rs_makes("with_hasher"). rs_makes("now"). rs_makes("from_iter").
 std_owner[rust](P, W) :- ref[value](P, W), not denoted[rust](P), not rs_erased(W).
@@ -477,6 +487,13 @@ given_param[rust](Q, A) :- std_at[rust](C, _, K, Name), hands_by(K, Name, J, giv
 -- ===================================================================== THE CALLS THE COMPILER WRITES
 -- `x.f`, `x.m()` where x's own type has neither: its Deref; `*x` of such a type
 implicit[rust](N, G, deref) :- through[rust](N, G, _).
+-- `bit(&self.dead, i)` where `bit` takes `&[u32]` and `dead` only derefs to it
+implicit[rust](A, G, deref) :- coerced[rust](A, D), deref_to[rust](D, G, _).
+coerced[rust](A, D) :- arg_ty[rust](A, F, I, D), gen_arg[rust](F, I, T0), derefs_to_sort[rust](T0).
+arg_ty[rust](A, G, I, D) :- call_arg[rust](_, G, I, A), ty[rust](A, T), head_of[rust](T, D), derefs[rust](D).
+derefs[rust](D) :- deref_to[rust](D, _, _).
+derefs_to_sort[rust](a(N)) :- written[rust](N, a(N)).
+derefs_to_sort[rust](s("str", none)) :- written[rust](_, s("str", none)).
 implicit[rust](N, G, deref) :- unary[value](N, "*", X), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, G, _).
 implicit[rust](N, G, deref) :- member_expr[value](N, X, _), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, G, _), not indexed[rust](D).
 implicit[rust](V, G, deref) :- iterates[value](_, _, V), unary[value](V, "&", X), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, G, _), not iterable[rust](D).

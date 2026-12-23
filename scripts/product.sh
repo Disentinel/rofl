@@ -13,7 +13,7 @@ if [ ! -s $out/engine-$key.json ]; then
   domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree rust/rofl rust/rofl/ > $out/rs.rofl
   echo 'asks(entry_kind). asks(cp_effect). asks(unsourced).' > $out/asks.rofl
   $rofl load --json --space 80000000 --budget 4000000000 --ask 'entry_kind(D,N,K)' --ask 'cp_effect(P,K)' --ask 'unsourced(N,T)' \
-    boot.rofl domains/cs/software/code/roles/roles.rofl domains/cs/software/code/rust/rs-roles.rofl domains/cs/software/code/rust/names.rofl domains/cs/software/code/rust/calls.rofl \
+    boot.rofl domains/cs/software/code/roles/roles.rofl domains/cs/software/code/rust/rs-roles.rofl domains/cs/software/code/rust/names.rofl domains/cs/software/code/rust/types.rofl domains/cs/software/code/rust/calls.rofl \
     domains/cs/software/code/rust/flow.rofl domains/cs/software/code/rust/qname.rofl models/engine/features.rofl models/engine/gates.rofl facts/gates.rofl \
     $out/asks.rofl $out/rs.rofl > $out/engine-$key.json 2> $out/engine.err
   rm $out/rs.rofl
