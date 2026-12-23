@@ -20,11 +20,13 @@ code:
 ```datalog
 seen(Tag, V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
                 arg_at[flow](C, 0, T), ast_value[code](T, Tag),
-                arg_at[flow](C, 1, A), may_be_lit[flow](A, V).
-called(Name) :- call_site[code](C, _), resolves[code](C, F), fn_name[code](F, Name).
+                arg_at[flow](C, 1, A), lit_at[flow](A, V).
+value_asked[flow](A) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"), arg_at[flow](C, 1, A).
+extends value_asked
+is_run(Name) :- call_site[code](C, _), resolves[code](C, F), fn_name[code](F, Name).
 
 ? seen(Tag, V)
-? called(Name)
+? is_run(Name)
 
 never seen("bystander.leak", 1)
 ```

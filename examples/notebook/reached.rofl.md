@@ -20,11 +20,11 @@ code:
 
 ```datalog
 probe(F, Name) :- fn_name[code](F, Name), hoisted[value](F, _), Name != "hit".
-called(Name) :- probe(F, Name), runs_now[code](_, F).
-called_later(Name) :- probe(F, Name), calls_back[code](_, F, later), not called(Name).
-unreached(Name) :- probe(_, Name), not called(Name), not called_later(Name).
+seen_called(Name) :- probe(F, Name), runs_now[code](_, F).
+called_later(Name) :- probe(F, Name), calls_back[code](_, F, later), not seen_called(Name).
+unreached(Name) :- probe(_, Name), not seen_called(Name), not called_later(Name).
 
-? called(Name)
+? seen_called(Name)
 ? called_later(Name)
 
 never unreached(Name)

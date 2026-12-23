@@ -30,11 +30,13 @@ code:
 ```datalog
 use_arg(Tag, A) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
                    arg_at[flow](C, 0, T), ast_value[code](T, Tag), arg_at[flow](C, 1, A).
-seen(Tag, V) :- use_arg(Tag, A), may_be_lit[flow](A, V).
+seen(Tag, V) :- use_arg(Tag, A), lit_at[flow](A, V).
+value_asked[flow](A) :- use_arg(_, A).
+extends value_asked
 opened(Tag) :- use_arg(Tag, A), may_be[flow](A, open, _).
-known(Tag) :- seen(Tag, _).
-known(Tag) :- opened(Tag).
-silent(Tag) :- use_arg(Tag, _), not known(Tag).
+heard(Tag) :- seen(Tag, _).
+heard(Tag) :- opened(Tag).
+silent(Tag) :- use_arg(Tag, _), not heard(Tag).
 
 ? seen(Tag, V)
 ? opened(Tag)

@@ -455,7 +455,7 @@ impl World {
     /// One evaluation of the world on mesh, `extra` beside its walls; a refusal ends it, not the server, and says why.
     fn run(&mut self, extra: &[String]) -> Result<Ran, String> {
         let e = &self.front.eval;
-        let workers = if e.budget < DEFAULT_BUDGET { 1 } else { std::thread::available_parallelism().map_or(1, |n| n.get()) };
+        let workers = if e.budget < DEFAULT_BUDGET { 1 } else { rofl::engine::cores() };
         let mut args = vec!["-w".to_string(), workers.to_string(), "--world".into()];
         if e.budget != DEFAULT_BUDGET {
             args.extend(["--budget".into(), e.budget.to_string()]);
