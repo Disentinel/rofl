@@ -13,3 +13,4 @@ shape_ok(rs_typed_ret, project_then_negate, "unread: found when the lint first r
 shape_ok(rs_typed_text, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(own_call, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(resolved, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+lint_no_instance(rs_lib_arg, "a call of the library and its own argument, both written at one place").

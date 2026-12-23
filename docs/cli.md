@@ -44,7 +44,24 @@ A question verb is `rofl load` with that one question, so every flag of
 `rofl load` applies to it (`--ticks`, `--budget`, `--space`, `--strata`,
 `--retract`, `--below`, `--kept`). `rofl load --ask L --why L --whynot L --excise F`
 asks several in one run, the answers in that order with an empty line after
-each.
+each, and evaluates the cone of those questions as a question verb does (an
+`--excise`, `--kept` or `--out` needs, or keeps, every rule).
+
+**A program refused for a cycle says where it is written.** Under `program rejected: nothing on the cycle a -> b -/-> a
+can be settled first` (or an aggregate that reads its own conclusion) come the rules of one such cycle, each by its file
+and line and each reading the one after it, and then the rules every such cycle goes through: before the last of them
+was written there was none, so the change that made it is one of those, and not the first aggregate of the library it
+passed through.
+
+**A why over a corpus answers, or says where it stopped.** It walks the proof with a stack of its own, as deep as the
+derivations go, and reads what the proof goes through, from the kept world in place. Each fact is told by its lowest
+derivation where at most a million facts are read to rank them; past that by the first one found, which read only what
+was derived before it, so the proof is whole and not the shortest, and its last line says so: `[not the shortest: a
+limit of 1 M facts read to rank derivations ended the search ...]`, `h=?` where a height was not reached (exit 0). One
+answer tells 64 MB of text; a longer proof ends in `[partial: the proof is longer than the 64 MB one answer tells; it
+goes on with: why F]` with the question that goes on from there, exit 5. Over 2405 files of vscode with `@js`
+(2026-12-23, 19 GB kept) a `why` through the value walk takes 26 s, a `whynot` 15 s; before, the first overflowed the
+stack or met the memory wall.
 
 **A whynot prints the nearest failure.** The walk goes down every rule that could
 conclude the literal and every candidate it follows, as far as `--depth` and
@@ -864,7 +881,8 @@ threw away at every firing are made once, by a key. A rule that reads a view (`v
 views unfold, and is named once, where it is written, its steps the sum of its copies, `copies` how many, and the
 premises of its dearest copy (vscode/src/vs/base: `keyed_put` 396 M steps in 9 copies, no copy dear enough alone to be
 named). `--ask L` evaluates only the cone of the question, as `rofl ask`
-does. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
+does; with no `--ask` every layer runs, so such a run leaves half of the free disk alone and stops there as at any wall, where
+before it filled the disk down to the floor. A world that meets a wall is explained as far as it went (exit 3). `--json` gives the same as one object: `facts`,
 `steps`, `stopped`, and `rules`, each with `where`, `rule`, `steps`, `new`, `copies`, `budget`, `premises` and `hint`.
 
 The world is evaluated on mesh and its profile read (*The profile of an evaluation*): a step there is a partial row that
@@ -1371,8 +1389,9 @@ is read part by part and narrowed by `instanceof` both ways and by a guard whose
 `unknown_call[typed](C, any)` is a call on `any`, said unknown rather than guessed. Checked by `npm test` as `js_types`
 over `examples/checks/types/src` against TypeScript's own language service (`examples/checks/types/oracle.mjs`, "go to
 implementation"). vscode's src/vs/base (309 files): call edges 15.9 K -> 25.2 K (4 735 calls no value reached), steps
-+7.8 %, time +4 %, the heap 5.2 -> 7.4 GB: the call graph's closure (`eff_reaches`, stored on mesh) grows 2.8 -> 6.9 M
-pairs, mostly `dispose()` on an `IDisposable`, which every disposable class implements.
++7.8 %, time +4 %, the heap 5.2 -> 7.4 GB: the call graph's closure, stored whole on mesh, grew 2.8 -> 6.9 M pairs, mostly `dispose()` on
+an `IDisposable`, which every disposable class implements. The model asks no closure of its calls since 2026-12-23: a
+call on a cycle is `eff_ring[code](F, G)`, found among the calls that share the heaviest function above and below.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what

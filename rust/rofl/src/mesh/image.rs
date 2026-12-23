@@ -63,7 +63,7 @@ impl Image {
         let plain: Vec<(bool, u64)> = super::ask::rows(prog, &results).iter().map(|r| (r.plain, r.sig)).collect();
         // (a lattice's closed values are its fin's: copied before the fin's own rows are taken)
         let mut copied: Vec<Option<Vec<u64>>> = prog.rels.iter().enumerate().map(|(i, r)| r.fin.filter(|&f| f != i).map(|f| results[f].2.clone())).collect();
-        let mut words = Vec::new();
+        let mut words = Vec::with_capacity(prog.rels.iter().enumerate().map(|(i, r)| results[r.fin.unwrap_or(i)].2.len()).sum());
         let rels = prog.rels.iter().enumerate().map(|(i, r)| {
             let n = results[r.fin.unwrap_or(i)].0;
             let rows = copied[i].take().unwrap_or_else(|| std::mem::take(&mut results[i].2));

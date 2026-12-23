@@ -40,7 +40,7 @@ Reads:
 - from js-structure, in the code: [assign_op](js-structure.rofl.md#assign_op), [object_of](js-structure.rofl.md#object_of), [value_expr](js-structure.rofl.md#value_expr)
 - from js-surface: [fn_value](js-surface.rofl.md#fn_value)
 - from outside these files, in the code:
-  - <a id="eff_reaches"></a>A node F reaches by calling a node G (`eff_reaches(F, G)`)
+  - <a id="eff_comes_to"></a>`eff_comes_to`
 - from outside these files:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the main:
@@ -245,17 +245,65 @@ In the code:
   - it [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
   - [`fn_value`](js-surface.rofl.md#fn_value)(G).
 
-> `eff_reaches` is reach over the call graph, walked and never stored (a graph closure): a
-> function reaches itself only on a cycle, which is all the recursion test reads.
+> A call on a cycle of the call graph, `eff_ring`: F calls G and G comes back to F. Asked of the closure of every call it
+> is every function by every function it reaches (27 M pairs over 900 files of vscode, whose largest ring is of 1527 functions), so
+> the calls that cannot be on a cycle go first: two functions of one cycle are reached from the same functions and reach
+> the same, so the heaviest above them is one, and the heaviest below. A cycle through the heaviest itself needs no
+> closure: it is above and below all of it.
 
-`eff_reaches` holds of each node and every node a path of `eff_calls` leads to.
+<a id="eff_node"></a>`eff_node`(F) if a node F [has a call to](#eff_calls) some function and some node [has a call to](#eff_calls) F.
+
+<a id="eff_weight"></a>`eff_weight`(F, W) if all of:
+  - [`eff_node`](#eff_node)(F);
+  - X is the number of G such that (a node F [has a call to](#eff_calls) G);
+  - B is the number of H such that (H [has a call to](#eff_calls) F);
+  - W is X * B.
+
+`eff_above` keeps the greatest W for each F.
+
+<a id="eff_above"></a>`eff_above`(F, W), in the code if [`eff_weight`](#eff_weight)(F, W).
+
+`eff_above`(G, W), in the code if all of:
+  - a node F [has a call to](#eff_calls) G;
+  - [`eff_above`](#eff_above)(F, W) in the code;
+  - [`eff_node`](#eff_node)(G).
+
+`eff_below` keeps the greatest W for each F.
+
+<a id="eff_below"></a>`eff_below`(F, W), in the code either:
+
+1. if [`eff_weight`](#eff_weight)(F, W);
+2. if all of:
+   - F [has a call to](#eff_calls) G;
+   - [`eff_below`](#eff_below)(G, W) in the code;
+   - [`eff_node`](#eff_node)(F).
+
+<a id="eff_near"></a>`eff_near`(F, G, U, D) if all of:
+  - a node F [has a call to](#eff_calls) G;
+  - [`eff_above`](#eff_above)(F, U) in the code;
+  - [`eff_above`](#eff_above)(G, U) in the code;
+  - [`eff_below`](#eff_below)(F, D) in the code;
+  - [`eff_below`](#eff_below)(G, D) in the code.
+
+<a id="eff_one"></a>`eff_one`(W) if [`eff_weight`](#eff_weight)(something, W) and 1 is the number of F such that ([`eff_weight`](#eff_weight)(F, W)).
+
+<a id="eff_through"></a>`eff_through`(F, G) if [`eff_near`](#eff_near)(F, G, W, W) and [`eff_one`](#eff_one)(W).
+
+<a id="eff_maybe"></a>`eff_maybe`(F, G) if [`eff_near`](#eff_near)(F, G, something, something), unless [`eff_through`](#eff_through)(F, G).
+
+`eff_comes_to` holds of each node and every node a path of `eff_maybe` leads to.
+
+<a id="eff_ring"></a>A node F calls on a cycle G either:
+
+1. if [`eff_through`](#eff_through)(F, G);
+2. if [`eff_maybe`](#eff_maybe)(F, G) and [`eff_comes_to`](#eff_comes_to)(G, F).
 
 In the flow:
 
 A node has the effect `div` at `none` if all of:
-  - it [ends up running](js-answers.rofl.md#runs_here) a node G;
+  - it [ends up running](js-answers.rofl.md#runs_here) G;
   - a node F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) it;
-  - G [reaches by calling](#eff_reaches) F.
+  - F [calls on a cycle](#eff_ring) G.
 
 > ALLOC: a fresh mutable identity. `new_expression` is here although its cell
 > is open: the allocation half is complete; the constructor's effect is the
@@ -1059,15 +1107,15 @@ In the flow:
 
 1. if [`discards`](#discards)(something, E) and [`acts`](#acts)(E);
 2. if all of:
-   - [`discards`](#discards)(something, E);
-   - [`inside`](#inside)(E, N);
    - [`acts`](#acts)(N);
+   - [`inside`](#inside)(E, N);
+   - [`discards`](#discards)(something, E);
    - F [is nearest to](#nearest_v) a node N;
    - F [is nearest to](#nearest_v) E;
 3. if all of:
-   - [`discards`](#discards)(something, E);
-   - [`inside`](#inside)(E, N);
    - [`acts`](#acts)(N);
+   - [`inside`](#inside)(E, N);
+   - [`discards`](#discards)(something, E);
    - unless some function [is nearest to](#nearest_v) a node N or some function [is nearest to](#nearest_v) E.
 
 In the audit:

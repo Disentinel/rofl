@@ -4,6 +4,7 @@ pub mod ask;
 mod cycle;
 mod delta;
 mod eval;
+pub use why::partial as why_partial;
 pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
 pub mod layers;
@@ -20,7 +21,7 @@ mod prof;
 mod shrug;
 mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
-mod spill;
+pub mod spill;
 mod store;
 mod survey;
 mod tree;
@@ -412,6 +413,32 @@ pub(crate) fn quit(code: i32, msg: String) -> ! {
         eprintln!("{msg}");
     }
     std::process::exit(code)
+}
+
+/// Where the cycle a program was refused for is written: its rules in the order they read one another, and those every
+/// such cycle goes through, one of which the last change to the program added.
+fn blamed(s: &mut crate::session::Session, files: &[String]) -> String {
+    let on = std::mem::take(&mut *plan::BLAMED.lock().unwrap());
+    if on.is_empty() {
+        return String::new();
+    }
+    let sources: Vec<(String, String)> = files.iter().filter_map(|f| Some((f.clone(), std::fs::read_to_string(f).ok()?))).collect();
+    let ids: Vec<crate::term::Sym> = on.iter().map(|(r, _)| s.eval.h.intern(r)).collect();
+    let at = crate::program::written(&mut s.eval, &sources, &ids, &std::collections::HashMap::new());
+    let mut out = "\n  one such cycle, rule by rule, each reading the one after it:".to_string();
+    let mut must = Vec::new();
+    for ((r, all), id) in on.iter().zip(&ids) {
+        let (place, text) = at.get(id).map_or_else(|| (format!("rule {r}"), String::new()), |w| (format!("{}:{}", w.file, w.line), crate::rofl_parse::rule_line(&s.eval.h, &w.clause)));
+        out += &format!("\n    {place}  {text}");
+        if *all {
+            must.push(place);
+        }
+    }
+    out + &match must[..] {
+        [] => "\n  there are several such cycles and no one rule is on all of them".to_string(),
+        _ if must.len() == on.len() => "\n  every such cycle goes through each of these: the last of them written closed it, and any one taken out opens it".to_string(),
+        _ => format!("\n  every such cycle goes through {}: the last of these written closed it, and any one taken out opens it", must.join(" and ")),
+    }
 }
 
 /// How a round says to the run that made it that a file failed, which it has named on stderr: a refusal of the world
@@ -929,6 +956,8 @@ fn asks_nothing(prog: &Program, results: &[(usize, u64, Vec<u64>)]) -> bool {
     rows("scan_request").filter(|x| x.1 == 2).all(|(b, a, v)| v.chunks(a).all(|r| done.contains(&(b, r[0], r[1]))))
 }
 
+/// Whether the profile asked for is what the rules spent alone, without the census of the rows (`rofl explain`).
+pub static COSTS_ALONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The profile of an evaluation handed back (`--profile-hand`).
 pub static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -1736,6 +1765,10 @@ pub fn main(args: Vec<String>) {
                     e = m;
                 }
             }
+            // (a world evaluated inside another run says its refusal to that run, which has its own words)
+            if let Some(s) = session.as_mut().filter(|_| INNER.load(std::sync::atomic::Ordering::SeqCst) == 0) {
+                e += &blamed(s, &files);
+            }
             quit(2, format!("refused: {e}"));
         }
     };
@@ -2202,7 +2235,9 @@ pub fn main(args: Vec<String>) {
         shown[i] |= (shrug_child.is_some() || judge_shrug || shrug_after) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
         shown[i] |= widen_child.is_some() && prog.hole == Some(i);
     }
-    if profile_child.is_some() {
+    // (what the rules spent is said without the rows, which no wall that stopped the world has room for)
+    let costs_alone = COSTS_ALONE.load(std::sync::atomic::Ordering::Relaxed);
+    if profile_child.is_some() && !costs_alone {
         shown.iter_mut().for_each(|x| *x = true);
     }
     let ds_comp = if ds_first { dscycle::comp(&prog) } else { Vec::new() };
@@ -2519,7 +2554,7 @@ pub fn main(args: Vec<String>) {
                                     continue;
                                 }
                                 if Worker::is_inserts(&m.data) {
-                                    wk.take_inserts(t, &m.data);
+                                    wk.take_inserts(t, m.data);
                                     seal_caps.entry(t).or_insert_with(|| cap.retain_least(0).unwrap());
                                 } else {
                                     // what waits for its round is held as a column: past the wall, on disk
@@ -2943,7 +2978,7 @@ pub fn main(args: Vec<String>) {
     if let Some(out) = &profile_child {
         let profs: Vec<&eval::Prof> = stats.iter().filter_map(|s| s.prof.as_deref()).collect();
         let walked: Vec<String> = trees.iter().flat_map(|t| [t.2.clone(), t.3.clone()]).filter(|x| !x.is_empty()).collect();
-        let mut text = prof::text(&prog, &profs, &results.lock().unwrap(), &base_rows, &walked);
+        let mut text = prof::text(&prog, &profs, if costs_alone { None } else { Some(results.lock().unwrap()) }.as_deref().map(Vec::as_slice), &base_rows, &walked);
         if out.is_empty() {
             *PROFILED.lock().unwrap() = Some(text);
         } else {
@@ -3447,8 +3482,9 @@ pub fn main(args: Vec<String>) {
     }
     if (hand && fill) || !whys.is_empty() || explain {
         if let Some(s) = session.as_mut() {
-            // (a why alone tells its negations from mesh's own rows, why::neg_demo: the session holds no facts for it)
-            if (hand && fill) || !whynots.is_empty() || explain || !prog.wit {
+            // (a why tells its negations from mesh's own rows, why::neg_demo, and a whynot was walked over them: the session
+            // is given the world's facts only for a question the rows cannot answer)
+            if (hand && fill) || native.iter().any(Option::is_none) || explain || !prog.wit {
                 let held_sets = kept_sets.lock().unwrap();
                 let shards = Shard::of(&held_sets);
                 whynot::fill(s, &prog, &shards, &staged_in);
@@ -3576,7 +3612,7 @@ pub fn main(args: Vec<String>) {
                 _ => {
                     let sets = kept_sets.lock().unwrap();
                     let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
-                    Ok(spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())))
+                    spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())).ok_or("neither the memory nor the disk has room for its derivations")
                 }
             }
             .into();

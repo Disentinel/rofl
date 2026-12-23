@@ -42,16 +42,15 @@ sr_src[search](S) :- sr_text[search](_, S, _), string is type_of(S), L is str_le
 sr_src[search](S) :- seek[search](S), L is str_len(S), L < 100.
 sr_ix[search](S, I) :- sr_src[search](S), L is str_len(S), sr_below(L, I).
 sr_ch[search](S, I, K) :- sr_ix[search](S, I), C is str_char(S, I), sr_class(C, K).
-sr_word_ch[search](S, I) :- sr_ch[search](S, I, _).
 sr_start[search](S, 0) :- sr_ch[search](S, 0, _).
-sr_start[search](S, I) :- sr_ch[search](S, I, _), I > 0, P is I - 1, not sr_word_ch[search](S, P).
+sr_start[search](S, I) :- sr_ch[search](S, I, _), I > 0, P is I - 1, not sr_ch[search](S, P, _).
 sr_start[search](S, I) :- sr_ch[search](S, I, upper), P is I - 1, sr_ch[search](S, P, lower).
 sr_start[search](S, I) :- sr_ch[search](S, I, upper), P is I - 1, sr_ch[search](S, P, digit).
 sr_start[search](S, I) :- sr_ch[search](S, I, upper), P is I - 1, sr_ch[search](S, P, upper),
                           J is I + 1, sr_ch[search](S, J, lower).
 -- where a word stops: the next start, a sign, the end
 sr_cut[search](S, I) :- sr_start[search](S, I), I > 0.
-sr_cut[search](S, I) :- sr_ix[search](S, I), not sr_word_ch[search](S, I).
+sr_cut[search](S, I) :- sr_ix[search](S, I), not sr_ch[search](S, I, _).
 sr_cut[search](S, L) :- sr_src[search](S), L is str_len(S).
 sr_word[search](S, I, N) :- sr_start[search](S, I), E is min(J : sr_cut[search](S, J), J > I), N is E - I.
 -- a word by its length and first letter in lower case, which is how a question's word finds its like
