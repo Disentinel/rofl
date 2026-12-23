@@ -433,13 +433,15 @@ In the code:
 
 1. if all of:
    - [`accessor_recv`](#accessor_recv)(N, Obj);
-   - [the accessor](#accessor_as) of a node Obj and "get" at Key is M;
    - N [selects](js-dataflow.rofl.md#selects) Key;
+   - [the accessor](#accessor_of) of a node Obj at Key is M;
+   - [`getter`](js-named-calls.rofl.md#getter)(M, M) in the value;
    - unless N [is only written](#only_written);
 2. if all of:
    - [`accessor_recv`](#accessor_recv)(N, Obj);
-   - [the accessor](#accessor_as) of a node Obj and "set" at Key is M;
    - N [selects](js-dataflow.rofl.md#selects) Key;
+   - [the accessor](#accessor_of) of a node Obj at Key is M;
+   - [`setter`](js-text.rofl.md#setter)(M, M) in the value;
    - N [is written](#written_member);
 3. if all of:
    - N [binds privately to](js-dataflow.rofl.md#private_binds) M;
@@ -717,14 +719,18 @@ In the flow:
 F throws out a node V either:
 
 1. if [`throw_origin`](#throw_origin)(F, V);
-2. if all of:
-   - G [throws out](js-answers.rofl.md#thrown_by) V;
+2. if G [throws out](js-answers.rofl.md#thrown_by) V and [`throws_to`](#throws_to)(F, G).
+
+> what G throws comes out of F, said once for the two functions, however many calls there are between them
+
+<a id="throws_to"></a>`throws_to`(F, G) either:
+
+1. if all of:
    - G [runs its body at once](#sync_body);
    - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
    - unless C [is caught here](#caught_here);
-3. if all of:
-   - G [throws out](js-answers.rofl.md#thrown_by) V;
+2. if all of:
    - G [is async](#async_body);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
    - a node X [awaits](js-callgraph.rofl.md#await_arg) C;
@@ -733,8 +739,7 @@ F throws out a node V either:
 
 > an async function that returns the promise of an async callee (`return load(f)`, not awaited) rejects with it
 
-F throws out a node V if all of:
-  - G [throws out](js-answers.rofl.md#thrown_by) V;
+`throws_to`(F, G) if all of:
   - G [is async](#async_body);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
   - F [returns](js-dataflow.rofl.md#returns) C;
@@ -862,54 +867,28 @@ F throws out a node V either:
 2. if all of:
    - [the catch](js-dataflow.rofl.md#catch_of) of T is H;
    - [the param](js-dataflow.rofl.md#catch_param) of H is P;
+   - [`try_runs`](#try_runs)(T, G);
+   - [`thrown_need`](#thrown_need)(G, V).
+
+> the functions whose throw the try T takes: a sync one it calls, an async one it awaits
+
+<a id="try_runs"></a>`try_runs`(T, G) either:
+
+1. if all of:
    - [`try_walk`](#try_walk)(T, C);
    - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
    - G [runs its body at once](#sync_body);
-   - [`thrown_need`](#thrown_need)(G, V);
-3. if all of:
-   - [the catch](js-dataflow.rofl.md#catch_of) of T is H;
-   - [the param](js-dataflow.rofl.md#catch_param) of H is P;
-   - [`try_walk`](#try_walk)(T, Y);
-   - Y [awaits](js-callgraph.rofl.md#await_arg) a node C;
-   - C [resolves to](js-callgraph.rofl.md#resolves) G;
-   - G [is async](#async_body);
-   - [`thrown_need`](#thrown_need)(G, V).
-
-<a id="need_thrown"></a>`need_thrown`(G) either:
-
-1. if all of:
-   - [`try_walk`](#try_walk)(something, C);
-   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
-   - G [runs its body at once](#sync_body);
 2. if all of:
-   - [`try_walk`](#try_walk)(something, X);
+   - [`try_walk`](#try_walk)(T, X);
    - X [awaits](js-callgraph.rofl.md#await_arg) a node C;
    - C [resolves to](js-callgraph.rofl.md#resolves) G;
    - G [is async](#async_body).
+
+<a id="need_thrown"></a>`need_thrown`(G) if [`try_runs`](#try_runs)(something, G).
 
 <a id="need_rejected"></a>`need_rejected`(X) if [`try_walk`](#try_walk)(something, Y) and Y [awaits](js-callgraph.rofl.md#await_arg) a node X.
 
-`need_thrown`(G) either:
-
-1. if all of:
-   - [`need_thrown`](#need_thrown)(F);
-   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-   - C [runs the function](js-callgraph.rofl.md#runs) G;
-   - G [runs its body at once](#sync_body);
-   - unless C [is caught here](#caught_here);
-2. if all of:
-   - [`need_thrown`](#need_thrown)(F);
-   - F [is nearest to](#nearest_v) a node X;
-   - X [awaits](js-callgraph.rofl.md#await_arg) a node C;
-   - C [resolves to](js-callgraph.rofl.md#resolves) G;
-   - G [is async](#async_body);
-   - unless X [is caught here](#caught_here);
-3. if all of:
-   - [`need_thrown`](#need_thrown)(F);
-   - F [is async](#async_body);
-   - F [returns](js-dataflow.rofl.md#returns) a node C;
-   - C [resolves to](js-callgraph.rofl.md#resolves) G;
-   - G [is async](#async_body).
+`need_thrown`(G) if [`need_thrown`](#need_thrown)(F) and [`throws_to`](#throws_to)(F, G).
 
 `need_rejected`(X) either:
 
@@ -950,33 +929,15 @@ F throws out a node V either:
 1. if [`throw_origin`](#throw_origin)(F, V) and [`need_thrown`](#need_thrown)(F);
 2. if all of:
    - [`thrown_need`](#thrown_need)(G, V);
-   - G [runs its body at once](#sync_body);
-   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
-   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
+   - [`throws_to`](#throws_to)(F, G);
    - [`need_thrown`](#need_thrown)(F);
-   - unless C [is caught here](#caught_here);
 3. if all of:
-   - [`thrown_need`](#thrown_need)(G, V);
-   - G [is async](#async_body);
-   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
-   - a node Y [awaits](js-callgraph.rofl.md#await_arg) C;
-   - F [is nearest to](#nearest_v) Y;
-   - [`need_thrown`](#need_thrown)(F);
-   - unless Y [is caught here](#caught_here);
-4. if all of:
-   - [`thrown_need`](#thrown_need)(G, V);
-   - G [is async](#async_body);
-   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
-   - F [returns](js-dataflow.rofl.md#returns) C;
-   - F [is async](#async_body);
-   - [`need_thrown`](#need_thrown)(F);
-5. if all of:
    - [`rejected_need`](#rejected_need)(X, V);
    - a node Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
    - F [is nearest to](#nearest_v) Y;
    - [`need_thrown`](#need_thrown)(F);
    - unless Y [is caught here](#caught_here);
-6. if all of:
+4. if all of:
    - [`rejected_need`](#rejected_need)(X, V);
    - F [returns](js-dataflow.rofl.md#returns) a node X;
    - F [is async](#async_body);

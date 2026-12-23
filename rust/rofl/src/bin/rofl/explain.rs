@@ -4,17 +4,10 @@
 
 use crate::load;
 use rofl::engine::{PremSaid, RuleCost};
+use rofl::program::Written;
 use rofl::rofl_parse::{self, Clause, Elem};
-use rofl::session::Session;
 use rofl::term::{Heap, Sym, Term};
 use std::collections::HashMap;
-
-/// Where a rule is written, and the rule as the parser read it.
-struct Written {
-    file: String,
-    line: usize,
-    clause: Clause,
-}
 
 pub fn main(args: Vec<String>) {
     let json = args.iter().any(|a| a == "--json");
@@ -55,7 +48,7 @@ pub fn main(args: Vec<String>) {
     products.sort_by_key(|(_, p)| std::cmp::Reverse(p.hot.as_ref().map_or(0, |h| h.1)));
     products.truncate(10);
     let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).chain(products.iter().map(|(c, _)| c.rule)).collect();
-    let at = written(&mut s, &sources, &named, &copies);
+    let at = rofl::program::written(&mut s.eval, &sources, &named, &copies);
     let total: u64 = all.iter().map(|c| c.work).sum();
     // a rule is worth rewriting where it spends more steps on a new fact than the world does on its average one
     let made: u64 = all.iter().map(|c| c.new).sum();
@@ -142,31 +135,6 @@ fn layers_said(ls: &[rofl::mesh::SeriesLayer]) {
     }
 }
 
-/// Each of the rules `ids`, by the file and line it is written at: only a clause with the head and the body's length of
-/// one of them is named, so a world of thousands of rules names a handful.
-/// A rule the engine rewrote (`r…_v5`) is named by the rule it was written as.
-fn written(s: &mut Session, sources: &[(String, String)], ids: &[Sym], copies: &HashMap<Sym, usize>) -> HashMap<Sym, Written> {
-    let mut by: HashMap<Sym, Sym> = HashMap::new();
-    for &id in ids {
-        let name = s.eval.h.name(id).to_string();
-        by.insert(name.split_once("_v").map_or(id, |(b, _)| s.eval.h.intern(b)), id);
-    }
-    // (a rule folded from its copies is found by any of them, its length as written not known from one)
-    let copy_of = |r: Sym, id: Sym| r == id || s.eval.h.name(r).strip_prefix(s.eval.h.name(id)).is_some_and(|t| t.starts_with("_v"));
-    let shapes: Vec<(Sym, Option<usize>)> = ids.iter().filter_map(|id| s.eval.rules.iter().find(|r| copy_of(r.id, *id)).map(|r| (r.clause.head.rel, (r.id == *id && copies.get(id).is_none_or(|&n| n == 1) && !s.eval.h.name(r.id).contains("_v")).then_some(r.clause.body.len())))).collect();
-    let mut at = HashMap::new();
-    for (file, text) in sources {
-        if !text.contains(":-") { continue; }
-        let Ok(cs) = rofl_parse::clause_lines(&mut s.eval.h, text) else { continue };
-        for (line, clause) in cs.into_iter().filter(|(_, c)| plain(c) && shapes.iter().any(|&(r, n)| r == c.head.rel && n.is_none_or(|n| n == c.body.len()))) {
-            let text = rofl_parse::rule_line(&s.eval.h, &clause);
-            let named = rofl::program::rules_named(&mut s.eval, &text).ok().and_then(|v| v.first().map(|x| x.0));
-            if let Some(&id) = named.and_then(|n| by.get(&n)) { at.entry(id).or_insert(Written { file: file.clone(), line, clause }); }
-        }
-    }
-    at
-}
-
 /// The copies the engine made of a rule that reads views (`r…_v5`, one for each way they unfold) summed into the rule
 /// as written, its premises those of its costliest copy: a rule unfolded into 36 copies of 19 M steps each is one rule
 /// of 700 M, not 36 that each look cheap. Returns how many copies each rule was made of.
@@ -196,10 +164,6 @@ fn fold_copies(h: &mut Heap, all: &mut Vec<RuleCost>) -> HashMap<Sym, usize> {
     out.sort_by_key(|c| std::cmp::Reverse(c.work));
     *all = out;
     copies
-}
-
-fn plain(c: &Clause) -> bool {
-    !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == rofl_parse::Tense::Now
 }
 
 fn said(h: &Heap, c: &RuleCost, w: Option<&Written>, copies: usize, dear: bool) -> serde_json::Value {

@@ -231,10 +231,10 @@ In the flow:
    - M [is exported as](js-dataflow.rofl.md#exports_name) K from File;
    - [`ambient_value`](#ambient_value)(Surface, K, something, something);
 4. if all of:
-   - [`ambient_module`](#ambient_module)(File, Surface);
    - a node O [is exported as](js-dataflow.rofl.md#exports_name) N from File;
-   - [`ambient_value_ns`](#ambient_value_ns)(N);
    - [the member](js-dataflow.rofl.md#member_value) K of O holds M;
+   - [`ambient_module`](#ambient_module)(File, Surface);
+   - [`ambient_value_ns`](#ambient_value_ns)(N);
    - [`ambient_value`](#ambient_value)(Surface, K, something, something).
 
 <a id="vlib_call"></a>`vlib_call`(C, Surface, K) either:
@@ -508,9 +508,8 @@ Declared as facts:
 
 <a id="part_value"></a>`part_value`(C, I, V) either:
 
-1. if [`part_lit`](#part_lit)(C, I, V);
-2. if [`parts`](#parts)(C, I, P) and [`part_is_lit`](#part_is_lit)(P, V);
-3. if [`parts`](#parts)(C, I, P) and [`part_is_data`](#part_is_data)(P, V).
+1. if [`lit_piece`](#lit_piece)(C, I, V);
+2. if [`parts`](#parts)(C, I, P) and [`part_is_data`](#part_is_data)(P, V).
 
 ## 5. THE TEXTS. A slot's PIECES: a literal (exact), a node with no text
 

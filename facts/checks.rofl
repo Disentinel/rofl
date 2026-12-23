@@ -3206,6 +3206,7 @@ check_world("shapes").
 check_file("shapes", "domains/cs/software/lint/shapes.rofl").
 check_file("shapes", "domains/cs/software/lint/sorts.rofl").
 check_file("shapes", "domains/cs/software/lint/meets.rofl").
+check_file("shapes", "domains/cs/software/lint/order.rofl").
 check_file("shapes", "domains/cs/software/lint/silent.rofl").
 check_file("shapes", "domains/cs/software/lint/lint.rofl").
 check_file("shapes", "examples/checks/shapes-fixture.rofl").

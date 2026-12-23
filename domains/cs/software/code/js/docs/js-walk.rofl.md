@@ -14,7 +14,6 @@ Reads:
 
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the fixpointplan: [whole](js-callgraph.rofl.md#whole)
-- from js-callgraph, in the flow: [in_place](js-callgraph.rofl.md#in_place)
 - from js-concurrency, in the task: [outside](js-concurrency.rofl.md#outside)
 - from js-controlflow, in the code: [only_written](js-controlflow.rofl.md#only_written)
 - from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [destructures_at](js-dataflow.rofl.md#destructures_at), [private_member](js-dataflow.rofl.md#private_member), [private_method](js-dataflow.rofl.md#private_method)
@@ -1310,13 +1309,13 @@ Reads:
 
 <a id="per_call"></a>`per_call`(O, K) if [`keeps_param`](#keeps_param)(O, K, something, something) and [`literal_obj`](js-text.rofl.md#literal_obj)(O).
 
-`in_place`(O, T), in the walk if all of:
+<a id="in_place"></a>`in_place`(O, T) if all of:
   - [`per_call`](#per_call)(O, something);
   - [`does`](js-named-calls.rofl.md#does)(O, T);
   - [`not_back`](#not_back)(T);
   - [`full`](js-named-calls.rofl.md#full)(T).
 
-`in_place`(O, U), in the walk if [`in_place`](js-callgraph.rofl.md#in_place)(O, T) in the walk and [`j_full`](#j_full)(T, U).
+`in_place`(O, U) if [`in_place`](#in_place)(O, T) and [`j_full`](#j_full)(T, U).
 
 <a id="not_back"></a>`not_back`(N) either:
 
@@ -1324,10 +1323,7 @@ Reads:
 2. if [`tok`](#tok)(fd(P)) and N is fd(P);
 3. if [`tok`](#tok)(cp(F, I)) and N is cp(F, I).
 
-`does`(O, at(K, J)) if all of:
-  - [`per_call`](#per_call)(O, K);
-  - [`in_place`](js-callgraph.rofl.md#in_place)(O, T) in the walk;
-  - [`j_at`](#j_at)(T, K, J).
+`does`(O, at(K, J)) if [`per_call`](#per_call)(O, K), [`in_place`](#in_place)(O, T), and [`j_at`](#j_at)(T, K, J).
 
 `runs_plain`(C, F) if all of:
   - [`does`](js-named-calls.rofl.md#does)(F, run(C));

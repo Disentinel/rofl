@@ -354,11 +354,10 @@ In the effect:
 > (js-callgraph.rofl): `callers[code]("fetch", Site, Caller)`, "setTimeout", "setItem" or "localStorage.setItem";
 > `callees[code]("f", Site, "fetch")` names the outside call by the same name
 
-<a id="api_named"></a>`api_named`(C, R) if [`api_at`](#api_at)(C, R, "").
+<a id="api_named"></a>`api_named`(C, T) either:
 
-`api_named`(C, K) if [`api_at`](#api_at)(C, something, K) and K differs from "".
-
-`api_named`(C, T) if [`api_at`](#api_at)(C, R, K), K differs from "", and T is concat(R, concat(".", K)).
+1. if [`api_full`](#api_full)(C, T);
+2. if [`api_at`](#api_at)(C, something, T) and T differs from "".
 
 <a id="api_full"></a>`api_full`(C, R) if [`api_at`](#api_at)(C, R, "").
 
@@ -457,18 +456,20 @@ In the effect:
    - N is E + 1;
    - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G).
 
-<a id="unknown_below"></a>`unknown_below`(F, C) if all of:
-  - [`unknown_depth`](#unknown_depth)(F, 0) in the effect;
-  - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-  - [`blind_call`](#blind_call)(C).
+<a id="unknown_below"></a>`unknown_below`(F, C) either:
 
-`unknown_below`(F, U) if all of:
+1. if all of:
+   - [`unknown_depth`](#unknown_depth)(F, 0) in the effect;
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - [`blind_call`](#blind_call)(C);
+2. if [`unknown_step`](#unknown_step)(F, G) and [`unknown_below`](#unknown_below)(G, C).
+
+<a id="unknown_step"></a>`unknown_step`(F, G) if all of:
   - [`unknown_depth`](#unknown_depth)(F, D) in the effect;
   - E is D - 1;
   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
   - C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
   - [`unknown_depth`](#unknown_depth)(G, E) in the effect;
-  - [`unknown_below`](#unknown_below)(G, U);
   - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G).
 
 `api_said`(C) either:

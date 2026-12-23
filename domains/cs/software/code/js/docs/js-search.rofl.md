@@ -110,8 +110,6 @@ What this file calls a node, and what each word stands for:
 
 <a id="sr_ch"></a>`sr_ch`(S, I, K) if [`sr_ix`](#sr_ix)(S, I), C is the character I of S, and [`sr_class`](#sr_class)(C, K).
 
-<a id="sr_word_ch"></a>`sr_word_ch`(S, I) if [`sr_ch`](#sr_ch)(S, I, something).
-
 <a id="sr_start"></a>`sr_start`(S, N) either:
 
 1. if [`sr_ch`](#sr_ch)(S, 0, something) and N is 0;
@@ -119,7 +117,7 @@ What this file calls a node, and what each word stands for:
    - [`sr_ch`](#sr_ch)(S, N, something);
    - N > 0;
    - P is N - 1;
-   - unless [`sr_word_ch`](#sr_word_ch)(S, P);
+   - unless [`sr_ch`](#sr_ch)(S, P, something);
 3. if [`sr_ch`](#sr_ch)(S, N, `upper`), P is N - 1, and [`sr_ch`](#sr_ch)(S, P, `lower` or `digit`);
 4. if all of:
    - [`sr_ch`](#sr_ch)(S, N, `upper`);
@@ -133,7 +131,7 @@ What this file calls a node, and what each word stands for:
 <a id="sr_cut"></a>`sr_cut`(S, I) either:
 
 1. if [`sr_start`](#sr_start)(S, I) and I > 0;
-2. if [`sr_ix`](#sr_ix)(S, I), unless [`sr_word_ch`](#sr_word_ch)(S, I);
+2. if [`sr_ix`](#sr_ix)(S, I), unless [`sr_ch`](#sr_ch)(S, I, something);
 3. if [`sr_src`](#sr_src)(S) and I is the length of S.
 
 <a id="sr_word"></a>`sr_word`(S, I, N) if all of:

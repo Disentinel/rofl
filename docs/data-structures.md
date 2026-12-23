@@ -153,7 +153,7 @@ ordered by Pareto dominance"); see the open questions.
 components (`src/scc.ts` has them); refusal names a cycle. *Answers*:
 reachability by interval or label sets over the condensation, not all pairs;
 with `closure`, `reaches(A, B)` as a test, a walk or a range. *Saves*: the
-reachability closures: the call graph, flows_to, eff_reaches. A cycle is the
+reachability closures: the call graph, flows_to. A cycle is the
 usual case in a call graph, so a dag declaration there is refused, and the
 condensed form (`closure` over components) is a separate, later decision.
 
