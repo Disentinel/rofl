@@ -428,7 +428,14 @@ function firstDiff(a: string, b: string): string {
   return '';
 }
 
-type Report = { asked: number; bad: string[]; loadOnly: string[]; walled: string[] };
+type Report = { asked: number; bad: string[]; loadOnly: string[]; walled: string[]; cut: string[] };
+
+/** A WORLD A BUDGET OF STEPS OR ROWS CUT SHORT holds what was found by then, and the engines get to different places by then: a
+ *  better plan finds more for the same steps (the owner's rule: where a budget stops a world may move). What one of them found
+ *  is no measure of the other, so such a world is asked of Rust alone, rofl serve against rofl load. */
+const cutShort = (r: Rofl, w: World): boolean => r.store.relPersp('hole', '$kernel').some((h) => ['budget_exhausted', 'space_exhausted'].includes(canonTerm(h.args[1])))
+  || ((w.budget ?? w.space) !== undefined && /^hole\[\$kernel\]\(.*,(budget|space)_exhausted\)$/m.test(
+    spawnSync(LOAD, ['load', ...loadOpts(w), '--state', BOOT, ...w.files], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024 }).stdout));
 
 /** A world that keeps no witness and declares a tree with a closure: the Rust engine answers the closure from the tree and
  *  stores none of its rows, which the reference does not do and TypeScript cannot be held to. Its oracle is the same world on
@@ -472,17 +479,23 @@ function asksSaid(r: Rofl, w: World): string | null {
 
 async function check(ws: World[], firstName: string): Promise<Report> {
   const port = await RoflPort.start();
-  const rep: Report = { asked: 0, bad: [], loadOnly: [], walled: [] };
+  const rep: Report = { asked: 0, bad: [], loadOnly: [], walled: [], cut: [] };
   try {
     for (const w0 of ws) {
       if (process.env.WHYCHECK_TRACE) process.stderr.write(`whycheck: ${w0.name}\n`);
-      if (w0.oneEngine === 'rust' || fromTree(w0)) {
+      const rustOnly = w0.oneEngine === 'rust' || fromTree(w0);
+      let built: ReturnType<typeof reference> | null = null;
+      if (!rustOnly) try { built = reference(w0); } catch (e) { rep.bad.push(`${w0.name}: ${(e as Error).message}`); continue; }
+      const cut = built !== null && cutShort(built.r, built.w);
+      if (cut) rep.cut.push(w0.name);
+      if (rustOnly || cut) {
         // the reference is not run on a Rust-only world; rofl serve and rofl load must still agree
         const w = placed(w0);
         const kept = { ...w, files: w.files.filter((f) => !expectedRefusal(f) && unreadOf(f).length === 0) };
         const qs = rustQuestions(kept, declared(w0));
         // a world that reads its own profile reads the run it was evaluated in, and serve's, file by file, is another
-        const got = servable(kept) && !/\[profile\]\(/.test(filesText(kept.files)) ? await served(port, kept, qs) : null;
+        let got: A[] | null = null;
+        if (servable(kept) && !/\[profile\]\(/.test(filesText(kept.files))) try { got = await served(port, kept, qs); } catch (e) { rep.bad.push(`${kept.name} serve does not evaluate it: ${(e as Error).message}`); continue; }
         if (!got) rep.loadOnly.push(kept.name);
         const { texts, problems } = cli(kept, qs, qs.map(() => ({ ok: true, text: '' })));
         for (const pr of problems) rep.bad.push(`${kept.name} load: ${pr}`);
@@ -493,9 +506,7 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         rep.asked += qs.length;
         continue;
       }
-      let built;
-      try { built = reference(w0); } catch (e) { rep.bad.push(`${w0.name}: ${(e as Error).message}`); continue; }
-      const { r, w } = built;
+      const { r, w } = built!;
       // the budget a question may spend is the world's, or rofl load's default
       // (an excise evaluates its counterfactual world under it)
       const budget = w.budget ?? 200_000_000;
@@ -521,8 +532,9 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         return a.ok && a.files !== undefined && b.files !== undefined && a.files !== b.files ? `by file: ${firstDiff(a.files, b.files)}` : null;
       };
       if (servable(w)) {
-        const got = await served(port, w, qs);
-        qs.forEach((q, i) => { const d = same(q, want[i], got[i]); if (d) rep.bad.push(`${w.name} serve ${q.op} ${JSON.stringify(q.query)}${q.depth !== undefined ? ` depth=${q.depth} nodes=${q.nodes}` : ''}: ${d}`); });
+        let got: A[] = [];
+        try { got = await served(port, w, qs); } catch (e) { rep.bad.push(`${w.name} serve does not evaluate it: ${(e as Error).message}`); }
+        if (got.length) qs.forEach((q, i) => { const d = same(q, want[i], got[i]); if (d) rep.bad.push(`${w.name} serve ${q.op} ${JSON.stringify(q.query)}${q.depth !== undefined ? ` depth=${q.depth} nodes=${q.nodes}` : ''}: ${d}`); });
       } else rep.loadOnly.push(w.name);
       const { texts, exits, problems } = cli(w, qs, want);
       for (const p of problems) rep.bad.push(`${w.name} load: ${p}`);
@@ -577,7 +589,7 @@ const reps = await Promise.all(Array.from({ length: jobs }, (_, i) => new Promis
   let out = '';
   c.stdout.on('data', (d) => { out += d; });
   c.on('exit', (code) => {
-    try { ok(JSON.parse(out)); } catch { ok({ asked: 0, bad: [`shard ${i}/${jobs} died (exit ${code}); WHYCHECK_TRACE=1 names its worlds`], loadOnly: [], walled: [] }); }
+    try { ok(JSON.parse(out)); } catch { ok({ asked: 0, bad: [`shard ${i}/${jobs} died (exit ${code}); WHYCHECK_TRACE=1 names its worlds`], loadOnly: [], walled: [], cut: [] }); }
   });
   c.on('error', no);
 })));
@@ -591,6 +603,7 @@ console.log(`\n${n} questions over ${asked.length} worlds, each to rofl serve an
   + `, ${((Date.now() - t0) / 1000).toFixed(1)} s over ${jobs} processes`
   + `\nasked of rofl load alone (a world below, or explain requests): ${loadOnly.length}`
   + `\nasked of Rust only, serve against load (no reference run): ${rustOnly.length} ${rustOnly.join(' ') || 'none'}`
+  + `\ncut short by their budget, serve against load alone: ${reps.flatMap((r) => r.cut).sort().join(' ') || 'none'}`
   + `\nnot held to the world with its closure stored (it meets a wall stored that the tree does not): ${walled.join(' ') || 'none'}`
   + `\nnot asked (one engine, TypeScript): ${all.filter((w) => w.oneEngine === 'ts').map((w) => w.name).join(' ') || 'none'}`);
 process.exit(bad.length === 0 ? 0 : 1);

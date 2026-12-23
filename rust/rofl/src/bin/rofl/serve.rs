@@ -784,8 +784,10 @@ impl Server {
             }
             "edit" => self.op_edit(r),
             "tick" => {
-                let s = self.get(r)?;
-                let t = s.tick().map_err(|e| rofl::describe(&e))?;
+                let w = self.world(r)?;
+                let t = w.settle()?.tick().map_err(|e| rofl::describe(&e))?;
+                // (what is asked now is of the tick reached, which the session holds, not of the world it began as)
+                w.held = None;
                 Ok(json!({ "advanced": t.advanced, "quiescent": t.quiescent, "partial": t.partial }))
             }
             "ask" => self.op_ask(r),
@@ -1275,6 +1277,9 @@ impl Server {
             let vols: Vec<(String, String)> = serde_json::from_value(v.clone()).map_err(|_| "whynot `files` takes [[prefix, file], ...]".to_string())?;
             let rows = s.whynot_files_over(w.held.as_ref(), &q, &b, &vols)?;
             return Ok(json!({ "files": rows.iter().map(|f| json!({ "file": f.file, "found": f.found, "stops": f.stops, "text": f.text })).collect::<Vec<_>>() }));
+        }
+        if let Some(e) = s.outside(&q) {
+            return Err(e);
         }
         let walked = w.held.as_ref().and_then(|h| h.whynot(s, &q, &b));
         let (holds, text) = match walked {

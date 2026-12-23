@@ -120,11 +120,27 @@ impl Tree {
                 }
             }
         }
-        let mut t = Tree { up, pos: HashMap::default(), order: Vec::new(), old_up: HashMap::default(), old_pos: HashMap::default(), ov: 0, stale: 0, gone: Vec::new(), come: Vec::new(), gone_set: Default::default() };
+        let mut t = Tree::over(up);
         if !t.lay_out(kids) {
             refuse(name, shards, store, perm, "a node is its own ancestor");
         }
         t
+    }
+
+    fn over(up: HashMap<Val, Val>) -> Tree {
+        Tree { up, pos: HashMap::default(), order: Vec::new(), old_up: HashMap::default(), old_pos: HashMap::default(), ov: 0, stale: 0, gone: Vec::new(), come: Vec::new(), gone_set: Default::default() }
+    }
+
+    /// The tree of the edges (parent, child) of a world evaluated, whose promise held.
+    pub fn of_edges<'a>(edges: impl Iterator<Item = &'a [Val]>) -> Tree {
+        let kids: Vec<(Val, Val)> = edges.map(|e| (e[0], e[1])).filter(|(p, c)| ![*p, *c].contains(&crate::mesh::eval::any())).collect();
+        let mut t = Tree::over(kids.iter().map(|&(p, c)| (c, p)).collect());
+        t.lay_out(kids);
+        t
+    }
+
+    pub fn nodes(&self) -> impl Iterator<Item = Val> + '_ {
+        self.up.keys().copied()
     }
 
     /// Lays the components of edges `kids` (parent, child) out at the end of `order`; false where a node is its own

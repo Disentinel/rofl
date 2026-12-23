@@ -204,8 +204,6 @@ impl Eval {
         }).collect()
     }
 
-    /// Why a retraction is refused here: the world cut a book and holds lemmas, given facts no file names, whose proof
-    /// is gone, so nothing could take out the lemmas a fact taken out had proved. None in a world that holds none.
     /// Of the records of facts gone, those the cut dropped (`cut_away`): an evaluation of the files anew leaves them too.
     pub fn gone_by_the_cut(&mut self) -> usize {
         let Some(st) = self.cut_stage() else { return 0 };
@@ -215,10 +213,15 @@ impl Eval {
         }).count()
     }
 
-    /// As `refuses_retraction`, of these facts: a fact of a relation no rule of the lower stage reads or concludes
-    /// proved no lemma, so taking it out leaves none behind (a runtime assumption read above the cut).
+    /// Why a retraction of these facts is refused here: the world cut a book and holds lemmas, given facts no file
+    /// names, whose proof is gone, so nothing could take out the lemmas a fact taken out had proved. A fact of a
+    /// relation no rule of the lower stage reads or concludes proved no lemma, so taking it out leaves none behind (a runtime assumption read above the cut).
     pub fn refuses_retracting(&mut self, facts: Option<&[FactId]>) -> Option<String> {
         let st = self.cut_stage()?;
+        // (mesh evaluates a world with its cut books whole: what they prove is then proved again, not given)
+        if st.cut.iter().any(|&b| self.store.book_base_outside(b, &Default::default())) {
+            return None;
+        }
         let held = st.heads.iter().any(|&rel| self.store.rel_all(&self.h, rel).into_iter().any(|f| self.store.rec(f).base()));
         if let (true, Some(facts)) = (held, facts) {
             let read: FxSet<Sym> = self.rules.iter().filter(|r| st.rules.contains(&r.id)).flat_map(|r| r.clause.body.iter().flat_map(BodyElem::lits_deep).map(|l| l.rel).collect::<Vec<_>>()).collect();

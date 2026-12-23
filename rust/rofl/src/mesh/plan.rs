@@ -1386,6 +1386,13 @@ impl Program {
         d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::build(&self.rels[d.of].name, shards, st, &self.stores[st].perm, before)))
     }
 
+    /// The walk of tree `t` in a world evaluated, made of the edges its sets hold where the run made none (a world
+    /// kept, read in place).
+    pub fn closure(&self, t: usize, sets: &[crate::mesh::store::Shard]) -> &crate::mesh::tree::Tree {
+        let d = &self.trees[t];
+        d.ix.get_or_init(|| crate::mesh::tree::Shared::new(crate::mesh::tree::Tree::of_edges(sets.iter().flat_map(|sh| sh[d.of].held())))).get()
+    }
+
     /// Each lattice's closed values, folded as an aggregate is; a rule outside its recursion reads those.
     fn lattices(&mut self, lattices: &[(String, usize, String)]) {
         let n = self.rels.len();

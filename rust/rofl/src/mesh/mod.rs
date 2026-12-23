@@ -27,6 +27,7 @@ mod tree;
 mod val;
 mod wfs;
 mod why;
+pub use why::UNGROUND;
 mod whynot;
 mod wn;
 mod world;
@@ -125,6 +126,11 @@ impl<T> Slot<T> {
     /// The value, where none is set yet in this evaluation (the first world it loads sets it, not a tick's).
     pub fn set(&self, v: T) {
         self.0.write().unwrap().get_or_insert_with(|| std::sync::Arc::new(v));
+    }
+
+    /// The value, whatever was set: a tick's own, in the evaluation of the ticks before it.
+    pub fn put(&self, v: T) {
+        *self.0.write().unwrap() = Some(std::sync::Arc::new(v));
     }
 
     fn swap(&self, v: Option<std::sync::Arc<T>>) -> Option<std::sync::Arc<T>> {
@@ -479,8 +485,7 @@ pub(crate) static INNER: std::sync::atomic::AtomicUsize = std::sync::atomic::Ato
 fn walk_whynots(s: &mut crate::session::Session, prog: &Program, shards: &[Shard], unk: &[(usize, Vec<u64>)], staged: &std::collections::BTreeMap<String, Vec<u64>>, whynots: &[(String, bool)], bounds: &crate::engine::WhynotBounds) -> Vec<Option<(String, bool)>> {
     let lits: Vec<Option<crate::reflect::Lit>> = whynots.iter().map(|(f, _)| s.eval.parse_lit(f).ok()).collect();
     let bare: Vec<Option<String>> = lits.iter().map(|l| l.as_ref().filter(|l| !l.persp_explicit).and_then(|l| held::bare_name_in_other_books(prog, s.eval.h.name(l.rel)))).collect();
-    let open = !prog.conflicts.lock().unwrap().is_empty();
-    let mut rows = wn::Rows::new(&mut s.eval, prog, shards, open, unk).staged(staged);
+    let mut rows = wn::Rows::new(&mut s.eval, prog, shards, unk).staged(staged);
     let mut native = vec![None; whynots.len()];
     for (i, (f, all)) in whynots.iter().enumerate() {
         let Some(lit) = &lits[i] else { continue };
@@ -759,6 +764,23 @@ fn given_at_once(prog: &plan::Program, rows: &[(String, usize, Vec<u64>)], remov
     }
 }
 
+/// The facts a tick staged for the next, read from their file: a counting tag's derivations back under `p@count`.
+fn staged_facts(f: &String) -> Result<Vec<(String, usize, Vec<u64>)>, String> {
+    let st = world::load(std::slice::from_ref(f), &[], Some(true))?;
+    let d = val::dict();
+    let firing = (d.atom(&STAGED_FIRING[..STAGED_FIRING.len() - 1]), d.atom("$firing"));
+    Ok(st.facts.into_iter().map(|(n, a, rows)| match n.split_once(STAGED_COUNT) {
+        Some((r, b)) => {
+            let rows = rows.into_iter().map(|v| match d.get(v) {
+                Some(val::Entry::Func(f, args)) if f == firing.0 => d.func(firing.1, &args),
+                _ => v,
+            }).collect();
+            (format!("{r}@count{b}"), a, rows)
+        }
+        None => (n, a, rows),
+    }).collect())
+}
+
 pub fn declined(why: &str) -> ! {
     // a verb's kept world taken on by delta, declined only as the change is evaluated: the run is made again anew
     if HAND.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::Relaxed) == 0 && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) {
@@ -819,7 +841,9 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let f = crate::tmp::at(&format!("rofl-tick-{n}.rofl"));
         let cf = crate::tmp::at(&format!("rofl-tick-{n}.carried"));
-        put(&f, &st.staged);
+        // (the derivations a counting tag staged are no fact of the session's store)
+        let counts: Vec<&[u8]> = st.staged.split_inclusive(|b| *b == b'\n').filter(|l| l.windows(STAGED_COUNT.len()).any(|w| w == STAGED_COUNT.as_bytes())).collect();
+        put(&f, &counts.concat());
         put(&cf, &st.carried);
         (f, cf, st.at)
     });
@@ -858,7 +882,7 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         }
         match &on {
             // (what it staged is base in the session's store, as a volume keeps it; what it carried is mesh's own)
-            Some((_, cf, at)) => args.extend(["--tick-at".to_string(), at.to_string(), "--carried".into(), cf.to_string_lossy().into_owned()]),
+            Some((f, cf, at)) => args.extend(["--tick-at".to_string(), at.to_string(), "--carried".into(), cf.to_string_lossy().into_owned(), "--staged-counts".into(), f.to_string_lossy().into_owned()]),
             None => args.extend(["--tick-at".to_string(), tick_at.to_string()]),
         }
         HANDED_TICK.lock().unwrap().take();
@@ -1076,6 +1100,7 @@ pub fn main(args: Vec<String>) {
     let mut propose: Option<usize> = None;
     let mut staged: Option<String> = None;
     let mut carried: Option<String> = None;
+    let mut staged_counts: Option<String> = None;
     let mut last_evaluated = false;
     let mut explained: Option<String> = None;
     // under `semantics(well_founded)`: a round of the alternation, its assumption read from a file and what it
@@ -1195,6 +1220,8 @@ pub fn main(args: Vec<String>) {
             // the tick a staged world is, and the holes the tick before it left in what it staged
             "--tick-at" => eval::TICK.store(args.next().expect("--tick-at N").parse().expect("--tick-at N"), std::sync::atomic::Ordering::Relaxed),
             "--carried" => carried = Some(args.next().expect("--carried FILE")),
+            // of a session's world, which holds the staged facts as its own
+            "--staged-counts" => staged_counts = args.next(),
             // the harness's tickAdvance leaves the last tick evaluated where rofl load prints it unevaluated
             "--last-evaluated" => last_evaluated = true,
             "--explained" => explained = Some(args.next().expect("--explained FILE")),
@@ -1249,27 +1276,17 @@ pub fn main(args: Vec<String>) {
         }
         let loaded = w.and_then(|mut w| {
             if let Some(f) = &staged {
-                let st = world::load(std::slice::from_ref(f), &[], Some(true))?;
-                let d = val::dict();
-                let firing = (d.atom(&STAGED_FIRING[..STAGED_FIRING.len() - 1]), d.atom("$firing"));
-                let facts = st.facts.into_iter().map(|(n, a, rows)| match n.split_once(STAGED_COUNT) {
-                    Some((r, b)) => {
-                        let rows = rows.into_iter().map(|v| match d.get(v) {
-                            Some(val::Entry::Func(f, args)) if f == firing.0 => d.func(firing.1, &args),
-                            _ => v,
-                        }).collect();
-                        (format!("{r}@count{b}"), a, rows)
-                    }
-                    None => (n, a, rows),
-                }).collect::<Vec<_>>();
+                let facts = staged_facts(f)?;
                 staged_in = facts.iter().map(|(n, a, rows)| {
                     let mut rs: Vec<&[u64]> = rows.chunks((*a).max(1)).collect();
                     rs.sort();
                     (n.clone(), rs.concat())
                 }).filter(|x| !x.1.is_empty()).collect();
                 w.facts.extend(facts);
-                // the last tick is evaluated only to answer what it explains, as the harness leaves it
-                if ticks == 0 && !explain && explained.is_none() && !last_evaluated {
+                // the last tick is evaluated only to answer what is asked or explained of it, as the harness leaves it
+                // (the scans asked of every world are no question of it)
+                let asked = !hand_state && (questions.iter().any(|q| !q.starts_with("scan_failed")) || !whys.is_empty() || !whynots.is_empty());
+                if ticks == 0 && !asked && !explain && explained.is_none() && !last_evaluated {
                     w.rules.clear();
                     w.trees.clear();
                 }
@@ -1370,14 +1387,20 @@ pub fn main(args: Vec<String>) {
     } else {
         read_texts(&files, workers)
     };
+    if let Some(f) = staged_counts.filter(|f| !text_of_file(f).is_empty()) {
+        match staged_facts(&f) {
+            Ok(more) => facts.extend(more),
+            Err(e) => quit(2, format!("refused: {e}")),
+        }
+    }
     if let Some(f) = &carried {
         let d = val::dict();
         let (why, rest): (Vec<_>, Vec<_>) = wfs::read(f).into_iter().partition(|x| x.0 == "$why");
         let past = why.iter().flat_map(|x| x.2.chunks(2).filter_map(|r| Some((d.text(r[0])?, d.text(r[1])?)))).collect();
-        why::PAST.set(past);
+        why::PAST.put(past);
         let (past, rest): (Vec<_>, Vec<_>) = rest.into_iter().partition(|x| x.0 == "$past_holes");
         past_holes = past.into_iter().flat_map(|x| x.2).collect();
-        shrug::PAST_HOLES.set(past_holes.chunks(2).map(|r| (r[0], r[1])).collect());
+        shrug::PAST_HOLES.put(past_holes.chunks(2).map(|r| (r[0], r[1])).collect());
         facts.push(("hole[$kernel]".to_string(), 2, past_holes.clone()));
         facts.extend(rest);
     }
@@ -1572,8 +1595,21 @@ pub fn main(args: Vec<String>) {
             ask.clear();
         }
         // a relation `why` or `whynot` is asked of is in the cone, and so is a rule that asks one
-        if !ask.is_empty() && rules.iter().any(|r| r.head.rel == "explain_request[main]") {
+        // whose request's relation is asked too (one it leaves to a variable may be any)
+        let made: Vec<Option<String>> = rules.iter().filter(|r| r.head.rel == "explain_request[main]").map(|r| match r.head.args.get(1)? {
+            plan::T::Func(name, _) => d.text(*name),
+            plan::T::Const(v) => match d.get(*v) {
+                Some(val::Entry::Func(name, _)) => d.text(name),
+                _ => d.text(*v),
+            },
+            _ => None,
+        }).collect();
+        if made.contains(&None) {
+            ask.clear();
+        }
+        if !ask.is_empty() && !made.is_empty() {
             ask.push("explain_request".to_string());
+            ask.extend(made.into_iter().flatten());
         }
         if !ask.is_empty() {
             ask.append(&mut asked_also);
@@ -3443,7 +3479,7 @@ pub fn main(args: Vec<String>) {
             let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).cloned().collect();
             if !asked.is_empty() && s.eval.held.is_none() {
                 let tags = why::TAGS.lock().unwrap().clone();
-                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags, staged: Default::default() }));
+                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags, staged: Default::default(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) }));
                 let told: Vec<Told> = asked.into_iter().filter_map(|q| s.ask(&q).ok().map(|a| (q, a, Vec::new()))).collect();
                 s.eval.held = None;
                 HANDED_ASK.lock().unwrap().extend(told);
@@ -3532,7 +3568,7 @@ pub fn main(args: Vec<String>) {
         });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone() });
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }
@@ -3626,7 +3662,7 @@ pub fn main(args: Vec<String>) {
         let mut it = argv();
         while let Some(a) = it.next() {
             match a.as_str() {
-                "--ticks" | "--staged" | "--tick-at" | "--carried" | "--holed" => {
+                "--ticks" | "--staged" | "--staged-counts" | "--tick-at" | "--carried" | "--holed" => {
                     it.next();
                 }
                 _ => args.push(a),
@@ -3654,14 +3690,15 @@ pub fn main(args: Vec<String>) {
         let holes: Vec<u64> = holes.chunks(2).filter(|x| seen.insert(x[0])).flatten().copied().collect();
         // a why asked of a staged fact in the next tick is said as this tick derived it
         let mut whys_past: Vec<u64> = Vec::new();
-        if explain || !whys.is_empty() {
+        if explain || !whys.is_empty() || (hand && prog.wit && HOLD.load(std::sync::atomic::Ordering::Relaxed)) {
             let sets = kept_sets.lock().unwrap();
+            let shards = Shard::of(&sets);
+            let places = why::At::of_shards(&shards);
             for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.contains("@next[")) {
                 for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
                     let t = why::text(&prog, i, row);
                     for all in [false, true] {
-                        let shards = Shard::of(&sets);
-                        let (txt, _) = why::Why::new(&prog, &shards, session.as_mut()).past().ask(&t, all);
+                        let (txt, _) = why::Why::with(&prog, &shards, places.clone(), session.as_mut()).past().ask(&t, all);
                         if let Some((k, c)) = why::carried(&txt, at) {
                             whys_past.extend([d.str(&why::past_key(&k, all)), d.str(&c)]);
                         }
@@ -3732,9 +3769,8 @@ pub fn main(args: Vec<String>) {
                             let b = crate::engine::EXPLAIN_WHYNOT_BOUNDS;
                             // walked over the rows, as a run's whynot is; the current engine's store where the walk cannot read it
                             let walked = s.eval.parse_lit(&q).ok().and_then(|lit| {
-                                let open = !prog.conflicts.lock().unwrap().is_empty();
                                 let shards = Shard::of(&sets);
-                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &shards, open, &unk_rows.lock().unwrap()).staged(&staged_in);
+                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &shards, &unk_rows.lock().unwrap()).staged(&staged_in);
                                 crate::wn::whynot(&mut rows, &lit, &b, Some(q.trim())).ok()
                             });
                             match walked {

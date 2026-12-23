@@ -1609,7 +1609,12 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             }
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
-        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
+        Q::Why(l) | Q::WhyAll(l) | Q::Whynot(l) | Q::WhynotAll(l) if s.outside(l).is_some() => {
+            let e = s.outside(l).unwrap_or_default();
+            refused = true;
+            (e.clone(), serde_json::json!({ "ok": false, "error": e }))
+        }
+        Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).filter(|t| t.is_ok() || !s.on_demand(l)).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
             // (a proof that stopped short says where and what goes on from there)
             Ok(t) => { partial = rofl::mesh::why_partial(&t); (t.clone(), serde_json::json!({ "ok": true, "text": t, "partial": partial })) }
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
@@ -1663,8 +1668,11 @@ fn told(l: &str, all: bool, plain: bool) -> Option<Result<String, String>> {
     if *holds {
         return Some(Ok(text.to_string()));
     }
+    if text.trim_end() == rofl::mesh::UNGROUND {
+        return Some(Err(text.trim_end().to_string()));
+    }
     // a fact that does not hold is refused; a world without aggregates names the question as it was typed
-    let (k, _) = text.split_once(" does not hold; try: whynot ")?;
+    let Some((k, _)) = text.split_once(" does not hold; try: whynot ") else { return Some(if plain { Err(text.to_string()) } else { Ok(text.to_string()) }) };
     Some(Err(if plain { format!("{k} does not hold; try: whynot {l}") } else { text.to_string() }))
 }
 

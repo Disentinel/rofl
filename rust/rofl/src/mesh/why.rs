@@ -170,6 +170,8 @@ pub struct Why<'a> {
     sites: Option<HashMap<val::Val, (val::Val, val::Val)>>,
     /// The lattice facts whose members chosen above cited each other round: each said by its lowest derivation.
     lowered: HashSet<u64>,
+    /// The atoms the alternating fixpoint left undefined, read when one is told.
+    paradox: Option<paradox::Paradox>,
     /// The telling the running one waits for: a derivation is told on the heap, a frame a future, not a call.
     pending: Option<Told<'a>>,
 }
@@ -204,6 +206,8 @@ macro_rules! call {
         }
     }};
 }
+
+mod paradox;
 
 impl<'a> Why<'a> {
     /// Tell `first` and what it waits for, each on a stack of its own on the heap, as deep as the derivation goes.
@@ -388,13 +392,24 @@ fn normal(ask: &str) -> String {
     }
 }
 
+pub const UNGROUND: &str = "why needs a ground literal";
+
+/// Whether a question names one fact: no variable in it, nor in its book.
+fn named_whole(want: &str) -> bool {
+    use crate::rofl_parse::{self, Book};
+    let mut h = crate::term::Heap::default();
+    let Ok(cs) = rofl_parse::parse(&mut h, &format!("{want}.")) else { return true };
+    let [c] = cs.as_slice() else { return true };
+    !matches!(c.head.book, Book::Var(_)) && c.head.args.iter().all(|a| h.is_ground(*a))
+}
+
 impl<'a> Why<'a> {
     pub fn new(prog: &'a Program, sets: &'a [Shard<'a>], session: Option<&'a mut crate::session::Session>) -> Why<'a> {
         Why::with(prog, sets, At::of_shards(sets), session)
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, shared: HashMap::default(), cyclic: false, ranks: false, ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, shared: HashMap::default(), cyclic: false, ranks: false, ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, paradox: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -409,6 +424,9 @@ impl<'a> Why<'a> {
         let spelled = if ask.contains("set(") { self.session.as_deref_mut().and_then(|s| s.spelled(ask)) } else { None };
         let want = normal(spelled.as_deref().unwrap_or(ask));
         self.query = want.clone();
+        if !named_whole(&want) {
+            return (format!("{UNGROUND}\n\n"), false);
+        }
         if let Some(s) = self.session.as_deref_mut() {
             s.eval.renames_from(0);
         }
@@ -422,6 +440,9 @@ impl<'a> Why<'a> {
             Some((f, _)) => {
                 let wp = Wp(&mut self);
                 Why::drive(wp, Why::tell(wp, f, 0, all));
+                if self.query.starts_with("unknown[") {
+                    self.unfounded();
+                }
                 self.short(all);
                 self.out.push('\n');
                 (self.out, true)
@@ -475,7 +496,11 @@ impl<'a> Why<'a> {
     }
 
     fn shrug(&self, want: &str) -> Option<String> {
-        shrug_text(self.prog, self.sets, want)
+        let mut h = crate::term::Heap::default();
+        let cs = crate::rofl_parse::parse(&mut h, &format!("{want}.")).ok()?;
+        let [c] = cs.as_slice() else { return None };
+        let crate::rofl_parse::Book::Named(b) = c.head.book else { return None };
+        shrug_text(self.prog, self.sets, &h, (h.name(c.head.rel), Some(h.name(b)), &c.head.args))
     }
 
     fn show(&self, f: u64) -> String {
@@ -520,6 +545,18 @@ impl<'a> Why<'a> {
         }
         self.out.push_str(s);
         self.out.push('\n');
+    }
+
+    /// A negated premise that held, and the whynot of what it negates.
+    fn fails(&mut self, depth: usize, fact: &str) {
+        self.line(depth, &format!("not {fact} [finite failure]"));
+        let (prog, sets) = (self.prog, self.sets);
+        if let Some(s) = self.session.as_deref_mut().filter(|_| !self.past && !fact.contains('?')) {
+            let t = neg_demo(&mut s.eval, fact, prog, sets, &mut self.made).unwrap_or_default();
+            for l in t.lines().filter(|l| !l.is_empty()) {
+                self.line(depth + 1, l);
+            }
+        }
     }
 
     /// An aggregate's value with the members it folded, each with its derivation.
@@ -1550,13 +1587,7 @@ impl<'a> Why<'a> {
                 }
                 B::Neg(a) => {
                     let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
-                    me.line(depth, &format!("not {fact} [finite failure]"));
-                    if let Some(s) = me.session.as_deref_mut().filter(|_| !me.past) {
-                        let t = if fact.contains('?') { String::new() } else { neg_demo(&mut s.eval, &fact, prog, me.sets, &mut me.made).unwrap_or_default() };
-                        for l in t.lines().filter(|l| !l.is_empty()) {
-                            me.line(depth + 1, l);
-                        }
-                    }
+                    me.fails(depth, &fact);
                 }
                 B::Op(op, l, r) => {
                     if op == "is" || op == "=" {
@@ -2394,7 +2425,7 @@ impl<'a> Why<'a> {
             return out;
         }
         let def = &self.prog.trees[t];
-        while let Some(q) = def.ix.get().and_then(|ix| ix.get().parent(d)) {
+        while let Some(q) = self.prog.closure(t, self.sets).parent(d) {
             out.push(crate::mesh::eval::fid(def.of, &[q, d]));
             if q == p {
                 break;
@@ -2802,14 +2833,23 @@ impl<'a> Why<'a> {
     fn walked(&self, want: &str) -> Option<(usize, val::Val, val::Val)> {
         let name = want.split('(').next()?;
         let (t, def) = self.prog.trees.iter().enumerate().find(|(_, d)| self.prog.rels[d.rel].name == name)?;
-        let ix = def.ix.get()?.get();
-        let mut hit = None;
-        ix.each(None, None, None, |p, d| {
-            if hit.is_none() && text(self.prog, def.rel, &[p, d]) == want {
-                hit = Some((t, p, d));
+        let ix = self.prog.closure(t, self.sets);
+        let mut below = String::from(",");
+        ix.nodes().find_map(|d| {
+            below.truncate(1);
+            val::dict().canon(d, &mut below);
+            below.push(')');
+            if !want.ends_with(&below) {
+                return None;
             }
-        });
-        hit
+            let mut hit = None;
+            ix.each(None, Some(d), None, |p, d| {
+                if hit.is_none() && text(self.prog, def.rel, &[p, d]) == want {
+                    hit = Some((t, p, d));
+                }
+            });
+            hit
+        })
     }
 
     /// A pair of a tree's closure, by the edges up from the descendant to the ancestor.
@@ -2820,7 +2860,7 @@ impl<'a> Why<'a> {
         if !me.seen.insert(crate::mesh::eval::fid(def.rel, &[p, d])) {
             return me.line(depth, &format!("{head} [above]"));
         }
-        let Some(q) = def.ix.get().and_then(|ix| ix.get().parent(d)) else {
+        let Some(q) = me.prog.closure(t, me.sets).parent(d) else {
             return me.line(depth, &format!("{head} [no edge kept]"));
         };
         if q == p {
@@ -2869,6 +2909,9 @@ impl<'a> Why<'a> {
         if !all && me.prog.lemma.get(rel as usize).copied().unwrap_or(false) {
             let at = me.row(f).unwrap_or_default().into_iter().find_map(|v| me.site(v));
             return me.line(depth, &format!("{head} [lemma{}]", at.map(|a| format!(" {a}")).unwrap_or_default()));
+        }
+        if me.is_paradox(rel, f) {
+            return call!(me, wp, Why::tell_undefined(wp, f, head, depth, all));
         }
         let mut wits = me.wits(f);
         // a fact given and derived is told by a derivation that does not rest on itself, as the current engine's
@@ -3007,6 +3050,7 @@ impl<'a> Why<'a> {
                 }
                 let id = me.rule_id(first).to_string();
                 me.line(depth, &format!("{head}  <= {id} @tick 0"));
+                me.meets(rel, f);
                 me.path.insert(f);
                 me.head = Some(f);
                 call!(me, wp, Why::body(wp, 0, first.to_vec(), depth + 1, all));
@@ -3107,7 +3151,7 @@ fn neg_text(prog: &Program, rel: usize, args: &[T], slots: &[val::Val], bound: &
     }
     // a lattice's settled values are read as the lattice
     let rel = prog.rels.iter().position(|r| r.fin == Some(rel)).unwrap_or(rel);
-    let mut s = prog.rels[rel].name.clone();
+    let mut s = prog.rels[rel].name.replacen("$wfs[", "[", 1);
     if !args.is_empty() {
         s.push('(');
         let mut free = Vec::new();
@@ -3170,7 +3214,7 @@ fn subst(text: &str, names: &[String], slots: &[val::Val], bound: &[bool]) -> St
     out
 }
 
-fn list_of(mut l: val::Val) -> Vec<val::Val> {
+pub(crate) fn list_of(mut l: val::Val) -> Vec<val::Val> {
     let d = val::dict();
     let mut out = Vec::new();
     while let Some(val::Entry::Func(n, a)) = d.get(l) {
@@ -3181,6 +3225,14 @@ fn list_of(mut l: val::Val) -> Vec<val::Val> {
         l = a[1];
     }
     out
+}
+
+/// The cases `c(Is, Value)` of a value that depends on one not known.
+pub(crate) fn cases_of(l: val::Val) -> Vec<(val::Val, val::Val)> {
+    list_of(l).into_iter().filter_map(|c| match val::dict().get(c) {
+        Some(val::Entry::Func(_, a)) if a.len() == 2 => Some((a[0], a[1])),
+        _ => None,
+    }).collect()
 }
 
 /// A term as `rofl why` writes it: a list in brackets.
@@ -3197,6 +3249,11 @@ pub fn pretty(v: val::Val) -> String {
             format!("_[{}{ex}]", label_text(a[0]))
         }
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("_[{}]", label_text(v)),
+        // a value that depends on one not known: `[label: case -> value, else value]`
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$by") && a.len() == 4 => {
+            let cases = cases_of(a[2]).into_iter().map(|(c, v)| format!("{} -> {}", pretty(c), pretty(v))).collect::<Vec<_>>().join(", ");
+            format!("[{}: {cases}, else {}]", label_text(a[0]), pretty(a[1]))
+        }
         Some(val::Entry::Func(n, a)) => {
             let mut s = String::new();
             d.show(n, &mut s);
@@ -3219,46 +3276,6 @@ fn label_text(l: val::Val) -> String {
         Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("$lbl") && a.len() >= 2 => format!("{}.{}", pretty(a[0]), val::as_int(a[1]).unwrap_or(0)),
         _ => pretty(l),
     }
-}
-
-/// Whether `s` is `pat` with each `_` argument some term.
-fn fits(pat: &str, s: &str) -> bool {
-    let p: Vec<char> = pat.chars().collect();
-    let t: Vec<char> = s.chars().collect();
-    fn go(p: &[char], t: &[char]) -> bool {
-        match p.first() {
-            None => t.is_empty(),
-            Some('_') if p.get(1).is_none_or(|c| *c == ',' || *c == ')' || *c == '[') => {
-                // one term: up to a comma or close at depth 0; `_[...]` is a value not known, any term too
-                let mut rest = &p[1..];
-                if rest.first() == Some(&'[') {
-                    let mut depth = 0i32;
-                    let end = rest.iter().position(|c| {
-                        depth += match c { '[' | '(' => 1, ']' | ')' => -1, _ => 0 };
-                        depth == 0
-                    });
-                    let Some(end) = end else { return false };
-                    rest = &rest[end + 1..];
-                }
-                let mut depth = 0i32;
-                for i in 0..=t.len() {
-                    if i > 0 && depth == 0 && go(rest, &t[i..]) {
-                        return true;
-                    }
-                    match t.get(i) {
-                        Some('(') | Some('[') => depth += 1,
-                        Some(')') | Some(']') if depth > 0 => depth -= 1,
-                        Some(',') | Some(')') if depth == 0 => return false,
-                        None => return false,
-                        _ => {}
-                    }
-                }
-                false
-            }
-            Some(c) => t.first() == Some(c) && go(&p[1..], &t[1..]),
-        }
-    }
-    pat.contains('_') && go(&p, &t)
 }
 
 /// The group of aggregate `ai` that a derivation read empty, if it read one.
@@ -3545,53 +3562,72 @@ fn shrugs(prog: &Program, sets: &[Shard]) -> Vec<[val::Val; 3]> {
     })).collect()
 }
 
-/// A fact that is a shrug, and the roots it rests on, as `rofl why` says them.
-pub fn shrug_text(prog: &Program, sets: &[Shard], want: &str) -> Option<String> {
-    let rows = shrugs(prog, sets);
+/// Whether a shrug's target names the question: one with a variable in it names every value there, a value not
+/// known is any it is not known to differ from, and `every(R)` is each tuple of R in any book.
+fn shrug_names(h: &crate::term::Heap, (name, asked_book, asked): (&str, Option<&str>, &[crate::term::Term]), target: val::Val) -> bool {
     let d = val::dict();
-    let key = |t: val::Val| -> String {
-        // `in(Book, Atom)` is the atom in its book; anything else is in main
-        let (book, atom) = match d.get(t) {
-            Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => (d.text(a[0]).unwrap_or_default(), a[1]),
-            _ => ("main".to_string(), t),
-        };
-        let s: String = pretty(atom).chars().filter(|c| !c.is_whitespace()).collect();
-        let end = s.find('(').unwrap_or(s.len());
-        format!("{}[{book}]{}", &s[..end], &s[end..])
+    let (book, at) = match d.get(target) {
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => (d.text(a[0]).unwrap_or_default(), a[1]),
+        _ => ("main".to_string(), target),
     };
-    // an unknown value in a target stands for any value asked there
-    let row = rows.iter().find(|r| key(r[0]) == want).or_else(|| rows.iter().find(|r| fits(&key(r[0]), want)))?;
-    let say = |r: &[val::Val; 3]| -> String {
-        let reason = d.text(r[1]).unwrap_or_default();
-        let mut meta = pretty(r[2]);
-        if let Some(t) = d.text(r[2]).as_deref().and_then(crate::shrug::cause_text) {
-            meta = format!("{meta}, {t}");
+    let (rel, args) = match d.get(at) {
+        Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("every") && a.len() == 1 => return d.text(a[0]).as_deref() == Some(name),
+        Some(val::Entry::Func(n, a)) => (d.text(n), a.to_vec()),
+        _ => (d.text(at), Vec::new()),
+    };
+    let mut bound = crate::mesh::HashMap::default();
+    asked_book.is_none_or(|b| b == book) && rel.as_deref() == Some(name) && args.len() == asked.len() && asked.iter().zip(&args).all(|(a, v)| super::wn::may_match(h, *a, *v, &mut bound))
+}
+
+/// A question that is a shrug, and the roots it rests on, as `rofl why` says them: each row that names it, by its key.
+pub fn shrug_text(prog: &Program, sets: &[Shard], h: &crate::term::Heap, asked: (&str, Option<&str>, &[crate::term::Term])) -> Option<String> {
+    let mut rows = shrugs(prog, sets);
+    let d = val::dict();
+    let mut keyed: Vec<(String, [val::Val; 3])> = rows.drain(..).map(|r| {
+        let mut k = String::new();
+        for v in r {
+            d.canon(v, &mut k);
+            k.push(',');
         }
-        format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), crate::shrug::reason_text(&reason).unwrap_or(""))
-    };
-    let mut out = say(row) + "\n";
-    out.push_str(&widened_lines(prog, row[0], "  "));
-    if let Some(val::Entry::Func(n, a)) = d.get(row[2]) {
-        if d.text(n).as_deref() == Some("from") && a.len() == 1 {
-            for root in list_of(a[0]) {
-                if let Some(r) = rows.iter().find(|r| r[0] == root) {
-                    out.push_str(&format!("  root {}\n", say(r)));
-                    out.push_str(&widened_lines(prog, root, "    "));
-                    // a rule's own fault: the rule
-                    if let Some(val::Entry::Func(n, a)) = d.get(root) {
-                        if d.text(n).as_deref() == Some("$rule") && a.len() == 1 {
-                            let id = d.text(a[0]).unwrap_or_default();
-                            if let Some(rule) = prog.rules.iter().find(|x| x.text.split(' ').next() == Some(id.as_str())) {
-                                out.push_str(&format!("    {}\n", rule.text.split_once(' ').map_or("", |x| x.1)));
-                            }
-                        }
-                    }
+        (k, r)
+    }).collect();
+    keyed.sort_by(|a, b| crate::term::cmp_js(&a.0, &b.0));
+    rows.extend(keyed.into_iter().map(|x| x.1));
+    let mut out = String::new();
+    for row in rows.iter().filter(|r| shrug_names(h, asked, r[0])) {
+        out.push_str(&format!("{}\n", shrug_line(row)));
+        out.push_str(&widened_lines(prog, row[0], "  "));
+        let Some(val::Entry::Func(n, a)) = d.get(row[2]) else { continue };
+        if d.text(n).as_deref() != Some("from") || a.len() != 1 {
+            continue;
+        }
+        for root in list_of(a[0]) {
+            for r in rows.iter().filter(|r| r[0] == root) {
+                out.push_str(&format!("  root {}\n", shrug_line(r)));
+            }
+            out.push_str(&widened_lines(prog, root, "    "));
+            // a rule's own fault: the rule
+            let Some(val::Entry::Func(n, a)) = d.get(root) else { continue };
+            if d.text(n).as_deref() == Some("$rule") && a.len() == 1 {
+                let id = d.text(a[0]).unwrap_or_default();
+                if let Some(rule) = prog.rules.iter().find(|x| x.text.split(' ').next() == Some(id.as_str())) {
+                    out.push_str(&format!("    {}\n", rule.text.split_once(' ').map_or("", |x| x.1)));
                 }
             }
         }
     }
-    out.push('\n');
-    Some(out)
+    (!out.is_empty()).then(|| out + "\n")
+}
+
+/// One shrug row as a line: its target, the reason and what it says, the rest.
+fn shrug_line(r: &[val::Val; 3]) -> String {
+    let d = val::dict();
+    let reason = d.text(r[1]).unwrap_or_default();
+    let mut meta = pretty(r[2]);
+    if let Some(t) = d.text(r[2]).as_deref().and_then(crate::shrug::cause_text) {
+        meta = format!("{meta}, {t}");
+    }
+    format!("{} is a shrug: {reason}, {}; {meta}", pretty(r[0]), crate::shrug::reason_text(&reason).unwrap_or(""))
 }
 
 /// The widened witness of a cell's hole: the declared N, each widening it took and each narrowing.
@@ -3619,8 +3655,7 @@ pub(crate) fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, s
     let lit = e.parse_lit(key).ok()?;
     let b = crate::engine::WhynotBounds { max_depth: 1, max_nodes: 64, all: true };
     let mut counter = e.rename_counter;
-    let open = !prog.conflicts.lock().unwrap().is_empty();
-    let mut rows = super::wn::Rows::over(e, prog, sets, open, made.take());
+    let mut rows = super::wn::Rows::over(e, prog, sets, made.take());
     let r = crate::wn::whynot_from(&mut rows, &lit, &b, None, &mut counter);
     *made = Some(rows.keep());
     e.rename_counter = counter;

@@ -1817,18 +1817,21 @@ impl Session {
     /// The why mesh tells of the world it evaluated and holds, where it holds and was derived there.
     /// A fact that does not hold is refused with what to ask instead; a shrug is the answer.
     fn held_why(&mut self, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
-        let mut h = self.eval.held.clone()?;
-        if !h.witnessed() {
-            // a world that keeps no derivations is evaluated again keeping them, once, to say a why
-            let mut f = self.fork();
-            f.eval.mesh_kept = Err("evaluated again to keep its derivations");
-            crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
-            let r = f.eval.run();
-            crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
-            r.ok()?;
-            h = f.eval.held.clone().filter(|w| w.witnessed())?;
-            self.eval.held = Some(h.clone());
-        }
+        let h = match self.eval.held.clone().filter(|h| h.witnessed()) {
+            Some(h) => h,
+            None => {
+                // a world that keeps no derivations is evaluated again keeping them, once, to say a why
+                let mut f = self.fork();
+                f.eval.mesh_kept = Err("evaluated again to keep its derivations");
+                crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
+                let r = f.eval.run();
+                crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
+                r.ok()?;
+                let h = f.eval.held.clone().filter(|w| w.witnessed())?;
+                self.eval.held = Some(h.clone());
+                h
+            }
+        };
         self.why_by(&h, lit, query, all)
     }
 
@@ -1855,7 +1858,8 @@ impl Session {
             }
         }
         if !t.contains(" does not hold; try: whynot ") {
-            return Some(Ok(t));
+            // a shrug is the answer, and to a world without aggregates the reason there is none
+            return Some(if self.eval.plain { Err(t) } else { Ok(t) });
         }
         // the plain explainer's refusal names the question as it was asked
         if self.eval.plain || called {
@@ -2149,6 +2153,17 @@ impl Session {
     /// A question about a relation the cone of `asks` left out is refused, never answered from what the cone holds.
     fn cone_holds(&self, lit: &reflect::Lit) -> Result<(), String> {
         self.eval.outside_cone(lit.rel).map_or(Ok(()), Err)
+    }
+
+    /// Why a question is refused: its relation is outside the cone of `asks`.
+    pub fn outside(&mut self, query: &str) -> Option<String> {
+        let lit = self.one_lit(query).ok()?;
+        self.eval.outside_cone(lit.rel)
+    }
+
+    /// Whether a question's relation is answered on demand: it holds what a call unfolds to, which no row keeps.
+    pub fn on_demand(&mut self, query: &str) -> bool {
+        self.one_lit(query).is_ok_and(|l| self.eval.demand.answers_open(l.rel))
     }
 
     fn one_lit(&mut self, query: &str) -> Result<reflect::Lit, String> {

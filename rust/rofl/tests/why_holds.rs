@@ -1,0 +1,93 @@
+//! What a question says of a fact that holds, where the rows alone do not say it: a tree's closure, a tick, a relation
+//! answered on demand, the cone of `asks`, an atom left undefined.
+
+use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Write};
+use std::process::{Command, Stdio};
+
+const TREE: &str = "e(n1, n2). e(n2, n3).\nedge(P, C) :- e(P, C).\ntree edge(P, C) closure reach.\n";
+const TICKS: &str = "d(x, y).\nd(x, z)@next :- d(x, y).\nsaid(X, Y) :- d(X, Y).\ntag n(A, counting N).\nn(A, N) :- d(A, _).\nn(A, N)@next :- n(A, _).\n";
+
+fn write(name: &str, text: &str) -> String {
+    let d = std::env::temp_dir().join(format!("rofl-why-holds-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let f = d.join(name);
+    std::fs::write(&f, text).unwrap();
+    f.to_string_lossy().into_owned()
+}
+
+fn rofl(args: &[&str]) -> (i32, String) {
+    let cache = std::env::temp_dir().join(format!("rofl-why-holds-{}/cache", std::process::id()));
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).env("XDG_CACHE_HOME", cache).output().unwrap();
+    (o.status.code().unwrap_or(-1), String::from_utf8(o.stdout).unwrap())
+}
+
+#[test]
+fn a_trees_closure_is_answered_anew_and_from_the_kept_world() {
+    let f = write("tree.rofl", TREE);
+    let k = write("tree.mesh", "");
+    std::fs::remove_file(&k).unwrap();
+    for _ in 0..2 {
+        assert_eq!(rofl(&["load", "--kept", &k, "--ask", "reach(n1, X)", &f]).1.trim(), "X = n2\nX = n3");
+        let (code, why) = rofl(&["load", "--kept", &k, "--why", "reach(n1, n3)", &f]);
+        assert_eq!(code, 0, "{why}");
+        assert!(why.starts_with("reach[main](n1,n3)  <= ") && why.contains("\n  edge[main](n2,n3)  <= "), "{why}");
+        assert_eq!(rofl(&["load", "--kept", &k, "--whynot", "reach(n1, n3)", &f]).1.trim(), "reach(n1, n3) holds; nothing to demonstrate");
+    }
+    // a premise that is a pair of the closure is met, and the walk stops at the one after it
+    let g = write("tree-read.rofl", &format!("{TREE}far(X) :- reach(n1, X), last(X).\n"));
+    let (_, t) = rofl(&["whynot", "far(n3)", &g]);
+    assert!(t.contains("failed premise: last[main](n3)"), "{t}");
+}
+
+#[test]
+fn the_last_tick_is_asked_with_its_rules_run() {
+    let f = write("ticks.rofl", TICKS);
+    let at = |q: &str, l: &str| rofl(&["load", "--ticks", "1", q, l, &f]).1;
+    assert_eq!(at("--ask", "said(x, Y)").trim(), "Y = z");
+    assert!(at("--why", "said(x, z)").starts_with("said[main](x,z)  <= "));
+    // the derivation the first tick staged counts beside the one of this tick
+    assert_eq!(at("--ask", "n(x, N)").trim(), "N = 2");
+    assert!(at("--why", "n(x, 2)").starts_with("n[main](x,2) [tag counting: the sum of 2 derivations]"));
+}
+
+#[test]
+fn serve_tells_of_the_tick_it_is_at() {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("serve").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let mut i = c.stdin.take().unwrap();
+    let why = |l: &str| json!({ "op": "why", "session": 1, "query": l });
+    for r in [json!({ "op": "fresh" }), json!({ "op": "load", "session": 1, "rofl": TICKS }), why("said(x, y)"), json!({ "op": "tick", "session": 1 }), why("said(x, z)"), why("n(x, 2)"), why("said(x, y)")] {
+        writeln!(i, "{r}").unwrap();
+    }
+    drop(i);
+    let a: Vec<Value> = BufReader::new(c.stdout.take().unwrap()).lines().map(|l| serde_json::from_str(&l.unwrap()).unwrap()).collect();
+    c.wait().unwrap();
+    assert_eq!([2, 4, 5, 6].map(|n| a[n]["ok"].as_bool().unwrap()), [true, true, true, false], "{a:?}");
+}
+
+#[test]
+fn a_question_outside_the_cone_is_refused_and_one_a_rule_asks_is_in_it() {
+    let f = write("asks.rofl", "asks(a).\ns(1).\na(X) :- s(X).\nb(X) :- s(X).\ny(X) :- s(X).\nexplain_request(why, y(X)) :- a(X).\n");
+    for q in ["--why", "--whynot"] {
+        let (code, t) = rofl(&["load", q, "b(1)", &f]);
+        assert!(code == 4 && t.starts_with("'b' is outside the asked cone"), "{code} {t}");
+    }
+    assert_eq!(rofl(&["load", "--ask", "y(X)", &f]).1.trim(), "X = 1");
+}
+
+#[test]
+fn a_call_answered_on_demand_holds_what_it_unfolds_to() {
+    let f = write("demand.rofl", "node(a). node(b).\nany(X, Y) :- node(X).\nr(X) :- any(X, 5).\n");
+    let (code, t) = rofl(&["load", "--why", "any(a, 7)", &f]);
+    assert!(code == 0 && t.starts_with("any[main](a,7)  <= "), "{code} {t}");
+}
+
+#[test]
+fn a_why_of_an_undefined_atom_walks_the_circle_that_left_it_so() {
+    let f = write("win.rofl", "semantics(well_founded).\nm(a, b). m(b, a).\nwin(X) :- m(X, Y), not win(Y).\n");
+    let (code, t) = rofl(&["load", "--why", "unknown(win(a))", &f]);
+    assert_eq!(code, 0, "{t}");
+    for part in ["not win[main](b) [undefined]", "unknown[main](win(a)) [cycle]", "unfounded set: win[main](a), win[main](b)"] {
+        assert!(t.contains(part), "{t}");
+    }
+}

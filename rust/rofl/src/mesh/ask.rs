@@ -17,7 +17,7 @@ pub struct Rows<'a> {
 pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
-        let plain = r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && prog.coned.as_ref().is_none_or(|c| c[i]);
+        let plain = r.lat.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && prog.coned.as_ref().is_none_or(|c| c[i]);
         Rows { name: &r.name, arity: r.arity, plain, n, rows }
     }).collect()
 }
@@ -26,7 +26,7 @@ use crate::session::Answer;
 use crate::term::{Heap, TermK};
 
 /// The answer, or None where the question needs what mesh does not say yet: a relation it does not hold as rows (a
-/// lattice, a tree's closure, an open answer, one of the kernel's), a world with shrugs, a set in the question, a
+/// lattice, an open answer, one of the kernel's), a world with shrugs, a set in the question, a
 /// question that does not parse as one literal (the session says why). A world its wall cut answers the rows it
 /// reached, partial: handed to the session it was copied into its store first, past the wall that had just stopped
 /// it (whole vscode: 7.5 -> 11.9 GB in 15 s, then the kernel's kill).

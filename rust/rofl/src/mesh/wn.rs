@@ -13,9 +13,7 @@ use std::sync::Arc;
 /// What a walk made of the rows to read them by, kept for the next walk over the same rows (`Rows::over`).
 #[derive(Default)]
 pub struct Made {
-    shrugs: Vec<(String, Option<Vec<Val>>)>,
     rels: HashMap<String, Vec<usize>>,
-    holed: crate::mesh::HashSet<String>,
     ix: HashMap<(usize, Vec<u64>), Vec<[u64; 2]>>,
     at: Option<std::sync::Arc<crate::mesh::why::At>>,
 }
@@ -24,24 +22,20 @@ pub struct Rows<'a> {
     pub e: &'a mut Eval,
     pub prog: &'a Program,
     pub sets: &'a [Shard<'a>],
-    /// The world holds what the walk does not say: a lattice's marks.
-    pub open: bool,
-    /// The tuples a hole left unknown, by relation, and the targets shrugs name (a relation alone: every tuple of
-    /// it): the walk does not say those, nor what reads them.
+    /// The tuples a hole left unknown, by relation.
     unknown: HashMap<usize, Vec<u64>>,
     /// Those the current engine noted as its own unknowns, whose whynot is the path back to the fault.
     noted: HashMap<usize, Vec<u64>>,
-    shrugs: Vec<(String, Option<Vec<Val>>)>,
     /// each relation by its name, one for each arity it has
     rels: HashMap<String, Vec<usize>>,
-    /// The lattices a hole names a cell or the whole of.
-    holed: crate::mesh::HashSet<String>,
     /// The rows of a relation by what a literal binds of them (`Spec`): (their key's hash, worker and row) sorted,
     /// a column: on disk past the memory wall.
     ix: HashMap<(usize, Vec<u64>), Vec<[u64; 2]>>,
     /// The facts a past tick staged, by the relation they came into (`p@next[book]`): what this tick stages into the
     /// same relation is the next tick's, not a fact here.
     staged: Option<&'a std::collections::BTreeMap<String, Vec<u64>>>,
+    /// The atoms the alternating fixpoint left undefined, by relation, where the circle that did is told.
+    undefined: Option<&'a HashMap<String, Vec<Vec<Val>>>>,
     /// Where each unknown was reached from, made when first asked.
     vias: Option<HashMap<crate::mesh::whynot::U, (crate::mesh::whynot::U, Val)>>,
     /// Each fact by its id, made when a threshold's members are first asked for their heights.
@@ -49,12 +43,8 @@ pub struct Rows<'a> {
 }
 
 impl<'a> Rows<'a> {
-    /// Whether a literal, `args` its places bound, may read a tuple a hole left unknown, in any book its own may be.
     /// The ground literal's subsumption cell is in conflict: the cell's mark, the relation and the key.
     fn conflict(&self, l: &Lit) -> Option<(Val, usize, Vec<Val>)> {
-        if !self.open {
-            return None;
-        }
         let h = &self.e.h;
         let sub = self.e.lat.algebra(l.rel).sub.as_ref()?;
         let persp = l.persp.as_atom()?;
@@ -68,6 +58,7 @@ impl<'a> Rows<'a> {
         self.prog.conflicts.lock().unwrap().contains_key(&m).then_some((m, rel, key))
     }
 
+    /// Whether a literal, `args` its places bound, may read a tuple a hole left unknown, in any book its own may be.
     fn unknown_reads(&self, l: &Lit, args: &[Option<Val>]) -> bool {
         let h = &self.e.h;
         let name = h.name(l.rel);
@@ -87,6 +78,16 @@ impl<'a> Rows<'a> {
         if !l.args.iter().all(|a| h.is_ground(*a)) {
             return None;
         }
+        if self.e.rules_of(l.rel).is_empty() {
+            // (one the world below left out is no fault of this one's)
+            let d = val::dict();
+            let list = l.args.iter().rev().fold(d.atom("$nil"), |t, a| d.func(d.atom("$cons"), &[val_of(h, *a), t]));
+            let t = d.func(d.atom("$below"), &[d.atom(h.name(l.rel)), d.atom(h.name(persp)), list]);
+            if self.hole_reason(t).is_some() {
+                return Some(Some(vec![format!("  {} is not known to hold", self.lit_said(l))]));
+            }
+        }
+        let h = &self.e.h;
         let rel = self.rel(&format!("{}[{}]", h.name(l.rel), h.name(persp)), l.args.len())?;
         if self.prog.rels[rel].lat.is_some() {
             return None;
@@ -100,21 +101,47 @@ impl<'a> Rows<'a> {
             return self.unknown.get(&rel)?.chunks(args.len().max(1)).any(fits).then_some(None).filter(|_| self.e.on_demand(l.rel).is_none());
         };
         let cur: crate::mesh::whynot::U = (false, rel, row.to_vec());
-        // told by its path where it goes back to a lattice's hole; else by its rules
-        let mut end = cur.clone();
-        let mut hops = crate::mesh::HashSet::default();
-        while let Some((from, _)) = vias.get(&end) {
-            if !hops.insert(end.clone()) {
-                break;
-            }
-            end = from.clone();
-        }
-        if !end.0 || self.e.on_demand(l.rel).is_some() {
+        // told by its path where it was reached from another; else by its rules
+        if !vias.contains_key(&cur) || self.e.on_demand(l.rel).is_some() {
             return (self.e.on_demand(l.rel).is_none()).then_some(None);
+        }
+        // (one that rests on its own negation is told by its rules: the circle is no fault to go back to)
+        let end = self.end(&cur);
+        if self.prog.rels[end.1].name.contains("$wfs[") {
+            return Some(None);
         }
         let mut lines = vec![format!("  {} is not known to hold", self.unknown_shown(&cur))];
         crate::brk!("lattice_whynot_no_path" => (); lines.extend(self.path(cur)));
         Some(Some(lines))
+    }
+
+    fn lit_said(&mut self, l: &Lit) -> String {
+        let mut key = String::new();
+        crate::store::resolved_lit_key(&mut self.e.h, l.rel, l.persp, &l.args, &Subst::default(), &mut key);
+        key
+    }
+
+    /// Where the path back from an unknown ends.
+    fn end(&mut self, u: &crate::mesh::whynot::U) -> crate::mesh::whynot::U {
+        let vias = self.vias.get_or_insert_with(|| crate::mesh::whynot::via_map(self.prog, self.sets));
+        let mut met = crate::mesh::HashSet::default();
+        let mut end = u;
+        while let Some((from, _)) = vias.get(end).filter(|_| met.insert(end)) {
+            end = from;
+        }
+        end.clone()
+    }
+
+    /// Whether what left `u` unknown is a circle through a negation, which the alternating fixpoint left undefined, and
+    /// no hole.
+    fn circles(&mut self, u: &crate::mesh::whynot::U) -> bool {
+        let end = self.end(u);
+        let name = self.prog.rels[end.1].name.replacen("$wfs[", "[", 1);
+        let Some((name, book)) = name.split_once('[') else { return false };
+        let d = val::dict();
+        let atom = if end.2.is_empty() { d.atom(name) } else { d.func(d.atom(name), &end.2) };
+        let Some(rel) = self.rel(&format!("unknown[{book}"), 1) else { return false };
+        self.sets.iter().any(|sh| sh[rel].held().any(|r| r[0] == atom))
     }
 
     /// Each step back from an unknown to the fault: the rule, and what it was reached from.
@@ -157,6 +184,9 @@ impl<'a> Rows<'a> {
         }
         let d = val::dict();
         let args: Vec<String> = key.iter().map(|v| {
+            if unknown_in(*v) && *v != d.atom("$unknown_value") {
+                return crate::mesh::why::pretty(*v);
+            }
             let mut t = String::new();
             d.canon(*v, &mut t);
             t.replace("$unknown_value", "_")
@@ -214,31 +244,28 @@ impl<'a> Rows<'a> {
                 }
             }
         }
-        // a tick's `p@next` facts are those a past tick staged, given to this one as facts of `p`
-        if let Some(st) = self.staged.filter(|_| name.contains("@next[")) {
-            let given = st.get(&name.replacen("@next[", "[", 1)).map_or(&[][..], Vec::as_slice);
+        // facts no set holds: a tick's `p@next`, which a past tick staged and this one was given as facts of `p`, and
+        // the pairs of a tree's closure
+        let walk = self.prog.trees.iter().position(|t| t.rel == rel).map(|t| self.prog.closure(t, self.sets));
+        let staged = self.staged.filter(|_| name.contains("@next["));
+        if walk.is_some() || staged.is_some() {
+            let mut pairs = Vec::new();
+            if let Some(tree) = walk {
+                let at = |i: usize| (spec[i] == 1).then(|| val_of(&self.e.h, args[i]));
+                tree.each(at(0), at(1), None, |p, d| pairs.extend([p, d]));
+            }
+            let given = staged.and_then(|st| st.get(&name.replacen("@next[", "[", 1))).unwrap_or(&pairs);
             let pats: Vec<Pat> = args.iter().map(|a| pat(&self.e.h, *a)).collect();
-            let d = val::dict();
-            let mut out: Vec<(String, &[Val])> = Vec::new();
+            let mut first = First::new(&name, limit);
             for row in given.chunks(args.len().max(1)).filter(|r| r.len() == args.len()) {
                 let mut bound: Vec<(Sym, Val)> = Vec::new();
-                if !pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
-                    continue;
+                if pats.iter().zip(row).all(|(p, v)| fits(p, *v, &mut bound)) {
+                    first.see(row, row);
                 }
-                let mut k = format!("{name}(");
-                for (j, v) in row.iter().enumerate() {
-                    if j > 0 {
-                        k.push(',');
-                    }
-                    d.canon(*v, &mut k);
-                }
-                k.push(')');
-                out.push((k, row));
             }
-            out.sort_by(|x, y| cmp_js(&x.0, &y.0));
-            let n = out.len();
             let h = &mut self.e.h;
-            let first = out.into_iter().take(limit).filter_map(|(k, row)| {
+            let n = first.n;
+            let first = first.kept.into_iter().filter_map(|(k, row)| {
                 let row: Vec<Term> = row.iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect();
                 unify_all(h, &args, &row, s).map(|s2| (s2, k))
             }).collect();
@@ -254,12 +281,8 @@ impl<'a> Rows<'a> {
         } else {
             Box::new(found.into_iter())
         };
-        let d = val::dict();
         let pats: Vec<Pat> = if plain { Vec::new() } else { args.iter().map(|a| pat(&self.e.h, *a)).collect() };
-        // how many match, and the first `limit` by their keys: no more held than those
-        let mut n = 0usize;
-        let mut out: Vec<(String, u32, u32)> = Vec::new();
-        let mut k = String::new();
+        let mut first = First::new(&name, limit);
         for (w, i) in cands {
             let set = &self.sets[w as usize][rel];
             let row = if set.w == 0 { &[][..] } else { set.row(i as usize) };
@@ -279,25 +302,11 @@ impl<'a> Rows<'a> {
             if !fits_row {
                 continue;
             }
-            n += 1;
-            k.clear();
-            k.push_str(&name);
-            k.push('(');
-            for (j, v) in row.iter().enumerate() {
-                if j > 0 {
-                    k.push(',');
-                }
-                d.canon(*v, &mut k);
-            }
-            k.push(')');
-            if out.len() < limit || out.last().is_some_and(|x| cmp_js(&k, &x.0).is_lt()) {
-                let at = out.partition_point(|x| cmp_js(&x.0, &k).is_le());
-                out.insert(at, (k.clone(), w, i));
-                out.truncate(limit);
-            }
+            first.see(row, (w, i));
         }
+        let n = first.n;
         let h = &mut self.e.h;
-        let first = out.into_iter().filter_map(|(k, w, i)| {
+        let first = first.kept.into_iter().filter_map(|(k, (w, i))| {
             let set = &self.sets[w as usize][rel];
             let row: Vec<Term> = if set.w == 0 { Vec::new() } else { set.row(i as usize).iter().map(|v| crate::mesh::whynot::term_in(h, *v)).collect() };
             unify_all(h, &args, &row, s).map(|s2| (s2, k))
@@ -322,7 +331,7 @@ impl<'a> Rows<'a> {
         self.rels.get(name)?.first().copied()
     }
 
-    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Shard<'a>], open: bool, unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
+    pub fn new(e: &'a mut Eval, prog: &'a Program, sets: &'a [Shard<'a>], unk: &[(usize, Vec<u64>)]) -> Rows<'a> {
         let mut unknown: HashMap<usize, Vec<u64>> = HashMap::default();
         let mut noted: HashMap<usize, Vec<u64>> = HashMap::default();
         for (i, rows) in unk {
@@ -334,37 +343,32 @@ impl<'a> Rows<'a> {
                 }
             }
         }
-        let Made { shrugs, rels, holed, ix, at } = Self::made(prog, sets);
-        Rows { e, prog, sets, open, unknown, noted, shrugs, rels, holed, ix, staged: None, vias: None, at }
+        let Made { rels, ix, at } = Self::made(prog);
+        Rows { e, prog, sets, unknown, noted, rels, ix, staged: None, undefined: None, vias: None, at }
     }
 
     /// The walk over rows an earlier walk read, no tuple of them left unknown.
-    pub fn over(e: &'a mut Eval, prog: &'a Program, sets: &'a [Shard<'a>], open: bool, made: Option<Made>) -> Rows<'a> {
-        let Made { shrugs, rels, holed, ix, at } = made.unwrap_or_else(|| Self::made(prog, sets));
-        Rows { e, prog, sets, open, unknown: HashMap::default(), noted: HashMap::default(), shrugs, rels, holed, ix, staged: None, vias: None, at }
+    pub fn over(e: &'a mut Eval, prog: &'a Program, sets: &'a [Shard<'a>], made: Option<Made>) -> Rows<'a> {
+        let Made { rels, ix, at } = made.unwrap_or_else(|| Self::made(prog));
+        Rows { e, prog, sets, unknown: HashMap::default(), noted: HashMap::default(), rels, ix, staged: None, undefined: None, vias: None, at }
     }
 
     pub fn keep(self) -> Made {
-        Made { shrugs: self.shrugs, rels: self.rels, holed: self.holed, ix: self.ix, at: self.at }
+        Made { rels: self.rels, ix: self.ix, at: self.at }
     }
 
-    fn made(prog: &Program, sets: &[Shard]) -> Made {
+    fn made(prog: &Program) -> Made {
         let mut rels: HashMap<String, Vec<usize>> = HashMap::default();
         for (i, r) in prog.rels.iter().enumerate() {
             rels.entry(r.name.clone()).or_default().push(i);
         }
-        let d = val::dict();
-        let mut holed = crate::mesh::HashSet::default();
-        for (h, sh) in prog.hole.iter().flat_map(|&h| sets.iter().map(move |sh| (h, sh))) {
-            for i in 0..sh[h].n {
-                if let Some(val::Entry::Func(f, a)) = d.get(sh[h].row(i)[0]) {
-                    if d.text(f).as_deref() == Some("$lattice") && a.len() >= 2 {
-                        holed.insert(format!("{}[{}]", d.text(a[0]).unwrap_or_default(), d.text(a[1]).unwrap_or_else(|| "main".into())));
-                    }
-                }
-            }
-        }
-        Made { shrugs: shrugged(prog, sets), rels, holed, ..Made::default() }
+        Made { rels, ..Made::default() }
+    }
+
+    /// The walk that meets an undefined atom as a premise that holds.
+    pub fn undefined(mut self, by_rel: &'a HashMap<String, Vec<Vec<Val>>>) -> Rows<'a> {
+        self.undefined = Some(by_rel);
+        self
     }
 
     /// The walk of a tick: a `p@next` fact is one a past tick staged.
@@ -411,6 +415,40 @@ impl<'a> Rows<'a> {
         let h = val::hash_row(seed, key);
         let at = ix.partition_point(|x| x[0] < h);
         ix[at..].iter().take_while(|x| x[0] == h).map(|x| ((x[1] >> 32) as u32, x[1] as u32)).collect()
+    }
+}
+
+/// How many rows of a relation match, and the first `limit` by their keys: no more held than those.
+struct First<'a, R> {
+    name: &'a str,
+    limit: usize,
+    n: usize,
+    kept: Vec<(String, R)>,
+    key: String,
+}
+
+impl<'a, R> First<'a, R> {
+    fn new(name: &'a str, limit: usize) -> First<'a, R> {
+        First { name, limit, n: 0, kept: Vec::new(), key: String::new() }
+    }
+
+    fn see(&mut self, row: &[Val], at: R) {
+        self.n += 1;
+        self.key.clear();
+        self.key.push_str(self.name);
+        self.key.push('(');
+        for (j, v) in row.iter().enumerate() {
+            if j > 0 {
+                self.key.push(',');
+            }
+            val::dict().canon(*v, &mut self.key);
+        }
+        self.key.push(')');
+        if self.kept.len() < self.limit || self.kept.last().is_some_and(|x| cmp_js(&self.key, &x.0).is_lt()) {
+            let i = self.kept.partition_point(|x| cmp_js(&x.0, &self.key).is_le());
+            self.kept.insert(i, (self.key.clone(), at));
+            self.kept.truncate(self.limit);
+        }
     }
 }
 
@@ -475,6 +513,29 @@ impl Facts for Rows<'_> {
         self.e.plain
     }
 
+    fn undefined(&mut self, l: &Lit, s: &Subst) -> Vec<(Subst, String)> {
+        let Some(by_rel) = self.undefined else { return Vec::new() };
+        let h = &mut self.e.h;
+        let Some(persp) = walk(h, l.persp, s).as_atom() else { return Vec::new() };
+        let Some(rows) = by_rel.get(&format!("{}[{}]", h.name(l.rel), h.name(persp))) else { return Vec::new() };
+        let mut out = Vec::new();
+        for row in rows.iter().filter(|r| r.len() == l.args.len()) {
+            let mut s2 = Some(s.clone());
+            for (a, v) in l.args.iter().zip(row) {
+                let Some(cur) = s2.take() else { break };
+                let t = crate::mesh::whynot::term_in(h, *v);
+                s2 = unify(h, *a, t, &cur);
+            }
+            if let Some(s2) = s2 {
+                let mut key = String::new();
+                crate::store::resolved_lit_key(h, l.rel, l.persp, &l.args, &s2, &mut key);
+                out.push((s2, key));
+            }
+        }
+        out.sort_by(|a, b| cmp_js(&a.1, &b.1));
+        out
+    }
+
     fn rules_of(&self, rel: Sym) -> Vec<Arc<ERule>> {
         self.e.on_demand(rel).unwrap_or_else(|| self.e.rules_of(rel))
     }
@@ -533,37 +594,12 @@ impl Facts for Rows<'_> {
         (usize::try_from(self.e.budget).unwrap_or(usize::MAX), usize::try_from(self.e.space).unwrap_or(usize::MAX))
     }
 
-    fn special_known(&mut self, l: &Lit) -> Option<Beyond> {
-        match self.special(l) {
-            Some(Beyond(r)) if r == "an unknown tuple" => None,
-            b => b,
-        }
-    }
-
     fn called(&mut self, l: &Lit) -> Result<Vec<Subst>, Beyond> {
         let rows = self.stored(l, &Subst::default(), usize::MAX)?.1;
         // (a place a call's answer leaves open holds for any value: the question's variable stays free there)
         let h = &self.e.h;
         let open = |t: &Term| t.as_atom().is_some_and(|a| h.name(a) == "$any_value");
         Ok(rows.into_iter().map(|(s, _)| s.into_iter().filter(|(_, t)| !open(t)).collect()).collect())
-    }
-
-    fn special(&mut self, l: &Lit) -> Option<Beyond> {
-        // (a world with conflicts is said only of a cell in conflict: its hole and the values its dominance is no
-        // order over)
-        if self.open && self.conflict(l).is_none() {
-            return Some(Beyond("a world with conflicts".into()));
-        }
-        let h = &self.e.h;
-        let name = h.name(l.rel).to_string();
-        if self.shrugs.iter().any(|(r, t)| *r == name && t.is_none()) {
-            return Some(Beyond("a shrug of a whole relation".into()));
-        }
-        let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
-        if self.unknown_reads(l, &args) && self.not_known_at(l).is_none() && self.lattice_hole(l).is_none() {
-            return Some(Beyond("an unknown tuple".into()));
-        }
-        None
     }
 
     fn lattice_hole(&mut self, l: &Lit) -> Option<Vec<String>> {
@@ -663,11 +699,14 @@ impl Facts for Rows<'_> {
         let Some(rel) = rel_in(&self.rels, self.prog, &format!("{}[{}]", h.name(l.rel), h.name(persp)), l.args.len()) else { return false };
         let args: Vec<Option<Val>> = l.args.iter().map(|a| { let t = resolve(h, *a, s); h.is_ground(t).then(|| val_of(h, t)) }).collect();
         let n = args.len().max(1);
-        self.noted.get(&rel).is_some_and(|rows| rows.chunks(n).any(|row| row.len() == args.len() && !(positive && row.iter().any(|v| unknown_in(*v))) && args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| may_be(a, *v)))))
+        let Some(rows) = self.noted.get(&rel) else { return false };
+        let read: Vec<Vec<Val>> = rows.chunks(n).filter(|row| row.len() == args.len() && !(positive && row.iter().any(|v| unknown_in(*v))) && args.iter().zip(row.iter()).all(|(a, v)| a.is_none_or(|a| may_be(a, *v)))).map(<[Val]>::to_vec).collect();
+        read.into_iter().any(|row| !self.circles(&(false, rel, row)))
     }
 
-    fn shrug(&mut self, key: &str) -> Option<String> {
-        crate::mesh::why::shrug_text(self.prog, self.sets, key)
+    fn shrug(&mut self, l: &Lit) -> Option<String> {
+        let h = &self.e.h;
+        crate::mesh::why::shrug_text(self.prog, self.sets, h, (h.name(l.rel), l.persp.as_atom().map(|b| h.name(b)), &l.args))
     }
 
     fn unknown(&mut self, l: &Lit, s: &Subst) -> bool {
@@ -688,9 +727,6 @@ impl Facts for Rows<'_> {
             return Ok(None);
         }
         let full = format!("{name}[{book}]");
-        if self.holed.contains(&full) {
-            return Err(Beyond("a cell with a hole".into()));
-        }
         let Some(r) = self.first(&full) else { return Ok(None) };
         let Some(op) = &self.prog.rels[r].lat else { return Ok(None) };
         let Some(op) = crate::cell::AggOp::from_name(op) else { return Err(Beyond("a subsumption cell".into())) };
@@ -698,12 +734,8 @@ impl Facts for Rows<'_> {
         Ok(Some(crate::wn::Cell { op, arity: self.prog.rels[r].arity, tag }))
     }
 
-    fn sub(&mut self, rel: Sym, persp: Sym) -> Result<Option<std::sync::Arc<crate::engine::Sub>>, Beyond> {
-        let Some(sub) = self.e.lat.algebra(rel).sub.clone() else { return Ok(None) };
-        if self.holed.contains(&format!("{}[{}]", self.e.h.name(rel), self.e.h.name(persp))) {
-            return Err(Beyond("a subsumption cell with a hole".into()));
-        }
-        Ok(Some(sub))
+    fn sub(&mut self, rel: Sym, _persp: Sym) -> Result<Option<std::sync::Arc<crate::engine::Sub>>, Beyond> {
+        Ok(self.e.lat.algebra(rel).sub.clone())
     }
 
     fn thr_groups(&mut self, rid: Sym, k: usize) -> Result<Vec<crate::wn::ThrGroup>, Beyond> {
@@ -848,41 +880,44 @@ fn may_be(a: Val, v: Val) -> bool {
     let d = val::dict();
     match (d.get(a), d.get(v)) {
         (_, Some(val::Entry::Atom(s))) => s == "$unknown_value",
-        (_, Some(val::Entry::Func(n, _))) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl")) => true,
+        (_, Some(val::Entry::Func(n, ys))) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) => match d.text(n).as_deref() {
+            // one known to differ from some values, and one that is among the values it depends on
+            Some("$unk") if ys.len() == 3 && !unknown_in(a) => !crate::mesh::why::list_of(ys[1]).contains(&a),
+            Some("$by") if ys.len() == 4 && !unknown_in(a) => crate::mesh::why::cases_of(ys[2]).into_iter().any(|(_, x)| may_be(a, x)) || may_be(a, ys[1]),
+            _ => true,
+        },
         (Some(val::Entry::Func(m, xs)), Some(val::Entry::Func(n, ys))) => m == n && xs.len() == ys.len() && xs.iter().zip(&ys).all(|(x, y)| may_be(*x, *y)),
         _ => false,
     }
 }
 
-/// The relations a shrug names: `R(..)`, `R`, `every(R)`, each maybe `in(Book, ..)`.
+/// Whether a tuple's value, one a hole may have left not known, may be what the question has in its place: a variable
+/// takes any value, the same one everywhere (`bound`).
+pub(crate) fn may_match(h: &Heap, a: Term, v: Val, bound: &mut crate::mesh::HashMap<crate::term::Sym, Val>) -> bool {
+    if let TermK::Var(x) = a.kind() {
+        return *bound.entry(x).or_insert(v) == v;
+    }
+    if h.is_ground(a) {
+        return may_be(val_of(h, a), v);
+    }
+    let d = val::dict();
+    match (a.kind(), d.get(v)) {
+        (_, Some(val::Entry::Atom(s))) => s == "$unknown_value",
+        (TermK::Func(i), Some(val::Entry::Func(n, ys))) => match d.text(n).as_deref() {
+            Some("$unk" | "$lbl" | "$by") => true,
+            f => f == Some(h.name(h.fname(i))) && h.fargs(i).len() == ys.len() && h.fargs(i).iter().zip(&ys).all(|(x, y)| may_match(h, *x, *y, bound)),
+        },
+        _ => false,
+    }
+}
+
 /// Whether a value is one a hole left unknown, or holds one: a shrug's target there names every value.
 fn unknown_in(v: Val) -> bool {
     let d = val::dict();
     match d.get(v) {
         Some(val::Entry::Atom(s)) => s == "$unknown_value",
-        Some(val::Entry::Func(n, a)) => matches!(d.text(n).as_deref(), Some("$unk" | "$lbl")) || a.iter().any(|x| unknown_in(*x)),
+        Some(val::Entry::Func(n, a)) => matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) || a.iter().any(|x| unknown_in(*x)),
         _ => false,
     }
 }
 
-pub fn shrugged(prog: &Program, sets: &[Shard]) -> Vec<(String, Option<Vec<Val>>)> {
-    let d = val::dict();
-    let mut out = Vec::new();
-    for (i, _) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.starts_with("shrug[")) {
-        for sh in sets {
-            for row in sh[i].held() {
-                let Some(&t) = row.first() else { continue };
-                let at = match d.get(t) {
-                    Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("in") && a.len() == 2 => a[1],
-                    _ => t,
-                };
-                match d.get(at) {
-                    Some(val::Entry::Func(n, a)) if d.text(n).as_deref() == Some("every") => out.extend(a.first().and_then(|x| d.text(*x)).map(|r| (r, None))),
-                    Some(val::Entry::Func(n, a)) => out.extend(d.text(n).map(|r| (r, Some(a.iter().map(|x| if unknown_in(*x) { crate::mesh::eval::any() } else { *x }).collect())))),
-                    _ => out.extend(d.text(at).map(|r| (r, Some(Vec::new())))),
-                }
-            }
-        }
-    }
-    out
-}
