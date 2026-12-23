@@ -222,7 +222,7 @@ shares[check](B) :- shares[check](A), inside[tree](A, B), is_async[check](B).
 of_main[check](F) :- fn_item[rust](F), target[value](F, N), binds[value](N, "main").
 of_main[check](G) :- of_main[check](F), fn_calls[rust](F, G).
 -- a call no object came to may run any of these: silent where it is not known
-of_main[check](G) :- of_main[check](F), unsure[rust](C, G), fn_around[rust](F, C).
+of_main[check](G) :- of_main[check](F), fn_around[rust](F, C), unsure[rust](C, G).
 of_main[check](G) :- of_main[check](F), fn_around[rust](F, C), unknown_call[rust](C, _), callee[value](C, M), member[value](M, _, N), fn_name[rust](G, N).
 -- `#[tokio::main]`: a runtime of its own, on a thread of its own
 of_main[check](F) :- is_async[check](F), decorated[value](A, F), inside[tree](A, X), rs_k[ast_rs](X, identifier), rs_text[ast_rs](X, "tokio").

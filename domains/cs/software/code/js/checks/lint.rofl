@@ -9,3 +9,5 @@ shape_ok(gives_up, not_closer, "no_nearest_relation: it asks that the return and
 shape_ok(gives_up, scoped_descent, "small_set: the nodes of one handler").
 shape_ok(names, scoped_descent, "small_set: the nodes of one path argument").
 shape_ok(runs_in, instance_lost, "one_fact_of_the_class: which function goes on to which, whichever call").
+lint_no_instance(chained, "a call and the call it is chained on, both written at one place").
+lint_no_instance(taken_empty, "a read and the handler of its failure, both written at one place").
