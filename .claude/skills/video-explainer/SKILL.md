@@ -35,7 +35,8 @@ Lines for the ear:
 - One thought a sentence, short. Two or three sentences a scene. Exclamation and question marks steer the intonation.
 - Digits, Latin letters and signs are misread, so the script refuses them. Write `семьдесят девять секунд`, `ви эс код`,
   `рофл`; the exact number and name stay in the picture.
-- There is no mark for stress. Where a word can be read two ways, choose another word; always write `ё`.
+- Always write `ё`. Where a word can be read two ways, put `+` before the stressed vowel for the quick voice (`все мест+а`);
+  the actor ignores the mark, so choose another word for it.
 - You cannot hear the result. Have a speech recogniser write it down (`faster-whisper`, model `medium`) and compare. A line
   heard wrong is reworded or, with the actor, spoken anew by `--again N`. It does not catch a wrong stress.
 
@@ -49,9 +50,9 @@ Two voices:
 
 The actor takes about five seconds of a four-core cloud machine for each second of speech, about ten minutes for a
 two-minute video: run it in the background. End the recording at the end of a sentence with a quarter of a second of
-silence after it: cut right after a word, that word is heard at the start of every line. A line once spoken is kept in ~/.cache/rofl/voice, and only a changed one is
-spoken again. Before recording anyone, have their consent; before using a recording made by another service, read its terms:
-Suno forbids giving its output to other models.
+silence after it: cut right after a word, that word is heard at the start of every line. A line once spoken is kept in
+~/.cache/rofl/voice, and only a changed one is spoken again. Before recording anyone, have their consent; before using a
+recording made by another service, read its terms: Suno forbids giving its output to other models.
 
 The first run installs the voice, a minute for the quick one, a few minutes and 7 GB for the actor. No key, no payment, and
 the text stays on the machine.

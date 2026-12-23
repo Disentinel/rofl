@@ -54,7 +54,7 @@ def read_lines(path):
         at, bar, text = raw.partition('|')
         if not bar:
             sys.exit(f'{path}:{n}: expected "SECONDS | text"')
-        mute = re.findall(r'[0-9A-Za-z%№≈×→+]+', text)
+        mute = re.findall(r'[0-9A-Za-z%№≈×→]+', text)
         if mute:
             sys.exit(f'{path}:{n}: the voice misreads {", ".join(mute)}: write it in Russian words')
         lines.append((float(at), text.strip()))
@@ -85,7 +85,7 @@ def speak_as(voice, lines, again):
                 from voxcpm import VoxCPM
                 model = VoxCPM.from_pretrained(str(weights), load_denoiser=False, optimize=False)
             print(f'line {n} of {len(lines)}', file=sys.stderr)
-            sound = model.generate(text=text, reference_wav_path=str(voice), prompt_wav_path=str(voice), prompt_text=said)
+            sound = model.generate(text=text.replace('+', ''), reference_wav_path=str(voice), prompt_wav_path=str(voice), prompt_text=said)
             soundfile.write(take, sound, model.tts_model.sample_rate)
         sound, rate = soundfile.read(take, dtype='float32')
         assert rate == RATE, f'{take}: {rate} Hz'
