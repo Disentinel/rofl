@@ -41,6 +41,7 @@ free[walk](what(X))     :- kw[walk](X).
 j_what[walk](T, A)      :- tok[walk](T), jobs[walk](T, what(A)).
 lit_tok[walk](T)        :- j_what[walk](T, _).
 lit_tok[walk](T)        :- j_tok[walk](T, U), lit_tok[walk](U).
+value_end[walk](E)      :- no_object[walk](E).
 open_lit[walk](E, T)    :- does[walk](E, T), lit_tok[walk](T), value_end[walk](E).
 open_lit[walk](E, U)    :- open_lit[walk](E, T), j_tok[walk](T, U), lit_tok[walk](U).
 does[walk](E, J)        :- out[walk](F, J), lit_tok[walk](J), src[walk](ret(F), E), value_end[walk](E).

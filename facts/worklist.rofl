@@ -4878,7 +4878,16 @@ work(w_cargo_tests_ci_does_not_run,
 work_state(w_cargo_tests_ci_does_not_run, open).
 work(w_js_v8_super_is_the_base_class,
   "`super.m()` HAS NO CALLEE SINCE A CALL GOES BY THE OBJECT ALONE (2026-12-23, PR 598 met the notebook job of PR 596). examples/notebook/returns.rofl.md: the tag `super` is silent, V8 sees `sup`. `super` in an instance method is no type fallback: which class it names is written, the base of the class the method stands in, whatever object `this` is. Held in GAPS of scripts/nb_check.ts (returnsV8). Next: the walk resolves super.m by the home object of the method.").
-work_state(w_js_v8_super_is_the_base_class, open).
+work_state(w_js_v8_super_is_the_base_class, done).
 work(w_js_model_is_refused_by_typescript,
   "A NOTEBOOK OVER @js IS REFUSED BY THE TYPESCRIPT ENGINE (2026-12-23, since PR 598): `nothing on the cycle from_call -> result -> of -> keyed -> di_create -> arg -> el_mem -> own_key[walk] -> of_own -/-> from_call can be settled first`, on small.rofl.md and side-effects.rofl.md. The Rust engine answers both. The extension and the playground fall back to TypeScript where they have no Rust binary, and there a notebook over JS code now says this and answers nothing. Next: of_own[walk] split so that the cycle is not there, or the fallback says that @js needs the Rust engine.").
 work_state(w_js_model_is_refused_by_typescript, open).
+work(w_js_walk_element_handed_on,
+  "AN ELEMENT OF A LIST THAT IS ONLY HANDED ON IS NOT FOLLOWED (2026-12-23). `for (const t of made()) use(t)`, where the list was filled in a function: the walk asks the list for its element only where the element is used as an object on the spot (used_here, js-walk.rofl), so what `use` does to t finds no object. vscode, 2405 files: 85 real calls of 30 575 (toString, isEnabled, execute, dispatchServerAction). Asked everywhere, lists of ids carry strings as if they were objects: the links between searches 144 K -> 855 K, and 3603 files with the tests do not finish in 1000 s. Next: a list known to hold strings is not asked for objects; then every other one can be.").
+work_state(w_js_walk_element_handed_on, open).
+work(w_js_walk_array_pattern_by_place,
+  "`const [p, q] = xs` IS NOT READ BY PLACE IN THE WALK (2026-12-23). A list filled in one function and taken apart by a pattern in another gives nothing. Asked by place (`nth(I)`) vscode's 2405 files did not finish in 300 s, against 100 s: every pattern over a pair asks every pair. Next: after w_js_walk_element_handed_on, measured again.").
+work_state(w_js_walk_array_pattern_by_place, open).
+work(w_js_walk_tests_in_time,
+  "THE WALK OVER 3603 FILES OF VSCODE WITH THEIR TESTS TAKES 640 s (2026-12-23, four workers, 12 GB, spilling), 363 s before lists and dictionaries of a function were read. What grew: one class of containers is one object (`ResourceMap`: `this.map.set(k, new ResourceMapEntry(k, v))` in one place, so all maps of the class hold the values of all), and ids carried through it. Next: an object made in a method belongs to the object the method was called on; and the ring of jobs kept once.").
+work_state(w_js_walk_tests_in_time, open).

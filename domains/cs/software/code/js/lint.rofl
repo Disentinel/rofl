@@ -299,6 +299,7 @@ lint_no_instance(back_to, "a call and its own argument, both written at one plac
 lint_no_instance(hangs, "a call and its own argument or receiver, both written at one place").
 lint_no_instance(on_reject, "a call of then or catch and its own handler").
 lint_no_instance(same, "a call of the host and its own argument, which it gives back").
+lint_no_instance(list_op, "a call of a method of a list or a map and the receiver it is written on").
 lint_no_instance(x_then, "a call of then and the promise it is written on").
 lint_plant(F, A) :- runs[walk](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- enters[walk](C, F), nth[tree](C, _, A).
@@ -472,3 +473,13 @@ shape_ok(settled, twin_bodies, "alias_of_a_role: the walk names what the text sa
 shape_ok(host_list, twin_bodies, "alias_of_a_role: a list of the language, an arm for each way one is written; whole_expr shares one arm").
 shape_ok(whole_expr, twin_bodies, "alias_of_a_role: host_list shares one arm").
 lint_no_instance(list_call, "a call and the field whose list it is made on, both written at one place").
+shape_ok(named_within, closure_wide_end, "small_set: the places under one branch of a `typeof` test, a few each. Read from the text of the rule, rows not measured").
+shape_ok(copy_of, instance_lost, "names_the_instance: a call of the copying function inside itself, and the part of its parameter handed there. Read from the text of the rule, rows not measured").
+shape_ok(in_bag, instances_meet, "names_the_instance: one name and the list it is bound to, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(part_of, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(bag, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(dictionary, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(has_own, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(is_called, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(passed_on, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(used_here, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").

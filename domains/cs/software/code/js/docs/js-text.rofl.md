@@ -46,6 +46,7 @@ Reads:
   - <a id="array"></a>`array`
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
+  - <a id="binary"></a>`binary`
   - <a id="call"></a>`call`
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
@@ -57,6 +58,7 @@ Reads:
   - <a id="member_expr"></a>`member_expr`
   - <a id="super"></a>`super`
   - <a id="throws"></a>`throws`
+  - <a id="unary"></a>`unary`
   - <a id="value"></a>`value`
 
 ## Words
@@ -414,7 +416,44 @@ What this file calls a node, and what each word stands for:
 1. if [`field`](#field)(X, K, V);
 2. if [`in_class`](js-walk.rofl.md#in_class)(T, X) and [`mwrite_at`](js-dataflow.rofl.md#mwrite_at)(T, K, V).
 
+In the code:
+
+<a id="typeof_test"></a>`typeof_test`(G, Name, File, T, N) either:
+
+1. if [`typeof_cmp`](#typeof_cmp)(G, Op, Name, File, T), [`says_same`](#says_same)(Op), and N is `yes`;
+2. if [`typeof_cmp`](#typeof_cmp)(G, Op, Name, File, T), [`says_other`](#says_other)(Op), and N is `no`.
+
+<a id="typeof_cmp"></a>`typeof_cmp`(G, Op, Name, File, T) if all of:
+  - [`unary`](#unary)(Q, "typeof", O);
+  - [`binary`](#binary)(G, Op, Q, S);
+  - [`lit_of`](js-dataflow.rofl.md#lit_of)(S, T);
+  - O [reads](js-dataflow.rofl.md#ident_in) Name in File.
+
+`says_same` includes "===", "==".
+
+`says_other` includes "!==", "!=".
+
+Declared as facts:
+
+- <a id="says_same"></a>`says_same` — rows in this file
+- <a id="says_other"></a>`says_other` — rows in this file
+
+> `path.indexOf(..)` where path is written a string: a string's own method, whatever object a mixed list may bring there
+
+In the walk:
+
+<a id="of_primitive"></a>`of_primitive`(C) if all of:
+  - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
+  - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, P);
+  - [`primitive`](#primitive)(P).
+
+`primitive` includes `string`, `number`, `boolean`, `bigint`, `symbol`.
+
 <a id="settled"></a>`settled`(C, F) if a call C [resolves to](js-callgraph.rofl.md#resolves) F.
+
+Declared as facts:
+
+- <a id="primitive"></a>`primitive` — rows in this file
 
 > OF THROWS: where each stands, the innermost try that catches there, what is awaited and handed back
 

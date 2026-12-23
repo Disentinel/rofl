@@ -29,15 +29,15 @@
 | [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 42 | 16 | 4 | 26 | 0 |
 | [js-surface](js-surface.rofl.md) | 66 | 28 | 3 | 24 | 3 | 137 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 120 | 32 | 0 | 22 | 1 | 170 | 10 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 197 | 94 | 2 | 88 | 2 | 304 | 25 | 2 | 19 | 0 |
+| [js-text](js-text.rofl.md) | 213 | 100 | 2 | 91 | 2 | 313 | 26 | 2 | 21 | 0 |
 | [js-types](js-types.rofl.md) | 141 | 63 | 1 | 61 | 5 | 348 | 27 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 53 | 22 | 0 | 22 | 0 | 107 | 9 | 0 | 1 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 57 | 19 | 0 | 19 | 0 | 135 | 15 | 0 | 0 | 0 |
-| [js-walk-values](js-walk-values.rofl.md) | 47 | 25 | 2 | 22 | 0 | 67 | 11 | 0 | 4 | 0 |
-| [js-walk](js-walk.rofl.md) | 503 | 175 | 3 | 172 | 0 | 1090 | 104 | 0 | 1 | 0 |
+| [js-walk-values](js-walk-values.rofl.md) | 48 | 25 | 2 | 22 | 0 | 68 | 11 | 0 | 4 | 0 |
+| [js-walk](js-walk.rofl.md) | 588 | 202 | 3 | 197 | 0 | 1262 | 117 | 0 | 5 | 0 |
 
-1348 heads without a phrase across these files.
+1375 heads without a phrase across these files.
 
 ## Proposed renames
 

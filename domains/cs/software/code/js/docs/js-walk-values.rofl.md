@@ -24,7 +24,7 @@ Reads:
 - from js-search, in the search: [does](js-search.rofl.md#does)
 - from js-taint, in the taint: [cfg_at](js-taint.rofl.md#cfg_at), [config_got](js-taint.rofl.md#config_got)
 - from js-text: [base_asked](js-text.rofl.md#base_asked), [callee](js-text.rofl.md#callee), [cls](js-text.rofl.md#cls), [e_root](js-text.rofl.md#e_root), [has](js-text.rofl.md#has), [mem](js-text.rofl.md#mem), [takes](js-text.rofl.md#takes)
-- from js-walk: [holds](js-walk.rofl.md#holds), [j_tok](js-walk.rofl.md#j_tok), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
+- from js-walk: [holds](js-walk.rofl.md#holds), [j_tok](js-walk.rofl.md#j_tok), [no_object](js-walk.rofl.md#no_object), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
 - from js-walk-throws: [jobs](js-walk-throws.rofl.md#jobs)
 - from outside these files, in the flow:
   - <a id="handed_key"></a>`handed_key`
@@ -121,6 +121,8 @@ In the walk:
 
 1. if [`j_what`](#j_what)(T, something);
 2. if [`j_tok`](js-walk.rofl.md#j_tok)(T, U) and [`lit_tok`](#lit_tok)(U).
+
+`value_end`(E) if [`no_object`](js-walk.rofl.md#no_object)(E).
 
 <a id="open_lit"></a>`open_lit`(E, T) if all of:
   - [`does`](js-search.rofl.md#does)(E, T) in the walk;

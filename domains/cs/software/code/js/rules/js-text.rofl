@@ -125,6 +125,15 @@ own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), param[walk
 own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), own_mem[walk](CD, X, _).
 sets_this[walk](A, K, V)   :- field[walk](A, K, V).
 sets_this[walk](A, K, V)   :- in_class[walk](T, A), mwrite_at[flow](T, K, V).
+typeof_test[code](G, Name, File, T, yes) :- typeof_cmp[code](G, Op, Name, File, T), says_same(Op).
+typeof_test[code](G, Name, File, T, no)  :- typeof_cmp[code](G, Op, Name, File, T), says_other(Op).
+typeof_cmp[code](G, Op, Name, File, T)   :- unary[value](Q, "typeof", O), binary[value](G, Op, Q, S), lit_of[flow](S, T), ident_in[code](O, Name, File).
+edb(says_same). edb(says_other).
+says_same("==="). says_same("=="). says_other("!=="). says_other("!=").
+-- `path.indexOf(..)` where path is written a string: a string's own method, whatever object a mixed list may bring there
+of_primitive[walk](C) :- member_call[flow](C, R, _), declared_lib[flow](R, P), primitive(P).
+edb(primitive).
+primitive(string). primitive(number). primitive(boolean). primitive(bigint). primitive(symbol).
 settled[walk](C, F) :- resolves[code](C, F).
 
 -- OF THROWS: where each stands, the innermost try that catches there, what is awaited and handed back
