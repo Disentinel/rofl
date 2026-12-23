@@ -1,0 +1,63 @@
+-- WHAT A FUNCTION DOES OUTSIDE: `de(F, E)` by a call written in it, `te(F, E)` by a function it runs or waits for, `fe` either.
+-- A name of the host is where a use may end: `this.fs.readFile(..)` walks back to `fs`.
+known[walk](K) :- e_eff[walk](_, K, _).
+known[walk](K) :- cat[walk](_, K, _).
+is_host[walk](X, T) :- e_root[walk](X, T).
+is_host[walk](X, T) :- e_made[walk](X, T).
+is_host[walk](C, T2) :- o_site[walk](C, T, K), cat[walk](T, K, T2).
+o_site[walk](C, T, K) :- is_host[walk](X, T), does[walk](X, at(K, to(N))), callee[walk](C, N).
+o_site[walk](C, T, "") :- is_host[walk](X, T), does[walk](X, run(C)).
+o_site[walk](C, T, K) :- is_host[walk](X, T), mem[walk](N, X, K), does[walk](N, run(C)).
+o_site[walk](C, R, K) :- is_host[walk](X, T), does[walk](X, run(C)), cat[walk](R, K, T).
+-- `promisify(read)` is read
+does[walk](A, J) :- promised[walk](P, A), does[walk](P, J).
+promised[walk](P, A) :- callee[walk](P, N), e_root[walk](N, "util.promisify"), arg[walk](P, 0, A).
+-- who does it: the function the call stands in, or the file, for code at its top
+does_it[walk](C, F) :- x_fn[walk](C, F).
+does_it[walk](C, P) :- top_call[code](C, P).
+de[walk](F, E) :- call_effect[effect](C, E), does_it[walk](C, F).
+fe[walk](F, E) :- de[walk](F, E).
+fe[walk](F, E) :- te[walk](F, E).
+te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[walk](C, G), does_it[walk](C, F).
+-- `retry(save)` does what save does, and retry, which only runs what it is handed, does not, nor its other callers
+te[walk](F, E) :- fe[walk](G, E), hands_run[walk](X, G), does_it[walk](X, F).
+run_by_param[walk](G)     :- by_param[walk](C, _), not typed_call[walk](C), runs[walk](C, G).
+handed_as[walk](X, G)     :- arg[walk](X, _, G).
+handed_as[walk](X, G)     :- handed_as[walk](X, E), takes[walk](E, G).
+handed_as[walk](X, G)     :- handed_as[walk](X, E), imp[walk](E, G).
+hands_run[walk](X, G)     :- handed_as[walk](X, G), run_by_param[walk](G).
+hands_run[walk](X, G)     :- handed_as[walk](X, O), has[walk](O, _, G), run_by_param[walk](G).
+handed_run[walk](C, G)    :- by_param[walk](C, _), not typed_call[walk](C), runs[walk](C, G), hands_run[walk](_, G).
+te[walk](S, E) :- fe[walk](G, E), slot_fn[walk](S, G).
+te[walk](F, E) :- fe[walk](G, E), hruns[walk](C, I, G), x_cb[walk](C, I, at_once), does_it[walk](C, F).
+te[walk](F, E) :- fe[walk](G, E), hruns[walk](C, I, G), x_cb[walk](C, I, at_once_caught), does_it[walk](C, F).
+-- what is waited for is done by the one who waits
+te[walk](F, E) :- fe[walk](G, E), born_of[walk](G, A), does_it[walk](A, F).
+te[walk](w(T), E) :- fe[walk](G, E), born_of[walk](G, w(T)).
+te[walk](w(U), E) :- fe[walk](w(T), E), tok[walk](T), jobs[walk](T, U), waits[walk](U).
+te[walk](w(U), E) :- fe[walk](w(T), E), tok[walk](T), jobs[walk](T, wait(w(U))).
+te[walk](F, E) :- fe[walk](w(T), E), tok[walk](T), jobs[walk](T, wait(A)), does_it[walk](A, F).
+born[walk](X) :- is_host[walk](X, _).
+host_at[walk](T, K, J) :- j_at[walk](T, K, J), host_k[walk](K).
+does[walk](X, at(K, J)) :- open[walk](X, T), is_host[walk](X, _), host_at[walk](T, K, J).
+host_k[walk](K) :- e_eff[walk](_, K, _).
+host_k[walk](K) :- cat[walk](_, K, _).
+-- WHAT A PACKAGE MADE (`this.win.focus()`, the window kept in a field, made by `electron`): the thing under the call walks
+-- back to where it is born, and there the text knows the package. `pkg(E, S)`: E is a thing of the package S; so are its
+-- members, what they give back, and what they hand a function given to them
+known[walk](K) :- mem[walk](_, _, K).
+pkg_here[walk](X, S) :- external_value[flow](X, S), at[tree](X, _, _).
+pkg_here[walk](E, S) :- external_value[flow](X, S), may_be[flow](E, node, X).
+asked_of[walk](E, J) :- does[walk](E, J).
+asked_of[walk](C, J) :- result[walk](C, J).
+asked_of[walk](C, J) :- inner[walk](C, _, J).
+pkg[walk](E, S) :- pkg_here[walk](E, S), asked_of[walk](E, _).
+pkg_job[walk](E, T) :- pkg[walk](E, _), asked_of[walk](E, T), full[walk](T).
+pkg_job[walk](E, U) :- pkg_job[walk](E, T), j_full[walk](T, U).
+pkg_does[walk](E, T) :- pkg[walk](E, _), asked_of[walk](E, at(_, T)).
+pkg_does[walk](E, T) :- pkg_job[walk](E, U), j_at[walk](U, _, T).
+pkg_of[walk](N, S) :- pkg[walk](E, S), pkg_does[walk](E, to(N)).
+pkg_of[walk](C, S) :- pkg_of[walk](N, S), callee[walk](C, N).
+pkg_of[walk](C, S) :- pkg[walk](E, S), asked_of[walk](E, run(C)).
+pkg_of[walk](U, S) :- pkg_of[walk](C, S), handed_as[walk](C, F), param[walk](U, F, _).
+pkg[walk](E, S) :- pkg_of[walk](E, S), asked_of[walk](E, _).

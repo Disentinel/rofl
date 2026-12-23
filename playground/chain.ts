@@ -29,10 +29,12 @@ function factsOf(raw: string): { top: string; facts: Map<string, Fact> } {
 
 const relOf = (k: string) => k.slice(0, k.indexOf('(')).replace(/^nb__/, '').replace(/\[\w+\]$/, '');
 const argsOf = (k: string): string[] => k.slice(k.indexOf('(') + 1, -1).match(/"(?:[^"\\]|\\.)*"|[^,]+/g) ?? [];
-const HOP = /^(handed_out|open_obj|inst_put|wsum_in|wsum|wthis|wparam|wcls_in|wcls|wk_in|wkp|wkey|wk|wconst|wruns|class_writes|proto_lookup|mwrite|ret_obj_holds|proto_method|ran_out|made_out|out_inst|ancestor|ret_param_at|ret_plain_node|ret_plain_lit|ret_param_node|ret_param_lit|ret_own|ret_hop|ret_field|ret_pfield|ret_fcall|ret_self|ret_inst|ret_input|ret_undef|ret_this|ret_phop|ret_pfcall|gen_ret|gen_rlit|export_type|export_lit|whole_export|module_value|rest_elem|contract_pkg|cb_call|cb_arg|cb_fn|called_fn|handed_node|handed_lit|handed_short|global_open|global_key|mod_open|mod_key|mkey|store_pkey_obj|param_deref|keach|fn_ret_lib|fn_ret|svc_hit|hop_sink|field_sink|param_sink_at)$/;
+const HOP = /^(handed_out|open_obj|inst_put|wsum_in|wsum|wthis|wk_in|wkp|wkey|wk|wconst|wruns|class_writes|proto_lookup|mwrite|proto_method|ran_out|made_out|out_inst|ancestor|gen_ret|gen_rlit|export_type|export_lit|whole_export|module_value|contract_pkg|cb_call|cb_arg|cb_fn|called_fn|handed_lit|handed_short|global_open|global_key|mod_open|mod_key|mkey|store_pkey_obj|param_deref|keach|fn_ret_lib|fn_ret|svc_hit|param_sink_at)$/;
 // a parameter's input from a call: what the callers hand it, said once at the parameter
 const INPUT = /^input_(lit|node)$/;
-const VALUE = (rel: string) => rel.startsWith('may_be') || INPUT.test(rel) || HOP.test(rel);
+// where the walk brought its answer; its proof goes from the value back to the place that asked
+const WALKED = /^(lit_at|node_at|value_of)$/;
+const VALUE = (rel: string) => WALKED.test(rel) || rel.startsWith('may_be') || INPUT.test(rel) || HOP.test(rel);
 const NODE = /^n[0-9a-f]{8,16}_[0-9a-z]+$/;
 const unq = (s: string) => s.startsWith('"') ? JSON.parse(s) as string : s;
 
@@ -74,7 +76,6 @@ const ROLE: [string, (a: string[], label: (t?: string) => string) => string][] =
   ['module_object', () => 'the module'],
   ['binder', (a) => `reads ${unq(a[1])}`],
   ['ident_in', (a) => `reads ${unq(a[1])}`],
-  ['ret_param_at', (a, label) => `returned by ${label(a[0])}, its argument ${a[1]}`],
   ['ret_plain', () => 'returned'],
   ['ret_param', () => 'returned'],
   ['ret_node_any', () => 'returned'],
@@ -112,6 +113,21 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
     const carries: string[] = kids.filter((x) => x !== k && argsOf(x).length > 1 && argsOf(x).at(-1) === v);
     k = carries.find((x) => VALUE(relOf(x))) ?? carries[0];
   }
+  // the places the walk went by between who asked, `does(A, what(A))`, and where the value is written
+  const from = steps.findIndex((x) => relOf(x) === 'value_of');
+  if (from >= 0) {
+    const a = argsOf(steps[from])[0], asked = `does[walk](${a},what(${a}))`, been = new Set<string>();
+    // the first premise that comes to it: a rule of the walk names the place before the job
+    const wayTo = (x: string): string[] | undefined => {
+      if (x === asked) return [x];
+      if (been.has(x)) return undefined;
+      been.add(x);
+      for (const y of facts.get(x)?.kids ?? []) { const w = wayTo(y); if (w) return [...w, x]; }
+      return undefined;
+    };
+    const way = (wayTo(steps[from]) ?? []).filter((x) => relOf(x) === 'does');
+    steps.splice(from, 1, ...way);
+  }
   // an answer read off another (a name for it by its place) starts where the value is an argument
   if (steps.length > 2 && !facts.get(steps[0])?.kids.some((x) => relOf(x) === 'arg_at') && facts.get(steps[1])?.kids.some((x) => relOf(x) === 'arg_at')) steps.shift();
   if (steps.length < 2) return [];
@@ -121,23 +137,33 @@ export function chainOf(raw: string, nodes: Record<string, Node>, say: (key: str
   const said = (k: string, at?: string) => say(k).replace(/, in the \w+$/, '').replace(/`?(n[0-9a-f]{8,16}_[0-9a-z]+)`?/g, (m, id) => id === at ? 'it' : nodes[id] ? `[${label(id)}]` : m);
   const kid = (k: string, rel: string) => facts.get(k)?.kids.find((x) => relOf(x) === rel);
   const lines: { file: string; where: string; code: string; what: string }[] = [];
+  const params = new Set([...facts.keys()].filter((x) => relOf(x) === 'param').map((x) => argsOf(x)[0]));
   let last: string | undefined;
   steps.forEach((k, i) => {
     const rel = relOf(k), a = argsOf(k), kids = facts.get(k)?.kids ?? [];
+    if (i > 0 && WALKED.test(rel)) return;
+    const does = i > 0 && rel === 'does';
+    if (does) {
+      const by = kid(k, 'handed_by'), arg = kid(by ?? k, 'arg'), run = by ?? kids.find((x) => relOf(x).startsWith('runs'));
+      const c = arg && node(argsOf(arg)[0]);
+      if (c) lines.push({ file: c.file, where: `${c.file}:${c.line}`, code: c.label, what: `argument ${argsOf(arg)[1]}${run ? ` of ${label(argsOf(run)[by ? 0 : 1])}` : ''}` });
+      // where the value is written the step after the walk says it
+      if (argsOf(steps.slice(i).find((x) => relOf(x) !== 'does') ?? '()')[0] === a[0]) return;
+    }
     let at: string | undefined = a.find((t) => node(t)), code: string | undefined, what: string;
     if (i === 0) {
       const arg = kid(k, 'arg_at');
       what = arg ? `argument ${argsOf(arg)[1]} at the answer` : said(k, at);
-    } else if (INPUT.test(rel) && kid(k, 'resolves') && kid(k, 'arg_at')) {
+    } else if (does) what = params.has(at ?? '') ? `the parameter ${node(at)?.label ?? ''}`.trimEnd() : 'handed on';
+    else if (INPUT.test(rel) && kid(k, 'resolves') && kid(k, 'arg_at')) {
       const call = argsOf(kid(k, 'resolves')!);
       at = call[0];
       what = `argument ${argsOf(kid(k, 'arg_at')!)[1]} of ${label(call[1])}`;
-    } else if (/^handed_(lit|node|short)$/.test(rel)) {
+    } else if (/^handed_(lit|short)$/.test(rel)) {
       const call = kid(k, 'resolves');
       at = call ? argsOf(call)[0] : at;
       what = `argument ${a[1]} of ${label(a[0])}`;
-    } else if (/^ret_(param_at|plain_node|plain_lit|param_node|param_lit|own|hop|field|pfield|fcall|self|inst|input|undef|this|phop|pfcall)$/.test(rel)) what = 'returned';
-    else if (/^export_(lit|type)$/.test(rel)) {
+    } else if (/^export_(lit|type)$/.test(rel)) {
       at = kids.map(argsOf).find((x) => node(x[0]))?.[0];
       code = unq(a[1]);
       what = 'exported';

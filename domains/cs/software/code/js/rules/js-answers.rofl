@@ -1,0 +1,31 @@
+-- js-answers.rofl — THE QUESTIONS OF THE MODEL, ANSWERED BY THE WALK: what a call runs, who catches a throw, what a
+-- function does outside.
+walked[code](C, F) :- runs[walk](C, F), callee[walk](C, _), not dead_site[code](C).
+walked[code](C, F) :- runs[walk](C, F), new[walk](C, _), not dead_site[code](C).
+-- `x.size` where size is a getter runs it
+walked[code](N, G) :- read_runs[walk](N, G), not dead_site[code](N).
+read_runs[walk](N, G) :- enters[walk](N, G), getter[walk](G), a_mem[walk](N), not only_written[code](N).
+read_runs[walk](N, S) :- sets[walk](N, S).
+callers[code](B, N, X) :- read_runs[walk](N, G), fn_label[flow](G, B), nearest_v[flow](X, N).
+callers[code](Q, N, X) :- read_runs[walk](N, G), owner_label[typed](G, Q), nearest_v[flow](X, N).
+walked[code](C, F) :- hruns[walk](C, I, F), x_cb[walk](C, I, at_once), not dead_site[code](C).
+walked[code](C, F) :- by_slot[walk](C, S), held[walk](S, _), slot_fn[walk](S, F), not dead_site[code](C).
+may_run[code](C, F) :- walked[code](C, F).
+runs_here[code](C, F) :- walked[code](C, F).
+direct_effect[effect](F, E) :- de[walk](F, E), fn_or_file[walk](F).
+transitive_effect[effect](F, E) :- te[walk](F, E), fn_or_file[walk](F).
+effect_of[effect](F, E) :- direct_effect[effect](F, E).
+effect_of[effect](F, E) :- transitive_effect[effect](F, E).
+fn_or_file[walk](F) :- fn_value[flow](F).
+fn_or_file[walk](P) :- top_call[code](_, P).
+handed_run[effect](C, G) :- handed_run[walk](C, G).
+-- a call that runs code of a package the corpus does not hold
+external_call[code](C, S) :- external_value[flow](C, S), call_site[code](C, _).
+external_call[code](C, S) :- pkg_of[walk](C, S), callee[walk](C, _).
+-- the way of a throw, from where it stands up to the try that takes it, walked for the throw that is asked
+ends[walk](S, N) :- starts[walk](S, N).
+ends[walk](S, G) :- ends[walk](S, F), up[walk](G, F).
+throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), ends[walk](S, T), is_try[walk](T).
+thrown_by[flow](F, V) :- throws[value](S, V), ends[walk](S, F), fn_value[flow](F).
+called_in_corpus[error](F) :- runs[walk](_, F).
+called_in_corpus[error](F) :- slot_fn[walk](_, F).

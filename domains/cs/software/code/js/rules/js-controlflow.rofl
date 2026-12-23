@@ -175,7 +175,7 @@ top_throw[code](F)     :- fn_node[code](F), body[value](F, B),
                           parent[tree](B, S), exits[value](S, throw).
 always_throws[code](F) :- top_throw[code](F), not has_return[code](F), not deferred_body[code](F).
 
-throwing_call[code](C) :- always_throws[code](F), resolves[code](C, F),
+throwing_call[code](C) :- always_throws[code](F), may_run[code](C, F),
                           call_site[code](C, _).
 
 -- AN ACCESSOR IS A CALL WEARING A READ'S SYNTAX: `o.p` on a getter transfers
@@ -339,11 +339,11 @@ throws_outright[code](F) :- exits[value](T, throw),
 -- `may_throw` is a handful of rows and binds G, so `resolves` is probed by
 -- callee. The value travels with the throw: `thrown_by`, `caught_value`.
 may_throw[code](F) :- throws_outright[code](F).
-may_throw[code](F) :- may_throw[code](G), sync_body[code](G), runs[code](C, G),
+may_throw[code](F) :- may_throw[code](G), sync_body[code](G), runs_here[code](C, G),
                       nearest_fn[code](F, C), not caught_here[code](C).
 -- an async callee's throw is the rejection of its promise, and comes out where
 -- the promise is awaited
-may_throw[code](F) :- may_throw[code](G), async_body[code](G), resolves[code](C, G),
+may_throw[code](F) :- may_throw[code](G), async_body[code](G), may_run[code](C, G),
                       await_arg[code](A, C), nearest_v[flow](F, A), not caught_here[code](A).
 
 -- where a throw starts, and a reject, read by every walk of them
@@ -368,15 +368,15 @@ rejects_with[flow](S, V) :- reject_call[flow](_, S), arg_at[flow](S, 0, V).
 rejects_with[flow](S, S) :- reject_call[flow](_, S), arg_count[code](S, 0).
 rejected_by[flow](C, V) :- reject_origin[flow](C, V).
 rejected_by[flow](C, V) :- executor[flow](C, E), thrown_by[flow](E, V).
-rejected_by[flow](C, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[code](C, G).
-rejected_by[flow](C, V) :- rejected_by[flow](X, V), returns[flow](G, X), sync_body[code](G), resolves[code](C, G).
+rejected_by[flow](C, V) :- thrown_by[flow](G, V), async_body[code](G), may_run[code](C, G).
+rejected_by[flow](C, V) :- rejected_by[flow](X, V), returns[flow](G, X), sync_body[code](G), may_run[code](C, G).
 rejected_by[flow](M, V) :- rejected_by[flow](X, V), passes_rejection[flow](M, X).
 rejected_by[flow](M, V) :- then_call[flow](M, _, _), calls_back[code](M, F, later), thrown_by[flow](F, V).
 -- a promise read through a name rejects as the one put there: `const p = load(); p.catch(h)`, `p = load()` later, and
 -- the argument a parameter is read from, `run(load())` whose `run` awaits it (every write of the name, in no order)
 rejected_by[flow](U, V) :- rejected_by[flow](X, V), binder[code](D, _, X, _), sees_binder[code](U, D).
 rejected_by[flow](U, V) :- rejected_by[flow](X, V), value_write[code](_, L, X), sees_binder[code](L, D), sees_binder[code](U, D).
-rejected_by[flow](U, V) :- rejected_by[flow](X, V), arg_at[flow](C, I, X), resolves[code](C, F),
+rejected_by[flow](U, V) :- rejected_by[flow](X, V), arg_at[flow](C, I, X), may_run[code](C, F),
                            param_of[flow](F, I, Name), param_use[flow](F, Name, U), settles_here[flow](U).
 -- only where the function itself settles it: a parameter it returns would hand one call\'s rejection to every caller
 settles_here[flow](U) :- await_arg[code](_, U).

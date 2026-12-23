@@ -47,6 +47,7 @@ edb(lint_word).      -- lint_word(R, V): V holds a text or a number (sorts.rofl)
 edb(lint_inside).    -- lint_inside(T, X): the term T of a rule holds X, `lint_inside(T, X) :- cs_part(T), T = lit(X).`
 edb(shape_reason).   -- shape_reason(Shape, Text): why the shape costs and what the rewrite is
 edb(shape_ok).       -- shape_ok(Head, Shape, Why): a finding someone decided to keep, with the measurement
+edb(lint_part).      -- lint_part(yes): a part of a model, read with the register of the whole; a stale row is the whole model's to say
 edb(lint_kernel).    -- lint_kernel(Head): a head of boot.rofl, the kernel program every world loads and reflects
 
 lint_kernel(boot_rank). lint_kernel(imports). lint_kernel(sees). lint_kernel(stratum).
@@ -107,6 +108,13 @@ cs_bounded(Rel)  :- cs_main_rel(Rel), not concludes(_, Rel).
 cs_conn(R, K)        :- cs_pos(R, K, _), not cs_pos_before(R, K).
 cs_conn(R, K)        :- cs_occ(R, K, V), cs_cbound(R, K, V).
 cs_cbound(R, K, V)   :- cs_conn(R, K0), cs_occ(R, K0, V), cs_pos(R, K, _), K0 < K.
+-- a name inside a term ties two premises as a bare one does: taken out of it by the earlier one, or put into it by the
+-- later one where every name of the term is known by then (a term half known is no key, and its rows are all read)
+cs_conn(R, K)        :- cs_slot(R, K, J, A), cs_holds_var(A, V), cs_cbound(R, K, V), not cs_half_known(R, K, J).
+cs_cbound(R, K, V)   :- cs_conn(R, K0), cs_pos(R, K0, _), cs_slot(R, K0, _, A), cs_holds_var(A, V), cs_pos(R, K, _), K0 < K.
+cs_half_known(R, K, J) :- cs_pos(R, K, _), cs_slot(R, K, J, A), cs_holds_var(A, V), not cs_known_by(R, K, V).
+cs_known_by(R, K, V) :- cs_pos(R, K0, _), cs_slot(R, K0, _, A), cs_holds_var(A, V), cs_pos(R, K, _), K0 < K.
+cs_known_by(R, K, V) :- cs_eq_binds(R, K0, V), cs_pos(R, K, _), K0 < K.
 cs_cbound(R, K, V)   :- cs_eq_binds(R, K0, V), cs_pos(R, K, _), K0 < K.
 hit_cross_product(R) :- cs_pos(R, K, Rel), not cs_conn(R, K), cs_occ(R, K, _), not cs_bounded(Rel).
 
@@ -219,5 +227,5 @@ shape_hit(twin_bodies, R) :- hit_twin_bodies(R).
 shape_hit_head(Shape, R, H) :- shape_hit(Shape, R), concludes(R, H), not lint_kernel(H), H != lint_plant.
 shape_excused(H, Shape)  :- shape_ok(H, Shape, _).
 shape_alarm(Shape, H)    :- shape_hit_head(Shape, _, H), not shape_excused(H, Shape).
-shape_ok_stale(H, Shape) :- shape_ok(H, Shape, _), concludes(_, H), not shape_hit_head(Shape, _, H).
+shape_ok_stale(H, Shape) :- shape_ok(H, Shape, _), concludes(_, H), not shape_hit_head(Shape, _, H), not lint_part(yes).
 

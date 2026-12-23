@@ -52,7 +52,7 @@ thread[task](C)      :- call_effect[effect](C, thread_start).
 
 -- A PROMISE: a call of an async function, a chain of `.then`/`.catch`/`.finally`, `new Promise` and its statics, an
 -- outside call that waits on the world and takes no callback (`fs.promises.writeFile`, `fetch`)
-promise[task](C) :- resolves[code](C, G), async_body[code](G).
+promise[task](C) :- may_run[code](C, G), async_body[code](G).
 promise[task](C) :- promise_call[error](C, _, _).
 promise[task](C) :- callback_site[code](C, "Promise", _).
 promise[task](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
@@ -109,7 +109,7 @@ value_test[task](G) :- guards[task](_, _, G), binary[value](G, Op, L, R), eq_cmp
 guard[race](W, A, value) :- guards[task](W, A, G), value_test[task](G).
 guard[race](W, A, done) :- guards[task](W, A, G), not value_test[task](G).
 work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), call_effect[effect](X, E).
-work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), resolves[code](X, G), effect_of[effect](G, E).
+work[race](A, E) :- race_at[race](_, A), awaits[value](A, X), may_run[code](X, G), effect_of[effect](G, E).
 
 -- A LOOP THAT WAITS: an await in the body of a loop of the same function, unless what it gives goes to a binding the
 -- next turn reads (it is declared outside the loop)

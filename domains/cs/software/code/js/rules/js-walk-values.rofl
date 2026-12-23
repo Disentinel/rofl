@@ -1,0 +1,69 @@
+-- js-walk-values.rofl — WHICH VALUE AN EXPRESSION IS, across functions, for the expression that is asked and for no other.
+-- The walk goes back from it, and what the text gives each place it comes to (may_be) is what it may be. The answer stays
+-- out of may_be, which holds what the text says and stands below the walk.
+--
+--   value_asked[flow](A)          asked: which value A is; the answers are lit_at[flow](A, V), node_at[flow](A, N)
+--   key_asked[flow](R, Key)       asked: what the object R is holds under Key; the answer is key_at_of[flow](R, Key, lit | node, V)
+--   this_asked[flow](W, M, Q)     asked: the call W runs the method M on its receiver, and M reads the keys handed_key(M, Q, Key)
+--                                 of `this`, or runs M2 on the object `this` holds under Key, handed_on(M, Q, Key, M2);
+--                                 the answer is this_holds[flow](W, Q, lit | node, V)
+does[walk](A, what(A))         :- value_asked[flow](A).
+does[walk](R, at(K, kw(k(R, K)))) :- key_asked[flow](R, K).
+known[walk](K)                 :- key_asked[flow](_, K).
+does[walk](R, J)               :- this_asked[flow](W, M, Q), callee[walk](W, N), mem[walk](N, R, _), jobs[walk](me(M, W, Q), J).
+me[walk](M, W, Q)              :- this_asked[flow](W, M, Q).
+me[walk](M2, W, Q)             :- me[walk](M, W, Q), handed_on[flow](M, Q, _, M2).
+jobs[walk](me(M, W, Q), at(K, kw(m(W, Q)))) :- me[walk](M, W, Q), handed_key[flow](M, Q, K).
+jobs[walk](me(M, W, Q), at(K, me(M2, W, Q)))  :- me[walk](M, W, Q), handed_on[flow](M, Q, K, M2).
+plain_t[walk](me(M, W, Q))     :- me[walk](M, W, Q).
+known[walk](K)                 :- handed_key[flow](_, _, K).
+known[walk](K)                 :- handed_on[flow](_, _, K, _).
+free[walk](at(K, kw(m(W, Q)))) :- me[walk](M, W, Q), handed_key[flow](M, Q, K).
+free[walk](at(K, me(M2, W, Q)))  :- me[walk](M, W, Q), handed_on[flow](M, Q, K, M2).
+
+kw[walk](k(R, K))              :- key_asked[flow](R, K).
+kw[walk](m(W, Q))              :- me[walk](M, W, Q), handed_key[flow](M, Q, _).
+jobs[walk](kw(X), what(X))     :- kw[walk](X).
+plain_t[walk](kw(X))           :- kw[walk](X).
+
+value_of[walk](A, VK, X)       :- does[walk](E, what(A)), may_be[flow](E, VK, X), value_kind[walk](VK).
+value_kind[walk](lit). value_kind[walk](node).
+lit_at[flow](A, V)             :- value_of[walk](A, lit, V), value_asked[flow](A).
+node_at[flow](A, N)            :- value_of[walk](A, node, N), value_asked[flow](A).
+key_at_of[flow](R, K, VK, X)   :- value_of[walk](k(R, K), VK, X).
+this_holds[flow](W, Q, VK, X)  :- value_of[walk](m(W, Q), VK, X).
+
+-- a value ends where the text gives it: a literal, a string built there, what an outside call made
+value_end[walk](E)      :- may_be[flow](E, lit, _).
+value_end[walk](E)      :- may_be[flow](E, node, E).
+free[walk](what(A))     :- does[walk](_, what(A)).
+free[walk](what(X))     :- kw[walk](X).
+j_what[walk](T, A)      :- tok[walk](T), jobs[walk](T, what(A)).
+lit_tok[walk](T)        :- j_what[walk](T, _).
+lit_tok[walk](T)        :- j_tok[walk](T, U), lit_tok[walk](U).
+open_lit[walk](E, T)    :- does[walk](E, T), lit_tok[walk](T), value_end[walk](E).
+open_lit[walk](E, U)    :- open_lit[walk](E, T), j_tok[walk](T, U), lit_tok[walk](U).
+does[walk](E, J)        :- out[walk](F, J), lit_tok[walk](J), src[walk](ret(F), E), value_end[walk](E).
+does[walk](E, what(A))  :- open_lit[walk](E, T), j_what[walk](T, A).
+
+-- the class a class stands on, where the text does not say
+value_asked[flow](S)    :- base_asked[walk](_, S).
+stands_on[walk](CD, B)    :- base_asked[walk](CD, S), node_at[flow](S, B), cls[walk](B).
+
+-- a string built from parts, where its text is asked (js-concat.rofl): each part is asked
+value_asked[flow](P)    :- concat_wanted[flow](C), parts[flow](C, _, P).
+
+-- a setting (js-taint.rofl): its name is read where it is written, never through a parameter, or every caller of a shared
+-- getter would read every name. The field it was put in may be read far from there: a read of a key some object holds a
+-- setting under is asked which object it is on
+cfg_src[walk](R)        :- config_got[taint](R, _).
+cfg_src[walk](R)        :- mem[walk](R, O, _), e_root[walk](O, "process.env").
+cfg_src[walk](E)        :- cfg_src[walk](X), takes[walk](E, X).
+cfg_put[walk](K)        :- has[walk](_, K, V), cfg_src[walk](V).
+busy[walk](N)           :- mem[walk](N, _, K), cfg_put[walk](K), not is_called[walk](N).
+is_called[walk](N)      :- callee[walk](_, N).
+cfg_field[taint](N, S)  :- cfg_at[taint](V, S), has[walk](O, K, V), holds[walk](O, at(K, to(N))), not is_called[walk](N).
+
+-- A is the field Key of `this` in the method M, read there or kept in a name
+own_field[walk](A, M, K) :- this_read[code](A, M, K).
+own_field[walk](A, M, K) :- takes[walk](A, X), own_field[walk](X, M, K).

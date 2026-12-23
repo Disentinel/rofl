@@ -28,12 +28,12 @@ Reads:
   - <a id="eff_origin"></a>An origin O is an origin (`eff_origin(O)`)
 - from js-ambient: [eff_here](js-ambient.rofl.md#eff_here), [eff_operation](js-ambient.rofl.md#eff_operation), [eff_surface](js-ambient.rofl.md#eff_surface)
 - from js-ambient, in the main: [ambient_effect](js-ambient.rofl.md#ambient_effect), [surface_origin](js-ambient.rofl.md#surface_origin)
-- from js-api-effects, in the effect: [effect_of](js-api-effects.rofl.md#effect_of)
-- from js-api-effects: [may_be](js-api-effects.rofl.md#may_be)
+- from js-answers, in the code: [runs_here](js-answers.rofl.md#runs_here)
+- from js-answers, in the effect: [effect_of](js-answers.rofl.md#effect_of)
 - from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [calls](js-callgraph.rofl.md#calls), [calls_back](js-callgraph.rofl.md#calls_back), [decorates](js-callgraph.rofl.md#decorates), [fn_node](js-callgraph.rofl.md#fn_node), [in_own_decorator](js-callgraph.rofl.md#in_own_decorator), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [runs](js-callgraph.rofl.md#runs), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-controlflow, in the code: [caught_here](js-controlflow.rofl.md#caught_here), [in_fn](js-controlflow.rofl.md#in_fn), [in_try_block](js-controlflow.rofl.md#in_try_block), [may_throw](js-controlflow.rofl.md#may_throw), [try_catches](js-controlflow.rofl.md#try_catches)
 - from js-dataflow, in the code: [bin_op](js-dataflow.rofl.md#bin_op), [call_like](js-dataflow.rofl.md#call_like), [class_slot](js-dataflow.rofl.md#class_slot), [corpus_file](js-dataflow.rofl.md#corpus_file), [name_scope](js-dataflow.rofl.md#name_scope), [top_read](js-dataflow.rofl.md#top_read), [un_op](js-dataflow.rofl.md#un_op), [yield_back](js-dataflow.rofl.md#yield_back)
-- from js-dataflow: [delegates](js-dataflow.rofl.md#delegates), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [input_data](js-dataflow.rofl.md#input_data), [isa](js-dataflow.rofl.md#isa), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_obj](js-dataflow.rofl.md#member_obj), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of), [try_unhandled](js-dataflow.rofl.md#try_unhandled), [via_obj](js-dataflow.rofl.md#via_obj)
+- from js-dataflow: [delegates](js-dataflow.rofl.md#delegates), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [isa](js-dataflow.rofl.md#isa), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_obj](js-dataflow.rofl.md#member_obj), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [prototype_of](js-dataflow.rofl.md#prototype_of), [selects](js-dataflow.rofl.md#selects), [super_of](js-dataflow.rofl.md#super_of), [try_unhandled](js-dataflow.rofl.md#try_unhandled), [via_obj](js-dataflow.rofl.md#via_obj)
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype)
 - from js-model, in the code: [ast_node](js-model.rofl.md#ast_node)
 - from js-modules, in the code: [evaluates_at](js-modules.rofl.md#evaluates_at), [evaluates_unresolved](js-modules.rofl.md#evaluates_unresolved), [site_source](js-modules.rofl.md#site_source)
@@ -241,7 +241,7 @@ A node has the effect `div` at `none` if [`eff_loop`](#eff_loop)(it).
 In the code:
 
 <a id="eff_calls"></a>A node has a call to G if all of:
-  - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
+  - an invocation C [ends up running](js-answers.rofl.md#runs_here) G;
   - it [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
   - [`fn_value`](js-surface.rofl.md#fn_value)(G).
 
@@ -253,7 +253,7 @@ In the code:
 In the flow:
 
 A node has the effect `div` at `none` if all of:
-  - it [runs the function](js-callgraph.rofl.md#runs) G;
+  - it [ends up running](js-answers.rofl.md#runs_here) a node G;
   - a node F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) it;
   - G [reaches by calling](#eff_reaches) F.
 
@@ -415,7 +415,7 @@ In the flow:
 
 F has the latent effect L at a host H if all of:
   - G [has the latent effect](#eff_latent) L at H;
-  - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
+  - an invocation C [ends up running](js-answers.rofl.md#runs_here) G;
   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
   - unless C [discharges here](#eff_discharged_at) L.
 
@@ -456,7 +456,7 @@ In the audit:
 
 <a id="eff_swallowed"></a>A node swallows an effect label L at a host H in a call C if all of:
   - C [is caught in place](#eff_catch_here);
-  - C [runs the function](js-callgraph.rofl.md#runs) G;
+  - C [ends up running](js-answers.rofl.md#runs_here) G;
   - G [has the latent effect](#eff_latent) L at H;
   - L differs from `exn`;
   - it [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
@@ -519,18 +519,18 @@ In the audit:
 1. if [`eff_bit`](#eff_bit)(L, H, B), [`eff_bit`](#eff_bit)(L2, something, B), and L differs from L2;
 2. if [`eff_bit`](#eff_bit)(L, H, B), [`eff_bit`](#eff_bit)(L, H2, B), and H differs from H2.
 
-<a id="eff_unnamed"></a>F has no named effect if F [is an effect subject](#eff_subject), unless [`effect_of`](js-api-effects.rofl.md#effect_of)(F, something) in the flow.
+<a id="eff_unnamed"></a>F has no named effect if F [is an effect subject](#eff_subject), unless [`effect_of`](js-answers.rofl.md#effect_of)(F, something) in the flow.
 
 <a id="eff_two_names"></a>F has two effects X and B if all of:
-  - [`effect_of`](js-api-effects.rofl.md#effect_of)(F, X) in the flow;
-  - [`effect_of`](js-api-effects.rofl.md#effect_of)(F, B) in the flow;
+  - [`effect_of`](js-answers.rofl.md#effect_of)(F, X) in the flow;
+  - [`effect_of`](js-answers.rofl.md#effect_of)(F, B) in the flow;
   - X differs from B.
 
 <a id="eff_join_short"></a>F is short of the join J with G if all of:
-  - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
+  - an invocation C [ends up running](js-answers.rofl.md#runs_here) G;
   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
-  - [`effect_of`](js-api-effects.rofl.md#effect_of)(F, NF) in the flow;
-  - [`effect_of`](js-api-effects.rofl.md#effect_of)(G, NG) in the flow;
+  - [`effect_of`](js-answers.rofl.md#effect_of)(F, NF) in the flow;
+  - [`effect_of`](js-answers.rofl.md#effect_of)(G, NG) in the flow;
   - [the join](#eff_join) of an effect NF and NG is J;
   - J differs from NF;
   - unless C [is caught in place](#eff_catch_here).
@@ -540,12 +540,12 @@ In the flow:
 A call
 
 - <a id="eff_callee_less"></a>has a callee without a row G of F if all of:
-  - it [runs the function](js-callgraph.rofl.md#runs) G;
+  - it [ends up running](js-answers.rofl.md#runs_here) G;
   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) it;
   - F [has the latent effect](#eff_latent) L at a host H;
   - unless G [has the latent effect](#eff_latent) L at H.
 - <a id="eff_callee_more"></a>has a callee with an extra row G over F if all of:
-  - it [runs the function](js-callgraph.rofl.md#runs) G;
+  - it [ends up running](js-answers.rofl.md#runs_here) G;
   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) it;
   - G [has the latent effect](#eff_latent) L at a host H;
   - unless F [has the latent effect](#eff_latent) L at H.
@@ -688,21 +688,8 @@ Declared as facts:
 
 > what a parameter is handed is asked once, at the parameter, whether it converts itself
 
-<a id="eff_conv_input"></a>`eff_conv_input`(S, M) if all of:
-  - [`input_data`](js-dataflow.rofl.md#input_data)(S, O);
-  - Key [is a conversion key](#eff_conv_key);
-  - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node M.
-
 A node
 
-- coerces through a node M if all of:
-  - it [coerces](#coerces) a node X;
-  - [`may_be`](js-api-effects.rofl.md#may_be)(X, `input`, S);
-  - [`eff_conv_input`](#eff_conv_input)(S, M).
-- coerces with an override X if all of:
-  - it [coerces](#coerces) X;
-  - [`may_be`](js-api-effects.rofl.md#may_be)(X, `input`, S);
-  - [`eff_conv_input`](#eff_conv_input)(S, something).
 - <a id="eff_conv_default"></a>coerces by default a node X if it [coerces the object](#eff_conv_object) X, unless it [coerces with an override](#eff_conv_overridden) X.
 - <a id="eff_conv_primitive"></a>coerces the primitive X if all of:
   - it [coerces](#coerces) X;
@@ -778,7 +765,7 @@ In the flow:
    - [`at`](#at)(N, F, something);
    - unless N [is inside a function](js-controlflow.rofl.md#in_fn);
 2. if all of:
-   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
+   - an invocation C [ends up running](js-answers.rofl.md#runs_here) G;
    - [`at`](#at)(C, F, something);
    - G [has the latent effect](#eff_latent) L at H;
    - unless C [is inside a function](js-controlflow.rofl.md#in_fn).
@@ -833,7 +820,7 @@ A file F
 
 In the flow:
 
-<a id="eff_edge_closed"></a>A node closes the edge to G if an invocation C [runs the function](js-callgraph.rofl.md#runs) G and it [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C.
+<a id="eff_edge_closed"></a>A node closes the edge to G if an invocation C [ends up running](js-answers.rofl.md#runs_here) G and it [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C.
 
 <a id="eff_edge_unclosed"></a>A [function](js-callgraph.rofl.md#fn_node) leaves open the edge to G for an effect label L at a host H if all of:
   - it [calls](js-callgraph.rofl.md#calls) G;
@@ -949,7 +936,7 @@ In the flow:
 2. if all of:
    - CD [defines by running](#eff_define_part) a node P;
    - P [runs](#eff_runs_in) a node C;
-   - C [runs the function](js-callgraph.rofl.md#runs) G;
+   - C [ends up running](js-answers.rofl.md#runs_here) G;
    - G [has the latent effect](#eff_latent) L at H;
    - unless C [discharges here](#eff_discharged_at) L.
 
@@ -962,7 +949,7 @@ In the flow:
 2. if all of:
    - CD [constructs by running](#eff_construct_part) a node P;
    - P [runs](#eff_runs_in) a node C;
-   - C [runs the function](js-callgraph.rofl.md#runs) G;
+   - C [ends up running](js-answers.rofl.md#runs_here) G;
    - G [has the latent effect](#eff_latent) L at H;
    - unless C [discharges here](#eff_discharged_at) L;
 3. if [the super](js-dataflow.rofl.md#super_of) of CD [constructs with effect](#class_construct_eff) L at H.

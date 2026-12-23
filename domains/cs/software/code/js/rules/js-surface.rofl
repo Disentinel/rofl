@@ -9,13 +9,12 @@ handed_out[flow](N) :- exports_name[code](N, _, _).
 handed_out[flow](N) :- exports_default[code](N, _).
 handed_out[flow](N) :- cjs_exports[flow](_, N).
 handed_out[flow](N) :- module_value[flow](_, N).
-handed_out[flow](N) :- handed_node[flow](_, _, N).
-handed_out[flow](N) :- ret_plain_node[flow](_, N).
-handed_out[flow](N) :- ret_param_node[flow](_, N).
+handed_out[flow](N) :- arg_at[flow](C, _, A), may_run[code](C, _), node_of[flow](A, N).
+handed_out[flow](N) :- returns[flow](_, E), node_of[flow](E, N).
 handed_out[flow](N) :- gen_ret[flow](_, N).
 handed_out[flow](N) :- next_send[flow](_, N).
 handed_out[flow](F) :- cb_fn[flow](F, _).
-handed_out[flow](A) :- rest_elem[flow](_, _, A).
+handed_out[flow](F) :- external_call[code](C, _), arg_at[flow](C, _, A), node_of[flow](A, F), fn_value[flow](F).
 handed_out[flow](I) :- handed_out[flow](C), sub_inst[flow](C, I).
 handed_out[flow](I) :- handed_out[flow](C), inst_of[flow](I, C).
 handed_out[flow](C) :- handed_out[flow](I), inst_of[flow](I, C).
@@ -32,15 +31,15 @@ handed_out[flow](V) :- throw_origin[flow](N, V), esc_up[flow](N).
 handed_out[flow](V) :- reject_origin[flow](X, V), esc_up[flow](X).
 -- down from an escaping function along each way a throw goes up, the edge itself unstored
 esc_up[flow](N) :- handed_out[flow](N), fn_node[code](N).
-esc_up[flow](G) :- esc_up[flow](F), nearest_fn[code](F, C), not caught_here[code](C), runs[code](C, G), sync_body[code](G).
+esc_up[flow](G) :- esc_up[flow](F), nearest_fn[code](F, C), not caught_here[code](C), runs_here[code](C, G), sync_body[code](G).
 esc_up[flow](G) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, C),
-                   resolves[code](C, G), async_body[code](G).
-esc_up[flow](G) :- esc_up[flow](F), async_body[code](F), returns[flow](F, C), resolves[code](C, G), async_body[code](G).
+                   may_run[code](C, G), async_body[code](G).
+esc_up[flow](G) :- esc_up[flow](F), async_body[code](F), returns[flow](F, C), may_run[code](C, G), async_body[code](G).
 esc_up[flow](X) :- esc_up[flow](F), nearest_v[flow](F, A), not caught_here[code](A), await_arg[code](A, X).
 esc_up[flow](X) :- esc_up[flow](F), async_body[code](F), returns[flow](F, X).
 esc_up[flow](E) :- esc_up[flow](X), executor[flow](X, E).
-esc_up[flow](G) :- esc_up[flow](X), resolves[code](X, G), async_body[code](G).
-esc_up[flow](Y) :- esc_up[flow](X), resolves[code](X, G), sync_body[code](G), returns[flow](G, Y).
+esc_up[flow](G) :- esc_up[flow](X), may_run[code](X, G), async_body[code](G).
+esc_up[flow](Y) :- esc_up[flow](X), may_run[code](X, G), sync_body[code](G), returns[flow](G, Y).
 esc_up[flow](Y) :- esc_up[flow](X), passes_rejection[flow](X, Y).
 esc_up[flow](F) :- esc_up[flow](X), then_call[flow](X, _, _), calls_back[code](X, F, later).
 handed_out[flow](E) :- handed_out[flow](G), yields[flow](G, E).
@@ -59,10 +58,8 @@ module_value[flow](File, P)            :- corpus_file[code](File), module_object
 -- ---------------------------------------------------------------- what a call hands its callee
 -- a view: stored, it was input_lit of the parameter again, row for row, the widest pair of relations over whole vscode
 view handed_lit(A, B, C).
-handed_lit[flow](F, I, V)  :- resolves[code](C, F), arg_at[flow](C, I, A), lit_of[flow](A, V).
-handed_node[flow](F, I, N) :- resolves[code](C, F), arg_at[flow](C, I, A), node_of[flow](A, N).
 view called_fn(A).
-called_fn[flow](F)         :- resolves[code](_, F).
+called_fn[flow](F)         :- may_run[code](_, F).
 -- how many arguments a call hands over, where it is known (no spread): a parameter past them is `undefined`
 view arg_given(A).
 arg_given[code](C)     :- argument_at[code](C, _, _).
@@ -74,29 +71,17 @@ handed_short[flow](F, N) :- resolves[code](C, F), arg_count[code](C, N).
 may_be[flow](U, lit, undefined) :- handed_short[flow](F, N), param_of[flow](F, I, Name), I >= N,
                                    param_use[flow](F, Name, U), not entry_misses[flow](F, Name, U),
                                    not param_wrap[code](F, I, _, _).
-reached_unguarded[code](F) :- resolves[code](C, F), not guarded[code](C).
-reachable[code](F)         :- resolves[code](C, F), not guarded[code](C), not in_fn[code](C).
-reachable[code](F)         :- reachable[code](G), nearest_v[flow](G, C), resolves[code](C, F), not guarded[code](C).
-rest_elem[flow](R, K, A) :- param_rest[code](F, J, R, _), resolves[code](C, F), arg_at[flow](C, I, A),
-                                  I >= J, K is I - J.
+reached_unguarded[code](F) :- may_run[code](C, F), not guarded[code](C).
+reachable[code](F)         :- may_run[code](C, F), not guarded[code](C), not in_fn[code](C).
+reachable[code](F)         :- reachable[code](G), nearest_v[flow](G, C), may_run[code](C, F), not guarded[code](C).
 -- a function handed to an external call is called back by code the corpus cannot see
 -- (the calls' arguments first, a relation of their own: node_of is a view, and read twice in one rule it was
 -- unfolded into 36 copies that each walked back from every new node_of row; vscode/src/vs/base 347 M steps)
 cb_call[flow](C, Spec)  :- external_value[flow](X, Spec), node_of[flow](G, X), callee[value](C, G).
-cb_call[flow](C, Spec)  :- input_ext[flow](S, Spec), may_be[flow](G, input, S), callee[value](C, G).
 cb_arg[flow](A, Spec)   :- cb_call[flow](C, Spec), call_like[code](C),
                                  nth[tree](C, _, A), not spread_args[value](C, _, A).
 cb_fn[flow](F, Spec)       :- cb_arg[flow](A, Spec), node_of[flow](A, F), fn_value[flow](F).
 
--- An element of a rest array is the function's INPUT, as a parameter is (domains/cs/software/code/js/rules/js-dataflow.rofl):
--- what the callers hand it is said once, at `rest_in(R, K)`, not copied into every read of it in the body
--- (`path.join(...paths)` over vscode held every literal of every call at each of 3000 reads)
-array_elem[flow](R, K, rest_in(R, K)) :- rest_elem[flow](R, K, _).
-may_be[flow](rest_in(R, K), input, rest_in(R, K)) :- rest_elem[flow](R, K, _).
-input_lit[flow](rest_in(R, K), V) :- rest_elem[flow](R, K, A), lit_of[flow](A, V).
-input_node[flow](rest_in(R, K), N) :- rest_elem[flow](R, K, A), node_of[flow](A, N).
-may_be[flow](rest_in(R, K), VK, X) :- rest_elem[flow](R, K, A), may_be[flow](A, VK, X),
-                                      VK != lit, VK != node, VK != input.
 
 -- ---------------------------------------------------------------- what a call gets back
 -- A return that is the function's own parameter, read as nothing else: a plain identifier parameter, never assigned,
@@ -108,42 +93,9 @@ call_returns[flow](F, E) :- returns[flow](F, E), not generator[value](F).
 param_read[flow](F, I, E) :- param_use[flow](F, Name, E), param_of[flow](F, I, Name),
                              param[value](F, I, P), parent[tree](F, P), binds[value](P, _),
                              not param_assigned[flow](F, Name), not sees_binder[code](E, _).
-ret_param[flow](F, I, E) :- call_returns[flow](F, E), param_read[flow](F, I, E).
-ret_plain[flow](F, E) :- call_returns[flow](F, E), not ret_param[flow](F, _, E).
 
-ret_plain_node[flow](F, N)  :- ret_plain[flow](F, E), node_of[flow](E, N).
-ret_plain_lit[flow](F, V)   :- ret_plain[flow](F, E), lit_of[flow](E, V).
-ret_param_node[flow](F, N) :- ret_param[flow](F, _, E), node_of[flow](E, N).
-ret_param_lit[flow](F, V)  :- ret_param[flow](F, _, E), lit_of[flow](E, V).
-ret_param_at[flow](F, I) :- ret_param[flow](F, I, _).
--- the summary a call applies: what the function returns of its own, and which of its inputs it returns; an input of
--- an enclosing function is returned as the values it holds
-ret_own[flow](F, node, N) :- call_returns[flow](F, E), own_node[flow](E, N).
-ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, lit, V).
-ret_own[flow](F, node, N) :- call_returns[flow](F, E), may_be[flow](E, input, S), input_of[flow](S, G), G != F,
-                                   input_node[flow](S, N).
-ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, input, S), input_of[flow](S, G), G != F,
-                                   input_lit[flow](S, V).
-ret_input[flow](F, I)     :- call_returns[flow](F, E), may_be[flow](E, input, S), input_param[flow](S, F, I).
-ret_input[flow](F, I)     :- call_returns[flow](F, E), may_be[flow](E, input, rest_in(R, K)), param_rest[code](F, J, R, _),
-                                I is J + K.
-ret_field[flow](F, Key)   :- call_returns[flow](F, E), may_be[flow](E, input, field(F, Key)).
-ret_pfield[flow](F, I, Key) :- call_returns[flow](F, E), may_be[flow](E, input, pfield(S, Key)), input_param[flow](S, F, I).
-pfield_of[flow](pfield(S, K), G) :- pkey[flow](S, K), input_param[flow](S, G, _).
-ret_own[flow](F, node, N) :- call_returns[flow](F, E), may_be[flow](E, input, T), pfield_of[flow](T, G), G != F, input_node[flow](T, N).
-ret_own[flow](F, lit, V)  :- call_returns[flow](F, E), may_be[flow](E, input, T), pfield_of[flow](T, G), G != F, input_lit[flow](T, V).
-ret_hop[flow](F, K, M2)   :- call_returns[flow](F, E), may_be[flow](E, input, hop(F, K, M2)).
-ret_inst[flow](F)         :- ret_field[flow](F, _).
-ret_inst[flow](F)         :- ret_hop[flow](F, _, _).
-ret_self[flow](F)         :- call_returns[flow](F, E), may_be[flow](E, input, S), input_this[flow](S, F).
-ret_this[flow](F, I)      :- call_returns[flow](F, E), may_be[flow](E, input, S), input_this[flow](S, F),
-                                   input_node[flow](S, I).
 -- a function that may end without a value: its body may complete normally (`completes_abruptly` names those that
 -- cannot), or a `return` has no argument. Its call is `undefined` there; a constructor's `new` is the instance.
-falls_off[code](F) :- body[value](F, B), not returns[value](F, B), not completes_abruptly[code](B).
-falls_off[code](F) :- exits[value](R, return), not returns[value](R, _), nearest_v[flow](F, R).
-ret_undef[flow](F) :- falls_off[code](F), not generator[value](F), not ctor_method[code](F).
-may_be[flow](C, lit, undefined) :- call_site[code](C, _), resolves[code](C, F), ret_undef[flow](F).
 gen_ret[flow](F, N)   :- returns[flow](F, E), generator[value](F), node_of[flow](E, N).
 gen_rlit[flow](F, V)  :- returns[flow](F, E), generator[value](F), lit_of[flow](E, V).
 
@@ -159,8 +111,6 @@ mwrite[flow](O, K, A) :- store_pkey_obj[flow](F, J, I, O), resolves[code](C, F),
                                arg_at[flow](C, J, B), lit_of[flow](B, K), arg_at[flow](C, I, A).
 
 -- every value the function's returns may be, whoever called it: the iterator protocol and `yield*` read this
-ret_node_any[flow](F, N) :- ret_plain_node[flow](F, N).
-ret_node_any[flow](F, N) :- ret_param_node[flow](F, N).
 ret_node_any[flow](F, N) :- gen_ret[flow](F, N).
 
 imports(flow, code).

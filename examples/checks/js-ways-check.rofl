@@ -1,0 +1,6 @@
+-- js-ways-check.rofl — the ways a value takes to where it is used (world js_ways), over examples/checks/ways/src/app.js:
+-- a function named `by_*` starts a process at the end of its way, one named `none_*` does not.
+jy_does(N) :- effect_of[effect](F, proc_spawn), fn_label[flow](F, N).
+-- both must be empty
+jy_missing(N) :- fn_label[flow](F, N), "by" is str_pre(N, "_"), not jy_does(N).
+jy_extra(N)   :- jy_does(N), "none" is str_pre(N, "_").

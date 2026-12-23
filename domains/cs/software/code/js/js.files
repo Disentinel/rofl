@@ -33,4 +33,10 @@ rules/js-guards.rofl
 rules/js-types.rofl
 rules/js-fields.rofl
 rules/js-search.rofl
+rules/js-text.rofl
+rules/js-walk.rofl
+rules/js-walk-throws.rofl
+rules/js-walk-effects.rofl
+rules/js-walk-values.rofl
+rules/js-answers.rofl
 oxc-roles.rofl

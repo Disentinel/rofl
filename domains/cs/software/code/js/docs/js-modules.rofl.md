@@ -32,6 +32,8 @@ Reads:
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [free_global](js-dataflow.rofl.md#free_global), [imports_ns](js-dataflow.rofl.md#imports_ns), [top_read](js-dataflow.rofl.md#top_read)
 - from js-dataflow, in the flow: [decl_value](js-dataflow.rofl.md#decl_value)
 - from js-structure: [argument_at](js-structure.rofl.md#argument_at), [meta_form](js-structure.rofl.md#meta_form)
+- from js-text, in the walk: [callee](js-text.rofl.md#callee), [has](js-text.rofl.md#has)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the ast_oxc:
   - <a id="attr"></a>`attr`
   - <a id="child"></a>`child`
@@ -45,11 +47,8 @@ Reads:
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="awaits"></a>`awaits`
-  - <a id="binds"></a>`binds`
   - <a id="call"></a>`call`
-  - <a id="callee"></a>`callee`
   - <a id="decl"></a>`decl`
-  - <a id="has"></a>`has`
   - <a id="key"></a>`key`
   - <a id="literal"></a>`literal`
   - <a id="member"></a>`member`
@@ -164,7 +163,7 @@ Declared as facts:
 
 <a id="require_site"></a>A node is a require site if all of:
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) "require" in some file;
-  - [`callee`](#callee)(it, N);
+  - [`callee`](js-text.rofl.md#callee)(it, N) in the value;
   - [`call`](#call)(it);
   - [`argument_at`](js-structure.rofl.md#argument_at)(it, 0, something).
 
@@ -478,7 +477,7 @@ Declared as facts:
 2. if [`module_ref`](#module_ref)(X, S) in the type and [`at`](#at)(X, F, something);
 3. if all of:
    - [`ref`](#ref)(N, "require");
-   - [`callee`](#callee)(C, N);
+   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
    - [`nth`](#nth)(C, 0, Y);
    - [`literal`](#literal)(Y, S);
    - `string` is type_of(S);
@@ -729,7 +728,7 @@ Declared as facts:
 <a id="spec_local"></a>A node binds locally L if all of:
   - it [names an import](#import_specifier_node);
   - [`target`](#target)(it, N);
-  - [`binds`](#binds)(N, L) in the type.
+  - [`binds`](js-walk.rofl.md#binds)(N, L) in the type.
 
 <a id="spec_imported"></a>A node Sp imports the name M either:
 
@@ -772,22 +771,22 @@ Declared as facts:
 
 1. if all of:
    - [`program`](#program)(Ns, something);
-   - [`has`](#has)(Ns, Sp);
+   - [`has`](js-text.rofl.md#has)(Ns, Sp) in the value;
    - [`parent`](#parent)(E, Sp);
    - [`parent`](#parent)(Ns, E);
 2. if all of:
    - [`program`](#program)(Ns, something);
-   - [`has`](#has)(Ns, Sp) in the type;
+   - [`has`](js-text.rofl.md#has)(Ns, Sp) in the type;
    - [`parent`](#parent)(E, Sp);
    - [`parent`](#parent)(Ns, E);
 3. if all of:
-   - [`has`](#has)(something, M);
+   - [`has`](js-text.rofl.md#has)(something, M) in the value;
    - [`value`](#value)(M, Src);
    - [`module_ref`](#module_ref)(Src, something);
    - [`parent`](#parent)(Sp, M);
    - [`parent`](#parent)(E, Sp);
 4. if all of:
-   - [`has`](#has)(something, M) in the type;
+   - [`has`](js-text.rofl.md#has)(something, M) in the type;
    - [`value`](#value)(M, Src);
    - [`module_ref`](#module_ref)(Src, something);
    - [`parent`](#parent)(Sp, M);
@@ -795,11 +794,11 @@ Declared as facts:
 
 <a id="export_value_spec"></a>`export_value_spec`(E, Sp) either:
 
-1. if a node E [has the export specifier](#export_spec) Sp and [`has`](#has)(something, Sp);
+1. if a node E [has the export specifier](#export_spec) Sp and [`has`](js-text.rofl.md#has)(something, Sp) in the value;
 2. if all of:
    - a node E [has the export specifier](#export_spec) Sp;
    - [`parent`](#parent)(Sp, M);
-   - [`has`](#has)(something, M).
+   - [`has`](js-text.rofl.md#has)(something, M) in the value.
 
 <a id="spec_external"></a>A node Sp exports as X either:
 
@@ -879,7 +878,7 @@ In the code:
 
 <a id="export_default_site"></a>E is a default export site if all of:
   - [`program`](#program)(Ns, something);
-  - [`has`](#has)(Ns, E);
+  - [`has`](js-text.rofl.md#has)(Ns, E) in the value;
   - [`key`](#key)(E, "default");
   - [`parent`](#parent)(Ns, E).
 
@@ -890,11 +889,11 @@ In the code:
 1. if all of:
    - [the default declaration](#default_declaration) of E is a node D;
    - [`target`](#target)(D, I);
-   - [`binds`](#binds)(I, N);
+   - [`binds`](js-walk.rofl.md#binds)(I, N) in the value;
 2. if all of:
    - [the default declaration](#default_declaration) of E is a node D;
    - [`parent`](#parent)(D, I);
-   - [`binds`](#binds)(I, N) in the type;
+   - [`binds`](js-walk.rofl.md#binds)(I, N) in the type;
 3. if [the default declaration](#default_declaration) of E is a node D and [`ref`](#ref)(D, N).
 
 <a id="default_anonymous"></a>A node exports an anonymous default if [the default declaration](#default_declaration) of it is some node, unless it [has a default internal](#has_default_internal).
@@ -936,7 +935,7 @@ In the code:
 <a id="value_binding"></a>A site binds a value at a node Sp if all of:
   - it [binds the name](#binding) some name to some name at Sp;
   - [`target`](#target)(Sp, N);
-  - [`binds`](#binds)(N, something).
+  - [`binds`](js-walk.rofl.md#binds)(N, something) in the value.
 
 <a id="depends"></a>A file F depends on a file T if a site I [means the file](#module_target) T and I [sits in](#site_file) F.
 
@@ -1176,7 +1175,7 @@ In the code:
 1. if [`export_member`](js-callgraph.rofl.md#export_member)(File, Name, M);
 2. if all of:
    - [`program`](#program)(P, File);
-   - [`has`](#has)(P, M) in the type;
+   - [`has`](js-text.rofl.md#has)(P, M) in the type;
    - [`key`](#key)(M, Name) in the type.
 
 <a id="import_of"></a>`import_of`(T, Name) if all of:

@@ -93,8 +93,8 @@ number_read[taint](M) :- selects[flow](M, Key), taint_number_key(Key).
 
 -- ACROSS A CALL OF THE CORPUS, by the callee's summary: the parameters its result carries, and the inputs it returns
 ret_arg[taint](F, I) :- returns[flow](F, E), carries[taint](E, arg(F, I)).
-carries[taint](C, L) :- resolves[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A), carries[taint](A, L).
-carries[taint](C, src(S)) :- resolves[code](C, F), returns[flow](F, E), carries[taint](E, src(S)).
+carries[taint](C, L) :- may_run[code](C, F), ret_arg[taint](F, I), arg_at[flow](C, I, A), carries[taint](A, L).
+carries[taint](C, src(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, src(S)).
 
 -- THE SINKS: the argument that says what a call does outside (every argument of a process started), and what runs
 -- as code
@@ -105,9 +105,9 @@ hit[taint](S, L, K) :- sink_arg[taint](S, A, K), carries[taint](A, L).
 
 tainted[taint](S, Src, K) :- hit[taint](S, src(Src), K).
 sinks_arg[taint](F, I, S, K) :- hit[taint](S, arg(F, I), K).
-sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), resolves[code](C, F), arg_at[flow](C, I, A),
+sinks_arg[taint](G, J, S, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
                                 carries[taint](A, arg(G, J)).
-tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), resolves[code](C, F), arg_at[flow](C, I, A),
+tainted[taint](S, Src, K) :- sinks_arg[taint](F, I, S, K), may_run[code](C, F), arg_at[flow](C, I, A),
                              carries[taint](A, src(Src)).
 
 -- A SETTING BY ITS NAME: where the value the environment or the configuration holds under a name is read
@@ -128,7 +128,8 @@ config_test("==="). config_test("!=="). config_test("=="). config_test("!="). co
 config_test("<="). config_test(">=").
 config_read[taint](Name, M) :- object_of[code](M, O), carries[taint](O, src(S)), source_read[taint](S, env),
                                selects[flow](M, Name), not callee[value](_, M), not cfg_key_param[taint](M).
-config_read[taint](Name, C) :- member_call[flow](C, _, G), config_getter(G), arg_at[flow](C, 0, A), cfg_key[taint](A, Name).
+config_read[taint](Name, C) :- config_got[taint](C, Name).
+config_got[taint](C, Name)  :- member_call[flow](C, _, G), config_getter(G), arg_at[flow](C, 0, A), cfg_key[taint](A, Name).
 -- the name is written at the read or is a constant's; a getter's own body (`process.env[key]`, `cache.get(this.key)`)
 -- reads whatever name it is handed: the read is its call
 cfg_key[taint](A, Name) :- literal[value](A, Name), string is type_of(Name).
@@ -143,9 +144,9 @@ config_set[taint](Name, V) :- member_value[flow](_, Name, V), string is type_of(
 carries[taint](R, cfg(R)) :- config_read[taint](_, R).
 cfg_at[taint](E, S) :- carries[taint](E, cfg(S)).
 cfg_at[taint](E, S) :- carries[taint](E, cfgin(S)).
-carries[taint](C, cfg(S)) :- resolves[code](C, F), returns[flow](F, E), carries[taint](E, cfg(S)).
+carries[taint](C, cfg(S)) :- may_run[code](C, F), returns[flow](F, E), carries[taint](E, cfg(S)).
 carries[taint](C, cfg(S)) :- carries[taint](A, cfg(S)), arg_at[flow](C, _, A), api_at[effect](C, R, K), taint_cut(R, K).
-carries[taint](U, cfgin(S)) :- cfg_at[taint](A, S), arg_at[flow](C, I, A), construct[value](C), resolves[code](C, F),
+carries[taint](U, cfgin(S)) :- cfg_at[taint](A, S), arg_at[flow](C, I, A), construct[value](C), may_run[code](C, F),
                                param_of[flow](F, I, Name), param_use[flow](F, Name, U).
 cfg_field[taint](R, S) :- cfg_at[taint](V, S), member_value[flow](O, Key, V), node_of[flow](X, O),
                           object_of[code](R, X), selects[flow](R, Key), not callee[value](_, R).

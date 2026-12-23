@@ -4,7 +4,7 @@
 -- in a field, an entry of a map, a type that takes any key, the parameter of a function handed to the library or to the
 -- corpus, `await`, and a type parameter given at the call, by its argument or by its bound,
 -- and an interface that extends another, with type arguments or without.
-said(L, M) :- member_call[flow](C, _, _), resolves[code](C, F), at[tree](C, "src/use.ts", L), key[value](F, K),
+said(L, M) :- member_call[flow](C, _, _), may_run[code](C, F), at[tree](C, "src/use.ts", L), key[value](F, K),
               class_method_of[flow](CD, F), type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)).
 -- THE ORACLE: TypeScript's own language service (node examples/checks/types/oracle.mjs examples/checks/type-places)
 ts_impl(8, "URI.with").

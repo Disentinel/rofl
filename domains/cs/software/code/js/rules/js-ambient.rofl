@@ -251,7 +251,7 @@ ambient_owed[flow](O, S) :- amb_owed_op[flow](S, Op), surface_origin(S, O).
 amb_exn_source[flow](C)  :- concrete_effect[flow](C, S, Op), ambient_effect(S, Op, E),
                             eff_row(E, exn, none).
 amb_exn_carrier[flow](F) :- amb_exn_source[flow](C), nearest_v[flow](F, C).
-amb_exn_carrier[flow](F) :- amb_exn_carrier[flow](G), resolves[code](C, G),
+amb_exn_carrier[flow](F) :- amb_exn_carrier[flow](G), may_run[code](C, G),
                             nearest_v[flow](F, C), not eff_discharged_at[code](C, exn).
 eff_exn_unexplained[audit](F) :- eff_exn_only[audit](F), not amb_exn_carrier[flow](F).
 

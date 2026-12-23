@@ -127,8 +127,8 @@ checkout.rofl.md:13: cell 1 · rofl
             [function charge() at pay.js:1] is nearest to [throw at pay.js:2], in the flow (a lemma, pay.js:1)
             + 1 side condition holds (nothing says otherwise)
         [function charge() at pay.js:1] runs its body at once, in the code (a lemma, pay.js:1)
-        [charge() at checkout.js:6] runs the function [function charge() at pay.js:1], in the code (a lemma, checkout.js:6)
-        [function checkout() at checkout.js:4] is the nearest function of [charge() at checkout.js:6], in the code (a lemma, checkout.js:4)
+        [charge() at checkout.js:6] ends up running [function charge() at pay.js:1], in the code, because
+          [charge() at checkout.js:6] runs the function [function charge() at pay.js:1], in the code (a lemma, checkout.js:6)
 ```
 <!-- END run -->
 
@@ -171,7 +171,7 @@ checkout.rofl.md:22: cell 2 · rofl
         why not "safeCheckout" is a risky export in checkout.js:
           by the rule: N is a risky export if F is a function, in the code, F answers to N, in the code, F is exported, in the code, F may throw, in the code
             it stops at: [function safeCheckout() at checkout.js:9] may throw, in the code
-              by the rule: F may throw, in the code if G may throw, in the code, G runs its body at once, in the code, C runs the function G, in the code, F is the nearest function of C, in the code, not C is caught here, in the code
+              by the rule: F may throw, in the code if G may throw, in the code, G runs its body at once, in the code, C ends up running G, in the code, F is the nearest function of C, in the code, not C is caught here, in the code
                 it stops at: not [checkout() at checkout.js:11] is caught here, in the code, and [checkout() at checkout.js:11] is caught here, in the code does
           (every failure: --all)
       pay.js: none; it stops at: Some function answers to "safeCheckout", in the code -- none in this file

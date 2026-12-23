@@ -32,7 +32,6 @@ shape_ok(pc_sec_done, cross_product, "unread: found when the lint first ran over
 shape_ok(pc_sec_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(pc_sure_miss, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(phs_step, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(pht_carries, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(php_unsaid, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(pc_body, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(pc_earm, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

@@ -63,16 +63,16 @@ fail_at[error](C, io)      :- sync_io[error](C).
 caught_at[error](N, T) :- fail_at[error](N, _), try_walk[code](T, N).
 uncaught[error](N)     :- fail_at[error](N, _), not caught_here[code](N).
 may_fail[error](F)     :- uncaught[error](N), nearest_v[flow](F, N).
-fail_at[error](C, call) :- may_fail[error](G), sync_body[code](G), runs[code](C, G).
+fail_at[error](C, call) :- may_fail[error](G), sync_body[code](G), runs_here[code](C, G).
 fail_at[error](A, await) :- await_arg[code](A, X), rejecting[error](X).
 
 -- A PROMISE THAT MAY REJECT: a call of an async function that may fail, an outside call that is not the sync form and
 -- takes no callback, `Promise.reject`, what a sync function returns, and a chain: `.then(f)` passes the rejection on,
 -- and any of `.then`/`.catch`/`.finally` rejects when its callback fails
-rejecting[error](C) :- may_fail[error](G), async_body[code](G), resolves[code](C, G).
+rejecting[error](C) :- may_fail[error](G), async_body[code](G), may_run[code](C, G).
 rejecting[error](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
 rejecting[error](C) :- callback_site[code](C, "Promise", "reject").
-rejecting[error](C) :- rejecting[error](X), returns[flow](G, X), sync_body[code](G), resolves[code](C, G).
+rejecting[error](C) :- rejecting[error](X), returns[flow](G, X), sync_body[code](G), may_run[code](C, G).
 rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "then"), arg_count[code](M, 1).
 rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "finally").
 rejecting[error](M) :- promise_call[error](M, _, _), calls_back[code](M, F, later), may_fail[error](F).
@@ -132,8 +132,8 @@ throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), rejected_by[flow](X,
 throw_caught[error](Fn, S, M) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), takes_rejection[flow](M, X).
 -- a function nothing calls and nothing hands on is run from outside; one handed to a call the model does not see into
 -- may be run under a try there, and is claimed neither way
-called_in_corpus[error](G) :- runs[code](_, G).
-called_in_corpus[error](G) :- resolves[code](_, G).
+called_in_corpus[error](G) :- runs_here[code](_, G).
+called_in_corpus[error](G) :- may_run[code](_, G).
 called_in_corpus[error](G) :- arg_at[flow](_, _, A), node_of[flow](A, G).
 throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), err_entry[error](G).
 throw_out[error](Fn, S, G) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), calls_back[code](_, G, later).

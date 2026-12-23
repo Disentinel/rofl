@@ -31,6 +31,7 @@ default: search
 Reads:
 
 - from js-callgraph, in the code: [defined](js-callgraph.rofl.md#defined), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [type_decl](js-callgraph.rofl.md#type_decl)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files:
@@ -39,7 +40,6 @@ Reads:
   - <a id="span"></a>`span`
 - from outside these files, in the value:
   - <a id="binary"></a>`binary`
-  - <a id="binds"></a>`binds`
   - <a id="literal"></a>`literal`
   - <a id="member"></a>`member`
   - <a id="ref"></a>`ref`
@@ -70,7 +70,10 @@ What this file calls a node, and what each word stands for:
 <a id="sr_text"></a>`sr_text`(F, S, E) either:
 
 1. if F [answers to](js-callgraph.rofl.md#fn_name) a name S and E is `name`;
-2. if [`binds`](#binds)(N, S), F [is nearest to](#nearest_v) a node N, and E is `local`;
+2. if all of:
+   - [`binds`](js-walk.rofl.md#binds)(N, S) in the value;
+   - F [is nearest to](#nearest_v) a node N;
+   - E is `local`;
 3. if [`ref`](#ref)(N, S), F [is nearest to](#nearest_v) a node N, and E is `use`;
 4. if [`member`](#member)(N, something, S), F [is nearest to](#nearest_v) a node N, and E is `use`;
 5. if [`ref`](#ref)(N, S) in the type, F [is nearest to](#nearest_v) a node N, and E is `type`;

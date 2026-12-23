@@ -16,6 +16,8 @@ default: code
 
 Reads:
 
+- from js-answers: [may_run](js-answers.rofl.md#may_run), [runs_here](js-answers.rofl.md#runs_here)
+- from js-answers, in the flow: [thrown_by](js-answers.rofl.md#thrown_by)
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be)
 - from js-callgraph: [await_arg](js-callgraph.rofl.md#await_arg), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_node](js-callgraph.rofl.md#fn_node), [for_of_iterates](js-callgraph.rofl.md#for_of_iterates), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
 - from js-callgraph, in the flow: [field_init](js-callgraph.rofl.md#field_init)
@@ -26,6 +28,7 @@ Reads:
 - from js-structure: [conditional_write](js-structure.rofl.md#conditional_write), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_write](js-structure.rofl.md#value_write)
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count), [reached_unguarded](js-surface.rofl.md#reached_unguarded)
 - from js-surface, in the flow: [called_fn](js-surface.rofl.md#called_fn), [fn_nested](js-surface.rofl.md#fn_nested), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
+- from js-text, in the walk: [getter](js-text.rofl.md#getter), [has](js-text.rofl.md#has), [setter](js-text.rofl.md#setter)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
 - from outside these files, in the tree:
@@ -43,8 +46,6 @@ Reads:
   - <a id="exits"></a>`exits`
   - <a id="finalizes"></a>`finalizes`
   - <a id="generator"></a>`generator`
-  - <a id="getter"></a>`getter`
-  - <a id="has"></a>`has`
   - <a id="iterates"></a>`iterates`
   - <a id="jumps_to"></a>`jumps_to`
   - <a id="labeled_as"></a>`labeled_as`
@@ -52,7 +53,6 @@ Reads:
   - <a id="mark"></a>`mark`
   - <a id="repeats"></a>`repeats`
   - <a id="rest_props"></a>`rest_props`
-  - <a id="setter"></a>`setter`
   - <a id="spread_args"></a>`spread_args`
   - <a id="spread_elems"></a>`spread_elems`
   - <a id="spread_props"></a>`spread_props`
@@ -149,7 +149,7 @@ A node
 
 `field_init`(P, V), in the code if all of:
   - [`class`](#class)(CD);
-  - [`has`](#has)(CD, P);
+  - [`has`](js-text.rofl.md#has)(CD, P) in the value;
   - [`value`](#value)(P, V);
   - unless [`static`](#static)(P).
 
@@ -384,7 +384,7 @@ In the code:
 
 <a id="throwing_call"></a>A call is a throwing call if all of:
   - F [always throws](#always_throws);
-  - it [resolves to](js-callgraph.rofl.md#resolves) F;
+  - it [may run](js-answers.rofl.md#may_run) F;
   - it [is a call site](js-callgraph.rofl.md#call_site) in some file.
 
 Declared as facts:
@@ -408,11 +408,11 @@ In the flow:
 
 1. if all of:
    - [the member](js-dataflow.rofl.md#member_value) Key of Obj holds M;
-   - [`getter`](#getter)(M, M);
+   - [`getter`](js-text.rofl.md#getter)(M, M) in the value;
    - N is "get";
 2. if all of:
    - [the member](js-dataflow.rofl.md#member_value) Key of Obj holds M;
-   - [`setter`](#setter)(M, M);
+   - [`setter`](js-text.rofl.md#setter)(M, M) in the value;
    - N is "set".
 
 `accessor_of` of A, B and C is read through its rules and never stored.
@@ -442,11 +442,11 @@ In the code:
    - N [is written](#written_member);
 3. if all of:
    - N [binds privately to](js-dataflow.rofl.md#private_binds) M;
-   - [`getter`](#getter)(M, M);
+   - [`getter`](js-text.rofl.md#getter)(M, M) in the value;
    - unless N [is only written](#only_written);
 4. if all of:
    - N [binds privately to](js-dataflow.rofl.md#private_binds) M;
-   - [`setter`](#setter)(M, M);
+   - [`setter`](js-text.rofl.md#setter)(M, M) in the value;
    - N [is written](#written_member).
 
 A member
@@ -687,7 +687,7 @@ In the code:
 2. if all of:
    - G [may throw](#may_throw);
    - G [runs its body at once](#sync_body);
-   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
+   - an invocation C [ends up running](js-answers.rofl.md#runs_here) G;
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
    - unless C [is caught here](#caught_here).
 
@@ -697,7 +697,7 @@ In the code:
 F may throw if all of:
   - G [may throw](#may_throw);
   - G [is async](#async_body);
-  - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
+  - an invocation C [may run](js-answers.rofl.md#may_run) G;
   - a node X [awaits](js-callgraph.rofl.md#await_arg) C;
   - F [is nearest to](#nearest_v) X;
   - unless X [is caught here](#caught_here).
@@ -713,17 +713,17 @@ In the flow:
 
 <a id="reject_origin"></a>`reject_origin`(X, V) if [`reject_call`](#reject_call)(X, S) and [`rejects_with`](#rejects_with)(S, V).
 
-<a id="thrown_by"></a>F throws out a node V either:
+F throws out a node V either:
 
 1. if [`throw_origin`](#throw_origin)(F, V);
 2. if all of:
-   - G [throws out](#thrown_by) V;
+   - G [throws out](js-answers.rofl.md#thrown_by) V;
    - G [runs its body at once](#sync_body);
    - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
    - unless C [is caught here](#caught_here);
 3. if all of:
-   - G [throws out](#thrown_by) V;
+   - G [throws out](js-answers.rofl.md#thrown_by) V;
    - G [is async](#async_body);
    - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
    - a node X [awaits](js-callgraph.rofl.md#await_arg) C;
@@ -733,7 +733,7 @@ In the flow:
 > an async function that returns the promise of an async callee (`return load(f)`, not awaited) rejects with it
 
 F throws out a node V if all of:
-  - G [throws out](#thrown_by) V;
+  - G [throws out](js-answers.rofl.md#thrown_by) V;
   - G [is async](#async_body);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
   - F [returns](js-dataflow.rofl.md#returns) C;
@@ -764,21 +764,21 @@ F throws out a node V if all of:
 <a id="rejected_by"></a>`rejected_by`(C, V) either:
 
 1. if [`reject_origin`](#reject_origin)(C, V);
-2. if [`executor`](#executor)(C, E) and E [throws out](#thrown_by) V;
+2. if [`executor`](#executor)(C, E) and E [throws out](js-answers.rofl.md#thrown_by) V;
 3. if all of:
-   - G [throws out](#thrown_by) V;
+   - G [throws out](js-answers.rofl.md#thrown_by) V;
    - G [is async](#async_body);
-   - C [resolves to](js-callgraph.rofl.md#resolves) G;
+   - C [may run](js-answers.rofl.md#may_run) G;
 4. if all of:
    - [`rejected_by`](#rejected_by)(X, V);
    - G [returns](js-dataflow.rofl.md#returns) a node X;
    - G [runs its body at once](#sync_body);
-   - C [resolves to](js-callgraph.rofl.md#resolves) G;
+   - C [may run](js-answers.rofl.md#may_run) G;
 5. if [`rejected_by`](#rejected_by)(X, V) and [`passes_rejection`](#passes_rejection)(C, X);
 6. if all of:
    - [`then_call`](#then_call)(C, something, something);
    - C [calls back](js-callgraph.rofl.md#calls_back) F `later`;
-   - F [throws out](#thrown_by) V.
+   - F [throws out](js-answers.rofl.md#thrown_by) V.
 
 > a promise read through a name rejects as the one put there: `const p = load(); p.catch(h)`, `p = load()` later, and
 > the argument a parameter is read from, `run(load())` whose `run` awaits it (every write of the name, in no order)
@@ -797,7 +797,7 @@ F throws out a node V if all of:
 3. if all of:
    - [`rejected_by`](#rejected_by)(X, V);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I;
-   - C [resolves to](js-callgraph.rofl.md#resolves) F;
+   - C [may run](js-answers.rofl.md#may_run) F;
    - F [takes](js-dataflow.rofl.md#param_of) Name at I;
    - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
    - [`settles_here`](#settles_here)(U).
@@ -1076,16 +1076,16 @@ A node
 
 <a id="declares_export"></a>`declares_export`(D) either:
 
-1. if [`target`](#target)(D, I) and [`has`](#has)(something, I);
+1. if [`target`](#target)(D, I) and [`has`](js-text.rofl.md#has)(something, I) in the value;
 2. if all of:
    - [`decl`](#decl)(D, something);
    - [`assign`](#assign)(D, T, something);
-   - [`has`](#has)(something, T);
+   - [`has`](js-text.rofl.md#has)(something, T) in the value;
 3. if all of:
    - [`decl`](#decl)(D, something);
    - [`assign`](#assign)(D, T, something);
    - [`inside`](#inside)(T, X);
-   - [`has`](#has)(something, X).
+   - [`has`](js-text.rofl.md#has)(something, X) in the value.
 
 <a id="exported_fn"></a>F is exported either:
 

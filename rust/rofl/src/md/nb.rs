@@ -98,7 +98,7 @@ pub fn folded(text: &str) -> String {
 }
 
 /// What a step of the value layer stands for, by the first premise relation named here (playground/chain.ts `ROLE`).
-const ROLE: [(&str, &str); 58] = [
+const ROLE: [(&str, &str); 57] = [
     ("literal_kind", "the literal"), ("literal", "the literal"), ("interpolated", "a template"), ("node_value_kind", "the value"), ("ext_member", "read from outside the code"),
     ("ext_call", "made outside the code"), ("external_import", "imported from outside the code"), ("external_destructured", "imported from outside the code"),
     ("external_value", "from outside the code"), ("free_global", "a global"), ("es_instance", "a built-in object"), ("caught_value", "caught"),
@@ -107,7 +107,7 @@ const ROLE: [(&str, &str); 58] = [
     ("destructures_at", "destructured"), ("assigned", "assigned"), ("assign_binder", "assigned"), ("assign_param", "assigned"), ("plain_assign", "assigned"),
     ("assign_reaches_unscoped", "assigned"), ("module_target", "=module"), ("imports_name", "imported"), ("imports_default", "imported"),
     ("imports_ns", "imported"), ("require_site", "required"), ("cjs_exports", "module.exports"), ("cjs_module_exports", "module.exports"),
-    ("module_object", "the module"), ("binder", "=reads"), ("ident_in", "=reads"), ("ret_param_at", "=ret_param"), ("ret_plain", "returned"),
+    ("module_object", "the module"), ("binder", "=reads"), ("ident_in", "=reads"), ("ret_plain", "returned"),
     ("ret_param", "returned"), ("ret_node_any", "returned"), ("next_send", "sent to next()"), ("this_host", "this"), ("class_receiver", "this"),
     ("super_of", "super"), ("class_field_this", "a field"), ("class_method_of", "a method"), ("obj_method_of", "a method"),
     ("class_member_static", "a member"), ("class_member_proto", "a member"), ("member_value", "a member"), ("member_plain", "a member"),
@@ -117,13 +117,21 @@ const ROLE: [(&str, &str); 58] = [
 
 /// The relations a value crosses a function or a file by (playground/chain.ts `HOP`): what a call hands its callee, what it
 /// gets back, what a module exports, and the rest handed on.
-const HOPS: &str = "^(handed_out|open_obj|inst_put|wsum_in|wsum|wthis|wparam|wcls_in|wcls|wk_in|wkp|wkey|wk|wconst|wruns|class_writes|proto_lookup|mwrite|ret_obj_holds|proto_method|ran_out|made_out|out_inst|ancestor|ret_param_at|ret_plain_node|ret_plain_lit|ret_param_node|ret_param_lit|ret_own|ret_hop|ret_field|ret_pfield|ret_fcall|ret_self|ret_inst|ret_input|ret_undef|ret_this|ret_phop|ret_pfcall|gen_ret|gen_rlit|export_type|export_lit|whole_export|module_value|rest_elem|contract_pkg|cb_call|cb_arg|cb_fn|called_fn|handed_node|handed_lit|handed_short|global_open|global_key|mod_open|mod_key|mkey|store_pkey_obj|param_deref|keach|fn_ret_lib|fn_ret|svc_hit|hop_sink|field_sink|param_sink_at)$";
-const ARG_HOP: &str = "^handed_(lit|node|short)$";
-const RET_HOP: &str = "^ret_(param_at|plain_node|plain_lit|param_node|param_lit|own|hop|field|pfield|fcall|self|inst|input|undef|this|phop|pfcall)$";
+const HOPS: &str = "^(handed_out|open_obj|inst_put|wsum_in|wsum|wthis|wk_in|wkp|wkey|wk|wconst|wruns|class_writes|proto_lookup|mwrite|proto_method|ran_out|made_out|out_inst|ancestor|gen_ret|gen_rlit|export_type|export_lit|whole_export|module_value|contract_pkg|cb_call|cb_arg|cb_fn|called_fn|handed_lit|handed_short|global_open|global_key|mod_open|mod_key|mkey|store_pkey_obj|param_deref|keach|fn_ret_lib|fn_ret|svc_hit|param_sink_at)$";
+const ARG_HOP: &str = "^handed_(lit|short)$";
 const EXPORT_HOP: &str = "^export_(lit|type)$";
 fn hop(rel: &str) -> bool { rx::test(HOPS, rel) }
 /// A parameter's input from a call: what the callers hand it, said once at the parameter.
 const INPUT: &str = "^input_(lit|node)$";
+/// Where the walk brought its answer; its proof goes from the value back to the place that asked.
+const WALKED: &str = "^(lit_at|node_at|value_of)$";
+
+/// The facts between `asked` and `x` by the first premise that comes to it: a rule of the walk names the place before the job.
+fn way_to(x: &str, asked: &str, kids: &HashMap<String, Vec<String>>, been: &mut HashSet<String>, way: &mut Vec<String>) -> bool {
+    let found = x == asked || (been.insert(x.to_string()) && kids.get(x).is_some_and(|ks| ks.iter().any(|y| way_to(y, asked, kids, been, way))));
+    if found { way.push(x.to_string()); }
+    found
+}
 
 /// The chain of a value, if the proof has one (playground/chain.ts `chainOf`): from where the value is written to the answer, one line per
 /// step, where, the code, what the step is. `node`: the node of the code by that id.
@@ -145,7 +153,7 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
     if top.is_empty() { return Vec::new(); }
     let rel_of = |k: &str| -> String { let r = &k[..k.find('(').unwrap_or(k.len())]; rx::sub(r"\[\w+\]$", &rx::sub("^(?:nb|pic)__", r, false, ""), false, "") };
     let args_of = |k: &str| -> Vec<String> { let from = k.find('(').map(|i| i + 1).unwrap_or(0); rx::all(r#""(?:[^"\\]|\\.)*"|[^,]+"#, &k[from..k.len().saturating_sub(1).max(from)]) };
-    let value = |k: &str| { let r = rel_of(k); r.starts_with("may_be") || rx::test(INPUT, &r) || hop(&r) };
+    let value = |k: &str| { let r = rel_of(k); rx::test(WALKED, &r) || r.starts_with("may_be") || rx::test(INPUT, &r) || hop(&r) };
     let mut steps: Vec<String> = Vec::new();
     let mut seen = HashSet::new();
     let mut k = Some(top);
@@ -155,6 +163,14 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
         let v = args_of(&cur).last().cloned();
         let carries: Vec<String> = kids.get(&cur).cloned().unwrap_or_default().into_iter().filter(|x| *x != cur && args_of(x).len() > 1 && args_of(x).last() == v.as_ref()).collect();
         k = carries.iter().find(|x| value(x)).or(carries.first()).cloned();
+    }
+    // the places the walk went by between who asked, `does(A, what(A))`, and where the value is written
+    if let Some(from) = steps.iter().position(|x| rel_of(x) == "value_of") {
+        let a = args_of(&steps[from])[0].clone();
+        let mut way = Vec::new();
+        way_to(&steps[from], &format!("does[walk]({a},what({a}))"), &kids, &mut HashSet::new(), &mut way);
+        way.retain(|x| rel_of(x) == "does");
+        steps.splice(from..=from, way);
     }
     // an answer read off another (a name for it by its place) starts where the value is an argument
     let has_arg = |k: &str| kids.get(k).is_some_and(|ks| ks.iter().any(|x| rel_of(x) == "arg_at"));
@@ -173,16 +189,32 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
     let kid = |k: &str, rel: &str| kids.get(k).and_then(|ks| ks.iter().find(|x| rel_of(x) == rel)).cloned();
     struct L { file: String, place: String, code: String, what: String }
     let mut lines: Vec<L> = Vec::new();
+    let params: HashSet<String> = kids.keys().filter(|x| rel_of(x) == "param").filter_map(|x| args_of(x).first().cloned()).collect();
     let mut last: Option<String> = None;
     for (i, k) in steps.iter().enumerate() {
         let rel = rel_of(k);
         let a = args_of(k);
         let arg = |n: usize| a.get(n).cloned().unwrap_or_else(|| "undefined".into());
         let ks = kids.get(k).cloned().unwrap_or_default();
+        if i > 0 && rx::test(WALKED, &rel) { continue; }
+        let does = i > 0 && rel == "does";
+        if does {
+            let by = kid(k, "handed_by");
+            let f = match &by { Some(b) => args_of(b).first().cloned(), None => ks.iter().find(|x| rel_of(x).starts_with("runs")).and_then(|x| args_of(x).get(1).cloned()) };
+            let x = kid(by.as_ref().unwrap_or(k), "arg").map(|x| args_of(&x)).unwrap_or_default();
+            if let Some(c) = x.first().and_then(|t| get(t)) {
+                let of = f.map(|f| format!(" of {}", label(&f))).unwrap_or_default();
+                lines.push(L { file: c.file.clone(), place: format!("{}:{}", c.file, c.line), code: c.label.clone(), what: format!("argument {}{of}", x[1]) });
+            }
+            // where the value is written the step after the walk says it
+            if steps[i..].iter().find(|x| rel_of(x) != "does").is_some_and(|x| args_of(x).first() == a.first()) { continue; }
+        }
         let mut at: Option<String> = a.iter().find(|t| get(t).is_some()).cloned();
         let mut code: Option<String> = None;
         let what = if i == 0 {
             match kid(k, "arg_at") { Some(x) => format!("argument {} at the answer", args_of(&x).get(1).cloned().unwrap_or_else(|| "undefined".into())), None => said(k, at.as_deref()) }
+        } else if does {
+            if at.as_ref().is_some_and(|t| params.contains(t)) { format!("the parameter {}", at.as_deref().and_then(get).map(|n| n.label.clone()).unwrap_or_default()).trim_end().to_string() } else { "handed on".into() }
         } else if let (true, Some(c), Some(x)) = (rx::test(INPUT, &rel), kid(k, "resolves"), kid(k, "arg_at")) {
             let c = args_of(&c);
             at = c.first().cloned();
@@ -190,7 +222,6 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
         } else if rx::test(ARG_HOP, &rel) {
             if let Some(c) = kid(k, "resolves") { at = args_of(&c).first().cloned(); }
             format!("argument {} of {}", arg(1), label(&arg(0)))
-        } else if rx::test(RET_HOP, &rel) { "returned".into()
         } else if rx::test(EXPORT_HOP, &rel) {
             at = ks.iter().map(|x| args_of(x)).find(|x| x.first().is_some_and(|t| get(t).is_some())).and_then(|x| x.first().cloned());
             code = Some(unq(&arg(1)));
@@ -205,7 +236,6 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
                         "=param" => format!("the parameter {}", unq(&xa(2))),
                         "=module" => format!("imported from {}", unq(&xa(1))),
                         "=reads" => format!("reads {}", unq(&xa(1))),
-                        "=ret_param" => format!("returned by {}, its argument {}", label(&xa(0)), xa(1)),
                         "=call" => format!("the call of {}", label(&xa(1))),
                         w => w.to_string(),
                     }

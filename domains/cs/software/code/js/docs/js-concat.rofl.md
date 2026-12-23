@@ -54,13 +54,14 @@ Reads:
 - from js-dataflow, in the main: [builtin_prototype](js-dataflow.rofl.md#builtin_prototype)
 - from js-host: [builtin_member](js-host.rofl.md#builtin_member), [builtin_ns](js-host.rofl.md#builtin_ns)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of)
+- from js-text, in the walk: [callee](js-text.rofl.md#callee)
+- from js-walk-values: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
   - <a id="nth"></a>`nth`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
   - <a id="binary"></a>`binary`
-  - <a id="callee"></a>`callee`
   - <a id="construct"></a>`construct`
   - <a id="literal"></a>`literal`
   - <a id="ref"></a>`ref`
@@ -241,11 +242,11 @@ In the flow:
 1. if all of:
    - [`vlib_fn`](#vlib_fn)(X, Surface, K);
    - [`node_of`](js-dataflow.rofl.md#node_of)(G, X);
-   - [`callee`](#callee)(C, G);
+   - [`callee`](js-text.rofl.md#callee)(C, G) in the value;
    - [`call_like`](js-dataflow.rofl.md#call_like)(C);
 2. if all of:
    - [`construct`](#construct)(C);
-   - [`callee`](#callee)(C, G);
+   - [`callee`](js-text.rofl.md#callee)(C, G) in the value;
    - a node G [refers to the free](js-dataflow.rofl.md#free_global) Surface in some file;
    - [`ambient_value`](#ambient_value)(Surface, `construct`, something, something);
    - K is `construct`.
@@ -268,7 +269,7 @@ In the flow:
   - [`ambient_value`](#ambient_value)(P, K, something, something);
   - a name P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
   - a [member access](js-dataflow.rofl.md#member_node_v) M [selects](js-dataflow.rofl.md#selects) K;
-  - [`callee`](#callee)(C, M);
+  - [`callee`](js-text.rofl.md#callee)(C, M) in the value;
   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
   - [`call_like`](js-dataflow.rofl.md#call_like)(C).
 
@@ -445,7 +446,7 @@ Declared as facts:
 2. if all of:
    - [`vlib_op`](#vlib_op)(C, `concat_this`, something);
    - [`whole_args`](#whole_args)(C);
-   - [`callee`](#callee)(C, M);
+   - [`callee`](js-text.rofl.md#callee)(C, M) in the value;
    - [`object_of`](js-structure.rofl.md#object_of)(M, X);
    - I is 0;
 3. if all of:
@@ -479,7 +480,7 @@ Declared as facts:
 
 <a id="join_recv"></a>`join_recv`(C, X) if all of:
   - [`vlib_op`](#vlib_op)(C, `elements`, something);
-  - [`callee`](#callee)(C, M);
+  - [`callee`](js-text.rofl.md#callee)(C, M) in the value;
   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
   - [`node_of`](js-dataflow.rofl.md#node_of)(O, X);
   - [`kind_proto`](js-dataflow.rofl.md#kind_proto)(X, `array`).
@@ -508,8 +509,8 @@ Declared as facts:
 <a id="part_value"></a>`part_value`(C, I, V) either:
 
 1. if [`part_lit`](#part_lit)(C, I, V);
-2. if [`parts`](#parts)(C, I, P) and [`lit_of`](js-dataflow.rofl.md#lit_of)(P, V);
-3. if [`parts`](#parts)(C, I, P) and [`data_of`](js-dataflow.rofl.md#data_of)(P, V).
+2. if [`parts`](#parts)(C, I, P) and [`part_is_lit`](#part_is_lit)(P, V);
+3. if [`parts`](#parts)(C, I, P) and [`part_is_data`](#part_is_data)(P, V).
 
 ## 5. THE TEXTS. A slot's PIECES: a literal (exact), a node with no text
 
@@ -548,12 +549,28 @@ Declared as facts:
   - [`at`](#at)(X, File, something);
   - [`ambient_module`](#ambient_module)(File, something).
 
+Declared as facts:
+
+- <a id="ambient_module"></a>`ambient_module` — no rows: declared so a rule may read it
+
+> what a part is, by the text or, where the string is asked for its texts, by the walk from it (js-walk-values.rofl)
+
+<a id="part_is_lit"></a>`part_is_lit`(P, V) either:
+
+1. if [`parts`](#parts)(something, something, P) and [`lit_of`](js-dataflow.rofl.md#lit_of)(P, V);
+2. if [`parts`](#parts)(something, something, P) and P [is found to be](js-walk-values.rofl.md#lit_at) V.
+
+<a id="part_is_data"></a>`part_is_data`(P, X) either:
+
+1. if [`parts`](#parts)(something, something, P) and [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
+2. if [`parts`](#parts)(something, something, P) and P [is found to point to](js-walk-values.rofl.md#node_at) X.
+
 <a id="plain_valued"></a>`plain_valued`(P) either:
 
-1. if [`parts`](#parts)(something, something, P) and [`lit_of`](js-dataflow.rofl.md#lit_of)(P, something);
+1. if [`parts`](#parts)(something, something, P) and [`part_is_lit`](#part_is_lit)(P, something);
 2. if all of:
    - [`parts`](#parts)(something, something, P);
-   - [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
+   - [`part_is_data`](#part_is_data)(P, X);
    - unless [`summarized`](#summarized)(X).
 
 <a id="str_piece"></a>`str_piece`(V, `yes`) if [`str_value`](#str_value)(V).
@@ -561,7 +578,7 @@ Declared as facts:
 <a id="lit_piece"></a>`lit_piece`(C, I, V) either:
 
 1. if [`part_lit`](#part_lit)(C, I, V);
-2. if [`parts`](#parts)(C, I, P) and [`lit_of`](js-dataflow.rofl.md#lit_of)(P, V).
+2. if [`parts`](#parts)(C, I, P) and [`part_is_lit`](#part_is_lit)(P, V).
 
 <a id="basic_piece"></a>`basic_piece`(C, I, V, N, S) either:
 
@@ -573,14 +590,14 @@ Declared as facts:
    - unless [`str_value`](#str_value)(V);
 3. if all of:
    - [`parts`](#parts)(C, I, P);
-   - [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
+   - [`part_is_data`](#part_is_data)(P, X);
    - V is node(X);
    - N is `open`;
    - S is `no`;
    - unless [`composed`](#composed)(X);
 4. if all of:
    - [`parts`](#parts)(C, I, P);
-   - [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
+   - [`part_is_data`](#part_is_data)(P, X);
    - [`composed`](#composed)(X);
    - V is node(X);
    - N is `open`;
@@ -596,7 +613,7 @@ Declared as facts:
 
 <a id="comp_of"></a>`comp_of`(C, I, D) if all of:
   - [`parts`](#parts)(C, I, P);
-  - [`data_of`](js-dataflow.rofl.md#data_of)(P, D);
+  - [`part_is_data`](#part_is_data)(P, D);
   - [`textable`](#textable)(D);
   - unless [`summarized`](#summarized)(D).
 
@@ -640,7 +657,6 @@ In the flow:
 
 Declared as facts:
 
-- <a id="ambient_module"></a>`ambient_module` — no rows: declared so a rule may read it
 - <a id="concat_depth"></a>`concat_depth` — rows in this file
 - <a id="concat_cap"></a>`concat_cap` — rows in this file
 

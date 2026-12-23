@@ -26,7 +26,6 @@ shape_ok(err_exit_true, cross_product, "unread: found when the lint first ran ov
 shape_ok(err_htakes, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(err_stop, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(err_takes, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(py_carries, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_catches_name, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_done, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(py_handler_ok, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").

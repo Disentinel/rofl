@@ -552,6 +552,7 @@ check[checks]("facts/goldens.rofl", "rules_net_net-http", world).
 check[checks]("facts/goldens.rofl", "rules_net_net-proto", world).
 check[checks]("facts/goldens.rofl", "rules_net_net-tls", world).
 check[checks]("facts/goldens.rofl", "rules_js-ambient", world).
+check[checks]("facts/goldens.rofl", "rules_js-answers", world).
 check[checks]("facts/goldens.rofl", "rules_js-api-effects", world).
 check[checks]("facts/goldens.rofl", "rules_js-attrs", world).
 check[checks]("facts/goldens.rofl", "rules_js-callgraph", world).
@@ -575,8 +576,13 @@ check[checks]("facts/goldens.rofl", "rules_js-search", world).
 check[checks]("facts/goldens.rofl", "rules_js-structure", world).
 check[checks]("facts/goldens.rofl", "rules_js-surface", world).
 check[checks]("facts/goldens.rofl", "rules_js-taint", world).
+check[checks]("facts/goldens.rofl", "rules_js-text", world).
 check[checks]("facts/goldens.rofl", "rules_js-types", world).
 check[checks]("facts/goldens.rofl", "rules_js-vocabulary", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-effects", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-throws", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk-values", world).
+check[checks]("facts/goldens.rofl", "rules_js-walk", world).
 check[checks]("facts/goldens.rofl", "rules_web_service", world).
 check[checks]("facts/goldens.rofl", "rules_js_express", world).
 check[checks]("facts/goldens.rofl", "rules_js_fetch", world).
@@ -1114,6 +1120,8 @@ check[checks]("facts/goldens.rofl", "js_type_places", world).
 check[checks]("facts/goldens.rofl", "js_typed_owner", world).
 check[checks]("facts/goldens.rofl", "js_typed_shapes", world).
 check[checks]("facts/goldens.rofl", "js_types", world).
+check[checks]("facts/goldens.rofl", "js_walk_instances", world).
+check[checks]("facts/goldens.rofl", "js_ways", world).
 check[checks]("facts/goldens.rofl", "js_workspace", world).
 check[checks]("facts/goldens.rofl", "keyword_atom", world).
 check[checks]("facts/goldens.rofl", "kotlin_oracle", world).

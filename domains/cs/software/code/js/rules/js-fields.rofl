@@ -61,16 +61,24 @@ sends_at[field](Name, C, Path, V2) :- sends_top[field](C, Key, V), fields_here[f
 -- a field's value is said as the expression, each literal it may be, and each object the flow says it holds that is
 -- built elsewhere (`body: payload.buffer`, where the payload is made): what the agent read the helper for
 sends[field](Name, C, Path, V) :- sends_at[field](Name, C, Path, V).
-sends[field](Name, C, Path, L) :- sends_at[field](Name, C, Path, V), lit_of[flow](V, L).
-sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), node_of[flow](V, N), N != V.
-sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), object_of[code](V, X), node_of[flow](X, N).
+sends[field](Name, C, Path, L) :- sends_at[field](Name, C, Path, V), value_lit[field](V, L).
+sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), value_node[field](V, N), N != V.
+sends[field](Name, C, Path, N) :- sends_at[field](Name, C, Path, V), object_of[code](V, X), value_node[field](X, N).
+value_lit[field](V, L)  :- lit_of[flow](V, L).
+value_lit[field](V, L)  :- lit_at[flow](V, L).
+value_node[field](V, N) :- node_of[flow](V, N).
+value_node[field](V, N) :- node_at[flow](V, N).
+-- what a request carries out of the program is asked across functions, what other calls are handed is read in place
+value_asked[flow](V) :- request[field](C), sends_top[field](C, _, V).
+value_asked[flow](X) :- request[field](C), sends_top[field](C, _, V), object_of[code](V, X).
+request[field](C) :- api_at[effect](C, R, K), api_effect(javascript, R, K, E), effect(E, net).
 
 -- A HANDED VALUE: what each call of a function written `Name` hands its parameter Param (its name, where the call
 -- reaches a function the model sees; its place from 0 where not): each literal the argument may be, however it got
 -- there, and where the model knows none, the argument itself, and the object it holds if built elsewhere
 param_name[field](G, I, Name) :- param[value](G, I, P), binds[value](P, Name).
-named_arg[field](C, I) :- resolves[code](C, G), param_name[field](G, I, _).
-arg_param[field](C, I, Param) :- resolves[code](C, G), param_name[field](G, I, Param).
+named_arg[field](C, I) :- may_run[code](C, G), param_name[field](G, I, _).
+arg_param[field](C, I, Param) :- may_run[code](C, G), param_name[field](G, I, Param).
 arg_param[field](C, I, I) :- arg_at[flow](C, I, _), not named_arg[field](C, I).
 passes_at[field](Name, Param, C, A) :- call_name[field](C, Name), arg_at[flow](C, I, A), arg_param[field](C, I, Param).
 passes[field](Name, Param, C, L) :- passes_at[field](Name, Param, C, A), lit_of[flow](A, L).

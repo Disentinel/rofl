@@ -1,6 +1,6 @@
 ---
 world: js-fields
-books: code, execution, field, flow, main, value
+books: code, effect, execution, field, flow, main, value
 default: field
 ---
 
@@ -31,20 +31,24 @@ default: field
 
 Reads:
 
-- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of), [resolves](js-callgraph.rofl.md#resolves)
+- from js-answers, in the code: [may_run](js-answers.rofl.md#may_run)
+- from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at)
+- from js-callgraph, in the code: [callee_of](js-callgraph.rofl.md#callee_of)
 - from js-callgraph, in the execution: [transfers](js-callgraph.rofl.md#transfers)
 - from js-dataflow, in the code: [free_global](js-dataflow.rofl.md#free_global), [obj_lit](js-dataflow.rofl.md#obj_lit)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [has_lit](js-dataflow.rofl.md#has_lit), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign), [selects](js-dataflow.rofl.md#selects)
+- from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-structure, in the code: [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of)
+- from js-text, in the walk: [callee](js-text.rofl.md#callee), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-walk-values, in the flow: [lit_at](js-walk-values.rofl.md#lit_at), [node_at](js-walk-values.rofl.md#node_at)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A function F is nearest to a node R (`nearest_v(F, R)`)
+- from outside these files, in the main:
+  - <a id="effect"></a>`effect`
 - from outside these files, in the value:
   - <a id="assign"></a>`assign`
-  - <a id="binds"></a>`binds`
-  - <a id="callee"></a>`callee`
-  - <a id="has"></a>`has`
-  - <a id="param"></a>`param`
   - <a id="ref"></a>`ref`
   - <a id="value"></a>`value`
 
@@ -70,7 +74,7 @@ Reads:
 
 <a id="form_new"></a>`form_new`(X) if all of:
   - a node X [is a transfer site](js-callgraph.rofl.md#transfers) of `new_expression`;
-  - [`callee`](#callee)(X, N);
+  - [`callee`](js-text.rofl.md#callee)(X, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - [`form_global`](#form_global)(Name).
 
@@ -155,29 +159,57 @@ Declared as facts:
 
 <a id="sends"></a>`sends`(Name, C, Path, V) if [`sends_at`](#sends_at)(Name, C, Path, V).
 
-`sends`(Name, C, Path, L) if [`sends_at`](#sends_at)(Name, C, Path, V) and [`lit_of`](js-dataflow.rofl.md#lit_of)(V, L).
+`sends`(Name, C, Path, L) if [`sends_at`](#sends_at)(Name, C, Path, V) and [`value_lit`](#value_lit)(V, L).
 
 `sends`(Name, C, Path, N) if all of:
   - [`sends_at`](#sends_at)(Name, C, Path, V);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(V, N);
+  - [`value_node`](#value_node)(V, N);
   - N differs from V.
 
 `sends`(Name, C, Path, N) if all of:
   - [`sends_at`](#sends_at)(Name, C, Path, V);
   - [`object_of`](js-structure.rofl.md#object_of)(V, X);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, N).
+  - [`value_node`](#value_node)(X, N).
+
+<a id="value_lit"></a>`value_lit`(V, L) either:
+
+1. if [`lit_of`](js-dataflow.rofl.md#lit_of)(V, L);
+2. if V [is found to be](js-walk-values.rofl.md#lit_at) L.
+
+<a id="value_node"></a>`value_node`(V, N) either:
+
+1. if [`node_of`](js-dataflow.rofl.md#node_of)(V, N);
+2. if V [is found to point to](js-walk-values.rofl.md#node_at) N.
+
+> what a request carries out of the program is asked across functions, what other calls are handed is read in place
+
+In the flow:
+
+`value_asked`(V) if [`request`](#request)(C) and [`sends_top`](#sends_top)(C, something, V).
+
+`value_asked`(X) if all of:
+  - [`request`](#request)(C);
+  - [`sends_top`](#sends_top)(C, something, V);
+  - [`object_of`](js-structure.rofl.md#object_of)(V, X).
+
+In the field:
+
+<a id="request"></a>`request`(C) if all of:
+  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, E);
+  - [`effect`](#effect)(E, `net`).
 
 > A HANDED VALUE: what each call of a function written `Name` hands its parameter Param (its name, where the call
 > reaches a function the model sees; its place from 0 where not): each literal the argument may be, however it got
 > there, and where the model knows none, the argument itself, and the object it holds if built elsewhere
 
-<a id="param_name"></a>`param_name`(G, I, Name) if [`param`](#param)(G, I, P) and [`binds`](#binds)(P, Name).
+<a id="param_name"></a>`param_name`(G, I, Name) if [`param`](js-text.rofl.md#param)(G, I, P) in the value and [`binds`](js-walk.rofl.md#binds)(P, Name) in the value.
 
-<a id="named_arg"></a>`named_arg`(C, I) if a call C [resolves to](js-callgraph.rofl.md#resolves) G and [`param_name`](#param_name)(G, I, something).
+<a id="named_arg"></a>`named_arg`(C, I) if an invocation C [may run](js-answers.rofl.md#may_run) G and [`param_name`](#param_name)(G, I, something).
 
 <a id="arg_param"></a>`arg_param`(C, I, Param) either:
 
-1. if a call C [resolves to](js-callgraph.rofl.md#resolves) G and [`param_name`](#param_name)(G, I, Param);
+1. if an invocation C [may run](js-answers.rofl.md#may_run) G and [`param_name`](#param_name)(G, I, Param);
 2. if all of:
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) some node at I;
    - Param is I;
@@ -209,7 +241,7 @@ Declared as facts:
 
 1. if all of:
    - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-   - [`has`](#has)(O, P);
+   - [`has`](js-text.rofl.md#has)(O, P) in the value;
    - [`value`](#value)(P, V);
    - a node P [spells](js-structure.rofl.md#key_name) Key;
 2. if all of:

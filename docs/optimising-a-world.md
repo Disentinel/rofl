@@ -450,9 +450,10 @@ the closures of *your* world (the file ships `lint_closure(ast_within)`), and
 `scoped_descent` looks for `nearest_v` by name. A hit you decide to keep goes in a
 register row `shape_ok(Head, Shape, "reason: measurement")` with one of the closed
 reasons (`product_is_the_output`, `one_row_per_key`, `no_nearest_relation`,
-`tried_no_net_gain`, `small_set`, `alias_of_a_derived`, and for `instance_lost`
+`tried_no_net_gain`, `small_set`, `alias_of_a_derived`, `alias_of_a_role`, and for `instance_lost`
 `known_loss`, `names_the_instance`, `one_fact_of_the_class`, `one_to_one`; `unread` is a finding nobody has looked at yet); a row whose finding is gone
-is an alarm (`shape_ok_stale`). A model's register is its `lint.rofl`.
+is an alarm (`shape_ok_stale`). A model's register is its `lint.rofl`; a library
+in the folder of another reads that one's too and says `lint_part(yes)`, so that a stale row is the whole model's to say.
 Over the pre-rewrite rules the detectors found 69 (shape, head) pairs, including
 every rule the rewrites changed; over the rewritten model, 59 findings, all
 excused. **Not detected:** delta behind a prefix (the engine's), the materialised

@@ -100,7 +100,7 @@ vsp_missing_site(S, F) :- vsp_want_site(S, F), not side_effect_site(S, F).
 vsp_extra_site(S, F)   :- side_effect_site(S, F), not vsp_want_site(S, F).
 vsp_count_wrong(F)     :- side_effect_count(F, N, V), not vsp_want_count(F, N, V).
 vsp_count_missing(F)   :- vsp_want_count(F, N, V), not side_effect_count(F, N, V).
-vsp_call_missing(C, G) :- vsp_want_call(C, G), not resolves[code](C, G).
+vsp_call_missing(C, G) :- vsp_want_call(C, G), not may_run[code](C, G).
 vsp_not_run_wrong(F)   :- may_not_run[code](F), not vsp_want_not_run(F).
 vsp_not_run_missing(F) :- vsp_want_not_run(F), not may_not_run[code](F).
 vsp_caught_missing(P)  :- vsp_want_caught(P, V), not caught_value[flow](P, V).
