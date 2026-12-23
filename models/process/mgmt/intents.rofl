@@ -795,3 +795,15 @@ observed(m_tool_first, 8, 202612221715, "held-out rerun 2, codegraph and ROFL, a
 bet(t_hard_cheaper, "the hard batches lost on cost made cheaper in the model: callers[code](\"Type.method\") narrowed by the receiver's type through implementations, DI-declared fields and a factory base's type arguments (js-types.rofl owner_call, base_targ); config_use[taint] follows a setting from get('K') or process.env.K through constructor options and this-fields to its uses (js-taint.rofl); unused_export counts a namespace import and a destructured dynamic import by the names they read (js-modules.rofl); the CLAUDE lines 17 -> 13, naming these words").  aims_at(t_hard_cheaper, compete).  forecast(t_hard_cheaper, m_hard_tasks_won, up).
 observed(m_hard_tasks_won, 35, 202612201448, "t_hard_cheaper, release build of claude/project-thread-m1y1yu, the 4 batches lost on cost run again beside codegraph in one harness 14:00-14:48 UTC, fresh Sonnet, warm worlds: twenty 3 ROFL 118.3K tokens / 116 s vs codegraph 121.5K / 138 s, twenty 4 104.0K / 89 s vs 100.1K / 80 s, vscode 3 100.3K / 67 s vs 99.0K / 67 s: won; vscode 2 85.7K vs 73.9K (+16 %), lost on cost, ROFL's dead-export lists complete but its agent grepped each name. All answers right with both tools. Truth by the tool alone: StorageDriver.delete 7/7, MessageQueueService.add 13/13, IRequestService.request 22/22. Rows and rule: agent-answers/hard/cheaper/score.rofl").
 result(t_hard_cheaper, m_hard_tasks_won, 20, 35).
+
+-- ======================================================================= WHAT VADIM PUSHES NOW (2026-12-23)
+-- his words in the project chat 16:36-17:21Z, with a free limit reset until 2026-12-25: the most substantial work the
+-- new Opus can do; the vscode thread's findings deserve threads of their own; no models of other languages for now;
+-- JS and Rust optimised to the maximum; the Rust model on ROFL's own code first; codegraph is not to be overtaken now
+decided(d_push_1223, vadim, 20261223, "JS and Rust optimised to the maximum, the Rust model on ROFL itself first; other languages wait; no spending on beating codegraph").
+intent(rust_self, "Модель Rust на самом ROFL").  settles(d_push_1223, rust_self).
+intent(js_rust_max, "оптимизируем JS и Rust по максималке").  settles(d_push_1223, js_rust_max).
+part_of(rust_self, useful).  part_of(js_rust_max, scale).
+pushes(vadim, rust_self, 20261223).
+pushes(vadim, js_rust_max, 20261223).
+aims_at(t_vscode_held, js_rust_max).
