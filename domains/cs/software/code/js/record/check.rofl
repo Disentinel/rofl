@@ -1,0 +1,104 @@
+-- check.rofl — THE MODEL AGAINST A RUN: @js over the sources, beside what the tests of the same sources did ([ran],
+-- facts.ts). `said(What, X, Y)`: one real pair and whether the model names it, or one pair the model names at a place that
+-- ran and the run never saw. A call here is a call written in the sources that entered a function of the sources.
+asks(n).
+sealed(provenance).
+
+-- CALLS
+met[seen](C, F)      :- run[ran](C, F, direct).
+any[seen](C, F)      :- run[ran](C, F, _).
+into[seen](C)        :- met[seen](C, _).
+said(call_found, C, F)  :- met[seen](C, F), runs_now[code](C, F).
+said(call_missed, C, F) :- met[seen](C, F), not runs_now[code](C, F).
+-- a function run by the engine's own code while the call lasted (`xs.map(f)`, `emitter.emit(k)`)
+said(handed_found, C, F)  :- run[ran](C, F, host), runs_now[code](C, F).
+said(handed_missed, C, F) :- run[ran](C, F, host), not runs_now[code](C, F).
+-- a getter or a setter, which no call is written for: told by the function that read it
+said(getter_found, G, F)  :- by_itself[ran](G, F, direct), shape[ran](F, accessor), G != top, reads[seen](G, F).
+said(getter_missed, G, F) :- by_itself[ran](G, F, direct), shape[ran](F, accessor), G != top, not reads[seen](G, F).
+reads[seen](G, F) :- shape[ran](F, accessor), runs_now[code](N, F), nearest_v[flow](G, N).
+
+-- WHAT THE MODEL NAMES AND THE RUN DID NOT SEE, at a call that ran. `strange`: the function did run in the tests, from
+-- elsewhere; `untried`: it never ran at all, so the tests say nothing of it.
+unseen[seen](C, F)       :- site[ran](C, _), runs_now[code](C, F), not any[seen](C, F).
+said(strange, C, F)      :- unseen[seen](C, F), entered[ran](F, _).
+said(untried, C, F)      :- unseen[seen](C, F), not entered[ran](F, _).
+-- the call entered a function of the sources, and the model names only others
+said(only_wrong, C, F)   :- unseen[seen](C, F), into[seen](C), not right_at[seen](C).
+right_at[seen](C)        :- met[seen](C, F), runs_now[code](C, F).
+often[seen](C)           :- site[ran](C, N), N >= 100.
+said(strange_often, C, F) :- unseen[seen](C, F), entered[ran](F, _), often[seen](C).
+said(named_often, C, F)   :- often[seen](C), runs_now[code](C, F).
+
+-- false whatever the tests did: `super.m()` runs the `m` above the class it is written in, never a brother's or its own
+said(impossible, C, F)   :- super_call[seen](C), site[ran](C, _), runs_now[code](C, F), field[walk](_, _, F), not from_above[seen](C, F).
+super_call[seen](C)      :- supm[walk](N, _), callee[walk](C, N).
+from_above[seen](C, F)   :- super_call[seen](C), inside[tree](B, C), super_of[flow](B, S), above_said[walk](S, A), field[walk](A, _, F).
+
+-- THROWS
+said(throw_found, S, T)  :- caught[ran](S, T), throw_caught[error](_, S, T).
+said(throw_missed, S, T) :- caught[ran](S, T), not throw_caught[error](_, S, T).
+said(throw_unseen, S, T) :- thrown[ran](S, _), throw_caught[error](_, S, T), not caught[ran](S, T).
+
+-- EFFECTS, of the hosts the model has a table for
+table[seen]("fs/promises", "fs.promises").
+table[seen](H, H)        :- did[ran](_, H, _, _), H != "fs/promises", H != "".
+host_does[seen](H, K, E) :- did[ran](_, H, K, _), table[seen](H, T), e_eff[walk](T, K, E).
+host_does[seen]("", K, E) :- did[ran](_, "", K, _), e_eff[walk](K, "", E).
+said(no_table, H, K)     :- did[ran](_, H, K, _), not has_table[seen](H, K).
+has_table[seen](H, K)    :- host_does[seen](H, K, _).
+did_e[seen](F, E, How)   :- did[ran](F, H, K, How), host_does[seen](H, K, E).
+said(effect_found, F, E)  :- did_e[seen](F, E, direct), effect_of[effect](F, E).
+said(effect_missed, F, E) :- did_e[seen](F, E, direct), not effect_of[effect](F, E).
+-- done by a package, whose code the model was not given
+said(package_effect, F, E) :- did_e[seen](F, E, package), not did_e[seen](F, E, direct).
+said(effect_unseen, F, E)  :- entered[ran](F, _), effect_of[effect](F, E), is_effect[seen](E), not did_e[seen](F, E, direct), not did_e[seen](F, E, package).
+is_effect[seen](E) :- host_does[seen](_, _, E).
+
+-- the host calls themselves, without the way to them; and the effects missed only because a call on the way was
+did_here[seen](C, E)      :- host_call[ran](C, H, K), table[seen](H, T), e_eff[walk](T, K, E).
+did_here[seen](C, E)      :- host_call[ran](C, "", K), e_eff[walk](K, "", E).
+said(host_found, C, E)    :- did_here[seen](C, E), call_effect[effect](C, E).
+said(host_missed, C, E)   :- did_here[seen](C, E), not call_effect[effect](C, E).
+could[seen](F, E)         :- call_effect[effect](C, E), is_effect[seen](E), nearest_v[flow](F, C).
+could[seen](F, E)         :- could[seen](G, E), run[ran](C, G, _), nearest_v[flow](F, C).
+could[seen](F, E)         :- could[seen](G, E), by_itself[ran](F, G, _).
+said(effect_by_a_call, F, E) :- said(effect_missed, F, E), could[seen](F, E).
+
+-- WHY A CALL WAS MISSED, by its form and by the form of the function it ran
+said(missed_site, C, C) :- met[seen](C, F), not runs_now[code](C, F).
+said(admits, C, S)   :- said(missed_site, C, C), unresolved_call[code](C, S).
+why[seen](C, F, S, W) :- met[seen](C, F), not runs_now[code](C, F), form[seen](C, S), born_as[seen](F, W).
+callee_n[seen](C, N) :- met[seen](C, _), child[ast_oxc](C, callee, _, N).
+form[seen](C, new)       :- met[seen](C, _), node[ast_oxc](C, new_expression, _).
+form[seen](C, name)      :- callee_n[seen](C, N), node[ast_oxc](N, identifier_reference, _), node[ast_oxc](C, call_expression, _).
+form[seen](C, computed)  :- callee_n[seen](C, N), node[ast_oxc](N, computed_member_expression, _), node[ast_oxc](C, call_expression, _).
+form[seen](C, super)     :- callee_n[seen](C, N), node[ast_oxc](N, super, _).
+form[seen](C, private)   :- callee_n[seen](C, N), node[ast_oxc](N, private_field_expression, _).
+form[seen](C, on_this)   :- member_n[seen](C, O), node[ast_oxc](O, this_expression, _).
+form[seen](C, on_name)   :- member_n[seen](C, O), node[ast_oxc](O, identifier_reference, _).
+form[seen](C, on_call)   :- member_n[seen](C, O), node[ast_oxc](O, call_expression, _).
+form[seen](C, on_field)  :- member_n[seen](C, O), node[ast_oxc](O, K, _), field_kind[seen](K).
+form[seen](C, on_super)  :- member_n[seen](C, O), node[ast_oxc](O, super, _).
+field_kind[seen](static_member_expression). field_kind[seen](computed_member_expression). field_kind[seen](private_field_expression).
+member_n[seen](C, O) :- callee_n[seen](C, N), node[ast_oxc](N, static_member_expression, _), child[ast_oxc](N, object, _, O), node[ast_oxc](C, call_expression, _).
+form[seen](C, other) :- met[seen](C, _), not known_form[seen](C).
+known_form[seen](C)  :- node[ast_oxc](C, new_expression, _), met[seen](C, _).
+known_form[seen](C)  :- callee_n[seen](C, N), node[ast_oxc](N, K, _), plain_kind[seen](K).
+known_form[seen](C)  :- member_n[seen](C, O), node[ast_oxc](O, K, _), base_kind[seen](K).
+plain_kind[seen](identifier_reference). plain_kind[seen](computed_member_expression). plain_kind[seen](super). plain_kind[seen](private_field_expression).
+base_kind[seen](this_expression). base_kind[seen](identifier_reference). base_kind[seen](call_expression). base_kind[seen](super).
+base_kind[seen](K) :- field_kind[seen](K).
+hit_f[seen](F) :- met[seen](_, F).
+born_as[seen](F, method)          :- hit_f[seen](F), node[ast_oxc](F, method_definition, _).
+born_as[seen](F, object_method)   :- hit_f[seen](F), node[ast_oxc](F, object_property, _).
+born_as[seen](F, object_method)   :- in[seen](F, value, object_property).
+born_as[seen](F, returned)        :- in[seen](F, argument, return_statement).
+born_as[seen](F, returned)        :- in[seen](F, body, arrow_function_expression).
+born_as[seen](F, handed)          :- in[seen](F, arguments, _).
+born_as[seen](F, assigned)        :- in[seen](F, right, assignment_expression).
+born_as[seen](F, declared)        :- hit_f[seen](F), node[ast_oxc](F, function, _), child[ast_oxc](F, id, _, _), not in[seen](F, value, object_property), not in[seen](F, right, assignment_expression), not in[seen](F, argument, return_statement), not in[seen](F, arguments, call_expression).
+born_as[seen](F, variable)        :- in[seen](F, init, variable_declarator).
+in[seen](F, At, K) :- hit_f[seen](F), child[ast_oxc](P, At, _, F), node[ast_oxc](P, K, _).
+said(why, C, k(S, W)) :- why[seen](C, _, S, W).
+n[seen](K, X, Y) :- said(K, X, Y).
