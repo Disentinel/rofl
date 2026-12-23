@@ -108,10 +108,17 @@ fn say_near(o: &Opts) {
     let Some(name) = MISSED.lock().unwrap().take() else { return };
     if o.json || !o.files.iter().any(|f| f.ends_with("js-search.rofl")) { return }
     let q = format!("near_name[code](\"{name}\", Name, D)");
-    let exe = std::env::current_exe().unwrap_or_else(|_| "rofl".into());
-    let Ok(out) = std::process::Command::new(exe).arg("ask").arg(&q).args(&o.files).stderr(std::process::Stdio::null()).output() else { return };
-    let near = String::from_utf8_lossy(&out.stdout);
-    if out.status.success() && !near.starts_with("(empty)") {
+    let ask = |q: &str, how: &[&str]| {
+        let exe = std::env::current_exe().unwrap_or_else(|_| "rofl".into());
+        let out = std::process::Command::new(exe).arg("ask").arg(q).args(how).args(&o.files).stderr(std::process::Stdio::null()).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    // (a name the code has is the nearest to itself, beside one that differs in case alone: that is asked of the world
+    // as it stands, no name said to it)
+    let names = ask("nn_name[code](N)", &["--json"]).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    let names: Vec<&str> = names.as_ref().and_then(|a| a["rows"].as_array()).into_iter().flatten().filter_map(|r| r[0].as_str()).map(|n| n.trim_matches('"')).collect();
+    if names.contains(&name.as_str()) && !names.iter().any(|n| *n != name && n.eq_ignore_ascii_case(&name)) { return }
+    if let Some(near) = ask(&q, &[]).filter(|t| !t.starts_with("(empty)")) {
         print!("nothing is named \"{name}\"; the nearest names (`rofl ask '{q}'`):\n{near}");
     }
 }
@@ -494,8 +501,10 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
     }
     if let (true, Some(p)) = (mesh_keeps(&o, &slot), &slot) {
         // (a live world says no state: a run that prints it reads the kept rows)
-        if !std::path::Path::new(&image_path(p)).exists() {
-            *RESUME_FROM.lock().unwrap() = image_beside(p, &world[..world.len() - o.files.len()], files_of(&o, &world));
+        let near = |live| world_beside(p, &world[..world.len() - o.files.len()], files_of(&o, &world), live);
+        let here = std::path::Path::new(&format!("{}.live", image_path(p))).exists() || !o.state && near(true).is_some_and(|(f, _)| move_live(&o, &f, p));
+        if !here && !std::path::Path::new(&image_path(p)).exists() {
+            *RESUME_FROM.lock().unwrap() = near(false);
             // (files come or gone since a world kept beside was left live: that world takes them, and is found here)
             let beside = RESUME_FROM.lock().unwrap().as_ref().map(|(f, _)| f.clone());
             if beside.is_some_and(|f| !o.state && move_live(&o, &f, p)) {
@@ -509,6 +518,12 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // (a live world reads its files and runs no scan: a world that scans is not started live)
         let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
+        // (the project's world is asked again and again: its first question leaves it live, evaluated once where a cone
+        // of the question kept and then the world live were two)
+        let first = asks && crate::PROJECT.load(std::sync::atomic::Ordering::Relaxed) && shared.is_none() && !o.state && o.out.is_none() && o.ticks == 0 && o.budget == 200_000_000
+            && rofl::mesh::CLOCK.load(std::sync::atomic::Ordering::Relaxed) == 0 && o.qs.iter().all(|q| matches!(q, Q::Ask(l) if !l.contains('{') && heads_of(l).len() == 1))
+            && !std::path::Path::new(&image_path(p)).exists() && RESUME_FROM.lock().unwrap().is_none();
+        FIRST.store(first, std::sync::atomic::Ordering::Relaxed);
         if (asks && !o.state && o.out.is_none() && from_live(&o, p, false)) || from_image(&o, p) || (asks && !o.state && o.out.is_none() && own() && !scans() && from_live(&o, p, true)) {
             let mut s = Session::fresh(o.budget);
             if o.state { print_state(&o, &mut s, false); }
@@ -1067,26 +1082,35 @@ fn from_image(o: &Opts, slot: &str) -> bool {
     true
 }
 
-/// The world kept as mesh's rows beside a slot that holds none: one kept with the same walls from files a few of
-/// which came, went or changed since, the newest; and those files, a file gone said so.
-fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(String, Vec<String>)> {
+/// The world kept as mesh's rows beside a slot that holds none (`live`: the one live there, by the note it was left
+/// with): one kept with the same walls from files a few of which came, went or changed since, the newest; and those
+/// files, a file gone said so. A world whose files come and gone hold more than those it shares is another project's.
+fn world_beside(slot: &str, walls: &[String], files: &[String], live: bool) -> Option<(String, Vec<String>)> {
     const FAR: usize = 8;
+    let bytes = |fs: &mut dyn Iterator<Item = &&str>| fs.map(|f| std::fs::metadata(f).map_or(0, |m| m.len())).sum::<u64>();
     let dir = std::path::Path::new(slot).parent()?;
     let now: std::collections::HashSet<&str> = files.iter().map(String::as_str).collect();
     let mut best: Option<(std::time::SystemTime, String, Vec<String>)> = None;
     for e in std::fs::read_dir(dir).ok()?.flatten() {
         let p = e.path();
-        if p.extension().is_none_or(|x| x != "mesh") {
-            continue;
-        }
         let path = p.to_string_lossy().into_owned();
-        let Some(r) = rofl::mesh::image::note(&path).ok().and_then(|n| crate::kept::parse(&n)) else { continue };
+        let (path, note) = if live {
+            let Some(img) = path.strip_suffix(".live.note") else { continue };
+            (img.to_string(), std::fs::read_to_string(&p).ok())
+        } else if p.extension().is_some_and(|x| x == "mesh") {
+            let note = rofl::mesh::image::note(&path).ok();
+            (path, note)
+        } else { continue };
+        let Some(r) = note.and_then(|n| crate::kept::parse(&n)) else { continue };
         if r.walls() != walls {
             continue;
         }
         let was: std::collections::HashSet<&str> = r.files.iter().map(String::as_str).collect();
         let away = now.symmetric_difference(&was).count();
         if away > FAR && away * FAR > now.len().max(was.len()) {
+            continue;
+        }
+        if bytes(&mut now.symmetric_difference(&was)) > bytes(&mut now.intersection(&was)) {
             continue;
         }
         let gone: Vec<&String> = r.files.iter().filter(|f| !now.contains(f.as_str())).collect();
@@ -1206,10 +1230,12 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     use std::os::unix::process::CommandExt;
     let img = image_path(slot);
     let sock = format!("{img}.live");
+    let mut started = false;
     let conn = match std::os::unix::net::UnixStream::connect(&sock) {
         Ok(c) => c,
-        Err(_) if start && rofl::mesh::image::note(&img).is_ok() => 'up: {
+        Err(_) if start && (FIRST.load(std::sync::atomic::Ordering::Relaxed) || rofl::mesh::image::note(&img).is_ok()) => 'up: {
             // one run starts it: those asking meanwhile wait here and meet the one started
+            if let Some(d) = std::path::Path::new(&sock).parent() { let _ = std::fs::create_dir_all(d); }
             let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
             if lock.lock().is_err() { return false }
             if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) { break 'up c }
@@ -1224,9 +1250,19 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
                 Err(_) => return false,
             };
             eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
+            live_note(o, &sock);
+            let mut others = None;
             loop {
                 if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
+                    started = true;
                     break c;
+                }
+                // (the worlds of other projects stay live while memory holds them)
+                if crate::memory::near() {
+                    let others = others.get_or_insert_with(|| crate::kept::others_live(&sock).into_iter());
+                    if let Some(old) = others.find(|p| crate::kept::lower(p)) {
+                        eprintln!("the memory is short: the live world asked longest ago is lowered ({})", old.display());
+                    }
                 }
                 if !matches!(child.try_wait(), Ok(None)) {
                     return false;
@@ -1238,19 +1274,34 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     };
     let Ok(r) = conn.try_clone() else { return false };
     let (mut r, mut w) = (std::io::BufReader::new(r), conn);
+    let why = std::cell::RefCell::new(String::new());
     let mut talk = |q: serde_json::Value| -> Option<serde_json::Value> {
         writeln!(w, "{q}").ok()?;
         let mut line = String::new();
         r.read_line(&mut line).ok()?;
-        serde_json::from_str::<serde_json::Value>(&line).ok().filter(|a| a["ok"] == true)
+        let a = serde_json::from_str::<serde_json::Value>(&line).ok()?;
+        *why.borrow_mut() = a["error"].as_str().map(|e| format!(" ({e})")).unwrap_or_default();
+        (a["ok"] == true).then_some(a)
     };
+    if let Ok(f) = std::fs::File::options().append(true).open(format!("{sock}.lock")) {
+        let _ = f.set_modified(std::time::SystemTime::now());
+    }
+    // (a world that scans, or wants something done, is not read whole by a live one: the first time it is told)
+    if started && FIRST.load(std::sync::atomic::Ordering::Relaxed) {
+        for w in ["scan_request", "want_of"] {
+            if talk(serde_json::json!({ "op": "rows", "rel": w })).is_none_or(|a| a["rows"].as_array().is_none_or(|r| !r.is_empty())) {
+                talk(serde_json::json!({ "op": "close" }));
+                return false;
+            }
+        }
+    }
     // (a world live at a slot may hold the files of another, near it: it takes this run's first)
     if talk(serde_json::json!({ "op": "files", "files": o.files })).is_none() {
-        eprintln!("the live world {sock} could not take this run's files: computed anew");
+        eprintln!("the live world {sock} could not take this run's files{}: computed anew", why.borrow());
         return false;
     }
     let Some(synced) = talk(serde_json::json!({ "op": "sync" })) else {
-        eprintln!("the live world {sock} could not take the files as they are: computed anew");
+        eprintln!("the live world {sock} could not take the files as they are{}: computed anew", why.borrow());
         return false;
     };
     if synced["edited"].as_array().is_some_and(|e| !e.is_empty()) {
@@ -1282,6 +1333,38 @@ fn from_live(_: &Opts, _: &str, _: bool) -> bool {
     false
 }
 
+/// What the world live at `sock` was made from, written beside it: how the next run finds it near, and the record it
+/// is kept with when it ends.
+#[cfg(unix)]
+fn live_note(o: &Opts, sock: &str) {
+    let world = world_words(o);
+    if let Ok(note) = crate::kept::record(&world, files_of(o, &world), &[], &o.files, &[], None) {
+        let _ = std::fs::write(format!("{sock}.note"), note);
+    }
+}
+
+/// A live world no question came to, kept as the rows it holds, where a note of its files stands: the next question
+/// is answered from them.
+pub fn keep_left(sockets: &[String], files: &[String], rows: &dyn Fn() -> rofl::mesh::image::Image) {
+    let real = |f: &String| std::fs::canonicalize(f).unwrap_or_else(|_| f.into());
+    let now: std::collections::HashSet<_> = files.iter().map(real).collect();
+    for s in sockets {
+        let at = format!("{s}.note");
+        let note = std::fs::read_to_string(&at).ok();
+        let _ = std::fs::remove_file(&at);
+        let Some(img) = s.strip_suffix(".live") else { continue };
+        let Some(note) = note.filter(|n| crate::kept::parse(n).is_some_and(|r| r.files.iter().map(real).collect::<std::collections::HashSet<_>>() == now)).and_then(|n| crate::kept::restamped(&n)) else { continue };
+        let i = rows();
+        if let Err(e) = crate::kept::keep_words(img, &rofl::mesh::image::parts(&note, i.coned, &i.rows(), &[]), true) {
+            eprintln!("the world is not kept: {e}");
+        }
+        break;
+    }
+}
+
+/// Whether this run's question is the first of the project's world.
+static FIRST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// The world left live beside the kept image `from` given this run's files, those come and gone taken by delta, and
 /// moved to the socket of the slot: false where none is live there or it can not take them.
 #[cfg(unix)]
@@ -1300,6 +1383,7 @@ fn move_live(o: &Opts, from: &str, slot: &str) -> bool {
         eprintln!("the live world {from}.live could not take the files come and gone ({}): taken on from the kept state", a["error"].as_str().unwrap_or(""));
         return false;
     }
+    live_note(o, &to);
     eprintln!("the live world took the files come and gone by delta in {} ms ({} facts out, {} in)", a["ms"], a["out"], a["added"]);
     true
 }

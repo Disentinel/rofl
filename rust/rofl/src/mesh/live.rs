@@ -31,6 +31,10 @@ pub struct Vols {
     count: crate::mesh::HashMap<u64, u32>,
 }
 
+/// How a world that ends with no question asked of it is kept: its sockets, its files and its rows, handed to the
+/// command, which knows the cache.
+pub static LEAVES: std::sync::OnceLock<fn(&[String], &[String], &dyn Fn() -> super::image::Image)> = std::sync::OnceLock::new();
+
 /// How many facts.
 fn count(rs: &Facts) -> usize {
     rs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum()
@@ -243,12 +247,38 @@ impl Live {
                     }
                     last = std::time::Instant::now();
                 }
-                Err(_) => std::thread::sleep(std::time::Duration::from_millis(50)),
+                Err(_) => {
+                    // until one comes, or a second passed
+                    let mut at = libc::pollfd { fd: std::os::fd::AsRawFd::as_raw_fd(&l), events: libc::POLLIN, revents: 0 };
+                    unsafe { libc::poll(&mut at, 1, 1000) };
+                }
             }
         }
         for s in &self.socket {
             let _ = std::fs::remove_file(s);
+            if self.broken {
+                let _ = std::fs::remove_file(format!("{s}.note"));
+            }
         }
+        // (no question came: the world is left on disk, so that the next one is answered without evaluating)
+        if let (false, Some(keep)) = (self.broken, LEAVES.get()) {
+            if self.files.iter().zip(&self.texts).all(|(f, t)| std::fs::read(f).is_ok_and(|b| text_hash(&b) == *t)) {
+                keep(&self.socket, &self.files, &|| self.image());
+            }
+        }
+    }
+
+    /// Every relation's rows, the workers' sets given up as they are read.
+    fn image(&self) -> super::image::Image {
+        let mut sets = self.sets.lock().unwrap();
+        let rels = &self.prog.rels;
+        // (a tree's closure is walked, never held: no question is answered from its rows)
+        let results = (0..rels.len()).map(|i| {
+            let (n, rows) = if rels[i].tree.is_some() { (0, Vec::new()) } else { self.flat(&sets, i, &|_| true) };
+            (n, 0, rows)
+        }).collect();
+        sets.clear();
+        super::image::Image::of(&self.prog, results)
     }
 
     fn session(&mut self, input: impl std::io::BufRead, mut out: impl std::io::Write, temps: &mut Vec<std::path::PathBuf>) {
@@ -417,6 +447,10 @@ impl Live {
             Ok(f) => f,
             Err(e) => return no(e),
         };
+        // (the world's own files are nothing to wait for: they may still be read alone)
+        if files.len() == self.files.len() && files.iter().all(|f| self.files.contains(f)) {
+            return serde_json::json!({ "ok": true, "out": 0, "added": 0, "ms": t0.elapsed().as_millis() as u64 });
+        }
         self.ready();
         let Reading::Done(v) = &self.vols else { return no("the files are not read alone: not by delta".into()) };
         let gone: Vec<usize> = (0..self.files.len()).filter(|&i| !files.contains(&self.files[i])).collect();
@@ -428,9 +462,6 @@ impl Live {
         }
         if let Some(&i) = gone.iter().find(|&&i| v.by_file[i].1 != FACTS_ALONE) {
             return no(format!("{} says more than facts: not by delta", self.files[i]));
-        }
-        if away == 0 {
-            return serde_json::json!({ "ok": true, "out": 0, "added": 0, "ms": t0.elapsed().as_millis() as u64 });
         }
         let mut news = Vec::new();
         for f in &come {
@@ -591,18 +622,39 @@ impl Live {
         sets.iter().flat_map(|sh| sh[r].held()).filter(|row| rel.open || !row.contains(&any())).map(|r| r.to_vec()).collect()
     }
 
+    /// The rows relation `r` holds that `keep` takes, one after another, and how many.
+    fn flat(&self, sets: &[Vec<Set>], r: usize, keep: &dyn Fn(&[u64]) -> bool) -> (usize, Vec<u64>) {
+        let rel = &self.prog.rels[r];
+        let (mut n, mut out) = (0, Vec::new());
+        if rel.tree.is_some() {
+            for row in self.held(sets, r).iter().filter(|row| keep(row)) {
+                n += 1;
+                out.extend_from_slice(row);
+            }
+            return (n, out);
+        }
+        for row in sets.iter().flat_map(|sh| sh[r].held()).filter(|row| (rel.open || !row.contains(&any())) && keep(row)) {
+            n += 1;
+            out.extend_from_slice(row);
+        }
+        (n, out)
+    }
+
     /// A question of one literal, answered from the rows of its relation as `rofl ask` answers it.
     fn ask(&self, q: &str) -> serde_json::Value {
         let rel = q.split('(').next().unwrap_or("").trim();
         let sets = self.sets.lock().unwrap();
-        let fill = |results: &mut Vec<(usize, u64, Vec<u64>)>, pick: &dyn Fn(&str) -> bool| {
+        let fill = |results: &mut Vec<(usize, u64, Vec<u64>)>, pick: &dyn Fn(&str) -> bool, keep: &dyn Fn(&[u64]) -> bool| {
             for (i, r) in self.prog.rels.iter().enumerate().filter(|(_, r)| pick(&r.name)) {
-                let rows = self.held(&sets, i);
-                results[r.fin.unwrap_or(i)] = (rows.len(), 0, rows.concat());
+                let (n, rows) = self.flat(&sets, i, keep);
+                results[r.fin.unwrap_or(i)] = (n, 0, rows);
             }
         };
         let mut results: Vec<(usize, u64, Vec<u64>)> = vec![(0, 0, Vec::new()); self.prog.rels.len()];
-        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "site[fixpointplan]" || n == "whole[fixpointplan]");
+        fill(&mut results, &|n| n == rel || n.split('[').next() == Some(rel) || n == "site[fixpointplan]" || n == "whole[fixpointplan]", &|_| true);
+        let Some(a) = super::ask::answer(&super::ask::rows(&self.prog, &results), self.prog.coned.is_some(), false, q) else {
+            return serde_json::json!({ "ok": false, "error": "a question of one literal over a relation the world holds as rows" });
+        };
         // where the world places a value: the relations its sites name
         let d = val::dict();
         let sites: Vec<String> = self.prog.rels.iter().enumerate().filter(|(_, r)| (r.name == "site[fixpointplan]" && r.arity == 2) || (r.name == "whole[fixpointplan]" && r.arity == 4)).flat_map(|(i, x)| results[i].2.chunks(x.arity).map(|r| {
@@ -614,12 +666,11 @@ impl Live {
             s.push(']');
             s
         }).collect::<Vec<_>>()).collect();
-        fill(&mut results, &|n| sites.iter().any(|s| s == n));
+        // (of those, the rows of the answer's own values: the rest of the world's places are not copied)
+        let own = super::ask::values(&a);
+        fill(&mut results, &|n| sites.iter().any(|s| s == n), &|row| row.first().is_some_and(|v| own.contains_key(v)));
         let rels = super::ask::rows(&self.prog, &results);
-        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q) {
-            Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a, q) }),
-            None => serde_json::json!({ "ok": false, "error": "a question of one literal over a relation the world holds as rows" }),
-        }
+        serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a, q) })
     }
 
     fn rows(&self, name: &str) -> Vec<String> {

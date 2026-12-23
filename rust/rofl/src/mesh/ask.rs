@@ -144,6 +144,15 @@ pub fn empty(q: &str) -> Option<Answer> {
     Some(Answer { vars, rows: Vec::new(), keys: Vec::new(), scanned: 0, probed: false, micros: 0, shrugs: Vec::new(), partial: false })
 }
 
+/// Each value of the answer by its number, as a node a world places is numbered.
+pub fn values(a: &Answer) -> std::collections::HashMap<u64, &String> {
+    let d = val::dict();
+    // (a node is an atom, its number made from its text: only the rows of the answer's nodes are read as text)
+    // (a node a scanner names by a string, as rs_tree does, is said quoted)
+    let quoted = |v: &str| v.strip_prefix('"').and_then(|q| q.strip_suffix('"')).map(str::to_string);
+    a.rows.iter().flatten().map(|v| (quoted(v).map_or_else(|| d.atom(v), |q| d.str(&q)), v)).collect()
+}
+
 /// Where the world's `site[fixpointplan]` places each value of the answer: its file and line, as the session's
 /// `places` says them. Where the plan says the question's relation is answered whole (`whole[fixpointplan](Rel, Book,
 /// Span, SpanBook)`, a definition), a node `Span[SpanBook](N, File, Line, Body, End)` names is placed by its lines:
@@ -158,10 +167,7 @@ pub fn places(rels: &[Rows], a: &Answer, q: &str) -> Vec<(String, Vec<String>)> 
             s
         }
     };
-    // (a node is an atom, its number made from its text: only the rows of the answer's nodes are read as text)
-    // (a node a scanner names by a string, as rs_tree does, is said quoted)
-    let quoted = |v: &str| v.strip_prefix('"').and_then(|q| q.strip_suffix('"')).map(str::to_string);
-    let want: std::collections::HashMap<u64, &String> = a.rows.iter().flatten().map(|v| (quoted(v).map_or_else(|| d.atom(v), |q| d.str(&q)), v)).collect();
+    let want = values(a);
     let rows = |name: &str, arity: usize| rels.iter().find(|r| r.name == name && r.arity == arity).map(|r| r.rows);
     let sites: Vec<String> = rows("site[fixpointplan]", 2).map_or_else(Vec::new, |v| v.chunks(2).map(|r| format!("{}[{}]", text(r[0]), text(r[1]))).collect());
     let mut at: std::collections::HashMap<String, Vec<String>> = Default::default();

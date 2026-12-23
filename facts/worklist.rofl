@@ -4715,6 +4715,7 @@ work_state(w_parallel_asks_start_a_live_world_each, done).
 work(w_first_question_of_a_kind_costs_seconds,
   "THE SECONDS ROFL LOSES TO CODEGRAPH ARE IN QUESTIONS OF A NEW KIND (2026-12-22). The held-out calls replayed: warm, ROFL's tool time is 12 s against 25 s; cold, 78 s against 27 s, 6 first-of-a-kind questions (4-21 s each) holding most of it. Cheapest cut: have the common kinds evaluated before the first question (at scan, or by the live world when it starts), so no agent waits for one; on Actual that holds 5-7 GB.").
 work_state(w_first_question_of_a_kind_costs_seconds, open).
+-- 2026-12-23, stopped by the owner, unfinished on branch claude/project-thread-z3gcsg: the first question of a project starts its live world (cold replay of 84 questions 59-70 s -> 25-28 s, answers equal; this holds w_one_live_world_for_two_projects and w_explicit_world_file_evaluates_anew too); left: a file edited and scanned again is still computed anew by the live world (~15 s; it now says why on stderr, not yet read), then npm test, clippy, docs/cli.md.
 work(w_answers_carry_node_ids,
   "AN AGENT PAYS FOR NODE IDS IT CAN NOT USE (bench of 2026-12-22). Each row of `rofl ask` opens with `S = n0748a94b412be726_fa05vis5coii6, C = ...` and says File:Line under it; all 8 agents asked rofl first and spent 631K tokens against 559K of the run where 3 of 8 did. Next: measure how much of an answer is ids, and say the row by its places where every node has one.").
 work_state(w_answers_carry_node_ids, done).

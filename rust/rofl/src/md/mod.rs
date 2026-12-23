@@ -700,6 +700,14 @@ pub fn world_file(path: &Path) -> Result<Option<Vec<PathBuf>>, String> {
     Ok(Some(out))
 }
 
+/// Whether a world file says nothing beside what it loads (`uses`, `loads`) and that its proofs stay unkept: the
+/// files it names, named without it, are the same world.
+pub fn only_loads(path: &Path) -> bool {
+    let Ok(text) = read_file(path) else { return false };
+    let mut h = crate::term::Heap::default();
+    crate::rofl_parse::parse(&mut h, &text).is_ok_and(|cs| cs.iter().all(|c| c.body.is_empty() && c.lattice.is_none() && ["uses", "loads", "sealed"].contains(&h.name(c.head.rel))))
+}
+
 /// Each `scan_root(NAME, DIR)` of a world file as the scan it asks for: the library, the scanner's command with its
 /// `--skip GLOB` words, and the folder.
 fn scans_of(path: &Path, dir: &Path, roots: &[Vec<String>], skips: &[Vec<String>], scanners: &[(String, String)]) -> Result<Vec<(String, String, PathBuf)>, String> {

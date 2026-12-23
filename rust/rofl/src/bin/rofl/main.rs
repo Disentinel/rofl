@@ -103,6 +103,24 @@ fn project_world() -> Option<String> {
     here.ancestors().map(|d| d.join(".rofl/world.rofl")).find(|w| w.is_file()).map(|w| w.to_string_lossy().into_owned())
 }
 
+/// Whether the world asked is the project's: an agent asks it again and again, so its first question leaves it live.
+pub static PROJECT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The files of the project's world, where `named` lists every one of them but the world file itself, which says
+/// nothing more than what it loads, and what is named beside them. So one world answers however it is named.
+fn as_project(named: &[String]) -> Option<(Vec<String>, Vec<String>)> {
+    let w = project_world()?;
+    let real = |f: &String| std::fs::canonicalize(f).unwrap_or_else(|_| f.into());
+    let names: std::collections::HashSet<_> = named.iter().map(real).collect();
+    let me = real(&w);
+    if !names.contains(&me) && !rofl::md::only_loads(std::path::Path::new(&w)) { return None; }
+    let own = listed(vec![w]);
+    let held: std::collections::HashSet<_> = own.iter().map(real).collect();
+    if held.len() < 2 || !held.iter().all(|f| *f == me || names.contains(f)) { return None; }
+    let rest = named.iter().filter(|f| !held.contains(&real(f))).cloned().collect();
+    Some((own, rest))
+}
+
 /// The function name a question asks by, where it asks by one.
 fn name_asked(q: &str) -> Option<&str> {
     const BY_NAME: [&str; 9] = ["callers[code](\"", "callees[code](\"", "uses[code](\"", "defined[code](\"", "effect_why[effect](\"",
@@ -165,15 +183,27 @@ fn run(args: Vec<String>) {
                 std::process::exit(load::USAGE);
             }
             // a question that names no library and no world is asked of the project's, the files it names after the world's
+            let alone = |beside: &[String]| PROJECT.store(beside.iter().all(|a| !std::path::Path::new(a).is_file()), std::sync::atomic::Ordering::Relaxed);
             if !named_world {
                 match project_world() {
-                    Some(w) => { let world = listed(vec![w]); args.splice(1..1, world); }
+                    Some(w) => {
+                        let world = listed(vec![w]);
+                        // (a file of the world named again is the world's)
+                        let real = |f: &String| std::fs::canonicalize(f).ok();
+                        let held: std::collections::HashSet<_> = world.iter().filter_map(real).collect();
+                        let beside: Vec<String> = args.drain(1..).filter(|f| real(f).is_none_or(|r| !held.contains(&r))).collect();
+                        alone(&beside);
+                        args.extend(world.into_iter().chain(beside));
+                    }
                     None if !args.iter().any(|a| std::path::Path::new(a).is_file()) => {
                         eprintln!("rofl {cmd}: no file named, and no .rofl/world.rofl here or above: `rofl scan DIR --out .rofl/code.rofl` writes one");
                         std::process::exit(load::USAGE);
                     }
                     None => {}
                 }
+            } else if let Some((own, beside)) = as_project(&args[1..]) {
+                alone(&beside);
+                args.splice(1.., own.into_iter().chain(beside));
             }
             if cmd == "ask" {
                 if let Some(f) = near_file(&args[0], &args[1..]) {
@@ -187,7 +217,10 @@ fn run(args: Vec<String>) {
         "explain" => explain::main(args),
         #[cfg(unix)]
         "down" => kept::down(),
-        "mesh" => rofl::mesh::main(args),
+        "mesh" => {
+            let _ = rofl::mesh::LEAVES.set(load::keep_left);
+            rofl::mesh::main(args)
+        }
         "checkpoint" if args.len() > 1 && args[0] == "drop" => {
             let mut refused = false;
             for f in &args[1..] {

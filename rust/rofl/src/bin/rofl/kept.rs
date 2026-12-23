@@ -481,8 +481,8 @@ fn sweep_orphans(dir: &Path) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for e in rd.flatten() {
         let name = e.file_name().to_string_lossy().into_owned();
-        // what a live world said on stderr, the world gone
-        if let Some(sock) = name.strip_suffix(".live.err") {
+        // what a live world said on stderr, and what it was live from, the world gone
+        if let Some(sock) = name.strip_suffix(".live.err").or_else(|| name.strip_suffix(".live.note")) {
             if !dir.join(format!("{sock}.live")).exists() {
                 let _ = std::fs::remove_file(e.path());
             }
@@ -524,19 +524,12 @@ pub fn seen() -> Option<PathBuf> {
 /// given back; a socket no world answers is taken out. What it ended, a line each.
 #[cfg(unix)]
 pub fn down() {
-    use std::io::{BufRead, Write};
     let Some(dir) = cache_home().map(|h| h.join("rofl/worlds")) else { return };
     let mut n = 0;
     for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
         let p = e.path();
         if p.extension().is_none_or(|x| x != "live") { continue; }
-        let Ok(mut c) = std::os::unix::net::UnixStream::connect(&p) else {
-            let _ = std::fs::remove_file(&p);
-            continue;
-        };
-        let mut line = String::new();
-        let said = writeln!(c, "{{\"op\":\"close\"}}").is_ok() && c.try_clone().is_ok_and(|r| std::io::BufReader::new(r).read_line(&mut line).is_ok());
-        if said {
+        if lower(&p) {
             n += 1;
             eprintln!("lowered {}", p.display());
         }
@@ -591,6 +584,36 @@ pub fn stamped(args: &[String], world_files: &[String], units: &[Unit], read: Ve
     let units: Vec<Value> = units.iter().map(|u| json!([u.path, u.rules, runs(&u.facts), u.parts.iter().map(|p| json!([p.file, p.sum.to_string(), runs(&p.lemmas)])).collect::<Vec<_>>()])).collect();
     let scans: Vec<Value> = scans.iter().map(|s| json!([s.kind, s.path, s.text, s.cmd, s.read, runs(&s.facts)])).collect();
     json!({ "kept": 4, "args": args, "files": world_files, "engine": engine(), "env": env_now(), "cwd": cwd, "read": read, "units": units, "scans": scans, "cut": cut }).to_string()
+}
+
+/// `note` with every file it read stamped as it stands now.
+pub fn restamped(note: &str) -> Option<String> {
+    let mut v: Value = serde_json::from_str(note).ok()?;
+    let read = v.get("read")?.as_array()?.iter().map(|r| Some(PathBuf::from(r.get(0)?.as_str()?))).collect::<Option<Vec<_>>>()?;
+    v["read"] = read.iter().map(|p| json!([p.to_string_lossy(), stamp(p)])).collect();
+    Some(v.to_string())
+}
+
+/// `rofl down`, one world: the live world at `sock` told to end; whether one was there.
+#[cfg(unix)]
+pub fn lower(sock: &Path) -> bool {
+    use std::io::{BufRead, Write};
+    let Ok(mut c) = std::os::unix::net::UnixStream::connect(sock) else {
+        let _ = std::fs::remove_file(sock);
+        return false;
+    };
+    let mut line = String::new();
+    writeln!(c, "{{\"op\":\"close\"}}").is_ok() && c.try_clone().is_ok_and(|r| std::io::BufReader::new(r).read_line(&mut line).is_ok())
+}
+
+/// The live worlds of the cache but the one at `but`, the one asked longest ago first.
+#[cfg(unix)]
+pub fn others_live(but: &str) -> Vec<PathBuf> {
+    let asked = |p: &Path| std::fs::metadata(format!("{}.lock", p.display())).and_then(|m| m.modified()).unwrap_or(std::time::UNIX_EPOCH);
+    let mut all: Vec<PathBuf> = Path::new(but).parent().and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "live") && p != Path::new(but)).collect();
+    all.sort_by_key(|p| asked(p));
+    all
 }
 
 /// Why a world whose scans are `scans` cannot be kept: a scan failed, or named nothing it read.

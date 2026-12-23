@@ -140,6 +140,12 @@ fn system() -> Option<Measure> {
     Some(Box::new(move || footprint().map(|u| (u, total / 5 * 4, total, u))))
 }
 
+/// Whether this process, or what shares its memory, is near what it may use.
+pub fn near() -> bool {
+    let (used, may) = (MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed));
+    may > 0 && used >= may / 8 * 7
+}
+
 /// Starts the watcher; without a measure there is no wall, as before. `answers`: whether stdout carries a question
 /// verb's answers, and in JSON, so that a process ended at the edge leaves a partial answer there.
 pub fn watch(answers: Option<bool>) {

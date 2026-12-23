@@ -10,7 +10,7 @@ mod join;
 mod dscycle;
 mod label;
 mod live;
-pub use live::facts_alone;
+pub use live::{facts_alone, LEAVES};
 pub mod held;
 mod plan;
 mod resume;
@@ -2758,7 +2758,9 @@ pub fn main(args: Vec<String>) {
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
         let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         live.serve(socket.as_deref(), idle);
-        quit(0, String::new());
+        // (not by `quit`: while its files are still read alone, an evaluation inside this process, that would unwind
+        // here and wait for workers parked for good, the world's memory held)
+        std::process::exit(0);
     }
     drop(guards);
     // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
