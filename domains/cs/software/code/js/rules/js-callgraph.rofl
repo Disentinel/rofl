@@ -721,8 +721,7 @@ ns_open_file[code](File) :- reexport_site[code](E, reexport_all), at[tree](E, Fi
 ns_open_file[code](File) :- reexport_site[code](E, reexport_all), at[tree](E, File, _), module_target[code](E, T),
                             ns_open_file[code](T).
 ns_open_file[code](File) :- namespace[value](_, Ns), assign[value](E, Ns, _), at[tree](E, File, _).
-ns_open_file[code](File) :- free_global[code](_, "exports", File).
-ns_open_file[code](File) :- free_global[code](_, "module", File).
+ns_open_file[code](File) :- cjs_file[code](File).
 mod_key[flow](P, Key) :- module_object[flow](P, File), export_key[code](File, Key).
 mod_open[flow](P)     :- module_object[flow](P, File), ns_open_file[code](File).
 call_finds[flow](C) :- call_on[flow](C, P, Key), mod_key[flow](P, Key).
