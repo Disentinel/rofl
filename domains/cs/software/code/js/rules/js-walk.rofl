@@ -71,7 +71,7 @@ kept_in[walk](A, F) :- kept[walk](A, _, F), is_fn[walk](F).
 kept_fn[walk](F) :- kept_in[walk](_, F).
 in_own_body[walk](C, CD) :- callee[walk](C, N), is_param[walk](N, M, _), field[walk](CD, _, M).
 in_own_body[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), is_param[walk](X, M, _), field[walk](CD, _, M).
-in_own_body[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), own_key[walk](CD, X, _).
+in_own_body[walk](C, CD) :- own_body_call[walk](C, CD).
 in_own_body[walk](C, CD) :- callee[walk](C, N), elof[walk](N, X), own_key[walk](CD, X, _).
 in_own_body[walk](C, CD) :- callee[walk](C, N), takes[walk](N, X), own_key[walk](CD, X, _).
 own_run[walk](F, C) :- kept_in[walk](CD, F), in_own_body[walk](C, CD).

@@ -23,7 +23,7 @@ Reads:
 - from js-search, in the search: [does](js-search.rofl.md#does)
 - from js-taint, in the taint: [carries](js-taint.rofl.md#carries)
 - from js-text, in the main: [adds](js-text.rofl.md#adds), [gives_el](js-text.rofl.md#gives_el)
-- from js-text: [arg](js-text.rofl.md#arg), [by_slot](js-text.rofl.md#by_slot), [by_type](js-text.rofl.md#by_type), [callee](js-text.rofl.md#callee), [cls](js-text.rofl.md#cls), [ctor](js-text.rofl.md#ctor), [ctorp](js-text.rofl.md#ctorp), [dead](js-text.rofl.md#dead), [each_of](js-text.rofl.md#each_of), [elem](js-text.rofl.md#elem), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [field](js-text.rofl.md#field), [getter](js-text.rofl.md#getter), [hands](js-text.rofl.md#hands), [has](js-text.rofl.md#has), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [literal_obj](js-text.rofl.md#literal_obj), [mem](js-text.rofl.md#mem), [modm](js-text.rofl.md#modm), [new](js-text.rofl.md#new), [param](js-text.rofl.md#param), [puts](js-text.rofl.md#puts), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [same](js-text.rofl.md#same), [setter](js-text.rofl.md#setter), [settled](js-text.rofl.md#settled), [slot_fn](js-text.rofl.md#slot_fn), [spread](js-text.rofl.md#spread), [stands_on](js-text.rofl.md#stands_on), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [takes](js-text.rofl.md#takes), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [x_cb](js-text.rofl.md#x_cb), [x_fn](js-text.rofl.md#x_fn), [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then)
+- from js-text: [arg](js-text.rofl.md#arg), [by_slot](js-text.rofl.md#by_slot), [by_type](js-text.rofl.md#by_type), [callee](js-text.rofl.md#callee), [cls](js-text.rofl.md#cls), [ctor](js-text.rofl.md#ctor), [ctorp](js-text.rofl.md#ctorp), [dead](js-text.rofl.md#dead), [each_of](js-text.rofl.md#each_of), [elem](js-text.rofl.md#elem), [elof](js-text.rofl.md#elof), [elof_at](js-text.rofl.md#elof_at), [field](js-text.rofl.md#field), [getter](js-text.rofl.md#getter), [hands](js-text.rofl.md#hands), [has](js-text.rofl.md#has), [imp](js-text.rofl.md#imp), [is_fn](js-text.rofl.md#is_fn), [literal_obj](js-text.rofl.md#literal_obj), [mem](js-text.rofl.md#mem), [modm](js-text.rofl.md#modm), [new](js-text.rofl.md#new), [own_body_call](js-text.rofl.md#own_body_call), [param](js-text.rofl.md#param), [puts](js-text.rofl.md#puts), [rest](js-text.rofl.md#rest), [ret](js-text.rofl.md#ret), [same](js-text.rofl.md#same), [setter](js-text.rofl.md#setter), [settled](js-text.rofl.md#settled), [slot_fn](js-text.rofl.md#slot_fn), [spread](js-text.rofl.md#spread), [stands_on](js-text.rofl.md#stands_on), [sup](js-text.rofl.md#sup), [supm](js-text.rofl.md#supm), [takes](js-text.rofl.md#takes), [tcls](js-text.rofl.md#tcls), [this_of](js-text.rofl.md#this_of), [written](js-text.rofl.md#written), [x_cb](js-text.rofl.md#x_cb), [x_fn](js-text.rofl.md#x_fn), [x_pdef](js-text.rofl.md#x_pdef), [x_then](js-text.rofl.md#x_then)
 - from js-types, in the typed: [given](js-types.rofl.md#given), [place](js-types.rofl.md#place)
 - from js-walk-effects: [born](js-walk-effects.rofl.md#born), [known](js-walk-effects.rofl.md#known)
 - from js-walk-throws: [jobs](js-walk-throws.rofl.md#jobs)
@@ -218,10 +218,7 @@ Reads:
    - [`mem`](js-text.rofl.md#mem)(N, X, something);
    - [`is_param`](js-dataflow.rofl.md#is_param)(X, M, something) in the walk;
    - [`field`](js-text.rofl.md#field)(CD, something, M);
-3. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N);
-   - [`mem`](js-text.rofl.md#mem)(N, X, something);
-   - [`own_key`](js-dataflow.rofl.md#own_key)(CD, X, something) in the walk;
+3. if [`own_body_call`](js-text.rofl.md#own_body_call)(C, CD);
 4. if all of:
    - [`callee`](js-text.rofl.md#callee)(C, N);
    - [`elof`](js-text.rofl.md#elof)(N, X);
