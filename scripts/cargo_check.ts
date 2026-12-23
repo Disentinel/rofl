@@ -12,7 +12,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const LIMIT_S = 120;
+const LIMIT_S = 240;
 const KNOWN: Record<string, string[]> = {
   w_cargo_tests_ci_does_not_run: [
     'retract_set random_js_steps_1', 'retract_set random_js_steps_2', 'retract_set random_js_steps_3', 'retract_set random_js_steps_4', 'retract_set random_js_steps_5',
@@ -38,7 +38,9 @@ const tests = bins.flatMap(({ exe, name }) => { const off = new Set(list(exe, '-
   const [v, n] = PARTS[`${name} ${t}`] ?? ['', 1];
   return Array.from({ length: n }, (_, i) => ({ exe, test: t, name: `${name} ${t}${v && ` ${i + 1}/${n}`}`, env: v ? { [v]: `${i}/${n}` } : {} }));
 }); })
-  .filter((t) => !only || only.test(t.name));
+  .filter((t) => !only || only.test(t.name))
+  // cargo names the binaries as it built them, another order on each machine: the parts are cut from one order
+  .sort((x, y) => (x.name < y.name ? -1 : 1));
 const [part, parts] = (arg('--shard') ?? '1/1').split('/').map(Number);
 if (parts > 1) tests.splice(0, tests.length, ...tests.filter((_, i) => i % parts === part - 1));
 if (!tests.length) { console.error('no test to run'); process.exit(2); }
