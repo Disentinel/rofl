@@ -91,10 +91,11 @@ impl World {
     }
 
     fn premises(&self, r: usize) -> Vec<Want> {
-        self.rules[r].clause.body.iter().filter_map(|e| if let Elem::Pos(l) = e { Some(self.want(l)) } else { None }).filter(|w| !self.kernel(&w.name)).collect()
+        self.rules[r].clause.body.iter().filter_map(|e| if let Elem::Pos(l) = e { Some(self.want(l)) } else { None })
+            .filter(|w| !self.kernel(&w.name) && !w.book.as_deref().is_some_and(|b| rofl::mesh::prof::asked(&format!("{}[{b}]", w.name)))).collect()
     }
 
-    /// A relation the engine fills.
+    /// A relation the engine fills: the kernel's own, and one of the profile, whose evaluation writes it.
     fn kernel(&self, name: &str) -> bool { rofl::reflect::kernel_name(name) }
 
     /// The rules that may fire: each positive premise is given, or concluded by a rule that may.

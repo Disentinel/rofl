@@ -15,7 +15,7 @@ pub mod held;
 mod plan;
 mod resume;
 pub mod checkpoint;
-mod prof;
+pub mod prof;
 mod shrug;
 mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
@@ -849,9 +849,8 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         if let Some(f) = from {
             args.extend(["--resume".to_string(), f.to_string_lossy().into_owned()]);
         }
-        if from.is_some() {
-            RESUMED.lock().unwrap().take();
-        }
+        // (a run declined left it said: the world then evaluated whole is no world taken on)
+        RESUMED.lock().unwrap().take();
         HANDED_CONE.lock().unwrap().take();
         let s = evaluate(args);
         let state = (HANDED_RESUME.lock().unwrap().take(), from.and_then(|_| RESUMED.lock().unwrap().take()));
