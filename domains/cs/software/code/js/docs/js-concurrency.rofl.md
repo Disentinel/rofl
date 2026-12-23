@@ -49,7 +49,7 @@ Reads:
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-dataflow, in the code: [cw_binder](js-dataflow.rofl.md#cw_binder), [var_decl](js-dataflow.rofl.md#var_decl)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [bhome](js-dataflow.rofl.md#bhome), [home_of](js-dataflow.rofl.md#home_of), [node_of](js-dataflow.rofl.md#node_of), [read_of](js-dataflow.rofl.md#read_of), [selects](js-dataflow.rofl.md#selects), [write_of](js-dataflow.rofl.md#write_of)
-- from js-errors, in the error: [io_call](js-errors.rofl.md#io_call), [promise_call](js-errors.rofl.md#promise_call), [sync_io](js-errors.rofl.md#sync_io), [takes_fn](js-errors.rofl.md#takes_fn)
+- from js-errors, in the error: [io_promise](js-errors.rofl.md#io_promise), [promise_call](js-errors.rofl.md#promise_call)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the tree:
@@ -134,10 +134,7 @@ Declared as facts:
 1. if an invocation C [may run](js-answers.rofl.md#may_run) G and G [is async](js-controlflow.rofl.md#async_body);
 2. if [`promise_call`](js-errors.rofl.md#promise_call)(C, something, something);
 3. if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at some key;
-4. if all of:
-   - [`io_call`](js-errors.rofl.md#io_call)(C);
-   - unless [`sync_io`](js-errors.rofl.md#sync_io)(C);
-   - unless [`takes_fn`](js-errors.rofl.md#takes_fn)(C).
+4. if [`io_promise`](js-errors.rofl.md#io_promise)(C).
 
 > a chain that ends in a handler (`.catch(f)`, `.then(f, g)`) is waited for by the handler
 
@@ -248,21 +245,24 @@ In the race:
 
 <a id="feeds"></a>`feeds`(W) either:
 
-1. if [`race_at`](#race_at)(W, Y), [`assign`](#assign)(W, something, W), and [`inside`](#inside)(W, Y);
-2. if all of:
-   - [`race_on`](#race_on)(W, D, something);
-   - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
-   - [`in_value`](#in_value)(W, R);
-3. if all of:
-   - [`race_on`](#race_on)(W, D, F);
-   - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
-   - [`home_of`](js-dataflow.rofl.md#home_of)(R, F);
-   - [`assign`](#assign)(X, T, V);
-   - [`local_init`](#local_init)(V, R);
-   - [`binds`](js-walk.rofl.md#binds)(T, Name) in the value;
-   - [`home_of`](js-dataflow.rofl.md#home_of)(X, F);
-   - [`in_value`](#in_value)(W, R2);
-   - [`ref`](#ref)(R2, Name).
+1. if [`race_at`](#race_at)(W, X), [`assign`](#assign)(W, something, W), and [`inside`](#inside)(W, X);
+2. if [`self_read`](#self_read)(W).
+
+<a id="self_read"></a>`self_read`(W) if all of:
+  - [`race_on`](#race_on)(W, D, something);
+  - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
+  - [`in_value`](#in_value)(W, R).
+
+`feeds`(W) if all of:
+  - [`race_on`](#race_on)(W, D, F);
+  - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
+  - [`home_of`](js-dataflow.rofl.md#home_of)(R, F);
+  - [`assign`](#assign)(X, T, V);
+  - [`local_init`](#local_init)(V, R);
+  - [`binds`](js-walk.rofl.md#binds)(T, Name) in the value;
+  - [`home_of`](js-dataflow.rofl.md#home_of)(X, F);
+  - [`in_value`](#in_value)(W, R2);
+  - [`ref`](#ref)(R2, Name).
 
 In the task:
 
@@ -282,10 +282,7 @@ In the race:
 <a id="anew"></a>`anew`(W) either:
 
 1. if [`race_on`](#race_on)(W, something, something) and [`assign`](#assign)(W, something, W);
-2. if all of:
-   - [`race_on`](#race_on)(W, D, something);
-   - [`read_of`](js-dataflow.rofl.md#read_of)(D, R);
-   - [`in_value`](#in_value)(W, R).
+2. if [`self_read`](#self_read)(W).
 
 > a condition that reads the binding: the write executes on it, or a return executes on it before the await
 

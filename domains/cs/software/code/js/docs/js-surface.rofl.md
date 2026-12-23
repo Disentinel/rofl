@@ -283,8 +283,8 @@ In the flow:
   - [`node_of`](js-dataflow.rofl.md#node_of)(Obj, O).
 
 `mwrite`(O, K, X) if all of:
-  - [`store_pkey_obj`](#store_pkey_obj)(F, J, I, O);
   - a call C [resolves to](js-callgraph.rofl.md#resolves) F;
+  - [`store_pkey_obj`](#store_pkey_obj)(F, J, I, O);
   - C [passes](js-dataflow.rofl.md#arg_at) a node B at an index J;
   - [`lit_of`](js-dataflow.rofl.md#lit_of)(B, K);
   - C [passes](js-dataflow.rofl.md#arg_at) a node X at an index I.

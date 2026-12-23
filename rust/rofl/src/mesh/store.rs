@@ -1082,7 +1082,18 @@ fn ok(tag: u64, ver: Ver, cur: u64) -> bool {
     }
 }
 
-fn sort_rows(rows: Vec<Val>, w: usize) -> Vec<Val> {
+fn sort_rows(mut rows: Vec<Val>, w: usize) -> Vec<Val> {
+    // short rows are sorted where they lie, each an array: no row is reached through its place
+    if !crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) && (1..=4).contains(&w) {
+        match w {
+            1 => rows.sort_unstable(),
+            2 => rows.as_chunks_mut::<2>().0.sort_unstable(),
+            3 => rows.as_chunks_mut::<3>().0.sort_unstable(),
+            _ => rows.as_chunks_mut::<4>().0.sort_unstable(),
+        }
+        rows.shrink_to_fit();
+        return rows;
+    }
     let n = rows.len() / w;
     let mut ix: Vec<u32> = (0..n as u32).collect();
     ix.sort_unstable_by(|&a, &b| rows[a as usize * w..a as usize * w + w].cmp(&rows[b as usize * w..b as usize * w + w]));

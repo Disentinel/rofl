@@ -709,7 +709,7 @@ Declared as facts:
 | `eff_catch_here` | "is_caught_in_place(node N)" |
 | `eff_try_arm` | "has_the_arm(try T, arm N)" |
 | `eff_calls` | "has_a_call_to(node F, function G)" |
-| `eff_reaches` | "reaches_by_calling(node F, node G)" |
+| `eff_ring` | "calls_on_a_cycle(node F, function G)" |
 | `eff_obj_traced` | "has_a_traced_object(member access M)" |
 | `eff_heap_of` | "touches_the_heap(member access M, heap N)" |
 | `eff_assign` | "is_a_write(assignment X)" |

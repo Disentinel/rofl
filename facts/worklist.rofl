@@ -4761,7 +4761,7 @@ work(w_side_effects_notebook_node_ids_stale,
 work_state(w_side_effects_notebook_node_ids_stale, open).
 
 work(w_lint_unread_rows,
-  "The lint of rules first ran over the language models other than JS, and over the JS files it had not read, on 2026-12-22; the costly shapes it found there (cross_product, twin_bodies, project_then_negate and the rest) stand in each lint.rofl with the reason `unread`. Read them model by model: rewrite the rule, or write the reason with its measurement.").
+  "The lint of rules first ran over the language models other than JS, and over the JS files it had not read, on 2026-12-22 (the JS ones are read, 2026-12-23); the costly shapes it found there (cross_product, twin_bodies, project_then_negate and the rest) stand in each lint.rofl with the reason `unread`. Read them model by model: rewrite the rule, or write the reason with its measurement.").
 work_state(w_lint_unread_rows, open).
 work(w_web_js_is_refused,
   "`rofl ask` over @web_js is refused before it answers: rule r0e1ac515 makes an unbounded value (concat) inside its recursion once js-concat.rofl stands beside the network and web rules. cost_shapes_model leaves js-concat.rofl out for it. Found 2026-12-22 while linting every library.").
@@ -4818,6 +4818,18 @@ work_state(w_js_conversion_of_a_handed_object, open).
 work(w_js_new_this_in_a_static,
   "`new this()` IN A STATIC METHOD (2026-12-22). `static getInstance(k) { this.instances.set(k, new this(k)); return this.instances.get(k) }` (eslint, source-code-traverser.js:252): the walk does not know that `this` of a static method is the class, so a call on what getInstance gives back runs nothing (9 calls of eslint's lib). Next: `this` of a static method as the class it was called on, and a static Map as a field of the class.").
 work_state(w_js_new_this_in_a_static, open).
+work(w_js_walk_rules_enter_by_a_key,
+  "FOUR RULES OF THE WALK ENTER A JOIN BY A KEY'S NAME (2026-12-23). The lint's word_first names meets, runs_on (twice) and does of js-walk.rofl: a new object reads every call of its key, and `_register` is a key of 7.2 M rows over 2405 files of vscode. The order that starts from the node: meets [class_of, need, look, member_or_fn]; runs_on(O, ..) [called, class_of, call_key, look, bound, runs]; runs_on(any(CD), ..) [called, runs, call_key, look_below, bound]; does [in_place, per_call, j_at]. Left to the work on w_js_walk_whole_corpus, which rewrites these rules. Next: write them so, measure over 2405 files, take the three `unread` rows out of js/lint.rofl.").
+work_state(w_js_walk_rules_enter_by_a_key, open).
+work(w_graph_and_rust_rules_enter_by_a_word,
+  "RULES OF @graph AND @rust THAT ENTER A JOIN BY A WORD (2026-12-23). The lint's word_first names assign, denotes, found, oc_lfound, api_obj and seeded in the shared graph, and denotes, eff_ask, eff_on, fv, path_text and val in the Rust model: each is excused as `unread` in its lint.rofl. Over the JS model the same shape hid its largest products. Next: reorder them (the premise bound by a node first), compare every relation by count and hash, take the rows out.").
+work_state(w_graph_and_rust_rules_enter_by_a_word, open).
+work(w_explain_json_says_ok_over_a_refused_file,
+  "`rofl explain --json` ANSWERS ok: true WHEN A RULE FILE WAS REFUSED (2026-12-23). The refusal is on stderr alone; the JSON profiles the world without that file, so a reader of the JSON compares two different models. It also says of every world that boot.rofl was refused ($kernel_authority comes too late), which teaches to ignore the line. Next: the refused files in the JSON and ok: false; no such line for boot.rofl.").
+work_state(w_explain_json_says_ok_over_a_refused_file, open).
+work(w_js_throws_are_a_pair_for_each_function_and_throw,
+  "THE LARGEST TABLES OF @js OUTSIDE THE WALK ARE FUNCTION TIMES THROW (2026-12-23). Over 2405 vscode files thrown_by and rejected_by hold 8.2 M rows each and throw_out 5.9 M, and their layer takes 14 s of 160: functions that call one another in a ring all let out the same throws, and each keeps its own copy. Beside them the engine's inside[tree] is 19 M rows, every node with each of its ancestors. Next: a ring stored once (the engine), then these read through it; and the readers of inside that only want the nearest function moved off it.").
+work_state(w_js_throws_are_a_pair_for_each_function_and_throw, open).
 work(w_nb_name_of_a_books_relation,
   "A NOTEBOOK'S OWN WORD IS REFUSED WHEN THE MODEL HAS IT IN ANY BOOK (2026-12-23). A cell that concludes `called(Name)`, `known(Tag)` or `at(L, K, C)` in main is left out with `the conclusion lands in the model's own sentence`, since the model has a relation of that name in a book of its own (called[walk], known[walk], at[tree]). So a notebook that worked stops when the model gains an inner relation: six of examples/notebook did when @js became the walk. Compare the name with its book, or only with the relations of the vocabulary.").
 work_state(w_nb_name_of_a_books_relation, open).
@@ -4879,6 +4891,9 @@ work_state(w_js_host_functions_with_no_row, open).
 work(w_js_calls_with_an_origin_not_read_yet,
   "THE REST OF THE MISSED CALLS (2026-12-23). An object whose origin is lost on the way: 211 in knex (`this.knex.transaction(...)`, `trxOrKnex.delete()`: knex builds its main function with Object.defineProperties and a getter), 94 in undici, 61 in redux-toolkit (`api.util.patchQueryData`: an object filled by Object.assign and safeAssign in modules); a function held in a name or a parameter: 34 in knex, 69 in undici. Sorted by the text of the line only, not yet by the link the walk loses. Next: whynot at one of each, and an item for each cause it finds.").
 work_state(w_js_calls_with_an_origin_not_read_yet, open).
+work(w_js_edit_not_by_delta_a_lattice_keeps_history,
+  "AN EDIT OF ONE JS FILE IS NOT TAKEN BY DELTA (2026-12-23). cargo test -p rofl --test kept, js_sources_edited_go_by_delta, is red on main too: the kept world is not taken on (a lattice keeps the history of a superseded value), and the world is computed anew. cargo test --test retract_set, random_js_steps_1..5, is red on main for a like reason (rules come or gone in a world that holds a lattice or a threshold). The goal says an edit costs in proportion to the edit. The cargo tests of the kept worlds run in no CI job, so nobody saw it. Next: which lattice of @js holds a superseded value, and the test in CI.").
+work_state(w_js_edit_not_by_delta_a_lattice_keeps_history, open).
 work(w_cargo_tests_ci_does_not_run,
   "CI RUNS 9 OF THE 59 CARGO TEST FILES OF rust/rofl, AND THE REST ROT (2026-12-23, each run alone on the fast build, two test threads, a 115 s limit). 44 of the other 49 pass, in under 3 minutes on 4 cores all together. Red: retract_set random_js_steps_1..5 (rules come or gone in a world that holds a lattice or a threshold: @js 2.0 holds one, the test asks a delta), kept js_sources_edited_go_by_delta (a lattice keeps the history of a superseded value: computed anew), stages a_fact_read_only_above_the_cut_is_retracted_as_fresh and a_file_swapped_in_a_staged_world_is_the_world_evaluated_with_it (the world cut [ast_oxc] and holds the lemmas; docs/cli.md says such a world takes an edited file by delta). Past the limit: asks_cone, incremental. Next: the deltas or the tests and the doc, whichever is wrong; then the 44 in a CI job of their own.").
 work_state(w_cargo_tests_ci_does_not_run, open).
