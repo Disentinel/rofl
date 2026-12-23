@@ -2098,6 +2098,32 @@ order of the columns, listed under *Heads* in `domains/cs/software/code/js/docs/
 holds the second, at any depth), `nth[tree](Sequence, Index, Step)` (the step at that position of a sequence). Over the
 model, `nearest_fn[code](Function, Call)` and `host_effect_at(File, Effect, Line, Why)`.
 
+### The JS model against a run: `npm run js:record`
+
+What @js says of a repository, set against what the repository's own tests do. One command, on a repository whose
+dependencies are installed:
+
+```
+npm run js:record -- ~/undici --src 'lib/**/*.js' --src 'index*.js' --run "npx borp -p 'test/*.js'"
+```
+
+A copy of the directory is made; the files each `--src` names are instrumented there (`!GLOB` takes files out; no line
+moves), each `--run` runs in the copy (from `--in SUB`), and what ran is written as facts in `[ran]`: which written call
+entered which function, what was thrown and where it was caught, which function did what to the host. `check.rofl`, a
+model of its own beside @js, compares. It prints found and missed for calls, functions the engine's own code ran while a
+call lasted, getters, throws and effects; then what @js names at a call that ran and no test saw, which is an upper bound
+of what is false, and `impossible`, which is false whatever the tests did. Every pair with its two lines of code is in
+`OUT/pairs.txt` (OUT is `.cache/js-record/NAME`), and the tests' own output in `OUT/log.txt`: compare its passes with a
+run of the untouched repository, since a test that reads its own source text can fail on an instrumented one.
+
+After a change of the rules, `npm run js:record -- DIR --again` asks the same record again in seconds; `--model
+TREE/domains/cs/software/code/js` asks the model of another checkout. `domains/cs/software/code/js/record/ways` is a small
+repository with one file for each way of writing the model misses (facts/worklist.rofl, the items of 2026-12-23):
+
+```
+npm run js:record -- domains/cs/software/code/js/record/ways --src '*.js' --src '*.ts' --run 'node --experimental-strip-types main.mjs'
+```
+
 ### The second parser: oxc, in Rust
 
 ```sh
