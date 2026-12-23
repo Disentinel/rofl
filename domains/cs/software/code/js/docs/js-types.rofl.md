@@ -35,10 +35,11 @@ Reads:
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
-- from js-text, in the walk: [callee](js-text.rofl.md#callee), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [bound](js-walk.rofl.md#bound)
+- from js-text, in the walk: [has](js-text.rofl.md#has)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -166,7 +167,7 @@ In the flow:
 In the typed:
 
 <a id="bounded"></a>`bounded`(Name, File, S, U) if all of:
-  - [`bound`](js-walk.rofl.md#bound)(P, U) in the type;
+  - [`bound`](js-named-calls.rofl.md#bound)(P, U) in the type;
   - [`parent`](#parent)(P, I);
   - [`binds`](js-walk.rofl.md#binds)(I, Name) in the type;
   - [`at`](#at)(P, File, something);
@@ -175,7 +176,7 @@ In the typed:
 
 In the code:
 
-`type_word_at`(U) if [`bound`](js-walk.rofl.md#bound)(something, U) in the type.
+`type_word_at`(U) if [`bound`](js-named-calls.rofl.md#bound)(something, U) in the type.
 
 > `A & B` is both
 
@@ -203,7 +204,7 @@ In the typed:
 
 1. if all of:
    - F [takes](js-dataflow.rofl.md#param_of) Name at an index J;
-   - [`param`](js-text.rofl.md#param)(F, J, X) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(F, J, X) in the value;
    - [`type_at`](js-callgraph.rofl.md#type_at)(X, Y);
    - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
 2. if all of:
@@ -312,7 +313,7 @@ In the typed:
   - [`passes`](js-fields.rofl.md#passes)(Y, N) in the type;
   - [`ref`](#ref)(N, Name) in the type;
   - [`in_type`](#in_type)(H, S);
-  - [`param`](js-text.rofl.md#param)(H, I, P) in the type;
+  - [`param`](js-named-calls.rofl.md#param)(H, I, P) in the type;
   - [`parent`](#parent)(P, PI);
   - [`binds`](js-walk.rofl.md#binds)(PI, Name) in the type.
 
@@ -367,7 +368,7 @@ In the typed:
 
 <a id="bare_param"></a>`bare_param`(a [function](js-callgraph.rofl.md#fn_node) F, J, Name) if all of:
   - F [takes](js-dataflow.rofl.md#param_of) Name at an index J;
-  - [`param`](js-text.rofl.md#param)(F, J, X) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(F, J, X) in the value;
   - unless [`declared`](js-callgraph.rofl.md#declared)(X, something) in the value.
 
 `place`(E, Z) either:
@@ -426,7 +427,7 @@ In the typed:
 
 1. if all of:
    - [`type_word_at`](js-callgraph.rofl.md#type_word_at)(Y);
-   - [`callee`](js-text.rofl.md#callee)(Y, W) in the type;
+   - [`callee`](js-named-calls.rofl.md#callee)(Y, W) in the type;
    - [`ref`](#ref)(W, "Record") in the type;
    - [`arg_type`](js-callgraph.rofl.md#arg_type)(Y, 1, X);
 2. if all of:
@@ -457,7 +458,7 @@ In the typed:
 
 <a id="by_iface"></a>`by_iface`(C, Y, H, S) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - [`place`](#place)(N, Y);
   - [`names_type`](js-callgraph.rofl.md#names_type)(Y, H);
   - [`call_sig`](#call_sig)(H, S).
@@ -469,8 +470,8 @@ In the typed:
 
 <a id="sig_param"></a>`sig_param`(S, I, X) either:
 
-1. if [`param`](js-text.rofl.md#param)(S, I, X) in the value and [`declared`](js-callgraph.rofl.md#declared)(X, something) in the value;
-2. if [`param`](js-text.rofl.md#param)(S, I, X) in the type and [`declared`](js-callgraph.rofl.md#declared)(X, something) in the type.
+1. if [`param`](js-named-calls.rofl.md#param)(S, I, X) in the value and [`declared`](js-callgraph.rofl.md#declared)(X, something) in the value;
+2. if [`param`](js-named-calls.rofl.md#param)(S, I, X) in the type and [`declared`](js-callgraph.rofl.md#declared)(X, something) in the type.
 
 <a id="own_param"></a>`own_param`(S, K, Name) if all of:
   - [`oxc_c`](#oxc_c)(S, `type_parameters`, 0, D);
@@ -613,7 +614,7 @@ In the typed:
 
 1. if all of:
    - F [takes](js-dataflow.rofl.md#param_of) Name at an index J;
-   - [`param`](js-text.rofl.md#param)(F, J, X) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(F, J, X) in the value;
    - [`union_at`](#union_at)(X, T);
    - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
 2. if all of:
@@ -640,7 +641,7 @@ In the typed:
    - [`call`](#call)(G);
    - [`arg_node`](js-structure.rofl.md#arg_node)(G, J, O);
    - O [reads](js-dataflow.rofl.md#ident_in) Name in File;
-   - [`callee`](js-text.rofl.md#callee)(G, GN) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(G, GN) in the value;
    - GN [sees the declaration](js-dataflow.rofl.md#sees_decl) F;
    - [`guard_of`](#guard_of)(F, J, T);
    - How is `truthy`.
@@ -779,7 +780,7 @@ In the typed:
 
 1. if all of:
    - F [takes](js-dataflow.rofl.md#param_of) Name at an index J;
-   - [`param`](js-text.rofl.md#param)(F, J, X) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(F, J, X) in the value;
    - [`any_at`](#any_at)(X);
    - F [uses](js-dataflow.rofl.md#param_use) Name at a node U;
 2. if all of:

@@ -1,0 +1,156 @@
+-- expected.rofl — WHAT src/ DID WHEN IT RAN. Written by verify/ (`cargo run > ../expected.rofl` there), not by hand:
+--   saw_call(F, G)         F called G
+--   saw_gave(F, K)         F, run, gave an `Err` (K err) or a `None` (none) back
+--   saw_panic(F, File, L)  F, run, panicked, and the panic started at the line L
+--   saw_fine(F)            F, run, did neither
+edb(saw_call). edb(saw_gave). edb(saw_panic). edb(saw_fine).
+crate_name("lib.rs", "runs").
+saw_fine("through_a_generic").
+saw_fine("through_a_parameter").
+saw_fine("through_deref").
+saw_fine("through_an_index").
+saw_fine("through_an_operator").
+saw_fine("through_the_library").
+saw_fine("through_a_const").
+saw_fine("by_name_to_the_library").
+saw_fine("by_name_to_the_crate").
+saw_fine("by_a_macro").
+saw_fine("through_a_trait").
+saw_fine("a_trait_on_one_type").
+saw_gave("passed_up", err).
+saw_fine("handled").
+saw_gave("nothing_there", none).
+saw_gave("turned", err).
+saw_gave("mapped", err).
+saw_gave("no_such_file", err).
+saw_fine("lost").
+saw_panic("unwrapped", "fails.rs", 71).
+saw_panic("file_unwrapped", "fails.rs", 75).
+saw_panic("asserted", "fails.rs", 79).
+saw_panic("below", "fails.rs", 79).
+saw_panic("past_the_end", "fails.rs", 89).
+saw_panic("by_zero", "fails.rs", 93).
+saw_fine("caught").
+saw_fine("sure").
+saw_gave("handed_a_failing_one", err).
+saw_fine("handed_a_good_one").
+saw_gave("handed_by_name", err).
+saw_fine("handed_a_good_one_by_name").
+saw_gave("handed_twice", err).
+saw_fine("handed_twice_and_good").
+saw_fine("a_local").
+saw_fine("given_back").
+saw_fine("handed_over").
+saw_fine("lent").
+saw_fine("a_part_of_it").
+saw_fine("said_out_loud").
+saw_fine("overwrites").
+saw_fine("an_associated_type").
+saw_fine("a_function_of_a_parameter").
+saw_fine("a_where_bound").
+saw_fine("an_impl_for_every_type").
+saw_fine("through_an_alias").
+saw_fine("from_the_left").
+saw_fine("by_the_right_side").
+saw_fine("by_the_right_side_again").
+saw_fine("added_in_place").
+saw_fine("the_rest_by_default").
+saw_fine("by_an_argument").
+saw_fine("through_a_second_generic").
+saw_fine("the_traits_and_not_its_own").
+saw_fine("in_a_field").
+saw_fine("in_a_dyn").
+saw_fine("by_an_associated_type").
+saw_fine("by_the_other_associated_type").
+saw_fine("by_what_is_put").
+saw_call("Border::draw", "Circle::area").
+saw_call("Frame::size", "Square::area").
+saw_call("Shelf::put", "Square::area").
+saw_call("T::twice_name", "City::name").
+saw_call("Word::eq", "as_long").
+saw_call("Word::eq", "as_said").
+saw_call("a_function_of_a_parameter", "Earth::place").
+saw_call("a_function_of_a_parameter", "begin").
+saw_call("a_local", "Guard::drop").
+saw_call("a_local", "made").
+saw_call("a_part_of_it", "Guard::drop").
+saw_call("a_trait_on_one_type", "Dog::say").
+saw_call("a_where_bound", "told").
+saw_call("added_in_place", "City::add_assign").
+saw_call("again", "Circle::area").
+saw_call("an_associated_type", "first_place").
+saw_call("an_impl_for_every_type", "T::twice_name").
+saw_call("apply", "twice").
+saw_call("begin", "Earth::start").
+saw_call("below", "asserted").
+saw_call("by_a_macro", "step").
+saw_call("by_an_argument", "measure").
+saw_call("by_an_associated_type", "first_area").
+saw_call("by_name_to_the_crate", "apply").
+saw_call("by_name_to_the_library", "Cat::old").
+saw_call("by_name_to_the_library", "twice").
+saw_call("by_the_other_associated_type", "last_area").
+saw_call("by_the_right_side", "Word::eq").
+saw_call("by_the_right_side_again", "Word::eq").
+saw_call("by_what_is_put", "Shelf::put").
+saw_call("caught", "asserted").
+saw_call("doubled", "again").
+saw_call("each", "right").
+saw_call("each", "wrong").
+saw_call("first_area", "Square::area").
+saw_call("first_area", "Squares::first").
+saw_call("first_place", "City::name").
+saw_call("first_place", "Earth::place").
+saw_call("from_the_left", "eq").
+saw_call("given_back", "Guard::drop").
+saw_call("given_back", "moved").
+saw_call("hand_on", "weigh").
+saw_call("handed_a_failing_one", "each").
+saw_call("handed_a_good_one", "each").
+saw_call("handed_a_good_one_by_name", "each").
+saw_call("handed_by_name", "each").
+saw_call("handed_over", "takes").
+saw_call("handed_twice", "through").
+saw_call("handed_twice_and_good", "through").
+saw_call("handled", "number").
+saw_call("in_a_dyn", "Border::draw").
+saw_call("in_a_field", "Frame::size").
+saw_call("last_area", "Circle::area").
+saw_call("last_area", "Circles::first").
+saw_call("lent", "Guard::drop").
+saw_call("lent", "looks").
+saw_call("mapped", "number").
+saw_call("measure", "Square::area").
+saw_call("nothing_there", "first_of").
+saw_call("number", "Bad::from").
+saw_call("of_an_alias", "City::name").
+saw_call("of_an_alias", "Pair::left").
+saw_call("overwrites", "Guard::drop").
+saw_call("overwrites", "written_over").
+saw_call("passed_up", "number").
+saw_call("said_out_loud", "Guard::drop").
+saw_call("takes", "Guard::drop").
+saw_call("the_rest_by_default", "Options::default").
+saw_call("the_traits_and_not_its_own", "doubled").
+saw_call("through", "each").
+saw_call("through_a_const", "Cat::age").
+saw_call("through_a_generic", "Dog::age").
+saw_call("through_a_generic", "Held::get").
+saw_call("through_a_parameter", "Cat::age").
+saw_call("through_a_parameter", "same").
+saw_call("through_a_second_generic", "hand_on").
+saw_call("through_a_trait", "Cat::say").
+saw_call("through_a_trait", "Dog::say").
+saw_call("through_an_alias", "of_an_alias").
+saw_call("through_an_index", "Cat::age").
+saw_call("through_an_index", "Row::index").
+saw_call("through_an_operator", "Cat::add").
+saw_call("through_an_operator", "Cat::age").
+saw_call("through_deref", "Boxed::deref").
+saw_call("through_deref", "Dog::age").
+saw_call("through_the_library", "Dog::age").
+saw_call("told", "City::name").
+saw_call("turned", "first_of").
+saw_call("unwrapped", "first_of").
+saw_call("weigh", "Circle::area").
+saw_call("written_over", "Guard::drop").

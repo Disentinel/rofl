@@ -2023,7 +2023,24 @@ selects_c[flow](N, Key)     :- symbol_ref[code](P, Key), computed_key[code](N, P
 -- a symbol of the program's own (`const kRec = Symbol('rec')`, then `this[kRec]`): the key is the call that made it, the
 -- same value wherever it flows and no other key
 own_symbol[code](S) :- call[value](S), callee[value](S, G), free_global[code](G, "Symbol", _).
-symbol_key[code](P, S) :- sees_binder[code](P, D), assign[value](D, _, S), own_symbol[code](S).
+symbol_key[code](P, S) :- sees_binder[code](P, D), symbol_decl[code](D, S).
+symbol_decl[code](D, S) :- assign[value](D, _, S), own_symbol[code](S).
+symbol_decl[code](D, S) :- assign[value](D, _, X), symbol_key[code](X, S).
+-- and in another file: imported or required by its name, or read off the module (`symbols.kRec`)
+symbol_out[code](T, N, S) :- exports_value[code](X, N, T), symbol_or_name[code](X, S).
+symbol_out[code](T, N, S) :- given_out[code](T, O), obj_prop[code](O, P, X), key[value](P, N), symbol_or_name[code](X, S).
+given_out[code](T, O)    :- cjs_module_exports[code](L, T), assign[value](_, L, O).
+given_out[code](T, O)    :- cjs_module_exports[code](L, T), assign[value](_, L, X), sees_binder[code](X, D), assign[value](D, _, O).
+symbol_out[code](T, N, S) :- free_global[code](O, "exports", T), prop_name[code](L, O, N), assign[value](_, L, X), symbol_or_name[code](X, S).
+symbol_out[code](T, N, S) :- cjs_module_exports[code](O, T), prop_name[code](L, O, N), assign[value](_, L, X), symbol_or_name[code](X, S).
+symbol_or_name[code](S, S) :- own_symbol[code](S).
+symbol_or_name[code](X, S) :- symbol_key[code](X, S).
+symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](D, T), imports_name[code](L, N, D, File), ident_in[code](E, L, File).
+symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](C, T), required_as[code](D, C), pat_local[code](D, L, P, File),
+                          prop_name[code](P, _, N), binder_read[code](D, L, File, E).
+symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](C, T), required_as[code](D, C), sees_binder[code](O, D), prop_name[code](E, O, N).
+symbol_key[code](E, S) :- symbol_out[code](T, N, S), module_target[code](D, T), imports_ns[code](L, D, File), ident_in[code](O, L, File), prop_name[code](E, O, N).
+required_as[code](D, C) :- require_site[code](C), assign[value](D, _, C).
 selects_c[flow](N, S)       :- computed_key[code](N, P), symbol_key[code](P, S).
 
 -- WHAT AN OBJECT LACKS: an object literal with no spread and no computed key
@@ -2497,6 +2514,14 @@ cjs_exports[flow](File, V) :- cjs_module_exports[code](L, File), assign[value](A
 may_be[flow](M, node, V) :- cjs_module_exports[code](M, File), cjs_exports[flow](File, V).
 may_be[flow](E, node, P) :- free_global[code](E, "exports", File), module_object[flow](P, File).
 may_be[flow](C, node, V) :- require_site[code](C), module_target[code](C, T), cjs_exports[flow](T, V).
+-- `import x, { f } from './m.cjs'`: of a module that exports the CommonJS way the default is `module.exports`, a name its member
+may_be[flow](E, node, V) :- cjs_default[code](E, T), cjs_exports[flow](T, V).
+may_be[flow](E, node, V) :- cjs_named[flow](E, X), node_of[flow](X, V).
+cjs_named[flow](E, X)    :- cjs_exports[flow](T, V), member_value[flow](V, N, X), cjs_name[code](E, N, T).
+cjs_default[code](E, T)  :- imports_default[code](L, D, File), module_target[code](D, T), cjs_file[code](T), top_read[code](E, L, File).
+cjs_name[code](E, N, T)  :- imports_name[code](L, N, D, File), module_target[code](D, T), cjs_file[code](T), top_read[code](E, L, File).
+cjs_file[code](File)     :- free_global[code](_, "exports", File).
+cjs_file[code](File)     :- free_global[code](_, "module", File).
 
 -- The frontier: a module this corpus does not contain, one row per module.
 import_outside_corpus[audit](Src, File) :- site_source[code](N, Src), site_file[code](N, File),

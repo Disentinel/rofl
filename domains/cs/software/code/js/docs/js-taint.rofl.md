@@ -38,8 +38,8 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [assign_reaches_unscoped](js-dataflow.rofl.md#assign_reaches_unscoped), [class_method_of](js-dataflow.rofl.md#class_method_of), [decl_value](js-dataflow.rofl.md#decl_value), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [pat_src](js-dataflow.rofl.md#pat_src), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects), [this_host](js-dataflow.rofl.md#this_host)
 - from js-es-effects, in the main: [api_effect](js-es-effects.rofl.md#api_effect)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee)
 - from js-structure, in the code: [assign_op](js-structure.rofl.md#assign_op), [object_of](js-structure.rofl.md#object_of)
-- from js-text, in the walk: [callee](js-text.rofl.md#callee)
 - from js-walk, in the walk: [gives](js-walk.rofl.md#gives)
 - from outside these files, in the value:
   - <a id="awaits"></a>`awaits`
@@ -151,7 +151,7 @@ Declared as facts:
    - [`api_root`](js-api-effects.rofl.md#api_root)(O, R, "");
    - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, Key, E);
    - [`taint_source`](#taint_source)(E, K);
-   - unless [`callee`](js-text.rofl.md#callee)(something, M) in the value;
+   - unless [`callee`](js-named-calls.rofl.md#callee)(something, M) in the value;
 2. if all of:
    - [`member`](#member)(M, O, Key);
    - [`api_root`](js-api-effects.rofl.md#api_root)(O, R, "");
@@ -195,7 +195,7 @@ Declared as facts:
 `carries`(U, L) if all of:
   - [`carries`](#carries)(O, L);
   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
-  - [`callee`](js-text.rofl.md#callee)(C, M) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, M) in the value;
   - [`hands_fn`](#hands_fn)(C, F);
   - F [uses](js-dataflow.rofl.md#param_use) some name at a node U.
 
@@ -251,7 +251,7 @@ Declared as facts:
    - [`carries`](#carries)(O, L);
    - [`object_of`](js-structure.rofl.md#object_of)(E, O);
    - unless [`number_read`](#number_read)(E);
-5. if [`carries`](#carries)(M, L) and [`callee`](js-text.rofl.md#callee)(E, M) in the value;
+5. if [`carries`](#carries)(M, L) and [`callee`](js-named-calls.rofl.md#callee)(E, M) in the value;
 6. if [`carries`](#carries)(X, L) and [`obj_prop`](js-dataflow.rofl.md#obj_prop)(E, something, X);
 7. if [`carries`](#carries)(X, L) and [`array_elem`](js-dataflow.rofl.md#array_elem)(E, something, X);
 8. if all of:
@@ -295,7 +295,7 @@ Declared as facts:
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
    - K is `command`;
 3. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - a node N [refers to the free](js-dataflow.rofl.md#free_global) G in some file;
    - [`taint_code_global`](#taint_code_global)(G);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
@@ -341,7 +341,7 @@ Declared as facts:
    - [`carries`](#carries)(O, src(S));
    - [`source_read`](#source_read)(S, `env`);
    - M [selects](js-dataflow.rofl.md#selects) Name;
-   - unless [`callee`](js-text.rofl.md#callee)(something, M) in the value;
+   - unless [`callee`](js-named-calls.rofl.md#callee)(something, M) in the value;
    - unless [`cfg_key_param`](#cfg_key_param)(M);
 2. if [`config_got`](#config_got)(M, Name).
 
@@ -411,7 +411,7 @@ Declared as facts:
   - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
   - [`object_of`](js-structure.rofl.md#object_of)(R, X);
   - R [selects](js-dataflow.rofl.md#selects) Key;
-  - unless [`callee`](js-text.rofl.md#callee)(something, R) in the value.
+  - unless [`callee`](js-named-calls.rofl.md#callee)(something, R) in the value.
 
 <a id="cfg_this_set"></a>`cfg_this_set`(CD, Key, S) if all of:
   - [`cfg_at`](#cfg_at)(V, S);

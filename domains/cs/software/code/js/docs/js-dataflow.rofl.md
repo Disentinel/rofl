@@ -44,10 +44,11 @@ Reads:
 - from js-globals, in the code: [es_global_construct](js-globals.rofl.md#es_global_construct), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [builtin_canonical](js-modules.rofl.md#builtin_canonical), [default_declaration](js-modules.rofl.md#default_declaration), [export_spec](js-modules.rofl.md#export_spec), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [require_site](js-modules.rofl.md#require_site), [site_file](js-modules.rofl.md#site_file), [site_shape](js-modules.rofl.md#site_shape), [site_source](js-modules.rofl.md#site_source), [spec_imported](js-modules.rofl.md#spec_imported), [spec_local](js-modules.rofl.md#spec_local), [str_char0](js-modules.rofl.md#str_char0), [str_seg](js-modules.rofl.md#str_seg), [type_only_site](js-modules.rofl.md#type_only_site), [value_binding](js-modules.rofl.md#value_binding)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
 - from js-structure, in the main: [key_word](js-structure.rofl.md#key_word)
 - from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [handed_out](js-surface.rofl.md#handed_out), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [store_sym](js-surface.rofl.md#store_sym)
-- from js-text, in the walk: [callee](js-text.rofl.md#callee), [getter](js-text.rofl.md#getter), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param), [setter](js-text.rofl.md#setter)
+- from js-text, in the walk: [has](js-text.rofl.md#has), [setter](js-text.rofl.md#setter)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
 - from outside these files, in the code:
   - <a id="keyed_upstream"></a>`keyed_upstream`
@@ -666,14 +667,14 @@ In the flow:
    - [`binds`](js-walk.rofl.md#binds)(P, Name) in the value;
 2. if all of:
    - F is a [function](js-callgraph.rofl.md#fn_node);
-   - [`param`](js-text.rofl.md#param)(F, I, P) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value;
    - [`parent`](#parent)(F, P);
    - [`binds`](js-walk.rofl.md#binds)(P, Name) in the value.
 
 > `constructor(@ILog log)`: the decorator stands on a node of its own between the function and the name
 
 `param_node`(a [function](js-callgraph.rofl.md#fn_node) F, I, Name, P) if all of:
-  - [`param`](js-text.rofl.md#param)(F, I, P) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value;
   - [`parent`](#parent)(W, P);
   - [`parent`](#parent)(F, W);
   - [`decorated`](#decorated)(W, something);
@@ -874,13 +875,13 @@ In the code:
 
 <a id="local_call"></a>`local_call`(C, G) either:
 
-1. if [`callee`](js-text.rofl.md#callee)(C, G) in the value and G is a [function](js-callgraph.rofl.md#fn_node);
+1. if [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value and G is a [function](js-callgraph.rofl.md#fn_node);
 2. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - [`passes`](js-fields.rofl.md#passes)(N, G) in the value;
    - G is a [function](js-callgraph.rofl.md#fn_node);
 3. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - N [sees the declaration](#sees_decl) G;
    - [`decl`](#decl)(G, `function`);
    - G [carries its own name](#own_name) Name and File and some where;
@@ -1347,11 +1348,11 @@ In the code:
    - D [binds](#binder) some name to a node Obj in some file;
    - [`binder_read`](#binder_read)(D, something, something, E);
    - [`object_of`](js-structure.rofl.md#object_of)(M, E);
-   - [`callee`](js-text.rofl.md#callee)(something, M) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(something, M) in the value;
 5. if all of:
    - D [binds](#binder) some name to a node Obj in some file;
    - [`has`](js-text.rofl.md#has)(Obj, Q) in the value;
-   - [`getter`](js-text.rofl.md#getter)(Q, Q) in the value;
+   - [`getter`](js-named-calls.rofl.md#getter)(Q, Q) in the value;
 6. if all of:
    - D [binds](#binder) some name to a node Obj in some file;
    - [`has`](js-text.rofl.md#has)(Obj, Q) in the value;
@@ -1481,7 +1482,7 @@ In the flow:
 `may_be`(E, `open`, `open`) if [`in_with`](#in_with)(E) and E [reads](#ident_in) some name in some file.
 
 <a id="evals_in"></a>`evals_in`(R) if all of:
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - a node N [refers to the free](#free_global) "eval" in some file;
   - [`inside`](#inside)(R, C).
 
@@ -1495,7 +1496,7 @@ In the flow:
    - Y is `open`;
 2. if all of:
    - a node N [refers to the free](#free_global) "eval" in File;
-   - [`callee`](js-text.rofl.md#callee)(something, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(something, N) in the value;
    - D [introduces](#binds_name) some name in File;
    - D [is at the top](#binder_at_top);
    - [`binder_read`](#binder_read)(D, something, File, E);
@@ -1683,16 +1684,16 @@ The prototype of a node C is Y either:
 2. if C [is an import site](js-modules.rofl.md#import_site) of `dynamic_import` and Y is `promise`;
 3. if all of:
    - [`construct`](#construct)(C);
-   - [`callee`](js-text.rofl.md#callee)(C, G) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
    - a node G [refers to the free](#free_global) "Promise" in some file;
    - Y is `promise`;
 4. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - [`object_of`](js-structure.rofl.md#object_of)(N, G);
    - a node G [refers to the free](#free_global) "Promise" in some file;
    - Y is `promise`;
 5. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - [the prototype](#prototype_of) of a node O is `promise`;
    - N [selects](#selects) Key;
@@ -1724,7 +1725,7 @@ In the code:
 
 1. if [`declarator_id`](#declarator_id)(something, R), [`pat_step`](#pat_step)(R, T), and N is R;
 2. if all of:
-   - [`param`](js-text.rofl.md#param)(something, something, R) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(something, something, R) in the value;
    - [`pat_step`](#pat_step)(R, T);
    - N is R;
 3. if [`decl`](#decl)(R, `catch`), [`pat_step`](#pat_step)(R, T), and N is R;
@@ -1792,7 +1793,7 @@ In the flow:
    - E is `input`;
 3. if all of:
    - [`input_param`](#input_param)(N, F, I);
-   - [`param`](js-text.rofl.md#param)(F, I, R) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(F, I, R) in the value;
    - [`pat_in`](#pat_in)(R, something, something);
    - E is `input`;
 4. if all of:
@@ -2032,7 +2033,7 @@ In the code:
    - [`prop_name`](js-structure.rofl.md#prop_name)(M, C, "forEach");
    - [the callee](js-callgraph.rofl.md#callee_of) of a call FE is a node M;
    - [`argument_at`](js-structure.rofl.md#argument_at)(FE, 0, W);
-   - [`param`](js-text.rofl.md#param)(W, 0, P) in the value.
+   - [`param`](js-named-calls.rofl.md#param)(W, 0, P) in the value.
 
 <a id="entry_names"></a>`entry_names`(W, K, V, X) if all of:
   - [`entries_walk`](#entries_walk)(W, P, X);
@@ -2156,7 +2157,7 @@ The plain member "value" of outcome(C) is a node E if [`host_src`](#host_src)(C,
   - a call X [calls back](js-callgraph.rofl.md#calls_back) F `at_once_caught`;
   - F [takes](#param_of) Name at 0;
   - F [uses](#param_use) Name at a node U;
-  - [`callee`](js-text.rofl.md#callee)(C, U) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, U) in the value;
   - an invocation C [passes](#arg_at) a node Y at 0.
 
 `from_value`(X, Y) either:
@@ -2248,7 +2249,7 @@ The member Key of a node O holds a node V if all of:
 In the code:
 
 <a id="param_wrap"></a>`param_wrap`(F, I, W, L) if all of:
-  - [`param`](js-text.rofl.md#param)(F, I, L) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(F, I, L) in the value;
   - [`parent`](#parent)(F, W);
   - [`assign`](#assign)(W, L, something);
   - [`parent`](#parent)(W, L).
@@ -2285,7 +2286,7 @@ In the flow:
 In the code:
 
 <a id="param_local"></a>`param_local`(F, Local, T) if all of:
-  - [`param`](js-text.rofl.md#param)(F, something, R) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(F, something, R) in the value;
   - [`pat_in`](#pat_in)(R, something, T);
   - [`binds`](js-walk.rofl.md#binds)(T, Local) in the value.
 
@@ -2324,7 +2325,7 @@ In the code:
 2. if [`rest_at`](#rest_at)(P, R), [`pat_in`](#pat_in)(Root, P, R), Root differs from P, and Init is P;
 3. if all of:
    - [`rest_at`](#rest_at)(P, something);
-   - [`param`](js-text.rofl.md#param)(something, something, P) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(something, something, P) in the value;
    - Init is P;
 4. if [`rest_at`](#rest_at)(P, something), [`decl`](#decl)(P, `catch`), and Init is P;
 5. if [`rest_at`](#rest_at)(P, something) and some assignment [takes apart on the left](#assign_pat) P the Init.
@@ -2711,7 +2712,7 @@ In the flow:
    - unless [`dead_site`](#dead_site)(N).
 
 A [function](js-callgraph.rofl.md#fn_node) takes Name at an index I if all of:
-  - [`param`](js-text.rofl.md#param)(it, I, X) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(it, I, X) in the value;
   - [`parent`](#parent)(P, X);
   - [`parent`](#parent)(it, P);
   - [`has`](js-text.rofl.md#has)(something, P) in the value;
@@ -2746,7 +2747,7 @@ In the flow:
 
 1. if F [takes](#param_of) some name at an index I and N is param(F, I);
 2. if all of:
-   - [`param`](js-text.rofl.md#param)(F, I, R) in the value;
+   - [`param`](js-named-calls.rofl.md#param)(F, I, R) in the value;
    - [`pat_in`](#pat_in)(R, something, something);
    - N is param(F, I).
 
@@ -2817,7 +2818,7 @@ In the code:
 
 <a id="recv_call"></a>`recv_call`(C, R) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - [`member`](#member)(N, something, something);
   - [`object_of`](js-structure.rofl.md#object_of)(N, R);
   - unless [`super`](#super)(R).
@@ -2849,7 +2850,7 @@ In the flow:
 1. if all of:
    - [`keeps_argument`](#keeps_argument)(Name);
    - a node G [refers to the free](#free_global) Name in some file;
-   - [`callee`](js-text.rofl.md#callee)(C, G) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
    - [`call`](#call)(C);
 2. if all of:
    - [`keeps_argument_static`](#keeps_argument_static)(Owner, Key);
@@ -2890,7 +2891,7 @@ Declared as facts:
 <a id="merge_call"></a>`merge_call`(C) if all of:
   - [`merge_fn`](#merge_fn)(X);
   - [`node_of`](#node_of)(G, X);
-  - [`callee`](js-text.rofl.md#callee)(C, G) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
   - [`call`](#call)(C).
 
 `may_be`(C, N, O) either:
@@ -2957,7 +2958,7 @@ Declared as facts:
   - [`keyed_obj`](#keyed_obj)(X, P);
   - [`node_of`](#node_of)(O, X);
   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - [`call`](#call)(C);
   - N [selects](#selects) Key.
 
@@ -3155,7 +3156,7 @@ In the code:
 <a id="keyed_seen"></a>`keyed_seen`(C, H, Meth, S, B, I) if all of:
   - [`keyed_ref`](#keyed_ref)(O, H);
   - [`prop_name`](js-structure.rofl.md#prop_name)(N, O, Meth);
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - [`call`](#call)(C);
   - [`keyed_in`](#keyed_in)(S, C);
   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S);
@@ -3171,7 +3172,7 @@ In the code:
 <a id="keyed_on_ref"></a>`keyed_on_ref`(C) if all of:
   - [`keyed_ref`](#keyed_ref)(O, something);
   - [`prop_name`](js-structure.rofl.md#prop_name)(N, O, something);
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - [`call`](#call)(C).
 
 <a id="keyed_fn_between"></a>`keyed_fn_between`(S, C) either:
@@ -3354,7 +3355,7 @@ In the code:
   - [`keyed_key_arg`](#keyed_key_arg)(C, X);
   - [`ref`](#ref)(X, Name);
   - a node X [finds its name in](#name_scope) Name in some file G;
-  - [`param`](js-text.rofl.md#param)(G, something, Pa) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(G, something, Pa) in the value;
   - [`parent`](#parent)(G, Pa);
   - [`binds`](js-walk.rofl.md#binds)(Pa, Name) in the value.
 
@@ -3510,7 +3511,7 @@ In the code:
 
 <a id="keyed_called"></a>`keyed_called`(G, Q) if all of:
   - [`keyed_named_fn`](#keyed_named_fn)(G, E);
-  - [`callee`](js-text.rofl.md#callee)(Q, E) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(Q, E) in the value;
   - [`call`](#call)(Q).
 
 <a id="keyed_by_this"></a>`keyed_by_this`(E) either:
@@ -3528,7 +3529,7 @@ In the code:
 2. if [`keyed_named_fn`](#keyed_named_fn)(G, E), unless [`keyed_callee`](#keyed_callee)(E);
 3. if [`keyed_named_fn`](#keyed_named_fn)(G, E), unless [`keyed_by_this`](#keyed_by_this)(E).
 
-<a id="keyed_callee"></a>`keyed_callee`(E) if [`keyed_called`](#keyed_called)(something, Q) and [`callee`](js-text.rofl.md#callee)(Q, E) in the value.
+<a id="keyed_callee"></a>`keyed_callee`(E) if [`keyed_called`](#keyed_called)(something, Q) and [`callee`](js-named-calls.rofl.md#callee)(Q, E) in the value.
 
 <a id="keyed_in_fn"></a>`keyed_in_fn`(X, S) either:
 
@@ -4976,7 +4977,7 @@ In the code:
 1. if [the callee](js-callgraph.rofl.md#callee_of) of a call C is a node N and [`super`](#super)(N);
 2. if all of:
    - [`call`](#call)(C);
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - [`member`](#member)(N, something, something);
    - [`object_of`](js-structure.rofl.md#object_of)(N, R);
    - [`super`](#super)(R).
@@ -4987,7 +4988,7 @@ In the flow:
 
 1. if all of:
    - [`recv_call`](#recv_call)(C, R);
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - N [selects](#selects) Key;
 2. if all of:
    - C [reads through the accessor](js-controlflow.rofl.md#accessor_read) some node;
@@ -5270,13 +5271,82 @@ In the code:
 
 <a id="own_symbol"></a>`own_symbol`(S) if all of:
   - [`call`](#call)(S);
-  - [`callee`](js-text.rofl.md#callee)(S, G) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(S, G) in the value;
   - a node G [refers to the free](#free_global) "Symbol" in some file.
 
-<a id="symbol_key"></a>`symbol_key`(P, S) if all of:
-  - a node P [sees](#sees_binder) D;
-  - [`assign`](#assign)(D, something, S);
-  - [`own_symbol`](#own_symbol)(S).
+<a id="symbol_key"></a>`symbol_key`(P, S) if a node P [sees](#sees_binder) D and [`symbol_decl`](#symbol_decl)(D, S).
+
+<a id="symbol_decl"></a>`symbol_decl`(D, S) either:
+
+1. if [`assign`](#assign)(D, something, S) and [`own_symbol`](#own_symbol)(S);
+2. if [`assign`](#assign)(D, something, X) and [`symbol_key`](#symbol_key)(X, S).
+
+> and in another file: imported or required by its name, or read off the module (`symbols.kRec`)
+
+<a id="symbol_out"></a>`symbol_out`(T, N, S) either:
+
+1. if [`exports_value`](#exports_value)(X, N, T) and [`symbol_or_name`](#symbol_or_name)(X, S);
+2. if all of:
+   - [`given_out`](#given_out)(T, O);
+   - [`obj_prop`](#obj_prop)(O, P, X);
+   - [`key`](#key)(P, N);
+   - [`symbol_or_name`](#symbol_or_name)(X, S).
+
+<a id="given_out"></a>`given_out`(T, O) either:
+
+1. if a node L [is module exports in](#cjs_module_exports) a file T and [`assign`](#assign)(something, L, O);
+2. if all of:
+   - a node L [is module exports in](#cjs_module_exports) a file T;
+   - [`assign`](#assign)(something, L, X);
+   - a node X [sees](#sees_binder) D;
+   - [`assign`](#assign)(D, something, O).
+
+`symbol_out`(T, N, S) either:
+
+1. if all of:
+   - a node O [refers to the free](#free_global) "exports" in a file T;
+   - [`prop_name`](js-structure.rofl.md#prop_name)(L, O, N);
+   - [`assign`](#assign)(something, L, X);
+   - [`symbol_or_name`](#symbol_or_name)(X, S);
+2. if all of:
+   - a node O [is module exports in](#cjs_module_exports) a file T;
+   - [`prop_name`](js-structure.rofl.md#prop_name)(L, O, N);
+   - [`assign`](#assign)(something, L, X);
+   - [`symbol_or_name`](#symbol_or_name)(X, S).
+
+<a id="symbol_or_name"></a>`symbol_or_name`(S, N) either:
+
+1. if [`own_symbol`](#own_symbol)(S) and N is S;
+2. if [`symbol_key`](#symbol_key)(S, N).
+
+`symbol_key`(E, S) either:
+
+1. if all of:
+   - [`symbol_out`](#symbol_out)(T, N, S);
+   - a site D [means the file](js-modules.rofl.md#module_target) T;
+   - a name L [imports](#imports_name) N at D in File;
+   - E [reads](#ident_in) L in File;
+2. if all of:
+   - [`symbol_out`](#symbol_out)(T, N, S);
+   - a site C [means the file](js-modules.rofl.md#module_target) T;
+   - [`required_as`](#required_as)(D, C);
+   - [`pat_local`](#pat_local)(D, L, P, File);
+   - [`prop_name`](js-structure.rofl.md#prop_name)(P, something, N);
+   - [`binder_read`](#binder_read)(D, L, File, E);
+3. if all of:
+   - [`symbol_out`](#symbol_out)(T, N, S);
+   - a site C [means the file](js-modules.rofl.md#module_target) T;
+   - [`required_as`](#required_as)(D, C);
+   - a node O [sees](#sees_binder) D;
+   - [`prop_name`](js-structure.rofl.md#prop_name)(E, O, N);
+4. if all of:
+   - [`symbol_out`](#symbol_out)(T, N, S);
+   - a site D [means the file](js-modules.rofl.md#module_target) T;
+   - a name L [imports the namespace](#imports_ns) at D in File;
+   - O [reads](#ident_in) L in File;
+   - [`prop_name`](js-structure.rofl.md#prop_name)(E, O, N).
+
+<a id="required_as"></a>`required_as`(D, C) if a node C [is a require site](js-modules.rofl.md#require_site) and [`assign`](#assign)(D, something, C).
 
 In the flow:
 
@@ -5578,7 +5648,7 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
    - [`member_cp`](#member_cp)(N, Obj, Key);
    - [the plain member](#member_plain) Key of a node Obj is a node V;
    - unless [`this_reads`](#this_reads)(N);
-   - unless [`getter`](js-text.rofl.md#getter)(V, V) in the value;
+   - unless [`getter`](js-named-calls.rofl.md#getter)(V, V) in the value;
    - unless [`setter`](js-text.rofl.md#setter)(V, V) in the value;
    - unless [`mem_misses`](#mem_misses)(V, N).
 
@@ -5723,7 +5793,7 @@ In the flow:
 1. if all of:
    - [`key_ask`](#key_ask)(I, Key);
    - [the plain member](#member_plain) Key of a node I is a node V;
-   - unless [`getter`](js-text.rofl.md#getter)(V, V) in the value;
+   - unless [`getter`](js-named-calls.rofl.md#getter)(V, V) in the value;
    - unless [`setter`](js-text.rofl.md#setter)(V, V) in the value;
 2. if [`key_ask`](#key_ask)(I, Key) and [the static member](#class_member_static) Key of a class I is a node V;
 3. if [`key_ask`](#key_ask)(I, Key) and [`array_elem`](#array_elem)(I, Key, V).
@@ -5763,7 +5833,7 @@ In the code:
 
 <a id="this_call"></a>`this_call`(C, M, K) if all of:
   - [`call`](#call)(C);
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - [`this_read`](#this_read)(N, M, K).
 
 In the flow:
@@ -6298,6 +6368,37 @@ In the flow:
    - T [exports by commonjs](#cjs_exports) a node V;
    - N is `node`.
 
+> `import x, { f } from './m.cjs'`: of a module that exports the CommonJS way the default is `module.exports`, a name its member
+
+`may_be`(E, N, V) either:
+
+1. if all of:
+   - [`cjs_default`](#cjs_default)(E, T);
+   - a file T [exports by commonjs](#cjs_exports) a node V;
+   - N is `node`;
+2. if [`cjs_named`](#cjs_named)(E, X), [`node_of`](#node_of)(X, V), and N is `node`.
+
+<a id="cjs_named"></a>`cjs_named`(E, X) if all of:
+  - a file T [exports by commonjs](#cjs_exports) a node V;
+  - [the member](#member_value) N of V holds a node X;
+  - [`cjs_name`](#cjs_name)(E, N, T).
+
+In the code:
+
+<a id="cjs_default"></a>`cjs_default`(E, T) if all of:
+  - a name L [imports the default](#imports_default) at a site D in File;
+  - D [means the file](js-modules.rofl.md#module_target) T;
+  - [`cjs_file`](#cjs_file)(T);
+  - a node E [is read at the top of](#top_read) L and File.
+
+<a id="cjs_name"></a>`cjs_name`(E, N, T) if all of:
+  - a name L [imports](#imports_name) N at a site D in File;
+  - D [means the file](js-modules.rofl.md#module_target) T;
+  - [`cjs_file`](#cjs_file)(T);
+  - a node E [is read at the top of](#top_read) L and File.
+
+<a id="cjs_file"></a>`cjs_file`(File) if some node [refers to the free](#free_global) "exports" or "module" in File.
+
 > The frontier: a module this corpus does not contain, one row per module.
 
 In the audit:
@@ -6427,7 +6528,7 @@ A node comes out of a module Spec if it [imports from outside](#external_import)
 <a id="ext_call"></a>An invocation is an external call of a module Spec if all of:
   - a node X [comes out of](#external_value) Spec;
   - [`node_of`](#node_of)(F, X);
-  - [`callee`](js-text.rofl.md#callee)(it, F) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(it, F) in the value;
   - [`call_like`](#call_like)(it).
 
 A node comes out of a module Spec if it [is an external call of](#ext_call) Spec.
@@ -6539,7 +6640,7 @@ In the flow:
 <a id="contract_call"></a>`contract_call`(C, Pkg, Key) if all of:
   - [`contract_fn`](#contract_fn)(X, Pkg, Key);
   - [`node_of`](#node_of)(G, X);
-  - [`callee`](js-text.rofl.md#callee)(C, G) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
   - [`call`](#call)(C).
 
 <a id="coroutine_of"></a>`coroutine_of`(C, F) if all of:
@@ -6585,7 +6686,7 @@ A node
 
 - <a id="callback_param"></a>is called back with in F from a module Spec if all of:
   - [`cb_fn`](js-surface.rofl.md#cb_fn)(F, Spec);
-  - [`param`](js-text.rofl.md#param)(F, something, it) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(F, something, it) in the value;
   - [`parent`](#parent)(F, it);
   - [`binds`](js-walk.rofl.md#binds)(it, something) in the value.
 - comes out of a module Spec if it [is called back with](#callback_param) in some function from Spec.
@@ -6670,7 +6771,7 @@ The member Name of a node NS holds a node In if all of:
 
 `new_of`(E, CD), in the flow if all of:
   - [`construct`](#construct)(E);
-  - [`callee`](js-text.rofl.md#callee)(E, CE) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(E, CE) in the value;
   - [`node_of`](#node_of)(CE, CD);
   - some node [stands for an instance of](#inst_of) a class CD.
 
@@ -6688,7 +6789,7 @@ The member Name of a node NS holds a node In if all of:
 
 <a id="new_fn"></a>`new_fn`(E, a [function](js-callgraph.rofl.md#fn_node) F) if all of:
   - [`construct`](#construct)(E);
-  - [`callee`](js-text.rofl.md#callee)(E, CE) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(E, CE) in the value;
   - [`node_of`](#node_of)(CE, F).
 
 `may_be`(E, `open`, `open`) if [`new_fn`](#new_fn)(E, something).
@@ -6700,7 +6801,7 @@ The member Name of a node NS holds a node In if all of:
   - [`key`](#key)(FP, Key);
   - [`assign`](#assign)(FP, FP, X);
   - a class CD [has its own constructor](#own_ctor) M;
-  - [`param`](js-text.rofl.md#param)(M, I, X) in the value.
+  - [`param`](js-named-calls.rofl.md#param)(M, I, X) in the value.
 
 The member Key of a node N holds a node X either:
 
@@ -7164,7 +7265,7 @@ The static/instance member Key of a class CD is a node N if CD [has the decorate
 `may_be`(C, E, X) either:
 
 1. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - a node N [refers to the free](#free_global) "Proxy" in some file;
    - E is `open`;
    - X is `open`;
@@ -7180,7 +7281,7 @@ The static/instance member Key of a class CD is a node N if CD [has the decorate
    - E is `open`;
    - X is `open`;
 4. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
    - [`may_be`](js-api-effects.rofl.md#may_be)(N, `open`, something);
    - E is `open`;
    - X is `open`.
@@ -7188,7 +7289,7 @@ The static/instance member Key of a class CD is a node N if CD [has the decorate
 > a function handed in as a parameter returns what the model does not see, whoever hands it
 
 `may_be`(C, `open`, `open`) if all of:
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - [`may_be`](js-api-effects.rofl.md#may_be)(N, `input`, something);
   - [`call`](#call)(C).
 
@@ -7285,7 +7386,7 @@ In the flow:
   - unless [`host_valued`](#host_valued)(Name, Key).
 
 `may_be`(C, `open`, `open`) if all of:
-  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`callee`](js-named-calls.rofl.md#callee)(C, N) in the value;
   - a node N [refers to the free](#free_global) Name in some file;
   - unless Name [is a global](#lib_global) since some release with some form or a node C [is a require site](js-modules.rofl.md#require_site).
 
