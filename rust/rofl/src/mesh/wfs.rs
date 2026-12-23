@@ -69,7 +69,7 @@ pub fn write<'a>(out: &str, rels: impl Iterator<Item = (&'a str, usize, usize, &
             s.push('\n');
         }
     }
-    std::fs::write(out, s).expect("a round's rows written");
+    super::put(out, s);
 }
 
 fn rows_of(text: &str) -> Rows {
@@ -125,7 +125,7 @@ fn facts_of(rows: &Rows) -> Vec<(String, usize, Vec<Val>)> {
 
 /// The facts a round is given: its assumption and what the level below fixed.
 pub fn read(f: &str) -> Vec<(String, usize, Vec<Val>)> {
-    facts_of(&rows_of(&std::fs::read_to_string(f).unwrap_or_default()))
+    facts_of(&rows_of(&super::text_of_file(f)))
 }
 
 fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
@@ -134,7 +134,7 @@ fn round(lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
 
 fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, String> {
     let (a, o) = (crate::tmp::at(&format!("mesh{flag}-{n}-in")), crate::tmp::at(&format!("mesh{flag}-{n}-out")));
-    std::fs::write(&a, text_of(given)).map_err(|e| e.to_string())?;
+    super::put(&a, text_of(given));
     // a world below is fed with the rest of what a round is given, not evaluated again
     let mut argv: Vec<String> = Vec::new();
     let mut args = super::argv();
@@ -155,13 +155,10 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
         argv.push("--wfs-lower".into());
     }
     let ok = super::round_run(argv);
-    let out = std::fs::read_to_string(&o);
+    let out = ok.map(|()| rows_of(&super::text_of_file(&o))).map_err(|st| format!("a round {flag} failed ({st})"));
     let _ = std::fs::remove_file(&a);
     let _ = std::fs::remove_file(&o);
-    if let Err(st) = ok {
-        return Err(format!("a round {flag} failed ({st})"));
-    }
-    Ok(rows_of(&out.map_err(|e| format!("what a round {flag} found: {}: {e}", o.display()))?))
+    out
 }
 
 /// The assumption a round's conclusions make: the rows of each negated relation, under the names negations read.
@@ -307,7 +304,7 @@ pub const BELOW_CUT: &str = "$below_cut";
 pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Result<Vec<(String, usize, Vec<Val>)>, String> {
     let (r, o) = (crate::tmp::at("mesh-below-rules"), crate::tmp::at("mesh-below-out"));
     let texts: Vec<&str> = ours.iter().map(|x| x.text.as_str()).collect();
-    std::fs::write(&r, texts.join("\n")).map_err(|e| e.to_string())?;
+    super::put(&r, texts.join("\n"));
     let boot = files.iter().find(|x| x.ends_with("boot.rofl")).cloned().unwrap_or_else(|| "boot.rofl".to_string());
     let mut cmd: Vec<String> = Vec::new();
     let mut args = super::argv();
@@ -319,13 +316,10 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     }
     cmd.extend(["--world".to_string(), boot, f.to_string(), "--below-of".into(), r.to_string_lossy().into_owned(), o.to_string_lossy().into_owned()]);
     let st = super::round_run(cmd);
-    let out = std::fs::read_to_string(&o);
+    let out = st.map(|()| super::text_of_file(&o)).map_err(|st| format!("the world below did not evaluate ({st})"));
     let _ = std::fs::remove_file(&r);
     let _ = std::fs::remove_file(&o);
-    if let Err(st) = st {
-        return Err(format!("the world below did not evaluate ({st})"));
-    }
-    let out = out.map_err(|e| format!("what the world below found: {}: {e}", o.display()))?;
+    let out = out?;
     // each relation fed is input here, declared so
     let rows = rows_of(&out);
     if let Some((_, cut)) = rows.iter().find(|(n, _)| n.as_str() == BELOW_CUT) {
@@ -407,7 +401,8 @@ pub fn ds_drive(pairs: &[(String, String, usize)], refusal: &str) -> Result<Vec<
 
 /// The shrug rows of the world, written by an evaluation of it for the one whose rules read them.
 pub fn shrug_round() -> Result<Vec<(String, usize, Vec<Val>)>, String> {
-    // an evaluation that is refused or walled writes none: the world itself says why
+    // an evaluation that is refused or walled writes none: the world itself says why (a file that failed ends the run
+    // before this, named)
     Ok(round_by("--shrug-round", false, &Rows::new(), 0).map(|r| facts_of(&r)).unwrap_or_default())
 }
 
@@ -459,7 +454,7 @@ pub fn widen_write(out: &str, prog: &crate::mesh::plan::Program, widened: &[(usi
 
 /// The cells a widening round is given to hold, and whether it is a descent.
 pub fn widen_given(f: &str) -> (Vec<(String, Vec<Val>, Val)>, bool) {
-    let rows = rows_of(&std::fs::read_to_string(f).unwrap_or_default());
+    let rows = rows_of(&super::text_of_file(f));
     let d = val::dict();
     let cells = rows.get("$frozen").into_iter().flat_map(|x| x.1.iter()).filter_map(|r| Some((d.text(r[0])?, key_of(r[1]), r[2]))).collect();
     (cells, rows.get("$narrowing").is_some_and(|x| !x.1.is_empty()))
