@@ -307,6 +307,7 @@ resolves[code](X, F) :- construct[value](X), callee[value](X, N), node_of[flow](
 -- the functions a call may run, for a question that goes on through them (js-taint.rofl); the walk of values adds its own
 may_run[code](C, F) :- resolves[code](C, F).
 
+view ambiguous_call(C, F, G).
 ambiguous_call[audit](C, F, G) :- may_run[code](C, F), may_run[code](C, G), F != G.
 
 -- =========================================================================
@@ -338,6 +339,7 @@ value_use[code](B, N)  :- ref[value](N, B), node_of[flow](N, F), fn_value[flow](
                           not callee_of[code](_, N).
 view enclosed_use(A).
 enclosed_use[code](N)  :- value_use[code](_, N), nearest_v[flow](_, N).
+view uses(B, N, X).
 uses[code](B, C, X)    :- callers[code](B, C, X).
 uses[code](B, N, X)    :- value_use[code](B, N), nearest_v[flow](X, N).
 uses[code](B, N, R)    :- value_use[code](B, N), not enclosed_use[code](N), at[tree](N, File, _), program[tree](R, File).
@@ -361,8 +363,8 @@ written_arg[code](C, I, A) :- arg_at[flow](C, I, A), argument_at[code](C, I, A).
 -- Not a `resolves` edge: domains/cs/software/code/js/rules/js-dataflow.rofl binds a resolved call's
 -- arguments to the callee's parameters and its return to the call's value, and
 -- a callback gets neither (`map` passes elements and returns an array).
-callback_site[code](C, P, Key)        :- builtin_prototype(P), prototype_of[flow](O, P), object_of[code](N, O),
-                                         callee_of[code](C, N), selects[flow](N, Key).
+callback_site[code](C, P, Key)        :- prototype_of[flow](O, P), object_of[code](N, O), callee_of[code](C, N),
+                                         selects[flow](N, Key), builtin_prototype(P).
 callback_site[code](C, Origin, Key)   :- host_site[code](C, _, Origin, Key).
 callback_site[code](C, Name, itself)  :- callee[value](C, N), free_global[code](N, Name, _), lib_global(Name, _, _).
 callback_site[code](C, Name, Key)     :- callee_of[code](C, M), object_of[code](M, G), free_global[code](G, Name, _),
@@ -622,9 +624,7 @@ holds_in_place(object_property, value).
 -- asked only of a place that may hold a surveyed object of its own file
 placed[flow](A) :- node_of[flow](A, O), surveyed[flow](O), parent[tree](_, A).
 placed[flow](A) :- may_be[flow](A, input, S), input_param[flow](S, _, _), parent[tree](_, A).
--- a node in a place that holds it, read off the raw tree once: a lemma of the tree's stage
-in_place[flow](A) :- child[ast_oxc](P, F, _, A), node[ast_oxc](P, PK, _), holds_in_place(PK, F).
-held[flow](A) :- placed[flow](A), in_place[flow](A).
+held[flow](A) :- placed[flow](A), child[ast_oxc](P, F, _, A), node[ast_oxc](P, PK, _), holds_in_place(PK, F).
 held[flow](A) :- placed[flow](A), discards[value](_, A).
 held[flow](A) :- placed[flow](A), assigned[code](_, _, _, A, _).
 held[flow](A) :- placed[flow](A), nth[tree](C, _, A), not spread_args[value](C, _, A), callee[value](C, CE),
@@ -757,7 +757,8 @@ global_key[flow](Name, Key) :- member_written[flow](N), object_of[code](N, G),
                                      es_global[code](G, Name, _, _), selects[flow](N, Key).
 global_open[flow](Name) :- member_written[flow](N), object_of[code](N, G),
                                  es_global[code](G, Name, _, _), not selects[flow](N, _).
-global_open[flow](Name) :- es_global[code](G, Name, _, _), not in_place[flow](G), not discards[value](_, G).
+global_open[flow](Name) :- es_global[code](G, Name, _, _), not global_held[flow](G), not discards[value](_, G).
+global_held[flow](G) :- es_global[code](G, _, _, _), child[ast_oxc](P, F, _, G), node[ast_oxc](P, PK, _), holds_in_place(PK, F).
 call_finds[flow](C) :- callee[value](C, N), es_static[code](N, _, _, _).
 call_finds[flow](C) :- member_call[flow](C, R, Key), es_global[code](R, Name, _, _), global_key[flow](Name, Key).
 call_finds[flow](C) :- member_call[flow](C, R, Key), es_global[code](R, _, _, constructor_binding),
@@ -858,7 +859,7 @@ type_word[code](X, N) :- callee[type](X, N).
 names_type[flow](A, X) :- type_at[code](A, X), object[type](X).
 names_type[flow](A, T) :- names_type[flow](A, L), alias_body[code](L, X), names_type[flow](X, T).
 names_lib[flow](A, P)  :- names_type[flow](A, L), alias_body[code](L, X), names_lib[flow](X, P).
-names_type[flow](A, T2) :- type_at[code](A, X), member[type](X, O, Key), names_type[flow](O, T),
+names_type[flow](A, T2) :- names_type[flow](O, T), member[type](X, O, Key), type_at[code](A, X),
                            member_type_at[flow](T, Key, S), names_type[flow](S, T2).
 -- a library type by its prototype (`m: Map<K, V>`), where the corpus declares no such name
 names_lib[flow](A, P)  :- type_name_at[code](A, Name, File), lib_global_prototype(Name, P),

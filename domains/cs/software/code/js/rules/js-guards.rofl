@@ -65,7 +65,10 @@ site_way[gate](X, E) :- site_free[gate](X, E).
 site_way[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, Kind, _, _, _), gate_kept(Kind), not dead_site[code](X).
 site_free[gate](X, E) :- call_effect[effect](X, E), not dead_site[code](X).
 site_free[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, always, _, _, _), not dead_site[code](X).
-site_free[gate](X, E) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, How), arg_on[gate](X, J, K, How), not dead_site[code](X).
+site_free[gate](X, E) :- site_asks[gate](X, E, J, K, How), arg_on[gate](X, J, K, How).
+-- a condition on an argument is met at the site that gives it: joined on the parameter's number, before the call is
+-- known, every site would meet every function's condition on its first parameter
+site_asks[gate](X, E, J, K, How) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, How), not dead_site[code](X).
 edb(gate_kept).
 gate_kept(env). gate_kept(open).
 way_at[gate](X, E, Kind, W, K, How) :- own_way[gate](X, E, Kind, W, K, How).
@@ -73,12 +76,9 @@ way_at[gate](X, E, Kind, W, K, How) :- own_way[gate](X, E, Kind, W, K, How).
 -- cannot read (open), or the caller's own parameter the site hands on (carried)
 way_at[gate](X, E, env, N, "", How) :- runs_now[code](X, H), effect_when[gate](H, E, env, N, _, How), not dead_site[code](X).
 way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, open, _, _, _), not dead_site[code](X).
-way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, _, _), arg_opaque[gate](X, J),
-                                         not dead_site[code](X).
-way_at[gate](X, E, open, 0, "", open) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, _), field_opaque[gate](X, J, K),
-                                         not dead_site[code](X).
-way_at[gate](X, E, param, I, K2, How) :- runs_now[code](X, H), effect_when[gate](H, E, param, J, K, How), arg_from[gate](X, J, K, I, K2),
-                                         not dead_site[code](X).
+way_at[gate](X, E, open, 0, "", open) :- site_asks[gate](X, E, J, _, _), arg_opaque[gate](X, J).
+way_at[gate](X, E, open, 0, "", open) :- site_asks[gate](X, E, J, K, _), field_opaque[gate](X, J, K).
+way_at[gate](X, E, param, I, K2, How) :- site_asks[gate](X, E, J, K, How), arg_from[gate](X, J, K, I, K2).
 
 -- WHAT A SITE GIVES a callee's parameter J (Key "") or its field K: a literal (arg_val), the caller's own parameter or
 -- its field (arg_from), or what the model cannot read (arg_unread). Left out, or a field an object literal does not
@@ -119,7 +119,8 @@ effect_when[gate](R, E, Kind, W, K, How) :- top_call[code](X, R), way_at[gate](X
 effect_free_way[gate](F, E) :- effect_when[gate](F, E, always, _, _, _).
 effect_free_way[gate](F, E) :- effect_when[gate](F, E, open, _, _, _).
 effect_if[gate](F, E) :- effect_when[gate](F, E, _, _, _, _), not effect_free_way[gate](F, E).
-effect_at[gate](S, E) :- runs_now[code](S, H), effect_of[effect](H, _), way_at[gate](S, E, _, _, _, _).
+effect_at[gate](S, E) :- effect_site[gate](S), way_at[gate](S, E, _, _, _, _).
+effect_site[gate](S)  :- runs_now[code](S, H), effect_of[effect](H, _).
 effect_off[gate](S, E) :- runs_now[code](S, H), effect_when[gate](H, E, _, _, _, _), not effect_at[gate](S, E), not dead_site[code](S).
 effect_dead[gate](C, E) :- call_effect[effect](C, E), dead_site[code](C).
 -- an effect a function has by effect_of[effect] that no way of it reaches: only from where nothing runs

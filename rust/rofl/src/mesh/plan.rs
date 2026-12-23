@@ -1682,6 +1682,7 @@ impl Program {
                 break;
             }
             if round == n {
+                self.blame(&edges);
                 return Err(self.stall());
             }
         }
@@ -1704,6 +1705,78 @@ impl Program {
         self.strata = s.iter().copied().max().unwrap_or(0) + 1;
         self.naive = vec![Vec::new(); self.strata as usize];
         Ok(())
+    }
+
+    /// The rules of one cycle that leaves the program no layers, by their ids, each with whether every such cycle goes
+    /// through it: before the last rule written there was no such cycle, so that rule is one of those marked. Kept in
+    /// `BLAMED` for the refusal to say where they are written.
+    fn blame(&self, edges: &[(usize, usize, u32)]) {
+        let n = self.rels.len();
+        // (a rule's copies, `r…_v5`, are the rule)
+        let id = |r: &Rule| crate::mesh::val::dict().text(r.rid).map(|t| t.split_once("_v").map_or(t.clone(), |(b, _)| b.to_string())).unwrap_or_default();
+        // which rule draws which edge; the layers' own edges, of no rule, stay
+        let mut by: HashMap<(usize, usize), Vec<String>> = HashMap::default();
+        for r in &self.rules {
+            for b in &r.body {
+                let to = match b {
+                    B::Pos(a) | B::Neg(a) => a.rel,
+                    B::Agg(i, _) => self.aggs[*i].read,
+                    B::Op(..) => continue,
+                };
+                let v = by.entry((r.head.rel, to)).or_default();
+                let i = id(r);
+                if !v.contains(&i) {
+                    v.push(i);
+                }
+            }
+        }
+        // the shortest way round through an edge that must climb (one drawn as climbing between two components is not
+        // on a cycle)
+        let round = |without: Option<&str>| -> Option<Vec<(usize, usize)>> {
+            let left: Vec<(usize, usize, u32)> = edges.iter().filter(|e| without.is_none_or(|w| by.get(&(e.0, e.1)).is_none_or(|v| v.iter().any(|x| x != w)))).copied().collect();
+            let comp = components(n, &left);
+            let mut adj = vec![Vec::new(); n];
+            for &(h, b, _) in left.iter().filter(|e| comp[e.0] == comp[e.1]) {
+                adj[h].push(b);
+            }
+            let mut best: Option<Vec<(usize, usize)>> = None;
+            for &(h, b, _) in left.iter().filter(|e| e.2 > 0 && comp[e.0] == comp[e.1]) {
+                let mut prev = vec![usize::MAX; n];
+                let mut queue = std::collections::VecDeque::from([b]);
+                prev[b] = b;
+                while let Some(x) = queue.pop_front().filter(|_| prev[h] == usize::MAX) {
+                    for &y in &adj[x] {
+                        if prev[y] == usize::MAX {
+                            prev[y] = x;
+                            queue.push_back(y);
+                        }
+                    }
+                }
+                let mut way = vec![(h, b)];
+                let mut x = h;
+                while x != b {
+                    way.push((prev[x], x));
+                    x = prev[x];
+                }
+                way[1..].reverse();
+                if best.as_ref().is_none_or(|w| way.len() < w.len()) {
+                    best = Some(way);
+                }
+                if without.is_some() {
+                    break;
+                }
+            }
+            best
+        };
+        let mut on: Vec<String> = Vec::new();
+        for e in round(None).unwrap_or_default() {
+            for r in by.get(&e).into_iter().flatten() {
+                if !r.is_empty() && !on.contains(r) {
+                    on.push(r.clone());
+                }
+            }
+        }
+        *BLAMED.lock().unwrap() = on.into_iter().map(|r| (round(Some(&r)).is_none(), r)).map(|(all, r)| (r, all)).collect();
     }
 
     /// Why the rules have no layers, as the current engine says it: an aggregate through its own conclusion, else the
@@ -2120,6 +2193,10 @@ impl Program {
 }
 
 /// The strongly connected components of the graph `edges` (reader, read), by Tarjan's walk without recursion.
+/// What `blame` found of the program last refused for having no layers: the rules on a cycle, and whether every such
+/// cycle goes through each.
+pub static BLAMED: std::sync::Mutex<Vec<(String, bool)>> = std::sync::Mutex::new(Vec::new());
+
 fn components(n: usize, edges: &[(usize, usize, u32)]) -> Vec<usize> {
     let mut adj = vec![Vec::new(); n];
     for &(h, b, _) in edges {

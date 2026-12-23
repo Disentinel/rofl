@@ -94,12 +94,29 @@ eff_loop[code](L) :- repeats[value](L, _), not enumerates[value](L, _, _).
 eff_here[flow](N, div, none) :- eff_loop[code](N).
 
 eff_calls[code](F, G)   :- runs_here[code](C, G), nearest_fn[code](F, C), fn_value[flow](G).
--- `eff_reaches` is reach over the call graph, walked and never stored (a graph closure): a
--- function reaches itself only on a cycle, which is all the recursion test reads.
-graph eff_calls(F, G) closure eff_reaches.
+-- A call on a cycle of the call graph, `eff_ring`: F calls G and G comes back to F. Asked of the closure of every call it
+-- is every function by every function it reaches (27 M pairs over 900 files of vscode, whose largest ring is of 1527 functions), so
+-- the calls that cannot be on a cycle go first: two functions of one cycle are reached from the same functions and reach
+-- the same, so the heaviest above them is one, and the heaviest below. A cycle through the heaviest itself needs no
+-- closure: it is above and below all of it.
+eff_node[code](F)       :- eff_calls[code](F, _), eff_calls[code](_, F).
+eff_weight[code](F, W)  :- eff_node[code](F), A is count(G : eff_calls[code](F, G)), B is count(H : eff_calls[code](H, F)), W is A * B.
+lattice eff_above(F, max W).
+eff_above[code](F, W)   :- eff_weight[code](F, W).
+eff_above[code](G, W)   :- eff_calls[code](F, G), eff_above[code](F, W), eff_node[code](G).
+lattice eff_below(F, max W).
+eff_below[code](F, W)   :- eff_weight[code](F, W).
+eff_below[code](F, W)   :- eff_calls[code](F, G), eff_below[code](G, W), eff_node[code](F).
+eff_near[code](F, G, U, D) :- eff_calls[code](F, G), eff_above[code](F, U), eff_above[code](G, U), eff_below[code](F, D),
+                              eff_below[code](G, D).
+eff_one[code](W)        :- eff_weight[code](_, W), 1 is count(F : eff_weight[code](F, W)).
+eff_through[code](F, G) :- eff_near[code](F, G, W, W), eff_one[code](W).
+eff_maybe[code](F, G)   :- eff_near[code](F, G, _, _), not eff_through[code](F, G).
+graph eff_maybe(F, G) closure eff_comes_to.
+eff_ring[code](F, G)    :- eff_through[code](F, G).
+eff_ring[code](F, G)    :- eff_maybe[code](F, G), eff_comes_to[code](G, F).
 
-eff_here[flow](C, div, none) :- runs_here[code](C, G), nearest_fn[code](F, C),
-                                eff_reaches[code](G, F).
+eff_here[flow](C, div, none) :- runs_here[code](C, G), nearest_fn[code](F, C), eff_ring[code](F, G).
 
 -- ALLOC: a fresh mutable identity. `new_expression` is here although its cell
 -- is open: the allocation half is complete; the constructor's effect is the
@@ -569,8 +586,8 @@ acts[flow](N) :- unary[value](N, "delete", _).
 acts[flow](N) :- eff_here[flow](N, write, _).
 acts[flow](N) :- eff_here[flow](N, exn, _).
 acts_in[flow](E) :- discards[value](_, E), acts[flow](E).
-acts_in[flow](E) :- discards[value](_, E), inside[tree](E, N), acts[flow](N), nearest_v[flow](F, N), nearest_v[flow](F, E).
-acts_in[flow](E) :- discards[value](_, E), inside[tree](E, N), acts[flow](N), not nearest_v[flow](_, N), not nearest_v[flow](_, E).
+acts_in[flow](E) :- acts[flow](N), inside[tree](E, N), discards[value](_, E), nearest_v[flow](F, N), nearest_v[flow](F, E).
+acts_in[flow](E) :- acts[flow](N), inside[tree](E, N), discards[value](_, E), not nearest_v[flow](_, N), not nearest_v[flow](_, E).
 useless_expr[audit](E) :- discards[value](_, E), not acts_in[flow](E).
 
 imports(flow, main).
