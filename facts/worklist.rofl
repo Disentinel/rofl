@@ -4851,7 +4851,7 @@ work(w_js_functions_put_on_a_prototype,
 work_state(w_js_functions_put_on_a_prototype, done).
 work(w_js_function_with_functions_of_its_own,
   "A FUNCTION OR AN OBJECT GIVEN ITS METHODS LATER (2026-12-23). redux-toolkit, 54 missed calls: `function actionCreator() {} actionCreator.match = (a) => ...; return actionCreator`, then `created.match(action)` in another file; knex, 10: `trxClient.releaseConnection = function () {}`. Next: a property put on a name is a field of the value the name holds, a function too. The file: ways/on-a-function.js.").
-work_state(w_js_function_with_functions_of_its_own, open).
+work_state(w_js_function_with_functions_of_its_own, done).
 work(w_js_functions_run_from_a_list,
   "FUNCTIONS KEPT IN A LIST OR A TABLE AND RUN FROM IT (2026-12-23). redux-toolkit: `caseReducer(draft, action)` where the reducers were gathered by a builder (`builder.addCase(type, reducer)` puts them in an object, `addMatcher` in a list), 108 missed calls of a function held in a name or a parameter, most of this kind; undici: `callbacks[i](null, null)`, `webidl.converters[k](v)`. Next: with w_js_loop_over_a_list_handed_in, the list or the object as a thing of its own that the call asks. The file: ways/list-of-functions.js.").
 work_state(w_js_functions_run_from_a_list, open).
@@ -4863,7 +4863,7 @@ work(w_js_super_names_its_own_and_its_brothers,
 work_state(w_js_super_names_its_own_and_its_brothers, open).
 work(w_js_one_dialect_meets_every_dialect,
   "TWO OBJECTS MADE FOR EACH OTHER ARE NOT HELD TOGETHER (2026-12-23). Most of what the model names wrongly in knex: `this.client.positionBindings(sql)` in the compiler of mssql names the clients of oracle, redshift and sqlite too, although each client makes its own compiler (`queryCompiler(b) { return new QueryCompiler_MSSQL(this, b) }`). Next: a field filled from a constructor's parameter asked for the `new` that made this object, and at a method inherited by many classes only for the class it runs on.").
-work_state(w_js_one_dialect_meets_every_dialect, open).
+work_state(w_js_one_dialect_meets_every_dialect, done).
 work(w_js_branch_on_the_number_of_arguments,
   "A BRANCH ON HOW MANY ARGUMENTS CAME IS NOT READ (2026-12-23). redux-toolkit, about 12 of the 22 names no test saw: `function isPending(...thunks) { if (thunks.length === 0) return (a) => ...; ... return isAnyOf(...) }`: a call with no argument is said to return either. Next: `xs.length === 0` of a rest parameter decided at the call that hands it, as a literal argument is.").
 work_state(w_js_branch_on_the_number_of_arguments, open).
@@ -4876,6 +4876,21 @@ work_state(w_js_calls_with_an_origin_not_read_yet, open).
 work(w_js_method_names_still_lost,
   "METHOD NAMES THE MODEL STILL LOSES (2026-12-23), the largest in knex, after w_js_method_by_a_name_that_travels: `builder[method].apply(builder, arguments)` in a loop over the names of an interface (make-knex.js:271, 17 calls), `this.context[m](...args)` on a function given its methods later (make-knex.js:92, 13), `this[modifier]` where the modifiers of a dialect are a list concatenated in its constructor (columncompiler.js:106, 11), `this[statement.method]` in the table and query compilers of mssql and postgres (20). Next: w_js_function_with_functions_of_its_own first, half of them stand on it.").
 work_state(w_js_method_names_still_lost, open).
+work(w_js_method_of_a_bound_result,
+  "THE OBJECT A BOUND METHOD GIVES BACK IS NOT ASKED FOR ITS OWN METHODS (2026-12-23). `const d = this.dispatch.bind(this); d(opts).wrap()` where dispatch returns `this`: the call of wrap has no name. undici writes its interceptors so (`dispatch.bind(this)` replaced in a loop). The small case: bound.js:7 of examples/checks/by-object, `bo_gap` of the world js_by_object.").
+work_state(w_js_method_of_a_bound_result, open).
+work(w_js_methods_named_by_a_list_of_the_host,
+  "METHODS NAMED BY A LIST THE HOST HOLDS (2026-12-23). express and fastify put a function on an object for each name of `http.METHODS` (`methods.forEach((m) => { app[m] = function () {} })`), and `app.get('/')` finds none: 14 of the 45 calls the model still misses in express. Next: the value of `http.METHODS` as a list of strings, from the host's tables, not from a guess.").
+work_state(w_js_methods_named_by_a_list_of_the_host, open).
+work(w_js_object_made_from_a_descriptor,
+  "AN OBJECT MADE BY A SERVICE FROM ITS CLASS IS KNOWN, WHAT ITS CONSTRUCTOR GOT IS NOT (2026-12-23). vscode: `registerEditorContribution(ID, FindController, ...)` and later `createInstance(desc.ctor, this.editor)`: 77 calls of findWidget.ts on the editor were named only because another object of the same base class was made by `new CommonFindController(editor)` elsewhere; a field asks the constructors of its own object now, and those 77 are unknown. Next: the class kept in the descriptor followed to the `new ctor(...args)` that makes it.").
+work_state(w_js_object_made_from_a_descriptor, open).
+work(w_js_reducers_gathered_by_a_builder,
+  "FUNCTIONS GATHERED BY A BUILDER INTO A TABLE BUILT IN THE SAME CALL (2026-12-23). redux-toolkit, most of its 190 missed calls: `builder.addCase(type, reducer)` writes `actionsMap[type] = reducer` in a function of its own, the table goes out in an array taken apart by place, and `caseReducers[action.type]` runs it; `api.internalActions.x()` and `slice.actions.x()` are objects filled in a loop over what the caller gave. The dictionaries of w_js_functions_run_from_a_list are half of it.").
+work_state(w_js_reducers_gathered_by_a_builder, open).
+work(w_js_objects_only_a_test_hands_in,
+  "CALLS WHOSE OBJECT ONLY A TEST HANDS IN ARE COUNTED AS MISSED (2026-12-23). Of some 1370 calls missed over six repositories about 260 start from a value that enters by an exported function nobody in the sources calls (a handler, a mock agent, a reducer): the code alone cannot say it. `npm run js:record` should set them apart (`call_from_outside`), so that the share it prints is of what can be known.").
+work_state(w_js_objects_only_a_test_hands_in, open).
 work(w_mesh_nested_terms_share_a_hash,
   "TWO DIFFERENT TERMS NESTED DEEP GET ONE HASH AND THE ENGINE PANICS (2026-12-23). A rule that wraps a term in itself without end (`jobs(nm(T), nm(U))` over its own conclusions) ran 200 000 rounds and stopped with `two values share the hash ... Func(..) and Func(..)` (mesh/val.rs, Dict::put), exit by panic. Some hundred thousand 61-bit hashes should not meet: `mix`, a rotate, a xor and one multiply per word, is likely weak on chains of one-argument terms. Next: count collisions over chains f(f(...a)) of different leaves; and an endless nesting should be refused by name, as a wall is.").
 work_state(w_mesh_nested_terms_share_a_hash, open).

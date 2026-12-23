@@ -208,14 +208,16 @@ mem[walk](U, C, nth(I))    :- apart[walk](D, C), destructures_at[code](D, L, I, 
 known[walk](nth(I))        :- apart[walk](D, _), destructures_at[code](D, _, I, _).
 apart[walk](D, C)          :- decl_value[flow](D, C), resolves[code](C, F), returns[flow](F, A), array[value](A).
 
--- `f.bind(o)` IS f; `f.bind(o, a)` is f with its first arguments said: a call C of it runs f as the call `bd(C, B)`, whose arguments are
--- those of the bind B and then those of C
+-- `f.bind(o)` IS f, and `this` in it is o whoever runs it; `f.bind(o, a)` is f with its first arguments said: a call C of it runs f as
+-- the call `bd(C, B)`, whose arguments are those of the bind B and then those of C
 takes[walk](B, F)          :- binds_fn[walk](B, F, N), N < 2.
+put_at[walk](F, O)         :- binds_fn[walk](B, X, _), node_of[flow](X, F), given_this[walk](F), arg_at[flow](B, 0, O).
 binds_fn[walk](B, F, N)    :- member_call[flow](B, F, "bind"), arg_count[code](B, N).
 born[walk](B)              :- says_args[walk](B, _, _).
 says_args[walk](B, F, S)   :- binds_fn[walk](B, F, N), N > 1, S is N - 1.
 does[walk](F, run(bd(C, B)))  :- bound_call[walk](C, B), says_args[walk](B, F, _).
 bound_call[walk](C, B)     :- does[walk](B, run(C)), says_args[walk](B, _, _), callee[walk](C, _).
+bound_call[walk](C, B)     :- inner[walk](B, _, run(C)), says_args[walk](B, _, _), callee[walk](C, _).
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), arg_at[flow](B, I, A), J is I - 1.
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), says_args[walk](B, _, S), arg_at[flow](C, I, A), J is S + I.
 handed_by[walk](F, J, A)   :- lent[walk](X, J, A), runs_plain[walk](X, F).
