@@ -26,7 +26,6 @@ modality("bin::rofl::serve::Server::op_world", op).
 modality("bin::rofl::serve::Server::op_read", op).
 modality("rofl::engine::eval_str_op", builtin).
 modality("rofl::engine::eval_arith", builtin).
-modality("rofl::ring1_preds::by_name", builtin).
 modality("rofl::cell::AggOp::from_name", aggregate).
 modality("rofl::cell::IvFn::from_name", aggregate).
 modality("rofl::structure::check_decl", declaration).

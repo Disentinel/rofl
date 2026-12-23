@@ -73,10 +73,6 @@ pub const F_FROZEN: u8 = 2;
 pub const F_TICK: u8 = 4;
 pub const F_DEAD: u8 = 8;
 
-/// Dominance over one recursion's derivation graph (`Store::dominators`).
-pub struct Dominators {
-}
-
 /// TWELVE BYTES, and no padding left in them: the relation, the perspective,
 /// and one word holding the hash-consed argument tuple in the low 28 bits with
 /// the four flag bits above it. `(rel, persp, tup)` is the key, injectively —
@@ -1961,22 +1957,6 @@ struct WitNode {
     next: u32,
 }
 
-/// A provenance row read back as the firing it records: `rel[persp](args)`
-/// concluded by `rule` at `tick`.
-pub struct ProvRow {
-    pub rel: Sym,
-    pub persp: Sym,
-    pub args: Vec<Term>,
-    pub rule: Sym,
-    pub tick: u32,
-}
-
-/// Reads a record as a provenance row, or none. The caller's, because the
-/// store does not know which relation provenance is.
-pub type RowOf<'a> = &'a dyn Fn(&FactRec, &[Term]) -> Option<ProvRow>;
-
-/// A firing as the readers see it: no allocation, and the premises are the
-/// arena's own slice.
 /// A rule's negations and builtins said from its positive premises: for the element at a position, the positions of
 /// the positive premises that bind its variables, and each as the rule writes it.
 #[derive(Default)]
