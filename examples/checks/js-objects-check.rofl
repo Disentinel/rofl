@@ -30,12 +30,14 @@ ob_expected("local.ts", 42, "B.hit").
 -- `super.m()` runs the method of the class above
 ob_expected("local.ts", 48, "A.hit").      ob_expected("local.ts", 48, "B.hit").
 ob_expected("local.ts", 49, "Base.m").     ob_expected("local.ts", 50, "Base.m").
+-- what a symbol names is read by that symbol alone: in every function the object comes to
+ob_expected("local.ts", 54, "A.hit").      ob_expected("local.ts", 56, "A.hit").      ob_expected("local.ts", 59, "A.hit").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).
 ob_runs(F, L, M) :- member_call[flow](C, _, _), may_run[code](C, X), at[tree](C, P, L), key[value](X, K), class_method_of[flow](CD, X),
-                    type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)), F is str_seg(P, "/", 2).
-ob_said_unknown(F, L) :- unknown_call[code](C, _), at[tree](C, P, L), F is str_seg(P, "/", 2).
+                    type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)), F is str_seg(P, "/", 1).
+ob_said_unknown(F, L) :- unknown_call[code](C, _), at[tree](C, P, L), F is str_seg(P, "/", 1).
 -- all four must be empty
 ob_missing(F, L, M) :- ob_expected(F, L, M), not ob_runs(F, L, M).
 ob_extra(F, L, M)   :- ob_runs(F, L, M), ob_line(F, L), not ob_expected(F, L, M).

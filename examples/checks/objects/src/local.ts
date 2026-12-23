@@ -49,3 +49,13 @@ class Base { m(x: any) { x.hit(); } }
 class One extends Base { m(x: any) { super.m(new A()); } }
 class Two extends Base { m(x: any) { super.m(x); } }
 new One().m(new B()); new Two().m(new B());
+// a symbol names one member: what is written at it is not read at another key
+const kReady = Symbol('ready'), kStop = Symbol('stop');
+function ready(o: any) { o[kReady].hit(); }
+function start(o: any) { return o[kReady](); }
+function table2(o: any, k: string) { o[k].hit(); }
+export function symbols(k: string) {
+	const o: any = { a: 1 }; o[kReady] = new A(); o[kStop] = new B(); ready(o);
+	const f: any = { a: 1 }; f[kReady] = () => new A(); f[kStop] = () => new B(); start(f).hit();
+	const t: any = { a: 1 }; t[k] = new A(); t[kStop] = new B(); table2(t, k);
+}

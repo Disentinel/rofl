@@ -575,7 +575,9 @@ has_own[walk](V)        :- has[walk](V, _, _).
 list_call[walk](C, G, O, K) :- list_use[walk](X, O, K), mem[walk](N, X, G), callee[walk](C, N).
 gives_out[walk](C, O, K)    :- list_call[walk](C, G, O, K), gives_el(G).
 puts[walk](O, el(K), V) :- list_call[walk](C, P, O, K), adds(P, I), arg_at[flow](C, I, V).
-puts[walk](O, el(K), V) :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, _), object_of[code](L, X), list_use[walk](X, O, K).
+puts[walk](O, el(K), V) :- assign[value](A, L, V), plain_assign[flow](A), open_key[walk](L), object_of[code](L, X), list_use[walk](X, O, K).
+-- a computed key that is a symbol (`o[kReady] = v`) names one member, as a written name does
+open_key[walk](L)       :- computed_key[code](L, Q), not symbol_key[code](Q, _).
 el_mem[walk](C, O, el(K)) :- gives_out[walk](C, O, K).
 el_mem[walk](U, O, el(K)) :- list_use[walk](X, O, K), loop_use[walk](U, X).
 el_mem[walk](U, O, el(K)) :- list_use[walk](X, O, K), elof[walk](U, X).
@@ -594,7 +596,7 @@ in_bag[walk](X, B)      :- takes[walk](X, B), literal_obj[walk](B).
 puts[walk](X, each, V)  :- in_bag[walk](X, _), put_in[walk](X, V), not part_out[walk](X, V).
 put_in[walk](X, V)      :- mem[walk](N, X, P), adds(P, I), callee[walk](C, N), arg_at[flow](C, I, V).
 -- (`handlers[name] = handler` of a function's own two parameters is said by key at each call, store_pkey, and not of any key)
-put_in[walk](X, V)      :- assign[value](A, L, V), plain_assign[flow](A), computed_key[code](L, _), object_of[code](L, X), not entry_write[code](L, _),
+put_in[walk](X, V)      :- assign[value](A, L, V), plain_assign[flow](A), open_key[walk](L), object_of[code](L, X), not entry_write[code](L, _),
                            not store_sym[flow](A).
 -- A COPY IS ASKED AS THE ORIGINAL. `clone(o)` that fills a new object with parts of `o` (`r[k] = o[k]`, `r[k] = clone(o[k])`,
 -- `for (const e of o) r.push(clone(e))`) gives back what `o` holds at the key it is asked at: of the call's own argument,
@@ -620,7 +622,9 @@ does[walk](E, at(each, J))   :- open[walk](E, T), bag[walk](E), j_at[walk](T, ea
 -- `xs.pop()`, `for (const x of xs)`, `xs.forEach(x => ..)`, `m.get(k)` take one out; `xs.slice()`, `xs.filter(f)`, `Object.values(d)`
 -- give a list of the same; what `xs.map(f)` holds is what f gives back
 list_op[walk](C, X, G)  :- member_call[flow](C, X, G), not list_use[walk](X, _, _).
-far_el[walk](C, X)      :- list_op[walk](C, X, G), gives_el(G), not gives_list(G).
+far_el[walk](C, X)      :- list_op[walk](C, X, G), gives_el(G), not gives_list(G), not keyless[walk](C, G).
+-- `observable.get()`: a map is never read without a key
+keyless[walk](C, "get") :- member_call[flow](C, _, "get"), not arg_at[flow](C, 0, _).
 far_el[walk](U, X)      :- loop_use[walk](U, X), not list_use[walk](X, _, _).
 far_el[walk](U, X)      :- list_op[walk](C, X, G), listed_cb[walk](G, 0, _), arg_at[flow](C, 0, F), param[walk](U, F, 0).
 far_el[walk](U, X)      :- loop_decl[walk](D, X), destructures_at[code](D, L, 1, File), binder_read[code](D, L, File, U).
@@ -638,6 +642,11 @@ used_here[walk](U) :- elof[walk](_, U).
 used_here[walk](U) :- ret[walk](_, U).
 used_here[walk](U) :- loop_use[walk](_, U).
 used_here[walk](U) :- list_op[walk](_, U, _).
+-- `m.get(k)!.hit()`, `const q = m.get(k); q.hit()`: used under its name
+used_here[walk](C) :- list_op[walk](C, _, _), named_use[walk](C).
+named_use[walk](X) :- takes[walk](U, X), mem[walk](_, U, _).
+named_use[walk](X) :- takes[walk](U, X), callee[walk](_, U).
+named_use[walk](X) :- takes[walk](U, X), named_use[walk](U).
 same[walk](C, X)        :- list_op[walk](C, X, G), gives_list(G).
 same[walk](C, X)        :- callback_site[code](C, "Object", "values"), arg_at[flow](C, 0, X).
 lands[walk](E, T)       :- list_op[walk](C, _, "map"), does[walk](C, at(each, T)), arg_at[flow](C, 0, F), ret[walk](F, E).
