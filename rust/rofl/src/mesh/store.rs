@@ -256,6 +256,11 @@ impl Set {
         (h(&self.rows, self.rows.capacity()) + h(&self.heads, self.heads.capacity()) + h(&self.wits, self.wits.capacity()), self.table.capacity() * 5 + self.cells.capacity() * 5 + self.prev.capacity() * 4 + self.dead.capacity() * 8)
     }
 
+    /// How many words `put_words` puts, or a few more.
+    pub fn words(&self) -> usize {
+        self.rows.len() + self.heads.len() + self.wits.len() + self.dead.len() + 64
+    }
+
     pub fn wit_bytes(&self) -> usize {
         (self.heads.capacity() + self.wits.capacity()) * 8
     }

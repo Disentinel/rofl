@@ -44,8 +44,8 @@ fn split(name: &str) -> Option<(&str, &str)> {
     (!r.starts_with(['$', '?']) && !r.contains('@') && !b.starts_with('$') && b != "profile").then_some((r, b))
 }
 
-/// The profile as ROFL facts. `walked`: the rules a tree's closure answers by its walk, which no plan fires.
-pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)], base: &BTreeMap<String, usize>, walked: &[String]) -> String {
+/// The profile as ROFL facts, the census of the rows where they are given. `walked`: the rules a tree's closure answers by its walk, which no plan fires.
+pub fn text(prog: &Program, profs: &[&Prof], results: Option<&[(usize, u64, Vec<u64>)]>, base: &BTreeMap<String, usize>, walked: &[String]) -> String {
     let mut rules: BTreeMap<String, Rule> = BTreeMap::new();
     for (i, r) in prog.rules.iter().enumerate() {
         let e = rules.entry(show(r.rid)).or_default();
@@ -169,6 +169,7 @@ pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)],
             let _ = writeln!(out, "order[profile]({id}, {at}, {list}, greedy).");
         }
     }
+    let Some(results) = results else { return out };
     // the census: what each relation of a user's book holds, and what the constants a rule writes pick
     let rows = |rel: usize| -> Vec<&[u64]> {
         let a = prog.rels[rel].arity;

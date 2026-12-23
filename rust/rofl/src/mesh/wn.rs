@@ -10,6 +10,16 @@ use crate::term::*;
 use crate::wn::{Beyond, Facts};
 use std::sync::Arc;
 
+/// What a walk made of the rows to read them by, kept for the next walk over the same rows (`Rows::over`).
+#[derive(Default)]
+pub struct Made {
+    shrugs: Vec<(String, Option<Vec<Val>>)>,
+    rels: HashMap<String, Vec<usize>>,
+    holed: crate::mesh::HashSet<String>,
+    ix: HashMap<(usize, Vec<u64>), Vec<[u64; 2]>>,
+    at: Option<std::sync::Arc<crate::mesh::why::At>>,
+}
+
 pub struct Rows<'a> {
     pub e: &'a mut Eval,
     pub prog: &'a Program,
@@ -324,6 +334,21 @@ impl<'a> Rows<'a> {
                 }
             }
         }
+        let Made { shrugs, rels, holed, ix, at } = Self::made(prog, sets);
+        Rows { e, prog, sets, open, unknown, noted, shrugs, rels, holed, ix, staged: None, vias: None, at }
+    }
+
+    /// The walk over rows an earlier walk read, no tuple of them left unknown.
+    pub fn over(e: &'a mut Eval, prog: &'a Program, sets: &'a [Shard<'a>], open: bool, made: Option<Made>) -> Rows<'a> {
+        let Made { shrugs, rels, holed, ix, at } = made.unwrap_or_else(|| Self::made(prog, sets));
+        Rows { e, prog, sets, open, unknown: HashMap::default(), noted: HashMap::default(), shrugs, rels, holed, ix, staged: None, vias: None, at }
+    }
+
+    pub fn keep(self) -> Made {
+        Made { shrugs: self.shrugs, rels: self.rels, holed: self.holed, ix: self.ix, at: self.at }
+    }
+
+    fn made(prog: &Program, sets: &[Shard]) -> Made {
         let mut rels: HashMap<String, Vec<usize>> = HashMap::default();
         for (i, r) in prog.rels.iter().enumerate() {
             rels.entry(r.name.clone()).or_default().push(i);
@@ -339,8 +364,7 @@ impl<'a> Rows<'a> {
                 }
             }
         }
-        let shrugs = shrugged(prog, sets);
-        Rows { e, prog, sets, open, unknown, noted, shrugs, rels, holed, ix: HashMap::default(), staged: None, vias: None, at: None }
+        Made { shrugs: shrugged(prog, sets), rels, holed, ..Made::default() }
     }
 
     /// The walk of a tick: a `p@next` fact is one a past tick staged.
