@@ -155,15 +155,13 @@ In the walk:
   - unless an invocation C [may run](#may_run) some function;
   - unless C [calls the library](#external_call) some module;
   - unless [`host_receiver`](#host_receiver)(R);
-  - unless [`e_known`](#e_known)(C);
+  - unless [`call_effect`](js-api-effects.rofl.md#call_effect)(C, something);
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 <a id="host_receiver"></a>`host_receiver`(R) either:
 
 1. if [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, something);
 2. if [`host_list`](js-walk.rofl.md#host_list)(R).
-
-<a id="e_known"></a>`e_known`(C) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, something).
 
 <a id="lost_at"></a>`lost_at`(R, N) either:
 

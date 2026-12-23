@@ -2111,7 +2111,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", kref).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", pkey).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", keyed).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", cref).
-unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", handed_node).
+unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", given_expr).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", key_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", di_pair).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", di_bind).
@@ -2378,7 +2378,6 @@ unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", called_in_co
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", unknown_call).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", unknown_at).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", host_receiver).
-unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", e_known).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", lost_at).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", lost_said).
 unit_concludes("domains/cs/software/code/js/rules/js-answers.rofl", unsure).

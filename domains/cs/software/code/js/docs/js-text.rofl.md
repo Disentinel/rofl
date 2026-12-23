@@ -570,8 +570,8 @@ Declared as facts:
 
 1. if all of:
    - [`decorated`](#decorated)(O, E);
-   - [`param`](#param)(F, I, R) in the value;
    - [`parent`](#parent)(O, R);
+   - [`param`](#param)(F, I, R) in the value;
 2. if [`decorated`](#decorated)(O, E) and [`param`](#param)(F, I, O) in the value.
 
 <a id="dk_reach"></a>`dk_reach`(E, X) if [`dec_param`](#dec_param)(something, something, E) and [`takes`](#takes)(E, X).
@@ -593,11 +593,11 @@ Declared as facts:
 <a id="keyed"></a>`keyed`(CD) if [`ctor`](#ctor)(CD, F) and [`pkey`](#pkey)(F, something, something).
 
 <a id="cref"></a>`cref`(E, CD) if all of:
-  - [`handed_node`](#handed_node)(E);
+  - [`given_expr`](#given_expr)(E);
   - [`node_of`](js-dataflow.rofl.md#node_of)(E, CD);
   - a node CD [is a class](js-dataflow.rofl.md#class_like).
 
-<a id="handed_node"></a>`handed_node`(E) either:
+<a id="given_expr"></a>`given_expr`(E) either:
 
 1. if some invocation [passes](js-dataflow.rofl.md#arg_at) a node E at some index;
 2. if [`array_elem`](js-dataflow.rofl.md#array_elem)(something, 1, E).

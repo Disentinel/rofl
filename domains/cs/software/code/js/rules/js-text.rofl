@@ -190,7 +190,7 @@ gives_el("filter"). gives_el("reverse").
 -- handed a key and a value binds it to the value; one handed only a key (`get(ILog)`) gives what is bound; one handed a
 -- class whose constructor takes keys (`createInstance(Svc, a)`) makes an object of it there, its own arguments first.
 -- Where nothing binds a key the parameter stays unknown.
-dec_param[walk](F, I, E) :- decorated[value](O, E), param[value](F, I, R), parent[tree](O, R).
+dec_param[walk](F, I, E) :- decorated[value](O, E), parent[tree](O, R), param[value](F, I, R).
 dec_param[walk](F, I, E) :- decorated[value](O, E), param[value](F, I, O).
 dk_reach[walk](E, X) :- dec_param[walk](_, _, E), takes[walk](E, X).
 dk_reach[walk](E, Y) :- dk_reach[walk](E, X), takes[walk](X, Y).
@@ -200,9 +200,9 @@ kref[walk](K, K) :- di_key[walk](K).
 kref[walk](X, K) :- takes[walk](X, Y), kref[walk](Y, K).
 pkey[walk](F, I, K) :- dec_param[walk](F, I, E), kref[walk](E, K).
 keyed[walk](CD) :- ctor[walk](CD, F), pkey[walk](F, _, _).
-cref[walk](E, CD) :- handed_node[walk](E), node_of[flow](E, CD), class_like[flow](CD).
-handed_node[walk](E) :- arg_at[flow](_, _, E).
-handed_node[walk](E) :- array_elem[flow](_, 1, E).
+cref[walk](E, CD) :- given_expr[walk](E), node_of[flow](E, CD), class_like[flow](CD).
+given_expr[walk](E) :- arg_at[flow](_, _, E).
+given_expr[walk](E) :- array_elem[flow](_, 1, E).
 key_arg[walk](S, K) :- arg_at[flow](S, 0, A), kref[walk](A, K).
 -- the binding is a call `set(KEY, v)` or a pair `[KEY, v]`
 di_pair[walk](K, S, V) :- key_arg[walk](S, K), arg_at[flow](S, 1, V).
