@@ -57,6 +57,11 @@ check[checks]("rust/rofl/tests/demand_query.rs", "an_ask_of_a_sealed_body_refuse
 check[checks]("rust/rofl/tests/demand_query.rs", "a_question_that_runs_out_of_rows_writes_only_its_own_hole", test).
 check[checks]("rust/rofl/tests/demand_query.rs", "a_question_leaves_the_world_its_peak", test).
 check[checks]("rust/rofl/tests/demand_scale.rs", "a_recursion_through_a_closed_demand_relation_is_linear", test).
+check[checks]("rust/rofl/tests/disk.rs", "a_round_that_cannot_write_names_its_file", test).
+check[checks]("rust/rofl/tests/disk.rs", "a_round_that_cannot_read_what_it_is_given_is_not_a_round_given_nothing", test).
+check[checks]("rust/rofl/tests/disk.rs", "what_is_asked_to_be_written_or_read_is_named", test).
+check[checks]("rust/rofl/tests/disk.rs", "a_reader_that_left_and_a_full_stdout_are_no_defect", test).
+check[checks]("rust/rofl/tests/disk.rs", "a_damaged_store_of_sign_ins_is_named", test).
 check[checks]("rust/rofl/tests/dispatch.rs", "a_does_want_without_permit_is_never_sent", test).
 check[checks]("rust/rofl/tests/dispatch.rs", "a_does_want_runs_once_across_a_dispatch_the_world_anew_and_a_replay", test).
 check[checks]("rust/rofl/tests/dispatch.rs", "a_want_sent_with_no_outcome_recorded_is_unknown", test).
@@ -1248,6 +1253,7 @@ test_file[checks]("rust/rofl/tests/datastrat_scale.rs").
 test_file[checks]("rust/rofl/tests/demand_fixpoint.rs").
 test_file[checks]("rust/rofl/tests/demand_query.rs").
 test_file[checks]("rust/rofl/tests/demand_scale.rs").
+test_file[checks]("rust/rofl/tests/disk.rs").
 test_file[checks]("rust/rofl/tests/dispatch.rs").
 test_file[checks]("rust/rofl/tests/edit.rs").
 test_file[checks]("rust/rofl/tests/enox_book.rs").

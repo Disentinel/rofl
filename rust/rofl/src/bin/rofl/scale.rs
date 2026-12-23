@@ -379,7 +379,10 @@ pub fn main(args: Vec<String>) {
         std::process::exit(load::USAGE);
     };
     let world = PathBuf::from(&rest[wi]);
-    let text = std::fs::read_to_string(&world).unwrap_or_default();
+    let text = std::fs::read_to_string(&world).unwrap_or_else(|e| {
+        eprintln!("{}: {e}", world.display());
+        std::process::exit(load::USAGE);
+    });
     let mut code: Vec<(usize, PathBuf)> = Vec::new();
     let mut config: Vec<(usize, PathBuf)> = Vec::new();
     for (k, (_, cmd, root)) in scans.iter().enumerate() {

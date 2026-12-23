@@ -1831,7 +1831,7 @@ pub fn main(mut args: Vec<String>) {
         for (rel, a, b) in &d.two_books { let line = format!("`{}` in the {} and in the {}", h.name(*rel), r.book_name(*a), r.book_name(*b)); eprintln!("two books: {line}"); let _ = writeln!(index, "- {line}"); }
         let _ = writeln!(index);
     }
-    if let Some(d) = &out_dir { std::fs::write(format!("{d}/index.md"), index).expect("write"); }
+    if let Some(d) = &out_dir { write_or_end(&format!("{d}/index.md"), index); }
 }
 
 /// The symbols the renderer reads its vocabulary by, interned in a fixed order before any file is read.
@@ -2019,6 +2019,15 @@ fn file_guards(h: &Heap, docs: &[FileDoc], noun_guards: &HashMap<Sym, String>) -
 }
 
 /// Writes each file's rendering (to `DIR/STEM.rofl.md`, or to stdout) and returns the index's first section.
+fn failed(f: &str, e: std::io::Error) -> ! {
+    eprintln!("{f}: {e}");
+    std::process::exit(crate::load::USAGE)
+}
+
+fn write_or_end(f: &str, text: String) {
+    std::fs::write(f, text).unwrap_or_else(|e| failed(f, e));
+}
+
 fn write_docs(r: &R, docs: &[FileDoc], out_dir: &Option<String>) -> String {
     let mut index = String::from("# Index\n\n| file | clauses | heads | phrased | positional | absorbed guards | links | either | tables | not defined here | refused |\n|---|---|---|---|---|---|---|---|---|---|---|\n");
     let mut total_pos: BTreeSet<String> = BTreeSet::new();
@@ -2029,8 +2038,8 @@ fn write_docs(r: &R, docs: &[FileDoc], out_dir: &Option<String>) -> String {
         let _ = writeln!(index, "| [{s}]({s}.rofl.md) | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |", st.clauses, st.heads.len(), st.phrased.len(), st.positional.len(), st.absorbed, st.links, st.eithers, st.tables, st.external.len(), st.refused, s = doc.stem);
         eprintln!("{}: {} clauses, {} heads ({} phrased, {} positional), {} guards absorbed, {} links, {} either, {} folded by or, {} twins, {} subject blocks, {} tables, {} not defined here, {} refused", doc.stem, st.clauses, st.heads.len(), st.phrased.len(), st.positional.len(), st.absorbed, st.links, st.eithers, st.folded, st.twins, st.blocks, st.tables, st.external.len(), st.refused);
         match out_dir {
-            Some(d) => { std::fs::create_dir_all(d).expect("out dir"); // `.rofl.md`: executable Markdown, a world the reader loads; a plain `.md` is a document
-            std::fs::write(format!("{d}/{}.rofl.md", doc.stem), text).expect("write"); }
+            Some(d) => { std::fs::create_dir_all(d).unwrap_or_else(|e| failed(d, e)); // `.rofl.md`: executable Markdown, a world the reader loads; a plain `.md` is a document
+            write_or_end(&format!("{d}/{}.rofl.md", doc.stem), text); }
             None => print!("{text}"),
         }
     }

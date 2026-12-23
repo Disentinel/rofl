@@ -972,11 +972,11 @@ Read the report before sending it; the guide's chapter is guide/BUGREPORT.md.
 | code | meaning |
 |---|---|
 | 0 | answered, whole |
-| 1 | the call is wrong: a flag, a value, a file that cannot be read |
-| 2 | a file is refused: it does not parse or does not load; or the kept world (`--kept F`) is stale, damaged, or cannot be kept |
+| 1 | the call is wrong: a flag, a value, a file named in it that cannot be read or written |
+| 2 | a file is refused: it does not parse or does not load; the kept world (`--kept F`) is stale, damaged, or cannot be kept; or a file of the engine's own on the way (in `$TMPDIR`) cannot be written or read back: it is named with the system's words, and nothing is answered |
 | 3 | the world is refused when evaluated: a broken promise, a negation through a cycle |
 | 4 | a question is refused: not ground for a why, not a base fact for an excise, outside the cone, an ask nothing could ever answer (*An empty answer is never a typo*) |
-| 5 | answered from a world the budget, the space or the memory cut short, or a scan failed, or an ask whose rows may be short |
+| 5 | answered from a world the budget, the space or the memory cut short, or a scan failed, or an ask whose rows may be short; or stdout took no more of the answer (said on stderr, but for a reader that closed the pipe, as `head` does) |
 | 70 | a defect: the engine failed (a panic, or an evaluation that says `defect:`) |
 
 A refusal wins over a partial answer: a run with a refused question exits 4.
