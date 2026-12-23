@@ -6,6 +6,9 @@
 //! WHEN NOT. A view that reads itself, through other views or not, one read inside an aggregate or in another tense, one
 //! negated past one literal, one with a rule that stages or that aggregates, a lattice: its rows are stored as any
 //! relation's, and `view_reason` says why.
+//!
+//! ASKED. A view the world asks (`asks`, or the question of a run: `asked_views`) has its rows stored as well, its
+//! readers unfolded as before: a kept world then answers the question again from them.
 
 use super::*;
 
@@ -91,11 +94,13 @@ impl Eval {
         if views.is_empty() {
             return rules;
         }
-        self.view_rels = views.keys().copied().collect();
+        let mut asked: HashSet<Sym> = self.store.rel_all(&self.h, self.v.asks).into_iter().filter_map(|f| self.store.args(f).first().and_then(|t| t.as_atom())).collect();
+        asked.extend(self.asked_views.clone().iter().map(|r| self.h.intern(r)));
+        self.view_rels = views.keys().filter(|r| !asked.contains(r)).copied().collect();
         let mut out = Vec::with_capacity(rules.len());
         for r in rules {
             self.rule_fresh = Some(0);
-            if views.contains_key(&r.clause.head.rel) {
+            if self.view_rels.contains(&r.clause.head.rel) {
                 let copies = self.view_copies(&r, &views);
                 self.view_drules.extend(copies);
                 continue;

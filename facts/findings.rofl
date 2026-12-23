@@ -16911,6 +16911,42 @@ finding(f_a_typed_slot_joined_every_emitter, measure).
 recorded(f_a_typed_slot_joined_every_emitter, "2026-12-23").
 addressed_by(f_a_typed_slot_joined_every_emitter, "domains/cs/software/code/js/rules/js-text.rofl").
 finding_note(f_a_typed_slot_joined_every_emitter, "ON @js 2.0 (the walk), WHOLE vscode/src/vs PASSED LAYER 51 FOR THE FIRST TIME (272-744 s, 71 rounds) AND LAYER 69 GREW FROM ITS ROUND 33 (open and open_o 0.05 -> 6.5 M a round), stopped at the 5 GiB disk floor at 1377 s, exit 5. At 2405 files every value handed to `emitter.fire(x)` opened the same 2006 jobs, the jobs of every listener of every Emitter: the class, not the instance (f_a_rule_speaks_of_the_instance). Two ways in. (1) The typed slot: Emitter has subclasses that override fire, so `fire` was a slot of many functions and every `x.fire(v)` on an Emitter-typed receiver handed v to one token as(slot(Emitter, \"fire\"), 0), which opened to what every fire's parameter is given. Now a call on a field of `this` that only ever holds what `new X` made (`private readonly _onX = new Emitter()`, also through `this._register(new Emitter())`, a call that gives back its argument, `_store.add(o)`) is run as the names resolve it, so the keeper rules keep it with its object (exact_on, made, gives_arg): fire calls by the slot 1235 -> 58. (2) The slot of a value a member holds: `listener.value(value)` inside Emitter ran every function any UniqueContainer holds; a call a class that keeps a function makes in its own body on what it holds is run per object (own_run), not by the slot (keeper_call). At 2405: open 4.85 -> 1.10 M, open_o 974 -> 206 K, values with over 1500 opened jobs 2106 -> 0 (the most now 1178), the world 218 -> 149 s on fast; npm test's worlds answer as before but js_typed_owner and js_types, whose checks hold. Toys and probes: /mnt/project-files/whole-vscode/probes-1223/.").
+finding(f_the_engine_reads_the_limits_it_lives_under, defect).
+recorded(f_the_engine_reads_the_limits_it_lives_under, "2026-12-23").
+addressed_by(f_the_engine_reads_the_limits_it_lives_under, "rust/rofl/src/bin/rofl/memory.rs").
+addressed_by(f_the_engine_reads_the_limits_it_lives_under, "rust/rofl/src/engine.rs").
+addressed_by(f_the_engine_reads_the_limits_it_lives_under, "rust/rofl/tests/world_file.rs").
+finding_note(f_the_engine_reads_the_limits_it_lives_under, "The engine read the machine and the cgroup and not the limits of its own process. (1) `ulimit -v` or `-d` lower than the machine: an allocation past it failed and the process aborted, exit 134 with no word; mimalloc reserves 1 GB of address space at once, so a limit of 1.2 GB died on a world of 3000 facts. It takes getrlimit now and reserves 32 MB at a time where a limit stands: under -d 900 MB vscode's base/node and base/common (1.6 GB) answer whole by spilling, under -v 2 GB the run ends with exit 5 and names the limit, since a file the spill maps counts in the address space. (2) The workers followed the affinity of the process already (taskset 0,1 gave 2), unsaid, and nothing else could ask for fewer: ROFL_JOBS=2 gave 4. rofl::engine::cores is the one place now, the affinity and the cgroup and no more than ROFL_JOBS, said on stderr when fewer than the machine has. The scanners do the same.").
+finding(f_a_quit_that_unwinds_waits_for_threads_that_never_end, defect).
+recorded(f_a_quit_that_unwinds_waits_for_threads_that_never_end, "2026-12-23").
+addressed_by(f_a_quit_that_unwinds_waits_for_threads_that_never_end, "rust/rofl/src/mesh/mod.rs").
+finding_note(f_a_quit_that_unwinds_waits_for_threads_that_never_end, "`rofl mesh --live` acknowledged close and ran on for ever over 157 files, and ended at once over 23: a world of columns keeps a thread that reads its volumes ahead, that thread marks the process as an inner run, and quit then unwinds instead of exiting, into the guards of a timely worker that waits for its peers. A live world that has answered close has nothing left to hand over: it exits.").
+finding(f_a_view_asked_has_rows, defect).
+recorded(f_a_view_asked_has_rows, "2026-12-23").
+addressed_by(f_a_view_asked_has_rows, "rust/rofl/src/engine/view.rs").
+addressed_by(f_a_view_asked_has_rows, "src/view.ts").
+addressed_by(f_a_view_asked_has_rows, "rust/rofl/tests/view_ask.rs").
+finding_note(f_a_view_asked_has_rows, "A view keeps no rows, so the first ask of one solved its bodies over the world and the kept world then answered the second ask `(empty)`, exit 0; one in a book other than main was `(empty)` from the first, as the test for a view cut the name at `(` and not at `[`. A view that a question asks now has its rows stored beside, its readers unfolded as before, and a live world that holds no relation of the name refuses instead of answering empty.").
+finding(f_a_relative_import_was_matched_by_its_tail, defect).
+recorded(f_a_relative_import_was_matched_by_its_tail, "2026-12-23").
+addressed_by(f_a_relative_import_was_matched_by_its_tail, "domains/cs/software/code/graph/lang/typescript.rofl").
+addressed_by(f_a_relative_import_was_matched_by_its_tail, "domains/cs/software/code/graph/graph.rofl").
+addressed_by(f_a_relative_import_was_matched_by_its_tail, "examples/graph/ts/src/near/shell.ts").
+finding_note(f_a_relative_import_was_matched_by_its_tail, "In the code graph `import ./processes` read in node/shell.ts matched every unit that ends in processes, so adding common/processes made it ambiguous and a true call was lost: of the 8 edges vscode's node lost when common joined it, one was real and came of this, seven were guesses by name. A relative import is read from the folder of the file that writes it (5312 -> 5387 edges over node and common). A guess by name that a second symbol of the name takes away is not silent now: guess[graph] gives every candidate and their number. With every import resolved a file became closed, and a bare call of a sibling function in a TypeScript namespace had been placed only by the guess: a namespace's members are names of its own body now.").
+finding(f_an_outline_lets_a_slice_see_the_rest, measure).
+recorded(f_an_outline_lets_a_slice_see_the_rest, "2026-12-23").
+addressed_by(f_an_outline_lets_a_slice_see_the_rest, "domains/cs/software/code/graph/scanner/ts_tree/src/main.rs").
+addressed_by(f_an_outline_lets_a_slice_see_the_rest, "docs/cli.md").
+finding_note(f_an_outline_lets_a_slice_see_the_rest, "Over vscode base without its tests (320 files, 12375 edges) four slices asked alone lose 2344 edges and invent 855. Each slice asked beside the outlines of the others (their declarations without the bodies of functions, 27 to 39 % of the facts) loses 56 and invents 16, every one by_name. It is not free: browser 9.0 -> 13.2 s and 2.8 -> 3.1 GB, node 1.7 -> 10.9 s and 1.5 -> 1.6 GB, against 3.2 GB for the whole: an outline helps where the slice is small and the rest is large.").
+finding(f_a_whynot_that_did_not_parse_was_green, defect).
+recorded(f_a_whynot_that_did_not_parse_was_green, "2026-12-23").
+addressed_by(f_a_whynot_that_did_not_parse_was_green, "playground/rust.ts").
+addressed_by(f_a_whynot_that_did_not_parse_was_green, "scripts/nb_check.ts").
+finding_note(f_a_whynot_that_did_not_parse_was_green, "A notebook line `whynot calls itself(c2)` that the engine refuses to parse came back as an explanation, so the run said `none fails` and exit 0: playground/rust.ts turned every refusal of a whynot into { holds: false, text }. It throws now, and the line is an error of its cell, exit 2, as a query's is. The check for it had been red since the notebook moved onto the Rust engine, and nobody saw it: test:nb ran in no workflow, 41 of its 111 checks were red. A gate that runs nowhere is no gate; it is the job `notebook` now.").
+finding(f_a_known_gap_is_held_exact, insight).
+recorded(f_a_known_gap_is_held_exact, "2026-12-23").
+addressed_by(f_a_known_gap_is_held_exact, "scripts/nb_check.ts").
+finding_note(f_a_known_gap_is_held_exact, "Where a model is checked against an oracle (the notebooks against V8) and is known to fall short, the check names each missing value beside the worklist item that is to close it, and holds the list exact: one more missing is a regression, one fewer is a gap closed and has to be struck out. A check left red says neither, and a count pinned alone lets one gap close while another opens.").
 
 finding(f_an_unreadable_journal_read_as_an_empty_one, defect).
 recorded(f_an_unreadable_journal_read_as_an_empty_one, "2026-12-23").

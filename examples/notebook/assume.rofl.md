@@ -24,7 +24,9 @@ code:
 assumed_export[assume]("assume/src/platform.ts", "isWindows", false).
 assumed_env[assume]("NODE_ENV", "production").
 seen(V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
-           arg_at[flow](C, 1, A), may_be_lit[flow](A, V).
+           arg_at[flow](C, 1, A), lit_at[flow](A, V).
+value_asked[flow](A) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"), arg_at[flow](C, 1, A).
+extends value_asked
 live("/bin/sh"). live("ls"). live("/"). live("serve"). live("node"). live("trace"). live("quiet").
 missing(V) :- live(V), not seen(V).
 ? seen(V)

@@ -33,6 +33,8 @@ const RUN_URL = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/
 const QUEUE = 'queue', RED = 'train-red';
 // the jobs of ci.yml a pull request must have green on its head before the train takes it
 const FAST = ['model', 'clippy', 'node'];
+// and those a branch older than they are has not got: green where they ran
+const NEWER = ['editor', 'notebook'];
 // generated files: on a conflict the stack's side is kept and the file made again, in this order, the goldens last
 const MADE: [string, string[]][] = [
   ['examples/checks/agg-breaks-census.rofl', ['node', '--experimental-strip-types', 'scripts/agg_breaks.ts', '--census', '--write']],
@@ -83,7 +85,7 @@ async function waiting(): Promise<Pr[]> {
       console.error(`#${p.number} returned: it conflicts with main`);
       continue;
     }
-    const red = FAST.filter((j) => !runs.some((r) => r.name === j && r.conclusion === 'success'));
+    const red = [...FAST, ...NEWER.filter((j) => runs.some((r) => r.name === j))].filter((j) => !runs.some((r) => r.name === j && r.conclusion === 'success'));
     if (red.length) {
       const sha = p.head.sha.slice(0, 7);
       const failed = red.filter((j) => runs.some((r) => r.name === j && (r.conclusion === 'failure' || r.conclusion === 'timed_out')));

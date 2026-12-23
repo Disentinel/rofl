@@ -55,16 +55,27 @@ flows; heavy) or `@cs/software/code/graph` (any of 22 languages by tree-sitter: 
   The words of @js by task, one short chunk each (names, calls, outside, values, writes, modules, errors,
   effects), with rules to copy and change: domains/cs/software/code/js/glossary/README.md in the package.
   A rule of your own goes in a .rofl file beside code.rofl: `rofl ask 'mine(X)' @js mine.rofl code.rofl`.
+  rofl ask 'callers[graph]("f", Call, Caller)' @cs/software/code/graph code.rofl   by name, each end at File:Line with its text; so
+                                 `callees[graph]("f", Call, Callee)`, `defined[graph]("Type.f", D)`; `guess[graph](Name, Call, F, N)`
+                                 a call placed by its name alone, F one of the N symbols it may mean
   rofl why 'L' ...  |  rofl whynot 'L' ...  |  rofl excise 'F' ...    the proof, the missing fact, what F holds up
 
-What it costs (2 cores, a 2 GB cgroup, vscode src/vs/base, 2026-12-18):
-  @cs/software/code/graph  23 files: 0.35 GB, 1 s;  160 files: 1.97 GB;  522 files: does not fit
-  @js                      23 files: 0.52 GB, 2 s;   98 files: 1.99 GB;  160 files: does not fit
+What it costs, time and peak memory of each step (2 cores, a 2 GB cgroup, vscode src/vs/base, 2026-12-23):
+                                       scan             first ask        every ask after it
+  @cs/software/code/graph   23 files   0.1 s  13 MB     1.2 s  0.4 GB    0.2 s  0.2 GB
+                           160 files   0.6 s  0.2 GB     11 s  1.9 GB    0.1 s  0.7 GB
+  @js                       23 files   0.3 s  0.7 GB    4.3 s  1.6 GB    0.2 s  0.9 GB
+                            99 files     1 s  0.8 GB    8.6 s  2.0 GB    0.1 s  0.7 GB
+  the first ask evaluates the world and keeps it; those after it read the kept one, mostly pages of its file, which the
+  system takes back when it needs them. 522 files for the graph and 160 for @js do not fit in 2 GB.
   memory follows the facts a scan writes (it says how many), not the files: base/common's 160 files hold 15x the
   facts of base/node's 23. 2 GB holds about 900 000 scanned facts for the graph, 450 000 for @js. A world that does
   not fit stops with exit 5 and says so; ask over fewer files. Leave tests and generated code out of the scan
-  (`--skip '*.test.ts' --skip '**/gen'`; a world file says `skip(NAME, GLOB)`). Scan slices with a PREFIX (`rofl scan base/node
-  --out node.rofl node/ @cs/software/code/graph`) so their names stay apart when their answers are put together.
+  (`--skip '*.test.ts' --skip '**/gen'`; a world file says `skip(NAME, GLOB)`). ASKED BY SLICES, a call from one slice into another is
+  missing from both answers: scan each slice (`rofl scan base/node node/ --out node.rofl @cs/software/code/graph`, the PREFIX
+  keeps the names of two slices apart) and, beside it, the declarations alone of the others (`rofl scan base/common
+  common/ --outline --out common.outline.rofl @cs/software/code/graph`), then ask `node.rofl common.outline.rofl` together. An outline is a
+  third of the facts; what is still lost is a guess by name (`by_name`), never a call placed by an import or a type.
 
 The first question over a set of files evaluates the world (only the rules the question reaches) and keeps it under
 ~/.cache/rofl/worlds; another question over the same files is answered from it in about a second, said on stderr.
@@ -147,6 +158,7 @@ rofl mesh ...                    the evaluator behind every verb, run by itself 
 docs/cli.md: *A world kept live*, *One world on several engines*.
 == scan
 rofl scan DIR [FILE] --out OUT [--skip GLOB]...       (the npm package's `rofl`) JS/TS facts for @js
-rofl scan DIR [PREFIX] --out OUT @cs/software/code/graph [--lang L,...] [--skip GLOB]...   tree-sitter facts for the code graph
+rofl scan DIR [PREFIX] --out OUT @cs/software/code/graph [--lang L,...] [--skip GLOB]... [--outline]   tree-sitter facts for the code
+                                 graph; --outline: declarations without the bodies of functions, to stand beside another slice
 `rofl scan --help` from the npm package says more. In the repository: `npm run scan -- DIR --out OUT`, and
 domains/cs/software/code/graph/scanner/ts_tree for the graph.

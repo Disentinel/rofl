@@ -26,3 +26,22 @@ fn facts_of_a_views_name_in_another_book_are_read_as_stored() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(String::from_utf8(out.stdout).unwrap(), "P = 10, X = 11\nP = 10, X = 12\n\n");
 }
+
+/// A view of a book other than main asked twice by `rofl ask`: the first run answered it `(empty)`, and where the first
+/// solved it over its rows, the kept world of the second held none.
+#[test]
+fn a_view_asked_again_is_answered_from_the_kept_world() {
+    let dir = std::env::temp_dir().join(format!("rofl-view-again-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let world = dir.join("w.rofl");
+    std::fs::write(&world, "edb(a). edb(b).\na(1, 2). a(3, 4). b(3).\nview v(X, Y).\nv[g](X, Y) :- a(X, Y), not b(X).\nw(X) :- v[g](X, _).\nimports(main, g). imports(g, main).\n").unwrap();
+    let run = |q: &str| {
+        let o = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", dir.join("cache")).args(["ask", q]).arg(&world).output().unwrap();
+        (String::from_utf8_lossy(&o.stdout).trim().to_string(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let answers = [run("v[g](X, Y)"), run("v[g](X, Y)"), run("v(X, Y)"), run("w(X)")];
+    let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).env("XDG_CACHE_HOME", dir.join("cache")).arg("down").output();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(answers.each_ref().map(|a| a.0.as_str()), ["X = 1, Y = 2", "X = 1, Y = 2", "X = 1, Y = 2", "X = 1"], "{answers:?}");
+    assert!(answers[1].1.contains("answered from the kept world"), "{}", answers[1].1);
+}
