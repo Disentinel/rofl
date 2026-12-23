@@ -227,7 +227,7 @@ fn the_question_verbs_answer_as_load_does() {
     assert_eq!(run("ask", &["reaches(c, X)"]), ("(empty)\n\n".into(), 0));
     assert_eq!(run("ask", &["reaches(a, c)"]), ("true\n\n".into(), 0));
     let (out, code) = run("why", &["reaches(a, c)", "--json"]);
-    assert_eq!((serde_json::from_str::<Value>(&out).unwrap(), code), (json!({ "ok": true, "text": s.why("reaches(a, c)").unwrap() }), 0));
+    assert_eq!((serde_json::from_str::<Value>(&out).unwrap(), code), (json!({ "ok": true, "partial": false, "text": s.why("reaches(a, c)").unwrap() }), 0));
     let (out, code) = run("ask", &["reaches(a, X)", "--json"]);
     let a: Value = serde_json::from_str(&out).unwrap();
     assert_eq!((a["rows"].clone(), a["vars"].clone(), code), (json!([["b"], ["c"]]), json!(["X"]), 0));
