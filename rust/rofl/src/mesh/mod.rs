@@ -4,6 +4,7 @@ pub mod ask;
 mod cycle;
 mod delta;
 mod eval;
+pub use why::partial as why_partial;
 pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
 mod join;
@@ -19,7 +20,7 @@ mod prof;
 mod shrug;
 mod series;
 pub use series::{layers as series_layers, Layer as SeriesLayer};
-mod spill;
+pub mod spill;
 mod store;
 mod survey;
 mod tree;
@@ -404,6 +405,32 @@ pub(crate) fn quit(code: i32, msg: String) -> ! {
         eprintln!("{msg}");
     }
     std::process::exit(code)
+}
+
+/// Where the cycle a program was refused for is written: its rules in the order they read one another, and those every
+/// such cycle goes through, one of which the last change to the program added.
+fn blamed(s: &mut crate::session::Session, files: &[String]) -> String {
+    let on = std::mem::take(&mut *plan::BLAMED.lock().unwrap());
+    if on.is_empty() {
+        return String::new();
+    }
+    let sources: Vec<(String, String)> = files.iter().filter_map(|f| Some((f.clone(), std::fs::read_to_string(f).ok()?))).collect();
+    let ids: Vec<crate::term::Sym> = on.iter().map(|(r, _)| s.eval.h.intern(r)).collect();
+    let at = crate::program::written(&mut s.eval, &sources, &ids, &std::collections::HashMap::new());
+    let mut out = "\n  one such cycle, rule by rule, each reading the one after it:".to_string();
+    let mut must = Vec::new();
+    for ((r, all), id) in on.iter().zip(&ids) {
+        let (place, text) = at.get(id).map_or_else(|| (format!("rule {r}"), String::new()), |w| (format!("{}:{}", w.file, w.line), crate::rofl_parse::rule_line(&s.eval.h, &w.clause)));
+        out += &format!("\n    {place}  {text}");
+        if *all {
+            must.push(place);
+        }
+    }
+    out + &match must[..] {
+        [] => "\n  there are several such cycles and no one rule is on all of them".to_string(),
+        _ if must.len() == on.len() => "\n  every such cycle goes through each of these: the last of them written closed it, and any one taken out opens it".to_string(),
+        _ => format!("\n  every such cycle goes through {}: the last of these written closed it, and any one taken out opens it", must.join(" and ")),
+    }
 }
 
 /// How many `scoped` evaluations are under way: one runs in this process alone, never as a process of a cluster.
@@ -1668,6 +1695,10 @@ pub fn main(args: Vec<String>) {
                 if let Some(m) = s.eval.strata_refusal(&table) {
                     e = m;
                 }
+            }
+            // (a world evaluated inside another run says its refusal to that run, which has its own words)
+            if let Some(s) = session.as_mut().filter(|_| INNER.load(std::sync::atomic::Ordering::SeqCst) == 0) {
+                e += &blamed(s, &files);
             }
             quit(2, format!("refused: {e}"));
         }
@@ -3316,8 +3347,9 @@ pub fn main(args: Vec<String>) {
     }
     if (hand && fill) || !whys.is_empty() || explain {
         if let Some(s) = session.as_mut() {
-            // (a why alone tells its negations from mesh's own rows, why::neg_demo: the session holds no facts for it)
-            if (hand && fill) || !whynots.is_empty() || explain || !prog.wit {
+            // (a why tells its negations from mesh's own rows, why::neg_demo, and a whynot was walked over them: the session
+            // is given the world's facts only for a question the rows cannot answer)
+            if (hand && fill) || native.iter().any(Option::is_none) || explain || !prog.wit {
                 let held_sets = kept_sets.lock().unwrap();
                 let shards = Shard::of(&held_sets);
                 whynot::fill(s, &prog, &shards, &staged_in);
@@ -3438,7 +3470,7 @@ pub fn main(args: Vec<String>) {
                 _ => {
                     let sets = kept_sets.lock().unwrap();
                     let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
-                    Ok(spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())))
+                    spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())).ok_or("neither the memory nor the disk has room for its derivations")
                 }
             }
             .into();

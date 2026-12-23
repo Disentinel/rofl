@@ -26,3 +26,5 @@ decides("INT_MIN", room).  from("INT_MIN", layout).
 decides("FIRST", room).    from("FIRST", layout).
 decides("RUNS", room).     from("RUNS", layout).
 decides("GB", room).       from("GB", layout).
+-- how much one why tells and reads (rust/rofl/src/mesh/why.rs)
+decides("TEXT", show).     decides("RANKED", stop).
