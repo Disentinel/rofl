@@ -32,7 +32,7 @@ fn_q[rust](F, Q) :- fn_item[rust](F), has[value](I, F), key[value](F, Name), own
 tree path_step(P, N).
 path_step[rust](P, N) :- member[value](N, P, _).
 path_text[rust](N, Name) :- ref[value](N, Name), member[value](_, N, _), not denoted[rust](N).
-path_text[rust](N, T)    :- ref[value](N, Name), member[value](_, N, _), in_scope[rust](S, N), found[rust](S, Name, B),
+path_text[rust](N, T)    :- ref[value](N, _), member[value](_, N, _), name_found[rust](N, B),
                             import_leaf[rust](B), not same_import[rust](N, B), path_text[rust](B, T).
 -- `use a::a;`: the path's `a` is the module, not the name the `use` itself binds (that would spell a::a::a.. forever)
 same_import[rust](N, B) :- in_import[rust](U, N), in_import[rust](U, B).

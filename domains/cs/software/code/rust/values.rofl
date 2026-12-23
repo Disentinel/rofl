@@ -34,8 +34,8 @@ v_edge[rust](E, X) :- split[rust](X, E).
 -- `Router::new()` under `use axum::Router` is ("axum::Router", "new"); `get(h)` under `use axum::routing::get` is
 -- ("axum::routing", "get")
 ext_call[rust](C, Q, N) :- callee[value](C, Fn), member[value](Fn, P, N), path_text[rust](P, Q).
-ext_call[rust](C, Q, N) :- callee[value](C, R), ref[value](R, N), not member[value](R, _, _), in_scope[rust](S, R),
-                           found[rust](S, N, B), import_leaf[rust](B), member[value](B, P, N), path_text[rust](P, Q).
+ext_call[rust](C, Q, N) :- callee[value](C, R), ref[value](R, N), not member[value](R, _, _), name_found[rust](R, B),
+                           import_leaf[rust](B), member[value](B, P, N), path_text[rust](P, Q).
 -- ===================================================================== WHERE A VALUE STARTS
 val[rust](X, lit(L))   :- literal[value](X, L), string is type_of(L).
 val[rust](X, lit(L))   :- literal[value](X, L), int is type_of(L).
@@ -156,8 +156,9 @@ keyed_read[rust](O) :- std_call[rust](O, E, "or_insert"), kop[rust](E, _, "entry
 -- the holder: the form, and for a field the objects its owner may be
 hold[rust](C, loc(B))      :- kop[rust](C, R, _), krecv[rust](R, loc(B)).
 hold[rust](C, prm(F, J))   :- kop[rust](C, R, _), krecv[rust](R, prm(F, J)).
-hold[rust](C, fl(Ob, K))   :- kop[rust](C, R, _), krecv[rust](R, field(O, K)), val[rust](O, Ob), is_obj[rust](Ob).
-hold[rust](C, sf(F, K))    :- kop[rust](C, R, _), krecv[rust](R, field(O, K)), val[rust](O, in(F, self)).
+hold[rust](C, fl(Ob, K))   :- kfield[rust](R, O, K), val[rust](O, Ob), is_obj[rust](Ob), kop[rust](C, R, _).
+hold[rust](C, sf(F, K))    :- kfield[rust](R, O, K), val[rust](O, in(F, self)), kop[rust](C, R, _).
+kfield[rust](R, O, K)      :- krecv[rust](R, field(O, K)).   -- by the field's owner, so that it is asked by one
 -- puts and gets
 kput[rust](H, Kw, Vw, C) :- kop[rust](C, _, "insert"), hold[rust](C, H), nth[tree](C, 0, Ka), val[rust](Ka, Kw),
                             nth[tree](C, 1, Va), val[rust](Va, Vw).
@@ -176,7 +177,7 @@ kput[rust](fl(Ob, K), K2, V2, W) :- kput[rust](sf(F, K), Kw, Vw, _), ran[rust](W
 kput[rust](H2, K2, V2, W) :- kput[rust](prm(F, J), Kw, Vw, _), ran[rust](W, F), arg[rust](W, J, A), karg[rust](A, H2),
                              ksub[rust](W, Kw, K2), ksub[rust](W, Vw, V2).
 karg[rust](A, loc(B)) :- krecv[rust](A, loc(B)).
-karg[rust](A, fl(Ob, K)) :- krecv[rust](A, field(O, K)), val[rust](O, Ob), is_obj[rust](Ob).
+karg[rust](A, fl(Ob, K)) :- kfield[rust](A, O, K), val[rust](O, Ob), is_obj[rust](Ob).
 -- the order, in the list of steps that makes the map: read off the tree alone
 kstep[rust](B, I, X) :- kblock[rust](B), nth[tree](B, I, X).
 kstep[rust](B, I, X) :- kblock[rust](B), nth[tree](B, I, S), inside[tree](S, X).

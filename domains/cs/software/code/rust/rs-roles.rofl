@@ -54,7 +54,8 @@ rs_wrapper(generic_function, function).  rs_wrapper(reference_pattern, c). rs_wr
 rs_wrapper(ref_pattern, c).              rs_wrapper(match_pattern, c).     rs_wrapper(else_clause, c).
 rs_wrapper(expression_statement, c). rs_wrapper(await_expression, c).
 unwrapped[ast_rs](X, X) :- node[ast_rs](X, K, _), not rs_wrapper(K, _).
-unwrapped[ast_rs](X, Y) :- node[ast_rs](X, K, _), rs_wrapper(K, F), child[ast_rs](X, F, 0, Z), unwrapped[ast_rs](Z, Y).
+unwrapped[ast_rs](X, Y) :- rs_wraps_node[ast_rs](X, Z), unwrapped[ast_rs](Z, Y).
+rs_wraps_node[ast_rs](X, Z) :- node[ast_rs](X, K, _), rs_wrapper(K, F), child[ast_rs](X, F, 0, Z).
 rs_c[ast_rs](P, F, I, C) :- child[ast_rs](P, F, I, X), unwrapped[ast_rs](X, C).
 
 -- TREE ---------------------------------------------------------------------------------------------
@@ -451,6 +452,8 @@ unary[type](R, "&mut", T) :- rs_k[ast_rs](R, reference_type), child[ast_rs](R, t
 unary[type](R, "*", T)    :- rs_k[ast_rs](R, pointer_type), child[ast_rs](R, type, 0, T).
 unary[type](R, "dyn", T)  :- rs_k[ast_rs](R, dynamic_type), child[ast_rs](R, trait, 0, T).
 unary[type](R, "impl", T) :- rs_k[ast_rs](R, abstract_type), child[ast_rs](R, trait, 0, T).
+-- `impl Iterator<Item = X> + '_`: what it is bounded by, each
+unary[type](R, "+", T)    :- rs_k[ast_rs](R, bounded_type), child[ast_rs](R, c, _, T), not rs_k[ast_rs](T, lifetime).
 mark[type](A, array)  :- rs_k[ast_rs](A, array_type).
 mark[type](A, array)  :- rs_k[ast_rs](A, tuple_type).
 callee[type](F, T)    :- rs_k[ast_rs](F, function_type), child[ast_rs](F, trait, 0, T).

@@ -101,7 +101,9 @@ holds[rust](Cl, D) :- body[value](Cl, B), not fn_item[rust](Cl), holds[rust](B, 
 -- ===================================================================== CALLS
 sure_call[rust](C, G)  :- calls[rust](C, G, _).
 calls[rust](C, G, path)  :- callee[value](C, F), denotes[rust](F, G), fn_item[rust](G).
-calls[rust](C, G, typed) :- callee[value](C, M), member[value](M, Recv, Name), holds[rust](Recv, D), method[rust](D, Name, G).
+calls[rust](C, G, typed) :- tcall[rust](C, G).
+calls[rust](C, G, typed) :- callee[value](C, M), member[value](M, Recv, Name), not type_known[rust](C), holds[rust](Recv, D), method[rust](D, Name, G).
+calls[rust](C, G, path)  :- pcall[rust](C, G).
 calls[rust](C, Cl, local) :- callee[value](C, F), ref[value](F, _), denotes[rust](F, B), assign[value](_, B, Cl), body[value](Cl, _).
 
 method_name[rust](Name, G) :- has[value](_, G), key[value](G, Name), fn_item[rust](G).
@@ -110,10 +112,11 @@ typed_call[rust](C)        :- calls[rust](C, _, typed).
 -- a method call `x.name()` can reach only a function that takes `self`, and a name the standard library's containers
 -- answer (`collect`, `get`: flow.rofl's std_method) is theirs where the receiver's type is not known
 by_name[rust](C, G) :- callee[value](C, M), member[value](M, _, Name), method_name[rust](Name, G), not named_twice[rust](Name),
-                       binds[value](G, "self"), not typed_call[rust](C), not denoted[rust](M), not std_method(Name, _).
+                       binds[value](G, "self"), not type_known[rust](C), not typed_call[rust](C), not denoted[rust](M), not std_method(Name, _).
 
 runs[rust](C, G)   :- calls[rust](C, G, _), fn_item[rust](G).
 runs[rust](C, G)   :- by_name[rust](C, G).
+runs[rust](N, G)   :- implicit[rust](N, G, _).
 fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 
 -- ===================================================================== WHERE THE CALLS ARE DARK
