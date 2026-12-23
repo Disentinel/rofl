@@ -18,8 +18,14 @@ fn store_path() -> Result<PathBuf, String> {
     Ok(dir.join("rofl/logins.json"))
 }
 
-fn read_store() -> Value {
-    store_path().ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({}))
+/// The sign-ins kept; a store that is there and cannot be read is no empty one, which the next sign-in would write over.
+fn read_store() -> Result<Value, String> {
+    let p = store_path()?;
+    match std::fs::read_to_string(&p) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(json!({})),
+        Err(e) => Err(format!("{}: {e}", p.display())),
+        Ok(t) => serde_json::from_str(&t).map_err(|e| format!("{}: {e}; mend it or remove it", p.display())),
+    }
 }
 
 fn write_store(v: &Value) -> Result<(), String> {
@@ -59,7 +65,7 @@ fn form(url: &str, pairs: &[(&str, &str)]) -> Result<Value, String> {
 /// The tokens an exchange gave, kept for `issuer` with the client and endpoint that renew them.
 fn keep(issuer: &str, client: &str, endpoint: &str, t: &Value, old_refresh: Option<&str>) -> Result<String, String> {
     let access = t["access_token"].as_str().unwrap_or_default().to_string();
-    let mut store = read_store();
+    let mut store = read_store()?;
     store[issuer] = json!({
         "client_id": client, "token_endpoint": endpoint, "access_token": access,
         "refresh_token": t["refresh_token"].as_str().or(old_refresh),
@@ -71,12 +77,12 @@ fn keep(issuer: &str, client: &str, endpoint: &str, t: &Value, old_refresh: Opti
 
 /// Whether a person has signed in to `issuer` here.
 pub fn signed_in(issuer: &str) -> bool {
-    read_store()[issuer]["access_token"].is_string()
+    read_store().is_ok_and(|s| s[issuer]["access_token"].is_string())
 }
 
 /// The access token of `issuer`, renewed first when it expired or `stale` (the service refused it).
 pub fn token(issuer: &str, stale: bool) -> Result<String, String> {
-    let e = read_store()[issuer].clone();
+    let e = read_store()?[issuer].clone();
     let Some(access) = e["access_token"].as_str() else {
         return Err(format!("no one has signed in to {issuer} here: a person runs `rofl adapter login {issuer}`"));
     };
@@ -98,7 +104,8 @@ pub fn login(issuer: &str, client: Option<&str>) -> Result<String, String> {
     let (authorize, endpoint) = (field("authorization_endpoint")?, field("token_endpoint")?);
     let listener = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| format!("a loopback port: {e}"))?;
     let redirect = format!("http://127.0.0.1:{}/callback", listener.local_addr().map_err(|e| e.to_string())?.port());
-    let client = match client.map(str::to_string).or_else(|| read_store()[issuer]["client_id"].as_str().map(str::to_string)) {
+    let kept = read_store()?;
+    let client = match client.map(str::to_string).or_else(|| kept[issuer]["client_id"].as_str().map(str::to_string)) {
         Some(c) => c,
         None => {
             let reg = field("registration_endpoint").map_err(|_| format!("{issuer} registers no clients itself: give the client id, `rofl adapter login {issuer} CLIENT_ID`"))?;

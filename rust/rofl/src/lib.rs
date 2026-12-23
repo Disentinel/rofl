@@ -43,18 +43,12 @@ pub mod md;
 pub mod reflect;
 /// GENERATED from examples/ring1/ring1.rofl by scanners/ring1_lexgen.ts.
 pub mod ring1_lexer;
-/// GENERATED from examples/ring1/ring1.rofl by scanners/ring1_predgen.ts.
-pub mod ring1_preds;
-/// The driver for the generated tokenizer tables, written once.
-pub mod ring1_tok;
 /// A hand-written tokenizer, with ring1 as its specification and oracle.
 pub mod rofl_lex;
 /// A hand-written parser, with ring1 as its specification. It builds ENGINE
 /// terms directly — see the note on `rofl_parse::Term` for the measurement
 /// that moved it off its own string AST.
 pub mod rofl_parse;
-/// GENERATED from examples/ring1/ring1.rofl by scanners/ring1_spangen.ts.
-pub mod ring1_tables;
 /// Loading a ROFL program into the engine: the port of `Rofl.load`.
 pub mod program;
 pub mod seed;
