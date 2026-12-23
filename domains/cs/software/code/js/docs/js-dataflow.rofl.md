@@ -32,7 +32,7 @@ Reads:
   - <a id="lib_global"></a>A name Name is a global since a release Rel with a form Form (`lib_global(Name, Rel, Form)`)
   - <a id="lib_global_prototype"></a>A name Name has the prototype P (`lib_global_prototype(Name, P)`)
 - from js-answers, in the code: [may_run](js-answers.rofl.md#may_run), [walked](js-answers.rofl.md#walked)
-- from js-api-effects: [may_be](js-api-effects.rofl.md#may_be)
+- from js-api-effects: [may_be](js-api-effects.rofl.md#may_be), [value_asked](js-api-effects.rofl.md#value_asked)
 - from js-callgraph, in the code: [bodiless](js-callgraph.rofl.md#bodiless), [call_site](js-callgraph.rofl.md#call_site), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [ctor_method](js-callgraph.rofl.md#ctor_method), [decorates](js-callgraph.rofl.md#decorates), [fn_node](js-callgraph.rofl.md#fn_node), [member_kind_expr](js-callgraph.rofl.md#member_kind_expr), [nearest_fn](js-callgraph.rofl.md#nearest_fn), [new_of](js-callgraph.rofl.md#new_of), [resolved_site](js-callgraph.rofl.md#resolved_site), [resolves](js-callgraph.rofl.md#resolves), [runs_outside](js-callgraph.rofl.md#runs_outside), [site](js-callgraph.rofl.md#site), [unresolved_call](js-callgraph.rofl.md#unresolved_call)
 - from js-callgraph: [call_on](js-callgraph.rofl.md#call_on), [field_init](js-callgraph.rofl.md#field_init), [reassigned](js-callgraph.rofl.md#reassigned)
 - from js-concat: [mwrite](js-concat.rofl.md#mwrite)
@@ -49,6 +49,7 @@ Reads:
 - from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [handed_out](js-surface.rofl.md#handed_out), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [store_sym](js-surface.rofl.md#store_sym)
 - from js-text, in the walk: [callee](js-text.rofl.md#callee), [getter](js-text.rofl.md#getter), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param), [setter](js-text.rofl.md#setter)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
+- from js-walk-values: [lit_at](js-walk-values.rofl.md#lit_at)
 - from outside these files, in the code:
   - <a id="keyed_upstream"></a>`keyed_upstream`
   - <a id="scope_of"></a>`scope_of`
@@ -2961,16 +2962,39 @@ Declared as facts:
   - [`call`](#call)(C);
   - N [selects](#selects) Key.
 
+Declared as facts:
+
+- <a id="keyed_store"></a>`keyed_store` — rows in this file
+
+> the Map a class makes in its field, at a read of the field in any of its methods: `keyed_ref`, where nothing else writes it
+
+`keyed_on`(C, X, P, Key) if all of:
+  - [`keyed_ref`](#keyed_ref)(O, H);
+  - [`keyed_field`](#keyed_field)(H, P, something, something);
+  - [`keyed_field_makes`](#keyed_field_makes)(H, X);
+  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
+  - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
+  - [`call`](#call)(C);
+  - N [selects](#selects) Key.
+
+In the code:
+
+<a id="keyed_field_makes"></a>`keyed_field_makes`(H, X) either:
+
+1. if all of:
+   - [`keyed_field`](#keyed_field)(H, something, something, something);
+   - [`assign`](#assign)(H, something, X);
+   - X differs from H;
+2. if [`keyed_field`](#keyed_field)(H, something, something, something) and [`value`](#value)(H, X).
+
+In the flow:
+
 <a id="keyed_put"></a>`keyed_put`(X, K, V) if all of:
   - [`keyed_on`](#keyed_on)(C, X, P, Put);
   - [`keyed_store`](#keyed_store)(P, Put, something);
   - an invocation C [passes](#arg_at) a node Y at 0;
   - [`lit_of`](#lit_of)(Y, K);
   - C [passes](#arg_at) a node V at 1.
-
-Declared as facts:
-
-- <a id="keyed_store"></a>`keyed_store` — rows in this file
 
 > `new Map([[k, v], ...])` puts each pair it is made with
 
@@ -4624,19 +4648,33 @@ In the flow:
    - [`lit_of`](#lit_of)(E, L);
    - unless [`keyed_viewed`](#keyed_viewed)(E);
    - unless [`member_viewed`](#member_viewed)(E);
-2. if [`member_viewed`](#member_viewed)(E), [`lit_of`](#lit_of)(E, L), and L differs from `undefined`;
-3. if [`member_may_lack`](#member_may_lack)(E) and L is `undefined`;
-4. if all of:
-   - [`member_unset`](#member_unset)(E, O, Key);
+2. if [`member_viewed`](#member_viewed)(E), [`lit_of`](#lit_of)(E, L), and L differs from `undefined`.
+
+> and what the walk brings there from another function; a read of a Map goes by the order alone
+
+`read_holds_lit`(E, L) if all of:
+  - [`value_asked`](js-api-effects.rofl.md#value_asked)(E);
+  - a node E [is found to be](js-walk-values.rofl.md#lit_at) L;
+  - L differs from `undefined`;
+  - unless [`keyed_viewed`](#keyed_viewed)(E);
+  - unless [`keyed_call_at`](#keyed_call_at)(E).
+
+<a id="keyed_call_at"></a>`keyed_call_at`(C) if [`keyed_on`](#keyed_on)(C, something, something, something).
+
+`read_holds_lit`(N, X) either:
+
+1. if [`member_may_lack`](#member_may_lack)(N) and X is `undefined`;
+2. if all of:
+   - [`member_unset`](#member_unset)(N, O, Key);
    - [the member](#member_value) Key of a node O holds a node V;
    - [`lit_of`](#lit_of)(V, `undefined`);
-   - L is `undefined`;
-5. if [`keyed_holds`](#keyed_holds)(E, V) and [`lit_of`](#lit_of)(V, L);
-6. if [`keyed_holds_key`](#keyed_holds_key)(E, L);
-7. if all of:
-   - [`keyed_read`](#keyed_read)(E, something);
-   - L is `undefined`;
-   - unless [`keyed_present`](#keyed_present)(E).
+   - X is `undefined`;
+3. if [`keyed_holds`](#keyed_holds)(N, V) and [`lit_of`](#lit_of)(V, X);
+4. if [`keyed_holds_key`](#keyed_holds_key)(N, X);
+5. if all of:
+   - [`keyed_read`](#keyed_read)(N, something);
+   - X is `undefined`;
+   - unless [`keyed_present`](#keyed_present)(N).
 
 ## 8. Reading a property off a value
 
@@ -5344,6 +5382,28 @@ In the flow:
   - [`member_any`](#member_any)(N, something, I, Key);
   - unless [`written_target`](#written_target)(N).
 
+> `this.k` in a method of the class: every object of the class, said by the class itself
+
+`member_unset`(N, CD, Key) if all of:
+  - [`class_unset_field`](#class_unset_field)(CD, Key);
+  - [`this_member_of`](#this_member_of)(N, CD, Key);
+  - unless [`written_target`](#written_target)(N).
+
+In the code:
+
+<a id="this_member_of"></a>`this_member_of`(N, CD, Key) if all of:
+  - [`keyed_this_member`](#keyed_this_member)(N, T, Key);
+  - a [function](js-callgraph.rofl.md#fn_node) M [hosts](#this_host) T;
+  - [`has`](js-text.rofl.md#has)(CD, M) in the value;
+  - unless [`static`](#static)(M).
+
+In the flow:
+
+<a id="object_of_class"></a>`object_of_class`(I, CD) either:
+
+1. if [`isa`](#isa)(I, CD);
+2. if [`class_unset_field`](#class_unset_field)(I, something) and CD is I.
+
 `may_be`(N, `lit`, `undefined`) if all of:
   - [`member_unset`](#member_unset)(N, something, something);
   - unless [`pat_default`](#pat_default)(N);
@@ -5381,7 +5441,10 @@ In the code:
 
 In the flow:
 
-<a id="member_dropped"></a>`member_dropped`(O, Key) if [`unary`](#unary)(U, "delete", N) and [`member_any`](#member_any)(N, something, O, Key).
+<a id="member_dropped"></a>`member_dropped`(O, Key) either:
+
+1. if [`unary`](#unary)(U, "delete", N) and [`member_any`](#member_any)(N, something, O, Key);
+2. if [`unary`](#unary)(U, "delete", N) and [`this_member_of`](#this_member_of)(N, O, Key).
 
 In the code:
 
@@ -5453,7 +5516,7 @@ In the flow:
 
 <a id="member_ctor_read"></a>`member_ctor_read`(N, I, Key, CD, J) if all of:
   - [`member_unset`](#member_unset)(N, I, Key);
-  - [`isa`](#isa)(I, CD);
+  - [`object_of_class`](#object_of_class)(I, CD);
   - [`member_field_sure`](#member_field_sure)(CD, Key, J).
 
 <a id="member_read_fn"></a>`member_read_fn`(N, F) if [`member_ctor_read`](#member_ctor_read)(N, something, something, something, something) and F [is nearest to](#nearest_v) a node N.

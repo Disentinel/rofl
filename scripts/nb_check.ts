@@ -139,12 +139,7 @@ const GAPS: Record<string, Record<string, string[]>> = {
   restV8: { w_js_v8_pattern_of_a_parameter: ['param.rest:8080', 'nestedParam.rest:root', 'arrayParam.head:x', 'arrayParam.rest:z', 'passed.whole:7070', 'alias:7070', 'computed:7070', 'spread.param:7070'] },
   putsV8: { w_js_v8_this_of_a_host_call: ['create:pp', 'callThis:bb', 'applyThis:bb', 'bindThis:bb'], w_js_v8_what_a_host_hands: ['promiseAll:a1', 'promiseAllIndex:a1'] },
   reachedV8: { w_js_v8_what_a_host_hands: ['t_handlerMap'] },
-  orderV8: { w_js_v8_order_of_a_field: [
-    'tally.loop:7', 'field.early:undefined', 'field.ctor:12', 'field.dropped:undefined', 'field.named:undefined', 'field.method:11', 'field.public:16',
-    'field.noisy:15', 'field.quiet:undefined', 'open.after:21', 'prop.ctor:undefined', 'loose.before:undefined', 'undef.ret:undefined', 'ctor.mode:28',
-    'lack.field:undefined', 'lack.param:undefined', 'heal.reset:31', 'heal.torn:undefined', 'fset.set:/p', 'fset.early:undefined', 'fset.early:n',
-    'fset.super:undefined', 'fset.super:hi', 'fset.lent:undefined', 'fset.lent:1', 'deep.again:34', 'deep.drop:undefined', 'ts.early:undefined', 'ts.after:18',
-    'await.once:undefined', 'await.twice:23', 'await.seq:undefined', 'await.twice:undefined', 'lib.either:26'] },
+  orderV8: { w_js_v8_order_of_a_field: ['tally.loop:7', 'loose.before:undefined', 'undef.ret:undefined', 'lack.param:undefined', 'deep.drop:undefined', 'lib.either:26'] },
 };
 /** Whether what `run` found missing is what GAPS names for it, no more and no less. */
 const onlyGaps = (run: string, o: Out): boolean => {

@@ -293,6 +293,7 @@ check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_an
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_asked_again_is_answered_from_the_kept_world", test).
+check[checks]("rust/rofl/tests/view_ask.rs", "a_views_rule_edited_changes_what_its_readers_kept", test).
 check[checks]("rust/rofl/tests/volume.rs", "a_world_kept_as_a_volume_opens_as_itself", test).
 check[checks]("rust/rofl/tests/volume.rs", "edits_kept_as_overlays_open_as_the_fresh_world", test).
 check[checks]("rust/rofl/tests/want.rs", "a_want_is_its_rows", test).

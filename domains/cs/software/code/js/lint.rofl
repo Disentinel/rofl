@@ -284,6 +284,7 @@ lint_no_instance(back_to, "a call and its own argument, both written at one plac
 lint_no_instance(hangs, "a call and its own argument or receiver, both written at one place").
 lint_no_instance(on_reject, "a call of then or catch and its own handler").
 lint_no_instance(same, "a call of the host and its own argument, which it gives back").
+lint_no_instance(keyed_on, "a call of a method of a Map and the Map it is written on, the one its class makes in the field").
 lint_no_instance(list_op, "a call of a method of a list or a map and the receiver it is written on").
 lint_no_instance(x_then, "a call of then and the promise it is written on").
 lint_plant(F, A) :- runs[walk](C, F), nth[tree](C, _, A).

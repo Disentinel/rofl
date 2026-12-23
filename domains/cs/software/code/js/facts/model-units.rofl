@@ -394,6 +394,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", merge_src).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_store).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_obj).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_on).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_field_makes).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_put).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_made_arg).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_made_elem).
@@ -559,6 +560,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_holds
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_viewed).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", read_holds_node).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", read_holds_lit).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", keyed_call_at).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", obj_lit).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", obj_prop).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", obj_method).
@@ -629,6 +631,8 @@ unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", obj_own_key
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", written_target).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_unset).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", class_unset_field).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", this_member_of).
+unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", object_of_class).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", pat_default).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_unset_written).
 unit_concludes("domains/cs/software/code/js/rules/js-dataflow.rofl", member_assign).
