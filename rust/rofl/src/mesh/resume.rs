@@ -8,7 +8,7 @@ use super::plan::Program;
 use super::store::Set;
 use super::val;
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshstt4");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshstt6");
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands
@@ -36,12 +36,19 @@ pub struct State {
     pub rules: (usize, usize),
 }
 
+/// How a relation is held beside its rows: the order of a lattice, the tree a closure is walked over.
+fn kind(prog: &Program, r: &super::plan::Rel) -> String {
+    // (a derivation through a walked closure names the tree by its place)
+    r.tree.map_or_else(|| r.lat.clone().unwrap_or_default(), |t| format!("tree {t} {}", prog.rels[prog.trees[t].of].name))
+}
+
 /// The program a state was kept by: its relations and its rules, as words.
 pub fn shape(prog: &Program, out: &mut Vec<u64>) {
     out.push(prog.rels.len() as u64);
     for r in &prog.rels {
         text(out, &r.name);
         out.push(r.arity as u64);
+        text(out, &kind(prog, r));
     }
     out.push(prog.rules.len() as u64);
     for r in &prog.rules {
@@ -225,18 +232,19 @@ pub fn rules_to(prog: &Program, rules: &[String]) -> (Vec<Option<usize>>, Vec<us
 
 /// The state in `ws`, its values defined again, its sets and what its workers held placed as this run's
 /// relations and rules place them where these are not the ones it was kept by.
-pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, String> {
-    let Kept { rels, rules, base, sets, held } = read(prog, ws)?;
+pub fn decode(prog: &Program, workers: usize, ws: &[u64], mapped: Option<&'static [u64]>) -> Result<State, String> {
+    let Kept { rels, rules, base, sets, held } = read(prog, ws, mapped)?;
     let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.iter().eq(prog.rules.iter().map(|r| &r.text));
-    if same {
+    if same && !worn(&sets) {
         return Ok(State { base, sets, held, rules: (0, 0) });
     }
     let (sets, held, moved) = place(prog, workers, &rels, &rules, sets, held)?;
     Ok(State { base, sets, held, rules: moved })
 }
 
-/// The state in `ws`, its values defined again.
-pub fn read(prog: &Program, ws: &[u64]) -> Result<Kept, String> {
+/// The state in `ws`, its values defined again. `mapped`: the same words where they stay for the rest of the
+/// process; the sets then read them there, and a world larger than the heap is taken on.
+pub fn read(prog: &Program, ws: &[u64], mapped: Option<&'static [u64]>) -> Result<Kept, String> {
     let mut i = 0;
     let damaged = "the state kept is damaged";
     let mut next = || -> Result<u64, String> {
@@ -244,7 +252,7 @@ pub fn read(prog: &Program, ws: &[u64]) -> Result<Kept, String> {
         i += 1;
         Ok(w)
     };
-    if next()? != MAGIC {
+    if next().ok() != Some(MAGIC) {
         return Err("the world was kept without its state".into());
     }
     let kept_workers = next()? as usize;
@@ -254,7 +262,15 @@ pub fn read(prog: &Program, ws: &[u64]) -> Result<Kept, String> {
         String::from_utf8(b).map_err(|e| e.to_string())
     };
     let nr = next()? as usize;
-    let rels: Vec<(String, usize)> = (0..nr).map(|_| Ok((name(&mut next)?, next()? as usize))).collect::<Result<_, String>>()?;
+    let mut rels: Vec<(String, usize)> = Vec::with_capacity(nr);
+    for _ in 0..nr {
+        let r = (name(&mut next)?, next()? as usize);
+        let held = name(&mut next)?;
+        if prog.rel_ix.get(&r).is_some_and(|&k| kind(prog, &prog.rels[k]) != held) {
+            return Err(format!("{} is held otherwise now: a lattice or a walked closure, of another order or tree, or none", r.0));
+        }
+        rels.push(r);
+    }
     let nu = next()? as usize;
     let rules: Vec<String> = (0..nu).map(|_| name(&mut next)).collect::<Result<_, _>>()?;
     let nv = next()? as usize;
@@ -306,8 +322,11 @@ pub fn read(prog: &Program, ws: &[u64]) -> Result<Kept, String> {
         let mut fresh: Vec<Option<Set>> = super::eval::fresh_sets(prog).into_iter().map(Some).collect();
         rels.iter().zip(sh).map(|(r, at)| {
             let mut s = prog.rel_ix.get(r).and_then(|&k| fresh[k].take()).unwrap_or_else(|| Set::new(r.1));
+            let n = match mapped {
+                Some(m) => s.read_mapped(&m[at.clone()])?,
+                None => s.read_words(&ws[at.clone()])?,
+            };
             let at = &ws[at.clone()];
-            let n = s.read_words(at)?;
             (summed(at) == Some(n)).then_some(s)
         }).collect()
     };
@@ -319,14 +338,28 @@ pub fn read(prog: &Program, ws: &[u64]) -> Result<Kept, String> {
     Ok(Kept { rels, rules, base, sets, held })
 }
 
+/// Whether the rows taken out are more than half as many as those that stand.
+fn worn(sets: &[Vec<Set>]) -> bool {
+    let (n, dead) = sets.iter().flatten().fold((0, 0), |(n, d), s| (n + s.n, d + s.dead_n));
+    dead * 2 > n - dead
+}
+
 /// The sets and what the workers held, kept by relations `rels` and rules `rules` on as many workers as there are
 /// sets, placed as this program and `workers` place them: each row in the worker and the relation that holds it
 /// now, each derivation naming the rule and the facts by their ids now.
 fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[String], sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>, (usize, usize)), String> {
     use super::eval::{fact_owner, fid, group_owner, AXIOM, FOLDED, REMOVED};
-    let rel_to: Vec<Option<usize>> = rels.iter().map(|(n, a)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
+    // (a relation this run does not name has its place held for it)
+    let held_for = |r: usize| prog.rels.get(r).is_some_and(|x| x.name == format!("$was{r}")).then_some(r);
+    let rel_to: Vec<Option<usize>> = rels.iter().enumerate().map(|(r, (n, a))| prog.rel_ix.get(&(n.clone(), *a)).copied().or_else(|| held_for(r))).collect();
+    // (an answer on demand holds the instances its readers took of it as given: one no longer answered so keeps them)
+    let called = |n: &str| n.strip_prefix("$call").and_then(|c| c.split_once('|')).map(|c| c.1.to_string());
+    if rels.iter().filter_map(|(n, _)| called(n)).any(|n| !prog.rels.iter().any(|r| r.open && r.name == n)) {
+        return Err("a relation it answered on demand is not answered so now".into());
+    }
     let (rule_to, come) = rules_to(prog, rules);
-    let in_place = sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len();
+    // (rows a change took out are kept as places: past half as many as stand, the rows are placed anew without them)
+    let in_place = !worn(&sets) && sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len();
     // (a lattice's cells and a threshold's counts are kept by the rows and groups they were: a program placed
     // anew would have to make them again)
     if !(in_place && come.is_empty() && rule_to.iter().all(Option::is_some)) && prog.rels.iter().any(|r| r.lat.is_some() || r.thr.is_some()) {
@@ -360,9 +393,11 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     if in_place {
         let mut sets = sets;
         let mut held = held;
+        // (every rule where it was: no derivation is said anew)
+        let as_was = rule_to.iter().enumerate().all(|(r, to)| *to == Some(r));
         for (sh, h) in sets.iter_mut().zip(held.iter_mut()) {
             sh.extend(super::eval::fresh_sets(prog).into_iter().skip(sh.len()));
-            for (r, s) in sh.iter_mut().enumerate() {
+            for (r, s) in sh.iter_mut().enumerate().filter(|_| !as_was) {
                 for i in 0..s.n {
                     if s.superseded(i) {
                         continue;
@@ -542,6 +577,7 @@ pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
     for _ in 0..c.word()? {
         c.text()?;
         c.word()?;
+        c.text()?;
     }
     let mut out: Vec<String> = (0..c.word()?).map(|_| c.text()).collect::<Result<Vec<_>, _>>()?.iter()
         .filter_map(|t| t.split_once(' ').and_then(|(_, h)| h.split('(').next()).map(str::to_string)).collect();
@@ -561,8 +597,8 @@ pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
     let nr = c.word()? as usize;
     let mut same = nr == prog.rels.len();
     for r in 0..nr {
-        let (n, a) = (c.text()?, c.word()? as usize);
-        same &= prog.rels.get(r).is_some_and(|x| x.name == n && x.arity == a);
+        let (n, a, lat) = (c.text()?, c.word()? as usize, c.text()?);
+        same &= prog.rels.get(r).is_some_and(|x| x.name == n && x.arity == a && x.lat.as_deref().unwrap_or("") == lat);
     }
     let nu = c.word()? as usize;
     same &= nu == prog.rules.len();

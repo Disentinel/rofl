@@ -675,6 +675,23 @@ fn diff(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)
     (come, went)
 }
 
+/// The relations of which `given` holds more or fewer rows than `read`, each as `given` has it.
+fn engine_gave(read: &[(String, usize, Vec<u64>)], given: &[(String, usize, Vec<u64>)]) -> Vec<(String, usize, Vec<u64>)> {
+    let sizes = |fs: &[(String, usize, Vec<u64>)]| {
+        let mut by: BTreeMap<(String, usize), usize> = BTreeMap::new();
+        for (n, a, rows) in fs {
+            *by.entry((n.clone(), *a)).or_default() += rows.len();
+        }
+        by
+    };
+    let (was, now) = (sizes(read), sizes(given));
+    let moved = was.keys().chain(now.keys()).filter(|k| was.get(k) != now.get(k)).cloned().collect::<std::collections::BTreeSet<_>>();
+    moved.into_iter().map(|(n, a)| {
+        let rows = given.iter().filter(|f| f.0 == n && f.1 == a).flat_map(|f| f.2.iter().copied()).collect();
+        (n, a, rows)
+    }).collect()
+}
+
 /// The rows `after` gives that `before` does not, by relation.
 fn added(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)]) -> Vec<(String, usize, Vec<u64>)> {
     let mut by: crate::mesh::HashMap<(&str, usize), Vec<&Vec<u64>>> = Default::default();
@@ -1113,6 +1130,9 @@ pub fn main(args: Vec<String>) {
     let mut below: Vec<String> = Vec::new();
     let mut below_of: Option<(String, String)> = None;
     let mut wfs: Option<world::Wfs> = None;
+    // the relations a question unfolds: views, and those answered on demand with an answer that is not ground
+    let mut unfolded: std::collections::HashSet<String> = Default::default();
+    let mut on_demand: BTreeMap<(String, usize), Vec<String>> = Default::default();
     let mut session: Option<crate::session::Session> = None;
     let mut files = Vec::new();
     let mut args = argv();
@@ -1356,6 +1376,8 @@ pub fn main(args: Vec<String>) {
                 let_go = w.let_go;
                 lemmas = w.lemmas;
                 wfs = w.wfs;
+                unfolded = w.session.eval.view_names();
+                on_demand = w.on_demand;
                 // the current engine's world is kept only for a question that walks it
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
                 let out = |n: &str| n.starts_with("want_key[") || n.starts_with("scan_request[");
@@ -1432,7 +1454,7 @@ pub fn main(args: Vec<String>) {
         None => Default::default(),
     };
     let mut wfs_undefined: crate::mesh::HashSet<(String, u64)> = Default::default();
-    let mut declared: Vec<(String, usize)> = Vec::new();
+    let mut declared: Vec<(String, usize)> = on_demand.keys().cloned().collect();
     if let Some(w) = &wfs {
         // a nullary relation is its presence: declared, not given
         for (n, a) in &w.negated {
@@ -1572,8 +1594,8 @@ pub fn main(args: Vec<String>) {
         verb_cone = ask.is_empty() && !asks_given.is_empty();
         ask.append(&mut asks_given);
         // (a world taken on from one kept under a cone keeps that cone and widens it by the question's: its rules are
-        // the ones kept, and a why walks it in place)
-        if !ask.is_empty() {
+        // the ones kept, and a why walks it in place; one that asks by its own `asks(R)` holds what they ask alone)
+        if verb_cone && !ask.is_empty() {
             if let Some(heads) = resume_from.as_deref().and_then(|f| image::read(f).ok()).and_then(|img| resume::heads(img.state_in_place()).ok()) {
                 ask.extend(heads);
             }
@@ -1589,6 +1611,17 @@ pub fn main(args: Vec<String>) {
         // a relation `why` or `whynot` is asked of is in the cone, and so is a rule that asks one
         if !ask.is_empty() && rules.iter().any(|r| r.head.rel == "explain_request[main]") {
             ask.push("explain_request".to_string());
+        }
+        // a relation answered on demand is solved over what its rules read
+        let mut i = 0;
+        while i < ask.len() {
+            for ((n, _), reads) in &on_demand {
+                if *n == ask[i] || n.split('[').next() == Some(ask[i].as_str()) {
+                    let more: Vec<String> = reads.iter().filter(|r| !ask.contains(r)).cloned().collect();
+                    ask.extend(more);
+                }
+            }
+            i += 1;
         }
         if !ask.is_empty() {
             ask.append(&mut asked_also);
@@ -1693,6 +1726,7 @@ pub fn main(args: Vec<String>) {
                 p.unspaced = p.rels.iter().enumerate().map(|(i, r)| p.rels.iter().any(|l| l.fin == Some(i)) || r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
             }
             p.stops_readers = !strata;
+            p.unfolded = p.rels.iter().map(|r| r.name.split('[').next().is_some_and(|n| unfolded.contains(n))).collect();
             if space > 0 && (budget == 0 || space < budget) {
                 (p.budget, p.wall) = (space, "space_exhausted");
             } else {
@@ -1942,8 +1976,12 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    // what the engine gave beside the facts read, before the evaluation (the shrugs a rule reads, the cells): given to
+    // the world kept too, for a change after which it gives others
+    let mut gave = if keep_state { engine_gave(&base0, &facts) } else { Vec::new() };
     // whether what is explained through a lattice's history would differ from the world evaluated afresh (delta.rs)
     let mut aged = false;
+    let mut first_change: Option<(resume::Facts, resume::Facts)> = None;
     let by_history = |prog: &Program| whys.iter().chain(&whynots).any(|(q, _)| delta::told_by_history(prog, q));
     if let Some(f) = resume_from.as_deref() {
         // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
@@ -1966,42 +2004,12 @@ pub fn main(args: Vec<String>) {
             let (ws, sum) = img.state_unchecked();
             let st = std::thread::scope(|sc| {
                 let whole = sc.spawn(|| sum.is_none_or(|s| image::sum(ws) == s));
-                let st = resume::decode(&prog, workers, ws);
+                let st = resume::decode(&prog, workers, ws, Some(img.state_in_place()));
                 if !whole.join().unwrap_or(false) {
                     return Err("the state kept is damaged: its bytes are not the ones written".to_string());
                 }
                 st
             })?;
-            // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
-            // stands on a tree there is no more)
-            // (a pair is three words, the tree and its two ends, which are values and may have any bit)
-            let gone = |w: &[u64]| {
-                let mut j = 1;
-                while j < w.len() {
-                    if w[j] != eval::NONE && w[j] & eval::PAIR != 0 {
-                        if (w[j] & 0xffff_ffff) as usize >= prog.trees.len() {
-                            return true;
-                        }
-                        j += 3;
-                    } else {
-                        j += 1;
-                    }
-                }
-                false
-            };
-            let gone = &gone;
-            let walked = std::thread::scope(|sc| {
-                let ts: Vec<_> = st.sets.iter().map(|sh| sc.spawn(move || sh.iter().any(|s| (0..s.n).any(|i| !s.dead(i) && s.witnesses(i).iter().any(|w| gone(w)))))).collect();
-                ts.into_iter().any(|t| t.join().unwrap_or(true))
-            });
-            if walked {
-                return Err("a tree it walked is not walked now".into());
-            }
-            // (rows a change took out are kept as places: past half as many as stand, the world is evaluated whole)
-            let (n, dead) = st.sets.iter().flatten().fold((0, 0), |(n, d), s| (n + s.n, d + s.dead_n));
-            if dead * 2 > n - dead {
-                return Err("too many of its rows are of facts gone".into());
-            }
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             let (come, went) = diff(&st.base, &facts);
@@ -2032,6 +2040,10 @@ pub fn main(args: Vec<String>) {
                 then_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
                 gone_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
                 then = Some(String::new());
+                // (a world raised to stay live takes the change once it is up, as it takes every one after)
+                if resident {
+                    first_change = Some((std::mem::take(&mut gone_rows), std::mem::take(&mut then_rows)));
+                }
                 let (come, gone) = st.rules;
                 resumed = Some(st);
                 let say = |n: usize, what: &str| match n {
@@ -2042,14 +2054,19 @@ pub fn main(args: Vec<String>) {
                 let note: Vec<String> = [say(come, "in"), say(gone, "out")].into_iter().flatten().collect();
                 *RESUMED.lock().unwrap() = Some(Ok(if note.is_empty() { String::new() } else { format!(" ({})", note.join(", ")) }));
             }
-            Err(e) => *RESUMED.lock().unwrap() = Some(Err(e)),
+            Err(e) => {
+                if resident {
+                    eprintln!("live: not raised from the kept world: {e}");
+                }
+                *RESUMED.lock().unwrap() = Some(Err(e));
+            }
         }
     }
     // where it is not, the layers no change reaches are taken from it as they are
     let mut taken: Option<layers::Taken> = None;
     let asks_first = asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none();
     if let Some(img) = kept_img.as_ref().filter(|_| resumed.is_none() && !prog.sigs.is_empty()) {
-        let walks = fill || !whys.is_empty() || !whynots.is_empty() || !excises.is_empty() || propose.is_some() || explain;
+        let walks = fill || questions.iter().any(|q| unfolded.contains(q.split(['(', '[']).next().unwrap_or("").trim())) || !whys.is_empty() || !whynots.is_empty() || !excises.is_empty() || propose.is_some() || explain;
         let r = if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || std::env::var_os("ROFL_NODE").is_some() {
             Err("the run has a budget, ticks or several processes".to_string())
         } else if asks_first {
@@ -2375,7 +2392,7 @@ pub fn main(args: Vec<String>) {
     }
     let still = !took && then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
     let resumed = resumed.map(|st| {
-        if resume_at == prog.strata as u64 && !still && !took {
+        if resume_at == prog.strata as u64 && (resident || !still) && !took {
             eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
         } else if still && !prog.trees.is_empty() {
             // (but a tree's edges are, which its walk is made of when the world is read)
@@ -2902,17 +2919,26 @@ pub fn main(args: Vec<String>) {
     };
     if resident {
         res.wait(1);
-        // each file read alone once the first evaluation is done (a file of rules read alone evaluates the kernel's
-        // policy, which puts aside what an evaluation keeps process-wide), so that an edit reads only its own
-        let vols = if retract.is_empty() {
+        ds_cycle();
+        eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
+        if let Some((out, add)) = first_change {
+            // (its base facts are read from the files as they are now)
+            if let Err(e) = live.evaluate(&out, &add) {
+                eprintln!("live: {}", e["error"].as_str().unwrap_or(""));
+                std::process::exit(70);
+            }
+            eprintln!("live: the first change taken in {:.2} s", t1.elapsed().as_secs_f64());
+        }
+        // each file read alone once the evaluation is done, the change it was raised for too (a file of rules read
+        // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
+        // edit reads only its own
+        live.vols = if retract.is_empty() {
             let files = files.clone();
             live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
         } else {
             live::Reading::No("a fact retracted is no file's".into())
         };
-        ds_cycle();
-        eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
-        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         live.serve(socket.as_deref(), idle);
         // (not `quit`: the thread reading each file alone evaluates inside this process, and a `quit` met then unwinds
         // into the workers' guards, which wait for workers that never end)
@@ -3110,6 +3136,9 @@ pub fn main(args: Vec<String>) {
                     set.insert(row);
                     let i = set.n - 1;
                     set.witness(i, &[eval::AXIOM]);
+                }
+                if keep_state {
+                    gave.push(("shrug[$kernel]".to_string(), 3, row.to_vec()));
                 }
                 if have.insert(row.to_vec()) {
                     e.0 += 1;
@@ -3463,9 +3492,8 @@ pub fn main(args: Vec<String>) {
     let cut = cut_by_wall(&prog);
     if hand {
         let rels = ask::rows(&prog, &results);
-        // (a view's rows are never stored: the session solves its rules' bodies over the rows)
-        let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
-        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
+        // (an unfolded relation's rows are not its answer: the session solves its rules' bodies over the rows)
+        let told: Vec<Told> = questions.iter().filter(|q| !unfolded.contains(q.split(['(', '[']).next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();
@@ -3612,6 +3640,8 @@ pub fn main(args: Vec<String>) {
                 _ => {
                     let sets = kept_sets.lock().unwrap();
                     let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
+                    base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
+                    base0.extend(gave);
                     spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())).ok_or("neither the memory nor the disk has room for its derivations")
                 }
             }

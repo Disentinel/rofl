@@ -17005,6 +17005,22 @@ addressed_by(f_a_kept_world_gives_its_unmoved_layers, "rust/rofl/tests/kept_laye
 addressed_by(f_a_kept_world_gives_its_unmoved_layers, "docs/cli.md").
 finding_note(f_a_kept_world_gives_its_unmoved_layers, "A RUN THAT TOOK NO DELTA EVALUATED EVERYTHING, though an edit of one rule moves only what stands above it. Each relation is kept with a hash of what its rows follow from (its rules by content, its facts, the hashes of what they read), and the next run takes every relation whose hash is the same. Names given by the engine had to be made of content first: a fold named by its number made 934 relations look changed on every run. 2405 files of vscode, release, 4 cores: a fresh run 133 s, and so did any edit of a rule; now a rule of the question file 26 s (1 relation evaluated), a rule of the effects inside @js 29 s (8), a rule of the walk itself 36 to 44 s (162), the same answer to the byte; opening the world and writing it again is about 20 s of each. The same path takes up a world a wall stopped: 60 s, then 125 s, against 165 s anew.").
 
+finding(f_the_first_edit_of_a_kept_world_was_a_whole_run, insight).
+recorded(f_the_first_edit_of_a_kept_world_was_a_whole_run, "2026-12-23").
+addressed_by(f_the_first_edit_of_a_kept_world_was_a_whole_run, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_the_first_edit_of_a_kept_world_was_a_whole_run, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_the_first_edit_of_a_kept_world_was_a_whole_run, "docs/cli.md").
+finding_note(f_the_first_edit_of_a_kept_world_was_a_whole_run, "THE FIRST EDIT OF A FACT COST A WHOLE EVALUATION, though the kept world held everything its delta needs: the live world was started from the files, not from the state kept beside the rows. It is now raised from that state (read in place from the file, its indexes built when something looks through them) and the edit is its first change. 2405 files of vscode with derivations, FASTNUMS. A world that says `sealed(provenance)` keeps no derivations, so its first edit is evaluated as before: keeping them for it would be 12.6 GB on disk against 2.7.").
+
+finding(f_random_edits_of_every_world_of_the_tree, defect).
+recorded(f_random_edits_of_every_world_of_the_tree, "2026-12-23").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/tests/kept_random.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/mod.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_random_edits_of_every_world_of_the_tree, "rust/rofl/src/mesh/wfs.rs").
+finding_note(f_random_edits_of_every_world_of_the_tree, "STATEMENTS OF EVERY WORLD OF examples/checks TAKEN OUT AND PUT BACK AT RANDOM, the kept world against one evaluated from the files, found eleven wrong answers no world had shown. Of the kept world: the shrugs the engine gives itself were not in what it was kept with, so they stayed when their cause went; a relation that stops being answered on demand, a lattice or a walked closure that comes or goes with its declaration were taken by delta as if held the same way; a question answered by unfolding (`u(X, Y) :- q(X)`) lost its open answer when asked again; a world that comes to say `asks(R)` still showed what it held before; under a seal such a question found no rows; the live world kept derived_by rows of derivations gone, and hung in a round judging shrugs. And one with nothing kept: `rofl ask` of a relation answered on demand whose rules read a derived one said (empty), as the cone left that one out.").
+
 finding(f_four_wrong_answers_of_a_kept_world, defect).
 recorded(f_four_wrong_answers_of_a_kept_world, "2026-12-23").
 addressed_by(f_four_wrong_answers_of_a_kept_world, "rust/rofl/src/mesh/resume.rs").

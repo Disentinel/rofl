@@ -284,6 +284,8 @@ pub struct Program {
     pub rel_ix: HashMap<(String, usize), usize>,
     /// Under a cone, the relations it holds: a question of another is the session's to refuse.
     pub coned: Option<Vec<bool>>,
+    /// The relations whose rows are not their answer: a question of one unfolds its rules.
+    pub unfolded: Vec<bool>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,
@@ -377,7 +379,7 @@ pub struct Program {
     reads_holes: bool,
 }
 
-fn rb_rels(b: &[RB], out: &mut Vec<String>) {
+pub fn rb_rels(b: &[RB], out: &mut Vec<String>) {
     for x in b {
         match x {
             RB::Pos(l) | RB::Neg(l) => {

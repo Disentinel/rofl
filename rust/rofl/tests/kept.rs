@@ -717,7 +717,7 @@ fn mixed_files_at_random(brk: Option<&str>) -> Result<(), String> {
         ensure(got.out == want.out && got.code == want.code, || format!("step {step}: by delta {} lines, fresh {} lines; {:?}", got.out.lines().count(), want.out.lines().count(), got.err))?;
         Ok(got.err)
     };
-    let (mut gone_rules, mut dead) = (0, 0);
+    let mut gone_rules = 0;
     for step in 0..40 {
         let i = below(4) as usize;
         held[i] = match (&held[i], below(4)) {
@@ -726,7 +726,6 @@ fn mixed_files_at_random(brk: Option<&str>) -> Result<(), String> {
         };
         let err = ask(&held, step)?;
         gone_rules += (err.contains(" rule out") || err.contains(" rules out")) as usize;
-        dead += err.contains("are of facts gone") as usize;
     }
     // and once for certain, whichever kept world the random steps left beside
     held[0] = Some(format!("edge(a, d).\n{}", RULE[3]));
@@ -734,13 +733,13 @@ fn mixed_files_at_random(brk: Option<&str>) -> Result<(), String> {
     held[0] = None;
     let e = ask(&held, 41)?;
     gone_rules += (e.contains(" rule out") || e.contains(" rules out")) as usize;
-    // a file of many facts rewritten again and again leaves its old records dead, until the world is evaluated whole
+    // a file of many facts rewritten again and again leaves its old records dead: they are let go on the way
     for round in 0..4 {
         held[0] = Some((0..300).map(|k| format!("edge(p{round}_{k}, q{k}).\n")).collect());
-        dead += ask(&held, 42 + round)?.contains("are of facts gone") as usize;
+        let e = ask(&held, 42 + round)?;
+        ensure(round == 0 || brk.is_some() || e.contains("by delta") || e.contains("live"), || format!("round {round} was not taken by delta: {e}"))?;
     }
-    ensure(gone_rules > 0 || brk.is_some(), || "no step took a rule out by delta".into())?;
-    ensure(dead > 0 || brk.is_some(), || "no world was evaluated whole for the records of facts gone".into())
+    ensure(gone_rules > 0 || brk.is_some(), || "no step took a rule out by delta".into())
 }
 
 /// Writers killed while they write leave their half-written worlds; the next run that keeps a world removes them,

@@ -490,18 +490,20 @@ says why there was no delta, how much was evaluated, and where the change began:
 (rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
 has_k[walk]), every other taken from it as it was`. So an edit costs what stands above it: a rule of the question's
 own file is cheap, a rule every other rule rests on costs about the whole world, and so does a base fact taken this way.
-There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs).
+There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs). Every way a
+kept world answers is held to a world evaluated from the files, under edits at random of made worlds and of the worlds
+of examples/checks: `cargo test -p rofl --test kept_random`, all of them with `-- --ignored` (3 minutes); run it after
+a change of how a world is kept or taken on.
 
 **A lattice read by its own recursion keeps the history of its changes**: after a delta its rows are those of a fresh
 run, their derivations need not be. An `ask` is answered by the delta; a `why` or `whynot` that goes through such a
 lattice is evaluated from the files first, so it says what a fresh run says.
 
-**An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too: taken on from the
-kept state, an edit reads and writes the whole world again (the files parsed,
-the image of 1.7 GB read, placed and written at vscode 250: 28-33 s, what
-evaluating it anew takes), where the live world takes the next edit in
-proportion to it (below, *A world kept live*). Rules edited, and a file come or
-gone where no world beside is live, are still taken on from the kept state.
+**An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too. The
+live world is raised from the kept state and takes that edit as its first change (stderr: `the kept world is raised to
+stay live`), and each next edit costs what it moves (below, *A world kept live*): DOCNUMS. A world that seals its
+derivations kept none to go on from: its first edit is evaluated from the files. Rules edited, and a file come or gone
+where no world beside is live, are taken on from the kept state, the world read and written whole again.
 
 **A kept world is refused when it is stale** (the owner, 2026-10-21): when
 anything it was computed from has changed since it was kept, the run exits 2,
@@ -665,11 +667,8 @@ does not hold (built for the edit since) is not written: it is built again
 where a later edit asks for it; likewise a forest of a declared tree built
 again whole. 5-8 MB for the same edits.
 
-Records of facts gone stay in the world (a reader skips them) until it is
-evaluated whole: once they are more than a quarter of its records, the next
-edit says `of facts gone: it is evaluated whole to drop them` and is not taken
-by delta. The records a plan's cut dropped (`cut[fixpointplan]`) are not
-counted: an evaluation anew leaves them too.
+Rows of facts gone stay in the kept world (a reader skips them); once they
+are more than half as many as stand, the next edit lets them go on its way.
 
 A world cut so takes by delta a file whose facts no rule of the lower stage
 reads or concludes, put in, edited or taken out: a book of assumptions laid
@@ -2475,8 +2474,8 @@ facts, the edit reads the whole world again, in proportion to it (1.6 s at vs_co
 refused.
 
 **`rofl ask` keeps its world live by itself.** Where the world a question verb kept (`~/.cache/rofl/worlds/H.mesh`) is
-stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live` in the background (its stderr
-in `H.mesh.live.err`), waits for its first evaluation and asks it; the next `rofl ask` over the same files finds it
+stale because a file changed, `rofl ask` starts `rofl mesh --live --socket H.mesh.live --resume H.mesh` in the background
+(its stderr, `H.mesh.live.err`, says what raising it and the first change took), waits for it and asks it; the next `rofl ask` over the same files finds it
 running, hands it the files edited since (`{"op":"sync"}`: each file whose text is not the one the world holds, taken
 as an edit) and asks it. It stays until no question came for 10 minutes, or `rofl down` (`{"op":"close"}`), or an edit it cannot take by delta, after
 which the question is evaluated as before. Only questions that are all `ask` go so; `why`, `whynot` and `excise` are

@@ -19,7 +19,7 @@ pub struct Rows<'a> {
 pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, _, ref rows) = results[r.fin.unwrap_or(i)];
-        let plain = r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && prog.coned.as_ref().is_none_or(|c| c[i]);
+        let plain = !prog.unfolded.get(i).is_some_and(|u| *u) && r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@') && prog.coned.as_ref().is_none_or(|c| c[i]);
         Rows { name: &r.name, arity: r.arity, plain, n, rows, sig: prog.sigs.get(i).copied().unwrap_or(0) }
     }).collect()
 }

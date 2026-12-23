@@ -4898,7 +4898,11 @@ work_state(w_an_equal_relation_stops_the_layers, open).
 work_spawned(w_an_equal_relation_stops_the_layers, f_a_kept_world_gives_its_unmoved_layers).
 work(w_retract_set_js_steps_in_ci,
   "THE RANDOM EDITS OF A JS CORPUS (rust/rofl/tests/retract_set.rs, random_js_steps_1..5, a_js_files_facts_taken_out_are_the_fresh_world) take over three minutes each, so no job of CI runs them, and they were red on main unseen until 2026-12-23. Make them short enough for a job (a smaller corpus, fewer steps each on its own seed) and run them. ACCEPTANCE: the file runs in ci.yml within the job's time and a planted fault of the delta turns it red.").
-work_state(w_retract_set_js_steps_in_ci, open).
+work_state(w_retract_set_js_steps_in_ci, done).
+work(w_a_support_withdrawn_is_said_or_not_by_chance,
+  "TWO EVALUATIONS OF ONE WORLD SAY DIFFERENT HOLES (2026-12-23, found by tests/kept_random.rs). lattice tl_w(K, min V); tl_w(K, V) :- tl_we(K, W), V is 10 / W; tl_wq(K) :- tl_w(K, _); tl_w(K, V) :- tl_wq(K), tl_we(K, V), over tl_we(b, 0) and tl_we(b, 2): hole($rule(r616705e9), support_withdrawn) and its shrug are there in 7 runs of 12. Where a worker concludes from the value 5 before the fault of 10 / 0 reaches it, the conclusion is withdrawn and its rule named; where the fault is first, nothing is. The rows are the same each time; one worker (ROFL_JOBS=1) always says it. ACCEPTANCE: the holes are a function of the world, and agg-lattice-ticks-data.rofl leaves NOT_ONE_ANSWER of tests/kept_random.rs.").
+work_state(w_a_support_withdrawn_is_said_or_not_by_chance, open).
+work_spawned(w_a_support_withdrawn_is_said_or_not_by_chance, f_random_edits_of_every_world_of_the_tree).
 work(w_js_edit_not_by_delta_a_lattice_keeps_history,
   "AN EDIT OF ONE JS FILE IS NOT TAKEN BY DELTA (2026-12-23). cargo test -p rofl --test kept, js_sources_edited_go_by_delta, is red on main too: the kept world is not taken on (a lattice keeps the history of a superseded value), and the world is computed anew. cargo test --test retract_set, random_js_steps_1..5, is red on main for a like reason (rules come or gone in a world that holds a lattice or a threshold). The goal says an edit costs in proportion to the edit. The cargo tests of the kept worlds run in no CI job, so nobody saw it. Next: which lattice of @js holds a superseded value, and the test in CI.").
 work_state(w_js_edit_not_by_delta_a_lattice_keeps_history, open).

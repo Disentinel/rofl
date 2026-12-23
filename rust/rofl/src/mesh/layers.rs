@@ -183,7 +183,7 @@ fn read_above(prog: &Program, r: usize, from: u64) -> bool {
 fn from_state(prog: &Program, img: &Image, workers: usize, kept: &[bool]) -> Result<(Vec<Vec<Set>>, Vec<Held>), String> {
     img.define_all();
     let ws = img.state().filter(|s| !s.is_empty()).ok_or("it was kept without its derivations")?;
-    let resume::Kept { rels, rules, mut sets, mut held, .. } = resume::read(prog, ws)?;
+    let resume::Kept { rels, rules, mut sets, mut held, .. } = resume::read(prog, ws, Some(img.state_in_place()))?;
     if sets.len() != workers || kept.iter().enumerate().any(|(r, &k)| k && rels.get(r).is_none_or(|x| x.0 != prog.rels[r].name || x.1 != prog.rels[r].arity)) {
         return Err("its workers or relations are placed otherwise".into());
     }

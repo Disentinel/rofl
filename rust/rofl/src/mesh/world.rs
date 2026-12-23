@@ -2,7 +2,7 @@
 //! handed to the plans. A literal whose book is a variable reads every book of its name, so its rule is written
 //! once per book.
 
-use crate::mesh::plan::{rel_name, term, RAgg, RB, RRule, RawLit, T};
+use crate::mesh::plan::{rb_rels, rel_name, term, RAgg, RB, RRule, RawLit, T};
 use crate::mesh::val::{self, Val};
 use crate::reflect::{BodyElem, Lit, Temporal};
 use crate::term::{Heap, TermK};
@@ -30,6 +30,9 @@ pub struct World {
     pub doms: Vec<crate::mesh::plan::Dom>,
     /// The hulls declared `widen N`: relation, N.
     pub widens: Vec<(String, u64)>,
+    /// The relations answered on demand, by name and arity, and what their rules read: where no rule calls them, the
+    /// world holds none of their rules, and a question of one is solved over what they read.
+    pub on_demand: BTreeMap<(String, usize), Vec<String>>,
 }
 
 /// The alternating fixpoint's part of a world: each relation a rule concludes and a negation reads is read, under
@@ -868,6 +871,10 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             }
         }
     }
+    let mut on_demand: BTreeMap<(String, usize), Vec<String>> = BTreeMap::new();
+    for r in &unsafe_rules {
+        rb_rels(&r.body, on_demand.entry((r.head.rel.clone(), r.head.args.len())).or_default());
+    }
     skipped += demand(&mut rules, unsafe_rules, &trees.iter().map(|t| t.1.clone()).collect::<Vec<_>>());
     let decls: Vec<(String, String)> = kernel("tag_decl[").map(|r| (text(&r[0]), text(&r[2]))).collect();
     if let Err(e) = tags(&mut rules, &decls, &books, &mut lattices) {
@@ -934,7 +941,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, lemmas, wfs, doms, widens })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, lemmas, wfs, doms, widens, on_demand })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

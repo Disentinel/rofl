@@ -505,7 +505,7 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         // (a world whose files of facts were edited since it was kept stays live from now on: the next edit costs the
         // edit, where one taken on from the kept state reads and writes the whole world again; rules edited, files
         // come or gone, or a world live can not start, are taken on from the kept state)
-        let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && took.iter().all(|t| rofl::mesh::facts_alone(t)));
+        let own = || !image_cut(&image_path(p)) && RESUME_FROM.lock().unwrap().as_ref().is_none_or(|(f, took)| *f == image_path(p) && !took.is_empty() && took.iter().all(|t| rofl::mesh::facts_alone(t)));
         // (a live world reads its files and runs no scan: a world that scans is not started live)
         let scans = || rofl::mesh::image::note(&image_path(p)).ok().and_then(|n| crate::kept::parse(&n)).is_some_and(|r| !r.scans.is_empty());
         let asks = o.qs.iter().all(|q| matches!(q, Q::Ask(_)));
@@ -1072,7 +1072,15 @@ fn from_image(o: &Opts, slot: &str) -> bool {
             return false;
         }
     };
-    if !ask_image(o, &img, crate::kept::parse(&note).as_ref()) { return false; }
+    if !ask_image(o, &img, crate::kept::parse(&note).as_ref()) {
+        // (a relation it holds and its rows do not answer is solved over the world raised from its state; one its cone
+        // left out is a live world's)
+        let held = |q: &str| img.names().any(|(n, _)| n.split('[').next() == q.split(['(', '[']).next().map(str::trim));
+        if asked[1..].iter().all(|q| held(q)) {
+            *RESUME_FROM.lock().unwrap() = Some((p, Vec::new()));
+        }
+        return false;
+    }
     crate::kept::touch(&p);
     let size = std::fs::metadata(&p).map_or(String::new(), |m| format!(", {:.1} MB", m.len() as f64 / 1e6));
     eprintln!("answered from the kept world {p}{size}: nothing evaluated");
@@ -1250,13 +1258,14 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
+            args.extend(["--resume".into(), img.clone()]);
             args.extend(o.files.iter().cloned());
             let Ok(err) = std::fs::File::create(format!("{sock}.err")) else { return false };
             let mut child = match std::process::Command::new(std::env::current_exe().unwrap_or_else(|_| "rofl".into())).args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(err).process_group(0).spawn() {
                 Ok(c) => c,
                 Err(_) => return false,
             };
-            eprintln!("the world is evaluated to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
+            eprintln!("the kept world is raised to stay live ({sock}): the next questions take an edited file by delta; it holds its memory until 10 minutes pass with no question, or `rofl down`");
             loop {
                 if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) {
                     break c;

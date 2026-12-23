@@ -692,26 +692,58 @@ pub fn fresh_sets(prog: &Program) -> Vec<Set> {
 pub fn rebuild(prog: &Program, sets: &[Vec<Set>], shards: &Shards, tag: u64, gone: &[bool]) {
     let peers = shards.len();
     let mut g: Vec<_> = shards.iter().map(|l| l.write().unwrap()).collect();
-    let mut row = Vec::new();
-    for sh in sets {
-        for (rel, set) in sh.iter().enumerate().filter(|(r, _)| !gone.get(*r).copied().unwrap_or(false)) {
-            for r in set.held() {
-                for &st in &prog.rels[rel].stores {
-                    row.clear();
-                    row.extend(prog.stores[st].perm.iter().map(|&c| r[c]));
-                    let o = owner_key(prog, st, &row, peers);
-                    if row.is_empty() {
-                        g[o][st].pending.push(0);
-                    } else {
-                        g[o][st].pending.extend_from_slice(&row);
-                    }
-                }
+    // a store's shards, one worker's job; the relations with the most rows first
+    let mut parts: Vec<Vec<&mut Arrangement>> = prog.stores.iter().map(|_| Vec::with_capacity(peers)).collect();
+    for shard in g.iter_mut() {
+        parts.iter_mut().zip(shard.iter_mut()).for_each(|(p, a)| p.push(a));
+    }
+    let mut parts: Vec<_> = parts.into_iter().map(Some).collect();
+    // (rows that lie in the image a world was kept in stay there: what joins them makes the arrangement when it does)
+    let later = |r: usize, st: usize, parts: &mut Vec<Option<Vec<&mut Arrangement>>>| -> Option<()> {
+        let w = prog.rels[r].arity;
+        let rows = sets.iter().map(|sh| sh[r].in_image()).collect::<Option<Vec<_>>>().filter(|_| w > 0)?;
+        let (perm, k) = (prog.stores[st].perm.clone(), prog.stores[st].ks[0]);
+        let cut = move |l: &crate::mesh::store::Late| {
+            let mut out: Vec<Vec<Val>> = vec![Vec::new(); peers];
+            let mut row = Vec::new();
+            for r in l.held(w) {
+                row.clear();
+                row.extend(perm.iter().map(|&c| r[c]));
+                let o = owner_at(st, k, &row, peers);
+                crate::mesh::spill::room(&mut out[o], w);
+                out[o].extend_from_slice(&row);
             }
+            out
+        };
+        let late = Arc::new(crate::mesh::store::Late { tag, rows, cut: Box::new(cut), parts: Default::default() });
+        parts[st].take()?.into_iter().enumerate().for_each(|(me, a)| a.later(Arc::clone(&late), me));
+        Some(())
+    };
+    let mut rels: Vec<usize> = (0..prog.rels.len()).filter(|&r| !gone.get(r).copied().unwrap_or(false)).collect();
+    rels.sort_by_cached_key(|&r| sets.iter().map(|sh| sh[r].rows.len()).sum::<usize>());
+    let jobs: Vec<_> = rels.iter().flat_map(|&r| prog.rels[r].stores.iter().map(move |&st| (r, st))).filter_map(|(r, st)| if later(r, st, &mut parts).is_some() { None } else { Some((r, st, parts[st].take()?)) }).collect();
+    let jobs = std::sync::Mutex::new(jobs);
+    std::thread::scope(|s| {
+        for _ in 0..peers {
+            s.spawn(|| {
+                let mut row = Vec::new();
+                loop {
+                    let Some((rel, st, mut to)) = jobs.lock().unwrap().pop() else { break };
+                    for r in sets.iter().flat_map(|sh| sh[rel].held()) {
+                        row.clear();
+                        row.extend(prog.stores[st].perm.iter().map(|&c| r[c]));
+                        let o = owner_key(prog, st, &row, peers);
+                        if row.is_empty() {
+                            to[o].pending.push(0);
+                        } else {
+                            to[o].pending.extend_from_slice(&row);
+                        }
+                    }
+                    to.iter_mut().for_each(|a| a.seal(tag));
+                }
+            });
         }
-    }
-    for a in g.iter_mut().flat_map(|x| x.iter_mut()) {
-        a.seal(tag);
-    }
+    });
 }
 
 pub struct Worker {
@@ -812,10 +844,14 @@ fn fire_empty(prog: &Program, sh: &[&Vec<Arrangement>], cx: &mut Cx, rel: usize,
 #[inline]
 /// The worker a store's rows of `key` are kept by: cut by its shortest key.
 fn owner_key(prog: &Program, store: usize, key: &[Val], peers: usize) -> usize {
+    owner_at(store, prog.stores.get(store).map_or(0, |s| s.ks[0]), key, peers)
+}
+
+/// `owner_key`, of a store cut among the workers by its first `k` columns.
+fn owner_at(store: usize, k: usize, key: &[Val], peers: usize) -> usize {
     if peers == 1 {
         return 0;
     }
-    let k = prog.stores.get(store).map_or(0, |s| s.ks[0]);
     placed(val::hash_row(store as u64 + 1, &key[..k]), key.first().filter(|_| k > 0).copied(), peers)
 }
 
@@ -2747,7 +2783,7 @@ fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usiz
     let of = prog.trees[tree].of;
     let us = &arrs[owner_key(prog, ustore(prog, of), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, of)];
     let mut out = Vec::new();
-    if us.batches.is_empty() {
+    if us.batches().is_empty() {
         return out;
     }
     us.look(0, &[], Ver::All, 0, |row| {
@@ -2826,7 +2862,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 kb[..n].iter().any(|&v| v == u || v == an || crate::mesh::label::is_label(v))
             } || prog.unk_rows.get(rel).is_none_or(|f| f.load(std::sync::atomic::Ordering::Relaxed)) && {
                 let us = ustore(prog, rel);
-                !arrs[owner_key(prog, us, &[], cx.peers).min(arrs.len() - 1)][us].batches.is_empty()
+                !arrs[owner_key(prog, us, &[], cx.peers).min(arrs.len() - 1)][us].batches().is_empty()
             };
             if side && look_side(prog, arrs, cx, p, k, slots, cur, (key, acts, *ver, *neg, *at), &kb, st, ki, a, rel) {
                 return;
@@ -3406,7 +3442,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
         }
         return true;
     }
-    if !us.batches.is_empty() && brk!("plain_tuple_unspread" => false; true) {
+    if !us.batches().is_empty() && brk!("plain_tuple_unspread" => false; true) {
         us.look(0, &[], ver, cur, |row| {
             if !(0..n).all(|i| meets(row[perm[i]], kb[i])) {
                 return;
@@ -3835,7 +3871,7 @@ impl Worker {
                     // every group of the rows here the walk named by no cell of its own
                     let a = &sh[self.cx.me][st];
                     let mut seen: crate::mesh::HashSet<Vec<Val>> = Default::default();
-                    for b in &a.batches {
+                    for b in a.batches() {
                         for row in b.rows.chunks_exact(a.w.max(1)) {
                             let mut g: Vec<Val> = vec![0; ag.group];
                             for (j, &c) in perm.iter().enumerate().filter(|x| *x.1 < ag.group) {
@@ -4944,7 +4980,7 @@ impl Worker {
             if let Some(&st) = prog.hole.and_then(|h| prog.rels[h].stores.first()) {
                 let c0 = prog.stores[st].perm.iter().position(|&c| c == 0).unwrap_or(0);
                 for sh in &sh_h {
-                    for b in &sh[st].batches {
+                    for b in sh[st].batches() {
                         named.extend(b.rows.chunks_exact(2).map(|r| r[c0]));
                     }
                 }
@@ -5053,7 +5089,7 @@ impl Worker {
                     };
                     match &refold {
                         None => {
-                            for b in &a.batches {
+                            for b in a.batches() {
                                 for row in b.rows.chunks_exact(w.max(1)) {
                                     member(row);
                                 }
@@ -5276,7 +5312,7 @@ impl Worker {
                 if !newg.is_empty() {
                     let mut sealed: Vec<Vec<Val>> = Vec::new();
                     for sh in &sh_all {
-                        for b in &sh[sti].batches {
+                        for b in sh[sti].batches() {
                             for r in b.rows.chunks_exact(w.max(1)) {
                                 let key: Vec<Val> = at.iter().take(g).map(|&i| r[i]).collect();
                                 if !sealed.contains(&key) {
