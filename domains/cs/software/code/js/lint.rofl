@@ -117,6 +117,8 @@ shape_ok(name_outer, not_closer, "small_set: name_cand holds 1.01 rows an identi
 
 shape_ok(class_ctor, twin_bodies, "alias_of_a_derived: own_ctor is the flow book's name for it, 0 ms").
 shape_ok(own_ctor, twin_bodies, "alias_of_a_derived: class_ctor is the code book's name for it, 1 ms").
+shape_ok(sets_this, twin_bodies, "alias_of_a_derived: its first arm is field[walk], as look's is; sets_this adds the writes on this, look the classes above").
+shape_ok(look, twin_bodies, "alias_of_a_derived: its first arm is field[walk], as sets_this's is; look climbs the classes above, sets_this adds the writes on this").
 shape_ok(class_like, twin_bodies, "alias_of_a_role: the flow book's name for the class mark, read by the model under its old name (w_js_model_on_roles), 0 ms").
 shape_ok(obj_like, twin_bodies, "alias_of_a_role: an object literal or a class: one arm is the class mark, as class_like, 0 ms").
 shape_ok(receivable, twin_bodies, "alias_of_a_role: one arm is obj_lit, as obj_like, 0 ms").

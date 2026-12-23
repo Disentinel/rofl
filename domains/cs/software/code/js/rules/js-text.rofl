@@ -132,8 +132,28 @@ held[walk](slot(T, Key), V) :- slot_of[walk](T, Key), below[typed](T, O), has[wa
 many[walk](S)       :- held[walk](S, _).
 many[walk](S)       :- fits[walk](S, _), N is count(F : fits[walk](S, F)), N > 1.
 slot_fn[walk](S, F) :- many[walk](S), fits[walk](S, F).
-by_slot[walk](C, S) :- typed_at[walk](C, S), many[walk](S).
+by_slot[walk](C, S) :- typed_at[walk](C, S), many[walk](S), not exact_at[walk](C), not keeper_call[walk](C).
+-- a call a class that keeps a function makes in its own body on what it holds (`listener.value(v)` in Emitter) is run by
+-- each object of it (`own_run`), not by the slot of every value the type holds
+keeper_call[walk](C) :- own_body_call[walk](C, CD), sets_this[walk](CD, _, V), is_fn[walk](V).
+own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), param[walk](X, M, _), field[walk](CD, _, M).
+own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), own_key[walk](CD, X, _).
 by_type[walk](C, F) :- typed_at[walk](C, S), fits[walk](S, F), not many[walk](S).
+-- a field of `this` that only ever holds what `new X` made (`private readonly _onX = new Emitter()`): a call on it runs
+-- as the names resolve it, so what is handed there stays with that object; the type's slot is for a receiver not known
+holds_new[walk](A, K, X)   :- sets_this[walk](A, K, V), made[walk](V, X).
+holds_other[walk](A, K, X) :- holds_new[walk](A, K, X), sets_this[walk](A, K, V), not made[walk](V, X).
+holds_other[walk](A, K, X) :- holds_new[walk](A, K, X), sets_this[walk](A, K, V), made[walk](V, Y), Y != X.
+-- `this._register(new Emitter())` is the object it is handed
+made[walk](V, X) :- new[walk](V, X).
+made[walk](V, X) :- resolves[code](V, F), gives_arg[walk](F, I), arg_at[flow](V, I, A), made[walk](A, X).
+gives_arg[walk](F, I) :- ret[walk](F, E), param[walk](E, F, I).
+gives_arg[walk](F, I) :- ret[walk](F, E), resolves[code](E, G), gives_arg[walk](G, J), arg_at[flow](E, J, A), param[walk](A, F, I).
+sets_this[walk](A, K, V)   :- field[walk](A, K, V).
+sets_this[walk](A, K, V)   :- in_class[walk](T, A), mwrite_at[flow](T, K, V).
+exact_on[walk](C, X, Key)  :- by_slot_c[walk](C, A, K, Key), holds_new[walk](A, K, X), not holds_other[walk](A, K, X).
+by_slot_c[walk](C, A, K, Key) :- typed_at[walk](C, slot(_, Key)), member_call[flow](C, R, Key), mem[walk](R, T, K), in_class[walk](T, A).
+exact_at[walk](C) :- exact_on[walk](C, _, _).
 in_slot[walk](C)    :- by_slot[walk](C, _).
 settled[walk](C, F) :- resolves[code](C, F), not in_slot[walk](C).
 
