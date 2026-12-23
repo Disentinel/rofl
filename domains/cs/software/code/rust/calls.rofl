@@ -11,6 +11,11 @@
 --   fn_name[rust](F, Name)    the function or method F is named Name
 --   callers[rust](Name, C, F) every call C of a function or method named Name, in the function F
 --   callees[rust](Name, C, G) every call C written in a function named Name, and the function G it runs
+--   given_run[rust](C, G)  C runs G though it is not the function C names: G is handed to it by its name (`map(Term::int)`),
+--                         is called in the body of a macro of the crate, or is the `From` by which a `?` turns an error
+--   untyped[audit](C, Name) (types.rofl) the method call C whose receiver has no type here: nothing is guessed by its name
+--
+-- A receiver's type is types.rofl's, exact; what follows, `holds`, stands in only where that has none.
 --
 -- THE ABSTRACTION: a type of the standard library is a container without a face. What is inside `Option`, `Vec`,
 -- `Rc<RefCell<..>>`, a tuple or a reference is held by the whole, and a method the held type does not have
@@ -133,6 +138,14 @@ given_run[rust](C, G)  :- given_fn[rust](C, _, G), not crun_at[rust](C).
 given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
 given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
 fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).
+-- `?` turns the error into the one its function gives, by the `From` of the crate; where the type of the first is not known,
+-- by each `From` the second has
+given_run[rust](N, G)    :- turns_err[rust](N, D), from_fn[rust](D, G, T), err_type[rust](N, T).
+given_run[rust](N, G)    :- turns_err[rust](N, D), from_fn[rust](D, G, _), not err_known[rust](N).
+turns_err[rust](N, D)    :- rs_k[ast_rs](N, try_expression), fn_around[rust](F, N), declared[value](F, R), written[rust](R, T), targ[rust](T, 1, E), head_of[rust](E, D).
+from_fn[rust](D, G, T)   :- op_impl[rust](D, "From", G), param[value](G, 0, P), declared[value](P, Tn), written[rust](Tn, T).
+err_type[rust](N, E)     :- rs_k[ast_rs](N, try_expression), passes[value](N, X), ty[rust](X, T), targ[rust](T, 1, E).
+err_known[rust](N)       :- err_type[rust](N, _).
 -- the body of a macro of the crate, written out where the macro is called
 given_run[rust](C, G)   :- callee[value](C, F), denotes[rust](F, M), macro_runs[rust](M, G).
 names_fn[rust](A, G)    :- is_value[rust](A), denotes[rust](A, G), fn_item[rust](G), not mark[value](A, this).

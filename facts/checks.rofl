@@ -6685,6 +6685,28 @@ check_file("rust_oracle", "domains/cs/software/code/rust/std/oracle.rofl").
 check_file("rust_oracle", "examples/rust/oracle/expected.rofl").
 check_file("rust_oracle", "examples/rust/oracle/facts.rofl").
 check_opt("rust_oracle", one_engine, rust).
+-- who runs whom in Rust and what fails (rust/types.rofl, calls.rofl, std/errors.rofl) against examples/rust/runs, a crate
+-- that was run: expected.rofl is the record its verify/ wrote. runs_score(H, M, X). Rust only, as rust_oracle
+check_world("rust_runs").
+check_file("rust_runs", "domains/cs/software/code/roles/roles.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/rs-roles.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/names.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/types.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/calls.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/flow.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/qname.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/values.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/effects.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/strings.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/guards.rofl").
+check_file("rust_runs", "domains/cs/software/code/graph/effects/vocabulary.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/std/facts/std-surface.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/std/std-effects.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/std/errors.rofl").
+check_file("rust_runs", "domains/cs/software/code/rust/std/runs-oracle.rofl").
+check_file("rust_runs", "examples/rust/runs/expected.rofl").
+check_file("rust_runs", "examples/rust/runs/facts.rofl").
+check_opt("rust_runs", one_engine, rust).
 -- what a Rust function does with its inputs (rust/summaries.rofl, summary[rust]) against examples/rust/summaries: what
 -- each function of src/ hands from a parameter, self or a field to its result, a field, a &mut parameter or an effect's
 -- argument, said in expected.rofl before the rules and asserted by verify/ under cargo run; sum_score(H, M, W, N). Rust

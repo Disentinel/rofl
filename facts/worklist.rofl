@@ -4813,3 +4813,21 @@ work_state(w_js_conversion_of_a_handed_object, open).
 work(w_js_new_this_in_a_static,
   "`new this()` IN A STATIC METHOD (2026-12-22). `static getInstance(k) { this.instances.set(k, new this(k)); return this.instances.get(k) }` (eslint, source-code-traverser.js:252): the walk does not know that `this` of a static method is the class, so a call on what getInstance gives back runs nothing (9 calls of eslint's lib). Next: `this` of a static method as the class it was called on, and a static Map as a field of the class.").
 work_state(w_js_new_this_in_a_static, open).
+work(w_rs_disk_failure_panics,
+  "A FULL DISK OR A CLOSED PIPE PANICS WHERE THE ENGINE SHOULD SAY SO (2026-12-23, asked of @rust_std over rust/rofl/src: `panic_at[error](N, outside)`). 17 places unwrap what the disk, a pipe or a process gave: bin/rofl/render.rs 1834, 2032, 2033; seed.rs 482 (stdin); mesh/mod.rs 759, 1804, 2829, 3214, 3548, 3682; mesh/survey.rs 9; mesh/wfs.rs 72; and current_exe in mesh/mod.rs 710, 938. The goal says: where the disk runs out the engine says so, it does not die. Next: each as an error that names the file, exit 5 or 2.").
+work_state(w_rs_disk_failure_panics, open).
+work(w_rs_read_failure_is_an_empty_answer,
+  "A READ THAT FAILS IS TAKEN FOR NOTHING THERE (2026-12-23, `lost_outside[error](N)` over rust/rofl/src, 201 places, read by hand down to the ones that can change an answer). mesh/wfs.rs 128 (what a round assumes), 158 and 322 (what a round printed, unwrap_or_default; the status is looked at, the read is not), 410 (shrug_round drops any failure), 461; mesh/mod.rs 1343, 1474, 3718 (boot.rofl unreadable gives no heads); bin/rofl/load.rs 1511, 1668. A bad disk there is a wrong answer, not a refusal. Next: pass each error up.").
+work_state(w_rs_read_failure_is_an_empty_answer, open).
+work(w_rs_ring1_code_nobody_calls,
+  "489 LINES OF THE ENGINE NOBODY CALLS (2026-12-23, `unused_fn[code](F, nobody)` over rust/rofl/src, then a search of rust/, scripts/ and scanners/): ring1_preds.rs, ring1_tok.rs and ring1_tables.rs, which scanners/ring1_predgen.ts and ring1_spangen.ts write and no code or test reads; ring1_lexer::states; Journal::text_of. Only tests call Session::swap_delta, retract_facts_delta, retract_facts_one_by_one, replay, Demand::answers_on_demand, staged_text, Store::eval_of. Next: delete the first group with its generators, or say what it is kept for.").
+work_state(w_rs_ring1_code_nobody_calls, open).
+work(w_mesh_print_leaves_out_let_go,
+  "`rofl mesh --print R` AND THE STATE OF `rofl load` LEAVE A RELATION OUT IN SILENCE (2026-12-23). A relation of a lower stage nothing above reads is let go (mesh/mod.rs, let_go), and it is matched by its bare name, so R[book] printed is an empty list with no word said; `--ask` answers it, and MESH_REQ_ROUND=1 keeps it. call_arg[code] of parity_polyglot is out of the state so. Next: a relation asked for by --print is kept, and the state says what it left out.").
+work_state(w_mesh_print_leaves_out_let_go, open).
+work(w_lint_blind_inside_a_term,
+  "THE LINT TAKES PREMISES THAT MEET ONLY INSIDE A TERM FOR A CROSS PRODUCT, AND MISSES ONE THAT IS (2026-12-23). `env(gs(D, J, X), P, X) :- has_ty(gs(D, J, X)), dparam(D, P, J)` is called one and is joined by D and J; `ran(W, _), kput(_, lit(L), _, _)` was one, over 9 M rows, and was not named. And an alarm names the relation and the shape, not the rule: a relation of 60 rules is read whole to find it. Next: cs_slotvar opens a term, and the alarm carries the rule's file and line.").
+work_state(w_lint_blind_inside_a_term, open).
+work(w_rust_model_does_not_drop,
+  "THE CALLS A SCOPE'S END WRITES (2026-12-23). `Drop::drop` of a value that goes out of scope is a call of the crate @rust does not say, so what a drop does outside (a file removed, a socket closed) and a panic in it are not of the function that owned the value. starts[rust] takes each such `drop` for a beginning. Next: the drop at the end of the scope that owns a value of a known type, with a case in examples/rust/runs.").
+work_state(w_rust_model_does_not_drop, open).

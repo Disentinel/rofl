@@ -562,6 +562,7 @@ rs_op_trait("+", "Add"). rs_op_trait("-", "Sub"). rs_op_trait("*", "Mul"). rs_op
 rs_op_trait("|", "BitOr"). rs_op_trait("&", "BitAnd"). rs_op_trait("^", "BitXor").
 implicit[rust](N, G, operator) :- binary[value](N, Op, L, _), rs_compare(Op, Tr), ty[rust](L, T), head_of[rust](T, D), op_impl[rust](D, Tr, G).
 implicit[rust](N, G, operator) :- binary[value](N, Op, L, _), rs_op_trait(Op, Tr), ty[rust](L, T), head_of[rust](T, D), op_impl[rust](D, Tr, G).
+read_at[rust](N, T0, T) :- implicit[rust](N, G, operator), binary[value](N, _, L, _), ty[rust](L, T), declared[value](G, R), written[rust](R, T0).
 -- `for x in it`: the crate's own iterator
 implicit[rust](V, G, iterate) :- iterates[value](_, _, V), ty[rust](V, T), head_of[rust](T, D), op_impl[rust](D, "Iterator", G), key[value](G, "next").
 implicit[rust](V, G, iterate) :- iterates[value](_, _, V), ty[rust](V, T), head_of[rust](T, D), op_impl[rust](D, "IntoIterator", G).

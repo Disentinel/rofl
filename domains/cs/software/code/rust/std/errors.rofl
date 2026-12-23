@@ -159,9 +159,10 @@ rs_panics(seq, "insert"). rs_panics(seq, "copy_from_slice"). rs_panics(seq, "clo
 rs_panics(seq, "swap"). rs_panics(cell, "borrow"). rs_panics(cell, "borrow_mut"). rs_panics(seq, "chunks_exact").
 panic_at[error](C, library) :- std_call[rust](C, R, Name), rs_panics(K, Name), ty[rust](R, T), std_kind[rust](T, K).
 
-panics[error](F, How) :- panic_at[error](N, How), fn_around[rust](F, N).
+panics[error](F, How) :- panic_at[error](N, How), fn_around[rust](F, N), not caught[error](N).
 panics[error](F, How) :- panics[error](G, How), runs[rust](C, G), fn_around[rust](F, C), not caught[error](C).
 -- what a closure given to `catch_unwind` runs does not get out
 caught[error](C) :- in_catch[error](_, C).
 catches[error](W) :- callee[value](W, F), member[value](F, _, "catch_unwind").
+catches[error](W) :- callee[value](W, F), ref[value](F, "catch_unwind").
 nearest in_catch[error](W, N) of parent[tree](W, N) where catches[error](W).

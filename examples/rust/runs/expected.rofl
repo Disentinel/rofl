@@ -1,0 +1,63 @@
+-- expected.rofl — WHAT src/ DID WHEN IT RAN. Written by verify/ (`cargo run > ../expected.rofl` there), not by hand:
+--   saw_call(F, G)         F called G
+--   saw_gave(F, K)         F, run, gave an `Err` (K err) or a `None` (none) back
+--   saw_panic(F, File, L)  F, run, panicked, and the panic started at the line L
+--   saw_fine(F)            F, run, did neither
+edb(saw_call). edb(saw_gave). edb(saw_panic). edb(saw_fine).
+crate_name("lib.rs", "runs").
+saw_fine("through_a_generic").
+saw_fine("through_a_parameter").
+saw_fine("through_deref").
+saw_fine("through_an_index").
+saw_fine("through_an_operator").
+saw_fine("through_the_library").
+saw_fine("through_a_const").
+saw_fine("by_name_to_the_library").
+saw_fine("by_name_to_the_crate").
+saw_fine("by_a_macro").
+saw_fine("through_a_trait").
+saw_fine("a_trait_on_one_type").
+saw_gave("passed_up", err).
+saw_fine("handled").
+saw_gave("nothing_there", none).
+saw_gave("turned", err).
+saw_gave("mapped", err).
+saw_gave("no_such_file", err).
+saw_fine("lost").
+saw_panic("unwrapped", "fails.rs", 71).
+saw_panic("file_unwrapped", "fails.rs", 75).
+saw_panic("asserted", "fails.rs", 79).
+saw_panic("below", "fails.rs", 79).
+saw_panic("past_the_end", "fails.rs", 89).
+saw_panic("by_zero", "fails.rs", 93).
+saw_fine("caught").
+saw_fine("sure").
+saw_call("a_trait_on_one_type", "Dog::say").
+saw_call("apply", "twice").
+saw_call("below", "asserted").
+saw_call("by_a_macro", "step").
+saw_call("by_name_to_the_crate", "apply").
+saw_call("by_name_to_the_library", "Cat::old").
+saw_call("by_name_to_the_library", "twice").
+saw_call("caught", "asserted").
+saw_call("handled", "number").
+saw_call("mapped", "number").
+saw_call("nothing_there", "first_of").
+saw_call("number", "Bad::from").
+saw_call("passed_up", "number").
+saw_call("through_a_const", "Cat::age").
+saw_call("through_a_generic", "Dog::age").
+saw_call("through_a_generic", "Held::get").
+saw_call("through_a_parameter", "Cat::age").
+saw_call("through_a_parameter", "same").
+saw_call("through_a_trait", "Cat::say").
+saw_call("through_a_trait", "Dog::say").
+saw_call("through_an_index", "Cat::age").
+saw_call("through_an_index", "Row::index").
+saw_call("through_an_operator", "Cat::add").
+saw_call("through_an_operator", "Cat::age").
+saw_call("through_deref", "Boxed::deref").
+saw_call("through_deref", "Dog::age").
+saw_call("through_the_library", "Dog::age").
+saw_call("turned", "first_of").
+saw_call("unwrapped", "first_of").

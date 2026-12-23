@@ -1580,6 +1580,20 @@ through `dyn` or a bound), and a closure handed to a function of the crate that 
 `rofl ask 'summary[rust](F, In, Out)' @rust_std code.rofl crate.rofl`. Checked by `npm test` as `rust_summaries`
 (`examples/rust/summaries`, `expected.rofl` written before the rules and asserted by `verify/` under `cargo run`;
 `sum_score(Hit, Missed, Wrong, N)`, 38, 0, 0 of 38).
+**Which function a Rust call runs, by the type of what it is called on**: `callers[rust]`, `callees[rust]` and
+`runs[rust](C, G)` of `@rust` go by `ty[rust](E, T)` (`domains/cs/software/code/rust/types.rofl`): the type of an
+expression through fields, generics, traits, `Deref`, `Index`, operators, a closure's parameter and the methods of the
+standard library by what they give. A call the compiler writes is said too (`*b`, `v[i]`, `a + b`, a `?` that turns its
+error by `From`), and a function handed on by its name. A receiver of no known type is a row of `untyped[audit](C, Name)`,
+and nothing is guessed by the method's name. Against the calls rustc lists for this engine, 10 284 of 10 436; against a
+run under callgrind 5 260 of 5 284. **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
+a `pub` function another crate calls is said as well.
+**What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
+not read, `outside` for the disk, a process, the network), `early[error](N, K)` the `?` it leaves by,
+`swallowed[error](N, How)` where an error is dropped and `lost_outside[error](N)` where it was one from outside,
+`panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
+an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 40, 0, 1).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,

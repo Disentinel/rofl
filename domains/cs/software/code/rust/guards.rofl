@@ -4,6 +4,8 @@
 --   completes_abruptly[code](X)   X never completes normally: it returns, breaks, continues or diverges
 --   always_throws[code](F)        the function F never returns: its body diverges (`panic!`, a call of such a function)
 --   after_abrupt[code](S)         S follows, in its block, a step that completes abruptly: it never runs
+--   unused_fn[code](F, Who)   no path from `main`, nor from what the library or a static calls, runs F: `nobody`, or only
+--                         `tests` do. A `pub` function is said too: another crate may still call it
 --   may_not_be_reached[code](F)   no path from `main` runs F for sure: every call of it is guarded or in such a function
 --
 -- What guards: an arm of `if`, `match`, `&&`, `||`, a loop's body, the `else` of `let .. else` (executes_if, the
@@ -68,3 +70,18 @@ main_fn[code](F) :- fn_item[rust](F), target[value](F, N), binds[value](N, "main
 reached[code](F) :- main_fn[code](F).
 reached[code](F) :- ran[rust](W, F), not guarded[code](W), fn_around[rust](G, W), reached[code](G).
 may_not_be_reached[code](F) :- fn_item[rust](F), not reached[code](F).
+
+-- ===================================================================== WHAT NOTHING RUNS
+-- where a run may start: `main`, a function that answers a trait of another crate (`Drop`, `Display`), what a static holds
+starts[rust](F) :- main_fn[code](F).
+starts[rust](F) :- has[value](I, F), fn_item[rust](F), implements[value](I, T), not denoted[rust](T).
+starts[rust](F) :- runs[rust](C, F), not in_a_fn[rust](C).
+in_a_fn[rust](C) :- fn_around[rust](_, C).
+is_test[rust](F) :- decorated[value](A, F), key[value](A, "test"), fn_item[rust](F).
+used[rust](F, run)   :- starts[rust](F).
+used[rust](F, tests) :- is_test[rust](F).
+used[rust](F, Who)   :- used[rust](G, Who), fn_calls[rust](G, F).
+used_by_run[rust](F) :- used[rust](F, run).
+used_at_all[rust](F) :- used[rust](F, _).
+unused_fn[code](F, tests)  :- used[rust](F, tests), not used_by_run[rust](F), not is_test[rust](F).
+unused_fn[code](F, nobody) :- fn_item[rust](F), body[value](F, _), not used_at_all[rust](F).
