@@ -124,7 +124,8 @@ kept[walk](A, K, V) :- in_class[walk](T, A), puts[walk](T, K, V).
 kept[walk](A, K, V) :- field[walk](A, K, V), not is_fn[walk](V).
 kept[walk](A, K, V) :- field[walk](A, K, V), is_fn[walk](V), not member_fn[walk](V).
 member_fn[walk](M) :- this_of[walk](_, M), field[walk](_, _, M).
-member_fn[walk](M) :- ctor[walk](_, M).
+member_fn[walk](M) :- a_ctor[walk](M).
+a_ctor[walk](M) :- ctor[walk](_, M).
 member_fn[walk](M) :- class_method[code](_, M).
 back_to[walk](C, A) :- runs[walk](C, F), gives_back[walk](F, I), arg[walk](C, I, A).
 back_to[walk](C, R) :- runs[walk](C, F), gives_self[walk](F), callee[walk](C, N), mem[walk](N, R, _).
@@ -336,12 +337,8 @@ fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), not a_cto
 -- a field of the base class is filled by the constructor of every class that stands on it; an object of one of them is made by
 -- its own constructor, by the nearest above, or by one of a class below, and by no brother's
 fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), class_of[walk](O, CD), makes[walk](CD, M).
-a_ctor[walk](M) :- ctor[walk](_, M).
-makes[walk](CD, M) :- cls[walk](CD), ctor_near[walk](CD, M).
-makes[walk](CD, M) :- above[walk](B, CD), ctor[walk](B, M).
-ctor_near[walk](CD, M) :- ctor[walk](CD, M).
-ctor_near[walk](CD, M) :- stands_on[walk](CD, S), not own_ctor_of[walk](CD), ctor_near[walk](S, M).
-own_ctor_of[walk](CD) :- ctor[walk](CD, _).
+makes[walk](CD, M) :- builds[walk](CD, M).
+makes[walk](CD, M) :- above[walk](B, CD), builds[walk](B, M).
 lands[walk](A, J) :- fed[walk](o(X, W, E), M, I, J), runs_on[walk](o(X, W, E), C, M), arg[walk](C, I, A).
 fed_new[walk](X, W, E, I, J) :- fed[walk](o(X, W, E), M, I, J), runs[walk](E, M).
 lands[walk](A, J) :- fed_new[walk](X, _, E, I, J), arg[walk](E, I, A), not outer[walk](E, I).
@@ -416,9 +413,9 @@ plain[walk](C) :- callee[walk](C, _), not sup[walk](C).
 -- `new Uri(..)` of a class with no constructor of its own runs the nearest one above it
 no_ctor[walk](CD) :- cls[walk](CD), not has_ctor[walk](CD).
 has_ctor[walk](CD) :- ctor[walk](CD, _).
-made_by[walk](CD, M) :- ctor[walk](CD, M).
-made_by[walk](CD, M) :- no_ctor[walk](CD), stands_on[walk](CD, S), made_by[walk](S, M).
-runs_plain[walk](E, M) :- new[walk](E, CD), no_ctor[walk](CD), made_by[walk](CD, M).
+builds[walk](CD, M) :- ctor[walk](CD, M).
+builds[walk](CD, M) :- no_ctor[walk](CD), stands_on[walk](CD, S), builds[walk](S, M).
+runs_plain[walk](E, M) :- new[walk](E, CD), no_ctor[walk](CD), builds[walk](CD, M).
 -- A FUNCTION IS ASKED ONCE. All that is asked of its result is one job, `rt(F)`; of its parameter I, `as(F, I)`.
 -- The job travels as one and is opened only where a value is born, and there only the keys the value
 -- has are taken: so the askers of a function are not multiplied by the places on the way.

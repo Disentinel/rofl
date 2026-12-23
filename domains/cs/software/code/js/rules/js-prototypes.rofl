@@ -7,8 +7,9 @@ fn_class[walk](F)          :- fn_value[flow](F), node_of[flow](X, F), object_of[
 cls[walk](F)               :- fn_class[walk](F).
 ctor[walk](F, F)           :- fn_class[walk](F).
 in_class[walk](T, F)       :- this_of[walk](T, F), fn_class[walk](F).
-new[walk](E, F)            :- construct[value](E), callee[value](E, X), node_of[flow](X, F), fn_class[walk](F).
-new_at[walk](E)            :- construct[value](E), callee[value](E, X), node_of[flow](X, F), fn_class[walk](F).
+new[walk](E, F)            :- new_fn[walk](E, F).
+new_said[walk](E)          :- new_fn[walk](E, _).
+new_fn[walk](E, F)         :- construct[value](E), callee[value](E, X), node_of[flow](X, F), fn_class[walk](F).
 
 proto_read[walk](P, X)     :- object_of[code](P, X), prop_name[code](P, _, "prototype").
 stands_for[walk](X, CD)    :- proto_read[walk](_, X), node_of[flow](X, CD), cls[walk](CD).

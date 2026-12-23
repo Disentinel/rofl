@@ -117,7 +117,8 @@ stands_on[walk](CD, SD)    :- super_of[flow](CD, SD).
 -- a base made elsewhere (`cls => class extends cls`, `extends mix(A)`) is asked of the walk
 base_asked[walk](CD, S)  :- extends[value](CD, S), class_like[flow](CD), not super_of[flow](CD, _).
 new[walk](E, CD)       :- new_of[flow](E, CD).
-new_at[walk](E)        :- new_of[flow](E, _).
+new_at[walk](E)        :- new_said[walk](E).
+new_said[walk](E)      :- new_of[flow](E, _).
 this_of[walk](T, M)       :- this_host[flow](M, T).
 tcls[walk](T, CD)      :- class_field_this[flow](CD, P), this_host[flow](P, T).
 tcls[walk](T, CD)      :- static_block_of[flow](CD, SB), this_host[flow](SB, T).

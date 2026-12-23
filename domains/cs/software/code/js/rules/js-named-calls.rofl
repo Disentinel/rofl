@@ -167,8 +167,6 @@ own_again[walk](E, A)      :- made_as_this[walk](E, _), arg_at[flow](E, _, A), o
 new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), object_of[code](X, _), not new_said[walk](E).
 new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), sees_binder[code](X, D), decl_value[flow](D, _), not new_said[walk](E).
 new_open[walk](E, X)       :- construct[value](E), callee[value](E, X), param[walk](X, _, _), not new_said[walk](E).
-new_said[walk](E)          :- new_of[flow](E, _).
-new_said[walk](E)          :- construct[value](E), callee[value](E, X), node_of[flow](X, F), fn_class[walk](F).
 new[walk](E, CD)           :- does[walk](CD, run(E)), cls[walk](CD).
 does[walk](CD, J)          :- need[walk](O, "constructor", J), class_of[walk](O, B), stands_as[walk](O, B, CD).
 stands_as[walk](O, B, B)   :- class_of[walk](O, B).

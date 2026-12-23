@@ -2515,8 +2515,8 @@ may_be[flow](E, node, V) :- cjs_named[flow](E, X), node_of[flow](X, V).
 cjs_named[flow](E, X)    :- cjs_name[code](E, N, T), cjs_exports[flow](T, V), member_value[flow](V, N, X).
 cjs_default[code](E, T)  :- imports_default[code](L, D, File), module_target[code](D, T), cjs_file[code](T), top_read[code](E, L, File).
 cjs_name[code](E, N, T)  :- imports_name[code](L, N, D, File), module_target[code](D, T), cjs_file[code](T), top_read[code](E, L, File).
-cjs_file[code](File)     :- cjs_module_exports[code](_, File).
 cjs_file[code](File)     :- free_global[code](_, "exports", File).
+cjs_file[code](File)     :- free_global[code](_, "module", File).
 
 -- The frontier: a module this corpus does not contain, one row per module.
 import_outside_corpus[audit](Src, File) :- site_source[code](N, Src), site_file[code](N, File),
