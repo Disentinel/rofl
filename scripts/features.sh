@@ -13,7 +13,7 @@ ref=${2:-HEAD}
 rofl=rust/target/${ROFL_PROFILE:-release}/rofl
 cargo build --release -q --manifest-path domains/cs/software/code/rust/scanner/rs_tree/Cargo.toml
 scan=domains/cs/software/code/rust/scanner/rs_tree/target/release/rs_tree
-model="boot.rofl domains/cs/software/code/roles/roles.rofl domains/cs/software/code/rust/rs-roles.rofl domains/cs/software/code/rust/names.rofl domains/cs/software/code/rust/calls.rofl domains/cs/software/code/rust/flow.rofl domains/cs/software/code/rust/qname.rofl models/engine/features.rofl"
+model="boot.rofl domains/cs/software/code/roles/roles.rofl domains/cs/software/code/rust/rs-roles.rofl domains/cs/software/code/rust/names.rofl domains/cs/software/code/rust/types.rofl domains/cs/software/code/rust/calls.rofl domains/cs/software/code/rust/flow.rofl domains/cs/software/code/rust/qname.rofl models/engine/features.rofl"
 # a tree's features are kept under what they are a function of: the scanner and the model
 out=.cache/engine/features/$(cat domains/cs/software/code/rust/scanner/rs_tree/src/main.rs $model models/engine/feature-hit.rofl | cksum | cut -d' ' -f1)
 mkdir -p $out
