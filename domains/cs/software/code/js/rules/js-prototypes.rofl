@@ -4,6 +4,8 @@
 --   stands_for[walk](E, CD)   E is written for the class CD      proto[walk](P, CD)   for the prototype of CD
 --   on_proto[walk](CD, K, V)  the prototype holds V under K      key_text_of[walk](E, K)   the names E is, by the text around it
 fn_class[walk](F)          :- fn_value[flow](F), node_of[flow](X, F), object_of[code](P, X), prop_name[code](P, _, "prototype").
+-- ...or one that only fills what `new` made: `function Context(o) { this.server = o.server }`, `new Context(o)`
+fn_class[walk](F)          :- construct[value](E), callee[value](E, X), node_of[flow](X, F), fn_value[flow](F), this_of[walk](_, F).
 cls[walk](F)               :- fn_class[walk](F).
 ctor[walk](F, F)           :- fn_class[walk](F).
 in_class[walk](T, F)       :- this_of[walk](T, F), fn_class[walk](F).

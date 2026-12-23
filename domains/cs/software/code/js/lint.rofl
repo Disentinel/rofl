@@ -40,6 +40,9 @@ lint_instance(hands_run, 1, 2).
 lint_no_instance(handed_as, "a call and what its argument is written as, not what it runs").
 shape_ok(fed, instances_meet, "names_the_instance: the object O is on the row, and the constructor is one that makes an object of its class. 2405 vscode files: no more firings than before the arm").
 shape_ok(has_k, instances_meet, "one_fact_of_the_class: the keys of the class of one `new`, a class has them whoever makes it").
+shape_ok(from_option, instances_meet, "one_fact_of_the_class: which key of which parameter of the constructor a field is filled from; the object is named where it is read, in fed").
+shape_ok(from_out, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
+shape_ok(from_up, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
 shape_ok(obj_k, instances_meet, "one_fact_of_the_class: the keys of the class of the object on the row").
 shape_ok(value_of, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 lint_instance(may_resolve, 1, 2).

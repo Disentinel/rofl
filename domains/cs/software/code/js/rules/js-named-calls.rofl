@@ -120,7 +120,14 @@ put_at[walk](F, O)         :- describes[walk](F, O).
 param[walk](T, F, -1)      :- describes[walk](F, _), this_of[walk](T, F).
 describes[walk](F, O)      :- description[walk](O, D), described[walk](D, V), node_of[flow](V, F), fn_value[flow](F).
 description[walk](O, D)    :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 0, O), arg_at[flow](C, 2, D), not prop_name[code](O, _, "prototype").
-description[walk](O, D)    :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 0, O), arg_at[flow](C, 1, L), has[walk](L, _, D), not prop_name[code](O, _, "prototype").
+description[walk](O, D)    :- described_by[walk](C, O, _, D), not prop_name[code](O, _, "prototype").
+-- the descriptions of `Object.defineProperties(o, L)`: written in place, or in a constant and filled later, `L[m] = { value: f }`
+described_by[walk](C, O, K, D) :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 0, O), arg_at[flow](C, 1, L), node_of[flow](L, N), described_in[walk](N, K, D).
+described_in[walk](N, K, D)    :- list_of_these[walk](N), has[walk](N, K, D).
+described_in[walk](N, K, D)    :- list_of_these[walk](N), node_of[flow](X, N), named_store[walk](X, K, D).
+list_of_these[walk](N)         :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 1, L), node_of[flow](L, N).
+-- `o[m] = v`, the names m is by the text around it
+named_store[walk](O, K, V)     :- computed_key[code](L, KN), assign[value](A, L, V), plain_assign[flow](A), object_of[code](L, O), key_text_of[walk](KN, K).
 puts[walk](O, K, V)        :- by_description[walk](O, K, D), described[walk](D, V).
 -- a function put on o is run, too, on what is made from o: `const res = Object.create(base)`, `this` in `base.send` is res
 put_at[walk](F, C)         :- put_at[walk](F, O), node_of[flow](O, N), base_node[walk](C, N).
@@ -128,7 +135,9 @@ base_node[walk](C, N)      :- created_from[walk](C, P), node_of[flow](P, N).
 by_description[walk](C, K, D) :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 1, L), has[walk](L, K, D).
 getter[walk](F)            :- by_description[walk](_, _, D), has[walk](D, "get", V), node_of[flow](V, F), fn_value[flow](F).
 by_description[walk](O, K, D) :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 0, O), arg_at[flow](C, 1, N), key_text_of[walk](N, K), arg_at[flow](C, 2, D), not proto[walk](O, _).
-by_description[walk](O, K, D) :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 0, O), arg_at[flow](C, 1, L), has[walk](L, K, D), not proto[walk](O, _).
+by_description[walk](O, K, D) :- described_as[walk](O, K, D), not proto[walk](O, _).
+described_as[walk](O, K, D)   :- described_by[walk](_, O, K, D).
+puts[walk](O, K, V)        :- named_store[walk](O, K, V).
 given_this[walk](F)        :- says_this[walk](F), not class_method[code](_, F), not obj_method[code](_, F), not fn_class[walk](F).
 says_this[walk](F)         :- this_of[walk](_, F).
 -- WHAT A FUNCTION WAS HANDED IS HANDED ON WHOLE: `g(...args)` with its rest parameter, `g.apply(this, arguments)`. The
@@ -198,3 +207,30 @@ copied_on[walk](E)         :- does[walk](E, put(copied, _)), born[walk](E).
 mem[walk](U, C, nth(I))    :- apart[walk](D, C), destructures_at[code](D, L, I, File), binder_read[code](D, L, File, U).
 known[walk](nth(I))        :- apart[walk](D, _), destructures_at[code](D, _, I, _).
 apart[walk](D, C)          :- decl_value[flow](D, C), resolves[code](C, F), returns[flow](F, A), array[value](A).
+
+-- `f.bind(o)` IS f; `f.bind(o, a)` is f with its first arguments said: a call C of it runs f as the call `bd(C, B)`, whose arguments are
+-- those of the bind B and then those of C
+takes[walk](B, F)          :- binds_fn[walk](B, F, N), N < 2.
+binds_fn[walk](B, F, N)    :- member_call[flow](B, F, "bind"), arg_count[code](B, N).
+born[walk](B)              :- says_args[walk](B, _, _).
+says_args[walk](B, F, S)   :- binds_fn[walk](B, F, N), N > 1, S is N - 1.
+does[walk](F, run(bd(C, B)))  :- bound_call[walk](C, B), says_args[walk](B, F, _).
+bound_call[walk](C, B)     :- does[walk](B, run(C)), says_args[walk](B, _, _), callee[walk](C, _).
+lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), arg_at[flow](B, I, A), J is I - 1.
+lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), says_args[walk](B, _, S), arg_at[flow](C, I, A), J is S + I.
+handed_by[walk](F, J, A)   :- lent[walk](X, J, A), runs_plain[walk](X, F).
+result[walk](bd(C, B), J)  :- bound_call[walk](C, B), result[walk](C, J).
+enters[walk](C, F)         :- runs[walk](bd(C, _), F).
+
+-- `Object.assign(create(), { more })` is the object it copied onto
+takes[walk](C, T)          :- merge_to_arg[flow](T, C).
+-- `this` in a method written in an object that is copied is what it was copied onto: `Object.assign(o, { m() { this.x } })`
+does[walk](T, J)           :- copied_this[walk](X, T), does[walk](X, J).
+copied_this[walk](X, T)    :- copies[walk](_, T, S), node_of[flow](S, O), in_literal[walk](X, O).
+
+-- A FIELD FILLED FROM AN OBJECT OF OPTIONS: `constructor({ server }) { this.server = server }`, `this.server = opts.server`. What one
+-- object holds there is what the call that made it handed under that key
+fed[walk](O, M, I, th(read(K), J)) :- of[walk](O, P, J), from_option[walk](P, M, I, K), class_of[walk](O, CD), makes[walk](CD, M).
+th[walk](read(K), J)       :- of[walk](_, P, J), from_option[walk](P, _, _, K).
+from_option[walk](key(A, F), M, I, K) :- src[walk](key(A, F), E), mem[walk](E, R, K), is_param[walk](R, M, I), ctor[walk](_, M).
+bound[walk](M)             :- from_option[walk](_, M, _, _).
