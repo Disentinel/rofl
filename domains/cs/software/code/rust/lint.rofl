@@ -143,7 +143,8 @@ shape_ok(moved_on, twin_bodies, "two_words: the shared body is one of the ways t
 shape_ok(holds_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(stood_at, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(written, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(implicit, cross_product, "small_sides: `for` over a type parameter asks for `next` and `into_iter`, two words").
+shape_ok(tmay, word_first, "small_side: the methods the crate gives to numbers, a few names").
+shape_ok(comes_as, project_then_negate, "one_to_one: an argument lends one parameter").
 shape_ok(comes, instance_lost, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it, so what it does with its parameter it does for each of them").
 shape_ok(fits, instance_lost, "one_fact_of_the_class: a generic function is compiled for each type that comes to it, whichever call brings it, so what it does with its parameter it does for each of them").
 shape_ok(fv, instances_meet, "known_loss: a store in a shared function puts each value that comes on each object that comes").

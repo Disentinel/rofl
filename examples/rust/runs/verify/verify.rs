@@ -1,7 +1,7 @@
 // Runs every function of ../src and prints what happened, the text of ../expected.rofl after its header: who ran whom
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.
-use runs::{calls, drops, fails, generics, rec, traits};
+use runs::{calls, drops, fails, generics, macros, rec, traits};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -60,6 +60,8 @@ fn main() {
         traits::an_associated_type(), traits::a_function_of_a_parameter(), traits::a_where_bound(), traits::an_impl_for_every_type(),
         traits::through_an_alias(), traits::from_the_left(), traits::by_the_right_side(), traits::by_the_right_side_again(), traits::added_in_place(),
         traits::the_rest_by_default(),
+        macros::functions_it_writes(), macros::methods_it_writes(), macros::an_impl_for_each(), macros::a_macro_in_a_macro(), macros::the_arm_taken(),
+        macros::an_index_of_the_crate(), macros::an_impl_of_a_generic_trait(),
         generics::by_an_argument(), generics::through_a_second_generic(), generics::the_traits_and_not_its_own(), generics::in_a_field(),
         generics::in_a_dyn(), generics::by_an_associated_type(), generics::by_the_other_associated_type(), generics::by_what_is_put(),
     );

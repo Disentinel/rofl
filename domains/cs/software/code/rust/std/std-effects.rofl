@@ -261,8 +261,9 @@ generic_word(Ty) :- denotes[rust](Ty, P), decl[type](P, param).
 -- a call nothing says: the library's, and open
 -- a path in an attribute (`#![cfg_attr(not(feature = "std"), no_std)]`, `#[repr(align(8))]`) or in `cfg!(not(unix))`
 -- reads as a call, and is none
-rs_attr_node(A) :- rs_k[ast_rs](A, attribute_item).
-rs_attr_node(A) :- rs_k[ast_rs](A, inner_attribute_item).
+rs_attr_node(A) :- rs_k[ast_rs](A, K), rs_attr_kind(K).
+edb(rs_attr_kind).
+rs_attr_kind(attribute_item). rs_attr_kind(inner_attribute_item).
 rs_attr_node(A) :- rs_k[ast_rs](A, macro_invocation), child[ast_rs](A, macro, 0, N), rs_text[ast_rs](N, "cfg").
 nearest in_rs_attr(A, N) of parent[tree](A, N) where rs_attr_node(A).
 open_site(C) :- mark[value](C, call), not own_call(C), not said(C), not in_rs_attr(_, C).
