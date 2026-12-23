@@ -4,6 +4,7 @@
 lint_inside(T, X) :- cs_part(T), T = arg(X, _).
 lint_inside(T, X) :- cs_part(T), T = arg(_, X).
 lint_inside(T, X) :- cs_part(T), T = src(X).
+lint_inside(T, X) :- cs_part(T), T = of(X).
 
 -- where the call or the object is lost, and why it stays
 shape_ok(effect_of, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
@@ -15,7 +16,7 @@ shape_ok(own_call, twin_bodies, "two_words: the shared body is one of the ways t
 shape_ok(resolved, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(gives_other, project_then_negate, "small_sides: a table of the library's methods, by type and name (read 2026-12-23)").
 shape_ok(panics, instance_lost, "one_fact_of_the_class: running a function may panic as what it calls may, whichever call").
-shape_ok(handed_fn, instance_lost, "known_loss: a parameter that is called fails as any function some call hands it, and that failure then leaves by every call of the function (w_rust_error_of_a_handed_function)").
+shape_ok(handed_fn, instance_lost, "one_fact_of_the_class: inside the function a parameter may fail as any function some call hands it; what a call gives goes by its own (hands_at)").
 lint_no_instance(rs_keeps, "a call and its own receiver, both written at one place").
 shape_ok(pattern_of, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(rs_goal, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").

@@ -4830,7 +4830,13 @@ work(w_lint_blind_inside_a_term,
 work_state(w_lint_blind_inside_a_term, open).
 work(w_rust_model_does_not_drop,
   "THE CALLS A SCOPE'S END WRITES (2026-12-23). `Drop::drop` of a value that goes out of scope is a call of the crate @rust does not say, so what a drop does outside (a file removed, a socket closed) and a panic in it are not of the function that owned the value. starts[rust] takes each such `drop` for a beginning. Next: the drop at the end of the scope that owns a value of a known type, with a case in examples/rust/runs.").
-work_state(w_rust_model_does_not_drop, open).
+work_state(w_rust_model_does_not_drop, done).
+work(w_rust_macro_bodies,
+  "WHAT A macro_rules OF THE CRATE WRITES IS NOT READ (2026-12-23, `npm run rs:record`). An impl, a struct or a function a macro writes out is no declaration of @rust (`axis_iterator! { Children: next_sibling }` of comrak, whose `next` is then of no type: about 60 of its 105 missed calls), and a call inside a macro's body has no caller (`$e.prec_value()` of sqlparser, `field!(st, $j)` of petgraph). It is the largest cause left on foreign code. Next: rs_tree expands a macro_rules of the same crate where the pattern matches by tokens, each node keeping the line of the call.").
+work_state(w_rust_macro_bodies, open).
+work(w_rust_types_by_later_use,
+  "A TYPE THE COMPILER TAKES FROM A LATER USE IS UNKNOWN (2026-12-23, `npm run rs:record`): `let mut stack: Vec<_> = it.collect()`, `|v: Vec<_>|`, `let mut m = HashMap::new()` typed by its first insert, a closure bound to a name and called (`let node = |v| arena.alloc(..)`), arithmetic on an associated type (`a.perimeter() + b.perimeter()`). About a third of what @rust misses on foreign code. Next: the hole of a written type filled by what stands in it.").
+work_state(w_rust_types_by_later_use, open).
 -- HOLES OF @js SEEN AGAINST THE TESTS OF OTHER REPOSITORIES (2026-12-23, f_the_js_model_on_code_of_another_style): `npm run
 -- js:record` over knex, undici and redux-toolkit. A count is of pairs (a written call, a function it entered) the model
 -- does not name, sorted by the text of the line. Each has a small file in domains/cs/software/code/js/record/ways, whose
@@ -4873,4 +4879,4 @@ work(w_js_calls_with_an_origin_not_read_yet,
 work_state(w_js_calls_with_an_origin_not_read_yet, open).
 work(w_rust_error_of_a_handed_function,
   "AN ERROR A CLOSURE GIVES LEAVES BY EVERY CALL OF THE FUNCTION IT IS HANDED TO (2026-12-23). `fn each(f: impl Fn() -> Result<..>)` called twice, once with a closure that fails: raises[error] says both callers may fail (std/errors.rofl, handed_fn). Next: a function gives back what its parameter gave (summaries.rofl's dres(P) into res(F)), and the call puts its own closure there.").
-work_state(w_rust_error_of_a_handed_function, open).
+work_state(w_rust_error_of_a_handed_function, done).

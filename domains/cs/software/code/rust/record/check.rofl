@@ -1,0 +1,25 @@
+-- check.rofl — THE MODEL AGAINST A RUN: @rust over the sources, beside what the tests of the same sources did ([ran],
+-- seen.ts). A call here is one function of the sources entered straight from another, at the line the call is written.
+-- `n(What, F, Line, G)`: F called G there and the model names it or not, or the model names it and the run never saw it.
+asks(n).
+sealed(provenance).
+
+names[seen](F, G)     :- runs[rust](C, G), fn_around[rust](F, C).
+names_at[seen](F, L, G) :- runs[rust](C, G), not drops[rust](C, G), fn_around[rust](F, C), line[ast_rs](C, L), fn_item[rust](G).
+n[seen](found, F, L, G)  :- run[ran](F, L, G, _), names[seen](F, G).
+n[seen](missed, F, L, G) :- run[ran](F, L, G, _), not names[seen](F, G).
+n[seen](admits, F, L, G) :- n[seen](missed, F, L, G), fn_name[seen](G, Name), untyped[audit](C, Name), line[ast_rs](C, L), fn_around[rust](F, C).
+
+ran_line[seen](F, L)     :- run[ran](F, L, _, _).
+ran_pair[seen](F, G)     :- run[ran](F, _, G, _).
+n[seen](unseen, F, L, G) :- names_at[seen](F, L, G), ran_line[seen](F, L), not ran_pair[seen](F, G).
+n[seen](namesake, F, L, G) :- n[seen](unseen, F, L, G), fn_name[seen](G, Name), run[ran](F, L, H, _), fn_name[seen](H, Name).
+fn_name[seen](G, Name)   :- fn_item[rust](G), target[value](G, N), binds[value](N, Name).
+fn_name[seen](G, Name)   :- fn_item[rust](G), key[value](G, Name).
+n[seen](entered, F, 0, F) :- entered[ran](F).
+n[seen](never, F, 0, F)   :- fn_item[rust](F), not entered[ran](F).
+-- the `drop` a scope's end runs, by the function alone: the line is the brace that ends it
+drops[seen](F, G)          :- drops[rust](B, G), fn_around[rust](F, B).
+n[seen](dropped, F, 0, G)  :- dropped[ran](F, G), drops[seen](F, G).
+n[seen](kept, F, 0, G)     :- dropped[ran](F, G), not drops[seen](F, G).
+n[seen](undropped, F, 0, G) :- drops[seen](F, G), entered[ran](F), not dropped[ran](F, G).

@@ -1,0 +1,96 @@
+-- drops.rofl — THE CALLS THE END OF A SCOPE WRITES: `Drop::drop` of a value whose owner goes out of scope is a call of the
+-- function that owned it, so what the drop does outside (a file removed, a socket closed) and a panic in it are its own.
+--
+--   drops[rust](B, G)   the value the place B owns is dropped by G when B goes: B is a binding, a function's body
+--                                (its parameter), the argument of `drop(x)`, a place written over, or an expression nobody keeps (`f()?;`)
+--   owns_val[rust](X, D)         the expression or binding X is a value, not a reference to one, that has a D in it
+--   holds_ty[rust](T, D)         the type written at T has a D in it by value: `Option<Box<D>>`, and not `&D`
+--
+-- types.rofl looks through `&` as a method call does, so whether a value is owned is said here, from what makes it: a struct
+-- written out, a call whose function gives it by value, a name that owned it. A place moved whole (`f(x)`, `Some(x)`, the
+-- function's own answer) drops nothing: who takes it does. Not said: a value moved in one branch and left in the other, a
+-- temporary handed to the library, an `Rc` that others still hold (it is said to be dropped).
+
+holds_ty[rust](T, D) :- ty_leaf[rust](T), denotes[rust](T, D), own_type[rust](D), not decl[type](D, trait).
+holds_ty[rust](G, D) :- callee[type](G, H), denotes[rust](H, D), own_type[rust](D).
+holds_ty[rust](G, D) :- tyarg[rust](G, _, A), holds_ty[rust](A, D), not phantom[rust](G).
+holds_ty[rust](N, D) :- mark[type](N, array), nth[tree](N, _, E), holds_ty[rust](E, D).
+holds_ty[rust](N, D) :- rs_k[ast_rs](N, tuple_type), nth[tree](N, _, E), holds_ty[rust](E, D).
+holds_ty[rust](T, D) :- ref[type](T, "Self"), in_impl[rust](I, T), impl_type[rust](I, D).
+holds_ty[rust](T, D) :- denotes[rust](T, A), assign[type](A, _, T2), holds_ty[rust](T2, D).
+phantom[rust](G)     :- callee[type](G, H), type_word[rust](H, "PhantomData").
+phantom[rust](G)     :- callee[type](G, H), type_word[rust](H, "ManuallyDrop").
+
+-- a D has a drop of its own, or a part of it has
+drops_by[rust](D, G) :- op_impl[rust](D, "Drop", G), key[value](G, "drop").
+drops_by[rust](D, G) :- part_ty[rust](D, T), holds_ty[rust](T, D2), drops_by[rust](D2, G).
+part_ty[rust](D, T)  :- has[type](D, F), value[type](F, T).
+part_ty[rust](E, T)  :- variant_of[rust](V, E), has[type](V, F), value[type](F, T).
+droppable[rust](D)   :- drops_by[rust](D, _).
+
+-- what is owned: what makes a value, and what hands one on
+owns_val[rust](X, D) :- mark[value](X, object), ty[rust](X, t(D, _)), droppable[rust](D).
+owns_val[rust](X, D) :- makes_struct[rust](X, D), droppable[rust](D).
+owns_val[rust](X, D) :- makes_variant[rust](X, _, D), droppable[rust](D).
+owns_val[rust](C, D) :- crun[rust](C, G), gives_by_value[rust](G, D).
+gives_by_value[rust](G, D) :- declared[value](G, R), fn_item[rust](G), holds_ty[rust](R, D), droppable[rust](D).
+owns_val[rust](N, D) :- gives[value](N, X), owns_val[rust](X, D).
+owns_val[rust](N, D) :- rs_k[ast_rs](N, try_expression), passes[value](N, X), owns_val[rust](X, D).
+owns_val[rust](C, D) :- callee[value](C, F), ref[value](F, W), rs_ctor_of(W, _), nth[tree](C, _, X), owns_val[rust](X, D).
+owns_val[rust](C, D) :- std_recv_of[rust](C, R, Name), rs_hands_over(Name), owns_val[rust](R, D).
+owns_val[rust](C, D) :- wraps_new[rust](C), nth[tree](C, 0, X), owns_val[rust](X, D).
+owns_val[rust](M, D) :- macro_word[rust](M, "vec!"), nth[tree](M, _, X), owns_val[rust](X, D).
+owns_val[rust](N, D) :- ref[value](N, _), denotes[rust](N, B), owns_val[rust](B, D), moved_from[rust](N).
+std_recv_of[rust](C, R, Name) :- method_at[rust](C, N, Name), asks_of[rust](N, R, _), not crun_at[rust](C).
+wraps_new[rust](C)   :- callee[value](C, F), member[value](F, H, "new"), ref[value](H, W), rs_erased(W), not denoted[rust](H).
+edb(rs_hands_over).
+rs_hands_over("unwrap"). rs_hands_over("expect"). rs_hands_over("unwrap_or_else"). rs_hands_over("unwrap_or"). rs_hands_over("ok").
+rs_hands_over("map_err"). rs_hands_over("into_iter"). rs_hands_over("into_inner"). rs_hands_over("ok_or"). rs_hands_over("ok_or_else").
+rs_hands_over("err"). rs_hands_over("unwrap_or_default"). rs_hands_over("collect").
+-- a binding: a `let`, a loop over what is owned, a parameter taken by value
+owns_val[rust](B, D) :- assign[value](_, B, V), binder[rust](B), owns_val[rust](V, D).
+owns_val[rust](B, D) :- iterates[value](_, B, V), owns_val[rust](V, D).
+owns_val[rust](P, D) :- decl[value](P, param), declared[value](P, T), holds_ty[rust](T, D), droppable[rust](D).
+owns_val[rust](X, D) :- pattern_elem[value](P, _, X), owns_val[rust](P, D).
+
+-- a name that moves its value on
+moved_from[rust](N) :- handed_on[rust](N), ref[value](N, _).
+handed_on[rust](X)  :- mark[value](C, call), nth[tree](C, _, X), not macro_call[rust](C).
+handed_on[rust](X)  :- macro_word[rust](M, "vec!"), nth[tree](M, _, X).
+handed_on[rust](X)  :- assign[value](_, _, X).
+handed_on[rust](X)  :- mark[value](O, object), has[value](O, F), value[value](F, X).
+handed_on[rust](X)  :- given_back[rust](_, X).
+handed_on[rust](X)  :- exits[value](R, _), returned_by[rust](R, X).
+handed_on[rust](X)  :- handed_on[rust](N), gives[value](N, X).
+handed_on[rust](X)  :- std_recv_of[rust](C, X, Name), rs_hands_over(Name).
+handed_on[rust](X)  :- iterates[value](_, _, X).
+handed_on[rust](X)  :- rs_k[ast_rs](N, try_expression), passes[value](N, X).
+returned_by[rust](R, X) :- rs_k[ast_rs](R, return_expression), nth[tree](R, _, X).
+macro_call[rust](C) :- rs_k[ast_rs](C, macro_invocation).
+moves_away[rust](B) :- moved_from[rust](N), denotes[rust](N, B).
+binder[rust](B)     :- binds[value](B, _), not self_of[rust](_, B), not fn_item[rust](B).
+binder[rust](B)     :- decl[value](B, param).
+binder[rust](B)     :- pattern_elem[value](_, _, B).
+-- `fn close(self)`: the function's own, unless its body moves it on
+owns_val[rust](S, D) :- self_of[rust](F, S), in_impl[rust](I, F), declared[value](I, Tn), holds_ty[rust](Tn, D), droppable[rust](D).
+self_of[rust](F, S)  :- fn_item[rust](F), child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter), not attr[ast_rs](S, token, "&").
+drops[rust](Bo, G)   :- self_of[rust](F, S), body[value](F, Bo), not moves_away[rust](F), owns_val[rust](S, D), drops_by[rust](D, G).
+
+drops[rust](Bo, G) :- param[value](F, _, P), body[value](F, Bo), owns_val[rust](P, D), not moves_away[rust](P), drops_by[rust](D, G).
+drops[rust](B, G) :- binder[rust](B), not decl[value](B, param), owns_val[rust](B, D), not moves_away[rust](B), drops_by[rust](D, G).
+drops[rust](X, G) :- ends_drop[rust](C), nth[tree](C, 0, X), owns_val[rust](X, D), drops_by[rust](D, G).
+ends_drop[rust](C) :- callee[value](C, F), rs_path_end[rust](F, "drop"), not denoted[rust](F).
+-- `*x = new`, `self.f = new`: what stood there
+drops[rust](P, G) :- assign[value](_, P, V), place[rust](P), owns_val[rust](V, D), drops_by[rust](D, G).
+-- what a call made for one look: `made().size`, `made().name()` where name takes `&self`
+drops[rust](X, G) :- looked_at[rust](X), owns_val[rust](X, D), drops_by[rust](D, G).
+looked_at[rust](X) :- mark[value](X, call), asks_of[rust](N, X, _), not callee_node[rust](N).
+looked_at[rust](X) :- mark[value](X, call), asks_of[rust](N, X, _), callee[value](C, N), tcall[rust](C, G), by_ref_self[rust](G).
+by_ref_self[rust](G) :- fn_item[rust](G), child[ast_rs](G, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter), attr[ast_rs](S, token, "&").
+place[rust](P) :- member[value](P, _, _).
+place[rust](P) :- unary[value](P, "*", _).
+place[rust](P) :- member_expr[value](P, _, _).
+place[rust](P) :- ref[value](P, _), denotes[rust](P, _).
+-- a step of a block that makes a value and keeps it nowhere
+drops[rust](X, G) :- step_alone[rust](X), owns_val[rust](X, D), drops_by[rust](D, G).
+step_alone[rust](X) :- rs_k[ast_rs](S, expression_statement), child[ast_rs](S, c, 0, X), attr[ast_rs](S, token, ";").

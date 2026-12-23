@@ -37,7 +37,7 @@ ty_named[rust](T) :- member[type](T, _, _).
 own_type[rust](D) :- decl[type](D, K), K != alias, K != param.
 carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, D), own_type[rust](D).
 carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, A), assign[type](A, _, T2), carried[rust](T2, D).
-carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, P), bound[type](P, U), carried[rust](U, D).
+carried[rust](T, D) :- ty_named[rust](T), denotes[rust](T, P), bounded[rust](P, U), carried[rust](U, D).
 carried[rust](G, D) :- callee[type](G, T), carried[rust](T, D).
 carried[rust](G, D) :- mark[type](G, call), nth[tree](G, _, A), carried[rust](A, D).
 carried[rust](R, D) :- unary[type](R, _, T), carried[rust](T, D).
@@ -56,6 +56,8 @@ method[rust](D, Name, G)  :- assoc[rust](D, Name, G).
 -- through a trait: the function of every impl that answers it; and a trait's own function for the types that answer
 method[rust](Tr, Name, G) :- impl_trait[rust](I, Tr), has[value](I, G), key[value](G, Name).
 method[rust](D, Name, G)  :- impl_type[rust](I, D), impl_trait[rust](I, Tr), has[value](Tr, G), key[value](G, Name).
+-- and those of the traits it stands on
+method[rust](Tr, Name, G) :- extends[type](Tr, U), denotes[rust](U, Up), decl[type](Up, trait), method[rust](Up, Name, G).
 has_method[rust](D, Name) :- method[rust](D, Name, _).
 
 -- ===================================================================== WHAT A PLACE HOLDS
@@ -130,6 +132,7 @@ by_name[rust](C, G) :- callee[value](C, M), member[value](M, _, Name), method_na
 runs[rust](C, G)   :- calls[rust](C, G, _), fn_item[rust](G).
 runs[rust](C, G)   :- given_run[rust](C, G).
 runs[rust](N, G)   :- implicit[rust](N, G, _).
+runs[rust](B, G)   :- drops[rust](B, G).                       -- drops.rofl: what the end of a scope runs
 fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
 
 -- a function handed on by its name (`xs.iter().map(Term::int)`): the call of another crate it is given to runs it, and a

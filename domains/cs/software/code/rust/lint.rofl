@@ -135,3 +135,11 @@ shape_ok(written_through, twin_bodies, "two_words: the shared body is one of the
 shape_ok(composes, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(reached, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(starts, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(binder, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(handed_on, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(holds_ty, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(place, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(written, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(at_ty, cross_product, "inside_a_term: the premises meet in the parameter inside as(Tr, ..) and pj(P, ..), which the shape does not open").
+shape_ok(tcall, cross_product, "inside_a_term: the premises meet in the parameter inside as(Tr, ..) and pj(P, ..), which the shape does not open").
+shape_ok(implicit, cross_product, "small_sides: `for` over a type parameter asks for `next` and `into_iter`, two words").

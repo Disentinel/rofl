@@ -1,7 +1,7 @@
 // Runs every function of ../src and prints what happened, the text of ../expected.rofl after its header: who ran whom
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.
-use runs::{calls, fails, rec};
+use runs::{calls, drops, fails, rec, traits};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -53,6 +53,13 @@ fn main() {
         fails::passed_up(), fails::handled(), fails::nothing_there(), fails::turned(), fails::mapped(), fails::no_such_file(),
         fails::lost(), fails::unwrapped(), fails::file_unwrapped(), fails::asserted(0), fails::below(), fails::past_the_end(&[], 0),
         fails::by_zero(1, 0), fails::caught(), fails::sure(),
+        fails::handed_a_failing_one(), fails::handed_a_good_one(), fails::handed_by_name(), fails::handed_a_good_one_by_name(),
+        fails::handed_twice(), fails::handed_twice_and_good(),
+        drops::a_local(), drops::given_back(), drops::handed_over(), drops::lent(), drops::a_part_of_it(), drops::said_out_loud(),
+        drops::overwrites(),
+        traits::an_associated_type(), traits::a_function_of_a_parameter(), traits::a_where_bound(), traits::an_impl_for_every_type(),
+        traits::through_an_alias(), traits::from_the_left(), traits::by_the_right_side(), traits::by_the_right_side_again(), traits::added_in_place(),
+        traits::the_rest_by_default(),
     );
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");

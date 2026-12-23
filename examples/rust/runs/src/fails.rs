@@ -102,3 +102,52 @@ pub fn sure() -> i64 {
     let _on = on("sure");
     Some(7).unwrap()
 }
+
+// ---------------------------------------------------------------- a function handed on, and its error
+fn each(xs: &[i64], f: impl Fn(i64) -> Result<i64, Bad>) -> Result<i64, Bad> {
+    let _on = on("each");
+    let mut n = 0;
+    for x in xs {
+        n += f(*x)?;
+    }
+    Ok(n)
+}
+fn wrong(x: i64) -> Result<i64, Bad> {
+    let _on = on("wrong");
+    Err(Bad(x.to_string()))
+}
+fn right(x: i64) -> Result<i64, Bad> {
+    let _on = on("right");
+    Ok(x)
+}
+/// The error of the closure this call hands.
+pub fn handed_a_failing_one() -> Result<i64, Bad> {
+    let _on = on("handed_a_failing_one");
+    each(&[1], |_| Err(Bad("no".into())))
+}
+/// And no other call's.
+pub fn handed_a_good_one() -> Result<i64, Bad> {
+    let _on = on("handed_a_good_one");
+    each(&[1], |x| Ok(x + 1))
+}
+pub fn handed_by_name() -> Result<i64, Bad> {
+    let _on = on("handed_by_name");
+    each(&[1], wrong)
+}
+pub fn handed_a_good_one_by_name() -> Result<i64, Bad> {
+    let _on = on("handed_a_good_one_by_name");
+    each(&[1], right)
+}
+fn through(f: impl Fn(i64) -> Result<i64, Bad>) -> Result<i64, Bad> {
+    let _on = on("through");
+    each(&[1, 2], f)
+}
+/// Through a function that hands it further.
+pub fn handed_twice() -> Result<i64, Bad> {
+    let _on = on("handed_twice");
+    through(|_| Err(Bad("deep".into())))
+}
+pub fn handed_twice_and_good() -> Result<i64, Bad> {
+    let _on = on("handed_twice_and_good");
+    through(Ok)
+}

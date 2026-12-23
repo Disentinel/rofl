@@ -6,8 +6,9 @@
 -- or ends it (`unwrap_or`). A panic is no value: it climbs the calls to a `catch_unwind` or to the thread's end.
 --
 --   fail_at[error](X, How)          a failure starts at X: made (`Err(e)`, `None`), library, foreign (a crate not read)
---   bad_at[error](X, K)             the expression or place X may be the failure K: err, none, any (a crate not read), outside
+--   bad_may[error](X, K)            the expression or place X may be the failure K: err, none, any (a crate not read), outside
 --                                   (an err that a file, a process, the network or the environment gave, turned or not)
+--   bad_at[error](X, K)             the same, where K is also of(P): what the function's own parameter P gives when it is run
 --   early[error](N, K)              the `?` at N may leave its function with K
 --   early_open[error](N)            a `?` no failure is known to reach: the model does not say where one would come from
 --   raises[error](F, K)             calling F may give K back
@@ -60,7 +61,24 @@ bad_at[error](C, any) :- foreign_call(C), not typed_good[error](C).
 
 -- ===================================================================== WHERE IT GOES
 -- where values go, but to what is known to hold neither (`x?` is what was inside)
-bad_at[error](Y, K) :- bad_at[error](X, K), copy[rust](X, Y), not typed_good[error](Y), not is_try[error](Y).
+bad_at[error](Y, K) :- bad_at[error](X, K), copy[rust](X, Y), not gives_out[error](X), not typed_good[error](Y), not is_try[error](Y).
+-- what a function gives, at a call of it. of(P) is the failure of what the function was handed as P: here it is that of
+-- the closure, or the function, this call hands, so a caller that hands one that cannot fail does not
+gives_out[error](res(G)) :- fn_item[rust](G).
+bad_at[error](C, K) :- ran[rust](C, G), bad_at[error](res(G), K), bad_word_of(K), not typed_good[error](C), not is_try[error](C).
+bad_at[error](C, of(P)) :- ran[rust](C, G), bad_at[error](res(G), of(P)), handed_param[error](P, G0), G != G0, not typed_good[error](C), not is_try[error](C).
+bad_at[error](C, K) :- ran[rust](C, G), bad_at[error](res(G), of(P)), hands_at[error](C, P, F), bad_at[error](res(F), K), not typed_good[error](C).
+bad_at[error](C, of(Q)) :- ran[rust](C, G), bad_at[error](res(G), of(P)), passes_at[error](C, P, Q), not typed_good[error](C).
+hands_at[error](C, P, Cl) :- rs_lent[rust](C, _, P, Cl).
+hands_at[error](C, P, F)  :- arg[rust](C, J, A), ty[rust](A, it(F)), ran[rust](C, G), rs_fparam[rust](G, J, P).
+passes_at[error](C, P, Q) :- handed_param[error](P, G), rs_fparam[rust](G, J, P), ran[rust](C, G), arg[rust](C, J, A), copy[rust](Q, A), rs_fparam[rust](_, _, Q).
+handed_param[error](P, G) :- rs_dcall[rust](_, G, P).
+handed_param[error](Q, G) :- passes_at[error](_, _, Q), rs_fparam[rust](G, _, Q).
+edb(bad_word_of).
+bad_word_of(err). bad_word_of(none). bad_word_of(any). bad_word_of(outside).
+-- what may be at X, whoever called: of(P) said by what any call hands
+bad_may[error](X, K) :- bad_at[error](X, K), bad_word_of(K).
+bad_may[error](X, K) :- bad_at[error](X, of(P)), handed_fn[error](_, P, F), bad_at[error](res(F), K), bad_word_of(K).
 is_try[error](N) :- rs_k[ast_rs](N, try_expression).
 typed_good[error](Y) :- ty[rust](Y, T), not may_fail_ty[error](T).
 may_fail_ty[error](T) :- has_ty[rust](T), std_kind[rust](T, S), bad_kind(S, _).
@@ -84,9 +102,8 @@ bad_at[error](C, K) :- std_call[rust](C, _, Name), rs_by_closure(Name), nth[tree
 bad_at[error](C, K) :- std_call[rust](C, _, Name), rs_given(Name), nth[tree](C, _, A), bad_at[error](A, K), not typed_good[error](C).
 edb(rs_given).
 -- a call of what the function was handed gives what the closure, or the function, handed there gives
-bad_at[error](C, K) :- rs_dcall[rust](C, G, P), handed_fn[error](G, P, Cl), bad_at[error](res(Cl), K), not typed_good[error](C).
-handed_fn[error](G, P, Cl) :- rs_lent[rust](_, G, P, Cl).
-handed_fn[error](G, P, F) :- arg[rust](C, J, A), ty[rust](A, it(F)), ran[rust](C, G), rs_fparam[rust](G, J, P).
+bad_at[error](C, of(P)) :- rs_dcall[rust](C, _, P), not typed_good[error](C).
+handed_fn[error](G, P, F) :- hands_at[error](_, P, F), rs_fparam[rust](G, _, P).
 handed_fn[error](G, P, Cl) :- handed_fn[error](G0, P0, Cl), copy[rust](P0, A), arg[rust](C, J, A), ran[rust](C, G), rs_fparam[rust](G, J, P).
 rs_given("or"). rs_given("unwrap_or"). rs_given("and"). rs_given("map_or").
 -- a failure of one turned into the other
@@ -95,6 +112,7 @@ rs_turns("ok", err, none). rs_turns("err", err, none). rs_turns("ok_or", none, e
 turns[error](C, R, K2) :- std_call[rust](C, R, Name), rs_turns(Name, _, K2).
 bad_at[error](C, K2) :- std_call[rust](C, R, Name), rs_turns(Name, K, K2), bad_at[error](R, K).
 bad_at[error](C, K2) :- turns[error](C, R, K2), bad_at[error](R, any).
+bad_at[error](C, K2) :- turns[error](C, R, K2), bad_at[error](R, of(_)).
 bad_at[error](C, outside) :- turns[error](C, R, _), bad_at[error](R, outside).
 -- (`ok_or` is written where there may be none, followed or not)
 bad_at[error](C, err) :- turns[error](C, _, err).
@@ -109,23 +127,24 @@ edb(rs_one_of).
 rs_one_of("next"). rs_one_of("last"). rs_one_of("find"). rs_one_of("nth").
 
 -- `?`: the failure leaves the function, or the closure, around it
-early[error](N, K) :- is_try[error](N), passes[value](N, E), bad_at[error](E, K).
+leaves[error](N, K) :- is_try[error](N), passes[value](N, E), bad_at[error](E, K).
+early[error](N, K) :- is_try[error](N), passes[value](N, E), bad_may[error](E, K).
 early_open[error](N) :- is_try[error](N), not may_leave[error](N).
 may_leave[error](N) :- early[error](N, _).
-bad_at[error](res(F), K) :- early[error](N, K), in_body[rust](F, N).
-raises[error](F, K) :- fn_item[rust](F), bad_at[error](res(F), K).
+bad_at[error](res(F), K) :- leaves[error](N, K), in_body[rust](F, N).
+raises[error](F, K) :- fn_item[rust](F), bad_may[error](res(F), K).
 unhandled[error](F, main) :- main_fn[code](F), raises[error](F, err).
 
 -- ===================================================================== WHERE IT IS DROPPED
-swallowed[error](C, ok) :- std_call[rust](C, R, "ok"), bad_at[error](R, err).
-swallowed[error](C, default) :- std_call[rust](C, R, Name), rs_defaults(Name), bad_at[error](R, err).
+swallowed[error](C, ok) :- std_call[rust](C, R, "ok"), bad_may[error](R, err).
+swallowed[error](C, default) :- std_call[rust](C, R, Name), rs_defaults(Name), bad_may[error](R, err).
 edb(rs_defaults).
 rs_defaults("unwrap_or"). rs_defaults("unwrap_or_default"). rs_defaults("unwrap_or_else"). rs_defaults("map_or"). rs_defaults("map_or_else").
-swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), assign[value](L, P, V), rs_k[ast_rs](P, wildcard_pattern), bad_at[error](V, err).
+swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), assign[value](L, P, V), rs_k[ast_rs](P, wildcard_pattern), bad_may[error](V, err).
 swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), child[ast_rs](L, pattern, 0, P), rs_text[ast_rs](P, "_"), assign[value](L, _, V),
-                                bad_at[error](V, err).
+                                bad_may[error](V, err).
 
-lost_outside[error](N) :- drops[error](N, R), bad_at[error](R, outside).
+lost_outside[error](N) :- drops[error](N, R), bad_may[error](R, outside).
 drops[error](C, R) :- std_call[rust](C, R, "ok").
 drops[error](C, R) :- std_call[rust](C, R, Name), rs_defaults(Name).
 drops[error](L, V) :- swallowed[error](L, ignored), assign[value](L, _, V).
@@ -139,8 +158,8 @@ panic_at[error](M, macro) :- callee[value](M, N), ref[value](N, W), rs_panic_mac
 edb(rs_unwraps).
 rs_unwraps("unwrap"). rs_unwraps("expect"). rs_unwraps("unwrap_err"). rs_unwraps("expect_err").
 unwraps[error](C, R) :- std_call[rust](C, R, Name), rs_unwraps(Name).
-panic_at[error](C, unwrap) :- unwraps[error](C, R), bad_at[error](R, _).
-panic_at[error](C, outside) :- unwraps[error](C, R), bad_at[error](R, outside).
+panic_at[error](C, unwrap) :- unwraps[error](C, R), bad_may[error](R, _).
+panic_at[error](C, outside) :- unwraps[error](C, R), bad_may[error](R, outside).
 unwrap_fails[error](C) :- panic_at[error](C, unwrap).
 unwrap_open[error](C) :- unwraps[error](C, _), not unwrap_fails[error](C).
 panic_at[error](N, index) :- member_expr[value](N, X, _), not own_index[error](X).

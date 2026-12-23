@@ -97,7 +97,7 @@ strict[tree](Seq)    :- nth[tree](Seq, _, _).
 edb(rs_scope_kind).
 rs_scope_kind(source_file). rs_scope_kind(block). rs_scope_kind(function_item). rs_scope_kind(closure_expression).
 rs_scope_kind(match_arm). rs_scope_kind(if_expression). rs_scope_kind(while_expression). rs_scope_kind(for_expression).
-rs_scope_kind(impl_item). rs_scope_kind(trait_item). rs_scope_kind(struct_item). rs_scope_kind(enum_item).
+rs_scope_kind(impl_item). rs_scope_kind(trait_item). rs_scope_kind(struct_item). rs_scope_kind(union_item). rs_scope_kind(enum_item).
 rs_scope_kind(type_item).
 mark[value](S, scope) :- rs_scope_kind(K), rs_k[ast_rs](S, K).
 mark[value](M, scope) :- rs_k[ast_rs](M, mod_item), child[ast_rs](M, body, 0, _).
@@ -118,7 +118,7 @@ rs_name_field(enum_variant, name).      rs_name_field(const_parameter, name). rs
 rs_name_field(macro_invocation, macro). rs_name_field(attribute, c).       rs_name_field(label, c).
 rs_name_field(lifetime, c).             rs_name_field(use_as_clause, alias). rs_name_field(use_declaration, argument).
 rs_name_field(use_list, c).             rs_name_field(token_tree, c).      rs_name_field(token_repetition, c).
-rs_name_field(token_tree_pattern, c).   rs_name_field(struct_item, name).  rs_name_field(enum_item, name).
+rs_name_field(token_tree_pattern, c).   rs_name_field(struct_item, name).  rs_name_field(union_item, name).  rs_name_field(enum_item, name).
 rs_name_field(trait_item, name).        rs_name_field(type_item, name).    rs_name_field(type_parameter, name).
 rs_name_field(scoped_type_identifier, name). rs_name_field(type_binding, name). rs_name_field(associated_type, name).
 rs_name_field(lifetime_parameter, name). rs_name_field(attribute, arg).
@@ -169,6 +169,8 @@ rs_fn(F) :- rs_k[ast_rs](F, function_item).
 rs_fn(F) :- rs_k[ast_rs](F, closure_expression).
 body[value](F, B) :- rs_fn(F), rs_c[ast_rs](F, body, 0, B).
 returns[value](F, E) :- rs_k[ast_rs](F, closure_expression), rs_c[ast_rs](F, body, 0, E), not rs_k[ast_rs](E, block).
+rs_mut_self[ast_rs](F) :- child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter),
+                          attr[ast_rs](S, token, "&"), attr[ast_rs](S, token, "mut").
 rs_has_self(F) :- child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter).
 binds[value](F, "self") :- rs_has_self(F).
 -- the place of a parameter among the parameters that are not `self`, its pattern, and the node that may hold its type
@@ -208,7 +210,7 @@ rs_block_n(B, N)  :- rs_k[ast_rs](B, block), N is count(J : child[ast_rs](B, c, 
 rs_last(B, X)     :- rs_block_n(B, N), I is N - 1, child[ast_rs](B, c, I, X).
 edb(rs_not_value).
 rs_not_value(let_declaration). rs_not_value(empty_statement). rs_not_value(function_item). rs_not_value(use_declaration).
-rs_not_value(const_item). rs_not_value(static_item). rs_not_value(struct_item). rs_not_value(enum_item).
+rs_not_value(const_item). rs_not_value(static_item). rs_not_value(struct_item). rs_not_value(union_item). rs_not_value(enum_item).
 rs_not_value(impl_item). rs_not_value(type_item). rs_not_value(macro_definition). rs_not_value(attribute_item).
 rs_not_value(mod_item). rs_not_value(trait_item).
 gives[value](B, E) :- rs_last(B, X), rs_k[ast_rs](X, K), not rs_not_value(K), not attr[ast_rs](X, token, ";"), unwrapped[ast_rs](X, E).
@@ -257,7 +259,7 @@ has[value](Owner, C)   :- rs_member(Owner, C), rs_k[ast_rs](C, const_item).
 
 -- an item exists from the start of the scope it is written in
 edb(rs_item_kind).
-rs_item_kind(function_item). rs_item_kind(const_item). rs_item_kind(static_item). rs_item_kind(struct_item).
+rs_item_kind(function_item). rs_item_kind(const_item). rs_item_kind(static_item). rs_item_kind(struct_item). rs_item_kind(union_item).
 rs_item_kind(enum_item). rs_item_kind(trait_item). rs_item_kind(type_item). rs_item_kind(mod_item).
 rs_item_kind(use_declaration). rs_item_kind(macro_definition). rs_item_kind(impl_item).
 rs_hoist_up(X, P) :- rs_item_kind(K), rs_k[ast_rs](X, K), child[ast_rs](P, _, _, X).
@@ -354,7 +356,7 @@ jumps_to[value](J, Name)   :- exits[value](J, _), rs_label_of(J, Name).
 -- ITEMS ------------------------------------------------------------------------------------------------
 
 edb(rs_type_item).
-rs_type_item(struct_item, struct). rs_type_item(enum_item, enum). rs_type_item(trait_item, trait). rs_type_item(type_item, alias).
+rs_type_item(struct_item, struct). rs_type_item(union_item, struct). rs_type_item(enum_item, enum). rs_type_item(trait_item, trait). rs_type_item(type_item, alias).
 decl[type](S, Kind)   :- rs_type_item(K, Kind), rs_k[ast_rs](S, K).
 target[type](S, N)    :- rs_type_item(K, _), rs_k[ast_rs](S, K), child[ast_rs](S, name, 0, N), K != type_item.
 binds[type](N, Name)  :- rs_type_item(K, _), rs_k[ast_rs](S, K), child[ast_rs](S, name, 0, N), rs_text[ast_rs](N, Name).
@@ -362,6 +364,7 @@ assign[type](A, N, T) :- rs_k[ast_rs](A, type_item), child[ast_rs](A, name, 0, N
 
 -- the members of a struct and of a variant: named fields with a key, places with their number
 rs_fields(S, L) :- rs_k[ast_rs](S, struct_item), child[ast_rs](S, body, 0, L).
+rs_fields(S, L) :- rs_k[ast_rs](S, union_item), child[ast_rs](S, body, 0, L).
 rs_fields(V, L) :- rs_k[ast_rs](V, enum_variant), child[ast_rs](V, body, 0, L).
 has[type](S, Fd)    :- rs_fields(S, L), child[ast_rs](L, c, _, Fd), rs_k[ast_rs](Fd, field_declaration).
 key[type](Fd, Name) :- rs_k[ast_rs](Fd, field_declaration), child[ast_rs](Fd, name, 0, N), rs_text[ast_rs](N, Name).
@@ -385,7 +388,10 @@ implements[value](I, T) :- rs_k[ast_rs](I, impl_item), child[ast_rs](I, trait, 0
 decl[type](P, param)  :- rs_k[ast_rs](P, type_parameter).
 target[type](P, N)    :- rs_k[ast_rs](P, type_parameter), child[ast_rs](P, name, 0, N).
 binds[type](N, Name)  :- rs_k[ast_rs](P, type_parameter), child[ast_rs](P, name, 0, N), rs_text[ast_rs](N, Name).
+bound[type](A, U)     :- rs_k[ast_rs](A, associated_type), child[ast_rs](A, bounds, 0, TB), child[ast_rs](TB, c, _, U).   -- `type Scalar: Num`
 bound[type](P, U)     :- rs_k[ast_rs](P, type_parameter), child[ast_rs](P, bounds, 0, TB), child[ast_rs](TB, c, _, U).
+-- `where T: U`: the bound is of the type written there, which names the parameter
+bound[type](T, U)     :- rs_k[ast_rs](W, where_predicate), child[ast_rs](W, left, 0, T), child[ast_rs](W, bounds, 0, TB), child[ast_rs](TB, c, _, U).
 
 decl[value](M, macro) :- rs_k[ast_rs](M, macro_definition).
 target[value](M, N)   :- rs_k[ast_rs](M, macro_definition), child[ast_rs](M, name, 0, N).
@@ -414,7 +420,7 @@ a_macro[ast_rs](M) :- rs_k[ast_rs](M, macro_definition).
 
 edb(rs_seen_kind).
 rs_seen_kind(function_item, value). rs_seen_kind(const_item, value). rs_seen_kind(static_item, value).
-rs_seen_kind(mod_item, value). rs_seen_kind(use_declaration, value). rs_seen_kind(struct_item, type).
+rs_seen_kind(mod_item, value). rs_seen_kind(use_declaration, value). rs_seen_kind(struct_item, type). rs_seen_kind(union_item, type).
 rs_seen_kind(enum_item, type). rs_seen_kind(trait_item, type). rs_seen_kind(type_item, type). rs_seen_kind(field_declaration, type).
 rs_seen(X, any)    :- child[ast_rs](X, c, _, V), rs_k[ast_rs](V, visibility_modifier), not child[ast_rs](V, c, _, _).
 rs_seen(X, family) :- child[ast_rs](X, c, _, V), rs_k[ast_rs](V, visibility_modifier), child[ast_rs](V, c, _, _).
@@ -442,6 +448,7 @@ module_ref[value](M, Name) :- rs_k[ast_rs](M, mod_item), not child[ast_rs](M, bo
 -- `use`: the items of a list stand under the path of the list
 decl[value](U, import) :- rs_k[ast_rs](U, use_declaration).
 rs_use_base(X, P) :- child[ast_rs](L, c, _, X), rs_k[ast_rs](L, use_list), child[ast_rs](SL, list, 0, L), child[ast_rs](SL, path, 0, P).
+rs_use_base(X, P) :- child[ast_rs](L, c, _, X), rs_k[ast_rs](L, use_list), rs_use_base(L, P).      -- `use a::{b, {c, d}}`
 rs_use_left(X, X) :- rs_use_base(X, _).
 rs_use_left(X, Z) :- rs_use_left(X, Y), child[ast_rs](Y, path, 0, Z).
 rs_use_left(X, Z) :- rs_use_left(X, Y), rs_k[ast_rs](Y, use_wildcard), child[ast_rs](Y, c, 0, Z).
