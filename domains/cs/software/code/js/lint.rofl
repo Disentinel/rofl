@@ -38,6 +38,12 @@ lint_instance(calls_back, 1, 2).    -- a host call and the function it is handed
 lint_instance(hands_fn, 1, 2).
 lint_instance(hands_run, 1, 2).
 lint_no_instance(handed_as, "a call and what its argument is written as, not what it runs").
+shape_ok(fed, instances_meet, "names_the_instance: the object O is on the row, and the constructor is one that makes an object of its class. 2405 vscode files: no more firings than before the arm").
+shape_ok(has_k, instances_meet, "one_fact_of_the_class: the keys of the class of one `new`, a class has them whoever makes it").
+shape_ok(from_option, instances_meet, "one_fact_of_the_class: which key of which parameter of the constructor a field is filled from; the object is named where it is read, in fed").
+shape_ok(from_out, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
+shape_ok(from_up, instances_meet, "names_the_instance: the call C is on the row, and what is asked of its own result").
+shape_ok(obj_k, instances_meet, "one_fact_of_the_class: the keys of the class of the object on the row").
 shape_ok(value_of, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 lint_instance(may_resolve, 1, 2).
 lint_no_instance(bound_with_args, "`f.bind(..)` makes a function of f, it runs nothing").
@@ -336,6 +342,8 @@ lint_inside(T, X) :- cs_part(T), T = all(X).
 lint_inside(T, X) :- cs_part(T), T = w(X).
 lint_inside(T, X) :- cs_part(T), T = hrun(X, _).
 lint_inside(T, X) :- cs_part(T), T = hrun(_, X).
+lint_inside(T, X) :- cs_part(T), T = bd(X, _).
+lint_inside(T, X) :- cs_part(T), T = bd(_, X).
 
 -- the costly shapes the walk keeps, and why (domains/cs/software/lint/shapes.rofl)
 shape_ok(field_site, closure_wide_end, "small_set: the places inside the first value of a class field, a few each. Read from the text of the rule, rows not measured").
@@ -455,8 +463,6 @@ shape_ok(eff_below, twin_bodies, "one_row_per_key: both start from the function'
 shape_ok(does, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
 shape_ok(enter, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
 shape_ok(lands, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
-shape_ok(meets, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
-shape_ok(runs_on, word_first, "unread: a key as common as `_register` is met by every object called; 7.2 M rows over 2405 files").
 -- one arm of two unions, in a relation of its own so that its body is joined once
 shape_ok(anew, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
 shape_ok(feeds, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
@@ -487,3 +493,17 @@ shape_ok(settled, twin_bodies, "alias_of_a_role: the walk names what the text sa
 shape_ok(host_list, twin_bodies, "alias_of_a_role: a list of the language, an arm for each way one is written; whole_expr shares one arm").
 shape_ok(whole_expr, twin_bodies, "alias_of_a_role: host_list shares one arm").
 lint_no_instance(list_call, "a call and the field whose list it is made on, both written at one place").
+shape_ok(handed_class, instance_lost, "one_fact_of_the_class: a mixin runs whole for each class it is handed, and what it puts there it puts on each").
+-- a prototype is an object, one for each class
+lint_instance(proto, 1, 2).
+lint_no_instance(binds_fn, "a written `f.bind(o)` and the f it is written on: both of one line, and what it says is what `this` of f may be, at no call").
+shape_ok(proto, instance_lost, "one_fact_of_the_class: the prototype handed to a function, which runs whole for each it is handed").
+lint_no_instance(promised, "a call of promisify and the function it wraps, it runs nothing").
+shape_ok(on_proto, instance_lost, "one_fact_of_the_class: a class has one prototype, what is put on it is the class's").
+shape_ok(stands_on, instance_lost, "one_fact_of_the_class: a class has one prototype, and it stands on one other").
+lint_plant(F, A) :- proto[walk](C, F), nth[tree](C, _, A).
+-- a function put on a prototype by its name (js-prototypes.rofl, put_fn): the name says one function, by the text around it
+shape_ok(key_runs, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
+shape_ok(meets, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
+shape_ok(of, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
+shape_ok(runs_on, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").

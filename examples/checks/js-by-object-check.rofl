@@ -1,0 +1,61 @@
+-- js-by-object-check.rofl — whom a call runs when its receiver was put together at run time (world js_by_object), over
+-- examples/checks/by-object/src: an ES module that takes what a CommonJS one exports, a class picked from a table, an object
+-- filled by descriptors, a function with functions of its own, `bind`, an options object kept in a field, and two brothers of one
+-- base class, each with its own client.
+-- `bo_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
+-- (`npm run js:record`).
+bo_ran("bound.js", 2, "bound.js", 3).  bo_ran("bound.js", 2, "bound.js", 6).  bo_ran("bound.js", 3, "bound.js", 2).
+bo_ran("bound.js", 5, "bound.js", 3).  bo_ran("bound.js", 6, "bound.js", 2).  bo_ran("bound.js", 8, "bound.js", 9).
+bo_ran("bound.js", 10, "bound.js", 8).  bo_ran("bound.js", 11, "bound.js", 12).  bo_ran("bound.js", 12, "bound.js", 12).
+bo_ran("bound.js", 12, "bound.js", 13).  bo_ran("bound.js", 12, "bound.js", 15).  bo_ran("bound.js", 13, "bound.js", 11).
+bo_ran("bound.js", 14, "bound.js", 12).  bo_ran("bound.js", 15, "bound.js", 11).  bo_ran("bound.js", 16, "bound.js", 12).
+bo_ran("bound.js", 17, "bound.js", 17).  bo_ran("bound.js", 17, "bound.js", 18).  bo_ran("bound.js", 17, "bound.js", 22).
+bo_ran("bound.js", 19, "bound.js", 17).  bo_ran("bound.js", 20, "bound.js", 17).  bo_ran("bound.js", 21, "bound.js", 21).
+bo_ran("bound.js", 22, "bound.js", 17).  bo_ran("bound.js", 22, "bound.js", 22).  bo_ran("bound.js", 23, "bound.js", 17).
+bo_ran("brothers.js", 3, "brothers.js", 6).  bo_ran("brothers.js", 6, "brothers.js", 2).  bo_ran("brothers.js", 10, "brothers.js", 6).
+bo_ran("brothers.js", 11, "brothers.js", 8).  bo_ran("brothers.js", 12, "brothers.js", 3).  bo_ran("brothers.js", 12, "brothers.js", 8).
+bo_ran("brothers.js", 13, "brothers.js", 2).  bo_ran("brothers.js", 14, "brothers.js", 9).
+bo_ran("context.js", 4, "context.js", 2).  bo_ran("context.js", 5, "context.js", 1).  bo_ran("context.js", 5, "context.js", 3).
+bo_ran("context.js", 6, "context.js", 2).  bo_ran("context.js", 6, "context.js", 3).
+bo_ran("framework.cjs", 5, "framework.cjs", 2).  bo_ran("framework.cjs", 6, "framework.cjs", 2).  bo_ran("framework.cjs", 6, "framework.cjs", 5).
+bo_ran("framework.cjs", 7, "framework.cjs", 2).  bo_ran("framework.cjs", 9, "framework.cjs", 3).  bo_ran("framework.cjs", 11, "framework.cjs", 2).
+bo_ran("framework.cjs", 11, "framework.cjs", 9).  bo_ran("framework.cjs", 13, "framework.cjs", 4).  bo_ran("framework.cjs", 16, "framework.cjs", 17).
+bo_ran("framework.cjs", 18, "framework.cjs", 16).  bo_ran("framework.cjs", 19, "framework.cjs", 11).
+bo_ran("index.js", 9, "framework.cjs", 11).  bo_ran("index.js", 11, "context.js", 1).  bo_ran("index.js", 11, "context.js", 4).
+bo_ran("members.js", 8, "members.js", 2).  bo_ran("members.js", 9, "members.js", 3).  bo_ran("members.js", 9, "members.js", 4).
+bo_ran("members.js", 9, "members.js", 5).  bo_ran("members.js", 13, "members.js", 12).  bo_ran("members.js", 14, "members.js", 12).
+bo_ran("members.js", 14, "members.js", 13).  bo_ran("members.js", 16, "members.js", 12).  bo_ran("members.js", 16, "members.js", 15).
+bo_ran("members.js", 17, "members.js", 4).  bo_ran("members.js", 18, "members.js", 17).  bo_ran("members.js", 19, "members.js", 19).
+bo_ran("members.js", 20, "members.js", 19).  bo_ran("members.js", 21, "members.js", 2).  bo_ran("members.js", 22, "members.js", 3).
+bo_ran("members.js", 22, "members.js", 4).  bo_ran("members.js", 22, "members.js", 21).  bo_ran("members.js", 23, "members.js", 2).
+bo_ran("members.js", 23, "members.js", 23).  bo_ran("members.js", 24, "members.js", 4).  bo_ran("members.js", 24, "members.js", 23).
+bo_ran("options.cjs", 4, "options.cjs", 1).  bo_ran("options.cjs", 5, "options.cjs", 3).  bo_ran("options.cjs", 5, "options.cjs", 4).
+bo_ran("options.cjs", 7, "options.cjs", 6).  bo_ran("options.cjs", 8, "options.cjs", 1).
+bo_ran("routing.cjs", 6, "routing.cjs", 7).  bo_ran("routing.cjs", 8, "routing.cjs", 9).  bo_ran("routing.cjs", 9, "routing.cjs", 3).
+bo_ran("routing.cjs", 9, "routing.cjs", 12).  bo_ran("routing.cjs", 9, "routing.cjs", 13).  bo_ran("routing.cjs", 9, "routing.cjs", 19).
+bo_ran("routing.cjs", 12, "routing.cjs", 2).  bo_ran("routing.cjs", 12, "routing.cjs", 14).  bo_ran("routing.cjs", 12, "routing.cjs", 16).
+bo_ran("routing.cjs", 13, "routing.cjs", 2).  bo_ran("routing.cjs", 16, "routing.cjs", 2).  bo_ran("routing.cjs", 18, "routing.cjs", 4).
+bo_ran("routing.cjs", 19, "routing.cjs", 6).  bo_ran("routing.cjs", 19, "routing.cjs", 9).  bo_ran("routing.cjs", 22, "routing.cjs", 17).
+bo_ran("routing.cjs", 22, "routing.cjs", 19).  bo_ran("routing.cjs", 23, "routing.cjs", 32).  bo_ran("routing.cjs", 24, "routing.cjs", 31).
+bo_ran("routing.cjs", 28, "routing.cjs", 32).  bo_ran("routing.cjs", 28, "routing.cjs", 35).  bo_ran("routing.cjs", 31, "routing.cjs", 31).
+bo_ran("routing.cjs", 31, "routing.cjs", 35).  bo_ran("routing.cjs", 32, "routing.cjs", 35).  bo_ran("routing.cjs", 36, "routing.cjs", 26).
+bo_ran("routing.cjs", 37, "routing.cjs", 24).  bo_ran("routing.cjs", 37, "routing.cjs", 28).
+bo_ran("tables.js", 7, "tables.js", 8).  bo_ran("tables.js", 10, "utils.cjs", 1).  bo_ran("tables.js", 11, "utils.cjs", 2).
+bo_ran("tables.js", 12, "utils.cjs", 2).  bo_ran("tables.js", 13, "keep.cjs", 2).  bo_ran("tables.js", 13, "keep.cjs", 3).
+bo_ran("tables.js", 15, "tables.js", 5).  bo_ran("tables.js", 16, "tables.js", 5).  bo_ran("tables.js", 17, "tables.js", 6).
+bo_ran("tables.js", 18, "tables.js", 7).  bo_ran("tables.js", 18, "tables.js", 8).  bo_ran("tables.js", 20, "tables.js", 9).
+-- named and not run: which class of two came into one field, which wrapper of a list stands inside which, and
+-- a method no run called (brothers.js, 4)
+bo_may("bound.js", 20, "bound.js", 18).  bo_may("bound.js", 23, "bound.js", 22).
+bo_may("brothers.js", 3, "brothers.js", 2).  bo_may("brothers.js", 4, "brothers.js", 8).  bo_may("brothers.js", 4, "brothers.js", 9).
+bo_may("context.js", 5, "context.js", 2).  bo_may("context.js", 6, "context.js", 1).
+-- run and not named (w_js_method_of_a_bound_result): the object a bound method gives back, asked for its own method
+bo_gap("bound.js", 7, "bound.js", 3).
+bo_name(P, F) :- at[tree](_, P, _), F is str_seg(P, "/", 1).
+bo_call(C) :- call[value](C).
+bo_call(C) :- construct[value](C).
+bo_says(F, L, G, M) :- bo_call(C), may_run[code](C, X), at[tree](C, P, L), at[tree](X, Q, M), bo_name(P, F), bo_name(Q, G).
+-- all three must be empty: a run the model does not name, a name no run explains, a gap that closed
+bo_missing(F, L, G, M) :- bo_ran(F, L, G, M), not bo_says(F, L, G, M).
+bo_extra(F, L, G, M)   :- bo_says(F, L, G, M), not bo_ran(F, L, G, M), not bo_may(F, L, G, M), not bo_gap(F, L, G, M).
+bo_closed(F, L, G, M)  :- bo_gap(F, L, G, M), bo_says(F, L, G, M).
