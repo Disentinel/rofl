@@ -106,6 +106,8 @@ modm[walk](NS, K, V) :- ts_namespace[code](NS), member_value[flow](NS, K, V).
 cls[walk](CD)          :- class_like[flow](CD).
 field[walk](CD, K, V)  :- field_of[flow](CD, K, _, V).
 field[walk](CD, K, M)  :- class_method[code](CD, M), key_name[code](M, K).
+-- a parameter property (`constructor(@ILog private readonly log)`) is a field the constructor writes, decorated or not
+field[walk](CD, K, X)  :- ctor[walk](CD, F), param[value](F, _, R), parent[tree](P, R), param_property[code](P, K, X).
 ctor[walk](CD, M)      :- own_ctor[flow](CD, M).
 ctorp[walk](CD, K, I)  :- param_member[flow](CD, K, I).
 stands_on[walk](CD, SD)    :- super_of[flow](CD, SD).
@@ -120,8 +122,8 @@ supm[walk](N, K)       :- object_of[code](N, S), super[value](S), selects[flow](
 
 -- A CALL ON A TYPED RECEIVER: the type and the key are the slot, `slot(T, K)`, and the functions that fit it are asked once
 -- for all the calls of the slot. A slot one function fits is that function.
-typed_at[walk](C, slot(T, Key)) :- declared_call[flow](C, T, Key).
-typed_at[walk](C, slot(T, Key)) :- member_call[flow](C, R, Key), part_at[typed](R, T).
+typed_at[walk](C, slot(T, Key)) :- declared_call[flow](C, T, Key), typed_resolves[walk](on).
+typed_at[walk](C, slot(T, Key)) :- member_call[flow](C, R, Key), part_at[typed](R, T), typed_resolves[walk](on).
 slot_of[walk](T, Key)           :- typed_at[walk](_, slot(T, Key)).
 fits[walk](slot(T, Key), M)     :- slot_of[walk](T, Key), below[typed](T, K), impl[typed](K, Key, M).
 fits[walk](slot(T, Key), F)     :- slot_of[walk](T, Key), below[typed](T, K), field_fn[typed](K, Key, F).
@@ -147,7 +149,7 @@ holds_new[walk](A, K, X)   :- sets_this[walk](A, K, V), made[walk](V, X).
 holds_other[walk](A, K, X) :- holds_new[walk](A, K, X), sets_this[walk](A, K, V), not made[walk](V, X).
 holds_other[walk](A, K, X) :- holds_new[walk](A, K, X), sets_this[walk](A, K, V), made[walk](V, Y), Y != X.
 -- `this._register(new Emitter())` is the object it is handed
-made[walk](V, X) :- new[walk](V, X).
+made[walk](V, X) :- new_of[flow](V, X).
 made[walk](V, X) :- resolves[code](V, F), gives_arg[walk](F, I), arg_at[flow](V, I, A), made[walk](A, X).
 gives_arg[walk](F, I) :- ret[walk](F, E), param[walk](E, F, I).
 gives_arg[walk](F, I) :- ret[walk](F, E), resolves[code](E, G), gives_arg[walk](G, J), arg_at[flow](E, J, A), param[walk](A, F, I).
@@ -214,3 +216,39 @@ edb(adds). edb(gives_el).
 adds("push", 0). adds("unshift", 0). adds("add", 0). adds("set", 1).
 gives_el("shift"). gives_el("pop"). gives_el("at"). gives_el("get"). gives_el("values"). gives_el("find"). gives_el("slice").
 gives_el("filter"). gives_el("reverse").
+
+-- A CONTAINER BY KEY (dependency injection): a parameter decorated by a value (`constructor(@ILog log)`) is given what a
+-- container holds under that key. The key is the object the decorator is, one per call that made it
+-- (`ILog = createDecorator('log')`), so two keys made by one function stay two. A call handed a key and a class
+-- (`register(ILog, FileLog)`, `set(ILog, new Wrapper(FileLog))`) binds the key to one object of the class made there; one
+-- handed a key and a value binds it to the value; one handed only a key (`get(ILog)`) gives what is bound; one handed a
+-- class whose constructor takes keys (`createInstance(Svc, a)`) makes an object of it there, its own arguments first.
+-- Where nothing binds a key the parameter stays unknown.
+dec_param[walk](F, I, E) :- decorated[value](O, E), param[value](F, I, R), parent[tree](O, R).
+dec_param[walk](F, I, E) :- decorated[value](O, E), param[value](F, I, O).
+dk_reach[walk](E, X) :- dec_param[walk](_, _, E), takes[walk](E, X).
+dk_reach[walk](E, Y) :- dk_reach[walk](E, X), takes[walk](X, Y).
+di_key[walk](K) :- dk_reach[walk](_, K), call[value](K).
+di_key[walk](E) :- dec_param[walk](_, _, E), call[value](E).
+kref[walk](K, K) :- di_key[walk](K).
+kref[walk](X, K) :- takes[walk](X, Y), kref[walk](Y, K).
+pkey[walk](F, I, K) :- dec_param[walk](F, I, E), kref[walk](E, K).
+keyed[walk](CD) :- ctor[walk](CD, F), pkey[walk](F, _, _).
+cref[walk](E, CD) :- sees_decl[code](E, CD), decl[value](CD, class).
+cref[walk](E, CD) :- imports_name[code](L, N, D, File), module_target[code](D, T), exports_value[code](CD, N, T), decl[value](CD, class), ident_in[code](E, L, File).
+key_arg[walk](S, K) :- arg_at[flow](S, 0, A), kref[walk](A, K).
+di_bind[walk](K, S, C) :- key_arg[walk](S, K), arg_at[flow](S, 1, A), cref[walk](A, C).
+di_bind[walk](K, S, C) :- key_arg[walk](S, K), arg_at[flow](S, 1, W), new_of[flow](W, _), arg_at[flow](W, 0, A), cref[walk](A, C).
+di_val[walk](K, S) :- di_bind[walk](K, S, _).
+di_val[walk](K, V) :- key_arg[walk](S, K), arg_at[flow](S, 1, V), plain_val[walk](V).
+plain_val[walk](V) :- arg_at[flow](_, 1, V), not new_of[flow](V, _), not class_ref[walk](V).
+class_ref[walk](E) :- sees_decl[code](E, D), decl[value](D, class).
+class_ref[walk](E) :- imports_name[code](L, N, D, File), module_target[code](D, T), exports_value[code](CD, N, T), decl[value](CD, class), ident_in[code](E, L, File).
+di_made[walk](S, C) :- di_bind[walk](_, S, C).
+di_made[walk](S, C) :- di_create[walk](S, C).
+di_create[walk](S, C) :- arg_at[flow](S, 0, A), cref[walk](A, C), keyed[walk](C), call[value](S).
+new[walk](S, C) :- di_made[walk](S, C).
+arg[walk](S, I, V) :- di_made[walk](S, C), ctor[walk](C, F), pkey[walk](F, I, K), di_val[walk](K, V).
+arg[walk](S, J, A) :- di_create[walk](S, _), arg_at[flow](S, I, A), I > 0, J is I - 1.
+takes[walk](S, V) :- key_arg[walk](S, K), not arg_at[flow](S, 1, _), di_val[walk](K, V).
+runs_plain[walk](S, M) :- di_made[walk](S, C), ctor[walk](C, M).

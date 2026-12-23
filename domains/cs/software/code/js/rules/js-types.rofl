@@ -202,7 +202,7 @@ obj_typed[typed](O, E) :- passes[value](E, O), declared[value](E, _).
 obj_typed[typed](O, F) :- returns[flow](F, O).
 impl[typed](O, Key, M) :- obj_method[code](O, M), key[value](M, Key).
 impl[typed](O, Key, F) :- obj_lit[code](O), has[value](O, P), key[value](P, Key), value[value](P, F), fn_node[code](F).
-resolves[code](C, M) :- dispatch[typed](C, M).
+resolves[code](C, M) :- dispatch[typed](C, M), typed_resolves[walk](on).
 
 -- A METHOD BY ITS OWNER: `callers[code]("StorageDriver.delete", Site, Caller)` is every call that may run delete of
 -- StorageDriver: one the values or a declared receiver resolve to the method of a class it stands for, and every one on a
