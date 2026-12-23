@@ -97,6 +97,7 @@ holds[rust](N, D) :- member[value](N, O, Key), holds[rust](O, D), not has_field[
 holds[rust](C, D) :- callee[value](C, M), member[value](M, Recv, Name), holds[rust](Recv, D), not has_method[rust](D, Name).
 -- a call that leaves the crate gives what its arguments hold
 holds[rust](C, D) :- mark[value](C, call), callee[value](C, F), not denoted[rust](F), nth[tree](C, _, A), holds[rust](A, D).
+holds[rust](C, D) :- gives_last[rust](C, A), holds[rust](A, D).
 edb(rs_through_op).
 rs_through_op("&"). rs_through_op("*").
 holds[rust](N, D) :- passes[value](N, X), holds[rust](X, D).
@@ -122,9 +123,20 @@ by_name[rust](C, G) :- callee[value](C, M), member[value](M, _, Name), method_na
                        binds[value](G, "self"), not type_known[rust](C), not typed_call[rust](C), not denoted[rust](M), not std_method(Name, _).
 
 runs[rust](C, G)   :- calls[rust](C, G, _), fn_item[rust](G).
-runs[rust](C, G)   :- by_name[rust](C, G).
+runs[rust](C, G)   :- given_run[rust](C, G).
 runs[rust](N, G)   :- implicit[rust](N, G, _).
 fn_calls[rust](F, G) :- runs[rust](C, G), fn_around[rust](F, C).
+
+-- a function handed on by its name (`xs.iter().map(Term::int)`): the call of another crate it is given to runs it, and a
+-- function of the crate runs it where it calls the parameter
+given_run[rust](C, G)  :- given_fn[rust](C, _, G), not crun_at[rust](C).
+given_run[rust](C, G)  :- callee[value](C, F), ref[value](F, _), denotes[rust](F, Q), fn_given[rust](Q, G).
+given_fn[rust](C, A, G) :- mark[value](C, call), nth[tree](C, _, A), names_fn[rust](A, G).
+fn_given[rust](Q, G)    :- given_fn[rust](C, A, G), call_arg[rust](C, H, I, A), param[value](H, I, Q).
+-- the body of a macro of the crate, written out where the macro is called
+given_run[rust](C, G)   :- callee[value](C, F), denotes[rust](F, M), macro_runs[rust](M, G).
+names_fn[rust](A, G)    :- is_value[rust](A), denotes[rust](A, G), fn_item[rust](G), not mark[value](A, this).
+crun_at[rust](C)        :- crun[rust](C, _).
 
 -- ===================================================================== WHERE THE CALLS ARE DARK
 -- a method call some type of the crate could answer, on a receiver that holds nothing known

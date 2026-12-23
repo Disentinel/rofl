@@ -106,9 +106,13 @@ item_bind[rust](B, S) :- assign[type](D, B, _), hoisted[value](D, S).
 item_name[rust](B)    :- item_bind[rust](B, _).
 scope_bind[rust](S, Name, B) :- item_bind[rust](B, S), named[rust](B, Name).
 scope_bind[rust](S, Name, B) :- named[rust](B, Name), in_scope[rust](S, B), not item_name[rust](B), not scope[rust](B).
--- a macro marked `macro_export` is a name of its crate's root
-scope_bind[rust](R, Name, B) :- decorated[value](A, M), key[value](A, "macro_export"), target[value](M, B), named[rust](B, Name),
+-- a macro marked `macro_export` is a name of its crate's root, and of every module of the crate after it; so is a macro of
+-- a module marked `macro_use`
+scope_bind[rust](M, Name, B) :- macro_seen[rust](R, Name, B), crate_root[rust](M, R).
+macro_seen[rust](R, Name, B) :- decorated[value](A, M), key[value](A, "macro_export"), not gated[rust](M), target[value](M, B), named[rust](B, Name),
                                 in_module[rust](Mod, M), crate_root[rust](Mod, R).
+macro_seen[rust](R, Name, B) :- decorated[value](A, D), key[value](A, "macro_use"), mod_file[rust](D, F), decl[value](M, macro), not gated[rust](M), in_module[rust](F, M),
+                                target[value](M, B), named[rust](B, Name), crate_root[rust](F, R).
 scope_bind[rust](before(L), Name, B) :- cond_scope[rust](S, L), scope_bind[rust](S, Name, B), not bound_by[rust](B, L).
 cond_scope[rust](S, L) :- cond_value[rust](_, L), near_scope[rust](S, L).
 -- a scope that introduces a name introduces it within itself: a method its `self`
@@ -146,6 +150,15 @@ glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](_, W), in_s
 found[rust](S, Name, B) :- glob_of[rust](S, M), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](M, Name, B).
 found[rust](S, Name, V) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, E), has[type](E, V), key[type](V, Name).
 
+-- what the body of a macro calls, from the root of the macro's own crate
+macro_at[rust](M, R) :- body_call[rust](M, _, _), in_module[rust](Mod, M), crate_root[rust](Mod, R).
+need[rust](R, F)     :- body_call[rust](M, "", F), macro_at[rust](M, R).
+need[rust](R, Mod)   :- body_call[rust](M, Mod, _), Mod != "", macro_at[rust](M, R).
+need[rust](D, F)     :- macro_mod[rust](_, D, F).
+macro_mod[rust](M, D, F) :- body_call[rust](M, Mod, F), Mod != "", macro_at[rust](M, R), found[rust](R, Mod, B), bind_decl[rust](B, D), module[rust](D).
+macro_runs[rust](M, G) :- body_call[rust](M, "", F), macro_at[rust](M, R), found[rust](R, F, B), bind_decl[rust](B, G).
+macro_runs[rust](M, G) :- macro_mod[rust](M, D, F), found[rust](D, F, B), bind_decl[rust](B, G).
+
 -- ===================================================================== WHAT A BINDING STANDS FOR
 import_leaf[rust](B) :- named[rust](B, _), in_import[rust](_, B).
 type_name[rust](B)   :- target[type](_, B).
@@ -172,12 +185,16 @@ denotes[rust](N, R) :- ref[value](N, "crate"), in_module[rust](M, N), crate_root
 denotes[rust](N, P) :- ref[value](N, "super"), in_module[rust](M, N), mod_parent[rust](M, P).
 denotes[rust](N, M) :- ref[value](N, "self"), not mark[value](N, this), in_module[rust](M, N).
 denotes[rust](N, R) :- ref[value](N, Name), member[value](_, N, _), extern_crate(Name, File), program[tree](R, File).
+denotes[rust](N, R) :- ref[value](N, Name), member[type](_, N, _), extern_crate(Name, File), program[tree](R, File).
 -- a path: a name of a module, a variant of an enum, a function of a type's impls
 rs_member(N, P, Name) :- member[value](N, P, Name).
 rs_member(N, P, Name) :- member[type](N, P, Name).
 denotes[rust](N, D) :- module[rust](M), denotes[rust](P, M), rs_member(N, P, Name), found[rust](M, Name, B), bind_decl[rust](B, D).
 denotes[rust](N, V) :- rs_member(N, P, Name), denotes[rust](P, E), has[type](E, V), key[type](V, Name).
 denotes[rust](N, F) :- rs_member(N, P, Name), denotes[rust](P, T), assoc[rust](T, Name, F).
+denotes[rust](N, C) :- member[value](N, P, Name), denotes[rust](P, T), const_of[rust](T, Name, C).
+const_of[rust](T, Name, C) :- impl_type[rust](I, T), has[value](I, C), assign[value](C, B, _), named[rust](B, Name).
+const_of[rust](T, Name, C) :- decl[type](T, trait), has[value](T, C), assign[value](C, B, _), named[rust](B, Name).
 -- a type applied or borrowed denotes what its head denotes
 denotes[rust](G, D) :- callee[type](G, T), denotes[rust](T, D).
 denotes[rust](R, D) :- unary[type](R, _, T), denotes[rust](T, D).

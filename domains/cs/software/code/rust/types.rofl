@@ -71,12 +71,14 @@ open_ty[rust](fnt(N))  :- written[rust](N, fnt(N)), open_node[rust](N).
 is_param_ty[rust](p(P)) :- written[rust](_, p(P)).
 
 -- the parameters of a type, and of the impls that name them again: P is the J-th argument of D
-own_param[rust](D, P) :- decl[type](P, param), parent[tree](Ps, P), parent[tree](D, Ps).
+own_param[rust](D, P) :- decl[type](P, param), parent[tree](D, P).
 nth_child[rust](P, I) :- decl[type](P, param), child[ast_rs](_, c, I, P).
 lifetime_before[rust](P, L) :- decl[type](P, param), child[ast_rs](Ps, c, I, P), child[ast_rs](Ps, c, J, L),
                                rs_k[ast_rs](L, lifetime_parameter), J < I.
+dparam[rust](D, P, I) :- own_param[rust](D, P), own_type[rust](D), nth_child[rust](P, I), not has_lifetime[rust](P).
 dparam[rust](D, P, J) :- own_param[rust](D, P), own_type[rust](D), nth_child[rust](P, I), N is count(L : lifetime_before[rust](P, L)),
                          J is I - N.
+has_lifetime[rust](P) :- lifetime_before[rust](P, _).
 dparam[rust](D, P, J) :- impl_type[rust](I, D), declared[value](I, Tn), tyarg[rust](Tn, J, A), written[rust](A, p(P)).
 
 -- a type argument
@@ -98,6 +100,8 @@ rsub[rust](T, P, X, sub(T, P, X)) :- want_sub[rust](T, P, X), open_ty[rust](T), 
 -- the type T0 written inside a type or an impl of D, read at a value of the type Rv
 env[rust](t(D, G), P, X) :- has_ty[rust](t(D, G)), dparam[rust](D, P, J), targ[rust](t(D, G), J, X).
 env[rust](sub(t(D, G), Q, Y), P, X) :- sub_ty[rust](t(D, G), Q, Y), dparam[rust](D, P, J), targ[rust](sub(t(D, G), Q, Y), J, X).
+env[rust](gs(D, J, X), P, X) :- has_ty[rust](gs(D, J, X)), dparam[rust](D, P, J).
+head_of[rust](gs(D, J, X), D) :- has_ty[rust](gs(D, J, X)).
 head_of[rust](t(D, G), D) :- has_ty[rust](t(D, G)).
 head_of[rust](sub(t(D, G), Q, Y), D) :- sub_ty[rust](t(D, G), Q, Y).
 -- read_at(E, T0, Rv): E is of the type T0 as it is written in the text of Rv's own type or of an impl of it
@@ -174,7 +178,9 @@ ty[rust](X, T) :- binary[value](P, Op, _, X), rs_pat_op(Op), ty[rust](P, T).
 ty[rust](N, T) :- ref[value](N, _), denotes[rust](N, B), typed_place[rust](B), ty[rust](B, T).
 typed_place[rust](B) :- named[rust](B, _).
 typed_place[rust](F) :- binds[value](F, "self").
-ty[rust](N, T) :- is_value[rust](N), denotes[rust](N, C), assign[value](C, B, _), hoisted[value](C, _), ty[rust](B, T).
+ty[rust](N, T) :- is_value[rust](N), denotes[rust](N, C), const_at[rust](C, B), ty[rust](B, T).
+const_at[rust](C, B) :- assign[value](C, B, _), hoisted[value](C, _).
+const_at[rust](C, B) :- assign[value](C, B, _), has[value](_, C).
 ty[rust](B, T) :- set_later[rust](B, V), ty[rust](V, T).
 set_later[rust](B, V) :- assign[value](_, P, V), ref[value](P, _), denotes[rust](P, B), target[value](_, B).      -- `let x; x = v`
 ty[rust](N, it(G)) :- ref[value](N, _), denotes[rust](N, G), fn_item[rust](G), not mark[value](N, this).
@@ -186,6 +192,14 @@ is_value[rust](N) :- member[value](N, _, _).
 ty[rust](O, T) :- mark[value](O, object), declared[value](O, N), written[rust](N, T).
 ty[rust](O, t(E, none)) :- makes_variant[rust](O, _, E).
 ty[rust](C, t(S, none)) :- makes_struct[rust](C, S).
+-- a macro whose body ends in its last argument gives what that is
+ty[rust](C, T) :- gives_last[rust](C, A), ty[rust](A, T).
+gives_last[rust](C, A) :- callee[value](C, F), denotes[rust](F, M), hands_last[rust](M), nth[tree](C, I, A), J is I + 1, not nth[tree](C, J, _).
+-- `Read(&x)` of `struct Read<T>(T)`: the struct with its parameter known
+ty[rust](C, gs(S, J, X)) :- built_of[rust](C, S, P, A), dparam[rust](S, P, J), ty[rust](A, X).
+built_of[rust](C, S, P, A) :- makes_struct[rust](C, S), nth[tree](C, I, A), has[type](S, F), key[type](F, I), value[type](F, N), written[rust](N, p(P)).
+built_of[rust](O, S, P, V) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, S), field_type[rust](S, Key, N), written[rust](N, p(P)),
+                              has[value](O, F), key[value](F, Key), value[value](F, V).
 ty[rust](X, s("str", none))   :- literal[value](X, V), string is type_of(V), not rs_k[ast_rs](X, char_literal).
 ty[rust](X, s("char", none))  :- rs_k[ast_rs](X, char_literal).
 ty[rust](X, s("usize", none)) :- rs_k[ast_rs](X, integer_literal).
@@ -281,7 +295,7 @@ gen_gives[rust](G, I, P) :- gen_arg[rust](G, I, T), fn_sig[rust](T, S), declared
 ty[rust](C, X) :- crun[rust](C, G), declared[value](G, N), written[rust](N, p(P)), binds_ty[rust](C, P, X).
 ty[rust](C, sub(T0, P, X)) :- crun[rust](C, G), declared[value](G, N), written[rust](N, T0), open_ty[rust](T0), not is_param_ty[rust](T0),
                               fn_param[rust](G, P), binds_ty[rust](C, P, X).
-fn_param[rust](G, P) :- decl[type](P, param), parent[tree](Ps, P), parent[tree](G, Ps), fn_item[rust](G).
+fn_param[rust](G, P) :- decl[type](P, param), parent[tree](G, P), fn_item[rust](G).
 call_arg[rust](C, G, I, A) :- tcall[rust](C, G), nth[tree](C, I, A).
 call_arg[rust](C, G, I, A) :- pcall[rust](C, G), not binds[value](G, "self"), nth[tree](C, I, A).
 call_arg[rust](C, G, I, A) :- pcall[rust](C, G), binds[value](G, "self"), nth[tree](C, J, A), J > 0, I is J - 1.

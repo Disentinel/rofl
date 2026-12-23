@@ -390,6 +390,27 @@ bound[type](P, U)     :- rs_k[ast_rs](P, type_parameter), child[ast_rs](P, bound
 decl[value](M, macro) :- rs_k[ast_rs](M, macro_definition).
 target[value](M, N)   :- rs_k[ast_rs](M, macro_definition), child[ast_rs](M, name, 0, N).
 binds[value](N, Name) :- rs_id(N, T, macro_definition, name), Name is concat(T, "!").
+-- body_call[rust](M, Mod, Name): the body of the macro M, tokens, calls `$crate::Mod::Name(..)`; Mod is "" for `$crate::Name(..)`
+body_call[rust](M, "", F)  :- crate_token[ast_rs](T, I), J is I + 1, token_named[ast_rs](T, J, F), K is I + 2, token_group[ast_rs](T, K), of_macro[ast_rs](M, T).
+body_call[rust](M, Mod, F) :- crate_token[ast_rs](T, I), J is I + 1, token_named[ast_rs](T, J, Mod), K is I + 2, token_named[ast_rs](T, K, F),
+                              L is I + 3, token_group[ast_rs](T, L), of_macro[ast_rs](M, T).
+-- hands_last[rust](M): the body of M ends in the last of its arguments (`{ .. ; $orig }`, `f($orig)`)
+hands_last[rust](M) :- ends_in[ast_rs](R, V), child[ast_rs](Ru, right, 0, R), child[ast_rs](Ru, left, 0, P), ends_in[ast_rs](P, V), a_macro[ast_rs](M),
+                       child[ast_rs](M, c, _, Ru).
+ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, metavariable), rs_text[ast_rs](X, V).
+ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, token_tree), ends_in[ast_rs](X, V).
+ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, token_binding_pattern), child[ast_rs](X, name, 0, N), rs_text[ast_rs](N, V).
+last_token[ast_rs](T, X) :- rs_tokens(K), rs_k[ast_rs](T, K), child[ast_rs](T, c, I, X), J is I + 1, not child[ast_rs](T, c, J, _).
+edb(rs_tokens).
+rs_tokens(token_tree). rs_tokens(token_tree_pattern).
+-- a macro under `#[cfg(feature = "F")]`: another, under `not(..)`, stands for it in a build without F
+gated[rust](M) :- decorated[value](At, M), key[value](At, "cfg"), a_macro[ast_rs](M), child[ast_rs](At, arg, _, X), rs_k[ast_rs](X, assignment_expression),
+                  child[ast_rs](X, left, 0, L), rs_text[ast_rs](L, "feature").
+crate_token[ast_rs](T, I)     :- rs_k[ast_rs](X, metavariable), rs_text[ast_rs](X, "$crate"), child[ast_rs](T, c, I, X).
+token_named[ast_rs](T, I, W)  :- crate_token[ast_rs](T, _), child[ast_rs](T, c, I, X), rs_k[ast_rs](X, identifier), rs_text[ast_rs](X, W).
+token_group[ast_rs](T, I)     :- crate_token[ast_rs](T, _), child[ast_rs](T, c, I, X), rs_k[ast_rs](X, token_tree).
+nearest of_macro[ast_rs](M, T) of parent[tree](M, T) where a_macro[ast_rs](M).
+a_macro[ast_rs](M) :- rs_k[ast_rs](M, macro_definition).
 
 edb(rs_seen_kind).
 rs_seen_kind(function_item, value). rs_seen_kind(const_item, value). rs_seen_kind(static_item, value).
