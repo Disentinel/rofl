@@ -70,7 +70,8 @@ fail_at[error](A, await) :- await_arg[code](A, X), rejecting[error](X).
 -- takes no callback, `Promise.reject`, what a sync function returns, and a chain: `.then(f)` passes the rejection on,
 -- and any of `.then`/`.catch`/`.finally` rejects when its callback fails
 rejecting[error](C) :- may_fail[error](G), async_body[code](G), may_run[code](C, G).
-rejecting[error](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
+rejecting[error](C) :- io_promise[error](C).
+io_promise[error](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
 rejecting[error](C) :- callback_site[code](C, "Promise", "reject").
 rejecting[error](C) :- rejecting[error](X), returns[flow](G, X), sync_body[code](G), may_run[code](C, G).
 rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "then"), arg_count[code](M, 1).
@@ -123,10 +124,7 @@ throw_fn[error](S, V, N) :- throws[value](S, V), nearest_v[flow](G, S), thrower_
 -- a `reject(V)` in the executor of `new Promise` is a throw too, said in the function that makes the promise
 throw_fn[error](S, V, N) :- reject_call[flow](C, S), rejects_with[flow](S, V), nearest_v[flow](G, C), thrower_name[error](G, N).
 throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), caught_at[error](S, T).
-throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), sync_body[code](G), runs[code](C, G),
-                                 try_walk[code](T, C).
-throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), thrown_by[flow](G, V), async_body[code](G),
-                                 resolves[code](C, G), await_arg[code](A, C), try_walk[code](T, A).
+throw_caught[error](Fn, S, T) :- try_runs[flow](T, G), thrown_by[flow](G, V), throw_fn[error](S, V, Fn).
 -- a rejected promise is caught where it is awaited in a try, and by `.catch(h)` or `.then(f, h)`
 throw_caught[error](Fn, S, T) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), await_arg[code](A, X), try_walk[code](T, A).
 throw_caught[error](Fn, S, M) :- throw_fn[error](S, V, Fn), rejected_by[flow](X, V), takes_rejection[flow](M, X).

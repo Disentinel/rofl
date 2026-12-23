@@ -267,6 +267,15 @@ unsafe impl GlobalAlloc for Counting {
         }
         MiMalloc.alloc(l)
     }
+    /// A block of its own is zeros as the system maps it: a column of zeros touches no page until it is written.
+    unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
+        #[cfg(unix)]
+        if large::takes(l.size(), l.align()) || large::spills(l.size(), l.align()) {
+            return self.alloc(l);
+        }
+        count(l.size() as isize);
+        MiMalloc.alloc_zeroed(l)
+    }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
         count(-(l.size() as isize));
         #[cfg(unix)]

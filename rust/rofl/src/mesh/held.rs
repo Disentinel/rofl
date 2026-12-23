@@ -154,7 +154,7 @@ impl Held {
                     let t = {
                         let sets = self.sets.lock().unwrap();
                         let shards = Shard::of(&sets);
-                        self.tagged(|| why::neg_demo(&mut s.eval, &k, &self.prog, &shards)).unwrap_or_default()
+                        self.tagged(|| why::neg_demo(&mut s.eval, &k, &self.prog, &shards, &mut None)).unwrap_or_default()
                     };
                     out.extend(t.lines().filter(|x| !x.is_empty()).map(|x| format!("{pad}    {x}")));
                 }

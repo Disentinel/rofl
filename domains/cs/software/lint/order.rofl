@@ -1,0 +1,45 @@
+-- domains/cs/software/lint/order.rofl — A JOIN ENTERED BY A WORD WHERE A PLACE WAS AT HAND: the shape word_first.
+-- A new fact of one premise starts the rule there, and the engine reads next the premise with the most columns bound, then
+-- the one with the most constants, then the one WRITTEN first (rust/rofl/src/mesh/plan.rs, `plan`). Where that premise is
+-- bound by words alone (a parameter's number, a key), every new fact reads all the rows of that number: N x M. Where another
+-- premise is bound by a node, writing it first is the whole repair; where the word outweighs it (a constant beside it), the
+-- premises that read the node go into a relation of their own.
+-- Only a premise the head leads back to brings news round after round; one of a layer below is read once, from the first.
+--   word_first(R, S, K, G)   a new fact of premise S (after a premise it leads to) enters K by words, G is bound by a node
+
+wf_lit(R, K)         :- cs_pos(R, K, _).
+wf_var(R, K, J, V)   :- cs_slotvar(R, K, J, V), wf_lit(R, K), not cs_wildname(V).
+wf_const(R, K, J)    :- cs_slot(R, K, J, A), wf_lit(R, K), not cs_isvar(A), not cs_part(A).
+wf_consts(R, K, N)   :- wf_lit(R, K), N is count(J : wf_const(R, K, J)).
+
+-- the first premise read after the news of S, and the second
+wf_has(R, S, 1, V)     :- wf_var(R, S, _, V).
+wf_has(R, S, 2, V)     :- wf_has(R, S, 1, V), wf_goes(R, S).
+wf_has(R, S, 2, V)     :- wf_first(R, S, K), wf_var(R, K, _, V).
+wf_goes(R, S)          :- wf_first(R, S, _).
+wf_first(R, S, K)      :- wf_top1(R, S, N), wf_rank1(R, S, K, N).
+wf_rank1(R, S, K, N)   :- wf_col1(R, S, K, _), C is count(J : wf_col1(R, S, K, J)), wf_consts(R, K, Q), N is C * 10000 + Q * 100 - K.
+wf_col1(R, S, K, J)    :- wf_lit(R, S), wf_var(R, K, J, V), K != S, wf_var(R, S, _, V).
+wf_top1(R, S, N)       :- wf_goes1(R, S), N is max(M : wf_rank1(R, S, _, M)).
+wf_goes1(R, S)         :- wf_col1(R, S, _, _).
+wf_col2(R, S, K, J)    :- wf_has(R, S, 2, V), wf_var(R, K, J, V), K != S, not wf_first(R, S, K).
+wf_rank2(R, S, K, N)   :- wf_col2(R, S, K, _), C is count(J : wf_col2(R, S, K, J)), wf_consts(R, K, Q), N is C * 10000 + Q * 100 - K.
+wf_goes2(R, S)         :- wf_col2(R, S, _, _).
+wf_top2(R, S, N)       :- wf_goes2(R, S), N is max(M : wf_rank2(R, S, _, M)).
+wf_second(R, S, K)     :- wf_top2(R, S, N), wf_rank2(R, S, K, N).
+
+wf_node1(R, S, K)      :- wf_col1(R, S, K, J), wf_var(R, K, J, V), not lint_word(R, V).
+wf_node2(R, S, K)      :- wf_col2(R, S, K, J), wf_var(R, K, J, V), not lint_word(R, V).
+-- (two words together, a name and its file, are nearly a place)
+wf_wide1(R, S, K)      :- wf_col1(R, S, K, I), wf_col1(R, S, K, J), I != J.
+wf_wide2(R, S, K)      :- wf_col2(R, S, K, I), wf_col2(R, S, K, J), I != J.
+word_near(R, S, K, G)  :- wf_first(R, S, K), not wf_node1(R, S, K), not wf_wide1(R, S, K), wf_node1(R, S, G).
+word_near(R, S, K, G)  :- wf_second(R, S, K), not wf_node2(R, S, K), not wf_wide2(R, S, K), wf_node2(R, S, G).
+
+-- does the head lead back to the premise the news came to
+wf_of(Q, D)            :- word_near(R, _, _, _), cl_head(R, Q, D).
+wf_leads(Q, D, X, C)   :- wf_of(Q, D), cl_prem(R, _, Q, D), cl_head(R, X, C).
+wf_leads(Q, D, X, C)   :- wf_leads(Q, D, P, B), cl_prem(R, _, P, B), cl_head(R, X, C).
+word_first(R, S, K, G) :- word_near(R, S, K, G), cl_prem(R, S, P, B), cl_head(R, Q, D), wf_leads(Q, D, P, B).
+shape_hit(word_first, R) :- word_first(R, _, _, _).
+shape_reason(word_first, "a new fact enters a premise by a number or a name alone, so it reads every row of that number, though another premise is bound by a node: write that premise first, or put what reads the node in a relation of its own").

@@ -422,10 +422,10 @@ had shape 3.0 itself and saved 4%. Lint: `not_closer`.
 
 ### 3.14 The lint
 
-The library `@lint` (`domains/cs/software/lint`) states nine detectors as rules over the reflection
+The library `@lint` (`domains/cs/software/lint`) states ten detectors as rules over the reflection
 (`premise_lit`, `conclusion_lit`, `concludes`, `premise_pos/neg`, `uses_builtin`):
 `cross_product`, `closure_wide_end`, `project_then_negate`, `existence_scan`,
-`not_closer`, `scoped_descent`, `twin_bodies`, `instance_lost`, `instances_meet`, each with a `shape_reason`. **`npm test`
+`not_closer`, `scoped_descent`, `twin_bodies`, `instance_lost`, `instances_meet`, `word_first`, each with a `shape_reason`. **`npm test`
 lints every language model by itself**: each library of `domains/` that has
 the roles below it is a world `lint_NAME` (`npm test -- --world lint_python`; `lint_web_js` lints
 the network and web models too), every other one a world `lib_NAME` of its rules alone, so that a library that does not load is red, with what the
@@ -486,6 +486,31 @@ five sorts (`word`, `place`, `fn`, `run`, `thing`) from the roles, whose table i
 `rofl ask 'column(P, B, J, S)'`; a model adds what the roles do not settle (`sig`). What
 stands inside a term is named by the model, `lint_inside(T, X) :- cs_part(T), T = lit(X).`,
 one line an argument, and so a call kept in the head as `via(C, _)` is kept.
+
+**`word_first`: a join entered by a word where a place was at hand** (`order.rofl`, 2026-12-23,
+`f_a_tie_in_the_join_order_is_broken_by_the_text`). A new fact starts the rule at its own premise; the engine reads next
+the premise with the most columns bound, then the most constants, then **the one written first**. Two premises tie, one
+bound by a parameter's number and one by a node: written the wrong way round, every new fact reads every row of that
+number.
+
+**Many ways to go one step, one relation for the step** (2026-12-23, `f_a_hop_is_said_once_and_walked_by_one_rule`). A
+walk written as `may_be(E, V) :- hop1(E, X), may_be(X, V)`, once for each way a value goes on, asks every new `V` of
+every rule: 37 in the JS model. Say the ways as `from_value(E, X)`, which needs no `V`, and walk them by one rule. The
+steps of `may_be` fell from 117 M to 34 M over 900 files, the answers the same.
+
+```
+place(P) :- place(A), arg(C, I, A), param(F, I, P), runs(C, F).   -- a new place reads all first parameters: N x M
+place(P) :- place(A), arg(C, I, A), runs(C, F), param(F, I, P).   -- the functions this call runs, then their parameter
+```
+
+It is asked only of a premise the head leads back to, whose news come round after round. Where the word outweighs the
+node (a constant stands beside it), order does not help: put the premises that read the node in a relation of their own
+(`site_asks[gate]` of js-guards.rofl). Over the JS model it named 22 rules; with two closures of the call graph and three
+products found by growth, all of `@js` over 900 files of vscode went 55.6 -> 28.8 s and 504 -> 171 M rows read, the
+answers the same.
+
+**What the text does not show, growth does.** `rofl explain --json` over a small and a larger slice, the steps of each
+rule set side by side: a rule that grew by much more than the facts did is the next one to read.
 
 **The lint does not fall silent unsaid** (`silent.rofl`). Red as well: no `lint_instance` at
 all (`lint_silent`), one no rule reads (`lint_unread`), one whose planted losing rule

@@ -24,6 +24,7 @@ lint_instance(fx_runs, 1, 2).
 lint_instance(fx_new, 1, 2).
 lint_instance(fx_none, 1, 2).
 exp(instances_meet, fx_mt).
+exp(word_first, fx_wf).
 sig(fx_par, 1, place). sig(fx_par, 2, word). sig(fx_par, 3, fn).
 sig(fx_runs, 1, run). sig(fx_runs, 2, fn).
 sig(fx_arg, 1, run). sig(fx_arg, 2, word). sig(fx_arg, 3, thing).
@@ -38,9 +39,9 @@ exp_copy(fx_cc1, fx_cc2).
 exp_copy(fx_cc2, fx_cc1).
 control(fx_cp_ok). control(fx_cw_ok). control(fx_pn_ok). control(fx_ex_ok).
 control(fx_cpt_ok). control(fx_al1). control(fx_al2). control(fx_nv). control(fx_near_ok). control(fx_sd_ok). control(fx_t4). control(fx_key).
-control(fx_il_ok). control(fx_il_lb). control(fx_ilo_ok). control(fx_il_one). control(fx_il_shut). control(fx_mt_ok).
+control(fx_il_ok). control(fx_il_lb). control(fx_ilo_ok). control(fx_il_one). control(fx_il_shut). control(fx_mt_ok). control(fx_wf_ok).
 shape_name(cross_product). shape_name(closure_wide_end). shape_name(project_then_negate).
-shape_name(existence_scan). shape_name(not_closer). shape_name(scoped_descent). shape_name(twin_bodies). shape_name(instance_lost). shape_name(instances_meet).
+shape_name(existence_scan). shape_name(not_closer). shape_name(scoped_descent). shape_name(twin_bodies). shape_name(instance_lost). shape_name(instances_meet). shape_name(word_first).
 
 lx_missed(Shape, H)   :- exp(Shape, H), not shape_alarm(Shape, H).
 lx_unplanted(Shape, H) :- shape_hit_head(Shape, _, H), not exp(Shape, H), not shape_excused(H, Shape).

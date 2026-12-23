@@ -30,6 +30,30 @@ fn news_in<'a>(news: &'a mut BTreeMap<u64, Vec<(u32, u32)>>, spare: &mut Vec<(u3
     v
 }
 
+/// The rows of a round's inserts, each `[INS | store, row]`, put in the arrangements they are of.
+fn put_in(mine: &mut [Arrangement], recs: &[u64]) {
+    let mut i = 0;
+    while i < recs.len() {
+        let a = (recs[i] & !KIND) as usize;
+        if recs[i] & KIND == FAR {
+            let n = mine[a].ks.len();
+            mine[a].far.extend(&recs[i + 1..i + 1 + n]);
+            i += 1 + n;
+            continue;
+        }
+        let w = mine[a].w;
+        let to = if recs[i] & KIND == KIL { &mut mine[a].kills } else { &mut mine[a].pending };
+        crate::mesh::spill::room(to, 1 + w);
+        if w == 0 {
+            // a fact of no columns: one mark that it holds
+            to.push(0);
+        } else {
+            to.extend_from_slice(&recs[i + 1..i + 1 + w]);
+        }
+        i += 1 + w;
+    }
+}
+
 /// What the outboxes may hold now: past the memory wall an eighth, so that a round's messages in flight stay small.
 #[inline]
 fn out_cap() -> usize {
@@ -455,6 +479,8 @@ pub struct Cx {
     pub pass: Option<Pass>,
     /// Rows for the arrangements, by the round they join them: records of [arrangement, row].
     pub inserts: BTreeMap<u64, Vec<u64>>,
+    /// The rows of a round's arrangements other workers sent, each message as it came.
+    pub sent_in: BTreeMap<u64, Vec<Vec<u64>>>,
     /// A round's buffers of news and inserts once read, kept for the next round's: a buffer grown anew each round
     /// is copied as it doubles, and faults its pages in again.
     spare_ins: Vec<u64>,
@@ -1726,6 +1752,7 @@ impl Cx {
             resumed: false,
             pass: None,
             inserts: BTreeMap::new(),
+            sent_in: BTreeMap::new(),
             spare_ins: Vec::new(),
             spare_news: Vec::new(),
             spill_seen: 0,
@@ -4071,7 +4098,7 @@ impl Worker {
                     self.cells_gone(s);
                     self.cx.kill_gone(&prog, s, t);
                     // the kills put in by every worker before a later layer reads
-                    if self.cx.inserts.contains_key(&next_round(t)) {
+                    if self.cx.inserts.contains_key(&next_round(t)) || self.cx.sent_in.contains_key(&next_round(t)) {
                         self.cx.news.entry(next_round(t)).or_default();
                     }
                     return false;
@@ -4289,31 +4316,15 @@ impl Worker {
 
     /// Put every row bound for round `r` or earlier into its arrangement.
     pub fn seal_upto(&mut self, r: u64) {
-        while let Some((&t, _)) = self.cx.inserts.first_key_value() {
+        while let Some(t) = [self.cx.inserts.keys().next(), self.cx.sent_in.keys().next()].into_iter().flatten().min().copied() {
             if t > r {
                 break;
             }
-            let recs = self.cx.inserts.remove(&t).unwrap();
+            let recs = self.cx.inserts.remove(&t).unwrap_or_default();
             let mut mine = self.shards[self.cx.me].write().unwrap();
-            let mut i = 0;
-            while i < recs.len() {
-                let a = (recs[i] & !KIND) as usize;
-                if recs[i] & KIND == FAR {
-                    let n = mine[a].ks.len();
-                    mine[a].far.extend(&recs[i + 1..i + 1 + n]);
-                    i += 1 + n;
-                    continue;
-                }
-                let w = mine[a].w;
-                let to = if recs[i] & KIND == KIL { &mut mine[a].kills } else { &mut mine[a].pending };
-                crate::mesh::spill::room(to, 1 + w);
-                if w == 0 {
-                    // a fact of no columns: one mark that it holds
-                    to.push(0);
-                } else {
-                    to.extend_from_slice(&recs[i + 1..i + 1 + w]);
-                }
-                i += 1 + w;
+            put_in(&mut mine, &recs);
+            for m in self.cx.sent_in.remove(&t).unwrap_or_default() {
+                put_in(&mut mine, &m);
             }
             // (a buffer kept is one this round filled: the first round's, all the given facts, is not kept past the next)
             if recs.capacity() <= 4 * recs.len() && recs.capacity() > self.cx.spare_ins.capacity() {
@@ -5507,9 +5518,10 @@ impl Worker {
     }
 
     /// Insert records that arrived for round `r`.
-    pub fn take_inserts(&mut self, r: u64, data: &[u64]) {
+    pub fn take_inserts(&mut self, r: u64, data: Vec<u64>) {
         // a round's inserts are held until it is sealed: past the wall, on disk
-        crate::arena::appended(|| self.cx.inserts.entry(r).or_default().extend_from_slice(data));
+        let data = if crate::engine::DATA_ON_DISK.load(std::sync::atomic::Ordering::Relaxed) { crate::arena::appended(|| data.to_vec()) } else { data };
+        self.cx.sent_in.entry(r).or_default().push(data);
     }
 
     /// The values this process made that worker `o` was not yet told of, as a message for it.

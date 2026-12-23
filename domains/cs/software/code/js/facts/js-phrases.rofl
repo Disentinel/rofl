@@ -689,7 +689,7 @@ sig(eff_label_unnamed, "is_an_uncovered_label(effect label L, at host H)").
 sig(eff_catch_here, "is_caught_in_place(node N)").
 sig(eff_try_arm, "has_the_arm(try T, arm N)").
 sig(eff_calls, "has_a_call_to(node F, function G)").
-sig(eff_reaches, "reaches_by_calling(node F, node G)").
+sig(eff_ring, "calls_on_a_cycle(node F, function G)").
 sig(eff_obj_traced, "has_a_traced_object(member access M)").
 sig(eff_heap_of, "touches_the_heap(member access M, heap N)").
 sig(eff_assign, "is_a_write(assignment X)").

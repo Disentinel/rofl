@@ -72,3 +72,8 @@ fx_none(C, F)     :- fx_runs[data](C, F), fx_top[data](C).
 -- a relation of the kind the model did not declare: the lint asks for it
 fx_ran2(C, G)     :- fx_go[data](C, G).
 fx_un(P, V)       :- fx_ran2(C, F), fx_par[data](P, I, F), fx_arg[data](C, I, V).
+
+-- word_first: the news of the walk reaches both the arguments of a number and the calls of a function, and the number
+-- is written first; below, the calls are.
+fx_wf(V)    :- fx_wf(P), fx_par[data](P, I, F), fx_arg[data](C, I, V), fx_runs[data](C, F).
+fx_wf_ok(V) :- fx_wf_ok(P), fx_par[data](P, I, F), fx_runs[data](C, F), fx_arg[data](C, I, V).

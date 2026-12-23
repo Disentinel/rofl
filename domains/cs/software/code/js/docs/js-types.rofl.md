@@ -294,13 +294,14 @@ In the typed:
 
 > a field declared by its initialiser alone
 
-`place`(a [member access](js-dataflow.rofl.md#member_node_v) N, Y) if all of:
+`place`(N, Y) if [`reads_field`](#reads_field)(N, V) and [`place`](#place)(V, Y).
+
+<a id="reads_field"></a>`reads_field`(a [member access](js-dataflow.rofl.md#member_node_v) N, V) if all of:
   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
   - [`declared`](js-callgraph.rofl.md#declared)(O, T);
-  - N [selects](js-dataflow.rofl.md#selects) Key;
   - [`up`](#up)(T, H);
-  - [`field_init`](js-callgraph.rofl.md#field_init)(H, Key, V);
-  - [`place`](#place)(V, Y).
+  - N [selects](js-dataflow.rofl.md#selects) Key;
+  - [`field_init`](js-callgraph.rofl.md#field_init)(H, Key, V).
 
 > WHAT HANDS AN ARGUMENT BACK: a member whose type is a type parameter of its class (`get(): T` of `Box<T>`), a
 > library member that returns one (lib_returns_arg: `Map.get`, `Array.pop`), an element (`xs[0]`, `for ... of`), what
@@ -329,13 +330,13 @@ In the typed:
 
 1. if all of:
    - [`calls_at`](#calls_at)(C, H, S);
-   - [`param_named`](#param_named)(H, S, I);
    - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
+   - [`param_named`](#param_named)(H, S, I);
    - [`arg_of`](#arg_of)(R, I, Z);
 2. if all of:
    - [`reads_at`](#reads_at)(C, H, S);
-   - [`param_named`](#param_named)(H, S, I);
    - [`object_of`](js-structure.rofl.md#object_of)(C, R);
+   - [`param_named`](#param_named)(H, S, I);
    - [`arg_of`](#arg_of)(R, I, Z).
 
 `lib_call`(C, R, P, Key), in the typed if [`member_call`](js-callgraph.rofl.md#member_call)(C, R, Key) and [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, P).
@@ -391,12 +392,15 @@ In the typed:
 > an entry of a map, `for (const [k, v] of map)`
 
 `place`(E, Z) if all of:
+  - [`entry_read`](#entry_read)(X, I, E);
+  - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, `map`);
+  - [`arg_of`](#arg_of)(X, I, Z).
+
+<a id="entry_read"></a>`entry_read`(X, I, E) if all of:
   - [`iterates`](#iterates)(something, Left, X);
   - [`nth`](#nth)(Left, 0, D);
-  - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, `map`);
   - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, P);
   - [`oxc_c`](#oxc_c)(P, `elements`, I, B);
-  - [`arg_of`](#arg_of)(X, I, Z);
   - [`pat_local`](js-dataflow.rofl.md#pat_local)(D, Local, B, File);
   - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Local, File, E).
 
@@ -514,9 +518,9 @@ In the typed:
 2. if [`arg_says`](#arg_says)(C, K, W) and [`place`](#place)(W, Z);
 3. if all of:
    - [`sig_at`](#sig_at)(C, S);
-   - [`says_in`](#says_in)(S, X, J, K);
    - [`sig_param`](#sig_param)(S, I, X);
    - [`arg_node`](js-structure.rofl.md#arg_node)(C, I, W);
+   - [`says_in`](#says_in)(S, X, J, K);
    - [`arg_of`](#arg_of)(W, J, Z).
 
 <a id="arg_says"></a>`arg_says`(C, K, Y) if all of:
@@ -692,20 +696,20 @@ In the typed:
 <a id="dispatch"></a>`dispatch`(C, M) either:
 
 1. if all of:
-   - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
    - [`below`](#below)(T, K);
+   - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
    - [`impl`](#impl)(K, Key, M);
 2. if all of:
-   - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, Key);
    - [`part_at`](#part_at)(R, T);
    - [`below`](#below)(T, K);
+   - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, Key);
    - [`impl`](#impl)(K, Key, M).
 
 > a member that is a function held in a field (`readonly onDidClose = this.emitter.event`, called `m.onDidClose(cb)`)
 
 `dispatch`(C, F) if all of:
-  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
   - [`below`](#below)(T, K);
+  - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
   - [`field_fn`](#field_fn)(K, Key, F).
 
 <a id="field_fn"></a>`field_fn`(K, Key, F) if all of:
