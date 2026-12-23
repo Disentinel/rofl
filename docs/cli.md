@@ -128,7 +128,11 @@ by a function's name, so that no answer has to be looked for with grep:
 and a method alike), the site and the function it stands in (a file's program at its top level), and
 `rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
 included; `rofl ask 'uses[code]("f", Site, User)' @js code.rofl` is those calls and every place f is written as a
-value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. All three are
+value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. A method call goes by the
+objects that come to its receiver, never by the receiver's declared type. Where none came the call is said unknown, with
+where the value was lost: `unknown_call[code](Site, Why)`, Why one of `param`, `field(K)`, `result(Call)`, `other`; and
+`callers_unsure[code]("f", Site, Caller)` is those of them whose receiver's type allows an f: a list to look through, not
+an answer. A receiver often comes from the tests: scan them too. All of these are
 nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
@@ -1340,8 +1344,8 @@ standard input), `process.kill(pid, 0)`; any other value keeps the table's rows.
 `examples/checks/guards/src`: each case owes what its name says.
 **Types** (which method a typed receiver runs) is `domains/cs/software/code/js/rules/js-types.rofl`, part of `@js`:
 where the values do not reach a receiver (a parameter of an exported function, a field a constructor was handed, a
-result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` (also `resolves[code](C, M)`, so the
-call graph, effects, taint and errors see it) is every method the call may run: the type's own and those of every class
+result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` is every method that type allows the call to run (the call graph, effects, taint and
+errors do not take it for an answer: they go by the objects that came, see `unknown_call` above): the type's own and those of every class
 below it, an interface's implementations, each by its own method or the nearest inherited one. Type arguments travel
 (`targ[typed](E, I, T)`): a class's method returning its type parameter (`Box<Store>.get()`), a library member that
 returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`), an element

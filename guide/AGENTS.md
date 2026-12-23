@@ -14,7 +14,8 @@ output file filled in; paste them there.
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
     - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
     - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'
-    - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`
+    - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`;
+      `callers_unsure` the calls no object came to, by the type alone
     - what f calls 'callees[code]("f", Site, Callee)'; where it is 'defined[code]("f", D)'; a misspelt name gets the nearest
     - dead code: rofl ask 'unused_export[code](Name, File, At, How)'
     - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).

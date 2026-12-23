@@ -7,8 +7,6 @@ does[walk](X, wait(A)) :- x_await[walk](A, X).
 tried[walk](X) :- x_try[walk](X, _).
 sync[walk](F) :- is_fn[walk](F), not x_async[walk](F), not x_gen[walk](F).
 sync[walk](F) :- cls[walk](F).
-sync[walk](S) :- slot_fn[walk](S, _).
-up[walk](S, F) :- slot_fn[walk](S, F), sync[walk](F).
 comes[walk](X, F) :- enters[walk](X, F), sync[walk](F).
 comes[walk](X, F) :- hruns[walk](X, I, F), sync[walk](F), x_cb[walk](X, I, at_once).
 comes[walk](A, F) :- born_of[walk](F, A).
@@ -53,7 +51,7 @@ on_reject[walk](M, X, 0) :- x_then[walk](M, X, K), K = "catch".
 on_reject[walk](M, X, 1) :- x_then[walk](M, X, K), K = "then".
 does[walk](X, wait(A)) :- waited[walk](C, A), says[walk](_, C, E), param[walk](E, H, 0), hruns[walk](M, I, H), on_reject[walk](M, X, I).
 does[walk](X, wait(A)) :- waited[walk](C, A), settler[walk](N, C, 1), does[walk](N, hrun(M, I)), on_reject[walk](M, X, I).
--- a wait that goes through a slot: `w(T)` stands for all who wait there
+-- a wait that goes through a function asked once: `w(T)` stands for all who wait there
 waits[walk](T) :- tok[walk](T), jobs[walk](T, wait(_)).
 waits[walk](T) :- tok[walk](T), jobs[walk](T, U), waits[walk](U).
 waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), callee[walk](C, _).

@@ -87,6 +87,7 @@ Reads:
   - <a id="class"></a>`class`
   - <a id="construct"></a>`construct`
   - <a id="decl"></a>`decl`
+  - <a id="decorated"></a>`decorated`
   - <a id="discards"></a>`discards`
   - <a id="enumerates"></a>`enumerates`
   - <a id="executes_if"></a>`executes_if`
@@ -664,6 +665,16 @@ In the flow:
    - [`param`](js-text.rofl.md#param)(F, I, P) in the value;
    - [`parent`](#parent)(F, P);
    - [`binds`](js-walk.rofl.md#binds)(P, Name) in the value.
+
+> `constructor(@ILog log)`: the decorator stands on a node of its own between the function and the name
+
+`param_node`(a [function](js-callgraph.rofl.md#fn_node) F, I, Name, P) if all of:
+  - [`param`](js-text.rofl.md#param)(F, I, P) in the value;
+  - [`parent`](#parent)(W, P);
+  - [`parent`](#parent)(F, W);
+  - [`decorated`](#decorated)(W, something);
+  - [`binds`](js-walk.rofl.md#binds)(P, Name) in the value;
+  - unless [`has`](js-text.rofl.md#has)(something, W) in the value.
 
 <a id="param_written"></a>`param_written`(P, X) if all of:
   - X [is written into a parameter of](#assign_param) F;
