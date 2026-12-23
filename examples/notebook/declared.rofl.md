@@ -22,9 +22,9 @@ code:
 > Run it with `npm run nb -- examples/notebook/declared.rofl.md`.
 
 ```datalog
-at(L, K, C) :- member_call[flow](C, _, K), ast_line[code](C, L).
-missing_by_type(L, K) :- missing_declared_member[audit](C, _, K), at(L, K, C).
-has_by_type(L, K)     :- member_declared[audit](C, _), at(L, K, C).
+on_line(L, K, C) :- member_call[flow](C, _, K), ast_line[code](C, L).
+missing_by_type(L, K) :- missing_declared_member[audit](C, _, K), on_line(L, K, C).
+has_by_type(L, K)     :- member_declared[audit](C, _), on_line(L, K, C).
 
 ? missing_by_type(L, K)
 ? has_by_type(L, K)

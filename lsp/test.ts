@@ -26,9 +26,12 @@ const REFUSED: Record<string, string> = {
   'examples/ring1/l1.dense.rofl': 'ring 1 in the dense form, which the goldens record as refused',
   'examples/checks/agg-int-range-literal.rofl': 'a world written to be refused: a literal of 2^60 (check_refuses in facts/checks.rofl)',
   'guide/examples/typo.rofl.md': 'the guide\'s world written with a typo, to show what a sentence not read looks like',
+  'examples/checks/demand-cycle-cut.rofl': 'a world of the stock evaluator (check_opt strata), which takes the stratum table it gives; the file alone is refused',
+  'examples/course/2-01-sentences.rofl.md': 'the lesson\'s exercise: a sentence not read, for the reader to mend',
+  'examples/course/2-06-promises.rofl.md': 'the lesson\'s world, refused by the promise it breaks',
+  'domains/cs/software/code/rust/std/std-effects.rofl': 'a part of @rust_std, evaluated on Rust alone beside @rust (check_world crates_derive); by itself it is refused',
   // renderings of the model the reader cannot read back as a world; no golden loads docs/
-  'domains/cs/software/code/js/docs/js-attrs.rofl.md': 'the reader writes $var(?X)', 'domains/cs/software/code/js/docs/js-pack-home.rofl.md': 'the reader writes ?X', 'domains/cs/software/code/js/docs/js-vocabulary.rofl.md': 'the reader writes ?X',
-  'domains/cs/software/code/js/docs/js-phrases.rofl.md': 'the reader writes a backtick', 'docs/rings/boot.rofl.md': 'the reader writes ?X', 'docs/rings/host.rofl.md': 'the reader writes ?X',
+  'docs/rings/boot.rofl.md': 'the reader writes ?X', 'docs/rings/host.rofl.md': 'the reader writes ?X',
   'docs/rings/ring1.rofl.md': 'the reader writes ?X', 'docs/rings/safety.rofl.md': 'the reader writes ?X',
 };
 const WARNED: string[] = [];
@@ -43,30 +46,32 @@ if (process.argv[2] === '--slice') {
     const j = load.indexOf(Math.min(...load)); load[j] += f[1]; if (j === k) mine.push(f[0]);
   }
   for (const f of mine) {
-    const t = performance.now(), d = knownAt(f).diags, said = (s: number) => d.filter((x) => x.severity === s).map((x) => `${x.line + 1}:${x.col + 1} ${x.message.split('\n')[0]}`);
+    // (what a command writes under .cache is there once it ran: `npm run engine`)
+    const t = performance.now(), d = knownAt(f).diags.filter((x) => !/\.cache\/\S+: not read$/.test(x.message)), said = (s: number) => d.filter((x) => x.severity === s).map((x) => `${x.line + 1}:${x.col + 1} ${x.message.split('\n')[0]}`);
     out.push({ f, errors: said(1), warnings: said(2), ms: Math.round(performance.now() - t) });
   }
   process.stdout.write(JSON.stringify(out));
   process.exit(0);
 }
-/** Every file of the tree; without `--all`, not the renderings under docs/, which are no world, take the reader three quarters of the time and would not fit the minute. */
+/** Every file of the tree; without `--all`, not the renderings under docs/, which are no world, take the reader three quarters of the time and would not fit the minute;
+ *  never the renderings of the JS model (`npm run docs` writes them for a person), which the reader does not read back. */
 function files() {
-  return globSync('**/*.{rofl,rofl.md}', { cwd: ROOT }).filter((f) => !/(^|\/)(node_modules|dist|target|vscode-break-[\w-]+)\//.test(f) && (ALL || !f.startsWith('docs/'))).sort();
+  return globSync('**/*.{rofl,rofl.md}', { cwd: ROOT }).filter((f) => !/(^|\/)(node_modules|dist|target|vscode-break-[\w-]+)\//.test(f) && !f.startsWith('domains/cs/software/code/js/docs/') && (ALL || !f.startsWith('docs/'))).sort();
 }
 
 const bad: string[] = [];
 const expect = (ok: boolean, what: string) => { if (!ok) bad.push(what); };
 
 // 1. the tree, in as many processes as there are cores
-const node = (args: string[], input?: string) => new Promise<string>((done) => {
+const node = (args: string[], input?: string, limit = 55) => new Promise<string>((done) => {
   const p = spawn(process.execPath, ['--experimental-strip-types', ...args], { stdio: ['pipe', 'pipe', 'inherit'] });
   let s = ''; p.stdout.on('data', (d) => { s += d; });
-  const kill = setTimeout(() => p.kill(), 55_000);
+  const kill = setTimeout(() => { console.log(`FAIL killed after ${limit} s: ${args.slice(0, 3).join(' ')}`); p.kill(); }, limit * 1000);
   p.on('close', () => { clearTimeout(kill); done(s); });
   p.stdin.end(input);
 });
 const n = Math.max(2, availableParallelism());
-const sweeping = Promise.all([...Array(n).keys()].map((k) => node([fileURLToPath(import.meta.url), '--slice', `${k}/${n}`, ...(ALL ? ['--all'] : [])]).then((s) => JSON.parse(s || '[]') as Swept[])));
+const sweeping = Promise.all([...Array(n).keys()].map((k) => node([fileURLToPath(import.meta.url), '--slice', `${k}/${n}`, ...(ALL ? ['--all'] : [])], undefined, 200).then((s) => JSON.parse(s || '[]') as Swept[])));
 
 // 2. planted defects, one per feature
 const review = knownAt('examples/review.rofl.md'), lines = readFileSync(path.join(ROOT, 'examples/review.rofl.md'), 'utf8').split('\n');

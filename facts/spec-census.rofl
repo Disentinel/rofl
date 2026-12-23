@@ -286,6 +286,7 @@ check[checks]("rust/rofl/tests/tree.rs", "a_retraction_where_no_witness_is_kept_
 check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_answers_the_closure_from_its_tree", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
+check[checks]("rust/rofl/tests/view_ask.rs", "a_view_asked_again_is_answered_from_the_kept_world", test).
 check[checks]("rust/rofl/tests/volume.rs", "a_world_kept_as_a_volume_opens_as_itself", test).
 check[checks]("rust/rofl/tests/volume.rs", "edits_kept_as_overlays_open_as_the_fresh_world", test).
 check[checks]("rust/rofl/tests/want.rs", "a_want_is_its_rows", test).
@@ -320,6 +321,8 @@ check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_each_file_says_where_it
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_loads_its_rules_scans_its_root_and_takes_an_edit_by_delta", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_world_file_hands_its_scanner_the_paths_to_skip", test).
 check[checks]("rust/rofl/tests/world_file.rs", "a_sealed_world_file_that_scans_answers_the_same_when_asked_again", test).
+check[checks]("rust/rofl/tests/world_file.rs", "a_folder_loaded_gives_its_volumes_whatever_their_name_and_says_what_it_left_out", test).
+check[checks]("rust/rofl/tests/world_file.rs", "under_a_limit_of_the_shell_the_engine_ends_in_words", test).
 check[checks]("facts/goldens.rofl", "aka", world).
 check[checks]("facts/goldens.rofl", "atlas-launch", world).
 check[checks]("facts/goldens.rofl", "blam", world).
