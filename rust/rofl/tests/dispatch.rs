@@ -103,6 +103,21 @@ fn a_want_sent_with_no_outcome_recorded_is_unknown() {
 }
 
 #[test]
+fn a_journal_that_cannot_be_read_sends_nothing() {
+    let d = dir("unreadable");
+    let journal = d.join("journal");
+    evaluated(&d).dispatch(&journal).unwrap();
+    let file = journal.join("does.journal");
+    let mut bytes = std::fs::read(&file).unwrap();
+    bytes.extend_from_slice(b"\xff\n");
+    std::fs::write(&file, bytes).unwrap();
+    let said = evaluated(&d).dispatch(&journal);
+    assert!(said.as_ref().is_err_and(|e| e.contains("does.journal")), "the journal is named: {said:?}");
+    assert_eq!(calls(&d).len(), 1, "what went out is not sent again");
+    std::fs::remove_dir_all(&d).ok();
+}
+
+#[test]
 fn a_running_world_cannot_change_what_grants_permission() {
     let d = dir("guard");
     let mut s = evaluated(&d);

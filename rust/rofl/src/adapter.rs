@@ -805,7 +805,12 @@ impl Journal {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let path = dir.join("does.journal");
         let (mut sent, mut done) = (HashSet::new(), HashMap::new());
-        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+        // (a journal that is there and cannot be read is not an empty one: read as empty, it would send its wants again)
+        let text = match std::fs::read_to_string(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", path.display())),
+            t => t.unwrap_or_default(),
+        };
+        for line in text.lines() {
             let v: serde_json::Value = serde_json::from_str(line).map_err(|e| format!("{}: a line that is not JSON: {e}", path.display()))?;
             if let Some(k) = v.get("sent").and_then(|k| k.as_str()) {
                 sent.insert(k.to_string());
