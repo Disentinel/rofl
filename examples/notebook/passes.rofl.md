@@ -13,8 +13,8 @@ code:
 > `npm run nb -- examples/notebook/passes.rofl.md`.
 
 ```datalog
-handed(I, F, N) :- passes_function[code](C, I, F, N), call_line[code](C, L), L < 11.
-? handed(I, F, N)
+hands_over(I, F, N) :- passes_function[code](C, I, F, N), call_line[code](C, L), L < 11.
+? hands_over(I, F, N)
 ```
 
 > `table[k]()` with a key nothing traces resolves to nothing and stays in

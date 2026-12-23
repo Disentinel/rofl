@@ -118,7 +118,7 @@ impl Live {
 
     fn start(base: Vec<String>, facts: &[PathBuf], n: usize) -> Option<(Live, u64)> {
         let exe = std::env::current_exe().ok()?;
-        let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).to_string();
+        let workers = rofl::engine::cores().to_string();
         let mut args: Vec<String> = vec!["mesh".into(), "--live".into(), "-w".into(), workers, "--world".into()];
         args.extend(base.iter().cloned());
         args.extend(facts[..n].iter().map(|f| f.display().to_string()));
@@ -181,7 +181,7 @@ impl Drop for Live {
 /// by the scanned folder's path, so that the scanner's storeroom answers a file not changed since.
 fn scan_alone(scans: &[(String, String, PathBuf)], config: &[(usize, PathBuf)], code: &[(usize, PathBuf)]) -> Option<Vec<PathBuf>> {
     let dir = std::env::temp_dir().join("rofl-scale");
-    let jobs = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let jobs = rofl::engine::cores();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let out: Vec<std::sync::Mutex<Option<PathBuf>>> = code.iter().map(|_| std::sync::Mutex::new(None)).collect();
     std::thread::scope(|sc| {

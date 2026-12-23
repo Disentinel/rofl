@@ -17,7 +17,7 @@ code:
 > this rule does not see.
 
 ```rofl
-A call C is unawaited if C resolves to a function F, the attribute `async` of F is `true`, a node S is of kind `expression_statement` and the `expression` of S is C.
+A call C is unawaited if C resolves to a function F, F is async, a node S is of kind `expression_statement` and the `expression` of S is C.
 
 ? C is unawaited
 ```

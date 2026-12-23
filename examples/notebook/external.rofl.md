@@ -25,11 +25,11 @@ code:
 > `express()`, a second object).
 
 ```datalog
-keyed(C, Obj, Key) :- callee_of[code](C, M), selects[flow](M, Key),
+on_key(C, Obj, Key) :- callee_of[code](C, M), selects[flow](M, Key),
                       ast_child[code](M, object, 0, O), may_be_node[flow](O, Obj).
-kv_set(Obj, K, V) :- keyed(C, Obj, "set"), arg_at[flow](C, 0, A), may_be_lit[flow](A, K),
+kv_set(Obj, K, V) :- on_key(C, Obj, "set"), arg_at[flow](C, 0, A), may_be_lit[flow](A, K),
                      arg_at[flow](C, 1, V).
-kv_get(Obj, K, C) :- keyed(C, Obj, "get"), external_value[flow](Obj, _),
+kv_get(Obj, K, C) :- on_key(C, Obj, "get"), external_value[flow](Obj, _),
                      arg_at[flow](C, 0, A), may_be_lit[flow](A, K).
 read_back(C, Val) :- kv_get(Obj, K, C), kv_set(Obj, K, V), may_be_lit[flow](V, Val).
 

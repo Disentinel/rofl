@@ -312,7 +312,7 @@ impl Dict {
     /// row naming one may go on to a third process, which `from` never told, and this process tells it then.
     pub fn define_from(&self, words: &[u64], from: u32) {
         // (a long table is defined on threads, cut where a value starts)
-        let parts = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
+        let parts = crate::engine::cores().min(8);
         if parts == 1 || words.len() < 1 << 16 {
             return self.define_run(words, from);
         }

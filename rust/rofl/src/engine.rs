@@ -547,14 +547,35 @@ pub static MEMORY_LIMIT: std::sync::atomic::AtomicI64 = std::sync::atomic::Atomi
 pub static MEMORY_EDGE: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 /// What of `MEMORY_USED` is this process's own; the rest is other processes' under the same limit.
 pub static MEMORY_OWN: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
-/// Whose limit the wall is, said once by the watcher: a cgroup's (a container's), the machine's.
-pub static MEMORY_WHOSE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+/// Whose limit the wall is, said by the watcher: a cgroup's (a container's), the machine's, the shell's (`ulimit`).
+pub static MEMORY_WHOSE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// The threads this process may use, taken by every evaluation: the cores the system gives it (its affinity and its
+/// cgroup's share on Linux), and no more than `ROFL_JOBS`, which is how a system with neither (macOS) is told. Said
+/// once where they are fewer than the machine's.
+pub fn cores() -> usize {
+    static CORES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *CORES.get_or_init(|| {
+        let given = std::thread::available_parallelism().map_or(1, |n| n.get());
+        let asked = std::env::var("ROFL_JOBS").ok().and_then(|v| v.parse::<usize>().ok()).filter(|&n| n > 0);
+        let n = given.min(asked.unwrap_or(given));
+        #[cfg(unix)]
+        {
+            // SAFETY: sysconf has no preconditions.
+            let whole = unsafe { libc::sysconf(libc::_SC_NPROCESSORS_ONLN) } as usize;
+            if n < whole {
+                eprintln!("workers: {n} of this machine's {whole} cores ({})", if n < given { "ROFL_JOBS" } else { "what the system lets this process use" });
+            }
+        }
+        n
+    })
+}
 
 /// The memory wall said whole: whose limit it is, what this process and the others under it hold, and what to do.
 pub fn memory_said() -> String {
     use std::sync::atomic::Ordering::Relaxed;
-    let whose = MEMORY_WHOSE.get().map_or("the memory this process may use", |w| w.as_str());
-    memory_sentence(whose, MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed), MEMORY_OWN.load(Relaxed))
+    let whose = MEMORY_WHOSE.lock().unwrap().clone();
+    memory_sentence(if whose.is_empty() { "the memory this process may use" } else { &whose }, MEMORY_USED.load(Relaxed), MEMORY_LIMIT.load(Relaxed), MEMORY_OWN.load(Relaxed))
 }
 
 pub fn memory_sentence(whose: &str, used: i64, may: i64, own: i64) -> String {
@@ -634,6 +655,8 @@ pub struct Eval {
     alias_drules: Vec<DRule>,
     pub(crate) view_drules: Vec<DRule>,
     view_rels: HashSet<Sym>,
+    /// The relations the question of this run asks, where the world does not say it (`asks`).
+    pub asked_views: Vec<String>,
     pub view_reason: Vec<String>,
     alias_rules: Vec<Rc<ERule>>,
     alias_orig: HashMap<Sym, Clause>,
@@ -1522,6 +1545,7 @@ impl Eval {
             alias_drules: Vec::new(),
             view_drules: Vec::new(),
             view_rels: HashSet::new(),
+            asked_views: Vec::new(),
             view_reason: Vec::new(),
             alias_rules: Vec::new(),
             alias_orig: HashMap::new(),

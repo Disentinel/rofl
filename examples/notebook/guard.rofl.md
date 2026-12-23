@@ -27,7 +27,9 @@ code:
 runs_as_script("guard/script.js").
 seen(Tag, V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
                 arg_at[flow](C, 0, T), ast_value[code](T, Tag),
-                arg_at[flow](C, 1, A), may_be_lit[flow](A, V).
+                arg_at[flow](C, 1, A), lit_at[flow](A, V).
+value_asked[flow](A) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"), arg_at[flow](C, 1, A).
+extends value_asked
 ? seen(Tag, V)
 ? dead_site[code](C)
 ? dead_fn[code](F)

@@ -162,8 +162,24 @@ js_ext[ast_ts](S, T, 0) :- js_last[ast_ts](S, T, Last), 1 is str_segs(Last, ".")
 js_ext[ast_ts](S, T, 0) :- js_last[ast_ts](S, T, Last), M is str_segs(Last, "."), M > 1, K is M - 1, X is str_seg(Last, ".", K), not js_script_ext(X).
 js_ext[ast_ts](S, T, E) :- js_last[ast_ts](S, T, Last), M is str_segs(Last, "."), M > 1, K is M - 1, X is str_seg(Last, ".", K),
                            js_script_ext(X), LX is str_len(X), E is LX + 1.
-module_ref[value](S, T)  :- js_ext[ast_ts](S, T, 0).
-module_ref[value](S, T2) :- js_ext[ast_ts](S, T, E), E > 0, LT is str_len(T), B is LT - E, T2 is str_sub(T, 0, B).
+js_plain[ast_ts](S, T)  :- js_ext[ast_ts](S, T, 0).
+js_plain[ast_ts](S, T2) :- js_ext[ast_ts](S, T, E), E > 0, LT is str_len(T), B is LT - E, T2 is str_sub(T, 0, B).
+-- A RELATIVE SPEC NAMES ONE FILE, whatever else ends so: `./processes` read in node/shell.ts is node/processes, with a common/processes in the
+-- corpus or without. js_from(S, D, T): T is what is left of the spec to read from the directory D; a spec that leads out of the
+-- folder scanned, or to no unit of the corpus, is matched as a suffix, as an alias is
+js_from[ast_ts](S, D, T) :- js_src[ast_ts](_, S, T), H is str_pre(T, "."), H = "", node[ast_ts](S, _, _, F), file[ast_ts](P, F, _), ts_dir[ast_ts](P, D, _).
+js_from[ast_ts](S, D, T2) :- js_from[ast_ts](S, D, T), H is str_pre(T, "/"), H = ".", LT is str_len(T), B is LT - 2, T2 is str_sub(T, 2, B).
+js_from[ast_ts](S, U, T2) :- js_from[ast_ts](S, D, T), H is str_pre(T, "/"), H = "..", D != "", js_up[ast_ts](D, U), LT is str_len(T), B is LT - 3, T2 is str_sub(T, 3, B).
+js_up[ast_ts](D, "") :- js_from[ast_ts](_, D, _), D != "", 1 is str_segs(D, "/").
+js_up[ast_ts](D, U)  :- js_from[ast_ts](_, D, _), N is str_segs(D, "/"), N > 1, K is N - 1, L is str_seg(D, "/", K), LL is str_len(L), LD is str_len(D),
+                        B is LD - LL - 1, U is str_sub(D, 0, B).
+js_file_of[ast_ts](S, T) :- js_from[ast_ts](S, "", R), js_dotted[ast_ts](S, R), js_plain[ast_ts](S, T).
+js_file_of[ast_ts](S, U) :- js_from[ast_ts](S, D, R), D != "", js_dotted[ast_ts](S, R), js_plain[ast_ts](S, T), U is concat(D, concat("/", T)).
+js_whole[ast_ts](S, U) :- js_file_of[ast_ts](S, U), unit[code](_, U).
+js_has_whole[ast_ts](S) :- js_whole[ast_ts](S, _).
+whole_spec[code](Spec, U) :- js_whole[ast_ts](_, U), Spec is concat("=", U).
+module_ref[value](S, Spec) :- js_whole[ast_ts](S, U), Spec is concat("=", U).
+module_ref[value](S, T) :- js_plain[ast_ts](S, T), not js_has_whole[ast_ts](S).
 
 -- `import { a as b }`, `import { a }`: b (or a) is the member a of the module
 js_spec_of[ast_ts](I, X) :- js_src[ast_ts](I, _, _), child[ast_ts](I, c, _, C), ts_k[ast_ts](C, _, import_clause), child[ast_ts](C, c, _, NI),

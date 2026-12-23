@@ -60,10 +60,10 @@ fn alone(f: &str) -> Result<(Facts, String), String> {
 /// What a file of facts alone says besides its facts (`alone`): nothing.
 const FACTS_ALONE: &str = "[][][][]0false";
 
-/// Whether the file at `f` is one of facts alone, which a live world takes by delta: a `.rofl` file with no rule,
+/// Whether the file at `f` is one of facts alone, which a live world takes by delta: a `.rofl` file or a volume with no rule,
 /// tree, lattice or declaration of its own (a source a scanner reads is no such file).
 pub fn facts_alone(f: &str) -> bool {
-    f.ends_with(".rofl") && alone(f).is_ok_and(|(_, says)| says == FACTS_ALONE)
+    crate::rofl_parse::is_world_text(std::path::Path::new(f)) && alone(f).is_ok_and(|(_, says)| says == FACTS_ALONE)
 }
 
 /// The files a world's command line names: each file, and each library's (`@NAME`) files.
@@ -591,6 +591,10 @@ impl Live {
     /// A question of one literal, answered from the rows of its relation as `rofl ask` answers it.
     fn ask(&self, q: &str) -> serde_json::Value {
         let rel = q.split('(').next().unwrap_or("").trim();
+        // (a view's rows are never stored: a run whose question asks it holds them, this world does not)
+        if !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {
+            return serde_json::json!({ "ok": false, "error": format!("the live world holds no rows of {rel}") });
+        }
         let sets = self.sets.lock().unwrap();
         let fill = |results: &mut Vec<(usize, u64, Vec<u64>)>, pick: &dyn Fn(&str) -> bool| {
             for (i, r) in self.prog.rels.iter().enumerate().filter(|(_, r)| pick(&r.name)) {

@@ -381,6 +381,9 @@ fn take_out(e: &mut crate::engine::Eval, q: &str, by: &mut BTreeMap<(String, usi
     rows.len() < before
 }
 
+/// The relations this run's question asks (`--asks`), so that a view among them has rows (engine/view.rs).
+pub static ASKED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
 /// `tick`: Some(false) keeps only the timeless facts (past a tick's boundary), Some(true) only the tick's own.
 /// A session handed in place of files: the next world loaded is its own (`policy`).
 pub static GIVEN: std::sync::Mutex<Option<crate::engine::Eval>> = std::sync::Mutex::new(None);
@@ -463,6 +466,7 @@ pub fn load(files: &[String], retract: &[String], tick: Option<bool>) -> Result<
     let mut refs: Vec<(usize, &str)> = refs.into_iter().enumerate().collect();
     loop {
         let mut s1 = crate::session::Session::fresh(i64::MAX);
+        s1.eval.asked_views = ASKED.lock().unwrap().clone();
         match s1.load_each(&refs.iter().map(|x| x.1).collect::<Vec<_>>(), None) {
             Ok(_) => {
                 s = s1;

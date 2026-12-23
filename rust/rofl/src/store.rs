@@ -803,7 +803,7 @@ fn place_all(threads: usize, keys: &mut [u32], tags: &mut [u8], empty: u32, new:
 
 /// The threads a table is built on.
 fn cores() -> usize {
-    std::thread::available_parallelism().map_or(1, |n| n.get())
+    crate::engine::cores()
 }
 
 /// The `n` entries `f` gives (each its value and hash) placed in an empty table, hashed on threads a million at a
