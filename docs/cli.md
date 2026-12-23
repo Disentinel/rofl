@@ -865,6 +865,8 @@ past it: explain such a world on a part of its files, or with `--ask`.
 `--propose-structures`, `npm run structures` and `npm run refine` say the same world in their own terms and are to go
 into it; until then they stand.
 
+**Which join is an N x M**: after the rules, `rofl explain` lists the ten premises, over every rule and not the five dearest only, where one key read the most rows: the key said by the premise's own variables (`T = slot(n…, "warn")`), how often it was asked, the rows a time and its share of what the premise read (`products` in `--json`). A value that is one place for many (a slot, a constant column, a shared field) shows there before anyone writes a probe: over 2405 vscode files with `@js`, `js-types.rofl:109` read 60 M rows at `I = 0` alone (8.5 K asks, 7.1 K rows each) and `js-walk.rofl:296` 7.2 M at `K = "_register"`.
+
 **A world too large to wait for is explained by the clock**: `rofl explain --budget 2m --ask L FILES` stops the
 world after two minutes (`the world stopped at a wall: the clock, after 120 s`) and says the rules it spent the
 time on, as at any wall, and then the layers that took longest, round by round: each layer's seconds, rounds and
@@ -2519,7 +2521,7 @@ means the rule reads or concludes a lattice relation, so a rule beside a lattice
 would be without it. Per premise
 `K` (its written position, from 1, as `premise_lit` counts it): `width[profile](R, K, N)` partial rows that reached it, `width_at[profile](R, At, K, N)` the same by the news position `At` the firing was solved from (0 the whole evaluation; a plan is given per `At`, so the refine loop judges it by these),
 `read[profile](R, K, N)` rows read from the store there, `yield[profile](R, K, N)` rows that left it,
-`widest[profile](R, K, N)` its widest single read. Per relation of a user's book: `rows[profile](Rel, Book, N)` live rows
+`widest[profile](R, K, N)` its widest single read, `hot[profile](R, K, Asks, Rows, Key)` the key it read most rows at (`Key` a string of `column=value` pairs, columns from 0; kept among the eight heaviest by Space-Saving, so a key that read more than an eighth of the rows is always found): a join's N x M, the key asked `Asks` times, `Rows` read there in all. Per relation of a user's book: `rows[profile](Rel, Book, N)` live rows
 and `distinct[profile](Rel, Book, Pos, N)` the distinct values at argument `Pos` (from 1), the planner's own measure; a
 relation a rule reads and nothing holds is censused with 0 rows and 0 distinct, so a plan knows it is empty; a constant a rule writes in a column is censused as `selects[profile](Rel, Book, Pos, Const, N)`, the rows that hold it, since the column's average misses the skew a constant picks. A premise writing constants in two columns or more is censused as `picks[profile](R, K, N)`, the rows that hold them all, since the fewest of its columns misses their conjunction.
 **The heap** is the one part that is not: a world with a rule that reads `bytes`, `peak_bytes` or `peak_rule` there is
