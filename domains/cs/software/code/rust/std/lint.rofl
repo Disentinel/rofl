@@ -23,3 +23,4 @@ shape_ok(rs_goal, twin_bodies, "two_words: the shared body is one of the ways to
 shape_ok(rs_onward, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(may_fail_ty, twin_bodies, "two_words: a parameter may fail here, and is a variable there; each has rows of its own").
 shape_ok(var_ty, twin_bodies, "two_words: a parameter may fail here, and is a variable there; each has rows of its own").
+lint_no_instance(rs_lib_arg, "a call of the library and its argument, both written at one place").

@@ -11,7 +11,7 @@ role_sort(program, 1, place). role_sort(program, 2, word).
 role_sort(pos, 1, node). role_sort(pos, 2, word).
 role_sort(parent, 1, node). role_sort(parent, 2, node).
 role_sort(inside, 1, node). role_sort(inside, 2, node).
-role_sort(nth, 1, node). role_sort(nth, 2, node). role_sort(nth, 2, word). role_sort(nth, 3, node). role_sort(nth, 3, word).
+role_sort(nth, 1, node). role_sort(nth, 2, word). role_sort(nth, 3, node).
 role_sort(strict, 1, node).
 role_sort(precedes, 1, node). role_sort(precedes, 2, node).
 role_sort(ref, 1, place). role_sort(ref, 2, word).
