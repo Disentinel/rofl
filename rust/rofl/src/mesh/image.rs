@@ -44,6 +44,8 @@ struct Rel {
 pub struct Image {
     pub note: String,
     pub coned: bool,
+    /// A change taken by delta made a history of a lattice (delta.rs, `ages`): nothing is explained through it.
+    pub aged: bool,
     /// A wall stopped the world: only the relations told by a hash are whole, and it answers nothing.
     pub cut: bool,
     words: Arc<Words>,
@@ -69,7 +71,7 @@ impl Image {
             words.extend_from_slice(&rows);
             Rel { name: r.name.clone(), arity: r.arity, plain: plain[i].0, n, at, sum: None, sig: plain[i].1, whole: OnceLock::new() }
         }).collect();
-        Image { note: String::new(), coned: prog.coned.is_some(), cut: false, words: Arc::new(Words::Own(words)), rels, state: (0..0, None), owned_state: None, vals: None }
+        Image { note: String::new(), coned: prog.coned.is_some(), aged: false, cut: false, words: Arc::new(Words::Own(words)), rels, state: (0..0, None), owned_state: None, vals: None }
     }
 
     /// Its relations by name and arity, in the order the world held them.
@@ -209,17 +211,17 @@ fn text(out: &mut Vec<u64>, s: &str) {
 
 /// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
 /// starts, its rows, and the workers' state where it was kept; each part after its sum.
-pub fn encode(note: &str, coned: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
-    parts(note, coned, rels, state).concat()
+pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
+    parts(note, coned, aged, rels, state).concat()
 }
 
 /// The words of `encode` in pieces, the rows and the state lent where they lie: a world larger than the heap is
 /// written as it is held, never copied whole.
-pub fn parts<'a>(note: &str, coned: bool, rels: &[Rows<'a>], state: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
+pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
     use std::borrow::Cow;
     let mut head = vec![MAGIC];
     text(&mut head, note);
-    head.push(coned as u64);
+    head.push(coned as u64 | (aged as u64) << 1);
     // every value the rows name, and every value those name, once: the rows shared among the threads
     let blocks: Vec<&[u64]> = rels.iter().flat_map(|r| r.rows.chunks(1 << 20)).collect();
     let mut seen: crate::mesh::HashSet<u64> = Default::default();
@@ -365,7 +367,7 @@ pub fn read(path: &str) -> Result<Image, String> {
         return Err("not a world mesh kept".into());
     }
     let note = text(&mut take)?;
-    let coned = word(take(1)?) != 0;
+    let how = word(take(1)?);
     let (nv, lv) = (word(take(1)?) as usize, word(take(1)?) as usize);
     let index = take(nv * 2)?;
     let vals = take(lv)?;
@@ -400,5 +402,5 @@ pub fn read(path: &str) -> Result<Image, String> {
         let len = if h & 7 == val::FUNC { 3 + n } else { 2 + n.div_ceil(8) };
         all.get(s..s + len).map(<[u64]>::to_vec)
     }));
-    Ok(Image { note, coned, cut: false, words, rels, state: (state, Some(ss)), owned_state: None, vals: Some(vals) })
+    Ok(Image { note, coned: how & 1 != 0, aged: how & 2 != 0, cut: false, words, rels, state: (state, Some(ss)), owned_state: None, vals: Some(vals) })
 }

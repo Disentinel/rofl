@@ -300,6 +300,8 @@ pub struct Program {
     pub unread: std::ops::Range<usize>,
     /// Of each relation, the hash of all its rows follow from (mesh/layers.rs); empty until they are taken.
     pub sigs: Vec<u64>,
+    /// The names `fold_name` gave.
+    folds: crate::mesh::HashSet<String>,
     /// The facts the evaluation may derive (0: no wall), and how many it did; past it no new fact is taken.
     pub budget: u64,
     pub spent: std::sync::atomic::AtomicU64,
@@ -888,9 +890,10 @@ impl Program {
 
     /// The name of what premise `k` of rule `r` folds, by the rule and the place, never by a count of them: a world
     /// kept is taken on by its relations' names, and a rule gone would give another's fold its name.
-    fn fold_name(&self, prefix: &str, r: &RRule, k: usize) -> String {
+    fn fold_name(&mut self, prefix: &str, r: &RRule, k: usize) -> String {
         let id = format!("{}x{k}h{}", val::dict().text(rule_id(&r.text)).unwrap_or_default(), crate::store::fnv64(&format!("{:?}{:?}", r.head, r.body)));
-        (0..).map(|n| if n == 0 { id.clone() } else { format!("{id}n{n}") }).find(|t| !self.rel_ix.keys().any(|(x, _)| x.strip_prefix(prefix) == Some(t))).unwrap_or(id)
+        // (a name this build gave, not one a kept world brought: that one is the same fold, found again)
+        (0..).map(|n| if n == 0 { id.clone() } else { format!("{id}n{n}") }).find(|t| self.folds.insert(format!("{prefix}{t}"))).unwrap_or(id)
     }
 
     /// A rule with its aggregates taken out into relations of their own.

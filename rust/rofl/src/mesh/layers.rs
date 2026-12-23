@@ -119,13 +119,14 @@ pub fn sigs(prog: &Program, facts: &[(String, usize, Vec<u64>)]) -> Vec<u64> {
 }
 
 /// A world's layers taken from a kept one: its workers' sets, the relations left in the file, the layer the
-/// evaluation goes on from, and how many relations it evaluates.
+/// evaluation goes on from, how many relations it evaluates and those among them that moved by themselves.
 pub struct Taken {
     pub sets: Vec<Vec<Set>>,
     pub held: Vec<Held>,
     pub left: Vec<bool>,
     pub from: u64,
     pub again: usize,
+    pub roots: Vec<String>,
 }
 
 /// The relations of `img` this world would only derive again, layered below the rest of `prog` and placed in the
@@ -136,10 +137,11 @@ pub fn take(prog: &mut Program, img: &Image, workers: usize, whole: bool) -> Res
     }
     let n = prog.rels.len();
     let mut kept: Vec<bool> = (0..n).map(|r| prog.sigs[r] != 0 && img.sig(r, &prog.rels[r].name, prog.rels[r].arity) == prog.sigs[r]).collect();
+    // (where it began: what is not as kept over nothing else that is not)
+    let over: crate::mesh::HashSet<usize> = prog.reads.iter().filter(|e| !kept[e.1] && e.0 != e.1).map(|e| e.0).collect();
+    let began: Vec<usize> = (0..n).filter(|r| !kept[*r] && !over.contains(r)).collect();
     if eval::trace() {
-        // (where it began: what is not as kept over nothing else that is not)
-        let over: crate::mesh::HashSet<usize> = prog.reads.iter().filter(|e| !kept[e.1] && e.0 != e.1).map(|e| e.0).collect();
-        for r in (0..n).filter(|r| !kept[*r] && !over.contains(r)) {
+        for &r in &began {
             eprintln!("not as kept: {} ({:x}, kept {:x})", prog.rels[r].name, prog.sigs[r], img.sig(r, &prog.rels[r].name, prog.rels[r].arity));
         }
     }
@@ -164,11 +166,12 @@ pub fn take(prog: &mut Program, img: &Image, workers: usize, whole: bool) -> Res
     if !(0..n).any(|r| kept[r] && ruled(&r)) {
         return Err("no relation its rules derive is as it was".into());
     }
+    let roots = began.iter().map(|&r| prog.rels[r].name.clone()).filter(|x| !x.starts_with('$') && !x.ends_with("[$kernel]")).collect();
     let from = prog.below(&kept);
     let prog = &*prog;
     let (sets, held) = if prog.wit { from_state(prog, img, workers, &kept)? } else { from_rows(prog, img, workers, &kept, from, whole) };
     let left = (0..n).map(|r| !prog.wit && !whole && kept[r] && prog.rels[r].tree.is_none() && !read_above(prog, r, from)).collect();
-    Ok(Taken { sets, held, left, from, again })
+    Ok(Taken { sets, held, left, from, again, roots })
 }
 
 /// Whether a layer above `from` reads the rows of `r`.

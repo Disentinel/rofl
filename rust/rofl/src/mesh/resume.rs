@@ -52,7 +52,7 @@ pub fn shape(prog: &Program, out: &mut Vec<u64>) {
 /// Why a world cannot be kept to be taken on by delta, where it cannot.
 pub fn refused(prog: &Program) -> Option<&'static str> {
     if !prog.wit {
-        return Some("it keeps no derivations");
+        return Some("it keeps no derivations, as `sealed(provenance)` says");
     }
     if !prog.widen.is_empty() {
         return Some("it widens a lattice");
@@ -317,22 +317,23 @@ pub fn read(prog: &Program, ws: &[u64]) -> Result<Kept, String> {
 /// now, each derivation naming the rule and the facts by their ids now.
 fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[String], sets: Vec<Vec<Set>>, held: Vec<Held>) -> Result<(Vec<Vec<Set>>, Vec<Held>, (usize, usize)), String> {
     use super::eval::{fact_owner, fid, group_owner, AXIOM, FOLDED, REMOVED};
-    // (a lattice's cells and a threshold's counts are kept by the rows and groups they were: a program placed
-    // anew would have to make them again)
-    if prog.rels.iter().any(|r| r.lat.is_some() || r.thr.is_some()) {
-        return Err("rules come or gone in a world that holds a lattice or a threshold".into());
-    }
     let rel_to: Vec<Option<usize>> = rels.iter().map(|(n, a)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
     let (rule_to, come) = rules_to(prog, rules);
+    let in_place = sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len();
+    // (a lattice's cells and a threshold's counts are kept by the rows and groups they were: a program placed
+    // anew would have to make them again)
+    if !(in_place && come.is_empty() && rule_to.iter().all(Option::is_some)) && prog.rels.iter().any(|r| r.lat.is_some() || r.thr.is_some()) {
+        return Err("rules come or gone in a world that holds a lattice or a threshold".into());
+    }
     // a rule come reads each row of one positive premise once; the rest of it is read as the plan reads it (a walked
     // closure holds no rows to read)
     let mut fresh = Vec::new();
     for &r in &come {
         let rule = &prog.rules[r];
         if rule.body.iter().any(|b| matches!(b, super::plan::B::Agg(..))) {
-            return Err("a rule come since reads an aggregate".into());
+            return Err(format!("a rule come since reads an aggregate: {}", rule.text));
         }
-        let p = (0..prog.plans.len()).find(|&p| prog.plans[p].rule == r && prog.plans[p].src.as_ref().is_some_and(|x| prog.rels[x.0].tree.is_none() && prog.rels[x.0].deltas.contains(&p))).ok_or("a rule come since reads no rows of a relation")?;
+        let p = (0..prog.plans.len()).find(|&p| prog.plans[p].rule == r && prog.plans[p].src.as_ref().is_some_and(|x| prog.rels[x.0].tree.is_none() && prog.rels[x.0].deltas.contains(&p))).ok_or_else(|| format!("a rule come since reads no rows of a relation: {}", rule.text))?;
         fresh.push(p);
     }
     let heads: Vec<usize> = come.iter().map(|&r| prog.rules[r].head.rel).chain(rules.iter().zip(&rule_to).filter(|x| x.1.is_none()).flat_map(|(t, _)| {
@@ -349,7 +350,7 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     };
     // the relations as they were, on as many workers: every row stays where it is under the id it had, and only the
     // rule each derivation names is said anew
-    if sets.len() == workers && rel_to.iter().enumerate().all(|(r, to)| *to == Some(r)) && prog.rels.len() >= rels.len() {
+    if in_place {
         let mut sets = sets;
         let mut held = held;
         for (sh, h) in sets.iter_mut().zip(held.iter_mut()) {

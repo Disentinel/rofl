@@ -359,13 +359,18 @@ impl Dict {
     }
 
     pub fn get(&self, v: Val) -> Option<Entry> {
-        if let Some(e) = self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, Entry::clone) {
-            return Some(e);
-        }
-        // a value of a world read from disk is defined when it is first asked for (mesh/image.rs)
-        let words = LAZY.read().unwrap().iter().find_map(|f| f(v))?;
-        self.define(&words);
-        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, Entry::clone)
+        self.held(v, Entry::clone)
+    }
+
+    /// `f` of the value `v`. One of a world read from disk is defined when it is first asked for (mesh/image.rs).
+    fn held<R>(&self, v: Val, mut f: impl FnMut(&Entry) -> R) -> Option<R> {
+        let at = &self.0[(fin(v) as usize) % SHARDS];
+        let here = at.lock().unwrap().with(v, &mut f);
+        here.or_else(|| {
+            let words = LAZY.read().unwrap().iter().find_map(|find| find(v))?;
+            self.define(&words);
+            at.lock().unwrap().with(v, &mut f)
+        })
     }
 
     /// `find` asked for a value this process does not hold: the words `encode` wrote of it, where it has them.
@@ -409,7 +414,7 @@ impl Dict {
 
     /// The name of term `v`, None if it is no term held.
     pub fn name_of(&self, v: Val) -> Option<Val> {
-        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| match e {
+        self.held(v, |e| match e {
             Entry::Func(n, _) => Some(*n),
             _ => None,
         })?
@@ -418,7 +423,7 @@ impl Dict {
     /// The name of term `v` and how many arguments it has, its arguments written to the front of `out`; None if
     /// `v` is no term held or has more arguments than `out` holds.
     pub fn func_into(&self, v: Val, out: &mut [Val]) -> Option<(Val, usize)> {
-        self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| match e {
+        self.held(v, |e| match e {
             Entry::Func(n, a) if a.len() <= out.len() => {
                 out[..a.len()].copy_from_slice(a);
                 Some((*n, a.len()))

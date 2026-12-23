@@ -1829,15 +1829,15 @@ impl Session {
     /// A fact that does not hold is refused with what to ask instead; a shrug is the answer.
     fn held_why(&mut self, lit: &reflect::Lit, query: &str, all: bool) -> Option<Result<String, String>> {
         let mut h = self.eval.held.clone()?;
-        if !h.witnessed() {
-            // a world that keeps no derivations is evaluated again keeping them, once, to say a why
+        if !h.explains(query) {
+            // a world that keeps no derivations, or whose changes made a history the why goes through, is evaluated again keeping them, once, to say a why
             let mut f = self.fork();
             f.eval.mesh_kept = Err("evaluated again to keep its derivations");
             crate::mesh::WITNESS.store(true, std::sync::atomic::Ordering::Relaxed);
             let r = f.eval.run();
             crate::mesh::WITNESS.store(false, std::sync::atomic::Ordering::Relaxed);
             r.ok()?;
-            h = f.eval.held.clone().filter(|w| w.witnessed())?;
+            h = f.eval.held.clone().filter(|w| w.explains(query))?;
             self.eval.held = Some(h.clone());
         }
         self.why_by(&h, lit, query, all)
@@ -2093,6 +2093,9 @@ impl Session {
         let lit = self.one_lit(query)?;
         self.cone_holds(&lit)?;
         self.settle_if_provenance(&lit);
+        if self.eval.held.as_ref().is_some_and(|h| h.witnessed() && !h.explains(query)) {
+            self.eval.held = None;
+        }
         self.held().and_then(|h| h.whynot(self, query, b)).ok_or_else(|| format!("{query}: a whynot mesh's rows cannot tell"))
     }
 

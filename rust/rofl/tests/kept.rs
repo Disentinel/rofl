@@ -339,7 +339,7 @@ fn a_traded_facts_file_is_no_base(brk: Option<&str>) -> Result<(), String> {
     rofl(&d, brk, &["ask", "reaches(a, X)", "boot.rofl", "rules.rofl", "a.rofl"]);
     let args = ["ask", "reaches(a, X)", "boot.rofl", "rules.rofl", "b.rofl"];
     let (got, want) = (rofl(&d, brk, &args), fresh(&d, brk, &args));
-    ensure(got.out == want.out && got.code == want.code && !got.err.contains("by delta"), || format!("traded: {} {:?}", got.code, got.err))
+    ensure(got.out == want.out && got.code == want.code && !got.err.contains("took "), || format!("traded: {} {:?}", got.code, got.err))
 }
 
 /// A nearest moved by an edit both ways is followed by the delta: a mark gone puts rows in for what stood under it, a

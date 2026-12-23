@@ -276,13 +276,14 @@ pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 /// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
 pub fn clock_ms(v: &str) -> Result<u64, u64> {
+    let no = || quit(1, format!("--budget takes steps, or a time as 90s, 30m, 1h, not {v:?}"));
     let unit = match v.chars().last() {
         Some('s') => 1_000,
         Some('m') => 60_000,
         Some('h') => 3_600_000,
-        _ => return Err(v.parse().unwrap_or_else(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))),
+        _ => return Err(v.parse().unwrap_or_else(|_| no())),
     };
-    v[..v.len() - 1].parse::<u64>().map(|n| n * unit).map_err(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))
+    v[..v.len() - 1].parse::<u64>().map(|n| n * unit).map_err(|_| no())
 }
 
 /// `rofl load --budget 1h`: the clock wall of the first world evaluated, in milliseconds.
@@ -440,6 +441,9 @@ fn walk_whynots(s: &mut crate::session::Session, prog: &Program, shards: &[Shard
 fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool)], whynots: &[(String, bool)], bounds: &crate::engine::WhynotBounds, session: &mut Option<crate::session::Session>) -> Result<(), String> {
     let s = session.as_mut().ok_or("no session")?;
     let img = image::read(f)?;
+    if img.aged && whys.iter().chain(whynots).any(|(q, _)| delta::told_by_history(prog, q)) {
+        return Err("a lattice keeps the history of its changes, which the question goes through".into());
+    }
     let rels = img.rows_for(&questions.iter().map(String::as_str).collect::<Vec<_>>());
     let mut asked = Vec::new();
     for q in questions {
@@ -946,8 +950,10 @@ fn me(kind: &str) -> std::process::Command {
 const STAGED_COUNT: &str = "__staged_count";
 const STAGED_FIRING: &str = "staged__firing(";
 
-/// How many relations a world evaluated again, the others taken as a kept one holds them (`--layers`), or why none was.
-pub static TAKEN: std::sync::Mutex<Option<Result<usize, String>>> = std::sync::Mutex::new(None);
+/// How many relations a world evaluated again, the others taken as a kept one holds them (`--layers`), and which of
+/// them the change is in; or why none was taken.
+#[allow(clippy::type_complexity)]
+pub static TAKEN: std::sync::Mutex<Option<Result<(usize, Vec<String>), String>>> = std::sync::Mutex::new(None);
 
 /// What `RESUMED` says of a world walked in place, its image read only where the answer goes.
 pub const IN_PLACE: &str = "in place";
@@ -1601,7 +1607,7 @@ pub fn main(args: Vec<String>) {
     let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes);
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
     // them names them by it
-    let kept_img = layers_from.as_deref().and_then(|f| image::read(f).ok());
+    let kept_img = layers_from.as_deref().or(resume_from.as_deref()).and_then(|f| image::read(f).ok());
     let built = build(&named).and_then(|p| {
         let Some(img) = &kept_img else { return Ok(p) };
         if img.names().zip(&p.rels).all(|(x, r)| x == (r.name.as_str(), r.arity)) && img.names().count() <= p.rels.len() {
@@ -1865,6 +1871,9 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    // whether what is explained through a lattice's history would differ from the world evaluated afresh (delta.rs)
+    let mut aged = false;
+    let by_history = |prog: &Program| whys.iter().chain(&whynots).any(|(q, _)| delta::told_by_history(prog, q));
     if let Some(f) = resume_from.as_deref() {
         // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
         crate::session::SCANS_INHERIT.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1880,6 +1889,7 @@ pub fn main(args: Vec<String>) {
                 return Err("the world says what it does not know".into());
             }
             let img = image::read(f)?;
+            aged = img.aged;
             img.define_all();
             // (the state summed whole beside its reading)
             let (ws, sum) = img.state_unchecked();
@@ -1973,15 +1983,18 @@ pub fn main(args: Vec<String>) {
             Err("the run has a budget, ticks or several processes".to_string())
         } else if asks_first {
             Err("its scans answer first".into())
+        } else if img.aged && by_history(&prog) {
+            Err("a lattice of it keeps the history of its changes, which the question goes through".into())
         } else {
             layers::take(Arc::get_mut(&mut prog).expect("the program is not shared yet"), img, workers, walks)
         };
         *TAKEN.lock().unwrap() = Some(match r {
             Ok(t) => {
                 layers::given(&prog, &mut facts, t.from);
-                let n = t.again;
+                let said = (t.again, t.roots.clone());
                 taken = Some(t);
-                Ok(n)
+                aged = img.aged;
+                Ok(said)
             }
             Err(e) => Err(e),
         });
@@ -2080,8 +2093,10 @@ pub fn main(args: Vec<String>) {
     let mut then_by: Vec<Vec<[Vec<(usize, Vec<u64>)>; 2]>> = vec![vec![Default::default(); changes.len()]; workers];
     if live {
         let moved: Vec<usize> = changes.iter().flatten().flatten().filter_map(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
-        if delta::history_read(&prog, &gate, &moved) {
-            declined("a lattice keeps the history of a superseded value");
+        aged |= delta::ages(&prog, &gate, &moved);
+        // (a session filled tells of each row how many derivations it has, its history's among them)
+        if aged && (by_history(&prog) || fill && HOLD.load(std::sync::atomic::Ordering::Relaxed)) {
+            declined("a lattice keeps the history of its changes, which the question goes through");
         }
         if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || (!whys.is_empty() || !whynots.is_empty()) && resume_from.is_none() || explain {
             declined("the world has a wall, ticks or a question that walks it");
@@ -3443,7 +3458,7 @@ pub fn main(args: Vec<String>) {
             let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split('(').next().unwrap_or("").trim())).cloned().collect();
             if !asked.is_empty() && s.eval.held.is_none() {
                 let tags = why::TAGS.lock().unwrap().clone();
-                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags, staged: Default::default() }));
+                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, aged, tags, staged: Default::default() }));
                 let told: Vec<Told> = asked.into_iter().filter_map(|q| s.ask(&q).ok().map(|a| (q, a, Vec::new()))).collect();
                 s.eval.held = None;
                 HANDED_ASK.lock().unwrap().extend(told);
@@ -3554,12 +3569,12 @@ pub fn main(args: Vec<String>) {
                 eprintln!("no layer of it is told whole: {} holes, unknowns {unknown}", holes.len() / 2);
             }
             img.told(|r| is_whole(r) && !faults && !unknown);
-            img.cut = cut;
+            (img.cut, img.aged) = (cut, aged);
             img
         });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone() });
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone() });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }

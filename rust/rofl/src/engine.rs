@@ -2781,6 +2781,8 @@ impl Eval {
         given.mesh_world = true;
         let out = match handed(given) {
             Err(Halt::Strat(m, _)) if m.starts_with("then: not by delta") => {
+                // (the run that ended so had said the world was taken on)
+                crate::mesh::RESUMED.lock().unwrap().take();
                 let mut given = self.clone();
                 (given.mesh_world, given.mesh_kept) = (true, Err("the change was declined"));
                 let why = m.trim_start_matches("then: not by delta").trim_start_matches(": ").to_string();

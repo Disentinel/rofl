@@ -746,11 +746,10 @@ fn keep_image() {
     // (the cache's cap holds the file as written, its values beside its rows; a world kept where it is named is not
     // the cache's)
     let rows = img.rows();
-    let t0 = std::time::Instant::now();
-    let words = rofl::mesh::image::parts(&img.note, img.coned, &rows, img.state().unwrap_or_default());
-    if std::env::var_os("MESH_TRACE").is_some() { eprintln!("the kept world's words made in {:.1} s", t0.elapsed().as_secs_f64()); }
+    let words = rofl::mesh::image::parts(&img.note, img.coned, img.aged, &rows, img.state().unwrap_or_default());
     match crate::kept::keep_words(&p, &words, !named) {
         Ok(n) if named => eprintln!("kept {p}: {}, {n} bytes", rows_said(&img)),
+        Ok(_) if img.cut => eprintln!("what it had whole is kept: a question of this world asked with more time goes on from there"),
         Ok(_) => {}
         Err(e) => eprintln!("the world is not kept: {e}"),
     }
@@ -1183,7 +1182,12 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let s = rofl::mesh::evaluate(asked);
     let taken = rofl::mesh::TAKEN.lock().unwrap().take();
     let anew = match &taken {
-        Some(Ok(n)) => format!("{n} relation{} evaluated again, every other taken from it as it was", if *n == 1 { "" } else { "s" }),
+        Some(Ok((n, from))) => {
+            let some = from.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
+            let more = if from.len() > 3 { format!(" and {} more", from.len() - 3) } else { String::new() };
+            let began = if from.is_empty() { String::new() } else { format!(" (the change is in {some}{more})") };
+            format!("{n} relation{} evaluated again{began}, every other taken from it as it was", if *n == 1 { "" } else { "s" })
+        }
         Some(Err(e)) => format!("computed anew, no part of it taken as it was ({e})"),
         None => "computed anew".to_string(),
     };
@@ -1203,8 +1207,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
         (Some(Ok(rules)), Some((_, files))) => eprintln!("took {} by delta: {}{rules}", if files.len() == 1 { "1 file".to_string() } else { format!("{} files", files.len()) }, files.join(", ")),
         (Some(Err(e)), Some((p, files))) if files.is_empty() => eprintln!("the kept world {p} is not raised ({e}): {anew}"),
         // (a world kept of other files, the nearest, stays kept as it was: this world is kept beside it)
-        (Some(Err(e)), Some((p, _))) if slot.as_deref().is_none_or(|s| image_path(s) != *p) => eprintln!("the nearest world kept, of other files, is not taken on by delta ({e}): {anew}; it stays kept beside this one ({p})"),
-        (Some(Err(e)), Some((p, _))) => eprintln!("the kept world {p} is not taken on by delta ({e}): {anew}"),
+        (Some(Err(e)), Some((p, files))) if slot.as_deref().is_none_or(|s| image_path(s) != *p) => eprintln!("the nearest world kept, of other files, is not taken on by delta ({e}): {anew}; it stays kept beside this one ({p}); what differs: {}", files.join(", ")),
+        (Some(Err(e)), Some((p, files))) => eprintln!("the kept world {p} does not take the edit of {} by delta ({e}): {anew}", files.join(", ")),
         _ => {}
     }
     if excises {
