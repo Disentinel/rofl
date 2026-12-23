@@ -195,9 +195,41 @@ fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&
     }
 }
 
+/// A state as the file holds it: the relations and the rules it was kept by, and what they number.
+pub struct Kept {
+    pub rels: Vec<(String, usize)>,
+    pub rules: Vec<String>,
+    pub base: Facts,
+    pub sets: Vec<Vec<Set>>,
+    pub held: Vec<Held>,
+}
+
+/// Of each rule kept, the rule of this run it is, by its text (the n-th of one text the n-th), and the rules come.
+pub fn rules_to(prog: &Program, rules: &[String]) -> (Vec<Option<usize>>, Vec<usize>) {
+    let mut by_text: crate::mesh::HashMap<&str, Vec<usize>> = Default::default();
+    for (k, r) in prog.rules.iter().enumerate().rev() {
+        by_text.entry(r.text.as_str()).or_default().push(k);
+    }
+    let to = rules.iter().map(|t| by_text.get_mut(t.as_str()).and_then(|v| v.pop())).collect();
+    let mut come: Vec<usize> = by_text.into_values().flatten().collect();
+    come.sort_unstable();
+    (to, come)
+}
+
 /// The state in `ws`, its values defined again, its sets and what its workers held placed as this run's
 /// relations and rules place them where these are not the ones it was kept by.
 pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, String> {
+    let Kept { rels, rules, base, sets, held } = read(prog, ws)?;
+    let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.iter().eq(prog.rules.iter().map(|r| &r.text));
+    if same {
+        return Ok(State { base, sets, held, rules: (0, 0) });
+    }
+    let (sets, held, moved) = place(prog, workers, &rels, &rules, sets, held)?;
+    Ok(State { base, sets, held, rules: moved })
+}
+
+/// The state in `ws`, its values defined again.
+pub fn read(prog: &Program, ws: &[u64]) -> Result<Kept, String> {
     let mut i = 0;
     let damaged = "the state kept is damaged";
     let mut next = || -> Result<u64, String> {
@@ -277,12 +309,7 @@ pub fn decode(prog: &Program, workers: usize, ws: &[u64]) -> Result<State, Strin
         let ts: Vec<_> = blocks.iter().map(|sh| sc.spawn(move || read(sh))).collect();
         ts.into_iter().map(|t| t.join().ok().flatten()).collect::<Option<Vec<_>>>()
     }).ok_or(damaged)?;
-    let same = kept_workers == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.iter().eq(prog.rules.iter().map(|r| &r.text));
-    if same {
-        return Ok(State { base, sets, held, rules: (0, 0) });
-    }
-    let (sets, held, moved) = place(prog, workers, &rels, &rules, sets, held)?;
-    Ok(State { base, sets, held, rules: moved })
+    Ok(Kept { rels, rules, base, sets, held })
 }
 
 /// The sets and what the workers held, kept by relations `rels` and rules `rules` on as many workers as there are
@@ -296,29 +323,22 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
         return Err("rules come or gone in a world that holds a lattice or a threshold".into());
     }
     let rel_to: Vec<Option<usize>> = rels.iter().map(|(n, a)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
-    // rules by their text, the n-th of one text to the n-th
-    let mut by_text: crate::mesh::HashMap<&str, Vec<usize>> = Default::default();
-    for (k, r) in prog.rules.iter().enumerate().rev() {
-        by_text.entry(r.text.as_str()).or_default().push(k);
-    }
-    let rule_to: Vec<Option<usize>> = rules.iter().map(|t| by_text.get_mut(t.as_str()).and_then(|v| v.pop())).collect();
-    let mut come: Vec<usize> = by_text.into_values().flatten().collect();
-    come.sort_unstable();
-    // a rule come reads each row of one positive premise once; the rest of it is read as the plan reads it
+    let (rule_to, come) = rules_to(prog, rules);
+    // a rule come reads each row of one positive premise once; the rest of it is read as the plan reads it (a walked
+    // closure holds no rows to read)
     let mut fresh = Vec::new();
     for &r in &come {
         let rule = &prog.rules[r];
         if rule.body.iter().any(|b| matches!(b, super::plan::B::Agg(..))) {
             return Err("a rule come since reads an aggregate".into());
         }
-        let p = (0..prog.plans.len()).find(|&p| prog.plans[p].rule == r && prog.plans[p].src.as_ref().is_some_and(|x| prog.rels[x.0].deltas.contains(&p))).ok_or("a rule come since reads no relation")?;
+        let p = (0..prog.plans.len()).find(|&p| prog.plans[p].rule == r && prog.plans[p].src.as_ref().is_some_and(|x| prog.rels[x.0].tree.is_none() && prog.rels[x.0].deltas.contains(&p))).ok_or("a rule come since reads no rows of a relation")?;
         fresh.push(p);
     }
-    let heads: Vec<usize> = come.iter().map(|&r| prog.rules[r].head.rel).chain(rules.iter().zip(&rule_to).filter(|x| x.1.is_none()).filter_map(|(t, _)| {
-        // a rule gone: the relation it made, where this run still has it
-        let head = t.split(":-").next()?.trim();
-        let name = head.split('(').next()?.trim();
-        prog.rels.iter().position(|x| x.name == name || x.name.split('[').next() == Some(name))
+    let heads: Vec<usize> = come.iter().map(|&r| prog.rules[r].head.rel).chain(rules.iter().zip(&rule_to).filter(|x| x.1.is_none()).flat_map(|(t, _)| {
+        // a rule gone (`ID Head :- Body`): the relation it made, in each book this run still has it
+        let name = t.split_once(' ').and_then(|(_, h)| h.split(['(', '[', ' ']).next()).unwrap_or("");
+        prog.rels.iter().enumerate().filter(move |(_, x)| x.name.split('[').next() == Some(name)).map(|(i, _)| i)
     })).collect();
     if !super::delta::can_add(prog, &heads, &heads, false) {
         return Err("a rule come or gone reaches what a delta cannot change".into());
@@ -365,7 +385,7 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
         // a group's owner is said by the store its aggregate reads, whose place the rules come or gone may move
         let folded: Vec<_> = held.iter_mut().flat_map(|h| std::mem::take(&mut h.folded)).collect();
         for ((rel, key), v) in folded {
-            let o = group_owner(prog, rel, &key, workers).ok_or("a group folded is of no aggregate of this run")?;
+            let o = group_owner(prog, rel, &key, workers).ok_or("an aggregate it folded is asked no more")?;
             held[o].folded.insert((rel, key), v);
         }
         return Ok((sets, held, (come.len(), rule_to.iter().filter(|r| r.is_none()).count())));
@@ -426,7 +446,7 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
         }
         for ((rel, key), v) in &h.folded {
             let Some(to) = rel_to[*rel] else { continue };
-            let o = group_owner(prog, to, key, workers).ok_or("a group folded is of no aggregate of this run")?;
+            let o = group_owner(prog, to, key, workers).ok_or("an aggregate it folded is asked no more")?;
             kept[o].folded.insert((to, key.clone()), v.clone());
         }
     }

@@ -45,6 +45,7 @@ pub struct Wfs {
 }
 
 /// A declared function (its key and value places) or tree (parent, child): a promise the evaluation must keep.
+#[derive(Debug)]
 pub struct Promise {
     pub rel: String,
     pub key: Vec<usize>,

@@ -6,6 +6,7 @@ mod delta;
 mod eval;
 pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
+pub mod layers;
 mod join;
 mod dscycle;
 mod label;
@@ -719,6 +720,8 @@ pub fn declined(why: &str) -> ! {
 pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
     HAND.store(true, std::sync::atomic::Ordering::Relaxed);
     AGAIN.lock().unwrap().clear();
+    // (a file read alone to see what it says, an edited one, set the promises to its own)
+    world::PROMISES.swap(None);
     main(args);
     HANDED.lock().unwrap().take()
 }
@@ -943,6 +946,9 @@ fn me(kind: &str) -> std::process::Command {
 const STAGED_COUNT: &str = "__staged_count";
 const STAGED_FIRING: &str = "staged__firing(";
 
+/// How many relations a world evaluated again, the others taken as a kept one holds them (`--layers`), or why none was.
+pub static TAKEN: std::sync::Mutex<Option<Result<usize, String>>> = std::sync::Mutex::new(None);
+
 /// What `RESUMED` says of a world walked in place, its image read only where the answer goes.
 pub const IN_PLACE: &str = "in place";
 
@@ -969,6 +975,7 @@ pub fn main(args: Vec<String>) {
     // `--then F`: the facts F adds given after the fixpoint, evaluated by delta (a check's oracle)
     let mut then: Option<String> = None;
     let mut resume_from: Option<String> = None;
+    let mut layers_from: Option<String> = None;
     let mut raise = false;
     let mut keep_state = false;
     let mut checkpoint: Option<String> = None;
@@ -1064,6 +1071,9 @@ pub fn main(args: Vec<String>) {
             "--fill" => fill = true,
             "--then" => then = Some(args.next().expect("--then FILE")),
             // `--resume F`: the world kept at F, its state taken on by delta where its rules are this run's
+            // `--layers F`: where the world is not taken on by delta, what no change reaches is taken from the kept F
+            // and the rest evaluated (mesh/layers.rs)
+            "--layers" => layers_from = Some(args.next().expect("--layers F")),
             "--resume" => resume_from = Some(args.next().expect("--resume F")),
             // `--raise F`: the world kept at F, nothing it was computed from changed since
             "--raise" => {
@@ -1587,7 +1597,20 @@ pub fn main(args: Vec<String>) {
         }
         facts.push(("hole[$kernel]".to_string(), 2, holes));
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask, reads_holes) {
+    let named: Vec<(String, usize)> = facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect();
+    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes);
+    // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
+    // them names them by it
+    let kept_img = layers_from.as_deref().and_then(|f| image::read(f).ok());
+    let built = build(&named).and_then(|p| {
+        let Some(img) = &kept_img else { return Ok(p) };
+        if img.names().zip(&p.rels).all(|(x, r)| x == (r.name.as_str(), r.arity)) && img.names().count() <= p.rels.len() {
+            return Ok(p);
+        }
+        let was: Vec<(String, usize)> = img.names().enumerate().map(|(i, (n, a))| (if p.rel_ix.contains_key(&(n.to_string(), a)) { n.to_string() } else { format!("$was{i}") }, a)).collect();
+        build(&[was, named.clone()].concat())
+    });
+    let prog = match built {
         Ok(mut p) => {
             // the space is the rows held, the budget the steps taken: one wall, at the nearer; neither counts the
             // kernel's own rules
@@ -1763,7 +1786,12 @@ pub fn main(args: Vec<String>) {
             *rows = kept;
         }
     }
-    let prog = Arc::new(prog);
+    // (a kept world tells each relation by the hash of what it follows from)
+    if hand && (keep_state || layers_from.is_some()) && layers::refused(&prog).is_none() && !shrug::judged(&rules) {
+        prog.sigs = layers::sigs(&prog, &facts);
+    }
+    let holes_given: crate::mesh::HashSet<[u64; 2]> = facts.iter().filter(|f| f.0 == "hole[$kernel]").flat_map(|f| f.2.chunks_exact(2).map(|x| [x[0], x[1]])).collect();
+    let mut prog = Arc::new(prog);
     // an aggregate stratified by its data: its cells come from rounds, or, in a round, from the file given
     let mut ds_first = false;
     if !prog.ds.is_empty() && !prog.ds_linear {
@@ -1935,6 +1963,28 @@ pub fn main(args: Vec<String>) {
             }
             Err(e) => *RESUMED.lock().unwrap() = Some(Err(e)),
         }
+    }
+    // where it is not, the layers no change reaches are taken from it as they are
+    let mut taken: Option<layers::Taken> = None;
+    let asks_first = asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none();
+    if let Some(img) = kept_img.as_ref().filter(|_| resumed.is_none() && !prog.sigs.is_empty()) {
+        let walks = fill || !whys.is_empty() || !whynots.is_empty() || !excises.is_empty() || propose.is_some() || explain;
+        let r = if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || std::env::var_os("ROFL_NODE").is_some() {
+            Err("the run has a budget, ticks or several processes".to_string())
+        } else if asks_first {
+            Err("its scans answer first".into())
+        } else {
+            layers::take(Arc::get_mut(&mut prog).expect("the program is not shared yet"), img, workers, walks)
+        };
+        *TAKEN.lock().unwrap() = Some(match r {
+            Ok(t) => {
+                layers::given(&prog, &mut facts, t.from);
+                let n = t.again;
+                taken = Some(t);
+                Ok(n)
+            }
+            Err(e) => Err(e),
+        });
     }
     // a promise the facts given break alone refuses the world before it is evaluated, wall or none
     if let Some(e) = world::broken(&facts.iter().map(|(n, a, r)| (n.as_str(), *a, r.as_slice())).collect::<Vec<_>>()) {
@@ -2224,9 +2274,20 @@ pub fn main(args: Vec<String>) {
         Some(Arc::new(checkpoint::Ckpt::new(f, of, workers, if resumed.is_some() { resume_at } else { 0 })))
     });
     // (a world raised as it was kept, no fact nor rule changed, joins nothing: its indexes are not made again)
-    let still = then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
+    let left = taken.as_ref().map(|t| t.left.clone()).unwrap_or_default();
+    let given_at = taken.as_ref().map_or(0, |t| time(t.from, 0, 0));
+    let took = taken.is_some();
+    if let Some(t) = taken {
+        resume_at = t.from;
+        // (what no layer above reads needs no index)
+        let idle: Vec<bool> = prog.rels.iter().enumerate().map(|(r, x)| x.last_read as u64 <= t.from && !prog.trees.iter().any(|d| d.of == r)).collect();
+        eval::rebuild(&prog, &t.sets, &shards2, given_at - 1, &idle);
+        let gone = |me: usize| if left.contains(&true) { left.iter().enumerate().map(|(r, &l)| l.then(|| (if me == 0 { kept_img.as_ref().map_or(0, |i| i.rows_at(r)) } else { 0 }, 0))).collect() } else { Vec::new() };
+        resumed = Some(resume::State { base: Vec::new(), sets: t.sets, held: t.held.into_iter().enumerate().map(|(me, h)| resume::Held { gone: gone(me), ..h }).collect(), rules: (0, 0) });
+    }
+    let still = !took && then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
     let resumed = resumed.map(|st| {
-        if resume_at == prog.strata as u64 && !still {
+        if resume_at == prog.strata as u64 && !still && !took {
             eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
         } else if still && !prog.trees.is_empty() {
             // (but a tree's edges are, which its walk is made of when the world is read)
@@ -2321,6 +2382,7 @@ pub fn main(args: Vec<String>) {
         });
     }
     let ckpt_end = ckpt.clone();
+    eval::WHOLE.store(0, std::sync::atomic::Ordering::Relaxed);
     let guards = timely::execute(config, move |w| {
         CONNECTED.store(true, std::sync::atomic::Ordering::Relaxed);
         let me = w.index();
@@ -2378,7 +2440,10 @@ pub fn main(args: Vec<String>) {
                         if !held.gone.is_empty() {
                             wk.cx.gone = held.gone;
                         }
-                        facts = None;
+                        if !took {
+                            facts = None;
+                        }
+                        wk.given_at = given_at;
                         if let Some(c) = layer.as_mut() {
                             c.downgrade(&time(resume_at, 0, 0));
                         }
@@ -2704,6 +2769,9 @@ pub fn main(args: Vec<String>) {
                                             let p = Arc::clone(&wk.prog);
                                             k.layer(s, &mut wk.cx, &p, p.strata as u64);
                                         }
+                                        if !eval::stopped() {
+                                            eval::WHOLE.fetch_max(s, std::sync::atomic::Ordering::Relaxed);
+                                        }
                                         wk.start(s, if live { &keep_all } else { &shown });
                                     }
                                     let more = wk.pass();
@@ -2761,6 +2829,7 @@ pub fn main(args: Vec<String>) {
         quit(0, String::new());
     }
     drop(guards);
+    let whole = eval::WHOLE.load(std::sync::atomic::Ordering::Relaxed);
     // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
     if let Some(k) = ckpt_end.filter(|_| !eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed)) {
         k.done();
@@ -2884,6 +2953,13 @@ pub fn main(args: Vec<String>) {
         eprintln!("rss at the end: {} MB", rss_mb());
     }
     let mut results = results.lock().unwrap();
+    // what was left in the kept world's file is read from it for the questions and the world kept anew
+    if let Some(img) = kept_img.as_ref().filter(|_| left.contains(&true)) {
+        let rows = img.rows_of(|_| true);
+        for (r, _) in left.iter().enumerate().filter(|x| *x.1) {
+            results[r].2 = spill::copy(rows[r].rows.len() * 8, || rows[r].rows.to_vec());
+        }
+    }
     // a request a rule concluded is answered too
     if let Some(r) = request_rel.filter(|_| explain) {
         requests = results[r].2.clone();
@@ -3425,15 +3501,22 @@ pub fn main(args: Vec<String>) {
             let census = census(&prog, &kept_sets.lock().unwrap(), &base0, &mut s.eval.h);
             *HANDED_PROPOSE.lock().unwrap() = Some(crate::structures::propose(&census, &s.eval.h, &crate::structures::Options { min_rows }).render(min_rows));
         }
+        let wall = val::dict().atom(wall_name(&prog));
+        let holes: Vec<u64> = prog.hole.map(|h| results[h].2.clone()).unwrap_or_default();
+        let faults = holes.chunks_exact(2).any(|x| !holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall));
         let holed = prog.hole.is_some_and(|h| results[prog.rels[h].fin.unwrap_or(h)].0 > 0);
         // a kept world holds no unknowns but those it was kept with: a change taken on from it that has some made them
         if holed && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) && !still {
             declined("the change made unknowns");
         }
+        // a world a wall of the machine stopped keeps the layers it had whole, for a run of it with more
+        let whole = if cut { whole } else { u64::MAX };
+        let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
+        let partly = cut && keep_state && !prog.sigs.is_empty() && prog.budget == 0 && prog.rules.iter().any(|r| is_whole(r.head.rel));
         if keep_state {
             *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
-                (true, _) => Err("a wall cut it"),
-                _ if holed => Err("it holds unknowns, which a delta does not yet say again"),
+                (true, _) if !partly => Err("a wall cut it"),
+                _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
                 (_, Some(why)) => Err(why),
                 _ => {
                     let sets = kept_sets.lock().unwrap();
@@ -3450,9 +3533,29 @@ pub fn main(args: Vec<String>) {
             std::mem::forget(Arc::clone(&kept_sets));
             std::mem::forget(std::mem::take(&mut *results));
         }
-        let img = (!cut && !raised).then(|| {
+        if partly {
+            let sets = kept_sets.lock().unwrap();
+            for (r, e) in results.iter_mut().enumerate() {
+                if !is_whole(r) {
+                    (e.0, e.2) = (0, Vec::new());
+                } else if e.2.is_empty() && prog.rels[r].arity > 0 {
+                    let of = || sets.iter().filter_map(|sh| sh.get(r));
+                    e.2 = spill::copy(of().map(|s| s.n * s.w * 8).sum(), || of().flat_map(|s| s.held().flatten().copied()).collect());
+                }
+            }
+        }
+        let img = ((!cut || partly) && !raised).then(|| {
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
-            spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)))
+            let mut img = spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)));
+            let unknown = unk_rows.lock().unwrap().iter().any(|x| !x.1.is_empty());
+            // (a hole is said by the rule that met it, which a run taking what it concluded would not run: any but the
+            // wall's own leaves nothing told)
+            if eval::trace() && (faults || unknown) {
+                eprintln!("no layer of it is told whole: {} holes, unknowns {unknown}", holes.len() / 2);
+            }
+            img.told(|r| is_whole(r) && !faults && !unknown);
+            img.cut = cut;
+            img
         });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();

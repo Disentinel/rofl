@@ -151,6 +151,9 @@ pub static WALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool
 /// The clock wall was met since the caller last took this (rofl serve says `"stopped":"clock"`).
 pub static CLOCK_STOPPED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The layer the evaluation is in: every one below it whole, no wall having stopped it before the layer began.
+pub static WHOLE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Whether a wall of what the machine gives already stopped the world: walled() met it, nothing measured anew.
 #[inline]
 pub fn stopped() -> bool {
@@ -691,6 +694,8 @@ pub struct Worker {
     pub cx: Cx,
     /// Per relation, as new and as negated: the plans its new rows start in the layer last fired.
     starts: Vec<Option<(u32, Starts)>>,
+    /// The time the facts given are loaded at: the first layer's, or the one a kept world's layers are gone on from.
+    pub given_at: u64,
     /// The cells of the groups a layer of the data gave that no cell of their own named.
     ds_given: crate::mesh::HashSet<(usize, Vec<Val>)>,
 }
@@ -3740,7 +3745,7 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
 impl Worker {
     pub fn new(me: usize, peers: usize, prog: Arc<Program>, shards: Shards) -> Worker {
         let cx = Cx::new(me, peers, &prog);
-        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx, ds_given: Default::default() }
+        Worker { starts: (0..prog.rels.len() * 2).map(|_| None).collect(), prog, shards, cx, given_at: 0, ds_given: Default::default() }
     }
 
     /// The layers of the data of stratum `s`, walked once its relations below are closed: the first worker to ask
@@ -3906,7 +3911,7 @@ impl Worker {
     }
 
     pub fn load(&mut self, facts: &[(usize, Vec<Val>)]) {
-        let prog = Arc::clone(&self.prog);
+        let (prog, at) = (Arc::clone(&self.prog), self.given_at);
         for (rel, rows) in facts {
             // a fact given as unknown (what a round left a cell): read as a hole leaves it
             if rel & UNKNOWN_FACT != 0 {
@@ -3922,20 +3927,20 @@ impl Worker {
                 for row in rows {
                     if let (true, Some(_), Some(_), Some(k)) = (staged, prog.hole, &r.lat, r.own) {
                         if k < row.len() && !row[..k].contains(&unk()) {
-                            self.cx.hole_fact(&prog, lattice_term(&r.name, &row[..k]), "support_withdrawn", 0);
+                            self.cx.hole_fact(&prog, lattice_term(&r.name, &row[..k]), "support_withdrawn", at);
                         }
                     }
-                    self.cx.emit_unknown(&prog, rel, row, 0);
+                    self.cx.emit_unknown(&prog, rel, row, at);
                 }
                 continue;
             }
             let w = prog.rels[*rel].arity;
             if w == 0 {
-                self.cx.emit(&prog, *rel, &[], 0, &[AXIOM]);
+                self.cx.emit(&prog, *rel, &[], at, &[AXIOM]);
                 continue;
             }
             for row in rows.chunks(w) {
-                self.cx.emit(&prog, *rel, row, 0, &[AXIOM]);
+                self.cx.emit(&prog, *rel, row, at, &[AXIOM]);
             }
         }
     }

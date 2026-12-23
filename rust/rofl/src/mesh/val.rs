@@ -2,7 +2,7 @@
 //! content. No counter is shared, so any thread or node names the same value the same way.
 
 use crate::mesh::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock, RwLock};
 
 pub type Val = u64;
 
@@ -191,7 +191,7 @@ impl Shard {
 
 /// Where values not yet defined are found (`Dict::lazily`).
 #[allow(clippy::type_complexity)]
-static LAZY: Mutex<Vec<Box<dyn Fn(Val) -> Option<Vec<u64>> + Send>>> = Mutex::new(Vec::new());
+static LAZY: RwLock<Vec<Box<dyn Fn(Val) -> Option<Vec<u64>> + Send + Sync>>> = RwLock::new(Vec::new());
 
 pub fn dict() -> &'static Dict {
     static D: OnceLock<Dict> = OnceLock::new();
@@ -245,8 +245,10 @@ impl Dict {
     /// The words that make `v` again in another process: its tag and length, then its text or its name and
     /// arguments.
     pub fn encode(&self, v: Val, out: &mut Vec<u64>) {
-        let Some(e) = self.get(v) else { return };
-        encode_entry(v, &e, out);
+        // (a value only a kept world holds is copied from there, not defined here)
+        if self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, |e| encode_entry(v, e, out)).is_none() {
+            out.extend(LAZY.read().unwrap().iter().find_map(|f| f(v)).unwrap_or_default());
+        }
     }
 
     /// Every value held, as `encode` writes it, handed to `put` a shard at a time: the whole dictionary written
@@ -266,15 +268,19 @@ impl Dict {
                 for &[v, at] in run {
                     let at = at as usize;
                     let h = m.words[at];
-                    let n = (h >> 3) as usize;
-                    let len = if h & 7 == FUNC { 2 + n } else { 1 + n.div_ceil(8) };
                     put(&[v]);
-                    put(&m.words[at..at + len]);
+                    put(&m.words[at..at + span(h).0]);
                 }
             }
         }
         put(&buf);
     }
+}
+
+/// How many words follow a value's number where the first of them is `h`, and whether they name other values.
+pub fn span(h: u64) -> (usize, bool) {
+    let n = (h >> 3) as usize;
+    if h & 7 == FUNC { (2 + n, true) } else { (1 + n.div_ceil(8), false) }
 }
 
 fn encode_entry(v: Val, e: &Entry, out: &mut Vec<u64>) {
@@ -315,9 +321,7 @@ impl Dict {
             if i >= cuts[cuts.len() - 1] + step {
                 cuts.push(i);
             }
-            let h = words[i + 1];
-            let n = (h >> 3) as usize;
-            i += 2 + if h & 7 == FUNC { 1 + n } else { n.div_ceil(8) };
+            i += 1 + span(words[i + 1]).0;
         }
         cuts.push(words.len());
         std::thread::scope(|sc| {
@@ -359,14 +363,14 @@ impl Dict {
             return Some(e);
         }
         // a value of a world read from disk is defined when it is first asked for (mesh/image.rs)
-        let words = LAZY.lock().unwrap().iter().find_map(|f| f(v))?;
+        let words = LAZY.read().unwrap().iter().find_map(|f| f(v))?;
         self.define(&words);
         self.0[(fin(v) as usize) % SHARDS].lock().unwrap().with(v, Entry::clone)
     }
 
     /// `find` asked for a value this process does not hold: the words `encode` wrote of it, where it has them.
-    pub fn lazily(&self, find: Box<dyn Fn(Val) -> Option<Vec<u64>> + Send>) {
-        LAZY.lock().unwrap().push(find);
+    pub fn lazily(&self, find: Box<dyn Fn(Val) -> Option<Vec<u64>> + Send + Sync>) {
+        LAZY.write().unwrap().push(find);
     }
 
     /// The values of every shard moved to disk where a shard holds `min` or more (`spill`): how many moved.
