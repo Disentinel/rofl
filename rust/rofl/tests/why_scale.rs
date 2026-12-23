@@ -89,3 +89,28 @@ fn load_runs_the_cone_of_its_questions_and_hears_the_clock() {
     let (_, _, err) = rofl(8192, &["load", "--budget", "1s", &f]);
     assert!(err.contains("budget_exhausted"), "{err}");
 }
+
+#[test]
+fn the_negations_of_a_proof_read_a_relation_once_for_all() {
+    // a proof through 2000 negations over a relation of 100 000: what one costs to be told, they all do together
+    let mut t = String::from("r(0).\nr(Y) :- e(X, Y), r(X), not bad(X, X).\n");
+    for i in 0..2_000 {
+        t += &format!("e({i}, {}).\n", i + 1);
+    }
+    for i in 0..100_000 {
+        t += &format!("bad({i}, {}).\n", i + 1);
+    }
+    let f = write("negations.rofl", &t);
+    let took = |q: &str| {
+        let t = std::time::Instant::now();
+        let (code, out, err) = rofl(8192, &["why", q, &f]);
+        assert_eq!(code, 0, "{err}");
+        (t.elapsed(), out.matches("[finite failure]").count())
+    };
+    took("r(1)");
+    let (one, n) = took("r(1)");
+    assert_eq!(n, 1);
+    let (all, n) = took("r(2000)");
+    assert_eq!(n, 2_000);
+    assert!(all < one * 20, "one negation {one:?}, 2000 of them {all:?}");
+}

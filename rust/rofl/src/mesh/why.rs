@@ -140,6 +140,8 @@ pub struct Why<'a> {
     /// A why of a past tick says a negation without its whynot.
     past: bool,
     joins: Option<Joins>,
+    /// What the whynots of the negations told so far read the rows by.
+    made: Option<super::wn::Made>,
     /// The cells told under each header, in the order told: a second is told apart by `(cell 2)`.
     headers: HashMap<String, Vec<u64>>,
     /// Each rule's premises, as written, by their place in the current engine's plan of it.
@@ -392,7 +394,7 @@ impl<'a> Why<'a> {
     }
 
     pub fn with(prog: &'a Program, sets: &'a [Shard<'a>], at: std::sync::Arc<At>, session: Option<&'a mut crate::session::Session>) -> Why<'a> {
-        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, shared: HashMap::default(), cyclic: false, ranks: false, ranked: 0, rounds: None, query: String::new(), past: false, joins: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
+        Why { prog, sets, at, seen: HashSet::default(), path: HashSet::default(), out: String::new(), heights: HashMap::default(), session, agg_text: None, shared: HashMap::default(), cyclic: false, ranks: false, ranked: 0, rounds: None, query: String::new(), past: false, joins: None, made: None, pending: None, headers: HashMap::default(), places: HashMap::default(), head: None, groups: HashMap::default(), settled: Settled::default(), roots: Vec::new(), stopped: None, last: 0, full: false, apart: Default::default(), whole: false, sites: None, lowered: HashSet::default(), doms: HashMap::default() }
     }
 
     /// The same, for a fact of a tick gone by.
@@ -1550,7 +1552,7 @@ impl<'a> Why<'a> {
                     let fact = neg_text(prog, a.rel, &a.args, &slots, &bound);
                     me.line(depth, &format!("not {fact} [finite failure]"));
                     if let Some(s) = me.session.as_deref_mut().filter(|_| !me.past) {
-                        let t = if fact.contains('?') { String::new() } else { neg_demo(&mut s.eval, &fact, prog, me.sets).unwrap_or_default() };
+                        let t = if fact.contains('?') { String::new() } else { neg_demo(&mut s.eval, &fact, prog, me.sets, &mut me.made).unwrap_or_default() };
                         for l in t.lines().filter(|l| !l.is_empty()) {
                             me.line(depth + 1, l);
                         }
@@ -3613,12 +3615,14 @@ pub fn widened_lines(prog: &Program, target: val::Val, pad: &str) -> String {
 
 /// The single-step whynot a why inlines under a negation that held, walked over the rows, its variables numbered on
 /// from the engine's.
-pub(crate) fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Shard]) -> Option<String> {
+pub(crate) fn neg_demo(e: &mut crate::engine::Eval, key: &str, prog: &Program, sets: &[Shard], made: &mut Option<super::wn::Made>) -> Option<String> {
     let lit = e.parse_lit(key).ok()?;
     let b = crate::engine::WhynotBounds { max_depth: 1, max_nodes: 64, all: true };
     let mut counter = e.rename_counter;
     let open = !prog.conflicts.lock().unwrap().is_empty();
-    let r = crate::wn::whynot_from(&mut super::wn::Rows::new(e, prog, sets, open, &[]), &lit, &b, None, &mut counter);
+    let mut rows = super::wn::Rows::over(e, prog, sets, open, made.take());
+    let r = crate::wn::whynot_from(&mut rows, &lit, &b, None, &mut counter);
+    *made = Some(rows.keep());
     e.rename_counter = counter;
     r.ok().map(|(_, t)| t)
 }

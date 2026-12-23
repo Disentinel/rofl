@@ -16917,6 +16917,11 @@ recorded(f_a_proof_read_the_world_to_say_which_was_shortest, "2026-12-23").
 addressed_by(f_a_proof_read_the_world_to_say_which_was_shortest, "rust/rofl/src/mesh/why.rs").
 finding_note(f_a_proof_read_the_world_to_say_which_was_shortest, "`rofl why` over 2405 files of vscode with @js overflowed its stack, or met the 13.4 GB wall with the stack unlimited. Three causes, each hidden by the one before. (1) The height of a fact was a plain recursion as deep as its derivations; it is walked on a stack of its own. (2) Where derivations go round, the heights were settled over hash maps of the whole cone; a component of the graph at a time, in columns by a fact's place, holds the path and one component. (3) With both mended the answer still did not come in 200 s: to say which of two derivations is lower the walk read everything below them, and in a recursion a corpus wide that is the world. THE PROOF NEVER NEEDED IT: the first derivation found read only what was derived before it, so it is a proof whatever its length. Past a million facts it is told by that one and says it is not the shortest: 26 s from the 19 GB kept world, 2 MB of text, whole. A whynot of the same world takes 15 s. The world itself could not be kept before: its state was a column grown by doubling, and the last doubling asked for 27.7 GB; it is made at its exact size, on disk.").
 
+finding(f_each_negation_of_a_proof_made_its_index_anew, measure).
+recorded(f_each_negation_of_a_proof_made_its_index_anew, "2026-12-23").
+addressed_by(f_each_negation_of_a_proof_made_its_index_anew, "rust/rofl/src/mesh/wn.rs").
+finding_note(f_each_negation_of_a_proof_made_its_index_anew, "`rofl why --all` from the kept world of 2405 vscode files said nothing for 9 minutes in 1.4 GB: neither stuck nor short of memory. Each `not` of a proof is told with its whynot, and each whynot sorted all the rows of the relations it reads anew. The index is now kept for the whole answer: 27 s, whole, 47 MB of text. On a toy of 2000 negations over 100 000 rows 10.4 s became under a second.").
+
 finding(f_the_rule_that_closed_a_cycle_is_on_every_cycle, measure).
 recorded(f_the_rule_that_closed_a_cycle_is_on_every_cycle, "2026-12-23").
 addressed_by(f_the_rule_that_closed_a_cycle_is_on_every_cycle, "rust/rofl/src/mesh/plan.rs").
