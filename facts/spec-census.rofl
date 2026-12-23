@@ -320,6 +320,12 @@ check[checks]("rust/rofl/tests/why_bins.rs", "sarif_writes_the_rows_of_the_asks_
 check[checks]("rust/rofl/tests/why_bins.rs", "a_verb_answers_a_world_stratified_by_its_data", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "whynot_of_a_bare_name_held_in_another_book_names_the_book", test).
 check[checks]("rust/rofl/tests/why_bins.rs", "why_summary_says_the_source_lines_the_proof_touches", test).
+check[checks]("rust/rofl/tests/why_scale.rs", "a_deep_proof_is_walked_on_the_heap_and_stops_where_it_says", test).
+check[checks]("rust/rofl/tests/why_scale.rs", "a_whynot_of_a_deep_world_is_walked_on_the_heap", test).
+check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_names_the_rules_it_goes_through_where_they_are_written", test).
+check[checks]("rust/rofl/tests/why_scale.rs", "a_cycle_is_blamed_on_the_rules_no_way_round_leaves_out", test).
+check[checks]("rust/rofl/tests/why_scale.rs", "load_runs_the_cone_of_its_questions_and_hears_the_clock", test).
+check[checks]("rust/rofl/tests/why_scale.rs", "the_negations_of_a_proof_read_a_relation_once_for_all", test).
 check[checks]("rust/rofl/tests/whynot_rows.rs", "a_term_bound_inside_past_an_open_place_is_found", test).
 check[checks]("rust/rofl/tests/whynot_rows.rs", "a_name_of_two_arities_is_read_at_the_literals_own", test).
 check[checks]("rust/rofl/tests/whynot_rows.rs", "by_file_a_quantile_that_holds_stops_nowhere", test).
@@ -1301,6 +1307,7 @@ test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").
 test_file[checks]("rust/rofl/tests/watch.rs").
 test_file[checks]("rust/rofl/tests/why_bins.rs").
+test_file[checks]("rust/rofl/tests/why_scale.rs").
 test_file[checks]("rust/rofl/tests/whynot_rows.rs").
 test_file[checks]("rust/rofl/tests/world_file.rs").
 citation_ok[checks](s_watch_told_what_moved).

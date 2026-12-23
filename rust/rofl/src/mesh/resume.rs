@@ -78,10 +78,17 @@ pub fn text(out: &mut Vec<u64>, s: &str) {
     }));
 }
 
-/// The state's words: every value its rows name, the facts given, each worker's sets.
-pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) -> Vec<u64> {
-    let mut out = Vec::new();
+/// The state's words: every value its rows name, the facts given, each worker's sets. None where neither the memory nor
+/// the disk has room for them.
+pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) -> Option<Vec<u64>> {
     let sets: Vec<&[Set]> = sets.iter().map(|s| s.as_slice()).collect();
+    // (a column grown by doubling asks for a block of twice what it holds beside the one it leaves: 28 GB for a state
+    // of 14; the values, whose words are not counted before they are written, are the last sixteenth)
+    let words = sets.iter().flat_map(|s| s.iter()).map(|s| s.words() + 2 * s.n).sum::<usize>() + base.iter().map(|b| b.2.len()).sum::<usize>();
+    let mut out: Vec<u64> = Vec::new();
+    if !super::spill::room_for(words * 8) || out.try_reserve_exact(words + words / 16).is_err() {
+        return None;
+    }
     let mut places = Vec::new();
     put(prog, base, &sets, &held.iter().collect::<Vec<_>>(), true, &mut |w| out.extend_from_slice(w), &mut places);
     // (then where each set lies and where the index begins, read by a walk in place without reading the sets)
@@ -91,7 +98,7 @@ pub fn encode(prog: &Program, base: &Facts, sets: &[Vec<Set>], held: &[Held]) ->
     out.push(at);
     out.extend(places.iter().flat_map(|r| [r.start as u64, r.len() as u64]));
     out.push(table);
-    out
+    Some(out)
 }
 
 /// Every fact of the sets by its id, as a why looks a premise up (why::At): pairs `[id << 1 | superseded, place]`
