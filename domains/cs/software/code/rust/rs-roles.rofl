@@ -395,8 +395,8 @@ body_call[rust](M, "", F)  :- crate_token[ast_rs](T, I), J is I + 1, token_named
 body_call[rust](M, Mod, F) :- crate_token[ast_rs](T, I), J is I + 1, token_named[ast_rs](T, J, Mod), K is I + 2, token_named[ast_rs](T, K, F),
                               L is I + 3, token_group[ast_rs](T, L), of_macro[ast_rs](M, T).
 -- hands_last[rust](M): the body of M ends in the last of its arguments (`{ .. ; $orig }`, `f($orig)`)
-hands_last[rust](M) :- ends_in[ast_rs](R, V), child[ast_rs](Ru, right, 0, R), child[ast_rs](Ru, left, 0, P), ends_in[ast_rs](P, V), a_macro[ast_rs](M),
-                       child[ast_rs](M, c, _, Ru).
+hands_last[rust](M) :- a_macro[ast_rs](M), child[ast_rs](M, c, _, Ru), child[ast_rs](Ru, right, 0, R), ends_in[ast_rs](R, V),
+                       child[ast_rs](Ru, left, 0, P), ends_in[ast_rs](P, V).
 ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, metavariable), rs_text[ast_rs](X, V).
 ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, token_tree), ends_in[ast_rs](X, V).
 ends_in[ast_rs](T, V) :- last_token[ast_rs](T, X), rs_k[ast_rs](X, token_binding_pattern), child[ast_rs](X, name, 0, N), rs_text[ast_rs](N, V).

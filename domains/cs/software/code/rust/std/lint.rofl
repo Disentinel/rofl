@@ -9,7 +9,7 @@ lint_inside(T, X) :- cs_part(T), T = src(X).
 shape_ok(effect_of, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 
 -- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
-shape_ok(rs_typed_ret, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(rs_typed_text, project_then_negate, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(own_call, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
-shape_ok(resolved, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(rs_typed_ret, project_then_negate, "small_sides: a table of the library's methods, by type and name (read 2026-12-23)").
+shape_ok(rs_typed_text, project_then_negate, "small_sides: a table of the library's methods, by type and name (read 2026-12-23)").
+shape_ok(own_call, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(resolved, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").

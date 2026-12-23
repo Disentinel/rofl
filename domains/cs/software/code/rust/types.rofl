@@ -43,7 +43,7 @@ written[rust](G, t(D, G)) :- callee[type](G, H), denotes[rust](H, D), own_type[r
 written[rust](T, p(P)) :- ty_leaf[rust](T), denotes[rust](T, P), decl[type](P, param).
 written[rust](T, X) :- ref[type](T, "Self"), in_impl[rust](I, T), declared[value](I, Tn), written[rust](Tn, X).
 written[rust](T, t(D, none)) :- ref[type](T, "Self"), denotes[rust](T, D), decl[type](D, trait).
-written[rust](T, X) :- member[type](T, P, Name), ref[type](P, "Self"), in_impl[rust](I, T), impl_assoc[rust](I, Name, T2),
+written[rust](T, X) :- in_impl[rust](I, T), member[type](T, P, Name), ref[type](P, "Self"), impl_assoc[rust](I, Name, T2),
                        written[rust](T2, X).
 written[rust](T, X) :- ty_leaf[rust](T), denotes[rust](T, A), assign[type](A, _, T2), written[rust](T2, X).
 -- an alias that takes arguments and hands them to a type of another crate: `FxMap<K, V>`
@@ -287,7 +287,7 @@ read_at[rust](C, T0, T) :- tcall[rust](C, G), callee[value](C, N), at_ty[rust](N
 gen_arg[rust](G, I, T) :- param[value](G, I, Q), declared[value](Q, N), written[rust](N, T).
 binds_ty[rust](C, P, X) :- call_arg[rust](C, G, I, A), gen_arg[rust](G, I, p(P)), ty[rust](A, X).
 binds_ty[rust](C, P, X) :- gen_elem[rust](G, I, P), call_arg[rust](C, G, I, A), ty[rust](A, T), elem_in[rust](T, X).
-binds_ty[rust](C, P, X) :- gen_targ[rust](G, I, J, P), call_arg[rust](C, G, I, A), ty[rust](A, T), targ[rust](T, J, X).
+binds_ty[rust](C, P, X) :- ty[rust](A, T), call_arg[rust](C, G, I, A), gen_targ[rust](G, I, J, P), targ[rust](T, J, X).
 binds_ty[rust](C, P, X) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, Cl), body[value](Cl, B), ty[rust](B, X).
 gen_elem[rust](G, I, P) :- gen_arg[rust](G, I, T), elem_in[rust](T, p(P)).
 gen_targ[rust](G, I, J, P) :- gen_arg[rust](G, I, T), targ[rust](T, J, p(P)).
@@ -306,7 +306,8 @@ fn_sig[rust](fnt(N), N) :- written[rust](N, fnt(N)).
 fn_sig[rust](p(P), N) :- bound[type](P, N), fn_type[rust](N).
 fn_sig[rust](m(W, fnt(N)), N) :- has_ty[rust](m(W, fnt(N))).
 -- the parameters of a closure given to a function of the crate: what the function's own text says it hands them
-ty[rust](Q, T) :- handed_to[rust](_, _, Q, T), not open_ty[rust](T).
+ty[rust](Q, T) :- handed_ty[rust](Q, T), not open_ty[rust](T).
+handed_ty[rust](Q, T) :- handed_to[rust](_, _, Q, T).
 ty[rust](Q, X) :- handed_to[rust](C, _, Q, p(P)), binds_ty[rust](C, P, X).
 ty[rust](Q, sub(T0, P, X)) :- handed_to[rust](C, G, Q, T0), open_ty[rust](T0), not is_param_ty[rust](T0), fn_param[rust](G, P), binds_ty[rust](C, P, X).
 read_at[rust](Q, T0, T) :- handed_to[rust](C, _, Q, T0), open_ty[rust](T0), method_at[rust](C, N, _), at_ty[rust](N, T).

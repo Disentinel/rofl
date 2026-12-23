@@ -61,14 +61,14 @@ fwrite[rust](O, K, X)  :- assign[value](_, T, X), fread[rust](T, O, K).
 fv[rust](Ob, K, V)     :- fwrite[rust](O, K, X), val[rust](O, Ob), is_obj[rust](Ob), val[rust](X, V).
 -- a write onto a field of what the function was handed lands, at each call, on the objects the argument may be
 wput[rust](F, I, K, W) :- fwrite[rust](O, K, X), val[rust](O, in(F, I)), val[rust](X, W).
-fv[rust](Ob, K, W) :- wput[rust](F, I, K, W), concrete[rust](W), ran[rust](C, F), argval[rust](C, I, Ob), is_obj[rust](Ob).
-fv[rust](Ob, K, V) :- wput[rust](F, I, K, in(F, J)), ran[rust](C, F), argval[rust](C, I, Ob), is_obj[rust](Ob),
+fv[rust](Ob, K, W) :- ran[rust](C, F), wput[rust](F, I, K, W), concrete[rust](W), argval[rust](C, I, Ob), is_obj[rust](Ob).
+fv[rust](Ob, K, V) :- ran[rust](C, F), wput[rust](F, I, K, in(F, J)), argval[rust](C, I, Ob), is_obj[rust](Ob),
                       argval[rust](C, J, V).
 -- a read: of an object, the field's values; of an input, a field of the input; deeper, every object of the type
-val[rust](N, V)            :- fread[rust](N, O, K), val[rust](O, Ob), fv[rust](Ob, K, V).
+val[rust](N, V)            :- val[rust](O, Ob), fread[rust](N, O, K), fv[rust](Ob, K, V).
 val[rust](N, inf(F, I, K)) :- fread[rust](N, O, K), val[rust](O, in(F, I)).
 deep_read[rust](N, S, K)   :- fread[rust](N, O, K), val[rust](O, inf(_, _, _)), holds[rust](O, S).
-val[rust](N, V)            :- deep_read[rust](N, S, K), obj_type[rust](Ob, S), fv[rust](Ob, K, V).
+val[rust](N, V)            :- obj_type[rust](Ob, S), deep_read[rust](N, S, K), fv[rust](Ob, K, V).
 
 -- ===================================================================== A CALL
 -- arg(C, I, A): the argument A takes the I-th parameter, or `self`, of what C runs

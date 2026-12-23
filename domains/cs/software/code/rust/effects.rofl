@@ -98,10 +98,11 @@ sink[rust](F, h(Key, G), K)   :- on_field[rust](_, G, F, Key, K).
 -- ===================================================================== WHAT A METHOD TOUCHES ON AN OBJECT
 -- eff_on(G, Ob, K, V): run on the object Ob, G hands V to an effect K. Asked for the receivers that occur.
 eff_ask[rust](G, Ob) :- obj_sink[rust](G, _), recv[rust](_, G, Ob).
-eff_ask[rust](M, Ob2) :- eff_ask[rust](G, Ob), sink[rust](G, h(Key, M), _), fv[rust](Ob, Key, Ob2), is_obj[rust](Ob2).
+sub_sink[rust](G, M, Key, K) :- sink[rust](G, h(Key, M), K).
+eff_ask[rust](M, Ob2) :- eff_ask[rust](G, Ob), sub_sink[rust](G, M, Key, _), fv[rust](Ob, Key, Ob2), is_obj[rust](Ob2).
 eff_ask[rust](M, Ob)  :- eff_ask[rust](G, Ob), sink[rust](G, s(M), _).
 eff_on[rust](G, Ob, K, L) :- eff_ask[rust](G, Ob), sink[rust](G, f(Key), K), fv[rust](Ob, Key, W), shown[rust](W, L).
-eff_on[rust](G, Ob, K, L) :- eff_ask[rust](G, Ob), sink[rust](G, h(Key, M), K), fv[rust](Ob, Key, Ob2), is_obj[rust](Ob2),
+eff_on[rust](G, Ob, K, L) :- eff_ask[rust](G, Ob), sub_sink[rust](G, M, Key, K), fv[rust](Ob, Key, Ob2), is_obj[rust](Ob2),
                              eff_on[rust](M, Ob2, K, L).
 eff_on[rust](G, Ob, K, L) :- eff_ask[rust](G, Ob), sink[rust](G, s(M), K), eff_on[rust](M, Ob, K, L).
 
