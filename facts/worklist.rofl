@@ -4813,3 +4813,43 @@ work_state(w_js_conversion_of_a_handed_object, open).
 work(w_js_new_this_in_a_static,
   "`new this()` IN A STATIC METHOD (2026-12-22). `static getInstance(k) { this.instances.set(k, new this(k)); return this.instances.get(k) }` (eslint, source-code-traverser.js:252): the walk does not know that `this` of a static method is the class, so a call on what getInstance gives back runs nothing (9 calls of eslint's lib). Next: `this` of a static method as the class it was called on, and a static Map as a field of the class.").
 work_state(w_js_new_this_in_a_static, open).
+-- HOLES OF @js SEEN AGAINST THE TESTS OF OTHER REPOSITORIES (2026-12-23, f_the_js_model_on_code_of_another_style): `npm run
+-- js:record` over knex, undici and redux-toolkit. A count is of pairs (a written call, a function it entered) the model
+-- does not name, sorted by the text of the line. Each has a small file in domains/cs/software/code/js/record/ways, whose
+-- command is in docs/cli.md: the acceptance of an item is its file's pairs found and nothing false named beside them.
+work(w_js_method_by_a_name_that_travels,
+  "A METHOD CALLED BY A NAME THAT CAME AS A VALUE (2026-12-23). knex, 400 of its 824 missed calls at some twenty places: `components.forEach((c) => this[c](this))`, `this[query.method].apply(this, query.args)`, `this[stmt.method](stmt)`, where the name was put in a record or a list elsewhere (`this._statements.push({ method: 'whereIn', ... })`). Next: the key of a computed call as an asked value of the walk, a string literal that reaches it naming the method; a name the walk does not know stays unknown. The file: ways/method-by-name.js.").
+work_state(w_js_method_by_a_name_that_travels, open).
+work(w_js_member_under_a_symbol,
+  "MEMBERS UNDER A SYMBOL HELD IN A CONSTANT (2026-12-23). undici names its inner members so: `const kResume = Symbol('resume')` in symbols.js, `this[kResume] = f`, `[kDispatch](opts, h) {}` in a subclass, `client[kResume]()`, `client[kHTTPContext].write(request)`, `get [kRunning]()`. 125 missed calls have such a member as the method, 139 as the object, and half of the 182 missed reads of a getter. Next: a constant a Symbol(...) is put in is a key of its own, by its place and through import and require, wherever a static name is a key. The file: ways/symbol-key.js.").
+work_state(w_js_member_under_a_symbol, open).
+work(w_js_handler_through_wrappers,
+  "AN OBJECT HANDED THROUGH A CHAIN OF WRAPPERS (2026-12-23). undici, 394 of its 827 missed calls: a handler is kept in a field of a handler that is kept in a field of the next (`this.#handler.onResponseStart?.(...)`), and `dispatch` is replaced in a loop by what an interceptor returns (`for (const i of interceptors) dispatch = i(dispatch)`). Also 13 calls of redux-toolkit through its middleware. The text of such a call is found by the names in it, so the group may hold more than one cause. Next: ways/handler.js has the two shapes apart; see which link the walk loses first (w_js_loop_over_a_list_handed_in is one).").
+work_state(w_js_handler_through_wrappers, open).
+work(w_js_functions_put_on_a_prototype,
+  "METHODS PUT ON A PROTOTYPE AFTER THE CLASS (2026-12-23). knex, 169 missed calls: an imported function (`ColumnCompiler.prototype.pushQuery = helpers.pushQuery`), a mixin that is handed the class (`augment(Target) { Target.prototype.then = function () {} }`), a loop over names (`for (const m of methods) Builder.prototype[m] = function () {}`). Next: a write on `X.prototype` as a member of X, X an argument too; the loop needs w_js_method_by_a_name_that_travels. The file: ways/prototype.js.").
+work_state(w_js_functions_put_on_a_prototype, open).
+work(w_js_function_with_functions_of_its_own,
+  "A FUNCTION OR AN OBJECT GIVEN ITS METHODS LATER (2026-12-23). redux-toolkit, 54 missed calls: `function actionCreator() {} actionCreator.match = (a) => ...; return actionCreator`, then `created.match(action)` in another file; knex, 10: `trxClient.releaseConnection = function () {}`. Next: a property put on a name is a field of the value the name holds, a function too. The file: ways/on-a-function.js.").
+work_state(w_js_function_with_functions_of_its_own, open).
+work(w_js_functions_run_from_a_list,
+  "FUNCTIONS KEPT IN A LIST OR A TABLE AND RUN FROM IT (2026-12-23). redux-toolkit: `caseReducer(draft, action)` where the reducers were gathered by a builder (`builder.addCase(type, reducer)` puts them in an object, `addMatcher` in a list), 108 missed calls of a function held in a name or a parameter, most of this kind; undici: `callbacks[i](null, null)`, `webidl.converters[k](v)`. Next: with w_js_loop_over_a_list_handed_in, the list or the object as a thing of its own that the call asks. The file: ways/list-of-functions.js.").
+work_state(w_js_functions_run_from_a_list, open).
+work(w_js_listener_run_by_emit,
+  "WHAT emit RUNS (2026-12-23). `this.emit('drain', ...)` runs the listeners somebody gave `on('drain', f)`; the model names 64 of the 420 functions the engine's own code ran for undici while a written call lasted (knex 205 of 232, redux-toolkit 68 of 98). The listeners of a socket and of a stream are run by no written call at all and are not counted here. Next: `on`, `once` and `addListener` of one emitter with a known event name, asked by an `emit` on the same object with the same name. The file: ways/event.js.").
+work_state(w_js_listener_run_by_emit, open).
+work(w_js_super_names_its_own_and_its_brothers,
+  "super.m() NAMES THE METHOD IT IS WRITTEN IN AND THOSE OF SIBLING CLASSES (2026-12-23). Always false, whatever the tests did: 43 names in knex, 74 in undici (check.rofl, `impossible`). They come from the fallback that sends a call by the declared type of its receiver; the branch that answers unknown there instead (ca130a1) has none, and loses 0 real calls of knex and 5 of redux-toolkit, and finds 4 more of undici. The file: ways/super.js. Done when that branch is on main and `impossible` is empty.").
+work_state(w_js_super_names_its_own_and_its_brothers, open).
+work(w_js_one_dialect_meets_every_dialect,
+  "TWO OBJECTS MADE FOR EACH OTHER ARE NOT HELD TOGETHER (2026-12-23). Most of what the model names wrongly in knex: `this.client.positionBindings(sql)` in the compiler of mssql names the clients of oracle, redshift and sqlite too, although each client makes its own compiler (`queryCompiler(b) { return new QueryCompiler_MSSQL(this, b) }`). Next: a field filled from a constructor's parameter asked for the `new` that made this object, and at a method inherited by many classes only for the class it runs on.").
+work_state(w_js_one_dialect_meets_every_dialect, open).
+work(w_js_branch_on_the_number_of_arguments,
+  "A BRANCH ON HOW MANY ARGUMENTS CAME IS NOT READ (2026-12-23). redux-toolkit, about 12 of the 22 names no test saw: `function isPending(...thunks) { if (thunks.length === 0) return (a) => ...; ... return isAnyOf(...) }`: a call with no argument is said to return either. Next: `xs.length === 0` of a rest parameter decided at the call that hands it, as a literal argument is.").
+work_state(w_js_branch_on_the_number_of_arguments, open).
+work(w_js_host_functions_with_no_row,
+  "FUNCTIONS OF NODE THE EFFECT TABLES SAY NOTHING OF (2026-12-23), seen run by the tests of knex, undici and redux-toolkit: clearTimeout, clearInterval, queueMicrotask, crypto.createHash, crypto.hash, crypto.getHashes, net.createServer, net.isIP, net.isIPv4, net.isIPv6, http.createServer, http.validateHeaderName, http.validateHeaderValue, https.createServer, http2.createServer, http2.createSecureServer, tls.createServer, tls.createSecureContext, tls.checkServerIdentity, tls.convertALPNProtocols, dgram.createSocket. A call of one is neither an effect nor said to be none. Next: a row for each in the tables, an effect or `none`; `no_table` of js:record lists what is left.").
+work_state(w_js_host_functions_with_no_row, open).
+work(w_js_calls_with_an_origin_not_read_yet,
+  "THE REST OF THE MISSED CALLS (2026-12-23). An object whose origin is lost on the way: 211 in knex (`this.knex.transaction(...)`, `trxOrKnex.delete()`: knex builds its main function with Object.defineProperties and a getter), 94 in undici, 61 in redux-toolkit (`api.util.patchQueryData`: an object filled by Object.assign and safeAssign in modules); a function held in a name or a parameter: 34 in knex, 69 in undici. Sorted by the text of the line only, not yet by the link the walk loses. Next: whynot at one of each, and an item for each cause it finds.").
+work_state(w_js_calls_with_an_origin_not_read_yet, open).
