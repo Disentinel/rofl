@@ -2,8 +2,11 @@
 -- through an interface with its implementations, a class and the class below it that overrides, a method inherited,
 -- generics (a class's own `Box<T>`, `Pair<A, B>`, `Map<K, V>.get`, an element of `T[]`), a union narrowed by
 -- `instanceof` both ways, a guard that says `x is T`, a field a constructor was handed, a result, a cast, and `any`.
--- `said(Line, "Class.method")` is what the model runs at a call of that line (values and types alike).
-said(L, M) :- member_call[flow](C, _, _), may_run[code](C, F), at[tree](C, _, L), key[value](F, K),
+-- `said(Line, "Class.method")` is what the model says of a call of that line: what it runs, by the objects that came, or,
+-- where none came and the call is unknown, what its receiver's type allows (`unsure[code]`).
+said_of(C, F) :- may_run[code](C, F).
+said_of(C, F) :- unsure[code](C, F).
+said(L, M) :- member_call[flow](C, _, _), said_of(C, F), at[tree](C, _, L), key[value](F, K),
               class_method_of[flow](CD, F), type_decl[code](CD, CN, _), M is concat(CN, concat(".", K)).
 unknown_said(L) :- unknown_call[typed](C, any), at[tree](C, _, L).
 -- THE ORACLE: TypeScript 5.9's own language service, "go to implementation" at the method name of every member call
@@ -41,8 +44,10 @@ ts_impl(123, "MemStore.save").
 -- where the oracle is short, and why: TypeScript looks for `load` among Cache's own implementers' own members and
 -- does not climb to the method LruCache inherits from MemStore, which is what runs
 oracle_short(55, "MemStore.load", "Cache's implementer LruCache inherits load from MemStore").
+-- where the oracle is wide, and why: it goes by the type, the model by the object
+oracle_wide(106, "DiskStore.load", "make() gives back a MemStore and nothing else").
 -- both must be empty
-types_missing(L, M) :- ts_impl(L, M), not said(L, M).
+types_missing(L, M) :- ts_impl(L, M), not said(L, M), not oracle_wide(L, M, _).
 types_extra(L, M) :- said(L, M), not ts_impl(L, M), not oracle_short(L, M, _).
 -- a call of `any` the model must say unknown, and nothing it says unknown that TypeScript answers
 types_unknown_missing(L) :- ts_none(L), any_line(L), not unknown_said(L).

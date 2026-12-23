@@ -6,7 +6,10 @@
 -- pattern inside a pattern (domains/cs/software/code/js/rules/js-callgraph.rofl, section 9).
 ts_expected(4). ts_expected(5). ts_expected(6). ts_expected(7). ts_expected(8). ts_expected(9). ts_expected(10).
 ts_expected(11). ts_expected(12).
-ts_called(L) :- member_call[flow](C, _, "mutateElement"), at[tree](C, "src/calls.ts", L), may_run[code](C, M),
+-- no object of Scene is made in src/, so each call is unknown, and its type allows Scene's method
+said_of(C, F) :- may_run[code](C, F).
+said_of(C, F) :- unsure[code](C, F).
+ts_called(L) :- member_call[flow](C, _, "mutateElement"), at[tree](C, "src/calls.ts", L), said_of(C, M),
                 class_method_of[flow](CD, M), type_decl[code](CD, "Scene", _).
 -- both must be empty
 ts_missing(L) :- ts_expected(L), not ts_called(L).
