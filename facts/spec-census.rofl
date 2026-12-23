@@ -1112,6 +1112,7 @@ check[checks]("facts/goldens.rofl", "js_fields", world).
 check[checks]("facts/goldens.rofl", "js_guards", world).
 check[checks]("facts/goldens.rofl", "js_heldout_fixes", world).
 check[checks]("facts/goldens.rofl", "js_instances", world).
+check[checks]("facts/goldens.rofl", "js_objects", world).
 check[checks]("facts/goldens.rofl", "js_rest", world).
 check[checks]("facts/goldens.rofl", "js_search", world).
 check[checks]("facts/goldens.rofl", "js_taint", world).

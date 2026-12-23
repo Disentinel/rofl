@@ -128,7 +128,11 @@ by a function's name, so that no answer has to be looked for with grep:
 and a method alike), the site and the function it stands in (a file's program at its top level), and
 `rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
 included; `rofl ask 'uses[code]("f", Site, User)' @js code.rofl` is those calls and every place f is written as a
-value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. All three are
+value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. A method call goes by the
+objects that come to its receiver, never by the receiver's declared type. Where none came the call is said unknown, with
+where the value was lost: `unknown_call[code](Site, Why)`, Why one of `param`, `field(K)`, `result(Call)`, `other`; and
+`callers_unsure[code]("f", Site, Caller)` is those of them whose receiver's type allows an f: a list to look through, not
+an answer. A receiver often comes from the tests: scan them too. All of these are
 nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
@@ -1319,8 +1323,8 @@ standard input), `process.kill(pid, 0)`; any other value keeps the table's rows.
 `examples/checks/guards/src`: each case owes what its name says.
 **Types** (which method a typed receiver runs) is `domains/cs/software/code/js/rules/js-types.rofl`, part of `@js`:
 where the values do not reach a receiver (a parameter of an exported function, a field a constructor was handed, a
-result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` (also `resolves[code](C, M)`, so the
-call graph, effects, taint and errors see it) is every method the call may run: the type's own and those of every class
+result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` is every method that type allows the call to run (the call graph, effects, taint and
+errors do not take it for an answer: they go by the objects that came, see `unknown_call` above): the type's own and those of every class
 below it, an interface's implementations, each by its own method or the nearest inherited one. Type arguments travel
 (`targ[typed](E, I, T)`): a class's method returning its type parameter (`Box<Store>.get()`), a library member that
 returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`), an element
@@ -2083,6 +2087,32 @@ order of the columns, listed under *Heads* in `domains/cs/software/code/js/docs/
 `pos[tree](Node, Offset)`, `edge[tree](Parent, Child)`, `inside[tree](Outer, Inner)` (the closure of `edge`: the first
 holds the second, at any depth), `nth[tree](Sequence, Index, Step)` (the step at that position of a sequence). Over the
 model, `nearest_fn[code](Function, Call)` and `host_effect_at(File, Effect, Line, Why)`.
+
+### The JS model against a run: `npm run js:record`
+
+What @js says of a repository, set against what the repository's own tests do. One command, on a repository whose
+dependencies are installed:
+
+```
+npm run js:record -- ~/undici --src 'lib/**/*.js' --src 'index*.js' --run "npx borp -p 'test/*.js'"
+```
+
+A copy of the directory is made; the files each `--src` names are instrumented there (`!GLOB` takes files out; no line
+moves), each `--run` runs in the copy (from `--in SUB`), and what ran is written as facts in `[ran]`: which written call
+entered which function, what was thrown and where it was caught, which function did what to the host. `check.rofl`, a
+model of its own beside @js, compares. It prints found and missed for calls, functions the engine's own code ran while a
+call lasted, getters, throws and effects; then what @js names at a call that ran and no test saw, which is an upper bound
+of what is false, and `impossible`, which is false whatever the tests did. Every pair with its two lines of code is in
+`OUT/pairs.txt` (OUT is `.cache/js-record/NAME`), and the tests' own output in `OUT/log.txt`: compare its passes with a
+run of the untouched repository, since a test that reads its own source text can fail on an instrumented one.
+
+After a change of the rules, `npm run js:record -- DIR --again` asks the same record again in seconds; `--model
+TREE/domains/cs/software/code/js` asks the model of another checkout. `domains/cs/software/code/js/record/ways` is a small
+repository with one file for each way of writing the model misses (facts/worklist.rofl, the items of 2026-12-23):
+
+```
+npm run js:record -- domains/cs/software/code/js/record/ways --src '*.js' --src '*.ts' --run 'node --experimental-strip-types main.mjs'
+```
 
 ### The second parser: oxc, in Rust
 
