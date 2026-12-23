@@ -12,7 +12,7 @@
 | [js-concat](js-concat.rofl.md) | 191 | 64 | 0 | 53 | 2 | 318 | 24 | 7 | 10 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 98 | 35 | 1 | 29 | 0 | 137 | 17 | 2 | 12 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 279 | 99 | 68 | 21 | 11 | 394 | 35 | 5 | 30 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1525 | 635 | 137 | 481 | 43 | 2989 | 274 | 13 | 80 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1538 | 639 | 137 | 485 | 43 | 3025 | 278 | 13 | 80 | 0 |
 | [js-effects](js-effects.rofl.md) | 227 | 127 | 111 | 12 | 6 | 318 | 25 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
@@ -24,12 +24,14 @@
 | [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 267 | 144 | 104 | 35 | 0 | 392 | 39 | 5 | 22 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 148 | 56 | 0 | 52 | 1 | 217 | 19 | 1 | 8 | 0 |
+| [js-prototypes](js-prototypes.rofl.md) | 69 | 37 | 0 | 36 | 0 | 158 | 14 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 240 | 58 | 0 | 48 | 2 | 132 | 15 | 4 | 8 | 0 |
-| [js-structure](js-structure.rofl.md) | 95 | 26 | 4 | 19 | 2 | 42 | 16 | 4 | 26 | 0 |
+| [js-structure](js-structure.rofl.md) | 96 | 26 | 4 | 19 | 2 | 43 | 17 | 4 | 26 | 0 |
 | [js-surface](js-surface.rofl.md) | 66 | 28 | 3 | 24 | 3 | 137 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 120 | 32 | 0 | 22 | 1 | 170 | 10 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 197 | 94 | 2 | 88 | 2 | 304 | 25 | 2 | 19 | 0 |
+| [js-text](js-text.rofl.md) | 197 | 94 | 2 | 88 | 2 | 305 | 25 | 2 | 19 | 0 |
 | [js-types](js-types.rofl.md) | 141 | 63 | 1 | 61 | 5 | 348 | 27 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 53 | 22 | 0 | 22 | 0 | 107 | 9 | 0 | 1 | 0 |
@@ -37,7 +39,7 @@
 | [js-walk-values](js-walk-values.rofl.md) | 47 | 25 | 2 | 22 | 0 | 67 | 11 | 0 | 4 | 0 |
 | [js-walk](js-walk.rofl.md) | 503 | 175 | 3 | 172 | 0 | 1090 | 104 | 0 | 1 | 0 |
 
-1348 heads without a phrase across these files.
+1412 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1908,13 +1910,14 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `effect_of` in the effect and in the flow
 - `uses` in the code and in the audit
 - `lost_at` in the walk and in the audit
+- `lands` in the flow and in the walk
+- `does` in the walk and in the search
 - `elem_at` in the flow and in the walk
 - `site` in the code and in the walk
 - `field_site` in the field and in the walk
 - `lib_call` in the code and in the typed
 - `unknown_call` in the code and in the typed
 - `arg_at` in the flow and in the main
-- `does` in the search and in the walk
 - `handed_run` in the effect and in the walk
 - `tried` in the flow and in the walk
 - `up` in the typed and in the walk
@@ -1924,7 +1927,6 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `passes` in the field and in the walk
 - `runs` in the code and in the walk
 - `carries` in the taint and in the walk
-- `lands` in the flow and in the walk
 - `is_param` in the flow and in the walk
 - `own_key` in the flow and in the walk
 - `given` in the typed and in the walk

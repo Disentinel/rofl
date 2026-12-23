@@ -22,8 +22,8 @@ Reads:
 - from js-controlflow: [executor](js-controlflow.rofl.md#executor), [passes_rejection](js-controlflow.rofl.md#passes_rejection), [reject_origin](js-controlflow.rofl.md#reject_origin), [then_call](js-controlflow.rofl.md#then_call), [throw_origin](js-controlflow.rofl.md#throw_origin)
 - from js-dataflow, in the code: [assigned](js-dataflow.rofl.md#assigned), [call_like](js-dataflow.rofl.md#call_like), [computed_key](js-dataflow.rofl.md#computed_key), [corpus_file](js-dataflow.rofl.md#corpus_file), [exports_default](js-dataflow.rofl.md#exports_default), [exports_name](js-dataflow.rofl.md#exports_name), [exports_value](js-dataflow.rofl.md#exports_value), [param_wrap](js-dataflow.rofl.md#param_wrap), [sees_binder](js-dataflow.rofl.md#sees_binder)
 - from js-dataflow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [assign_param](js-dataflow.rofl.md#assign_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [entry_misses](js-dataflow.rofl.md#entry_misses), [external_value](js-dataflow.rofl.md#external_value), [inst_of](js-dataflow.rofl.md#inst_of), [isa](js-dataflow.rofl.md#isa), [keyed_put](js-dataflow.rofl.md#keyed_put), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [module_object](js-dataflow.rofl.md#module_object), [next_send](js-dataflow.rofl.md#next_send), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [sub_inst](js-dataflow.rofl.md#sub_inst), [yields](js-dataflow.rofl.md#yields)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [argument_at](js-structure.rofl.md#argument_at), [object_of](js-structure.rofl.md#object_of)
-- from js-text, in the walk: [callee](js-text.rofl.md#callee), [param](js-text.rofl.md#param)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -174,7 +174,7 @@ In the code:
 <a id="arg_count"></a>`arg_count`(C, E) either:
 
 1. if all of:
-   - [`callee`](js-text.rofl.md#callee)(C, something) in the value;
+   - [`callee`](js-named-calls.rofl.md#callee)(C, something) in the value;
    - E is 0;
    - unless [`arg_given`](#arg_given)(C);
 2. if all of:
@@ -217,7 +217,7 @@ In the flow:
 <a id="cb_call"></a>`cb_call`(C, Spec) if all of:
   - a node X [comes out of](js-dataflow.rofl.md#external_value) a module Spec;
   - [`node_of`](js-dataflow.rofl.md#node_of)(G, X);
-  - [`callee`](js-text.rofl.md#callee)(C, G) in the value.
+  - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value.
 
 <a id="cb_arg"></a>`cb_arg`(X, Spec) if all of:
   - [`cb_call`](#cb_call)(C, Spec);
@@ -244,7 +244,7 @@ In the flow:
 <a id="param_read"></a>`param_read`(F, I, E) if all of:
   - F [uses](js-dataflow.rofl.md#param_use) Name at a node E;
   - F [takes](js-dataflow.rofl.md#param_of) Name at an index I;
-  - [`param`](js-text.rofl.md#param)(F, I, P) in the value;
+  - [`param`](js-named-calls.rofl.md#param)(F, I, P) in the value;
   - [`parent`](#parent)(F, P);
   - [`binds`](js-walk.rofl.md#binds)(P, something) in the value;
   - unless [`param_assigned`](#param_assigned)(F, Name);

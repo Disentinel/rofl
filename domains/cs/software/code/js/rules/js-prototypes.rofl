@@ -1,0 +1,87 @@
+-- js-prototypes.rofl — WHAT A CLASS HOLDS THAT IS NOT WRITTEN IN ITS BODY, for the walk of values: members put on its
+-- prototype after it, by a function that is handed the class, or a row of them under names from a list; and a function
+-- that is a class (`function A() {}`, `A.prototype.m = f`, `new A()`).
+--   stands_for[walk](E, CD)   E is written for the class CD      proto[walk](P, CD)   for the prototype of CD
+--   on_proto[walk](CD, K, V)  the prototype holds V under K      key_text_of[walk](E, K)   the names E is, by the text around it
+fn_class[walk](F)          :- fn_value[flow](F), node_of[flow](X, F), object_of[code](P, X), prop_name[code](P, _, "prototype").
+cls[walk](F)               :- fn_class[walk](F).
+ctor[walk](F, F)           :- fn_class[walk](F).
+in_class[walk](T, F)       :- this_of[walk](T, F), fn_class[walk](F).
+new[walk](E, F)            :- construct[value](E), callee[value](E, X), node_of[flow](X, F), fn_class[walk](F).
+
+proto_read[walk](P, X)     :- object_of[code](P, X), prop_name[code](P, _, "prototype").
+stands_for[walk](X, CD)    :- proto_read[walk](_, X), node_of[flow](X, CD), cls[walk](CD).
+stands_for[walk](X, CD)    :- proto_read[walk](_, X), handed_class[walk](X, A), node_of[flow](A, CD), cls[walk](CD).
+handed_class[walk](X, A)   :- proto_read[walk](_, X), param[walk](X, F, I), resolves[code](C, F), arg_at[flow](C, I, A).
+handed_class[walk](X, A)   :- handed_class[walk](X, Y), param[walk](Y, F, I), resolves[code](C, F), arg_at[flow](C, I, A).
+proto[walk](P, CD)         :- proto_read[walk](P, X), stands_for[walk](X, CD).
+proto[walk](E, CD)         :- proto[walk](P, CD), decl_value[flow](D, P), sees_binder[code](E, D).
+proto[walk](U, CD)         :- proto[walk](P, CD), arg_at[flow](C, I, P), resolves[code](C, F), param[walk](U, F, I).
+
+on_proto[walk](CD, K, V)   :- proto[walk](P, CD), mwrite_at[flow](P, K, V).
+on_proto[walk](CD, K, V)   :- proto[walk](P, CD), object_of[code](L, P), computed_key[code](L, KN), key_text_of[walk](KN, K), assign[value](A, L, V), plain_assign[flow](A).
+-- `A.prototype = { m() {} }`, `Object.assign(A.prototype, { m }, more)`, `Object.defineProperty(A.prototype, 'm', { value: f })`
+on_proto[walk](CD, K, V)   :- proto[walk](P, CD), assign[value](A, P, O), plain_assign[flow](A), node_of[flow](O, L), member_value[flow](L, K, V).
+on_proto[walk](CD, K, V)   :- proto[walk](P, CD), merge_to_arg[flow](P, C), merge_from_arg[flow](O, C), node_of[flow](O, L), member_value[flow](L, K, V).
+on_proto[walk](CD, K, V)   :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 0, P), proto[walk](P, CD), arg_at[flow](C, 1, KN), key_text_of[walk](KN, K),
+                              arg_at[flow](C, 2, D), described[walk](D, V).
+on_proto[walk](CD, K, V)   :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 0, P), proto[walk](P, CD), arg_at[flow](C, 1, O),
+                              member_value[flow](O, K, D), described[walk](D, V).
+described[walk](D, V)      :- has[walk](D, "value", V).
+described[walk](D, V)      :- has[walk](D, "get", V).
+getter[walk](F)            :- proto_got[walk](V), node_of[flow](V, F), fn_value[flow](F).
+proto_got[walk](V)         :- has[walk](D, "get", V), on_proto[walk](_, _, V), is_descriptor[walk](D).
+is_descriptor[walk](D)     :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 2, D).
+is_descriptor[walk](D)     :- es_static_call[code](C, "Object", "defineProperties", _), arg_at[flow](C, 1, O), has[walk](O, _, D).
+
+-- a function put there is a method of the class: its `this` is the object it is run on
+field[walk](CD, K, F)      :- on_proto[walk](CD, K, V), put_fn[walk](V, F).
+field[walk](CD, K, V)      :- on_proto[walk](CD, K, V), not fn_at[walk](V).
+put_fn[walk](V, F)         :- on_proto[walk](_, _, V), node_of[flow](V, F), fn_value[flow](F).
+fn_at[walk](V)             :- put_fn[walk](V, _).
+member_fn[walk](F)         :- put_fn[walk](_, F).
+
+-- what a class written as a function stands on: `A.prototype = Object.create(B.prototype)`, `= new B()`, `inherits(A, B)`,
+-- `Object.setPrototypeOf(A.prototype, B.prototype)`, `A.prototype.__proto__ = B.prototype`
+stands_on[walk](CD, B)     :- proto[walk](P, CD), assign[value](_, P, X), es_static_call[code](X, "Object", "create", _), arg_at[flow](X, 0, Q), proto[walk](Q, B).
+stands_on[walk](CD, B)     :- proto[walk](P, CD), assign[value](_, P, X), construct[value](X), callee[value](X, Y), node_of[flow](Y, B), cls[walk](B).
+stands_on[walk](CD, B)     :- es_static_call[code](X, "Object", "setPrototypeOf", _), arg_at[flow](X, 0, P), proto[walk](P, CD), arg_at[flow](X, 1, Q), proto[walk](Q, B), CD != B.
+stands_on[walk](CD, B)     :- proto[walk](P, CD), mwrite_at[flow](P, "__proto__", Q), proto[walk](Q, B).
+stands_on[walk](CD, B)     :- inherits_call[walk](C), arg_at[flow](C, 0, X), node_of[flow](X, CD), cls[walk](CD), arg_at[flow](C, 1, Y), node_of[flow](Y, B), cls[walk](B).
+inherits_call[walk](C)     :- callee[value](C, N), prop_name[code](N, _, "inherits").
+inherits_call[walk](C)     :- callee[value](C, N), ref[value](N, "inherits").
+
+-- THE NAMES A COMPUTED KEY IS, by the text around it: a literal, or one name of a list that is walked right there
+-- (`for (const m of ['a', 'b'])`, `['a', 'b'].forEach((m) => ..)`, `Object.keys({ a, b })`)
+key_text_of[walk](E, K)    :- lit_key[flow](E, K).
+key_text_of[walk](E, K)    :- wants_name[walk](E), lit_of[flow](E, K).
+key_text_of[walk](E, K)    :- wants_name[walk](E), one_name[walk](E, K).
+wants_name[walk](E)        :- computed_key[code](_, E).
+wants_name[walk](E)        :- es_static_call[code](C, "Object", "defineProperty", _), arg_at[flow](C, 1, E).
+one_name[walk](U, K)       :- names_in[walk](L, K), list_at[walk](X, L), one_of[walk](U, X).
+one_of[walk](U, X)         :- loop_use[walk](U, X).
+one_of[walk](N, X)         :- by_number[walk](N, X).
+by_number[walk](N, X)      :- member_expr[value](N, X, _), computed_key[code](N, I), counted[walk](I).
+-- a name the loop itself counts: `for (let i = 0; ...; i++) l[i]`, `while (++i < n) l[i]`
+counted[walk](I)           :- steps_by_one[walk](D), sees_binder[code](I, D).
+steps_by_one[walk](D)      :- assign[value](S, J, S), sees_binder[code](J, D).
+one_of[walk](U, X)         :- member_call[flow](C, X, W), walks_all[walk](W), arg_at[flow](C, 0, A), node_of[flow](A, F), param[walk](U, F, 0).
+walks_all[walk]("forEach"). walks_all[walk]("map"). walks_all[walk]("some"). walks_all[walk]("every"). walks_all[walk]("filter"). walks_all[walk]("find"). walks_all[walk]("flatMap").
+list_at[walk](X, L)        :- walked[walk](X), node_of[flow](X, L).
+list_at[walk](X, X)        :- walked[walk](X).
+walked[walk](X)            :- loop_decl[walk](_, X).
+walked[walk](X)            :- by_number[walk](_, X).
+walked[walk](X)            :- member_call[flow](_, X, W), walks_all[walk](W).
+names_in[walk](L, K)       :- array_elem[flow](L, _, E), array[value](L), lit_of[flow](E, K).
+names_in[walk](C, K)       :- es_static_call[code](C, "Object", "keys", _), arg_at[flow](C, 0, A), node_of[flow](A, O), member_value[flow](O, K, _).
+
+-- a list made at the very call: `f(...steps) { for (const s of steps) s() }`
+in_sight[walk](X)          :- rest[walk](X, _, _).
+
+-- AN OBJECT AN OUTSIDE CALL MADE, WITH MEMBERS WRITTEN ON IT HERE: `const res = Object.create(base); res.send = f`, `const app = lib(); app.x = f`. What is asked of a
+-- member is asked of what was written there, and of `base` too
+lands[walk](V, J)          :- made_outside[walk](C), does[walk](C, put(K, V)), does[walk](C, at(K, J)).
+made_outside[walk](C)      :- call[value](C), not of_corpus[walk](C).
+does[walk](P, at(K, J))    :- created_from[walk](C, P), does[walk](C, at(K, J)).
+born[walk](C)              :- created_from[walk](C, _).
+created_from[walk](C, P)   :- es_static_call[code](C, "Object", "create", _), arg_at[flow](C, 0, P).
