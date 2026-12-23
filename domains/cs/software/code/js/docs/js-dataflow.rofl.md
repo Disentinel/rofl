@@ -6375,9 +6375,9 @@ In the flow:
 2. if [`cjs_named`](#cjs_named)(E, X), [`node_of`](#node_of)(X, V), and N is `node`.
 
 <a id="cjs_named"></a>`cjs_named`(E, X) if all of:
-  - [`cjs_name`](#cjs_name)(E, N, T);
   - a file T [exports by commonjs](#cjs_exports) a node V;
-  - [the member](#member_value) N of V holds a node X.
+  - [the member](#member_value) N of V holds a node X;
+  - [`cjs_name`](#cjs_name)(E, N, T).
 
 In the code:
 

@@ -2513,7 +2513,7 @@ may_be[flow](C, node, V) :- require_site[code](C), module_target[code](C, T), cj
 -- `import x, { f } from './m.cjs'`: of a module that exports the CommonJS way the default is `module.exports`, a name its member
 may_be[flow](E, node, V) :- cjs_default[code](E, T), cjs_exports[flow](T, V).
 may_be[flow](E, node, V) :- cjs_named[flow](E, X), node_of[flow](X, V).
-cjs_named[flow](E, X)    :- cjs_name[code](E, N, T), cjs_exports[flow](T, V), member_value[flow](V, N, X).
+cjs_named[flow](E, X)    :- cjs_exports[flow](T, V), member_value[flow](V, N, X), cjs_name[code](E, N, T).
 cjs_default[code](E, T)  :- imports_default[code](L, D, File), module_target[code](D, T), cjs_file[code](T), top_read[code](E, L, File).
 cjs_name[code](E, N, T)  :- imports_name[code](L, N, D, File), module_target[code](D, T), cjs_file[code](T), top_read[code](E, L, File).
 cjs_file[code](File)     :- free_global[code](_, "exports", File).

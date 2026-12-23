@@ -461,8 +461,6 @@ shape_ok(eff_below, twin_bodies, "one_row_per_key: both start from the function'
 shape_ok(does, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
 shape_ok(enter, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
 shape_ok(lands, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
-shape_ok(meets, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
-shape_ok(runs_on, word_first, "unread: a key as common as `_register` is met by every object called; 7.2 M rows over 2405 files").
 -- one arm of two unions, in a relation of its own so that its body is joined once
 shape_ok(anew, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
 shape_ok(feeds, twin_bodies, "alias_of_a_derived: a write that reads itself is an arm of each, `self_read` holds it").
