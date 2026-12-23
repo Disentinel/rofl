@@ -14,7 +14,8 @@
 --
 --   tainted[taint](S, Src, K)      the sink call S is handed what the input Src gave; K what kind of sink
 --   sinks_arg[taint](F, P, S, K)   the function F hands its parameter P (its pattern, or F for `self`) to the sink S
---   rs_carries[rust](X, O)         the place or node X may hold what O gave, O src(S) or arg(F, P)
+--   rs_carries[rust](X, O)         the place or node X may hold what O gave, O src(S) or arg(F, P), where X may reach a sink
+--   rs_goal[rust](X)               what the place or node X holds may reach a sink, whoever put it there
 --
 -- A value of a number carries nothing: a method of std every return of which (by the receiver's type where it is
 -- known, else by the method's name) is a number or a bool (`s.len()`, `s == t`), a turbofish `parse::<u32>()`, a local
@@ -37,20 +38,26 @@ rs_taint_num("i128"). rs_taint_num("isize"). rs_taint_num("f32"). rs_taint_num("
 rs_argv_call[rust](C) :- call_at(C, "std::env", K), rs_taint_argv(K).
 rs_source[rust](C, argv) :- rs_argv_call[rust](C).
 rs_source[rust](C, K) :- call_effect[effect](C, E), rs_taint_source(E, K), not rs_argv_call[rust](C).
-rs_carries[rust](S, src(S)) :- rs_source[rust](S, _), not rs_counts[rust](S).
-rs_carries[rust](B, src(S)) :- rs_source[rust](S, _), rs_mut_arg[rust](S, B).
+rs_carries[rust](S, src(S)) :- rs_source[rust](S, _), rs_goal[rust](S), not rs_counts[rust](S).
+rs_carries[rust](B, src(S)) :- rs_source[rust](S, _), rs_mut_arg[rust](S, B), rs_goal[rust](B).
 -- `&mut x` handed to a call: the place x is
 rs_mut_arg[rust](C, B) :- nth[tree](C, _, A), rs_k[ast_rs](A, reference_expression), attr[ast_rs](A, token, "mut"),
                           unary[value](A, _, X), place_of[rust](X, B).
 -- a parameter is its function's own label, and so is `self`
-rs_carries[rust](P, arg(F, P)) :- rs_fparam[rust](F, _, P).
-rs_carries[rust](F, arg(F, F)) :- binds[value](F, "self"), fn_item[rust](F).
+rs_carries[rust](P, arg(F, P)) :- rs_fparam[rust](F, _, P), rs_goal[rust](P).
+rs_carries[rust](F, arg(F, F)) :- binds[value](F, "self"), fn_item[rust](F), rs_goal[rust](F).
 
 -- ===================================================================== WHERE IT GOES, AND WHAT IS MADE FROM IT
 -- what an input gave goes everywhere; a parameter's own label stays in its function, where a field written ends it
-rs_carries[rust](Y, src(S)) :- rs_carries[rust](X, src(S)), rs_step[rust](X, Y), not rs_counts[rust](Y).
-rs_carries[rust](Y, arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_step[rust](X, Y), rs_in_fn[rust](F, Y), not rs_counts[rust](Y).
-rs_carries[rust](fld(K, Key), arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_step[rust](X, fld(K, Key)).
+rs_carries[rust](Y, src(S)) :- rs_carries[rust](X, src(S)), rs_onward[rust](X, Y).
+rs_carries[rust](Y, arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_onward[rust](X, Y), rs_in_fn[rust](F, Y).
+rs_carries[rust](fld(K, Key), arg(F, P)) :- rs_carries[rust](X, arg(F, P)), rs_onward[rust](X, fld(K, Key)).
+-- the steps on the way to a sink, walked back from the sinks once for every input together: nothing else is carried
+rs_goal[rust](A) :- rs_sink_arg[rust](_, A, _).
+rs_goal[rust](X) :- rs_goal[rust](Y), rs_step[rust](X, Y), not rs_counts[rust](Y).
+rs_goal[rust](A) :- rs_goal[rust](P), rs_cross[rust](A, _, _, P).
+rs_goal[rust](res(G)) :- rs_goal[rust](C), ran[rust](C, G), fn_item[rust](G).
+rs_onward[rust](X, Y) :- rs_goal[rust](Y), rs_step[rust](X, Y), not rs_counts[rust](Y).
 rs_in_fn[rust](F, Y) :- fn_around[rust](F, Y).
 rs_in_fn[rust](F, res(F)) :- fn_item[rust](F).
 rs_in_fn[rust](F, res(Cl)) :- rs_closure[rust](F, Cl).
@@ -86,10 +93,12 @@ rs_compare("=="). rs_compare("!="). rs_compare("<"). rs_compare(">"). rs_compare
 
 -- ===================================================================== ACROSS A CALL OF THE CRATE, by what the callee says
 rs_ret[rust](G, P) :- rs_carries[rust](res(G), arg(G, P)), fn_item[rust](G).
-rs_carries[rust](C, L) :- rs_cross[rust](A, C, G, P), rs_ret[rust](G, P), rs_carries[rust](A, L).
-rs_carries[rust](C, src(S)) :- rs_carries[rust](res(G), src(S)), ran[rust](C, G), fn_item[rust](G).
+rs_carries[rust](C, L) :- rs_given_back[rust](A, C), rs_carries[rust](A, L).
+rs_given_back[rust](A, C) :- rs_ret[rust](G, P), rs_cross[rust](A, C, G, P), rs_goal[rust](C).
+rs_carries[rust](C, src(S)) :- rs_carries[rust](res(G), src(S)), ran[rust](C, G), fn_item[rust](G), rs_goal[rust](C).
 -- a parameter the callee stores into a field: the field holds what the argument does
-rs_carries[rust](fld(K, Key), L) :- rs_carries[rust](fld(K, Key), arg(G, P)), rs_cross[rust](A, _, G, P), rs_carries[rust](A, L).
+rs_carries[rust](fld(K, Key), L) :- rs_kept_in[rust](A, K, Key), rs_carries[rust](A, L).
+rs_kept_in[rust](A, K, Key) :- rs_carries[rust](fld(K, Key), arg(G, P)), rs_cross[rust](A, _, G, P).
 
 -- ===================================================================== THE SINKS
 -- a Command run: the value it is run on

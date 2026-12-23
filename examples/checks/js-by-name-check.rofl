@@ -1,0 +1,40 @@
+-- js-by-name-check.rofl — whom a call runs when its method's name is not written at the call (world js_by_name), over
+-- examples/checks/by-name/src: a name that came as a string, from a list, from an argument or from a table, a symbol as a
+-- name, handlers handed on through wrappers, functions put on a prototype, `call` and `apply`, functions put on an object.
+-- `bn_ran(File, Line, File2, Line2)`: a call at that line entered the function there, as a run of these files saw it
+-- (`npm run js:record`).
+bn_ran("chain.js", 4, "chain.js", 7).  bn_ran("chain.js", 5, "chain.js", 8).  bn_ran("chain.js", 7, "chain.js", 8).
+bn_ran("facade.js", 11, "facade.js", 7).  bn_ran("facade.js", 12, "facade.js", 4).  bn_ran("facade.js", 12, "facade.js", 5).
+bn_ran("facade.js", 17, "facade.js", 19).  bn_ran("facade.js", 20, "facade.js", 16).  bn_ran("facade.js", 22, "facade.js", 10).
+bn_ran("facade.js", 23, "facade.js", 10).  bn_ran("facade.js", 24, "facade.js", 17).  bn_ran("facade.js", 24, "facade.js", 20).
+bn_ran("grouped.js", 8, "grouped.js", 11).  bn_ran("grouped.js", 18, "grouped.js", 34).  bn_ran("grouped.js", 20, "grouped.js", 36).
+bn_ran("grouped.js", 21, "grouped.js", 24).  bn_ran("grouped.js", 22, "grouped.js", 30).  bn_ran("grouped.js", 27, "grouped.js", 38).
+bn_ran("grouped.js", 27, "grouped.js", 43).  bn_ran("grouped.js", 32, "grouped.js", 39).  bn_ran("grouped.js", 42, "grouped.js", 14).
+bn_ran("grouped.js", 45, "grouped.js", 4).  bn_ran("grouped.js", 45, "grouped.js", 5).  bn_ran("grouped.js", 45, "grouped.js", 15).
+bn_ran("grouped.js", 45, "grouped.js", 42).
+bn_ran("handler.js", 2, "handler.js", 3).  bn_ran("handler.js", 4, "handler.js", 2).  bn_ran("handler.js", 5, "handler.js", 2).
+bn_ran("handler.js", 5, "handler.js", 4).  bn_ran("handler.js", 6, "handler.js", 5).  bn_ran("handler.js", 7, "handler.js", 5).
+bn_ran("handler.js", 7, "handler.js", 6).  bn_ran("handler.js", 8, "handler.js", 6).  bn_ran("handler.js", 8, "handler.js", 7).
+bn_ran("method-by-name.js", 5, "method-by-name.js", 6).  bn_ran("method-by-name.js", 5, "method-by-name.js", 7).  bn_ran("method-by-name.js", 9, "method-by-name.js", 3).
+bn_ran("method-by-name.js", 9, "method-by-name.js", 4).  bn_ran("method-by-name.js", 9, "method-by-name.js", 5).
+bn_ran("prototype.js", 5, "shared.js", 1).  bn_ran("prototype.js", 8, "prototype.js", 7).  bn_ran("prototype.js", 10, "prototype.js", 3).
+bn_ran("prototype.js", 10, "prototype.js", 5).  bn_ran("prototype.js", 10, "prototype.js", 6).  bn_ran("prototype.js", 10, "prototype.js", 7).
+bn_ran("prototype.js", 10, "prototype.js", 9).
+bn_ran("res.js", 6, "res.js", 9).  bn_ran("res.js", 7, "res.js", 4).  bn_ran("res.js", 7, "res.js", 10).
+bn_ran("res.js", 11, "res.js", 5).
+bn_ran("symbol-key.js", 3, "symbol-key.js", 6).  bn_ran("symbol-key.js", 5, "symbol-key.js", 9).  bn_ran("symbol-key.js", 10, "symbol-key.js", 5).
+bn_ran("symbol-key.js", 10, "symbol-key.js", 8).  bn_ran("symbol-key.js", 11, "symbol-key.js", 3).  bn_ran("symbol-key.js", 11, "symbol-key.js", 5).
+bn_ran("symbol-key.js", 11, "symbol-key.js", 10).
+-- named and not run: which wrapper stands inside which is not told apart where a list of them is folded (handler.js), nor is
+-- a value the program never makes (grouped.js)
+bn_may("grouped.js", 27, "grouped.js", 37).
+bn_may("handler.js", 2, "handler.js", 2).  bn_may("handler.js", 4, "handler.js", 3).  bn_may("handler.js", 5, "handler.js", 5).
+bn_may("handler.js", 5, "handler.js", 6).  bn_may("handler.js", 6, "handler.js", 4).  bn_may("handler.js", 6, "handler.js", 6).
+bn_may("handler.js", 8, "handler.js", 4).  bn_may("handler.js", 8, "handler.js", 5).
+bn_name(P, F) :- at[tree](_, P, _), F is str_seg(P, "/", 1).
+bn_call(C) :- call[value](C).
+bn_call(C) :- new_of[flow](C, _).
+bn_says(F, L, G, M) :- bn_call(C), may_run[code](C, X), at[tree](C, P, L), at[tree](X, Q, M), bn_name(P, F), bn_name(Q, G).
+-- both must be empty
+bn_missing(F, L, G, M) :- bn_ran(F, L, G, M), not bn_says(F, L, G, M).
+bn_extra(F, L, G, M)   :- bn_says(F, L, G, M), not bn_ran(F, L, G, M), not bn_may(F, L, G, M).
