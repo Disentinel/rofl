@@ -559,7 +559,13 @@ jobs[walk](cp(F, I), J) :- socket[walk](F, I, J), one_site[walk](F).
 plain_t[walk](cp(F, I)) :- jobs[walk](cp(F, I), _).
 -- A LIST OR A MAP KEPT IN A FIELD: `this.queue.push(v)` writes v to the field `queue` of this object, `this.queue.shift()`
 -- and `for (const v of this.queue)` read it there. So what one object holds stays with that object.
-pushes[walk](O, K, V) :- adds(P, I), mem[walk](N, X, P), callee[walk](C, N), not of_corpus[walk](C), arg[walk](C, I, V), own_key[walk](_, X, K), mem[walk](X, O, K).
+-- a list of the language, by what the field is given (`= []`, `= new Map()`): `add` of a class of the code keeps its own way
+pushes[walk](O, K, V) :- adds(P, I), mem[walk](N, X, P), callee[walk](C, N), not of_corpus[walk](C), arg[walk](C, I, V), own_key[walk](CD, X, K),
+                         listed[walk](CD, K), mem[walk](X, O, K).
+listed[walk](CD, K)    :- sets_this[walk](A, K, V), host_list[walk](V), above_said[walk](B, A), above_said[walk](B, CD).
+host_list[walk](V)     :- array[value](V).
+host_list[walk](V)     :- es_instance[flow](V, _, _).
+host_list[walk](V)     :- takes[walk](V, X), host_list[walk](X).
 of_corpus[walk](C) :- typed_call[walk](C).
 of_corpus[walk](C) :- settled[walk](C, _).
 puts[walk](O, K, V) :- pushes[walk](O, K, V).
@@ -574,6 +580,10 @@ inside_of[walk](U, X) :- boxed[walk](X), elof[walk](U, X).
 does[walk](X, run(C)) :- inside_of[walk](E, X), does[walk](E, run(C)).
 -- a key only where an element written there has it: `queue.push({ factory, c, e })`
 part_key[walk](X, K) :- boxed[walk](X), own_key[walk](CD, X, F), pushes[walk](O, F, V), in_class[walk](O, CD), has[walk](V, K, _).
+part_key[walk](X, K) :- boxed[walk](X), own_key[walk](CD, X, F), pushes[walk](O, F, V), in_class[walk](O, CD), pushed_new[walk](V, E), new[walk](E, B),
+                        above[walk](B, A), field[walk](A, K, _).
+pushed_new[walk](V, V) :- pushes[walk](_, _, V).
+pushed_new[walk](V, X) :- pushed_new[walk](V, Y), takes[walk](Y, X).
 box_at[walk](X, K, T) :- inside_of[walk](E, X), does[walk](E, at(K, T)).
 does[walk](X, at(K, T)) :- box_at[walk](X, K, T), part_key[walk](X, K).
 does[walk](X, back(T)) :- inside_of[walk](E, X), does[walk](E, back(T)).
