@@ -10,32 +10,48 @@ and watching a diagram at once is hard (owner, 2026-12-23), so never draw as tex
 
 Work in this order:
 
-1. Write the lines, one per change of the picture, in a file: `SECONDS | text`, the second at which that change starts.
+1. Write the lines, one per change of the picture, in a file: `SECONDS | text`. Any growing numbers will do for the
+   seconds, the next step sets them.
 
        0.9  | Перед нами исходники ви эс код. Что заденет правка одной функции?
        11.1 | Для этого рофл следит за каждым значением в программе.
 
-2. `python3 .claude/skills/video-explainer/voice.py lines.txt` prints how long each line lasts. Give each scene at least
-   that long, and put the right seconds into the file.
+2. `python3 .claude/skills/video-explainer/voice.py lines.txt > timed.txt` writes the same lines with the seconds at which
+   each starts when they are spoken one after another. Lay the scenes out by those.
 3. Make the video without sound and without captions. The cheap way: a page with a canvas and a function `draw(t)` that
    draws the whole picture at second `t`, a Playwright script that steps `t` and saves `toDataURL('image/jpeg')`, and
    ffmpeg over the frames. Look at a few frames before making them all.
-4. `python3 .claude/skills/video-explainer/voice.py lines.txt video.mp4 out.mp4` lays the voice over it. Where a line is
-   longer than its scene, the scene is slowed to fit, so an existing video can be voiced without its sources.
+4. `python3 .claude/skills/video-explainer/voice.py timed.txt video.mp4 out.mp4` lays the voice over it.
+   Give the same `--voice` as in step 2. Where a line is longer than its scene, the scene is slowed to fit, so an existing
+   video can be voiced without its sources.
    `TOO SHORT A SCENE` means it became noticeably sluggish: shorten the line or lengthen the scene.
+
+The tone (owner, 2026-12-24): a live talk to friends, or an essay, not a report. Informal, with irony and honest surprise,
+and it says aloud what we do not know: «Что при этом отвалится? А хрен его знает! Вот это мы и хотим выяснить». Ask the
+question the viewer would ask, then answer it. The facts and the numbers stay exact, whatever the tone.
 
 Lines for the ear:
 
-- One thought a sentence, in plain words. Two sentences a scene are enough.
-- The voice skips digits and Latin letters, so the script refuses them. Write `семьдесят девять секунд`, `ви эс код`,
+- One thought a sentence, short. Two or three sentences a scene. Exclamation and question marks steer the intonation.
+- Digits, Latin letters and signs are misread, so the script refuses them. Write `семьдесят девять секунд`, `ви эс код`,
   `рофл`; the exact number and name stay in the picture.
-- The voice places stress itself. Where a word can be read two ways, put `+` before the stressed vowel: `все мест+а`.
-- You cannot hear the result. Have a speech recogniser write it down (`faster-whisper`, model `small`) and compare: a word
-  it heard wrong is usually said unclearly. It does not catch a wrong stress.
+- There is no mark for stress. Where a word can be read two ways, choose another word; always write `ё`.
+- You cannot hear the result. Have a speech recogniser write it down (`faster-whisper`, model `medium`) and compare. A line
+  heard wrong is reworded or, with the actor, spoken anew by `--again N`. It does not catch a wrong stress.
 
-`--voice` is `xenia` (default), `kseniya`, `baya`, `eugene` or `aidar`; the last two are men. The first run in a
-container installs the voice into ~/.cache/rofl/voice in about a minute and about 1 GB of disk. No key, no payment, and
+Two voices:
+
+- **The quick one**, by default: a light woman's voice for everyday explainers, ten seconds for a two-minute video. It is
+  Silero v5.6, CC BY-NC: for explaining, not for the site, an advertisement or anything sold.
+- **The actor**, `--voice FILE`: alive and emotional, for a video the owner asked for to share, or when there is time to
+  make it well. It speaks like the recording in FILE and takes over its manner: five to fifteen seconds of clean speech
+  without music, the exact words in a `.txt` of the same name beside it. The model is VoxCPM2, Apache-2.0.
+
+The actor takes about five seconds of a four-core cloud machine for each second of speech, about ten minutes for a
+two-minute video: run it in the background. End the recording at the end of a sentence with a quarter of a second of
+silence after it: cut right after a word, that word is heard at the start of every line. A line once spoken is kept in ~/.cache/rofl/voice, and only a changed one is
+spoken again. Before recording anyone, have their consent; before using a recording made by another service, read its terms:
+Suno forbids giving its output to other models.
+
+The first run installs the voice, a minute for the quick one, a few minutes and 7 GB for the actor. No key, no payment, and
 the text stays on the machine.
-
-The voice is Silero v5.6, licensed CC BY-NC: for explaining inside the project. A video for the site, an advertisement or
-anything sold needs another voice or a licence from Silero; ask the owner.
