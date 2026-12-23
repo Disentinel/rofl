@@ -459,7 +459,8 @@ does[walk](E, back(J)) :- open[walk](E, T), j_back[walk](T, J).
 does[walk](E, hrun(M, I)) :- open[walk](E, T), j_hrun[walk](T, M, I).
 does[walk](E, put(K, V)) :- open[walk](E, T), j_put[walk](T, K, V).
 does[walk](E, at(K, J)) :- open[walk](E, T), has_k[walk](E, K), j_at[walk](T, K, J), not per_call[walk](E, K).
-does[walk](A, T) :- open[walk](E, T), spread[walk](E, A).
+-- `{ ...meta, k: v }`: meta is given the job as it came, not every job inside it, or each such function would hold a copy of all
+does[walk](A, T) :- does[walk](E, T), full[walk](T), spread[walk](E, A).
 has_k[walk](E, K) :- has[walk](E, K, _).
 has_k[walk](E, K) :- modm[walk](E, K, _).
 has_k[walk](E, each) :- elem[walk](E, _).
@@ -481,7 +482,7 @@ open_h[walk](O, T) :- does[walk](O, T), tok[walk](T), modm[walk](O, _, _).
 open_h[walk](O, T) :- in_literal[walk](X, O), does[walk](X, T), tok[walk](T).
 open_h[walk](O, U) :- open_h[walk](O, T), j_tok[walk](T, U).
 holds[walk](O, at(K, J)) :- open_h[walk](O, T), has_k[walk](O, K), j_at[walk](T, K, J).
-does[walk](A, T) :- open_h[walk](O, T), spread[walk](O, A).
+does[walk](A, T) :- in_literal[walk](X, O), does[walk](X, T), tok[walk](T), spread[walk](O, A).
 holds[walk](O, put(K, V)) :- open_h[walk](O, T), j_put[walk](T, K, V).
 passes[walk](F, I, T) :- socket[walk](F, I, T), tok[walk](T), kept_fn[walk](F).
 in_job[walk](T, U) :- looked[walk](T), jobs[walk](T, U), tok[walk](U).
