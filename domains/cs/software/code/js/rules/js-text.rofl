@@ -8,9 +8,9 @@
 --   ret(F, E)         F gives back E                              has(O, K, V)     the literal O holds V under K
 --   field(CD, K, V)   the class CD holds V under K, a method too  ctorp(CD, K, I)  its constructor keeps its parameter I in K
 --   modm(M, K, V)     the module or namespace M holds V under K   elem(A, E), elof(U, X)   an element of A; U is one of X
---   settled(C, F)     the call C runs F by the names alone        by_type(C, F), by_slot(C, S), slot_fn(S, F)   by its type
+--   settled(C, F)     the call C runs F by the names alone
 
-imports(walk, value). imports(walk, code). imports(walk, flow). imports(walk, tree). imports(walk, main). imports(walk, typed).
+imports(walk, value). imports(walk, code). imports(walk, flow). imports(walk, tree). imports(walk, main).
 imports(walk, effect). imports(walk, taint). imports(taint, walk). imports(walk, execution). imports(code, walk). imports(effect, walk). imports(error, walk). imports(flow, walk).
 
 takes[walk](E, I) :- binder[code](D, N, I, File), binder_read[code](D, N, File, E), not write_misses[flow](D, E).
@@ -42,7 +42,7 @@ imp[walk](E, P) :- imports_ns[code](L, _, File), ident_in[code](E, L, File), may
 imp[walk](C, V) :- require_site[code](C), module_target[code](C, _), may_be[flow](C, node, V).
 takes[walk](C, R) :- require_site[code](C), module_target[code](C, T), cjs_module_exports[code](L, T), assign[value](A, L, R), plain_assign[flow](A).
 -- what a call of the host gives back is known where it stands: `m.get(this)`, `Object.freeze(o)`
-imp[walk](C, V) :- call[value](C), not settled[walk](C, _), not by_type[walk](C, _), may_be[flow](C, node, V), V != C.
+imp[walk](C, V) :- call[value](C), not settled[walk](C, _), may_be[flow](C, node, V), V != C.
 -- `const secret = new WeakMap()` is a private field of the objects it is asked with: what `get` gives is what `set` put
 takes[walk](C, V) :- weak_call[walk](C, D, "get"), weak_call[walk](S, D, "set"), arg_at[flow](S, 1, V).
 weak_call[walk](C, D, K) :- decl_value[flow](D, X), new_of[code](X, "WeakMap", _), sees_binder[code](R, D), member_call[flow](C, R, K).
@@ -120,46 +120,12 @@ tcls[walk](T, CD)      :- static_block_of[flow](CD, SB), this_host[flow](SB, T).
 sup[walk](C)           :- callee[value](C, N), super[value](N).
 supm[walk](N, K)       :- object_of[code](N, S), super[value](S), selects[flow](N, K).
 
--- A CALL ON A TYPED RECEIVER: the type and the key are the slot, `slot(T, K)`, and the functions that fit it are asked once
--- for all the calls of the slot. A slot one function fits is that function.
-typed_at[walk](C, slot(T, Key)) :- declared_call[flow](C, T, Key), typed_resolves[walk](on).
-typed_at[walk](C, slot(T, Key)) :- member_call[flow](C, R, Key), part_at[typed](R, T), typed_resolves[walk](on).
-slot_of[walk](T, Key)           :- typed_at[walk](_, slot(T, Key)).
-fits[walk](slot(T, Key), M)     :- slot_of[walk](T, Key), below[typed](T, K), impl[typed](K, Key, M).
-fits[walk](slot(T, Key), F)     :- slot_of[walk](T, Key), below[typed](T, K), field_fn[typed](K, Key, F).
--- a member that holds a value and not a function written there (`onCancel = Event.None`, `{ dispose: once(f) }`): the slot
--- runs what that value is, so the walk goes on from it, once for the slot
-held[walk](slot(T, Key), V) :- slot_of[walk](T, Key), below[typed](T, K), field_of[flow](K, Key, P, V), not static[value](P), not fn_value[flow](V).
-held[walk](slot(T, Key), V) :- slot_of[walk](T, Key), below[typed](T, O), has[walk](O, Key, V), not fn_value[flow](V).
-many[walk](S)       :- held[walk](S, _).
-many[walk](S)       :- fits[walk](S, _), N is count(F : fits[walk](S, F)), N > 1.
-slot_fn[walk](S, F) :- many[walk](S), fits[walk](S, F).
-by_slot[walk](C, S) :- typed_at[walk](C, S), many[walk](S), not exact_at[walk](C), not keeper_call[walk](C).
--- a call a class that keeps a function makes in its own body on what it holds (`listener.value(v)` in Emitter) is run by
--- each object of it (`own_run`), not by the slot of every value the type holds
-keeper_call[walk](C) :- own_body_call[walk](C, CD), keeps_fn[walk](CD).
--- a function put in a field (`this._event ??= cb => ..`), not a method or the constructor the class is written with
-keeps_fn[walk](CD) :- sets_this[walk](CD, _, V), is_fn[walk](V), not class_method[code](_, V), not ctor[walk](_, V).
+-- a call a class makes in its own body on what it holds (`listener.value(v)` in Emitter)
 own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), param[walk](X, M, _), field[walk](CD, _, M).
 own_body_call[walk](C, CD) :- callee[walk](C, N), mem[walk](N, X, _), own_mem[walk](CD, X, _).
-by_type[walk](C, F) :- typed_at[walk](C, S), fits[walk](S, F), not many[walk](S).
--- a field of `this` that only ever holds what `new X` made (`private readonly _onX = new Emitter()`): a call on it runs
--- as the names resolve it, so what is handed there stays with that object; the type's slot is for a receiver not known
-holds_new[walk](A, K, X)   :- sets_this[walk](A, K, V), made[walk](V, X).
-holds_other[walk](A, K, X) :- holds_new[walk](A, K, X), sets_this[walk](A, K, V), not made[walk](V, X).
-holds_other[walk](A, K, X) :- holds_new[walk](A, K, X), sets_this[walk](A, K, V), made[walk](V, Y), Y != X.
--- `this._register(new Emitter())` is the object it is handed
-made[walk](V, X) :- new_of[flow](V, X).
-made[walk](V, X) :- resolves[code](V, F), gives_arg[walk](F, I), arg_at[flow](V, I, A), made[walk](A, X).
-gives_arg[walk](F, I) :- ret[walk](F, E), param[walk](E, F, I).
-gives_arg[walk](F, I) :- ret[walk](F, E), resolves[code](E, G), gives_arg[walk](G, J), arg_at[flow](E, J, A), param[walk](A, F, I).
 sets_this[walk](A, K, V)   :- field[walk](A, K, V).
 sets_this[walk](A, K, V)   :- in_class[walk](T, A), mwrite_at[flow](T, K, V).
-exact_on[walk](C, X, Key)  :- by_slot_c[walk](C, A, K, Key), holds_new[walk](A, K, X), not holds_other[walk](A, K, X).
-by_slot_c[walk](C, A, K, Key) :- typed_at[walk](C, slot(_, Key)), member_call[flow](C, R, Key), mem[walk](R, T, K), in_class[walk](T, A).
-exact_at[walk](C) :- exact_on[walk](C, _, _).
-in_slot[walk](C)    :- by_slot[walk](C, _).
-settled[walk](C, F) :- resolves[code](C, F), not in_slot[walk](C).
+settled[walk](C, F) :- resolves[code](C, F).
 
 -- OF THROWS: where each stands, the innermost try that catches there, what is awaited and handed back
 site[walk](S) :- throws[value](S, _).
@@ -185,7 +151,7 @@ x_cb[walk](C, I, W)    :- callback_site[code](C, O, K), host_calls_back(O, K, I,
 x_cb[walk](C, I, W)    :- member_call[flow](C, R, K), declared_lib[flow](R, P), host_calls_back(P, K, I, W).
 -- `nodes.map(f)`, whatever nodes is: an array's or a map's member runs f, and a member of that name in the corpus is found
 -- by the walk beside it
-x_cb[walk](C, I, W)    :- member_call[flow](C, _, K), listed_cb[walk](K, I, W), not settled[walk](C, _), not by_type[walk](C, _).
+x_cb[walk](C, I, W)    :- member_call[flow](C, _, K), listed_cb[walk](K, I, W), not settled[walk](C, _).
 listed_cb[walk](K, I, W) :- host_calls_back(array, K, I, W).
 listed_cb[walk](K, I, W) :- host_calls_back(map, K, I, W).
 x_exec[walk](C, E)     :- callback_site[code](C, "Promise", itself), arg_node[code](C, 0, E).

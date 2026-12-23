@@ -9,7 +9,6 @@ read_runs[walk](N, S) :- sets[walk](N, S).
 callers[code](B, N, X) :- read_runs[walk](N, G), fn_label[flow](G, B), nearest_v[flow](X, N).
 callers[code](Q, N, X) :- read_runs[walk](N, G), owner_label[typed](G, Q), nearest_v[flow](X, N).
 walked[code](C, F) :- hruns[walk](C, I, F), x_cb[walk](C, I, at_once), not dead_site[code](C).
-walked[code](C, F) :- by_slot[walk](C, S), held[walk](S, _), slot_fn[walk](S, F), not dead_site[code](C).
 may_run[code](C, F) :- walked[code](C, F).
 runs_here[code](C, F) :- walked[code](C, F).
 direct_effect[effect](F, E) :- de[walk](F, E), fn_or_file[walk](F).
@@ -28,4 +27,16 @@ ends[walk](S, G) :- ends[walk](S, F), up[walk](G, F).
 throw_caught[error](Fn, S, T) :- throw_fn[error](S, _, Fn), ends[walk](S, T), is_try[walk](T).
 thrown_by[flow](F, V) :- throws[value](S, V), ends[walk](S, F), fn_value[flow](F).
 called_in_corpus[error](F) :- runs[walk](_, F).
-called_in_corpus[error](F) :- slot_fn[walk](_, F).
+-- A CALL THE MODEL DOES NOT KNOW: no object came to the receiver R and no name says what runs. Where the value was lost, one
+-- step back: a parameter, a field, what a call gave back, or another place. The type of R is not taken for an answer.
+unknown_call[code](C, Why) :- lost_call[walk](C, R), lost_at[walk](R, Why).
+unknown_call[code](C, other) :- lost_call[walk](C, R), not lost_said[walk](R).
+lost_call[walk](C, R) :- member_call[flow](C, R, _), not may_run[code](C, _), not external_call[code](C, _), not host_receiver[walk](R),
+                         not e_known[walk](C), not dead_site[code](C).
+host_receiver[walk](R) :- declared_lib[flow](R, _).
+host_receiver[walk](R) :- host_list[walk](R).
+e_known[walk](C) :- call_effect[effect](C, _).
+lost_at[walk](R, param)     :- is_param[walk](R, _, _).
+lost_at[walk](R, field(K))  :- mem[walk](R, _, K).
+lost_at[walk](R, result(X)) :- callee[walk](R, _), X = R.
+lost_said[walk](R) :- lost_at[walk](R, _).
