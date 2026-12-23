@@ -5,7 +5,8 @@
 //! (a segment cooled to a `/tmp` of tmpfs is shared memory); else what the machine has available (Linux
 //! `MemAvailable`) down to a quarter of it; else, on macOS, four fifths of the machine against this process's physical
 //! footprint, what the system counts against it (twice its live heap at 493 vscode files). Siblings in the same cgroup
-//! (the Node of a notebook) count against it.
+//! (the Node of a notebook) count against it. A limit the process was started under (`ulimit -v`, `ulimit -d`) that is
+//! lower than that is the one it goes by.
 //!
 //! THE EDGE. The kernel kills at the limit itself, and an evaluation stops only at its next step or premise: a step
 //! that takes more than the quarter left passes the wall. So the watcher keeps the largest rise it has seen between
@@ -15,6 +16,10 @@ use rofl::engine::{MEMORY_EDGE, MEMORY_FULL, MEMORY_LIMIT, MEMORY_OWN, MEMORY_US
 use std::sync::atomic::Ordering::Relaxed;
 
 const RESERVE_MIN: i64 = 256 << 20;
+
+fn whose(w: String) {
+    *MEMORY_WHOSE.lock().unwrap() = w;
+}
 
 /// Used, may-use, the edge where the system takes the memory back by killing, and what of the used is this
 /// process's own, in bytes, as measured now.
@@ -108,7 +113,7 @@ fn own_footprint() -> Option<i64> {
 fn forced() -> Option<Measure> {
     let budget = rofl::engine::parse_bytes(&std::env::var("ROFL_MEMORY").ok()?).filter(|&b| b > 0)?;
     own_footprint()?;
-    let _ = MEMORY_WHOSE.set(format!("the budget ROFL_MEMORY gives this process ({})", if budget < 1 << 30 { format!("{} MB", budget >> 20) } else { crate::load::gb(budget) }));
+    whose(format!("the budget ROFL_MEMORY gives this process ({})", if budget < 1 << 30 { format!("{} MB", budget >> 20) } else { crate::load::gb(budget) }));
     let sys = system();
     Some(Box::new(move || {
         let u = own_footprint()?;
@@ -118,7 +123,60 @@ fn forced() -> Option<Measure> {
 }
 
 fn measure() -> Option<Measure> {
-    forced().or_else(system)
+    forced().or_else(|| {
+        let sys = system();
+        let limit = sys.as_ref().and_then(|m| m()).map_or(i64::MAX, |x| x.2);
+        started_under(limit).or(sys)
+    })
+}
+
+/// A limit of this process (`getrlimit`), where it has one.
+#[cfg(unix)]
+pub fn limit(what: Resource) -> Option<i64> {
+    let mut l: libc::rlimit = unsafe { std::mem::zeroed() };
+    // SAFETY: a zeroed rlimit written by the call
+    (unsafe { libc::getrlimit(what, &mut l) } == 0 && l.rlim_cur != libc::RLIM_INFINITY).then(|| i64::try_from(l.rlim_cur).unwrap_or(i64::MAX))
+}
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+type Resource = libc::__rlimit_resource_t;
+#[cfg(all(unix, not(all(target_os = "linux", target_env = "gnu"))))]
+type Resource = libc::c_int;
+
+/// The limit this process was started under, where it is lower than `than`: of its address space (RLIMIT_AS) or its
+/// data (RLIMIT_DATA), the lower. Past it an allocation fails and the process aborts. Against it counts what is mapped
+/// or what is held; a file mapped, a column put on disk among them, counts against the first and not the second. What
+/// the allocator has mapped and not touched it gives out before it maps more, so it counts only where
+/// half the address space is held and all but a tenth of it mapped. On macOS, which keeps the limit and does not enforce it, the footprint.
+#[cfg(unix)]
+fn started_under(than: i64) -> Option<Measure> {
+    let (limit, space) = [(limit(libc::RLIMIT_AS), true), (limit(libc::RLIMIT_DATA), false)].into_iter().filter_map(|(l, s)| Some((l?, s))).min_by_key(|x| x.0)?;
+    if limit >= than {
+        return None;
+    }
+    let used = move || match footprint() {
+        Some(u) => Some(u),
+        None => {
+            let text = read("/proc/self/status")?;
+            let kb = |k: &str| text.lines().find_map(|l| l.strip_prefix(k)?.trim().strip_suffix("kB")?.trim().parse::<i64>().ok());
+            let anon = kb("RssAnon:")? << 10;
+            if !space {
+                return Some(anon);
+            }
+            let mapped = kb("VmSize:")? << 10;
+            let held = mapped - ((kb("VmData:")? << 10) - anon).max(0);
+            Some(if held > limit / 2 && mapped > limit / 10 * 9 { mapped } else { held })
+        }
+    };
+    used()?;
+    whose(format!("the limit this process was started under (ulimit {}, {})", if space { "-v" } else { "-d" }, crate::load::gb(limit)));
+    let may = limit - (limit / 4).max(RESERVE_MIN.min(limit / 2));
+    Some(Box::new(move || used().map(|u| (u, may, limit, u))))
+}
+
+#[cfg(not(unix))]
+fn started_under(_: i64) -> Option<Measure> {
+    None
 }
 
 fn system() -> Option<Measure> {
@@ -126,17 +184,17 @@ fn system() -> Option<Measure> {
         let keys: &[&str] = if v2 { &["anon", "shmem"] } else { &["total_rss", "total_shmem"] };
         stat(&dir, keys)?;
         let may = limit - (limit / 4).max(RESERVE_MIN.min(limit / 2));
-        let _ = MEMORY_WHOSE.set(format!("the memory limit of this container (cgroup {dir}, {}), which every process in it shares,", crate::load::gb(limit)));
+        whose(format!("the memory limit of this container (cgroup {dir}, {}), which every process in it shares,", crate::load::gb(limit)));
         return Some(Box::new(move || stat(&dir, keys).map(|u| (u, may, limit, own()))));
     }
     if let (Some(_), Some(total)) = (meminfo("MemAvailable:"), meminfo("MemTotal:")) {
         let reserve = (total / 4).max(RESERVE_MIN);
-        let _ = MEMORY_WHOSE.set(format!("the memory of this machine ({}), which every process on it shares,", crate::load::gb(total)));
+        whose(format!("the memory of this machine ({}), which every process on it shares,", crate::load::gb(total)));
         return Some(Box::new(move || meminfo("MemAvailable:").map(|a| (total - a, total - reserve, total, own()))));
     }
     let total = machine()?;
     footprint()?;
-    let _ = MEMORY_WHOSE.set(format!("the share of this machine's memory ({}) one process may hold", crate::load::gb(total)));
+    whose(format!("the share of this machine's memory ({}) one process may hold", crate::load::gb(total)));
     Some(Box::new(move || footprint().map(|u| (u, total / 5 * 4, total, u))))
 }
 

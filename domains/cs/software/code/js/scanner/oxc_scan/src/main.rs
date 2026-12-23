@@ -67,6 +67,12 @@ fn walk(root: &Path, dir: &str, skip: &[String], files: &mut Vec<String>, dirs: 
     }
 }
 
+/// The cores this process may use, and no more than `ROFL_JOBS`, as the engine takes them.
+fn cores() -> usize {
+    let given = std::thread::available_parallelism().map_or(1, |n| n.get());
+    std::env::var("ROFL_JOBS").ok().and_then(|v| v.parse::<usize>().ok()).filter(|&n| n > 0).map_or(given, |n| n.min(given))
+}
+
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(i) = args.iter().position(|a| a == "--no-start") {
@@ -104,7 +110,7 @@ fn main() {
     }
 
     let next = AtomicUsize::new(0);
-    let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    let workers = cores();
     let (tx, rx) = std::sync::mpsc::sync_channel::<(usize, Result<String, String>)>(workers * 4);
     let (mut facts, mut refused) = (0usize, Vec::new());
     std::thread::scope(|sc| {

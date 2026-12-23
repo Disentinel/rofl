@@ -59,3 +59,41 @@ fn a_sealed_world_file_that_scans_answers_the_same_when_asked_again() {
     let _ = std::fs::remove_dir_all(&dir);
     assert!(answers.iter().all(|a| a.trim() == "X = \"alpha\""), "{answers:?}");
 }
+
+/// `loads("dir/")` read only what is named `.rofl`, and left out a volume `--out x.vol` wrote without a word.
+#[test]
+fn a_folder_loaded_gives_its_volumes_whatever_their_name_and_says_what_it_left_out() {
+    let dir = std::env::temp_dir().join(format!("rofl-world-vol-{}", std::process::id()));
+    let vols = dir.join("vols");
+    std::fs::create_dir_all(&vols).unwrap();
+    std::fs::write(dir.join("a.rofl"), "word(alpha). word(beta).\nkept(X) :- word(X).\n").unwrap();
+    let rofl = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).args(args).output().unwrap();
+    let out = rofl(&["ask", "kept(X)", "a.rofl", "--out", "vols/a.vol"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    std::fs::write(vols.join("README.md"), "notes\n").unwrap();
+    std::fs::write(dir.join("world.rofl"), "loads(\"vols/\").\nseen(X) :- kept(X).\n").unwrap();
+    let (got, said) = ask(&dir, &dir.join("cache"));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(got.trim(), "X = alpha\nX = beta", "{said}");
+    assert!(said.contains("README.md"), "{said}");
+}
+
+/// Started under a limit of its address space or its data the engine ends in words, whole or partial, and never by the
+/// abort of an allocation that failed.
+#[cfg(target_os = "linux")]
+#[test]
+fn under_a_limit_of_the_shell_the_engine_ends_in_words() {
+    let dir = std::env::temp_dir().join(format!("rofl-ulimit-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let edges: String = (0..3000).map(|i| format!("e({i}, {}).\n", i + 1)).collect();
+    std::fs::write(dir.join("w.rofl"), format!("{edges}p(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n")).unwrap();
+    for (flag, kb) in [("-v", 1_200_000), ("-d", 500_000)] {
+        let sh = format!("ulimit {flag} {kb}; exec \"$0\" ask 'p(0, Y)' w.rofl");
+        let o = Command::new("sh").current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).args(["-c", &sh, env!("CARGO_BIN_EXE_rofl")]).output().unwrap();
+        let said = String::from_utf8_lossy(&o.stderr);
+        assert!(matches!(o.status.code(), Some(0 | 5)), "ulimit {flag} {kb}: {:?}: {said}", o.status);
+        assert!(o.status.success() || said.contains(&format!("ulimit {flag}")), "{said}");
+        let _ = std::fs::remove_dir_all(dir.join("cache"));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
