@@ -140,7 +140,7 @@ from_call[walk](ret(F), E) :- src[walk](ret(F), E), callee[walk](E, N), not of_o
 -- what a function gives back may hang on its parameter: `return p.x`, `return p()`, `return p.k()`, straight or through a call
 is_param[walk](X, F, I) :- param[walk](X, F, I).
 is_param[walk](X, F, I) :- takes[walk](X, Y), is_param[walk](Y, F, I).
-by_param[walk](E, F) :- callee[walk](E, N), is_param[walk](N, F, _).
+by_param[walk](E, F) :- inner_call[walk](E, F, _).
 by_param[walk](E, F) :- callee[walk](E, N), mem[walk](N, X, _), is_param[walk](X, F, _).
 by_param[walk](E, F) :- mem[walk](E, X, _), is_param[walk](X, F, _).
 via[walk](F, I, run) :- src[walk](ret(F), E), callee[walk](E, N), is_param[walk](N, F, I).
@@ -504,30 +504,59 @@ j_tok[walk](T, U) :- jobs[walk](T, U), tok[walk](U), tok[walk](T).
 -- THE OTHER HALF OF A CLOSURE: what it hands on. `map(fn) { return derived(() => fn(this.get())) }`: the function that `fn`
 -- is was handed at a call X of `map`, so the argument beside it is worked out for the same X: `this` is what X is made on,
 -- a parameter of `map` is X's argument. `cp(F, I)`: all that is asked of the parameter I of F.
-inner_call[walk](C, M) :- callee[walk](C, N), is_param[walk](N, M, _), x_fn[walk](C, B), B != M.
-hung[walk](C, I, E) :- inner_call[walk](C, _), arg[walk](C, I, E).
+inner_call[walk](C, M, J) :- callee[walk](C, N), is_param[walk](N, M, J).
+hung[walk](C, I, E) :- inner_call[walk](C, _, _), arg[walk](C, I, E).
 hung[walk](C, I, X) :- hung[walk](C, I, E), takes[walk](E, X).
-hangs_on[walk](C, I, M, L, it, E) :- hung[walk](C, I, E), inner_call[walk](C, M), param[walk](E, M, L).
-hangs_on[walk](C, I, M, L, run, E) :- hung[walk](C, I, E), inner_call[walk](C, M), callee[walk](E, N), is_param[walk](N, M, L).
-hangs_on[walk](C, I, M, L, call(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M), callee[walk](E, N), mem[walk](N, X, K), is_param[walk](X, M, L).
-hangs_on[walk](C, I, M, L, read(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M), mem[walk](E, X, K), is_param[walk](X, M, L).
-hangs_this[walk](C, I, M, it) :- hung[walk](C, I, T), inner_call[walk](C, M), this_of[walk](T, M).
-hangs_this[walk](C, I, M, call(K)) :- hung[walk](C, I, E), inner_call[walk](C, M), callee[walk](E, N), mem[walk](N, T, K), this_of[walk](T, M).
-hangs_this[walk](C, I, M, read(K)) :- hung[walk](C, I, E), inner_call[walk](C, M), mem[walk](E, T, K), this_of[walk](T, M).
+hangs_on[walk](C, I, M, L, it, E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), param[walk](E, M, L).
+hangs_on[walk](C, I, M, L, run, E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), is_param[walk](N, M, L).
+hangs_on[walk](C, I, M, L, call(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), mem[walk](N, X, K), is_param[walk](X, M, L).
+hangs_on[walk](C, I, M, L, read(K), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), mem[walk](E, X, K), is_param[walk](X, M, L).
+hangs_on[walk](C, I, M, L, read(each), E) :- hung[walk](C, I, E), inner_call[walk](C, M, _), elof[walk](E, X), is_param[walk](X, M, L).
+hangs_this[walk](C, I, M, it) :- hung[walk](C, I, T), inner_call[walk](C, M, _), this_of[walk](T, M).
+hangs_this[walk](C, I, M, call(K)) :- hung[walk](C, I, E), inner_call[walk](C, M, _), callee[walk](E, N), mem[walk](N, T, K), this_of[walk](T, M).
+hangs_this[walk](C, I, M, read(K)) :- hung[walk](C, I, E), inner_call[walk](C, M, _), mem[walk](E, T, K), this_of[walk](T, M).
 framed_arg[walk](C, I) :- hangs_on[walk](C, I, _, _, _, _).
 framed_arg[walk](C, I) :- hangs_this[walk](C, I, _, _).
+-- `cloneAndChange(o, fn) { return _clone(o, fn) }`: the function goes on to the one that runs it, and the value goes beside it.
+-- `on_to(Y, C, M, G, J)`: call Y in M hands M's own parameter J to G, where C runs it
+cb_of[walk](C, M, J) :- inner_call[walk](C, M, J).
+cb_of[walk](C, M, J) :- on_to[walk](_, C, M, _, J).
+on_to[walk](Y, C, M, G, J) :- cb_of[walk](C, G, L), resolves[code](Y, G), arg[walk](Y, L, A), is_param[walk](A, M, J).
+beside[walk](C, I, M, L, W) :- hangs_on[walk](C, I, M, L, W, _).
+beside[walk](C, I, M, N, W) :- with_it[walk](_, C, I, M, _, _, W, A), is_param[walk](A, M, N).
+with_it[walk](Y, C, I, M, G, L, W, A) :- on_to[walk](Y, C, M, G, _), beside[walk](C, I, G, L, W), arg[walk](Y, L, A).
+-- G calls itself for each element of the same value: what fn does to the value it does to all inside it
+again[walk](Y, C, I, G, L) :- with_it[walk](Y, C, I, G, G, L, it, A), elem_of_param[walk](A, G, L).
+elem_of_param[walk](A, G, L) :- elof[walk](A, X), is_param[walk](X, G, L).
+elem_of_param[walk](A, G, L) :- loop_use[walk](A, X), is_param[walk](X, G, L).
+elem_of_param[walk](A, G, L) :- takes[walk](A, X), elem_of_param[walk](X, G, L).
+deep[walk](C, I, G, L) :- again[walk](_, C, I, G, L).
+deep[walk](C, I, M, N) :- on_to[walk](Y, C, M, G, _), deep[walk](C, I, G, L), arg[walk](Y, L, A), is_param[walk](A, M, N).
+goes_beside[walk](Y, C, I) :- with_it[walk](Y, C, I, M, _, _, _, A), is_param[walk](A, M, _).
+goes_beside[walk](Y, C, I) :- again[walk](Y, C, I, _, _).
+-- a value of M's own handed beside the function belongs to no call of M: there the argument stays with the function
+astray[walk](C, I, M) :- on_to[walk](Y, C, M, _, _), framed_arg[walk](C, I), not goes_beside[walk](Y, C, I).
+astray[walk](C, I, M) :- on_to[walk](_, C, M, G, _), astray[walk](C, I, G).
+covers[walk](C, I, M) :- beside[walk](C, I, M, _, _), not astray[walk](C, I, M).
+covers[walk](C, I, M) :- hangs_this[walk](C, I, M, _), not astray[walk](C, I, M).
 handed_at[walk](F, X) :- arg[walk](X, _, F), is_fn[walk](F).
 one_site[walk](F) :- handed_at[walk](F, _).
 runs_any[walk](X, G) :- runs[walk](X, G).
-for_call[walk](C, F, X) :- inner_call[walk](C, M), runs_plain[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M).
+for_call[walk](C, I, F, X, M) :- covers[walk](C, I, M), runs_plain[walk](C, F), handed_at[walk](F, X), runs_any[walk](X, M).
 handed_by[walk](F, I, A) :- runs_plain[walk](C, F), arg[walk](C, I, A), not framed_arg[walk](C, I).
 handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), not one_site[walk](F).
-handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), inner_call[walk](C, M), handed_at[walk](F, X), runs_any[walk](X, G), G != M.
-onward[walk](A, W, cp(F, I)) :- for_call[walk](C, F, X), hangs_on[walk](C, I, _, L, W, _), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[walk](A).
-onward[walk](R, W, cp(F, I)) :- for_call[walk](C, F, X), hangs_this[walk](C, I, _, W), jobs[walk](cp(F, I), _), callee[walk](X, N), mem[walk](N, R, _), not of_scope[walk](R).
-free_this[walk](CD, W, cp(F, I)) :- for_call[walk](C, F, X), hangs_this[walk](C, I, _, W), jobs[walk](cp(F, I), _), callee[walk](X, N), mem[walk](N, R, _), in_class[walk](R, CD).
+handed_by[walk](F, I, A) :- runs_plain[walk](C, F), framed_arg[walk](C, I), arg[walk](C, I, A), handed_at[walk](F, X), runs_any[walk](X, G), not covers[walk](C, I, G).
+onward[walk](A, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), beside[walk](C, I, M, L, W), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[walk](A).
+onward[walk](R, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), hangs_this[walk](C, I, M, W), jobs[walk](cp(F, I), _), callee[walk](X, N), mem[walk](N, R, _), not of_scope[walk](R).
+free_this[walk](CD, W, cp(F, I)) :- for_call[walk](C, I, F, X, M), hangs_this[walk](C, I, M, W), jobs[walk](cp(F, I), _), callee[walk](X, N), mem[walk](N, R, _), in_class[walk](R, CD).
 jobs[walk](cp(F, I), J) :- socket[walk](F, I, J), one_site[walk](F).
 plain_t[walk](cp(F, I)) :- jobs[walk](cp(F, I), _).
+-- `dp(F, I)`: the same done to an element, and to each element inside it
+onward[walk](A, read(each), dp(F, I)) :- for_call[walk](C, I, F, X, M), deep[walk](C, I, M, L), jobs[walk](cp(F, I), _), arg[walk](X, L, A), not of_scope[walk](A).
+deep_fn[walk](F, I) :- for_call[walk](C, I, F, _, M), deep[walk](C, I, M, _).
+jobs[walk](dp(F, I), J) :- deep_fn[walk](F, I), jobs[walk](cp(F, I), J).
+jobs[walk](dp(F, I), at(each, dp(F, I))) :- deep_fn[walk](F, I), jobs[walk](cp(F, I), _).
+plain_t[walk](dp(F, I)) :- jobs[walk](dp(F, I), _).
 -- A LIST OR A MAP KEPT IN A FIELD. What lies in it is a place of its own beside the field, `el(K)`: `this.queue.push(v)`
 -- writes v to `el(queue)` of this object; `this.queue.shift()`, `for (const v of this.queue)` and `this.queue.map(v => ..)`
 -- read it there. So what one object holds stays with that object, and `this.queue.clear()` is asked of the list alone.
