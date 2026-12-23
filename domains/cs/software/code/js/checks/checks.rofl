@@ -8,7 +8,7 @@
 --   prop_ignored    the attribute At gives a component a prop its type names, and the component With never takes it: what
 --                   was given is shown and used nowhere
 --
--- Taken from korsai's and tsuka's rules and kept where more findings were right than wrong on nine projects of others
+-- Taken from korsai's and tsuka's rules and kept where more findings were right than wrong on eight projects of others
 -- (f_checks_kept_by_what_they_find): a field nobody reads and an optional parameter nobody gives were mostly noise, and
 -- are not said.
 
