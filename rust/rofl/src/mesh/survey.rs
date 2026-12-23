@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 pub fn survey(files: &[String]) {
     let mut s = crate::session::Session::fresh(i64::MAX);
-    let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap()).collect();
+    let texts: Vec<String> = files.iter().map(super::text_of_file).collect();
     let refs: Vec<&str> = texts.iter().map(String::as_str).collect();
     if let Err((i, d)) = s.load_each(&refs, None) {
         eprintln!("{} refused: {}", files[i], d.join("; "));

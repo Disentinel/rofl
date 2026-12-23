@@ -1508,7 +1508,22 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
 /// Why an empty answer could not have been another, read from the files (src/bin/rofl/cannot.rs): the question is
 /// refused then, as a name SQL does not know is, and not answered `(empty)`.
 fn cannot(o: &Opts, texts: &mut Option<Vec<(String, String)>>, q: &str) -> Option<String> {
-    let texts = texts.get_or_insert_with(|| load_sources(o).into_iter().filter_map(|(f, t)| { let t = t.or_else(|| std::fs::read_to_string(&f).ok())?; Some((f, t)) }).collect());
+    if texts.is_none() {
+        let mut all = Vec::new();
+        for (f, t) in load_sources(o) {
+            match t.map_or_else(|| std::fs::read_to_string(&f), Ok) {
+                Ok(t) => all.push((f, t)),
+                // (what this file says of the name is not known, so no name is refused as one the world lacks)
+                Err(e) => {
+                    eprintln!("{f}: {e}; whether the world has what the question names is not checked");
+                    all.clear();
+                    break;
+                }
+            }
+        }
+        *texts = Some(all);
+    }
+    let texts = texts.as_ref().filter(|t| !t.is_empty())?;
     crate::cannot::why(texts, q)
 }
 
@@ -1665,7 +1680,7 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
 /// rule and premise cost.
 fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
     let sources = load_sources(o);
-    let texts: Vec<(String, String)> = sources.iter().map(|(f, t)| (f.clone(), t.clone().unwrap_or_else(|| std::fs::read_to_string(f).unwrap_or_default()))).collect();
+    let texts: Vec<(String, String)> = sources.iter().map(|(f, t)| (f.clone(), t.clone().unwrap_or_else(|| read(o.json, f)))).collect();
     let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), "--profile-hand".to_string()];
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }

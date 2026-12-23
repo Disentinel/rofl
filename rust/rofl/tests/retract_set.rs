@@ -1,4 +1,4 @@
-//! A SET OF BASE FACTS TAKEN OUT IN ONE PASS (`Session::retract_facts_delta`, `Eval::retract_set`), held to a fresh
+//! A SET OF BASE FACTS TAKEN OUT IN ONE PASS (`Session::retract_set_delta`, `Eval::retract_set`), held to a fresh
 //! evaluation of what remains and to the same facts taken out one at a time (`retract_facts_one_by_one`), byte for
 //! byte in `canonical_state`, over random worlds of plain, recursive, negating and aggregating rules, and over the
 //! JS model with a file's facts taken out. A set the pass refuses is counted with its reason, and a run in which the
@@ -81,7 +81,7 @@ fn a_base_fact_a_rule_still_makes_stands() {
     let want = world(rules, &facts[..1]).eval.canonical_state();
     let mut s = world(rules, &facts);
     let ids = ids_of(&mut s, &facts[1..]);
-    assert!(matches!(s.retract_facts_delta(&ids).unwrap(), Retraction::Delta(_)), "taken by delta");
+    assert!(s.retract_set_delta(&ids).unwrap().is_ok(), "taken by delta");
     let got = s.eval.canonical_state();
     assert!(got == want, "a base fact a rule makes: {}", first_diff(&want, &got));
 }
@@ -94,7 +94,7 @@ fn a_fact_kept_by_a_longer_proof_stands_higher_in_its_cell() {
     let want = world(rules, &facts[..4]).eval.canonical_state();
     let mut s = world(rules, &facts);
     let ids = ids_of(&mut s, &facts[4..]);
-    assert!(matches!(s.retract_facts_delta(&ids).unwrap(), Retraction::Delta(_)), "taken by delta");
+    assert!(s.retract_set_delta(&ids).unwrap().is_ok(), "taken by delta");
     let got = s.eval.canonical_state();
     assert!(got == want, "a fact kept by a longer proof: {}", first_diff(&want, &got));
 }
@@ -121,15 +121,15 @@ fn a_set_taken_out_in_one_pass_is_the_fresh_world() {
             let want = world(rules, &rest).eval.canonical_state();
             let mut s = world(rules, &facts);
             let ids = ids_of(&mut s, &out);
-            match s.retract_facts_delta(&ids).unwrap() {
-                Retraction::Delta(_) => {
+            match s.retract_set_delta(&ids).unwrap() {
+                Ok(_) => {
                     taken += 1;
                     let got = s.eval.canonical_state();
                     if got != want {
                         bad.push(format!("{name} seed {seed}, out {out:?}: {}", first_diff(&want, &got)));
                     }
                 }
-                Retraction::Full(why) => *refused.entry(why).or_default() += 1,
+                Err(why) => *refused.entry(why).or_default() += 1,
             }
             let mut o = world(rules, &facts);
             let ids = ids_of(&mut o, &out);
@@ -322,12 +322,12 @@ fn a_js_files_facts_taken_out_are_the_fresh_world() {
         for m in &rest { stays.extend(s.facts_of(&text(m)).unwrap().0); }
         for t in &model { stays.extend(s.facts_of(t).unwrap().0); }
         let out: Vec<_> = mine.into_iter().filter(|f| !stays.contains(f)).collect();
-        match s.retract_facts_delta(&out).unwrap() {
-            Retraction::Delta(_) => {
+        match s.retract_set_delta(&out).unwrap() {
+            Ok(_) => {
                 let got = s.eval.canonical_state();
                 assert!(got == want, "{gone}.js taken out: {}", first_diff(&want, &got));
             }
-            Retraction::Full(why) => panic!("{gone}.js taken out was refused: {why}"),
+            Err(why) => panic!("{gone}.js taken out was refused: {why}"),
         }
     }
 }

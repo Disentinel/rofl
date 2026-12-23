@@ -474,12 +474,17 @@ pub fn main(argv: Vec<String>) {
     }
 }
 
+fn unread(f: &str, e: std::io::Error) -> ! {
+    eprintln!("{f}: {e}");
+    std::process::exit(crate::load::USAGE)
+}
+
 fn read_seed(path: Option<String>) -> String {
     let mut src = String::new();
     match path {
-        Some(p) => src = std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("{p}: {e}")),
+        Some(p) => src = std::fs::read_to_string(&p).unwrap_or_else(|e| unread(&p, e)),
         None => {
-            std::io::stdin().read_to_string(&mut src).unwrap();
+            std::io::stdin().read_to_string(&mut src).unwrap_or_else(|e| unread("stdin", e));
         }
     }
     src
