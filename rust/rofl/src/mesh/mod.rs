@@ -667,11 +667,6 @@ fn picked(row: &[u64], n: u64, pre: &Option<String>) -> bool {
     }
 }
 
-/// Is Q asked of a view: by its name alone, or in a book of it (`b[k](X)`)?
-fn of_view(views: &std::collections::HashSet<String>, q: &str) -> bool {
-    views.contains(q.split(['(', '[']).next().unwrap_or("").trim())
-}
-
 /// Whether a wall cut the world: the step or row budget spent, or the memory wall met.
 fn cut_by_wall(prog: &plan::Program) -> bool {
     brk!("wall_unsaid" => false; true) && (eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) || eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed) || prog.budget > 0 && prog.spent.load(std::sync::atomic::Ordering::Relaxed) > prog.budget)
@@ -3304,7 +3299,7 @@ pub fn main(args: Vec<String>) {
         let rels = ask::rows(&prog, &results);
         // (a view's rows are never stored: the session solves its rules' bodies over the rows)
         let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
-        let told: Vec<Told> = questions.iter().filter(|q| !of_view(&views, q)).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
+        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split('(').next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();
@@ -3369,7 +3364,7 @@ pub fn main(args: Vec<String>) {
             s.eval.store.dirty = false;
             // a view's question solved over the rows by the session
             let views = s.eval.view_names();
-            let asked: Vec<String> = questions.iter().filter(|q| of_view(&views, q)).cloned().collect();
+            let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split('(').next().unwrap_or("").trim())).cloned().collect();
             if !asked.is_empty() && s.eval.held.is_none() {
                 let tags = why::TAGS.lock().unwrap().clone();
                 s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags, staged: Default::default() }));
