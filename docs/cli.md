@@ -430,7 +430,9 @@ stopped by the machine, and started again with the same files, rules and workers
 `checkpoint: taken up at layer K of N` on stderr; its answers are those of a run whole (`npm run check:checkpoint`,
 over every world it may take). A run that ends takes the state out. Not written: a layer that holds an unknown, a
 world under a wall or ticks, a change taken by delta, a world on several processes, one that widens or reads its
-derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry.
+derivations (stderr says which). `rofl mesh --checkpoint F` is the same for mesh's own entry. `rofl mesh --world`
+keeps nothing else between runs and takes nothing on: it is the engine's bench. A world asked more than once is asked by `rofl
+ask`, which keeps it by itself, or kept at a name by `rofl load --kept F`.
 
 **A run given a time stops there and says what it reached.** `--budget` takes a time as well as steps (`90s`, `30m`,
 `1h`): past it the world stops as at the step wall, prints what it derived (with `--state`, or a census of every
@@ -438,7 +440,9 @@ relation by `rofl mesh`), names the hole `budget_exhausted` and exits 3. With `-
 F`) the last layer written stays, so the same command without the time, or with another, goes on from it: an hour,
 a look at the world, another hour. A layer longer than the time is begun again from its start. A question verb given a time (`rofl ask L --budget 5m FILES`) answers what the world derived by then: a partial
 answer whose last line is `[partial: the clock wall of N s that --budget set was met; ...]`, exit 5; the clock runs
-from the start of the run, the scan of the world's files included, and a world it cut is not kept. `rofl checkpoint drop F...`
+from the start of the run, the scan of the world's files included. A question verb keeps what a stopped world had
+whole: every layer that ended before the wall. The same question with more time takes those layers and goes on from
+there (2405 files of vscode: stopped at 60 s, then 125 s more to the end), and the answers of the stopped run are never taken for the whole ones. `rofl checkpoint drop F...`
 takes a state out by hand: F, its dictionary, every worker's part and what a write left half done beside them (for
 `--kept F` the state is F.layers); a file at F that is no state is refused and kept (exit 2). It is the way to free
 the disk a stopped run left, not `rm`.
@@ -459,12 +463,23 @@ stderr, `(1 rule in, 2 rules out)` after it where rules came or went: a
 derivation by a rule gone no longer stands, a rule come reads every row once),
 answering as the world evaluated whole from the files as they are. A file
 come or gone is taken so from the nearest world kept with the same walls,
-unless it would lose more than an eighth of its facts. A world with a
-lattice, a tree, a threshold or unknowns, a run with a wall or a question that
-walks the world, a rule come that reads an aggregate, or one whose rows taken
-out outnumber half the rows that stand, is evaluated anew and kept live beside
-it instead (`<slot>.mesh.live`, below). **An edit of a file of facts alone
-leaves the world live** the same way, whatever it holds: taken on from the
+unless it would lose more than an eighth of its facts.
+
+**Where a delta does not take the change, only the layers it reaches are evaluated.** Every relation of a kept world
+carries a hash of what its rows follow from: its rules, its facts, and the hashes of the relations those rules read.
+The next run takes each relation whose hash is the same as it is and evaluates the rest. It is the way of a rule edited in
+a world with `sealed(provenance)`, a lattice or a threshold, of a rule come that reads an aggregate, and of a world a wall stopped. stderr
+says why there was no delta, how much was evaluated, and where the change began: `the kept world P does not take the edit of js-walk.rofl by delta
+(rules come or gone in a world that holds a lattice or a threshold): 168 relations evaluated again (the change is in
+has_k[walk]), every other taken from it as it was`. So an edit costs what stands above it: a rule of the question's
+own file is cheap, a rule every other rule rests on costs about the whole world, and so does a base fact taken this way.
+There is nothing to turn on (mesh/layers.rs; world by world against a fresh run, tests/kept_layers.rs).
+
+**A lattice read by its own recursion keeps the history of its changes**: after a delta its rows are those of a fresh
+run, their derivations need not be. An `ask` is answered by the delta; a `why` or `whynot` that goes through such a
+lattice is evaluated from the files first, so it says what a fresh run says.
+
+**An edit of a file of facts alone leaves the world live**, whatever it holds, `sealed(provenance)` and `asks` too: taken on from the
 kept state, an edit reads and writes the whole world again (the files parsed,
 the image of 1.7 GB read, placed and written at vscode 250: 28-33 s, what
 evaluating it anew takes), where the live world takes the next edit in
@@ -2375,8 +2390,8 @@ Every verb stages the world in place: the lower stage over every file, then `[B]
 one of the lemma's; a world that asks has the site in its cone whatever it asks). What is a lemma is the whole program's
 lower stage, not the asked cone's. `why --all` (`--why-all`) unfolds each lemma: mesh keeps the cut book, so the lemma's proof is in the world and
 set in its place. **A kept world that cut a book takes an edited file by delta** as any kept world does: mesh holds
-the cut book's facts, so they go out and in like the others (`Session::swap_delta`, `cargo test -p rofl --test
-stages`). (The engine before mesh dropped the cut book and proved an edited file's lemmas again in a thawed fork,
+the cut book's facts, so they go out and in like the others (tests/kept.rs). The library's `Session::swap_delta`
+evaluates whole where the world holds a lattice with a history, as the JS model does, and says so (tests/stages.rs). (The engine before mesh dropped the cut book and proved an edited file's lemmas again in a thawed fork,
 `Session::as_staged`; deleted with it in 2.0, 2026-12-11.)
 Stages are Rust only: the TypeScript engine evaluates the world whole, and the worlds of the JS model are checked
 on Rust (`check_opt(W, one_engine, rust)`). The engine does not yet derive a stage from what is read and asked; a

@@ -88,7 +88,7 @@ jobs:
       # A KEPT WORLD AFTER EVERY KIND OF EDIT, a JS source among them (it runs the scanners above): each answer is the
       # one of the world evaluated anew, and an edit of a file goes by delta. Red on main for weeks where no job ran it.
       - name: kept worlds (rust)
-        run: cd rust && cargo test --release -p rofl --test kept
+        run: cd rust && cargo test --release -p rofl --test kept --test stages
       # THE KEEP, AND WHERE IT IS NOT TRUSTED. `npm test` reads back a world's answer kept under the hash of everything
       # it is a function of (scripts/keep.ts), so a pull request runs warm on the keep of earlier runs. A wrongly kept
       # answer that equals the golden would turn a real regression green, so a push to main and a release tag run COLD,

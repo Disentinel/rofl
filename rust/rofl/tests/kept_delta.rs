@@ -169,3 +169,25 @@ fn a_delta_every_worker_declines_answers_once() {
     assert_eq!(out.matches("[axiom]").count(), 1, "{out}\n{said}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A world that seals its derivations away and asks a cone of itself: its facts edited, it stays live and takes the
+/// edits after by delta (it once died on the second, and refused every question for the cone).
+#[test]
+fn a_sealed_world_of_a_cone_takes_the_edits_of_its_facts_live() {
+    let dir: PathBuf = std::env::temp_dir().join(format!("rofl-kept-delta-sealed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), format!("sealed(provenance).\nasks(live).\n{RULES}")).unwrap();
+    let cache = dir.join("cache");
+    for (i, facts) in STEPS.iter().enumerate() {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        let args = ["ask", "live(X)", "rules.rofl", "facts.rofl"];
+        let (got, said) = rofl(&dir, &cache, &args);
+        let (want, _) = rofl(&dir, &dir.join(format!("fresh-{i}")), &args);
+        assert_eq!(got, want, "step {i}: {said}");
+        assert!(!said.contains("computed anew"), "step {i}: {said}");
+        assert!(i == 0 || by_delta(i, &said), "step {i}: {said}");
+    }
+    let _ = rofl(&dir, &cache, &["down"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}

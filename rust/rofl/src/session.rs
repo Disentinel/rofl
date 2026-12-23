@@ -678,12 +678,6 @@ impl Session {
             let mut seen = HashSet::new();
             ids.iter().copied().filter(|&f| self.eval.store.alive(f) && self.eval.store.rec(f).base() && seen.insert(f)).collect()
         };
-        if !ids.is_empty() {
-            if let Some(why) = self.eval.refuses_retracting(Some(&facts)) {
-                self.eval.store.dirty = true;
-                return Ok(Err(why));
-            }
-        }
         if facts.is_empty() {
             return Ok(Ok(Default::default()));
         }
@@ -1462,9 +1456,6 @@ impl Session {
 
     fn retract_unjournaled(&mut self, query: &str) -> Result<(), String> {
         let id = self.base_fact(query)?;
-        if let Some(why) = self.eval.refuses_retracting(Some(&[id])) {
-            return Err(why);
-        }
         let doomed = self.doomed(id);
         let rel = self.eval.store.rec(id).rel;
         let asks = rel == self.eval.v.asks || (rel == self.eval.v.explain_request && self.eval.cone.is_some());
@@ -1491,9 +1482,6 @@ impl Session {
 
     fn retract_delta_unjournaled(&mut self, query: &str) -> Result<Retraction, String> {
         let id = self.base_fact(query)?;
-        if let Some(why) = self.eval.refuses_retracting(Some(&[id])) {
-            return Err(why);
-        }
         let rel = self.eval.store.rec(id).rel;
         let ft = self.fact_term(id);
         let request = [self.eval.h.mkf_named("retract", &[ft])];

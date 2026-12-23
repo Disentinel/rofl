@@ -617,9 +617,9 @@ impl Live {
         }).collect::<Vec<_>>()).collect();
         fill(&mut results, &|n| sites.iter().any(|s| s == n));
         let rels = super::ask::rows(&self.prog, &results);
-        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q) {
+        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q)) {
             Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "at": super::ask::places(&rels, &a, q) }),
-            None => serde_json::json!({ "ok": false, "error": "a question of one literal over a relation the world holds as rows" }),
+            None => serde_json::json!({ "ok": false, "error": format!("{q}: it answers a question of one literal over a relation the world holds as rows") }),
         }
     }
 

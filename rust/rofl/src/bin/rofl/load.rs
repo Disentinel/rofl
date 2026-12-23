@@ -1244,7 +1244,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
             let Ok(lock) = std::fs::File::create(format!("{sock}.lock")) else { return false };
             if lock.lock().is_err() { return false }
             if let Ok(c) = std::os::unix::net::UnixStream::connect(&sock) { break 'up c }
-            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), rofl::engine::cores().to_string(), "--world".into()];
+            let mut args = vec!["mesh".to_string(), "--live".into(), "--socket".into(), sock.clone(), "-w".into(), rofl::engine::cores().to_string(), "--world".into(), "--asked".into(), "scan_failed".into()];
             if o.strata { args.push("--strata".into()); }
             if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
             if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
@@ -1269,19 +1269,23 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     };
     let Ok(r) = conn.try_clone() else { return false };
     let (mut r, mut w) = (std::io::BufReader::new(r), conn);
-    let mut talk = |q: serde_json::Value| -> Option<serde_json::Value> {
-        writeln!(w, "{q}").ok()?;
+    // (what it refuses is said with its reason, and the world is evaluated as it would be)
+    let mut talk = |q: serde_json::Value, what: &str| -> Option<serde_json::Value> {
         let mut line = String::new();
-        r.read_line(&mut line).ok()?;
-        serde_json::from_str::<serde_json::Value>(&line).ok().filter(|a| a["ok"] == true)
+        let said = writeln!(w, "{q}").and_then(|_| r.read_line(&mut line)).ok().and_then(|_| serde_json::from_str::<serde_json::Value>(&line).ok());
+        let why = match said {
+            Some(a) if a["ok"] == true => return Some(a),
+            Some(a) => a["error"].as_str().unwrap_or("no reason given").to_string(),
+            None => format!("it ended, {sock}.err says why"),
+        };
+        eprintln!("the live world {sock} {what} ({why}): computed anew");
+        None
     };
     // (a world live at a slot may hold the files of another, near it: it takes this run's first)
-    if talk(serde_json::json!({ "op": "files", "files": o.files })).is_none() {
-        eprintln!("the live world {sock} could not take this run's files: computed anew");
+    if talk(serde_json::json!({ "op": "files", "files": o.files }), "could not take this run's files").is_none() {
         return false;
     }
-    let Some(synced) = talk(serde_json::json!({ "op": "sync" })) else {
-        eprintln!("the live world {sock} could not take the files as they are: computed anew");
+    let Some(synced) = talk(serde_json::json!({ "op": "sync" }), "could not take the files as they are") else {
         return false;
     };
     if synced["edited"].as_array().is_some_and(|e| !e.is_empty()) {
@@ -1290,7 +1294,7 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
     let strs = |v: &serde_json::Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default() };
     let mut told = Vec::new();
     for l in std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })) {
-        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l })) else { return false };
+        let Some(a) = talk(serde_json::json!({ "op": "ask", "q": l }), "could not answer") else { return false };
         let answer = rofl::session::Answer {
             vars: strs(&a["vars"]),
             rows: a["rows"].as_array().map(|rs| rs.iter().map(&strs).collect()).unwrap_or_default(),
