@@ -497,8 +497,10 @@ pub const DISK_FLOOR: u64 = 5 << 30;
 /// The free space a spill leaves on its disk: `DISK_FLOOR`, or `ROFL_SPILL_RESERVE` bytes.
 pub fn spill_reserve() -> u64 {
     static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    *N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(DISK_FLOOR, |n| n.max(0) as u64))
+    (*N.get_or_init(|| std::env::var("ROFL_SPILL_RESERVE").ok().and_then(|v| parse_bytes(&v)).map_or(DISK_FLOOR, |n| n.max(0) as u64))).max(SPILL_KEEPS.load(std::sync::atomic::Ordering::Relaxed))
 }
+/// What a run leaves free beyond that, where it says so (`mesh::spill::keep_half`).
+pub static SPILL_KEEPS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 /// The directory spill files are made in (and unlinked from at once): the temporary one (`TMPDIR`), or `/var/tmp`
 /// where that is a file system in memory.
 pub fn spill_dir() -> &'static std::path::Path {

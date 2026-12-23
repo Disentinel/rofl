@@ -107,8 +107,8 @@ store_pkey[flow](F, J, I, A) :- assign[value](A, L, V), plain_assign[flow](A), c
 store_sym[flow](A) :- store_pkey[flow](_, _, _, A).
 store_pkey_obj[flow](F, J, I, O) :- store_pkey[flow](F, J, I, A), assign[value](A, L, _),
                                       object_of[code](L, Obj), node_of[flow](Obj, O).
-mwrite[flow](O, K, A) :- store_pkey_obj[flow](F, J, I, O), resolves[code](C, F),
-                               arg_at[flow](C, J, B), lit_of[flow](B, K), arg_at[flow](C, I, A).
+mwrite[flow](O, K, A) :- resolves[code](C, F), store_pkey_obj[flow](F, J, I, O), arg_at[flow](C, J, B), lit_of[flow](B, K),
+                         arg_at[flow](C, I, A).
 
 -- every value the function's returns may be, whoever called it: the iterator protocol and `yield*` read this
 ret_node_any[flow](F, N) :- gen_ret[flow](F, N).

@@ -836,9 +836,9 @@ pub fn is_volume_of_set(p: &std::path::Path) -> bool {
 }
 
 /// The relations a question verb's questions name, which its world asks (docs/demand-cones.md) as a notebook asks
-/// its lines': none for a run that needs every rule (an excise, the state, ticks, retractions, explanations).
+/// its lines': none for a run that needs every rule (an excise, the state, ticks, retractions, explanations, a stratum table).
 fn question_rels(o: &Opts) -> Option<Vec<String>> {
-    if !o.implicit || o.qs.is_empty() || o.state || o.ticks != 0 || !o.retracts.is_empty() || o.explain { return None; }
+    if !(o.implicit || (o.kept.is_none() && o.out.is_none())) || o.qs.is_empty() || o.state || o.ticks != 0 || !o.retracts.is_empty() || o.explain || o.strata { return None; }
     // and what the session reads after each evaluation: the scans and the adapters' wants it is asked for
     let mut rels: Vec<String> = ["scan_request", "want_of", "permit"].map(String::from).to_vec();
     for q in &o.qs {
@@ -994,6 +994,8 @@ fn disk_wall(o: &Opts, s: &mut Session, slot: &Option<String>) -> Option<u64> {
 /// derivations), with the ticks, retractions and worlds below mesh evaluates. Never returns.
 fn state_on_mesh(o: &Opts) -> ! {
     let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), "--state".to_string()];
+    let clock = rofl::mesh::CLOCK.swap(0, std::sync::atomic::Ordering::Relaxed);
+    if clock > 0 { args.extend(["--budget".into(), format!("{}s", clock.div_ceil(1000))]); }
     if o.ticks != 0 { args.extend(["--ticks".into(), o.ticks.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
@@ -1608,7 +1610,8 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
             Err(e) => { refused = true; (format!("error: {e}"), serde_json::json!({ "ok": false, "error": e })) }
         },
         Q::Why(l) | Q::WhyAll(l) => match told(l, matches!(q, Q::WhyAll(_)), s.eval.plain).unwrap_or_else(|| if matches!(q, Q::Why(_)) { s.why(l) } else { s.why_all(l) }) {
-            Ok(t) => (t.clone(), serde_json::json!({ "ok": true, "text": t })),
+            // (a proof that stopped short says where and what goes on from there)
+            Ok(t) => { partial = rofl::mesh::why_partial(&t); (t.clone(), serde_json::json!({ "ok": true, "text": t, "partial": partial })) }
             // (a fact a wall cut short of does not hold as far as the world went: the answer is partial)
             Err(e) if s.eval.store.partial_eval && e.contains(" does not hold") => { partial = true; (e.clone(), serde_json::json!({ "ok": false, "error": e, "partial": true })) }
             Err(e) => { refused = true; (e.clone(), serde_json::json!({ "ok": false, "error": e })) }
@@ -1693,8 +1696,11 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
         args.push(f.to_string_lossy().into_owned());
     }
     args.extend(o.files.iter().cloned());
+    if o.qs.is_empty() { rofl::mesh::spill::keep_half(); }
+    rofl::mesh::COSTS_ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
     let profile = rofl::mesh::PROFILED.lock().unwrap().take();
     let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) { Some(format!("the clock, after {} s", clock.div_ceil(1000))) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
+    let stopped = stopped.map(|w| if o.qs.is_empty() { format!("{w}, every layer of the world asked for; `--ask L` runs only what the question L needs") } else { w });
     (s, texts, stopped, profile)
 }

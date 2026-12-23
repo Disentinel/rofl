@@ -1665,3 +1665,39 @@ fn write_structure_rows(e: &mut Eval, structs: &[rofl_parse::Clause]) {
         e.store.dirty = true;
     }
 }
+
+/// Where a rule is written, and the rule as the parser read it.
+pub struct Written {
+    pub file: String,
+    pub line: usize,
+    pub clause: rofl_parse::Clause,
+}
+
+/// Each of the rules `ids`, by the file and line it is written at: only a clause with the head and the body's length of
+/// one of them is named, so a world of thousands of rules names a handful.
+/// A rule the engine rewrote (`r…_v5`) is named by the rule it was written as.
+pub fn written(e: &mut Eval, sources: &[(String, String)], ids: &[Sym], copies: &HashMap<Sym, usize>) -> HashMap<Sym, Written> {
+    let mut by: HashMap<Sym, Sym> = HashMap::new();
+    for &id in ids {
+        let name = e.h.name(id).to_string();
+        by.insert(name.split_once("_v").map_or(id, |(b, _)| e.h.intern(b)), id);
+    }
+    // (a rule folded from its copies is found by any of them, its length as written not known from one)
+    let copy_of = |r: Sym, id: Sym| r == id || e.h.name(r).strip_prefix(e.h.name(id)).is_some_and(|t| t.starts_with("_v"));
+    let shapes: Vec<(Sym, Option<usize>)> = ids.iter().filter_map(|id| e.rules.iter().find(|r| copy_of(r.id, *id)).map(|r| (r.clause.head.rel, (r.id == *id && copies.get(id).is_none_or(|&n| n == 1) && !e.h.name(r.id).contains("_v")).then_some(r.clause.body.len())))).collect();
+    let mut at = HashMap::new();
+    for (file, text) in sources {
+        if !text.contains(":-") { continue; }
+        let Ok(cs) = rofl_parse::clause_lines(&mut e.h, text) else { continue };
+        for (line, clause) in cs.into_iter().filter(|(_, c)| plain_rule(c) && shapes.iter().any(|&(r, n)| r == c.head.rel && n.is_none_or(|n| n == c.body.len()))) {
+            let text = rofl_parse::rule_line(&e.h, &clause);
+            let named = rules_named(e, &text).ok().and_then(|v| v.first().map(|x| x.0));
+            if let Some(&id) = named.and_then(|n| by.get(&n)) { at.entry(id).or_insert(Written { file: file.clone(), line, clause }); }
+        }
+    }
+    at
+}
+
+fn plain_rule(c: &rofl_parse::Clause) -> bool {
+    !c.want && c.structure.is_none() && c.ord.is_none() && c.dom.is_none() && c.lattice.is_none() && !c.tag && !c.body.is_empty() && c.head.tense == Tense::Now
+}

@@ -178,6 +178,38 @@ pub fn copy<R>(bytes: usize, f: impl FnOnce() -> R) -> R {
     column(f)
 }
 
+/// Whether a copy of `bytes` fits the memory the process may use, or the disk under it above the spill's reserve. Where
+/// nothing measures the memory, it is taken to.
+pub fn room_for(bytes: usize) -> bool {
+    use crate::engine::{MEMORY_LIMIT, MEMORY_USED};
+    let may = MEMORY_LIMIT.load(Relaxed);
+    if may <= 0 || MEMORY_USED.load(Relaxed).saturating_add(bytes as i64) < may {
+        return true;
+    }
+    !off() && disk_free() > bytes as u64 + crate::engine::spill_reserve()
+}
+
+/// The free bytes of the disk the spill writes to; 0 where they are not known.
+fn disk_free() -> u64 {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let Ok(c) = std::ffi::CString::new(crate::engine::spill_dir().as_os_str().as_bytes()) else { return 0 };
+        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
+        // SAFETY: a valid C string and a zeroed statvfs written by the call
+        #[allow(clippy::unnecessary_cast)]
+        return if unsafe { libc::statvfs(c.as_ptr(), &mut st) } == 0 { st.f_bavail as u64 * st.f_frsize as u64 } else { 0 };
+    }
+    #[cfg(not(unix))]
+    0
+}
+
+/// The run asks why the world is slow and names no question (`rofl explain` without `--ask`): every layer of it runs, and
+/// it leaves half of the disk that is free now, for the rules that filled the other half are the answer.
+pub fn keep_half() {
+    crate::engine::SPILL_KEEPS.fetch_max(disk_free() / 2, Relaxed);
+}
+
 /// Room for `n` more in `v`, a buffer a round fills: past the wall it grows as a column, on disk.
 #[inline]
 pub fn room<T>(v: &mut Vec<T>, n: usize) {

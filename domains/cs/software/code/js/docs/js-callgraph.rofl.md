@@ -648,6 +648,8 @@ A call resolves to F if all of:
 
 > the functions a call may run, for a question that goes on through them (js-taint.rofl); the walk of values adds its own
 
+`ambiguous_call` of C, F and G is read through its rules and never stored.
+
 In the audit:
 
 <a id="ambiguous_call"></a>A call has two callees F and G if all of:
@@ -725,6 +727,8 @@ In the code:
 
 <a id="enclosed_use"></a>`enclosed_use`(N) if [`value_use`](#value_use)(something, N) and some function [is nearest to](#nearest_v) a node N.
 
+`uses` of B, N and X is read through its rules and never stored.
+
 <a id="uses"></a>`uses`(B, C, X) either:
 
 1. if [`callers`](js-answers.rofl.md#callers)(B, C, X);
@@ -788,11 +792,11 @@ A call
 <a id="callback_site"></a>A call C is a callback site of an origin P at Key either:
 
 1. if all of:
-   - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
    - [the prototype](js-dataflow.rofl.md#prototype_of) of a node O is P;
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - [the callee](#callee_of) of C is a node N;
    - N [selects](js-dataflow.rofl.md#selects) Key;
+   - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
 2. if C [is a host site](js-host.rofl.md#host_site) of some host from P at Key;
 3. if all of:
    - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
@@ -1268,16 +1272,13 @@ Declared as facts:
    - [`input_param`](js-dataflow.rofl.md#input_param)(S, something, something);
    - [`parent`](#parent)(something, X).
 
-> a node in a place that holds it, read off the raw tree once: a lemma of the tree's stage
-
-<a id="in_place"></a>`in_place`(X) if all of:
-  - [`child`](#child)(P, F, something, X);
-  - [`node`](#node)(P, PK, something);
-  - [`holds_in_place`](#holds_in_place)(PK, F).
-
 <a id="held"></a>`held`(X) either:
 
-1. if [`placed`](#placed)(X) and [`in_place`](#in_place)(X);
+1. if all of:
+   - [`placed`](#placed)(X);
+   - [`child`](#child)(P, F, something, X);
+   - [`node`](#node)(P, PK, something);
+   - [`holds_in_place`](#holds_in_place)(PK, F);
 2. if [`placed`](#placed)(X) and [`discards`](#discards)(something, X);
 3. if [`placed`](#placed)(X), and some assignment [is written by](js-dataflow.rofl.md#assigned) some target and some name value X in some file;
 4. if all of:
@@ -1644,8 +1645,14 @@ In the flow:
    - unless N [selects](js-dataflow.rofl.md#selects) some key;
 2. if all of:
    - a node G [is the global](js-globals.rofl.md#es_global) Name of some release with some form;
-   - unless [`in_place`](#in_place)(G);
+   - unless [`global_held`](#global_held)(G);
    - unless [`discards`](#discards)(something, G).
+
+<a id="global_held"></a>`global_held`(G) if all of:
+  - a node G [is the global](js-globals.rofl.md#es_global) some name of some release with some form;
+  - [`child`](#child)(P, F, something, G);
+  - [`node`](#node)(P, PK, something);
+  - [`holds_in_place`](#holds_in_place)(PK, F).
 
 `call_finds`(C) either:
 
@@ -1931,9 +1938,9 @@ In the flow:
   - [`names_lib`](#names_lib)(X, P).
 
 `names_type`(Y, T2) if all of:
-  - [`type_at`](#type_at)(Y, X);
-  - [`member`](#member)(X, O, Key) in the type;
   - [`names_type`](#names_type)(O, T);
+  - [`member`](#member)(X, O, Key) in the type;
+  - [`type_at`](#type_at)(Y, X);
   - [`member_type_at`](#member_type_at)(T, Key, S);
   - [`names_type`](#names_type)(S, T2).
 
