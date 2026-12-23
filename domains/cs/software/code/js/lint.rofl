@@ -481,6 +481,7 @@ lint_no_instance(list_call, "a call and the field whose list it is made on, both
 shape_ok(handed_class, instance_lost, "one_fact_of_the_class: a mixin runs whole for each class it is handed, and what it puts there it puts on each").
 -- a prototype is an object, one for each class
 lint_instance(proto, 1, 2).
+lint_no_instance(binds_fn, "a written `f.bind(o)` and the f it is written on: both of one line, and what it says is what `this` of f may be, at no call").
 shape_ok(proto, instance_lost, "one_fact_of_the_class: the prototype handed to a function, which runs whole for each it is handed").
 lint_no_instance(promised, "a call of promisify and the function it wraps, it runs nothing").
 shape_ok(on_proto, instance_lost, "one_fact_of_the_class: a class has one prototype, what is put on it is the class's").

@@ -25,7 +25,7 @@ Reads:
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [data_of](js-dataflow.rofl.md#data_of), [decl_value](js-dataflow.rofl.md#decl_value), [has_lit](js-dataflow.rofl.md#has_lit), [has_node](js-dataflow.rofl.md#has_node), [input_param](js-dataflow.rofl.md#input_param), [lit_of](js-dataflow.rofl.md#lit_of), [member_node_v](js-dataflow.rofl.md#member_node_v), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [param_of](js-dataflow.rofl.md#param_of), [param_use](js-dataflow.rofl.md#param_use), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
 - from js-modules: [export_default_site](js-modules.rofl.md#export_default_site)
-- from js-prototypes, in the walk: [getter](js-prototypes.rofl.md#getter)
+- from js-named-calls, in the walk: [getter](js-named-calls.rofl.md#getter)
 - from js-structure: [conditional_write](js-structure.rofl.md#conditional_write), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_write](js-structure.rofl.md#value_write)
 - from js-surface: [arg_count](js-surface.rofl.md#arg_count), [reached_unguarded](js-surface.rofl.md#reached_unguarded)
 - from js-surface, in the flow: [called_fn](js-surface.rofl.md#called_fn), [fn_nested](js-surface.rofl.md#fn_nested), [fn_value](js-surface.rofl.md#fn_value), [ret_node_any](js-surface.rofl.md#ret_node_any)
@@ -409,7 +409,7 @@ In the flow:
 
 1. if all of:
    - [the member](js-dataflow.rofl.md#member_value) Key of Obj holds M;
-   - [`getter`](js-prototypes.rofl.md#getter)(M, M) in the value;
+   - [`getter`](js-named-calls.rofl.md#getter)(M, M) in the value;
    - N is "get";
 2. if all of:
    - [the member](js-dataflow.rofl.md#member_value) Key of Obj holds M;
@@ -443,7 +443,7 @@ In the code:
    - N [is written](#written_member);
 3. if all of:
    - N [binds privately to](js-dataflow.rofl.md#private_binds) M;
-   - [`getter`](js-prototypes.rofl.md#getter)(M, M) in the value;
+   - [`getter`](js-named-calls.rofl.md#getter)(M, M) in the value;
    - unless N [is only written](#only_written);
 4. if all of:
    - N [binds privately to](js-dataflow.rofl.md#private_binds) M;

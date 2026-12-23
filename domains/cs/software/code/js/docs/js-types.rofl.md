@@ -35,11 +35,11 @@ Reads:
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [has](js-text.rofl.md#has)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [bound](js-walk.rofl.md#bound)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -167,7 +167,7 @@ In the flow:
 In the typed:
 
 <a id="bounded"></a>`bounded`(Name, File, S, U) if all of:
-  - [`bound`](js-walk.rofl.md#bound)(P, U) in the type;
+  - [`bound`](js-named-calls.rofl.md#bound)(P, U) in the type;
   - [`parent`](#parent)(P, I);
   - [`binds`](js-walk.rofl.md#binds)(I, Name) in the type;
   - [`at`](#at)(P, File, something);
@@ -176,7 +176,7 @@ In the typed:
 
 In the code:
 
-`type_word_at`(U) if [`bound`](js-walk.rofl.md#bound)(something, U) in the type.
+`type_word_at`(U) if [`bound`](js-named-calls.rofl.md#bound)(something, U) in the type.
 
 > `A & B` is both
 

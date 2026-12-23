@@ -18,7 +18,7 @@ Reads:
 - from js-callgraph, in the code: [resolves](js-callgraph.rofl.md#resolves)
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-dataflow, in the code: [computed_key](js-dataflow.rofl.md#computed_key), [sees_binder](js-dataflow.rofl.md#sees_binder)
-- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
+- from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [array_elem](js-dataflow.rofl.md#array_elem), [decl_value](js-dataflow.rofl.md#decl_value), [lit_key](js-dataflow.rofl.md#lit_key), [lit_of](js-dataflow.rofl.md#lit_of), [member_value](js-dataflow.rofl.md#member_value), [merge_from_arg](js-dataflow.rofl.md#merge_from_arg), [merge_to_arg](js-dataflow.rofl.md#merge_to_arg), [mwrite_at](js-dataflow.rofl.md#mwrite_at), [new_fn](js-dataflow.rofl.md#new_fn), [node_of](js-dataflow.rofl.md#node_of), [plain_assign](js-dataflow.rofl.md#plain_assign)
 - from js-globals, in the code: [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-named-calls: [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
@@ -40,13 +40,26 @@ Reads:
   - [`object_of`](js-structure.rofl.md#object_of)(P, X);
   - [`prop_name`](js-structure.rofl.md#prop_name)(P, something, "prototype").
 
+> ...or one that only fills what `new` made: `function Context(o) { this.server = o.server }`, `new Context(o)`
+
+`fn_class`(F) if all of:
+  - [`construct`](#construct)(E);
+  - [`callee`](js-named-calls.rofl.md#callee)(E, X) in the value;
+  - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
+  - [`fn_value`](js-surface.rofl.md#fn_value)(F);
+  - [`this_of`](js-text.rofl.md#this_of)(something, F).
+
 <a id="cls"></a>`cls`(F) if [`fn_class`](#fn_class)(F).
 
 <a id="ctor"></a>`ctor`(F, F) if [`fn_class`](#fn_class)(F).
 
 <a id="in_class"></a>`in_class`(T, F) if [`this_of`](js-text.rofl.md#this_of)(T, F) and [`fn_class`](#fn_class)(F).
 
-<a id="new"></a>`new`(E, F) if all of:
+`new`(E, F) if [`new_fn`](js-dataflow.rofl.md#new_fn)(E, F) in the walk.
+
+<a id="new_said"></a>`new_said`(E) if [`new_fn`](js-dataflow.rofl.md#new_fn)(E, something) in the walk.
+
+`new_fn`(E, F), in the walk if all of:
   - [`construct`](#construct)(E);
   - [`callee`](js-named-calls.rofl.md#callee)(E, X) in the value;
   - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
@@ -137,7 +150,7 @@ Reads:
 
 <a id="described"></a>`described`(D, V) if [`has`](js-text.rofl.md#has)(D, "value" or "get", V).
 
-<a id="getter"></a>`getter`(F) if all of:
+`getter`(F) if all of:
   - [`proto_got`](#proto_got)(V);
   - [`node_of`](js-dataflow.rofl.md#node_of)(V, F);
   - [`fn_value`](js-surface.rofl.md#fn_value)(F).

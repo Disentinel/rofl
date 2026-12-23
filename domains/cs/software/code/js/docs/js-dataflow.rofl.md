@@ -44,8 +44,7 @@ Reads:
 - from js-globals, in the code: [es_global_construct](js-globals.rofl.md#es_global_construct), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
 - from js-modules, in the code: [binding](js-modules.rofl.md#binding), [builtin_canonical](js-modules.rofl.md#builtin_canonical), [default_declaration](js-modules.rofl.md#default_declaration), [export_spec](js-modules.rofl.md#export_spec), [import_ident_key](js-modules.rofl.md#import_ident_key), [import_site](js-modules.rofl.md#import_site), [module_target](js-modules.rofl.md#module_target), [reexport_offers](js-modules.rofl.md#reexport_offers), [reexport_site](js-modules.rofl.md#reexport_site), [require_site](js-modules.rofl.md#require_site), [site_file](js-modules.rofl.md#site_file), [site_shape](js-modules.rofl.md#site_shape), [site_source](js-modules.rofl.md#site_source), [spec_imported](js-modules.rofl.md#spec_imported), [spec_local](js-modules.rofl.md#spec_local), [str_char0](js-modules.rofl.md#str_char0), [str_seg](js-modules.rofl.md#str_seg), [type_only_site](js-modules.rofl.md#type_only_site), [value_binding](js-modules.rofl.md#value_binding)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
-- from js-prototypes, in the walk: [getter](js-prototypes.rofl.md#getter)
+- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [getter](js-named-calls.rofl.md#getter), [param](js-named-calls.rofl.md#param)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [argument_at](js-structure.rofl.md#argument_at), [assign_op](js-structure.rofl.md#assign_op), [compound_write](js-structure.rofl.md#compound_write), [for_of](js-structure.rofl.md#for_of), [key_index](js-structure.rofl.md#key_index), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [object_pat](js-structure.rofl.md#object_pat), [open_write](js-structure.rofl.md#open_write), [pattern_target](js-structure.rofl.md#pattern_target), [prop_name](js-structure.rofl.md#prop_name), [seq_at](js-structure.rofl.md#seq_at), [step_in](js-structure.rofl.md#step_in), [value_expr](js-structure.rofl.md#value_expr), [value_write](js-structure.rofl.md#value_write)
 - from js-structure, in the main: [key_word](js-structure.rofl.md#key_word)
 - from js-surface: [call_returns](js-surface.rofl.md#call_returns), [called_fn](js-surface.rofl.md#called_fn), [cb_fn](js-surface.rofl.md#cb_fn), [export_lit](js-surface.rofl.md#export_lit), [fn_value](js-surface.rofl.md#fn_value), [gen_ret](js-surface.rofl.md#gen_ret), [gen_rlit](js-surface.rofl.md#gen_rlit), [handed_out](js-surface.rofl.md#handed_out), [module_value](js-surface.rofl.md#module_value), [ret_node_any](js-surface.rofl.md#ret_node_any), [store_sym](js-surface.rofl.md#store_sym)
@@ -1349,7 +1348,7 @@ In the code:
 5. if all of:
    - D [binds](#binder) some name to a node Obj in some file;
    - [`has`](js-text.rofl.md#has)(Obj, Q) in the value;
-   - [`getter`](js-prototypes.rofl.md#getter)(Q, Q) in the value;
+   - [`getter`](js-named-calls.rofl.md#getter)(Q, Q) in the value;
 6. if all of:
    - D [binds](#binder) some name to a node Obj in some file;
    - [`has`](js-text.rofl.md#has)(Obj, Q) in the value;
@@ -5356,18 +5355,29 @@ In the code:
 
 1. if [`exports_value`](#exports_value)(X, N, T) and [`symbol_or_name`](#symbol_or_name)(X, S);
 2. if all of:
-   - a node L [is module exports in](#cjs_module_exports) T;
-   - [`assign`](#assign)(something, L, O);
+   - [`given_out`](#given_out)(T, O);
    - [`obj_prop`](#obj_prop)(O, P, X);
    - [`key`](#key)(P, N);
-   - [`symbol_or_name`](#symbol_or_name)(X, S);
-3. if all of:
-   - a node O [refers to the free](#free_global) "exports" in T;
+   - [`symbol_or_name`](#symbol_or_name)(X, S).
+
+<a id="given_out"></a>`given_out`(T, O) either:
+
+1. if a node L [is module exports in](#cjs_module_exports) a file T and [`assign`](#assign)(something, L, O);
+2. if all of:
+   - a node L [is module exports in](#cjs_module_exports) a file T;
+   - [`assign`](#assign)(something, L, X);
+   - a node X [sees](#sees_binder) D;
+   - [`assign`](#assign)(D, something, O).
+
+`symbol_out`(T, N, S) either:
+
+1. if all of:
+   - a node O [refers to the free](#free_global) "exports" in a file T;
    - [`prop_name`](js-structure.rofl.md#prop_name)(L, O, N);
    - [`assign`](#assign)(something, L, X);
    - [`symbol_or_name`](#symbol_or_name)(X, S);
-4. if all of:
-   - a node O [is module exports in](#cjs_module_exports) T;
+2. if all of:
+   - a node O [is module exports in](#cjs_module_exports) a file T;
    - [`prop_name`](js-structure.rofl.md#prop_name)(L, O, N);
    - [`assign`](#assign)(something, L, X);
    - [`symbol_or_name`](#symbol_or_name)(X, S).
@@ -5713,7 +5723,7 @@ The static member Key of a class CD is a node V if CD [is a class](#class_like) 
    - [the plain member](#member_plain) Key of a node Obj is a node V;
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, Val);
    - unless [`this_reads`](#this_reads)(N);
-   - unless [`getter`](js-prototypes.rofl.md#getter)(V, V) in the value;
+   - unless [`getter`](js-named-calls.rofl.md#getter)(V, V) in the value;
    - unless [`setter`](js-text.rofl.md#setter)(V, V) in the value;
    - unless [`mem_misses`](#mem_misses)(V, N).
 
@@ -5855,7 +5865,7 @@ In the flow:
    - [`key_ask`](#key_ask)(I, Key);
    - [the plain member](#member_plain) Key of I is a node V;
    - [`may_be`](js-api-effects.rofl.md#may_be)(V, VK, X);
-   - unless [`getter`](js-prototypes.rofl.md#getter)(V, V) in the value;
+   - unless [`getter`](js-named-calls.rofl.md#getter)(V, V) in the value;
    - unless [`setter`](js-text.rofl.md#setter)(V, V) in the value;
 3. if all of:
    - [`key_ask`](#key_ask)(I, Key);
@@ -6437,6 +6447,37 @@ In the flow:
    - M [means the file](js-modules.rofl.md#module_target) T;
    - T [exports by commonjs](#cjs_exports) a node V;
    - N is `node`.
+
+> `import x, { f } from './m.cjs'`: of a module that exports the CommonJS way the default is `module.exports`, a name its member
+
+`may_be`(E, N, V) either:
+
+1. if all of:
+   - [`cjs_default`](#cjs_default)(E, T);
+   - a file T [exports by commonjs](#cjs_exports) a node V;
+   - N is `node`;
+2. if [`cjs_named`](#cjs_named)(E, X), [`node_of`](#node_of)(X, V), and N is `node`.
+
+<a id="cjs_named"></a>`cjs_named`(E, X) if all of:
+  - [`cjs_name`](#cjs_name)(E, N, T);
+  - a file T [exports by commonjs](#cjs_exports) a node V;
+  - [the member](#member_value) N of V holds a node X.
+
+In the code:
+
+<a id="cjs_default"></a>`cjs_default`(E, T) if all of:
+  - a name L [imports the default](#imports_default) at a site D in File;
+  - D [means the file](js-modules.rofl.md#module_target) T;
+  - [`cjs_file`](#cjs_file)(T);
+  - a node E [is read at the top of](#top_read) L and File.
+
+<a id="cjs_name"></a>`cjs_name`(E, N, T) if all of:
+  - a name L [imports](#imports_name) N at a site D in File;
+  - D [means the file](js-modules.rofl.md#module_target) T;
+  - [`cjs_file`](#cjs_file)(T);
+  - a node E [is read at the top of](#top_read) L and File.
+
+<a id="cjs_file"></a>`cjs_file`(File) if some node [refers to the free](#free_global) "exports" or "module" in File.
 
 > The frontier: a module this corpus does not contain, one row per module.
 

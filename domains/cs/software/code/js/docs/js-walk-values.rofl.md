@@ -21,10 +21,10 @@ Reads:
 - from js-api-effects, in the flow: [may_be](js-api-effects.rofl.md#may_be), [value_asked](js-api-effects.rofl.md#value_asked)
 - from js-concat, in the flow: [concat_wanted](js-concat.rofl.md#concat_wanted), [parts](js-concat.rofl.md#parts)
 - from js-dataflow, in the code: [this_read](js-dataflow.rofl.md#this_read)
-- from js-named-calls: [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
+- from js-named-calls: [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [takes](js-named-calls.rofl.md#takes), [value_end](js-named-calls.rofl.md#value_end), [value_of](js-named-calls.rofl.md#value_of)
 - from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-taint, in the taint: [cfg_at](js-taint.rofl.md#cfg_at), [config_got](js-taint.rofl.md#config_got)
-- from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root), [has](js-text.rofl.md#has), [takes](js-text.rofl.md#takes)
+- from js-text: [base_asked](js-text.rofl.md#base_asked), [e_root](js-text.rofl.md#e_root), [has](js-text.rofl.md#has)
 - from js-walk: [holds](js-walk.rofl.md#holds), [j_tok](js-walk.rofl.md#j_tok), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
 - from outside these files, in the flow:
   - <a id="handed_key"></a>`handed_key`
@@ -170,7 +170,7 @@ In the walk:
 
 1. if [`config_got`](js-taint.rofl.md#config_got)(R, something);
 2. if [`mem`](js-named-calls.rofl.md#mem)(R, O, something) and [`e_root`](js-text.rofl.md#e_root)(O, "process.env");
-3. if [`cfg_src`](#cfg_src)(X) and [`takes`](js-text.rofl.md#takes)(R, X).
+3. if [`cfg_src`](#cfg_src)(X) and [`takes`](js-named-calls.rofl.md#takes)(R, X).
 
 <a id="cfg_put"></a>`cfg_put`(K) if [`has`](js-text.rofl.md#has)(something, K, V) and [`cfg_src`](#cfg_src)(V).
 
@@ -196,5 +196,5 @@ In the walk:
 <a id="own_field"></a>`own_field`(Y, M, K) either:
 
 1. if [`this_read`](js-dataflow.rofl.md#this_read)(Y, M, K);
-2. if [`takes`](js-text.rofl.md#takes)(Y, X) and [`own_field`](#own_field)(X, M, K).
+2. if [`takes`](js-named-calls.rofl.md#takes)(Y, X) and [`own_field`](#own_field)(X, M, K).
 
