@@ -55,7 +55,7 @@ thread[task](C)      :- call_effect[effect](C, thread_start).
 promise[task](C) :- may_run[code](C, G), async_body[code](G).
 promise[task](C) :- promise_call[error](C, _, _).
 promise[task](C) :- callback_site[code](C, "Promise", _).
-promise[task](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
+promise[task](C) :- io_promise[error](C).
 -- a chain that ends in a handler (`.catch(f)`, `.then(f, g)`) is waited for by the handler
 handled[task](X) :- promise_call[error](X, _, "catch").
 handled[task](X) :- promise_call[error](X, _, "then"), arg_count[code](X, 2).
@@ -85,13 +85,14 @@ race_on[task](W, D, F) :- race_at[race](W, _), write_of[flow](D, W), home_of[flo
 in_value[task](W, V) :- race_on[task](W, _, _), assign[value](W, _, V), V != W.
 in_value[task](W, N) :- in_value[task](W, V), inside[tree](V, N).
 feeds[race](W) :- race_at[race](W, A), assign[value](W, _, W), inside[tree](W, A).
-feeds[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
+feeds[race](W) :- self_read[race](W).
+self_read[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
 feeds[race](W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), assign[value](X, T, V), local_init[task](V, R),
                   binds[value](T, Name), home_of[flow](X, F), in_value[task](W, R2), ref[value](R2, Name).
 local_init[task](V, V) :- race_on[task](_, D, _), read_of[flow](D, V).
 local_init[task](V, R) :- race_on[task](_, D, _), read_of[flow](D, R), inside[tree](V, R).
 anew[race](W) :- race_on[task](W, _, _), assign[value](W, _, W).
-anew[race](W) :- race_on[task](W, D, _), read_of[flow](D, R), in_value[task](W, R).
+anew[race](W) :- self_read[race](W).
 -- a condition that reads the binding: the write executes on it, or a return executes on it before the await
 cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, R), home_of[flow](R, F), executes_if[value](_, G, _), inside[tree](G, R).
 cond_reads[task](G, W) :- race_on[task](W, D, F), read_of[flow](D, G), home_of[flow](G, F), executes_if[value](_, G, _).

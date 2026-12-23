@@ -58,12 +58,9 @@ shape_ok(rs_arg_in, instance_lost, "one_fact_of_the_class: a function does what 
 shape_ok(val, instance_lost, "known_loss: a deep field is read by the type of its object, so of every object of the type. Read from the text of the rule, rows not measured").
 shape_ok(want_run, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(eff_on, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
-shape_ok(field_sub, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
 shape_ok(hands, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
-shape_ok(in_obj, instances_meet, "known_loss: a parameter holds what every call hands it, through a chain of parameters. Read from the text of the rule, rows not measured").
 shape_ok(recv, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
 shape_ok(run, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
-shape_ok(sub, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
 
 -- costly shapes nobody has looked at yet (w_lint_unread_rows): a row that is looked at takes a reason or goes
 shape_ok(may_leave, closure_wide_end, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
@@ -109,3 +106,10 @@ shape_ok(sub, twin_bodies, "unread: found when the lint first ran over this mode
 shape_ok(ty_named, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(type_name, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(val, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(sink, instance_lost, "one_fact_of_the_class: what a function does to its own parameter it does at every call. Read from the text of the rule, rows not measured").
+shape_ok(denotes, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(eff_ask, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(eff_on, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(fv, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(path_text, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(val, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").

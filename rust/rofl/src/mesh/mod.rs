@@ -2439,7 +2439,7 @@ pub fn main(args: Vec<String>) {
                                     continue;
                                 }
                                 if Worker::is_inserts(&m.data) {
-                                    wk.take_inserts(t, &m.data);
+                                    wk.take_inserts(t, m.data);
                                     seal_caps.entry(t).or_insert_with(|| cap.retain_least(0).unwrap());
                                 } else {
                                     // what waits for its round is held as a column: past the wall, on disk
