@@ -408,7 +408,8 @@ if (isMain) {
   }
   if (argv[0] === 'translate') {
     const m = argv.indexOf('--model'), c = choose(m > 0 ? argv[m + 1] : undefined);
-    if (c.error || c.refused) { console.error(`${named}: ${c.error ?? c.refused}`); process.exit(2); }
+    const cells = cellsOf(readFileSync(named, 'utf8')), asks = cells.some((x) => x.kind === 'natural' && !translated(cells, x) && x.text.trim());
+    if (asks && (c.error || c.refused)) { console.error(`${named}: ${c.error ?? c.refused}`); process.exit(2); }
     const at = argv.indexOf('--root'), root = at > 0 ? argv[at + 1] : undefined, cwd = realpathSync(process.cwd());
     const r = await translate(named, llm(c), { root: root ? path.resolve(root) : path.relative(cwd, realpathSync(named)).startsWith(`..${path.sep}`) ? undefined : cwd });
     console.log(r.said.join('\n'));

@@ -276,13 +276,14 @@ pub static HANDED_RESUME: std::sync::Mutex<Option<Result<Vec<u64>, &'static str>
 pub static RESUMED: std::sync::Mutex<Option<Result<String, String>>> = std::sync::Mutex::new(None);
 /// `--budget`'s value: a time (`90s`, `30m`, `1h`) in milliseconds, else the steps.
 pub fn clock_ms(v: &str) -> Result<u64, u64> {
+    let refused = || -> ! { quit(1, format!("--budget takes steps, or a time as 90s, 30m, 1h, not {v:?}")) };
     let unit = match v.chars().last() {
         Some('s') => 1_000,
         Some('m') => 60_000,
         Some('h') => 3_600_000,
-        _ => return Err(v.parse().unwrap_or_else(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))),
+        _ => return Err(v.parse().unwrap_or_else(|_| refused())),
     };
-    v[..v.len() - 1].parse::<u64>().map(|n| n * unit).map_err(|_| quit(2, format!("--budget {v}: steps, or a time as 90s, 30m, 1h")))
+    Ok(v[..v.len() - 1].parse::<u64>().unwrap_or_else(|_| refused()) * unit)
 }
 
 /// `rofl load --budget 1h`: the clock wall of the first world evaluated, in milliseconds.
@@ -358,9 +359,15 @@ pub(crate) fn round_run(args: Vec<String>) -> Result<(), String> {
     // (a live world, which a process of its own could not hand back, also makes its rounds here)
     if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 || plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) {
         let code = inside(args);
+        if code == IO_IN_ROUND {
+            quit(unread_code(), String::new());
+        }
         return (code == 0).then_some(()).ok_or_else(|| format!("exit status: {code}"));
     }
     let st = me("a round").args(args).stdout(std::process::Stdio::null()).status().map_err(|e| e.to_string())?;
+    if st.code() == Some(IO_IN_ROUND) {
+        quit(unread_code(), String::new());
+    }
     st.success().then_some(()).ok_or_else(|| st.to_string())
 }
 
@@ -431,6 +438,35 @@ fn blamed(s: &mut crate::session::Session, files: &[String]) -> String {
         _ if must.len() == on.len() => "\n  every such cycle goes through each of these: the last of them written closed it, and any one taken out opens it".to_string(),
         _ => format!("\n  every such cycle goes through {}: the last of these written closed it, and any one taken out opens it", must.join(" and ")),
     }
+}
+
+/// How a round says to the run that made it that a file failed, which it has named on stderr: a refusal of the world
+/// ends with 2 too, and some rounds may be refused.
+const IO_IN_ROUND: i32 = 74;
+
+fn unread_code() -> i32 {
+    let round = ["--wfs-round", "--shrug-round", "--cells-round", "--ds-round", "--widen-round", "--below-of"];
+    if argv().any(|a| round.contains(&a.as_str())) { IO_IN_ROUND } else { 2 }
+}
+
+/// The run ends naming the file it could not read or write: what it would have held is never taken for nothing.
+pub(crate) fn file_failed(f: &std::path::Path, e: impl std::fmt::Display) -> ! {
+    quit(unread_code(), format!("{}: {e}", f.display()))
+}
+
+/// The text of a file the evaluation goes on from.
+pub(crate) fn text_of_file(f: impl AsRef<std::path::Path>) -> String {
+    std::fs::read_to_string(&f).unwrap_or_else(|e| file_failed(f.as_ref(), e))
+}
+
+/// A file the evaluation goes on from, written whole.
+pub(crate) fn put(f: impl AsRef<std::path::Path>, text: impl AsRef<[u8]>) {
+    std::fs::write(&f, text).unwrap_or_else(|e| file_failed(f.as_ref(), e));
+}
+
+/// This binary, to be run again.
+fn this_binary() -> std::process::Command {
+    std::process::Command::new(std::env::current_exe().unwrap_or_else(|e| file_failed(std::path::Path::new("the rofl binary itself"), e)))
 }
 
 /// How many `scoped` evaluations are under way: one runs in this process alone, never as a process of a cluster.
@@ -734,7 +770,7 @@ pub fn declined(why: &str) -> ! {
             }
         }
         eprintln!("the kept world is not taken on ({why}): computed anew");
-        let st = std::process::Command::new(std::env::current_exe().expect("the binary")).args(std::env::args().skip(1)).env("ROFL_MESH_ANEW", "1").status();
+        let st = this_binary().args(std::env::args().skip(1)).env("ROFL_MESH_ANEW", "1").status();
         std::process::exit(st.ok().and_then(|s| s.code()).unwrap_or(70));
     }
     quit(3, format!("then: not by delta: {why}"));
@@ -783,7 +819,8 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let f = crate::tmp::at(&format!("rofl-tick-{n}.rofl"));
         let cf = crate::tmp::at(&format!("rofl-tick-{n}.carried"));
-        std::fs::write(&f, &st.staged).and_then(|_| std::fs::write(&cf, &st.carried)).expect("the tick a session reached written for mesh");
+        put(&f, &st.staged);
+        put(&cf, &st.carried);
         (f, cf, st.at)
     });
     // (a world's walls and mode, as `rofl serve` gives them: one worker below the serve default, so a wall falls alike)
@@ -964,7 +1001,7 @@ fn me(kind: &str) -> std::process::Command {
     if INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 {
         quit(70, format!("a run inside another went to a round of its own process ({:?})", ARGV.lock().unwrap()));
     }
-    let mut c = std::process::Command::new(std::env::current_exe().unwrap());
+    let mut c = this_binary();
     c.arg("mesh");
     c
 }
@@ -1370,7 +1407,7 @@ pub fn main(args: Vec<String>) {
     // the relations a world below feeds: what its own rules conclude, a declaration the kernel reads left out
     let fed: std::collections::BTreeSet<String> = match &below_of {
         Some((theirs, _)) => {
-            let theirs: std::collections::BTreeSet<String> = std::fs::read_to_string(theirs).unwrap_or_default().lines().map(String::from).collect();
+            let theirs: std::collections::BTreeSet<String> = text_of_file(theirs).lines().map(String::from).collect();
             rules
                 .iter()
                 .filter(|r| !theirs.contains(&r.text) && !r.head.rel.starts_with('$') && !r.head.rel.contains("$wfs[") && !["semantics[", "sealed[", "stratum["].iter().any(|d| r.head.rel.starts_with(d)))
@@ -1501,7 +1538,7 @@ pub fn main(args: Vec<String>) {
     if let Some(f) = &explained {
         let d = val::dict();
         let mut rows = Vec::new();
-        for l in std::fs::read_to_string(f).unwrap_or_default().lines() {
+        for l in text_of_file(f).lines() {
             let x: Vec<&str> = l.splitn(4, '\t').collect();
             let line = String::from_utf8((0..x[3].len() / 2).map(|i| u8::from_str_radix(&x[3][2 * i..2 * i + 2], 16).unwrap()).collect()).unwrap();
             rows.extend([x[0].parse::<u64>().unwrap(), x[1].parse().unwrap(), val::int(x[2].parse().unwrap()), d.str(&line)]);
@@ -1835,7 +1872,7 @@ pub fn main(args: Vec<String>) {
             }
             out.push_str(&format!("\t#{}\n", r.text));
         }
-        std::fs::write(f, out).unwrap();
+        put(f, out);
     }
     if eval::trace() {
         eprintln!("rss after reading: {} MB", rss_mb());
@@ -2864,7 +2901,7 @@ pub fn main(args: Vec<String>) {
             if let Some(s) = session.as_mut() {
                 text.push_str(&s.eval.kernel_profile());
             }
-            std::fs::write(out, text).expect("--profile-round OUT");
+            put(out, text);
             quit(0, String::new());
         }
     }
@@ -3249,7 +3286,7 @@ pub fn main(args: Vec<String>) {
                     if std::env::var_os("MESH_TRACE").is_some() {
                         eprintln!("answers of round {round}:\n{text}");
                     }
-                    std::fs::write(&f, text).expect("answers written");
+                    put(&f, text);
                     if hand {
                         // (in this process: the world evaluated again with the answers is the one handed back)
                         let mut again: Vec<String> = argv().collect();
@@ -3584,7 +3621,7 @@ pub fn main(args: Vec<String>) {
             }
         }
         let f = crate::tmp::at(&format!("mesh-staged-{ticks}.rofl"));
-        std::fs::write(&f, out).unwrap();
+        put(&f, out);
         let mut args: Vec<String> = Vec::new();
         let mut it = argv();
         while let Some(a) = it.next() {
@@ -3718,7 +3755,7 @@ pub fn main(args: Vec<String>) {
         }
         // the world again, with the answers as facts its rules read
         let f = crate::tmp::at("mesh-explained");
-        std::fs::write(&f, out).unwrap();
+        put(&f, out);
         let mut args: Vec<String> = argv().filter(|a| a != "--explain").collect();
         for r in requests.chunks(2) {
             let mut q = String::new();
@@ -3754,7 +3791,7 @@ static KERNEL_HEADS: Slot<crate::mesh::HashSet<String>> = Slot::new();
 /// The heads of boot.rofl's rules that no rule of the world's own concludes.
 fn kernel_heads(f: &str, rules: &[plan::RRule]) -> crate::mesh::HashSet<String> {
     let base = |r: &str| r.split('[').next().unwrap_or_default().to_string();
-    let text = std::fs::read_to_string(f).unwrap_or_default();
+    let text = text_of_file(f);
     let mut boot = Vec::new();
     for chunk in crate::rofl_parse::pieces(&text, 1 << 18) {
         let mut h = crate::term::Heap::default();
@@ -3770,7 +3807,7 @@ fn kernel_heads(f: &str, rules: &[plan::RRule]) -> crate::mesh::HashSet<String> 
 }
 
 fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) {
-    let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).unwrap_or_else(|e| panic!("{f}: {e}"))).collect();
+    let texts: Vec<String> = files.iter().map(text_of_file).collect();
     let mut chunks: Vec<&str> = Vec::new();
     for t in &texts {
         chunks.extend(crate::rofl_parse::pieces(t, 1 << 18));

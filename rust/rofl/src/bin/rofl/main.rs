@@ -286,6 +286,9 @@ fn main() {
     let verb = matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise" | "load"));
     memory::watch(verb.then(|| args.iter().any(|a| a == "--json")));
     if matches!(args.first().map(String::as_str), Some("ask" | "why" | "whynot" | "excise")) { progress::tell(); }
+    // stdout that takes no more, `print!` says by a panic of its own words: no fault of the engine
+    let said = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |p| if stdout_failed(p.payload()).is_none() { said(p) }));
     // a panic is the engine's own fault, never a refusal; a run of mesh inside another that ended says how
     if let Err(p) = std::panic::catch_unwind(|| run(args)) {
         match p.downcast::<rofl::mesh::Quit>() {
@@ -295,8 +298,21 @@ fn main() {
                 }
                 std::process::exit(q.0);
             }
-            Err(_) => std::process::exit(load::DEFECT),
+            Err(p) => {
+                let Some(e) = stdout_failed(&*p) else { std::process::exit(load::DEFECT) };
+                // (a reader that closed the pipe, as `head` does, took what it wanted)
+                if !e.starts_with("Broken pipe") {
+                    eprintln!("stdout: {e}; the answer was not written whole");
+                }
+                rofl::tmp::leave();
+                std::process::exit(load::PARTIAL)
+            }
         }
     }
     rofl::tmp::leave();
+}
+
+/// Why `print!` could not write, where that is what the panic says.
+fn stdout_failed(p: &(dyn std::any::Any + Send)) -> Option<&str> {
+    p.downcast_ref::<String>()?.strip_prefix("failed printing to stdout: ")
 }
