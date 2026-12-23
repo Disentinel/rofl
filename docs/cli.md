@@ -1611,7 +1611,7 @@ nothing outside (they build without an operating system), nor does what std defi
 standard stream has the effect `rs_io` gives. A method call is typed from what made its receiver (a std call's return
 type, `?`, a local, a parameter's or a field's declared type), else said by its name only when no std owner of the name
 is loud and no library outside std made the value. `rs_unsaid[effect](Mod, Owner, Name)` is the work list. Checked by
-`npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 21 pass, 0 unknown, 0 wrong of 21.
+`npm test` as `rust_oracle` (`examples/rust/oracle`, `oracle.rofl`): 24 pass, 0 unknown, 0 wrong of 24.
 **What a Rust function does with its inputs**: `summary[rust](F, In, Out)` of `@rust`
 (`domains/cs/software/code/rust/summaries.rofl`, over flow.rofl's `copy` and `wrap`), said once for every call of F: the
 value its input In (a parameter's pattern, `self` as F itself, a field `fld(S, Key)` it reads) is given may be, unchanged
