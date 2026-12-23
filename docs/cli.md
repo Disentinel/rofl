@@ -205,7 +205,7 @@ byte over every world `npm test` loads, refusals included.
 
 **`--json`** prints each answer as one line in the shape `rofl serve` answers:
 `{"ok":true,"vars","rows","keys","shrugs","places","partial"}` for an ask,
-`{"ok":true,"text"}` for a why, `{"ok":true,"holds","text"}` for a whynot,
+`{"ok":true,"text","partial"}` for a why, `{"ok":true,"holds","text"}` for a whynot,
 `{"ok":true,"removed","added"}` for an excise, `{"ok":false,"error"}` for a
 refused question. With no question it prints `{"ok":true,"state","partial"}`.
 A run that ends before answering prints `{"ok":false,"error","exit"}`.
