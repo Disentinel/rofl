@@ -1456,18 +1456,22 @@ view keyed_calls_out(F).
 keyed_calls_out[code](F) :- eff_calls[code](F, G), at[tree](F, File, _), not at[tree](G, File, _).
 keyed_crosses[code](F) :- keyed_calls_out[code](F).
 keyed_crosses[code](F) :- eff_calls[code](F, G), keyed_crosses[code](G).
-keyed_hand_need[code](G) :- keyed_runs_m[code](G, _).
+-- the functions any of them is reached from, asked once and not once for each it reaches
+keyed_above[code](M) :- keyed_target[code](M).
+keyed_above[code](F) :- eff_calls[code](F, G), keyed_above[code](G).
+keyed_hand_need[code](G) :- keyed_above[code](G).
 keyed_hand_need[code](G) :- keyed_once_need[code](G).
 keyed_hand_need[code](I) :- keyed_once_need[code](G), class_method_of[flow](CD, G), inst_of[flow](I, CD).
-keyed_hand_need[code](I) :- keyed_runs_m[code](G, _), class_method_of[flow](CD, G), inst_of[flow](I, CD).
+keyed_hand_need[code](I) :- keyed_above[code](G), class_method_of[flow](CD, G), inst_of[flow](I, CD).
 keyed_handed[code](V) :- keyed_hand_need[code](V), handed_out[flow](V).
 keyed_handed[code](V) :- keyed_hand_need[code](V), node_of[flow](A, V), arg_at[flow](Q, _, A), runs_unknown[code](Q).
 keyed_handed[code](V) :- keyed_hand_need[code](V), node_of[flow](O, V), object_of[code](N, O),
                          callee_of[code](Q, N), runs_unknown[code](Q).
-keyed_open_to[code](M) :- keyed_runs_m[code](G, M), keyed_handed[code](G).
-keyed_open_to[code](M) :- keyed_runs_m[code](G, M), entry_point[code](G), not class_method_of[flow](_, G).
-keyed_open_to[code](M) :- keyed_runs_m[code](G, M), class_method_of[flow](CD, G), not access[type](G, own),
+keyed_open_to[code](G) :- keyed_above[code](G), keyed_handed[code](G).
+keyed_open_to[code](G) :- keyed_above[code](G), entry_point[code](G), not class_method_of[flow](_, G).
+keyed_open_to[code](G) :- keyed_above[code](G), class_method_of[flow](CD, G), not access[type](G, own),
                           inst_of[flow](I, CD), keyed_handed[code](I).
+keyed_open_to[code](G) :- keyed_open_to[code](F), eff_calls[code](F, G), keyed_above[code](G).
 keyed_noisy[code](C, K) :- keyed_between[code](C, K, Q), keyed_again[code](C, K, M), may_run[code](Q, M).
 keyed_noisy[code](C, K) :- keyed_between[code](C, K, Q), keyed_again[code](C, K, M), may_run[code](Q, G),
                            keyed_runs_m[code](G, M).

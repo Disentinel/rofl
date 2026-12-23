@@ -1699,6 +1699,7 @@ pub fn main(args: Vec<String>) {
             // a lattice a wall may cut is judged for improving cycles by its first derivations
             let walled_lattice = p.budget > 0 && p.rels.iter().any(|r| r.lat.is_some());
             p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
+            p.tell = p.wit || eval::PROFILE.load(std::sync::atomic::Ordering::Relaxed);
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();

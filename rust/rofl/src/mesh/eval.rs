@@ -2181,7 +2181,7 @@ impl Cx {
             Ins::New(i) => i,
             Ins::Held(i) => {
                 if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
-                    if let Some(a) = pf.again.get_mut(r as usize) {
+                    if let Some(a) = pf.again.get_mut((r & 0xffff_ffff) as usize) {
                         *a += 1;
                     }
                 }
@@ -2213,7 +2213,7 @@ impl Cx {
             *c += 1;
         }
         if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
-            if let Some(a) = pf.fresh.get_mut(r as usize) {
+            if let Some(a) = pf.fresh.get_mut((r & 0xffff_ffff) as usize) {
                 *a += 1;
             }
         }
@@ -2630,8 +2630,8 @@ impl Cx {
             self.stats.sent += 1;
             self.out_hop[o].push(DER | if self.negseed { NEGBIT } else { 0 } | rel as u64);
             self.out_hop[o].extend_from_slice(row);
-            if prog.wit {
-                self.out_hop[o].extend_from_slice(wit);
+            if prog.tell {
+                self.out_hop[o].extend_from_slice(if wit.is_empty() { &[AXIOM] } else { wit });
             }
         }
     }
@@ -2792,6 +2792,9 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
         let mut wit = std::mem::take(&mut cx.wbuf);
         if prog.wit {
             cx.witness(prog, plan.rule, &mut wit);
+        } else if prog.tell {
+            wit.clear();
+            wit.push(plan.rule as u64);
         }
         cx.emit(prog, rule.head.rel, &row[..n], cur, &wit);
         cx.wbuf = wit;
@@ -5459,7 +5462,7 @@ impl Worker {
                     let rel = (h & !KIND & !NEGBIT) as usize;
                     self.cx.negseed = h & NEGBIT != 0;
                     let w = prog.rels[rel].arity;
-                    let nw = if prog.wit { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
+                    let nw = if prog.tell { 1 + (data[i + 1 + w] >> 32) as usize } else { 0 };
                     if !prog.doms.is_empty() && prog.doms.contains_key(&rel) && !self.cx.dom_ready.contains(&rel) {
                         // a value of a subsumptive relation sent before this worker read its dominance's rows
                         self.cx.dom_wait.push((rel, data[i + 1..i + 1 + w].to_vec(), cur, data[i + 1 + w..i + 1 + w + nw].to_vec()));

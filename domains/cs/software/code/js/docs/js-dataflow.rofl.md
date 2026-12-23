@@ -3740,19 +3740,19 @@ Declared as facts:
 1. if [`keyed_calls_out`](#keyed_calls_out)(F);
 2. if F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_crosses`](#keyed_crosses)(G).
 
-<a id="keyed_hand_need"></a>`keyed_hand_need`(G) if [`keyed_runs_m`](#keyed_runs_m)(G, something).
+> the functions any of them is reached from, asked once and not once for each it reaches
 
-`keyed_hand_need`(G) if [`keyed_once_need`](#keyed_once_need)(G).
+<a id="keyed_above"></a>`keyed_above`(M) either:
+
+1. if [`keyed_target`](#keyed_target)(M);
+2. if M [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_above`](#keyed_above)(G).
+
+<a id="keyed_hand_need"></a>`keyed_hand_need`(G) if [`keyed_above`/`keyed_once_need`](#keyed_above)(G).
 
 `keyed_hand_need`(I) if all of:
-  - [`keyed_once_need`](#keyed_once_need)(G);
-  - a class CD [has the method](#class_method_of) G;
-  - a node I [stands for an instance of](#inst_of) CD.
-
-`keyed_hand_need`(I) if all of:
-  - [`keyed_runs_m`](#keyed_runs_m)(G, something);
-  - a class CD [has the method](#class_method_of) G;
-  - a node I [stands for an instance of](#inst_of) CD.
+ - [`keyed_once_need`/`keyed_above`](#keyed_once_need)(G);
+ - a class CD [has the method](#class_method_of) G;
+ - a node I [stands for an instance of](#inst_of) CD.
 
 <a id="keyed_handed"></a>`keyed_handed`(V) either:
 
@@ -3769,19 +3769,23 @@ Declared as facts:
    - [the callee](js-callgraph.rofl.md#callee_of) of a call Q is a node N;
    - [`runs_unknown`](#runs_unknown)(Q).
 
-<a id="keyed_open_to"></a>`keyed_open_to`(M) either:
+<a id="keyed_open_to"></a>`keyed_open_to`(G) either:
 
-1. if [`keyed_runs_m`](#keyed_runs_m)(G, M) and [`keyed_handed`](#keyed_handed)(G);
+1. if [`keyed_above`](#keyed_above)(G) and [`keyed_handed`](#keyed_handed)(G);
 2. if all of:
-   - [`keyed_runs_m`](#keyed_runs_m)(G, M);
+   - [`keyed_above`](#keyed_above)(G);
    - G [is an entry point](js-controlflow.rofl.md#entry_point);
    - unless some class [has the method](#class_method_of) G;
 3. if all of:
-   - [`keyed_runs_m`](#keyed_runs_m)(G, M);
+   - [`keyed_above`](#keyed_above)(G);
    - a class CD [has the method](#class_method_of) G;
    - a node I [stands for an instance of](#inst_of) CD;
    - [`keyed_handed`](#keyed_handed)(I);
-   - unless [`access`](#access)(G, `own`).
+   - unless [`access`](#access)(G, `own`);
+4. if all of:
+   - [`keyed_open_to`](#keyed_open_to)(F);
+   - a node F [has a call to](js-effects.rofl.md#eff_calls) G;
+   - [`keyed_above`](#keyed_above)(G).
 
 <a id="keyed_noisy"></a>`keyed_noisy`(C, K) either:
 

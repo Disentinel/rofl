@@ -128,7 +128,9 @@ impl Hot {
 pub struct RuleCost {
     pub rule: Sym,
     pub work: u64,
+    /// the facts it was first to conclude, and how often it concluded one
     pub new: u64,
+    pub conc: u64,
     pub fires: u64,
     /// the steps of the budget its firings took
     pub budget: u64,
@@ -242,7 +244,7 @@ impl Eval {
             let work: u64 = prems.iter().map(|p| p.asked + p.read).sum();
             let budget = self.cost.steps_by_rule.get(&r.id).copied().unwrap_or(0);
             if work > 0 || budget > 0 {
-                out.push(RuleCost { rule: r.id, work, new: self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0), fires: self.cost.fires_by_rule.get(&r.id).copied().unwrap_or(0), budget, prems });
+                out.push(RuleCost { rule: r.id, work, new: self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0), conc: self.cost.new_by_rule.get(&r.id).copied().unwrap_or(0), fires: self.cost.fires_by_rule.get(&r.id).copied().unwrap_or(0), budget, prems });
             }
         }
         out.sort_by(|a, b| b.work.cmp(&a.work).then_with(|| self.h.name(a.rule).cmp(self.h.name(b.rule))));
@@ -254,7 +256,7 @@ impl Eval {
     /// evaluation*): per premise `width` (partial rows that asked it), `read`, `yield` (rows that met them) and
     /// `widest`; per rule `fires` and `conc` (the facts it concluded). The rules are this world's, read by their ids.
     pub fn rule_costs_of_profile(&self, profile: &str) -> Vec<RuleCost> {
-        let mut by: HashMap<String, (u64, u64, std::collections::BTreeMap<usize, [u64; 4]>)> = HashMap::new();
+        let mut by: HashMap<String, (u64, u64, u64, std::collections::BTreeMap<usize, [u64; 4]>)> = HashMap::new();
         let mut hot: HashMap<(String, usize), (u64, u64, Vec<(usize, String)>)> = HashMap::new();
         for line in profile.lines().filter(|l| l.starts_with("hot[profile](")) {
             // hot[profile](Id, K, Asks, Rows, "C=V; C=V")
@@ -277,13 +279,14 @@ impl Eval {
             match (rel, args.len(), num(1), num(2)) {
                 ("fires", 2, Some(n), _) => e.0 = n,
                 ("conc", 2, Some(n), _) => e.1 = n,
-                (_, 3, Some(k), Some(n)) if slot < 4 => e.2.entry(k as usize).or_default()[slot] = n,
+                ("fresh", 2, Some(n), _) => e.2 = n,
+                (_, 3, Some(k), Some(n)) if slot < 4 => e.3.entry(k as usize).or_default()[slot] = n,
                 _ => {}
             }
         }
         let mut out: Vec<RuleCost> = Vec::new();
         for r in &self.rules {
-            let Some((fires, fresh, ps)) = by.get(self.h.name(r.id)) else { continue };
+            let Some((fires, conc, fresh, ps)) = by.get(self.h.name(r.id)) else { continue };
             let prems: Vec<PremSaid> = ps.iter().filter(|(k, _)| **k >= 1).map(|(k, c)| {
                 let mut text = String::new();
                 if let Some(b) = r.clause.body.get(k - 1) {
@@ -294,7 +297,7 @@ impl Eval {
             }).collect();
             let work: u64 = prems.iter().map(|p| p.asked + p.read).sum();
             if work > 0 {
-                out.push(RuleCost { rule: r.id, work, new: *fresh, fires: *fires, budget: 0, prems });
+                out.push(RuleCost { rule: r.id, work, new: *fresh, conc: *conc, fires: *fires, budget: 0, prems });
             }
         }
         out.sort_by(|a, b| b.work.cmp(&a.work).then_with(|| self.h.name(a.rule).cmp(self.h.name(b.rule))));
