@@ -78,8 +78,8 @@ reads_at[typed](N, H, S) :- member_node_v[flow](N), object_of[code](N, O), decla
                             up[typed](T, H), member_type_at[flow](H, Key, S).
 calls_at[typed](C, H, S) :- declared_call[flow](C, T, Key), up[typed](T, H), method_ret_at[flow](H, Key, S).
 -- a field declared by its initialiser alone
-place[typed](N, Y) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), selects[flow](N, Key),
-                      up[typed](T, H), field_init[flow](H, Key, V), place[typed](V, Y).
+place[typed](N, Y) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), up[typed](T, H),
+                      selects[flow](N, Key), field_init[flow](H, Key, V), place[typed](V, Y).
 
 -- WHAT HANDS AN ARGUMENT BACK: a member whose type is a type parameter of its class (`get(): T` of `Box<T>`), a
 -- library member that returns one (lib_returns_arg: `Map.get`, `Array.pop`), an element (`xs[0]`, `for ... of`), what
@@ -89,8 +89,9 @@ param_named[typed](H, S, I) :- stated[typed](S, Y), passes[type](Y, N), ref[type
 in_type[typed](H, S) :- method_ret_at[flow](H, _, S).
 in_type[typed](H, S) :- member_type_at[flow](H, _, S).
 arg_of[typed](E, I, Z) :- place[typed](E, Y), arg_type[code](Y, I, X), peel[code](X, Z).
-place[typed](C, Z) :- calls_at[typed](C, H, S), param_named[typed](H, S, I), member_call[flow](C, R, _), arg_of[typed](R, I, Z).
-place[typed](N, Z) :- reads_at[typed](N, H, S), param_named[typed](H, S, I), object_of[code](N, R), arg_of[typed](R, I, Z).
+place[typed](C, Z) :- calls_at[typed](C, H, S), member_call[flow](C, R, _), param_named[typed](H, S, I),
+                      arg_of[typed](R, I, Z).
+place[typed](N, Z) :- reads_at[typed](N, H, S), object_of[code](N, R), param_named[typed](H, S, I), arg_of[typed](R, I, Z).
 lib_call[typed](C, R, P, Key) :- member_call[flow](C, R, Key), declared_lib[flow](R, P).
 lib_proto_arg[typed](P, Key, I) :- lib_returns_arg(G, Key, I), lib_global_prototype(G, P).
 lib_proto_callback[typed](P, Key, I, J, K) :- lib_callback_arg(G, Key, I, J, K), lib_global_prototype(G, P).
@@ -106,8 +107,9 @@ place[typed](N, Z) :- computed_key[code](N, _), object_of[code](N, O), declared_
 place[typed](E, Z) :- awaits[value](E, X), declared_lib[flow](X, promise), arg_of[typed](X, 0, Z).
 
 -- an entry of a map, `for (const [k, v] of map)`
-place[typed](E, Z) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declared_lib[flow](X, map), declarator_id[code](D, P),
-                      oxc_c[ast_oxc](P, elements, I, B), arg_of[typed](X, I, Z), pat_local[code](D, Local, B, File), binder_read[code](D, Local, File, E).
+place[typed](E, Z) :- entry_read[typed](X, I, E), declared_lib[flow](X, map), arg_of[typed](X, I, Z).
+entry_read[typed](X, I, E) :- iterates[value](_, Left, X), nth[tree](Left, 0, D), declarator_id[code](D, P),
+                              oxc_c[ast_oxc](P, elements, I, B), pat_local[code](D, Local, B, File), binder_read[code](D, Local, File, E).
 -- a key the code computes, of a type that takes any key (`{ [k: string]: X }`, `Record<string, X>`)
 reads_at[typed](N, H, S) :- computed_key[code](N, _), object_of[code](N, O), declared[flow](O, T), up[typed](T, H), any_key[flow](H, S).
 in_type[typed](H, S)     :- any_key[flow](H, S).
@@ -139,7 +141,8 @@ sig_place[typed](S, P)      :- own_param[typed](S, _, _), sig_param[typed](S, _,
 -- the K-th type parameter of the function C calls, at C
 given[typed](C, K, Z)    :- sig_at[typed](C, S), own_param[typed](S, K, _), arg_type[code](C, K, X), peel[code](X, Z).
 given[typed](C, K, Y)    :- arg_says[typed](C, K, A), place[typed](A, Y).
-given[typed](C, K, Z)    :- sig_at[typed](C, S), says_in[typed](S, X, J, K), sig_param[typed](S, I, X), arg_node[code](C, I, A), arg_of[typed](A, J, Z).
+given[typed](C, K, Z)    :- sig_at[typed](C, S), sig_param[typed](S, I, X), arg_node[code](C, I, A),
+                            says_in[typed](S, X, J, K), arg_of[typed](A, J, Z).
 arg_says[typed](C, K, A) :- sig_at[typed](C, S), says_own[typed](S, X, K), sig_param[typed](S, I, X), arg_node[code](C, I, A).
 place[typed](C, Z)       :- sig_at[typed](C, S), says_own[typed](S, S, K), given[typed](C, K, Z).
 same_as[typed](C, A)     :- sig_at[typed](C, S), says_own[typed](S, S, K), arg_says[typed](C, K, A).
@@ -189,10 +192,10 @@ declared[flow](C, T) :- declared_call[flow](C, K, Key), below[typed](K2, K), bas
                         method_ret_at[flow](B, Key, S), param_named[typed](B, S, I).
 
 -- THE CALLS: every implementation the receiver's type stands for
-dispatch[typed](C, M) :- declared_call[flow](C, T, Key), below[typed](T, K), impl[typed](K, Key, M).
-dispatch[typed](C, M) :- member_call[flow](C, R, Key), part_at[typed](R, T), below[typed](T, K), impl[typed](K, Key, M).
+dispatch[typed](C, M) :- below[typed](T, K), declared_call[flow](C, T, Key), impl[typed](K, Key, M).
+dispatch[typed](C, M) :- part_at[typed](R, T), below[typed](T, K), member_call[flow](C, R, Key), impl[typed](K, Key, M).
 -- a member that is a function held in a field (`readonly onDidClose = this.emitter.event`, called `m.onDidClose(cb)`)
-dispatch[typed](C, F) :- declared_call[flow](C, T, Key), below[typed](T, K), field_fn[typed](K, Key, F).
+dispatch[typed](C, F) :- below[typed](T, K), declared_call[flow](C, T, Key), field_fn[typed](K, Key, F).
 field_fn[typed](K, Key, F) :- field_of[flow](K, Key, P, V), not static[value](P), node_of[flow](V, F), fn_value[flow](F).
 -- an object literal written where a type is declared is a value of that type (`const log: ILog = { info() {} }`)
 sub_type[typed](O, T) :- obj_lit[code](O), obj_typed[typed](O, X), names_type[flow](X, T).

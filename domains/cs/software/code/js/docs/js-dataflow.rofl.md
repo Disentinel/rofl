@@ -39,7 +39,7 @@ Reads:
 - from js-controlflow, in the code: [accessor_read](js-controlflow.rofl.md#accessor_read), [arm_first](js-controlflow.rofl.md#arm_first), [async_body](js-controlflow.rofl.md#async_body), [completes_abruptly](js-controlflow.rofl.md#completes_abruptly), [declares_export](js-controlflow.rofl.md#declares_export), [entry_point](js-controlflow.rofl.md#entry_point), [in_fn](js-controlflow.rofl.md#in_fn), [written_member](js-controlflow.rofl.md#written_member)
 - from js-controlflow, in the execution: [suspends](js-controlflow.rofl.md#suspends)
 - from js-controlflow: [caught_value](js-controlflow.rofl.md#caught_value)
-- from js-effects, in the code: [eff_calls](js-effects.rofl.md#eff_calls), [eff_loop](js-effects.rofl.md#eff_loop)
+- from js-effects, in the code: [eff_calls](js-effects.rofl.md#eff_calls), [eff_loop](js-effects.rofl.md#eff_loop), [eff_ring](js-effects.rofl.md#eff_ring)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the code: [es_global_construct](js-globals.rofl.md#es_global_construct), [es_static](js-globals.rofl.md#es_static), [es_static_call](js-globals.rofl.md#es_static_call)
 - from js-globals: [es_instance](js-globals.rofl.md#es_instance)
@@ -50,8 +50,6 @@ Reads:
 - from js-text, in the walk: [callee](js-text.rofl.md#callee), [getter](js-text.rofl.md#getter), [has](js-text.rofl.md#has), [param](js-text.rofl.md#param), [setter](js-text.rofl.md#setter)
 - from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
 - from outside these files, in the code:
-  - <a id="dreach"></a>`dreach`
-  - <a id="eff_reaches"></a>A node F reaches by calling a node G (`eff_reaches(F, G)`)
   - <a id="keyed_upstream"></a>`keyed_upstream`
   - <a id="scope_of"></a>`scope_of`
 - from outside these files:
@@ -3716,9 +3714,9 @@ Declared as facts:
 <a id="keyed_runs_m"></a>`keyed_runs_m`(M, M) if [`keyed_target`](#keyed_target)(M).
 
 > what a call may run, asked backwards from the functions in question along
-> the call graph (`eff_reaches` is reach inside its cycles only)
+> the call graph
 
-`keyed_runs_m`(F, M) if a node F [reaches by calling](#eff_reaches) a node M and [`keyed_target`](#keyed_target)(M).
+`keyed_runs_m`(F, M) if a node F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_runs_m`](#keyed_runs_m)(G, M).
 
 <a id="keyed_runs_out"></a>`keyed_runs_out`(F) either:
 
@@ -3840,12 +3838,14 @@ Declared as facts:
    - [`eff_loop`](js-effects.rofl.md#eff_loop)(Lp);
    - unless a node Q [is inside a function](js-controlflow.rofl.md#in_fn).
 
+<a id="keyed_twice"></a>`keyed_twice`(G) if all of:
+  - [`keyed_once_need`](#keyed_once_need)(G);
+  - N is the number of Q such that ([`keyed_called_at`](#keyed_called_at)(G, Q));
+  - N > 1.
+
 <a id="keyed_many"></a>`keyed_many`(G) either:
 
-1. if all of:
-   - [`keyed_called_at`](#keyed_called_at)(G, Q1);
-   - [`keyed_called_at`](#keyed_called_at)(G, Q2);
-   - Q1 differs from Q2;
+1. if [`keyed_twice`](#keyed_twice)(G);
 2. if [`keyed_called_at`](#keyed_called_at)(G, Q) and [`keyed_looped`](#keyed_looped)(Q);
 3. if [`keyed_caller`](#keyed_caller)(G, something, F) and [`keyed_many`](#keyed_many)(F);
 4. if [`keyed_overlap`](#keyed_overlap)(G).
@@ -3871,17 +3871,14 @@ Declared as facts:
 <a id="keyed_overlap"></a>`keyed_overlap`(G) either:
 
 1. if [`keyed_unknown_call`](#keyed_unknown_call)(G);
-2. if all of:
-   - [`keyed_left`](#keyed_left)(G, Q1);
-   - [`keyed_called_at`](#keyed_called_at)(G, Q2);
-   - Q1 differs from Q2;
+2. if [`keyed_left`](#keyed_left)(G, something) and [`keyed_twice`](#keyed_twice)(G);
 3. if [`keyed_left`](#keyed_left)(G, Q) and [`keyed_looped`](#keyed_looped)(Q);
 4. if all of:
    - [`keyed_left`](#keyed_left)(G, Q);
    - [`keyed_caller`](#keyed_caller)(G, Q, F);
    - [`keyed_many`](#keyed_many)(F);
 5. if [`keyed_caller`](#keyed_caller)(G, something, F) and [`keyed_overlap`](#keyed_overlap)(F);
-6. if [`keyed_once_need`](#keyed_once_need)(G) and G [reaches by calling](#eff_reaches) G.
+6. if [`keyed_once_need`](#keyed_once_need)(G) and G [calls on a cycle](js-effects.rofl.md#eff_ring) some function.
 
 `keyed_noisy`(C, K) either:
 
@@ -4126,17 +4123,17 @@ A node is taken out before a call C by a call Q if [`keyed_vsure_out`](#keyed_vs
    - [`keyed_one_target`](#keyed_one_target)(Q, G2);
    - [`keyed_sure`](#keyed_sure)(G2, H, P).
 
-<a id="keyed_g_drops"></a>`keyed_g_drops`(G, H) either:
+<a id="keyed_g_drops"></a>`keyed_g_drops`(G, H) if [`keyed_hop_fn`](#keyed_hop_fn)(G, H) and [`keyed_drops_in`](#keyed_drops_in)(G, H).
+
+> walked up from the removals of the one collection, not down through everything the function runs
+
+<a id="keyed_drops_in"></a>`keyed_drops_in`(F, H) either:
 
 1. if all of:
-   - [`keyed_hop_fn`](#keyed_hop_fn)(G, H);
+   - [`keyed_hop_fn`](#keyed_hop_fn)(something, H);
    - [`keyed_drop`](#keyed_drop)(D, H);
-   - G [is nearest to](#nearest_v) a node D;
-2. if all of:
-   - [`keyed_hop_fn`](#keyed_hop_fn)(G, H);
-   - [`keyed_drop`](#keyed_drop)(D, H);
-   - G2 [is nearest to](#nearest_v) a node D;
-   - [`dwalk_hop`](#dwalk_hop)(G, G2).
+   - F [is nearest to](#nearest_v) a node D;
+2. if F [has a call to](js-effects.rofl.md#eff_calls) G and [`keyed_drops_in`](#keyed_drops_in)(G, H).
 
 > What a run may remove from a collection is asked of a few functions; the calls are walked down from those alone,
 > and only into a function that may remove anything (`drops_any`, one row a function): the pairs of every function
@@ -4151,23 +4148,7 @@ A node is taken out before a call C by a call Q if [`keyed_vsure_out`](#keyed_vs
 
 <a id="dcall"></a>`dcall`(F, H) if a node F [has a call to](js-effects.rofl.md#eff_calls) H and [`drops_any`](#drops_any)(H).
 
-> the walks are answered from the graph of those calls, cycles and all: no pair of them is stored
-
-`dreach` holds of each node and every node a path of `dcall` leads to.
-
-`dwalk_hop` of S and Y is read through its rules and never stored.
-
-`dwalk_v` of S and Y is read through its rules and never stored.
-
-`dwalk_p` of S and Y is read through its rules and never stored.
-
-<a id="dwalk_hop"></a>`dwalk_hop`(G, N) either:
-
-1. if [`keyed_hop_fn`](#keyed_hop_fn)(G, something), [`drops_any`](#drops_any)(G), and N is G;
-2. if all of:
-   - [`keyed_hop_fn`](#keyed_hop_fn)(G, something);
-   - [`drops_any`](#drops_any)(G);
-   - [`dreach`](#dreach)(G, N).
+> (a `closure` of `dcall` is stored whole on mesh, whoever asks: 74 M pairs over 900 files of vscode)
 
 <a id="dwalk_v"></a>`dwalk_v`(G, N) either:
 
@@ -4176,11 +4157,7 @@ A node is taken out before a call C by a call Q if [`keyed_vsure_out`](#keyed_vs
    - an invocation Q [may run](js-answers.rofl.md#may_run) G;
    - [`drops_any`](#drops_any)(G);
    - N is G;
-2. if all of:
-   - [`keyed_vdrop_at`](#keyed_vdrop_at)(something, something, Q, something);
-   - an invocation Q [may run](js-answers.rofl.md#may_run) G;
-   - [`drops_any`](#drops_any)(G);
-   - [`dreach`](#dreach)(G, N).
+2. if [`dwalk_v`](#dwalk_v)(G, F) and [`dcall`](#dcall)(F, N).
 
 <a id="dwalk_p"></a>`dwalk_p`(F, N) either:
 
@@ -4190,12 +4167,7 @@ A node is taken out before a call C by a call Q if [`keyed_vsure_out`](#keyed_vs
    - an invocation Q [may run](js-answers.rofl.md#may_run) F;
    - [`drops_any`](#drops_any)(F);
    - N is F;
-2. if all of:
-   - [`keyed_drop_may`](#keyed_drop_may)(C, J, something);
-   - [`keyed_pbetween`](#keyed_pbetween)(C, J, Q);
-   - an invocation Q [may run](js-answers.rofl.md#may_run) F;
-   - [`drops_any`](#drops_any)(F);
-   - [`dreach`](#dreach)(F, N).
+2. if [`dwalk_p`](#dwalk_p)(F, G) and [`dcall`](#dcall)(G, N).
 
 <a id="keyed_sure"></a>`keyed_sure`(G, H, P) if all of:
   - [`keyed_sure_at`](#keyed_sure_at)(G, H, P, K);
@@ -4718,8 +4690,8 @@ The member Key of a node I holds a node V if [`isa`](#isa)(I, CD) and [the insta
   - F [is nearest to](#nearest_v) N.
 
 `may_be`(N, VK, V) if all of:
-  - [`args_read`](#args_read)(N, F, I);
   - [`applies`](#applies)(C, F);
+  - [`args_read`](#args_read)(N, F, I);
   - an invocation C [passes](#arg_at) a node X at an index I;
   - [`may_be`](js-api-effects.rofl.md#may_be)(X, VK, V).
 
@@ -5087,9 +5059,9 @@ In the flow:
 
 <a id="on_in"></a>`on_in`(H, T, MKey) if all of:
   - [`recv_key`](#recv_key)(C, R, MKey);
-  - [`runs_key`](#runs_key)(MKey);
   - [`may_be`](js-api-effects.rofl.md#may_be)(R, `input`, T);
-  - [`input_of`](#input_of)(T, H).
+  - [`input_of`](#input_of)(T, H);
+  - [`runs_key`](#runs_key)(MKey).
 
 <a id="cls_runs"></a>`cls_runs`(CD, MKey, M, SM) either:
 
@@ -5400,8 +5372,8 @@ In the flow:
   - unless [`assign`](#assign)(Q, Q, something).
 
 `member_unset`(N, I, Key) if all of:
-  - [`class_unset_field`](#class_unset_field)(CD, Key);
   - [`isa`](#isa)(I, CD);
+  - [`class_unset_field`](#class_unset_field)(CD, Key);
   - [`member_any`](#member_any)(N, something, I, Key);
   - unless [`written_target`](#written_target)(N).
 
@@ -6592,12 +6564,12 @@ In the flow:
   - a node Spec [comes out of](#external_value) Spec.
 
 `contract_fn`(a [member access](#member_node_v) M, Pkg, Key) if all of:
-  - [`contract_pkg`](#contract_pkg)(Spec, Pkg);
   - a node Spec [comes out of](#external_value) Spec;
   - [`node_of`](#node_of)(O, Spec);
   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
   - M [selects](#selects) Key;
-  - [`contract_key`](#contract_key)(Pkg, Key).
+  - [`contract_key`](#contract_key)(Pkg, Key);
+  - [`contract_pkg`](#contract_pkg)(Spec, Pkg).
 
 `contract_fn`(Sp, Pkg, Key) if all of:
   - a node Sp [imports from outside](#external_import) some name from a module Spec in some file;

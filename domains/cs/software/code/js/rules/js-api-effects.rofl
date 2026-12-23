@@ -103,9 +103,8 @@ area_of[effect](F, A) :- effect_of[effect](F, E), effect(E, A).
 -- the calls of a global or of a library's member, asked by its name as a function of the corpus is
 -- (js-callgraph.rofl): `callers[code]("fetch", Site, Caller)`, "setTimeout", "setItem" or "localStorage.setItem";
 -- `callees[code]("f", Site, "fetch")` names the outside call by the same name
-api_named[effect](C, R) :- api_at[effect](C, R, "").
+api_named[effect](C, T) :- api_full[effect](C, T).
 api_named[effect](C, K) :- api_at[effect](C, _, K), K != "".
-api_named[effect](C, T) :- api_at[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
 api_full[effect](C, R)  :- api_at[effect](C, R, "").
 api_full[effect](C, T)  :- api_at[effect](C, R, K), K != "", T is concat(R, concat(".", K)).
 callers[code](N, C, X)  :- api_named[effect](C, N), nearest_fn[code](X, C).

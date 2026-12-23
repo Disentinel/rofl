@@ -117,8 +117,8 @@ vlib_fn[flow](X, Surface, K) :- builtin_member[flow](X, Surface, K), ambient_val
 
 vlib_fn[flow](F, Surface, K) :- ambient_module(File, Surface), exports_name[code](F, K, File),
                               ambient_value(Surface, K, _, _).
-vlib_fn[flow](M, Surface, K) :- ambient_module(File, Surface), exports_name[code](O, N, File), ambient_value_ns(N),
-                              member_value[flow](O, K, M), ambient_value(Surface, K, _, _).
+vlib_fn[flow](M, Surface, K) :- exports_name[code](O, N, File), member_value[flow](O, K, M), ambient_module(File, Surface),
+                                ambient_value_ns(N), ambient_value(Surface, K, _, _).
 
 vlib_call[flow](C, Surface, K) :- vlib_fn[flow](X, Surface, K), node_of[flow](G, X), callee[value](C, G),
                                   call_like[code](C).
@@ -218,8 +218,7 @@ parts[flow](C, I, S) :- join_sep[flow](C, I), arg_at[flow](C, 0, S).
 part_lit[flow](C, I, ",") :- join_sep[flow](C, I), not argument_at[code](C, 0, _).
 
 -- What a part may be, for a reader of the answer.
-part_value[flow](C, I, V) :- part_lit[flow](C, I, V).
-part_value[flow](C, I, V) :- parts[flow](C, I, P), part_is_lit[flow](P, V).
+part_value[flow](C, I, V) :- lit_piece[flow](C, I, V).
 part_value[flow](C, I, V) :- parts[flow](C, I, P), part_is_data[flow](P, V).
 
 -- =========================================================================

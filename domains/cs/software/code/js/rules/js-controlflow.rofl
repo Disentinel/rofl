@@ -196,10 +196,10 @@ accessor_obj[flow](Obj) :- accessor_of[flow](Obj, _, _).
 accessor_recv[flow](N, Obj) :- accessor_obj[flow](Obj), data_of[flow](O, Obj),
                                object_of[code](N, O), member_node_v[flow](N).
 -- A read runs the getter, `o.p = v` the setter, `o.p += v` and `o.p++` both.
-accessor_read[code](N, M) :- accessor_recv[flow](N, Obj), accessor_as[flow](Obj, Key, M, "get"),
-                             selects[flow](N, Key), not only_written[code](N).
-accessor_read[code](N, M) :- accessor_recv[flow](N, Obj), accessor_as[flow](Obj, Key, M, "set"),
-                             selects[flow](N, Key), written_member[code](N).
+accessor_read[code](N, M) :- accessor_recv[flow](N, Obj), selects[flow](N, Key), accessor_of[flow](Obj, Key, M),
+                             getter[value](M, M), not only_written[code](N).
+accessor_read[code](N, M) :- accessor_recv[flow](N, Obj), selects[flow](N, Key), accessor_of[flow](Obj, Key, M),
+                             setter[value](M, M), written_member[code](N).
 accessor_read[code](N, M) :- private_binds[code](N, M), getter[value](M, M), not only_written[code](N).
 accessor_read[code](N, M) :- private_binds[code](N, M), setter[value](M, M), written_member[code](N).
 written_member[code](N)   :- assign[value](_, N, _), object_of[code](N, _), not pat_in[code](_, _, N).

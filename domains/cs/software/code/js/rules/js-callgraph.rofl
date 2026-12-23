@@ -361,8 +361,8 @@ written_arg[code](C, I, A) :- arg_at[flow](C, I, A), argument_at[code](C, I, A).
 -- Not a `resolves` edge: domains/cs/software/code/js/rules/js-dataflow.rofl binds a resolved call's
 -- arguments to the callee's parameters and its return to the call's value, and
 -- a callback gets neither (`map` passes elements and returns an array).
-callback_site[code](C, P, Key)        :- builtin_prototype(P), prototype_of[flow](O, P), object_of[code](N, O),
-                                         callee_of[code](C, N), selects[flow](N, Key).
+callback_site[code](C, P, Key)        :- prototype_of[flow](O, P), object_of[code](N, O), callee_of[code](C, N),
+                                         selects[flow](N, Key), builtin_prototype(P).
 callback_site[code](C, Origin, Key)   :- host_site[code](C, _, Origin, Key).
 callback_site[code](C, Name, itself)  :- callee[value](C, N), free_global[code](N, Name, _), lib_global(Name, _, _).
 callback_site[code](C, Name, Key)     :- callee_of[code](C, M), object_of[code](M, G), free_global[code](G, Name, _),
@@ -858,7 +858,7 @@ type_word[code](X, N) :- callee[type](X, N).
 names_type[flow](A, X) :- type_at[code](A, X), object[type](X).
 names_type[flow](A, T) :- names_type[flow](A, L), alias_body[code](L, X), names_type[flow](X, T).
 names_lib[flow](A, P)  :- names_type[flow](A, L), alias_body[code](L, X), names_lib[flow](X, P).
-names_type[flow](A, T2) :- type_at[code](A, X), member[type](X, O, Key), names_type[flow](O, T),
+names_type[flow](A, T2) :- names_type[flow](O, T), member[type](X, O, Key), type_at[code](A, X),
                            member_type_at[flow](T, Key, S), names_type[flow](S, T2).
 -- a library type by its prototype (`m: Map<K, V>`), where the corpus declares no such name
 names_lib[flow](A, P)  :- type_name_at[code](A, Name, File), lib_global_prototype(Name, P),

@@ -187,19 +187,24 @@ Declared as facts:
    - [`may_fail`](#may_fail)(G);
    - G [is async](js-controlflow.rofl.md#async_body);
    - an invocation C [may run](js-answers.rofl.md#may_run) G;
-2. if [`io_call`](#io_call)(C), unless [`sync_io`](#sync_io)(C), unless [`takes_fn`](#takes_fn)(C);
-3. if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at "reject";
-4. if all of:
+2. if [`io_promise`](#io_promise)(C).
+
+<a id="io_promise"></a>`io_promise`(C) if [`io_call`](#io_call)(C), unless [`sync_io`](#sync_io)(C), unless [`takes_fn`](#takes_fn)(C).
+
+`rejecting`(C) either:
+
+1. if a call C [is a callback site](js-callgraph.rofl.md#callback_site) of "Promise" at "reject";
+2. if all of:
    - [`rejecting`](#rejecting)(X);
    - G [returns](js-dataflow.rofl.md#returns) a node X;
    - G [runs its body at once](js-controlflow.rofl.md#sync_body);
    - an invocation C [may run](js-answers.rofl.md#may_run) G;
-5. if all of:
+3. if all of:
    - [`rejecting`](#rejecting)(X);
    - [`promise_call`](#promise_call)(C, X, "then");
    - [`arg_count`](js-surface.rofl.md#arg_count)(C, 1);
-6. if [`rejecting`](#rejecting)(X) and [`promise_call`](#promise_call)(C, X, "finally");
-7. if all of:
+4. if [`rejecting`](#rejecting)(X) and [`promise_call`](#promise_call)(C, X, "finally");
+5. if all of:
    - [`promise_call`](#promise_call)(C, something, something);
    - a call C [calls back](js-callgraph.rofl.md#calls_back) F `later`;
    - [`may_fail`](#may_fail)(F).

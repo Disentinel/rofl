@@ -1442,8 +1442,8 @@ keyed_between[code](C, K, Q) :- keyed_again[code](C, K, _), not keyed_get_call[c
 keyed_target[code](M) :- keyed_again[code](_, _, M).
 keyed_runs_m[code](M, M) :- keyed_target[code](M).
 -- what a call may run, asked backwards from the functions in question along
--- the call graph (`eff_reaches` is reach inside its cycles only)
-keyed_runs_m[code](F, M) :- eff_reaches[code](F, M), keyed_target[code](M).
+-- the call graph
+keyed_runs_m[code](F, M) :- eff_calls[code](F, G), keyed_runs_m[code](G, M).
 keyed_runs_out[code](F) :- runs_outside[code](F).
 keyed_runs_out[code](F) :- eff_calls[code](F, G), keyed_runs_out[code](G).
 view keyed_calls_out(F).
@@ -1485,7 +1485,8 @@ keyed_looped[code](Q) :- keyed_called_at[code](_, Q), inside[tree](Lp, Q), eff_l
                          nearest_fn[code](F, Q), inside[tree](F, Lp).
 keyed_looped[code](Q) :- keyed_called_at[code](_, Q), not in_fn[code](Q), inside[tree](Lp, Q),
                          eff_loop[code](Lp).
-keyed_many[code](G) :- keyed_called_at[code](G, Q1), keyed_called_at[code](G, Q2), Q1 != Q2.
+keyed_twice[code](G) :- keyed_once_need[code](G), N is count(Q : keyed_called_at[code](G, Q)), N > 1.
+keyed_many[code](G) :- keyed_twice[code](G).
 keyed_many[code](G) :- keyed_called_at[code](G, Q), keyed_looped[code](Q).
 keyed_many[code](G) :- keyed_caller[code](G, _, F), keyed_many[code](F).
 keyed_many[code](G) :- keyed_overlap[code](G).
@@ -1496,11 +1497,11 @@ keyed_unknown_call[code](G) :- keyed_once_need[code](G), class_method_of[flow](C
 keyed_awaited[code](Q) :- keyed_called_at[code](_, Q), awaits[value](_, Q).
 keyed_left[code](G, Q) :- keyed_called_at[code](G, Q), not keyed_awaited[code](Q).
 keyed_overlap[code](G) :- keyed_unknown_call[code](G).
-keyed_overlap[code](G) :- keyed_left[code](G, Q1), keyed_called_at[code](G, Q2), Q1 != Q2.
+keyed_overlap[code](G) :- keyed_left[code](G, _), keyed_twice[code](G).
 keyed_overlap[code](G) :- keyed_left[code](G, Q), keyed_looped[code](Q).
 keyed_overlap[code](G) :- keyed_left[code](G, Q), keyed_caller[code](G, Q, F), keyed_many[code](F).
 keyed_overlap[code](G) :- keyed_caller[code](G, _, F), keyed_overlap[code](F).
-keyed_overlap[code](G) :- keyed_once_need[code](G), eff_reaches[code](G, G).
+keyed_overlap[code](G) :- keyed_once_need[code](G), eff_ring[code](G, _).
 keyed_noisy[code](C, K) :- keyed_between[code](C, K, Q), runs_unknown[code](Q),
                            keyed_again[code](C, K, M), keyed_open_to[code](M).
 keyed_noisy[code](C, K) :- keyed_between[code](C, K, Q), may_run[code](Q, G), keyed_runs_out[code](G),
@@ -1583,8 +1584,10 @@ keyed_one_target[code](Q, G) :- keyed_local_call[code](Q, G), private_method[cod
                                 keyed_this_call[code](Q), not async[value](G), not generator[value](G).
 keyed_sure_at[code](G, H, P, K) :- keyed_body_stmt[code](G, K, P), keyed_put_of[code](P, H, _).
 keyed_sure_at[code](G, H, P, K) :- keyed_body_stmt[code](G, K, Q), keyed_one_target[code](Q, G2), keyed_sure[code](G2, H, P).
-keyed_g_drops[code](G, H) :- keyed_hop_fn[code](G, H), keyed_drop[code](D, H), nearest_v[flow](G, D).
-keyed_g_drops[code](G, H) :- keyed_hop_fn[code](G, H), keyed_drop[code](D, H), nearest_v[flow](G2, D), dwalk_hop[code](G, G2).
+keyed_g_drops[code](G, H) :- keyed_hop_fn[code](G, H), keyed_drops_in[code](G, H).
+-- walked up from the removals of the one collection, not down through everything the function runs
+keyed_drops_in[code](F, H) :- keyed_hop_fn[code](_, H), keyed_drop[code](D, H), nearest_v[flow](F, D).
+keyed_drops_in[code](F, H) :- eff_calls[code](F, G), keyed_drops_in[code](G, H).
 -- What a run may remove from a collection is asked of a few functions; the calls are walked down from those alone,
 -- and only into a function that may remove anything (`drops_any`, one row a function): the pairs of every function
 -- with every function it reaches grew with the square of the corpus.
@@ -1592,17 +1595,11 @@ keyed_dropper[code](G) :- keyed_drop[code](D, _), nearest_v[flow](G, D).
 drops_any[code](G) :- keyed_dropper[code](G).
 drops_any[code](F) :- eff_calls[code](F, H), drops_any[code](H).
 dcall[code](F, H)  :- eff_calls[code](F, H), drops_any[code](H).
--- the walks are answered from the graph of those calls, cycles and all: no pair of them is stored
-graph dcall(F, H) closure dreach.
-view dwalk_hop(S, Y).
-view dwalk_v(S, Y).
-view dwalk_p(S, Y).
-dwalk_hop[code](G, G) :- keyed_hop_fn[code](G, _), drops_any[code](G).
-dwalk_hop[code](G, Y) :- keyed_hop_fn[code](G, _), drops_any[code](G), dreach[code](G, Y).
+-- (a `closure` of `dcall` is stored whole on mesh, whoever asks: 74 M pairs over 900 files of vscode)
 dwalk_v[code](G, G) :- keyed_vdrop_at[code](_, _, Q, _), may_run[code](Q, G), drops_any[code](G).
-dwalk_v[code](G, Y) :- keyed_vdrop_at[code](_, _, Q, _), may_run[code](Q, G), drops_any[code](G), dreach[code](G, Y).
+dwalk_v[code](G, Y) :- dwalk_v[code](G, F), dcall[code](F, Y).
 dwalk_p[code](F, F) :- keyed_drop_may[code](C, J, _), keyed_pbetween[code](C, J, Q), may_run[code](Q, F), drops_any[code](F).
-dwalk_p[code](F, Y) :- keyed_drop_may[code](C, J, _), keyed_pbetween[code](C, J, Q), may_run[code](Q, F), drops_any[code](F), dreach[code](F, Y).
+dwalk_p[code](F, Y) :- dwalk_p[code](F, G), dcall[code](G, Y).
 keyed_sure[code](G, H, P) :- keyed_sure_at[code](G, H, P, K), not keyed_early[code](G, K), not keyed_g_drops[code](G, H).
 keyed_fill_call[code](C, P, J) :- keyed_read_site[code](C, H, B, I), keyed_call[code](C, H, _, _, _),
                                   nth[tree](B, J, Q), discards[value](B, Q), J < I, keyed_one_target[code](Q, G), keyed_sure[code](G, H, P).
@@ -1789,7 +1786,7 @@ member_value[flow](I, Key, V) :- isa[flow](I, CD), class_member_proto[flow](CD, 
 -- `arguments[I]` in a function is what its calls hand it at I
 args_read[flow](N, F, I) :- object_of[code](N, O), ref[value](O, "arguments"), selects[flow](N, I),
                             int is type_of(I), nearest_v[flow](F, N).
-may_be[flow](N, VK, V) :- args_read[flow](N, F, I), applies[flow](C, F), arg_at[flow](C, I, A), may_be[flow](A, VK, V).
+may_be[flow](N, VK, V) :- applies[flow](C, F), args_read[flow](N, F, I), arg_at[flow](C, I, A), may_be[flow](A, VK, V).
 -- `super.m` in an instance method is m of the base class's prototype
 -- (the read and the base class joined once, by the key: from each new member of a class, the reads were walked again)
 super_read[flow](N, B, Key) :- super[value](S), object_of[code](N, S), inside[tree](M, S), class_method_of[flow](CD, M),
@@ -1922,7 +1919,7 @@ wruns[flow](G, S, G, S) :- wconst[flow](G, S).
 -- class says what its method under that key runs (`cls_runs`); the two meet where an instance lands. Said per class
 -- in every function that hands the input on, `dispose` of every class reached every helper that disposes an
 -- argument: over the whole of vscode/src/vs the world did not converge (f_runs_by_class_were_copied_into_every_caller).
-on_in[flow](H, T, MKey) :- recv_key[flow](C, R, MKey), runs_key[flow](MKey), may_be[flow](R, input, T), input_of[flow](T, H).
+on_in[flow](H, T, MKey) :- recv_key[flow](C, R, MKey), may_be[flow](R, input, T), input_of[flow](T, H), runs_key[flow](MKey).
 cls_runs[flow](CD, MKey, M, SM) :- proto_lookup[flow](CD, MKey, G), input_this[flow](S, G), wruns[flow](G, S, M, SM).
 cls_runs[flow](CD, MKey, M, SM) :- proto_lookup[flow](CD, MKey, G), input_this[flow](S, G), on_in[flow](G, S, K),
                                    cls_runs[flow](CD, K, M, SM).
@@ -2042,7 +2039,7 @@ member_unset[flow](N, O, Key) :- obj_lit[code](O), at[tree](O, F, _), member_obj
 -- a field the class declares without a value: it exists, and is undefined until something writes it
 class_unset_field[flow](CD, Key) :- class_like[flow](CD), has[value](CD, Q), not body[value](Q, _), not value[value](Q, _),
                                     not static[value](Q), not private[value](Q), not assign[value](Q, Q, _), key[value](Q, Key).
-member_unset[flow](N, I, Key) :- class_unset_field[flow](CD, Key), isa[flow](I, CD), member_any[flow](N, _, I, Key),
+member_unset[flow](N, I, Key) :- isa[flow](I, CD), class_unset_field[flow](CD, Key), member_any[flow](N, _, I, Key),
                                  not written_target[code](N).
 may_be[flow](N, lit, undefined) :- member_unset[flow](N, _, _), not pat_default[code](N), not mx_set[flow](N).
 -- a target with a default takes the default where the member is missing
@@ -2623,9 +2620,9 @@ contract_pkg[flow](Spec, Pkg) :- external_package[code](Spec, Pkg, _), contract_
 
 contract_fn[flow](Spec, Pkg, call) :- contract_pkg[flow](Spec, Pkg), contract_key(Pkg, call),
                                       external_value[flow](Spec, Spec).
-contract_fn[flow](M, Pkg, Key)     :- contract_pkg[flow](Spec, Pkg), external_value[flow](Spec, Spec),
-                                      node_of[flow](O, Spec), object_of[code](M, O),
-                                      member_node_v[flow](M), selects[flow](M, Key), contract_key(Pkg, Key).
+contract_fn[flow](M, Pkg, Key)     :- external_value[flow](Spec, Spec), node_of[flow](O, Spec), object_of[code](M, O),
+                                      member_node_v[flow](M), selects[flow](M, Key), contract_key(Pkg, Key),
+                                      contract_pkg[flow](Spec, Pkg).
 contract_fn[flow](Sp, Pkg, Key)    :- external_import[code](Sp, _, Spec, _), contract_pkg[flow](Spec, Pkg),
                                       import_ident_key[code](Sp, Key), contract_key(Pkg, Key).
 contract_call[flow](C, Pkg, Key)   :- contract_fn[flow](X, Pkg, Key), node_of[flow](G, X),

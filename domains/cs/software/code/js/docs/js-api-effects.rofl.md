@@ -354,11 +354,10 @@ In the effect:
 > (js-callgraph.rofl): `callers[code]("fetch", Site, Caller)`, "setTimeout", "setItem" or "localStorage.setItem";
 > `callees[code]("f", Site, "fetch")` names the outside call by the same name
 
-<a id="api_named"></a>`api_named`(C, R) if [`api_at`](#api_at)(C, R, "").
+<a id="api_named"></a>`api_named`(C, T) either:
 
-`api_named`(C, K) if [`api_at`](#api_at)(C, something, K) and K differs from "".
-
-`api_named`(C, T) if [`api_at`](#api_at)(C, R, K), K differs from "", and T is concat(R, concat(".", K)).
+1. if [`api_full`](#api_full)(C, T);
+2. if [`api_at`](#api_at)(C, something, T) and T differs from "".
 
 <a id="api_full"></a>`api_full`(C, R) if [`api_at`](#api_at)(C, R, "").
 

@@ -83,3 +83,9 @@ shape_ok(read_used, cross_product, "unread: found when the lint first ran over t
 shape_ok(read_used, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(cs_global_in, cross_product, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
 shape_ok(cs_blk_type, twin_bodies, "unread: found when the lint first ran over this model (2026-12-22), neither read nor measured").
+shape_ok(api_obj, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(assign, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(denotes, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(found, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(oc_lfound, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").
+shape_ok(seeded, word_first, "unread: found when the shape was first asked of this model (2026-12-23), neither rewritten nor measured").

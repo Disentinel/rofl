@@ -1331,8 +1331,9 @@ is read part by part and narrowed by `instanceof` both ways and by a guard whose
 `unknown_call[typed](C, any)` is a call on `any`, said unknown rather than guessed. Checked by `npm test` as `js_types`
 over `examples/checks/types/src` against TypeScript's own language service (`examples/checks/types/oracle.mjs`, "go to
 implementation"). vscode's src/vs/base (309 files): call edges 15.9 K -> 25.2 K (4 735 calls no value reached), steps
-+7.8 %, time +4 %, the heap 5.2 -> 7.4 GB: the call graph's closure (`eff_reaches`, stored on mesh) grows 2.8 -> 6.9 M
-pairs, mostly `dispose()` on an `IDisposable`, which every disposable class implements.
++7.8 %, time +4 %, the heap 5.2 -> 7.4 GB: the call graph's closure, stored whole on mesh, grew 2.8 -> 6.9 M pairs, mostly `dispose()` on
+an `IDisposable`, which every disposable class implements. The model asks no closure of its calls since 2026-12-23: a
+call on a cycle is `eff_ring[code](F, G)`, found among the calls that share the heaviest function above and below.
 
 **Python's standard library** is the library `@python` (`domains/cs/software/code/python/`), over `@graph`'s
 Python and its effect table: `rofl ask 'effect_named[effect](Fn, E)' @python code.rofl`, where code.rofl is what

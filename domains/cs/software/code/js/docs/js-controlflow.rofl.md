@@ -432,13 +432,15 @@ In the code:
 
 1. if all of:
    - [`accessor_recv`](#accessor_recv)(N, Obj);
-   - [the accessor](#accessor_as) of a node Obj and "get" at Key is M;
    - N [selects](js-dataflow.rofl.md#selects) Key;
+   - [the accessor](#accessor_of) of a node Obj at Key is M;
+   - [`getter`](js-text.rofl.md#getter)(M, M) in the value;
    - unless N [is only written](#only_written);
 2. if all of:
    - [`accessor_recv`](#accessor_recv)(N, Obj);
-   - [the accessor](#accessor_as) of a node Obj and "set" at Key is M;
    - N [selects](js-dataflow.rofl.md#selects) Key;
+   - [the accessor](#accessor_of) of a node Obj at Key is M;
+   - [`setter`](js-text.rofl.md#setter)(M, M) in the value;
    - N [is written](#written_member);
 3. if all of:
    - N [binds privately to](js-dataflow.rofl.md#private_binds) M;

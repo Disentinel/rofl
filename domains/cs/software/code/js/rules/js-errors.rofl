@@ -70,7 +70,8 @@ fail_at[error](A, await) :- await_arg[code](A, X), rejecting[error](X).
 -- takes no callback, `Promise.reject`, what a sync function returns, and a chain: `.then(f)` passes the rejection on,
 -- and any of `.then`/`.catch`/`.finally` rejects when its callback fails
 rejecting[error](C) :- may_fail[error](G), async_body[code](G), may_run[code](C, G).
-rejecting[error](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
+rejecting[error](C) :- io_promise[error](C).
+io_promise[error](C) :- io_call[error](C), not sync_io[error](C), not takes_fn[error](C).
 rejecting[error](C) :- callback_site[code](C, "Promise", "reject").
 rejecting[error](C) :- rejecting[error](X), returns[flow](G, X), sync_body[code](G), may_run[code](C, G).
 rejecting[error](M) :- rejecting[error](X), promise_call[error](M, X, "then"), arg_count[code](M, 1).

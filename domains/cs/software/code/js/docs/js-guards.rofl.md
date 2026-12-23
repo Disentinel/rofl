@@ -201,11 +201,15 @@ Declared as facts:
    - X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
    - [`effect_when`](#effect_when)(H, E, `always`, something, something, something);
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
-3. if all of:
-   - X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-   - [`effect_when`](#effect_when)(H, E, `param`, J, K, How);
-   - [`arg_on`](#arg_on)(X, J, K, How);
-   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X).
+3. if [`site_asks`](#site_asks)(X, E, J, K, How) and [`arg_on`](#arg_on)(X, J, K, How).
+
+> a condition on an argument is met at the site that gives it: joined on the parameter's number, before the call is
+> known, every site would meet every function's condition on its first parameter
+
+<a id="site_asks"></a>`site_asks`(X, E, J, K, How) if all of:
+  - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
+  - [`effect_when`](#effect_when)(H, E, `param`, J, K, How);
+  - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X).
 
 `gate_kept` includes `env`, `open`.
 
@@ -235,29 +239,23 @@ Declared as facts:
    - How is `open`;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
 3. if all of:
-   - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-   - [`effect_when`](#effect_when)(H, E, `param`, J, something, something);
+   - [`site_asks`](#site_asks)(X, E, J, something, something);
    - [`arg_opaque`](#arg_opaque)(X, J);
    - Y is `open`;
    - N is 0;
    - Z is "";
    - How is `open`;
-   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
 4. if all of:
-   - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-   - [`effect_when`](#effect_when)(H, E, `param`, J, K, something);
+   - [`site_asks`](#site_asks)(X, E, J, K, something);
    - [`field_opaque`](#field_opaque)(X, J, K);
    - Y is `open`;
    - N is 0;
    - Z is "";
    - How is `open`;
-   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X);
 5. if all of:
-   - an invocation X [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-   - [`effect_when`](#effect_when)(H, E, `param`, J, K, How);
+   - [`site_asks`](#site_asks)(X, E, J, K, How);
    - [`arg_from`](#arg_from)(X, J, K, N, Z);
-   - Y is `param`;
-   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(X).
+   - Y is `param`.
 
 > WHAT A SITE GIVES a callee's parameter J (Key "") or its field K: a literal (arg_val), the caller's own parameter or
 > its field (arg_from), or what the model cannot read (arg_unread). Left out, or a field an object literal does not
@@ -388,10 +386,9 @@ Declared as facts:
 
 <a id="effect_if"></a>`effect_if`(F, E) if [`effect_when`](#effect_when)(F, E, something, something, something, something), unless [`effect_free_way`](#effect_free_way)(F, E).
 
-<a id="effect_at"></a>`effect_at`(S, E) if all of:
-  - an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H;
-  - [the effect](js-answers.rofl.md#effect_of) of H is some effect;
-  - [`way_at`](#way_at)(S, E, something, something, something, something).
+<a id="effect_at"></a>`effect_at`(S, E) if [`effect_site`](#effect_site)(S) and [`way_at`](#way_at)(S, E, something, something, something, something).
+
+<a id="effect_site"></a>`effect_site`(S) if an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H and [the effect](js-answers.rofl.md#effect_of) of H is some effect.
 
 <a id="effect_off"></a>`effect_off`(S, E) if all of:
   - an invocation S [runs before it returns](js-callgraph.rofl.md#runs_now) H;

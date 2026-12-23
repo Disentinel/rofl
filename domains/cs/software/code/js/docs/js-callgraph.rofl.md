@@ -788,11 +788,11 @@ A call
 <a id="callback_site"></a>A call C is a callback site of an origin P at Key either:
 
 1. if all of:
-   - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
    - [the prototype](js-dataflow.rofl.md#prototype_of) of a node O is P;
    - [`object_of`](js-structure.rofl.md#object_of)(N, O);
    - [the callee](#callee_of) of C is a node N;
    - N [selects](js-dataflow.rofl.md#selects) Key;
+   - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
 2. if C [is a host site](js-host.rofl.md#host_site) of some host from P at Key;
 3. if all of:
    - [`callee`](js-text.rofl.md#callee)(C, N) in the value;
@@ -1931,9 +1931,9 @@ In the flow:
   - [`names_lib`](#names_lib)(X, P).
 
 `names_type`(Y, T2) if all of:
-  - [`type_at`](#type_at)(Y, X);
-  - [`member`](#member)(X, O, Key) in the type;
   - [`names_type`](#names_type)(O, T);
+  - [`member`](#member)(X, O, Key) in the type;
+  - [`type_at`](#type_at)(Y, X);
   - [`member_type_at`](#member_type_at)(T, Key, S);
   - [`names_type`](#names_type)(S, T2).
 
