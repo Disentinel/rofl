@@ -1,0 +1,104 @@
+-- domains/cs/software/code/js/checks/checks.rofl — WHAT THE COMPILER LETS THROUGH, over @js (docs/cli.md, *Checks of code*).
+-- check[check](What, At, With): At is where to look, With the other end of it.
+--
+--   read_as_empty   the handler At (`catch {}`, `.catch(() => ({}))`) does not look at why a file was not read, the program
+--                   goes on as if it were empty, and With writes over the same file. One read that fails loses it
+--   told_by_text    At tells an error by its text (`e.message.includes("..")`), and With is the throw of this program that says
+--                   it: a reworded message changes what the program does
+--   prop_ignored    the attribute At gives a component a prop its type names, and the component With never takes it: what
+--                   was given is shown and used nowhere
+--
+-- Taken from korsai's and tsuka's rules and kept where more findings were right than wrong on nine projects of others
+-- (f_checks_kept_by_what_they_find): a field nobody reads and an optional parameter nobody gives were mostly noise, and
+-- are not said.
+
+imports(check, value). imports(check, code). imports(check, flow). imports(check, tree). imports(check, effect). imports(check, error).
+imports(check, type). imports(check, execution). imports(check, ast_oxc). imports(check, main). imports(main, check).
+
+-- 1. READ AS EMPTY, THEN WRITTEN OVER
+edb(reads_file). edb(writes_file).
+reads_file("readFile"). reads_file("readFileSync"). reads_file("readJson"). reads_file("readJsonSync"). reads_file("readJSON"). reads_file("readJSONSync").
+writes_file("writeFile"). writes_file("writeFileSync"). writes_file("writeJson"). writes_file("writeJsonSync"). writes_file("writeJSON").
+writes_file("writeJSONSync"). writes_file("outputFile"). writes_file("outputFileSync"). writes_file("outputJson"). writes_file("outputJsonSync").
+file_call[check](C, K) :- call_effect[effect](C, disk_read), callee_of[code](C, N), selects[flow](N, K), reads_file(K).
+file_call[check](C, K) :- call_effect[effect](C, disk_read), api_at[effect](C, _, K), reads_file(K).
+file_call[check](C, K) :- call_effect[effect](C, disk_write), callee_of[code](C, N), selects[flow](N, K), writes_file(K).
+file_call[check](C, K) :- call_effect[effect](C, disk_write), api_at[effect](C, _, K), writes_file(K).
+path_at[check](C, A) :- file_call[check](C, _), arg_at[flow](C, 0, A).
+-- where a file is: the expression its path comes from, or the binding and the text its path is written with
+place[check](C, n(N)) :- path_at[check](C, A), node_of[flow](A, N).
+place[check](C, l(L)) :- path_at[check](C, A), lit_of[flow](A, L), string is type_of(L).
+place[check](C, d(D)) :- path_at[check](C, A), names[check](A, D).
+names[check](X, D) :- under[check](_, X), sees_decl[code](X, D).
+names[check](X, D) :- under[check](_, X), sees_binder[code](X, D).
+names[check](X, P) :- under[check](_, X), ref[value](X, Name), nearest_v[flow](F, X), param[value](F, _, P), binds[value](P, Name).
+place[check](C, t(D, L)) :- path_at[check](C, A), under[check](A, X), names[check](X, D), under[check](A, Y), text_in[check](Y, L).
+under[check](A, A) :- path_at[check](_, A).
+under[check](A, X) :- path_at[check](_, A), inside[tree](A, X).
+text_in[check](Y, L) :- under[check](_, Y), literal[value](Y, L), string is type_of(L).
+text_in[check](Y, L) :- under[check](_, Y), oxc_a[ast_oxc](Y, value_cooked, L), L != "".
+reads[check](C, P) :- file_call[check](C, K), reads_file(K), place[check](C, P).
+writes[check](C, P) :- file_call[check](C, K), writes_file(K), place[check](C, P).
+-- the try that takes the failure of a read, here or in a function that calls this one, and its handler that does not look at the error
+from_read[check](C, C) :- reads[check](C, _).
+from_read[check](W, C) :- from_read[check](X, C), not caught_here[code](X), nearest_v[flow](F, X), runs_now[code](W, F).
+takes_failure[check](H, C) :- from_read[check](X, C), try_walk[code](T, X), catch_of[flow](T, H).
+takes_failure[check](F, C) :- from_read[check](X, C), chained[check](X, M), callee_of[code](M, N), selects[flow](N, "catch"), arg_at[flow](M, 0, A), node_of[flow](A, F), fn_node[code](F).
+chained[check](X, M) :- from_read[check](X, _), callee[value](M, N), object_of[code](N, X).
+chained[check](X, M) :- chained[check](X, Y), callee[value](M, N), object_of[code](N, Y).
+speaks[check](H) :- takes_failure[check](H, _), inside[tree](H, X), callee[value](X, _), not blank[check](X).
+speaks[check](H) :- takes_failure[check](H, _), inside[tree](H, X), exits[value](X, throw).
+speaks[check](H) :- takes_failure[check](H, _), catch_param[flow](H, P), looks_at[check](H, P).
+looks_at[check](H, P) :- takes_failure[check](H, _), catch_param[flow](H, P), binds[value](P, Name), inside[tree](H, X), ref[value](X, Name).
+speaks[check](F) :- takes_failure[check](F, _), param[value](F, 0, _).
+blank[check](X) :- transfers[execution](X, new_expression).
+taken_empty[check](H, C) :- takes_failure[check](H, C), not speaks[check](H).
+-- the handler leaves the function that would have written
+gives_up[check](H, F) :- takes_failure[check](H, _), catch_of[flow](_, H), inside[tree](H, X), exits[value](X, return), nearest_v[flow](F, H), nearest_v[flow](F, X).
+-- written only where no file is, or added to: `{ flag: "wx" }`
+only_new[check](W) :- file_call[check](W, K), writes_file(K), arg_at[flow](W, _, A), inside[tree](A, X), literal[value](X, L), new_flag(L).
+edb(new_flag). new_flag("wx"). new_flag("ax"). new_flag("a").
+goes_on[check](F, F) :- reader[check](F).
+reader[check](F) :- taken_empty[check](H, C), nearest_v[flow](F, C).
+reader[check](F) :- taken_empty[check](H, _), nearest_v[flow](F, H).
+goes_on[check](F, G) :- goes_on[check](F, X), runs_in[check](X, G).
+goes_on[check](F, G) :- reader[check](F), runs_in[check](P, F), runs_in[check](P, G).
+goes_on[check](F, P) :- reader[check](F), runs_in[check](P, F).
+runs_in[check](F, G) :- runs_now[code](C, G), nearest_v[flow](F, C).
+read_as_empty[check](H, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, C), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
+read_as_empty[check](H, W) :- taken_empty[check](H, C), reads[check](C, P), writes[check](W, P), nearest_v[flow](F, H), goes_on[check](F, G), nearest_v[flow](G, W), not only_new[check](W), not gives_up[check](H, G).
+
+-- 2. TOLD APART BY ITS OWN TEXT
+edb(text_test). text_test("includes"). text_test("startsWith"). text_test("endsWith"). text_test("indexOf"). text_test("match").
+needle[check](C, L) :- callee_of[code](C, N), selects[flow](N, K), text_test(K), object_of[code](N, O), selects[flow](O, "message"), arg_at[flow](C, 0, A), literal[value](A, L), string is type_of(L), M is str_len(L), M > 3.
+needle[check](C, L) :- binary[value](C, _, O, A), selects[flow](O, "message"), literal[value](A, L), string is type_of(L).
+own_text[check](S, L) :- throws[value](S, V), inside[tree](V, X), literal[value](X, L), string is type_of(L).
+own_text[check](S, L) :- throws[value](S, V), inside[tree](V, X), oxc_a[ast_oxc](X, value_cooked, L), L != "".
+by_own_text[check](C, S) :- needle[check](C, L), inside[tree](H, C), catch_of[flow](T, H), throw_caught[error](_, S, T), own_text[check](S, M), K is str_segs(M, L), K > 1.
+
+-- 3. A PROP GIVEN AND NOT TAKEN: the component names the prop in its type, a tag gives it, and the component never reads it
+tag[check](E, F) :- oxc_k[ast_oxc](E, jsxopening_element), oxc_c[ast_oxc](E, name, 0, T), node_of[flow](T, F), fn_node[code](F).
+gives_prop[check](F, K, A) :- tag[check](E, F), oxc_c[ast_oxc](E, attributes, _, A), oxc_k[ast_oxc](A, jsxattribute), oxc_c[ast_oxc](A, name, 0, P),
+                              oxc_a[ast_oxc](P, name, K).
+-- the type of its props: written in place, or named and declared in the same file
+props_type[check](F, T) :- tag[check](_, F), param[value](F, 0, P), oxc_c[ast_oxc](FP, pattern, 0, P), oxc_c[ast_oxc](FP, type_annotation, 0, A),
+                           oxc_c[ast_oxc](A, type_annotation, 0, T0), names_props[check](T0, T).
+props_type[check](F, T) :- tag[check](_, F), assign[value](D, _, F), oxc_c[ast_oxc](D, type_annotation, 0, A), inside[tree](A, T0), names_props[check](T0, T).
+names_props[check](T, T) :- type_part[check](T, T).
+names_props[check](R, T) :- oxc_k[ast_oxc](R, tstype_reference), oxc_c[ast_oxc](R, type_name, 0, I), oxc_a[ast_oxc](I, name, N), at[tree](R, File, _),
+                            type_named[check](N, File, T).
+type_named[check](N, File, D) :- oxc_k[ast_oxc](D, tsinterface_declaration), oxc_c[ast_oxc](D, id, 0, I), oxc_a[ast_oxc](I, name, N), at[tree](D, File, _).
+type_named[check](N, File, T) :- oxc_k[ast_oxc](D, tstype_alias_declaration), oxc_c[ast_oxc](D, id, 0, I), oxc_a[ast_oxc](I, name, N), at[tree](D, File, _),
+                                 oxc_c[ast_oxc](D, type_annotation, 0, T0), type_part[check](T0, T).
+type_part[check](T, T) :- oxc_k[ast_oxc](T, tstype_literal).
+type_part[check](T0, T) :- oxc_k[ast_oxc](T0, tsintersection_type), oxc_c[ast_oxc](T0, types, _, T), oxc_k[ast_oxc](T, tstype_literal).
+-- it takes its props apart in place, with no rest: what it does not name there it never sees
+apart[check](F, P) :- tag[check](_, F), param[value](F, 0, P), oxc_k[ast_oxc](P, object_pattern).
+takes_rest[check](F) :- apart[check](F, P), oxc_c[ast_oxc](P, rest, _, _).
+takes_prop[check](F, K) :- apart[check](F, P), oxc_c[ast_oxc](P, properties, _, B), key[value](B, K).
+prop_dropped[check](F, K, A) :- gives_prop[check](F, K, A), apart[check](F, _), props_type[check](F, T), has[type](T, M), key[type](M, K),
+                                not takes_rest[check](F), not takes_prop[check](F, K).
+
+check[check](read_as_empty, H, W) :- read_as_empty[check](H, W).
+check[check](told_by_text, C, S)  :- by_own_text[check](C, S).
+check[check](prop_ignored, A, F)  :- prop_dropped[check](F, _, A).

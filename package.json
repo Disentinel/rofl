@@ -99,6 +99,7 @@
     "roundbytes": "node --experimental-strip-types scanners/round_bytes.ts",
     "rofllint": "node --experimental-strip-types scanners/rofl_lint.ts && node --experimental-strip-types scanners/rofl_lint_report.ts",
     "ruleshape": "node --experimental-strip-types scanners/rule_shape.ts && node --experimental-strip-types scanners/rule_shape_report.ts",
+    "checks:fixture": "sh scripts/checks_fixture.sh",
     "scan": "node --experimental-strip-types domains/cs/software/code/js/scanner/cli.ts",
     "scan:oxc": "sh scripts/oxc_scan.sh",
     "speccheck": "node --experimental-strip-types scanners/spec.ts",

@@ -1,0 +1,11 @@
+-- domains/cs/software/code/js/checks/lint.rofl — WHAT THE LINT OF RULES (domains/cs/software/lint, `@lint`) READS OF THESE CHECKS; the reasons: shapes.rofl there.
+-- All 64 rules take 2.7 of 457 M steps over the 1 136 files of a foreign project (gemini-cli, 2026-12-23).
+shape_ok(gives_up, closure_wide_end, "small_set: a handler that takes the failure of a file read holds few nodes, 0.2 of 457 M steps").
+shape_ok(looks_at, closure_wide_end, "small_set: a handler that takes the failure of a file read holds few nodes, 0.5 of 457 M steps").
+shape_ok(speaks, closure_wide_end, "small_set: a handler that takes the failure of a file read holds few nodes").
+shape_ok(own_text, closure_wide_end, "small_set: what a throw is given is one expression, 0.2 of 457 M steps").
+shape_ok(chained, cross_product, "join_is_keyed: the call is the one whose callee is a member of X, one row an X").
+shape_ok(gives_up, not_closer, "no_nearest_relation: it asks that the return and the handler have the same nearest function, none is compared for nearness").
+shape_ok(gives_up, scoped_descent, "small_set: the nodes of one handler").
+shape_ok(names, scoped_descent, "small_set: the nodes of one path argument").
+shape_ok(runs_in, instance_lost, "one_fact_of_the_class: which function goes on to which, whichever call").

@@ -1,0 +1,1981 @@
+file[ast_rs]("n260be813d5b95d26_root", "lib.rs").
+node[ast_rs]("n260be813d5b95d26_root", source_file, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_root", 1).
+last[ast_rs]("n260be813d5b95d26_root", 86).
+child[ast_rs]("n260be813d5b95d26_root", c, 0, "n260be813d5b95d26_c410444abf9e").
+node[ast_rs]("n260be813d5b95d26_c410444abf9e", use_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c410444abf9e", 2).
+child[ast_rs]("n260be813d5b95d26_c410444abf9e", argument, 0, "n260be813d5b95d26_51a527b19d77").
+node[ast_rs]("n260be813d5b95d26_51a527b19d77", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_51a527b19d77", 2).
+child[ast_rs]("n260be813d5b95d26_51a527b19d77", path, 0, "n260be813d5b95d26_b8f6633a8bea").
+node[ast_rs]("n260be813d5b95d26_b8f6633a8bea", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b8f6633a8bea", 2).
+attr[ast_rs]("n260be813d5b95d26_b8f6633a8bea", text, "std").
+child[ast_rs]("n260be813d5b95d26_51a527b19d77", name, 0, "n260be813d5b95d26_4e59a56244fa").
+node[ast_rs]("n260be813d5b95d26_4e59a56244fa", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4e59a56244fa", 2).
+attr[ast_rs]("n260be813d5b95d26_4e59a56244fa", text, "fs").
+child[ast_rs]("n260be813d5b95d26_root", c, 1, "n260be813d5b95d26_28f05fdd83b1").
+node[ast_rs]("n260be813d5b95d26_28f05fdd83b1", use_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_28f05fdd83b1", 3).
+child[ast_rs]("n260be813d5b95d26_28f05fdd83b1", argument, 0, "n260be813d5b95d26_7eed0075171a").
+node[ast_rs]("n260be813d5b95d26_7eed0075171a", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7eed0075171a", 3).
+child[ast_rs]("n260be813d5b95d26_7eed0075171a", path, 0, "n260be813d5b95d26_7519a775bad8").
+node[ast_rs]("n260be813d5b95d26_7519a775bad8", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7519a775bad8", 3).
+attr[ast_rs]("n260be813d5b95d26_7519a775bad8", text, "std").
+child[ast_rs]("n260be813d5b95d26_7eed0075171a", name, 0, "n260be813d5b95d26_920789c11360").
+node[ast_rs]("n260be813d5b95d26_920789c11360", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_920789c11360", 3).
+attr[ast_rs]("n260be813d5b95d26_920789c11360", text, "io").
+child[ast_rs]("n260be813d5b95d26_root", c, 2, "n260be813d5b95d26_b7eb32716806").
+node[ast_rs]("n260be813d5b95d26_b7eb32716806", use_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b7eb32716806", 4).
+child[ast_rs]("n260be813d5b95d26_b7eb32716806", argument, 0, "n260be813d5b95d26_cc0e831ee2b1").
+node[ast_rs]("n260be813d5b95d26_cc0e831ee2b1", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cc0e831ee2b1", 4).
+child[ast_rs]("n260be813d5b95d26_cc0e831ee2b1", path, 0, "n260be813d5b95d26_4baf0610e8a6").
+node[ast_rs]("n260be813d5b95d26_4baf0610e8a6", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4baf0610e8a6", 4).
+child[ast_rs]("n260be813d5b95d26_4baf0610e8a6", path, 0, "n260be813d5b95d26_3776bf436b07").
+node[ast_rs]("n260be813d5b95d26_3776bf436b07", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3776bf436b07", 4).
+attr[ast_rs]("n260be813d5b95d26_3776bf436b07", text, "std").
+child[ast_rs]("n260be813d5b95d26_4baf0610e8a6", name, 0, "n260be813d5b95d26_da7f033acc37").
+node[ast_rs]("n260be813d5b95d26_da7f033acc37", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_da7f033acc37", 4).
+attr[ast_rs]("n260be813d5b95d26_da7f033acc37", text, "path").
+child[ast_rs]("n260be813d5b95d26_cc0e831ee2b1", name, 0, "n260be813d5b95d26_9a6c77d8a061").
+node[ast_rs]("n260be813d5b95d26_9a6c77d8a061", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9a6c77d8a061", 4).
+attr[ast_rs]("n260be813d5b95d26_9a6c77d8a061", upper, true).
+attr[ast_rs]("n260be813d5b95d26_9a6c77d8a061", text, "Path").
+child[ast_rs]("n260be813d5b95d26_root", c, 3, "n260be813d5b95d26_db87ed387d02").
+node[ast_rs]("n260be813d5b95d26_db87ed387d02", use_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_db87ed387d02", 5).
+child[ast_rs]("n260be813d5b95d26_db87ed387d02", argument, 0, "n260be813d5b95d26_b6a7044a68b7").
+node[ast_rs]("n260be813d5b95d26_b6a7044a68b7", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b6a7044a68b7", 5).
+child[ast_rs]("n260be813d5b95d26_b6a7044a68b7", path, 0, "n260be813d5b95d26_36b421a4e2ae").
+node[ast_rs]("n260be813d5b95d26_36b421a4e2ae", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_36b421a4e2ae", 5).
+child[ast_rs]("n260be813d5b95d26_36b421a4e2ae", path, 0, "n260be813d5b95d26_a4a69dbd41d1").
+node[ast_rs]("n260be813d5b95d26_a4a69dbd41d1", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a4a69dbd41d1", 5).
+attr[ast_rs]("n260be813d5b95d26_a4a69dbd41d1", text, "std").
+child[ast_rs]("n260be813d5b95d26_36b421a4e2ae", name, 0, "n260be813d5b95d26_f5539ea886b2").
+node[ast_rs]("n260be813d5b95d26_f5539ea886b2", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f5539ea886b2", 5).
+attr[ast_rs]("n260be813d5b95d26_f5539ea886b2", text, "time").
+child[ast_rs]("n260be813d5b95d26_b6a7044a68b7", name, 0, "n260be813d5b95d26_dfb6dc86a217").
+node[ast_rs]("n260be813d5b95d26_dfb6dc86a217", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dfb6dc86a217", 5).
+attr[ast_rs]("n260be813d5b95d26_dfb6dc86a217", upper, true).
+attr[ast_rs]("n260be813d5b95d26_dfb6dc86a217", text, "Duration").
+child[ast_rs]("n260be813d5b95d26_root", c, 4, "n260be813d5b95d26_1b858520ee02").
+node[ast_rs]("n260be813d5b95d26_1b858520ee02", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1b858520ee02", 7).
+last[ast_rs]("n260be813d5b95d26_1b858520ee02", 11).
+child[ast_rs]("n260be813d5b95d26_1b858520ee02", c, 0, "n260be813d5b95d26_56e2ad55aa42").
+node[ast_rs]("n260be813d5b95d26_56e2ad55aa42", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_56e2ad55aa42", 7).
+attr[ast_rs]("n260be813d5b95d26_56e2ad55aa42", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_56e2ad55aa42", token, "pub").
+child[ast_rs]("n260be813d5b95d26_1b858520ee02", name, 0, "n260be813d5b95d26_cbf02d356a96").
+node[ast_rs]("n260be813d5b95d26_cbf02d356a96", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cbf02d356a96", 7).
+attr[ast_rs]("n260be813d5b95d26_cbf02d356a96", text, "journal").
+child[ast_rs]("n260be813d5b95d26_1b858520ee02", parameters, 0, "n260be813d5b95d26_34d795c65dcc").
+node[ast_rs]("n260be813d5b95d26_34d795c65dcc", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_34d795c65dcc", 7).
+child[ast_rs]("n260be813d5b95d26_34d795c65dcc", c, 0, "n260be813d5b95d26_c608d3543c0a").
+node[ast_rs]("n260be813d5b95d26_c608d3543c0a", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c608d3543c0a", 7).
+child[ast_rs]("n260be813d5b95d26_c608d3543c0a", pattern, 0, "n260be813d5b95d26_729fd44b7695").
+node[ast_rs]("n260be813d5b95d26_729fd44b7695", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_729fd44b7695", 7).
+attr[ast_rs]("n260be813d5b95d26_729fd44b7695", text, "p").
+child[ast_rs]("n260be813d5b95d26_c608d3543c0a", type, 0, "n260be813d5b95d26_7f277affc8e0").
+node[ast_rs]("n260be813d5b95d26_7f277affc8e0", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7f277affc8e0", 7).
+attr[ast_rs]("n260be813d5b95d26_7f277affc8e0", token, "&").
+child[ast_rs]("n260be813d5b95d26_7f277affc8e0", type, 0, "n260be813d5b95d26_893dda5abc01").
+node[ast_rs]("n260be813d5b95d26_893dda5abc01", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_893dda5abc01", 7).
+attr[ast_rs]("n260be813d5b95d26_893dda5abc01", text, "Path").
+child[ast_rs]("n260be813d5b95d26_34d795c65dcc", c, 1, "n260be813d5b95d26_6779ca0c2030").
+node[ast_rs]("n260be813d5b95d26_6779ca0c2030", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6779ca0c2030", 7).
+child[ast_rs]("n260be813d5b95d26_6779ca0c2030", pattern, 0, "n260be813d5b95d26_923467cfd402").
+node[ast_rs]("n260be813d5b95d26_923467cfd402", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_923467cfd402", 7).
+attr[ast_rs]("n260be813d5b95d26_923467cfd402", text, "line").
+child[ast_rs]("n260be813d5b95d26_6779ca0c2030", type, 0, "n260be813d5b95d26_91122cc8e642").
+node[ast_rs]("n260be813d5b95d26_91122cc8e642", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_91122cc8e642", 7).
+attr[ast_rs]("n260be813d5b95d26_91122cc8e642", token, "&").
+child[ast_rs]("n260be813d5b95d26_91122cc8e642", type, 0, "n260be813d5b95d26_e99d39f209c6").
+node[ast_rs]("n260be813d5b95d26_e99d39f209c6", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e99d39f209c6", 7).
+attr[ast_rs]("n260be813d5b95d26_e99d39f209c6", text, "str").
+child[ast_rs]("n260be813d5b95d26_1b858520ee02", return_type, 0, "n260be813d5b95d26_35e8bba0a7e6").
+node[ast_rs]("n260be813d5b95d26_35e8bba0a7e6", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_35e8bba0a7e6", 7).
+child[ast_rs]("n260be813d5b95d26_35e8bba0a7e6", type, 0, "n260be813d5b95d26_f705fa1d6423").
+node[ast_rs]("n260be813d5b95d26_f705fa1d6423", scoped_type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f705fa1d6423", 7).
+child[ast_rs]("n260be813d5b95d26_f705fa1d6423", path, 0, "n260be813d5b95d26_c877d70f12ee").
+node[ast_rs]("n260be813d5b95d26_c877d70f12ee", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c877d70f12ee", 7).
+attr[ast_rs]("n260be813d5b95d26_c877d70f12ee", text, "io").
+child[ast_rs]("n260be813d5b95d26_f705fa1d6423", name, 0, "n260be813d5b95d26_83b2ad87e0f7").
+node[ast_rs]("n260be813d5b95d26_83b2ad87e0f7", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_83b2ad87e0f7", 7).
+attr[ast_rs]("n260be813d5b95d26_83b2ad87e0f7", text, "Result").
+child[ast_rs]("n260be813d5b95d26_35e8bba0a7e6", type_arguments, 0, "n260be813d5b95d26_a407cd21732e").
+node[ast_rs]("n260be813d5b95d26_a407cd21732e", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a407cd21732e", 7).
+child[ast_rs]("n260be813d5b95d26_a407cd21732e", c, 0, "n260be813d5b95d26_8f5d09422b55").
+node[ast_rs]("n260be813d5b95d26_8f5d09422b55", unit_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8f5d09422b55", 7).
+attr[ast_rs]("n260be813d5b95d26_8f5d09422b55", text, "()").
+child[ast_rs]("n260be813d5b95d26_1b858520ee02", body, 0, "n260be813d5b95d26_1c3dceb6b8b9").
+node[ast_rs]("n260be813d5b95d26_1c3dceb6b8b9", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1c3dceb6b8b9", 7).
+last[ast_rs]("n260be813d5b95d26_1c3dceb6b8b9", 11).
+child[ast_rs]("n260be813d5b95d26_1c3dceb6b8b9", c, 0, "n260be813d5b95d26_530015ceebb5").
+node[ast_rs]("n260be813d5b95d26_530015ceebb5", let_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_530015ceebb5", 8).
+attr[ast_rs]("n260be813d5b95d26_530015ceebb5", token, "mut").
+child[ast_rs]("n260be813d5b95d26_530015ceebb5", pattern, 0, "n260be813d5b95d26_0abf2ec2c973").
+node[ast_rs]("n260be813d5b95d26_0abf2ec2c973", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0abf2ec2c973", 8).
+attr[ast_rs]("n260be813d5b95d26_0abf2ec2c973", text, "all").
+child[ast_rs]("n260be813d5b95d26_530015ceebb5", value, 0, "n260be813d5b95d26_b5e14dcb9c99").
+node[ast_rs]("n260be813d5b95d26_b5e14dcb9c99", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b5e14dcb9c99", 8).
+child[ast_rs]("n260be813d5b95d26_b5e14dcb9c99", function, 0, "n260be813d5b95d26_d17198c37aac").
+node[ast_rs]("n260be813d5b95d26_d17198c37aac", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d17198c37aac", 8).
+child[ast_rs]("n260be813d5b95d26_d17198c37aac", value, 0, "n260be813d5b95d26_3e25802e8f1b").
+node[ast_rs]("n260be813d5b95d26_3e25802e8f1b", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3e25802e8f1b", 8).
+child[ast_rs]("n260be813d5b95d26_3e25802e8f1b", function, 0, "n260be813d5b95d26_dd5a94610bef").
+node[ast_rs]("n260be813d5b95d26_dd5a94610bef", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dd5a94610bef", 8).
+child[ast_rs]("n260be813d5b95d26_dd5a94610bef", path, 0, "n260be813d5b95d26_d462d35729c8").
+node[ast_rs]("n260be813d5b95d26_d462d35729c8", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d462d35729c8", 8).
+attr[ast_rs]("n260be813d5b95d26_d462d35729c8", text, "fs").
+child[ast_rs]("n260be813d5b95d26_dd5a94610bef", name, 0, "n260be813d5b95d26_03312ecbe481").
+node[ast_rs]("n260be813d5b95d26_03312ecbe481", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_03312ecbe481", 8).
+attr[ast_rs]("n260be813d5b95d26_03312ecbe481", text, "read_to_string").
+child[ast_rs]("n260be813d5b95d26_3e25802e8f1b", arguments, 0, "n260be813d5b95d26_3689a0c719e0").
+node[ast_rs]("n260be813d5b95d26_3689a0c719e0", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3689a0c719e0", 8).
+child[ast_rs]("n260be813d5b95d26_3689a0c719e0", c, 0, "n260be813d5b95d26_e0f47acc19a0").
+node[ast_rs]("n260be813d5b95d26_e0f47acc19a0", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e0f47acc19a0", 8).
+attr[ast_rs]("n260be813d5b95d26_e0f47acc19a0", text, "p").
+child[ast_rs]("n260be813d5b95d26_d17198c37aac", field, 0, "n260be813d5b95d26_7fe050105424").
+node[ast_rs]("n260be813d5b95d26_7fe050105424", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7fe050105424", 8).
+attr[ast_rs]("n260be813d5b95d26_7fe050105424", text, "unwrap_or_default").
+child[ast_rs]("n260be813d5b95d26_b5e14dcb9c99", arguments, 0, "n260be813d5b95d26_145cc905a13c").
+node[ast_rs]("n260be813d5b95d26_145cc905a13c", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_145cc905a13c", 8).
+attr[ast_rs]("n260be813d5b95d26_145cc905a13c", text, "()").
+child[ast_rs]("n260be813d5b95d26_1c3dceb6b8b9", c, 1, "n260be813d5b95d26_ae0689bd845a").
+node[ast_rs]("n260be813d5b95d26_ae0689bd845a", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ae0689bd845a", 9).
+child[ast_rs]("n260be813d5b95d26_ae0689bd845a", c, 0, "n260be813d5b95d26_d369940c4079").
+node[ast_rs]("n260be813d5b95d26_d369940c4079", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d369940c4079", 9).
+child[ast_rs]("n260be813d5b95d26_d369940c4079", function, 0, "n260be813d5b95d26_e95ac673a7e0").
+node[ast_rs]("n260be813d5b95d26_e95ac673a7e0", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e95ac673a7e0", 9).
+child[ast_rs]("n260be813d5b95d26_e95ac673a7e0", value, 0, "n260be813d5b95d26_f58610945734").
+node[ast_rs]("n260be813d5b95d26_f58610945734", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f58610945734", 9).
+attr[ast_rs]("n260be813d5b95d26_f58610945734", text, "all").
+child[ast_rs]("n260be813d5b95d26_e95ac673a7e0", field, 0, "n260be813d5b95d26_ef2bd2885862").
+node[ast_rs]("n260be813d5b95d26_ef2bd2885862", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ef2bd2885862", 9).
+attr[ast_rs]("n260be813d5b95d26_ef2bd2885862", text, "push_str").
+child[ast_rs]("n260be813d5b95d26_d369940c4079", arguments, 0, "n260be813d5b95d26_0525044a4f79").
+node[ast_rs]("n260be813d5b95d26_0525044a4f79", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0525044a4f79", 9).
+child[ast_rs]("n260be813d5b95d26_0525044a4f79", c, 0, "n260be813d5b95d26_edf33a47c683").
+node[ast_rs]("n260be813d5b95d26_edf33a47c683", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_edf33a47c683", 9).
+attr[ast_rs]("n260be813d5b95d26_edf33a47c683", text, "line").
+attr[ast_rs]("n260be813d5b95d26_ae0689bd845a", token, ";").
+child[ast_rs]("n260be813d5b95d26_1c3dceb6b8b9", c, 2, "n260be813d5b95d26_ee523fe626cb").
+node[ast_rs]("n260be813d5b95d26_ee523fe626cb", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ee523fe626cb", 10).
+child[ast_rs]("n260be813d5b95d26_ee523fe626cb", function, 0, "n260be813d5b95d26_630da524f389").
+node[ast_rs]("n260be813d5b95d26_630da524f389", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_630da524f389", 10).
+child[ast_rs]("n260be813d5b95d26_630da524f389", path, 0, "n260be813d5b95d26_083a2df4a1b4").
+node[ast_rs]("n260be813d5b95d26_083a2df4a1b4", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_083a2df4a1b4", 10).
+attr[ast_rs]("n260be813d5b95d26_083a2df4a1b4", text, "fs").
+child[ast_rs]("n260be813d5b95d26_630da524f389", name, 0, "n260be813d5b95d26_2b793bd86c37").
+node[ast_rs]("n260be813d5b95d26_2b793bd86c37", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2b793bd86c37", 10).
+attr[ast_rs]("n260be813d5b95d26_2b793bd86c37", text, "write").
+child[ast_rs]("n260be813d5b95d26_ee523fe626cb", arguments, 0, "n260be813d5b95d26_53995a5d599a").
+node[ast_rs]("n260be813d5b95d26_53995a5d599a", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_53995a5d599a", 10).
+child[ast_rs]("n260be813d5b95d26_53995a5d599a", c, 0, "n260be813d5b95d26_864f91ce57cb").
+node[ast_rs]("n260be813d5b95d26_864f91ce57cb", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_864f91ce57cb", 10).
+attr[ast_rs]("n260be813d5b95d26_864f91ce57cb", text, "p").
+child[ast_rs]("n260be813d5b95d26_53995a5d599a", c, 1, "n260be813d5b95d26_35d2c6b7e6fd").
+node[ast_rs]("n260be813d5b95d26_35d2c6b7e6fd", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_35d2c6b7e6fd", 10).
+attr[ast_rs]("n260be813d5b95d26_35d2c6b7e6fd", text, "all").
+child[ast_rs]("n260be813d5b95d26_root", c, 5, "n260be813d5b95d26_4cdeb4ac8f9e").
+node[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", 13).
+last[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", 20).
+child[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", c, 0, "n260be813d5b95d26_6465adfd95fb").
+node[ast_rs]("n260be813d5b95d26_6465adfd95fb", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6465adfd95fb", 13).
+attr[ast_rs]("n260be813d5b95d26_6465adfd95fb", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_6465adfd95fb", token, "pub").
+child[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", name, 0, "n260be813d5b95d26_a5b0ddafacb1").
+node[ast_rs]("n260be813d5b95d26_a5b0ddafacb1", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a5b0ddafacb1", 13).
+attr[ast_rs]("n260be813d5b95d26_a5b0ddafacb1", text, "key").
+child[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", parameters, 0, "n260be813d5b95d26_d9c0bd088c30").
+node[ast_rs]("n260be813d5b95d26_d9c0bd088c30", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d9c0bd088c30", 13).
+child[ast_rs]("n260be813d5b95d26_d9c0bd088c30", c, 0, "n260be813d5b95d26_b76c6922bd30").
+node[ast_rs]("n260be813d5b95d26_b76c6922bd30", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b76c6922bd30", 13).
+child[ast_rs]("n260be813d5b95d26_b76c6922bd30", pattern, 0, "n260be813d5b95d26_982be7c606b1").
+node[ast_rs]("n260be813d5b95d26_982be7c606b1", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_982be7c606b1", 13).
+attr[ast_rs]("n260be813d5b95d26_982be7c606b1", text, "p").
+child[ast_rs]("n260be813d5b95d26_b76c6922bd30", type, 0, "n260be813d5b95d26_a1448d978234").
+node[ast_rs]("n260be813d5b95d26_a1448d978234", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a1448d978234", 13).
+attr[ast_rs]("n260be813d5b95d26_a1448d978234", token, "&").
+child[ast_rs]("n260be813d5b95d26_a1448d978234", type, 0, "n260be813d5b95d26_f07a37d3014c").
+node[ast_rs]("n260be813d5b95d26_f07a37d3014c", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f07a37d3014c", 13).
+attr[ast_rs]("n260be813d5b95d26_f07a37d3014c", text, "Path").
+child[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", return_type, 0, "n260be813d5b95d26_19d8f5d97168").
+node[ast_rs]("n260be813d5b95d26_19d8f5d97168", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_19d8f5d97168", 13).
+child[ast_rs]("n260be813d5b95d26_19d8f5d97168", type, 0, "n260be813d5b95d26_e657fe7c9de6").
+node[ast_rs]("n260be813d5b95d26_e657fe7c9de6", scoped_type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e657fe7c9de6", 13).
+child[ast_rs]("n260be813d5b95d26_e657fe7c9de6", path, 0, "n260be813d5b95d26_19089ab78401").
+node[ast_rs]("n260be813d5b95d26_19089ab78401", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_19089ab78401", 13).
+attr[ast_rs]("n260be813d5b95d26_19089ab78401", text, "io").
+child[ast_rs]("n260be813d5b95d26_e657fe7c9de6", name, 0, "n260be813d5b95d26_f174d51b3b72").
+node[ast_rs]("n260be813d5b95d26_f174d51b3b72", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f174d51b3b72", 13).
+attr[ast_rs]("n260be813d5b95d26_f174d51b3b72", text, "Result").
+child[ast_rs]("n260be813d5b95d26_19d8f5d97168", type_arguments, 0, "n260be813d5b95d26_a22f1091d30d").
+node[ast_rs]("n260be813d5b95d26_a22f1091d30d", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a22f1091d30d", 13).
+child[ast_rs]("n260be813d5b95d26_a22f1091d30d", c, 0, "n260be813d5b95d26_a11d27585d47").
+node[ast_rs]("n260be813d5b95d26_a11d27585d47", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a11d27585d47", 13).
+child[ast_rs]("n260be813d5b95d26_a11d27585d47", type, 0, "n260be813d5b95d26_a9d91eddf1f1").
+node[ast_rs]("n260be813d5b95d26_a9d91eddf1f1", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a9d91eddf1f1", 13).
+attr[ast_rs]("n260be813d5b95d26_a9d91eddf1f1", text, "Vec").
+child[ast_rs]("n260be813d5b95d26_a11d27585d47", type_arguments, 0, "n260be813d5b95d26_cc9355caaa62").
+node[ast_rs]("n260be813d5b95d26_cc9355caaa62", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cc9355caaa62", 13).
+child[ast_rs]("n260be813d5b95d26_cc9355caaa62", c, 0, "n260be813d5b95d26_61ced6705c3e").
+node[ast_rs]("n260be813d5b95d26_61ced6705c3e", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_61ced6705c3e", 13).
+attr[ast_rs]("n260be813d5b95d26_61ced6705c3e", text, "u8").
+child[ast_rs]("n260be813d5b95d26_4cdeb4ac8f9e", body, 0, "n260be813d5b95d26_2985eccee49c").
+node[ast_rs]("n260be813d5b95d26_2985eccee49c", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2985eccee49c", 13).
+last[ast_rs]("n260be813d5b95d26_2985eccee49c", 20).
+child[ast_rs]("n260be813d5b95d26_2985eccee49c", c, 0, "n260be813d5b95d26_ab3b6a38a23b").
+node[ast_rs]("n260be813d5b95d26_ab3b6a38a23b", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ab3b6a38a23b", 14).
+last[ast_rs]("n260be813d5b95d26_ab3b6a38a23b", 16).
+child[ast_rs]("n260be813d5b95d26_ab3b6a38a23b", c, 0, "n260be813d5b95d26_4470ea512388").
+node[ast_rs]("n260be813d5b95d26_4470ea512388", if_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4470ea512388", 14).
+last[ast_rs]("n260be813d5b95d26_4470ea512388", 16).
+child[ast_rs]("n260be813d5b95d26_4470ea512388", condition, 0, "n260be813d5b95d26_57ec21c6711e").
+node[ast_rs]("n260be813d5b95d26_57ec21c6711e", let_condition, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_57ec21c6711e", 14).
+child[ast_rs]("n260be813d5b95d26_57ec21c6711e", pattern, 0, "n260be813d5b95d26_56e0e916e959").
+node[ast_rs]("n260be813d5b95d26_56e0e916e959", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_56e0e916e959", 14).
+child[ast_rs]("n260be813d5b95d26_56e0e916e959", type, 0, "n260be813d5b95d26_49c04946e8d6").
+node[ast_rs]("n260be813d5b95d26_49c04946e8d6", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_49c04946e8d6", 14).
+attr[ast_rs]("n260be813d5b95d26_49c04946e8d6", upper, true).
+attr[ast_rs]("n260be813d5b95d26_49c04946e8d6", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_56e0e916e959", c, 0, "n260be813d5b95d26_fcf0c25a9693").
+node[ast_rs]("n260be813d5b95d26_fcf0c25a9693", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fcf0c25a9693", 14).
+attr[ast_rs]("n260be813d5b95d26_fcf0c25a9693", text, "k").
+child[ast_rs]("n260be813d5b95d26_57ec21c6711e", value, 0, "n260be813d5b95d26_2acd1a66ba77").
+node[ast_rs]("n260be813d5b95d26_2acd1a66ba77", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2acd1a66ba77", 14).
+child[ast_rs]("n260be813d5b95d26_2acd1a66ba77", function, 0, "n260be813d5b95d26_fce637848e45").
+node[ast_rs]("n260be813d5b95d26_fce637848e45", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fce637848e45", 14).
+child[ast_rs]("n260be813d5b95d26_fce637848e45", path, 0, "n260be813d5b95d26_fa2bd01498b9").
+node[ast_rs]("n260be813d5b95d26_fa2bd01498b9", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fa2bd01498b9", 14).
+attr[ast_rs]("n260be813d5b95d26_fa2bd01498b9", text, "fs").
+child[ast_rs]("n260be813d5b95d26_fce637848e45", name, 0, "n260be813d5b95d26_c4f165d9c1eb").
+node[ast_rs]("n260be813d5b95d26_c4f165d9c1eb", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c4f165d9c1eb", 14).
+attr[ast_rs]("n260be813d5b95d26_c4f165d9c1eb", text, "read").
+child[ast_rs]("n260be813d5b95d26_2acd1a66ba77", arguments, 0, "n260be813d5b95d26_3667a0eb0afe").
+node[ast_rs]("n260be813d5b95d26_3667a0eb0afe", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3667a0eb0afe", 14).
+child[ast_rs]("n260be813d5b95d26_3667a0eb0afe", c, 0, "n260be813d5b95d26_85a57a66842c").
+node[ast_rs]("n260be813d5b95d26_85a57a66842c", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_85a57a66842c", 14).
+attr[ast_rs]("n260be813d5b95d26_85a57a66842c", text, "p").
+child[ast_rs]("n260be813d5b95d26_4470ea512388", consequence, 0, "n260be813d5b95d26_710f95968df1").
+node[ast_rs]("n260be813d5b95d26_710f95968df1", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_710f95968df1", 14).
+last[ast_rs]("n260be813d5b95d26_710f95968df1", 16).
+child[ast_rs]("n260be813d5b95d26_710f95968df1", c, 0, "n260be813d5b95d26_c274782451b4").
+node[ast_rs]("n260be813d5b95d26_c274782451b4", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c274782451b4", 15).
+child[ast_rs]("n260be813d5b95d26_c274782451b4", c, 0, "n260be813d5b95d26_f92027abaae9").
+node[ast_rs]("n260be813d5b95d26_f92027abaae9", return_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f92027abaae9", 15).
+child[ast_rs]("n260be813d5b95d26_f92027abaae9", c, 0, "n260be813d5b95d26_7e18a1184933").
+node[ast_rs]("n260be813d5b95d26_7e18a1184933", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7e18a1184933", 15).
+child[ast_rs]("n260be813d5b95d26_7e18a1184933", function, 0, "n260be813d5b95d26_98b43e3b064a").
+node[ast_rs]("n260be813d5b95d26_98b43e3b064a", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_98b43e3b064a", 15).
+attr[ast_rs]("n260be813d5b95d26_98b43e3b064a", upper, true).
+attr[ast_rs]("n260be813d5b95d26_98b43e3b064a", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_7e18a1184933", arguments, 0, "n260be813d5b95d26_931208251e68").
+node[ast_rs]("n260be813d5b95d26_931208251e68", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_931208251e68", 15).
+child[ast_rs]("n260be813d5b95d26_931208251e68", c, 0, "n260be813d5b95d26_2d8e1e7c620e").
+node[ast_rs]("n260be813d5b95d26_2d8e1e7c620e", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2d8e1e7c620e", 15).
+attr[ast_rs]("n260be813d5b95d26_2d8e1e7c620e", text, "k").
+attr[ast_rs]("n260be813d5b95d26_c274782451b4", token, ";").
+child[ast_rs]("n260be813d5b95d26_2985eccee49c", c, 1, "n260be813d5b95d26_6f3e39ebc916").
+node[ast_rs]("n260be813d5b95d26_6f3e39ebc916", let_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6f3e39ebc916", 17).
+child[ast_rs]("n260be813d5b95d26_6f3e39ebc916", pattern, 0, "n260be813d5b95d26_3ea46ee6af9b").
+node[ast_rs]("n260be813d5b95d26_3ea46ee6af9b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3ea46ee6af9b", 17).
+attr[ast_rs]("n260be813d5b95d26_3ea46ee6af9b", text, "k").
+child[ast_rs]("n260be813d5b95d26_6f3e39ebc916", value, 0, "n260be813d5b95d26_e1218feaad35").
+node[ast_rs]("n260be813d5b95d26_e1218feaad35", macro_invocation, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e1218feaad35", 17).
+child[ast_rs]("n260be813d5b95d26_e1218feaad35", arg, 0, "n260be813d5b95d26_e2f541953081").
+node[ast_rs]("n260be813d5b95d26_e2f541953081", integer_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e2f541953081", 17).
+attr[ast_rs]("n260be813d5b95d26_e2f541953081", value, 7).
+attr[ast_rs]("n260be813d5b95d26_e2f541953081", text, "7").
+child[ast_rs]("n260be813d5b95d26_e1218feaad35", arg, 1, "n260be813d5b95d26_e2f54195b358").
+node[ast_rs]("n260be813d5b95d26_e2f54195b358", integer_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e2f54195b358", 17).
+attr[ast_rs]("n260be813d5b95d26_e2f54195b358", value, 32).
+attr[ast_rs]("n260be813d5b95d26_e2f54195b358", text, "32").
+child[ast_rs]("n260be813d5b95d26_e1218feaad35", macro, 0, "n260be813d5b95d26_037eaf09c091").
+node[ast_rs]("n260be813d5b95d26_037eaf09c091", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_037eaf09c091", 17).
+attr[ast_rs]("n260be813d5b95d26_037eaf09c091", text, "vec").
+child[ast_rs]("n260be813d5b95d26_2985eccee49c", c, 2, "n260be813d5b95d26_c366a6981a18").
+node[ast_rs]("n260be813d5b95d26_c366a6981a18", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c366a6981a18", 18).
+child[ast_rs]("n260be813d5b95d26_c366a6981a18", c, 0, "n260be813d5b95d26_104869ce8e16").
+node[ast_rs]("n260be813d5b95d26_104869ce8e16", try_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_104869ce8e16", 18).
+child[ast_rs]("n260be813d5b95d26_104869ce8e16", c, 0, "n260be813d5b95d26_1e9fbd14134e").
+node[ast_rs]("n260be813d5b95d26_1e9fbd14134e", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1e9fbd14134e", 18).
+child[ast_rs]("n260be813d5b95d26_1e9fbd14134e", function, 0, "n260be813d5b95d26_9053c50851be").
+node[ast_rs]("n260be813d5b95d26_9053c50851be", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9053c50851be", 18).
+attr[ast_rs]("n260be813d5b95d26_9053c50851be", text, "save").
+child[ast_rs]("n260be813d5b95d26_1e9fbd14134e", arguments, 0, "n260be813d5b95d26_54849bb88696").
+node[ast_rs]("n260be813d5b95d26_54849bb88696", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_54849bb88696", 18).
+child[ast_rs]("n260be813d5b95d26_54849bb88696", c, 0, "n260be813d5b95d26_5b30ed8b4b2f").
+node[ast_rs]("n260be813d5b95d26_5b30ed8b4b2f", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5b30ed8b4b2f", 18).
+attr[ast_rs]("n260be813d5b95d26_5b30ed8b4b2f", text, "p").
+child[ast_rs]("n260be813d5b95d26_54849bb88696", c, 1, "n260be813d5b95d26_aee282f4434f").
+node[ast_rs]("n260be813d5b95d26_aee282f4434f", reference_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_aee282f4434f", 18).
+attr[ast_rs]("n260be813d5b95d26_aee282f4434f", token, "&").
+child[ast_rs]("n260be813d5b95d26_aee282f4434f", value, 0, "n260be813d5b95d26_39f0ed869f1e").
+node[ast_rs]("n260be813d5b95d26_39f0ed869f1e", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_39f0ed869f1e", 18).
+attr[ast_rs]("n260be813d5b95d26_39f0ed869f1e", text, "k").
+attr[ast_rs]("n260be813d5b95d26_104869ce8e16", token, "?").
+attr[ast_rs]("n260be813d5b95d26_c366a6981a18", token, ";").
+child[ast_rs]("n260be813d5b95d26_2985eccee49c", c, 3, "n260be813d5b95d26_b9c44e405fdb").
+node[ast_rs]("n260be813d5b95d26_b9c44e405fdb", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b9c44e405fdb", 19).
+child[ast_rs]("n260be813d5b95d26_b9c44e405fdb", function, 0, "n260be813d5b95d26_4a6efcf786ad").
+node[ast_rs]("n260be813d5b95d26_4a6efcf786ad", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4a6efcf786ad", 19).
+attr[ast_rs]("n260be813d5b95d26_4a6efcf786ad", upper, true).
+attr[ast_rs]("n260be813d5b95d26_4a6efcf786ad", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_b9c44e405fdb", arguments, 0, "n260be813d5b95d26_03d7921f6797").
+node[ast_rs]("n260be813d5b95d26_03d7921f6797", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_03d7921f6797", 19).
+child[ast_rs]("n260be813d5b95d26_03d7921f6797", c, 0, "n260be813d5b95d26_ba5d00544ae3").
+node[ast_rs]("n260be813d5b95d26_ba5d00544ae3", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ba5d00544ae3", 19).
+attr[ast_rs]("n260be813d5b95d26_ba5d00544ae3", text, "k").
+child[ast_rs]("n260be813d5b95d26_root", c, 6, "n260be813d5b95d26_86a06e04761c").
+node[ast_rs]("n260be813d5b95d26_86a06e04761c", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_86a06e04761c", 22).
+last[ast_rs]("n260be813d5b95d26_86a06e04761c", 24).
+child[ast_rs]("n260be813d5b95d26_86a06e04761c", name, 0, "n260be813d5b95d26_efefe11fc2fd").
+node[ast_rs]("n260be813d5b95d26_efefe11fc2fd", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_efefe11fc2fd", 22).
+attr[ast_rs]("n260be813d5b95d26_efefe11fc2fd", text, "save").
+child[ast_rs]("n260be813d5b95d26_86a06e04761c", parameters, 0, "n260be813d5b95d26_732fa8727543").
+node[ast_rs]("n260be813d5b95d26_732fa8727543", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_732fa8727543", 22).
+child[ast_rs]("n260be813d5b95d26_732fa8727543", c, 0, "n260be813d5b95d26_7bc40ad32e47").
+node[ast_rs]("n260be813d5b95d26_7bc40ad32e47", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7bc40ad32e47", 22).
+child[ast_rs]("n260be813d5b95d26_7bc40ad32e47", pattern, 0, "n260be813d5b95d26_1191f6edc38d").
+node[ast_rs]("n260be813d5b95d26_1191f6edc38d", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1191f6edc38d", 22).
+attr[ast_rs]("n260be813d5b95d26_1191f6edc38d", text, "p").
+child[ast_rs]("n260be813d5b95d26_7bc40ad32e47", type, 0, "n260be813d5b95d26_d2191539b2f8").
+node[ast_rs]("n260be813d5b95d26_d2191539b2f8", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d2191539b2f8", 22).
+attr[ast_rs]("n260be813d5b95d26_d2191539b2f8", token, "&").
+child[ast_rs]("n260be813d5b95d26_d2191539b2f8", type, 0, "n260be813d5b95d26_e76f79069019").
+node[ast_rs]("n260be813d5b95d26_e76f79069019", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e76f79069019", 22).
+attr[ast_rs]("n260be813d5b95d26_e76f79069019", text, "Path").
+child[ast_rs]("n260be813d5b95d26_732fa8727543", c, 1, "n260be813d5b95d26_475982ef51d7").
+node[ast_rs]("n260be813d5b95d26_475982ef51d7", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_475982ef51d7", 22).
+child[ast_rs]("n260be813d5b95d26_475982ef51d7", pattern, 0, "n260be813d5b95d26_06ecc199b84a").
+node[ast_rs]("n260be813d5b95d26_06ecc199b84a", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_06ecc199b84a", 22).
+attr[ast_rs]("n260be813d5b95d26_06ecc199b84a", text, "bytes").
+child[ast_rs]("n260be813d5b95d26_475982ef51d7", type, 0, "n260be813d5b95d26_f9f9888afc5f").
+node[ast_rs]("n260be813d5b95d26_f9f9888afc5f", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f9f9888afc5f", 22).
+attr[ast_rs]("n260be813d5b95d26_f9f9888afc5f", token, "&").
+child[ast_rs]("n260be813d5b95d26_f9f9888afc5f", type, 0, "n260be813d5b95d26_ce38394f1fba").
+node[ast_rs]("n260be813d5b95d26_ce38394f1fba", array_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ce38394f1fba", 22).
+child[ast_rs]("n260be813d5b95d26_ce38394f1fba", element, 0, "n260be813d5b95d26_55188157d616").
+node[ast_rs]("n260be813d5b95d26_55188157d616", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_55188157d616", 22).
+attr[ast_rs]("n260be813d5b95d26_55188157d616", text, "u8").
+child[ast_rs]("n260be813d5b95d26_86a06e04761c", return_type, 0, "n260be813d5b95d26_7d0a14492d5c").
+node[ast_rs]("n260be813d5b95d26_7d0a14492d5c", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7d0a14492d5c", 22).
+child[ast_rs]("n260be813d5b95d26_7d0a14492d5c", type, 0, "n260be813d5b95d26_3c5c1768b33c").
+node[ast_rs]("n260be813d5b95d26_3c5c1768b33c", scoped_type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3c5c1768b33c", 22).
+child[ast_rs]("n260be813d5b95d26_3c5c1768b33c", path, 0, "n260be813d5b95d26_e9329b4349e2").
+node[ast_rs]("n260be813d5b95d26_e9329b4349e2", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e9329b4349e2", 22).
+attr[ast_rs]("n260be813d5b95d26_e9329b4349e2", text, "io").
+child[ast_rs]("n260be813d5b95d26_3c5c1768b33c", name, 0, "n260be813d5b95d26_f4981a47f92b").
+node[ast_rs]("n260be813d5b95d26_f4981a47f92b", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f4981a47f92b", 22).
+attr[ast_rs]("n260be813d5b95d26_f4981a47f92b", text, "Result").
+child[ast_rs]("n260be813d5b95d26_7d0a14492d5c", type_arguments, 0, "n260be813d5b95d26_755bce65d8b1").
+node[ast_rs]("n260be813d5b95d26_755bce65d8b1", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_755bce65d8b1", 22).
+child[ast_rs]("n260be813d5b95d26_755bce65d8b1", c, 0, "n260be813d5b95d26_4d969c39879b").
+node[ast_rs]("n260be813d5b95d26_4d969c39879b", unit_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4d969c39879b", 22).
+attr[ast_rs]("n260be813d5b95d26_4d969c39879b", text, "()").
+child[ast_rs]("n260be813d5b95d26_86a06e04761c", body, 0, "n260be813d5b95d26_dfd0b67d7a37").
+node[ast_rs]("n260be813d5b95d26_dfd0b67d7a37", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dfd0b67d7a37", 22).
+last[ast_rs]("n260be813d5b95d26_dfd0b67d7a37", 24).
+child[ast_rs]("n260be813d5b95d26_dfd0b67d7a37", c, 0, "n260be813d5b95d26_aee8e7774f78").
+node[ast_rs]("n260be813d5b95d26_aee8e7774f78", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_aee8e7774f78", 23).
+child[ast_rs]("n260be813d5b95d26_aee8e7774f78", function, 0, "n260be813d5b95d26_1d2cb8c16237").
+node[ast_rs]("n260be813d5b95d26_1d2cb8c16237", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1d2cb8c16237", 23).
+child[ast_rs]("n260be813d5b95d26_1d2cb8c16237", path, 0, "n260be813d5b95d26_17f642054681").
+node[ast_rs]("n260be813d5b95d26_17f642054681", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_17f642054681", 23).
+attr[ast_rs]("n260be813d5b95d26_17f642054681", text, "fs").
+child[ast_rs]("n260be813d5b95d26_1d2cb8c16237", name, 0, "n260be813d5b95d26_09a3c960f9a6").
+node[ast_rs]("n260be813d5b95d26_09a3c960f9a6", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_09a3c960f9a6", 23).
+attr[ast_rs]("n260be813d5b95d26_09a3c960f9a6", text, "write").
+child[ast_rs]("n260be813d5b95d26_aee8e7774f78", arguments, 0, "n260be813d5b95d26_1fb3b4472f9d").
+node[ast_rs]("n260be813d5b95d26_1fb3b4472f9d", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1fb3b4472f9d", 23).
+child[ast_rs]("n260be813d5b95d26_1fb3b4472f9d", c, 0, "n260be813d5b95d26_e287cb5a4870").
+node[ast_rs]("n260be813d5b95d26_e287cb5a4870", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e287cb5a4870", 23).
+attr[ast_rs]("n260be813d5b95d26_e287cb5a4870", text, "p").
+child[ast_rs]("n260be813d5b95d26_1fb3b4472f9d", c, 1, "n260be813d5b95d26_e3ba68537a4e").
+node[ast_rs]("n260be813d5b95d26_e3ba68537a4e", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e3ba68537a4e", 23).
+attr[ast_rs]("n260be813d5b95d26_e3ba68537a4e", text, "bytes").
+child[ast_rs]("n260be813d5b95d26_root", c, 7, "n260be813d5b95d26_f8a93942fee0").
+node[ast_rs]("n260be813d5b95d26_f8a93942fee0", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f8a93942fee0", 27).
+last[ast_rs]("n260be813d5b95d26_f8a93942fee0", 35).
+child[ast_rs]("n260be813d5b95d26_f8a93942fee0", c, 0, "n260be813d5b95d26_1f1dcf700825").
+node[ast_rs]("n260be813d5b95d26_1f1dcf700825", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1f1dcf700825", 27).
+attr[ast_rs]("n260be813d5b95d26_1f1dcf700825", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_1f1dcf700825", token, "pub").
+child[ast_rs]("n260be813d5b95d26_f8a93942fee0", name, 0, "n260be813d5b95d26_e28c02a3aad4").
+node[ast_rs]("n260be813d5b95d26_e28c02a3aad4", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e28c02a3aad4", 27).
+attr[ast_rs]("n260be813d5b95d26_e28c02a3aad4", text, "journal_told").
+child[ast_rs]("n260be813d5b95d26_f8a93942fee0", parameters, 0, "n260be813d5b95d26_a0e682984591").
+node[ast_rs]("n260be813d5b95d26_a0e682984591", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a0e682984591", 27).
+child[ast_rs]("n260be813d5b95d26_a0e682984591", c, 0, "n260be813d5b95d26_6e7f7d4365a0").
+node[ast_rs]("n260be813d5b95d26_6e7f7d4365a0", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6e7f7d4365a0", 27).
+child[ast_rs]("n260be813d5b95d26_6e7f7d4365a0", pattern, 0, "n260be813d5b95d26_cb6fb38cffdb").
+node[ast_rs]("n260be813d5b95d26_cb6fb38cffdb", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cb6fb38cffdb", 27).
+attr[ast_rs]("n260be813d5b95d26_cb6fb38cffdb", text, "p").
+child[ast_rs]("n260be813d5b95d26_6e7f7d4365a0", type, 0, "n260be813d5b95d26_8f7c2e5fbc1e").
+node[ast_rs]("n260be813d5b95d26_8f7c2e5fbc1e", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8f7c2e5fbc1e", 27).
+attr[ast_rs]("n260be813d5b95d26_8f7c2e5fbc1e", token, "&").
+child[ast_rs]("n260be813d5b95d26_8f7c2e5fbc1e", type, 0, "n260be813d5b95d26_39a3b975e098").
+node[ast_rs]("n260be813d5b95d26_39a3b975e098", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_39a3b975e098", 27).
+attr[ast_rs]("n260be813d5b95d26_39a3b975e098", text, "Path").
+child[ast_rs]("n260be813d5b95d26_a0e682984591", c, 1, "n260be813d5b95d26_48ab77377cd6").
+node[ast_rs]("n260be813d5b95d26_48ab77377cd6", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_48ab77377cd6", 27).
+child[ast_rs]("n260be813d5b95d26_48ab77377cd6", pattern, 0, "n260be813d5b95d26_bf546711baa2").
+node[ast_rs]("n260be813d5b95d26_bf546711baa2", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_bf546711baa2", 27).
+attr[ast_rs]("n260be813d5b95d26_bf546711baa2", text, "line").
+child[ast_rs]("n260be813d5b95d26_48ab77377cd6", type, 0, "n260be813d5b95d26_39d71d16f822").
+node[ast_rs]("n260be813d5b95d26_39d71d16f822", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_39d71d16f822", 27).
+attr[ast_rs]("n260be813d5b95d26_39d71d16f822", token, "&").
+child[ast_rs]("n260be813d5b95d26_39d71d16f822", type, 0, "n260be813d5b95d26_a75c2e3dfe2f").
+node[ast_rs]("n260be813d5b95d26_a75c2e3dfe2f", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a75c2e3dfe2f", 27).
+attr[ast_rs]("n260be813d5b95d26_a75c2e3dfe2f", text, "str").
+child[ast_rs]("n260be813d5b95d26_f8a93942fee0", return_type, 0, "n260be813d5b95d26_56d88ae2da9f").
+node[ast_rs]("n260be813d5b95d26_56d88ae2da9f", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_56d88ae2da9f", 27).
+child[ast_rs]("n260be813d5b95d26_56d88ae2da9f", type, 0, "n260be813d5b95d26_b0c06b01ec8f").
+node[ast_rs]("n260be813d5b95d26_b0c06b01ec8f", scoped_type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b0c06b01ec8f", 27).
+child[ast_rs]("n260be813d5b95d26_b0c06b01ec8f", path, 0, "n260be813d5b95d26_516bc8be44cb").
+node[ast_rs]("n260be813d5b95d26_516bc8be44cb", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_516bc8be44cb", 27).
+attr[ast_rs]("n260be813d5b95d26_516bc8be44cb", text, "io").
+child[ast_rs]("n260be813d5b95d26_b0c06b01ec8f", name, 0, "n260be813d5b95d26_ad9b7cfa7484").
+node[ast_rs]("n260be813d5b95d26_ad9b7cfa7484", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ad9b7cfa7484", 27).
+attr[ast_rs]("n260be813d5b95d26_ad9b7cfa7484", text, "Result").
+child[ast_rs]("n260be813d5b95d26_56d88ae2da9f", type_arguments, 0, "n260be813d5b95d26_77c35b37b56a").
+node[ast_rs]("n260be813d5b95d26_77c35b37b56a", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_77c35b37b56a", 27).
+child[ast_rs]("n260be813d5b95d26_77c35b37b56a", c, 0, "n260be813d5b95d26_dc708b22c70d").
+node[ast_rs]("n260be813d5b95d26_dc708b22c70d", unit_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dc708b22c70d", 27).
+attr[ast_rs]("n260be813d5b95d26_dc708b22c70d", text, "()").
+child[ast_rs]("n260be813d5b95d26_f8a93942fee0", body, 0, "n260be813d5b95d26_6a9d00ed4fce").
+node[ast_rs]("n260be813d5b95d26_6a9d00ed4fce", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6a9d00ed4fce", 27).
+last[ast_rs]("n260be813d5b95d26_6a9d00ed4fce", 35).
+child[ast_rs]("n260be813d5b95d26_6a9d00ed4fce", c, 0, "n260be813d5b95d26_3e4fc0ccab7a").
+node[ast_rs]("n260be813d5b95d26_3e4fc0ccab7a", let_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3e4fc0ccab7a", 28).
+last[ast_rs]("n260be813d5b95d26_3e4fc0ccab7a", 32).
+attr[ast_rs]("n260be813d5b95d26_3e4fc0ccab7a", token, "mut").
+child[ast_rs]("n260be813d5b95d26_3e4fc0ccab7a", pattern, 0, "n260be813d5b95d26_3705a0761c67").
+node[ast_rs]("n260be813d5b95d26_3705a0761c67", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3705a0761c67", 28).
+attr[ast_rs]("n260be813d5b95d26_3705a0761c67", text, "all").
+child[ast_rs]("n260be813d5b95d26_3e4fc0ccab7a", value, 0, "n260be813d5b95d26_e7f738a71dc5").
+node[ast_rs]("n260be813d5b95d26_e7f738a71dc5", match_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e7f738a71dc5", 28).
+last[ast_rs]("n260be813d5b95d26_e7f738a71dc5", 32).
+child[ast_rs]("n260be813d5b95d26_e7f738a71dc5", value, 0, "n260be813d5b95d26_dd3ecfcb7c6e").
+node[ast_rs]("n260be813d5b95d26_dd3ecfcb7c6e", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dd3ecfcb7c6e", 28).
+child[ast_rs]("n260be813d5b95d26_dd3ecfcb7c6e", function, 0, "n260be813d5b95d26_17c79e757655").
+node[ast_rs]("n260be813d5b95d26_17c79e757655", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_17c79e757655", 28).
+child[ast_rs]("n260be813d5b95d26_17c79e757655", path, 0, "n260be813d5b95d26_1186c749d44c").
+node[ast_rs]("n260be813d5b95d26_1186c749d44c", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1186c749d44c", 28).
+attr[ast_rs]("n260be813d5b95d26_1186c749d44c", text, "fs").
+child[ast_rs]("n260be813d5b95d26_17c79e757655", name, 0, "n260be813d5b95d26_f5b371aad125").
+node[ast_rs]("n260be813d5b95d26_f5b371aad125", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f5b371aad125", 28).
+attr[ast_rs]("n260be813d5b95d26_f5b371aad125", text, "read_to_string").
+child[ast_rs]("n260be813d5b95d26_dd3ecfcb7c6e", arguments, 0, "n260be813d5b95d26_a5f89d7e1752").
+node[ast_rs]("n260be813d5b95d26_a5f89d7e1752", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a5f89d7e1752", 28).
+child[ast_rs]("n260be813d5b95d26_a5f89d7e1752", c, 0, "n260be813d5b95d26_fa163afb8fc8").
+node[ast_rs]("n260be813d5b95d26_fa163afb8fc8", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fa163afb8fc8", 28).
+attr[ast_rs]("n260be813d5b95d26_fa163afb8fc8", text, "p").
+child[ast_rs]("n260be813d5b95d26_e7f738a71dc5", body, 0, "n260be813d5b95d26_d267240302b7").
+node[ast_rs]("n260be813d5b95d26_d267240302b7", match_block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d267240302b7", 28).
+last[ast_rs]("n260be813d5b95d26_d267240302b7", 32).
+child[ast_rs]("n260be813d5b95d26_d267240302b7", c, 0, "n260be813d5b95d26_8dddc753b212").
+node[ast_rs]("n260be813d5b95d26_8dddc753b212", match_arm, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8dddc753b212", 29).
+child[ast_rs]("n260be813d5b95d26_8dddc753b212", pattern, 0, "n260be813d5b95d26_c27e3c1d3c4a").
+node[ast_rs]("n260be813d5b95d26_c27e3c1d3c4a", match_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c27e3c1d3c4a", 29).
+child[ast_rs]("n260be813d5b95d26_c27e3c1d3c4a", c, 0, "n260be813d5b95d26_d2c4a0632ef8").
+node[ast_rs]("n260be813d5b95d26_d2c4a0632ef8", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d2c4a0632ef8", 29).
+child[ast_rs]("n260be813d5b95d26_d2c4a0632ef8", type, 0, "n260be813d5b95d26_25e42e3fc7b9").
+node[ast_rs]("n260be813d5b95d26_25e42e3fc7b9", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_25e42e3fc7b9", 29).
+attr[ast_rs]("n260be813d5b95d26_25e42e3fc7b9", upper, true).
+attr[ast_rs]("n260be813d5b95d26_25e42e3fc7b9", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_d2c4a0632ef8", c, 0, "n260be813d5b95d26_21ce027556e5").
+node[ast_rs]("n260be813d5b95d26_21ce027556e5", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_21ce027556e5", 29).
+attr[ast_rs]("n260be813d5b95d26_21ce027556e5", text, "t").
+child[ast_rs]("n260be813d5b95d26_8dddc753b212", value, 0, "n260be813d5b95d26_3c610180920c").
+node[ast_rs]("n260be813d5b95d26_3c610180920c", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3c610180920c", 29).
+attr[ast_rs]("n260be813d5b95d26_3c610180920c", text, "t").
+child[ast_rs]("n260be813d5b95d26_d267240302b7", c, 1, "n260be813d5b95d26_2ce5240fc7ee").
+node[ast_rs]("n260be813d5b95d26_2ce5240fc7ee", match_arm, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2ce5240fc7ee", 30).
+child[ast_rs]("n260be813d5b95d26_2ce5240fc7ee", pattern, 0, "n260be813d5b95d26_28651f9efbab").
+node[ast_rs]("n260be813d5b95d26_28651f9efbab", match_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_28651f9efbab", 30).
+child[ast_rs]("n260be813d5b95d26_28651f9efbab", c, 0, "n260be813d5b95d26_9f4ec2a9cd57").
+node[ast_rs]("n260be813d5b95d26_9f4ec2a9cd57", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9f4ec2a9cd57", 30).
+child[ast_rs]("n260be813d5b95d26_9f4ec2a9cd57", type, 0, "n260be813d5b95d26_c73f43fa5fc8").
+node[ast_rs]("n260be813d5b95d26_c73f43fa5fc8", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c73f43fa5fc8", 30).
+attr[ast_rs]("n260be813d5b95d26_c73f43fa5fc8", upper, true).
+attr[ast_rs]("n260be813d5b95d26_c73f43fa5fc8", text, "Err").
+child[ast_rs]("n260be813d5b95d26_9f4ec2a9cd57", c, 0, "n260be813d5b95d26_92338bb3fd29").
+node[ast_rs]("n260be813d5b95d26_92338bb3fd29", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_92338bb3fd29", 30).
+attr[ast_rs]("n260be813d5b95d26_92338bb3fd29", text, "e").
+child[ast_rs]("n260be813d5b95d26_28651f9efbab", condition, 0, "n260be813d5b95d26_5cf87563fe2c").
+node[ast_rs]("n260be813d5b95d26_5cf87563fe2c", binary_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5cf87563fe2c", 30).
+child[ast_rs]("n260be813d5b95d26_5cf87563fe2c", left, 0, "n260be813d5b95d26_b1f16650ba22").
+node[ast_rs]("n260be813d5b95d26_b1f16650ba22", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b1f16650ba22", 30).
+child[ast_rs]("n260be813d5b95d26_b1f16650ba22", function, 0, "n260be813d5b95d26_1d63da3d4abc").
+node[ast_rs]("n260be813d5b95d26_1d63da3d4abc", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1d63da3d4abc", 30).
+child[ast_rs]("n260be813d5b95d26_1d63da3d4abc", value, 0, "n260be813d5b95d26_e5f32ee73ec7").
+node[ast_rs]("n260be813d5b95d26_e5f32ee73ec7", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e5f32ee73ec7", 30).
+attr[ast_rs]("n260be813d5b95d26_e5f32ee73ec7", text, "e").
+child[ast_rs]("n260be813d5b95d26_1d63da3d4abc", field, 0, "n260be813d5b95d26_af1b1b3bd55e").
+node[ast_rs]("n260be813d5b95d26_af1b1b3bd55e", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_af1b1b3bd55e", 30).
+attr[ast_rs]("n260be813d5b95d26_af1b1b3bd55e", text, "kind").
+child[ast_rs]("n260be813d5b95d26_b1f16650ba22", arguments, 0, "n260be813d5b95d26_260677d6d230").
+node[ast_rs]("n260be813d5b95d26_260677d6d230", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_260677d6d230", 30).
+attr[ast_rs]("n260be813d5b95d26_260677d6d230", text, "()").
+attr[ast_rs]("n260be813d5b95d26_5cf87563fe2c", operator, "==").
+child[ast_rs]("n260be813d5b95d26_5cf87563fe2c", right, 0, "n260be813d5b95d26_ecfedaf263da").
+node[ast_rs]("n260be813d5b95d26_ecfedaf263da", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ecfedaf263da", 30).
+child[ast_rs]("n260be813d5b95d26_ecfedaf263da", path, 0, "n260be813d5b95d26_2d228f428925").
+node[ast_rs]("n260be813d5b95d26_2d228f428925", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2d228f428925", 30).
+child[ast_rs]("n260be813d5b95d26_2d228f428925", path, 0, "n260be813d5b95d26_c154ebfbda1b").
+node[ast_rs]("n260be813d5b95d26_c154ebfbda1b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c154ebfbda1b", 30).
+attr[ast_rs]("n260be813d5b95d26_c154ebfbda1b", text, "io").
+child[ast_rs]("n260be813d5b95d26_2d228f428925", name, 0, "n260be813d5b95d26_3bbc59f22c43").
+node[ast_rs]("n260be813d5b95d26_3bbc59f22c43", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3bbc59f22c43", 30).
+attr[ast_rs]("n260be813d5b95d26_3bbc59f22c43", upper, true).
+attr[ast_rs]("n260be813d5b95d26_3bbc59f22c43", text, "ErrorKind").
+child[ast_rs]("n260be813d5b95d26_ecfedaf263da", name, 0, "n260be813d5b95d26_3624c94d38b9").
+node[ast_rs]("n260be813d5b95d26_3624c94d38b9", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3624c94d38b9", 30).
+attr[ast_rs]("n260be813d5b95d26_3624c94d38b9", upper, true).
+attr[ast_rs]("n260be813d5b95d26_3624c94d38b9", text, "NotFound").
+child[ast_rs]("n260be813d5b95d26_2ce5240fc7ee", value, 0, "n260be813d5b95d26_1aacfd6914fb").
+node[ast_rs]("n260be813d5b95d26_1aacfd6914fb", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1aacfd6914fb", 30).
+child[ast_rs]("n260be813d5b95d26_1aacfd6914fb", function, 0, "n260be813d5b95d26_847c16896c90").
+node[ast_rs]("n260be813d5b95d26_847c16896c90", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_847c16896c90", 30).
+child[ast_rs]("n260be813d5b95d26_847c16896c90", path, 0, "n260be813d5b95d26_a5899597b273").
+node[ast_rs]("n260be813d5b95d26_a5899597b273", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a5899597b273", 30).
+attr[ast_rs]("n260be813d5b95d26_a5899597b273", upper, true).
+attr[ast_rs]("n260be813d5b95d26_a5899597b273", text, "String").
+child[ast_rs]("n260be813d5b95d26_847c16896c90", name, 0, "n260be813d5b95d26_3f19baf8ee84").
+node[ast_rs]("n260be813d5b95d26_3f19baf8ee84", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3f19baf8ee84", 30).
+attr[ast_rs]("n260be813d5b95d26_3f19baf8ee84", text, "new").
+child[ast_rs]("n260be813d5b95d26_1aacfd6914fb", arguments, 0, "n260be813d5b95d26_e3870e139810").
+node[ast_rs]("n260be813d5b95d26_e3870e139810", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e3870e139810", 30).
+attr[ast_rs]("n260be813d5b95d26_e3870e139810", text, "()").
+child[ast_rs]("n260be813d5b95d26_d267240302b7", c, 2, "n260be813d5b95d26_3ff6b96a89fd").
+node[ast_rs]("n260be813d5b95d26_3ff6b96a89fd", match_arm, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3ff6b96a89fd", 31).
+child[ast_rs]("n260be813d5b95d26_3ff6b96a89fd", pattern, 0, "n260be813d5b95d26_b67cd3f7176a").
+node[ast_rs]("n260be813d5b95d26_b67cd3f7176a", match_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b67cd3f7176a", 31).
+child[ast_rs]("n260be813d5b95d26_b67cd3f7176a", c, 0, "n260be813d5b95d26_de8236bed257").
+node[ast_rs]("n260be813d5b95d26_de8236bed257", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_de8236bed257", 31).
+child[ast_rs]("n260be813d5b95d26_de8236bed257", type, 0, "n260be813d5b95d26_fcbe39223627").
+node[ast_rs]("n260be813d5b95d26_fcbe39223627", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fcbe39223627", 31).
+attr[ast_rs]("n260be813d5b95d26_fcbe39223627", upper, true).
+attr[ast_rs]("n260be813d5b95d26_fcbe39223627", text, "Err").
+child[ast_rs]("n260be813d5b95d26_de8236bed257", c, 0, "n260be813d5b95d26_17fec046a0ce").
+node[ast_rs]("n260be813d5b95d26_17fec046a0ce", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_17fec046a0ce", 31).
+attr[ast_rs]("n260be813d5b95d26_17fec046a0ce", text, "e").
+child[ast_rs]("n260be813d5b95d26_3ff6b96a89fd", value, 0, "n260be813d5b95d26_e25ddcb5f89f").
+node[ast_rs]("n260be813d5b95d26_e25ddcb5f89f", return_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e25ddcb5f89f", 31).
+child[ast_rs]("n260be813d5b95d26_e25ddcb5f89f", c, 0, "n260be813d5b95d26_b371fdb802b1").
+node[ast_rs]("n260be813d5b95d26_b371fdb802b1", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b371fdb802b1", 31).
+child[ast_rs]("n260be813d5b95d26_b371fdb802b1", function, 0, "n260be813d5b95d26_6f0fbe4bce20").
+node[ast_rs]("n260be813d5b95d26_6f0fbe4bce20", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6f0fbe4bce20", 31).
+attr[ast_rs]("n260be813d5b95d26_6f0fbe4bce20", upper, true).
+attr[ast_rs]("n260be813d5b95d26_6f0fbe4bce20", text, "Err").
+child[ast_rs]("n260be813d5b95d26_b371fdb802b1", arguments, 0, "n260be813d5b95d26_9cd3f4798fda").
+node[ast_rs]("n260be813d5b95d26_9cd3f4798fda", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9cd3f4798fda", 31).
+child[ast_rs]("n260be813d5b95d26_9cd3f4798fda", c, 0, "n260be813d5b95d26_bdfb984fe267").
+node[ast_rs]("n260be813d5b95d26_bdfb984fe267", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_bdfb984fe267", 31).
+attr[ast_rs]("n260be813d5b95d26_bdfb984fe267", text, "e").
+child[ast_rs]("n260be813d5b95d26_6a9d00ed4fce", c, 1, "n260be813d5b95d26_072643732339").
+node[ast_rs]("n260be813d5b95d26_072643732339", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_072643732339", 33).
+child[ast_rs]("n260be813d5b95d26_072643732339", c, 0, "n260be813d5b95d26_51b4b031ca3b").
+node[ast_rs]("n260be813d5b95d26_51b4b031ca3b", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_51b4b031ca3b", 33).
+child[ast_rs]("n260be813d5b95d26_51b4b031ca3b", function, 0, "n260be813d5b95d26_97b48671d9e3").
+node[ast_rs]("n260be813d5b95d26_97b48671d9e3", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_97b48671d9e3", 33).
+child[ast_rs]("n260be813d5b95d26_97b48671d9e3", value, 0, "n260be813d5b95d26_28ca7065b56b").
+node[ast_rs]("n260be813d5b95d26_28ca7065b56b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_28ca7065b56b", 33).
+attr[ast_rs]("n260be813d5b95d26_28ca7065b56b", text, "all").
+child[ast_rs]("n260be813d5b95d26_97b48671d9e3", field, 0, "n260be813d5b95d26_cf1e5f70b009").
+node[ast_rs]("n260be813d5b95d26_cf1e5f70b009", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cf1e5f70b009", 33).
+attr[ast_rs]("n260be813d5b95d26_cf1e5f70b009", text, "push_str").
+child[ast_rs]("n260be813d5b95d26_51b4b031ca3b", arguments, 0, "n260be813d5b95d26_f7c6b7e8266e").
+node[ast_rs]("n260be813d5b95d26_f7c6b7e8266e", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f7c6b7e8266e", 33).
+child[ast_rs]("n260be813d5b95d26_f7c6b7e8266e", c, 0, "n260be813d5b95d26_ace194c6b611").
+node[ast_rs]("n260be813d5b95d26_ace194c6b611", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ace194c6b611", 33).
+attr[ast_rs]("n260be813d5b95d26_ace194c6b611", text, "line").
+attr[ast_rs]("n260be813d5b95d26_072643732339", token, ";").
+child[ast_rs]("n260be813d5b95d26_6a9d00ed4fce", c, 2, "n260be813d5b95d26_04276a261650").
+node[ast_rs]("n260be813d5b95d26_04276a261650", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_04276a261650", 34).
+child[ast_rs]("n260be813d5b95d26_04276a261650", function, 0, "n260be813d5b95d26_a82b72d5d4eb").
+node[ast_rs]("n260be813d5b95d26_a82b72d5d4eb", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a82b72d5d4eb", 34).
+child[ast_rs]("n260be813d5b95d26_a82b72d5d4eb", path, 0, "n260be813d5b95d26_ea9f216790e7").
+node[ast_rs]("n260be813d5b95d26_ea9f216790e7", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ea9f216790e7", 34).
+attr[ast_rs]("n260be813d5b95d26_ea9f216790e7", text, "fs").
+child[ast_rs]("n260be813d5b95d26_a82b72d5d4eb", name, 0, "n260be813d5b95d26_fa7f499e2138").
+node[ast_rs]("n260be813d5b95d26_fa7f499e2138", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fa7f499e2138", 34).
+attr[ast_rs]("n260be813d5b95d26_fa7f499e2138", text, "write").
+child[ast_rs]("n260be813d5b95d26_04276a261650", arguments, 0, "n260be813d5b95d26_383134aa5f08").
+node[ast_rs]("n260be813d5b95d26_383134aa5f08", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_383134aa5f08", 34).
+child[ast_rs]("n260be813d5b95d26_383134aa5f08", c, 0, "n260be813d5b95d26_391cf95124e3").
+node[ast_rs]("n260be813d5b95d26_391cf95124e3", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_391cf95124e3", 34).
+attr[ast_rs]("n260be813d5b95d26_391cf95124e3", text, "p").
+child[ast_rs]("n260be813d5b95d26_383134aa5f08", c, 1, "n260be813d5b95d26_7f8d7c0c15b5").
+node[ast_rs]("n260be813d5b95d26_7f8d7c0c15b5", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7f8d7c0c15b5", 34).
+attr[ast_rs]("n260be813d5b95d26_7f8d7c0c15b5", text, "all").
+child[ast_rs]("n260be813d5b95d26_root", c, 8, "n260be813d5b95d26_3dad968de378").
+node[ast_rs]("n260be813d5b95d26_3dad968de378", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3dad968de378", 38).
+last[ast_rs]("n260be813d5b95d26_3dad968de378", 40).
+child[ast_rs]("n260be813d5b95d26_3dad968de378", c, 0, "n260be813d5b95d26_405ea806ad05").
+node[ast_rs]("n260be813d5b95d26_405ea806ad05", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_405ea806ad05", 38).
+attr[ast_rs]("n260be813d5b95d26_405ea806ad05", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_405ea806ad05", token, "pub").
+child[ast_rs]("n260be813d5b95d26_3dad968de378", name, 0, "n260be813d5b95d26_3ff8fef3c903").
+node[ast_rs]("n260be813d5b95d26_3ff8fef3c903", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3ff8fef3c903", 38).
+attr[ast_rs]("n260be813d5b95d26_3ff8fef3c903", text, "theme").
+child[ast_rs]("n260be813d5b95d26_3dad968de378", parameters, 0, "n260be813d5b95d26_f0f76f81927e").
+node[ast_rs]("n260be813d5b95d26_f0f76f81927e", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f0f76f81927e", 38).
+child[ast_rs]("n260be813d5b95d26_f0f76f81927e", c, 0, "n260be813d5b95d26_3bafec455859").
+node[ast_rs]("n260be813d5b95d26_3bafec455859", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3bafec455859", 38).
+child[ast_rs]("n260be813d5b95d26_3bafec455859", pattern, 0, "n260be813d5b95d26_bbe86aaacc23").
+node[ast_rs]("n260be813d5b95d26_bbe86aaacc23", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_bbe86aaacc23", 38).
+attr[ast_rs]("n260be813d5b95d26_bbe86aaacc23", text, "p").
+child[ast_rs]("n260be813d5b95d26_3bafec455859", type, 0, "n260be813d5b95d26_ae0ffa416126").
+node[ast_rs]("n260be813d5b95d26_ae0ffa416126", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ae0ffa416126", 38).
+attr[ast_rs]("n260be813d5b95d26_ae0ffa416126", token, "&").
+child[ast_rs]("n260be813d5b95d26_ae0ffa416126", type, 0, "n260be813d5b95d26_1134f9166544").
+node[ast_rs]("n260be813d5b95d26_1134f9166544", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1134f9166544", 38).
+attr[ast_rs]("n260be813d5b95d26_1134f9166544", text, "Path").
+child[ast_rs]("n260be813d5b95d26_3dad968de378", return_type, 0, "n260be813d5b95d26_79d6353eab98").
+node[ast_rs]("n260be813d5b95d26_79d6353eab98", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_79d6353eab98", 38).
+attr[ast_rs]("n260be813d5b95d26_79d6353eab98", text, "String").
+child[ast_rs]("n260be813d5b95d26_3dad968de378", body, 0, "n260be813d5b95d26_c65a6ad7d5ee").
+node[ast_rs]("n260be813d5b95d26_c65a6ad7d5ee", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c65a6ad7d5ee", 38).
+last[ast_rs]("n260be813d5b95d26_c65a6ad7d5ee", 40).
+child[ast_rs]("n260be813d5b95d26_c65a6ad7d5ee", c, 0, "n260be813d5b95d26_b261b70f4477").
+node[ast_rs]("n260be813d5b95d26_b261b70f4477", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b261b70f4477", 39).
+child[ast_rs]("n260be813d5b95d26_b261b70f4477", function, 0, "n260be813d5b95d26_d69e1b97072a").
+node[ast_rs]("n260be813d5b95d26_d69e1b97072a", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d69e1b97072a", 39).
+child[ast_rs]("n260be813d5b95d26_d69e1b97072a", value, 0, "n260be813d5b95d26_2e42b9edfcc8").
+node[ast_rs]("n260be813d5b95d26_2e42b9edfcc8", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2e42b9edfcc8", 39).
+child[ast_rs]("n260be813d5b95d26_2e42b9edfcc8", function, 0, "n260be813d5b95d26_83c577412335").
+node[ast_rs]("n260be813d5b95d26_83c577412335", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_83c577412335", 39).
+child[ast_rs]("n260be813d5b95d26_83c577412335", path, 0, "n260be813d5b95d26_9cbb7de32e10").
+node[ast_rs]("n260be813d5b95d26_9cbb7de32e10", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9cbb7de32e10", 39).
+attr[ast_rs]("n260be813d5b95d26_9cbb7de32e10", text, "fs").
+child[ast_rs]("n260be813d5b95d26_83c577412335", name, 0, "n260be813d5b95d26_9f267ceddfc9").
+node[ast_rs]("n260be813d5b95d26_9f267ceddfc9", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9f267ceddfc9", 39).
+attr[ast_rs]("n260be813d5b95d26_9f267ceddfc9", text, "read_to_string").
+child[ast_rs]("n260be813d5b95d26_2e42b9edfcc8", arguments, 0, "n260be813d5b95d26_0bc8ac2d8b72").
+node[ast_rs]("n260be813d5b95d26_0bc8ac2d8b72", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0bc8ac2d8b72", 39).
+child[ast_rs]("n260be813d5b95d26_0bc8ac2d8b72", c, 0, "n260be813d5b95d26_b0f2e42ae3f2").
+node[ast_rs]("n260be813d5b95d26_b0f2e42ae3f2", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b0f2e42ae3f2", 39).
+attr[ast_rs]("n260be813d5b95d26_b0f2e42ae3f2", text, "p").
+child[ast_rs]("n260be813d5b95d26_d69e1b97072a", field, 0, "n260be813d5b95d26_e8f6f97b5e49").
+node[ast_rs]("n260be813d5b95d26_e8f6f97b5e49", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e8f6f97b5e49", 39).
+attr[ast_rs]("n260be813d5b95d26_e8f6f97b5e49", text, "unwrap_or_default").
+child[ast_rs]("n260be813d5b95d26_b261b70f4477", arguments, 0, "n260be813d5b95d26_82b6a607cf82").
+node[ast_rs]("n260be813d5b95d26_82b6a607cf82", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_82b6a607cf82", 39).
+attr[ast_rs]("n260be813d5b95d26_82b6a607cf82", text, "()").
+child[ast_rs]("n260be813d5b95d26_root", c, 9, "n260be813d5b95d26_bb73c8c0143e").
+node[ast_rs]("n260be813d5b95d26_bb73c8c0143e", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_bb73c8c0143e", 43).
+last[ast_rs]("n260be813d5b95d26_bb73c8c0143e", 48).
+child[ast_rs]("n260be813d5b95d26_bb73c8c0143e", c, 0, "n260be813d5b95d26_08aff8989ba8").
+node[ast_rs]("n260be813d5b95d26_08aff8989ba8", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_08aff8989ba8", 43).
+attr[ast_rs]("n260be813d5b95d26_08aff8989ba8", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_08aff8989ba8", token, "pub").
+child[ast_rs]("n260be813d5b95d26_bb73c8c0143e", name, 0, "n260be813d5b95d26_ca8305302f34").
+node[ast_rs]("n260be813d5b95d26_ca8305302f34", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ca8305302f34", 43).
+attr[ast_rs]("n260be813d5b95d26_ca8305302f34", text, "refresh").
+child[ast_rs]("n260be813d5b95d26_bb73c8c0143e", parameters, 0, "n260be813d5b95d26_90531b33aa10").
+node[ast_rs]("n260be813d5b95d26_90531b33aa10", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_90531b33aa10", 43).
+child[ast_rs]("n260be813d5b95d26_90531b33aa10", c, 0, "n260be813d5b95d26_a6181fbc0aef").
+node[ast_rs]("n260be813d5b95d26_a6181fbc0aef", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a6181fbc0aef", 43).
+child[ast_rs]("n260be813d5b95d26_a6181fbc0aef", pattern, 0, "n260be813d5b95d26_623862f2adf3").
+node[ast_rs]("n260be813d5b95d26_623862f2adf3", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_623862f2adf3", 43).
+attr[ast_rs]("n260be813d5b95d26_623862f2adf3", text, "p").
+child[ast_rs]("n260be813d5b95d26_a6181fbc0aef", type, 0, "n260be813d5b95d26_cab6950d1776").
+node[ast_rs]("n260be813d5b95d26_cab6950d1776", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cab6950d1776", 43).
+attr[ast_rs]("n260be813d5b95d26_cab6950d1776", token, "&").
+child[ast_rs]("n260be813d5b95d26_cab6950d1776", type, 0, "n260be813d5b95d26_70ae044813a4").
+node[ast_rs]("n260be813d5b95d26_70ae044813a4", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_70ae044813a4", 43).
+attr[ast_rs]("n260be813d5b95d26_70ae044813a4", text, "Path").
+child[ast_rs]("n260be813d5b95d26_90531b33aa10", c, 1, "n260be813d5b95d26_fa14ba8f3d01").
+node[ast_rs]("n260be813d5b95d26_fa14ba8f3d01", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fa14ba8f3d01", 43).
+child[ast_rs]("n260be813d5b95d26_fa14ba8f3d01", pattern, 0, "n260be813d5b95d26_f4dfea9d8c96").
+node[ast_rs]("n260be813d5b95d26_f4dfea9d8c96", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f4dfea9d8c96", 43).
+attr[ast_rs]("n260be813d5b95d26_f4dfea9d8c96", text, "text").
+child[ast_rs]("n260be813d5b95d26_fa14ba8f3d01", type, 0, "n260be813d5b95d26_19c1c4974912").
+node[ast_rs]("n260be813d5b95d26_19c1c4974912", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_19c1c4974912", 43).
+attr[ast_rs]("n260be813d5b95d26_19c1c4974912", token, "&").
+child[ast_rs]("n260be813d5b95d26_19c1c4974912", type, 0, "n260be813d5b95d26_7176da65cfd3").
+node[ast_rs]("n260be813d5b95d26_7176da65cfd3", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7176da65cfd3", 43).
+attr[ast_rs]("n260be813d5b95d26_7176da65cfd3", text, "str").
+child[ast_rs]("n260be813d5b95d26_bb73c8c0143e", return_type, 0, "n260be813d5b95d26_f1426bfae60c").
+node[ast_rs]("n260be813d5b95d26_f1426bfae60c", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f1426bfae60c", 43).
+child[ast_rs]("n260be813d5b95d26_f1426bfae60c", type, 0, "n260be813d5b95d26_7023d8750be0").
+node[ast_rs]("n260be813d5b95d26_7023d8750be0", scoped_type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7023d8750be0", 43).
+child[ast_rs]("n260be813d5b95d26_7023d8750be0", path, 0, "n260be813d5b95d26_16d59e9000f0").
+node[ast_rs]("n260be813d5b95d26_16d59e9000f0", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_16d59e9000f0", 43).
+attr[ast_rs]("n260be813d5b95d26_16d59e9000f0", text, "io").
+child[ast_rs]("n260be813d5b95d26_7023d8750be0", name, 0, "n260be813d5b95d26_de76186b7091").
+node[ast_rs]("n260be813d5b95d26_de76186b7091", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_de76186b7091", 43).
+attr[ast_rs]("n260be813d5b95d26_de76186b7091", text, "Result").
+child[ast_rs]("n260be813d5b95d26_f1426bfae60c", type_arguments, 0, "n260be813d5b95d26_f4be34fdf615").
+node[ast_rs]("n260be813d5b95d26_f4be34fdf615", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f4be34fdf615", 43).
+child[ast_rs]("n260be813d5b95d26_f4be34fdf615", c, 0, "n260be813d5b95d26_a09e08575e96").
+node[ast_rs]("n260be813d5b95d26_a09e08575e96", unit_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a09e08575e96", 43).
+attr[ast_rs]("n260be813d5b95d26_a09e08575e96", text, "()").
+child[ast_rs]("n260be813d5b95d26_bb73c8c0143e", body, 0, "n260be813d5b95d26_8c45e05bbfa7").
+node[ast_rs]("n260be813d5b95d26_8c45e05bbfa7", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8c45e05bbfa7", 43).
+last[ast_rs]("n260be813d5b95d26_8c45e05bbfa7", 48).
+child[ast_rs]("n260be813d5b95d26_8c45e05bbfa7", c, 0, "n260be813d5b95d26_de15e6bcc25a").
+node[ast_rs]("n260be813d5b95d26_de15e6bcc25a", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_de15e6bcc25a", 44).
+last[ast_rs]("n260be813d5b95d26_de15e6bcc25a", 46).
+child[ast_rs]("n260be813d5b95d26_de15e6bcc25a", c, 0, "n260be813d5b95d26_675fe8b36fc0").
+node[ast_rs]("n260be813d5b95d26_675fe8b36fc0", if_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_675fe8b36fc0", 44).
+last[ast_rs]("n260be813d5b95d26_675fe8b36fc0", 46).
+child[ast_rs]("n260be813d5b95d26_675fe8b36fc0", condition, 0, "n260be813d5b95d26_98be99431994").
+node[ast_rs]("n260be813d5b95d26_98be99431994", binary_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_98be99431994", 44).
+child[ast_rs]("n260be813d5b95d26_98be99431994", left, 0, "n260be813d5b95d26_1438c520ef27").
+node[ast_rs]("n260be813d5b95d26_1438c520ef27", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1438c520ef27", 44).
+child[ast_rs]("n260be813d5b95d26_1438c520ef27", function, 0, "n260be813d5b95d26_5ac40b7a0310").
+node[ast_rs]("n260be813d5b95d26_5ac40b7a0310", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5ac40b7a0310", 44).
+child[ast_rs]("n260be813d5b95d26_5ac40b7a0310", value, 0, "n260be813d5b95d26_4de27b2b6df0").
+node[ast_rs]("n260be813d5b95d26_4de27b2b6df0", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4de27b2b6df0", 44).
+child[ast_rs]("n260be813d5b95d26_4de27b2b6df0", function, 0, "n260be813d5b95d26_df58e07bce46").
+node[ast_rs]("n260be813d5b95d26_df58e07bce46", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_df58e07bce46", 44).
+child[ast_rs]("n260be813d5b95d26_df58e07bce46", path, 0, "n260be813d5b95d26_92c6b6e8bdbe").
+node[ast_rs]("n260be813d5b95d26_92c6b6e8bdbe", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_92c6b6e8bdbe", 44).
+attr[ast_rs]("n260be813d5b95d26_92c6b6e8bdbe", text, "fs").
+child[ast_rs]("n260be813d5b95d26_df58e07bce46", name, 0, "n260be813d5b95d26_24665cfa316b").
+node[ast_rs]("n260be813d5b95d26_24665cfa316b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_24665cfa316b", 44).
+attr[ast_rs]("n260be813d5b95d26_24665cfa316b", text, "read_to_string").
+child[ast_rs]("n260be813d5b95d26_4de27b2b6df0", arguments, 0, "n260be813d5b95d26_f37b706773d9").
+node[ast_rs]("n260be813d5b95d26_f37b706773d9", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f37b706773d9", 44).
+child[ast_rs]("n260be813d5b95d26_f37b706773d9", c, 0, "n260be813d5b95d26_47e524df5791").
+node[ast_rs]("n260be813d5b95d26_47e524df5791", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_47e524df5791", 44).
+attr[ast_rs]("n260be813d5b95d26_47e524df5791", text, "p").
+child[ast_rs]("n260be813d5b95d26_5ac40b7a0310", field, 0, "n260be813d5b95d26_e761b7738511").
+node[ast_rs]("n260be813d5b95d26_e761b7738511", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e761b7738511", 44).
+attr[ast_rs]("n260be813d5b95d26_e761b7738511", text, "unwrap_or_default").
+child[ast_rs]("n260be813d5b95d26_1438c520ef27", arguments, 0, "n260be813d5b95d26_273f63451d70").
+node[ast_rs]("n260be813d5b95d26_273f63451d70", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_273f63451d70", 44).
+attr[ast_rs]("n260be813d5b95d26_273f63451d70", text, "()").
+attr[ast_rs]("n260be813d5b95d26_98be99431994", operator, "!=").
+child[ast_rs]("n260be813d5b95d26_98be99431994", right, 0, "n260be813d5b95d26_cd65f198350f").
+node[ast_rs]("n260be813d5b95d26_cd65f198350f", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cd65f198350f", 44).
+attr[ast_rs]("n260be813d5b95d26_cd65f198350f", text, "text").
+child[ast_rs]("n260be813d5b95d26_675fe8b36fc0", consequence, 0, "n260be813d5b95d26_0b538697e476").
+node[ast_rs]("n260be813d5b95d26_0b538697e476", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0b538697e476", 44).
+last[ast_rs]("n260be813d5b95d26_0b538697e476", 46).
+child[ast_rs]("n260be813d5b95d26_0b538697e476", c, 0, "n260be813d5b95d26_7bb45d09e805").
+node[ast_rs]("n260be813d5b95d26_7bb45d09e805", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7bb45d09e805", 45).
+child[ast_rs]("n260be813d5b95d26_7bb45d09e805", c, 0, "n260be813d5b95d26_98c35865cbce").
+node[ast_rs]("n260be813d5b95d26_98c35865cbce", try_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_98c35865cbce", 45).
+child[ast_rs]("n260be813d5b95d26_98c35865cbce", c, 0, "n260be813d5b95d26_ae62c0d3377e").
+node[ast_rs]("n260be813d5b95d26_ae62c0d3377e", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ae62c0d3377e", 45).
+child[ast_rs]("n260be813d5b95d26_ae62c0d3377e", function, 0, "n260be813d5b95d26_238d7c8c5315").
+node[ast_rs]("n260be813d5b95d26_238d7c8c5315", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_238d7c8c5315", 45).
+child[ast_rs]("n260be813d5b95d26_238d7c8c5315", path, 0, "n260be813d5b95d26_e67d6426c099").
+node[ast_rs]("n260be813d5b95d26_e67d6426c099", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e67d6426c099", 45).
+attr[ast_rs]("n260be813d5b95d26_e67d6426c099", text, "fs").
+child[ast_rs]("n260be813d5b95d26_238d7c8c5315", name, 0, "n260be813d5b95d26_3ac2d420947e").
+node[ast_rs]("n260be813d5b95d26_3ac2d420947e", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3ac2d420947e", 45).
+attr[ast_rs]("n260be813d5b95d26_3ac2d420947e", text, "write").
+child[ast_rs]("n260be813d5b95d26_ae62c0d3377e", arguments, 0, "n260be813d5b95d26_99864191e5d4").
+node[ast_rs]("n260be813d5b95d26_99864191e5d4", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_99864191e5d4", 45).
+child[ast_rs]("n260be813d5b95d26_99864191e5d4", c, 0, "n260be813d5b95d26_99bc65dc30d5").
+node[ast_rs]("n260be813d5b95d26_99bc65dc30d5", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_99bc65dc30d5", 45).
+attr[ast_rs]("n260be813d5b95d26_99bc65dc30d5", text, "p").
+child[ast_rs]("n260be813d5b95d26_99864191e5d4", c, 1, "n260be813d5b95d26_19a2b1bcb65b").
+node[ast_rs]("n260be813d5b95d26_19a2b1bcb65b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_19a2b1bcb65b", 45).
+attr[ast_rs]("n260be813d5b95d26_19a2b1bcb65b", text, "text").
+attr[ast_rs]("n260be813d5b95d26_98c35865cbce", token, "?").
+attr[ast_rs]("n260be813d5b95d26_7bb45d09e805", token, ";").
+child[ast_rs]("n260be813d5b95d26_8c45e05bbfa7", c, 1, "n260be813d5b95d26_266bc3ec7b96").
+node[ast_rs]("n260be813d5b95d26_266bc3ec7b96", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_266bc3ec7b96", 47).
+child[ast_rs]("n260be813d5b95d26_266bc3ec7b96", function, 0, "n260be813d5b95d26_f6a3a721ef41").
+node[ast_rs]("n260be813d5b95d26_f6a3a721ef41", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f6a3a721ef41", 47).
+attr[ast_rs]("n260be813d5b95d26_f6a3a721ef41", upper, true).
+attr[ast_rs]("n260be813d5b95d26_f6a3a721ef41", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_266bc3ec7b96", arguments, 0, "n260be813d5b95d26_7d55734e5575").
+node[ast_rs]("n260be813d5b95d26_7d55734e5575", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7d55734e5575", 47).
+child[ast_rs]("n260be813d5b95d26_7d55734e5575", c, 0, "n260be813d5b95d26_8a2eb801a286").
+node[ast_rs]("n260be813d5b95d26_8a2eb801a286", unit_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8a2eb801a286", 47).
+attr[ast_rs]("n260be813d5b95d26_8a2eb801a286", text, "()").
+child[ast_rs]("n260be813d5b95d26_root", c, 10, "n260be813d5b95d26_f604bdb4a42a").
+node[ast_rs]("n260be813d5b95d26_f604bdb4a42a", attribute_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f604bdb4a42a", 50).
+child[ast_rs]("n260be813d5b95d26_f604bdb4a42a", c, 0, "n260be813d5b95d26_9ee8dd6991cf").
+node[ast_rs]("n260be813d5b95d26_9ee8dd6991cf", attribute, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9ee8dd6991cf", 50).
+child[ast_rs]("n260be813d5b95d26_9ee8dd6991cf", arg, 0, "n260be813d5b95d26_578369c88264").
+node[ast_rs]("n260be813d5b95d26_578369c88264", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_578369c88264", 50).
+attr[ast_rs]("n260be813d5b95d26_578369c88264", text, "unix").
+child[ast_rs]("n260be813d5b95d26_9ee8dd6991cf", c, 0, "n260be813d5b95d26_16c83c9c2584").
+node[ast_rs]("n260be813d5b95d26_16c83c9c2584", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_16c83c9c2584", 50).
+attr[ast_rs]("n260be813d5b95d26_16c83c9c2584", text, "cfg").
+child[ast_rs]("n260be813d5b95d26_root", c, 11, "n260be813d5b95d26_49dba1c7d80c").
+node[ast_rs]("n260be813d5b95d26_49dba1c7d80c", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_49dba1c7d80c", 51).
+last[ast_rs]("n260be813d5b95d26_49dba1c7d80c", 56).
+child[ast_rs]("n260be813d5b95d26_49dba1c7d80c", c, 0, "n260be813d5b95d26_57247c9ef6e3").
+node[ast_rs]("n260be813d5b95d26_57247c9ef6e3", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_57247c9ef6e3", 51).
+attr[ast_rs]("n260be813d5b95d26_57247c9ef6e3", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_57247c9ef6e3", token, "pub").
+child[ast_rs]("n260be813d5b95d26_49dba1c7d80c", name, 0, "n260be813d5b95d26_6773ef6b8c29").
+node[ast_rs]("n260be813d5b95d26_6773ef6b8c29", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6773ef6b8c29", 51).
+attr[ast_rs]("n260be813d5b95d26_6773ef6b8c29", text, "token").
+child[ast_rs]("n260be813d5b95d26_49dba1c7d80c", parameters, 0, "n260be813d5b95d26_56f92f6ffc1c").
+node[ast_rs]("n260be813d5b95d26_56f92f6ffc1c", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_56f92f6ffc1c", 51).
+child[ast_rs]("n260be813d5b95d26_56f92f6ffc1c", c, 0, "n260be813d5b95d26_0f964bcb4ce5").
+node[ast_rs]("n260be813d5b95d26_0f964bcb4ce5", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0f964bcb4ce5", 51).
+child[ast_rs]("n260be813d5b95d26_0f964bcb4ce5", pattern, 0, "n260be813d5b95d26_7197680694f0").
+node[ast_rs]("n260be813d5b95d26_7197680694f0", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7197680694f0", 51).
+attr[ast_rs]("n260be813d5b95d26_7197680694f0", text, "p").
+child[ast_rs]("n260be813d5b95d26_0f964bcb4ce5", type, 0, "n260be813d5b95d26_4a8f92967b51").
+node[ast_rs]("n260be813d5b95d26_4a8f92967b51", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4a8f92967b51", 51).
+attr[ast_rs]("n260be813d5b95d26_4a8f92967b51", token, "&").
+child[ast_rs]("n260be813d5b95d26_4a8f92967b51", type, 0, "n260be813d5b95d26_9bc0a523551b").
+node[ast_rs]("n260be813d5b95d26_9bc0a523551b", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9bc0a523551b", 51).
+attr[ast_rs]("n260be813d5b95d26_9bc0a523551b", text, "Path").
+child[ast_rs]("n260be813d5b95d26_56f92f6ffc1c", c, 1, "n260be813d5b95d26_82042d6d7104").
+node[ast_rs]("n260be813d5b95d26_82042d6d7104", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_82042d6d7104", 51).
+child[ast_rs]("n260be813d5b95d26_82042d6d7104", pattern, 0, "n260be813d5b95d26_0c26ed0d02a4").
+node[ast_rs]("n260be813d5b95d26_0c26ed0d02a4", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0c26ed0d02a4", 51).
+attr[ast_rs]("n260be813d5b95d26_0c26ed0d02a4", text, "t").
+child[ast_rs]("n260be813d5b95d26_82042d6d7104", type, 0, "n260be813d5b95d26_6c83cdd8c9b7").
+node[ast_rs]("n260be813d5b95d26_6c83cdd8c9b7", reference_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6c83cdd8c9b7", 51).
+attr[ast_rs]("n260be813d5b95d26_6c83cdd8c9b7", token, "&").
+child[ast_rs]("n260be813d5b95d26_6c83cdd8c9b7", type, 0, "n260be813d5b95d26_8912a7a41adc").
+node[ast_rs]("n260be813d5b95d26_8912a7a41adc", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8912a7a41adc", 51).
+attr[ast_rs]("n260be813d5b95d26_8912a7a41adc", text, "str").
+child[ast_rs]("n260be813d5b95d26_49dba1c7d80c", return_type, 0, "n260be813d5b95d26_e4adc8a4d395").
+node[ast_rs]("n260be813d5b95d26_e4adc8a4d395", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e4adc8a4d395", 51).
+child[ast_rs]("n260be813d5b95d26_e4adc8a4d395", type, 0, "n260be813d5b95d26_ea81faac7851").
+node[ast_rs]("n260be813d5b95d26_ea81faac7851", scoped_type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ea81faac7851", 51).
+child[ast_rs]("n260be813d5b95d26_ea81faac7851", path, 0, "n260be813d5b95d26_b0f48aa54342").
+node[ast_rs]("n260be813d5b95d26_b0f48aa54342", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b0f48aa54342", 51).
+attr[ast_rs]("n260be813d5b95d26_b0f48aa54342", text, "io").
+child[ast_rs]("n260be813d5b95d26_ea81faac7851", name, 0, "n260be813d5b95d26_150bbad2f7cb").
+node[ast_rs]("n260be813d5b95d26_150bbad2f7cb", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_150bbad2f7cb", 51).
+attr[ast_rs]("n260be813d5b95d26_150bbad2f7cb", text, "Result").
+child[ast_rs]("n260be813d5b95d26_e4adc8a4d395", type_arguments, 0, "n260be813d5b95d26_3416aef94e24").
+node[ast_rs]("n260be813d5b95d26_3416aef94e24", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3416aef94e24", 51).
+child[ast_rs]("n260be813d5b95d26_3416aef94e24", c, 0, "n260be813d5b95d26_da23f1263398").
+node[ast_rs]("n260be813d5b95d26_da23f1263398", unit_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_da23f1263398", 51).
+attr[ast_rs]("n260be813d5b95d26_da23f1263398", text, "()").
+child[ast_rs]("n260be813d5b95d26_49dba1c7d80c", body, 0, "n260be813d5b95d26_9f1803477c14").
+node[ast_rs]("n260be813d5b95d26_9f1803477c14", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9f1803477c14", 51).
+last[ast_rs]("n260be813d5b95d26_9f1803477c14", 56).
+child[ast_rs]("n260be813d5b95d26_9f1803477c14", c, 0, "n260be813d5b95d26_7c0c8a6c8210").
+node[ast_rs]("n260be813d5b95d26_7c0c8a6c8210", use_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7c0c8a6c8210", 52).
+child[ast_rs]("n260be813d5b95d26_7c0c8a6c8210", argument, 0, "n260be813d5b95d26_395c54944b02").
+node[ast_rs]("n260be813d5b95d26_395c54944b02", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_395c54944b02", 52).
+child[ast_rs]("n260be813d5b95d26_395c54944b02", path, 0, "n260be813d5b95d26_b0144fba269a").
+node[ast_rs]("n260be813d5b95d26_b0144fba269a", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b0144fba269a", 52).
+child[ast_rs]("n260be813d5b95d26_b0144fba269a", path, 0, "n260be813d5b95d26_cdf5fa83c227").
+node[ast_rs]("n260be813d5b95d26_cdf5fa83c227", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cdf5fa83c227", 52).
+child[ast_rs]("n260be813d5b95d26_cdf5fa83c227", path, 0, "n260be813d5b95d26_8ce5bb34de6d").
+node[ast_rs]("n260be813d5b95d26_8ce5bb34de6d", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8ce5bb34de6d", 52).
+child[ast_rs]("n260be813d5b95d26_8ce5bb34de6d", path, 0, "n260be813d5b95d26_b4ead9cff4c2").
+node[ast_rs]("n260be813d5b95d26_b4ead9cff4c2", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b4ead9cff4c2", 52).
+attr[ast_rs]("n260be813d5b95d26_b4ead9cff4c2", text, "std").
+child[ast_rs]("n260be813d5b95d26_8ce5bb34de6d", name, 0, "n260be813d5b95d26_659a6ad43544").
+node[ast_rs]("n260be813d5b95d26_659a6ad43544", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_659a6ad43544", 52).
+attr[ast_rs]("n260be813d5b95d26_659a6ad43544", text, "os").
+child[ast_rs]("n260be813d5b95d26_cdf5fa83c227", name, 0, "n260be813d5b95d26_fd3f0c4eef9c").
+node[ast_rs]("n260be813d5b95d26_fd3f0c4eef9c", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fd3f0c4eef9c", 52).
+attr[ast_rs]("n260be813d5b95d26_fd3f0c4eef9c", text, "unix").
+child[ast_rs]("n260be813d5b95d26_b0144fba269a", name, 0, "n260be813d5b95d26_8c684b847725").
+node[ast_rs]("n260be813d5b95d26_8c684b847725", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8c684b847725", 52).
+attr[ast_rs]("n260be813d5b95d26_8c684b847725", text, "fs").
+child[ast_rs]("n260be813d5b95d26_395c54944b02", name, 0, "n260be813d5b95d26_6d59718e1fb8").
+node[ast_rs]("n260be813d5b95d26_6d59718e1fb8", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6d59718e1fb8", 52).
+attr[ast_rs]("n260be813d5b95d26_6d59718e1fb8", upper, true).
+attr[ast_rs]("n260be813d5b95d26_6d59718e1fb8", text, "PermissionsExt").
+child[ast_rs]("n260be813d5b95d26_9f1803477c14", c, 1, "n260be813d5b95d26_b9d35010dc9b").
+node[ast_rs]("n260be813d5b95d26_b9d35010dc9b", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b9d35010dc9b", 53).
+child[ast_rs]("n260be813d5b95d26_b9d35010dc9b", c, 0, "n260be813d5b95d26_35770f312ae2").
+node[ast_rs]("n260be813d5b95d26_35770f312ae2", try_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_35770f312ae2", 53).
+child[ast_rs]("n260be813d5b95d26_35770f312ae2", c, 0, "n260be813d5b95d26_7fbd02d76fb7").
+node[ast_rs]("n260be813d5b95d26_7fbd02d76fb7", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7fbd02d76fb7", 53).
+child[ast_rs]("n260be813d5b95d26_7fbd02d76fb7", function, 0, "n260be813d5b95d26_f97433c258f0").
+node[ast_rs]("n260be813d5b95d26_f97433c258f0", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f97433c258f0", 53).
+child[ast_rs]("n260be813d5b95d26_f97433c258f0", path, 0, "n260be813d5b95d26_e6937eeb4b35").
+node[ast_rs]("n260be813d5b95d26_e6937eeb4b35", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e6937eeb4b35", 53).
+attr[ast_rs]("n260be813d5b95d26_e6937eeb4b35", text, "fs").
+child[ast_rs]("n260be813d5b95d26_f97433c258f0", name, 0, "n260be813d5b95d26_fcafc486c6e2").
+node[ast_rs]("n260be813d5b95d26_fcafc486c6e2", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fcafc486c6e2", 53).
+attr[ast_rs]("n260be813d5b95d26_fcafc486c6e2", text, "write").
+child[ast_rs]("n260be813d5b95d26_7fbd02d76fb7", arguments, 0, "n260be813d5b95d26_bb125480525f").
+node[ast_rs]("n260be813d5b95d26_bb125480525f", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_bb125480525f", 53).
+child[ast_rs]("n260be813d5b95d26_bb125480525f", c, 0, "n260be813d5b95d26_7e4398264188").
+node[ast_rs]("n260be813d5b95d26_7e4398264188", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7e4398264188", 53).
+attr[ast_rs]("n260be813d5b95d26_7e4398264188", text, "p").
+child[ast_rs]("n260be813d5b95d26_bb125480525f", c, 1, "n260be813d5b95d26_3ab8ff6dc4bb").
+node[ast_rs]("n260be813d5b95d26_3ab8ff6dc4bb", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3ab8ff6dc4bb", 53).
+attr[ast_rs]("n260be813d5b95d26_3ab8ff6dc4bb", text, "t").
+attr[ast_rs]("n260be813d5b95d26_35770f312ae2", token, "?").
+attr[ast_rs]("n260be813d5b95d26_b9d35010dc9b", token, ";").
+child[ast_rs]("n260be813d5b95d26_9f1803477c14", c, 2, "n260be813d5b95d26_660eec36af5f").
+node[ast_rs]("n260be813d5b95d26_660eec36af5f", let_declaration, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_660eec36af5f", 54).
+child[ast_rs]("n260be813d5b95d26_660eec36af5f", pattern, 0, "n260be813d5b95d26_22fc47272ffd").
+node[ast_rs]("n260be813d5b95d26_22fc47272ffd", wildcard, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_22fc47272ffd", 54).
+child[ast_rs]("n260be813d5b95d26_660eec36af5f", value, 0, "n260be813d5b95d26_84e734789449").
+node[ast_rs]("n260be813d5b95d26_84e734789449", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_84e734789449", 54).
+child[ast_rs]("n260be813d5b95d26_84e734789449", function, 0, "n260be813d5b95d26_7144caf7f629").
+node[ast_rs]("n260be813d5b95d26_7144caf7f629", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7144caf7f629", 54).
+child[ast_rs]("n260be813d5b95d26_7144caf7f629", path, 0, "n260be813d5b95d26_8af8e1d3cd21").
+node[ast_rs]("n260be813d5b95d26_8af8e1d3cd21", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8af8e1d3cd21", 54).
+attr[ast_rs]("n260be813d5b95d26_8af8e1d3cd21", text, "fs").
+child[ast_rs]("n260be813d5b95d26_7144caf7f629", name, 0, "n260be813d5b95d26_559f94979b64").
+node[ast_rs]("n260be813d5b95d26_559f94979b64", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_559f94979b64", 54).
+attr[ast_rs]("n260be813d5b95d26_559f94979b64", text, "set_permissions").
+child[ast_rs]("n260be813d5b95d26_84e734789449", arguments, 0, "n260be813d5b95d26_404d78cdd938").
+node[ast_rs]("n260be813d5b95d26_404d78cdd938", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_404d78cdd938", 54).
+child[ast_rs]("n260be813d5b95d26_404d78cdd938", c, 0, "n260be813d5b95d26_559aa1108f32").
+node[ast_rs]("n260be813d5b95d26_559aa1108f32", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_559aa1108f32", 54).
+attr[ast_rs]("n260be813d5b95d26_559aa1108f32", text, "p").
+child[ast_rs]("n260be813d5b95d26_404d78cdd938", c, 1, "n260be813d5b95d26_5c7d83e4217b").
+node[ast_rs]("n260be813d5b95d26_5c7d83e4217b", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5c7d83e4217b", 54).
+child[ast_rs]("n260be813d5b95d26_5c7d83e4217b", function, 0, "n260be813d5b95d26_dbcc034880cb").
+node[ast_rs]("n260be813d5b95d26_dbcc034880cb", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dbcc034880cb", 54).
+child[ast_rs]("n260be813d5b95d26_dbcc034880cb", path, 0, "n260be813d5b95d26_b04521a5a15f").
+node[ast_rs]("n260be813d5b95d26_b04521a5a15f", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b04521a5a15f", 54).
+child[ast_rs]("n260be813d5b95d26_b04521a5a15f", path, 0, "n260be813d5b95d26_94a3a029adb4").
+node[ast_rs]("n260be813d5b95d26_94a3a029adb4", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_94a3a029adb4", 54).
+attr[ast_rs]("n260be813d5b95d26_94a3a029adb4", text, "fs").
+child[ast_rs]("n260be813d5b95d26_b04521a5a15f", name, 0, "n260be813d5b95d26_14c35d319dc7").
+node[ast_rs]("n260be813d5b95d26_14c35d319dc7", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_14c35d319dc7", 54).
+attr[ast_rs]("n260be813d5b95d26_14c35d319dc7", upper, true).
+attr[ast_rs]("n260be813d5b95d26_14c35d319dc7", text, "Permissions").
+child[ast_rs]("n260be813d5b95d26_dbcc034880cb", name, 0, "n260be813d5b95d26_80b77b49f463").
+node[ast_rs]("n260be813d5b95d26_80b77b49f463", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_80b77b49f463", 54).
+attr[ast_rs]("n260be813d5b95d26_80b77b49f463", text, "from_mode").
+child[ast_rs]("n260be813d5b95d26_5c7d83e4217b", arguments, 0, "n260be813d5b95d26_31dc2587dd41").
+node[ast_rs]("n260be813d5b95d26_31dc2587dd41", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_31dc2587dd41", 54).
+child[ast_rs]("n260be813d5b95d26_31dc2587dd41", c, 0, "n260be813d5b95d26_9bac995b5843").
+node[ast_rs]("n260be813d5b95d26_9bac995b5843", integer_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9bac995b5843", 54).
+attr[ast_rs]("n260be813d5b95d26_9bac995b5843", text, "0o600").
+child[ast_rs]("n260be813d5b95d26_9f1803477c14", c, 3, "n260be813d5b95d26_98e3b63a443b").
+node[ast_rs]("n260be813d5b95d26_98e3b63a443b", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_98e3b63a443b", 55).
+child[ast_rs]("n260be813d5b95d26_98e3b63a443b", function, 0, "n260be813d5b95d26_384c3d2a5621").
+node[ast_rs]("n260be813d5b95d26_384c3d2a5621", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_384c3d2a5621", 55).
+attr[ast_rs]("n260be813d5b95d26_384c3d2a5621", upper, true).
+attr[ast_rs]("n260be813d5b95d26_384c3d2a5621", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_98e3b63a443b", arguments, 0, "n260be813d5b95d26_3f2ec6f52bd5").
+node[ast_rs]("n260be813d5b95d26_3f2ec6f52bd5", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3f2ec6f52bd5", 55).
+child[ast_rs]("n260be813d5b95d26_3f2ec6f52bd5", c, 0, "n260be813d5b95d26_8220d3f88591").
+node[ast_rs]("n260be813d5b95d26_8220d3f88591", unit_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8220d3f88591", 55).
+attr[ast_rs]("n260be813d5b95d26_8220d3f88591", text, "()").
+child[ast_rs]("n260be813d5b95d26_root", c, 12, "n260be813d5b95d26_7aac00277535").
+node[ast_rs]("n260be813d5b95d26_7aac00277535", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7aac00277535", 58).
+last[ast_rs]("n260be813d5b95d26_7aac00277535", 60).
+child[ast_rs]("n260be813d5b95d26_7aac00277535", name, 0, "n260be813d5b95d26_228e10b53f0d").
+node[ast_rs]("n260be813d5b95d26_228e10b53f0d", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_228e10b53f0d", 58).
+attr[ast_rs]("n260be813d5b95d26_228e10b53f0d", text, "pause").
+child[ast_rs]("n260be813d5b95d26_7aac00277535", parameters, 0, "n260be813d5b95d26_4361c1b3425f").
+node[ast_rs]("n260be813d5b95d26_4361c1b3425f", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4361c1b3425f", 58).
+attr[ast_rs]("n260be813d5b95d26_4361c1b3425f", text, "()").
+child[ast_rs]("n260be813d5b95d26_7aac00277535", body, 0, "n260be813d5b95d26_8f6dbe75d4b7").
+node[ast_rs]("n260be813d5b95d26_8f6dbe75d4b7", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8f6dbe75d4b7", 58).
+last[ast_rs]("n260be813d5b95d26_8f6dbe75d4b7", 60).
+child[ast_rs]("n260be813d5b95d26_8f6dbe75d4b7", c, 0, "n260be813d5b95d26_a1787d26b21b").
+node[ast_rs]("n260be813d5b95d26_a1787d26b21b", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a1787d26b21b", 59).
+child[ast_rs]("n260be813d5b95d26_a1787d26b21b", c, 0, "n260be813d5b95d26_c057cab6a720").
+node[ast_rs]("n260be813d5b95d26_c057cab6a720", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c057cab6a720", 59).
+child[ast_rs]("n260be813d5b95d26_c057cab6a720", function, 0, "n260be813d5b95d26_372c1f9141a6").
+node[ast_rs]("n260be813d5b95d26_372c1f9141a6", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_372c1f9141a6", 59).
+child[ast_rs]("n260be813d5b95d26_372c1f9141a6", path, 0, "n260be813d5b95d26_dcc80bbbedb7").
+node[ast_rs]("n260be813d5b95d26_dcc80bbbedb7", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dcc80bbbedb7", 59).
+child[ast_rs]("n260be813d5b95d26_dcc80bbbedb7", path, 0, "n260be813d5b95d26_576ed4bef595").
+node[ast_rs]("n260be813d5b95d26_576ed4bef595", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_576ed4bef595", 59).
+attr[ast_rs]("n260be813d5b95d26_576ed4bef595", text, "std").
+child[ast_rs]("n260be813d5b95d26_dcc80bbbedb7", name, 0, "n260be813d5b95d26_5bb321dfc1bc").
+node[ast_rs]("n260be813d5b95d26_5bb321dfc1bc", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5bb321dfc1bc", 59).
+attr[ast_rs]("n260be813d5b95d26_5bb321dfc1bc", text, "thread").
+child[ast_rs]("n260be813d5b95d26_372c1f9141a6", name, 0, "n260be813d5b95d26_485d9118691d").
+node[ast_rs]("n260be813d5b95d26_485d9118691d", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_485d9118691d", 59).
+attr[ast_rs]("n260be813d5b95d26_485d9118691d", text, "sleep").
+child[ast_rs]("n260be813d5b95d26_c057cab6a720", arguments, 0, "n260be813d5b95d26_6f99fd90dd18").
+node[ast_rs]("n260be813d5b95d26_6f99fd90dd18", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6f99fd90dd18", 59).
+child[ast_rs]("n260be813d5b95d26_6f99fd90dd18", c, 0, "n260be813d5b95d26_f352249a009c").
+node[ast_rs]("n260be813d5b95d26_f352249a009c", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f352249a009c", 59).
+child[ast_rs]("n260be813d5b95d26_f352249a009c", function, 0, "n260be813d5b95d26_9f8761cdd6e7").
+node[ast_rs]("n260be813d5b95d26_9f8761cdd6e7", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9f8761cdd6e7", 59).
+child[ast_rs]("n260be813d5b95d26_9f8761cdd6e7", path, 0, "n260be813d5b95d26_53d019d8d4eb").
+node[ast_rs]("n260be813d5b95d26_53d019d8d4eb", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_53d019d8d4eb", 59).
+attr[ast_rs]("n260be813d5b95d26_53d019d8d4eb", upper, true).
+attr[ast_rs]("n260be813d5b95d26_53d019d8d4eb", text, "Duration").
+child[ast_rs]("n260be813d5b95d26_9f8761cdd6e7", name, 0, "n260be813d5b95d26_a47db86b02b1").
+node[ast_rs]("n260be813d5b95d26_a47db86b02b1", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a47db86b02b1", 59).
+attr[ast_rs]("n260be813d5b95d26_a47db86b02b1", text, "from_millis").
+child[ast_rs]("n260be813d5b95d26_f352249a009c", arguments, 0, "n260be813d5b95d26_48ae9cec6ee0").
+node[ast_rs]("n260be813d5b95d26_48ae9cec6ee0", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_48ae9cec6ee0", 59).
+child[ast_rs]("n260be813d5b95d26_48ae9cec6ee0", c, 0, "n260be813d5b95d26_779bf0bf72cf").
+node[ast_rs]("n260be813d5b95d26_779bf0bf72cf", integer_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_779bf0bf72cf", 59).
+attr[ast_rs]("n260be813d5b95d26_779bf0bf72cf", value, 50).
+attr[ast_rs]("n260be813d5b95d26_779bf0bf72cf", text, "50").
+attr[ast_rs]("n260be813d5b95d26_a1787d26b21b", token, ";").
+child[ast_rs]("n260be813d5b95d26_root", c, 13, "n260be813d5b95d26_e70676ce4b9a").
+node[ast_rs]("n260be813d5b95d26_e70676ce4b9a", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e70676ce4b9a", 62).
+last[ast_rs]("n260be813d5b95d26_e70676ce4b9a", 64).
+child[ast_rs]("n260be813d5b95d26_e70676ce4b9a", c, 0, "n260be813d5b95d26_9bc7c928c6c0").
+node[ast_rs]("n260be813d5b95d26_9bc7c928c6c0", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9bc7c928c6c0", 62).
+attr[ast_rs]("n260be813d5b95d26_9bc7c928c6c0", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_9bc7c928c6c0", token, "pub").
+child[ast_rs]("n260be813d5b95d26_e70676ce4b9a", c, 1, "n260be813d5b95d26_660e0abbe467").
+node[ast_rs]("n260be813d5b95d26_660e0abbe467", function_modifiers, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_660e0abbe467", 62).
+attr[ast_rs]("n260be813d5b95d26_660e0abbe467", text, "async").
+attr[ast_rs]("n260be813d5b95d26_660e0abbe467", token, "async").
+child[ast_rs]("n260be813d5b95d26_e70676ce4b9a", name, 0, "n260be813d5b95d26_0dc58d38e250").
+node[ast_rs]("n260be813d5b95d26_0dc58d38e250", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0dc58d38e250", 62).
+attr[ast_rs]("n260be813d5b95d26_0dc58d38e250", text, "serve").
+child[ast_rs]("n260be813d5b95d26_e70676ce4b9a", parameters, 0, "n260be813d5b95d26_40eecc37eea7").
+node[ast_rs]("n260be813d5b95d26_40eecc37eea7", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_40eecc37eea7", 62).
+attr[ast_rs]("n260be813d5b95d26_40eecc37eea7", text, "()").
+child[ast_rs]("n260be813d5b95d26_e70676ce4b9a", body, 0, "n260be813d5b95d26_c84ac4b3aa4f").
+node[ast_rs]("n260be813d5b95d26_c84ac4b3aa4f", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c84ac4b3aa4f", 62).
+last[ast_rs]("n260be813d5b95d26_c84ac4b3aa4f", 64).
+child[ast_rs]("n260be813d5b95d26_c84ac4b3aa4f", c, 0, "n260be813d5b95d26_9c6dee53b2ae").
+node[ast_rs]("n260be813d5b95d26_9c6dee53b2ae", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9c6dee53b2ae", 63).
+child[ast_rs]("n260be813d5b95d26_9c6dee53b2ae", c, 0, "n260be813d5b95d26_297fc33341c1").
+node[ast_rs]("n260be813d5b95d26_297fc33341c1", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_297fc33341c1", 63).
+child[ast_rs]("n260be813d5b95d26_297fc33341c1", function, 0, "n260be813d5b95d26_46d316710454").
+node[ast_rs]("n260be813d5b95d26_46d316710454", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_46d316710454", 63).
+attr[ast_rs]("n260be813d5b95d26_46d316710454", text, "pause").
+child[ast_rs]("n260be813d5b95d26_297fc33341c1", arguments, 0, "n260be813d5b95d26_f63a48e0c9e5").
+node[ast_rs]("n260be813d5b95d26_f63a48e0c9e5", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f63a48e0c9e5", 63).
+attr[ast_rs]("n260be813d5b95d26_f63a48e0c9e5", text, "()").
+attr[ast_rs]("n260be813d5b95d26_9c6dee53b2ae", token, ";").
+child[ast_rs]("n260be813d5b95d26_root", c, 14, "n260be813d5b95d26_34a54079783b").
+node[ast_rs]("n260be813d5b95d26_34a54079783b", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_34a54079783b", 66).
+last[ast_rs]("n260be813d5b95d26_34a54079783b", 69).
+child[ast_rs]("n260be813d5b95d26_34a54079783b", c, 0, "n260be813d5b95d26_0369f0339138").
+node[ast_rs]("n260be813d5b95d26_0369f0339138", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0369f0339138", 66).
+attr[ast_rs]("n260be813d5b95d26_0369f0339138", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_0369f0339138", token, "pub").
+child[ast_rs]("n260be813d5b95d26_34a54079783b", c, 1, "n260be813d5b95d26_8290d1f9987f").
+node[ast_rs]("n260be813d5b95d26_8290d1f9987f", function_modifiers, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_8290d1f9987f", 66).
+attr[ast_rs]("n260be813d5b95d26_8290d1f9987f", text, "async").
+attr[ast_rs]("n260be813d5b95d26_8290d1f9987f", token, "async").
+child[ast_rs]("n260be813d5b95d26_34a54079783b", name, 0, "n260be813d5b95d26_a6a602ab0e93").
+node[ast_rs]("n260be813d5b95d26_a6a602ab0e93", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a6a602ab0e93", 66).
+attr[ast_rs]("n260be813d5b95d26_a6a602ab0e93", text, "serve_well").
+child[ast_rs]("n260be813d5b95d26_34a54079783b", parameters, 0, "n260be813d5b95d26_1f2c71e5939f").
+node[ast_rs]("n260be813d5b95d26_1f2c71e5939f", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1f2c71e5939f", 66).
+attr[ast_rs]("n260be813d5b95d26_1f2c71e5939f", text, "()").
+child[ast_rs]("n260be813d5b95d26_34a54079783b", body, 0, "n260be813d5b95d26_c5f08e086877").
+node[ast_rs]("n260be813d5b95d26_c5f08e086877", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c5f08e086877", 66).
+last[ast_rs]("n260be813d5b95d26_c5f08e086877", 69).
+child[ast_rs]("n260be813d5b95d26_c5f08e086877", c, 0, "n260be813d5b95d26_1590e65e3340").
+node[ast_rs]("n260be813d5b95d26_1590e65e3340", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1590e65e3340", 67).
+child[ast_rs]("n260be813d5b95d26_1590e65e3340", c, 0, "n260be813d5b95d26_b6416db25d21").
+node[ast_rs]("n260be813d5b95d26_b6416db25d21", await_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b6416db25d21", 67).
+child[ast_rs]("n260be813d5b95d26_b6416db25d21", c, 0, "n260be813d5b95d26_2561eb0e530b").
+node[ast_rs]("n260be813d5b95d26_2561eb0e530b", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2561eb0e530b", 67).
+child[ast_rs]("n260be813d5b95d26_2561eb0e530b", function, 0, "n260be813d5b95d26_30ca0fcdc515").
+node[ast_rs]("n260be813d5b95d26_30ca0fcdc515", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_30ca0fcdc515", 67).
+child[ast_rs]("n260be813d5b95d26_30ca0fcdc515", path, 0, "n260be813d5b95d26_08804c5a6614").
+node[ast_rs]("n260be813d5b95d26_08804c5a6614", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_08804c5a6614", 67).
+child[ast_rs]("n260be813d5b95d26_08804c5a6614", path, 0, "n260be813d5b95d26_c10c22f4404c").
+node[ast_rs]("n260be813d5b95d26_c10c22f4404c", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c10c22f4404c", 67).
+attr[ast_rs]("n260be813d5b95d26_c10c22f4404c", text, "tokio").
+child[ast_rs]("n260be813d5b95d26_08804c5a6614", name, 0, "n260be813d5b95d26_1681e272ffc6").
+node[ast_rs]("n260be813d5b95d26_1681e272ffc6", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1681e272ffc6", 67).
+attr[ast_rs]("n260be813d5b95d26_1681e272ffc6", text, "time").
+child[ast_rs]("n260be813d5b95d26_30ca0fcdc515", name, 0, "n260be813d5b95d26_4f42f4ed0ae1").
+node[ast_rs]("n260be813d5b95d26_4f42f4ed0ae1", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4f42f4ed0ae1", 67).
+attr[ast_rs]("n260be813d5b95d26_4f42f4ed0ae1", text, "sleep").
+child[ast_rs]("n260be813d5b95d26_2561eb0e530b", arguments, 0, "n260be813d5b95d26_4e99d5d38065").
+node[ast_rs]("n260be813d5b95d26_4e99d5d38065", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4e99d5d38065", 67).
+child[ast_rs]("n260be813d5b95d26_4e99d5d38065", c, 0, "n260be813d5b95d26_7385f74bf232").
+node[ast_rs]("n260be813d5b95d26_7385f74bf232", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7385f74bf232", 67).
+child[ast_rs]("n260be813d5b95d26_7385f74bf232", function, 0, "n260be813d5b95d26_1a3139ca9306").
+node[ast_rs]("n260be813d5b95d26_1a3139ca9306", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1a3139ca9306", 67).
+child[ast_rs]("n260be813d5b95d26_1a3139ca9306", path, 0, "n260be813d5b95d26_bd350b1d961d").
+node[ast_rs]("n260be813d5b95d26_bd350b1d961d", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_bd350b1d961d", 67).
+attr[ast_rs]("n260be813d5b95d26_bd350b1d961d", upper, true).
+attr[ast_rs]("n260be813d5b95d26_bd350b1d961d", text, "Duration").
+child[ast_rs]("n260be813d5b95d26_1a3139ca9306", name, 0, "n260be813d5b95d26_eb22506a9457").
+node[ast_rs]("n260be813d5b95d26_eb22506a9457", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_eb22506a9457", 67).
+attr[ast_rs]("n260be813d5b95d26_eb22506a9457", text, "from_millis").
+child[ast_rs]("n260be813d5b95d26_7385f74bf232", arguments, 0, "n260be813d5b95d26_59f00dacff11").
+node[ast_rs]("n260be813d5b95d26_59f00dacff11", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_59f00dacff11", 67).
+child[ast_rs]("n260be813d5b95d26_59f00dacff11", c, 0, "n260be813d5b95d26_1a45eb31c89f").
+node[ast_rs]("n260be813d5b95d26_1a45eb31c89f", integer_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1a45eb31c89f", 67).
+attr[ast_rs]("n260be813d5b95d26_1a45eb31c89f", value, 50).
+attr[ast_rs]("n260be813d5b95d26_1a45eb31c89f", text, "50").
+attr[ast_rs]("n260be813d5b95d26_b6416db25d21", token, "await").
+attr[ast_rs]("n260be813d5b95d26_1590e65e3340", token, ";").
+child[ast_rs]("n260be813d5b95d26_c5f08e086877", c, 1, "n260be813d5b95d26_e186161e20bb").
+node[ast_rs]("n260be813d5b95d26_e186161e20bb", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e186161e20bb", 68).
+child[ast_rs]("n260be813d5b95d26_e186161e20bb", c, 0, "n260be813d5b95d26_e77a2f4a9499").
+node[ast_rs]("n260be813d5b95d26_e77a2f4a9499", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e77a2f4a9499", 68).
+child[ast_rs]("n260be813d5b95d26_e77a2f4a9499", function, 0, "n260be813d5b95d26_54d50e010247").
+node[ast_rs]("n260be813d5b95d26_54d50e010247", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_54d50e010247", 68).
+child[ast_rs]("n260be813d5b95d26_54d50e010247", value, 0, "n260be813d5b95d26_20c1e9c280e1").
+node[ast_rs]("n260be813d5b95d26_20c1e9c280e1", await_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_20c1e9c280e1", 68).
+child[ast_rs]("n260be813d5b95d26_20c1e9c280e1", c, 0, "n260be813d5b95d26_99d9a12b42d2").
+node[ast_rs]("n260be813d5b95d26_99d9a12b42d2", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_99d9a12b42d2", 68).
+child[ast_rs]("n260be813d5b95d26_99d9a12b42d2", function, 0, "n260be813d5b95d26_473bb8fc6418").
+node[ast_rs]("n260be813d5b95d26_473bb8fc6418", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_473bb8fc6418", 68).
+child[ast_rs]("n260be813d5b95d26_473bb8fc6418", path, 0, "n260be813d5b95d26_a95191693356").
+node[ast_rs]("n260be813d5b95d26_a95191693356", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a95191693356", 68).
+child[ast_rs]("n260be813d5b95d26_a95191693356", path, 0, "n260be813d5b95d26_a72f20fe67e8").
+node[ast_rs]("n260be813d5b95d26_a72f20fe67e8", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a72f20fe67e8", 68).
+attr[ast_rs]("n260be813d5b95d26_a72f20fe67e8", text, "tokio").
+child[ast_rs]("n260be813d5b95d26_a95191693356", name, 0, "n260be813d5b95d26_7b71f06339da").
+node[ast_rs]("n260be813d5b95d26_7b71f06339da", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7b71f06339da", 68).
+attr[ast_rs]("n260be813d5b95d26_7b71f06339da", text, "task").
+child[ast_rs]("n260be813d5b95d26_473bb8fc6418", name, 0, "n260be813d5b95d26_41b3d4ec5ba4").
+node[ast_rs]("n260be813d5b95d26_41b3d4ec5ba4", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_41b3d4ec5ba4", 68).
+attr[ast_rs]("n260be813d5b95d26_41b3d4ec5ba4", text, "spawn_blocking").
+child[ast_rs]("n260be813d5b95d26_99d9a12b42d2", arguments, 0, "n260be813d5b95d26_3da51aa5ece9").
+node[ast_rs]("n260be813d5b95d26_3da51aa5ece9", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3da51aa5ece9", 68).
+child[ast_rs]("n260be813d5b95d26_3da51aa5ece9", c, 0, "n260be813d5b95d26_af79e828ecd4").
+node[ast_rs]("n260be813d5b95d26_af79e828ecd4", closure_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_af79e828ecd4", 68).
+child[ast_rs]("n260be813d5b95d26_af79e828ecd4", parameters, 0, "n260be813d5b95d26_b242a15403c6").
+node[ast_rs]("n260be813d5b95d26_b242a15403c6", closure_parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b242a15403c6", 68).
+attr[ast_rs]("n260be813d5b95d26_b242a15403c6", text, "||").
+child[ast_rs]("n260be813d5b95d26_af79e828ecd4", body, 0, "n260be813d5b95d26_5340de20c9fe").
+node[ast_rs]("n260be813d5b95d26_5340de20c9fe", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5340de20c9fe", 68).
+child[ast_rs]("n260be813d5b95d26_5340de20c9fe", function, 0, "n260be813d5b95d26_b3750d5a6da3").
+node[ast_rs]("n260be813d5b95d26_b3750d5a6da3", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b3750d5a6da3", 68).
+child[ast_rs]("n260be813d5b95d26_b3750d5a6da3", path, 0, "n260be813d5b95d26_b37d8beee98a").
+node[ast_rs]("n260be813d5b95d26_b37d8beee98a", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b37d8beee98a", 68).
+child[ast_rs]("n260be813d5b95d26_b37d8beee98a", path, 0, "n260be813d5b95d26_0302691c8816").
+node[ast_rs]("n260be813d5b95d26_0302691c8816", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0302691c8816", 68).
+attr[ast_rs]("n260be813d5b95d26_0302691c8816", text, "std").
+child[ast_rs]("n260be813d5b95d26_b37d8beee98a", name, 0, "n260be813d5b95d26_e7b71587995f").
+node[ast_rs]("n260be813d5b95d26_e7b71587995f", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e7b71587995f", 68).
+attr[ast_rs]("n260be813d5b95d26_e7b71587995f", text, "thread").
+child[ast_rs]("n260be813d5b95d26_b3750d5a6da3", name, 0, "n260be813d5b95d26_aeedc0555ace").
+node[ast_rs]("n260be813d5b95d26_aeedc0555ace", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_aeedc0555ace", 68).
+attr[ast_rs]("n260be813d5b95d26_aeedc0555ace", text, "sleep").
+child[ast_rs]("n260be813d5b95d26_5340de20c9fe", arguments, 0, "n260be813d5b95d26_75427ce7c247").
+node[ast_rs]("n260be813d5b95d26_75427ce7c247", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_75427ce7c247", 68).
+child[ast_rs]("n260be813d5b95d26_75427ce7c247", c, 0, "n260be813d5b95d26_176c62fb4ae4").
+node[ast_rs]("n260be813d5b95d26_176c62fb4ae4", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_176c62fb4ae4", 68).
+child[ast_rs]("n260be813d5b95d26_176c62fb4ae4", function, 0, "n260be813d5b95d26_cc0f7f64bd22").
+node[ast_rs]("n260be813d5b95d26_cc0f7f64bd22", scoped_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cc0f7f64bd22", 68).
+child[ast_rs]("n260be813d5b95d26_cc0f7f64bd22", path, 0, "n260be813d5b95d26_71a19504f1f8").
+node[ast_rs]("n260be813d5b95d26_71a19504f1f8", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_71a19504f1f8", 68).
+attr[ast_rs]("n260be813d5b95d26_71a19504f1f8", upper, true).
+attr[ast_rs]("n260be813d5b95d26_71a19504f1f8", text, "Duration").
+child[ast_rs]("n260be813d5b95d26_cc0f7f64bd22", name, 0, "n260be813d5b95d26_727b82ece3ea").
+node[ast_rs]("n260be813d5b95d26_727b82ece3ea", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_727b82ece3ea", 68).
+attr[ast_rs]("n260be813d5b95d26_727b82ece3ea", text, "from_millis").
+child[ast_rs]("n260be813d5b95d26_176c62fb4ae4", arguments, 0, "n260be813d5b95d26_2602a19d56fd").
+node[ast_rs]("n260be813d5b95d26_2602a19d56fd", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2602a19d56fd", 68).
+child[ast_rs]("n260be813d5b95d26_2602a19d56fd", c, 0, "n260be813d5b95d26_11fd1240e125").
+node[ast_rs]("n260be813d5b95d26_11fd1240e125", integer_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_11fd1240e125", 68).
+attr[ast_rs]("n260be813d5b95d26_11fd1240e125", value, 50).
+attr[ast_rs]("n260be813d5b95d26_11fd1240e125", text, "50").
+attr[ast_rs]("n260be813d5b95d26_20c1e9c280e1", token, "await").
+child[ast_rs]("n260be813d5b95d26_54d50e010247", field, 0, "n260be813d5b95d26_c5556207e849").
+node[ast_rs]("n260be813d5b95d26_c5556207e849", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c5556207e849", 68).
+attr[ast_rs]("n260be813d5b95d26_c5556207e849", text, "ok").
+child[ast_rs]("n260be813d5b95d26_e77a2f4a9499", arguments, 0, "n260be813d5b95d26_1f6f420a9c64").
+node[ast_rs]("n260be813d5b95d26_1f6f420a9c64", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1f6f420a9c64", 68).
+attr[ast_rs]("n260be813d5b95d26_1f6f420a9c64", text, "()").
+attr[ast_rs]("n260be813d5b95d26_e186161e20bb", token, ";").
+child[ast_rs]("n260be813d5b95d26_root", c, 15, "n260be813d5b95d26_7dc77aaa9dc2").
+node[ast_rs]("n260be813d5b95d26_7dc77aaa9dc2", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7dc77aaa9dc2", 71).
+last[ast_rs]("n260be813d5b95d26_7dc77aaa9dc2", 73).
+child[ast_rs]("n260be813d5b95d26_7dc77aaa9dc2", name, 0, "n260be813d5b95d26_02fbdea5c0a2").
+node[ast_rs]("n260be813d5b95d26_02fbdea5c0a2", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_02fbdea5c0a2", 71).
+attr[ast_rs]("n260be813d5b95d26_02fbdea5c0a2", text, "find").
+child[ast_rs]("n260be813d5b95d26_7dc77aaa9dc2", parameters, 0, "n260be813d5b95d26_484d12c36517").
+node[ast_rs]("n260be813d5b95d26_484d12c36517", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_484d12c36517", 71).
+child[ast_rs]("n260be813d5b95d26_484d12c36517", c, 0, "n260be813d5b95d26_d73633f988a6").
+node[ast_rs]("n260be813d5b95d26_d73633f988a6", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d73633f988a6", 71).
+child[ast_rs]("n260be813d5b95d26_d73633f988a6", pattern, 0, "n260be813d5b95d26_0f85ae27a36b").
+node[ast_rs]("n260be813d5b95d26_0f85ae27a36b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0f85ae27a36b", 71).
+attr[ast_rs]("n260be813d5b95d26_0f85ae27a36b", text, "id").
+child[ast_rs]("n260be813d5b95d26_d73633f988a6", type, 0, "n260be813d5b95d26_89e812082bea").
+node[ast_rs]("n260be813d5b95d26_89e812082bea", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_89e812082bea", 71).
+attr[ast_rs]("n260be813d5b95d26_89e812082bea", text, "u32").
+child[ast_rs]("n260be813d5b95d26_7dc77aaa9dc2", return_type, 0, "n260be813d5b95d26_d67362cbb86b").
+node[ast_rs]("n260be813d5b95d26_d67362cbb86b", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d67362cbb86b", 71).
+child[ast_rs]("n260be813d5b95d26_d67362cbb86b", type, 0, "n260be813d5b95d26_52fded3a6a46").
+node[ast_rs]("n260be813d5b95d26_52fded3a6a46", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_52fded3a6a46", 71).
+attr[ast_rs]("n260be813d5b95d26_52fded3a6a46", text, "Result").
+child[ast_rs]("n260be813d5b95d26_d67362cbb86b", type_arguments, 0, "n260be813d5b95d26_9ccca56c4d1d").
+node[ast_rs]("n260be813d5b95d26_9ccca56c4d1d", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9ccca56c4d1d", 71).
+child[ast_rs]("n260be813d5b95d26_9ccca56c4d1d", c, 0, "n260be813d5b95d26_9bcd4f77794d").
+node[ast_rs]("n260be813d5b95d26_9bcd4f77794d", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9bcd4f77794d", 71).
+attr[ast_rs]("n260be813d5b95d26_9bcd4f77794d", text, "u32").
+child[ast_rs]("n260be813d5b95d26_9ccca56c4d1d", c, 1, "n260be813d5b95d26_f900249a5ce6").
+node[ast_rs]("n260be813d5b95d26_f900249a5ce6", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f900249a5ce6", 71).
+attr[ast_rs]("n260be813d5b95d26_f900249a5ce6", text, "String").
+child[ast_rs]("n260be813d5b95d26_7dc77aaa9dc2", body, 0, "n260be813d5b95d26_993a0ed07bdf").
+node[ast_rs]("n260be813d5b95d26_993a0ed07bdf", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_993a0ed07bdf", 71).
+last[ast_rs]("n260be813d5b95d26_993a0ed07bdf", 73).
+child[ast_rs]("n260be813d5b95d26_993a0ed07bdf", c, 0, "n260be813d5b95d26_288f4b133b8d").
+node[ast_rs]("n260be813d5b95d26_288f4b133b8d", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_288f4b133b8d", 72).
+child[ast_rs]("n260be813d5b95d26_288f4b133b8d", c, 0, "n260be813d5b95d26_c3d19e8ea254").
+node[ast_rs]("n260be813d5b95d26_c3d19e8ea254", if_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c3d19e8ea254", 72).
+child[ast_rs]("n260be813d5b95d26_c3d19e8ea254", condition, 0, "n260be813d5b95d26_d13db0156243").
+node[ast_rs]("n260be813d5b95d26_d13db0156243", binary_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d13db0156243", 72).
+child[ast_rs]("n260be813d5b95d26_d13db0156243", left, 0, "n260be813d5b95d26_a1d1cfe4c60d").
+node[ast_rs]("n260be813d5b95d26_a1d1cfe4c60d", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a1d1cfe4c60d", 72).
+attr[ast_rs]("n260be813d5b95d26_a1d1cfe4c60d", text, "id").
+attr[ast_rs]("n260be813d5b95d26_d13db0156243", operator, "==").
+child[ast_rs]("n260be813d5b95d26_d13db0156243", right, 0, "n260be813d5b95d26_2fbceb95103e").
+node[ast_rs]("n260be813d5b95d26_2fbceb95103e", integer_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2fbceb95103e", 72).
+attr[ast_rs]("n260be813d5b95d26_2fbceb95103e", value, 0).
+attr[ast_rs]("n260be813d5b95d26_2fbceb95103e", text, "0").
+child[ast_rs]("n260be813d5b95d26_c3d19e8ea254", consequence, 0, "n260be813d5b95d26_581d62511b0b").
+node[ast_rs]("n260be813d5b95d26_581d62511b0b", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_581d62511b0b", 72).
+child[ast_rs]("n260be813d5b95d26_581d62511b0b", c, 0, "n260be813d5b95d26_6cb1b2d1263e").
+node[ast_rs]("n260be813d5b95d26_6cb1b2d1263e", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6cb1b2d1263e", 72).
+child[ast_rs]("n260be813d5b95d26_6cb1b2d1263e", function, 0, "n260be813d5b95d26_51c7daa1b5a5").
+node[ast_rs]("n260be813d5b95d26_51c7daa1b5a5", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_51c7daa1b5a5", 72).
+attr[ast_rs]("n260be813d5b95d26_51c7daa1b5a5", upper, true).
+attr[ast_rs]("n260be813d5b95d26_51c7daa1b5a5", text, "Err").
+child[ast_rs]("n260be813d5b95d26_6cb1b2d1263e", arguments, 0, "n260be813d5b95d26_1a81810fb042").
+node[ast_rs]("n260be813d5b95d26_1a81810fb042", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1a81810fb042", 72).
+child[ast_rs]("n260be813d5b95d26_1a81810fb042", c, 0, "n260be813d5b95d26_155d89febb5e").
+node[ast_rs]("n260be813d5b95d26_155d89febb5e", macro_invocation, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_155d89febb5e", 72).
+child[ast_rs]("n260be813d5b95d26_155d89febb5e", arg, 0, "n260be813d5b95d26_ad89bfefc18a").
+node[ast_rs]("n260be813d5b95d26_ad89bfefc18a", string_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ad89bfefc18a", 72).
+attr[ast_rs]("n260be813d5b95d26_ad89bfefc18a", value, "no job {id} here").
+attr[ast_rs]("n260be813d5b95d26_ad89bfefc18a", hole, "id").
+child[ast_rs]("n260be813d5b95d26_155d89febb5e", macro, 0, "n260be813d5b95d26_902a5d335824").
+node[ast_rs]("n260be813d5b95d26_902a5d335824", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_902a5d335824", 72).
+attr[ast_rs]("n260be813d5b95d26_902a5d335824", text, "format").
+child[ast_rs]("n260be813d5b95d26_c3d19e8ea254", alternative, 0, "n260be813d5b95d26_e4b36831bbce").
+node[ast_rs]("n260be813d5b95d26_e4b36831bbce", else_clause, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e4b36831bbce", 72).
+child[ast_rs]("n260be813d5b95d26_e4b36831bbce", c, 0, "n260be813d5b95d26_cf00a46edffd").
+node[ast_rs]("n260be813d5b95d26_cf00a46edffd", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cf00a46edffd", 72).
+child[ast_rs]("n260be813d5b95d26_cf00a46edffd", c, 0, "n260be813d5b95d26_6039a1ac7cd5").
+node[ast_rs]("n260be813d5b95d26_6039a1ac7cd5", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6039a1ac7cd5", 72).
+child[ast_rs]("n260be813d5b95d26_6039a1ac7cd5", function, 0, "n260be813d5b95d26_50960094a300").
+node[ast_rs]("n260be813d5b95d26_50960094a300", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_50960094a300", 72).
+attr[ast_rs]("n260be813d5b95d26_50960094a300", upper, true).
+attr[ast_rs]("n260be813d5b95d26_50960094a300", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_6039a1ac7cd5", arguments, 0, "n260be813d5b95d26_902a0eb425ba").
+node[ast_rs]("n260be813d5b95d26_902a0eb425ba", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_902a0eb425ba", 72).
+child[ast_rs]("n260be813d5b95d26_902a0eb425ba", c, 0, "n260be813d5b95d26_9e869a0255c1").
+node[ast_rs]("n260be813d5b95d26_9e869a0255c1", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9e869a0255c1", 72).
+attr[ast_rs]("n260be813d5b95d26_9e869a0255c1", text, "id").
+child[ast_rs]("n260be813d5b95d26_root", c, 16, "n260be813d5b95d26_0f31e3a9dac4").
+node[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", 75).
+last[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", 81).
+child[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", c, 0, "n260be813d5b95d26_0971d7e5b417").
+node[ast_rs]("n260be813d5b95d26_0971d7e5b417", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_0971d7e5b417", 75).
+attr[ast_rs]("n260be813d5b95d26_0971d7e5b417", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_0971d7e5b417", token, "pub").
+child[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", name, 0, "n260be813d5b95d26_02ce12b4de6b").
+node[ast_rs]("n260be813d5b95d26_02ce12b4de6b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_02ce12b4de6b", 75).
+attr[ast_rs]("n260be813d5b95d26_02ce12b4de6b", text, "ask").
+child[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", parameters, 0, "n260be813d5b95d26_37380f9ba504").
+node[ast_rs]("n260be813d5b95d26_37380f9ba504", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_37380f9ba504", 75).
+child[ast_rs]("n260be813d5b95d26_37380f9ba504", c, 0, "n260be813d5b95d26_2db3ab359b38").
+node[ast_rs]("n260be813d5b95d26_2db3ab359b38", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2db3ab359b38", 75).
+child[ast_rs]("n260be813d5b95d26_2db3ab359b38", pattern, 0, "n260be813d5b95d26_f80c3ced7cbd").
+node[ast_rs]("n260be813d5b95d26_f80c3ced7cbd", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f80c3ced7cbd", 75).
+attr[ast_rs]("n260be813d5b95d26_f80c3ced7cbd", text, "id").
+child[ast_rs]("n260be813d5b95d26_2db3ab359b38", type, 0, "n260be813d5b95d26_5b8a03f4bb30").
+node[ast_rs]("n260be813d5b95d26_5b8a03f4bb30", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5b8a03f4bb30", 75).
+attr[ast_rs]("n260be813d5b95d26_5b8a03f4bb30", text, "u32").
+child[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", return_type, 0, "n260be813d5b95d26_41cc3c854dbc").
+node[ast_rs]("n260be813d5b95d26_41cc3c854dbc", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_41cc3c854dbc", 75).
+child[ast_rs]("n260be813d5b95d26_41cc3c854dbc", type, 0, "n260be813d5b95d26_b50c9bc655d4").
+node[ast_rs]("n260be813d5b95d26_b50c9bc655d4", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b50c9bc655d4", 75).
+attr[ast_rs]("n260be813d5b95d26_b50c9bc655d4", text, "Option").
+child[ast_rs]("n260be813d5b95d26_41cc3c854dbc", type_arguments, 0, "n260be813d5b95d26_fc3cca1d33c3").
+node[ast_rs]("n260be813d5b95d26_fc3cca1d33c3", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fc3cca1d33c3", 75).
+child[ast_rs]("n260be813d5b95d26_fc3cca1d33c3", c, 0, "n260be813d5b95d26_ec3ca0279cbf").
+node[ast_rs]("n260be813d5b95d26_ec3ca0279cbf", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ec3ca0279cbf", 75).
+attr[ast_rs]("n260be813d5b95d26_ec3ca0279cbf", text, "u32").
+child[ast_rs]("n260be813d5b95d26_0f31e3a9dac4", body, 0, "n260be813d5b95d26_61e175dc56b0").
+node[ast_rs]("n260be813d5b95d26_61e175dc56b0", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_61e175dc56b0", 75).
+last[ast_rs]("n260be813d5b95d26_61e175dc56b0", 81).
+child[ast_rs]("n260be813d5b95d26_61e175dc56b0", c, 0, "n260be813d5b95d26_fb5407ec08bf").
+node[ast_rs]("n260be813d5b95d26_fb5407ec08bf", expression_statement, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fb5407ec08bf", 76).
+last[ast_rs]("n260be813d5b95d26_fb5407ec08bf", 80).
+child[ast_rs]("n260be813d5b95d26_fb5407ec08bf", c, 0, "n260be813d5b95d26_7f08346b2964").
+node[ast_rs]("n260be813d5b95d26_7f08346b2964", match_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_7f08346b2964", 76).
+last[ast_rs]("n260be813d5b95d26_7f08346b2964", 80).
+child[ast_rs]("n260be813d5b95d26_7f08346b2964", value, 0, "n260be813d5b95d26_fbef306b7b92").
+node[ast_rs]("n260be813d5b95d26_fbef306b7b92", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fbef306b7b92", 76).
+child[ast_rs]("n260be813d5b95d26_fbef306b7b92", function, 0, "n260be813d5b95d26_cd3188398b96").
+node[ast_rs]("n260be813d5b95d26_cd3188398b96", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cd3188398b96", 76).
+attr[ast_rs]("n260be813d5b95d26_cd3188398b96", text, "find").
+child[ast_rs]("n260be813d5b95d26_fbef306b7b92", arguments, 0, "n260be813d5b95d26_d9d7e3ca5ca1").
+node[ast_rs]("n260be813d5b95d26_d9d7e3ca5ca1", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d9d7e3ca5ca1", 76).
+child[ast_rs]("n260be813d5b95d26_d9d7e3ca5ca1", c, 0, "n260be813d5b95d26_9395aab55df6").
+node[ast_rs]("n260be813d5b95d26_9395aab55df6", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9395aab55df6", 76).
+attr[ast_rs]("n260be813d5b95d26_9395aab55df6", text, "id").
+child[ast_rs]("n260be813d5b95d26_7f08346b2964", body, 0, "n260be813d5b95d26_6ad63fed356b").
+node[ast_rs]("n260be813d5b95d26_6ad63fed356b", match_block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6ad63fed356b", 76).
+last[ast_rs]("n260be813d5b95d26_6ad63fed356b", 80).
+child[ast_rs]("n260be813d5b95d26_6ad63fed356b", c, 0, "n260be813d5b95d26_ad385748c849").
+node[ast_rs]("n260be813d5b95d26_ad385748c849", match_arm, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ad385748c849", 77).
+child[ast_rs]("n260be813d5b95d26_ad385748c849", pattern, 0, "n260be813d5b95d26_9760adba9d25").
+node[ast_rs]("n260be813d5b95d26_9760adba9d25", match_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9760adba9d25", 77).
+child[ast_rs]("n260be813d5b95d26_9760adba9d25", c, 0, "n260be813d5b95d26_41b3b3a1da57").
+node[ast_rs]("n260be813d5b95d26_41b3b3a1da57", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_41b3b3a1da57", 77).
+child[ast_rs]("n260be813d5b95d26_41b3b3a1da57", type, 0, "n260be813d5b95d26_ae8de1125f7b").
+node[ast_rs]("n260be813d5b95d26_ae8de1125f7b", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ae8de1125f7b", 77).
+attr[ast_rs]("n260be813d5b95d26_ae8de1125f7b", upper, true).
+attr[ast_rs]("n260be813d5b95d26_ae8de1125f7b", text, "Ok").
+child[ast_rs]("n260be813d5b95d26_41b3b3a1da57", c, 0, "n260be813d5b95d26_f980caffb22f").
+node[ast_rs]("n260be813d5b95d26_f980caffb22f", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f980caffb22f", 77).
+attr[ast_rs]("n260be813d5b95d26_f980caffb22f", text, "n").
+child[ast_rs]("n260be813d5b95d26_ad385748c849", value, 0, "n260be813d5b95d26_cf40c230f16d").
+node[ast_rs]("n260be813d5b95d26_cf40c230f16d", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_cf40c230f16d", 77).
+child[ast_rs]("n260be813d5b95d26_cf40c230f16d", function, 0, "n260be813d5b95d26_863b8d63e2df").
+node[ast_rs]("n260be813d5b95d26_863b8d63e2df", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_863b8d63e2df", 77).
+attr[ast_rs]("n260be813d5b95d26_863b8d63e2df", upper, true).
+attr[ast_rs]("n260be813d5b95d26_863b8d63e2df", text, "Some").
+child[ast_rs]("n260be813d5b95d26_cf40c230f16d", arguments, 0, "n260be813d5b95d26_bd0a039f64c8").
+node[ast_rs]("n260be813d5b95d26_bd0a039f64c8", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_bd0a039f64c8", 77).
+child[ast_rs]("n260be813d5b95d26_bd0a039f64c8", c, 0, "n260be813d5b95d26_2ece114dd213").
+node[ast_rs]("n260be813d5b95d26_2ece114dd213", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2ece114dd213", 77).
+attr[ast_rs]("n260be813d5b95d26_2ece114dd213", text, "n").
+child[ast_rs]("n260be813d5b95d26_6ad63fed356b", c, 1, "n260be813d5b95d26_3045eb113f5c").
+node[ast_rs]("n260be813d5b95d26_3045eb113f5c", match_arm, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3045eb113f5c", 78).
+child[ast_rs]("n260be813d5b95d26_3045eb113f5c", pattern, 0, "n260be813d5b95d26_c40ab1ee3179").
+node[ast_rs]("n260be813d5b95d26_c40ab1ee3179", match_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c40ab1ee3179", 78).
+child[ast_rs]("n260be813d5b95d26_c40ab1ee3179", c, 0, "n260be813d5b95d26_9e5ecc262299").
+node[ast_rs]("n260be813d5b95d26_9e5ecc262299", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_9e5ecc262299", 78).
+child[ast_rs]("n260be813d5b95d26_9e5ecc262299", type, 0, "n260be813d5b95d26_aa8c59fc8b74").
+node[ast_rs]("n260be813d5b95d26_aa8c59fc8b74", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_aa8c59fc8b74", 78).
+attr[ast_rs]("n260be813d5b95d26_aa8c59fc8b74", upper, true).
+attr[ast_rs]("n260be813d5b95d26_aa8c59fc8b74", text, "Err").
+child[ast_rs]("n260be813d5b95d26_9e5ecc262299", c, 0, "n260be813d5b95d26_34a71bb99665").
+node[ast_rs]("n260be813d5b95d26_34a71bb99665", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_34a71bb99665", 78).
+attr[ast_rs]("n260be813d5b95d26_34a71bb99665", text, "e").
+child[ast_rs]("n260be813d5b95d26_c40ab1ee3179", condition, 0, "n260be813d5b95d26_91c221ce8dd1").
+node[ast_rs]("n260be813d5b95d26_91c221ce8dd1", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_91c221ce8dd1", 78).
+child[ast_rs]("n260be813d5b95d26_91c221ce8dd1", function, 0, "n260be813d5b95d26_82ef1aa58cda").
+node[ast_rs]("n260be813d5b95d26_82ef1aa58cda", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_82ef1aa58cda", 78).
+child[ast_rs]("n260be813d5b95d26_82ef1aa58cda", value, 0, "n260be813d5b95d26_95105298051a").
+node[ast_rs]("n260be813d5b95d26_95105298051a", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_95105298051a", 78).
+attr[ast_rs]("n260be813d5b95d26_95105298051a", text, "e").
+child[ast_rs]("n260be813d5b95d26_82ef1aa58cda", field, 0, "n260be813d5b95d26_ca05c398fdd1").
+node[ast_rs]("n260be813d5b95d26_ca05c398fdd1", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ca05c398fdd1", 78).
+attr[ast_rs]("n260be813d5b95d26_ca05c398fdd1", text, "contains").
+child[ast_rs]("n260be813d5b95d26_91c221ce8dd1", arguments, 0, "n260be813d5b95d26_b47e7a96fec2").
+node[ast_rs]("n260be813d5b95d26_b47e7a96fec2", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b47e7a96fec2", 78).
+child[ast_rs]("n260be813d5b95d26_b47e7a96fec2", c, 0, "n260be813d5b95d26_797ba4eea2cb").
+node[ast_rs]("n260be813d5b95d26_797ba4eea2cb", string_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_797ba4eea2cb", 78).
+attr[ast_rs]("n260be813d5b95d26_797ba4eea2cb", value, "no job").
+child[ast_rs]("n260be813d5b95d26_3045eb113f5c", value, 0, "n260be813d5b95d26_74f00ce20056").
+node[ast_rs]("n260be813d5b95d26_74f00ce20056", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_74f00ce20056", 78).
+attr[ast_rs]("n260be813d5b95d26_74f00ce20056", upper, true).
+attr[ast_rs]("n260be813d5b95d26_74f00ce20056", text, "None").
+child[ast_rs]("n260be813d5b95d26_6ad63fed356b", c, 2, "n260be813d5b95d26_b8732df519c8").
+node[ast_rs]("n260be813d5b95d26_b8732df519c8", match_arm, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b8732df519c8", 79).
+child[ast_rs]("n260be813d5b95d26_b8732df519c8", pattern, 0, "n260be813d5b95d26_4696079ccc24").
+node[ast_rs]("n260be813d5b95d26_4696079ccc24", match_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_4696079ccc24", 79).
+child[ast_rs]("n260be813d5b95d26_4696079ccc24", c, 0, "n260be813d5b95d26_3a2f13776dc4").
+node[ast_rs]("n260be813d5b95d26_3a2f13776dc4", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_3a2f13776dc4", 79).
+child[ast_rs]("n260be813d5b95d26_3a2f13776dc4", type, 0, "n260be813d5b95d26_c0619930b617").
+node[ast_rs]("n260be813d5b95d26_c0619930b617", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_c0619930b617", 79).
+attr[ast_rs]("n260be813d5b95d26_c0619930b617", upper, true).
+attr[ast_rs]("n260be813d5b95d26_c0619930b617", text, "Err").
+child[ast_rs]("n260be813d5b95d26_3a2f13776dc4", c, 0, "n260be813d5b95d26_5c2ffee6a27e").
+node[ast_rs]("n260be813d5b95d26_5c2ffee6a27e", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_5c2ffee6a27e", 79).
+attr[ast_rs]("n260be813d5b95d26_5c2ffee6a27e", text, "e").
+child[ast_rs]("n260be813d5b95d26_b8732df519c8", value, 0, "n260be813d5b95d26_18fcf1a17e19").
+node[ast_rs]("n260be813d5b95d26_18fcf1a17e19", macro_invocation, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_18fcf1a17e19", 79).
+child[ast_rs]("n260be813d5b95d26_18fcf1a17e19", arg, 0, "n260be813d5b95d26_578f2b1d89a6").
+node[ast_rs]("n260be813d5b95d26_578f2b1d89a6", string_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_578f2b1d89a6", 79).
+attr[ast_rs]("n260be813d5b95d26_578f2b1d89a6", value, "{e}").
+attr[ast_rs]("n260be813d5b95d26_578f2b1d89a6", hole, "e").
+child[ast_rs]("n260be813d5b95d26_18fcf1a17e19", macro, 0, "n260be813d5b95d26_2e04a8ad7bf7").
+node[ast_rs]("n260be813d5b95d26_2e04a8ad7bf7", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2e04a8ad7bf7", 79).
+attr[ast_rs]("n260be813d5b95d26_2e04a8ad7bf7", text, "panic").
+child[ast_rs]("n260be813d5b95d26_root", c, 17, "n260be813d5b95d26_56c5cef3e86d").
+node[ast_rs]("n260be813d5b95d26_56c5cef3e86d", function_item, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_56c5cef3e86d", 84).
+last[ast_rs]("n260be813d5b95d26_56c5cef3e86d", 86).
+child[ast_rs]("n260be813d5b95d26_56c5cef3e86d", c, 0, "n260be813d5b95d26_e31aaaecfd98").
+node[ast_rs]("n260be813d5b95d26_e31aaaecfd98", visibility_modifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e31aaaecfd98", 84).
+attr[ast_rs]("n260be813d5b95d26_e31aaaecfd98", text, "pub").
+attr[ast_rs]("n260be813d5b95d26_e31aaaecfd98", token, "pub").
+child[ast_rs]("n260be813d5b95d26_56c5cef3e86d", name, 0, "n260be813d5b95d26_81ee291f29dc").
+node[ast_rs]("n260be813d5b95d26_81ee291f29dc", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_81ee291f29dc", 84).
+attr[ast_rs]("n260be813d5b95d26_81ee291f29dc", text, "locked").
+child[ast_rs]("n260be813d5b95d26_56c5cef3e86d", parameters, 0, "n260be813d5b95d26_d42e1d89fcca").
+node[ast_rs]("n260be813d5b95d26_d42e1d89fcca", parameters, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d42e1d89fcca", 84).
+child[ast_rs]("n260be813d5b95d26_d42e1d89fcca", c, 0, "n260be813d5b95d26_fe1dd047bc92").
+node[ast_rs]("n260be813d5b95d26_fe1dd047bc92", parameter, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_fe1dd047bc92", 84).
+child[ast_rs]("n260be813d5b95d26_fe1dd047bc92", pattern, 0, "n260be813d5b95d26_ce7718ff8826").
+node[ast_rs]("n260be813d5b95d26_ce7718ff8826", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_ce7718ff8826", 84).
+attr[ast_rs]("n260be813d5b95d26_ce7718ff8826", text, "out").
+child[ast_rs]("n260be813d5b95d26_fe1dd047bc92", type, 0, "n260be813d5b95d26_94799f63d2d4").
+node[ast_rs]("n260be813d5b95d26_94799f63d2d4", generic_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_94799f63d2d4", 84).
+child[ast_rs]("n260be813d5b95d26_94799f63d2d4", type, 0, "n260be813d5b95d26_2c517b2e8e6a").
+node[ast_rs]("n260be813d5b95d26_2c517b2e8e6a", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_2c517b2e8e6a", 84).
+attr[ast_rs]("n260be813d5b95d26_2c517b2e8e6a", text, "Result").
+child[ast_rs]("n260be813d5b95d26_94799f63d2d4", type_arguments, 0, "n260be813d5b95d26_1eefa7926171").
+node[ast_rs]("n260be813d5b95d26_1eefa7926171", type_arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_1eefa7926171", 84).
+child[ast_rs]("n260be813d5b95d26_1eefa7926171", c, 0, "n260be813d5b95d26_851d2a65ebc2").
+node[ast_rs]("n260be813d5b95d26_851d2a65ebc2", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_851d2a65ebc2", 84).
+attr[ast_rs]("n260be813d5b95d26_851d2a65ebc2", text, "u32").
+child[ast_rs]("n260be813d5b95d26_1eefa7926171", c, 1, "n260be813d5b95d26_b3159a58c82b").
+node[ast_rs]("n260be813d5b95d26_b3159a58c82b", type_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_b3159a58c82b", 84).
+attr[ast_rs]("n260be813d5b95d26_b3159a58c82b", text, "String").
+child[ast_rs]("n260be813d5b95d26_56c5cef3e86d", return_type, 0, "n260be813d5b95d26_abe53e209a45").
+node[ast_rs]("n260be813d5b95d26_abe53e209a45", primitive_type, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_abe53e209a45", 84).
+attr[ast_rs]("n260be813d5b95d26_abe53e209a45", text, "bool").
+child[ast_rs]("n260be813d5b95d26_56c5cef3e86d", body, 0, "n260be813d5b95d26_be1213a6c997").
+node[ast_rs]("n260be813d5b95d26_be1213a6c997", block, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_be1213a6c997", 84).
+last[ast_rs]("n260be813d5b95d26_be1213a6c997", 86).
+child[ast_rs]("n260be813d5b95d26_be1213a6c997", c, 0, "n260be813d5b95d26_dcf59c242015").
+node[ast_rs]("n260be813d5b95d26_dcf59c242015", macro_invocation, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_dcf59c242015", 85).
+child[ast_rs]("n260be813d5b95d26_dcf59c242015", arg, 0, "n260be813d5b95d26_899c7da93ced").
+node[ast_rs]("n260be813d5b95d26_899c7da93ced", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_899c7da93ced", 85).
+attr[ast_rs]("n260be813d5b95d26_899c7da93ced", text, "out").
+child[ast_rs]("n260be813d5b95d26_dcf59c242015", pattern, 0, "n260be813d5b95d26_84539c8568bb").
+node[ast_rs]("n260be813d5b95d26_84539c8568bb", match_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_84539c8568bb", 85).
+child[ast_rs]("n260be813d5b95d26_84539c8568bb", c, 0, "n260be813d5b95d26_a59061a6145b").
+node[ast_rs]("n260be813d5b95d26_a59061a6145b", tuple_struct_pattern, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_a59061a6145b", 85).
+child[ast_rs]("n260be813d5b95d26_a59061a6145b", type, 0, "n260be813d5b95d26_e1d677675b7f").
+node[ast_rs]("n260be813d5b95d26_e1d677675b7f", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_e1d677675b7f", 85).
+attr[ast_rs]("n260be813d5b95d26_e1d677675b7f", upper, true).
+attr[ast_rs]("n260be813d5b95d26_e1d677675b7f", text, "Err").
+child[ast_rs]("n260be813d5b95d26_a59061a6145b", c, 0, "n260be813d5b95d26_22d803a11126").
+node[ast_rs]("n260be813d5b95d26_22d803a11126", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_22d803a11126", 85).
+attr[ast_rs]("n260be813d5b95d26_22d803a11126", text, "e").
+child[ast_rs]("n260be813d5b95d26_84539c8568bb", condition, 0, "n260be813d5b95d26_167bb2fb2542").
+node[ast_rs]("n260be813d5b95d26_167bb2fb2542", call_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_167bb2fb2542", 85).
+child[ast_rs]("n260be813d5b95d26_167bb2fb2542", function, 0, "n260be813d5b95d26_f1cecd154c0a").
+node[ast_rs]("n260be813d5b95d26_f1cecd154c0a", field_expression, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_f1cecd154c0a", 85).
+child[ast_rs]("n260be813d5b95d26_f1cecd154c0a", value, 0, "n260be813d5b95d26_089b1f604797").
+node[ast_rs]("n260be813d5b95d26_089b1f604797", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_089b1f604797", 85).
+attr[ast_rs]("n260be813d5b95d26_089b1f604797", text, "e").
+child[ast_rs]("n260be813d5b95d26_f1cecd154c0a", field, 0, "n260be813d5b95d26_97a73e999c96").
+node[ast_rs]("n260be813d5b95d26_97a73e999c96", field_identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_97a73e999c96", 85).
+attr[ast_rs]("n260be813d5b95d26_97a73e999c96", text, "contains").
+child[ast_rs]("n260be813d5b95d26_167bb2fb2542", arguments, 0, "n260be813d5b95d26_6a21eaf873e0").
+node[ast_rs]("n260be813d5b95d26_6a21eaf873e0", arguments, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_6a21eaf873e0", 85).
+child[ast_rs]("n260be813d5b95d26_6a21eaf873e0", c, 0, "n260be813d5b95d26_d48c2f025b07").
+node[ast_rs]("n260be813d5b95d26_d48c2f025b07", string_literal, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_d48c2f025b07", 85).
+attr[ast_rs]("n260be813d5b95d26_d48c2f025b07", value, "database is locked").
+child[ast_rs]("n260be813d5b95d26_dcf59c242015", macro, 0, "n260be813d5b95d26_33015f2898b4").
+node[ast_rs]("n260be813d5b95d26_33015f2898b4", identifier, "lib.rs").
+line[ast_rs]("n260be813d5b95d26_33015f2898b4", 85).
+attr[ast_rs]("n260be813d5b95d26_33015f2898b4", text, "matches").

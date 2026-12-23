@@ -1,0 +1,7 @@
+-- examples/checks/code/score.rofl — THE CHECKS OF CODE AGAINST THE LINES THAT MUST BE NAMED: `// !NAME` in rust/lib.rs, js/state.ts and
+-- js/card.tsx, written out as must(NAME, File, Line) by `npm run checks:fixture`. A line named and not marked is `made_up`,
+-- a line marked and not named `missed`: both stay empty.
+imports(main, check). imports(main, tree).
+named(What, File, Line)   :- check[check](What, At, _), at[tree](At, File, Line).
+missed(What, File, Line)  :- must(What, File, Line), not named(What, File, Line).
+made_up(What, File, Line) :- named(What, File, Line), not must(What, File, Line).
