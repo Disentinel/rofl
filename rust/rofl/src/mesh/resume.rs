@@ -583,7 +583,7 @@ pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
     let made = (0..workers).map(|_| (0..nr).map(|_| std::sync::OnceLock::new()).collect()).collect();
     let (sums, read) = std::sync::mpsc::channel::<&'static [u64]>();
     let read = std::sync::Arc::new(std::sync::Mutex::new(read));
-    let summers = (0..std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1))).map(|_| {
+    let summers = (0..crate::engine::cores().saturating_sub(1).max(1)).map(|_| {
         let read = read.clone();
         std::thread::spawn(move || {
             while let Ok(at) = read.lock().unwrap().recv() {

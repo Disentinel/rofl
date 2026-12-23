@@ -302,6 +302,9 @@ reassigned[flow](D)   :- assign_binder[code](_, D).
 reassigned[flow](P)   :- param_written[flow](P, _).
 param_node[flow](F, I, Name, P) :- fn_node[code](F), param_wrap[code](F, I, _, P), binds[value](P, Name).
 param_node[flow](F, I, Name, P) :- fn_node[code](F), param[value](F, I, P), parent[tree](F, P), binds[value](P, Name).
+-- `constructor(@ILog log)`: the decorator stands on a node of its own between the function and the name
+param_node[flow](F, I, Name, P) :- fn_node[code](F), param[value](F, I, P), parent[tree](W, P), parent[tree](F, W), decorated[value](W, _),
+                                   not has[value](_, W), binds[value](P, Name).
 param_written[flow](P, A) :- assign_param[flow](A, F), assigned[code](A, _, Name, _, _), param_node[flow](F, _, Name, P).
 read_of[flow](D, E)   :- reassigned[flow](D), binder_read[code](D, _, _, E), not declarator_id[code](D, E).
 read_of[flow](P, U)   :- reassigned[flow](P), param_node[flow](F, _, Name, P), param_use[flow](F, Name, U), U != P.

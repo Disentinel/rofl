@@ -649,7 +649,7 @@ fn tree_roots() -> Vec<PathBuf> {
 }
 
 /// A WORLD FILE (docs/cli.md, *A world file*), `world.rofl` or `NAME.world.rofl`: a file of facts that names the rest of its world. `uses(NAME)` (or
-/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder (a folder: every `.rofl` file under it, by path), and `scan_root(NAME,
+/// `uses(NAME, "^1")`) loads the library NAME as `@NAME` (`@NAME@^1`) does, `loads(PATH)` a file by its path from the world file's folder (a folder: every `.rofl` file and volume under it, by path), and `scan_root(NAME,
 /// DIR)` asks the library's scanner (or the world's own `scanner(NAME, Command)`) for the facts of the folder DIR, by
 /// the scan the world asks for its own input with; `skip(NAME, GLOB)` hands that scanner `--skip GLOB`, a path it leaves
 /// out. The files to load in order: the libraries, the files loaded, the
@@ -744,17 +744,24 @@ pub fn world_scans(path: &Path) -> Result<Vec<(String, String, PathBuf)>, String
     scans_of(path, &dir, &facts("scan_root"), &facts("skip"), &scanners)
 }
 
-/// Every `.rofl` file under `dir`, in its subfolders too, by path: a folder of volumes a world file loads whole.
+/// Every `.rofl` file and every volume (by its header, whatever its name) under `dir`, in its subfolders too, by path: a
+/// folder of volumes a world file loads whole. What else lies there is said once on stderr: no rule reads it.
 fn rofl_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut out = Vec::new();
+    static SAID: std::sync::Mutex<std::collections::BTreeSet<PathBuf>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let (mut out, mut left) = (Vec::new(), Vec::new());
     let mut todo = vec![dir.to_path_buf()];
     while let Some(d) = todo.pop() {
         for e in std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))? {
             let p = e.map_err(|e| format!("{}: {e}", d.display()))?.path();
-            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "rofl") { out.push(p) }
+            if p.is_dir() { todo.push(p) } else if crate::rofl_parse::is_world_text(&p) { out.push(p) } else { left.push(p) }
         }
     }
     out.sort();
+    left.sort();
+    if !left.is_empty() && SAID.lock().unwrap().insert(dir.to_path_buf()) {
+        let some: Vec<String> = left.iter().take(3).map(|p| p.strip_prefix(dir).unwrap_or(p).display().to_string()).collect();
+        eprintln!("loads({:?}): {} not read, neither .rofl nor a volume: {}{}", dir.display().to_string(), left.len(), some.join(", "), if left.len() > 3 { ", ..." } else { "" });
+    }
     Ok(out)
 }
 

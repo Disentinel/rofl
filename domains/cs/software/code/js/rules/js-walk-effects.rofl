@@ -21,14 +21,13 @@ fe[walk](F, E) :- te[walk](F, E).
 te[walk](F, E) :- fe[walk](G, E), enters[walk](C, G), not handed_run[walk](C, G), does_it[walk](C, F).
 -- `retry(save)` does what save does, and retry, which only runs what it is handed, does not, nor its other callers
 te[walk](F, E) :- fe[walk](G, E), hands_run[walk](X, G), does_it[walk](X, F).
-run_by_param[walk](G)     :- by_param[walk](C, _), not typed_call[walk](C), runs[walk](C, G).
+run_by_param[walk](G)     :- by_param[walk](C, _), runs[walk](C, G).
 handed_as[walk](X, G)     :- arg[walk](X, _, G).
 handed_as[walk](X, G)     :- handed_as[walk](X, E), takes[walk](E, G).
 handed_as[walk](X, G)     :- handed_as[walk](X, E), imp[walk](E, G).
 hands_run[walk](X, G)     :- handed_as[walk](X, G), run_by_param[walk](G).
 hands_run[walk](X, G)     :- handed_as[walk](X, O), has[walk](O, _, G), run_by_param[walk](G).
-handed_run[walk](C, G)    :- by_param[walk](C, _), not typed_call[walk](C), runs[walk](C, G), hands_run[walk](_, G).
-te[walk](S, E) :- fe[walk](G, E), slot_fn[walk](S, G).
+handed_run[walk](C, G)    :- by_param[walk](C, _), runs[walk](C, G), hands_run[walk](_, G).
 te[walk](F, E) :- fe[walk](G, E), hruns[walk](C, I, G), x_cb[walk](C, I, at_once), does_it[walk](C, F).
 te[walk](F, E) :- fe[walk](G, E), hruns[walk](C, I, G), x_cb[walk](C, I, at_once_caught), does_it[walk](C, F).
 -- what is waited for is done by the one who waits

@@ -17,8 +17,8 @@ Reads:
 - from js-callgraph, in the code: [runs](js-callgraph.rofl.md#runs), [top_call](js-callgraph.rofl.md#top_call)
 - from js-dataflow, in the flow: [external_value](js-dataflow.rofl.md#external_value)
 - from js-search, in the search: [does](js-search.rofl.md#does)
-- from js-text: [arg](js-text.rofl.md#arg), [callee](js-text.rofl.md#callee), [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [has](js-text.rofl.md#has), [imp](js-text.rofl.md#imp), [mem](js-text.rofl.md#mem), [param](js-text.rofl.md#param), [slot_fn](js-text.rofl.md#slot_fn), [takes](js-text.rofl.md#takes), [x_cb](js-text.rofl.md#x_cb), [x_fn](js-text.rofl.md#x_fn)
-- from js-walk: [by_param](js-walk.rofl.md#by_param), [enters](js-walk.rofl.md#enters), [full](js-walk.rofl.md#full), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [open](js-walk.rofl.md#open), [result](js-walk.rofl.md#result), [tok](js-walk.rofl.md#tok), [typed_call](js-walk.rofl.md#typed_call)
+- from js-text: [arg](js-text.rofl.md#arg), [callee](js-text.rofl.md#callee), [cat](js-text.rofl.md#cat), [e_eff](js-text.rofl.md#e_eff), [e_made](js-text.rofl.md#e_made), [e_root](js-text.rofl.md#e_root), [has](js-text.rofl.md#has), [imp](js-text.rofl.md#imp), [mem](js-text.rofl.md#mem), [param](js-text.rofl.md#param), [takes](js-text.rofl.md#takes), [x_cb](js-text.rofl.md#x_cb), [x_fn](js-text.rofl.md#x_fn)
+- from js-walk: [by_param](js-walk.rofl.md#by_param), [enters](js-walk.rofl.md#enters), [full](js-walk.rofl.md#full), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [open](js-walk.rofl.md#open), [result](js-walk.rofl.md#result), [tok](js-walk.rofl.md#tok)
 - from js-walk-throws: [born_of](js-walk-throws.rofl.md#born_of), [jobs](js-walk-throws.rofl.md#jobs), [waits](js-walk-throws.rofl.md#waits)
 - from outside these files, in the tree:
   - <a id="at"></a>`at`
@@ -82,10 +82,7 @@ Reads:
 
 `te`(F, E) if [`fe`](#fe)(G, E), [`hands_run`](#hands_run)(X, G), and [`does_it`](#does_it)(X, F).
 
-<a id="run_by_param"></a>`run_by_param`(G) if all of:
-  - [`by_param`](js-walk.rofl.md#by_param)(C, something);
-  - [`runs`](js-callgraph.rofl.md#runs)(C, G) in the walk;
-  - unless [`typed_call`](js-walk.rofl.md#typed_call)(C).
+<a id="run_by_param"></a>`run_by_param`(G) if [`by_param`](js-walk.rofl.md#by_param)(C, something) and [`runs`](js-callgraph.rofl.md#runs)(C, G) in the walk.
 
 <a id="handed_as"></a>`handed_as`(X, G) either:
 
@@ -104,17 +101,13 @@ Reads:
 `handed_run`(C, G), in the walk if all of:
   - [`by_param`](js-walk.rofl.md#by_param)(C, something);
   - [`runs`](js-callgraph.rofl.md#runs)(C, G) in the walk;
-  - [`hands_run`](#hands_run)(something, G);
-  - unless [`typed_call`](js-walk.rofl.md#typed_call)(C).
+  - [`hands_run`](#hands_run)(something, G).
 
-`te`(S, E) either:
-
-1. if [`fe`](#fe)(G, E) and [`slot_fn`](js-text.rofl.md#slot_fn)(S, G);
-2. if all of:
-   - [`fe`](#fe)(G, E);
-   - [`hruns`](js-walk.rofl.md#hruns)(C, I, G);
-   - [`x_cb`](js-text.rofl.md#x_cb)(C, I, `at_once` or `at_once_caught`);
-   - [`does_it`](#does_it)(C, S).
+`te`(F, E) if all of:
+  - [`fe`](#fe)(G, E);
+  - [`hruns`](js-walk.rofl.md#hruns)(C, I, G);
+  - [`x_cb`](js-text.rofl.md#x_cb)(C, I, `at_once` or `at_once_caught`);
+  - [`does_it`](#does_it)(C, F).
 
 > what is waited for is done by the one who waits
 

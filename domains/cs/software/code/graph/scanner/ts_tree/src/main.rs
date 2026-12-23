@@ -13,6 +13,10 @@
 //                                                     is read as objc and counts for objc. The vote is taken before
 //                                                     `--lang`, so `--lang c` over a C++ tree drops its headers;
 //                                                     `--skip` leaves out the paths a glob names (`skipped`, below)
+//   --outline                                         what the files declare without what their functions do: the body of a
+//                                                     function is left out, every other node keeps its id. A corpus cut in
+//                                                     slices is asked a slice at a time, each beside the outlines of the
+//                                                     others, and no call from one slice into another is lost
 //   ts_tree --langs                                   the languages and the extensions each reads; `h` is listed
 //                                                     under c, its reading when C sources win the vote
 //   ts_tree --kinds                                   every named kind each grammar can write, as grammar_kind(Lang,
@@ -198,6 +202,12 @@ struct Scan<'a> {
     prefix: String,
     src: &'a [u8],
     starts: Vec<usize>,
+    outline: bool,
+}
+
+/// Whether a node of this kind has a body that runs when it is called, by the words of the grammars' own names.
+fn runs(kind: &str) -> bool {
+    kind.split('_').any(|w| matches!(w, "function" | "method" | "constructor" | "destructor" | "arrow" | "lambda" | "closure" | "func" | "getter" | "setter" | "def" | "init"))
 }
 
 impl Scan<'_> {
@@ -249,6 +259,9 @@ impl Scan<'_> {
                 continue;
             }
             let f = f.unwrap_or("c");
+            if self.outline && f == "body" && runs(n.kind()) {
+                continue;
+            }
             let at = bump(&mut counts, f);
             let cid = self.child_id(id, f, ch, &mut like);
             self.fact("child", &[&qid, f, &at.to_string(), &q(&cid)]);
@@ -271,7 +284,7 @@ impl Scan<'_> {
 }
 
 /// One file's facts, and the lines of what its grammar could not read.
-fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str) -> (String, Vec<usize>) {
+fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str, outline: bool) -> (String, Vec<usize>) {
     let file = format!("{prefix}{rel}");
     let bytes = match std::fs::read(dir.join(rel)) {
         Ok(b) => b,
@@ -286,7 +299,7 @@ fn scan(dir: &Path, rel: &str, prefix: &str, lang: &'static str) -> (String, Vec
     let mut starts = vec![0];
     starts.extend(bytes.iter().enumerate().filter(|(_, b)| **b == b'\n').map(|(i, _)| i + 1));
     let p = format!("n{:016x}_", fnv(&[file.as_bytes()]));
-    let mut s = Scan { out: String::new(), file: file.clone(), lang, prefix: p.clone(), src: &bytes, starts };
+    let mut s = Scan { out: String::new(), file: file.clone(), lang, prefix: p.clone(), src: &bytes, starts, outline };
     let root = format!("{p}root");
     s.fact("file", &[&q(&root), &q(&file), lang]);
     s.node(tree.root_node(), &root);
@@ -361,6 +374,12 @@ fn walk(dir: &Path, rel: &str, skip: &[String], files: &mut Vec<(String, &'stati
     }
 }
 
+/// The cores this process may use, and no more than `ROFL_JOBS`, as the engine takes them.
+fn cores() -> usize {
+    let given = std::thread::available_parallelism().map_or(1, |n| n.get());
+    std::env::var("ROFL_JOBS").ok().and_then(|v| v.parse::<usize>().ok()).filter(|&n| n > 0).map_or(given, |n| n.min(given))
+}
+
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut opt = |flag: &str| args.iter().position(|a| a == flag).map(|i| {
@@ -370,6 +389,7 @@ fn main() {
     let out = opt("--out");
     let skip: Vec<String> = std::iter::from_fn(|| opt("--skip")).collect();
     let langs: Vec<String> = opt("--lang").map(|l| l.split(',').map(String::from).collect()).unwrap_or_default();
+    let outline = args.iter().position(|a| a == "--outline").map(|i| args.remove(i)).is_some();
     if args.first().map(|a| a.as_str()) == Some("--langs") {
         for (l, es) in EXTS {
             println!("{l}\t{}", es.join(" "));
@@ -406,9 +426,10 @@ fn main() {
         }
         return;
     }
-    const USAGE: &str = "usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...] [--skip GLOB]...   every file under DIR a grammar reads, as facts for\n\
+    const USAGE: &str = "usage: ts_tree DIR [PREFIX] [--out OUT] [--lang L,...] [--skip GLOB]... [--outline]   every file under DIR a grammar reads, as facts for\n\
         \x20      @cs/software/code/graph (`rofl scan DIR --out OUT @cs/software/code/graph` from the npm package); then\n\
         \x20      rofl ask 'call_named[graph](From, To, How, Line)' @cs/software/code/graph OUT\n\
+        \x20      --outline   declarations without the bodies of functions: the other slices beside the one asked\n\
         \x20      ts_tree --langs   the languages and their extensions   |   ts_tree --kinds   every kind each grammar writes";
     if args.first().is_some_and(|a| a == "--help" || a == "-h") {
         println!("{USAGE}");
@@ -434,7 +455,7 @@ fn main() {
     }
     files.retain(|(_, l)| langs.is_empty() || langs.iter().any(|x| x == l));
     let next = AtomicUsize::new(0);
-    let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(files.len().max(1));
+    let workers = cores().min(files.len().max(1));
     let mut done: Vec<(usize, String, Vec<usize>)> = std::thread::scope(|sc| {
         let hs: Vec<_> = (0..workers)
             .map(|_| {
@@ -443,7 +464,7 @@ fn main() {
                     loop {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some((rel, lang)) = files.get(i) else { break };
-                        let (text, errs) = scan(dir, rel, &prefix, lang);
+                        let (text, errs) = scan(dir, rel, &prefix, lang, outline);
                         mine.push((i, text, errs));
                     }
                     mine

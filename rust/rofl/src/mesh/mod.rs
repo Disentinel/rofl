@@ -1204,6 +1204,7 @@ pub fn main(args: Vec<String>) {
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
+        *world::ASKED.lock().unwrap() = asks_given.clone();
         let w = world::load(&files, &retract, staged.is_some().then_some(false));
         world::SKIM.store(false, std::sync::atomic::Ordering::Relaxed);
         if eval::trace() {
@@ -2793,7 +2794,9 @@ pub fn main(args: Vec<String>) {
         eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
         let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         live.serve(socket.as_deref(), idle);
-        quit(0, String::new());
+        // (not `quit`: the thread reading each file alone evaluates inside this process, and a `quit` met then unwinds
+        // into the workers' guards, which wait for workers that never end)
+        std::process::exit(0);
     }
     drop(guards);
     // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
@@ -3334,7 +3337,7 @@ pub fn main(args: Vec<String>) {
         let rels = ask::rows(&prog, &results);
         // (a view's rows are never stored: the session solves its rules' bodies over the rows)
         let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
-        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split('(').next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
+        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();
@@ -3400,7 +3403,7 @@ pub fn main(args: Vec<String>) {
             s.eval.store.dirty = false;
             // a view's question solved over the rows by the session
             let views = s.eval.view_names();
-            let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split('(').next().unwrap_or("").trim())).cloned().collect();
+            let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).cloned().collect();
             if !asked.is_empty() && s.eval.held.is_none() {
                 let tags = why::TAGS.lock().unwrap().clone();
                 s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags, staged: Default::default() }));
@@ -3774,7 +3777,7 @@ fn read_texts(files: &[String], workers: usize) -> (Vec<(String, usize, Vec<u64>
     }
     let next = std::sync::atomic::AtomicUsize::new(0);
     let pieces: Vec<Mutex<Option<Piece>>> = chunks.iter().map(|_| Mutex::new(None)).collect();
-    let threads = workers.max(std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)).min(chunks.len().max(1));
+    let threads = workers.max(crate::engine::cores()).min(chunks.len().max(1));
     let failed: Mutex<Option<String>> = Mutex::new(None);
     std::thread::scope(|sc| {
         for _ in 0..threads {

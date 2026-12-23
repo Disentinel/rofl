@@ -75,7 +75,7 @@ jobs:
       # held to the world evaluated whole; a kept world taking edits by delta into its file; the detection report. Before 2026-11-18 a test of rust/rofl/tests ran only where a planted fault
       # names it, in the breaks job, which a pull request does not run. Seconds; the release library above is reused.
       - name: serve tests (rust)
-        run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch --test slow_rule --test kept_delta --test structures --test why_scale
+        run: cd rust && cargo test --release -p rofl --test rule_edit --test edit --test watch --test slow_rule --test kept_delta --test structures --test view_ask --test world_file --test why_scale
       # ONE WORLD ON SEVERAL PROCESSES: a world run as 2 and as 3 processes on localhost answers as one process does.
       # Every run is killed past its limit, so a hang between processes (the lock-order deadlock of 65d93761) fails
       # the step in seconds instead of holding the job.
@@ -112,6 +112,45 @@ jobs:
           (cd vscode && npm ci)
           node --experimental-strip-types scripts/dist.ts
           node --experimental-strip-types scripts/npm_check.ts
+
+  # WHAT THE EDITOR SAYS OF A FILE. The language server over every .rofl and .rofl.md of the tree (an error only where one
+  # is expected and why), and over stdio with a defect planted in each feature. Node alone, no build: about a minute and a half.
+  editor:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run test:lsp
+
+  # WHAT THE NOTEBOOK ANSWERS. The example notebooks by exit code and answers, planted defects that must turn them red, and
+  # what V8 observes against what the JS model says, the known gaps named one by one (scripts/nb_check.ts). The engine is
+  # built with the `fast` profile: the same answers, a quicker build. The three parts run one after another in one job, about
+  # 200 s together, so that the engine is built once.
+  notebook:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            domains/cs/software/code/js/scanner/oxc_scan
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
+      - run: npm run test:nb
+        env: { ROFL_PROFILE: fast }
 
   # THE ENGINE'S CODE READS AS RUST. Every target of the crate clean under clippy, a warning a red; the lints the
   # style overrules are in rust/rofl/Cargo.toml, [lints.clippy], each with its reason. The toolchain is pinned so

@@ -148,7 +148,8 @@ function answered(world: Rofl, ask: (req: Record<string, unknown>) => Record<str
     unpopulatable: (text: Ask) => !!query(text).unpopulatable,
     why: (text: Ask, opts: { all?: boolean } = {}) => { try { return { ok: true, text: ask({ op: 'why', query: textOf(text), all: !!opts.all }).text as string }; } catch (e) { return { ok: false, text: refused(e) }; } },
     whynot: (text: Ask, opts: WhynotOpts = {}) => {
-      try { const r = ask({ op: 'whynot', query: textOf(text), depth: opts.depth, nodes: opts.nodes, all: !!opts.all }); return { holds: !!r.holds, text: r.text as string }; } catch (e) { return { holds: false, text: refused(e) }; }
+      // a refusal is no demonstration: a line that does not parse is an error of its cell, not an answer
+      try { const r = ask({ op: 'whynot', query: textOf(text), depth: opts.depth, nodes: opts.nodes, all: !!opts.all }); return { holds: !!r.holds, text: r.text as string }; } catch (e) { throw new Error(refused(e)); }
     },
     whynotFiles: (text: Ask, files: [string, string][], opts: WhynotOpts = {}): WhynotFile[] =>
       ask({ op: 'whynot', query: textOf(text), files, depth: opts.depth, nodes: opts.nodes, all: !!opts.all }).files,

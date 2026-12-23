@@ -125,6 +125,13 @@ writeFileSync(path.join(py, 'world.rofl'), 'uses("cs/software/code/graph").\nsca
 const graph = run('rofl', ['ask', 'symbol[graph](D, function, N)', 'world.rofl'], py, env);
 said(graph.status === 0 && graph.stdout.includes('N = "f"') && graph.stdout.includes('N = "g"'), 'a world of @cs/software/code/graph scans Python with the ts_tree beside the engine',
   `exit ${graph.status}, ${JSON.stringify(graph.stdout)}${graph.stderr ? ` stderr ${JSON.stringify(graph.stderr.slice(0, 300))}` : ''}`);
+// a slice beside the outline of another: the declarations of the one asked about and none of the calls in their bodies
+mkdirSync(path.join(py, 'lib')); writeFileSync(path.join(py, 'lib/b.py'), 'from a import g\n\ndef h():\n    return g()\n');
+for (const [dir, ...more] of [['src'], ['lib', '--outline']]) run('rofl', ['scan', dir, `${dir}/`, '--out', `${dir}.rofl`, ...more, '@cs/software/code/graph'], py, env);
+const outline = run('rofl', ['ask', 'call_named[graph](A, B, How, Line)', '@cs/software/code/graph', 'src.rofl', 'lib.rofl'], py, env);
+const declared = run('rofl', ['ask', 'defined[graph]("h", D)', '@cs/software/code/graph', 'src.rofl', 'lib.rofl'], py, env);
+said(outline.stdout.includes('src/a.py:g') && !outline.stdout.includes('lib/b.py:h') && declared.stdout.includes('lib/b.py:3'), 'rofl scan --outline keeps a declaration and leaves out what its body calls',
+  `calls ${JSON.stringify(outline.stdout)}, defined ${JSON.stringify(declared.stdout)}, stderr ${JSON.stringify((outline.stderr + declared.stderr).slice(0, 300))}`);
 
 // what the command costs in front of the engine: one question from the kept world, ten times through it and ten times to the binary itself
 const pkgDir = path.join(prefix, 'lib/node_modules/@grafema/rofl'), engineBin = path.join(prefix, `lib/node_modules/@grafema/rofl-${own}/bin/rofl`);
