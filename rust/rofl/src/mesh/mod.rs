@@ -913,6 +913,8 @@ fn asks_nothing(prog: &Program, results: &[(usize, u64, Vec<u64>)]) -> bool {
     rows("scan_request").filter(|x| x.1 == 2).all(|(b, a, v)| v.chunks(a).all(|r| done.contains(&(b, r[0], r[1]))))
 }
 
+/// Whether the profile asked for is what the rules spent alone, without the census of the rows (`rofl explain`).
+pub static COSTS_ALONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// The profile of an evaluation handed back (`--profile-hand`).
 pub static PROFILED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -2130,7 +2132,9 @@ pub fn main(args: Vec<String>) {
         shown[i] |= (shrug_child.is_some() || judge_shrug || shrug_after) && (prog.hole == Some(i) || r.name.starts_with("unknown["));
         shown[i] |= widen_child.is_some() && prog.hole == Some(i);
     }
-    if profile_child.is_some() {
+    // (what the rules spent is said without the rows, which no wall that stopped the world has room for)
+    let costs_alone = COSTS_ALONE.load(std::sync::atomic::Ordering::Relaxed);
+    if profile_child.is_some() && !costs_alone {
         shown.iter_mut().for_each(|x| *x = true);
     }
     let ds_comp = if ds_first { dscycle::comp(&prog) } else { Vec::new() };
@@ -2850,7 +2854,7 @@ pub fn main(args: Vec<String>) {
     if let Some(out) = &profile_child {
         let profs: Vec<&eval::Prof> = stats.iter().filter_map(|s| s.prof.as_deref()).collect();
         let walked: Vec<String> = trees.iter().flat_map(|t| [t.2.clone(), t.3.clone()]).filter(|x| !x.is_empty()).collect();
-        let mut text = prof::text(&prog, &profs, &results.lock().unwrap(), &base_rows, &walked);
+        let mut text = prof::text(&prog, &profs, if costs_alone { None } else { Some(results.lock().unwrap()) }.as_deref().map(Vec::as_slice), &base_rows, &walked);
         if out.is_empty() {
             *PROFILED.lock().unwrap() = Some(text);
         } else {

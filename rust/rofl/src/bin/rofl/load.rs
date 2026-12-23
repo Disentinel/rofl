@@ -1682,6 +1682,7 @@ fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>,
     }
     args.extend(o.files.iter().cloned());
     if o.qs.is_empty() { rofl::mesh::spill::keep_half(); }
+    rofl::mesh::COSTS_ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
     let s = rofl::mesh::evaluate(args).unwrap_or_else(|| fail(o.json, WORLD_REFUSED, "the world was not evaluated"));
     let profile = rofl::mesh::PROFILED.lock().unwrap().take();
     let stopped = if s.eval.memory_hit() { Some("the memory wall".to_string()) } else if rofl::mesh::CLOCK_STOPPED.swap(false, std::sync::atomic::Ordering::Relaxed) { Some(format!("the clock, after {} s", clock.div_ceil(1000))) } else if s.eval.store.partial_eval { Some(format!("the budget of {} steps or the space of the run", o.budget)) } else { None };
