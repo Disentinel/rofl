@@ -121,10 +121,13 @@ edge[tree](P, C)        :- child[ast_ts](P, _, _, C).
 
 -- the leaf a name is written by: the name itself, or the name inside what the description sees through
 ts_leaf[ast_ts](X, X) :- ts_ident(L, K), ts_k[ast_ts](X, L, K).
-ts_leaf[ast_ts](X, N) :- ts_name_via(L, K, F), ts_k[ast_ts](X, L, K), ts_c[ast_ts](X, F, 0, Y), ts_leaf[ast_ts](Y, N).
+-- (what the tables of every language say of a kind, said once of each node: a field as common as `name` is in a hundred rows of them)
+ts_via_at[ast_ts](X, F) :- ts_name_via(L, K, F), ts_k[ast_ts](X, L, K).
+ts_leaf[ast_ts](X, N) :- ts_via_at[ast_ts](X, F), ts_c[ast_ts](X, F, 0, Y), ts_leaf[ast_ts](Y, N).
 
 -- DECLARATIONS: D declares What, written by the leaf N, of the name Name
-ts_named[ast_ts](D, W, N, Name) :- ts_def(L, K, W, F), ts_k[ast_ts](D, L, K), ts_c[ast_ts](D, F, 0, X),
+ts_def_at[ast_ts](D, W, F) :- ts_def(L, K, W, F), ts_k[ast_ts](D, L, K).
+ts_named[ast_ts](D, W, N, Name) :- ts_def_at[ast_ts](D, W, F), ts_c[ast_ts](D, F, 0, X),
                                    ts_leaf[ast_ts](X, N), ts_text[ast_ts](N, Name).
 ts_decl[ast_ts](D) :- ts_named[ast_ts](D, _, _, _).
 -- the declaration a node is written in, at any depth
@@ -184,7 +187,8 @@ mark[value](S, scope) :- ts_scope_node[ast_ts](S).
 -- the names a function's parameters and locals introduce, the receiver of a method among them
 ts_bound[ast_ts](N) :- ts_binder(L, K, F), ts_k[ast_ts](P, L, K), ts_c[ast_ts](P, F, _, X), ts_leaf[ast_ts](X, N).
 binds[value](N, Name) :- ts_bound[ast_ts](N), ts_text[ast_ts](N, Name).
-declared[value](N, T) :- ts_typed(L, K, NF, TF), ts_k[ast_ts](P, L, K), ts_c[ast_ts](P, NF, _, X), ts_leaf[ast_ts](X, N),
+ts_typed_at[ast_ts](P, NF, TF) :- ts_typed(L, K, NF, TF), ts_k[ast_ts](P, L, K).
+declared[value](N, T) :- ts_typed_at[ast_ts](P, NF, TF), ts_c[ast_ts](P, NF, _, X), ts_leaf[ast_ts](X, N),
                          ts_c[ast_ts](P, TF, 0, T0), ts_leaf[ast_ts](T0, T).
 assign[value](A, X, V) :- ts_assign(L, K, LF, RF), ts_k[ast_ts](A, L, K), ts_c[ast_ts](A, LF, 0, X0), ts_place_of[ast_ts](X0, X),
                           ts_c[ast_ts](A, RF, 0, V).

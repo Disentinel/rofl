@@ -196,8 +196,8 @@ Declared as facts:
   - From differs from To;
   - unless it [fails](#unsupported) in From for F.
 
-<a id="lost_at"></a>File loses the feature F at Line from an environment From to an environment To if all of:
-  - a node N [is lost](#lost) from From to To by F;
+`lost_at`(From, To, File, Line, F), in the audit if all of:
+  - a node N [is lost](#lost) from an environment From to an environment To by a feature F;
   - [`at`](#at)(N, File, something);
   - [`at`](#at)(N, something, Line).
 

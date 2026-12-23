@@ -386,7 +386,6 @@ shape_ok(pat_src, twin_bodies, "alias_of_a_role: the walk names what the text sa
 shape_ok(returns_own, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(runs_any, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(site, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(sure, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(sync, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(takes, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(thing, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
@@ -454,6 +453,8 @@ shape_ok(eff_above, twin_bodies, "one_row_per_key: both start from the function'
 shape_ok(eff_below, twin_bodies, "one_row_per_key: both start from the function's own weight, and climb the calls each its own way").
 -- the walk's own rules, rewritten with it (w_js_walk_rules_enter_by_a_key)
 shape_ok(does, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
+shape_ok(enter, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
+shape_ok(lands, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
 shape_ok(meets, word_first, "unread: the walk is being rewritten to hold all of vscode, and its rules with it").
 shape_ok(runs_on, word_first, "unread: a key as common as `_register` is met by every object called; 7.2 M rows over 2405 files").
 -- one arm of two unions, in a relation of its own so that its body is joined once
@@ -474,3 +475,15 @@ shape_ok(throws_to, instance_lost, "one_fact_of_the_class: a function throws wha
 shape_ok(try_runs, instance_lost, "one_fact_of_the_class: a try takes what a function it calls throws, whichever call").
 shape_ok(unknown_step, instance_lost, "one_fact_of_the_class: a function reaches the unknown call through some call in it, whichever").
 shape_ok(same, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm").
+shape_ok(captures_this, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
+shape_ok(own_run, instances_meet, "names_the_instance: a class and the calls its own bodies make; the object is told apart by `ran`, which every reader joins. Read from the text of the rule, rows not measured").
+shape_ok(into, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
+shape_ok(filled_with, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(dk_reach, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(kref, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(list_use, instances_meet, "names_the_instance: one field and the names it is given in one body; the object is the one the receiver is. Read from the text of the rule, rows not measured").
+shape_ok(takes, instances_meet, "known_loss: a value kept in a container by a key comes to every place the key is asked at; the key is one object, the container is not told from another that has the same key").
+shape_ok(settled, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(host_list, twin_bodies, "alias_of_a_role: a list of the language, an arm for each way one is written; whole_expr shares one arm").
+shape_ok(whole_expr, twin_bodies, "alias_of_a_role: host_list shares one arm").
+lint_no_instance(list_call, "a call and the field whose list it is made on, both written at one place").

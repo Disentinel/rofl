@@ -11,7 +11,7 @@ const cmpJs = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export interface Unfolded { rules: DRule[]; changed: Set<string>; reasons: string[]; views: Map<string, Clause[]> }
 
-export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: string) => boolean, wellFounded: boolean, walked: Set<string>): Unfolded {
+export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: string) => boolean, wellFounded: boolean, walked: Set<string>, asked: Set<string>): Unfolded {
   const out: Unfolded = { rules, changed: new Set(), reasons: [], views: new Map() };
   if (decl.size === 0) return out;
   const views = new Map<string, DRule[]>();
@@ -52,9 +52,10 @@ export function unfoldViews(decl: Set<string>, rules: DRule[], isCell: (rel: str
   if (views.size === 0) return out;
   const rename = renameApart;
   out.rules = [];
-  for (const rel of views.keys()) out.views.set(rel, []);
+  // (a view the world asks has its rows stored as well, its readers unfolded as before)
+  for (const rel of views.keys()) if (!asked.has(rel)) out.views.set(rel, []);
   for (const r of rules) {
-    const into = views.has(r.clause.head.rel) ? null : out.rules;
+    const into = views.has(r.clause.head.rel) && !asked.has(r.clause.head.rel) ? null : out.rules;
     if (!r.clause.body.some((b) => (b.t === 'pos' || b.t === 'neg') && views.has(b.lit.rel))) { if (into) into.push(r); else out.views.get(r.clause.head.rel)!.push(r.clause); continue; }
     const done: Clause[] = [];
     const work: Clause[] = [r.clause];

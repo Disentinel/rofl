@@ -14,7 +14,8 @@ output file filled in; paste them there.
     - what each call hands f: rofl ask 'passes[field]("f", Param, Call, Value)'; a request sends: 'sends[field]("fetch", Call, Path, Value)'
     - where a field is set: rofl ask 'writes_field[field]("x", Value, Site)'; where a setting goes: 'config_use[taint]("STORAGE_PATH", Read, Use)'
     - what f does outside: rofl ask 'effect_why[effect]("f", Site, Says, What)'; who reaches the network: 'effect_of[effect](F, net_request)'
-    - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`
+    - who calls f (or "setTimeout", "IFoo.f"): rofl ask 'callers[code]("f", Site, Caller)'; `uses` also `retry(f)`, `{ f }`;
+      `callers_unsure` the calls no object came to, by the type alone
     - what f calls 'callees[code]("f", Site, Callee)'; where it is 'defined[code]("f", D)'; a misspelt name gets the nearest
     - dead code: rofl ask 'unused_export[code](Name, File, At, How)'
     - anything else: a rule of your own, `rofl ask 'mine(X)' mine.rofl` (`rofl --help`, the glossary of @js).
@@ -23,15 +24,17 @@ output file filled in; paste them there.
 
 `rofl --help` says this in short, and `rofl VERB --help` each verb's flags. Two models read code:
 
-| model | scan | ask | knows | memory on 2 GB, 2 cores |
+| model | scan | ask | knows | scan, first ask, every ask after (2 GB, 2 cores) |
 |---|---|---|---|---|
-| `@cs/software/code/graph` | `rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript` | `call_named[graph](From, To, How, Line)` | 22 languages by tree-sitter: symbols, calls, imports, inheritance | 23 files 0.35 GB; 160 files 1.97 GB |
-| `@js` | `rofl scan DIR --out code.rofl` | `defined[code]("f", D)`, `callers[code]("f", Site, Caller)`, `callees[code]("f", Site, Callee)`, `effect_of[effect](F, disk_write)` | JS/TS: values, flows, effects, what throws | 23 files 0.52 GB; 98 files 1.99 GB |
+| `@cs/software/code/graph` | `rofl scan DIR --out code.rofl @cs/software/code/graph --lang typescript` | `call_named[graph](From, To, How, Line)` | 22 languages by tree-sitter: symbols, calls, imports, inheritance | 23 files: 0.1 s, 1.2 s and 0.4 GB, 0.2 s; 160 files: 0.6 s, 11 s and 1.9 GB, 0.1 s |
+| `@js` | `rofl scan DIR --out code.rofl` | `defined[code]("f", D)`, `callers[code]("f", Site, Caller)`, `callees[code]("f", Site, Callee)`, `effect_of[effect](F, disk_write)` | JS/TS: values, flows, effects, what throws | 23 files: 0.3 s, 4.3 s and 1.6 GB, 0.2 s; 99 files: 1 s, 8.6 s and 2.0 GB, 0.1 s |
 
-(Measured 2026-12-18 on vscode src/vs/base in a 2 GB cgroup; neither model holds all 522 files of base there.)
+(Measured 2026-12-23 on vscode src/vs/base in a 2 GB cgroup; neither model holds all 522 files of base there.)
 A call graph is the first; what a call does outside (a process, a file written, a socket) is the second. Without
-`--lang` the graph's scan reads every language under DIR (shell, CSS, ...). Only `@js` places its answers at
-File:Line under each row; the graph's names carry the file (`node/ps.ts:listProcesses`) and `Line` is the call's.
+`--lang` the graph's scan reads every language under DIR (shell, CSS, ...). By name
+both place their answers at File:Line with the text: `callers[graph]("f", Call, Caller)`, `callees[graph]`,
+`defined[graph]("Type.f", D)` as `callers[code]`; `call_named` gives names that carry the file (`node/ps.ts:listProcesses`)
+and the call's `Line`. A graph edge placed `by_name` is a guess: `guess[graph](Name, Call, F, N)` says of how many.
 
 **An answer of `@js` is already at its place: do not grep for it.** Each node of a row is said as
 `File:Line` and the text of that line; its id is in `--json`, with the same in `places` (`{"file", "line", "text"}` by node):
@@ -113,7 +116,14 @@ neither way.
 - **Forecast by facts.** 2 GB holds about 900 000 scanned facts for the graph and about 450 000 for `@js` (the scan
   prints its count). First leave out what no question is about: `--skip '*.test.ts'` (tests were 74 % of hono's
   facts), `--skip '**/gen'`; a world file says `skip(NAME, GLOB)`. Over that, scan a part: one directory, or `--lang`. Scan each part with a PREFIX naming it
-  (`rofl scan src/a --out a.rofl a/ @cs/software/code/graph`) so that the names of two parts never meet.
+  (`rofl scan src/a a/ --out a.rofl @cs/software/code/graph`) so that the names of two parts never meet.
+- **A slice does not see the calls into another.** Asked alone, each part of vscode's base missed the calls that cross
+  into the rest (2344 of 12 375 in all). Scan the other parts with `--outline` (declarations without the bodies of functions, a
+  third of the facts) and ask the slice with them: `rofl ask L @cs/software/code/graph a.rofl b.outline.rofl`; then 56 were missed, all
+  `by_name` guesses.
+- **Limits are kept.** The engine takes the lowest of the machine's memory, the container's and the shell's
+  (`ulimit -d`; under `-v` the files it spills to count too), and as many workers as the cores it may use (`taskset`, a
+  cgroup; `ROFL_JOBS=N` for fewer), and says on stderr which it took.
 
 - **Memory follows the facts, not the files.** The scan says how many facts it wrote; files differ tenfold.
   Ask first over one directory, then grow. A world that does not fit stops with exit 5, says why on stderr,
@@ -124,7 +134,7 @@ neither way.
   An edited file is taken by delta. The world stays live in memory for 10 minutes after the last question; on a
   small machine `rofl down` gives the memory back at once.
 - **Keep conclusions, not the world.** `rofl ask L FILES --out V.rofl` writes the rows as a volume of facts instead
-  of printing them; a world file with `loads("vols/")` loads a folder of such volumes, so the next session asks
+  of printing them; a world file with `loads("vols/")` loads a folder of such volumes, whatever their names, so the next session asks
   over the conclusions alone, without the code facts they came from.
 - **A request and a state change, by field.** `rofl ask 'sends[field]("fetch", C, Path, V)' @js code.rofl` gives,
   for every call written `fetch` (or any name: `post`, `mutateElement`), each field of the objects it is handed and

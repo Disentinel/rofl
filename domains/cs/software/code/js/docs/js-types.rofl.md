@@ -6,9 +6,8 @@ default: typed
 
 # js-types
 
-> js-types.rofl — WHICH METHOD A TYPED RECEIVER RUNS. Where the values do not reach a receiver (a parameter of an
-> exported function, a field a constructor was handed, a result), TypeScript's declaration still says what it is, and
-> a call on it runs that member of every class the type stands for: the class itself and every class below it, an
+> js-types.rofl — WHICH METHODS A RECEIVER'S TYPE ALLOWS. TypeScript's declaration says what a receiver may be, and
+> a call on it may run that member of every class the type stands for: the class itself and every class below it, an
 > interface's implementations and theirs, each by its own method or the nearest one it inherits. The declared type
 > of a place is `declared[flow]` of js-callgraph.rofl (section 9); this file carries its type arguments
 > (`Box<Store>`, `Map<string, Base>`, `Sub[]`) to what hands one back (a method whose return is a type parameter of
@@ -19,7 +18,8 @@ default: typed
 >   impl[typed](K, Key, M)      the method M a value of class K runs for Key: its own or the nearest inherited
 >   targ[typed](E, I, T)        the I-th type argument of what E is declared as names the corpus type T
 >   place[typed](E, Y)          E is of the type written at Y, its arguments with it
->   dispatch[typed](C, M)       the call C on a typed receiver runs M (also resolves[code](C, M))
+>   dispatch[typed](C, M)       the type of its receiver lets the call C run M. It is no answer to what C runs:
+>                               that goes by the objects the walk finds, and where none came C is unknown_call[code]
 >   owner_call[typed](C, Q)     the call C may run the method Q, said "Type.method" (also callers[code](Q, C, _))
 >   unknown_call[typed](C, any) the receiver of C is declared `any`: no type says what runs
 
@@ -76,10 +76,6 @@ What this file calls a node, and what each word stands for:
 |---|---|
 | a function | a node [`fn_node`](js-callgraph.rofl.md#fn_node) holds of |
 | a member access | a node [`member_node_v`](js-dataflow.rofl.md#member_node_v) holds of |
-
-Phrases this file defines in one step, each by the sentence it stands for:
-
-- A call resolves to M if [`dispatch`](#dispatch)(it, M).
 
 `imports` lists:
 
@@ -746,14 +742,10 @@ In the typed:
    - [`value`](#value)(P, M);
    - M is a [function](js-callgraph.rofl.md#fn_node).
 
-In the code:
-
 > A METHOD BY ITS OWNER: `callers[code]("StorageDriver.delete", Site, Caller)` is every call that may run delete of
 > StorageDriver: one the values or a declared receiver resolve to the method of a class it stands for, and every one on a
 > receiver declared as it or as a type below it (an interface no class of the corpus implements too). A bare
 > "delete" asks every function so named.
-
-In the typed:
 
 <a id="owner_label"></a>`owner_label`(M, Q) if all of:
   - [`impl`](#impl)(K, Key, M);
@@ -795,7 +787,7 @@ In the typed:
    - [`any_at`](#any_at)(X);
    - a node U [sees](js-dataflow.rofl.md#sees_binder) D.
 
-<a id="unknown_call"></a>`unknown_call`(C, `any`) if all of:
+`unknown_call`(C, `any`), in the typed if all of:
   - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
   - [`any_use`](#any_use)(R);
   - unless an invocation C [may run](js-answers.rofl.md#may_run) some function.

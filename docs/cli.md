@@ -128,7 +128,11 @@ by a function's name, so that no answer has to be looked for with grep:
 and a method alike), the site and the function it stands in (a file's program at its top level), and
 `rofl ask 'callees[code]("f", Site, Callee)' @js code.rofl` every call written in a function named f, its callbacks
 included; `rofl ask 'uses[code]("f", Site, User)' @js code.rofl` is those calls and every place f is written as a
-value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. All three are
+value and not called (`retry(f)`, `{ getUrl }`, `o.x ?? f`), which is what a change of f touches. A method call goes by the
+objects that come to its receiver, never by the receiver's declared type. Where none came the call is said unknown, with
+where the value was lost: `unknown_call[code](Site, Why)`, Why one of `param`, `field(K)`, `result(Call)`, `other`; and
+`callers_unsure[code]("f", Site, Caller)` is those of them whose receiver's type allows an f: a list to look through, not
+an answer. A receiver often comes from the tests: scan them too. All of these are
 nodes, so each is said at `File:Line` with its line's text, and in `places` of `--json`. Over
 excalidraw's packages without tests (549 files) `callers` of `mutateElement` is 181 calls in 44 files, where
 `calls_in` (by file and the caller's name, no line) said 34 files: it leaves out a call made in a function that has no
@@ -326,6 +330,13 @@ process, exit 5, before the kernel kills it without a word. Measured on the JS
 model over 493 vscode files in a cgroup of 6 GB (2026-11-18): before, killed by
 the kernel at 6.1 GB with no line; now stopped at 5.2 to 5.4 GB with the line,
 whole. Nothing to turn on or off.
+
+**A limit of the shell is the machine's** where it is the lower (2026-12-23): `ulimit -d` against the memory the
+process holds, `ulimit -v` against what it has mapped. Before, the engine did not know of them, and an allocation past one
+aborted it (exit 134, no word). `-d` is the one to set: the engine meets it by spilling (vscode's base/node and
+base/common, 1.6 GB, answers whole under `ulimit -d 900000`), while the files it spills to are mapped and so count under
+`-v`, where it ends with exit 5 and names the limit. macOS keeps the numbers and enforces neither; the engine holds to
+them there by its footprint. `ROFL_MEMORY=2G` says the budget outright.
 
 **The wall says whose it is.** Every place that meets the memory wall (a partial answer, the stderr line, the
 edge, a `rofl serve` request refused while the memory stays spent, a notebook cut short) says one sentence: whose
@@ -659,8 +670,9 @@ columns against 4.7 s in text, the export itself 0.24 s (fast build, 2026-12-18)
 (`--kept F`, or the one a question verb kept) the rows are written without evaluating. Only `ask` takes `--out`.
 
 **Several volumes, one world.** Volumes are files of a world like any other: name them, or list them in a world
-file. `loads(DIR)` in a world file loads every `.rofl` file under DIR, its subfolders too, by path, so a folder of
-volumes is a collection:
+file. `loads(DIR)` in a world file loads every `.rofl` file and every volume under DIR (a file that opens with the header
+`--out` writes, whatever its name: `x.vol` too), its subfolders too, by path, and says on stderr the files it left out.
+So a folder of volumes is a collection:
 
 ```rofl
 -- db.world.rofl
@@ -1123,9 +1135,22 @@ of caller and callee (`pkg/models.py:Response.ok`) and how it was placed:
 inheritance), `this` (a method's bare name for a member of its type),
 `construct`, or `by_name` (the one symbol of that name in the corpus);
 `unresolved[graph](C, outside|ambiguous)` is a call it cannot place, and why;
+By name, each column a node and so said at File:Line with its text (2026-12-23): `callers[graph]("f", Call, Caller)`,
+`callees[graph]("f", Call, Callee)` and `defined[graph]("f", D)`, `f` the symbol's own name or `Type.f`. A `by_name`
+edge is a guess: `guess[graph](Name, Call, F, N)` gives each such call and each `ambiguous` one with every symbol F it
+may mean, N of them, so a file added to the world that brings a second `f` turns the edge into two guesses and drops
+none in silence. A relative import (`./x`) is read from the folder of the file that writes it.
 `contains[graph]`, `depends[graph]` (file to file), `qname[graph]` and
 `coverage[graph](Used, All)`, of the files that declare a symbol how many
-another file uses. A new language is a file in `lang/` and a line in
+another file uses. 
+
+**A corpus asked by slices** loses the calls between them: over vscode's src/vs/base without its tests (320 files, 12 375
+edges), asking each of `browser`, `common`, `node` and `parts` alone misses 2344. `ts_tree --outline` (`rofl scan DIR PREFIX
+--outline --out F @cs/software/code/graph`) writes a slice's declarations without the bodies of its functions, 27 to 39 % of its
+facts; each slice asked beside the outlines of the others misses 56, every one of them a `by_name` guess, at 1.5 to 3.1 GB a
+slice against 3.2 GB whole. Kotlin's grammar names no body, so its outline is the whole.
+
+A new language is a file in `lang/` and a line in
 `graph.files`. Checked by `npm test` as `graph_<lang>` over
 `examples/graph/<lang>/`.
 
@@ -1319,8 +1344,8 @@ standard input), `process.kill(pid, 0)`; any other value keeps the table's rows.
 `examples/checks/guards/src`: each case owes what its name says.
 **Types** (which method a typed receiver runs) is `domains/cs/software/code/js/rules/js-types.rofl`, part of `@js`:
 where the values do not reach a receiver (a parameter of an exported function, a field a constructor was handed, a
-result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` (also `resolves[code](C, M)`, so the
-call graph, effects, taint and errors see it) is every method the call may run: the type's own and those of every class
+result), the TypeScript declaration says what it is, and `dispatch[typed](C, M)` is every method that type allows the call to run (the call graph, effects, taint and
+errors do not take it for an answer: they go by the objects that came, see `unknown_call` above): the type's own and those of every class
 below it, an interface's implementations, each by its own method or the nearest inherited one. Type arguments travel
 (`targ[typed](E, I, T)`): a class's method returning its type parameter (`Box<Store>.get()`), a library member that
 returns one (`lib_returns_arg`, read from lib.es*.d.ts: `Map.get`, `Array.pop`, an element of `for ... of`), an element
@@ -2202,7 +2227,7 @@ manifest, or the world file's own `scanner(NAME, Command)`, which wins. The scan
 worlds, so the world is kept and asked again like any other: an edit of a rule file goes by delta, and a source file
 edited is scanned again and its facts taken by delta (hono's 189 files without tests: 15.7 s the first question, 0.23 s
 the next, 4.6 s after one file was edited, of which the scan of the whole folder again is about 1 s). A scanner names
-what it read (`-- reads: PATH`), or the world is not kept. `loads(DIR)`, a folder, loads every `.rofl` file under it by path (*A world as a database*). `uses(NAME)` is `@NAME`, and `uses(NAME, "^1")` is
+what it read (`-- reads: PATH`), or the world is not kept. `loads(DIR)`, a folder, loads every `.rofl` file and volume under it by path (*A world as a database*). `uses(NAME)` is `@NAME`, and `uses(NAME, "^1")` is
 `@NAME@^1` (*Model libraries*). The folder is one scan request, so an
 edit scans it whole again; a request a file is to come.
 

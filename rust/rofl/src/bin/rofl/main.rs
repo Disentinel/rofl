@@ -237,6 +237,25 @@ fn run(args: Vec<String>) {
 /// mimalloc's `mi_option_purge_delay` (v3, include/mimalloc.h), which its Rust bindings do not name.
 const PURGE_DELAY: libmimalloc_sys::mi_option_t = 15;
 
+/// mimalloc's `mi_option_arena_reserve` (v3), in KiB.
+const ARENA_RESERVE: libmimalloc_sys::mi_option_t = 23;
+
+/// Under a limit on what may be mapped (`ulimit -v`, `ulimit -d`) the allocator reserves 32 MB at a time and not the
+/// gigabyte it takes at its first allocation, which would be most of the limit and untouched: said before `main`,
+/// which is after that allocation.
+#[cfg(target_os = "linux")]
+#[used]
+#[unsafe(link_section = ".init_array")]
+static SMALL_ARENAS: extern "C" fn() = {
+    extern "C" fn small() {
+        if memory::limit(libc::RLIMIT_AS).or(memory::limit(libc::RLIMIT_DATA)).is_some() {
+            // SAFETY: an option of the allocator, set before it is used
+            unsafe { libmimalloc_sys::mi_option_set(ARENA_RESERVE, 32 << 10) };
+        }
+    }
+    small
+};
+
 /// Whether what is freed stays with the process to be used again (under the memory it may use: a page given back is
 /// a page faulted in again, about 9 us each on a cloud VM) or goes back to the system at once (near it).
 pub fn hold_freed(hold: bool) {

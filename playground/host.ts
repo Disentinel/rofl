@@ -67,6 +67,7 @@ function labelNodes(kind: Map<string, string>, kid: Map<string, string>, attr: M
       case 'string_literal': return JSON.stringify(at('value') ?? '');
       case 'numeric_literal': case 'boolean_literal': return String(at('value'));
       case 'static_member_expression': return lab(k(id, 'object'), d + 1) + '.' + lab(k(id, 'property'), d + 1);
+      case 'private_field_expression': return lab(k(id, 'object'), d + 1) + '.' + lab(k(id, 'field'), d + 1);
       case 'computed_member_expression': return lab(k(id, 'object'), d + 1) + '[…]';
       case 'call_expression': return lab(k(id, 'callee'), d + 1) + '()';
       case 'new_expression': return 'new ' + lab(k(id, 'callee'), d + 1) + '()';
@@ -76,7 +77,7 @@ function labelNodes(kind: Map<string, string>, kid: Map<string, string>, attr: M
       case 'function': return 'function ' + (k(id, 'id') ? lab(k(id, 'id'), d + 1) : '') + '()';
       case 'arrow_function_expression': return '() =>';
       case 'method_definition': return lab(k(id, 'key'), d + 1) + '()';
-      case 'property_definition': case 'object_property': return lab(k(id, 'key'), d + 1);
+      case 'property_definition': case 'object_property': return lab(k(id, 'key'), d + 1) + (at('method') === 'true' ? '()' : '');
       case 'variable_declarator': return lab(k(id, 'id'), d + 1) + (k(id, 'init') ? ' = ' + lab(k(id, 'init'), d + 1) : '');
       case 'assignment_expression': return lab(k(id, 'left'), d + 1) + ' = ' + lab(k(id, 'right'), d + 1);
       case 'program': return nodes[id]?.file ?? 'program';

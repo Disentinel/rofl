@@ -23,7 +23,9 @@ code:
 ```datalog
 seen(F, Id, V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
                     arg_at[flow](C, 0, A), ast_name[code](A, Id),
-                    nearest_fn[code](Fn, C), fn_name[code](Fn, F), may_be_lit[flow](A, V).
+                    nearest_fn[code](Fn, C), fn_name[code](Fn, F), lit_at[flow](A, V).
+value_asked[flow](A) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"), arg_at[flow](C, 0, A).
+extends value_asked
 
 ? seen(F, Id, V)
 
