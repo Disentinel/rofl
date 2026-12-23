@@ -90,9 +90,6 @@ module_in("rofl::openapi", adapters).
 module_in("rofl::login", adapters).
 module_in("rofl::roflenox", adapters).
 module_in("rofl::ring1_lexer", ring1).
-module_in("rofl::ring1_preds", ring1).
-module_in("rofl::ring1_tables", ring1).
-module_in("rofl::ring1_tok", ring1).
 module_in("rofl::breaks", harness).
 module_in("rofl::corpus", harness).
 
