@@ -1,0 +1,167 @@
+-- errors.rofl — WHAT MAY FAIL IN RUST: where an `Err` or a `None` starts, through which `?` it leaves a function, where
+-- it is dropped, and where the program panics; in the words of @js's, @python's and @java's errors.
+-- An error of Rust is a value, so it goes where values go (flow.rofl's copies): from the site that makes it (`Err(..)`,
+-- `None`, a call of the library or of a crate not read that gives a Result or an Option) through locals, fields, `match`
+-- arms and calls to what looks at it. A method of the library passes it on (`map`, `and_then`), turns it (`ok`, `ok_or`)
+-- or ends it (`unwrap_or`). A panic is no value: it climbs the calls to a `catch_unwind` or to the thread's end.
+--
+--   fail_at[error](X, How)          a failure starts at X: made (`Err(e)`, `None`), library, foreign (a crate not read)
+--   bad_at[error](X, K)             the expression or place X may be the failure K: err, none, any (a crate not read), outside
+--                                   (an err that a file, a process, the network or the environment gave, turned or not)
+--   early[error](N, K)              the `?` at N may leave its function with K
+--   early_open[error](N)            a `?` no failure is known to reach: the model does not say where one would come from
+--   raises[error](F, K)             calling F may give K back
+--   swallowed[error](N, How)        an `err` is dropped at N: `ok` (`.ok()`), default (`unwrap_or`), ignored (`let _ = `)
+--   lost_outside[error](N)          and it was one from outside the program
+--   unhandled[error](F, main)       `main` may give an error back: the program ends with it
+--   panic_at[error](N, How)         the program may panic at N: macro (`panic!`, `assert!`), unwrap, outside (an
+--                                   unwrap of a failure from outside the program), index, divide, library (a method that says it panics: `copy_from_slice`, `borrow_mut`)
+--   unwrap_open[error](N)           an unwrap no failure is known to reach: what it is called on, the model does not say
+--   panics[error](F, How)           running F may panic, in F or in what it calls; a `catch_unwind` around the call ends it
+--
+-- `rofl why 'raises[error](F, err)'` is the chain from F down to the site. What it does not follow: an overflow of
+-- `+`, a stack too deep, memory that runs out, a panic in a `Drop`.
+
+imports(error, rust). imports(error, code). imports(error, effect). imports(error, main). imports(error, value). imports(error, ast_rs). imports(rust, error).
+imports(main, error).
+
+-- ===================================================================== WHERE A FAILURE STARTS
+born[error](C, err)  :- callee[value](C, F), std_ctor[rust](F, "Err").
+born[error](N, none) :- std_ctor[rust](N, "None"), is_expr[error](N).
+-- a pattern `None` tests, and makes nothing
+is_expr[error](N) :- ref[value](N, _), not in_pat[error](N).
+in_pat[error](N) :- pattern_of[error](N).
+in_pat[error](N) :- in_pat[error](P), parent[tree](P, N).
+pattern_of[error](P) :- destructs[value](P, _).
+pattern_of[error](P) :- rs_k[ast_rs](P, match_pattern).
+pattern_of[error](P) :- pattern_elem[value](P, _, _).
+fail_at[error](X, made)    :- born[error](X, _).
+fail_at[error](C, library) :- lib_gives[error](C, _), not passes_on[error](C, _), not turns[error](C, _, _).
+fail_at[error](C, foreign) :- foreign_call(C).
+-- a call of the library that gives a Result or an Option
+edb(bad_kind).
+bad_kind(opt, none). bad_kind(res, err).
+edb(bad_word).
+bad_word("Option", none). bad_word("Result", err). bad_word("LockResult", err).
+lib_gives[error](C, K) :- std_call[rust](C, _, _), ty[rust](C, T), std_kind[rust](T, S), bad_kind(S, K).
+lib_gives[error](C, K) :- call_at(C, O, N), ret_fn(O, N, W), bad_word(W, K).
+lib_gives[error](C, K) :- call_at(C, O, N), ret_m(O, N, W), bad_word(W, K).
+lib_gives[error](C, K) :- mcall(C, R, N), rt(R, O), ret_m(O, N, W), bad_word(W, K).
+-- whatever its receiver's type, where every method of std so named gives one
+lib_gives[error](C, K) :- std_call[rust](C, _, N), untyped[audit](C, N), always_bad[error](N, K), not calls_own[error](C).
+always_bad[error](N, K) :- std_ret(_, O, N, W), O != "", bad_word(W, K), not gives_other[error](N).
+gives_other[error](N) :- std_ret(_, _, N, W), not is_bad_word[error](W).
+is_bad_word[error](W) :- bad_word(W, _).
+calls_own[error](C) :- runs[rust](C, _).
+lib_gives[error](M, err) :- callee[value](M, F), ref[value](F, W), writes_macro(W).
+bad_at[error](X, K)   :- born[error](X, K).
+bad_at[error](C, K)   :- lib_gives[error](C, K), fail_at[error](C, library).
+bad_at[error](C, outside) :- lib_gives[error](C, err), call_effect[effect](C, _).
+bad_at[error](C, any) :- foreign_call(C), not typed_good[error](C).
+
+-- ===================================================================== WHERE IT GOES
+-- where values go, but to what is known to hold neither (`x?` is what was inside)
+bad_at[error](Y, K) :- bad_at[error](X, K), copy[rust](X, Y), not typed_good[error](Y), not is_try[error](Y).
+is_try[error](N) :- rs_k[ast_rs](N, try_expression).
+typed_good[error](Y) :- ty[rust](Y, T), not may_fail_ty[error](T).
+may_fail_ty[error](T) :- has_ty[rust](T), std_kind[rust](T, S), bad_kind(S, _).
+may_fail_ty[error](p(P)) :- has_ty[rust](p(P)).
+-- a method of the library that keeps the failure of what it is called on
+edb(rs_keeps_bad).
+rs_keeps_bad("map"). rs_keeps_bad("and_then"). rs_keeps_bad("map_err"). rs_keeps_bad("inspect"). rs_keeps_bad("inspect_err").
+rs_keeps_bad("filter"). rs_keeps_bad("as_deref"). rs_keeps_bad("as_deref_mut"). rs_keeps_bad("flatten"). rs_keeps_bad("transpose").
+rs_keeps_bad("zip"). rs_keeps_bad("context"). rs_keeps_bad("with_context"). rs_keeps_bad("and"). rs_keeps_bad("copied"). rs_keeps_bad("cloned").
+rs_keeps_bad("as_ref"). rs_keeps_bad("as_mut"). rs_keeps_bad("clone"). rs_keeps_bad("take"). rs_keeps_bad("to_owned"). rs_keeps_bad("into").
+passes_on[error](C, R) :- std_call[rust](C, R, Name), rs_keeps_bad(Name), not of_many[error](C).
+-- the same name on an iterator or a list keeps no failure of its receiver
+of_many[error](C) :- std_call[rust](C, R, _), ty[rust](R, T), std_kind[rust](T, S), S != opt, S != res.
+bad_at[error](C, K) :- passes_on[error](C, R), bad_at[error](R, K).
+-- a closure given that may itself fail, and the value given in its place
+edb(rs_by_closure).
+rs_by_closure("and_then"). rs_by_closure("or_else"). rs_by_closure("find_map"). rs_by_closure("then"). rs_by_closure("try_for_each").
+rs_by_closure("try_fold"). rs_by_closure("get_or_insert_with"). rs_by_closure("map_or_else"). rs_by_closure("unwrap_or_else").
+rs_by_closure("map_or"). rs_by_closure("reduce"). rs_by_closure("with"). rs_by_closure("with_borrow"). rs_by_closure("with_borrow_mut").
+bad_at[error](C, K) :- std_call[rust](C, _, Name), rs_by_closure(Name), nth[tree](C, _, Cl), bad_at[error](res(Cl), K), not typed_good[error](C).
+bad_at[error](C, K) :- std_call[rust](C, _, Name), rs_given(Name), nth[tree](C, _, A), bad_at[error](A, K), not typed_good[error](C).
+edb(rs_given).
+-- a call of what the function was handed gives what the closure, or the function, handed there gives
+bad_at[error](C, K) :- rs_dcall[rust](C, G, P), handed_fn[error](G, P, Cl), bad_at[error](res(Cl), K), not typed_good[error](C).
+handed_fn[error](G, P, Cl) :- rs_lent[rust](_, G, P, Cl).
+handed_fn[error](G, P, F) :- arg[rust](C, J, A), ty[rust](A, it(F)), ran[rust](C, G), rs_fparam[rust](G, J, P).
+handed_fn[error](G, P, Cl) :- handed_fn[error](G0, P0, Cl), copy[rust](P0, A), arg[rust](C, J, A), ran[rust](C, G), rs_fparam[rust](G, J, P).
+rs_given("or"). rs_given("unwrap_or"). rs_given("and"). rs_given("map_or").
+-- a failure of one turned into the other
+edb(rs_turns).
+rs_turns("ok", err, none). rs_turns("err", err, none). rs_turns("ok_or", none, err). rs_turns("ok_or_else", none, err).
+turns[error](C, R, K2) :- std_call[rust](C, R, Name), rs_turns(Name, _, K2).
+bad_at[error](C, K2) :- std_call[rust](C, R, Name), rs_turns(Name, K, K2), bad_at[error](R, K).
+bad_at[error](C, K2) :- turns[error](C, R, K2), bad_at[error](R, any).
+bad_at[error](C, outside) :- turns[error](C, R, _), bad_at[error](R, outside).
+-- (`ok_or` is written where there may be none, followed or not)
+bad_at[error](C, err) :- turns[error](C, _, err).
+-- `.map(|x| f(x)).collect::<Result<_, _>>()`: the failure of one is the failure of all
+many_bad[error](C, K) :- std_call[rust](C, _, "map"), of_many[error](C), nth[tree](C, 0, Cl), bad_at[error](res(Cl), K).
+many_bad[error](C, K) :- many_bad[error](R, K), std_call[rust](C, R, _), ty[rust](C, T), std_kind[rust](T, seq).
+edb(rs_gathers).
+rs_gathers("collect"). rs_gathers("sum"). rs_gathers("product").
+bad_at[error](C, K) :- many_bad[error](R, K), std_call[rust](C, R, Name), rs_gathers(Name).
+bad_at[error](C, K) :- many_bad[error](R, K), std_call[rust](C, R, Name), rs_one_of(Name).
+edb(rs_one_of).
+rs_one_of("next"). rs_one_of("last"). rs_one_of("find"). rs_one_of("nth").
+
+-- `?`: the failure leaves the function, or the closure, around it
+early[error](N, K) :- is_try[error](N), passes[value](N, E), bad_at[error](E, K).
+early_open[error](N) :- is_try[error](N), not may_leave[error](N).
+may_leave[error](N) :- early[error](N, _).
+bad_at[error](res(F), K) :- early[error](N, K), in_body[rust](F, N).
+raises[error](F, K) :- fn_item[rust](F), bad_at[error](res(F), K).
+unhandled[error](F, main) :- main_fn[code](F), raises[error](F, err).
+
+-- ===================================================================== WHERE IT IS DROPPED
+swallowed[error](C, ok) :- std_call[rust](C, R, "ok"), bad_at[error](R, err).
+swallowed[error](C, default) :- std_call[rust](C, R, Name), rs_defaults(Name), bad_at[error](R, err).
+edb(rs_defaults).
+rs_defaults("unwrap_or"). rs_defaults("unwrap_or_default"). rs_defaults("unwrap_or_else"). rs_defaults("map_or"). rs_defaults("map_or_else").
+swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), assign[value](L, P, V), rs_k[ast_rs](P, wildcard_pattern), bad_at[error](V, err).
+swallowed[error](L, ignored) :- rs_k[ast_rs](L, let_declaration), child[ast_rs](L, pattern, 0, P), rs_text[ast_rs](P, "_"), assign[value](L, _, V),
+                                bad_at[error](V, err).
+
+lost_outside[error](N) :- drops[error](N, R), bad_at[error](R, outside).
+drops[error](C, R) :- std_call[rust](C, R, "ok").
+drops[error](C, R) :- std_call[rust](C, R, Name), rs_defaults(Name).
+drops[error](L, V) :- swallowed[error](L, ignored), assign[value](L, _, V).
+
+-- ===================================================================== WHERE THE PROGRAM PANICS
+edb(rs_panic_macro).
+rs_panic_macro("panic!"). rs_panic_macro("unreachable!"). rs_panic_macro("todo!"). rs_panic_macro("unimplemented!"). rs_panic_macro("assert!").
+rs_panic_macro("assert_eq!"). rs_panic_macro("assert_ne!"). rs_panic_macro("debug_assert!"). rs_panic_macro("debug_assert_eq!").
+rs_panic_macro("debug_assert_ne!").
+panic_at[error](M, macro) :- callee[value](M, N), ref[value](N, W), rs_panic_macro(W).
+edb(rs_unwraps).
+rs_unwraps("unwrap"). rs_unwraps("expect"). rs_unwraps("unwrap_err"). rs_unwraps("expect_err").
+unwraps[error](C, R) :- std_call[rust](C, R, Name), rs_unwraps(Name).
+panic_at[error](C, unwrap) :- unwraps[error](C, R), bad_at[error](R, _).
+panic_at[error](C, outside) :- unwraps[error](C, R), bad_at[error](R, outside).
+unwrap_fails[error](C) :- panic_at[error](C, unwrap).
+unwrap_open[error](C) :- unwraps[error](C, _), not unwrap_fails[error](C).
+panic_at[error](N, index) :- member_expr[value](N, X, _), not own_index[error](X).
+own_index[error](X) :- ty[rust](X, T), head_of[rust](T, D), op_impl[rust](D, "Index", _).
+panic_at[error](N, divide) :- binary[value](N, Op, _, R), rs_divides(Op), not literal[value](R, _), not of_float[error](N).
+edb(rs_divides).
+rs_divides("/"). rs_divides("%").
+of_float[error](N) :- binary[value](N, _, L, _), ty[rust](L, T), word_of[rust](T, W), rs_float(W).
+of_float[error](N) :- binary[value](N, _, _, R), ty[rust](R, T), word_of[rust](T, W), rs_float(W).
+edb(rs_float).
+rs_float("f32"). rs_float("f64").
+edb(rs_panics).
+rs_panics(seq, "remove"). rs_panics(seq, "swap_remove"). rs_panics(seq, "split_at"). rs_panics(seq, "split_off"). rs_panics(seq, "drain").
+rs_panics(seq, "insert"). rs_panics(seq, "copy_from_slice"). rs_panics(seq, "clone_from_slice"). rs_panics(seq, "chunks"). rs_panics(seq, "windows").
+rs_panics(seq, "swap"). rs_panics(cell, "borrow"). rs_panics(cell, "borrow_mut"). rs_panics(seq, "chunks_exact").
+panic_at[error](C, library) :- std_call[rust](C, R, Name), rs_panics(K, Name), ty[rust](R, T), std_kind[rust](T, K).
+
+panics[error](F, How) :- panic_at[error](N, How), fn_around[rust](F, N).
+panics[error](F, How) :- panics[error](G, How), runs[rust](C, G), fn_around[rust](F, C), not caught[error](C).
+-- what a closure given to `catch_unwind` runs does not get out
+caught[error](C) :- in_catch[error](_, C).
+catches[error](W) :- callee[value](W, F), member[value](F, _, "catch_unwind").
+nearest in_catch[error](W, N) of parent[tree](W, N) where catches[error](W).
