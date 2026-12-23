@@ -342,6 +342,8 @@ lint_inside(T, X) :- cs_part(T), T = all(X).
 lint_inside(T, X) :- cs_part(T), T = w(X).
 lint_inside(T, X) :- cs_part(T), T = hrun(X, _).
 lint_inside(T, X) :- cs_part(T), T = hrun(_, X).
+lint_inside(T, X) :- cs_part(T), T = bd(X, _).
+lint_inside(T, X) :- cs_part(T), T = bd(_, X).
 
 -- the costly shapes the walk keeps, and why (domains/cs/software/lint/shapes.rofl)
 shape_ok(field_site, closure_wide_end, "small_set: the places inside the first value of a class field, a few each. Read from the text of the rule, rows not measured").
