@@ -586,8 +586,8 @@ acts[flow](N) :- unary[value](N, "delete", _).
 acts[flow](N) :- eff_here[flow](N, write, _).
 acts[flow](N) :- eff_here[flow](N, exn, _).
 acts_in[flow](E) :- discards[value](_, E), acts[flow](E).
-acts_in[flow](E) :- discards[value](_, E), inside[tree](E, N), acts[flow](N), nearest_v[flow](F, N), nearest_v[flow](F, E).
-acts_in[flow](E) :- discards[value](_, E), inside[tree](E, N), acts[flow](N), not nearest_v[flow](_, N), not nearest_v[flow](_, E).
+acts_in[flow](E) :- acts[flow](N), inside[tree](E, N), discards[value](_, E), nearest_v[flow](F, N), nearest_v[flow](F, E).
+acts_in[flow](E) :- acts[flow](N), inside[tree](E, N), discards[value](_, E), not nearest_v[flow](_, N), not nearest_v[flow](_, E).
 useless_expr[audit](E) :- discards[value](_, E), not acts_in[flow](E).
 
 imports(flow, main).

@@ -139,8 +139,9 @@ unknown_depth[effect](F, 0) :- nearest_fn[code](F, C), blind_call[effect](C).
 unknown_depth[effect](F, D) :- runs_now[code](C, G), not handed_run[effect](C, G), nearest_fn[code](F, C),
                                unknown_depth[effect](G, E), D is E + 1.
 unknown_below[effect](F, C) :- unknown_depth[effect](F, 0), nearest_fn[code](F, C), blind_call[effect](C).
-unknown_below[effect](F, U) :- unknown_depth[effect](F, D), E is D - 1, nearest_fn[code](F, C), runs_now[code](C, G),
-                               not handed_run[effect](C, G), unknown_depth[effect](G, E), unknown_below[effect](G, U).
+unknown_below[effect](F, U) :- unknown_step[effect](F, G), unknown_below[effect](G, U).
+unknown_step[effect](F, G)  :- unknown_depth[effect](F, D), E is D - 1, nearest_fn[code](F, C), runs_now[code](C, G),
+                               not handed_run[effect](C, G), unknown_depth[effect](G, E).
 
 api_said[effect](C) :- call_effect[effect](C, _).
 api_said[effect](C) :- api_at[effect](C, R, K), api_none(javascript, R, K).

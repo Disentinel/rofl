@@ -493,6 +493,11 @@ the premise with the most columns bound, then the most constants, then **the one
 bound by a parameter's number and one by a node: written the wrong way round, every new fact reads every row of that
 number.
 
+**Many ways to go one step, one relation for the step** (2026-12-23, `f_a_hop_is_said_once_and_walked_by_one_rule`). A
+walk written as `may_be(E, V) :- hop1(E, X), may_be(X, V)`, once for each way a value goes on, asks every new `V` of
+every rule: 37 in the JS model. Say the ways as `from_value(E, X)`, which needs no `V`, and walk them by one rule. The
+steps of `may_be` fell from 117 M to 34 M over 900 files, the answers the same.
+
 ```
 place(P) :- place(A), arg(C, I, A), param(F, I, P), runs(C, F).   -- a new place reads all first parameters: N x M
 place(P) :- place(A), arg(C, I, A), runs(C, F), param(F, I, P).   -- the functions this call runs, then their parameter

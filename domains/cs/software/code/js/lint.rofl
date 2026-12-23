@@ -145,14 +145,12 @@ shape_ok(surveyed, twin_bodies, "alias_of_a_derived: what the surface surveyed i
 shape_ok(keyed_field, cross_product, "join_is_keyed: the field's class is reached through has from the value that holds the new collection; the arms are joined by the class and the value, 2 rows at the corpus, 0 ms").
 shape_ok(keyed_private_reached, cross_product, "join_is_keyed: the private name's class and the member are joined by the name and the file; an audit relation, 0 ms").
 shape_ok(declares_export, closure_wide_end, "one_row_per_key: the pattern arm asks which exported local lies inside the binding target, a destructuring pattern of a few names, 16 rows at the corpus, 0 ms").
-shape_ok(acts_in, closure_wide_end, "one_row_per_key: seeded by a discarded expression (an expression statement, a for's init and update, a sequence's operands), the descent asks which acts lie inside it; 1700 rows at the corpus, 0 ms").
 shape_ok(acts_in, scoped_descent, "one_row_per_key: the nearest function of the act and of the discarded expression are the same one, asked of the discarded expressions only; 0 ms").
 shape_ok(useless_expr, project_then_negate, "one_row_per_key: the discarded expressions with no act inside, an audit of its own; 0 ms").
 shape_ok(acts, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
 shape_ok(call_spreads, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
 shape_ok(completes_abruptly, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
 shape_ok(fn_node, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
-shape_ok(keyed_shut, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
 shape_ok(member_kind_expr, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
 shape_ok(named_here, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
 shape_ok(object_pat, twin_bodies, "alias_of_a_derived: the vocabulary's roled gathers every node a role names, one one-premise arm per role (roles.rofl); this relation shares a one-premise arm with it or with another, of different relations, 0 ms").
@@ -185,9 +183,6 @@ shape_ok(may_be, instance_lost, "names_the_instance: of its arms the one of yiel
 shape_ok(handed_short, instance_lost, "one_fact_of_the_class: how few arguments some call hands. Read from the text of the rule, rows not measured").
 shape_ok(delegates, instance_lost, "one_fact_of_the_class: an edge from function to function. Read from the text of the rule, rows not measured").
 shape_ok(member_field_runs, instance_lost, "one_fact_of_the_class: what a constructor runs before the field is set. Read from the text of the rule, rows not measured").
-shape_ok(thrown_by, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call; two arms. Read from the text of the rule, rows not measured").
-shape_ok(thrown_need, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call; two arms. Read from the text of the rule, rows not measured").
-shape_ok(caught_value, instance_lost, "one_fact_of_the_class: a catch gets what any call in its try throws. Read from the text of the rule, rows not measured").
 shape_ok(rejected_by, instance_lost, "one_fact_of_the_class: a parameter the function awaits or catches is rejected by what any call hands it, as caught_value. Read from the text of the rule, rows not measured").
 
 -- where the call or the object is lost, and why it stays
@@ -198,7 +193,6 @@ shape_ok(carries, instance_lost, "one_fact_of_the_class: a constructor parameter
 shape_ok(sinks_arg, instance_lost, "one_fact_of_the_class: a parameter reaches the sink by some call, the parameter and the sink are what is reported. Read from the text of the rule, rows not measured").
 shape_ok(tainted, instance_lost, "one_fact_of_the_class: the source reaches the sink by some call, the two are what is reported. Read from the text of the rule, rows not measured").
 shape_ok(input_node, instances_meet, "known_loss: a parameter unfolded to all it was handed, through a field of a field. Read from the text of the rule, rows not measured").
-shape_ok(unknown_below, instance_lost, "one_fact_of_the_class: a function reaches the unknown call through some call in it, whichever. Read from the text of the rule, rows not measured").
 shape_ok(calls, instance_lost, "one_fact_of_the_class: an edge from function to function (or file to file), whichever call makes it. Read from the text of the rule, rows not measured").
 shape_ok(class_construct_eff, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(class_define_eff, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
@@ -216,7 +210,6 @@ shape_ok(next_send, instance_lost, "known_loss: every generator a value may be y
 shape_ok(resolves, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(runs, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(runs_input, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(throw_caught, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(wants, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(work, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
 shape_ok(any_value, instances_meet, "known_loss: an element of a collection shared code fills or copies. Read from the text of the rule, rows not measured").
@@ -473,3 +466,11 @@ lint_no_instance(entries_of_arg, "a call of `Object.entries` and its own argumen
 lint_no_instance(given, "a call and the class its type argument is given, not what it runs").
 lint_no_instance(keyed_drop, "a removal and the collection it is written on, not what it runs").
 lint_no_instance(keyed_out, "two calls of one block and the value put, by their order").
+-- a hop said once for the two ends, and the value taken over it in one rule (`from_value`, `throws_to`)
+shape_ok(from_value, instance_lost, "known_loss: what a call hands `arguments` is read by every read of it in the function, whichever call. Read from the text of the rule, rows not measured").
+shape_ok(from_value, twin_bodies, "alias_of_a_derived: each way a value goes is an arm, and some are one premise").
+shape_ok(may_be, instances_meet, "known_loss: a value goes on over the hop of `arguments`, which has lost its call. Read from the text of the rule, rows not measured").
+shape_ok(throws_to, instance_lost, "one_fact_of_the_class: a function throws what a call in it throws, whichever call").
+shape_ok(try_runs, instance_lost, "one_fact_of_the_class: a try takes what a function it calls throws, whichever call").
+shape_ok(unknown_step, instance_lost, "one_fact_of_the_class: a function reaches the unknown call through some call in it, whichever").
+shape_ok(same, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm").

@@ -1107,15 +1107,15 @@ In the flow:
 
 1. if [`discards`](#discards)(something, E) and [`acts`](#acts)(E);
 2. if all of:
-   - [`discards`](#discards)(something, E);
-   - [`inside`](#inside)(E, N);
    - [`acts`](#acts)(N);
+   - [`inside`](#inside)(E, N);
+   - [`discards`](#discards)(something, E);
    - F [is nearest to](#nearest_v) a node N;
    - F [is nearest to](#nearest_v) E;
 3. if all of:
-   - [`discards`](#discards)(something, E);
-   - [`inside`](#inside)(E, N);
    - [`acts`](#acts)(N);
+   - [`inside`](#inside)(E, N);
+   - [`discards`](#discards)(something, E);
    - unless some function [is nearest to](#nearest_v) a node N or some function [is nearest to](#nearest_v) E.
 
 In the audit:

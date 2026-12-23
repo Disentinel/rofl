@@ -43,9 +43,9 @@ Reads:
 - from js-answers: [called_in_corpus](js-answers.rofl.md#called_in_corpus)
 - from js-answers, in the flow: [thrown_by](js-answers.rofl.md#thrown_by)
 - from js-api-effects, in the effect: [api_at](js-api-effects.rofl.md#api_at), [call_effect](js-api-effects.rofl.md#call_effect)
-- from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node), [resolves](js-callgraph.rofl.md#resolves), [runs](js-callgraph.rofl.md#runs)
+- from js-callgraph, in the code: [await_arg](js-callgraph.rofl.md#await_arg), [callback_site](js-callgraph.rofl.md#callback_site), [callee_of](js-callgraph.rofl.md#callee_of), [calls_back](js-callgraph.rofl.md#calls_back), [fn_name](js-callgraph.rofl.md#fn_name), [fn_node](js-callgraph.rofl.md#fn_node)
 - from js-controlflow, in the code: [async_body](js-controlflow.rofl.md#async_body), [caught_here](js-controlflow.rofl.md#caught_here), [entry_point](js-controlflow.rofl.md#entry_point), [sync_body](js-controlflow.rofl.md#sync_body), [try_walk](js-controlflow.rofl.md#try_walk)
-- from js-controlflow, in the flow: [reject_call](js-controlflow.rofl.md#reject_call), [rejected_by](js-controlflow.rofl.md#rejected_by), [rejects_with](js-controlflow.rofl.md#rejects_with), [takes_rejection](js-controlflow.rofl.md#takes_rejection)
+- from js-controlflow, in the flow: [reject_call](js-controlflow.rofl.md#reject_call), [rejected_by](js-controlflow.rofl.md#rejected_by), [rejects_with](js-controlflow.rofl.md#rejects_with), [takes_rejection](js-controlflow.rofl.md#takes_rejection), [try_runs](js-controlflow.rofl.md#try_runs)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [catch_of](js-dataflow.rofl.md#catch_of), [catch_param](js-dataflow.rofl.md#catch_param), [cjs_exports](js-dataflow.rofl.md#cjs_exports), [member_value](js-dataflow.rofl.md#member_value), [node_of](js-dataflow.rofl.md#node_of), [returns](js-dataflow.rofl.md#returns), [selects](js-dataflow.rofl.md#selects)
 - from js-effects, in the flow: [concrete_effect](js-effects.rofl.md#concrete_effect)
 - from js-es-effects, in the main: [amb_es_label](js-es-effects.rofl.md#amb_es_label)
@@ -358,18 +358,9 @@ Declared as facts:
 
 1. if [`throw_fn`](#throw_fn)(S, something, Fn) and [`caught_at`](#caught_at)(S, T);
 2. if all of:
-   - [`throw_fn`](#throw_fn)(S, V, Fn);
+   - [`try_runs`](js-controlflow.rofl.md#try_runs)(T, G);
    - G [throws out](js-answers.rofl.md#thrown_by) a node V;
-   - G [runs its body at once](js-controlflow.rofl.md#sync_body);
-   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
-   - [`try_walk`](js-controlflow.rofl.md#try_walk)(T, C);
-3. if all of:
-   - [`throw_fn`](#throw_fn)(S, V, Fn);
-   - G [throws out](js-answers.rofl.md#thrown_by) a node V;
-   - G [is async](js-controlflow.rofl.md#async_body);
-   - a call C [resolves to](js-callgraph.rofl.md#resolves) G;
-   - X [awaits](js-callgraph.rofl.md#await_arg) C;
-   - [`try_walk`](js-controlflow.rofl.md#try_walk)(T, X).
+   - [`throw_fn`](#throw_fn)(S, V, Fn).
 
 > a rejected promise is caught where it is awaited in a try, and by `.catch(h)` or `.then(f, h)`
 

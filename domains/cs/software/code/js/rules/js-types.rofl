@@ -78,8 +78,9 @@ reads_at[typed](N, H, S) :- member_node_v[flow](N), object_of[code](N, O), decla
                             up[typed](T, H), member_type_at[flow](H, Key, S).
 calls_at[typed](C, H, S) :- declared_call[flow](C, T, Key), up[typed](T, H), method_ret_at[flow](H, Key, S).
 -- a field declared by its initialiser alone
-place[typed](N, Y) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), up[typed](T, H),
-                      selects[flow](N, Key), field_init[flow](H, Key, V), place[typed](V, Y).
+place[typed](N, Y) :- reads_field[typed](N, V), place[typed](V, Y).
+reads_field[typed](N, V) :- member_node_v[flow](N), object_of[code](N, O), declared[flow](O, T), up[typed](T, H),
+                      selects[flow](N, Key), field_init[flow](H, Key, V).
 
 -- WHAT HANDS AN ARGUMENT BACK: a member whose type is a type parameter of its class (`get(): T` of `Box<T>`), a
 -- library member that returns one (lib_returns_arg: `Map.get`, `Array.pop`), an element (`xs[0]`, `for ... of`), what

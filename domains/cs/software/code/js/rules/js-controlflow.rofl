@@ -350,13 +350,12 @@ may_throw[code](F) :- may_throw[code](G), async_body[code](G), may_run[code](C, 
 throw_origin[flow](F, V) :- throws[value](T, V), nearest_v[flow](F, T), not caught_here[code](T).
 reject_origin[flow](X, V) :- reject_call[flow](X, S), rejects_with[flow](S, V).
 thrown_by[flow](F, V) :- throw_origin[flow](F, V).
-thrown_by[flow](F, V) :- thrown_by[flow](G, V), sync_body[code](G), runs[code](C, G),
-                         nearest_fn[code](F, C), not caught_here[code](C).
-thrown_by[flow](F, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[code](C, G),
-                         await_arg[code](A, C), nearest_v[flow](F, A), not caught_here[code](A).
+thrown_by[flow](F, V) :- thrown_by[flow](G, V), throws_to[flow](F, G).
+-- what G throws comes out of F, said once for the two functions, however many calls there are between them
+throws_to[flow](F, G) :- sync_body[code](G), runs[code](C, G), nearest_fn[code](F, C), not caught_here[code](C).
+throws_to[flow](F, G) :- async_body[code](G), resolves[code](C, G), await_arg[code](A, C), nearest_v[flow](F, A), not caught_here[code](A).
 -- an async function that returns the promise of an async callee (`return load(f)`, not awaited) rejects with it
-thrown_by[flow](F, V) :- thrown_by[flow](G, V), async_body[code](G), resolves[code](C, G), returns[flow](F, C),
-                         async_body[code](F).
+throws_to[flow](F, G) :- async_body[code](G), resolves[code](C, G), returns[flow](F, C), async_body[code](F).
 -- A PROMISE THAT REJECTS, and with what: `rejected_by(X, V)`, the promise X rejects with V. `new Promise(E)` rejects
 -- with what E throws and with what E (or a closure of it) hands its second parameter, `reject(V)` (`reject()` with
 -- the call itself); a call of an async function with what it throws; `.then(f)` and `.finally` pass a rejection on,
@@ -396,19 +395,13 @@ thrown_by[flow](F, V) :- rejected_by[flow](X, V), returns[flow](F, X), async_bod
 -- ran inside the value flow's recursion, again in each of its rounds (f_a_catch_read_every_throw_up_to_the_top).
 caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
                             try_walk[code](T, A), await_arg[code](A, X), rejected_need[flow](X, V).
-caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
-                            try_walk[code](T, C), runs[code](C, G),
-                            sync_body[code](G), thrown_need[flow](G, V).
-caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P),
-                            try_walk[code](T, A), await_arg[code](A, C), resolves[code](C, G),
-                            async_body[code](G), thrown_need[flow](G, V).
-need_thrown[flow](G) :- try_walk[code](_, C), runs[code](C, G), sync_body[code](G).
-need_thrown[flow](G) :- try_walk[code](_, A), await_arg[code](A, C), resolves[code](C, G), async_body[code](G).
+caught_value[flow](P, V) :- catch_of[flow](T, H), catch_param[flow](H, P), try_runs[flow](T, G), thrown_need[flow](G, V).
+-- the functions whose throw the try T takes: a sync one it calls, an async one it awaits
+try_runs[flow](T, G) :- try_walk[code](T, C), runs[code](C, G), sync_body[code](G).
+try_runs[flow](T, G) :- try_walk[code](T, A), await_arg[code](A, C), resolves[code](C, G), async_body[code](G).
+need_thrown[flow](G) :- try_runs[flow](_, G).
 need_rejected[flow](X) :- try_walk[code](_, A), await_arg[code](A, X).
-need_thrown[flow](G) :- need_thrown[flow](F), nearest_fn[code](F, C), runs[code](C, G), sync_body[code](G), not caught_here[code](C).
-need_thrown[flow](G) :- need_thrown[flow](F), nearest_v[flow](F, A), await_arg[code](A, C), resolves[code](C, G),
-                        async_body[code](G), not caught_here[code](A).
-need_thrown[flow](G) :- need_thrown[flow](F), async_body[code](F), returns[flow](F, C), resolves[code](C, G), async_body[code](G).
+need_thrown[flow](G) :- need_thrown[flow](F), throws_to[flow](F, G).
 need_rejected[flow](X) :- need_thrown[flow](F), nearest_v[flow](F, A), await_arg[code](A, X), not caught_here[code](A).
 need_rejected[flow](X) :- need_thrown[flow](F), async_body[code](F), returns[flow](F, X).
 need_thrown[flow](E) :- need_rejected[flow](X), executor[flow](X, E).
@@ -417,12 +410,7 @@ need_rejected[flow](Y) :- need_rejected[flow](X), resolves[code](X, G), sync_bod
 need_rejected[flow](Y) :- need_rejected[flow](X), passes_rejection[flow](X, Y).
 need_thrown[flow](F) :- need_rejected[flow](X), then_call[flow](X, _, _), calls_back[code](X, F, later).
 thrown_need[flow](F, V) :- throw_origin[flow](F, V), need_thrown[flow](F).
-thrown_need[flow](F, V) :- thrown_need[flow](G, V), sync_body[code](G), runs[code](C, G), nearest_fn[code](F, C),
-                           not caught_here[code](C), need_thrown[flow](F).
-thrown_need[flow](F, V) :- thrown_need[flow](G, V), async_body[code](G), resolves[code](C, G), await_arg[code](A, C),
-                           nearest_v[flow](F, A), not caught_here[code](A), need_thrown[flow](F).
-thrown_need[flow](F, V) :- thrown_need[flow](G, V), async_body[code](G), resolves[code](C, G), returns[flow](F, C),
-                           async_body[code](F), need_thrown[flow](F).
+thrown_need[flow](F, V) :- thrown_need[flow](G, V), throws_to[flow](F, G), need_thrown[flow](F).
 thrown_need[flow](F, V) :- rejected_need[flow](X, V), await_arg[code](A, X), nearest_v[flow](F, A), not caught_here[code](A),
                            need_thrown[flow](F).
 thrown_need[flow](F, V) :- rejected_need[flow](X, V), returns[flow](F, X), async_body[code](F), need_thrown[flow](F).

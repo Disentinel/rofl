@@ -4822,3 +4822,6 @@ work_state(w_graph_and_rust_rules_enter_by_a_word, open).
 work(w_explain_json_says_ok_over_a_refused_file,
   "`rofl explain --json` ANSWERS ok: true WHEN A RULE FILE WAS REFUSED (2026-12-23). The refusal is on stderr alone; the JSON profiles the world without that file, so a reader of the JSON compares two different models. It also says of every world that boot.rofl was refused ($kernel_authority comes too late), which teaches to ignore the line. Next: the refused files in the JSON and ok: false; no such line for boot.rofl.").
 work_state(w_explain_json_says_ok_over_a_refused_file, open).
+work(w_js_throws_are_a_pair_for_each_function_and_throw,
+  "THE LARGEST TABLES OF @js OUTSIDE THE WALK ARE FUNCTION TIMES THROW (2026-12-23). Over 2405 vscode files thrown_by and rejected_by hold 8.2 M rows each and throw_out 5.9 M, and their layer takes 14 s of 160: functions that call one another in a ring all let out the same throws, and each keeps its own copy. Beside them the engine's inside[tree] is 19 M rows, every node with each of its ancestors. Next: a ring stored once (the engine), then these read through it; and the readers of inside that only want the nearest function moved off it.").
+work_state(w_js_throws_are_a_pair_for_each_function_and_throw, open).

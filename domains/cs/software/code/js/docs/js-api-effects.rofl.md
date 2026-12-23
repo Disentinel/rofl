@@ -456,18 +456,20 @@ In the effect:
    - N is E + 1;
    - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G).
 
-<a id="unknown_below"></a>`unknown_below`(F, C) if all of:
-  - [`unknown_depth`](#unknown_depth)(F, 0) in the effect;
-  - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-  - [`blind_call`](#blind_call)(C).
+<a id="unknown_below"></a>`unknown_below`(F, C) either:
 
-`unknown_below`(F, U) if all of:
+1. if all of:
+   - [`unknown_depth`](#unknown_depth)(F, 0) in the effect;
+   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
+   - [`blind_call`](#blind_call)(C);
+2. if [`unknown_step`](#unknown_step)(F, G) and [`unknown_below`](#unknown_below)(G, C).
+
+<a id="unknown_step"></a>`unknown_step`(F, G) if all of:
   - [`unknown_depth`](#unknown_depth)(F, D) in the effect;
   - E is D - 1;
   - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
   - C [runs before it returns](js-callgraph.rofl.md#runs_now) G;
   - [`unknown_depth`](#unknown_depth)(G, E) in the effect;
-  - [`unknown_below`](#unknown_below)(G, U);
   - unless [`handed_run`](js-answers.rofl.md#handed_run)(C, G).
 
 `api_said`(C) either:

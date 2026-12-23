@@ -298,13 +298,14 @@ In the typed:
 
 > a field declared by its initialiser alone
 
-`place`(a [member access](js-dataflow.rofl.md#member_node_v) N, Y) if all of:
+`place`(N, Y) if [`reads_field`](#reads_field)(N, V) and [`place`](#place)(V, Y).
+
+<a id="reads_field"></a>`reads_field`(a [member access](js-dataflow.rofl.md#member_node_v) N, V) if all of:
   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
   - [`declared`](js-callgraph.rofl.md#declared)(O, T);
   - [`up`](#up)(T, H);
   - N [selects](js-dataflow.rofl.md#selects) Key;
-  - [`field_init`](js-callgraph.rofl.md#field_init)(H, Key, V);
-  - [`place`](#place)(V, Y).
+  - [`field_init`](js-callgraph.rofl.md#field_init)(H, Key, V).
 
 > WHAT HANDS AN ARGUMENT BACK: a member whose type is a type parameter of its class (`get(): T` of `Box<T>`), a
 > library member that returns one (lib_returns_arg: `Map.get`, `Array.pop`), an element (`xs[0]`, `for ... of`), what
