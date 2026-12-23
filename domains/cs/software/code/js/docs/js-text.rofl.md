@@ -450,10 +450,15 @@ What this file calls a node, and what each word stands for:
 > a call a class that keeps a function makes in its own body on what it holds (`listener.value(v)` in Emitter) is run by
 > each object of it (`own_run`), not by the slot of every value the type holds
 
-<a id="keeper_call"></a>`keeper_call`(C) if all of:
-  - [`own_body_call`](#own_body_call)(C, CD);
+<a id="keeper_call"></a>`keeper_call`(C) if [`own_body_call`](#own_body_call)(C, CD) and [`keeps_fn`](#keeps_fn)(CD).
+
+> a function put in a field (`this._event ??= cb => ..`), not a method or the constructor the class is written with
+
+<a id="keeps_fn"></a>`keeps_fn`(CD) if all of:
   - [`sets_this`](#sets_this)(CD, something, V);
-  - [`is_fn`](#is_fn)(V).
+  - [`is_fn`](#is_fn)(V);
+  - unless [`class_method`](js-dataflow.rofl.md#class_method)(something, V);
+  - unless [`ctor`](#ctor)(something, V).
 
 <a id="own_body_call"></a>`own_body_call`(C, CD) either:
 

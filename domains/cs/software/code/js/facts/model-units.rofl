@@ -2080,6 +2080,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", many).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", slot_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", by_slot).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", keeper_call).
+unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", keeps_fn).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", own_body_call).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", by_type).
 unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", holds_new).
