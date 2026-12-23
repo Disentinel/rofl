@@ -31,7 +31,7 @@ rs_back[rust](F, J, P) :- rs_fparam[rust](F, J, P), declared[value](P, T), unary
 rs_closure[rust](F, Cl) :- body[value](Cl, _), not fn_item[rust](Cl), fn_around[rust](F, Cl).
 -- the edges of flow.rofl less those that cross a call: an argument into a parameter, a receiver into `self`, a
 -- function's result into its call
-rs_arg_in[rust](A, P) :- arg[rust](C, I, A), ran[rust](C, G), rs_fparam[rust](G, I, P).
+rs_arg_in[rust](A, P) :- rs_cross[rust](A, _, _, P), not fn_item[rust](P).
 rs_edge[rust](X, Y) :- copy[rust](X, Y), not fn_item[rust](Y), not rs_arg_in[rust](X, Y), not rs_fres[rust](X).
 rs_edge[rust](X, Y) :- wrap[rust](X, Y), not fn_item[rust](Y).
 rs_fres[rust](res(G)) :- copy[rust](res(G), _), fn_item[rust](G).

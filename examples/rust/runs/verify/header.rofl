@@ -1,0 +1,7 @@
+-- expected.rofl — WHAT src/ DID WHEN IT RAN. Written by verify/ (`cargo run > ../expected.rofl` there), not by hand:
+--   saw_call(F, G)         F called G
+--   saw_gave(F, K)         F, run, gave an `Err` (K err) or a `None` (none) back
+--   saw_panic(F, File, L)  F, run, panicked, and the panic started at the line L
+--   saw_fine(F)            F, run, did neither
+edb(saw_call). edb(saw_gave). edb(saw_panic). edb(saw_fine).
+crate_name("lib.rs", "runs").
