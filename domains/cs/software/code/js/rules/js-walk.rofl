@@ -43,7 +43,7 @@ whole[walk](X) :- is_fn[walk](X).
 whole[walk](X) :- cls[walk](X).
 whole[walk](X) :- modm[walk](X, _, _).
 whole[walk](X) :- literal_obj[walk](X).
-whole[walk](X) :- new[walk](X, _).
+whole[walk](X) :- new_at[walk](X).
 
 -- THE ARGUMENT
 socket[walk](F, I, J) :- param[walk](E, F, I), does[walk](E, J), not keeper_fn[walk](F).
@@ -95,7 +95,7 @@ does[walk](A, own(O, T)) :- into[walk](O, M, I, T), hands_inside[walk](M, I, A),
 into[walk](O, M, I, T) :- at_keeper[walk](M, I, own(O, T)).
 owned[walk](E, T) :- does[walk](E, own(_, T)), born[walk](E).
 does[walk](E, J) :- owned[walk](E, T), jobs[walk](T, J).
-born[walk](E) :- new[walk](E, _).
+born[walk](E) :- new_at[walk](E).
 born[walk](E) :- has[walk](E, _, _).
 born[walk](E) :- elem[walk](E, _).
 born[walk](E) :- literal_obj[walk](E).
@@ -154,7 +154,7 @@ own_thru[walk](M, K, call(K2)) :- src[walk](ret(M), E), callee[walk](E, N), mem[
 own_thru[walk](M, K, read(K2)) :- src[walk](ret(M), E), mem[walk](E, X, K2), known[walk](K2), own_key[walk](_, X, K).
 thru[walk](E) :- mem[walk](E, X, _), own_key[walk](_, X, _).
 thru[walk](E) :- callee[walk](E, N), thru[walk](N).
-from_new[walk](P, E) :- src[walk](P, E), new[walk](E, _).
+from_new[walk](P, E) :- src[walk](P, E), new_at[walk](E).
 from_else[walk](key(A, K), E) :- src[walk](key(A, K), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), not goes_on[walk](E), not of_own[walk](E), not of_param[walk](E), not by_param[walk](E, _), not thru[walk](E).
 from_else[walk](ret(F), E) :- src[walk](ret(F), E), param[walk](E, G, _), G != F.
@@ -163,7 +163,7 @@ of_param[walk](E) :- param[walk](E, _, _).
 of_own[walk](N) :- own_key[walk](_, N, _).
 goes_on[walk](E) :- takes[walk](E, _).
 goes_on[walk](E) :- callee[walk](E, _).
-goes_on[walk](E) :- new[walk](E, _).
+goes_on[walk](E) :- new_at[walk](E).
 goes_on[walk](T) :- this_of[walk](T, _).
 -- a function whose result or whose writes depend on the object it is run on
 bound[walk](F) :- from_field[walk](ret(F), _).
@@ -232,8 +232,8 @@ loose[walk](F, J) :- does[walk](F, J), getter[walk](F).
 -- THE OBJECT: `o(C, E)` is what `new` at E made for the call C of the function that gave it back
 inst[walk](o(C, top, E), J) :- result[walk](C, J), runs[walk](C, F), from_new[walk](ret(F), E).
 inst[walk](o(C, W, E), J) :- inner[walk](C, W, J), runs[walk](C, F), from_new[walk](ret(F), E).
-inst[walk](o(top, top, E), at(KK, TT)) :- does[walk](E, at(KK, TT)), new[walk](E, _).
-inst[walk](o(top, top, E), put(KK, TT)) :- does[walk](E, put(KK, TT)), new[walk](E, _).
+inst[walk](o(top, top, E), at(KK, TT)) :- does[walk](E, at(KK, TT)), new_at[walk](E).
+inst[walk](o(top, top, E), put(KK, TT)) :- does[walk](E, put(KK, TT)), new_at[walk](E).
 inst[walk](s(CD), at(KK, TT)) :- does[walk](CD, at(KK, TT)), cls[walk](CD).
 inst[walk](s(CD), put(KK, TT)) :- does[walk](CD, put(KK, TT)), cls[walk](CD).
 class_of[walk](o(C, W, E), CD) :- inst[walk](o(C, W, E), _), new[walk](E, CD).
@@ -332,7 +332,16 @@ put_below[walk](CD, K, V) :- put_on[walk](O, K, V), class_of[walk](O, B), above[
 asks_f[walk](V, fk(CD, K)) :- put_below[walk](CD, K, V), need_any[walk](CD, K, _).
 place_f[walk](fk(CD, K), T) :- need_any[walk](CD, K, T).
 -- a parameter kept in a field: only what the calls on this object hand in
-fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I).
+fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), not a_ctor[walk](M).
+-- a field of the base class is filled by the constructor of every class that stands on it; an object of one of them is made by
+-- its own constructor, by the nearest above, or by one of a class below, and by no brother's
+fed[walk](O, M, I, J) :- of[walk](O, P, J), from_param[walk](P, M, I), class_of[walk](O, CD), makes[walk](CD, M).
+a_ctor[walk](M) :- ctor[walk](_, M).
+makes[walk](CD, M) :- cls[walk](CD), ctor_near[walk](CD, M).
+makes[walk](CD, M) :- above[walk](B, CD), ctor[walk](B, M).
+ctor_near[walk](CD, M) :- ctor[walk](CD, M).
+ctor_near[walk](CD, M) :- stands_on[walk](CD, S), not own_ctor_of[walk](CD), ctor_near[walk](S, M).
+own_ctor_of[walk](CD) :- ctor[walk](CD, _).
 lands[walk](A, J) :- fed[walk](o(X, W, E), M, I, J), runs_on[walk](o(X, W, E), C, M), arg[walk](C, I, A).
 fed_new[walk](X, W, E, I, J) :- fed[walk](o(X, W, E), M, I, J), runs[walk](E, M).
 lands[walk](A, J) :- fed_new[walk](X, _, E, I, J), arg[walk](E, I, A), not outer[walk](E, I).
@@ -345,14 +354,14 @@ framed[walk](B, W, J) :- brought[walk](_, W, B, T), plain_t[walk](T), is_fn[walk
 socket[walk](M, I, J) :- fed[walk](any(CD), M, I, T), jobs[walk](T, J).
 socket[walk](M, I, J) :- fed[walk](s(CD), M, I, T), jobs[walk](T, J).
 -- an argument of `new` inside a function that is that function's own parameter
-hand[walk](E, I, A) :- new[walk](E, _), arg[walk](E, I, A).
+hand[walk](E, I, A) :- new_at[walk](E), arg[walk](E, I, A).
 hand[walk](E, I, X) :- hand[walk](E, I, A), takes[walk](A, X).
 outer_arg[walk](E, I, F, N) :- hand[walk](E, I, A), param[walk](A, F, N).
 outer[walk](E, I) :- outer_arg[walk](E, I, _, _).
 
 -- AN OBJECT WRITTEN AS A LITERAL, OR A MODULE
 holds[walk](O, J) :- in_literal[walk](T, O), does[walk](T, J).
-in_literal[walk](T, O) :- this_of[walk](T, M), has[walk](O, _, M).
+in_literal[walk](T, O) :- this_of[walk](T, M), has[walk](O, _, M), not describes[walk](M, _).
 holds[walk](O, at(KK, TT)) :- does[walk](O, at(KK, TT)), thing[walk](O).
 holds[walk](O, put(KK, TT)) :- does[walk](O, put(KK, TT)), thing[walk](O).
 asked[walk](O, K, J) :- holds[walk](O, at(K, J)).
@@ -572,4 +581,3 @@ hruns[walk](M, I, F) :- does[walk](F, hrun(M, I)), is_fn[walk](F).
 hruns[walk](M, I, F) :- met[walk](F, T), jobs[walk](T, hrun(M, I)), not getter[walk](F).
 -- a parameter kept in a field may come from its default
 lands[walk](D, J) :- fed[walk](_, M, I, J), x_pdef[walk](M, I, D).
-fed[walk](any(CD), M, I, J) :- of[walk](any(CD), P, J), from_param[walk](P, M, I).
