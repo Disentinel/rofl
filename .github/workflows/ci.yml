@@ -127,6 +127,31 @@ jobs:
       - run: npm ci
       - run: npm run test:lsp
 
+  # WHAT THE NOTEBOOK ANSWERS. The example notebooks by exit code and answers, planted defects that must turn them red, and
+  # what V8 observes against what the JS model says, the known gaps named one by one (scripts/nb_check.ts). The engine is
+  # built with the `fast` profile: the same answers, a quicker build. The three parts run one after another in one job, about
+  # 200 s together, so that the engine is built once.
+  notebook:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            domains/cs/software/code/js/scanner/oxc_scan
+      - run: cd rust && cargo build --profile fast -p rofl
+      - run: cd domains/cs/software/code/js/scanner/oxc_scan && cargo build --release
+      - run: npm run test:nb
+        env: { ROFL_PROFILE: fast }
+
   # THE ENGINE'S CODE READS AS RUST. Every target of the crate clean under clippy, a warning a red; the lints the
   # style overrules are in rust/rofl/Cargo.toml, [lints.clippy], each with its reason. The toolchain is pinned so
   # that the lint set moves only when it is bumped here, not with each stable release. The planted-fault build is

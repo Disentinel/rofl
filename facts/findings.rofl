@@ -16938,3 +16938,12 @@ recorded(f_an_outline_lets_a_slice_see_the_rest, "2026-12-23").
 addressed_by(f_an_outline_lets_a_slice_see_the_rest, "domains/cs/software/code/graph/scanner/ts_tree/src/main.rs").
 addressed_by(f_an_outline_lets_a_slice_see_the_rest, "docs/cli.md").
 finding_note(f_an_outline_lets_a_slice_see_the_rest, "Over vscode base without its tests (320 files, 12375 edges) four slices asked alone lose 2344 edges and invent 855. Each slice asked beside the outlines of the others (their declarations without the bodies of functions, 27 to 39 % of the facts) loses 56 and invents 16, every one by_name. It is not free: browser 9.0 -> 13.2 s and 2.8 -> 3.1 GB, node 1.7 -> 10.9 s and 1.5 -> 1.6 GB, against 3.2 GB for the whole: an outline helps where the slice is small and the rest is large.").
+finding(f_a_whynot_that_did_not_parse_was_green, defect).
+recorded(f_a_whynot_that_did_not_parse_was_green, "2026-12-23").
+addressed_by(f_a_whynot_that_did_not_parse_was_green, "playground/rust.ts").
+addressed_by(f_a_whynot_that_did_not_parse_was_green, "scripts/nb_check.ts").
+finding_note(f_a_whynot_that_did_not_parse_was_green, "A notebook line `whynot calls itself(c2)` that the engine refuses to parse came back as an explanation, so the run said `none fails` and exit 0: playground/rust.ts turned every refusal of a whynot into { holds: false, text }. It throws now, and the line is an error of its cell, exit 2, as a query's is. The check for it had been red since the notebook moved onto the Rust engine, and nobody saw it: test:nb ran in no workflow, 41 of its 111 checks were red. A gate that runs nowhere is no gate; it is the job `notebook` now.").
+finding(f_a_known_gap_is_held_exact, insight).
+recorded(f_a_known_gap_is_held_exact, "2026-12-23").
+addressed_by(f_a_known_gap_is_held_exact, "scripts/nb_check.ts").
+finding_note(f_a_known_gap_is_held_exact, "Where a model is checked against an oracle (the notebooks against V8) and is known to fall short, the check names each missing value beside the worklist item that is to close it, and holds the list exact: one more missing is a regression, one fewer is a gap closed and has to be struck out. A check left red says neither, and a count pinned alone lets one gap close while another opens.").

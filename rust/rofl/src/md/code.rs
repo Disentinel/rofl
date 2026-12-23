@@ -225,6 +225,7 @@ impl Nodes {
             "string_literal" => serde_json::to_string(&self.attr(f, &id, "value").unwrap_or_default()).unwrap_or_default(),
             "numeric_literal" | "boolean_literal" => self.attr(f, &id, "value").unwrap_or_else(|| "undefined".into()),
             "static_member_expression" => { let (o, p) = (k(self, "object"), k(self, "property")); format!("{}.{}", self.label(f, o, d + 1), self.label(f, p, d + 1)) }
+            "private_field_expression" => { let (o, p) = (k(self, "object"), k(self, "field")); format!("{}.{}", self.label(f, o, d + 1), self.label(f, p, d + 1)) }
             "computed_member_expression" => { let o = k(self, "object"); format!("{}[…]", self.label(f, o, d + 1)) }
             "call_expression" => { let c = k(self, "callee"); format!("{}()", self.label(f, c, d + 1)) }
             "new_expression" => { let c = k(self, "callee"); format!("new {}()", self.label(f, c, d + 1)) }
@@ -234,7 +235,10 @@ impl Nodes {
             "function" => { let i = k(self, "id"); format!("function {}()", if i.is_some() { self.label(f, i, d + 1) } else { String::new() }) }
             "arrow_function_expression" => "() =>".into(),
             "method_definition" => { let key = k(self, "key"); format!("{}()", self.label(f, key, d + 1)) }
-            "property_definition" | "object_property" => { let key = k(self, "key"); self.label(f, key, d + 1) }
+            "property_definition" | "object_property" => {
+                let (key, method) = (k(self, "key"), self.attr(f, &id, "method"));
+                format!("{}{}", self.label(f, key, d + 1), if method.as_deref() == Some("true") { "()" } else { "" })
+            }
             "variable_declarator" => {
                 let (i, init) = (k(self, "id"), k(self, "init"));
                 let l = self.label(f, i, d + 1);
