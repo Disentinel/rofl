@@ -318,6 +318,43 @@ pub struct Prof {
     pub again: Vec<u64>,
     pub fired: crate::mesh::HashSet<(usize, u64, bool)>,
     pub whole: bool,
+    /// per plan and step the keys that read the most rows there, kept by Space-Saving: a key asked N times that reads
+    /// M rows each is the N x M of a join, said with its values
+    pub hot: Vec<Vec<Vec<Hot>>>,
+}
+
+/// A key a step read rows at: its values (the first `HOT_VALS` of them), how often it was asked, the rows read.
+#[derive(Default, Clone)]
+pub struct Hot {
+    pub key: [Val; HOT_VALS],
+    pub n: u8,
+    pub asks: u64,
+    pub rows: u64,
+}
+
+pub const HOT_VALS: usize = 4;
+const HOT_KEPT: usize = 8;
+
+impl Hot {
+    /// Counts `rows` read at `key` among the `HOT_KEPT` heaviest: a new key takes the place of the lightest and its
+    /// count, so a key that reads more than a `HOT_KEPT`-th of the rows is always among them.
+    pub fn note(hot: &mut Vec<Hot>, key: &[Val], rows: u64) {
+        let n = key.len().min(HOT_VALS);
+        if let Some(h) = hot.iter_mut().find(|h| h.n as usize == n && h.key[..n] == key[..n]) {
+            h.asks += 1;
+            h.rows += rows;
+            return;
+        }
+        let mut h = Hot { n: n as u8, asks: 1, rows, ..Hot::default() };
+        h.key[..n].copy_from_slice(&key[..n]);
+        if hot.len() < HOT_KEPT {
+            hot.push(h);
+        } else if let Some(min) = hot.iter_mut().min_by_key(|h| h.rows) {
+            h.rows += min.rows;
+            h.asks += min.asks;
+            *min = h;
+        }
+    }
 }
 
 pub static PROFILE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -337,6 +374,7 @@ impl Prof {
             conc: vec![0; prog.plans.len()],
             fresh: vec![0; prog.rules.len()],
             again: vec![0; prog.rules.len()],
+            hot: prog.plans.iter().map(|p| vec![Vec::new(); p.steps.len()]).collect(),
             ..Prof::default()
         }
     }
@@ -2544,10 +2582,15 @@ impl Cx {
         self.emit(prog, db, &row, cur, &[AXIOM]);
     }
 
-    fn note_read(&mut self, p: usize, k: usize, n: u64) {
-        if let Some(c) = self.stats.prof.as_deref_mut().and_then(|pf| pf.steps[p].get_mut(k)) {
-            c[1] += n;
-            c[2] = c[2].max(n);
+    fn note_read(&mut self, p: usize, k: usize, n: u64, key: &[Val]) {
+        if let Some(pf) = self.stats.prof.as_deref_mut() {
+            if let Some(c) = pf.steps[p].get_mut(k) {
+                c[1] += n;
+                c[2] = c[2].max(n);
+            }
+            if !key.is_empty() && n > 0 {
+                Hot::note(&mut pf.hot[p][k], key, n);
+            }
         }
     }
 
@@ -2799,7 +2842,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 Some((pv, pu, t)) if pv == n => a.seek(ki, &kb[..n], ver, vc, (pv, pu, t), &mut each),
                 _ => a.look(ki, &kb[..n], ver, vc, &mut each),
             }
-            cx.note_read(p, k, nr);
+            cx.note_read(p, k, nr, &kb[..n]);
         }
         Step::Tree { tree, args, known, acts, neg, at } => {
             let ix = prog.tree(*tree, arrs);
@@ -2835,7 +2878,7 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
                 }
             });
-            cx.note_read(p, k, nr);
+            cx.note_read(p, k, nr, &[]);
             // an edge open below a known parent: the parent and its ancestors reach every node
             if !tree_open(prog, arrs, *tree).is_empty() {
                 let opens = tree_open(prog, arrs, *tree);

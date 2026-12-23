@@ -50,7 +50,11 @@ pub fn main(args: Vec<String>) {
     } else {
         s.eval.rule_holes().into_iter().filter(|_| carried > 0).collect()
     };
-    let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).collect();
+    // the joins one key made N x M at, over every rule: a key asked N times that read M rows a time
+    let mut products: Vec<(&RuleCost, &PremSaid)> = all.iter().flat_map(|c| c.prems.iter().map(move |p| (c, p))).filter(|(_, p)| p.hot.as_ref().is_some_and(|h| h.0 > 1 && h.1 > h.0)).collect();
+    products.sort_by_key(|(_, p)| std::cmp::Reverse(p.hot.as_ref().map_or(0, |h| h.1)));
+    products.truncate(10);
+    let named: Vec<Sym> = all.iter().take(5).map(|c| c.rule).chain(holes.iter().take(5).map(|h| h.0)).chain(products.iter().map(|(c, _)| c.rule)).collect();
     let at = written(&mut s, &sources, &named, &copies);
     let total: u64 = all.iter().map(|c| c.work).sum();
     // a rule is worth rewriting where it spends more steps on a new fact than the world does on its average one
@@ -70,7 +74,8 @@ pub fn main(args: Vec<String>) {
             by.sort_by_key(|x| std::cmp::Reverse(*x.1));
             serde_json::json!({ "layer": l.layer, "seconds": l.to - l.from, "rounds": l.rounds, "news": l.news, "growing": l.growing, "most": by.iter().take(5).map(|(n, c)| serde_json::json!([n, c])).collect::<Vec<_>>() })
         }).collect();
-        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules, "layers": layers, "by_rule": by_rule }));
+        let products: Vec<serde_json::Value> = products.iter().map(|(c, p)| product(&s.eval.h, c, p, at.get(&c.rule))).collect();
+        println!("{}", serde_json::json!({ "ok": stopped.is_none(), "facts": facts, "steps": total, "budget": budget, "carried": carried, "holes": holed, "stopped": stopped, "rules": rules, "products": products, "layers": layers, "by_rule": by_rule }));
     } else {
         match &stopped {
             Some(w) => {
@@ -91,6 +96,13 @@ pub fn main(args: Vec<String>) {
             }
             if let Some(h) = r["hint"].as_str() {
                 println!("   {h}");
+            }
+        }
+        if !products.is_empty() {
+            println!("\nthe joins one key made N x M at (the key asked N times, M rows read a time), the largest:");
+            for (c, p) in &products {
+                let x = product(&s.eval.h, c, p, at.get(&c.rule));
+                println!("  {}, premise {}\n    {}\n    {}", x["where"].as_str().unwrap_or(""), p.at + 1, x["premise"].as_str().unwrap_or(""), x["said"].as_str().unwrap_or(""));
             }
         }
         if !holes.is_empty() {
@@ -209,6 +221,29 @@ fn said(h: &Heap, c: &RuleCost, w: Option<&Written>, copies: usize, dear: bool) 
             if copies > 1 { format!(", in {copies} copies, one for each way the views it reads unfold (each copy joins the premises they share again); the premises of its costliest copy:") } else { String::new() }),
         "premises": prems,
         "hint": hint,
+    })
+}
+
+/// A premise's hottest key said by the variables of the premise as written: `T = slot(Emitter, "fire")`.
+fn key_said(h: &Heap, p: &PremSaid, w: Option<&Written>) -> String {
+    let Some((_, _, key)) = &p.hot else { return String::new() };
+    let args = w.and_then(|w| match w.clause.body.get(p.at) { Some(Elem::Pos(l)) => Some(&l.args), _ => None });
+    key.iter().filter_map(|(c, v)| match args.and_then(|a| a.get(*c)) {
+        Some(t) if t.is_var() => { let mut o = String::new(); rofl_parse::src_term(h, *t, &mut o); Some(format!("{o} = {v}")) }
+        Some(_) => None,
+        None => Some(format!("column {} = {v}", c + 1)),
+    }).collect::<Vec<_>>().join(", ")
+}
+
+fn product(h: &Heap, c: &RuleCost, p: &PremSaid, w: Option<&Written>) -> serde_json::Value {
+    let (asks, rows, _) = p.hot.clone().unwrap_or_default();
+    let premise = w.and_then(|w| w.clause.body.get(p.at)).map_or_else(|| p.text.clone(), |e| rofl_parse::src_elem(h, e));
+    let share = (rows * 100).checked_div(p.read).unwrap_or(0);
+    serde_json::json!({
+        "id": h.name(c.rule),
+        "where": w.map_or_else(|| format!("rule {}", h.name(c.rule)), |w| format!("{}:{}", w.file, w.line)),
+        "premise": premise, "at": p.at + 1, "key": key_said(h, p, w), "asked": asks, "rows": rows, "premise_read": p.read,
+        "said": format!("at {}: asked {} times, {} rows a time, {} rows in all, {share} % of what the premise read", key_said(h, p, w), n(asks), n(rows / asks.max(1)), n(rows)),
     })
 }
 

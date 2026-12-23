@@ -146,6 +146,8 @@ pub struct PremSaid {
     pub met: u64,
     pub widest: usize,
     pub bound: String,
+    /// the key it read most rows at, a join's N x M: asked N times, the rows read there, the columns bound and values
+    pub hot: Option<(u64, u64, Vec<(usize, String)>)>,
 }
 
 pub(super) fn prem_key(b: &BodyElem) -> Option<u64> {
@@ -235,7 +237,7 @@ impl Eval {
                 };
                 let mut text = String::new();
                 canon_body_elem(&self.h, b, &mut text);
-                prems.push(PremSaid { at, text, asked: c.rows_in, read: c.read, met: c.rows_out, widest: c.widest.n, bound });
+                prems.push(PremSaid { at, text, asked: c.rows_in, read: c.read, met: c.rows_out, widest: c.widest.n, bound, hot: None });
             }
             let work: u64 = prems.iter().map(|p| p.asked + p.read).sum();
             let budget = self.cost.steps_by_rule.get(&r.id).copied().unwrap_or(0);
@@ -253,8 +255,20 @@ impl Eval {
     /// `widest`; per rule `fires` and `conc` (the facts it concluded). The rules are this world's, read by their ids.
     pub fn rule_costs_of_profile(&self, profile: &str) -> Vec<RuleCost> {
         let mut by: HashMap<String, (u64, u64, std::collections::BTreeMap<usize, [u64; 4]>)> = HashMap::new();
+        let mut hot: HashMap<(String, usize), (u64, u64, Vec<(usize, String)>)> = HashMap::new();
+        for line in profile.lines().filter(|l| l.starts_with("hot[profile](")) {
+            // hot[profile](Id, K, Asks, Rows, "C=V; C=V")
+            let body = line.trim_end_matches('.').trim_start_matches("hot[profile](").trim_end_matches(')');
+            let mut it = body.splitn(5, ", ");
+            let (Some(id), Some(k), Some(a), Some(r), Some(lit)) = (it.next(), it.next(), it.next(), it.next(), it.next()) else { continue };
+            let (Ok(k), Ok(a), Ok(r)) = (k.parse::<usize>(), a.parse::<u64>(), r.parse::<u64>()) else { continue };
+            let lit = lit.strip_prefix('"').and_then(|l| l.strip_suffix('"')).unwrap_or(lit).replace("\\\"", "\"").replace("\\\\", "\\");
+            let key = lit.split("; ").filter_map(|cv| cv.split_once('=')).filter_map(|(c, v)| Some((c.parse().ok()?, v.to_string()))).collect();
+            hot.insert((id.to_string(), k), (a, r, key));
+        }
         for fact in profile.split(". ").flat_map(|x| x.split(".\n")) {
             let fact = fact.trim().trim_end_matches('.');
+            if fact.starts_with("hot[profile](") { continue; }
             let Some((rel, args)) = fact.split_once("[profile](") else { continue };
             let args: Vec<&str> = args.trim_end_matches(')').split(", ").collect();
             let num = |i: usize| args.get(i).and_then(|a| a.parse::<u64>().ok());
@@ -275,7 +289,8 @@ impl Eval {
                 if let Some(b) = r.clause.body.get(k - 1) {
                     canon_body_elem(&self.h, b, &mut text);
                 }
-                PremSaid { at: k - 1, text, asked: c[0], read: c[1], met: c[2], widest: c[3] as usize, bound: String::new() }
+                let hot = hot.get(&(self.h.name(r.id).to_string(), *k)).cloned();
+                PremSaid { at: k - 1, text, asked: c[0], read: c[1], met: c[2], widest: c[3] as usize, bound: String::new(), hot }
             }).collect();
             let work: u64 = prems.iter().map(|p| p.asked + p.read).sum();
             if work > 0 {
@@ -289,8 +304,8 @@ impl Eval {
 
 /// The relations the profile writes, all in the book `profile`; a rule that reads one of them asks for the profile.
 /// The book is shared with rules/profile.rofl, which reads the store's shape there under other names.
-const PROFILE_RELS: [&str; 25] =
-    ["bytes", "peak_bytes", "peak_rule", "fires", "conc", "fresh", "fresh_whole", "again", "delta_fires", "activation", "written_order", "order", "width", "width_at", "read", "yield", "widest", "rows", "base", "distinct", "selects", "picks", "program", "kernel_premise", "kernel_head"];
+const PROFILE_RELS: [&str; 26] =
+    ["bytes", "peak_bytes", "peak_rule", "fires", "conc", "fresh", "fresh_whole", "again", "delta_fires", "activation", "written_order", "order", "width", "width_at", "read", "yield", "widest", "rows", "base", "distinct", "selects", "picks", "program", "kernel_premise", "kernel_head", "hot"];
 
 impl Eval {
     /// Whether a rule reads the book `profile` and the world was given no profile: then the evaluation is written

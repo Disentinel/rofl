@@ -3,14 +3,14 @@
 use crate::mesh::eval::Prof;
 use crate::mesh::plan::{Program, Step, B, T};
 use crate::mesh::val::{self, Val};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use crate::mesh::HashSet;
 use std::fmt::Write;
 
 /// The profile's relations: a rule that reads one of them asks for the profile.
-pub const RELS: [&str; 26] = [
+pub const RELS: [&str; 27] = [
     "bytes", "peak_bytes", "peak_rule", "fires", "conc", "fresh", "fresh_whole", "again", "delta_fires", "activation", "written_order", "order", "width",
-    "width_at", "read", "yield", "widest", "rows", "base", "distinct", "selects", "picks", "program", "kernel_premise", "kernel_head", "spent",
+    "width_at", "read", "yield", "widest", "rows", "base", "distinct", "selects", "picks", "program", "kernel_premise", "kernel_head", "spent", "hot",
 ];
 
 pub fn asked(name: &str) -> bool {
@@ -27,6 +27,8 @@ struct Rule {
     body: usize,
     /// per written premise: partial rows that reached it, rows read, rows that left it, the widest read
     prem: BTreeMap<usize, [u64; 4]>,
+    /// per written premise the keys it read most rows at: (column, value) pairs bound, asks, rows
+    hot: BTreeMap<usize, HashMap<Vec<(usize, Val)>, (u64, u64)>>,
     orders: BTreeSet<(usize, Vec<usize>)>,
 }
 
@@ -88,6 +90,18 @@ pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)],
             if matches!(st, Step::Test { .. } | Step::Let { .. }) {
                 continue;
             }
+            if let Step::Look { arr, .. } = st {
+                let cols = &prog.arrs[*arr].key;
+                let hot = e.hot.entry(at + 1).or_default();
+                for pf in profs {
+                    for h in pf.hot.get(p).and_then(|x| x.get(k)).into_iter().flatten() {
+                        let key: Vec<(usize, Val)> = cols.iter().copied().zip(h.key[..h.n as usize].iter().copied()).collect();
+                        let c = hot.entry(key).or_default();
+                        c.0 += h.asks;
+                        c.1 += h.rows;
+                    }
+                }
+            }
             let c = e.prem.entry(at + 1).or_default();
             c[0] += reached(k);
             c[1] += sum(&|pf| pf.steps[p][k][1]);
@@ -140,6 +154,14 @@ pub fn text(prog: &Program, profs: &[&Prof], results: &[(usize, u64, Vec<u64>)],
             let _ = writeln!(out, "width[profile]({id}, {k}, {}). read[profile]({id}, {k}, {}). yield[profile]({id}, {k}, {}).", c[0], c[1], c[2]);
             if c[3] > 0 {
                 let _ = writeln!(out, "widest[profile]({id}, {k}, {}).", c[3]);
+            }
+        }
+        // the key each premise read most rows at, a join's N x M: asked N times, M rows a time
+        for (k, hot) in &r.hot {
+            if let Some((key, (asks, rows))) = hot.iter().max_by_key(|(key, c)| (c.1, std::cmp::Reverse(*key))) {
+                let said: Vec<String> = key.iter().map(|(c, v)| format!("{c}={}", show(*v))).collect();
+                let lit = show(val::dict().str(&said.join("; ")));
+                let _ = writeln!(out, "hot[profile]({id}, {k}, {asks}, {rows}, {lit}).");
             }
         }
         for (at, ks) in &r.orders {
