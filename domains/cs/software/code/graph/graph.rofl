@@ -73,9 +73,11 @@ tail[graph](X, T2) :- tail[graph](X, T), N is str_segs(T, "/"), N > 1, H is str_
 exact_read[graph](Spec) :- module_ref[value](M, Spec), file_of[code](M, P), exact_file[code](P).
 plain_read[graph](Spec) :- module_ref[value](M, Spec), file_of[code](M, P), not exact_file[code](P).
 exact_hit[graph](Spec) :- exact_read[graph](Spec), not plain_read[graph](Spec), unit_name[graph](Spec).
-mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](U, Spec), unit_name[graph](U), not exact_hit[graph](Spec), not exact_spec[code](Spec).
-mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](Spec, U), unit_name[graph](U), not exact_hit[graph](Spec), not exact_spec[code](Spec).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](U, Spec), unit_name[graph](U), not exact_hit[graph](Spec), not exact_spec[code](Spec), not whole_spec[code](Spec, _).
+mod_hit[graph](Spec, U) :- spec[graph](Spec), tail[graph](Spec, U), unit_name[graph](U), not exact_hit[graph](Spec), not exact_spec[code](Spec), not whole_spec[code](Spec, _).
 mod_hit[graph](Spec, Spec) :- exact_hit[graph](Spec).
+-- a spec the language itself resolved to one unit (whole_spec[code]: JavaScript's `./m`, read from the folder of the file that writes it)
+mod_hit[graph](Spec, U) :- whole_spec[code](Spec, U).
 mod_hit[graph](Spec, Spec) :- spec[graph](Spec), exact_spec[code](Spec), unit_name[graph](Spec).
 mod_hits[graph](Spec, N) :- mod_hit[graph](Spec, _), N is count(U : mod_hit[graph](Spec, U)).
 resolves_mod[graph](Spec, U) :- mod_hit[graph](Spec, U), mod_hits[graph](Spec, 1).
@@ -93,6 +95,9 @@ is_target[graph](B) :- target[type](_, B).
 declares[graph](S, Name, D) :- target[value](D, B), binds[value](B, Name), not has[value](_, D), scope_of[code](D, S).
 declares[graph](S, Name, D) :- target[type](D, B), binds[type](B, Name), scope_of[code](D, S).
 declares[graph](S, Name, B) :- binds[value](B, Name), not is_target[graph](B), scope_of[code](B, S).
+-- but a member of a namespace is a name of the body it is written in (TypeScript's `namespace N { function f() {} }`), where the
+-- namespace has a scope of its own; one written at the root of the file is read through its owner alone
+declares[graph](S, Name, D) :- has[value](O, D), decl[value](O, namespace), name_of[graph](D, Name), scope_of[code](D, S), not program[tree](S, _).
 declared_in[graph](S, Name) :- declares[graph](S, Name, _).
 
 reads[graph](N, Name) :- ref[value](N, Name).
@@ -550,6 +555,22 @@ qname[graph](D, Q) :- contains[graph](P, D), program[tree](P, F), name_of[graph]
 qname[graph](D, Q) :- qname[graph](O, QO), contains[graph](O, D), is_symbol[graph](O), name_of[graph](D, N), Q is concat(QO, concat(".", N)).
 --   call_named[graph](From, To, How, Line)   a call, by the names of its caller and its callee
 call_named[graph](A, B, How, Line) :- caller[graph](F, C), call_to[graph](C, G, How), qname[graph](F, A), qname[graph](G, B), at[tree](C, _, Line).
+-- BY NAME, EACH CALL AT ITS PLACE, as @js and @rust say it: every column but the name is a node, so an answer says each at
+-- File:Line with its text. The name is the symbol's own (`dispose`) or with the symbol that holds it (`ZipFile.dispose`)
+--   callers[graph](Name, C, F)   every call C of a symbol called Name, in the function (or file) F
+--   callees[graph](Name, C, G)   every call C written in a function called Name, and the symbol G it reaches
+--   defined[graph](Name, D)      where a symbol called Name is declared
+called_as[graph](D, N)  :- symbol[graph](D, _, N).
+called_as[graph](D, ON) :- symbol[graph](D, _, N), contains[graph](O, D), symbol[graph](O, _, H), ON is concat(H, concat(".", N)).
+callers[graph](Name, C, F) :- called_as[graph](G, Name), call_to[graph](C, G, _), caller[graph](F, C).
+callees[graph](Name, C, G) :- called_as[graph](F, Name), caller[graph](F, C), call_to[graph](C, G, _).
+defined[graph](Name, D) :- called_as[graph](D, Name).
+--   guess[graph](Name, C, G, N)  the call C of Name is placed by its name alone, and G is one of the N symbols it may mean. With N = 1 it
+--                                is a by_name edge too; a file added with one more symbol of the name takes that edge away
+--                                (two candidates are no answer) and leaves the guess, now of 2: a guess stays as the corpus grows
+view guess(Name, C, G, N).
+guess[graph](Name, C, G, 1) :- call_to[graph](C, G, by_name), callee_name[graph](C, Name).
+guess[graph](Name, C, G, N) :- unresolved[graph](C, ambiguous), callee_name[graph](C, Name), named[graph](Name, N), live[graph](G, _, Name).
 
 -- HOW MUCH OF THE CORPUS IS JOINED -----------------------------------------------------------------------------------
 

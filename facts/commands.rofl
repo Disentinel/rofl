@@ -107,7 +107,7 @@ command_note("bench", "`[-- --write]`   the reference benchmark: vscode at a pin
 -- ====================================================================
 
 knob_shown("ROFL_JOBS", 0).
-knob_note("ROFL_JOBS", "env", "worker processes of the pooled runs (`npm test`, `whycheck`); by default the cores less two. Set 3 on a shared machine").
+knob_note("ROFL_JOBS", "env", "worker processes of the pooled runs (`npm test`, `whycheck`); by default the cores less two. Set 3 on a shared machine. The engine (every verb) and the scanners take no more workers than it either; by themselves they take the cores the process may use (affinity, cgroup) and say it on stderr where that is fewer than the machine's").
 
 knob_shown("ROFL_PROFILE", 1).
 knob_note("ROFL_PROFILE", "env", "the cargo profile whose binaries the scripts run: `release` (default) or `fast`. `breaks` belongs to the fault harness, never set it by hand").
@@ -172,6 +172,10 @@ command_shown("refine", 28).
 command_note("refine", "`-- <files> [--out F]`   the refine loop over a world: ask (the order and width of every rule, from the profile), reflect (models/engine/plan.rofl beside models/engine/profile.rofl in a world of its own: the plan facts and the width each forecasts), refine (the facts written to F, or stdout, to travel with the model), ask again (the width under them); the report on stderr sets before, forecast and after side by side and marks a plan that cost more `worse`; `-- --check` runs it over examples/checks/plan-world.rofl and judges it; needs `cargo build --release` in rust/. The agent's skill for the loop is .claude/skills/refine-plan/SKILL.md").
 command_shown("ci:cost", 29).
 command_note("ci:cost", "`[-- --check]`   what CI costs and what this tree does to it, as facts and models over them: the workflows (scanners/gh_actions.py) and the form of the gates (scanners/ci_cost.ts) from the tree, priced by the ci-cost-worlds and ci-cost-breaks artifacts of the last run on main (gh), the last runs of ci.yml (scanners/gh_runs.py); models/process/ci/cost.rofl says where the time goes (commits run twice, runs held open, the gates forecast beside what they took) and gate.rofl the invariants of CI: a gate grown past what it may, a world past the TypeScript cap, a fault that runs away, a commit run twice. `--check`, the first job of ci.yml, exits 1 on one broken and not accepted in models/process/ci/accepted.rofl; on the TypeScript engine, no build").
+command_shown("test:nb", 31).
+command_note("test:nb", "`-- --only PATTERN` one check, `-- --shard I/3` a third   the notebook's behavioural gate (scripts/nb_check.ts): the example notebooks by exit code and answers, planted defects that must turn them red, and what V8 observes against what the JS model says; a value the model is known to miss is named in GAPS beside its worklist item, and a gap that opens or closes is a red (job `notebook` of CI)").
+command_shown("test:lsp", 32).
+command_note("test:lsp", "what the language server says of every `.rofl` and `.rofl.md` of the tree (an error only where one is expected, with why), and over stdio with a defect planted in each feature; about a minute and a half, on Node alone (job `editor` of CI); `-- --all` sweeps docs/ too").
 command_shown("test:vscode", 32).
 command_note("test:vscode", "the extension in VS Code (`cd vscode && npm ci` once; ROFL_VSCODE=<code binary>, under `xvfb-run -a` on Linux); its first step, vscode/test/thin.ts, holds the extension a thin client: `rofl ask 'breach(P, G)' models/process/loads.rofl F` over the facts scanners/loads.ts writes of the tree's imports is empty, and `why loaded(extension_host, G)` is the chain by which a file gets in").
 command_shown("migrate", 33).

@@ -9,6 +9,7 @@ to_expected("LogicDriver.delete", 19).
 to_expected("QueueService.add", 20). to_expected("QueueService.add", 21).
 to_asked(Q) :- to_expected(Q, _).
 to_called(Q, L) :- to_asked(Q), callers[code](Q, C, _), at[tree](C, "src/service.ts", L).
+to_called(Q, L) :- to_asked(Q), callers_unsure[code](Q, C, _), at[tree](C, "src/service.ts", L).
 to_missing(Q, L) :- to_expected(Q, L), not to_called(Q, L).
 to_extra(Q, L)   :- to_called(Q, L), not to_expected(Q, L).
 

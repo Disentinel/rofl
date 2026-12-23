@@ -14,7 +14,7 @@ Reads:
 
 - from js-dataflow, in the flow: [tried](js-dataflow.rofl.md#tried)
 - from js-search, in the search: [does](js-search.rofl.md#does)
-- from js-text: [arg](js-text.rofl.md#arg), [callee](js-text.rofl.md#callee), [cls](js-text.rofl.md#cls), [is_fn](js-text.rofl.md#is_fn), [param](js-text.rofl.md#param), [slot_fn](js-text.rofl.md#slot_fn), [takes](js-text.rofl.md#takes), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_cb](js-text.rofl.md#x_cb), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_nargs](js-text.rofl.md#x_nargs), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
+- from js-text: [arg](js-text.rofl.md#arg), [callee](js-text.rofl.md#callee), [cls](js-text.rofl.md#cls), [is_fn](js-text.rofl.md#is_fn), [param](js-text.rofl.md#param), [takes](js-text.rofl.md#takes), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_cb](js-text.rofl.md#x_cb), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_nargs](js-text.rofl.md#x_nargs), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
 - from js-walk: [enters](js-walk.rofl.md#enters), [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok](js-walk.rofl.md#tok)
 
 `does`(X, wait(Y)), in the walk if [`x_await`](js-text.rofl.md#x_await)(Y, X).
@@ -30,10 +30,7 @@ Reads:
    - [`is_fn`](js-text.rofl.md#is_fn)(F);
    - unless [`x_async`](js-text.rofl.md#x_async)(F);
    - unless [`x_gen`](js-text.rofl.md#x_gen)(F);
-2. if [`cls`](js-text.rofl.md#cls)(F);
-3. if [`slot_fn`](js-text.rofl.md#slot_fn)(F, something).
-
-`up`(S, F), in the walk if [`slot_fn`](js-text.rofl.md#slot_fn)(S, F) and [`sync`](#sync)(F).
+2. if [`cls`](js-text.rofl.md#cls)(F).
 
 <a id="comes"></a>`comes`(X, F) either:
 
@@ -196,7 +193,7 @@ Reads:
    - [`on_reject`](#on_reject)(M, X, I);
    - Y is wait(Z).
 
-> a wait that goes through a slot: `w(T)` stands for all who wait there
+> a wait that goes through a function asked once: `w(T)` stands for all who wait there
 
 <a id="waits"></a>`waits`(T) either:
 

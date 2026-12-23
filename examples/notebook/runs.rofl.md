@@ -27,21 +27,21 @@ hit_in(G, Tag) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U
                   arg_at[flow](C, 0, T), ast_value[code](T, Tag), nearest_fn[code](G, C).
 reach(F, F) :- probe(_, F).
 reach(F, H) :- reach(F, G), calls[code](G, H).
-ran(P, Tag)  :- probe(P, F), reach(F, G), hit_in(G, Tag).
-may_fail(P)    :- probe(P, F), may_throw[code](F).
+hits(P, Tag)  :- probe(P, F), reach(F, G), hit_in(G, Tag).
+fails_in(P)    :- probe(P, F), may_throw[code](F).
 writes(P)    :- probe(P, F), eff_latent[flow](F, write, local).
 builtin(Obj, Key) :- selects[flow](N, Key), object_of[code](N, O), ast_name[code](O, Obj),
                      prototype_of[flow](O, function), lib_member(function, Key, _).
 
-? ran(P, Tag)
-? may_fail(P)
+? hits(P, Tag)
+? fails_in(P)
 ? writes(P)
 ? builtin(Obj, Key)
 
-never ran(P, "never")
-never ran(P, "timeout")
-never ran(P, "then")
-never may_fail("viaThen")
-never may_fail("catchesForEach")
-never may_fail("rejectsInExecutor")
+never hits(P, "never")
+never hits(P, "timeout")
+never hits(P, "then")
+never fails_in("viaThen")
+never fails_in("catchesForEach")
+never fails_in("rejectsInExecutor")
 ```

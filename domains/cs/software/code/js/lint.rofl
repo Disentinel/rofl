@@ -401,7 +401,6 @@ shape_ok(pat_src, twin_bodies, "alias_of_a_role: the walk names what the text sa
 shape_ok(returns_own, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(runs_any, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(site, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
-shape_ok(sure, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(sync, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(takes, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
 shape_ok(thing, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
@@ -461,3 +460,15 @@ shape_ok(read_runs, twin_bodies, "a write that a setter takes is a run of it, an
 lint_no_instance(folded, "the function handed to `reduce` is written in that call, so it has one call").
 lint_no_instance(fold_of, "a value that goes through the call the rule names, never a function run by it").
 lint_no_instance(weak_call, "a call of a WeakMap's method and the declaration of the map: what one object put is not told from what another did").
+shape_ok(captures_this, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
+shape_ok(own_run, instances_meet, "names_the_instance: a class and the calls its own bodies make; the object is told apart by `ran`, which every reader joins. Read from the text of the rule, rows not measured").
+shape_ok(into, instances_meet, "names_the_instance: the object in the middle is said with the job, `own_key` is a place of `this` in one body. Read from the text of the rule, rows not measured").
+shape_ok(filled_with, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(dk_reach, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(kref, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(list_use, instances_meet, "names_the_instance: one field and the names it is given in one body; the object is the one the receiver is. Read from the text of the rule, rows not measured").
+shape_ok(takes, instances_meet, "known_loss: a value kept in a container by a key comes to every place the key is asked at; the key is one object, the container is not told from another that has the same key").
+shape_ok(settled, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own, a premise an arm. Read from the text of the rule, rows not measured").
+shape_ok(host_list, twin_bodies, "alias_of_a_role: a list of the language, an arm for each way one is written; whole_expr shares one arm").
+shape_ok(whole_expr, twin_bodies, "alias_of_a_role: host_list shares one arm").
+lint_no_instance(list_call, "a call and the field whose list it is made on, both written at one place").

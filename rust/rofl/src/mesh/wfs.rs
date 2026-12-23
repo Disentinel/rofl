@@ -155,13 +155,13 @@ fn round_by(flag: &str, lower: bool, given: &Rows, n: usize) -> Result<Rows, Str
         argv.push("--wfs-lower".into());
     }
     let ok = super::round_run(argv);
-    let out = std::fs::read_to_string(&o).unwrap_or_default();
+    let out = std::fs::read_to_string(&o);
     let _ = std::fs::remove_file(&a);
     let _ = std::fs::remove_file(&o);
     if let Err(st) = ok {
         return Err(format!("a round {flag} failed ({st})"));
     }
-    Ok(rows_of(&out))
+    Ok(rows_of(&out.map_err(|e| format!("what a round {flag} found: {}: {e}", o.display()))?))
 }
 
 /// The assumption a round's conclusions make: the rows of each negated relation, under the names negations read.
@@ -319,12 +319,13 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
     }
     cmd.extend(["--world".to_string(), boot, f.to_string(), "--below-of".into(), r.to_string_lossy().into_owned(), o.to_string_lossy().into_owned()]);
     let st = super::round_run(cmd);
-    let out = std::fs::read_to_string(&o).unwrap_or_default();
+    let out = std::fs::read_to_string(&o);
     let _ = std::fs::remove_file(&r);
     let _ = std::fs::remove_file(&o);
     if let Err(st) = st {
         return Err(format!("the world below did not evaluate ({st})"));
     }
+    let out = out.map_err(|e| format!("what the world below found: {}: {e}", o.display()))?;
     // each relation fed is input here, declared so
     let rows = rows_of(&out);
     if let Some((_, cut)) = rows.iter().find(|(n, _)| n.as_str() == BELOW_CUT) {

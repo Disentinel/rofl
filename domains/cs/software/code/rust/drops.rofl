@@ -48,49 +48,49 @@ rs_hands_over("unwrap"). rs_hands_over("expect"). rs_hands_over("unwrap_or_else"
 rs_hands_over("map_err"). rs_hands_over("into_iter"). rs_hands_over("into_inner"). rs_hands_over("ok_or"). rs_hands_over("ok_or_else").
 rs_hands_over("err"). rs_hands_over("unwrap_or_default"). rs_hands_over("collect").
 -- a binding: a `let`, a loop over what is owned, a parameter taken by value
-owns_val[rust](B, D) :- assign[value](_, B, V), binder[rust](B), owns_val[rust](V, D).
+owns_val[rust](B, D) :- assign[value](_, B, V), names_val[rust](B), owns_val[rust](V, D).
 owns_val[rust](B, D) :- iterates[value](_, B, V), owns_val[rust](V, D).
 owns_val[rust](P, D) :- decl[value](P, param), declared[value](P, T), holds_ty[rust](T, D), droppable[rust](D).
 owns_val[rust](X, D) :- pattern_elem[value](P, _, X), owns_val[rust](P, D).
 
 -- a name that moves its value on
-moved_from[rust](N) :- handed_on[rust](N), ref[value](N, _).
-handed_on[rust](X)  :- mark[value](C, call), nth[tree](C, _, X), not macro_call[rust](C).
-handed_on[rust](X)  :- macro_word[rust](M, "vec!"), nth[tree](M, _, X).
-handed_on[rust](X)  :- assign[value](_, _, X).
-handed_on[rust](X)  :- mark[value](O, object), has[value](O, F), value[value](F, X).
-handed_on[rust](X)  :- given_back[rust](_, X).
-handed_on[rust](X)  :- exits[value](R, _), returned_by[rust](R, X).
-handed_on[rust](X)  :- handed_on[rust](N), gives[value](N, X).
-handed_on[rust](X)  :- std_recv_of[rust](C, X, Name), rs_hands_over(Name).
-handed_on[rust](X)  :- iterates[value](_, _, X).
-handed_on[rust](X)  :- rs_k[ast_rs](N, try_expression), passes[value](N, X).
+moved_from[rust](N) :- moved_on[rust](N), ref[value](N, _).
+moved_on[rust](X)  :- mark[value](C, call), nth[tree](C, _, X), not macro_call[rust](C).
+moved_on[rust](X)  :- macro_word[rust](M, "vec!"), nth[tree](M, _, X).
+moved_on[rust](X)  :- assign[value](_, _, X).
+moved_on[rust](X)  :- mark[value](O, object), has[value](O, F), value[value](F, X).
+moved_on[rust](X)  :- given_back[rust](_, X).
+moved_on[rust](X)  :- exits[value](R, _), returned_by[rust](R, X).
+moved_on[rust](X)  :- moved_on[rust](N), gives[value](N, X).
+moved_on[rust](X)  :- std_recv_of[rust](C, X, Name), rs_hands_over(Name).
+moved_on[rust](X)  :- iterates[value](_, _, X).
+moved_on[rust](X)  :- rs_k[ast_rs](N, try_expression), passes[value](N, X).
 returned_by[rust](R, X) :- rs_k[ast_rs](R, return_expression), nth[tree](R, _, X).
 macro_call[rust](C) :- rs_k[ast_rs](C, macro_invocation).
 moves_away[rust](B) :- moved_from[rust](N), denotes[rust](N, B).
-binder[rust](B)     :- binds[value](B, _), not self_of[rust](_, B), not fn_item[rust](B).
-binder[rust](B)     :- decl[value](B, param).
-binder[rust](B)     :- pattern_elem[value](_, _, B).
+names_val[rust](B)     :- binds[value](B, _), not self_of[rust](_, B), not fn_item[rust](B).
+names_val[rust](B)     :- decl[value](B, param).
+names_val[rust](B)     :- pattern_elem[value](_, _, B).
 -- `fn close(self)`: the function's own, unless its body moves it on
 owns_val[rust](S, D) :- self_of[rust](F, S), in_impl[rust](I, F), declared[value](I, Tn), holds_ty[rust](Tn, D), droppable[rust](D).
 self_of[rust](F, S)  :- fn_item[rust](F), child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter), not attr[ast_rs](S, token, "&").
 drops[rust](Bo, G)   :- self_of[rust](F, S), body[value](F, Bo), not moves_away[rust](F), owns_val[rust](S, D), drops_by[rust](D, G).
 
 drops[rust](Bo, G) :- param[value](F, _, P), body[value](F, Bo), owns_val[rust](P, D), not moves_away[rust](P), drops_by[rust](D, G).
-drops[rust](B, G) :- binder[rust](B), not decl[value](B, param), owns_val[rust](B, D), not moves_away[rust](B), drops_by[rust](D, G).
+drops[rust](B, G) :- names_val[rust](B), not decl[value](B, param), owns_val[rust](B, D), not moves_away[rust](B), drops_by[rust](D, G).
 drops[rust](X, G) :- ends_drop[rust](C), nth[tree](C, 0, X), owns_val[rust](X, D), drops_by[rust](D, G).
 ends_drop[rust](C) :- callee[value](C, F), rs_path_end[rust](F, "drop"), not denoted[rust](F).
 -- `*x = new`, `self.f = new`: what stood there
-drops[rust](P, G) :- assign[value](_, P, V), place[rust](P), owns_val[rust](V, D), drops_by[rust](D, G).
+drops[rust](P, G) :- assign[value](_, P, V), stood_at[rust](P), owns_val[rust](V, D), drops_by[rust](D, G).
 -- what a call made for one look: `made().size`, `made().name()` where name takes `&self`
 drops[rust](X, G) :- looked_at[rust](X), owns_val[rust](X, D), drops_by[rust](D, G).
 looked_at[rust](X) :- mark[value](X, call), asks_of[rust](N, X, _), not callee_node[rust](N).
 looked_at[rust](X) :- mark[value](X, call), asks_of[rust](N, X, _), callee[value](C, N), tcall[rust](C, G), by_ref_self[rust](G).
 by_ref_self[rust](G) :- fn_item[rust](G), child[ast_rs](G, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter), attr[ast_rs](S, token, "&").
-place[rust](P) :- member[value](P, _, _).
-place[rust](P) :- unary[value](P, "*", _).
-place[rust](P) :- member_expr[value](P, _, _).
-place[rust](P) :- ref[value](P, _), denotes[rust](P, _).
+stood_at[rust](P) :- member[value](P, _, _).
+stood_at[rust](P) :- unary[value](P, "*", _).
+stood_at[rust](P) :- member_expr[value](P, _, _).
+stood_at[rust](P) :- ref[value](P, _), denotes[rust](P, _).
 -- a step of a block that makes a value and keeps it nowhere
 drops[rust](X, G) :- step_alone[rust](X), owns_val[rust](X, D), drops_by[rust](D, G).
 step_alone[rust](X) :- rs_k[ast_rs](S, expression_statement), child[ast_rs](S, c, 0, X), attr[ast_rs](S, token, ";").
