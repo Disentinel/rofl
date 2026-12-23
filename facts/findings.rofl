@@ -16948,6 +16948,15 @@ recorded(f_a_known_gap_is_held_exact, "2026-12-23").
 addressed_by(f_a_known_gap_is_held_exact, "scripts/nb_check.ts").
 finding_note(f_a_known_gap_is_held_exact, "Where a model is checked against an oracle (the notebooks against V8) and is known to fall short, the check names each missing value beside the worklist item that is to close it, and holds the list exact: one more missing is a regression, one fewer is a gap closed and has to be struck out. A check left red says neither, and a count pinned alone lets one gap close while another opens.").
 
+finding(f_an_unreadable_journal_read_as_an_empty_one, defect).
+recorded(f_an_unreadable_journal_read_as_an_empty_one, "2026-12-23").
+addressed_by(f_an_unreadable_journal_read_as_an_empty_one, "rust/rofl/src/adapter.rs").
+addressed_by(f_an_unreadable_journal_read_as_an_empty_one, "rust/rofl/tests/dispatch.rs").
+addressed_by(f_an_unreadable_journal_read_as_an_empty_one, "rust/rofl/src/mesh/wfs.rs").
+finding_note(f_an_unreadable_journal_read_as_an_empty_one, "The journal of `does` was opened by read_to_string(..).unwrap_or_default(): one byte that is not UTF-8, or a file this user may append to and not read, and the engine took it for an empty journal and sent every permitted want a second time (one approved move of an issue, two calls of the tracker). Only a journal that is not there is empty now; any other failure refuses the dispatch and names the file. The same shape stood where mesh reads what a round of its own found (round_by and below of mesh/wfs.rs): a file that could not be read was a round that found nothing. Named by korsai 0.17.0 (github.com/PfauLabs/korsai, a linter on rustc_driver), rule silent-error, one of its 94 rows over this tree; 20 of the 94 only clean up temporary files. A default in place of an error is right only where the caller cannot tell the two apart and does not need to.").
+finding(f_rustc_can_say_every_call_of_the_engine, insight).
+recorded(f_rustc_can_say_every_call_of_the_engine, "2026-12-23").
+finding_note(f_rustc_can_say_every_call_of_the_engine, "A driver of rustc (korsai 0.17.0) writes every reference of the workspace as the compiler resolved it, in 49 s: over rust/rofl/src 10 436 pairs of a function and a function it names, the ones no test runs included. Against them @rust 1.0.0 finds 9 996 (95.8 %); of the 440 it misses 159 are the function `orig` that the macro brk! writes, 67 a trait's method where the model names the impl. A run under callgrind says only what ran, so it cannot show a pair the model makes up; here 412 are seen, most of them a method of a container given to the type it holds (HashMap<u32, OMap>::clear read as OMap::clear). A local that has the name of a module hides the module at the head of a path (`fn a(ck: u32) { ck::read(ck) }`), at least 20 pairs.").
 finding(f_the_js_model_on_code_of_another_style, measure).
 recorded(f_the_js_model_on_code_of_another_style, "2026-12-23").
 addressed_by(f_the_js_model_on_code_of_another_style, "domains/cs/software/code/js/record/run.ts").
