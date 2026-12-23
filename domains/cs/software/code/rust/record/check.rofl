@@ -23,3 +23,18 @@ drops[seen](F, G)          :- drops[rust](B, G), fn_around[rust](F, B).
 n[seen](dropped, F, 0, G)  :- dropped[ran](F, G), drops[seen](F, G).
 n[seen](kept, F, 0, G)     :- dropped[ran](F, G), not drops[seen](F, G).
 n[seen](undropped, F, 0, G) :- drops[seen](F, G), entered[ran](F), not dropped[ran](F, G).
+-- of what no test saw: the call the compiler wrote for the types it knows, and the site it compiled for others than the one named
+built_pair[seen](F, G)     :- built[ran](F, _, G).
+n[seen](compiled, F, L, G) :- n[seen](unseen, F, L, G), built_pair[seen](F, G).
+-- a call the compiler cannot write by name: through `dyn`, and by the library of a function handed to it
+n[seen](indirect, F, L, G) :- n[seen](unseen, F, L, G), not built_pair[seen](F, G), by_table[seen](C, G), fn_around[rust](F, C), line[ast_rs](C, L).
+by_table[seen](C, G) :- given_run[rust](C, G), not crun_at[rust](C).
+by_table[seen](C, G) :- asks_tr[rust](C, t(Tr, none), _, _), is_trait[rust](Tr), sent[rust](C, G).
+by_table[seen](C, G) :- asks_tr[rust](C, s(W, _), w(W), _), sent[rust](C, G).
+-- a function the compiler writes into its caller, always: neither the run nor the binary has a call of it to see
+n[seen](inlined, F, L, G) :- n[seen](unseen, F, L, G), always_in[seen](G), not called_once[seen](G).
+always_in[seen](G) :- decorated[value](At, G), child[ast_rs](At, arg, _, X), attr[ast_rs](X, text, "always").
+called_once[seen](G) :- built[ran](_, _, G).
+called_once[seen](G) :- run[ran](_, _, G, _).
+-- a call the model says it may be, and not that it is
+n[seen](unsure, F, L, G) :- n[seen](missed, F, L, G), unsure[rust](C, G), fn_around[rust](F, C), line[ast_rs](C, L).

@@ -4,3 +4,4 @@ pub mod traits;
 pub mod calls;
 pub mod drops;
 pub mod fails;
+pub mod generics;

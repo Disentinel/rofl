@@ -1,8 +1,11 @@
 // seen.ts — callgrind's record read against the tree of the same sources: which function called which, at which line.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 type Fn = { id: string; file: string; from: number; to: number; name: string };
+
+const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f)));
 
 export function seen(log: string, dir: string, tree: string) {
   // the functions of the sources, by file and line
@@ -82,7 +85,23 @@ export function seen(log: string, dir: string, tree: string) {
       pairs.set(k, (pairs.get(k) ?? 0) + n);
     }
   }
-  const facts = [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
+  // what the compiler wrote into the binaries that ran, run or not: which function calls which, for the types it made it for
+  const built = new Set<string>();
+  for (const bin of bins(log)) {
+    const calls: [Fn, string, number, string][] = [], start = new Map<string, Fn | undefined>();
+    let sym = '', f: Fn | undefined, file = '', l = 0, fresh = false;
+    for (const s of execFileSync('objdump', ['-d', '-l', '--no-show-raw-insn', bin], { encoding: 'latin1', maxBuffer: 2 ** 31 - 1 }).split('\n')) {
+      if (s[0] === '/') {
+        const c = s.lastIndexOf(':'); file = s.slice(0, c); l = parseInt(s.slice(c + 1));
+        if (fresh) { const at = local(file); f = at ? inner(at, l) : undefined; start.set(sym, f); fresh = false; }
+      } else if (s[0] === ' ') {
+        const m = f && /\tcall\s+[0-9a-f]+ <([^>+]+)>/.exec(s), at = m && local(file);
+        if (m && at) calls.push([inner(at, l) ?? f!, sym, l, m[1]]);
+      } else { const m = /^[0-9a-f]+ <(.+)>:$/.exec(s); if (m) { sym = m[1]; fresh = true; f = undefined; } }
+    }
+    for (const [f, , l, to] of calls) { const g = start.get(to); if (g && !/^_RNC|7b\$closure/.test(to) && !(f === g && l === f.from)) built.add(`"${f.id}", ${l}, "${g.id}"`); }
+  }
+  const facts = [...built].map((k) => `built[ran](${k}).\n`).join('') + [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
   const code = new Map<string, string[]>();
   const show = (id: string, l?: number) => {
     const f = byId.get(id); if (!f) return id;
