@@ -132,7 +132,6 @@ shape_ok(ty, twin_bodies, "two_words: the shared body is one of the ways to be t
 shape_ok(ty_applied, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(type_node, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(written_through, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
-shape_ok(fn_gives, word_first, "one_row: the premise entered by a word is a table of the library, one row a word").
-shape_ok(implicit, word_first, "one_row: the premise entered by a word is a table of the library, one row a word").
-shape_ok(eff_ask, word_first, "one_row: G is a function, and it is read for what it does to a field, a row or two").
 shape_ok(composes, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(reached, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
+shape_ok(starts, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").

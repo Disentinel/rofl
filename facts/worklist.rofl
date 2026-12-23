@@ -4871,3 +4871,6 @@ work_state(w_js_host_functions_with_no_row, open).
 work(w_js_calls_with_an_origin_not_read_yet,
   "THE REST OF THE MISSED CALLS (2026-12-23). An object whose origin is lost on the way: 211 in knex (`this.knex.transaction(...)`, `trxOrKnex.delete()`: knex builds its main function with Object.defineProperties and a getter), 94 in undici, 61 in redux-toolkit (`api.util.patchQueryData`: an object filled by Object.assign and safeAssign in modules); a function held in a name or a parameter: 34 in knex, 69 in undici. Sorted by the text of the line only, not yet by the link the walk loses. Next: whynot at one of each, and an item for each cause it finds.").
 work_state(w_js_calls_with_an_origin_not_read_yet, open).
+work(w_rust_error_of_a_handed_function,
+  "AN ERROR A CLOSURE GIVES LEAVES BY EVERY CALL OF THE FUNCTION IT IS HANDED TO (2026-12-23). `fn each(f: impl Fn() -> Result<..>)` called twice, once with a closure that fails: raises[error] says both callers may fail (std/errors.rofl, handed_fn). Next: a function gives back what its parameter gave (summaries.rofl's dres(P) into res(F)), and the call puts its own closure there.").
+work_state(w_rust_error_of_a_handed_function, open).

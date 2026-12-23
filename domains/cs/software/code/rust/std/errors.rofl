@@ -48,11 +48,10 @@ lib_gives[error](C, K) :- call_at(C, O, N), ret_fn(O, N, W), bad_word(W, K).
 lib_gives[error](C, K) :- call_at(C, O, N), ret_m(O, N, W), bad_word(W, K).
 lib_gives[error](C, K) :- mcall(C, R, N), rt(R, O), ret_m(O, N, W), bad_word(W, K).
 -- whatever its receiver's type, where every method of std so named gives one
-lib_gives[error](C, K) :- std_call[rust](C, _, N), untyped[audit](C, N), always_bad[error](N, K), not calls_own[error](C).
+lib_gives[error](C, K) :- std_call[rust](C, _, N), untyped[audit](C, N), always_bad[error](N, K), not resolved[rust](C).
 always_bad[error](N, K) :- std_ret(_, O, N, W), O != "", bad_word(W, K), not gives_other[error](N).
 gives_other[error](N) :- std_ret(_, _, N, W), not is_bad_word[error](W).
 is_bad_word[error](W) :- bad_word(W, _).
-calls_own[error](C) :- runs[rust](C, _).
 lib_gives[error](M, err) :- callee[value](M, F), ref[value](F, W), writes_macro(W).
 bad_at[error](X, K)   :- born[error](X, K).
 bad_at[error](C, K)   :- lib_gives[error](C, K), fail_at[error](C, library).
