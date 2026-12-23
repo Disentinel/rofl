@@ -1328,7 +1328,8 @@ fn mesh_excise(s: &mut Session, l: &str) -> Option<Result<(Vec<String>, Vec<Stri
     let shown = |k: &&String| !hide.contains(k.split(['[', '(']).next().unwrap_or(""));
     let told = rofl::mesh::HANDED_EXCISE.lock().unwrap().iter().find(|(q, _)| q == l).and_then(|(_, d)| d.clone());
     if let Some((removed, added)) = told {
-        return Some(Ok((removed.iter().filter(shown).cloned().collect(), added.iter().filter(shown).cloned().collect())));
+        let sorted = |ks: &[String]| ks.iter().filter(shown).cloned().collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+        return Some(Ok((sorted(&removed), sorted(&added))));
     }
     let at = args.iter().position(|a| a == "--keys")?;
     args.splice(at..at, ["--retract".to_string(), l.to_string()]);

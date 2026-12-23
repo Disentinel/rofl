@@ -51,17 +51,22 @@ fn the_last_tick_is_asked_with_its_rules_run() {
     assert!(at("--why", "n(x, 2)").starts_with("n[main](x,2) [tag counting: the sum of 2 derivations]"));
 }
 
-#[test]
-fn serve_tells_of_the_tick_it_is_at() {
+fn serve(reqs: &[Value]) -> Vec<Value> {
     let mut c = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("serve").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     let mut i = c.stdin.take().unwrap();
-    let why = |l: &str| json!({ "op": "why", "session": 1, "query": l });
-    for r in [json!({ "op": "fresh" }), json!({ "op": "load", "session": 1, "rofl": TICKS }), why("said(x, y)"), json!({ "op": "tick", "session": 1 }), why("said(x, z)"), why("n(x, 2)"), why("said(x, y)")] {
+    for r in reqs {
         writeln!(i, "{r}").unwrap();
     }
     drop(i);
-    let a: Vec<Value> = BufReader::new(c.stdout.take().unwrap()).lines().map(|l| serde_json::from_str(&l.unwrap()).unwrap()).collect();
+    let a = BufReader::new(c.stdout.take().unwrap()).lines().map(|l| serde_json::from_str(&l.unwrap()).unwrap()).collect();
     c.wait().unwrap();
+    a
+}
+
+#[test]
+fn serve_tells_of_the_tick_it_is_at() {
+    let why = |l: &str| json!({ "op": "why", "session": 1, "query": l });
+    let a = serve(&[json!({ "op": "fresh" }), json!({ "op": "load", "session": 1, "rofl": TICKS }), why("said(x, y)"), json!({ "op": "tick", "session": 1 }), why("said(x, z)"), why("n(x, 2)"), why("said(x, y)")]);
     assert_eq!([2, 4, 5, 6].map(|n| a[n]["ok"].as_bool().unwrap()), [true, true, true, false], "{a:?}");
 }
 
@@ -90,4 +95,20 @@ fn a_why_of_an_undefined_atom_walks_the_circle_that_left_it_so() {
     for part in ["not win[main](b) [undefined]", "unknown[main](win(a)) [cycle]", "unfounded set: win[main](a), win[main](b)"] {
         assert!(t.contains(part), "{t}");
     }
+}
+
+#[test]
+fn an_excise_of_a_sealed_world_names_what_rested_on_the_fact() {
+    let f = write("sealed.rofl", "sealed(provenance).\nedb(p).\np(a). p(b).\nq(X) :- p(X).\nr(X) :- q(X).\n");
+    assert_eq!(rofl(&["load", "--excise", "p(a)", &f]).1.trim(), "- p[main](a)\n- q[main](a)\n- r[main](a)");
+}
+
+#[test]
+fn serve_goes_on_after_a_retraction_that_leaves_an_unknown() {
+    // the short edge gone, the sum over the long one passes the integers
+    let w = "edb(e).\ne(h, i, 1).\ne(h, i, 1152921504606846975).\ne(i, j, 5).\nlattice far(A, C, min D).\nfar(A, C, D) :- e(A, C, D).\nfar(A, C, D) :- far(A, B, D1), e(B, C, W), D is D1 + W.\n";
+    let a = serve(&[json!({ "op": "fresh" }), json!({ "op": "load", "session": 1, "rofl": w }), json!({ "op": "evaluate", "session": 1 }),
+        json!({ "op": "retract", "session": 1, "query": "e(h, i, 1)" }), json!({ "op": "ask", "session": 1, "query": "far(h, X, D)" })]);
+    assert!(a.iter().all(|r| r["ok"] == json!(true)), "{a:?}");
+    assert_eq!((a[4]["rows"].as_array().unwrap().len(), a[4]["shrugs"].as_array().unwrap().len()), (1, 1), "{a:?}");
 }

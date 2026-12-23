@@ -580,6 +580,10 @@ fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec
 }
 
 fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[(String, usize, Vec<u64>)], l: &str) -> Option<(Vec<String>, Vec<String>)> {
+    // (what rests on a fact is read off the derivations, which a sealed world keeps none of)
+    if !prog.wit {
+        return None;
+    }
     let after = world::load(files, &[l.to_string()], None).ok()?;
     let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
         fs.iter().flat_map(|(n, a, rows)| {
@@ -900,9 +904,8 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         if let Some(f) = from {
             args.extend(["--resume".to_string(), f.to_string_lossy().into_owned()]);
         }
-        if from.is_some() {
-            RESUMED.lock().unwrap().take();
-        }
+        // (a change declined leaves its own behind, and the run made anew after it takes nothing on)
+        RESUMED.lock().unwrap().take();
         HANDED_CONE.lock().unwrap().take();
         let s = evaluate(args);
         let state = (HANDED_RESUME.lock().unwrap().take(), from.and_then(|_| RESUMED.lock().unwrap().take()));
