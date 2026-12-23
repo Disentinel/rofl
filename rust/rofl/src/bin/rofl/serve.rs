@@ -66,7 +66,7 @@
 //!     their place, taken out and in by delta
 //!   {"op":"edit","session":2,"was":TEXT,"rofl":TEXT} -> {"out":n,"added":n,"full":null|"why","partial":b}: a text
 //!                                                        swapped for another by delta (a file edited), in a world that
-//!                                                        cut a book its lemmas proved again (Session::swap_delta)
+//!                                                        cut a book its lemmas proved again
 //!   {"op":"edit","session":2,"out":["q(a)","q(b)"],"rofl":"q(c)."} -> {"out":n,"added":n,"touched":k,"full":null|"why"}:
 //!                                                        an edit in one request: the base facts `out` names taken out
 //!                                                        in one pass by delta (Session::retract_queries_delta), then

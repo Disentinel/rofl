@@ -590,18 +590,7 @@ impl Session {
         Ok((ids, rules, absent))
     }
 
-    /// The base facts `ids` taken out of an evaluated world by delta, one after another as `retract_delta` takes
-    /// one (the engine's delta takes one fact and what a load wrote for it alone, `doomed`). `Full` says why a delta
-    /// is not worked out, and then the world is left dirty and not evaluated again here, nor marked as evaluated
-    /// again: the caller evaluates the files instead.
-    pub fn retract_facts_delta(&mut self, ids: &[FactId]) -> Result<Retraction, String> {
-        Ok(match self.retract_set_delta(ids)? {
-            Ok(_) => Retraction::Delta(Default::default()),
-            Err(why) => Retraction::Full(why),
-        })
-    }
-
-    /// `retract_facts_delta` with what the pass did (`AddDelta`: what it overdeleted and derived again), or why it
+    /// The base facts `ids` taken out in one pass, with what it did (`AddDelta`: what it overdeleted and derived again), or why it
     /// was not worked out (the world left dirty).
     pub fn retract_set_delta(&mut self, ids: &[FactId]) -> Result<Result<crate::engine::AddDelta, String>, String> {
         let before = self.base_alive(ids);
@@ -704,7 +693,7 @@ impl Session {
     }
 
     /// The base facts `ids` taken out one after another, each by the pass `retract` takes one by: the reference a set
-    /// taken out in one pass (`retract_facts_delta`) is held to. `Full` as there.
+    /// taken out in one pass (`retract_set_delta`) is held to. `Full` as there.
     pub fn retract_facts_one_by_one(&mut self, ids: &[FactId]) -> Result<Retraction, String> {
         let before = self.base_alive(ids);
         let r = self.told(crate::journal::Verb::OneByOne, |s| s.retract_facts_one_by_one_unjournaled(ids));

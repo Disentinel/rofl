@@ -270,7 +270,12 @@ pub fn books(host: &str, identity: &str, names: &[&str]) -> Result<(Vec<PathBuf>
     let dir = kept_dir().ok_or("no HOME to keep what was checked in")?.join(host).join(identity);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let state = dir.join("checked.json");
-    let mut seen = std::fs::read_to_string(&state).ok().and_then(|t| serde_json::from_str(&t).ok()).map(|v| Checked::of_json(&v)).unwrap_or_default();
+    // (what was checked before is what a rewritten chain is caught by: lost, the feed would be taken on trust again)
+    let mut seen = match std::fs::read_to_string(&state) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Checked::default(),
+        Err(e) => return Err(format!("{}: {e}", state.display())),
+        Ok(t) => serde_json::from_str(&t).map(|v| Checked::of_json(&v)).map_err(|e| format!("{}: {e}; remove it to check the feed from its start", state.display()))?,
+    };
     let after = seen.head.as_ref().map(|h| format!("?after={h}")).unwrap_or_default();
     let fetched = get(&format!("https://{host}/feeds/{identity}{after}"));
     let note = match fetched {

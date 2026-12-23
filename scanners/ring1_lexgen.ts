@@ -263,14 +263,13 @@ export function emitRust(a: Automaton): string {
   L.push('    }');
   L.push('}');
   L.push('');
-  L.push('/// `st/2` for every position: the state the automaton is IN at i.');
-  L.push('pub fn states(src: &str) -> Vec<State> {');
-  L.push('    let k: Vec<Kind> = src.chars().map(kind_of).collect();');
+  L.push('/// `st/2` for every position, over the kinds of the characters: the state the automaton is IN at i.');
+  L.push('pub fn states_of(k: &[Kind]) -> Vec<State> {');
   L.push('    let mut out = Vec::with_capacity(k.len());');
   L.push(`    let mut s = State::${cap(a.start)};`);
   L.push('    for i in 0..k.len() {');
   L.push('        out.push(s);');
-  L.push('        s = step(&k, i, s);');
+  L.push('        s = step(k, i, s);');
   L.push('    }');
   L.push('    out');
   L.push('}');
