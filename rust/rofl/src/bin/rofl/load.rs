@@ -802,6 +802,12 @@ fn ask_image(o: &Opts, img: &rofl::mesh::image::Image, record: Option<&crate::ke
     let asked: Vec<&str> = std::iter::once(SCAN_FAILED).chain(o.qs.iter().map(|q| match q { Q::Ask(l) => l.as_str(), _ => "" })).collect();
     let rels = if o.out.is_some() || o.state { img.rows() } else { img.rows_for(&asked) };
     if let Some(f) = &o.out {
+        // (a relation another question's cone left out, or cut to what its rules read, is evaluated for this one)
+        let names: Vec<String> = asked.iter().skip(1).flat_map(|l| heads_of(l)).collect();
+        let of = |m: &str| rels.iter().filter(|r| r.name.split('[').next() == Some(m)).collect::<Vec<_>>();
+        if img.coned && names.iter().any(|m| of(m).is_empty() || of(m).iter().any(|r| r.outside)) {
+            return false;
+        }
         *VOLUME_WRITTEN.lock().unwrap() = Some(volume_to(o, f, &rels));
         return true;
     }

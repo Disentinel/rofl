@@ -294,6 +294,19 @@ pub static CLOCK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::n
 /// evaluated.
 pub static CHECKPOINT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
+/// Whether a worker of the evaluation left it by unwinding (a change declined, a promise broken, a fault of the
+/// engine): the others would wait for what it never sends, so each leaves as it sees it.
+#[derive(Default)]
+struct LeftOff(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+impl Drop for LeftOff {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+}
+
 /// `f`, an evaluation of its own inside the one under way: what that one keeps process-wide is put aside for it
 /// and back after.
 pub fn scoped<R>(f: impl FnOnce() -> R) -> R {
@@ -2485,7 +2498,10 @@ pub fn main(args: Vec<String>) {
     let ckpt_end = ckpt.clone();
     let same_end = still_same.clone();
     eval::WHOLE.store(0, std::sync::atomic::Ordering::Relaxed);
+    let left_off = LeftOff::default();
+    let told_by_exit = resident || node.is_some();
     let guards = timely::execute(config, move |w| {
+        let _mine = LeftOff(Arc::clone(&left_off.0));
         CONNECTED.store(true, std::sync::atomic::Ordering::Relaxed);
         let me = w.index();
         let peers = w.peers();
@@ -2907,6 +2923,13 @@ pub fn main(args: Vec<String>) {
                 })
                 .connect_loop(handle);
         });
+        // (a world that stays, or one of several processes, ends its process at a panic instead)
+        while !told_by_exit && w.has_dataflows() {
+            if left_off.0.load(std::sync::atomic::Ordering::Relaxed) {
+                std::panic::resume_unwind(Box::new("another worker of the world left off"));
+            }
+            w.step_or_park(Some(std::time::Duration::from_millis(50)));
+        }
     })
     .unwrap();
     // a cell that reads itself in the data: the program's own refusal, and the cycle
@@ -2943,7 +2966,10 @@ pub fn main(args: Vec<String>) {
         // into the workers' guards, which wait for workers that never end)
         std::process::exit(0);
     }
-    drop(guards);
+    // (a worker that left off has said why: a decline or a refusal to `scoped`, a fault on stderr)
+    if guards.join().iter().any(Result::is_err) {
+        std::panic::resume_unwind(Box::new("a worker of the world left off"));
+    }
     let whole = eval::WHOLE.load(std::sync::atomic::Ordering::Relaxed);
     // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
     if let Some(k) = ckpt_end.filter(|_| !eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed)) {

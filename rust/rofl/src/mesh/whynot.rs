@@ -89,7 +89,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
     let threads = crate::engine::cores();
     let rows: usize = sets.iter().flat_map(|sh| sh.iter().map(|x| x.n)).sum();
     ids.reserve(rows);
-    let order = TextOrder::new(prog, sets);
+    let by_text = TextOrder::new(prog, sets);
     let mut firings: Vec<(u32, usize, usize, usize)> = Vec::with_capacity(rows);
     let mut nexts: crate::mesh::HashMap<(String, Vec<Val>), u32> = crate::mesh::HashMap::default();
     let mut carried: Vec<(u32, String, Vec<Val>)> = Vec::new();
@@ -158,7 +158,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
                 walk.push((k, i));
                 if set.w > 0 {
                     let row = set.row(i);
-                    keys.extend(row.iter().enumerate().map(|(c, v)| order.rank(*v, c + 1 == row.len())));
+                    keys.extend(row.iter().enumerate().map(|(c, v)| by_text.rank(*v, c + 1 == row.len())));
                 }
             }
         }
@@ -265,6 +265,28 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
                 support(s, id, 0, w);
             }
         }
+    }
+    // a closure walked over its tree holds no rows here either: the session walks its own over the edges put, and
+    // where it walks none for this program its rows are put as facts
+    if !prog.trees.is_empty() {
+        s.eval.vclosure_restore();
+    }
+    for t in &prog.trees {
+        let Some((name, book)) = prog.rels[t.rel].name.strip_suffix(']').and_then(|n| n.split_once('[')) else { continue };
+        let (rs, ps) = (s.eval.h.intern(name), s.eval.h.intern(book));
+        if !s.eval.store.virtual_pairs(Some(rs)).is_empty() {
+            continue;
+        }
+        let over: crate::mesh::HashMap<Val, Val> = sets.iter().flat_map(|sh| {
+            let set = &sh[t.of];
+            (0..set.n).filter(|&i| !set.dead(i)).map(|i| (set.row(i)[1], set.row(i)[0])).collect::<Vec<_>>()
+        }).collect();
+        let mut pairs: Vec<[Val; 2]> = over.keys().flat_map(|&d| std::iter::successors(over.get(&d).copied(), |a| over.get(a).copied()).take(over.len()).map(move |a| [a, d])).collect();
+        pairs.sort_by_cached_key(|p| p.map(|v| by_text.rank(v, true)));
+        let heads: Vec<Term> = pairs.iter().flat_map(|p| [Term::atom(ps), term(s, p[0]), term(s, p[1])]).collect();
+        let h = std::mem::take(&mut s.eval.h);
+        s.eval.store.put_many(&h, threads, rs, &heads, 2, 0);
+        s.eval.h = h;
     }
 }
 

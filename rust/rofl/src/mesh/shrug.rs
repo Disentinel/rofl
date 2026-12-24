@@ -355,14 +355,14 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
         }
         let mut on: HashSet<Val> = HashSet::from_iter([n]);
         let mut stack: Vec<(Val, Vec<Val>, usize, Vec<Val>)> = vec![(n, next_of(n), 0, Vec::new())];
-        let mut cyclic = false;
         loop {
             let top = stack.last_mut().unwrap();
             if top.2 < top.1.len() {
                 let y = top.1[top.2];
                 top.2 += 1;
+                // (every way round a cycle walked again is as many walks as there are ways)
                 if on.contains(&y) {
-                    cyclic = true;
+                    return None;
                 } else if let Some(s) = stop(y).or_else(|| memo.get(&y).cloned()) {
                     top.3.extend(s);
                 } else {
@@ -376,12 +376,10 @@ pub fn rows(prog: &Program, rules: &[RRule], results: &[(usize, u64, Vec<u64>)],
             on.remove(&x);
             s.sort_unstable();
             s.dedup();
-            if !cyclic {
-                memo.insert(x, s.clone());
-            }
+            memo.insert(x, s.clone());
             match stack.last_mut() {
                 Some(p) => p.3.extend(s),
-                None => return (!cyclic).then_some(s),
+                None => return Some(s),
             }
         }
     };

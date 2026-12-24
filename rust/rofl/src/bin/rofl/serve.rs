@@ -87,7 +87,8 @@
 //!                                                        every other request loads it too before it is answered
 //!                                                        (src/adapter.rs `Post`)
 //!   {"op":"tick","session":2}
-//!   {"op":"state","session":2,"path":"out.txt"}
+//!   {"op":"state","session":2,"path":"out.txt"}   (as `rows`: of a world not evaluated yet, a fork or one just
+//!                                                        loaded, what was given alone, and "evaluated":false says so)
 //!   {"op":"keep","session":2,"path":"w.kept"}  -> {"path":...,"bytes":n}: the world as a kept image; an evaluated
 //!                                                        world opens evaluated (`open` with `keptPath`); with
 //!                                                        "volume":true, as a volume (`open` with `volumePath`)
@@ -551,6 +552,14 @@ impl World {
         !s.eval.rules.iter().any(|r| r.clause.head.rel == rel) && !s.eval.view_names().iter().any(|v| v == name)
     }
 
+    /// An answer read off the world as it stands, which says where that is the world as given and not evaluated yet.
+    fn as_given(&self, mut told: Value) -> Value {
+        if self.seen.is_none() && self.raised.is_none() {
+            told["evaluated"] = json!(false);
+        }
+        told
+    }
+
     /// The world evaluated, its session filled with every row and derivation where it was not yet.
     fn full(&mut self) {
         if let (false, Some(s), Some(h)) = (self.filled, self.seen.as_mut(), self.held.as_ref()) {
@@ -977,10 +986,10 @@ impl Server {
         // (a relation the kept rows hold none of is read without filling the session)
         let raised = w.raised().and_then(|img| img.count(&rel, persp.as_deref()));
         if raised == Some(0) || !w.filled && w.held.as_ref().and_then(|h| h.count(&rel, persp.as_deref())) == Some(0) {
-            return Ok(json!({ "facts": [] }));
+            return Ok(w.as_given(json!({ "facts": [] })));
         }
-        let s = w.now();
-        Ok(json!({ "facts": facts_of_rel(s, &rel, persp.as_deref(), &at) }))
+        let facts = facts_of_rel(w.now(), &rel, persp.as_deref(), &at);
+        Ok(w.as_given(json!({ "facts": facts })))
     }
 
     fn op_holding(&mut self, r: &Value) -> Result<Value, String> {
@@ -1346,13 +1355,14 @@ impl Server {
         }
         let s = w.now();
         let cs = s.eval.canonical_state();
-        match path {
+        let told = match path {
             Some(p) => {
                 std::fs::write(&p, &cs).map_err(|e| format!("{p}: {e}"))?;
-                Ok(json!({ "path": p, "bytes": cs.len() }))
+                json!({ "path": p, "bytes": cs.len() })
             }
-            None => Ok(json!({ "bytes": cs.len(), "state": cs })),
-        }
+            None => json!({ "bytes": cs.len(), "state": cs }),
+        };
+        Ok(w.as_given(told))
     }
 }
 
