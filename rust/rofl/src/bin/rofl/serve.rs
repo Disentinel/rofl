@@ -49,6 +49,7 @@
 //!                                                        stopped the last evaluation, or evaluated again
 //!   {"op":"ask","session":2,"query":"p(X)"}            -> {"vars","rows","shrugs","places","partial","unpopulatable",...}:
 //!                                                        unpopulatable as src/api.ts `query` says it
+//!   {"op":"unpopulatable","session":2,"query":"p(X)"}  -> {"unpopulatable"} alone, no row read
 //!   {"op":"why","session":2,"query":"p(a)"}            -> {"text":...}
 //!   {"op":"why","session":2,"query":"c(a)","all":true} -> every member of every cell
 //!   {"op":"whynot","session":2,"query":"p(b)","depth":6,"nodes":64}
@@ -789,6 +790,7 @@ impl Server {
                 Ok(json!({ "advanced": t.advanced, "quiescent": t.quiescent, "partial": t.partial }))
             }
             "ask" => self.op_ask(r),
+            "unpopulatable" => self.op_unpopulatable(r),
             "why" => self.op_why(r),
             "whynot" => self.op_whynot(r),
             "excise" => self.op_excise(r),
@@ -1158,6 +1160,15 @@ impl Server {
         w.given(&text);
         let full = w.added()?;
         Ok(json!({ "admitted": n, "full": full }))
+    }
+
+    fn op_unpopulatable(&mut self, r: &Value) -> Result<Value, String> {
+        let q = str_of(r, "query", "unpopulatable needs `query`")?.to_string();
+        let w = self.world(r)?;
+        if w.raised().is_none() {
+            w.evaluated()?;
+        }
+        Ok(json!({ "unpopulatable": w.front.unpopulatable(&q)? }))
     }
 
     fn op_ask(&mut self, r: &Value) -> Result<Value, String> {

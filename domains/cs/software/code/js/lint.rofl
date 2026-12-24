@@ -428,6 +428,7 @@ shape_ok(te, instance_lost, "known_loss: what a function does is done by every f
 shape_ok(comes_to, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(in_place, instances_meet, "names_the_instance: the object in the middle is one literal, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(keeps_param, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
+shape_ok(said, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. 2405 vscode files: 137 K rows where open_lit held 243 K").
 shape_ok(open_lit, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(own_field, instances_meet, "names_the_instance: one expression and what it is written as, a step of the text. Read from the text of the rule, rows not measured").
 shape_ok(pkg_job, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
