@@ -113,7 +113,9 @@ impl Serve {
         Serve(c, inp, rx)
     }
     fn says(&mut self, mut request: serde_json::Value) -> serde_json::Value {
-        request["session"] = 1.into();
+        if request["session"].is_null() {
+            request["session"] = 1.into();
+        }
         writeln!(self.1, "{request}").unwrap();
         let said = self.2.recv_timeout(ENDS).unwrap_or_else(|_| panic!("rofl serve does not answer {request}"));
         let v: serde_json::Value = serde_json::from_str(&said).unwrap();
@@ -407,6 +409,38 @@ fn a_change_after_a_tick_is_made_at_that_tick() {
     assert_eq!(said["rows"], serde_json::json!([["z"]]));
 }
 
+/// The last edge of a tree taken out of an opened world takes the rows of its closure with it.
+#[test]
+fn an_opened_tree_that_loses_its_edges_keeps_no_closure() {
+    let d = Dir::new("opened-tree");
+    d.write("w.rofl", "tree par(P, C) closure anc.\npar(a, b).\ne(a).\n");
+    let mut s = Serve::over(&d, "w.rofl");
+    s.says(serde_json::json!({ "op": "evaluate" }));
+    s.says(serde_json::json!({ "op": "keep", "path": d.0.join("kept") }));
+    s.says(serde_json::json!({ "op": "open", "keptPath": d.0.join("kept") }));
+    s.says(serde_json::json!({ "op": "retract", "session": 2, "query": "par(a, b)" }));
+    let said = s.says(serde_json::json!({ "op": "state", "session": 2 }));
+    assert_eq!(own(said["state"].as_str().unwrap()), set(&["e[main](a)"]));
+}
+
+/// An excise of a world that is a session and no texts (a tick reached it, or it was opened from a file) is that
+/// world's: the fact goes, and what it holds up.
+#[test]
+fn an_excise_after_a_tick_or_an_opening_is_of_that_world() {
+    let d = Dir::new("excise-later");
+    d.write("w.rofl", "e(a).\ne(b).\ne(X)@next :- e(X).\nr(X) :- e(X).\n");
+    let gone = serde_json::json!(["e[main](a)", "r[main](a)"]);
+    let excise = |session: u32| serde_json::json!({ "op": "excise", "session": session, "query": "e(a)" });
+    let mut s = Serve::over(&d, "w.rofl");
+    assert_eq!(s.says(excise(1))["removed"], gone);
+    s.says(serde_json::json!({ "op": "keep", "path": d.0.join("kept") }));
+    s.says(serde_json::json!({ "op": "tick" }));
+    assert_eq!(s.says(excise(1))["removed"], gone);
+    s.says(serde_json::json!({ "op": "open", "keptPath": d.0.join("kept") }));
+    let opened = s.says(excise(2));
+    assert_eq!(opened["removed"], gone, "{opened}");
+}
+
 /// A front one of whose values cannot be compared has no known member: its cell is a hole, and what reads it unknown.
 #[test]
 fn a_front_with_a_value_of_no_order_gives_none() {
@@ -483,6 +517,14 @@ fn a_tick_that_stages_nothing_is_left() {
     assert_eq!(at("1"), set(&["q[main](a)"]));
     assert_eq!(at("2"), set(&["r[main](a)"]));
     assert_eq!(at("3"), set(&[]));
+}
+
+/// The state after the ticks asked for holds what the rules conclude in the last of them.
+#[test]
+fn the_state_after_ticks_holds_its_conclusions() {
+    let d = Dir::new("last-tick");
+    d.write("w.rofl", "p(X)@next :- w(X).\nq(X) :- p(X).\nw(a).\n");
+    assert_eq!(own(&d.rofl(&["load", "--ticks", "1", "w.rofl"]).1), set(&["p[main](a)", "q[main](a)"]));
 }
 
 /// A promise is of a relation and its arity: another of the same name breaks none and is not read as it.

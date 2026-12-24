@@ -575,8 +575,8 @@ function answerTSAlone(w: World, Engine: typeof Rofl): Answer {
     dropped.push(`${path.basename(f)}: ${res.diagnostics[0] ?? ''}`);
     diags.push(`refused ${path.basename(f)}`);
   }
-  if (w.ticks) for (let i = 0; i < w.ticks; i++) r.tickAdvance();
-  else r.evaluate(w.budget ?? w.cap);
+  for (let i = 0; i < (w.ticks ?? 0); i++) r.tickAdvance();
+  r.evaluate(w.budget ?? w.cap);
   const state = diags.sort().join('\n') + (diags.length ? '\n' : '') + r.store.canonicalState();
   return { state, hash: digest(state), facts: r.store.allFactKeys().length, census: census(state),
            dropped, alarms: alarmsRaised(r, state), problems: [...problems, ...rowProblems(loaded, state)] };
@@ -634,7 +634,8 @@ function together(w: World, Engine: typeof Rofl) {
       }
       if (w.ticks) {
         for (let i = 0; i < w.ticks; i++) r.tickAdvance({ budget });
-        if (explain) { r.evaluate(budget); r.explainRequests({ budget }); r.evaluate(budget); }
+        r.evaluate(budget);
+        if (explain) { r.explainRequests({ budget }); r.evaluate(budget); }
       }
     } catch (e) {
       const msg = (e as Error).message;

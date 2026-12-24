@@ -609,6 +609,10 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     if prog.hole.is_some_and(|h| sets.iter().any(|w| w[h].n > 0)) {
         return None;
     }
+    // (a world handed as a session has no texts to be read again without the fact)
+    if files.is_empty() {
+        return None;
+    }
     let after = world::load(files, &[l.to_string()], None).ok()?;
     let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
         fs.iter().flat_map(|(n, a, rows)| {
@@ -933,10 +937,6 @@ pub fn policy(mut e: crate::engine::Eval) -> crate::engine::Eval {
         if ticks > 0 {
             args.extend(["--ticks".to_string(), ticks.to_string()]);
         }
-        // (a session's tick is evaluated: what it is asked reads the rules' conclusions there)
-        if ticks > 0 || on.is_some() {
-            args.push("--last-evaluated".into());
-        }
         match &on {
             // (what it staged is base in the session's store, as a volume keeps it; what it carried is mesh's own)
             Some((f, cf, at)) => args.extend(["--tick-at".to_string(), at.to_string(), "--carried".into(), cf.to_string_lossy().into_owned(), "--staged-counts".into(), f.to_string_lossy().into_owned()]),
@@ -1163,7 +1163,6 @@ pub fn main(args: Vec<String>) {
     let mut staged: Option<String> = None;
     let mut carried: Option<String> = None;
     let mut staged_counts: Option<String> = None;
-    let mut last_evaluated = false;
     let mut explained: Option<String> = None;
     // under `semantics(well_founded)`: a round of the alternation, its assumption read from a file and what it
     // concludes written to another, and whether the level that reads `unknown` is left out
@@ -1291,7 +1290,6 @@ pub fn main(args: Vec<String>) {
             // of a session's world, which holds the staged facts as its own
             "--staged-counts" => staged_counts = args.next(),
             // the harness's tickAdvance leaves the last tick evaluated where rofl load prints it unevaluated
-            "--last-evaluated" => last_evaluated = true,
             "--explained" => explained = Some(args.next().expect("--explained FILE")),
             "--wfs-round" => wfs_child = Some((args.next().expect("--wfs-round ASSUMED OUT"), args.next().expect("--wfs-round ASSUMED OUT"))),
             "--wfs-lower" => wfs_lower = true,
@@ -1360,13 +1358,6 @@ pub fn main(args: Vec<String>) {
                     (n.clone(), rs.concat())
                 }).filter(|x| !x.1.is_empty()).collect();
                 w.facts.extend(facts);
-                // the last tick is evaluated only to answer what is asked or explained of it, as the harness leaves it
-                // (the scans asked of every world are no question of it)
-                let asked = !hand_state && (questions.iter().any(|q| !q.starts_with("scan_failed")) || !whys.is_empty() || !whynots.is_empty());
-                if ticks == 0 && !asked && !explain && explained.is_none() && !last_evaluated {
-                    w.rules.clear();
-                    w.trees.clear();
-                }
             }
             Ok(w)
         });

@@ -2798,6 +2798,10 @@ impl Eval {
     pub fn leave_given(&mut self) {
         let derived: Vec<FactId> = self.store.ids_here().filter(|&i| self.store.alive(i) && !self.store.rec(i).base()).collect();
         self.store.remove_many(&derived);
+        // (the rows of a closure answered from its tree are conclusions too)
+        for v in &mut self.store.virtuals {
+            v.forests = Rc::from(Vec::new());
+        }
     }
 
     /// An evaluation, and for a world whose widened cells settled, the

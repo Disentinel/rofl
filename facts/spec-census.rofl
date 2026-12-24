@@ -256,12 +256,15 @@ check[checks]("rust/rofl/tests/one_answer.rs", "a_volume_says_what_is_not_in_it"
 check[checks]("rust/rofl/tests/one_answer.rs", "an_excise_says_what_an_unknown_withheld", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "an_opened_world_is_not_given_its_conclusions", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_change_after_a_tick_is_made_at_that_tick", test).
+check[checks]("rust/rofl/tests/one_answer.rs", "an_opened_tree_that_loses_its_edges_keeps_no_closure", test).
+check[checks]("rust/rofl/tests/one_answer.rs", "an_excise_after_a_tick_or_an_opening_is_of_that_world", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_front_with_a_value_of_no_order_gives_none", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_served_world_takes_a_change_that_makes_an_unknown", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_view_is_served_as_a_relation", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_state_not_evaluated_says_so", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "unknowns_round_a_cycle_are_told", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_tick_that_stages_nothing_is_left", test).
+check[checks]("rust/rofl/tests/one_answer.rs", "the_state_after_ticks_holds_its_conclusions", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "a_promise_holds_for_its_arity_alone", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "explain_refuses_a_file_that_does_not_read", test).
 check[checks]("rust/rofl/tests/one_answer.rs", "two_projects_keep_two_live_worlds", test).
