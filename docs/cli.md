@@ -1643,8 +1643,8 @@ macro of another package (`parses_to!`, `bitflags!`) is written out the same way
 expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
 names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
 its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 283
-of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 964
-of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 11 % is a call the compiler never wrote (*The Rust model
+of 10 436; against a run under callgrind 5 267 of 5 284; against the tests of 21 crates of other people 26 966
+of 27 152, 96 to 100 % each (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). **What nothing runs**: `unused_fn[code](F, Who)`, Who being `nobody` or only `tests`;
 a `pub` function another crate calls is said as well.
 **What may fail in Rust**: `raises[error](F, K)` of `@rust_std` (`std/errors.rofl`; K is `err`, `none`, `any` from a crate
@@ -1653,7 +1653,7 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 165, 0, 3).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 176, 0, 3).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,

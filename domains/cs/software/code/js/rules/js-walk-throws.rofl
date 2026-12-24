@@ -58,7 +58,8 @@ waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), callee[walk](C, _).
 waited[walk](C, w(T)) :- inner[walk](C, _, T), waits[walk](T).
 waited[walk](C, w(T)) :- does[walk](C, T), waits[walk](T), x_exec[walk](C, _).
 born_of[walk](F, w(T)) :- out[walk](F, T), waits[walk](T), x_async[walk](F).
-does[walk](E, T) :- out[walk](F, T), waits[walk](T), src[walk](ret(F), E), callee[walk](E, N), of_own[walk](N).
+-- `read() { return this.get() }`: only the wait goes on by the class; the rest of what is done with the result goes by the object
+does[walk](E, wait(w(T))) :- out[walk](F, T), waits[walk](T), src[walk](ret(F), E), callee[walk](E, N), of_own[walk](N).
 up[walk](N, w(T)) :- tok[walk](T), jobs[walk](T, wait(A)), x_try[walk](A, N).
 up[walk](G, w(T)) :- tok[walk](T), jobs[walk](T, wait(A)), not tried[walk](A), x_fn[walk](A, G).
 up[walk](w(U), w(T)) :- tok[walk](T), jobs[walk](T, U), waits[walk](U).
