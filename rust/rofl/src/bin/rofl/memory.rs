@@ -219,6 +219,7 @@ pub fn watch(answers: Option<bool>) {
                 MEMORY_EDGE.store(edge, Relaxed);
                 MEMORY_OWN.store(mine, Relaxed);
                 MEMORY_FULL.store(used >= may, Relaxed);
+                if answers.is_some() && used >= may / 8 * 7 { crate::kept::lower_oldest(); }
                 if used >= may && used + leap >= edge {
                     let gb = crate::load::gb;
                     let answered = crate::load::ANSWERED.load(Relaxed);

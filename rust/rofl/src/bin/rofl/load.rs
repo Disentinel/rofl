@@ -503,6 +503,8 @@ fn run(json: bool, args: Vec<String>, mut pre: Option<(bool, crate::kept::Record
         }
     }
     if let (true, Some(p)) = (mesh_keeps(&o, &slot), &slot) {
+        #[cfg(unix)]
+        { *crate::kept::MINE.lock().unwrap() = Some(format!("{}.live", image_path(p))); }
         // (a live world says no state: a run that prints it reads the kept rows)
         if !std::path::Path::new(&image_path(p)).exists() {
             *RESUME_FROM.lock().unwrap() = image_beside(p, &world[..world.len() - o.files.len()], files_of(&o, &world));
@@ -1302,6 +1304,8 @@ fn from_live(o: &Opts, slot: &str, start: bool) -> bool {
         }
         Err(_) => return false,
     };
+    // (asked now: of the worlds left live the one asked longest ago makes room, `kept::lower_oldest`)
+    if let Ok(f) = std::fs::File::options().append(true).create(true).open(format!("{sock}.lock")) { let _ = f.set_modified(std::time::SystemTime::now()); }
     let Ok(r) = conn.try_clone() else { return false };
     let (mut r, mut w) = (std::io::BufReader::new(r), conn);
     // (what it refuses is said with its reason, and the world is evaluated as it would be)

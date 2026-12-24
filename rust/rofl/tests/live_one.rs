@@ -49,7 +49,7 @@ fn a_world_of_unknowns_is_not_raised_at_every_edit() {
 fn a_world_of_one_project_is_not_turned_into_anothers() {
     let dir = std::env::temp_dir().join(format!("rofl-live-two-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("rules.rofl"), "p(X) :- item(X).\n").unwrap();
+    std::fs::write(dir.join("rules.rofl"), "p(X) :- item(X).\nq(X) :- item(X).\n").unwrap();
     let facts = |n: u32| (n..n + 200).map(|i| format!("item({i}).\n")).collect::<String>();
     let ask = |f: &str| {
         let c = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "p(X)", "rules.rofl", f]).current_dir(&dir).env("HOME", &dir).env_remove("XDG_CACHE_HOME").output().unwrap();
@@ -61,9 +61,12 @@ fn a_world_of_one_project_is_not_turned_into_anothers() {
     std::fs::write(dir.join("one.rofl"), facts(1)).unwrap();
     let raised = ask("one.rofl").1;
     let (rows, said) = ask("two.rofl");
+    // memory short, the world of the first makes room for a question of the second
+    let short = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["ask", "q(X)", "rules.rofl", "two.rofl"]).current_dir(&dir).env("HOME", &dir).env("ROFL_MEMORY", "1M").env_remove("XDG_CACHE_HOME").output().unwrap();
     let _ = Command::new(env!("CARGO_BIN_EXE_rofl")).arg("down").current_dir(&dir).env("HOME", &dir).env_remove("XDG_CACHE_HOME").output();
     let _ = std::fs::remove_dir_all(&dir);
     assert!(raised.contains("to stay live"), "{raised}");
+    assert!(String::from_utf8_lossy(&short.stderr).contains("asked longest ago is lowered"), "{}", String::from_utf8_lossy(&short.stderr));
     assert_eq!(rows, 200, "{said}");
     assert!(!said.contains("come and gone") && !said.contains("by delta"), "{said}");
 }
