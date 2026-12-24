@@ -892,6 +892,14 @@ binds_ty[rust](C, P, X) :- call_arg[rust](C, G, I, A), gen_arg[rust](G, I, p(P))
 binds_ty[rust](C, P, X) :- gen_elem[rust](G, I, P), call_arg[rust](C, G, I, A), ty[rust](A, T), elem_in[rust](T, X).
 binds_ty[rust](C, P, X) :- ty[rust](A, T), call_arg[rust](C, G, I, A), gen_targ[rust](G, I, J, P), targ[rust](T, J, X).
 binds_ty[rust](C, P, X) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, Cl), body[value](Cl, B), ty[rust](B, X).
+binds_ty[rust](C, P, X) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, Cl), body[value](Cl, _), in_closure[rust](Cl, R), returns[value](R, V), ty[rust](V, X).
+binds_ty[rust](C, P, s("()", none)) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, Cl), body[value](Cl, B), gives_none[rust](B).
+-- `walk(&mut visit)` of a `visit: F`, `F: FnMut(E) -> C`: what the parameter says it gives
+binds_ty[rust](C, P, X) :- gen_gives[rust](G, I, P), call_arg[rust](C, G, I, A), ty[rust](A, p(F)), fn_sig[rust](p(F), S), declared[type](S, R), written[rust](R, X).
+gives_none[rust](B) :- body[value](Cl, B), closure[rust](Cl), rs_k[ast_rs](B, block), not gives_some[rust](B), not returns_some[rust](Cl).
+gives_some[rust](B) :- gives[value](B, _).
+returns_some[rust](Cl) :- in_closure[rust](Cl, R), returns[value](R, _).
+closure[rust](Cl) :- body[value](Cl, _), not fn_item[rust](Cl).
 binds_ty[rust](C, P, X) :- crun[rust](C, G), given_ty[rust](C, J, A), param_at[rust](G, P, J), fn_item[rust](G), written[rust](A, X).      -- `f::<A>(x)`
 -- the `Self` of a trait's own function, and the parameter an impl for every type is of
 -- `paths::<Vec<_>, _>(g)` of `T: FromIterator<G::Id>`: what the list holds, the bound says
@@ -1889,6 +1897,20 @@ overruled[rust](C, G) :- relay_at[rust](C, P, Name), given[rust](P, _), not own_
 own_given[rust](C, Name) :- relay_at[rust](C, P, Name), given[rust](P, own).
 own_given[rust](C, Name) :- asks_tr[rust](C, V, _, Name), hands_word[rust](Name), not bare_param[rust](V).
 hands_fn[rust](G) :- hands_on[rust](_, _, _, G).
+-- `<Self as PartialEq<[_]>>::eq(self, o)`: a trait of the library asked by its whole name says the impl by itself, the type
+-- before `as` and what the trait is given; `_`, a parameter and what is not said fit any
+pcall[rust](C, G) :- path_call[rust](C, B, Name), whole_name[rust](B, Q, U, W), trait_word[rust](I, W), impl_fn[rust](I, Name, G),
+                     looks_so[rust](Q, K), impl_looks[rust](I, K), not other_gift[rust](U, I).
+whole_name[rust](B, Q, U, W) :- rs_k[ast_rs](B, bracketed_type), child[ast_rs](B, c, 0, N), child[ast_rs](N, alias, 0, U), child[ast_rs](N, type, 0, Q), type_word[rust](U, W), not denoted[rust](U).
+impl_looks[rust](I, K) :- impl[rust](I), implements[value](I, _), declared[value](I, N), looks_so[rust](N, K).
+other_gift[rust](U, I) :- whole_name[rust](_, _, U, W), trait_word[rust](I, W), tyarg[rust](U, 0, A), implements[value](I, Tn), tyarg[rust](Tn, 0, A2),
+                          looks_so[rust](A, K), looks_so[rust](A2, K2), K != K2.
+looks_so[rust](N, slice) :- rs_k[ast_rs](N, array_type), not sized[rust](N).
+looks_so[rust](N, array) :- rs_k[ast_rs](N, array_type), sized[rust](N).
+looks_so[rust](N, r(K))  :- unary[type](N, _, T), looks_so[rust](T, K).
+looks_so[rust](N, w(W))  :- type_word[rust](N, W), not unary[type](N, _, _), W != "_", not says_self[rust](N), not is_tparam[rust](N).
+looks_so[rust](N, K)     :- says_self[rust](N), in_impl[rust](I, N), declared[value](I, D), looks_so[rust](D, K).
+is_tparam[rust](N) :- ref[type](N, _), written[rust](N, p(_)).
 fn_named[rust](G, Name) :- fn_item[rust](G), key[value](G, Name).
 relay_at[rust](C, P, Name) :- at_ty[rust](N, p(P)), method_at[rust](C, N, Name), hands_word[rust](Name), not through_ref[rust](C, Name).
 relay_at[rust](C, P, Name) :- path_call[rust](C, B, Name), hands_word[rust](Name), denotes[rust](B, Tr), is_trait[rust](Tr), nth[tree](C, 0, A), ty[rust](A, p(P)).
