@@ -33,6 +33,7 @@ ob_expected("local.ts", 48, "A.hit").      ob_expected("local.ts", 48, "B.hit").
 ob_expected("local.ts", 49, "Base.m").     ob_expected("local.ts", 50, "Base.m").
 -- what a symbol names is read by that symbol alone: in every function the object comes to
 ob_expected("local.ts", 54, "A.hit").      ob_expected("local.ts", 56, "A.hit").      ob_expected("local.ts", 59, "A.hit").
+ob_expected("local.ts", 65, "A.hit").      ob_expected("local.ts", 66, "B.hit").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).

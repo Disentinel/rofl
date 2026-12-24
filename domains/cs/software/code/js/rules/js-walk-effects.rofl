@@ -51,11 +51,11 @@ asked_of[walk](E, J) :- does[walk](E, J).
 asked_of[walk](C, J) :- result[walk](C, J).
 asked_of[walk](C, J) :- inner[walk](C, _, J).
 pkg[walk](E, S) :- pkg_here[walk](E, S), asked_of[walk](E, _).
-pkg_job[walk](E, T) :- pkg[walk](E, _), asked_of[walk](E, T), full[walk](T).
-pkg_job[walk](E, U) :- pkg_job[walk](E, T), j_full[walk](T, U).
-pkg_does[walk](E, T) :- pkg[walk](E, _), asked_of[walk](E, at(_, T)).
-pkg_does[walk](E, T) :- pkg_job[walk](E, U), j_at[walk](U, _, T).
-pkg_of[walk](N, S) :- pkg[walk](E, S), pkg_does[walk](E, to(N)).
+-- its jobs are said of the package and not of each thing of it: the things of one package share nearly all of them
+pkg_job[walk](S, T) :- pkg[walk](E, S), asked_of[walk](E, T), full[walk](T).
+pkg_job[walk](S, U) :- pkg_job[walk](S, T), j_full[walk](T, U).
+pkg_of[walk](N, S) :- pkg[walk](E, S), asked_of[walk](E, at(_, to(N))).
+pkg_of[walk](N, S) :- pkg_job[walk](S, U), j_at[walk](U, _, to(N)).
 pkg_of[walk](C, S) :- pkg_of[walk](N, S), callee[walk](C, N).
 pkg_of[walk](C, S) :- pkg[walk](E, S), asked_of[walk](E, run(C)).
 pkg_of[walk](U, S) :- pkg_of[walk](C, S), handed_as[walk](C, F), param[walk](U, F, _).

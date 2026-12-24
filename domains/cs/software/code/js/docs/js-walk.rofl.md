@@ -17,7 +17,7 @@ Reads:
 - from js-callgraph, in the flow: [member_call](js-callgraph.rofl.md#member_call)
 - from js-concurrency, in the task: [outside](js-concurrency.rofl.md#outside)
 - from js-controlflow, in the code: [only_written](js-controlflow.rofl.md#only_written)
-- from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_write](js-dataflow.rofl.md#entry_write), [ident_in](js-dataflow.rofl.md#ident_in), [private_member](js-dataflow.rofl.md#private_member), [private_method](js-dataflow.rofl.md#private_method), [symbol_key](js-dataflow.rofl.md#symbol_key)
+- from js-dataflow, in the code: [binder_read](js-dataflow.rofl.md#binder_read), [class_method](js-dataflow.rofl.md#class_method), [computed_key](js-dataflow.rofl.md#computed_key), [destructures_at](js-dataflow.rofl.md#destructures_at), [entry_write](js-dataflow.rofl.md#entry_write), [ident_in](js-dataflow.rofl.md#ident_in), [private_member](js-dataflow.rofl.md#private_member), [private_method](js-dataflow.rofl.md#private_method), [rest_at](js-dataflow.rofl.md#rest_at), [symbol_key](js-dataflow.rofl.md#symbol_key)
 - from js-dataflow, in the flow: [arg_at](js-dataflow.rofl.md#arg_at), [class_method_of](js-dataflow.rofl.md#class_method_of), [elem_at](js-dataflow.rofl.md#elem_at), [is_param](js-dataflow.rofl.md#is_param), [lands](js-dataflow.rofl.md#lands), [open_key](js-dataflow.rofl.md#open_key), [own_key](js-dataflow.rofl.md#own_key), [plain_assign](js-dataflow.rofl.md#plain_assign), [returns](js-dataflow.rofl.md#returns), [super_of](js-dataflow.rofl.md#super_of), [super_read](js-dataflow.rofl.md#super_read)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-globals, in the flow: [es_instance](js-globals.rofl.md#es_instance)
@@ -479,6 +479,16 @@ Declared as facts:
   - [`param`](js-named-calls.rofl.md#param)(E, F, I);
   - unless [`no_object`](#no_object)(E).
 
+> `append(parent, ...children)` that gives back `children[0]`: each call its own argument
+
+`gives_back`(F, I) if [`src`](#src)(ret(F), E) and [`rest_at`](js-dataflow.rofl.md#rest_at)(E, F, I) in the walk.
+
+`rest_at`(E, F, I), in the walk if all of:
+  - [`elof_at`](js-text.rofl.md#elof_at)(E, K);
+  - [`object_of`](js-structure.rofl.md#object_of)(E, U);
+  - [`rest`](js-text.rofl.md#rest)(U, F, P);
+  - I is P + K.
+
 <a id="gives_self"></a>`gives_self`(F) if [`src`](#src)(ret(F), T) and [`this_of`](js-text.rofl.md#this_of)(T, F).
 
 > what such a source is: a field of `this`, a run of a field of `this`, a parameter, another call, or a thing by itself
@@ -612,6 +622,7 @@ Declared as facts:
    - unless [`of_param`](#of_param)(E);
    - unless [`by_param`](#by_param)(E, something);
    - unless [`thru`](#thru)(E);
+   - unless [`rest_at`](js-dataflow.rofl.md#rest_at)(E, F, something) in the walk;
 3. if all of:
    - [`src`](#src)(ret(F), E);
    - [`param`](js-named-calls.rofl.md#param)(E, G, something);

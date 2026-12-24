@@ -59,3 +59,9 @@ export function symbols(k: string) {
 	const f: any = { a: 1 }; f[kReady] = () => new A(); f[kStop] = () => new B(); start(f).hit();
 	const t: any = { a: 1 }; t[k] = new A(); t[kStop] = new B(); table2(t, k);
 }
+// what a function gives back out of its rest arguments is the argument of that very call
+function append(to: any, ...items: any[]) { if (items.length === 1) return items[0]; }
+export function appended(to: any) {
+	append(to, new A()).hit();
+	append(to, new B()).hit();
+}
