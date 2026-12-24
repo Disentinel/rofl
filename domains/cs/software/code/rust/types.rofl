@@ -477,6 +477,7 @@ const_at[rust](C, B) :- assign[value](C, B, _), hoisted[value](C, _).
 const_at[rust](C, B) :- assign[value](C, B, _), has[value](_, C).
 ty[rust](B, T) :- set_later[rust](B, V), ty[rust](V, T).
 set_later[rust](B, V) :- assign[value](_, P, V), ref[value](P, _), denotes[rust](P, B), target[value](_, B).      -- `let x; x = v`
+set_later[rust](B, V) :- assign[value](_, P, V), ref[value](P, _), denotes[rust](P, B), assign[value](_, B, V0), ref[value](V0, "None").      -- `let mut x = None; x = v`
 ty[rust](N, it(G)) :- ref[value](N, _), denotes[rust](N, G), fn_item[rust](G), not mark[value](N, this).
 ty[rust](N, it(G)) :- member[value](N, _, _), denotes[rust](N, G), fn_item[rust](G), not behind_own[rust](N, G).
 ty[rust](N, t(E, none)) :- denotes[rust](N, V), variant_of[rust](V, E), is_value[rust](N).
@@ -1133,9 +1134,16 @@ implicit[rust](A, G, deref) :- coerced[rust](A, D), deref_to[rust](D, G, _).
 coerced[rust](X, D) :- given_back[rust](G, X), declared[value](G, R), written[rust](R, T0), derefs_to_sort[rust](T0), ty[rust](X, T), head_of[rust](T, D), derefs[rust](D).
 given_back[rust](G, B) :- fn_item[rust](G), body[value](G, B).
 given_back[rust](G, X) :- given_back[rust](G, N), gives[value](N, X).
+given_back[rust](G, X) :- rs_k[ast_rs](R, return_expression), returns[value](R, X), fn_around[rust](G, R), not in_closure[rust](_, R).
+nearest in_closure[rust](Cl, N) of parent[tree](Cl, N) where is_closure[rust](Cl).
+is_closure[rust](Cl) :- rs_k[ast_rs](Cl, closure_expression).
 coerced[rust](X, D) :- tuple_lands[rust](X, T0), derefs_to_sort[rust](T0), ty[rust](X, T), head_of[rust](T, D), derefs[rust](D).
 tuple_lands[rust](X, Y) :- given_back[rust](G, N), rs_k[ast_rs](N, tuple_expression), declared[value](G, R), written[rust](R, T), nth[tree](N, I, X), part[rust](T, I, Y).
 coerced[rust](A, D) :- arg_ty[rust](A, F, I, D), gen_arg[rust](F, I, T0), derefs_to_sort[rust](T0).
+-- `s.push_str(&text)`: a method of the library that takes a `&str`
+coerced[rust](A, D) :- std_at[rust](C, _, str, Name), rs_takes_str(Name, I), nth[tree](C, I, A), ty[rust](A, T), head_of[rust](T, D), derefs[rust](D).
+edb(rs_takes_str).
+rs_takes_str("push_str", 0). rs_takes_str("insert_str", 1). rs_takes_str("eq_ignore_ascii_case", 0).
 arg_ty[rust](A, G, I, D) :- call_arg[rust](_, G, I, A), ty[rust](A, T), head_of[rust](T, D), derefs[rust](D).
 derefs[rust](D) :- deref_to[rust](D, _, _).
 derefs_to_sort[rust](a(N)) :- written[rust](N, a(N)).
@@ -1252,7 +1260,11 @@ op_said[rust](S, Tr, S2) :- op_for[rust](S, Tr, S2, _).
 -- a text is a `&str` where nothing takes the reference off: `rope == "x"` is of the impl for `&str`, not of the one for `str`
 not_as[rust](N, G) :- operates[rust](N, L, _, Tr), op_text[rust](G, Tr, left, K), text_as[rust](L, K2), K != K2.
 not_as[rust](N, G) :- operates[rust](N, _, R, Tr), op_text[rust](G, Tr, right, K), text_as[rust](R, K2), K != K2.
-text_as[rust](X, str) :- operand[rust](X), unary[value](X, "*", _).
+text_as[rust](X, str) :- operand[rust](X), unary[value](X, "*", _), not refs_ref[rust](X).
+text_as[rust](X, ref) :- refs_ref[rust](X).
+-- `*other` of an `other: &&str`, `*self` in an impl for `&str`
+refs_ref[rust](X) :- operand[rust](X), unary[value](X, "*", Y), denotes[rust](Y, Q), declared[value](Q, N), unary[type](N, _, N1), unary[type](N1, _, _).
+refs_ref[rust](X) :- operand[rust](X), unary[value](X, "*", Y), mark[value](Y, this), in_impl[rust](I, X), declared[value](I, N), unary[type](N, _, _).
 text_as[rust](X, ref) :- operand[rust](X), not unary[value](X, "*", _).
 op_text[rust](G, Tr, left, K)  :- trait_word[rust](I, Tr), many_for[rust](I), has[value](I, G), declared[value](I, N), text_kind[rust](N, K).
 op_text[rust](G, Tr, right, K) :- trait_word[rust](I, Tr), many_for[rust](I), has[value](I, G), implements[value](I, Tn), tyarg[rust](Tn, 0, N), text_kind[rust](N, K).

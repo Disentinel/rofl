@@ -529,7 +529,9 @@ impl Scan<'_> {
     /// `base` is where `src` starts in the file: 0 for the file itself, the place of a macro's arguments for them
     fn node(&mut self, n: Node, src: &str, base: isize, id: &str) {
         // a part the grammar could not read is the atom `error`: `ERROR` would read as a variable and refuse the file
-        let kind = if n.is_error() { "error" } else { n.kind() };
+        // `v[..=i]`: the grammar reads it as `..` with `i` assigned to it
+        let upto = n.kind() == "assignment_expression" && src[n.start_byte()..].starts_with("..=");
+        let kind = if n.is_error() { "error" } else if upto { "range_expression" } else { n.kind() };
         let (a, b) = ((n.start_byte() as isize + base) as usize, (n.end_byte() as isize + base) as usize);
         let (l1, l2) = (self.line_of(a), self.line_of(b.saturating_sub(1).max(a)));
         self.fact("node", &[&q(id), kind, &q(self.file)]);
@@ -542,6 +544,13 @@ impl Scan<'_> {
         // `b"x"` is bytes and `c"x"` a CStr, no text
         if kind.ends_with("_literal") && text.starts_with(['b', 'c']) {
             self.fact("attr", &[&q(id), "of", &q(&text[..1])]);
+        }
+        if let Some(end) = n.child_by_field_name("right").filter(|_| upto) {
+            self.fact("attr", &[&q(id), "token", "\"..=\""]);
+            let cid = self.child_id(id, "c", end, src, &mut Vec::new());
+            self.fact("child", &[&q(id), "c", "0", &q(&cid)]);
+            self.node(end, src, base, &cid);
+            return;
         }
         if kind == "string_literal" || kind == "raw_string_literal" {
             let inner = match (text.find('"'), text.rfind('"')) {
