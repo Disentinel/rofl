@@ -40,6 +40,11 @@ What this file calls a node, and what each word stands for:
 |---|---|
 | a function | a node [`fn_node`](js-callgraph.rofl.md#fn_node) holds of |
 
+Phrases this file defines in one step, each by the sentence it stands for:
+
+- A node may be as `lit` `true` if [`jsx_bare`](#jsx_bare)(it).
+- <a id="new"></a>A node makes an object of a class CD if [`draws_class`](#draws_class)(it, CD).
+
 `imports` lists:
 
 | book | book |
@@ -66,9 +71,9 @@ What this file calls a node, and what each word stands for:
   - [`oxc_c`](#oxc_c)(M, `property`, 0, I);
   - [`oxc_a`](#oxc_a)(I, `name`, K).
 
-<a id="mem"></a>`mem`(M, O, K) if [`jsx_member`](#jsx_member)(M, O, K).
+<a id="mem"></a>A node reads the key of a node O a key K if [`jsx_member`](#jsx_member)(it, O, K).
 
-<a id="known"></a>`known`(K) if [`jsx_member`](#jsx_member)(something, something, K).
+<a id="known"></a>A key K is asked for if [`jsx_member`](#jsx_member)(something, something, K).
 
 > THE PROPS
 
@@ -84,7 +89,7 @@ What this file calls a node, and what each word stands for:
   - [`oxc_c`](#oxc_c)(X, `name`, 0, N);
   - [`oxc_a`](#oxc_a)(N, `name`, K).
 
-`known`(K) if [`jsx_attr`](#jsx_attr)(something, K, something).
+A key K is asked for if [`jsx_attr`](#jsx_attr)(something, K, something).
 
 <a id="jsx_said"></a>`jsx_said`(Y, V) if all of:
   - [`jsx_attr`](#jsx_attr)(something, something, Y);
@@ -108,8 +113,6 @@ What this file calls a node, and what each word stands for:
 <a id="jsx_bare"></a>`jsx_bare`(X) if [`jsx_attr`](#jsx_attr)(something, something, X), unless [`oxc_c`](#oxc_c)(X, `value`, 0, something).
 
 In the flow:
-
-`may_be`(X, `lit`, `true`) if [`jsx_bare`](#jsx_bare)(X).
 
 In the walk:
 
@@ -145,7 +148,7 @@ In the walk:
 
 <a id="elem"></a>`elem`(kids(E), V) if [`jsx_kids`](#jsx_kids)(E, N), N > 1, and [`jsx_kid`](#jsx_kid)(E, something, V).
 
-`known`("children") if [`jsx_kids`](#jsx_kids)(something, something).
+"children" is asked for if [`jsx_kids`](#jsx_kids)(something, something).
 
 > A RUNTIME OF THE PROGRAM'S OWN: the module every such package answers the compiler by, `jsx-runtime`
 
@@ -173,14 +176,14 @@ In the walk:
    - [`own_runtime`](#own_runtime)(File);
    - [`exports_value`](js-dataflow.rofl.md#exports_value)(X, K, File);
    - [`jsx_fn`](#jsx_fn)(K);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
+   - a node X [holds the node](js-dataflow.rofl.md#node_of) F;
    - F is a [function](js-callgraph.rofl.md#fn_node).
 
 <a id="own_call"></a>`own_call`(E, F) if [`jsx_makes`](#jsx_makes)(F) and [`props_of`](#props_of)(E, something).
 
 <a id="settled"></a>`settled`(E, F) if [`own_call`](#own_call)(E, F).
 
-<a id="arg"></a>`arg`(E, N, Nm) either:
+<a id="arg"></a>An invocation E gets at an index N a node Nm either:
 
 1. if [`own_call`](#own_call)(E, something), [`jsx_of`](#jsx_of)(E, Nm), and N is 0;
 2. if [`own_call`](#own_call)(E, something), [`props_of`](#props_of)(E, Nm), and N is 1.
@@ -194,26 +197,25 @@ Declared as facts:
 
 <a id="pkg_draws"></a>`pkg_draws`(E, Nm) if [`jsx_of`](#jsx_of)(E, Nm), unless [`own_runtime`](#own_runtime)(something).
 
-<a id="callee"></a>`callee`(E, Nm) if [`pkg_draws`](#pkg_draws)(E, Nm).
+An invocation
 
-`arg`(E, 0, P) if [`pkg_draws`](#pkg_draws)(E, something) and [`props_of`](#props_of)(E, P).
-
-<a id="new"></a>`new`(E, CD) if [`draws_class`](#draws_class)(E, CD).
+- <a id="callee"></a>calls what is at a node Nm if [`pkg_draws`](#pkg_draws)(it, Nm).
+- gets at 0 a node P if [`pkg_draws`](#pkg_draws)(it, something) and [`props_of`](#props_of)(it, P).
 
 <a id="new_at"></a>`new_at`(E) if [`draws_class`](#draws_class)(E, something).
 
 <a id="draws_class"></a>`draws_class`(E, CD) if all of:
   - [`pkg_draws`](#pkg_draws)(E, Nm);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(Nm, CD);
-  - [`cls`](js-prototypes.rofl.md#cls)(CD).
+  - a node Nm [holds the node](js-dataflow.rofl.md#node_of) CD;
+  - CD [stands as a class](js-prototypes.rofl.md#cls).
 
-<a id="runs_plain"></a>`runs_plain`(E, M) if [`draws_class`](#draws_class)(E, CD) and [`ctor`](js-prototypes.rofl.md#ctor)(CD, M).
+<a id="runs_plain"></a>`runs_plain`(E, M) if [`draws_class`](#draws_class)(E, CD) and a class CD [is built by](js-prototypes.rofl.md#ctor) M.
 
-`mem`(life(E, K), E, K) if [`pkg_draws`](#pkg_draws)(E, something) and [`life_of`](#life_of)(K).
+Life(a node E, a key K) reads the key of E K if [`pkg_draws`](#pkg_draws)(E, something) and [`life_of`](#life_of)(K).
 
-`known`(K) if [`pkg_draws`](#pkg_draws)(something, something) and [`life_of`](#life_of)(K).
+A key K is asked for if [`pkg_draws`](#pkg_draws)(something, something) and [`life_of`](#life_of)(K).
 
-`callee`(E, life(E, K)) if [`draws_class`](#draws_class)(E, something) and [`life_of`](#life_of)(K).
+An invocation calls what is at life(it, K) if [`draws_class`](#draws_class)(it, something) and [`life_of`](#life_of)(K).
 
 <a id="puts"></a>`puts`(E, "props", P) if [`draws_class`](#draws_class)(E, something) and [`props_of`](#props_of)(E, P).
 

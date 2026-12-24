@@ -43,12 +43,12 @@ In the code:
 
 1. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`callee`](js-jsx.rofl.md#callee)(C, something);
+   - an invocation C [calls what is at](js-jsx.rofl.md#callee) some node;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
 2. if [`runs`](js-callgraph.rofl.md#runs)(bd(C, something), F) in the walk, unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C);
 3. if all of:
    - [`runs`](js-callgraph.rofl.md#runs)(C, F) in the walk;
-   - [`new`](js-jsx.rofl.md#new)(C, something);
+   - a node C [makes an object of](js-jsx.rofl.md#new) some class;
    - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 > `x.size` where size is a getter runs it
@@ -61,7 +61,7 @@ In the walk:
 
 1. if all of:
    - [`enters`](js-named-calls.rofl.md#enters)(N, G);
-   - [`getter`](js-named-calls.rofl.md#getter)(G);
+   - G [is a getter](js-named-calls.rofl.md#getter);
    - [`a_mem`](js-walk.rofl.md#a_mem)(N);
    - unless a member N [is only written](js-controlflow.rofl.md#only_written);
 2. if [`sets`](js-walk-throws.rofl.md#sets)(N, G).
@@ -99,7 +99,7 @@ In the walk:
 
 <a id="fn_or_file"></a>`fn_or_file`(F) either:
 
-1. if [`fn_value`](js-surface.rofl.md#fn_value)(F);
+1. if F [is a function value](js-surface.rofl.md#fn_value);
 2. if some node [runs at the top of](js-callgraph.rofl.md#top_call) F.
 
 In the effect:
@@ -135,7 +135,7 @@ In the code:
 <a id="external_call"></a>An invocation C calls the library S either:
 
 1. if C [comes out of](js-dataflow.rofl.md#external_value) S and C [is a call site](js-callgraph.rofl.md#call_site) in some file;
-2. if [`pkg_of`](js-walk-effects.rofl.md#pkg_of)(C, S) and [`callee`](js-jsx.rofl.md#callee)(C, something).
+2. if [`pkg_of`](js-walk-effects.rofl.md#pkg_of)(C, S) and C [calls what is at](js-jsx.rofl.md#callee) some node.
 
 > THE WAY OF A THROW, from where it stands up to the try that takes it. Many ways run through a few functions that half the
 > program calls, and from there on they are one way: such a function (`hub`: more ways go through it than there are throws)
@@ -184,7 +184,7 @@ In the flow:
 <a id="thrown_by"></a>F throws out a node V if all of:
   - [`throws`](#throws)(S, V);
   - [`ends`](#ends)(S, F);
-  - [`fn_value`](js-surface.rofl.md#fn_value)(F).
+  - F [is a function value](js-surface.rofl.md#fn_value).
 
 > A CALL THE MODEL DOES NOT KNOW: no object came to the receiver R and no name says what runs. Where the value was lost, one
 > step back: a parameter, a field, what a call gave back, or another place. The type of R is not taken for an answer.
@@ -199,16 +199,16 @@ In the code:
 In the walk:
 
 <a id="unknown_at"></a>`unknown_at`(C, R) if all of:
-  - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, something);
-  - unless an invocation C [may run](#may_run) some function;
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node R some key;
+  - unless C [may run](#may_run) some function;
   - unless C [calls the library](#external_call) some module;
   - unless [`host_receiver`](#host_receiver)(R);
-  - unless [`call_effect`](js-api-effects.rofl.md#call_effect)(C, something);
+  - unless C [has the effect of its api](js-api-effects.rofl.md#call_effect) some effect;
   - unless [`dead_site`](js-dataflow.rofl.md#dead_site)(C).
 
 <a id="host_receiver"></a>`host_receiver`(R) either:
 
-1. if [`declared_lib`](js-callgraph.rofl.md#declared_lib)(R, something);
+1. if a node R [is declared of the library](js-callgraph.rofl.md#declared_lib) some prototype;
 2. if [`host_list`](js-walk.rofl.md#host_list)(R).
 
 > `Object.values(d)`, `Math.max(a, b)`: a name no file declares is the host's
@@ -218,8 +218,8 @@ In the walk:
 <a id="lost_at"></a>`lost_at`(R, N) either:
 
 1. if [`is_param`](js-dataflow.rofl.md#is_param)(R, something, something) in the walk and N is `param`;
-2. if [`mem`](js-jsx.rofl.md#mem)(R, something, K) and N is field(K);
-3. if [`callee`](js-jsx.rofl.md#callee)(R, something), X is R, and N is result(X).
+2. if R [reads the key](js-jsx.rofl.md#mem) of some node a key K and N is field(K);
+3. if R [calls what is at](js-jsx.rofl.md#callee) some node, X is R, and N is result(X).
 
 <a id="lost_said"></a>`lost_said`(R) if [`lost_at`](#lost_at)(R, something).
 

@@ -165,17 +165,17 @@ Declared as facts:
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) "require" in some file;
   - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - [`call`](#call)(it);
-  - [`argument_at`](js-structure.rofl.md#argument_at)(it, 0, something).
+  - it [is given](js-structure.rofl.md#argument_at) at 0 some node.
 
 > ...and what `createRequire(import.meta.url)` made is node's too: `const require = createRequire(..); require('sqlite')`
 
 A node is a require site if all of:
   - [`makes_require`](#makes_require)(G);
-  - D [binds](js-dataflow.rofl.md#binder) Name to a node G in File;
-  - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, N);
+  - a node D [binds](js-dataflow.rofl.md#binder) Name to a node G in File;
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at a node N;
   - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - [`call`](#call)(it);
-  - [`argument_at`](js-structure.rofl.md#argument_at)(it, 0, something).
+  - it [is given](js-structure.rofl.md#argument_at) at 0 some node.
 
 <a id="makes_require"></a>`makes_require`(G) either:
 
@@ -206,7 +206,7 @@ A site
 1. if [`static_source`](#static_source)(I, Src, something);
 2. if [`module_ref`](#module_ref)(I, something), [`call`](#call)(I), and [`nth`](#nth)(I, 0, Src);
 3. if [`module_expr`](#module_expr)(I, Src);
-4. if I [is a require site](#require_site) and [`argument_at`](js-structure.rofl.md#argument_at)(I, 0, Src).
+4. if I [is a require site](#require_site) and I [is given](js-structure.rofl.md#argument_at) at 0 Src.
 
 <a id="site_source"></a>The source text of a site I is S either:
 
@@ -1219,7 +1219,7 @@ In the code:
   - a node I [is an import site](#import_site) of `dynamic_import`;
   - [`awaits`](#awaits)(X, I);
   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
-  - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, R);
+  - D [binds the pattern](js-dataflow.rofl.md#declarator_id) R;
   - [`pattern_prop`](#pattern_prop)(R, Key, something).
 
 <a id="dyn_taken"></a>`dyn_taken`(I) if [`dyn_key`](#dyn_key)(I, something).

@@ -83,7 +83,7 @@ Phrases this file defines in one step, each by the sentence it stands for:
 - <a id="hidden_call_fires"></a>A node fires a hidden call if it [fires the hidden call](#hidden_call_user) some node.
 - <a id="hidden_call_sourced"></a>A node has a sourced hidden call if [the hidden call source](#hidden_call_src) of it is some node.
 - <a id="try_catches"></a>A node has a handler if [`tries`](#tries)(it, something).
-- <a id="caught_here"></a>A node is caught here if [`try_walk`](#try_walk)(something, it).
+- <a id="caught_here"></a>A node is caught here if some node [holds within its try](#try_walk) it.
 - <a id="in_fn"></a>A node is inside a function if some function [is nearest to](#nearest_v) it.
 - <a id="entry_point"></a>F is an entry point if F [is exported](#exported_fn).
 - <a id="reachable"></a>F is reachable if F [is an entry point](#entry_point).
@@ -177,8 +177,8 @@ Declared as facts:
 > `abrupt_at` is a handful of rows and binds B: the second literal probes.
 
 <a id="after_abrupt"></a>A node follows an abrupt completion if all of:
-  - B [is abrupt](#abrupt_at) from a step I;
-  - [`seq_at`](js-structure.rofl.md#seq_at)(B, J, it);
+  - a node B [is abrupt](#abrupt_at) from an index I;
+  - B [runs in order](js-structure.rofl.md#seq_at) at an index J it;
   - I < J;
   - unless [`finalizes`](#finalizes)(it, something).
 
@@ -190,24 +190,24 @@ Declared as facts:
 
 In the execution:
 
-<a id="suspends"></a>B suspends from a step I either:
+<a id="suspends"></a>A node B suspends from an index I either:
 
 1. if all of:
    - [`suspends`](#suspends)(X, a [function](js-callgraph.rofl.md#fn_node) G, something) in the value;
-   - [`step_in`](js-structure.rofl.md#step_in)(S, X);
+   - a step S [runs within the step](js-structure.rofl.md#step_in) X;
    - [`inside`](#inside)(G, S);
-   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S);
+   - B [runs in order](js-structure.rofl.md#seq_at) at I S;
    - unless [`iterates`](#iterates)(X, something, something);
 2. if all of:
    - [`suspends`](#suspends)(X, a [function](js-callgraph.rofl.md#fn_node) G, something) in the value;
-   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, X);
+   - B [runs in order](js-structure.rofl.md#seq_at) at I a step X;
    - unless [`iterates`](#iterates)(X, something, something).
 
 In the code:
 
 <a id="after_suspend"></a>A node follows a suspension if all of:
-  - B [suspends](#suspends) from a step I;
-  - [`seq_at`](js-structure.rofl.md#seq_at)(B, J, it);
+  - a node B [suspends](#suspends) from an index I;
+  - B [runs in order](js-structure.rofl.md#seq_at) at an index J it;
   - I < J.
 
 > A LABEL is a boundary an ordinary break cannot cross: `break outer` kills the
@@ -220,17 +220,18 @@ In the code:
 > honest word is MAY (f_after_abrupt_says_never_and_the_walking_arms_say_may);
 > harmless, because both consumers read through `guarded`.
 
-<a id="label_target"></a>A node targets the label LS if all of:
+A node
+
+- <a id="label_target"></a>targets the label LS if all of:
   - it [refers to the label](#label_ref) N;
   - [`labeled_as`](#labeled_as)(LS, N);
   - [`inside`](#inside)(LS, it).
-
-<a id="abrupt_at"></a>B is abrupt from a step I if all of:
+- <a id="abrupt_at"></a>is abrupt from an index I if all of:
   - a node X [targets the label](#label_target) LS;
-  - [`step_in`](js-structure.rofl.md#step_in)(S, X);
+  - a step S [runs within the step](js-structure.rofl.md#step_in) X;
   - [`inside`](#inside)(LS, S);
-  - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S);
-  - unless [`repeats`](#repeats)(B, S).
+  - it [runs in order](js-structure.rofl.md#seq_at) at I S;
+  - unless [`repeats`](#repeats)(it, S).
 
 ## COMPLETION — not a ninth mechanism but the CLOSURE: does this statement
 
@@ -281,10 +282,10 @@ A node B completes abruptly either:
 > the consumer: it replaces the old four-kind arm rather than sitting beside
 > it, since the base case IS that arm
 
-B is abrupt from a step I if all of:
+A node is abrupt from an index I if all of:
   - a node S [completes abruptly](#completes_abruptly);
-  - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S);
-  - unless [`repeats`](#repeats)(B, S);
+  - it [runs in order](js-structure.rofl.md#seq_at) at I S;
+  - unless [`repeats`](#repeats)(it, S);
   - unless S [is escaped](#label_escaped).
 
 > a kind this closure claims and never decides — misspelled, deleted or
@@ -422,8 +423,8 @@ In the flow:
 
 <a id="accessor_recv"></a>`accessor_recv`(a [member access](js-dataflow.rofl.md#member_node_v) N, Obj) if all of:
   - [`accessor_obj`](#accessor_obj)(Obj);
-  - [`data_of`](js-dataflow.rofl.md#data_of)(O, Obj);
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O).
+  - a node O [holds the data](js-dataflow.rofl.md#data_of) Obj;
+  - N [reads a key of](js-structure.rofl.md#object_of) O.
 
 > A read runs the getter, `o.p = v` the setter, `o.p += v` and `o.p++` both.
 
@@ -456,8 +457,8 @@ A member
 
 - <a id="written_member"></a>is written if all of:
   - [`assign`](#assign)(something, it, something);
-  - [`object_of`](js-structure.rofl.md#object_of)(it, something);
-  - unless [`pat_in`](js-dataflow.rofl.md#pat_in)(something, something, it).
+  - it [reads a key of](js-structure.rofl.md#object_of) some node;
+  - unless some node [holds in its pattern](js-dataflow.rofl.md#pat_in) some pattern and it.
 - <a id="only_written"></a>is only written if X [is plain](js-dataflow.rofl.md#plain_assign) and [`assign`](#assign)(X, it, something).
 
 A call
@@ -484,12 +485,12 @@ A node is a site if it [reads through the accessor](#accessor_read) some node.
 
 In the flow:
 
-<a id="pat_obj"></a>`pat_obj`(P, Obj) if [the pattern source](js-dataflow.rofl.md#pattern_source) of a node P is a node Init and [`data_of`](js-dataflow.rofl.md#data_of)(Init, Obj).
+<a id="pat_obj"></a>`pat_obj`(P, Obj) if [the pattern source](js-dataflow.rofl.md#pattern_source) of a node P [holds the data](js-dataflow.rofl.md#data_of) Obj.
 
 <a id="spread_obj"></a>`spread_obj`(X, Obj) if all of:
   - [`spread_props`](#spread_props)(O, something, X);
-  - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-  - [`data_of`](js-dataflow.rofl.md#data_of)(X, Obj).
+  - a node O [is an object literal](js-dataflow.rofl.md#obj_lit);
+  - a node X [holds the data](js-dataflow.rofl.md#data_of) Obj.
 
 In the code:
 
@@ -501,8 +502,8 @@ In the code:
 A node destructures through the accessor M if all of:
   - a pattern P [holds the object rest](js-dataflow.rofl.md#obj_rest) it taken from a node Src;
   - [the pattern source](js-dataflow.rofl.md#pattern_source) of P is Src;
-  - [`data_of`](js-dataflow.rofl.md#data_of)(Src, Obj);
-  - [the accessor](#accessor_of) of a node Obj at Key is M;
+  - Src [holds the data](js-dataflow.rofl.md#data_of) Obj;
+  - [the accessor](#accessor_of) of Obj at Key is M;
   - unless P [takes the key](js-dataflow.rofl.md#pattern_takes) Key.
 
 X destructures through the accessor M if [the accessor](#accessor_of) of a node Obj at Key is M and [`spread_obj`](#spread_obj)(X, Obj).
@@ -520,9 +521,9 @@ X destructures through the accessor M if [the accessor](#accessor_of) of a node 
 1. if [`iterates`](#iterates)(P, P, something) and P [iterates through](js-callgraph.rofl.md#for_of_iterates) M;
 2. if all of:
    - P [is iterated](#spread_iterated);
-   - [`data_of`](js-dataflow.rofl.md#data_of)(P, Obj);
-   - [the member](js-dataflow.rofl.md#member_value) `symbol_iterator` of a node Obj holds M;
-   - [`fn_value`](js-surface.rofl.md#fn_value)(M).
+   - P [holds the data](js-dataflow.rofl.md#data_of) Obj;
+   - [the member](js-dataflow.rofl.md#member_value) `symbol_iterator` of Obj holds M;
+   - M [is a function value](js-surface.rofl.md#fn_value).
 
 > The two sides reach the call graph differently. An iterable position has one
 > `[Symbol.iterator]` per receiver, so two answers are two candidate receivers
@@ -545,8 +546,8 @@ A call resolves to a node M if it [destructures through](#pattern_iterates) M.
   - it [destructures through](#pattern_iterates) a node M;
   - [`ret_node_any`](js-surface.rofl.md#ret_node_any)(M, IterObj);
   - [the member](js-dataflow.rofl.md#member_value) "next" of a node IterObj holds a node V;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(V, Next);
-  - [`fn_value`](js-surface.rofl.md#fn_value)(Next).
+  - V [holds the node](js-dataflow.rofl.md#node_of) Next;
+  - Next [is a function value](js-surface.rofl.md#fn_value).
 
 ## 5. THE SOURCE DECIDES, SO COUNT THE SOURCES. Every position that runs a
 
@@ -568,7 +569,7 @@ In the execution:
 1. if [`object_pat`](js-structure.rofl.md#object_pat)(N) and E is `accessor_call`;
 2. if [`rest_props`](#rest_props)(something, N) and E is `accessor_call`;
 3. if all of:
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - a node O [is an object literal](js-dataflow.rofl.md#obj_lit);
    - [`spread_props`](#spread_props)(O, something, N);
    - E is `accessor_call`;
 4. if N [is iterated](#spread_iterated) and E is `iterator_call`;
@@ -588,10 +589,10 @@ The hidden call source of a node X is a node R if [`iterates`](#iterates)(X, som
 
 The hidden call source of a node P is a node N if all of:
   - [`iterates`](#iterates)(P, P, P);
-  - [`declarator_id`](js-dataflow.rofl.md#declarator_id)(D, P);
+  - D [binds the pattern](js-dataflow.rofl.md#declarator_id) P;
   - D [takes its value from](js-dataflow.rofl.md#decl_value) N.
 
-The hidden call source of a node P is a node N if [`iterates`](#iterates)(P, P, P) and [`node_of`](js-dataflow.rofl.md#node_of)(P, N).
+The hidden call source of a node P is a node N if [`iterates`](#iterates)(P, P, P) and P [holds the node](js-dataflow.rofl.md#node_of) N.
 
 In the flow:
 
@@ -607,14 +608,8 @@ In the flow:
 
 A node
 
-- <a id="hidden_call_builtin"></a>hides a builtin call on a node O if all of:
-  - [the hidden call source](#hidden_call_src) of it is a node Src;
-  - [`data_of`](js-dataflow.rofl.md#data_of)(Src, O);
-  - unless it [fires a hidden call](#hidden_call_fires).
-- <a id="hidden_call_primitive"></a>hides a call on the primitive V if all of:
-  - [the hidden call source](#hidden_call_src) of it is a node Src;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(Src, V);
-  - unless it [has a traced hidden call](#hidden_call_traced).
+- <a id="hidden_call_builtin"></a>hides a builtin call on a node O if [the hidden call source](#hidden_call_src) of it [holds the data](js-dataflow.rofl.md#data_of) O, unless it [fires a hidden call](#hidden_call_fires).
+- <a id="hidden_call_primitive"></a>hides a call on the primitive V if [the hidden call source](#hidden_call_src) of it [holds the literal](js-dataflow.rofl.md#lit_of) V, unless it [has a traced hidden call](#hidden_call_traced).
 
 In the code:
 
@@ -668,11 +663,11 @@ In the code:
 > The block walked down to the first function boundary, as `nearest_v` walks:
 > the whole subtree joined back to its function was 1.4 M probes.
 
-<a id="try_walk"></a>`try_walk`(TS, X) either:
+<a id="try_walk"></a>A node TS holds within its try X either:
 
-1. if a node TS [has a handler](#try_catches), [`tries`](#tries)(TS, B), and [`parent`](#parent)(B, X);
+1. if TS [has a handler](#try_catches), [`tries`](#tries)(TS, B), and [`parent`](#parent)(B, X);
 2. if all of:
-   - [`try_walk`](#try_walk)(TS, P);
+   - TS [holds within its try](#try_walk) P;
    - [`parent`](#parent)(P, X);
    - unless P is a [function](js-callgraph.rofl.md#fn_node).
 
@@ -748,20 +743,20 @@ In the flow:
 <a id="reject_call"></a>`reject_call`(C, S) if all of:
   - [`executor`](#executor)(C, E);
   - [`input_param`](js-dataflow.rofl.md#input_param)(P, E, 1);
-  - [`may_be`](js-api-effects.rofl.md#may_be)(N, `input`, P);
-  - [the callee](js-callgraph.rofl.md#callee_of) of a call S is a node N.
+  - a node N [may be](js-api-effects.rofl.md#may_be) as `input` P;
+  - [the callee](js-callgraph.rofl.md#callee_of) of a call S is N.
 
 <a id="rejects_with"></a>`rejects_with`(S, V) either:
 
 1. if [`reject_call`](#reject_call)(something, S) and an invocation S [passes](js-dataflow.rofl.md#arg_at) a node V at 0;
 2. if all of:
    - [`reject_call`](#reject_call)(something, S);
-   - [`arg_count`](js-surface.rofl.md#arg_count)(S, 0);
+   - an invocation S [has the number of arguments](js-surface.rofl.md#arg_count) 0;
    - V is S.
 
-<a id="then_call"></a>`then_call`(M, X, Key) if all of:
-  - [the callee](js-callgraph.rofl.md#callee_of) of a call M is a node N;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, X);
+<a id="then_call"></a>An invocation calls a then on a node X Key if all of:
+  - [the callee](js-callgraph.rofl.md#callee_of) of it is a node N;
+  - N [reads a key of](js-structure.rofl.md#object_of) X;
   - N [selects](js-dataflow.rofl.md#selects) Key;
   - [`then_key`](#then_key)(Key).
 
@@ -769,8 +764,8 @@ In the flow:
 
 <a id="passes_rejection"></a>`passes_rejection`(M, X) either:
 
-1. if [`then_call`](#then_call)(M, X, "then") and [`arg_count`](js-surface.rofl.md#arg_count)(M, 1);
-2. if [`then_call`](#then_call)(M, X, "finally").
+1. if an invocation M [calls a then](#then_call) on a node X "then" and M [has the number of arguments](js-surface.rofl.md#arg_count) 1;
+2. if an invocation M [calls a then](#then_call) on a node X "finally".
 
 Declared as facts:
 
@@ -783,9 +778,9 @@ Declared as facts:
 <a id="caught_value"></a>A node P catches a node V either:
 
 1. if all of:
-   - [the catch](js-dataflow.rofl.md#catch_of) of T is H;
+   - [the catch](js-dataflow.rofl.md#catch_of) of a node T is H;
    - [the param](js-dataflow.rofl.md#catch_param) of H is P;
-   - [`try_walk`](#try_walk)(T, Y);
+   - T [holds within its try](#try_walk) Y;
    - Y [awaits](js-callgraph.rofl.md#await_arg) a node X;
    - [`rejected_need`](#rejected_need)(X, V);
 2. if all of:
@@ -799,18 +794,18 @@ Declared as facts:
 <a id="try_runs"></a>`try_runs`(T, G) either:
 
 1. if all of:
-   - [`try_walk`](#try_walk)(T, C);
-   - an invocation C [runs the function](js-callgraph.rofl.md#runs) G;
+   - a node T [holds within its try](#try_walk) C;
+   - C [runs the function](js-callgraph.rofl.md#runs) G;
    - G [runs its body at once](#sync_body);
 2. if all of:
-   - [`try_walk`](#try_walk)(T, X);
+   - a node T [holds within its try](#try_walk) X;
    - X [awaits](js-callgraph.rofl.md#await_arg) a node C;
    - C [resolves to](js-callgraph.rofl.md#resolves) G;
    - G [is async](#async_body).
 
 <a id="need_thrown"></a>`need_thrown`(G) if [`try_runs`](#try_runs)(something, G).
 
-<a id="need_rejected"></a>`need_rejected`(X) if [`try_walk`](#try_walk)(something, Y) and Y [awaits](js-callgraph.rofl.md#await_arg) a node X.
+<a id="need_rejected"></a>`need_rejected`(X) if some node [holds within its try](#try_walk) Y and Y [awaits](js-callgraph.rofl.md#await_arg) a node X.
 
 `need_thrown`(G) if [`need_thrown`](#need_thrown)(F) and [`throws_to`](#throws_to)(F, G).
 
@@ -845,8 +840,8 @@ Declared as facts:
 
 `need_thrown`(F) if all of:
   - [`need_rejected`](#need_rejected)(X);
-  - [`then_call`](#then_call)(X, something, something);
-  - a call X [calls back](js-callgraph.rofl.md#calls_back) F `later`.
+  - an invocation X [calls a then](#then_call) on some node some key;
+  - X [calls back](js-callgraph.rofl.md#calls_back) F `later`.
 
 <a id="thrown_need"></a>`thrown_need`(F, V) either:
 
@@ -892,7 +887,7 @@ Declared as facts:
 6. if all of:
    - [`thrown_need`](#thrown_need)(F, V);
    - X [calls back](js-callgraph.rofl.md#calls_back) F `later`;
-   - [`then_call`](#then_call)(X, something, something);
+   - X [calls a then](#then_call) on some node some key;
    - [`need_rejected`](#need_rejected)(X).
 
 > A throwing call is an abrupt transfer for every list out to the `try` that
@@ -906,23 +901,23 @@ In the code:
 
 A call
 
-- <a id="try_stops"></a>is stopped by T if it [is a throwing call](#throwing_call) and [`try_walk`](#try_walk)(T, it).
+- <a id="try_stops"></a>is stopped by a node T if it [is a throwing call](#throwing_call) and T [holds within its try](#try_walk) it.
 - is stopped by S if it [is stopped by](#try_stops) T and [`inside`](#inside)(S, T).
 
-B is abrupt from a step I either:
+A node B is abrupt from an index I either:
 
 1. if all of:
    - a call C [is a throwing call](#throwing_call);
    - G [is nearest to](#nearest_v) C;
-   - [`step_in`](js-structure.rofl.md#step_in)(S, C);
+   - a step S [runs within the step](js-structure.rofl.md#step_in) C;
    - [`inside`](#inside)(G, S);
-   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, S);
+   - B [runs in order](js-structure.rofl.md#seq_at) at I S;
    - unless [`repeats`](#repeats)(B, S);
    - unless C [is stopped by](#try_stops) S;
 2. if all of:
    - a call C [is a throwing call](#throwing_call);
    - some function [is nearest to](#nearest_v) C;
-   - [`seq_at`](js-structure.rofl.md#seq_at)(B, I, C).
+   - B [runs in order](js-structure.rofl.md#seq_at) at I C.
 
 > After an abrupt transfer the rest NEVER runs; `guarded` says MAY, on purpose.
 > A suspension is a may and belongs here more exactly.
@@ -992,11 +987,11 @@ A node
 
 > `export { f }` may hand on a function of another file
 
-F is exported if all of:
+A node is exported if all of:
   - a node L [is exported locally as](js-dataflow.rofl.md#export_local) some name from some file;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(L, F);
-  - [`fn_value`](js-surface.rofl.md#fn_value)(F);
-  - unless [`fn_nested`](js-surface.rofl.md#fn_nested)(F).
+  - L [holds the node](js-dataflow.rofl.md#node_of) it;
+  - it [is a function value](js-surface.rofl.md#fn_value);
+  - unless [`fn_nested`](js-surface.rofl.md#fn_nested)(it).
 
 > ...and a top-level call runs on import, with no enclosing function, and so does a call from reachable code
 > (domains/cs/software/code/js/rules/js-surface.rofl).

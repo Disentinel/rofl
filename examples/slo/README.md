@@ -75,7 +75,7 @@ rofl load --why-all "bad_w(api,24,12,24)" boot.rofl examples/slo/slo.rofl exampl
 ```
 ```
 bad_w[main](api,24,12,24)  <= rce851e17 @tick 0
-  sum(?W ; ?R : req[main](?R,api,?T,?W), failed[main](?R), ?T > 12, ?T <= 24) = 24 [aggregate: 9 members, sealed req@0, failed@0]
+  sum(?W ; ?R : req[main](?R,api,?T,?W), failed[main](?R), ?T > 12, ?T <= 24) = 24 [aggregate: 9 members, sealed req, failed]
     #1 (1,a21a) h=1
     #2 (1,a22a) h=1
     #3 (1,a23a) h=1

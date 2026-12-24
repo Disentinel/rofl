@@ -243,7 +243,7 @@ In the code:
 <a id="eff_calls"></a>A node has a call to G if all of:
   - an invocation C [ends up running](js-answers.rofl.md#runs_here) G;
   - it [is the nearest function of](js-callgraph.rofl.md#nearest_fn) C;
-  - [`fn_value`](js-surface.rofl.md#fn_value)(G).
+  - G [is a function value](js-surface.rofl.md#fn_value).
 
 > A call on a cycle of the call graph, `eff_ring`: F calls G and G comes back to F. Asked of the closure of every call it
 > is every function by every function it reaches (27 M pairs over 900 files of vscode, whose largest ring is of 1527 functions), so
@@ -610,9 +610,8 @@ A call
 
 - reaches the surface P if all of:
   - it [is unresolved](js-callgraph.rofl.md#unresolved_call) with some shape;
-  - [the callee](js-callgraph.rofl.md#callee_of) of it is a node N;
-  - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-  - [the prototype](js-dataflow.rofl.md#prototype_of) of a node O is P;
+  - [the callee](js-callgraph.rofl.md#callee_of) of it [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - [the prototype](js-dataflow.rofl.md#prototype_of) of O is P;
   - P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype).
 - performs the operation Key if it [reaches the surface](js-ambient.rofl.md#eff_surface) some surface and [the callee](js-callgraph.rofl.md#callee_of) of it [selects](js-dataflow.rofl.md#selects) Key.
 - <a id="concrete_effect"></a>operates on a surface S by an operation Op if it [reaches the surface](js-ambient.rofl.md#eff_surface) S and it [performs the operation](js-ambient.rofl.md#eff_operation) Op.
@@ -722,12 +721,12 @@ A node
 - <a id="eff_conv_call"></a>coerces through a node M if all of:
   - Key [is a conversion key](#eff_conv_key);
   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds M;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
-  - it [coerces](#coerces) a node X.
+  - a node X [holds the node](js-dataflow.rofl.md#node_of) O;
+  - it [coerces](#coerces) X.
 - <a id="eff_conv_overridden"></a>coerces with an override X if all of:
   - Key [is a conversion key](#eff_conv_key);
   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds some node;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
+  - X [holds the node](js-dataflow.rofl.md#node_of) O;
   - it [coerces](#coerces) X.
 
 Declared as facts:
@@ -741,7 +740,7 @@ A node
 - <a id="eff_conv_default"></a>coerces by default a node X if it [coerces the object](#eff_conv_object) X, unless it [coerces with an override](#eff_conv_overridden) X.
 - <a id="eff_conv_primitive"></a>coerces the primitive X if all of:
   - it [coerces](#coerces) X;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, something);
+  - X [holds the literal](js-dataflow.rofl.md#lit_of) some literal;
   - unless it [coerces the object](#eff_conv_object) X.
 - <a id="eff_conv_untraced"></a>coerces the untraced X if all of:
   - it [coerces](#coerces) X;
@@ -1017,7 +1016,7 @@ In the code:
 
 An invocation runs the function G if all of:
   - [`construct`](#construct)(it);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(it, I);
+  - it [holds the node](js-dataflow.rofl.md#node_of) I;
   - [`isa`](js-dataflow.rofl.md#isa)(I, CD);
   - a class CD [runs when constructed](#eff_constructs) G.
 
@@ -1032,7 +1031,7 @@ A node
 - has the effect L at a host H if it [defines with effect](#class_define_eff) L at H.
 - has the effect L at a host H if all of:
   - [`construct`](#construct)(it);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(it, I);
+  - it [holds the node](js-dataflow.rofl.md#node_of) I;
   - [`isa`](js-dataflow.rofl.md#isa)(I, CD);
   - a class CD [constructs with effect](#class_construct_eff) L at H.
 
@@ -1094,14 +1093,14 @@ In the flow:
 
 <a id="acts"></a>`acts`(N) either:
 
-1. if [`call_like`](js-dataflow.rofl.md#call_like)(N);
+1. if an invocation N [is a call](js-dataflow.rofl.md#call_like);
 2. if [`awaits`](#awaits)(N, something);
 3. if [`yield_back`](js-dataflow.rofl.md#yield_back)(N);
 4. if [`delegates`](js-dataflow.rofl.md#delegates)(N, something) in the value;
 5. if [`tagged`](#tagged)(N, something, something);
 6. if [`assign`](#assign)(N, something, something);
 7. if [`unary`](#unary)(N, "delete", something);
-8. if N [has the effect](js-ambient.rofl.md#eff_here) `write` or `exn` at some host.
+8. if a node N [has the effect](js-ambient.rofl.md#eff_here) `write` or `exn` at some host.
 
 <a id="acts_in"></a>`acts_in`(E) either:
 

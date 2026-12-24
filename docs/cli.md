@@ -108,7 +108,9 @@ A variable may stand inside a term, `u(f(X))`, and in a question it is asked lik
 an evaluation only where something reads it (`derived_by`, `asserted_by`, `dominated_by`, `agg_cell`, `agg_member`,
 `lattice_member` and their kin) is written for a question too: the world is evaluated again with a reader of it, so such
 an ask costs an evaluation. Under `sealed(provenance)` no row of it is kept, and the ask says so: `[partial: the world
-says sealed(provenance), ...]`, exit 5, never `(empty)`. An excise of a world that a budget stopped, before or after the
+says sealed(provenance), ...]`, exit 5, never `(empty)`. After ticks
+`rofl load --ticks N --explain` tells `derived_by` of every tick it ran; a session of `rofl serve` holds the derivations of
+the tick it stands at, and says `partial` where a tick before was not asked. An excise of a world that a budget stopped, before or after the
 fact is taken out, says `[partial: a world stopped at its budget, ...: what is said to go may still hold]`, exit 5.
 
 **An empty answer is never a typo.** Where an ask comes back empty, `rofl` reads the files again: a name no rule
@@ -284,7 +286,10 @@ answers with, and each part it reads is checked against the sum written with it
 file keeps with the workers' state, and an index of every fact by its id: where nothing changed, the walk
 reads the file in place, only the facts the answer goes through, the files of facts not read but what shapes
 the program, and stderr says `raised from the kept world ... in place: nothing evaluated` (a why in
-excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s). A part read
+excalidraw: 2.0 s and 2.8 GB, against 92 s and 14 GB evaluating it; a whynot 1.4 s against 56 s; over 619 files of
+vscode 1.0 s and 1.3 GB). A world that asks for its scans is walked so too, its scans not asked again. What the kernel
+answers of the rules (`safety.rofl`: which are refused, which are answered on demand) is kept by the rules it judged,
+under `~/.cache/rofl/seen/judged`, and read by the next question over the same rules, whatever the world. A part read
 that is not as written, or a run asking more than a walk, raises the world from its state instead
 (`raised from the kept world ...: nothing evaluated`); a world kept without its state, `sealed(provenance)`, is
 evaluated again.
@@ -1769,7 +1774,7 @@ not read, `outside` for the disk, a process, the network), `early[error](N, K)` 
 (a failure of a function handed as a value goes to the call that handed it, `each(xs, |x| Err(..))`, and to no other),
 `panics[error](F, How)` and the line `panic_at[error](N, How)` (`outside`: an unwrap of what the outside gave). An `?` or
 an unwrap no failure is known to reach is `early_open`, `unwrap_open`. Checked with the calls by `npm test` as `rust_runs`
-(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 176, 0, 3).
+(`examples/rust/runs`: its `verify/` runs the crate and writes `expected.rofl`; `runs_score(Hit, Missed, Extra)`, 450, 1, 41).
 **An outside input of Rust that reaches a sink**: `tainted[taint](Sink, Source, Kind)` and `sinks_arg[taint](F, P, Sink,
 Kind)` of `@rust_std` (`domains/cs/software/code/rust/std/taint.rofl`), the words of `@js`, `@python`, `@java` and
 `@csharp`. Inputs are @rust_std's effects (`env_read`, its `args` and `args_os` as `argv`, `disk_read`, `stdin`,

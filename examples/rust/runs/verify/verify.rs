@@ -2,7 +2,7 @@
 // (each function says so to src/rec.rs), what a failing one gave back, and the line a panicking one panicked at.
 // `cargo run > ../expected.rofl` here.  ../facts.rofl is rs_tree over ../src without rec.rs, with the Cargo.lock
 // and the Cargo.toml of here beside it: the package a macro of src/macros.rs is of, and the features that are on.
-use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, holders, library, macros, parsers, picks, rec, said, shapes, traits, ways};
+use runs::{asked, asked_far, builds, calls, chains, drops, fails, format, generics, holders, library, macros, parsers, picks, places, rec, said, shapes, traits, ways};
 use std::cell::RefCell;
 use std::fmt::Debug;
 use std::panic::{catch_unwind, set_hook, UnwindSafe};
@@ -97,6 +97,8 @@ fn main() {
         ways::a_closure_that_takes_a_closure(), ways::given_a_value_later(), ways::what_a_scope_gives(), ways::a_name_a_macro_gives(),
         ways::a_cell_by_its_whole_name(), ways::a_type_by_its_other_name());
     all!(format::a_struct_written(), format::a_struct_read(), format::a_list_of_none(), format::a_text_that_is_no_guide());
+    all!(places::a_pair_for_a_parameter(), places::a_wrapper_in_a_wrapper(), places::what_it_holds_is_not_said(), places::by_how_many(),
+        places::a_clone_of_its_own());
     for (up, f) in rec::pairs() {
         println!("saw_call(\"{up}\", \"{f}\").");
     }

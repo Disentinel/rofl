@@ -30,7 +30,8 @@ sd_asks[rust](N, V, W, Name) :- sd_call[rust](_, N, V, W, Name).
 sd_call[rust](C, N, V, W, Name) :- method_at[rust](C, N, Name), at_ty[rust](N, V), sd_may[rust](V, W), rs_serde(W, Name).
 sd_may[rust](V, W) :- var_answers[rust](V, W).
 sd_may[rust](V, "Serialize") :- sd_shape[rust](V, _).
-sd_may[rust](V, W) :- head_of[rust](V, D), derives[rust](D, W).
+sd_may[rust](V, W) :- head_of[rust](V, D), sd_derives[rust](D, W).
+sd_derives[rust](D, W) :- derives[rust](D, W), rs_serde(W, _).
 -- `visitor.visit_i8(self.integer()?)`: what a visitor takes is said by its name
 expects[rust](A, s(Wd, none)) :- sd_call[rust](C, _, _, "Visitor", Name), nth[tree](C, 0, A), rs_visit_takes(Name, Wd).
 edb(rs_visit_takes).

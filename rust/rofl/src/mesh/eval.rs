@@ -2522,7 +2522,11 @@ impl Cx {
     /// `hole[$kernel](At, Why)`: what could not be computed, and why.
     fn hole_fact(&mut self, prog: &Program, at: Val, why: &str, cur: u64) {
         if let Some(h) = prog.hole {
-            self.emit(prog, h, &[at, val::dict().atom(why)], cur, &[AXIOM]);
+            let why = val::dict().atom(why);
+            if tick() > 0 {
+                prog.holed_now.lock().unwrap().insert((at, why));
+            }
+            self.emit(prog, h, &[at, why], cur, &[AXIOM]);
         }
     }
 
@@ -2532,14 +2536,25 @@ impl Cx {
         let Some(&w) = wit.first() else { return };
         let ri = (w & 0xffff_ffff) as usize;
         let name = &prog.rels[rel].name;
-        if ri >= FOLDED as usize || rel == db || name.starts_with('$') || name.contains("[$") || name.contains('@') {
+        // (what holds of any value is an answer to a call, and no fact)
+        if ri >= FOLDED as usize || rel == db || row.contains(&any()) || name.starts_with('$') || name.contains("[$") {
             return;
         }
+        // (a fact of the next tick is told there, by its own name)
+        let mut plain = String::new();
+        let (db, name, at) = match (name.split_once("@next["), prog.derived_next) {
+            (Some((n, b)), Some(dn)) if !n.contains('@') => {
+                plain.extend([n, "[", b]);
+                (dn, &plain, tick() + 1)
+            }
+            _ if name.contains('@') => return,
+            _ => (db, name, tick()),
+        };
         let d = val::dict();
         let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
         let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
         let fact = d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]);
-        self.emit(prog, db, &[fact, prog.rules[ri].rid, val::int(tick())], cur, &[AXIOM]);
+        self.emit(prog, db, &[fact, prog.rules[ri].rid, val::int(at)], cur, &[AXIOM]);
     }
 
     /// Each value a settled front dominated, by the first member of the front in the order of their texts that
@@ -2795,16 +2810,41 @@ fn tree_open(prog: &Program, arrs: &[&Vec<Arrangement>], tree: usize) -> Vec<Val
     out
 }
 
-/// The pairs of a walked closure an edge with an unknown end makes, the unknown end `unk()`.
-fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usize, ix: &crate::mesh::tree::Tree) -> Vec<(Val, Val)> {
+/// The pairs of a walked closure an edge with an unknown end makes, the unknown end `unk()`, each with the edges it
+/// stands on.
+fn tree_unknowns(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &Cx, tree: usize, ix: &crate::mesh::tree::Tree) -> std::collections::BTreeMap<(Val, Val), Vec<(Val, Val)>> {
     let of = prog.trees[tree].of;
     let us = &arrs[owner_key(prog, ustore(prog, of), &[], cx.peers).min(arrs.len() - 1)][ustore(prog, of)];
+    let mut out: std::collections::BTreeMap<(Val, Val), Vec<(Val, Val)>> = Default::default();
     if us.batches().is_empty() {
-        return Vec::new();
+        return out;
     }
-    let mut edges = Vec::new();
-    us.look(0, &[], Ver::All, 0, |row| edges.push((row[0], row[1])));
-    unknown_pairs(ix, edges.into_iter())
+    us.look(0, &[], Ver::All, 0, |row| {
+        for pair in unknown_pairs(ix, std::iter::once((row[0], row[1]))) {
+            out.entry(pair).or_default().push((row[0], row[1]));
+        }
+    });
+    out
+}
+
+/// A pair of a closure read unknown rests on the edges it stands on: noted as what the reader read, and on its way
+/// back to them. Says how much of `uread` and `usrc` to take off after.
+fn pair_read(prog: &Program, cx: &mut Cx, tree: usize, pair: (Val, Val), edges: &[(Val, Val)]) -> (usize, usize) {
+    let at = (cx.uread.len(), cx.usrc.len());
+    let t = &prog.trees[tree];
+    for &(p, c) in edges {
+        // (the open end is told by the label of the edge's)
+        let row = vec![if pair.0 == unk() { p } else { pair.0 }, if pair.1 == unk() { c } else { pair.1 }];
+        if prog.hole.is_some() {
+            let step = val::dict().atom(&t.step);
+            prog.unk_via.lock().unwrap().entry((false, t.rel, row.clone())).or_default().insert(((false, t.of, vec![p, c]), step));
+        }
+        cx.uread.push((t.rel, row));
+        if prog.edges_on {
+            cx.usrc.push(crate::mesh::shrug::node(prog, t.of, &[p, c]));
+        }
+    }
+    at
 }
 
 /// The pairs of a closure the edges with an unknown end make: every ancestor of a known parent reaches an unknown
@@ -2948,10 +2988,17 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
                 ix.each(up, down, before, |_, _| any = true);
                 if !any {
                     // a pair an unknown edge could make: undecided
-                    let maybe = tree_unknowns(prog, arrs, cx, *tree, ix).iter().any(|&(pv, dv)| (pv == unk() || up.is_none_or(|u| u == pv)) && (dv == unk() || down.is_none_or(|d| d == dv))) as u32;
+                    let met: Vec<_> = tree_unknowns(prog, arrs, cx, *tree, ix).into_iter().filter(|&((pv, dv), _)| (pv == unk() || up.is_none_or(|u| u == pv)) && (dv == unk() || down.is_none_or(|d| d == dv))).collect();
+                    let maybe = !met.is_empty() as u32;
+                    let at = (cx.uread.len(), cx.usrc.len());
+                    for (pair, edges) in &met {
+                        pair_read(prog, cx, *tree, *pair, edges);
+                    }
                     cx.unk += maybe;
                     cx.wd += maybe;
                     exec(prog, arrs, cx, p, k + 1, slots, cur);
+                    cx.uread.truncate(at.0);
+                    cx.usrc.truncate(at.1);
                     cx.unk -= maybe;
                     cx.wd -= maybe;
                 }
@@ -2993,16 +3040,19 @@ pub fn exec(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, k
             }
             // an edge with an unknown end: every ancestor of its known parent reaches an unknown descendant, every
             // descendant of its known child an unknown ancestor
-            for (pv, dv) in tree_unknowns(prog, arrs, cx, *tree, ix) {
+            for ((pv, dv), edges) in tree_unknowns(prog, arrs, cx, *tree, ix) {
                 if up.is_some_and(|u| pv != unk() && u != pv) || down.is_some_and(|d| dv != unk() && d != dv) {
                     continue;
                 }
                 let mut s2 = slots.to_vec();
                 if matches_unk(&acts[0], pv, &mut s2) && matches_unk(&acts[1], dv, &mut s2) {
                     cx.prem[*at] = Prem::None;
+                    let at = pair_read(prog, cx, *tree, (pv, dv), &edges);
                     cx.unk += 1;
                     exec(prog, arrs, cx, p, k + 1, &mut s2, cur);
                     cx.unk -= 1;
+                    cx.uread.truncate(at.0);
+                    cx.usrc.truncate(at.1);
                 }
             }
         }
@@ -3433,16 +3483,13 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             // a negation that an unknown could match is undecided: what it gives is unknown
             let mut maybe = false;
             let mut from = Vec::new();
-            let mut first: Option<Vec<Val>> = None;
+            // (each is a way to what the rule concludes; past a few they are told by those)
+            let mut read: Vec<(usize, Vec<Val>)> = Vec::new();
             us.look(0, &[], Ver::All, 0, |row| {
                 if (0..n).all(|i| meets(row[perm[i]], kb[i])) {
                     maybe = true;
-                    if first.is_none() {
-                        let mut r = row.to_vec();
-                        for (j, &c) in perm.iter().enumerate() {
-                            r[c] = row[j];
-                        }
-                        first = Some(r);
+                    if read.len() < 64 {
+                        read.push((rel as usize, row.to_vec()));
                     }
                     if prog.edges_on {
                         from.push(crate::mesh::shrug::node(prog, rel as usize, row));
@@ -3455,7 +3502,7 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
             let depth = cx.usrc.len();
             cx.usrc.extend(from);
             let ud = cx.uread.len();
-            cx.uread.extend(first.map(|r| (rel as usize, r)));
+            cx.uread.extend(read);
             cx.unk += maybe as u32;
             cx.wd += maybe as u32;
             cx.unsure += maybe as u32;
@@ -3672,6 +3719,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
 fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, cur: u64, row: &mut [Val; 32], n: usize) {
     let plan = &prog.plans[p];
     let rule = &prog.rules[plan.rule];
+    if cx.fault.is_some() && crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
+        crate::mesh::label::named(prog.rels[rule.head.rel].name.split('[').next().unwrap_or_default().trim_end_matches("@next"), &mut row[..n]);
+    }
     if cx.unk > 0 && crate::mesh::label::ON.load(std::sync::atomic::Ordering::Relaxed) {
         // a conclusion through an undecided step may not exist; what labels it rests on is kept with it
         if cx.unsure > 0 {
@@ -3706,25 +3756,23 @@ fn conclude_unknown(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: 
         say(&prog.plain, rule.head.rel, &row[..n], cur);
     }
     cx.emit_unknown(prog, rule.head.rel, &row[..n], cur);
-    if cx.fault.is_none() && prog.hole.is_some() {
+    if prog.hole.is_some() {
         let r = &prog.rels[rule.head.rel];
         let to = match (&r.lat, r.own) {
             (Some(_), Some(k)) if k < n && !row[..k].contains(&unk()) => (true, rule.head.rel, row[..k].to_vec()),
             _ => (false, rule.head.rel, row[..n].to_vec()),
         };
-        let from = {
-            cx.uread.first().map(|(rel, row)| match lat_of(prog, *rel).filter(|&(_, k)| k <= row.len()) {
+        if cx.fault.is_some() || cx.uread.is_empty() {
+            prog.unk_own.lock().unwrap().insert(to);
+        } else {
+            let from: Vec<_> = cx.uread.iter().map(|(rel, row)| match lat_of(prog, *rel).filter(|&(_, k)| k <= row.len()) {
                 Some((l, k)) if !row[..k].contains(&unk()) => (true, l, row[..k].to_vec()),
                 // every cell of a lattice
                 Some((l, _)) if prog.held_holes.contains(&(l, Vec::new())) => (true, l, Vec::new()),
                 _ => (false, *rel, row.clone()),
-            })
-        };
-        if let Some(from) = from.filter(|f| *f != to) {
-            let mut m = prog.unk_via.lock().unwrap();
-            let v = m.entry(to).or_default();
-            if !v.iter().any(|x| x.0 == from) {
-                v.push((from, rule.rid));
+            }).filter(|f| *f != to).collect();
+            if !from.is_empty() {
+                prog.unk_via.lock().unwrap().entry(to).or_default().extend(from.into_iter().map(|f| (f, rule.rid)));
             }
         }
     }
@@ -5502,6 +5550,10 @@ impl Worker {
                 // a value off a lattice's carrier holes its cell
                 let cell = lattice_term(&prog.rels[ag.of].name, &row);
                 self.cx.hole_fact(&prog, cell, why, t);
+            }
+            // a group a hole holds is a cell with no value, asked or found
+            if prog.asked_cells && ag.share.is_none() && !row.iter().any(|&v| crate::mesh::label::wild(v) || v == unk()) {
+                self.cx.asked.insert((ai, row.clone(), true));
             }
             let np = np_keys.contains(&(ai, row.clone()));
             let rests: Vec<Val> = match &ag.cell {
