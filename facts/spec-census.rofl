@@ -323,6 +323,10 @@ check[checks]("rust/rofl/tests/tree.rs", "every_pattern_a_question_can_ask_is_an
 check[checks]("rust/rofl/tests/tree.rs", "an_edge_relation_the_closure_is_concluded_from_keeps_its_rows", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_retraction_where_no_witness_is_kept_evaluates_again", test).
 check[checks]("rust/rofl/tests/tree.rs", "a_snapshot_opened_and_not_evaluated_answers_the_closure_from_its_tree", test).
+check[checks]("rust/rofl/tests/verbs_agree.rs", "a_well_founded_world_is_asked_whynot_twice", test).
+check[checks]("rust/rofl/tests/verbs_agree.rs", "a_rejected_program_is_refused_in_json", test).
+check[checks]("rust/rofl/tests/verbs_agree.rs", "explain_takes_the_flags_of_the_world", test).
+check[checks]("rust/rofl/tests/verbs_agree.rs", "serve_ends_with_who_reads_it", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_asked_again_is_answered_from_the_kept_world", test).
@@ -463,6 +467,7 @@ check[checks]("facts/goldens.rofl", "notebook", world).
 check[checks]("facts/goldens.rofl", "notebook_assign", world).
 check[checks]("facts/goldens.rofl", "notebook_assigned", world).
 check[checks]("facts/goldens.rofl", "notebook_assume", world).
+check[checks]("facts/goldens.rofl", "notebook_blind", world).
 check[checks]("facts/goldens.rofl", "notebook_cjs", world).
 check[checks]("facts/goldens.rofl", "notebook_cli_exits", world).
 check[checks]("facts/goldens.rofl", "notebook_declared", world).
@@ -699,6 +704,7 @@ check[checks]("facts/goldens.rofl", "lint_rust_checks", world).
 check[checks]("facts/goldens.rofl", "lint_rust_std", world).
 check[checks]("facts/goldens.rofl", "lint_shell", world).
 check[checks]("facts/goldens.rofl", "lint_swift", world).
+check[checks]("facts/goldens.rofl", "lib_twins", world).
 check[checks]("facts/goldens.rofl", "lib_repo", world).
 check[checks]("facts/goldens.rofl", "lib_web", world).
 check[checks]("facts/goldens.rofl", "lint_web_js", world).
@@ -980,6 +986,7 @@ check[checks]("facts/goldens.rofl", "agg_tagc_strata_stock", world).
 check[checks]("facts/goldens.rofl", "agg_tagc_ticks", world).
 check[checks]("facts/goldens.rofl", "agg_tagc_why", world).
 check[checks]("facts/goldens.rofl", "agg_tagc_witness", world).
+check[checks]("facts/goldens.rofl", "agg_threshold_asked", world).
 check[checks]("facts/goldens.rofl", "agg_threshold_eval", world).
 check[checks]("facts/goldens.rofl", "agg_threshold_holes", world).
 check[checks]("facts/goldens.rofl", "agg_threshold_phrase", world).
@@ -1041,6 +1048,7 @@ check[checks]("facts/goldens.rofl", "budget_wall", world).
 check[checks]("facts/goldens.rofl", "c_oracle", world).
 check[checks]("facts/goldens.rofl", "checks_js", world).
 check[checks]("facts/goldens.rofl", "checks_rust", world).
+check[checks]("facts/goldens.rofl", "checks_twins", world).
 check[checks]("facts/goldens.rofl", "ci_cost", world).
 check[checks]("facts/goldens.rofl", "ci_gate", world).
 check[checks]("facts/goldens.rofl", "ci_train", world).
@@ -1362,6 +1370,7 @@ test_file[checks]("rust/rofl/tests/tag_scale.rs").
 test_file[checks]("rust/rofl/tests/threshold.rs").
 test_file[checks]("rust/rofl/tests/ticks.rs").
 test_file[checks]("rust/rofl/tests/tree.rs").
+test_file[checks]("rust/rofl/tests/verbs_agree.rs").
 test_file[checks]("rust/rofl/tests/view_ask.rs").
 test_file[checks]("rust/rofl/tests/volume.rs").
 test_file[checks]("rust/rofl/tests/want.rs").

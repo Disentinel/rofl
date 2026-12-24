@@ -1489,10 +1489,8 @@ pub fn main(args: Vec<String>) {
         let d = val::dict();
         let mut rows = Vec::new();
         for (name, a, rs) in fed_below.iter().filter(|x| !x.0.starts_with('?') && x.0 != "edb[main]" && x.0 != "hole[$kernel]") {
-            let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
             for row in rs.chunks(*a.max(&1)).filter(|_| *a > 0) {
-                let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
-                rows.extend([d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]), d.atom("below"), val::int(0)]);
+                rows.extend([d.fact(name, row), d.atom("below"), val::int(0)]);
             }
         }
         facts.push(("asserted_by[$kernel]".to_string(), 3, rows));
@@ -3934,7 +3932,7 @@ pub fn main(args: Vec<String>) {
             let plain = format!("{name}[{book}]");
             let cell = prog.rels.iter().any(|r| r.name == plain && r.lat.is_some());
             let row = if cell { &row[..row.len().saturating_sub(1)] } else { &row[..] };
-            let list = row.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
+            let list = d.list(row);
             let t = d.func(d.atom("$next"), &[d.atom(&name), d.atom(&book), val::int(at + 1), list]);
             holes.extend([t, d.atom(if *fault { "fault_left_out" } else { "support_withdrawn" })]);
         }
@@ -4336,16 +4334,20 @@ fn moot_faults(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) -> 
     if gone.is_empty() {
         return cells;
     }
-    let e = &mut results[h];
-    let rows: Vec<u64> = e.2.chunks(2).filter(|r| !gone.iter().any(|g| g[..] == **r)).flatten().copied().collect();
+    keep_holes(&mut results[h], |r| !gone.iter().any(|g| g[..] == *r));
+    cells.sort();
+    cells.dedup();
+    cells
+}
+
+/// The rows of `hole` that `keep` takes, with their count and their hash.
+fn keep_holes(e: &mut (usize, u64, Vec<u64>), keep: impl Fn(&[u64]) -> bool) {
+    let rows: Vec<u64> = e.2.chunks(2).filter(|r| keep(r)).flatten().copied().collect();
     if rows.len() != e.2.len() {
         e.0 = rows.len() / 2;
         e.1 = rows.chunks(2).fold(0u64, |a, r| a.wrapping_add(val::hash_row(7, r)));
         e.2 = rows;
     }
-    cells.sort();
-    cells.dedup();
-    cells
 }
 
 /// A lattice cell's hole says one reason: a fault before its support withdrawn, that before its widening.
@@ -4365,13 +4367,7 @@ fn one_reason(prog: &plan::Program, results: &mut [(usize, u64, Vec<u64>)]) {
         let b = best.entry(r[0]).or_insert(3);
         *b = (*b).min(rank(r[1]));
     }
-    let e = &mut results[h];
-    let rows: Vec<u64> = e.2.chunks(2).filter(|r| !is_cell(r[0]) || rank(r[1]) == best[&r[0]]).flatten().copied().collect();
-    if rows.len() != e.2.len() {
-        e.0 = rows.len() / 2;
-        e.1 = rows.chunks(2).fold(0u64, |a, r| a.wrapping_add(val::hash_row(7, r)));
-        e.2 = rows;
-    }
+    keep_holes(&mut results[h], |r| !is_cell(r[0]) || rank(r[1]) == best[&r[0]]);
 }
 
 fn lattice_holes(prog: &plan::Program, results: &[(usize, u64, Vec<u64>)]) -> crate::mesh::HashSet<(usize, Vec<u64>)> {

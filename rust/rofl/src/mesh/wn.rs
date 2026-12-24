@@ -191,7 +191,7 @@ impl<'a> Rows<'a> {
             d.canon(*v, &mut t);
             t.replace("$unknown_value", "_")
         }).collect();
-        let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+        let (name, book) = val::book_of(&r.name);
         format!("{name}[{book}]({})", args.join(","))
     }
 

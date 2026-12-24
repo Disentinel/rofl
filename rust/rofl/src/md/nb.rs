@@ -498,17 +498,7 @@ fn owned(t: &str, names: &HashSet<String>) -> String {
     if names.is_empty() { return t.to_string(); }
     let pics: Vec<String> = names.iter().filter_map(|n| n.strip_prefix(super::PIC)).map(str::to_string).collect();
     let names: HashSet<String> = names.iter().filter(|n| !n.starts_with(super::PIC)).cloned().collect();
-    let (cs, w) = (t.chars().collect::<Vec<_>>(), |c: char| c.is_ascii_alphanumeric() || c == '_');
-    let (mut out, mut i) = (String::new(), 0);
-    while i < cs.len() {
-        if !w(cs[i]) { out.push(cs[i]); i += 1; continue; }
-        let mut j = i;
-        while j < cs.len() && w(cs[j]) { j += 1; }
-        let word: String = cs[i..j].iter().collect();
-        if names.contains(&word) && cs.get(j) == Some(&'(') && !(i > 0 && cs[i - 1] == '$') { out.push_str(OWN); }
-        out.push_str(&word);
-        i = j;
-    }
+    let mut out = super::words_at(t, OWN, |word, next, _| next == Some('(') && names.contains(word));
     if !names.is_empty() {
         let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
         out = rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({OWN}{}{}", &c[1], &c[2], &c[3]));

@@ -373,7 +373,7 @@ pub fn below(files: &[String], f: &str, ours: &[crate::mesh::plan::RRule]) -> Re
         let rel = n.trim_start_matches('?').trim_end_matches("[main]");
         for row in rows.chunks((*a).max(1)) {
             let row = if *a == 0 { &[][..] } else { row };
-            let list = row.iter().rev().fold(d.atom("$nil"), |l, v| d.func(d.atom("$cons"), &[*v, l]));
+            let list = d.list(row);
             holes.extend([d.func(d.atom("$below"), &[d.atom(rel), d.atom("main"), list]), d.atom("left_out_below")]);
         }
     }

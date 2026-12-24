@@ -5099,3 +5099,9 @@ work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
+work(w_rule_named_as_its_own_cause,
+  "A RULE WITH A THRESHOLD IS NAMED AS THE CAUSE OF ITSELF (2026-12-24): where a member of `at_least(2, Y : r(X, Y), Z is Y + 1, Z > 0)` cannot be read, mesh writes beside the fault `hole[$kernel]($rule(R), support_withdrawn)` and `shrug($rule(R), inherited, from($rule(R)))`, since the members are a rule of their own under the name of the rule that asks. The TypeScript engine writes the fault alone, and does not say that the conclusion is unknown, which mesh does. No world compares it. Next: the withdrawn support left out where it is the rule's own fault, and TypeScript to say the conclusion.").
+work_state(w_rule_named_as_its_own_cause, open).
+work(w_underscore_and_letter_is_an_atom,
+  "`owns(X, _Foo)` MATCHES NOTHING AND SAYS NOTHING (2026-12-24): a name of an underscore and letters is an atom in both engines, where Prolog and Datalog read a variable nobody uses. A person who comes from them, or an agent, writes it and is told `(empty)`. Next: a word of the parser or of @lint where such a name stands once in a rule and no fact holds it.").
+work_state(w_underscore_and_letter_is_an_atom, open).

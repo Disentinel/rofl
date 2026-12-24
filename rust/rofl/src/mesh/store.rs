@@ -233,20 +233,7 @@ impl Set {
                 break;
             }
             let (b, a) = (self.frozen.pop().unwrap(), self.frozen.pop().unwrap());
-            let mut out: Vec<[u64; 2]> = crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()));
-            let (mut i, mut j) = (0, 0);
-            while i < a.len() && j < b.len() {
-                if a[i] <= b[j] {
-                    out.push(a[i]);
-                    i += 1;
-                } else {
-                    out.push(b[j]);
-                    j += 1;
-                }
-            }
-            out.extend_from_slice(&a[i..]);
-            out.extend_from_slice(&b[j..]);
-            self.frozen.push(out);
+            self.frozen.push(crate::mesh::val::merged(&a, &b, crate::mesh::spill::column(|| Vec::with_capacity(a.len() + b.len()))));
         }
     }
 
@@ -469,7 +456,12 @@ impl Set {
             }
             cell = Some(hk);
         }
-        let i = self.n;
+        Ins::New(self.push_row(row, h, cell))
+    }
+
+    /// A row not held yet, by its hash; in a cell, by the hash of its key, it stands before the one the cell held.
+    fn push_row(&mut self, row: &[Val], h: u64, cell: Option<u64>) -> usize {
+        let (w, i) = (self.w, self.n);
         self.grow(row);
         self.n += 1;
         let rows = &self.rows;
@@ -487,7 +479,7 @@ impl Set {
                 }
             }
         }
-        Ins::New(i)
+        i
     }
 }
 
@@ -649,28 +641,11 @@ impl Set {
     }
 
     fn insert_cell(&mut self, row: &[Val], hk: u64) -> Ins {
-        let w = self.w;
         let h = crate::mesh::val::hash_row(0, row);
         if let Some(i) = self.lookup(h, row) {
             return if self.superseded(i) { Ins::Worse } else { Ins::Held(i) };
         }
-        let i = self.n;
-        self.grow(row);
-        self.n += 1;
-        let rows = &self.rows;
-        self.table.insert_unique(h, i as u32, |&j| crate::mesh::val::hash_row(0, &rows[j as usize * w..(j as usize + 1) * w]));
-        let key = &rows[i * w..i * w + w - 1];
-        match self.cells.find_mut(hk, |&j| same(&rows[j as usize * w..j as usize * w + w - 1], key)) {
-            Some(j) => {
-                let was = std::mem::replace(j, i as u32);
-                self.prev.resize(i + 1, u32::MAX);
-                self.prev[i] = was;
-            }
-            None => {
-                self.cells.insert_unique(hk, i as u32, |&j| crate::mesh::val::hash_row(2, &rows[j as usize * w..j as usize * w + w - 1]));
-            }
-        }
-        Ins::New(i)
+        Ins::New(self.push_row(row, h, Some(hk)))
     }
 }
 

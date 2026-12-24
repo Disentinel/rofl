@@ -3196,36 +3196,21 @@ impl Store {
     /// that improves retires its old fact many times a round.
     pub fn retire(&mut self, id: FactId) {
         self.chains_cut();
-        let r = self.facts.rec(id);
-        if r.dead() {
-            return;
-        }
-        if r.base() {
-            self.base_moved.insert(r.rel);
-        }
-        self.facts.add_flags(id, F_DEAD);
-        self.n_live -= 1;
-        self.tap.touch(id, r.rel, r.persp, true);
-        *self.deaths.entry(r.rel).or_default() += 1;
-        if let Some(d) = self.died.get_mut(&r.rel) {
-            d.push(id);
-        }
-        self.bump();
-        let k = self.chain(id).count();
-        self.wits_live -= k;
-        self.wit_head[id as usize] = EMPTY;
-        if !self.unswept.contains(&(r.rel, r.persp)) {
-            self.unswept.push((r.rel, r.persp));
+        if self.retire_keeping_firings(id) {
+            let k = self.chain(id).count();
+            self.wits_live -= k;
+            self.wit_head[id as usize] = EMPTY;
         }
     }
 
     /// Mark one record dead and KEEP its firings: a lattice value another one
     /// improved on is no answer, and it is how the value that replaced it was
     /// reached (docs/aggregates.md, "The order lattice, as built").
-    pub fn retire_keeping_firings(&mut self, id: FactId) {
+    /// Whether the record was live.
+    pub fn retire_keeping_firings(&mut self, id: FactId) -> bool {
         let r = self.facts.rec(id);
         if r.dead() {
-            return;
+            return false;
         }
         if r.base() {
             self.base_moved.insert(r.rel);
@@ -3241,6 +3226,7 @@ impl Store {
         if !self.unswept.contains(&(r.rel, r.persp)) {
             self.unswept.push((r.rel, r.persp));
         }
+        true
     }
 
     pub fn bump(&mut self) {

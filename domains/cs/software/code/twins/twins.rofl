@@ -5,7 +5,7 @@
 --                                     once a pair, at the longest run, and not again for what is inside it
 --   apart[twin](What, At, With)       two copies that differ by a check, and With is the copy without it:
 --       guard_missing                 before and after the `if` at At the two are the same, and With has no such `if`
---       condition_shorter             the two do the same when they hold, and At asks one thing more
+--       condition_shorter             the two do the same when they hold, and At asks one thing more, or lets one case more
 --
 -- A list to read and not a verdict: which of the two copies is right only the code says (f_twins_are_a_list_to_read).
 
@@ -16,7 +16,7 @@ site[fixpointplan](place, twin).
 
 -- what is written in more places than this is a habit of the language (`return None;`), not a copy
 copy_at_most[twin](12).
--- in nodes of the tree: about four lines the same, two lines around a check, one line done by an `if`
+-- in nodes of the tree: about six lines the same, two lines around a check, one line done by an `if`
 worth[twin](run, 60). worth[twin](around, 40). worth[twin](done, 12).
 
 copies[twin](Same, C) :- step[twin](_, _, _, _, Same, _), C is count(N : step[twin](N, _, _, _, Same, _)).

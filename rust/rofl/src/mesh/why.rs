@@ -870,7 +870,7 @@ impl<'a> Why<'a> {
                     let keep = brk!("one_member" => 1; usize::MAX);
                     for (k, (h, _, proj, f, wi)) in ms.into_iter().take(keep).enumerate() {
                         let n = val::int(k as i64 + 1);
-                        let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                        let list = d.list(&proj);
                         out[2].extend([c, n, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
                         let wits: Vec<Vec<u64>> = self.sets[mw as usize][mr as usize].witnesses(mi as usize).into_iter().map(|x| x.to_vec()).collect();
@@ -946,7 +946,7 @@ impl<'a> Why<'a> {
                     out[0].extend([c, d.atom("true"), val::int(h as i64)]);
                     for (k, (h, proj, f)) in ms.into_iter().enumerate() {
                         let k = val::int(k as i64 + 1);
-                        let list = proj.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                        let list = d.list(&proj);
                         out[2].extend([c, k, list, val::int(h as i64)]);
                         let Some((mw, mr, mi)) = self.at.get(f) else { continue };
                         let wit = self.sets[mw as usize][mr as usize].witnesses(mi as usize).first().map(|x| x.to_vec()).unwrap_or_default();
@@ -975,7 +975,7 @@ impl<'a> Why<'a> {
         let beaten: HashSet<(usize, Vec<val::Val>)> = prog.beaten.lock().unwrap().iter().map(|b| (b.0, b.1.clone())).collect();
         let mut facts: Vec<Fact> = Vec::new();
         for (rel, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.lat.is_some() && !r.name.starts_with('$') && !r.name.contains("[$")) {
-            let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+            let (name, book) = val::book_of(&r.name);
             for w in 0..self.sets.len() {
                 let set = &self.sets[w][rel];
                 for i in 0..set.n {
@@ -986,7 +986,7 @@ impl<'a> Why<'a> {
                     if beaten.contains(&(rel, row.clone())) {
                         continue;
                     }
-                    let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                    let list = d.list(&row);
                     let fact = d.func(d.atom("$fact"), &[d.atom(name), d.atom(book), list]);
                     // a join's value is one member: the join of every contribution, each said as a fact of its own
                     if matches!(r.lat.as_deref(), Some("union" | "hull" | "bitor")) {
@@ -1002,7 +1002,7 @@ impl<'a> Why<'a> {
                         let cover: Vec<(u32, Vec<val::Val>)> = self.joins.as_ref().and_then(|j| j.cover.get(&me).map(|cs| cs.iter().filter_map(|c| j.contribs.get(c).map(|x| (self.known(*c).unwrap_or(0), x.1.clone()))).collect())).unwrap_or_default();
                         for (hc, c) in &cover {
                             h = h.max(*hc);
-                            let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                            let cl = d.list(c);
                             let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
                             if !ps.contains(&p) {
                                 ps.push(p);
@@ -1015,7 +1015,7 @@ impl<'a> Why<'a> {
                                 let args: Vec<val::Val> = head.args.iter().map(|t| crate::mesh::eval::build(t, &slots)).collect();
                                 let mut c = row[..key].to_vec();
                                 c.extend_from_slice(&args[key..]);
-                                let cl = c.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
+                                let cl = d.list(&c);
                                 let p = d.func(d.atom("$fact"), &[d.atom(&format!("{name}@join")), d.atom(book), cl]);
                                 if !ps.contains(&p) {
                                     ps.push(p);
@@ -1413,9 +1413,7 @@ impl<'a> Why<'a> {
                         // a lattice's closed value is the lattice's fact
                         let rel = prog.rels.iter().position(|r| r.fin == Some(rel as usize)).unwrap_or(rel as usize);
                         let name = &prog.rels[rel].name;
-                        let (r, book) = name.split_once('[').map(|(r, b)| (r, b.trim_end_matches(']'))).unwrap_or((name, "main"));
-                        let list = row.iter().rev().fold(d.atom("$nil"), |l, &x| d.func(d.atom("$cons"), &[x, l]));
-                        out.push(d.func(d.atom("$fact"), &[d.atom(r), d.atom(book), list]));
+                        out.push(d.fact(name, &row));
                     }
                 }
                 B::Neg(a) if bi >= skip => {

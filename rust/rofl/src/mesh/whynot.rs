@@ -104,6 +104,12 @@ impl<'a> Facts<'a> {
     }
 }
 
+/// The row as a derived fact of the session's store.
+fn put(s: &mut Session, rel: crate::term::Sym, book: crate::term::Sym, row: &[Val]) -> u32 {
+    let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
+    s.eval.store.put(&s.eval.h, rel, book, &args, 0).0
+}
+
 /// Every fact the workers hold, but a lattice value since improved on, as a derived fact of the session's store,
 /// with the firings that derived it: a premise the store holds, by its fact.
 /// A fact a past tick staged is concluded by `p@next` from its fact of `p@next[book]`, as the current engine keeps it;
@@ -134,10 +140,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
             // (a row a change took out is no fact, and a derivation found again after it is one)
             for i in (0..set.n).filter(|&i| !set.dead(i)) {
                 let row = set.row(i).to_vec();
-                let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
-                let h = std::mem::take(&mut s.eval.h);
-                let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
-                s.eval.h = h;
+                let id = put(s, rs, ps, &row);
                 let cnt = def.cnt;
                 for sh2 in sets {
                     let c = &sh2[cnt];
@@ -165,10 +168,7 @@ pub fn fill(s: &mut Session, prog: &Program, sets: &[Shard], staged: &std::colle
         let (rs, ps) = (s.eval.h.intern(name), s.eval.h.intern(book));
         if let Some(plain) = name.strip_suffix("@next").map(|n| format!("{n}[{book}]")) {
             for row in staged.get(&plain).map(|v| v.chunks(r.arity.max(1)).filter(|_| r.arity > 0).collect::<Vec<_>>()).unwrap_or_default() {
-                let args: Vec<Term> = row.iter().map(|v| term(s, *v)).collect();
-                let h = std::mem::take(&mut s.eval.h);
-                let (id, _) = s.eval.store.put(&h, rs, ps, &args, 0);
-                s.eval.h = h;
+                let id = put(s, rs, ps, row);
                 nexts.insert((plain.clone(), row.to_vec()), id);
             }
             continue;
@@ -321,7 +321,7 @@ pub fn unknowns(s: &mut Session, prog: &Program, rows: &[(usize, Vec<u64>)]) {
         if r.arity == 0 || r.name.starts_with('$') || r.name.contains("[$") {
             continue;
         }
-        let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
+        let (name, book) = val::book_of(&r.name);
         for row in rs.chunks(r.arity) {
             // a fold's own fault the whynot finds by its rule; one reached from another unknown is not known
             if folded && !vias.contains_key(&(false, rel, row.to_vec())) {

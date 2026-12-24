@@ -1964,8 +1964,7 @@ impl Eval {
             }
         }
         if self.mode == Mode::Rounds {
-            let lats: Vec<Sym> = self.lat.cell_rels().collect();
-            let dom_edges: Vec<(Sym, Sym)> = self.lat.subs().flat_map(|(p, x)| x.reads.iter().map(move |b| (p, *b))).collect();
+            let (lats, dom_edges) = self.lattice_edges();
             let peel = peel_rounds(kept, v, &self.books, &lats, &dom_edges, &HashSet::new());
             if peel.stalled {
                 let heads: HashSet<Sym> = kept.iter().map(|r| r.clause.head.rel).collect();
@@ -1973,6 +1972,11 @@ impl Eval {
             }
         }
         out
+    }
+
+    /// The lattices, and each dominance with what it reads: what the rounds are peeled by beside the rules.
+    pub(super) fn lattice_edges(&self) -> (Vec<Sym>, Vec<(Sym, Sym)>) {
+        (self.lat.cell_rels().collect(), self.lat.subs().flat_map(|(p, x)| x.reads.iter().map(move |b| (p, *b))).collect())
     }
 
     /// THE REFUSAL OF A QUESTION THE CONE CANNOT ANSWER: a relation whose rules it left out, or one the kernel writes
@@ -2491,33 +2495,7 @@ impl Eval {
         let main = self.v.main;
         for r in rules {
             let rid = Term::atom(r.id);
-            let islot = |h: &mut Heap, pol: &mut Store, rid: Term, k: i64, name: Term, ts: &[Term]| {
-                let mut vs: Vec<Sym> = Vec::new();
-                for t in ts {
-                    h.vars_of(*t, &mut vs);
-                }
-                let mut i = 0i64;
-                for var in &vs {
-                    i += 1;
-                    let vname = h.name(*var).to_string();
-                    let vs_t = h.string(&vname);
-                    pol.add(
-                        h,
-                        self.v.premise_var,
-                        main,
-                        &[rid, Term::int(k), name, Term::int(i), vs_t],
-                        F_BASE,
-                    );
-                }
-                pol.add(
-                    h,
-                    self.v.slot_arity,
-                    main,
-                    &[rid, Term::int(k), name, Term::int(i)],
-                    F_BASE,
-                );
-            };
-            let slot = |h: &mut Heap, pol: &mut Store, k: i64, name: Term, ts: &[Term]| islot(h, pol, rid, k, name, ts);
+            let slot = |h: &mut Heap, pol: &mut Store, k: i64, name: Term, ts: &[Term]| self.seed_slot(h, pol, rid, k, name, ts);
             let mut head_ts = r.clause.head.args.clone();
             head_ts.push(r.clause.head.persp);
             slot(h, pol, 0, s_head, &head_ts);
@@ -2548,7 +2526,7 @@ impl Eval {
                         let mut head: Vec<Term> = a.vals.clone();
                         head.extend(a.keys.iter().copied());
                         head.extend(shared.iter().copied());
-                        islot(h, pol, inner, 0, s_head, &head);
+                        self.seed_slot(h, pol, inner, 0, s_head, &head);
                         for (j, x) in a.body.iter().enumerate() {
                             let kj = Term::int(j as i64 + 1);
                             let kp = self.v.kernel_persp;
@@ -2559,11 +2537,11 @@ impl Eval {
                                 BodyElem::Pos(l) => {
                                     let mut ts = l.args.clone();
                                     ts.push(l.persp);
-                                    islot(h, pol, inner, j as i64 + 1, s_pos, &ts);
+                                    self.seed_slot(h, pol, inner, j as i64 + 1, s_pos, &ts);
                                 }
                                 BodyElem::Bi { l, r: rr, .. } => {
-                                    islot(h, pol, inner, j as i64 + 1, s_left, &[*l]);
-                                    islot(h, pol, inner, j as i64 + 1, s_right, &[*rr]);
+                                    self.seed_slot(h, pol, inner, j as i64 + 1, s_left, &[*l]);
+                                    self.seed_slot(h, pol, inner, j as i64 + 1, s_right, &[*rr]);
                                 }
                                 BodyElem::Neg(_) | BodyElem::Agg(_) => {}
                             }
@@ -2850,8 +2828,7 @@ impl Eval {
         if self.peeled.is_some() {
             return None;
         }
-        let lats: Vec<Sym> = self.lat.cell_rels().collect();
-        let dom_edges: Vec<(Sym, Sym)> = self.lat.subs().flat_map(|(p, x)| x.reads.iter().map(move |b| (p, *b))).collect();
+        let (lats, dom_edges) = self.lattice_edges();
         self.refresh_books();
         let peel = peel_rounds(&self.rules, &self.v, &self.books, &lats, &dom_edges, &HashSet::new());
         if peel.stalled {
@@ -5192,11 +5169,8 @@ fn scalar_text(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<String
     }
 }
 
-/// `hash(Seed, X)`: an atom that names X under Seed, a fixed width whatever it hashes, so a recursion through it
-/// stays finite. It keeps Seed's text up to its first `_` (a node id's volume prefix), else starts with `h`.
-fn hash_op(h: &mut Heap, seed: Term, x: Term, s: &Subst, fail: &mut u8) -> Option<Term> {
-    let a = scalar_text(h, seed, s, fail)?;
-    let b = scalar_text(h, x, s, fail)?;
+/// `hash(Seed, X)`: a name of fixed width for X under Seed, keeping Seed's text up to its first `_`.
+pub(crate) fn hash_name(a: &str, b: &str) -> String {
     let mut v: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in a.bytes().chain(std::iter::once(0x1f)).chain(b.bytes()) {
         v = (v ^ byte as u64).wrapping_mul(0x100_0000_01b3);
@@ -5216,7 +5190,15 @@ fn hash_op(h: &mut Heap, seed: Term, x: Term, s: &Subst, fail: &mut u8) -> Optio
         out.push(D[(v & 31) as usize] as char);
         v >>= 5;
     }
-    Some(h.atom(&out))
+    out
+}
+
+/// `hash(Seed, X)`: an atom that names X under Seed, a fixed width whatever it hashes, so a recursion through it
+/// stays finite. It keeps Seed's text up to its first `_` (a node id's volume prefix), else starts with `h`.
+fn hash_op(h: &mut Heap, seed: Term, x: Term, s: &Subst, fail: &mut u8) -> Option<Term> {
+    let a = scalar_text(h, seed, s, fail)?;
+    let b = scalar_text(h, x, s, fail)?;
+    Some(h.atom(&hash_name(&a, &b)))
 }
 
 fn int_operand(h: &mut Heap, t: Term, s: &Subst, fail: &mut u8) -> Option<i64> {

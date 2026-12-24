@@ -185,8 +185,7 @@ impl Eval {
         if self.mode != Mode::Rounds {
             return Err("the world is ranked by strata, not rounds");
         }
-        let lats: Vec<Sym> = self.lat.cell_rels().collect();
-        let dom_edges: Vec<(Sym, Sym)> = self.lat.subs().flat_map(|(p, x)| x.reads.iter().map(move |b| (p, *b))).collect();
+        let (lats, dom_edges) = self.lattice_edges();
         self.refresh_books();
         let peel = peel_rounds(&self.rules, &self.v, &self.books, &lats, &dom_edges, &HashSet::new());
         if peel.stalled {

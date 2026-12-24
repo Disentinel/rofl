@@ -67,13 +67,8 @@ pub fn holds(p: &str, s: &str) -> bool {
 
 /// A file by its bytes, a directory by the names in it, a path that is gone as gone.
 fn stamp(p: &Path) -> String {
-    if let Ok(d) = std::fs::read_dir(p) {
-        let mut names: Vec<String> = d.flatten().map(|e| {
-            let dir = e.file_type().is_ok_and(|t| t.is_dir());
-            format!("{}{}", e.file_name().to_string_lossy(), if dir { "/" } else { "" })
-        }).collect();
-        names.sort();
-        return format!("dir {}", Sum::of(names.join("\n").as_bytes()));
+    if let Some(names) = rofl::session::names_in(p) {
+        return format!("dir {}", Sum::of(names.as_bytes()));
     }
     rofl::brk!("kept_stamp_mtime" => std::fs::metadata(p).and_then(|m| m.modified()).map_or_else(|_| "gone".into(), |t| format!("{t:?}"));
         summed(p))

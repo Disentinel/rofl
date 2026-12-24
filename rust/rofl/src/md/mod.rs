@@ -242,8 +242,9 @@ pub const VIEW_RELS: [&str; 80] = ["node", "link", "inside", "tagged", "link_tag
     "meter_order", "piece_text", "stage_view", "view_kind", "view_gap", "piece_at", "cell_at", "stands_for", "block_at", "arrow", "boxed", "says", "motion_of", "motion_order",
     "scene_node", "scene_layer", "terrain_land", "terrain_height", "terrain_river", "terrain_lake", "terrain_site", "terrain_summit", "terrain_leg", "shape", "node_height", "block_xyz", "block_whd", "at", "box", "corner", "axis", "projection", "style_of", "kind_reads", "kind_marks", "kind_like"];
 
-/// Each word of `t` that `hit` takes, with the char after it, where no word char or `$` stands before it.
-fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> String {
+/// `t` with `before` put before each word that `hit` takes, by the word, the char after it and what follows, where no `$`
+/// stands before it.
+fn words_at(t: &str, before: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> String {
     let w = |c: char| c.is_ascii_alphanumeric() || c == '_';
     let (cs, mut out, mut i) = (t.chars().collect::<Vec<_>>(), String::new(), 0);
     while i < cs.len() {
@@ -252,7 +253,7 @@ fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> S
         while j < cs.len() && w(cs[j]) { j += 1; }
         let word: String = cs[i..j].iter().collect();
         let rest: String = cs[j..].iter().take(64).collect();
-        if !(i > 0 && cs[i - 1] == '$') && hit(&word, cs.get(j).copied(), &rest) { out.push_str(PIC); }
+        if !(i > 0 && cs[i - 1] == '$') && hit(&word, cs.get(j).copied(), &rest) { out.push_str(before); }
         out.push_str(&word);
         i = j;
     }
@@ -263,7 +264,7 @@ fn words_at(t: &str, mut hit: impl FnMut(&str, Option<char>, &str) -> bool) -> S
 /// (notebook/book.ts `pictured`).
 pub fn pictured(t: &str, names: &[String]) -> String {
     if names.is_empty() { return t.to_string(); }
-    let out = words_at(t, |word, next, _| matches!(next, Some('(' | '[')) && names.iter().any(|n| n == word));
+    let out = words_at(t, PIC, |word, next, _| matches!(next, Some('(' | '[')) && names.iter().any(|n| n == word));
     let alt = names.iter().map(|n| rx::esc(n)).collect::<Vec<_>>().join("|");
     rx::replace(&format!(r"\b(phrase|edb)\(({alt})([,)])"), &out, true, |c| format!("{}({PIC}{}{}", &c[1], &c[2], &c[3]))
 }
@@ -273,7 +274,7 @@ pub fn pictured(t: &str, names: &[String]) -> String {
 pub fn clashes(model: &str, said: &str) -> Vec<String> {
     let t = model.split('\n').map(|l| l.find("--").map_or(l, |i| &l[..i])).collect::<Vec<_>>().join("\n");
     let mut found: HashSet<String> = HashSet::new();
-    words_at(&t, |word, next, rest| {
+    words_at(&t, PIC, |word, next, rest| {
         if VIEW_RELS.contains(&word) && (next == Some('(') || rx::test(r"^\[\w+\]\(", rest)) { found.insert(word.to_string()); }
         false
     });

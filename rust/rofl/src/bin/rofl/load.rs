@@ -956,7 +956,7 @@ fn load_files(o: &Opts, s: &mut Session, sources: &[(String, Option<String>)]) -
         load_own_files(o, s, &texts);
         return Vec::new();
     }
-    let read = s.load_each(&texts, None).unwrap_or_else(|(i, d)| fail(o.json, FILE_REFUSED, &format!("{} refused:\n  {}", loaded[i].0, d.join("\n  "))));
+    let read = s.load_each(&texts, None).unwrap_or_else(|(i, d)| fail(o.json, FILE_REFUSED, &format!("{} refused:\n  {}", loaded[i].0, rofl::session::few(&d, "\n  "))));
     loaded.into_iter().zip(read).map(|((f, t), r)| (f, t, r)).collect()
 }
 
@@ -966,12 +966,12 @@ fn load_own_files(o: &Opts, s: &mut Session, texts: &[&str]) {
     let files: Vec<(String, usize, Vec<String>)> = cut.files.iter().map(|(f, t)| (f.clone(), t.len(), rofl::engine::volumes::rels_in(&t.text()))).collect();
     let d = s.eval.dist.as_ref().unwrap();
     let (mut split, mine) = rofl::engine::dist::Files::split(d.n, d.node, &files);
-    if let Err((_, e)) = s.load_each(&[cut.core.as_str()], None) { fail(o.json, FILE_REFUSED, &format!("the core refused:\n  {}", e.join("\n  "))); }
+    if let Err((_, e)) = s.load_each(&[cut.core.as_str()], None) { fail(o.json, FILE_REFUSED, &format!("the core refused:\n  {}", rofl::session::few(&e, "\n  "))); }
     // (a world of one stage is planned over what every engine holds alike: each loads every file)
     let mine = if s.eval.staged() { mine } else { (0..cut.files.len()).collect() };
     split.core_loaded(&s.eval.h, s.eval.store.len_ids());
     let own: Vec<_> = mine.iter().map(|&i| cut.files[i].1.text()).collect();
-    if let Err((k, e)) = s.load_each(&own.iter().map(|t| t.as_ref()).collect::<Vec<_>>(), None) { fail(o.json, FILE_REFUSED, &format!("file {} refused:\n  {}", cut.files[mine[k]].0, e.join("\n  "))); }
+    if let Err((k, e)) = s.load_each(&own.iter().map(|t| t.as_ref()).collect::<Vec<_>>(), None) { fail(o.json, FILE_REFUSED, &format!("file {} refused:\n  {}", cut.files[mine[k]].0, rofl::session::few(&e, "\n  "))); }
     if s.eval.staged() {
         s.eval.dist.as_mut().unwrap().files = Some(split);
     }
@@ -987,7 +987,7 @@ fn load_below(o: &Opts, s: &mut Session, sources: &[(String, Option<String>)]) {
     let files: Vec<&String> = sources.iter().take(1).map(|x| &x.0).chain(o.below.iter()).collect();
     let texts: Vec<String> = files.iter().map(|f| read(o.json, f)).collect();
     if let Err((i, d)) = b.load_all(&texts.iter().map(String::as_str).collect::<Vec<_>>(), None) {
-        fail(o.json, FILE_REFUSED, &format!("below: {} refused:\n  {}", files[i], d.join("\n  ")));
+        fail(o.json, FILE_REFUSED, &format!("below: {} refused:\n  {}", files[i], rofl::session::few(&d, "\n  ")));
     }
     if let Err(e) = b.evaluate() { refuse(&mut b, o.json, format!("below: {}", rofl::describe(&e))); }
     if let Err(e) = s.feed_below(&mut b) { fail(o.json, WORLD_REFUSED, &format!("below: {e}")); }

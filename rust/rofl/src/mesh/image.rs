@@ -227,15 +227,6 @@ impl Image {
     }
 }
 
-fn text(out: &mut Vec<u64>, s: &str) {
-    out.push(s.len() as u64);
-    out.extend(s.as_bytes().chunks(8).map(|c| {
-        let mut w = [0u8; 8];
-        w[..c.len()].copy_from_slice(c);
-        u64::from_le_bytes(w)
-    }));
-}
-
 /// The words of the file of a world: its note, its values in the order of their numbers with an index of where each
 /// starts, its rows, and the workers' state where it was kept; each part after its sum.
 pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[u64]) -> Vec<u64> {
@@ -247,7 +238,7 @@ pub fn encode(note: &str, coned: bool, aged: bool, rels: &[Rows], state: &[u64])
 pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: &'a [u64]) -> Vec<std::borrow::Cow<'a, [u64]>> {
     use std::borrow::Cow;
     let mut head = vec![MAGIC];
-    text(&mut head, note);
+    super::resume::text(&mut head, note);
     head.push(coned as u64 | (aged as u64) << 1);
     // every value the rows name, and every value those name, once: the rows shared among the threads
     let blocks: Vec<&[u64]> = rels.iter().flat_map(|r| r.rows.chunks(1 << 20)).collect();
@@ -291,7 +282,7 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     let all: Vec<&[u64]> = rels.iter().map(|r| r.rows).chain([state]).collect();
     let sums = threads(all.len(), |i| sum(all[i]));
     for (r, s) in rels.iter().zip(&sums) {
-        text(&mut head, r.name);
+        super::resume::text(&mut head, r.name);
         head.extend([r.arity as u64, r.plain as u64 | (r.outside as u64) << 1, r.n as u64, r.rows.len() as u64, *s, r.told.all, r.told.own, r.told.sum]);
         out.push(Cow::Owned(std::mem::take(&mut head)));
         out.push(Cow::Borrowed(r.rows));
