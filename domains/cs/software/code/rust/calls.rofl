@@ -135,7 +135,7 @@ unsure[rust](C, G) :- by_name[rust](C, G), not goes_on[rust](C).
 callers_unsure[rust](Name, C, F) :- fn_name[rust](G, Name), unsure[rust](C, G), fn_around[rust](F, C).
 
 method_name[rust](Name, G) :- has[value](_, G), key[value](G, Name), fn_item[rust](G).
-named_twice[rust](Name)    :- method_name[rust](Name, A), method_name[rust](Name, B), A != B.
+named_twice[rust](Name)    :- method_name[rust](Name, _), N is count(G : method_name[rust](Name, G)), N > 1.
 typed_call[rust](C)        :- calls[rust](C, _, typed).
 -- a method call `x.name()` can reach only a function that takes `self`, and a name the standard library's containers
 -- answer (`collect`, `get`: flow.rofl's std_method) is theirs where the receiver's type is not known
