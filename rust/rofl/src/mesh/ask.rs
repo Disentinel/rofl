@@ -4,12 +4,14 @@ use super::plan::Program;
 use super::val;
 
 /// What a relation of a kept world is told by: the hash of all its rows follow from, that of its own rules and facts
-/// alone (0 where they do not say what it holds), and the hash of the rows in no order.
+/// alone (0 where they do not say what it holds), the hash of the rows in no order, and that of what a hole left unknown
+/// of it (0 where none of its rules met a hole).
 #[derive(Clone, Copy, Default)]
 pub struct Told {
     pub all: u64,
     pub own: u64,
     pub sum: u64,
+    pub unk: u64,
 }
 
 /// A relation as a question reads it: its name with its book, its arity, whether its rows are its answer as they

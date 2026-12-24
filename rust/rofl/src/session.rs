@@ -1923,7 +1923,7 @@ impl Session {
         }
         if !t.contains(" does not hold; try: whynot ") {
             // a shrug is the answer, and to a world without aggregates the reason there is none
-            return Some(if self.eval.plain { Err(t) } else { Ok(t) });
+            return Some(if self.eval.plain && !crate::mesh::why_partial(&t) { Err(t) } else { Ok(t) });
         }
         let called = self.eval.demand.answers_open(lit.rel);
         if called {
@@ -2303,7 +2303,8 @@ impl Session {
 ///
 /// A scan run again for a kept world (`rescan`) is told its stale output in `ROFL_SCAN_PREVIOUS`, a protocol between
 /// the engine and a scanner, and may keep what it can of it (scanners/js_ast.ts keeps the ids of the nodes it
-/// matches); what it prints then is kept marked `-- inherited` and answers only another `rescan`, so a world
+/// matches), and in `ROFL_SCAN_STALE` which of the paths it read have changed since, a line each, so that it need read
+/// no other; what it prints then is kept marked `-- inherited` and answers only another `rescan`, so a world
 /// evaluated from its files is the same whatever ran before it.
 fn scan_kept(cmd: &str, path: &str) -> Option<std::path::PathBuf> {
     let home = std::env::var_os("XDG_CACHE_HOME").map(std::path::PathBuf::from)
@@ -2362,10 +2363,14 @@ pub(crate) fn run_program(cmd: &str, arg: Option<&str>, input: Option<&str>, inh
     let mut argv = cmd.split_whitespace();
     let prog = argv.next().ok_or("an empty command")?;
     let mut c = Command::new(beside_engine(prog));
-    match previous {
-        Some(p) => c.env("ROFL_SCAN_PREVIOUS", p),
-        None => c.env_remove("ROFL_SCAN_PREVIOUS"),
-    };
+    c.env_remove("ROFL_SCAN_PREVIOUS").env_remove("ROFL_SCAN_STALE");
+    if let Some(p) = previous {
+        c.env("ROFL_SCAN_PREVIOUS", p);
+        // (a list too long to hand over in the environment is not: the scanner reads every file)
+        if let Some(l) = scan_stale(p).filter(|l| l.len() < 1 << 16) {
+            c.env("ROFL_SCAN_STALE", l);
+        }
+    }
     c.args(argv).args(arg).stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = c.spawn().map_err(|e| format!("{prog}: {e}"))?;
     let feed = child.stdin.take().zip(input.map(str::to_string)).map(|(mut i, text)| std::thread::spawn(move || {
@@ -2433,6 +2438,20 @@ fn scan_fresh(kept: &std::path::Path, inherit: bool) -> Option<String> {
         if scan_stamp(p) != stamp { return None; }
     }
     Some(text)
+}
+
+/// The paths a kept scan read that are not as it read them, a line each.
+fn scan_stale(kept: &std::path::Path) -> Option<String> {
+    use std::io::BufRead;
+    let mut out = Vec::new();
+    for l in std::io::BufReader::new(std::fs::File::open(kept).ok()?).lines() {
+        let l = l.ok()?;
+        if l == "-- inherited" { continue }
+        let Some(r) = l.strip_prefix("-- kept: ") else { break };
+        let (stamp, p) = r.split_once(' ')?;
+        if scan_stamp(p) != stamp { out.push(p.to_string()); }
+    }
+    Some(out.join("\n"))
 }
 
 fn scan_keep(kept: &std::path::Path, out: &str, inherited: bool) {

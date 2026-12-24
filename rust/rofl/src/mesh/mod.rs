@@ -613,6 +613,46 @@ fn census(prog: &Program, sets: &[Vec<store::Set>], base0: &[(String, usize, Vec
     crate::structures::Census::new(facts, Vec::new(), bytes)
 }
 
+/// Whether `n` holds what the kernel says of the rules, of which relations are given and of who may write a book.
+fn says_rules(n: &str) -> bool {
+    n.ends_with("[$kernel]") || n.starts_with("edb[") || n.starts_with("authority[")
+}
+
+/// The binary's own run of a question, which may be made again from its command line (`without_proofs`).
+pub static VERB: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// This world is evaluated without its derivations though it seals none: they fitted neither the memory nor the disk,
+/// and nothing here reads them.
+static UNPROVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether nothing the program says reads a derivation.
+fn reads_no_proof(rules: &[plan::RRule], doms: usize, widens: usize) -> bool {
+    let mut read = Vec::new();
+    rules.iter().for_each(|r| plan::rb_rels(&r.body, &mut read));
+    let book = ["derived_by", "dominated_by", "agg_cell", "agg_member", "agg_member_prem", "agg_sealed", "lattice_member", "lattice_member_prem"];
+    doms + widens == 0 && !shrug::judged(rules) && !rules.iter().any(|r| r.head.rel == "explain_request[main]") && !read.iter().any(|r| book.contains(&r.split('[').next().unwrap_or_default()))
+}
+
+/// The run made again by its command line, keeping no derivation: they are what filled the machine.
+fn without_proofs() {
+    eprintln!("the explanations of this world fit neither the memory nor the disk: it is answered without them, and `rofl why` over it needs a larger machine");
+    let mut c = this_binary();
+    c.args(std::env::args().skip(1)).env("ROFL_MESH_UNPROVED", "1").env("ROFL_MESH_ANEW", "1");
+    #[cfg(unix)]
+    let e = std::os::unix::process::CommandExt::exec(&mut c);
+    #[cfg(not(unix))]
+    let e = match c.status() {
+        Ok(st) => std::process::exit(st.code().unwrap_or(70)),
+        Err(e) => e,
+    };
+    eprintln!("the run could not be made again: {e}");
+}
+
+/// Whether the world keeps no derivation: it says `sealed(provenance)`, or they do not fit.
+fn seals(facts: &[(String, usize, Vec<u64>)]) -> bool {
+    UNPROVED.load(std::sync::atomic::Ordering::Relaxed) || facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| val::dict().text(*v).as_deref() == Some("provenance")))
+}
+
 fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[(String, usize, Vec<u64>)], l: &str) -> Option<(Vec<String>, Vec<String>)> {
     // (what rests on a fact is read off the derivations, which a sealed world keeps none of)
     if !prog.wit {
@@ -1397,9 +1437,20 @@ pub fn main(args: Vec<String>) {
                     then = Some(String::new());
                     plan::LIVE.store(!drop_fresh, std::sync::atomic::Ordering::Relaxed);
                 }
+                // (one kept so is taken on so)
+                let kept_rows = || resume_from.as_deref().and_then(|f| image::read(f).ok()).is_some_and(|i| resume::is_rows(i.state_in_place()));
+                let asks_none = whys.is_empty() && whynots.is_empty() && excises.is_empty() && propose.is_none() && !explain && !w.facts.iter().any(|(n, _, rows)| n == "explain_request[main]" && !rows.is_empty());
+                let unproved = asks_none && (std::env::var_os("ROFL_MESH_UNPROVED").is_some() || kept_rows()) && reads_no_proof(&w.rules, w.doms.len(), w.widens.len());
+                if INNER.load(std::sync::atomic::Ordering::SeqCst) == 0 {
+                    UNPROVED.store(unproved, std::sync::atomic::Ordering::Relaxed);
+                }
                 if keep_state || resume_from.is_some() {
-                    base0 = w.facts.clone();
-                    plan::LIVE.store(true, std::sync::atomic::Ordering::Relaxed);
+                    // (a world raised to stay live holds its facts once, for its edits)
+                    if !resident {
+                        base0 = w.facts.clone();
+                    }
+                    // (a world that keeps its rows alone is taken on from them: its evaluation prepares nothing)
+                    plan::LIVE.store(resume_from.is_some() || !seals(&w.facts), std::sync::atomic::Ordering::Relaxed);
                 }
                 if resident {
                     live_base = w.facts.clone();
@@ -1830,6 +1881,9 @@ pub fn main(args: Vec<String>) {
         facts.push(("hole[$kernel]".to_string(), 2, holes));
     }
     let named: Vec<(String, usize)> = facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect();
+    // provenance is kept unless the world seals it away
+    let sealed = seals(&facts);
+    plan::BACK.store(sealed && plan::LIVE.load(std::sync::atomic::Ordering::Relaxed) && (then.is_some() || resume_from.is_some()), std::sync::atomic::Ordering::Relaxed);
     let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes);
     // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
     // them names them by it
@@ -1860,11 +1914,11 @@ pub fn main(args: Vec<String>) {
             }
             p.asked_cells = cells_child.is_some();
             p.lemma = p.rels.iter().map(|r| r.name.split('[').next().is_some_and(|n| lemmas.contains(n))).collect();
-            // provenance is kept unless the world seals it away
-            let d = val::dict();
             p.edges_on = shrug_child.is_some() || reads_shrug;
             // a why asked of a sealed world is answered all the same, as the current engine derives it again
-            let sealed = facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
+            // (its rules read none either, however many this run keeps for a change to come)
+            p.derived_by = p.derived_by.filter(|_| !sealed);
+            p.derived_next = p.derived_next.filter(|_| !sealed);
             // a derivation is kept only where this run reads one: a why, a whynot, a cell's members, a change taken
             // by delta, an excise, rules that read derivations as facts, a dominance's refusals. Kept for no reader
             // they cost more than the rows (vs_platform -w16: 18.2 GB against 7.7 GB)
@@ -1881,16 +1935,21 @@ pub fn main(args: Vec<String>) {
                 || keep_state
                 || resume_from.is_some()
                 || shrug::judged(&rules);
-            // (a change taken by delta reads the derivations whatever the world seals)
+            // (a change of a world that seals them finds what still stands by its rules: plan::BACK)
             // a lattice a wall may cut is judged for improving cycles by its first derivations
             let walled_lattice = p.budget > 0 && p.rels.iter().any(|r| r.lat.is_some());
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || then.is_some() || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || (then.is_some() && !sealed) || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
             // (what rested on a value since dominated is taken out by its derivations, sealed or not)
             p.wit |= !p.doms.is_empty() || p.dominated_by.is_some();
-            p.unk_rows = (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
+            if sealed && !p.wit && (keep_state || then.is_some() || resume_from.is_some()) {
+                p.standing();
+            }
+            let none = || (0..p.rels.len()).map(|_| std::sync::atomic::AtomicBool::new(false)).collect();
+            (p.unk_rows, p.met) = (none(), none());
+            p.unk_sum = (0..p.rels.len()).map(|_| Default::default()).collect();
             p.called = std::mem::take(&mut called);
             p.unfolds = std::mem::take(&mut unfolds);
             p
@@ -2126,12 +2185,12 @@ pub fn main(args: Vec<String>) {
             }
             let img = image::read(f)?;
             aged = img.aged;
-            img.define_all();
+            img.define_labelled();
             // (the state summed whole beside its reading)
             let (ws, sum) = img.state_unchecked();
             let st = std::thread::scope(|sc| {
                 let whole = sc.spawn(|| sum.is_none_or(|s| image::sum(ws) == s));
-                let st = resume::decode(&prog, workers, ws, Some(img.state_in_place()));
+                let st = if resume::is_rows(ws) && prog.wit { Err("it keeps no derivations, and a question asks them".to_string()) } else if resume::is_rows(ws) { resume::of_rows(&prog, workers, &img) } else { resume::decode(&prog, workers, ws, Some(img.state_in_place())) };
                 if !whole.join().unwrap_or(false) {
                     return Err("the state kept is damaged: its bytes are not the ones written".to_string());
                 }
@@ -2140,6 +2199,9 @@ pub fn main(args: Vec<String>) {
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             let (come, went) = diff(&st.base, &facts);
+            if resume::too_many(count(&come), count(&st.base)) {
+                return Err(format!("{} facts come to the {} it holds", count(&come), count(&st.base)));
+            }
             if beside && count(&went) * 8 > count(&st.base) {
                 return Err("the facts it would lose are more than an eighth of it".into());
             }
@@ -2151,7 +2213,7 @@ pub fn main(args: Vec<String>) {
             for (n, a, _) in come.iter().chain(&went) {
                 // (the rules said as facts move with the rules, which the state was placed by again; which relations
                 // are given and who may write a book check a world, and evaluate nothing)
-                let said = n.ends_with("[$kernel]") || n.starts_with("edb[") || n.starts_with("authority[");
+                let said = says_rules(n);
                 match prog.rel_ix.get(&(n.clone(), *a)) {
                     None => {}
                     Some(&r) if (said || !shapes(n)) && delta::can_add(&prog, &[r], &[r], false) => {}
@@ -2161,7 +2223,9 @@ pub fn main(args: Vec<String>) {
             Ok((st, come, went))
         })();
         match r {
-            Ok((st, come, went)) => {
+            Ok((mut st, come, went)) => {
+                // (what the change is told by, and no more after it)
+                st.base = Vec::new();
                 then_rows = come;
                 gone_rows = went;
                 then_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
@@ -2183,6 +2247,11 @@ pub fn main(args: Vec<String>) {
             }
             Err(e) => {
                 if resident {
+                    // (what of a world kept by other rules its layers still give, a run beside it takes: `layers`; rules
+                    // come alone are a wider question's)
+                    if kept_img.as_ref().is_some_and(|i| !i.state_in_place().is_empty() && resume::rule_gone(&prog, i.state_in_place())) {
+                        quit(3, format!("live: not raised from the kept world: {e}"));
+                    }
                     eprintln!("live: not raised from the kept world: {e}");
                 }
                 *RESUMED.lock().unwrap() = Some(Err(e));
@@ -2287,6 +2356,13 @@ pub fn main(args: Vec<String>) {
             None => prog.rel_ix.get(&(name.clone(), ar)).copied(),
         };
         let Some(rel) = rel else { continue };
+        if rel < prog.rels.len() {
+            eval::given(&prog, rel, &rows, true);
+        }
+        // (a world taken on holds them)
+        if resumed.is_some() {
+            continue;
+        }
         let n = rows.len().checked_div(ar).unwrap_or(1);
         let per = n.div_ceil(workers).max(1);
         for (i, w) in by_worker.iter_mut().enumerate() {
@@ -2324,7 +2400,7 @@ pub fn main(args: Vec<String>) {
         }
         let mut rels: [Vec<usize>; 2] = Default::default();
         for (ci, (k, (name, ar, rows))) in changes.iter().enumerate().flat_map(|(ci, [g, t])| g.iter().map(|x| (0, x)).chain(t.iter().map(|x| (1, x))).map(move |x| (ci, x))) {
-            if shapes(name) && !(resumed.is_some() && (name.ends_with("[$kernel]") || name.starts_with("edb[") || name.starts_with("authority["))) {
+            if shapes(name) && !(resumed.is_some() && says_rules(name)) {
                 declined(&format!("{name} shapes the program"));
             }
             let Some(&rel) = prog.rel_ix.get(&(name.clone(), *ar)) else { declined(&format!("{name} is no relation of the world")) };
@@ -2349,7 +2425,7 @@ pub fn main(args: Vec<String>) {
         }
         // what goes is found by the derivations kept: a change that only adds needs none
         let takes_out = gate.takes_out(&rels[1], &rels[0]);
-        if !prog.wit && takes_out {
+        if !prog.wit && prog.back.is_empty() && takes_out {
             declined("the world keeps no derivations");
         }
         if prog.derived_by.is_some() && takes_out {
@@ -2361,6 +2437,9 @@ pub fn main(args: Vec<String>) {
     let keep_all = Arc::new(vec![true; prog.rels.len()]);
     let by_worker = Arc::new(by_worker);
     // by relation: how many rows, a hash of them in no order, and the rows themselves where they are printed
+    // (each worker's rows of a relation stand together, the workers in the order they gave them)
+    let order: Arc<Mutex<Vec<usize>>> = Default::default();
+    let order2 = Arc::clone(&order);
     let results: Arc<Mutex<Vec<(usize, u64, Vec<u64>)>>> = Arc::new(Mutex::new(vec![(0, 0, Vec::new()); prog.rels.len()]));
     // a lattice is answered by its closed values
     // a world whose rules read the shrug rows: they are written again from what it concluded, which must be what
@@ -2628,6 +2707,7 @@ pub fn main(args: Vec<String>) {
         let mut change_adds: Option<Vec<(usize, Vec<u64>)>> = None;
         let keep_all = Arc::clone(&keep_all);
         let results = Arc::clone(&results2);
+        let order = Arc::clone(&order2);
         let shown = Arc::clone(&shown2);
         let cut_shown = Arc::clone(&cut_shown);
         let sets_bytes = Arc::clone(&sets_bytes2);
@@ -2800,8 +2880,9 @@ pub fn main(args: Vec<String>) {
                                 let s = stratum_of(*c.time());
                                 if f >= *c.time() {
                                     // a change given after the fixpoint: fired in its layer 0 as a world's first facts are
-                                    // (a world that holds unknowns, which a delta does not yet say again)
-                                    if live && epoch_of(*c.time()) == 0 && wk.cx.usets.iter().any(|u| u.n > 0) {
+                                    // (a world that holds unknowns, which a delta does not yet say again: every worker says so,
+                                    // whichever holds them, or the rest wait for it)
+                                    if live && epoch_of(*c.time()) == 0 && wk.prog.unk_rows.iter().any(|f| f.load(std::sync::atomic::Ordering::Relaxed)) {
                                         declined("the world holds unknowns");
                                     }
                                     // a change: what it takes out marked as it is given, what it adds given in the first layer's
@@ -2852,6 +2933,7 @@ pub fn main(args: Vec<String>) {
                                         }
                                         late_holes.lock().unwrap().extend(wk.settle_wd(None, 0));
                                         let mut res = results.lock().unwrap();
+                                        order.lock().unwrap().push(me);
                                         if std::env::var("MESH_SHARE_HOMES").is_ok() {
                                             let mut hs = SHARE_HOMES.lock().unwrap();
                                             hs.resize(val::HOMES, 0);
@@ -2864,8 +2946,11 @@ pub fn main(args: Vec<String>) {
                                             }
                                         }
                                         let stopped = eval::stopped();
+                                        for (u, sum) in wk.cx.usets.iter().zip(&wk.prog.unk_sum).filter(|(u, _)| u.n > 0) {
+                                            sum.fetch_add(u.census_all(), std::sync::atomic::Ordering::Relaxed);
+                                        }
                                         // (whole vscode: a second copy of 6.4 GB in the heap, where the rows themselves lie on disk)
-                                        let wanted = |r: usize| if stopped { cut_shown[r] } else { shown[r] };
+                                        let wanted = |r: usize| !resident && if stopped { cut_shown[r] } else { shown[r] };
                                         let bytes = wk.cx.sets.iter().enumerate().filter(|x| wanted(x.0) && wk.cx.gone[x.0].is_none()).map(|(_, s)| s.n * s.w * 8).sum();
                                         spill::copy(bytes, || {
                                             for (r, set) in wk.cx.sets.iter().enumerate() {
@@ -2873,6 +2958,10 @@ pub fn main(args: Vec<String>) {
                                                 let gather = wanted(r);
                                                 if wk.cx.gone[r].is_none() && !shown[r] {
                                                     eval::promise_rows(&wk.prog.rels[r].name, r, set, wk.cx.peers);
+                                                }
+                                                // (a world kept live is read from its sets)
+                                                if resident {
+                                                    continue;
                                                 }
                                                 if let Some((n, h)) = wk.cx.gone[r] {
                                                     e.0 = if set.w == 0 { e.0 | n } else { e.0 + n };
@@ -3045,6 +3134,13 @@ pub fn main(args: Vec<String>) {
                 })
                 .connect_loop(handle);
         });
+        // (inside another evaluation a worker that quits unwinds, and says nothing more to those that wait for it: they
+        // quit as it did)
+        while INNER.load(std::sync::atomic::Ordering::SeqCst) > 0 && w.step_or_park(Some(std::time::Duration::from_millis(50))) {
+            if QUIT.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+                std::panic::resume_unwind(Box::new(()));
+            }
+        }
     })
     .unwrap();
     // a cell that reads itself in the data: the program's own refusal, and the cycle
@@ -3061,11 +3157,14 @@ pub fn main(args: Vec<String>) {
         let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), again: 0, texts: as_read.1, seen: as_read.0, broken: false, socket: Vec::new(), session };
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
-            if let Err(e) = live.evaluate(&out, &add) {
+            if let Err(e) = live.evaluate(&out, &add, true) {
                 eprintln!("live: {}", e["error"].as_str().unwrap_or(""));
                 std::process::exit(70);
             }
             eprintln!("live: the first change taken in {:.2} s", t1.elapsed().as_secs_f64());
+            if eval::trace() {
+                eprintln!("rss with the first change: {} MB, {} words of base facts", rss_mb(), live.base.iter().map(|x| x.2.len()).sum::<usize>());
+            }
         }
         // each file read alone once the evaluation is done, the change it was raised for too (a file of rules read
         // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
@@ -3081,6 +3180,10 @@ pub fn main(args: Vec<String>) {
         std::process::exit(0);
     }
     drop(guards);
+    let may_unprove = prog.wit && VERB.load(std::sync::atomic::Ordering::Relaxed) && INNER.load(std::sync::atomic::Ordering::SeqCst) == 0 && std::env::var_os("ROFL_MESH_UNPROVED").is_none();
+    if may_unprove && eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !asks_why && whys.is_empty() && whynots.is_empty() && excises.is_empty() && propose.is_none() && reads_no_proof(&rules, prog.doms.len(), prog.widen.len()) {
+        without_proofs();
+    }
     let whole = eval::WHOLE.load(std::sync::atomic::Ordering::Relaxed);
     // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
     if let Some(k) = ckpt_end.filter(|_| !eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed)) {
@@ -3827,8 +3930,12 @@ pub fn main(args: Vec<String>) {
         }
         let wall = val::dict().atom(wall_name(&prog));
         let holes: Vec<u64> = prog.hole.map(|h| results[h].2.clone()).unwrap_or_default();
-        let faults = holes.chunks_exact(2).any(|x| !holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall));
-        let holed = prog.hole.is_some_and(|h| results[prog.rels[h].fin.unwrap_or(h)].0 > 0);
+        let faults: Vec<u64> = holes.chunks_exact(2).filter(|x| !holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall)).map(|x| x[0]).collect();
+        // (a rule's hole is said again by its relation, evaluated again; that of a lattice's or a count's cell is found by
+        // evaluating the world anew with the cell held)
+        let of_cells = faults.iter().any(|&at| !matches!(val::dict().get(at), Some(val::Entry::Func(f, _)) if val::dict().text(f).as_deref() == Some("$rule")));
+        // (one given is a fact as another: that a sealed world's derivations are not to be read)
+        let holed = holes.chunks_exact(2).any(|x| !holes_given.contains(&[x[0], x[1]]));
         // a kept world holds no unknowns but those it was kept with: a change taken on from it that has some made them
         if holed && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) && !still {
             declined("the change made unknowns");
@@ -3861,11 +3968,17 @@ pub fn main(args: Vec<String>) {
                 (true, _) if !partly => Err("a wall cut it"),
                 _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
                 (_, Some(why)) => Err(why),
+                _ if raised && sealed => Err("nothing of it changed"),
+                (true, _) if sealed => Err("a wall cut it"),
+                _ if holed && sealed => Err("it holds unknowns, which a delta does not yet say again"),
                 _ => {
                     base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
                     base0.extend(gave);
                     let held = kept_founded.lock().unwrap();
-                    if holds || raised {
+                    if sealed {
+                        let rows = |r: usize| if prog.rels[r].arity == 0 || prog.rels[r].fin.is_some_and(|f| f != r) { usize::MAX } else { results[r].2.len() / prog.rels[r].arity };
+                        Ok(vec![store::Words::Own(resume::rows_state(&prog, &base0, &kept_sets.lock().unwrap(), &order.lock().unwrap(), &rows))])
+                    } else if holds || raised {
                         let sets = kept_sets.lock().unwrap();
                         let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
                         spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &held)).map(|w| vec![store::Words::Own(w)]).ok_or("neither the memory nor the disk has room for its derivations")
@@ -3884,13 +3997,12 @@ pub fn main(args: Vec<String>) {
         let img = ((!cut || partly) && !raised).then(|| {
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
             let mut img = spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)));
-            let unknown = unk_rows.lock().unwrap().iter().any(|x| !x.1.is_empty());
-            // (a hole is said by the rule that met it, which a run taking what it concluded would not run: any but the
-            // wall's own leaves nothing told)
-            if eval::trace() && (faults || unknown) {
-                eprintln!("no layer of it is told whole: {} holes, unknowns {unknown}", holes.len() / 2);
+            let lost = cut && !faults.is_empty() || of_cells;
+            if eval::trace() && lost {
+                eprintln!("no layer of it is told whole: {} holes", holes.len() / 2);
             }
-            img.told(|r| r < prog.rels.len() && is_whole(r) && !faults && !unknown);
+            img.told(|r| r < prog.rels.len() && is_whole(r) && !lost);
+            img.unknown(|r| if r < prog.rels.len() { layers::unknown(&prog, r, prog.unk_sum[r].load(std::sync::atomic::Ordering::Relaxed)) } else { 0 });
             (img.cut, img.aged) = (cut, aged);
             img
         });
@@ -4148,8 +4260,8 @@ pub fn main(args: Vec<String>) {
     std::process::exit(code);
 }
 
-fn rss_mb() -> u64 {
-    std::fs::read_to_string("/proc/self/status").ok().and_then(|s| s.lines().find(|l| l.starts_with("VmRSS:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10
+pub(crate) fn rss_mb() -> u64 {
+    std::fs::read_to_string("/proc/self/status").ok().and_then(|s| s.lines().find(|l| l.starts_with("RssAnon:")).and_then(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())).unwrap_or(0) >> 10
 }
 
 /// The relations only the kernel's own rules (boot.rofl) conclude: the space is the world's rows, not the kernel's.
