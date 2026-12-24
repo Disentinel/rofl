@@ -54,8 +54,9 @@ export function seen(log: string, dir: string, tree: string) {
   const traitName = (impl: string) => { const n = traitOf.get(impl), t = typeOf.get(n ?? '') ?? n; return t && (text.get(t) ?? text.get(nameOf.get(t) ?? '')); };
   // a function declared in another's body is of no impl
   for (const fn of byId.values()) { const over = up.get(up.get(fn.id)!); if (over && impls.has(over)) { fn.by = givenTo(over); fn.tr = traitName(over); } else fn.by = ''; }
-  // the function it is declared in: a macro called in thirty tests writes one `Inner` into each
-  for (const fn of byId.values()) { let p = up.get(fn.id); while (p && !byId.has(p)) p = up.get(p); if (p) fn.within = byId.get(p)!.name; }
+  // the function or the module it is declared in: a macro called in thirty tests writes one `Inner` into each
+  const mods = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", mod_item,/gm)].map((m) => m[1]));
+  for (const fn of byId.values()) { let p = up.get(fn.id); while (p && !byId.has(p) && !mods.has(p)) p = up.get(p); if (p) fn.within = byId.get(p)?.name ?? text.get(nameOf.get(p) ?? ''); }
   for (const [, id, f, from, to] of tree.matchAll(/^written\[ast_rs\]\("([^"]+)", "([^"]+)", (\d+), (\d+)\)\.$/gm)) {
     const fn = byId.get(id); if (!fn) continue;
     const impl = implOf(id);

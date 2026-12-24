@@ -947,12 +947,19 @@ fn scan() {
     let mut all = String::new();
     // the Cargo.toml of each file, and the features it has by default
     let mut known: HashMap<PathBuf, Vec<String>> = HashMap::new();
+    let mut libs: HashMap<PathBuf, String> = HashMap::new();
+    let mut sets: HashMap<PathBuf, Vec<String>> = HashMap::new();
     let top = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     let built: Vec<Option<(PathBuf, Vec<String>)>> = files
         .iter()
         .map(|f| {
             let m = packages::manifest(&top.join(f))?;
-            let on = known.entry(m.clone()).or_insert_with(|| packages::features(&std::fs::read_to_string(&m).unwrap_or_default())).clone();
+            let on = known.entry(m.clone()).or_insert_with(|| {
+                let toml = std::fs::read_to_string(&m).unwrap_or_default();
+                libs.extend(packages::library(&toml).map(|(name, root)| (m.with_file_name(root), name)));
+                sets.insert(m.clone(), packages::build_cfgs(&std::fs::read_to_string(m.with_file_name("build.rs")).unwrap_or_default()));
+                packages::features(&toml)
+            }).clone();
             Some((m, on))
         })
         .collect();
@@ -996,10 +1003,16 @@ fn scan() {
         let mut s = Scan { out: String::new(), file: &file, prefix: p.clone(), nr, tree: &sources, parser: parser(), made: None, columns: columns.then(Columns::default) };
         let root = format!("{p}root");
         s.fact("file", &[&q(&root), &q(&file)]);
-        if let Some((_, on)) = &built[nr] {
+        if let Some((toml, on)) = &built[nr] {
             s.fact("has_manifest", &[&q(&root)]);
             for f in on {
                 s.fact("feature_on", &[&q(&root), &q(f)]);
+            }
+            for c in &sets[toml] {
+                s.fact("may_cfg", &[&q(&root), &q(c)]);
+            }
+            if let Some(name) = libs.get(&top.join(&files[nr])) {
+                s.fact("crate_lib", &[&q(&root), &q(name)]);
             }
         }
         s.node(tree.root_node(), src, 0, &root);

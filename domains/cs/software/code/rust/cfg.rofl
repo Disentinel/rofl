@@ -2,7 +2,8 @@
 --
 --   under_cfg[rust](X, E)   X is only in a build where the condition E holds
 --   cfg_is[rust](E, V)      E is `on` or `off` in the crate's default build: the features its Cargo.toml has by default, not
---                           optimised, no tool's own word. Not said where the text does not decide: `unix`, `test`
+--                           optimised, no tool's own word. Not said where the text does not decide: `unix`, `test`, or a name the
+--                           build script sets
 --   twin_off[rust](X)       X is off there, and another of its name in its place is not: the name means the other
 --   twin_of[rust](X, Y)     and Y is that other: a call that runs Y runs X in the build X is of
 --
@@ -17,8 +18,11 @@ cfg_feature[rust](E, Name) :- cfg_node[rust](E), child[ast_rs](E, left, 0, L), r
 
 cfg_is[rust](E, on)  :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), feature_on[ast_rs](R, Name).
 cfg_is[rust](E, off) :- cfg_feature[rust](E, Name), root_of[ast_rs](E, R), has_manifest[ast_rs](R), not feature_on[ast_rs](R, Name).
-root_of[ast_rs](E, R) :- cfg_feature[rust](E, _), node[ast_rs](E, _, F), file[ast_rs](R, F).
+root_of[ast_rs](E, R) :- cfg_node[rust](E), node[ast_rs](E, _, F), file[ast_rs](R, F).
 cfg_is[rust](E, V)   :- cfg_node[rust](E), rs_text[ast_rs](E, W), rs_cfg_word(W, V).
+-- a name of the crate's own, `#[cfg(tokio_unstable)]`, is off where no build script may set it
+cfg_is[rust](E, off) :- cfg_own[rust](E, W, R), has_manifest[ast_rs](R), not may_cfg[ast_rs](R, W), not may_cfg[ast_rs](R, "*").
+cfg_own[rust](E, W, R) :- cfg_node[rust](E), rs_k[ast_rs](E, identifier), rs_text[ast_rs](E, W), not rs_cfg_word(W, _), not rs_cfg_set(W), root_of[ast_rs](E, R).
 cfg_is[rust](E, off) :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, on).
 cfg_is[rust](E, on)  :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, off).
 cfg_is[rust](E, off) :- cfg_how[rust](E, "all"), cfg_part[rust](E, _, X), cfg_is[rust](X, off).
@@ -27,7 +31,8 @@ cfg_is[rust](E, on)  :- cfg_how[rust](E, "any"), cfg_part[rust](E, _, X), cfg_is
 cfg_is[rust](E, off) :- cfg_how[rust](E, "any"), cfg_to[rust](E, I, off), J is I + 1, not cfg_part[rust](E, J, _).
 cfg_to[rust](E, 0, V) :- cfg_part[rust](E, 0, X), cfg_is[rust](X, V).
 cfg_to[rust](E, J, V) :- cfg_to[rust](E, I, V), J is I + 1, cfg_part[rust](E, J, X), cfg_is[rust](X, V).
-edb(rs_cfg_word).
+edb(rs_cfg_set). edb(rs_cfg_word).
+rs_cfg_set("test"). rs_cfg_set("unix"). rs_cfg_set("windows"). rs_cfg_set("panic"). rs_cfg_set("proc_macro"). rs_cfg_set("feature").
 rs_cfg_word("debug_assertions", on). rs_cfg_word("docsrs", off). rs_cfg_word("doc", off). rs_cfg_word("doctest", off). rs_cfg_word("miri", off).
 rs_cfg_word("loom", off). rs_cfg_word("fuzzing", off). rs_cfg_word("kani", off). rs_cfg_word("rust_analyzer", off).
 

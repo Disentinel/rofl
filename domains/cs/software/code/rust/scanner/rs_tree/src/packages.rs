@@ -54,6 +54,22 @@ pub fn manifest(file: &Path) -> Option<PathBuf> {
     file.ancestors().skip(1).map(|d| d.join("Cargo.toml")).find(|f| f.is_file())
 }
 
+/// The library of a `Cargo.toml`: the name others call it by, and the file of its root.
+pub fn library(toml: &str) -> Option<(String, String)> {
+    let said = |table: &str, key: &str| {
+        let mut lines = toml.lines().map(str::trim).skip_while(|l| *l != table).skip(1).take_while(|l| !l.starts_with('['));
+        lines.find_map(|l| Some(l.strip_prefix(key)?.trim_start().strip_prefix('=')?.trim_start().strip_prefix('"')?.split('"').next()?.to_string()))
+    };
+    let name = said("[lib]", "name").or_else(|| said("[package]", "name"))?;
+    Some((name.replace('-', "_"), said("[lib]", "path").unwrap_or("src/lib.rs".into())))
+}
+
+/// The conditions a build script may set, `cargo:rustc-cfg=NAME`; `*` where it writes the name by a rule of its own.
+pub fn build_cfgs(script: &str) -> Vec<String> {
+    let word = |t: &str| t.chars().take_while(|c| *c == '_' || c.is_alphanumeric()).collect::<String>();
+    script.split("rustc-cfg=").skip(1).map(word).map(|w| if w.is_empty() { "*".into() } else { w }).collect()
+}
+
 /// The features a `Cargo.toml` has on where none is asked for: `default`, and what each of them turns on.
 pub fn features(toml: &str) -> Vec<String> {
     let mut of: HashMap<&str, Vec<&str>> = HashMap::new();
