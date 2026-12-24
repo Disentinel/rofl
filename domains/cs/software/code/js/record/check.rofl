@@ -36,8 +36,9 @@ super_call[seen](C)      :- supm[walk](N, _), callee[walk](C, N).
 from_above[seen](C, F)   :- super_call[seen](C), inside[tree](B, C), super_of[flow](B, S), above_said[walk](S, A), field[walk](A, _, F).
 
 -- THROWS
-shown[seen](throw_found, S, T)  :- caught[ran](S, T), throw_caught[error](_, S, T).
-shown[seen](throw_missed, S, T) :- caught[ran](S, T), not throw_caught[error](_, S, T).
+said_so[seen](S, T)       :- caught[ran](S, T), throw_caught[error](_, S, T).
+shown[seen](throw_found, S, T)  :- said_so[seen](S, T).
+shown[seen](throw_missed, S, T) :- caught[ran](S, T), not said_so[seen](S, T).
 shown[seen](throw_unseen, S, T) :- thrown[ran](S, _), throw_caught[error](_, S, T), not caught[ran](S, T).
 
 -- EFFECTS, of the hosts the model has a table for

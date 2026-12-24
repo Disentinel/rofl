@@ -4681,7 +4681,8 @@ work(w_js_function_as_value_is_use,
 work_state(w_js_function_as_value_is_use, done).
 work(w_effect_why_through_framework_calls,
   "EFFECT_WHY SAYS NOTHING THROUGH REDUX AND RPC CALLS (held-out bench, Actual client Q18, 2026-12-19). For useAutomaticBankSync it gave no \"does\" row: dispatch(sync()) (a thunk), send('accounts-get') (the app's RPC to its backend) and react-query's mutate are each \"unknown\" or \"nothing outside\"; the agent read the code. Also a WebSocket's send (ws.send, this.activeConnection.ws.send in trpc's client, P18) is no effect word. Next: a thunk handed to dispatch runs; a call to a backend by message is outside; WebSocket send is net_send.").
-work_state(w_effect_why_through_framework_calls, open).
+work_state(w_effect_why_through_framework_calls, done).
+-- 2026-12-24: what a library does with a function it is handed is a table (js-libraries.rofl: redux thunks, react-query's mutate, lodash, react), and a message to a worker, a process or a window is the effect msg_send (js_libraries). The socket of a ponyfill handed through a promise is not looked at.
 -- 2026-12-19: a value declared as a runtime type of the table (`ws: WebSocket`) now has its methods' effects (wsClient.ts:637, wsConnection.ts:46 net_request). Left: a socket made by `new this.WebSocketPonyfill(url)` and handed through a promise (wsConnection.ts:250), `this.send` in a listener whose `this` is the socket (:218), a getter typed by a generic (`this.activeConnection.ws`, wsClient.ts:967); redux dispatch(thunk), send(), mutate.
 work(w_heldout_bench_does_not_separate,
   "A HELD-OUT BENCH OF THIS SIZE DOES NOT SEPARATE TOOLS (2026-12-19). On trpc (182 files) and Actual's client (975 files) the agent with no tool answered 40 of 40 at the lowest cost (162 s against codegraph's 196 and ROFL's 998); codegraph 39. Tasks of one or two hops are grep's. Next held-out round: tasks where grep drowns (transitive effects, a value through 3+ calls, a callback chain), on a repo of several thousand files, frozen before the run as this one was.").
@@ -4704,7 +4705,8 @@ work(w_throw_caught_misses_catch_of_async,
 work_state(w_throw_caught_misses_catch_of_async, done).
 work(w_rejection_through_a_property,
   "A REJECTED PROMISE PUT INTO AN OBJECT IS NOT CAUGHT WHERE IT IS READ BACK (2026-12-22, left of w_throw_caught_misses_catch_of_async). `f({ css: fetchDirectCss(url) })` with `.catch` on the destructured `css` in the callee (Actual ThemeInstaller.tsx) and `o.p.catch(h)`: `throw_caught` is `(empty)`. Names and arguments are followed. Next: rejected_by through a property write and the read or destructuring of the same object instance.").
-work_state(w_rejection_through_a_property, open).
+work_state(w_rejection_through_a_property, done).
+-- 2026-12-24: a rejection goes where its promise goes, by the walk: a property, a destructured parameter, an array, a promise kept in a variable (js_throws).
 work(w_unknown_does_not_climb_to_the_caller,
   "`effect_why` SAYS \"nothing outside\" OF A CALL WHOSE CALLEE HOLDS AN UNKNOWN ONE (held-out rerun, 2026-12-22, trpc). `fetchHTTPResponse` :240 `getFetch(opts.fetch)(url, ...)` is \"unknown\"; `httpRequest` :253, which calls it, is \"nothing outside\". The same agents saw `useAutomaticBankSync` miss the send and the storage write of a callback handed to setInterval. Next: an unknown below a call is an unknown at it, or the answer says how far it looked.").
 work_state(w_unknown_does_not_climb_to_the_caller, done).
@@ -4743,7 +4745,8 @@ work(w_callers_event_once_listener,
 work_state(w_callers_event_once_listener, open).
 work(w_config_use_whole_object,
   "config_use OF A SETTING KEPT IN A WHOLE OPTIONS OBJECT REACHES EVERY FIELD (hard bench rerun, 2026-12-20). Where a value read from config is put into an options object handed on whole, the object is marked and every later read of any of its fields is a use (secretKey beside storagePath; VSCODE_RECONNECT_GRACE_TIME 60 rows, some noise). Next: follow the key into the object (member_value) and count only reads of that key.").
-work_state(w_config_use_whole_object, open).
+work_state(w_config_use_whole_object, done).
+-- 2026-12-24: a setting put into an object is labelled with its key, `of(Key, L)`, and read only through that key (js-taint.rofl, js_typed_owner).
 work(w_dead_code_agent_rechecks_by_grep,
   "THE DEAD-CODE BATCH STAYS DEARER: THE AGENT RE-CHECKS EVERY unused_export BY GREP (hard bench rerun, 2026-12-20). vscode batch 2: ROFL's V7/V8 lists are complete (codegraph's agent missed RequestService, lookupKerberosAuthorization, configureFlushOnWrite, writeFileSync), but 85.7K tokens vs 73.9K (+16 %): the agent grepped each name to confirm. Next: unused_export rows say why the name is unused (no importer; the same name used elsewhere is another symbol) so the agent need not confirm.").
 work_state(w_dead_code_agent_rechecks_by_grep, open).
@@ -4792,7 +4795,8 @@ work(w_js_walk_open_a_ring_once,
 work_state(w_js_walk_open_a_ring_once, done).
 work(w_js_walk_event_options,
   "WHO LISTENS TO AN EVENT DOES WHAT ANY EMITTER'S OPTIONS DO (2026-12-22). Emitter.event (vscode, base/common/event.ts:1264) calls this._options?.onWillAddFirstListener, and @js says every subscriber has the 18 effects of all such options: 368 K names of effects against 336 K before the walk. The option belongs to one emitter: run it on the object, as a function kept in a field is.").
-work_state(w_js_walk_event_options, open).
+work_state(w_js_walk_event_options, done).
+-- 2026-12-24: a function an object was handed (a listener, an option) is run for that object alone: held_run, on_obj in js-walk-effects.rofl (js_emitters). 2405 vscode files: 273.8 K names of effects -> 249.8 K, 1498 of the 1640 recorded.
 work(w_js_readers_of_carried_values,
   "WHAT STILL READS THE VALUES CARRIED BETWEEN FUNCTIONS (2026-12-22). Constants and strings across a function, taint, config_use, the fields of a request read what js-values.rofl carried from function to function. They ask the walk now (value_asked, key_asked, this_asked in rules/js-walk-values.rofl), js-values.rofl and what only it fed are deleted, and @js is the walk.").
 work_state(w_js_readers_of_carried_values, done).
@@ -4808,6 +4812,7 @@ work_state(w_js_keyed_store_by_a_calls_key, open).
 work(w_js_external_call_through_a_container,
   "CALLS OF AN OUTSIDE LIBRARY THE WALK LOSES (2026-12-22). Over 1018 files of vscode external_call[code] names 2818 calls against 2505 before; of the 1832 the old rules named exactly 171 are lost: a module from createRequire (sqlite), a function taken out of an array by destructuring, the executor of a Promise. And 865 calls are named with 16 packages at once, where packages meet in one parameter.").
 work_state(w_js_external_call_through_a_container, open).
+-- 2026-12-24: createRequire, also through a function that gives the require, and `??=` are followed (js-modules.rofl). Left: a parameter where 16 packages meet.
 work(w_js_taint_and_config_only_the_old_model_said,
   "WHAT ONLY THE VALUES CARRIED FORWARD ANSWERED (2026-12-22). Over 1018 files of vscode 5 of 25 taints and 135 of 576 config_use rows came only from the deleted rules; the walk adds 108 taints. A sample of the config_use rows was mostly a setting said to go where another setting goes, but they were not all read. Next: read the 5 taints and the rest of the 135, and turn each true one into a world.").
 work_state(w_js_taint_and_config_only_the_old_model_said, open).
@@ -4877,7 +4882,8 @@ work(w_explain_json_says_ok_over_a_refused_file,
 work_state(w_explain_json_says_ok_over_a_refused_file, open).
 work(w_js_throws_are_a_pair_for_each_function_and_throw,
   "THE LARGEST TABLES OF @js OUTSIDE THE WALK ARE FUNCTION TIMES THROW (2026-12-23). Over 2405 vscode files thrown_by and rejected_by hold 8.2 M rows each and throw_out 5.9 M, and their layer takes 14 s of 160: functions that call one another in a ring all let out the same throws, and each keeps its own copy. Beside them the engine's inside[tree] is 19 M rows, every node with each of its ancestors. Next: a ring stored once (the engine), then these read through it; and the readers of inside that only want the nearest function moved off it.").
-work_state(w_js_throws_are_a_pair_for_each_function_and_throw, open).
+work_state(w_js_throws_are_a_pair_for_each_function_and_throw, done).
+-- 2026-12-24: thrown_by, throw_out and throw_caught are views over one way of errors in the walk (js-walk-throws.rofl), and a throw that many functions let out is kept once at a hub (js-answers.rofl): the same answers over 2405 vscode files.
 work(w_nb_name_of_a_books_relation,
   "A NOTEBOOK'S OWN WORD IS REFUSED WHEN THE MODEL HAS IT IN ANY BOOK (2026-12-23). A cell that concludes `called(Name)`, `known(Tag)` or `at(L, K, C)` in main is left out with `the conclusion lands in the model's own sentence`, since the model has a relation of that name in a book of its own (called[walk], known[walk], at[tree]). So a notebook that worked stops when the model gains an inner relation: six of examples/notebook did when @js became the walk. Compare the name with its book, or only with the relations of the vocabulary.").
 work_state(w_nb_name_of_a_books_relation, open).
@@ -4887,12 +4893,15 @@ work_state(w_kotlin_outline_is_whole, open).
 work(w_graph_by_name_then_catch,
   "A CALL OF then OR catch IS PLACED ON THE ONE CLASS THAT DECLARES IT (2026-12-23). Over vscode base every p.then(..) whose receiver has no type is a by_name edge to createCancelablePromise's own then, as the one symbol of that name in the corpus; the same for isFile, push, join of a small world. A name the language's own library has (lib.es*.d.ts, already read for @js) is no evidence for the corpus: leave it unresolved, outside.").
 work_state(w_graph_by_name_then_catch, open).
+work(w_js_forms_left,
+  "FIVE FORMS THE WALK DOES NOT SEE THROUGH (2026-12-24). examples/notebook/forms under V8 (`npm run test:nb -- --only forms`), formsV8 of GAPS in scripts/nb_check.ts: a Proxy whose `get` gives the function (ran_proxy), an array pattern over an object with an iterator of its own (ran_iter_pat), an object pattern whose place is a member, `({ a: o.f } = x)` (ran_obj_pat; the plain rule for it made vue not end), `this.h.s = (this.h.s || []).concat(f)` (ran_app2, ran_ea). Beside them: a table of functions handed on as a parameter, `register(helpers); helpers[name]()`, is asked for none of what it holds; asked for all, it gave handlebars 49 more real calls and 57 names no test saw, async 151 and 297, and got and vue did not end. The key each call says is what would tell them apart. The same way `(api.endpoints[name] ??= {}).select = f` on a table handed in (redux-toolkit): asked, 24 more real calls there and 588 false names in hono.").
+work_state(w_js_forms_left, open).
 work(w_js_v8_order_of_a_field,
   "WHAT IS LEFT OF A MAP OR A MEMBER HELD ACROSS METHODS (2026-12-23). examples/notebook/order.rofl.md under V8 (`npm run test:nb -- --only order`): a Map a class makes in its field is one in all its methods, a field another method wrote is read, and one read before it is written may be undefined; 34 of the 70 values were silent, 6 are left: a key taken from a list (tally.loop), undefined of a call that ends without a value, of a parameter's missing key and of a field another file writes (undef.ret, lack.param, loose.before), a put a deep call took out (deep.drop), a key a function of another file gives (lib.either). Held in GAPS of scripts/nb_check.ts (orderV8). Next: undefined as a value the walk brings.").
 work_state(w_js_v8_order_of_a_field, open).
 work(w_js_v8_pattern_of_a_parameter,
-  "A PATTERN OF A PARAMETER LOSES THE REST AND THE ELEMENTS (2026-12-23). `function f({ a, ...rest })`, `function f([head, ...rest])` and `{ ...opts }` over a parameter: what the callers hand is seen for a named key and not for the rest, an element or a spread copy (examples/notebook/rest.rofl.md, 8 values under V8, restV8 of GAPS in scripts/nb_check.ts).").
-work_state(w_js_v8_pattern_of_a_parameter, open).
+  "A PATTERN OF A PARAMETER LOSES THE REST AND THE ELEMENTS (2026-12-23). `function f({ a, ...rest })`, `function f([head, ...rest])` and `{ ...opts }` over a parameter: what the callers hand is seen for a named key and not for the rest, an element or a spread copy (examples/notebook/rest.rofl.md, 8 values under V8, restV8 of GAPS in scripts/nb_check.ts). Done 2026-12-24: the walk asks the thing taken apart (js-walk-values.rofl, WHAT A PATTERN LEAVES), all 22 values are seen.").
+work_state(w_js_v8_pattern_of_a_parameter, done).
 work(w_js_v8_this_of_a_host_call,
   "THE this A HOST CALL HANDS (2026-12-23). f.call(o), f.apply(o), f.bind(o)() and xs.map(f, o) run f with this = o, and Object.create(p) reads through p; @js 2.0 answers nothing for this.k there (examples/notebook/puts.rofl.md, 5 values under V8). In the same notebook a WeakMap answers for a key object it was never given (weakmapOther).").
 work_state(w_js_v8_this_of_a_host_call, open).
@@ -5017,8 +5026,8 @@ work(w_js_walk_element_handed_on,
   "AN ELEMENT OF A LIST THAT IS ONLY HANDED ON IS NOT FOLLOWED (2026-12-23). `for (const t of made()) use(t)`, where the list was filled in a function: the walk asks the list for its element only where the element is used as an object on the spot (used_here, js-walk.rofl), so what `use` does to t finds no object. vscode, 2405 files: 85 real calls of 30 575 (toString, isEnabled, execute, dispatchServerAction). Asked everywhere, lists of ids carry strings as if they were objects: the links between searches 144 K -> 855 K, and 3603 files with the tests do not finish in 1000 s. Next: a list known to hold strings is not asked for objects; then every other one can be. The same for an element used under its name: `m.get(k)!.hit()`, `const q = m.get(k); q.hit()` of a map filled in a function are said unknown. Following the name (named_use: takes(U, X) from a `get`, `pop` or `at` whose name is called or read) finds 17 real calls more at 2405 files of vscode and doubles the links between searches (j_tok 146 K to 297 K), one wide fan: about 250 fields, each now asked by the same 500 places. Next: find the one element that opens the fan.").
 work_state(w_js_walk_element_handed_on, open).
 work(w_js_walk_array_pattern_by_place,
-  "`const [p, q] = xs` IS NOT READ BY PLACE IN THE WALK (2026-12-23). A list filled in one function and taken apart by a pattern in another gives nothing. Asked by place (`nth(I)`) vscode's 2405 files did not finish in 300 s, against 100 s: every pattern over a pair asks every pair. Next: after w_js_walk_element_handed_on, measured again.").
-work_state(w_js_walk_array_pattern_by_place, open).
+  "`const [p, q] = xs` IS NOT READ BY PLACE IN THE WALK (2026-12-23). A list filled in one function and taken apart by a pattern in another gives nothing. Asked by place (`nth(I)`) vscode's 2405 files did not finish in 300 s, against 100 s: every pattern over a pair asks every pair. Next: after w_js_walk_element_handed_on, measured again. DONE 2026-12-24 (js-text.rofl, a list taken apart by place): the name at a place is asked where it is used as it stands, `f()`, `f.x`, `[f, 1]`, and not where it is only handed on. Asked everywhere, one line of vscode, `const [listener, event] = queue.shift(); listener(event)`, brought every event to every listener, and whole src/vs did not end; so asked it ends in 467 s and 459 M firings (503 M before). hono with the rules of js-named-calls.rofl: 13 428 -> 15 298 real calls of 16 762, throws 130 -> 156 of 186. World js_handed.").
+work_state(w_js_walk_array_pattern_by_place, done).
 work(w_js_walk_tests_in_time,
   "@js over the 3603 files of vscode with its tests takes 196 s on 4 cores where the 2405 without them take 61 (2026-12-24; 436 before a map of the code's own kept its values apart, a list handed on whole was followed into the function it goes to, and what `get()` gives back was asked for its literal alone). The whole of src/vs, 6352 files, still does not end: at round 63 it finds 0.9 M new rows where it found 5 M. Its largest ring of questions is 372 of 1055, held by the parameters of `ResourceMap.get` and `set` and the parts of a URI (scheme, authority, path), which every URI made from another hands on. Not read yet: a map within a map handed on whole (`m.get(k).values()`), and `for (const x of g())` where g is a function that yields and x is only handed on. rofl explain and MESH_TRACE=1 name what is dearest now").
 work_state(w_js_walk_tests_in_time, open).
@@ -5150,6 +5159,12 @@ work_state(w_js_method_filled_by_the_kind_that_registers_it, open).
 work(w_js_tree_filled_by_a_split_path,
   "A TREE FILLED BY A PATH IS READ TWO LEVELS DOWN AND NOT NAMED (2026-12-24). `add(root, 'a.b', f)` splits the path and walks `curr = curr[s]`, then `root.a.b()`: unknown where the root is `Object.create(null)`, for the tables of js-named-calls.rofl are literals. vscode's settings are such a tree. Next: a tree of objects as one table, what is put at any level given at any level below, and never by another name than the path says where the path is written.").
 work_state(w_js_tree_filled_by_a_split_path, open).
+work(w_js_function_of_a_key_handed_what_lies_under_it,
+  "A FUNCTION TAKEN BY A KEY AND HANDED WHAT LIES UNDER THE SAME KEY (2026-12-24). vue merges options by `strats[key](to[key], from[key])`: 6 real calls of `mergeOptions` not named. The rule `any function of the table` (js-walk-forms.rofl) names them, and with the key not told hands each of the 24 functions what lies under every name: 531 million firings and no end in vue, against 231 million without. key_goes_along keeps such a call out and the answer is unknown. To do: a call of its own for each key of the table, its arguments read under that key alone.").
+work_state(w_js_function_of_a_key_handed_what_lies_under_it, open).
+work(w_js_promise_handed_on_by_a_shared_helper,
+  "WHAT A PROMISE OF NO KNOWN TYPE COMES TO, HANDED ON BY A HELPER (2026-12-24). `p.then(v => done(v))` where nothing says p is a promise, and a queue, `this.last = this.last.then(() => task())`: not followed (js-walk-forms.rofl, stands_here, queued). Followed by the text, they join every promise that goes through one helper, and whole src/vs of vscode (6352 files) had not ended at 1320 million firings, where without them it ends at 637. To do: the value goes by the call of the helper, as an argument handed back does (by_call).").
+work_state(w_js_promise_handed_on_by_a_shared_helper, open).
 work(w_js_arguments_lose_their_order,
   "A LIST OF ARGUMENTS CUT, POPPED OR JOINED LOSES THE ORDER (2026-12-24). async with its tests: 1096 names no test saw are left of 2100 once a branch goes by the kind of the function, and what was looked at of them starts at `args.pop()`, `args.slice(1)`, `(...args) => fn(...args, cb)`: any argument is taken for any other. Next: the place in the list kept through slice, pop, shift and a spread at a known place.").
 work_state(w_js_arguments_lose_their_order, open).
@@ -5178,6 +5193,9 @@ work_state(w_js_skips_code_in_node_modules, open).
 work(w_checks_flag_that_stops_the_call,
   "waits_in_async NAMES A WAIT THE CALLER SWITCHED OFF (2026-12-24): jj's `try_lock` hands `blocking: false`, and the sleep behind `if !blocking { return }` is named. locked_twice reads such a flag where it guards the block (`switch[check]`), not where it leaves before it. Next: one relation for both, read by every check that goes into a callee.").
 work_state(w_checks_flag_that_stops_the_call, open).
+work(w_js_jsx_two_runtimes,
+  "TWO JSX RUNTIMES IN ONE PROGRAM ARE TAKEN FOR ONE (2026-12-24). An element is a call of the runtime of the program where it has one (js-jsx.rofl), and which one a file means is said by `/** @jsxImportSource ../dom */` or tsconfig, neither of which is a fact: the scanner keeps no text of a comment. hono has two, and each element is said to go to both: 1605 -> 2862 names no test saw, for 191 real calls and 17 throws. Next: the pragma of a file as a fact of the scanner, and the directory it names in jsx_makes[walk]. Left there too: 323 components run by `func.call(null, props)` in jsx/dom/render.ts:357, whose node was copied through lists of the tree it draws.").
+work_state(w_js_jsx_two_runtimes, open).
 
 work(w_a_kept_why_reads_the_model_again,
   "a why or a whynot over a kept world of 619 files answers in 2.7 s, of which the walk is 0.14: the rest reads the JS model again (the kernel's policy 1.0 s, the rules 0.8 s, the program 0.7 s), all of it the same as when the world was kept. Keep the program loaded beside the state, or the session as an image, so that the question is answered in about a second (the goal, CLAUDE.md)").

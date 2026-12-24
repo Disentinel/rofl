@@ -49,17 +49,9 @@ prop_lit[react](E, P, V) :- prop_expr[react](E, P, X), lit_at[flow](X, V).
 -- a value another function gives (what a hook returns) is asked of @js by its use
 value_asked[flow](X) :- prop_expr[react](_, _, X).
 
--- A COMPONENT: the function a JSX name resolves to. Its element is a call of it, and the object of props it is handed:
--- said to the walk of @js so, a prop is followed as any argument is (`function Avatar({ src })`, `props.src`)
+-- A COMPONENT: the function a JSX name resolves to. That its element runs it with the props is said by @js (js-jsx.rofl)
 comp[react](E, F) :- comp_ref[react](E, Nm), node_of[flow](Nm, F), fn_node[code](F).
-prop_val[react](E, P, X) :- prop_expr[react](E, P, X).
-prop_val[react](E, P, S) :- str_prop[react](E, P, S, _).
-arg[walk](E, 0, E)     :- comp[react](E, _).
-settled[walk](E, F)    :- comp[react](E, F).
-literal_obj[walk](E)   :- comp[react](E, _).
-has[walk](E, P, X)     :- comp[react](E, _), prop_val[react](E, P, X).
-prop_val[react](E, P, A)  :- bare_prop[react](E, P), prop_node[react](E, P, A).
-may_be[flow](A, lit, true) :- bare_prop[react](E, P), prop_node[react](E, P, A).
+prop_val[react](E, P, X) :- props_of[walk](E, O), jsx_attr[walk](O, P, A), jsx_said[walk](A, X).
 
 -- RENDERED: what no component holds, and what a rendered component returns
 in_comp[react](E) :- jsx[react](E, _), nearest_v[flow](F, E), comp[react](_, F).

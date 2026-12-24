@@ -17,6 +17,10 @@ to_extra(Q, L)   :- to_called(Q, L), not to_expected(Q, L).
 -- `this.options.storagePath`, to the join in delete (drivers.ts:10); GRACE_TIME is read at timeout.ts:2, made a
 -- number (:3) and returned to the timer (:6)
 cfg_expected("STORAGE_LOCAL_PATH", "src/factory.ts", 16). cfg_expected("STORAGE_LOCAL_PATH", "src/drivers.ts", 10).
+-- S3_BUCKET is put under `bucket` of an options object kept whole: `bucket` read off it (:17, :19) is a use, `region`
+-- (:18) is not
+cfg_expected("S3_BUCKET", "src/factory.ts", 26). cfg_expected("S3_BUCKET", "src/drivers.ts", 17).
+cfg_expected("S3_BUCKET", "src/drivers.ts", 19).
 cfg_expected("GRACE_TIME", "src/timeout.ts", 3). cfg_expected("GRACE_TIME", "src/timeout.ts", 6).
 cfg_used(Name, F, L) :- config_use[taint](Name, _, U), at[tree](U, F, L).
 cfg_missing(Name, F, L) :- cfg_expected(Name, F, L), not cfg_used(Name, F, L).

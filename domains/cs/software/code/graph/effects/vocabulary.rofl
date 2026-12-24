@@ -12,6 +12,7 @@ effect(clock, time).        effect(sleep, time).
 effect(random, random).
 effect(stdin, io).          effect(stdout, io).        effect(stderr, io).
 effect(thread_start, os).
+effect(msg_send, ipc).      -- a message to another thread, process or window, whose code does what is asked
 effect(proc_state, os).    -- the process changes its own state: its directory, umask, user, group, session, limits, priority
 
 -- WHAT A TABLE SAYS BESIDES ROWS, each keyed by the language as its table writes it

@@ -21,10 +21,11 @@ Reads:
 
 - from js-callgraph: [fn_node](js-callgraph.rofl.md#fn_node)
 - from js-dataflow: [declarator_id](js-dataflow.rofl.md#declarator_id), [obj_lit](js-dataflow.rofl.md#obj_lit), [pat_computed](js-dataflow.rofl.md#pat_computed), [pat_in](js-dataflow.rofl.md#pat_in), [symbol_key](js-dataflow.rofl.md#symbol_key), [symbol_ref](js-dataflow.rofl.md#symbol_ref)
+- from js-jsx, in the walk: [callee](js-jsx.rofl.md#callee), [has](js-jsx.rofl.md#has)
 - from js-model: [ast_node](js-model.rofl.md#ast_node)
-- from js-named-calls, in the walk: [callee](js-named-calls.rofl.md#callee), [param](js-named-calls.rofl.md#param)
-- from js-text, in the walk: [has](js-text.rofl.md#has)
-- from js-walk, in the walk: [binds](js-walk.rofl.md#binds), [gives](js-walk.rofl.md#gives)
+- from js-named-calls, in the walk: [param](js-named-calls.rofl.md#param)
+- from js-walk, in the walk: [binds](js-walk.rofl.md#binds)
+- from js-walk-effects, in the walk: [gives](js-walk-effects.rofl.md#gives)
 - from outside these files, in the tree:
   - <a id="inside"></a>`inside`
   - <a id="nth"></a>`nth`
@@ -114,7 +115,7 @@ What this file calls a node, and what each word stands for:
 
 > the I-th argument of a call, or what it spreads
 
-<a id="argument_at"></a>An invocation is given at an index I a node X if [`callee`](js-named-calls.rofl.md#callee)(it, something) in the value and [`nth`](#nth)(it, I, X).
+<a id="argument_at"></a>An invocation is given at an index I a node X if [`callee`](js-jsx.rofl.md#callee)(it, something) in the value and [`nth`](#nth)(it, I, X).
 
 > the I-th argument as the tree has it: a spread is its own node, not what it spreads
 
@@ -266,7 +267,7 @@ A node M spells N either:
 
 <a id="assign_op"></a>`assign_op`(X, L, R) either:
 
-1. if [`assign`](#assign)(X, L, R) and [`gives`](js-walk.rofl.md#gives)(X, R) in the value;
+1. if [`assign`](#assign)(X, L, R) and [`gives`](js-walk-effects.rofl.md#gives)(X, R) in the value;
 2. if [`assign`](#assign)(X, L, something) and [`logical`](#logical)(X, something, L, R);
 3. if [`assign`](#assign)(X, L, something) and [`binary`](#binary)(X, something, L, R).
 
@@ -329,7 +330,7 @@ A node M spells N either:
 3. if all of:
    - E is a [function](js-callgraph.rofl.md#fn_node);
    - unless [`hoisted`](#hoisted)(E, something);
-   - unless [`has`](js-text.rofl.md#has)(something, E) in the value.
+   - unless [`has`](js-jsx.rofl.md#has)(something, E) in the value.
 
 > a for-of: the S of iterates that is not the pattern it is
 

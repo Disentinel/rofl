@@ -1,4 +1,4 @@
-import { LocalDriver, LambdaDriver, type StorageDriver, type LogicDriver } from './drivers';
+import { LocalDriver, LambdaDriver, S3Driver, type StorageDriver, type LogicDriver } from './drivers';
 import { ConfigService } from './config';
 
 export abstract class DriverFactoryBase<TDriver> {
@@ -20,4 +20,8 @@ export class LogicDriverFactory extends DriverFactoryBase<LogicDriver> {
   protected createDriver(): LogicDriver {
     return new LambdaDriver();
   }
+}
+export function s3Driver(): S3Driver {
+  const bucket = process.env.S3_BUCKET;
+  return new S3Driver({ bucket, region: 'eu' });
 }

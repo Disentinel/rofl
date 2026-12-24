@@ -25,7 +25,7 @@ handed_out[flow](V) :- handed_out[flow](O), member_value[flow](O, _, V).
 handed_out[flow](E) :- handed_out[flow](A), array_elem[flow](A, _, E).
 handed_out[flow](V) :- handed_out[flow](X), keyed_put[flow](X, _, V).
 -- ... and what an escaping function lets out by a throw: a throw escapes where the way it goes up (the edges
--- `thrown_by` and `rejected_by` follow, without the value) reaches an escaping function. Read as `thrown_by`, each
+-- `thrown_by` follows, without the value) reaches an escaping function. Read as `thrown_by`, each
 -- of a value's functions up to the top was walked (f_a_catch_read_every_throw_up_to_the_top)
 handed_out[flow](V) :- throw_origin[flow](N, V), esc_up[flow](N).
 handed_out[flow](V) :- reject_origin[flow](X, V), esc_up[flow](X).
