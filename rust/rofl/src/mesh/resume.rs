@@ -354,7 +354,8 @@ fn place(prog: &Program, workers: usize, rels: &[(String, usize)], rules: &[Stri
     let rel_to: Vec<Option<usize>> = rels.iter().enumerate().map(|(r, (n, a))| prog.rel_ix.get(&(n.clone(), *a)).copied().or_else(|| held_for(r))).collect();
     // (an answer on demand holds the instances its readers took of it as given: one no longer answered so keeps them)
     let called = |n: &str| n.strip_prefix("$call").and_then(|c| c.split_once('|')).map(|c| c.1.to_string());
-    if rels.iter().filter_map(|(n, _)| called(n)).any(|n| !prog.rels.iter().any(|r| r.open && r.name == n)) {
+    let now: std::collections::HashSet<String> = prog.rels.iter().filter_map(|r| called(&r.name)).collect();
+    if rels.iter().filter_map(|(n, _)| called(n)).any(|n| !now.contains(&n)) {
         return Err("a relation it answered on demand is not answered so now".into());
     }
     let (rule_to, come) = rules_to(prog, rules);
