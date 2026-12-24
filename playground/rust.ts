@@ -145,7 +145,6 @@ function answered(world: Rofl, ask: (req: Record<string, unknown>) => Record<str
   return Object.assign(world, {
     query,
     holds: (text: Ask) => query(text).rows.length > 0,
-    // (asked by itself: the rows of a world cut short are millions, and none of them is the answer)
     unpopulatable: (text: Ask) => { try { return !!ask({ op: 'unpopulatable', query: textOf(text) }).unpopulatable; } catch { return false; } },
     why: (text: Ask, opts: { all?: boolean } = {}) => { try { return { ok: true, text: ask({ op: 'why', query: textOf(text), all: !!opts.all }).text as string }; } catch (e) { return { ok: false, text: refused(e) }; } },
     whynot: (text: Ask, opts: WhynotOpts = {}) => {

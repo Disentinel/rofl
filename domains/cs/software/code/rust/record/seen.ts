@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; home?: string };
+type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; tr?: string; home?: string };
 
 const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f)));
 
@@ -18,7 +18,7 @@ export function seen(log: string, dir: string, tree: string) {
   }
   const fns = new Map<string, Fn[]>(), byId = new Map<string, Fn>();
   for (const [id, f] of file) {
-    const fn = { id, file: f, from: line.get(id)!, to: last.get(id) ?? line.get(id)!, name: text.get(nameOf.get(id)!) ?? '?' };
+    const fn = { id, file: f, from: line.get(id)!, to: last.get(id) ?? line.get(id)!, name: text.get(nameOf.get(id)!)?.replace("r#", "") ?? '?' };
     byId.set(id, fn); (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
   }
   // a function a macro wrote has, to the compiler, the lines of the macro's body, the same for each call of the macro: `of` is the type it is written for
@@ -35,7 +35,8 @@ export function seen(log: string, dir: string, tree: string) {
   const word = (id: string | undefined): string | undefined => id && (kind.get(id) === 'reference_type' ? `&${mut.has(id) ? 'mut ' : ''}${word(typeOf.get(id)) ?? ''}` : kind.get(id) === 'pointer_type' ? '*' : kind.get(id) === 'array_type' ? '[' : kind.has(id) ? `(${under.get(id) ?? 0}` : text.get(id) ?? word(typeOf.get(id)));
   const impls = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", (?:impl|trait)_item, /gm)].map((m) => m[1]));
   // and what it is given to the trait: `Index<StateID>`
-  const words = (id: string | undefined): string => (id ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
+  const life = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", lifetime, /gm)].map((m) => m[1]));
+  const words = (id: string | undefined): string => (id && !life.has(id) ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
   const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/\w+/g)?.join(' ') ?? '';
   const selfWord = (sym: string) => {
     if (sym[0] !== '<') return '';
@@ -46,19 +47,30 @@ export function seen(log: string, dir: string, tree: string) {
     const ref = /^(&(mut )?)*/.exec(sym.slice(1, i))![0], t = sym.slice(1 + ref.length, i);
     return ref + ('*['.includes(t[0]) ? t[0] : t[0] === '(' ? `(${commas + (/,\)$/.test(t) || t === '()' ? 0 : 1)}` : t.replace(/<.*/, '').split('::').pop()!);
   };
+  const implOf = (id: string) => { let impl = up.get(id)!; while (up.has(impl) && !impls.has(impl)) impl = up.get(impl)!; return impl; };
+  const givenTo = (impl: string) => words(argsOf.get(traitOf.get(impl) ?? '')).split(' ').map((w) => w.split('::').pop()).join(' ').trim();
+  // the trait an impl is of, by its last word: `visit::EdgeIndexable`, `From<T>`
+  const traitName = (impl: string) => { const n = traitOf.get(impl), t = typeOf.get(n ?? '') ?? n; return t && (text.get(t) ?? text.get(nameOf.get(t) ?? '')); };
+  // a function declared in another's body is of no impl
+  for (const fn of byId.values()) { const over = up.get(up.get(fn.id)!); if (over && impls.has(over)) { fn.by = givenTo(over); fn.tr = traitName(over); } else fn.by = ''; }
   for (const [, id, f, from, to] of tree.matchAll(/^written\[ast_rs\]\("([^"]+)", "([^"]+)", (\d+), (\d+)\)\.$/gm)) {
     const fn = byId.get(id); if (!fn) continue;
-    let impl = up.get(id)!; while (up.has(impl) && !impls.has(impl)) impl = up.get(impl)!;
-    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', by: words(argsOf.get(traitOf.get(impl) ?? '')).split(' ').map((w) => w.split('::').pop()).join(' ').trim() });
+    const impl = implOf(id);
+    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', by: givenTo(impl), tr: traitName(impl) });
   }
   const inners = (f: string, l: number) => { const all = fns.get(f)?.filter((x) => x.from <= l && l <= x.to).sort((a, b) => b.from - a.from || a.to - b.to) ?? []; return all.filter((x) => x.from === all[0].from && x.to === all[0].to); };
   const inner = (f: string, l: number, sym: string) => { const all = inners(f, l); return all.length < 2 ? all[0] : named(all, sym); };
-  const named = (all: Fn[], sym: string) => { const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
+  const named = (some: Fn[], sym: string) => { const tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
     // two types of one name are told apart by the module
     return of.find((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)) ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]; };
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
 
-  const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : f.startsWith('/') ? undefined : f);
+  const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : /\/registry\/src\/[^/]+\/(.*)/.exec(f)?.[1] ?? (f.startsWith('/') ? undefined : f));
+  const code = new Map<string, string[]>();
+  const source = (f: string, l: number) => {
+    if (!code.has(f)) code.set(f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n'));
+    return code.get(f)![l - 1]?.trim() ?? '';
+  };
   const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>();
   for (const p of fs.readdirSync(log)) {
     const ids = { f: new Map<string, string>(), n: new Map<string, string>() }, lines = new Map<string, Set<number>>(), calls: [string, number, string, number, string][] = [], goes = new Map<string, Set<string>>();
@@ -85,11 +97,12 @@ export function seen(log: string, dir: string, tree: string) {
     const which = new Map<string, Fn | undefined>();
     const own = (key: string) => {
       if (!which.has(key)) {
-        // a line of it may be another's, written into it by the compiler: the function is the one of its name
-        const [at, path] = key.split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
+        // a line of it may be another's, written into it by the compiler: the function is the one of its name;
+        // what a derive wrote for a type declared in a function stands at that function's lines and is code of no source
+        const [at, path] = key.replace(/'\d+$/, '').split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
         const name = path.replace(/(::\{+[^}]*\}+)+/g, '').replace(/::h[0-9a-f]{16}$/, '').replace(/(::)?<[^<>]*(<[^<>]*(<[^<>]*(<[^<>]*>[^<>]*)*>[^<>]*)*>[^<>]*)*>$/, '').split('::').pop();
         const some = all.filter((x) => x.name === name);
-        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? all[0]);
+        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
       }
       return which.get(key);
     };
@@ -113,7 +126,8 @@ export function seen(log: string, dir: string, tree: string) {
       if (f) for (const g of glue(b)) dropped.add(`"${f.id}", "${g}"`);
     }
     for (const [a, l, b, n, at] of calls) {
-      const file = local(at), f = (file && inner(file, l, a)) ?? own(a), g = own(b);
+      const file = local(at), f = own(a) && ((file && inner(file, l, a.split('\0')[1])) ?? (inMacro(file, l) && !source(file!, l).startsWith('#[') ? own(a) : undefined)), g = own(b);
+      // a line of no function is an attribute's, `#[export_module]`: what it wrote is code of no source
       // a closure entered is the function that holds it running on, which no call is written for
       if (!f || !g || /\{closure/.test(b.split('\0')[1])) continue;
       if (f === g && l === f.from) continue;                    // the shim `#[test]` starts its function by
@@ -122,10 +136,17 @@ export function seen(log: string, dir: string, tree: string) {
     }
   }
   // what the compiler wrote into the binaries that ran, run or not: which function calls which, for the types it made it for
-  const built = new Set<string>();
+  const built = new Set<string>(), compiled = new Set<string>();
   for (const bin of bins(log)) {
     const calls: [Fn, string, number, string][] = [], start = new Map<string, Fn | undefined>();
-    const text = execFileSync('objdump', ['-d', '-l', '--no-show-raw-insn', bin], { encoding: 'latin1', maxBuffer: 2 ** 31 - 1 }).split('\n');
+    // read once and kept: a binary with its dependencies takes objdump minutes
+    const kept = path.join(log, '../asm', path.basename(bin));
+    if (!fs.existsSync(kept)) {
+      const all = execFileSync('objdump', ['-d', '-l', '--no-show-raw-insn', bin], { encoding: 'latin1', maxBuffer: 2 ** 31 - 1 });
+      fs.mkdirSync(path.dirname(kept), { recursive: true });
+      fs.writeFileSync(kept, all.split('\n').filter((l) => /^\/|^[0-9a-f]+ <|\tcall\s/.test(l)).join('\n'), 'latin1');
+    }
+    const text = fs.readFileSync(kept, 'latin1').split('\n');
     // demangled apart: in place the names of a crate full of generics are more than one string holds
     const syms = [...new Set(text.flatMap((s) => /^[0-9a-f]+ <(.+)>:$/.exec(s)?.[1] ?? []))];
     const plain = new Map(execFileSync('c++filt', { input: syms.join('\n'), encoding: 'latin1', maxBuffer: 2 ** 31 - 1 }).split('\n').map((n, i) => [syms[i], n]));
@@ -133,6 +154,7 @@ export function seen(log: string, dir: string, tree: string) {
     for (const s of text) {
       if (s[0] === '/') {
         const c = s.lastIndexOf(':'); file = s.slice(0, c); l = parseInt(s.slice(c + 1));
+        if (l > 1) compiled.add(file);
         if (fresh) { const at = local(file); f = at ? inner(at, l, sym) : undefined; start.set(at0, f); fresh = false; }
       } else if (s[0] === ' ') {
         const m = f && /\tcall\s+([0-9a-f]+) <(.*)>$/.exec(s), at = m && local(file);
@@ -142,12 +164,12 @@ export function seen(log: string, dir: string, tree: string) {
     for (const [f, name, l, to] of calls) { const g = start.get(to); if (g && !/\{closure#\d+\}(::h[0-9a-f]{16})?$/.test(name) && !(f === g && l === f.from)) built.add(`"${f.id}", ${l}, "${g.id}"`); }
   }
   const facts = [...built].map((k) => `built[ran](${k}).\n`).join('') + [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
-  const code = new Map<string, string[]>();
   const show = (id: string, l?: number) => {
     const f = byId.get(id); if (!f) return id;
     if (!l) return `${f.file}:${f.from} ${f.name}`;
-    if (!code.has(f.file)) code.set(f.file, fs.readFileSync(path.join(dir, f.file), 'utf8').split('\n'));
-    return l === undefined ? `${f.file}:${f.from} ${f.name}` : `${f.file}:${l} ${f.name}: ${code.get(f.file)![l - 1]?.trim().slice(0, 140)}`;
+    return `${f.file}:${l} ${f.name}: ${source(f.file, l).slice(0, 140)}`;
   };
-  return { facts, show };
+  // `#![cfg(feature = "quickcheck")]` and the feature off: a file the run knows nothing of
+  const here = new Set([...compiled].map(local)), left = [...fns.keys()].filter((f) => !here.has(f) && fs.existsSync(path.join(dir, f)) && /^#!\[cfg\(/m.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+  return { facts, show, left };
 }

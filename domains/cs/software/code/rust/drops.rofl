@@ -73,7 +73,7 @@ names_val[rust](B)     :- decl[value](B, param).
 names_val[rust](B)     :- pattern_elem[value](_, _, B).
 -- `fn close(self)`: the function's own, unless its body moves it on
 owns_val[rust](S, D) :- self_of[rust](F, S), in_impl[rust](I, F), declared[value](I, Tn), holds_ty[rust](Tn, D), droppable[rust](D).
-self_of[rust](F, S)  :- fn_item[rust](F), child[ast_rs](F, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter), not attr[ast_rs](S, token, "&").
+self_of[rust](F, S)  :- fn_item[rust](F), rs_self[ast_rs](F, S), not by_ref_self[rust](F).
 drops[rust](Bo, G)   :- self_of[rust](F, S), body[value](F, Bo), not moves_away[rust](F), owns_val[rust](S, D), drops_by[rust](D, G).
 
 drops[rust](Bo, G) :- param[value](F, _, P), body[value](F, Bo), owns_val[rust](P, D), not moves_away[rust](P), drops_by[rust](D, G).
@@ -86,7 +86,6 @@ drops[rust](P, G) :- assign[value](_, P, V), stood_at[rust](P), owns_val[rust](V
 drops[rust](X, G) :- looked_at[rust](X), owns_val[rust](X, D), drops_by[rust](D, G).
 looked_at[rust](X) :- mark[value](X, call), asks_of[rust](N, X, _), not callee_node[rust](N).
 looked_at[rust](X) :- mark[value](X, call), asks_of[rust](N, X, _), callee[value](C, N), tcall[rust](C, G), by_ref_self[rust](G).
-by_ref_self[rust](G) :- fn_item[rust](G), child[ast_rs](G, parameters, 0, Ps), child[ast_rs](Ps, c, 0, S), rs_k[ast_rs](S, self_parameter), attr[ast_rs](S, token, "&").
 stood_at[rust](P) :- member[value](P, _, _).
 stood_at[rust](P) :- unary[value](P, "*", _).
 stood_at[rust](P) :- member_expr[value](P, _, _).

@@ -13,6 +13,8 @@ pub struct Held {
     pub(super) unk: Vec<(usize, Vec<u64>)>,
     /// the rows, where no wall cut them
     pub(super) rows: Option<image::Image>,
+    /// a change taken by delta made a history of a lattice, which explains nothing (delta.rs, `ages`)
+    pub(super) aged: bool,
     /// the tags its program declared, which its explanations name
     pub(super) tags: std::collections::BTreeMap<String, String>,
     /// what its tick began with, staged by the one before
@@ -62,18 +64,28 @@ impl Held {
     /// The rows alone, without the workers' state, under `note`: what a world raised unchanged answers from.
     pub fn rows_words(&self, note: &str) -> Option<Vec<u64>> {
         let img = self.rows.as_ref()?;
-        Some(image::encode(note, img.coned, &img.rows(), &[]))
+        Some(image::encode(note, img.coned, self.aged, &img.rows(), &[]))
     }
 
     pub fn words(&self, state: &[u64]) -> Option<Vec<u64>> {
         let img = self.rows.as_ref()?;
-        Some(image::encode("", img.coned, &img.rows(), state))
+        Some(image::encode("", img.coned, self.aged, &img.rows(), state))
     }
 
     /// The why of `f` as mesh tells it, and whether it holds; None where the world kept no derivation.
     /// Whether the world kept its derivations, which a why reads.
     pub fn witnessed(&self) -> bool {
         self.prog.wit
+    }
+
+    /// Whether a derivation it holds may be of a history no evaluation afresh makes (delta.rs, `ages`).
+    pub fn aged(&self) -> bool {
+        self.aged
+    }
+
+    /// Whether it explains `asked` as the world evaluated afresh would (delta.rs, `told_by_history`).
+    pub fn explains(&self, asked: &str) -> bool {
+        self.prog.wit && !(self.aged && super::delta::told_by_history(&self.prog, asked))
     }
 
     pub fn why(&self, s: &mut crate::session::Session, f: &str, all: bool) -> Option<(String, bool)> {
