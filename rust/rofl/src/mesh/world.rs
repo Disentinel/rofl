@@ -760,7 +760,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
     }
     // a relation reading one answered on demand is answered on demand too, unless every answer it gives is ground
     let on_demand = e.demand_relations();
-    let plain_demand = std::env::var("MESH_DEMAND_PLAIN");
+    let plain_demand = crate::mesh::knob("MESH_DEMAND_PLAIN");
     let demand_names: BTreeSet<&str> = on_demand.iter().filter(|r| !e.demand.of(**r).closed).map(|r| h.name(*r)).collect();
     // an alias the current engine reads from its source where no witness is kept: its rule, kept aside, is a rule here
     struct Of<'a> {
@@ -775,7 +775,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
         if walked.contains_key(h.name(c.head.rel)) {
             continue;
         }
-        let safe = r.safe && !(plain_demand.is_err() && on_demand.contains(&c.head.rel) && !e.demand.of(c.head.rel).closed && c.head.temporal != Temporal::Next);
+        let safe = r.safe && !(plain_demand.is_none() && on_demand.contains(&c.head.rel) && !e.demand.of(c.head.rel).closed && c.head.temporal != Temporal::Next);
         // a rule no premise range-restricts is answered on demand: kept apart, asked by its callers below
         // a book named by a variable nothing written before it bound ranges over the books of the data, not the kernel's
         let mut bound: Vec<u32> = book_var(&c.head).into_iter().collect();

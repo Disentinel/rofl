@@ -425,7 +425,7 @@ function cli(w: World, qs: Q[], want: A[], env: Record<string, string> = {}): { 
     const bounds = b ? ['--depth', b.split('/')[0], '--nodes', b.split('/')[1]] : [];
     const args = [...opts, ...bounds, ...idx.flatMap((i) => [flag(qs[i].op), qs[i].query]), BOOT, ...w.files];
     const p = spawnSync(LOAD, ['load', ...args], { encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, env: { ...process.env, ...env } });
-    if (p.status !== 0 && p.status !== 4 && p.status !== 5) { problems.push(`rofl load exited ${p.status}${g ? ` (run ${g})` : ''}: ${p.stderr.trim().split('\n').filter((l) => !/^(read|evaluated|cost|the kept)/.test(l))[0]}`); continue; }
+    if (p.status !== 0 && p.status !== 4 && p.status !== 5) { problems.push(`rofl load exited ${p.status}${g ? ` (run ${g})` : ''}: ${p.stderr.trim().split('\n').filter((l) => !/^(read|evaluated|cost|workers|the kept)/.test(l))[0]}`); continue; }
     exits.set(g, p.status);
     const got = p.stdout.replace(/\n\n$/, '').split('\n\n');
     idx.forEach((i, j) => { texts[i] = got[j]; });
@@ -485,7 +485,7 @@ function storedOracle(rep: Report, kept: World, qs: Q[], texts: (string | undefi
 /** The canonical state rofl load prints for the world, with the closure answered from its tree or stored. */
 function stateOf(w: World, env: Record<string, string>): string {
   const p = spawnSync(LOAD, ['load', ...loadOpts(w), '--state', BOOT, ...w.files], { encoding: 'utf8', maxBuffer: 1024 * 1024 * 1024, env: { ...process.env, ...env } });
-  return p.status === 0 ? p.stdout : `rofl load exited ${p.status}: ${p.stderr.trim().split('\n').filter((l) => !/^(read|evaluated|cost|the kept)/.test(l))[0]}`;
+  return p.status === 0 ? p.stdout : `rofl load exited ${p.status}: ${p.stderr.trim().split('\n').filter((l) => !/^(read|evaluated|cost|workers|the kept)/.test(l))[0]}`;
 }
 
 /** WHAT `asks` SAYS OF A WORLD, in both engines' words: each diagnostic about the cone, rofl load's against the reference's. */
