@@ -12,7 +12,7 @@
 | [js-concat](js-concat.rofl.md) | 190 | 64 | 1 | 52 | 2 | 316 | 24 | 7 | 10 | 0 |
 | [js-concurrency](js-concurrency.rofl.md) | 99 | 36 | 1 | 30 | 0 | 134 | 17 | 2 | 12 | 0 |
 | [js-controlflow](js-controlflow.rofl.md) | 259 | 97 | 69 | 18 | 11 | 317 | 29 | 5 | 30 | 0 |
-| [js-dataflow](js-dataflow.rofl.md) | 1561 | 655 | 160 | 478 | 44 | 3031 | 286 | 13 | 78 | 0 |
+| [js-dataflow](js-dataflow.rofl.md) | 1562 | 655 | 160 | 478 | 44 | 3032 | 286 | 13 | 78 | 0 |
 | [js-effects](js-effects.rofl.md) | 241 | 136 | 112 | 20 | 6 | 345 | 27 | 4 | 32 | 0 |
 | [js-env-api](js-env-api.rofl.md) | 5 | 5 | 5 | 0 | 0 | 8 | 0 | 0 | 3 | 0 |
 | [js-env](js-env.rofl.md) | 44 | 33 | 32 | 0 | 0 | 42 | 5 | 1 | 18 | 0 |
@@ -21,7 +21,7 @@
 | [js-fields](js-fields.rofl.md) | 52 | 22 | 1 | 18 | 0 | 93 | 10 | 1 | 5 | 0 |
 | [js-globals](js-globals.rofl.md) | 31 | 18 | 16 | 0 | 0 | 34 | 0 | 1 | 5 | 0 |
 | [js-guards](js-guards.rofl.md) | 79 | 35 | 0 | 32 | 0 | 153 | 12 | 2 | 9 | 0 |
-| [js-host](js-host.rofl.md) | 76 | 59 | 45 | 13 | 3 | 101 | 8 | 1 | 18 | 0 |
+| [js-host](js-host.rofl.md) | 77 | 59 | 45 | 13 | 3 | 107 | 9 | 1 | 18 | 0 |
 | [js-jsx](js-jsx.rofl.md) | 66 | 35 | 7 | 24 | 1 | 65 | 4 | 1 | 5 | 0 |
 | [js-libraries](js-libraries.rofl.md) | 138 | 30 | 3 | 20 | 0 | 71 | 9 | 7 | 1 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
