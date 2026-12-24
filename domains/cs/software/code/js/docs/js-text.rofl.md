@@ -38,6 +38,7 @@ Reads:
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [for_of](js-structure.rofl.md#for_of), [key_name](js-structure.rofl.md#key_name), [object_of](js-structure.rofl.md#object_of), [prop_name](js-structure.rofl.md#prop_name)
 - from js-surface, in the code: [arg_count](js-surface.rofl.md#arg_count)
 - from js-surface, in the flow: [call_returns](js-surface.rofl.md#call_returns), [fn_value](js-surface.rofl.md#fn_value)
+- from js-walk, in the main: [folds](js-walk.rofl.md#folds)
 - from js-walk: [gives](js-walk.rofl.md#gives), [odd_strings](js-walk.rofl.md#odd_strings), [own_mem](js-walk.rofl.md#own_mem)
 - from outside these files, in the flow:
   - <a id="nearest_v"></a>A [function](js-callgraph.rofl.md#fn_node) F is nearest to a node R (`nearest_v(F, R)`)
@@ -240,7 +241,8 @@ What this file calls a node, and what each word stands for:
 > `xs.reduce((a, b) => .., from)`: the call, and a, is `from` or what the function gave back the turn before
 
 <a id="folded"></a>`folded`(C, F) if all of:
-  - [`member_call`](js-callgraph.rofl.md#member_call)(C, something, "reduce");
+  - [`member_call`](js-callgraph.rofl.md#member_call)(C, something, G);
+  - [`folds`](js-walk.rofl.md#folds)(G);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
   - [`node_of`](js-dataflow.rofl.md#node_of)(X, F);
   - [`fn_value`](js-surface.rofl.md#fn_value)(F);
@@ -457,7 +459,7 @@ What this file calls a node, and what each word stands for:
   - a node CD [is a class](js-dataflow.rofl.md#class_like);
   - unless [the super](js-dataflow.rofl.md#super_of) of CD is some class.
 
-`new`(E, CD) if [`new_of`](js-callgraph.rofl.md#new_of)(E, CD) in the flow.
+`new_seen`(E, CD) if [`new_of`](js-callgraph.rofl.md#new_of)(E, CD) in the flow.
 
 `new_at`(E) if [`new_said`](js-prototypes.rofl.md#new_said)(E).
 
@@ -770,7 +772,7 @@ Declared as facts:
   - [`keyed`](#keyed)(C);
   - [`call`](#call)(S).
 
-`new`(S, C) if [`di_made`](#di_made)(S, C).
+`new_seen`(S, C) if [`di_made`](#di_made)(S, C).
 
 `new_at`(S) if [`di_made`](#di_made)(S, something).
 

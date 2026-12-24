@@ -5389,17 +5389,30 @@ In the flow:
 
 In the code:
 
-<a id="own_symbol"></a>`own_symbol`(S) if all of:
+<a id="own_symbol"></a>`own_symbol`(S, S) if all of:
   - [`call`](#call)(S);
   - [`callee`](js-named-calls.rofl.md#callee)(S, G) in the value;
   - a node G [refers to the free](#free_global) "Symbol" in some file.
 
-<a id="symbol_key"></a>`symbol_key`(P, S) if a node P [sees](#sees_binder) D and [`symbol_decl`](#symbol_decl)(D, S).
+> (`Symbol.for('rec')` is the same symbol wherever the program says that name)
 
-<a id="symbol_decl"></a>`symbol_decl`(D, S) either:
+`own_symbol`(S, symbol_for(N)) if all of:
+  - [`call`](#call)(S);
+  - [`callee`](js-named-calls.rofl.md#callee)(S, G) in the value;
+  - [`prop_name`](js-structure.rofl.md#prop_name)(G, O, "for");
+  - a node O [refers to the free](#free_global) "Symbol" in some file;
+  - [`nth`](#nth)(S, 0, X);
+  - [`literal`](#literal)(X, N).
 
-1. if [`assign`](#assign)(D, something, S) and [`own_symbol`](#own_symbol)(S);
-2. if [`assign`](#assign)(D, something, X) and [`symbol_key`](#symbol_key)(X, S).
+<a id="symbol_key"></a>`symbol_key`(P, S) either:
+
+1. if [`own_symbol`](#own_symbol)(P, S) and [`computed_key`](#computed_key)(something, P);
+2. if P [sees](#sees_binder) D and [`symbol_decl`](#symbol_decl)(D, S).
+
+<a id="symbol_decl"></a>`symbol_decl`(D, K) either:
+
+1. if [`assign`](#assign)(D, something, S) and [`own_symbol`](#own_symbol)(S, K);
+2. if [`assign`](#assign)(D, something, X) and [`symbol_key`](#symbol_key)(X, K).
 
 > and in another file: imported or required by its name, or read off the module (`symbols.kRec`)
 
@@ -5434,10 +5447,10 @@ In the code:
    - [`assign`](#assign)(something, L, X);
    - [`symbol_or_name`](#symbol_or_name)(X, S).
 
-<a id="symbol_or_name"></a>`symbol_or_name`(S, N) either:
+<a id="symbol_or_name"></a>`symbol_or_name`(S, K) either:
 
-1. if [`own_symbol`](#own_symbol)(S) and N is S;
-2. if [`symbol_key`](#symbol_key)(S, N).
+1. if [`own_symbol`](#own_symbol)(S, K);
+2. if [`symbol_key`](#symbol_key)(S, K).
 
 `symbol_key`(E, S) either:
 
@@ -6754,7 +6767,8 @@ In the code:
 > method's name: `runs_coroutine(Pkg, Key, I)` runs the generator function at
 > argument I as a coroutine, so a `yield p` in it is p's value, as an `await`
 > is, and the call is what the generator returns; `returns_argument(Pkg, Key,
-> I)` is the argument I itself. Key `call` is the package called as it is,
+> I)` is the argument I itself; `copies_argument(Pkg, Key, I)` is a new object
+> with what the argument I holds, of the same prototype. Key `call` is the package called as it is,
 > another a member of it, read off it or imported by name. A package used on
 > one site only (a company's runner) gets its rows there, in the world that
 > loads it.
@@ -6765,12 +6779,23 @@ In the code:
 |---|---|---|
 | "co" | `call` | 0 |
 
+`copies_argument` lists:
+
+| arg 1 | arg 2 | arg 3 |
+|---|---|---|
+| "@hapi/hoek" | "clone" | 0 |
+| "lodash" | "clone" | 0 |
+| "lodash" | "cloneDeep" | 0 |
+| "lodash.clonedeep" | `call` | 0 |
+| "klona" | "klona" | 0 |
+
 In the main:
 
 <a id="contract_key"></a>`contract_key`(Pkg, Key) either:
 
 1. if [`runs_coroutine`](#runs_coroutine)(Pkg, Key, something);
-2. if [`returns_argument`](#returns_argument)(Pkg, Key, something).
+2. if [`returns_argument`](#returns_argument)(Pkg, Key, something);
+3. if [`copies_argument`](#copies_argument)(Pkg, Key, something).
 
 In the flow:
 
@@ -6835,6 +6860,7 @@ Declared as facts:
 
 - <a id="runs_coroutine"></a>`runs_coroutine` — rows in this file
 - <a id="returns_argument"></a>`returns_argument` — no rows: declared so a rule may read it
+- <a id="copies_argument"></a>`copies_argument` — rows in this file
 
 > A function handed to an external call as an argument is called back with
 > values the corpus does not build: each plain parameter is an external value

@@ -13,8 +13,8 @@ default: walk
 Reads:
 
 - from js-dataflow, in the flow: [tried](js-dataflow.rofl.md#tried)
-- from js-named-calls: [arg](js-named-calls.rofl.md#arg), [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [takes](js-named-calls.rofl.md#takes)
-- from js-prototypes: [cls](js-prototypes.rofl.md#cls), [rd_t](js-prototypes.rofl.md#rd_t)
+- from js-named-calls: [arg](js-named-calls.rofl.md#arg), [callee](js-named-calls.rofl.md#callee), [does](js-named-calls.rofl.md#does), [enters](js-named-calls.rofl.md#enters), [jobs](js-named-calls.rofl.md#jobs), [param](js-named-calls.rofl.md#param), [rd_t](js-named-calls.rofl.md#rd_t), [takes](js-named-calls.rofl.md#takes)
+- from js-prototypes: [cls](js-prototypes.rofl.md#cls)
 - from js-text: [is_fn](js-text.rofl.md#is_fn), [x_async](js-text.rofl.md#x_async), [x_await](js-text.rofl.md#x_await), [x_catch](js-text.rofl.md#x_catch), [x_cb](js-text.rofl.md#x_cb), [x_comb](js-text.rofl.md#x_comb), [x_exec](js-text.rofl.md#x_exec), [x_fn](js-text.rofl.md#x_fn), [x_gen](js-text.rofl.md#x_gen), [x_nargs](js-text.rofl.md#x_nargs), [x_ret](js-text.rofl.md#x_ret), [x_then](js-text.rofl.md#x_then), [x_throw](js-text.rofl.md#x_throw), [x_try](js-text.rofl.md#x_try), [x_use](js-text.rofl.md#x_use)
 - from js-walk: [hruns](js-walk.rofl.md#hruns), [inner](js-walk.rofl.md#inner), [j_at](js-walk.rofl.md#j_at), [j_full](js-walk.rofl.md#j_full), [of_own](js-walk.rofl.md#of_own), [out](js-walk.rofl.md#out), [src](js-walk.rofl.md#src), [tok_b](js-walk.rofl.md#tok_b)
 
@@ -220,7 +220,7 @@ Reads:
 
 <a id="wait_at"></a>`wait_at`(T, K) either:
 
-1. if [`rd_t`](js-prototypes.rofl.md#rd_t)(rd(T, K)) and [`wait_k`](#wait_k)(T, K);
+1. if [`rd_t`](js-named-calls.rofl.md#rd_t)(rd(T, K)) and [`wait_k`](#wait_k)(T, K);
 2. if [`wait_step`](#wait_step)(something, K, T).
 
 <a id="wait_step"></a>`wait_step`(T, K, U) if all of:

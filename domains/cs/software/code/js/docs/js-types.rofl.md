@@ -35,11 +35,11 @@ Reads:
 - from js-env-api, in the code: [lib_call](js-env-api.rofl.md#lib_call)
 - from js-fields, in the field: [passes](js-fields.rofl.md#passes)
 - from js-modules, in the code: [module_target](js-modules.rofl.md#module_target)
-- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [param](js-named-calls.rofl.md#param)
+- from js-named-calls, in the walk: [bound](js-named-calls.rofl.md#bound), [callee](js-named-calls.rofl.md#callee), [class_of](js-named-calls.rofl.md#class_of), [jobs](js-named-calls.rofl.md#jobs), [mem](js-named-calls.rofl.md#mem), [new](js-named-calls.rofl.md#new), [param](js-named-calls.rofl.md#param), [part_at](js-named-calls.rofl.md#part_at)
 - from js-structure, in the code: [arg_node](js-structure.rofl.md#arg_node), [object_of](js-structure.rofl.md#object_of)
 - from js-surface, in the flow: [fn_value](js-surface.rofl.md#fn_value)
 - from js-text, in the walk: [has](js-text.rofl.md#has), [ret](js-text.rofl.md#ret)
-- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [class_of](js-walk.rofl.md#class_of), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
+- from js-walk, in the walk: [above](js-walk.rofl.md#above), [binds](js-walk.rofl.md#binds), [getkey](js-walk.rofl.md#getkey), [kept](js-walk.rofl.md#kept), [meets](js-walk.rofl.md#meets), [prim_at](js-walk.rofl.md#prim_at)
 - from outside these files, in the ast_oxc:
   - <a id="oxc_c"></a>`oxc_c`
   - <a id="oxc_k"></a>`oxc_k`
@@ -664,7 +664,7 @@ In the typed:
 
 <a id="narrowed_to"></a>`narrowed_to`(R) if [`narrowed`](#narrowed)(R, something, `truthy`).
 
-<a id="part_at"></a>`part_at`(R, T) either:
+`part_at`(R, T), in the typed either:
 
 1. if [`narrowed`](#narrowed)(R, T, `truthy`);
 2. if all of:
@@ -701,7 +701,7 @@ In the typed:
    - [`declared_call`](js-callgraph.rofl.md#declared_call)(C, T, Key);
    - [`impl`](#impl)(K, Key, M);
 2. if all of:
-   - [`part_at`](#part_at)(R, T);
+   - [`part_at`](js-named-calls.rofl.md#part_at)(R, T) in the typed;
    - [`below`](#below)(T, K);
    - [`member_call`](js-callgraph.rofl.md#member_call)(C, R, Key);
    - [`impl`](#impl)(K, Key, M).
@@ -793,7 +793,7 @@ In the typed:
 
 1. if all of:
    - [`meets`](js-walk.rofl.md#meets)(O, M, T);
-   - [`class_of`](js-walk.rofl.md#class_of)(O, CD);
+   - [`class_of`](js-named-calls.rofl.md#class_of)(O, CD);
    - [`impl`](#impl)(CD, Key, M);
    - unless [`own_method`](#own_method)(CD, Key, M);
 2. if all of:
