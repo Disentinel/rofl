@@ -65,7 +65,11 @@ pub fn of_library(file: &Path, toml: &Path, libs: &HashMap<PathBuf, String>) -> 
 /// The conditions a build script may set, `cargo:rustc-cfg=NAME`; `*` where it writes the name by a rule of its own.
 pub fn build_cfgs(script: &str) -> Vec<String> {
     let word = |t: &str| t.chars().take_while(|c| *c == '_' || c.is_alphanumeric()).collect::<String>();
-    script.split("rustc-cfg=").skip(1).map(word).map(|w| if w.is_empty() { "*".into() } else { w }).collect()
+    let said = script.split("rustc-cfg=").skip(1).map(word).map(|w| if w.is_empty() { "*".into() } else { w });
+    // autocfg's `emit_rustc_version(1, 75)` sets `rustc_1_75`, and `emit_path_cfg("..", "has_x")` its last word
+    let version = script.split("emit_rustc_version(").skip(1).filter_map(|t| Some(format!("rustc_{}", t.split_once(')')?.0.replace(|c: char| c.is_whitespace(), "").replace(',', "_"))));
+    let probed = script.split("_cfg(").skip(1).filter_map(|t| t.split_once(");")?.0.rsplit('"').nth(1).map(word));
+    said.chain(version).chain(probed).collect()
 }
 
 /// The features a `Cargo.toml` has on where none is asked for: `default`, and what each of them turns on.

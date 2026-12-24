@@ -80,8 +80,17 @@ rs_method_asks("hash", "Hash"). rs_method_asks("unwrap_or_default", "Default"). 
 -- `Card::default()` of a type that derives it
 lib_inside[rust](F, T, W, Name) :- path_call[rust](C, B, Name), rs_inward(W, Name), ty[rust](B, T), head_of[rust](T, D), derives[rust](D, W), callee[value](C, F).
 -- `a == b`, `a < b` of a list, an `Option`, a type that derives it
-lib_inside[rust](N, T, W, Name) :- operates[rust](N, L, _, W), ty[rust](L, T), rs_inward(W, Name).
-lib_inside[rust](N, T, W, Name) :- operates[rust](N, _, R, W), ty[rust](R, T), rs_inward(W, Name).
+lib_inside[rust](N, T, W, Name) :- compared[rust](N, X, _, W, Name), ty[rust](X, T), shell[rust](T).
+lib_inside[rust](N, T, W, Name) :- compared[rust](N, X, _, W, Name), ty[rust](X, T), head_of[rust](T, D), not said_beside[rust](D, W).
+-- `value == 1` of a Value that derives PartialEq and has a `PartialEq<i32>` too: the derived one is for two Values
+lib_inside[rust](N, T, W, Name) :- compared[rust](N, X, Y, W, Name), ty[rust](X, T), head_of[rust](T, D), said_beside[rust](D, W), ty[rust](Y, T2), head_of[rust](T2, D).
+said_beside[rust](D, W) :- op_impl[rust](D, W, _), derives[rust](D, W).
+compared[rust](N, L, R, W, Name) :- operates[rust](N, L, R, W), rs_inward(W, Name).
+compared[rust](N, R, L, W, Name) :- operates[rust](N, L, R, W), rs_inward(W, Name).
+shell[rust](s(W, G)) :- has_ty[rust](s(W, G)).
+shell[rust](m(W, X)) :- has_ty[rust](m(W, X)).
+shell[rust](a(N)) :- has_ty[rust](a(N)).
+shell[rust](sub(T, P, X)) :- has_ty[rust](sub(T, P, X)).
 -- `vec![x; n]`
 lib_inside[rust](X, m("Vec", T), "Clone", "clone") :- vec_count[rust](M, _), nth[tree](M, 0, X), ty[rust](X, T).
 has_ty[rust](m("Vec", T)) :- lib_inside[rust](_, m("Vec", T), "Clone", _).
@@ -199,6 +208,7 @@ edb(rs_first_key).
 rs_first_key(map). rs_first_key(slots).
 -- through what hands its part on: a branch, a block, `Some(..)`, `Ok(..)`, `Box::new(..)`, a tuple, `&`, and what takes a value out
 wanted[rust](X, T) :- wanted[rust](N, T), gives[value](N, X), is_open[rust](X).
+wanted[rust](X, T) :- wanted[rust](N, T), wrote[rust](N, X), is_open[rust](X).
 wanted[rust](X, T) :- wanted[rust](N, T), unary[value](N, "&", X), is_open[rust](X).
 wanted[rust](X, Y) :- wanted[rust](C, T), ctor_holds[rust](C, X, J), targ[rust](T, J, Y).
 wanted[rust](X, T) :- wanted[rust](C, T), nth[tree](C, 0, X), callee[value](C, F), member[value](F, P, "new"), rs_path_end[rust](P, W), rs_erased(W), is_open[rust](X).
@@ -209,6 +219,10 @@ wanted_in[rust](X, T) :- wanted[rust](N, T), rs_k[ast_rs](N, try_expression), pa
 wanted_in[rust](X, T) :- wanted[rust](C, T), method_at[rust](C, N, M), rs_takes_value(M), asks_of[rust](N, X, _).
 wanted_in[rust](X, Y) :- wanted[rust](X, T), targ[rust](T, 0, Y).
 wanted_in[rust](X, T) :- wanted_in[rust](C, T), method_at[rust](C, N, M), rs_same_value(M), asks_of[rust](N, X, _).
+wanted_in[rust](V, T) :- wanted_in[rust](A, T), open_name[rust](A, V).
+wanted_in[rust](X, T) :- wanted[rust](A, T), taken_out[rust](A, X).
+-- `match read(s) { Ok(v) => v, .. }`
+taken_out[rust](A, X) :- assign[value](_, P, X), destructs[value](P, _), ctor_part[rust](P, 0, B), denotes[rust](A, B), ref[value](A, _).
 edb(rs_takes_value).
 rs_takes_value("unwrap"). rs_takes_value("expect"). rs_takes_value("unwrap_or"). rs_takes_value("unwrap_or_else"). rs_takes_value("unwrap_or_default").
 edb(rs_same_value).
@@ -216,6 +230,9 @@ rs_same_value("map_err"). rs_same_value("ok"). rs_same_value("ok_or"). rs_same_v
 -- an expression that leaves its type to the place, and what holds one
 is_open[rust](C) :- method_at[rust](C, _, M), rs_by_wish(M).
 is_open[rust](C) :- by_place[rust](C, _, _).
+is_open[rust](C) :- by_trait[rust](C, _, _).
+is_open[rust](C) :- is_open[rust](A), wrote[rust](C, A).
+is_open[rust](A) :- is_open[rust](X), taken_out[rust](A, X).
 is_open[rust](N) :- is_open[rust](X), gives[value](N, X).
 is_open[rust](N) :- is_open[rust](X), unary[value](N, "&", X).
 is_open[rust](C) :- is_open[rust](X), nth[tree](C, 0, X), callee[value](C, F), ref[value](F, W), rs_ctor_arg(W, _).
@@ -231,6 +248,8 @@ rs_by_wish("into"). rs_by_wish("try_into"). rs_by_wish("parse"). rs_by_wish("col
 -- `x.into()`: the `From` of the type wanted, the one said for what x is
 turned[rust](C, N, G) :- method_at[rust](C, N, "into"), wanted[rust](C, T), sort_ty[rust](T, S), answer_fn[rust](w("From"), S, "from", G).
 turned[rust](C, N, G) :- method_at[rust](C, N, "into"), wanted[rust](C, V), var_ty[rust](V), fn_around[rust](F, C), stands[rust](F, V, X), sort_ty[rust](X, S), answer_fn[rust](w("From"), S, "from", G).
+-- `x.conv::<T>()` of the package tap is `Into::<T>::into(x)`
+turned[rust](C, N, G) :- method_at[rust](C, N, "conv"), far_trait[ast_rs]("Conv"), given_ty[rust](C, 0, A), written[rust](A, T), sort_ty[rust](T, S), answer_fn[rust](w("From"), S, "from", G).
 -- `width.into()` of a `width: impl Into<Options>`
 wanted[rust](C, T) :- method_at[rust](C, N, "into"), at_ty[rust](N, p(P)), into_bound[rust](P, "Into", T).
 wanted_in[rust](C, T) :- method_at[rust](C, N, "try_into"), at_ty[rust](N, p(P)), into_bound[rust](P, "TryInto", T).

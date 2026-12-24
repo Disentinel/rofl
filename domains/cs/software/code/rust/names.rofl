@@ -190,6 +190,9 @@ is_before[rust](before(L)) :- cond_scope[rust](_, L).
 sent_on[rust](P, Name, L) :- need[rust](before(L), Name), hides[rust](L, Name), not scope_has[rust](before(L), Name), in_scope[rust](P, before(L)).
 sent_on[rust](S, Name, L) :- need[rust](before(L), Name), not hides[rust](L, Name), cond_scope[rust](S, L).
 need[rust](P, Name) :- sent_on[rust](P, Name, _).
+-- `mod add {..}` in a scope hides no function `add` of the scope around it
+need[rust](P, Name) :- need[rust](S, Name), only_mod[rust](S, Name), up_from[rust](P, S).
+found[rust](S, Name, B) :- only_mod[rust](S, Name), up_from[rust](P, S), need[rust](S, Name), found[rust](P, Name, B), not mod_name[rust](B).
 found[rust](before(L), Name, B) :- sent_on[rust](P, Name, L), found[rust](P, Name, B).
 sees_scope[rust](S) :- in_scope[rust](S, _).
 need[rust](M, Name) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, M), module[rust](M).
@@ -254,7 +257,9 @@ denotes[rust](N, F) :- denotes[rust](P, T), rs_member(N, P, Name), assoc[rust](T
 denotes[rust](N, V) :- denotes[rust](P, A), alias_of[rust](A, E), rs_member(N, P, Name), has[type](E, V), key[type](V, Name).
 denotes[rust](N, F) :- denotes[rust](P, A), alias_of[rust](A, T), rs_member(N, P, Name), assoc[rust](T, Name, F).
 alias_of[rust](A, T) :- assign[type](A, _, T2), denotes[rust](T2, T).
+alias_of[rust](A, T) :- alias_of[rust](A, B), alias_of[rust](B, T).
 denotes[rust](N, C) :- denotes[rust](P, T), member[value](N, P, Name), const_of[rust](T, Name, C).
+denotes[rust](N, C) :- denotes[rust](P, A), alias_of[rust](A, T), member[value](N, P, Name), const_of[rust](T, Name, C).
 const_of[rust](T, Name, C) :- impl_type[rust](I, T), has[value](I, C), assign[value](C, B, _), named[rust](B, Name).
 const_of[rust](T, Name, C) :- decl[type](T, trait), has[value](T, C), assign[value](C, B, _), named[rust](B, Name).
 -- a type applied or borrowed denotes what its head denotes
