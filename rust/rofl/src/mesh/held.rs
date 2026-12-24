@@ -47,8 +47,7 @@ impl Held {
         let sets = self.sets.lock().unwrap();
         let shards = Shard::of(&sets);
         super::whynot::fill(s, &self.prog, &shards, &self.staged);
-        super::whynot::unknowns(s, &self.prog, &self.unk);
-        let shards = Shard::of(&sets);
+        super::whynot::unknowns(s, &self.prog, &shards, &self.unk);
         super::whynot::vias(s, &self.prog, &shards);
         super::whynot::marks(s, &self.prog);
         s.eval.store.dirty = false;
@@ -130,7 +129,7 @@ impl Held {
     pub fn why_called(&self, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool) -> Option<String> {
         let sets = self.sets.lock().unwrap();
         let shards = Shard::of(&sets);
-        self.prog.wit.then(|| self.tagged(|| why_called(&self.prog, &shards, &self.unk, &why::At::of_shards(&shards), s, lit, all, 0, &mut Default::default()))).flatten()
+        self.prog.wit.then(|| self.tagged(|| why_called(&self.prog, &shards, &self.unk, &why::At::of_shards(&shards), s, lit, all))).flatten()
     }
 
     /// The answers of one literal over the rows, a relation answered on demand unfolded at the call; None where the
@@ -195,48 +194,66 @@ pub fn bare_name_in_other_books(prog: &Program, name: &str) -> Option<String> {
 /// THE WHY OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, which no row keeps: the rule its call unfolded to, and each
 /// premise of that rule's body told as a why tells it, a call unfolded again. None where the rows cannot say it or it
 /// does not hold.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn why_called(prog: &Program, shards: &[Shard], unk: &[(usize, Vec<u64>)], at: &std::sync::Arc<why::At>, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool, depth: usize, found: &mut crate::wn::Proofs) -> Option<String> {
-    use crate::reflect::BodyElem;
-    let (rid, body) = {
-        let mut rows = wn::Rows::new(&mut s.eval, prog, shards, unk);
-        let mut counter = rows.e.rename_counter;
-        let p = crate::wn::proof(&mut rows, lit, &mut counter, found).ok()??;
-        rows.e.rename_counter = counter;
-        p
-    };
-    let key = |e: &mut crate::engine::Eval, l: &crate::reflect::Lit| {
-        let mut k = String::new();
-        crate::store::resolved_lit_key(&mut e.h, l.rel, l.persp, &l.args, &crate::term::Subst::default(), &mut k);
-        k
-    };
-    let pad = "  ".repeat(depth);
-    let mut out = vec![format!("{pad}{}  <= {} @tick 0", key(&mut s.eval, lit), s.eval.h.name(rid))];
-    for b in body {
-        match b {
-            BodyElem::Pos(l) if s.eval.demand.answers_open(l.rel) => out.push(why_called(prog, shards, unk, at, s, &l, all, depth + 1, found)?),
-            BodyElem::Pos(l) => {
-                let k = key(&mut s.eval, &l);
-                let counter = s.eval.rename_counter;
-                let (t, holds) = why::Why::with(prog, shards, at.clone(), Some(&mut *s)).ask(&k, all);
-                s.eval.rename_counter = counter;
-                if !holds {
-                    return None;
+pub(super) fn why_called(prog: &Program, shards: &[Shard], unk: &[(usize, Vec<u64>)], at: &std::sync::Arc<why::At>, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool) -> Option<String> {
+    let mut rows = wn::Rows::new(&mut s.eval, prog, shards, unk);
+    let mut counter = rows.e.rename_counter;
+    let proofs = crate::wn::proofs(&mut rows, lit, &mut counter).ok()?;
+    rows.e.rename_counter = counter;
+    Called { prog, shards, at, proofs: &proofs, all }.tell(s, lit, 0)
+}
+
+/// The proofs found of one question's calls, and what tells the premises no call answers.
+struct Called<'a> {
+    prog: &'a Program,
+    shards: &'a [Shard<'a>],
+    at: &'a std::sync::Arc<why::At>,
+    proofs: &'a crate::wn::Proofs,
+    all: bool,
+}
+
+impl Called<'_> {
+    /// The first proof of `lit`, an answer found, its premises told below it.
+    fn tell(&self, s: &mut crate::session::Session, lit: &crate::reflect::Lit, depth: usize) -> Option<String> {
+        use crate::reflect::BodyElem;
+        let found = self.proofs.get(&crate::wn::answer_key(&mut s.eval.h, lit))?;
+        let (rid, body) = found.first().map(|p| (p.rule, &p.body))?;
+        let key = |e: &mut crate::engine::Eval, l: &crate::reflect::Lit| {
+            let mut k = String::new();
+            crate::store::resolved_lit_key(&mut e.h, l.rel, l.persp, &l.args, &crate::term::Subst::default(), &mut k);
+            k
+        };
+        let pad = "  ".repeat(depth);
+        let mut out = vec![format!("{pad}{}  <= {} @tick 0", key(&mut s.eval, lit), s.eval.h.name(rid))];
+        for b in body {
+            match b {
+                BodyElem::Pos(l) if s.eval.demand.answers_open(l.rel) => out.push(self.tell(s, l, depth + 1)?),
+                BodyElem::Pos(l) => {
+                    let k = key(&mut s.eval, l);
+                    let counter = s.eval.rename_counter;
+                    let (t, holds) = why::Why::with(self.prog, self.shards, self.at.clone(), Some(&mut *s)).ask(&k, self.all);
+                    s.eval.rename_counter = counter;
+                    if !holds {
+                        return None;
+                    }
+                    out.extend(t.trim_end_matches('\n').lines().map(|x| format!("{pad}  {x}")));
                 }
-                out.extend(t.trim_end_matches('\n').lines().map(|x| format!("{pad}  {x}")));
+                BodyElem::Neg(l) => {
+                    let k = key(&mut s.eval, l);
+                    out.push(format!("{pad}  not {k} [finite failure]"));
+                    let t = why::neg_demo(&mut s.eval, &k, self.prog, self.shards, &mut None).unwrap_or_default();
+                    out.extend(t.lines().filter(|x| !x.is_empty()).map(|x| format!("{pad}    {x}")));
+                }
+                BodyElem::Bi { op, l, r } => {
+                    let h = &mut s.eval.h;
+                    out.push(format!("{pad}  {} {} {} [builtin]", h.canon(*l), h.name(*op), h.canon(*r)));
+                }
+                BodyElem::Agg(_) => return None,
             }
-            BodyElem::Neg(l) => {
-                let k = key(&mut s.eval, &l);
-                out.push(format!("{pad}  not {k} [finite failure]"));
-                let t = why::neg_demo(&mut s.eval, &k, prog, shards, &mut None).unwrap_or_default();
-                out.extend(t.lines().filter(|x| !x.is_empty()).map(|x| format!("{pad}    {x}")));
-            }
-            BodyElem::Bi { op, l, r } => {
-                let h = &mut s.eval.h;
-                out.push(format!("{pad}  {} {} {} [builtin]", h.canon(l), h.name(op), h.canon(r)));
-            }
-            BodyElem::Agg(_) => return None,
         }
+        if found.len() > 1 && !self.all {
+            let n = found.len() - 1;
+            out.push(format!("{pad}  [{n} more derivation{}: why all {}]", crate::wn::plural(n), key(&mut s.eval, lit)));
+        }
+        Some(out.join("\n"))
     }
-    Some(out.join("\n"))
 }

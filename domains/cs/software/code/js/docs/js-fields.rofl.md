@@ -53,6 +53,12 @@ Reads:
   - <a id="ref"></a>`ref`
   - <a id="value"></a>`value`
 
+## Words
+
+Phrases this file defines in one step, each by the sentence it stands for:
+
+- A node may be as `node` it if [`form_new`](#form_new)(it).
+
 `imports` lists:
 
 | book | book |
@@ -81,28 +87,26 @@ Reads:
 
 In the flow:
 
-`may_be`(X, `node`, X) if [`form_new`](#form_new)(X).
-
 In the field:
 
 <a id="form_entry"></a>`form_entry`(X, Key, V) either:
 
 1. if all of:
    - [`form_new`](#form_new)(X);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(O, X);
-   - [`object_of`](js-structure.rofl.md#object_of)(N, O);
-   - [the callee](js-callgraph.rofl.md#callee_of) of a call C is a node N;
+   - a node O [holds the node](js-dataflow.rofl.md#node_of) X;
+   - a node N [reads a key of](js-structure.rofl.md#object_of) O;
+   - [the callee](js-callgraph.rofl.md#callee_of) of a call C is N;
    - N [selects](js-dataflow.rofl.md#selects) Put;
    - [`form_put`](#form_put)(Put);
    - C [passes](js-dataflow.rofl.md#arg_at) a node K at 0;
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(K, Key);
+   - K [holds the literal](js-dataflow.rofl.md#lit_of) Key;
    - C [passes](js-dataflow.rofl.md#arg_at) a node V at 1;
 2. if all of:
    - [`form_new`](#form_new)(X);
-   - X [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
-   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, O);
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node V.
+   - an invocation X [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
+   - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+   - O [is an object literal](js-dataflow.rofl.md#obj_lit);
+   - [the member](js-dataflow.rofl.md#member_value) Key of O holds a node V.
 
 Declared as facts:
 
@@ -114,14 +118,14 @@ Declared as facts:
 
 <a id="fields_here"></a>`fields_here`(E, Key, V) either:
 
-1. if [`obj_lit`](js-dataflow.rofl.md#obj_lit)(E) and [the member](js-dataflow.rofl.md#member_value) Key of a node E holds a node V;
-2. if [`node_of`](js-dataflow.rofl.md#node_of)(E, X) and [`form_entry`](#form_entry)(X, Key, V);
+1. if a node E [is an object literal](js-dataflow.rofl.md#obj_lit) and [the member](js-dataflow.rofl.md#member_value) Key of E holds a node V;
+2. if a node E [holds the node](js-dataflow.rofl.md#node_of) X and [`form_entry`](#form_entry)(X, Key, V);
 3. if all of:
    - a call E [calls the static](js-globals.rofl.md#es_static_call) "stringify" of "JSON" from some release;
    - E [passes](js-dataflow.rofl.md#arg_at) a node Y at 0;
-   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, O);
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node V.
+   - Y [holds the node](js-dataflow.rofl.md#node_of) O;
+   - O [is an object literal](js-dataflow.rofl.md#obj_lit);
+   - [the member](js-dataflow.rofl.md#member_value) Key of O holds a node V.
 
 > the name a call is written with: `f(...)` and `x.f(...)`
 
@@ -139,9 +143,9 @@ Declared as facts:
 1. if an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index and [`fields_here`](#fields_here)(X, Key, V);
 2. if all of:
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
-   - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
-   - F [is nearest to](#nearest_v) a node O;
+   - X [holds the node](js-dataflow.rofl.md#node_of) O;
+   - O [is an object literal](js-dataflow.rofl.md#obj_lit);
+   - F [is nearest to](#nearest_v) O;
    - F [is nearest to](#nearest_v) C;
    - [the member](js-dataflow.rofl.md#member_value) Key of O holds V.
 
@@ -170,18 +174,18 @@ Declared as facts:
 
 `sends`(Name, C, Path, N) if all of:
   - [`sends_at`](#sends_at)(Name, C, Path, V);
-  - [`object_of`](js-structure.rofl.md#object_of)(V, X);
+  - a node V [reads a key of](js-structure.rofl.md#object_of) a node X;
   - [`value_node`](#value_node)(X, N).
 
 <a id="value_lit"></a>`value_lit`(V, L) either:
 
-1. if [`lit_of`](js-dataflow.rofl.md#lit_of)(V, L);
-2. if V [is found to be](js-walk-values.rofl.md#lit_at) L.
+1. if a node V [holds the literal](js-dataflow.rofl.md#lit_of) L;
+2. if a node V [is found to be](js-walk-values.rofl.md#lit_at) L.
 
 <a id="value_node"></a>`value_node`(V, N) either:
 
-1. if [`node_of`](js-dataflow.rofl.md#node_of)(V, N);
-2. if V [is found to point to](js-walk-values.rofl.md#node_at) N.
+1. if a node V [holds the node](js-dataflow.rofl.md#node_of) N;
+2. if a node V [is found to point to](js-walk-values.rofl.md#node_at) a node N.
 
 > what a request carries out of the program is asked across functions, what other calls are handed is read in place
 
@@ -192,12 +196,12 @@ In the flow:
 `value_asked`(X) if all of:
   - [`request`](#request)(C);
   - [`sends_top`](#sends_top)(C, something, V);
-  - [`object_of`](js-structure.rofl.md#object_of)(V, X).
+  - a node V [reads a key of](js-structure.rofl.md#object_of) a node X.
 
 In the field:
 
 <a id="request"></a>`request`(C) if all of:
-  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - an invocation C [goes to the api](js-api-effects.rofl.md#api_at) R and K;
   - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, E);
   - [`effect`](#effect)(E, `net`).
 
@@ -224,17 +228,17 @@ In the field:
 
 <a id="passes"></a>`passes`(Name, Param, C, L) either:
 
-1. if [`passes_at`](#passes_at)(Name, Param, C, Y) and [`lit_of`](js-dataflow.rofl.md#lit_of)(Y, L);
+1. if [`passes_at`](#passes_at)(Name, Param, C, Y) and a node Y [holds the literal](js-dataflow.rofl.md#lit_of) L;
 2. if [`passes_at`](#passes_at)(Name, Param, C, L), unless [`has_lit`](js-dataflow.rofl.md#has_lit)(L);
 3. if all of:
    - [`passes_at`](#passes_at)(Name, Param, C, Y);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(Y, L);
+   - a node Y [holds the node](js-dataflow.rofl.md#node_of) L;
    - L differs from Y;
    - unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Y);
 4. if all of:
    - [`passes_at`](#passes_at)(Name, Param, C, Y);
-   - [`object_of`](js-structure.rofl.md#object_of)(Y, X);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(X, L);
+   - a node Y [reads a key of](js-structure.rofl.md#object_of) a node X;
+   - X [holds the node](js-dataflow.rofl.md#node_of) L;
    - unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Y).
 
 > A WRITE: a property of an object literal, and an assignment to a member
@@ -242,18 +246,18 @@ In the field:
 <a id="field_site"></a>`field_site`(Key, V, P) either:
 
 1. if all of:
-   - [`obj_lit`](js-dataflow.rofl.md#obj_lit)(O);
+   - a node O [is an object literal](js-dataflow.rofl.md#obj_lit);
    - [`has`](js-jsx.rofl.md#has)(O, P) in the value;
    - [`value`](#value)(P, V);
    - a node P [spells](js-structure.rofl.md#key_name) Key;
 2. if all of:
-   - [`object_of`](js-structure.rofl.md#object_of)(L, something);
+   - a node L [reads a key of](js-structure.rofl.md#object_of) some node;
    - L [selects](js-dataflow.rofl.md#selects) Key;
    - [`assign`](#assign)(P, L, V);
    - P [is plain](js-dataflow.rofl.md#plain_assign).
 
 <a id="writes_field"></a>`writes_field`(Key, Lit, S) either:
 
-1. if [`field_site`](#field_site)(Key, V, S) and [`lit_of`](js-dataflow.rofl.md#lit_of)(V, Lit);
+1. if [`field_site`](#field_site)(Key, V, S) and a node V [holds the literal](js-dataflow.rofl.md#lit_of) Lit;
 2. if [`field_site`](#field_site)(Key, Lit, S), unless [`has_lit`](js-dataflow.rofl.md#has_lit)(Lit).
 

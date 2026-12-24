@@ -143,7 +143,7 @@ Declared as facts:
 
 > THE INPUTS: a call that reads from outside is its result; a member read that does (`process.env`, `process.argv`)
 
-<a id="source_call"></a>`source_call`(C, K) if [`call_effect`](js-api-effects.rofl.md#call_effect)(C, E) and [`taint_source`](#taint_source)(E, K).
+<a id="source_call"></a>`source_call`(C, K) if an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E and [`taint_source`](#taint_source)(E, K).
 
 <a id="source_read"></a>`source_read`(M, K) either:
 
@@ -168,7 +168,7 @@ Declared as facts:
 > a function handed to a call that reads from outside, or to a server (an API the tables say listens), is called
 > with what came in: its parameters are the input at that call
 
-<a id="hands_fn"></a>`hands_fn`(C, a [function](js-callgraph.rofl.md#fn_node) F) if an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index and [`node_of`](js-dataflow.rofl.md#node_of)(X, F).
+<a id="hands_fn"></a>`hands_fn`(C, a [function](js-callgraph.rofl.md#fn_node) F) if an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index and X [holds the node](js-dataflow.rofl.md#node_of) F.
 
 <a id="server_api"></a>`server_api`(T) if [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, something, `net_listen`).
 
@@ -195,7 +195,7 @@ Declared as facts:
 
 `carries`(U, L) if all of:
   - [`carries`](#carries)(O, L);
-  - [`object_of`](js-structure.rofl.md#object_of)(M, O);
+  - a node M [reads a key of](js-structure.rofl.md#object_of) a node O;
   - [`callee`](js-jsx.rofl.md#callee)(C, M) in the value;
   - [`hands_fn`](#hands_fn)(C, F);
   - F [uses](js-dataflow.rofl.md#param_use) some name at a node U.
@@ -210,36 +210,36 @@ Declared as facts:
 
 1. if all of:
    - [`carries`](#carries)(Init, L);
-   - D [binds](js-dataflow.rofl.md#binder) Name to a node Init in File;
-   - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, E);
+   - a node D [binds](js-dataflow.rofl.md#binder) Name to a node Init in File;
+   - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at a node E;
 2. if all of:
    - [`carries`](#carries)(Src, L);
    - Y [is written by](js-dataflow.rofl.md#assigned) some target and Name value a node Src in File;
-   - Y [is written into](js-dataflow.rofl.md#assign_binder) D;
-   - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, E);
+   - Y [is written into](js-dataflow.rofl.md#assign_binder) a node D;
+   - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at a node E;
 3. if all of:
    - [`carries`](#carries)(Src, L);
    - Y [is written by](js-dataflow.rofl.md#assigned) some target and Name value a node Src in some file;
    - Y [is written into a parameter of](js-dataflow.rofl.md#assign_param) F;
-   - F [uses](js-dataflow.rofl.md#param_use) Name at E;
-4. if [`carries`](#carries)(Src, L) and E [may hold by name alone](js-dataflow.rofl.md#assign_reaches_unscoped) what node a Src Src;
+   - F [uses](js-dataflow.rofl.md#param_use) Name at a node E;
+4. if [`carries`](#carries)(Src, L) and a node E [may hold by name alone](js-dataflow.rofl.md#assign_reaches_unscoped) what node a Src Src;
 5. if [`carries`](#carries)(X, L) and [`passes`](js-fields.rofl.md#passes)(E, X) in the value;
 6. if [`carries`](#carries)(X, L) and [`gives`](js-walk-effects.rofl.md#gives)(E, X) in the value;
 7. if [`carries`](#carries)(X, L) and [`awaits`](#awaits)(E, X);
 8. if all of:
    - [`carries`](#carries)(X, L);
-   - D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
+   - a node D [takes its value from](js-dataflow.rofl.md#decl_value) a node X;
    - D [declares without a value](js-dataflow.rofl.md#bare_binder) Name in File;
-   - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, E);
+   - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at a node E;
 9. if all of:
    - [`carries`](#carries)(X, L);
    - [`whole`](js-callgraph.rofl.md#whole)(L) in the taint;
    - [`pat_src`](js-dataflow.rofl.md#pat_src)(R, X);
-   - [`pat_in`](js-dataflow.rofl.md#pat_in)(R, something, E);
+   - a node R [holds in its pattern](js-dataflow.rofl.md#pat_in) some pattern and E;
 10. if all of:
    - [`carries`](#carries)(T, L);
-   - [`pat_local`](js-dataflow.rofl.md#pat_local)(D, Local, T, File);
-   - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Local, File, E).
+   - a node D [binds in its pattern](js-dataflow.rofl.md#pat_local) Local at a node T in File;
+   - D [is read by its name](js-dataflow.rofl.md#binder_read) Local in File at a node E.
 
 > WHAT IS MADE FROM IT: a sum (a string joined), a template, a member read off it and a method called on it, what
 > holds it (an object or an array literal), what an outside function with no effect makes of it
@@ -252,19 +252,19 @@ Declared as facts:
 4. if all of:
    - [`carries`](#carries)(O, L);
    - [`whole`](js-callgraph.rofl.md#whole)(L) in the taint;
-   - [`object_of`](js-structure.rofl.md#object_of)(E, O);
+   - E [reads a key of](js-structure.rofl.md#object_of) a node O;
    - unless [`number_read`](#number_read)(E);
 5. if [`carries`](#carries)(M, L) and [`callee`](js-jsx.rofl.md#callee)(E, M) in the value;
 6. if all of:
    - [`carries`](#carries)(X, L);
    - [`said_of_all`](#said_of_all)(L);
-   - [`obj_prop`](js-dataflow.rofl.md#obj_prop)(E, something, X);
-7. if [`carries`](#carries)(X, L) and [`array_elem`](js-dataflow.rofl.md#array_elem)(E, something, X);
+   - E [has the property](js-dataflow.rofl.md#obj_prop) some node holding a node X;
+7. if [`carries`](#carries)(X, L) and E [has the element](js-dataflow.rofl.md#array_elem) at some index a node X;
 8. if all of:
    - [`carries`](#carries)(Y, L);
    - E [passes](js-dataflow.rofl.md#arg_at) a node Y at some index;
-   - [`api_at`](js-api-effects.rofl.md#api_at)(E, R, K);
-   - unless [`call_effect`](js-api-effects.rofl.md#call_effect)(E, something);
+   - E [goes to the api](js-api-effects.rofl.md#api_at) R and K;
+   - unless E [has the effect of its api](js-api-effects.rofl.md#call_effect) some effect;
    - unless [`taint_cut`](#taint_cut)(R, K);
    - unless [`taint_cut_root`](#taint_cut_root)(R).
 
@@ -306,12 +306,12 @@ Declared as facts:
 <a id="sink_arg"></a>`sink_arg`(C, X, K) either:
 
 1. if all of:
-   - [`call_effect`](js-api-effects.rofl.md#call_effect)(C, E);
+   - an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) E;
    - [`taint_sink`](#taint_sink)(E, K);
-   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+   - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
 2. if all of:
-   - [`call_effect`](js-api-effects.rofl.md#call_effect)(C, `proc_spawn`);
-   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
+   - an invocation C [has the effect of its api](js-api-effects.rofl.md#call_effect) `proc_spawn`;
+   - C [passes](js-dataflow.rofl.md#arg_at) a node X at some index;
    - K is `command`;
 3. if all of:
    - [`callee`](js-jsx.rofl.md#callee)(C, N) in the value;
@@ -356,7 +356,7 @@ Declared as facts:
 <a id="config_read"></a>`config_read`(Name, M) either:
 
 1. if all of:
-   - [`object_of`](js-structure.rofl.md#object_of)(M, O);
+   - a node M [reads a key of](js-structure.rofl.md#object_of) a node O;
    - [`carries`](#carries)(O, src(S));
    - [`source_read`](#source_read)(S, `env`);
    - M [selects](js-dataflow.rofl.md#selects) Name;
@@ -365,9 +365,9 @@ Declared as facts:
 2. if [`config_got`](#config_got)(M, Name).
 
 <a id="config_got"></a>`config_got`(C, Name) if all of:
-  - [`member_call`](js-callgraph.rofl.md#member_call)(C, something, G);
+  - an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key G;
   - [`config_getter`](#config_getter)(G);
-  - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
+  - C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
   - [`cfg_key`](#cfg_key)(X, Name).
 
 Declared as facts:
@@ -383,13 +383,13 @@ Declared as facts:
 1. if [`literal`](#literal)(X, Name) and `string` is type_of(Name);
 2. if all of:
    - [`ref`](#ref)(X, something);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(X, L);
+   - X [holds the node](js-dataflow.rofl.md#node_of) L;
    - [`literal`](#literal)(L, Name);
    - `string` is type_of(Name);
    - unless some function [uses](js-dataflow.rofl.md#param_use) some name at X;
 3. if all of:
    - [`member`](#member)(X, O, something);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(X, L);
+   - X [holds the node](js-dataflow.rofl.md#node_of) L;
    - [`literal`](#literal)(L, Name);
    - `string` is type_of(Name);
    - unless [`this`](#this)(O);
@@ -414,19 +414,19 @@ Declared as facts:
 
 `carries`(O, of(K, cfg(S))) if all of:
   - [`carries`](#carries)(X, cfg(S));
-  - [`obj_prop`](js-dataflow.rofl.md#obj_prop)(O, P, X);
-  - a node P [spells](js-structure.rofl.md#key_name) K.
+  - a node O [has the property](js-dataflow.rofl.md#obj_prop) P holding a node X;
+  - P [spells](js-structure.rofl.md#key_name) K.
 
 `carries`(O, of(K, cfgin(S))) if all of:
   - [`carries`](#carries)(X, cfgin(S));
-  - [`obj_prop`](js-dataflow.rofl.md#obj_prop)(O, P, X);
-  - a node P [spells](js-structure.rofl.md#key_name) K.
+  - a node O [has the property](js-dataflow.rofl.md#obj_prop) P holding a node X;
+  - P [spells](js-structure.rofl.md#key_name) K.
 
 `carries`(R, of(K, L)) if [`carries`](#carries)(X, of(K, L)) and [`pat_src`](js-dataflow.rofl.md#pat_src)(R, X).
 
 `carries`(M, L) if all of:
   - [`carries`](#carries)(O, of(K, L));
-  - [`object_of`](js-structure.rofl.md#object_of)(M, O);
+  - a node M [reads a key of](js-structure.rofl.md#object_of) a node O;
   - M [selects](js-dataflow.rofl.md#selects) K.
 
 `carries`(C, cfg(S)) if all of:
@@ -442,7 +442,7 @@ Declared as facts:
 `carries`(C, cfg(S)) if all of:
   - [`carries`](#carries)(Y, cfg(S));
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node Y at some index;
-  - [`api_at`](js-api-effects.rofl.md#api_at)(C, R, K);
+  - C [goes to the api](js-api-effects.rofl.md#api_at) R and K;
   - [`taint_cut`](#taint_cut)(R, K).
 
 `carries`(U, L) if all of:
@@ -456,8 +456,8 @@ Declared as facts:
 <a id="cfg_field"></a>`cfg_field`(R, L) if all of:
   - [`cfg_has`](#cfg_has)(V, L);
   - [the member](js-dataflow.rofl.md#member_value) Key of a node O holds a node V;
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, O);
-  - [`object_of`](js-structure.rofl.md#object_of)(R, X);
+  - a node X [holds the node](js-dataflow.rofl.md#node_of) O;
+  - a node R [reads a key of](js-structure.rofl.md#object_of) X;
   - R [selects](js-dataflow.rofl.md#selects) Key;
   - unless [`callee`](js-jsx.rofl.md#callee)(something, R) in the value.
 
@@ -485,7 +485,7 @@ Declared as facts:
 1. if [`cfg_field`](#cfg_field)(R, cfgin(S));
 2. if all of:
    - [`carries`](#carries)(O, of(K, cfgin(S)));
-   - [`object_of`](js-structure.rofl.md#object_of)(R, O);
+   - R [reads a key of](js-structure.rofl.md#object_of) a node O;
    - R [selects](js-dataflow.rofl.md#selects) K;
    - unless [`callee`](js-jsx.rofl.md#callee)(something, R) in the value.
 

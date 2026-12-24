@@ -538,7 +538,7 @@ thm[G](P) :- step(S, P), premises(S, N), foundation[G](_, _),
   step[main](s_playfair,angle_sum_180) [axiom]
   premises[main](s_playfair,2)  &lt;= r08567a89 @tick 0
     step[main](s_playfair,angle_sum_180) [axiom]
-    count(?Q : needs[main](s_playfair,?Q)) = 2 [aggregate: 2 members, sealed needs@0]
+    count(?Q : needs[main](s_playfair,?Q)) = 2 [aggregate: 2 members, sealed needs]
       #1 (alternate_angles_parallel) h=1
         needs[main](s_playfair,alternate_angles_parallel) [axiom]
       #2 (post5_unique) h=1
@@ -555,7 +555,7 @@ thm[G](P) :- step(S, P), premises(S, N), foundation[G](_, _),
         step[main](s_i27,alternate_angles_parallel) [axiom]
         premises[main](s_i27,1)  &lt;= r08567a89 @tick 0
           step[main](s_i27,alternate_angles_parallel) [axiom]
-          count(?Q : needs[main](s_i27,?Q)) = 1 [aggregate: 1 member, sealed needs@0]
+          count(?Q : needs[main](s_i27,?Q)) = 1 [aggregate: 1 member, sealed needs]
             #1 (exterior_angle) h=1
               needs[main](s_i27,exterior_angle) [axiom]
         foundation[euclid](elements,-300) [axiom]

@@ -34,7 +34,7 @@ dtk_line(why_all,dte_cnt(4),13,"    #4 (d) h=4").
 dtk_line(why_all,dte_cnt(4),14,"      dte_w[main](a,d)  <= rc803a173 @tick 0").
 dtk_line(why_all,dte_cnt(4),15,"        dte_w[main](a,c) [above]").
 dtk_line(why_all,dte_cnt(4),16,"        dte_e[main](c,d) [axiom]").
-dtk_line(why_all,dte_cnt(4),2,"  count(?D : dte_w[main](a,?D)) = 4 [aggregate: 4 members, sealed dte_w@1]").
+dtk_line(why_all,dte_cnt(4),2,"  count(?D : dte_w[main](a,?D)) = 4 [aggregate: 4 members, sealed dte_w]").
 dtk_line(why_all,dte_cnt(4),3,"    #1 (b) h=2").
 dtk_line(why_all,dte_cnt(4),4,"      dte_w[main](a,b)  <= r2e5ef8f8 @tick 0").
 dtk_line(why_all,dte_cnt(4),5,"        dte_e[main](a,b) [axiom]").

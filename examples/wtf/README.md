@@ -576,7 +576,7 @@ bef4[main](e_bloodmoon,e_urborg)  <= r9fd50b1e @tick 0
   eta4[main](e_bloodmoon,700)  <= r5f1e4c95 @tick 0
     lay4[main](e_bloodmoon)  <= r7cbd7325 @tick 0
       eff_layer[main](e_bloodmoon,40) [axiom]
-    max(?T2 : cts4[main](e_bloodmoon,?T2)) = 700 [aggregate: 1 member, sealed cts4@7]
+    max(?T2 : cts4[main](e_bloodmoon,?T2)) = 700 [aggregate: 1 member, sealed cts4]
       #1 (700) h=3
         cts4[main](e_bloodmoon,700)  <= r43ec379f @tick 0
           lay4[main](e_bloodmoon)  <= r7cbd7325 @tick 0
@@ -585,7 +585,7 @@ bef4[main](e_bloodmoon,e_urborg)  <= r9fd50b1e @tick 0
   eta4[main](e_urborg,700)  <= r5f1e4c95 @tick 0
     lay4[main](e_urborg)  <= r7cbd7325 @tick 0
       eff_layer[main](e_urborg,40) [axiom]
-    max(?T2 : cts4[main](e_urborg,?T2)) = 700 [aggregate: 1 member, sealed cts4@7]
+    max(?T2 : cts4[main](e_urborg,?T2)) = 700 [aggregate: 1 member, sealed cts4]
       #1 (700) h=10
         cts4[main](e_urborg,700)  <= r1039a971 @tick 0
           anc4[main](e_urborg,e_bloodmoon)  <= r187536c0 @tick 0

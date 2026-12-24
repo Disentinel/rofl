@@ -32,6 +32,12 @@ Reads:
 - from outside these files, in the value:
   - <a id="ref"></a>`ref`
 
+## Words
+
+Phrases this file defines in one step, each by the sentence it stands for:
+
+- <a id="rd_t"></a>Rd(T, M) waits on a key if [`member_met`](#member_met)(something, rd(T, M)).
+
 Declared as facts:
 
 - <a id="lib_gives"></a>`lib_gives` — rows in this file
@@ -206,18 +212,18 @@ Declared as facts:
 
 `lib_site`(C, P, F) if [`lib_text`](#lib_text)(T, P, F) and [`o_site`](js-walk-effects.rofl.md#o_site)(C, T, "").
 
-`known`(K) if [`lib_name`](#lib_name)(something, K, something, something).
+A key K is asked for if [`lib_name`](#lib_name)(something, K, something, something).
 
-<a id="does"></a>`does`(X, J) if [`typed_same`](#typed_same)(C, X) and [`does`](#does)(C, J).
+<a id="does"></a>A node is asked a job J if [`typed_same`](#typed_same)(C, it) and a node C [is asked](#does) J.
 
-<a id="typed_same"></a>`typed_same`(C, X) if [`member_call`](js-callgraph.rofl.md#member_call)(C, X, K) and K is "withTypes".
+<a id="typed_same"></a>`typed_same`(C, X) if an invocation C [calls a member](js-callgraph.rofl.md#member_call) of a node X a key K and K is "withTypes".
 
 > WHAT THEY RUN, said to the walk
 
 <a id="same"></a>`same`(C, X) if all of:
   - [`lib_site`](#lib_site)(C, P, F);
   - [`lib_gives`](#lib_gives)(P, F, I);
-  - [`arg`](js-jsx.rofl.md#arg)(C, I, X).
+  - an invocation C [gets](js-jsx.rofl.md#arg) at an index I a node X.
 
 <a id="x_cb"></a>`x_cb`(C, I, W) either:
 
@@ -227,22 +233,22 @@ Declared as facts:
 <a id="opt_run"></a>`opt_run`(C, K, V) if all of:
   - [`lib_site`](#lib_site)(C, P, F);
   - [`lib_runs_key`](#lib_runs_key)(P, F, K);
-  - [`arg`](js-jsx.rofl.md#arg)(C, 0, O);
+  - an invocation C [gets](js-jsx.rofl.md#arg) at 0 a node O;
   - [`has`](js-jsx.rofl.md#has)(O, K, V).
 
-`does`(V, hrun(C, opt(K))) if [`opt_run`](#opt_run)(C, K, V).
+A node is asked hrun(C, opt(K)) if [`opt_run`](#opt_run)(C, K, it).
 
 > `const { mutate } = useMutation({ mutationFn })`: what is done with the member is done with the function
 
 <a id="gives_member"></a>`gives_member`(C, M, V) if all of:
   - [`lib_site`](#lib_site)(C, P, F);
   - [`lib_member_runs`](#lib_member_runs)(P, F, K, M);
-  - [`arg`](js-jsx.rofl.md#arg)(C, 0, O);
+  - an invocation C [gets](js-jsx.rofl.md#arg) at 0 a node O;
   - [`has`](js-jsx.rofl.md#has)(O, K, V).
 
 <a id="lib_key"></a>`lib_key`(M) if [`lib_member_runs`](#lib_member_runs)(something, something, something, M).
 
-`known`(M) if [`lib_key`](#lib_key)(M).
+A key M is asked for if [`lib_key`](#lib_key)(M).
 
 <a id="member_met"></a>`member_met`(V, J) either:
 
@@ -250,16 +256,14 @@ Declared as facts:
 2. if all of:
    - [`gives_member`](#gives_member)(C, M, V);
    - [`asked_of`](js-walk-effects.rofl.md#asked_of)(C, T);
-   - [`leads`](js-walk.rofl.md#leads)(T, M);
+   - a job T [leads to the key](js-walk.rofl.md#leads) M;
    - J is rd(T, M).
-
-<a id="rd_t"></a>`rd_t`(rd(T, M)) if [`member_met`](#member_met)(something, rd(T, M)).
 
 <a id="obj_key"></a>`obj_key`(M) if [`lib_key`](#lib_key)(M).
 
 <a id="looked"></a>`looked`(T) if [`member_met`](#member_met)(something, T).
 
-`does`(V, N) either:
+A node V is asked a job N either:
 
 1. if all of:
    - [`member_met`](#member_met)(V, T);
@@ -280,7 +284,7 @@ Declared as facts:
 
 <a id="on_dispatch"></a>`on_dispatch`(C) either:
 
-1. if [`member_call`](js-callgraph.rofl.md#member_call)(C, something, K) and K is "dispatch";
+1. if an invocation C [calls a member](js-callgraph.rofl.md#member_call) of some node a key K and K is "dispatch";
 2. if [`callee`](js-jsx.rofl.md#callee)(C, N) in the value, [`ref`](#ref)(N, K), and K is "dispatch".
 
 <a id="dispatches"></a>`dispatches`(C) if [`on_dispatch`](#on_dispatch)(C) and [`redux_here`](#redux_here)(something).
@@ -292,11 +296,11 @@ Declared as facts:
 1. if [`dispatches`](#dispatches)(C) and N is 0;
 2. if [`lib_site`](#lib_site)(C, P, F), [`lib_same`](#lib_same)(P, F), and N is 0.
 
-`does`(X, J) if all of:
+A node is asked a job J if all of:
   - [`hands_back`](#hands_back)(C, I);
   - [`hruns`](js-walk.rofl.md#hruns)(C, I, F);
-  - [`x_ret`](js-text.rofl.md#x_ret)(F, X);
-  - [`result`](js-named-calls.rofl.md#result)(C, J).
+  - [`x_ret`](js-text.rofl.md#x_ret)(F, it);
+  - an invocation C [is asked of its result](js-named-calls.rofl.md#result) J.
 
 <a id="born_of"></a>`born_of`(F, X) if all of:
   - [`hands_back`](#hands_back)(C, I);

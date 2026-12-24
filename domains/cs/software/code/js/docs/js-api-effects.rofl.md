@@ -102,13 +102,16 @@ Reads:
 
 <a id="api_root"></a>`api_root`(O, R, N) either:
 
-1. if [`node_of`](js-dataflow.rofl.md#node_of)(O, S), [`lib_spec`](#lib_spec)(S, R), and N is "";
+1. if all of:
+   - a node O [holds the node](js-dataflow.rofl.md#node_of) S;
+   - [`lib_spec`](#lib_spec)(S, R);
+   - N is "";
 2. if all of:
-   - [`node_of`](js-dataflow.rofl.md#node_of)(O, Sp);
-   - a node Sp [imports from outside](js-dataflow.rofl.md#external_import) some name from a module S in some file;
+   - a node O [holds the node](js-dataflow.rofl.md#node_of) Sp;
+   - Sp [imports from outside](js-dataflow.rofl.md#external_import) some name from a module S in some file;
    - Sp [imports the name](js-modules.rofl.md#spec_imported) N;
    - [`lib_spec`](#lib_spec)(S, R);
-3. if O [refers to the free](js-dataflow.rofl.md#free_global) R in some file and N is "".
+3. if a node O [refers to the free](js-dataflow.rofl.md#free_global) R in some file and N is "".
 
 > a global read off the global object is that global: `window.localStorage` is `localStorage`
 
@@ -128,8 +131,8 @@ Declared as facts:
 > "function" ? URL : require("url").URL`, then `new (require("./url"))(s)` in another file)
 
 `api_root`(O, Name, "") if all of:
-  - [`node_of`](js-dataflow.rofl.md#node_of)(O, C);
-  - a node C [is a require site](js-modules.rofl.md#require_site);
+  - a node O [holds the node](js-dataflow.rofl.md#node_of) C;
+  - C [is a require site](js-modules.rofl.md#require_site);
   - C [means the file](js-modules.rofl.md#module_target) T;
   - [`exported_global`](#exported_global)(T, Name);
   - [`api_table_root`](#api_table_root)(Name).
@@ -141,16 +144,16 @@ Declared as facts:
 
 <a id="gives_global"></a>`gives_global`(V, Name) either:
 
-1. if [`may_be`](#may_be)(V, `global`, Name);
+1. if a node V [may be](#may_be) as `global` Name;
 2. if [`gives`](js-walk-effects.rofl.md#gives)(V, X) in the value and [`gives_global`](#gives_global)(X, Name).
 
 > a name a pattern takes out of a module is that member of it: `let { readFileSync } = require('fs')` read is fs's
 
 `api_root`(E, R, Key) if all of:
-  - [`pat_local`](js-dataflow.rofl.md#pat_local)(D, Local, T, File);
+  - a node D [binds in its pattern](js-dataflow.rofl.md#pat_local) Local at a node T in File;
   - [`pattern_prop`](#pattern_prop)(P, Key, T);
   - [`api_root`](#api_root)(P, R, "");
-  - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Local, File, E).
+  - D [is read by its name](js-dataflow.rofl.md#binder_read) Local in File at a node E.
 
 > a member of a member keeps its root: `fs.promises.readFile` is readFile of fs
 
@@ -161,21 +164,21 @@ Declared as facts:
 
 > a require the model resolved to a file of the program loads that file: no outside call, and its value no outside value
 
-<a id="ext_site"></a>`ext_site`(C) if [`callee`](js-jsx.rofl.md#callee)(C, something) in the value, unless an invocation C [runs the function](js-callgraph.rofl.md#runs) some function or C [means the file](js-modules.rofl.md#module_target) some file.
+<a id="ext_site"></a>An invocation is an outside call if [`callee`](js-jsx.rofl.md#callee)(it, something) in the value and it neither [runs the function](js-callgraph.rofl.md#runs) some function nor [means the file](js-modules.rofl.md#module_target) some file.
 
 <a id="api_call"></a>`api_call`(C, R, K) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`api_root`](#api_root)(F, R, K).
 
 `api_call`(C, R, Key) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`api_root`](#api_root)(X, R, "").
 
 `api_call`(C, T, Key) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`api_root`](#api_root)(X, R, K);
@@ -183,7 +186,7 @@ Declared as facts:
   - T is concat(R, concat(".", K)).
 
 `api_call`(C, R, Key) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`api_via`](#api_via)(X, R);
@@ -194,14 +197,14 @@ Declared as facts:
 `api_call`(C, R, K) either:
 
 1. if all of:
-   - [`ext_site`](#ext_site)(C);
+   - an invocation C [is an outside call](#ext_site);
    - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
    - [`member`](#member)(F, X, M);
    - [`fn_invoker`](#fn_invoker)(M);
    - [`member`](#member)(X, Y, K);
    - [`api_via`](#api_via)(Y, R);
 2. if all of:
-   - [`ext_site`](#ext_site)(C);
+   - an invocation C [is an outside call](#ext_site);
    - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
    - [`member`](#member)(F, X, M);
    - [`fn_invoker`](#fn_invoker)(M);
@@ -212,7 +215,7 @@ Declared as facts:
 > is also write of "process.stderr", which the table tells from `process.stdout.write`
 
 `api_call`(C, T, Key) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, Key);
   - [`member`](#member)(X, Y, K1);
@@ -232,7 +235,7 @@ In the main:
 In the effect:
 
 `api_call`(C, T, Key) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, S, Key);
   - [`super`](#super)(S);
@@ -257,10 +260,10 @@ In the effect:
 `made_as`(C, T) if [`api_call`](#api_call)(C, R, K), K differs from "", and T is concat(R, concat(".", K)).
 
 <a id="api_mcall"></a>`api_mcall`(C, T, M) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, M);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(X, V);
+  - a node X [holds the node](js-dataflow.rofl.md#node_of) V;
   - [`made_as`](#made_as)(V, T);
   - unless [`api_call`](#api_call)(C, something, something).
 
@@ -268,10 +271,10 @@ In the effect:
 > null`, wherever the object came from: a ponyfill handed in, a constructor of the caller's): its methods are that API's
 
 `api_mcall`(C, T, M) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, M);
-  - [`declared_lib`](js-callgraph.rofl.md#declared_lib)(X, T);
+  - a node X [is declared of the library](js-callgraph.rofl.md#declared_lib) T;
   - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, M, something);
   - unless [`api_call`](#api_call)(C, something, something).
 
@@ -279,9 +282,9 @@ In the effect:
 
 In the flow:
 
-<a id="may_be"></a>`may_be`(X, `node`, X) if all of:
-  - [`construct`](#construct)(X);
-  - [`callee`](js-jsx.rofl.md#callee)(X, N) in the value;
+<a id="may_be"></a>A node may be as `node` it if all of:
+  - [`construct`](#construct)(it);
+  - [`callee`](js-jsx.rofl.md#callee)(it, N) in the value;
   - a node N [refers to the free](js-dataflow.rofl.md#free_global) Name in some file;
   - unless Name [is a global](#lib_global) since some release with some form.
 
@@ -292,7 +295,7 @@ In the effect:
 
 <a id="prim_read"></a>`prim_read`(X, T2) if all of:
   - [`member`](#member)(X, Y, K);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(Y, V);
+  - a node Y [holds the node](js-dataflow.rofl.md#node_of) V;
   - [`made_as`](#made_as)(V, T);
   - [`host_prim_root`](#host_prim_root)(T, K, T2).
 
@@ -311,23 +314,23 @@ In the effect:
   - unless [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, T, K, something).
 
 `api_mcall`(C, T, M) if all of:
-  - [`ext_site`](#ext_site)(C);
+  - an invocation C [is an outside call](#ext_site);
   - [`callee`](js-jsx.rofl.md#callee)(C, F) in the value;
   - [`member`](#member)(F, X, M);
   - [`prim_read`](#prim_read)(X, T);
   - unless [`api_call`](#api_call)(C, something, something).
 
-<a id="api_at"></a>`api_at`(C, R, K) either:
+<a id="api_at"></a>An invocation C goes to the api R and K either:
 
 1. if [`api_call`](#api_call)(C, R, K);
 2. if [`api_mcall`](#api_mcall)(C, R, K).
 
 > a host's object that came from another function (`this.fs.readFile(p)`), by the walk back from the call (js-walk-effects.rofl)
 
-`api_at`(C, R, K) if all of:
-  - [`o_site`](js-walk-effects.rofl.md#o_site)(C, R, K);
+An invocation goes to the api R and K if all of:
+  - [`o_site`](js-walk-effects.rofl.md#o_site)(it, R, K);
   - [`api_row`](#api_row)(R, K);
-  - unless [`api_here`](#api_here)(C).
+  - unless [`api_here`](#api_here)(it).
 
 <a id="api_row"></a>`api_row`(R, K) either:
 
@@ -339,13 +342,13 @@ In the effect:
 1. if [`api_call`](#api_call)(C, something, something);
 2. if [`api_mcall`](#api_mcall)(C, something, something).
 
-<a id="call_effect"></a>`call_effect`(C, E) either:
+<a id="call_effect"></a>An invocation C has the effect of its api E either:
 
 1. if all of:
-   - [`api_at`](#api_at)(C, R, K);
+   - C [goes to the api](#api_at) R and K;
    - [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, K, E);
    - unless [`arg_decides`](#arg_decides)(C);
-2. if [`api_at`](#api_at)(C, R, something) and [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, "*", E).
+2. if C [goes to the api](#api_at) R and some key, and [`api_effect`](js-es-effects.rofl.md#api_effect)(`javascript`, R, "*", E).
 
 <a id="area_of"></a>`area_of`(F, X) if [the effect](js-answers.rofl.md#effect_of) of F is an effect E and [`effect`](#effect)(E, X).
 
@@ -356,11 +359,14 @@ In the effect:
 <a id="api_named"></a>`api_named`(C, T) either:
 
 1. if [`api_full`](#api_full)(C, T);
-2. if [`api_at`](#api_at)(C, something, T) and T differs from "".
+2. if C [goes to the api](#api_at) some api and T, and T differs from "".
 
-<a id="api_full"></a>`api_full`(C, R) if [`api_at`](#api_at)(C, R, "").
+<a id="api_full"></a>`api_full`(C, R) if an invocation C [goes to the api](#api_at) R and "".
 
-`api_full`(C, T) if [`api_at`](#api_at)(C, R, K), K differs from "", and T is concat(R, concat(".", K)).
+`api_full`(C, T) if all of:
+  - an invocation C [goes to the api](#api_at) R and K;
+  - K differs from "";
+  - T is concat(R, concat(".", K)).
 
 In the code:
 
@@ -387,13 +393,13 @@ In the effect:
 1. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-   - [`call_effect`](#call_effect)(C, E);
+   - C [has the effect of its api](#call_effect) E;
    - N is "does";
 2. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
    - C [ends up running](js-answers.rofl.md#runs_here) G;
-   - [the effect](js-answers.rofl.md#effect_of) of G is E;
+   - [the effect](js-answers.rofl.md#effect_of) of G is an effect E;
    - N is "does through";
 3. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
@@ -412,30 +418,30 @@ In the effect:
 5. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-   - [`api_at`](#api_at)(C, R, K);
+   - C [goes to the api](#api_at) R and K;
    - [`api_said`](#api_said)(C);
    - E is concat(R, concat(".", K));
    - N is "nothing outside";
-   - unless [`call_effect`](#call_effect)(C, something);
+   - unless C [has the effect of its api](#call_effect) some effect;
 6. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-   - [`api_at`](#api_at)(C, R, K);
+   - C [goes to the api](#api_at) R and K;
    - E is concat(R, concat(".", K));
    - N is "unknown";
    - unless [`api_said`](#api_said)(C);
 7. if all of:
    - [`fn_label`](js-surface.rofl.md#fn_label)(F, Name);
    - F [is the nearest function of](js-callgraph.rofl.md#nearest_fn) a node C;
-   - [`ext_site`](#ext_site)(C);
+   - C [is an outside call](#ext_site);
    - N is "unknown";
    - E is "";
-   - unless [`api_at`](#api_at)(C, something, something).
+   - unless C [goes to the api](#api_at) some api and some key.
 
 <a id="blind_call"></a>`blind_call`(C) either:
 
-1. if [`api_at`](#api_at)(C, something, something), unless [`api_said`](#api_said)(C);
-2. if [`ext_site`](#ext_site)(C), unless [`api_at`](#api_at)(C, something, something).
+1. if an invocation C [goes to the api](#api_at) some api and some key, unless [`api_said`](#api_said)(C);
+2. if an invocation C [is an outside call](#ext_site), unless C [goes to the api](#api_at) some api and some key.
 
 > how far below F the nearest unknown call is, and which they are: the walk goes one step shallower each time, so a
 > function keeps only its nearest ones and not every unknown of the program it reaches
@@ -473,8 +479,8 @@ In the effect:
 
 `api_said`(C) either:
 
-1. if [`call_effect`](#call_effect)(C, something);
-2. if [`api_at`](#api_at)(C, R, K) and [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K).
+1. if an invocation C [has the effect of its api](#call_effect) some effect;
+2. if an invocation C [goes to the api](#api_at) R and K, and [`api_none`](js-es-effects.rofl.md#api_none)(`javascript`, R, K).
 
 > Object.prototype's own members (`toString`, `valueOf`, `hasOwnProperty`) of a value an outside call made
 > (`pathToFileURL(p).toString()`, `readFileSync(f).toString()`): the host's objects keep them to memory
@@ -506,8 +512,8 @@ In the main:
 In the effect:
 
 <a id="api_unknown"></a>`api_unknown`(`javascript`, R, K, N) if all of:
-  - [`api_at`](#api_at)(C, R, K);
-  - N is the number of C2 such that ([`api_at`](#api_at)(C2, R, K));
+  - an invocation C [goes to the api](#api_at) R and K;
+  - N is the number of C2 such that (C2 [goes to the api](#api_at) R and K);
   - unless [`api_said`](#api_said)(C).
 
 ## AN OUTSIDE CALL WHOSE ARGUMENT SAYS WHAT IT DOES, as Node's documentation says it: the flags of `fs.open` (`'r'`
@@ -588,7 +594,7 @@ In the main:
 
 In the effect:
 
-<a id="arg_guard_at"></a>`arg_guard_at`(C, R, K, I) if [`api_at`](#api_at)(C, R, K) and [`api_arg_guard`](#api_arg_guard)(R, K, I, something, something).
+<a id="arg_guard_at"></a>`arg_guard_at`(C, R, K, I) if an invocation C [goes to the api](#api_at) R and K, and [`api_arg_guard`](#api_arg_guard)(R, K, I, something, something).
 
 <a id="arg_guard_val"></a>`arg_guard_val`(C, I, V) if all of:
   - [`arg_guard_at`](#arg_guard_at)(C, something, something, I);
@@ -630,5 +636,5 @@ Declared as facts:
 
 <a id="arg_decides"></a>`arg_decides`(C) if [`arg_guard_hit`](#arg_guard_hit)(C, something), unless [`arg_guard_miss`](#arg_guard_miss)(C).
 
-`call_effect`(C, E) if [`arg_decides`](#arg_decides)(C) and [`arg_guard_hit`](#arg_guard_hit)(C, E).
+An invocation has the effect of its api E if [`arg_decides`](#arg_decides)(it) and [`arg_guard_hit`](#arg_guard_hit)(it, E).
 
