@@ -1197,6 +1197,11 @@ ty[rust](C, m("Coll", X)) :- std_op[rust](C, T, coll), elem_in[rust](T, X).
 ty[rust](C, m("Iter", m("Vec", X))) :- std_op[rust](C, T, iter_list), elem_in[rust](T, X).
 ty[rust](C, m("Option", X)) :- std_op[rust](C, T, opt_elem), elem_in[rust](T, X).
 ty[rust](C, m("Result", X)) :- std_op[rust](C, T, res_elem), elem_in[rust](T, X).
+-- `let m: HashMap<_, _> = it.map(|x| (x.name(), x)).collect()`: the pairs say its keys and its values
+ty[rust](C, m2("Map", K, V)) :- std_op[rust](C, T, coll), wants_map[rust](C), elem_in[rust](T, te(E)), part[rust](te(E), 0, K), part[rust](te(E), 1, V).
+wants_map[rust](C) :- assign[value](_, Q, C), declared[value](Q, N), type_word[rust](N, W), rs_class(W, map).
+wants_map[rust](C) :- given_ty[rust](C, _, A), type_word[rust](A, W), rs_class(W, map).
+wants_map[rust](C) :- given_back[rust](G, C), declared[value](G, N), type_word[rust](N, W), rs_class(W, map).
 ty[rust](C, m2("Tuple", m("Coll", X), m("Coll", X))) :- std_op[rust](C, T, halves), elem_in[rust](T, X).
 ty[rust](C, m("Iter", m2("Tuple", s("usize", none), X))) :- std_op[rust](C, T, numbered), elem_in[rust](T, X).
 ty[rust](C, m("Iter", m2("Tuple", X, Y))) :- std_op[rust](C, T, zipped), elem_in[rust](T, X), nth[tree](C, 0, A), ty[rust](A, T2), elem_in[rust](T2, Y).
@@ -1819,9 +1824,10 @@ fits[rust](G, F, T1, X1) :- fits[rust](G, F, a(N), X), elem_in[rust](a(N), T1), 
 -- `Func: SelectionFunction<T>`: what the bound gives the trait's own parameters, and the impl that answers has there
 fits[rust](G, F, T0, X) :- sent[rust](C, G), asks_tr[rust](C, V, K, _), asks_with[rust](V, K, J, X), impl_with[rust](G, K, J, T0), fn_around[rust](F, C).
 -- `f: F`, `F: Filter<A, R>`: `f.call(a)` gives what the bound says for the trait's R
-ty[rust](C, X)             :- asks_tr[rust](C, V, K, Name), trait_gives[rust](K, Name, p(P), P, J), asks_with[rust](V, K, J, X).
-ty[rust](C, sub(T0, P, X)) :- asks_tr[rust](C, V, K, Name), trait_gives[rust](K, Name, T0, P, J), T0 != p(P), asks_with[rust](V, K, J, X).
-trait_gives[rust](K, Name, T0, P, J) :- is_trait[rust](K), param_at[rust](K, P, J), has[value](K, G), key[value](G, Name), declared[value](G, R), written[rust](R, T0), speaks_of[rust](T0, P).
+ty[rust](C, X)             :- gives_by[rust](C, V, K, J, p(P), P), asks_with[rust](V, K, J, X).
+ty[rust](C, sub(T0, P, X)) :- gives_by[rust](C, V, K, J, T0, P), T0 != p(P), asks_with[rust](V, K, J, X).
+gives_by[rust](C, V, K, J, p(P), P) :- gives_self[rust](C, p(P), S, V), asks_tr[rust](C, V, K, _), param_at[rust](K, P, J).
+gives_by[rust](C, V, K, J, T0, P)   :- gives_self[rust](C, T0, S, V), speaks_of[rust](T0, P), asks_tr[rust](C, V, K, _), param_at[rust](K, P, J).
 asks_with[rust](p(P), K, J, X) :- bounded[rust](P, U), key_at[rust](U, K), arg_of[rust](U, J, A), written[rust](A, X).
 asks_with[rust](pj(P, As), K, J, X) :- pj_bound[rust](P, As, U), key_at[rust](U, K), arg_of[rust](U, J, A), written[rust](A, X).
 impl_with[rust](G, K, J, T0) :- implements[value](I, Tn), key_at[rust](Tn, K), arg_of[rust](Tn, J, A), written[rust](A, T0), open_ty[rust](T0), has[value](I, G).
