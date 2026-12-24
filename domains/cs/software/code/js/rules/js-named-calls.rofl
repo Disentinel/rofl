@@ -349,6 +349,10 @@ bound_call[walk](C, B)     :- bind_asks[walk](B, T), jobs_in[walk](T, run(C)), c
 bind_asks[walk](B, T)      :- does[walk](B, T), says_args[walk](B, _, _), tok[walk](T).
 bind_asks[walk](B, T)      :- inner[walk](B, _, T), says_args[walk](B, _, _), tok[walk](T).
 looked[walk](T)            :- bind_asks[walk](_, T).
+-- a bound function is of the kind of what it binds
+does[walk](B, gu(U))       :- bind_asks[walk](B, T), doors_in[walk](T, U), binds_kind[walk](B, How), by_kind[walk](U, How).
+does[walk](B, gu(U))       :- bind_asks[walk](B, T), jobs_in[walk](T, gd(U)), binds_kind[walk](B, How), by_kind[walk](U, How).
+binds_kind[walk](B, How)   :- says_args[walk](B, X, _), node_of[flow](X, F), of_fn_kind[walk](F, How).
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), arg_at[flow](B, I, A), J is I - 1.
 lent[walk](bd(C, B), J, A) :- bound_call[walk](C, B), says_args[walk](B, _, S), arg_at[flow](C, I, A), J is S + I.
 handed_by[walk](F, J, A)   :- lent[walk](X, J, A), runs_plain[walk](X, F).
@@ -398,7 +402,7 @@ bound[walk](M)             :- from_option[walk](_, M, _, _).
 -- A TABLE FILLED UNDER NAMES THAT CAME: `made[name] = f` in a function, `made.reset()` far from there. What was put under a name not
 -- said may stand under any the table does not say itself
 lands[walk](V, J)          :- tabled[walk](B, V), asked[walk](B, K, J), string is type_of(K), not says_key[walk](B, K).
-does[walk](B, at(K, rd(T, K))) :- tabled[walk](B, _), at_obj[walk](B, T), leads[walk](T, K), string is type_of(K), not says_key[walk](B, K).
+does[walk](B, at(K, R))    :- tabled[walk](B, _), at_obj[walk](B, T), asks_by[walk](T, K, R), string is type_of(K), not says_key[walk](B, K).
 all_at[walk](B, R)         :- tabled[walk](B, _), ends_at[walk](B, R).
 -- (a table's names are written nowhere: any name the program reads may be one)
 obj_key[walk](K)           :- at_table[walk](T), j_at[walk](T, K, _), string is type_of(K).
