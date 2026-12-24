@@ -1834,6 +1834,7 @@ fits[rust](G, F, T0, X) :- goes[rust](C, G), call_arg[rust](C, G, I, A), fit_arg
 fits[rust](G, F, T0, X) :- in_play[rust](G), goes[rust](C, G), expects[rust](C, X), declared[value](G, R), written[rust](R, T0), open_ty[rust](T0), fn_around[rust](F, C).
 fits[rust](G, F, T1, X) :- in_play[rust](G), goes[rust](C, G), expects_in[rust](C, X), declared[value](G, R), written[rust](R, T0), targ[rust](T0, 0, T1), open_ty[rust](T1), fn_around[rust](F, C).
 expects_in[rust](C, X) :- rs_k[ast_rs](E, try_expression), nth[tree](E, 0, C), expects[rust](E, X).
+expects_in[rust](C, X) :- expects[rust](E, X), method_at[rust](E, N, M), asks_of[rust](N, C, _), rs_takes_value(M).      -- `let trip: Trip = read(text).unwrap()`
 fits[rust](G, F, T0, X) :- of_open[rust](G, T0), goes[rust](C, G), path_ty[rust](C, X), fn_around[rust](F, C).
 of_open[rust](G, T0) :- in_play[rust](G), has[value](I, G), impl_written[rust](I, T0).
 fit_arg[rust](G, I, T0) :- in_play[rust](G), gen_arg[rust](G, I, T0), open_ty[rust](T0).

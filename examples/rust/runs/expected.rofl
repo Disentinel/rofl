@@ -179,6 +179,10 @@ saw_fine("what_a_scope_gives").
 saw_fine("a_name_a_macro_gives").
 saw_fine("a_cell_by_its_whole_name").
 saw_fine("a_type_by_its_other_name").
+saw_fine("a_struct_written").
+saw_fine("a_struct_read").
+saw_fine("a_list_of_none").
+saw_fine("a_text_that_is_no_guide").
 saw_call("Back::index", "At::index").
 saw_call("Border::draw", "Circle::area").
 saw_call("Box::size", "Brick::size").
@@ -186,11 +190,69 @@ saw_call("Box::twice", "Size::twice").
 saw_call("Coin::all", "Coin::worth").
 saw_call("Filter::run", "louder").
 saw_call("Frame::size", "Square::area").
+saw_call("Guide::deserialize", "In::deserialize_str").
+saw_call("Guide::serialize", "Out::serialize_str").
+saw_call("GuideVisitor::visit_str", "Bad::custom").
 saw_call("Held::weigh", "Square::area").
 saw_call("Holds::fmt", "Shown::fmt").
+saw_call("In::deserialize_enum", "Items::newtype_variant_seed").
+saw_call("In::deserialize_enum", "Items::tuple_variant").
+saw_call("In::deserialize_enum", "Items::unit_variant").
+saw_call("In::deserialize_enum", "Items::variant_seed").
+saw_call("In::deserialize_i32", "In::word").
+saw_call("In::deserialize_identifier", "In::word").
+saw_call("In::deserialize_option", "Guide::deserialize").
+saw_call("In::deserialize_option", "In::word").
+saw_call("In::deserialize_seq", "In::word").
+saw_call("In::deserialize_seq", "Items::next_element_seed").
+saw_call("In::deserialize_str", "GuideVisitor::visit_str").
+saw_call("In::deserialize_str", "In::word").
+saw_call("In::deserialize_string", "In::word").
+saw_call("In::deserialize_struct", "In::word").
+saw_call("In::deserialize_struct", "Items::next_key_seed").
+saw_call("In::deserialize_struct", "Items::next_value_seed").
+saw_call("In::deserialize_u8", "In::word").
+saw_call("Items::newtype_variant_seed", "In::deserialize_string").
+saw_call("Items::next_element_seed", "In::deserialize_enum").
+saw_call("Items::next_element_seed", "In::deserialize_i32").
+saw_call("Items::next_element_seed", "In::deserialize_u8").
+saw_call("Items::next_element_seed", "Items::is_last").
+saw_call("Items::next_key_seed", "In::deserialize_identifier").
+saw_call("Items::next_key_seed", "Items::is_last").
+saw_call("Items::next_value_seed", "In::deserialize_i32").
+saw_call("Items::next_value_seed", "In::deserialize_option").
+saw_call("Items::next_value_seed", "In::deserialize_seq").
+saw_call("Items::tuple_variant", "Items::next_element_seed").
+saw_call("Items::variant_seed", "In::deserialize_identifier").
 saw_call("Line::eq_lent", "Line::eq_str").
 saw_call("Mile::twice", "Mile::far").
 saw_call("Mile::twice", "Mile::made").
+saw_call("Out::serialize_i32", "Out::put").
+saw_call("Out::serialize_newtype_variant", "Out::put").
+saw_call("Out::serialize_newtype_variant", "Out::serialize_str").
+saw_call("Out::serialize_none", "Out::put").
+saw_call("Out::serialize_seq", "Out::put").
+saw_call("Out::serialize_some", "Guide::serialize").
+saw_call("Out::serialize_some", "Out::put").
+saw_call("Out::serialize_str", "Out::put").
+saw_call("Out::serialize_struct", "Out::put").
+saw_call("Out::serialize_tuple_variant", "Out::put").
+saw_call("Out::serialize_u8", "Out::put").
+saw_call("Out::serialize_unit_variant", "Out::put").
+saw_call("Parts::end", "Out::put").
+saw_call("Parts::serialize_element", "Out::serialize_newtype_variant").
+saw_call("Parts::serialize_element", "Out::serialize_none").
+saw_call("Parts::serialize_element", "Out::serialize_tuple_variant").
+saw_call("Parts::serialize_element", "Out::serialize_unit_variant").
+saw_call("Parts::serialize_element", "Parts::end").
+saw_call("Parts::serialize_element", "Parts::serialize_field").
+saw_call("Parts::serialize_field", "Out::put").
+saw_call("Parts::serialize_field", "Out::serialize_i32").
+saw_call("Parts::serialize_field", "Out::serialize_seq").
+saw_call("Parts::serialize_field", "Out::serialize_some").
+saw_call("Parts::serialize_field", "Out::serialize_u8").
+saw_call("Parts::serialize_field", "Parts::end").
+saw_call("Parts::serialize_field", "Parts::serialize_element").
 saw_call("Pixel::size", "Px::wide").
 saw_call("Place::told", "Place::turned").
 saw_call("Place::turned", "Town::far").
@@ -239,6 +301,7 @@ saw_call("a_generic_handed_by_its_name", "Place::told").
 saw_call("a_key", "Name::hash").
 saw_call("a_left", "Mile::pick").
 saw_call("a_list_lent", "counted").
+saw_call("a_list_of_none", "written").
 saw_call("a_list_of_one", "Name::clone").
 saw_call("a_local", "Guard::drop").
 saw_call("a_local", "made").
@@ -260,7 +323,10 @@ saw_call("a_path_of_two_supers", "from_the_top").
 saw_call("a_raw_name", "plain").
 saw_call("a_right", "Foot::pick").
 saw_call("a_self_with_its_type", "Road::weigh").
+saw_call("a_struct_read", "read").
+saw_call("a_struct_written", "written").
 saw_call("a_sum_that_may_overflow", "from i128").
+saw_call("a_text_that_is_no_guide", "read").
 saw_call("a_thread_local", "Served::ask").
 saw_call("a_thread_local", "Served::start").
 saw_call("a_trait_by_its_path", "Pages::into_iter").
@@ -424,6 +490,8 @@ saw_call("peeks", "Count::next").
 saw_call("peeks", "Item::hit").
 saw_call("pull_two", "lent_mut::pull").
 saw_call("read", "Far::first").
+saw_call("read", "Guide::deserialize").
+saw_call("read", "In::deserialize_struct").
 saw_call("read_through", "Lid::deref").
 saw_call("run_by_the_library", "Word::len").
 saw_call("run_by_the_library", "word").
@@ -489,6 +557,11 @@ saw_call("what_a_scope_gives", "Raw::term").
 saw_call("whoever", "Name::from_byte").
 saw_call("whole", "Mile::sides").
 saw_call("word", "Word::of").
+saw_call("written", "Out::serialize_seq").
+saw_call("written", "Out::serialize_struct").
+saw_call("written", "Parts::end").
+saw_call("written", "Parts::serialize_element").
+saw_call("written", "Parts::serialize_field").
 saw_call("written_over", "Guard::drop").
 saw_call("written_there", "Item::new").
 saw_call("written_through", "Lid::deref_mut").

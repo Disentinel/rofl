@@ -5111,7 +5111,8 @@ work_state(w_checks_flag_that_stops_the_call, open).
 
 work(w_rust_code_a_derive_of_serde_writes,
   "WHAT `#[derive(Serialize, Deserialize)]` WRITES IS NOT READ, NOR WHO CALLS A VISITOR (2026-12-24, `npm run rs:record`). A crate that is a format (ron) has its `deserialize_struct`, `next_element_seed`, `serialize_field` called from derived code and from serde's own impls for `Vec`, `Option`, a tuple: 129 of the 189 calls missed in four crates run with their tests are these. The derive says the struct and the kinds of its fields, so which method of the trait it calls is known; the impls of serde for the types of std are a table as rs_inward is.").
-work_state(w_rust_code_a_derive_of_serde_writes, open).
+work_state(w_rust_code_a_derive_of_serde_writes, done).
+work_closed_by(w_rust_code_a_derive_of_serde_writes, "domains/cs/software/code/rust/serde.rofl").
 work(w_rust_impl_by_what_a_borrow_reaches,
   "AN IMPL FOR `str` AND ONE FOR `&S`, ASKED WITH A `&` OF A `&str`, AND THE LIKE (2026-12-24, `npm run rs:record`): fancy-regex 26 calls, `&mut T` in bytes, a type alias local to a function in petgraph's tests (`type G = UnMatrix<..>`), `Cow::from`, `iproduct!` of three and more. The impl is chosen after auto-ref and a coercion the rules do not take together. Next: the steps the compiler tries, by value, by `&`, by `&mut`, then through `Deref`, said once as a relation every choice of an impl reads.").
 work_state(w_rust_impl_by_what_a_borrow_reaches, open).

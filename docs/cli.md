@@ -1689,7 +1689,12 @@ default ones of the Cargo.toml, and where its text does not decide (`windows`, `
 (`cfg.rofl`). What is sent into a
 channel is what its `recv` gives, a `thread_local!` is the value its `with` lends, a closure given to `thread::scope` or
 `catch_unwind` is run there, and a `let` a macro writes is seen by the lines after it (example:
-`examples/rust/runs/src/ways.rs`). A package may be scanned whole, `rs_tree DIR ""` with its tests/, examples/ and src/bin/: each is a crate of its own that calls
+`examples/rust/runs/src/ways.rs`). Between a format and a type stand serde's own
+impls and what `#[derive(Serialize, Deserialize)]` writes (`domains/cs/software/code/rust/serde.rofl`): from
+`value.serialize(&mut ser)` the model names the `serialize_struct`, `serialize_field` and `end` the type comes to, from
+`T::deserialize(d)` the `deserialize_struct`, the `next_key_seed` of its reader and so on down, and of
+`serde_json::from_str::<Config>(text)` each `deserialize` the crate wrote for a part of it (example:
+`examples/rust/runs/src/format.rs`). A package may be scanned whole, `rs_tree DIR ""` with its tests/, examples/ and src/bin/: each is a crate of its own that calls
 the library by its name (example: `examples/rust/whole`). A value shown (`println!("{} {x:?}", y)`, `write!`, `panic!`, `y.to_string()`) runs the `fmt` of the crate for it
 and for what a list or an `Option` holds; the call stands at the format string (`shown_at[rust](S)`,
 `domains/cs/software/code/rust/shown.rofl`), and the variable a hole names is a use of it. `drops[rust](B, G)` is the `Drop::drop` the end of a scope runs, in the function that
@@ -1700,7 +1705,7 @@ macro of another package (`parses_to!`, `bitflags!`) is written out the same way
 expressions, from that package's sources in `~/.cargo/registry` at the version of the `Cargo.lock` over the tree (`written`
 names the file `pest-2.9.7/src/macros.rs`); where the machine has them not, `rs_tree` says so on stderr and the call keeps
 its arguments, as `json!`, the plain ones (`log::debug!`) and a procedural macro do. Against the calls rustc lists for this engine, 10 305
-of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 268
+of 10 436; against a run under callgrind 5 280 of 5 284; against the tests of 28 crates of other people 32 279
 of 32 343 (f_rust_blind_on_crates_never_opened, f_rust_macros_of_other_packages, f_rust_false_names_by_the_reference), and of what it names there 0 to 10 % is a call the compiler never wrote (*The Rust model
 against a run*, below). At scale (release build, 4 cores, 16 GB): tokio with rustix and futures-util, 878 files and
 3.6 million facts, answers its first question in 17 s at 4.4 GB; thirteen crates, 1949 files and 10.5 million facts, in

@@ -7,6 +7,7 @@ pub mod builds;
 pub mod calls;
 pub mod drops;
 pub mod fails;
+pub mod format;
 pub mod generics;
 pub mod holders;
 pub mod library;

@@ -7,6 +7,8 @@ lint_instance(by_path_self, 1, 2).
 lint_instance(tcall, 1, 2).
 lint_instance(implicit, 1, 2).
 lint_no_instance(makes_struct, "a call and the struct whose name it is called by, both of one place").
+lint_no_instance(sd_format, "a call and its callee, both written at one place").
+lint_no_instance(sd_path, "a call and its callee, both written at one place").
 lint_no_instance(std_call, "a call and its receiver, both written at one place").
 lint_plant(F, A) :- runs[rust](C, F), nth[tree](C, _, A).
 lint_plant(F, A) :- by_path_self[rust](C, F), nth[tree](C, _, A).
