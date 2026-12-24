@@ -45,6 +45,10 @@ ob_expected("maps.ts", 43, "A.hit").       ob_expected("maps.ts", 43, "Val.get")
 ob_expected("maps.ts", 44, "B.hit").       ob_expected("maps.ts", 44, "Val.get").
 -- `const run = slot.val`: what the slot holds is read, the function of `set val` is not
 ob_line("maps.ts", 48).
+-- the function handed to `new Keyed(..)` gets the keys of its own map alone, the one handed to `each` the values of its own map
+ob_expected("maps.ts", 60, "A.hit").       ob_expected("maps.ts", 61, "B.hit").
+ob_expected("maps.ts", 64, "B.hit").       ob_expected("maps.ts", 64, "Keyed.each").
+ob_expected("maps.ts", 65, "A.hit").       ob_expected("maps.ts", 65, "Keyed.each").
 ob_line("local.ts", 43). ob_line("local.ts", 31).
 ob_line(F, L) :- ob_expected(F, L, _).
 ob_line("lists.ts", 22). ob_line("lists.ts", 25).

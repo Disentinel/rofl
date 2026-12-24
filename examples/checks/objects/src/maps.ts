@@ -50,3 +50,16 @@ class Slot {
 const slot = new Slot(); slot.val = () => 1;
 const run = slot.val;
 run(new B());
+class Keyed {
+  private map: Map<any, Entry<any>> = new Map();
+  private toKey: (k: any) => any;
+  constructor(toKey?: (k: any) => any) { this.toKey = toKey ?? String; }
+  put(k: any, v: any) { this.map.set(this.toKey(k), new Entry(k, v)); }
+  each(f: (v: any) => void) { for (const [, e] of this.map) { f(e.value); } }
+}
+const byA = new Keyed(k => k.hit());
+const byB = new Keyed(k => k.hit());
+byA.put(new A(), new B());
+byB.put(new B(), new A());
+byA.each(v => v.hit());
+byB.each(v => v.hit());
