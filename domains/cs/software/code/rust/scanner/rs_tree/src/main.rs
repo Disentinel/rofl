@@ -15,8 +15,10 @@
 //                                                operator or modifier the grammar keeps unnamed (`+`, `&`, `mut`, `?`);
 //                                                `upper` on an identifier that starts with a capital
 //   file[ast_rs](RootId, File)                   one per parsed file
-//   expanded[ast_rs](Id)                         a call of a macro_rules! of the tree: its `arg` children are what it
-//                                                writes, items, or one expression (a block where it writes more)
+//   expanded[ast_rs](Id)                         a call of a macro_rules! of the tree, or of a package it is built with
+//                                                (packages.rs) whose arguments are no plain expressions: its `arg`
+//                                                children are what it writes, items, or one expression (a block where
+//                                                it writes more)
 //   written[ast_rs](Id, File, From, To)          a node a macro wrote: the lines of its tokens in the macro's body; its
 //                                                `line` is the call's, or its own where the call wrote its first token
 //
@@ -30,8 +32,10 @@
 // Ids: the file's prefix as the engine reads a volume's (`n`, 16 hex digits, `_`) and a hash of the parent's id and the child's step (its field and its name when it has one,
 // its kind and place among its like otherwise), so a node keeps its id when code is added above it.
 mod expand;
+mod packages;
 
 use expand::{At, Macro};
+use packages::Package;
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -137,6 +141,9 @@ fn holes(s: &str) -> Vec<String> {
 }
 
 const DELIMS: [&str; 22] = ["(", ")", "{", "}", "[", "]", ",", ";", ":", "::", ".", "=>", "->", "<", ">", "|", "=", "#", "!", "'", "\"", "$"];
+/// the macros of std, which every crate has by name
+const STD: [&str; 38] = ["assert", "assert_eq", "assert_ne", "cfg", "column", "compile_error", "concat", "dbg", "debug_assert", "debug_assert_eq", "debug_assert_ne", "env", "eprint", "eprintln", "file", "format", "format_args", "include", "include_bytes", "include_str", "line", "macro_rules", "matches", "module_path", "option_env", "panic", "print", "println", "stringify", "thread_local", "todo", "try", "unimplemented", "unreachable", "vec", "write", "writeln", "addr_of"];
+
 const WORDS: [&str; 12] = ["mut", "ref", "move", "async", "unsafe", "const", "dyn", "pub", "static", "await", "default", "extern"];
 
 struct Scan<'a> {
@@ -151,24 +158,36 @@ struct Scan<'a> {
     made: Option<Rc<Made>>,
 }
 
-/// every file of the tree, its macros by name
+/// every file of the tree, then those of other packages a macro called here is declared in; a macro is known by its
+/// package (0 is the tree) and name
 struct Sources {
     files: Vec<Source>,
-    macros: HashMap<String, Vec<Macro>>,
+    packages: Vec<Package>,
+    macros: HashMap<(usize, String), Vec<Macro>>,
     /// those with `#[macro_export]`
-    exported: HashSet<String>,
+    exported: HashSet<(usize, String)>,
+    /// the package whose macro a call means, where it is not of the package that calls
+    links: HashMap<(usize, String), usize>,
+    /// the packages read
+    read: HashSet<usize>,
     /// where the declarations of a file stand, in order
     declared: HashMap<usize, Vec<(usize, usize)>>,
 }
 
 struct Source {
     name: String,
+    package: usize,
     text: String,
     /// where each line starts, to say the line of a byte
     starts: Vec<usize>,
 }
 
 impl Source {
+    fn new(name: String, package: usize, text: String) -> Source {
+        let starts = std::iter::once(0).chain(text.bytes().enumerate().filter(|(_, b)| *b == b'\n').map(|(i, _)| i + 1)).collect();
+        Source { name, package, text, starts }
+    }
+
     fn line_of(&self, byte: usize) -> usize {
         self.starts.partition_point(|&s| s <= byte)
     }
@@ -176,8 +195,9 @@ impl Source {
 
 struct Made {
     from: Vec<(usize, At)>,
-    /// the line of the call in the file
+    /// the line of the call in the file, and its byte
     line: usize,
+    byte: usize,
 }
 
 impl Made {
@@ -197,21 +217,110 @@ impl Sources {
         let (path, word) = name.rsplit_once("::").unwrap_or(("crate", name));
         let head = path.split("::").next()?.trim_start_matches('$').trim();
         // `rofl::brk!`: another crate of the tree, where the macro is exported to it
-        if !matches!(head, "crate" | "self" | "super") && (matches!(head, "std" | "core" | "alloc") || !self.exported.contains(word.trim())) {
+        if !matches!(head, "crate" | "self" | "super") && (matches!(head, "std" | "core" | "alloc") || !self.exported.contains(&(0, word.trim().to_string()))) {
             return None;
         }
-        let all = self.macros.get(word.trim())?;
-        let open = || all.iter().filter(|m| !m.gated || all.iter().all(|m| m.gated));
-        open().rfind(|m| m.file == f && m.span.0 < byte).or_else(|| open().next())
+        let all = self.macros.get(&(0, word.trim().to_string()))?;
+        let sees = |m: &Macro| m.block.is_none_or(|b| m.file == f && b.0 <= byte && byte < b.1);
+        let open = || all.iter().filter(|m| sees(m) && (!m.gated || all.iter().filter(|m| sees(m)).all(|m| m.gated)));
+        open().rfind(|m| m.file == f && m.span.0 < byte).or_else(|| open().find(|m| m.block.is_none()))
     }
 
-    /// what `m!(ts)` in file `f` comes to, the calls of the tree's macros in it written out too
-    fn whole(&self, m: &Macro, ts: &[expand::T], f: usize, name: &str) -> Option<Vec<expand::T>> {
+    /// the macro a call in file `f` means whose name was written at `at`: in `f`, or in the body of a macro
+    fn meant(&self, name: &str, at: At, f: usize, byte: usize) -> Option<&Macro> {
+        let p = self.files[at.0].package;
+        if p == 0 {
+            if let Some(m) = self.macro_named(name, f, byte) {
+                return Some(m);
+            }
+        }
+        let (own, word) = self.said(p, name);
+        let of = if own && p > 0 && self.macros.contains_key(&(p, word.to_string())) { p } else { *self.links.get(&(p, name.to_string()))? };
+        let all = self.macros.get(&(of, word.to_string()))?;
+        all.iter().find(|m| !m.gated).or(all.first())
+    }
+
+    /// whether package `p` calls a macro as its own, and the macro's name
+    fn said<'n>(&self, p: usize, name: &'n str) -> (bool, &'n str) {
+        let (head, word) = name.rsplit_once("::").unwrap_or(("crate", name));
+        (matches!(head, "crate" | "$crate" | "self" | "super") || head == self.packages[p].name, word)
+    }
+
+    /// Finds the macros of other packages that the tree calls, and those they call in turn.
+    fn link(&mut self, parser: &mut Parser) {
+        let tree = self.files.len();
+        let mut todo: Vec<(usize, String)> = (0..tree).flat_map(|f| packages::calls(&self.files[f].text)).map(|n| (0, n.to_string())).collect();
+        let mut seen = HashSet::new();
+        while let Some((p, name)) = todo.pop() {
+            if !seen.insert((p, name.clone())) {
+                continue;
+            }
+            let (own, word) = self.said(p, &name);
+            let word = word.to_string();
+            let known = own && self.macros.contains_key(&(p, word.clone()));
+            let of = if known {
+                Some(p)
+            } else if let Some((head, _)) = name.split_once("::").filter(|_| !own) {
+                let d = self.packages[p].deps.iter().copied().find(|d| self.packages[*d].name == head);
+                if let Some(d) = d.filter(|d| self.packages[*d].dir.is_none()) {
+                    eprintln!("rs_tree: {name}!: the sources of {} are not on this machine; the call keeps its arguments, not what it writes", self.packages[d].full);
+                }
+                d.and_then(|d| self.exports(d, &word, parser, 2))
+            } else if p == 0 && !STD.contains(&&*word) {
+                // by its name alone, brought in by a `use` or a `#[macro_use]`, which name its package
+                let named: Vec<usize> = self.packages[0].deps.iter().copied().filter(|d| self.files[..tree].iter().any(|f| f.text.contains(&*self.packages[*d].name))).collect();
+                let mut of: Vec<usize> = named.into_iter().filter_map(|d| self.exports(d, &word, parser, 1)).collect();
+                of.dedup();
+                if of.len() == 1 { of.pop() } else { None }
+            } else {
+                None
+            };
+            let Some(of) = of.filter(|of| p > 0 || *of > 0) else { continue };
+            if of != p {
+                self.links.insert((p, name), of);
+            }
+            for m in &self.macros[&(of, word)] {
+                todo.extend(packages::calls(&self.files[m.file].text[m.span.0..m.span.1]).into_iter().map(|n| (of, n.to_string())));
+            }
+        }
+    }
+
+    /// the package that declares the macro `word` which package `p` gives: `p`, or one it gives on, `deep` steps away
+    fn exports(&mut self, p: usize, word: &str, parser: &mut Parser, deep: usize) -> Option<usize> {
+        self.read_package(p, parser);
+        if self.exported.contains(&(p, word.to_string())) {
+            return Some(p);
+        }
+        if deep == 0 { None } else { self.packages[p].deps.clone().into_iter().find_map(|d| self.exports(d, word, parser, deep - 1)) }
+    }
+
+    fn read_package(&mut self, p: usize, parser: &mut Parser) {
+        if !self.read.insert(p) {
+            return;
+        }
+        let Some(dir) = self.packages[p].dir.clone() else { return };
+        let mut files = Vec::new();
+        walk(&dir, "", &mut files);
+        for f in files {
+            let Some(text) = std::fs::read_to_string(dir.join(&f)).ok().filter(|t| t.contains("macro_rules!")) else { continue };
+            let tree = parser.parse(&text, None).unwrap();
+            self.files.push(Source::new(format!("{}/{f}", self.packages[p].full), p, text));
+            self.collect(tree.root_node(), self.files.len() - 1);
+        }
+    }
+
+    /// what `m!(ts)` in file `f` comes to, the calls of the tree's macros in it written out too, and those a macro of
+    /// another package makes
+    fn whole(&self, m: &Macro, ts: &[expand::T], f: usize, byte: usize, name: &str) -> Option<Vec<expand::T>> {
         let mut fuel = 20_000;
-        let out = expand::deep(expand::expand(m, ts)?, &|name| self.macro_named(name, f, usize::MAX), &mut fuel, 0)?;
+        let inner = |name: &str, at: At| self.meant(name, at, f, byte).filter(|m| self.files[at.0].package > 0 || self.files[m.file].package == 0);
+        let out = expand::deep(expand::expand(m, ts)?, &inner, &mut fuel, 0)?;
         // `$crate` is the crate the macro is of: this one, or the one its call names
         let home = name.split("::").next().filter(|h| name.contains("::") && !matches!(h.trim(), "self" | "super")).unwrap_or("crate").trim();
-        Some(expand::homed(out, home))
+        Some(expand::homed(out, &|a| match self.files[a.0].package {
+            0 => home,
+            p => &self.packages[p].name,
+        }))
     }
 
     /// the macros a call of a macro declares: they are called by name after it, as any other
@@ -226,13 +335,14 @@ impl Sources {
             }
             let (Some(name), Some(tt)) = (n.child_by_field_name("macro"), kids.iter().find(|x| x.kind() == "token_tree")) else { continue };
             let text = &self.files[f].text;
-            let Some(m) = self.macro_named(&text[name.byte_range()], f, n.start_byte()).filter(|m| m.declares()) else { continue };
+            let Some(m) = self.meant(&text[name.byte_range()], At(f, n.start_byte()), f, n.start_byte()).filter(|m| m.declares()) else { continue };
             let Some(ts) = expand::lex(&text[tt.start_byte() + 1..tt.end_byte() - 1], f, tt.start_byte() + 1) else { continue };
-            let Some(out) = expand::expand(m, &ts) else { continue };
+            let Some(out) = self.whole(m, &ts, f, n.start_byte(), &text[name.byte_range()]) else { continue };
             for (name, rules) in expand::declared(&out) {
                 if let Some(mut m) = expand::macro_of(&rules, f, (n.start_byte(), n.end_byte()), false) {
                     m.made = true;
-                    self.macros.entry(name.to_string()).or_default().push(m);
+                    m.block = around(n);
+                    self.macros.entry((0, name.to_string())).or_default().push(m);
                 }
             }
         }
@@ -251,7 +361,9 @@ impl Sources {
                 "macro_definition" => {
                     let name = c.child_by_field_name("name").map(|x| self.files[f].text[x.byte_range()].to_string());
                     let rules = expand::lex(text, f, c.start_byte()).and_then(|ts| ts.into_iter().find_map(|t| if let expand::T::Group(_, g, ..) = t { Some(g) } else { None }));
-                    if let (Some(name), Some(m)) = (name, rules.and_then(|g| expand::macro_of(&g, f, (c.start_byte(), c.end_byte()), gated))) {
+                    if let (Some(name), Some(mut m)) = (name, rules.and_then(|g| expand::macro_of(&g, f, (c.start_byte(), c.end_byte()), gated))) {
+                        m.block = around(c);
+                        let name = (self.files[f].package, name);
                         if exported {
                             self.exported.insert(name.clone());
                         }
@@ -289,21 +401,25 @@ impl Scan<'_> {
         self.fact("written", &[&q(id), &q(&f.name), &l.to_string(), &z.max(l).to_string()]);
     }
 
-    /// What the macro of the tree called here wrote, given as its `arg` children: items where items stand, else one
+    /// What the macro called here wrote, one of the tree or (`foreign`) of another package, given as its `arg` children: items where items stand, else one
     /// expression, a block where it is more than one.
-    fn expanded(&mut self, n: Node, src: &str, base: isize, id: &str) -> bool {
-        let Some(name) = n.child_by_field_name("macro").map(|m| &src[m.byte_range()]) else { return false };
+    fn expanded(&mut self, n: Node, src: &str, base: isize, id: &str, foreign: bool) -> bool {
+        let Some(mac) = n.child_by_field_name("macro") else { return false };
+        let name = &src[mac.byte_range()];
         let mut c = n.walk();
         let Some(tt) = n.children(&mut c).find(|x| x.kind() == "token_tree") else { return false };
         let at = (n.start_byte() as isize + base) as usize;
-        let byte = self.made.as_ref().map_or(at, |_| usize::MAX);
-        let Some(m) = self.tree.macro_named(name, self.nr, byte) else { return false };
+        let byte = self.made.as_ref().map_or(at, |m| m.byte);
+        let name: String = name.chars().filter(|c| !c.is_whitespace()).collect();
+        let said = self.made.as_ref().map_or(At(self.nr, at), |m| m.at(mac.end_byte() - 1));
+        let tree = self.tree;
+        let Some(m) = tree.meant(&name, said, self.nr, byte).filter(|m| foreign == (tree.files[m.file].package > 0)) else { return false };
         let (a, z) = (tt.start_byte() + 1, tt.end_byte() - 1);
         let Some(mut ts) = expand::lex(&src[a..z], self.nr, (a as isize + base) as usize) else { return false };
         if let Some(m) = &self.made {
             ts = expand::moved(ts, &|x| m.at(x.1));
         }
-        let Some(out) = self.tree.whole(m, &ts, self.nr, name) else { return false };
+        let Some(out) = tree.whole(m, &ts, self.nr, byte, &name) else { return false };
         let line = self.line_of(at);
         let items = n.parent().is_none_or(|p| matches!(p.kind(), "source_file" | "declaration_list") || p.kind() == "expression_statement" && p.parent().is_some_and(|g| g.kind() == "source_file"));
         let ty = n.parent().is_some_and(|p| {
@@ -324,7 +440,7 @@ impl Scan<'_> {
             let Some(tree) = self.parse(&t) else { continue };
             let list = if items { Some(tree.root_node()) } else { find(tree.root_node(), if ty { "tuple_type" } else { "arguments" }) };
             let Some(list) = list.filter(|l| items || l.named_child_count() == 1) else { continue };
-            let before = self.made.replace(Rc::new(Made { from, line }));
+            let before = self.made.replace(Rc::new(Made { from, line, byte }));
             self.fact("expanded", &[&q(id)]);
             self.give(list, &t, 0, id, &mut 0);
             self.made = before;
@@ -377,9 +493,10 @@ impl Scan<'_> {
             self.fact("attr", &[&q(id), "upper", "true"]);
         }
         if n.named_child_count() == 0 && text.len() <= 120 {
-            self.fact("attr", &[&q(id), "text", &q(text)]);
+            // `r#type` is the name `type`
+            self.fact("attr", &[&q(id), "text", &q(if kind.ends_with("identifier") { text.trim_start_matches("r#") } else { text })]);
         }
-        if (kind == "macro_invocation" || kind == "attribute") && (self.expanded(n, src, base, id) || self.macro_args(n, src, base, id)) {
+        if (kind == "macro_invocation" || kind == "attribute") && (self.expanded(n, src, base, id, false) || self.macro_args(n, src, base, id, true) || self.expanded(n, src, base, id, true) || self.macro_args(n, src, base, id, false)) {
             // the macro's name is still its child; its token tree is replaced by the expressions it reads as
             let mut c = n.walk();
             for (i, ch) in n.children(&mut c).enumerate() {
@@ -455,7 +572,7 @@ impl Scan<'_> {
     }
 
     /// The arguments of a macro read as expressions: true when they parse as such, and then they are given.
-    fn macro_args(&mut self, n: Node, src: &str, base: isize, id: &str) -> bool {
+    fn macro_args(&mut self, n: Node, src: &str, base: isize, id: &str, whole: bool) -> bool {
         let mut c = n.walk();
         let Some(tt) = n.children(&mut c).find(|x| x.kind() == "token_tree") else { return false };
         if tt.end_byte() - tt.start_byte() < 2 {
@@ -471,15 +588,16 @@ impl Scan<'_> {
         }
         let mut i = 0;
         let mut tc = tt.walk();
-        if name == "vec" && tt.children(&mut tc).any(|t| t.kind() == ";" || (t.kind() != "token_tree" && &src[t.start_byte()..t.end_byte()] == ";")) {
+        if whole && name == "vec" && tt.children(&mut tc).any(|t| t.kind() == ";" || (t.kind() != "token_tree" && &src[t.start_byte()..t.end_byte()] == ";")) {
             self.fact("attr", &[&q(id), "token", &q(";")]);
         }
-        self.tokens(inner, base + tt.start_byte() as isize + 1, id, &mut i, name == "matches")
+        self.tokens(inner, base + tt.start_byte() as isize + 1, id, &mut i, name == "matches", whole && !name.ends_with("json"))
     }
 
     /// `inner` (at `at` in the file) as a list of expressions, else as items, else piece by piece between its top
     /// separators, a bracketed piece opened in its turn. False when nothing of it reads.
-    fn tokens(&mut self, inner: &str, at: isize, id: &str, i: &mut usize, pat: bool) -> bool {
+    /// `whole`: no piece by piece.
+    fn tokens(&mut self, inner: &str, at: isize, id: &str, i: &mut usize, pat: bool, whole: bool) -> bool {
         const HEAD: &str = "fn f(){g(";
         if !pat {
             if let Some(tree) = self.parse(&format!("{HEAD}{inner});}}")) {
@@ -512,12 +630,15 @@ impl Scan<'_> {
                 return true;
             }
         }
+        if whole {
+            return false;
+        }
         let pieces = pieces(inner);
         if pieces.len() == 1 && !pat {
             let (a, b) = pieces[0];
             let t = inner[a..b].trim();
             let lead = a + (inner[a..b].len() - inner[a..b].trim_start().len());
-            return t.len() >= 2 && "([{".contains(&t[..1]) && self.tokens(&t[1..t.len() - 1], at + lead as isize + 1, id, i, false);
+            return t.len() >= 2 && "([{".contains(&t[..1]) && self.tokens(&t[1..t.len() - 1], at + lead as isize + 1, id, i, false, false);
         }
         let mut any = false;
         for (k, (a, b)) in pieces.into_iter().enumerate() {
@@ -536,7 +657,7 @@ impl Scan<'_> {
                 }
                 break;
             }
-            any |= self.tokens(&inner[a..b], at + a as isize, id, i, false);
+            any |= self.tokens(&inner[a..b], at + a as isize, id, i, false, false);
         }
         any
     }
@@ -661,6 +782,11 @@ fn pieces(s: &str) -> Vec<(usize, usize)> {
     out
 }
 
+/// the block a node stands in, the nearest
+fn around(n: Node) -> Option<(usize, usize)> {
+    std::iter::successors(n.parent(), Node::parent).find(|p| p.kind() == "block").map(|p| (p.start_byte(), p.end_byte()))
+}
+
 fn walk(dir: &Path, rel: &str, files: &mut Vec<String>) {
     let mut es: Vec<_> = std::fs::read_dir(dir.join(rel)).unwrap().filter_map(|e| e.ok()).collect();
     es.sort_by_key(|e| e.file_name());
@@ -699,7 +825,7 @@ fn scan() {
     let mut all = String::new();
     let mut parser = Parser::new();
     parser.set_language(&tree_sitter_rust::LANGUAGE.into()).unwrap();
-    let mut sources = Sources { files: Vec::new(), macros: HashMap::new(), exported: HashSet::new(), declared: HashMap::new() };
+    let mut sources = Sources { files: Vec::new(), macros: HashMap::new(), exported: HashSet::new(), declared: HashMap::new(), packages: packages::locked(dir), links: HashMap::new(), read: HashSet::new() };
     let mut trees = Vec::new();
     for (i, f) in files.iter().enumerate() {
         let text = match std::fs::read_to_string(dir.join(f)) {
@@ -710,12 +836,11 @@ fn scan() {
             }
         };
         let tree = parser.parse(&text, None).unwrap();
-        let mut starts = vec![0];
-        starts.extend(text.bytes().enumerate().filter(|(_, b)| *b == b'\n').map(|(i, _)| i + 1));
-        sources.files.push(Source { name: format!("{prefix}{f}"), text, starts });
+        sources.files.push(Source::new(format!("{prefix}{f}"), 0, text));
         sources.collect(tree.root_node(), i);
         trees.push(tree);
     }
+    sources.link(&mut parser);
     for (i, tree) in trees.iter().enumerate() {
         sources.declared_by_calls(tree.root_node(), i);
     }
