@@ -5056,6 +5056,9 @@ work_state(w_derivations_asked_of_calls_and_ticks, open).
 work(w_shrugs_are_not_compared,
   "npm test COMPARES NO SHRUG ROW OF THE KERNEL (2026-12-24). The golden holds each relation's census without `shrug[$kernel]`, so an engine that lost the reason of an unknown, or an unknown, was green: whycheck found them by asking. Next: the census of shrugs by their first argument and reason in the golden, where both engines agree on them, and the worlds where they do not by name.").
 work_state(w_shrugs_are_not_compared, open).
+work(w_a_notebook_run_failed_once_unsaid,
+  "ONE RUN OF docs/rings/ring1-phrases.rofl.md UNDER THE TYPESCRIPT KERNEL ENDED WITH EXIT 2 AND 'nothing asked' IN CI (2026-12-24, job readers), among 252 run four at a time; 40 runs eight at a time and a whole nbcheck in the container were alike. The error went to stderr, which nbcheck threw away; it prints it now where the exit codes differ. Next: read it at the next such red.").
+work_state(w_a_notebook_run_failed_once_unsaid, open).
 work(w_rust_nalgebra_does_not_fit,
   "nalgebra ALONE DOES NOT END UNDER @rust WITHIN 9 GB (2026-12-24), nor does simba in 25 s at 2 workers (2.6 M facts, not looked into); fearless_simd (4.2 M facts) is only large. A generic function of a matrix gets each combination of types its callers make: `stands[rust](G, V, X)` over 400 impls and the ten sizes of each. Tried and taken back, for they lost calls of petgraph and nalgebra still did not end: one term for a type of every impl with its arguments left out, a caller of its own for the library, gathering a parameter's types only where the parameter itself is asked. Next: a type parameter that no body asks a method of (a dimension, a storage) is not carried from caller to callee at all.").
 work_state(w_rust_nalgebra_does_not_fit, open).

@@ -1969,7 +1969,7 @@ impl Eval {
             let peel = peel_rounds(kept, v, &self.books, &lats, &dom_edges, &HashSet::new());
             if peel.stalled {
                 let heads: HashSet<Sym> = kept.iter().map(|r| r.clause.head.rel).collect();
-                out.extend(peel.stuck.iter().copied().filter(|s| heads.contains(s)));
+                out.extend(peel.stuck.iter().map(|s| self.books.rel(*s)).filter(|s| heads.contains(s)));
             }
         }
         out

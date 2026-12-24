@@ -17119,6 +17119,7 @@ finding_note(f_a_check_nobody_ran_hid_a_picture_without_its_groups, "A GRAPH IN 
 finding(f_a_relation_of_two_arities_refused_the_js_model_in_the_browser, defect).
 recorded(f_a_relation_of_two_arities_refused_the_js_model_in_the_browser, "2026-12-23").
 addressed_by(f_a_relation_of_two_arities_refused_the_js_model_in_the_browser, "src/aggeval.ts").
+addressed_by(f_a_relation_of_two_arities_refused_the_js_model_in_the_browser, "rust/rofl/src/engine/books.rs").
 addressed_by(f_a_relation_of_two_arities_refused_the_js_model_in_the_browser, "examples/checks/two-arities.rofl").
 finding_note(f_a_relation_of_two_arities_refused_the_js_model_in_the_browser, "THE TYPESCRIPT ENGINE RANKED A RELATION BY ITS NAME AND BOOK, WITHOUT ITS ARITY, AND REFUSED @js FOR A CYCLE THAT IS NOT THERE: keyed/1 of js-text.rofl beside keyed/2 of js-walk.rofl. Mesh takes the arity, so npm test was green on Rust and the notebooks over JavaScript on the site (course 5-02) answered with a refusal. A node of the rank graph is name, book and arity; the world two_arities holds both engines to it.").
 

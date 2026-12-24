@@ -38,7 +38,8 @@ const one = async (f: string): Promise<void> => {
   if (a.ms > slow.ts.ms) slow.ts = { ms: a.ms, f };
   if (b.ms > slow.rs.ms) slow.rs = { ms: b.ms, f };
   a.out = a.out.replace(/the Rust engine refused \w+: /g, '');   // the kernel names its engine, which is the binary here
-  const why = [a.code !== b.code ? `exit: ts ${a.code}, rust ${b.code}` : null, a.out !== b.out ? `text differs at ${parted(a.out, b.out)}` : null].filter(Boolean);
+  const why = [a.code !== b.code ? `exit: ts ${a.code}, rust ${b.code}` : null, a.out !== b.out ? `text differs at ${parted(a.out, b.out)}` : null,
+    a.code !== b.code ? `said on stderr: ts ${a.err.trim().slice(-600) || '(nothing)'}\n      rust ${b.err.trim().slice(-600) || '(nothing)'}` : null].filter(Boolean);
   if (why.length) differ.push(`${f}\n    ${why.join('\n    ')}`); else alike++;
 };
 
