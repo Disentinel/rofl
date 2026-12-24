@@ -539,6 +539,10 @@ impl Scan<'_> {
         }
         self.written(a, b, id);
         let text = &src[n.start_byte()..n.end_byte()];
+        // `b"x"` is bytes and `c"x"` a CStr, no text
+        if kind.ends_with("_literal") && text.starts_with(['b', 'c']) {
+            self.fact("attr", &[&q(id), "of", &q(&text[..1])]);
+        }
         if kind == "string_literal" || kind == "raw_string_literal" {
             let inner = match (text.find('"'), text.rfind('"')) {
                 (Some(i), Some(j)) if j > i => &text[i + 1..j],
