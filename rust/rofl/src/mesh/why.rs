@@ -460,6 +460,7 @@ impl<'a> Why<'a> {
             }
             None => match self.shrug(&want) {
                 Some(t) => (t, false),
+                None if super::eval::stopped() => (format!("{SHORT}the world stopped before it was whole, so whether {want} holds is not known]\n\n"), false),
                 None => (format!("{want} does not hold; try: whynot {want}\n\n"), false),
             },
         }

@@ -72,8 +72,9 @@ pub enum M {
 #[derive(Clone, Debug)]
 pub enum Step {
     /// `at`: the premise of the rule's body it reads, for the witness. `seek`: the columns (V, U) of a row whose
-    /// interval the rule's tests hold to contain a known T, `V <= T, T < U`: only rows with V near T are read.
-    Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize, seek: Option<(usize, usize, T)> },
+    /// interval the rule's tests hold to contain a known T, `V <= T, T < U`: only rows with V near T are read. `or`: in a
+    /// rule read backwards, the other arrangements that find the same rows, one taken as it is read (`eval::cheapest`).
+    Look { arr: usize, key: Vec<T>, acts: Vec<M>, ver: Ver, neg: bool, at: usize, seek: Option<(usize, usize, T)>, or: Vec<Or> },
     /// The value of an aggregate's group, or its empty value where the group has none.
     Agg { arr: usize, key: Vec<T>, result: M, empty: Option<Val>, at: usize, agg: usize },
     Test { op: String, l: T, r: T, at: usize },
@@ -83,7 +84,47 @@ pub enum Step {
     Let { op: String, l: M, e: T, at: usize },
 }
 
+/// Another arrangement a premise is found by: as the fields of `Step::Look`.
+#[derive(Clone, Debug)]
+pub struct Or {
+    pub arr: usize,
+    pub key: Vec<T>,
+    pub acts: Vec<M>,
+}
+
+impl Plan {
+    /// The first step that reads the rows a premise has: one that finds whether a row is there is not it.
+    pub fn first(&self) -> Option<&Step> {
+        self.steps.iter().find(|s| matches!(s, Step::Look { neg: false, acts, .. } if !acts.is_empty()))
+    }
+}
+
 impl Step {
+    /// The variables the step matches against, looks up by or computes with.
+    fn reads(&self, out: &mut Vec<u16>) {
+        let of = |ms: &[M], out: &mut Vec<u16>| ms.iter().for_each(|m| match m {
+            M::Bind(v) | M::Eq(v) => out.push(*v),
+            M::Is(_) => {}
+            M::Pat(t, _) => t.vars(out),
+        });
+        match self {
+            Step::Look { key, acts, .. } => {
+                key.iter().for_each(|t| t.vars(out));
+                of(acts, out);
+            }
+            Step::Agg { key, result, .. } => {
+                key.iter().for_each(|t| t.vars(out));
+                of(std::slice::from_ref(result), out);
+            }
+            Step::Test { l, r, .. } => [l, r].into_iter().for_each(|t| t.vars(out)),
+            Step::Tree { args, .. } => args.iter().for_each(|t| t.vars(out)),
+            Step::Let { l, e, .. } => {
+                e.vars(out);
+                of(std::slice::from_ref(l), out);
+            }
+        }
+    }
+
     /// The premise of the rule's body the step reads.
     pub fn at(&self) -> usize {
         match self {
@@ -94,6 +135,17 @@ impl Step {
 
 /// The world is kept live: a change given after its fixpoint is evaluated by delta.
 pub static LIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The world takes its changes without its derivations: what may still stand is found by its rules, read backwards.
+pub static BACK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A rule read backwards: from a fact it may conclude to the derivations of it. How each column of the fact matches the
+/// head, and the plans of the whole body from there, one from each premise the head says a key of: which of them reads
+/// least is known when the fact is.
+pub struct Back {
+    pub head: Vec<M>,
+    pub plans: Vec<usize>,
+}
 
 #[derive(Clone, Debug)]
 pub struct Plan {
@@ -258,6 +310,21 @@ pub struct Program {
     pub derived_by: Option<usize>,
     /// The same of what the rules stage for the next tick, which reads it beside its own.
     pub derived_next: Option<usize>,
+    /// By relation, the rules concluding it read backwards (`BACK`).
+    pub back: Vec<Vec<Back>>,
+    /// By plan read backwards that finds a fact only by matching the rows its last premise reads, no key naming it
+    /// whole: the plan that reads them once for every fact alike in what is known, and what that is.
+    pub alike: crate::mesh::HashMap<usize, (usize, Vec<u16>)>,
+    /// By plan of a change (`BACK`): the same from the same row with another premise looked up first. Which reads least
+    /// is known when the row is: an argument's place finds every call that has one, its function's name a few.
+    pub ways: crate::mesh::HashMap<usize, Vec<usize>>,
+    /// The facts given of relations rules conclude too, by id: in a world taken without derivations (`BACK`).
+    pub given: std::sync::RwLock<crate::mesh::HashSet<u64>>,
+    /// The relations a fact of which keeps which derivation it stands on, by a hash of two bytes (`eval::stand`): of a
+    /// recursion, in a world kept without derivations. Empty where none does.
+    pub stands: Vec<bool>,
+    /// Of each rule, a number its text gives, and the variables its positive premises and its head bind.
+    pub said: Vec<(u64, Vec<u16>)>,
     /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
     pub rec: Vec<bool>,
     /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
@@ -346,6 +413,10 @@ pub struct Program {
     pub held_holes: crate::mesh::HashSet<(usize, Vec<Val>)>,
     /// Per relation, whether any worker stored an unknown row of it: a read of one never so is a plain read.
     pub unk_rows: Vec<std::sync::atomic::AtomicBool>,
+    /// Of each relation, whether a rule of it met a hole or an unknown, whatever came of it.
+    pub met: Vec<std::sync::atomic::AtomicBool>,
+    /// Of each relation, the hash in no order of the rows a hole left unknown.
+    pub unk_sum: Vec<std::sync::atomic::AtomicU64>,
     /// The relations a rule with an aggregate concludes: a cell's value.
     pub agg_heads: crate::mesh::HashSet<usize>,
     /// A subsumptive cell in conflict: its parties, the values its dominance is no order over.
@@ -1382,8 +1453,14 @@ impl Program {
                 }
             }
         }
+        let back = BACK.load(std::sync::atomic::Ordering::Relaxed);
+        if back {
+            p.backs()?;
+        }
         p.make_stores();
         p.plans.clear();
+        p.ways.clear();
+        p.alike.clear();
         p.naive.iter_mut().for_each(Vec::clear);
         p.rels.iter_mut().for_each(|r| {
             r.deltas.clear();
@@ -1391,6 +1468,9 @@ impl Program {
         });
         for r in 0..p.rules.len() {
             p.plan_rule(r)?;
+        }
+        if back {
+            p.back = p.backs()?;
         }
         if p.arrs.iter().any(|a| a.store == usize::MAX) {
             return Err("a rule read by a key the first planning did not".into());
@@ -1410,6 +1490,19 @@ impl Program {
             a.open = p.rels[a.rel].open;
         }
         Ok(p)
+    }
+
+    /// Each fact of a recursion says from now on which derivation it stands on.
+    pub fn standing(&mut self) {
+        self.stands = self.rec.clone();
+        self.said = self.rules.iter().map(|r| {
+            let mut vs = Vec::new();
+            r.head.args.iter().for_each(|t| t.vars(&mut vs));
+            r.body.iter().for_each(|b| if let B::Pos(a) = b { a.args.iter().for_each(|t| t.vars(&mut vs)) });
+            vs.sort_unstable();
+            vs.dedup();
+            (r.text.bytes().fold(0xcbf2_9ce4_8422_2325, |h: u64, b| (h ^ b as u64).wrapping_mul(0x0000_0100_0000_01b3)), vs)
+        }).collect();
     }
 
     /// Whether stratum `s` is given cells a layer of the data at a time.
@@ -2036,6 +2129,7 @@ impl Program {
                 self.plans.push(plan);
                 let k = self.plans.len() - 1;
                 self.rels[a.rel].deltas.push(k);
+                self.ways_of(k, r, i, Some(i))?;
             }
         }
         let live = LIVE.load(std::sync::atomic::Ordering::Relaxed);
@@ -2050,6 +2144,7 @@ impl Program {
                 self.plans.push(plan);
                 let k = self.plans.len() - 1;
                 self.rels[read].deltas.push(k);
+                self.ways_of(k, r, i, Some(i))?;
             }
         }
         if live {
@@ -2060,9 +2155,87 @@ impl Program {
                 self.plans.push(plan);
                 let k = self.plans.len() - 1;
                 self.rels[a.rel].negs.push(k);
+                self.ways_of(k, r, i, Some(0))?;
             }
         }
         Ok(())
+    }
+
+    /// `alike` of plan `p`, read backwards with `known` of the head.
+    fn alike_of(&mut self, p: usize, known: &[bool]) -> Result<(), String> {
+        let plan = &self.plans[p];
+        let (rule, first, ats): (usize, Option<usize>, Vec<usize>) = (plan.rule, plan.first().map(Step::at), plan.steps.iter().map(Step::at).collect());
+        let Some(last) = plan.steps.iter().rposition(|s| matches!(s, Step::Look { neg: false, .. } | Step::Tree { neg: false, .. })) else { return Ok(()) };
+        let Step::Look { key, .. } = &plan.steps[last] else { return Ok(()) };
+        let mut read = Vec::new();
+        key.iter().for_each(|t| t.vars(&mut read));
+        plan.steps[..last].iter().for_each(|s| s.reads(&mut read));
+        let unsaid: Vec<u16> = (0..known.len() as u16).filter(|v| known[*v as usize] && !read.contains(v)).collect();
+        if unsaid.is_empty() {
+            return Ok(());
+        }
+        let once = self.plan_from(rule, None, None, true, first, &unsaid)?;
+        if once.steps.iter().map(Step::at).ne(ats) {
+            return Ok(());
+        }
+        self.plans.push(once);
+        self.alike.insert(p, (self.plans.len() - 1, (0..known.len() as u16).filter(|v| known[*v as usize] && !unsaid.contains(v)).collect()));
+        Ok(())
+    }
+
+    /// The premises plan `p` could look up first instead of the one it does, `known` what is bound before.
+    fn other_firsts(&self, p: usize, known: &[bool]) -> Vec<usize> {
+        let plan = &self.plans[p];
+        let Some(first) = plan.first().map(Step::at) else { return Vec::new() };
+        let body = &self.rules[plan.rule].body;
+        (0..body.len())
+            .filter(|&j| j != first && !(plan.src.is_some() && j == plan.src_at) && matches!(&body[j], B::Pos(a) if self.rels[a.rel].tree.is_none() && a.args.iter().any(|t| !matches!(t, T::Const(_)) && t.bound(known)) && !a.args.iter().all(|t| t.bound(known))))
+            .collect()
+    }
+
+    /// The other ways of plan `p`, of rule `r` from premise `src`, in a world that takes its changes by them.
+    fn ways_of(&mut self, p: usize, r: usize, src: usize, delta: Option<usize>) -> Result<(), String> {
+        if !BACK.load(std::sync::atomic::Ordering::Relaxed) {
+            return Ok(());
+        }
+        let mut known = vec![false; self.rules[r].nvars];
+        match &self.rules[r].body[src] {
+            B::Pos(a) | B::Neg(a) => a.args.iter().for_each(|t| t.bind(&mut known)),
+            B::Agg(_, args) => args.iter().for_each(|t| t.bind(&mut known)),
+            B::Op(..) => {}
+        }
+        for j in self.other_firsts(p, &known) {
+            let plan = self.plan_from(r, Some(src), delta, false, Some(j), &[])?;
+            self.plans.push(plan);
+            let k = self.plans.len() - 1;
+            self.ways.entry(p).or_default().push(k);
+        }
+        Ok(())
+    }
+
+    /// Every rule read backwards, by the relation it concludes.
+    fn backs(&mut self) -> Result<Vec<Vec<Back>>, String> {
+        let mut out: Vec<Vec<Back>> = self.rels.iter().map(|_| Vec::new()).collect();
+        for r in 0..self.rules.len() {
+            let whole = self.plan_from(r, None, None, true, None, &[])?;
+            self.plans.push(whole);
+            let mut plans = vec![self.plans.len() - 1];
+            let mut known = vec![false; self.rules[r].nvars];
+            self.rules[r].head.args.iter().for_each(|t| t.bind(&mut known));
+            for j in self.other_firsts(plans[0], &known) {
+                let plan = self.plan_from(r, None, None, true, Some(j), &[])?;
+                self.plans.push(plan);
+                plans.push(self.plans.len() - 1);
+            }
+            for &p in &plans {
+                self.alike_of(p, &known)?;
+            }
+            let head = &self.rules[r].head;
+            let cols: Vec<usize> = (0..head.args.len()).collect();
+            let m = Self::matches(&head.args, &cols, &mut vec![false; self.rules[r].nvars]);
+            out[head.rel].push(Back { head: m, plans });
+        }
+        Ok(out)
     }
 
     /// How each column of a row read matches, given what is bound; binds what it matches.
@@ -2127,6 +2300,13 @@ impl Program {
 
     /// The plan starting at premise `src`; `delta` is the premise whose new facts it starts from, None for all.
     fn plan(&mut self, r: usize, src: Option<usize>, delta: Option<usize>) -> Result<Plan, String> {
+        self.plan_from(r, src, delta, false, None, &[])
+    }
+
+    /// The same; `back`: started at a fact of the head, whose variables are known, read as a change left the world, and
+    /// the premise it looks up first where that is said.
+    fn plan_from(&mut self, r: usize, src: Option<usize>, delta: Option<usize>, back: bool, mut first: Option<usize>, unsaid: &[u16]) -> Result<Plan, String> {
+        let chosen = first;
         let rule = &self.rules[r];
         let body = rule.body.clone();
         let head = rule.head.clone();
@@ -2150,6 +2330,10 @@ impl Program {
             count[v as usize] += 1;
         }
         let mut bound = vec![false; nvars];
+        if back {
+            head.args.iter().for_each(|t| t.bind(&mut bound));
+            unsaid.iter().for_each(|&v| bound[v as usize] = false);
+        }
         // (a plan started at a negated premise checks it again: a row of it like the one taken out may still be there)
         let mut left: Vec<usize> = (0..body.len()).filter(|i| Some(*i) != src || matches!(body[*i], B::Neg(_))).collect();
         let mut steps = Vec::new();
@@ -2171,7 +2355,9 @@ impl Program {
             }
             (a.rel, acts)
         });
+        let given = bound.clone();
         let ver = |j: usize| match delta {
+            None if back => Ver::New,
             None => Ver::All,
             Some(d) if j < d => Ver::New,
             Some(_) => Ver::Old,
@@ -2200,7 +2386,7 @@ impl Program {
                         // a column partly bound is matched in the rows its key finds
                         let rest: Vec<usize> = perm[nk..].to_vec();
                         let acts = if rest.iter().any(|&c| matches!(a.args[c], T::Func(..))) { Self::matches(&a.args, &rest, &mut bound.clone()) } else { Vec::new() };
-                        steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j, seek: None });
+                        steps.push(Step::Look { arr, key, acts, ver: Ver::All, neg: true, at: j, seek: None, or: Vec::new() });
                     }
                     B::Agg(i, args) if args[..args.len() - 1].iter().all(|t| t.bound(&bound)) && self.aggs[*i].share.as_ref().is_none_or(|(t, _)| t.bound(&bound)) => {
                         let ag = &self.aggs[*i];
@@ -2234,7 +2420,9 @@ impl Program {
             }
             // the positive premise with the most variables bound, then not a walk down a tree from an ancestor (every
             // descendant), then the most constants, the first written on a tie
-            let mut best: Option<(usize, (usize, bool, usize))> = None;
+            // (of a rule read from a fact, among as many bound, one that takes a value a premise before it brought: one
+            // that takes only what the fact says is the same rows again for each row before it)
+            let mut best: Option<(usize, (usize, bool, bool, usize))> = None;
             // an aggregate whose groups no premise binds reads its values as a relation, every group
             let pos_left = left.iter().any(|&x| matches!(body[x], B::Pos(_)));
             let as_atom = |b: &B| -> Option<Atom> {
@@ -2249,11 +2437,19 @@ impl Program {
                 if let Some(a) = as_atom(&body[j]) {
                     let c = a.args.iter().filter(|t| matches!(t, T::Const(_))).count();
                     let down = self.rels[a.rel].tree.is_some() && a.args[0].bound(&bound) && !a.args[1].bound(&bound);
-                    let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, !down, c);
+                    let joins = (back || chosen.is_some()) && a.args.iter().any(|t| t.bound(&bound) && !t.bound(&given));
+                    let n = (a.args.iter().filter(|t| t.bound(&bound)).count() - c, joins, !down, c);
                     if best.is_none_or(|(_, bn)| n > bn) {
                         best = Some((k, n));
                     }
                 }
+            }
+            // (a premise with nothing left to bind is a check, before any that is looked up first)
+            let check = |x: &usize| matches!(&body[*x], B::Pos(a) if !a.args.is_empty() && self.rels[a.rel].tree.is_none() && a.args.iter().all(|t| t.bound(&bound)));
+            if let Some(k) = left.iter().position(check).filter(|_| back || chosen.is_some()) {
+                best = Some((k, (0, false, true, 0)));
+            } else if let Some(k) = first.take().and_then(|j| left.iter().position(|&x| x == j)) {
+                best = Some((k, (0, false, true, 0)));
             }
             let Some((k, _)) = best else {
                 return Err(format!("a variable is never bound: {text}"));
@@ -2268,13 +2464,22 @@ impl Program {
                 continue;
             }
             let keycols: Vec<usize> = (0..a.args.len()).filter(|&c| a.args[c].bound(&bound)).collect();
-            let arr = self.arr(a.rel, keycols);
+            let whole = self.arr(a.rel, keycols.clone());
+            let or: Vec<Or> = if back || chosen.is_some() { self.rels[a.rel].arrs.clone() } else { Vec::new() }
+                .into_iter()
+                .filter(|&x| x != whole && !self.arrs[x].key.is_empty() && self.arrs[x].key.iter().all(|c| keycols.contains(c)))
+                .map(|arr| {
+                    let (nk, perm) = (self.arrs[arr].key.len(), self.perm(arr));
+                    Or { arr, key: perm[..nk].iter().map(|&c| a.args[c].clone()).collect(), acts: Self::matches(&a.args, &perm[nk..], &mut bound.clone()) }
+                })
+                .collect();
+            let arr = whole;
             let nk = self.arrs[arr].key.len();
             let perm = self.perm(arr);
             let key = perm[..nk].iter().map(|&c| a.args[c].clone()).collect();
             let seek = Self::seek(&a.args, &body, &bound, &count);
             let acts = Self::matches(&a.args, &perm[nk..], &mut bound);
-            steps.push(Step::Look { arr, key, acts, ver: ver(j), neg: false, at: j, seek });
+            steps.push(Step::Look { arr, key, acts, ver: ver(j), neg: false, at: j, seek, or });
         }
         if !head.args.iter().all(|t| t.bound(&bound)) {
             return Err(format!("a variable of the head is never bound: {text}"));
