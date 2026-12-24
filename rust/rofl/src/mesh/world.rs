@@ -7,7 +7,7 @@ use crate::mesh::val::{self, Val};
 use crate::reflect::{BodyElem, Lit, Temporal};
 use crate::term::{Heap, TermK};
 use std::collections::{BTreeMap, BTreeSet};
-use crate::mesh::HashMap;
+use hashbrown::HashTable;
 
 pub struct World {
     pub rules: Vec<RRule>,
@@ -66,33 +66,45 @@ pub static DOOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::
 pub static JSON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static PROMISES: crate::mesh::Slot<Vec<Promise>> = crate::mesh::Slot::new();
 
-/// THE PROMISES BROKEN, as the current engine words the first (`crate::structure`): a function's key with two values,
-/// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
-/// Whether parent-child rows make a forest: one parent a node, and no cycle; the texts are made only where not.
-fn tree_holds(rows: &[&[Val]]) -> bool {
-    let mut up: HashMap<Val, Val> = HashMap::with_capacity_and_hasher(rows.len(), Default::default());
-    for r in rows {
-        if *up.entry(r[1]).or_insert(r[0]) != r[0] {
-            return false;
+/// The first row of each key, by its number: five bytes a row, the rows read where they lie.
+fn first_rows(rows: &[Val], ar: usize, key: &[usize], mut again: impl FnMut(&[Val], &[Val]) -> bool) -> Option<HashTable<u32>> {
+    let at = |i: u32| &rows[i as usize * ar..][..ar];
+    let hash = |r: &[Val]| val::fin(key.iter().fold(7, |h, &k| val::mix(h, r[k])));
+    let mut seen: HashTable<u32> = HashTable::with_capacity(rows.len() / ar);
+    for (i, r) in rows.chunks(ar).enumerate() {
+        match seen.find(hash(r), |&j| key.iter().all(|&k| at(j)[k] == r[k])) {
+            Some(&j) if !again(at(j), r) => return None,
+            Some(_) => {}
+            None => {
+                seen.insert_unique(hash(r), i as u32, |&j| hash(at(j)));
+            }
         }
     }
-    let mut mark: HashMap<Val, usize> = HashMap::with_capacity_and_hasher(up.len(), Default::default());
-    for (stamp, &n) in up.keys().enumerate() {
-        let mut x = Some(n);
+    Some(seen)
+}
+
+/// Whether parent-child rows make a forest: one parent a node, and no cycle; the texts are made only where not.
+fn tree_holds(rows: &[Val]) -> bool {
+    let Some(up) = first_rows(rows, 2, &[1], |a, b| a[0] == b[0]) else { return false };
+    let row_of = |c: Val| up.find(val::fin(val::mix(7, c)), |&j| rows[j as usize * 2 + 1] == c).copied();
+    // by row, the walk that came to its child first
+    let mut mark = vec![0u32; rows.len() / 2];
+    for i in 0..mark.len() as u32 {
+        let mut x = row_of(rows[i as usize * 2 + 1]);
         while let Some(y) = x {
-            match mark.get(&y) {
-                Some(&m) if m == stamp => return false,
-                Some(_) => break,
-                None => {
-                    mark.insert(y, stamp);
-                    x = up.get(&y).copied();
-                }
+            match mark[y as usize] {
+                0 => mark[y as usize] = i + 1,
+                m if m == i + 1 => return false,
+                _ => break,
             }
+            x = row_of(rows[y as usize * 2]);
         }
     }
     true
 }
 
+/// THE PROMISES BROKEN, as the current engine words the first (`crate::structure`): a function's key with two values,
+/// a tree's child with two parents, then a node its own ancestor; the smallest by canonical text, the first book by name.
 pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
     let d = val::dict();
     let canon = |v: Val| {
@@ -113,14 +125,17 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
         books.sort_by_key(|(n, _, _)| n.split('[').nth(1).unwrap_or("").trim_end_matches(']').to_string());
         for (name, ar, rows) in books {
             let book = name.split('[').nth(1).unwrap_or("").trim_end_matches(']');
-            let rows: Vec<&[Val]> = rows.chunks(ar.max(1)).collect();
+            let holds = match p.tree {
+                _ if rows.is_empty() || ar == 0 => true,
+                true => ar != 2 || tree_holds(rows) || brk!("tree_check_off" => true; false),
+                false => brk!("function_check_off" => true; false) || first_rows(rows, ar, &p.key, |a, b| p.to.iter().all(|&k| a[k] == b[k])).is_some(),
+            };
+            if holds {
+                continue;
+            }
+            let rows: Vec<&[Val]> = rows.chunks(ar).collect();
             let text = |r: &[Val], at: &[usize]| at.iter().map(|i| canon(r[*i])).collect::<Vec<_>>().join(", ");
             if !p.tree {
-                let mut seen: HashMap<Vec<Val>, Vec<Val>> = HashMap::default();
-                let pick = |r: &[Val], at: &[usize]| at.iter().map(|&i| r[i]).collect::<Vec<Val>>();
-                if brk!("function_check_off" => true; false) || rows.iter().all(|r| *seen.entry(pick(r, &p.key)).or_insert_with(|| pick(r, &p.to)) == pick(r, &p.to)) {
-                    continue;
-                }
                 let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
                 for r in &rows {
                     by.entry(text(r, &p.key)).or_default().insert(text(r, &p.to));
@@ -130,9 +145,6 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
                     let v: Vec<&String> = v.iter().collect();
                     return Some(format!("program rejected: function {}: key ({k}) has two values in the book {book}: ({}) and ({}){}", p.rel, v[0], v[1], more(bad.len(), "key breaks it too", "keys break it too")));
                 }
-                continue;
-            }
-            if ar != 2 || tree_holds(&rows) || brk!("tree_check_off" => true; false) {
                 continue;
             }
             let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
