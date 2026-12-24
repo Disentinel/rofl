@@ -5,7 +5,7 @@
 dts_line(why,dts_x(c),1,"dts_x[main](c)  <= r50ef4197 @tick 1").
 dts_line(why,dts_x(c),2,"  dts_w[main](a,c)  <= r6237656d @tick 0 [past tick]").
 dts_line(why_all,dts_n(2),1,"dts_n[main](2)  <= r4a4c3f99 @tick 1").
-dts_line(why_all,dts_n(2),2,"  count(?D : dts_w[main](a,?D)) = 2 [aggregate: 2 members, sealed dts_w@1]").
+dts_line(why_all,dts_n(2),2,"  count(?D : dts_w[main](a,?D)) = 2 [aggregate: 2 members, sealed dts_w]").
 dts_line(why_all,dts_n(2),3,"    #1 (b) h=3").
 dts_line(why_all,dts_n(2),4,"      dts_w[main](a,b)  <= r4beb43fc @tick 0 [past tick]").
 dts_line(why_all,dts_n(2),5,"    #2 (c) h=4").

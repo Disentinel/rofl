@@ -26,12 +26,12 @@ mod store;
 pub use store::Words;
 mod survey;
 mod tree;
-mod val;
+pub(crate) mod val;
 mod wfs;
-mod why;
+pub(crate) mod why;
 pub use why::UNGROUND;
 mod whynot;
-mod wn;
+pub(crate) mod wn;
 mod world;
 pub use world::LEDGERS;
 
@@ -182,7 +182,7 @@ struct Scope {
     past_holes: Option<std::sync::Arc<crate::mesh::HashSet<(val::Val, val::Val)>>>,
     past: Option<std::sync::Arc<crate::mesh::HashMap<String, String>>>,
     tags: std::collections::BTreeMap<String, String>,
-    sealed: bool,
+    labels: bool,
     hold: bool,
     held: Option<held::Held>,
 }
@@ -230,7 +230,7 @@ impl Scope {
             x.profile = eval::PROFILE.swap(x.profile, Relaxed);
             x.procs = eval::PROCS.swap(x.procs, Relaxed);
             x.promise_broke = eval::PROMISE_BROKE.swap(x.promise_broke, Relaxed);
-            x.sealed = why::SEALED.swap(x.sealed, Relaxed);
+            x.labels = label::ON.swap(x.labels, Relaxed);
         };
         m(&mut with);
         with
@@ -514,8 +514,12 @@ fn tell_whys(s: &mut crate::session::Session, prog: &Program, shards: &[Shard], 
             let lit = s.eval.parse_lit(q)?;
             let held = wn::unfold(&mut s.eval, prog, shards, &lit).ok_or_else(|| q.clone())?;
             if !held.subs.is_empty() || !held.unknown.is_empty() || held.wall.is_some() {
-                said = (held::why_called(prog, shards, &[], at, s, &lit, *all, 0, &mut Default::default()).ok_or_else(|| q.clone())?, true);
+                said = (held::why_called(prog, shards, &[], at, s, &lit, *all).ok_or_else(|| q.clone())?, true);
             }
+        } else if said.1 && crate::session::reads_open(&said.0) {
+            let told = |s: &mut crate::session::Session, l: &crate::reflect::Lit| wn::unfolds(prog, s.eval.h.name(l.rel)).then(|| held::why_called(prog, shards, &[], at, s, l, *all)).flatten();
+            let whole = if s.on_demand(q) { let lit = s.eval.parse_lit(q)?; told(s, &lit) } else { None };
+            said.0 = whole.unwrap_or_else(|| s.closed(&said.0, told));
         }
         told.push(((q.clone(), *all), said));
     }
@@ -614,7 +618,7 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     if !prog.wit {
         return None;
     }
-    let after = world::load(files, &[l.to_string()], None).ok()?;
+    let after = world::load(files, &[l.to_string()], None).ok().filter(|w| w.not_given.is_empty())?;
     let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
         fs.iter().flat_map(|(n, a, rows)| {
             let a = *a;
@@ -861,6 +865,7 @@ pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
     why::PAST.swap(None);
     // (a file read alone to see what it says, an edited one, set the promises to its own)
     world::PROMISES.swap(None);
+    label::ON.store(false, std::sync::atomic::Ordering::Relaxed);
     main(args);
     HANDED.lock().unwrap().take()
 }
@@ -898,8 +903,10 @@ pub fn policy(e: crate::engine::Eval) -> crate::engine::Eval {
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let f = crate::tmp::at(&format!("rofl-tick-{n}.rofl"));
         let cf = crate::tmp::at(&format!("rofl-tick-{n}.carried"));
-        // (the derivations a counting tag staged are no fact of the session's store)
-        let counts: Vec<&[u8]> = st.staged.split_inclusive(|b| *b == b'\n').filter(|l| l.windows(STAGED_COUNT.len()).any(|w| w == STAGED_COUNT.as_bytes())).collect();
+        // (the derivations a counting tag staged are no fact of the session's store; the values staged into a lattice
+        // are contributions a whynot tells)
+        let lattice = |l: &[u8]| std::str::from_utf8(l).ok().and_then(|l| l.split(['(', '[']).next()).and_then(|n| e.h.syms.find(n.trim())).is_some_and(|n| e.lat.algebra(n).cell.is_some());
+        let counts: Vec<&[u8]> = st.staged.split_inclusive(|b| *b == b'\n').filter(|l| l.windows(STAGED_COUNT.len()).any(|w| w == STAGED_COUNT.as_bytes()) || lattice(l)).collect();
         put(&f, counts.concat());
         put(&cf, &st.carried);
         (f, cf, st.at)
@@ -1336,11 +1343,17 @@ pub fn main(args: Vec<String>) {
     // (an ask comes here where the rows do not answer it: of a relation answered on demand)
     let in_place_tried = raise && (!whys.is_empty() || !whynots.is_empty() || questions.iter().any(|q| !q.starts_with("scan_failed")));
     world::SKIM.store(in_place_tried, std::sync::atomic::Ordering::Relaxed);
+    *world::GIVEN_ONCE.lock().unwrap() = resume_from.as_deref().filter(|_| in_place_tried).and_then(|f| image::read(f).ok()).and_then(|img| resume::given(img.state_in_place()).ok()).unwrap_or_default();
     let whole = (HAND.load(std::sync::atomic::Ordering::Relaxed) && fill) || (!whys.is_empty() && !in_place_tried) || explain || cells_child.is_some() || profile_child.is_some() || strata;
     world::SESSION_WHOLE.store(whole, std::sync::atomic::Ordering::Relaxed);
+    let mut fed_out = Vec::new();
     let (mut facts, mut rules): (Vec<(String, usize, Vec<u64>)>, Vec<plan::RRule>) = if use_world {
         *world::ASKED.lock().unwrap() = asks_given.clone();
-        let mut w = world::load(&files, &retract, staged.is_some().then_some(false));
+        let mut w = world::load(&files, &retract, staged.is_some().then_some(false)).and_then(|w| match w.not_given.first() {
+            Some((said, ..)) if below.is_empty() => Err(format!("retract {said}")),
+            _ => Ok(w),
+        });
+        fed_out = w.as_mut().map(|w| std::mem::take(&mut w.not_given)).unwrap_or_default();
         if let Ok(w) = &mut w {
             called = w.session.eval.view_names();
             // (and those a declaration keeps no rows of: that there are none is no answer)
@@ -1467,9 +1480,14 @@ pub fn main(args: Vec<String>) {
     } else {
         read_texts(&files, workers)
     };
+    let mut staged_said = staged_in.clone();
     if let Some(f) = staged_counts.filter(|f| !text_of_file(f).is_empty()) {
         match staged_facts(&f) {
-            Ok(more) => facts.extend(more),
+            Ok(more) => {
+                let (counts, values): (Vec<_>, Vec<_>) = more.into_iter().partition(|x| x.0.contains("@count["));
+                facts.extend(counts);
+                staged_said = values.into_iter().map(|(n, _, rows)| (n, rows)).collect();
+            }
             Err(e) => quit(2, format!("refused: {e}")),
         }
     }
@@ -1491,6 +1509,17 @@ pub fn main(args: Vec<String>) {
             Err(e) => {
                 quit(2, format!("refused: below: {f}: {e}"));
             }
+        }
+    }
+    for (said, rel, row) in &fed_out {
+        let mut out = false;
+        for (_, a, rows) in fed_below.iter_mut().filter(|x| x.0 == *rel && x.1 == row.len() && x.1 > 0) {
+            let kept: Vec<u64> = rows.chunks(*a).filter(|r| r != row).flatten().copied().collect();
+            out |= kept.len() < rows.len();
+            *rows = kept;
+        }
+        if !out {
+            quit(2, format!("refused: retract {said}"));
         }
     }
     facts.extend(fed_below.iter().cloned());
@@ -1836,7 +1865,6 @@ pub fn main(args: Vec<String>) {
             p.edges_on = shrug_child.is_some() || reads_shrug;
             // a why asked of a sealed world is answered all the same, as the current engine derives it again
             let sealed = facts.iter().any(|(n, a, rows)| n == "sealed[main]" && *a == 1 && rows.iter().any(|v| d.text(*v).as_deref() == Some("provenance")));
-            why::SEALED.store(sealed, std::sync::atomic::Ordering::Relaxed);
             // a derivation is kept only where this run reads one: a why, a whynot, a cell's members, a change taken
             // by delta, an excise, rules that read derivations as facts, a dominance's refusals. Kept for no reader
             // they cost more than the rows (vs_platform -w16: 18.2 GB against 7.7 GB)
@@ -2340,7 +2368,7 @@ pub fn main(args: Vec<String>) {
     let judge_shrug = shrug_child.is_none() && cells_child.is_none() && wfs_child.is_none() && ds_child.is_none() && below_of.is_none() && shrug::judged(&rules);
     // a declared function's rows are set against its promise as they are let go; a tree's are kept for its walk
     let keep_promises = knob("MESH_KEEP_PROMISES").is_some();
-    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]")).collect();
+    let mut shown: Vec<bool> = prog.rels.iter().map(|r| print.contains(&r.name) || (ticks > 0 && (r.name.contains("@next[") || r.name == "agg_cell[$kernel]" || r.name == "derived_by[$kernel]")) || r.name == "hole[$kernel]" || r.name == "$book_missing[$kernel]" || (explain && r.name == "explain_request[main]")).collect();
     for r in &prog.rels {
         if let Some(f) = r.fin {
             shown[f] |= print.contains(&r.name);
@@ -3439,7 +3467,7 @@ pub fn main(args: Vec<String>) {
     }
     if ticks > 0 && staged.is_some() && next_holes.lock().unwrap().is_empty() {
         let out: std::collections::BTreeMap<String, Vec<u64>> = prog.rels.iter().enumerate().filter_map(|(i, r)| {
-            let name = r.name.split_once("@next[").map(|(n, b)| format!("{n}[{b}"))?;
+            let name = r.name.split_once("@next[").filter(|_| prog.derived_next != Some(i)).map(|(n, b)| format!("{n}[{b}"))?;
             let mut rs: Vec<&[u64]> = results[i].2.chunks(r.arity.max(1)).collect();
             rs.sort();
             Some((name, rs.concat())).filter(|x| !x.1.is_empty())
@@ -3671,7 +3699,7 @@ pub fn main(args: Vec<String>) {
     if !whynots.is_empty() && !explain {
         if let Some(s) = session.as_mut() {
             let sets = kept_sets.lock().unwrap();
-            native = walk_whynots(s, &prog, &Shard::of(&sets), &unk_rows.lock().unwrap(), &staged_in, &whynots, &bounds);
+            native = walk_whynots(s, &prog, &Shard::of(&sets), &unk_rows.lock().unwrap(), &staged_said, &whynots, &bounds);
         }
     }
     if (hand && fill) || !whys.is_empty() || explain {
@@ -3683,14 +3711,16 @@ pub fn main(args: Vec<String>) {
                 let shards = Shard::of(&held_sets);
                 whynot::fill(s, &prog, &shards, &staged_in);
             }
-            whynot::unknowns(s, &prog, &unk_rows.lock().unwrap());
             let held_sets = kept_sets.lock().unwrap();
             let shards = Shard::of(&held_sets);
+            whynot::unknowns(s, &prog, &shards, &unk_rows.lock().unwrap());
             whynot::vias(s, &prog, &shards);
             whynot::marks(s, &prog);
         }
     }
-    if hand && !excises.is_empty() && staged.is_none() && ticks == 0 && !cut {
+    // (the delta follows what holds: a world with an unknown, whose reasons change too, is evaluated again without the fact)
+    let known = unk_rows.lock().unwrap().iter().all(|x| x.1.is_empty()) && prog.hole.is_none_or(|h| results[prog.rels[h].fin.unwrap_or(h)].0 == 0);
+    if hand && !excises.is_empty() && staged.is_none() && ticks == 0 && !cut && known && below.is_empty() {
         let sets = kept_sets.lock().unwrap();
         let told: Vec<Excised> = excises.iter().map(|l| (l.clone(), excised(&prog, &sets, &files, &base0, l))).collect();
         *HANDED_EXCISE.lock().unwrap() = told;
@@ -3730,7 +3760,7 @@ pub fn main(args: Vec<String>) {
             let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).cloned().collect();
             if !asked.is_empty() && s.eval.held.is_none() {
                 let tags = why::TAGS.lock().unwrap().clone();
-                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, aged, tags, staged: Default::default(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) }));
+                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, aged, tags, staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) }));
                 let told: Vec<Told> = asked.into_iter().filter_map(|q| s.ask(&q).ok().map(|a| (q, a, Vec::new()))).collect();
                 s.eval.held = None;
                 HANDED_ASK.lock().unwrap().extend(told);
@@ -3866,7 +3896,7 @@ pub fn main(args: Vec<String>) {
         });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) });
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_said.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }
@@ -3925,7 +3955,7 @@ pub fn main(args: Vec<String>) {
         let d = val::dict();
         let mut out = String::new();
         for (i, r) in prog.rels.iter().enumerate() {
-            let Some(name) = r.name.split_once("@next[").map(|(n, b)| format!("{n}[{b}")) else { continue };
+            let Some(name) = r.name.split_once("@next[").filter(|_| prog.derived_next != Some(i)).map(|(n, b)| format!("{n}[{b}")) else { continue };
             if r.arity == 0 {
                 if results[i].0 > 0 {
                     out.push_str(&format!("{name}().\n"));
@@ -3992,7 +4022,7 @@ pub fn main(args: Vec<String>) {
             let sets = kept_sets.lock().unwrap();
             let shards = Shard::of(&sets);
             let places = why::At::of_shards(&shards);
-            for (i, r) in prog.rels.iter().enumerate().filter(|(_, r)| r.name.contains("@next[")) {
+            for (i, r) in prog.rels.iter().enumerate().filter(|(i, r)| r.name.contains("@next[") && prog.derived_next != Some(*i)) {
                 for row in results[i].2.chunks(r.arity.max(1)).filter(|_| r.arity > 0) {
                     let t = why::text(&prog, i, row);
                     for all in [false, true] {
@@ -4006,6 +4036,8 @@ pub fn main(args: Vec<String>) {
         }
         // the cells of this tick's aggregates stay, named by their tick
         let cf = crate::tmp::at(&format!("mesh-carried-{ticks}"));
+        // what derived the facts of the ticks so far, and what staged those of the next
+        let fired: Vec<u64> = [prog.derived_by, prog.derived_next].into_iter().flatten().flat_map(|i| results[i].2.iter().copied()).collect();
         // and the facts themselves, unknown in the next tick
         let mut unknown: std::collections::BTreeMap<(String, usize), Vec<u64>> = Default::default();
         for (rel, row, _) in next_holes.lock().unwrap().iter() {
@@ -4017,6 +4049,7 @@ pub fn main(args: Vec<String>) {
             cf.to_str().unwrap(),
             [("hole[$kernel]", 2, holes.len() / 2, &holes), ("$why", 2, whys_past.len() / 2, &whys_past), ("$past_holes", 2, past.len() / 2, &past)]
                 .into_iter()
+                .chain((!fired.is_empty()).then_some(("derived_by[$kernel]", 3, fired.len() / 3, &fired)))
                 .chain(next_cells.iter().filter(|_| brk!("carried_cells_unreflected" => false; true)).map(|(n, a, rows)| (n.as_str(), *a, rows.len() / a, rows)))
                 .chain(unknown.iter().filter(|_| brk!("carry_drops_hole" => false; true)).map(|((n, a), rows)| (n.as_str(), *a, rows.len() / (*a).max(1), rows))),
         );
@@ -4068,7 +4101,7 @@ pub fn main(args: Vec<String>) {
                             // walked over the rows, as a run's whynot is; the current engine's store where the walk cannot read it
                             let walked = s.eval.parse_lit(&q).ok().and_then(|lit| {
                                 let shards = Shard::of(&sets);
-                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &shards, &unk_rows.lock().unwrap()).staged(&staged_in);
+                                let mut rows = wn::Rows::new(&mut s.eval, &prog, &shards, &unk_rows.lock().unwrap()).staged(&staged_said);
                                 crate::wn::whynot(&mut rows, &lit, &b, Some(q.trim())).ok()
                             });
                             match walked {

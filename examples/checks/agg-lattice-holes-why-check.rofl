@@ -28,6 +28,6 @@ ahyw_want(whynot, ahq_far(m), "ahq_far[main](m) is not known to hold").
 ahyw_want(whynot, ahq_far(m), " from ahq_near[main](m), which is not known to hold").
 ahyw_want(whynot, ahp_unreach(g0, a, k), "ahp_unreach[main](g0,a,k) is not known to hold").
 ahyw_want(whynot, ahp_unreach(g0, a, k), " from ahp[main](g0,a,k), which has no value: hole(arith_type_error)").
-ahyw_want(whynot, ahp_n(g0, a, 1), "ahp_n[main](g0,a,_) is not known to hold").
+ahyw_want(whynot, ahp_n(g0, a, 1), "ahp_n[main](g0,a,1) is not known to hold").
 ahyw_text_missing(K, A, T) :- ahyw_want(K, A, T), not ahyw_holds(K, A, T).
 alarm(ahyw_text_missing).

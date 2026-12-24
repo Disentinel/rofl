@@ -117,6 +117,26 @@ pub fn born(name: &str, args: &[Val], pos: usize, rid: Val, binds: Option<Vec<(S
     mk_unk(l, &[], sure)
 }
 
+/// The labels a fault bore in the tuple `row` of `name`, naming what the rest of the body bound of the tuple since: two
+/// tuples left unknown apart are two unknown values, in whatever order the body was asked.
+pub fn named(name: &str, row: &mut [Val]) {
+    let d = val::dict();
+    let was = row.to_vec();
+    for v in row.iter_mut() {
+        let Some((l, ex, sure)) = unk_parts(*v) else { continue };
+        let Some(val::Entry::Func(lbl, a)) = d.get(l) else { continue };
+        let Some(val::Entry::Func(n, args)) = a.first().and_then(|h| d.get(*h)) else { continue };
+        if args.len() != was.len() || d.text(n).as_deref() != Some(name) {
+            continue;
+        }
+        let u = crate::mesh::eval::unk();
+        let known: Vec<Val> = args.iter().zip(&was).map(|(x, w)| if *x == u && !crate::mesh::wn::unknown_in(*w) { *w } else { *x }).collect();
+        if known[..] != args[..] {
+            *v = mk_unk(d.func(lbl, &[d.func(n, &known), a[1], a[2]]), &ex, sure);
+        }
+    }
+}
+
 /// What a value is where the tuple that holds it may not exist after all.
 pub fn desure(v: Val) -> Val {
     if let Some((l, ex, true)) = unk_parts(v) {

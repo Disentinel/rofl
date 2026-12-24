@@ -109,7 +109,7 @@ cell, and the other five lose:
 rofl load --why "v3(b(x,x,e,e,o,e,e,e,e),0)" boot.rofl examples/minimax/minimax.rofl
 ```
 ```
-  min(?W : move[main](3,b(x,x,e,e,o,e,e,e,e),?C), v4[main](?C,?W)) = 0 [aggregate: 1 member, sealed move@1, v4@8]
+  min(?W : move[main](3,b(x,x,e,e,o,e,e,e,e),?C), v4[main](?C,?W)) = 0 [aggregate: 1 member, sealed move, v4]
     #1 (0) h=...
       move[main](3,b(x,x,e,e,o,e,e,e,e),b(x,x,o,e,o,e,e,e,e))  <= ...
 ```
@@ -125,7 +125,7 @@ three do not:
 rofl load --why "v4(b(x,o,e,e,x,e,e,e,o),1)" boot.rofl examples/minimax/minimax.rofl
 ```
 ```
-max(?W : move[main](4,b(x,o,e,e,x,e,e,e,o),?C), v5[main](?C,?W)) = 1 [aggregate: 2 members, sealed move@1, v5@7]
+max(?W : move[main](4,b(x,o,e,e,x,e,e,e,o),?C), v5[main](?C,?W)) = 1 [aggregate: 2 members, sealed move, v5]
   #1 (1) h=22
     move[main](4,b(x,o,e,e,x,e,e,e,o),b(x,o,e,x,x,e,e,e,o))  <= r6349a38c @tick 0
     ...
