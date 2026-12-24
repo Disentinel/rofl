@@ -5093,11 +5093,11 @@ work(w_engines_name_other_unknowns,
 work_state(w_engines_name_other_unknowns, open).
 work(w_out_of_a_lattice_is_refused,
   "A LATTICE CANNOT BE SAVED AS A VOLUME BY A QUESTION, NOR A VIEW ASKED OF `rofl serve` WITHOUT THE SESSION (random worlds, 2026-12-24). `rofl ask --out V` of a lattice is refused (exit 4), and `{\"op\":\"ask\"}` of a view answers `a view mesh's rows cannot answer` where `rofl ask` answers it. Both are said aloud. Next: a volume takes the settled values of a lattice as rows, and serve unfolds the view as ask does.").
-work_state(w_out_of_a_lattice_is_refused, open).
+work_state(w_out_of_a_lattice_is_refused, done).
+work_closed_by(w_out_of_a_lattice_is_refused, "rust/rofl/src/mesh/ask.rs").
 work(w_unknowns_over_several_processes,
-  "A WORLD WITH UNKNOWNS IS REFUSED ON SEVERAL PROCESSES (random worlds, 2026-12-24). ROFL_NODE over two processes gives the answers of one, or says `unknowns of a world on several processes are not built yet` and stops: a world too large for one machine must hold no hole. Next: the unknown rows travel as the known ones do.").
+  "A WORLD WITH UNKNOWNS IS REFUSED ON SEVERAL PROCESSES (random worlds, 2026-12-24). ROFL_NODE over two processes gives the answers of one, or says `unknowns of a world on several processes are not built yet` and stops: a world too large for one machine must hold no hole. Looked at again 2026-12-24: a dozen pieces of state that say what is unknown (labels, withdrawn rows, holed cells, faults of lattices, conflicts) are one memory shared by the workers of a process, so each needs an exchange of its own every round. Over 180 random worlds two processes answered as one or refused aloud. Next: the unknown rows travel as the known ones do.").
 work_state(w_unknowns_over_several_processes, open).
-work_state(w_explain_goes_on_past_a_refused_file, open).
 work(w_missing_that_raises_no_alarm,
   "SOME WORLDS COUNT WHAT IS MISSING AND RAISE NO ALARM (2026-12-24). bo_missing of js_by_object went from 0 to 1, a call lost, and `npm run bless` took it as a moved number: the check file says no alarm(bo_missing). Said now for js_by_object, js_ways and js_strings; about 17 check files of examples/checks still define a *_missing with no alarm of any kind. Next: say the alarm where the count is 0 today, and where it is not, why.").
 work_state(w_missing_that_raises_no_alarm, open).

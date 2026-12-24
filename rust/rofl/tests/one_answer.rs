@@ -351,6 +351,17 @@ fn a_volume_says_what_is_not_in_it() {
     assert_eq!(d.rofl(&["ask", "p(1, Y)", "--out", "v.rofl", "h.rofl"]).0, 0);
 }
 
+/// A fact taken out takes the unknown it made with it, and the row that withheld comes.
+#[test]
+fn an_excise_says_what_an_unknown_withheld() {
+    let d = Dir::new("excise");
+    d.write("w.rofl", "lattice best(A, max C).\nw(a, 4).\nw(a, c).\nw(b, 2).\nbest(A, C) :- w(A, C).\n");
+    let (_, out, _) = d.rofl(&["excise", "w(a, c)", "--json", "w.rofl"]);
+    let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert!(v["removed"].as_array().unwrap().iter().any(|x| x == "w[main](a,c)"), "{out}");
+    assert!(v["added"].as_array().unwrap().iter().any(|x| x == "best[main](a,4)"), "{out}");
+}
+
 /// A front one of whose values cannot be compared has no known member: its cell is a hole, and what reads it unknown.
 #[test]
 fn a_front_with_a_value_of_no_order_gives_none() {

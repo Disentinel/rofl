@@ -605,6 +605,10 @@ fn excised(prog: &Program, sets: &[Vec<store::Set>], files: &[String], base0: &[
     if !prog.wit {
         return None;
     }
+    // (a fact taken out may take an unknown with it, and what that withheld comes: the world is evaluated without the fact)
+    if prog.hole.is_some_and(|h| sets.iter().any(|w| w[h].n > 0)) {
+        return None;
+    }
     let after = world::load(files, &[l.to_string()], None).ok()?;
     let rows = |fs: &[(String, usize, Vec<u64>)]| -> std::collections::BTreeSet<(String, usize, Vec<u64>)> {
         fs.iter().flat_map(|(n, a, rows)| {
