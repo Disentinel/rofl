@@ -18,7 +18,7 @@ pub struct Rows<'a> {
     pub name: &'a str,
     pub arity: usize,
     pub plain: bool,
-    /// Whether a cone left it out: its rows are not the world's.
+    /// Whether a cone left it out, or left out rows of it no rule of the cone reads: its rows are not the world's.
     pub outside: bool,
     pub n: usize,
     pub rows: &'a [u64],
@@ -30,7 +30,7 @@ pub struct Rows<'a> {
 pub fn rows<'a>(prog: &'a Program, results: &'a [(usize, u64, Vec<u64>)]) -> Vec<Rows<'a>> {
     prog.rels.iter().enumerate().map(|(i, r)| {
         let (n, sum, ref rows) = results[r.fin.unwrap_or(i)];
-        let outside = prog.coned.as_ref().is_some_and(|c| !c[i]);
+        let outside = prog.coned.as_ref().is_some_and(|c| !c[i]) || prog.short.get(i).is_some_and(|s| *s);
         let plain = !outside && !prog.unfolded.get(i).is_some_and(|u| *u) && r.lat.is_none() && r.tree.is_none() && !r.open && r.thr.is_none() && !r.name.contains('$') && !r.name.contains('@');
         Rows { name: &r.name, arity: r.arity, plain, outside, n, rows, told: Told { sum, ..prog.sigs.get(i).copied().unwrap_or_default() } }
     }).collect()

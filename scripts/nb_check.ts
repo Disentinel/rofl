@@ -249,19 +249,19 @@ const RUNS: Record<string, () => Promise<Out>> = {
     const ran = await cli([path.join(NB, 'runs.rofl.md'), '--json', '--all']);
     const model = new Set<string>();
     for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^(hits|fails_in|writes)\((.+)\)$/.exec(a.literal);
+      const m = /^(ran|may_fail|writes)\((.+)\)$/.exec(a.literal);
       if (m) model.add(`${m[1]}(${m[2]})`);
     }
     const observed = new Set<string>();
     let current = '', sync = false;
     const later: (() => void)[] = [];
-    const ctx = vm.createContext({ __hit: (tag: string) => { if (sync) observed.add(`hits("${current}", "${tag}")`); }, setTimeout: (f: () => void) => later.push(f) });
+    const ctx = vm.createContext({ __hit: (tag: string) => { if (sync) observed.add(`ran("${current}", "${tag}")`); }, setTimeout: (f: () => void) => later.push(f) });
     vm.runInContext(readFileSync(path.join(NB, 'runs/runs.js'), 'utf8'), ctx);
     const total = () => vm.runInContext('total', ctx) as number;
     const probes = (vm.runInContext('Object.keys(globalThis)', ctx) as string[]).filter((k) => typeof ctx[k] === 'function' && !k.startsWith('__') && k !== 'hit' && k !== 'setTimeout');
     for (const p of probes) {
       current = p; const before = total(); sync = true;
-      try { ctx[p](); } catch { observed.add(`fails_in("${p}")`); }
+      try { ctx[p](); } catch { observed.add(`may_fail("${p}")`); }
       sync = false;
       const quiet = () => {}; process.on('unhandledRejection', quiet);
       await new Promise((r) => setImmediate(r));
@@ -342,8 +342,8 @@ const RUNS: Record<string, () => Promise<Out>> = {
     const ran = await cli([path.join(NB, 'reached.rofl.md'), '--json', '--all']);
     const now = new Set<string>(), later = new Set<string>();
     for (const c of JSON.parse(ran.stdout ?? '{}').cells ?? []) for (const l of c.lines) for (const a of l.answers) {
-      const m = /^(seen_called|called_later)\("(t_\w+)"\)$/.exec(a.literal);
-      if (m) (m[1] === 'seen_called' ? now : later).add(m[2]);
+      const m = /^(called|called_later)\("(t_\w+)"\)$/.exec(a.literal);
+      if (m) (m[1] === 'called' ? now : later).add(m[2]);
     }
     const hitNow = new Set<string>(), hitLater = new Set<string>();
     let hits = hitNow;
@@ -555,7 +555,7 @@ test('rest: an object or array rest binds its name in a declarator, a parameter 
 test('rest: every value V8 observes at a read is in the model\'s may-set', ['restV8'], () => onlyGaps('restV8', restV8), () => restV8);
 test('assigned: a pattern on the left of = or in a catch takes its value apart, nested, defaulted and with a rest, and a literal index reads its element', ['assigned'], () => is(assigned, 0) && has(assigned, 'never silent(Tag)  ->  holds') && has(assigned, 'never seen("assign.arrayRest", "a")  ->  holds') && has(assigned, '? seen(Tag, V)  ->  22 answers'), () => assigned);
 test('assigned: every value V8 observes at a read is in the model\'s may-set', ['assignedV8'], () => has(assignedV8, 'missing from the model: []'), () => assignedV8);
-test('runs: a call runs what a host calls back at once, a getter of a pattern, f.call, and the constructor and field initialisers of new C(), throws what they throw and writes what they write; an executor and a later callback write and do not throw; a declared function and a class have Function.prototype', ['runs'], () => is(runs, 0) && has(runs, 'never hits(P, "then")  ->  holds') && has(runs, 'never fails_in("viaThen")  ->  holds') && has(runs, '? hits(P, Tag)  ->  14 answers') && has(runs, '? builtin(Obj, Key)  ->  6 answers'), () => runs);
+test('runs: a call runs what a host calls back at once, a getter of a pattern, f.call, and the constructor and field initialisers of new C(), throws what they throw and writes what they write; an executor and a later callback write and do not throw; a declared function and a class have Function.prototype', ['runs'], () => is(runs, 0) && has(runs, 'never ran(P, "then")  ->  holds') && has(runs, 'never may_fail("viaThen")  ->  holds') && has(runs, '? ran(P, Tag)  ->  14 answers') && has(runs, '? builtin(Obj, Key)  ->  6 answers'), () => runs);
 test('handed: a host hands its callback the elements, the index, the array, what a promise settles to and the arguments of setTimeout; a bound function takes its calls\' arguments, and a catch takes what a callback threw', ['handed'], () => is(handed, 0) && listed(handed, 'silent', tags('handedV8')) && has(handed, '? seen(Tag, V)  ->  17 answers'), () => handed);
 test('handed: every value V8 observes at a read is in the model\'s may-set', ['handedV8'], () => has(handedV8, 'observed 20 values') && onlyGaps('handedV8', handedV8), () => handedV8);
 test('returns: a host member returns elements of what it holds (filter, find, at, slice, concat, Array.from, [...xs], Object.keys, values, entries), arguments[i] what the calls hand', ['returns'], () => is(returns, 0) && has(returns, '? seen(Tag, V)  ->  49 answers'), () => returns);

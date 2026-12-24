@@ -261,6 +261,10 @@ impl Slicer<'_> {
         let _ = std::fs::remove_file(&sw);
         let _ = std::fs::remove_dir_all(&dir);
         let v: serde_json::Value = serde_json::from_str(out.lines().last().unwrap_or("")).unwrap_or(serde_json::Value::Null);
+        if code == load::FILE_REFUSED {
+            eprintln!("rofl explain --scale: {}", v["error"].as_str().unwrap_or("a file of the world was refused"));
+            std::process::exit(code);
+        }
         Point { n: files.len(), secs, peak, stopped: code != 0 || !v["stopped"].is_null(), v }
     }
 }

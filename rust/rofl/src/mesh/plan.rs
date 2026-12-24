@@ -284,6 +284,8 @@ pub struct Program {
     pub rel_ix: HashMap<(String, usize), usize>,
     /// Under a cone, the relations it holds: a question of another is the session's to refuse.
     pub coned: Option<Vec<bool>>,
+    /// Under a cone, the relations that hold the rows their readers can match and not all of the world's (`cut_from`).
+    pub short: Vec<bool>,
     /// The relations whose rows are not their answer: a question of one unfolds its rules.
     pub unfolded: Vec<bool>,
     pub arrs: Vec<Arr>,
@@ -1252,6 +1254,19 @@ impl Program {
                 return out;
             }
         }
+    }
+
+    /// The relations whose rows are not all of the world's, where facts of `cut` were left out by `pats`: those, and what
+    /// a rule concludes from one of them, but for a relation read whole, whose rows are whole.
+    pub fn cut_from(&mut self, mut cut: Vec<bool>, pats: &[Option<Vec<Vec<Option<Val>>>>]) {
+        loop {
+            let more: Vec<usize> = self.rules.iter().filter(|r| !cut[r.head.rel] && pats[r.head.rel].is_some() && r.body.iter().any(|b| matches!(b, B::Pos(a) | B::Neg(a) if cut[a.rel]))).map(|r| r.head.rel).collect();
+            if more.is_empty() {
+                break;
+            }
+            more.iter().for_each(|&h| cut[h] = true);
+        }
+        self.short = cut;
     }
 
     /// `trees`: the closures walked instead of evaluated, each (closure, tree) by name; no rule concludes them.

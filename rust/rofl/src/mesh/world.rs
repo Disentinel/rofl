@@ -19,9 +19,6 @@ pub struct World {
     pub lattices: Vec<(String, usize, String)>,
     /// The current engine's world, loaded and not evaluated: a whynot walks its rules over what was derived.
     pub session: crate::session::Session,
-    /// Where the plan cuts a book (`cut[fixpointplan](B)`), the relations its lower stage concludes that nothing above
-    /// reads: the current engine lets them go with the book, so the world's answer has none of them.
-    pub let_go: BTreeSet<String>,
     /// The relations the lower stage concludes: their facts are lemmas, as the current engine says them in a why.
     pub lemmas: BTreeSet<String>,
     /// Under `semantics(well_founded)`: the relations a negation reads through the alternation's assumption.
@@ -54,6 +51,13 @@ pub struct Promise {
     pub key: Vec<usize>,
     pub to: Vec<usize>,
     pub tree: bool,
+}
+
+impl Promise {
+    /// Whether it is of this relation: of its name and arity, in every book (docs/data-structures.md).
+    pub fn of(&self, name: &str, arity: usize) -> bool {
+        name.split('[').next() == Some(self.rel.as_str()) && arity == if self.tree { 2 } else { self.key.len() + self.to.len() }
+    }
 }
 
 /// a file of the world was refused and left out: `rofl load` exits 2 for it
@@ -107,7 +111,7 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
     let mut ps: Vec<&Promise> = all.iter().collect();
     ps.sort_by(|a, b| a.rel.cmp(&b.rel));
     for p in ps {
-        let mut books: Vec<(&str, usize, &[Val])> = rels.iter().filter(|(n, _, _)| n.split('[').next() == Some(p.rel.as_str())).copied().collect();
+        let mut books: Vec<(&str, usize, &[Val])> = rels.iter().filter(|(n, a, _)| p.of(n, *a)).copied().collect();
         books.sort_by_key(|(n, _, _)| n.split('[').nth(1).unwrap_or("").trim_end_matches(']').to_string());
         for (name, ar, rows) in books {
             let book = name.split('[').nth(1).unwrap_or("").trim_end_matches(']');
@@ -130,7 +134,7 @@ pub fn broken(rels: &[(&str, usize, &[Val])]) -> Option<String> {
                 }
                 continue;
             }
-            if ar != 2 || tree_holds(&rows) || brk!("tree_check_off" => true; false) {
+            if tree_holds(&rows) || brk!("tree_check_off" => true; false) {
                 continue;
             }
             let mut up: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -916,10 +920,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
         }
         w
     });
-    let (let_go, lemmas) = match s.eval.cut_stage() {
-        Some(st) => (st.heads.iter().filter(|r| !st.given.contains(*r)).map(|r| s.eval.h.name(*r).to_string()).collect(), st.heads.iter().map(|r| s.eval.h.name(*r).to_string()).collect()),
-        None => (BTreeSet::new(), BTreeSet::new()),
-    };
+    let lemmas = s.eval.cut_stage().map_or_else(BTreeSet::new, |st| st.heads.iter().map(|r| s.eval.h.name(*r).to_string()).collect());
     // the kernel writes shrugs where a rule reads them: a base relation, whatever it holds
     let reads_shrug = rules.iter().any(|r| r.body.iter().any(|b| matches!(b, RB::Pos(l) | RB::Neg(l) if l.rel.starts_with("shrug["))));
     let reads_unknown = rules.iter().any(|r| r.body.iter().any(|b| rb_reads(b, "unknown[")));
@@ -941,7 +942,7 @@ pub fn of_session(mut s: crate::session::Session, mut by: BTreeMap<(String, usiz
             let _ = s.assert("edb(shrug).");
         }
     }
-    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, let_go, lemmas, wfs, doms, widens, on_demand })
+    Ok(World { rules, facts: by.into_iter().map(|((n, a), rows)| (n, a, rows)).collect(), skipped, trees, lattices, session: s, lemmas, wfs, doms, widens, on_demand })
 }
 
 /// THE RULES ANSWERED ON DEMAND, as magic sets: a rule no premise range-restricts holds for the calls its readers make.

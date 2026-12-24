@@ -492,7 +492,8 @@ ty[rust](N, T) :- unary[value](N, Op, X), rs_same_type(Op), ty[rust](X, T), not 
 ty[rust](N, T) :- twice_off[rust](N), unary[value](N, _, X), ty[rust](X, T), not by_deref[rust](T).
 read_at[rust](N, T0, T) :- twice_off[rust](N), unary[value](N, _, X), ty[rust](X, T), head_of[rust](T, D), deref_to[rust](D, _, Tn), written[rust](Tn, T0).
 twice_off[rust](N) :- unary[value](N, "*", X), unary[value](X, "*", _).
-by_deref[rust](t(D, G)) :- deref_to[rust](D, _, _), written[rust](_, t(D, G)).
+by_deref[rust](t(D, G)) :- deref_to[rust](D, _, _), written_of[rust](D, G).
+written_of[rust](D, G) :- written[rust](_, t(D, G)).
 edb(rs_same_type).
 rs_same_type("&"). rs_same_type("*"). rs_same_type("-"). rs_same_type("!").
 ty[rust](N, T) :- rs_k[ast_rs](N, type_cast_expression), declared[value](N, X), written[rust](X, T).
@@ -1145,8 +1146,9 @@ operates[rust](L, L, R, "PartialEq") :- macro_word[rust](M, W), rs_asserts(W), n
 -- the sort of a type: the crate's own by its declaration, another by its word; a number written plain is of any
 sort_at[rust](X, d(D)) :- operand[rust](X), ty[rust](X, T), head_of[rust](T, D).
 sort_at[rust](X, w(W)) :- operand[rust](X), ty[rust](X, T), word_of[rust](T, W).
-sort_at[rust](X, w(W)) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K), op_for[rust](_, _, w(W), _), rs_class(W, num).
-sort_at[rust](X, w(W)) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K), op_for[rust](w(W), _, _, _), rs_class(W, num).
+sort_at[rust](X, S) :- operand[rust](X), rs_number(K), rs_k[ast_rs](X, K), num_sort[rust](S).
+num_sort[rust](w(W)) :- op_for[rust](_, _, w(W), _), rs_class(W, num).
+num_sort[rust](w(W)) :- op_for[rust](w(W), _, _, _), rs_class(W, num).
 edb(rs_number).
 rs_number(integer_literal). rs_number(float_literal).
 operand[rust](L) :- operates[rust](_, L, _, _).

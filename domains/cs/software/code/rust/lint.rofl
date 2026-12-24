@@ -97,6 +97,7 @@ shape_ok(fnat, cross_product, "small_sides: a number below the holes of the long
 shape_ok(nat_below, cross_product, "small_sides: a number below the holes of the longest format string, 12 of them; 65 rows over the engine's own code (2026-12-23)").
 shape_ok(piece, cross_product, "small_sides: a number below the holes of the longest format string, 12 of them; 84 K rows over the engine's own code (2026-12-23)").
 shape_ok(slot_k, cross_product, "small_sides: a number below the holes of the longest format string, 12 of them; 57 K rows over the engine's own code (2026-12-23)").
+shape_ok(sort_at, cross_product, "product_is_the_output: a number written plain is of every sort of number an operator is written for, 17 words at most (read 2026-12-24)").
 shape_ok(copy, project_then_negate, "one_to_one: a pattern is of one assignment, so nothing is asked twice (read 2026-12-23)").
 shape_ok(abrupt, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").
 shape_ok(arg, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own (read 2026-12-23)").

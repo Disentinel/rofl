@@ -1096,6 +1096,9 @@ fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(Strin
     const FAR: usize = 8;
     let dir = std::path::Path::new(slot).parent()?;
     let now: std::collections::HashSet<&str> = files.iter().map(String::as_str).collect();
+    fn bytes<'a>(fs: impl Iterator<Item = &'a &'a str>) -> u64 {
+        fs.filter_map(|f| std::fs::metadata(f).ok()).map(|m| m.len()).sum()
+    }
     let mut best: Option<(std::time::SystemTime, String, Vec<String>)> = None;
     for e in std::fs::read_dir(dir).ok()?.flatten() {
         let p = e.path();
@@ -1110,6 +1113,11 @@ fn image_beside(slot: &str, walls: &[String], files: &[String]) -> Option<(Strin
         let was: std::collections::HashSet<&str> = r.files.iter().map(String::as_str).collect();
         let away = now.symmetric_difference(&was).count();
         if away > FAR && away * FAR > now.len().max(was.len()) {
+            continue;
+        }
+        // (two projects over one library share its files and not their facts: where more would come and go than stays,
+        // each keeps a world of its own; a file gone from the disk is of no world that can be asked again)
+        if away > 0 && bytes(now.symmetric_difference(&was)) > bytes(now.intersection(&was)) {
             continue;
         }
         let gone: Vec<&String> = r.files.iter().filter(|f| !now.contains(f.as_str())).collect();
@@ -1527,7 +1535,7 @@ fn answers(s: &mut Session, o: &Opts, cut: bool, kept: Option<String>) -> (bool,
     let mut scanned: Vec<String> = s.eval.scans.iter().flat_map(|r| r.read.iter().cloned()).collect();
     let read_kept = || kept.as_deref().and_then(|p| rofl::volume::note(p).ok()).and_then(|n| crate::kept::parse(&n)).map_or_else(Vec::new, |r| r.scans.into_iter().flat_map(|u| u.read).collect());
     for q in &o.qs {
-        let (text, js, bad, part) = answer(s, q, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
+        let (text, js, bad, part) = answer(s, q, &o.files, &bounds, &o.within, &failed, || sources.get_or_insert_with(|| {
             scanned.extend(read_kept());
             crate::place::Sources::of(&o.files, &scanned)
         }));
@@ -1643,7 +1651,7 @@ fn summary(proof: &str, src: &mut crate::place::Sources) -> String {
 }
 
 /// One question answered: its text, its `rofl serve` answer, whether it was refused, and whether it is partial.
-fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
+fn answer<'a>(s: &mut Session, q: &Q, files: &[String], bounds: &WhynotBounds, within: &Option<String>, failed: &[String], sources: impl FnOnce() -> &'a mut crate::place::Sources) -> (String, serde_json::Value, bool, bool) {
     let (mut refused, mut partial) = (false, false);
     // each answer as plain text, or as `rofl serve` answers it
     let (text, js) = match q {
@@ -1652,10 +1660,11 @@ fn answer<'a>(s: &mut Session, q: &Q, bounds: &WhynotBounds, within: &Option<Str
                 partial = a.partial;
                 let shrugs: Vec<_> = a.shrugs.iter().map(|(row, line)| serde_json::json!({ "row": row, "line": line })).collect();
                 let why: Vec<String> = [a.partial.then(|| cut_why(s)), (!failed.is_empty()).then(|| "a scan failed, its facts are not in the world".to_string())].into_iter().flatten().collect();
-                let places = match at {
+                let mut places = match at {
                     Some(at) => sources().placed(at),
                     None => sources().places(s, &a),
                 };
+                crate::place::rules(files, &a, &mut places);
                 let text = ask_text(&a, &why.iter().map(String::as_str).collect::<Vec<_>>(), &places);
                 (text, serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": shrugs, "places": crate::place::json(&places), "partial": a.partial || !failed.is_empty() }))
             }
@@ -1736,7 +1745,8 @@ pub fn evaluate_for_explain(json: bool, args: &[String]) -> (Session, Vec<(Strin
 fn explain_on_mesh(o: &Opts) -> (Session, Vec<(String, String)>, Option<String>, Option<String>) {
     let sources = load_sources(o);
     let texts: Vec<(String, String)> = sources.iter().map(|(f, t)| (f.clone(), t.clone().unwrap_or_else(|| read(o.json, f)))).collect();
-    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), "--profile-hand".to_string()];
+    // (a file refused ends the run, as `rofl ask` ends: a world short of its rules is another world, and its costs another's)
+    let mut args = vec!["-w".to_string(), workers(o), "--world".to_string(), if o.json { "--door-json" } else { "--door" }.to_string(), "--profile-hand".to_string()];
     if o.strata { args.push("--strata".into()); }
     if let Some(n) = o.space { args.extend(["--space".into(), n.to_string()]); }
     if o.budget != 200_000_000 { args.extend(["--budget".into(), o.budget.to_string()]); }

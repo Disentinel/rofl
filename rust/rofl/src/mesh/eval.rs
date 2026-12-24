@@ -2703,9 +2703,9 @@ static PROMISE_SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None
 
 /// One worker's rows of `rel` set against a declared function's promise before they are let go: each key's value
 /// by its hash, across the workers; the hashes are dropped once every worker gave its rows.
-pub fn promise_rows(name: &str, rel: usize, set: &Set, peers: usize) {
+pub fn promise_rows(name: &str, arity: usize, rel: usize, set: &Set, peers: usize) {
     let Some(ps) = crate::mesh::world::PROMISES.get() else { return };
-    let Some(p) = ps.iter().find(|p| !p.tree && name.split('[').next() == Some(p.rel.as_str())) else { return };
+    let Some(p) = ps.iter().find(|p| !p.tree && p.of(name, arity)) else { return };
     let mut g = PROMISE_SEEN.lock().unwrap();
     let all = g.get_or_insert_with(Default::default);
     let (n, by) = all.entry(rel).or_default();
@@ -3468,6 +3468,9 @@ fn look_side(prog: &Program, arrs: &[&Vec<Arrangement>], cx: &mut Cx, p: usize, 
                 if !matches_unk(m, row[perm[n + i]], slots) {
                     return;
                 }
+            }
+            if known_in(prog, arrs, cx.peers, rel as usize, row) {
+                return;
             }
             cx.prem[*at] = Prem::None;
             cx.unk += 1;
@@ -4396,6 +4399,11 @@ impl Worker {
             }
             self.cx.stats.seal_ns += t0.elapsed().as_nanos() as u64;
         }
+        // a row concluded in the round it was left unknown in is known, whichever came first
+        if let Some(news) = self.cx.news.get_mut(&r) {
+            let (sets, usets) = (&self.cx.sets, &self.cx.usets);
+            news.retain(|&(rel, i)| rel & UNEWS == 0 || !sets[(rel & !UNEWS) as usize].contains(usets[(rel & !UNEWS) as usize].row(i as usize)));
+        }
         // past the memory wall, this worker's columns made before it go to disk, by the worker itself
         if crate::mesh::spill::due(&mut self.cx.spill_seen) {
             let mut mine = self.shards[self.cx.me].write().unwrap();
@@ -4751,8 +4759,20 @@ impl Worker {
             pf.whole = true;
         }
         // a first pass reads what the layer started with: a row another first pass derives comes in as new
-        let ns = self.cx.sets.iter().map(|x| x.n).collect();
-        let us = self.cx.usets.iter().map(|x| x.n).collect();
+        let mut ns: Vec<usize> = self.cx.sets.iter().map(|x| x.n).collect();
+        let mut us: Vec<usize> = self.cx.usets.iter().map(|x| x.n).collect();
+        // (one that a worker ahead of this one derived and sent has come already: read here too, before what is said of
+        // it can be, it named one hole more by chance)
+        for &(rel, i) in self.cx.news.get(&next_round(t)).into_iter().flatten() {
+            if rel & (NNEWS | PNEWS | FNEWS | RNEWS) != 0 {
+                continue;
+            }
+            let r = (rel & !UNEWS) as usize;
+            if prog.rels[r].stratum as u64 == s && prog.rels[r].lat.is_none() {
+                let n = if rel & UNEWS != 0 { &mut us[r] } else { &mut ns[r] };
+                *n = (*n).min(i as usize);
+            }
+        }
         self.cx.pass = Some(Pass { s, at: 0, i: 0, u: 0, ns, us, kept, k: 0 });
     }
 
@@ -4833,6 +4853,10 @@ impl Worker {
                 row.clear();
                 row.extend_from_slice(self.cx.usets[rel].row(c.u));
                 c.u += 1;
+                // (of the layer's own a row known since starts it as news)
+                if prog.rels[rel].stratum as u64 != c.s && self.cx.sets[rel].contains(&row) {
+                    continue;
+                }
                 if src.iter().zip(&row).all(|(m, v)| matches_unk(m, *v, &mut slots)) {
                     self.cx.unk = 1;
                     self.cx.wd = withdraws(&prog, rel, &row, t);
@@ -4942,7 +4966,7 @@ impl Worker {
             if (rel.last_read as u64) >= s || keep[r] || rel.open || self.cx.gone[r].is_some() || rel.tree.is_some() || prog.trees.iter().any(|t| t.of == r) {
                 continue;
             }
-            promise_rows(&rel.name, r, &self.cx.sets[r], self.cx.peers);
+            promise_rows(&rel.name, rel.arity, r, &self.cx.sets[r], self.cx.peers);
             let mine = mine.get_or_insert_with(|| self.shards[self.cx.me].write().unwrap());
             for &st in &rel.stores {
                 mine[st] = Arrangement::new(rel.arity, prog.stores[st].ks.clone());

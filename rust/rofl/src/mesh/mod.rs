@@ -1260,7 +1260,6 @@ pub fn main(args: Vec<String>) {
     }
     let t0 = Instant::now();
     let mut trees: Vec<(String, String, String, String)> = Vec::new();
-    let mut let_go: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lemmas: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut lattices: Vec<(String, usize, String)> = Vec::new();
     let mut doms: Vec<plan::Dom> = Vec::new();
@@ -1372,7 +1371,6 @@ pub fn main(args: Vec<String>) {
                 doms = w.doms;
                 widens = w.widens;
                 reads_holes = w.session.eval.pruned_reads_hole;
-                let_go = w.let_go;
                 lemmas = w.lemmas;
                 wfs = w.wfs;
                 unfolded = w.session.eval.view_names();
@@ -1889,12 +1887,15 @@ pub fn main(args: Vec<String>) {
         // (what the host reads is asked: the questions, what places their values)
         let host: Vec<usize> = (0..prog.rels.len()).filter(|&i| ask.iter().any(|a| *a == prog.rels[i].name || prog.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
         let pats = prog.read_patterns(&host);
+        let mut cut = vec![false; prog.rels.len()];
         for (name, ar, rows) in facts.iter_mut() {
             let Some(&i) = prog.rel_ix.get(&(name.clone(), *ar)) else { continue };
             let Some(ps) = pats[i].as_ref().filter(|p| !p.is_empty() && *ar > 0) else { continue };
             let kept: Vec<u64> = rows.chunks(*ar).filter(|row| ps.iter().any(|p| p.iter().zip(row.iter()).all(|(c, v)| c.is_none_or(|c| c == *v)))).flatten().copied().collect();
+            cut[i] = kept.len() < rows.len();
             *rows = kept;
         }
+        prog.cut_from(cut, &pats);
     }
     // (a kept world tells each relation by the hash of what it follows from)
     if hand && (keep_state || layers_from.is_some()) && layers::refused(&prog).is_none() && !shrug::judged(&rules) {
@@ -2140,18 +2141,6 @@ pub fn main(args: Vec<String>) {
         eval::place_homes(&weight, n.1.len())
     });
     let mut by_worker: Vec<Vec<(usize, Vec<u64>)>> = vec![Vec::new(); workers];
-    // a relation the lower stage lets go keeps the facts given of it, as the current engine's census has them
-    let mut given_census: crate::mesh::HashMap<String, (usize, u64)> = Default::default();
-    // (as the change leaves them: what it adds counted, what it takes out not)
-    let out: crate::mesh::HashSet<(&str, &[u64])> = gone_rows.iter().flat_map(|(n, a, rows)| rows.chunks((*a).max(1)).map(move |r| (n.as_str(), r))).collect();
-    let mut seen: crate::mesh::HashSet<(&str, &[u64])> = Default::default();
-    for (n, a, rows) in facts.iter().chain(then_rows.iter()).filter(|(n, _, _)| n.split('[').next().is_some_and(|x| let_go.contains(x))) {
-        let e = given_census.entry(n.clone()).or_default();
-        for row in rows.chunks((*a).max(1)).filter(|r| !out.contains(&(n.as_str(), *r)) && seen.insert((n.as_str(), *r))) {
-            e.0 += 1;
-            e.1 = e.1.wrapping_add(val::hash_row(7, if *a == 0 { &[] } else { row }));
-        }
-    }
     for (name, ar, rows) in facts {
         let rel = match name.strip_prefix('?') {
             Some(n) if n.starts_with('?') => prog.rel_ix.get(&(n[1..].to_string(), ar)).map(|&r| r | eval::UNKNOWN_FACT | eval::STAGED_UNKNOWN),
@@ -2296,7 +2285,7 @@ pub fn main(args: Vec<String>) {
     let printed = shown.clone();
     // a promise's rows are gathered to be judged, not printed
     for (i, r) in prog.rels.iter().enumerate() {
-        shown[i] |= world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| (keep_promises || p.tree) && r.name.split('[').next() == Some(p.rel.as_str())));
+        shown[i] |= world::PROMISES.get().is_some_and(|ps| ps.iter().any(|p| (keep_promises || p.tree) && p.of(&r.name, r.arity)));
     }
     // a fault over a lattice's value is judged at the end by its closed values
     if prog.hole.is_some() {
@@ -2740,7 +2729,7 @@ pub fn main(args: Vec<String>) {
                                             let e = &mut res[r];
                                             let gather = if stopped { cut_shown[r] } else { shown[r] };
                                             if wk.cx.gone[r].is_none() && !shown[r] {
-                                                eval::promise_rows(&wk.prog.rels[r].name, r, set, wk.cx.peers);
+                                                eval::promise_rows(&wk.prog.rels[r].name, wk.prog.rels[r].arity, r, set, wk.cx.peers);
                                             }
                                             if let Some((n, h)) = wk.cx.gone[r] {
                                                 e.0 = if set.w == 0 { e.0 | n } else { e.0 + n };
@@ -2925,7 +2914,7 @@ pub fn main(args: Vec<String>) {
         res.wait(1);
         ds_cycle();
         eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
-        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, vols: live::Reading::No(String::new()), texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         if let Some((out, add)) = first_change {
             // (its base facts are read from the files as they are now)
             if let Err(e) = live.evaluate(&out, &add) {
@@ -3464,13 +3453,6 @@ pub fn main(args: Vec<String>) {
     // under --explain the census is the second evaluation's
     for i in by_name.into_iter().filter(|_| !explain && ticks == 0 && !hand) {
         let r = &prog.rels[i];
-        // a request round's answers come by delta after the lower stage was cut: what they derive is kept
-        if r.name.split('[').next().is_some_and(|n| let_go.contains(n)) && std::env::var_os("MESH_REQ_ROUND").is_none() {
-            if let Some((n, h)) = given_census.get(&r.name) {
-                println!("{}\t{}\t{:016x}", r.name, n, val::fin(*h));
-            }
-            continue;
-        }
         if r.name.starts_with("$lat") || r.name.contains("$wfs[") {
             continue;
         }

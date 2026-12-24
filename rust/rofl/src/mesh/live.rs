@@ -211,8 +211,6 @@ pub struct Live {
     pub rules: Vec<String>,
     pub base: Vec<(String, usize, Vec<u64>)>,
     pub evals: u64,
-    /// the relations a lower stage lets go: their census is of the facts given, as `rofl mesh` prints it
-    pub let_go: std::collections::BTreeSet<String>,
     pub vols: Reading,
     /// a hash of the text each file holds in the world
     pub texts: Vec<u64>,
@@ -733,20 +731,6 @@ impl Live {
         let mut lines = Vec::new();
         for (i, r) in self.prog.rels.iter().enumerate() {
             if r.name.starts_with("$lat") || r.name.contains("$wfs[") {
-                continue;
-            }
-            if r.name.split('[').next().is_some_and(|n| self.let_go.contains(n)) {
-                let mut seen = std::collections::HashSet::new();
-                let (mut n, mut h) = (0usize, 0u64);
-                for (_, a, rows) in self.base_now().iter().filter(|(n, a, _)| *n == r.name && *a == r.arity) {
-                    for row in rows.chunks((*a).max(1)).filter(|row| seen.insert(row.to_vec())) {
-                        n += 1;
-                        h = h.wrapping_add(val::hash_row(7, if *a == 0 { &[] } else { row }));
-                    }
-                }
-                if !seen.is_empty() {
-                    lines.push(format!("{}\t{}\t{:016x}", r.name, n, val::fin(h)));
-                }
                 continue;
             }
             let src = r.fin.unwrap_or(i);
