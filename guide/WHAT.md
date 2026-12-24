@@ -110,7 +110,10 @@ checkout.rofl.md:13: cell 1 · rofl
     the proof:
     "checkout" is a risky export, because
       [function checkout() at checkout.js:4] is a function, in the code (a lemma, checkout.js:4)
-      [function checkout() at checkout.js:4] answers to "checkout", in the code (a lemma, checkout.js:4)
+      [function checkout() at checkout.js:4] answers to "checkout", in the code, because
+        [function checkout() at checkout.js:4] is a function, in the code (a lemma, checkout.js:4)
+        target[value]([function checkout() at checkout.js:4],[checkout at checkout.js:4]) (a lemma, checkout.js:4)
+        binds[value]([checkout at checkout.js:4],"checkout") (a lemma, checkout.js:4)
       [function checkout() at checkout.js:4] is exported, in the code, because
         [function checkout() at checkout.js:4] is a function, in the code (a lemma, checkout.js:4)
         + 1 side condition holds (nothing says otherwise)
@@ -126,9 +129,6 @@ checkout.rofl.md:13: cell 1 · rofl
         [function charge() at pay.js:1] runs its body at once, in the code (a lemma, pay.js:1)
         [charge() at checkout.js:6] ends up running [function charge() at pay.js:1], in the code, because
           [charge() at checkout.js:6] runs the function [function charge() at pay.js:1], in the code (a lemma, checkout.js:6)
-        [function checkout() at checkout.js:4] is the nearest function of [charge() at checkout.js:6], in the code (a lemma, checkout.js:4)
-        + 1 side condition holds (nothing says otherwise)
-    (the whole proof: --all)
 ```
 <!-- END run -->
 

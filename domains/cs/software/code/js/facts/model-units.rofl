@@ -2199,6 +2199,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-text.rofl", runs_plain).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", imports).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_el).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_of).
+unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_member).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", mem).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", known).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", props_of).
@@ -2209,6 +2210,7 @@ unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_said).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_value).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_bare).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", may_be).
+unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_spread).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", spread).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_kid).
 unit_concludes("domains/cs/software/code/js/rules/js-jsx.rofl", jsx_kids).
