@@ -3,5 +3,14 @@
 version = 4
 
 [[package]]
+name = "defmac"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5592fca31e96d8a748d03080b58be78c5383617aa4bd89e69f30607d8769891"
+
+[[package]]
 name = "runs-verify"
 version = "0.1.0"
+dependencies = [
+ "defmac",
+]

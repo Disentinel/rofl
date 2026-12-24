@@ -7,6 +7,7 @@ mod eval;
 pub use why::partial as why_partial;
 pub use eval::{trace_start, BYTES, CLOCK_MS, CLOCK_STOPPED, DEADLINE, WALLED};
 pub mod image;
+pub mod layers;
 mod join;
 mod dscycle;
 mod label;
@@ -507,6 +508,9 @@ fn walk_whynots(s: &mut crate::session::Session, prog: &Program, shards: &[Shard
 fn in_place(f: &str, prog: &Program, questions: &[String], whys: &[(String, bool)], whynots: &[(String, bool)], bounds: &crate::engine::WhynotBounds, session: &mut Option<crate::session::Session>) -> Result<(), String> {
     let s = session.as_mut().ok_or("no session")?;
     let img = image::read(f)?;
+    if img.aged && whys.iter().chain(whynots).any(|(q, _)| delta::told_by_history(prog, q)) {
+        return Err("a lattice keeps the history of its changes, which the question goes through".into());
+    }
     let rels = img.rows_for(&questions.iter().map(String::as_str).collect::<Vec<_>>());
     let mut asked = Vec::new();
     for q in questions {
@@ -680,6 +684,23 @@ fn diff(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)
     (come, went)
 }
 
+/// The relations of which `given` holds more or fewer rows than `read`, each as `given` has it.
+fn engine_gave(read: &[(String, usize, Vec<u64>)], given: &[(String, usize, Vec<u64>)]) -> Vec<(String, usize, Vec<u64>)> {
+    let sizes = |fs: &[(String, usize, Vec<u64>)]| {
+        let mut by: BTreeMap<(String, usize), usize> = BTreeMap::new();
+        for (n, a, rows) in fs {
+            *by.entry((n.clone(), *a)).or_default() += rows.len();
+        }
+        by
+    };
+    let (was, now) = (sizes(read), sizes(given));
+    let moved = was.keys().chain(now.keys()).filter(|k| was.get(k) != now.get(k)).cloned().collect::<std::collections::BTreeSet<_>>();
+    moved.into_iter().map(|(n, a)| {
+        let rows = given.iter().filter(|f| f.0 == n && f.1 == a).flat_map(|f| f.2.iter().copied()).collect();
+        (n, a, rows)
+    }).collect()
+}
+
 /// The rows `after` gives that `before` does not, by relation.
 fn added(before: &[(String, usize, Vec<u64>)], after: &[(String, usize, Vec<u64>)]) -> Vec<(String, usize, Vec<u64>)> {
     let mut by: crate::mesh::HashMap<(&str, usize), Vec<&Vec<u64>>> = Default::default();
@@ -810,6 +831,8 @@ pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
     AGAIN.lock().unwrap().clear();
     // (one evaluation after another in this process, an excise's: each begins at the first tick)
     eval::TICK.store(0, std::sync::atomic::Ordering::Relaxed);
+    // (a file read alone to see what it says, an edited one, set the promises to its own)
+    world::PROMISES.swap(None);
     main(args);
     HANDED.lock().unwrap().take()
 }
@@ -1038,6 +1061,11 @@ fn me(kind: &str) -> std::process::Command {
 const STAGED_COUNT: &str = "__staged_count";
 const STAGED_FIRING: &str = "staged__firing(";
 
+/// How many relations a world evaluated again, the others taken as a kept one holds them (`--layers`), and which of
+/// them the change is in; or why none was taken.
+#[allow(clippy::type_complexity)]
+pub static TAKEN: std::sync::Mutex<Option<Result<(usize, Vec<String>), String>>> = std::sync::Mutex::new(None);
+
 /// What `RESUMED` says of a world walked in place, its image read only where the answer goes.
 pub const IN_PLACE: &str = "in place";
 
@@ -1064,6 +1092,7 @@ pub fn main(args: Vec<String>) {
     // `--then F`: the facts F adds given after the fixpoint, evaluated by delta (a check's oracle)
     let mut then: Option<String> = None;
     let mut resume_from: Option<String> = None;
+    let mut layers_from: Option<String> = None;
     let mut raise = false;
     let mut keep_state = false;
     let mut checkpoint: Option<String> = None;
@@ -1131,6 +1160,9 @@ pub fn main(args: Vec<String>) {
     let mut below: Vec<String> = Vec::new();
     let mut below_of: Option<(String, String)> = None;
     let mut wfs: Option<world::Wfs> = None;
+    // the relations a question unfolds: views, and those answered on demand with an answer that is not ground
+    let mut unfolded: std::collections::HashSet<String> = Default::default();
+    let mut on_demand: BTreeMap<(String, usize), Vec<String>> = Default::default();
     let mut session: Option<crate::session::Session> = None;
     let mut files = Vec::new();
     let mut args = argv();
@@ -1160,6 +1192,9 @@ pub fn main(args: Vec<String>) {
             "--fill" => fill = true,
             "--then" => then = Some(args.next().expect("--then FILE")),
             // `--resume F`: the world kept at F, its state taken on by delta where its rules are this run's
+            // `--layers F`: where the world is not taken on by delta, what no change reaches is taken from the kept F
+            // and the rest evaluated (mesh/layers.rs)
+            "--layers" => layers_from = Some(args.next().expect("--layers F")),
             "--resume" => resume_from = Some(args.next().expect("--resume F")),
             // `--raise F`: the world kept at F, nothing it was computed from changed since
             "--raise" => {
@@ -1363,6 +1398,8 @@ pub fn main(args: Vec<String>) {
                 let_go = w.let_go;
                 lemmas = w.lemmas;
                 wfs = w.wfs;
+                unfolded = w.session.eval.view_names();
+                on_demand = w.on_demand;
                 // the current engine's world is kept only for a question that walks it
                 // a world that asks the outside (a scan, a want of an adapter) is answered round by round, as the current engine does
                 let out = |n: &str| n.starts_with("want_key[") || n.starts_with("scan_request[");
@@ -1445,7 +1482,7 @@ pub fn main(args: Vec<String>) {
         None => Default::default(),
     };
     let mut wfs_undefined: crate::mesh::HashSet<(String, u64)> = Default::default();
-    let mut declared: Vec<(String, usize)> = Vec::new();
+    let mut declared: Vec<(String, usize)> = on_demand.keys().cloned().collect();
     if let Some(w) = &wfs {
         // a nullary relation is its presence: declared, not given
         for (n, a) in &w.negated {
@@ -1585,8 +1622,8 @@ pub fn main(args: Vec<String>) {
         verb_cone = ask.is_empty() && !asks_given.is_empty();
         ask.append(&mut asks_given);
         // (a world taken on from one kept under a cone keeps that cone and widens it by the question's: its rules are
-        // the ones kept, and a why walks it in place)
-        if !ask.is_empty() {
+        // the ones kept, and a why walks it in place; one that asks by its own `asks(R)` holds what they ask alone)
+        if verb_cone && !ask.is_empty() {
             if let Some(heads) = resume_from.as_deref().and_then(|f| image::read(f).ok()).and_then(|img| resume::heads(img.state_in_place()).ok()) {
                 ask.extend(heads);
             }
@@ -1615,6 +1652,17 @@ pub fn main(args: Vec<String>) {
         if !ask.is_empty() && !made.is_empty() {
             ask.push("explain_request".to_string());
             ask.extend(made.into_iter().flatten());
+        }
+        // a relation answered on demand is solved over what its rules read
+        let mut i = 0;
+        while i < ask.len() {
+            for ((n, _), reads) in &on_demand {
+                if *n == ask[i] || n.split('[').next() == Some(ask[i].as_str()) {
+                    let more: Vec<String> = reads.iter().filter(|r| !ask.contains(r)).cloned().collect();
+                    ask.extend(more);
+                }
+            }
+            i += 1;
         }
         if !ask.is_empty() {
             ask.append(&mut asked_also);
@@ -1695,7 +1743,20 @@ pub fn main(args: Vec<String>) {
         }
         facts.push(("hole[$kernel]".to_string(), 2, holes));
     }
-    let prog = match Program::build(&facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect::<Vec<_>>(), &rules, &trees, &lattices, &doms, &ask, reads_holes) {
+    let named: Vec<(String, usize)> = facts.iter().map(|(n, a, _)| (n.trim_start_matches('?').to_string(), *a)).chain(declared).collect();
+    let build = |named: &[(String, usize)]| Program::build(named, &rules, &trees, &lattices, &doms, &ask, reads_holes);
+    // a world kept before keeps its relations in their places, one gone since a place no rule reads: what is kept of
+    // them names them by it
+    let kept_img = layers_from.as_deref().or(resume_from.as_deref()).and_then(|f| image::read(f).ok());
+    let built = build(&named).and_then(|p| {
+        let Some(img) = &kept_img else { return Ok(p) };
+        if img.names().zip(&p.rels).all(|(x, r)| x == (r.name.as_str(), r.arity)) && img.names().count() <= p.rels.len() {
+            return Ok(p);
+        }
+        let was: Vec<(String, usize)> = img.names().enumerate().map(|(i, (n, a))| (if p.rel_ix.contains_key(&(n.to_string(), a)) { n.to_string() } else { format!("$was{i}") }, a)).collect();
+        build(&[was, named.clone()].concat())
+    });
+    let prog = match built {
         Ok(mut p) => {
             // the space is the rows held, the budget the steps taken: one wall, at the nearer; neither counts the
             // kernel's own rules
@@ -1706,6 +1767,7 @@ pub fn main(args: Vec<String>) {
                 p.unspaced = p.rels.iter().enumerate().map(|(i, r)| p.rels.iter().any(|l| l.fin == Some(i)) || r.name.contains("[$kernel]") || r.name.contains("[audit]") || KERNEL_HEADS.get().is_some_and(|k| k.contains(r.name.split('[').next().unwrap_or_default()))).collect();
             }
             p.stops_readers = !strata;
+            p.unfolded = p.rels.iter().map(|r| r.name.split('[').next().is_some_and(|n| unfolded.contains(n))).collect();
             if space > 0 && (budget == 0 || space < budget) {
                 (p.budget, p.wall) = (space, "space_exhausted");
             } else {
@@ -1737,9 +1799,10 @@ pub fn main(args: Vec<String>) {
                 || keep_state
                 || resume_from.is_some()
                 || shrug::judged(&rules);
+            // (a change taken by delta reads the derivations whatever the world seals)
             // a lattice a wall may cut is judged for improving cycles by its first derivations
             let walled_lattice = p.budget > 0 && p.rels.iter().any(|r| r.lat.is_some());
-            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
+            p.wit = std::env::var("MESH_NOWIT").is_err() && (asks_why || then.is_some() || WITNESS.load(std::sync::atomic::Ordering::Relaxed) || (!sealed && (reads_wit || walled_lattice || HOLD.load(std::sync::atomic::Ordering::Relaxed))));
             p.set_widen(&widens);
             // a widening counts the improvements of its recursion's rules, which the witness names
             p.wit |= !p.widen.is_empty() || profile_child.is_some();
@@ -1875,7 +1938,12 @@ pub fn main(args: Vec<String>) {
             *rows = kept;
         }
     }
-    let prog = Arc::new(prog);
+    // (a kept world tells each relation by the hash of what it follows from)
+    if hand && (keep_state || layers_from.is_some()) && layers::refused(&prog).is_none() && !shrug::judged(&rules) {
+        prog.sigs = layers::sigs(&prog, &facts);
+    }
+    let holes_given: crate::mesh::HashSet<[u64; 2]> = facts.iter().filter(|f| f.0 == "hole[$kernel]").flat_map(|f| f.2.chunks_exact(2).map(|x| [x[0], x[1]])).collect();
+    let mut prog = Arc::new(prog);
     // an aggregate stratified by its data: its cells come from rounds, or, in a round, from the file given
     let mut ds_first = false;
     if !prog.ds.is_empty() && !prog.ds_linear {
@@ -1949,6 +2017,13 @@ pub fn main(args: Vec<String>) {
             }
         }
     }
+    // what the engine gave beside the facts read, before the evaluation (the shrugs a rule reads, the cells): given to
+    // the world kept too, for a change after which it gives others
+    let mut gave = if keep_state { engine_gave(&base0, &facts) } else { Vec::new() };
+    // whether what is explained through a lattice's history would differ from the world evaluated afresh (delta.rs)
+    let mut aged = false;
+    let mut first_change: Option<(resume::Facts, resume::Facts)> = None;
+    let by_history = |prog: &Program| whys.iter().chain(&whynots).any(|(q, _)| delta::told_by_history(prog, q));
     if let Some(f) = resume_from.as_deref() {
         // (the scans it asks again are told what they gave the kept world, whether or not its state is taken on)
         crate::session::SCANS_INHERIT.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -1964,47 +2039,18 @@ pub fn main(args: Vec<String>) {
                 return Err("the world says what it does not know".into());
             }
             let img = image::read(f)?;
+            aged = img.aged;
             img.define_all();
             // (the state summed whole beside its reading)
             let (ws, sum) = img.state_unchecked();
             let st = std::thread::scope(|sc| {
                 let whole = sc.spawn(|| sum.is_none_or(|s| image::sum(ws) == s));
-                let st = resume::decode(&prog, workers, ws);
+                let st = resume::decode(&prog, workers, ws, Some(img.state_in_place()));
                 if !whole.join().unwrap_or(false) {
                     return Err("the state kept is damaged: its bytes are not the ones written".to_string());
                 }
                 st
             })?;
-            // (a closure walked as a tree when kept and evaluated by its rules now, its edges gone: what read its pairs
-            // stands on a tree there is no more)
-            // (a pair is three words, the tree and its two ends, which are values and may have any bit)
-            let gone = |w: &[u64]| {
-                let mut j = 1;
-                while j < w.len() {
-                    if w[j] != eval::NONE && w[j] & eval::PAIR != 0 {
-                        if (w[j] & 0xffff_ffff) as usize >= prog.trees.len() {
-                            return true;
-                        }
-                        j += 3;
-                    } else {
-                        j += 1;
-                    }
-                }
-                false
-            };
-            let gone = &gone;
-            let walked = std::thread::scope(|sc| {
-                let ts: Vec<_> = st.sets.iter().map(|sh| sc.spawn(move || sh.iter().any(|s| (0..s.n).any(|i| !s.dead(i) && s.witnesses(i).iter().any(|w| gone(w)))))).collect();
-                ts.into_iter().any(|t| t.join().unwrap_or(true))
-            });
-            if walked {
-                return Err("a tree it walked is not walked now".into());
-            }
-            // (rows a change took out are kept as places: past half as many as stand, the world is evaluated whole)
-            let (n, dead) = st.sets.iter().flatten().fold((0, 0), |(n, d), s| (n + s.n, d + s.dead_n));
-            if dead * 2 > n - dead {
-                return Err("too many of its rows are of facts gone".into());
-            }
             // (a world kept from other files is a base while what it is to lose is a small part of it)
             let count = |fs: &resume::Facts| fs.iter().map(|(_, a, r)| r.len().checked_div(*a).unwrap_or(1)).sum::<usize>();
             let (come, went) = diff(&st.base, &facts);
@@ -2035,6 +2081,10 @@ pub fn main(args: Vec<String>) {
                 then_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
                 gone_rows.retain(|(n, a, _)| prog.rel_ix.contains_key(&(n.clone(), *a)));
                 then = Some(String::new());
+                // (a world raised to stay live takes the change once it is up, as it takes every one after)
+                if resident {
+                    first_change = Some((std::mem::take(&mut gone_rows), std::mem::take(&mut then_rows)));
+                }
                 let (come, gone) = st.rules;
                 resumed = Some(st);
                 let say = |n: usize, what: &str| match n {
@@ -2045,8 +2095,38 @@ pub fn main(args: Vec<String>) {
                 let note: Vec<String> = [say(come, "in"), say(gone, "out")].into_iter().flatten().collect();
                 *RESUMED.lock().unwrap() = Some(Ok(if note.is_empty() { String::new() } else { format!(" ({})", note.join(", ")) }));
             }
-            Err(e) => *RESUMED.lock().unwrap() = Some(Err(e)),
+            Err(e) => {
+                if resident {
+                    eprintln!("live: not raised from the kept world: {e}");
+                }
+                *RESUMED.lock().unwrap() = Some(Err(e));
+            }
         }
+    }
+    // where it is not, the layers no change reaches are taken from it as they are
+    let mut taken: Option<layers::Taken> = None;
+    let asks_first = asks_out && REQ_ROUND.load(std::sync::atomic::Ordering::Relaxed) == 0 && std::env::var_os("MESH_REQ_ROUND").is_none();
+    if let Some(img) = kept_img.as_ref().filter(|_| resumed.is_none() && !prog.sigs.is_empty()) {
+        let walks = fill || questions.iter().any(|q| unfolded.contains(q.split(['(', '[']).next().unwrap_or("").trim())) || !whys.is_empty() || !whynots.is_empty() || !excises.is_empty() || propose.is_some() || explain;
+        let r = if budget > 0 || space > 0 || ticks > 0 || staged.is_some() || wfs.is_some() || std::env::var_os("ROFL_NODE").is_some() {
+            Err("the run has a budget, ticks or several processes".to_string())
+        } else if asks_first {
+            Err("its scans answer first".into())
+        } else if img.aged && by_history(&prog) {
+            Err("a lattice of it keeps the history of its changes, which the question goes through".into())
+        } else {
+            layers::take(Arc::get_mut(&mut prog).expect("the program is not shared yet"), img, workers, walks)
+        };
+        *TAKEN.lock().unwrap() = Some(match r {
+            Ok(t) => {
+                layers::given(&prog, &mut facts, t.from);
+                let said = (t.again, t.roots.clone());
+                taken = Some(t);
+                aged = img.aged;
+                Ok(said)
+            }
+            Err(e) => Err(e),
+        });
     }
     // a promise the facts given break alone refuses the world before it is evaluated, wall or none
     if let Some(e) = world::broken(&facts.iter().map(|(n, a, r)| (n.as_str(), *a, r.as_slice())).collect::<Vec<_>>()) {
@@ -2142,8 +2222,10 @@ pub fn main(args: Vec<String>) {
     let mut then_by: Vec<Vec<[Vec<(usize, Vec<u64>)>; 2]>> = vec![vec![Default::default(); changes.len()]; workers];
     if live {
         let moved: Vec<usize> = changes.iter().flatten().flatten().filter_map(|(n, a, _)| prog.rel_ix.get(&(n.clone(), *a)).copied()).collect();
-        if delta::history_read(&prog, &gate, &moved) {
-            declined("a lattice keeps the history of a superseded value");
+        aged |= delta::ages(&prog, &gate, &moved);
+        // (a session filled tells of each row how many derivations it has, its history's among them)
+        if aged && (by_history(&prog) || fill && HOLD.load(std::sync::atomic::Ordering::Relaxed)) {
+            declined("a lattice keeps the history of its changes, which the question goes through");
         }
         if (budget > 0 || space > 0) && resume_from.is_none() || ticks > 0 || staged.is_some() || wfs.is_some() || (!whys.is_empty() || !whynots.is_empty()) && resume_from.is_none() || explain {
             declined("the world has a wall, ticks or a question that walks it");
@@ -2338,9 +2420,20 @@ pub fn main(args: Vec<String>) {
         Some(Arc::new(checkpoint::Ckpt::new(f, of, workers, if resumed.is_some() { resume_at } else { 0 })))
     });
     // (a world raised as it was kept, no fact nor rule changed, joins nothing: its indexes are not made again)
-    let still = then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
+    let left = taken.as_ref().map(|t| t.left.clone()).unwrap_or_default();
+    let given_at = taken.as_ref().map_or(0, |t| time(t.from, 0, 0));
+    let took = taken.is_some();
+    if let Some(t) = taken {
+        resume_at = t.from;
+        // (what no layer above reads needs no index)
+        let idle: Vec<bool> = prog.rels.iter().enumerate().map(|(r, x)| x.last_read as u64 <= t.from && !prog.trees.iter().any(|d| d.of == r)).collect();
+        eval::rebuild(&prog, &t.sets, &shards2, given_at - 1, &idle);
+        let gone = |me: usize| if left.contains(&true) { left.iter().enumerate().map(|(r, &l)| l.then(|| (if me == 0 { kept_img.as_ref().map_or(0, |i| i.rows_at(r)) } else { 0 }, 0))).collect() } else { Vec::new() };
+        resumed = Some(resume::State { base: Vec::new(), sets: t.sets, held: t.held.into_iter().enumerate().map(|(me, h)| resume::Held { gone: gone(me), ..h }).collect(), rules: (0, 0) });
+    }
+    let still = !took && then_rows.is_empty() && gone_rows.is_empty() && churn == 0 && resumed.as_ref().is_some_and(|st| st.rules == (0, 0));
     let resumed = resumed.map(|st| {
-        if resume_at == prog.strata as u64 && !still {
+        if resume_at == prog.strata as u64 && (resident || !still) && !took {
             eval::rebuild(&prog, &st.sets, &shards2, time(prog.strata as u64, 0, 0), &[]);
         } else if still && !prog.trees.is_empty() {
             // (but a tree's edges are, which its walk is made of when the world is read)
@@ -2435,6 +2528,7 @@ pub fn main(args: Vec<String>) {
         });
     }
     let ckpt_end = ckpt.clone();
+    eval::WHOLE.store(0, std::sync::atomic::Ordering::Relaxed);
     let guards = timely::execute(config, move |w| {
         CONNECTED.store(true, std::sync::atomic::Ordering::Relaxed);
         let me = w.index();
@@ -2492,7 +2586,10 @@ pub fn main(args: Vec<String>) {
                         if !held.gone.is_empty() {
                             wk.cx.gone = held.gone;
                         }
-                        facts = None;
+                        if !took {
+                            facts = None;
+                        }
+                        wk.given_at = given_at;
                         if let Some(c) = layer.as_mut() {
                             c.downgrade(&time(resume_at, 0, 0));
                         }
@@ -2818,6 +2915,9 @@ pub fn main(args: Vec<String>) {
                                             let p = Arc::clone(&wk.prog);
                                             k.layer(s, &mut wk.cx, &p, p.strata as u64);
                                         }
+                                        if !eval::stopped() {
+                                            eval::WHOLE.fetch_max(s, std::sync::atomic::Ordering::Relaxed);
+                                        }
                                         wk.start(s, if live { &keep_all } else { &shown });
                                     }
                                     let more = wk.pass();
@@ -2860,23 +2960,33 @@ pub fn main(args: Vec<String>) {
     };
     if resident {
         res.wait(1);
-        // each file read alone once the first evaluation is done (a file of rules read alone evaluates the kernel's
-        // policy, which puts aside what an evaluation keeps process-wide), so that an edit reads only its own
-        let vols = if retract.is_empty() {
+        ds_cycle();
+        eprintln!("live: {} in {:.2} s on {} workers; one request a line on stdin", if first_change.is_some() { "raised from the kept world" } else { "evaluated" }, t1.elapsed().as_secs_f64(), workers);
+        let mut live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols: live::Reading::No(String::new()), texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
+        if let Some((out, add)) = first_change {
+            // (its base facts are read from the files as they are now)
+            if let Err(e) = live.evaluate(&out, &add) {
+                eprintln!("live: {}", e["error"].as_str().unwrap_or(""));
+                std::process::exit(70);
+            }
+            eprintln!("live: the first change taken in {:.2} s", t1.elapsed().as_secs_f64());
+        }
+        // each file read alone once the evaluation is done, the change it was raised for too (a file of rules read
+        // alone evaluates the kernel's policy, which puts aside what an evaluation keeps process-wide), so that an
+        // edit reads only its own
+        live.vols = if retract.is_empty() {
             let files = files.clone();
             live::Reading::Now(std::thread::spawn(move || live::Vols::read(&files)))
         } else {
             live::Reading::No("a fact retracted is no file's".into())
         };
-        ds_cycle();
-        eprintln!("live: evaluated in {:.2} s on {} workers; one request a line on stdin", t1.elapsed().as_secs_f64(), workers);
-        let live = live::Live { res, prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), shards: Arc::clone(&shards_end), files: files.clone(), paths: files.clone(), retract: retract.clone(), rules: live_rules, base: live_base, evals: 1, let_go: let_go.clone(), vols, texts: Vec::new(), seen: Vec::new(), broken: false, socket: Vec::new() };
         live.serve(socket.as_deref(), idle);
         // (not `quit`: the thread reading each file alone evaluates inside this process, and a `quit` met then unwinds
         // into the workers' guards, which wait for workers that never end)
         std::process::exit(0);
     }
     drop(guards);
+    let whole = eval::WHOLE.load(std::sync::atomic::Ordering::Relaxed);
     // (a run that reached its end is not taken up again; one a wall of the machine stopped is, from its last layer)
     if let Some(k) = ckpt_end.filter(|_| !eval::MEM_WALL.load(std::sync::atomic::Ordering::Relaxed) && !eval::CLOCK_WALL.load(std::sync::atomic::Ordering::Relaxed)) {
         k.done();
@@ -3000,6 +3110,13 @@ pub fn main(args: Vec<String>) {
         eprintln!("rss at the end: {} MB", rss_mb());
     }
     let mut results = results.lock().unwrap();
+    // what was left in the kept world's file is read from it for the questions and the world kept anew
+    if let Some(img) = kept_img.as_ref().filter(|_| left.contains(&true)) {
+        let rows = img.rows_of(|_| true);
+        for (r, _) in left.iter().enumerate().filter(|x| *x.1) {
+            results[r].2 = spill::copy(rows[r].rows.len() * 8, || rows[r].rows.to_vec());
+        }
+    }
     // a request a rule concluded is answered too
     if let Some(r) = request_rel.filter(|_| explain) {
         requests = results[r].2.clone();
@@ -3060,6 +3177,9 @@ pub fn main(args: Vec<String>) {
                     set.insert(row);
                     let i = set.n - 1;
                     set.witness(i, &[eval::AXIOM]);
+                }
+                if keep_state {
+                    gave.push(("shrug[$kernel]".to_string(), 3, row.to_vec()));
                 }
                 if have.insert(row.to_vec()) {
                     e.0 += 1;
@@ -3413,9 +3533,8 @@ pub fn main(args: Vec<String>) {
     let cut = cut_by_wall(&prog);
     if hand {
         let rels = ask::rows(&prog, &results);
-        // (a view's rows are never stored: the session solves its rules' bodies over the rows)
-        let views = session.as_ref().map(|s| s.eval.view_names()).unwrap_or_default();
-        let told: Vec<Told> = questions.iter().filter(|q| !views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
+        // (an unfolded relation's rows are not its answer: the session solves its rules' bodies over the rows)
+        let told: Vec<Told> = questions.iter().filter(|q| !unfolded.contains(q.split(['(', '[']).next().unwrap_or("").trim())).filter_map(|q| ask::answer(&rels, prog.coned.is_some(), cut, q).or_else(|| ask::unheld(&prog, q)).map(|a| {
             let at = ask::places(&rels, &a, q);
             (q.clone(), a, at)
         })).collect();
@@ -3484,7 +3603,7 @@ pub fn main(args: Vec<String>) {
             let asked: Vec<String> = questions.iter().filter(|q| views.contains(q.split(['(', '[']).next().unwrap_or("").trim())).cloned().collect();
             if !asked.is_empty() && s.eval.held.is_none() {
                 let tags = why::TAGS.lock().unwrap().clone();
-                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, tags, staged: Default::default(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) }));
+                s.eval.held = Some(Arc::new(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk: unk_rows.lock().unwrap().clone(), rows: None, aged, tags, staged: Default::default(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) }));
                 let told: Vec<Told> = asked.into_iter().filter_map(|q| s.ask(&q).ok().map(|a| (q, a, Vec::new()))).collect();
                 s.eval.held = None;
                 HANDED_ASK.lock().unwrap().extend(told);
@@ -3542,19 +3661,28 @@ pub fn main(args: Vec<String>) {
             let census = census(&prog, &kept_sets.lock().unwrap(), &base0, &mut s.eval.h);
             *HANDED_PROPOSE.lock().unwrap() = Some(crate::structures::propose(&census, &s.eval.h, &crate::structures::Options { min_rows }).render(min_rows));
         }
+        let wall = val::dict().atom(wall_name(&prog));
+        let holes: Vec<u64> = prog.hole.map(|h| results[h].2.clone()).unwrap_or_default();
+        let faults = holes.chunks_exact(2).any(|x| !holes_given.contains(&[x[0], x[1]]) && (!cut || x[1] != wall));
         let holed = prog.hole.is_some_and(|h| results[prog.rels[h].fin.unwrap_or(h)].0 > 0);
         // a kept world holds no unknowns but those it was kept with: a change taken on from it that has some made them
         if holed && matches!(*RESUMED.lock().unwrap(), Some(Ok(_))) && !still {
             declined("the change made unknowns");
         }
+        // a world a wall of the machine stopped keeps the layers it had whole, for a run of it with more
+        let whole = if cut { whole } else { u64::MAX };
+        let is_whole = |r: usize| (prog.rels[r].stratum as u64) < whole;
+        let partly = cut && keep_state && !prog.sigs.is_empty() && prog.budget == 0 && prog.rules.iter().any(|r| is_whole(r.head.rel));
         if keep_state {
             *HANDED_RESUME.lock().unwrap() = match (cut, resume::refused(&prog)) {
-                (true, _) => Err("a wall cut it"),
-                _ if holed => Err("it holds unknowns, which a delta does not yet say again"),
+                (true, _) if !partly => Err("a wall cut it"),
+                _ if holed && !partly => Err("it holds unknowns, which a delta does not yet say again"),
                 (_, Some(why)) => Err(why),
                 _ => {
                     let sets = kept_sets.lock().unwrap();
                     let bytes = sets.iter().flatten().map(|s| s.bytes().0).sum();
+                    base0.retain(|(n, a, _)| !gave.iter().any(|f| f.0 == *n && f.1 == *a));
+                    base0.extend(gave);
                     spill::copy(bytes, || resume::encode(&prog, &base0, &sets, &kept_founded.lock().unwrap())).ok_or("neither the memory nor the disk has room for its derivations")
                 }
             }
@@ -3567,13 +3695,33 @@ pub fn main(args: Vec<String>) {
             std::mem::forget(Arc::clone(&kept_sets));
             std::mem::forget(std::mem::take(&mut *results));
         }
-        let img = (!cut && !raised).then(|| {
+        if partly {
+            let sets = kept_sets.lock().unwrap();
+            for (r, e) in results.iter_mut().enumerate() {
+                if !is_whole(r) {
+                    (e.0, e.2) = (0, Vec::new());
+                } else if e.2.is_empty() && prog.rels[r].arity > 0 {
+                    let of = || sets.iter().filter_map(|sh| sh.get(r));
+                    e.2 = spill::copy(of().map(|s| s.n * s.w * 8).sum(), || of().flat_map(|s| s.held().flatten().copied()).collect());
+                }
+            }
+        }
+        let img = ((!cut || partly) && !raised).then(|| {
             let bytes = results.iter().map(|r| r.2.len() * 8).sum();
-            spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)))
+            let mut img = spill::copy(bytes, || image::Image::of(&prog, std::mem::take(&mut *results)));
+            let unknown = unk_rows.lock().unwrap().iter().any(|x| !x.1.is_empty());
+            // (a hole is said by the rule that met it, which a run taking what it concluded would not run: any but the
+            // wall's own leaves nothing told)
+            if eval::trace() && (faults || unknown) {
+                eprintln!("no layer of it is told whole: {} holes, unknowns {unknown}", holes.len() / 2);
+            }
+            img.told(|r| is_whole(r) && !faults && !unknown);
+            (img.cut, img.aged) = (cut, aged);
+            img
         });
         if HOLD.load(std::sync::atomic::Ordering::Relaxed) {
             let unk = unk_rows.lock().unwrap().clone();
-            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) });
+            *HELD.lock().unwrap() = Some(held::Held { prog: Arc::clone(&prog), sets: Arc::clone(&kept_sets), unk, rows: img, aged, tags: why::TAGS.lock().unwrap().clone(), staged: staged_in.clone(), past: why::PAST.get(), at: eval::TICK.load(std::sync::atomic::Ordering::Relaxed) });
         } else {
             *HANDED_ROWS.lock().unwrap() = img;
         }
