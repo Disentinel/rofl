@@ -630,8 +630,12 @@ pub struct ScanUnit {
 impl ScanUnit {
     /// What the session's scan `r` brought, read against it.
     pub fn of(s: &mut rofl::session::Session, r: &rofl::engine::ScanRec) -> ScanUnit {
-        let facts = s.facts_of(&r.unit).map(|f| f.0).unwrap_or_default();
-        ScanUnit { kind: r.kind.clone(), path: r.path.clone(), text: r.text.clone(), cmd: r.cmd.clone(), read: r.read.clone(), facts, failed: r.unit.starts_with("scan_failed(") }
+        ScanUnit { facts: s.facts_of(&r.unit).map(|f| f.0).unwrap_or_default(), ..ScanUnit::read(r) }
+    }
+
+    /// The scan `r` without what it brought.
+    pub fn read(r: &rofl::engine::ScanRec) -> ScanUnit {
+        ScanUnit { kind: r.kind.clone(), path: r.path.clone(), text: r.text.clone(), cmd: r.cmd.clone(), read: r.read.clone(), facts: Vec::new(), failed: r.unit.starts_with("scan_failed(") }
     }
 }
 

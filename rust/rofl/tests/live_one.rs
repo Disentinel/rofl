@@ -43,6 +43,23 @@ fn a_world_of_unknowns_is_not_raised_at_every_edit() {
     assert_eq!(raised, [false, false, false, false, true]);
 }
 
+/// A rule of a sealed world that reads derivations reads none, though the live world keeps them for the next change.
+#[test]
+fn a_sealed_world_raised_live_reads_no_derivation() {
+    let dir = std::env::temp_dir().join(format!("rofl-live-sealed-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "edb(e).\nsealed(provenance).\na(X) :- e(X).\nfired(R) :- derived_by[$kernel]($fact(a, main, _), R, _).\n").unwrap();
+    let rofl = |args: &[&str]| Command::new(env!("CARGO_BIN_EXE_rofl")).args(args).current_dir(&dir).env("HOME", &dir).env_remove("XDG_CACHE_HOME").output().unwrap();
+    let said: Vec<(String, bool)> = ["e(1).", "e(1). e(2)."].iter().map(|facts| {
+        std::fs::write(dir.join("facts.rofl"), facts).unwrap();
+        let o = rofl(&["ask", "fired(R)", "rules.rofl", "facts.rofl"]);
+        (String::from_utf8(o.stdout).unwrap().trim().to_string(), String::from_utf8(o.stderr).unwrap().contains("is raised to stay live"))
+    }).collect();
+    rofl(&["down"]);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(said, [("(empty)".to_string(), false), ("(empty)".to_string(), true)]);
+}
+
 /// A file edited while a live world reads and evaluates it is one it does not hold yet, whenever the edit falls: it took
 /// the text at the end of that for the one it had read, and answered from the old facts for good.
 #[test]

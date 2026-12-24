@@ -17283,6 +17283,16 @@ recorded(f_a_kill_left_a_spill_file, "2026-12-24").
 finding_note(f_a_kill_left_a_spill_file, "A PROCESS KILLED BETWEEN MAKING A SPILL FILE AND UNLINKING IT LEFT THE FILE ON THE DISK, up to a column's size, and the test of it tried two moments, so it was red now and then (main at edad15b and the pull request after it). Over kills at 20, 22, 24 ms and on, the 19th left a file. On Linux the file is now made without a name (O_TMPFILE), with the old way where the file system has none such; 120 moments leave nothing, and the test tries fifteen.").
 addressed_by(f_a_kill_left_a_spill_file, "rust/rofl/src/bin/rofl/seed.rs").
 addressed_by(f_a_kill_left_a_spill_file, "rust/rofl/tests/mesh_spill.rs").
+finding(f_a_hole_costs_only_the_rule_that_met_it, defect).
+recorded(f_a_hole_costs_only_the_rule_that_met_it, "2026-12-24").
+finding_note(f_a_hole_costs_only_the_rule_that_met_it, "ONE HOLE TOOK EVERY LAYER FROM THE NEXT RUN. A kept world told no relation by its hash once any rule had met a value it can not compute. Now each relation remembers whether a rule of it met one: that relation is evaluated again, so the hole is said again, and every other goes by its own hash, a reader of it by its rows and its unknown rows. Over 2405 files of vscode with one type check taken out of @js (fast build, 4 cores): from the files 270 s to 101 (the rest is f_one_unknown_costs_what_reads_it), a core rule edited 38 s with 23 layers taken, the repeat 5 s, the same answer each time and the same cost as with the check in place. Still nothing is told of a world with an unknown lattice or aggregate cell, or cut by a wall while it holds a hole, or one that keeps its derivations and holds a hole.").
+addressed_by(f_a_hole_costs_only_the_rule_that_met_it, "rust/rofl/src/mesh/layers.rs").
+addressed_by(f_a_hole_costs_only_the_rule_that_met_it, "rust/rofl/tests/kept_layers.rs").
+finding(f_a_sealed_world_raised_live_read_its_derivations, defect).
+recorded(f_a_sealed_world_raised_live_read_its_derivations, "2026-12-24").
+finding_note(f_a_sealed_world_raised_live_read_its_derivations, "A WORLD THAT SEALS ITS DERIVATIONS READ THEM ONCE IT WAS LIVE. Raised to stay live, a sealed(provenance) world whose rules read derived_by was given its derivations and answered otherwise than the same world from its files (examples/checks prov-lazy-reader, found by every_sealed_world_of_the_tree). The relation is left out under the seal in every way the world is evaluated.").
+addressed_by(f_a_sealed_world_raised_live_read_its_derivations, "rust/rofl/src/mesh/mod.rs").
+addressed_by(f_a_sealed_world_raised_live_read_its_derivations, "rust/rofl/tests/live_one.rs").
 finding(f_a_world_that_scans_stays_live, measure).
 recorded(f_a_world_that_scans_stays_live, "2026-12-24").
 finding_note(f_a_world_that_scans_stays_live, "A WORLD THAT SCANS A FOLDER WAS READ AND WRITTEN WHOLE AT EVERY EDIT, FOR NO SCANNING WORLD WAS KEPT LIVE. The live world needs no scanner: each scan's answer is a file of it, told again through the storeroom of scans when a source moved, and the live world takes the rows that differ by delta. On tokio (381 files, `uses(rust). scan_root(rust, src).`, 4 cores, fast build) an edit went from 9 s to 1.9-2.3 s, of which 0.4-0.6 s are the delta, and a file added the same; the answers are those of a fresh run, the text of each line too, which an answer from a kept scanning world had always left out. Two traps, both found by the test and not by tokio: an edit of a source can make a rule ask for another scan, so the scans the world asks are compared after every sync, and also when it is raised with the edit already in. rs_tree went from 3.7 s to 1.3 s with the same bytes over eleven crates: each file read and written on a core of its own, and a package parsed only where its text declares the macro asked for (66 packages were parsed for a handful of macros).").
@@ -17453,3 +17463,30 @@ finding(f_a_late_notify_hands_the_next_question_the_answer_before, pitfall).
 recorded(f_a_late_notify_hands_the_next_question_the_answer_before, "2026-12-24").
 addressed_by(f_a_late_notify_hands_the_next_question_the_answer_before, "playground/rofl-serve.ts").
 finding_note(f_a_late_notify_hands_the_next_question_the_answer_before, "ONE NOTEBOOK CHECK OF 112 RED IN CI AND GREEN HERE, `Cannot read properties of undefined (reading 'map')`. The notebook waits for the engine's thread by Atomics.wait: the thread stores 1, then notifies; a caller that came to the wait between the two went on at once, asked its next question, and was woken by the notify of the one before, with no answer there. The failure was caught as a refusal, and every question after it was handed the answer of the one before: a wrong answer, not only a crash. Shown by a pause of 1 ms between the store and the notify and one before the wait: the CI error each of 3 runs, none with the wait asked again while the flag stands at 0.").
+
+finding(f_an_edit_starts_where_the_fewest_rows_are, defect).
+recorded(f_an_edit_starts_where_the_fewest_rows_are, "2026-12-24").
+finding_note(f_an_edit_starts_where_the_fewest_rows_are, "ONE FILE EDITED IN ALL OF vscode DID NOT END, WHERE EVALUATING IT ANEW TAKES NINE MINUTES. A plan is ordered once for the whole relation; a change is one row, and from that row the first premise looked up may match a million. The engine now has the other orders too and takes, for each row, the one whose first look finds the fewest. Four more of the kind, each found by where the looks went: a check with nothing left to bind is no first premise; between premises equally bound the one tied to what is already read comes first (a cross product otherwise); facts that ask the same of a rule read backwards share one reading; which arrangement of a relation is read is chosen by its rows. A world sealed(provenance) takes edits of facts and of rules by delta now: what rests on a row gone is found by reading the rules backwards. Fast build, 4 cores, @js sealed. 2405 files: the first edit of a file 150 s to 31, the next 7 to 8, a rule edited 176 s to 40. 7166 files: from the files 526 s, edits of a file 180, 56 and 27 s, a rule edited 286 s, the question repeated 2 s, each answer read against the edit made.").
+addressed_by(f_an_edit_starts_where_the_fewest_rows_are, "rust/rofl/src/mesh/plan.rs").
+addressed_by(f_an_edit_starts_where_the_fewest_rows_are, "rust/rofl/src/mesh/eval.rs").
+addressed_by(f_an_edit_starts_where_the_fewest_rows_are, "rust/rofl/src/mesh/resume.rs").
+addressed_by(f_an_edit_starts_where_the_fewest_rows_are, "rust/rofl/tests/kept_random.rs").
+
+finding(f_a_world_kept_is_read_where_it_lies, defect).
+recorded(f_a_world_kept_is_read_where_it_lies, "2026-12-24").
+finding_note(f_a_world_kept_is_read_where_it_lies, "A WORLD RAISED FROM ITS KEPT FILE COPIED WHAT IT NEVER READ. Every value of the kept file went into the heap, its base facts were held four times, and an index was a sorted copy of the rows. Values, rows and state are now read where they lie, an index is the place of each row by the hash of its key, and a change makes only those it reads: 7166 files raised hold 2.5 GB where they held 8. A scan of JS parses again only the files that changed (ROFL_SCAN_STALE).").
+addressed_by(f_a_world_kept_is_read_where_it_lies, "rust/rofl/src/mesh/val.rs").
+addressed_by(f_a_world_kept_is_read_where_it_lies, "rust/rofl/src/mesh/store.rs").
+addressed_by(f_a_world_kept_is_read_where_it_lies, "rust/rofl/src/mesh/live.rs").
+addressed_by(f_a_world_kept_is_read_where_it_lies, "domains/cs/software/code/js/scanner/cli.ts").
+
+finding(f_explanations_that_do_not_fit_are_left_out, decision).
+recorded(f_explanations_that_do_not_fit_are_left_out, "2026-12-24").
+finding_note(f_explanations_that_do_not_fit_are_left_out, "THE OWNER'S CHOICE (2026-12-24): where the explanations of a world fit neither the memory nor the disk, it is answered without them and says so. They stay on by default (f_the_owner_settles_walls_promises_and_incremental and the owner, 2026-11-30: the seal is the author's to say), so the run tries with them first; at the wall it evaluates again without, answers whole and names the loss on stderr. A why over a world that stopped says `not known`, never `does not hold`.").
+addressed_by(f_explanations_that_do_not_fit_are_left_out, "rust/rofl/src/mesh/mod.rs").
+addressed_by(f_explanations_that_do_not_fit_are_left_out, "rust/rofl/tests/mesh_spill.rs").
+
+finding(f_many_new_facts_are_evaluated_anew, measure).
+recorded(f_many_new_facts_are_evaluated_anew, "2026-12-24").
+finding_note(f_many_new_facts_are_evaluated_anew, "FACTS THAT COME IN NUMBER ARE CHEAPER EVALUATED ANEW. Two million facts added to a million and a half: 68 s by delta, 26 anew, 34 microseconds a new fact against 7 for each fact of a world evaluated whole, equal at 28 % of it. On a made world of 300 000 edges with a join and two counts (4 cores, fast build): 30 000 more 1.5 s by delta and 1.8 anew, 150 000 more 2.7 and 2.4, 600 000 more 6.3 and 4.6. So the delta is declined past a quarter of what the world holds, and never under 100 000, where the whole of it is a second or two (MANY_NEWS).").
+addressed_by(f_many_new_facts_are_evaluated_anew, "rust/rofl/src/mesh/resume.rs").
