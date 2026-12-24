@@ -255,7 +255,7 @@ cc_done[csharp](M, P) :- ts_k[ast_ts](P, csharp, labeled_statement), child[ast_t
 -- a statement that runs a block and then goes on: lock, using, checked, unsafe, fixed
 edb(cc_wrapper). cc_wrapper(lock_statement). cc_wrapper(using_statement). cc_wrapper(checked_statement). cc_wrapper(unsafe_statement).
 cc_wrapper(fixed_statement).
-cc_done[csharp](M, P) :- cc_mode(M), ts_k[ast_ts](P, csharp, K), cc_wrapper(K), child[ast_ts](P, _, _, B), ts_k[ast_ts](B, csharp, block),
+cc_done[csharp](M, P) :- ts_k[ast_ts](P, csharp, K), cc_wrapper(K), child[ast_ts](P, _, _, B), ts_k[ast_ts](B, csharp, block),
                          cc_done[csharp](M, B).
 -- a condition that is a literal: `(true)`, `(false)`; a `for (;;)`
 cc_cond[csharp](P, V) :- child[ast_ts](P, condition, 0, L), ts_k[ast_ts](L, csharp, boolean_literal), ts_text[ast_ts](L, V).
@@ -316,7 +316,7 @@ cc_try_ok[csharp](M, T, 0) :- cc_mode(M), cc_try_body[csharp](T, _).
 cc_try_ok[csharp](M, T, I2) :- cc_try_ok[csharp](M, T, I), cc_handler_ok[csharp](M, T, I), I2 is I + 1.
 cc_try_all[csharp](M, T) :- cc_try_ok[csharp](M, T, N), not child[ast_ts](T, c, N, _).
 cc_done[csharp](M, T) :- cc_try_body[csharp](T, B), cc_done[csharp](M, B), cc_try_all[csharp](M, T).
-cc_done[csharp](M, T) :- cc_mode(M), cc_try[csharp](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, csharp, finally_clause),
+cc_done[csharp](M, T) :- cc_try[csharp](T), child[ast_ts](T, c, _, F), ts_k[ast_ts](F, csharp, finally_clause),
                          child[ast_ts](F, c, _, B), cc_done[csharp](M, B).
 ends[csharp](S) :- cc_done[csharp](ends, S), cc_step[csharp](S).
 never_returns[csharp](F) :- cc_fn_body[csharp](F, B), cc_done[csharp](div, B), not cc_deferred[csharp](F), not cc_top[csharp](F),
