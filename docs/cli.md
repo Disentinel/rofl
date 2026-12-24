@@ -1370,13 +1370,19 @@ of values (the module a value came out of, a name an import takes from it, a run
 `area_of[effect]`, `api_unknown[effect](javascript, Root, Key, N)`; checked by `npm test` as `js_api_effects`, over the source of
 `graph_effects`'s TypeScript. Why a function has the effects it has, or none: `effect_why[effect](Name, Site, Says, What)`,
 each call written in the function named Name and what the model says of it, `"does"` (What the effect), `"does through"`
-(a function of the program it runs has What), `"nothing outside"` (What the API or the function of the program, which
+(a function of the program it runs has What), `"one of several does"` (the call runs what the function was handed or keeps,
+`d.dispose()`, and one of the functions it may be has What), `"a listener does"` (the object it is called on holds a listener
+that has What), `"nothing outside"` (What the API or the function of the program, which
 has none), `"unknown"` (What the API no table says, `""` where the model does not know what the call runs) or
 `"unknown through"` (no effect found in the function it runs, but a call below it is unknown: What is that call); an
 empty `effect_of` is read so without reading the code.
 An effect is said of the one who asks for it. `retry(save)` does what `save` does, and `retry` and its other callers do
 not; a listener put into one emitter, or an option one object was made with, is done by who fires that object and by no
-other user of the class. What a library does with a function it is handed is a table in
+other user of the class. `effect_of` holds only what the function's own code does and runs: what a listener does, or one of
+the several things a parameter or a field may hold (`d.dispose()`, `await p`), is not said of the function and is said at the call,
+`by_other[effect](F, Call, E)` (`heard[effect](Call, Listener, E)`, `open_call[effect](Call, G)`), and
+`unknown_below[effect](F, Call)` is the nearest such call, or one the model does not know, at F or below it. An object the
+function made itself is no other's: `autorun(f)` does what f does. What a library does with a function it is handed is a table in
 domains/cs/software/code/js/rules/js-libraries.rofl (lodash, react, react-query, redux, mobx, p-retry): `lib_gives(P, F, I)`
 the call gives a function that runs argument I, `lib_runs(P, F, I, at_once|later)`, `lib_runs_key(P, F, K)` an option; a row
 of your own in a file beside `@js` adds a library (`lib_gives("my-utils", "throttled", 0).`), and a redux thunk runs where it
@@ -2146,9 +2152,9 @@ the value E is, for each E named by `value_asked[flow](E)`), `external_call[code
 library made as well). `callers`, `callees`, `throw_caught[error](Fn, Throw, Try)`, `config_use[taint]` and the effects read both.
 `direct_effect[effect](F, E)` is what F does by a call written in it, `transitive_effect[effect](F, E)` what it does by a function it runs,
 hands to one that runs it, or waits for; `effect_of[effect]` is either. Against what the 14 025 tests of vscode ran, over 2405 of its files: calls
-31 471 of 32 424, a throw and the try that takes it 317 of 334, a function and its effect 1563 of 1640, in 105 s and one `rofl mesh -w 4`
-run, reading the files included. It names too much where an event is listened to: a listener is said to do what any emitter's options do
-(w_js_walk_event_options). A loop meets the elements of a list only where the list is written in sight or at the very call
+31 471 of 32 424, a throw and the try that takes it 317 of 334, a function and its effect 1208 of 1640 (of the 432 others 131 are said
+at a call of the function as another's, for 276 the call nobody knows is named, `unknown_below[effect]`, and 25 are silent), in 92 s and one
+`rofl mesh -w 4` run, reading the files included. A loop meets the elements of a list only where the list is written in sight or at the very call
 (w_js_loop_over_a_list_handed_in). The whole of vscode does not converge yet (w_js_walk_whole_corpus).
 
 **React** is the library `@react` (`domains/cs/software/code/react/`), over `@js` and `@html`: `rofl ask

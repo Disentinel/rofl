@@ -36,6 +36,16 @@ effect_of[effect](F, E) :- transitive_effect[effect](F, E).
 fn_or_file[walk](F) :- fn_value[flow](F).
 fn_or_file[walk](P) :- top_call[code](_, P).
 handed_run[effect](C, G) :- handed_run[walk](C, G).
+-- WHAT IS DONE BY CODE THE FUNCTION DOES NOT NAME is not in effect_of. `open_call[effect](C, G)`: C runs what the function was
+-- handed or keeps, or waits for it, and G is one of the several it may be; which one, the caller knows. `heard[effect](C, G, E)`: C, on the very
+-- object it is called on, runs the listener G, and G does E.
+open_call[effect](C, G) :- open_call[walk](C), answer[walk](C, G).
+open_call[effect](C, G) :- open_call[walk](C), runs_kept[walk](C, G).
+open_call[effect](A, G) :- open_wait[walk](A), awaited[walk](A, G).
+heard[effect](C, G, E)  :- heard[walk](C, G), effect_of[effect](G, E).
+-- one step of either, by the function the call stands in: E is not said of F, and the call that may do it is
+by_other[effect](F, C, E) :- open_call[effect](C, G), effect_of[effect](G, E), does_it[walk](C, F).
+by_other[effect](F, C, E) :- heard[effect](C, _, E), does_it[walk](C, F).
 -- a call that runs code of a package the corpus does not hold
 external_call[code](C, S) :- external_value[flow](C, S), call_site[code](C, _).
 external_call[code](C, S) :- pkg_of[walk](C, S), callee[walk](C, _).
