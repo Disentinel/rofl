@@ -352,6 +352,21 @@ function withoutRetracted(w: World): { r: Rofl; w: World } | string {
 /** What rofl load adds to an ask on purpose, taken off before the reference's text is held to it: why a budget ran
  *  out where a rule's hole spent it (the reference does not count carried steps). */
 const loadAskSaid = (t: string): string => t.replace(/^(\[partial: the step budget of \d+ steps was spent), most of it carrying .*\]$/gm, '$1; --budget sets it, a larger one goes further]');
+/** rofl load says a rule by its file, line and text and the reference by its name alone: the rows of an ask that names
+ *  rules, each rule said only as the variable that holds it (rofl serve is held to the names themselves). */
+const rulesUnnamed = (t: string): string => {
+  const rows: { said: string[]; rules: string[] }[] = [];
+  for (const line of t.split('\n')) {
+    const placed = /^(  )?(\w+): \S+\.rofl:\d+  /.exec(line);
+    if (!line.startsWith('  ')) rows.push({ said: [], rules: [] });
+    const row = rows.at(-1)!;
+    if (placed) { row.rules.push(placed[2]); continue; }
+    const rest = line.startsWith('  ') ? line : line.split(', ').filter((b) => { const v = /^(\w+) = r[0-9a-f]{8}$/.exec(b); if (v) row.rules.push(v[1]); return !v; }).join(', ');
+    if (rest) row.said.push(rest);
+  }
+  return [...new Set(rows.map((r) => [...r.said, ...r.rules.sort()].join('\n')))].sort().join('\n');
+};
+const namesRule = (t: string): boolean => /(^|, )\w+ = r[0-9a-f]{8}(, |$)/m.test(t);
 /** The reference names the wall of an evaluation inside a load `$load(N)`; rofl load evaluates once, at the end, as
  *  `$adhoc` (the `budget_wall` contract, scripts/whycheck-worlds/demand-wall-agg.rofl). */
 const asLoadSays = (t: string): string => t.replace(/\$load\(\d+\)/g, '$adhoc');
@@ -571,7 +586,8 @@ async function check(ws: World[], firstName: string): Promise<Report> {
         if (texts[i] === undefined) { if (exits.has(groupOf(qs, want, i))) rep.bad.push(`${at}: no answer`); return; }
         if (parseRefusal(want[i])) return;
         const text = q.op === 'ask' && want[i].ok ? want[i].repl! : q.op === 'ask' ? `error: ${want[i].text}` : want[i].text;
-        if (texts[i] !== text && loadAskSaid(texts[i]!) !== asLoadSays(text)) rep.bad.push(`${at}: ${firstDiff(text, texts[i]!)}`);
+        const said = loadAskSaid(texts[i]!), due = asLoadSays(text);
+        if (texts[i] !== text && said !== due && !(q.op === 'ask' && namesRule(due) && rulesUnnamed(said) === rulesUnnamed(due))) rep.bad.push(`${at}: ${firstDiff(text, texts[i]!)}`);
       });
       // exit 4 exactly when some question in the run was refused; a run of a
       // question the parser refuses must exit 4, or rofl load answered it

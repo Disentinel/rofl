@@ -5097,6 +5097,3 @@ work_state(w_out_of_a_lattice_is_refused, open).
 work(w_unknowns_over_several_processes,
   "A WORLD WITH UNKNOWNS IS REFUSED ON SEVERAL PROCESSES (random worlds, 2026-12-24). ROFL_NODE over two processes gives the answers of one, or says `unknowns of a world on several processes are not built yet` and stops: a world too large for one machine must hold no hole. Next: the unknown rows travel as the known ones do.").
 work_state(w_unknowns_over_several_processes, open).
-work(w_a_limit_met_by_one_large_allocation_aborts,
-  "UNDER `ulimit -d` THE ENGINE ONCE ENDED BY AN ABORT AND NOT IN WORDS (2026-12-24). `under_a_limit_of_the_shell_the_engine_ends_in_words` of rust/rofl/tests/world_file.rs failed once in a full run of the cargo tests, with `memory allocation of 33554432 bytes failed`, and held in eight runs after it on a busy machine. The watcher measures what is held between two allocations, and one table that doubles past the limit is refused by the system before it looks. Next: a large table asks the room left before it grows, or the refusal of an allocation is said as the memory wall.").
-work_state(w_a_limit_met_by_one_large_allocation_aborts, open).

@@ -11,9 +11,23 @@
 //! THE EDGE. The kernel kills at the limit itself, and an evaluation stops only at its next step or premise: a step
 //! that takes more than the quarter left passes the wall. So the watcher keeps the largest rise it has seen between
 //! two looks, and when the next such rise would reach the edge while the evaluation has not stopped, it says so and
-//! ends the process itself, exit 5, before the kernel does it without a word.
+//! ends the process itself, exit 5, before the kernel does it without a word. Under a limit of the shell the system
+//! refuses the block and kills nothing: the thread it refused waits here for the same words (`end_refused`).
 use rofl::engine::{MEMORY_EDGE, MEMORY_FULL, MEMORY_LIMIT, MEMORY_OWN, MEMORY_USED, MEMORY_WHOSE};
-use std::sync::atomic::Ordering::Relaxed;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
+static WATCHED: AtomicBool = AtomicBool::new(false);
+static REFUSED: AtomicBool = AtomicBool::new(false);
+
+std::thread_local! { static WATCHER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+
+/// The system refused this thread a block: the watcher ends the process in its words. Returns, to the abort of the
+/// allocation, only where there is no watcher, it was the watcher that was refused, or it could not speak in ten seconds.
+pub fn end_refused() {
+    if !WATCHED.load(Relaxed) || WATCHER.with(|w| w.get()) { return }
+    REFUSED.store(true, Relaxed);
+    std::thread::sleep(std::time::Duration::from_secs(10));
+}
 
 const RESERVE_MIN: i64 = 256 << 20;
 
@@ -203,7 +217,9 @@ fn system() -> Option<Measure> {
 /// verb's answers, and in JSON, so that a process ended at the edge leaves a partial answer there.
 pub fn watch(answers: Option<bool>) {
     let Some(m) = measure() else { return };
-    std::thread::spawn(move || {
+    WATCHED.store(true, Relaxed);
+    let watcher = std::thread::Builder::new().spawn(move || {
+        WATCHER.with(|w| w.set(true));
         let (mut last, mut leap, mut held) = (i64::MAX, 0i64, true);
         loop {
             if let Some((used, may, edge, mine)) = m() {
@@ -219,14 +235,19 @@ pub fn watch(answers: Option<bool>) {
                 MEMORY_EDGE.store(edge, Relaxed);
                 MEMORY_OWN.store(mine, Relaxed);
                 MEMORY_FULL.store(used >= may, Relaxed);
-                if used >= may && used + leap >= edge {
+                let refused = REFUSED.load(Relaxed);
+                if refused || used >= may && used + leap >= edge {
                     let gb = crate::load::gb;
                     let answered = crate::load::ANSWERED.load(Relaxed);
                     if answered > 0 {
                         eprintln!("{}; the answers above are all there are{}, and the memory ran out after them, while the world was being kept: it is not kept, the next run evaluates it again", rofl::engine::memory_said(), if answered == 2 { " (partial, as they say)" } else { "" });
                         std::process::exit(if answered == 2 { crate::load::PARTIAL } else { 0 });
                     }
-                    eprintln!("{}; the world did not stop before the edge where the system kills it ({}, rising up to {} between two looks): the process ends here, without an answer", rofl::engine::memory_said(), gb(edge), gb(leap));
+                    if refused {
+                        eprintln!("{}; the system refused the process more memory before the world could stop: the process ends here, without an answer", rofl::engine::memory_said());
+                    } else {
+                        eprintln!("{}; the world did not stop before the edge where the system kills it ({}, rising up to {} between two looks): the process ends here, without an answer", rofl::engine::memory_said(), gb(edge), gb(leap));
+                    }
                     if let Some(n) = crate::load::narrowing() { eprintln!("{n}"); }
                     match answers {
                         Some(true) => println!("{}", serde_json::json!({ "ok": true, "vars": [], "rows": [], "partial": true })),
@@ -239,4 +260,8 @@ pub fn watch(answers: Option<bool>) {
             std::thread::sleep(std::time::Duration::from_millis(rofl::engine::watch_every_ms()));
         }
     });
+    if let Err(e) = watcher {
+        eprintln!("{} has no room for one more thread ({e}): nothing was read", MEMORY_WHOSE.lock().unwrap());
+        std::process::exit(crate::load::PARTIAL);
+    }
 }

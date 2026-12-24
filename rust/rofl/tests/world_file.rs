@@ -87,7 +87,7 @@ fn under_a_limit_of_the_shell_the_engine_ends_in_words() {
     std::fs::create_dir_all(&dir).unwrap();
     let edges: String = (0..3000).map(|i| format!("e({i}, {}).\n", i + 1)).collect();
     std::fs::write(dir.join("w.rofl"), format!("{edges}p(X, Y) :- e(X, Y).\np(X, Z) :- p(X, Y), e(Y, Z).\n")).unwrap();
-    for (flag, kb) in [("-v", 1_200_000), ("-d", 500_000)] {
+    for (flag, kb) in [("-v", 1_200_000), ("-d", 500_000), ("-d", 250_000), ("-d", 100_000)] {
         let sh = format!("ulimit {flag} {kb}; exec \"$0\" ask 'p(0, Y)' w.rofl");
         let o = Command::new("sh").current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).args(["-c", &sh, env!("CARGO_BIN_EXE_rofl")]).output().unwrap();
         let said = String::from_utf8_lossy(&o.stderr);
