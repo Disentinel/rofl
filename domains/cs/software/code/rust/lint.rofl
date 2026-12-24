@@ -77,12 +77,12 @@ lint_inside(T, X) :- cs_part(T), T = gs(_, X, _).
 lint_inside(T, X) :- cs_part(T), T = gs(_, _, X).
 lint_inside(T, X) :- cs_part(T), T = path(X).
 lint_inside(T, X) :- cs_part(T), T = thr(X).
+lint_inside(T, X) :- cs_part(T), T = placed(X).
 
 -- where the call or the object is lost, and why it stays
 shape_ok(fn_calls, instance_lost, "one_fact_of_the_class: an edge from function to function, whichever call makes it. Read from the text of the rule, rows not measured").
 shape_ok(copy, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
 shape_ok(effect_in, instance_lost, "one_fact_of_the_class: a function does what some call in it does, whichever call. Read from the text of the rule, rows not measured").
-shape_ok(fv, instance_lost, "known_loss: what one call writes on its argument, every object handed there holds, the call dropped. Read from the text of the rule, rows not measured").
 shape_ok(in_lit, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
 shape_ok(in_obj, instance_lost, "known_loss: a parameter holds what every call hands it. Read from the text of the rule, rows not measured").
 shape_ok(val, instance_lost, "known_loss: a deep field is read by the type of its object, so of every object of the type. Read from the text of the rule, rows not measured").
@@ -161,7 +161,6 @@ shape_ok(every_takes, cross_product, "small_side: an impl for every type (14 in 
 shape_ok(every_bars, cross_product, "small_side: an impl for every type is asked about each sort of type once").
 shape_ok(hides, cross_product, "small_side: the bounds that have a trait of another crate above them, by the names of associated types the crate has").
 shape_ok(hides, project_then_negate, "small_side: a bound's associated types are few, and pj_seen is asked once for each").
-shape_ok(sink, instance_lost, "one_fact_of_the_class: what a function does to its own parameter it does at every call. Read from the text of the rule, rows not measured").
 shape_ok(sub, instances_meet, "names_the_instance: the call (or the object) is in the head, the two values are of it. Read from the text of the rule, rows not measured").
 lint_no_instance(tyarg, "a type applied and its argument, both written at one place").
 lint_no_instance(arg_of, "a type applied and its argument, both written at one place, or in the alias it names").
@@ -178,3 +177,30 @@ shape_ok(reached, word_first, "small_side: what one type calls a name, a row or 
 shape_ok(ty, word_first, "small_side: what one type calls a name, a row or a few").
 shape_ok(sort_asked, word_first, "small_side: the associated types the crate declares, by name").
 shape_ok(implicit, word_first, "small_side: the impls of an operator for any T beside one for a type, a few in a crate").
+lint_no_instance(box_runs, "a call and the function of a box's own impl, told by the type at one place").
+lint_no_instance(ctor_holds, "a constructor call and the value in it, both written at one place").
+lint_no_instance(makes_variant, "a call and the variant whose name it is called by, both of one place").
+lint_no_instance(ok_arg, "an `Ok(..)` and the value in it, both written at one place").
+lint_no_instance(parser_of, "a call and the parser it runs, both written at one place").
+lint_no_instance(parser_on, "a call and the parser it is made on, both written at one place").
+shape_ok(hands_in, cross_product, "inside_a_term: the premises meet in the variables inside held(M, T), which the shape does not open").
+shape_ok(implicit, cross_product, "inside_a_term: the premises meet in the variable inside p(P), which the shape does not open").
+shape_ok(in_asked, cross_product, "inside_a_term: the premises meet in the variable inside w(W), which the shape does not open").
+shape_ok(held_else, cross_product, "small_side: what holds a value is one of a few kinds (a map, a list, an Option), and each value is asked against them once").
+shape_ok(rival, cross_product, "small_side: the impls for every type, a few in a crate, by the impls of the same trait").
+shape_ok(read_at, instance_lost, "names_the_instance: the place the argument is written at is in the head, inside placed(E)").
+shape_ok(over_at, project_then_negate, "small_side: a function told apart by its arguments has a row or a few").
+shape_ok(is_closure, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(looks_in, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(rs_fn, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(asks_on, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
+shape_ok(asks_tr, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
+shape_ok(coerced, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
+shape_ok(handed_far, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
+shape_ok(lib_inside, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
+shape_ok(wanted_in, word_first, "small_side: a table of words of the standard library, a row or a few for a name").
+shape_ok(cfg_to, word_first, "small_side: the parts of a cfg, a few, by their number").
+shape_ok(fv, instance_lost, "known_loss: what one call writes on its argument, every object handed there holds, the call dropped. Read from the text of the rule, rows not measured").
+shape_ok(sink, instance_lost, "one_fact_of_the_class: what a function does to its own parameter it does at every call. Read from the text of the rule, rows not measured").
+shape_ok(parser_in, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").
+shape_ok(part_step, twin_bodies, "two_words: the shared body is one of the ways to be this; the other word has a use, or rows, of its own").

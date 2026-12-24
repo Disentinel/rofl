@@ -23,7 +23,7 @@ parser_at[rust](X) :- parser_at[rust](E), parser_in[rust](E, X).
 parser_in[rust](E, X) :- method_at[rust](E, N, M), rs_on_parser(M, _), asks_of[rust](N, X, _).
 parser_in[rust](E, X) :- parser_fn[rust](E, W), rs_parser_fn(W, _, I), nth[tree](E, I, X).
 parser_in[rust](E, X) :- parser_fn[rust](E, "alt"), nth[tree](E, 0, L), nth[tree](L, _, X).
-parser_in[rust](E, X) :- rs_k[ast_rs](E, tuple_expression), nth[tree](E, _, X).
+parser_in[rust](E, X) :- in_tuple[rust](E, _, X).
 parser_fn[rust](E, W) :- in_parsers[rust](E), callee[value](E, F), ref[value](F, W), not denoted[rust](F).
 parser_fn[rust](E, W) :- in_parsers[rust](E), callee[value](E, F), member[value](F, _, W), rs_k[ast_rs](F, scoped_identifier), not denoted[rust](F).
 

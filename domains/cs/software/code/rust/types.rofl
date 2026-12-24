@@ -710,8 +710,7 @@ acall[rust](C, G) :- method_at[rust](C, N, Name), near_ty[rust](N, s(W, _)), ans
 -- a number written plain is of the type that has the method: `5.0.maybe_min(x)` with an impl for f32
 tmay[rust](C, G) :- method_at[rust](C, N, Name), asks_of[rust](N, X, _), rs_number(K), rs_k[ast_rs](X, K), foreign_method[rust](W, Name, G), rs_class(W, num).
 -- `impl<T> Address for *const T`: of a pointer, and of no T
-tmay[rust](C, G) :- method_at[rust](C, N, Name), ptr_method[rust](Name, G), asks_of[rust](N, X, _), not starred[rust](X), at_ty[rust](N, T), word_of[rust](T, "*").
-starred[rust](X) :- unary[value](X, "*", _).
+tmay[rust](C, G) :- method_at[rust](C, N, Name), ptr_method[rust](Name, G), asks_of[rust](N, X, _), not unary[value](X, "*", _), at_ty[rust](N, T), word_of[rust](T, "*").
 ptr_method[rust](Name, G) :- to_ptr[rust](I), impl_fn[rust](I, Name, G).
 to_ptr[rust](I) :- impl[rust](I), declared[value](I, Tn), rs_k[ast_rs](Tn, pointer_type).
 foreign_method[rust](W, Name, G) :- impl[rust](I), declared[value](I, Tn), written[rust](Tn, T), word_of[rust](T, W), not to_ptr[rust](I),
@@ -959,7 +958,8 @@ cl_in[rust](P, X, same) :- gives[value](P, X).
 cl_in[rust](P, X, same) :- wrote[rust](P, X).
 cl_in[rust](C, X, 0) :- nth[tree](C, 0, X), callee[value](C, F), ref[value](F, W), rs_puts_in(W).
 cl_in[rust](C, X, 0) :- nth[tree](C, 0, X), callee[value](C, F), member[value](F, P, "new"), ref[value](P, W), rs_erased(W).
-cl_in[rust](C, X, I) :- rs_k[ast_rs](C, tuple_expression), nth[tree](C, I, X).
+cl_in[rust](C, X, I) :- in_tuple[rust](C, I, X).
+in_tuple[rust](C, I, X) :- rs_k[ast_rs](C, tuple_expression), nth[tree](C, I, X).
 rs_puts_in("Some"). rs_puts_in("Ok").
 edb(rs_puts_in).
 asked_as[rust](B, N) :- holds_cl[rust](B), body[value](F, B), fn_item[rust](F), declared[value](F, N).
