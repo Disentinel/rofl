@@ -190,6 +190,9 @@ is_before[rust](before(L)) :- cond_scope[rust](_, L).
 sent_on[rust](P, Name, L) :- need[rust](before(L), Name), hides[rust](L, Name), not scope_has[rust](before(L), Name), in_scope[rust](P, before(L)).
 sent_on[rust](S, Name, L) :- need[rust](before(L), Name), not hides[rust](L, Name), cond_scope[rust](S, L).
 need[rust](P, Name) :- sent_on[rust](P, Name, _).
+-- `mod add {..}` in a scope hides no function `add` of the scope around it
+need[rust](P, Name) :- need[rust](S, Name), only_mod[rust](S, Name), up_from[rust](P, S).
+found[rust](S, Name, B) :- up_from[rust](P, S), need[rust](S, Name), only_mod[rust](S, Name), found[rust](P, Name, B), not mod_name[rust](B).
 found[rust](before(L), Name, B) :- sent_on[rust](P, Name, L), found[rust](P, Name, B).
 sees_scope[rust](S) :- in_scope[rust](S, _).
 need[rust](M, Name) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, M), module[rust](M).

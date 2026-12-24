@@ -599,6 +599,56 @@ pub fn statics(ts: &[T]) -> Option<Vec<T>> {
     Some(out).filter(|o| !o.is_empty())
 }
 
+/// What `paste! { fn [<get_ $x:snake>]() }` writes: each `[< .. >]` as the one name its pieces make.
+pub fn paste(ts: &[T]) -> Option<Vec<T>> {
+    ts.iter()
+        .map(|t| match t {
+            T::Group('[', g, a, _) if g.len() > 2 && is(&g[0], "<") && is(&g[g.len() - 1], ">") => Some(T::Tok(pasted(&g[1..g.len() - 1])?.into(), g.get(1).map_or(*a, place))),
+            T::Group(o, g, a, z) => Some(T::Group(*o, paste(g)?.into(), *a, *z)),
+            t => Some(t.clone()),
+        })
+        .collect()
+}
+
+fn pasted(ts: &[T]) -> Option<String> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < ts.len() {
+        match &ts[i] {
+            T::Tok(x, _) if &**x == ":" => {
+                let (last, how) = (parts.last_mut()?, name(ts.get(i + 1))?);
+                *last = match &*how {
+                    "lower" => last.to_lowercase(),
+                    "upper" => last.to_uppercase(),
+                    "snake" => snake(last),
+                    "camel" => last.split('_').map(|w| w.chars().take(1).flat_map(char::to_uppercase).chain(w.chars().skip(1)).collect::<String>()).collect(),
+                    _ => return None,
+                };
+                i += 1;
+            }
+            T::Tok(x, _) => parts.push(x.trim_matches('"').trim_start_matches("r#").replace('-', "_")),
+            T::Group(' ', g, ..) => parts.push(pasted(g)?),
+            T::Group(..) => return None,
+        }
+        i += 1;
+    }
+    let all = parts.concat();
+    (!all.is_empty() && all.trim_start_matches('\'').chars().all(word)).then_some(all)
+}
+
+fn snake(s: &str) -> String {
+    let mut out = String::new();
+    let mut before = '_';
+    for c in s.chars() {
+        if c.is_uppercase() && before != '_' && !before.is_uppercase() {
+            out.push('_');
+        }
+        out.extend(c.to_lowercase());
+        before = c;
+    }
+    out
+}
+
 /// The branches of a `select!` as code the grammar knows, an expression a branch: `P = F, if C => H` is
 /// `if C { if let P = (F).await { H } }`, and `else => H` a block. None where it is another crate's form (`recv(r) -> m => ..`).
 pub fn select(ts: &[T]) -> Option<Vec<T>> {

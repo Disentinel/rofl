@@ -55,7 +55,8 @@ variant_of[rust](V, E)      :- has[type](E, V), decl[type](E, enum).
 method[rust](D, Name, G)  :- assoc[rust](D, Name, G).
 -- through a trait: the function of every impl that answers it; and a trait's own function for the types that answer
 method[rust](Tr, Name, G) :- impl_trait[rust](I, Tr), has[value](I, G), key[value](G, Name).
-method[rust](D, Name, G)  :- impl_type[rust](I, D), impl_trait[rust](I, Tr), has[value](Tr, G), key[value](G, Name), not impl_has[rust](I, Name).
+method[rust](D, Name, G)  :- lent_fn[rust](D, Name, G).
+lent_fn[rust](D, Name, G) :- impl_type[rust](I, D), impl_trait[rust](I, Tr), has[value](Tr, G), key[value](G, Name), not impl_has[rust](I, Name).
 -- and those of the traits it stands on
 method[rust](Tr, Name, G) :- extends[type](Tr, U), denotes[rust](U, Up), decl[type](Up, trait), method[rust](Up, Name, G).
 has_method[rust](D, Name) :- method[rust](D, Name, _).

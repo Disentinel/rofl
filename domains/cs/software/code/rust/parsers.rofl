@@ -84,3 +84,8 @@ ty[rust](Q, T) :- parser_of[rust](E, How, X), rs_takes_given(How), yields[rust](
 given_first[rust](Cl, Q) :- in_parsers[rust](C), nth[tree](C, _, Cl), rs_k[ast_rs](Cl, closure_expression), param[value](Cl, 0, Q).
 edb(rs_takes_given).
 rs_takes_given(made). rs_takes_given(made_in). rs_takes_given(same).
+
+-- a field of a parser library's own struct: `i.state` of a `Stateful<&str, State>`
+ty[rust](N, X) :- member[value](N, O, Key), rs_far_field(_, Key, _), ty[rust](O, T), word_of[rust](T, W), rs_far_field(W, Key, J), targ[rust](T, J, X).
+edb(rs_far_field).
+rs_far_field("Stateful", "input", 0). rs_far_field("Stateful", "state", 1). rs_far_field("LocatedSpan", "extra", 1).

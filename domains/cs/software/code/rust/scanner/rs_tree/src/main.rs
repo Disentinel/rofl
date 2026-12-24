@@ -505,9 +505,14 @@ impl Scan<'_> {
         let said = self.made.as_ref().map_or(At(self.nr, at), |m| m.at(mac.end_byte() - 1));
         let tree = self.tree;
         let meant = tree.meant(&name, said, self.nr, byte);
-        let statics = meant.is_none() && !foreign && matches!(&*name, "thread_local" | "std::thread_local");
+        let own: Option<fn(&[expand::T]) -> Option<Vec<expand::T>>> = match &*name {
+            _ if meant.is_some() || foreign => None,
+            "thread_local" | "std::thread_local" => Some(expand::statics),
+            "paste" | "paste::paste" | "::paste::paste" | "paste::item" | "paste::expr" | "pastey::paste" => Some(expand::paste),
+            _ => None,
+        };
         let meant = meant.filter(|m| foreign == (tree.files[m.file].package > 0));
-        if meant.is_none() && !statics {
+        if meant.is_none() && own.is_none() {
             return false;
         }
         let (a, z) = (tt.start_byte() + 1, tt.end_byte() - 1);
@@ -515,7 +520,7 @@ impl Scan<'_> {
         if let Some(m) = &self.made {
             ts = expand::moved(ts, &|x| m.at(x.1));
         }
-        let Some(out) = meant.map_or_else(|| expand::statics(&ts), |m| tree.whole(m, &ts, self.nr, byte, &name)) else { return false };
+        let Some(out) = meant.map_or_else(|| own.and_then(|w| w(&ts)), |m| tree.whole(m, &ts, self.nr, byte, &name)) else { return false };
         let line = self.line_of(at);
         let items = n.parent().is_none_or(|p| matches!(p.kind(), "source_file" | "declaration_list") || p.kind() == "expression_statement" && p.parent().is_some_and(|g| g.kind() == "source_file"));
         let ty = n.parent().is_some_and(|p| {

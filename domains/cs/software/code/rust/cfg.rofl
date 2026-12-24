@@ -22,6 +22,8 @@ root_of[ast_rs](E, R) :- cfg_node[rust](E), node[ast_rs](E, _, F), file[ast_rs](
 cfg_is[rust](E, V)   :- cfg_node[rust](E), rs_text[ast_rs](E, W), rs_cfg_word(W, V).
 -- a name of the crate's own, `#[cfg(tokio_unstable)]`, is off where no build script may set it
 cfg_is[rust](E, off) :- cfg_own[rust](E, W, R), has_manifest[ast_rs](R), not may_cfg[ast_rs](R, W), not may_cfg[ast_rs](R, "*").
+-- `rustc_1_75`, set by a build script where the compiler is that or later
+cfg_is[rust](E, on) :- cfg_own[rust](E, W, R), may_cfg[ast_rs](R, W), N is str_segs(W, "rustc_1_"), N = 2.
 cfg_own[rust](E, W, R) :- cfg_node[rust](E), rs_k[ast_rs](E, identifier), rs_text[ast_rs](E, W), not rs_cfg_word(W, _), not rs_cfg_set(W), root_of[ast_rs](E, R).
 cfg_is[rust](E, off) :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, on).
 cfg_is[rust](E, on)  :- cfg_how[rust](E, "not"), cfg_part[rust](E, 0, X), cfg_is[rust](X, off).
