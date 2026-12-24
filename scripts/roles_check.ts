@@ -80,6 +80,7 @@ function* lines(file: string): Generator<string> {
   fs.closeSync(fd);
   if (rest) yield rest;
 }
+// a question asked keeps the lower stage, whose roles the state alone lets go (docs/cli.md, Lemma stages)
 // the facts are the contract: no witness is kept, as a bulk world runs
 const SEALED = path.join(tmp, 'sealed.rofl');
 fs.writeFileSync(SEALED, 'sealed(provenance).\n');
@@ -88,14 +89,14 @@ function evaluate(inputs: string[]): Run {
   const t = Date.now();
   const state = path.join(tmp, 'state');
   const fd = fs.openSync(state, 'w');
-  const r = spawnSync('python3', ['-c', PEAK, rofl, 'load', '--budget', '4000000000', '--space', '40000000', '@' + WORLD, SEALED, ...extra, ...inputs],
+  const r = spawnSync('python3', ['-c', PEAK, rofl, 'load', '--budget', '4000000000', '--space', '40000000', '--state', '--ask', 'program[tree](P, F)', '@' + WORLD, SEALED, ...extra, ...inputs],
     { encoding: 'utf8', stdio: ['ignore', fd, 'pipe'] });
   fs.closeSync(fd);
   const ms = Date.now() - t;
   if (r.status !== 0) { console.error(r.stderr.slice(-3000)); process.exit(70); }
   const roles = new Set<string>(), audit: string[] = [];
   for (const l of lines(state)) {
-    const m = /^([a-z_]\w*\[(value|type|tree|audit)\]\(.*\)) tick /.exec(l);
+    const m = /^([a-z_]\w*\[(value|type|tree|audit)\]\(.*\))(?: tick .*)?$/.exec(l);
     if (!m) continue;
     if (m[2] !== 'audit') { if (!/^(roled|inside)\[/.test(m[1])) roles.add(m[1]); } else audit.push(m[1]);
   }

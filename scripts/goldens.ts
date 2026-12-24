@@ -1017,7 +1017,12 @@ export function demos(): string[] {
     .filter((p) => fs.existsSync(p));
 }
 
-export function answerDemo(file: string): { hash: string; exit: number; lines: number } {
+type Demo = { hash: string; exit: number; lines: number };
+const answerDemos = async (): Promise<[string, Demo][]> => {
+  const ds = demos(), as = await runPool<Demo>(ds.map((f) => ({ mod: SELF, fn: 'answerDemo', args: [f] })));
+  return ds.map((f, i) => [f, as[i]]);
+};
+export function answerDemo(file: string): Demo {
   let out = ''; let exit = 0;
   try {
     out = execFileSync(process.execPath, ['--experimental-strip-types', file],
@@ -1033,7 +1038,7 @@ export function answerDemo(file: string): { hash: string; exit: number; lines: n
 
 // --------------------------------------------------------------- the pack
 
-let hostRows: [string, { hash: string; exit: number; lines: number }][] = [];
+let hostRows: [string, Demo][] = [];
 
 function render(rows: [World, Answer][]): string {
   const L = [
@@ -1359,7 +1364,7 @@ if (isMain) {
     // a golden goes stale. (The worlds took "seven seconds" here once; on
     // 2026-10-20 they took 355 s cold, f_the_gate_spends_its_time_in_the_engines.)
     hostRows = process.argv.includes('--hosts')
-      ? demos().map((f) => [path.basename(path.dirname(f)), answerDemo(f)] as [string, { hash: string; exit: number; lines: number }])
+      ? (await answerDemos()).map(([f, a]) => [path.basename(path.dirname(f)), a] as [string, Demo])
       : [...hostsBefore];
     // A RUST-ONLY WORLD IS BLESSED FROM THE RUST ANSWER, which is the only one
     // it has; its problems and parity are printed, and a bless over them is a
@@ -1410,10 +1415,9 @@ if (isMain) {
   if (hosts) {
     const g = parseHosts(); const t = Date.now();
     let ok = 0; const bad: string[] = [];
-    for (const f of demos()) {
+    for (const [f, a] of await answerDemos()) {
       const n = path.basename(path.dirname(f));
       const e = g.get(n);
-      const a = answerDemo(f);
       if (!e) { bad.push(`${n}: no golden — bless with \`npm run bless -- --hosts\``); continue; }
       if (e.hash === a.hash) { ok++; continue; }
       bad.push(`${n.padEnd(10)} exit ${e.exit}->${a.exit}, ${e.lines}->${a.lines} lines`);

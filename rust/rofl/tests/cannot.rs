@@ -59,3 +59,23 @@ fn an_empty_answer_that_could_have_been_another_is_empty() {
     assert_eq!(ask(&["w.rofl", "data.rofl"], "deep(zz)", &[]), ("(empty)\n\n".to_string(), 0));
     assert_eq!(ask(&["w.rofl", "data.rofl"], "ledger(zz)", &[]), ("(empty)\n\n".to_string(), 0));
 }
+
+#[test]
+fn a_question_over_the_profile_is_answered() {
+    // the profile's relations are written by the evaluation: no rule, fact or edb of the files has them
+    let dir = std::env::temp_dir().join(format!("rofl-cannot-profile-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("p.rofl"), "e(1, 2). e(2, 3).\np(X, Z) :- e(X, Y), e(Y, Z).\nwide(K, W) :- width[profile](R, K, W), concludes(R, p).\n").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).env("XDG_CACHE_HOME", dir.join("cache")).args(["ask", "wide(K, W)", "p.rofl"]).output().unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stdout));
+}
+
+#[test]
+fn a_notebook_reads_the_pictures_library_of_a_name_two_domains_have() {
+    // "@graph" of a front matter is cs/hci/visual/graph, and cs/software/code/graph is another library
+    let dir = std::env::temp_dir().join(format!("rofl-cannot-graph-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("g.rofl.md"), "---\nreads:\n  - \"@graph\"\n---\n\n```datalog\nq(1).\n```\n").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_rofl")).current_dir(&dir).args(["render", "--out", ".", "g.rofl.md"]).output().unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", String::from_utf8_lossy(&o.stderr));
+}

@@ -77,7 +77,7 @@ starts[rust](F) :- main_fn[code](F).
 starts[rust](F) :- has[value](I, F), fn_item[rust](F), implements[value](I, T), not denoted[rust](T).
 starts[rust](F) :- runs[rust](C, F), not in_a_fn[rust](C).
 in_a_fn[rust](C) :- fn_around[rust](_, C).
-is_test[rust](F) :- decorated[value](A, F), key[value](A, "test"), fn_item[rust](F).
+is_test[rust](F) :- decorated[value](A, F), test_attr[rust](A), fn_item[rust](F).
 used[rust](F, run)   :- starts[rust](F).
 used[rust](F, tests) :- is_test[rust](F).
 used[rust](F, Who)   :- used[rust](G, Who), fn_calls[rust](G, F).
