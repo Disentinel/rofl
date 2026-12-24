@@ -402,11 +402,27 @@ bound[walk](M)             :- from_option[walk](_, M, _, _).
 -- A TABLE FILLED UNDER NAMES THAT CAME: `made[name] = f` in a function, `made.reset()` far from there. What was put under a name not
 -- said may stand under any the table does not say itself
 lands[walk](V, J)          :- tabled[walk](B, V), asked[walk](B, K, J), string is type_of(K), not says_key[walk](B, K).
-does[walk](B, at(K, R))    :- tabled[walk](B, _), at_obj[walk](B, T), asks_by[walk](T, K, R), string is type_of(K), not says_key[walk](B, K).
+does[walk](B, at(K, R))    :- said_table[walk](B), at_obj[walk](B, T), asks_by[walk](T, K, R), string is type_of(K), not says_key[walk](B, K).
 all_at[walk](B, R)         :- tabled[walk](B, _), ends_at[walk](B, R).
+-- A TABLE THAT SAYS NO NAME ITSELF gives what it holds to every reader under every name: one question, `rd(T, named)`, for all the
+-- names T is read by, not a question for each of them
+said_table[walk](B)        :- tabled[walk](B, _), says_key[walk](B, _).
+bare_table[walk](B)        :- tabled[walk](B, _), not says_some[walk](B).
+says_some[walk](B)         :- says_key[walk](B, _).
+lands[walk](V, rd(T, named)) :- tabled[walk](B, V), bare_at[walk](B, T).
+rd_t[walk](rd(T, named))   :- bare_at[walk](_, T).
+bare_at[walk](B, T)        :- bare_table[walk](B), at_obj[walk](B, T), base_t[walk](T).
+bare_at[walk](B, T)        :- bare_table[walk](B), at_obj[walk](B, ro(T)), base_t[walk](T).
+rd_t[walk](rd(U, named))   :- goes_to_rd[walk](_, rd(U, named)).
+by_name[walk](T, X)        :- stood[walk](T, named), j_at[walk](T, K, X), string is type_of(K).
+rd_in[walk](rd(T, named), J) :- by_name[walk](T, X), jobs[walk](X, J).
+rd_in[walk](rd(T, named), back(X)) :- by_name[walk](T, back(X)).
+goes_to_rd[walk](rd(T, named), rd(U, named)) :- stood[walk](T, named), j_full[walk](T, U), base_t[walk](U).
+goes_to_rd[walk](rd(T, named), U) :- by_name[walk](T, U), rd_t[walk](U).
+goes_to_rd[walk](rd(T, named), U) :- by_name[walk](T, X), hands_rd[walk](X, U).
 -- (a table's names are written nowhere: any name the program reads may be one)
 obj_key[walk](K)           :- at_table[walk](T), j_at[walk](T, K, _), string is type_of(K).
-at_table[walk](T)          :- tabled[walk](B, _), at_obj[walk](B, T).
+at_table[walk](T)          :- said_table[walk](B), at_obj[walk](B, T).
 at_table[walk](U)          :- at_table[walk](T), j_full[walk](T, U).
 tabled[walk](B, V)         :- written[walk](B, each, V), under_a_name[walk](V), literal_obj[walk](B), not literal[value](V, _), not computed_key[code](V, _), not copied_row[walk](V).
 -- (`const v = from[k]; to[k] = v`: said once already, as the copy of from)
