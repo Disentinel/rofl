@@ -83,7 +83,8 @@ lib_inside[rust](F, T, W, Name) :- path_call[rust](C, B, Name), rs_inward(W, Nam
 lib_inside[rust](N, T, W, Name) :- compared[rust](N, X, _, W, Name), ty[rust](X, T), shell[rust](T).
 lib_inside[rust](N, T, W, Name) :- compared[rust](N, X, _, W, Name), ty[rust](X, T), head_of[rust](T, D), not said_beside[rust](D, W).
 -- `value == 1` of a Value that derives PartialEq and has a `PartialEq<i32>` too: the derived one is for two Values
-lib_inside[rust](N, T, W, Name) :- compared[rust](N, X, Y, W, Name), ty[rust](X, T), head_of[rust](T, D), said_beside[rust](D, W), ty[rust](Y, T2), head_of[rust](T2, D).
+lib_inside[rust](N, T, W, Name) :- compared[rust](N, X, Y, W, Name), ty[rust](X, T), head_of[rust](T, D), said_beside[rust](D, W), beside_is[rust](Y, D).
+beside_is[rust](Y, D) :- compared[rust](_, _, Y, _, _), ty[rust](Y, T), head_of[rust](T, D).
 said_beside[rust](D, W) :- op_impl[rust](D, W, _), derives[rust](D, W).
 compared[rust](N, L, R, W, Name) :- operates[rust](N, L, R, W), rs_inward(W, Name).
 compared[rust](N, R, L, W, Name) :- operates[rust](N, L, R, W), rs_inward(W, Name).
@@ -185,16 +186,18 @@ wanted[rust](E, T) :- is_open[rust](E), assign[value](_, P, E), member[value](P,
 wanted[rust](E, T) :- is_open[rust](E), assign[value](_, P, E), ref[value](P, _), ty[rust](P, T).
 wanted[rust](E, T) :- is_open[rust](E), assign[value](_, P, E), unary[value](P, "*", _), ty[rust](P, T).
 wanted[rust](E, T) :- is_open[rust](E), handed_as[rust](E, T).
-wanted[rust](E, T) :- is_open[rust](E), call_arg[rust](_, G, I, E), gen_arg[rust](G, I, T), not open_ty[rust](T).
-wanted[rust](E, X) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, p(P)), binds_ty[rust](C, P, X).
+wanted[rust](E, T) :- is_open[rust](E), call_arg[rust](_, G, I, E), closed_arg[rust](G, I, T).
+closed_arg[rust](G, I, T) :- gen_arg[rust](G, I, T), not open_ty[rust](T).
+open_arg[rust](C, E, T0) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, T0).
+wanted[rust](E, X) :- open_arg[rust](C, E, p(P)), binds_ty[rust](C, P, X).
 wanted[rust](E, X) :- is_open[rust](E), arg_env[rust](E, X).
 arg_env[rust](E, X) :- ty[rust](placed(E), X).
-read_at[rust](placed(E), T0, T) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, T0), open_ty[rust](T0), callee[value](C, N), at_ty[rust](N, T).
+read_at[rust](placed(E), T0, T) :- open_arg[rust](C, E, T0), open_ty[rust](T0), callee[value](C, N), at_ty[rust](N, T).
 wanted[rust](E, T) :- is_open[rust](E), nth[tree](R, _, E), rs_k[ast_rs](R, return_expression), fn_around[rust](F, R), declared[value](F, N), written[rust](N, T).
 wanted[rust](E, T) :- is_open[rust](E), value[value](F, E), key[value](F, Key), has[value](O, F), makes_of[rust](O, V), field_type[rust](V, Key, N), written[rust](N, T).
 -- `from: G::NodeId` of a graph that the call gives
-wanted[rust](E, Y) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, pj(P, N)), binds_ty[rust](C, P, X), says[rust](X, N, Y).
-wants_said[rust](X, N) :- is_open[rust](E), call_arg[rust](C, G, I, E), gen_arg[rust](G, I, pj(P, N)), binds_ty[rust](C, P, X).
+wanted[rust](E, Y) :- open_arg[rust](C, E, pj(P, N)), binds_ty[rust](C, P, X), says[rust](X, N, Y).
+wants_said[rust](X, N) :- open_arg[rust](C, E, pj(P, N)), binds_ty[rust](C, P, X).
 -- `mem::replace(&mut self.name, "".into())`
 wanted[rust](E, T) :- is_open[rust](E), nth[tree](C, 1, E), callee[value](C, F), member[value](F, P, "replace"), std_owner[rust](P, "mem"), nth[tree](C, 0, A), ty[rust](A, T).
 -- what stands beside it in a comparison

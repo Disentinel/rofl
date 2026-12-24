@@ -244,41 +244,55 @@ pub fn parts<'a>(note: &str, coned: bool, aged: bool, rels: &[Rows<'a>], state: 
     let mut head = vec![MAGIC];
     text(&mut head, note);
     head.push(coned as u64 | (aged as u64) << 1);
-    // every value the rows name, and every value those name, once: the rows shared among the threads
+    // every value the rows name, and every value those name, once: the rows shared among the threads, each block's
+    // values kept only where no block before it named them (whole vscode: 6 GB of them, block by block)
     let blocks: Vec<&[u64]> = rels.iter().flat_map(|r| r.rows.chunks(1 << 20)).collect();
-    let mut seen: crate::mesh::HashSet<u64> = Default::default();
-    let mut todo = threads(blocks.len(), |i| {
-        let mut some: crate::mesh::HashSet<u64> = Default::default();
-        some.extend(blocks[i].iter().filter(|&&v| val::as_int(v).is_none()));
-        some.into_iter().collect::<Vec<_>>()
+    let seen: Vec<std::sync::Mutex<crate::mesh::HashSet<u64>>> = (0..64).map(|_| Default::default()).collect();
+    let unseen = |vs: &mut dyn Iterator<Item = u64>| {
+        let mut by = vec![Vec::new(); seen.len()];
+        vs.filter(|&v| val::as_int(v).is_none()).for_each(|v| by[(val::fin(v) >> 58) as usize].push(v));
+        by.iter().zip(&seen).flat_map(|(vs, seen)| {
+            let mut seen = seen.lock().unwrap();
+            vs.iter().copied().filter(|&v| seen.insert(v)).collect::<Vec<_>>()
+        }).collect::<Vec<u64>>()
+    };
+    let mut new = threads(blocks.len(), |i| {
+        let some: crate::mesh::HashSet<u64> = blocks[i].iter().copied().collect();
+        unseen(&mut some.into_iter())
     }).concat();
     let (mut vals, mut index) = (Vec::new(), Vec::new());
-    while !todo.is_empty() {
-        let new: Vec<u64> = todo.into_iter().filter(|&v| seen.insert(v)).collect();
+    while !new.is_empty() {
+        // (which thread met a value first is chance: the file is the same)
+        new.sort_unstable();
         let told: Vec<Vec<u64>> = threads(new.len().div_ceil(1 << 14), |i| {
             let mut out = Vec::new();
             new[i << 14..new.len().min((i + 1) << 14)].iter().for_each(|&v| val::dict().encode(v, &mut out));
             out
         });
-        todo = Vec::new();
+        let mut todo = Vec::new();
         for t in told {
             let (base, mut at) = (vals.len() as u64, 0);
             while at < t.len() {
                 index.push([t[at], base + at as u64]);
                 let (n, func) = val::span(t[at + 1]);
                 if func {
-                    todo.extend(t[at + 2..at + 1 + n].iter().filter(|&&v| val::as_int(v).is_none() && !seen.contains(&v)));
+                    todo.extend_from_slice(&t[at + 2..at + 1 + n]);
                 }
                 at += 1 + n;
             }
             vals.extend(t);
         }
+        new = unseen(&mut todo.into_iter());
     }
+    drop(seen);
     index.sort_unstable();
     head.extend([index.len() as u64, vals.len() as u64]);
     let s = head.len();
-    head.extend(index.concat());
-    head.extend(vals);
+    super::spill::column(|| {
+        head.reserve_exact(2 * index.len() + vals.len());
+        head.extend(index.into_iter().flatten());
+        head.extend(vals);
+    });
     let s = sum(&head[s..]);
     head.push(s);
     head.push(rels.len() as u64);
