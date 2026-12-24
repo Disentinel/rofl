@@ -768,7 +768,12 @@ pmay[rust](C, G) :- callee[value](C, F), member[value](F, Tn, Name), std_owner[r
 pmay[rust](C, G) :- path_call[rust](C, B, Name), says_self[rust](B), not denoted[rust](B), fn_around[rust](F, C), impl_fn[rust](I, _, F), impl_fn[rust](I, Name, G).
 foreign_fn[rust](W, Name, G) :- impl[rust](I), declared[value](I, Tn), type_word[rust](Tn, W), not denoted[rust](Tn), impl_fn[rust](I, Name, G).
 pcall[rust](C, G) :- callee[value](C, F), ty[rust](F, it(G)), fn_item[rust](G), not denotes[rust](F, G).        -- a function kept in a local: `let t = Term::int; t(1)`
-ty[rust](C, T0) :- crun[rust](C, G), declared[value](G, N), written[rust](N, T0), not open_ty[rust](T0).
+ty[rust](C, T0) :- crun[rust](C, G), declared[value](G, N), written[rust](N, T0), not open_ty[rust](T0), not opaque_fn[rust](G).
+-- `fn source() -> impl Buf { Bytes::new() }` gives what its body does, a Bytes
+opaque_fn[rust](G) :- fn_item[rust](G), body[value](G, _), declared[value](G, N), rs_k[ast_rs](N, abstract_type), bound_of_opaque[rust](N, Tr), is_trait[rust](Tr), not has_fn_param[rust](G).
+bound_of_opaque[rust](N, Tr) :- rs_k[ast_rs](N, abstract_type), written[rust](N, t(Tr, _)).
+has_fn_param[rust](G) :- fn_param[rust](G, _).
+ty[rust](C, X) :- crun[rust](C, G), opaque_fn[rust](G), given_back[rust](G, V), ty[rust](V, X), sort_ty[rust](X, _).
 -- a type that speaks of no parameter of the function called, only of its impl's (`Dfs::new(g)` gives a Dfs), as it is written
 -- with its parameters as this call gives them; unk where it does not say, so that the callee's own name for one never leaves it
 ty[rust](C, sub(T0, P, unk)) :- impl_gives[rust](C, T0, P).
