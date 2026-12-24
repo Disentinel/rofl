@@ -1126,6 +1126,8 @@ fn mesh_world(o: &Opts, slot: &Option<String>) -> Option<Session> {
     let excises = o.qs.iter().any(|q| matches!(q, Q::Excise(_)));
     if excises {
         args.push("--keys".into());
+        // (the last tick is evaluated for whatever else is asked: the world without the fact is compared as evaluated too)
+        if o.ticks > 0 { args.push("--last-evaluated".into()); }
     }
     // the cone of the question, where the session did not load the world to say it
     for r in question_rels(o).into_iter().flatten() {

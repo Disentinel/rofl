@@ -443,6 +443,11 @@ impl<'a> Why<'a> {
                 if self.query.starts_with("unknown[") {
                     self.unfounded();
                 }
+                // (an instance of an open answer is told as asked)
+                let head = self.show(f);
+                if head.contains("$any_value") && self.out.starts_with(&head) {
+                    self.out.replace_range(..head.len(), &want);
+                }
                 self.short(all);
                 self.out.push('\n');
                 (self.out, true)
@@ -466,7 +471,7 @@ impl<'a> Why<'a> {
     fn short(&mut self, all: bool) {
         // (the proof is whole all the same: each fact by a derivation that was found before anything read it)
         if let Some(wall) = self.stopped {
-            self.out.push_str(&format!("[not the shortest: {wall} ended the search for each fact's lowest derivation; a fact is told by the first one found, `h=?` where its height was not reached]\n"));
+            self.out.push_str(&format!("[perhaps not the shortest: {wall} ended the search for each fact's lowest derivation; a fact is told by the first one found, `h=?` where its height was not reached]\n"));
         }
         if self.full {
             let next = self.show(self.last);
@@ -491,7 +496,14 @@ impl<'a> Why<'a> {
             row.push(super::wn::val_of(&h, *a));
         }
         let f = crate::mesh::eval::fid(rel, &row);
-        let (w, r, i) = self.at.get(f)?;
+        let Some((w, r, i)) = self.at.get(f) else {
+            // an instance of an open answer holds by the answer
+            let any = crate::mesh::eval::any();
+            return self.prog.rels[rel].open.then(|| self.sets.iter().find_map(|sh| {
+                let set = &sh[rel];
+                (0..set.n).map(|j| set.row(j)).find(|r| r.contains(&any) && r.iter().zip(&row).all(|(a, b)| *a == any || a == b)).map(|r| (crate::mesh::eval::fid(rel, r), rel as u32))
+            })).flatten();
+        };
         (!self.sets[w as usize][r as usize].superseded(i as usize) && self.show(f) == want).then_some((f, r))
     }
 

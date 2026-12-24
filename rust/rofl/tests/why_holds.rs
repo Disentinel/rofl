@@ -112,3 +112,13 @@ fn serve_goes_on_after_a_retraction_that_leaves_an_unknown() {
     assert!(a.iter().all(|r| r["ok"] == json!(true)), "{a:?}");
     assert_eq!((a[4]["rows"].as_array().unwrap().len(), a[4]["shrugs"].as_array().unwrap().len()), (1, 1), "{a:?}");
 }
+
+#[test]
+fn an_excise_after_ticks_names_only_what_rested_on_the_fact() {
+    let f = write("ticks.rofl", "p(a). q(a).\np(X)@next :- p(X).\nq(X)@next :- q(X).\nr(X) :- p(X).\ns(X)@next :- p(X).\ns(X)@next :- s(X).\nt(X)@next :- q(X).\n");
+    for q in [&[][..], &["--ask", "r(X)"][..]] {
+        let (_, t) = rofl(&[&["load", "--ticks", "2"][..], q, &["--excise", "p(a)", &f][..]].concat());
+        let said: Vec<&str> = t.lines().filter(|l| l.starts_with(['-', '+'])).collect();
+        assert!(said.contains(&"- p[main](a)") && said.contains(&"- r[main](a)") && said.iter().all(|l| l.starts_with('-') && !l.contains("t[main]") && !l.contains("sees")), "{t}");
+    }
+}

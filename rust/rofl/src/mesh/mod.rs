@@ -808,6 +808,8 @@ pub fn declined(why: &str) -> ! {
 pub fn evaluate(args: Vec<String>) -> Option<crate::session::Session> {
     HAND.store(true, std::sync::atomic::Ordering::Relaxed);
     AGAIN.lock().unwrap().clear();
+    // (one evaluation after another in this process, an excise's: each begins at the first tick)
+    eval::TICK.store(0, std::sync::atomic::Ordering::Relaxed);
     main(args);
     HANDED.lock().unwrap().take()
 }
