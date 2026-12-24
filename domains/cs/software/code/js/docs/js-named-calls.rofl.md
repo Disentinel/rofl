@@ -257,12 +257,11 @@ In the walk:
   - [`value_of`](#value_of)(C, `lit`, S);
   - `string` is type_of(S);
   - N is the length of S;
-  - [`small_to`](#small_to)(S, K, N);
-  - N is the length of K.
+  - [`small_to`](#small_to)(S, K, N).
 
 <a id="small_of"></a>`small_of`(C, X) if [`member_call`](js-callgraph.rofl.md#member_call)(C, X, "toLowerCase").
 
-> the name in small letters is one the members have, met letter by letter
+> the name in small letters is one the members have: as long, begun and ended by the same letters, then met letter by letter
 
 <a id="small_to"></a>`small_to`(S, K, E) either:
 
@@ -271,22 +270,31 @@ In the walk:
    - [`value_of`](#value_of)(C, `lit`, S);
    - `string` is type_of(S);
    - S differs from "";
+   - N is the length of S;
    - H is the character 0 of S;
    - [`small`](#small)(H, L);
-   - [`known_from`](#known_from)(L, K);
+   - I is N - 1;
+   - G is the character I of S;
+   - [`small`](#small)(G, Z);
+   - [`known_from`](#known_from)(N, L, Z, K);
    - E is 1;
 2. if all of:
    - [`small_to`](#small_to)(S, K, I);
    - N is the length of S;
    - I < N;
-   - M is the length of K;
-   - I < M;
    - H is the character I of S;
    - L is the character I of K;
    - [`small`](#small)(H, L);
    - E is I + 1.
 
-<a id="known_from"></a>`known_from`(L, K) if [`known`](#known)(K), K differs from "", and L is the character 0 of K.
+<a id="known_from"></a>`known_from`(N, L, Z, K) if all of:
+  - [`known`](#known)(K);
+  - `string` is type_of(K);
+  - K differs from "";
+  - N is the length of K;
+  - L is the character 0 of K;
+  - I is N - 1;
+  - Z is the character I of K.
 
 <a id="small"></a>`small`(H, L) either:
 

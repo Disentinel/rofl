@@ -24,7 +24,7 @@
 | [js-host](js-host.rofl.md) | 76 | 59 | 44 | 14 | 3 | 101 | 8 | 1 | 18 | 0 |
 | [js-model](js-model.rofl.md) | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 |
 | [js-modules](js-modules.rofl.md) | 267 | 144 | 104 | 35 | 0 | 392 | 39 | 5 | 22 | 0 |
-| [js-named-calls](js-named-calls.rofl.md) | 222 | 97 | 0 | 93 | 1 | 400 | 30 | 1 | 8 | 0 |
+| [js-named-calls](js-named-calls.rofl.md) | 222 | 97 | 0 | 93 | 1 | 401 | 30 | 1 | 8 | 0 |
 | [js-prototypes](js-prototypes.rofl.md) | 72 | 39 | 0 | 38 | 0 | 164 | 14 | 0 | 7 | 0 |
 | [js-resolve](js-resolve.rofl.md) | 58 | 36 | 35 | 0 | 0 | 79 | 8 | 0 | 0 | 0 |
 | [js-search](js-search.rofl.md) | 239 | 57 | 0 | 47 | 2 | 131 | 15 | 4 | 8 | 0 |
