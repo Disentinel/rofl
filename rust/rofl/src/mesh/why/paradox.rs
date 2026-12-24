@@ -155,15 +155,6 @@ impl<'a> Why<'a> {
         out.into_iter().map(|x| x.2).collect()
     }
 
-    /// The `unknown` row `f`, told by a rule that concludes it: its atom is one of the set the telling met.
-    pub(super) fn meets(&mut self, rel: u32, f: u64) {
-        if self.prog.rels[rel as usize].name.starts_with("unknown[") {
-            if let Some((_, key)) = self.paradox().atoms.get(&f).cloned() {
-                self.paradox().hit.insert(key);
-            }
-        }
-    }
-
     /// Whether `f` is the `unknown` row of an atom some firing would conclude.
     pub(super) fn is_paradox(&mut self, rel: u32, f: u64) -> bool {
         self.prog.rels[rel as usize].name.starts_with("unknown[") && self.session.is_some() && !self.undefined_firings(f).is_empty()

@@ -301,7 +301,7 @@ Round)`, and its members as `agg_member` and `agg_member_prem` (written only
 when some rule reads them).
 
 **why and whynot.** `why` prints a cell as
-`count(?B : ballot[main](?B,c1)) = 3 [aggregate: 3 members, sealed ballot@2]`,
+`count(?B : ballot[main](?B,c1)) = 3 [aggregate: 3 members, sealed ballot]`,
 then its members `#1 (b1) h=1` with each one's derivation, five of them and
 `[n more members: why all ...]` for the rest; `why all` prints every member.
 `whynot` says `... = 3, not 99 [aggregate]`, `... has no value:
@@ -1783,7 +1783,7 @@ members and the possibles present there (a possible whose label is a value its
 occurrence is known not to be is not there, wherever in its tuple that
 occurrence stands). All regions the same: the cell is
 sealed with that value, not a hole, and `why` says so: `[aggregate: no member
-known, the same under every value of _[lw(_, k7).0], sealed lwc@2]`. Otherwise
+known, the same under every value of _[lw(_, k7).0], sealed lwc]`. Otherwise
 the cell is a hole whose conclusion carries the value as a table over the
 labels (`$by`, nested), so what reads the group (a total over all groups) reads
 one unknown and not one per group. This is how the sum and the count over all
