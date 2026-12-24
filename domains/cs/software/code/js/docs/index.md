@@ -31,15 +31,15 @@
 | [js-structure](js-structure.rofl.md) | 96 | 26 | 4 | 19 | 2 | 43 | 17 | 4 | 26 | 0 |
 | [js-surface](js-surface.rofl.md) | 66 | 28 | 3 | 24 | 3 | 137 | 6 | 1 | 6 | 0 |
 | [js-taint](js-taint.rofl.md) | 120 | 32 | 0 | 22 | 1 | 170 | 10 | 6 | 8 | 0 |
-| [js-text](js-text.rofl.md) | 219 | 102 | 2 | 93 | 2 | 325 | 27 | 2 | 21 | 0 |
+| [js-text](js-text.rofl.md) | 222 | 104 | 2 | 95 | 2 | 334 | 28 | 2 | 21 | 0 |
 | [js-types](js-types.rofl.md) | 143 | 65 | 1 | 63 | 5 | 350 | 27 | 1 | 25 | 0 |
 | [js-vocabulary](js-vocabulary.rofl.md) | 6 | 4 | 4 | 0 | 0 | 4 | 2 | 0 | 1 | 0 |
 | [js-walk-effects](js-walk-effects.rofl.md) | 52 | 21 | 0 | 21 | 0 | 105 | 8 | 0 | 1 | 0 |
 | [js-walk-throws](js-walk-throws.rofl.md) | 57 | 19 | 0 | 19 | 0 | 135 | 15 | 0 | 0 | 0 |
-| [js-walk-values](js-walk-values.rofl.md) | 53 | 26 | 2 | 23 | 0 | 85 | 11 | 0 | 4 | 0 |
-| [js-walk](js-walk.rofl.md) | 622 | 219 | 3 | 214 | 0 | 1339 | 126 | 0 | 5 | 0 |
+| [js-walk-values](js-walk-values.rofl.md) | 54 | 27 | 2 | 24 | 0 | 82 | 11 | 0 | 4 | 0 |
+| [js-walk](js-walk.rofl.md) | 721 | 259 | 5 | 252 | 0 | 1569 | 146 | 0 | 13 | 0 |
 
-1523 heads without a phrase across these files.
+1563 heads without a phrase across these files.
 
 ## Proposed renames
 
@@ -1927,6 +1927,9 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `up` in the typed and in the walk
 - `returns` in the flow and in the walk
 - `whole` in the fixpointplan and in the walk
+- `guard` in the race and in the walk
+- `assigned` in the code and in the walk
+- `guarded` in the code and in the walk
 - `outside` in the task and in the walk
 - `passes` in the field and in the walk
 - `runs` in the code and in the walk
@@ -1934,7 +1937,7 @@ A relation defined in two books is two relations; a signature reads only at the 
 - `rest_at` in the code and in the walk
 - `is_param` in the flow and in the walk
 - `own_key` in the flow and in the walk
-- `given` in the typed and in the walk
 - `place` in the typed and in the walk
+- `given` in the typed and in the walk
 - `open_key` in the flow and in the walk
 

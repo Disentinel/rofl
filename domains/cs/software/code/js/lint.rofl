@@ -346,6 +346,7 @@ lint_inside(T, X) :- cs_part(T), T = hrun(X, _).
 lint_inside(T, X) :- cs_part(T), T = hrun(_, X).
 lint_inside(T, X) :- cs_part(T), T = bd(X, _).
 lint_inside(T, X) :- cs_part(T), T = bd(_, X).
+lint_inside(T, X) :- cs_part(T), T = made(X).
 
 -- the costly shapes the walk keeps, and why (domains/cs/software/lint/shapes.rofl)
 shape_ok(field_site, closure_wide_end, "small_set: the places inside the first value of a class field, a few each. Read from the text of the rule, rows not measured").
@@ -518,3 +519,15 @@ shape_ok(key_runs, instances_meet, "one_to_one: a member of a class and the func
 shape_ok(meets, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(of, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
 shape_ok(runs_on, instances_meet, "one_to_one: a member of a class and the function it is, one for each place it is put at; no more rows at 2405 files of vscode").
+-- a list cut from the list of a field (js-walk.rofl, A LIST OR A MAP KEPT IN A FIELD)
+shape_ok(el_mem, twin_bodies, "alias_of_a_derived: a list cut from the list a field keeps is read as that list, and is asked where the field is").
+shape_ok(list_use, twin_bodies, "alias_of_a_derived: a list cut from the list a field keeps is read as that list, and is asked where the field is").
+shape_ok(asked_lit, instances_meet, "names_the_instance: a function is asked once for all its calls, the job says who asks, and only for the literal it gives back").
+-- a function handed to `new` and run by a method of what was made (js-walk.rofl, A FUNCTION HANDED TO `new`)
+shape_ok(filled_by, instance_lost, "one_fact_of_the_class: which parameter of the constructor a field keeps is said by the class, at no object").
+shape_ok(made_run, instances_meet, "names_the_instance: a call in a body and the field it calls; the object is told by `made(E)`, which every reader joins").
+shape_ok(hangs_this, instances_meet, "names_the_instance: one call in a method and what lies in a field of the same `this`").
+-- a test of the class (js-walk.rofl, `if (x instanceof C)`)
+shape_ok(ref_within, closure_wide_end, "small_set: the places under one branch of a test of the class, a few each").
+shape_ok(leaves, twin_bodies, "alias_of_a_role: a branch that is left, an arm for the one statement and one for the block").
+shape_ok(assigned, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own").

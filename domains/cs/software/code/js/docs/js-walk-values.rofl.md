@@ -125,18 +125,27 @@ In the walk:
 `value_end`(E) if [`no_object`](js-walk.rofl.md#no_object)(E).
 
 > the value goes along the searches, once for all the places that write it: `said[walk](T, lit | node, V)`
+> what a function gives back is asked which literal it is, and only that: `get() { return this._value }`, where `_value` was once
+> given `undefined`, would hand all that is asked of any `get()` to the field of every object
+
+<a id="asked_lit"></a>`asked_lit`(E, T) either:
+
+1. if all of:
+   - [`does`](js-named-calls.rofl.md#does)(E, T);
+   - [`lit_tok`](#lit_tok)(T);
+   - [`value_end`](js-named-calls.rofl.md#value_end)(E);
+2. if all of:
+   - [`out`](js-walk.rofl.md#out)(F, T);
+   - [`lit_tok`](#lit_tok)(T);
+   - [`src`](js-walk.rofl.md#src)(ret(F), E);
+   - [`value_end`](js-named-calls.rofl.md#value_end)(E).
 
 <a id="said"></a>`said`(T, VK, X) if all of:
-  - [`does`](js-named-calls.rofl.md#does)(E, T);
-  - [`lit_tok`](#lit_tok)(T);
-  - [`value_end`](js-named-calls.rofl.md#value_end)(E);
+  - [`asked_lit`](#asked_lit)(E, T);
   - [`may_be`](js-api-effects.rofl.md#may_be)(E, VK, X);
   - [`value_kind`](#value_kind)(VK).
 
-`said`(T, `lit`, K) if all of:
-  - [`does`](js-named-calls.rofl.md#does)(E, T);
-  - [`lit_tok`](#lit_tok)(T);
-  - [`one_name`](js-prototypes.rofl.md#one_name)(E, K).
+`said`(T, `lit`, K) if [`asked_lit`](#asked_lit)(E, T) and [`one_name`](js-prototypes.rofl.md#one_name)(E, K).
 
 `said`(U, VK, X) if [`said`](#said)(T, VK, X), [`j_tok`](js-walk.rofl.md#j_tok)(T, U), and [`lit_tok`](#lit_tok)(U).
 
@@ -144,30 +153,14 @@ In the walk:
 
 > where the question goes on from the place itself, the place is kept: a name that is no object, `x.toLowerCase()`
 
-<a id="open_lit"></a>`open_lit`(E, T) if all of:
-  - [`does`](js-named-calls.rofl.md#does)(E, T);
-  - [`lit_tok`](#lit_tok)(T);
-  - [`no_object`](js-walk.rofl.md#no_object)(E).
-
-`open_lit`(E, T) if all of:
-  - [`does`](js-named-calls.rofl.md#does)(E, T);
-  - [`lit_tok`](#lit_tok)(T);
-  - [`by_table`](js-named-calls.rofl.md#by_table)(E);
-  - [`value_end`](js-named-calls.rofl.md#value_end)(E).
+<a id="open_lit"></a>`open_lit`(E, T) if [`asked_lit`](#asked_lit)(E, T) and [`no_object`/`by_table`](js-walk.rofl.md#no_object)(E).
 
 `open_lit`(E, U) if all of:
   - [`open_lit`](#open_lit)(E, T);
   - [`j_tok`](js-walk.rofl.md#j_tok)(T, U);
   - [`lit_tok`](#lit_tok)(U).
 
-`does`(E, J) either:
-
-1. if all of:
-   - [`out`](js-walk.rofl.md#out)(F, J);
-   - [`lit_tok`](#lit_tok)(J);
-   - [`src`](js-walk.rofl.md#src)(ret(F), E);
-   - [`value_end`](js-named-calls.rofl.md#value_end)(E);
-2. if [`open_lit`](#open_lit)(E, T), [`j_what`](#j_what)(T, X), and J is what(X).
+`does`(E, what(X)) if [`open_lit`](#open_lit)(E, T) and [`j_what`](#j_what)(T, X).
 
 > the class a class stands on, where the text does not say
 
