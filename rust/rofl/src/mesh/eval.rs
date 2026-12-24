@@ -2222,7 +2222,7 @@ impl Cx {
             Ins::New(i) => i,
             Ins::Held(i) => {
                 if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
-                    if let Some(a) = pf.again.get_mut(r as usize) {
+                    if let Some(a) = pf.again.get_mut((r & 0xffff_ffff) as usize) {
                         *a += 1;
                     }
                 }
@@ -2254,7 +2254,7 @@ impl Cx {
             *c += 1;
         }
         if let (Some(pf), Some(&r)) = (self.stats.prof.as_deref_mut(), wit.first()) {
-            if let Some(a) = pf.fresh.get_mut(r as usize) {
+            if let Some(a) = pf.fresh.get_mut((r & 0xffff_ffff) as usize) {
                 *a += 1;
             }
         }
