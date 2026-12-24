@@ -650,6 +650,7 @@ bounded[rust](P, U) :- bound[type](P, U), decl[type](P, param).
 bounded[rust](P, U) :- is_anon[rust](P), unary[type](P, "impl", U).
 bounded[rust](P, U) :- anon_bound[rust](P, U).
 bounded[rust](P, U) :- bound[type](T, U), denotes[rust](T, P), decl[type](P, param).
+bounded[rust](P, U) :- bound[type](R, U), unary[type](R, _, T), denotes[rust](T, P), decl[type](P, param).      -- `&'a mut T: BufMut`
 
 method_at[rust](C, N, Name) :- callee[value](C, N), asks_of[rust](N, _, Name).
 tmay[rust](C, G) :- method_at[rust](C, N, Name), at_ty[rust](N, T), head_of[rust](T, D), not is_trait[rust](D), first_method[rust](D, Name, G).
@@ -1127,6 +1128,7 @@ rs_path_trait("IntoIterator"). rs_path_trait("Iterator"). rs_path_trait("Clone")
 std_at[rust](C, T, own, Name) :- method_at[rust](C, N, Name), at_ty[rust](N, T), head_of[rust](T, D), is_trait[rust](D), not has_method[rust](D, Name).
 -- `x.clone()` of a type known by its bounds is of that type
 ty[rust](C, V) :- method_at[rust](C, N, Name), at_ty[rust](N, V), var_ty[rust](V), gives_by(own, Name, same), not says_name[rust](V, Name), not lent_by[rust](V, Name, _).
+ty[rust](C, V) :- method_at[rust](C, N, "clone"), at_ty[rust](N, V), var_ty[rust](V).
 -- `text.as_ref()` of `T: AsRef<[u8]>`: what the bound says
 ty[rust](C, X) :- method_at[rust](C, N, Name), at_ty[rust](N, V), lent_by[rust](V, Name, A), written[rust](A, X).
 lent_by[rust](p(P), Name, A) :- bounded[rust](P, U), callee[type](U, H), type_word[rust](H, W), rs_lends(W, Name), tyarg[rust](U, 0, A).

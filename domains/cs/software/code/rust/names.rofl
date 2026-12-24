@@ -186,6 +186,7 @@ need[rust](P, Name) :- sent_on[rust](P, Name, _).
 found[rust](before(L), Name, B) :- sent_on[rust](P, Name, L), found[rust](P, Name, B).
 sees_scope[rust](S) :- in_scope[rust](S, _).
 need[rust](M, Name) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, M), module[rust](M).
+need[rust](M, Name) :- need[rust](S, Name), only_mod[rust](S, Name), glob_of[rust](S, M), module[rust](M).
 need[rust](M, Name) :- member[value](_, P, Name), denotes[rust](P, M), module[rust](M).
 need[rust](M, Name) :- member[type](_, P, Name), denotes[rust](P, M), module[rust](M).
 found[rust](S, Name, B) :- need[rust](S, Name), scope_bind[rust](S, Name, B).
@@ -193,6 +194,11 @@ found[rust](S, Name, B) :- up_from[rust](P, S), need[rust](S, Name), not scope_h
 glob_in[rust](U, M) :- spread_props[value](W, 0, Q), in_import[rust](U, W), denotes[rust](Q, M).
 glob_of[rust](S, M) :- spread_props[value](W, 0, Q), in_import[rust](U, W), not twin_off[rust](U), in_scope[rust](S, W), denotes[rust](Q, M).
 found[rust](S, Name, B) :- glob_of[rust](S, M), need[rust](S, Name), not scope_has[rust](S, Name), found[rust](M, Name, B).
+-- `mod peek_nth;` beside `pub use free::*;` that has a function peek_nth: a module's name hides no function of the glob's
+found[rust](S, Name, B) :- glob_of[rust](S, M), need[rust](S, Name), only_mod[rust](S, Name), found[rust](M, Name, B), not mod_name[rust](B).
+only_mod[rust](S, Name) :- scope_bind[rust](S, Name, B), mod_name[rust](B), not hides_all[rust](S, Name).
+hides_all[rust](S, Name) :- scope_bind[rust](S, Name, B), not mod_name[rust](B).
+mod_name[rust](B) :- decl[value](M, namespace), target[value](M, B).
 found[rust](S, Name, V) :- need[rust](S, Name), not scope_has[rust](S, Name), glob_of[rust](S, E), has[type](E, V), key[type](V, Name).
 
 -- ===================================================================== WHAT A BINDING STANDS FOR
