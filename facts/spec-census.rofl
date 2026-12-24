@@ -327,6 +327,7 @@ check[checks]("rust/rofl/tests/verbs_agree.rs", "a_well_founded_world_is_asked_w
 check[checks]("rust/rofl/tests/verbs_agree.rs", "a_rejected_program_is_refused_in_json", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "explain_takes_the_flags_of_the_world", test).
 check[checks]("rust/rofl/tests/verbs_agree.rs", "serve_ends_with_who_reads_it", test).
+check[checks]("rust/rofl/tests/verbs_agree.rs", "a_name_the_world_lacks_is_refused_before_it_is_evaluated", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_is_asked_over_the_rows_its_rules_read", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "facts_of_a_views_name_in_another_book_are_read_as_stored", test).
 check[checks]("rust/rofl/tests/view_ask.rs", "a_view_asked_again_is_answered_from_the_kept_world", test).
