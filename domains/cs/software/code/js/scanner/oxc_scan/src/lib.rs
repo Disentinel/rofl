@@ -34,7 +34,7 @@ mod wasm;
 
 pub const P: &str = "ast_oxc";
 /// the attributes the model reads (domains/cs/software/code/js/oxc-roles.rofl, oxc-to-code.rofl, the rules and the notebooks); `--no-start` writes no other
-const READ: [&str; 22] = ["accessibility", "async", "await", "computed", "declare", "delegate", "elements_len", "export_kind", "generator", "import_kind", "kind", "method", "name", "operator", "optional", "prefix", "readonly", "static", "tail", "type", "value", "value_cooked"];
+const READ: [&str; 23] = ["accessibility", "async", "await", "computed", "declare", "delegate", "elements_len", "export_kind", "generator", "import_kind", "kind", "method", "name", "operator", "optional", "prefix", "readonly", "regex_flags", "static", "tail", "type", "value", "value_cooked"];
 static NO_START: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The kinds whose last line is written (`end`): what an answer names as a definition.
