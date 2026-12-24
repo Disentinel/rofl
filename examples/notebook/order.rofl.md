@@ -133,6 +133,10 @@ unordered(Tag, undefined) :- call_site[code](C, _), callee_of[code](C, U), ast_n
                              arg_at[flow](C, 0, T), ast_value[code](T, Tag),
                              arg_at[flow](C, 1, G), member_may_lack[flow](G).
 
+unordered(Tag, V) :- call_site[code](C, _), callee_of[code](C, U), ast_name[code](U, "use"),
+                     arg_at[flow](C, 0, T), ast_value[code](T, Tag), arg_at[flow](C, 1, G),
+                     lit_at[flow](G, V), V != undefined, not lit_of[flow](G, V), not keyed_viewed[flow](G).
+
 ? unordered(Tag, V)
 ```
 

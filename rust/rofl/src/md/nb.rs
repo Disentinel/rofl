@@ -164,6 +164,8 @@ fn chain_of(raw: &str, say: &dyn Fn(&str) -> String, node: &mut dyn FnMut(&str) 
         let carries: Vec<String> = kids.get(&cur).cloned().unwrap_or_default().into_iter().filter(|x| *x != cur && args_of(x).len() > 1 && args_of(x).last() == v.as_ref()).collect();
         k = carries.iter().find(|x| value(x)).or(carries.first()).cloned();
     }
+    // `said` is the value on its way between two places, no place of its own
+    steps.retain(|x| rel_of(x) != "said");
     // the places the walk went by between who asked, `does(A, what(A))`, and where the value is written
     if let Some(from) = steps.iter().position(|x| rel_of(x) == "value_of") {
         let a = args_of(&steps[from])[0].clone();
