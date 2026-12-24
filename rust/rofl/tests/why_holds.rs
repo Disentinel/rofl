@@ -264,10 +264,10 @@ fn an_excise_of_a_world_with_ticks_begins_at_its_first() {
 fn an_excise_refused_leaves_the_other_questions_their_answers() {
     // a row of the world's own profile: the evaluation without it has another
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let fs = ["examples/checks/plan-world.rofl", "models/engine/plan.rofl", "models/engine/profile.rofl"].map(|f| root.join(f).to_string_lossy().into_owned());
-    let (_, t) = rofl(&["load", "--ask", "read[profile](R, 2, 0)", &fs[0], &fs[1], &fs[2]]);
+    let fs = ["models/engine/profile.rofl", "examples/checks/profile-hub.rofl"].map(|f| root.join(f).to_string_lossy().into_owned());
+    let (_, t) = rofl(&["load", "--ask", "read[profile](R, 2, 0)", &fs[0], &fs[1]]);
     let r = t.lines().find_map(|l| l.strip_prefix("R = ")).expect(&t);
-    let (code, t) = rofl(&["load", "--excise", &format!("read[profile]({r},2,0)"), "--ask", "a(9)", &fs[0], &fs[1], &fs[2]]);
+    let (code, t) = rofl(&["load", "--excise", &format!("read[profile]({r},2,0)"), "--ask", "edb(rule)", &fs[0], &fs[1]]);
     assert_eq!(code, 4, "{t}");
     assert!(t.starts_with("error: no such fact: ") && t.ends_with("true\n\n"), "{t}");
 }
