@@ -5099,6 +5099,13 @@ work_state(w_missing_that_raises_no_alarm, open).
 work(w_js_walk_assign_onto_an_instance,
   "`Object.assign(this, options)` IN A CONSTRUCTOR GIVES THE INSTANCE NOTHING (2026-12-24). class B { constructor() { Object.assign(this, { h() {} }) } }, new B().h() runs no function by @js; the same for Object.assign(new A(), { f() {} }). Onto an object literal it is followed. Next: put_on[walk](O, copied, S) for the object the walk brings to the first argument, asked only for the keys S has.").
 work_state(w_js_walk_assign_onto_an_instance, open).
+
+work(w_ask_holds_a_whole_world_at_its_edge,
+  "`rofl ask` OVER THE WHOLE OF vscode src/vs ENDS AT THE EDGE OF 13.4 GB (2026-12-24, 6352 files). At the end of the layers it holds 10.0 GB of rows and 1.9 GB of their tables, every relation of the cone, for the kept world is written only then; the evaluation alone, which keeps only what is shown, ends at 3.7 GB. Next: write a relation of the kept world to disk once no later layer reads it and let its rows go with its indexes (rust/rofl/src/mesh/eval.rs, let_go).").
+work_state(w_ask_holds_a_whole_world_at_its_edge, open).
+work(w_js_walk_a_method_filled_in_below,
+  "WHAT A CLASS BELOW MAKES FOR THE CLASS ABOVE IT COMES TO EVERY CLASS BELOW (2026-12-24, whole vscode src/vs): `ReferenceCollection.acquire` keeps what `this.createReferencedObject()` made and hands it to `this.destroyReferencedObject(key, object)`; the 16 classes below each run one of 112 `dispose`, where each made one kind of object. The same through a method the class keeps to itself: `this.store.set(k, v)` of the base, where `store` is an object of the code's own handed up by one class below (examples/checks/objects/src/heirs.ts, line 17, names A, B and C for a C). Next: the question a method of a class below asks of its parameter goes up with that class, `own(any(U), T)`, and a call on `this` it comes to runs the method of U alone; a job shared by several such classes is told apart at that call and not after it, for past it `rt(F)` merges them.").
+work_state(w_js_walk_a_method_filled_in_below, open).
 work(w_js_hyper_does_not_end,
   "hyper (95 FILES OF TypeScript) DOES NOT END UNDER @js (2026-12-24, the checks over 52 projects of others): 280 s and 10 GB on 4 cores and still in one layer of [walk], where projects of two thousand files take half a minute. claude-mem (1 564 files) stood in the same place at 150 s. Next: `rofl explain` with a budget on hyper, and the rule whose values multiply.").
 work_state(w_js_hyper_does_not_end, open).

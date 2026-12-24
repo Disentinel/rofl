@@ -210,10 +210,24 @@ impl[typed](O, Key, F) :- obj_lit[code](O), has[value](O, P), key[value](P, Key)
 -- A METHOD BY ITS OWNER: `callers[code]("StorageDriver.delete", Site, Caller)` is every call that may run delete of
 -- StorageDriver: one the values or a declared receiver resolve to the method of a class it stands for, and every one on a
 -- receiver declared as it or as a type below it (an interface no class of the corpus implements too). A bare
--- "delete" asks every function so named.
-owner_label[typed](M, Q) :- impl[typed](K, Key, M), below[typed](T, K), type_decl[code](T, Name, _),
+-- "delete" asks every function so named. A method is named by the class it is written in and what stands above it; a class
+-- that inherits it is named only at a call whose object is of that class, or whose receiver is declared so.
+owner_label[typed](M, Q) :- written_in[typed](K, Key, M), below[typed](T, K), type_decl[code](T, Name, _),
                             Q is concat(Name, concat(".", Key)).
+written_in[typed](K, Key, M) :- own_method[typed](K, Key, M).
+written_in[typed](O, Key, M) :- impl[typed](O, Key, M), obj_lit[code](O).
 owner_call[typed](C, Q) :- runs_now[code](C, M), owner_label[typed](M, Q).
+owner_call[typed](C, Q) :- heir_at[typed](C, CD, Key), heir_label[typed](CD, Key, Q).
+owner_call[typed](N, Q) :- heir_read[typed](N, CD, Key), heir_label[typed](CD, Key, Q).
+heir_read[typed](N, CD, Key) :- heir_run[typed](to(N), CD, Key), getkey[walk](Key).
+heir_read[typed](N, CD, Key) :- mem[walk](N, X, Key), getkey[walk](Key), node_of[flow](X, made(_, CD)), impl[typed](CD, Key, _), not own_method[typed](CD, Key, _).
+heir_label[typed](CD, Key, Q) :- heir[typed](CD, Key), below[typed](T, CD), type_decl[code](T, Name, _), Q is concat(Name, concat(".", Key)).
+heir[typed](CD, Key) :- heir_at[typed](_, CD, Key).
+heir[typed](CD, Key) :- heir_read[typed](_, CD, Key).
+heir_at[typed](C, CD, Key) :- heir_run[typed](T, CD, Key), jobs[walk](T, run(C)).
+heir_run[typed](T, CD, Key) :- meets[walk](O, M, T), class_of[walk](O, CD), impl[typed](CD, Key, M), not own_method[typed](CD, Key, M).
+heir_run[typed](T, CD, Key) :- meets[walk](any(K), M, T), impl[typed](CD, Key, M), above[walk](CD, K), new[walk](_, CD), not own_method[typed](CD, Key, M).
+heir_at[typed](E, CD, "constructor") :- new[walk](E, CD), impl[typed](CD, "constructor", M), not own_method[typed](CD, "constructor", M).
 owner_call[typed](C, Q) :- declared_call[flow](C, K, Key), below[typed](T, K), type_decl[code](T, Name, _),
                            Q is concat(Name, concat(".", Key)).
 callers[code](Q, C, X) :- owner_call[typed](C, Q), nearest_fn[code](X, C).
