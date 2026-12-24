@@ -24,7 +24,7 @@ fn questions_asked_at_once_start_one_live_world() {
     assert_eq!(said.matches("to stay live").count(), 1, "{said}");
 }
 
-/// A world of unknowns can not stay live: one edit learns it, the next do not try, and it is live again when it has none.
+/// A world of unknowns can not stay live: its kept file says so and no edit tries, and it is live again when it has none.
 #[test]
 fn a_world_of_unknowns_is_not_raised_at_every_edit() {
     let dir = std::env::temp_dir().join(format!("rofl-live-unknown-{}", std::process::id()));
@@ -40,7 +40,42 @@ fn a_world_of_unknowns_is_not_raised_at_every_edit() {
     }).collect();
     rofl(&["down"]);
     let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(raised, [false, true, false, false, true]);
+    assert_eq!(raised, [false, false, false, false, true]);
+}
+
+/// A file edited while a live world reads and evaluates it is one it does not hold yet, whenever the edit falls: it took
+/// the text at the end of that for the one it had read, and answered from the old facts for good.
+#[test]
+fn an_edit_while_a_live_world_is_raised_is_taken() {
+    use std::io::{BufRead, BufReader, Write};
+    let dir = std::env::temp_dir().join(format!("rofl-live-race-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("rules.rofl"), "far(X) :- item(X), X > 59990.\n").unwrap();
+    let facts = |last: u32| (0..60000).chain([last]).map(|i| format!("item({i}).\n")).collect::<String>();
+    let mut wrong = Vec::new();
+    for (i, after) in [20u64, 60, 120, 200, 300, 450].into_iter().enumerate() {
+        let last = 70000 + i as u32;
+        std::fs::write(dir.join("facts.rofl"), facts(0)).unwrap();
+        let mut c = Command::new(env!("CARGO_BIN_EXE_rofl")).args(["mesh", "--live", "-w", "2", "--world", "rules.rofl", "facts.rofl"]).current_dir(&dir).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(after));
+        // (as an editor saves: the new text takes the file's place whole)
+        std::fs::write(dir.join("new"), facts(last)).unwrap();
+        std::fs::rename(dir.join("new"), dir.join("facts.rofl")).unwrap();
+        let (mut w, mut r) = (c.stdin.take().unwrap(), BufReader::new(c.stdout.take().unwrap()));
+        let mut said = String::new();
+        for op in [r#"{"op":"sync"}"#, r#"{"op":"ask","q":"far(X)"}"#] {
+            writeln!(w, "{op}").unwrap();
+            said.clear();
+            r.read_line(&mut said).unwrap();
+        }
+        drop(w);
+        c.wait().unwrap();
+        if !said.contains(&last.to_string()) {
+            wrong.push(format!("{after} ms: {said}"));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Another project's facts beside the same rules are another world: the one live is not turned into it, which took the

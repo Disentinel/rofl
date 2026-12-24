@@ -510,6 +510,9 @@ shape_ok(on_to, instances_meet, "names_the_instance: one call and the parameters
 shape_ok(handed_class, instance_lost, "one_fact_of_the_class: a mixin runs whole for each class it is handed, and what it puts there it puts on each").
 -- a prototype is an object, one for each class
 lint_instance(proto, 1, 2).
+lint_no_instance(kept_call, "a call and the method of the list kept in a field, both read from the text of one class: it says which place of the list is filled, who runs goes by `runs`").
+lint_no_instance(on_own, "a call on a field of `this` and the method of the class it stands in, a step of the text; who runs goes by `runs`").
+lint_no_instance(knot_made, "a class and the `new` of the node it links, a step of the text, not a call and what it runs").
 lint_no_instance(binds_fn, "a written `f.bind(o)` and the f it is written on: both of one line, and what it says is what `this` of f may be, at no call").
 shape_ok(proto, instance_lost, "one_fact_of_the_class: the prototype handed to a function, which runs whole for each it is handed").
 lint_no_instance(promised, "a call of promisify and the function it wraps, it runs nothing").
@@ -534,6 +537,23 @@ shape_ok(hangs_this, instances_meet, "names_the_instance: one call in a method a
 shape_ok(ref_within, closure_wide_end, "small_set: the places under one branch of a test of the class, a few each").
 shape_ok(leaves, twin_bodies, "alias_of_a_role: a branch that is left, an arm for the one statement and one for the block").
 shape_ok(assigned, twin_bodies, "alias_of_a_role: the walk names what the text says by a word of its own").
+-- a list linked node to node and a list kept in a field, read from the text of one class
+shape_ok(knot, instances_meet, "names_the_instance: one expression in a class and the class of the node it is, a step of the text; the object is the one `this` is").
+shape_ok(knot_at, instances_meet, "names_the_instance: a field of a class and the class of the node it holds, a step of the text").
+shape_ok(knot_link, instances_meet, "names_the_instance: a field of a node that holds a node of the same class, a step of the text").
+shape_ok(new_under, instances_meet, "names_the_instance: one expression and the `new` written for it, a step of the text").
+shape_ok(laid_in, instances_meet, "names_the_instance: what a class writes into the nodes it makes itself; which object is said by the place, `in(Node, k)`, asked at one object").
+shape_ok(own_in, instances_meet, "names_the_instance: a read in a class and the place of the same `this` it reads").
+shape_ok(kept_call, instances_meet, "names_the_instance: one call and the field of the same `this` it is made on; the method is the one of the only class made there").
+shape_ok(written_to, instances_meet, "names_the_instance: one expression of a class and the place it is written to, a step of the text").
+shape_ok(passed_back, instances_meet, "names_the_instance: one expression of a method and what it is written as, a step of the text").
+shape_ok(holder, instances_meet, "one_fact_of_the_class: which place of the list its field fills and gives back is said by the class, at no object").
+shape_ok(from_keeper, instances_meet, "names_the_instance: one call on the list in a field of `this` and the place it gives back").
+shape_ok(given_own, instances_meet, "names_the_instance: one object, said by its first argument, and what it hands its own method").
+shape_ok(has_method, twin_bodies, "alias_of_a_role: the member as written in the class; look goes on through values, which this may not").
+shape_ok(heir_at, instances_meet, "names_the_instance: one object and the class it was made from; the member is the one that class inherits").
+shape_ok(impl, twin_bodies, "alias_of_a_role: a member a class has, written in it or taken from the class it extends").
+shape_ok(written_in, twin_bodies, "alias_of_a_role: what holds the method, a class or an object literal").
 shape_ok(jobs_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(owns_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").
 shape_ok(runs_in, instances_meet, "names_the_instance: the place in the middle is one that asks, and its jobs are its own. Read from the text of the rule, rows not measured").

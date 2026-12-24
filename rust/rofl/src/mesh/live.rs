@@ -14,7 +14,7 @@
 
 use super::eval::any;
 use super::plan::Program;
-use super::store::Set;
+use super::store::{Set, Shard};
 use super::{delta, val, world};
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
@@ -214,6 +214,8 @@ pub struct Live {
     /// the relations a lower stage lets go: their census is of the facts given, as `rofl mesh` prints it
     pub let_go: std::collections::BTreeSet<String>,
     pub vols: Reading,
+    /// how often the files were read alone again
+    pub again: u8,
     /// a hash of the text each file holds in the world
     pub texts: Vec<u64>,
     /// each file's length and change time when its text was last found to be the one the world holds: a file whose
@@ -224,6 +226,8 @@ pub struct Live {
     /// where it is asked, while it listens on a socket: the socket it began on, and one more for each set of files it
     /// was moved to
     pub socket: Vec<String>,
+    /// the rules as a session reads them, no fact in its store: what a relation answered on demand is unfolded by
+    pub session: Option<crate::session::Session>,
 }
 
 /// A file's length and change time, where the time is a second past: a file changed within the clock's tick of its
@@ -255,13 +259,22 @@ fn text_hash(t: &[u8]) -> u64 {
     h.finish()
 }
 
+/// The stamp and the text of each file as the world is about to read them: a file edited while it is evaluated is then
+/// one whose text is not the one it holds.
+pub fn as_read(files: &[String]) -> (Vec<Option<(u64, std::time::SystemTime)>>, Vec<u64>) {
+    files.iter().map(|f| (stamp(f), std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0))).unzip()
+}
+
+/// The files read alone, on a thread of their own.
+pub fn reading(files: Vec<String>) -> Reading {
+    Reading::Now(std::thread::spawn(move || Vols::read(&files)))
+}
+
 impl Live {
     /// Requests on stdin, or with `socket` on a Unix socket, one connection after another, until none comes for
     /// `idle` seconds; an edit the world cannot take ends it, since it no longer follows its files.
     pub fn serve(mut self, socket: Option<&str>, idle: u64) {
         let mut temps: Vec<std::path::PathBuf> = Vec::new();
-        self.seen = self.files.iter().map(|f| stamp(f)).collect();
-        self.texts = self.files.iter().map(|f| std::fs::read(f).map(|t| text_hash(&t)).unwrap_or(0)).collect();
         match socket {
             None => {
                 self.session(std::io::stdin().lock(), std::io::stdout(), &mut temps);
@@ -352,6 +365,10 @@ impl Live {
                 Some("ask") => self.ask(r["q"].as_str().unwrap_or("")),
                 Some("close") => {
                     self.broken = true;
+                    // (gone once it says so: whoever closed it may start another there at once)
+                    for s in std::mem::take(&mut self.socket) {
+                        let _ = std::fs::remove_file(s);
+                    }
                     serde_json::json!({ "ok": true, "pid": std::process::id() })
                 }
                 _ => serde_json::json!({ "ok": false, "error": "the ops are edit, sync, files, ask, rows, census, steps, rules and close" }),
@@ -390,7 +407,7 @@ impl Live {
             self.seen[i] = now;
             edited.push(f);
         }
-        serde_json::json!({ "ok": true, "edited": edited, "ms": t0.elapsed().as_millis() as u64 })
+        serde_json::json!({ "ok": true, "edited": edited, "coned": self.prog.coned.is_some(), "ms": t0.elapsed().as_millis() as u64 })
     }
 
     fn edit(&mut self, path: &str, text: &str, temps: &mut Vec<std::path::PathBuf>) -> serde_json::Value {
@@ -454,6 +471,11 @@ impl Live {
             (Reading::Done(v), Some((new, counts))) => {
                 v.recount(counts);
                 v.by_file[at] = new;
+            }
+            // (a file edited while they were read alone: they are read again, and where that is not why, twice more at most)
+            (vols, _) if self.retract.is_empty() && self.again < 3 => {
+                self.again += 1;
+                *vols = reading(self.paths.clone());
             }
             (vols, _) => *vols = Reading::No("an edit read the whole world".into()),
         }
@@ -666,10 +688,11 @@ impl Live {
     }
 
     /// A question of one literal, answered from the rows of its relation as `rofl ask` answers it.
-    fn ask(&self, q: &str) -> serde_json::Value {
+    fn ask(&mut self, q: &str) -> serde_json::Value {
         let rel = q.split('(').next().unwrap_or("").trim();
+        let called = self.called(q);
         // (a view's rows are never stored: a run whose question asks it holds them, this world does not)
-        if !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {
+        if called.is_none() && !self.prog.rels.iter().any(|r| r.name == rel || r.name.split('[').next() == Some(rel)) && rel != "scan_failed" {
             return serde_json::json!({ "ok": false, "error": format!("the live world holds no rows of {rel}") });
         }
         let sets = self.sets.lock().unwrap();
@@ -694,10 +717,21 @@ impl Live {
         }).collect::<Vec<_>>()).collect();
         fill(&mut results, &|n| sites.iter().any(|s| s == n));
         let rels = super::ask::rows(&self.prog, &results);
-        match super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q)) {
+        match called.or_else(|| super::ask::answer(&rels, self.prog.coned.is_some(), false, q).or_else(|| super::ask::unheld(&self.prog, q))) {
             Some(a) => serde_json::json!({ "ok": true, "vars": a.vars, "rows": a.rows, "keys": a.keys, "shrugs": a.shrugs, "at": super::ask::places(&rels, &a, q) }),
             None => serde_json::json!({ "ok": false, "error": format!("{q}: it answers a question of one literal over a relation the world holds as rows") }),
         }
+    }
+
+    /// A question of a relation answered on demand, unfolded over the rows held; none of a world that holds an unknown.
+    fn called(&mut self, q: &str) -> Option<crate::session::Answer> {
+        let s = self.session.as_mut()?;
+        let sets = self.sets.lock().unwrap();
+        let shards = Shard::of(&sets);
+        if self.prog.hole.is_some_and(|h| shards.iter().any(|sh| sh[h].n > 0)) {
+            return None;
+        }
+        s.ask_called(q, |e, l| super::wn::unfold(e, &self.prog, &shards, l))
     }
 
     fn rows(&self, name: &str) -> Vec<String> {

@@ -3,9 +3,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; tr?: string; home?: string };
+type Fn = { id: string; file: string; from: number; to: number; name: string; of?: string; by?: string; tr?: string; home?: string; within?: string; self?: string };
 
-const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f)));
+// the binaries that ran, there still or read once already
+const bins = (log: string) => new Set(fs.readdirSync(log).flatMap((p) => /^cmd: *(\S+)/m.exec(fs.readFileSync(path.join(log, p), 'latin1').slice(0, 4000))?.[1] ?? []).filter((f) => fs.existsSync(f) || fs.existsSync(path.join(log, '../asm', path.basename(f)))));
 
 export function seen(log: string, dir: string, tree: string) {
   // the functions of the sources, by file and line
@@ -16,16 +17,23 @@ export function seen(log: string, dir: string, tree: string) {
     else if (m[6]) nameOf.set(m[6], m[7]);
     else text.set(m[8], m[9]);
   }
+  const code = new Map<string, string[]>();
+  const source = (f: string, l: number, to = l) => {
+    if (!code.has(f)) code.set(f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n'));
+    return code.get(f)!.slice(l - 1, to).join('\n').trim();
+  };
   const fns = new Map<string, Fn[]>(), byId = new Map<string, Fn>();
   for (const [id, f] of file) {
     const fn = { id, file: f, from: line.get(id)!, to: last.get(id) ?? line.get(id)!, name: text.get(nameOf.get(id)!)?.replace("r#", "") ?? '?' };
-    byId.set(id, fn); (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
+    byId.set(id, fn);
+    // one a macro of another package wrote stands at the call and is no function of these lines
+    if (source(f, fn.from, fn.to).match(/\w+/g)?.includes(fn.name)) (fns.get(f) ?? fns.set(f, []).get(f)!).push(fn);
   }
   // a function a macro wrote has, to the compiler, the lines of the macro's body, the same for each call of the macro: `of` is the type it is written for
-  const macros: [string, number, number][] = [], up = new Map<string, string>(), typeOf = new Map<string, string>(), traitOf = new Map<string, string>(), argsOf = new Map<string, string>(), kids = new Map<string, string[]>();
+  const macros: [string, number, number][] = [], up = new Map<string, string>(), typeOf = new Map<string, string>(), traitOf = new Map<string, string>(), argsOf = new Map<string, string>(), usual = new Map<string, string>(), kids = new Map<string, string[]>();
   for (const m of tree.matchAll(/^(?:child\[ast_rs\]\("([^"]+)", (\w+), \d+, "([^"]+)"\)|node\[ast_rs\]\("([^"]+)", macro_definition, "([^"]+)"\))\.$/gm)) {
     if (m[4]) macros.push([m[5], line.get(m[4])!, last.get(m[4]) ?? line.get(m[4])!]);
-    else { up.set(m[3], m[1]); (kids.get(m[1]) ?? kids.set(m[1], []).get(m[1])!).push(m[3]); if (m[2] === 'type') typeOf.set(m[1], m[3]); if (m[2] === 'trait') traitOf.set(m[1], m[3]); if (m[2] === 'type_arguments') argsOf.set(m[1], m[3]); }
+    else { up.set(m[3], m[1]); (kids.get(m[1]) ?? kids.set(m[1], []).get(m[1])!).push(m[3]); if (m[2] === 'type') typeOf.set(m[1], m[3]); if (m[2] === 'trait') traitOf.set(m[1], m[3]); if (m[2] === 'type_arguments') argsOf.set(m[1], m[3]); if (m[2] === 'default_type') usual.set(m[1], m[3]); }
   }
   // the type an impl is for, in one word, as the tree writes it and as a symbol does: `Rc<T>` is Rc, `(A, B)` is (2, `&mut T` is &mut T
   const kind = new Map<string, string>(), under = new Map<string, number>();
@@ -38,6 +46,13 @@ export function seen(log: string, dir: string, tree: string) {
   const life = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", lifetime, /gm)].map((m) => m[1]));
   const words = (id: string | undefined): string => (id && !life.has(id) ? text.get(id) ?? (kids.get(id) ?? []).map(words).join(' ') : '');
   const byWord = (sym: string) => (/ as [\w:]+<(.*)>>::\w+(::h[0-9a-f]{16})?$/.exec(sym.replace(/\[[0-9a-f]{16}\]/g, ''))?.[1] ?? '').replace(/\w+::/g, '').match(/\w+/g)?.join(' ') ?? '';
+  // the type written whole, `Reg u8` of `<bits::Reg<u8>>::new`; `Reg` alone is of what its parameter is by default
+  const wholeWord = (sym: string) => {
+    const t = (/^<(.*?)>+(?: as .*)?::\w+(?:<.*)?$/.exec(sym)?.[1] ?? '').replace(/ as .*/, '').replace(/\[[0-9a-f]{16}\]/g, '').replace(/\w+::/g, '').replace(/Atomic<(\w)(\w*)>?/g, (_, a, b) => `Atomic${a.toUpperCase()}${b}`).match(/\w+/g) ?? [];
+    return (t.length === 1 ? [t[0], ...byDefault.get(t[0]) ?? []] : t).join(' ');
+  };
+  const byDefault = new Map<string, string[]>();
+  for (const [p, d] of usual) { const of = text.get(nameOf.get(up.get(up.get(p)!)!) ?? ''); if (of) byDefault.set(of, [...byDefault.get(of) ?? [], words(d)]); }
   const selfWord = (sym: string) => {
     if (sym[0] !== '<') return '';
     let d = 0, commas = 0, i = 1;
@@ -53,25 +68,25 @@ export function seen(log: string, dir: string, tree: string) {
   const traitName = (impl: string) => { const n = traitOf.get(impl), t = typeOf.get(n ?? '') ?? n; return t && (text.get(t) ?? text.get(nameOf.get(t) ?? '')); };
   // a function declared in another's body is of no impl
   for (const fn of byId.values()) { const over = up.get(up.get(fn.id)!); if (over && impls.has(over)) { fn.by = givenTo(over); fn.tr = traitName(over); } else fn.by = ''; }
+  // the function or the module it is declared in: a macro called in thirty tests writes one `Inner` into each
+  const mods = new Set([...tree.matchAll(/^node\[ast_rs\]\("([^"]+)", mod_item,/gm)].map((m) => m[1]));
+  for (const fn of byId.values()) { let p = up.get(fn.id); while (p && !byId.has(p) && !mods.has(p)) p = up.get(p); if (p) fn.within = byId.get(p)?.name ?? text.get(nameOf.get(p) ?? ''); }
   for (const [, id, f, from, to] of tree.matchAll(/^written\[ast_rs\]\("([^"]+)", "([^"]+)", (\d+), (\d+)\)\.$/gm)) {
     const fn = byId.get(id); if (!fn) continue;
     const impl = implOf(id);
-    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', by: givenTo(impl), tr: traitName(impl) });
+    (fns.get(f) ?? fns.set(f, []).get(f)!).push({ ...fn, home: fn.file.replace(/^src\//, '').replace(/(\/mod|\/?lib)?\.rs$/, '').replace(/\//g, '::'), file: f, from: +from, to: +to, of: word(typeOf.get(impl)) ?? '', self: (words(typeOf.get(impl)).match(/\w+/g) ?? []).join(' '), by: givenTo(impl), tr: traitName(impl) });
   }
   const inners = (f: string, l: number) => { const all = fns.get(f)?.filter((x) => x.from <= l && l <= x.to).sort((a, b) => b.from - a.from || a.to - b.to) ?? []; return all.filter((x) => x.from === all[0].from && x.to === all[0].to); };
   const inner = (f: string, l: number, sym: string) => { const all = inners(f, l); return all.length < 2 ? all[0] : named(all, sym); };
-  const named = (some: Fn[], sym: string) => { const tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
+  const named = (every: Fn[], whole: string) => { const at = every.filter((x) => x.within && whole.includes(`::${x.within}::`)), some = at.length ? at : /-\d+\.\d/.test(every[0].file) ? every.filter((x) => !x.within) : every, sym = whole.replace(/(>::\w+)::<.*>$/, '$1'), tr = / as (?:\w+(?:\[[0-9a-f]{16}\])?::)*(\w+)(?:<.*>)?>::\w+(?:::h[0-9a-f]{16})?$/.exec(sym)?.[1], ofTr = some.filter((x) => tr && x.tr === tr), all = ofTr.length ? ofTr : some; const w = selfWord(sym), by = byWord(sym), byName = all.filter((x) => new RegExp(`(^|::)${x.name}(::|<|$)`).test(sym)), same = all.filter((x) => x.by === by), of = same.length ? byName.filter((x) => same.includes(x)) : byName; const ref = /^(&mut |&)?/.exec(w)![0], open = (x: Fn) => /^(&mut |&)?[A-Z]\d?$/.test(x.of!);
+    const full = wholeWord(sym), twin = full && of.find((x) => x.of === w && x.self === full);
+    if (twin) return twin;
     // two types of one name are told apart by the module
     return of.find((x) => x.of === w && x.home && sym.replace(/\[[0-9a-f]{16}\]/g, '').includes(`${x.home}::${w}`)) ?? of.find((x) => x.of === w) ?? of.find((x) => !x.of) ?? of.find((x) => open(x) && x.of!.startsWith(ref) && (ref || x.of![0] !== '&')) ?? of.find(open) ?? of[0]; };
   const inMacro = (f: string | undefined, l: number) => macros.some(([g, a, b]) => g === f && a <= l && l <= b);
 
   const real = fs.realpathSync(dir) + '/', local = (f: string) => (f.startsWith(real) ? f.slice(real.length) : /\/registry\/src\/[^/]+\/(.*)/.exec(f)?.[1] ?? (f.startsWith('/') ? undefined : f));
-  const code = new Map<string, string[]>();
-  const source = (f: string, l: number) => {
-    if (!code.has(f)) code.set(f, fs.readFileSync(path.join(dir, f), 'utf8').split('\n'));
-    return code.get(f)![l - 1]?.trim() ?? '';
-  };
-  const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>();
+  const pairs = new Map<string, number>(), entered = new Set<string>(), dropped = new Set<string>(), through = new Set<string>();
   for (const p of fs.readdirSync(log)) {
     const ids = { f: new Map<string, string>(), n: new Map<string, string>() }, lines = new Map<string, Set<number>>(), calls: [string, number, string, number, string][] = [], goes = new Map<string, Set<string>>();
     const read = (k: 'f' | 'n', s: string) => { const m = /^(\(\d+\))(?: (.*))?$/.exec(s); if (!m) return s; if (m[2]) ids[k].set(m[1], m[2]); return ids[k].get(m[1]) ?? '?'; };
@@ -102,7 +117,7 @@ export function seen(log: string, dir: string, tree: string) {
         const [at, path] = key.replace(/'\d+$/, '').split('\0'), f = local(at), all = f ? [...lines.get(key) ?? []].flatMap((l) => inners(f, l)) : [];
         const name = path.replace(/(::\{+[^}]*\}+)+/g, '').replace(/::h[0-9a-f]{16}$/, '').replace(/(::)?<[^<>]*(<[^<>]*(<[^<>]*(<[^<>]*>[^<>]*)*>[^<>]*)*>[^<>]*)*>$/, '').split('::').pop();
         const some = all.filter((x) => x.name === name);
-        which.set(key, some.length > 1 ? named(some, path) ?? some[0] : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
+        which.set(key, some.length > 1 ? named(some, path) : some[0] ?? ((all[0] && new RegExp(`(^|::)${all[0].name}(<.*?>)?::(_::)?(\\w|\\{impl)`).test(path.replace(/::\{+closure[^}]*\}+/g, ''))) || (f && all[0] && new Set(inners(f, all[0].from).map((x) => x.name)).size > 1) ? undefined : all[0]));
       }
       return which.get(key);
     };
@@ -125,8 +140,27 @@ export function seen(log: string, dir: string, tree: string) {
       const f = /^core::(ptr::drop_in_place|ptr::drop_glue|mem::drop)/.test(b.split('\0')[1]) && own(a);
       if (f) for (const g of glue(b)) dropped.add(`"${f.id}", "${g}"`);
     }
+    // and what a call into the library, or into what a derive wrote, comes to: every function of the sources it enters from there.
+    // Formatting is one function for every type that is shown, so what lies behind it is of no one call
+    const behind = new Map<string, Set<string>>();
+    const reach = (key: string) => {
+      if (!behind.has(key)) {
+        const found = new Set<string>(), met = new Set([key]), todo = [key];
+        while (todo.length) {
+          const k = todo.pop()!; if (/^<?(core::fmt::write|alloc::fmt::format|std::io::stdio|std::panicking|std::thread|test::|core::fmt::builders|hashbrown::raw::(RawTableInner|inner::RawTableInner))/.test(k.split('\0')[1])) continue;
+          for (const b of goes.get(k) ?? []) {
+            const g = own(b);
+            if (g) { if (!/\{closure/.test(b.split('\0')[1])) found.add(g.id); }
+            else if (!met.has(b)) { met.add(b); todo.push(b); }
+          }
+        }
+        behind.set(key, found);
+      }
+      return behind.get(key)!;
+    };
     for (const [a, l, b, n, at] of calls) {
       const file = local(at), f = own(a) && ((file && inner(file, l, a.split('\0')[1])) ?? (inMacro(file, l) && !source(file!, l).startsWith('#[') ? own(a) : undefined)), g = own(b);
+      if (f && !g && !/^core::(ptr::drop_in_place|ptr::drop_glue|mem::drop)/.test(b.split('\0')[1])) for (const h of reach(b)) through.add(`"${f.id}", ${l}, "${h}"`);
       // a line of no function is an attribute's, `#[export_module]`: what it wrote is code of no source
       // a closure entered is the function that holds it running on, which no call is written for
       if (!f || !g || /\{closure/.test(b.split('\0')[1])) continue;
@@ -163,7 +197,7 @@ export function seen(log: string, dir: string, tree: string) {
     }
     for (const [f, name, l, to] of calls) { const g = start.get(to); if (g && !/\{closure#\d+\}(::h[0-9a-f]{16})?$/.test(name) && !(f === g && l === f.from)) built.add(`"${f.id}", ${l}, "${g.id}"`); }
   }
-  const facts = [...built].map((k) => `built[ran](${k}).\n`).join('') + [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
+  const facts = [...built].map((k) => `built[ran](${k}).\n`).join('') + [...pairs].map(([k, n]) => `run[ran](${k}, ${n}).\n`).join('') + [...dropped].map((k) => `dropped[ran](${k}).\n`).join('') + [...through].map((k) => `through[ran](${k}).\n`).join('') + [...entered].map((f) => `entered[ran]("${f}").\n`).join('');
   const show = (id: string, l?: number) => {
     const f = byId.get(id); if (!f) return id;
     if (!l) return `${f.file}:${f.from} ${f.name}`;

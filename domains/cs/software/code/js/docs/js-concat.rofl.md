@@ -118,14 +118,14 @@ In the flow:
 
 1. if all of:
    - [`plus_operand`](#plus_operand)(C, X);
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V);
+   - a node X [holds the literal](js-dataflow.rofl.md#lit_of) V;
    - [`str_value`](#str_value)(V);
 2. if all of:
    - [`plus_operand`](#plus_operand)(C, X);
-   - [`data_of`](js-dataflow.rofl.md#data_of)(X, D);
+   - a node X [holds the data](js-dataflow.rofl.md#data_of) D;
    - [`composed`](#composed)(D).
 
-`may_be`(C, `node`, C) if [`composed`](#composed)(C).
+A node may be as `node` it if [`composed`](#composed)(it).
 
 > `x += v` writes the binding, as `x = x + v` would: every read of the binding
 > may be the composed value at the assignment. Scoped as section 4 of
@@ -141,14 +141,14 @@ In the code:
 
 In the flow:
 
-`may_be`(E, N, X) either:
+A node E may be as N X either:
 
 1. if all of:
    - [`composed`](#composed)(X);
    - [`plus_assign`](#plus_assign)(X, L, Name, File);
-   - D [introduces](js-dataflow.rofl.md#binds_name) Name in File;
+   - a node D [introduces](js-dataflow.rofl.md#binds_name) Name in File;
    - a node L [sees](js-dataflow.rofl.md#sees_binder) D;
-   - [`binder_read`](js-dataflow.rofl.md#binder_read)(D, Name, File, E);
+   - D [is read by its name](js-dataflow.rofl.md#binder_read) Name in File at E;
    - N is `node`;
 2. if all of:
    - [`composed`](#composed)(X);
@@ -161,8 +161,8 @@ In the flow:
   - [`composed`](#composed)(X);
   - [`binary`](#binary)(X, "+", L, something);
   - [`assign`](#assign)(X, L, X);
-  - [`object_of`](js-structure.rofl.md#object_of)(L, Obj);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(Obj, O);
+  - a node L [reads a key of](js-structure.rofl.md#object_of) a node Obj;
+  - Obj [holds the node](js-dataflow.rofl.md#node_of) O;
   - L [selects](js-dataflow.rofl.md#selects) Key.
 
 ## 3. THE LIBRARY, AS A TABLE. `ambient_value(Surface, Member, Op, Kind)`: a
@@ -215,8 +215,8 @@ In the flow:
 
 <a id="vlib_member"></a>`vlib_member`(a [member access](js-dataflow.rofl.md#member_node_v) M, Surface, K) if all of:
   - [`vlib_ns`](#vlib_ns)(Y, Surface);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(O, Y);
-  - [`object_of`](js-structure.rofl.md#object_of)(M, O);
+  - a node O [holds the node](js-dataflow.rofl.md#node_of) Y;
+  - M [reads a key of](js-structure.rofl.md#object_of) O;
   - M [selects](js-dataflow.rofl.md#selects) K.
 
 > The value of a function of the table: a member read off the module, a name
@@ -241,9 +241,9 @@ In the flow:
 
 1. if all of:
    - [`vlib_fn`](#vlib_fn)(X, Surface, K);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(G, X);
+   - a node G [holds the node](js-dataflow.rofl.md#node_of) X;
    - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
-   - [`call_like`](js-dataflow.rofl.md#call_like)(C);
+   - an invocation C [is a call](js-dataflow.rofl.md#call_like);
 2. if all of:
    - [`construct`](#construct)(C);
    - [`callee`](js-named-calls.rofl.md#callee)(C, G) in the value;
@@ -257,21 +257,21 @@ In the flow:
 
 1. if all of:
    - [`proto_call`](#proto_call)(something, O, something);
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(O, V);
+   - a node O [holds the literal](js-dataflow.rofl.md#lit_of) V;
    - [`str_value`](#str_value)(V);
 2. if all of:
    - [`proto_call`](#proto_call)(something, O, something);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(O, D);
+   - a node O [holds the node](js-dataflow.rofl.md#node_of) D;
    - [`composed`](#composed)(D);
-3. if [`proto_call`](#proto_call)(something, O, something) and [the prototype](js-dataflow.rofl.md#prototype_of) of O is `string`.
+3. if [`proto_call`](#proto_call)(something, O, something) and [the prototype](js-dataflow.rofl.md#prototype_of) of a node O is `string`.
 
 <a id="proto_call"></a>`proto_call`(C, O, K) if all of:
   - [`ambient_value`](#ambient_value)(P, K, something, something);
   - a name P [is a builtin prototype](js-dataflow.rofl.md#builtin_prototype);
   - a [member access](js-dataflow.rofl.md#member_node_v) M [selects](js-dataflow.rofl.md#selects) K;
   - [`callee`](js-named-calls.rofl.md#callee)(C, M) in the value;
-  - [`object_of`](js-structure.rofl.md#object_of)(M, O);
-  - [`call_like`](js-dataflow.rofl.md#call_like)(C).
+  - M [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - an invocation C [is a call](js-dataflow.rofl.md#call_like).
 
 `vlib_call`(C, N, K) either:
 
@@ -283,7 +283,7 @@ In the flow:
 2. if all of:
    - [`ambient_value`](#ambient_value)(`array`, K, something, something);
    - [`proto_call`](#proto_call)(C, O, K);
-   - [`node_of`](js-dataflow.rofl.md#node_of)(O, X);
+   - a node O [holds the node](js-dataflow.rofl.md#node_of) X;
    - [`kind_proto`](js-dataflow.rofl.md#kind_proto)(X, `array`);
    - N is `array`.
 
@@ -300,7 +300,7 @@ In the flow:
 1. if all of:
    - [`vlib_op`](#vlib_op)(C, `dirname`, something);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V);
+   - X [holds the literal](js-dataflow.rofl.md#lit_of) V;
    - [`str_value`](#str_value)(V);
    - N is the number of segments of V split by "/";
    - N is 1;
@@ -308,7 +308,7 @@ In the flow:
 2. if all of:
    - [`vlib_op`](#vlib_op)(C, `dirname`, something);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V);
+   - X [holds the literal](js-dataflow.rofl.md#lit_of) V;
    - [`str_value`](#str_value)(V);
    - N is the number of segments of V split by "/";
    - N is 2;
@@ -318,7 +318,7 @@ In the flow:
 3. if all of:
    - [`vlib_op`](#vlib_op)(C, `dirname`, something);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
-   - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V);
+   - X [holds the literal](js-dataflow.rofl.md#lit_of) V;
    - [`str_value`](#str_value)(V);
    - N is the number of segments of V split by "/";
    - N >= 2;
@@ -337,19 +337,19 @@ In the flow:
 <a id="base_of"></a>`base_of`(C, Last) if all of:
   - [`vlib_op`](#vlib_op)(C, `basename`, something);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(X, V);
+  - X [holds the literal](js-dataflow.rofl.md#lit_of) V;
   - [`str_value`](#str_value)(V);
   - N is the number of segments of V split by "/";
   - K is N - 1;
   - Last is the segment K of V split by "/";
   - Last differs from "".
 
-`path_cut`(C, B) if [`base_of`](#base_of)(C, B), unless [`argument_at`](js-structure.rofl.md#argument_at)(C, 1, something).
+`path_cut`(C, B) if [`base_of`](#base_of)(C, B), unless an invocation C [is given](js-structure.rofl.md#argument_at) at 1 some node.
 
 `path_cut`(C, B) if all of:
   - [`base_of`](#base_of)(C, B);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node E at 1;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(E, X);
+  - E [holds the literal](js-dataflow.rofl.md#lit_of) X;
   - [`str_value`](#str_value)(X);
   - LB is the length of B;
   - LX is the length of X;
@@ -361,7 +361,7 @@ In the flow:
 `path_cut`(C, B) if all of:
   - [`base_of`](#base_of)(C, B);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node E at 1;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(E, X);
+  - E [holds the literal](js-dataflow.rofl.md#lit_of) X;
   - [`str_value`](#str_value)(X);
   - LB is the length of B;
   - LX is the length of X;
@@ -370,7 +370,7 @@ In the flow:
 `path_cut`(C, R) if all of:
   - [`base_of`](#base_of)(C, B);
   - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node E at 1;
-  - [`lit_of`](js-dataflow.rofl.md#lit_of)(E, X);
+  - E [holds the literal](js-dataflow.rofl.md#lit_of) X;
   - [`str_value`](#str_value)(X);
   - LB is the length of B;
   - LX is the length of X;
@@ -380,7 +380,7 @@ In the flow:
   - T is X;
   - R is the substring of B from 0 of length S.
 
-`may_be`(C, `lit`, V) if [`path_cut`](#path_cut)(C, V).
+A node may be as `lit` V if [`path_cut`](#path_cut)(it, V).
 
 ## 4. THE PARTS AND THE JOIN. Read by the texts below and by a question; the
 
@@ -447,7 +447,7 @@ Declared as facts:
    - [`vlib_op`](#vlib_op)(C, `concat_this`, something);
    - [`whole_args`](#whole_args)(C);
    - [`callee`](js-named-calls.rofl.md#callee)(C, M) in the value;
-   - [`object_of`](js-structure.rofl.md#object_of)(M, X);
+   - a node M [reads a key of](js-structure.rofl.md#object_of) a node X;
    - I is 0;
 3. if all of:
    - [`vlib_op`](#vlib_op)(C, `concat_this`, something);
@@ -462,7 +462,7 @@ Declared as facts:
    - [`vlib_op`](#vlib_op)(C, `url`, something);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) a node X at 0;
    - I is 0;
-   - unless [`argument_at`](js-structure.rofl.md#argument_at)(C, 1, something);
+   - unless C [is given](js-structure.rofl.md#argument_at) at 1 some node;
 6. if all of:
    - [`vlib_op`](#vlib_op)(C, `url`, something);
    - an invocation C [passes](js-dataflow.rofl.md#arg_at) some node at 0;
@@ -481,8 +481,8 @@ Declared as facts:
 <a id="join_recv"></a>`join_recv`(C, X) if all of:
   - [`vlib_op`](#vlib_op)(C, `elements`, something);
   - [`callee`](js-named-calls.rofl.md#callee)(C, M) in the value;
-  - [`object_of`](js-structure.rofl.md#object_of)(M, O);
-  - [`node_of`](js-dataflow.rofl.md#node_of)(O, X);
+  - a node M [reads a key of](js-structure.rofl.md#object_of) a node O;
+  - O [holds the node](js-dataflow.rofl.md#node_of) X;
   - [`kind_proto`](js-dataflow.rofl.md#kind_proto)(X, `array`).
 
 <a id="join_arrays"></a>`join_arrays`(C, N) if [`vlib_op`](#vlib_op)(C, `elements`, something) and N is the number of X such that ([`join_recv`](#join_recv)(C, X)).
@@ -491,18 +491,18 @@ Declared as facts:
 
 `parts`(C, I, E) if all of:
   - [`join_array`](#join_array)(C, X);
-  - [`array_elem`](js-dataflow.rofl.md#array_elem)(X, K, E);
+  - a node X [has the element](js-dataflow.rofl.md#array_elem) at an index K a node E;
   - I is 2 * K.
 
 <a id="join_sep"></a>`join_sep`(C, I) if all of:
   - [`join_array`](#join_array)(C, X);
-  - [`array_elem`](js-dataflow.rofl.md#array_elem)(X, K, something);
+  - a node X [has the element](js-dataflow.rofl.md#array_elem) at an index K some node;
   - K > 0;
   - I is 2 * K - 1.
 
 `parts`(C, I, S) if [`join_sep`](#join_sep)(C, I) and an invocation C [passes](js-dataflow.rofl.md#arg_at) a node S at 0.
 
-`part_lit`(C, I, ",") if [`join_sep`](#join_sep)(C, I), unless [`argument_at`](js-structure.rofl.md#argument_at)(C, 0, something).
+`part_lit`(C, I, ",") if [`join_sep`](#join_sep)(C, I), unless an invocation C [is given](js-structure.rofl.md#argument_at) at 0 some node.
 
 > What a part may be, for a reader of the answer.
 
@@ -556,13 +556,13 @@ Declared as facts:
 
 <a id="part_is_lit"></a>`part_is_lit`(P, V) either:
 
-1. if [`parts`](#parts)(something, something, P) and [`lit_of`](js-dataflow.rofl.md#lit_of)(P, V);
-2. if [`parts`](#parts)(something, something, P) and P [is found to be](js-walk-values.rofl.md#lit_at) V.
+1. if [`parts`](#parts)(something, something, P) and a node P [holds the literal](js-dataflow.rofl.md#lit_of) V;
+2. if [`parts`](#parts)(something, something, P) and a node P [is found to be](js-walk-values.rofl.md#lit_at) V.
 
 <a id="part_is_data"></a>`part_is_data`(P, X) either:
 
-1. if [`parts`](#parts)(something, something, P) and [`data_of`](js-dataflow.rofl.md#data_of)(P, X);
-2. if [`parts`](#parts)(something, something, P) and P [is found to point to](js-walk-values.rofl.md#node_at) X.
+1. if [`parts`](#parts)(something, something, P) and a node P [holds the data](js-dataflow.rofl.md#data_of) X;
+2. if [`parts`](#parts)(something, something, P) and a node P [is found to point to](js-walk-values.rofl.md#node_at) a node X.
 
 <a id="plain_valued"></a>`plain_valued`(P) either:
 

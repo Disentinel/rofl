@@ -147,6 +147,17 @@ writeFileSync(path.join(py, 'world.rofl'), 'uses("cs/software/code/graph").\nsca
 const graph = run('rofl', ['ask', 'symbol[graph](D, function, N)', 'world.rofl'], py, env);
 said(graph.status === 0 && graph.stdout.includes('N = "f"') && graph.stdout.includes('N = "g"'), 'a world of @cs/software/code/graph scans Python with the ts_tree beside the engine',
   `exit ${graph.status}, ${JSON.stringify(graph.stdout)}${graph.stderr ? ` stderr ${JSON.stringify(graph.stderr.slice(0, 300))}` : ''}`);
+// two crates in one folder (@rust, rs_tree beside the engine): a call from one to the other is named by what their
+// Cargo.toml say, and what `skip` names is not read
+const rs = path.join(work, 'rs');
+for (const [f, text] of [['a-lib/Cargo.toml', '[package]\nname = "a-lib"\n'], ['a-lib/src/lib.rs', 'pub fn f() {}\n'], ['b/Cargo.toml', '[package]\nname = "b"\n'],
+  ['b/src/main.rs', 'fn main() {\n    a_lib::f();\n}\n'], ['gen/x.rs', 'fn made() {\n    a_lib::f();\n}\n'], ['world.rofl', 'uses(rust).\nscan_root(rust, ".").\nskip(rust, "gen/**").\n']]) {
+  mkdirSync(path.dirname(path.join(rs, f)), { recursive: true });
+  writeFileSync(path.join(rs, f), text);
+}
+const crates = run('rofl', ['ask', 'callers[rust]("f", Site, F)', 'world.rofl'], rs, env);
+said(crates.status === 0 && crates.stdout.includes('b/src/main.rs:2') && !crates.stdout.includes('gen/x.rs'), 'a world of @rust names a call from one crate to another and leaves out what it skips',
+  `exit ${crates.status}, ${JSON.stringify(crates.stdout)}${crates.stderr ? ` stderr ${JSON.stringify(crates.stderr.slice(0, 300))}` : ''}`);
 // a slice beside the outline of another: the declarations of the one asked about and none of the calls in their bodies
 mkdirSync(path.join(py, 'lib')); writeFileSync(path.join(py, 'lib/b.py'), 'from a import g\n\ndef h():\n    return g()\n');
 for (const [dir, ...more] of [['src'], ['lib', '--outline']]) run('rofl', ['scan', dir, `${dir}/`, '--out', `${dir}.rofl`, ...more, '@cs/software/code/graph'], py, env);

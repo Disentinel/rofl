@@ -5,10 +5,10 @@
 //! again as the change left it.
 
 use super::plan::Program;
-use super::store::Set;
+use super::store::{Set, Words};
 use super::val;
 
-const MAGIC: u64 = u64::from_le_bytes(*b"meshstt7");
+const MAGIC: u64 = u64::from_le_bytes(*b"meshstt8");
 
 pub type Facts = Vec<(String, usize, Vec<u64>)>;
 /// What a worker holds beside its sets that a change reads: of a fact of a recursion, the derivation it stands
@@ -52,8 +52,15 @@ pub fn shape(prog: &Program, out: &mut Vec<u64>) {
     }
     out.push(prog.rules.len() as u64);
     for r in &prog.rules {
-        text(out, &r.text);
+        text(out, &instance(prog, r));
     }
+}
+
+/// A rule as it is kept: its text and the relation it concludes in this instance of it, since a rule over any book
+/// (`p[?B]`) runs once a book under one text.
+pub fn instance(prog: &Program, r: &super::plan::Rule) -> String {
+    let of = &prog.rels[r.head.rel];
+    format!("{} @{}/{}", r.text, of.name, of.arity)
 }
 
 /// Why a world cannot be kept to be taken on by delta, where it cannot.
@@ -171,14 +178,7 @@ fn put_values(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut
 }
 
 fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&[u64]), n: &std::cell::Cell<usize>, places: &mut Vec<std::ops::Range<usize>>) {
-    out(&[base.len() as u64]);
-    for (n, a, rows) in base {
-        let mut w = Vec::new();
-        text(&mut w, n);
-        w.extend([*a as u64, rows.len() as u64]);
-        out(&w);
-        out(rows);
-    }
+    put_base(base, out);
     for (sh, h) in sets.iter().zip(held) {
         for s in sh.iter() {
             let mut acc = 0;
@@ -190,23 +190,76 @@ fn put_rest(base: &Facts, sets: &[&[Set]], held: &[&Held], out: &mut dyn FnMut(&
             out(&[acc]);
             places.push(from..n.get());
         }
-        let mut w = vec![h.founded.len() as u64];
-        w.extend(h.founded.iter().flat_map(|(k, v)| [*k, *v]));
-        w.push(h.folded.len() as u64);
-        for ((rel, key), v) in &h.folded {
-            w.extend([*rel as u64, key.len() as u64]);
-            w.extend_from_slice(key);
-            w.push(v.len() as u64);
-            w.extend_from_slice(v);
-        }
-        w.push(h.counts.len() as u64);
-        for ((rel, key), n) in &h.counts {
-            w.extend([*rel as u64, key.len() as u64]);
-            w.extend_from_slice(key);
-            w.push(*n as u64);
-        }
-            out(&w);
+        out(&held_words(h));
     }
+}
+
+fn put_base(base: &Facts, out: &mut dyn FnMut(&[u64])) {
+    out(&[base.len() as u64]);
+    for (n, a, rows) in base {
+        let mut w = Vec::new();
+        text(&mut w, n);
+        w.extend([*a as u64, rows.len() as u64]);
+        out(&w);
+        out(rows);
+    }
+}
+
+fn held_words(h: &Held) -> Vec<u64> {
+    let mut w = vec![h.founded.len() as u64];
+    w.extend(h.founded.iter().flat_map(|(k, v)| [*k, *v]));
+    w.push(h.folded.len() as u64);
+    for ((rel, key), v) in &h.folded {
+        w.extend([*rel as u64, key.len() as u64]);
+        w.extend_from_slice(key);
+        w.push(v.len() as u64);
+        w.extend_from_slice(v);
+    }
+    w.push(h.counts.len() as u64);
+    for ((rel, key), n) in &h.counts {
+        w.extend([*rel as u64, key.len() as u64]);
+        w.extend_from_slice(key);
+        w.push(*n as u64);
+    }
+    w
+}
+
+/// The words of `encode`, the sets given and not copied: a state is most of what the evaluation holds, and a copy of it
+/// was the highest the process stood.
+pub fn give(prog: &Program, base: &Facts, sets: Vec<Vec<Set>>, held: &[Held]) -> Vec<Words> {
+    let at = {
+        let shards: Vec<_> = sets.iter().map(|s| super::store::Shard::Own(s)).collect();
+        std::sync::Arc::into_inner(At::of_shards(&shards)).expect("an index just made").into_pairs()
+    };
+    let sums: Vec<u64> = (0..256).map(|b| super::image::sum(&at.as_flattened()[At::part(&at, b)])).collect();
+    let mut head = vec![MAGIC, sets.len() as u64];
+    shape(prog, &mut head);
+    {
+        let sets: Vec<&[Set]> = sets.iter().map(|s| s.as_slice()).collect();
+        let mut put = |w: &[u64]| head.extend_from_slice(w);
+        put_values(base, &sets, &held.iter().collect::<Vec<_>>(), &mut put);
+        put_base(base, &mut put);
+    }
+    let mut n = head.len() as u64;
+    let mut out = vec![Words::Own(head)];
+    let mut places = Vec::new();
+    for (sh, h) in sets.into_iter().zip(held) {
+        for s in sh {
+            let from = n;
+            let pieces = s.into_words();
+            let acc = pieces.iter().fold(0, |acc, p| set_sum(acc, p));
+            n += pieces.iter().map(|p| p.len() as u64).sum::<u64>() + 1;
+            out.extend(pieces.into_iter().filter(|p| !p.is_empty()));
+            out.push(Words::Own(vec![acc]));
+            places.extend([from, n - from]);
+        }
+        let w = held_words(h);
+        n += w.len() as u64;
+        out.push(Words::Own(w));
+    }
+    let table = n + 1 + 2 * at.len() as u64 + 256;
+    out.extend([vec![at.len() as u64], at.into_flattened(), sums, vec![n], places, vec![table]].map(Words::Own));
+    out
 }
 
 /// A state as the file holds it: the relations and the rules it was kept by, and what they number.
@@ -220,9 +273,9 @@ pub struct Kept {
 
 /// Of each rule kept, the rule of this run it is, by its text (the n-th of one text the n-th), and the rules come.
 pub fn rules_to(prog: &Program, rules: &[String]) -> (Vec<Option<usize>>, Vec<usize>) {
-    let mut by_text: crate::mesh::HashMap<&str, Vec<usize>> = Default::default();
+    let mut by_text: crate::mesh::HashMap<String, Vec<usize>> = Default::default();
     for (k, r) in prog.rules.iter().enumerate().rev() {
-        by_text.entry(r.text.as_str()).or_default().push(k);
+        by_text.entry(instance(prog, r)).or_default().push(k);
     }
     let to = rules.iter().map(|t| by_text.get_mut(t.as_str()).and_then(|v| v.pop())).collect();
     let mut come: Vec<usize> = by_text.into_values().flatten().collect();
@@ -234,7 +287,7 @@ pub fn rules_to(prog: &Program, rules: &[String]) -> (Vec<Option<usize>>, Vec<us
 /// relations and rules place them where these are not the ones it was kept by.
 pub fn decode(prog: &Program, workers: usize, ws: &[u64], mapped: Option<&'static [u64]>) -> Result<State, String> {
     let Kept { rels, rules, base, sets, held } = read(prog, ws, mapped)?;
-    let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.iter().eq(prog.rules.iter().map(|r| &r.text));
+    let same = sets.len() == workers && rels.len() == prog.rels.len() && rels.iter().zip(&prog.rels).all(|(a, b)| a.0 == b.name && a.1 == b.arity) && rules.len() == prog.rules.len() && rules.iter().zip(&prog.rules).all(|(t, r)| *t == instance(prog, r));
     if same && !worn(&sets) {
         return Ok(State { base, sets, held, rules: (0, 0) });
     }
@@ -567,7 +620,7 @@ impl View {
     }
 }
 
-/// The relations the rules of the state `ws` conclude, each with its book: a world kept under the
+/// The relations the rules of the state `ws` conclude, each with its book and how many arguments it takes: a world kept under the
 /// cone of one question is the cone of these.
 pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
     let mut c = Cursor(ws, 0);
@@ -581,10 +634,34 @@ pub fn heads(ws: &'static [u64]) -> Result<Vec<String>, String> {
         c.text()?;
     }
     let mut out: Vec<String> = (0..c.word()?).map(|_| c.text()).collect::<Result<Vec<_>, _>>()?.iter()
-        .filter_map(|t| t.split_once(' ').and_then(|(_, h)| h.split('(').next()).map(str::to_string)).collect();
+        .filter_map(|t| t.rsplit_once(" @").map(|(_, h)| h.to_string())).collect();
     out.sort();
     out.dedup();
     Ok(out)
+}
+
+/// The relations the state `ws` was given facts of, the answers of its scans among them.
+pub fn given(ws: &'static [u64]) -> Result<Vec<(String, usize)>, String> {
+    let mut c = Cursor(ws, 0);
+    if c.word()? != MAGIC {
+        return Err("the world was kept without its state".into());
+    }
+    c.word()?;
+    for _ in 0..c.word()? {
+        c.text()?;
+        c.word()?;
+        c.text()?;
+    }
+    for _ in 0..c.word()? {
+        c.text()?;
+    }
+    let n = c.word()? as usize;
+    c.take(n)?;
+    (0..c.word()?).map(|_| {
+        let (name, a, len) = (c.text()?, c.word()? as usize, c.word()? as usize);
+        c.take(len)?;
+        Ok((name, a))
+    }).collect()
 }
 
 /// The state `ws` kept by this program, to be walked in place; an error where it was kept by another program or
@@ -596,19 +673,27 @@ pub fn view(prog: &Program, ws: &'static [u64]) -> Result<View, String> {
     }
     let workers = c.word()? as usize;
     let nr = c.word()? as usize;
-    let mut same = nr == prog.rels.len();
+    // the first thing kept that the program has otherwise
+    let mut other = (nr != prog.rels.len()).then(|| format!("{nr} relations, now {}", prog.rels.len()));
     for r in 0..nr {
         let (n, a, lat) = (c.text()?, c.word()? as usize, c.text()?);
-        same &= prog.rels.get(r).is_some_and(|x| x.name == n && x.arity == a && x.lat.as_deref().unwrap_or("") == lat);
+        // (a relation of facts alone that no rule kept reads is not in the program: its place is held)
+        if other.is_none() && !prog.rels.get(r).is_some_and(|x| (x.name == n || x.name == format!("$was{r}")) && x.arity == a && kind(prog, x) == lat) {
+            other = Some(format!("{n} of {a} arguments"));
+        }
     }
     let nu = c.word()? as usize;
-    same &= nu == prog.rules.len();
+    if other.is_none() && nu != prog.rules.len() {
+        other = Some(format!("{nu} rules, now {}", prog.rules.len()));
+    }
     for k in 0..nu {
         let t = c.text()?;
-        same &= prog.rules.get(k).is_some_and(|r| r.text == t);
+        if other.is_none() && prog.rules.get(k).is_none_or(|r| instance(prog, r) != t) {
+            other = Some(t);
+        }
     }
-    if !same {
-        return Err("it was kept by other rules".into());
+    if let Some(o) = other {
+        return Err(format!("it was kept by other rules: {o}"));
     }
     // (the values the sets name, found when the dictionary is asked for one it does not hold)
     let n = c.word()? as usize;

@@ -391,6 +391,22 @@ fn a_nearest_row_gone_and_back_goes_by_delta(brk: Option<&str>) -> Result<(), St
     ensure(got.out == fresh.out && got.err.contains("by delta"), || format!("a nearest row gone and back: wanted {:?} by delta, got {:?} {:?}", fresh.out, got.out, got.err))
 }
 
+/// Files edited or named otherwise that change no fact: the world is kept again under what it is now, and the question
+/// after that is answered from it, nothing evaluated.
+fn an_edit_of_no_fact_is_kept_again(brk: Option<&str>) -> Result<(), String> {
+    let d = Dir::new("no-fact");
+    d.write("more.rofl", RULES);
+    let ask = |files: &[&str]| rofl(&d, brk, &[&["ask", "reaches(a, X)", "boot.rofl"], files].concat());
+    answered(&ask(&["rules.rofl"]), "X = zebra", "kept")?;
+    d.append("boot.rofl", "-- said, and nothing in it\n");
+    for files in [["rules.rofl"], ["more.rofl"]] {
+        answered(&ask(&files), "X = zebra", "no fact changed")?;
+        let again = ask(&files);
+        ensure(said_kept(&again.err), || format!("{files:?}, asked again: {:?} {:?}", again.out, again.err))?;
+    }
+    Ok(())
+}
+
 /// Touched without a change, or beside a file that changed and was never read, the world is not stale.
 fn touched_is_not_stale(brk: Option<&str>) -> Result<(), String> {
     let d = Dir::new("touch");
@@ -884,7 +900,7 @@ fn a_cone_grown_below_the_cut_takes_its_lemmas_again(brk: Option<&str>) -> Resul
 
 type Case = fn(Option<&str>) -> Result<(), String>;
 
-const CASES: [(&str, Case); 33] = [
+const CASES: [(&str, Case); 34] = [
     ("a_time_budget_cuts_a_question", a_time_budget_cuts_a_question),
     ("answers_as_fresh", answers_as_fresh),
     ("a_rule_file_edited", a_rule_file_edited),
@@ -917,6 +933,7 @@ const CASES: [(&str, Case); 33] = [
     ("a_nearest_moved_goes_by_delta", a_nearest_moved_goes_by_delta),
     ("a_cut_world_takes_a_file_read_above_the_cut", a_cut_world_takes_a_file_read_above_the_cut),
     ("a_nearest_row_gone_and_back_goes_by_delta", a_nearest_row_gone_and_back_goes_by_delta),
+    ("an_edit_of_no_fact_is_kept_again", an_edit_of_no_fact_is_kept_again),
     ("a_cone_grown_below_the_cut_takes_its_lemmas_again", a_cone_grown_below_the_cut_takes_its_lemmas_again),
 ];
 
@@ -1064,7 +1081,7 @@ fn a_renamed_local_keeps_its_ids() {
     let d = Dir::new("rename");
     std::fs::create_dir_all(d.0.join("src")).unwrap();
     let cli = root().join("domains/cs/software/code/js/scanner/cli.ts");
-    d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"a.js\").\nimports(main, ast_oxc).\ndecl(I) :- node[ast_oxc](I, variable_declarator, _).\nnamed(N) :- node[ast_oxc](I, binding_identifier, _), attr[ast_oxc](I, name, N).\nnamed(N) :- node[ast_oxc](I, identifier_reference, _), attr[ast_oxc](I, name, N).\n", cli.display()));
+    d.write("scan.rofl", &format!("edb(scanner).\nedb(scan_done).\nedb(scan_failed).\nscanner(js, \"node --experimental-strip-types {} src\").\nscan_request(js, \"a.js\").\nimports(main, ast_oxc).\ndecl(I) :- node[ast_oxc](I, variable_declarator, _).\nnamed(N) :- node[ast_oxc](I, binding_identifier, _), attr[ast_oxc](I, name, N).\nnamed(N) :- node[ast_oxc](I, identifier_reference, _), attr[ast_oxc](I, name, N).\nstray(N) :- end[ast_oxc](N, _), not ends(N).\nends(N) :- node[ast_oxc](N, _, _).\nended(K) :- end[ast_oxc](N, _), node[ast_oxc](N, K, _).\n", cli.display()));
     let a = |local: &str| d.write("src/a.js", &format!("export function f(s) {{\n  const {local} = s * 2;\n  return {local} + 1;\n}}\n"));
     let files = ["boot.rofl", "scan.rofl"];
     let ask = |q: &str| rofl(&d, brk, &["ask", q, files[0], files[1]]);
@@ -1075,10 +1092,11 @@ fn a_renamed_local_keeps_its_ids() {
     let after = ask("decl(I)");
     let cold = d.0.join("cold");
     let check = || -> Result<(), String> {
-        ensure(before.code == 0 && after.err.contains("by delta: src/a.js"), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
+        ensure(before.code == 0 && ["by delta: src/a.js", "to stay live"].iter().any(|w| after.err.contains(w)), || format!("wanted the kept world to scan a.js again: {} {:?} {:?}", before.code, before.err, after.err))?;
         ensure(after.out == before.out, || format!("the declaration's id moved: {:?} -> {:?}", before.out, after.out))?;
         let fresh = load(&cold, "decl(I)");
         ensure(fresh != before.out, || format!("a scan from nothing kept the id too, so the case proves nothing: {fresh:?}"))?;
+        ensure(ask("stray(N)").out.contains("(empty)") && ask("ended(K)").out == load(&cold, "ended(K)") && !ask("ended(K)").out.contains("(empty)"), || format!("an end is of no node: {:?}", ask("stray(N)").out))?;
         ensure(ask("named(N)").out == load(&cold, "named(N)"), || "the names answered from the kept world are not the fresh ones".into())?;
         ensure(load(&d.0.join("cache"), "decl(I)") == fresh, || "a fresh load read the inherited scan of the storeroom".into())
     };

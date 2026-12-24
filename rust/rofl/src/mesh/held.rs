@@ -3,7 +3,7 @@
 
 use super::store::Shard;
 use super::plan::Program;
-use super::store::Set;
+use super::store::{Set, Words};
 use super::{ask, image, why, wn};
 use std::sync::{Arc, Mutex};
 
@@ -37,7 +37,7 @@ impl Held {
 
     /// The world kept at `path` with the workers' `state`, for the next run to take a change on by delta
     /// (`--resume`); false where no wall-free rows were kept.
-    pub fn keep(&self, path: &str, state: &[u64]) -> bool {
+    pub fn keep(&self, path: &str, state: &[Words]) -> bool {
         self.words(state).is_some_and(|w| image::write_words(path, &w).is_ok())
     }
 
@@ -47,8 +47,7 @@ impl Held {
         let sets = self.sets.lock().unwrap();
         let shards = Shard::of(&sets);
         super::whynot::fill(s, &self.prog, &shards, &self.staged);
-        super::whynot::unknowns(s, &self.prog, &self.unk);
-        let shards = Shard::of(&sets);
+        super::whynot::unknowns(s, &self.prog, &shards, &self.unk);
         super::whynot::vias(s, &self.prog, &shards);
         super::whynot::marks(s, &self.prog);
         s.eval.store.dirty = false;
@@ -70,7 +69,7 @@ impl Held {
         Some(image::encode(note, img.coned, self.aged, &img.rows(), &[]))
     }
 
-    pub fn words(&self, state: &[u64]) -> Option<Vec<u64>> {
+    pub fn words(&self, state: &[Words]) -> Option<Vec<u64>> {
         let img = self.rows.as_ref()?;
         Some(image::encode("", img.coned, self.aged, &img.rows(), state))
     }
@@ -126,58 +125,11 @@ impl Held {
 }
 
 impl Held {
-    /// THE WHY OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, which no row keeps: the rule its call unfolded to,
-    /// and each premise of that rule's body told as a why tells it, a call unfolded again. None where the rows
-    /// cannot say it or it does not hold.
-    pub fn why_called(&self, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool, depth: usize) -> Option<String> {
-        use crate::reflect::BodyElem;
-        let (rid, body) = {
-            let sets = self.sets.lock().unwrap();
-            let shards = Shard::of(&sets);
-            let mut rows = wn::Rows::new(&mut s.eval, &self.prog, &shards, &self.unk);
-            let mut counter = rows.e.rename_counter;
-            let p = self.tagged(|| crate::wn::proof(&mut rows, lit, &mut counter)).ok()??;
-            rows.e.rename_counter = counter;
-            p
-        };
-        let key = |e: &mut crate::engine::Eval, l: &crate::reflect::Lit| {
-            let mut k = String::new();
-            crate::store::resolved_lit_key(&mut e.h, l.rel, l.persp, &l.args, &crate::term::Subst::default(), &mut k);
-            k
-        };
-        let pad = "  ".repeat(depth);
-        let mut out = vec![format!("{pad}{}  <= {} @tick 0", key(&mut s.eval, lit), s.eval.h.name(rid))];
-        for b in body {
-            match b {
-                BodyElem::Pos(l) if s.eval.demand.answers_open(l.rel) => out.push(self.why_called(s, &l, all, depth + 1)?),
-                BodyElem::Pos(l) => {
-                    let k = key(&mut s.eval, &l);
-                    let counter = s.eval.rename_counter;
-                    let (t, holds) = self.why(s, &k, all)?;
-                    s.eval.rename_counter = counter;
-                    if !holds {
-                        return None;
-                    }
-                    out.extend(t.lines().map(|x| format!("{pad}  {x}")));
-                }
-                BodyElem::Neg(l) => {
-                    let k = key(&mut s.eval, &l);
-                    out.push(format!("{pad}  not {k} [finite failure]"));
-                    let t = {
-                        let sets = self.sets.lock().unwrap();
-                        let shards = Shard::of(&sets);
-                        self.tagged(|| why::neg_demo(&mut s.eval, &k, &self.prog, &shards, &mut None)).unwrap_or_default()
-                    };
-                    out.extend(t.lines().filter(|x| !x.is_empty()).map(|x| format!("{pad}    {x}")));
-                }
-                BodyElem::Bi { op, l, r } => {
-                    let h = &mut s.eval.h;
-                    out.push(format!("{pad}  {} {} {} [builtin]", h.canon(l), h.name(op), h.canon(r)));
-                }
-                BodyElem::Agg(_) => return None,
-            }
-        }
-        Some(out.join("\n"))
+    /// The why of a fact a relation answered on demand holds (`why_called`), over the rows held.
+    pub fn why_called(&self, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool) -> Option<String> {
+        let sets = self.sets.lock().unwrap();
+        let shards = Shard::of(&sets);
+        self.prog.wit.then(|| self.tagged(|| why_called(&self.prog, &shards, &self.unk, &why::At::of_shards(&shards), s, lit, all))).flatten()
     }
 
     /// The answers of one literal over the rows, a relation answered on demand unfolded at the call; None where the
@@ -237,4 +189,71 @@ pub fn bare_name_in_other_books(prog: &Program, name: &str) -> Option<String> {
     books.first()?;
     let said: Vec<String> = books.iter().map(|b| format!("{name}[{b}]")).collect();
     Some(format!("`{name}` has nothing in [main] and rules or facts in {}: a bare name is [main]'s, so whynot asks one book; write {first_said} to say which", said.join(", "), first_said = said[0]))
+}
+
+/// THE WHY OF A FACT A RELATION ANSWERED ON DEMAND HOLDS, which no row keeps: the rule its call unfolded to, and each
+/// premise of that rule's body told as a why tells it, a call unfolded again. None where the rows cannot say it or it
+/// does not hold.
+pub(super) fn why_called(prog: &Program, shards: &[Shard], unk: &[(usize, Vec<u64>)], at: &std::sync::Arc<why::At>, s: &mut crate::session::Session, lit: &crate::reflect::Lit, all: bool) -> Option<String> {
+    let mut rows = wn::Rows::new(&mut s.eval, prog, shards, unk);
+    let mut counter = rows.e.rename_counter;
+    let proofs = crate::wn::proofs(&mut rows, lit, &mut counter).ok()?;
+    rows.e.rename_counter = counter;
+    Called { prog, shards, at, proofs: &proofs, all }.tell(s, lit, 0)
+}
+
+/// The proofs found of one question's calls, and what tells the premises no call answers.
+struct Called<'a> {
+    prog: &'a Program,
+    shards: &'a [Shard<'a>],
+    at: &'a std::sync::Arc<why::At>,
+    proofs: &'a crate::wn::Proofs,
+    all: bool,
+}
+
+impl Called<'_> {
+    /// The first proof of `lit`, an answer found, its premises told below it.
+    fn tell(&self, s: &mut crate::session::Session, lit: &crate::reflect::Lit, depth: usize) -> Option<String> {
+        use crate::reflect::BodyElem;
+        let found = self.proofs.get(&crate::wn::answer_key(&mut s.eval.h, lit))?;
+        let (rid, body) = found.first().map(|p| (p.rule, &p.body))?;
+        let key = |e: &mut crate::engine::Eval, l: &crate::reflect::Lit| {
+            let mut k = String::new();
+            crate::store::resolved_lit_key(&mut e.h, l.rel, l.persp, &l.args, &crate::term::Subst::default(), &mut k);
+            k
+        };
+        let pad = "  ".repeat(depth);
+        let mut out = vec![format!("{pad}{}  <= {} @tick 0", key(&mut s.eval, lit), s.eval.h.name(rid))];
+        for b in body {
+            match b {
+                BodyElem::Pos(l) if s.eval.demand.answers_open(l.rel) => out.push(self.tell(s, l, depth + 1)?),
+                BodyElem::Pos(l) => {
+                    let k = key(&mut s.eval, l);
+                    let counter = s.eval.rename_counter;
+                    let (t, holds) = why::Why::with(self.prog, self.shards, self.at.clone(), Some(&mut *s)).ask(&k, self.all);
+                    s.eval.rename_counter = counter;
+                    if !holds {
+                        return None;
+                    }
+                    out.extend(t.trim_end_matches('\n').lines().map(|x| format!("{pad}  {x}")));
+                }
+                BodyElem::Neg(l) => {
+                    let k = key(&mut s.eval, l);
+                    out.push(format!("{pad}  not {k} [finite failure]"));
+                    let t = why::neg_demo(&mut s.eval, &k, self.prog, self.shards, &mut None).unwrap_or_default();
+                    out.extend(t.lines().filter(|x| !x.is_empty()).map(|x| format!("{pad}    {x}")));
+                }
+                BodyElem::Bi { op, l, r } => {
+                    let h = &mut s.eval.h;
+                    out.push(format!("{pad}  {} {} {} [builtin]", h.canon(*l), h.name(*op), h.canon(*r)));
+                }
+                BodyElem::Agg(_) => return None,
+            }
+        }
+        if found.len() > 1 && !self.all {
+            let n = found.len() - 1;
+            out.push(format!("{pad}  [{n} more derivation{}: why all {}]", crate::wn::plural(n), key(&mut s.eval, lit)));
+        }
+        Some(out.join("\n"))
+    }
 }

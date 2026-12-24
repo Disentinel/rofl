@@ -299,7 +299,7 @@ In the code:
 `nn_name`(N) either:
 
 1. if some function [answers to](js-callgraph.rofl.md#fn_name) a name N and `string` is type_of(N);
-2. if [`type_decl`](js-callgraph.rofl.md#type_decl)(something, N, something) and `string` is type_of(N).
+2. if some node [declares the type](js-callgraph.rofl.md#type_decl) N in some file and `string` is type_of(N).
 
 > (nothing is cut while no name is asked: a world evaluated whole pays nothing for this)
 

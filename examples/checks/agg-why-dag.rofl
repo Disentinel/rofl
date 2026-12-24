@@ -39,9 +39,9 @@ dg_want(why, dg_top(x), "    dg_s[main](x)  <= ").
 dg_want(why, dg_top(x), "  dg_q[main](x)  <= ").
 dg_want(why, dg_top(x), "    dg_s[main](x) [above]").
 -- and the cell under dg_s, written once
-dg_want(why, dg_top(x), "max(?V : dg_v[main](?V)) = 7 [aggregate: 1 member, sealed dg_v@0]").
+dg_want(why, dg_top(x), "max(?V : dg_v[main](?V)) = 7 [aggregate: 1 member, sealed dg_v]").
 -- two firings of one cell: its second reach is a reference
-dg_want(why, dg_cells(x), "max(?V : dg_v[main](?V)) = 7 [aggregate: 1 member, sealed dg_v@0]").
+dg_want(why, dg_cells(x), "max(?V : dg_v[main](?V)) = 7 [aggregate: 1 member, sealed dg_v]").
 dg_want(why, dg_cells(x), "max(?V : dg_v[main](?V)) = 7 [above]").
 dg_want(why_all, dg_top(x), "    dg_s[main](x) [above]").
 -- the failing fact, demonstrated once and referred to after

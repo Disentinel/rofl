@@ -18,9 +18,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { hostFacts, manifestFacts } from './host_facts.ts';
 import { oxcScan, rsTree } from './oxc_bin.ts';
-import { inheritText } from './oxc_inherit.ts';
-import { COLUMNS, toColumns, countRows } from './columns.ts';
-import { isColumns, fromColumns } from '../../../../../../src/parser.ts';
+import { inherit } from './oxc_inherit.ts';
+import { COLUMNS, toColumns, countRows, blocks, blockOf } from './columns.ts';
+import { columnFacts } from '../../../../../../src/parser.ts';
 
 const CODE = /\.(js|ts|tsx|mjs|cjs|jsx|mts|cts)$/;
 const NOT_CODE = /\.d\.[mc]?ts$|\.min\.js$/;
@@ -114,35 +114,34 @@ const sink = out ? fs.createWriteStream(out) : process.stdout;
 const put = (text: string | Buffer) => new Promise<void>((done) => { if (sink.write(text)) done(); else sink.once('drain', () => done()); });
 // what was read, for the engine's storeroom of scans (docs/cli.md): the files and directories oxc_scan names, and the
 // scanner's own code, so that a scanner changed is a scan stale
-if (process.env.ROFL_SCAN_PREVIOUS === undefined) await put(`${COLUMNS}\n`);
+await put(`${COLUMNS}\n`);
 // (the directory the files are named from: the engine says a place by the path from where the question is asked)
 await put(`-- root: ${fs.realpathSync(root)}\n`);
 await put([bin, ...sources(fileURLToPath(import.meta.url)), ...manifests.map((m) => path.resolve(root, m))].map((f) => `-- reads: ${f}\n`).join(''));
 
+// the column form (docs/cli.md, Model libraries); a file whose facts are not those of the previous scan takes its ids
 const prev = process.env.ROFL_SCAN_PREVIOUS;
-const kept = prev && fs.existsSync(prev) ? fs.readFileSync(prev, 'utf8') : undefined;
-const previous = kept !== undefined && isColumns(kept) ? fromColumns(kept) : kept;
-// the column form (docs/cli.md, Model libraries) unless a kept world asks to inherit ids from its previous scan, which
-// is read as text
-const columns = prev === undefined;
-const child = spawn(bin, ['--no-start', ...(columns ? ['--columns'] : []), ...skips.flatMap((g) => ['--skip', g]), root, ...(one === undefined ? [] : [one])], { stdio: ['ignore', 'pipe', 'inherit'] });
-const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
-// the text goes through in chunks, cut at a line, and only its facts are counted
-const held: Buffer[] = [];
-const readColumns = countRows((n) => { facts += n; });
-let facts = 0, carry = Buffer.alloc(0);
-for await (const chunk of child.stdout as AsyncIterable<Buffer>) {
-  if (previous === undefined) await put(chunk); else held.push(chunk);
-  const bytes = carry.length ? Buffer.concat([carry, chunk]) : chunk, cut = bytes.lastIndexOf(10) + 1;
-  carry = Buffer.from(bytes.subarray(cut));
-  const whole = bytes.toString('utf8', 0, cut);
-  if (columns) { readColumns(whole); continue; }
-  for (let i = whole.indexOf('\n'); i >= 0; i = whole.indexOf('\n', i + 1)) facts++;
+const was = new Map<string, Buffer>();
+if (prev && fs.existsSync(prev)) {
+  const old = blocks((b) => { was.set(blockOf(b), b); });
+  await old.read(fs.readFileSync(prev));
+  await old.end();
 }
-if (previous !== undefined) await put(inheritText(Buffer.concat(held).toString('utf8'), previous));
+const child = spawn(bin, ['--no-start', '--columns', ...skips.flatMap((g) => ['--skip', g]), root, ...(one === undefined ? [] : [one])], { stdio: ['ignore', 'pipe', 'inherit'] });
+const exited = new Promise<number>((done) => child.on('close', (code) => done(code ?? 70)));
+let facts = 0;
+const count = countRows((n) => { facts += n; });
+const told = blocks(async (b) => {
+  const old = was.get(blockOf(b));
+  const now = old === undefined || old.equals(b) ? b : Buffer.from(toColumns(inherit(columnFacts(b.toString('utf8')).filter(Boolean), columnFacts(old.toString('utf8')))));
+  count(now.toString('utf8'));
+  await put(now);
+}, put);
+for await (const chunk of child.stdout as AsyncIterable<Buffer>) await told.read(chunk);
+await told.end();
 const readAt = (p: string) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return undefined; } };
 const host = [...hostFacts(files), ...manifestFacts(root, manifests, readAt, files, (up) => path.relative(path.resolve(root, up), path.resolve(root)).replaceAll(path.sep, '/'))];
-await put(columns ? toColumns(host) : host.join('\n') + '\n');
+await put(toColumns(host));
 await new Promise<void>((done) => (out ? (sink as fs.WriteStream).end(done) : done()));
 const code = await exited;
 console.error(`${one === undefined ? files.length : 1} files, ${facts + host.length} facts${out ? ` -> ${out}` : ''}`);

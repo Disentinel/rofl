@@ -44,8 +44,7 @@ copy[rust](V, B) :- assign[value](_, T, V), ref[value](T, _), denotes[rust](T, B
 -- fields: of a struct by the type its holder holds, of a variant by the constructor written
 copy[rust](V, fld(S, Key)) :- assign[value](_, T, V), field_at[rust](T, S, Key).
 copy[rust](fld(S, Key), N) :- field_at[rust](N, S, Key).
-obj_of[rust](O, S) :- mark[value](O, object), declared[value](O, T), denotes[rust](T, S).
-copy[rust](V, fld(S, Key)) :- obj_of[rust](O, S), has[value](O, M), key[value](M, Key), value[value](M, V).
+copy[rust](V, fld(S, Key)) :- makes_of[rust](O, S), has[value](O, M), key[value](M, Key), value[value](M, V).
 copy[rust](A, fld(V, I))   :- callee[value](C, F), denotes[rust](F, V), has_field[rust](V, I), nth[tree](C, I, A).
 copy[rust](fld(V, Key), X) :- pattern_prop[value](P, Key, X), crate_ctor[rust](P, V), local[rust](X).
 copy[rust](fld(V, I), X)   :- pattern_elem[value](P, I, X), crate_ctor[rust](P, V), local[rust](X).

@@ -256,6 +256,8 @@ pub struct Dom {
 pub struct Program {
     /// `derived_by[$kernel]`, where a rule reads it: each fact a rule derives is written there with the rule.
     pub derived_by: Option<usize>,
+    /// The same of what the rules stage for the next tick, which reads it beside its own.
+    pub derived_next: Option<usize>,
     /// Whether a rule concluding the relation reads its own layer: a fact of it may stand on itself, round about.
     pub rec: Vec<bool>,
     /// `dominated_by[$kernel]`, where a rule reads it: each value a front dominated, by the value and the rule.
@@ -287,6 +289,8 @@ pub struct Program {
     /// The relations answered at the call, by name: a view, an answer on demand. Their rows are those the world asked,
     /// not all that hold.
     pub called: std::collections::HashSet<String>,
+    /// Those answered on demand whose rules read only what the world holds whole: under a cone, what it was asked for.
+    pub unfolds: std::collections::HashSet<String>,
     pub arrs: Vec<Arr>,
     pub stores: Vec<Store>,
     arr_ix: HashMap<(usize, Vec<usize>), usize>,
@@ -350,13 +354,17 @@ pub struct Program {
     pub cell_holes: std::sync::Mutex<HashMap<Val, Vec<String>>>,
     /// A cell whose regions were more than the cap: how many.
     pub regions_capped: std::sync::Mutex<HashMap<Val, i64>>,
+    /// The holes this tick made, which one a tick before may have made too.
+    pub holed_now: std::sync::Mutex<crate::mesh::HashSet<(Val, Val)>>,
     /// An unknown row (by `fid`) that rests on labeled unknowns: those it read, and whether it exists in every completion.
     pub row_labels: std::sync::Mutex<HashMap<u64, (Vec<Val>, bool)>>,
     /// The unknowns only faults reached (by `fid`), each with the round that said so: what reads one positively after
     /// that round withdraws no support. (A round reads what the rounds before it said, whichever worker is first.)
     pub plain: std::sync::Mutex<HashMap<u64, u64>>,
     /// Each unknown (a cell, or a tuple), the unknown it was first reached from and by which rule.
-    pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), Vec<((bool, usize, Vec<Val>), Val)>>>,
+    pub unk_via: std::sync::Mutex<HashMap<(bool, usize, Vec<Val>), crate::mesh::HashSet<((bool, usize, Vec<Val>), Val)>>>,
+    /// Those a fault of their own left unknown, whatever else they were reached from.
+    pub unk_own: std::sync::Mutex<crate::mesh::HashSet<(bool, usize, Vec<Val>)>>,
     /// The unknowns concluded with their support withdrawn, likewise: what reads one is withdrawn too.
     pub wd_rows: std::sync::Mutex<HashMap<u64, u64>>,
     /// Each fault of a lattice's contribution: its cell, the rule, the reason, and the lattice values it read; a
@@ -1106,11 +1114,23 @@ impl Program {
         let mut todo: Vec<usize> = ask.to_vec();
         // what the world asks of the outside is answered in a round of its own, whose answers the asked rules may read
         todo.extend(self.rels.iter().enumerate().filter(|(_, r)| ["want_key", "want_of", "want_arg"].contains(&r.name.split('[').next().unwrap_or(""))).map(|(i, _)| i));
+        let mut by_head: Vec<Vec<usize>> = vec![Vec::new(); self.rels.len()];
+        let mut unknown: Vec<(usize, String)> = Vec::new();
+        for (i, rule) in self.rules.iter().enumerate() {
+            by_head[rule.head.rel].push(i);
+            if let (true, Some(T::Func(f, _))) = (self.rels[rule.head.rel].name.starts_with("unknown["), rule.head.args.first()) {
+                unknown.extend(crate::mesh::val::dict().text(*f).map(|n| (i, n)));
+            }
+        }
+        let mut place: crate::mesh::HashMap<&str, usize> = Default::default();
+        for (i, r) in self.rels.iter().enumerate() {
+            place.entry(r.name.as_str()).or_insert(i);
+        }
         while let Some(r) = todo.pop() {
             if std::mem::replace(&mut need[r], true) {
                 continue;
             }
-            for rule in self.rules.iter().filter(|x| x.head.rel == r) {
+            for rule in by_head[r].iter().map(|&i| &self.rules[i]) {
                 for b in &rule.body {
                     match b {
                         B::Pos(a) | B::Neg(a) => todo.push(a.rel),
@@ -1123,11 +1143,10 @@ impl Program {
                 todo.push(a.of);
             }
             // what a rule says is unknown of the relation is part of it
-            let base = self.rels[r].name.split('[').next().unwrap_or("").to_string();
-            for (i, rule) in self.rules.iter().enumerate() {
-                let is_unknown = self.rels[rule.head.rel].name.starts_with("unknown[");
-                if is_unknown && matches!(rule.head.args.first(), Some(T::Func(f, _)) if crate::mesh::val::dict().text(*f).as_deref() == Some(base.as_str())) && extra.insert(i) {
-                    for b in &rule.body {
+            let base = self.rels[r].name.split('[').next().unwrap_or("");
+            for &(i, _) in unknown.iter().filter(|(_, n)| n == base) {
+                if extra.insert(i) {
+                    for b in &self.rules[i].body {
                         if let B::Pos(a) | B::Neg(a) = b {
                             todo.push(a.rel);
                         }
@@ -1139,11 +1158,11 @@ impl Program {
             }
             // what the tick before staged is part of the relation
             if let Some((n, b)) = self.rels[r].name.split_once('[') {
-                todo.extend(self.rels.iter().position(|x| x.name == format!("{n}@next[{b}")));
+                todo.extend(place.get(format!("{n}@next[{b}").as_str()));
             }
             // a negation the alternating fixpoint decides (`p$wfs`) is decided over `p`'s own rules
             if let Some(of) = self.rels[r].name.split_once("$wfs[").map(|(a, b)| format!("{a}[{b}")) {
-                todo.extend(self.rels.iter().position(|x| x.name == of));
+                todo.extend(place.get(of.as_str()));
             }
             todo.extend(self.dom_reads.iter().filter(|d| d.0 == r).map(|d| d.1));
             for t in &self.thrs {
@@ -1331,7 +1350,12 @@ impl Program {
         }
         p.lattices(&lattices);
         if !ask.is_empty() {
-            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| ask.iter().any(|a| *a == p.rels[i].name || p.rels[i].name.split('[').next() == Some(a.as_str()))).collect();
+            // (`name[book]/N`: of that many arguments alone)
+            let names: std::collections::HashSet<&str> = ask.iter().map(String::as_str).collect();
+            let ask: Vec<usize> = (0..p.rels.len()).filter(|&i| {
+                let r = &p.rels[i];
+                names.contains(r.name.as_str()) || names.contains(format!("{}/{}", r.name, r.arity).as_str()) || r.name.split('[').next().is_some_and(|n| names.contains(n))
+            }).collect();
             // a relation no rule concludes (the engine's own book of what was asked) keeps every rule
             if !ask.is_empty() {
                 // the whole program is layered first: a cycle outside the cone is refused as the current engine refuses it
@@ -1350,8 +1374,10 @@ impl Program {
             // and the holes by what they hole: a cell a member's fault named is not named again
             p.arr(h, vec![0]);
             let heads: Vec<usize> = p.rules.iter().filter(|r| r.body.iter().any(|b| matches!(b, B::Neg(_)))).map(|r| r.head.rel).collect();
+            let mut made = vec![0; p.rels.len()];
+            p.rules.iter().for_each(|r| made[r.head.rel] += 1);
             for rel in heads {
-                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && p.rules.iter().filter(|r| r.head.rel == rel).count() > 1 {
+                if p.rels[rel].lat.is_none() && p.rels[rel].arity > 0 && made[rel] > 1 {
                     p.arr(rel, (0..p.rels[rel].arity).collect());
                 }
             }
@@ -1559,6 +1585,9 @@ impl Program {
     }
 
     fn stratify(&mut self) -> Result<(), String> {
+        // (what derives a fact of the next tick is a row there)
+        let ledger = self.rel_ix.contains_key(&(rel_name("derived_by", "$kernel"), 3)) && self.rels.iter().any(|r| r.name.contains("@next["));
+        let next = ledger.then(|| self.rel(&rel_name("derived_by@next", "$kernel"), 3));
         let n = self.rels.len();
         let mut s = vec![0u32; n];
         let mut edges: Vec<(usize, usize, u32)> = Vec::new();
@@ -1610,6 +1639,10 @@ impl Program {
                 let heads: Vec<usize> = self.rules.iter().map(|r| r.head.rel).filter(|&h| !seen[h][1] && !self.rels[h].name.starts_with('$') && !self.rels[h].name.contains("[$") && !self.rels[h].name.contains('@')).collect();
                 edges.extend(heads.into_iter().map(|h| (db, h, 0)));
                 self.derived_by = Some(db);
+                if let Some(dn) = next {
+                    edges.extend(self.rules.iter().map(|r| r.head.rel).filter(|&h| self.rels[h].name.contains("@next[")).map(|h| (dn, h, 0)));
+                    self.derived_next = Some(dn);
+                }
             }
         }
         // what a front dominated is read once the front is settled
@@ -1624,7 +1657,8 @@ impl Program {
         self.hole = self.rel_ix.get(&(rel_name("hole", "$kernel"), 2)).copied();
         self.meta_unk = self.rels.iter().map(|r| {
             let book = r.name.split_once('[').map(|x| x.1.trim_end_matches(']'))?;
-            if r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') {
+            // (what a rule left unknown of the next tick is noted there)
+            if r.name.starts_with("unknown[") || r.name.starts_with('$') || book.starts_with('$') || r.name.contains("@next[") {
                 return None;
             }
             self.rel_ix.get(&(format!("unknown[{book}]"), 1)).copied()

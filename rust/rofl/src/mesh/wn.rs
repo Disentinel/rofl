@@ -42,6 +42,20 @@ pub struct Rows<'a> {
     at: Option<std::sync::Arc<crate::mesh::why::At>>,
 }
 
+/// The answers of a relation answered on demand, unfolded over the rows; None where the world does not hold all its
+/// rules read.
+pub fn unfold(e: &mut Eval, prog: &Program, sets: &[Shard], l: &Lit) -> Option<crate::wn::Answers> {
+    if unfolds(prog, e.h.name(l.rel)) {
+        return crate::wn::answers(&mut Rows::new(e, prog, sets, &[]), l).ok();
+    }
+    None
+}
+
+/// Whether a relation is answered on demand and the world holds all its rules read.
+pub fn unfolds(prog: &Program, name: &str) -> bool {
+    prog.called.contains(name) && prog.unfolds.iter().any(|n| n.split('[').next() == Some(name))
+}
+
 impl<'a> Rows<'a> {
     /// The ground literal's subsumption cell is in conflict: the cell's mark, the relation and the key.
     fn conflict(&self, l: &Lit) -> Option<(Val, usize, Vec<Val>)> {
@@ -75,15 +89,15 @@ impl<'a> Rows<'a> {
     fn not_known_at(&mut self, l: &Lit) -> Option<Option<Vec<String>>> {
         let h = &self.e.h;
         let persp = l.persp.as_atom()?;
-        if !l.args.iter().all(|a| h.is_ground(*a)) {
-            return None;
-        }
-        if self.e.rules_of(l.rel).is_empty() {
-            // (one the world below left out is no fault of this one's)
+        let ground = l.args.iter().all(|a| h.is_ground(*a));
+        if ground {
+            // (one the world below left out, or the tick before this one, is no fault of this one's)
             let d = val::dict();
             let list = l.args.iter().rev().fold(d.atom("$nil"), |t, a| d.func(d.atom("$cons"), &[val_of(h, *a), t]));
-            let t = d.func(d.atom("$below"), &[d.atom(h.name(l.rel)), d.atom(h.name(persp)), list]);
-            if self.hole_reason(t).is_some() {
+            let (name, book) = (d.atom(h.name(l.rel)), d.atom(h.name(persp)));
+            let below = self.e.rules_of(l.rel).is_empty().then(|| d.func(d.atom("$below"), &[name, book, list]));
+            let before = d.func(d.atom("$next"), &[name, book, val::int(crate::mesh::eval::TICK.load(std::sync::atomic::Ordering::Relaxed)), list]);
+            if below.into_iter().chain([before]).any(|t| self.hole_reason(t).is_some()) {
                 return Some(Some(vec![format!("  {} is not known to hold", self.lit_said(l))]));
             }
         }
@@ -92,25 +106,20 @@ impl<'a> Rows<'a> {
         if self.prog.rels[rel].lat.is_some() {
             return None;
         }
-        let args: Vec<Val> = l.args.iter().map(|a| val_of(h, *a)).collect();
+        let args: Vec<Option<Val>> = l.args.iter().map(|a| h.is_ground(*a).then(|| val_of(h, *a))).collect();
         let vias = self.vias.get_or_insert_with(|| crate::mesh::whynot::via_map(self.prog, self.sets));
-        let folded = self.prog.rules.iter().any(|ru| ru.head.rel == rel && ru.body.iter().any(|b| matches!(b, crate::mesh::plan::B::Agg(..))));
-        let fits = |row: &[Val]| row.len() == args.len() && args.iter().zip(row).all(|(a, v)| a == v || unknown_in(*v));
-        let Some(row) = self.noted.get(&rel).and_then(|rows| rows.chunks(args.len().max(1)).find(|row| fits(row) && (!folded || vias.contains_key(&(false, rel, row.to_vec()))))) else {
-            // one read by no rule's path: told by its rules (a fold's own fault, by the aggregate's hole)
-            return self.unknown.get(&rel)?.chunks(args.len().max(1)).any(fits).then_some(None).filter(|_| self.e.on_demand(l.rel).is_none());
+        let fits = |row: &[Val]| row.len() == args.len() && args.iter().zip(row).all(|(a, v)| a.is_none_or(|a| a == *v) || unknown_in(*v));
+        // told by its path where it was reached from another, the least of those it may be; else by its rules
+        let cur = self.noted.get(&rel).into_iter().flat_map(|rows| rows.chunks(args.len().max(1))).filter(|row| fits(row)).map(|row| (false, rel, row.to_vec())).filter(|u| vias.contains_key(u))
+            .min_by_key(|u| crate::mesh::whynot::unknown_shown(self.prog, u));
+        let Some(cur) = cur else {
+            return self.unknown.get(&rel)?.chunks(args.len().max(1)).any(fits).then_some(None).filter(|_| ground && self.e.on_demand(l.rel).is_none());
         };
-        let cur: crate::mesh::whynot::U = (false, rel, row.to_vec());
-        // told by its path where it was reached from another; else by its rules
-        if !vias.contains_key(&cur) || self.e.on_demand(l.rel).is_some() {
-            return (self.e.on_demand(l.rel).is_none()).then_some(None);
-        }
         // (one that rests on its own negation is told by its rules: the circle is no fault to go back to)
-        let end = self.end(&cur);
-        if self.prog.rels[end.1].name.contains("$wfs[") {
+        if self.circles(&cur) {
             return Some(None);
         }
-        let mut lines = vec![format!("  {} is not known to hold", self.unknown_shown(&cur))];
+        let mut lines = vec![format!("  {} is not known to hold", self.lit_said(l))];
         crate::brk!("lattice_whynot_no_path" => (); lines.extend(self.path(cur)));
         Some(Some(lines))
     }
@@ -154,7 +163,7 @@ impl<'a> Rows<'a> {
                 break;
             }
             let what = match &from {
-                (true, r, key) if !key.is_empty() => match self.hole_reason(crate::mesh::eval::lattice_term(&self.prog.rels[*r].name, key)) {
+                (true, r, key) if !key.is_empty() || self.prog.rels[*r].own == Some(0) => match self.hole_reason(crate::mesh::eval::lattice_term(&self.prog.rels[*r].name, key)) {
                     Some(r) => format!("which has no value: hole({r})"),
                     None => "whose value is not known".to_string(),
                 },
@@ -169,30 +178,10 @@ impl<'a> Rows<'a> {
                 _ => "which is not known to hold".to_string(),
             };
             let rule = val::dict().text(rule).unwrap_or_default();
-            lines.push(format!("    reached by {rule} from {}, {what}", self.unknown_shown(&from)));
+            lines.push(format!("    reached by {rule} from {}, {what}", crate::mesh::whynot::unknown_shown(self.prog, &from)));
             cur = from;
         }
         lines
-    }
-
-    /// An unknown as whynot names it: a tuple with `_` where a value is not known, a cell, or a whole relation.
-    fn unknown_shown(&self, (cell, rel, key): &crate::mesh::whynot::U) -> String {
-        let r = &self.prog.rels[*rel];
-        if *cell && key.is_empty() {
-            let name = r.name.split('[').next().unwrap_or_default();
-            return format!("every {} of {name}", if r.lat.is_some() { "cell" } else { "tuple" });
-        }
-        let d = val::dict();
-        let args: Vec<String> = key.iter().map(|v| {
-            if unknown_in(*v) && *v != d.atom("$unknown_value") {
-                return crate::mesh::why::pretty(*v);
-            }
-            let mut t = String::new();
-            d.canon(*v, &mut t);
-            t.replace("$unknown_value", "_")
-        }).collect();
-        let (name, book) = r.name.split_once('[').map(|(n, b)| (n, b.trim_end_matches(']'))).unwrap_or((&r.name, "main"));
-        format!("{name}[{book}]({})", args.join(","))
     }
 
     /// Why a hole's marker has no value: its reason.
@@ -605,7 +594,7 @@ impl Facts for Rows<'_> {
     fn lattice_hole(&mut self, l: &Lit) -> Option<Vec<String>> {
         if let Some((m, rel, key)) = self.conflict(l) {
             let why = self.hole_reason(m)?;
-            let mut lines = vec![format!("  {} has no value: hole({why}) [subsumption]", self.unknown_shown(&(false, rel, key.clone())))];
+            let mut lines = vec![format!("  {} has no value: hole({why}) [subsumption]", crate::mesh::whynot::unknown_shown(self.prog, &(false, rel, key.clone())))];
             let mut ps: Vec<String> = self.prog.conflicts.lock().unwrap().get(&m).into_iter().flatten().map(|p| crate::mesh::why::pretty(*p)).collect();
             if !ps.is_empty() {
                 ps.sort();
@@ -632,7 +621,7 @@ impl Facts for Rows<'_> {
             Some(t) => format!("tag {}", t.name()),
             None => format!("lattice {op}"),
         };
-        let mut lines = vec![format!("  {} has no value: hole({why}) [{label}]", self.unknown_shown(&(false, rel, key)))];
+        let mut lines = vec![format!("  {} has no value: hole({why}) [{label}]", crate::mesh::whynot::unknown_shown(self.prog, &(false, rel, key)))];
         lines.extend(crate::brk!("widen_whynot_bare" => String::new(); crate::mesh::why::widened_lines(self.prog, m, "  ")).lines().map(str::to_string));
         crate::brk!("lattice_whynot_no_path" => (); lines.extend(self.path(u)));
         Some(lines)
@@ -660,14 +649,17 @@ impl Facts for Rows<'_> {
                 if r.len() < n || r[..n - 1] != *key {
                     continue;
                 }
-                let rule = set.witnesses(j).first().map(|w| (w[0] & 0xffff_ffff) as usize).filter(|&i| i < self.prog.rules.len());
-                let rule = rule.map_or("a tick before", |i| self.prog.rules[i].text.split_whitespace().next().unwrap_or("?"));
+                // (the derivation is named by its firing, `$firing(Rule, ...)`, in the row itself)
+                let rule = match val::dict().get(r[n - 1]) {
+                    Some(val::Entry::Func(_, a)) if !a.is_empty() => canon(a[0]),
+                    _ => "?".to_string(),
+                };
                 derivs.push(format!("x{} by {rule}", canon(*r.last().unwrap())));
             }
         }
         derivs.sort();
         let (hs, ws) = (canon(held), canon(args[n - 1]));
-        let cell = self.unknown_shown(&(false, rel, key.to_vec()));
+        let cell = crate::mesh::whynot::unknown_shown(self.prog, &(false, rel, key.to_vec()));
         let mut lines = vec![
             format!("  {cell} is a tag cell (counting) holding {hs} [tag]"),
             format!("  {ws} is not its value: counting adds every derivation, and its {} derivation{} add to {hs}", derivs.len(), crate::wn::plural(derivs.len())),
@@ -693,14 +685,14 @@ impl Facts for Rows<'_> {
         Some((shown, self.path((false, rel, row))))
     }
 
-    fn noted(&mut self, l: &Lit, s: &Subst, positive: bool) -> bool {
+    fn noted(&mut self, l: &Lit, s: &Subst) -> bool {
         let h = &mut self.e.h;
         let Some(persp) = walk(h, l.persp, s).as_atom() else { return false };
         let Some(rel) = rel_in(&self.rels, self.prog, &format!("{}[{}]", h.name(l.rel), h.name(persp)), l.args.len()) else { return false };
         let args: Vec<Option<Val>> = l.args.iter().map(|a| { let t = resolve(h, *a, s); h.is_ground(t).then(|| val_of(h, t)) }).collect();
         let n = args.len().max(1);
         let Some(rows) = self.noted.get(&rel) else { return false };
-        let read: Vec<Vec<Val>> = rows.chunks(n).filter(|row| row.len() == args.len() && !(positive && row.iter().any(|v| unknown_in(*v))) && args.iter().zip(row.iter()).all(|(a, v)| a.is_none_or(|a| may_be(a, *v)))).map(<[Val]>::to_vec).collect();
+        let read: Vec<Vec<Val>> = rows.chunks(n).filter(|row| row.len() == args.len() && args.iter().zip(row.iter()).all(|(a, v)| a.is_none_or(|a| may_be(a, *v)))).map(<[Val]>::to_vec).collect();
         read.into_iter().any(|row| !self.circles(&(false, rel, row)))
     }
 
@@ -873,7 +865,7 @@ fn rel_in(rels: &HashMap<String, Vec<usize>>, prog: &Program, name: &str, arity:
 }
 
 /// Whether a value a hole left partly unknown may be `a`: equal, unknown, or the same term with each argument so.
-fn may_be(a: Val, v: Val) -> bool {
+pub(crate) fn may_be(a: Val, v: Val) -> bool {
     if a == v {
         return true;
     }
@@ -917,8 +909,28 @@ pub(crate) fn may_match(h: &Heap, a: Term, v: Val, bound: &mut crate::mesh::Hash
     }
 }
 
+/// A term of a question as a value, `$unknown_value` at each place it leaves open.
+pub(crate) fn asked_val(h: &Heap, t: Term, bound: &crate::mesh::HashMap<crate::term::Sym, Val>) -> Val {
+    let d = val::dict();
+    match t.kind() {
+        TermK::Var(x) => bound.get(&x).map_or_else(|| d.atom("$unknown_value"), |v| unlabelled(*v)),
+        TermK::Func(i) if !h.is_ground(t) => d.func(d.atom(h.name(h.fname(i))), &h.fargs(i).iter().map(|a| asked_val(h, *a, bound)).collect::<Vec<_>>()),
+        _ => val_of(h, t),
+    }
+}
+
+/// A value with every value not known in it as `$unknown_value`, whichever unknown it is.
+pub(crate) fn unlabelled(v: Val) -> Val {
+    let d = val::dict();
+    match d.get(v) {
+        Some(val::Entry::Func(n, _)) if matches!(d.text(n).as_deref(), Some("$unk" | "$lbl" | "$by")) => d.atom("$unknown_value"),
+        Some(val::Entry::Func(n, a)) => d.func(n, &a.iter().map(|x| unlabelled(*x)).collect::<Vec<_>>()),
+        _ => v,
+    }
+}
+
 /// Whether a value is one a hole left unknown, or holds one: a shrug's target there names every value.
-fn unknown_in(v: Val) -> bool {
+pub fn unknown_in(v: Val) -> bool {
     let d = val::dict();
     match d.get(v) {
         Some(val::Entry::Atom(s)) => s == "$unknown_value",

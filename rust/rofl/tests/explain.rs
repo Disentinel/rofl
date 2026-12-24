@@ -598,8 +598,8 @@ fn whynot_prints_the_nearest_failure_and_the_whole_walk_is_all() {
 fn a_cross_product_premise_is_solved_last_and_cited_last() {
     let mut s = Session::fresh(1_000_000);
     s.load(&format!("{W}far(X, Y) :- calls(X, B), down(Y), calls(B, Z).\n"), None).expect("load");
-    // (mesh cites a rule's premises in the order they are written)
-    let cited = ["calls[main](a,b)", "down[main](c)", "calls[main](b,c)"];
+    // (as src/api.ts does)
+    let cited = ["calls[main](a,b)", "calls[main](b,c)", "down[main](c)"];
     assert_eq!(s.why("far(a, c)").unwrap(), format!("far[main](a,c)  <= r6b33dfaa @tick 0\n  {} [axiom]\n  {} [axiom]\n  {} [axiom]", cited[0], cited[1], cited[2]));
 }
 

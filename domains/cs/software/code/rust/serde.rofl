@@ -1,0 +1,268 @@
+-- serde.rofl — WHAT serde RUNS OF THE CRATE. `x.serialize(s)`, `T::deserialize(d)`, `visitor.visit_map(m)`: between the format
+-- and the type stand serde's own impls (of a `Vec`, an `Option`, a number) and what `#[derive(Serialize, Deserialize)]`
+-- writes, none of it in the crate. Which method of which trait they run is known from the type.
+--
+--   sd_asks[rust](N, V, W, Name)     at N the function Name of serde's trait W is asked of a V, by the crate or by serde
+--   sd_on[rust](N, X, W, Name)       the same, V being what stands there
+--   sd_arg[rust](N, W, Name, J, X)   its J-th argument is of the type X
+--   vis(T)                           the visitor serde has for a T; fld, the name of a field or of a variant
+--
+-- N is the callee's name where the crate writes the call. Everything serde does of it stands at the same N, as a run sees it.
+
+asks_tr[rust](N, V, w(W), Name) :- sd_asks[rust](N, V, W, Name), word_has[rust](W, Name).
+frame_var[rust](F, V) :- sd_asks[rust](N, V, _, _), var_ty[rust](V), fn_around[rust](F, N).
+sd_on[rust](N, X, W, Name) :- sd_asks[rust](N, V, W, Name), var_ty[rust](V), fn_around[rust](F, N), stands[rust](F, V, X).
+sd_on[rust](N, X, W, Name) :- sd_asks[rust](N, X, W, Name), sort_ty[rust](X, _).
+-- the T of a `PhantomData<T>` that came from a function above: what stands for it anywhere
+sd_on[rust](N, X, W, Name) :- sd_asks[rust](N, p(P), W, Name), fn_around[rust](F, N), not param_of[rust](F, P), stands_any[rust](p(P), X).
+asked_far[rust](P) :- sd_asks[rust](N, p(P), _, _), fn_around[rust](F, N), not param_of[rust](F, P).
+fits[rust](G, F, T0, X) :- sent[rust](N, G), sd_arg[rust](N, W, Name, J, X), sd_fn[rust](G, W, Name), fit_arg[rust](G, J, T0), fn_around[rust](F, N).
+sd_fn[rust](G, W, Name) :- sd_arg[rust](_, W, Name, _, _), answers[rust](W, I), impl_fn[rust](I, Name, G).
+has_ty[rust](X) :- sd_arg[rust](_, _, _, _, X).
+has_ty[rust](X) :- sd_asks[rust](_, X, _, _).
+sort_ty[rust](vis(T), visitor) :- has_ty[rust](vis(T)).
+sort_ty[rust](fld, visitor) :- has_ty[rust](fld).
+says[rust](vis(T), "Value", T) :- wants_said[rust](vis(T), "Value").
+says[rust](m("PhantomData", T), "Value", T) :- wants_said[rust](m("PhantomData", T), "Value").
+
+-- ===================================================================== WHAT THE CRATE WRITES
+sd_asks[rust](N, V, W, Name) :- sd_call[rust](_, N, V, W, Name).
+sd_call[rust](C, N, V, W, Name) :- method_at[rust](C, N, Name), at_ty[rust](N, V), sd_may[rust](V, W), rs_serde(W, Name).
+sd_may[rust](V, W) :- var_answers[rust](V, W).
+sd_may[rust](V, "Serialize") :- sd_shape[rust](V, _).
+sd_may[rust](V, W) :- head_of[rust](V, D), sd_derives[rust](D, W).
+sd_derives[rust](D, W) :- derives[rust](D, W), rs_serde(W, _).
+-- `visitor.visit_i8(self.integer()?)`: what a visitor takes is said by its name
+expects[rust](A, s(Wd, none)) :- sd_call[rust](C, _, _, "Visitor", Name), nth[tree](C, 0, A), rs_visit_takes(Name, Wd).
+edb(rs_visit_takes).
+rs_visit_takes("visit_bool", "bool"). rs_visit_takes("visit_char", "char"). rs_visit_takes("visit_string", "String"). rs_visit_takes("visit_f32", "f32"). rs_visit_takes("visit_f64", "f64").
+rs_visit_takes("visit_i8", "i8"). rs_visit_takes("visit_i16", "i16"). rs_visit_takes("visit_i32", "i32"). rs_visit_takes("visit_i64", "i64"). rs_visit_takes("visit_i128", "i128").
+rs_visit_takes("visit_u8", "u8"). rs_visit_takes("visit_u16", "u16"). rs_visit_takes("visit_u32", "u32"). rs_visit_takes("visit_u64", "u64"). rs_visit_takes("visit_u128", "u128").
+edb(rs_serde).
+rs_serde("Serialize", "serialize"). rs_serde("DeserializeSeed", "deserialize"). rs_serde("Visitor", Name) :- rs_visit(Name, _).
+sd_arg[rust](N, W, Name, J, X) :- sd_call[rust](C, N, _, W, Name), nth[tree](C, J, A), ty[rust](A, X).
+-- `T::deserialize(d)`
+sd_path[rust](C, F, p(P)) :- param_path[rust](C, P, "deserialize"), callee[value](C, F).
+sd_path[rust](C, F, T) :- path_call[rust](C, _, "deserialize"), path_ty[rust](C, T), sd_known[rust](T), callee[value](C, F).
+sd_path[rust](C, F, T) :- placed_of[rust](C, "Deserialize", _, T), sd_known[rust](T), callee[value](C, F).
+sd_known[rust](T) :- sd_shape[rust](T, _).
+sd_known[rust](T) :- head_of[rust](T, D), derives[rust](D, "Deserialize").
+sd_asks[rust](F, T, "Deserialize", "deserialize") :- sd_path[rust](_, F, T).
+sd_arg[rust](F, "Deserialize", "deserialize", 0, X) :- sd_path[rust](C, F, _), nth[tree](C, 0, A), ty[rust](A, X).
+-- what a trait of serde has of its own: `map.next_key::<Name>()` is `next_key_seed(PhantomData::<Name>)`
+sd_asks[rust](N, V, W, Seed) :- sd_own[rust](_, N, V, W, _, Seed, _).
+sd_own[rust](C, N, V, W, M, Seed, J) :- method_at[rust](C, N, M), at_ty[rust](N, V), var_answers[rust](V, W), rs_serde_own(W, M, Seed, J).
+sd_arg[rust](N, W, Seed, 0, m("PhantomData", X)) :- sd_own[rust](C, N, _, W, _, Seed, J), J != none, sd_made[rust](C, J, X).
+sd_made[rust](C, J, X) :- sd_own[rust](C, _, _, _, _, _, J), given_ty[rust](C, J, A), written[rust](A, X).
+sd_made[rust](C, 0, X) :- sd_gives[rust](C, value), wanted_in[rust](C, X).
+sd_made[rust](C, 0, X) :- sd_gives[rust](C, opt), wanted_in[rust](C, T), std_kind[rust](T, opt), targ[rust](T, 0, X).
+sd_gives[rust](C, How) :- sd_own[rust](C, _, _, _, M, _, _), rs_seed_gives(M, How).
+is_open[rust](C) :- sd_gives[rust](C, _).
+-- `D::Error::custom(e)`: what serde asks of the type its trait names
+bound_says[rust](pj(P, "Error"), Name, w("Error")) :- proj[rust](_, P, "Error"), bound_key[rust](P, w(W)), rs_serde_fails(W), word_has[rust]("Error", Name).
+edb(rs_serde_fails).
+rs_serde_fails("Deserializer"). rs_serde_fails("Serializer"). rs_serde_fails("SeqAccess"). rs_serde_fails("MapAccess"). rs_serde_fails("EnumAccess"). rs_serde_fails("VariantAccess").
+edb(rs_serde_own).
+rs_serde_own("SeqAccess", "next_element", "next_element_seed", 0). rs_serde_own("MapAccess", "next_key", "next_key_seed", 0).
+rs_serde_own("MapAccess", "next_value", "next_value_seed", 0). rs_serde_own("MapAccess", "next_entry", "next_key_seed", 0).
+rs_serde_own("MapAccess", "next_entry", "next_value_seed", 1). rs_serde_own("EnumAccess", "variant", "variant_seed", 0).
+rs_serde_own("VariantAccess", "newtype_variant", "newtype_variant_seed", 0).
+rs_serde_own("SerializeMap", "serialize_entry", "serialize_key", none). rs_serde_own("SerializeMap", "serialize_entry", "serialize_value", none).
+rs_serde_own("Serializer", "collect_str", "serialize_str", none).
+edb(rs_seed_gives).
+rs_seed_gives("next_element", opt). rs_seed_gives("next_key", opt). rs_seed_gives("next_value", value). rs_seed_gives("newtype_variant", value).
+sd_arg[rust](N, W, Name, 0, X) :- sd_own[rust](C, N, _, W, "serialize_entry", Name, _), rs_entry(Name, J), nth[tree](C, J, A), ty[rust](A, X).
+edb(rs_entry).
+rs_entry("serialize_key", 0). rs_entry("serialize_value", 1).
+
+-- ===================================================================== HOW A TYPE IS WRITTEN AND READ
+-- sd_shape(T, Shape): a type serde has an impl for; sd_kind(T, W, Kind): how that, or what a derive wrote, puts it
+sd_shape[rust](T, Kind) :- word_of[rust](T, Wd), rs_sd_word(Wd, Kind).
+sd_shape[rust](T, seq) :- std_kind[rust](T, seq), word_of[rust](T, Wd), Wd != "[]".
+sd_shape[rust](T, map) :- std_kind[rust](T, map).
+sd_shape[rust](T, option) :- std_kind[rust](T, opt), word_of[rust](T, "Option").
+sd_shape[rust](T, tuple) :- word_of[rust](T, tup(_)).
+sd_shape[rust](T, tuple) :- word_of[rust](T, "Tuple").
+sd_shape[rust](fld, identifier) :- has_ty[rust](fld).
+edb(rs_sd_word).
+rs_sd_word("bool", bool). rs_sd_word("char", char). rs_sd_word("String", string). rs_sd_word("str", str). rs_sd_word("()", unit). rs_sd_word("[]", tuple).
+rs_sd_word("i8", i8). rs_sd_word("i16", i16). rs_sd_word("i32", i32). rs_sd_word("i64", i64). rs_sd_word("i128", i128). rs_sd_word("isize", i64).
+rs_sd_word("u8", u8). rs_sd_word("u16", u16). rs_sd_word("u32", u32). rs_sd_word("u64", u64). rs_sd_word("u128", u128). rs_sd_word("usize", u64).
+rs_sd_word("f32", f32). rs_sd_word("f64", f64). rs_sd_word("PhantomData", unit_struct). rs_sd_word("HashSet", seq). rs_sd_word("BTreeSet", seq). rs_sd_word("IndexSet", seq).
+sd_kind[rust](T, W, Kind) :- sd_on[rust](_, T, W, _), sd_shape[rust](T, Kind), rs_sd_way(W).
+sd_kind[rust](T, W, Kind) :- sd_derived[rust](T, W, D), sd_struct[rust](D, Kind), not sd_other[rust](D).
+sd_kind[rust](T, "Serialize", Kind) :- sd_derived[rust](T, "Serialize", D), variant_of[rust](V, D), sd_variant[rust](V, Kind), not sd_other[rust](D).
+sd_kind[rust](T, "Deserialize", enum) :- sd_derived[rust](T, "Deserialize", D), rs_k[ast_rs](D, enum_item), not sd_other[rust](D).
+-- `#[serde(untagged)]`, `tag = ".."`, `transparent`, `flatten` put it another way: which part is written is then the same,
+-- through a map, or with nothing around it
+sd_kind[rust](T, W, bare) :- sd_derived[rust](T, W, D), sd_attr[rust](D, "transparent").
+sd_kind[rust](T, "Serialize", bare) :- sd_derived[rust](T, "Serialize", D), sd_attr[rust](D, "untagged"), variant_of[rust](V, D), sd_variant[rust](V, newtype_variant).
+sd_kind[rust](T, "Serialize", K) :- sd_derived[rust](T, "Serialize", D), sd_attr[rust](D, "untagged"), variant_of[rust](V, D), sd_variant[rust](V, K0), rs_untagged(K0, K).
+sd_kind[rust](T, "Serialize", struct) :- sd_derived[rust](T, "Serialize", D), sd_attr[rust](D, "tag").
+sd_kind[rust](T, "Serialize", map) :- sd_derived[rust](T, "Serialize", D), sd_flat[rust](D).
+sd_kind[rust](T, "Deserialize", map) :- sd_derived[rust](T, "Deserialize", D), sd_flat[rust](D).
+sd_kind[rust](T, "Deserialize", any) :- sd_derived[rust](T, "Deserialize", D), sd_attr[rust](D, "untagged").
+sd_kind[rust](T, "Deserialize", any) :- sd_derived[rust](T, "Deserialize", D), sd_attr[rust](D, "tag"), not sd_attr[rust](D, "content").
+sd_kind[rust](T, "Deserialize", struct) :- sd_derived[rust](T, "Deserialize", D), sd_attr[rust](D, "content").
+edb(rs_untagged).
+rs_untagged(unit_variant, unit). rs_untagged(tuple_variant, tuple). rs_untagged(struct_variant, struct).
+sd_other[rust](D) :- sd_attr[rust](D, Word), rs_sd_other(Word).
+sd_other[rust](D) :- sd_flat[rust](D).
+edb(rs_sd_other).
+rs_sd_other("transparent"). rs_sd_other("untagged"). rs_sd_other("tag").
+sd_flat[rust](D) :- has[type](D, F), sd_attr[rust](F, "flatten").
+sd_attr[rust](D, Word) :- decorated[value](A, D), key[value](A, "serde"), child[ast_rs](A, arg, _, X), sd_word[rust](X, Word).
+sd_word[rust](X, Word) :- child[ast_rs](_, arg, _, X), rs_k[ast_rs](X, identifier), rs_text[ast_rs](X, Word).
+sd_word[rust](X, Word) :- child[ast_rs](_, arg, _, X), rs_k[ast_rs](X, assignment_expression), child[ast_rs](X, left, 0, L), rs_text[ast_rs](L, Word).
+edb(rs_sd_way).
+rs_sd_way("Serialize"). rs_sd_way("Deserialize").
+sd_derived[rust](T, W, D) :- sd_on[rust](_, T, W, _), head_of[rust](T, D), derives[rust](D, W), rs_sd_way(W).
+sd_struct[rust](D, struct)         :- sd_derived[rust](_, _, D), rs_k[ast_rs](D, struct_item), sd_named[rust](D).
+sd_struct[rust](D, unit_struct)    :- sd_derived[rust](_, _, D), rs_k[ast_rs](D, struct_item), not has[type](D, _), not sd_named[rust](D).
+sd_struct[rust](D, newtype_struct) :- sd_derived[rust](_, _, D), rs_k[ast_rs](D, struct_item), sd_one[rust](D).
+sd_struct[rust](D, tuple_struct)   :- sd_derived[rust](_, _, D), rs_k[ast_rs](D, struct_item), has[type](D, F), key[type](F, 1).
+sd_variant[rust](V, struct_variant)  :- sd_named[rust](V).
+sd_variant[rust](V, unit_variant)    :- variant_of[rust](V, _), not has[type](V, _), not sd_named[rust](V).
+sd_variant[rust](V, newtype_variant) :- variant_of[rust](V, _), sd_one[rust](V).
+sd_variant[rust](V, tuple_variant)   :- variant_of[rust](V, _), has[type](V, F), key[type](F, 1).
+sd_named[rust](D) :- child[ast_rs](D, body, 0, L), rs_k[ast_rs](L, field_declaration_list).
+sd_one[rust](D) :- has[type](D, F), key[type](F, 0), not sd_two[rust](D).
+sd_two[rust](D) :- has[type](D, F), key[type](F, 1).
+
+-- what it holds: sd_part(T, Kind, X), Kind the way it is put, so that a variant of one is not taken for a variant of many
+sd_part[rust](T, K, X) :- sd_seen[rust](T), sd_shape[rust](T, K), rs_holds_first(K), targ[rust](T, 0, X).
+sd_part[rust](T, tuple, X) :- sd_seen[rust](T), part[rust](T, _, X).
+sd_part[rust](a(N), tuple, X) :- sd_seen[rust](a(N)), rs_k[ast_rs](N, array_type), elem_in[rust](a(N), X).
+sd_part[rust](T, K, X) :- sd_field[rust](T, K, _, P), ty[rust](P, X).
+sd_part[rust](T, struct, X) :- sd_tagged[rust](T), sd_part[rust](T, _, X).
+sd_tagged[rust](T) :- sd_derived[rust](T, _, D), sd_attr[rust](D, "tag").
+edb(rs_holds_first).
+rs_holds_first(seq). rs_holds_first(option).
+sd_seen[rust](T) :- sd_kind[rust](T, _, _).
+sd_field[rust](T, K, M, fd(M, T)) :- sd_derived[rust](T, _, D), sd_struct[rust](D, K), has[type](D, F), value[type](F, M).
+sd_field[rust](T, K, M, fd(M, T)) :- sd_derived[rust](T, _, D), variant_of[rust](V, D), sd_variant[rust](V, K), has[type](V, F), value[type](F, M).
+read_at[rust](P, T0, T) :- sd_field[rust](T, _, M, P), written[rust](M, T0).
+sd_key[rust](T, X) :- sd_seen[rust](T), std_kind[rust](T, map), targ[rust](T, 0, X).
+sd_val[rust](T, X) :- sd_seen[rust](T), std_kind[rust](T, map), targ[rust](T, 1, X).
+sd_key[rust](T, s("str", none)) :- sd_derived[rust](T, _, D), sd_flat[rust](D).
+sd_val[rust](T, X) :- sd_derived[rust](T, _, D), sd_flat[rust](D), sd_part[rust](T, _, X).
+
+-- ===================================================================== WRITTEN: T.serialize(s)
+sd_bare_of[rust](N, X, W, Name) :- sd_on[rust](N, T, W, Name), sd_kind[rust](T, W, bare), sd_part[rust](T, _, X).
+sd_asks[rust](N, X, W, Name) :- sd_bare_of[rust](N, X, W, Name).
+sd_ser[rust](N, T, S) :- sd_on[rust](N, T, "Serialize", "serialize"), sd_arg[rust](N, "Serialize", "serialize", 0, S).
+sd_asks[rust](N, S, "Serializer", Name) :- sd_ser[rust](N, T, S), sd_kind[rust](T, "Serialize", K), rs_sd_fn(K, Name, _).
+sd_asks[rust](N, S, "Serializer", "serialize_none") :- sd_ser[rust](N, T, S), sd_kind[rust](T, "Serialize", option).
+sd_arg[rust](N, "Serializer", Name, J, X) :- sd_ser[rust](N, T, _), sd_kind[rust](T, "Serialize", K), rs_sd_fn(K, Name, J), J != none, sd_part[rust](T, K, X).
+edb(rs_sd_fn).      -- the function of the Serializer, and where in it the value stands
+rs_sd_fn(option, "serialize_some", 0). rs_sd_fn(newtype_struct, "serialize_newtype_struct", 1). rs_sd_fn(newtype_variant, "serialize_newtype_variant", 3).
+rs_sd_fn(string, "serialize_str", none). rs_sd_fn(str, "serialize_str", none). rs_sd_fn(bool, "serialize_bool", none). rs_sd_fn(char, "serialize_char", none).
+rs_sd_fn(unit, "serialize_unit", none). rs_sd_fn(unit_struct, "serialize_unit_struct", none). rs_sd_fn(unit_variant, "serialize_unit_variant", none).
+rs_sd_fn(i8, "serialize_i8", none). rs_sd_fn(i16, "serialize_i16", none). rs_sd_fn(i32, "serialize_i32", none). rs_sd_fn(i64, "serialize_i64", none). rs_sd_fn(i128, "serialize_i128", none).
+rs_sd_fn(u8, "serialize_u8", none). rs_sd_fn(u16, "serialize_u16", none). rs_sd_fn(u32, "serialize_u32", none). rs_sd_fn(u64, "serialize_u64", none). rs_sd_fn(u128, "serialize_u128", none).
+rs_sd_fn(f32, "serialize_f32", none). rs_sd_fn(f64, "serialize_f64", none).
+rs_sd_fn(K, Name, none) :- rs_sd_open(K, Name, _, _, _).
+-- one of many parts: `S::SerializeSeq` takes each and is ended
+edb(rs_sd_open).
+rs_sd_open(seq, "serialize_seq", "SerializeSeq", "serialize_element", 0). rs_sd_open(tuple, "serialize_tuple", "SerializeTuple", "serialize_element", 0).
+rs_sd_open(tuple_struct, "serialize_tuple_struct", "SerializeTupleStruct", "serialize_field", 0).
+rs_sd_open(tuple_variant, "serialize_tuple_variant", "SerializeTupleVariant", "serialize_field", 0).
+rs_sd_open(struct, "serialize_struct", "SerializeStruct", "serialize_field", 1). rs_sd_open(struct_variant, "serialize_struct_variant", "SerializeStructVariant", "serialize_field", 1).
+rs_sd_open(map, "serialize_map", "SerializeMap", "serialize_key", none). rs_sd_open(map, "serialize_map", "SerializeMap", "serialize_value", none).
+sd_opens[rust](N, T, W, Each, J, Y) :- sd_ser[rust](N, T, _), sd_kind[rust](T, "Serialize", K), rs_sd_open(K, Name, W, Each, J), sd_on[rust](N, S, "Serializer", Name), says[rust](S, W, Y).
+wants_said[rust](S, W) :- sd_on[rust](_, S, "Serializer", Name), rs_sd_open(_, Name, W, _, _).
+sd_asks[rust](N, Y, W, Each) :- sd_opens[rust](N, _, W, Each, _, Y).
+sd_asks[rust](N, Y, W, "end") :- sd_opens[rust](N, _, W, _, _, Y).
+sd_arg[rust](N, W, Each, J, X) :- sd_opens[rust](N, T, W, Each, J, _), J != none, sd_part[rust](T, K, X), rs_sd_open(K, _, W, _, _).
+sd_arg[rust](N, "SerializeMap", "serialize_key", 0, X) :- sd_opens[rust](N, T, "SerializeMap", _, _, _), sd_key[rust](T, X).
+sd_arg[rust](N, "SerializeMap", "serialize_value", 0, X) :- sd_opens[rust](N, T, "SerializeMap", _, _, _), sd_val[rust](T, X).
+
+-- ===================================================================== READ: T::deserialize(d)
+-- `PhantomData<T>` is the seed of a T
+sd_asks[rust](N, T, "Deserialize", "deserialize") :- sd_seed[rust](N, T).
+sd_arg[rust](N, "Deserialize", "deserialize", 0, D) :- sd_seed[rust](N, _), sd_arg[rust](N, "DeserializeSeed", "deserialize", 0, D).
+sd_seed[rust](N, T) :- sd_on[rust](N, S, "DeserializeSeed", "deserialize"), word_of[rust](S, "PhantomData"), targ[rust](S, 0, T).
+-- `self.from_str_seed(s, PhantomData)` in a function that gives a `Result<T>`, the seed's own value
+ty[rust](A, m("PhantomData", X)) :- sd_bare[rust](C, A), lands[rust](C, T), targ[rust](T, 0, X).
+sd_bare[rust](C, A) :- call_arg[rust](C, G, I, A), rs_path_end[rust](A, "PhantomData"), gen_arg[rust](G, I, p(P)), declared[value](G, R), written[rust](R, T0), targ[rust](T0, 0, V), sd_value[rust](P, V).
+sd_value[rust](P, pj(P, "Value")) :- has_pj[rust](P, "Value").
+sd_value[rust](P, V) :- bound_binds[rust](P, "Value", V).
+sd_de[rust](N, T, D) :- sd_on[rust](N, T, "Deserialize", "deserialize"), sd_arg[rust](N, "Deserialize", "deserialize", 0, D).
+sd_read_by[rust](N, T, D, Name, J) :- sd_de[rust](N, T, D), sd_kind[rust](T, "Deserialize", K), rs_sd_read(K, Name, J).
+sd_asks[rust](N, D, "Deserializer", Name) :- sd_read_by[rust](N, _, D, Name, _).
+sd_arg[rust](N, "Deserializer", Name, J, vis(T)) :- sd_read_by[rust](N, T, _, Name, J).
+edb(rs_sd_read).      -- the function of the Deserializer, and where in it the visitor stands
+rs_sd_read(option, "deserialize_option", 0). rs_sd_read(seq, "deserialize_seq", 0). rs_sd_read(map, "deserialize_map", 0). rs_sd_read(tuple, "deserialize_tuple", 1).
+rs_sd_read(struct, "deserialize_struct", 2). rs_sd_read(enum, "deserialize_enum", 2). rs_sd_read(tuple_struct, "deserialize_tuple_struct", 2).
+rs_sd_read(newtype_struct, "deserialize_newtype_struct", 1). rs_sd_read(unit_struct, "deserialize_unit_struct", 1). rs_sd_read(unit, "deserialize_unit", 0).
+rs_sd_read(any, "deserialize_any", 0). rs_sd_read(identifier, "deserialize_identifier", 0). rs_sd_read(string, "deserialize_string", 0). rs_sd_read(str, "deserialize_str", 0).
+rs_sd_read(bool, "deserialize_bool", 0). rs_sd_read(char, "deserialize_char", 0). rs_sd_read(f32, "deserialize_f32", 0). rs_sd_read(f64, "deserialize_f64", 0).
+rs_sd_read(i8, "deserialize_i8", 0). rs_sd_read(i16, "deserialize_i16", 0). rs_sd_read(i32, "deserialize_i32", 0). rs_sd_read(i64, "deserialize_i64", 0). rs_sd_read(i128, "deserialize_i128", 0).
+rs_sd_read(u8, "deserialize_u8", 0). rs_sd_read(u16, "deserialize_u16", 0). rs_sd_read(u32, "deserialize_u32", 0). rs_sd_read(u64, "deserialize_u64", 0). rs_sd_read(u128, "deserialize_u128", 0).
+
+-- the visitor of a T, run by the crate's Deserializer
+edb(rs_visit).      -- what it is given: the parts one by one, by their names, a variant, or the reader of the one it holds
+rs_visit("visit_seq", seq). rs_visit("visit_map", map). rs_visit("visit_enum", enum). rs_visit("visit_some", one). rs_visit("visit_newtype_struct", one).
+rs_visit("visit_none", none). rs_visit("visit_unit", none). rs_visit("visit_bool", none). rs_visit("visit_char", none). rs_visit("visit_str", none). rs_visit("visit_string", none).
+rs_visit("visit_borrowed_str", none). rs_visit("visit_bytes", none). rs_visit("visit_borrowed_bytes", none). rs_visit("visit_byte_buf", none).
+rs_visit("visit_i8", none). rs_visit("visit_i16", none). rs_visit("visit_i32", none). rs_visit("visit_i64", none). rs_visit("visit_i128", none).
+rs_visit("visit_u8", none). rs_visit("visit_u16", none). rs_visit("visit_u32", none). rs_visit("visit_u64", none). rs_visit("visit_u128", none).
+rs_visit("visit_f32", none). rs_visit("visit_f64", none).
+sd_visit[rust](N, T, How, A) :- sd_on[rust](N, vis(T), "Visitor", Name), rs_visit(Name, How), How != none, sd_arg[rust](N, "Visitor", Name, 0, A).
+sd_asks[rust](N, X, "Deserialize", "deserialize") :- sd_visit[rust](N, T, one, _), sd_part[rust](T, _, X).
+sd_arg[rust](N, "Deserialize", "deserialize", 0, D) :- sd_visit[rust](N, _, one, D).
+sd_asks[rust](N, A, "SeqAccess", "next_element_seed") :- sd_visit[rust](N, _, seq, A).
+sd_arg[rust](N, "SeqAccess", "next_element_seed", 0, m("PhantomData", X)) :- sd_visit[rust](N, T, seq, _), sd_part[rust](T, K, X), K != newtype_variant.
+sd_asks[rust](N, A, "MapAccess", "next_key_seed") :- sd_visit[rust](N, _, map, A).
+sd_asks[rust](N, A, "MapAccess", "next_value_seed") :- sd_visit[rust](N, _, map, A).
+sd_arg[rust](N, "MapAccess", "next_key_seed", 0, m("PhantomData", X)) :- sd_visit[rust](N, T, map, _), sd_key[rust](T, X).
+sd_arg[rust](N, "MapAccess", "next_value_seed", 0, m("PhantomData", X)) :- sd_visit[rust](N, T, map, _), sd_val[rust](T, X).
+sd_arg[rust](N, "MapAccess", "next_key_seed", 0, m("PhantomData", fld)) :- sd_visit[rust](N, T, map, _), sd_derived[rust](T, _, _).
+sd_arg[rust](N, "MapAccess", "next_value_seed", 0, m("PhantomData", X)) :- sd_visit[rust](N, T, map, _), sd_derived[rust](T, _, _), sd_part[rust](T, K, X), K != newtype_variant.
+sd_asks[rust](N, A, "EnumAccess", "variant_seed") :- sd_visit[rust](N, _, enum, A).
+sd_arg[rust](N, "EnumAccess", "variant_seed", 0, m("PhantomData", fld)) :- sd_visit[rust](N, _, enum, _).
+wants_said[rust](A, "Variant") :- sd_on[rust](_, A, "EnumAccess", _).
+sd_picks[rust](N, T, Y) :- sd_visit[rust](N, T, enum, _), sd_on[rust](N, A, "EnumAccess", _), says[rust](A, "Variant", Y).
+sd_asks[rust](N, Y, "VariantAccess", Name) :- sd_picks[rust](N, T, Y), sd_derived[rust](T, _, D), variant_of[rust](V, D), sd_variant[rust](V, K), rs_pick(K, Name, _).
+sd_arg[rust](N, "VariantAccess", "newtype_variant_seed", 0, m("PhantomData", X)) :- sd_picks[rust](N, T, _), sd_part[rust](T, newtype_variant, X).
+sd_arg[rust](N, "VariantAccess", Name, 1, vis(T)) :- sd_picks[rust](N, T, _), rs_pick(_, Name, 1).
+edb(rs_pick).
+rs_pick(unit_variant, "unit_variant", none). rs_pick(newtype_variant, "newtype_variant_seed", 0). rs_pick(tuple_variant, "tuple_variant", 1). rs_pick(struct_variant, "struct_variant", 1).
+
+-- ===================================================================== A FORMAT OF ANOTHER CRATE
+-- `serde_json::from_str::<Config>(text)`: the reader is not of the crate, and what it reads is: each `deserialize`, `serialize`
+-- the crate wrote for a part of it runs there
+sd_format[rust](C, F, Way) :- path_call[rust](C, B, Name), rs_format_fn(Name, Way), rs_path_end[rust](B, Wd), rs_format(Wd), not denoted[rust](B), callee[value](C, F).
+edb(rs_format).
+rs_format("serde_json"). rs_format("toml"). rs_format("serde_yaml"). rs_format("ron"). rs_format("bincode"). rs_format("postcard"). rs_format("rmp_serde"). rs_format("ciborium").
+rs_format("serde_cbor"). rs_format("toml_edit"). rs_format("serde_qs"). rs_format("serde_urlencoded"). rs_format("simd_json"). rs_format("json5"). rs_format("serde_json5").
+edb(rs_format_fn).
+rs_format_fn("from_str", read). rs_format_fn("from_slice", read). rs_format_fn("from_reader", read). rs_format_fn("from_value", read). rs_format_fn("from_bytes", read). rs_format_fn("deserialize", read).
+rs_format_fn("to_string", write). rs_format_fn("to_string_pretty", write). rs_format_fn("to_vec", write). rs_format_fn("to_vec_pretty", write). rs_format_fn("to_value", write).
+rs_format_fn("to_writer", write). rs_format_fn("to_writer_pretty", write). rs_format_fn("to_bytes", write). rs_format_fn("serialize", write).
+is_open[rust](C) :- sd_format[rust](C, _, read).
+sd_far[rust](F, T, "Deserialize", "deserialize") :- sd_format[rust](C, F, read), given_ty[rust](C, _, A), written[rust](A, T).
+sd_far[rust](F, T, "Deserialize", "deserialize") :- sd_format[rust](C, F, read), wanted_in[rust](C, T).
+sd_far[rust](F, T, "Serialize", "serialize") :- sd_format[rust](C, F, write), nth[tree](C, _, A), ty[rust](A, T).
+ty[rust](C, m("Result", T)) :- sd_format[rust](C, F, read), sd_far[rust](F, T, _, _).
+sd_asks[rust](F, T, W, Name) :- sd_far[rust](F, T, W, Name).
+-- an `untagged` one is read whole first, and its variants are tried on what was read
+sd_far[rust](N, X, "Deserialize", "deserialize") :- sd_on[rust](N, T, "Deserialize", "deserialize"), sd_kind[rust](T, "Deserialize", any), sd_part[rust](T, _, X).
+sd_far[rust](F, X, W, Name) :- sd_far_on[rust](F, T, W, Name), sd_inner[rust](T, X).
+sd_far_on[rust](F, X, W, Name) :- sd_far[rust](F, X, W, Name), sort_ty[rust](X, _).
+sd_far_on[rust](F, X, W, Name) :- sd_far[rust](F, V, W, Name), sd_on[rust](F, X, W, Name), var_ty[rust](V).
+sd_inner[rust](T, X) :- sd_part[rust](T, _, X).
+sd_inner[rust](T, X) :- sd_key[rust](T, X).
+sd_inner[rust](T, X) :- sd_val[rust](T, X).
+-- `deserializer.deserialize_str(NameVisitor)` with a reader of another crate: it runs what the visitor has for that
+sd_asks[rust](N, V, "Visitor", Visit) :- sd_reads[rust](N, V, Name), rs_sees(Name, Visit).
+sd_asks[rust](N, V, "Visitor", Visit) :- sd_reads[rust](N, V, "deserialize_any"), rs_visit(Visit, _).
+sd_reads[rust](N, V, Name) :- method_at[rust](C, N, Name), rs_sd_read(_, Name, J), at_ty[rust](N, D), var_answers[rust](D, "Deserializer"), nth[tree](C, J, A), ty[rust](A, V), sd_reader[rust](none).
+sd_reader[rust](none) :- rs_sd_way("Deserialize"), not answers_any[rust]("Deserializer").
+edb(rs_sees).
+rs_sees("deserialize_str", "visit_str"). rs_sees("deserialize_str", "visit_borrowed_str"). rs_sees("deserialize_string", "visit_str"). rs_sees("deserialize_string", "visit_string").
+rs_sees("deserialize_identifier", "visit_str"). rs_sees("deserialize_identifier", "visit_borrowed_str"). rs_sees("deserialize_seq", "visit_seq"). rs_sees("deserialize_tuple", "visit_seq").
+rs_sees("deserialize_tuple_struct", "visit_seq"). rs_sees("deserialize_map", "visit_map"). rs_sees("deserialize_struct", "visit_map"). rs_sees("deserialize_struct", "visit_seq").
+rs_sees("deserialize_enum", "visit_enum"). rs_sees("deserialize_option", "visit_some"). rs_sees("deserialize_option", "visit_none"). rs_sees("deserialize_newtype_struct", "visit_newtype_struct").
+rs_sees("deserialize_unit", "visit_unit"). rs_sees("deserialize_bool", "visit_bool"). rs_sees("deserialize_char", "visit_char"). rs_sees("deserialize_f64", "visit_f64"). rs_sees("deserialize_f32", "visit_f32").
+rs_sees("deserialize_i32", "visit_i32"). rs_sees("deserialize_i64", "visit_i64"). rs_sees("deserialize_u32", "visit_u32"). rs_sees("deserialize_u64", "visit_u64"). rs_sees("deserialize_u8", "visit_u8").
